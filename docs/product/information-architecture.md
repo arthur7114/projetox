@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..012) · nomes não são finais · 2026-09-18
+Status: **navegação decidida** (PD-001..016) · nomes não são finais · 2026-09-18
 
 ## Regra
 
@@ -20,9 +20,9 @@ APP                                                    [ Ask AI ] em toda tela
 ├── Home                      Command Center + Intelligence              PD-001 · PD-011
 │
 ├── Performance               Growth: Meta · Google Ads · GA4            PD-003
-│   ├── Overview / Explorer   preset → controles: período · métricas · dimensão · filtros · viz
+│   ├── Explorer              única superfície: preset "Visão geral" → controles     PD-013
 │   └── Campaigns
-│       └── Campaign Detail
+│       └── Campaign Detail   drill inline: Ad Set (Meta) / Ad Group (Google) → Ads   PD-015
 │
 ├── Commerce                  Shopify · Nuvemshop                        PD-006 · PD-009
 │   ├── Overview              receita · pedidos · ticket · conversão
@@ -76,7 +76,7 @@ OPERAR     Settings
 
 | Módulo | Responde | Não faz |
 |---|---|---|
-| Home | "como estou, o que mudou, onde olhar agora" | análise profunda |
+| Home | "como estou, o que mudou, onde olhar agora" — Needs attention em destaque; KPIs COMMERCE \| GROWTH (PD-014) | análise profunda; ser só dashboard |
 | Performance | "quanto a mídia gastou e trouxe, onde, comparado a quê" | interpretar sozinho |
 | Commerce | "quanto a loja vendeu, quais produtos, quem compra" | virar ERP / gestão de pedidos |
 | Intelligence | "o que precisa de atenção, por quê, o que fazer" | ser lista genérica de notificações |
@@ -94,7 +94,7 @@ Workspace
  └─ Company  (contexto · metas)
      ├─ Connections  Growth (Meta · Google Ads · GA4) · Commerce (Shopify · Nuvemshop)
      │    └─ Accounts / Properties / Stores
-     ├─ Campaigns · Products
+     ├─ Campaigns › Ad Sets (Meta) / Ad Groups (Google) › Ads   ·   Products
      ├─ Goals
      ├─ Intelligence items  (alerta · insight · oportunidade)
      ├─ Agent runs · Reports
@@ -115,13 +115,15 @@ Reports ──→ Report View ──→ Ask AI "interprete" · Insight Detail (l
 Qualquer tela ──[Ask AI]──→ painel contextual ──→ conversa completa
 ```
 
-## Intelligence — camadas (PD-008)
+## Intelligence — camadas (PD-008) e padrão de evidência (PD-016)
 
 ```
 DETECÇÃO       regra · meta · limite · variação %        determinística
 INTERPRETAÇÃO  o que significa, hipótese provável         IA
 RECOMENDAÇÃO   o que fazer, com evidência                 IA apoiada por evidência
 AÇÃO           Agent · ajuste (preview) · Report · Ask · ignorar / snooze
+
+Evidência (Intelligence e Ask AI):  DADO → INTERPRETAÇÃO → HIPÓTESE → RECOMENDAÇÃO. Hipótese nunca vira causa.
 ```
 
 ## Ask AI — capacidade transversal (PD-002 · PD-012)
@@ -145,7 +147,7 @@ expandir → conversa completa
 | Insight Detail | insight + evidências |
 | Report View | report · período |
 
-Resposta sempre rotulada: dado · cálculo · interpretação · hipótese · recomendação, com fonte · conta · período.
+Resposta sempre no padrão de evidência (PD-016): DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO, com fonte · conta · período.
 
 ## Agents — organização (PD-005)
 

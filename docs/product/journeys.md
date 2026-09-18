@@ -8,9 +8,9 @@ Status: alinhado à navegação decidida (PD-001..012) · 2026-09-18
 ```
 Home  (KPIs vs meta · o que mudou)
  ↓
-Performance  (Overview → Explorer: X por Y no período Z)
+Performance  (preset "Visão geral" → controles: X por Y no período Z)
  ↓
-Campaign Detail
+Campaign Detail  (expand Ad Set / Ad Group → Ads)
  ↓
 Ask AI  ("por que o CPL subiu nesta campanha?")
  ↓
@@ -24,7 +24,7 @@ Home  (⚠ CPL +21% · Campanha X)          ← ou Intelligence Feed · e-mail
  ↓
 Insight  (detecção: regra · meta · variação)
  ↓
-Evidence  (dado · fonte · conta · período · Performance/Commerce filtrado)
+Evidence  (DADO · INTERPRETAÇÃO · HIPÓTESE — PD-016 · Performance/Commerce filtrado)
  ↓
 Recommendation  (IA, com evidência)
  ↓

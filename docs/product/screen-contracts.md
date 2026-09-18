@@ -2,7 +2,7 @@
 
 Um contrato por tela do escopo IN, com proposta visual em ASCII (hierarquia · densidade · posição · prioridade · relação). Não valida microcopy, ícone, cor ou spacing.
 Criou / removeu tela ou mudou responsabilidade → atualizar aqui **e** `information-architecture.md`.
-Status: rodada 1 (01 · 02 · 02.3) em validação · 2026-09-18
+Status: rodada 1 (01 · 02 · 02.3) validada · rodada 2 (03 · 03.2 · 04 · 04.1) em validação · 2026-09-18
 
 ## Formato
 
@@ -19,150 +19,305 @@ Next               para onde vai
 States             empty · loading · partial · error · …
 ```
 
-Header comum a toda tela (PD-012): `Company ▾ · Período ▾ · vs período anterior ▾ · [Ask AI]`.
+Convenções (PD-012 · PD-014 · PD-015 · PD-016):
+- Header de toda tela: `Company ▾ · Período ▾ · vs período anterior ▾ · [Ask AI]`.
+- **Conversions** = quantidade · **CVR** = percentual. Nunca "Conv".
+- Meta Ads → **Ad Set** · Google Ads → **Ad Group**.
+- Leitura de IA sempre `DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO`; compacto: `dado:` · `hipótese:`.
 
 ---
 
-## SCREEN 01 Home · PD-001 · PD-011
+## SCREEN 01 Home · PD-001 · PD-011 · PD-014
 
-Purpose: em < 30 s: como estou vs metas, o que mudou, o que precisa de atenção, onde há oportunidade.
+Purpose: em < 30 s: como estou vs metas, o que precisa de atenção, o que mudou, onde há oportunidade.
 Entry: login · logo · nav.
-Context: company · período · comparação. Ask AI abre com "visão geral da company no período" + KPIs vs meta.
-User sees: 1 KPIs Growth + Commerce vs meta e Δ · 2 trend Revenue × Spend com linha de meta · 3 Needs attention (top 3 de Intelligence) · 4 What changed (resumo IA rotulado) · 5 Opportunities (top 2).
-Primary actions: KPI → Performance / Commerce · item → Insight Detail · Ask AI.
-Secondary actions: company · período · comparação · alternar trend Growth / Commerce · "ver todos" → Intelligence · KPI sem meta → Goals.
+Context: company · período · comparação. Ask AI abre com "visão geral da company" + KPIs vs meta + itens em atenção.
+User sees: 1 KPIs em uma faixa, agrupados COMMERCE | GROWTH, vs meta e Δ · 2 **Needs attention** (top 3 de Intelligence, largura total) · 3 What changed (IA, padrão de evidência) · 4 trend Revenue × Spend com meta · 5 Opportunities (top 2).
+Primary actions: item → Insight Detail · KPI → Commerce / Performance · Ask AI.
+Secondary actions: company · período · comparação · trend Growth / Commerce · "ver todos" → Intelligence · KPI sem meta → Goals.
 Output: direção — onde olhar agora.
-Next: Performance · Commerce · Insight Detail · Intelligence · Goals.
-States: sem conexão (CTA conectar, KPIs vazios) · sync ("dados até dd/mm") · só Growth ou só Commerce (bloco ausente colapsa em CTA) · sem metas (sem ●, CTA) · < 7 dias (sem Δ) · nada em atenção ("dentro do esperado") · erro de fonte (badge na conexão).
+Next: Insight Detail · Intelligence · Commerce · Performance · Goals.
+States: sem conexão (CTA conectar) · sync ("dados até dd/mm") · só Growth ou só Commerce (grupo colapsa em CTA) · sem metas (sem ●) · < 7 dias (sem Δ) · nada em atenção ("dentro do esperado"; bloco encolhe) · erro de fonte (badge na conexão).
 
 ```
-┌───────────────────────────────────────────────────────────────────┐
-│ Acme ▾                            Sep 01–30 ▾   vs prev ▾   Ask AI│
-├───────────────────────────────────────────────────────────────────┤
-│ Home                                                              │
-│                                                                   │
-│ Revenue      Orders     Spend      ROAS       CPL        Conv     │
-│ R$180k ●     1.240      R$42k      4.3x ●     R$50 ●     2.1%     │
-│ +12%         +9%        +8%        +6%        -4%        +0.3pp   │
-│ meta 200k               budget     meta 4.0   meta 45             │
-├────────────────────────────────────┬──────────────────────────────┤
-│ Revenue × Spend        Growth ▾    │ Needs attention         3 / 7│
-│  ▲                       ─ meta    │ ⚠ CPL +21% · Campanha X      │
-│  │        ╭──╮    ╭────            │   7d · Meta Ads → Investigate│
-│  │  ╭─────╯  ╰────╯                │ ⚠ ROAS abaixo da meta        │
-│  │──╯  ·····spend·····             │   3d · Google Ads → Detail   │
-│  └──────────────────────────▶      │ ● Produto Z sem estoque      │
-│                                    │   Commerce → Detail          │
-│                                    │ ver todos → Intelligence     │
-├────────────────────────────────────┼──────────────────────────────┤
-│ What changed (IA)                  │ Opportunities              2 │
-│ • Receita +12%: Campanha Y  [dado] │ ★ Produto W: tráfego alto,   │
-│ • CPL subiu por CPM  [interpret.]  │   conversão baixa → Ask AI   │
-│ • Revisar públicos X  [recomend.]  │ ★ Budget ocioso Google → Ask │
-└────────────────────────────────────┴──────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────┐
+│ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
+├───────────────────────────────────────────────────────────────────────┤
+│ Home                                                                  │
+│                                                                       │
+│ COMMERCE                              GROWTH                          │
+│ Revenue      Orders      CVR          Spend      ROAS       CPL       │
+│ R$180k ●     1.240       2.1%         R$42k      4.3x ●     R$50 ●    │
+│ +12%         +9%         +0.3pp       +8%        +6%        -4%       │
+│ meta 200k                             budget     meta 4.0   meta 45   │
+├───────────────────────────────────────────────────────────────────────┤
+│ NEEDS ATTENTION                                                  3 / 7│
+│ ⚠ CPL +21% · Campanha X · Meta Ads · 7d      dado: CPM +18%  → Detail │
+│ ⚠ ROAS 3.4x abaixo da meta 4.0 · Google · 3d dado: CVR -0.4pp → Detail│
+│ ● CVR do Produto Z -40% · Commerce · 5d      dado: sessões =  → Detail│
+│ ver todos → Intelligence                                              │
+├────────────────────────────────────┬──────────────────────────────────┤
+│ What changed (IA)                  │ Revenue × Spend        Growth ▾  │
+│ DADO      Receita +12% (Camp. Y)   │  ▲                      ─ meta   │
+│ INTERPR.  crescimento veio de Meta │  │       ╭──╮    ╭────           │
+│ HIPÓTESE  novos públicos ajudaram  │  │  ╭────╯  ╰────╯               │
+│ RECOMEND. manter budget de Y       │  │──╯  ·····spend·····           │
+│                             → Ask  │  └────────────────────────▶      │
+├────────────────────────────────────┴──────────────────────────────────┤
+│ Opportunities                                                        2│
+│ ★ Produto W: sessões +30%, CVR 0.8% → Ask AI · Agent Landing          │
+│ ★ Budget ocioso em Google (R$1.2k/sem) → Ask AI                       │
+└───────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## SCREEN 02 Performance / Explorer · PD-003
+## SCREEN 02 Performance / Explorer · PD-003 · PD-013
 
-Purpose: responder "quanto, onde, comparado a quê" sobre mídia + analytics; de preset a visão customizada sem trocar de tela.
-Entry: nav · Home KPI Growth · Insight "Investigate" (chega filtrado) · Ask AI ("mostrar").
+Purpose: responder "quanto, onde, comparado a quê" sobre mídia + analytics; preset "Visão geral" → visão personalizada na mesma superfície.
+Entry: nav · Home KPI Growth · Insight "Investigate" (chega filtrado) · Ask AI.
 Context: company · período · comparação · fontes Growth · estado da visão (preset ou controles). Ask AI abre com a visão atual (métricas · dimensão · filtros).
-User sees: 1 sub-nav Overview · Campaigns · 2 barra de controles (preset · métricas · dimensão · filtros · viz) · 3 KPI strip das métricas escolhidas vs meta · 4 chart · 5 tabela por dimensão, ordenável, com ⚠ de Intelligence e totais.
-Primary actions: mudar dimensão / métricas / filtros · ordenar · drill ↓ Platform → Campaign → Ad set → Ad · linha → Campaign Detail.
-Secondary actions: preset ▾ · comparação · viz · Ask AI · adicionar a report · salvar visão (UNCERTAIN).
+User sees: 1 sub-nav Explorer · Campaigns · 2 controles (preset · métricas · dimensão · filtros · viz) · 3 KPI strip das métricas escolhidas vs meta · 4 chart · 5 tabela por dimensão ordenável, ⚠ de Intelligence, totais, expand inline.
+Primary actions: alterar controles (sai do preset) · ordenar · expand ↓ Campaign → Ad Set / Ad Group → Ads · linha → Campaign Detail.
+Secondary actions: voltar ao preset · comparação · viz · Ask AI · + Report · salvar visão (UNCERTAIN).
 Output: visão respondida · campanha escolhida.
-Next: Campaign Detail · Insight Detail (⚠ na linha) · Reports.
-States: sem conexão Growth · sync parcial ("fonte X até dd/mm") · dimensão sem dados · filtro sem resultado · métrica indisponível na fonte ("—" + fonte) · muitas linhas (top 50 + "resto").
+Next: Campaign Detail · Insight Detail (⚠) · Reports.
+States: sem conexão Growth · sync parcial ("fonte X até dd/mm") · dimensão sem dados · filtro vazio · métrica indisponível na fonte ("—" + fonte) · muitas linhas (top 50 + "resto") · preset alterado (chip "personalizado · voltar").
 
 ```
-┌───────────────────────────────────────────────────────────────────┐
-│ Acme ▾                            Sep 01–30 ▾   vs prev ▾   Ask AI│
-├───────────────────────────────────────────────────────────────────┤
-│ Performance        Overview · Campaigns                           │
-├───────────────────────────────────────────────────────────────────┤
-│ Preset: Por campanha ▾ │ Métricas: Spend · Conv · CPL · ROAS ▾    │
-│ Dimensão: Campaign ▾   │ Filtros (2) ▾ │ Viz: line ▾ │ + Report   │
-├───────────────────────────────────────────────────────────────────┤
-│ Spend R$42k +8%    Conv 840 +11%    CPL R$50 ● -4%    ROAS 4.3x ● │
-├───────────────────────────────────────────────────────────────────┤
-│  ▲ CPL                                          ─ meta R$45       │
-│  │         ╭───╮                                                  │
-│  │   ╭─────╯   ╰────╮      ╭────                                  │
-│  │───╯              ╰──────╯        ····· período anterior        │
-│  └────────────────────────────────────────────────────────▶       │
-├───────────────────────────────────────────────────────────────────┤
-│ Campaign ▾                 Plat.    Spend    Conv   CPL ▼   ROAS  │
-│ ▸ Campanha X           ⚠   Meta     R$12k    180    R$67    2.9x  │
-│ ▸ Campanha Y               Google   R$10k    260    R$38    5.1x  │
-│ ▸ Campanha Z               Meta     R$ 8k    200    R$40    4.4x  │
-│   … 9 campanhas                     R$42k    840    R$50    4.3x  │
-└───────────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────┐
+│ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
+├───────────────────────────────────────────────────────────────────────┤
+│ Performance          Explorer · Campaigns                             │
+├───────────────────────────────────────────────────────────────────────┤
+│ Preset: Visão geral ▾  │ Métricas: Spend · Conversions · CPL · ROAS ▾ │
+│ Dimensão: Campaign ▾   │ Filtros (2) ▾ │ Viz: line ▾ │ + Report       │
+├───────────────────────────────────────────────────────────────────────┤
+│ Spend R$42k +8%   Conversions 840 +11%   CPL R$50 ● -4%   ROAS 4.3x ● │
+├───────────────────────────────────────────────────────────────────────┤
+│  ▲ CPL                                              ─ meta R$45       │
+│  │          ╭───╮                                                     │
+│  │    ╭─────╯   ╰────╮      ╭────                                     │
+│  │────╯              ╰──────╯          ····· período anterior         │
+│  └────────────────────────────────────────────────────────────▶       │
+├───────────────────────────────────────────────────────────────────────┤
+│ Campaign ▾                  Plat.    Spend    Conv.   CPL ▼    ROAS   │
+│ ▾ Campanha X            ⚠   Meta     R$12k    180     R$67     2.9x   │
+│    ▸ Ad Set Lookalike 1%    Meta     R$ 5k     60     R$83 ⚠   2.1x   │
+│    ▸ Ad Set Interesses      Meta     R$ 4k     70     R$57     3.4x   │
+│ ▸ Campanha Y                Google   R$10k    260     R$38     5.1x   │
+│    (expand → Ad Groups)                                               │
+│ ▸ Campanha Z                Meta     R$ 8k    200     R$40     4.4x   │
+│   … 9 campanhas                      R$42k    840     R$50     4.3x   │
+└───────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## SCREEN 02.3 Campaign Detail · PD-003 · PD-002
+## SCREEN 02.3 Campaign Detail · PD-003 · PD-015 · PD-016
 
 Purpose: entender uma campanha — resultado vs meta, tendência, onde dentro dela está o problema — e agir.
-Entry: tabela de Performance · Home / Insight (campanha citada) · Ask AI.
+Entry: tabela do Explorer / Campaigns · Home / Insight · Ask AI.
 Context: company · período · comparação · campanha (plataforma · objetivo · budget · landing). Ask AI abre com a campanha + período + insights ativos.
-User sees: 1 cabeçalho (breadcrumb · plataforma · status · objetivo · budget · landing) · 2 KPI strip vs meta e Δ · 3 chart da métrica selecionada vs meta · 4 Intelligence items da campanha · 5 níveis Ad sets → Ads ordenáveis com ⚠ · 6 produtos relacionados (via UTM / landing; sem atribuição proprietária) · 7 ações.
-Primary actions: drill Ad set → Ads · insight → Detail · Ask AI · Agent (Creative · Landing).
-Secondary actions: métrica do chart · comparação · meta para a campanha → Goals · adicionar a report · ação assistida (pausar · budget) → Action Preview quando a API permitir.
+User sees: 1 cabeçalho (breadcrumb · plataforma · status · objetivo · budget · landing) · 2 KPI strip vs meta e Δ · 3 chart da métrica selecionada vs meta · 4 Intelligence da campanha (padrão compacto de evidência) · 5 níveis inline Ad Set / Ad Group → Ads, ordenáveis, com ⚠ · 6 produtos relacionados (UTM / landing; sem atribuição proprietária) · 7 ações.
+Primary actions: expand Ad Set / Ad Group → Ads · insight → Detail · Ask AI · Agent (Creative · Landing).
+Secondary actions: métrica do chart · comparação · meta da campanha → Goals · + Report · ação assistida (pausar · budget) → Action Preview quando a API permitir.
 Output: diagnóstico localizado + ação.
-Next: Insight Detail · Agent Run · Action Preview · Product Detail · Performance.
-States: campanha pausada / encerrada (badge, período limitado) · sem meta · sem UTM / landing (bloco 6 ausente) · sync parcial · plataforma sem nível ad set · ação indisponível (API).
+Next: Insight Detail · Agent Run · Action Preview · Product Detail · Explorer.
+States: pausada / encerrada (badge, período limitado) · sem meta · sem UTM / landing (bloco 6 ausente) · sync parcial · plataforma sem nível intermediário · ação indisponível (API).
 
 ```
-┌───────────────────────────────────────────────────────────────────┐
-│ Acme ▾                            Sep 01–30 ▾   vs prev ▾   Ask AI│
-├───────────────────────────────────────────────────────────────────┤
-│ Performance › Campaigns › Campanha X          Meta Ads · ● Active │
-│ Conversões · Budget R$500/dia · Landing /promo-z                  │
-├───────────────────────────────────────────────────────────────────┤
-│ Spend R$12k +15%   Conv 180 -5%   CPL R$67 ● +21%   ROAS 2.9x ●   │
-├───────────────────────────────────────┬───────────────────────────┤
-│  ▲ CPL                      ─ meta    │ Intelligence            2 │
-│  │                ╭────────           │ ⚠ CPL +21% em 7d          │
-│  │        ╭───────╯                   │   causa provável: CPM ↑   │
-│  │────────╯                           │   → Detail                │
-│  └─────────────────────────────▶      │ ● Budget subutilizado     │
-│  CPL · Spend · Conv · ROAS ▾          │   → Detail                │
-├───────────────────────────────────────┴───────────────────────────┤
-│ Ad sets 4 · Ads 11                                ordenar: CPL ▾  │
-│ ▸ Lookalike 1%            R$5k     60    R$83 ⚠   2.1x            │
-│ ▸ Interesses moda         R$4k     70    R$57     3.4x            │
-│ ▸ Remarketing 30d         R$3k     50    R$60     3.8x            │
-├───────────────────────────────────────────────────────────────────┤
-│ Produtos relacionados (UTM / landing)      Produto Z · Produto W  │
-├───────────────────────────────────────────────────────────────────┤
-│ Ask AI sobre esta campanha  │  Agent: Creative · Landing  │  ⋯    │
-└───────────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────┐
+│ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
+├───────────────────────────────────────────────────────────────────────┤
+│ Performance › Campaigns › Campanha X              Meta Ads · ● Active │
+│ Conversões · Budget R$500/dia · Landing /promo-z                      │
+├───────────────────────────────────────────────────────────────────────┤
+│ Spend R$12k +15%   Conversions 180 -5%   CPL R$67 ● +21%   ROAS 2.9x ●│
+├───────────────────────────────────────────┬───────────────────────────┤
+│  ▲ CPL                          ─ meta    │ Intelligence            2 │
+│  │                  ╭────────             │ ⚠ CPL +21% em 7d          │
+│  │          ╭───────╯                     │   dado: CPM +18%          │
+│  │──────────╯                             │   hipótese: CPM pressiona │
+│  └─────────────────────────────────▶      │   CPL            → Detail │
+│  CPL · Spend · Conversions · ROAS ▾       │ ● Budget subutilizado     │
+│                                           │   dado: 62% gasto→ Detail │
+├───────────────────────────────────────────┴───────────────────────────┤
+│ Ad Sets 4 · Ads 11                                    ordenar: CPL ▾  │
+│ ▾ Lookalike 1%              R$5k      60     R$83 ⚠    2.1x           │
+│     Ad: Vídeo 15s A         R$3k      30     R$100 ⚠   1.8x           │
+│     Ad: Carrossel B         R$2k      30     R$67      2.6x           │
+│ ▸ Interesses moda           R$4k      70     R$57      3.4x           │
+│ ▸ Remarketing 30d           R$3k      50     R$60      3.8x           │
+├───────────────────────────────────────────────────────────────────────┤
+│ Produtos relacionados (UTM / landing)          Produto Z · Produto W  │
+├───────────────────────────────────────────────────────────────────────┤
+│ Ask AI sobre esta campanha  │  Agent: Creative · Landing  │  ⋯        │
+└───────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Rascunhos anteriores (reescrever no formato atual na rodada 04)
+## SCREEN 03 Commerce · PD-006 · PD-009
 
-### 04 Intelligence Feed · PD-004 · PD-011
-Lista priorizada de alertas, insights e oportunidades; filtros (tipo · severidade · fonte · status); histórico e resolvidos. Home mostra só os top itens.
-
-### 04.1 Insight Detail · PD-004 · PD-008
-Três camadas separadas — DETECÇÃO (regra · dado · fonte · conta · período) · INTERPRETAÇÃO (IA, hipótese) · RECOMENDAÇÃO (IA com evidência) — e ações: Investigate · Ask AI · Agent · Ajustar (preview) · Ignorar · Snooze.
+Purpose: responder "quanto a loja vendeu, o que vendeu, quem comprou, comparado a quê"; preset "Visão geral" → visão personalizada (Q12).
+Entry: nav · Home KPI Commerce · Insight "Investigate" · Ask AI.
+Context: company · período · comparação · lojas (Shopify · Nuvemshop) · GA4. Ask AI abre com a visão atual.
+User sees: 1 sub-nav Explorer · Products · 2 controles (preset · métricas · dimensão Product / Category / Channel / Customer type · filtros · viz) · 3 KPI strip vs meta · 4 chart Revenue × Orders · 5 tabela por dimensão com Δ, ⚠ e expand.
+Primary actions: alterar controles · ordenar · linha → Product Detail.
+Secondary actions: preset · comparação · viz · Ask AI · + Report.
+Output: visão respondida · produto escolhido.
+Next: Product Detail · Insight Detail · Reports.
+States: sem loja conectada · sync parcial por loja · sem GA4 (Sessions / CVR "—") · dimensão sem dados · devoluções indisponíveis na fonte ("—").
 
 ```
-┌──────────────────────────────────────────────┐
-│ ⚠ CPL +21% · Campanha X · Meta Ads           │
-│ DETECÇÃO  regra "CPL > meta +15%" · 48 → 58  │
-│           7d vs 7d · fonte · conta · métrica │
-│ INTERPRETAÇÃO (IA)  …   Hipótese: …          │
-├──────────────────────────────────────────────┤
-│ RECOMENDAÇÃO (IA, com evidência)             │
-│ → Investigate    → Ask AI    → Agent         │
-│ → Ajustar (preview)   Ignorar   Snooze       │
-└──────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────┐
+│ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
+├───────────────────────────────────────────────────────────────────────┤
+│ Commerce             Explorer · Products                              │
+├───────────────────────────────────────────────────────────────────────┤
+│ Preset: Visão geral ▾  │ Métricas: Revenue · Orders · AOV · CVR ▾     │
+│ Dimensão: Product ▾    │ Filtros (1) ▾ │ Viz: line ▾ │ + Report       │
+├───────────────────────────────────────────────────────────────────────┤
+│ Revenue R$180k ● +12%   Orders 1.240 +9%   AOV R$145 +3%   CVR 2.1% ● │
+│ Sessions 59k +8%  ·  New 68% / Returning 32%  ·  Refunds 2.4%         │
+├───────────────────────────────────────────────────────────────────────┤
+│  ▲ Revenue                                          ─ meta R$200k     │
+│  │            ╭───╮        ╭────                                      │
+│  │      ╭─────╯   ╰────────╯                                          │
+│  │──────╯     ·······orders·······                                    │
+│  └────────────────────────────────────────────────────────────▶       │
+├───────────────────────────────────────────────────────────────────────┤
+│ Product ▾                    Revenue ▼   Orders   Sessions   CVR   Δ  │
+│ ▸ Produto Z              ●   R$38k       310      18k        1.7% -40%│
+│ ▸ Produto W                  R$22k       160      21k        0.8%  +5%│
+│ ▸ Produto K                  R$19k       140       6k        2.3% +18%│
+│   … 84 produtos              R$180k      1.240    59k        2.1%     │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## SCREEN 03.2 Product Detail · PD-006 · PD-009 · PD-016
+
+Purpose: entender um produto — venda × tráfego × mídia que o promove — e agir.
+Entry: tabela de Commerce · Home / Insight · Campaign Detail (produtos relacionados) · Ask AI.
+Context: company · período · comparação · produto (SKU · preço · status · loja). Ask AI abre com o produto + funil + campanhas relacionadas.
+User sees: 1 cabeçalho · 2 KPI strip (Revenue · Units · Orders · Sessions · CVR · AOV) vs Δ · 3 chart Sessions × Orders · 4 Intelligence do produto · 5 funil GA4 (Sessions → Add to cart → Checkout → Orders) · 6 campanhas que promovem (UTM / landing; Spend · Clicks; sem atribuição proprietária) · 7 ações.
+Primary actions: insight → Detail · Ask AI · Agent (Landing · Copy) · campanha → Campaign Detail.
+Secondary actions: métrica do chart · comparação · meta do produto → Goals · + Report.
+Output: diagnóstico do gargalo (tráfego · página · oferta) + ação.
+Next: Insight Detail · Agent Run · Campaign Detail · Commerce.
+States: sem GA4 (funil ausente) · GA4 sem eventos de e-commerce (funil parcial) · sem UTM / landing (bloco 6 ausente) · produto inativo / esgotado (badge) · variantes (agregado; detalhe UNCERTAIN).
+
+```
+┌───────────────────────────────────────────────────────────────────────┐
+│ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
+├───────────────────────────────────────────────────────────────────────┤
+│ Commerce › Products › Produto Z                Shopify · R$149 · Ativo│
+├───────────────────────────────────────────────────────────────────────┤
+│ Revenue R$38k -35%   Units 330   Orders 310 -38%   Sessions 18k +2%   │
+│ CVR 1.7% ● -40%      AOV R$122 +4%                                    │
+├───────────────────────────────────────────┬───────────────────────────┤
+│  ▲ Sessions × Orders                      │ Intelligence            1 │
+│  │ ────────────────── sessions            │ ● CVR -40% em 5d          │
+│  │ ╲                                      │   dado: sessões estáveis, │
+│  │  ╲╲__ orders                           │   checkout -45%           │
+│  │     ╲╲___                              │   hipótese: fricção no    │
+│  └─────────────────────────────────▶      │   checkout       → Detail │
+├───────────────────────────────────────────┴───────────────────────────┤
+│ Funil (GA4)   Sessions 18k → Add to cart 2.1k → Checkout 480 → 310    │
+│                 100%          11.7%            2.7% ▼        1.7%     │
+├───────────────────────────────────────────────────────────────────────┤
+│ Campanhas que promovem (UTM / landing)                                │
+│ ▸ Campanha X · Meta    Spend R$12k   Clicks 9.8k   → Campaign Detail  │
+│ ▸ Campanha K · Google  Spend R$ 3k   Clicks 2.1k   → Campaign Detail  │
+├───────────────────────────────────────────────────────────────────────┤
+│ Ask AI sobre este produto  │  Agent: Landing · Copy  │  + Report      │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## SCREEN 04 Intelligence Feed · PD-004 · PD-008 · PD-011
+
+Purpose: lista priorizada de tudo que precisa de atenção, o que vale saber e onde há oportunidade; histórico e status.
+Entry: nav · Home "ver todos" · notificação · e-mail.
+Context: company · período · filtros ativos. Ask AI abre com o conjunto filtrado ("resuma o que está aberto").
+User sees: 1 resumo (abertos · alta · oportunidades · resolvidos) · 2 filtros (domínio · tipo · severidade · status · fonte) · 3 grupos por prioridade (Q13): Precisa de ação · Para saber · Oportunidades · 4 item: tipo · título · entidade · fonte · desde · `dado:` compacto · status.
+Primary actions: item → Insight Detail · resolver · snooze.
+Secondary actions: filtrar · ordenar (severidade · recência) · marcar visto · Ask AI · ver resolvidos.
+Output: item escolhido · fila triada.
+Next: Insight Detail.
+States: vazio ("nada precisa de atenção") · sem metas / regras (CTA Goals) · só resolvidos · sync parcial · loading.
+
+```
+┌───────────────────────────────────────────────────────────────────────┐
+│ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
+├───────────────────────────────────────────────────────────────────────┤
+│ Intelligence                    7 abertos · 3 alta · 2 oportunidades  │
+│ Domínio: Todos ▾ │ Tipo: Todos ▾ │ Severidade ▾ │ Status: Aberto ▾    │
+├───────────────────────────────────────────────────────────────────────┤
+│ PRECISA DE AÇÃO                                                     3 │
+│ ⚠ CPL +21% · Campanha X · Meta Ads · 7d        dado: CPM +18%         │
+│   alerta · meta CPL R$45                                snooze │ → ▸  │
+│ ⚠ ROAS 3.4x abaixo da meta 4.0 · Google Ads · 3d  dado: CVR -0.4pp    │
+│   alerta                                                snooze │ → ▸  │
+│ ● CVR do Produto Z -40% · Commerce · 5d        dado: checkout -45%    │
+│   insight                                               snooze │ → ▸  │
+├───────────────────────────────────────────────────────────────────────┤
+│ PARA SABER                                                          2 │
+│ ○ Receita +12% vs período anterior · Commerce  dado: Campanha Y +R$14k│
+│ ○ Frequência 3.8 em Remarketing 30d · Meta     dado: +0.9 em 14d      │
+├───────────────────────────────────────────────────────────────────────┤
+│ OPORTUNIDADES                                                       2 │
+│ ★ Produto W: sessões +30%, CVR 0.8% · Commerce dado: CVR média 2.1%   │
+│ ★ Budget ocioso em Google · R$1.2k/sem          dado: 62% do budget   │
+├───────────────────────────────────────────────────────────────────────┤
+│ Resolvidos (12 nos últimos 30d) ▸                                     │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## SCREEN 04.1 Insight Detail · PD-004 · PD-008 · PD-016
+
+Purpose: explicar um item em camadas separadas (detecção → evidência → recomendação) e levar à ação com a evidência à vista.
+Entry: Feed · Home · Campaign / Product Detail · link em report · e-mail.
+Context: company · item (tipo · entidade · fonte · conta · período da detecção). Ask AI abre com o insight + evidências.
+User sees: 1 cabeçalho (tipo · título · entidade · fonte · desde · status) · 2 DETECÇÃO (regra · valor vs limite · mini chart · fonte · conta · período) · 3 EVIDÊNCIA: DADO · INTERPRETAÇÃO · HIPÓTESE · 4 RECOMENDAÇÃO (IA, com evidência citada) · 5 ações · 6 histórico do item (ocorrências · ações anteriores).
+Primary actions: Investigate (→ Explorer / Commerce filtrado) · Ask AI · Agent · Ajustar → Action Preview (Q14).
+Secondary actions: ignorar · snooze · resolver · ajustar regra / meta → Goals · + Report.
+Output: ação executada ou decisão registrada (status).
+Next: Explorer · Commerce · Agent Run · Action Preview · Feed.
+States: dado insuficiente para interpretação (só DETECÇÃO) · fonte com erro · ação indisponível (API) · já resolvido / snoozed · recorrente (badge "3ª vez em 30d").
+
+```
+┌───────────────────────────────────────────────────────────────────────┐
+│ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
+├───────────────────────────────────────────────────────────────────────┤
+│ Intelligence › ⚠ CPL +21% · Campanha X          alerta · Meta Ads · 7d│
+├───────────────────────────────────────────────────────────────────────┤
+│ DETECÇÃO   regra "CPL > meta +15%"  ·  R$48 → R$58  ·  meta R$45      │
+│            7d vs 7d anteriores · conta Acme Meta 1123 · métrica CPL   │
+│             ▲        ╭────                                            │
+│             │────────╯        ─ limite R$52                           │
+│             └───────────────▶                                         │
+├───────────────────────────────────────────────────────────────────────┤
+│ DADO          CPM +18% · CTR estável 1.4% · Conversions -5%           │
+│ INTERPRETAÇÃO a alta de CPM coincide com a piora do CPL; o CTR não    │
+│               mudou, então o custo por clique subiu                   │
+│ HIPÓTESE      o aumento de CPM pode estar contribuindo (saturação do  │
+│               público Lookalike 1%: frequência 3.8)                   │
+├───────────────────────────────────────────────────────────────────────┤
+│ RECOMENDAÇÃO  revisar o Ad Set Lookalike 1% (CPL R$83): reduzir       │
+│               budget ou renovar criativos          evidência: ↑ DADO  │
+│                                                                       │
+│ → Investigate      → Ask AI      → Agent: Creative                    │
+│ → Ajustar budget (preview)          Ignorar   Snooze 7d   Resolver    │
+├───────────────────────────────────────────────────────────────────────┤
+│ Histórico   detectado 11 Set · 2ª ocorrência em 30d · sem ação antes  │
+└───────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -170,17 +325,16 @@ Três camadas separadas — DETECÇÃO (regra · dado · fonte · conta · perí
 ## Inventário de telas
 
 ```
-01   Home — KPIs Growth + Commerce vs metas, o que mudou, atenção, oportunidades.        ✎ rodada 1
-02   Performance / Explorer — preset → controles; métricas, chart, tabela por dimensão.  ✎ rodada 1
+01   Home — KPIs COMMERCE | GROWTH vs metas, Needs attention em destaque, o que mudou, oportunidades.  ✓ r1
+02   Performance / Explorer — única superfície: preset "Visão geral" → controles; expand inline.       ✓ r1
 02.2 Campaigns — campanhas cross-plataforma: status, gasto, resultado, Δ.
-02.3 Campaign Detail — KPIs, tendência, insights, ad sets → ads, produtos relacionados.  ✎ rodada 1
-03   Commerce — overview da loja: receita, pedidos, ticket, conversão vs metas.
-03.1 Products — vendas, tráfego, conversão, crescendo / caindo.
-03.2 Product Detail — venda × tráfego × mídia que o promove, Ask, Agent.
-04   Intelligence Feed — alertas, insights, oportunidades priorizados; filtros; histórico.
-04.1 Insight Detail — detecção · interpretação · recomendação · ação.
-04.2 Action Preview — estado atual → mudança proposta → confirmar → registro (quando a API permitir).
-05   Ask AI — painel contextual global (header de toda tela), expansível para conversa completa. Não é página de nav.
+02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1
+03   Commerce — preset → controles; Revenue · Orders · AOV · CVR; tabela por Product / Category / Channel. ✎ r2
+03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem, Ask, Agent.          ✎ r2
+04   Intelligence Feed — Precisa de ação · Para saber · Oportunidades; filtros; resolvidos.             ✎ r2
+04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.    ✎ r2
+04.2 Action Preview — estado atual → mudança → confirmar → registro (camada ou tela: Q14).
+05   Ask AI — painel contextual global (header de toda tela), expansível; padrão de evidência PD-016.
 06   Agents Hub — ~5 capacidades com a mesma experiência-base; runs recentes.
 06.1 Agent Run — inputs + contexto da company → output → refinar → salvar / exportar.
 07   Goals — metas por company · conta · canal · período; progresso; criar / editar inline.

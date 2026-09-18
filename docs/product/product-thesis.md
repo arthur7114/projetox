@@ -33,7 +33,7 @@ Diferencial é a combinação, não uma feature isolada. Não é "plataforma de 
 
 1. **Modular** — sem jornada única obrigatória; entrada direta em Academy, Library, Performance, Agent, Report; módulos funcionam sozinhos e se conectam quando faz sentido.
 2. **Simplicidade PME** — poucas telas, linguagem de negócio, visões prontas, onboarding progressivo.
-3. **IA como apoio à decisão** — separa dado · cálculo · interpretação · hipótese · previsão · recomendação. Nunca hipótese como fato.
+3. **IA como apoio à decisão** — padrão DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO em toda leitura (PD-016). Nunca hipótese como causa confirmada.
 4. **Detecção determinística, interpretação por IA** — regras detectam; IA explica e recomenda com evidência (PD-008).
 5. **Rastreabilidade** — toda análise mostra fonte, conta, período, métrica.
 6. **Nada executa sozinho** — recomendação → preview → confirmação → execução → registro.

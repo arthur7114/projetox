@@ -286,6 +286,91 @@ PRD ≠ decisão: PRD prevê Copilotos como destino de navegação. Segue-se PD-
 
 ---
 
+## PD-013 — Performance é uma única superfície: Overview é o preset inicial do Explorer
+
+Status: Accepted
+Date: 2026-09-18
+
+Decision:
+```
+Performance
+   ↓
+Visão geral            preset inicial
+   ↓ usuário altera controles
+Explorer personalizado  mesma superfície
+```
+Não existe tela "Overview" separada. Campaigns (lista) permanece como sub-área.
+
+Why:
+Evita duplicar KPI strip, chart e tabela em duas telas; o usuário customiza sem perder o lugar.
+
+Impacts:
+information-architecture.md (Performance) · screen-contracts.md (02) · journeys.md (J1) · v1-scope.md (no change) · open-questions.md (Q9 fechada)
+
+---
+
+## PD-014 — Home: faixa única de KPIs agrupada por domínio; Needs attention em destaque; termos inequívocos
+
+Status: Accepted
+Date: 2026-09-18
+
+Decision:
+Uma faixa de KPIs, agrupada visualmente `COMMERCE | GROWTH`. Termos: **Conversions** = quantidade · **CVR / Conversion Rate** = percentual; nunca "Conv" ambíguo. `Needs attention` tem grande relevância na hierarquia: a Home é Command Center + Intelligence, não um dashboard.
+
+Why:
+Um domínio por bloco reduz leitura cruzada; a Home existe para dirigir atenção, não para exibir gráficos.
+
+Impacts:
+screen-contracts.md (01, 02, 02.3 — nomenclatura) · information-architecture.md (Home) · journeys.md (no change) · open-questions.md (Q10 fechada)
+
+---
+
+## PD-015 — Drill-down inline na campanha; nomenclatura por plataforma
+
+Status: Accepted
+Date: 2026-09-18
+
+Decision:
+```
+Campaign
+   ↓ expand
+Ad Set (Meta Ads) / Ad Group (Google Ads)
+   ↓ expand
+Ads
+```
+Sem telas Ad Set Detail / Ad Detail agora. Nunca chamar estrutura do Google Ads de Ad Set.
+
+Why:
+Menos telas; o diagnóstico acontece no contexto da campanha. Nomes da plataforma evitam ruído para quem opera nelas.
+
+Impacts:
+screen-contracts.md (02, 02.3) · information-architecture.md (Performance, hierarquia) · open-questions.md (Q11 fechada)
+
+---
+
+## PD-016 — Padrão de evidência: DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO
+
+Status: Accepted
+Date: 2026-09-18
+
+Decision:
+Toda leitura de IA em Intelligence e Ask AI usa a estrutura explícita:
+```
+DADO            CPM +18%                                   fato da fonte
+INTERPRETAÇÃO   a alta coincide com a piora do CPL         leitura dos dados
+HIPÓTESE        o aumento de CPM pode estar contribuindo   possível explicação, nunca causa confirmada
+RECOMENDAÇÃO    …                                          ação apoiada em evidência
+```
+Proibido padrão "causa provável: X". Em espaços compactos (rails, Home) usar prefixos `dado:` · `hipótese:`.
+
+Why:
+Tese, princípio 3 e PD-008: hipótese apresentada como fato destrói confiança e induz ação errada.
+
+Impacts:
+screen-contracts.md (01, 02.3, 04.1, Ask AI) · information-architecture.md (Intelligence, Ask AI) · journeys.md (J2 Evidence) · product-thesis.md (princípio 3)
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
