@@ -46,6 +46,7 @@ PRD: compatível com "Tela inicial" (PRD Indústria §45). PRD Growth não defin
 
 Status: Accepted
 Date: 2026-09-18
+Complementada por PD-012 (Ask fora da nav primária; ação global persistente).
 
 Decision:
 Ask Your Data existe como página e **também dentro de outras experiências**:
@@ -207,6 +208,84 @@ PRD: PRD V1 = só regras; proativo = V2. PD-008 mantém detecção por regra e a
 
 ---
 
+## PD-009 — Commerce é módulo próprio na navegação
+
+Status: Accepted
+Date: 2026-09-18
+
+Decision:
+Commerce (Shopify · Nuvemshop) é módulo próprio: Overview · Products · Product Detail. Performance fica restrito a mídia + analytics (Meta · Google Ads · GA4).
+
+Why:
+Perguntas e usuários diferentes (mídia vs loja). O cruzamento acontece em Home, Intelligence, Product Detail e Ask.
+
+Impacts:
+information-architecture.md (nav) · screen-contracts.md (03.x) · v1-scope.md (Q6 fechada) · open-questions.md (Q6 fechada) · journeys.md (no change)
+
+---
+
+## PD-010 — Academy e Library agrupados em "Learn"
+
+Status: Accepted
+Date: 2026-09-18
+
+Decision:
+Um item de navegação "Learn" contém Academy e Library. Nome não é final.
+
+Why:
+Mesma necessidade ("quero aprender / pegar um material"); libera espaço na nav.
+
+Impacts:
+information-architecture.md (nav) · screen-contracts.md (09, 10) · v1-scope.md (Q7 fechada) · open-questions.md (Q7 fechada) · journeys.md (no change)
+
+---
+
+## PD-011 — Intelligence é módulo próprio; Home mostra os itens prioritários
+
+Status: Accepted
+Date: 2026-09-18
+
+Decision:
+Intelligence tem módulo próprio (Feed completo: filtros, histórico, resolvidos). A Home mostra apenas os itens prioritários e leva ao Insight Detail.
+
+Why:
+Histórico e filtros não cabem na Home sem poluí-la (PD-001 exige leitura em segundos).
+
+Impacts:
+information-architecture.md (nav) · screen-contracts.md (01, 04) · v1-scope.md (Q8 fechada) · open-questions.md (Q8 fechada) · journeys.md (no change)
+
+---
+
+## PD-012 — Ask AI fora da navegação primária: ação global persistente e contextual
+
+Status: Accepted
+Date: 2026-09-18
+
+Decision:
+Ask Your Data não é item de navegação. É capacidade transversal:
+
+```
+qualquer tela
+    ↓
+[ Ask AI ]              ação global persistente (header)
+    ↓
+painel contextual       já carrega o contexto da tela quando fizer sentido
+    ↓
+pode expandir para conversa completa
+```
+
+Contexto que acompanha: Performance › Campaign X → Campaign X · Commerce › Product Y → Product Y · Insight → insight + evidências · Report → report + período.
+
+Why:
+A pergunta surge onde o dado está (PD-002). Um item de nav criaria uma "página de IA" desconectada do contexto.
+
+Impacts:
+information-architecture.md (nav, Ask) · screen-contracts.md (05 vira painel; header de todas as telas) · journeys.md (Ask como passo transversal) · v1-scope.md (Q4 fechada) · open-questions.md (Q4 fechada) · product-thesis.md (no change)
+
+PRD ≠ decisão: PRD prevê Copilotos como destino de navegação. Segue-se PD-012. (C2, reforço)
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
@@ -214,7 +293,7 @@ Registro obrigatório. Em conflito, seguir a coluna "Seguir".
 | # | PRD diz | Decisão atual | Seguir |
 |---|---|---|---|
 | C1 | Dashboards pré-configurados; builder só na V2 | PD-003 Explorer guiado | PD-003 |
-| C2 | Copilotos como experiências conversacionais próprias | PD-002 Ask contextual | PD-002 |
+| C2 | Copilotos como experiências conversacionais próprias | PD-002 + PD-012: Ask contextual, ação global, sem item de nav | PD-012 |
 | C3 | Insights / oportunidades proativas = V2 | PD-004 + PD-008: regras detectam, IA interpreta e recomenda | PD-008 · resolvido |
 | C4 | V1 com 22 módulos e 9–11 releases | IN só o decidido; resto UNCERTAIN | `v1-scope.md` |
 | C5 | Dois ICPs (Growth vs Indústria) como um produto | PD-006: Growth + Commerce; Indústria = vertical futura | PD-006 · resolvido |

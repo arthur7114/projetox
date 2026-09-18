@@ -1,7 +1,7 @@
 # Jornadas essenciais
 
 Formato: Need → Entry → Analysis → Decision → Action. Produto modular: nenhuma jornada é obrigatória; entrada direta em Academy · Library · Performance · Agents · Reports.
-Status: proposta v2 em validação · 2026-09-18
+Status: alinhado à navegação decidida (PD-001..012) · 2026-09-18
 
 ## J1 — Entender performance · PD-001 · PD-003 · PD-002
 
@@ -12,7 +12,7 @@ Performance  (Overview → Explorer: X por Y no período Z)
  ↓
 Campaign Detail
  ↓
-Ask Your Data  ("por que o CPL subiu nesta campanha?")
+Ask AI  ("por que o CPL subiu nesta campanha?")
  ↓
 Agent · Goal · Report  (opcional)
 ```
@@ -38,7 +38,7 @@ Commerce  (Products: tráfego alto, conversão baixa)
  ↓
 Product Detail  (venda × tráfego GA4 × campanhas que promovem)
  ↓
-Ask Your Data  ("onde está o gargalo?")
+Ask AI  ("onde está o gargalo?")
  ↓
 Agent  (Landing / Creative Analysis)  →  ajuste na campanha (preview)
 ```
@@ -82,6 +82,6 @@ Agent  (aplicar ao contexto da company)   |   Performance  (verificar resultado)
 ## Regras transversais
 
 - Toda análise / insight carrega fonte · conta · período · métrica.
-- Ask Your Data acessível em todo passo de J1, J2, J3 (PD-002).
+- Ask AI é ação global em toda tela; abre com o contexto da tela (PD-002 · PD-012).
 - Nada executa em plataforma externa sem preview + confirmação.
 - Detecção é regra; interpretação e recomendação são IA rotulada (PD-008).

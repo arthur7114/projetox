@@ -37,7 +37,7 @@ Diferencial é a combinação, não uma feature isolada. Não é "plataforma de 
 4. **Detecção determinística, interpretação por IA** — regras detectam; IA explica e recomenda com evidência (PD-008).
 5. **Rastreabilidade** — toda análise mostra fonte, conta, período, métrica.
 6. **Nada executa sozinho** — recomendação → preview → confirmação → execução → registro.
-7. **IA em contexto** — a pergunta é feita onde ela surge (PD-002).
+7. **IA em contexto** — a pergunta é feita onde ela surge; Ask AI é ação global, não destino (PD-002 · PD-012).
 8. **Opera acima dos sistemas** — não substitui ads, analytics, loja, ERP.
 
 ## Modelo mental
@@ -51,7 +51,7 @@ Diferencial é a combinação, não uma feature isolada. Não é "plataforma de 
       ↓ ver                 ↓ atenção              ↓ agir
    Performance · Commerce → Intelligence  ──→  Action (Agents · ajuste com preview · Report)
         ↑                        ↑
-        └──── Ask Your Data ─────┘   em qualquer ponto (PD-002)
+        └──── Ask AI (transversal) ─┘   em qualquer tela, com o contexto da tela (PD-002 · PD-012)
 
    Entradas diretas   Academy · Library · Agents · Reports        (PD-007)
    Secundário         Competitors · Services · Tools              (fora da nav primária)

@@ -1,6 +1,6 @@
 # Escopo V1
 
-Atualizado 2026-09-18 · base: PRD + PD-001..008
+Atualizado 2026-09-18 · base: PRD + PD-001..012
 
 ## Lógica
 
@@ -25,15 +25,15 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Company context (segmento · modelo · objetivos · canais · ofertas) | PRD | progressivo; alimenta IA |
 | Home = Command Center + Intelligence | PD-001 | |
 | Performance + Explorer guiado | PRD (dashboards) → PD-003 | não é dashboard builder |
-| Commerce: receita · pedidos · produtos · clientes · conversão | PRD (copilot e-commerce) → PD-006 | forma na nav → Q6 |
+| Commerce: receita · pedidos · produtos · clientes · conversão | PRD (copilot e-commerce) → PD-006 · PD-009 | módulo próprio |
 | Goals: ROAS · CPL · CPA · orçamento · conversões · receita (+ comercial) | PRD | por company · conta · canal · período |
-| Intelligence: detecção por regra + interpretação e recomendação IA | PRD (alertas) → PD-004 · PD-008 | Feed → Detail → Action |
+| Intelligence: detecção por regra + interpretação e recomendação IA | PRD (alertas) → PD-004 · PD-008 · PD-011 | módulo próprio; Home mostra top itens |
 | Alertas in-app + e-mail | PRD | regras pré-definidas pelo produto |
-| Ask Your Data global + contextual | PRD (copilotos) → PD-002 | |
+| Ask AI: ação global persistente + painel contextual expansível | PRD (copilotos) → PD-002 · PD-012 | fora da nav |
 | Agents: ~5 capacidades, experiência-base | PRD → PD-005 | taxonomia → Q5 |
 | Reports: sob demanda · recorrente · web · PDF · link · e-mail · marca do cliente | PRD · PD-007 | |
-| Academy: catálogo · trilhas · cursos · aulas · materiais · progresso · certificado | PRD · PD-007 | conteúdo fora do escopo |
-| Library: catálogo · categorias · busca · filtros · preview · download | PRD · PD-007 | conteúdo fora do escopo |
+| Learn › Academy: catálogo · trilhas · cursos · aulas · materiais · progresso · certificado | PRD · PD-007 · PD-010 | conteúdo fora do escopo |
+| Learn › Library: catálogo · categorias · busca · filtros · preview · download | PRD · PD-007 · PD-010 | conteúdo fora do escopo |
 | IA externa: API · MCP · tools com permissões | PRD | Settings; sem impacto na nav |
 | Rastreabilidade: fonte · conta · período · métrica em toda análise | PRD | regra transversal |
 
@@ -58,8 +58,4 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 |---|---|---|
 | Execução assistida nas plataformas (preview → confirmação) | depende das APIs; experiência prevista (Action Preview), entrega condicional | descoberta técnica |
 | Salvar / compartilhar visões do Explorer | não decidido; não afeta arquitetura | adiado |
-| Ask contextual em Campaign e Report | PD-002 lista; prioridade | Q4 |
 | Taxonomia dos ~5 agentes | PD-005 aberta | Q5 |
-| Commerce como módulo próprio ou dentro de Performance | afeta nav e Home | Q6 |
-| Academy + Library agrupados ("Learn") ou separados | afeta nav | Q7 |
-| Intelligence como módulo próprio ou só dentro da Home | afeta nav e telas | Q8 |

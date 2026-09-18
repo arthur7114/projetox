@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **proposta v2 em validação** (PD-001..008) · nomes não são finais · itens ⚠ dependem de Q6–Q8 · 2026-09-18
+Status: **navegação decidida** (PD-001..012) · nomes não são finais · 2026-09-18
 
 ## Regra
 
@@ -10,32 +10,29 @@ Produto modular. Nenhuma jornada `Home → X → Y → Z` é obrigatória. Entra
 ## Contexto global
 
 Toda tela opera sob `[Company ▾] [Período ▾]`. Conta / canal / loja são filtros locais.
-`Ask Your Data` é um ponto de entrada persistente (botão/atalho em todas as telas) além da página.
+`Ask AI` é ação global persistente no header de toda tela; abre painel contextual que pode expandir para conversa completa (PD-012). Não é item de navegação.
 
-## Navegação (proposta)
+## Navegação (decidida)
 
 ```
-APP
+APP                                                    [ Ask AI ] em toda tela
 │
-├── Home                      Command Center + Intelligence              PD-001
+├── Home                      Command Center + Intelligence              PD-001 · PD-011
 │
 ├── Performance               Growth: Meta · Google Ads · GA4            PD-003
-│   ├── Overview
-│   ├── Explorer              período · métricas · dimensão · filtros · viz · drill-down
+│   ├── Overview / Explorer   preset → controles: período · métricas · dimensão · filtros · viz
 │   └── Campaigns
 │       └── Campaign Detail
 │
-├── Commerce ⚠Q6              Shopify · Nuvemshop                        PD-006
+├── Commerce                  Shopify · Nuvemshop                        PD-006 · PD-009
 │   ├── Overview              receita · pedidos · ticket · conversão
 │   └── Products
 │       └── Product Detail    venda × tráfego × mídia
 │
-├── Intelligence ⚠Q8          Feed → Detail → Action                     PD-004 · PD-008
-│   ├── Feed                  alertas · insights · oportunidades
+├── Intelligence              Feed → Detail → Action                     PD-004 · PD-008 · PD-011
+│   ├── Feed                  alertas · insights · oportunidades · histórico
 │   └── Insight Detail        detecção · interpretação · recomendação
 │       └── Action Preview    estado atual → mudança → confirmar
-│
-├── Ask Your Data             página global (+ contextual em tudo)       PD-002
 │
 ├── Agents                    ~5 capacidades, experiência-base           PD-005
 │   ├── Hub
@@ -45,19 +42,14 @@ APP
 │
 ├── Reports                                                              PD-007
 │   ├── List
-│   ├── Report Setup          escopo · seções · agenda · destinatários
-│   └── Report View           web · PDF · link
+│   ├── Report Setup
+│   └── Report View
 │
-├── Learn ⚠Q7                                                            PD-007
-│   ├── Academy
-│   │   ├── Catalog & Paths
-│   │   ├── Course
-│   │   └── Lesson
-│   └── Library
-│       ├── Catalog
-│       └── Asset Detail
+├── Learn                                                                PD-007 · PD-010
+│   ├── Academy               Catalog & Paths › Course › Lesson
+│   └── Library               Catalog › Asset Detail
 │
-├── (secundário, fora da nav)  Competitors · Services · Tools           PD-007
+├── (fora da nav)             Competitors · Services · Tools             PD-007
 │
 └── Settings
     ├── Workspace & Companies
@@ -73,7 +65,7 @@ APP
 
 ```
 VER        Home · Performance · Commerce
-ENTENDER   Intelligence · Ask Your Data
+ENTENDER   Intelligence  (+ Ask AI transversal)
 AGIR       Agents · Reports · Action Preview
 DIRIGIR    Goals
 APRENDER   Learn (Academy · Library)
@@ -88,7 +80,7 @@ OPERAR     Settings
 | Performance | "quanto a mídia gastou e trouxe, onde, comparado a quê" | interpretar sozinho |
 | Commerce | "quanto a loja vendeu, quais produtos, quem compra" | virar ERP / gestão de pedidos |
 | Intelligence | "o que precisa de atenção, por quê, o que fazer" | ser lista genérica de notificações |
-| Ask Your Data | "explique · aprofunde · compare" em qualquer contexto | substituir navegação |
+| Ask AI (transversal) | "explique · aprofunde · compare" no contexto da tela | ser destino de navegação |
 | Agents | "produza / analise X para mim" | agir sozinho nas plataformas |
 | Goals | definir alvo | mostrar performance |
 | Reports | empacotar e distribuir | análise nova |
@@ -113,13 +105,14 @@ Workspace
 
 ```
 Home ──KPI Growth──→ Performance Overview        Home ──KPI Commerce──→ Commerce Overview
-Home ──"needs attention"──→ Insight Detail ──Evidence──→ Performance | Commerce (filtrado) ──→ Ask
+Home ──"needs attention"──→ Insight Detail (Intelligence módulo próprio; Home = top itens) ──Evidence──→ Performance | Commerce (filtrado) ──→ Ask
 Performance ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s)
 Commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
 Insight Detail ──Recommendation──→ Action Preview ──confirmar──→ registro   |  Agent · Report · snooze
 Goals ──→ Home (●) · Performance / Commerce (linha de meta) · Intelligence (regras)
 Learn ──Lesson──→ Library asset ──→ Agent (aplicar) · Performance (verificar)
-Reports ──→ Report View ──→ Ask "interprete" · Insight Detail (link)
+Reports ──→ Report View ──→ Ask AI "interprete" · Insight Detail (link)
+Qualquer tela ──[Ask AI]──→ painel contextual ──→ conversa completa
 ```
 
 ## Intelligence — camadas (PD-008)
@@ -131,15 +124,28 @@ RECOMENDAÇÃO   o que fazer, com evidência                 IA apoiada por evid
 AÇÃO           Agent · ajuste (preview) · Report · Ask · ignorar / snooze
 ```
 
-## Ask Your Data — pontos de entrada (PD-002)
+## Ask AI — capacidade transversal (PD-002 · PD-012)
 
-| Onde | Pergunta implícita |
+```
+qualquer tela
+    ↓
+[ Ask AI ]            header, sempre visível
+    ↓
+painel contextual     carrega o contexto da tela quando fizer sentido
+    ↓
+expandir → conversa completa
+```
+
+| Tela | Contexto que acompanha |
 |---|---|
-| Página Ask / atalho global | livre, sobre a company |
-| Performance / Explorer · Commerce | "sobre os dados desta visão" |
-| Insight Detail | "explique / aprofunde" |
-| Campaign · Product ⚠Q4 | "analise isto" |
-| Report ⚠Q4 | "interprete esta visualização" |
+| Home | company · período · KPIs vs meta |
+| Performance / Explorer | visão atual: métricas · dimensão · filtros |
+| Campaign Detail | Campaign X · período · insights ativos |
+| Commerce / Product Detail | Product Y · venda × tráfego × mídia |
+| Insight Detail | insight + evidências |
+| Report View | report · período |
+
+Resposta sempre rotulada: dado · cálculo · interpretação · hipótese · recomendação, com fonte · conta · período.
 
 ## Agents — organização (PD-005)
 
