@@ -1,0 +1,13 @@
+# Claude Code — configuração machine-local (não compartilhar)
+.claude/settings.local.json
+
+# Impeccable — binário do engine é por plataforma; o launcher baixa sob demanda
+.claude/skills/impeccable/scripts/bin/
+.impeccable/config.local.json
+
+# Product Doc Guard — estado de sessão
+.claude/product-doc-guard/
+
+# Geral
+node_modules/
+.DS_Store

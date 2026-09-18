@@ -1,0 +1,63 @@
+{
+  "docsRoot": "docs/product",
+  "maxBlocksPerSession": 2,
+  "checkTranscriptDecisionRefs": true,
+  "noChangeMarkers": ["(no change)", "(sem alteração)", "(sem alteracao)", "(unchanged)"],
+
+  "ignore": [
+    "**/*.css", "**/*.scss", "**/*.sass", "**/*.less",
+    "**/*.test.*", "**/*.spec.*", "**/*.stories.*", "**/__tests__/**", "**/__snapshots__/**", "**/*.snap",
+    "**/*.svg", "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.ico", "**/*.pdf",
+    "**/tokens/**", "**/styles/**", "**/theme/**", "**/themes/**",
+    "**/*.lock", "**/package.json", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock",
+    "**/tsconfig*.json", "**/*.config.*", "**/.env*",
+    "**/*.md", ".claude/**", ".impeccable/**", "scripts/**", "docs/**"
+  ],
+
+  "structuralKeywords": [
+    "\\broutes?\\b", "\\bRoute\\b", "\\brouter\\b", "\\bpath\\s*[:=]", "\\bhref\\s*=",
+    "\\bnavigate\\b", "\\bredirect\\b", "\\bbreadcrumbs?\\b",
+    "\\bnav\\b", "\\bnavigation\\b", "\\bsidebar\\b", "\\bmenu\\b", "\\btabs?\\b", "\\bTab\\b",
+    "\\bsteps?\\b", "\\bStep\\b", "\\bstepper\\b", "\\bwizard\\b", "\\bonNext\\b", "\\bonBack\\b",
+    "\\bmodal\\b", "\\bdrawer\\b", "\\bempty[- ]?state\\b",
+    "\\bfeature[- ]?flags?\\b", "\\benabled\\s*[:=]"
+  ],
+
+  "areas": {
+    "navigation": {
+      "label": "Navegação / arquitetura de informação",
+      "patterns": [
+        "**/router*", "**/routes*", "**/routes/**", "**/routing/**",
+        "**/navigation*", "**/nav/**", "**/sidebar*", "**/Sidebar*", "**/menu*", "**/Menu*",
+        "**/layouts/**", "**/app/layout.*", "**/app/**/layout.*"
+      ],
+      "docs": ["information-architecture.md", "screen-contracts.md"]
+    },
+    "screens": {
+      "label": "Telas",
+      "patterns": [
+        "**/screens/**", "**/pages/**", "**/views/**",
+        "**/app/**/page.*", "**/app/**/route.*"
+      ],
+      "docs": ["screen-contracts.md"]
+    },
+    "journeys": {
+      "label": "Jornadas / fluxos",
+      "patterns": [
+        "**/flows/**", "**/flow/**", "**/journeys/**", "**/onboarding/**",
+        "**/wizard*", "**/Wizard*", "**/steps/**", "**/stepper*"
+      ],
+      "docs": ["journeys.md", "screen-contracts.md"]
+    },
+    "scope": {
+      "label": "Escopo / módulos",
+      "editTrigger": "any",
+      "patterns": [
+        "**/feature-flags*", "**/featureFlags*", "**/flags.*", "**/entitlements*",
+        "**/features/*/index.*", "**/modules/*/index.*",
+        "**/features/*/README*", "**/modules/*/README*"
+      ],
+      "docs": ["v1-scope.md"]
+    }
+  }
+}
