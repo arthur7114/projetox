@@ -70,7 +70,7 @@ Entry: Feed · Home · link em report
 ```
 ┌──────────────────────────────────────────────┐
 │ ⚠ CPL +21% · Campanha X · Meta Ads           │
-│ DETECÇÃO  regra "CPL > meta +15%" · 48 → 58   │
+│ DETECÇÃO  regra "CPL > meta +15%" · 48 → 58  │
 │           7d vs 7d · fonte · conta · métrica │
 │ INTERPRETAÇÃO (IA)  …   Hipótese: …          │
 ├──────────────────────────────────────────────┤
