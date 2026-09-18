@@ -2,7 +2,7 @@
 
 Um contrato por tela do escopo IN. Formato fixo; ASCII quando ajudar.
 Criou / removeu tela ou mudou responsabilidade → atualizar aqui **e** `information-architecture.md`.
-Status: formato definido · Home e Intelligence como referência · restantes pendentes · 2026-09-18
+Status: formato definido · Home e Intelligence como referência · inventário v2 em validação · 2026-09-18
 
 ## Formato
 
@@ -30,7 +30,7 @@ User sees (proposta — validar em ASCII antes do design):
 ┌──────────────────────────────────────────────────────────┐
 │ Company ▾                                 Last 30 days ▾ │
 ├──────────────────────────────────────────────────────────┤
-│ Spend     Revenue     ROAS ●meta     CPL ●meta     Conv  │  ← KPIs vs meta · Δ vs período anterior
+│ Spend   ROAS ●   CPL ●   │  Revenue ●   Orders   Conv   │  ← Growth | Commerce ⚠Q6 · vs meta · Δ período
 ├───────────────────────────────┬──────────────────────────┤
 │ Performance (trend)           │ Needs attention          │
 │   chart + linha de meta       │ ⚠ CPL +21% · Campanha X  │
@@ -62,19 +62,19 @@ States: vazio ("nada precisa de atenção") · sem metas / regras · loading
 
 ---
 
-## SCREEN Intelligence Detail · PD-004
+## SCREEN Insight Detail · PD-004 · PD-008
 
-Purpose: explicar um item e levar à ação.
+Purpose: explicar um item em três camadas separadas (detecção · interpretação · recomendação) e levar à ação.
 Entry: Feed · Home · link em report
 
 ```
 ┌──────────────────────────────────────────────┐
 │ ⚠ CPL +21% · Campanha X · Meta Ads           │
-│ Dado: CPL 48 → 58  (7d vs 7d anteriores)     │
-│ Interpretação: …      Hipótese: …            │
-│ fonte · conta · período · métrica            │
+│ DETECÇÃO  regra "CPL > meta +15%" · 48 → 58   │
+│           7d vs 7d · fonte · conta · métrica │
+│ INTERPRETAÇÃO (IA)  …   Hipótese: …          │
 ├──────────────────────────────────────────────┤
-│ Recommendation                               │
+│ RECOMENDAÇÃO (IA, com evidência)             │
 │ → Investigate    → Ask AI    → Agent         │
 │ → Ajustar (preview)   Ignorar   Snooze       │
 └──────────────────────────────────────────────┘
@@ -87,12 +87,37 @@ States: dado insuficiente · fonte com erro · ação indisponível (API) · já
 
 ---
 
-## Pendentes
+## Inventário de telas (proposta v2 — uma linha por tela; contratos completos depois da validação)
 
-Escrever quando a decisão / escopo fechar:
-
-- Performance Overview · Performance Explorer · Campaign detail — PD-003
-- Ask Your Data (página + painel contextual) — PD-002 · Q4
-- Agents hub · Agent run — PD-005 · após Q5
-- Goals · Connections · Company context · Onboarding — PRD
-- Reports ⚠ — Q2
+```
+01   Home — KPIs Growth + Commerce vs metas, o que mudou, atenção, oportunidades, Ask.
+02   Performance — overview de mídia + analytics (Meta · Google Ads · GA4) vs metas.
+02.1 Explorer — período · métricas · dimensão · filtros · ordenação · visualização · drill-down.
+02.2 Campaigns — campanhas cross-plataforma: status, gasto, resultado, Δ.
+02.3 Campaign Detail — uma campanha: métricas, tendência, conjuntos/anúncios, produtos promovidos, Ask, Agent.
+03   Commerce ⚠Q6 — overview da loja: receita, pedidos, ticket, conversão vs metas.
+03.1 Products — produtos: vendas, tráfego, conversão, crescendo / caindo.
+03.2 Product Detail — um produto: venda × tráfego × mídia que o promove, Ask, Agent.
+04   Intelligence Feed ⚠Q8 — alertas, insights e oportunidades priorizados; filtros; histórico.
+04.1 Insight Detail — detecção · interpretação · recomendação · ação.
+04.2 Action Preview — estado atual → mudança proposta → confirmar → registro (quando a API permitir).
+05   Ask Your Data — conversa global sobre a company; também painel contextual em 01–04, 08.
+06   Agents Hub — ~5 capacidades com a mesma experiência-base; runs recentes.
+06.1 Agent Run — inputs + contexto da company → output → refinar → salvar / exportar.
+07   Goals — metas por company · conta · canal · período; progresso; criar / editar inline.
+08   Reports — lista de reports e agendamentos.
+08.1 Report Setup — escopo (company · conta · período) · seções · agenda · destinatários · marca.
+08.2 Report View — report gerado: web · PDF · link · enviar · Ask "interprete".
+09   Learn ⚠Q7 / Academy — catálogo de cursos e trilhas com progresso.
+09.1 Course — módulos, aulas, materiais, progresso, certificado.
+09.2 Lesson — conteúdo, vídeo, anexos, materiais da Library, próxima aula.
+10   Library — catálogo de templates e frameworks: categorias, busca, filtros.
+10.1 Asset Detail — preview, download, cursos relacionados, "aplicar com Agent".
+11   Onboarding — company → contexto mínimo → conectar (Growth · Commerce) → metas; progressivo, pulável.
+12   Settings — workspace, companies, users & roles, billing.
+12.1 Connections — conectar / gerenciar fontes Growth e Commerce; status; último sync; revogar.
+12.2 Company Context — segmento, modelo, público, objetivos, canais, ofertas, notas.
+12.3 Notifications — canais in-app / e-mail para alertas e reports.
+12.4 External AI — acesso de IA externa (API · MCP · tools) e permissões.
+──   Secundárias (fora da nav primária, PD-007): Competitors · Services · Tools — sem tela na V1 da IA.
+```

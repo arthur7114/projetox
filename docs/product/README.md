@@ -42,5 +42,5 @@ PRD nunca sobrescreve decisão. Conflito → `decisions.md` › Conflitos, e seg
 - **Mesma tarefa**: decisão nova ou mudada → `decisions.md` + todos os docs afetados. Sem esperar pedido.
 - `decisions.md`: uma entrada por decisão. Nunca reescrever uma `Accepted`; criar nova e marcar a antiga `Superseded by PD-NNN`.
 - `open-questions.md`: resposta vira PD e sai da lista. Não é backlog.
-- Itens derivados do PRD sem decisão levam marca `PRD` ou `⚠ UNCERTAIN`; só `PD-NNN` é confirmado.
+- Escopo: requisito claro do PRD entra como `PRD`; decisões confirmam, alteram, removem ou adiam. Nem todo IN precisa de PD; hipótese sem decisão é `⚠ UNCERTAIN`.
 - Guard automático (`PostToolUse` + `Stop`) cobra a consistência: `scripts/product-doc-guard/README.md`.

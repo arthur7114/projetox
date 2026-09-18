@@ -1,50 +1,50 @@
 # Perguntas abertas
 
 Só o que bloqueia ou altera experiência / escopo. Resposta → vira `PD-NNN` e sai daqui.
-Formato: contexto em 1 linha · opções A/B/C · o que muda. Atualizado 2026-09-18.
+Fechadas: Q1 → PD-006 · Q2 → PD-007 · Q3 → PD-008. Atualizado 2026-09-18.
 
-## Q1 — Qual ICP / vertical define a V1?
+## Q6 — Commerce: módulo próprio ou dentro de Performance?
 
-O PRD contém dois produtos: **Growth** (mídia paga; SaaS, B2B, e-commerce) e **Indústria** (ERP + estoque + demanda). Home, KPIs, conexões e Intelligence mudam conforme a escolha.
-
-```
-A — Growth puro: Meta · Google Ads · GA4; KPIs de mídia. Indústria = LATER
-B — Growth + e-commerce (Shopify · Nuvemshop) já na V1
-C — Indústria como V1 (Bling · Omie · estoque · forecast)
-```
-
-Muda: product-thesis · v1-scope · information-architecture · Home · J2
-Assumido até resposta: **A**
-
-## Q2 — Módulos satélite entram na navegação V1?
-
-Academy · Library · Competitors · Mentoring / Services · Recommended Tools · IA externa (MCP) · Reports.
+PD-006 traz loja (Shopify · Nuvemshop) para a experiência-base. Onde ela vive muda nav, Home e telas.
 
 ```
-A — nenhum na V1 (foco no core loop Home → Performance → Intelligence → Action)
-B — só Reports
-C — Reports + Academy + Library
+A — módulo próprio "Commerce" (Overview · Products · Product Detail); Performance = mídia + analytics
+B — dentro de Performance como domínio/aba (Media · Store); Products como drill-down
 ```
 
-Muda: v1-scope · information-architecture (nav primária) · journeys (J6)
+Muda: information-architecture · screen-contracts (03.x) · Home (KPIs) · J3
+Recomendação: **A** — perguntas e usuários diferentes (mídia vs loja); cruzamento acontece em Home, Intelligence e Ask.
 
-## Q3 — Intelligence V1: só regras ou também IA?
+## Q7 — Academy + Library: agrupar em "Learn"?
 
 ```
-A — só regras (meta · limite · variação %) + resumo IA na Home
-B — regras + insights / oportunidades gerados por IA, rotulados (hipótese · recomendação)
+A — um item de nav "Learn" com Academy e Library dentro
+B — dois itens de nav separados
 ```
 
-Muda: v1-scope · PD-004 (origem dos itens) · Intelligence Detail · canal e-mail
+Muda: information-architecture (nav) · J6
+Recomendação: **A** — mesma necessidade ("quero aprender / pegar um material"); libera espaço na nav.
+
+## Q8 — Intelligence: módulo próprio ou só dentro da Home?
+
+PD-001 já coloca Intelligence na Home. Feed completo (filtros, histórico, resolvidos) precisa de lugar?
+
+```
+A — módulo próprio "Intelligence" (Feed completo); Home mostra os top itens
+B — Home é o Feed; Insight Detail abre a partir dela; sem módulo separado
+```
+
+Muda: information-architecture (nav) · screen-contracts (04) · J2
+Recomendação: **A** — histórico e filtros não cabem na Home sem poluí-la.
 
 ## Q4 — Ask Your Data: quais pontos de entrada na V1?
 
 ```
-A — página + Performance + Intelligence Detail  (mínimo do PD-002)
-B — A + Campaign + Dashboard / Report
+A — página + Performance + Commerce + Insight Detail  (mínimo do PD-002)
+B — A + Campaign · Product · Report
 ```
 
-Muda: screen-contracts · journeys · information-architecture
+Muda: screen-contracts · journeys. Não bloqueia arquitetura → pode esperar o desenho das telas.
 
 ## Q5 — Taxonomia inicial dos ~5 agentes (PD-005)
 
@@ -55,4 +55,4 @@ A — aceitar como ponto de partida
 B — trocar por: ___
 ```
 
-Muda: information-architecture (Agents) · J5 · screen-contracts
+Muda: information-architecture (Agents) · J5. Não bloqueia arquitetura.

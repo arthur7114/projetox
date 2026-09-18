@@ -1,21 +1,21 @@
 # Tese de produto
 
-Status: derivada do PRD · ICP prioritário pendente (Q1) · 2026-09-18
+Status: derivada do PRD · ICP decidido (PD-006) · 2026-09-18
 
 ## Problema
 
-PMEs com operação digital têm dados espalhados (mídia, analytics, e-commerce, planilhas) e nenhuma camada que os transforme em decisão. Falta tempo, time analítico, conhecimento e capacidade especializada.
+PMEs com operação digital têm dados espalhados (mídia, analytics, loja, planilhas) e nenhuma camada que os transforme em decisão. Falta tempo, time analítico, conhecimento e capacidade especializada.
 
 O problema não é falta de dados. É transformar dados fragmentados em decisões e ação.
 
 ## ICP
 
 ```
-Prioritário   PMEs com aquisição digital relevante: SaaS, tech, B2B com geração de
-              demanda, e-commerce / varejo digital, quem investe em mídia paga
+Prioritário   PMEs com aquisição digital + loja online: e-commerce / varejo digital,
+              marcas D2C, SaaS e B2B que investem em mídia paga
+              dados: Growth (Meta · Google Ads · GA4) + Commerce (Shopify · Nuvemshop)   PD-006
 Secundário    agências, consultorias, gestores multi-empresa / multi-conta
-⚠ Vertical    PMEs industriais de bens de consumo (ERP + estoque + demanda)
-              → PRD Indústria; UNCERTAIN, decide Q1
+Futuro        PMEs industriais (ERP · estoque · demanda) — vertical / extensão, não orienta a base
 ```
 
 UX prioriza simplicidade PME; arquitetura suporta múltiplas empresas, usuários e contas.
@@ -24,35 +24,37 @@ UX prioriza simplicidade PME; arquitetura suporta múltiplas empresas, usuários
 
 ```
 Conhecimento + Dados + IA + Ferramentas + Especialistas
-→ entender o que está acontecendo, o que mudou, onde agir — e agir
+→ entender o que a mídia trouxe, o que a loja converteu, o que mudou, onde agir — e agir
 ```
 
 Diferencial é a combinação, não uma feature isolada. Não é "plataforma de cursos", "dashboard", "ferramenta de tráfego" nem "conjunto de agentes".
 
 ## Princípios
 
-1. **Modular** — sem jornada única obrigatória; várias portas de entrada; módulos funcionam sozinhos e se conectam quando faz sentido.
-2. **Simplicidade PME** — poucas telas, linguagem de negócio, dashboards prontos, onboarding progressivo.
+1. **Modular** — sem jornada única obrigatória; entrada direta em Academy, Library, Performance, Agent, Report; módulos funcionam sozinhos e se conectam quando faz sentido.
+2. **Simplicidade PME** — poucas telas, linguagem de negócio, visões prontas, onboarding progressivo.
 3. **IA como apoio à decisão** — separa dado · cálculo · interpretação · hipótese · previsão · recomendação. Nunca hipótese como fato.
-4. **Rastreabilidade** — toda análise mostra fonte, conta, período, métrica.
-5. **Nada executa sozinho** — recomendação → preview → confirmação → execução → registro.
-6. **IA em contexto** — a pergunta é feita onde ela surge, não numa página isolada (PD-002).
-7. **Opera acima dos sistemas** — não substitui ads, analytics, e-commerce, ERP.
+4. **Detecção determinística, interpretação por IA** — regras detectam; IA explica e recomenda com evidência (PD-008).
+5. **Rastreabilidade** — toda análise mostra fonte, conta, período, métrica.
+6. **Nada executa sozinho** — recomendação → preview → confirmação → execução → registro.
+7. **IA em contexto** — a pergunta é feita onde ela surge (PD-002).
+8. **Opera acima dos sistemas** — não substitui ads, analytics, loja, ERP.
 
 ## Modelo mental
 
 ```
-                 Company  (contexto · metas · conexões)
+                 Company  (contexto · metas · conexões Growth + Commerce)
                           ↓ dados
    ┌──────────────────────────────────────────────────┐
    │  Home = Command Center + Intelligence   (PD-001)  │
    └──────────────────────────────────────────────────┘
-        ↓ ver                ↓ atenção            ↓ agir
-   Performance  ──→  Intelligence  ──→  Action (Agents · ajuste com preview · report)
-        ↑                  ↑
-        └── Ask Your Data ─┘   em qualquer ponto (PD-002)
+      ↓ ver                 ↓ atenção              ↓ agir
+   Performance · Commerce → Intelligence  ──→  Action (Agents · ajuste com preview · Report)
+        ↑                        ↑
+        └──── Ask Your Data ─────┘   em qualquer ponto (PD-002)
 
-   Satélites ⚠  Academy · Library · Competitors · Services · Tools   (Q2)
+   Entradas diretas   Academy · Library · Agents · Reports        (PD-007)
+   Secundário         Competitors · Services · Tools              (fora da nav primária)
 ```
 
-Uma frase: **command center de growth que mostra o que mudou e ajuda a agir.**
+Uma frase: **command center de growth e loja que mostra o que mudou e ajuda a agir.**
