@@ -1,4 +1,4 @@
-import { FilePlus2, Play } from "lucide-react"
+import { FilePlus2, FileText, Play } from "lucide-react"
 import { useState } from "react"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
-import { REPORT_SECTIONS, reports as seed, type Report } from "@/mocks/misc"
+import { REPORT_SECTIONS, reportRuns, reports as seed, type Report } from "@/mocks/misc"
 
 // 08 Reports (screen-contracts.md › 08 · PD-007). Baixa profundidade: Setup e View como Dialog.
 export function ReportsScreen() {
@@ -20,13 +20,15 @@ export function ReportsScreen() {
   useAskScreenContext("Reports", [`${reports.length} reports ativos`])
   const toggle = (s: string) => setDraft((d) => ({ ...d, sections: d.sections.includes(s) ? d.sections.filter((x) => x !== s) : [...d.sections, s] }))
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex items-baseline justify-between gap-4">
         <div className="flex flex-col gap-1"><h1 className="text-2xl font-semibold tracking-tight">Reports</h1><p className="text-sm text-muted-foreground">{reports.length} reports · web · PDF · link · e-mail · marca do cliente</p></div>
         <Button size="sm" onClick={() => { setStep(0); setSetup(true) }}><FilePlus2 data-icon="inline-start" />Novo report</Button>
       </header>
       <Separator />
-      <ul className="divide-y divide-border/70 border-t">
+      <section className="flex flex-col gap-1">
+        <div className="flex items-baseline justify-between border-b pb-2 text-sm"><h2 className="font-medium text-muted-foreground">Agendados · {reports.length}</h2><span className="text-xs text-muted-foreground">nome · agenda · destinatários · última execução · formato</span></div>
+      <ul className="divide-y divide-border/70">
         {reports.map((r) => (
           <li key={r.id} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-6 py-3 text-sm">
             <span className="flex flex-col"><button type="button" onClick={() => setView(r)} className="text-left font-semibold tracking-tight hover:underline">{r.name}</button><span className="text-xs text-muted-foreground">{r.scope} · {r.sections.length} seções</span></span>
@@ -36,6 +38,23 @@ export function ReportsScreen() {
           </li>
         ))}
       </ul>
+      </section>
+      <section className="flex flex-col gap-1">
+        <div className="flex items-baseline justify-between border-b pb-2 text-sm"><h2 className="font-medium text-muted-foreground">Execuções recentes · {reportRuns.length}</h2><span className="text-xs text-muted-foreground">últimos 30 dias</span></div>
+        <ul className="divide-y divide-border/70">
+          {reportRuns.map((run) => {
+            const r = reports.find((x) => x.id === run.reportId)
+            return (
+              <li key={run.id} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-6 py-2.5 text-sm">
+                <span className="flex min-w-0 flex-col"><span className="truncate font-medium">{r?.name ?? "Report"}</span><span className="truncate text-xs text-muted-foreground">{run.note}</span></span>
+                <span className="text-xs text-muted-foreground tabular-nums">{run.when}</span>
+                <span className="text-xs text-muted-foreground">{run.format} · {run.by}</span>
+                <Button variant="ghost" size="xs" onClick={() => r && setView(r)}><FileText data-icon="inline-start" />Abrir</Button>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
       <Dialog open={setup} onOpenChange={setSetup}>
         <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Novo report · passo {step + 1} de 3</DialogTitle><DialogDescription>{["Escopo", "Seções", "Agenda e destinatários"][step]}</DialogDescription></DialogHeader>

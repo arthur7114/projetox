@@ -9,7 +9,7 @@ import { agents, recentRuns } from "@/mocks/agents"
 export function AgentsScreen() {
   useAskScreenContext("Agents", [`${agents.length} capacidades`])
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Agents</h1>
         <p className="max-w-[60ch] text-sm text-muted-foreground">Capacidades que agem no ponto do problema — em campanhas, produtos e insights. Aqui você acessa todas e retoma execuções.</p>

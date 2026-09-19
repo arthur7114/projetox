@@ -22,7 +22,7 @@ export function GoalsScreen() {
   const counts = { ok: goals.filter((g) => g.status === "on-track").length, risk: goals.filter((g) => g.status === "at-risk").length, below: goals.filter((g) => g.status === "below").length }
   useAskScreenContext("Goals", [`${goals.length} metas · ${counts.below + counts.risk} fora do alvo`])
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex items-baseline justify-between gap-4">
         <div className="flex flex-col gap-1"><h1 className="text-2xl font-semibold tracking-tight">Goals</h1><p className="text-sm text-muted-foreground tabular-nums">{goals.length} metas · {counts.ok} no alvo · {counts.risk} em risco · {counts.below} abaixo · Set 2026</p></div>
         <Button size="sm" onClick={() => setOpen(true)}><Plus data-icon="inline-start" />Nova meta</Button>

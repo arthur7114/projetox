@@ -84,7 +84,7 @@ export function IntelligenceScreen() {
   useAskScreenContext("Intelligence", [`${open.length} itens abertos · ${high} alta · ${opps} oportunidades`, `Filtros: ${domains.length === DOMAINS.length ? "todos os domínios" : domains.join(" · ")} · ${STATUS_OPTIONS.find((s) => s.value === statusFilter)?.label}`])
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <header className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between gap-4">
           <h1 className="text-2xl font-semibold tracking-tight">Intelligence</h1>

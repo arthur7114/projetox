@@ -450,6 +450,7 @@ Decision log
 - 2026-09-19 — Contexto **pinned** na abertura; navegação ou seleção na tela atrás não troca o contexto silenciosamente → `[Atualizar contexto]` ou nova conversa.
 - 2026-09-19 — Threads persistidas por company: contexto inicial · mensagens · mudanças explícitas de contexto · entidades / fontes / períodos. Expanded lista e retoma. (ex-Q16)
 - 2026-09-19 — Estados de espera são **status operacional observável** (Consultando… · Comparando… · Buscando metas… · Preparando análise…), nunca "passos de raciocínio".
+- 2026-09-19 — Chips Company e Período refletem a seleção viva do header (não fazem parte do contexto pinned da tela). Mudar período no header atualiza o chip; só o contexto da tela exige [Atualizar contexto].
 - 2026-09-19 — Implementada (mockup). Contextual = painel fixo **não-modal** à direita (360px; a tela recebe padding e continua clicável) — não é Sheet, para honrar "tela atrás visível e clicável". Expanded = Sheet modal largo (~1100px) com lista de threads salvas por company à esquerda e a mesma conversa à direita; Collapse volta ao painel. Contexto **pinned** na abertura; navegar com o painel aberto mostra banner "Tela atual: … → Atualizar contexto · Nova conversa". Respostas roteirizadas por escopo (`src/mocks/ask.ts`) no padrão de evidência, com KPIs · tabela · ações · "abrir no Explorer" · fontes; status operacional em 4 passos antes da resposta. Botão Ask AI no header alterna o painel (estado pressionado).
 
 ---
@@ -519,6 +520,7 @@ States: sem reports · geração em andamento.
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): Report Setup e Report View como Dialogs sobre a lista (sem rotas 08.1/08.2 nesta fase). Seções pré-definidas do PRD; marca do cliente só como campo.
+- 2026-09-19 — Lista dividida em "Agendados" e "Execuções recentes" (histórico 30d, abre o mesmo Report View). Preenche a tela e dá rastro de distribuição; sem nova rota.
 
 ---
 

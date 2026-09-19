@@ -13,7 +13,7 @@ export function LearnScreen() {
   useAskScreenContext("Learn", [`Trilha atual: ${paths[1]}`])
   const done = courses.reduce((a, c) => a + c.done, 0), total = courses.reduce((a, c) => a + c.lessons, 0)
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-1"><h1 className="text-2xl font-semibold tracking-tight">Learn</h1><p className="text-sm text-muted-foreground">Academy · Library · {done}/{total} aulas concluídas · {assets.length} materiais</p></header>
       <Separator />
       <Tabs defaultValue="academy">

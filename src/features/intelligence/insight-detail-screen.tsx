@@ -29,7 +29,7 @@ export function InsightDetailScreen() {
 
   if (!item) {
     return (
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-2">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Insight não encontrado</h1>
         <p className="text-sm text-muted-foreground">
           Nenhum item com id <span className="font-mono">{insightId}</span>. <Link to="/intelligence" className="font-medium underline">Voltar ao Feed</Link>
@@ -44,7 +44,7 @@ export function InsightDetailScreen() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
           <Link to="/intelligence" className="hover:text-foreground hover:underline">Intelligence</Link>

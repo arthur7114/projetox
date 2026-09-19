@@ -6,10 +6,9 @@ import { AskContextProvider, useAskContext } from "@/components/shell/ask-contex
 import { AskPanel } from "@/components/shell/ask-panel"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
-import { company, period } from "@/mocks/seed"
 
 function Frame() {
-  const { open, expanded } = useAskContext()
+  const { open, expanded, header } = useAskContext()
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -19,7 +18,7 @@ function Frame() {
           <Outlet />
         </main>
       </SidebarInset>
-      <AskPanel company={company.name} period={period.label} />
+      <AskPanel company={header.company} period={header.period} />
     </SidebarProvider>
   )
 }

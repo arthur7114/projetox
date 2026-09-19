@@ -32,11 +32,11 @@ export function KpiCell({ label, value, delta, deltaTone, goal, to, size = "lg" 
   const body = (
     <>
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={cn("font-semibold tracking-tight tabular-nums", size === "lg" ? "text-2xl" : "text-xl")}>{value}</span>
-      <span className="flex items-center gap-2 text-xs tabular-nums">
+      <span className={cn("font-semibold tracking-tight tabular-nums whitespace-nowrap", size === "lg" ? "text-2xl" : "text-xl")}>{value}</span>
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs tabular-nums">
         <span className={cn("font-medium", toneClass[deltaTone])}>{delta}</span>
         {goal ? (
-          <span className="flex items-center gap-1.5 text-muted-foreground">
+          <span className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">
             <span aria-hidden className={cn("size-1.5 rounded-full", goalDot[goal.status])} />
             {goal.label}
           </span>

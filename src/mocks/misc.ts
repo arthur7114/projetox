@@ -23,6 +23,15 @@ export const reports: Report[] = [
   { id: "r2", name: "Mídia · Meta + Google", scope: "Growth · mensal", sections: ["Spend", "Conversions", "CPL", "ROAS", "Campanhas"], schedule: "Dia 1 · 09:00", recipients: "midia@acme.com", lastRun: "01 Set", format: "PDF · link" },
   { id: "r3", name: "Loja · produtos", scope: "Commerce · semanal", sections: ["Revenue", "Orders", "Top produtos", "Funil"], schedule: "Sexta 18:00", recipients: "ecommerce@acme.com", lastRun: "12 Set", format: "Web · e-mail" },
 ]
+export type ReportRun = { id: string; reportId: string; when: string; format: string; by: string; note: string }
+export const reportRuns: ReportRun[] = [
+  { id: "run1", reportId: "r1", when: "16 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "CPL acima da meta destacado em Needs attention" },
+  { id: "run2", reportId: "r3", when: "12 Set · 18:00", format: "Web · e-mail", by: "agenda", note: "Produto Z com CVR -40% no funil" },
+  { id: "run3", reportId: "r1", when: "09 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "Receita +9% vs semana anterior" },
+  { id: "run4", reportId: "r3", when: "05 Set · 18:00", format: "Web · e-mail", by: "agenda", note: "Produto W em alta: sessões +30%" },
+  { id: "run5", reportId: "r2", when: "01 Set · 09:00", format: "PDF · link", by: "agenda", note: "Fechamento de agosto · ROAS 4,1x" },
+  { id: "run6", reportId: "r1", when: "28 Ago · 14:12", format: "Web", by: "manual · Arthur", note: "Gerado a partir do Campaign Detail (Campanha X)" },
+]
 export const REPORT_SECTIONS = ["Resumo executivo", "KPIs vs meta", "What changed", "Needs attention", "Campanhas", "Produtos", "Funil", "Recomendações", "Próximas ações"]
 
 export type Course = { id: string; title: string; path: string; lessons: number; done: number; duration: string; level: string }

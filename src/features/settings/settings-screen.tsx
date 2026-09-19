@@ -20,7 +20,7 @@ export function SettingsScreen() {
   useAskScreenContext("Settings", [`Seção: ${TABS.find((t) => t[0] === tab)?.[1] ?? tab}`])
   const Toggle = ({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) => <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onClick} className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", on ? "bg-foreground" : "bg-muted")}><span className={cn("absolute top-0.5 size-4 rounded-full bg-background shadow transition-[left]", on ? "left-[18px]" : "left-0.5")} /></button>
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex items-baseline justify-between gap-4"><div className="flex flex-col gap-1"><h1 className="text-2xl font-semibold tracking-tight">Settings</h1><p className="text-sm text-muted-foreground">Workspace Acme · 1 company · 4 usuários · plano Growth</p></div><Button variant="ghost" size="sm" render={<Link to="/onboarding" />}>Refazer onboarding</Button></header>
       <Separator />
       <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>

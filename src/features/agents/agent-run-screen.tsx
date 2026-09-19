@@ -43,7 +43,7 @@ function AgentRunInner() {
   const [refine, setRefine] = useState("")
   useAskScreenContext("Agents", agent ? [`Agent: ${agent.name}`, ...(values[entityKey] ? [`Entity: ${values[entityKey]}`] : [])] : ["Agent: não encontrado"])
 
-  if (!agent) return <div className="mx-auto flex w-full max-w-5xl flex-col gap-2"><h1 className="text-2xl font-semibold tracking-tight">Agente não encontrado</h1><Link to="/agents" className="text-sm font-medium underline">Voltar ao Hub</Link></div>
+  if (!agent) return <div className="mx-auto flex w-full max-w-6xl flex-col gap-2"><h1 className="text-2xl font-semibold tracking-tight">Agente não encontrado</h1><Link to="/agents" className="text-sm font-medium underline">Voltar ao Hub</Link></div>
 
   const run = () => {
     if (status) return

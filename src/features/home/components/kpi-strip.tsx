@@ -18,10 +18,13 @@ function KpiGroup({ domain, label, items }: { domain: Domain; label: string; ite
 // Faixa única de KPIs agrupada por domínio (PD-014). Cada célula leva ao módulo do domínio.
 export function KpiStrip({ kpis }: { kpis: Kpi[] }) {
   return (
-    <section aria-label="Indicadores" className="flex items-stretch gap-8">
-      <KpiGroup domain="commerce" label="Commerce" items={kpis.filter((k) => k.domain === "commerce")} />
-      <Separator orientation="vertical" className="h-auto self-stretch" />
-      <KpiGroup domain="growth" label="Growth" items={kpis.filter((k) => k.domain === "growth")} />
+    <section aria-label="Indicadores" className="@container">
+      <div className="flex items-stretch gap-8 @max-4xl:flex-col @max-4xl:gap-6">
+        <KpiGroup domain="commerce" label="Commerce" items={kpis.filter((k) => k.domain === "commerce")} />
+        <Separator orientation="vertical" className="h-auto self-stretch @max-4xl:hidden" />
+        <Separator className="hidden @max-4xl:block" />
+        <KpiGroup domain="growth" label="Growth" items={kpis.filter((k) => k.domain === "growth")} />
+      </div>
     </section>
   )
 }

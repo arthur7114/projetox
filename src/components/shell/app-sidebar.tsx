@@ -1,3 +1,4 @@
+import { Orbit } from "lucide-react"
 import { NavLink, useLocation } from "react-router"
 
 import { primaryNav, secondaryNav, type NavItem } from "@/components/shell/nav"
@@ -42,9 +43,11 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex h-8 items-center px-2 text-sm font-medium group-data-[collapsible=icon]:justify-center">
+        <div className="flex h-8 items-center gap-2 px-2 text-sm font-semibold tracking-tight group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <Orbit className="size-3.5" />
+          </span>
           <span className="truncate group-data-[collapsible=icon]:hidden">projetox</span>
-          <span className="hidden group-data-[collapsible=icon]:inline">p</span>
         </div>
       </SidebarHeader>
       <SidebarContent>
