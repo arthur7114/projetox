@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..019) · nomes não são finais · 2026-09-18
+Status: **navegação decidida** (PD-001..020) · nomes não são finais · 2026-09-18
 
 ## Regra
 
@@ -65,7 +65,7 @@ APP                                                    [ Ask AI ] em toda tela
 
 ```
 Explorer      preset → métricas + dimensão + filtros → viz → tabela → drill-down   Performance · Commerce   PD-017
-Ask AI        [Ask AI] → painel contextual → expandir                          toda tela                PD-012
+Ask AI        [Ask AI] → side panel (contexto pinned) → expandir · threads       toda tela                PD-012
 Evidência     DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO                   Intelligence · Ask AI    PD-016
 Agente        ação contextual (Campaign · Product · Insight · Library)         Hub = secundário         PD-018
 Tracking      disponível → relação Growth × Commerce · insuficiente → CTA       02.3 · 03.2              PD-019
@@ -107,7 +107,7 @@ Workspace
      ├─ Campaigns › Ad Sets (Meta) / Ad Groups (Google) › Ads   ·   Products
      ├─ Goals
      ├─ Intelligence items  (alerta · insight · oportunidade)
-     ├─ Agent runs · Reports
+     ├─ Agent runs · Reports · Ask threads (por company)
      └─ Learning progress
 ```
 
@@ -144,9 +144,9 @@ qualquer tela
     ↓
 [ Ask AI ]            header, sempre visível
     ↓
-painel contextual     carrega o contexto da tela quando fizer sentido
-    ↓
-expandir → conversa completa
+painel contextual     CONTEXT PINNED: contexto da tela no momento da abertura
+    ↓                 tela atrás muda → contexto NÃO troca sozinho → [Atualizar contexto] ou nova conversa
+expandir → conversa completa · threads salvas por company (contexto inicial · mensagens · mudanças explícitas de contexto · entidades / fontes / períodos)
 ```
 
 | Tela | Contexto que acompanha |

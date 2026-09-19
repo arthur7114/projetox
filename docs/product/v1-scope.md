@@ -1,6 +1,6 @@
 # Escopo V1
 
-Atualizado 2026-09-18 · base: PRD + PD-001..019
+Atualizado 2026-09-18 · base: PRD + PD-001..020
 
 ## Lógica
 
@@ -29,14 +29,14 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Goals: ROAS · CPL · CPA · orçamento · conversões · receita (+ comercial) | PRD | por company · conta · canal · período |
 | Intelligence: detecção por regra + interpretação e recomendação IA | PRD (alertas) → PD-004 · PD-008 · PD-011 | módulo próprio; Home mostra top itens |
 | Alertas in-app + e-mail | PRD | regras pré-definidas pelo produto |
-| Ask AI: ação global persistente + painel contextual expansível | PRD (copilotos) → PD-002 · PD-012 | fora da nav |
+| Ask AI: side panel contextual (contexto pinned) + expanded; threads salvas por company | PRD (copilotos) → PD-002 · PD-012 | fora da nav |
 | Agents: ~5 capacidades, experiência-base | PRD → PD-005 | taxonomia → Q5 |
 | Reports: sob demanda · recorrente · web · PDF · link · e-mail · marca do cliente | PRD · PD-007 | |
 | Learn › Academy: catálogo · trilhas · cursos · aulas · materiais · progresso · certificado | PRD · PD-007 · PD-010 | conteúdo fora do escopo |
 | Learn › Library: catálogo · categorias · busca · filtros · preview · download | PRD · PD-007 · PD-010 | conteúdo fora do escopo |
 | IA externa: API · MCP · tools com permissões | PRD | Settings; sem impacto na nav |
 | Rastreabilidade: fonte · conta · período · métrica em toda análise | PRD | regra transversal |
-| Detection Rules V1: regras determinísticas (goal · delta · budget · commerce · data quality) | PRD (alertas) · PD-008 | `detection-rules.md`; sem anomaly detection |
+| Detection Rules V1: regras determinísticas (goal · delta · budget · commerce · data quality) | PRD (alertas) · PD-008 · PD-020 | `detection-rules.md`; valores = PROVISIONAL DEFAULTS; usuário só metas + on/off |
 | Relação Growth × Commerce via tracking (progressive enhancement) | PD-019 | sem tracking → indisponível + CTA |
 
 ## OUT (V1)

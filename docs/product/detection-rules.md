@@ -1,7 +1,17 @@
 # Detection Rules V1
 
 Regras **determinísticas** que alimentam Intelligence (PD-008). Sem anomaly detection. Cada item do Feed = 1 regra × 1 entidade × 1 janela.
-Status: proposta em validação · 2026-09-19 · limites default do produto (Q17)
+Status: estrutura validada · 2026-09-19
+
+> **PROVISIONAL DEFAULTS** — todos os números desta tabela (thresholds, janelas, volumes mínimos, severidades) são valores provisórios para protótipo, seed e validação de UI e jornadas. **Não são decisões de negócio validadas.** Exigem calibração com dados reais. Sem PD por valor (PD-020).
+
+## Propriedade (PD-020)
+
+```
+USER      edita metas (Goals) · ativa / desativa regras
+PRODUCT   threshold · janela · volume mínimo · severity defaults
+```
+Sem tela `Intelligence › Rules` na V1.
 
 ## Convenções
 
@@ -46,7 +56,7 @@ Evidence          sempre: fonte · conta · período · métrica · valor vs ref
 
 - anomalias estatísticas · sazonalidade · tendência multi-semana · previsão (PRD V2 / PD-008)
 - regras por SKU-variante · por dispositivo · por região
-- thresholds editáveis por regra (Q17 → B)
+- thresholds editáveis por regra pelo usuário (PD-020)
 
 ## Relação com outros docs
 

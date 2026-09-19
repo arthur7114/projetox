@@ -2,7 +2,7 @@
 
 Um contrato por tela do escopo IN, com proposta visual em ASCII (hierarquia · densidade · posição · prioridade · relação). Não valida microcopy, ícone, cor ou spacing.
 Criou / removeu tela ou mudou responsabilidade → atualizar aqui **e** `information-architecture.md`.
-Status: rodadas 1–2 validadas · rodada 3 (05 Ask AI) em validação · 2026-09-19
+Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19
 Governança: decisão local de tela → `Decision log` no fim do contrato. `PD-NNN` só para decisão estrutural (ver `decisions.md`).
 
 ## Formato
@@ -340,16 +340,16 @@ Uma capacidade, dois estados: **contextual** (side panel sobre qualquer tela) e 
 
 Purpose: perguntar sobre os dados no lugar onde a pergunta surge, com o contexto da tela já carregado; expandir para conversa completa sem perder esse contexto.
 Entry: `[Ask AI]` no header de toda tela · atalho · CTAs "→ Ask" em itens e blocos · "Expand" (contextual → expanded) · lista de conversas (Q16).
-Context: chips explícitos e editáveis — `Company · Source · Entity · Period · Filters · Goals` — herdados da tela quando aplicável (Home: company + KPIs vs meta · Explorer: visão atual · Campaign / Product: entidade + insights ativos · Insight: item + evidência · Report: report + período). Remover um chip amplia o escopo.
+Context: chips explícitos — `Company · Source · Entity · Period · Filters · Goals` — herdados da tela **no momento da abertura** e então **pinned** à conversa (Home: company + KPIs vs meta · Explorer: visão atual · Campaign / Product: entidade + insights ativos · Insight: item + evidência · Report: report + período). Se a tela atrás navegar ou mudar seleção, o contexto **não troca sozinho**: aparece `[Atualizar contexto]` ou "nova conversa". Editar / remover chip = mudança explícita registrada na thread.
 User sees (contextual): 1 CONTEXT (chips) · 2 sugestões para o contexto · 3 thread curta · 4 resposta em blocos · 5 ações sugeridas · 6 input · Expand. A tela por trás continua visível e clicável.
-User sees (expanded): 1 barra CONTEXT · 2 conversas por company (Q16) · 3 thread completa · 4 blocos ricos: evidência · KPIs · tabela · gráfico · comparação · links de entidade · ações · "abrir no Explorer" · 5 input · Collapse.
+User sees (expanded): 1 barra CONTEXT · 2 threads da company (retomáveis) · 3 thread completa · 4 blocos ricos: evidência · KPIs · tabela · gráfico · comparação · links de entidade · ações · "abrir no Explorer" · 5 input · Collapse.
 Primary actions: perguntar · seguir sugestão · abrir entidade citada (Campaign · Product · Insight) · executar ação sugerida (→ Agent · → Ajustar (preview) · + Report) · Expand / Collapse.
-Secondary actions: editar chips · trocar período · "abrir no Explorer" (resposta vira visão) · copiar / salvar resposta · mostrar fontes · feedback útil / não.
+Secondary actions: editar chips (registrado) · [Atualizar contexto] · nova conversa · "abrir no Explorer" · copiar / salvar resposta · mostrar fontes · feedback útil / não · retomar thread.
 Output: resposta com **só as camadas necessárias** de DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO + blocos (KPIs · tabela · gráfico · comparação · links · ações) + fontes (fonte · conta · período).
 Next: entidade citada · Agent Run · Action Preview · Explorer / Commerce com a visão · Insight Detail.
-States: sem contexto (global: sugere perguntas da company) · dados insuficientes (responde com DADO parcial + aviso) · fonte stale / desconectada (aviso na resposta) · pergunta fora dos dados disponíveis (diz o que não sabe; nunca inventa métrica) · pensando (passos visíveis: "consultando Meta Ads…") · tracking insuficiente (relação Growth × Commerce indisponível + CTA) · erro.
+States: sem contexto (global: sugere perguntas da company) · **contexto desatualizado** (tela atrás mudou: banner "Contexto: Campanha X · tela atual: Campanha Y → [Atualizar contexto] · nova conversa") · dados insuficientes (DADO parcial + aviso) · fonte stale / desconectada (aviso na resposta) · fora dos dados disponíveis (diz o que não sabe; nunca inventa métrica) · **status operacional** ("Consultando Meta Ads…" · "Comparando períodos…" · "Buscando metas…" · "Preparando análise…"; nunca raciocínio interno como conteúdo) · tracking insuficiente (relação indisponível + CTA) · erro.
 
-Regras: nunca inventar métrica · sempre fonte · conta · período · hipótese nunca como causa · resposta que é uma visão de dados oferece "abrir no Explorer".
+Regras: nunca inventar métrica · sempre fonte · conta · período · hipótese nunca como causa · resposta que é uma visão oferece "abrir no Explorer" · thread preserva contexto inicial, mensagens, mudanças explícitas de contexto e entidades / fontes / períodos usados.
 
 Contextual (side panel sobre 02.3 Campaign Detail):
 
@@ -358,7 +358,7 @@ Contextual (side panel sobre 02.3 Campaign Detail):
 │ Acme ▾                               Sep 01–30 ▾   vs prev ▾  [Ask AI]│
 ├─────────────────────────────────────┬─────────────────────────────────┤
 │ Performance › Campanha X            │ Ask AI                 Expand ⤢ │
-│ Spend R$12k · CPL R$67 ● · ROAS 2.9x│ CONTEXT                         │
+│ Spend R$12k · CPL R$67 ● · ROAS 2.9x│ CONTEXT · pinned                │
 │  ▲ CPL            ─ meta            │ Acme · Meta Ads · Campanha X    │
 │  │        ╭────                     │ Sep 01–30 vs prev · meta CPL 45 │
 │  │  ╭─────╯                         │ 1 insight ativo          editar │
@@ -413,14 +413,18 @@ Expanded (conversa completa, mesmo contexto):
 │              │ fontes: Meta Ads conta 1123 · 7d vs 7d anteriores      │
 │              ├────────────────────────────────────────────────────────┤
 │              │ Você: e se eu pausar o Lookalike?                      │
-│              │ ▍consultando Meta Ads…                                 │
+│              │ ▍Consultando Meta Ads… · Comparando períodos…          │
 │              ├────────────────────────────────────────────────────────┤
 │              │ Pergunte…                                          ↵   │
 └──────────────┴────────────────────────────────────────────────────────┘
 ```
 
 Decision log
-- 2026-09-19 — Ask AI não é rota; existe como side panel contextual + estado expanded da mesma capacidade. Contexto sempre explícito em chips editáveis. Resposta usa só as camadas de evidência necessárias e pode ser KPI · tabela · gráfico · comparação · links · ações.
+- 2026-09-19 — Ask AI não é rota; side panel contextual + estado expanded da mesma capacidade. Contexto explícito em chips. Resposta usa só as camadas de evidência necessárias e pode ser KPI · tabela · gráfico · comparação · links · ações.
+- 2026-09-19 — Contextual = side panel à direita, tela atrás visível e clicável. (ex-Q15)
+- 2026-09-19 — Contexto **pinned** na abertura; navegação ou seleção na tela atrás não troca o contexto silenciosamente → `[Atualizar contexto]` ou nova conversa.
+- 2026-09-19 — Threads persistidas por company: contexto inicial · mensagens · mudanças explícitas de contexto · entidades / fontes / períodos. Expanded lista e retoma. (ex-Q16)
+- 2026-09-19 — Estados de espera são **status operacional observável** (Consultando… · Comparando… · Buscando metas… · Preparando análise…), nunca "passos de raciocínio".
 
 ---
 

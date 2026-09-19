@@ -434,6 +434,26 @@ screen-contracts.md (02.3 e 03.2: estado "sem tracking") · journeys.md (J4 sem 
 
 ---
 
+## PD-020 — Detection Rules: usuário controla metas e liga/desliga; produto controla thresholds
+
+Status: Accepted
+Date: 2026-09-19
+
+Decision:
+```
+USER      edita metas (Goals) · ativa / desativa regras
+PRODUCT   threshold · janela · volume mínimo · severity defaults
+```
+Sem tela `Intelligence › Rules` na V1. Os valores atuais em `detection-rules.md` são **PROVISIONAL DEFAULTS** (protótipo · seed · validação de UI e jornadas), não decisões de negócio; calibração posterior com dados reais, sem PD por valor.
+
+Why:
+Simplicidade PME (tese, princípio 2); thresholds editáveis geram configuração técnica e ruído antes de existir dado real para calibrar.
+
+Impacts:
+detection-rules.md (banner provisional, seção de propriedade) · screen-contracts.md (07 Goals: toggle de regras — pendente) · open-questions.md (Q17 fechada) · information-architecture.md (no change) · v1-scope.md (nota)
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
