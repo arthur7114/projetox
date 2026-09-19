@@ -1,6 +1,6 @@
 # CLAUDE.md — Plataforma de Growth (projetox)
 
-Fase atual: **fundação de produto**. Não existe código de aplicação. Ver "Fase atual" no fim.
+Fase atual: **fundação de frontend** (shell + rotas vazias). Telas contratadas ainda não implementadas. Ver "Fase atual" no fim.
 
 ## Fonte de verdade
 
@@ -98,13 +98,47 @@ Impacto de produto sem doc atualizado → o encerramento é bloqueado com a list
 - Falso positivo real → `node scripts/product-doc-guard/guard.js ack "<motivo curto>"` e citar o ack no FEITO. Nunca usar ack para pular documentação devida.
 - Detalhes: `scripts/product-doc-guard/README.md`.
 
+## UI
+
+Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui (Style Rhea · Base UI · Lucide · CSS variables). `components.json` é a fonte da configuração shadcn.
+
+```
+UI IMPLEMENTATION ORDER
+
+1. procurar componente existente no shadcn/ui
+2. compor componentes shadcn
+3. customizar com Tailwind/tokens existentes
+4. criar componente próprio somente se 1–3 não resolverem
+```
+
+```
+Never create a parallel design system.
+
+Do not create generic primitives such as:
+Button · Dialog · Select · Tabs · Sheet · Tooltip · Card · Table
+when shadcn already provides them.
+```
+
+Componentes próprios **de domínio** são permitidos (MetricCard · InsightItem · EvidenceBlock · ContextChips), sempre compostos sobre primitives existentes.
+Adicionar primitive: `npx shadcn@latest add <nome>` — nunca copiar à mão nem editar `src/components/ui/*` sem motivo.
+
+Hierarquia de referência visual:
+```
+Product decisions → Screen contracts → shadcn/Rhea → Impeccable refinement
+```
+Impeccable refina; não pode contradizer contratos de tela nem decisões de produto.
+
+Não decidido (usar default Rhea): cor de marca · accent · fonte · radius · dark mode · DataGrid · charts · animação · backend · auth · state global · API layer.
+
+Estrutura: `src/app` (router, providers) · `src/components/ui` (shadcn) · `src/components/shell` · `src/features/<área>` · `src/lib` · `src/mocks` · `src/styles`.
+Validar antes de concluir: `npm run typecheck && npm run lint && npm run build` + guard selftest.
+
 ## Ferramentas
 
 - **Impeccable** (design skill) em `.claude/skills/impeccable`; hooks compartilhados em `.claude/settings.json`. Usar `/impeccable` só quando começar trabalho de UI.
 
-## Fase atual — não implementar
+## Fase atual — só o que foi contratado
 
-Até validação explícita da fundação de produto pelo usuário:
-
-- não criar React / não escolher framework / não definir banco / não criar componentes / não desenhar UI final.
-- permitido: `docs/product`, decisões, jornadas e telas em ASCII, contratos de tela, ajustes no guard.
+- Implementar apenas telas com contrato validado em `screen-contracts.md`, na ordem combinada com o usuário.
+- Sem backend, auth, state global, API layer, charts ou DataGrid até decisão.
+- Ask AI não é rota primária; estado expanded ainda sem decisão de rota.

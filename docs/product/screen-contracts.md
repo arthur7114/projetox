@@ -430,30 +430,32 @@ Decision log
 
 ## Inventário de telas
 
+Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + título, sem conteúdo) · sem marca = não iniciado
+
 ```
-01   Home — KPIs COMMERCE | GROWTH vs metas, Needs attention em destaque, o que mudou, oportunidades.  ✓ r1
-02   Performance / Explorer — única superfície: preset "Visão geral" → controles; expand inline.       ✓ r1
+01   Home — KPIs COMMERCE | GROWTH vs metas, Needs attention em destaque, o que mudou, oportunidades.  ✓ r1 ⧉
+02   Performance / Explorer — única superfície: preset "Visão geral" → controles; expand inline.       ✓ r1 ⧉
 02.2 Campaigns — campanhas cross-plataforma: status, gasto, resultado, Δ.
-02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1
-03   Commerce — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2
-03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem (se tracking), Ask, Agent.   ✓ r2
-04   Intelligence Feed — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; badges por tipo; filtros; resolvidos.   ✓ r2
-04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2
+02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1 ⧉
+03   Commerce — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2 ⧉
+03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem (se tracking), Ask, Agent.   ✓ r2 ⧉
+04   Intelligence Feed — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; badges por tipo; filtros; resolvidos.   ✓ r2 ⧉
+04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2 ⧉
 04.2 Action Preview — camada sobre 04.1 (não é tela): estado atual → mudança → confirmar → registro.
-05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3
-06   Agents Hub — acesso secundário às ~5 capacidades (PD-018); invocação principal é contextual nas telas.
+05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3 ⧉ Sheet placeholder (Ask AI · Context — · input)
+06   Agents Hub — acesso secundário às ~5 capacidades (PD-018); invocação principal é contextual nas telas. ⧉
 06.1 Agent Run — inputs + contexto da company → output → refinar → salvar / exportar.
-07   Goals — metas por company · conta · canal · período; progresso; criar / editar inline.
-08   Reports — lista de reports e agendamentos.
+07   Goals — metas por company · conta · canal · período; progresso; criar / editar inline. ⧉
+08   Reports — lista de reports e agendamentos. ⧉
 08.1 Report Setup — escopo · seções · agenda · destinatários · marca.
 08.2 Report View — web · PDF · link · enviar · Ask AI "interprete".
-09   Learn › Academy — catálogo de cursos e trilhas com progresso.
+09   Learn › Academy — catálogo de cursos e trilhas com progresso. ⧉ (rota /learn)
 09.1 Course — módulos, aulas, materiais, progresso, certificado.
 09.2 Lesson — conteúdo, vídeo, anexos, materiais da Library, próxima aula.
 10   Learn › Library — templates e frameworks: categorias, busca, filtros.
 10.1 Asset Detail — preview, download, cursos relacionados, "aplicar com Agent".
 11   Onboarding — company → contexto mínimo → conectar (Growth · Commerce) → metas; progressivo, pulável.
-12   Settings — workspace, companies, users & roles, billing.
+12   Settings — workspace, companies, users & roles, billing. ⧉
 12.1 Connections · 12.2 Company Context · 12.3 Notifications · 12.4 External AI
 ──   Fora da nav (PD-007): Competitors · Services · Tools — sem tela na V1.
 ```

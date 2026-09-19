@@ -2,62 +2,147 @@
   "docsRoot": "docs/product",
   "maxBlocksPerSession": 2,
   "checkTranscriptDecisionRefs": true,
-  "noChangeMarkers": ["(no change)", "(sem alteração)", "(sem alteracao)", "(unchanged)"],
-
+  "noChangeMarkers": [
+    "(no change)",
+    "(sem alteração)",
+    "(sem alteracao)",
+    "(unchanged)"
+  ],
   "ignore": [
-    "**/*.css", "**/*.scss", "**/*.sass", "**/*.less",
-    "**/*.test.*", "**/*.spec.*", "**/*.stories.*", "**/__tests__/**", "**/__snapshots__/**", "**/*.snap",
-    "**/*.svg", "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.gif", "**/*.webp", "**/*.ico", "**/*.pdf",
-    "**/tokens/**", "**/styles/**", "**/theme/**", "**/themes/**",
-    "**/*.lock", "**/package.json", "**/package-lock.json", "**/pnpm-lock.yaml", "**/yarn.lock",
-    "**/tsconfig*.json", "**/*.config.*", "**/.env*",
-    "**/*.md", ".claude/**", ".impeccable/**", "scripts/**", "docs/**"
+    "**/*.css",
+    "**/*.scss",
+    "**/*.sass",
+    "**/*.less",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/*.stories.*",
+    "**/__tests__/**",
+    "**/__snapshots__/**",
+    "**/*.snap",
+    "**/*.svg",
+    "**/*.png",
+    "**/*.jpg",
+    "**/*.jpeg",
+    "**/*.gif",
+    "**/*.webp",
+    "**/*.ico",
+    "**/*.pdf",
+    "**/tokens/**",
+    "**/styles/**",
+    "**/theme/**",
+    "**/themes/**",
+    "**/*.lock",
+    "**/package.json",
+    "**/package-lock.json",
+    "**/pnpm-lock.yaml",
+    "**/yarn.lock",
+    "**/tsconfig*.json",
+    "**/*.config.*",
+    "**/.env*",
+    "**/*.md",
+    ".claude/**",
+    ".impeccable/**",
+    "scripts/**",
+    "docs/**",
+    "src/components/ui/**",
+    "src/lib/**",
+    "src/mocks/**",
+    "src/styles/**",
+    "public/**",
+    "index.html",
+    "**/*.d.ts"
   ],
-
   "structuralKeywords": [
-    "\\broutes?\\b", "\\bRoute\\b", "\\brouter\\b", "\\bpath\\s*[:=]", "\\bhref\\s*=",
-    "\\bnavigate\\b", "\\bredirect\\b", "\\bbreadcrumbs?\\b",
-    "\\bnav\\b", "\\bnavigation\\b", "\\bsidebar\\b", "\\bmenu\\b", "\\btabs?\\b", "\\bTab\\b",
-    "\\bsteps?\\b", "\\bStep\\b", "\\bstepper\\b", "\\bwizard\\b", "\\bonNext\\b", "\\bonBack\\b",
-    "\\bmodal\\b", "\\bdrawer\\b", "\\bempty[- ]?state\\b",
-    "\\bfeature[- ]?flags?\\b", "\\benabled\\s*[:=]"
+    "\\broutes?\\b",
+    "\\bRoute\\b",
+    "\\brouter\\b",
+    "\\bpath\\s*[:=]",
+    "\\bhref\\s*=",
+    "\\bnavigate\\b",
+    "\\bredirect\\b",
+    "\\bbreadcrumbs?\\b",
+    "\\bnav\\b",
+    "\\bnavigation\\b",
+    "\\bsidebar\\b",
+    "\\bmenu\\b",
+    "\\btabs?\\b",
+    "\\bTab\\b",
+    "\\bsteps?\\b",
+    "\\bStep\\b",
+    "\\bstepper\\b",
+    "\\bwizard\\b",
+    "\\bonNext\\b",
+    "\\bonBack\\b",
+    "\\bmodal\\b",
+    "\\bdrawer\\b",
+    "\\bempty[- ]?state\\b",
+    "\\bfeature[- ]?flags?\\b",
+    "\\benabled\\s*[:=]"
   ],
-
   "areas": {
     "navigation": {
       "label": "Navegação / arquitetura de informação",
       "patterns": [
-        "**/router*", "**/routes*", "**/routes/**", "**/routing/**",
-        "**/navigation*", "**/nav/**", "**/sidebar*", "**/Sidebar*", "**/menu*", "**/Menu*",
-        "**/layouts/**", "**/app/layout.*", "**/app/**/layout.*"
+        "src/app/router*",
+        "src/app/routes*",
+        "src/components/shell/**",
+        "**/navigation*",
+        "**/nav/**",
+        "**/Sidebar*",
+        "**/sidebar*",
+        "**/menu*",
+        "**/Menu*"
       ],
-      "docs": ["information-architecture.md", "screen-contracts.md"]
+      "docs": [
+        "information-architecture.md",
+        "screen-contracts.md"
+      ]
     },
     "screens": {
       "label": "Telas",
       "patterns": [
-        "**/screens/**", "**/pages/**", "**/views/**",
-        "**/app/**/page.*", "**/app/**/route.*"
+        "src/features/*/*-screen.*",
+        "src/features/*/screens/**",
+        "src/features/*/pages/**",
+        "src/features/*/*Screen.*",
+        "src/features/*/*Page.*",
+        "**/screens/**",
+        "**/pages/**"
       ],
-      "docs": ["screen-contracts.md"]
+      "docs": [
+        "screen-contracts.md"
+      ]
     },
     "journeys": {
       "label": "Jornadas / fluxos",
       "patterns": [
-        "**/flows/**", "**/flow/**", "**/journeys/**", "**/onboarding/**",
-        "**/wizard*", "**/Wizard*", "**/steps/**", "**/stepper*"
+        "src/features/*/flows/**",
+        "src/features/onboarding/**",
+        "**/flows/**",
+        "**/wizard*",
+        "**/Wizard*",
+        "**/steps/**",
+        "**/stepper*"
       ],
-      "docs": ["journeys.md", "screen-contracts.md"]
+      "docs": [
+        "journeys.md",
+        "screen-contracts.md"
+      ]
     },
     "scope": {
       "label": "Escopo / módulos",
       "editTrigger": "any",
       "patterns": [
-        "**/feature-flags*", "**/featureFlags*", "**/flags.*", "**/entitlements*",
-        "**/features/*/index.*", "**/modules/*/index.*",
-        "**/features/*/README*", "**/modules/*/README*"
+        "src/features/*/index.*",
+        "src/features/*/README*",
+        "**/feature-flags*",
+        "**/featureFlags*",
+        "**/flags.*",
+        "**/entitlements*"
       ],
-      "docs": ["v1-scope.md"]
+      "docs": [
+        "v1-scope.md"
+      ]
     }
   }
 }

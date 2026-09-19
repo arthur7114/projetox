@@ -30,13 +30,13 @@ docs/product correspondente não mudou  →  encerramento bloqueado com o que fa
 
 `padding 16 → 20` num arquivo de tela: sem sinal estrutural → nada acontece.
 
-Áreas iniciais (stack ainda não escolhida; ajustar `patterns` quando escolher — isso é uma decisão, registrar):
+Áreas (stack PD-021 — React/Vite; `src/components/ui/**` do shadcn é ignorado):
 
 ```
-navigation  router*, routes/, nav/, sidebar*, menu*, layouts/   → information-architecture.md | screen-contracts.md
-screens     screens/, pages/, views/, app/**/page.*             → screen-contracts.md
-journeys    flows/, onboarding/, wizard*, steps/                → journeys.md | screen-contracts.md
-scope       feature-flags*, features/*/index.*, modules/*/index.* → v1-scope.md
+navigation  src/app/router*, src/components/shell/**, **/Sidebar*, **/menu*   → information-architecture.md | screen-contracts.md
+screens     src/features/*/screens/**, src/features/*/*Screen.*, **/pages/**   → screen-contracts.md
+journeys    src/features/*/flows/**, src/features/onboarding/**, **/wizard*      → journeys.md | screen-contracts.md
+scope       src/features/*/index.*, **/feature-flags*                          → v1-scope.md
 ```
 
 `docs` por área = **qualquer um** da lista atualizado na sessão satisfaz.

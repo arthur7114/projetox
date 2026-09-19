@@ -1,0 +1,38 @@
+import { createBrowserRouter } from "react-router"
+
+import { AppShell } from "@/components/shell/app-shell"
+import { AgentsScreen } from "@/features/agents/agents-screen"
+import { CommerceScreen } from "@/features/commerce/commerce-screen"
+import { ProductDetailScreen } from "@/features/commerce/product-detail-screen"
+import { GoalsScreen } from "@/features/goals/goals-screen"
+import { HomeScreen } from "@/features/home/home-screen"
+import { InsightDetailScreen } from "@/features/intelligence/insight-detail-screen"
+import { IntelligenceScreen } from "@/features/intelligence/intelligence-screen"
+import { LearnScreen } from "@/features/learn/learn-screen"
+import { CampaignDetailScreen } from "@/features/performance/campaign-detail-screen"
+import { PerformanceScreen } from "@/features/performance/performance-screen"
+import { ReportsScreen } from "@/features/reports/reports-screen"
+import { SettingsScreen } from "@/features/settings/settings-screen"
+
+// Navegação decidida em docs/product/information-architecture.md (PD-001..021).
+// Ask AI não é rota: vive na shell (src/components/shell/ask-ai-sheet.tsx).
+export const router = createBrowserRouter([
+  {
+    path: "/",
+    Component: AppShell,
+    children: [
+      { index: true, Component: HomeScreen },
+      { path: "performance", Component: PerformanceScreen },
+      { path: "performance/campaigns/:campaignId", Component: CampaignDetailScreen },
+      { path: "commerce", Component: CommerceScreen },
+      { path: "commerce/products/:productId", Component: ProductDetailScreen },
+      { path: "intelligence", Component: IntelligenceScreen },
+      { path: "intelligence/:insightId", Component: InsightDetailScreen },
+      { path: "agents", Component: AgentsScreen },
+      { path: "goals", Component: GoalsScreen },
+      { path: "reports", Component: ReportsScreen },
+      { path: "learn", Component: LearnScreen },
+      { path: "settings", Component: SettingsScreen },
+    ],
+  },
+])

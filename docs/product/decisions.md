@@ -454,6 +454,34 @@ detection-rules.md (banner provisional, seção de propriedade) · screen-contra
 
 ---
 
+## PD-021 — Stack de frontend e fundação de UI
+
+Status: Accepted
+Date: 2026-09-19
+
+Decision:
+```
+Frontend            UI Foundation
+├── React           ├── shadcn/ui
+├── TypeScript      ├── Style: Rhea
+├── Vite (SPA)      ├── Base: Base UI
+└── React Router    ├── Icons: Lucide
+                    └── Theme: CSS variables
+```
+Sem design system próprio. Sem Next.js. Hierarquia de referência visual:
+```
+Product decisions → Screen contracts → shadcn/Rhea → Impeccable refinement
+```
+Não decidido agora: cor de marca · accent · fonte customizada · radius · dark mode como experiência principal · DataGrid · charts · animação · backend · auth · state global · API layer (defaults Rhea até lá).
+
+Why:
+Mockup navegável rápido com primitives acessíveis e mantidas; Rhea/Base UI dá o piso visual sem inventar sistema; decisões visuais de marca ficam para depois da validação das telas.
+
+Impacts:
+v1-scope.md (nota de stack) · README.md (protótipo) · information-architecture.md (no change) · screen-contracts.md (no change) · journeys.md (no change)
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

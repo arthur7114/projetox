@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..020) · nomes não são finais · 2026-09-18
+Status: **navegação decidida** (PD-001..021) · shell e rotas implementadas como placeholders · nomes não são finais · 2026-09-18
 
 ## Regra
 
@@ -167,3 +167,28 @@ escolher capacidade → inputs (+ contexto da company) → output → refinar �
 ```
 
 Taxonomia inicial proposta (Q5): 1 Copy & Communication · 2 Creative & Landing Analysis · 3 Campaign & Media Planning · 4 Content & Editorial · 5 Tracking & UTM
+
+## Implementação (PD-021) — rota ↔ tela ↔ arquivo
+
+```
+Shell        src/components/shell/app-shell.tsx      SidebarProvider › AppSidebar + SidebarInset › AppHeader + <Outlet/>
+Sidebar      src/components/shell/app-sidebar.tsx     itens em nav.ts (primária + Settings no footer)
+Header       src/components/shell/app-header.tsx      [SidebarTrigger] [Company ▾] … [Ask AI]   (período entra com as telas)
+Ask AI       src/components/shell/ask-ai-sheet.tsx    Sheet à direita — placeholder do estado contextual (05); não é rota
+Router       src/app/router.tsx                       createBrowserRouter; layout route "/" = AppShell
+
+/                                   01  Home              features/home/home-screen.tsx
+/performance                        02  Performance       features/performance/performance-screen.tsx
+/performance/campaigns/:campaignId  02.3 Campaign Detail  features/performance/campaign-detail-screen.tsx
+/commerce                           03  Commerce          features/commerce/commerce-screen.tsx
+/commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx
+/intelligence                       04  Intelligence Feed features/intelligence/intelligence-screen.tsx
+/intelligence/:insightId            04.1 Insight Detail   features/intelligence/insight-detail-screen.tsx
+/agents                             06  Agents            features/agents/agents-screen.tsx
+/goals                              07  Goals             features/goals/goals-screen.tsx
+/reports                            08  Reports           features/reports/reports-screen.tsx
+/learn                              09/10 Learn           features/learn/learn-screen.tsx
+/settings                           12  Settings          features/settings/settings-screen.tsx
+```
+
+Sem rota: Ask AI (shell) · Action Preview (camada sobre 04.1) · Campaigns 02.2 (sub-área; rota a definir com o contrato).

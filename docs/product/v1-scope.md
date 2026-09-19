@@ -1,6 +1,6 @@
 # Escopo V1
 
-Atualizado 2026-09-18 · base: PRD + PD-001..020
+Atualizado 2026-09-18 · base: PRD + PD-001..021
 
 ## Lógica
 
@@ -38,6 +38,8 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Rastreabilidade: fonte · conta · período · métrica em toda análise | PRD | regra transversal |
 | Detection Rules V1: regras determinísticas (goal · delta · budget · commerce · data quality) | PRD (alertas) · PD-008 · PD-020 | `detection-rules.md`; valores = PROVISIONAL DEFAULTS; usuário só metas + on/off |
 | Relação Growth × Commerce via tracking (progressive enhancement) | PD-019 | sem tracking → indisponível + CTA |
+
+Stack do protótipo: React · TypeScript · Vite · React Router · shadcn/ui (Rhea · Base UI · Lucide · CSS variables) — PD-021.
 
 ## OUT (V1)
 

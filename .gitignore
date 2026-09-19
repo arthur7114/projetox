@@ -11,3 +11,13 @@
 # Geral
 node_modules/
 .DS_Store
+
+# Vite / build
+logs
+*.log
+dist
+dist-ssr
+*.local
+.vscode/*
+!.vscode/extensions.json
+.idea
