@@ -44,8 +44,8 @@ function AnswerBlocks({ a, onNavigate }: { a: Answer; onNavigate?: () => void })
       {a.table && (
         <div className="overflow-x-auto rounded-md border">
           <Table className="text-xs">
-            <TableHeader><TableRow className="hover:bg-transparent">{a.table.columns.map((c, i) => <TableHead key={c} className={cn("h-7 text-[11px]", i > 0 && "text-right")}>{c}</TableHead>)}</TableRow></TableHeader>
-            <TableBody>{a.table.rows.map((r) => <TableRow key={r[0]}>{r.map((v, i) => <TableCell key={i} className={cn("py-1", i > 0 && "text-right tabular-nums")}>{v}</TableCell>)}</TableRow>)}</TableBody>
+            <TableHeader><TableRow className="hover:bg-transparent">{a.table.columns.map((c, i) => <TableHead key={c} className={cn("h-7 px-1.5 text-[11px] whitespace-nowrap", i > 0 && "text-right")}>{c}</TableHead>)}</TableRow></TableHeader>
+            <TableBody>{a.table.rows.map((r) => <TableRow key={r[0]}>{r.map((v, i) => <TableCell key={i} className={cn("px-1.5 py-1 whitespace-nowrap", i > 0 && "text-right tabular-nums")}>{v}</TableCell>)}</TableRow>)}</TableBody>
           </Table>
         </div>
       )}

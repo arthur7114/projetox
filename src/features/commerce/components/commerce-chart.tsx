@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YA
 
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import { formatCommerce } from "@/features/commerce/format-commerce"
+import { fmt } from "@/lib/format"
 import { commerceDayValue, commerceMetricMeta, type CommerceDay, type CommerceMetric } from "@/mocks/commerce"
 
 const config = { current: { label: "Atual", color: "var(--chart-5)" }, previous: { label: "Anterior", color: "var(--chart-2)" } } satisfies ChartConfig
@@ -26,7 +27,7 @@ export function CommerceChart({ days, metric, metrics, viz, onMetric }: { days: 
   const meta = commerceMetricMeta[metric]
   const goal = meta.goal !== undefined ? (metric === "revenue" ? meta.goal / 30 : meta.goal) : undefined
   const ratio = metric === "cvr" || metric === "aov"
-  const fmtAxis = (v: number) => (metric === "cvr" ? `${v.toFixed(1)}%` : v >= 1000 ? `${Math.round(v / 1000)}k` : `${Math.round(v)}`)
+  const fmtAxis = (v: number) => (metric === "cvr" ? `${v.toFixed(1)}%` : fmt.compact(v))
   const domain: [number | ((n: number) => number), (n: number) => number] = viz === "line" && ratio ? [(min) => Math.max(0, min * 0.9), (max) => max * 1.1] : [0, (max) => max * 1.1]
   const common = { data: rows, margin: { top: 8, right: 8, left: 0, bottom: 0 } }
   const x = <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} interval={2} tickFormatter={(v: string) => v.slice(0, 2)} />

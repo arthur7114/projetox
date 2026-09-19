@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YA
 
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import { formatMetric } from "@/features/performance/format-metric"
+import { fmt } from "@/lib/format"
 import type { Viz } from "@/features/performance/explorer-state"
 import { metricFromDay, metricMeta, type DayPoint, type MetricKey } from "@/mocks/performance"
 
@@ -32,7 +33,7 @@ function TooltipBody({ active, payload, metric, goal }: { active?: boolean; payl
 
 function axisFormatter(m: MetricKey) {
   return (v: number) => {
-    if (m === "spend" || m === "cpl") return v >= 1000 ? `${Math.round(v / 1000)}k` : `${Math.round(v)}`
+    if (m === "spend" || m === "cpl") return fmt.compact(v)
     if (m === "roas") return `${v.toFixed(1)}x`
     return `${Math.round(v)}`
   }

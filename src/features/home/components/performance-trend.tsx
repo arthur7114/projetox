@@ -40,7 +40,7 @@ export function PerformanceTrend({ points, goal, dataUntil }: { points: TrendPoi
             width={44}
             domain={[0, 250_000]}
             ticks={[0, 50_000, 100_000, 150_000, 200_000, 250_000]}
-            tickFormatter={(v: number) => (v === 0 ? "0" : `${Math.round(v / 1000)}k`)}
+            tickFormatter={fmt.compact}
           />
           <ChartTooltip cursor={{ strokeDasharray: "3 3" }} content={<ChartTooltipContent formatter={(v) => fmt.brl(Number(v))} />} />
           <ReferenceLine y={goal} stroke="var(--border)" strokeDasharray="4 4" label={{ value: "meta", position: "insideTopRight", fontSize: 11, fill: "var(--muted-foreground)" }} />

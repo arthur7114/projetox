@@ -2,6 +2,8 @@ import { Orbit } from "lucide-react"
 import { NavLink, useLocation } from "react-router"
 
 import { primaryNav, secondaryNav, type NavItem } from "@/components/shell/nav"
+import { users } from "@/mocks/misc"
+import { company } from "@/mocks/seed"
 import {
   Sidebar,
   SidebarContent,
@@ -39,6 +41,8 @@ function NavMenu({ items }: { items: NavItem[] }) {
   )
 }
 
+const me = users[0]
+
 export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
@@ -59,6 +63,19 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <NavMenu items={secondaryNav} />
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" tooltip={`${me.name} · ${me.role}`} className="group-data-[collapsible=icon]:p-0!" aria-label={`${me.name}, ${me.role}`}>
+              <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-xs font-semibold text-foreground">
+                {me.name.split(" ").map((n) => n[0]).slice(0, 2).join("")}
+              </span>
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span className="truncate text-sm font-medium">{me.name}</span>
+                <span className="truncate text-xs text-muted-foreground">{me.role} · {company.name}</span>
+              </span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>
