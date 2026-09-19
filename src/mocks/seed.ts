@@ -1,6 +1,8 @@
 // Seed da company Acme para o protótipo navegável. Números e itens são fictícios
 // e seguem os PROVISIONAL DEFAULTS de docs/product/detection-rules.md.
 
+import { items as intelligence } from "@/mocks/intelligence"
+
 export type Domain = "commerce" | "growth"
 
 export type Kpi = {
@@ -71,13 +73,14 @@ export const kpis: Kpi[] = [
   { id: "cpl", domain: "growth", label: "CPL", value: "R$ 50", delta: "-4%", deltaTone: "good", goal: { label: "meta R$ 45", status: "below" }, to: "/performance" },
 ]
 
+const openItems = intelligence.filter((i) => i.status === "open")
+const topAttention = openItems.filter((i) => i.group === "action").slice(0, 3)
+
 export const attention: { total: number; items: AttentionItem[] } = {
-  total: 7,
-  items: [
-    { id: "mock-cpl-campaign-x", severity: "high", title: "CPL +21%", entity: "Campanha X", source: "Meta Ads", since: "7d", evidence: "CPM +18% nos últimos 7 dias", to: "/intelligence/mock-cpl-campaign-x" },
-    { id: "mock-roas-google", severity: "high", title: "ROAS 3,4x abaixo da meta 4,0x", entity: "Campanha K", source: "Google Ads", since: "3d", evidence: "CVR -0,4pp com cliques estáveis", to: "/intelligence/mock-roas-google" },
-    { id: "mock-cvr-product-z", severity: "medium", title: "CVR do Produto Z -40%", entity: "Produto Z", source: "Commerce", since: "5d", evidence: "Sessões estáveis, checkout -45%", to: "/intelligence/mock-cvr-product-z" },
-  ],
+  total: openItems.length,
+  items: topAttention.map((i) => ({
+    id: i.id, severity: i.severity === "high" ? "high" : "medium", title: i.title, entity: i.entity.name, source: i.source, since: i.since, evidence: i.summary, to: `/intelligence/${i.id}`,
+  })),
 }
 
 export const changes: ChangeItem[] = [
@@ -87,10 +90,10 @@ export const changes: ChangeItem[] = [
   { id: "c4", dado: "Spend 62% do budget previsto em Google Ads", interpretacao: "Ritmo de gasto abaixo do planejado com ROAS acima da meta.", recomendacao: "Verificar limites de budget das campanhas de Google." },
 ]
 
-export const opportunities: Opportunity[] = [
-  { id: "mock-product-w", title: "Produto W", evidence: "Sessões +30%, CVR 0,8% (média da loja 2,1%)", domain: "commerce", actionLabel: "Explorar oportunidade", to: "/commerce/products/mock-product-w" },
-  { id: "mock-google-budget", title: "Google Ads", evidence: "62% do budget previsto utilizado, ROAS 5,1x", domain: "growth", actionLabel: "Ver oportunidade", to: "/performance" },
-]
+export const opportunities: Opportunity[] = openItems
+  .filter((i) => i.group === "opportunity")
+  .slice(0, 2)
+  .map((i) => ({ id: i.id, title: i.entity.name, evidence: `${i.title.replace(`${i.entity.name}: `, "")} · ${i.summary}`, domain: i.domain === "Commerce" ? "commerce" : "growth", actionLabel: i.domain === "Commerce" ? "Explorar oportunidade" : "Ver oportunidade", to: i.entity.to ?? `/intelligence/${i.id}` }))
 
 // Série acumulada do mês (R$), mesmo eixo. Fecha em Revenue R$ 180.000 e Spend R$ 42.000
 // no dia 19 (coerente com os KPIs); meta de revenue do mês = R$ 200.000.

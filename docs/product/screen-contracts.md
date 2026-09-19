@@ -277,6 +277,7 @@ States: vazio ("nada precisa de atenção") · sem metas / regras (CTA Goals) ·
 
 Decision log
 - 2026-09-19 — organização principal por prioridade (PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES); alert / insight / opportunity são badge e filtro, não agrupamento. Regras em `detection-rules.md`.
+- 2026-09-19 — Implementada (mockup) sobre `src/mocks/intelligence.ts`, mesma fonte da Home (Needs attention = top 3 de "Precisa de ação"; Opportunities = 2 primeiras). Filtros Domínio · Tipo · Status em dropdowns compactos; snooze / resolver inline no hover mudam status local e saem dos abertos; "Resolvidos (N em 30d)" colapsado. Sem paginação (7 itens).
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -459,7 +460,7 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1 ✓ implementada (alta fidelidade · variantes Meta/Google)
 03   Commerce — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2 ⧉
 03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem (se tracking), Ask, Agent.   ✓ r2 ⧉
-04   Intelligence Feed — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; badges por tipo; filtros; resolvidos.   ✓ r2 ⧉
+04   Intelligence Feed — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; badges por tipo; filtros; resolvidos.   ✓ r2 ⧉ ✓ implementada (mockup)
 04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2 ⧉ ✓ implementada (alta fidelidade · Action Preview como camada)
 04.2 Action Preview — camada (Dialog) sobre 04.1: estado atual → proposta → impacto → confirmar → registro. ✓ implementada como mock
 05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3 ⧉ Sheet placeholder (Ask AI · Context — · input)

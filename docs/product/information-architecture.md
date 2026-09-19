@@ -183,7 +183,7 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /performance/campaigns/:campaignId  02.3 Campaign Detail  features/performance/campaign-detail-screen.tsx   (implementada; Ad Sets/Ad Groups → Ads inline)
 /commerce                           03  Commerce          features/commerce/commerce-screen.tsx
 /commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx
-/intelligence                       04  Intelligence Feed features/intelligence/intelligence-screen.tsx
+/intelligence                       04  Intelligence Feed features/intelligence/intelligence-screen.tsx   (implementada; Home deriva do mesmo seed)
 /intelligence/:insightId            04.1 Insight Detail   features/intelligence/insight-detail-screen.tsx   (implementada; Action Preview = Dialog)
 /agents                             06  Agents            features/agents/agents-screen.tsx
 /goals                              07  Goals             features/goals/goals-screen.tsx
