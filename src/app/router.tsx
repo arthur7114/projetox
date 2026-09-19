@@ -10,6 +10,7 @@ import { HomeScreen } from "@/features/home/home-screen"
 import { InsightDetailScreen } from "@/features/intelligence/insight-detail-screen"
 import { IntelligenceScreen } from "@/features/intelligence/intelligence-screen"
 import { LearnScreen } from "@/features/learn/learn-screen"
+import { OnboardingScreen } from "@/features/onboarding/onboarding-screen"
 import { CampaignDetailScreen } from "@/features/performance/campaign-detail-screen"
 import { PerformanceScreen } from "@/features/performance/performance-screen"
 import { ReportsScreen } from "@/features/reports/reports-screen"
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
       { path: "reports", Component: ReportsScreen },
       { path: "learn", Component: LearnScreen },
       { path: "settings", Component: SettingsScreen },
+      { path: "onboarding", Component: OnboardingScreen },
     ],
   },
 ])

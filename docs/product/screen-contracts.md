@@ -488,6 +488,91 @@ Decision log
 
 ---
 
+## SCREEN 07 Goals · PRD · PD-020
+
+Purpose: definir e acompanhar metas por company · conta · canal · período; ligar/desligar regras de detecção.
+Entry: nav · Home (KPI sem meta) · Campaign / Product ("meta para…").
+Context: company · período. Ask AI abre com "Goals · N metas · M fora da meta".
+User sees: 1 resumo (N metas · no alvo · em risco · abaixo) · 2 lista de metas (métrica · escopo · alvo · atual · progresso · status · fonte) · 3 regras de detecção com on/off (produto controla thresholds — PD-020).
+Primary actions: nova meta (Dialog: métrica · escopo · alvo · período) · editar inline · ligar/desligar regra.
+Secondary actions: abrir métrica no Explorer / Commerce.
+Output: meta criada / regra alterada (local).
+Next: Performance · Commerce · Intelligence.
+States: sem metas (CTA) · meta sem dado da fonte.
+
+Decision log
+- 2026-09-19 — Baixa profundidade (mock): progresso em barra fina + %, status como ponto colorido, regras listadas por id da `detection-rules.md`; thresholds não editáveis (PD-020).
+
+---
+
+## SCREEN 08 Reports · PRD · PD-007
+
+Purpose: empacotar e distribuir: lista de reports, agendamentos e criação guiada.
+Entry: nav · "+ Report" em Explorer / Commerce / Campaign / Product / Insight / Agent.
+Context: company · período. Ask AI abre com "Reports · N ativos".
+User sees: 1 lista (nome · escopo · seções · agenda · destinatários · última execução · formato) · 2 CTA Novo report.
+Primary actions: Novo report (Dialog em 3 passos: escopo → seções → agenda/destinatários) · abrir report (visualização web mock).
+Secondary actions: gerar agora · pausar agenda.
+Output: report criado / gerado (local).
+Next: Report View (mock inline) · Ask AI "interprete".
+States: sem reports · geração em andamento.
+
+Decision log
+- 2026-09-19 — Baixa profundidade (mock): Report Setup e Report View como Dialogs sobre a lista (sem rotas 08.1/08.2 nesta fase). Seções pré-definidas do PRD; marca do cliente só como campo.
+
+---
+
+## SCREEN 09/10 Learn · PRD · PD-007 · PD-010
+
+Purpose: aprender (Academy: trilhas · cursos · progresso) e pegar material (Library: templates com "aplicar com Agent").
+Entry: nav · Insight / Agent ("aprenda mais") · Library ↔ curso.
+Context: company (progresso do usuário). Ask AI abre com "Learn · trilha atual".
+User sees: 1 tabs Academy · Library · 2 Academy: trilhas com progresso e cursos (título · trilha · aulas · duração · nível · progresso) · 3 Library: materiais (título · categoria · formato · downloads · curso relacionado · "aplicar com Agent").
+Primary actions: continuar curso · baixar material · aplicar com Agent (→ Agent Run).
+Secondary actions: filtrar por trilha / categoria.
+Output: progresso · download · agente aberto com material.
+Next: Course / Lesson (fora desta fase) · Agent Run.
+States: sem progresso · material sem preview.
+
+Decision log
+- 2026-09-19 — Baixa profundidade (mock): Course e Lesson ficam como rows sem rota; Library liga materiais a cursos e a capacidades de Agents (PD-018).
+
+---
+
+## SCREEN 11 Onboarding · PRD · PD-019
+
+Purpose: primeiro valor em 4 passos progressivos e puláveis: Company → Contexto → Conectar → Metas → Home populada.
+Entry: primeiro acesso · Settings "refazer onboarding".
+Context: workspace. Ask AI indisponível até conectar (estado).
+User sees: stepper de 4 passos · formulário curto por passo · resumo do que já está pronto.
+Primary actions: avançar · pular passo · conectar fonte (mock) · concluir → Home.
+Secondary actions: voltar.
+Output: company com contexto mínimo + conexões + metas.
+Next: Home.
+States: sem conexão · só Growth ou só Commerce · sem meta. Sem etapa de tracking (PD-019).
+
+Decision log
+- 2026-09-19 — Baixa profundidade (mock): rota `/onboarding` fora da nav; estado local por passo; "Conectar" só alterna status.
+
+---
+
+## SCREEN 12 Settings · PRD
+
+Purpose: operar a plataforma: workspace & companies · connections · company context · users & roles · notifications · external AI · billing.
+Entry: nav (footer) · badges de conexão · CTAs "conectar".
+Context: workspace · company. Ask AI abre com "Settings · seção".
+User sees: tabs por seção; Connections com status · conta · último sync · ações; Company Context editável; Users com roles; Notifications por canal; External AI (tools autorizadas · clientes · último acesso); Billing foundation (plano · limites).
+Primary actions: conectar / reconectar / revogar · editar contexto · convidar usuário · alternar notificação · autorizar tool.
+Secondary actions: refazer onboarding.
+Output: configuração alterada (local).
+Next: Home · Onboarding.
+States: conexão com erro / autorização expirada · plano no limite.
+
+Decision log
+- 2026-09-19 — Baixa profundidade (mock): 12.1–12.4 e Billing como tabs de uma rota `/settings` (sem sub-rotas nesta fase).
+
+---
+
 ## Inventário de telas
 
 Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + título, sem conteúdo) · sem marca = não iniciado
@@ -505,17 +590,17 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3 ⧉ Sheet placeholder (Ask AI · Context — · input) ✓ implementada (mockup · painel não-modal + expanded)
 06   Agents Hub — acesso secundário às ~5 capacidades (PD-018); invocação principal é contextual nas telas. ⧉ ✓ implementada (média fidelidade)
 06.1 Agent Run — inputs + contexto da company → output → refinar → salvar / exportar. ✓ implementada (média fidelidade · /agents/:agentId)
-07   Goals — metas por company · conta · canal · período; progresso; criar / editar inline. ⧉
-08   Reports — lista de reports e agendamentos. ⧉
+07   Goals — metas por company · conta · canal · período; progresso; criar / editar inline. ⧉ ✓ implementada (baixa profundidade)
+08   Reports — lista de reports e agendamentos. ⧉ ✓ implementada (baixa profundidade · Setup/View como Dialog)
 08.1 Report Setup — escopo · seções · agenda · destinatários · marca.
 08.2 Report View — web · PDF · link · enviar · Ask AI "interprete".
-09   Learn › Academy — catálogo de cursos e trilhas com progresso. ⧉ (rota /learn)
+09   Learn › Academy — catálogo de cursos e trilhas com progresso. ⧉ (rota /learn) ✓ implementada (baixa profundidade · tabs)
 09.1 Course — módulos, aulas, materiais, progresso, certificado.
 09.2 Lesson — conteúdo, vídeo, anexos, materiais da Library, próxima aula.
-10   Learn › Library — templates e frameworks: categorias, busca, filtros.
+10   Learn › Library — templates e frameworks: categorias, busca, filtros. ✓ implementada (baixa profundidade)
 10.1 Asset Detail — preview, download, cursos relacionados, "aplicar com Agent".
-11   Onboarding — company → contexto mínimo → conectar (Growth · Commerce) → metas; progressivo, pulável.
-12   Settings — workspace, companies, users & roles, billing. ⧉
+11   Onboarding — company → contexto mínimo → conectar (Growth · Commerce) → metas; progressivo, pulável. ✓ implementada (baixa profundidade · /onboarding)
+12   Settings — workspace, companies, users & roles, billing. ⧉ ✓ implementada (baixa profundidade · tabs 12.1–12.4 + Billing)
 12.1 Connections · 12.2 Company Context · 12.3 Notifications · 12.4 External AI
 ──   Fora da nav (PD-007): Competitors · Services · Tools — sem tela na V1.
 ```

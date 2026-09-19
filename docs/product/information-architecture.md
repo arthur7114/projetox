@@ -187,10 +187,11 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /intelligence/:insightId            04.1 Insight Detail   features/intelligence/insight-detail-screen.tsx   (implementada; Action Preview = Dialog)
 /agents                             06  Agents Hub        features/agents/agents-screen.tsx   (implementada)
 /agents/:agentId                    06.1 Agent Run        features/agents/agent-run-screen.tsx   (implementada; ?campaign= · ?product= pré-preenchem)
-/goals                              07  Goals             features/goals/goals-screen.tsx
-/reports                            08  Reports           features/reports/reports-screen.tsx
-/learn                              09/10 Learn           features/learn/learn-screen.tsx
-/settings                           12  Settings          features/settings/settings-screen.tsx
+/goals                              07  Goals             features/goals/goals-screen.tsx   (implementada, baixa profundidade)
+/reports                            08  Reports           features/reports/reports-screen.tsx   (implementada; Setup/View em Dialog)
+/learn                              09/10 Learn           features/learn/learn-screen.tsx   (implementada; tabs Academy · Library)
+/onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora da nav; 4 passos)
+/settings                           12  Settings          features/settings/settings-screen.tsx   (implementada; tabs 12.1–12.4 + Billing)
 ```
 
 Sem rota: Ask AI (shell) · Action Preview (camada sobre 04.1) · Campaigns 02.2 (sub-área; rota a definir com o contrato).
