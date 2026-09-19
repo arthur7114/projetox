@@ -175,10 +175,11 @@ Shell        src/components/shell/app-shell.tsx      SidebarProvider › AppSide
 Sidebar      src/components/shell/app-sidebar.tsx     itens em nav.ts (primária + Settings no footer)
 Header       src/components/shell/app-header.tsx      [SidebarTrigger] [Company ▾] … [Ask AI]   (período entra com as telas)
 Ask AI       src/components/shell/ask-ai-sheet.tsx    Sheet à direita — placeholder do estado contextual (05); não é rota
+             src/components/shell/ask-context.tsx     contexto da tela (escopo + detalhes) declarado por cada tela via useAskScreenContext; company/período vêm do header
 Router       src/app/router.tsx                       createBrowserRouter; layout route "/" = AppShell
 
 /                                   01  Home              features/home/home-screen.tsx
-/performance                        02  Performance       features/performance/performance-screen.tsx
+/performance                        02  Performance       features/performance/performance-screen.tsx   (Explorer implementado)
 /performance/campaigns/:campaignId  02.3 Campaign Detail  features/performance/campaign-detail-screen.tsx
 /commerce                           03  Commerce          features/commerce/commerce-screen.tsx
 /commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx

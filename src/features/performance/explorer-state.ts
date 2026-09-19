@@ -1,0 +1,57 @@
+import { METRICS, PLATFORMS, STATUSES, type CampaignStatus, type MetricKey, type Platform } from "@/mocks/performance"
+
+export type Dimension = "campaign" | "platform"
+export type Viz = "line" | "bar"
+export type PresetId = "visao-geral" | "por-campanha" | "eficiencia" | "aquisicao"
+
+export type ExplorerState = {
+  preset: PresetId | "custom"
+  /** Último preset escolhido; "voltar" retorna a ele. */
+  basePreset: PresetId
+  metrics: MetricKey[]
+  dimension: Dimension
+  platforms: Platform[]
+  statuses: CampaignStatus[]
+  attentionOnly: boolean
+  viz: Viz
+  chartMetric: MetricKey
+  sortBy: MetricKey
+}
+
+export const PRESETS: Record<PresetId, { label: string; apply: (s: ExplorerState) => ExplorerState }> = {
+  "visao-geral": {
+    label: "Visão geral",
+    apply: (s) => ({ ...s, metrics: [...METRICS], dimension: "campaign", platforms: [...PLATFORMS], statuses: [...STATUSES], attentionOnly: false, viz: "line", chartMetric: "cpl", sortBy: "spend" }),
+  },
+  "por-campanha": {
+    label: "Por campanha",
+    apply: (s) => ({ ...s, metrics: [...METRICS], dimension: "campaign", platforms: [...PLATFORMS], statuses: ["Active", "Learning"], attentionOnly: false, viz: "bar", chartMetric: "spend", sortBy: "spend" }),
+  },
+  eficiencia: {
+    label: "Eficiência",
+    apply: (s) => ({ ...s, metrics: ["cpl", "roas"], dimension: "campaign", platforms: [...PLATFORMS], statuses: [...STATUSES], attentionOnly: false, viz: "line", chartMetric: "cpl", sortBy: "cpl" }),
+  },
+  aquisicao: {
+    label: "Aquisição",
+    apply: (s) => ({ ...s, metrics: ["spend", "conversions"], dimension: "platform", platforms: [...PLATFORMS], statuses: [...STATUSES], attentionOnly: false, viz: "bar", chartMetric: "conversions", sortBy: "conversions" }),
+  },
+}
+
+export const PRESET_IDS = Object.keys(PRESETS) as PresetId[]
+
+export function applyPreset(id: PresetId, s?: ExplorerState): ExplorerState {
+  const base: ExplorerState = s ?? {
+    preset: id, basePreset: id, metrics: [...METRICS], dimension: "campaign", platforms: [...PLATFORMS], statuses: [...STATUSES], attentionOnly: false, viz: "line", chartMetric: "cpl", sortBy: "spend",
+  }
+  return { ...PRESETS[id].apply(base), preset: id, basePreset: id }
+}
+
+/** Qualquer alteração de controle sai do preset (chip "personalizado · voltar"). */
+export function customize(s: ExplorerState, patch: Partial<ExplorerState>): ExplorerState {
+  const next = { ...s, ...patch, preset: "custom" as const }
+  if (!next.metrics.includes(next.chartMetric) && next.metrics.length) next.chartMetric = next.metrics[0]
+  return next
+}
+
+export const DIMENSION_LABEL: Record<Dimension, string> = { campaign: "Campaign", platform: "Platform" }
+export const VIZ_LABEL: Record<Viz, string> = { line: "Line", bar: "Bar" }

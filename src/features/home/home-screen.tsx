@@ -1,3 +1,4 @@
+import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Separator } from "@/components/ui/separator"
 import { KpiStrip } from "@/features/home/components/kpi-strip"
 import { NeedsAttention } from "@/features/home/components/needs-attention"
@@ -9,6 +10,7 @@ import { attention, changes, kpis, opportunities, period, summary, trend } from 
 // 01 Home — Command Center + Intelligence (screen-contracts.md › 01).
 // Hierarquia: como estou → o que precisa de atenção → o que mudou → onde há oportunidade.
 export function HomeScreen() {
+  useAskScreenContext("Visão geral")
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
       <header className="flex flex-col gap-1">

@@ -63,7 +63,7 @@ export function AppHeader() {
       <ContextSelect label="Período" value={periodLabel} options={PERIODS} onChange={setPeriodLabel} />
       <ContextSelect label="Comparação" value={comparison} options={COMPARISONS} onChange={setComparison} />
       <div className="ml-auto">
-        <AskAiSheet context={{ company: companyName, scope: "Visão geral", period: periodLabel }} />
+        <AskAiSheet company={companyName} period={periodLabel} />
       </div>
     </header>
   )

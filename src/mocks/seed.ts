@@ -75,7 +75,7 @@ export const attention: { total: number; items: AttentionItem[] } = {
   total: 7,
   items: [
     { id: "mock-cpl-campaign-x", severity: "high", title: "CPL +21%", entity: "Campanha X", source: "Meta Ads", since: "7d", evidence: "CPM +18% nos últimos 7 dias", to: "/intelligence/mock-cpl-campaign-x" },
-    { id: "mock-roas-google", severity: "high", title: "ROAS 3,4x abaixo da meta 4,0x", entity: "Todas as campanhas", source: "Google Ads", since: "3d", evidence: "CVR -0,4pp com cliques estáveis", to: "/intelligence/mock-roas-google" },
+    { id: "mock-roas-google", severity: "high", title: "ROAS 3,4x abaixo da meta 4,0x", entity: "Campanha K", source: "Google Ads", since: "3d", evidence: "CVR -0,4pp com cliques estáveis", to: "/intelligence/mock-roas-google" },
     { id: "mock-cvr-product-z", severity: "medium", title: "CVR do Produto Z -40%", entity: "Produto Z", source: "Commerce", since: "5d", evidence: "Sessões estáveis, checkout -45%", to: "/intelligence/mock-cvr-product-z" },
   ],
 }

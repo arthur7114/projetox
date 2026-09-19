@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react"
 
+import { useAskContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -12,11 +13,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 
-export type AskContext = { company: string; scope: string; period: string }
-
 // Placeholder do estado contextual do Ask AI (screen-contracts.md › 05).
 // Mostra só o contexto pinned; sem thread, sugestões ou lógica ainda.
-export function AskAiSheet({ context }: { context: AskContext }) {
+export function AskAiSheet({ company, period }: { company: string; period: string }) {
+  const { screen } = useAskContext()
   return (
     <Sheet>
       <SheetTrigger render={<Button variant="outline" size="sm" />}>
@@ -32,10 +32,13 @@ export function AskAiSheet({ context }: { context: AskContext }) {
         </SheetHeader>
         <div className="flex flex-1 flex-col gap-2 px-4">
           <p className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Context</p>
-          <ul className="flex flex-col gap-0.5 text-sm">
-            <li>{context.company}</li>
-            <li>{context.scope}</li>
-            <li className="text-muted-foreground">{context.period}</li>
+          <ul className="flex flex-col gap-0.5 text-sm" data-slot="ask-context">
+            <li>{company}</li>
+            <li>{screen.scope}</li>
+            <li className="text-muted-foreground">{period}</li>
+            {screen.details?.map((d) => (
+              <li key={d} className="text-muted-foreground">{d}</li>
+            ))}
           </ul>
         </div>
         <SheetFooter>

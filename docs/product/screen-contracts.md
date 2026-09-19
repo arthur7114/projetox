@@ -90,6 +90,13 @@ Output: visão respondida · campanha escolhida.
 Next: Campaign Detail · Insight Detail (⚠) · Reports.
 States: sem conexão Growth · sync parcial ("fonte X até dd/mm") · dimensão sem dados · filtro vazio · métrica indisponível na fonte ("—" + fonte) · muitas linhas (top 50 + "resto") · preset alterado (chip "personalizado · voltar").
 
+Decision log
+- 2026-09-19 — Implementada (alta fidelidade, seed Acme; 8 campanhas fecham com os KPIs). Tabela = shadcn Table + TanStack Table **v8** (API que a doc do shadcn usa; v9 muda a API). Sorting em Spend · Conversions · CPL · ROAS; indicador só na coluna ordenada / hover. Colunas numéricas = métricas selecionadas (Metrics faz o papel de column visibility). Filtros (Platform · Status · Attention) em DropdownMenu com checkbox; tabela, KPIs, chart e contexto do Ask AI reagem.
+- 2026-09-19 — Chart: uma superfície, métrica selecionável por tabs pequenas (default CPL); atual sólida · anterior tracejada · meta pontilhada; Viz Line ou Bar (barras + linha anterior). Eixo Y de razão (CPL · ROAS) não parte de 0 em linha; volumes e barras partem de 0.
+- 2026-09-19 — Drill inline: Campaign → Ad Sets (Meta) / Ad Groups (Google) com rótulo do nível; Dimension Platform → Platform → Campaigns → Ad Sets/Ad Groups. Sem rota para níveis abaixo de campanha (PD-015). Ids de linha estáveis (expansão não "salta" ao filtrar).
+- 2026-09-19 — Tabela sem moldura: superfície contínua (header com linha, rows divididas, footer de totais com fundo sutil). ⚠ de Intelligence só nas campanhas com item ativo; sem colorir células fora da meta. Sub-nav "Campaigns" (02.2) visível mas inativa até o contrato.
+- 2026-09-19 — Presets seed: Visão geral · Por campanha · Eficiência · Aquisição alteram só o estado da tela; qualquer controle → "Personalizado · voltar". + Report navega para /reports (placeholder).
+
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
 │ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
@@ -437,7 +444,7 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 
 ```
 01   Home — KPIs COMMERCE | GROWTH vs metas, Needs attention em destaque, o que mudou, oportunidades.  ✓ r1 ✓ implementada (alta fidelidade)
-02   Performance / Explorer — única superfície: preset "Visão geral" → controles; expand inline.       ✓ r1 ⧉
+02   Performance / Explorer — única superfície: preset "Visão geral" → controles; expand inline.       ✓ r1 ✓ implementada (alta fidelidade)
 02.2 Campaigns — campanhas cross-plataforma: status, gasto, resultado, Δ.
 02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1 ⧉
 03   Commerce — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2 ⧉
