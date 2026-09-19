@@ -454,6 +454,40 @@ Decision log
 
 ---
 
+## SCREEN 06 Agents Hub · PD-005 · PD-018
+
+Purpose: acesso secundário às ~5 capacidades e às execuções recentes; a entrada principal continua contextual nas telas.
+Entry: nav · CTA "Agent" em Campaign / Product / Insight (já com contexto) · Library "aplicar com Agent".
+Context: company. Ask AI abre com "Agents · N capacidades".
+User sees: 1 título + explicação de uma linha · 2 lista das capacidades (nome · tagline · onde aparece) · 3 execuções recentes.
+Primary actions: abrir capacidade → Agent Run.
+Secondary actions: retomar execução recente.
+Output: capacidade escolhida.
+Next: Agent Run.
+States: sem execuções · capacidade indisponível (fonte desconectada).
+
+Decision log
+- 2026-09-19 — Taxonomia inicial = proposta da Q5 (Creative Analysis · Landing Page Analysis · Campaign & Media Planning · Copy & Communication · Tracking & UTM) **assumida até decisão**; trocar nomes não altera a estrutura. Lista em rows, não cards (PD-018: hub é secundário).
+
+---
+
+## SCREEN 06.1 Agent Run · PD-005 · PD-016 · PD-018
+
+Purpose: executar uma capacidade com o contexto da company e da entidade, ver o output em seções e refinar / salvar / exportar.
+Entry: Hub · CTA contextual (`/agents/:agentId?campaign=…` ou `?product=…` pré-preenche).
+Context: company · entidade · objetivo. Ask AI abre com "Agent: nome · entidade".
+User sees: 1 breadcrumb + nome · 2 inputs (entidade · objetivo · contexto adicional) com chips do contexto da company · 3 output: evidência (DADO · INTERPRETAÇÃO · HIPÓTESE) + seções da capacidade · 4 ações do output.
+Primary actions: Gerar · Refinar (nova instrução) · abrir entidade.
+Secondary actions: Salvar · Exportar · Report.
+Output: artefato (análise / variações / plano / UTMs) salvo ou exportado.
+Next: entidade · Reports · Hub.
+States: sem entidade selecionada · gerando (status operacional) · output pronto · salvo · fonte indisponível.
+
+Decision log
+- 2026-09-19 — Implementada (média fidelidade, mockup): outputs roteirizados por capacidade em `src/mocks/agents.ts`; output sempre abre com o padrão de evidência antes das seções; hipótese nunca como causa. Rota `/agents/:agentId` (nível abaixo do Hub); query `campaign` / `product` pré-preenche a entidade.
+
+---
+
 ## Inventário de telas
 
 Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + título, sem conteúdo) · sem marca = não iniciado
@@ -469,8 +503,8 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2 ⧉ ✓ implementada (alta fidelidade · Action Preview como camada)
 04.2 Action Preview — camada (Dialog) sobre 04.1: estado atual → proposta → impacto → confirmar → registro. ✓ implementada como mock
 05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3 ⧉ Sheet placeholder (Ask AI · Context — · input) ✓ implementada (mockup · painel não-modal + expanded)
-06   Agents Hub — acesso secundário às ~5 capacidades (PD-018); invocação principal é contextual nas telas. ⧉
-06.1 Agent Run — inputs + contexto da company → output → refinar → salvar / exportar.
+06   Agents Hub — acesso secundário às ~5 capacidades (PD-018); invocação principal é contextual nas telas. ⧉ ✓ implementada (média fidelidade)
+06.1 Agent Run — inputs + contexto da company → output → refinar → salvar / exportar. ✓ implementada (média fidelidade · /agents/:agentId)
 07   Goals — metas por company · conta · canal · período; progresso; criar / editar inline. ⧉
 08   Reports — lista de reports e agendamentos. ⧉
 08.1 Report Setup — escopo · seções · agenda · destinatários · marca.

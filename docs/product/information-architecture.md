@@ -185,7 +185,8 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx   (implementada; funil GA4 + campanhas via tracking)
 /intelligence                       04  Intelligence Feed features/intelligence/intelligence-screen.tsx   (implementada; Home deriva do mesmo seed)
 /intelligence/:insightId            04.1 Insight Detail   features/intelligence/insight-detail-screen.tsx   (implementada; Action Preview = Dialog)
-/agents                             06  Agents            features/agents/agents-screen.tsx
+/agents                             06  Agents Hub        features/agents/agents-screen.tsx   (implementada)
+/agents/:agentId                    06.1 Agent Run        features/agents/agent-run-screen.tsx   (implementada; ?campaign= · ?product= pré-preenchem)
 /goals                              07  Goals             features/goals/goals-screen.tsx
 /reports                            08  Reports           features/reports/reports-screen.tsx
 /learn                              09/10 Learn           features/learn/learn-screen.tsx

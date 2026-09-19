@@ -84,7 +84,7 @@ export function ProductDetailScreen() {
             ))}
           </ul>
         ) : (
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/40 px-4 py-3" data-state="tracking-insufficient"><span className="text-sm text-muted-foreground">Nenhuma campanha relacionada com tracking confiável.</span><Button variant="outline" size="sm" onClick={() => navigate("/agents")}>Melhorar tracking</Button></div>
+          <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/40 px-4 py-3" data-state="tracking-insufficient"><span className="text-sm text-muted-foreground">Nenhuma campanha relacionada com tracking confiável.</span><Button variant="outline" size="sm" onClick={() => navigate(`/agents/tracking?product=${product.id}`)}>Melhorar tracking</Button></div>
         )}
         <p className="text-xs text-muted-foreground">Relação por landing / tracking. Não é atribuição.</p>
       </section>
@@ -93,7 +93,7 @@ export function ProductDetailScreen() {
         <Button variant="outline" size="sm" onClick={() => openAsk(true)}><Sparkles data-icon="inline-start" />Ask AI sobre este produto</Button>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" size="sm" aria-label="Agent" />}><Bot data-icon="inline-start" />Agent<ChevronDown data-icon="inline-end" /></DropdownMenuTrigger>
-          <DropdownMenuContent align="start"><DropdownMenuItem onClick={() => navigate("/agents")}>Landing Page</DropdownMenuItem><DropdownMenuItem onClick={() => navigate("/agents")}>Copy</DropdownMenuItem></DropdownMenuContent>
+          <DropdownMenuContent align="start"><DropdownMenuItem onClick={() => navigate(`/agents/landing?product=${product.id}`)}>Landing Page</DropdownMenuItem><DropdownMenuItem onClick={() => navigate(`/agents/content?product=${product.id}`)}>Copy</DropdownMenuItem></DropdownMenuContent>
         </DropdownMenu>
         <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}><FilePlus2 data-icon="inline-start" />Report</Button>
         <span className="ml-auto text-xs text-muted-foreground">{formatCommerce("cvr", totals.cvr)} vs média da loja 2,1%</span>

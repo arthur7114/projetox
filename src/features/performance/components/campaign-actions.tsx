@@ -30,8 +30,8 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
           <ChevronDown data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuItem onClick={() => navigate("/agents")}>Creative</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => navigate("/agents")}>Landing Page</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => navigate(`/agents/creative?campaign=${campaign.id}`)}>Creative</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => navigate(`/agents/landing?campaign=${campaign.id}`)}>Landing Page</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>

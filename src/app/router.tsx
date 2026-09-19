@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router"
 
 import { AppShell } from "@/components/shell/app-shell"
+import { AgentRunScreen } from "@/features/agents/agent-run-screen"
 import { AgentsScreen } from "@/features/agents/agents-screen"
 import { CommerceScreen } from "@/features/commerce/commerce-screen"
 import { ProductDetailScreen } from "@/features/commerce/product-detail-screen"
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
       { path: "intelligence", Component: IntelligenceScreen },
       { path: "intelligence/:insightId", Component: InsightDetailScreen },
       { path: "agents", Component: AgentsScreen },
+      { path: "agents/:agentId", Component: AgentRunScreen },
       { path: "goals", Component: GoalsScreen },
       { path: "reports", Component: ReportsScreen },
       { path: "learn", Component: LearnScreen },

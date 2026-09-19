@@ -12,4 +12,4 @@ A — aceitar como ponto de partida
 B — trocar por: ___
 ```
 
-Muda: information-architecture (Agents) · 06 Agents Hub · J5. Não bloqueia arquitetura; decidir antes do contrato 06.
+Muda: information-architecture (Agents) · 06 Agents Hub · J5. **Assumido A** no protótipo (2026-09-19) até decisão; renomear não altera estrutura.
