@@ -193,6 +193,7 @@ States: sem loja conectada · sync parcial por loja · sem GA4 (Sessions / CVR "
 
 Decision log
 - 2026-09-19 — reutiliza a mecânica do Explorer de Performance (preset → métricas + dimensão + filtros → viz → tabela → drill-down); só domínio e métricas mudam. (PD-017)
+- 2026-09-19 — Implementada (média fidelidade, mockup) sobre `src/mocks/commerce.ts` (10 produtos; totais fecham com a Home). Presets Visão geral · Produtos · Conversão · Canais; métricas Revenue · Orders · AOV · CVR · Sessions; dimensão Product · Category · Channel (grupos expandem para produtos; Channel usa split por produto); filtros Category · Status. Meta de Revenue no chart = meta do mês / 30 ("meta/dia"). ⚠ e ★ de Intelligence por produto vindos do seed único. Sub-nav "Products" ainda inativa.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -233,6 +234,9 @@ Secondary actions: métrica do chart · comparação · meta do produto → Goal
 Output: diagnóstico do gargalo (tráfego · página · oferta) + ação.
 Next: Insight Detail · Agent Run · Campaign Detail · Commerce.
 States: sem GA4 (funil ausente) · GA4 sem eventos de e-commerce (funil parcial) · tracking insuficiente (bloco 6 → "relação indisponível" + CTA) · produto inativo / esgotado (badge) · variantes (agregado; detalhe UNCERTAIN).
+
+Decision log
+- 2026-09-19 — Implementada (média fidelidade). KPIs Revenue · Units · Orders · Sessions · CVR (meta 2,0%) · AOV com Δ do produto; chart reaproveita a gramática do Commerce (Sessions default; Orders · CVR · Revenue); rail de Intelligence reaproveitada da Campaign Detail (itens do seed único filtrados pela entidade). Funil GA4 em 4 etapas com a etapa de maior queda destacada em texto. "Campanhas que promovem" = índice reverso do seed de Performance (só tracking ok); sem relação → estado + CTA Melhorar tracking. Ações: Ask AI sobre este produto · Agent (Landing Page · Copy) · Report.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -458,8 +462,8 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 02   Performance / Explorer — única superfície: preset "Visão geral" → controles; expand inline.       ✓ r1 ✓ implementada (alta fidelidade)
 02.2 Campaigns — campanhas cross-plataforma: status, gasto, resultado, Δ.
 02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1 ✓ implementada (alta fidelidade · variantes Meta/Google)
-03   Commerce — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2 ⧉
-03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem (se tracking), Ask, Agent.   ✓ r2 ⧉
+03   Commerce — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2 ⧉ ✓ implementada (média fidelidade)
+03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem (se tracking), Ask, Agent.   ✓ r2 ⧉ ✓ implementada (média fidelidade)
 04   Intelligence Feed — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; badges por tipo; filtros; resolvidos.   ✓ r2 ⧉ ✓ implementada (mockup)
 04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2 ⧉ ✓ implementada (alta fidelidade · Action Preview como camada)
 04.2 Action Preview — camada (Dialog) sobre 04.1: estado atual → proposta → impacto → confirmar → registro. ✓ implementada como mock

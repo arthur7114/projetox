@@ -181,8 +181,8 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /                                   01  Home              features/home/home-screen.tsx
 /performance                        02  Performance       features/performance/performance-screen.tsx   (Explorer implementado)
 /performance/campaigns/:campaignId  02.3 Campaign Detail  features/performance/campaign-detail-screen.tsx   (implementada; Ad Sets/Ad Groups → Ads inline)
-/commerce                           03  Commerce          features/commerce/commerce-screen.tsx
-/commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx
+/commerce                           03  Commerce          features/commerce/commerce-screen.tsx   (implementada; mecânica do Explorer)
+/commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx   (implementada; funil GA4 + campanhas via tracking)
 /intelligence                       04  Intelligence Feed features/intelligence/intelligence-screen.tsx   (implementada; Home deriva do mesmo seed)
 /intelligence/:insightId            04.1 Insight Detail   features/intelligence/insight-detail-screen.tsx   (implementada; Action Preview = Dialog)
 /agents                             06  Agents            features/agents/agents-screen.tsx
