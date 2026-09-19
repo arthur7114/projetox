@@ -28,7 +28,7 @@ Evidence  (DADO · INTERPRETAÇÃO · HIPÓTESE — PD-016 · Performance/Commer
  ↓
 Recommendation  (IA, com evidência)
  ↓
-Action Preview  (estado atual → mudança → confirmar → registro)   |  Agent · Report · snooze
+Action Preview  (camada sobre o Detail: estado atual → mudança → confirmar → registro)   |  Agent · Report · snooze
 ```
 
 ## J3 — Mídia × loja · PD-006
@@ -48,7 +48,7 @@ Agent  (Landing / Creative Analysis)  →  ajuste na campanha (preview)
 ```
 Criar conta → Company → contexto mínimo (segmento · modelo · objetivos · canais)
  ↓
-Connect  Growth (Meta · Google Ads · GA4)  ·  Commerce (Shopify | Nuvemshop)   ← qualquer ordem, pulável
+Connect  Growth (Meta · Google Ads · GA4)  ·  Commerce (Shopify | Nuvemshop)   ← qualquer ordem, pulável; sem etapa de tracking (PD-019)
  ↓
 Goals  (ROAS · CPL · receita)
  ↓
@@ -57,7 +57,15 @@ Home populada  (KPIs vs meta · primeiros alertas)
 Estados: sem conexão · sync · sem meta · dados insuficientes (< 7 dias) · só Growth / só Commerce
 ```
 
-## J5 — Produzir (entrada direta) · PD-005 · PD-007
+## J5 — Produzir · PD-005 · PD-018 · PD-007
+
+Agente contextual (principal):
+```
+Campaign Detail · Product Detail · Insight Detail · Library asset
+ ↓ ação "Agent: …" (contexto pré-carregado)
+Agent Run → output → refinar → aplicar / salvar
+```
+Entrada direta (secundária):
 
 ```
 Agents Hub                          Reports

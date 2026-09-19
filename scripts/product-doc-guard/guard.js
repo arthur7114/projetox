@@ -32,7 +32,7 @@ const CONFIG_PATH = path.join(GUARD_DIR, 'guard.config.json');
 const STATE_DIR = process.env.PRODUCT_DOC_GUARD_STATE_DIR || path.join(ROOT, '.claude', 'product-doc-guard');
 const ACK_PATH = path.join(STATE_DIR, 'ack.json');
 const NO_GIT = process.env.PRODUCT_DOC_GUARD_NO_GIT === '1';
-const DOC_NAMES = ['README', 'product-thesis', 'v1-scope', 'information-architecture', 'journeys', 'screen-contracts', 'decisions', 'open-questions'];
+const DOC_NAMES = ['README', 'product-thesis', 'v1-scope', 'information-architecture', 'journeys', 'screen-contracts', 'decisions', 'open-questions', 'detection-rules'];
 
 // ---------------------------------------------------------------- helpers
 const readStdin = () => { try { return fs.readFileSync(0, 'utf8'); } catch { return ''; } };
@@ -236,7 +236,8 @@ function cmdPostTool(cfg, input) {
   emit({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: [
     `PRODUCT DOC GUARD — possível impacto de produto em ${r}`,
     ...lines,
-    'Mudou navegação, jornada, tela, responsabilidade, escopo ou comportamento → atualize o doc NA MESMA TAREFA (e decisions.md se houve decisão).',
+    'Mudou navegação, jornada, tela, responsabilidade, escopo ou comportamento → atualize o doc NA MESMA TAREFA.',
+    'Decisão local de tela → Decision log no contrato (screen-contracts.md). decisions.md (PD) só para decisão ESTRUTURAL de produto.',
     `Mudança apenas cosmética/técnica → node scripts/product-doc-guard/guard.js ack "<motivo curto>" e cite o ack no FEITO.`,
   ].join('\n') } });
 }
@@ -315,7 +316,8 @@ function cmdStop(cfg, input) {
     '',
     ...violations.map((v) => '• ' + v),
     '',
-    `Antes de encerrar: atualize o(s) doc(s) em ${cfg.docsRoot} NA MESMA TAREFA (decisions.md incluído se houve decisão).`,
+    `Antes de encerrar: atualize o(s) doc(s) em ${cfg.docsRoot} NA MESMA TAREFA.`,
+    'Decisão local de UI/UX → Decision log no contrato da tela (screen-contracts.md basta). PD em decisions.md só para decisão estrutural de produto.',
     'Se NÃO houve impacto de produto (mudança cosmética/técnica): node scripts/product-doc-guard/guard.js ack "<motivo curto>" e cite o ack no FEITO.',
     'Depois encerre normalmente com FEITO / DECISÃO / ABERTO.',
   ].join('\n') });

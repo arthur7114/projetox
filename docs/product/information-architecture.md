@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..016) · nomes não são finais · 2026-09-18
+Status: **navegação decidida** (PD-001..019) · nomes não são finais · 2026-09-18
 
 ## Regra
 
@@ -25,17 +25,17 @@ APP                                                    [ Ask AI ] em toda tela
 │       └── Campaign Detail   drill inline: Ad Set (Meta) / Ad Group (Google) → Ads   PD-015
 │
 ├── Commerce                  Shopify · Nuvemshop                        PD-006 · PD-009
-│   ├── Overview              receita · pedidos · ticket · conversão
+│   ├── Explorer              mesma mecânica do Performance (PD-017)
 │   └── Products
 │       └── Product Detail    venda × tráfego × mídia
 │
 ├── Intelligence              Feed → Detail → Action                     PD-004 · PD-008 · PD-011
 │   ├── Feed                  alertas · insights · oportunidades · histórico
-│   └── Insight Detail        detecção · interpretação · recomendação
-│       └── Action Preview    estado atual → mudança → confirmar
+│   └── Insight Detail        detecção · evidência · recomendação
+│       └── Action Preview    camada sobre o Detail (não é rota)
 │
-├── Agents                    ~5 capacidades, experiência-base           PD-005
-│   ├── Hub
+├── Agents                    invocação contextual = principal            PD-005 · PD-018
+│   ├── Hub                   acesso secundário
 │   └── Agent Run
 │
 ├── Goals                     metas por company · conta · canal · período
@@ -59,6 +59,16 @@ APP                                                    [ Ask AI ] em toda tela
     ├── Notifications         in-app · e-mail
     ├── External AI           API · MCP · permissões
     └── Billing
+```
+
+## Padrões transversais
+
+```
+Explorer      preset → métricas + dimensão + filtros → viz → tabela → drill-down   Performance · Commerce   PD-017
+Ask AI        [Ask AI] → painel contextual → expandir                          toda tela                PD-012
+Evidência     DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO                   Intelligence · Ask AI    PD-016
+Agente        ação contextual (Campaign · Product · Insight · Library)         Hub = secundário         PD-018
+Tracking      disponível → relação Growth × Commerce · insuficiente → CTA       02.3 · 03.2              PD-019
 ```
 
 ## Agrupamentos
@@ -108,7 +118,8 @@ Home ──KPI Growth──→ Performance Overview        Home ──KPI Commer
 Home ──"needs attention"──→ Insight Detail (Intelligence módulo próprio; Home = top itens) ──Evidence──→ Performance | Commerce (filtrado) ──→ Ask
 Performance ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s)
 Commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
-Insight Detail ──Recommendation──→ Action Preview ──confirmar──→ registro   |  Agent · Report · snooze
+Insight Detail ──Recommendation──→ Action Preview (camada) ──confirmar──→ registro   |  Agent · Report · snooze
+Campaign · Product · Insight · Library ──ação──→ Agent Run (contexto pré-carregado)
 Goals ──→ Home (●) · Performance / Commerce (linha de meta) · Intelligence (regras)
 Learn ──Lesson──→ Library asset ──→ Agent (aplicar) · Performance (verificar)
 Reports ──→ Report View ──→ Ask AI "interprete" · Insight Detail (link)

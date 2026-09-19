@@ -49,6 +49,11 @@ scope       feature-flags*, features/*/index.*, modules/*/index.* → v1-scope.m
 
 Bloqueia no máximo `maxBlocksPerSession` (2) vezes por sessão; depois libera com aviso em stderr (evita loop infinito).
 
+## O que o guard NÃO exige
+
+- PD para alteração local de UI/UX: mudança em tela → basta `screen-contracts.md` (Decision log). `decisions.md` só entra quando você mesmo cita uma `PD-NNN` nova ou edita o arquivo.
+- Doc para mudança cosmética.
+
 ## Falso positivo
 
 ```

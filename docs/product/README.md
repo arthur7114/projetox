@@ -33,14 +33,25 @@ PRD nunca sobrescreve decisão. Conflito → `decisions.md` › Conflitos, e seg
 | `v1-scope.md` | IN / OUT / LATER / UNCERTAIN | escopo |
 | `information-architecture.md` | navegação, módulos, hierarquia, relações | navegação ou módulo |
 | `journeys.md` | jornadas essenciais | etapa ou jornada |
-| `screen-contracts.md` | contrato por tela | tela criada / removida / responsabilidade |
-| `decisions.md` | PD-NNN + conflitos com o PRD | qualquer decisão |
+| `screen-contracts.md` | contrato por tela + Decision log local | tela criada / removida / responsabilidade / decisão de tela |
+| `decisions.md` | PD-NNN estruturais + conflitos com o PRD | decisão de produto (módulo, nav, padrão, escopo, regra) |
+| `detection-rules.md` | regras determinísticas que alimentam Intelligence | regra entra, sai ou muda |
 | `open-questions.md` | só o que bloqueia | pergunta surge ou é respondida |
 
 ## Regras de manutenção
 
 - **Mesma tarefa**: decisão nova ou mudada → `decisions.md` + todos os docs afetados. Sem esperar pedido.
-- `decisions.md`: uma entrada por decisão. Nunca reescrever uma `Accepted`; criar nova e marcar a antiga `Superseded by PD-NNN`.
+- `decisions.md`: só decisões **estruturais** de produto. Decisão local de UI/UX → `Decision log` no contrato da tela. Nunca reescrever uma `Accepted`; criar nova e marcar a antiga `Superseded by PD-NNN`.
 - `open-questions.md`: resposta vira PD e sai da lista. Não é backlog.
 - Escopo: requisito claro do PRD entra como `PRD`; decisões confirmam, alteram, removem ou adiam. Nem todo IN precisa de PD; hipótese sem decisão é `⚠ UNCERTAIN`.
 - Guard automático (`PostToolUse` + `Stop`) cobra a consistência: `scripts/product-doc-guard/README.md`.
+
+## Protótipo (nível de prototipação, não release)
+
+Estamos construindo um **mockup navegável para validação**. V1 do produto ≠ primeira release de engenharia.
+
+```
+ALTA FIDELIDADE     Home · Performance · Campaign Detail · Intelligence Feed · Insight Detail · Ask AI
+MÉDIA FIDELIDADE    Commerce · Product Detail · Agents
+BAIXA PROFUNDIDADE  Goals · Reports · Learn · Settings
+```

@@ -86,7 +86,7 @@ B — ...
 
 e validar com o usuário.
 
-- IDs `PD-NNN` sequenciais em `docs/product/decisions.md`, formato fixo (Status / Date / Decision / Why / Impacts).
+- `PD-NNN` em `decisions.md` **só para decisão estrutural de produto** (módulo, nav, padrão transversal, escopo, regra). Decisão local de tela → `Decision log` no contrato em `screen-contracts.md`. Formato fixo (Status / Date / Decision / Why / Impacts).
 - `open-questions.md` só recebe o que bloqueia ou altera experiência/escopo. Resposta → vira PD e sai da lista.
 
 ## Product Doc Guard (hooks)

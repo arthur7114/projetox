@@ -1,6 +1,6 @@
 # Escopo V1
 
-Atualizado 2026-09-18 · base: PRD + PD-001..012
+Atualizado 2026-09-18 · base: PRD + PD-001..019
 
 ## Lógica
 
@@ -36,6 +36,8 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Learn › Library: catálogo · categorias · busca · filtros · preview · download | PRD · PD-007 · PD-010 | conteúdo fora do escopo |
 | IA externa: API · MCP · tools com permissões | PRD | Settings; sem impacto na nav |
 | Rastreabilidade: fonte · conta · período · métrica em toda análise | PRD | regra transversal |
+| Detection Rules V1: regras determinísticas (goal · delta · budget · commerce · data quality) | PRD (alertas) · PD-008 | `detection-rules.md`; sem anomaly detection |
+| Relação Growth × Commerce via tracking (progressive enhancement) | PD-019 | sem tracking → indisponível + CTA |
 
 ## OUT (V1)
 

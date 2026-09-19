@@ -2,7 +2,8 @@
 
 Um contrato por tela do escopo IN, com proposta visual em ASCII (hierarquia · densidade · posição · prioridade · relação). Não valida microcopy, ícone, cor ou spacing.
 Criou / removeu tela ou mudou responsabilidade → atualizar aqui **e** `information-architecture.md`.
-Status: rodada 1 (01 · 02 · 02.3) validada · rodada 2 (03 · 03.2 · 04 · 04.1) em validação · 2026-09-18
+Status: rodadas 1–2 validadas · rodada 3 (05 Ask AI) em validação · 2026-09-19
+Governança: decisão local de tela → `Decision log` no fim do contrato. `PD-NNN` só para decisão estrutural (ver `decisions.md`).
 
 ## Formato
 
@@ -23,7 +24,9 @@ Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 - Header de toda tela: `Company ▾ · Período ▾ · vs período anterior ▾ · [Ask AI]`.
 - **Conversions** = quantidade · **CVR** = percentual. Nunca "Conv".
 - Meta Ads → **Ad Set** · Google Ads → **Ad Group**.
-- Leitura de IA sempre `DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO`; compacto: `dado:` · `hipótese:`.
+- Leitura de IA sempre `DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO` (só as camadas necessárias); compacto: `dado:` · `hipótese:`.
+- Relação Growth × Commerce só com tracking; sem tracking → "relação indisponível" + CTA (PD-019).
+- Agente é ação contextual na tela; Hub é secundário (PD-018).
 
 ---
 
@@ -124,7 +127,7 @@ Primary actions: expand Ad Set / Ad Group → Ads · insight → Detail · Ask A
 Secondary actions: métrica do chart · comparação · meta da campanha → Goals · + Report · ação assistida (pausar · budget) → Action Preview quando a API permitir.
 Output: diagnóstico localizado + ação.
 Next: Insight Detail · Agent Run · Action Preview · Product Detail · Explorer.
-States: pausada / encerrada (badge, período limitado) · sem meta · sem UTM / landing (bloco 6 ausente) · sync parcial · plataforma sem nível intermediário · ação indisponível (API).
+States: pausada / encerrada (badge, período limitado) · sem meta · tracking insuficiente (bloco 6 → "relação indisponível" + CTA Agent Tracking) · sync parcial · plataforma sem nível intermediário · ação indisponível (API).
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -170,6 +173,9 @@ Output: visão respondida · produto escolhido.
 Next: Product Detail · Insight Detail · Reports.
 States: sem loja conectada · sync parcial por loja · sem GA4 (Sessions / CVR "—") · dimensão sem dados · devoluções indisponíveis na fonte ("—").
 
+Decision log
+- 2026-09-19 — reutiliza a mecânica do Explorer de Performance (preset → métricas + dimensão + filtros → viz → tabela → drill-down); só domínio e métricas mudam. (PD-017)
+
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
 │ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
@@ -208,7 +214,7 @@ Primary actions: insight → Detail · Ask AI · Agent (Landing · Copy) · camp
 Secondary actions: métrica do chart · comparação · meta do produto → Goals · + Report.
 Output: diagnóstico do gargalo (tráfego · página · oferta) + ação.
 Next: Insight Detail · Agent Run · Campaign Detail · Commerce.
-States: sem GA4 (funil ausente) · GA4 sem eventos de e-commerce (funil parcial) · sem UTM / landing (bloco 6 ausente) · produto inativo / esgotado (badge) · variantes (agregado; detalhe UNCERTAIN).
+States: sem GA4 (funil ausente) · GA4 sem eventos de e-commerce (funil parcial) · tracking insuficiente (bloco 6 → "relação indisponível" + CTA) · produto inativo / esgotado (badge) · variantes (agregado; detalhe UNCERTAIN).
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -251,6 +257,9 @@ Output: item escolhido · fila triada.
 Next: Insight Detail.
 States: vazio ("nada precisa de atenção") · sem metas / regras (CTA Goals) · só resolvidos · sync parcial · loading.
 
+Decision log
+- 2026-09-19 — organização principal por prioridade (PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES); alert / insight / opportunity são badge e filtro, não agrupamento. Regras em `detection-rules.md`.
+
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
 │ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
@@ -286,11 +295,14 @@ Purpose: explicar um item em camadas separadas (detecção → evidência → re
 Entry: Feed · Home · Campaign / Product Detail · link em report · e-mail.
 Context: company · item (tipo · entidade · fonte · conta · período da detecção). Ask AI abre com o insight + evidências.
 User sees: 1 cabeçalho (tipo · título · entidade · fonte · desde · status) · 2 DETECÇÃO (regra · valor vs limite · mini chart · fonte · conta · período) · 3 EVIDÊNCIA: DADO · INTERPRETAÇÃO · HIPÓTESE · 4 RECOMENDAÇÃO (IA, com evidência citada) · 5 ações · 6 histórico do item (ocorrências · ações anteriores).
-Primary actions: Investigate (→ Explorer / Commerce filtrado) · Ask AI · Agent · Ajustar → Action Preview (Q14).
+Primary actions: Investigate (→ Explorer / Commerce filtrado) · Ask AI · Agent · Ajustar → Action Preview (camada).
 Secondary actions: ignorar · snooze · resolver · ajustar regra / meta → Goals · + Report.
 Output: ação executada ou decisão registrada (status).
 Next: Explorer · Commerce · Agent Run · Action Preview · Feed.
 States: dado insuficiente para interpretação (só DETECÇÃO) · fonte com erro · ação indisponível (API) · já resolvido / snoozed · recorrente (badge "3ª vez em 30d").
+
+Decision log
+- 2026-09-19 — Action Preview é camada contextual sobre o Detail (estado atual → mudança → confirmar → registro), sem rota própria; a evidência permanece visível ao confirmar. Sem tela 04.2.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -322,6 +334,96 @@ States: dado insuficiente para interpretação (só DETECÇÃO) · fonte com err
 
 ---
 
+## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016
+
+Uma capacidade, dois estados: **contextual** (side panel sobre qualquer tela) e **expanded** (conversa completa). Não são dois produtos.
+
+Purpose: perguntar sobre os dados no lugar onde a pergunta surge, com o contexto da tela já carregado; expandir para conversa completa sem perder esse contexto.
+Entry: `[Ask AI]` no header de toda tela · atalho · CTAs "→ Ask" em itens e blocos · "Expand" (contextual → expanded) · lista de conversas (Q16).
+Context: chips explícitos e editáveis — `Company · Source · Entity · Period · Filters · Goals` — herdados da tela quando aplicável (Home: company + KPIs vs meta · Explorer: visão atual · Campaign / Product: entidade + insights ativos · Insight: item + evidência · Report: report + período). Remover um chip amplia o escopo.
+User sees (contextual): 1 CONTEXT (chips) · 2 sugestões para o contexto · 3 thread curta · 4 resposta em blocos · 5 ações sugeridas · 6 input · Expand. A tela por trás continua visível e clicável.
+User sees (expanded): 1 barra CONTEXT · 2 conversas por company (Q16) · 3 thread completa · 4 blocos ricos: evidência · KPIs · tabela · gráfico · comparação · links de entidade · ações · "abrir no Explorer" · 5 input · Collapse.
+Primary actions: perguntar · seguir sugestão · abrir entidade citada (Campaign · Product · Insight) · executar ação sugerida (→ Agent · → Ajustar (preview) · + Report) · Expand / Collapse.
+Secondary actions: editar chips · trocar período · "abrir no Explorer" (resposta vira visão) · copiar / salvar resposta · mostrar fontes · feedback útil / não.
+Output: resposta com **só as camadas necessárias** de DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO + blocos (KPIs · tabela · gráfico · comparação · links · ações) + fontes (fonte · conta · período).
+Next: entidade citada · Agent Run · Action Preview · Explorer / Commerce com a visão · Insight Detail.
+States: sem contexto (global: sugere perguntas da company) · dados insuficientes (responde com DADO parcial + aviso) · fonte stale / desconectada (aviso na resposta) · pergunta fora dos dados disponíveis (diz o que não sabe; nunca inventa métrica) · pensando (passos visíveis: "consultando Meta Ads…") · tracking insuficiente (relação Growth × Commerce indisponível + CTA) · erro.
+
+Regras: nunca inventar métrica · sempre fonte · conta · período · hipótese nunca como causa · resposta que é uma visão de dados oferece "abrir no Explorer".
+
+Contextual (side panel sobre 02.3 Campaign Detail):
+
+```
+┌───────────────────────────────────────────────────────────────────────┐
+│ Acme ▾                               Sep 01–30 ▾   vs prev ▾  [Ask AI]│
+├─────────────────────────────────────┬─────────────────────────────────┤
+│ Performance › Campanha X            │ Ask AI                 Expand ⤢ │
+│ Spend R$12k · CPL R$67 ● · ROAS 2.9x│ CONTEXT                         │
+│  ▲ CPL            ─ meta            │ Acme · Meta Ads · Campanha X    │
+│  │        ╭────                     │ Sep 01–30 vs prev · meta CPL 45 │
+│  │  ╭─────╯                         │ 1 insight ativo          editar │
+│  │──╯                               ├─────────────────────────────────┤
+│  └────────────────▶                 │ Sugestões                       │
+│                                     │ · por que o CPL subiu?          │
+│ Ad Sets 4 · Ads 11                  │ · qual ad set está pior?        │
+│ ▸ Lookalike 1%   R$83 ⚠             │ · comparar com Campanha Y       │
+│ ▸ Interesses     R$57               ├─────────────────────────────────┤
+│ ▸ Remarketing    R$60               │ Você: por que o CPL subiu?      │
+│                                     │                                 │
+│ (tela continua visível e clicável)  │ DADO  CPM +18% · CTR 1.4% (=)   │
+│                                     │       Conversions -5%           │
+│                                     │ INTERPRETAÇÃO  o custo por      │
+│                                     │   clique subiu; CTR não mudou   │
+│                                     │ HIPÓTESE  saturação do Lookalike│
+│                                     │   1% (freq. 3.8) pode contribuir│
+│                                     │ RECOMENDAÇÃO  revisar Lookalike │
+│                                     │   → Agent Creative  → Ajustar   │
+│                                     │ fontes: Meta Ads · 7d vs 7d     │
+│                                     ├─────────────────────────────────┤
+│                                     │ Pergunte sobre Campanha X…   ↵  │
+└─────────────────────────────────────┴─────────────────────────────────┘
+```
+
+Expanded (conversa completa, mesmo contexto):
+
+```
+┌───────────────────────────────────────────────────────────────────────┐
+│ Acme ▾                               Sep 01–30 ▾   vs prev ▾  [Ask AI]│
+├───────────────────────────────────────────────────────────────────────┤
+│ Ask AI                                                    Collapse ⤡  │
+│ CONTEXT  Acme · Meta Ads · Campanha X · Sep 01–30 vs prev · meta CPL45│
+│          filtros: — · 1 insight ativo                          editar │
+├──────────────┬────────────────────────────────────────────────────────┤
+│ Conversas    │ Você: por que o CPL subiu?                             │
+│ ▸ CPL Camp. X│                                                        │
+│   hoje       │ DADO          CPM +18% · CTR 1.4% (=) · Conversions -5%│
+│ ▸ Produto Z  │ INTERPRETAÇÃO  o custo por clique subiu; o CTR não     │
+│   ontem      │                mudou                                   │
+│ ▸ Receita Set│ HIPÓTESE       saturação do Lookalike 1% (freq. 3.8)   │
+│   12 Set     │                pode estar contribuindo                 │
+│              │ RECOMENDAÇÃO   revisar o Ad Set Lookalike 1%           │
+│ + nova       │                                                        │
+│              │ Ad Set          CPL      CPM     Freq.   Conversions   │
+│              │ Lookalike 1%    R$83 ⚠   R$31    3.8     60            │
+│              │ Interesses      R$57     R$24    2.1     70            │
+│              │ Remarketing     R$60     R$28    4.2     50            │
+│              │                                   abrir no Explorer →  │
+│              │                                                        │
+│              │ Ações   → Agent: Creative   → Ajustar budget (preview) │
+│              │ fontes: Meta Ads conta 1123 · 7d vs 7d anteriores      │
+│              ├────────────────────────────────────────────────────────┤
+│              │ Você: e se eu pausar o Lookalike?                      │
+│              │ ▍consultando Meta Ads…                                 │
+│              ├────────────────────────────────────────────────────────┤
+│              │ Pergunte…                                          ↵   │
+└──────────────┴────────────────────────────────────────────────────────┘
+```
+
+Decision log
+- 2026-09-19 — Ask AI não é rota; existe como side panel contextual + estado expanded da mesma capacidade. Contexto sempre explícito em chips editáveis. Resposta usa só as camadas de evidência necessárias e pode ser KPI · tabela · gráfico · comparação · links · ações.
+
+---
+
 ## Inventário de telas
 
 ```
@@ -329,13 +431,13 @@ States: dado insuficiente para interpretação (só DETECÇÃO) · fonte com err
 02   Performance / Explorer — única superfície: preset "Visão geral" → controles; expand inline.       ✓ r1
 02.2 Campaigns — campanhas cross-plataforma: status, gasto, resultado, Δ.
 02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1
-03   Commerce — preset → controles; Revenue · Orders · AOV · CVR; tabela por Product / Category / Channel. ✎ r2
-03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem, Ask, Agent.          ✎ r2
-04   Intelligence Feed — Precisa de ação · Para saber · Oportunidades; filtros; resolvidos.             ✎ r2
-04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.    ✎ r2
-04.2 Action Preview — estado atual → mudança → confirmar → registro (camada ou tela: Q14).
-05   Ask AI — painel contextual global (header de toda tela), expansível; padrão de evidência PD-016.
-06   Agents Hub — ~5 capacidades com a mesma experiência-base; runs recentes.
+03   Commerce — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2
+03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem (se tracking), Ask, Agent.   ✓ r2
+04   Intelligence Feed — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; badges por tipo; filtros; resolvidos.   ✓ r2
+04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2
+04.2 Action Preview — camada sobre 04.1 (não é tela): estado atual → mudança → confirmar → registro.
+05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3
+06   Agents Hub — acesso secundário às ~5 capacidades (PD-018); invocação principal é contextual nas telas.
 06.1 Agent Run — inputs + contexto da company → output → refinar → salvar / exportar.
 07   Goals — metas por company · conta · canal · período; progresso; criar / editar inline.
 08   Reports — lista de reports e agendamentos.

@@ -1,6 +1,7 @@
 # Decisões de produto
 
 Decisão explícita > PRD. Uma entrada por decisão, `PD-NNN` sequencial.
+**Só decisões estruturais de produto** (módulos, navegação, padrões transversais, escopo, regras de negócio). Decisão local de tela → `Decision log` no contrato em `screen-contracts.md`.
 Nunca reescrever uma `Accepted`: criar nova e marcar a antiga `Superseded by PD-NNN`.
 Status possíveis: Proposed · Accepted · Superseded · Rejected.
 
@@ -368,6 +369,68 @@ Tese, princípio 3 e PD-008: hipótese apresentada como fato destrói confiança
 
 Impacts:
 screen-contracts.md (01, 02.3, 04.1, Ask AI) · information-architecture.md (Intelligence, Ask AI) · journeys.md (J2 Evidence) · product-thesis.md (princípio 3)
+
+---
+
+## PD-017 — Explorer é um padrão de interação compartilhado (Performance e Commerce)
+
+Status: Accepted
+Date: 2026-09-19
+
+Decision:
+```
+preset → métricas + dimensão + filtros → visualização → tabela → drill-down
+```
+Domínios e métricas diferem; a mecânica é a mesma em Performance (Growth) e Commerce.
+
+Why:
+Uma gramática de exploração para os dois domínios; menos aprendizado, menos telas.
+
+Impacts:
+information-architecture.md (padrões transversais) · screen-contracts.md (02, 03) · open-questions.md (Q12 fechada) · journeys.md (no change)
+
+---
+
+## PD-018 — Agents: invocação contextual é o acesso principal; Hub é secundário
+
+Status: Accepted
+Date: 2026-09-19
+
+Decision:
+```
+Campaign  → Creative · Landing
+Product   → Landing · Copy
+Insight   → agente adequado à recomendação
+Library   → "aplicar com Agent"
+Agents Hub = acesso secundário a todas as capacidades
+```
+Complementa PD-005 (experiência-base comum). Redesenho de Agents fica para depois.
+
+Why:
+O agente vale mais como ação no ponto do problema do que como destino; evita "hub de chatbots" desconectado do loop.
+
+Impacts:
+information-architecture.md (Agents, relações) · journeys.md (J5) · screen-contracts.md (06 pendente; ações em 02.3, 03.2, 04.1) · v1-scope.md (no change)
+
+---
+
+## PD-019 — Tracking é progressive enhancement, não pré-requisito
+
+Status: Accepted
+Date: 2026-09-19
+
+Decision:
+```
+tracking disponível     → relação Growth × Commerce (campanha ↔ produto) exibida
+tracking insuficiente   → relação indisponível + CTA para melhorar tracking (Agent Tracking & UTM)
+```
+UTM / tracking não é obrigatório no onboarding.
+
+Why:
+Onboarding curto (tese, princípio 2); a relação é um bônus que melhora com a maturidade do cliente.
+
+Impacts:
+screen-contracts.md (02.3 e 03.2: estado "sem tracking") · journeys.md (J4 sem etapa de tracking) · information-architecture.md (no change) · v1-scope.md (nota em rastreabilidade)
 
 ---
 
