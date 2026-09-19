@@ -1,0 +1,70 @@
+// Seed do Ask AI (mock): sugestões por escopo, respostas roteirizadas no padrão de evidência (PD-016),
+// status operacional observável e threads salvas por company (Decision log 05).
+import type { AskScreenContext } from "@/components/shell/ask-context"
+
+export type EvidenceBlock = { dado?: string; interpretacao?: string; hipotese?: string; recomendacao?: string }
+export type AnswerTable = { columns: string[]; rows: string[][] }
+export type AnswerAction = { label: string; to: string }
+export type Answer = {
+  evidence: EvidenceBlock
+  kpis?: { label: string; value: string; delta?: string }[]
+  table?: AnswerTable
+  actions?: AnswerAction[]
+  openInExplorer?: string
+  sources: string
+}
+export type Message = { id: string; role: "user" | "assistant"; text?: string; answer?: Answer; at: string }
+export type Thread = { id: string; title: string; when: string; context: AskScreenContext; company: string; period: string; messages: Message[] }
+
+export const STATUS_STEPS = ["Consultando Meta Ads…", "Comparando períodos…", "Buscando metas…", "Preparando análise…"]
+
+export function suggestionsFor(ctx: AskScreenContext): string[] {
+  const s = ctx.scope
+  const d = (ctx.details ?? []).join(" ")
+  if (/Campaign:/.test(d)) return ["por que o CPL subiu?", "qual ad set está pior?", "comparar com Campanha Y"]
+  if (/Product:/.test(d)) return ["onde está o gargalo do funil?", "quais campanhas trazem tráfego para este produto?", "o que mudou nos últimos 7 dias?"]
+  if (/Insight:/.test(d)) return ["explique esta detecção", "qual é a evidência mais forte?", "o que acontece se eu não agir?"]
+  if (s === "Performance") return ["quais campanhas estão acima da meta de CPL?", "onde o ROAS caiu?", "resuma esta visão"]
+  if (s === "Commerce") return ["quais produtos crescem mais?", "onde a conversão caiu?", "qual canal rende mais?"]
+  if (s === "Intelligence") return ["resuma o que está aberto", "o que é mais urgente?", "há relação entre os itens?"]
+  return ["o que mudou esta semana?", "estou atingindo minhas metas?", "onde estou perdendo eficiência?"]
+}
+
+const A = {
+  cplX: (): Answer => ({
+    evidence: { dado: "CPM +18% · CTR 1,4% (estável) · Conversions -5%", interpretacao: "O custo por clique subiu; como o CTR não mudou, o clique ficou mais caro e não menos eficiente.", hipotese: "A saturação do Lookalike 1% (frequência 3,8) pode estar contribuindo.", recomendacao: "Revisar o Ad Set Lookalike 1% (CPL R$ 83): reduzir budget ou renovar criativos." },
+    table: { columns: ["Ad Set", "CPL", "CPM", "Freq.", "Conversions"], rows: [["Lookalike 1% ⚠", "R$ 83", "R$ 31", "3,8", "60"], ["Interesses moda", "R$ 57", "R$ 24", "2,1", "70"], ["Remarketing 30d", "R$ 60", "R$ 28", "4,2", "50"]] },
+    actions: [{ label: "Agent: Creative", to: "/agents" }, { label: "Abrir insight", to: "/intelligence/mock-cpl-campaign-x" }], openInExplorer: "/performance", sources: "Meta Ads conta 1123 · 7d vs 7d anteriores",
+  }),
+  worstAdset: (): Answer => ({ evidence: { dado: "Lookalike 1%: CPL R$ 83 · ROAS 2,1x · frequência 3,8", interpretacao: "É o ad set com pior CPL e ROAS da campanha, com 42% do spend." }, actions: [{ label: "Ver Campanha X", to: "/performance/campaigns/campaign-x" }], sources: "Meta Ads · Sep 01–19" }),
+  compareY: (): Answer => ({ evidence: { dado: "Campanha X: CPL R$ 67 · ROAS 2,9x   |   Campanha Y: CPL R$ 38 · ROAS 5,1x", interpretacao: "Y converte com metade do custo. Plataformas e objetivos diferentes (Meta Conversions vs Google Sales), então a comparação é indicativa." }, kpis: [{ label: "CPL X", value: "R$ 67", delta: "+21%" }, { label: "CPL Y", value: "R$ 38", delta: "-7%" }], openInExplorer: "/performance", sources: "Meta Ads · Google Ads · Sep 01–19" }),
+  funnelZ: (): Answer => ({ evidence: { dado: "Sessions 18.000 → Add to cart 2.106 (11,7%) → Checkout 486 (2,7%) → Orders 310 (1,7%)", interpretacao: "A queda está entre Add to cart e Checkout (-45% vs período anterior); a página do produto segue convertendo para o carrinho.", hipotese: "Frete, meio de pagamento ou um erro no checkout podem estar afastando compradores." , recomendacao: "Verificar o checkout do Produto Z e comparar com produtos sem queda." }, actions: [{ label: "Abrir insight", to: "/intelligence/mock-cvr-product-z" }], sources: "GA4 e-commerce · Shopify · 7d vs 7d" }),
+  trafficProduct: (): Answer => ({ evidence: { dado: "Campanha X (Meta) · Spend R$ 12.000 · Conversions 180   |   Campanha V (Meta) · Spend R$ 2.500 · Conversions 35", interpretacao: "Relação por landing /promo-z e UTM; não é atribuição." }, actions: [{ label: "Campanha X", to: "/performance/campaigns/campaign-x" }], sources: "Meta Ads · GA4 (UTM) · Sep 01–19" }),
+  insight: (): Answer => ({ evidence: { dado: "Regra G2: CPL R$ 58 vs meta R$ 45 (+15% de tolerância → limite R$ 52)", interpretacao: "A detecção é determinística: o CPL de 7 dias ficou acima do limite em 6 dos 7 dias.", hipotese: "A causa não é confirmada; a evidência mais forte é o CPM +18% com CTR estável." }, sources: "detection-rules.md · Meta Ads · 7d" }),
+  performance: (): Answer => ({ evidence: { dado: "Acima da meta de CPL (R$ 45): Campanha X R$ 67 · Campanha R R$ 75 · Campanha V R$ 71 · Campanha T R$ 67 · Campanha W R$ 57 · Campanha K R$ 50", interpretacao: "Seis de oito campanhas estão acima da meta; só X tem volume relevante (R$ 12k)." }, table: { columns: ["Campaign", "Spend", "CPL", "ROAS"], rows: [["Campanha X ⚠", "R$ 12.000", "R$ 67", "2,9x"], ["Campanha V", "R$ 2.500", "R$ 71", "4,4x"], ["Campanha R", "R$ 1.500", "R$ 75", "5,7x"]] }, openInExplorer: "/performance", sources: "Meta Ads · Google Ads · Sep 01–19" }),
+  commerce: (): Answer => ({ evidence: { dado: "Crescem: Produto C +22% · Produto K +18% · Produto A +11%   |   Caem: Produto Z -35% · Produto G -20% · Produto E -12%", interpretacao: "O crescimento está em Acessórios e Calçados; Vestuário puxa para baixo por causa do Produto Z." }, actions: [{ label: "Produto Z", to: "/commerce/products/mock-product-z" }], openInExplorer: "/commerce", sources: "Shopify · GA4 · Sep 01–19 vs período anterior" }),
+  intelligence: (): Answer => ({ evidence: { dado: "7 abertos: 2 alta (CPL Campanha X · ROAS Campanha K) · 1 média (CVR Produto Z) · 2 informativos · 2 oportunidades", interpretacao: "Os dois itens de alta são de mídia e independentes; a queda do Produto Z é de checkout, não de mídia.", recomendacao: "Começar pelo CPL da Campanha X (maior spend) e pelo checkout do Produto Z (maior receita em risco)." }, actions: [{ label: "CPL +21%", to: "/intelligence/mock-cpl-campaign-x" }, { label: "CVR Produto Z", to: "/intelligence/mock-cvr-product-z" }], sources: "Intelligence · itens abertos" }),
+  overview: (): Answer => ({ evidence: { dado: "Revenue R$ 180.000 (+12%) · ROAS 4,3x (meta 4,0x) · CPL R$ 50 (meta R$ 45)", interpretacao: "Receita e ROAS acima da meta; o CPL segue 11% acima do alvo, puxado pela Campanha X.", recomendacao: "Manter budget de Y; agir no Lookalike 1% da Campanha X." }, kpis: [{ label: "Revenue", value: "R$ 180.000", delta: "+12%" }, { label: "ROAS", value: "4,3x", delta: "+6%" }, { label: "CPL", value: "R$ 50", delta: "-4%" }], actions: [{ label: "Needs attention", to: "/intelligence" }], sources: "Meta Ads · Google Ads · GA4 · Shopify · Sep 01–19" }),
+}
+
+export function answerFor(ctx: AskScreenContext, question: string): Answer {
+  const q = question.toLowerCase()
+  const d = (ctx.details ?? []).join(" ")
+  if (/Campaign:/.test(d)) {
+    if (/ad ?set|pior/.test(q)) return A.worstAdset()
+    if (/compar/.test(q)) return A.compareY()
+    return A.cplX()
+  }
+  if (/Product:/.test(d)) return /campanha|tráfego|trafego/.test(q) ? A.trafficProduct() : A.funnelZ()
+  if (/Insight:/.test(d)) return A.insight()
+  if (ctx.scope === "Performance") return A.performance()
+  if (ctx.scope === "Commerce") return A.commerce()
+  if (ctx.scope === "Intelligence") return A.intelligence()
+  return A.overview()
+}
+
+export const savedThreads: Thread[] = [
+  { id: "t-cpl-x", title: "CPL Campanha X", when: "hoje", company: "Acme", period: "Sep 01–30", context: { scope: "Performance", details: ["Campaign: Campanha X", "Platform: Meta Ads"] }, messages: [{ id: "m1", role: "user", text: "por que o CPL subiu?", at: "09:12" }, { id: "m2", role: "assistant", answer: A.cplX(), at: "09:12" }] },
+  { id: "t-produto-z", title: "Produto Z", when: "ontem", company: "Acme", period: "Sep 01–30", context: { scope: "Commerce", details: ["Product: Produto Z · SKU-Z-001"] }, messages: [{ id: "m1", role: "user", text: "onde está o gargalo do funil?", at: "17:40" }, { id: "m2", role: "assistant", answer: A.funnelZ(), at: "17:40" }] },
+  { id: "t-receita", title: "Receita de setembro", when: "12 Set", company: "Acme", period: "Sep 01–30", context: { scope: "Visão geral" }, messages: [{ id: "m1", role: "user", text: "estou atingindo minhas metas?", at: "08:05" }, { id: "m2", role: "assistant", answer: A.overview(), at: "08:05" }] },
+]

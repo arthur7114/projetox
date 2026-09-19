@@ -1,18 +1,37 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
 // Contexto que a tela atual entrega ao Ask AI (PD-012): escopo + detalhes.
 // Company e período vêm do header; a tela só descreve a própria visão.
 export type AskScreenContext = { scope: string; details?: string[] }
 
-type Ctx = { screen: AskScreenContext; setScreen: (c: AskScreenContext) => void; open: boolean; setOpen: (v: boolean) => void }
+type Ctx = {
+  /** Contexto vivo da tela atual. */
+  screen: AskScreenContext
+  setScreen: (c: AskScreenContext) => void
+  /** Contexto fixado na abertura da conversa (Decision log 05). */
+  pinned: AskScreenContext | null
+  repin: () => void
+  open: boolean
+  setOpen: (v: boolean) => void
+  expanded: boolean
+  setExpanded: (v: boolean) => void
+}
 
 const AskContext = createContext<Ctx | undefined>(undefined)
 
 export function AskContextProvider({ children }: { children: ReactNode }) {
   const [screen, setScreen] = useState<AskScreenContext>({ scope: "Visão geral" })
-  const [open, setOpen] = useState(false)
-  const value = useMemo(() => ({ screen, setScreen, open, setOpen }), [screen, open])
+  const [pinned, setPinned] = useState<AskScreenContext | null>(null)
+  const [open, setOpenState] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const setOpen = useCallback((v: boolean) => {
+    setOpenState(v)
+    if (v) setPinned((p) => p ?? screen)
+    if (!v) setExpanded(false)
+  }, [screen])
+  const repin = useCallback(() => setPinned(screen), [screen])
+  const value = useMemo(() => ({ screen, setScreen, pinned, repin, open, setOpen, expanded, setExpanded }), [screen, pinned, repin, open, setOpen, expanded])
   return <AskContext.Provider value={value}>{children}</AskContext.Provider>
 }
 
@@ -30,3 +49,5 @@ export function useAskScreenContext(scope: string, details?: string[]) {
     setScreen({ scope, details: key ? key.split("\u0000") : undefined })
   }, [scope, key, setScreen])
 }
+
+export const sameContext = (a: AskScreenContext | null, b: AskScreenContext) => !!a && a.scope === b.scope && (a.details ?? []).join("|") === (b.details ?? []).join("|")

@@ -450,6 +450,7 @@ Decision log
 - 2026-09-19 — Contexto **pinned** na abertura; navegação ou seleção na tela atrás não troca o contexto silenciosamente → `[Atualizar contexto]` ou nova conversa.
 - 2026-09-19 — Threads persistidas por company: contexto inicial · mensagens · mudanças explícitas de contexto · entidades / fontes / períodos. Expanded lista e retoma. (ex-Q16)
 - 2026-09-19 — Estados de espera são **status operacional observável** (Consultando… · Comparando… · Buscando metas… · Preparando análise…), nunca "passos de raciocínio".
+- 2026-09-19 — Implementada (mockup). Contextual = painel fixo **não-modal** à direita (360px; a tela recebe padding e continua clicável) — não é Sheet, para honrar "tela atrás visível e clicável". Expanded = Sheet modal largo (~1100px) com lista de threads salvas por company à esquerda e a mesma conversa à direita; Collapse volta ao painel. Contexto **pinned** na abertura; navegar com o painel aberto mostra banner "Tela atual: … → Atualizar contexto · Nova conversa". Respostas roteirizadas por escopo (`src/mocks/ask.ts`) no padrão de evidência, com KPIs · tabela · ações · "abrir no Explorer" · fontes; status operacional em 4 passos antes da resposta. Botão Ask AI no header alterna o painel (estado pressionado).
 
 ---
 
@@ -467,7 +468,7 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 04   Intelligence Feed — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; badges por tipo; filtros; resolvidos.   ✓ r2 ⧉ ✓ implementada (mockup)
 04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2 ⧉ ✓ implementada (alta fidelidade · Action Preview como camada)
 04.2 Action Preview — camada (Dialog) sobre 04.1: estado atual → proposta → impacto → confirmar → registro. ✓ implementada como mock
-05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3 ⧉ Sheet placeholder (Ask AI · Context — · input)
+05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3 ⧉ Sheet placeholder (Ask AI · Context — · input) ✓ implementada (mockup · painel não-modal + expanded)
 06   Agents Hub — acesso secundário às ~5 capacidades (PD-018); invocação principal é contextual nas telas. ⧉
 06.1 Agent Run — inputs + contexto da company → output → refinar → salvar / exportar.
 07   Goals — metas por company · conta · canal · período; progresso; criar / editar inline. ⧉

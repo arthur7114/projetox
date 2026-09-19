@@ -174,7 +174,7 @@ Taxonomia inicial proposta (Q5): 1 Copy & Communication · 2 Creative & Landing 
 Shell        src/components/shell/app-shell.tsx      SidebarProvider › AppSidebar + SidebarInset › AppHeader + <Outlet/>
 Sidebar      src/components/shell/app-sidebar.tsx     itens em nav.ts (primária + Settings no footer)
 Header       src/components/shell/app-header.tsx      [SidebarTrigger] [Company ▾] … [Ask AI]   (período entra com as telas)
-Ask AI       src/components/shell/ask-ai-sheet.tsx    Sheet à direita — placeholder do estado contextual (05); não é rota
+Ask AI       src/components/shell/ask-panel.tsx       painel não-modal à direita (contextual) + Sheet largo (expanded); conversa em ask-thread.tsx; mock em src/mocks/ask.ts; não é rota
              src/components/shell/ask-context.tsx     contexto da tela (escopo + detalhes) via useAskScreenContext; estado open compartilhado (botões "Ask AI sobre…" nas telas); company/período vêm do header
 Router       src/app/router.tsx                       createBrowserRouter; layout route "/" = AppShell
 

@@ -15,7 +15,7 @@ import { ReportsScreen } from "@/features/reports/reports-screen"
 import { SettingsScreen } from "@/features/settings/settings-screen"
 
 // Navegação decidida em docs/product/information-architecture.md (PD-001..021).
-// Ask AI não é rota: vive na shell (src/components/shell/ask-ai-sheet.tsx).
+// Ask AI não é rota: vive na shell (src/components/shell/ask-panel.tsx).
 export const router = createBrowserRouter([
   {
     path: "/",

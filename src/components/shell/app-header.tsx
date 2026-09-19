@@ -1,7 +1,7 @@
-import { ChevronDown } from "lucide-react"
+import { ChevronDown, Sparkles } from "lucide-react"
 import { useState } from "react"
 
-import { AskAiSheet } from "@/components/shell/ask-ai-sheet"
+import { useAskContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -53,6 +53,7 @@ export function AppHeader() {
   const [companyName, setCompanyName] = useState(company.name)
   const [periodLabel, setPeriodLabel] = useState(period.label)
   const [comparison, setComparison] = useState(period.comparison)
+  const { open, setOpen } = useAskContext()
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
@@ -63,7 +64,10 @@ export function AppHeader() {
       <ContextSelect label="Período" value={periodLabel} options={PERIODS} onChange={setPeriodLabel} />
       <ContextSelect label="Comparação" value={comparison} options={COMPARISONS} onChange={setComparison} />
       <div className="ml-auto">
-        <AskAiSheet company={companyName} period={periodLabel} />
+        <Button variant={open ? "secondary" : "outline"} size="sm" onClick={() => setOpen(!open)} aria-pressed={open} aria-label="Ask AI">
+          <Sparkles data-icon="inline-start" />
+          Ask AI
+        </Button>
       </div>
     </header>
   )
