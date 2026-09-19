@@ -42,6 +42,9 @@ Output: direção — onde olhar agora.
 Next: Insight Detail · Intelligence · Commerce · Performance · Goals.
 States: sem conexão (CTA conectar) · sync ("dados até dd/mm") · só Growth ou só Commerce (grupo colapsa em CTA) · sem metas (sem ●) · < 7 dias (sem Δ) · nada em atenção ("dentro do esperado"; bloco encolhe) · erro de fonte (badge na conexão).
 
+Decision log
+- 2026-09-19 — Implementada (alta fidelidade, seed Acme). Trend à esquerda (7/12) e What changed à direita (5/12). Trend = Revenue × Spend **acumulados** no mês, um eixo (R$), linha de meta de revenue; toggle Growth / Commerce adiado. Needs attention é o único bloco com container (borda); demais seções usam tipografia + separadores. Header ganha Período ▾ e comparação ▾ (visuais, sem persistência).
+
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
 │ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
@@ -59,14 +62,14 @@ States: sem conexão (CTA conectar) · sync ("dados até dd/mm") · só Growth o
 │ ⚠ ROAS 3.4x abaixo da meta 4.0 · Google · 3d dado: CVR -0.4pp → Detail│
 │ ● CVR do Produto Z -40% · Commerce · 5d      dado: sessões =  → Detail│
 │ ver todos → Intelligence                                              │
-├────────────────────────────────────┬──────────────────────────────────┤
-│ What changed (IA)                  │ Revenue × Spend        Growth ▾  │
-│ DADO      Receita +12% (Camp. Y)   │  ▲                      ─ meta   │
-│ INTERPR.  crescimento veio de Meta │  │       ╭──╮    ╭────           │
-│ HIPÓTESE  novos públicos ajudaram  │  │  ╭────╯  ╰────╯               │
-│ RECOMEND. manter budget de Y       │  │──╯  ·····spend·····           │
-│                             → Ask  │  └────────────────────────▶      │
-├────────────────────────────────────┴──────────────────────────────────┤
+├──────────────────────────────────────┬────────────────────────────────┤
+│ Revenue × Spend (acumulado)  ─ meta  │ What changed (IA)              │
+│  ▲                          ╭──      │ DADO      Receita +12%         │
+│  │                  ╭───────╯        │ INTERPR.  Camp. Y concentrou   │
+│  │         ╭────────╯                │ RECOMEND. aumentar budget de Y │
+│  │────────╯   ·····spend·····        │ DADO      CPL +21% Camp. X     │
+│  └────────────────────────────▶      │ HIPÓTESE  saturação Lookalike  │
+├──────────────────────────────────────┴────────────────────────────────┤
 │ Opportunities                                                        2│
 │ ★ Produto W: sessões +30%, CVR 0.8% → Ask AI · Agent Landing          │
 │ ★ Budget ocioso em Google (R$1.2k/sem) → Ask AI                       │
@@ -433,7 +436,7 @@ Decision log
 Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + título, sem conteúdo) · sem marca = não iniciado
 
 ```
-01   Home — KPIs COMMERCE | GROWTH vs metas, Needs attention em destaque, o que mudou, oportunidades.  ✓ r1 ⧉
+01   Home — KPIs COMMERCE | GROWTH vs metas, Needs attention em destaque, o que mudou, oportunidades.  ✓ r1 ✓ implementada (alta fidelidade)
 02   Performance / Explorer — única superfície: preset "Visão geral" → controles; expand inline.       ✓ r1 ⧉
 02.2 Campaigns — campanhas cross-plataforma: status, gasto, resultado, Δ.
 02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1 ⧉
