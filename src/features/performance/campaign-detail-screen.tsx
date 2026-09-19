@@ -1,5 +1,64 @@
-import { PlaceholderScreen } from "@/components/shell/placeholder-screen"
+import { useMemo, useState } from "react"
+import { Link, useParams } from "react-router"
 
+import { useAskScreenContext } from "@/components/shell/ask-context"
+import { Separator } from "@/components/ui/separator"
+import { CampaignActions } from "@/features/performance/components/campaign-actions"
+import { CampaignHeader } from "@/features/performance/components/campaign-header"
+import { ExplorerChart } from "@/features/performance/components/explorer-chart"
+import { IntelligenceRail } from "@/features/performance/components/intelligence-rail"
+import { LevelsTable } from "@/features/performance/components/levels-table"
+import { MetricStrip } from "@/features/performance/components/metric-strip"
+import { RelatedProducts } from "@/features/performance/components/related-products"
+import { METRICS, aggregate, campaignDeltas, dailySeries, findCampaign, type MetricKey } from "@/mocks/performance"
+
+const CHART_METRICS: MetricKey[] = ["cpl", "spend", "conversions", "roas"]
+
+// 02.3 Campaign Detail (screen-contracts.md › 02.3 · PD-003 · PD-015 · PD-016 · PD-018 · PD-019).
+// Continuação do Explorer: contexto forte → KPIs → 1 chart + rail de Intelligence → níveis inline → produtos → ações.
 export function CampaignDetailScreen() {
-  return <PlaceholderScreen title="Campaign Detail" />
+  const { campaignId } = useParams()
+  const campaign = findCampaign(campaignId)
+  const [metric, setMetric] = useState<MetricKey>("cpl")
+  const totals = useMemo(() => (campaign ? aggregate([campaign]) : undefined), [campaign])
+  const points = useMemo(() => (campaign ? dailySeries([campaign]) : []), [campaign])
+  const insights = campaign?.insights ?? []
+
+  useAskScreenContext(
+    "Performance",
+    campaign
+      ? [`Campaign: ${campaign.name}`, `Platform: ${campaign.platform}`, "Metrics: CPL · ROAS · Spend · Conversions", `${insights.length} insight${insights.length === 1 ? "" : "s"} ativo${insights.length === 1 ? "" : "s"}`]
+      : ["Campaign: não encontrada"]
+  )
+
+  if (!campaign || !totals) {
+    return (
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Campanha não encontrada</h1>
+        <p className="text-sm text-muted-foreground">
+          Nenhuma campanha com id <span className="font-mono">{campaignId}</span>. <Link to="/performance" className="font-medium underline">Voltar ao Explorer</Link>
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <CampaignHeader campaign={campaign} />
+      <Separator />
+      <MetricStrip metrics={METRICS} totals={totals} deltas={campaignDeltas(campaign)} />
+      <div className="grid grid-cols-12 gap-10">
+        <div className="col-span-8">
+          <ExplorerChart points={points} metric={metric} viz="line" metrics={CHART_METRICS} onMetric={setMetric} />
+        </div>
+        <div className="col-span-4">
+          <IntelligenceRail items={insights} />
+        </div>
+      </div>
+      <LevelsTable campaign={campaign} />
+      <RelatedProducts campaign={campaign} />
+      <Separator />
+      <CampaignActions campaign={campaign} />
+    </div>
+  )
 }

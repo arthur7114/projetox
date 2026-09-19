@@ -5,13 +5,14 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 // Company e período vêm do header; a tela só descreve a própria visão.
 export type AskScreenContext = { scope: string; details?: string[] }
 
-type Ctx = { screen: AskScreenContext; setScreen: (c: AskScreenContext) => void }
+type Ctx = { screen: AskScreenContext; setScreen: (c: AskScreenContext) => void; open: boolean; setOpen: (v: boolean) => void }
 
 const AskContext = createContext<Ctx | undefined>(undefined)
 
 export function AskContextProvider({ children }: { children: ReactNode }) {
   const [screen, setScreen] = useState<AskScreenContext>({ scope: "Visão geral" })
-  const value = useMemo(() => ({ screen, setScreen }), [screen])
+  const [open, setOpen] = useState(false)
+  const value = useMemo(() => ({ screen, setScreen, open, setOpen }), [screen, open])
   return <AskContext.Provider value={value}>{children}</AskContext.Provider>
 }
 

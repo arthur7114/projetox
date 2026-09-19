@@ -1,0 +1,56 @@
+import { Bot, ChevronDown, FilePlus2, MoreHorizontal, Sparkles } from "lucide-react"
+import { useNavigate } from "react-router"
+
+import { useAskContext } from "@/components/shell/ask-context"
+import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import type { Campaign } from "@/mocks/performance"
+
+// Ações contextuais da campanha: Ask AI · Agent (Creative · Landing) · Report · More (ações assistidas, ainda indisponíveis).
+export function CampaignActions({ campaign }: { campaign: Campaign }) {
+  const navigate = useNavigate()
+  const { setOpen } = useAskContext()
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Ações da campanha">
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+        <Sparkles data-icon="inline-start" />
+        Ask AI sobre esta campanha
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="outline" size="sm" aria-label="Agent" />}>
+          <Bot data-icon="inline-start" />
+          Agent
+          <ChevronDown data-icon="inline-end" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <DropdownMenuItem onClick={() => navigate("/agents")}>Creative</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => navigate("/agents")}>Landing Page</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>
+        <FilePlus2 data-icon="inline-start" />
+        Report
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="More" />}>
+          <MoreHorizontal />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-56">
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Assisted actions</DropdownMenuLabel>
+            <DropdownMenuItem disabled>Adjust budget</DropdownMenuItem>
+            <DropdownMenuItem disabled>{campaign.status === "Paused" ? "Resume campaign" : "Pause campaign"}</DropdownMenuItem>
+            <p className="px-2 py-1.5 text-xs text-muted-foreground">Available when connected actions are enabled.</p>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}

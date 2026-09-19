@@ -1,4 +1,4 @@
-import { EvidenceLine } from "@/features/home/components/evidence-line"
+import { EvidenceLine } from "@/components/domain/evidence-line"
 import { SectionHeader } from "@/features/home/components/section-header"
 import type { ChangeItem } from "@/mocks/seed"
 

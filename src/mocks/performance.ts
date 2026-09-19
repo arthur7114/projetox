@@ -7,14 +7,44 @@ export type MetricKey = "spend" | "conversions" | "cpl" | "roas"
 
 export type Level = { id: string; name: string; spend: number; conversions: number; revenue: number }
 
+export type Ad = Level & { ctr: number }
+
+export type LevelWithAds = Level & {
+  /** Item ativo de Intelligence ligado ao nível (ex.: ad set saturado). */
+  attention?: { id: string; label: string }
+  ads: Ad[]
+}
+
+export type CampaignInsight = {
+  id: string
+  title: string
+  since: string
+  dado: string
+  interpretacao?: string
+  hipotese?: string
+  recomendacao?: string
+}
+
+export type Deltas = Record<MetricKey, { delta: string; tone: "good" | "bad" | "neutral" }>
+
 export type Campaign = Level & {
   platform: Platform
   status: CampaignStatus
+  objective: string
+  /** Budget diário em R$. */
+  dailyBudget: number
+  landing?: string
   /** Item ativo de Intelligence ligado à campanha. */
   attention?: { id: string; label: string }
   /** Meta Ads → Ad Sets · Google Ads → Ad Groups (PD-015). */
   childLabel: "Ad Sets" | "Ad Groups"
-  children: Level[]
+  children: LevelWithAds[]
+  /** Δ vs período anterior por métrica (quando ausente, usa metricMeta). */
+  deltas?: Partial<Deltas>
+  insights?: CampaignInsight[]
+  /** Relação com produtos via UTM / landing (PD-019). "insufficient" = sem tracking confiável. */
+  tracking: "ok" | "insufficient"
+  relatedProducts?: { id: string; name: string }[]
 }
 
 export const PLATFORMS: Platform[] = ["Meta Ads", "Google Ads"]
@@ -39,31 +69,67 @@ function split(total: number, parts: number[]): number[] {
   return out
 }
 
-function children(id: string, names: string[], spend: number, conversions: number, revenue: number, weights: number[]): Level[] {
+const AD_NAMES = ["Vídeo 15s", "Carrossel", "Imagem estática", "Texto responsivo"]
+
+function adsFor(level: Level, count = 2): Ad[] {
+  const w = count === 2 ? [3, 2] : [3, 2, 2]
+  const s = split(level.spend, w)
+  const c = split(level.conversions, w.map((x, i) => x * [0.8, 1.2, 1][i % 3]))
+  const r = split(level.revenue, w.map((x, i) => x * [0.8, 1.2, 1][i % 3]))
+  return Array.from({ length: count }, (_, i) => ({
+    id: `${level.id}-ad-${i + 1}`, name: `${AD_NAMES[i % AD_NAMES.length]} ${String.fromCharCode(65 + i)}`, spend: s[i], conversions: c[i], revenue: r[i], ctr: 0.9 + ((i + level.spend) % 7) * 0.15,
+  }))
+}
+
+function children(id: string, names: string[], spend: number, conversions: number, revenue: number, weights: number[]): LevelWithAds[] {
   const s = split(spend, weights)
   const c = split(conversions, weights.map((w, i) => w * [0.75, 1.1, 1.15, 1][i % 4]))
   const r = split(revenue, weights.map((w, i) => w * [0.7, 1.15, 1.2, 1][i % 4]))
-  return names.map((name, i) => ({ id: `${id}-${i + 1}`, name, spend: s[i], conversions: c[i], revenue: r[i] }))
+  return names.map((name, i) => {
+    const level = { id: `${id}-${i + 1}`, name, spend: s[i], conversions: c[i], revenue: r[i] }
+    return { ...level, ads: adsFor(level) }
+  })
+}
+
+/** Ad Sets da Campanha X com valores explícitos (contrato 02.3). */
+function explicit(id: string, rows: [string, number, number, number][]): LevelWithAds[] {
+  return rows.map(([name, spend, conversions, revenue], i) => {
+    const level = { id: `${id}-${i + 1}`, name, spend, conversions, revenue }
+    return { ...level, ads: adsFor(level) }
+  })
 }
 
 export const campaigns: Campaign[] = [
-  { id: "campaign-x", name: "Campanha X", platform: "Meta Ads", status: "Active", spend: 12_000, conversions: 180, revenue: 34_800,
+  { id: "campaign-x", name: "Campanha X", platform: "Meta Ads", status: "Active", objective: "Conversions", dailyBudget: 500, landing: "/promo-z",
+    spend: 12_000, conversions: 180, revenue: 34_800,
     attention: { id: "mock-cpl-campaign-x", label: "CPL 21% acima da meta" }, childLabel: "Ad Sets",
-    children: children("campaign-x", ["Lookalike 1%", "Interesses moda", "Remarketing 30d"], 12_000, 180, 34_800, [5, 4, 3]) },
-  { id: "campaign-y", name: "Campanha Y", platform: "Google Ads", status: "Active", spend: 10_000, conversions: 260, revenue: 51_000, childLabel: "Ad Groups",
+    children: (() => {
+      const sets = explicit("campaign-x", [["Lookalike 1%", 5_000, 60, 10_500], ["Interesses moda", 4_000, 70, 13_200], ["Remarketing 30d", 3_000, 50, 11_100]])
+      sets[0].attention = { id: "mock-cpl-campaign-x", label: "CPL R$ 83 · frequência 3,8" }
+      return sets
+    })(),
+    deltas: { spend: { delta: "+15%", tone: "neutral" }, conversions: { delta: "-5%", tone: "bad" }, cpl: { delta: "+21%", tone: "bad" }, roas: { delta: "-17%", tone: "bad" } },
+    insights: [
+      { id: "mock-cpl-campaign-x", title: "CPL +21%", since: "7d", dado: "CPM +18% · CTR estável em 1,4%", hipotese: "A saturação do Lookalike 1% (frequência 3,8) pode estar contribuindo." },
+      { id: "mock-budget-campaign-x", title: "Budget diário atingido em 6 dos últimos 7", since: "7d", dado: "Gasto médio R$ 498/dia vs budget R$ 500", interpretacao: "A campanha está limitada por budget nos dias de maior volume." },
+    ],
+    tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Produto Z" }, { id: "mock-product-w", name: "Produto W" }] },
+  { id: "campaign-y", name: "Campanha Y", platform: "Google Ads", status: "Active", objective: "Sales", dailyBudget: 400, spend: 10_000, conversions: 260, revenue: 51_000, childLabel: "Ad Groups",
+    deltas: { spend: { delta: "+6%", tone: "neutral" }, conversions: { delta: "+14%", tone: "good" }, cpl: { delta: "-7%", tone: "good" }, roas: { delta: "+9%", tone: "good" } }, tracking: "insufficient",
     children: children("campaign-y", ["Search Brand", "Search Non-brand", "Performance Max"], 10_000, 260, 51_000, [3, 4, 3]) },
-  { id: "campaign-z", name: "Campanha Z", platform: "Meta Ads", status: "Active", spend: 8_000, conversions: 200, revenue: 35_200, childLabel: "Ad Sets",
+  { id: "campaign-z", name: "Campanha Z", platform: "Meta Ads", status: "Active", objective: "Conversions", dailyBudget: 300, landing: "/colecao", tracking: "ok", relatedProducts: [{ id: "mock-product-k", name: "Produto K" }], spend: 8_000, conversions: 200, revenue: 35_200, childLabel: "Ad Sets",
     children: children("campaign-z", ["Broad 25–44", "Retargeting 7d"], 8_000, 200, 35_200, [5, 3]) },
-  { id: "campaign-w", name: "Campanha W", platform: "Google Ads", status: "Active", spend: 4_000, conversions: 70, revenue: 23_800, childLabel: "Ad Groups",
+  { id: "campaign-w", name: "Campanha W", platform: "Google Ads", status: "Active", objective: "Sales", dailyBudget: 150, tracking: "ok", relatedProducts: [{ id: "mock-product-w", name: "Produto W" }], spend: 4_000, conversions: 70, revenue: 23_800, childLabel: "Ad Groups",
     children: children("campaign-w", ["Shopping — Produto W", "Shopping — Catálogo"], 4_000, 70, 23_800, [3, 2]) },
-  { id: "campaign-k", name: "Campanha K", platform: "Google Ads", status: "Active", spend: 3_000, conversions: 60, revenue: 10_200,
+  { id: "campaign-k", name: "Campanha K", platform: "Google Ads", status: "Active", objective: "Awareness", dailyBudget: 120, tracking: "insufficient", spend: 3_000, conversions: 60, revenue: 10_200,
     attention: { id: "mock-roas-google", label: "ROAS 3,4x abaixo da meta 4,0x" }, childLabel: "Ad Groups",
+    insights: [{ id: "mock-roas-google", title: "ROAS 3,4x abaixo da meta 4,0x", since: "3d", dado: "CVR -0,4pp com cliques estáveis", interpretacao: "Mais cliques sem mais conversões: a queda está depois do clique." }],
     children: children("campaign-k", ["Display — Prospecting", "YouTube — In-stream"], 3_000, 60, 10_200, [1, 1]) },
-  { id: "campaign-v", name: "Campanha V", platform: "Meta Ads", status: "Active", spend: 2_500, conversions: 35, revenue: 11_000, childLabel: "Ad Sets",
+  { id: "campaign-v", name: "Campanha V", platform: "Meta Ads", status: "Active", objective: "Sales", dailyBudget: 100, tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Produto Z" }], spend: 2_500, conversions: 35, revenue: 11_000, childLabel: "Ad Sets",
     children: children("campaign-v", ["Advantage+ Shopping"], 2_500, 35, 11_000, [1]) },
-  { id: "campaign-r", name: "Campanha R", platform: "Meta Ads", status: "Paused", spend: 1_500, conversions: 20, revenue: 8_600, childLabel: "Ad Sets",
+  { id: "campaign-r", name: "Campanha R", platform: "Meta Ads", status: "Paused", objective: "Conversions", dailyBudget: 80, tracking: "insufficient", spend: 1_500, conversions: 20, revenue: 8_600, childLabel: "Ad Sets",
     children: children("campaign-r", ["Remarketing 30d", "Carrinho abandonado"], 1_500, 20, 8_600, [1, 1]) },
-  { id: "campaign-t", name: "Campanha T", platform: "Google Ads", status: "Learning", spend: 1_000, conversions: 15, revenue: 6_000, childLabel: "Ad Groups",
+  { id: "campaign-t", name: "Campanha T", platform: "Google Ads", status: "Learning", objective: "Sales", dailyBudget: 60, tracking: "insufficient", spend: 1_000, conversions: 15, revenue: 6_000, childLabel: "Ad Groups",
     children: children("campaign-t", ["PMax — Teste"], 1_000, 15, 6_000, [1]) },
 ]
 
@@ -103,18 +169,33 @@ export type DayPoint = {
 // Fatores do período anterior a partir dos deltas dos KPIs: Spend +8% · Conversions +11% · ROAS +6%.
 const PREV = { spend: 1 / 1.08, conversions: 1 / 1.11, roas: 1 / 1.06 }
 
+function pct(delta: string): number {
+  return Number(delta.replace("%", "").replace(",", ".")) / 100
+}
+
+/** Fatores do período anterior: da campanha (deltas próprios) ou globais. */
+function prevFactors(c: Campaign) {
+  const d = c.deltas
+  return {
+    spend: d?.spend ? 1 / (1 + pct(d.spend.delta)) : PREV.spend,
+    conversions: d?.conversions ? 1 / (1 + pct(d.conversions.delta)) : PREV.conversions,
+    roas: d?.roas ? 1 / (1 + pct(d.roas.delta)) : PREV.roas,
+  }
+}
+
 export function dailySeries(selected: Campaign[]): DayPoint[] {
   const points: DayPoint[] = Array.from({ length: DAYS }, (_, i) => ({
     day: `${String(i + 1).padStart(2, "0")} Set`, spend: 0, conversions: 0, revenue: 0, prevSpend: 0, prevConversions: 0, prevRevenue: 0,
   }))
   selected.forEach((c, idx) => {
     const w = weights(shape, idx)
-    const wc = weights(shape.map((v, i) => v * (1 + 0.18 * Math.cos(i * 0.9 + idx))), idx + 2)
+    const wc = weights(shape.map((v, i) => v * (1 + 0.1 * Math.cos(i * 0.9 + idx))), idx + 2)
     const pw = weights(prevShape, idx + 0.5)
-    const pwc = weights(prevShape.map((v, i) => v * (1 + 0.15 * Math.sin(i * 1.1 + idx))), idx + 2.5)
-    const prevSpend = c.spend * PREV.spend
-    const prevConv = c.conversions * PREV.conversions
-    const prevRev = prevSpend * (c.revenue / c.spend) * PREV.roas
+    const pwc = weights(prevShape.map((v, i) => v * (1 + 0.09 * Math.sin(i * 1.1 + idx))), idx + 2.5)
+    const f = prevFactors(c)
+    const prevSpend = c.spend * f.spend
+    const prevConv = c.conversions * f.conversions
+    const prevRev = prevSpend * (c.revenue / c.spend) * f.roas
     points.forEach((p, i) => {
       p.spend += c.spend * w[i]
       p.conversions += c.conversions * wc[i]
@@ -136,3 +217,15 @@ export function metricFromDay(p: DayPoint, m: MetricKey, which: "current" | "pre
   if (m === "cpl") return c ? s / c : 0
   return s ? r / s : 0
 }
+
+export function campaignDeltas(c: Campaign): Deltas {
+  const base: Deltas = {
+    spend: { delta: metricMeta.spend.delta, tone: metricMeta.spend.deltaTone },
+    conversions: { delta: metricMeta.conversions.delta, tone: metricMeta.conversions.deltaTone },
+    cpl: { delta: metricMeta.cpl.delta, tone: metricMeta.cpl.deltaTone },
+    roas: { delta: metricMeta.roas.delta, tone: metricMeta.roas.deltaTone },
+  }
+  return { ...base, ...(c.deltas ?? {}) }
+}
+
+export const findCampaign = (id: string | undefined) => campaigns.find((c) => c.id === id)

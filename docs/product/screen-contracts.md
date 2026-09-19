@@ -137,7 +137,15 @@ Primary actions: expand Ad Set / Ad Group → Ads · insight → Detail · Ask A
 Secondary actions: métrica do chart · comparação · meta da campanha → Goals · + Report · ação assistida (pausar · budget) → Action Preview quando a API permitir.
 Output: diagnóstico localizado + ação.
 Next: Insight Detail · Agent Run · Action Preview · Product Detail · Explorer.
-States: pausada / encerrada (badge, período limitado) · sem meta · tracking insuficiente (bloco 6 → "relação indisponível" + CTA Agent Tracking) · sync parcial · plataforma sem nível intermediário · ação indisponível (API).
+States: pausada / encerrada (badge, período limitado) · sem meta · tracking insuficiente (bloco 6 → "relação indisponível" + CTA Agent Tracking) · sync parcial · plataforma sem nível intermediário · ação indisponível (API) · id inválido ("Campanha não encontrada" + voltar ao Explorer).
+
+Decision log
+- 2026-09-19 — Implementada (alta fidelidade) sobre o seed de Performance (mesmos números do Explorer; Campanha X com Ad Sets explícitos do contrato). Sem toolbar do Explorer: contexto forte → KPI strip (Δ próprios da campanha) → 1 chart (métrica por tabs, default CPL; atual · anterior · meta) + rail de Intelligence (8/4) → tabela Ad Sets / Ad Groups → Ads → produtos relacionados → ações.
+- 2026-09-19 — Rail de Intelligence = resumo + entrada (título · desde · DADO · INTERPRETAÇÃO/HIPÓTESE só quando existem · Detail →). Nunca "causa:"; o Insight Detail completo fica em 04.1. Campanha sem itens → "Nenhum item ativo".
+- 2026-09-19 — Níveis: shadcn Table + TanStack v8, título e coluna com o nome da plataforma (Ad Set · Ad Group), expand inline até Ads (colunas Spend · Conversions · CPL · CTR; ROAS "—" em ads, CTR "—" em sets). Sem rotas Ad Set / Ad Detail (PD-015). ⚠ de Intelligence também no nível (Lookalike 1%).
+- 2026-09-19 — Produtos relacionados só com tracking (PD-019): lista + "Relacionados por landing / tracking. Não é atribuição." · sem tracking → bloco "Tracking insuficiente" + CTA "Melhorar tracking" (→ Agents), sem bloquear a tela. Campanha Y (Google) valida esse estado.
+- 2026-09-19 — Ações contextuais (PD-018): "Ask AI sobre esta campanha" abre o Sheet com contexto Campaign · Platform · Metrics · insights ativos; Agent ▾ Creative · Landing Page (→ /agents); Report (→ /reports); More ▾ Adjust budget · Pause campaign desabilitados com aviso "Available when connected actions are enabled" (Action Preview fica para 04.1/04.2).
+- 2026-09-19 — Status como único badge (outline); plataforma, objetivo, budget e landing em texto. Breadcrumb Performance › Campaigns › nome.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -446,7 +454,7 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 01   Home — KPIs COMMERCE | GROWTH vs metas, Needs attention em destaque, o que mudou, oportunidades.  ✓ r1 ✓ implementada (alta fidelidade)
 02   Performance / Explorer — única superfície: preset "Visão geral" → controles; expand inline.       ✓ r1 ✓ implementada (alta fidelidade)
 02.2 Campaigns — campanhas cross-plataforma: status, gasto, resultado, Δ.
-02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1 ⧉
+02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1 ✓ implementada (alta fidelidade · variantes Meta/Google)
 03   Commerce — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2 ⧉
 03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem (se tracking), Ask, Agent.   ✓ r2 ⧉
 04   Intelligence Feed — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; badges por tipo; filtros; resolvidos.   ✓ r2 ⧉

@@ -16,9 +16,9 @@ import {
 // Placeholder do estado contextual do Ask AI (screen-contracts.md › 05).
 // Mostra só o contexto pinned; sem thread, sugestões ou lógica ainda.
 export function AskAiSheet({ company, period }: { company: string; period: string }) {
-  const { screen } = useAskContext()
+  const { screen, open, setOpen } = useAskContext()
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger render={<Button variant="outline" size="sm" />}>
         <Sparkles data-icon="inline-start" />
         Ask AI
