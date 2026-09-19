@@ -321,6 +321,8 @@ States: dado insuficiente para interpretação (só DETECÇÃO) · fonte com err
 
 Decision log
 - 2026-09-19 — Action Preview é camada contextual sobre o Detail (estado atual → mudança → confirmar → registro), sem rota própria; a evidência permanece visível ao confirmar. Sem tela 04.2.
+- 2026-09-19 — Implementada (alta fidelidade) sobre `src/mocks/intelligence.ts` (7 itens abertos; ids referenciados por Home, Explorer e Campaign Detail). Estrutura vertical: header (severidade · título · tipo e status como badges · entidade linkada · fonte · desde · "Nª vez em 30d") → DETECÇÃO (regra + id · métrica atual vs referência · janela · fonte/conta · mini chart com limite e meta) → EVIDÊNCIA (DADO · INTERPRETAÇÃO · HIPÓTESE; sem interpretação → aviso "dados insuficientes") → RECOMENDAÇÃO em bloco destacado com "evidência:" + ações → Histórico.
+- 2026-09-19 — Action Preview = Dialog (shadcn) com estado atual · proposta editável (budget) ou fixa (pause) · impacto estimado · Confirmar registra no histórico ("registrado, sem execução na plataforma"). Ignorar / Snooze 7d / Resolver mudam status local e registram no histórico.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -458,8 +460,8 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 03   Commerce — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2 ⧉
 03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem (se tracking), Ask, Agent.   ✓ r2 ⧉
 04   Intelligence Feed — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; badges por tipo; filtros; resolvidos.   ✓ r2 ⧉
-04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2 ⧉
-04.2 Action Preview — camada sobre 04.1 (não é tela): estado atual → mudança → confirmar → registro.
+04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2 ⧉ ✓ implementada (alta fidelidade · Action Preview como camada)
+04.2 Action Preview — camada (Dialog) sobre 04.1: estado atual → proposta → impacto → confirmar → registro. ✓ implementada como mock
 05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3 ⧉ Sheet placeholder (Ask AI · Context — · input)
 06   Agents Hub — acesso secundário às ~5 capacidades (PD-018); invocação principal é contextual nas telas. ⧉
 06.1 Agent Run — inputs + contexto da company → output → refinar → salvar / exportar.

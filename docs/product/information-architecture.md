@@ -184,7 +184,7 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /commerce                           03  Commerce          features/commerce/commerce-screen.tsx
 /commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx
 /intelligence                       04  Intelligence Feed features/intelligence/intelligence-screen.tsx
-/intelligence/:insightId            04.1 Insight Detail   features/intelligence/insight-detail-screen.tsx
+/intelligence/:insightId            04.1 Insight Detail   features/intelligence/insight-detail-screen.tsx   (implementada; Action Preview = Dialog)
 /agents                             06  Agents            features/agents/agents-screen.tsx
 /goals                              07  Goals             features/goals/goals-screen.tsx
 /reports                            08  Reports           features/reports/reports-screen.tsx
