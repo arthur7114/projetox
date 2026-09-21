@@ -13,6 +13,7 @@ import { IntelligenceRail } from "@/features/performance/components/intelligence
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { aggregateProducts, campaignsForProduct, commerceDeltasFromSeries, commerceSeries, findProduct, period, storeCvr, storeFunnelRates, type CommerceMetric } from "@/mocks/commerce"
+import { agents } from "@/mocks/agents"
 import { items as intel } from "@/mocks/intelligence"
 
 const CHART: CommerceMetric[] = ["sessions", "orders", "cvr", "revenue"]
@@ -216,8 +217,13 @@ export function ProductDetailScreen() {
             <ChevronDown data-icon="inline-end" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuItem onClick={() => navigate(`/agents/landing?product=${product.id}`)}>Landing Page</DropdownMenuItem>
-            <DropdownMenuItem onClick={() => navigate(`/agents/content?product=${product.id}`)}>Copy</DropdownMenuItem>
+            {agents
+              .filter((a) => a.id === "landing" || a.id === "content")
+              .map((a) => (
+                <DropdownMenuItem key={a.id} onClick={() => navigate(`/agents/${a.id}?product=${product.id}`)}>
+                  {a.shortName}
+                </DropdownMenuItem>
+              ))}
           </DropdownMenuContent>
         </DropdownMenu>
         <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>

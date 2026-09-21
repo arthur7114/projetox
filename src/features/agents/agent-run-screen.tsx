@@ -56,13 +56,13 @@ function AgentRunInner() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground"><Link to="/agents" className="hover:text-foreground hover:underline">Agents</Link><ChevronRight aria-hidden className="size-3" /><span className="text-foreground">{agent.name}</span></nav>
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground"><Link to="/agents" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">Agents</Link><ChevronRight aria-hidden className="size-3" /><span aria-current="page" className="text-foreground">{agent.name}</span></nav>
         <div className="flex items-center gap-3"><Waypoints aria-hidden className="size-5 text-muted-foreground" /><h1 className="text-2xl font-semibold tracking-tight">{agent.name}</h1></div>
         <p className="max-w-[70ch] text-sm text-muted-foreground">{agent.description}</p>
       </header>
       <Separator />
-      <div className="grid grid-cols-12 gap-10">
-        <section aria-labelledby="inputs" className="col-span-4 flex flex-col gap-4">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+        <section aria-labelledby="inputs" className="flex min-w-0 flex-col gap-4 lg:col-span-4">
           <h2 id="inputs" className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Inputs</h2>
           <div className="flex flex-col gap-1.5"><span className="text-xs text-muted-foreground">Contexto da company</span><ul className="flex flex-wrap gap-1">{COMPANY_CHIPS.map((c) => <li key={c} className="rounded-md border px-1.5 py-0.5 text-[11px] text-muted-foreground">{c}</li>)}</ul></div>
           {agent.inputs.map((inp) => (
@@ -86,7 +86,7 @@ function AgentRunInner() {
           <Button onClick={run} disabled={!!status || (!!entityInput && !values[entityKey])}>{output ? "Gerar de novo" : "Gerar"}</Button>
           {entityInput && !values[entityKey] && <p className="text-xs text-muted-foreground">Selecione {entityInput.label.toLowerCase()} para gerar.</p>}
         </section>
-        <section aria-labelledby="output" className="col-span-8 flex min-h-64 flex-col gap-4">
+        <section aria-labelledby="output" className="flex min-h-64 min-w-0 flex-col gap-4 lg:col-span-8">
           <div className="flex items-baseline justify-between"><h2 id="output" className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Output</h2>{output && <span className="text-xs text-muted-foreground">fontes: {output.sources}</span>}</div>
           {!output && !status && <p className="rounded-xl bg-muted/40 px-5 py-8 text-center text-sm text-muted-foreground">O output aparece aqui: evidência primeiro, depois {agent.outputSections.join(" · ").toLowerCase()}.</p>}
           {status && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status" data-slot="status"><span aria-hidden className="inline-block size-1.5 animate-pulse rounded-full bg-foreground" />{status}</p>}
@@ -97,7 +97,7 @@ function AgentRunInner() {
                 {output.evidence.interpretacao && <EvidenceLine layer="interpretacao">{output.evidence.interpretacao}</EvidenceLine>}
                 {output.evidence.hipotese && <EvidenceLine layer="hipotese">{output.evidence.hipotese}</EvidenceLine>}
               </div>
-              <div className="grid grid-cols-2 gap-x-8 gap-y-5">
+              <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
                 {output.sections.map((s) => (
                   <div key={s.title} className="flex flex-col gap-1.5"><h3 className="text-sm font-semibold tracking-tight">{s.title}</h3><ul className="flex flex-col gap-1 text-sm text-foreground/85">{s.items.map((it) => <li key={it} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />{it}</li>)}</ul></div>
                 ))}

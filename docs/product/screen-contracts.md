@@ -482,6 +482,8 @@ States: sem execuções · capacidade indisponível (fonte desconectada).
 
 Decision log
 - 2026-09-19 — Taxonomia inicial = proposta da Q5 (Creative Analysis · Landing Page Analysis · Campaign & Media Planning · Copy & Communication · Tracking & UTM) **assumida até decisão**; trocar nomes não altera a estrutura. Lista em rows, não cards (PD-018: hub é secundário).
+- 2026-09-21 — Critique Impeccable (19/40) → correções: (a) **o Hub passa a liderar com as execuções recentes** e o catálogo de capacidades vem depois — PD-018 diz que a invocação contextual é o acesso principal, então o peso visual estava invertido contra a própria decisão; (b) **"Retomar" retoma**: a execução carrega a entidade na query (`/agents/creative?campaign=campaign-x`), em vez de cair num formulário vazio com Gerar desabilitado; (c) **"usado em" vira "Aparece em" com links reais** na língua do usuário (campanhas · produtos · insights · metas · conexões) — era texto cinza inerte nomeando telas que o usuário não encontra na navegação, e é justamente o trabalho do índice devolver ao ponto do problema; (d) cada capacidade diz **o problema que resolve** ("Resolve: criativo saturado ou caro"), porque Q5 segue indecidida e o nome da capacidade não é vocabulário do usuário; (e) `shortName` no seed dá **um vocabulário só** ao Hub e aos menus contextuais (Hub dizia "Creative Analysis", o menu dizia "Creative"); (f) resumos de execução ganham a marca "IA ·" (eram conclusões de máquina como fato puro) e as execuções ganham contagem; (g) a 390px a grade de quatro colunas sobrepunha texto sem gerar overflow de página → grade responsiva; anel de foco visível nas linhas (era a única lista do app sem ele); estado vazio de execuções; a linha da capacidade deixa de ser um link envolvendo outros links (âncora aninhada é HTML inválido).
+- 2026-09-21 — **Marca**: o ícone de robô representava a IA em cinco pontos do app (Hub, Agent Run, Insight Detail, Campaign Detail, Product Detail), contra a regra explícita de `brand.md` e `DESIGN.md` ("IA representada por nós, conexões, camadas e movimento — nunca por robôs"). Substituído por `Waypoints` em todos.
 
 ---
 
@@ -499,6 +501,7 @@ States: sem entidade selecionada · gerando (status operacional) · output pront
 
 Decision log
 - 2026-09-19 — Implementada (média fidelidade, mockup): outputs roteirizados por capacidade em `src/mocks/agents.ts`; output sempre abre com o padrão de evidência antes das seções; hipótese nunca como causa. Rota `/agents/:agentId` (nível abaixo do Hub); query `campaign` / `product` pré-preenche a entidade.
+- 2026-09-21 — Corrigido junto com a critique do Hub: a tela estourava a 390px (grid de 12 colunas e grade de saída em 2 colunas, sem variantes responsivas) → empilha abaixo de `lg` e a saída vira uma coluna abaixo de `sm`; breadcrumb com `aria-current` e anel de foco.
 
 ---
 

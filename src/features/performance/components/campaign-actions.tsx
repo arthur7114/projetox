@@ -11,6 +11,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { agents } from "@/mocks/agents"
 import type { Campaign } from "@/mocks/performance"
 
 // Ações contextuais da campanha: Ask AI · Agent (Creative · Landing) · Report · More (ações assistidas, ainda indisponíveis).
@@ -30,8 +31,14 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
           <ChevronDown data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <DropdownMenuItem onClick={() => navigate(`/agents/creative?campaign=${campaign.id}`)}>Creative</DropdownMenuItem>
-          <DropdownMenuItem onClick={() => navigate(`/agents/landing?campaign=${campaign.id}`)}>Landing Page</DropdownMenuItem>
+          {/* Um vocabulário só: o nome curto vem do mesmo seed que o Hub lista. */}
+          {agents
+            .filter((a) => a.id === "creative" || a.id === "landing")
+            .map((a) => (
+              <DropdownMenuItem key={a.id} onClick={() => navigate(`/agents/${a.id}?campaign=${campaign.id}`)}>
+                {a.shortName}
+              </DropdownMenuItem>
+            ))}
         </DropdownMenuContent>
       </DropdownMenu>
       <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>
