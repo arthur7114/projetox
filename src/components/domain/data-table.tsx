@@ -3,11 +3,13 @@ import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react"
 import type { ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
-// Chrome comum das tabelas de exploração (Performance · Campaign Detail · Commerce), PD-017.
-// Superfície contínua (DESIGN.md › Tables): sem moldura, header com linha, rodapé de totais.
+// Chrome comum das tabelas de exploração (Desempenho · detalhe da campanha · E-commerce), PD-017.
+// A tabela vive num cartão do painel: header em Cloud/40, linhas divididas por hairline, rodapé
+// de totais. Dentro do cartão a superfície continua contínua — sem moldura por célula.
 // Acessibilidade em um lugar só: scope, aria-sort, aria-level e a primeira coluna fixa na rolagem.
 
 export type SortState = false | "asc" | "desc"
@@ -31,7 +33,7 @@ export function SortHeader({ label, sorted, onClick }: { label: string; sorted: 
 const ariaSort = (s: SortState) => (s === "asc" ? "ascending" : s === "desc" ? "descending" : "none")
 
 /** Primeira coluna fixa: a tabela rola na horizontal sem perder o nome da linha. */
-const STICKY = "sticky left-0 z-10 bg-background"
+const STICKY = "sticky left-0 z-10 bg-card"
 const STICKY_FOOT = "sticky left-0 z-10 bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]"
 
 export function DataTable<T>({
@@ -57,9 +59,9 @@ export function DataTable<T>({
     cn(STICKY, "group-hover/row:bg-muted", row.depth > 0 && "bg-[color-mix(in_oklab,var(--muted)_30%,var(--background))]")
 
   return (
-    <div className="min-w-0 border-t">
+    <Card className="min-w-0 gap-0 py-0">
       <Table className="text-sm" aria-label={label}>
-        <TableHeader>
+        <TableHeader className="bg-muted/40">
           {table.getHeaderGroups().map((hg) => (
             <TableRow key={hg.id} className="hover:bg-transparent">
               {hg.headers.map((h) => (
@@ -67,7 +69,7 @@ export function DataTable<T>({
                   key={h.id}
                   scope="col"
                   aria-sort={sortable.has(h.column.id) ? ariaSort(h.column.getIsSorted()) : undefined}
-                  className={cn("h-9 text-xs", numeric.has(h.column.id) && "text-right", h.column.id === firstColumnId && STICKY)}
+                  className={cn("h-9 text-xs", numeric.has(h.column.id) && "text-right", h.column.id === firstColumnId && "sticky left-0 z-10 bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]")}
                 >
                   {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
                 </TableHead>
@@ -104,6 +106,6 @@ export function DataTable<T>({
           </TableFooter>
         )}
       </Table>
-    </div>
+    </Card>
   )
 }

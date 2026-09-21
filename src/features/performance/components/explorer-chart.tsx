@@ -1,5 +1,6 @@
-import { Bar, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts"
+import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts"
 
+import { Card, CardContent } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import { formatMetric } from "@/features/performance/format-metric"
 import { fmt } from "@/lib/format"
@@ -45,8 +46,8 @@ const FOCUS = "[&_.recharts-surface:focus-visible]:rounded-md [&_.recharts-surfa
 // Uma superfície de chart: métrica selecionada, atual (sólida) × anterior (tracejada) × meta (pontilhada).
 // Seletor de métrica = botões de alternância (aria-pressed), não tabs: não há tabpanel separado.
 export function ExplorerChart({
-  points, metric, viz, onMetric, metrics, periodLabel, goalLabel = "meta",
-}: { points: DayPoint[]; metric: MetricKey; viz: Viz; metrics: MetricKey[]; onMetric: (m: MetricKey) => void; periodLabel: string; goalLabel?: string }) {
+  points, metric, viz, onMetric, metrics, periodLabel, goalLabel = "meta", className,
+}: { points: DayPoint[]; metric: MetricKey; viz: Viz; metrics: MetricKey[]; onMetric: (m: MetricKey) => void; periodLabel: string; goalLabel?: string; className?: string }) {
   const rows: Row[] = points.map((p) => ({ day: p.day, current: metricFromDay(p, metric, "current"), previous: metricFromDay(p, metric, "previous") }))
   const goal = metricMeta[metric].goal
   const last = rows[rows.length - 1]
@@ -69,7 +70,8 @@ export function ExplorerChart({
   const tooltip = <ChartTooltip cursor={{ strokeDasharray: "3 3" }} content={<TooltipBody metric={metric} goal={goal} />} />
 
   return (
-    <section aria-labelledby="explorer-chart" className="flex flex-col gap-2">
+    <Card role="region" aria-labelledby="explorer-chart" className={cn("min-w-0 gap-3", className)}>
+      <CardContent className="flex h-full flex-col gap-3">
       <h2 id="explorer-chart" className="sr-only">Gráfico · {title}</h2>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <div className="flex items-center gap-1" role="group" aria-label="Métrica do gráfico">
@@ -81,7 +83,7 @@ export function ExplorerChart({
               onClick={() => onMetric(m)}
               className={cn(
                 "rounded-md px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                m === metric ? "bg-muted font-medium text-foreground" : "hover:text-foreground"
+                m === metric ? "bg-accent font-medium text-primary" : "hover:bg-muted hover:text-foreground"
               )}
             >
               {metricMeta[m].label}
@@ -93,7 +95,7 @@ export function ExplorerChart({
         {goal !== undefined && <span className="flex items-center gap-1.5"><span aria-hidden className="w-4 border-t border-dotted border-[var(--chart-1)]" />{goalLabel} {formatMetric(metric, goal)}</span>}
       </div>
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("h-60 w-full", FOCUS)}>
+      <ChartContainer config={config} className={cn("aspect-auto min-h-60 w-full flex-1", FOCUS)}>
         {viz === "bar" ? (
           // ComposedChart: Bar (atual) + Line (anterior) na mesma superfície — <Line> dentro de <BarChart> não renderiza.
           <ComposedChart {...common} barCategoryGap="30%">
@@ -106,17 +108,26 @@ export function ExplorerChart({
             <Line type="monotone" dataKey="previous" stroke="var(--color-previous)" strokeWidth={2} strokeDasharray="4 3" dot={false} />
           </ComposedChart>
         ) : (
-          <LineChart {...common}>
+          // Linha com área sob a série atual: a mesma superfície do cartão da Receita no Início.
+          <ComposedChart {...common}>
+            <defs>
+              <linearGradient id="explorer-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--color-current)" stopOpacity={0.18} />
+                <stop offset="100%" stopColor="var(--color-current)" stopOpacity={0} />
+              </linearGradient>
+            </defs>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             {xAxis}
             {yAxis}
             {tooltip}
             {meta}
+            <Area type="monotone" dataKey="current" stroke="none" fill="url(#explorer-fill)" activeDot={false} tooltipType="none" />
             <Line type="monotone" dataKey="current" stroke="var(--color-current)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
             <Line type="monotone" dataKey="previous" stroke="var(--color-previous)" strokeWidth={2} strokeDasharray="4 3" dot={false} activeDot={{ r: 3 }} />
-          </LineChart>
+          </ComposedChart>
         )}
       </ChartContainer>
-    </section>
+      </CardContent>
+    </Card>
   )
 }

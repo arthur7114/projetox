@@ -1,10 +1,11 @@
-import { ArrowRight, ArrowUpRight, Coins, Percent, ShoppingBag, Sparkles, Star, Target, Wallet } from "lucide-react"
+import { ArrowRight, ArrowUpRight, ShoppingBag, Sparkles, Star } from "lucide-react"
 import { Area, AreaChart, ReferenceLine, XAxis, YAxis } from "recharts"
 import { Link } from "react-router"
 
 import { useGoals } from "@/app/use-goals"
 import { EvidenceLine } from "@/components/domain/evidence-line"
-import { GoalMark } from "@/components/domain/goal-mark"
+import { GoalStatusPill } from "@/components/domain/goal-status-pill"
+import { MetricIcon } from "@/components/domain/metric-icon"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -12,7 +13,7 @@ import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { GoalRing } from "@/features/home/components/goal-ring"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import type { HomeData } from "@/features/home/home-data"
-import { effectiveTarget, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
+import { effectiveTarget, goalProgress, goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { PERIOD_ELAPSED } from "@/mocks/misc"
@@ -20,25 +21,7 @@ import { period, type Kpi } from "@/mocks/seed"
 
 const tone = { good: "text-emerald-700", bad: "text-destructive", neutral: "text-muted-foreground" } as const
 
-const PILL: Record<GoalStatus, string> = {
-  "on-track": "bg-emerald-600/10 text-emerald-700",
-  "at-risk": "bg-amber-600/10 text-amber-700",
-  below: "bg-destructive/10 text-destructive",
-}
-
-const ICON: Record<string, typeof Target> = { roas: Target, cpl: Coins, cvr: Percent, spend: Wallet }
-
 const chartConfig = { revenue: { label: "Receita", color: "var(--brand-aqua)" } } satisfies ChartConfig
-
-/** Pílula de status da meta: cor de fundo + marca + o mesmo rótulo que a tela de Metas usa. */
-function StatusPill({ status, label }: { status: GoalStatus; label: string }) {
-  return (
-    <Badge className={cn("gap-1.5 border-0", PILL[status])}>
-      <GoalMark status={status} className="size-3 [&_svg]:size-3" />
-      {label}
-    </Badge>
-  )
-}
 
 /**
  * Cartão de métrica com meta: rótulo + ícone, número grande, Δ, e o anel de progresso da meta à
@@ -47,7 +30,6 @@ function StatusPill({ status, label }: { status: GoalStatus; label: string }) {
 function MetricCard({ k }: { k: Kpi }) {
   const { goals } = useGoals()
   const g = goals.find((x) => x.kpi === k.id && x.current !== null)
-  const Icon = ICON[k.id] ?? Target
   // Mesma conta de Metas: o status vem do alvo no ponto do período, o progresso do alvo cheio.
   const status = g && g.current !== null ? goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter) : null
   const progresso = g && g.current !== null ? goalProgress(g.current, g.target, g.higherIsBetter) : null
@@ -58,7 +40,7 @@ function MetricCard({ k }: { k: Kpi }) {
           <div className="flex items-start justify-between gap-3">
             <span className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
               <span className="inline-flex size-8 items-center justify-center rounded-xl bg-muted text-foreground">
-                <Icon aria-hidden className="size-4" />
+                <MetricIcon id={k.id} className="size-4" />
               </span>
               {k.label}
             </span>
@@ -71,7 +53,7 @@ function MetricCard({ k }: { k: Kpi }) {
                 <span className={cn("font-medium tabular-nums", tone[k.deltaTone])}>{k.delta}</span>
                 <span className="text-muted-foreground">vs período anterior</span>
               </span>
-              {status && g ? <StatusPill status={status} label={goalStatusLabel(status, g.higherIsBetter, g.cumulative)} /> : <span className="text-xs text-muted-foreground">sem meta definida</span>}
+              {status && g ? <GoalStatusPill status={status} label={goalStatusLabel(status, g.higherIsBetter, g.cumulative)} /> : <span className="text-xs text-muted-foreground">sem meta definida</span>}
             </div>
             {status && progresso !== null && g && (
               <GoalRing

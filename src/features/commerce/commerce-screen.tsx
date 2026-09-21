@@ -1,11 +1,10 @@
 import { useMemo, useState } from "react"
 import { NavLink } from "react-router"
 
-import { ExplorerControl, ExplorerSubNav, ExplorerSubNavPending, ExplorerToolbarShell } from "@/components/domain/explorer-controls"
+import { ExplorerControl, ExplorerSubNav, ExplorerSubNavPending, ExplorerToolbarShell, SUBNAV_ACTIVE } from "@/components/domain/explorer-controls"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
-import { Separator } from "@/components/ui/separator"
 import { CommerceChart } from "@/features/commerce/components/commerce-chart"
 import { CommerceStrip } from "@/features/commerce/components/commerce-strip"
 import { COMMERCE_DIMENSION_LABEL, buildCommerceRows, type CommerceDimension } from "@/features/commerce/build-rows"
@@ -77,9 +76,9 @@ export function CommerceScreen() {
   const isEmpty = filtered.length === 0
   useAskScreenContext("E-commerce", [
     `Dimensão: ${COMMERCE_DIMENSION_LABEL[s.dimension]}`,
-    `Store: ${store.name} · ${store.connections.join(" · ")}`,
+    `Loja: ${store.name} · ${store.connections.join(" · ")}`,
     `Métricas: ${s.metrics.map((m) => commerceMetricMeta[m].label).join(" · ")}`,
-    ...(activeFilters ? [`Filter: ${filterParts.join(" · ")}`] : []),
+    ...(activeFilters ? [`Filtro: ${filterParts.join(" · ")}`] : []),
     ...(s.preset !== "custom" ? [`Visão: ${PRESETS[s.preset].label}`] : []),
   ])
 
@@ -94,7 +93,7 @@ export function CommerceScreen() {
             </p>
           </div>
           <ExplorerSubNav label="E-commerce">
-            <NavLink to="/commerce" end className="rounded-md bg-background px-2.5 py-1 font-medium shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <NavLink to="/commerce" end className={SUBNAV_ACTIVE}>
               Explorador
             </NavLink>
             <ExplorerSubNavPending>Produtos</ExplorerSubNavPending>
@@ -159,19 +158,17 @@ export function CommerceScreen() {
           </ExplorerControl>
           <ExplorerControl label="Gráfico" value={s.viz === "line" ? "Linha" : "Barra"}>
             <DropdownMenuRadioGroup value={s.viz} onValueChange={(v) => change({ viz: v as "line" | "bar" })}>
-              <DropdownMenuRadioItem value="line" closeOnClick>Line</DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="bar" closeOnClick>Bar</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="line" closeOnClick>Linha</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="bar" closeOnClick>Barra</DropdownMenuRadioItem>
             </DropdownMenuRadioGroup>
           </ExplorerControl>
         </ExplorerToolbarShell>
       </header>
 
-      <Separator />
-
       <CommerceStrip metrics={s.metrics} totals={totals} deltas={deltas} filtered={activeFilters > 0} />
 
       {isEmpty ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed px-5 py-6">
+        <div className="flex flex-col items-start gap-3 rounded-[24px] border border-dashed border-brand-slate bg-card/60 px-5 py-6">
           <p className="text-sm font-medium">Nenhum produto com os filtros atuais.</p>
           <p className="text-sm text-muted-foreground">Os filtros de categoria ou status excluíram todos os produtos do período.</p>
           <Button variant="outline" size="sm" onClick={() => setS((cur) => apply(cur.base, cur))}>

@@ -8,14 +8,13 @@ export type KpiItem = {
   value: string
   delta: string
   deltaTone: KpiTone
-  goal?: { label: string; status: GoalStatus }
+  goal?: { label: string; status: GoalStatus; statusLabel?: string }
   to?: string
 }
 
-// Faixa de KPIs compartilhada (Início · Desempenho · E-commerce · detalhe da campanha), PD-017.
-// Container query em três passos: 2 colunas no estreito, 3 no intermediário e uma coluna por KPI
-// só quando há espaço. Pular direto de 2 para N espremia 6 KPIs em 77px cada e a faixa vazava
-// da página com os rótulos em pt-BR ("Taxa de conversão", "Ticket médio").
+// Faixa de KPIs compartilhada (Desempenho · E-commerce · detalhes), PD-017 — cada KPI é um cartão
+// do painel. Container query em três passos: 2 colunas no estreito, 3 no intermediário e uma
+// coluna por KPI só quando há espaço. Pular direto de 2 para N espremia 6 KPIs em 77px cada.
 export function KpiStrip({
   items,
   note,
@@ -27,12 +26,13 @@ export function KpiStrip({
   return (
     <section aria-label="Indicadores" className="@container">
       <div
-        className="grid grid-cols-2 gap-6 @max-md:gap-3 @md:grid-cols-3 @3xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]"
+        className="grid grid-cols-2 gap-4 @max-md:gap-3 @md:grid-cols-3 @3xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]"
         style={{ "--n": Math.max(items.length, 1) } as React.CSSProperties}
       >
         {items.map((k) => (
           <KpiCell
             key={k.id}
+            id={k.id}
             label={k.label}
             value={k.value}
             delta={k.delta}

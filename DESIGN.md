@@ -114,7 +114,7 @@ Rejeições confirmadas (brand guideline): foguetes, robôs, neon exagerado, com
 **Key Characteristics:**
 - Navy como ancoragem lateral; papel branco como superfície de trabalho.
 - Cobalto = sinal de ação/atual; semântica de dado (emerald · amber · red) fora da paleta de marca.
-- Plano por padrão; sombra só em overlays.
+- Dois regimes: painel (Início · Desempenho · E-commerce) em cartões elevados sobre Cloud; superfície de trabalho (Feed, detalhes de achado, Metas, Relatórios…) plana com hairline.
 - Densidade analítica com rhythm claro: grupos apertados, seções separadas por hairline + 24–32px.
 - Rótulos uppercase de 11px marcam camadas de evidência e domínios (COMMERCE · GROWTH).
 
@@ -140,7 +140,7 @@ Uma paleta de dois azuis e neutros frios; o cobalto é raro por escolha.
 - **Alert Red** (#DC2626): destrutivo e "abaixo da meta".
 
 ### Named Rules
-**The Blue Is Signal Rule.** Cobalto só em elementos acionáveis ou na série atual. Se algo é cobalto e não pede ação nem é "agora", está errado.
+**The Blue Is Signal Rule.** Cobalto só em elementos acionáveis ou na série atual. Se algo é cobalto e não pede ação nem é "agora", está errado. O seletor de métrica do gráfico é cobalto porque a métrica escolhida *é* a série atual; a área sob a linha é o mesmo cobalto a 18%.
 **The Data Semantics Rule.** Bom/risco/ruim = emerald-700 / amber-600 / red. (amber-500 dava 1,95:1 contra o trilho e foi corrigido na critique 07.) Azul nunca significa bom nem ruim.
 **The Slate Never Speaks Rule.** #94A3B8 não passa 4.5:1 sobre papel; use `ink-muted` para qualquer texto.
 
@@ -171,7 +171,7 @@ Rhythm: seções separadas por `gap` de 24px e hairline entre blocos principais;
 
 ## Elevation & Depth
 
-Dois regimes (decisão do usuário, 2026-09-21). **Painel** (Início): canvas Cloud (`bg-muted/70`) e cartões brancos elevados — `shadow-sm` + `ring-1 ring-foreground/5`, raio 24px (Card do Rhea) — com um cartão de destaque em Navy; a profundidade é o que separa "como estou" de "o que faço". **Superfície de trabalho** (Explorer, E-commerce, Feed, detalhes): papel plano com hairline; cards de lista usam borda + `shadow-xs`. Sombra real aparece em popover, dropdown, dialog e no painel Ask AI (`shadow-xl`).
+Dois regimes (decisão do usuário, 2026-09-21). **Painel** (Início · Desempenho · E-commerce, incluindo detalhe de campanha e de produto): canvas Cloud (`bg-muted/70`, aplicado pelo shell por rota) e cartões brancos elevados — `shadow-sm` + `ring-1 ring-foreground/5`, raio 24px (Card do Rhea). No Início há um cartão de destaque em Navy; nos Explorers a toolbar é uma barra branca (`rounded-2xl`), gráfico e tabela vivem em cartões e a sub-nav é branca com item ativo navy. **Superfície de trabalho** (Feed, detalhe de achado, Agentes, Metas, Relatórios, Aprender, Configurações): papel plano com hairline; cards de lista usam borda + `shadow-xs`. Sombra real aparece em popover, dropdown, dialog e no painel Ask AI (`shadow-xl`).
 
 ### Shadow Vocabulary
 - **Card rest** (`box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05)`): cards de lista (Feed).
@@ -179,7 +179,7 @@ Dois regimes (decisão do usuário, 2026-09-21). **Painel** (Início): canvas Cl
 - **Overlay** (`box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`): painel Ask AI, dialogs, menus.
 
 ### Named Rules
-**The Flat Work Surface Rule.** Em superfície de trabalho (tabela, explorer, detalhe) nada tem sombra; sombra é sinal de "está por cima e vai embora". O painel do Início é a exceção declarada: ali o cartão é a unidade de leitura e a elevação é hierarquia, não overlay.
+**The Flat Work Surface Rule.** Em superfície de trabalho nada tem sombra; sombra é sinal de "está por cima e vai embora". Nos três módulos de painel o cartão é a unidade de leitura e a elevação é hierarquia, não overlay — uma tabela dentro de um cartão continua sendo superfície contínua por dentro (sem moldura por célula).
 
 ## Shapes
 
@@ -212,16 +212,20 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 - **Disabled:** 50% opacidade, sem pointer.
 
 ### Tables
-- **Style:** sem moldura; header 36px em `ink-muted` 12px; linhas 36px divididas por hairline; números `tabular-nums` alinhados à direita; totais em tfoot com fundo Cloud/50.
+- **Style:** dentro de um cartão do painel (`DataTable`): header 36px em `ink-muted` 12px sobre Cloud/40; linhas 36px divididas por hairline; números `tabular-nums` alinhados à direita; totais em tfoot com fundo Cloud/50; primeira coluna fixa na rolagem horizontal.
+- **Status:** `StatusBadge` — pílula outline com ponto: emerald (Ativa/Ativo), cobalto (Em aprendizado), slate (Pausada/Inativo), vermelho (Esgotado). Estado operacional, não semântica de meta; o texto sempre acompanha.
 - **Interação:** linha expansível (chevron + `aria-label="Expandir …"`), ícone de sort só no hover/ativo, ⚠ vermelho com tooltip para itens em alerta.
 
 ### Navigation
 - **Sidebar:** Navy, texto #C7D2E3, item 40px `rounded-xl`; ativo = branco sobre `white/8`, hover idem; ícones Lucide 16px; colapsa para ícones com tooltip. Footer: Configurações + bloco do usuário (iniciais em `white/10`).
 - **Header:** 56px, papel, hairline inferior; Company ▾ · Período ▾ · Comparação ▾ como botões ghost; separadores de 16px; **Ask AI** outline à direita (secondary quando aberto).
-- **Tabs:** pílula Cloud com item ativo branco (Desempenho, Aprender, Configurações). Altura automática: as 7 abas de Configurações quebram em linhas e a altura fixa de 32px deixava o painel imprimir por cima. Aba não selecionada usa `muted-foreground`, porque `foreground/60` media 4,25:1.
+- **Tabs:** pílula Cloud com item ativo branco (Aprender, Configurações). Sobre canvas Cloud (sub-nav de Desempenho e E-commerce) a pílula é branca com anel e o item ativo é navy com texto branco — a versão Cloud sumia no canvas. Altura automática: as 7 abas de Configurações quebram em linhas e a altura fixa de 32px deixava o painel imprimir por cima. Aba não selecionada usa `muted-foreground`, porque `foreground/60` media 4,25:1.
 
-### KPI Cell (assinatura · faixas de Desempenho e E-commerce)
-Rótulo 12px `ink-muted` → valor Sora 24px → linha de Δ (emerald/red) + meta com ponto de status (emerald · amber · red) 6px. Célula inteira é link com hover Cloud/60 e `-mx-2 px-2` para o hover não deslocar o texto.
+### KPI Card (assinatura · faixas de Desempenho, E-commerce e detalhes)
+Cartão `size="sm"`: ícone da métrica (`MetricIcon`, um por id) em quadrado Cloud 28px + rótulo 14px `ink-muted` que quebra em vez de truncar; valor Sora 24px (20px em container < 176px); Δ 12px colorido + pílula de status (`GoalStatusPill`, rótulo de `goalStatusLabel`) + alvo em `ink-muted`. Com `to`, o cartão inteiro é link e revela a seta no hover. A faixa é um grid 2 → 3 → N colunas por container query, `gap` 16px.
+
+### Chart Card (assinatura · Explorers e detalhes)
+Cartão com a linha de controle (métrica selecionada em pílula Cobalt Mist + texto cobalto — o botão ativo é a própria série atual — e legenda) e o gráfico: série atual cobalto com área em gradiente 18%→0, série anterior slate tracejada, meta navy pontilhada. Altura 240px; no detalhe (`className="h-full"`) o cartão acompanha a altura do rail de Inteligência ao lado.
 
 ### Metric Card (assinatura · Início)
 Cartão branco: ícone Lucide em quadrado Cloud 32px + rótulo 14px `ink-muted`; valor Sora 28px (24px em container < 320px); Δ 12px colorido + "vs período anterior"; pílula de status (fundo a 10% + Goal Mark + rótulo de Metas); **Goal Ring** 56px à direita — anel `stroke-border` com arco na cor do status e % no centro. Cartão inteiro é link; hover eleva para `shadow-md` e revela a seta.

@@ -9,9 +9,10 @@ import { cn } from "@/lib/utils"
 
 function Frame() {
   const { open, expanded, header } = useAskContext()
-  // O Início é um painel de cartões e ganha canvas Cloud para os cartões terem onde se apoiar.
-  // As demais telas são superfície de trabalho contínua (tabela, explorer) e seguem em papel.
-  const painel = useLocation().pathname === "/"
+  // Início, Desempenho e E-commerce são painéis de cartões e ganham canvas Cloud para os cartões
+  // terem onde se apoiar. As demais telas seguem em papel até adotarem a mesma linguagem.
+  const { pathname } = useLocation()
+  const painel = pathname === "/" || pathname.startsWith("/performance") || pathname.startsWith("/commerce")
   return (
     <SidebarProvider>
       <AppSidebar />

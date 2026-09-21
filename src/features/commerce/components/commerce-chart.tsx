@@ -1,5 +1,6 @@
-import { Bar, CartesianGrid, ComposedChart, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts"
+import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts"
 
+import { Card, CardContent } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import { formatCommerce } from "@/features/commerce/format-commerce"
 import { fmt } from "@/lib/format"
@@ -28,8 +29,10 @@ const FOCUS = "[&_.recharts-surface:focus-visible]:rounded-md [&_.recharts-surfa
 // Meta diária derivada da meta do mês quando existe — rotulada como "meta/dia (da loja)" para não
 // se confundir com a meta do mês exibida na faixa de KPIs.
 export function CommerceChart({
-  days, metric, metrics, viz, onMetric, periodLabel, showGoal = true,
+  days, metric, metrics, viz, onMetric, periodLabel, showGoal = true, className,
 }: {
+  /** `h-full` quando o grid do detalhe dá a altura (lado a lado com o rail). */
+  className?: string
   days: CommerceDay[]
   metric: CommerceMetric
   metrics: CommerceMetric[]
@@ -60,7 +63,8 @@ export function CommerceChart({
   const tip = <ChartTooltip cursor={{ strokeDasharray: "3 3" }} content={<Tip metric={metric} goal={goal} goalLabel={goalLabel} />} />
 
   return (
-    <section aria-labelledby="commerce-chart" className="flex flex-col gap-2">
+    <Card role="region" aria-labelledby="commerce-chart" className={cn("min-w-0 gap-3", className)}>
+      <CardContent className="flex h-full flex-col gap-3">
       <h2 id="commerce-chart" className="sr-only">Gráfico · {title}</h2>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <div className="flex items-center gap-1" role="group" aria-label="Métrica do gráfico">
@@ -72,7 +76,7 @@ export function CommerceChart({
               onClick={() => onMetric(m)}
               className={cn(
                 "rounded-md px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                m === metric ? "bg-muted font-medium text-foreground" : "hover:text-foreground"
+                m === metric ? "bg-accent font-medium text-primary" : "hover:bg-muted hover:text-foreground"
               )}
             >
               {commerceMetricMeta[m].label}
@@ -86,7 +90,7 @@ export function CommerceChart({
         )}
       </div>
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("h-60 w-full", FOCUS)}>
+      <ChartContainer config={config} className={cn("aspect-auto min-h-60 w-full flex-1", FOCUS)}>
         {viz === "bar" ? (
           // ComposedChart: <Line> dentro de <BarChart> não renderiza a série anterior.
           <ComposedChart {...common} barCategoryGap="30%">
@@ -99,17 +103,26 @@ export function CommerceChart({
             <Line type="monotone" dataKey="previous" stroke="var(--color-previous)" strokeWidth={2} strokeDasharray="4 3" dot={false} />
           </ComposedChart>
         ) : (
-          <LineChart {...common}>
+          // Linha com área sob a série atual: a mesma superfície do cartão da Receita no Início.
+          <ComposedChart {...common}>
+            <defs>
+              <linearGradient id="commerce-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="var(--color-current)" stopOpacity={0.18} />
+                <stop offset="100%" stopColor="var(--color-current)" stopOpacity={0} />
+              </linearGradient>
+            </defs>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             {x}
             {y}
             {tip}
             {ref}
+            <Area type="monotone" dataKey="current" stroke="none" fill="url(#commerce-fill)" activeDot={false} tooltipType="none" />
             <Line type="monotone" dataKey="current" stroke="var(--color-current)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
             <Line type="monotone" dataKey="previous" stroke="var(--color-previous)" strokeWidth={2} strokeDasharray="4 3" dot={false} activeDot={{ r: 3 }} />
-          </LineChart>
+          </ComposedChart>
         )}
       </ChartContainer>
-    </section>
+      </CardContent>
+    </Card>
   )
 }

@@ -1,13 +1,14 @@
 import { KpiStrip } from "@/components/domain/kpi-strip"
 import { formatMetric } from "@/features/performance/format-metric"
+import { goalStatus as statusOf, goalStatusLabel } from "@/lib/goal-status"
 import { metricMeta, metricValue, type Deltas, type MetricKey, type Totals } from "@/mocks/performance"
 
-function goalStatus(m: MetricKey, v: number): { label: string; status: "on-track" | "at-risk" | "below" } | undefined {
+// Mesma regra e mesmo vocabulário de Metas e do Início (`src/lib/goal-status`).
+function goalStatus(m: MetricKey, v: number): { label: string; status: "on-track" | "at-risk" | "below"; statusLabel: string } | undefined {
   const meta = metricMeta[m]
   if (meta.goal === undefined) return undefined
-  const ok = meta.higherIsBetter ? v >= meta.goal : v <= meta.goal
-  const near = meta.higherIsBetter ? v >= meta.goal * 0.95 : v <= meta.goal * 1.05
-  return { label: `meta ${formatMetric(m, meta.goal)}`, status: ok ? "on-track" : near ? "at-risk" : "below" }
+  const status = statusOf(v, meta.goal, meta.higherIsBetter)
+  return { label: `meta ${formatMetric(m, meta.goal)}`, status, statusLabel: goalStatusLabel(status, meta.higherIsBetter, false) }
 }
 
 // KPI strip das métricas de mídia (Explorer · Campaign Detail) sobre a faixa compartilhada (PD-017).

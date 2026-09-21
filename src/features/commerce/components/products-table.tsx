@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router"
 
 import { DataTable, SortHeader } from "@/components/domain/data-table"
+import { StatusBadge } from "@/components/domain/status-badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { formatCommerce } from "@/features/commerce/format-commerce"
@@ -97,8 +98,8 @@ export function ProductsTable({
     {
       id: "status",
       header: () => <span className="text-muted-foreground">Status</span>,
-      // Status não é semântica de risco (DESIGN.md › Data Semantics): sempre muted.
-      cell: ({ row }) => <span className="text-xs text-muted-foreground">{row.original.status ?? ""}</span>,
+      // Status não é semântica de risco (DESIGN.md › Data Semantics): ponto + texto, sem amber/emerald de meta.
+      cell: ({ row }) => (row.original.status ? <StatusBadge status={row.original.status} /> : null),
     },
     ...visible.map<ColumnDef<Row>>((m) => ({
       id: m,

@@ -3,11 +3,11 @@ import { useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
 import { KpiStrip } from "@/components/domain/kpi-strip"
+import { Panel } from "@/components/domain/panel"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Separator } from "@/components/ui/separator"
 import { CommerceChart } from "@/features/commerce/components/commerce-chart"
 import { IntelligenceRail } from "@/features/performance/components/intelligence-rail"
 import { fmt } from "@/lib/format"
@@ -74,7 +74,7 @@ export function ProductDetailScreen() {
         <h1 className="text-2xl font-semibold tracking-tight">Produto não encontrado</h1>
         <p className="text-sm text-muted-foreground">
           Nenhum produto com id <span className="font-mono">{productId}</span>.{" "}
-          <Link to="/commerce" className="font-medium underline">Voltar ao Commerce</Link>
+          <Link to="/commerce" className="font-medium underline">Voltar ao E-commerce</Link>
         </p>
       </div>
     )
@@ -108,8 +108,6 @@ export function ProductDetailScreen() {
         </p>
       </header>
 
-      <Separator />
-
       <KpiStrip
         items={[
           { id: "revenue", label: "Receita", value: fmt.brl(totals.revenue), delta: deltas?.revenue?.delta ?? "—", deltaTone: deltas?.revenue?.tone ?? "neutral" },
@@ -127,22 +125,20 @@ export function ProductDetailScreen() {
         }}
       />
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-8">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
-          <CommerceChart days={days} metric={metric} metrics={CHART} viz="line" onMetric={setMetric} periodLabel={period.label} showGoal={false} />
+          <CommerceChart days={days} metric={metric} metrics={CHART} viz="line" onMetric={setMetric} periodLabel={period.label} showGoal={false} className="h-full" />
         </div>
         <div className="min-w-0 lg:col-span-4">
           <IntelligenceRail items={insights} emptyLabel="este produto" id="product-intelligence" />
         </div>
       </div>
 
-      <section aria-labelledby="funnel" className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="funnel" className="font-sans text-sm font-medium text-muted-foreground">Funil (GA4)</h2>
-          <span className="text-xs text-muted-foreground">
-            {weakest ? "cada etapa sobre a anterior · destaque = abaixo da média do e-commerce" : "cada etapa sobre a anterior · nenhuma abaixo da média do e-commerce"}
-          </span>
-        </div>
+      <Panel
+        title="Funil (GA4)"
+        titleId="funnel"
+        meta={weakest ? "cada etapa sobre a anterior · destaque = abaixo da média do e-commerce" : "cada etapa sobre a anterior · nenhuma abaixo da média do e-commerce"}
+      >
         <ol className="grid grid-cols-2 gap-4 sm:grid-cols-4" data-slot="funnel">
           {steps.map((s, i) => {
             const prev = i > 0 ? steps[i - 1].value : 0
@@ -161,14 +157,13 @@ export function ProductDetailScreen() {
             )
           })}
         </ol>
-      </section>
+      </Panel>
 
-      <section aria-labelledby="promoting" className="flex flex-col gap-2">
-        <h2 id="promoting" className="font-sans text-sm font-medium text-muted-foreground">Campanhas que promovem (UTM / página de destino)</h2>
+      <Panel title="Campanhas que promovem (UTM / página de destino)" titleId="promoting" contentClassName="flex flex-col gap-2">
         {promoting.length ? (
-          <ul className="divide-y divide-border/70 border-t text-sm">
+          <ul className="divide-y divide-border/70 text-sm">
             {promoting.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2">
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2 first:pt-0">
                 <span className="min-w-0">
                   <span className="font-medium">{c.name}</span> <span className="text-muted-foreground">· {c.platform}</span>
                 </span>
@@ -196,14 +191,12 @@ export function ProductDetailScreen() {
               </span>
             </div>
             <Button variant="outline" size="sm" onClick={() => navigate(`/agents/tracking${agentQuery("tracking", { product }) ? `?${agentQuery("tracking", { product })}` : ""}`)}>
-              Melhorar tracking
+              Melhorar rastreamento
             </Button>
           </div>
         )}
         <p className="text-xs text-muted-foreground">Relação por página de destino e UTM. Não é atribuição.</p>
-      </section>
-
-      <Separator />
+      </Panel>
 
       <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Ações do produto">
         <Button variant="outline" size="sm" onClick={() => openAsk(true)}>

@@ -2,7 +2,6 @@ import { useMemo, useState } from "react"
 import { Link, useParams } from "react-router"
 
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Separator } from "@/components/ui/separator"
 import { CampaignActions } from "@/features/performance/components/campaign-actions"
 import { CampaignHeader } from "@/features/performance/components/campaign-header"
 import { ExplorerChart } from "@/features/performance/components/explorer-chart"
@@ -47,11 +46,10 @@ export function CampaignDetailScreen() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <CampaignHeader campaign={campaign} />
-      <Separator />
       <MetricStrip metrics={METRICS} totals={totals} deltas={deltas} scope="campaign" />
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-8">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
-          <ExplorerChart points={points} metric={metric} viz="line" metrics={CHART_METRICS} onMetric={setMetric} periodLabel={period.label} goalLabel="meta da conta" />
+          <ExplorerChart points={points} metric={metric} viz="line" metrics={CHART_METRICS} onMetric={setMetric} periodLabel={period.label} goalLabel="meta da conta" className="h-full" />
         </div>
         <div className="min-w-0 lg:col-span-4">
           <IntelligenceRail items={insights} />
@@ -59,7 +57,6 @@ export function CampaignDetailScreen() {
       </div>
       <LevelsTable campaign={campaign} />
       <RelatedProducts campaign={campaign} />
-      <Separator />
       <CampaignActions campaign={campaign} />
     </div>
   )

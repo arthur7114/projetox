@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react"
 import { Link } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
+import { Panel } from "@/components/domain/panel"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import type { CampaignInsight } from "@/mocks/performance"
 
@@ -10,11 +11,7 @@ import type { CampaignInsight } from "@/mocks/performance"
 // Só as camadas presentes; nunca "causa:" quando há só hipótese. Severidade vem do item, não da posição.
 export function IntelligenceRail({ items, emptyLabel = "esta campanha", id = "entity-intelligence" }: { items: CampaignInsight[]; emptyLabel?: string; id?: string }) {
   return (
-    <aside aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
-      <div className="flex items-baseline justify-between">
-        <h2 id={id} className="font-sans text-sm font-medium text-muted-foreground">Inteligência</h2>
-        <span className="text-xs text-muted-foreground tabular-nums">{items.length}</span>
-      </div>
+    <Panel title="Inteligência" titleId={id} meta={<span className="tabular-nums">{items.length}</span>} className="h-full">
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nenhum item ativo para {emptyLabel}.</p>
       ) : (
@@ -43,6 +40,6 @@ export function IntelligenceRail({ items, emptyLabel = "esta campanha", id = "en
           ))}
         </ol>
       )}
-    </aside>
+    </Panel>
   )
 }

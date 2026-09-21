@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router"
 
 import { DataTable, SortHeader } from "@/components/domain/data-table"
+import { StatusBadge } from "@/components/domain/status-badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Dimension } from "@/features/performance/explorer-state"
@@ -100,8 +101,8 @@ export function CampaignTable({
     const status: ColumnDef<PerfRow> = {
       id: "status",
       header: () => <span className="text-muted-foreground">Status</span>,
-      // Status não é semântica de risco: Paused/Learning em muted, não em amber.
-      cell: ({ row }) => <span className="text-xs text-muted-foreground">{row.original.status ?? ""}</span>,
+      // Status não é semântica de risco: o ponto diz ligado / em andamento / parado, o texto acompanha.
+      cell: ({ row }) => (row.original.status ? <StatusBadge status={row.original.status} /> : null),
     }
     const nums: ColumnDef<PerfRow>[] = NUMERIC.filter((m) => metrics.includes(m)).map((m) => ({
       id: m,

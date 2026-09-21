@@ -43,14 +43,14 @@ function toRows(levels: LevelWithAds[]): LevelRow[] {
 
 const num = (v: number | undefined, f: (v: number) => string) => (v === undefined ? <span className="text-muted-foreground">—</span> : f(v))
 
-// Níveis da campanha (Ad Sets · Ad Groups) → Ads, inline. Sem rotas para esses níveis (PD-015).
+// Níveis da campanha (conjuntos · grupos de anúncios) → anúncios, inline. Sem rotas para esses níveis (PD-015).
 // Totais no rodapé dão a referência que falta para julgar um nível (CPL do nível vs CPL da campanha).
 export function LevelsTable({ campaign }: { campaign: Campaign }) {
   const rows = useMemo(() => toRows(campaign.children), [campaign])
   const totals = useMemo(() => aggregate([campaign]), [campaign])
   const [sorting, setSorting] = useState<SortingState>([{ id: "spend", desc: true }])
   const [expanded, setExpanded] = useState<ExpandedState>({})
-  const unit = campaign.childLabel === "Conjuntos de anúncios" ? "Ad Set" : "Ad Group"
+  const unit = campaign.childLabel === "Conjuntos de anúncios" ? "Conjunto de anúncios" : "Grupo de anúncios"
 
   const columns = useMemo<ColumnDef<LevelRow>[]>(() => [
     {
@@ -61,7 +61,7 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
         return (
           <div className="flex min-w-0 items-center gap-1" style={{ paddingLeft: row.depth * 20 }}>
             {row.getCanExpand() ? (
-              <Button variant="ghost" size="icon-xs" onClick={row.getToggleExpandedHandler()} aria-expanded={row.getIsExpanded()} aria-label={row.getIsExpanded() ? `Recolher ${r.name}` : `Expandir ${r.name} (Ads)`} className="-ml-1 text-muted-foreground">
+              <Button variant="ghost" size="icon-xs" onClick={row.getToggleExpandedHandler()} aria-expanded={row.getIsExpanded()} aria-label={row.getIsExpanded() ? `Recolher ${r.name}` : `Expandir ${r.name} (anúncios)`} className="-ml-1 text-muted-foreground">
                 {row.getIsExpanded() ? <ChevronDown /> : <ChevronRight />}
               </Button>
             ) : (
@@ -107,9 +107,9 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
     <section aria-labelledby="campaign-levels" className="flex min-w-0 flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="campaign-levels" className="font-sans text-sm font-medium text-muted-foreground">
-          {campaign.childLabel} <span className="tabular-nums">{campaign.children.length}</span> · Ads <span className="tabular-nums">{adCount}</span>
+          {campaign.childLabel} <span className="tabular-nums">{campaign.children.length}</span> · Anúncios <span className="tabular-nums">{adCount}</span>
         </h2>
-        <span className="text-xs text-muted-foreground">expandir para ver os ads</span>
+        <span className="text-xs text-muted-foreground">expandir para ver os anúncios</span>
       </div>
       {rows.length === 0 ? (
         <p className="border-t py-6 text-sm text-muted-foreground">Esta campanha não tem {campaign.childLabel.toLowerCase()} no período.</p>

@@ -1,5 +1,6 @@
 import { KpiStrip } from "@/components/domain/kpi-strip"
 import { formatCommerce } from "@/features/commerce/format-commerce"
+import { goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { commerceMetricMeta, commerceValue, type CommerceMetric, type CommerceTotals } from "@/mocks/commerce"
 
 type Delta = { delta: string; tone: "good" | "bad" | "neutral" }
@@ -25,17 +26,12 @@ export function CommerceStrip({
         const meta = commerceMetricMeta[m]
         const v = commerceValue(totals, m)
         const d = deltas?.[m]
+        // Mesma regra e mesmo vocabulário de Metas e do Início (`src/lib/goal-status`).
+        const status = meta.goal === undefined || empty || filtered ? undefined : goalStatus(v, meta.goal, meta.higherIsBetter)
         const goal =
-          meta.goal === undefined || empty || filtered
+          meta.goal === undefined || status === undefined
             ? undefined
-            : {
-                label: `meta ${formatCommerce(m, meta.goal)}`,
-                status: (meta.higherIsBetter ? v >= meta.goal : v <= meta.goal)
-                  ? ("on-track" as const)
-                  : v >= meta.goal * 0.95
-                    ? ("at-risk" as const)
-                    : ("below" as const),
-              }
+            : { label: `meta ${formatCommerce(m, meta.goal)}`, status, statusLabel: goalStatusLabel(status, meta.higherIsBetter, false) }
         return {
           id: m,
           label: meta.label,
