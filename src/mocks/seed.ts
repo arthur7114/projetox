@@ -61,9 +61,12 @@ export const period = {
   dataUntil: "19 Set",
 }
 
-// Uma frase executiva gerada (mock) a partir de KPIs vs meta + itens em atenção.
-export const summary =
-  "Receita cresce e ROAS está na meta. 3 pontos precisam de atenção hoje; CPL segue acima da meta."
+// Frase executiva (mock) derivada dos KPIs vs meta + fila de atenção viva.
+// Nunca fixar o número aqui: a Home passa a contagem da triagem e a frase acompanha.
+export const summaryFor = (needsAction: number) =>
+  needsAction === 0
+    ? "Receita cresce e ROAS está na meta. Nada precisa de atenção hoje."
+    : `Receita cresce e ROAS está na meta. ${needsAction} ${needsAction === 1 ? "ponto precisa" : "pontos precisam"} de atenção hoje; CPL segue acima da meta.`
 
 export const kpis: Kpi[] = [
   { id: "revenue", domain: "commerce", label: "Revenue", value: "R$ 180.000", delta: "+12%", deltaTone: "good", goal: { label: "meta R$ 200.000", status: "on-track" }, to: "/commerce" },

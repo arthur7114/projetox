@@ -7,7 +7,7 @@ import { Opportunities } from "@/features/home/components/opportunities"
 import { PerformanceTrend } from "@/features/home/components/performance-trend"
 import { WhatChanged } from "@/features/home/components/what-changed"
 import { toAttentionItem, toOpportunity } from "@/mocks/seed"
-import { changes, kpis, period, summary, trend } from "@/mocks/seed"
+import { changes, kpis, period, summaryFor, trend } from "@/mocks/seed"
 
 const kpiContext = kpis.map((k) => `${k.label} ${k.value} (${k.delta}${k.goal ? ` · ${k.goal.label}` : ""})`)
 
@@ -25,7 +25,7 @@ export function HomeScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Home</h1>
-        <p className="max-w-[60ch] text-sm text-muted-foreground">{summary}</p>
+        <p className="max-w-[60ch] text-sm text-muted-foreground">{summaryFor(attention.total)}</p>
       </header>
 
       <KpiStrip kpis={kpis} />

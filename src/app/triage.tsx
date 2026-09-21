@@ -7,6 +7,8 @@ import { items as seed, type IntelligenceItem, type ItemStatus } from "@/mocks/i
 export function TriageProvider({ children }: { children: ReactNode }) {
   const [statuses, setStatuses] = useState<Record<string, ItemStatus>>(() => Object.fromEntries(seed.map((i) => [i.id, i.status])))
   const [lastChange, setLastChange] = useState<TriageChange | null>(null)
+  // O produto promete "nada executa, mas tudo fica registrado": o registro não pode morrer ao navegar.
+  const [records, setRecords] = useState<Record<string, { at: string; text: string }[]>>({})
 
   const statusOf = useCallback((id: string) => statuses[id] ?? "open", [statuses])
 
@@ -30,11 +32,16 @@ export function TriageProvider({ children }: { children: ReactNode }) {
 
   const clearLastChange = useCallback(() => setLastChange(null), [])
 
+  const recordsOf = useCallback((id: string) => records[id] ?? [], [records])
+  const addRecord = useCallback((id: string, text: string) => {
+    setRecords((m) => ({ ...m, [id]: [{ at: "hoje", text }, ...(m[id] ?? [])] }))
+  }, [])
+
   const openItems = useMemo(() => seed.filter((i) => (statuses[i.id] ?? "open") === "open"), [statuses])
 
   const value = useMemo(
-    () => ({ statusOf, setStatus, lastChange, undoLast, clearLastChange, openItems }),
-    [statusOf, setStatus, lastChange, undoLast, clearLastChange, openItems]
+    () => ({ statusOf, setStatus, lastChange, undoLast, clearLastChange, openItems, recordsOf, addRecord }),
+    [statusOf, setStatus, lastChange, undoLast, clearLastChange, openItems, recordsOf, addRecord]
   )
   return <TriageContext.Provider value={value}>{children}</TriageContext.Provider>
 }

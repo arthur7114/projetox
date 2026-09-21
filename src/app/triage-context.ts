@@ -18,6 +18,9 @@ export type TriageValue = {
   clearLastChange: () => void
   /** Itens abertos segundo a triagem atual (a Home consome isto). */
   openItems: IntelligenceItem[]
+  /** Decisões registradas por item (Action Preview, ignorar, snooze, resolver). */
+  recordsOf: (id: string) => { at: string; text: string }[]
+  addRecord: (id: string, text: string) => void
 }
 
 export const TriageContext = createContext<TriageValue | null>(null)
