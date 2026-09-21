@@ -34,7 +34,7 @@ export function PerformanceScreen() {
   useAskScreenContext("Desempenho", [
     `Dimension: ${DIMENSION_LABEL[state.dimension]}`,
     `Plataforma: ${platformLabel}`,
-    `Metrics: ${state.metrics.map((m) => metricMeta[m].label).join(" · ")}`,
+    `Métricas: ${state.metrics.map((m) => metricMeta[m].label).join(" · ")}`,
     ...(state.attentionOnly ? ["Filter: só com item de Intelligence"] : []),
     ...(state.preset !== "custom" ? [`Visão: ${PRESETS[state.preset].label}`] : []),
   ])

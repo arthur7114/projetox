@@ -27,9 +27,9 @@ export function CampaignDetailScreen() {
   const deltas = useMemo(() => (campaign ? (deltasFromSeries(points) ?? campaignDeltas(campaign)) : undefined), [campaign, points])
 
   useAskScreenContext(
-    "Performance",
+    "Desempenho",
     campaign
-      ? [`Campanha: ${campaign.name}`, `Plataforma: ${campaign.platform}`, "Métricas: CPL · ROAS · Investimento · Conversões", `${insights.length} insight${insights.length === 1 ? "" : "s"} ativo${insights.length === 1 ? "" : "s"}`]
+      ? [`Campanha: ${campaign.name}`, `Plataforma: ${campaign.platform}`, "Métricas: CPL · ROAS · Investimento · Conversões", `${insights.length} achado${insights.length === 1 ? "" : "s"} ativo${insights.length === 1 ? "" : "s"}`]
       : ["Campanha: não encontrada"]
   )
 

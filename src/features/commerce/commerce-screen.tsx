@@ -78,9 +78,9 @@ export function CommerceScreen() {
   useAskScreenContext("Loja", [
     `Dimensão: ${COMMERCE_DIMENSION_LABEL[s.dimension]}`,
     `Store: ${store.name} · ${store.connections.join(" · ")}`,
-    `Metrics: ${s.metrics.map((m) => commerceMetricMeta[m].label).join(" · ")}`,
+    `Métricas: ${s.metrics.map((m) => commerceMetricMeta[m].label).join(" · ")}`,
     ...(activeFilters ? [`Filter: ${filterParts.join(" · ")}`] : []),
-    ...(s.preset !== "custom" ? [`Preset: ${PRESETS[s.preset].label}`] : []),
+    ...(s.preset !== "custom" ? [`Visão: ${PRESETS[s.preset].label}`] : []),
   ])
 
   return (

@@ -25,7 +25,7 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 - Company = unidade de contexto (metas · conexões Growth + Commerce · contexto de negócio). Workspace pode ter várias companies.
 - Fluxos: Home → Insight → Investigate (Performance/Commerce) → Ask AI → Recomendação → Action Preview / Agent / Report. Módulos funcionam sozinhos (entrada direta em Learn, Agents, Reports).
 - Ask AI é ação global persistente no header, painel lateral não-modal com contexto pinned; não é rota (PD-002 · PD-012).
-- Português (pt-BR); termos de produto em inglês quando são o nome da coisa (Home, Performance, Intelligence, Agents, Goals).
+- Português (pt-BR) em **todo** texto visível da interface (PD-023). Exceção só para marca de terceiro (Meta Ads · Google Ads · GA4 · Shopify · Nuvemshop · WhatsApp), a marca do produto (Growth Co.) e sigla que é o nome da coisa no mercado (ROAS · CPL · CPM · CTR · UTM · SKU). Glossário completo em `docs/product/decisions.md` › PD-023.
 
 ## Capabilities and Constraints
 
