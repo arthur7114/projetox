@@ -1,5 +1,5 @@
 import { Maximize2, Minimize2, Sparkles, X } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import { useAskContext } from "@/components/shell/ask-context"
 import { AskThread, ContextChips } from "@/components/shell/ask-thread"
@@ -13,6 +13,20 @@ export function AskPanel({ company, period }: { company: string; period: string 
   const { open, setOpen, expanded, setExpanded } = useAskContext()
   const [messages, setMessages] = useState<Message[]>([])
   const [activeThread, setActiveThread] = useState<string | null>(null)
+  const panelRef = useRef<HTMLElement>(null)
+  const returnTo = useRef<HTMLElement | null>(null)
+
+  // Abrir move o foco para dentro do painel e guarda quem abriu; fechar devolve o foco a essa origem.
+  useEffect(() => {
+    if (open && !expanded) {
+      if (!returnTo.current) returnTo.current = document.activeElement as HTMLElement | null
+      panelRef.current?.querySelector<HTMLElement>("input, button")?.focus()
+    }
+    if (!open) {
+      returnTo.current?.focus?.()
+      returnTo.current = null
+    }
+  }, [open, expanded])
 
   if (!open) return null
 
@@ -31,12 +45,12 @@ export function AskPanel({ company, period }: { company: string; period: string 
             <SheetTitle className="flex items-center gap-2 text-base"><Sparkles className="size-4" />Ask AI</SheetTitle>
             <SheetDescription className="sr-only">Conversa completa com o Ask AI.</SheetDescription>
             <div className="flex items-center gap-1">
-              <Button variant="ghost" size="sm" onClick={() => setExpanded(false)} aria-label="Collapse"><Minimize2 data-icon="inline-start" />Collapse</Button>
+              <Button variant="ghost" size="sm" onClick={() => setExpanded(false)}><Minimize2 data-icon="inline-start" />Recolher</Button>
               <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar"><X /></Button>
             </div>
           </div>
-          <div className="grid min-h-0 flex-1 grid-cols-[220px_minmax(0,1fr)]">
-            <aside className="flex flex-col gap-1 border-r p-3" aria-label="Conversas">
+          <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)]">
+            <aside className="hidden flex-col gap-1 border-r p-3 sm:flex" aria-label="Conversas">
               <span className="px-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Conversas · {company}</span>
               <button type="button" onClick={() => { setActiveThread(null); setMessages([]) }} className={cn("rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted", activeThread === null && "bg-muted font-medium")}>+ nova</button>
               {savedThreads.map((t) => (
@@ -54,12 +68,25 @@ export function AskPanel({ company, period }: { company: string; period: string 
   }
 
   return (
-    <aside className="fixed inset-y-0 right-0 z-30 flex w-[360px] flex-col border-l bg-popover text-popover-foreground shadow-xl" role="complementary" aria-label="Ask AI" data-slot="ask-panel">
+    <aside
+      ref={panelRef}
+      className="fixed inset-y-0 right-0 z-30 flex w-full max-w-[360px] flex-col border-l bg-popover text-popover-foreground shadow-xl"
+      role="complementary"
+      aria-label="Ask AI"
+      data-slot="ask-panel"
+      onKeyDown={(e) => {
+        // Painel não-modal: Esc fecha e devolve o foco a quem abriu.
+        if (e.key === "Escape") {
+          e.stopPropagation()
+          setOpen(false)
+        }
+      }}
+    >
       <div className="flex items-center justify-between border-b px-4 py-3">
         <span className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4" />Ask AI</span>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={() => setExpanded(true)} aria-label="Expand"><Maximize2 data-icon="inline-start" />Expand</Button>
-          <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar"><X /></Button>
+          <Button variant="ghost" size="sm" onClick={() => setExpanded(true)}><Maximize2 data-icon="inline-start" />Expandir</Button>
+          <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar Ask AI"><X /></Button>
         </div>
       </div>
       <AskThread company={company} period={period} messages={messages} onMessages={setMessages} />
