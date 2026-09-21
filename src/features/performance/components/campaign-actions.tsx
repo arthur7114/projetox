@@ -11,7 +11,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { agents } from "@/mocks/agents"
+import { agentQuery, agents } from "@/mocks/agents"
 import type { Campaign } from "@/mocks/performance"
 
 // Ações contextuais da campanha: Ask AI · Agent (Creative · Landing) · Report · More (ações assistidas, ainda indisponíveis).
@@ -35,7 +35,7 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
           {agents
             .filter((a) => a.id === "creative" || a.id === "landing")
             .map((a) => (
-              <DropdownMenuItem key={a.id} onClick={() => navigate(`/agents/${a.id}?campaign=${campaign.id}`)}>
+              <DropdownMenuItem key={a.id} onClick={() => navigate(`/agents/${a.id}${agentQuery(a.id, { campaign }) ? `?${agentQuery(a.id, { campaign })}` : ""}`)}>
                 {a.shortName}
               </DropdownMenuItem>
             ))}

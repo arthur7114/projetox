@@ -1,9 +1,10 @@
 import { ArrowRight, Waypoints } from "lucide-react"
 import { Link } from "react-router"
 
+import { useRuns } from "@/app/use-runs"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Separator } from "@/components/ui/separator"
-import { agents, recentRuns } from "@/mocks/agents"
+import { agents } from "@/mocks/agents"
 
 // Onde cada capacidade é invocada de verdade (PD-018): o Hub é índice, então essas entradas são links.
 const ENTRY_LINKS: Record<string, { label: string; to: string }> = {
@@ -19,6 +20,7 @@ const ENTRY_LINKS: Record<string, { label: string; to: string }> = {
 // 06 Agents Hub (screen-contracts.md › 06 · PD-005 · PD-018): acesso secundário; a entrada principal é contextual.
 // O trabalho do índice é devolver o usuário ao ponto do problema, por isso "usado em" são links reais.
 export function AgentsScreen() {
+  const { runs: recentRuns } = useRuns()
   useAskScreenContext("Agents", [`${agents.length} capacidades`, `${recentRuns.length} execuções recentes`])
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">

@@ -1,9 +1,10 @@
 import { ArrowRight, ChevronRight, Download, FilePlus2, Save, Waypoints } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
+import { useRuns } from "@/app/use-runs"
 import { EvidenceLine } from "@/components/domain/evidence-line"
-import { useAskScreenContext } from "@/components/shell/ask-context"
+import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -11,9 +12,12 @@ import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import { RUN_STEPS, findAgent, runAgent, type RunOutput } from "@/mocks/agents"
 import { products } from "@/mocks/commerce"
+import { companyContext } from "@/mocks/misc"
 import { campaigns } from "@/mocks/performance"
 
-const COMPANY_CHIPS = ["Acme", "Vestuário · D2C", "Objetivo: crescer receita com ROAS ≥ 4,0x", "Canais: Meta · Google · Shopify"]
+// O contexto da company é o mesmo registro que Settings › Company Context mostra e edita: antes
+// estes chips eram literais escritos à mão e contradiziam o registro (critique 06.1 · 2026-09-21).
+const COMPANY_CHIPS = [companyContext.name, companyContext.segment, `Objetivo: ${companyContext.objectives[0]}`, `Canais: ${companyContext.channels.join(" · ")}`]
 
 // 06.1 Agent Run (screen-contracts.md › 06.1 · PD-016 · PD-018). Mock: output roteirizado após status operacional.
 export function AgentRunScreen() {
@@ -28,95 +32,304 @@ function AgentRunInner() {
   const [params] = useSearchParams()
   const agent = findAgent(agentId)
   const navigate = useNavigate()
+  const { addRun, lastSaved, clearLastSaved } = useRuns()
+  const { header } = useAskContext()
   const entityInput = agent?.inputs.find((i) => i.kind === "entity")
   const entityKey = entityInput?.key ?? ""
+  const outputRef = useRef<HTMLHeadingElement>(null)
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  // O param só vale se for do tipo que esta capacidade pede. Antes, `?campaign=` num agente de
+  // produto preenchia o Select com um valor fora da lista e gerava link para uma rota inexistente.
   const initialEntity = useMemo(() => {
-    const c = params.get("campaign"), p = params.get("product")
-    if (c) return campaigns.find((x) => x.id === c)?.name ?? ""
-    if (p) return products.find((x) => x.id === p)?.name ?? ""
-    return ""
-  }, [params])
-  const [values, setValues] = useState<Record<string, string>>(() => ({ ...(entityKey && initialEntity ? { [entityKey]: initialEntity } : {}), goal: agent?.inputs.find((i) => i.kind === "select")?.options?.[0] ?? "", channel: agent?.inputs.find((i) => i.key === "channel")?.options?.[0] ?? "", convention: agent?.inputs.find((i) => i.key === "convention")?.options?.[0] ?? "" }))
+    if (!entityInput) return ""
+    if (entityInput.entity === "campaign") return campaigns.find((x) => x.id === params.get("campaign"))?.name ?? ""
+    return products.find((x) => x.id === params.get("product"))?.name ?? ""
+  }, [params, entityInput])
+  const paramIgnored = useMemo(() => {
+    if (!entityInput) return false
+    const other = entityInput.entity === "campaign" ? params.get("product") : params.get("campaign")
+    return !!other && !initialEntity
+  }, [params, entityInput, initialEntity])
+
+  const [values, setValues] = useState<Record<string, string>>(() => ({
+    ...(entityKey && initialEntity ? { [entityKey]: initialEntity } : {}),
+    goal: agent?.inputs.find((i) => i.kind === "select")?.options?.[0] ?? "",
+    channel: agent?.inputs.find((i) => i.key === "channel")?.options?.[0] ?? "",
+    convention: agent?.inputs.find((i) => i.key === "convention")?.options?.[0] ?? "",
+  }))
   const [status, setStatus] = useState<string | null>(null)
   const [output, setOutput] = useState<RunOutput | null>(null)
   const [saved, setSaved] = useState(false)
   const [refine, setRefine] = useState("")
-  useAskScreenContext("Agents", agent ? [`Agent: ${agent.name}`, ...(values[entityKey] ? [`Entity: ${values[entityKey]}`] : [])] : ["Agent: não encontrado"])
+  useAskScreenContext(
+    "Agents",
+    agent
+      ? [`Agent: ${agent.name}`, ...(values[entityKey] ? [`${entityInput?.entity === "campaign" ? "Campaign" : "Product"}: ${values[entityKey]}`] : []), ...(values.goal ? [`Objetivo: ${values.goal}`] : [])]
+      : ["Agent: não encontrado"]
+  )
 
-  if (!agent) return <div className="mx-auto flex w-full max-w-6xl flex-col gap-2"><h1 className="text-2xl font-semibold tracking-tight">Agente não encontrado</h1><Link to="/agents" className="text-sm font-medium underline">Voltar ao Hub</Link></div>
+  if (!agent)
+    return (
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Agente não encontrado</h1>
+        <Link to="/agents" className="text-sm font-medium underline">
+          Voltar ao Hub
+        </Link>
+      </div>
+    )
 
-  const run = () => {
+  const missingEntity = !!entityInput && !entityInput.optional && !values[entityKey]
+
+  const run = (extra?: string) => {
     if (status) return
-    setSaved(false); setOutput(null); let i = 0; setStatus(RUN_STEPS[0])
-    const t = setInterval(() => { i += 1; if (i < RUN_STEPS.length) setStatus(RUN_STEPS[i]); else { clearInterval(t); setStatus(null); setOutput(runAgent(agent, values)) } }, 350)
+    const next = { ...values, refino: extra ?? "" }
+    setSaved(false)
+    setOutput(null)
+    let i = 0
+    setStatus(RUN_STEPS[0])
+    if (timer.current) clearInterval(timer.current)
+    timer.current = setInterval(() => {
+      i += 1
+      if (i < RUN_STEPS.length) return setStatus(RUN_STEPS[i])
+      if (timer.current) clearInterval(timer.current)
+      setStatus(null)
+      // `next` explícito: chamar run() logo depois de setValues lia o estado anterior e o refino
+      // nem chegava ao gerador (critique 06.1 · 2026-09-21).
+      setOutput(runAgent(agent, next, header.period))
+      // O resultado nasce fora da tela no layout empilhado; mover o foco também o anuncia.
+      requestAnimationFrame(() => outputRef.current?.focus())
+    }, 350)
   }
+
   const entityOptions = entityInput?.entity === "campaign" ? campaigns.map((c) => c.name) : products.map((p) => p.name)
-  const entityTo = entityInput?.entity === "campaign" ? `/performance/campaigns/${campaigns.find((c) => c.name === values[entityKey])?.id ?? ""}` : `/commerce/products/${products.find((p) => p.name === values[entityKey])?.id ?? ""}`
+  const selected = values[entityKey]
+  const entityTo =
+    entityInput?.entity === "campaign"
+      ? campaigns.find((c) => c.name === selected)?.id && `/performance/campaigns/${campaigns.find((c) => c.name === selected)!.id}`
+      : products.find((p) => p.name === selected)?.id && `/commerce/products/${products.find((p) => p.name === selected)!.id}`
+
+  const exportMd = () => {
+    if (!output) return
+    const md = [
+      `# ${agent.name}${output.entity ? ` · ${output.entity}` : ""}`,
+      `Fontes: ${output.sources}`,
+      "",
+      `**Dado.** ${output.evidence.dado}`,
+      output.evidence.interpretacao && `**Interpretação (IA).** ${output.evidence.interpretacao}`,
+      output.evidence.hipotese && `**Hipótese (IA).** ${output.evidence.hipotese}`,
+      "",
+      ...output.sections.map((s) => `## ${s.title}\n${s.items.map((i) => `- ${i}`).join("\n")}`),
+    ]
+      .filter(Boolean)
+      .join("\n")
+    const url = URL.createObjectURL(new Blob([md], { type: "text/markdown" }))
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `${agent.id}${output.entity ? `-${output.entity.toLowerCase().replace(/\s+/g, "-")}` : ""}.md`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const save = () => {
+    if (!output) return
+    addRun({ agent: agent.id, entity: output.entity ?? agent.shortName, query: selected && entityInput ? `${entityInput.entity}=${entityInput.entity === "campaign" ? campaigns.find((c) => c.name === selected)?.id : products.find((p) => p.name === selected)?.id}` : "", summary: output.sections[0]?.items[0] ?? output.evidence.dado })
+    setSaved(true)
+    setTimeout(clearLastSaved, 4000)
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground"><Link to="/agents" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">Agents</Link><ChevronRight aria-hidden className="size-3" /><span aria-current="page" className="text-foreground">{agent.name}</span></nav>
-        <div className="flex items-center gap-3"><Waypoints aria-hidden className="size-5 text-muted-foreground" /><h1 className="text-2xl font-semibold tracking-tight">{agent.name}</h1></div>
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Link to="/agents" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            Agents
+          </Link>
+          <ChevronRight aria-hidden className="size-3" />
+          <span aria-current="page" className="text-foreground">
+            {agent.name}
+          </span>
+        </nav>
+        <div className="flex items-center gap-3">
+          <Waypoints aria-hidden className="size-5 text-muted-foreground" />
+          <h1 className="text-2xl font-semibold tracking-tight">{agent.name}</h1>
+        </div>
         <p className="max-w-[70ch] text-sm text-muted-foreground">{agent.description}</p>
       </header>
       <Separator />
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
-        <section aria-labelledby="inputs" className="flex min-w-0 flex-col gap-4 lg:col-span-4">
-          <h2 id="inputs" className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Inputs</h2>
-          <div className="flex flex-col gap-1.5"><span className="text-xs text-muted-foreground">Contexto da company</span><ul className="flex flex-wrap gap-1">{COMPANY_CHIPS.map((c) => <li key={c} className="rounded-md border px-1.5 py-0.5 text-[11px] text-muted-foreground">{c}</li>)}</ul></div>
-          {agent.inputs.map((inp) => (
-            <label key={inp.key} className="flex flex-col gap-1.5 text-sm">
-              <span className="text-xs text-muted-foreground">{inp.label}</span>
-              {inp.kind === "entity" && (
-                <Select value={values[inp.key] ?? ""} onValueChange={(v) => setValues((x) => ({ ...x, [inp.key]: String(v ?? "") }))}>
-                  <SelectTrigger aria-label={inp.label} className="w-full"><SelectValue placeholder={`Selecionar ${inp.label.toLowerCase()}`} /></SelectTrigger>
-                  <SelectContent>{entityOptions.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                </Select>
-              )}
-              {inp.kind === "select" && (
-                <Select value={values[inp.key] ?? ""} onValueChange={(v) => setValues((x) => ({ ...x, [inp.key]: String(v ?? "") }))}>
-                  <SelectTrigger aria-label={inp.label} className="w-full"><SelectValue /></SelectTrigger>
-                  <SelectContent>{inp.options?.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}</SelectContent>
-                </Select>
-              )}
-              {inp.kind === "text" && <Textarea value={values[inp.key] ?? ""} onChange={(e) => setValues((x) => ({ ...x, [inp.key]: e.target.value }))} placeholder={inp.placeholder} rows={3} aria-label={inp.label} />}
-            </label>
-          ))}
-          <Button onClick={run} disabled={!!status || (!!entityInput && !values[entityKey])}>{output ? "Gerar de novo" : "Gerar"}</Button>
-          {entityInput && !values[entityKey] && <p className="text-xs text-muted-foreground">Selecione {entityInput.label.toLowerCase()} para gerar.</p>}
-        </section>
-        <section aria-labelledby="output" className="flex min-h-64 min-w-0 flex-col gap-4 lg:col-span-8">
-          <div className="flex items-baseline justify-between"><h2 id="output" className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Output</h2>{output && <span className="text-xs text-muted-foreground">fontes: {output.sources}</span>}</div>
-          {!output && !status && <p className="rounded-xl bg-muted/40 px-5 py-8 text-center text-sm text-muted-foreground">O output aparece aqui: evidência primeiro, depois {agent.outputSections.join(" · ").toLowerCase()}.</p>}
-          {status && <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status" data-slot="status"><span aria-hidden className="inline-block size-1.5 animate-pulse rounded-full bg-foreground" />{status}</p>}
-          {output && (
-            <div className="flex flex-col gap-5" data-slot="agent-output">
-              <div className="flex flex-col gap-1.5 rounded-xl bg-muted/40 px-5 py-4">
-                <EvidenceLine layer="dado" strong>{output.evidence.dado}</EvidenceLine>
-                {output.evidence.interpretacao && <EvidenceLine layer="interpretacao">{output.evidence.interpretacao}</EvidenceLine>}
-                {output.evidence.hipotese && <EvidenceLine layer="hipotese">{output.evidence.hipotese}</EvidenceLine>}
-              </div>
-              <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
-                {output.sections.map((s) => (
-                  <div key={s.title} className="flex flex-col gap-1.5"><h3 className="text-sm font-semibold tracking-tight">{s.title}</h3><ul className="flex flex-col gap-1 text-sm text-foreground/85">{s.items.map((it) => <li key={it} className="flex gap-2"><span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />{it}</li>)}</ul></div>
+
+      {/* Status da execução e confirmação de gravação: sem isto o resultado chegava em silêncio. */}
+      <p aria-live="polite" className="sr-only">
+        {status ?? (lastSaved && saved ? lastSaved : output ? `Output pronto · ${output.sections.length} seções` : "")}
+      </p>
+
+      {/* O split acompanha a largura útil, que muda com a sidebar e com o painel do Ask AI. */}
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-8 @4xl:grid-cols-12 @4xl:gap-10">
+          <section aria-labelledby="inputs" className="flex min-w-0 flex-col gap-4 @4xl:col-span-4">
+            <h2 id="inputs" className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+              Inputs
+            </h2>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-xs text-muted-foreground">
+                Contexto da company ·{" "}
+                <Link to="/settings" className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  editar
+                </Link>
+              </span>
+              <ul className="flex flex-wrap gap-1">
+                {COMPANY_CHIPS.map((c) => (
+                  <li key={c} className="rounded-md border px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                    {c}
+                  </li>
                 ))}
-              </div>
-              <Separator />
-              <form className="flex items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (refine.trim()) { setValues((v) => ({ ...v, notes: `${v.notes ?? ""}\n${refine}`.trim() })); setRefine(""); run() } }}>
-                <Input value={refine} onChange={(e) => setRefine(e.target.value)} placeholder="Refinar: ex. 'foque em vídeo' ou 'tom mais formal'" aria-label="Refinar" disabled={!!status} />
-                <Button type="submit" variant="outline" size="sm" disabled={!refine.trim() || !!status}>Refinar</Button>
-              </form>
-              <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Ações do output">
-                <Button size="sm" variant={saved ? "secondary" : "default"} onClick={() => setSaved(true)} disabled={saved}><Save data-icon="inline-start" />{saved ? "Salvo" : "Salvar"}</Button>
-                <Button size="sm" variant="outline" onClick={() => setSaved(true)}><Download data-icon="inline-start" />Exportar</Button>
-                <Button size="sm" variant="ghost" onClick={() => navigate("/reports")}><FilePlus2 data-icon="inline-start" />Report</Button>
-                {values[entityKey] && <Link to={entityTo} className="ml-auto inline-flex items-center gap-1 text-xs font-medium hover:underline">Abrir {values[entityKey]}<ArrowRight aria-hidden className="size-3" /></Link>}
-              </div>
-              {saved && <p className="text-xs text-muted-foreground">Salvo nas execuções recentes (mock).</p>}
+              </ul>
             </div>
-          )}
-        </section>
+            {paramIgnored && (
+              <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                A entidade que veio no link não é do tipo que esta capacidade analisa. Escolha {entityInput?.label.toLowerCase()} abaixo.
+              </p>
+            )}
+            {agent.inputs.map((inp) => (
+              <label key={inp.key} className="flex flex-col gap-1.5 text-sm">
+                <span className="text-xs text-muted-foreground">
+                  {inp.label}
+                  {inp.optional && " · opcional"}
+                </span>
+                {inp.kind === "entity" && (
+                  <Select value={values[inp.key] ?? ""} onValueChange={(v) => setValues((x) => ({ ...x, [inp.key]: String(v ?? "") }))}>
+                    <SelectTrigger aria-label={inp.label} className="w-full">
+                      <SelectValue placeholder={`Selecionar ${inp.label.toLowerCase()}`} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {entityOptions.map((o) => (
+                        <SelectItem key={o} value={o}>
+                          {o}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                {inp.kind === "select" && (
+                  <Select value={values[inp.key] ?? ""} onValueChange={(v) => setValues((x) => ({ ...x, [inp.key]: String(v ?? "") }))}>
+                    <SelectTrigger aria-label={inp.label} className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {inp.options?.map((o) => (
+                        <SelectItem key={o} value={o}>
+                          {o}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                {inp.kind === "text" && (
+                  <Textarea value={values[inp.key] ?? ""} onChange={(e) => setValues((x) => ({ ...x, [inp.key]: e.target.value }))} placeholder={inp.placeholder} rows={3} aria-label={inp.label} />
+                )}
+              </label>
+            ))}
+            {/* Mantido habilitado durante a execução: desabilitar o botão sob o foco jogava o foco no body. */}
+            <Button onClick={() => !status && !missingEntity && run()} aria-disabled={!!status || missingEntity} aria-busy={!!status} className={status || missingEntity ? "opacity-50" : undefined}>
+              {status ? "Gerando…" : output ? "Gerar de novo" : "Gerar"}
+            </Button>
+            {missingEntity && <p className="text-xs text-muted-foreground">Selecione {entityInput?.label.toLowerCase()} para gerar.</p>}
+          </section>
+
+          <section aria-labelledby="output" className="flex min-h-64 min-w-0 flex-col gap-4 @4xl:col-span-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h2 id="output" ref={outputRef} tabIndex={-1} className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase outline-none">
+                Output · gerado por IA a partir das fontes
+              </h2>
+              {output && <span className="text-xs text-muted-foreground">fontes: {output.sources}</span>}
+            </div>
+            {!output && !status && (
+              <p className="rounded-xl bg-muted/40 px-5 py-8 text-center text-sm text-muted-foreground">
+                O output aparece aqui: evidência primeiro, depois {agent.outputSections.join(" · ").toLowerCase()}.
+              </p>
+            )}
+            {status && (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground" data-slot="status">
+                <span aria-hidden className="inline-block size-1.5 animate-pulse rounded-full bg-foreground" />
+                {status}
+              </p>
+            )}
+            {output && (
+              <div className="flex flex-col gap-5" data-slot="agent-output">
+                <div className="flex flex-col gap-1.5 rounded-xl bg-muted/40 px-5 py-4">
+                  <EvidenceLine layer="dado" strong>
+                    {output.evidence.dado}
+                  </EvidenceLine>
+                  {output.evidence.interpretacao && <EvidenceLine layer="interpretacao">{output.evidence.interpretacao}</EvidenceLine>}
+                  {output.evidence.hipotese && <EvidenceLine layer="hipotese">{output.evidence.hipotese}</EvidenceLine>}
+                  {/* Dado é medido; interpretação e hipótese são do modelo — mesma atribuição de 04.1. */}
+                  <p className="pt-1 text-[11px] text-muted-foreground">dado medido nas fontes · interpretação e hipótese por IA</p>
+                </div>
+                {output.ajuste && <p className="text-xs text-muted-foreground">Ajuste pedido: {output.ajuste}</p>}
+                <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+                  {output.sections.map((s) => (
+                    <div key={s.title} className="flex flex-col gap-1.5">
+                      <h3 className="text-sm font-semibold tracking-tight">{s.title}</h3>
+                      <ul className="flex flex-col gap-1 text-sm text-foreground/85">
+                        {s.items.map((it) => (
+                          <li key={it} className="flex gap-2">
+                            <span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />
+                            {it}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+                <Separator />
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(e) => {
+                    e.preventDefault()
+                    const t = refine.trim()
+                    if (!t) return
+                    setRefine("")
+                    run(t)
+                  }}
+                >
+                  <Input value={refine} onChange={(e) => setRefine(e.target.value)} placeholder="Refinar: ex. 'foque em vídeo' ou 'tom mais formal'" aria-label="Instrução de refino" disabled={!!status} />
+                  <Button type="submit" variant="outline" size="sm" disabled={!refine.trim() || !!status}>
+                    Refinar
+                  </Button>
+                </form>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button size="sm" variant={saved ? "secondary" : "default"} onClick={save} disabled={saved}>
+                    <Save data-icon="inline-start" />
+                    {saved ? "Salvo" : "Salvar"}
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={exportMd}>
+                    <Download data-icon="inline-start" />
+                    Exportar .md
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => navigate("/reports")}>
+                    <FilePlus2 data-icon="inline-start" />
+                    Report
+                  </Button>
+                  {entityTo && (
+                    <Link to={entityTo} className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                      Abrir {selected}
+                      <ArrowRight aria-hidden className="size-3" />
+                    </Link>
+                  )}
+                </div>
+                {saved && (
+                  <p className="text-xs text-muted-foreground">
+                    Salvo em{" "}
+                    <Link to="/agents" className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      execuções recentes
+                    </Link>
+                    .
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+        </div>
       </div>
     </div>
   )

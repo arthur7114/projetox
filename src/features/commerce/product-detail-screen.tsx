@@ -13,7 +13,7 @@ import { IntelligenceRail } from "@/features/performance/components/intelligence
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { aggregateProducts, campaignsForProduct, commerceDeltasFromSeries, commerceSeries, findProduct, period, storeCvr, storeFunnelRates, type CommerceMetric } from "@/mocks/commerce"
-import { agents } from "@/mocks/agents"
+import { agentQuery, agents } from "@/mocks/agents"
 import { items as intel } from "@/mocks/intelligence"
 
 const CHART: CommerceMetric[] = ["sessions", "orders", "cvr", "revenue"]
@@ -195,7 +195,7 @@ export function ProductDetailScreen() {
                 Nenhuma campanha com tracking confiável aponta para este produto.
               </span>
             </div>
-            <Button variant="outline" size="sm" onClick={() => navigate(`/agents/tracking?product=${product.id}`)}>
+            <Button variant="outline" size="sm" onClick={() => navigate(`/agents/tracking${agentQuery("tracking", { product }) ? `?${agentQuery("tracking", { product })}` : ""}`)}>
               Melhorar tracking
             </Button>
           </div>
@@ -220,7 +220,7 @@ export function ProductDetailScreen() {
             {agents
               .filter((a) => a.id === "landing" || a.id === "content")
               .map((a) => (
-                <DropdownMenuItem key={a.id} onClick={() => navigate(`/agents/${a.id}?product=${product.id}`)}>
+                <DropdownMenuItem key={a.id} onClick={() => navigate(`/agents/${a.id}${agentQuery(a.id, { product }) ? `?${agentQuery(a.id, { product })}` : ""}`)}>
                   {a.shortName}
                 </DropdownMenuItem>
               ))}

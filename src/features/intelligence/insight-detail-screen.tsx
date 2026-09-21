@@ -11,6 +11,8 @@ import { Separator } from "@/components/ui/separator"
 import { ActionPreview } from "@/features/intelligence/components/action-preview"
 import { DetectionBlock } from "@/features/intelligence/components/detection-block"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
+import { agentQuery, type AgentId } from "@/mocks/agents"
+import { campaigns } from "@/mocks/performance"
 import { TYPE_LABEL, findItem, type ItemStatus } from "@/mocks/intelligence"
 
 const STATUS_LABEL: Record<ItemStatus, string> = { open: "Aberto", seen: "Visto", snoozed: "Adiado 7d", resolved: "Resolvido" }
@@ -136,7 +138,7 @@ export function InsightDetailScreen() {
             Ask AI
           </Button>
           {item.actions.agent && (
-            <Button variant="outline" size="sm" onClick={() => navigate(`/agents/${item.actions.agent!.capability}?${item.entity.kind === "product" ? "product" : "campaign"}=${item.entity.to?.split("/").pop() ?? ""}`)}>
+            <Button variant="outline" size="sm" onClick={() => { const id = item.entity.to?.split("/").pop() ?? ""; const q = agentQuery(item.actions.agent!.capability as AgentId, item.entity.kind === "product" ? { product: { id } } : { campaign: campaigns.find((c) => c.id === id) }); navigate(`/agents/${item.actions.agent!.capability}${q ? `?${q}` : ""}`) }}>
               <Waypoints data-icon="inline-start" />
               {item.actions.agent.label}
             </Button>
