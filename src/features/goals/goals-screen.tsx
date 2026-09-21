@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
-import { effectiveTarget, goalProgress, goalStatus, type GoalStatus } from "@/lib/goal-status"
+import { effectiveTarget, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
 import { cn } from "@/lib/utils"
 import { PERIOD_ELAPSED, type Goal, type GoalUnit } from "@/mocks/misc"
 import { period } from "@/mocks/seed"
@@ -21,15 +21,6 @@ const tone: Record<GoalStatus | "nodata", string> = {
   "at-risk": "bg-amber-600",
   below: "bg-destructive",
   nodata: "bg-brand-slate",
-}
-
-// O rótulo depende da direção da métrica e de ela acumular ou não: num CPL, "abaixo" seria o
-// oposto do fato, e num Revenue no dia 19 de 30 o que importa é o ritmo, não o alvo cheio (PD-014).
-const LABEL: Record<"higher" | "lower" | "higherPace" | "lowerPace", Record<GoalStatus, string>> = {
-  higher: { "on-track": "no alvo", "at-risk": "quase no alvo", below: "abaixo da meta" },
-  lower: { "on-track": "dentro do teto", "at-risk": "no limite", below: "acima do teto" },
-  higherPace: { "on-track": "no ritmo", "at-risk": "ritmo apertado", below: "abaixo do ritmo" },
-  lowerPace: { "on-track": "dentro do ritmo", "at-risk": "no limite do ritmo", below: "acima do ritmo" },
 }
 
 function fmt(v: number | null, unit: GoalUnit) {
@@ -44,9 +35,8 @@ type Row = { g: Goal; status: GoalStatus | "nodata"; label: string; progress: nu
 function rowOf(g: Goal): Row {
   if (g.current === null) return { g, status: "nodata", label: "sem dado da fonte", progress: 0 }
   const status = goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter)
-  const key = g.cumulative ? (g.higherIsBetter ? "higherPace" : "lowerPace") : g.higherIsBetter ? "higher" : "lower"
   // O progresso continua sendo do alvo cheio: o ritmo explica o status, a barra mostra o caminho.
-  return { g, status, label: LABEL[key][status], progress: goalProgress(g.current, g.target, g.higherIsBetter) }
+  return { g, status, label: goalStatusLabel(status, g.higherIsBetter, g.cumulative), progress: goalProgress(g.current, g.target, g.higherIsBetter) }
 }
 
 function Progress({ r }: { r: Row }) {
