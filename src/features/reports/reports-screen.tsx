@@ -1,83 +1,329 @@
 import { FilePlus2, FileText, Play } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
+import { useReports } from "@/app/use-reports"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
+import { Switch } from "@/components/ui/switch"
+import { buildReport } from "@/features/reports/report-body"
 import { cn } from "@/lib/utils"
-import { REPORT_SECTIONS, reportRuns, reports as seed, type Report } from "@/mocks/misc"
+import { NEXT_RUN, REPORT_SECTIONS, type Report, type ReportRun } from "@/mocks/misc"
+import { period } from "@/mocks/seed"
 
-// 08 Reports (screen-contracts.md › 08 · PD-007). Baixa profundidade: Setup e View como Dialog.
+const SCHEDULES = ["Toda segunda 08:00", "Toda sexta 18:00", "Dia 1 · 09:00", "Diária 07:00"]
+const SCOPES = ["Empresa · Set 01–30 vs anterior", "Mídia · mensal", "Loja · semanal"]
+
+/** Rótulo visível também no modo bloco: em 390px as colunas viravam texto sobre texto. */
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <span className="flex min-w-0 flex-col text-xs text-muted-foreground">
+      <span className="sm:hidden">{label}</span>
+      <span className="min-w-0 break-words">{children}</span>
+    </span>
+  )
+}
+
+// 08 Relatórios (screen-contracts.md › 08 · PD-007 · PD-016 · PD-023).
+// Lista + criação em 3 passos; a visualização é derivada do escopo e das seções do relatório.
 export function ReportsScreen() {
-  const [reports, setReports] = useState<Report[]>(seed)
+  const { reports, runs, addReport, runNow, togglePaused, isPaused, lastChange, clearLastChange } = useReports()
   const [setup, setSetup] = useState(false)
-  const [view, setView] = useState<Report | null>(null)
+  const [view, setView] = useState<{ report: Report; run?: ReportRun } | null>(null)
   const [step, setStep] = useState(0)
-  const [draft, setDraft] = useState({ name: "Novo relatório", scope: "Empresa · Set 01–30 vs anterior", sections: ["Resumo executivo", "KPIs vs meta", "O que mudou"], schedule: "Toda segunda 08:00", recipients: "" })
-  useAskScreenContext("Reports", [`${reports.length} reports ativos`])
+  const empty = { name: "", scope: SCOPES[0], sections: ["Resumo executivo", "KPIs vs meta", "O que mudou"], schedule: SCHEDULES[0], recipients: "" }
+  const [draft, setDraft] = useState(empty)
+  useAskScreenContext("Relatórios", [`${reports.length} relatórios agendados`, `${runs.length} execuções nos últimos 30 dias`])
+
+  useEffect(() => {
+    if (!lastChange) return
+    const t = setTimeout(clearLastChange, 4000)
+    return () => clearTimeout(t)
+  }, [lastChange, clearLastChange])
+
   const toggle = (s: string) => setDraft((d) => ({ ...d, sections: d.sections.includes(s) ? d.sections.filter((x) => x !== s) : [...d.sections, s] }))
+  const stepValid = step === 0 ? draft.name.trim().length > 0 : step === 1 ? draft.sections.length > 0 : /\S+@\S+\.\S+/.test(draft.recipients)
+  const openSetup = () => {
+    setDraft(empty)
+    setStep(0)
+    setSetup(true)
+  }
+  const submit = () => {
+    if (!stepValid) return
+    if (step < 2) return setStep(step + 1)
+    addReport({ name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients, format: "No app · PDF" })
+    setSetup(false)
+  }
+
+  const blocks = view ? buildReport(view.report) : []
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex items-baseline justify-between gap-4">
-        <div className="flex flex-col gap-1"><h1 className="text-2xl font-semibold tracking-tight">Relatórios</h1><p className="text-sm text-muted-foreground">{reports.length} relatórios · web · PDF · link · e-mail · marca do cliente</p></div>
-        <Button size="sm" onClick={() => { setStep(0); setSetup(true) }}><FilePlus2 data-icon="inline-start" />Novo relatório</Button>
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Relatórios</h1>
+          <p className="text-sm text-muted-foreground">
+            {reports.length} agendados · {runs.length} execuções em 30 dias · dados até {period.dataUntil}
+          </p>
+        </div>
+        <Button size="sm" onClick={openSetup}>
+          <FilePlus2 data-icon="inline-start" />
+          Novo relatório
+        </Button>
       </header>
+
+      <p aria-live="polite" className="sr-only">
+        {lastChange ?? ""}
+      </p>
+
       <Separator />
-      <section className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between border-b pb-2 text-sm"><h2 className="font-medium text-muted-foreground">Agendados · {reports.length}</h2><span className="text-xs text-muted-foreground">nome · agenda · destinatários · última execução · formato</span></div>
-      <ul className="divide-y divide-border/70">
-        {reports.map((r) => (
-          <li key={r.id} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-6 py-3 text-sm">
-            <span className="flex flex-col"><button type="button" onClick={() => setView(r)} className="text-left font-semibold tracking-tight hover:underline">{r.name}</button><span className="text-xs text-muted-foreground">{r.scope} · {r.sections.length} seções</span></span>
-            <span className="flex flex-col text-xs text-muted-foreground"><span className="text-foreground">{r.schedule}</span><span>{r.recipients}</span></span>
-            <span className="flex flex-col text-xs text-muted-foreground"><span>última execução {r.lastRun}</span><span>{r.format}</span></span>
-            <span className="flex items-center gap-1"><Button variant="ghost" size="xs" onClick={() => setView(r)}><Play data-icon="inline-start" />Gerar agora</Button></span>
-          </li>
-        ))}
-      </ul>
-      </section>
-      <section className="flex flex-col gap-1">
-        <div className="flex items-baseline justify-between border-b pb-2 text-sm"><h2 className="font-medium text-muted-foreground">Execuções recentes · {reportRuns.length}</h2><span className="text-xs text-muted-foreground">últimos 30 dias</span></div>
+
+      <section aria-labelledby="agendados" className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-2 text-sm">
+          <h2 id="agendados" className="font-medium text-muted-foreground">
+            Agendados · {reports.length}
+          </h2>
+          <span className="text-xs text-muted-foreground">a agenda pausada não gera nem envia</span>
+        </div>
         <ul className="divide-y divide-border/70">
-          {reportRuns.map((run) => {
-            const r = reports.find((x) => x.id === run.reportId)
+          {reports.map((r) => {
+            const paused = isPaused(r.id)
             return (
-              <li key={run.id} className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-6 py-2.5 text-sm">
-                <span className="flex min-w-0 flex-col"><span className="truncate font-medium">{r?.name ?? "Report"}</span><span className="truncate text-xs text-muted-foreground">{run.note}</span></span>
-                <span className="text-xs text-muted-foreground tabular-nums">{run.when}</span>
-                <span className="text-xs text-muted-foreground">{run.format} · {run.by}</span>
-                <Button variant="ghost" size="xs" onClick={() => r && setView(r)}><FileText data-icon="inline-start" />Abrir</Button>
+              // Abaixo de sm cada campo vira bloco rotulado: a grade de 4 colunas fixas sobrepunha
+              // o destinatário na coluna vizinha em 390px (critique 08 · 2026-09-21).
+              <li key={r.id} className="grid grid-cols-1 gap-2 py-3 text-sm sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+                <span className="flex min-w-0 flex-col">
+                  <button
+                    type="button"
+                    onClick={() => setView({ report: r })}
+                    className="-mx-1 min-h-6 rounded-sm px-1 text-left font-semibold tracking-tight outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {r.name}
+                  </button>
+                  <span className="text-xs text-muted-foreground">
+                    {r.scope} · {r.sections.length} seções
+                  </span>
+                </span>
+                <Field label="Agenda e destinatários">
+                  <span className={cn("block", paused ? "text-muted-foreground line-through" : "text-foreground")}>{r.schedule}</span>
+                  <span className="block">{paused ? "pausada" : `próxima ${NEXT_RUN[r.id] ?? "—"}`}</span>
+                  <span className="block break-all">{r.recipients}</span>
+                </Field>
+                <Field label="Última execução">
+                  <span className="block">última execução {r.lastRun}</span>
+                  <span className="block">{r.format}</span>
+                </Field>
+                <span className="flex items-center gap-3">
+                  <span className="flex items-center gap-1.5">
+                    <Switch id={`agenda-${r.id}`} checked={!paused} onCheckedChange={() => togglePaused(r.id)} />
+                    <Label htmlFor={`agenda-${r.id}`} className="text-xs font-normal text-muted-foreground">
+                      agenda
+                    </Label>
+                  </span>
+                  <Button variant="ghost" size="xs" onClick={() => runNow(r.id)} aria-label={`Gerar agora: ${r.name}`}>
+                    <Play data-icon="inline-start" />
+                    Gerar agora
+                  </Button>
+                </span>
               </li>
             )
           })}
         </ul>
       </section>
+
+      <section aria-labelledby="execucoes" className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-2 text-sm">
+          <h2 id="execucoes" className="font-medium text-muted-foreground">
+            Execuções recentes · {runs.length}
+          </h2>
+          <span className="text-xs text-muted-foreground">últimos 30 dias</span>
+        </div>
+        <ul className="divide-y divide-border/70">
+          {runs.map((run) => {
+            const r = reports.find((x) => x.id === run.reportId)
+            return (
+              <li key={run.id} className="grid grid-cols-1 gap-1 py-2.5 text-sm sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-medium">{r?.name ?? "Relatório removido"}</span>
+                  <span className="text-xs text-muted-foreground">{run.note}</span>
+                </span>
+                <Field label="Quando">
+                  <span className="tabular-nums">{run.when}</span>
+                </Field>
+                <Field label="Formato">
+                  {run.format} · {run.by}
+                </Field>
+                {r && (
+                  <Button variant="ghost" size="xs" onClick={() => setView({ report: r, run })} aria-label={`Abrir ${r.name} de ${run.when}`}>
+                    <FileText data-icon="inline-start" />
+                    Abrir
+                  </Button>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
       <Dialog open={setup} onOpenChange={setSetup}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader><DialogTitle>Novo relatório · passo {step + 1} de 3</DialogTitle><DialogDescription>{["Escopo", "Seções", "Agenda e destinatários"][step]}</DialogDescription></DialogHeader>
-          {step === 0 && <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 text-sm"><span className="text-muted-foreground">Nome</span><Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} aria-label="Nome" /><span className="text-muted-foreground">Escopo</span><Input value={draft.scope} onChange={(e) => setDraft({ ...draft, scope: e.target.value })} aria-label="Escopo" /></div>}
-          {step === 1 && <ul className="grid grid-cols-2 gap-1 text-sm">{REPORT_SECTIONS.map((s) => <li key={s}><button type="button" onClick={() => toggle(s)} aria-pressed={draft.sections.includes(s)} className={cn("w-full rounded-md border px-2 py-1.5 text-left", draft.sections.includes(s) ? "border-foreground bg-muted" : "text-muted-foreground")}>{s}</button></li>)}</ul>}
-          {step === 2 && <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 text-sm"><span className="text-muted-foreground">Agenda</span><Input value={draft.schedule} onChange={(e) => setDraft({ ...draft, schedule: e.target.value })} aria-label="Agenda" /><span className="text-muted-foreground">Destinatários</span><Input value={draft.recipients} onChange={(e) => setDraft({ ...draft, recipients: e.target.value })} placeholder="email@empresa.com" aria-label="Destinatários" /></div>}
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Novo relatório · passo {step + 1} de 3</DialogTitle>
+            <DialogDescription aria-live="polite">{["Escopo", "Seções", "Agenda e destinatários"][step]}</DialogDescription>
+          </DialogHeader>
+          <form
+            id="novo-relatorio"
+            className="flex flex-col gap-3 text-sm"
+            onSubmit={(e) => {
+              e.preventDefault()
+              submit()
+            }}
+          >
+            {step === 0 && (
+              <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3">
+                <Label htmlFor="rel-nome" className="text-muted-foreground">
+                  Nome
+                </Label>
+                <Input id="rel-nome" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Ex.: Executivo semanal" autoFocus />
+                <Label htmlFor="rel-escopo" className="text-muted-foreground">
+                  Escopo
+                </Label>
+                <Select value={draft.scope} onValueChange={(v) => setDraft({ ...draft, scope: String(v ?? "") })}>
+                  <SelectTrigger id="rel-escopo" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SCOPES.map((s) => (
+                      <SelectItem key={s} value={s}>
+                        {s}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {step === 1 && (
+              <fieldset className="flex flex-col gap-1.5">
+                <legend className="pb-1.5 text-xs text-muted-foreground">Seções incluídas · {draft.sections.length} escolhidas</legend>
+                <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+                  {REPORT_SECTIONS.map((s) => (
+                    <li key={s}>
+                      <button
+                        type="button"
+                        onClick={() => toggle(s)}
+                        aria-pressed={draft.sections.includes(s)}
+                        className={cn(
+                          "w-full rounded-md border px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          // Borda do estado desligado precisa ser perceptível: a hairline padrão dá 1,23:1.
+                          draft.sections.includes(s) ? "border-foreground bg-muted font-medium" : "border-brand-slate/60 text-muted-foreground"
+                        )}
+                      >
+                        {s}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+            )}
+            {step === 2 && (
+              <div className="flex flex-col gap-3">
+                <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3">
+                  <Label htmlFor="rel-agenda" className="text-muted-foreground">
+                    Agenda
+                  </Label>
+                  <Select value={draft.schedule} onValueChange={(v) => setDraft({ ...draft, schedule: String(v ?? "") })}>
+                    <SelectTrigger id="rel-agenda" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SCHEDULES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {s}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Label htmlFor="rel-dest" className="text-muted-foreground">
+                    Destinatários
+                  </Label>
+                  <Input id="rel-dest" type="email" multiple value={draft.recipients} onChange={(e) => setDraft({ ...draft, recipients: e.target.value })} placeholder="email@empresa.com" />
+                </div>
+                {/* O passo 3 pedia agenda sem mostrar o que foi escolhido nos passos 1 e 2. */}
+                <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">{draft.name || "sem nome"}</span> · {draft.scope} · {draft.sections.length} seções: {draft.sections.join(" · ") || "nenhuma"}
+                </p>
+              </div>
+            )}
+          </form>
           <DialogFooter>
-            {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}>Voltar</Button>}
-            {step < 2 ? <Button onClick={() => setStep(step + 1)}>Avançar</Button> : <Button onClick={() => { setReports((r) => [{ id: `r${r.length + 1}`, name: draft.name, scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients || "—", lastRun: "—", format: "Web · PDF" }, ...r]); setSetup(false) }}>Criar relatório</Button>}
+            {step > 0 && (
+              <Button variant="ghost" onClick={() => setStep(step - 1)}>
+                Voltar
+              </Button>
+            )}
+            <Button type="submit" form="novo-relatorio" disabled={!stepValid}>
+              {step < 2 ? "Avançar" : "Criar relatório"}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
       <Dialog open={!!view} onOpenChange={(v) => { if (!v) setView(null) }}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader><DialogTitle>{view?.name}</DialogTitle><DialogDescription>{view?.scope} · gerado agora (mock) · {view?.format}</DialogDescription></DialogHeader>
-          {view && (
-            <div className="flex flex-col gap-4 text-sm" data-slot="report-view">
-              <section className="flex flex-col gap-1.5"><h3 className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Resumo executivo</h3><EvidenceLine layer="dado" strong>Receita R$ 180.000 (+12%) · ROAS 4,3x · CPL R$ 50 (meta R$ 45)</EvidenceLine><EvidenceLine layer="interpretacao">Receita e ROAS acima da meta; CPL ainda 11% acima, puxado pela Campanha X.</EvidenceLine><EvidenceLine layer="recomendacao">Manter o orçamento de Y; agir no Lookalike 1% da Campanha X; verificar checkout do Produto Z.</EvidenceLine></section>
-              <section className="grid grid-cols-3 gap-3">{[["Receita", "R$ 180.000", "+12%"], ["ROAS", "4,3x", "+6%"], ["CPL", "R$ 50", "-4%"]].map(([l, v, d]) => <div key={l} className="flex flex-col"><span className="text-xs text-muted-foreground">{l}</span><span className="text-lg font-semibold tabular-nums tracking-tight">{v}</span><span className="text-xs text-muted-foreground">{d}</span></div>)}</section>
-              <section className="flex flex-col gap-1"><h3 className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Seções incluídas</h3><p className="text-muted-foreground">{view.sections.join(" · ")}</p></section>
-            </div>
-          )}
-          <DialogFooter><Button variant="ghost" onClick={() => setView(null)}>Fechar</Button><Button variant="outline">Baixar PDF</Button><Button>Enviar por e-mail</Button></DialogFooter>
+        <DialogContent className="sm:max-w-3xl">
+          <DialogHeader>
+            <DialogTitle>{view?.report.name}</DialogTitle>
+            <DialogDescription>
+              {view?.report.scope} · {view?.run ? `execução de ${view.run.when}` : `prévia com dados até ${period.dataUntil}`} · {view?.run?.format ?? view?.report.format}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto text-sm" data-slot="report-view">
+            {view?.run && <p className="text-xs text-muted-foreground">{view.run.note}</p>}
+            {blocks.map((b) => (
+              <section key={b.title} className="flex flex-col gap-1.5">
+                <h3 className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{b.title}</h3>
+                {b.kind === "evidencia" && (
+                  <>
+                    <EvidenceLine layer="dado" strong>
+                      {b.dado}
+                    </EvidenceLine>
+                    <EvidenceLine layer="interpretacao">{b.interpretacao}</EvidenceLine>
+                    {b.recomendacao && <EvidenceLine layer="recomendacao">{b.recomendacao}</EvidenceLine>}
+                  </>
+                )}
+                {b.kind === "kpis" && (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {b.kpis.map((k) => (
+                      <div key={k.label} className="flex flex-col">
+                        <span className="text-xs text-muted-foreground">{k.label}</span>
+                        <span className="font-heading text-lg font-semibold tracking-tight tabular-nums">{k.value}</span>
+                        <span className="text-xs text-muted-foreground">{k.note}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {b.kind === "lista" && (
+                  <ul className="flex flex-col gap-1 text-foreground/85">
+                    {b.items.map((i) => (
+                      <li key={i} className="flex gap-2">
+                        <span aria-hidden className="mt-2 size-1 shrink-0 rounded-full bg-muted-foreground" />
+                        {i}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            ))}
+          </div>
+          <DialogFooter className="items-center">
+            {/* Distribuição depende de backend: o rótulo não promete o que a fase não entrega. */}
+            <span className="mr-auto text-xs text-muted-foreground">Envio por e-mail e PDF entram com o backend.</span>
+            <Button onClick={() => setView(null)}>Fechar</Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

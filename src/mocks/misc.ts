@@ -79,20 +79,32 @@ export const goalRules: GoalRule[] = [
 ]
 
 export type Report = { id: string; name: string; scope: string; sections: string[]; schedule: string; recipients: string; lastRun: string; format: string }
+
+/**
+ * Agenda e histórico precisam concordar: antes r1 dizia "toda segunda" e tinha execuções em 09 e 16
+ * de setembro, que são quartas, e r3 dizia "sexta" e rodava em 05 e 12, que são sábados
+ * (critique 08 · 2026-09-21). Setembro de 2026: segundas 07 · 14 · 21 · sextas 04 · 11 · 18.
+ * A última execução é a última ocorrência já decorrida dentro de `period.dataUntil` (19 Set).
+ */
 export const reports: Report[] = [
-  { id: "r1", name: "Executivo semanal", scope: "Empresa · Set 01–30 vs anterior", sections: ["Resumo", "KPIs", "O que mudou", "Precisa de ação", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@acme.com · growth@acme.com", lastRun: "16 Set", format: "Web · PDF · e-mail" },
-  { id: "r2", name: "Mídia · Meta + Google", scope: "Growth · mensal", sections: ["Spend", "Conversions", "CPL", "ROAS", "Campanhas"], schedule: "Dia 1 · 09:00", recipients: "midia@acme.com", lastRun: "01 Set", format: "PDF · link" },
-  { id: "r3", name: "Loja · produtos", scope: "Loja · semanal", sections: ["Receita", "Pedidos", "Principais produtos", "Funil"], schedule: "Sexta 18:00", recipients: "ecommerce@acme.com", lastRun: "12 Set", format: "Web · e-mail" },
+  { id: "r1", name: "Executivo semanal", scope: "Empresa · Set 01–30 vs anterior", sections: ["Resumo executivo", "KPIs vs meta", "O que mudou", "Precisa de ação", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@acme.com · growth@acme.com", lastRun: "14 Set", format: "No app · PDF · e-mail" },
+  { id: "r2", name: "Mídia · Meta + Google", scope: "Mídia · mensal", sections: ["KPIs vs meta", "Campanhas", "Recomendações"], schedule: "Dia 1 · 09:00", recipients: "midia@acme.com", lastRun: "01 Set", format: "PDF · link" },
+  { id: "r3", name: "Loja · produtos", scope: "Loja · semanal", sections: ["KPIs vs meta", "Produtos", "Funil"], schedule: "Toda sexta 18:00", recipients: "ecommerce@acme.com", lastRun: "18 Set", format: "No app · e-mail" },
 ]
+
 export type ReportRun = { id: string; reportId: string; when: string; format: string; by: string; note: string }
 export const reportRuns: ReportRun[] = [
-  { id: "run1", reportId: "r1", when: "16 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "CPL acima da meta destacado em Precisa de ação" },
-  { id: "run2", reportId: "r3", when: "12 Set · 18:00", format: "Web · e-mail", by: "agenda", note: "Produto Z com CVR -40% no funil" },
-  { id: "run3", reportId: "r1", when: "09 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "Receita +9% vs semana anterior" },
-  { id: "run4", reportId: "r3", when: "05 Set · 18:00", format: "Web · e-mail", by: "agenda", note: "Produto W em alta: sessões +30%" },
+  { id: "run1", reportId: "r3", when: "18 Set · 18:00", format: "No app · e-mail", by: "agenda", note: "Produto Z com CVR -40% no funil" },
+  { id: "run2", reportId: "r1", when: "14 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "CPL acima da meta destacado em Precisa de ação" },
+  { id: "run3", reportId: "r3", when: "11 Set · 18:00", format: "No app · e-mail", by: "agenda", note: "Produto W em alta: sessões +30%" },
+  { id: "run4", reportId: "r1", when: "07 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "Receita +9% vs semana anterior" },
   { id: "run5", reportId: "r2", when: "01 Set · 09:00", format: "PDF · link", by: "agenda", note: "Fechamento de agosto · ROAS 4,1x" },
-  { id: "run6", reportId: "r1", when: "28 Ago · 14:12", format: "Web", by: "manual · Arthur", note: "Gerado a partir do detalhe da Campanha X" },
+  { id: "run6", reportId: "r1", when: "28 Ago · 14:12", format: "No app", by: "manual · Arthur", note: "Gerado a partir do detalhe da Campanha X" },
 ]
+
+/** Próxima ocorrência da agenda, já sabendo que hoje é 21 Set (segunda) e o dado vai até 19 Set. */
+export const NEXT_RUN: Record<string, string> = { r1: "21 Set · 08:00", r2: "01 Out · 09:00", r3: "25 Set · 18:00" }
+
 export const REPORT_SECTIONS = ["Resumo executivo", "KPIs vs meta", "O que mudou", "Precisa de ação", "Campanhas", "Produtos", "Funil", "Recomendações", "Próximas ações"]
 
 export type Course = { id: string; title: string; path: string; lessons: number; done: number; duration: string; level: string }

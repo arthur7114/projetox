@@ -553,6 +553,12 @@ States: sem reports · geração em andamento.
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): Report Setup e Report View como Dialogs sobre a lista (sem rotas 08.1/08.2 nesta fase). Seções pré-definidas do PRD; marca do cliente só como campo.
 - 2026-09-19 — Lista dividida em "Agendados" e "Execuções recentes" (histórico 30d, abre o mesmo Report View). Preenche a tela e dá rastro de distribuição; sem nova rota.
+- 2026-09-21 — Critique 08. **O corpo do relatório passa a ser derivado do escopo e das seções escolhidas** (`src/features/reports/report-body.ts`). Antes era literal fixo: abrir o relatório da loja devolvia ROAS e CPL de mídia, e o de mídia devolvia receita da loja. Seção não escolhida não aparece; os números saem dos mesmos agregados que Início, Desempenho e Loja consomem, com o status de meta lido por ritmo (contrato 07).
+- 2026-09-21 — **`ReportsProvider`**: relatório criado, agenda pausada e execução gerada sobrevivem à navegação. "Output: report criado / gerado (local)" quer dizer sem backend, não "some ao trocar de rota".
+- 2026-09-21 — **"Gerar agora" gera de verdade**: registra a execução no histórico e atualiza a última execução. Antes abria a mesma visualização que clicar no nome, sem deixar rastro. **"Pausar agenda"** (ação secundária do contrato) passa a existir como switch por linha; pausada some do cálculo da próxima execução.
+- 2026-09-21 — **Distribuição deixa de ser prometida**: "Baixar PDF" e "Enviar por e-mail" não tinham ação nenhuma. O rodapé agora diz que envio e PDF entram com o backend. O subtítulo para de prometer "link" e "marca do cliente", que não existem em passo nenhum.
+- 2026-09-21 — **Agenda e histórico passam a concordar**: r1 dizia "toda segunda" com execuções em 09 e 16 de setembro, que são quartas; r3 dizia "sexta" e rodava em 05 e 12, que são sábados. As datas agora caem nos dias da agenda e a linha mostra a próxima execução.
+- 2026-09-21 — Criação vira `<form>` por passo com validação (nome obrigatório, ao menos uma seção, e-mail válido), `Select` para escopo e agenda, e resumo do que foi escolhido no passo 3. Antes criava relatório sem nome, com zero seções, cujo botão tinha 0px de altura e nenhum nome acessível. Abaixo de `sm` cada campo da lista vira bloco rotulado: a grade de 4 colunas sobrepunha o destinatário na coluna vizinha em 390px. Execução do histórico abre a versão daquela execução, com a data e a nota dela.
 
 ---
 

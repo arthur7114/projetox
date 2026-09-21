@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import { GoalsProvider } from "@/app/goals"
+import { ReportsProvider } from "@/app/reports"
 import { RunsProvider } from "@/app/runs"
 import { TriageProvider } from "@/app/triage"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -11,9 +12,11 @@ export function Providers({ children }: { children: ReactNode }) {
     <ThemeProvider defaultTheme="light">
       <TooltipProvider>
         <GoalsProvider>
-          <RunsProvider>
-            <TriageProvider>{children}</TriageProvider>
-          </RunsProvider>
+          <ReportsProvider>
+            <RunsProvider>
+              <TriageProvider>{children}</TriageProvider>
+            </RunsProvider>
+          </ReportsProvider>
         </GoalsProvider>
       </TooltipProvider>
     </ThemeProvider>
