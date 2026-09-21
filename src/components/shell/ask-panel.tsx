@@ -10,7 +10,7 @@ import { savedThreads, type Message } from "@/mocks/ask"
 
 // 05 Ask AI — contextual: side panel não-modal à direita (a tela continua clicável). Expanded: Sheet largo com threads.
 export function AskPanel({ company, period }: { company: string; period: string }) {
-  const { open, setOpen, expanded, setExpanded } = useAskContext()
+  const { open, setOpen, expanded, setExpanded, setScreen, repin } = useAskContext()
   const [messages, setMessages] = useState<Message[]>([])
   const [activeThread, setActiveThread] = useState<string | null>(null)
   const panelRef = useRef<HTMLElement>(null)
@@ -35,6 +35,9 @@ export function AskPanel({ company, period }: { company: string; period: string 
     if (!t) return
     setActiveThread(id)
     setMessages(t.messages)
+    // A thread carrega o próprio contexto: retomar "CPL Campanha X" não pode herdar os chips da tela atual.
+    setScreen(t.context)
+    repin()
   }
 
   if (expanded) {

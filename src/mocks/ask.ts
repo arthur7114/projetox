@@ -13,7 +13,7 @@ export type Answer = {
   openInExplorer?: string
   sources: string
 }
-export type Message = { id: string; role: "user" | "assistant"; text?: string; answer?: Answer; at: string }
+export type Message = { id: string; role: "user" | "assistant" | "system"; text?: string; answer?: Answer; at: string }
 export type Thread = { id: string; title: string; when: string; context: AskScreenContext; company: string; period: string; messages: Message[] }
 
 export const STATUS_STEPS = ["Consultando Meta Ads…", "Comparando períodos…", "Buscando metas…", "Preparando análise…"]
@@ -47,20 +47,37 @@ const A = {
   overview: (): Answer => ({ evidence: { dado: "Revenue R$ 180.000 (+12%) · ROAS 4,3x (meta 4,0x) · CPL R$ 50 (meta R$ 45)", interpretacao: "Receita e ROAS acima da meta; o CPL segue 11% acima do alvo, puxado pela Campanha X.", recomendacao: "Manter budget de Y; agir no Lookalike 1% da Campanha X." }, kpis: [{ label: "Revenue", value: "R$ 180.000", delta: "+12%" }, { label: "ROAS", value: "4,3x", delta: "+6%" }, { label: "CPL", value: "R$ 50", delta: "-3%" }], actions: [{ label: "Needs attention", to: "/intelligence" }], sources: "Meta Ads · Google Ads · GA4 · Shopify · Set 01–19" }),
 }
 
-export function answerFor(ctx: AskScreenContext, question: string): Answer {
+/** Vocabulário que este mock consegue responder. Fora dele a resposta é "não sei" — nunca um palpite. */
+const KNOWN = /cpl|cpm|ctr|roas|conver|cvr|receita|revenue|venda|produto|campanha|ad ?set|funil|checkout|carrinho|sess|tráfego|trafego|meta|budget|gasto|spend|canal|insight|detec|aberto|urgente|eficiên|eficien|mudou|semana|período|periodo|compar|pior|melhor|crescem|caiu|caiu|rende/i
+
+/** "Não sei" honesto: diz o que não tem, sem inventar métrica (PD-016 · princípio 1). */
+const unknown = (sources: string): Answer => ({
+  evidence: {
+    dado: "Não encontrei esse dado nas fontes conectadas desta company.",
+    interpretacao: "As fontes ligadas cobrem mídia (Meta Ads · Google Ads), analytics (GA4) e loja (Shopify). Perguntas fora desses dados não têm resposta aqui.",
+    recomendacao: "Reformule usando uma métrica destas fontes, ou conecte a fonte que falta em Settings › Connections.",
+  },
+  actions: [{ label: "Ver conexões", to: "/settings" }],
+  sources,
+})
+
+export function answerFor(ctx: AskScreenContext, question: string, period: string): Answer {
   const q = question.toLowerCase()
   const d = (ctx.details ?? []).join(" ")
+  // O período vem da seleção viva do header: a linha de fontes não pode contradizer o chip acima dela.
+  const withPeriod = (a: Answer): Answer => ({ ...a, sources: a.sources.replace(/Set 01–19|Set 01–30/g, period) })
+  if (!KNOWN.test(q)) return unknown(`fontes conectadas · ${period}`)
   if (/Campaign:/.test(d)) {
-    if (/ad ?set|pior/.test(q)) return A.worstAdset()
-    if (/compar/.test(q)) return A.compareY()
-    return A.cplX()
+    if (/ad ?set|pior/.test(q)) return withPeriod(A.worstAdset())
+    if (/compar/.test(q)) return withPeriod(A.compareY())
+    return withPeriod(A.cplX())
   }
-  if (/Product:/.test(d)) return /campanha|tráfego|trafego/.test(q) ? A.trafficProduct() : A.funnelZ()
-  if (/Insight:/.test(d)) return A.insight()
-  if (ctx.scope === "Performance") return A.performance()
-  if (ctx.scope === "Commerce") return A.commerce()
-  if (ctx.scope === "Intelligence") return A.intelligence()
-  return A.overview()
+  if (/Product:/.test(d)) return withPeriod(/campanha|tráfego|trafego/.test(q) ? A.trafficProduct() : A.funnelZ())
+  if (/Insight:/.test(d)) return withPeriod(A.insight())
+  if (ctx.scope === "Performance") return withPeriod(A.performance())
+  if (ctx.scope === "Commerce") return withPeriod(A.commerce())
+  if (ctx.scope === "Intelligence") return withPeriod(A.intelligence())
+  return withPeriod(A.overview())
 }
 
 export const savedThreads: Thread[] = [

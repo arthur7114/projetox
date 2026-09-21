@@ -64,11 +64,20 @@ function AnswerBlocks({ a, onNavigate }: { a: Answer; onNavigate?: () => void })
 // status operacional observável e composer. Respostas roteirizadas em src/mocks/ask.ts.
 export function AskThread({ company, period, messages, onMessages, className, onNavigate }: { company: string; period: string; messages: Message[]; onMessages: (m: Message[]) => void; className?: string; onNavigate?: () => void }) {
   const { screen, pinned, repin } = useAskContext()
+  const describe = (c: AskScreenContext) => [c.scope, ...(c.details ?? []).slice(0, 1)].join(" · ")
+  const updateContext = () => {
+    // Sem esta linha, as respostas antigas ficariam sob chips de outra tela — o passado mudaria de assunto.
+    if (messages.length > 0 && pinned) {
+      onMessages([...messages, { id: nextId("s"), role: "system" as const, text: `Contexto atualizado: ${describe(pinned)} → ${describe(screen)}. As respostas acima seguem valendo para o contexto anterior.`, at: stamp() }])
+    }
+    repin()
+  }
   const ctx = pinned ?? screen
   const stale = !sameContext(pinned, screen)
   const [status, setStatus] = useState<string | null>(null)
   const [draft, setDraft] = useState("")
   const bottom = useRef<HTMLDivElement>(null)
+  const composer = useRef<HTMLInputElement>(null)
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }) }, [messages, status])
 
   const ask = (q: string) => {
@@ -77,28 +86,31 @@ export function AskThread({ company, period, messages, onMessages, className, on
     const next = [...messages, { id: nextId("u"), role: "user" as const, text: q, at: now }]
     onMessages(next)
     setDraft("")
+    // Depois de enviar, o foco volta ao campo: quem usa teclado não perde o lugar quando as sugestões somem.
+    composer.current?.focus()
     let i = 0
     setStatus(STATUS_STEPS[0])
     const tick = setInterval(() => {
       i += 1
       if (i < STATUS_STEPS.length) setStatus(STATUS_STEPS[i])
-      else { clearInterval(tick); setStatus(null); onMessages([...next, { id: nextId("a"), role: "assistant", answer: answerFor(ctx, q), at: now }]) }
+      else { clearInterval(tick); setStatus(null); onMessages([...next, { id: nextId("a"), role: "assistant", answer: answerFor(ctx, q, period), at: now }]) }
     }, 350)
   }
 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
       <div className="flex flex-col gap-2 border-b px-4 py-3">
-        <div className="flex items-center justify-between"><span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Context · pinned</span>{messages.length > 0 && <button type="button" className="text-[11px] text-muted-foreground hover:text-foreground hover:underline" onClick={() => { onMessages([]); repin() }}>nova conversa</button>}</div>
+        <div className="flex items-center justify-between"><span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Contexto fixado</span>{messages.length > 0 && <button type="button" className="text-[11px] text-muted-foreground hover:text-foreground hover:underline" onClick={() => { onMessages([]); repin() }}>nova conversa</button>}</div>
         <ContextChips ctx={ctx} company={company} period={period} />
         {stale && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/60 px-2.5 py-2 text-xs" data-slot="stale-banner">
             <span className="text-muted-foreground">Tela atual: <span className="text-foreground">{[screen.scope, ...(screen.details ?? []).slice(0, 1)].join(" · ")}</span></span>
-            <span className="flex gap-1"><Button size="xs" variant="outline" onClick={repin}>Atualizar contexto</Button><Button size="xs" variant="ghost" onClick={() => { onMessages([]); repin() }}>Nova conversa</Button></span>
+            <span className="flex gap-1"><Button size="xs" variant="outline" onClick={updateContext}>Atualizar contexto</Button><Button size="xs" variant="ghost" onClick={() => { onMessages([]); repin() }}>Nova conversa</Button></span>
           </div>
         )}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3">
+      {/* A conversa é uma região viva: sem isso a resposta nunca é anunciada a quem usa leitor de tela. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3" role="log" aria-live="polite" aria-label="Conversa">
         {messages.length === 0 && (
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Sugestões</span>
@@ -106,15 +118,24 @@ export function AskThread({ company, period, messages, onMessages, className, on
           </div>
         )}
         {messages.map((m) => (
-          <div key={m.id} className="flex flex-col gap-1.5">
-            {m.role === "user" ? <p className="text-sm"><span className="text-muted-foreground">Você: </span>{m.text}</p> : m.answer && <AnswerBlocks a={m.answer} onNavigate={onNavigate} />}
+          <div key={m.id} className={cn("flex flex-col gap-1.5", m.role === "user" && "border-t pt-4 first:border-0 first:pt-0")}>
+            {m.role === "user" ? (
+              <p className="text-sm">
+                <span className="text-muted-foreground">Você, {m.at}: </span>
+                {m.text}
+              </p>
+            ) : m.role === "system" ? (
+              <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-muted-foreground">{m.text}</p>
+            ) : (
+              m.answer && <AnswerBlocks a={m.answer} onNavigate={onNavigate} />
+            )}
           </div>
         ))}
         {status && <p className="flex items-center gap-2 text-xs text-muted-foreground" data-slot="status" role="status"><span aria-hidden className="inline-block size-1.5 animate-pulse rounded-full bg-foreground" />{status}</p>}
         <div ref={bottom} />
       </div>
       <form className="flex items-center gap-2 border-t px-4 py-3" onSubmit={(e) => { e.preventDefault(); ask(draft) }}>
-        <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Pergunte sobre ${ctx.details?.[0]?.replace(/^\w+: /, "") ?? ctx.scope}…`} aria-label="Pergunte" disabled={!!status} />
+        <Input ref={composer} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Pergunte sobre ${ctx.details?.[0]?.replace(/^\w+: /, "") ?? ctx.scope}…`} aria-label="Pergunte sobre os dados desta tela" disabled={!!status} />
         <Button type="submit" size="icon-sm" variant="ghost" aria-label="Enviar" disabled={!draft.trim() || !!status}><CornerDownLeft /></Button>
       </form>
     </div>
