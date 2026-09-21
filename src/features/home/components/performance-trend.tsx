@@ -20,8 +20,10 @@ function niceCeil(v: number) {
 // Receita × Investimento acumulados no mês, um eixo (R$), linha de meta de revenue.
 export function PerformanceTrend({ points, goal, dataUntil }: { points: TrendPoint[]; goal: number; dataUntil: string }) {
   const last = points[points.length - 1]
-  const max = niceCeil(Math.max(goal, last.revenue) * 1.15)
-  const ticks = Array.from({ length: 6 }, (_, i) => (max / 5) * i)
+  // Sem folga inventada: o teto é a meta (ou o valor atual, se passar dela). Com 1,15 de folga o
+  // eixo ia a 250k para uma linha que termina em 180k, e o bloco ficava com um vazio no topo.
+  const max = niceCeil(Math.max(goal, last.revenue))
+  const ticks = Array.from({ length: 5 }, (_, i) => (max / 4) * i)
   const pace = Math.round((last.revenue / goal) * 100)
   const description = `Receita acumulada ${fmt.brl(last.revenue)} (${pace}% da meta ${fmt.brl(goal)}) e investimento acumulado ${fmt.brl(last.spend)} até ${dataUntil}.`
   return (
@@ -46,7 +48,7 @@ export function PerformanceTrend({ points, goal, dataUntil }: { points: TrendPoi
         config={config}
         className="h-56 w-full [&_.recharts-surface:focus-visible]:rounded-md [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-ring"
       >
-        <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title="Receita × Investimento acumulados no mês" desc={description}>
+        <LineChart data={points} margin={{ top: 12, right: 8, left: 0, bottom: 0 }} title="Receita × Investimento acumulados no mês" desc={description}>
           <CartesianGrid vertical={false} strokeDasharray="3 3" />
           <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} interval={5} tickFormatter={(v: string) => v.slice(0, 2)} />
           <YAxis tickLine={false} axisLine={false} width={44} domain={[0, max]} ticks={ticks} tickFormatter={fmt.compact} />

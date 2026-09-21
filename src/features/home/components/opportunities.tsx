@@ -7,9 +7,11 @@ import type { Opportunity } from "@/mocks/seed"
 // Fecho otimista da Home: top 2 oportunidades de Intelligence, mesma gramática dos itens em atenção.
 export function Opportunities({ items }: { items: Opportunity[] }) {
   return (
-    <section aria-labelledby="opportunities" className="flex flex-col gap-2">
+    // Container query: dentro de uma coluna estreita a lista empilha em vez de partir cada item
+    // em cinco linhas de duas palavras (critique visual da Home · 2026-09-21).
+    <section aria-labelledby="opportunities" className="@container flex flex-col gap-2">
       <SectionHeader id="opportunities" title="Oportunidades" meta={<span className="tabular-nums">{items.length}</span>} />
-      <ul className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-x-8 @2xl:grid-cols-2">
         {items.map((o) => (
           <li key={o.id}>
             <Link
