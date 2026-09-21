@@ -1,7 +1,8 @@
 import { ArrowRight, Undo2 } from "lucide-react"
 import { useMemo, useState } from "react"
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 
+import { useTriage } from "@/app/use-triage"
 import { ExplorerControl } from "@/components/domain/explorer-controls"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
@@ -21,7 +22,8 @@ import {
   type ItemType,
 } from "@/mocks/intelligence"
 
-const DOMAINS: Domain[] = ["Growth", "Commerce", "Data"]
+// Derivado do seed: oferecer "Data" quando nenhum item é Data é prometer um resultado vazio.
+const DOMAINS: Domain[] = [...new Set(seed.map((i) => i.domain))]
 const TYPES: ItemType[] = ["alert", "insight", "opportunity"]
 const GROUPS: Group[] = ["action", "know", "opportunity"]
 const STATUS_OPTIONS: { value: ItemStatus | "all"; label: string }[] = [
@@ -47,7 +49,8 @@ function Row({
     <li
       className={cn(
         "group grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 px-3 py-3 hover:bg-muted/50 sm:grid-cols-[1.25rem_minmax(0,1fr)_auto]",
-        status !== "open" && "opacity-70"
+        // Sem opacidade: texto esmaecido cai abaixo de 4.5:1. O estado é dito em palavra, ao lado do título.
+        status !== "open" && "bg-muted/30"
       )}
     >
       <span className="flex h-5 items-center justify-center">
@@ -91,10 +94,10 @@ function Row({
         )}
         <Link
           to={`/intelligence/${item.id}`}
-          className="inline-flex items-center gap-1 rounded-sm px-1 text-xs font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`Abrir ${item.title}`}
         >
-          Detail
+          Investigar
           <ArrowRight aria-hidden className="size-3" />
         </Link>
       </span>
@@ -104,40 +107,43 @@ function Row({
 
 // 04 Intelligence Feed (screen-contracts.md › 04 · PD-004 · PD-008 · PD-011). Agrupado por prioridade; tipo é badge/filtro.
 export function IntelligenceScreen() {
-  const [domains, setDomains] = useState<Domain[]>(DOMAINS)
-  const [types, setTypes] = useState<ItemType[]>(TYPES)
-  const [statusFilter, setStatusFilter] = useState<ItemStatus | "all">("open")
-  const [statuses, setStatuses] = useState<Record<string, ItemStatus>>(() => Object.fromEntries(seed.map((i) => [i.id, i.status])))
+  // Filtros na URL: voltar do Insight Detail — a jornada que a tela existe para servir — mantém a visão.
+  const [params, setParams] = useSearchParams()
+  const domains = (params.get("dom")?.split(",").filter((d): d is Domain => DOMAINS.includes(d as Domain)) ?? DOMAINS)
+  const types = (params.get("tipo")?.split(",").filter((t): t is ItemType => TYPES.includes(t as ItemType)) ?? TYPES)
+  const statusFilter = (params.get("status") as ItemStatus | "all" | null) ?? "open"
+  const patch = (next: { dom?: Domain[]; tipo?: ItemType[]; status?: ItemStatus | "all" }) =>
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev)
+        const set = (key: string, value: string | undefined, isDefault: boolean) => (isDefault || !value ? p.delete(key) : p.set(key, value))
+        if (next.dom) set("dom", next.dom.join(","), next.dom.length === DOMAINS.length)
+        if (next.tipo) set("tipo", next.tipo.join(","), next.tipo.length === TYPES.length)
+        if (next.status) set("status", next.status, next.status === "open")
+        return p
+      },
+      { replace: true }
+    )
+  const setDomains = (d: Domain[]) => patch({ dom: d })
+  const setTypes = (t: ItemType[]) => patch({ tipo: t })
+  const setStatusFilter = (st: ItemStatus | "all") => patch({ status: st })
   const [showResolved, setShowResolved] = useState(false)
-  /** Última mudança de status: alimenta o aviso ao vivo e o "desfazer". */
-  const [lastChange, setLastChange] = useState<{ id: string; title: string; to: ItemStatus } | null>(null)
+  // A triagem vive acima das rotas: snooze/resolver sobrevivem ao Feed → Detail → voltar e a Home vê a mesma fila.
+  const { statusOf, setStatus, lastChange, undoLast, clearLastChange, openItems } = useTriage()
 
   const visible = useMemo(
-    () => seed.filter((i) => domains.includes(i.domain) && types.includes(i.type) && (statusFilter === "all" || statuses[i.id] === statusFilter)),
-    [domains, types, statusFilter, statuses]
+    () => seed.filter((i) => domains.includes(i.domain) && types.includes(i.type) && (statusFilter === "all" || statusOf(i.id) === statusFilter)),
+    [domains, types, statusFilter, statusOf]
   )
-  const open = seed.filter((i) => statuses[i.id] === "open")
-  const high = open.filter((i) => i.severity === "high").length
-  const opps = open.filter((i) => i.group === "opportunity").length
-  const actionOpen = open.filter((i) => i.group === "action").length
+  const high = openItems.filter((i) => i.severity === "high").length
+  const opps = openItems.filter((i) => i.group === "opportunity").length
+  const actionOpen = openItems.filter((i) => i.group === "action").length
   const filtersOn = domains.length < DOMAINS.length || types.length < TYPES.length || statusFilter !== "open"
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
-  const setStatus = (item: IntelligenceItem, to: ItemStatus) => {
-    setStatuses((m) => ({ ...m, [item.id]: to }))
-    setLastChange({ id: item.id, title: item.title, to })
-  }
-  const undo = (item: IntelligenceItem) => {
-    setStatuses((m) => ({ ...m, [item.id]: "open" }))
-    setLastChange({ id: item.id, title: item.title, to: "open" })
-  }
-  const reset = () => {
-    setDomains(DOMAINS)
-    setTypes(TYPES)
-    setStatusFilter("open")
-  }
+  const reset = () => setParams(new URLSearchParams(), { replace: true })
 
   useAskScreenContext("Intelligence", [
-    `${open.length} itens abertos · ${actionOpen} precisam de ação · ${high} alta · ${opps} oportunidades`,
+    `${openItems.length} itens abertos · ${actionOpen} precisam de ação · ${high} alta · ${opps} oportunidades`,
     `Filtros: ${domains.length === DOMAINS.length ? "todos os domínios" : domains.join(" · ")} · ${STATUS_OPTIONS.find((s) => s.value === statusFilter)?.label}`,
   ])
 
@@ -147,7 +153,8 @@ export function IntelligenceScreen() {
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h1 className="text-2xl font-semibold tracking-tight">Intelligence</h1>
           <p className="text-sm text-muted-foreground tabular-nums" data-slot="summary">
-            <span className="font-medium text-foreground">{actionOpen} precisam de ação</span> · {open.length} abertos · {high} alta · {opps} oportunidades
+            <span className="font-medium text-foreground">{actionOpen} precisam de ação</span> · {openItems.length} abertos · {high} alta · {opps} oportunidades
+            {filtersOn && <span> · exibindo {visible.length} com os filtros atuais</span>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Filtros do feed">
@@ -182,10 +189,27 @@ export function IntelligenceScreen() {
         </div>
       </header>
 
-      {/* Mudança de status é a única ação destrutiva da tela: precisa ser anunciada e reversível. */}
+      {/* Mudança de status tira a linha da lista: o desfazer precisa ficar visível fora da linha. */}
       <p aria-live="polite" className="sr-only">
         {lastChange ? `${lastChange.title}: ${STATUS_TEXT[lastChange.to]}.` : ""}
       </p>
+      {lastChange && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/60 px-4 py-2 text-sm">
+          <span className="min-w-0">
+            <span className="font-medium">{lastChange.title}</span>
+            <span className="text-muted-foreground"> · {STATUS_TEXT[lastChange.to]}</span>
+          </span>
+          <span className="flex items-center gap-1">
+            <Button variant="ghost" size="xs" onClick={undoLast}>
+              <Undo2 data-icon="inline-start" />
+              desfazer
+            </Button>
+            <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={clearLastChange} aria-label="Dispensar aviso">
+              ok
+            </Button>
+          </span>
+        </div>
+      )}
 
       <Separator />
 
@@ -217,14 +241,14 @@ export function IntelligenceScreen() {
                 </h2>
                 <span className="text-xs text-muted-foreground tabular-nums">{list.length}</span>
               </div>
-              <ul className="divide-y divide-border/70 rounded-xl border">
+              <ul className="divide-y divide-border/70 overflow-hidden rounded-xl border shadow-xs">
                 {list.map((item) => (
                   <Row
                     key={item.id}
                     item={item}
-                    status={statuses[item.id]}
+                    status={statusOf(item.id)}
                     onStatus={(s) => setStatus(item, s)}
-                    onUndo={statuses[item.id] !== item.status ? () => undo(item) : undefined}
+                    onUndo={statusOf(item.id) !== "open" ? () => setStatus(item, "open") : undefined}
                   />
                 ))}
               </ul>
@@ -236,7 +260,7 @@ export function IntelligenceScreen() {
       <div className="flex flex-col gap-2">
         <button
           type="button"
-          className="self-start rounded-sm text-xs text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+          className="-mx-2 inline-flex min-h-8 items-center self-start rounded-md px-2 text-xs text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
           onClick={() => setShowResolved((v) => !v)}
           aria-expanded={showResolved}
           aria-controls="resolved-list"

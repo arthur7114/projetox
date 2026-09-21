@@ -1,7 +1,7 @@
 // Seed da company Acme para o protótipo navegável. Números e itens são fictícios
 // e seguem os PROVISIONAL DEFAULTS de docs/product/detection-rules.md.
 
-import { items as intelligence } from "@/mocks/intelligence"
+import { items as intelligence, type IntelligenceItem, type Severity } from "@/mocks/intelligence"
 
 export type Domain = "commerce" | "growth"
 
@@ -18,7 +18,8 @@ export type Kpi = {
   to: string
 }
 
-export type Severity = "high" | "medium"
+/** Severidade vem de Intelligence: uma definição só para Home, Feed, Detail e rails. */
+export type { Severity } from "@/mocks/intelligence"
 
 export type AttentionItem = {
   id: string
@@ -74,14 +75,33 @@ export const kpis: Kpi[] = [
 ]
 
 const openItems = intelligence.filter((i) => i.status === "open")
-const topAttention = openItems.filter((i) => i.group === "action").slice(0, 3)
 
-// total = itens abertos que precisam de ação (o que "Needs attention" promete), não todo o Feed.
+/** Item do Feed → linha de "Needs attention" da Home. A Home lê a fila viva (triagem), não este snapshot. */
+export const toAttentionItem = (i: IntelligenceItem): AttentionItem => ({
+  id: i.id,
+  severity: i.severity,
+  title: i.title,
+  entity: i.entity.name,
+  source: i.source,
+  since: i.since,
+  evidence: i.summary,
+  to: `/intelligence/${i.id}`,
+})
+
+/** Item do Feed → cartão de oportunidade da Home. */
+export const toOpportunity = (i: IntelligenceItem): Opportunity => ({
+  id: i.id,
+  title: i.entity.name,
+  evidence: `${i.title.replace(`${i.entity.name}: `, "")} · ${i.summary}`,
+  domain: i.domain === "Commerce" ? "commerce" : "growth",
+  actionLabel: "Ver oportunidade",
+  to: i.entity.to ?? `/intelligence/${i.id}`,
+})
+
+// Snapshot inicial (usado por testes e pelo contexto inicial); a Home usa a fila viva.
 export const attention: { total: number; items: AttentionItem[] } = {
   total: openItems.filter((i) => i.group === "action").length,
-  items: topAttention.map((i) => ({
-    id: i.id, severity: i.severity === "high" ? "high" : "medium", title: i.title, entity: i.entity.name, source: i.source, since: i.since, evidence: i.summary, to: `/intelligence/${i.id}`,
-  })),
+  items: openItems.filter((i) => i.group === "action").slice(0, 3).map(toAttentionItem),
 }
 
 export const changes: ChangeItem[] = [
@@ -91,10 +111,7 @@ export const changes: ChangeItem[] = [
   { id: "c4", dado: "Spend 62% do budget previsto em Google Ads", interpretacao: "Ritmo de gasto abaixo do planejado com ROAS acima da meta.", recomendacao: "Verificar limites de budget das campanhas de Google." },
 ]
 
-export const opportunities: Opportunity[] = openItems
-  .filter((i) => i.group === "opportunity")
-  .slice(0, 2)
-  .map((i) => ({ id: i.id, title: i.entity.name, evidence: `${i.title.replace(`${i.entity.name}: `, "")} · ${i.summary}`, domain: i.domain === "Commerce" ? "commerce" : "growth", actionLabel: "Ver oportunidade", to: i.entity.to ?? `/intelligence/${i.id}` }))
+export const opportunities: Opportunity[] = openItems.filter((i) => i.group === "opportunity").slice(0, 2).map(toOpportunity)
 
 // Série acumulada do mês (R$), mesmo eixo. Fecha em Revenue R$ 180.000 e Spend R$ 42.000
 // no dia 19 (coerente com os KPIs); meta de revenue do mês = R$ 200.000.

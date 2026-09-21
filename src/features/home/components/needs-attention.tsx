@@ -1,24 +1,10 @@
-import { AlertTriangle, ArrowRight, Circle } from "lucide-react"
+import { ArrowRight } from "lucide-react"
 import { Link } from "react-router"
 
 import { SectionHeader } from "@/features/home/components/section-header"
+import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import { cn } from "@/lib/utils"
 import type { AttentionItem } from "@/mocks/seed"
-
-function SeverityMark({ severity }: { severity: AttentionItem["severity"] }) {
-  if (severity === "high") {
-    return (
-      <span role="img" aria-label="severidade alta" className="flex h-5 items-center justify-center">
-        <AlertTriangle aria-hidden className="size-4 text-destructive" />
-      </span>
-    )
-  }
-  return (
-    <span role="img" aria-label="severidade média" className="flex h-5 items-center justify-center">
-      <Circle aria-hidden className="size-3 fill-amber-500 text-amber-500" />
-    </span>
-  )
-}
 
 function AttentionRow({ item }: { item: AttentionItem }) {
   return (
@@ -30,7 +16,7 @@ function AttentionRow({ item }: { item: AttentionItem }) {
           "outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         )}
       >
-        <SeverityMark severity={item.severity} />
+        <SeverityMark severity={item.severity} className="h-5" />
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-base font-semibold tracking-tight">{item.title}</span>
           <span className="text-xs text-muted-foreground">

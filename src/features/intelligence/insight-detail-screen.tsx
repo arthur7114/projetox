@@ -2,6 +2,7 @@ import { ArrowRight, Bot, ChevronRight, FilePlus2, Search, Sparkles } from "luci
 import { useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
+import { useTriage } from "@/app/use-triage"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
@@ -21,7 +22,9 @@ export function InsightDetailScreen() {
   const item = findItem(insightId)
   const navigate = useNavigate()
   const { setOpen: openAsk } = useAskContext()
-  const [status, setStatus] = useState<ItemStatus>(item?.status ?? "open")
+  // A triagem é a mesma do Feed (contrato 04 · saída "fila triada"): mudar aqui muda lá e na Home.
+  const { statusOf, setStatus: setTriage } = useTriage()
+  const status: ItemStatus = item ? statusOf(item.id) : "open"
   const [history, setHistory] = useState(item?.history ?? [])
   const [preview, setPreview] = useState(false)
 
@@ -40,7 +43,7 @@ export function InsightDetailScreen() {
 
   const record = (text: string, next?: ItemStatus) => {
     setHistory((h) => [{ at: "hoje", text }, ...h])
-    if (next) setStatus(next)
+    if (next) setTriage(item, next)
   }
 
   return (
