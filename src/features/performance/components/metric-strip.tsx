@@ -11,22 +11,32 @@ function goalStatus(m: MetricKey, v: number): { label: string; status: "on-track
 }
 
 // KPI strip das métricas selecionadas, mesma linguagem da Home (KpiCell), sem cards.
+// `deltas` vem do conjunto filtrado; sem dados (filtro vazio) o Δ vira "—".
+// Container query: em largura estreita cai para 2 colunas e o valor encolhe (KpiCell @max-md).
 export function MetricStrip({ metrics, totals, deltas }: { metrics: MetricKey[]; totals: Totals; deltas?: Deltas }) {
+  const empty = !totals.spend && !totals.conversions
   return (
-    <section aria-label="Indicadores" className="grid gap-6" style={{ gridTemplateColumns: `repeat(${Math.max(metrics.length, 1)}, minmax(0, 1fr))` }}>
-      {metrics.map((m) => {
-        const v = metricValue(totals, m)
-        return (
-          <KpiCell
-            key={m}
-            label={metricMeta[m].label}
-            value={formatMetric(m, v)}
-            delta={deltas ? deltas[m].delta : metricMeta[m].delta}
-            deltaTone={deltas ? deltas[m].tone : metricMeta[m].deltaTone}
-            goal={goalStatus(m, v)}
-          />
-        )
-      })}
+    <section aria-label="Indicadores" className="@container">
+      <div
+        className="grid grid-cols-2 gap-6 @max-md:gap-3 @md:grid-cols-[repeat(var(--n),minmax(0,1fr))]"
+        style={{ "--n": Math.max(metrics.length, 1) } as React.CSSProperties}
+      >
+        {metrics.map((m) => {
+          const v = metricValue(totals, m)
+          const d = deltas?.[m]
+          return (
+            <KpiCell
+              key={m}
+              label={metricMeta[m].label}
+              value={empty ? "—" : formatMetric(m, v)}
+              delta={empty || !d ? "—" : d.delta}
+              deltaTone={empty || !d ? "neutral" : d.tone}
+              goal={empty ? undefined : goalStatus(m, v)}
+              goalsTo={false}
+            />
+          )
+        })}
+      </div>
     </section>
   )
 }

@@ -23,10 +23,10 @@ type Props = {
   onChange: (patch: Partial<ExplorerState>) => void
 }
 
-function Control({ label, value, children, ariaLabel }: { label: string; value: string; children: React.ReactNode; ariaLabel: string }) {
+function Control({ label, value, children }: { label: string; value: string; children: React.ReactNode }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" aria-label={ariaLabel} className="gap-1 px-2" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="gap-1 px-2" />}>
         <span className="text-muted-foreground">{label}</span>
         <span className="max-w-64 truncate">{value}</span>
         <ChevronDown data-icon="inline-end" />
@@ -48,10 +48,16 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
   const activeFilters =
     (PLATFORMS.length - state.platforms.length) + (STATUSES.length - state.statuses.length) + (state.attentionOnly ? 1 : 0)
   const presetLabel = state.preset === "custom" ? "Personalizado" : PRESETS[state.preset].label
+  const filterParts = [
+    ...(state.platforms.length < PLATFORMS.length ? [state.platforms.join(" · ") || "sem plataforma"] : []),
+    ...(state.statuses.length < STATUSES.length ? [state.statuses.join(" · ") || "sem status"] : []),
+    ...(state.attentionOnly ? ["com item de Intelligence"] : []),
+  ]
+  const filterSummary = activeFilters ? filterParts.join(" · ") : "Todos"
 
   return (
     <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Controles do Explorer">
-      <Control label="Preset" value={presetLabel} ariaLabel="Preset">
+      <Control label="Preset" value={presetLabel}>
         <DropdownMenuRadioGroup value={state.preset} onValueChange={(v) => onPreset(v as PresetId)}>
           {PRESET_IDS.map((id) => (
             <DropdownMenuRadioItem key={id} value={id} closeOnClick>{PRESETS[id].label}</DropdownMenuRadioItem>
@@ -59,7 +65,7 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
         </DropdownMenuRadioGroup>
       </Control>
       {state.preset === "custom" && (
-        <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onPreset(state.basePreset)} aria-label="Voltar ao preset">
+        <Button variant="secondary" size="xs" onClick={() => onPreset(state.basePreset)} aria-label={`Voltar ao preset ${PRESETS[state.basePreset].label}`}>
           <RotateCcw data-icon="inline-start" />
           voltar
         </Button>
@@ -67,7 +73,7 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
 
       <Separator orientation="vertical" className="mx-1 h-4" />
 
-      <Control label="Metrics" value={state.metrics.map((m) => metricMeta[m].label).join(" · ") || "—"} ariaLabel="Metrics">
+      <Control label="Métricas" value={state.metrics.map((m) => metricMeta[m].label).join(" · ") || "—"}>
         {METRICS.map((m) => (
           <DropdownMenuCheckboxItem
             key={m}
@@ -82,7 +88,7 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
         ))}
       </Control>
 
-      <Control label="Dimension" value={DIMENSION_LABEL[state.dimension]} ariaLabel="Dimension">
+      <Control label="Dimensão" value={DIMENSION_LABEL[state.dimension]}>
         <DropdownMenuRadioGroup value={state.dimension} onValueChange={(v) => onChange({ dimension: v as Dimension })}>
           {(Object.keys(DIMENSION_LABEL) as Dimension[]).map((d) => (
             <DropdownMenuRadioItem key={d} value={d} closeOnClick>{DIMENSION_LABEL[d]}</DropdownMenuRadioItem>
@@ -90,7 +96,7 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
         </DropdownMenuRadioGroup>
       </Control>
 
-      <Control label="Filters" value={activeFilters ? `${activeFilters} ativo${activeFilters > 1 ? "s" : ""}` : "Todos"} ariaLabel="Filters">
+      <Control label="Filtros" value={filterSummary}>
         <DropdownMenuGroup>
           <DropdownMenuLabel>Platform</DropdownMenuLabel>
           {PLATFORMS.map((p) => (
@@ -110,14 +116,14 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Attention</DropdownMenuLabel>
+          <DropdownMenuLabel>Atenção</DropdownMenuLabel>
           <DropdownMenuCheckboxItem checked={state.attentionOnly} onCheckedChange={(v) => onChange({ attentionOnly: Boolean(v) })}>
             Só com item de Intelligence
           </DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
       </Control>
 
-      <Control label="Viz" value={VIZ_LABEL[state.viz]} ariaLabel="Visualization">
+      <Control label="Gráfico" value={VIZ_LABEL[state.viz]}>
         <DropdownMenuRadioGroup value={state.viz} onValueChange={(v) => onChange({ viz: v as Viz })}>
           {(Object.keys(VIZ_LABEL) as Viz[]).map((v) => (
             <DropdownMenuRadioItem key={v} value={v} closeOnClick>{VIZ_LABEL[v]}</DropdownMenuRadioItem>

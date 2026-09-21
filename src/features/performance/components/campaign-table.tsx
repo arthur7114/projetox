@@ -15,6 +15,7 @@ import { Link } from "react-router"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import type { Dimension } from "@/features/performance/explorer-state"
 import { formatMetric } from "@/features/performance/format-metric"
 import { cn } from "@/lib/utils"
 import { type PerfRow } from "@/features/performance/build-rows"
@@ -27,27 +28,34 @@ function SortHeader({ label, sorted, onClick }: { label: string; sorted: false |
   return (
     <Button variant="ghost" size="xs" onClick={onClick} className={cn("group/sort -mr-2 h-6 gap-1 px-2 font-medium", sorted ? "text-foreground" : "text-muted-foreground")} aria-label={`Ordenar por ${label}`}>
       {label}
-      <Icon aria-hidden className={cn("size-3", !sorted && "opacity-0 group-hover/sort:opacity-60")} />
+      <Icon aria-hidden className={cn("size-3", !sorted && "opacity-0 group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60")} />
     </Button>
   )
 }
 
+const ariaSort = (s: false | "asc" | "desc") => (s === "asc" ? "ascending" : s === "desc" ? "descending" : "none")
+
 // Tabela do Explorer: shadcn Table + TanStack (sorting · expand inline · colunas = métricas selecionadas).
-export function CampaignTable({ rows, metrics, sortBy, totals }: { rows: PerfRow[]; metrics: MetricKey[]; sortBy: MetricKey; totals: Totals }) {
+// Primeira coluna sticky: em largura estreita a tabela rola na horizontal sem perder o nome da linha.
+export function CampaignTable({
+  rows, metrics, sortBy, totals, dimension, campaignCount,
+}: { rows: PerfRow[]; metrics: MetricKey[]; sortBy: MetricKey; totals: Totals; dimension: Dimension; campaignCount: number }) {
   const [sorting, setSorting] = useState<SortingState>([{ id: sortBy, desc: metricMeta[sortBy].higherIsBetter || sortBy === "spend" || sortBy === "conversions" }])
   const [expanded, setExpanded] = useState<ExpandedState>({})
   useEffect(() => {
     setSorting([{ id: sortBy, desc: sortBy !== "cpl" }])
   }, [sortBy])
 
+  const nameHeader = dimension === "platform" ? "Platform › Campaign" : "Campaign"
+
   const columns = useMemo<ColumnDef<PerfRow>[]>(() => {
     const name: ColumnDef<PerfRow> = {
       id: "name",
-      header: () => <span className="text-muted-foreground">Campaign</span>,
+      header: () => <span className="text-muted-foreground">{nameHeader}</span>,
       cell: ({ row }) => {
         const r = row.original
         return (
-          <div className="flex items-center gap-1" style={{ paddingLeft: row.depth * 20 }}>
+          <div className="flex min-w-0 items-center gap-1" style={{ paddingLeft: row.depth * 20 }}>
             {row.getCanExpand() ? (
               <Button
                 variant="ghost"
@@ -63,20 +71,34 @@ export function CampaignTable({ rows, metrics, sortBy, totals }: { rows: PerfRow
               <span className="size-6 shrink-0" aria-hidden />
             )}
             {r.kind === "campaign" ? (
-              <Link to={`/performance/campaigns/${r.id}`} className="font-medium hover:underline">{r.name}</Link>
+              <Link
+                to={`/performance/campaigns/${r.id}`}
+                title={r.name}
+                className="-my-1 max-w-[40ch] truncate rounded-sm py-1 font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {r.name}
+              </Link>
             ) : (
-              <span className={cn(r.kind === "child" ? "text-foreground/80" : "font-medium")}>{r.name}</span>
+              <span title={r.name} className={cn("max-w-[40ch] truncate", r.kind === "child" ? "text-foreground/80" : "font-medium")}>{r.name}</span>
             )}
             {r.attention && (
               <Tooltip>
-                <TooltipTrigger render={<span className="ml-1 inline-flex" tabIndex={0} aria-label={r.attention.label} />}>
-                  <AlertTriangle className="size-3.5 text-destructive" />
+                <TooltipTrigger
+                  render={
+                    <Link
+                      to={`/intelligence/${r.attention.id}`}
+                      aria-label={`${r.attention.label} · ver insight`}
+                      className="ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  }
+                >
+                  <AlertTriangle aria-hidden className="size-3.5 text-destructive" />
                 </TooltipTrigger>
-                <TooltipContent>{r.attention.label}</TooltipContent>
+                <TooltipContent>{r.attention.label} · ver insight</TooltipContent>
               </Tooltip>
             )}
             {row.getIsExpanded() && r.childLabel && (
-              <span className="ml-2 text-[11px] text-muted-foreground uppercase tracking-wide">{r.childLabel}</span>
+              <span className="ml-2 shrink-0 text-[11px] text-muted-foreground uppercase tracking-wide">{r.childLabel}</span>
             )}
           </div>
         )
@@ -90,7 +112,8 @@ export function CampaignTable({ rows, metrics, sortBy, totals }: { rows: PerfRow
     const status: ColumnDef<PerfRow> = {
       id: "status",
       header: () => <span className="text-muted-foreground">Status</span>,
-      cell: ({ row }) => <span className={cn("text-xs", row.original.status === "Active" ? "text-muted-foreground" : "text-amber-700 dark:text-amber-400")}>{row.original.status ?? ""}</span>,
+      // Status não é semântica de risco: Paused/Learning em muted, não em amber.
+      cell: ({ row }) => <span className="text-xs text-muted-foreground">{row.original.status ?? ""}</span>,
     }
     const nums: ColumnDef<PerfRow>[] = NUMERIC.filter((m) => metrics.includes(m)).map((m) => ({
       id: m,
@@ -103,7 +126,7 @@ export function CampaignTable({ rows, metrics, sortBy, totals }: { rows: PerfRow
       cell: ({ getValue }) => <span className="block text-right tabular-nums">{formatMetric(m, getValue<number>())}</span>,
     }))
     return [name, platform, status, ...nums]
-  }, [metrics])
+  }, [metrics, nameHeader])
 
   // eslint-disable-next-line react-hooks/incompatible-library -- API oficial do TanStack v8 usada pelo shadcn
   const table = useReactTable({
@@ -119,38 +142,49 @@ export function CampaignTable({ rows, metrics, sortBy, totals }: { rows: PerfRow
     getExpandedRowModel: getExpandedRowModel(),
   })
 
+  const sticky = "sticky left-0 z-10 bg-background"
+
   return (
-    <div className="overflow-x-auto border-t">
-      <Table className="text-sm">
+    <div className="border-t">
+      <Table className="text-sm" aria-label={`Campanhas por ${dimension === "platform" ? "plataforma" : "campanha"}`}>
         <TableHeader>
           {table.getHeaderGroups().map((hg) => (
             <TableRow key={hg.id} className="hover:bg-transparent">
-              {hg.headers.map((h) => (
-                <TableHead key={h.id} className={cn("h-9 text-xs", NUMERIC.includes(h.column.id as MetricKey) && "text-right")}>
-                  {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
-                </TableHead>
-              ))}
+              {hg.headers.map((h) => {
+                const isNum = NUMERIC.includes(h.column.id as MetricKey)
+                return (
+                  <TableHead
+                    key={h.id}
+                    scope="col"
+                    aria-sort={isNum ? ariaSort(h.column.getIsSorted()) : undefined}
+                    className={cn("h-9 text-xs", isNum && "text-right", h.column.id === "name" && sticky)}
+                  >
+                    {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
+                  </TableHead>
+                )
+              })}
             </TableRow>
           ))}
         </TableHeader>
         <TableBody>
-          {table.getRowModel().rows.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="h-16 text-center text-muted-foreground">Nenhuma campanha com os filtros atuais.</TableCell>
+          {table.getRowModel().rows.map((row) => (
+            <TableRow key={row.id} data-depth={row.depth} aria-level={row.depth + 1} className={cn("group/row", row.depth > 0 && "bg-muted/30")}>
+              {row.getVisibleCells().map((cell) => (
+                <TableCell
+                  key={cell.id}
+                  className={cn("py-1.5", cell.column.id === "name" && cn(sticky, "group-hover/row:bg-muted", row.depth > 0 && "bg-[color-mix(in_oklab,var(--muted)_30%,var(--background))]"))}
+                >
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </TableCell>
+              ))}
             </TableRow>
-          ) : (
-            table.getRowModel().rows.map((row) => (
-              <TableRow key={row.id} data-depth={row.depth} className={cn(row.depth > 0 && "bg-muted/30")}>
-                {row.getVisibleCells().map((cell) => (
-                  <TableCell key={cell.id} className="py-1.5">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                ))}
-              </TableRow>
-            ))
-          )}
+          ))}
         </TableBody>
         <TableFooter>
           <TableRow className="bg-transparent hover:bg-transparent">
-            <TableCell className="px-3 py-2.5 text-xs text-muted-foreground">Total · {rows.length} {rows.length === 1 ? "linha" : "linhas"}</TableCell>
+            <TableCell className={cn("px-3 py-2.5 text-xs text-muted-foreground", sticky)}>
+              Total · {campaignCount} {campaignCount === 1 ? "campanha" : "campanhas"}
+            </TableCell>
             <TableCell />
             <TableCell />
             {NUMERIC.filter((m) => metrics.includes(m)).map((m) => (

@@ -56,7 +56,7 @@ export const metricMeta: Record<
 > = {
   spend: { label: "Spend", higherIsBetter: false, delta: "+8%", deltaTone: "neutral" },
   conversions: { label: "Conversions", higherIsBetter: true, delta: "+11%", deltaTone: "good" },
-  cpl: { label: "CPL", goal: 45, higherIsBetter: false, delta: "-4%", deltaTone: "good" },
+  cpl: { label: "CPL", goal: 45, higherIsBetter: false, delta: "-3%", deltaTone: "good" },
   roas: { label: "ROAS", goal: 4.0, higherIsBetter: true, delta: "+6%", deltaTone: "good" },
 }
 
@@ -173,14 +173,56 @@ function pct(delta: string): number {
   return Number(delta.replace("%", "").replace(",", ".")) / 100
 }
 
-/** Fatores do período anterior: da campanha (deltas próprios) ou globais. */
+/** Fatores do período anterior: da campanha (deltas próprios) ou calibrados para o agregado fechar com os KPIs globais. */
 function prevFactors(c: Campaign) {
   const d = c.deltas
+  const cal = calibration()
   return {
-    spend: d?.spend ? 1 / (1 + pct(d.spend.delta)) : PREV.spend,
-    conversions: d?.conversions ? 1 / (1 + pct(d.conversions.delta)) : PREV.conversions,
-    roas: d?.roas ? 1 / (1 + pct(d.roas.delta)) : PREV.roas,
+    spend: d?.spend ? 1 / (1 + pct(d.spend.delta)) : cal.spend,
+    conversions: d?.conversions ? 1 / (1 + pct(d.conversions.delta)) : cal.conversions,
+    roas: d?.roas ? 1 / (1 + pct(d.roas.delta)) : cal.roas,
   }
+}
+
+// Campanhas com deltas próprios (Campanha X +21% CPL etc.) não somam os deltas globais (Spend +8% · Conversions +11% · ROAS +6%).
+// Para o Explorer sem filtro fechar com a Home, as campanhas SEM deltas próprios recebem fatores residuais.
+let _cal: { spend: number; conversions: number; roas: number } | null = null
+function calibration() {
+  if (_cal) return _cal
+  const all = campaigns
+  const own = (c: Campaign) => c.deltas ?? {}
+  const tot = aggregate(all)
+  const target = { spend: tot.spend * PREV.spend, conversions: tot.conversions * PREV.conversions, revenue: tot.spend * PREV.spend * tot.roas * PREV.roas }
+  const ownPrev = { spend: 0, conversions: 0, revenue: 0 }
+  const rest = { spend: 0, conversions: 0, revenue: 0 }
+  for (const c of all) {
+    const d = own(c)
+    const fs = d.spend ? 1 / (1 + pct(d.spend.delta)) : null
+    const fc = d.conversions ? 1 / (1 + pct(d.conversions.delta)) : null
+    const fr = d.roas ? 1 / (1 + pct(d.roas.delta)) : null
+    if (fs !== null) ownPrev.spend += c.spend * fs
+    else rest.spend += c.spend
+    if (fc !== null) ownPrev.conversions += c.conversions * fc
+    else rest.conversions += c.conversions
+    // revenue anterior = spend anterior × ROAS atual × fator ROAS; sem fator próprio de spend usa o residual (resolvido abaixo)
+    if (fr !== null) ownPrev.revenue += c.spend * (fs ?? 0) * (c.revenue / c.spend) * fr
+    else rest.revenue += c.revenue
+  }
+  const spend = rest.spend ? (target.spend - ownPrev.spend) / rest.spend : PREV.spend
+  const conversions = rest.conversions ? (target.conversions - ownPrev.conversions) / rest.conversions : PREV.conversions
+  // Campanhas com fator ROAS próprio mas sem fator de spend próprio usam o spend residual: recalcula a parte "own" de revenue.
+  let ownRev = 0
+  let restRev = 0
+  for (const c of all) {
+    const d = own(c)
+    const fs = d.spend ? 1 / (1 + pct(d.spend.delta)) : spend
+    const fr = d.roas ? 1 / (1 + pct(d.roas.delta)) : null
+    if (fr !== null) ownRev += c.spend * fs * (c.revenue / c.spend) * fr
+    else restRev += c.spend * fs * (c.revenue / c.spend)
+  }
+  const roas = restRev ? (target.revenue - ownRev) / restRev : PREV.roas
+  _cal = { spend, conversions, roas }
+  return _cal
 }
 
 export function dailySeries(selected: Campaign[]): DayPoint[] {
@@ -229,3 +271,23 @@ export function campaignDeltas(c: Campaign): Deltas {
 }
 
 export const findCampaign = (id: string | undefined) => campaigns.find((c) => c.id === id)
+
+/** Δ vs período anterior calculado do conjunto filtrado (soma da série diária), não dos deltas globais. */
+export function deltasFromSeries(points: DayPoint[]): Deltas | undefined {
+  const cur = points.reduce((a, p) => ({ spend: a.spend + p.spend, conversions: a.conversions + p.conversions, revenue: a.revenue + p.revenue }), { spend: 0, conversions: 0, revenue: 0 })
+  const prev = points.reduce((a, p) => ({ spend: a.spend + p.prevSpend, conversions: a.conversions + p.prevConversions, revenue: a.revenue + p.prevRevenue }), { spend: 0, conversions: 0, revenue: 0 })
+  if (!cur.spend || !prev.spend) return undefined
+  const c = aggregate([cur])
+  const p = aggregate([prev])
+  const d = (a: number, b: number) => (b ? ((a - b) / b) * 100 : 0)
+  const fmtDelta = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v)}%`
+  const tone = (v: number, higherIsBetter: boolean | null): "good" | "bad" | "neutral" =>
+    higherIsBetter === null || Math.abs(v) < 0.5 ? "neutral" : (v > 0) === higherIsBetter ? "good" : "bad"
+  const spend = d(c.spend, p.spend), conversions = d(c.conversions, p.conversions), cpl = d(c.cpl, p.cpl), roas = d(c.roas, p.roas)
+  return {
+    spend: { delta: fmtDelta(spend), tone: tone(spend, null) },
+    conversions: { delta: fmtDelta(conversions), tone: tone(conversions, true) },
+    cpl: { delta: fmtDelta(cpl), tone: tone(cpl, false) },
+    roas: { delta: fmtDelta(roas), tone: tone(roas, true) },
+  }
+}

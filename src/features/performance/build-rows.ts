@@ -24,8 +24,9 @@ export function buildRows(campaigns: Campaign[], dimension: Dimension): PerfRow[
   if (dimension === "campaign") return campaigns.map(campaignRow)
   const byPlatform = new Map<Platform, Campaign[]>()
   for (const c of campaigns) byPlatform.set(c.platform, [...(byPlatform.get(c.platform) ?? []), c])
+  // A linha de plataforma não herda o ⚠ de uma campanha: o alerta é da campanha (aparece ao expandir).
   return [...byPlatform.entries()].map(([platform, list]) => ({
     ...aggregate(list), id: `platform-${platform}`, name: platform, kind: "platform", platform, childLabel: "Campaigns",
-    attention: list.find((c) => c.attention)?.attention, subRows: list.map(campaignRow),
+    subRows: list.map(campaignRow),
   }))
 }

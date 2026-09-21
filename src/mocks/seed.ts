@@ -70,7 +70,7 @@ export const kpis: Kpi[] = [
   { id: "cvr", domain: "commerce", label: "CVR", value: "2,1%", delta: "+0,3pp", deltaTone: "good", to: "/commerce" },
   { id: "spend", domain: "growth", label: "Spend", value: "R$ 42.000", delta: "+8%", deltaTone: "neutral", goal: { label: "budget R$ 45.000", status: "on-track" }, to: "/performance" },
   { id: "roas", domain: "growth", label: "ROAS", value: "4,3x", delta: "+6%", deltaTone: "good", goal: { label: "meta 4,0x", status: "on-track" }, to: "/performance" },
-  { id: "cpl", domain: "growth", label: "CPL", value: "R$ 50", delta: "-4%", deltaTone: "good", goal: { label: "meta R$ 45", status: "below" }, to: "/performance" },
+  { id: "cpl", domain: "growth", label: "CPL", value: "R$ 50", delta: "-3%", deltaTone: "good", goal: { label: "meta R$ 45", status: "below" }, to: "/performance" },
 ]
 
 const openItems = intelligence.filter((i) => i.status === "open")

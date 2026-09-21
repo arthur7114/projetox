@@ -10,7 +10,7 @@ import { IntelligenceRail } from "@/features/performance/components/intelligence
 import { LevelsTable } from "@/features/performance/components/levels-table"
 import { MetricStrip } from "@/features/performance/components/metric-strip"
 import { RelatedProducts } from "@/features/performance/components/related-products"
-import { METRICS, aggregate, campaignDeltas, dailySeries, findCampaign, type MetricKey } from "@/mocks/performance"
+import { METRICS, aggregate, campaignDeltas, dailySeries, findCampaign, period, type MetricKey } from "@/mocks/performance"
 
 const CHART_METRICS: MetricKey[] = ["cpl", "spend", "conversions", "roas"]
 
@@ -49,7 +49,7 @@ export function CampaignDetailScreen() {
       <MetricStrip metrics={METRICS} totals={totals} deltas={campaignDeltas(campaign)} />
       <div className="grid grid-cols-12 gap-10">
         <div className="col-span-8">
-          <ExplorerChart points={points} metric={metric} viz="line" metrics={CHART_METRICS} onMetric={setMetric} />
+          <ExplorerChart points={points} metric={metric} viz="line" metrics={CHART_METRICS} onMetric={setMetric} periodLabel={period.label} />
         </div>
         <div className="col-span-4">
           <IntelligenceRail items={insights} />
