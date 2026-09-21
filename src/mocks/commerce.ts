@@ -164,3 +164,22 @@ export function commerceDeltasFromSeries(days: CommerceDay[]): Partial<Record<Co
     cvr: { delta: `${cvrDiff > 0 ? "+" : ""}${cvrDiff.toFixed(1).replace(".", ",")}pp`, tone: tone(cvrDiff) },
   }
 }
+
+/** CVR média da loja — referência para comparar um produto (não é meta do produto). */
+export const storeCvr = (() => {
+  const t = aggregateProducts(products)
+  return t.cvr
+})()
+
+/** Taxas médias do funil da loja (etapa sobre a anterior) — referência para achar a etapa fora do padrão. */
+export const storeFunnelRates = (() => {
+  const sum = products.reduce(
+    (a, p) => ({ sessions: a.sessions + p.funnel.sessions, addToCart: a.addToCart + p.funnel.addToCart, checkout: a.checkout + p.funnel.checkout, orders: a.orders + p.funnel.orders }),
+    { sessions: 0, addToCart: 0, checkout: 0, orders: 0 }
+  )
+  return {
+    addToCart: sum.sessions ? sum.addToCart / sum.sessions : 0,
+    checkout: sum.addToCart ? sum.checkout / sum.addToCart : 0,
+    orders: sum.checkout ? sum.orders / sum.checkout : 0,
+  }
+})()

@@ -5,17 +5,18 @@ import { EvidenceLine } from "@/components/domain/evidence-line"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import type { CampaignInsight } from "@/mocks/performance"
 
-// Rail de Intelligence da campanha: resumo + entrada para o Insight Detail (PD-004 · PD-008 · PD-016).
+// Rail de Intelligence da entidade (campanha · produto): resumo + entrada para o Insight Detail
+// (PD-004 · PD-008 · PD-016).
 // Só as camadas presentes; nunca "causa:" quando há só hipótese. Severidade vem do item, não da posição.
-export function IntelligenceRail({ items }: { items: CampaignInsight[] }) {
+export function IntelligenceRail({ items, emptyLabel = "esta campanha", id = "entity-intelligence" }: { items: CampaignInsight[]; emptyLabel?: string; id?: string }) {
   return (
-    <aside aria-labelledby="campaign-intelligence" className="flex min-w-0 flex-col gap-3">
+    <aside aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div className="flex items-baseline justify-between">
-        <h2 id="campaign-intelligence" className="font-sans text-sm font-medium text-muted-foreground">Intelligence</h2>
+        <h2 id={id} className="font-sans text-sm font-medium text-muted-foreground">Intelligence</h2>
         <span className="text-xs text-muted-foreground tabular-nums">{items.length}</span>
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nenhum item ativo para esta campanha.</p>
+        <p className="text-sm text-muted-foreground">Nenhum item ativo para {emptyLabel}.</p>
       ) : (
         <ol className="flex flex-col divide-y divide-border/70">
           {items.map((it) => (

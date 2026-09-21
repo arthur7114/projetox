@@ -2,20 +2,39 @@ import { ArrowRight, Bot, ChevronDown, ChevronRight, FilePlus2, Sparkles } from 
 import { useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
-import { KpiCell } from "@/components/domain/kpi-cell"
+import { KpiStrip } from "@/components/domain/kpi-strip"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Separator } from "@/components/ui/separator"
 import { CommerceChart } from "@/features/commerce/components/commerce-chart"
-import { formatCommerce } from "@/features/commerce/format-commerce"
 import { IntelligenceRail } from "@/features/performance/components/intelligence-rail"
 import { fmt } from "@/lib/format"
-import { aggregateProducts, campaignsForProduct, commerceSeries, findProduct, period, type CommerceMetric } from "@/mocks/commerce"
+import { cn } from "@/lib/utils"
+import { aggregateProducts, campaignsForProduct, commerceDeltasFromSeries, commerceSeries, findProduct, period, storeCvr, storeFunnelRates, type CommerceMetric } from "@/mocks/commerce"
 import { items as intel } from "@/mocks/intelligence"
 
 const CHART: CommerceMetric[] = ["sessions", "orders", "cvr", "revenue"]
+
+type Step = { key: "sessions" | "addToCart" | "checkout" | "orders"; label: string; value: number }
+
+// A maior queda bruta é quase sempre a primeira etapa (sessão → carrinho) e não diagnostica nada.
+// A etapa "fora do padrão" é a que mais fica abaixo da taxa média da loja para aquela etapa.
+function weakestStep(steps: Step[]) {
+  let worst: { key: string; gapPct: number } | null = null
+  for (let i = 1; i < steps.length; i++) {
+    const prev = steps[i - 1].value
+    const key = steps[i].key as "addToCart" | "checkout" | "orders"
+    const benchmark = storeFunnelRates[key]
+    if (!prev || !benchmark) continue
+    const rate = steps[i].value / prev
+    const gap = (1 - rate / benchmark) * 100
+    if (!worst || gap > worst.gapPct) worst = { key, gapPct: gap }
+  }
+  // Só chama de queda quando está pelo menos 20% abaixo da loja; senão a tela diz que está no padrão.
+  return worst && worst.gapPct >= 20 ? worst : null
+}
 
 // 03.2 Product Detail (screen-contracts.md › 03.2 · PD-006 · PD-009 · PD-016 · PD-018 · PD-019): venda × tráfego × mídia.
 export function ProductDetailScreen() {
@@ -26,77 +45,185 @@ export function ProductDetailScreen() {
   const [metric, setMetric] = useState<CommerceMetric>("sessions")
   const totals = useMemo(() => (product ? aggregateProducts([product]) : undefined), [product])
   const days = useMemo(() => (product ? commerceSeries([product]) : []), [product])
-  const insights = useMemo(() => intel.filter((i) => product && i.entity.to === `/commerce/products/${product.id}` && i.status === "open").map((i) => ({ id: i.id, severity: i.severity, title: i.title, since: i.since, dado: i.evidence.dado, interpretacao: i.evidence.interpretacao, hipotese: i.evidence.hipotese })), [product])
+  // Δ da série do próprio produto — nunca herdado do Δ de Revenue nem inventado.
+  const deltas = useMemo(() => commerceDeltasFromSeries(days), [days])
+  const insights = useMemo(
+    () =>
+      intel
+        .filter((i) => product && i.entity.to === `/commerce/products/${product.id}` && i.status === "open")
+        .map((i) => ({ id: i.id, severity: i.severity, title: i.title, since: i.since, dado: i.evidence.dado, interpretacao: i.evidence.interpretacao, hipotese: i.evidence.hipotese })),
+    [product]
+  )
   const promoting = product ? campaignsForProduct(product.id) : []
-  useAskScreenContext("Commerce", product ? [`Product: ${product.name} · ${product.sku}`, `Store: Shopify · GA4`, `Funil: ${fmt.int(product.funnel.sessions)} → ${fmt.int(product.funnel.addToCart)} → ${fmt.int(product.funnel.checkout)} → ${fmt.int(product.funnel.orders)}`, `${insights.length} insight${insights.length === 1 ? "" : "s"} ativo${insights.length === 1 ? "" : "s"}`] : ["Product: não encontrado"])
+  useAskScreenContext(
+    "Commerce",
+    product
+      ? [
+          `Product: ${product.name} · ${product.sku}`,
+          `Store: ${product.store} · GA4`,
+          `Funil: ${fmt.int(product.funnel.sessions)} → ${fmt.int(product.funnel.addToCart)} → ${fmt.int(product.funnel.checkout)} → ${fmt.int(product.funnel.orders)}`,
+          `${insights.length} insight${insights.length === 1 ? "" : "s"} ativo${insights.length === 1 ? "" : "s"}`,
+        ]
+      : ["Product: não encontrado"]
+  )
 
   if (!product || !totals) {
-    return <div className="mx-auto flex w-full max-w-6xl flex-col gap-2"><h1 className="text-2xl font-semibold tracking-tight">Produto não encontrado</h1><p className="text-sm text-muted-foreground">Nenhum produto com id <span className="font-mono">{productId}</span>. <Link to="/commerce" className="font-medium underline">Voltar ao Commerce</Link></p></div>
+    return (
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Produto não encontrado</h1>
+        <p className="text-sm text-muted-foreground">
+          Nenhum produto com id <span className="font-mono">{productId}</span>.{" "}
+          <Link to="/commerce" className="font-medium underline">Voltar ao Commerce</Link>
+        </p>
+      </div>
+    )
   }
-  const d = product.deltas ?? {}
+
   const f = product.funnel
-  const stage = (n: number) => `${((n / f.sessions) * 100).toFixed(1).replace(".", ",")}%`
-  const weakest = f.checkout / f.addToCart < 0.3 ? "checkout" : f.addToCart / f.sessions < 0.08 ? "addToCart" : "none"
+  const steps: Step[] = [
+    { key: "sessions", label: "Sessions", value: f.sessions },
+    { key: "addToCart", label: "Add to cart", value: f.addToCart },
+    { key: "checkout", label: "Checkout", value: f.checkout },
+    { key: "orders", label: "Orders", value: f.orders },
+  ]
+  const weakest = weakestStep(steps)
+  const cvrVsStore = totals.cvr - storeCvr
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground"><Link to="/commerce" className="hover:text-foreground hover:underline">Commerce</Link><ChevronRight aria-hidden className="size-3" /><Link to="/commerce" className="hover:text-foreground hover:underline">Products</Link><ChevronRight aria-hidden className="size-3" /><span className="text-foreground">{product.name}</span></nav>
-        <div className="flex items-center gap-3"><h1 className="text-2xl font-semibold tracking-tight">{product.name}</h1><Badge variant={product.status === "Ativo" ? "outline" : "secondary"} className="font-normal">{product.status}</Badge></div>
-        <p className="text-sm text-muted-foreground"><span className="text-foreground">{product.store}</span> · {product.category} · {fmt.brl(product.price)} · <span className="font-mono text-[13px]">{product.sku}</span></p>
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Link to="/commerce" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">Commerce</Link>
+          <ChevronRight aria-hidden className="size-3" />
+          <span aria-current="page" className="text-foreground">{product.name}</span>
+        </nav>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight">{product.name}</h1>
+          <Badge variant={product.status === "Ativo" ? "outline" : "secondary"} className="font-normal">{product.status}</Badge>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          <span className="text-foreground">{product.store}</span> · {product.category} · {fmt.brl(product.price)} ·{" "}
+          <span className="font-mono text-[13px]">{product.sku}</span> · dados até {period.dataUntil}
+        </p>
       </header>
+
       <Separator />
-      <section aria-label="Indicadores" className="grid grid-cols-6 gap-6">
-        <KpiCell label="Revenue" value={fmt.brl(totals.revenue)} delta={d.revenue?.delta ?? product.delta} deltaTone={d.revenue?.tone ?? product.deltaTone} />
-        <KpiCell label="Units" value={fmt.int(totals.units)} delta={d.orders?.delta ?? product.delta} deltaTone={d.orders?.tone ?? product.deltaTone} />
-        <KpiCell label="Orders" value={fmt.int(totals.orders)} delta={d.orders?.delta ?? product.delta} deltaTone={d.orders?.tone ?? product.deltaTone} />
-        <KpiCell label="Sessions" value={fmt.int(totals.sessions)} delta={d.sessions?.delta ?? "+8%"} deltaTone={d.sessions?.tone ?? "neutral"} />
-        <KpiCell label="CVR" value={fmt.pct(totals.cvr)} delta={d.cvr?.delta ?? "—"} deltaTone={d.cvr?.tone ?? "neutral"} goal={{ label: "meta 2,0%", status: totals.cvr >= 2 ? "on-track" : totals.cvr >= 1.8 ? "at-risk" : "below" }} />
-        <KpiCell label="AOV" value={fmt.brl(totals.aov)} delta={d.aov?.delta ?? "—"} deltaTone={d.aov?.tone ?? "neutral"} />
-      </section>
-      <div className="grid grid-cols-12 gap-10">
-        <div className="col-span-8"><CommerceChart days={days} metric={metric} metrics={CHART} viz="line" onMetric={setMetric} periodLabel={period.label} showGoal={false} /></div>
-        <div className="col-span-4"><IntelligenceRail items={insights} /></div>
+
+      <KpiStrip
+        items={[
+          { id: "revenue", label: "Revenue", value: fmt.brl(totals.revenue), delta: deltas?.revenue?.delta ?? "—", deltaTone: deltas?.revenue?.tone ?? "neutral" },
+          { id: "units", label: "Units", value: fmt.int(totals.units), delta: deltas?.orders?.delta ?? "—", deltaTone: deltas?.orders?.tone ?? "neutral" },
+          { id: "orders", label: "Orders", value: fmt.int(totals.orders), delta: deltas?.orders?.delta ?? "—", deltaTone: deltas?.orders?.tone ?? "neutral" },
+          { id: "sessions", label: "Sessions", value: fmt.int(totals.sessions), delta: deltas?.sessions?.delta ?? "—", deltaTone: deltas?.sessions?.tone ?? "neutral" },
+          { id: "cvr", label: "CVR", value: fmt.pct(totals.cvr), delta: deltas?.cvr?.delta ?? "—", deltaTone: deltas?.cvr?.tone ?? "neutral" },
+          { id: "aov", label: "AOV", value: fmt.brl(totals.aov), delta: deltas?.aov?.delta ?? "—", deltaTone: deltas?.aov?.tone ?? "neutral" },
+        ]}
+        note={{
+          // A meta de CVR do mock é da loja: não vale como meta deste produto (mesma regra de 02.3).
+          // A referência útil aqui é a média da loja, e ela fica ao lado do número, não no rodapé.
+          text: `CVR ${fmt.pct(totals.cvr)} · ${cvrVsStore >= 0 ? "acima" : "abaixo"} da média da loja (${fmt.pct(storeCvr)}). Sem meta própria deste produto.`,
+          link: { label: "Definir meta do produto", to: "/goals" },
+        }}
+      />
+
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 lg:col-span-8">
+          <CommerceChart days={days} metric={metric} metrics={CHART} viz="line" onMetric={setMetric} periodLabel={period.label} showGoal={false} />
+        </div>
+        <div className="min-w-0 lg:col-span-4">
+          <IntelligenceRail items={insights} emptyLabel="este produto" id="product-intelligence" />
+        </div>
       </div>
+
       <section aria-labelledby="funnel" className="flex flex-col gap-2">
-        <h2 id="funnel" className="text-sm font-medium text-muted-foreground">Funil (GA4)</h2>
-        <ol className="grid grid-cols-4 gap-4" data-slot="funnel">
-          {[["Sessions", f.sessions, "sessions"], ["Add to cart", f.addToCart, "addToCart"], ["Checkout", f.checkout, "checkout"], ["Orders", f.orders, "orders"]].map(([label, n, key]) => (
-            <li key={label as string} className={`flex flex-col gap-0.5 border-t pt-2 ${weakest === key ? "border-destructive" : "border-border"}`}>
-              <span className="text-xs text-muted-foreground">{label}</span>
-              <span className="text-lg font-semibold tabular-nums tracking-tight">{fmt.int(n as number)}</span>
-              <span className={`text-xs tabular-nums ${weakest === key ? "text-destructive" : "text-muted-foreground"}`}>{stage(n as number)}{weakest === key ? " · queda concentrada aqui" : ""}</span>
-            </li>
-          ))}
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="funnel" className="font-sans text-sm font-medium text-muted-foreground">Funil (GA4)</h2>
+          <span className="text-xs text-muted-foreground">
+            {weakest ? "cada etapa sobre a anterior · destaque = abaixo da média da loja" : "cada etapa sobre a anterior · nenhuma abaixo da média da loja"}
+          </span>
+        </div>
+        <ol className="grid grid-cols-2 gap-4 sm:grid-cols-4" data-slot="funnel">
+          {steps.map((s, i) => {
+            const prev = i > 0 ? steps[i - 1].value : 0
+            const rate = i === 0 ? null : prev ? (s.value / prev) * 100 : null
+            const isWeak = weakest?.key === s.key
+            const benchmark = i === 0 ? null : storeFunnelRates[s.key as "addToCart" | "checkout" | "orders"]
+            return (
+              <li key={s.key} className={cn("flex flex-col gap-0.5 border-t pt-2", isWeak ? "border-destructive" : "border-border")}>
+                <span className="text-xs text-muted-foreground">{s.label}</span>
+                <span className="text-lg font-semibold tracking-tight tabular-nums">{fmt.int(s.value)}</span>
+                <span className={cn("text-xs tabular-nums", isWeak ? "text-destructive" : "text-muted-foreground")}>
+                  {rate === null ? "início do funil" : fmt.pct(rate, 1)}
+                  {benchmark ? <span className={isWeak ? "" : "text-muted-foreground"}> · loja {fmt.pct(benchmark * 100, 1)}</span> : null}
+                </span>
+              </li>
+            )
+          })}
         </ol>
       </section>
+
       <section aria-labelledby="promoting" className="flex flex-col gap-2">
-        <h2 id="promoting" className="text-sm font-medium text-muted-foreground">Campanhas que promovem (UTM / landing)</h2>
+        <h2 id="promoting" className="font-sans text-sm font-medium text-muted-foreground">Campanhas que promovem (UTM / landing)</h2>
         {promoting.length ? (
           <ul className="divide-y divide-border/70 border-t text-sm">
             {promoting.map((c) => (
-              <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto] items-center gap-6 py-2">
-                <span><span className="font-medium">{c.name}</span> <span className="text-muted-foreground">· {c.platform}</span></span>
-                <span className="tabular-nums text-muted-foreground">Spend <span className="text-foreground">{fmt.brl(c.spend)}</span></span>
-                <span className="tabular-nums text-muted-foreground">Conversions <span className="text-foreground">{fmt.int(c.conversions)}</span></span>
-                <Link to={`/performance/campaigns/${c.id}`} className="inline-flex items-center gap-1 text-xs font-medium hover:underline">Campaign Detail<ArrowRight aria-hidden className="size-3" /></Link>
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2">
+                <span className="min-w-0">
+                  <span className="font-medium">{c.name}</span> <span className="text-muted-foreground">· {c.platform}</span>
+                </span>
+                <span className="flex flex-wrap items-center gap-x-6 gap-y-1">
+                  <span className="text-muted-foreground tabular-nums">Spend <span className="text-foreground">{fmt.brl(c.spend)}</span></span>
+                  <span className="text-muted-foreground tabular-nums">Conversions <span className="text-foreground">{fmt.int(c.conversions)}</span></span>
+                  <Link
+                    to={`/performance/campaigns/${c.id}`}
+                    className="inline-flex items-center gap-1 rounded-sm text-xs font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Campaign Detail
+                    <ArrowRight aria-hidden className="size-3" />
+                  </Link>
+                </span>
               </li>
             ))}
           </ul>
         ) : (
-          <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/40 px-4 py-3" data-state="tracking-insufficient"><span className="text-sm text-muted-foreground">Nenhuma campanha relacionada com tracking confiável.</span><Button variant="outline" size="sm" onClick={() => navigate(`/agents/tracking?product=${product.id}`)}>Melhorar tracking</Button></div>
+          // PD-019: sem campanha com tracking confiável, a relação Growth × Commerce fica indisponível.
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/40 px-4 py-3" data-state="tracking-insufficient">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-sm font-medium">Relação indisponível</span>
+              <span className="text-sm text-muted-foreground">
+                Nenhuma campanha com tracking confiável aponta para este produto.
+              </span>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => navigate(`/agents/tracking?product=${product.id}`)}>
+              Melhorar tracking
+            </Button>
+          </div>
         )}
         <p className="text-xs text-muted-foreground">Relação por landing / tracking. Não é atribuição.</p>
       </section>
+
       <Separator />
+
       <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Ações do produto">
-        <Button variant="outline" size="sm" onClick={() => openAsk(true)}><Sparkles data-icon="inline-start" />Ask AI sobre este produto</Button>
+        <Button variant="outline" size="sm" onClick={() => openAsk(true)}>
+          <Sparkles data-icon="inline-start" />
+          Ask AI sobre este produto
+        </Button>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="outline" size="sm" aria-label="Agent" />}><Bot data-icon="inline-start" />Agent<ChevronDown data-icon="inline-end" /></DropdownMenuTrigger>
-          <DropdownMenuContent align="start"><DropdownMenuItem onClick={() => navigate(`/agents/landing?product=${product.id}`)}>Landing Page</DropdownMenuItem><DropdownMenuItem onClick={() => navigate(`/agents/content?product=${product.id}`)}>Copy</DropdownMenuItem></DropdownMenuContent>
+          <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+            <Bot data-icon="inline-start" />
+            Agent
+            <ChevronDown data-icon="inline-end" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onClick={() => navigate(`/agents/landing?product=${product.id}`)}>Landing Page</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => navigate(`/agents/content?product=${product.id}`)}>Copy</DropdownMenuItem>
+          </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}><FilePlus2 data-icon="inline-start" />Report</Button>
-        <span className="ml-auto text-xs text-muted-foreground">{formatCommerce("cvr", totals.cvr)} vs média da loja 2,1%</span>
+        <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>
+          <FilePlus2 data-icon="inline-start" />
+          Report
+        </Button>
       </div>
     </div>
   )
