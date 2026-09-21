@@ -12,7 +12,7 @@ import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import { RUN_STEPS, findAgent, runAgent, type RunOutput } from "@/mocks/agents"
 import { products } from "@/mocks/commerce"
-import { companyContext } from "@/mocks/misc"
+import { assets, companyContext } from "@/mocks/misc"
 import { campaigns } from "@/mocks/performance"
 
 // O contexto da company é o mesmo registro que Settings › Company Context mostra e edita: antes
@@ -36,6 +36,7 @@ function AgentRunInner() {
   const { header } = useAskContext()
   const entityInput = agent?.inputs.find((i) => i.kind === "entity")
   const entityKey = entityInput?.key ?? ""
+  const material = assets.find((a) => a.id === params.get("material"))
   const outputRef = useRef<HTMLHeadingElement>(null)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -185,6 +186,11 @@ function AgentRunInner() {
                 ))}
               </ul>
             </div>
+            {material && (
+              <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                Material da Biblioteca: <span className="font-medium text-foreground">{material.title}</span>
+              </p>
+            )}
             {paramIgnored && (
               <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
                 A entidade que veio no link não é do tipo que esta capacidade analisa. Escolha {entityInput?.label.toLowerCase()} abaixo.

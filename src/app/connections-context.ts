@@ -1,6 +1,6 @@
 import { createContext } from "react"
 
-import type { Connection } from "@/mocks/misc"
+import type { Connection, NotificationPref } from "@/mocks/misc"
 
 // Conexões de fonte. Configurações e Onboarding partiam do mesmo seed em `useState` local e o
 // mutavam em direções opostas: o Onboarding dizia "1 de 5 conectadas" enquanto Configurações dizia
@@ -14,6 +14,8 @@ export type ConnectionsValue = {
   isActive: (id: string) => boolean
   /** Fontes ativas de um domínio, para a tela dizer de onde o número veio. */
   activeOf: (domain: Connection["domain"]) => Connection[]
+  notifications: NotificationPref[]
+  toggleNotification: (label: string, canal: "inApp" | "email") => void
   lastChange: string | null
   clearLastChange: () => void
 }

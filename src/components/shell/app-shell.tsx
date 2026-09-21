@@ -14,9 +14,11 @@ function Frame() {
       <AppSidebar />
       <SidebarInset className={cn("min-w-0 transition-[padding] duration-200", open && !expanded && "lg:pr-[360px]")}>
         <AppHeader />
-        <main className="flex min-w-0 flex-1 flex-col p-6">
+        {/* SidebarInset já é o <main> da página: um segundo landmark quebra a navegação por
+            marcos, que aceita um só (critique 11/12 · 2026-09-21). */}
+        <div className="flex min-w-0 flex-1 flex-col p-6">
           <Outlet />
-        </main>
+        </div>
       </SidebarInset>
       <AskPanel company={header.company} period={header.period} />
     </SidebarProvider>

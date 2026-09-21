@@ -108,12 +108,12 @@ export const NEXT_RUN: Record<string, string> = { r1: "21 Set · 08:00", r2: "01
 export const REPORT_SECTIONS = ["Resumo executivo", "KPIs vs meta", "O que mudou", "Precisa de ação", "Campanhas", "Produtos", "Funil", "Recomendações", "Próximas ações"]
 
 export type Course = { id: string; title: string; path: string; lessons: number; done: number; duration: string; level: string }
-export const paths = ["Fundamentos de Growth", "Mídia paga que converte", "E-commerce: da visita ao pedido", "IA aplicada à gestão"]
+export const paths = ["Fundamentos de mídia", "Mídia paga que converte", "E-commerce: da visita ao pedido", "IA aplicada à gestão"]
 export const courses: Course[] = [
   { id: "c1", title: "Métricas que importam: ROAS, CPL, CVR", path: "Fundamentos de mídia", lessons: 6, done: 6, duration: "1h10", level: "Básico" },
   { id: "c2", title: "Estrutura de campanhas no Meta Ads", path: "Mídia paga que converte", lessons: 8, done: 5, duration: "2h", level: "Intermediário" },
   { id: "c3", title: "Diagnóstico de CPL alto", path: "Mídia paga que converte", lessons: 5, done: 0, duration: "50min", level: "Intermediário" },
-  { id: "c4", title: "Funil de e-commerce e checkout", path: "E-commerce: da visita ao pedido", lessons: 7, done: 2, duration: "1h30", level: "Básico" },
+  { id: "c4", title: "Funil de e-commerce e pagamento", path: "E-commerce: da visita ao pedido", lessons: 7, done: 2, duration: "1h30", level: "Básico" },
   { id: "c5", title: "Rastreamento e UTMs sem dor", path: "Fundamentos de mídia", lessons: 4, done: 0, duration: "40min", level: "Básico" },
   { id: "c6", title: "Como ler uma recomendação de IA", path: "IA aplicada à gestão", lessons: 3, done: 3, duration: "30min", level: "Básico" },
 ]
@@ -121,9 +121,9 @@ export type Asset = { id: string; title: string; category: string; format: strin
 export const assets: Asset[] = [
   { id: "a1", title: "Plano de mídia mensal", category: "Planejamento", format: "XLSX", downloads: 312, relatedCourse: "c2", agent: "media-plan" },
   { id: "a2", title: "Matriz de campanhas", category: "Planejamento", format: "XLSX", downloads: 204, relatedCourse: "c2", agent: "media-plan" },
-  { id: "a3", title: "Checklist de landing page", category: "Conversão", format: "PDF", downloads: 528, relatedCourse: "c4", agent: "landing" },
-  { id: "a4", title: "Templates de copy para anúncios", category: "Comunicação", format: "DOCX", downloads: 761, agent: "content" },
-  { id: "a5", title: "Convenção de UTM", category: "Rastreamento", format: "Planilha", downloads: 189, relatedCourse: "c5", agent: "tracking" },
+  { id: "a3", title: "Checagem de página de destino", category: "Conversão", format: "PDF", downloads: 528, relatedCourse: "c4", agent: "landing" },
+  { id: "a4", title: "Modelos de texto para anúncios", category: "Comunicação", format: "DOCX", downloads: 761, agent: "content" },
+  { id: "a5", title: "Convenção de UTM", category: "Rastreamento", format: "XLSX", downloads: 189, relatedCourse: "c5", agent: "tracking" },
   { id: "a6", title: "Calendário comercial 2026", category: "Planejamento", format: "PDF", downloads: 402 },
 ]
 
@@ -137,5 +137,6 @@ export const connections: Connection[] = [
 ]
 export const companyContext = { name: "Acme", segment: "Vestuário · D2C", model: "E-commerce próprio + marketplace", audience: "Mulheres 25–44, capitais", objectives: ["Crescer receita com ROAS ≥ 4,0x", "Reduzir CPL para R$ 45", "CVR da loja ≥ 2,0%"], channels: ["Meta Ads", "Google Ads", "E-mail", "WhatsApp"], offers: "Frete grátis acima de R$ 200 · Coleção Primavera" }
 export const users = [{ name: "Arthur Brito", role: "Proprietário", email: "arthur@acme.com" }, { name: "Marina Souza", role: "Administrador", email: "marina@acme.com" }, { name: "Agência Norte", role: "Membro", email: "ops@agencianorte.com" }, { name: "Diretoria", role: "Leitor", email: "board@acme.com" }]
-export const notifications = [{ label: "Alertas de alta severidade", inApp: true, email: true }, { label: "Insights e oportunidades", inApp: true, email: false }, { label: "Reports prontos", inApp: true, email: true }, { label: "Sync / conexão com erro", inApp: true, email: true }]
+export type NotificationPref = { label: string; inApp: boolean; email: boolean }
+export const notifications: NotificationPref[] = [{ label: "Alertas de alta severidade", inApp: true, email: true }, { label: "Achados e oportunidades", inApp: true, email: false }, { label: "Relatórios prontos", inApp: true, email: true }, { label: "Erro de sincronização ou conexão", inApp: true, email: true }]
 export const externalAI = { enabled: true, tools: ["get_metrics", "get_campaigns", "get_goals", "get_products", "get_insights"], clients: ["ChatGPT (MCP)", "Claude (MCP)"], lastAccess: "hoje 08:41 · Claude · get_insights" }

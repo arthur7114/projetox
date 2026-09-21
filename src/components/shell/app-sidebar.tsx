@@ -21,9 +21,11 @@ function isActivePath(pathname: string, to: string) {
   return to === "/" ? pathname === "/" : pathname.startsWith(to)
 }
 
-function NavMenu({ items }: { items: NavItem[] }) {
+function NavMenu({ items, label }: { items: NavItem[]; label: string }) {
   const { pathname } = useLocation()
   return (
+    // A lista de destinos precisa ser anunciada como navegação: não havia nenhum <nav> na página.
+    <nav aria-label={label}>
     <SidebarMenu>
       {items.map((item) => (
         <SidebarMenuItem key={item.to}>
@@ -38,6 +40,7 @@ function NavMenu({ items }: { items: NavItem[] }) {
         </SidebarMenuItem>
       ))}
     </SidebarMenu>
+    </nav>
   )
 }
 
@@ -55,12 +58,12 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
-            <NavMenu items={primaryNav} />
+            <NavMenu items={primaryNav} label="Navegação principal" />
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <NavMenu items={secondaryNav} />
+        <NavMenu items={secondaryNav} label="Configurações" />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip={`${me.name} · ${me.role}`} className="group-data-[collapsible=icon]:p-0!" aria-label={`${me.name}, ${me.role}`}>

@@ -1,49 +1,205 @@
 import { Check } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useNavigate } from "react-router"
 
+import { useConnections } from "@/app/use-connections"
+import { useGoals } from "@/app/use-goals"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
-import { connections as seed } from "@/mocks/misc"
+import { companyContext } from "@/mocks/misc"
 
 const STEPS = ["Empresa", "Contexto", "Conectar", "Metas"]
 
-// 11 Onboarding (screen-contracts.md › 11 · PD-019): 4 passos progressivos e puláveis; sem etapa de tracking.
+type Campo = { id: string; label: string; valor: string }
+
+// 11 Onboarding (screen-contracts.md › 11 · PD-019 · PD-023): 4 passos progressivos e puláveis.
 export function OnboardingScreen() {
   const [step, setStep] = useState(0)
-  const [conns, setConns] = useState(seed.map((c) => ({ ...c, status: c.id === "shopify" ? c.status : "Disconnected" as const })))
+  const [pulados, setPulados] = useState<number[]>([])
   const navigate = useNavigate()
-  useAskScreenContext("Onboarding", [`Passo ${step + 1} de ${STEPS.length}: ${STEPS[step]}`])
-  const connected = conns.filter((c) => c.status === "Ativa").length
+  const tituloRef = useRef<HTMLHeadingElement>(null)
+  const { connections, connect } = useConnections()
+  const { addGoal } = useGoals()
+
+  // Campos controlados: antes eram `defaultValue` dentro de um passo que desmonta, então um Voltar
+  // apagava tudo que a pessoa tinha digitado (critique 11 · 2026-09-21).
+  const [empresa, setEmpresa] = useState<Campo[]>([
+    { id: "nome", label: "Nome", valor: companyContext.name },
+    { id: "segmento", label: "Segmento", valor: companyContext.segment },
+    { id: "modelo", label: "Modelo", valor: companyContext.model },
+  ])
+  const [contexto, setContexto] = useState<Campo[]>([
+    { id: "objetivo", label: "Objetivo principal", valor: companyContext.objectives[0] },
+    { id: "canais", label: "Canais", valor: companyContext.channels.join(" · ") },
+    { id: "publico", label: "Público", valor: companyContext.audience },
+  ])
+  const [metas, setMetas] = useState([
+    { id: "roas", label: "ROAS", valor: "4,0", unidade: "x" as const, maior: true, cumulativa: false },
+    { id: "cpl", label: "CPL", valor: "45", unidade: "brl" as const, maior: false, cumulativa: false },
+    { id: "receita", label: "Receita / mês", valor: "200000", unidade: "brl" as const, maior: true, cumulativa: true },
+  ])
+  const [concluido, setConcluido] = useState(false)
+
+  useAskScreenContext("Configuração inicial", [`Passo ${step + 1} de ${STEPS.length}: ${STEPS[step]}`])
+  const conectadas = connections.filter((c) => c.status === "Ativa").length
+
+  const ir = (proximo: number, pulando = false) => {
+    if (pulando) setPulados((p) => (p.includes(step) ? p : [...p, step]))
+    else setPulados((p) => p.filter((i) => i !== step))
+    setStep(proximo)
+    // O passo trocava em silêncio: mover o foco para o título também anuncia a mudança.
+    requestAnimationFrame(() => tituloRef.current?.focus())
+  }
+
+  const concluir = () => {
+    // As metas do passo 4 viram metas de verdade: a função já existia e nunca era chamada.
+    if (!pulados.includes(3)) {
+      for (const m of metas) {
+        const alvo = Number(m.valor.replace(/\./g, "").replace(",", "."))
+        if (!Number.isFinite(alvo) || alvo <= 0) continue
+        addGoal({ metric: m.label === "Receita / mês" ? "Receita" : m.label, scope: { label: "Empresa" }, higherIsBetter: m.maior, cumulative: m.cumulativa, unit: m.unidade, target: alvo, current: null, period: "Set 2026", source: "definida na configuração inicial" })
+      }
+    }
+    setConcluido(true)
+  }
+
+  const campos = (lista: Campo[], set: (f: (c: Campo[]) => Campo[]) => void) => (
+    <div className="grid grid-cols-1 items-center gap-x-6 gap-y-3 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]">
+      {lista.map((c) => (
+        <div key={c.id} className="contents">
+          {/* Rótulo de verdade: antes eram <span> e clicar no texto não focava o campo. */}
+          <Label htmlFor={`ob-${c.id}`} className="text-muted-foreground">
+            {c.label}
+          </Label>
+          <Input id={`ob-${c.id}`} value={c.valor} onChange={(e) => set((cs) => cs.map((x) => (x.id === c.id ? { ...x, valor: e.target.value } : x)))} />
+        </div>
+      ))}
+    </div>
+  )
+
+  if (concluido) {
+    const pendentes = STEPS.filter((_, i) => pulados.includes(i))
+    return (
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
+        <h1 className="text-2xl font-semibold tracking-tight">Pronto para começar</h1>
+        <ul className="flex flex-col gap-2 divide-y divide-border/70 border-t border-b text-sm">
+          <li className="flex items-baseline justify-between gap-4 pt-2">
+            <span>Contexto da empresa</span>
+            <span className="text-xs text-muted-foreground">{pulados.includes(0) || pulados.includes(1) ? "parcial" : "preenchido"}</span>
+          </li>
+          <li className="flex items-baseline justify-between gap-4 pt-2">
+            <span>Fontes conectadas</span>
+            <span className="text-xs text-muted-foreground">
+              {conectadas} de {connections.length}
+            </span>
+          </li>
+          <li className="flex items-baseline justify-between gap-4 pt-2 pb-2">
+            <span>Metas</span>
+            <span className="text-xs text-muted-foreground">{pulados.includes(3) ? "nenhuma criada" : `${metas.length} criadas`}</span>
+          </li>
+        </ul>
+        {pendentes.length > 0 && <p className="text-sm text-muted-foreground">Ficou pendente: {pendentes.join(" · ")}. Dá para retomar em Configurações.</p>}
+        <div className="flex gap-2">
+          <Button onClick={() => navigate("/")}>Ir para o Início</Button>
+          <Button variant="ghost" onClick={() => { setConcluido(false); ir(0) }}>
+            Revisar os passos
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 py-6">
-      <header className="flex flex-col gap-2"><h1 className="text-2xl font-semibold tracking-tight">Vamos deixar o Início útil em 4 passos</h1><p className="text-sm text-muted-foreground">Tudo é pulável. Quanto mais contexto, melhores as leituras da IA.</p></header>
-      <ol className="grid grid-cols-4 gap-2" aria-label="Passos">
-        {STEPS.map((s, i) => <li key={s} className={cn("flex items-center gap-2 border-t-2 pt-2 text-sm", i < step ? "border-foreground text-muted-foreground" : i === step ? "border-foreground font-medium" : "border-border text-muted-foreground")}>{i < step ? <Check className="size-3.5" /> : <span className="text-xs tabular-nums">{i + 1}</span>}{s}</li>)}
+      <header className="flex flex-col gap-2">
+        <h1 ref={tituloRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
+          Vamos deixar o Início útil em 4 passos
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Passo {step + 1} de {STEPS.length}: {STEPS[step]}. Todos são puláveis; quanto mais contexto, melhores as leituras da IA.
+        </p>
+      </header>
+
+      <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Passos">
+        {STEPS.map((s, i) => (
+          <li
+            key={s}
+            aria-current={i === step ? "step" : undefined}
+            className={cn("flex items-center gap-2 border-t-2 pt-2 text-sm", i < step ? "border-foreground text-muted-foreground" : i === step ? "border-foreground font-medium" : "border-border text-muted-foreground")}
+          >
+            {i < step ? (
+              <>
+                <Check aria-hidden className="size-3.5" />
+                <span className="sr-only">Concluído:</span>
+              </>
+            ) : (
+              <span className="text-xs tabular-nums">{i + 1}</span>
+            )}
+            {s}
+            {pulados.includes(i) && <span className="text-xs">(pulado)</span>}
+          </li>
+        ))}
       </ol>
-      <section className="flex min-h-56 flex-col gap-4" data-slot="step">
-        {step === 0 && <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3 text-sm"><span className="text-muted-foreground">Nome</span><Input defaultValue="Acme" aria-label="Nome da company" /><span className="text-muted-foreground">Segmento</span><Input defaultValue="Vestuário · D2C" aria-label="Segmento" /><span className="text-muted-foreground">Modelo</span><Input defaultValue="E-commerce próprio + marketplace" aria-label="Modelo" /></div>}
-        {step === 1 && <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3 text-sm"><span className="text-muted-foreground">Objetivo principal</span><Input defaultValue="Crescer receita com ROAS ≥ 4,0x" aria-label="Objetivo" /><span className="text-muted-foreground">Canais</span><Input defaultValue="Meta Ads · Google Ads · E-mail" aria-label="Canais" /><span className="text-muted-foreground">Público</span><Input defaultValue="Mulheres 25–44, capitais" aria-label="Público" /></div>}
+
+      <section className="flex min-h-56 flex-col gap-4" data-slot="step" aria-label={`Passo ${step + 1}: ${STEPS[step]}`}>
+        {step === 0 && campos(empresa, setEmpresa)}
+        {step === 1 && campos(contexto, setContexto)}
         {step === 2 && (
           <ul className="divide-y divide-border/70 border-t text-sm">
-            {conns.map((c) => (
+            {connections.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-4 py-2.5">
-                <span><span className="font-medium">{c.name}</span> <span className="text-xs text-muted-foreground">· {c.domain}</span></span>
-                {c.status === "Ativa" ? <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700"><Check className="size-3.5" />conectado</span> : <Button variant="outline" size="xs" onClick={() => setConns((cs) => cs.map((x) => (x.id === c.id ? { ...x, status: "Ativa" as const } : x)))}>Conectar</Button>}
+                <span>
+                  <span className="font-medium">{c.name}</span> <span className="text-xs text-muted-foreground">· {c.domain}</span>
+                </span>
+                {c.status === "Ativa" ? (
+                  <span className="inline-flex items-center gap-1.5 text-xs text-emerald-700">
+                    <Check aria-hidden className="size-3.5" />
+                    conectada
+                  </span>
+                ) : (
+                  <Button variant="outline" size="xs" onClick={() => connect(c.id)} aria-label={`Conectar ${c.name}`}>
+                    Conectar
+                  </Button>
+                )}
               </li>
             ))}
-            <li className="py-2 text-xs text-muted-foreground">{connected} de {conns.length} conectadas · Growth e Commerce podem ser conectados em qualquer ordem.</li>
+            <li className="py-2 text-xs text-muted-foreground">
+              {conectadas} de {connections.length} conectadas · Mídia e Loja podem ser conectadas em qualquer ordem.
+            </li>
           </ul>
         )}
-        {step === 3 && <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3 text-sm"><span className="text-muted-foreground">ROAS</span><Input defaultValue="4,0x" aria-label="Meta ROAS" /><span className="text-muted-foreground">CPL</span><Input defaultValue="R$ 45" aria-label="Meta CPL" /><span className="text-muted-foreground">Receita / mês</span><Input defaultValue="R$ 200.000" aria-label="Meta de receita" /></div>}
+        {step === 3 && (
+          <div className="grid grid-cols-1 items-center gap-x-6 gap-y-3 text-sm sm:grid-cols-[8rem_minmax(0,1fr)]">
+            {metas.map((m) => (
+              <div key={m.id} className="contents">
+                <Label htmlFor={`meta-${m.id}`} className="text-muted-foreground">
+                  {m.label}
+                </Label>
+                <span className="flex items-center gap-2">
+                  <Input id={`meta-${m.id}`} value={m.valor} inputMode="decimal" onChange={(e) => setMetas((ms) => ms.map((x) => (x.id === m.id ? { ...x, valor: e.target.value } : x)))} />
+                  <span className="text-xs whitespace-nowrap text-muted-foreground">{m.unidade === "brl" ? "R$" : "x"}</span>
+                </span>
+              </div>
+            ))}
+            <span className="hidden sm:block" />
+            <p className="text-xs text-muted-foreground">Só o número. Estas metas entram em Metas ao concluir.</p>
+          </div>
+        )}
       </section>
+
       <div className="flex items-center justify-between">
-        <Button variant="ghost" onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0}>Voltar</Button>
+        <Button variant="ghost" onClick={() => ir(Math.max(0, step - 1))} disabled={step === 0}>
+          Voltar
+        </Button>
         <div className="flex items-center gap-2">
-          {step < STEPS.length - 1 && <Button variant="ghost" onClick={() => setStep(step + 1)}>Pular</Button>}
-          {step < STEPS.length - 1 ? <Button onClick={() => setStep(step + 1)}>Avançar</Button> : <Button onClick={() => navigate("/")}>Concluir e ir para o Início</Button>}
+          {/* "Pular" e "Avançar" faziam exatamente a mesma coisa; agora pular marca o passo. */}
+          <Button variant="ghost" onClick={() => (step < STEPS.length - 1 ? ir(step + 1, true) : (setPulados((p) => [...p, 3]), concluir()))}>
+            Pular
+          </Button>
+          {step < STEPS.length - 1 ? <Button onClick={() => ir(step + 1)}>Avançar</Button> : <Button onClick={concluir}>Concluir</Button>}
         </div>
       </div>
     </div>

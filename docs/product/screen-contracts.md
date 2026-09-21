@@ -576,6 +576,9 @@ States: sem progresso · material sem preview.
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): Course e Lesson ficam como rows sem rota; Library liga materiais a cursos e a capacidades de Agents (PD-018).
+- 2026-09-21 — Critique 09/10. **As ações passam a existir**: "Começar/Continuar" avança o progresso pelo `LearnProvider`, "Refazer" zera, e "Baixar" gera arquivo de verdade. Antes os quatro botões da tela não tinham handler nenhum e a Biblioteca não entregava nada. O rodapé diz que a aula em si entra numa fase seguinte, em vez de prometer navegação que não existe.
+- 2026-09-21 — **Trilha órfã removida**: `paths` trazia "Fundamentos de Growth", que nenhum curso referencia, e a tela exibia "0 cursos · 0%" como se fosse trilha real enquanto dois cursos ficavam fora de qualquer trilha. As trilhas agora somam exatamente o que o cabeçalho diz (16/33). "Trilha atual" deixa de ser índice fixo e passa a ser a trilha em andamento.
+- 2026-09-21 — **Aplicar com Agentes leva o material** (`?material=`), exibido como contexto na execução; antes abria um formulário vazio sem relação com o que foi clicado. Aba na URL (`?aba=biblioteca`), barra com `role="progressbar"`, nome acessível por item, e as listas ganham régua única de colunas — o grid estava no item, então cada linha tinha colunas em posição diferente. Abaixo de `sm` viram blocos: a 390px a coluna do material imprimia por cima da coluna do curso.
 
 ---
 
@@ -593,6 +596,8 @@ States: sem conexão · só Growth ou só Commerce · sem meta. Sem etapa de tra
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): rota `/onboarding` fora da nav; estado local por passo; "Conectar" só alterna status.
+- 2026-09-21 — Critique 11. **O que se digita passa a ser capturado**: os campos eram `defaultValue` dentro de um passo que desmonta, então um Voltar apagava tudo. As metas do passo 4 viram metas de verdade em Metas ao concluir; a função de criar meta existia e nunca era chamada. As conexões do passo 3 são as mesmas de Configurações.
+- 2026-09-21 — **"Pular" deixa de ser igual a "Avançar"**: marca o passo como pulado, e o resumo final diz o que ficou pronto e o que ficou pendente. Antes preencher tudo e pular tudo davam exatamente a mesma Home. Passo com `aria-current`, rótulos de verdade em vez de `aria-label` divergente, e foco movido para o título a cada troca.
 
 ---
 
@@ -610,6 +615,9 @@ States: conexão com erro / autorização expirada · plano no limite.
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): 12.1–12.4 e Billing como tabs de uma rota `/settings` (sem sub-rotas nesta fase).
+- 2026-09-21 — Critique 12. **`ConnectionsProvider` compartilhado com a configuração inicial**: conectar e desconectar sobrevivem à navegação e as duas telas passam a ver o mesmo estado. Antes cada uma partia do mesmo seed em estado local e o alterava em direções opostas. As notificações entram no mesmo registro.
+- 2026-09-21 — **Desconectar pede confirmação** dizendo o que para de atualizar; era ação destrutiva a um clique, com quatro botões idênticos empilhados. Seção na URL (`?secao=`), rótulo acessível com o nome da fonte, aviso ao vivo, e cada linha vira bloco abaixo de `sm`, onde a conta do provedor imprimia sobre a coluna de status.
+- 2026-09-21 — Inglês removido (PD-023): "Workspace", "Companies", "Tools", "sync", "in-app", "Reports prontos". "Contexto da empresa" passa a dizer que a edição entra com o backend, em vez de exibir uma nota sobre campos que não existem.
 - 2026-09-21 — Corrigido junto com a critique 07: as 7 abas estouravam a página na horizontal em 390–820px (TabsList `w-fit` de 675px) → abas quebram em linhas; o switch próprio foi trocado pelo primitive `switch` do shadcn (CLAUDE.md), e o Button que renderiza `<Link>` declara `nativeButton={false}`, o que elimina o erro de console do Base UI.
 
 ---

@@ -173,3 +173,35 @@
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* Limite de componente perceptível (WCAG 2.2 AA · 1.4.11: 3:1 para o limite e o estado).
+   Medido na critique 11/12: campo de formulário sem borda dava 1,11:1 contra o papel, o switch
+   desligado 1,21:1 e a borda do badge `outline` 1,23:1 — o estado normal ficava mais apagado que a
+   exceção. Correção por regra global, sem editar `components/ui` (CLAUDE.md), fora de @layer porque
+   os componentes trazem utilities que venceriam `base`. */
+[data-slot="input"],
+[data-slot="textarea"],
+[data-slot="select-trigger"] {
+  border-color: var(--brand-slate);
+}
+[data-slot="switch"][data-unchecked] {
+  border-color: var(--brand-slate);
+  background-color: color-mix(in oklab, var(--brand-slate) 35%, white);
+}
+[data-slot="badge"][data-variant="outline"],
+[data-slot="badge"].border {
+  border-color: var(--brand-slate);
+}
+
+/* Aba não selecionada é navegação primária e precisa de 4,5:1: o `text-foreground/60` do Rhea
+   media 4,25:1 sobre o trilho. */
+[data-slot="tabs-trigger"][aria-selected="false"] {
+  color: var(--muted-foreground);
+}
+
+/* A barra de abas do Rhea fixa 32px de altura; com 7 abas quebrando em três linhas o conteúdo do
+   painel imprimia por cima dela a 390px. */
+[data-slot="tabs-list"]:has([data-slot="tabs-trigger"]) {
+  height: auto;
+  min-height: 2rem;
+}

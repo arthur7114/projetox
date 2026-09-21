@@ -1,48 +1,224 @@
 import { Check } from "lucide-react"
-import { useState } from "react"
-import { Link } from "react-router"
+import { useEffect, useState } from "react"
+import { Link, useSearchParams } from "react-router"
 
+import { useConnections } from "@/app/use-connections"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { companyContext, connections as seed, externalAI, notifications as notifSeed, users } from "@/mocks/misc"
+import { companyContext, externalAI, users, type Connection } from "@/mocks/misc"
 
-const TABS = [["workspace", "Espaço de trabalho"], ["connections", "Conexões"], ["context", "Contexto da empresa"], ["users", "Usuários e papéis"], ["notifications", "Notificações"], ["external", "IA externa"], ["billing", "Plano"]] as const
+const TABS = [
+  ["workspace", "Espaço de trabalho"],
+  ["connections", "Conexões"],
+  ["context", "Contexto da empresa"],
+  ["users", "Usuários e papéis"],
+  ["notifications", "Notificações"],
+  ["external", "IA externa"],
+  ["billing", "Plano"],
+] as const
 
-// 12 Settings (screen-contracts.md › 12): baixa profundidade, seções como tabs.
+const DL = "grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[10rem_minmax(0,1fr)]"
+
+// 12 Configurações (screen-contracts.md › 12 · PD-023): baixa profundidade, seções como abas.
 export function SettingsScreen() {
-  const [tab, setTab] = useState<string>("connections")
-  const [conns, setConns] = useState(seed)
-  const [notifs, setNotifs] = useState(notifSeed)
+  const { connections, connect, revoke, notifications, toggleNotification, lastChange, clearLastChange } = useConnections()
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.some(([v]) => v === params.get("secao")) ? (params.get("secao") as string) : "connections"
+  // Revogar derruba uma fonte com um clique: confirmar antes, dizendo o que para de atualizar.
+  const [revoking, setRevoking] = useState<Connection | null>(null)
   useAskScreenContext("Configurações", [`Seção: ${TABS.find((t) => t[0] === tab)?.[1] ?? tab}`])
+
+  useEffect(() => {
+    if (!lastChange) return
+    const t = setTimeout(clearLastChange, 4000)
+    return () => clearTimeout(t)
+  }, [lastChange, clearLastChange])
+
+  const ativas = connections.filter((c) => c.status === "Ativa").length
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex items-baseline justify-between gap-4"><div className="flex flex-col gap-1"><h1 className="text-2xl font-semibold tracking-tight">Configurações</h1><p className="text-sm text-muted-foreground">Espaço de trabalho Acme · 1 empresa · 4 usuários · plano Growth Co.</p></div><Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/onboarding" />}>Refazer onboarding</Button></header>
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
+          <p className="text-sm text-muted-foreground">
+            Espaço de trabalho Acme · 1 empresa · {users.length} usuários · {ativas} de {connections.length} fontes conectadas
+          </p>
+        </div>
+        <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/onboarding" />}>
+          Refazer configuração inicial
+        </Button>
+      </header>
+
+      <p aria-live="polite" className="sr-only">
+        {lastChange ?? ""}
+      </p>
+
       <Separator />
-      <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
-        <TabsList className="h-auto flex-wrap">{TABS.map(([v, l]) => <TabsTrigger key={v} value={v}>{l}</TabsTrigger>)}</TabsList>
-        <TabsContent value="workspace" className="pt-4 text-sm"><dl className="grid grid-cols-[10rem_minmax(0,1fr)] gap-y-2"><dt className="text-muted-foreground">Workspace</dt><dd>Acme</dd><dt className="text-muted-foreground">Companies</dt><dd>Acme (ativa)</dd><dt className="text-muted-foreground">Fuso · moeda</dt><dd>America/Sao_Paulo · BRL</dd></dl></TabsContent>
+
+      <Tabs value={tab} onValueChange={(v) => setParams({ secao: String(v) }, { replace: true })}>
+        <TabsList className="flex-wrap">
+          {TABS.map(([v, l]) => (
+            <TabsTrigger key={v} value={v}>
+              {l}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        <TabsContent value="workspace" className="pt-4 text-sm">
+          <dl className={DL}>
+            <dt className="text-muted-foreground">Espaço de trabalho</dt>
+            <dd>Acme</dd>
+            <dt className="text-muted-foreground">Empresas</dt>
+            <dd>Acme (ativa)</dd>
+            <dt className="text-muted-foreground">Fuso · moeda</dt>
+            <dd>America/Sao_Paulo · BRL</dd>
+          </dl>
+        </TabsContent>
+
         <TabsContent value="connections" className="pt-4">
           <ul className="divide-y divide-border/70 border-t text-sm" data-slot="connections">
-            {conns.map((c) => (
-              <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-6 py-2.5">
-                <span><span className="font-medium">{c.name}</span> <span className="text-xs text-muted-foreground">· {c.domain}</span></span>
-                <span className="text-xs text-muted-foreground">{c.account} · sync {c.lastSync}</span>
-                <Badge variant={c.status === "Ativa" ? "outline" : c.status === "Desconectada" ? "secondary" : "destructive"} className="font-normal">{c.status}</Badge>
-                {c.status === "Ativa" ? <Button variant="ghost" size="xs" onClick={() => setConns((cs) => cs.map((x) => (x.id === c.id ? { ...x, status: "Desconectada", lastSync: "—" } : x)))}>Revogar</Button> : <Button variant="outline" size="xs" onClick={() => setConns((cs) => cs.map((x) => (x.id === c.id ? { ...x, status: "Ativa", account: x.account === "—" ? "loja secundária" : x.account, lastSync: "agora" } : x)))}>Conectar</Button>}
+            {connections.map((c) => (
+              // Abaixo de sm cada campo vira bloco: as 4 colunas fixas sobrepunham a conta do
+              // provedor na coluna do status a 390px (critique 12 · 2026-09-21).
+              <li key={c.id} className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_6rem] sm:items-center sm:gap-6">
+                <span>
+                  <span className="font-medium">{c.name}</span> <span className="text-xs text-muted-foreground">· {c.domain}</span>
+                </span>
+                <span className="min-w-0 text-xs break-words text-muted-foreground">
+                  {c.account} · sincronizado {c.lastSync}
+                </span>
+                <span>
+                  <Badge variant={c.status === "Ativa" ? "outline" : c.status === "Desconectada" ? "secondary" : "destructive"} className="font-normal">
+                    {c.status}
+                  </Badge>
+                </span>
+                {c.status === "Ativa" ? (
+                  <Button variant="ghost" size="xs" onClick={() => setRevoking(c)} aria-label={`Desconectar ${c.name}`}>
+                    Desconectar
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="xs" onClick={() => connect(c.id)} aria-label={`Conectar ${c.name}`}>
+                    Conectar
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
         </TabsContent>
-        <TabsContent value="context" className="pt-4 text-sm"><dl className="grid grid-cols-[10rem_minmax(0,1fr)] gap-y-2"><dt className="text-muted-foreground">Segmento</dt><dd>{companyContext.segment}</dd><dt className="text-muted-foreground">Modelo</dt><dd>{companyContext.model}</dd><dt className="text-muted-foreground">Público</dt><dd>{companyContext.audience}</dd><dt className="text-muted-foreground">Objetivos</dt><dd>{companyContext.objectives.join(" · ")}</dd><dt className="text-muted-foreground">Canais</dt><dd>{companyContext.channels.join(" · ")}</dd><dt className="text-muted-foreground">Ofertas</dt><dd>{companyContext.offers}</dd></dl><p className="mt-3 text-xs text-muted-foreground">Usado por Ask AI, Intelligence e Agents. Nenhum campo é obrigatório.</p></TabsContent>
-        <TabsContent value="users" className="pt-4"><ul className="divide-y divide-border/70 border-t text-sm">{users.map((u) => <li key={u.email} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-6 py-2.5"><span className="font-medium">{u.name}</span><span className="text-xs text-muted-foreground">{u.email}</span><Badge variant="outline" className="font-normal">{u.role}</Badge></li>)}</ul><Button variant="outline" size="sm" className="mt-3">Convidar usuário</Button></TabsContent>
-        <TabsContent value="notifications" className="pt-4"><ul className="divide-y divide-border/70 border-t text-sm">{notifs.map((n, i) => <li key={n.label} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-8 py-2.5"><span>{n.label}</span><span className="flex items-center gap-2 text-xs text-muted-foreground">in-app<Switch aria-label={`${n.label} in-app`} checked={n.inApp} onCheckedChange={() => setNotifs((ns) => ns.map((x, j) => (j === i ? { ...x, inApp: !x.inApp } : x)))} /></span><span className="flex items-center gap-2 text-xs text-muted-foreground">e-mail<Switch aria-label={`${n.label} e-mail`} checked={n.email} onCheckedChange={() => setNotifs((ns) => ns.map((x, j) => (j === i ? { ...x, email: !x.email } : x)))} /></span></li>)}</ul></TabsContent>
-        <TabsContent value="external" className="pt-4 text-sm"><dl className="grid grid-cols-[10rem_minmax(0,1fr)] gap-y-2"><dt className="text-muted-foreground">Acesso externo</dt><dd className="inline-flex items-center gap-1.5"><Check className="size-3.5 text-emerald-700" />habilitado (API · MCP)</dd><dt className="text-muted-foreground">Clientes</dt><dd>{externalAI.clients.join(" · ")}</dd><dt className="text-muted-foreground">Tools autorizadas</dt><dd className="font-mono text-xs">{externalAI.tools.join(" · ")}</dd><dt className="text-muted-foreground">Último acesso</dt><dd>{externalAI.lastAccess}</dd></dl><p className="mt-3 text-xs text-muted-foreground">Credenciais das integrações nunca são expostas ao modelo externo.</p></TabsContent>
-        <TabsContent value="billing" className="pt-4 text-sm"><dl className="grid grid-cols-[10rem_minmax(0,1fr)] gap-y-2"><dt className="text-muted-foreground">Plano</dt><dd>Growth · mensal</dd><dt className="text-muted-foreground">Limites</dt><dd>1/3 companies · 4/10 usuários · 4/6 conexões · histórico 13 meses</dd><dt className="text-muted-foreground">Uso de IA</dt><dd>1.240 / 5.000 consultas no mês</dd></dl><Button variant="outline" size="sm" className="mt-3">Ver planos</Button></TabsContent>
+
+        <TabsContent value="context" className="pt-4 text-sm">
+          <dl className={DL}>
+            <dt className="text-muted-foreground">Segmento</dt>
+            <dd>{companyContext.segment}</dd>
+            <dt className="text-muted-foreground">Modelo</dt>
+            <dd>{companyContext.model}</dd>
+            <dt className="text-muted-foreground">Público</dt>
+            <dd>{companyContext.audience}</dd>
+            <dt className="text-muted-foreground">Objetivos</dt>
+            <dd>{companyContext.objectives.join(" · ")}</dd>
+            <dt className="text-muted-foreground">Canais</dt>
+            <dd>{companyContext.channels.join(" · ")}</dd>
+            <dt className="text-muted-foreground">Ofertas</dt>
+            <dd>{companyContext.offers}</dd>
+          </dl>
+          <p className="mt-3 text-xs text-muted-foreground">Usado por Perguntar à IA, Inteligência e Agentes. A edição destes campos entra com o backend.</p>
+        </TabsContent>
+
+        <TabsContent value="users" className="pt-4">
+          <ul className="divide-y divide-border/70 border-t text-sm">
+            {users.map((u) => (
+              <li key={u.email} className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+                <span className="font-medium">{u.name}</span>
+                <span className="min-w-0 text-xs break-all text-muted-foreground">{u.email}</span>
+                <span>
+                  <Badge variant="outline" className="font-normal">
+                    {u.role}
+                  </Badge>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </TabsContent>
+
+        <TabsContent value="notifications" className="pt-4">
+          <ul className="divide-y divide-border/70 border-t text-sm">
+            {notifications.map((n) => (
+              <li key={n.label} className="grid grid-cols-1 gap-2 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-8">
+                <span>{n.label}</span>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                  no app
+                  <Switch aria-label={`${n.label} no app`} checked={n.inApp} onCheckedChange={() => toggleNotification(n.label, "inApp")} />
+                </span>
+                <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                  e-mail
+                  <Switch aria-label={`${n.label} por e-mail`} checked={n.email} onCheckedChange={() => toggleNotification(n.label, "email")} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </TabsContent>
+
+        <TabsContent value="external" className="pt-4 text-sm">
+          <dl className={DL}>
+            <dt className="text-muted-foreground">Acesso externo</dt>
+            <dd className="inline-flex items-center gap-1.5">
+              <Check aria-hidden className="size-3.5 text-emerald-700" />
+              habilitado
+            </dd>
+            <dt className="text-muted-foreground">Clientes</dt>
+            <dd>{externalAI.clients.join(" · ")}</dd>
+            <dt className="text-muted-foreground">Consultas autorizadas</dt>
+            <dd className="font-mono text-xs break-all">{externalAI.tools.join(" · ")}</dd>
+            <dt className="text-muted-foreground">Último acesso</dt>
+            <dd>{externalAI.lastAccess}</dd>
+          </dl>
+          <p className="mt-3 text-xs text-muted-foreground">Credenciais das integrações nunca são expostas ao modelo externo.</p>
+        </TabsContent>
+
+        <TabsContent value="billing" className="pt-4 text-sm">
+          <dl className={DL}>
+            <dt className="text-muted-foreground">Plano</dt>
+            <dd>Growth Co. · mensal</dd>
+            <dt className="text-muted-foreground">Limites</dt>
+            <dd>
+              1/3 empresas · {users.length}/10 usuários · {ativas}/6 conexões · histórico 13 meses
+            </dd>
+            <dt className="text-muted-foreground">Uso de IA</dt>
+            <dd>1.240 / 5.000 consultas no mês</dd>
+          </dl>
+        </TabsContent>
       </Tabs>
+
+      <Dialog open={!!revoking} onOpenChange={(v) => { if (!v) setRevoking(null) }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Desconectar {revoking?.name}?</DialogTitle>
+            <DialogDescription>
+              As telas que usam esta fonte param de atualizar e as regras de qualidade passam a apontar a lacuna. Você pode reconectar depois.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setRevoking(null)}>
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (revoking) revoke(revoking.id)
+                setRevoking(null)
+              }}
+            >
+              Desconectar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
