@@ -122,7 +122,17 @@ export const items: IntelligenceItem[] = [
   },
 ]
 
-export const resolved30d = 12
+/** Itens já resolvidos nos últimos 30 dias — mesma forma dos abertos, para a lista colapsada do Feed
+ *  mostrar dado real em vez de texto fixo. Não entram nos abertos. */
+export const resolvedRecent: { id: string; title: string; entity: string; source: string; at: string }[] = [
+  { id: "res-roas-campaign-v", title: "ROAS abaixo da meta", entity: "Campanha V", source: "Meta Ads", at: "09 Set" },
+  { id: "res-sync-meta", title: "Sync do Meta Ads atrasado 6h", entity: "Conta Acme Meta 1123", source: "Meta Ads", at: "08 Set" },
+  { id: "res-stock-product-k", title: "Produto K com estoque zerado na loja", entity: "Produto K", source: "Shopify", at: "03 Set" },
+  { id: "res-cpl-campaign-w", title: "CPL acima da meta", entity: "Campanha W", source: "Google Ads", at: "01 Set" },
+]
+
+/** Resolvidos em 30d = os registrados acima; o Feed nunca anuncia um número que não consegue listar. */
+export const resolved30d = resolvedRecent.length
 
 export const findItem = (id: string | undefined) => items.find((i) => i.id === id)
 
