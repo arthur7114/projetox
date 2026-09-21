@@ -137,6 +137,7 @@ Validar antes de concluir: `npm run typecheck && npm run lint && npm run build` 
 ## Ferramentas
 
 - **Impeccable** (design skill) em `.claude/skills/impeccable`; hooks compartilhados em `.claude/settings.json`. Usar `/impeccable` só quando começar trabalho de UI.
+- `PRODUCT.md` (verdade de produto para o Impeccable, derivada de `docs/product/*`) e `DESIGN.md` + `.impeccable/design.json` (sistema visual registrado a partir do código). Se divergirem de `decisions.md`/`brand.md`, estes prevalecem e o arquivo do Impeccable é atualizado.
 
 ## Fase atual — só o que foi contratado
 

@@ -1,0 +1,62 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+- **Primário:** gestor de marketing/growth interno de uma PME com aquisição digital e loja online (e-commerce/D2C, SaaS ou B2B com mídia paga). Usa diariamente: abre a Home, investiga no Explorer, roda Agents, monta Reports. Confirmado em 2026-09-21.
+- **Secundário (PD-006):** dono/fundador (leitura rápida da Home e dos Reports) · agências e gestores multi-company (troca de Company, Performance e Reports para clientes).
+- Situação: dados espalhados entre mídia (Meta Ads · Google Ads · GA4), loja (Shopify · Nuvemshop) e planilhas; pouco tempo e sem time analítico.
+
+## Product Purpose
+
+Command center de growth e loja que mostra o que mudou e ajuda a agir. Conecta dados, inteligência artificial, conhecimento e execução para que a PME entenda o que está acontecendo, decida o próximo passo e cresça com mais clareza. Sucesso = decisões tomadas com evidência, em menos tempo, com ação registrada.
+
+## Positioning
+
+Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de agentes: é a combinação. Detecção **determinística** (regras do produto) + interpretação e recomendação **por IA com evidência** (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO, PD-016), sempre rastreável (fonte · conta · período · métrica). Nada executa sozinho: recomendação → preview → confirmação → registro.
+
+## Operating Context
+
+- Company = unidade de contexto (metas · conexões Growth + Commerce · contexto de negócio). Workspace pode ter várias companies.
+- Fluxos: Home → Insight → Investigate (Performance/Commerce) → Ask AI → Recomendação → Action Preview / Agent / Report. Módulos funcionam sozinhos (entrada direta em Learn, Agents, Reports).
+- Ask AI é ação global persistente no header, painel lateral não-modal com contexto pinned; não é rota (PD-002 · PD-012).
+- Português (pt-BR); termos de produto em inglês quando são o nome da coisa (Home, Performance, Intelligence, Agents, Goals).
+
+## Capabilities and Constraints
+
+- Módulos V1: Home · Performance/Explorer · Campaign Detail · Commerce · Product Detail · Intelligence (Feed + Insight Detail) · Agents (~5 capacidades) · Goals · Reports · Learn (Academy + Library) · Onboarding · Settings. Fonte: `docs/product/v1-scope.md`, contratos em `docs/product/screen-contracts.md`.
+- Fase atual: **mockup navegável** — seeds estáticos, estado local, sem backend/auth/API/persistência.
+- Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui (Rhea · Base UI · Lucide · CSS variables) · Recharts via shadcn chart · TanStack Table v8. Sem design system paralelo.
+- Regras de detecção: thresholds do produto (PROVISIONAL DEFAULTS, PD-020); usuário edita metas e liga/desliga regras.
+- Não decidido: dark mode · radius · DataGrid · animação · backend · auth · state global · API layer · taxonomia final de Agents (Q5, assumido A).
+
+## Brand Commitments
+
+- Nome **Growth Co.**, tagline **"IA para crescer melhor."** (PD-022, transcrição em `docs/product/brand.md`). Repositório continua `projetox`.
+- Paleta: Growth Navy #0A1F44 · Cobalt Blue #2563EB · Aqua Teal #06B6D4 · Cloud #F1F5F9 · Slate Gray #94A3B8. Tipografia: Sora (títulos · marca) · Inter (interface).
+- Personalidade: inteligente · clara · confiante · contemporânea · tecnológica, mas humana.
+- Sistema: o **ponto** = insight · decisão · conexão; IA representada por nós, conexões, camadas, movimento — **nunca robôs ou símbolos óbvios**. DO: grids e respiro · destacar dados e decisões · azul como sinal · IA útil. DON'T: foguetes/robôs · poluir · parecer agência · exagerar no neon.
+- Voz: linguagem de negócio, densa e analítica; nunca "causa provável" — a hipótese é hipótese.
+
+## Evidence on Hand
+
+- Brand Guidelines v1.0 (imagem entregue pelo usuário) → `docs/product/brand.md`.
+- PRD gerado com IA em `docs/source/PRD-growth.pdf` — hipóteses, não verdade (hierarquia em `CLAUDE.md`).
+- **Todos os dados da UI são mock** (`src/mocks/*`): company Acme, campanhas, produtos, insights, threads. Não existem clientes, depoimentos, benchmarks, preços ou métricas reais; nada disso pode ser apresentado como real.
+
+## Product Principles
+
+1. Evidência antes de opinião: toda leitura segue DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO.
+2. Simplicidade PME: poucas telas, visões prontas, linguagem de negócio, onboarding progressivo.
+3. IA em contexto e como apoio à decisão: pergunta onde ela surge; nada executa sem confirmação.
+4. Modular: cada módulo vale sozinho e se conecta quando faz sentido; sem jornada obrigatória.
+5. Opera acima dos sistemas: não substitui ads, analytics, loja ou ERP.
+
+## Accessibility & Inclusion
+
+WCAG 2.2 AA como piso (confirmado 2026-09-21): contraste ≥ 4.5:1 em texto, foco visível, tudo operável por teclado. Slate #94A3B8 nunca como cor de texto.

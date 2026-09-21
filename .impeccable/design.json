@@ -1,0 +1,349 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-09-21T12:59:04Z",
+  "title": "Design System: Growth Co.",
+  "extensions": {
+    "colorMeta": {
+      "growth-navy": {
+        "role": "primary",
+        "displayName": "Growth Navy",
+        "canonical": "#0a1f44",
+        "tonalRamp": [
+          "oklch(15% 0.09 262)",
+          "oklch(25% 0.09 262)",
+          "oklch(35% 0.09 262)",
+          "oklch(45% 0.09 262)",
+          "oklch(55% 0.09 262)",
+          "oklch(65% 0.09 262)",
+          "oklch(80% 0.09 262)",
+          "oklch(95% 0.09 262)"
+        ]
+      },
+      "cobalt-signal": {
+        "role": "primary",
+        "displayName": "Cobalt Signal",
+        "canonical": "#2563eb",
+        "tonalRamp": [
+          "oklch(15% 0.21 262)",
+          "oklch(25% 0.21 262)",
+          "oklch(35% 0.21 262)",
+          "oklch(45% 0.21 262)",
+          "oklch(55% 0.21 262)",
+          "oklch(65% 0.21 262)",
+          "oklch(80% 0.21 262)",
+          "oklch(95% 0.21 262)"
+        ]
+      },
+      "aqua-teal": {
+        "role": "secondary",
+        "displayName": "Aqua Teal",
+        "canonical": "#06b6d4",
+        "tonalRamp": [
+          "oklch(15% 0.13 215)",
+          "oklch(25% 0.13 215)",
+          "oklch(35% 0.13 215)",
+          "oklch(45% 0.13 215)",
+          "oklch(55% 0.13 215)",
+          "oklch(65% 0.13 215)",
+          "oklch(80% 0.13 215)",
+          "oklch(95% 0.13 215)"
+        ]
+      },
+      "cloud": {
+        "role": "neutral",
+        "displayName": "Cloud",
+        "canonical": "#f1f5f9",
+        "tonalRamp": [
+          "oklch(15% 0.01 250)",
+          "oklch(25% 0.01 250)",
+          "oklch(35% 0.01 250)",
+          "oklch(45% 0.01 250)",
+          "oklch(55% 0.01 250)",
+          "oklch(65% 0.01 250)",
+          "oklch(80% 0.01 250)",
+          "oklch(95% 0.01 250)"
+        ]
+      },
+      "slate-quiet": {
+        "role": "neutral",
+        "displayName": "Slate Quiet",
+        "canonical": "#94a3b8",
+        "tonalRamp": [
+          "oklch(15% 0.03 255)",
+          "oklch(25% 0.03 255)",
+          "oklch(35% 0.03 255)",
+          "oklch(45% 0.03 255)",
+          "oklch(55% 0.03 255)",
+          "oklch(65% 0.03 255)",
+          "oklch(80% 0.03 255)",
+          "oklch(95% 0.03 255)"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#5b6b85",
+        "tonalRamp": [
+          "oklch(15% 0.04 258)",
+          "oklch(25% 0.04 258)",
+          "oklch(35% 0.04 258)",
+          "oklch(45% 0.04 258)",
+          "oklch(55% 0.04 258)",
+          "oklch(65% 0.04 258)",
+          "oklch(80% 0.04 258)",
+          "oklch(95% 0.04 258)"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e2e8f0",
+        "tonalRamp": [
+          "oklch(15% 0.015 250)",
+          "oklch(25% 0.015 250)",
+          "oklch(35% 0.015 250)",
+          "oklch(45% 0.015 250)",
+          "oklch(55% 0.015 250)",
+          "oklch(65% 0.015 250)",
+          "oklch(80% 0.015 250)",
+          "oklch(95% 0.015 250)"
+        ]
+      },
+      "cobalt-mist": {
+        "role": "neutral",
+        "displayName": "Cobalt Mist",
+        "canonical": "#eaf1fb",
+        "tonalRamp": [
+          "oklch(15% 0.03 255)",
+          "oklch(25% 0.03 255)",
+          "oklch(35% 0.03 255)",
+          "oklch(45% 0.03 255)",
+          "oklch(55% 0.03 255)",
+          "oklch(65% 0.03 255)",
+          "oklch(80% 0.03 255)",
+          "oklch(95% 0.03 255)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(25% 0 0)",
+          "oklch(35% 0 0)",
+          "oklch(45% 0 0)",
+          "oklch(55% 0 0)",
+          "oklch(65% 0 0)",
+          "oklch(80% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "alert-red": {
+        "role": "semantic",
+        "displayName": "Alert Red",
+        "canonical": "#dc2626",
+        "tonalRamp": [
+          "oklch(15% 0.21 27)",
+          "oklch(25% 0.21 27)",
+          "oklch(35% 0.21 27)",
+          "oklch(45% 0.21 27)",
+          "oklch(55% 0.21 27)",
+          "oklch(65% 0.21 27)",
+          "oklch(80% 0.21 27)",
+          "oklch(95% 0.21 27)"
+        ]
+      },
+      "sky-soft": {
+        "role": "secondary",
+        "displayName": "Sky Soft",
+        "canonical": "#7dd3fc",
+        "tonalRamp": [
+          "oklch(15% 0.11 225)",
+          "oklch(25% 0.11 225)",
+          "oklch(35% 0.11 225)",
+          "oklch(45% 0.11 225)",
+          "oklch(55% 0.11 225)",
+          "oklch(65% 0.11 225)",
+          "oklch(80% 0.11 225)",
+          "oklch(95% 0.11 225)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display / h1",
+        "purpose": "Título da tela; um por tela."
+      },
+      "headline": {
+        "displayName": "Headline / h2",
+        "purpose": "Seções com ênfase (Needs attention)."
+      },
+      "kpi": {
+        "displayName": "KPI value",
+        "purpose": "Valores em faixas de KPI; Sora, tabular, nowrap."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto, tabelas, evidência."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Rótulos uppercase de domínio e de camada de evidência."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card-rest",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Cards de lista (Feed, Needs attention)."
+      },
+      {
+        "name": "overlay",
+        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+        "purpose": "Painel Ask AI, dialogs, menus."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transition-fast",
+        "value": "200ms ease",
+        "purpose": "Hover/foco em controles e padding do shell quando o Ask AI abre."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sidebar-collapse",
+        "value": "768px"
+      },
+      {
+        "name": "ask-push",
+        "value": "1280px"
+      },
+      {
+        "name": "kpi-stack (container)",
+        "value": "896px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação primária: Gerar, Nova meta, Investigate.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Investigate</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 12px;border-radius:18px;border:1px solid transparent;font:500 14px/1 'Inter Variable',sans-serif;cursor:pointer;transition:all .2s ease;outline:none}.ds-btn:active{transform:translateY(1px)}.ds-btn:focus-visible{border-color:var(--ring,#2563eb);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#2563eb) 30%,transparent)}.ds-btn-primary{background:var(--primary,#2563eb);color:#fff}.ds-btn-primary:hover{background:color-mix(in oklab,var(--primary,#2563eb) 80%,transparent)}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Ação secundária: Report, Ask AI sobre esta campanha.",
+      "html": "<button class=\"ds-btn ds-btn-outline\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.9 2.7 12 8l5.3 2.1L12 12.2 9.9 17.5 7.8 12.2 2.5 10.1 7.8 8z\"/><path d=\"M18 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1z\"/></svg>Ask AI</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 12px;border-radius:18px;border:1px solid transparent;font:500 14px/1 'Inter Variable',sans-serif;cursor:pointer;transition:all .2s ease;outline:none}.ds-btn-outline{background:var(--background,#fff);color:var(--foreground,#0a1f44);border-color:var(--border,#e2e8f0)}.ds-btn-outline:hover{background:var(--muted,#f1f5f9)}.ds-btn-outline:focus-visible{border-color:var(--ring,#2563eb);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#2563eb) 30%,transparent)}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Ações em tabelas e cabeçalhos (Gerar agora, Abrir).",
+      "html": "<button class=\"ds-btn ds-btn-ghost\">Gerar agora</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 12px;border-radius:18px;border:1px solid transparent;font:500 14px/1 'Inter Variable',sans-serif;cursor:pointer;transition:all .2s ease;outline:none}.ds-btn-ghost{background:transparent;color:var(--foreground,#0a1f44)}.ds-btn-ghost:hover{background:var(--muted,#f1f5f9)}.ds-btn-ghost:focus-visible{border-color:var(--ring,#2563eb);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#2563eb) 30%,transparent)}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo de texto Rhea: pílula em Cloud, foco cobalto.",
+      "html": "<input class=\"ds-input\" placeholder=\"Pergunte sobre Visão geral…\" />",
+      "css": ".ds-input{height:32px;min-width:240px;padding:4px 10px;border-radius:18px;border:1px solid transparent;background:color-mix(in oklab,var(--input,#e2e8f0) 50%,transparent);color:var(--foreground,#0a1f44);font:400 14px/1.4 'Inter Variable',sans-serif;outline:none;transition:color .2s,box-shadow .2s}.ds-input::placeholder{color:var(--muted-foreground,#5b6b85)}.ds-input:focus-visible{border-color:var(--ring,#2563eb);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#2563eb) 30%,transparent)}"
+    },
+    {
+      "name": "Context Chip",
+      "kind": "chip",
+      "refersTo": "badge-outline",
+      "description": "Chips de contexto do Ask AI e status.",
+      "html": "<span class=\"ds-chip\">Campaign: Campanha X</span> <span class=\"ds-chip\">Sep 01–30</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;height:20px;padding:2px 8px;border-radius:18px;border:1px solid var(--border,#e2e8f0);color:var(--foreground,#0a1f44);font:500 11px/1 'Inter Variable',sans-serif;white-space:nowrap}"
+    },
+    {
+      "name": "Sidebar Nav",
+      "kind": "nav",
+      "refersTo": "sidebar",
+      "description": "Navegação navy com item ativo em white/8.",
+      "html": "<nav class=\"ds-side\"><div class=\"ds-side-brand\"><span class=\"ds-mark\">G<i></i></span>Growth Co<b>.</b></div><a class=\"ds-side-item ds-active\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg>Home</a><a class=\"ds-side-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M3 3v18h18\"/><path d=\"M7 15v-4M12 15V7M17 15v-2\"/></svg>Performance</a><a class=\"ds-side-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.9 2.7 12 8l5.3 2.1L12 12.2 9.9 17.5 7.8 12.2 2.5 10.1 7.8 8z\"/></svg>Intelligence</a></nav>",
+      "css": ".ds-side{width:224px;padding:12px 8px;border-radius:14px;background:var(--sidebar,#0a1f44);color:#c7d2e3;font:400 14px/1 'Inter Variable',sans-serif;display:flex;flex-direction:column;gap:2px}.ds-side-brand{display:flex;align-items:center;gap:10px;height:32px;padding:0 4px;margin-bottom:10px;color:#fff;font:700 15px/1 'Sora Variable','Inter Variable',sans-serif;letter-spacing:-.02em}.ds-side-brand b{color:var(--primary,#2563eb)}.ds-mark{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;background:rgb(255 255 255/.1);color:#fff;font:700 15px/1 'Sora Variable',sans-serif}.ds-mark i{display:inline-block;width:5px;height:5px;margin:7px 0 0 1px;border-radius:50%;background:var(--primary,#2563eb)}.ds-side-item{display:flex;align-items:center;gap:8px;height:40px;padding:8px 12px;border-radius:14px;color:inherit;text-decoration:none;transition:background .2s,color .2s}.ds-side-item:hover,.ds-side-item.ds-active{background:rgb(255 255 255/.08);color:#fff}.ds-side-item.ds-active{font-weight:500}.ds-side-item:focus-visible{outline:none;box-shadow:0 0 0 3px var(--primary,#2563eb)}"
+    },
+    {
+      "name": "KPI Cell",
+      "kind": "custom",
+      "refersTo": "kpi",
+      "description": "Rótulo · valor Sora · Δ + meta com ponto de status.",
+      "html": "<a class=\"ds-kpi\" href=\"#\"><span class=\"ds-kpi-label\">Revenue</span><span class=\"ds-kpi-value\">R$ 180.000</span><span class=\"ds-kpi-meta\"><b class=\"ds-good\">+12%</b><span><i class=\"ds-dot ds-dot-good\"></i>meta R$ 200.000</span></span></a>",
+      "css": ".ds-kpi{display:flex;flex-direction:column;gap:4px;padding:6px 8px;margin:0 -8px;border-radius:10px;color:var(--foreground,#0a1f44);text-decoration:none;font-family:'Inter Variable',sans-serif;transition:background .2s}.ds-kpi:hover{background:color-mix(in oklab,var(--muted,#f1f5f9) 60%,transparent)}.ds-kpi:focus-visible{outline:none;box-shadow:0 0 0 2px color-mix(in oklab,var(--ring,#2563eb) 40%,transparent)}.ds-kpi-label{font-size:12px;color:var(--muted-foreground,#5b6b85)}.ds-kpi-value{font:600 24px/1.1 'Sora Variable','Inter Variable',sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums;white-space:nowrap}.ds-kpi-meta{display:flex;gap:8px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted-foreground,#5b6b85)}.ds-kpi-meta span{display:inline-flex;align-items:center;gap:6px}.ds-good{color:#047857;font-weight:500}.ds-dot{width:6px;height:6px;border-radius:50%;display:inline-block}.ds-dot-good{background:#059669}"
+    },
+    {
+      "name": "Evidence Line",
+      "kind": "custom",
+      "refersTo": "evidence",
+      "description": "Grid rótulo + texto do padrão DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO.",
+      "html": "<div class=\"ds-ev\"><span class=\"ds-ev-label\">Dado</span><span class=\"ds-ev-text ds-strong\">CPM +18% · CTR estável em 1,4% · Conversions -5%</span><span class=\"ds-ev-label\">Interpretação</span><span class=\"ds-ev-text\">O custo por clique subiu; como o CTR não mudou, o clique ficou mais caro.</span><span class=\"ds-ev-label\">Hipótese</span><span class=\"ds-ev-text\">Saturação do público Lookalike 1% (frequência 3,8) pode estar contribuindo.</span></div>",
+      "css": ".ds-ev{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:6px 12px;max-width:560px;font-family:'Inter Variable',sans-serif;color:var(--foreground,#0a1f44)}.ds-ev-label{padding-top:1px;font-size:11px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-foreground,#5b6b85)}.ds-ev-text{font-size:14px;line-height:1.375;color:color-mix(in oklab,var(--foreground,#0a1f44) 80%,transparent)}.ds-ev-text.ds-strong{font-weight:500;color:var(--foreground,#0a1f44)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A Sala de Comando Tranquila",
+    "overview": "Um cockpit de decisão para quem gere growth todo dia: o sidebar navy ancora a sala, o conteúdo é papel branco com hairlines, e o cobalto aparece apenas onde há sinal — ação primária, série atual do gráfico, ícone da IA, ponto da marca. Nada pisca, nada grita; a densidade é analítica mas o respiro entre blocos deixa o olho encontrar primário, secundário e grupos em um squint test.\n\nA IA nunca é robô. Ela aparece como texto estruturado (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO), como linha de gráfico, como um ponto. Sora em títulos e números grandes dá voz contemporânea e confiante; Inter carrega a interface sem chamar atenção.",
+    "keyCharacteristics": [
+      "Navy como ancoragem lateral; papel branco como superfície de trabalho.",
+      "Cobalto = sinal de ação/atual; semântica de dado (emerald · amber · red) fora da paleta de marca.",
+      "Plano por padrão; sombra só em overlays.",
+      "Densidade analítica com rhythm claro: grupos apertados, seções separadas por hairline + 24–32px.",
+      "Rótulos uppercase de 11px marcam camadas de evidência e domínios (COMMERCE · GROWTH)."
+    ],
+    "rules": [
+      {
+        "name": "The Blue Is Signal Rule",
+        "body": "Cobalto só em elementos acionáveis ou na série atual. Se algo é cobalto e não pede ação nem é \"agora\", está errado.",
+        "section": "colors"
+      },
+      {
+        "name": "The Data Semantics Rule",
+        "body": "Bom/risco/ruim = emerald-700 / amber-500 / red. Azul nunca significa bom nem ruim.",
+        "section": "colors"
+      },
+      {
+        "name": "The Slate Never Speaks Rule",
+        "body": "#94A3B8 não passa 4.5:1 sobre papel; use ink-muted para qualquer texto.",
+        "section": "colors"
+      },
+      {
+        "name": "The Evidence Grid Rule",
+        "body": "Toda leitura de IA é um grid rótulo (6.5rem) + texto; o rótulo é uppercase 11px, o texto é body. Sem parágrafos livres.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Work Surface Rule",
+        "body": "Nada que fica na tela o dia todo tem sombra; sombra é sinal de \"está por cima e vai embora\".",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do manter cobalto raro: ação primária, série atual, ícone IA, ponto da marca.",
+      "Do separar seções com hairline + 24–32px e agrupar internamente com 4–12px.",
+      "Do escrever IA como evidência em grid (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO) com fonte · conta · período.",
+      "Do usar Sora só em h1–h3, marca e valores de KPI; Inter em todo o resto.",
+      "Do usar tabular-nums e whitespace-nowrap em qualquer número que fique em coluna ou faixa.",
+      "Do manter contraste ≥ 4.5:1 (WCAG 2.2 AA): texto secundário em ink-muted, nunca em slate-quiet."
+    ],
+    "donts": [
+      "Don't representar IA com robôs, foguetes, chips de circuito ou brilho neon.",
+      "Don't aninhar cards nem emoldurar tabelas; a superfície é contínua.",
+      "Don't colocar sombra em superfícies de trabalho; só overlays.",
+      "Don't usar azul para \"bom\" ou \"ruim\"; semântica de dado é emerald/amber/red.",
+      "Don't escrever hex em componentes; toda cor passa por src/styles/globals.css.",
+      "Don't usar \"causa\" ou \"causa provável\"; a camada é HIPÓTESE."
+    ]
+  }
+}

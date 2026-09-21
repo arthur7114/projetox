@@ -1,0 +1,247 @@
+---
+name: Growth Co.
+description: Command center de growth e loja — navy calmo, cobalto só onde há sinal.
+colors:
+  growth-navy: "#0a1f44"
+  cobalt-signal: "#2563eb"
+  aqua-teal: "#06b6d4"
+  cloud: "#f1f5f9"
+  slate-quiet: "#94a3b8"
+  ink-muted: "#5b6b85"
+  hairline: "#e2e8f0"
+  cobalt-mist: "#eaf1fb"
+  paper: "#ffffff"
+  alert-red: "#dc2626"
+  sky-soft: "#7dd3fc"
+typography:
+  display:
+    fontFamily: "Sora Variable, Inter Variable, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.2
+    letterSpacing: "-0.025em"
+  headline:
+    fontFamily: "Sora Variable, Inter Variable, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 600
+    lineHeight: 1.3
+    letterSpacing: "-0.025em"
+  kpi:
+    fontFamily: "Sora Variable, Inter Variable, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: "-0.025em"
+    fontFeature: "tnum"
+  body:
+    fontFamily: "Inter Variable, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  label:
+    fontFamily: "Inter Variable, sans-serif"
+    fontSize: "0.6875rem"
+    fontWeight: 500
+    lineHeight: 1.2
+    letterSpacing: "0.05em"
+rounded:
+  sm: "6px"
+  md: "8px"
+  lg: "10px"
+  xl: "14px"
+  pill: "18px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "24px"
+  2xl: "32px"
+components:
+  button-primary:
+    backgroundColor: "{colors.cobalt-signal}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.pill}"
+    padding: "0 12px"
+    height: "28px"
+  button-outline:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.growth-navy}"
+    rounded: "{rounded.pill}"
+    padding: "0 12px"
+    height: "28px"
+  button-ghost:
+    backgroundColor: "transparent"
+    textColor: "{colors.growth-navy}"
+    rounded: "{rounded.pill}"
+    padding: "0 12px"
+    height: "28px"
+  input:
+    backgroundColor: "{colors.cloud}"
+    textColor: "{colors.growth-navy}"
+    rounded: "{rounded.pill}"
+    padding: "4px 10px"
+    height: "32px"
+  badge-outline:
+    backgroundColor: "transparent"
+    textColor: "{colors.growth-navy}"
+    rounded: "{rounded.pill}"
+    padding: "2px 8px"
+    height: "20px"
+  sidebar:
+    backgroundColor: "{colors.growth-navy}"
+    textColor: "#c7d2e3"
+    width: "256px"
+  sidebar-item-active:
+    backgroundColor: "rgb(255 255 255 / 0.08)"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.xl}"
+    padding: "8px 12px"
+---
+
+# Design System: Growth Co.
+
+## Overview
+
+**Creative North Star: "A Sala de Comando Tranquila"**
+
+Um cockpit de decisão para quem gere growth todo dia: o sidebar navy ancora a sala, o conteúdo é papel branco com hairlines, e o cobalto aparece apenas onde há sinal — ação primária, série atual do gráfico, ícone da IA, ponto da marca. Nada pisca, nada grita; a densidade é analítica (tabelas, faixas de KPI, linhas de evidência) mas o respiro entre blocos deixa o olho encontrar primário, secundário e grupos em um squint test.
+
+A IA nunca é robô. Ela aparece como texto estruturado (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO), como linha de gráfico, como um ponto. A tipografia faz o trabalho de personalidade: Sora em títulos e números grandes dá voz contemporânea e confiante; Inter carrega a interface sem chamar atenção.
+
+Rejeições confirmadas (brand guideline): foguetes, robôs, neon exagerado, composição poluída, estética de agência.
+
+**Key Characteristics:**
+- Navy como ancoragem lateral; papel branco como superfície de trabalho.
+- Cobalto = sinal de ação/atual; semântica de dado (emerald · amber · red) fora da paleta de marca.
+- Plano por padrão; sombra só em overlays.
+- Densidade analítica com rhythm claro: grupos apertados, seções separadas por hairline + 24–32px.
+- Rótulos uppercase de 11px marcam camadas de evidência e domínios (COMMERCE · GROWTH).
+
+## Colors
+
+Uma paleta de dois azuis e neutros frios; o cobalto é raro por escolha.
+
+### Primary
+- **Cobalt Signal** (#2563EB): botão primário, foco (ring), série "atual" nos charts, ícone Sparkles do Ask AI, ponto da marca. É o único azul que pede clique.
+- **Growth Navy** (#0A1F44): sidebar, texto principal (`--foreground`), marca, série de meta/ênfase.
+
+### Secondary
+- **Aqua Teal** (#06B6D4): terceira série de gráfico e destaques pontuais de "movimento". Nunca como texto.
+
+### Neutral
+- **Paper** (#FFFFFF): fundo e cards.
+- **Cloud** (#F1F5F9): superfícies de apoio (`--muted`, `--secondary`), fundo de inputs, tabs e blocos de recomendação/agente.
+- **Cobalt Mist** (#EAF1FB): hover/accent em menus.
+- **Hairline** (#E2E8F0): bordas e divisores.
+- **Ink Muted** (#5B6B85): texto secundário e rótulos (4.9:1 sobre papel).
+- **Slate Quiet** (#94A3B8): série "anterior" (tracejada), scrollbar, marcas terciárias. Nunca texto.
+- **Sky Soft** (#7DD3FC): quarta série de gráfico.
+- **Alert Red** (#DC2626): destrutivo e "abaixo da meta".
+
+### Named Rules
+**The Blue Is Signal Rule.** Cobalto só em elementos acionáveis ou na série atual. Se algo é cobalto e não pede ação nem é "agora", está errado.
+**The Data Semantics Rule.** Bom/risco/ruim = emerald-700 / amber-500 / red. Azul nunca significa bom nem ruim.
+**The Slate Never Speaks Rule.** #94A3B8 não passa 4.5:1 sobre papel; use `ink-muted` para qualquer texto.
+
+## Typography
+
+**Display Font:** Sora Variable (fallback Inter Variable, sans-serif)
+**Body Font:** Inter Variable (sans-serif)
+**Mono:** apenas para SKU, ids e paths (`font-mono`), nunca como costume.
+
+**Character:** Sora geométrica e confiante nos títulos e números; Inter neutra e legível no resto. Ambas via fontsource, sem CDN.
+
+### Hierarchy
+- **Display / h1** (600, 1.5rem, tracking -0.025em): título da tela. Um por tela.
+- **Headline / h2** (600, 1.125rem): seções com ênfase (Needs attention).
+- **Title / h2 quiet** (500, 0.875rem, `ink-muted`): seções de apoio (Revenue × Spend, What changed).
+- **KPI** (Sora 600, 1.5rem, tabular-nums, nowrap): valores em faixas de KPI. Variante 1.25rem em rails.
+- **Body** (400, 0.875rem, line-height 1.5): texto, tabelas. Medida máx. 60–75ch em parágrafos.
+- **Label** (500, 0.6875rem, tracking 0.05em, UPPERCASE, `ink-muted`): rótulos de domínio (COMMERCE · GROWTH), camadas de evidência (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO), grupos do Feed.
+
+### Named Rules
+**The Evidence Grid Rule.** Toda leitura de IA é um grid rótulo (6.5rem) + texto; o rótulo é uppercase 11px, o texto é body. Sem parágrafos livres.
+
+## Layout
+
+Shell fixo: sidebar 256px (colapsa para 48px em ícones) + header 56px + `main` com padding 24px. O conteúdo vive em um container `max-w-6xl` (1152px) centrado — na prática, largura total a 1440px; o onboarding usa `max-w-3xl`.
+
+Rhythm: seções separadas por `gap` de 24px (32px na Home) e hairline entre blocos principais; dentro de um bloco, `gap` de 4–12px. Faixas de KPI em grid de 3–6 colunas com `gap` 24px; tabelas sem moldura (superfície contínua, linhas divididas por hairline). Toolbars em uma linha que quebra em duas quando o painel Ask AI (360px, fixo à direita) reduz o conteúdo; a Home usa container query para empilhar COMMERCE/GROWTH abaixo de 896px de container. Sem scroll horizontal a partir de 1024px.
+
+## Elevation & Depth
+
+Plano por padrão, sombra só em overlays (confirmado 2026-09-21). Superfícies de trabalho são papel com hairline; hierarquia vem de Cloud (apoio), branco (trabalho) e Navy (moldura). Cards do Feed e da Needs attention usam borda + `shadow-xs`. Sombra real aparece apenas em popover, dropdown, dialog e no painel Ask AI (`shadow-xl`).
+
+### Shadow Vocabulary
+- **Card rest** (`box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05)`): cards de lista (Feed, Needs attention).
+- **Overlay** (`box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`): painel Ask AI, dialogs, menus.
+
+### Named Rules
+**The Flat Work Surface Rule.** Nada que fica na tela o dia todo tem sombra; sombra é sinal de "está por cima e vai embora".
+
+## Shapes
+
+Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, inputs, badges, tabs); containers com cantos de 10–14px (`--radius` 0.625rem; cards `rounded-xl`, itens do sidebar `rounded-xl`); marca em quadrado de cantos 7px com o ponto circular. Bordas de 1px em `hairline`; nunca `border-left` colorido como decoração. Linhas de tabela sem raio (superfície contínua).
+
+## Components
+
+### Buttons
+- **Shape:** pílula (18px) · altura 28px (`sm`) padrão nas telas, 32px em formulários, 24px (`xs`) em tabelas.
+- **Primary:** Cobalt Signal com texto branco; hover reduz para 80% de opacidade; uma ação primária por bloco.
+- **Outline:** papel com hairline, hover Cloud — ações secundárias (Report, Ask AI sobre…).
+- **Ghost:** transparente, hover Cloud — ações em tabelas e cabeçalhos.
+- **Focus:** `ring-3` cobalto a 30% + borda cobalto. **Active:** `translate-y-px`.
+- **Ícones:** Lucide 16px (`data-icon="inline-start|inline-end"`), Sparkles em cobalto quando é IA.
+
+### Chips / Badges
+- **Style:** pílula 20px de altura, texto 12px médio; `outline` (hairline + navy) para status e contexto; `secondary` (Cloud) para desligado/neutro; `destructive` suave (vermelho a 10%) para erro.
+- **Context chips (Ask AI):** outline, 11px, agrupados com `gap` 4–6px sob "CONTEXT · PINNED".
+
+### Cards / Containers
+- **Corner:** 14px (`rounded-xl`).
+- **Background:** papel; blocos de recomendação/agente e placeholders em Cloud.
+- **Shadow:** `shadow-xs` só em listas; ver Elevation.
+- **Border:** hairline 1px.
+- **Padding:** 16px; itens de lista 12–16px vertical.
+
+### Inputs / Fields
+- **Style:** pílula 32px, fundo `input/50` (Cloud), sem borda visível em repouso, placeholder `ink-muted`.
+- **Focus:** borda cobalto + `ring-3` cobalto a 30%.
+- **Disabled:** 50% opacidade, sem pointer.
+
+### Tables
+- **Style:** sem moldura; header 36px em `ink-muted` 12px; linhas 36px divididas por hairline; números `tabular-nums` alinhados à direita; totais em tfoot com fundo Cloud/50.
+- **Interação:** linha expansível (chevron + `aria-label="Expandir …"`), ícone de sort só no hover/ativo, ⚠ vermelho com tooltip para itens em alerta.
+
+### Navigation
+- **Sidebar:** Navy, texto #C7D2E3, item 40px `rounded-xl`; ativo = branco sobre `white/8`, hover idem; ícones Lucide 16px; colapsa para ícones com tooltip. Footer: Settings + bloco do usuário (iniciais em `white/10`).
+- **Header:** 56px, papel, hairline inferior; Company ▾ · Período ▾ · Comparação ▾ como botões ghost; separadores de 16px; **Ask AI** outline à direita (secondary quando aberto).
+- **Tabs:** pílula Cloud com item ativo branco (Explorer/Campaigns, Academy/Library, Settings).
+
+### KPI Cell (assinatura)
+Rótulo 12px `ink-muted` → valor Sora 24px → linha de Δ (emerald/red) + meta com ponto de status (emerald · amber · red) 6px. Célula inteira é link com hover Cloud/60 e `-mx-2 px-2` para o hover não deslocar o texto.
+
+### Evidence Line (assinatura)
+Grid `6.5rem + 1fr`: rótulo uppercase 11px (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO) + texto 14px; `strong` deixa o DADO em peso 500; `compact` reduz para 5.5rem/13px em rails.
+
+### Brand Mark (assinatura)
+Quadrado 28px de cantos 7px, "G" Sora 700 15px + ponto cobalto de 5px; sobre navy usa `white/10`, sobre papel usa navy. Wordmark "Growth Co" com ponto final em cobalto.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** manter cobalto raro: ação primária, série atual, ícone IA, ponto da marca.
+- **Do** separar seções com hairline + 24–32px e agrupar internamente com 4–12px.
+- **Do** escrever IA como evidência em grid (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO) com fonte · conta · período.
+- **Do** usar Sora só em h1–h3, marca e valores de KPI; Inter em todo o resto.
+- **Do** usar `tabular-nums` e `whitespace-nowrap` em qualquer número que fique em coluna ou faixa.
+- **Do** manter contraste ≥ 4.5:1 (WCAG 2.2 AA): texto secundário em `ink-muted`, nunca em `slate-quiet`.
+
+### Don't:
+- **Don't** representar IA com robôs, foguetes, chips de circuito ou brilho neon.
+- **Don't** aninhar cards nem emoldurar tabelas; a superfície é contínua.
+- **Don't** colocar sombra em superfícies de trabalho; só overlays.
+- **Don't** usar azul para "bom" ou "ruim"; semântica de dado é emerald/amber/red.
+- **Don't** escrever hex em componentes; toda cor passa por `src/styles/globals.css`.
+- **Don't** usar "causa" ou "causa provável"; a camada é HIPÓTESE.
