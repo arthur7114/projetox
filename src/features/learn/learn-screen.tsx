@@ -3,15 +3,16 @@ import { useEffect } from "react"
 import { Link, useSearchParams } from "react-router"
 
 import { useLearn } from "@/app/use-learn"
+import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
+import { Card, CardContent } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { assets, courses, paths, type Asset, type Course } from "@/mocks/misc"
 
 // Uma régua só para as duas listas: com o grid no <li> cada linha tinha colunas em posições
 // diferentes e nada se lia como coluna (critique 09/10 · 2026-09-21).
-const ROW = "grid grid-cols-1 gap-2 py-3 text-sm sm:grid-cols-[minmax(0,1.6fr)_10rem_7rem_9rem] sm:items-center sm:gap-6"
+const ROW = "grid grid-cols-1 gap-2 py-3 text-sm first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.6fr)_10rem_7rem_9rem] sm:items-center sm:gap-6"
 
 function Progresso({ done, total, label }: { done: number; total: number; label: string }) {
   const pct = total ? Math.round((100 * done) / total) : 0
@@ -80,43 +81,42 @@ export function LearnScreen() {
         {lastChange ?? ""}
       </p>
 
-      <Separator />
-
       <Tabs value={aba} onValueChange={(v) => setParams(String(v) === "biblioteca" ? { aba: "biblioteca" } : {}, { replace: true })}>
         <TabsList>
           <TabsTrigger value="cursos">Cursos</TabsTrigger>
           <TabsTrigger value="biblioteca">Biblioteca</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="cursos" className="flex flex-col gap-6 pt-4">
+        <TabsContent value="cursos" className="flex flex-col gap-4 pt-4">
           <section aria-labelledby="trilhas" className="flex flex-col gap-2">
             <h2 id="trilhas" className="text-sm font-medium text-muted-foreground">
               Trilhas
             </h2>
-            {/* Quatro colunas fixas davam 67px por trilha a 390px, com as palavras encostadas. */}
+            {/* Uma trilha por cartão; quatro colunas fixas davam 67px por trilha a 390px. */}
             <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {paths.map((p) => {
                 const cs = courses.filter((c) => c.path === p)
                 const d = cs.reduce((a, c) => a + doneOf(c.id), 0)
                 const t = cs.reduce((a, c) => a + c.lessons, 0)
                 return (
-                  <li key={p} className="flex flex-col gap-1.5 border-t pt-2">
-                    <span className="text-sm font-medium">{p}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {cs.length} {cs.length === 1 ? "curso" : "cursos"}
-                    </span>
-                    {cs.length === 0 ? <span className="text-xs text-muted-foreground">sem cursos ainda</span> : <Progresso done={d} total={t} label={p} />}
+                  <li key={p}>
+                    <Card size="sm" className="h-full">
+                      <CardContent className="flex h-full flex-col gap-1.5">
+                        <span className="font-heading text-base font-semibold tracking-tight">{p}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {cs.length} {cs.length === 1 ? "curso" : "cursos"}
+                        </span>
+                        {cs.length === 0 ? <span className="text-xs text-muted-foreground">sem cursos ainda</span> : <Progresso done={d} total={t} label={p} />}
+                      </CardContent>
+                    </Card>
                   </li>
                 )
               })}
             </ul>
           </section>
 
-          <section aria-labelledby="cursos" className="flex flex-col gap-1">
-            <h2 id="cursos" className="text-sm font-medium text-muted-foreground">
-              Cursos
-            </h2>
-            <ul className="divide-y divide-border/70 border-t">
+          <Panel title="Cursos" titleId="cursos" meta="a aula em si entra numa fase seguinte: aqui o avanço registra o progresso">
+            <ul className="divide-y divide-border/70">
               {courses.map((c) => {
                 const d = doneOf(c.id)
                 return (
@@ -148,15 +148,12 @@ export function LearnScreen() {
                 )
               })}
             </ul>
-            <p className="pt-2 text-xs text-muted-foreground">A aula em si entra numa fase seguinte: aqui o avanço registra o progresso.</p>
-          </section>
+          </Panel>
         </TabsContent>
 
         <TabsContent value="biblioteca" className="flex flex-col gap-1 pt-4">
-          <h2 id="materiais" className="text-sm font-medium text-muted-foreground">
-            Materiais · modelos e planilhas
-          </h2>
-          <ul aria-labelledby="materiais" className="divide-y divide-border/70 border-t">
+          <Panel title="Materiais · modelos e planilhas" titleId="materiais">
+          <ul className="divide-y divide-border/70">
             {assets.map((a) => {
               const curso = courses.find((c) => c.id === a.relatedCourse)
               return (
@@ -185,6 +182,7 @@ export function LearnScreen() {
               )
             })}
           </ul>
+          </Panel>
         </TabsContent>
       </Tabs>
     </div>

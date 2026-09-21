@@ -4,10 +4,11 @@ import { Link, useSearchParams } from "react-router"
 
 import { useConnections } from "@/app/use-connections"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { StatusBadge } from "@/components/domain/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { companyContext, externalAI, users, type Connection } from "@/mocks/misc"
@@ -59,8 +60,6 @@ export function SettingsScreen() {
         {lastChange ?? ""}
       </p>
 
-      <Separator />
-
       <Tabs value={tab} onValueChange={(v) => setParams({ secao: String(v) }, { replace: true })}>
         <TabsList className="flex-wrap">
           {TABS.map(([v, l]) => (
@@ -71,6 +70,8 @@ export function SettingsScreen() {
         </TabsList>
 
         <TabsContent value="workspace" className="pt-4 text-sm">
+          <Card>
+          <CardContent>
           <dl className={DL}>
             <dt className="text-muted-foreground">Espaço de trabalho</dt>
             <dd>Acme</dd>
@@ -79,14 +80,18 @@ export function SettingsScreen() {
             <dt className="text-muted-foreground">Fuso · moeda</dt>
             <dd>America/Sao_Paulo · BRL</dd>
           </dl>
+          </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="connections" className="pt-4">
-          <ul className="divide-y divide-border/70 border-t text-sm" data-slot="connections">
+          <Card>
+          <CardContent>
+          <ul className="divide-y divide-border/70 text-sm" data-slot="connections">
             {connections.map((c) => (
               // Abaixo de sm cada campo vira bloco: as 4 colunas fixas sobrepunham a conta do
               // provedor na coluna do status a 390px (critique 12 · 2026-09-21).
-              <li key={c.id} className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_6rem] sm:items-center sm:gap-6">
+              <li key={c.id} className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_6rem] sm:items-center sm:gap-6">
                 <span>
                   <span className="font-medium">{c.name}</span> <span className="text-xs text-muted-foreground">· {c.domain}</span>
                 </span>
@@ -94,9 +99,7 @@ export function SettingsScreen() {
                   {c.account} · sincronizado {c.lastSync}
                 </span>
                 <span>
-                  <Badge variant={c.status === "Ativa" ? "outline" : c.status === "Desconectada" ? "secondary" : "destructive"} className="font-normal">
-                    {c.status}
-                  </Badge>
+                  <StatusBadge status={c.status} />
                 </span>
                 {c.status === "Ativa" ? (
                   <Button variant="ghost" size="xs" onClick={() => setRevoking(c)} aria-label={`Desconectar ${c.name}`}>
@@ -110,9 +113,13 @@ export function SettingsScreen() {
               </li>
             ))}
           </ul>
+          </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="context" className="pt-4 text-sm">
+          <Card>
+          <CardContent>
           <dl className={DL}>
             <dt className="text-muted-foreground">Segmento</dt>
             <dd>{companyContext.segment}</dd>
@@ -128,12 +135,16 @@ export function SettingsScreen() {
             <dd>{companyContext.offers}</dd>
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">Usado por Perguntar à IA, Inteligência e Agentes. A edição destes campos entra com o backend.</p>
+          </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="users" className="pt-4">
-          <ul className="divide-y divide-border/70 border-t text-sm">
+          <Card>
+          <CardContent>
+          <ul className="divide-y divide-border/70 text-sm">
             {users.map((u) => (
-              <li key={u.email} className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+              <li key={u.email} className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
                 <span className="font-medium">{u.name}</span>
                 <span className="min-w-0 text-xs break-all text-muted-foreground">{u.email}</span>
                 <span>
@@ -144,12 +155,16 @@ export function SettingsScreen() {
               </li>
             ))}
           </ul>
+          </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="notifications" className="pt-4">
-          <ul className="divide-y divide-border/70 border-t text-sm">
+          <Card>
+          <CardContent>
+          <ul className="divide-y divide-border/70 text-sm">
             {notifications.map((n) => (
-              <li key={n.label} className="grid grid-cols-1 gap-2 py-2.5 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-8">
+              <li key={n.label} className="grid grid-cols-1 gap-2 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-8">
                 <span>{n.label}</span>
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
                   no app
@@ -162,9 +177,13 @@ export function SettingsScreen() {
               </li>
             ))}
           </ul>
+          </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="external" className="pt-4 text-sm">
+          <Card>
+          <CardContent>
           <dl className={DL}>
             <dt className="text-muted-foreground">Acesso externo</dt>
             <dd className="inline-flex items-center gap-1.5">
@@ -179,9 +198,13 @@ export function SettingsScreen() {
             <dd>{externalAI.lastAccess}</dd>
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">Credenciais das integrações nunca são expostas ao modelo externo.</p>
+          </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="billing" className="pt-4 text-sm">
+          <Card>
+          <CardContent>
           <dl className={DL}>
             <dt className="text-muted-foreground">Plano</dt>
             <dd>Growth Co. · mensal</dd>
@@ -192,6 +215,8 @@ export function SettingsScreen() {
             <dt className="text-muted-foreground">Uso de IA</dt>
             <dd>1.240 / 5.000 consultas no mês</dd>
           </dl>
+          </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 

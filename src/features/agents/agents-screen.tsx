@@ -2,8 +2,8 @@ import { ArrowRight, Waypoints } from "lucide-react"
 import { Link } from "react-router"
 
 import { useRuns } from "@/app/use-runs"
+import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Separator } from "@/components/ui/separator"
 import { agents } from "@/mocks/agents"
 
 // Onde cada capacidade é invocada de verdade (PD-018): o Hub é índice, então essas entradas são links.
@@ -32,18 +32,13 @@ export function AgentsScreen() {
         </p>
       </header>
 
-      <Separator />
-
-      <section aria-labelledby="recent" className="flex flex-col gap-2">
-        <h2 id="recent" className="font-sans text-sm font-medium text-muted-foreground">
-          Execuções recentes · <span className="tabular-nums">{recentRuns.length}</span>
-        </h2>
+      <Panel title={<>Execuções recentes · <span className="tabular-nums">{recentRuns.length}</span></>} titleId="recent">
         {recentRuns.length === 0 ? (
-          <p className="border-t py-6 text-sm text-muted-foreground">
+          <p className="py-4 text-sm text-muted-foreground">
             Nenhuma execução ainda. Abra uma campanha, produto ou insight e use o botão Agent na própria tela.
           </p>
         ) : (
-          <ul className="divide-y divide-border/70 border-t border-b text-sm">
+          <ul className="-mx-2 divide-y divide-border/70 text-sm">
             {recentRuns.map((r) => {
               const a = agents.find((x) => x.id === r.agent)
               if (!a) return null
@@ -51,7 +46,7 @@ export function AgentsScreen() {
                 <li key={r.id}>
                   <Link
                     to={`/agents/${a.id}${r.query ? `?${r.query}` : ""}`}
-                    className="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-0.5 py-2.5 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+                    className="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-0.5 rounded-xl px-2 py-2.5 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-[minmax(0,1fr)_auto_auto]"
                   >
                     <span className="min-w-0">
                       <span className="font-medium">{a.shortName}</span>
@@ -73,21 +68,18 @@ export function AgentsScreen() {
             })}
           </ul>
         )}
-      </section>
+      </Panel>
 
-      <section aria-labelledby="capabilities" className="flex flex-col gap-2">
-        <h2 id="capabilities" className="font-sans text-sm font-medium text-muted-foreground">
-          Capacidades · <span className="tabular-nums">{agents.length}</span>
-        </h2>
-        <ul className="divide-y divide-border/70 border-t border-b">
+      <Panel title={<>Capacidades · <span className="tabular-nums">{agents.length}</span></>} titleId="capabilities">
+        <ul className="-mx-2 divide-y divide-border/70">
           {agents.map((a) => (
             // A linha não é um link: as entradas contextuais precisam ser links próprios (âncora dentro de
             // âncora é HTML inválido). O nome da capacidade é a afordância de abrir.
             <li
               key={a.id}
-              className="grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-4 gap-y-1 py-3 hover:bg-muted/50 lg:grid-cols-[1.25rem_minmax(0,1fr)_auto]"
+              className="grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-4 gap-y-1 rounded-xl px-2 py-3 hover:bg-muted/50 lg:grid-cols-[1.25rem_minmax(0,1fr)_auto]"
             >
-              <Waypoints aria-hidden className="mt-0.5 size-4 text-muted-foreground" />
+              <Waypoints aria-hidden className="mt-0.5 size-4 text-primary" />
               <span className="flex min-w-0 flex-col gap-0.5">
                 <Link
                   to={`/agents/${a.id}`}
@@ -130,7 +122,7 @@ export function AgentsScreen() {
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
     </div>
   )
 }

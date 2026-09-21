@@ -6,8 +6,8 @@ import { useTriage } from "@/app/use-triage"
 import { ExplorerControl } from "@/components/domain/explorer-controls"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { DropdownMenuCheckboxItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu"
-import { Separator } from "@/components/ui/separator"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import { cn } from "@/lib/utils"
 import {
@@ -28,11 +28,11 @@ const TYPES: ItemType[] = ["alert", "insight", "opportunity"]
 const GROUPS: Group[] = ["action", "know", "opportunity"]
 const STATUS_OPTIONS: { value: ItemStatus | "all"; label: string }[] = [
   { value: "open", label: "Abertos" },
-  { value: "snoozed", label: "Snoozed" },
+  { value: "snoozed", label: "Adiados" },
   { value: "resolved", label: "Resolvidos" },
   { value: "all", label: "Todos" },
 ]
-const STATUS_TEXT: Record<ItemStatus, string> = { open: "aberto", seen: "visto", snoozed: "snoozed 7d", resolved: "resolvido" }
+const STATUS_TEXT: Record<ItemStatus, string> = { open: "aberto", seen: "visto", snoozed: "adiado 7d", resolved: "resolvido" }
 
 function Row({
   item,
@@ -48,7 +48,7 @@ function Row({
   return (
     <li
       className={cn(
-        "group grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 px-3 py-3 hover:bg-muted/50 sm:grid-cols-[1.25rem_minmax(0,1fr)_auto]",
+        "group grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-1 px-4 py-3 hover:bg-muted/50 sm:grid-cols-[1.25rem_minmax(0,1fr)_auto]",
         // Sem opacidade: texto esmaecido cai abaixo de 4.5:1. O estado é dito em palavra, ao lado do título.
         status !== "open" && "bg-muted/30"
       )}
@@ -77,8 +77,8 @@ function Row({
       <span className="col-start-2 flex items-center gap-1 sm:col-start-3 sm:self-center">
         {status === "open" ? (
           <>
-            <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onStatus("snoozed")} aria-label={`Snooze 7 dias: ${item.title}`}>
-              snooze
+            <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onStatus("snoozed")} aria-label={`Adiar 7 dias: ${item.title}`}>
+              adiar
             </Button>
             <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onStatus("resolved")} aria-label={`Resolver: ${item.title}`}>
               resolver
@@ -157,7 +157,7 @@ export function IntelligenceScreen() {
             {filtersOn && <span> · exibindo {visible.length} com os filtros atuais</span>}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Filtros do feed">
+        <div className="rounded-2xl bg-card px-2 py-1.5 shadow-sm ring-1 ring-foreground/5 flex flex-wrap items-center gap-1" role="toolbar" aria-label="Filtros do feed">
           <ExplorerControl label="Domínio" value={domains.length === DOMAINS.length ? "Todos" : domains.join(" · ") || "Nenhum"}>
             {DOMAINS.map((d) => (
               <DropdownMenuCheckboxItem key={d} checked={domains.includes(d)} onCheckedChange={() => setDomains(toggle(domains, d))}>
@@ -194,7 +194,7 @@ export function IntelligenceScreen() {
         {lastChange ? `${lastChange.title}: ${STATUS_TEXT[lastChange.to]}.` : ""}
       </p>
       {lastChange && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/60 px-4 py-2 text-sm">
+        <div className="rounded-2xl bg-card px-4 py-2 text-sm shadow-xs ring-1 ring-foreground/5 flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0">
             <span className="font-medium">{lastChange.title}</span>
             <span className="text-muted-foreground"> · {STATUS_TEXT[lastChange.to]}</span>
@@ -211,10 +211,8 @@ export function IntelligenceScreen() {
         </div>
       )}
 
-      <Separator />
-
       {visible.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed px-5 py-6">
+        <div className="rounded-[24px] border border-dashed border-brand-slate bg-card/60 px-5 py-6 flex flex-col items-start gap-3">
           <p className="text-sm font-medium">
             {filtersOn ? "Nenhum item com os filtros atuais." : "Nada precisa de atenção agora."}
           </p>
@@ -241,7 +239,8 @@ export function IntelligenceScreen() {
                 </h2>
                 <span className="text-xs text-muted-foreground tabular-nums">{list.length}</span>
               </div>
-              <ul className="divide-y divide-border/70 overflow-hidden rounded-xl border shadow-xs">
+              <Card className="gap-0 py-0">
+              <ul className="divide-y divide-border/70">
                 {list.map((item) => (
                   <Row
                     key={item.id}
@@ -252,6 +251,7 @@ export function IntelligenceScreen() {
                   />
                 ))}
               </ul>
+              </Card>
             </section>
           )
         })
@@ -268,7 +268,7 @@ export function IntelligenceScreen() {
           Resolvidos nos últimos 30 dias ({resolvedRecent.length}) {showResolved ? "▾" : "▸"}
         </button>
         {showResolved && (
-          <ul id="resolved-list" className="divide-y divide-border/70 rounded-xl border text-sm">
+          <ul id="resolved-list" className="divide-y divide-border/70 rounded-[24px] bg-card text-sm shadow-sm ring-1 ring-foreground/5">
             {resolvedRecent.map((r) => (
               <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3 py-2">
                 <span className="text-foreground/80">{r.title}</span>

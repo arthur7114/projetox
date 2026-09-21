@@ -6,6 +6,7 @@ import { useRuns } from "@/app/use-runs"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
@@ -157,7 +158,6 @@ function AgentRunInner() {
         </div>
         <p className="max-w-[70ch] text-sm text-muted-foreground">{agent.description}</p>
       </header>
-      <Separator />
 
       {/* Status da execução e confirmação de gravação: sem isto o resultado chegava em silêncio. */}
       <p aria-live="polite" className="sr-only">
@@ -166,9 +166,10 @@ function AgentRunInner() {
 
       {/* O split acompanha a largura útil, que muda com a sidebar e com o painel do Ask AI. */}
       <div className="@container">
-        <div className="grid grid-cols-1 gap-8 @4xl:grid-cols-12 @4xl:gap-10">
-          <section aria-labelledby="inputs" className="flex min-w-0 flex-col gap-4 @4xl:col-span-4">
-            <h2 id="inputs" className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+        <div className="grid grid-cols-1 gap-4 @4xl:grid-cols-12">
+          <Card role="region" aria-labelledby="inputs" className="min-w-0 self-start @4xl:col-span-4">
+            <CardContent className="flex flex-col gap-4">
+            <h2 id="inputs" className="text-sm font-medium text-muted-foreground">
               Dados de entrada
             </h2>
             <div className="flex flex-col gap-1.5">
@@ -240,17 +241,20 @@ function AgentRunInner() {
               {status ? "Gerando…" : output ? "Gerar de novo" : "Gerar"}
             </Button>
             {missingEntity && <p className="text-xs text-muted-foreground">Selecione {entityInput?.label.toLowerCase()} para gerar.</p>}
-          </section>
+            </CardContent>
+          </Card>
 
-          <section aria-labelledby="output" className="flex min-h-64 min-w-0 flex-col gap-4 @4xl:col-span-8">
+          <Card role="region" aria-labelledby="output" className="min-h-64 min-w-0 @4xl:col-span-8">
+            <CardContent className="flex h-full flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h2 id="output" ref={outputRef} tabIndex={-1} className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase outline-none">
+              <h2 id="output" ref={outputRef} tabIndex={-1} className="flex items-center gap-2 text-sm font-medium text-muted-foreground outline-none">
+                <Waypoints aria-hidden className="size-4 text-primary" />
                 Resultado · gerado por IA a partir das fontes
               </h2>
               {output && <span className="text-xs text-muted-foreground">fontes: {output.sources}</span>}
             </div>
             {!output && !status && (
-              <p className="rounded-xl bg-muted/40 px-5 py-8 text-center text-sm text-muted-foreground">
+              <p className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-brand-slate/60 px-5 py-8 text-center text-sm text-muted-foreground">
                 O resultado aparece aqui: evidência primeiro, depois {agent.outputSections.join(" · ").toLowerCase()}.
               </p>
             )}
@@ -334,7 +338,8 @@ function AgentRunInner() {
                 )}
               </div>
             )}
-          </section>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>

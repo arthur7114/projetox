@@ -1,5 +1,6 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts"
 
+import { Panel } from "@/components/domain/panel"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { cn } from "@/lib/utils"
 import type { IntelligenceItem } from "@/mocks/intelligence"
@@ -18,9 +19,8 @@ export function DetectionBlock({ item }: { item: IntelligenceItem }) {
   const chartTitle = `${d.metric} por dia na janela da regra`
   const chartDesc = `${d.metric}: ${d.current} contra ${d.reference}${d.threshold !== undefined ? `; limite da regra ${d.threshold}` : ""}${d.goal !== undefined ? `; meta ${d.goal}` : ""}. Janela ${d.window}.`
   return (
-    <section aria-labelledby="detection" className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+    <Panel title="Detecção" titleId="detection" meta="regra determinística do produto" contentClassName="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
       <div className="flex min-w-0 flex-col gap-2 lg:col-span-7">
-        <h2 id="detection" className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Detecção</h2>
         <p className="text-sm">
           <span className="font-medium">{d.rule}</span>
           <span className="text-muted-foreground"> · regra {d.ruleId}</span>
@@ -47,6 +47,6 @@ export function DetectionBlock({ item }: { item: IntelligenceItem }) {
           </LineChart>
         </ChartContainer>
       </div>
-    </section>
+    </Panel>
   )
 }

@@ -4,10 +4,11 @@ import { Link, useNavigate, useParams } from "react-router"
 
 import { useTriage } from "@/app/use-triage"
 import { EvidenceLine } from "@/components/domain/evidence-line"
+import { Panel } from "@/components/domain/panel"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
+import { Card, CardContent } from "@/components/ui/card"
 import { ActionPreview } from "@/features/intelligence/components/action-preview"
 import { DetectionBlock } from "@/features/intelligence/components/detection-block"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
@@ -78,7 +79,7 @@ export function InsightDetailScreen() {
         {lastChange && lastChange.id === item.id ? `${lastChange.title}: ${STATUS_LABEL[lastChange.to].toLowerCase()}.` : ""}
       </p>
       {lastChange && lastChange.id === item.id && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/60 px-4 py-2 text-sm">
+        <div className="rounded-2xl bg-card px-4 py-2 text-sm shadow-xs ring-1 ring-foreground/5 flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 text-muted-foreground">
             Status agora: <span className="font-medium text-foreground">{STATUS_LABEL[lastChange.to]}</span>
           </span>
@@ -94,17 +95,10 @@ export function InsightDetailScreen() {
         </div>
       )}
 
-      <Separator />
-
       <DetectionBlock item={item} />
 
-      <Separator />
-
-      <section aria-labelledby="evidence" className="flex flex-col gap-2">
-        <h2 id="evidence" className="font-sans text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-          Evidência <span className="normal-case tracking-normal">· dado medido · interpretação e hipótese por IA</span>
-        </h2>
-        <div className="flex flex-col gap-2 max-w-[75ch]">
+      <Panel title="Evidência" titleId="evidence" meta="dado medido · interpretação e hipótese por IA">
+        <div className="flex max-w-[75ch] flex-col gap-2">
           <EvidenceLine layer="dado" strong>{item.evidence.dado}</EvidenceLine>
           {item.evidence.interpretacao ? <EvidenceLine layer="interpretacao">{item.evidence.interpretacao}</EvidenceLine> : <div className="grid gap-x-3 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
             <span aria-hidden />
@@ -112,58 +106,58 @@ export function InsightDetailScreen() {
           </div>}
           {item.evidence.hipotese && <EvidenceLine layer="hipotese">{item.evidence.hipotese}</EvidenceLine>}
         </div>
-      </section>
+      </Panel>
 
-      <Separator />
-
-      <section aria-labelledby="recommendation" className="flex flex-col gap-3 rounded-xl bg-muted/40 px-5 py-4">
-        <h2 id="recommendation" className="font-sans text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-          Recomendação <span className="normal-case tracking-normal">· IA, apoiada na evidência acima</span>
+      <Card role="region" aria-labelledby="recommendation" className="gap-3 bg-brand-navy text-white ring-0">
+        <CardContent className="flex flex-col gap-3">
+        <h2 id="recommendation" className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-white/70">
+          <Sparkles aria-hidden className="size-4 text-brand-aqua" />
+          Recomendação <span className="text-white/50">· IA, apoiada na evidência acima</span>
         </h2>
         {item.recommendation ? (
           <>
-            <p className="max-w-[70ch] text-sm font-medium">{item.recommendation.text}</p>
-            <p className="text-xs text-muted-foreground">evidência: {item.recommendation.basis}</p>
+            <p className="max-w-[70ch] font-heading text-lg font-semibold tracking-tight">{item.recommendation.text}</p>
+            <p className="text-xs text-white/60">evidência: {item.recommendation.basis}</p>
           </>
         ) : (
-          <p className="text-sm text-muted-foreground">Sem recomendação: item informativo.</p>
+          <p className="text-sm text-white/70">Sem recomendação: item informativo.</p>
         )}
         <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Ações sobre o insight">
-          <Button size="sm" onClick={() => navigate(item.actions.investigateTo)}>
+          <Button size="sm" className="bg-white text-brand-navy hover:bg-white/90" onClick={() => navigate(item.actions.investigateTo)}>
             <Search data-icon="inline-start" />
             Investigar
           </Button>
-          <Button variant="outline" size="sm" onClick={() => openAsk(true)}>
+          <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white" onClick={() => openAsk(true)}>
             <Sparkles data-icon="inline-start" />
             Perguntar à IA
           </Button>
           {item.actions.agent && (
-            <Button variant="outline" size="sm" onClick={() => { const id = item.entity.to?.split("/").pop() ?? ""; const q = agentQuery(item.actions.agent!.capability as AgentId, item.entity.kind === "product" ? { product: { id } } : { campaign: campaigns.find((c) => c.id === id) }); navigate(`/agents/${item.actions.agent!.capability}${q ? `?${q}` : ""}`) }}>
+            <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white" onClick={() => { const id = item.entity.to?.split("/").pop() ?? ""; const q = agentQuery(item.actions.agent!.capability as AgentId, item.entity.kind === "product" ? { product: { id } } : { campaign: campaigns.find((c) => c.id === id) }); navigate(`/agents/${item.actions.agent!.capability}${q ? `?${q}` : ""}`) }}>
               <Waypoints data-icon="inline-start" />
               {item.actions.agent.label}
             </Button>
           )}
           {item.actions.adjust && (
-            <Button variant="outline" size="sm" onClick={() => setPreview(true)}>
+            <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white" onClick={() => setPreview(true)}>
               {item.actions.adjust.label} (preview)
             </Button>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-t pt-3" aria-label="Triagem do item">
-          <span className="text-xs text-muted-foreground">Triagem</span>
+        <div className="flex flex-wrap items-center gap-2 border-t border-white/15 pt-3 [&_button]:text-white/80 [&_button:hover]:bg-white/10 [&_button:hover]:text-white" aria-label="Triagem do item">
+          <span className="text-xs text-white/60">Triagem</span>
           <Button variant="ghost" size="sm" onClick={() => record("Ignorado", "seen")} disabled={status === "resolved"}>Ignorar</Button>
-          <Button variant="ghost" size="sm" onClick={() => record("Snooze por 7 dias", "snoozed")} disabled={status === "snoozed" || status === "resolved"}>Snooze 7d</Button>
+          <Button variant="ghost" size="sm" onClick={() => record("Adiado por 7 dias", "snoozed")} disabled={status === "snoozed" || status === "resolved"}>Adiar 7d</Button>
           <Button variant="ghost" size="sm" onClick={() => record("Resolvido manualmente", "resolved")} disabled={status === "resolved"}>Resolver</Button>
           <Button variant="ghost" size="sm" onClick={() => navigate("/goals")}>Ajustar meta ou regra</Button>
-          <Button variant="ghost" size="sm" className="ml-auto text-muted-foreground" onClick={() => navigate("/reports")}>
+          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => navigate("/reports")}>
             <FilePlus2 data-icon="inline-start" />
             + Relatório
           </Button>
         </div>
-      </section>
+        </CardContent>
+      </Card>
 
-      <section aria-labelledby="history" className="flex flex-col gap-2">
-        <h2 id="history" className="font-sans text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Histórico</h2>
+      <Panel title="Histórico" titleId="history" contentClassName="flex flex-col gap-2">
         <ol className="flex flex-col gap-1 text-sm" data-slot="history">
           {history.map((h, i) => (
             <li key={`${h.at}-${i}`} className="flex gap-3">
@@ -176,7 +170,7 @@ export function InsightDetailScreen() {
           Voltar ao Feed
           <ArrowRight aria-hidden className="size-3" />
         </Link>
-      </section>
+      </Panel>
 
       {item.actions.adjust && (
         <ActionPreview

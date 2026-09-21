@@ -10,6 +10,10 @@ const DOT: Record<string, string> = {
   Pausada: "bg-brand-slate",
   Inativo: "bg-brand-slate",
   Esgotado: "bg-destructive",
+  Sincronizando: "bg-primary",
+  Desconectada: "bg-brand-slate",
+  "Autorização expirada": "bg-destructive",
+  Erro: "bg-destructive",
 }
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {

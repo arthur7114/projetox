@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from "react-router"
+import { Outlet } from "react-router"
 
 import { AppHeader } from "@/components/shell/app-header"
 import { AppSidebar } from "@/components/shell/app-sidebar"
@@ -9,10 +9,6 @@ import { cn } from "@/lib/utils"
 
 function Frame() {
   const { open, expanded, header } = useAskContext()
-  // Início, Desempenho e E-commerce são painéis de cartões e ganham canvas Cloud para os cartões
-  // terem onde se apoiar. As demais telas seguem em papel até adotarem a mesma linguagem.
-  const { pathname } = useLocation()
-  const painel = pathname === "/" || pathname.startsWith("/performance") || pathname.startsWith("/commerce")
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -20,7 +16,8 @@ function Frame() {
         <AppHeader />
         {/* SidebarInset já é o <main> da página: um segundo landmark quebra a navegação por
             marcos, que aceita um só (critique 11/12 · 2026-09-21). */}
-        <div className={cn("flex min-w-0 flex-1 flex-col p-6", painel && "bg-muted/70 pb-8")}>
+        {/* Canvas Cloud em toda a aplicação: o conteúdo vive em cartões brancos elevados (DESIGN.md › Elevation). */}
+        <div className="flex min-w-0 flex-1 flex-col bg-muted/70 p-6 pb-8">
           <Outlet />
         </div>
       </SidebarInset>

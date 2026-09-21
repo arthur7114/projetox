@@ -114,7 +114,7 @@ Rejeições confirmadas (brand guideline): foguetes, robôs, neon exagerado, com
 **Key Characteristics:**
 - Navy como ancoragem lateral; papel branco como superfície de trabalho.
 - Cobalto = sinal de ação/atual; semântica de dado (emerald · amber · red) fora da paleta de marca.
-- Dois regimes: painel (Início · Desempenho · E-commerce) em cartões elevados sobre Cloud; superfície de trabalho (Feed, detalhes de achado, Metas, Relatórios…) plana com hairline.
+- Canvas Cloud em toda a aplicação e o conteúdo em cartões brancos elevados (PD-024); dentro do cartão a superfície é contínua (hairline, sem moldura por célula). Navy marca o cartão de destaque.
 - Densidade analítica com rhythm claro: grupos apertados, seções separadas por hairline + 24–32px.
 - Rótulos uppercase de 11px marcam camadas de evidência e domínios (COMMERCE · GROWTH).
 
@@ -171,7 +171,7 @@ Rhythm: seções separadas por `gap` de 24px e hairline entre blocos principais;
 
 ## Elevation & Depth
 
-Dois regimes (decisão do usuário, 2026-09-21). **Painel** (Início · Desempenho · E-commerce, incluindo detalhe de campanha e de produto): canvas Cloud (`bg-muted/70`, aplicado pelo shell por rota) e cartões brancos elevados — `shadow-sm` + `ring-1 ring-foreground/5`, raio 24px (Card do Rhea). No Início há um cartão de destaque em Navy; nos Explorers a toolbar é uma barra branca (`rounded-2xl`), gráfico e tabela vivem em cartões e a sub-nav é branca com item ativo navy. **Superfície de trabalho** (Feed, detalhe de achado, Agentes, Metas, Relatórios, Aprender, Configurações): papel plano com hairline; cards de lista usam borda + `shadow-xs`. Sombra real aparece em popover, dropdown, dialog e no painel Ask AI (`shadow-xl`).
+Um regime só (PD-024, decisão do usuário em 2026-09-21): canvas Cloud (`bg-muted/70`, aplicado pelo shell) e **cartões brancos elevados** — `shadow-sm` + `ring-1 ring-foreground/5`, raio 24px (Card do Rhea) — como unidade de leitura em toda tela: faixa de KPI, gráfico, tabela, lista, formulário, rail. Toolbars e barras de filtro são barras brancas (`rounded-2xl`, mesma sombra); abas e sub-navs sobre o canvas são brancas com item ativo navy. **Navy** é o cartão de destaque: Receita no Início, Recomendação no detalhe do achado. Dentro do cartão a superfície continua contínua: linhas por hairline, header de tabela em Cloud/40, sem moldura por célula e nunca cartão dentro de cartão. Sombra real aparece em popover, dropdown, dialog e no painel Ask AI (`shadow-xl`).
 
 ### Shadow Vocabulary
 - **Card rest** (`box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05)`): cards de lista (Feed).
@@ -179,7 +179,7 @@ Dois regimes (decisão do usuário, 2026-09-21). **Painel** (Início · Desempen
 - **Overlay** (`box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`): painel Ask AI, dialogs, menus.
 
 ### Named Rules
-**The Flat Work Surface Rule.** Em superfície de trabalho nada tem sombra; sombra é sinal de "está por cima e vai embora". Nos três módulos de painel o cartão é a unidade de leitura e a elevação é hierarquia, não overlay — uma tabela dentro de um cartão continua sendo superfície contínua por dentro (sem moldura por célula).
+**The One Card Deep Rule.** O cartão é a unidade de leitura e a elevação é hierarquia, não overlay: um nível só. Dentro do cartão nada tem sombra nem moldura — tabela, lista e formulário seguem contínuos por hairline. Cartão dentro de cartão é erro; um bloco interno se distingue por Cloud (fundo) ou por tracejado (vazio), nunca por outra elevação.
 
 ## Shapes
 
@@ -219,7 +219,7 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 ### Navigation
 - **Sidebar:** Navy, texto #C7D2E3, item 40px `rounded-xl`; ativo = branco sobre `white/8`, hover idem; ícones Lucide 16px; colapsa para ícones com tooltip. Footer: Configurações + bloco do usuário (iniciais em `white/10`).
 - **Header:** 56px, papel, hairline inferior; Company ▾ · Período ▾ · Comparação ▾ como botões ghost; separadores de 16px; **Ask AI** outline à direita (secondary quando aberto).
-- **Tabs:** pílula Cloud com item ativo branco (Aprender, Configurações). Sobre canvas Cloud (sub-nav de Desempenho e E-commerce) a pílula é branca com anel e o item ativo é navy com texto branco — a versão Cloud sumia no canvas. Altura automática: as 7 abas de Configurações quebram em linhas e a altura fixa de 32px deixava o painel imprimir por cima. Aba não selecionada usa `muted-foreground`, porque `foreground/60` media 4,25:1.
+- **Tabs e sub-navs:** pílula branca com anel a 5% e item ativo navy com texto branco (regra global em `globals.css` para `[data-slot="tabs-list"]` e `SUBNAV_ACTIVE` para as sub-navs dos Explorers). A pílula Cloud do Rhea sumia no canvas Cloud. Altura automática: as 7 abas de Configurações quebram em linhas e a altura fixa de 32px deixava o painel imprimir por cima. Aba não selecionada usa `muted-foreground`, porque `foreground/60` media 4,25:1.
 
 ### KPI Card (assinatura · faixas de Desempenho, E-commerce e detalhes)
 Cartão `size="sm"`: ícone da métrica (`MetricIcon`, um por id) em quadrado Cloud 28px + rótulo 14px `ink-muted` que quebra em vez de truncar; valor Sora 24px (20px em container < 176px); Δ 12px colorido + pílula de status (`GoalStatusPill`, rótulo de `goalStatusLabel`) + alvo em `ink-muted`. Com `to`, o cartão inteiro é link e revela a seta no hover. A faixa é um grid 2 → 3 → N colunas por container query, `gap` 16px.
@@ -239,6 +239,12 @@ Grid `6.5rem + 1fr` em toda a aplicação: rótulo uppercase 11px (DADO · INTER
 ### Goal Mark (assinatura)
 Marca de status de meta em faixas de KPI: `Check` emerald-600 (no alvo) · `Circle` cheio amber-600 (em risco) · `X` destructive (fora do alvo) · `Minus` ink-muted (sem meta), sempre com `role="img"` e nome acessível. Mesmo contrato da `SeverityMark`: a forma muda junto com a cor. O vocabulário é o da linha-resumo de Metas.
 
+### Recommendation Card (assinatura · detalhe do achado)
+Cartão Navy com título quieto em `white/70` + Sparkles em Aqua, recomendação em Sora 18px branco, evidência em `white/60`; ações em botões brancos (primária) e `white/10` com borda `white/20` (secundárias); triagem separada por hairline `white/15`. É a única IA "falando" na tela e por isso ganha o mesmo destaque do cartão da Receita.
+
+### Panel (assinatura · genérico)
+`components/domain/panel.tsx`: Card com cabeçalho opcional — título 14px `ink-muted` à esquerda, meta 12px à direita — e `CardContent`. Com título vira `role="region"` nomeado. É o cartão de lista/seção de Inteligência, Agentes, Metas (regras), Relatórios, Aprender, detalhe de campanha e produto.
+
 ### Brand Mark (assinatura)
 Quadrado 28px de cantos 7px, "G" Sora 700 15px + ponto cobalto de 5px; sobre navy usa `white/10`, sobre papel usa navy. Wordmark "Growth Co" com ponto final em cobalto.
 
@@ -254,7 +260,7 @@ Quadrado 28px de cantos 7px, "G" Sora 700 15px + ponto cobalto de 5px; sobre nav
 
 ### Don't:
 - **Don't** representar IA com robôs, foguetes, chips de circuito ou brilho neon.
-- **Don't** aninhar cards nem emoldurar tabelas; a superfície é contínua.
+- **Don't** aninhar cards nem emoldurar células; dentro do cartão a superfície é contínua.
 - **Don't** colocar sombra em superfícies de trabalho; só overlays.
 - **Don't** usar azul para "bom" ou "ruim"; semântica de dado é emerald/amber/red.
 - **Don't** escrever hex em componentes; toda cor passa por `src/styles/globals.css`.

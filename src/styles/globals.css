@@ -205,3 +205,20 @@
   height: auto;
   min-height: 2rem;
 }
+
+/* Abas sobre o canvas Cloud (DESIGN.md › Tabs · painel): a pílula Cloud do Rhea sumia no canvas.
+   A lista vira branca com anel e o item ativo é navy — o mesmo contrato da sub-nav dos Explorers. */
+[data-slot="tabs-list"] {
+  background-color: var(--card);
+  border-radius: 9999px;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05), 0 0 0 1px color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+[data-slot="tabs-trigger"] {
+  border-radius: 9999px;
+}
+[data-slot="tabs-trigger"][aria-selected="true"],
+[data-slot="tabs-trigger"][data-active] {
+  background-color: var(--foreground);
+  color: var(--background);
+  box-shadow: none;
+}

@@ -60,7 +60,7 @@ export const items: IntelligenceItem[] = [
     summary: "CPM +18% nos últimos 7 dias",
     detection: { ruleId: "G2", rule: "Métrica de custo acima da meta máxima — CPL acima da meta em ≥ 15% em 7 dias", metric: "CPL", current: "R$ 58", reference: "R$ 48 (7d anteriores) · meta R$ 45", window: "7d vs 7d anteriores", account: "Acme Meta · 1123", series: series(48, 10, 1), threshold: 52, goal: 45 },
     evidence: { dado: "CPM +18% · CTR estável em 1,4% · Conversões -5%", interpretacao: "A alta de CPM coincide com a piora do CPL; como o CTR não mudou, o custo por clique subiu.", hipotese: "O aumento de CPM pode estar contribuindo — saturação do público Lookalike 1% (frequência 3,8)." },
-    recommendation: { text: "Revisar o Ad Set Lookalike 1% (CPL R$ 83): reduzir orçamento ou renovar criativos.", basis: "DADO · CPM +18% com CTR estável; Lookalike 1% concentra o pior CPL" },
+    recommendation: { text: "Revisar o conjunto de anúncios Lookalike 1% (CPL R$ 83): reduzir orçamento ou renovar criativos.", basis: "DADO · CPM +18% com CTR estável; Lookalike 1% concentra o pior CPL" },
     actions: { investigateTo: "/performance/campaigns/campaign-x", agent: { label: "Agente: Criativo", capability: "creative" }, adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 500/dia", proposed: "R$ 400/dia", impact: "−R$ 700/semana de investimento · CPL estimado R$ 52–56" } },
     history: [{ at: "12 Set", text: "Detectado (G2)" }, { at: "05 Set", text: "Ocorrência anterior resolvida automaticamente" }], occurrences30d: 2,
   },

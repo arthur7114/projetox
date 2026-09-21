@@ -507,6 +507,29 @@ brand.md (novo) · information-architecture.md (sidebar/header) · README.md (no
 
 ---
 
+## PD-024 — Linguagem visual de painel em toda a aplicação
+
+Status: Accepted · Date: 2026-09-21
+
+Decision:
+Toda tela vive sobre canvas Cloud com o conteúdo em **cartões brancos elevados** (Card do Rhea:
+`shadow-sm` + anel a 5%, raio 24px). Cada unidade de leitura — faixa de KPI, gráfico, tabela, lista,
+formulário, rail — é um cartão; dentro dele a superfície continua contínua (linhas por hairline,
+sem moldura por célula). Navy marca o cartão de destaque (Receita no Início · Recomendação no
+achado). Abas e sub-navs sobre o canvas são brancas com item ativo navy.
+
+Why:
+Decisão do usuário depois de oito propostas para o Início e quatro referências de mercado com o
+mesmo padrão (canvas tingido, cartões, número grande, gráfico no cartão, status em pílula). A
+versão plana "superfície contínua" (PD-021/22, DESIGN.md até então) lia como pouco contraste,
+pouca profundidade e pouca hierarquia. Aplicada primeiro ao Início, depois a Desempenho e
+E-commerce, depois ao resto, na mesma conversa.
+
+Impacts:
+DESIGN.md (Elevation · Cards · Tabs · assinaturas) · `app-shell.tsx` (canvas) · `components/domain/panel.tsx`,
+`kpi-cell.tsx`, `data-table.tsx`, `status-badge.tsx`, `goal-status-pill.tsx`, `metric-icon.tsx` ·
+Decision logs de todos os contratos em `screen-contracts.md` (2026-09-21).
+
 ## PD-023 — Interface 100% em português
 
 Status: Accepted · Date: 2026-09-21

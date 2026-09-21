@@ -6,6 +6,7 @@ import { useConnections } from "@/app/use-connections"
 import { useGoals } from "@/app/use-goals"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
@@ -85,7 +86,9 @@ export function OnboardingScreen() {
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
         <h1 className="text-2xl font-semibold tracking-tight">Pronto para começar</h1>
-        <ul className="flex flex-col gap-2 divide-y divide-border/70 border-t border-b text-sm">
+        <Card>
+        <CardContent>
+        <ul className="flex flex-col gap-2 divide-y divide-border/70 text-sm">
           <li className="flex items-baseline justify-between gap-4 pt-2">
             <span>Contexto da empresa</span>
             <span className="text-xs text-muted-foreground">{pulados.includes(0) || pulados.includes(1) ? "parcial" : "preenchido"}</span>
@@ -101,6 +104,8 @@ export function OnboardingScreen() {
             <span className="text-xs text-muted-foreground">{pulados.includes(3) ? "nenhuma criada" : `${metas.length} criadas`}</span>
           </li>
         </ul>
+        </CardContent>
+        </Card>
         {pendentes.length > 0 && <p className="text-sm text-muted-foreground">Ficou pendente: {pendentes.join(" · ")}. Dá para retomar em Configurações.</p>}
         <div className="flex gap-2">
           <Button onClick={() => navigate("/")}>Ir para o Início</Button>
@@ -113,7 +118,7 @@ export function OnboardingScreen() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 py-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
       <header className="flex flex-col gap-2">
         <h1 ref={tituloRef} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
           Vamos deixar o Início útil em 4 passos
@@ -123,6 +128,8 @@ export function OnboardingScreen() {
         </p>
       </header>
 
+      <Card className="[--card-spacing:--spacing(6)]">
+      <CardContent className="flex flex-col gap-8">
       <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Passos">
         {STEPS.map((s, i) => (
           <li
@@ -148,7 +155,7 @@ export function OnboardingScreen() {
         {step === 0 && campos(empresa, setEmpresa)}
         {step === 1 && campos(contexto, setContexto)}
         {step === 2 && (
-          <ul className="divide-y divide-border/70 border-t text-sm">
+          <ul className="divide-y divide-border/70 text-sm">
             {connections.map((c) => (
               <li key={c.id} className="flex items-center justify-between gap-4 py-2.5">
                 <span>
@@ -202,6 +209,8 @@ export function OnboardingScreen() {
           {step < STEPS.length - 1 ? <Button onClick={() => ir(step + 1)}>Avançar</Button> : <Button onClick={concluir}>Concluir</Button>}
         </div>
       </div>
+      </CardContent>
+      </Card>
     </div>
   )
 }

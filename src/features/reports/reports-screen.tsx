@@ -3,13 +3,13 @@ import { useEffect, useState } from "react"
 
 import { useReports } from "@/app/use-reports"
 import { EvidenceLine } from "@/components/domain/evidence-line"
+import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { buildReport } from "@/features/reports/report-body"
 import { cn } from "@/lib/utils"
@@ -81,22 +81,14 @@ export function ReportsScreen() {
         {lastChange ?? ""}
       </p>
 
-      <Separator />
-
-      <section aria-labelledby="agendados" className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-2 text-sm">
-          <h2 id="agendados" className="font-medium text-muted-foreground">
-            Agendados · {reports.length}
-          </h2>
-          <span className="text-xs text-muted-foreground">a agenda pausada não gera nem envia</span>
-        </div>
+      <Panel title={`Agendados · ${reports.length}`} titleId="agendados" meta="a agenda pausada não gera nem envia">
         <ul className="divide-y divide-border/70">
           {reports.map((r) => {
             const paused = isPaused(r.id)
             return (
               // Abaixo de sm cada campo vira bloco rotulado: a grade de 4 colunas fixas sobrepunha
               // o destinatário na coluna vizinha em 390px (critique 08 · 2026-09-21).
-              <li key={r.id} className="grid grid-cols-1 gap-2 py-3 text-sm sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+              <li key={r.id} className="grid grid-cols-1 gap-2 py-3 text-sm first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
                 <span className="flex min-w-0 flex-col">
                   <button
                     type="button"
@@ -134,20 +126,14 @@ export function ReportsScreen() {
             )
           })}
         </ul>
-      </section>
+      </Panel>
 
-      <section aria-labelledby="execucoes" className="flex flex-col gap-1">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-2 text-sm">
-          <h2 id="execucoes" className="font-medium text-muted-foreground">
-            Execuções recentes · {runs.length}
-          </h2>
-          <span className="text-xs text-muted-foreground">últimos 30 dias</span>
-        </div>
+      <Panel title={`Execuções recentes · ${runs.length}`} titleId="execucoes" meta="últimos 30 dias">
         <ul className="divide-y divide-border/70">
           {runs.map((run) => {
             const r = reports.find((x) => x.id === run.reportId)
             return (
-              <li key={run.id} className="grid grid-cols-1 gap-1 py-2.5 text-sm sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
+              <li key={run.id} className="grid grid-cols-1 gap-1 py-2.5 text-sm first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
                 <span className="flex min-w-0 flex-col">
                   <span className="font-medium">{r?.name ?? "Relatório removido"}</span>
                   <span className="text-xs text-muted-foreground">{run.note}</span>
@@ -168,7 +154,7 @@ export function ReportsScreen() {
             )
           })}
         </ul>
-      </section>
+      </Panel>
 
       <Dialog open={setup} onOpenChange={setSetup}>
         <DialogContent className="sm:max-w-lg">

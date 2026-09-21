@@ -3,13 +3,15 @@ import { useEffect, useState } from "react"
 import { Link } from "react-router"
 
 import { useGoals } from "@/app/use-goals"
+import { GoalStatusPill } from "@/components/domain/goal-status-pill"
+import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { effectiveTarget, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
 import { cn } from "@/lib/utils"
@@ -59,13 +61,10 @@ function Progress({ r }: { r: Row }) {
   )
 }
 
+// Mesma pílula do Início e das faixas de KPI; sem dado da fonte é texto quieto, não status.
 function Status({ r }: { r: Row }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
-      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", tone[r.status])} />
-      {r.label}
-    </span>
-  )
+  if (r.status === "nodata") return <span className="text-xs whitespace-nowrap text-muted-foreground">{r.label}</span>
+  return <GoalStatusPill status={r.status} label={r.label} />
 }
 
 // 07 Goals (screen-contracts.md › 07 · PD-014 · PD-020). Baixa profundidade, mock.
@@ -130,17 +129,16 @@ export function GoalsScreen() {
         {lastChange ?? ""}
       </p>
 
-      <Separator />
-
-      <section aria-labelledby="metas" className="flex flex-col gap-2">
+      <Card role="region" aria-labelledby="metas" className="gap-0 py-0">
+        <CardContent className="px-0">
         <h2 id="metas" className="sr-only">
           Metas
         </h2>
         {/* Abaixo de sm a mesma lista vira blocos: a tabela de 7 colunas escondia todos os números
             atrás de um scroller sem afordância (critique 07 · 2026-09-21). */}
-        <ul className="flex flex-col divide-y divide-border/70 border-t border-b sm:hidden">
+        <ul className="flex flex-col divide-y divide-border/70 sm:hidden">
           {rows.map((r) => (
-            <li key={r.g.id} className="flex flex-col gap-1 py-3">
+            <li key={r.g.id} className="flex flex-col gap-1 px-5 py-3">
               <span className="flex items-baseline justify-between gap-3">
                 <span className="text-sm font-medium">{r.g.metric}</span>
                 <Status r={r} />
@@ -157,10 +155,10 @@ export function GoalsScreen() {
           ))}
         </ul>
 
-        <table className="hidden w-full text-sm sm:table">
+        <table className="hidden w-full text-sm sm:table [&_td]:px-3 [&_th]:px-3 [&_td:first-child]:pl-5 [&_th:first-child]:pl-5 [&_td:last-child]:pr-5 [&_th:last-child]:pr-5">
           <caption className="sr-only">Metas por métrica e escopo, com valor atual e status</caption>
           <thead>
-            <tr className="border-b text-xs text-muted-foreground">
+            <tr className="border-b bg-muted/40 text-xs text-muted-foreground">
               <th scope="col" className="py-2 text-left font-medium">
                 Métrica
               </th>
@@ -223,16 +221,11 @@ export function GoalsScreen() {
             ))}
           </tbody>
         </table>
-      </section>
+        </CardContent>
+      </Card>
 
-      <section aria-labelledby="rules" className="flex flex-col gap-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 id="rules" className="text-sm font-medium text-muted-foreground">
-            Regras de detecção
-          </h2>
-          <span className="text-xs text-muted-foreground">threshold, janela e severidade são do produto (PD-020) · você liga e desliga</span>
-        </div>
-        <ul className="grid grid-cols-1 gap-x-8 divide-y divide-border/70 border-t xl:grid-cols-2">
+      <Panel title="Regras de detecção" titleId="rules" meta="limite, janela e severidade são do produto (PD-020) · você liga e desliga">
+        <ul className="grid grid-cols-1 gap-x-8 divide-y divide-border/70 xl:grid-cols-2">
           {rules.map((r) => {
             const suppressed = r.enabled && !isRuleActive(r.id)
             return (
@@ -244,7 +237,7 @@ export function GoalsScreen() {
                   </span>
                   {suppressed && (
                     // Suprimida pelo produto ≠ desligada por você: a tela mostrava as duas como o mesmo cinza.
-                    <span className="text-xs text-muted-foreground">suprimida por {r.suppressedBy} enquanto o tracking estiver insuficiente</span>
+                    <span className="text-xs text-muted-foreground">suprimida por {r.suppressedBy} enquanto o rastreamento estiver insuficiente</span>
                   )}
                 </Label>
                 <Switch id={`rule-${r.id}`} checked={r.enabled} onCheckedChange={() => toggleRule(r.id)} />
@@ -252,7 +245,7 @@ export function GoalsScreen() {
             )
           })}
         </ul>
-      </section>
+      </Panel>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
