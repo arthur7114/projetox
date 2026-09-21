@@ -61,7 +61,8 @@ export function AgentsScreen() {
                     </span>
                     <span className="text-xs text-muted-foreground whitespace-nowrap">{r.when}</span>
                     <span className="col-start-2 inline-flex items-center gap-1 text-xs font-medium group-hover:underline sm:col-start-3">
-                      Retomar
+                      {/* Sem entidade na query não há o que retomar: o rótulo não promete mais do que entrega. */}
+                      {r.query ? "Retomar" : "Abrir capacidade"}
                       <ArrowRight aria-hidden className="size-3" />
                     </span>
                   </Link>
@@ -104,7 +105,7 @@ export function AgentsScreen() {
                         {link ? (
                           <Link
                             to={link.to}
-                            className="rounded-sm underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                            className="rounded-sm underline decoration-dotted underline-offset-2 outline-none hover:text-foreground hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring"
                           >
                             {link.label}
                           </Link>

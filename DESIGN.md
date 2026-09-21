@@ -123,7 +123,7 @@ Rejeições confirmadas (brand guideline): foguetes, robôs, neon exagerado, com
 Uma paleta de dois azuis e neutros frios; o cobalto é raro por escolha.
 
 ### Primary
-- **Cobalt Signal** (#2563EB): botão primário, foco (ring), série "atual" nos charts, ícone Sparkles do Ask AI, ponto da marca. É o único azul que pede clique.
+- **Cobalt Signal** (#2563EB): botão primário, foco (outline 2px + ring), série "atual" nos charts, ícone Sparkles do Ask AI, ponto da marca. É o único azul que pede clique.
 - **Growth Navy** (#0A1F44): sidebar, texto principal (`--foreground`), marca, série de meta/ênfase.
 
 ### Secondary
@@ -191,7 +191,7 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 - **Primary:** Cobalt Signal com texto branco; hover reduz para 80% de opacidade; uma ação primária por bloco.
 - **Outline:** papel com hairline, hover Cloud — ações secundárias (Report, Ask AI sobre…).
 - **Ghost:** transparente, hover Cloud — ações em tabelas e cabeçalhos.
-- **Focus:** `ring-3` cobalto a 30% + borda cobalto. **Active:** `translate-y-px`.
+- **Focus:** outline 2px cobalto sólido com `outline-offset` 2px (regra global em `globals.css`, fora de `@layer`), sobre o `ring-3` cobalto a 30% do Rhea. O outline é o indicador que responde por WCAG 2.4.11: 5,17:1 no papel, 3,14:1 na sidebar navy. **Active:** `translate-y-px`.
 - **Ícones:** Lucide 16px (`data-icon="inline-start|inline-end"`), Sparkles em cobalto quando é IA.
 
 ### Chips / Badges
@@ -207,7 +207,7 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 
 ### Inputs / Fields
 - **Style:** pílula 32px, fundo `input/50` (Cloud), sem borda visível em repouso, placeholder `ink-muted`.
-- **Focus:** borda cobalto + `ring-3` cobalto a 30%.
+- **Focus:** borda cobalto + `ring-3` cobalto a 30%, com o mesmo outline 2px sólido de todos os focáveis.
 - **Disabled:** 50% opacidade, sem pointer.
 
 ### Tables

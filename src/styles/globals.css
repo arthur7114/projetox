@@ -163,3 +163,13 @@
   outline-offset: 2px;
   border-radius: calc(var(--radius) * 0.6);
 }
+
+/* Foco visível (WCAG 2.2 AA · 2.4.11). O anel do Rhea é cobalto a 30% sobre papel (~1,5:1), abaixo
+   do mínimo de 3:1 exigido para o indicador de foco. Reforço por outline sólido, sem editar
+   `components/ui/*` (CLAUDE.md) e sem mudar o desenho em repouso. Fora de @layer de propósito: os
+   componentes trazem a utility `outline-none`, que venceria qualquer regra dentro de `base`.
+   `:where()` mantém especificidade zero para não atrapalhar indicadores próprios de um componente. */
+:where(a[href], button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
