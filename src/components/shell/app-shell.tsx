@@ -12,7 +12,7 @@ function Frame() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className={cn("min-w-0 transition-[padding] duration-200", open && !expanded && "xl:pr-[360px]")}>
+      <SidebarInset className={cn("min-w-0 transition-[padding] duration-200", open && !expanded && "lg:pr-[360px]")}>
         <AppHeader />
         <main className="flex min-w-0 flex-1 flex-col p-6">
           <Outlet />

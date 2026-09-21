@@ -10,11 +10,21 @@ import { savedThreads, type Message } from "@/mocks/ask"
 
 // 05 Ask AI — contextual: side panel não-modal à direita (a tela continua clicável). Expanded: Sheet largo com threads.
 export function AskPanel({ company, period }: { company: string; period: string }) {
-  const { open, setOpen, expanded, setExpanded, setScreen, repin } = useAskContext()
+  const { open, setOpen, expanded, setExpanded, pinContext } = useAskContext()
   const [messages, setMessages] = useState<Message[]>([])
   const [activeThread, setActiveThread] = useState<string | null>(null)
   const panelRef = useRef<HTMLElement>(null)
   const returnTo = useRef<HTMLElement | null>(null)
+
+  // Esc fecha o painel mesmo com o foco fora dele (o painel é não-modal: o foco pode estar na tela).
+  useEffect(() => {
+    if (!open || expanded) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false)
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [open, expanded, setOpen])
 
   // Abrir move o foco para dentro do painel e guarda quem abriu; fechar devolve o foco a essa origem.
   useEffect(() => {
@@ -35,9 +45,8 @@ export function AskPanel({ company, period }: { company: string; period: string 
     if (!t) return
     setActiveThread(id)
     setMessages(t.messages)
-    // A thread carrega o próprio contexto: retomar "CPL Campanha X" não pode herdar os chips da tela atual.
-    setScreen(t.context)
-    repin()
+    // A thread carrega o próprio contexto: retomar "CPL Campanha X" não herda os chips da tela atual.
+    pinContext(t.context)
   }
 
   if (expanded) {
@@ -48,7 +57,7 @@ export function AskPanel({ company, period }: { company: string; period: string 
             <SheetTitle className="flex items-center gap-2 text-base"><Sparkles className="size-4" />Ask AI</SheetTitle>
             <SheetDescription className="sr-only">Conversa completa com o Ask AI.</SheetDescription>
             <div className="flex items-center gap-1">
-              <Button variant="ghost" size="sm" onClick={() => setExpanded(false)}><Minimize2 data-icon="inline-start" />Recolher</Button>
+              <Button variant="ghost" size="sm" onClick={() => setExpanded(false)} aria-label="Recolher conversa"><Minimize2 data-icon="inline-start" />Recolher</Button>
               <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar"><X /></Button>
             </div>
           </div>
@@ -77,18 +86,11 @@ export function AskPanel({ company, period }: { company: string; period: string 
       role="complementary"
       aria-label="Ask AI"
       data-slot="ask-panel"
-      onKeyDown={(e) => {
-        // Painel não-modal: Esc fecha e devolve o foco a quem abriu.
-        if (e.key === "Escape") {
-          e.stopPropagation()
-          setOpen(false)
-        }
-      }}
     >
       <div className="flex items-center justify-between border-b px-4 py-3">
         <span className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4" />Ask AI</span>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={() => setExpanded(true)}><Maximize2 data-icon="inline-start" />Expandir</Button>
+          <Button variant="ghost" size="sm" onClick={() => setExpanded(true)} aria-label="Expandir conversa"><Maximize2 data-icon="inline-start" />Expandir</Button>
           <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar Ask AI"><X /></Button>
         </div>
       </div>

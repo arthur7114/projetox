@@ -32,8 +32,8 @@ Method: dual-agent (A: design review sub-agent · B: detector + browser sub-agen
 ## Design Specificity Verdict
 **LLM:** genérico com uma ideia específica ainda não executada. O grid de evidência e a linha de status operacional são do produto; o resto é uma gaveta de chat padrão.
 **Contexto fixado — falhava:** os chips carregavam o período vivo do header e as respostas traziam um período fixo, então chip e linha de fontes se contradiziam na mesma tela. "Atualizar contexto" trocava os chips e mantinha todas as respostas anteriores, renomeando o passado. Retomar uma conversa salva ignorava o contexto guardado nela.
-**Deterministic scan + overlay:** ver relatório B (o detector não acusou nada atribuível a esta superfície).
-**Fatos de navegador (verificados nesta sessão):** o painel cobria a aplicação abaixo de 1280px porque o espaço só era reservado em `xl`; o foco não entrava no painel ao abrir nem voltava ao gatilho ao fechar; a lista de mensagens não era região viva, então a resposta nunca era anunciada.
+**Deterministic scan:** 2 advisories, ambas do brand mark 15px já no ignore.md → **0 restantes**. Overlay com o painel aberto: 12 achados, dos quais `layout-transition` do Sidebar e `nested-cards` da Home caem no ignore e `text-occlusion` é auto-detecção; ficam `tiny-text` ×7 nos chips do contexto (11px está na rampa do DESIGN.md, mas os textos marcados são frases, não rótulos) e o `transition: padding` do próprio empurrão do painel.
+**Fatos B:** 0 overflow em 1440/1280/1024/390; contraste mínimo 5,4:1 no painel; anel de foco visível em todos os focáveis do painel; 0 erros de console. O espaço só era reservado em `xl`, então a 1024 o painel cobria 47% do conteúdo e a 390 cobria 92% sem scrim. Esc só funcionava com o foco dentro do painel. Depois de perguntar, o foco caía no body (o campo fica desabilitado durante o status). Retomar uma conversa salva não adotava o contexto guardado nela. O "Expandir" do painel colidia em nome acessível com o "Expandir Campanha X" da tabela.
 
 ## Overall Impression
 A promessa — "a pergunta surge onde o dado está" — estava cumprida na forma e furada no conteúdo: o painel dizia estar fixado num contexto e respondia sobre outro período, e qualquer pergunta fora do roteiro voltava como um número confiante. Maior oportunidade: fazer o painel dizer o que não sabe.
@@ -44,9 +44,10 @@ A promessa — "a pergunta surge onde o dado está" — estava cumprida na forma
 3. O banner de contexto desatualizado aparece na hora certa ao navegar por trás do painel.
 
 ## Priority Issues
-- **[P0] O painel cobria a aplicação abaixo de 1280px** — o próprio botão de Ask AI e os seletores do header ficavam inalcançáveis. **Fix:** foco entra no painel ao abrir, Esc fecha, foco volta ao gatilho; painel `w-full max-w-[360px]`. → `/impeccable adapt`
+- **[P0] O painel cobria a aplicação abaixo de 1280px** — o próprio botão de Ask AI e os seletores do header ficavam inalcançáveis. **Fix:** espaço reservado a partir de `lg`; painel `w-full max-w-[360px]`; foco entra no painel ao abrir, Esc fecha com o foco em qualquer lugar e o foco volta ao gatilho. → `/impeccable adapt`
 - **[P0] Respostas cegas a período e a pergunta** — a linha de fontes ignorava o header e qualquer pergunta fora do roteiro devolvia uma resposta pronta. **Fix:** período derivado da seleção viva e uma resposta honesta de "não encontrei esse dado nas fontes conectadas", com caminho para Settings › Connections. → `/impeccable harden`
 - **[P0] Quem usa leitor de tela nunca ouvia a resposta** — sem região viva; enviar uma pergunta derrubava o foco. **Fix:** `role="log" aria-live="polite"` na conversa e foco de volta ao campo depois de enviar. → `/impeccable audit`
+- **[P1] Retomar uma conversa salva não adotava o contexto dela** — os chips seguiam descrevendo a tela atual sobre mensagens de outra. **Fix:** `pinContext` fixa tela e pin no mesmo passo (fazer `setScreen` seguido de `repin` fixava o contexto antigo).
 - **[P1] Trocar o contexto reescrevia o passado** — "Atualizar contexto" mantinha as respostas antigas sob chips novos. **Fix:** a troca deixa um turno de sistema na conversa ("Contexto atualizado: X → Y. As respostas acima seguem valendo para o contexto anterior") e retomar uma thread fixa o contexto dela.
 - **[P2] Lacunas de contrato** — sem editar chips, copiar/salvar, útil/não útil, e sem os estados de fonte stale, dado insuficiente e erro; "abrir no Explorer" leva à rota nua, não à visão.
 
@@ -59,7 +60,7 @@ A promessa — "a pergunta surge onde o dado está" — estava cumprida na forma
 - "CONTEXT · PINNED" em inglês ao lado de "SUGESTÕES" — virou "Contexto fixado".
 - Botões de sugestão liam "· pergunta" para leitor de tela.
 - Título do painel em Inter 14px onde todas as outras superfícies usam Sora.
-- Colisão de nome acessível: "Expandir" do painel vs "Expandir Campanha X" da tabela.
+- Colisão de nome acessível: "Expandir" do painel vs "Expandir Campanha X" da tabela — resolvido com "Expandir conversa".
 - `aria-pressed` no gatilho onde `aria-expanded` seria mais verdadeiro.
 - Fundo não fica inerte com o Sheet expandido aberto.
 - Espaço morto entre sugestões e campo no painel vazio.

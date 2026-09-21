@@ -79,6 +79,9 @@ export function AskThread({ company, period, messages, onMessages, className, on
   const bottom = useRef<HTMLDivElement>(null)
   const composer = useRef<HTMLInputElement>(null)
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }) }, [messages, status])
+  // O campo fica desabilitado durante o status; quando a resposta chega ele recupera o foco,
+  // senão quem usa teclado é devolvido ao body a cada pergunta.
+  useEffect(() => { if (!status) composer.current?.focus() }, [status])
 
   const ask = (q: string) => {
     if (!q.trim() || status) return
@@ -86,8 +89,6 @@ export function AskThread({ company, period, messages, onMessages, className, on
     const next = [...messages, { id: nextId("u"), role: "user" as const, text: q, at: now }]
     onMessages(next)
     setDraft("")
-    // Depois de enviar, o foco volta ao campo: quem usa teclado não perde o lugar quando as sugestões somem.
-    composer.current?.focus()
     let i = 0
     setStatus(STATUS_STEPS[0])
     const tick = setInterval(() => {

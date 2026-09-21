@@ -16,6 +16,8 @@ type Ctx = {
   /** Contexto fixado na abertura da conversa (Decision log 05). */
   pinned: AskScreenContext | null
   repin: () => void
+  /** Fixa um contexto explícito (retomar conversa salva): tela e pin no mesmo passo. */
+  pinContext: (c: AskScreenContext) => void
   open: boolean
   setOpen: (v: boolean) => void
   expanded: boolean
@@ -39,7 +41,11 @@ export function AskContextProvider({ children }: { children: ReactNode }) {
     if (!v) setExpanded(false)
   }, [screen])
   const repin = useCallback(() => setPinned(screen), [screen])
-  const value = useMemo(() => ({ screen, setScreen, pinned, repin, open, setOpen, expanded, setExpanded, header, setHeader }), [screen, pinned, repin, open, setOpen, expanded, header, setHeader])
+  const pinContext = useCallback((c: AskScreenContext) => {
+    setScreen(c)
+    setPinned(c)
+  }, [])
+  const value = useMemo(() => ({ screen, setScreen, pinned, repin, pinContext, open, setOpen, expanded, setExpanded, header, setHeader }), [screen, pinned, repin, pinContext, open, setOpen, expanded, header, setHeader])
   return <AskContext.Provider value={value}>{children}</AskContext.Provider>
 }
 
