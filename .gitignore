@@ -21,3 +21,6 @@ dist-ssr
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# Impeccable: estado efêmero do live-server das critiques
+.impeccable/live/

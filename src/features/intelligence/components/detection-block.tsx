@@ -1,9 +1,12 @@
 import { CartesianGrid, Line, LineChart, ReferenceLine, XAxis, YAxis } from "recharts"
 
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
+import { cn } from "@/lib/utils"
 import type { IntelligenceItem } from "@/mocks/intelligence"
 
 const config = { value: { label: "valor", color: "var(--chart-5)" } } satisfies ChartConfig
+
+const FOCUS = "[&_.recharts-surface:focus-visible]:rounded-md [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-ring"
 
 // DETECÇÃO: regra · valor vs referência · mini chart com limite · fonte / conta / período. Determinística (PD-008).
 export function DetectionBlock({ item }: { item: IntelligenceItem }) {
@@ -12,9 +15,11 @@ export function DetectionBlock({ item }: { item: IntelligenceItem }) {
   const min = Math.min(...values, d.threshold ?? Infinity, d.goal ?? Infinity)
   const max = Math.max(...values, d.threshold ?? -Infinity, d.goal ?? -Infinity)
   const pad = (max - min) * 0.2 || 1
+  const chartTitle = `${d.metric} por dia na janela da regra`
+  const chartDesc = `${d.metric}: ${d.current} contra ${d.reference}${d.threshold !== undefined ? `; limite da regra ${d.threshold}` : ""}${d.goal !== undefined ? `; meta ${d.goal}` : ""}. Janela ${d.window}.`
   return (
-    <section aria-labelledby="detection" className="grid grid-cols-12 gap-8">
-      <div className="col-span-7 flex flex-col gap-2">
+    <section aria-labelledby="detection" className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+      <div className="flex min-w-0 flex-col gap-2 lg:col-span-7">
         <h2 id="detection" className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Detecção</h2>
         <p className="text-sm">
           <span className="font-medium">{d.rule}</span>
@@ -29,14 +34,15 @@ export function DetectionBlock({ item }: { item: IntelligenceItem }) {
           <dd>{item.source} · {d.account}</dd>
         </dl>
       </div>
-      <div className="col-span-5">
-        <ChartContainer config={config} className="h-28 w-full">
-          <LineChart data={d.series} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
+      <div className="min-w-0 lg:col-span-5">
+        <p className="sr-only">{chartDesc}</p>
+        <ChartContainer config={config} className={cn("h-28 w-full", FOCUS)}>
+          <LineChart data={d.series} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} title={chartTitle} desc={chartDesc}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={6} interval={6} tickFormatter={(v: string) => v.slice(0, 2)} fontSize={10} />
             <YAxis hide domain={[min - pad, max + pad]} />
             {d.threshold !== undefined && <ReferenceLine y={d.threshold} stroke="var(--muted-foreground)" strokeDasharray="2 4" label={{ value: "limite", position: "insideTopRight", fontSize: 10, fill: "var(--muted-foreground)" }} />}
-            {d.goal !== undefined && <ReferenceLine y={d.goal} stroke="var(--border)" strokeDasharray="4 4" label={{ value: "meta", position: "insideBottomRight", fontSize: 10, fill: "var(--muted-foreground)" }} />}
+            {d.goal !== undefined && <ReferenceLine y={d.goal} stroke="var(--chart-1)" strokeDasharray="4 4" label={{ value: "meta", position: "insideBottomRight", fontSize: 10, fill: "var(--chart-1)" }} />}
             <Line type="monotone" dataKey="value" stroke="var(--color-value)" strokeWidth={2} dot={false} isAnimationActive={false} />
           </LineChart>
         </ChartContainer>

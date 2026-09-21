@@ -50,9 +50,9 @@ export function InsightDetailScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Link to="/intelligence" className="hover:text-foreground hover:underline">Intelligence</Link>
+          <Link to="/intelligence" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">Intelligence</Link>
           <ChevronRight aria-hidden className="size-3" />
-          <span className="text-foreground">{item.title}</span>
+          <span aria-current="page" className="text-foreground">{item.title}</span>
         </nav>
         <div className="flex items-start gap-3">
           <SeverityMark severity={item.severity} className="mt-1.5" />
@@ -81,7 +81,10 @@ export function InsightDetailScreen() {
         <h2 id="evidence" className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Evidência</h2>
         <div className="flex flex-col gap-2 max-w-[75ch]">
           <EvidenceLine layer="dado" strong>{item.evidence.dado}</EvidenceLine>
-          {item.evidence.interpretacao ? <EvidenceLine layer="interpretacao">{item.evidence.interpretacao}</EvidenceLine> : <p className="pl-[7.25rem] text-sm text-muted-foreground">Dados insuficientes para interpretação — só a detecção é confiável por enquanto.</p>}
+          {item.evidence.interpretacao ? <EvidenceLine layer="interpretacao">{item.evidence.interpretacao}</EvidenceLine> : <div className="grid gap-x-3 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
+            <span aria-hidden />
+            <p className="text-sm text-muted-foreground">Dados insuficientes para interpretação — só a detecção é confiável por enquanto.</p>
+          </div>}
           {item.evidence.hipotese && <EvidenceLine layer="hipotese">{item.evidence.hipotese}</EvidenceLine>}
         </div>
       </section>
@@ -101,7 +104,7 @@ export function InsightDetailScreen() {
         <div className="flex flex-wrap items-center gap-2 pt-1" role="toolbar" aria-label="Ações do insight">
           <Button size="sm" onClick={() => navigate(item.actions.investigateTo)}>
             <Search data-icon="inline-start" />
-            Investigate
+            Investigar
           </Button>
           <Button variant="outline" size="sm" onClick={() => openAsk(true)}>
             <Sparkles data-icon="inline-start" />
