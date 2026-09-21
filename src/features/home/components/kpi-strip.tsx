@@ -6,7 +6,8 @@ function KpiGroup({ domain, label, items }: { domain: Domain; label: string; ite
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3" data-domain={domain}>
       <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{label}</span>
-      <div className="grid grid-cols-3 gap-6">
+      {/* 3 colunas; em container estreito (< 28rem) as células encolhem em vez de sobrepor. */}
+      <div className="grid grid-cols-3 gap-6 @max-md:gap-3">
         {items.map((k) => (
           <KpiCell key={k.id} label={k.label} value={k.value} delta={k.delta} deltaTone={k.deltaTone} goal={k.goal} to={k.to} />
         ))}

@@ -7,10 +7,16 @@ import { PerformanceTrend } from "@/features/home/components/performance-trend"
 import { WhatChanged } from "@/features/home/components/what-changed"
 import { attention, changes, kpis, opportunities, period, summary, trend } from "@/mocks/seed"
 
+// Contexto que o Ask AI recebe ao abrir na Home (contrato 01): KPIs vs meta + itens em atenção.
+const askDetails = [
+  ...kpis.map((k) => `${k.label} ${k.value} (${k.delta}${k.goal ? ` · ${k.goal.label}` : ""})`),
+  ...attention.items.map((i) => `Atenção: ${i.title} · ${i.entity}`),
+]
+
 // 01 Home — Command Center + Intelligence (screen-contracts.md › 01).
 // Hierarquia: como estou → o que precisa de atenção → o que mudou → onde há oportunidade.
 export function HomeScreen() {
-  useAskScreenContext("Visão geral")
+  useAskScreenContext("Visão geral", askDetails)
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
       <header className="flex flex-col gap-1">
@@ -26,11 +32,11 @@ export function HomeScreen() {
 
       <Separator />
 
-      <div className="grid grid-cols-12 gap-10">
-        <div className="col-span-7">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10">
+        <div className="lg:col-span-7">
           <PerformanceTrend points={trend.points} goal={trend.goal} dataUntil={period.dataUntil} />
         </div>
-        <div className="col-span-5">
+        <div className="lg:col-span-5">
           <WhatChanged items={changes} />
         </div>
       </div>

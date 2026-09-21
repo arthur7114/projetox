@@ -53,14 +53,14 @@ export function runAgent(agent: Agent, inputs: Record<string, string>): RunOutpu
         { title: "Estrutura de campanhas", items: ["Meta: 1 prospecting (Advantage+) · 1 remarketing", "Google: Search Brand · Non-brand · PMax · Shopping"] },
         { title: "Riscos", items: ["Escalar Google pode elevar CPC em Non-brand.", "Meta perde volume no curto prazo."] },
         { title: "Próximos passos", items: ["Aplicar via Action Preview em 2 etapas (semana 1 e 2).", "Revisar ROAS em 7 dias."] },
-      ], sources: "Meta Ads · Google Ads · metas em Goals · Sep 01–19" }
+      ], sources: "Meta Ads · Google Ads · metas em Goals · Set 01–19" }
     case "content":
       return { evidence: { dado: `${ent}: CVR 0,8% com sessões +30%`, interpretacao: "Muito tráfego, pouca intenção; a copy pode alinhar expectativa e oferta." }, sections: [
         { title: "Direção", items: ["Tom direto, benefício concreto, prova social cedo."] },
         { title: "Variações", items: ["'Produto W: o acessório que 1.200 clientes já levaram. Frete grátis hoje.'", "'Combina com tudo. Chega em 2 dias.'", "'Avaliado 4,8/5 — veja por quê.'"] },
         { title: "Assuntos / ganchos", items: ["E-mail: 'Você deixou o Produto W esperando'", "WhatsApp: 'Seu carrinho fecha hoje com frete grátis'"] },
         { title: "Checklist", items: ["Mesma oferta no anúncio e na página", "Preço visível", "CTA único"] },
-      ], sources: "Company context · Commerce · Sep 01–19" }
+      ], sources: "Company context · Commerce · Set 01–19" }
     default:
       return { evidence: { dado: "4 de 8 campanhas sem UTM/landing rastreável (Y · K · R · T)", interpretacao: "A relação Growth × Commerce fica indisponível para metade do spend." }, sections: [
         { title: "Diagnóstico", items: ["Campanhas Google sem utm_campaign padronizado", "Campanha R (Meta) sem landing definida"] },
@@ -68,7 +68,7 @@ export function runAgent(agent: Agent, inputs: Record<string, string>): RunOutpu
         { title: "Convenção proposta", items: ["utm_source=google · utm_medium=cpc · utm_campaign=google_sales_campanha-y"] },
         { title: "UTMs geradas", items: ["?utm_source=google&utm_medium=cpc&utm_campaign=google_sales_campanha-y", "?utm_source=meta&utm_medium=paid-social&utm_campaign=meta_conversions_campanha-r"] },
         { title: "Próximos passos", items: ["Aplicar nas 4 campanhas", "Validar no GA4 em 48h"] },
-      ], sources: "Meta Ads · Google Ads · GA4 · Sep 01–19" }
+      ], sources: "Meta Ads · Google Ads · GA4 · Set 01–19" }
   }
 }
 

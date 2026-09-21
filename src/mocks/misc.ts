@@ -19,7 +19,7 @@ export const goalRules = [
 
 export type Report = { id: string; name: string; scope: string; sections: string[]; schedule: string; recipients: string; lastRun: string; format: string }
 export const reports: Report[] = [
-  { id: "r1", name: "Executivo semanal", scope: "Company · Sep 01–30 vs anterior", sections: ["Resumo", "KPIs", "What changed", "Needs attention", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@acme.com · growth@acme.com", lastRun: "16 Set", format: "Web · PDF · e-mail" },
+  { id: "r1", name: "Executivo semanal", scope: "Company · Set 01–30 vs anterior", sections: ["Resumo", "KPIs", "What changed", "Needs attention", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@acme.com · growth@acme.com", lastRun: "16 Set", format: "Web · PDF · e-mail" },
   { id: "r2", name: "Mídia · Meta + Google", scope: "Growth · mensal", sections: ["Spend", "Conversions", "CPL", "ROAS", "Campanhas"], schedule: "Dia 1 · 09:00", recipients: "midia@acme.com", lastRun: "01 Set", format: "PDF · link" },
   { id: "r3", name: "Loja · produtos", scope: "Commerce · semanal", sections: ["Revenue", "Orders", "Top produtos", "Funil"], schedule: "Sexta 18:00", recipients: "ecommerce@acme.com", lastRun: "12 Set", format: "Web · e-mail" },
 ]

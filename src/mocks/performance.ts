@@ -1,4 +1,4 @@
-// Seed de Performance (Growth) para Acme · Sep 01–30 · vs período anterior.
+// Seed de Performance (Growth) para Acme · Set 01–30 · vs período anterior.
 // Totais fecham com os KPIs: Spend R$ 42.000 · Conversions 840 · CPL R$ 50 · ROAS 4,3x (revenue R$ 180.600).
 
 export type Platform = "Meta Ads" | "Google Ads"
@@ -148,7 +148,7 @@ export function metricValue(t: Totals, m: MetricKey): number {
 
 // ---------------------------------------------------------------- séries diárias
 export const DAYS = 19 // dados até 19 Set
-export const period = { label: "Sep 01–30", dataUntil: "19 Set" }
+export const period = { label: "Set 01–30", dataUntil: "19 Set" }
 
 // Formato diário determinístico (dia da semana + pequena variação por campanha).
 const shape = [5.2, 5.8, 6.1, 4.9, 5.5, 7.2, 8.1, 6.4, 6.0, 6.6, 7.0, 6.2, 5.9, 7.4, 8.8, 9.1, 7.7, 7.0, 6.3]

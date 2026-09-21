@@ -16,7 +16,7 @@ export function ReportsScreen() {
   const [setup, setSetup] = useState(false)
   const [view, setView] = useState<Report | null>(null)
   const [step, setStep] = useState(0)
-  const [draft, setDraft] = useState({ name: "Novo report", scope: "Company · Sep 01–30 vs anterior", sections: ["Resumo executivo", "KPIs vs meta", "What changed"], schedule: "Toda segunda 08:00", recipients: "" })
+  const [draft, setDraft] = useState({ name: "Novo report", scope: "Company · Set 01–30 vs anterior", sections: ["Resumo executivo", "KPIs vs meta", "What changed"], schedule: "Toda segunda 08:00", recipients: "" })
   useAskScreenContext("Reports", [`${reports.length} reports ativos`])
   const toggle = (s: string) => setDraft((d) => ({ ...d, sections: d.sections.includes(s) ? d.sections.filter((x) => x !== s) : [...d.sections, s] }))
   return (

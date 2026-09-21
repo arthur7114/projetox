@@ -7,9 +7,17 @@ import type { AttentionItem } from "@/mocks/seed"
 
 function SeverityMark({ severity }: { severity: AttentionItem["severity"] }) {
   if (severity === "high") {
-    return <AlertTriangle aria-label="alta" className="size-4 text-destructive" />
+    return (
+      <span role="img" aria-label="severidade alta" className="flex h-5 items-center justify-center">
+        <AlertTriangle aria-hidden className="size-4 text-destructive" />
+      </span>
+    )
   }
-  return <Circle aria-label="média" className="size-3 fill-amber-500 text-amber-500" />
+  return (
+    <span role="img" aria-label="severidade média" className="flex h-5 items-center justify-center">
+      <Circle aria-hidden className="size-3 fill-amber-500 text-amber-500" />
+    </span>
+  )
 }
 
 function AttentionRow({ item }: { item: AttentionItem }) {
@@ -18,15 +26,13 @@ function AttentionRow({ item }: { item: AttentionItem }) {
       <Link
         to={item.to}
         className={cn(
-          "group grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-0.5 px-4 py-3",
-          "outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-inset"
+          "group grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 px-4 py-3 sm:grid-cols-[1.25rem_minmax(0,1fr)_auto]",
+          "outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         )}
       >
-        <span className="flex h-5 items-center justify-center">
-          <SeverityMark severity={item.severity} />
-        </span>
+        <SeverityMark severity={item.severity} />
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="text-[15px] font-semibold tracking-tight">{item.title}</span>
+          <span className="text-base font-semibold tracking-tight">{item.title}</span>
           <span className="text-xs text-muted-foreground">
             {item.entity} · {item.source} · {item.since}
           </span>
@@ -35,8 +41,8 @@ function AttentionRow({ item }: { item: AttentionItem }) {
             {item.evidence}
           </span>
         </span>
-        <span className="inline-flex items-center gap-1 self-center text-xs font-medium text-foreground group-hover:underline">
-          Investigate
+        <span className="col-start-2 inline-flex items-center gap-1 pt-1 text-xs font-medium text-foreground group-hover:underline sm:col-start-3 sm:self-center sm:pt-0">
+          Investigar
           <ArrowRight aria-hidden className="size-3" />
         </span>
       </Link>
@@ -45,14 +51,16 @@ function AttentionRow({ item }: { item: AttentionItem }) {
 }
 
 // Bloco mais importante depois dos KPIs (PD-001 · PD-014). Top itens de Intelligence.
+// `total` = itens abertos que precisam de ação (mesmo grupo dos itens exibidos).
 export function NeedsAttention({ items, total }: { items: AttentionItem[]; total: number }) {
   return (
     <section aria-labelledby="needs-attention" className="flex flex-col gap-2">
       <SectionHeader
+        id="needs-attention"
         emphasis
         title="Needs attention"
         meta={
-          <span className="tabular-nums">
+          <span className="tabular-nums" aria-label={`${items.length} de ${total} itens que precisam de ação`}>
             {items.length} / {total}
           </span>
         }

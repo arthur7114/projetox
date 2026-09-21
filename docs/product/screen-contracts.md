@@ -44,6 +44,7 @@ States: sem conexão (CTA conectar) · sync ("dados até dd/mm") · só Growth o
 
 Decision log
 - 2026-09-19 — Implementada (alta fidelidade, seed Acme). Trend à esquerda (7/12) e What changed à direita (5/12). Trend = Revenue × Spend **acumulados** no mês, um eixo (R$), linha de meta de revenue; toggle Growth / Commerce adiado. Needs attention é o único bloco com container (borda); demais seções usam tipografia + separadores. Header ganha Período ▾ e comparação ▾ (visuais, sem persistência).
+- 2026-09-21 — Critique Impeccable (24/40) → correções: (a) mobile: trend/What changed empilham abaixo de `lg`, Opportunities em 1 coluna abaixo de `md`, KPIs encolhem em container estreito; (b) contador de Needs attention = itens abertos **que precisam de ação** (não o Feed inteiro) e o resumo executivo cita o mesmo número; (c) KPI sem meta mostra "definir meta" → Goals (ação secundária do contrato); (d) Ask AI recebe KPIs vs meta + itens em atenção como contexto; (e) chart: Spend em aqua sólido (slate tracejado fica reservado a "período anterior"), meta navy pontilhada com % de pacing, eixo derivado dos dados; (f) copy pt-BR: "Investigar", "mudanças", período "Set 01–30", um só label de ação nas oportunidades; `dado:` também nas oportunidades. Estados do contrato ainda não implementados (sem conexão · só Growth/Commerce · < 7 dias · erro de fonte) → passada `harden` transversal após as critiques.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐

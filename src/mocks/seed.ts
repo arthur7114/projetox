@@ -55,14 +55,14 @@ export type TrendPoint = { day: string; revenue: number; spend: number }
 export const company = { id: "acme", name: "Acme" }
 
 export const period = {
-  label: "Sep 01–30",
+  label: "Set 01–30",
   comparison: "vs período anterior",
   dataUntil: "19 Set",
 }
 
 // Uma frase executiva gerada (mock) a partir de KPIs vs meta + itens em atenção.
 export const summary =
-  "Receita cresce e ROAS está na meta. 2 pontos precisam de atenção hoje; CPL segue acima da meta."
+  "Receita cresce e ROAS está na meta. 3 pontos precisam de atenção hoje; CPL segue acima da meta."
 
 export const kpis: Kpi[] = [
   { id: "revenue", domain: "commerce", label: "Revenue", value: "R$ 180.000", delta: "+12%", deltaTone: "good", goal: { label: "meta R$ 200.000", status: "on-track" }, to: "/commerce" },
@@ -76,8 +76,9 @@ export const kpis: Kpi[] = [
 const openItems = intelligence.filter((i) => i.status === "open")
 const topAttention = openItems.filter((i) => i.group === "action").slice(0, 3)
 
+// total = itens abertos que precisam de ação (o que "Needs attention" promete), não todo o Feed.
 export const attention: { total: number; items: AttentionItem[] } = {
-  total: openItems.length,
+  total: openItems.filter((i) => i.group === "action").length,
   items: topAttention.map((i) => ({
     id: i.id, severity: i.severity === "high" ? "high" : "medium", title: i.title, entity: i.entity.name, source: i.source, since: i.since, evidence: i.summary, to: `/intelligence/${i.id}`,
   })),
@@ -93,7 +94,7 @@ export const changes: ChangeItem[] = [
 export const opportunities: Opportunity[] = openItems
   .filter((i) => i.group === "opportunity")
   .slice(0, 2)
-  .map((i) => ({ id: i.id, title: i.entity.name, evidence: `${i.title.replace(`${i.entity.name}: `, "")} · ${i.summary}`, domain: i.domain === "Commerce" ? "commerce" : "growth", actionLabel: i.domain === "Commerce" ? "Explorar oportunidade" : "Ver oportunidade", to: i.entity.to ?? `/intelligence/${i.id}` }))
+  .map((i) => ({ id: i.id, title: i.entity.name, evidence: `${i.title.replace(`${i.entity.name}: `, "")} · ${i.summary}`, domain: i.domain === "Commerce" ? "commerce" : "growth", actionLabel: "Ver oportunidade", to: i.entity.to ?? `/intelligence/${i.id}` }))
 
 // Série acumulada do mês (R$), mesmo eixo. Fecha em Revenue R$ 180.000 e Spend R$ 42.000
 // no dia 19 (coerente com os KPIs); meta de revenue do mês = R$ 200.000.

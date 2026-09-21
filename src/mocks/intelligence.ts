@@ -94,7 +94,7 @@ export const items: IntelligenceItem[] = [
     id: "mock-revenue-up", type: "insight", group: "know", severity: "info", title: "Receita +12% vs período anterior",
     entity: { kind: "store", name: "Loja Acme", to: "/commerce" }, source: "Commerce", domain: "Commerce", since: "hoje", detectedAt: "19 Set", status: "open",
     summary: "Campanha Y contribuiu com +R$ 14k",
-    detection: { ruleId: "D3", rule: "Positive delta — resultado ≥ +20% ou receita acima da tendência", metric: "Revenue", current: "R$ 180.000", reference: "R$ 160.700 (período anterior)", window: "Sep 01–19 vs período anterior", account: "Acme Shopify · loja principal", series: series(150000, 30000, 5) },
+    detection: { ruleId: "D3", rule: "Positive delta — resultado ≥ +20% ou receita acima da tendência", metric: "Revenue", current: "R$ 180.000", reference: "R$ 160.700 (período anterior)", window: "Set 01–19 vs período anterior", account: "Acme Shopify · loja principal", series: series(150000, 30000, 5) },
     evidence: { dado: "Revenue +12% · Orders +9% · AOV +3%", interpretacao: "O crescimento veio de mais pedidos e ticket levemente maior; Campanha Y concentrou a maior parte." },
     recommendation: { text: "Avaliar aumento gradual do orçamento da Campanha Y.", basis: "DADO · ROAS 5,1x com pacing abaixo do budget" },
     actions: { investigateTo: "/commerce" },

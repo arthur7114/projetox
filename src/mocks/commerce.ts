@@ -1,4 +1,4 @@
-// Seed de Commerce (Shopify · Nuvemshop + GA4) para Acme · Sep 01–30 · vs período anterior.
+// Seed de Commerce (Shopify · Nuvemshop + GA4) para Acme · Set 01–30 · vs período anterior.
 // Totais fecham com a Home: Revenue R$ 180.000 (+12%) · Orders 1.240 (+9%) · CVR 2,1% (+0,3pp) · Sessions 59k (+8%).
 import { campaigns, type Campaign } from "@/mocks/performance"
 
@@ -114,4 +114,4 @@ export function campaignsForProduct(productId: string): Campaign[] {
   return campaigns.filter((c) => c.tracking === "ok" && c.relatedProducts?.some((r) => r.id === productId))
 }
 
-export const period = { label: "Sep 01–30", dataUntil: "19 Set", comparison: "vs período anterior" }
+export const period = { label: "Set 01–30", dataUntil: "19 Set", comparison: "vs período anterior" }
