@@ -33,10 +33,10 @@ export type Agent = {
 
 export const agents: Agent[] = [
   { id: "creative", name: "Análise de criativo", shortName: "Criativo", fixes: "Criativo saturado ou caro", tagline: "Analisa criativos de uma campanha e propõe variações.", description: "Lê os anúncios da campanha, compara com o desempenho (CTR · CPL · frequência) e sugere o que renovar.", usedIn: ["Detalhe da campanha", "Detalhe do achado"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Reduzir CPL", "Aumentar CTR", "Escalar com ROAS ≥ meta"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: público saturado, promoção acabou…" }], outputSections: ["Análise", "Pontos fortes", "Problemas", "Recomendações", "Variações sugeridas"] },
-  { id: "landing", name: "Análise de página de destino", shortName: "Página de destino", fixes: "Página que recebe tráfego e não converte", tagline: "Avalia a página de destino: estrutura, mensagem, CTA e fricções.", description: "Cruza o funil (GA4) com a página e aponta hipóteses de melhoria, sem afirmar causa.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Detalhe do achado"], inputs: [{ key: "product", label: "Produto / página", kind: "entity", entity: "product" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Aumentar CVR", "Reduzir abandono no checkout", "Alinhar promessa do anúncio"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: frete grátis acima de R$ 200…" }], outputSections: ["Estrutura", "Mensagem", "CTA", "Fricções", "Hipóteses de melhoria"] },
+  { id: "landing", name: "Análise de página de destino", shortName: "Página de destino", fixes: "Página que recebe tráfego e não converte", tagline: "Avalia a página de destino: estrutura, mensagem, CTA e fricções.", description: "Cruza o funil (GA4) com a página e aponta hipóteses de melhoria, sem afirmar causa.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Detalhe do achado"], inputs: [{ key: "product", label: "Produto / página", kind: "entity", entity: "product" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Aumentar CVR", "Reduzir abandono no pagamento", "Alinhar promessa do anúncio"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: frete grátis acima de R$ 200…" }], outputSections: ["Estrutura", "Mensagem", "CTA", "Fricções", "Hipóteses de melhoria"] },
   { id: "media-plan", name: "Plano de mídia", shortName: "Plano de mídia", fixes: "Orçamento mal distribuído entre plataformas", tagline: "Estrutura de campanhas e plano de mídia a partir das metas.", description: "Propõe distribuição de orçamento por plataforma e campanha com base em ROAS/CPL atuais e metas.", usedIn: ["Desempenho", "Metas"], inputs: [{ key: "budget", label: "Orçamento mensal", kind: "text", placeholder: "R$ 45.000" }, { key: "goal", label: "Meta principal", kind: "select", options: ["ROAS 4,0x", "CPL R$ 45", "Receita R$ 200.000"] }, { key: "notes", label: "Restrições", kind: "text", placeholder: "Ex.: manter Google ≥ 40%…" }], outputSections: ["Diagnóstico", "Distribuição proposta", "Estrutura de campanhas", "Riscos", "Próximos passos"] },
   { id: "content", name: "Texto e comunicação", shortName: "Texto", fixes: "Falta de copy para anúncio, e-mail ou WhatsApp", tagline: "Copy para anúncios, e-mail e WhatsApp com a voz da marca.", description: "Gera variações de copy a partir do contexto da company e do objetivo.", usedIn: ["Detalhe do produto", "Biblioteca"], inputs: [{ key: "product", label: "Produto", kind: "entity", entity: "product" }, { key: "channel", label: "Canal", kind: "select", options: ["Anúncio Meta", "E-mail", "WhatsApp"] }, { key: "notes", label: "Tom / oferta", kind: "text", placeholder: "Ex.: lançamento, 15% off, urgência leve…" }], outputSections: ["Direção", "Variações", "Assuntos / ganchos", "Checklist"] },
-  { id: "tracking", name: "Rastreamento e UTM", shortName: "Rastreamento", fixes: "Campanha sem UTM, relação mídia × venda indisponível", tagline: "Padroniza UTMs e diagnostica lacunas de tracking.", description: "Detecta campanhas sem UTM/landing rastreável e propõe convenção de nomes.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Configurações › Conexões"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign", optional: true }, { key: "convention", label: "Convenção", kind: "select", options: ["utm_campaign = plataforma_objetivo_nome", "utm_campaign = nome_da_campanha", "Personalizada"] }, { key: "notes", label: "Observações", kind: "text", placeholder: "Ex.: agência usa GTM…" }], outputSections: ["Diagnóstico", "Campanhas sem tracking", "Convenção proposta", "UTMs geradas", "Próximos passos"] },
+  { id: "tracking", name: "Rastreamento e UTM", shortName: "Rastreamento", fixes: "Campanha sem UTM, relação mídia × venda indisponível", tagline: "Padroniza UTMs e diagnostica lacunas de rastreamento.", description: "Detecta campanhas sem UTM ou página de destino rastreável e propõe convenção de nomes.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Configurações › Conexões"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign", optional: true }, { key: "convention", label: "Convenção", kind: "select", options: ["utm_campaign = plataforma_objetivo_nome", "utm_campaign = nome_da_campanha", "Personalizada"] }, { key: "notes", label: "Observações", kind: "text", placeholder: "Ex.: agência usa GTM…" }], outputSections: ["Diagnóstico", "Campanhas sem rastreamento", "Convenção proposta", "UTMs geradas", "Próximos passos"] },
 ]
 
 export const findAgent = (id: string | undefined) => agents.find((a) => a.id === id)
@@ -82,7 +82,7 @@ const noData = (what: string, sources: string): RunOutput => ({
     dado: `Não há dado de ${what} para esta seleção nas fontes conectadas.`,
     interpretacao: "Sem o dado da entidade, qualquer análise aqui seria sobre outra entidade — e é isso que esta tela não faz.",
   },
-  sections: [{ title: "O que fazer", items: ["Escolher uma entidade com dado no período.", "Conferir a conexão da fonte em Settings › Connections."] }],
+  sections: [{ title: "O que fazer", items: ["Escolher uma entidade com dado no período.", "Conferir a conexão da fonte em Configurações › Conexões."] }],
   sources,
 })
 
@@ -118,7 +118,7 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         sections: [
           { title: "Análise", items: [`${best.name}: melhor CTR (${pct(best.ctr, 2)}).`, `${worstAd.name}: pior CPL (${brl(worstAd.spend / (worstAd.conversions || 1))}).`, `${w.name} responde por ${w.share}% do investimento da campanha.`] },
           { title: "Pontos fortes", items: [`${best.name} prende atenção: CTR acima da média da campanha.`, `A campanha entrega ${campaign.conversions} conversões no período.`] },
-          { title: "Problemas", items: [`CPL de ${w.name} é ${Math.round((100 * w.cpl) / cpl - 100)}% maior que o da campanha.`, campaign.landing ? `Conferir se a promessa do anúncio aparece em ${campaign.landing}.` : "Campanha sem landing declarada: a promessa do anúncio não é verificável aqui."] },
+          { title: "Problemas", items: [`CPL de ${w.name} é ${Math.round((100 * w.cpl) / cpl - 100)}% maior que o da campanha.`, campaign.landing ? `Conferir se a promessa do anúncio aparece em ${campaign.landing}.` : "Campanha sem página de destino declarada: a promessa do anúncio não é verificável aqui."] },
           { title: "Recomendações", items: [goal === "Aumentar CTR" ? `Testar variações do gancho de ${best.name} nos demais ${campaign.childLabel.toLowerCase()}.` : goal === "Escalar com ROAS ≥ meta" ? `Escalar onde o ROAS já paga e segurar ${w.name} até o CPL cair.` : `Trocar criativos em ${w.name}, o ${w.level} mais caro.`, "Alinhar oferta do anúncio e da página de destino."] },
           { title: "Variações sugeridas", items: ajuste ? [`Direção pedida: ${ajuste}.`, `Vídeo curto para ${w.name}.`, `Estático com prova social.`] : ["Vídeo curto com o gancho de melhor CTR.", "Carrossel com preço e prova social.", "Estático com avaliação de clientes."] },
         ],
@@ -134,16 +134,16 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         entity,
         ajuste,
         evidence: {
-          dado: `${product.name}: Sessões ${f.sessions.toLocaleString("pt-BR")} → carrinho ${rate(f.addToCart)} → checkout ${rate(f.checkout)} → pedidos ${rate(f.orders)}`,
-          interpretacao: `A maior perda está entre carrinho e checkout: ${drop}% de quem adiciona não chega a pagar.`,
+          dado: `${product.name}: Sessões ${f.sessions.toLocaleString("pt-BR")} → carrinho ${rate(f.addToCart)} → pagamento ${rate(f.checkout)} → pedidos ${rate(f.orders)}`,
+          interpretacao: `A maior perda está entre carrinho e pagamento: ${drop}% de quem adiciona não chega a pagar.`,
           hipotese: "Frete, meio de pagamento ou cadastro obrigatório podem estar afastando quem já decidiu comprar.",
         },
         sections: [
-          { title: "Estrutura", items: [`Preço ${brl(product.price)} e produto acima da dobra.`, "Prova social só no rodapé.", "Frete calculado apenas no checkout."] },
+          { title: "Estrutura", items: [`Preço ${brl(product.price)} e produto acima da dobra.`, "Prova social só no rodapé.", "Frete calculado apenas no pagamento."] },
           { title: "Mensagem", items: ["Conferir se a promessa do anúncio se repete no topo da página."] },
           { title: "CTA", items: ["Comprar visível; sem indicação de parcelamento."] },
-          { title: "Fricções", items: [`Queda de ${drop}% entre carrinho e checkout.`, "Cadastro obrigatório antes do pagamento."] },
-          { title: "Hipóteses de melhoria", items: ajuste ? [`Ajuste pedido: ${ajuste}.`, "Mostrar frete estimado na página.", "Checkout como convidado."] : [goal === "Reduzir abandono no checkout" ? "Checkout como convidado e frete estimado antes do pagamento." : "Mostrar frete estimado na página do produto.", "Repetir a promessa do anúncio no topo."] },
+          { title: "Fricções", items: [`Queda de ${drop}% entre carrinho e pagamento.`, "Cadastro obrigatório antes do pagamento."] },
+          { title: "Hipóteses de melhoria", items: ajuste ? [`Ajuste pedido: ${ajuste}.`, "Mostrar frete estimado na página.", "Pagamento sem cadastro obrigatório."] : [goal === "Reduzir abandono no pagamento" ? "Pagamento sem cadastro obrigatório e frete estimado antes de pagar." : "Mostrar frete estimado na página do produto.", "Repetir a promessa do anúncio no topo."] },
         ],
         sources: `GA4 e-commerce · Shopify · ${period}`,
       }
@@ -167,7 +167,7 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         sections: [
           { title: "Diagnóstico", items: byPlatform.map((b) => `${b.pl}: ${brl(b.spend)} (${b.share}%) · ROAS ${b.roas.toFixed(1).replace(".", ",")}x · CPL ${brl(b.cpl)}`) },
           { title: "Distribuição proposta", items: [`Base do plano: ${brl(budget)}${inputs.budget ? " (informado por você)" : " (investimento atual)"}.`, `${best.pl}: +${brl(shift)}, onde o ROAS já supera a meta.`, `${worst.pl}: -${brl(shift)}, começando pelo pior CPL.`] },
-          { title: "Estrutura de campanhas", items: ["Meta Ads: 1 prospecting · 1 remarketing.", "Google Ads: Search Brand · Non-brand · PMax · Shopping."] },
+          { title: "Estrutura de campanhas", items: ["Meta Ads: 1 de prospecção · 1 de remarketing.", "Google Ads: Search Brand · Non-brand · PMax · Shopping."] },
           { title: "Riscos", items: [`Escalar ${best.pl} pode elevar o CPC em não-marca.`, `${worst.pl} perde volume no curto prazo.`] },
           { title: "Próximos passos", items: [ajuste ? `Ajuste pedido: ${ajuste}.` : `Meta principal: ${goal || "não informada"}.`, "Revisar ROAS em 7 dias."] },
         ],
@@ -202,7 +202,7 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         entity,
         ajuste,
         evidence: {
-          dado: `${gaps.length} de ${campaigns.length} campanhas sem UTM ou landing rastreável (${gaps.map((c) => c.name).join(" · ")})`,
+          dado: `${gaps.length} de ${campaigns.length} campanhas sem UTM ou página de destino rastreável (${gaps.map((c) => c.name).join(" · ")})`,
           interpretacao: `A relação entre mídia e venda fica indisponível para ${Math.round((100 * gaps.reduce((a, c) => a + c.spend, 0)) / aggregate(campaigns).spend)}% do investimento.`,
         },
         sections: [
@@ -221,7 +221,7 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
 /** `query` devolve a execução ao contexto dela: "Retomar" sem entidade cai num formulário vazio. */
 export const recentRuns = [
   { id: "r1", agent: "creative" as AgentId, entity: "Campanha X", query: "campaign=campaign-x", when: "hoje, 09:20", summary: "3 variações sugeridas para o Lookalike 1%" },
-  { id: "r2", agent: "landing" as AgentId, entity: "Produto Z", query: "product=mock-product-z", when: "ontem, 17:40", summary: "Frete surpresa no checkout como hipótese principal" },
+  { id: "r2", agent: "landing" as AgentId, entity: "Produto Z", query: "product=mock-product-z", when: "ontem, 17:40", summary: "Frete surpresa no pagamento como hipótese principal" },
   { id: "r3", agent: "tracking" as AgentId, entity: "4 campanhas", query: "", when: "12 Set, 11:05", summary: "Convenção de UTM proposta" },
 ]
 

@@ -57,7 +57,7 @@ export function HomeScreen() {
 
   const barra = (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed px-3 py-2 text-xs text-muted-foreground">
-      <span className="font-medium text-foreground">Versões da Home</span>
+      <span className="font-medium text-foreground">Versões do Início</span>
       {VERSOES.map(([id, label]) => (
         <button
           key={id}

@@ -164,7 +164,7 @@ export function ProductDetailScreen() {
       </section>
 
       <section aria-labelledby="promoting" className="flex flex-col gap-2">
-        <h2 id="promoting" className="font-sans text-sm font-medium text-muted-foreground">Campanhas que promovem (UTM / landing)</h2>
+        <h2 id="promoting" className="font-sans text-sm font-medium text-muted-foreground">Campanhas que promovem (UTM / página de destino)</h2>
         {promoting.length ? (
           <ul className="divide-y divide-border/70 border-t text-sm">
             {promoting.map((c) => (
@@ -200,7 +200,7 @@ export function ProductDetailScreen() {
             </Button>
           </div>
         )}
-        <p className="text-xs text-muted-foreground">Relação por landing / tracking. Não é atribuição.</p>
+        <p className="text-xs text-muted-foreground">Relação por página de destino e UTM. Não é atribuição.</p>
       </section>
 
       <Separator />

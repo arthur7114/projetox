@@ -2,6 +2,7 @@ import { ArrowRight, Star } from "lucide-react"
 import { Link } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
+import { GoalMark } from "@/components/domain/goal-mark"
 import { Sparkline } from "@/features/home/components/sparkline"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import type { HomeData } from "@/features/home/variants/data"
@@ -59,11 +60,7 @@ export function HomeG({ d }: { d: HomeData }) {
                           <Sparkline values={s[k.id].values} goal={s[k.id].goal} label={k.label} />
                         </span>
                       )}
-                      {k.goal ? (
-                        <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", k.goal.status === "on-track" ? "bg-emerald-600" : k.goal.status === "at-risk" ? "bg-amber-600" : "bg-destructive")} />
-                      ) : (
-                        <span aria-hidden className="size-1.5 shrink-0 rounded-full border border-brand-slate" />
-                      )}
+                      <GoalMark status={k.goal?.status} className="h-4 shrink-0" />
                     </span>
                   </Link>
                 </li>

@@ -76,7 +76,7 @@ function kpiGoal(id: string): Kpi["goal"] {
   if (!g || g.current === null) return undefined
   const unit = (v: number) => (g.unit === "brl" ? `R$ ${Math.round(v).toLocaleString("pt-BR")}` : g.unit === "x" ? `${v.toFixed(1).replace(".", ",")}x` : `${v.toFixed(1).replace(".", ",")}%`)
   return {
-    label: `${g.metric === "Spend (budget)" ? "budget" : "meta"} ${unit(g.target)}`,
+    label: `${g.metric === "Orçamento" ? "orçamento" : "meta"} ${unit(g.target)}`,
     status: goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter),
   }
 }

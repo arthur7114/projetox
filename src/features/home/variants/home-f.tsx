@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react"
 import { Link } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
+import { GoalMark } from "@/components/domain/goal-mark"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import type { HomeData } from "@/features/home/variants/data"
 import { cn } from "@/lib/utils"
@@ -42,7 +43,7 @@ export function HomeF({ d }: { d: HomeData }) {
               <span className="text-xs text-muted-foreground group-hover:text-foreground">{k.label}</span>
               <span className="font-medium tabular-nums">{k.value}</span>
               <span className={cn("text-xs tabular-nums", tone[k.deltaTone])}>{k.delta}</span>
-              {k.goal && <span aria-hidden className={cn("size-1.5 rounded-full", k.goal.status === "on-track" ? "bg-emerald-600" : k.goal.status === "at-risk" ? "bg-amber-600" : "bg-destructive")} />}
+              {k.goal && <GoalMark status={k.goal.status} className="h-4" />}
             </Link>
           </li>
         ))}

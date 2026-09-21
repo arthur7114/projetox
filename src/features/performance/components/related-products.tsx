@@ -30,7 +30,7 @@ export function RelatedProducts({ campaign }: { campaign: Campaign }) {
             <span className="text-sm font-medium">Rastreamento insuficiente</span>
             <span className="text-sm text-muted-foreground">Não foi possível relacionar esta campanha a produtos com confiança.</span>
           </div>
-          <Button variant="outline" size="sm" onClick={() => navigate(`/agents/tracking?campaign=${campaign.id}`)}>Melhorar tracking</Button>
+          <Button variant="outline" size="sm" onClick={() => navigate(`/agents/tracking?campaign=${campaign.id}`)}>Melhorar rastreamento</Button>
         </div>
       )}
     </section>

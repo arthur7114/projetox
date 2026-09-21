@@ -2,6 +2,7 @@ import { ArrowRight, Star } from "lucide-react"
 import { Link } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
+import { GoalMark } from "@/components/domain/goal-mark"
 import { Sparkline } from "@/features/home/components/sparkline"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import type { HomeData } from "@/features/home/variants/data"
@@ -26,10 +27,10 @@ function Coluna({ k, serie }: { k: Kpi; serie?: { values: number[]; goal?: numbe
         {antes && <span className="text-muted-foreground tabular-nums">de {antes}</span>}
       </span>
       {serie && <Sparkline values={serie.values} goal={serie.goal} label={k.label} />}
-      <span className="text-xs text-muted-foreground">
+      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
         {k.goal ? (
           <>
-            <span aria-hidden className={cn("mr-1 inline-block size-1.5 rounded-full align-middle", k.goal.status === "on-track" ? "bg-emerald-600" : k.goal.status === "at-risk" ? "bg-amber-600" : "bg-destructive")} />
+            <GoalMark status={k.goal.status} className="h-4" />
             {k.goal.label}
           </>
         ) : (

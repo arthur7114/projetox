@@ -223,7 +223,10 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 Rótulo 12px `ink-muted` → valor Sora 24px → linha de Δ (emerald/red) + meta com ponto de status (emerald · amber · red) 6px. Célula inteira é link com hover Cloud/60 e `-mx-2 px-2` para o hover não deslocar o texto.
 
 ### Evidence Line (assinatura)
-Grid `6.5rem + 1fr`: rótulo uppercase 11px (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO) + texto 14px; `strong` deixa o DADO em peso 500; `compact` reduz para 5.5rem/13px em rails.
+Grid `6.5rem + 1fr` em toda a aplicação: rótulo uppercase 11px (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO) + texto 14px; `strong` deixa o DADO em peso 500; `compact` reduz só o corpo para 13px. A régua não encolhe: em 5,5rem o rótulo "RECOMENDAÇÃO" (97px) invadia o vão e a coluna deixava de ser régua.
+
+### Goal Mark (assinatura)
+Marca de status de meta em faixas de KPI: `Check` emerald-600 (no alvo) · `Circle` cheio amber-600 (em risco) · `X` destructive (fora do alvo) · `Minus` ink-muted (sem meta), sempre com `role="img"` e nome acessível. Mesmo contrato da `SeverityMark`: a forma muda junto com a cor. O vocabulário é o da linha-resumo de Metas.
 
 ### Brand Mark (assinatura)
 Quadrado 28px de cantos 7px, "G" Sora 700 15px + ponto cobalto de 5px; sobre navy usa `white/10`, sobre papel usa navy. Wordmark "Growth Co" com ponto final em cobalto.
@@ -245,6 +248,7 @@ Quadrado 28px de cantos 7px, "G" Sora 700 15px + ponto cobalto de 5px; sobre nav
 - **Don't** usar azul para "bom" ou "ruim"; semântica de dado é emerald/amber/red.
 - **Don't** escrever hex em componentes; toda cor passa por `src/styles/globals.css`.
 - **Don't** usar "causa" ou "causa provável"; a camada é HIPÓTESE.
+- **Don't** deixar status só na cor: severidade e meta mudam de forma também, e sempre têm nome acessível (WCAG 1.4.1).
 
 ## Estado de componente (critique 11/12 · 2026-09-21)
 
@@ -255,6 +259,7 @@ normal ficava mais apagado que a exceção. Reforço por regra global em `global
 
 ## Interface em português (PD-023)
 
-Todo texto visível em pt-BR, incluindo o que só aparece em aba fechada, diálogo e leitor de tela.
+Todo texto visível em pt-BR, incluindo o que só aparece em aba fechada, diálogo e leitor de tela —
+e incluindo os seeds de `src/mocks`, que são a origem da maior parte da microcópia da aplicação.
 Exceção: marca de terceiro, a marca Growth Co. e sigla de mercado (ROAS · CPL · CPM · CTR · UTM · SKU).
 Glossário em `docs/product/decisions.md` › PD-023.

@@ -52,7 +52,7 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
         <DropdownMenuContent align="end" className="min-w-56">
           <DropdownMenuGroup>
             <DropdownMenuLabel>Ações assistidas</DropdownMenuLabel>
-            <DropdownMenuItem disabled>Ajustar budget</DropdownMenuItem>
+            <DropdownMenuItem disabled>Ajustar orçamento</DropdownMenuItem>
             <DropdownMenuItem disabled>{campaign.status === "Pausada" ? "Retomar campanha" : "Pausar campanha"}</DropdownMenuItem>
             <p className="max-w-56 px-2 py-1.5 text-xs text-muted-foreground">Disponível quando as ações conectadas forem habilitadas.</p>
           </DropdownMenuGroup>

@@ -545,7 +545,18 @@ Growth   → Mídia            Company        → Empresa
 Commerce → Loja             insight        → achado
                             Needs attention → Precisa de ação
                             What changed    → O que mudou
+
+FUNIL E MÍDIA (revisão 2026-09-21 — termos que sobreviveram nos seeds)
+checkout      → pagamento (etapa do funil) · finalização de compra (a ação)
+landing page  → página de destino          tracking     → rastreamento
+prospecting   → prospecção                 pacing       → ritmo
 ```
+
+O glossário vale também para `src/mocks`: os seeds são a origem da maior parte da microcópia
+(resumos de achado, evidência, saída de agente, respostas do Ask) e por isso contam como texto
+visível. A varredura de 2026-09-21 tinha lido só o DOM inicial de cada rota e deixou passar
+"budget", "Spend/dia", "Revenue · Orders · AOV", "checkout", "landing" e "Settings › Connections"
+nesses arquivos.
 
 Ficam como estão, por não serem tradução e sim nome próprio:
 - marcas de terceiros: Meta Ads · Google Ads · GA4 · Shopify · Nuvemshop · WhatsApp
