@@ -1,4 +1,4 @@
-import { Bot, ChevronDown, FilePlus2, MoreHorizontal, Sparkles } from "lucide-react"
+import { ChevronDown, FilePlus2, MoreHorizontal, Sparkles, Waypoints } from "lucide-react"
 import { useNavigate } from "react-router"
 
 import { useAskContext } from "@/components/shell/ask-context"
@@ -25,7 +25,7 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-          <Bot data-icon="inline-start" />
+          <Waypoints data-icon="inline-start" />
           Agent
           <ChevronDown data-icon="inline-end" />
         </DropdownMenuTrigger>

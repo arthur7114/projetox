@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, ChevronDown, ChevronRight, FilePlus2, Sparkles } from "lucide-react"
+import { ArrowRight, ChevronDown, ChevronRight, FilePlus2, Sparkles, Waypoints } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
@@ -211,7 +211,7 @@ export function ProductDetailScreen() {
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-            <Bot data-icon="inline-start" />
+            <Waypoints data-icon="inline-start" />
             Agent
             <ChevronDown data-icon="inline-end" />
           </DropdownMenuTrigger>

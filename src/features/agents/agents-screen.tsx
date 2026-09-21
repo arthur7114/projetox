@@ -1,4 +1,4 @@
-import { ArrowRight, Bot } from "lucide-react"
+import { ArrowRight, Waypoints } from "lucide-react"
 import { Link } from "react-router"
 
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -21,7 +21,7 @@ export function AgentsScreen() {
           {agents.map((a) => (
             <li key={a.id}>
               <Link to={`/agents/${a.id}`} className="group grid grid-cols-[1.25rem_minmax(0,1fr)_auto_auto] items-center gap-x-4 py-3 outline-none hover:bg-muted/50 focus-visible:bg-muted/50">
-                <Bot aria-hidden className="size-4 text-muted-foreground" />
+                <Waypoints aria-hidden className="size-4 text-muted-foreground" />
                 <span className="flex min-w-0 flex-col"><span className="text-sm font-semibold tracking-tight">{a.name}</span><span className="text-sm text-muted-foreground">{a.tagline}</span></span>
                 <span className="text-xs text-muted-foreground">usado em: {a.usedIn.join(" · ")}</span>
                 <span className="inline-flex items-center gap-1 text-xs font-medium group-hover:underline">Abrir<ArrowRight aria-hidden className="size-3" /></span>

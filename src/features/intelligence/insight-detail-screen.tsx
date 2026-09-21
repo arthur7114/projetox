@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, ChevronRight, FilePlus2, Search, Sparkles, Undo2 } from "lucide-react"
+import { ArrowRight, ChevronRight, FilePlus2, Search, Sparkles, Undo2, Waypoints } from "lucide-react"
 import { useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
@@ -137,7 +137,7 @@ export function InsightDetailScreen() {
           </Button>
           {item.actions.agent && (
             <Button variant="outline" size="sm" onClick={() => navigate(`/agents/${item.actions.agent!.capability}?${item.entity.kind === "product" ? "product" : "campaign"}=${item.entity.to?.split("/").pop() ?? ""}`)}>
-              <Bot data-icon="inline-start" />
+              <Waypoints data-icon="inline-start" />
               {item.actions.agent.label}
             </Button>
           )}
