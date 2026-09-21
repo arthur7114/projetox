@@ -2,7 +2,7 @@ import { aggregateProducts, type CommerceTotals, type Product } from "@/mocks/co
 import { items as intel } from "@/mocks/intelligence"
 
 export type CommerceDimension = "product" | "category" | "channel"
-export const COMMERCE_DIMENSION_LABEL: Record<CommerceDimension, string> = { product: "Product", category: "Category", channel: "Channel" }
+export const COMMERCE_DIMENSION_LABEL: Record<CommerceDimension, string> = { product: "Produto", category: "Categoria", channel: "Canal" }
 
 export type Row = CommerceTotals & { id: string; name: string; kind: "group" | "product"; status?: Product["status"]; delta?: string; deltaTone?: Product["deltaTone"]; attention?: { id: string; label: string; kind: "alert" | "opportunity" }; subRows?: Row[] }
 

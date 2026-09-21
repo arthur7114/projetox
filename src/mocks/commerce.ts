@@ -14,11 +14,11 @@ export const CATEGORIES: Category[] = ["Vestuário", "Acessórios", "Calçados"]
 export const CHANNELS: Channel[] = ["Loja online", "Marketplace", "Social"]
 
 export const commerceMetricMeta: Record<CommerceMetric, { label: string; goal?: number; higherIsBetter: boolean; delta: string; deltaTone: "good" | "bad" | "neutral"; unit: "brl" | "int" | "pct" }> = {
-  revenue: { label: "Revenue", goal: 200_000, higherIsBetter: true, delta: "+12%", deltaTone: "good", unit: "brl" },
-  orders: { label: "Orders", higherIsBetter: true, delta: "+9%", deltaTone: "good", unit: "int" },
-  aov: { label: "AOV", higherIsBetter: true, delta: "+3%", deltaTone: "good", unit: "brl" },
-  cvr: { label: "CVR", goal: 2.0, higherIsBetter: true, delta: "+0,1pp", deltaTone: "good", unit: "pct" },
-  sessions: { label: "Sessions", higherIsBetter: true, delta: "+6%", deltaTone: "good", unit: "int" },
+  revenue: { label: "Receita", goal: 200_000, higherIsBetter: true, delta: "+12%", deltaTone: "good", unit: "brl" },
+  orders: { label: "Pedidos", higherIsBetter: true, delta: "+9%", deltaTone: "good", unit: "int" },
+  aov: { label: "Ticket médio", higherIsBetter: true, delta: "+3%", deltaTone: "good", unit: "brl" },
+  cvr: { label: "Taxa de conversão", goal: 2.0, higherIsBetter: true, delta: "+0,1pp", deltaTone: "good", unit: "pct" },
+  sessions: { label: "Sessões", higherIsBetter: true, delta: "+6%", deltaTone: "good", unit: "int" },
 }
 
 export type Product = {

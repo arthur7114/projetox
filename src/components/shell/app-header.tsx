@@ -60,14 +60,16 @@ export function AppHeader() {
     <header className="@container flex h-14 min-w-0 shrink-0 items-center gap-2 border-b px-4">
       <SidebarTrigger />
       <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
-      <ContextSelect label="Company" value={header.company} options={[company.name]} onChange={(v) => setHeader({ company: v })} />
+      <ContextSelect label="Empresa" value={header.company} options={[company.name]} onChange={(v) => setHeader({ company: v })} />
       <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
       <ContextSelect label="Período" value={header.period} options={PERIODS} onChange={(v) => setHeader({ period: v })} />
       <ContextSelect label="Comparação" value={header.comparison} options={COMPARISONS} onChange={(v) => setHeader({ comparison: v })} className="@max-xl:hidden" />
       <div className="ml-auto shrink-0">
-        <Button variant={open ? "secondary" : "outline"} size="sm" onClick={() => setOpen(!open)} aria-pressed={open} aria-label="Ask AI">
+        <Button variant={open ? "secondary" : "outline"} size="sm" onClick={() => setOpen(!open)} aria-pressed={open} aria-label="Perguntar à IA">
           <Sparkles data-icon="inline-start" className="text-brand-cobalt" />
-          Ask AI
+          {/* Em container estreito fica só o ícone: o rótulo em pt-BR é largo e empurrava a
+              página para 427px num viewport de 390. O nome acessível segue no aria-label. */}
+          <span className="@max-md:sr-only">Perguntar à IA</span>
         </Button>
       </div>
     </header>

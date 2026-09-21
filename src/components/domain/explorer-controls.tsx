@@ -53,7 +53,7 @@ export function ExplorerToolbarShell({
       <div className="ml-auto">
         <Button variant="outline" size="sm" onClick={() => navigate("/reports")}>
           <FilePlus2 data-icon="inline-start" />
-          Report
+          Relatório
         </Button>
       </div>
     </div>

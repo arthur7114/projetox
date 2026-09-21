@@ -57,7 +57,7 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
 
   return (
     <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Controles do Explorer">
-      <Control label="Preset" value={presetLabel}>
+      <Control label="Visão" value={presetLabel}>
         <DropdownMenuRadioGroup value={state.preset} onValueChange={(v) => onPreset(v as PresetId)}>
           {PRESET_IDS.map((id) => (
             <DropdownMenuRadioItem key={id} value={id} closeOnClick>{PRESETS[id].label}</DropdownMenuRadioItem>
@@ -65,7 +65,7 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
         </DropdownMenuRadioGroup>
       </Control>
       {state.preset === "custom" && (
-        <Button variant="secondary" size="xs" onClick={() => onPreset(state.basePreset)} aria-label={`Voltar ao preset ${PRESETS[state.basePreset].label}`}>
+        <Button variant="secondary" size="xs" onClick={() => onPreset(state.basePreset)} aria-label={`Voltar à visão ${PRESETS[state.basePreset].label}`}>
           <RotateCcw data-icon="inline-start" />
           voltar
         </Button>
@@ -134,7 +134,7 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
       <div className="ml-auto">
         <Button variant="outline" size="sm" onClick={() => navigate("/reports")}>
           <FilePlus2 data-icon="inline-start" />
-          Report
+          Relatório
         </Button>
       </div>
     </div>

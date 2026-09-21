@@ -27,7 +27,7 @@ export function RelatedProducts({ campaign }: { campaign: Campaign }) {
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/40 px-4 py-3" data-state="tracking-insufficient">
           <div className="flex flex-col gap-0.5">
-            <span className="text-sm font-medium">Tracking insuficiente</span>
+            <span className="text-sm font-medium">Rastreamento insuficiente</span>
             <span className="text-sm text-muted-foreground">Não foi possível relacionar esta campanha a produtos com confiança.</span>
           </div>
           <Button variant="outline" size="sm" onClick={() => navigate(`/agents/tracking?campaign=${campaign.id}`)}>Melhorar tracking</Button>

@@ -24,7 +24,7 @@ export function HomeScreen() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Home</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Início</h1>
         <p className="max-w-[60ch] text-sm text-muted-foreground">{summaryFor(attention.total)}</p>
       </header>
 

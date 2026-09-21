@@ -4,7 +4,7 @@
 import type { Severity } from "@/mocks/intelligence"
 
 export type Platform = "Meta Ads" | "Google Ads"
-export type CampaignStatus = "Active" | "Paused" | "Learning"
+export type CampaignStatus = "Ativa" | "Pausada" | "Em aprendizado"
 export type MetricKey = "spend" | "conversions" | "cpl" | "roas"
 
 export type Level = { id: string; name: string; spend: number; conversions: number; revenue: number }
@@ -40,8 +40,8 @@ export type Campaign = Level & {
   landing?: string
   /** Item ativo de Intelligence ligado à campanha. */
   attention?: { id: string; label: string }
-  /** Meta Ads → Ad Sets · Google Ads → Ad Groups (PD-015). */
-  childLabel: "Ad Sets" | "Ad Groups"
+  /** Meta Ads → Conjuntos de anúncios · Google Ads → Grupos de anúncios (PD-015 · PD-023). */
+  childLabel: "Conjuntos de anúncios" | "Grupos de anúncios"
   children: LevelWithAds[]
   /** Δ vs período anterior por métrica (quando ausente, usa metricMeta). */
   deltas?: Partial<Deltas>
@@ -54,14 +54,14 @@ export type Campaign = Level & {
 }
 
 export const PLATFORMS: Platform[] = ["Meta Ads", "Google Ads"]
-export const STATUSES: CampaignStatus[] = ["Active", "Paused", "Learning"]
+export const STATUSES: CampaignStatus[] = ["Ativa", "Pausada", "Em aprendizado"]
 
 export const metricMeta: Record<
   MetricKey,
   { label: string; goal?: number; higherIsBetter: boolean; delta: string; deltaTone: "good" | "bad" | "neutral" }
 > = {
-  spend: { label: "Spend", higherIsBetter: false, delta: "+8%", deltaTone: "neutral" },
-  conversions: { label: "Conversions", higherIsBetter: true, delta: "+11%", deltaTone: "good" },
+  spend: { label: "Investimento", higherIsBetter: false, delta: "+8%", deltaTone: "neutral" },
+  conversions: { label: "Conversões", higherIsBetter: true, delta: "+11%", deltaTone: "good" },
   cpl: { label: "CPL", goal: 45, higherIsBetter: false, delta: "-3%", deltaTone: "good" },
   roas: { label: "ROAS", goal: 4.0, higherIsBetter: true, delta: "+6%", deltaTone: "good" },
 }
@@ -97,7 +97,7 @@ function children(id: string, names: string[], spend: number, conversions: numbe
   })
 }
 
-/** Ad Sets da Campanha X com valores explícitos (contrato 02.3). */
+/** Conjuntos de anúncios da Campanha X com valores explícitos (contrato 02.3). */
 function explicit(id: string, rows: [string, number, number, number][]): LevelWithAds[] {
   return rows.map(([name, spend, conversions, revenue], i) => {
     const level = { id: `${id}-${i + 1}`, name, spend, conversions, revenue }
@@ -106,9 +106,9 @@ function explicit(id: string, rows: [string, number, number, number][]): LevelWi
 }
 
 export const campaigns: Campaign[] = [
-  { id: "campaign-x", name: "Campanha X", platform: "Meta Ads", status: "Active", objective: "Conversions", dailyBudget: 500, landing: "/promo-z",
+  { id: "campaign-x", name: "Campanha X", platform: "Meta Ads", status: "Ativa", objective: "Conversões", dailyBudget: 500, landing: "/promo-z",
     spend: 12_000, conversions: 180, revenue: 34_800,
-    attention: { id: "mock-cpl-campaign-x", label: "CPL 21% acima da meta" }, childLabel: "Ad Sets",
+    attention: { id: "mock-cpl-campaign-x", label: "CPL 21% acima da meta" }, childLabel: "Conjuntos de anúncios",
     children: (() => {
       const sets = explicit("campaign-x", [["Lookalike 1%", 5_000, 60, 10_500], ["Interesses moda", 4_000, 70, 13_200], ["Remarketing 30d", 3_000, 50, 11_100]])
       sets[0].attention = { id: "mock-cpl-campaign-x", label: "CPL R$ 83 · frequência 3,8" }
@@ -117,25 +117,25 @@ export const campaigns: Campaign[] = [
     deltas: { spend: { delta: "+15%", tone: "neutral" }, conversions: { delta: "-5%", tone: "bad" }, cpl: { delta: "+21%", tone: "bad" }, roas: { delta: "-17%", tone: "bad" } },
     insights: [
       { id: "mock-cpl-campaign-x", severity: "high", title: "CPL +21%", since: "7d", dado: "CPM +18% · CTR estável em 1,4%", hipotese: "A saturação do Lookalike 1% (frequência 3,8) pode estar contribuindo." },
-      { id: "mock-budget-campaign-x", severity: "info", title: "Budget diário atingido em 6 dos últimos 7", since: "7d", dado: "Gasto médio R$ 498/dia vs budget R$ 500", interpretacao: "A campanha está limitada por budget nos dias de maior volume." },
+      { id: "mock-budget-campaign-x", severity: "info", title: "Orçamento diário atingido em 6 dos últimos 7", since: "7d", dado: "Gasto médio R$ 498/dia vs orçamento R$ 500", interpretacao: "A campanha está limitada por orçamento nos dias de maior volume." },
     ],
     tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Produto Z" }, { id: "mock-product-w", name: "Produto W" }] },
-  { id: "campaign-y", name: "Campanha Y", platform: "Google Ads", status: "Active", objective: "Sales", dailyBudget: 400, spend: 10_000, conversions: 260, revenue: 51_000, childLabel: "Ad Groups",
+  { id: "campaign-y", name: "Campanha Y", platform: "Google Ads", status: "Ativa", objective: "Vendas", dailyBudget: 400, spend: 10_000, conversions: 260, revenue: 51_000, childLabel: "Grupos de anúncios",
     deltas: { spend: { delta: "+6%", tone: "neutral" }, conversions: { delta: "+14%", tone: "good" }, cpl: { delta: "-7%", tone: "good" }, roas: { delta: "+9%", tone: "good" } }, tracking: "insufficient",
     children: children("campaign-y", ["Search Brand", "Search Non-brand", "Performance Max"], 10_000, 260, 51_000, [3, 4, 3]) },
-  { id: "campaign-z", name: "Campanha Z", platform: "Meta Ads", status: "Active", objective: "Conversions", dailyBudget: 300, landing: "/colecao", tracking: "ok", relatedProducts: [{ id: "mock-product-k", name: "Produto K" }], spend: 8_000, conversions: 200, revenue: 35_200, childLabel: "Ad Sets",
+  { id: "campaign-z", name: "Campanha Z", platform: "Meta Ads", status: "Ativa", objective: "Conversões", dailyBudget: 300, landing: "/colecao", tracking: "ok", relatedProducts: [{ id: "mock-product-k", name: "Produto K" }], spend: 8_000, conversions: 200, revenue: 35_200, childLabel: "Conjuntos de anúncios",
     children: children("campaign-z", ["Broad 25–44", "Retargeting 7d"], 8_000, 200, 35_200, [5, 3]) },
-  { id: "campaign-w", name: "Campanha W", platform: "Google Ads", status: "Active", objective: "Sales", dailyBudget: 150, tracking: "ok", relatedProducts: [{ id: "mock-product-w", name: "Produto W" }], spend: 4_000, conversions: 70, revenue: 23_800, childLabel: "Ad Groups",
+  { id: "campaign-w", name: "Campanha W", platform: "Google Ads", status: "Ativa", objective: "Vendas", dailyBudget: 150, tracking: "ok", relatedProducts: [{ id: "mock-product-w", name: "Produto W" }], spend: 4_000, conversions: 70, revenue: 23_800, childLabel: "Grupos de anúncios",
     children: children("campaign-w", ["Shopping — Produto W", "Shopping — Catálogo"], 4_000, 70, 23_800, [3, 2]) },
-  { id: "campaign-k", name: "Campanha K", platform: "Google Ads", status: "Active", objective: "Awareness", dailyBudget: 120, tracking: "insufficient", spend: 3_000, conversions: 60, revenue: 10_200,
-    attention: { id: "mock-roas-google", label: "ROAS 3,4x abaixo da meta 4,0x" }, childLabel: "Ad Groups",
+  { id: "campaign-k", name: "Campanha K", platform: "Google Ads", status: "Ativa", objective: "Alcance", dailyBudget: 120, tracking: "insufficient", spend: 3_000, conversions: 60, revenue: 10_200,
+    attention: { id: "mock-roas-google", label: "ROAS 3,4x abaixo da meta 4,0x" }, childLabel: "Grupos de anúncios",
     insights: [{ id: "mock-roas-google", severity: "high", title: "ROAS 3,4x abaixo da meta 4,0x", since: "3d", dado: "CVR -0,4pp com cliques estáveis", interpretacao: "Mais cliques sem mais conversões: a queda está depois do clique." }],
     children: children("campaign-k", ["Display — Prospecting", "YouTube — In-stream"], 3_000, 60, 10_200, [1, 1]) },
-  { id: "campaign-v", name: "Campanha V", platform: "Meta Ads", status: "Active", objective: "Sales", dailyBudget: 100, tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Produto Z" }], spend: 2_500, conversions: 35, revenue: 11_000, childLabel: "Ad Sets",
+  { id: "campaign-v", name: "Campanha V", platform: "Meta Ads", status: "Ativa", objective: "Vendas", dailyBudget: 100, tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Produto Z" }], spend: 2_500, conversions: 35, revenue: 11_000, childLabel: "Conjuntos de anúncios",
     children: children("campaign-v", ["Advantage+ Shopping"], 2_500, 35, 11_000, [1]) },
-  { id: "campaign-r", name: "Campanha R", platform: "Meta Ads", status: "Paused", statusSince: "12 Set", objective: "Conversions", dailyBudget: 80, tracking: "insufficient", spend: 1_500, conversions: 20, revenue: 8_600, childLabel: "Ad Sets",
+  { id: "campaign-r", name: "Campanha R", platform: "Meta Ads", status: "Pausada", statusSince: "12 Set", objective: "Conversões", dailyBudget: 80, tracking: "insufficient", spend: 1_500, conversions: 20, revenue: 8_600, childLabel: "Conjuntos de anúncios",
     children: children("campaign-r", ["Remarketing 30d", "Carrinho abandonado"], 1_500, 20, 8_600, [1, 1]) },
-  { id: "campaign-t", name: "Campanha T", platform: "Google Ads", status: "Learning", statusSince: "17 Set", objective: "Sales", dailyBudget: 60, tracking: "insufficient", spend: 1_000, conversions: 15, revenue: 6_000, childLabel: "Ad Groups",
+  { id: "campaign-t", name: "Campanha T", platform: "Google Ads", status: "Em aprendizado", statusSince: "17 Set", objective: "Vendas", dailyBudget: 60, tracking: "insufficient", spend: 1_000, conversions: 15, revenue: 6_000, childLabel: "Grupos de anúncios",
     children: children("campaign-t", ["PMax — Teste"], 1_000, 15, 6_000, [1]) },
 ]
 

@@ -50,7 +50,7 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
   const totals = useMemo(() => aggregate([campaign]), [campaign])
   const [sorting, setSorting] = useState<SortingState>([{ id: "spend", desc: true }])
   const [expanded, setExpanded] = useState<ExpandedState>({})
-  const unit = campaign.childLabel === "Ad Sets" ? "Ad Set" : "Ad Group"
+  const unit = campaign.childLabel === "Conjuntos de anúncios" ? "Ad Set" : "Ad Group"
 
   const columns = useMemo<ColumnDef<LevelRow>[]>(() => [
     {
@@ -89,8 +89,8 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
         )
       },
     },
-    { id: "spend", accessorKey: "spend", header: ({ column }) => <div className="flex justify-end"><SortHeader label="Spend" sorted={column.getIsSorted()} onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")} /></div>, cell: ({ getValue }) => <span className="block text-right tabular-nums">{formatMetric("spend", getValue<number>())}</span> },
-    { id: "conversions", accessorKey: "conversions", header: ({ column }) => <div className="flex justify-end"><SortHeader label="Conversions" sorted={column.getIsSorted()} onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")} /></div>, cell: ({ getValue }) => <span className="block text-right tabular-nums">{formatMetric("conversions", getValue<number>())}</span> },
+    { id: "spend", accessorKey: "spend", header: ({ column }) => <div className="flex justify-end"><SortHeader label="Investimento" sorted={column.getIsSorted()} onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")} /></div>, cell: ({ getValue }) => <span className="block text-right tabular-nums">{formatMetric("spend", getValue<number>())}</span> },
+    { id: "conversions", accessorKey: "conversions", header: ({ column }) => <div className="flex justify-end"><SortHeader label="Conversões" sorted={column.getIsSorted()} onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")} /></div>, cell: ({ getValue }) => <span className="block text-right tabular-nums">{formatMetric("conversions", getValue<number>())}</span> },
     { id: "cpl", accessorKey: "cpl", header: ({ column }) => <div className="flex justify-end"><SortHeader label="CPL" sorted={column.getIsSorted()} onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} /></div>, cell: ({ getValue }) => <span className="block text-right tabular-nums">{formatMetric("cpl", getValue<number>())}</span> },
     { id: "roas", accessorFn: (r) => r.roas ?? -1, header: () => <span className="block text-right text-muted-foreground">ROAS</span>, cell: ({ row }) => <span className="block text-right tabular-nums">{num(row.original.roas, (v) => formatMetric("roas", v))}</span> },
     { id: "ctr", accessorFn: (r) => r.ctr ?? -1, header: () => <span className="block text-right text-muted-foreground">CTR</span>, cell: ({ row }) => <span className="block text-right tabular-nums">{num(row.original.ctr, (v) => `${v.toFixed(1).replace(".", ",")}%`)}</span> },

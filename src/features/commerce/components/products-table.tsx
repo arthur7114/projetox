@@ -112,7 +112,7 @@ export function ProductsTable({
     })),
     {
       id: "delta",
-      header: () => <span className="block text-right text-muted-foreground">Δ Revenue</span>,
+      header: () => <span className="block text-right text-muted-foreground">Δ Receita</span>,
       cell: ({ row }) => (
         <span
           className={cn(

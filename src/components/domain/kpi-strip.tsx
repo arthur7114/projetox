@@ -12,9 +12,10 @@ export type KpiItem = {
   to?: string
 }
 
-// Faixa de KPIs compartilhada (Home · Performance · Commerce · Campaign Detail), PD-017.
-// Container query: em largura estreita cai para 2 colunas e o valor encolhe (KpiCell @max-md),
-// em vez de sobrepor a célula vizinha.
+// Faixa de KPIs compartilhada (Início · Desempenho · Loja · detalhe da campanha), PD-017.
+// Container query em três passos: 2 colunas no estreito, 3 no intermediário e uma coluna por KPI
+// só quando há espaço. Pular direto de 2 para N espremia 6 KPIs em 77px cada e a faixa vazava
+// da página com os rótulos em pt-BR ("Taxa de conversão", "Ticket médio").
 export function KpiStrip({
   items,
   note,
@@ -26,7 +27,7 @@ export function KpiStrip({
   return (
     <section aria-label="Indicadores" className="@container">
       <div
-        className="grid grid-cols-2 gap-6 @max-md:gap-3 @md:grid-cols-[repeat(var(--n),minmax(0,1fr))]"
+        className="grid grid-cols-2 gap-6 @max-md:gap-3 @md:grid-cols-3 @3xl:grid-cols-[repeat(var(--n),minmax(0,1fr))]"
         style={{ "--n": Math.max(items.length, 1) } as React.CSSProperties}
       >
         {items.map((k) => (

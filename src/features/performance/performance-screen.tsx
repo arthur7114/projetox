@@ -31,12 +31,12 @@ export function PerformanceScreen() {
   const isEmpty = filtered.length === 0
 
   const platformLabel = state.platforms.length === PLATFORMS.length ? "All" : state.platforms.join(" · ") || "None"
-  useAskScreenContext("Performance", [
+  useAskScreenContext("Desempenho", [
     `Dimension: ${DIMENSION_LABEL[state.dimension]}`,
-    `Platform: ${platformLabel}`,
+    `Plataforma: ${platformLabel}`,
     `Metrics: ${state.metrics.map((m) => metricMeta[m].label).join(" · ")}`,
     ...(state.attentionOnly ? ["Filter: só com item de Intelligence"] : []),
-    ...(state.preset !== "custom" ? [`Preset: ${PRESETS[state.preset].label}`] : []),
+    ...(state.preset !== "custom" ? [`Visão: ${PRESETS[state.preset].label}`] : []),
   ])
 
   return (
@@ -44,16 +44,16 @@ export function PerformanceScreen() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Performance</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Desempenho</h1>
             <p className="text-sm text-muted-foreground">Mídia · Meta Ads · Google Ads · dados até {period.dataUntil}</p>
           </div>
           {/* Tabs Rhea: pílula Cloud com item ativo branco (DESIGN.md › Navigation › Tabs). */}
           <nav aria-label="Performance" className="flex items-center gap-0.5 rounded-lg bg-muted p-0.5 text-sm">
             <NavLink to="/performance" end className="rounded-md bg-background px-2.5 py-1 font-medium shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              Explorer
+              Explorador
             </NavLink>
             <span className="rounded-md px-2.5 py-1 text-muted-foreground" aria-disabled title="Contrato 02.2 pendente">
-              Campaigns <span className="sr-only">(em breve)</span>
+              Campanhas <span className="sr-only">(em breve)</span>
             </span>
           </nav>
         </div>

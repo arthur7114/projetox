@@ -54,8 +54,8 @@ export function AskPanel({ company, period }: { company: string; period: string 
       <Sheet open onOpenChange={(v) => { if (!v) setExpanded(false) }}>
         <SheetContent side="right" className="gap-0 data-[side=right]:w-[min(1100px,94vw)] data-[side=right]:sm:max-w-none" aria-describedby={undefined}>
           <div className="flex items-center justify-between border-b px-4 py-3">
-            <SheetTitle className="flex items-center gap-2 text-base"><Sparkles className="size-4" />Ask AI</SheetTitle>
-            <SheetDescription className="sr-only">Conversa completa com o Ask AI.</SheetDescription>
+            <SheetTitle className="flex items-center gap-2 text-base"><Sparkles className="size-4" />Perguntar à IA</SheetTitle>
+            <SheetDescription className="sr-only">Conversa completa com a IA.</SheetDescription>
             <div className="flex items-center gap-1">
               <Button variant="ghost" size="sm" onClick={() => setExpanded(false)} aria-label="Recolher conversa"><Minimize2 data-icon="inline-start" />Recolher</Button>
               <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar"><X /></Button>
@@ -84,14 +84,14 @@ export function AskPanel({ company, period }: { company: string; period: string 
       ref={panelRef}
       className="fixed inset-y-0 right-0 z-30 flex w-full max-w-[360px] flex-col border-l bg-popover text-popover-foreground shadow-xl"
       role="complementary"
-      aria-label="Ask AI"
+      aria-label="Perguntar à IA"
       data-slot="ask-panel"
     >
       <div className="flex items-center justify-between border-b px-4 py-3">
-        <span className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4" />Ask AI</span>
+        <span className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4" />Perguntar à IA</span>
         <div className="flex items-center gap-1">
           <Button variant="ghost" size="sm" onClick={() => setExpanded(true)} aria-label="Expandir conversa"><Maximize2 data-icon="inline-start" />Expandir</Button>
-          <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar Ask AI"><X /></Button>
+          <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar"><X /></Button>
         </div>
       </div>
       <AskThread company={company} period={period} messages={messages} onMessages={setMessages} />

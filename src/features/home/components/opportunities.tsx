@@ -8,7 +8,7 @@ import type { Opportunity } from "@/mocks/seed"
 export function Opportunities({ items }: { items: Opportunity[] }) {
   return (
     <section aria-labelledby="opportunities" className="flex flex-col gap-2">
-      <SectionHeader id="opportunities" title="Opportunities" meta={<span className="tabular-nums">{items.length}</span>} />
+      <SectionHeader id="opportunities" title="Oportunidades" meta={<span className="tabular-nums">{items.length}</span>} />
       <ul className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
         {items.map((o) => (
           <li key={o.id}>

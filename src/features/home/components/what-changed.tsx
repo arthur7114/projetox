@@ -7,7 +7,7 @@ import type { ChangeItem } from "@/mocks/seed"
 export function WhatChanged({ items }: { items: ChangeItem[] }) {
   return (
     <section aria-labelledby="what-changed" className="flex flex-col gap-3">
-      <SectionHeader id="what-changed" title="What changed" meta={<span>IA · {items.length} mudanças</span>} />
+      <SectionHeader id="what-changed" title="O que mudou" meta={<span>IA · {items.length} mudanças</span>} />
       <ol className="flex flex-col divide-y divide-border/70">
         {items.map((c) => (
           <li key={c.id} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">

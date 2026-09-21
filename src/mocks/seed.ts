@@ -82,10 +82,10 @@ function kpiGoal(id: string): Kpi["goal"] {
 }
 
 export const kpis: Kpi[] = [
-  { id: "revenue", domain: "commerce", label: "Revenue", value: "R$ 180.000", delta: "+12%", deltaTone: "good", goal: kpiGoal("revenue"), to: "/commerce" },
-  { id: "orders", domain: "commerce", label: "Orders", value: "1.240", delta: "+9%", deltaTone: "good", to: "/commerce" },
-  { id: "cvr", domain: "commerce", label: "CVR", value: "2,1%", delta: "+0,1pp", deltaTone: "good", goal: kpiGoal("cvr"), to: "/commerce" },
-  { id: "spend", domain: "growth", label: "Spend", value: "R$ 42.000", delta: "+8%", deltaTone: "neutral", goal: kpiGoal("spend"), to: "/performance" },
+  { id: "revenue", domain: "commerce", label: "Receita", value: "R$ 180.000", delta: "+12%", deltaTone: "good", goal: kpiGoal("revenue"), to: "/commerce" },
+  { id: "orders", domain: "commerce", label: "Pedidos", value: "1.240", delta: "+9%", deltaTone: "good", to: "/commerce" },
+  { id: "cvr", domain: "commerce", label: "Taxa de conversão", value: "2,1%", delta: "+0,1pp", deltaTone: "good", goal: kpiGoal("cvr"), to: "/commerce" },
+  { id: "spend", domain: "growth", label: "Investimento", value: "R$ 42.000", delta: "+8%", deltaTone: "neutral", goal: kpiGoal("spend"), to: "/performance" },
   { id: "roas", domain: "growth", label: "ROAS", value: "4,3x", delta: "+6%", deltaTone: "good", goal: kpiGoal("roas"), to: "/performance" },
   { id: "cpl", domain: "growth", label: "CPL", value: "R$ 50", delta: "-3%", deltaTone: "good", goal: kpiGoal("cpl"), to: "/performance" },
 ]
@@ -109,7 +109,7 @@ export const toOpportunity = (i: IntelligenceItem): Opportunity => ({
   id: i.id,
   title: i.entity.name,
   evidence: `${i.title.replace(`${i.entity.name}: `, "")} · ${i.summary}`,
-  domain: i.domain === "Commerce" ? "commerce" : "growth",
+  domain: i.domain === "Loja" ? "commerce" : "growth",
   actionLabel: "Ver oportunidade",
   to: i.entity.to ?? `/intelligence/${i.id}`,
 })
@@ -124,7 +124,7 @@ export const changes: ChangeItem[] = [
   { id: "c1", dado: "Receita +12%", interpretacao: "Campanha Y concentrou a maior parte do crescimento.", recomendacao: "Avaliar aumento gradual do orçamento de Y." },
   { id: "c2", dado: "CPL +21% na Campanha X", interpretacao: "O CPM subiu 18% com CTR estável: o clique ficou mais caro.", hipotese: "Saturação do público Lookalike 1% (frequência 3,8) pode estar contribuindo." },
   { id: "c3", dado: "Sessões da loja +6%, CVR +0,1pp", interpretacao: "O crescimento de receita veio principalmente de mais tráfego, com ganho leve de conversão e ticket estável." },
-  { id: "c4", dado: "Spend 62% do budget previsto em Google Ads", interpretacao: "Ritmo de gasto abaixo do planejado com ROAS acima da meta.", recomendacao: "Verificar limites de budget das campanhas de Google." },
+  { id: "c4", dado: "Investimento em 62% do orçamento previsto no Google Ads", interpretacao: "Ritmo de gasto abaixo do planejado com ROAS acima da meta.", recomendacao: "Verificar limites de orçamento das campanhas do Google." },
 ]
 
 export const opportunities: Opportunity[] = openItems.filter((i) => i.group === "opportunity").slice(0, 2).map(toOpportunity)

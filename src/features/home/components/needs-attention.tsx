@@ -44,7 +44,7 @@ export function NeedsAttention({ items, total }: { items: AttentionItem[]; total
       <SectionHeader
         id="needs-attention"
         emphasis
-        title="Needs attention"
+        title="Precisa de ação"
         meta={
           <span className="tabular-nums" aria-label={`${items.length} de ${total} itens que precisam de ação`}>
             {items.length} / {total}

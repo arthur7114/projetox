@@ -57,15 +57,15 @@ export function ProductDetailScreen() {
   )
   const promoting = product ? campaignsForProduct(product.id) : []
   useAskScreenContext(
-    "Commerce",
+    "Loja",
     product
       ? [
-          `Product: ${product.name} · ${product.sku}`,
+          `Produto: ${product.name} · ${product.sku}`,
           `Store: ${product.store} · GA4`,
           `Funil: ${fmt.int(product.funnel.sessions)} → ${fmt.int(product.funnel.addToCart)} → ${fmt.int(product.funnel.checkout)} → ${fmt.int(product.funnel.orders)}`,
           `${insights.length} insight${insights.length === 1 ? "" : "s"} ativo${insights.length === 1 ? "" : "s"}`,
         ]
-      : ["Product: não encontrado"]
+      : ["Produto: não encontrado"]
   )
 
   if (!product || !totals) {
@@ -82,10 +82,10 @@ export function ProductDetailScreen() {
 
   const f = product.funnel
   const steps: Step[] = [
-    { key: "sessions", label: "Sessions", value: f.sessions },
-    { key: "addToCart", label: "Add to cart", value: f.addToCart },
-    { key: "checkout", label: "Checkout", value: f.checkout },
-    { key: "orders", label: "Orders", value: f.orders },
+    { key: "sessions", label: "Sessões", value: f.sessions },
+    { key: "addToCart", label: "Carrinho", value: f.addToCart },
+    { key: "checkout", label: "Pagamento", value: f.checkout },
+    { key: "orders", label: "Pedidos", value: f.orders },
   ]
   const weakest = weakestStep(steps)
   const cvrVsStore = totals.cvr - storeCvr
@@ -94,7 +94,7 @@ export function ProductDetailScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Link to="/commerce" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">Commerce</Link>
+          <Link to="/commerce" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">Loja</Link>
           <ChevronRight aria-hidden className="size-3" />
           <span aria-current="page" className="text-foreground">{product.name}</span>
         </nav>
@@ -112,12 +112,12 @@ export function ProductDetailScreen() {
 
       <KpiStrip
         items={[
-          { id: "revenue", label: "Revenue", value: fmt.brl(totals.revenue), delta: deltas?.revenue?.delta ?? "—", deltaTone: deltas?.revenue?.tone ?? "neutral" },
-          { id: "units", label: "Units", value: fmt.int(totals.units), delta: deltas?.orders?.delta ?? "—", deltaTone: deltas?.orders?.tone ?? "neutral" },
-          { id: "orders", label: "Orders", value: fmt.int(totals.orders), delta: deltas?.orders?.delta ?? "—", deltaTone: deltas?.orders?.tone ?? "neutral" },
-          { id: "sessions", label: "Sessions", value: fmt.int(totals.sessions), delta: deltas?.sessions?.delta ?? "—", deltaTone: deltas?.sessions?.tone ?? "neutral" },
-          { id: "cvr", label: "CVR", value: fmt.pct(totals.cvr), delta: deltas?.cvr?.delta ?? "—", deltaTone: deltas?.cvr?.tone ?? "neutral" },
-          { id: "aov", label: "AOV", value: fmt.brl(totals.aov), delta: deltas?.aov?.delta ?? "—", deltaTone: deltas?.aov?.tone ?? "neutral" },
+          { id: "revenue", label: "Receita", value: fmt.brl(totals.revenue), delta: deltas?.revenue?.delta ?? "—", deltaTone: deltas?.revenue?.tone ?? "neutral" },
+          { id: "units", label: "Unidades", value: fmt.int(totals.units), delta: deltas?.orders?.delta ?? "—", deltaTone: deltas?.orders?.tone ?? "neutral" },
+          { id: "orders", label: "Pedidos", value: fmt.int(totals.orders), delta: deltas?.orders?.delta ?? "—", deltaTone: deltas?.orders?.tone ?? "neutral" },
+          { id: "sessions", label: "Sessões", value: fmt.int(totals.sessions), delta: deltas?.sessions?.delta ?? "—", deltaTone: deltas?.sessions?.tone ?? "neutral" },
+          { id: "cvr", label: "Taxa de conversão", value: fmt.pct(totals.cvr), delta: deltas?.cvr?.delta ?? "—", deltaTone: deltas?.cvr?.tone ?? "neutral" },
+          { id: "aov", label: "Ticket médio", value: fmt.brl(totals.aov), delta: deltas?.aov?.delta ?? "—", deltaTone: deltas?.aov?.tone ?? "neutral" },
         ]}
         note={{
           // A meta de CVR do mock é da loja: não vale como meta deste produto (mesma regra de 02.3).
@@ -173,13 +173,13 @@ export function ProductDetailScreen() {
                   <span className="font-medium">{c.name}</span> <span className="text-muted-foreground">· {c.platform}</span>
                 </span>
                 <span className="flex flex-wrap items-center gap-x-6 gap-y-1">
-                  <span className="text-muted-foreground tabular-nums">Spend <span className="text-foreground">{fmt.brl(c.spend)}</span></span>
-                  <span className="text-muted-foreground tabular-nums">Conversions <span className="text-foreground">{fmt.int(c.conversions)}</span></span>
+                  <span className="text-muted-foreground tabular-nums">Investimento <span className="text-foreground">{fmt.brl(c.spend)}</span></span>
+                  <span className="text-muted-foreground tabular-nums">Conversões <span className="text-foreground">{fmt.int(c.conversions)}</span></span>
                   <Link
                     to={`/performance/campaigns/${c.id}`}
                     className="inline-flex items-center gap-1 rounded-sm text-xs font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    Campaign Detail
+                    Abrir campanha
                     <ArrowRight aria-hidden className="size-3" />
                   </Link>
                 </span>
@@ -208,12 +208,12 @@ export function ProductDetailScreen() {
       <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Ações do produto">
         <Button variant="outline" size="sm" onClick={() => openAsk(true)}>
           <Sparkles data-icon="inline-start" />
-          Ask AI sobre este produto
+          Perguntar à IA sobre este produto
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
             <Waypoints data-icon="inline-start" />
-            Agent
+            Agente
             <ChevronDown data-icon="inline-end" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -228,7 +228,7 @@ export function ProductDetailScreen() {
         </DropdownMenu>
         <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>
           <FilePlus2 data-icon="inline-start" />
-          Report
+          Relatório
         </Button>
       </div>
     </div>

@@ -8,27 +8,27 @@ import { agents } from "@/mocks/agents"
 
 // Onde cada capacidade é invocada de verdade (PD-018): o Hub é índice, então essas entradas são links.
 const ENTRY_LINKS: Record<string, { label: string; to: string }> = {
-  "Campaign Detail": { label: "campanhas", to: "/performance" },
-  "Product Detail": { label: "produtos", to: "/commerce" },
-  "Insight Detail": { label: "insights", to: "/intelligence" },
-  Performance: { label: "Performance", to: "/performance" },
-  Goals: { label: "metas", to: "/goals" },
-  Library: { label: "Library", to: "/learn" },
-  "Settings › Connections": { label: "conexões", to: "/settings" },
+  "Detalhe da campanha": { label: "campanhas", to: "/performance" },
+  "Detalhe do produto": { label: "produtos", to: "/commerce" },
+  "Detalhe do achado": { label: "achados", to: "/intelligence" },
+  Desempenho: { label: "Desempenho", to: "/performance" },
+  Metas: { label: "metas", to: "/goals" },
+  Biblioteca: { label: "Biblioteca", to: "/learn" },
+  "Configurações › Conexões": { label: "conexões", to: "/settings" },
 }
 
 // 06 Agents Hub (screen-contracts.md › 06 · PD-005 · PD-018): acesso secundário; a entrada principal é contextual.
 // O trabalho do índice é devolver o usuário ao ponto do problema, por isso "usado em" são links reais.
 export function AgentsScreen() {
   const { runs: recentRuns } = useRuns()
-  useAskScreenContext("Agents", [`${agents.length} capacidades`, `${recentRuns.length} execuções recentes`])
+  useAskScreenContext("Agentes", [`${agents.length} capacidades`, `${recentRuns.length} execuções recentes`])
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Agents</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Agentes</h1>
         <p className="max-w-[60ch] text-sm text-muted-foreground">
           Capacidades que produzem análise e material a partir dos seus dados. Elas aparecem onde o problema está — em
-          campanhas, produtos e insights; aqui você vê todas e retoma execuções.
+          campanhas, produtos e achados; aqui você vê todas e retoma execuções.
         </p>
       </header>
 

@@ -34,7 +34,7 @@ export function CampaignTable({
     setSorting([{ id: sortBy, desc: sortBy !== "cpl" }])
   }, [sortBy])
 
-  const nameHeader = dimension === "platform" ? "Platform › Campaign" : "Campaign"
+  const nameHeader = dimension === "platform" ? "Plataforma › Campanha" : "Campanha"
 
   const columns = useMemo<ColumnDef<PerfRow>[]>(() => {
     const name: ColumnDef<PerfRow> = {
@@ -94,7 +94,7 @@ export function CampaignTable({
     }
     const platform: ColumnDef<PerfRow> = {
       id: "platform",
-      header: () => <span className="text-muted-foreground">Platform</span>,
+      header: () => <span className="text-muted-foreground">Plataforma</span>,
       cell: ({ row }) => <span className="text-muted-foreground">{row.original.kind === "platform" ? "" : row.original.platform}</span>,
     }
     const status: ColumnDef<PerfRow> = {

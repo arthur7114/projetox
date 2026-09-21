@@ -14,10 +14,10 @@ export function LearnScreen() {
   const done = courses.reduce((a, c) => a + c.done, 0), total = courses.reduce((a, c) => a + c.lessons, 0)
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-1"><h1 className="text-2xl font-semibold tracking-tight">Learn</h1><p className="text-sm text-muted-foreground">Academy · Library · {done}/{total} aulas concluídas · {assets.length} materiais</p></header>
+      <header className="flex flex-col gap-1"><h1 className="text-2xl font-semibold tracking-tight">Aprender</h1><p className="text-sm text-muted-foreground">Cursos · Biblioteca · {done}/{total} aulas concluídas · {assets.length} materiais</p></header>
       <Separator />
       <Tabs defaultValue="academy">
-        <TabsList><TabsTrigger value="academy">Academy</TabsTrigger><TabsTrigger value="library">Library</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="academy">Cursos</TabsTrigger><TabsTrigger value="library">Biblioteca</TabsTrigger></TabsList>
         <TabsContent value="academy" className="flex flex-col gap-6 pt-4">
           <section aria-labelledby="paths" className="flex flex-col gap-2">
             <h2 id="paths" className="text-sm font-medium text-muted-foreground">Trilhas</h2>

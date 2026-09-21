@@ -30,6 +30,10 @@ Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 
 ---
 
+> **Interface em pt-BR (PD-023).** Os títulos de seção aqui (`SCREEN 01 Home`) são identificador
+> do contrato e seguem estáveis; o que o usuário lê na tela usa o glossário de PD-023 (Início ·
+> Desempenho · Loja · Inteligência · Agentes · Metas · Relatórios · Aprender · Configurações).
+
 ## SCREEN 01 Home · PD-001 · PD-011 · PD-014
 
 Purpose: em < 30 s: como estou vs metas, o que precisa de atenção, o que mudou, onde há oportunidade.

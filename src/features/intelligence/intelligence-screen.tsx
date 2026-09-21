@@ -142,7 +142,7 @@ export function IntelligenceScreen() {
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
   const reset = () => setParams(new URLSearchParams(), { replace: true })
 
-  useAskScreenContext("Intelligence", [
+  useAskScreenContext("Inteligência", [
     `${openItems.length} itens abertos · ${actionOpen} precisam de ação · ${high} de severidade alta · ${opps} oportunidades`,
     `Filtros: ${domains.length === DOMAINS.length ? "todos os domínios" : domains.join(" · ")} · ${STATUS_OPTIONS.find((s) => s.value === statusFilter)?.label}`,
   ])
@@ -151,7 +151,7 @@ export function IntelligenceScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Intelligence</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Inteligência</h1>
           <p className="text-sm text-muted-foreground tabular-nums" data-slot="summary">
             <span className="font-medium text-foreground">{actionOpen} precisam de ação</span> · {openItems.length} abertos · {high} {high === 1 ? "alta" : "altas"} · {opps} {opps === 1 ? "oportunidade" : "oportunidades"}
             {filtersOn && <span> · exibindo {visible.length} com os filtros atuais</span>}

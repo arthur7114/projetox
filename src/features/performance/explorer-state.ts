@@ -25,7 +25,7 @@ export const PRESETS: Record<PresetId, { label: string; apply: (s: ExplorerState
   },
   "por-campanha": {
     label: "Por campanha",
-    apply: (s) => ({ ...s, metrics: [...METRICS], dimension: "campaign", platforms: [...PLATFORMS], statuses: ["Active", "Learning"], attentionOnly: false, viz: "bar", chartMetric: "spend", sortBy: "spend" }),
+    apply: (s) => ({ ...s, metrics: [...METRICS], dimension: "campaign", platforms: [...PLATFORMS], statuses: ["Ativa", "Em aprendizado"], attentionOnly: false, viz: "bar", chartMetric: "spend", sortBy: "spend" }),
   },
   eficiencia: {
     label: "Eficiência",
@@ -53,5 +53,5 @@ export function customize(s: ExplorerState, patch: Partial<ExplorerState>): Expl
   return next
 }
 
-export const DIMENSION_LABEL: Record<Dimension, string> = { campaign: "Campaign", platform: "Platform" }
-export const VIZ_LABEL: Record<Viz, string> = { line: "Line", bar: "Bar" }
+export const DIMENSION_LABEL: Record<Dimension, string> = { campaign: "Campanha", platform: "Plataforma" }
+export const VIZ_LABEL: Record<Viz, string> = { line: "Linha", bar: "Barra" }

@@ -75,8 +75,8 @@ export function CommerceScreen() {
     ...(s.statuses.length < STATUSES.length ? [s.statuses.join(" · ") || "sem status"] : []),
   ]
   const isEmpty = filtered.length === 0
-  useAskScreenContext("Commerce", [
-    `Dimension: ${COMMERCE_DIMENSION_LABEL[s.dimension]}`,
+  useAskScreenContext("Loja", [
+    `Dimensão: ${COMMERCE_DIMENSION_LABEL[s.dimension]}`,
     `Store: ${store.name} · ${store.connections.join(" · ")}`,
     `Metrics: ${s.metrics.map((m) => commerceMetricMeta[m].label).join(" · ")}`,
     ...(activeFilters ? [`Filter: ${filterParts.join(" · ")}`] : []),
@@ -88,21 +88,21 @@ export function CommerceScreen() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Commerce</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Loja</h1>
             <p className="text-sm text-muted-foreground">
               {store.name} · {store.connections.join(" · ")} · dados até {period.dataUntil}
             </p>
           </div>
-          <ExplorerSubNav label="Commerce">
+          <ExplorerSubNav label="Loja">
             <NavLink to="/commerce" end className="rounded-md bg-background px-2.5 py-1 font-medium shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              Explorer
+              Explorador
             </NavLink>
-            <ExplorerSubNavPending>Products</ExplorerSubNavPending>
+            <ExplorerSubNavPending>Produtos</ExplorerSubNavPending>
           </ExplorerSubNav>
         </div>
         <ExplorerToolbarShell
           presetControl={
-            <ExplorerControl label="Preset" value={s.preset === "custom" ? "Personalizado" : PRESETS[s.preset].label}>
+            <ExplorerControl label="Visão" value={s.preset === "custom" ? "Personalizado" : PRESETS[s.preset].label}>
               <DropdownMenuRadioGroup value={s.preset} onValueChange={(v) => setS((cur) => apply(v as PresetId, cur))}>
                 {(Object.keys(PRESETS) as PresetId[]).map((id) => (
                   <DropdownMenuRadioItem key={id} value={id} closeOnClick>
@@ -157,7 +157,7 @@ export function CommerceScreen() {
               ))}
             </DropdownMenuGroup>
           </ExplorerControl>
-          <ExplorerControl label="Gráfico" value={s.viz === "line" ? "Line" : "Bar"}>
+          <ExplorerControl label="Gráfico" value={s.viz === "line" ? "Linha" : "Barra"}>
             <DropdownMenuRadioGroup value={s.viz} onValueChange={(v) => change({ viz: v as "line" | "bar" })}>
               <DropdownMenuRadioItem value="line" closeOnClick>Line</DropdownMenuRadioItem>
               <DropdownMenuRadioItem value="bar" closeOnClick>Bar</DropdownMenuRadioItem>
@@ -182,7 +182,7 @@ export function CommerceScreen() {
         <>
           {/* Contexto da loja que não reage a filtro: fica fora da faixa e diz isso. */}
           <p className="text-xs text-muted-foreground">
-            Da loja toda: New {Math.round(store.newCustomers * 100)}% / Returning {100 - Math.round(store.newCustomers * 100)}% · Refunds{" "}
+            Da loja toda: novos {Math.round(store.newCustomers * 100)}% / recorrentes {100 - Math.round(store.newCustomers * 100)}% · devoluções{" "}
             {store.refundRate.toFixed(1).replace(".", ",")}%
           </p>
           <CommerceChart

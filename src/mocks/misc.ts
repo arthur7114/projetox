@@ -36,22 +36,22 @@ const media = aggregate(campaigns)
 const store = aggregateProducts(products)
 
 export const goals: Goal[] = [
-  { id: "g1", metric: "Revenue", kpi: "revenue", scope: { label: "Company · Loja Acme", to: "/commerce" }, higherIsBetter: true, cumulative: true, unit: "brl", target: 200_000, current: store.revenue, period: "Set 2026", source: "Shopify" },
-  { id: "g2", metric: "ROAS", kpi: "roas", scope: { label: "Company · todas as plataformas", to: "/performance" }, higherIsBetter: true, cumulative: false, unit: "x", target: 4.0, current: media.roas, period: "Set 2026", source: "Meta · Google" },
-  { id: "g3", metric: "CPL", kpi: "cpl", scope: { label: "Company", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: media.cpl, period: "Set 2026", source: "Meta · Google" },
+  { id: "g1", metric: "Receita", kpi: "revenue", scope: { label: "Empresa · Loja Acme", to: "/commerce" }, higherIsBetter: true, cumulative: true, unit: "brl", target: 200_000, current: store.revenue, period: "Set 2026", source: "Shopify" },
+  { id: "g2", metric: "ROAS", kpi: "roas", scope: { label: "Empresa · todas as plataformas", to: "/performance" }, higherIsBetter: true, cumulative: false, unit: "x", target: 4.0, current: media.roas, period: "Set 2026", source: "Meta · Google" },
+  { id: "g3", metric: "CPL", kpi: "cpl", scope: { label: "Empresa", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: media.cpl, period: "Set 2026", source: "Meta · Google" },
   { id: "g4", metric: "CPL", scope: { label: "Meta Ads", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: platform("Meta Ads").cpl, period: "Set 2026", source: "Meta Ads" },
   { id: "g5", metric: "CPL", scope: { label: "Google Ads", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: platform("Google Ads").cpl, period: "Set 2026", source: "Google Ads" },
-  { id: "g6", metric: "CVR", kpi: "cvr", scope: { label: "Loja Acme", to: "/commerce" }, higherIsBetter: true, cumulative: false, unit: "pct", target: 2.0, current: store.cvr, period: "Set 2026", source: "GA4 · Shopify" },
-  { id: "g7", metric: "Spend (budget)", kpi: "spend", scope: { label: "Company", to: "/performance" }, higherIsBetter: false, cumulative: true, unit: "brl", target: 45_000, current: media.spend, period: "Set 2026", source: "Meta · Google" },
+  { id: "g6", metric: "Taxa de conversão", kpi: "cvr", scope: { label: "Loja Acme", to: "/commerce" }, higherIsBetter: true, cumulative: false, unit: "pct", target: 2.0, current: store.cvr, period: "Set 2026", source: "GA4 · Shopify" },
+  { id: "g7", metric: "Orçamento", kpi: "spend", scope: { label: "Empresa", to: "/performance" }, higherIsBetter: false, cumulative: true, unit: "brl", target: 45_000, current: media.spend, period: "Set 2026", source: "Meta · Google" },
   // Meta sem dado da fonte (estado exigido pelo contrato 07): Nuvemshop está desconectada.
-  { id: "g8", metric: "Revenue", scope: { label: "Loja Nuvemshop" }, higherIsBetter: true, cumulative: true, unit: "brl", target: 20_000, current: null, period: "Set 2026", source: "Nuvemshop" },
+  { id: "g8", metric: "Receita", scope: { label: "Loja Nuvemshop" }, higherIsBetter: true, cumulative: true, unit: "brl", target: 20_000, current: null, period: "Set 2026", source: "Nuvemshop" },
 ]
 
 export type GoalRule = {
   id: string
   /** Nome em pt-BR, igual ao que o Insight Detail imprime como handle de auditoria. */
   name: string
-  family: "Goal" | "Delta" | "Budget" | "Commerce" | "Qualidade"
+  family: "Meta" | "Variação" | "Orçamento" | "Loja" | "Qualidade"
   enabled: boolean
   /** Regra desligada pelo produto, não pelo usuário (Q3 suprime C6 — detection-rules.md). */
   suppressedBy?: string
@@ -59,50 +59,50 @@ export type GoalRule = {
 
 // Um vocabulário só: os nomes são os de `detection-rules.md`, em português, como no Insight Detail.
 export const goalRules: GoalRule[] = [
-  { id: "G1", name: "Métrica de resultado abaixo da meta", family: "Goal", enabled: true },
-  { id: "G2", name: "Métrica de custo acima da meta máxima", family: "Goal", enabled: true },
-  { id: "G3", name: "Meta atingida ou no ritmo", family: "Goal", enabled: true },
-  { id: "D1", name: "Queda em métrica de resultado", family: "Delta", enabled: true },
-  { id: "D2", name: "Alta em métrica de custo", family: "Delta", enabled: true },
-  { id: "D3", name: "Variação positiva", family: "Delta", enabled: true },
-  { id: "B1", name: "Ritmo de gasto acima do previsto", family: "Budget", enabled: true },
-  { id: "B2", name: "Ritmo de gasto abaixo do previsto", family: "Budget", enabled: true },
-  { id: "C1", name: "Mudança em receita ou pedidos", family: "Commerce", enabled: true },
-  { id: "C2", name: "Queda de CVR com tráfego estável", family: "Commerce", enabled: true },
-  { id: "C3", name: "Produto em crescimento", family: "Commerce", enabled: true },
-  { id: "C4", name: "Produto em queda", family: "Commerce", enabled: true },
-  { id: "C5", name: "Muito tráfego, pouca conversão", family: "Commerce", enabled: true },
-  { id: "C6", name: "Mídia promovendo produto em queda", family: "Commerce", enabled: true, suppressedBy: "Q3" },
+  { id: "G1", name: "Métrica de resultado abaixo da meta", family: "Meta", enabled: true },
+  { id: "G2", name: "Métrica de custo acima da meta máxima", family: "Meta", enabled: true },
+  { id: "G3", name: "Meta atingida ou no ritmo", family: "Meta", enabled: true },
+  { id: "D1", name: "Queda em métrica de resultado", family: "Variação", enabled: true },
+  { id: "D2", name: "Alta em métrica de custo", family: "Variação", enabled: true },
+  { id: "D3", name: "Variação positiva", family: "Variação", enabled: true },
+  { id: "B1", name: "Ritmo de gasto acima do previsto", family: "Orçamento", enabled: true },
+  { id: "B2", name: "Ritmo de gasto abaixo do previsto", family: "Orçamento", enabled: true },
+  { id: "C1", name: "Mudança em receita ou pedidos", family: "Loja", enabled: true },
+  { id: "C2", name: "Queda de CVR com tráfego estável", family: "Loja", enabled: true },
+  { id: "C3", name: "Produto em crescimento", family: "Loja", enabled: true },
+  { id: "C4", name: "Produto em queda", family: "Loja", enabled: true },
+  { id: "C5", name: "Muito tráfego, pouca conversão", family: "Loja", enabled: true },
+  { id: "C6", name: "Mídia promovendo produto em queda", family: "Loja", enabled: true, suppressedBy: "Q3" },
   { id: "Q1", name: "Fonte desatualizada", family: "Qualidade", enabled: true },
   { id: "Q2", name: "Erro de sync ou autorização", family: "Qualidade", enabled: true },
-  { id: "Q3", name: "Tracking ou histórico insuficiente", family: "Qualidade", enabled: true },
+  { id: "Q3", name: "Rastreamento ou histórico insuficiente", family: "Qualidade", enabled: true },
 ]
 
 export type Report = { id: string; name: string; scope: string; sections: string[]; schedule: string; recipients: string; lastRun: string; format: string }
 export const reports: Report[] = [
-  { id: "r1", name: "Executivo semanal", scope: "Company · Set 01–30 vs anterior", sections: ["Resumo", "KPIs", "What changed", "Needs attention", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@acme.com · growth@acme.com", lastRun: "16 Set", format: "Web · PDF · e-mail" },
+  { id: "r1", name: "Executivo semanal", scope: "Empresa · Set 01–30 vs anterior", sections: ["Resumo", "KPIs", "O que mudou", "Precisa de ação", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@acme.com · growth@acme.com", lastRun: "16 Set", format: "Web · PDF · e-mail" },
   { id: "r2", name: "Mídia · Meta + Google", scope: "Growth · mensal", sections: ["Spend", "Conversions", "CPL", "ROAS", "Campanhas"], schedule: "Dia 1 · 09:00", recipients: "midia@acme.com", lastRun: "01 Set", format: "PDF · link" },
-  { id: "r3", name: "Loja · produtos", scope: "Commerce · semanal", sections: ["Revenue", "Orders", "Top produtos", "Funil"], schedule: "Sexta 18:00", recipients: "ecommerce@acme.com", lastRun: "12 Set", format: "Web · e-mail" },
+  { id: "r3", name: "Loja · produtos", scope: "Loja · semanal", sections: ["Receita", "Pedidos", "Principais produtos", "Funil"], schedule: "Sexta 18:00", recipients: "ecommerce@acme.com", lastRun: "12 Set", format: "Web · e-mail" },
 ]
 export type ReportRun = { id: string; reportId: string; when: string; format: string; by: string; note: string }
 export const reportRuns: ReportRun[] = [
-  { id: "run1", reportId: "r1", when: "16 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "CPL acima da meta destacado em Needs attention" },
+  { id: "run1", reportId: "r1", when: "16 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "CPL acima da meta destacado em Precisa de ação" },
   { id: "run2", reportId: "r3", when: "12 Set · 18:00", format: "Web · e-mail", by: "agenda", note: "Produto Z com CVR -40% no funil" },
   { id: "run3", reportId: "r1", when: "09 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "Receita +9% vs semana anterior" },
   { id: "run4", reportId: "r3", when: "05 Set · 18:00", format: "Web · e-mail", by: "agenda", note: "Produto W em alta: sessões +30%" },
   { id: "run5", reportId: "r2", when: "01 Set · 09:00", format: "PDF · link", by: "agenda", note: "Fechamento de agosto · ROAS 4,1x" },
-  { id: "run6", reportId: "r1", when: "28 Ago · 14:12", format: "Web", by: "manual · Arthur", note: "Gerado a partir do Campaign Detail (Campanha X)" },
+  { id: "run6", reportId: "r1", when: "28 Ago · 14:12", format: "Web", by: "manual · Arthur", note: "Gerado a partir do detalhe da Campanha X" },
 ]
-export const REPORT_SECTIONS = ["Resumo executivo", "KPIs vs meta", "What changed", "Needs attention", "Campanhas", "Produtos", "Funil", "Recomendações", "Próximas ações"]
+export const REPORT_SECTIONS = ["Resumo executivo", "KPIs vs meta", "O que mudou", "Precisa de ação", "Campanhas", "Produtos", "Funil", "Recomendações", "Próximas ações"]
 
 export type Course = { id: string; title: string; path: string; lessons: number; done: number; duration: string; level: string }
 export const paths = ["Fundamentos de Growth", "Mídia paga que converte", "E-commerce: da visita ao pedido", "IA aplicada à gestão"]
 export const courses: Course[] = [
-  { id: "c1", title: "Métricas que importam: ROAS, CPL, CVR", path: "Fundamentos de Growth", lessons: 6, done: 6, duration: "1h10", level: "Básico" },
+  { id: "c1", title: "Métricas que importam: ROAS, CPL, CVR", path: "Fundamentos de mídia", lessons: 6, done: 6, duration: "1h10", level: "Básico" },
   { id: "c2", title: "Estrutura de campanhas no Meta Ads", path: "Mídia paga que converte", lessons: 8, done: 5, duration: "2h", level: "Intermediário" },
   { id: "c3", title: "Diagnóstico de CPL alto", path: "Mídia paga que converte", lessons: 5, done: 0, duration: "50min", level: "Intermediário" },
   { id: "c4", title: "Funil de e-commerce e checkout", path: "E-commerce: da visita ao pedido", lessons: 7, done: 2, duration: "1h30", level: "Básico" },
-  { id: "c5", title: "Tracking e UTMs sem dor", path: "Fundamentos de Growth", lessons: 4, done: 0, duration: "40min", level: "Básico" },
+  { id: "c5", title: "Rastreamento e UTMs sem dor", path: "Fundamentos de mídia", lessons: 4, done: 0, duration: "40min", level: "Básico" },
   { id: "c6", title: "Como ler uma recomendação de IA", path: "IA aplicada à gestão", lessons: 3, done: 3, duration: "30min", level: "Básico" },
 ]
 export type Asset = { id: string; title: string; category: string; format: string; downloads: number; relatedCourse?: string; agent?: string }
@@ -111,19 +111,19 @@ export const assets: Asset[] = [
   { id: "a2", title: "Matriz de campanhas", category: "Planejamento", format: "XLSX", downloads: 204, relatedCourse: "c2", agent: "media-plan" },
   { id: "a3", title: "Checklist de landing page", category: "Conversão", format: "PDF", downloads: 528, relatedCourse: "c4", agent: "landing" },
   { id: "a4", title: "Templates de copy para anúncios", category: "Comunicação", format: "DOCX", downloads: 761, agent: "content" },
-  { id: "a5", title: "Convenção de UTM", category: "Tracking", format: "Sheet", downloads: 189, relatedCourse: "c5", agent: "tracking" },
+  { id: "a5", title: "Convenção de UTM", category: "Rastreamento", format: "Planilha", downloads: 189, relatedCourse: "c5", agent: "tracking" },
   { id: "a6", title: "Calendário comercial 2026", category: "Planejamento", format: "PDF", downloads: 402 },
 ]
 
-export type Connection = { id: string; name: string; domain: "Growth" | "Commerce"; account: string; status: "Active" | "Syncing" | "AuthorizationRequired" | "Error" | "Disconnected"; lastSync: string }
+export type Connection = { id: string; name: string; domain: "Mídia" | "Loja"; account: string; status: "Ativa" | "Sincronizando" | "Autorização expirada" | "Erro" | "Desconectada"; lastSync: string }
 export const connections: Connection[] = [
-  { id: "meta", name: "Meta Ads", domain: "Growth", account: "Acme Meta · 1123", status: "Active", lastSync: "há 12 min" },
-  { id: "google", name: "Google Ads", domain: "Growth", account: "Acme Google · 884-221", status: "Active", lastSync: "há 25 min" },
-  { id: "ga4", name: "GA4", domain: "Growth", account: "acme.com.br · 3 fluxos", status: "Active", lastSync: "há 40 min" },
-  { id: "shopify", name: "Shopify", domain: "Commerce", account: "loja principal", status: "Active", lastSync: "há 5 min" },
-  { id: "nuvemshop", name: "Nuvemshop", domain: "Commerce", account: "—", status: "Disconnected", lastSync: "—" },
+  { id: "meta", name: "Meta Ads", domain: "Mídia", account: "Acme Meta · 1123", status: "Ativa", lastSync: "há 12 min" },
+  { id: "google", name: "Google Ads", domain: "Mídia", account: "Acme Google · 884-221", status: "Ativa", lastSync: "há 25 min" },
+  { id: "ga4", name: "GA4", domain: "Mídia", account: "acme.com.br · 3 fluxos", status: "Ativa", lastSync: "há 40 min" },
+  { id: "shopify", name: "Shopify", domain: "Loja", account: "loja principal", status: "Ativa", lastSync: "há 5 min" },
+  { id: "nuvemshop", name: "Nuvemshop", domain: "Loja", account: "—", status: "Desconectada", lastSync: "—" },
 ]
 export const companyContext = { name: "Acme", segment: "Vestuário · D2C", model: "E-commerce próprio + marketplace", audience: "Mulheres 25–44, capitais", objectives: ["Crescer receita com ROAS ≥ 4,0x", "Reduzir CPL para R$ 45", "CVR da loja ≥ 2,0%"], channels: ["Meta Ads", "Google Ads", "E-mail", "WhatsApp"], offers: "Frete grátis acima de R$ 200 · Coleção Primavera" }
-export const users = [{ name: "Arthur Brito", role: "Owner", email: "arthur@acme.com" }, { name: "Marina Souza", role: "Admin", email: "marina@acme.com" }, { name: "Agência Norte", role: "Member", email: "ops@agencianorte.com" }, { name: "Diretoria", role: "Viewer", email: "board@acme.com" }]
+export const users = [{ name: "Arthur Brito", role: "Proprietário", email: "arthur@acme.com" }, { name: "Marina Souza", role: "Administrador", email: "marina@acme.com" }, { name: "Agência Norte", role: "Membro", email: "ops@agencianorte.com" }, { name: "Diretoria", role: "Leitor", email: "board@acme.com" }]
 export const notifications = [{ label: "Alertas de alta severidade", inApp: true, email: true }, { label: "Insights e oportunidades", inApp: true, email: false }, { label: "Reports prontos", inApp: true, email: true }, { label: "Sync / conexão com erro", inApp: true, email: true }]
 export const externalAI = { enabled: true, tools: ["get_metrics", "get_campaigns", "get_goals", "get_products", "get_insights"], clients: ["ChatGPT (MCP)", "Claude (MCP)"], lastAccess: "hoje 08:41 · Claude · get_insights" }

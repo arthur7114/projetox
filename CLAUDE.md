@@ -24,7 +24,7 @@ Fase atual: **fundação de frontend** (shell + rotas vazias). Telas contratadas
 - Não repetir contexto já conhecido. Não explicar conceitos básicos sem pedido.
 - Decisão → direto ao ponto. Máximo 3–5 opções por vez.
 - Perguntas de produto em formato A/B/C. Agrupar dúvidas relacionadas em uma única rodada.
-- Português. Termos de produto em inglês quando já são o nome da coisa (Home, Performance, Intelligence, Ask Your Data, Agents, Goals).
+- Português, inclusive na interface (PD-023): nenhum texto visível fica em inglês. Exceção só para marca de terceiro (Meta Ads · Google Ads · GA4 · Shopify), a marca do produto (Growth Co.) e sigla que é o nome da coisa no mercado (ROAS · CPL · CPM · CTR · UTM · SKU). Glossário em `decisions.md` › PD-023.
 
 ## Comunicação visual
 

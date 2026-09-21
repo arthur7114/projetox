@@ -10,17 +10,17 @@ import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { companyContext, connections as seed, externalAI, notifications as notifSeed, users } from "@/mocks/misc"
 
-const TABS = [["workspace", "Workspace"], ["connections", "Connections"], ["context", "Company Context"], ["users", "Users & Roles"], ["notifications", "Notifications"], ["external", "External AI"], ["billing", "Billing"]] as const
+const TABS = [["workspace", "Espaço de trabalho"], ["connections", "Conexões"], ["context", "Contexto da empresa"], ["users", "Usuários e papéis"], ["notifications", "Notificações"], ["external", "IA externa"], ["billing", "Plano"]] as const
 
 // 12 Settings (screen-contracts.md › 12): baixa profundidade, seções como tabs.
 export function SettingsScreen() {
   const [tab, setTab] = useState<string>("connections")
   const [conns, setConns] = useState(seed)
   const [notifs, setNotifs] = useState(notifSeed)
-  useAskScreenContext("Settings", [`Seção: ${TABS.find((t) => t[0] === tab)?.[1] ?? tab}`])
+  useAskScreenContext("Configurações", [`Seção: ${TABS.find((t) => t[0] === tab)?.[1] ?? tab}`])
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex items-baseline justify-between gap-4"><div className="flex flex-col gap-1"><h1 className="text-2xl font-semibold tracking-tight">Settings</h1><p className="text-sm text-muted-foreground">Workspace Acme · 1 company · 4 usuários · plano Growth</p></div><Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/onboarding" />}>Refazer onboarding</Button></header>
+      <header className="flex items-baseline justify-between gap-4"><div className="flex flex-col gap-1"><h1 className="text-2xl font-semibold tracking-tight">Configurações</h1><p className="text-sm text-muted-foreground">Espaço de trabalho Acme · 1 empresa · 4 usuários · plano Growth Co.</p></div><Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/onboarding" />}>Refazer onboarding</Button></header>
       <Separator />
       <Tabs value={tab} onValueChange={(v) => setTab(String(v))}>
         <TabsList className="h-auto flex-wrap">{TABS.map(([v, l]) => <TabsTrigger key={v} value={v}>{l}</TabsTrigger>)}</TabsList>
@@ -31,8 +31,8 @@ export function SettingsScreen() {
               <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] items-center gap-6 py-2.5">
                 <span><span className="font-medium">{c.name}</span> <span className="text-xs text-muted-foreground">· {c.domain}</span></span>
                 <span className="text-xs text-muted-foreground">{c.account} · sync {c.lastSync}</span>
-                <Badge variant={c.status === "Active" ? "outline" : c.status === "Disconnected" ? "secondary" : "destructive"} className="font-normal">{c.status}</Badge>
-                {c.status === "Active" ? <Button variant="ghost" size="xs" onClick={() => setConns((cs) => cs.map((x) => (x.id === c.id ? { ...x, status: "Disconnected", lastSync: "—" } : x)))}>Revogar</Button> : <Button variant="outline" size="xs" onClick={() => setConns((cs) => cs.map((x) => (x.id === c.id ? { ...x, status: "Active", account: x.account === "—" ? "loja secundária" : x.account, lastSync: "agora" } : x)))}>Conectar</Button>}
+                <Badge variant={c.status === "Ativa" ? "outline" : c.status === "Desconectada" ? "secondary" : "destructive"} className="font-normal">{c.status}</Badge>
+                {c.status === "Ativa" ? <Button variant="ghost" size="xs" onClick={() => setConns((cs) => cs.map((x) => (x.id === c.id ? { ...x, status: "Desconectada", lastSync: "—" } : x)))}>Revogar</Button> : <Button variant="outline" size="xs" onClick={() => setConns((cs) => cs.map((x) => (x.id === c.id ? { ...x, status: "Ativa", account: x.account === "—" ? "loja secundária" : x.account, lastSync: "agora" } : x)))}>Conectar</Button>}
               </li>
             ))}
           </ul>

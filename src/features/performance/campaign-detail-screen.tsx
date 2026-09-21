@@ -29,8 +29,8 @@ export function CampaignDetailScreen() {
   useAskScreenContext(
     "Performance",
     campaign
-      ? [`Campaign: ${campaign.name}`, `Platform: ${campaign.platform}`, "Metrics: CPL · ROAS · Spend · Conversions", `${insights.length} insight${insights.length === 1 ? "" : "s"} ativo${insights.length === 1 ? "" : "s"}`]
-      : ["Campaign: não encontrada"]
+      ? [`Campanha: ${campaign.name}`, `Plataforma: ${campaign.platform}`, "Métricas: CPL · ROAS · Investimento · Conversões", `${insights.length} insight${insights.length === 1 ? "" : "s"} ativo${insights.length === 1 ? "" : "s"}`]
+      : ["Campanha: não encontrada"]
   )
 
   if (!campaign || !totals) {
@@ -38,7 +38,7 @@ export function CampaignDetailScreen() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">Campanha não encontrada</h1>
         <p className="text-sm text-muted-foreground">
-          Nenhuma campanha com id <span className="font-mono">{campaignId}</span>. <Link to="/performance" className="font-medium underline">Voltar ao Explorer</Link>
+          Nenhuma campanha com id <span className="font-mono">{campaignId}</span>. <Link to="/performance" className="font-medium underline">Voltar a Desempenho</Link>
         </p>
       </div>
     )

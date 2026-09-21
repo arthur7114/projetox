@@ -92,7 +92,7 @@ export function GoalsScreen() {
     below: rows.filter((r) => r.status === "below").length,
     nodata: rows.filter((r) => r.status === "nodata").length,
   }
-  useAskScreenContext("Goals", [`${goals.length} metas · ${counts.below + counts.risk} fora da meta`])
+  useAskScreenContext("Metas", [`${goals.length} metas · ${counts.below + counts.risk} fora da meta`])
 
   useEffect(() => {
     if (!lastChange) return
@@ -103,11 +103,11 @@ export function GoalsScreen() {
   const metricOf = (m: string): { unit: GoalUnit; higherIsBetter: boolean; cumulative: boolean } =>
     m === "ROAS"
       ? { unit: "x", higherIsBetter: true, cumulative: false }
-      : m === "CVR"
+      : m === "Taxa de conversão"
         ? { unit: "pct", higherIsBetter: true, cumulative: false }
-        : m === "Revenue"
+        : m === "Receita"
           ? { unit: "brl", higherIsBetter: true, cumulative: true }
-          : { unit: "brl", higherIsBetter: false, cumulative: m === "Spend (budget)" }
+          : { unit: "brl", higherIsBetter: false, cumulative: m === "Orçamento" }
   const targetNumber = Number(draft.target.replace(/\./g, "").replace(",", "."))
   const valid = !!draft.metric && !!draft.scope && Number.isFinite(targetNumber) && targetNumber > 0
 
@@ -123,7 +123,7 @@ export function GoalsScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Metas</h1>
           <p className="text-sm text-muted-foreground tabular-nums">
             {goals.length} metas · {counts.ok} no alvo · {counts.risk} em risco · {counts.below} fora
             {counts.nodata > 0 && ` · ${counts.nodata} sem dado`} · {period.label} · dados até {period.dataUntil}
@@ -268,7 +268,7 @@ export function GoalsScreen() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Nova meta</DialogTitle>
-            <DialogDescription>Metas alimentam Home, Explorer, Intelligence e Reports.</DialogDescription>
+            <DialogDescription>Metas alimentam Início, Desempenho, Inteligência e Relatórios.</DialogDescription>
           </DialogHeader>
           <form
             id="nova-meta"
@@ -286,7 +286,7 @@ export function GoalsScreen() {
                 <SelectValue placeholder="Selecionar métrica" />
               </SelectTrigger>
               <SelectContent>
-                {["Revenue", "ROAS", "CPL", "CVR", "Spend (budget)"].map((m) => (
+                {["Receita", "ROAS", "CPL", "Taxa de conversão", "Orçamento"].map((m) => (
                   <SelectItem key={m} value={m}>
                     {m}
                   </SelectItem>
@@ -301,7 +301,7 @@ export function GoalsScreen() {
                 <SelectValue placeholder="Selecionar escopo" />
               </SelectTrigger>
               <SelectContent>
-                {["Company", "Meta Ads", "Google Ads", "Loja Acme"].map((s) => (
+                {["Empresa", "Meta Ads", "Google Ads", "Loja Acme"].map((s) => (
                   <SelectItem key={s} value={s}>
                     {s}
                   </SelectItem>
@@ -316,7 +316,7 @@ export function GoalsScreen() {
               value={draft.target}
               onChange={(e) => setDraft({ ...draft, target: e.target.value })}
               inputMode="decimal"
-              placeholder={draft.metric === "ROAS" ? "4,5" : draft.metric === "CVR" ? "2,5" : "45000"}
+              placeholder={draft.metric === "ROAS" ? "4,5" : draft.metric === "Taxa de conversão" ? "2,5" : "45000"}
             />
             <span />
             <span className="text-xs text-muted-foreground">

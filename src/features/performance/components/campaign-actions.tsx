@@ -22,12 +22,12 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
     <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Ações da campanha">
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         <Sparkles data-icon="inline-start" />
-        Ask AI sobre esta campanha
+        Perguntar à IA sobre esta campanha
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
           <Waypoints data-icon="inline-start" />
-          Agent
+          Agente
           <ChevronDown data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
@@ -43,7 +43,7 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
       </DropdownMenu>
       <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>
         <FilePlus2 data-icon="inline-start" />
-        Report
+        Relatório
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Mais ações" />}>
@@ -53,7 +53,7 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
           <DropdownMenuGroup>
             <DropdownMenuLabel>Ações assistidas</DropdownMenuLabel>
             <DropdownMenuItem disabled>Ajustar budget</DropdownMenuItem>
-            <DropdownMenuItem disabled>{campaign.status === "Paused" ? "Retomar campanha" : "Pausar campanha"}</DropdownMenuItem>
+            <DropdownMenuItem disabled>{campaign.status === "Pausada" ? "Retomar campanha" : "Pausar campanha"}</DropdownMenuItem>
             <p className="max-w-56 px-2 py-1.5 text-xs text-muted-foreground">Disponível quando as ações conectadas forem habilitadas.</p>
           </DropdownMenuGroup>
         </DropdownMenuContent>

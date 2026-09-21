@@ -12,7 +12,7 @@ export function IntelligenceRail({ items, emptyLabel = "esta campanha", id = "en
   return (
     <aside aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div className="flex items-baseline justify-between">
-        <h2 id={id} className="font-sans text-sm font-medium text-muted-foreground">Intelligence</h2>
+        <h2 id={id} className="font-sans text-sm font-medium text-muted-foreground">Inteligência</h2>
         <span className="text-xs text-muted-foreground tabular-nums">{items.length}</span>
       </div>
       {items.length === 0 ? (
@@ -35,7 +35,7 @@ export function IntelligenceRail({ items, emptyLabel = "esta campanha", id = "en
                   {it.hipotese && <EvidenceLine layer="hipotese" compact>{it.hipotese}</EvidenceLine>}
                 </div>
                 <span className="inline-flex items-center gap-1 pl-6 text-xs font-medium group-hover:underline">
-                  Ver insight
+                  Ver achado
                   <ArrowRight aria-hidden className="size-3" />
                 </span>
               </Link>

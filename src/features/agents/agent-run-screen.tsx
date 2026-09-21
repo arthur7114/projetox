@@ -63,10 +63,10 @@ function AgentRunInner() {
   const [saved, setSaved] = useState(false)
   const [refine, setRefine] = useState("")
   useAskScreenContext(
-    "Agents",
+    "Agentes",
     agent
-      ? [`Agent: ${agent.name}`, ...(values[entityKey] ? [`${entityInput?.entity === "campaign" ? "Campaign" : "Product"}: ${values[entityKey]}`] : []), ...(values.goal ? [`Objetivo: ${values.goal}`] : [])]
-      : ["Agent: não encontrado"]
+      ? [`Agente: ${agent.name}`, ...(values[entityKey] ? [`${entityInput?.entity === "campaign" ? "Campanha" : "Produto"}: ${values[entityKey]}`] : []), ...(values.goal ? [`Objetivo: ${values.goal}`] : [])]
+      : ["Agente: não encontrado"]
   )
 
   if (!agent)
@@ -143,7 +143,7 @@ function AgentRunInner() {
       <header className="flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
           <Link to="/agents" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            Agents
+            Agentes
           </Link>
           <ChevronRight aria-hidden className="size-3" />
           <span aria-current="page" className="text-foreground">
@@ -160,7 +160,7 @@ function AgentRunInner() {
 
       {/* Status da execução e confirmação de gravação: sem isto o resultado chegava em silêncio. */}
       <p aria-live="polite" className="sr-only">
-        {status ?? (lastSaved && saved ? lastSaved : output ? `Output pronto · ${output.sections.length} seções` : "")}
+        {status ?? (lastSaved && saved ? lastSaved : output ? `Resultado pronto · ${output.sections.length} seções` : "")}
       </p>
 
       {/* O split acompanha a largura útil, que muda com a sidebar e com o painel do Ask AI. */}
@@ -168,11 +168,11 @@ function AgentRunInner() {
         <div className="grid grid-cols-1 gap-8 @4xl:grid-cols-12 @4xl:gap-10">
           <section aria-labelledby="inputs" className="flex min-w-0 flex-col gap-4 @4xl:col-span-4">
             <h2 id="inputs" className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-              Inputs
+              Dados de entrada
             </h2>
             <div className="flex flex-col gap-1.5">
               <span className="text-xs text-muted-foreground">
-                Contexto da company ·{" "}
+                Contexto da empresa ·{" "}
                 <Link to="/settings" className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   editar
                 </Link>
@@ -239,13 +239,13 @@ function AgentRunInner() {
           <section aria-labelledby="output" className="flex min-h-64 min-w-0 flex-col gap-4 @4xl:col-span-8">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
               <h2 id="output" ref={outputRef} tabIndex={-1} className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase outline-none">
-                Output · gerado por IA a partir das fontes
+                Resultado · gerado por IA a partir das fontes
               </h2>
               {output && <span className="text-xs text-muted-foreground">fontes: {output.sources}</span>}
             </div>
             {!output && !status && (
               <p className="rounded-xl bg-muted/40 px-5 py-8 text-center text-sm text-muted-foreground">
-                O output aparece aqui: evidência primeiro, depois {agent.outputSections.join(" · ").toLowerCase()}.
+                O resultado aparece aqui: evidência primeiro, depois {agent.outputSections.join(" · ").toLowerCase()}.
               </p>
             )}
             {status && (
@@ -308,7 +308,7 @@ function AgentRunInner() {
                   </Button>
                   <Button size="sm" variant="ghost" onClick={() => navigate("/reports")}>
                     <FilePlus2 data-icon="inline-start" />
-                    Report
+                    Relatório
                   </Button>
                   {entityTo && (
                     <Link to={entityTo} className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring">

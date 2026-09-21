@@ -507,6 +507,65 @@ brand.md (novo) · information-architecture.md (sidebar/header) · README.md (no
 
 ---
 
+## PD-023 — Interface 100% em português
+
+Status: Accepted · Date: 2026-09-21
+
+Decision:
+Nenhum texto visível da interface fica em inglês. Isso inclui navegação, títulos de módulo,
+rótulos de métrica, estados, botões, vazios, mensagens e microcópia.
+
+Substitui a regra anterior de `CLAUDE.md` ("termos de produto em inglês quando já são o nome da
+coisa"). O inglês era a exceção; passa a não existir.
+
+Glossário (fonte única — qualquer tela nova segue isto):
+
+```
+NAVEGAÇÃO
+Home          → Início          Goals     → Metas
+Performance   → Desempenho      Reports   → Relatórios
+Commerce      → Loja            Learn     → Aprender
+Intelligence  → Inteligência    Settings  → Configurações
+Agents        → Agentes         Ask AI    → Perguntar à IA
+
+MÉTRICAS
+Revenue     → Receita        Conversions → Conversões
+Orders      → Pedidos        CVR         → Taxa de conversão
+Sessions    → Sessões        AOV         → Ticket médio
+Spend       → Investimento   Budget      → Orçamento
+
+ESTRUTURA DE MÍDIA (PD-015 — nomenclatura da plataforma, agora no pt-BR dela)
+Campaign → Campanha   Ad Set → Conjunto de anúncios   Ad Group → Grupo de anúncios   Ad → Anúncio
+
+ESTADOS
+Active → Ativa   Paused → Pausada   Learning → Em aprendizado   Disconnected → Desconectada
+
+DOMÍNIOS (PD-006)           OUTROS
+Growth   → Mídia            Company        → Empresa
+Commerce → Loja             insight        → achado
+                            Needs attention → Precisa de ação
+                            What changed    → O que mudou
+```
+
+Ficam como estão, por não serem tradução e sim nome próprio:
+- marcas de terceiros: Meta Ads · Google Ads · GA4 · Shopify · Nuvemshop · WhatsApp
+- a marca do produto: Growth Co. (PD-022)
+- siglas que são o nome da coisa no mercado brasileiro de mídia: ROAS · CPL · CPM · CTR · UTM · SKU
+
+Rotas (`/performance`, `/goals`) seguem em inglês: são identificador técnico, não interface, e
+trocá-las quebraria links já publicados. Reavaliar só se o usuário pedir URL em português.
+
+Why:
+Decisão explícita do usuário (2026-09-21). O produto é para o mercado brasileiro; interface
+bilíngue cobra do usuário um vocabulário que não é o dele e contradiz o princípio de termos
+inequívocos (PD-014).
+
+Impacts:
+CLAUDE.md (§ Comunicação) · information-architecture.md · screen-contracts.md (todos os contratos) ·
+PRODUCT.md · DESIGN.md · todas as telas implementadas
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

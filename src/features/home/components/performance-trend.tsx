@@ -8,8 +8,8 @@ import type { TrendPoint } from "@/mocks/seed"
 // Revenue = série atual (cobalto) · Spend = série extra (aqua) · meta = navy pontilhado.
 // Slate tracejado fica reservado para "período anterior" (DESIGN.md), por isso não aparece aqui.
 const config = {
-  revenue: { label: "Revenue", color: "var(--chart-5)" },
-  spend: { label: "Spend", color: "var(--chart-3)" },
+  revenue: { label: "Receita", color: "var(--chart-5)" },
+  spend: { label: "Investimento", color: "var(--chart-3)" },
 } satisfies ChartConfig
 
 function niceCeil(v: number) {
@@ -17,24 +17,24 @@ function niceCeil(v: number) {
   return Math.ceil(v / step) * step
 }
 
-// Revenue × Spend acumulados no mês, um eixo (R$), linha de meta de revenue.
+// Receita × Investimento acumulados no mês, um eixo (R$), linha de meta de revenue.
 export function PerformanceTrend({ points, goal, dataUntil }: { points: TrendPoint[]; goal: number; dataUntil: string }) {
   const last = points[points.length - 1]
   const max = niceCeil(Math.max(goal, last.revenue) * 1.15)
   const ticks = Array.from({ length: 6 }, (_, i) => (max / 5) * i)
   const pace = Math.round((last.revenue / goal) * 100)
-  const description = `Revenue acumulado ${fmt.brl(last.revenue)} (${pace}% da meta ${fmt.brl(goal)}) e Spend acumulado ${fmt.brl(last.spend)} até ${dataUntil}.`
+  const description = `Receita acumulada ${fmt.brl(last.revenue)} (${pace}% da meta ${fmt.brl(goal)}) e investimento acumulado ${fmt.brl(last.spend)} até ${dataUntil}.`
   return (
     <section aria-labelledby="trend" className="flex flex-col gap-3">
-      <SectionHeader id="trend" title="Revenue × Spend" meta={<span>acumulado · dados até {dataUntil}</span>} />
+      <SectionHeader id="trend" title="Receita × Investimento" meta={<span>acumulado · dados até {dataUntil}</span>} />
       <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <span aria-hidden className="h-0.5 w-4 rounded-full bg-[var(--chart-5)]" />
-          Revenue <span className="font-medium text-foreground tabular-nums">{fmt.brl(last.revenue)}</span>
+          Receita <span className="font-medium text-foreground tabular-nums">{fmt.brl(last.revenue)}</span>
         </span>
         <span className="flex items-center gap-1.5">
           <span aria-hidden className="h-0.5 w-4 rounded-full bg-[var(--chart-3)]" />
-          Spend <span className="font-medium text-foreground tabular-nums">{fmt.brl(last.spend)}</span>
+          Investimento <span className="font-medium text-foreground tabular-nums">{fmt.brl(last.spend)}</span>
         </span>
         <span className="ml-auto flex items-center gap-1.5">
           <span aria-hidden className="w-4 border-t border-dotted border-[var(--chart-1)]" />
@@ -46,7 +46,7 @@ export function PerformanceTrend({ points, goal, dataUntil }: { points: TrendPoi
         config={config}
         className="h-56 w-full [&_.recharts-surface:focus-visible]:rounded-md [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-ring"
       >
-        <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title="Revenue × Spend acumulados no mês" desc={description}>
+        <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title="Receita × Investimento acumulados no mês" desc={description}>
           <CartesianGrid vertical={false} strokeDasharray="3 3" />
           <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} interval={5} tickFormatter={(v: string) => v.slice(0, 2)} />
           <YAxis tickLine={false} axisLine={false} width={44} domain={[0, max]} ticks={ticks} tickFormatter={fmt.compact} />
