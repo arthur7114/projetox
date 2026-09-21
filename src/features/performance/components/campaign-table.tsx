@@ -143,6 +143,7 @@ export function CampaignTable({
   })
 
   const sticky = "sticky left-0 z-10 bg-background"
+  const stickyFoot = "sticky left-0 z-10 bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]"
 
   return (
     <div className="border-t">
@@ -182,7 +183,7 @@ export function CampaignTable({
         </TableBody>
         <TableFooter>
           <TableRow className="bg-transparent hover:bg-transparent">
-            <TableCell className={cn("px-3 py-2.5 text-xs text-muted-foreground", sticky)}>
+            <TableCell className={cn("px-3 py-2.5 text-xs text-muted-foreground", stickyFoot)}>
               Total · {campaignCount} {campaignCount === 1 ? "campanha" : "campanhas"}
             </TableCell>
             <TableCell />

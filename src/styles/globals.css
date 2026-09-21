@@ -157,3 +157,9 @@
     caret-color: var(--brand-cobalt);
   }
 }
+/* Recharts: a superfície é focável (accessibility layer). Foco visível com o mesmo anel do app. */
+.recharts-surface:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: calc(var(--radius) * 0.6);
+}

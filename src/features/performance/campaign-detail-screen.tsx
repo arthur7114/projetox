@@ -10,7 +10,7 @@ import { IntelligenceRail } from "@/features/performance/components/intelligence
 import { LevelsTable } from "@/features/performance/components/levels-table"
 import { MetricStrip } from "@/features/performance/components/metric-strip"
 import { RelatedProducts } from "@/features/performance/components/related-products"
-import { METRICS, aggregate, campaignDeltas, dailySeries, findCampaign, period, type MetricKey } from "@/mocks/performance"
+import { METRICS, aggregate, campaignDeltas, dailySeries, deltasFromSeries, findCampaign, period, type MetricKey } from "@/mocks/performance"
 
 const CHART_METRICS: MetricKey[] = ["cpl", "spend", "conversions", "roas"]
 
@@ -23,6 +23,8 @@ export function CampaignDetailScreen() {
   const totals = useMemo(() => (campaign ? aggregate([campaign]) : undefined), [campaign])
   const points = useMemo(() => (campaign ? dailySeries([campaign]) : []), [campaign])
   const insights = campaign?.insights ?? []
+  // Δ do período anterior vem da série da campanha; campanhas sem deltas próprios não herdam mais os da conta.
+  const deltas = useMemo(() => (campaign ? (deltasFromSeries(points) ?? campaignDeltas(campaign)) : undefined), [campaign, points])
 
   useAskScreenContext(
     "Performance",
@@ -46,12 +48,12 @@ export function CampaignDetailScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <CampaignHeader campaign={campaign} />
       <Separator />
-      <MetricStrip metrics={METRICS} totals={totals} deltas={campaignDeltas(campaign)} />
-      <div className="grid grid-cols-12 gap-10">
-        <div className="col-span-8">
-          <ExplorerChart points={points} metric={metric} viz="line" metrics={CHART_METRICS} onMetric={setMetric} periodLabel={period.label} />
+      <MetricStrip metrics={METRICS} totals={totals} deltas={deltas} scope="campaign" />
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 lg:col-span-8">
+          <ExplorerChart points={points} metric={metric} viz="line" metrics={CHART_METRICS} onMetric={setMetric} periodLabel={period.label} goalLabel="meta da conta" />
         </div>
-        <div className="col-span-4">
+        <div className="min-w-0 lg:col-span-4">
           <IntelligenceRail items={insights} />
         </div>
       </div>

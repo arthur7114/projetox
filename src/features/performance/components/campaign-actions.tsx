@@ -24,7 +24,7 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
         Ask AI sobre esta campanha
       </Button>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="outline" size="sm" aria-label="Agent" />}>
+        <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
           <Bot data-icon="inline-start" />
           Agent
           <ChevronDown data-icon="inline-end" />
@@ -39,15 +39,15 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
         Report
       </Button>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="More" />}>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Mais ações" />}>
           <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-56">
           <DropdownMenuGroup>
-            <DropdownMenuLabel>Assisted actions</DropdownMenuLabel>
-            <DropdownMenuItem disabled>Adjust budget</DropdownMenuItem>
-            <DropdownMenuItem disabled>{campaign.status === "Paused" ? "Resume campaign" : "Pause campaign"}</DropdownMenuItem>
-            <p className="px-2 py-1.5 text-xs text-muted-foreground">Available when connected actions are enabled.</p>
+            <DropdownMenuLabel>Ações assistidas</DropdownMenuLabel>
+            <DropdownMenuItem disabled>Ajustar budget</DropdownMenuItem>
+            <DropdownMenuItem disabled>{campaign.status === "Paused" ? "Retomar campanha" : "Pausar campanha"}</DropdownMenuItem>
+            <p className="max-w-56 px-2 py-1.5 text-xs text-muted-foreground">Disponível quando as ações conectadas forem habilitadas.</p>
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>

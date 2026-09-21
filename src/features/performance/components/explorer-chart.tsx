@@ -45,14 +45,14 @@ const FOCUS = "[&_.recharts-surface:focus-visible]:rounded-md [&_.recharts-surfa
 // Uma superfície de chart: métrica selecionada, atual (sólida) × anterior (tracejada) × meta (pontilhada).
 // Seletor de métrica = botões de alternância (aria-pressed), não tabs: não há tabpanel separado.
 export function ExplorerChart({
-  points, metric, viz, onMetric, metrics, periodLabel,
-}: { points: DayPoint[]; metric: MetricKey; viz: Viz; metrics: MetricKey[]; onMetric: (m: MetricKey) => void; periodLabel: string }) {
+  points, metric, viz, onMetric, metrics, periodLabel, goalLabel = "meta",
+}: { points: DayPoint[]; metric: MetricKey; viz: Viz; metrics: MetricKey[]; onMetric: (m: MetricKey) => void; periodLabel: string; goalLabel?: string }) {
   const rows: Row[] = points.map((p) => ({ day: p.day, current: metricFromDay(p, metric, "current"), previous: metricFromDay(p, metric, "previous") }))
   const goal = metricMeta[metric].goal
   const last = rows[rows.length - 1]
-  const title = `${metricMeta[metric].label} por dia · atual × anterior${goal !== undefined ? " × meta" : ""}`
+  const title = `${metricMeta[metric].label} por dia · atual × anterior${goal !== undefined ? ` × ${goalLabel}` : ""}`
   const desc = last
-    ? `${metricMeta[metric].label} em ${last.day}: ${formatMetric(metric, last.current)} (atual) vs ${formatMetric(metric, last.previous)} (período anterior)${goal !== undefined ? `; meta ${formatMetric(metric, goal)}` : ""}.`
+    ? `${metricMeta[metric].label} em ${last.day}: ${formatMetric(metric, last.current)} (atual) vs ${formatMetric(metric, last.previous)} (período anterior)${goal !== undefined ? `; ${goalLabel} ${formatMetric(metric, goal)}` : ""}.`
     : "Sem dados para o período."
   const common = { data: rows, margin: { top: 8, right: 8, left: 0, bottom: 0 }, title, desc }
   const xAxis = <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} interval={2} tickFormatter={(v: string) => v.slice(0, 2)} />
@@ -64,7 +64,7 @@ export function ExplorerChart({
     viz === "line" && ratio ? [(min) => Math.max(0, nice(min * 0.9, false)), (max) => nice(max * 1.08, true)] : [0, (max) => nice(max * 1.15, true)]
   const yAxis = <YAxis tickLine={false} axisLine={false} width={44} domain={domain} tickCount={5} allowDecimals={metric === "roas"} tickFormatter={axisFormatter(metric)} />
   const meta = goal !== undefined && (
-    <ReferenceLine y={goal} stroke="var(--chart-1)" strokeDasharray="2 4" label={{ value: "meta", position: "insideTopLeft", fontSize: 11, fill: "var(--chart-1)" }} />
+    <ReferenceLine y={goal} stroke="var(--chart-1)" strokeDasharray="2 4" label={{ value: goalLabel, position: "insideTopLeft", fontSize: 11, fill: "var(--chart-1)" }} />
   )
   const tooltip = <ChartTooltip cursor={{ strokeDasharray: "3 3" }} content={<TooltipBody metric={metric} goal={goal} />} />
 
@@ -90,7 +90,7 @@ export function ExplorerChart({
         </div>
         <span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4 rounded-full bg-[var(--chart-5)]" />atual · {periodLabel}</span>
         <span className="flex items-center gap-1.5"><span aria-hidden className="w-4 border-t border-dashed border-[var(--chart-2)]" />período anterior</span>
-        {goal !== undefined && <span className="flex items-center gap-1.5"><span aria-hidden className="w-4 border-t border-dotted border-[var(--chart-1)]" />meta {formatMetric(metric, goal)}</span>}
+        {goal !== undefined && <span className="flex items-center gap-1.5"><span aria-hidden className="w-4 border-t border-dotted border-[var(--chart-1)]" />{goalLabel} {formatMetric(metric, goal)}</span>}
       </div>
       <p className="sr-only">{desc}</p>
       <ChartContainer config={config} className={cn("h-60 w-full", FOCUS)}>

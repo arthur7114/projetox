@@ -26,7 +26,7 @@ export function ProductDetailScreen() {
   const [metric, setMetric] = useState<CommerceMetric>("sessions")
   const totals = useMemo(() => (product ? aggregateProducts([product]) : undefined), [product])
   const days = useMemo(() => (product ? commerceSeries([product]) : []), [product])
-  const insights = useMemo(() => intel.filter((i) => product && i.entity.to === `/commerce/products/${product.id}` && i.status === "open").map((i) => ({ id: i.id, title: i.title, since: i.since, dado: i.evidence.dado, interpretacao: i.evidence.interpretacao, hipotese: i.evidence.hipotese })), [product])
+  const insights = useMemo(() => intel.filter((i) => product && i.entity.to === `/commerce/products/${product.id}` && i.status === "open").map((i) => ({ id: i.id, severity: i.severity, title: i.title, since: i.since, dado: i.evidence.dado, interpretacao: i.evidence.interpretacao, hipotese: i.evidence.hipotese })), [product])
   const promoting = product ? campaignsForProduct(product.id) : []
   useAskScreenContext("Commerce", product ? [`Product: ${product.name} · ${product.sku}`, `Store: Shopify · GA4`, `Funil: ${fmt.int(product.funnel.sessions)} → ${fmt.int(product.funnel.addToCart)} → ${fmt.int(product.funnel.checkout)} → ${fmt.int(product.funnel.orders)}`, `${insights.length} insight${insights.length === 1 ? "" : "s"} ativo${insights.length === 1 ? "" : "s"}`] : ["Product: não encontrado"])
 

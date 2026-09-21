@@ -12,7 +12,7 @@ const toneClass: Record<KpiTone, string> = {
 }
 const goalDot: Record<GoalStatus, string> = {
   "on-track": "bg-emerald-600",
-  "at-risk": "bg-amber-500",
+  "at-risk": "bg-amber-600",
   below: "bg-destructive",
 }
 const goalText: Record<GoalStatus, string> = {
@@ -29,14 +29,16 @@ export type KpiCellProps = {
   goal?: { label: string; status: GoalStatus }
   /** Quando presente, label + valor + Δ viram link (stretched) para o módulo. */
   to?: string
-  /** KPI sem meta oferece "definir meta" → Goals (contrato 01). Só quando `to` existe. */
+  /** KPI sem meta oferece "definir meta" → Goals (contrato 01). `false` esconde o link. */
   goalsTo?: string | false
+  /** Sem meta e sem link: não escreve nada (a tela resolve a meta em outro lugar). */
+  hideEmptyGoal?: boolean
   size?: "md" | "lg"
 }
 
 // Célula de KPI compartilhada (Home · Performance): label, valor, Δ e meta como secundários.
 // Em container estreito (@max-md) o valor cai para 20px para não sobrepor a célula vizinha.
-export function KpiCell({ label, value, delta, deltaTone, goal, to, goalsTo = "/goals", size = "lg" }: KpiCellProps) {
+export function KpiCell({ label, value, delta, deltaTone, goal, to, goalsTo = "/goals", hideEmptyGoal = false, size = "lg" }: KpiCellProps) {
   const goalStatus = goal ? goalText[goal.status] : "sem meta"
   const a11y = `${label} ${value}, ${delta}, ${goal ? `${goal.label}, ${goalStatus}` : goalStatus}`
   const main = (
@@ -49,12 +51,13 @@ export function KpiCell({ label, value, delta, deltaTone, goal, to, goalsTo = "/
     <span className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground" title={goalStatus}>
       <span aria-hidden className={cn("size-1.5 rounded-full", goalDot[goal.status])} />
       {goal.label}
+      <span className="sr-only"> ({goalStatus})</span>
     </span>
-  ) : to && goalsTo ? (
+  ) : goalsTo ? (
     <Link to={goalsTo} className="relative z-10 rounded-sm text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
       definir meta
     </Link>
-  ) : (
+  ) : hideEmptyGoal ? null : (
     <span className="text-muted-foreground">sem meta</span>
   )
   const deltaRow = (
