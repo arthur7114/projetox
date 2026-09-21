@@ -49,18 +49,21 @@ function ContextSelect({
 
 // Header comum a toda tela (PD-012): Company ▾ · Período ▾ · comparação ▾ … [Ask AI].
 // Seleções vivem no AskContextProvider (visuais, sem persistência) para o Ask AI refletir o período escolhido.
-// Abaixo de md a Comparação sai do header (continua no Ask AI); Ask AI nunca sai da tela.
+// A Comparação sai por **container query**, não por viewport: a largura útil depende da sidebar e do
+// painel do Ask AI, então a 768px (onde a sidebar vira rail de 256px) a régua de viewport mostrava um
+// controle que não cabia e a página inteira rolava 39px na horizontal (critique 07 · 2026-09-21).
+// Ask AI nunca sai da tela.
 export function AppHeader() {
   const { open, setOpen, header, setHeader } = useAskContext()
 
   return (
-    <header className="flex h-14 min-w-0 shrink-0 items-center gap-2 border-b px-4">
+    <header className="@container flex h-14 min-w-0 shrink-0 items-center gap-2 border-b px-4">
       <SidebarTrigger />
       <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
       <ContextSelect label="Company" value={header.company} options={[company.name]} onChange={(v) => setHeader({ company: v })} />
       <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
       <ContextSelect label="Período" value={header.period} options={PERIODS} onChange={(v) => setHeader({ period: v })} />
-      <ContextSelect label="Comparação" value={header.comparison} options={COMPARISONS} onChange={(v) => setHeader({ comparison: v })} className="max-md:hidden" />
+      <ContextSelect label="Comparação" value={header.comparison} options={COMPARISONS} onChange={(v) => setHeader({ comparison: v })} className="@max-xl:hidden" />
       <div className="ml-auto shrink-0">
         <Button variant={open ? "secondary" : "outline"} size="sm" onClick={() => setOpen(!open)} aria-pressed={open} aria-label="Ask AI">
           <Sparkles data-icon="inline-start" className="text-brand-cobalt" />

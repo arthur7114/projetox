@@ -16,6 +16,8 @@ export type TriageValue = {
   lastChange: TriageChange | null
   undoLast: () => void
   clearLastChange: () => void
+  /** Itens cuja regra de detecção está ativa em Goals (PD-020): desligar a regra tira o item do feed. */
+  allItems: IntelligenceItem[]
   /** Itens abertos segundo a triagem atual (a Home consome isto). */
   openItems: IntelligenceItem[]
   /** Decisões registradas por item (Action Preview, ignorar, snooze, resolver). */

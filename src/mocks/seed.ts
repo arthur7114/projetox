@@ -1,7 +1,9 @@
 // Seed da company Acme para o protótipo navegável. Números e itens são fictícios
 // e seguem os PROVISIONAL DEFAULTS de docs/product/detection-rules.md.
 
+import { effectiveTarget, goalStatus } from "@/lib/goal-status"
 import { items as intelligence, type IntelligenceItem, type Severity } from "@/mocks/intelligence"
+import { goals, PERIOD_ELAPSED } from "@/mocks/misc"
 
 export type Domain = "commerce" | "growth"
 
@@ -68,13 +70,24 @@ export const summaryFor = (needsAction: number) =>
     ? "Receita cresce e ROAS está na meta. Nada precisa de atenção hoje."
     : `Receita cresce e ROAS está na meta. ${needsAction} ${needsAction === 1 ? "ponto precisa" : "pontos precisam"} de atenção hoje; CPL segue acima da meta.`
 
+/** Rótulo e status da meta vêm de Goals: uma meta, um status, na Home e em /goals. */
+function kpiGoal(id: string): Kpi["goal"] {
+  const g = goals.find((x) => x.kpi === id)
+  if (!g || g.current === null) return undefined
+  const unit = (v: number) => (g.unit === "brl" ? `R$ ${Math.round(v).toLocaleString("pt-BR")}` : g.unit === "x" ? `${v.toFixed(1).replace(".", ",")}x` : `${v.toFixed(1).replace(".", ",")}%`)
+  return {
+    label: `${g.metric === "Spend (budget)" ? "budget" : "meta"} ${unit(g.target)}`,
+    status: goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter),
+  }
+}
+
 export const kpis: Kpi[] = [
-  { id: "revenue", domain: "commerce", label: "Revenue", value: "R$ 180.000", delta: "+12%", deltaTone: "good", goal: { label: "meta R$ 200.000", status: "on-track" }, to: "/commerce" },
+  { id: "revenue", domain: "commerce", label: "Revenue", value: "R$ 180.000", delta: "+12%", deltaTone: "good", goal: kpiGoal("revenue"), to: "/commerce" },
   { id: "orders", domain: "commerce", label: "Orders", value: "1.240", delta: "+9%", deltaTone: "good", to: "/commerce" },
-  { id: "cvr", domain: "commerce", label: "CVR", value: "2,1%", delta: "+0,1pp", deltaTone: "good", to: "/commerce" },
-  { id: "spend", domain: "growth", label: "Spend", value: "R$ 42.000", delta: "+8%", deltaTone: "neutral", goal: { label: "budget R$ 45.000", status: "on-track" }, to: "/performance" },
-  { id: "roas", domain: "growth", label: "ROAS", value: "4,3x", delta: "+6%", deltaTone: "good", goal: { label: "meta 4,0x", status: "on-track" }, to: "/performance" },
-  { id: "cpl", domain: "growth", label: "CPL", value: "R$ 50", delta: "-3%", deltaTone: "good", goal: { label: "meta R$ 45", status: "below" }, to: "/performance" },
+  { id: "cvr", domain: "commerce", label: "CVR", value: "2,1%", delta: "+0,1pp", deltaTone: "good", goal: kpiGoal("cvr"), to: "/commerce" },
+  { id: "spend", domain: "growth", label: "Spend", value: "R$ 42.000", delta: "+8%", deltaTone: "neutral", goal: kpiGoal("spend"), to: "/performance" },
+  { id: "roas", domain: "growth", label: "ROAS", value: "4,3x", delta: "+6%", deltaTone: "good", goal: kpiGoal("roas"), to: "/performance" },
+  { id: "cpl", domain: "growth", label: "CPL", value: "R$ 50", delta: "-3%", deltaTone: "good", goal: kpiGoal("cpl"), to: "/performance" },
 ]
 
 const openItems = intelligence.filter((i) => i.status === "open")

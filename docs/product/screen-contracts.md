@@ -339,6 +339,7 @@ Decision log
 - 2026-09-19 — Action Preview = Dialog (shadcn) com estado atual · proposta editável (budget) ou fixa (pause) · impacto estimado · Confirmar registra no histórico ("registrado, sem execução na plataforma"). Ignorar / Snooze 7d / Resolver mudam status local e registram no histórico.
 - 2026-09-21 — Critique Impeccable (19/40) → correções: (a) **o registro passa a durar**: decisões (Action Preview, ignorar, snooze, resolver) vivem na fila de triagem compartilhada, não em estado da tela — confirmar, navegar e voltar não apaga mais a linha, e confirmar leva o item a "Visto"; (b) **a copy do diálogo dizia o oposto da verdade** ("Nada muda na plataforma sem a sua confirmação" — com a confirmação também não muda): passa a "Esta ação **não é enviada ao {fonte}**. Confirmar registra a decisão no histórico do item", e o botão vira **"Registrar decisão"**; (c) **autoria das camadas** (PD-008 estava satisfeito espacialmente e falhava semanticamente): "Evidência · dado medido · interpretação e hipótese por IA", "Recomendação · IA, apoiada na evidência acima" e, no diálogo, "projeção da IA sobre o histórico, não um resultado medido"; (d) desfazer + `aria-live` como no Feed; (e) ações divididas em duas linhas — sobre o insight e **Triagem**, esta com "Ajustar meta ou regra" → Goals (ação secundária que o contrato pedia e não existia) e "+ Report"; (f) campo da proposta com `inputMode` numérico, validação e reset ao reabrir (Cancelar guardava o valor editado); diálogo declara `aria-modal`; (g) "Snoozed 7d" vira "Adiado 7d"; alvos de 32px; anel de foco no link da entidade e no "Voltar ao Feed".
 - 2026-09-21 — **Severidade sai da regra citada.** O seed marcava CPL +21% como alta, mas G2 só classifica alta a partir de 30% acima da meta (o item está +29%); G1 idem para o ROAS (gap 15% < 20%); C2 é sempre alta e o Produto Z estava como média. As três foram alinhadas às regras de `detection-rules.md` e o texto da regra passou a pt-BR — é a linha de auditoria da tela, a que mais precisa ser lida. A frase executiva da Home deixa de ter o número fixo e passa a derivar da fila (`summaryFor`).
+- 2026-09-21 — O feed passa a respeitar o on/off de regra de Goals (PD-020): item cuja regra está desligada não aparece aqui nem na Home. Antes o switch em Goals não tinha efeito observável.
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
@@ -519,6 +520,12 @@ States: sem metas (CTA) · meta sem dado da fonte.
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): progresso em barra fina + %, status como ponto colorido, regras listadas por id da `detection-rules.md`; thresholds não editáveis (PD-020).
+- 2026-09-21 — Critique 07. Goals passa a ser o **registro único de metas**: `current` de cada meta é derivado do mesmo seed que Home, Performance e Commerce consomem (antes o CPL de Meta Ads era R$ 50, que é o CPL da company, e o de Google era R$ 42, que não existia em nenhum seed). Status e progresso saem de `src/lib/goal-status.ts`, usado também pelas faixas de KPI — antes a Home dizia "on-track" e Goals "at-risk" para o mesmo budget.
+- 2026-09-21 — **Métrica cumulativa é lida por ritmo.** Revenue e budget acumulam no período; comparar com o alvo cheio no dia 19 de 30 chamaria de "abaixo" uma receita adiantada. O status dessas metas usa o alvo proporcional ao período decorrido (mesma leitura das regras G1/B1/B2); a barra continua mostrando o alvo cheio. Métrica de taxa (ROAS · CPL · CVR) compara direto.
+- 2026-09-21 — **Rótulo por direção da métrica** (PD-014): custo usa "dentro do teto / no limite / acima do teto"; resultado usa "no alvo / quase no alvo / abaixo da meta"; cumulativa usa a variante de ritmo. "CPL abaixo" com valor maior que o alvo dizia o oposto do fato.
+- 2026-09-21 — **O on/off de regra passou a valer** (PD-020): regra desligada deixa de produzir item em Intelligence e na Home, via o mesmo provider das metas. Antes o switch era decorativo e o estado morria ao trocar de rota.
+- 2026-09-21 — **"Suprimida pelo produto" ≠ "desligada por você"**: Q3 suprime C6 (`detection-rules.md`), e a tela mostrava os dois casos como o mesmo switch cinza. A regra suprimida segue ligada e exibe o motivo. D3 volta a ligada: o produto exibe um item aberto gerado por ela.
+- 2026-09-21 — Estado **"meta sem dado da fonte"** implementado (Nuvemshop desconectada), com link para Connections. Nova meta vira `<form>` com Select de métrica/escopo e alvo numérico validado; antes criava linha vazia classificada "em risco" sem dado nenhum. Abaixo de `sm` a tabela vira blocos: as 7 colunas escondiam todos os números atrás de um scroller sem afordância.
 
 ---
 
@@ -588,6 +595,7 @@ States: conexão com erro / autorização expirada · plano no limite.
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): 12.1–12.4 e Billing como tabs de uma rota `/settings` (sem sub-rotas nesta fase).
+- 2026-09-21 — Corrigido junto com a critique 07: as 7 abas estouravam a página na horizontal em 390–820px (TabsList `w-fit` de 675px) → abas quebram em linhas; o switch próprio foi trocado pelo primitive `switch` do shadcn (CLAUDE.md), e o Button que renderiza `<Link>` declara `nativeButton={false}`, o que elimina o erro de console do Base UI.
 
 ---
 

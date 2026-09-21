@@ -1,20 +1,81 @@
 // Seeds de baixa profundidade (mock): Goals · Reports · Learn · Settings · Onboarding.
 
-export type Goal = { id: string; metric: string; scope: string; target: string; current: string; progress: number; period: string; status: "on-track" | "at-risk" | "below"; source: string }
+import { aggregateProducts, products } from "@/mocks/commerce"
+import { aggregate, campaigns, type Platform } from "@/mocks/performance"
+
+/** 19 de 30 dias decorridos (`period.dataUntil` em seed.ts): metas cumulativas são lidas por ritmo. */
+export const PERIOD_ELAPSED = 19 / 30
+
+export type GoalUnit = "brl" | "x" | "pct"
+export type GoalScope = { label: string; to?: string }
+
+/**
+ * Meta do produto. `current` é **derivado do mesmo seed que as outras telas consomem** — antes
+ * disso o CPL de Meta Ads aparecia como R$ 50 (o CPL da company) e o de Google como R$ 42, que não
+ * existia em lugar nenhum (critique 07 · 2026-09-21). `null` = a fonte não tem dado para o escopo.
+ */
+export type Goal = {
+  id: string
+  metric: string
+  scope: GoalScope
+  /** Em métrica de custo (CPL · budget) atingir a meta é ficar abaixo dela. */
+  higherIsBetter: boolean
+  /** Acumula ao longo do período (Revenue · budget) → status por ritmo, não pelo alvo cheio. */
+  cumulative: boolean
+  /** KPI da Home que esta meta governa: uma meta, um status, nas duas telas. */
+  kpi?: string
+  unit: GoalUnit
+  target: number
+  current: number | null
+  period: string
+  source: string
+}
+
+const platform = (name: Platform) => aggregate(campaigns.filter((c) => c.platform === name))
+const media = aggregate(campaigns)
+const store = aggregateProducts(products)
+
 export const goals: Goal[] = [
-  { id: "g1", metric: "Revenue", scope: "Company · Loja Acme", target: "R$ 200.000", current: "R$ 180.000", progress: 90, period: "Set 2026", status: "on-track", source: "Shopify" },
-  { id: "g2", metric: "ROAS", scope: "Company · todas as plataformas", target: "4,0x", current: "4,3x", progress: 108, period: "Set 2026", status: "on-track", source: "Meta · Google" },
-  { id: "g3", metric: "CPL", scope: "Meta Ads", target: "R$ 45", current: "R$ 50", progress: 89, period: "Set 2026", status: "below", source: "Meta Ads" },
-  { id: "g4", metric: "CPL", scope: "Google Ads", target: "R$ 45", current: "R$ 42", progress: 107, period: "Set 2026", status: "on-track", source: "Google Ads" },
-  { id: "g5", metric: "CVR", scope: "Loja Acme", target: "2,0%", current: "2,1%", progress: 105, period: "Set 2026", status: "on-track", source: "GA4 · Shopify" },
-  { id: "g6", metric: "Spend (budget)", scope: "Company", target: "R$ 45.000", current: "R$ 42.000", progress: 93, period: "Set 2026", status: "at-risk", source: "Meta · Google" },
+  { id: "g1", metric: "Revenue", kpi: "revenue", scope: { label: "Company · Loja Acme", to: "/commerce" }, higherIsBetter: true, cumulative: true, unit: "brl", target: 200_000, current: store.revenue, period: "Set 2026", source: "Shopify" },
+  { id: "g2", metric: "ROAS", kpi: "roas", scope: { label: "Company · todas as plataformas", to: "/performance" }, higherIsBetter: true, cumulative: false, unit: "x", target: 4.0, current: media.roas, period: "Set 2026", source: "Meta · Google" },
+  { id: "g3", metric: "CPL", kpi: "cpl", scope: { label: "Company", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: media.cpl, period: "Set 2026", source: "Meta · Google" },
+  { id: "g4", metric: "CPL", scope: { label: "Meta Ads", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: platform("Meta Ads").cpl, period: "Set 2026", source: "Meta Ads" },
+  { id: "g5", metric: "CPL", scope: { label: "Google Ads", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: platform("Google Ads").cpl, period: "Set 2026", source: "Google Ads" },
+  { id: "g6", metric: "CVR", kpi: "cvr", scope: { label: "Loja Acme", to: "/commerce" }, higherIsBetter: true, cumulative: false, unit: "pct", target: 2.0, current: store.cvr, period: "Set 2026", source: "GA4 · Shopify" },
+  { id: "g7", metric: "Spend (budget)", kpi: "spend", scope: { label: "Company", to: "/performance" }, higherIsBetter: false, cumulative: true, unit: "brl", target: 45_000, current: media.spend, period: "Set 2026", source: "Meta · Google" },
+  // Meta sem dado da fonte (estado exigido pelo contrato 07): Nuvemshop está desconectada.
+  { id: "g8", metric: "Revenue", scope: { label: "Loja Nuvemshop" }, higherIsBetter: true, cumulative: true, unit: "brl", target: 20_000, current: null, period: "Set 2026", source: "Nuvemshop" },
 ]
-export const goalRules = [
-  { id: "G1", label: "Metric below goal", enabled: true }, { id: "G2", label: "Metric above maximum goal", enabled: true }, { id: "G3", label: "Goal on track / reached", enabled: true },
-  { id: "D1", label: "Result metric down", enabled: true }, { id: "D2", label: "Cost metric up", enabled: true }, { id: "D3", label: "Positive delta", enabled: false },
-  { id: "B1", label: "Spend pacing above", enabled: true }, { id: "B2", label: "Spend pacing below", enabled: true },
-  { id: "C1", label: "Revenue / orders change", enabled: true }, { id: "C2", label: "CVR drop with stable traffic", enabled: true }, { id: "C3", label: "Product growth", enabled: true }, { id: "C4", label: "Product decline", enabled: true }, { id: "C5", label: "High traffic, low CVR", enabled: true }, { id: "C6", label: "Media promoting declining product", enabled: false },
-  { id: "Q1", label: "Source stale", enabled: true }, { id: "Q2", label: "Sync / auth error", enabled: true }, { id: "Q3", label: "Insufficient tracking / data", enabled: true },
+
+export type GoalRule = {
+  id: string
+  /** Nome em pt-BR, igual ao que o Insight Detail imprime como handle de auditoria. */
+  name: string
+  family: "Goal" | "Delta" | "Budget" | "Commerce" | "Qualidade"
+  enabled: boolean
+  /** Regra desligada pelo produto, não pelo usuário (Q3 suprime C6 — detection-rules.md). */
+  suppressedBy?: string
+}
+
+// Um vocabulário só: os nomes são os de `detection-rules.md`, em português, como no Insight Detail.
+export const goalRules: GoalRule[] = [
+  { id: "G1", name: "Métrica de resultado abaixo da meta", family: "Goal", enabled: true },
+  { id: "G2", name: "Métrica de custo acima da meta máxima", family: "Goal", enabled: true },
+  { id: "G3", name: "Meta atingida ou no ritmo", family: "Goal", enabled: true },
+  { id: "D1", name: "Queda em métrica de resultado", family: "Delta", enabled: true },
+  { id: "D2", name: "Alta em métrica de custo", family: "Delta", enabled: true },
+  { id: "D3", name: "Variação positiva", family: "Delta", enabled: true },
+  { id: "B1", name: "Ritmo de gasto acima do previsto", family: "Budget", enabled: true },
+  { id: "B2", name: "Ritmo de gasto abaixo do previsto", family: "Budget", enabled: true },
+  { id: "C1", name: "Mudança em receita ou pedidos", family: "Commerce", enabled: true },
+  { id: "C2", name: "Queda de CVR com tráfego estável", family: "Commerce", enabled: true },
+  { id: "C3", name: "Produto em crescimento", family: "Commerce", enabled: true },
+  { id: "C4", name: "Produto em queda", family: "Commerce", enabled: true },
+  { id: "C5", name: "Muito tráfego, pouca conversão", family: "Commerce", enabled: true },
+  { id: "C6", name: "Mídia promovendo produto em queda", family: "Commerce", enabled: true, suppressedBy: "Q3" },
+  { id: "Q1", name: "Fonte desatualizada", family: "Qualidade", enabled: true },
+  { id: "Q2", name: "Erro de sync ou autorização", family: "Qualidade", enabled: true },
+  { id: "Q3", name: "Tracking ou histórico insuficiente", family: "Qualidade", enabled: true },
 ]
 
 export type Report = { id: string; name: string; scope: string; sections: string[]; schedule: string; recipients: string; lastRun: string; format: string }

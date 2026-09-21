@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 import {
   GROUP_LABEL,
   TYPE_LABEL,
-  items as seed,
+  items as allSeed,
   resolvedRecent,
   type Domain,
   type Group,
@@ -23,7 +23,7 @@ import {
 } from "@/mocks/intelligence"
 
 // Derivado do seed: oferecer "Data" quando nenhum item é Data é prometer um resultado vazio.
-const DOMAINS: Domain[] = [...new Set(seed.map((i) => i.domain))]
+const DOMAINS: Domain[] = [...new Set(allSeed.map((i) => i.domain))]
 const TYPES: ItemType[] = ["alert", "insight", "opportunity"]
 const GROUPS: Group[] = ["action", "know", "opportunity"]
 const STATUS_OPTIONS: { value: ItemStatus | "all"; label: string }[] = [
@@ -129,11 +129,11 @@ export function IntelligenceScreen() {
   const setStatusFilter = (st: ItemStatus | "all") => patch({ status: st })
   const [showResolved, setShowResolved] = useState(false)
   // A triagem vive acima das rotas: snooze/resolver sobrevivem ao Feed → Detail → voltar e a Home vê a mesma fila.
-  const { statusOf, setStatus, lastChange, undoLast, clearLastChange, openItems } = useTriage()
+  const { statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems } = useTriage()
 
   const visible = useMemo(
-    () => seed.filter((i) => domains.includes(i.domain) && types.includes(i.type) && (statusFilter === "all" || statusOf(i.id) === statusFilter)),
-    [domains, types, statusFilter, statusOf]
+    () => allItems.filter((i) => domains.includes(i.domain) && types.includes(i.type) && (statusFilter === "all" || statusOf(i.id) === statusFilter)),
+    [allItems, domains, types, statusFilter, statusOf]
   )
   const high = openItems.filter((i) => i.severity === "high").length
   const opps = openItems.filter((i) => i.group === "opportunity").length

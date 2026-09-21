@@ -1,10 +1,13 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 
 import { TriageContext, type TriageChange } from "@/app/triage-context"
+import { useGoals } from "@/app/use-goals"
 import { items as seed, type IntelligenceItem, type ItemStatus } from "@/mocks/intelligence"
 
 // Estado de triagem de Intelligence — ver `triage-context.ts` para o contrato do valor.
 export function TriageProvider({ children }: { children: ReactNode }) {
+  // Uma regra desligada em Goals não produz item: o on/off de PD-020 precisa ser observável no feed.
+  const { isRuleActive } = useGoals()
   const [statuses, setStatuses] = useState<Record<string, ItemStatus>>(() => Object.fromEntries(seed.map((i) => [i.id, i.status])))
   const [lastChange, setLastChange] = useState<TriageChange | null>(null)
   // O produto promete "nada executa, mas tudo fica registrado": o registro não pode morrer ao navegar.
@@ -37,11 +40,12 @@ export function TriageProvider({ children }: { children: ReactNode }) {
     setRecords((m) => ({ ...m, [id]: [{ at: "hoje", text }, ...(m[id] ?? [])] }))
   }, [])
 
-  const openItems = useMemo(() => seed.filter((i) => (statuses[i.id] ?? "open") === "open"), [statuses])
+  const allItems = useMemo(() => seed.filter((i) => isRuleActive(i.detection.ruleId)), [isRuleActive])
+  const openItems = useMemo(() => allItems.filter((i) => (statuses[i.id] ?? "open") === "open"), [allItems, statuses])
 
   const value = useMemo(
-    () => ({ statusOf, setStatus, lastChange, undoLast, clearLastChange, openItems, recordsOf, addRecord }),
-    [statusOf, setStatus, lastChange, undoLast, clearLastChange, openItems, recordsOf, addRecord]
+    () => ({ statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, recordsOf, addRecord }),
+    [statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, recordsOf, addRecord]
   )
   return <TriageContext.Provider value={value}>{children}</TriageContext.Provider>
 }

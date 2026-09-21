@@ -1,71 +1,336 @@
 import { Plus } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { Link } from "react-router"
 
+import { useGoals } from "@/app/use-goals"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Switch } from "@/components/ui/switch"
+import { effectiveTarget, goalProgress, goalStatus, type GoalStatus } from "@/lib/goal-status"
 import { cn } from "@/lib/utils"
-import { goalRules, goals as seed, type Goal } from "@/mocks/misc"
+import { PERIOD_ELAPSED, type Goal, type GoalUnit } from "@/mocks/misc"
+import { period } from "@/mocks/seed"
 
-const dot = { "on-track": "bg-emerald-600", "at-risk": "bg-amber-500", below: "bg-destructive" } as const
-const label = { "on-track": "no alvo", "at-risk": "em risco", below: "abaixo" } as const
+const tone: Record<GoalStatus | "nodata", string> = {
+  "on-track": "bg-emerald-600",
+  "at-risk": "bg-amber-600",
+  below: "bg-destructive",
+  nodata: "bg-brand-slate",
+}
 
-// 07 Goals (screen-contracts.md › 07 · PD-020). Baixa profundidade, mock.
+// O rótulo depende da direção da métrica e de ela acumular ou não: num CPL, "abaixo" seria o
+// oposto do fato, e num Revenue no dia 19 de 30 o que importa é o ritmo, não o alvo cheio (PD-014).
+const LABEL: Record<"higher" | "lower" | "higherPace" | "lowerPace", Record<GoalStatus, string>> = {
+  higher: { "on-track": "no alvo", "at-risk": "quase no alvo", below: "abaixo da meta" },
+  lower: { "on-track": "dentro do teto", "at-risk": "no limite", below: "acima do teto" },
+  higherPace: { "on-track": "no ritmo", "at-risk": "ritmo apertado", below: "abaixo do ritmo" },
+  lowerPace: { "on-track": "dentro do ritmo", "at-risk": "no limite do ritmo", below: "acima do ritmo" },
+}
+
+function fmt(v: number | null, unit: GoalUnit) {
+  if (v === null) return "—"
+  if (unit === "brl") return `R$ ${Math.round(v).toLocaleString("pt-BR")}`
+  if (unit === "x") return `${v.toFixed(1).replace(".", ",")}x`
+  return `${v.toFixed(1).replace(".", ",")}%`
+}
+
+type Row = { g: Goal; status: GoalStatus | "nodata"; label: string; progress: number }
+
+function rowOf(g: Goal): Row {
+  if (g.current === null) return { g, status: "nodata", label: "sem dado da fonte", progress: 0 }
+  const status = goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter)
+  const key = g.cumulative ? (g.higherIsBetter ? "higherPace" : "lowerPace") : g.higherIsBetter ? "higher" : "lower"
+  // O progresso continua sendo do alvo cheio: o ritmo explica o status, a barra mostra o caminho.
+  return { g, status, label: LABEL[key][status], progress: goalProgress(g.current, g.target, g.higherIsBetter) }
+}
+
+function Progress({ r }: { r: Row }) {
+  if (r.status === "nodata") return <span className="text-xs text-muted-foreground">—</span>
+  return (
+    <span className="flex items-center gap-2">
+      {/* O trilho leva borda própria: sem ela o 100% não tem referência visível sobre o papel. */}
+      <span
+        role="progressbar"
+        aria-valuenow={r.progress}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`${r.g.metric} · ${r.g.scope.label}`}
+        className="h-1.5 w-24 overflow-hidden rounded-full border border-brand-slate/50 bg-background"
+      >
+        <span className={cn("block h-full rounded-full", tone[r.status])} style={{ width: `${Math.min(100, r.progress)}%` }} />
+      </span>
+      <span className="text-xs tabular-nums text-muted-foreground">{r.progress}%</span>
+    </span>
+  )
+}
+
+function Status({ r }: { r: Row }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap">
+      <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", tone[r.status])} />
+      {r.label}
+    </span>
+  )
+}
+
+// 07 Goals (screen-contracts.md › 07 · PD-014 · PD-020). Baixa profundidade, mock.
+// Todo "Atual" é derivado do mesmo seed que Home, Performance e Commerce consomem.
 export function GoalsScreen() {
-  const [goals, setGoals] = useState<Goal[]>(seed)
-  const [rules, setRules] = useState(goalRules)
+  const { goals, addGoal, rules, toggleRule, isRuleActive, lastChange, clearLastChange } = useGoals()
   const [open, setOpen] = useState(false)
-  const [draft, setDraft] = useState({ metric: "ROAS", scope: "Company", target: "4,5x" })
-  const counts = { ok: goals.filter((g) => g.status === "on-track").length, risk: goals.filter((g) => g.status === "at-risk").length, below: goals.filter((g) => g.status === "below").length }
-  useAskScreenContext("Goals", [`${goals.length} metas · ${counts.below + counts.risk} fora do alvo`])
+  const [draft, setDraft] = useState({ metric: "", scope: "", target: "" })
+
+  const rows = goals.map(rowOf)
+  const counts = {
+    ok: rows.filter((r) => r.status === "on-track").length,
+    risk: rows.filter((r) => r.status === "at-risk").length,
+    below: rows.filter((r) => r.status === "below").length,
+    nodata: rows.filter((r) => r.status === "nodata").length,
+  }
+  useAskScreenContext("Goals", [`${goals.length} metas · ${counts.below + counts.risk} fora da meta`])
+
+  useEffect(() => {
+    if (!lastChange) return
+    const t = setTimeout(clearLastChange, 4000)
+    return () => clearTimeout(t)
+  }, [lastChange, clearLastChange])
+
+  const metricOf = (m: string): { unit: GoalUnit; higherIsBetter: boolean; cumulative: boolean } =>
+    m === "ROAS"
+      ? { unit: "x", higherIsBetter: true, cumulative: false }
+      : m === "CVR"
+        ? { unit: "pct", higherIsBetter: true, cumulative: false }
+        : m === "Revenue"
+          ? { unit: "brl", higherIsBetter: true, cumulative: true }
+          : { unit: "brl", higherIsBetter: false, cumulative: m === "Spend (budget)" }
+  const targetNumber = Number(draft.target.replace(/\./g, "").replace(",", "."))
+  const valid = !!draft.metric && !!draft.scope && Number.isFinite(targetNumber) && targetNumber > 0
+
+  const create = () => {
+    if (!valid) return
+    const m = metricOf(draft.metric)
+    addGoal({ metric: draft.metric, scope: { label: draft.scope }, higherIsBetter: m.higherIsBetter, cumulative: m.cumulative, unit: m.unit, target: targetNumber, current: null, period: "Set 2026", source: "—" })
+    setDraft({ metric: "", scope: "", target: "" })
+    setOpen(false)
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex items-baseline justify-between gap-4">
-        <div className="flex flex-col gap-1"><h1 className="text-2xl font-semibold tracking-tight">Goals</h1><p className="text-sm text-muted-foreground tabular-nums">{goals.length} metas · {counts.ok} no alvo · {counts.risk} em risco · {counts.below} abaixo · Set 2026</p></div>
-        <Button size="sm" onClick={() => setOpen(true)}><Plus data-icon="inline-start" />Nova meta</Button>
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold tracking-tight">Goals</h1>
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {goals.length} metas · {counts.ok} no alvo · {counts.risk} em risco · {counts.below} fora
+            {counts.nodata > 0 && ` · ${counts.nodata} sem dado`} · {period.label} · dados até {period.dataUntil}
+          </p>
+        </div>
+        <Button size="sm" onClick={() => setOpen(true)}>
+          <Plus data-icon="inline-start" />
+          Nova meta
+        </Button>
       </header>
+
+      {/* Criar meta e ligar/desligar regra mudam a tela sem mexer no foco: o aviso precisa ser falado. */}
+      <p aria-live="polite" className="sr-only">
+        {lastChange ?? ""}
+      </p>
+
       <Separator />
-      <div className="overflow-x-auto">
-        <Table className="text-sm">
-          <TableHeader><TableRow className="hover:bg-transparent">{["Métrica", "Escopo", "Alvo", "Atual", "Progresso", "Status", "Fonte"].map((h, i) => <TableHead key={h} className={cn("h-9 text-xs", i >= 2 && i <= 3 && "text-right")}>{h}</TableHead>)}</TableRow></TableHeader>
-          <TableBody>
-            {goals.map((g) => (
-              <TableRow key={g.id}>
-                <TableCell className="py-2 font-medium">{g.metric}</TableCell>
-                <TableCell className="py-2 text-muted-foreground">{g.scope}</TableCell>
-                <TableCell className="py-2 text-right tabular-nums">{g.target}</TableCell>
-                <TableCell className="py-2 text-right tabular-nums font-medium">{g.current}</TableCell>
-                <TableCell className="py-2"><div className="flex items-center gap-2"><span className="h-1 w-28 overflow-hidden rounded-full bg-muted"><span className={cn("block h-full rounded-full", dot[g.status])} style={{ width: `${Math.min(100, g.progress)}%` }} /></span><span className="text-xs tabular-nums text-muted-foreground">{g.progress}%</span></div></TableCell>
-                <TableCell className="py-2"><span className="inline-flex items-center gap-1.5 text-xs"><span aria-hidden className={cn("size-1.5 rounded-full", dot[g.status])} />{label[g.status]}</span></TableCell>
-                <TableCell className="py-2 text-xs text-muted-foreground">{g.source}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-      <section aria-labelledby="rules" className="flex flex-col gap-2">
-        <div className="flex items-baseline justify-between"><h2 id="rules" className="text-sm font-medium text-muted-foreground">Regras de detecção</h2><span className="text-xs text-muted-foreground">thresholds, janelas e severidade são do produto (PD-020) · valores provisórios</span></div>
-        <ul className="grid grid-cols-1 gap-x-8 divide-y divide-border/70 border-t xl:grid-cols-2 xl:[&>li:nth-child(2)]:border-t-0">
-          {rules.map((r) => (
-            <li key={r.id} className="flex items-center justify-between gap-4 py-2 text-sm">
-              <span><span className="font-mono text-xs text-muted-foreground">{r.id}</span> <span className="ml-2">{r.label}</span></span>
-              <button type="button" role="switch" aria-checked={r.enabled} aria-label={`Regra ${r.id}`} onClick={() => setRules((rs) => rs.map((x) => (x.id === r.id ? { ...x, enabled: !x.enabled } : x)))} className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", r.enabled ? "bg-foreground" : "bg-muted")}><span className={cn("absolute top-0.5 size-4 rounded-full bg-background shadow transition-[left]", r.enabled ? "left-[18px]" : "left-0.5")} /></button>
+
+      <section aria-labelledby="metas" className="flex flex-col gap-2">
+        <h2 id="metas" className="sr-only">
+          Metas
+        </h2>
+        {/* Abaixo de sm a mesma lista vira blocos: a tabela de 7 colunas escondia todos os números
+            atrás de um scroller sem afordância (critique 07 · 2026-09-21). */}
+        <ul className="flex flex-col divide-y divide-border/70 border-t border-b sm:hidden">
+          {rows.map((r) => (
+            <li key={r.g.id} className="flex flex-col gap-1 py-3">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="text-sm font-medium">{r.g.metric}</span>
+                <Status r={r} />
+              </span>
+              <span className="text-xs text-muted-foreground">{r.g.scope.label}</span>
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums">
+                <span className="font-medium">{fmt(r.g.current, r.g.unit)}</span>
+                <span className="text-xs text-muted-foreground">
+                  meta {fmt(r.g.target, r.g.unit)} · {r.g.cumulative ? `ritmo até ${fmt(r.g.target * PERIOD_ELAPSED, r.g.unit)}` : r.g.higherIsBetter ? "maior é melhor" : "menor é melhor"}
+                </span>
+              </span>
+              <Progress r={r} />
             </li>
           ))}
         </ul>
+
+        <table className="hidden w-full text-sm sm:table">
+          <caption className="sr-only">Metas por métrica e escopo, com valor atual e status</caption>
+          <thead>
+            <tr className="border-b text-xs text-muted-foreground">
+              <th scope="col" className="py-2 text-left font-medium">
+                Métrica
+              </th>
+              <th scope="col" className="hidden py-2 text-left font-medium md:table-cell">
+                Escopo
+              </th>
+              <th scope="col" className="py-2 text-right font-medium">
+                Alvo
+              </th>
+              <th scope="col" className="py-2 text-right font-medium">
+                Atual
+              </th>
+              <th scope="col" className="hidden py-2 text-left font-medium lg:table-cell">
+                Progresso
+              </th>
+              <th scope="col" className="py-2 text-left font-medium">
+                Status
+              </th>
+              <th scope="col" className="hidden py-2 text-left font-medium lg:table-cell">
+                Fonte
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border/70">
+            {rows.map((r) => (
+              <tr key={r.g.id}>
+                <th scope="row" className="py-2 text-left font-medium">
+                  {r.g.scope.to ? (
+                    <Link to={r.g.scope.to} className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                      {r.g.metric}
+                    </Link>
+                  ) : (
+                    r.g.metric
+                  )}
+                </th>
+                <td className="hidden py-2 text-muted-foreground md:table-cell">{r.g.scope.label}</td>
+                <td className="py-2 text-right tabular-nums whitespace-nowrap">
+                  {fmt(r.g.target, r.g.unit)}
+                  <span className="block text-[11px] text-muted-foreground">
+                    {r.g.cumulative ? `ritmo até ${fmt(r.g.target * PERIOD_ELAPSED, r.g.unit)}` : r.g.higherIsBetter ? "maior é melhor" : "menor é melhor"}
+                  </span>
+                </td>
+                <td className="py-2 text-right font-medium tabular-nums">{fmt(r.g.current, r.g.unit)}</td>
+                <td className="hidden py-2 lg:table-cell">
+                  <Progress r={r} />
+                </td>
+                <td className="py-2">
+                  <Status r={r} />
+                </td>
+                <td className="hidden py-2 text-xs text-muted-foreground lg:table-cell">
+                  {r.status === "nodata" ? (
+                    <Link to="/settings" className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                      {r.g.source} · conectar
+                    </Link>
+                  ) : (
+                    r.g.source
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
+
+      <section aria-labelledby="rules" className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="rules" className="text-sm font-medium text-muted-foreground">
+            Regras de detecção
+          </h2>
+          <span className="text-xs text-muted-foreground">threshold, janela e severidade são do produto (PD-020) · você liga e desliga</span>
+        </div>
+        <ul className="grid grid-cols-1 gap-x-8 divide-y divide-border/70 border-t xl:grid-cols-2">
+          {rules.map((r) => {
+            const suppressed = r.enabled && !isRuleActive(r.id)
+            return (
+              <li key={r.id} className="flex items-center justify-between gap-4 py-2 text-sm">
+                <Label htmlFor={`rule-${r.id}`} className="flex min-w-0 flex-col gap-0.5 font-normal">
+                  <span className="flex items-baseline gap-2">
+                    <span className="font-mono text-xs text-muted-foreground">{r.id}</span>
+                    <span className="min-w-0">{r.name}</span>
+                  </span>
+                  {suppressed && (
+                    // Suprimida pelo produto ≠ desligada por você: a tela mostrava as duas como o mesmo cinza.
+                    <span className="text-xs text-muted-foreground">suprimida por {r.suppressedBy} enquanto o tracking estiver insuficiente</span>
+                  )}
+                </Label>
+                <Switch id={`rule-${r.id}`} checked={r.enabled} onCheckedChange={() => toggleRule(r.id)} />
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-md">
-          <DialogHeader><DialogTitle>Nova meta</DialogTitle><DialogDescription>Metas alimentam Home, Explorer, Intelligence e Reports.</DialogDescription></DialogHeader>
-          <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 text-sm">
-            <span className="text-muted-foreground">Métrica</span><Input value={draft.metric} onChange={(e) => setDraft({ ...draft, metric: e.target.value })} aria-label="Métrica" />
-            <span className="text-muted-foreground">Escopo</span><Input value={draft.scope} onChange={(e) => setDraft({ ...draft, scope: e.target.value })} aria-label="Escopo" />
-            <span className="text-muted-foreground">Alvo</span><Input value={draft.target} onChange={(e) => setDraft({ ...draft, target: e.target.value })} aria-label="Alvo" />
-          </div>
-          <DialogFooter><Button variant="ghost" onClick={() => setOpen(false)}>Cancelar</Button><Button onClick={() => { setGoals((g) => [...g, { id: `g${g.length + 1}`, metric: draft.metric, scope: draft.scope, target: draft.target, current: "—", progress: 0, period: "Set 2026", status: "at-risk", source: "—" }]); setOpen(false) }}>Criar</Button></DialogFooter>
+          <DialogHeader>
+            <DialogTitle>Nova meta</DialogTitle>
+            <DialogDescription>Metas alimentam Home, Explorer, Intelligence e Reports.</DialogDescription>
+          </DialogHeader>
+          <form
+            id="nova-meta"
+            className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3 text-sm"
+            onSubmit={(e) => {
+              e.preventDefault()
+              create()
+            }}
+          >
+            <Label htmlFor="meta-metrica" className="text-muted-foreground">
+              Métrica
+            </Label>
+            <Select value={draft.metric} onValueChange={(v) => setDraft({ ...draft, metric: String(v ?? "") })}>
+              <SelectTrigger id="meta-metrica" className="w-full">
+                <SelectValue placeholder="Selecionar métrica" />
+              </SelectTrigger>
+              <SelectContent>
+                {["Revenue", "ROAS", "CPL", "CVR", "Spend (budget)"].map((m) => (
+                  <SelectItem key={m} value={m}>
+                    {m}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Label htmlFor="meta-escopo" className="text-muted-foreground">
+              Escopo
+            </Label>
+            <Select value={draft.scope} onValueChange={(v) => setDraft({ ...draft, scope: String(v ?? "") })}>
+              <SelectTrigger id="meta-escopo" className="w-full">
+                <SelectValue placeholder="Selecionar escopo" />
+              </SelectTrigger>
+              <SelectContent>
+                {["Company", "Meta Ads", "Google Ads", "Loja Acme"].map((s) => (
+                  <SelectItem key={s} value={s}>
+                    {s}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Label htmlFor="meta-alvo" className="text-muted-foreground">
+              Alvo
+            </Label>
+            <Input
+              id="meta-alvo"
+              value={draft.target}
+              onChange={(e) => setDraft({ ...draft, target: e.target.value })}
+              inputMode="decimal"
+              placeholder={draft.metric === "ROAS" ? "4,5" : draft.metric === "CVR" ? "2,5" : "45000"}
+            />
+            <span />
+            <span className="text-xs text-muted-foreground">
+              Só o número. A unidade vem da métrica{draft.metric && `: ${fmt(Number.isFinite(targetNumber) ? targetNumber : 0, metricOf(draft.metric).unit)}`}.
+            </span>
+          </form>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="nova-meta" disabled={!valid}>
+              Criar
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

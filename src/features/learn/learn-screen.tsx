@@ -48,7 +48,7 @@ export function LearnScreen() {
                 <span className="flex flex-col"><span className="font-medium">{a.title}</span><span className="text-xs text-muted-foreground">{a.category} · {a.format} · {a.downloads} downloads</span></span>
                 <span className="text-xs text-muted-foreground">{a.relatedCourse ? `curso: ${courses.find((c) => c.id === a.relatedCourse)?.title}` : ""}</span>
                 <Button variant="ghost" size="xs"><Download data-icon="inline-start" />Baixar</Button>
-                {a.agent ? <Button variant="outline" size="xs" render={<Link to={`/agents/${a.agent}`} />}>Aplicar com Agent<ArrowRight data-icon="inline-end" /></Button> : <span />}
+                {a.agent ? <Button variant="outline" size="xs" nativeButton={false} render={<Link to={`/agents/${a.agent}`} />}>Aplicar com Agent<ArrowRight data-icon="inline-end" /></Button> : <span />}
               </li>
             ))}
           </ul>
