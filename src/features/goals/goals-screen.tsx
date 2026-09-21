@@ -112,7 +112,7 @@ export function GoalsScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Metas</h1>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">Metas</h1>
           <p className="text-sm text-muted-foreground tabular-nums">
             {goals.length} metas · {counts.ok} no alvo · {counts.risk} em risco · {counts.below} fora
             {counts.nodata > 0 && ` · ${counts.nodata} sem dado`} · {period.label} · dados até {period.dataUntil}
@@ -224,7 +224,7 @@ export function GoalsScreen() {
         </CardContent>
       </Card>
 
-      <Panel title="Regras de detecção" titleId="rules" meta="limite, janela e severidade são do produto (PD-020) · você liga e desliga">
+      <Panel flat title="Regras de detecção" titleId="rules" meta="limite, janela e severidade são do produto (PD-020) · você liga e desliga">
         <ul className="grid grid-cols-1 gap-x-8 divide-y divide-border/70 xl:grid-cols-2">
           {rules.map((r) => {
             const suppressed = r.enabled && !isRuleActive(r.id)
@@ -284,7 +284,7 @@ export function GoalsScreen() {
                 <SelectValue placeholder="Selecionar escopo" />
               </SelectTrigger>
               <SelectContent>
-                {["Empresa", "Meta Ads", "Google Ads", "Loja Acme"].map((s) => (
+                {["Empresa", "Meta Ads", "Google Ads", "Loja Norte"].map((s) => (
                   <SelectItem key={s} value={s}>
                     {s}
                   </SelectItem>

@@ -44,7 +44,7 @@ export function PerformanceScreen() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Desempenho</h1>
+            <h1 className="font-heading text-3xl font-semibold tracking-tight">Desempenho</h1>
             <p className="text-sm text-muted-foreground">Mídia · Meta Ads · Google Ads · dados até {period.dataUntil}</p>
           </div>
           <ExplorerSubNav label="Desempenho">
@@ -60,7 +60,7 @@ export function PerformanceScreen() {
       <MetricStrip metrics={state.metrics} totals={totals} deltas={deltas} />
 
       {isEmpty ? (
-        <div className="flex flex-col items-start gap-3 rounded-[24px] border border-dashed border-brand-slate bg-card/60 px-5 py-6">
+        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-brand-slate bg-card/60 px-5 py-6">
           <p className="text-sm font-medium">Nenhuma campanha com os filtros atuais.</p>
           <p className="text-sm text-muted-foreground">Os filtros de plataforma, status ou atenção excluíram todas as campanhas do período.</p>
           <Button variant="outline" size="sm" onClick={() => onPreset(state.basePreset)}>

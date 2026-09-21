@@ -36,12 +36,12 @@ const media = aggregate(campaigns)
 const store = aggregateProducts(products)
 
 export const goals: Goal[] = [
-  { id: "g1", metric: "Receita", kpi: "revenue", scope: { label: "Empresa · Loja Acme", to: "/commerce" }, higherIsBetter: true, cumulative: true, unit: "brl", target: 200_000, current: store.revenue, period: "Set 2026", source: "Shopify" },
+  { id: "g1", metric: "Receita", kpi: "revenue", scope: { label: "Empresa · Loja Norte", to: "/commerce" }, higherIsBetter: true, cumulative: true, unit: "brl", target: 200_000, current: store.revenue, period: "Set 2026", source: "Shopify" },
   { id: "g2", metric: "ROAS", kpi: "roas", scope: { label: "Empresa · todas as plataformas", to: "/performance" }, higherIsBetter: true, cumulative: false, unit: "x", target: 4.0, current: media.roas, period: "Set 2026", source: "Meta · Google" },
   { id: "g3", metric: "CPL", kpi: "cpl", scope: { label: "Empresa", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: media.cpl, period: "Set 2026", source: "Meta · Google" },
   { id: "g4", metric: "CPL", scope: { label: "Meta Ads", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: platform("Meta Ads").cpl, period: "Set 2026", source: "Meta Ads" },
   { id: "g5", metric: "CPL", scope: { label: "Google Ads", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: platform("Google Ads").cpl, period: "Set 2026", source: "Google Ads" },
-  { id: "g6", metric: "Taxa de conversão", kpi: "cvr", scope: { label: "Loja Acme", to: "/commerce" }, higherIsBetter: true, cumulative: false, unit: "pct", target: 2.0, current: store.cvr, period: "Set 2026", source: "GA4 · Shopify" },
+  { id: "g6", metric: "Taxa de conversão", kpi: "cvr", scope: { label: "Loja Norte", to: "/commerce" }, higherIsBetter: true, cumulative: false, unit: "pct", target: 2.0, current: store.cvr, period: "Set 2026", source: "GA4 · Shopify" },
   { id: "g7", metric: "Orçamento", kpi: "spend", scope: { label: "Empresa", to: "/performance" }, higherIsBetter: false, cumulative: true, unit: "brl", target: 45_000, current: media.spend, period: "Set 2026", source: "Meta · Google" },
   // Meta sem dado da fonte (estado exigido pelo contrato 07): Nuvemshop está desconectada.
   { id: "g8", metric: "Receita", scope: { label: "Loja Nuvemshop" }, higherIsBetter: true, cumulative: true, unit: "brl", target: 20_000, current: null, period: "Set 2026", source: "Nuvemshop" },
@@ -87,19 +87,19 @@ export type Report = { id: string; name: string; scope: string; sections: string
  * A última execução é a última ocorrência já decorrida dentro de `period.dataUntil` (19 Set).
  */
 export const reports: Report[] = [
-  { id: "r1", name: "Executivo semanal", scope: "Empresa · Set 01–30 vs anterior", sections: ["Resumo executivo", "KPIs vs meta", "O que mudou", "Precisa de ação", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@acme.com · growth@acme.com", lastRun: "14 Set", format: "No app · PDF · e-mail" },
-  { id: "r2", name: "Mídia · Meta + Google", scope: "Mídia · mensal", sections: ["KPIs vs meta", "Campanhas", "Recomendações"], schedule: "Dia 1 · 09:00", recipients: "midia@acme.com", lastRun: "01 Set", format: "PDF · link" },
-  { id: "r3", name: "E-commerce · produtos", scope: "E-commerce · semanal", sections: ["KPIs vs meta", "Produtos", "Funil"], schedule: "Toda sexta 18:00", recipients: "ecommerce@acme.com", lastRun: "18 Set", format: "No app · e-mail" },
+  { id: "r1", name: "Executivo semanal", scope: "Empresa · Set 01–30 vs anterior", sections: ["Resumo executivo", "KPIs vs meta", "O que mudou", "Precisa de ação", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@norte.com.br · growth@norte.com.br", lastRun: "14 Set", format: "No app · PDF · e-mail" },
+  { id: "r2", name: "Mídia · Meta + Google", scope: "Mídia · mensal", sections: ["KPIs vs meta", "Campanhas", "Recomendações"], schedule: "Dia 1 · 09:00", recipients: "midia@norte.com.br", lastRun: "01 Set", format: "PDF · link" },
+  { id: "r3", name: "E-commerce · produtos", scope: "E-commerce · semanal", sections: ["KPIs vs meta", "Produtos", "Funil"], schedule: "Toda sexta 18:00", recipients: "ecommerce@norte.com.br", lastRun: "18 Set", format: "No app · e-mail" },
 ]
 
 export type ReportRun = { id: string; reportId: string; when: string; format: string; by: string; note: string }
 export const reportRuns: ReportRun[] = [
-  { id: "run1", reportId: "r3", when: "18 Set · 18:00", format: "No app · e-mail", by: "agenda", note: "Produto Z com CVR -40% no funil" },
+  { id: "run1", reportId: "r3", when: "18 Set · 18:00", format: "No app · e-mail", by: "agenda", note: "Vestido Midi Linho com CVR -40% no funil" },
   { id: "run2", reportId: "r1", when: "14 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "CPL acima da meta destacado em Precisa de ação" },
-  { id: "run3", reportId: "r3", when: "11 Set · 18:00", format: "No app · e-mail", by: "agenda", note: "Produto W em alta: sessões +30%" },
+  { id: "run3", reportId: "r3", when: "11 Set · 18:00", format: "No app · e-mail", by: "agenda", note: "Bolsa Tote Couro em alta: sessões +30%" },
   { id: "run4", reportId: "r1", when: "07 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "Receita +9% vs semana anterior" },
   { id: "run5", reportId: "r2", when: "01 Set · 09:00", format: "PDF · link", by: "agenda", note: "Fechamento de agosto · ROAS 4,1x" },
-  { id: "run6", reportId: "r1", when: "28 Ago · 14:12", format: "No app", by: "manual · Arthur", note: "Gerado a partir do detalhe da Campanha X" },
+  { id: "run6", reportId: "r1", when: "28 Ago · 14:12", format: "No app", by: "manual · Arthur", note: "Gerado a partir do detalhe da Prospecção | Coleção Primavera" },
 ]
 
 /** Próxima ocorrência da agenda, já sabendo que hoje é 21 Set (segunda) e o dado vai até 19 Set. */
@@ -129,14 +129,14 @@ export const assets: Asset[] = [
 
 export type Connection = { id: string; name: string; domain: "Mídia" | "E-commerce"; account: string; status: "Ativa" | "Sincronizando" | "Autorização expirada" | "Erro" | "Desconectada"; lastSync: string }
 export const connections: Connection[] = [
-  { id: "meta", name: "Meta Ads", domain: "Mídia", account: "Acme Meta · 1123", status: "Ativa", lastSync: "há 12 min" },
-  { id: "google", name: "Google Ads", domain: "Mídia", account: "Acme Google · 884-221", status: "Ativa", lastSync: "há 25 min" },
-  { id: "ga4", name: "GA4", domain: "Mídia", account: "acme.com.br · 3 fluxos", status: "Ativa", lastSync: "há 40 min" },
+  { id: "meta", name: "Meta Ads", domain: "Mídia", account: "Norte Meta · 1123", status: "Ativa", lastSync: "há 12 min" },
+  { id: "google", name: "Google Ads", domain: "Mídia", account: "Norte Google · 884-221", status: "Ativa", lastSync: "há 25 min" },
+  { id: "ga4", name: "GA4", domain: "Mídia", account: "norte.com.br · 3 fluxos", status: "Ativa", lastSync: "há 40 min" },
   { id: "shopify", name: "Shopify", domain: "E-commerce", account: "loja principal", status: "Ativa", lastSync: "há 5 min" },
   { id: "nuvemshop", name: "Nuvemshop", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
 ]
-export const companyContext = { name: "Acme", segment: "Vestuário · D2C", model: "E-commerce próprio + marketplace", audience: "Mulheres 25–44, capitais", objectives: ["Crescer receita com ROAS ≥ 4,0x", "Reduzir CPL para R$ 45", "CVR do e-commerce ≥ 2,0%"], channels: ["Meta Ads", "Google Ads", "E-mail", "WhatsApp"], offers: "Frete grátis acima de R$ 200 · Coleção Primavera" }
-export const users = [{ name: "Arthur Brito", role: "Proprietário", email: "arthur@acme.com" }, { name: "Marina Souza", role: "Administrador", email: "marina@acme.com" }, { name: "Agência Norte", role: "Membro", email: "ops@agencianorte.com" }, { name: "Diretoria", role: "Leitor", email: "board@acme.com" }]
+export const companyContext = { name: "Norte", segment: "Vestuário · D2C", model: "E-commerce próprio + marketplace", audience: "Mulheres 25–44, capitais", objectives: ["Crescer receita com ROAS ≥ 4,0x", "Reduzir CPL para R$ 45", "CVR do e-commerce ≥ 2,0%"], channels: ["Meta Ads", "Google Ads", "E-mail", "WhatsApp"], offers: "Frete grátis acima de R$ 200 · Coleção Primavera" }
+export const users = [{ name: "Arthur Brito", role: "Proprietário", email: "arthur@norte.com.br" }, { name: "Marina Souza", role: "Administrador", email: "marina@norte.com.br" }, { name: "Agência Norte", role: "Membro", email: "ops@agencianorte.com" }, { name: "Diretoria", role: "Leitor", email: "board@norte.com.br" }]
 export type NotificationPref = { label: string; inApp: boolean; email: boolean }
 export const notifications: NotificationPref[] = [{ label: "Alertas de alta severidade", inApp: true, email: true }, { label: "Achados e oportunidades", inApp: true, email: false }, { label: "Relatórios prontos", inApp: true, email: true }, { label: "Erro de sincronização ou conexão", inApp: true, email: true }]
 export const externalAI = { enabled: true, tools: ["get_metrics", "get_campaigns", "get_goals", "get_products", "get_insights"], clients: ["ChatGPT (MCP)", "Claude (MCP)"], lastAccess: "hoje 08:41 · Claude · get_insights" }

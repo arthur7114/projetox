@@ -66,7 +66,7 @@ export function ReportsScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Relatórios</h1>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">Relatórios</h1>
           <p className="text-sm text-muted-foreground">
             {reports.length} agendados · {runs.length} execuções em 30 dias · dados até {period.dataUntil}
           </p>
@@ -128,7 +128,7 @@ export function ReportsScreen() {
         </ul>
       </Panel>
 
-      <Panel title={`Execuções recentes · ${runs.length}`} titleId="execucoes" meta="últimos 30 dias">
+      <Panel flat title={`Execuções recentes · ${runs.length}`} titleId="execucoes" meta="últimos 30 dias">
         <ul className="divide-y divide-border/70">
           {runs.map((run) => {
             const r = reports.find((x) => x.id === run.reportId)

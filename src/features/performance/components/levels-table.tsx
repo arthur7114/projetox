@@ -55,7 +55,7 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
   const columns = useMemo<ColumnDef<LevelRow>[]>(() => [
     {
       id: "name",
-      header: () => <span className="text-muted-foreground">{unit}</span>,
+      header: () => <span>{unit}</span>,
       cell: ({ row }) => {
         const r = row.original
         return (

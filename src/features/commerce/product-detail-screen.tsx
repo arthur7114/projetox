@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, ChevronRight, FilePlus2, Sparkles, Waypoints } from "lucide-react"
+import { ChevronDown, ChevronRight, FilePlus2, Sparkles, Waypoints } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
@@ -71,7 +71,7 @@ export function ProductDetailScreen() {
   if (!product || !totals) {
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Produto não encontrado</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">Produto não encontrado</h1>
         <p className="text-sm text-muted-foreground">
           Nenhum produto com id <span className="font-mono">{productId}</span>.{" "}
           <Link to="/commerce" className="font-medium underline">Voltar ao E-commerce</Link>
@@ -99,7 +99,7 @@ export function ProductDetailScreen() {
           <span aria-current="page" className="text-foreground">{product.name}</span>
         </nav>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{product.name}</h1>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">{product.name}</h1>
           <Badge variant={product.status === "Ativo" ? "outline" : "secondary"} className="font-normal">{product.status}</Badge>
         </div>
         <p className="text-sm text-muted-foreground">
@@ -159,7 +159,7 @@ export function ProductDetailScreen() {
         </ol>
       </Panel>
 
-      <Panel title="Campanhas que promovem (UTM / página de destino)" titleId="promoting" contentClassName="flex flex-col gap-2">
+      <Panel flat title="Campanhas que promovem (UTM / página de destino)" titleId="promoting" contentClassName="flex flex-col gap-2">
         {promoting.length ? (
           <ul className="divide-y divide-border/70 text-sm">
             {promoting.map((c) => (
@@ -175,7 +175,6 @@ export function ProductDetailScreen() {
                     className="inline-flex items-center gap-1 rounded-sm text-xs font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     Abrir campanha
-                    <ArrowRight aria-hidden className="size-3" />
                   </Link>
                 </span>
               </li>

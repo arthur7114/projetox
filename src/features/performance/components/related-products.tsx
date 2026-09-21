@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react"
 import { Link, useNavigate } from "react-router"
 
 import { Panel } from "@/components/domain/panel"
@@ -9,7 +8,7 @@ import type { Campaign } from "@/mocks/performance"
 export function RelatedProducts({ campaign }: { campaign: Campaign }) {
   const navigate = useNavigate()
   return (
-    <Panel title="Produtos relacionados" titleId="related-products" contentClassName="flex flex-col gap-2">
+    <Panel flat title="Produtos relacionados" titleId="related-products" contentClassName="flex flex-col gap-2">
       {campaign.tracking === "ok" && campaign.relatedProducts?.length ? (
         <>
           <ul className="flex flex-wrap gap-x-6 gap-y-1">
@@ -17,7 +16,6 @@ export function RelatedProducts({ campaign }: { campaign: Campaign }) {
               <li key={p.id}>
                 <Link to={`/commerce/products/${p.id}`} className="inline-flex items-center gap-1 text-sm font-medium hover:underline">
                   {p.name}
-                  <ArrowRight aria-hidden className="size-3" />
                 </Link>
               </li>
             ))}

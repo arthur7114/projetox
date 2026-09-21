@@ -88,7 +88,7 @@ const noData = (what: string, sources: string): RunOutput => ({
 
 /**
  * Output roteirizado da capacidade. **Todo número vem do seed da entidade selecionada**: antes disso
- * o agente imprimia os números da Campanha X (ou do Produto Z) sob qualquer entidade escolhida
+ * o agente imprimia os números da Prospecção | Coleção Primavera (ou do Vestido Midi Linho) sob qualquer entidade escolhida
  * (critique 06.1 · 2026-09-21). `goal`, `channel`, `convention` e o refino mudam o que é dito.
  */
 export function runAgent(agent: Agent, inputs: Record<string, string>, period = "Set 01–19"): RunOutput {
@@ -167,7 +167,7 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         sections: [
           { title: "Diagnóstico", items: byPlatform.map((b) => `${b.pl}: ${brl(b.spend)} (${b.share}%) · ROAS ${b.roas.toFixed(1).replace(".", ",")}x · CPL ${brl(b.cpl)}`) },
           { title: "Distribuição proposta", items: [`Base do plano: ${brl(budget)}${inputs.budget ? " (informado por você)" : " (investimento atual)"}.`, `${best.pl}: +${brl(shift)}, onde o ROAS já supera a meta.`, `${worst.pl}: -${brl(shift)}, começando pelo pior CPL.`] },
-          { title: "Estrutura de campanhas", items: ["Meta Ads: 1 de prospecção · 1 de remarketing.", "Google Ads: Search Brand · Non-brand · PMax · Shopping."] },
+          { title: "Estrutura de campanhas", items: ["Meta Ads: 1 de prospecção · 1 de remarketing.", "Google Ads: Pesquisa Marca · Non-brand · PMax · Shopping."] },
           { title: "Riscos", items: [`Escalar ${best.pl} pode elevar o CPC em não-marca.`, `${worst.pl} perde volume no curto prazo.`] },
           { title: "Próximos passos", items: [ajuste ? `Ajuste pedido: ${ajuste}.` : `Meta principal: ${goal || "não informada"}.`, "Revisar ROAS em 7 dias."] },
         ],
@@ -220,8 +220,8 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
 
 /** `query` devolve a execução ao contexto dela: "Retomar" sem entidade cai num formulário vazio. */
 export const recentRuns = [
-  { id: "r1", agent: "creative" as AgentId, entity: "Campanha X", query: "campaign=campaign-x", when: "hoje, 09:20", summary: "3 variações sugeridas para o Lookalike 1%" },
-  { id: "r2", agent: "landing" as AgentId, entity: "Produto Z", query: "product=mock-product-z", when: "ontem, 17:40", summary: "Frete surpresa no pagamento como hipótese principal" },
+  { id: "r1", agent: "creative" as AgentId, entity: "Prospecção | Coleção Primavera", query: "campaign=campaign-x", when: "hoje, 09:20", summary: "3 variações sugeridas para o Lookalike 1%" },
+  { id: "r2", agent: "landing" as AgentId, entity: "Vestido Midi Linho", query: "product=mock-product-z", when: "ontem, 17:40", summary: "Frete surpresa no pagamento como hipótese principal" },
   { id: "r3", agent: "tracking" as AgentId, entity: "4 campanhas", query: "", when: "12 Set, 11:05", summary: "Convenção de UTM proposta" },
 ]
 

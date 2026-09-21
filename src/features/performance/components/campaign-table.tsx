@@ -40,7 +40,7 @@ export function CampaignTable({
   const columns = useMemo<ColumnDef<PerfRow>[]>(() => {
     const name: ColumnDef<PerfRow> = {
       id: "name",
-      header: () => <span className="text-muted-foreground">{nameHeader}</span>,
+      header: () => <span>{nameHeader}</span>,
       cell: ({ row }) => {
         const r = row.original
         return (
@@ -95,12 +95,12 @@ export function CampaignTable({
     }
     const platform: ColumnDef<PerfRow> = {
       id: "platform",
-      header: () => <span className="text-muted-foreground">Plataforma</span>,
+      header: () => <span>Plataforma</span>,
       cell: ({ row }) => <span className="text-muted-foreground">{row.original.kind === "platform" ? "" : row.original.platform}</span>,
     }
     const status: ColumnDef<PerfRow> = {
       id: "status",
-      header: () => <span className="text-muted-foreground">Status</span>,
+      header: () => <span>Status</span>,
       // Status não é semântica de risco: o ponto diz ligado / em andamento / parado, o texto acompanha.
       cell: ({ row }) => (row.original.status ? <StatusBadge status={row.original.status} /> : null),
     }

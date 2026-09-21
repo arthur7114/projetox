@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Download } from "lucide-react"
+import { Check, Download } from "lucide-react"
 import { useEffect } from "react"
 import { Link, useSearchParams } from "react-router"
 
@@ -70,7 +70,7 @@ export function LearnScreen() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Aprender</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">Aprender</h1>
         <p className="text-sm text-muted-foreground">
           {done}/{total} aulas concluídas · {assets.length} materiais
           {atual && ` · continuar: ${atual.title}`}
@@ -142,7 +142,6 @@ export function LearnScreen() {
                     </span>
                     <Button variant="outline" size="xs" onClick={() => (d >= c.lessons ? restart(c.id) : advance(c.id))} aria-label={`${acao(c)}: ${c.title}`}>
                       {acao(c)}
-                      <ArrowRight data-icon="inline-end" />
                     </Button>
                   </li>
                 )
@@ -173,7 +172,6 @@ export function LearnScreen() {
                   {a.agent ? (
                     <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={`/agents/${a.agent}?material=${a.id}`} />} aria-label={`Aplicar ${a.title} com Agentes`}>
                       Aplicar com Agentes
-                      <ArrowRight data-icon="inline-end" />
                     </Button>
                   ) : (
                     <span className="hidden sm:block" />

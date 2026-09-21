@@ -1,14 +1,14 @@
-import { ArrowRight, ArrowUpRight, ShoppingBag, Sparkles, Star } from "lucide-react"
+import { ShoppingBag, Sparkles, Star } from "lucide-react"
 import { Area, AreaChart, ReferenceLine, XAxis, YAxis } from "recharts"
 import { Link } from "react-router"
 
 import { useGoals } from "@/app/use-goals"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
-import { MetricIcon } from "@/components/domain/metric-icon"
+import { Panel } from "@/components/domain/panel"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { GoalRing } from "@/features/home/components/goal-ring"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
@@ -34,18 +34,10 @@ function MetricCard({ k }: { k: Kpi }) {
   const status = g && g.current !== null ? goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter) : null
   const progresso = g && g.current !== null ? goalProgress(g.current, g.target, g.higherIsBetter) : null
   return (
-    <Link to={k.to} className="group block h-full rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted">
+    <Link to={k.to} className="group block h-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted">
       <Card size="sm" className="h-full transition-shadow group-hover:shadow-md">
         <CardContent className="@container flex h-full flex-col gap-3">
-          <div className="flex items-start justify-between gap-3">
-            <span className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-              <span className="inline-flex size-8 items-center justify-center rounded-xl bg-muted text-foreground">
-                <MetricIcon id={k.id} className="size-4" />
-              </span>
-              {k.label}
-            </span>
-            <ArrowUpRight aria-hidden className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-          </div>
+          <span className="text-sm text-muted-foreground">{k.label}</span>
           <div className="flex items-end justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1.5">
               <span className="font-heading text-[28px] leading-none font-semibold tracking-tight tabular-nums @max-xs:text-2xl">{k.value}</span>
@@ -93,7 +85,7 @@ export function HomeDashboard({ d }: { d: HomeData }) {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div className="flex flex-col gap-1">
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">Início</h1>
+            <h1 className="font-heading text-3xl font-semibold tracking-tight">Início</h1>
             <p className="max-w-[64ch] text-sm text-muted-foreground">{d.summary}</p>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -105,7 +97,7 @@ export function HomeDashboard({ d }: { d: HomeData }) {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <Link
             to={receita.to}
-            className="group block rounded-[24px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted lg:col-span-5"
+            className="group block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted lg:col-span-5"
           >
             <Card className="h-full bg-brand-navy text-white ring-0 transition-shadow group-hover:shadow-md [--card-spacing:--spacing(6)]">
               <CardContent className="flex h-full flex-col gap-5">
@@ -116,7 +108,6 @@ export function HomeDashboard({ d }: { d: HomeData }) {
                     </span>
                     Receita do e-commerce
                   </span>
-                  <ArrowUpRight aria-hidden className="size-4 text-white/70 opacity-0 transition-opacity group-hover:opacity-100" />
                 </div>
                 <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                   <div className="flex flex-col gap-2">
@@ -180,11 +171,9 @@ export function HomeDashboard({ d }: { d: HomeData }) {
                     {d.attention.total}
                   </Badge>
                 </CardTitle>
-                <CardDescription>Do mais grave para o menos grave. Resolver no Feed some daqui.</CardDescription>
                 <CardAction>
                   <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/intelligence" />}>
                     Ver todos
-                    <ArrowRight aria-hidden data-icon="inline-end" />
                   </Button>
                 </CardAction>
               </CardHeader>
@@ -200,18 +189,15 @@ export function HomeDashboard({ d }: { d: HomeData }) {
                         <span className="flex min-w-0 flex-col gap-0.5">
                           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="text-sm font-semibold tracking-tight">{i.title}</span>
-                            <Badge variant={i.severity === "high" ? "destructive" : "secondary"} className={cn(i.severity === "medium" && "bg-amber-600/10 text-amber-700")}>
+                            <span className={cn("text-[11px] font-medium tracking-wide uppercase", i.severity === "high" ? "text-destructive" : i.severity === "medium" ? "text-amber-700" : "text-muted-foreground")}>
                               {i.severity === "high" ? "alta" : i.severity === "medium" ? "média" : "info"}
-                            </Badge>
+                            </span>
                           </span>
                           <span className="truncate text-xs text-muted-foreground">
                             {i.entity} · {i.source} · há {i.since} · {i.evidence}
                           </span>
                         </span>
-                        <span className="inline-flex h-7 items-center gap-1 rounded-lg border bg-card px-2.5 text-xs font-medium shadow-xs group-hover:bg-muted">
-                          <span className="@max-md:sr-only">Investigar</span>
-                          <ArrowRight aria-hidden className="size-3" />
-                        </span>
+                        <span className="text-xs font-medium text-primary group-hover:underline @max-md:sr-only">Investigar</span>
                       </Link>
                     </li>
                   ))}
@@ -219,38 +205,24 @@ export function HomeDashboard({ d }: { d: HomeData }) {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader className="border-b">
-                <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                  Oportunidades
-                  <Badge variant="secondary" className="tabular-nums">
-                    {d.opportunities.length}
-                  </Badge>
-                </CardTitle>
-                <CardDescription>Onde há espaço para crescer com o retorno que já existe.</CardDescription>
-              </CardHeader>
-              <CardContent className="@container">
+            <Panel flat title={`Oportunidades · ${d.opportunities.length}`} titleId="oport" contentClassName="@container">
                 <ul className="-mx-2 grid grid-cols-1 gap-1 @xl:grid-cols-2">
                   {d.opportunities.map((o) => (
                     <li key={o.id}>
                       <Link to={o.to} className="group flex h-full items-start gap-3 rounded-xl px-2 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
-                        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-                          <Star aria-hidden className="size-4" />
-                        </span>
+                        <Star aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
                         <span className="flex min-w-0 flex-col gap-0.5">
                           <span className="text-sm font-semibold tracking-tight">{o.title}</span>
                           <span className="text-xs text-muted-foreground">{o.evidence}</span>
                           <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary group-hover:underline">
                             {o.actionLabel}
-                            <ArrowRight aria-hidden className="size-3" />
                           </span>
                         </span>
                       </Link>
                     </li>
                   ))}
                 </ul>
-              </CardContent>
-            </Card>
+            </Panel>
           </div>
 
           <Card className="lg:col-span-5">
@@ -262,7 +234,6 @@ export function HomeDashboard({ d }: { d: HomeData }) {
                   IA
                 </Badge>
               </CardTitle>
-              <CardDescription>Dado primeiro; interpretação e hipótese vêm marcadas.</CardDescription>
             </CardHeader>
             <CardContent>
               <ol className="flex flex-col divide-y divide-border/70">

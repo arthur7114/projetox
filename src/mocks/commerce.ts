@@ -1,4 +1,4 @@
-// Seed de Commerce (Shopify · Nuvemshop + GA4) para Acme · Set 01–30 · vs período anterior.
+// Seed de Commerce (Shopify · Nuvemshop + GA4) para Norte · Set 01–30 · vs período anterior.
 // Totais fecham com a Home: Revenue R$ 180.000 (+12%) · Orders 1.240 (+9%) · Sessions 59k (+6%) · CVR 2,1% (+0,1pp).
 // CVR = Orders / Sessions: com Orders +9% e Sessions +6% o ganho de conversão é ~0,1pp — o Δ do CVR
 // nunca é escrito à mão, ele cai da aritmética dos outros dois.
@@ -49,16 +49,16 @@ const p = (id: string, name: string, sku: string, category: Category, price: num
 })
 
 export const products: Product[] = [
-  { ...p("mock-product-z", "Produto Z", "SKU-Z-001", "Vestuário", 149, "Ativo", 38_000, 310, 18_000, "-35%", "bad", [0.7, 0.2, 0.1], [0.117, 0.027]), deltas: { revenue: { delta: "-35%", tone: "bad" }, orders: { delta: "-38%", tone: "bad" }, sessions: { delta: "+2%", tone: "neutral" }, cvr: { delta: "-40%", tone: "bad" }, aov: { delta: "+4%", tone: "good" } } },
-  { ...p("mock-product-w", "Produto W", "SKU-W-014", "Acessórios", 89, "Ativo", 22_000, 160, 21_000, "+5%", "good", [0.5, 0.1, 0.4], [0.06, 0.012]), deltas: { revenue: { delta: "+5%", tone: "good" }, orders: { delta: "+4%", tone: "good" }, sessions: { delta: "+30%", tone: "good" }, cvr: { delta: "-0,2pp", tone: "bad" }, aov: { delta: "+1%", tone: "neutral" } } },
-  { ...p("mock-product-k", "Produto K", "SKU-K-203", "Calçados", 259, "Ativo", 19_000, 140, 6_000, "+18%", "good", [0.8, 0.15, 0.05], [0.14, 0.04]), deltas: { revenue: { delta: "+18%", tone: "good" }, orders: { delta: "+15%", tone: "good" }, sessions: { delta: "+9%", tone: "good" }, cvr: { delta: "+0,3pp", tone: "good" }, aov: { delta: "+2%", tone: "neutral" } } },
-  p("mock-product-a", "Produto A", "SKU-A-050", "Vestuário", 129, "Ativo", 21_000, 150, 3_200, "+11%", "good", [0.75, 0.2, 0.05], [0.16, 0.06]),
-  p("mock-product-b", "Produto B", "SKU-B-051", "Vestuário", 119, "Ativo", 18_000, 120, 2_600, "+7%", "good", [0.7, 0.25, 0.05], [0.15, 0.06]),
-  p("mock-product-c", "Produto C", "SKU-C-120", "Acessórios", 69, "Ativo", 16_000, 110, 2_200, "+22%", "good", [0.6, 0.2, 0.2], [0.17, 0.06]),
-  p("mock-product-d", "Produto D", "SKU-D-121", "Acessórios", 79, "Ativo", 14_000, 90, 1_900, "-3%", "bad", [0.65, 0.3, 0.05], [0.14, 0.05]),
-  p("mock-product-e", "Produto E", "SKU-E-300", "Calçados", 229, "Esgotado", 12_000, 70, 1_600, "-12%", "bad", [0.8, 0.2, 0], [0.12, 0.05]),
-  p("mock-product-f", "Produto F", "SKU-F-301", "Calçados", 199, "Ativo", 11_000, 50, 1_400, "+4%", "good", [0.85, 0.1, 0.05], [0.11, 0.04]),
-  p("mock-product-g", "Produto G", "SKU-G-060", "Vestuário", 99, "Inativo", 9_000, 40, 1_100, "-20%", "bad", [0.9, 0.1, 0], [0.1, 0.04]),
+  { ...p("mock-product-z", "Vestido Midi Linho", "VES-MIDI-LIN", "Vestuário", 149, "Ativo", 38_000, 310, 18_000, "-35%", "bad", [0.7, 0.2, 0.1], [0.117, 0.027]), deltas: { revenue: { delta: "-35%", tone: "bad" }, orders: { delta: "-38%", tone: "bad" }, sessions: { delta: "+2%", tone: "neutral" }, cvr: { delta: "-40%", tone: "bad" }, aov: { delta: "+4%", tone: "good" } } },
+  { ...p("mock-product-w", "Bolsa Tote Couro", "ACE-TOTE-COU", "Acessórios", 89, "Ativo", 22_000, 160, 21_000, "+5%", "good", [0.5, 0.1, 0.4], [0.06, 0.012]), deltas: { revenue: { delta: "+5%", tone: "good" }, orders: { delta: "+4%", tone: "good" }, sessions: { delta: "+30%", tone: "good" }, cvr: { delta: "-0,2pp", tone: "bad" }, aov: { delta: "+1%", tone: "neutral" } } },
+  { ...p("mock-product-k", "Tênis Runner Pro", "CAL-RUN-PRO", "Calçados", 259, "Ativo", 19_000, 140, 6_000, "+18%", "good", [0.8, 0.15, 0.05], [0.14, 0.04]), deltas: { revenue: { delta: "+18%", tone: "good" }, orders: { delta: "+15%", tone: "good" }, sessions: { delta: "+9%", tone: "good" }, cvr: { delta: "+0,3pp", tone: "good" }, aov: { delta: "+2%", tone: "neutral" } } },
+  p("mock-product-a", "Camisa Linho Off-white", "VES-CAM-LIN", "Vestuário", 129, "Ativo", 21_000, 150, 3_200, "+11%", "good", [0.75, 0.2, 0.05], [0.16, 0.06]),
+  p("mock-product-b", "Calça Wide Leg Alfaiataria", "VES-WIDE-ALF", "Vestuário", 119, "Ativo", 18_000, 120, 2_600, "+7%", "good", [0.7, 0.25, 0.05], [0.15, 0.06]),
+  p("mock-product-c", "Cinto Couro Fivela Dourada", "ACE-CIN-DOU", "Acessórios", 69, "Ativo", 16_000, 110, 2_200, "+22%", "good", [0.6, 0.2, 0.2], [0.17, 0.06]),
+  p("mock-product-d", "Lenço Seda Estampado", "ACE-LEN-SED", "Acessórios", 79, "Ativo", 14_000, 90, 1_900, "-3%", "bad", [0.65, 0.3, 0.05], [0.14, 0.05]),
+  p("mock-product-e", "Sandália Tira Fina", "CAL-SAN-TIR", "Calçados", 229, "Esgotado", 12_000, 70, 1_600, "-12%", "bad", [0.8, 0.2, 0], [0.12, 0.05]),
+  p("mock-product-f", "Mocassim Camurça", "CAL-MOC-CAM", "Calçados", 199, "Ativo", 11_000, 50, 1_400, "+4%", "good", [0.85, 0.1, 0.05], [0.11, 0.04]),
+  p("mock-product-g", "Jaqueta Jeans Oversized", "VES-JAQ-OVR", "Vestuário", 99, "Inativo", 9_000, 40, 1_100, "-20%", "bad", [0.9, 0.1, 0], [0.1, 0.04]),
 ]
 
 export type CommerceTotals = { revenue: number; orders: number; units: number; sessions: number; aov: number; cvr: number }
@@ -75,7 +75,7 @@ export function commerceValue(t: CommerceTotals, m: CommerceMetric): number {
   return t[m]
 }
 
-export const store = { name: "Loja Acme", connections: ["Shopify", "GA4"], newCustomers: 0.68, refundRate: 2.4 }
+export const store = { name: "Loja Norte", connections: ["Shopify", "GA4"], newCustomers: 0.68, refundRate: 2.4 }
 
 // ---------------------------------------------------------------- séries diárias (dados até 19 Set)
 const shape = [5.2, 5.8, 6.1, 4.9, 5.5, 7.2, 8.1, 6.4, 6.0, 6.6, 7.0, 6.2, 5.9, 7.4, 8.8, 9.1, 7.7, 7.0, 6.3]

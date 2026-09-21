@@ -1,4 +1,4 @@
-// Seed de Performance (Growth) para Acme · Set 01–30 · vs período anterior.
+// Seed de Performance (Growth) para Norte · Set 01–30 · vs período anterior.
 // Totais fecham com os KPIs: Spend R$ 42.000 · Conversions 840 · CPL R$ 50 · ROAS 4,3x (revenue R$ 180.600).
 
 import type { Severity } from "@/mocks/intelligence"
@@ -97,7 +97,7 @@ function children(id: string, names: string[], spend: number, conversions: numbe
   })
 }
 
-/** Conjuntos de anúncios da Campanha X com valores explícitos (contrato 02.3). */
+/** Conjuntos de anúncios da Prospecção | Coleção Primavera com valores explícitos (contrato 02.3). */
 function explicit(id: string, rows: [string, number, number, number][]): LevelWithAds[] {
   return rows.map(([name, spend, conversions, revenue], i) => {
     const level = { id: `${id}-${i + 1}`, name, spend, conversions, revenue }
@@ -106,7 +106,7 @@ function explicit(id: string, rows: [string, number, number, number][]): LevelWi
 }
 
 export const campaigns: Campaign[] = [
-  { id: "campaign-x", name: "Campanha X", platform: "Meta Ads", status: "Ativa", objective: "Conversões", dailyBudget: 500, landing: "/promo-z",
+  { id: "campaign-x", name: "Prospecção | Coleção Primavera", platform: "Meta Ads", status: "Ativa", objective: "Conversões", dailyBudget: 500, landing: "/vestido-midi-linho",
     spend: 12_000, conversions: 180, revenue: 34_800,
     attention: { id: "mock-cpl-campaign-x", label: "CPL 21% acima da meta" }, childLabel: "Conjuntos de anúncios",
     children: (() => {
@@ -119,24 +119,24 @@ export const campaigns: Campaign[] = [
       { id: "mock-cpl-campaign-x", severity: "high", title: "CPL +21%", since: "7d", dado: "CPM +18% · CTR estável em 1,4%", hipotese: "A saturação do Lookalike 1% (frequência 3,8) pode estar contribuindo." },
       { id: "mock-budget-campaign-x", severity: "info", title: "Orçamento diário atingido em 6 dos últimos 7", since: "7d", dado: "Gasto médio R$ 498/dia vs orçamento R$ 500", interpretacao: "A campanha está limitada por orçamento nos dias de maior volume." },
     ],
-    tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Produto Z" }, { id: "mock-product-w", name: "Produto W" }] },
-  { id: "campaign-y", name: "Campanha Y", platform: "Google Ads", status: "Ativa", objective: "Vendas", dailyBudget: 400, spend: 10_000, conversions: 260, revenue: 51_000, childLabel: "Grupos de anúncios",
+    tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Vestido Midi Linho" }, { id: "mock-product-w", name: "Bolsa Tote Couro" }] },
+  { id: "campaign-y", name: "Busca | Marca e Genérico", platform: "Google Ads", status: "Ativa", objective: "Vendas", dailyBudget: 400, spend: 10_000, conversions: 260, revenue: 51_000, childLabel: "Grupos de anúncios",
     deltas: { spend: { delta: "+6%", tone: "neutral" }, conversions: { delta: "+14%", tone: "good" }, cpl: { delta: "-7%", tone: "good" }, roas: { delta: "+9%", tone: "good" } }, tracking: "insufficient",
-    children: children("campaign-y", ["Search Brand", "Search Non-brand", "Performance Max"], 10_000, 260, 51_000, [3, 4, 3]) },
-  { id: "campaign-z", name: "Campanha Z", platform: "Meta Ads", status: "Ativa", objective: "Conversões", dailyBudget: 300, landing: "/colecao", tracking: "ok", relatedProducts: [{ id: "mock-product-k", name: "Produto K" }], spend: 8_000, conversions: 200, revenue: 35_200, childLabel: "Conjuntos de anúncios",
-    children: children("campaign-z", ["Broad 25–44", "Retargeting 7d"], 8_000, 200, 35_200, [5, 3]) },
-  { id: "campaign-w", name: "Campanha W", platform: "Google Ads", status: "Ativa", objective: "Vendas", dailyBudget: 150, tracking: "ok", relatedProducts: [{ id: "mock-product-w", name: "Produto W" }], spend: 4_000, conversions: 70, revenue: 23_800, childLabel: "Grupos de anúncios",
-    children: children("campaign-w", ["Shopping — Produto W", "Shopping — Catálogo"], 4_000, 70, 23_800, [3, 2]) },
-  { id: "campaign-k", name: "Campanha K", platform: "Google Ads", status: "Ativa", objective: "Alcance", dailyBudget: 120, tracking: "insufficient", spend: 3_000, conversions: 60, revenue: 10_200,
+    children: children("campaign-y", ["Pesquisa Marca", "Pesquisa Genérico", "Performance Max"], 10_000, 260, 51_000, [3, 4, 3]) },
+  { id: "campaign-z", name: "Remarketing | Carrinho 7d", platform: "Meta Ads", status: "Ativa", objective: "Conversões", dailyBudget: 300, landing: "/colecao", tracking: "ok", relatedProducts: [{ id: "mock-product-k", name: "Tênis Runner Pro" }], spend: 8_000, conversions: 200, revenue: 35_200, childLabel: "Conjuntos de anúncios",
+    children: children("campaign-z", ["Interesses 25–44", "Retargeting 7d"], 8_000, 200, 35_200, [5, 3]) },
+  { id: "campaign-w", name: "Shopping | Catálogo", platform: "Google Ads", status: "Ativa", objective: "Vendas", dailyBudget: 150, tracking: "ok", relatedProducts: [{ id: "mock-product-w", name: "Bolsa Tote Couro" }], spend: 4_000, conversions: 70, revenue: 23_800, childLabel: "Grupos de anúncios",
+    children: children("campaign-w", ["Shopping — Bolsa Tote Couro", "Shopping | Catálogo"], 4_000, 70, 23_800, [3, 2]) },
+  { id: "campaign-k", name: "Display | Público frio", platform: "Google Ads", status: "Ativa", objective: "Alcance", dailyBudget: 120, tracking: "insufficient", spend: 3_000, conversions: 60, revenue: 10_200,
     attention: { id: "mock-roas-google", label: "ROAS 3,4x abaixo da meta 4,0x" }, childLabel: "Grupos de anúncios",
     insights: [{ id: "mock-roas-google", severity: "high", title: "ROAS 3,4x abaixo da meta 4,0x", since: "3d", dado: "CVR -0,4pp com cliques estáveis", interpretacao: "Mais cliques sem mais conversões: a queda está depois do clique." }],
-    children: children("campaign-k", ["Display — Prospecting", "YouTube — In-stream"], 3_000, 60, 10_200, [1, 1]) },
-  { id: "campaign-v", name: "Campanha V", platform: "Meta Ads", status: "Ativa", objective: "Vendas", dailyBudget: 100, tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Produto Z" }], spend: 2_500, conversions: 35, revenue: 11_000, childLabel: "Conjuntos de anúncios",
+    children: children("campaign-k", ["Display Prospecção", "YouTube In-stream"], 3_000, 60, 10_200, [1, 1]) },
+  { id: "campaign-v", name: "Advantage+ | Vestido Midi", platform: "Meta Ads", status: "Ativa", objective: "Vendas", dailyBudget: 100, tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Vestido Midi Linho" }], spend: 2_500, conversions: 35, revenue: 11_000, childLabel: "Conjuntos de anúncios",
     children: children("campaign-v", ["Advantage+ Shopping"], 2_500, 35, 11_000, [1]) },
-  { id: "campaign-r", name: "Campanha R", platform: "Meta Ads", status: "Pausada", statusSince: "12 Set", objective: "Conversões", dailyBudget: 80, tracking: "insufficient", spend: 1_500, conversions: 20, revenue: 8_600, childLabel: "Conjuntos de anúncios",
+  { id: "campaign-r", name: "Prospecção | Dia das Mães", platform: "Meta Ads", status: "Pausada", statusSince: "12 Set", objective: "Conversões", dailyBudget: 80, tracking: "insufficient", spend: 1_500, conversions: 20, revenue: 8_600, childLabel: "Conjuntos de anúncios",
     children: children("campaign-r", ["Remarketing 30d", "Carrinho abandonado"], 1_500, 20, 8_600, [1, 1]) },
-  { id: "campaign-t", name: "Campanha T", platform: "Google Ads", status: "Em aprendizado", statusSince: "17 Set", objective: "Vendas", dailyBudget: 60, tracking: "insufficient", spend: 1_000, conversions: 15, revenue: 6_000, childLabel: "Grupos de anúncios",
-    children: children("campaign-t", ["PMax — Teste"], 1_000, 15, 6_000, [1]) },
+  { id: "campaign-t", name: "PMax | Lançamentos", platform: "Google Ads", status: "Em aprendizado", statusSince: "17 Set", objective: "Vendas", dailyBudget: 60, tracking: "insufficient", spend: 1_000, conversions: 15, revenue: 6_000, childLabel: "Grupos de anúncios",
+    children: children("campaign-t", ["PMax Teste"], 1_000, 15, 6_000, [1]) },
 ]
 
 export type Totals = { spend: number; conversions: number; revenue: number; cpl: number; roas: number }
@@ -190,7 +190,7 @@ function prevFactors(c: Campaign) {
   }
 }
 
-// Campanhas com deltas próprios (Campanha X +21% CPL etc.) não somam os deltas globais (Spend +8% · Conversions +11% · ROAS +6%).
+// Campanhas com deltas próprios (Prospecção | Coleção Primavera +21% CPL etc.) não somam os deltas globais (Spend +8% · Conversions +11% · ROAS +6%).
 // Para o Explorer sem filtro fechar com a Home, as campanhas SEM deltas próprios recebem fatores residuais.
 let _cal: { spend: number; conversions: number; roas: number } | null = null
 function calibration() {

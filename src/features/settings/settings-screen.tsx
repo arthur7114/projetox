@@ -46,9 +46,9 @@ export function SettingsScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">Configurações</h1>
           <p className="text-sm text-muted-foreground">
-            Espaço de trabalho Acme · 1 empresa · {users.length} usuários · {ativas} de {connections.length} fontes conectadas
+            Espaço de trabalho Norte · 1 empresa · {users.length} usuários · {ativas} de {connections.length} fontes conectadas
           </p>
         </div>
         <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/onboarding" />}>
@@ -74,9 +74,9 @@ export function SettingsScreen() {
           <CardContent>
           <dl className={DL}>
             <dt className="text-muted-foreground">Espaço de trabalho</dt>
-            <dd>Acme</dd>
+            <dd>Norte</dd>
             <dt className="text-muted-foreground">Empresas</dt>
-            <dd>Acme (ativa)</dd>
+            <dd>Norte (ativa)</dd>
             <dt className="text-muted-foreground">Fuso · moeda</dt>
             <dd>America/Sao_Paulo · BRL</dd>
           </dl>

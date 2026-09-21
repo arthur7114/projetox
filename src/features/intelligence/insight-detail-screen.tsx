@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, FilePlus2, Search, Sparkles, Undo2, Waypoints } from "lucide-react"
+import { ChevronRight, FilePlus2, Search, Sparkles, Undo2, Waypoints } from "lucide-react"
 import { useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
@@ -35,7 +35,7 @@ export function InsightDetailScreen() {
   if (!item) {
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Achado não encontrado</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">Achado não encontrado</h1>
         <p className="text-sm text-muted-foreground">
           Nenhum item com id <span className="font-mono">{insightId}</span>. <Link to="/intelligence" className="font-medium underline">Voltar ao Feed</Link>
         </p>
@@ -61,7 +61,7 @@ export function InsightDetailScreen() {
           <SeverityMark severity={item.severity} className="mt-1.5" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-semibold tracking-tight">{item.title}</h1>
+              <h1 className="font-heading text-3xl font-semibold tracking-tight">{item.title}</h1>
               <Badge variant="outline" className="font-normal">{TYPE_LABEL[item.type]}</Badge>
               <Badge variant={status === "open" ? "secondary" : "outline"} className="font-normal" data-slot="status">{STATUS_LABEL[status]}</Badge>
               {item.occurrences30d > 1 && <span className="text-xs text-muted-foreground">{item.occurrences30d}ª vez em 30d</span>}
@@ -79,7 +79,7 @@ export function InsightDetailScreen() {
         {lastChange && lastChange.id === item.id ? `${lastChange.title}: ${STATUS_LABEL[lastChange.to].toLowerCase()}.` : ""}
       </p>
       {lastChange && lastChange.id === item.id && (
-        <div className="rounded-2xl bg-card px-4 py-2 text-sm shadow-xs ring-1 ring-foreground/5 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl bg-card px-4 py-2 text-sm shadow-xs ring-1 ring-foreground/5 flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0 text-muted-foreground">
             Status agora: <span className="font-medium text-foreground">{STATUS_LABEL[lastChange.to]}</span>
           </span>
@@ -157,7 +157,7 @@ export function InsightDetailScreen() {
         </CardContent>
       </Card>
 
-      <Panel title="Histórico" titleId="history" contentClassName="flex flex-col gap-2">
+      <Panel flat title="Histórico" titleId="history" contentClassName="flex flex-col gap-2">
         <ol className="flex flex-col gap-1 text-sm" data-slot="history">
           {history.map((h, i) => (
             <li key={`${h.at}-${i}`} className="flex gap-3">
@@ -168,7 +168,6 @@ export function InsightDetailScreen() {
         </ol>
         <Link to="/intelligence" className="-mx-2 inline-flex min-h-8 items-center gap-1 self-start rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring">
           Voltar ao Feed
-          <ArrowRight aria-hidden className="size-3" />
         </Link>
       </Panel>
 

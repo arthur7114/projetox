@@ -18,7 +18,7 @@ export function CampaignHeader({ campaign }: { campaign: Campaign }) {
       </nav>
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{campaign.name}</h1>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">{campaign.name}</h1>
           <Badge variant={campaign.status === "Ativa" ? "outline" : "secondary"} className="font-normal">
             {campaign.status}
             {campaign.statusSince && <span className="text-muted-foreground"> · desde {campaign.statusSince}</span>}

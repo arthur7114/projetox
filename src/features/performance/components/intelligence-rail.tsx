@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react"
 import { Link } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
@@ -33,7 +32,6 @@ export function IntelligenceRail({ items, emptyLabel = "esta campanha", id = "en
                 </div>
                 <span className="inline-flex items-center gap-1 pl-6 text-xs font-medium group-hover:underline">
                   Ver achado
-                  <ArrowRight aria-hidden className="size-3" />
                 </span>
               </Link>
             </li>

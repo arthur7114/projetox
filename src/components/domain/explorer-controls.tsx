@@ -40,7 +40,7 @@ export function ExplorerToolbarShell({
 }) {
   const navigate = useNavigate()
   return (
-    <div className="@container flex flex-wrap items-center gap-1 rounded-2xl bg-card px-2 py-1.5 shadow-sm ring-1 ring-foreground/5" role="toolbar" aria-label="Controles do Explorer">
+    <div className="@container flex flex-wrap items-center gap-1 rounded-xl bg-card px-2 py-1.5 shadow-sm ring-1 ring-foreground/5" role="toolbar" aria-label="Controles do Explorer">
       {presetControl}
       {onBackToPreset && (
         <Button variant="secondary" size="xs" onClick={onBackToPreset} aria-label={`Voltar ao preset ${backLabel ?? ""}`.trim()}>

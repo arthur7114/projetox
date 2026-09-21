@@ -1,4 +1,4 @@
-import { ArrowRight, Undo2 } from "lucide-react"
+import { Undo2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
@@ -98,7 +98,6 @@ function Row({
           aria-label={`Abrir ${item.title}`}
         >
           Investigar
-          <ArrowRight aria-hidden className="size-3" />
         </Link>
       </span>
     </li>
@@ -151,13 +150,13 @@ export function IntelligenceScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Inteligência</h1>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">Inteligência</h1>
           <p className="text-sm text-muted-foreground tabular-nums" data-slot="summary">
             <span className="font-medium text-foreground">{actionOpen} precisam de ação</span> · {openItems.length} abertos · {high} {high === 1 ? "alta" : "altas"} · {opps} {opps === 1 ? "oportunidade" : "oportunidades"}
             {filtersOn && <span> · exibindo {visible.length} com os filtros atuais</span>}
           </p>
         </div>
-        <div className="rounded-2xl bg-card px-2 py-1.5 shadow-sm ring-1 ring-foreground/5 flex flex-wrap items-center gap-1" role="toolbar" aria-label="Filtros do feed">
+        <div className="rounded-xl bg-card px-2 py-1.5 shadow-sm ring-1 ring-foreground/5 flex flex-wrap items-center gap-1" role="toolbar" aria-label="Filtros do feed">
           <ExplorerControl label="Domínio" value={domains.length === DOMAINS.length ? "Todos" : domains.join(" · ") || "Nenhum"}>
             {DOMAINS.map((d) => (
               <DropdownMenuCheckboxItem key={d} checked={domains.includes(d)} onCheckedChange={() => setDomains(toggle(domains, d))}>
@@ -194,7 +193,7 @@ export function IntelligenceScreen() {
         {lastChange ? `${lastChange.title}: ${STATUS_TEXT[lastChange.to]}.` : ""}
       </p>
       {lastChange && (
-        <div className="rounded-2xl bg-card px-4 py-2 text-sm shadow-xs ring-1 ring-foreground/5 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-xl bg-card px-4 py-2 text-sm shadow-xs ring-1 ring-foreground/5 flex flex-wrap items-center justify-between gap-3">
           <span className="min-w-0">
             <span className="font-medium">{lastChange.title}</span>
             <span className="text-muted-foreground"> · {STATUS_TEXT[lastChange.to]}</span>
@@ -212,7 +211,7 @@ export function IntelligenceScreen() {
       )}
 
       {visible.length === 0 ? (
-        <div className="rounded-[24px] border border-dashed border-brand-slate bg-card/60 px-5 py-6 flex flex-col items-start gap-3">
+        <div className="rounded-xl border border-dashed border-brand-slate bg-card/60 px-5 py-6 flex flex-col items-start gap-3">
           <p className="text-sm font-medium">
             {filtersOn ? "Nenhum item com os filtros atuais." : "Nada precisa de atenção agora."}
           </p>
@@ -268,7 +267,7 @@ export function IntelligenceScreen() {
           Resolvidos nos últimos 30 dias ({resolvedRecent.length}) {showResolved ? "▾" : "▸"}
         </button>
         {showResolved && (
-          <ul id="resolved-list" className="divide-y divide-border/70 rounded-[24px] bg-card text-sm shadow-sm ring-1 ring-foreground/5">
+          <ul id="resolved-list" className="divide-y divide-border/70 rounded-xl bg-card text-sm shadow-sm ring-1 ring-foreground/5">
             {resolvedRecent.map((r) => (
               <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3 py-2">
                 <span className="text-foreground/80">{r.title}</span>

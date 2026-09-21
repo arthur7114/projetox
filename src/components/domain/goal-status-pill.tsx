@@ -1,20 +1,19 @@
 import { GoalMark } from "@/components/domain/goal-mark"
-import { Badge } from "@/components/ui/badge"
 import type { GoalStatus } from "@/lib/goal-status"
 import { cn } from "@/lib/utils"
 
-const PILL: Record<GoalStatus, string> = {
-  "on-track": "bg-emerald-600/10 text-emerald-700",
-  "at-risk": "bg-amber-600/10 text-amber-700",
-  below: "bg-destructive/10 text-destructive",
+const TONE: Record<GoalStatus, string> = {
+  "on-track": "text-emerald-700",
+  "at-risk": "text-amber-700",
+  below: "text-destructive",
 }
 
-/** Pílula de status da meta: fundo a 10% + marca + o rótulo que Metas usa. Nunca só cor. */
+/** Status da meta: marca (forma) + rótulo de Metas na cor do status. Sem fundo pastel. */
 export function GoalStatusPill({ status, label, className }: { status: GoalStatus; label: string; className?: string }) {
   return (
-    <Badge className={cn("gap-1.5 border-0", PILL[status], className)}>
-      <GoalMark status={status} className="size-3 [&_svg]:size-3" />
+    <span className={cn("inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap", TONE[status], className)}>
+      <GoalMark status={status} className="size-3.5 [&_svg]:size-3.5" />
       {label}
-    </Badge>
+    </span>
   )
 }

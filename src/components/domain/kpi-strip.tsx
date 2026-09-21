@@ -32,7 +32,6 @@ export function KpiStrip({
         {items.map((k) => (
           <KpiCell
             key={k.id}
-            id={k.id}
             label={k.label}
             value={k.value}
             delta={k.delta}

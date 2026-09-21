@@ -87,7 +87,7 @@ export function CommerceScreen() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">E-commerce</h1>
+            <h1 className="font-heading text-3xl font-semibold tracking-tight">E-commerce</h1>
             <p className="text-sm text-muted-foreground">
               {store.name} · {store.connections.join(" · ")} · dados até {period.dataUntil}
             </p>
@@ -168,7 +168,7 @@ export function CommerceScreen() {
       <CommerceStrip metrics={s.metrics} totals={totals} deltas={deltas} filtered={activeFilters > 0} />
 
       {isEmpty ? (
-        <div className="flex flex-col items-start gap-3 rounded-[24px] border border-dashed border-brand-slate bg-card/60 px-5 py-6">
+        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-brand-slate bg-card/60 px-5 py-6">
           <p className="text-sm font-medium">Nenhum produto com os filtros atuais.</p>
           <p className="text-sm text-muted-foreground">Os filtros de categoria ou status excluíram todos os produtos do período.</p>
           <Button variant="outline" size="sm" onClick={() => setS((cur) => apply(cur.base, cur))}>

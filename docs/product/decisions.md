@@ -525,8 +525,19 @@ versão plana "superfície contínua" (PD-021/22, DESIGN.md até então) lia com
 pouca profundidade e pouca hierarquia. Aplicada primeiro ao Início, depois a Desempenho e
 E-commerce, depois ao resto, na mesma conversa.
 
+Revisão 2026-09-21 (mesma conversa, decisão do usuário) — **tirar a cara de template**:
+- raio de container **14px** (`--radius-xl`) em vez dos 24px do Rhea; controles seguem pílula.
+- cartão só para unidade de leitura; seções secundárias ficam planas no canvas (`Panel flat`).
+- sem ícone-em-quadrado por métrica (só no cartão de destaque), sem seta "→" em link de texto,
+  sem subtítulo explicando a tela, títulos em Sora (h1 30px · seção 16px navy), status de meta como
+  marca + texto na cor (sem pílula pastel), cabeçalho de tabela em navy.
+- **seed com nomes reais**: empresa Norte (moda D2C), campanhas com a convenção `Tipo | Nome`
+  ("Prospecção | Coleção Primavera", "Busca | Marca e Genérico"…), produtos com nome de catálogo
+  ("Vestido Midi Linho", "Bolsa Tote Couro", "Tênis Runner Pro"…), SKUs por categoria. Ids de rota
+  não mudam.
+
 Impacts:
-DESIGN.md (Elevation · Cards · Tabs · assinaturas) · `app-shell.tsx` (canvas) · `components/domain/panel.tsx`,
+DESIGN.md (Elevation · Shapes · Cards · Tabs · assinaturas) · CLAUDE.md (radius sai de "não decidido") · `app-shell.tsx` (canvas) · `components/domain/panel.tsx`,
 `kpi-cell.tsx`, `data-table.tsx`, `status-badge.tsx`, `goal-status-pill.tsx`, `metric-icon.tsx` ·
 Decision logs de todos os contratos em `screen-contracts.md` (2026-09-21).
 

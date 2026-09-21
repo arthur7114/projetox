@@ -153,9 +153,9 @@ Uma paleta de dois azuis e neutros frios; o cobalto é raro por escolha.
 **Character:** Sora geométrica e confiante nos títulos e números; Inter neutra e legível no resto. Ambas via fontsource, sem CDN.
 
 ### Hierarchy
-- **Display / h1** (600, 1.5rem, tracking -0.025em): título da tela. Um por tela.
+- **Display / h1** (Sora 600, 1.875rem, tracking -0.02em): título da tela. Um por tela, sem subtítulo explicando a tela.
 - **Headline / h2** (600, 1.125rem): seções com ênfase (Needs attention).
-- **Title / h2 quiet** (500, 0.875rem, `ink-muted`): seções de apoio (Revenue × Spend, What changed).
+- **Title / h2** (Sora 600, 1rem, navy): título de cartão e de seção (Panel). `h1–h3` e `[data-slot="card-title"]` herdam Sora por regra global.
 - **KPI** (Sora 600, 1.5rem, tabular-nums, nowrap): valores em faixas de KPI. Variante 1.25rem em rails.
 - **Body** (400, 0.875rem, line-height 1.5): texto, tabelas. Medida máx. 60–75ch em parágrafos.
 - **Label** (500, 0.6875rem, tracking 0.05em, UPPERCASE, `ink-muted`): rótulos de domínio (COMMERCE · GROWTH), camadas de evidência (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO), grupos do Feed.
@@ -183,7 +183,7 @@ Um regime só (PD-024, decisão do usuário em 2026-09-21): canvas Cloud (`bg-mu
 
 ## Shapes
 
-Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, inputs, badges, tabs); containers com cantos de 10–14px (`--radius` 0.625rem; cards `rounded-xl`, itens do sidebar `rounded-xl`); marca em quadrado de cantos 7px com o ponto circular. Bordas de 1px em `hairline`; nunca `border-left` colorido como decoração. Linhas de tabela sem raio (superfície contínua).
+Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, inputs, badges, tabs); containers com cantos de 10–14px (`--radius` 0.625rem; **cards em 14px** por regra global sobre `[data-slot="card"]` — os 24px do Rhea liam como template; itens do sidebar `rounded-xl`); marca em quadrado de cantos 7px com o ponto circular. Bordas de 1px em `hairline`; nunca `border-left` colorido como decoração. Linhas de tabela sem raio (superfície contínua).
 
 ## Components
 
@@ -200,7 +200,7 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 - **Context chips (Ask AI):** outline, 11px, agrupados com `gap` 4–6px sob "CONTEXT · PINNED".
 
 ### Cards / Containers
-- **Corner:** 14px (`rounded-xl`) em listas; 24px no painel do Início (Card do Rhea).
+- **Corner:** 14px (`--radius-xl`) em todo cartão (decisão do usuário, 2026-09-21).
 - **Background:** papel; blocos de recomendação/agente e placeholders em Cloud; cartão de destaque do Início em Navy com texto branco e Δ em emerald-300.
 - **Shadow:** `shadow-xs` em listas, `shadow-sm` + ring no painel; ver Elevation.
 - **Border:** hairline 1px.
@@ -222,13 +222,13 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 - **Tabs e sub-navs:** pílula branca com anel a 5% e item ativo navy com texto branco (regra global em `globals.css` para `[data-slot="tabs-list"]` e `SUBNAV_ACTIVE` para as sub-navs dos Explorers). A pílula Cloud do Rhea sumia no canvas Cloud. Altura automática: as 7 abas de Configurações quebram em linhas e a altura fixa de 32px deixava o painel imprimir por cima. Aba não selecionada usa `muted-foreground`, porque `foreground/60` media 4,25:1.
 
 ### KPI Card (assinatura · faixas de Desempenho, E-commerce e detalhes)
-Cartão `size="sm"`: ícone da métrica (`MetricIcon`, um por id) em quadrado Cloud 28px + rótulo 14px `ink-muted` que quebra em vez de truncar; valor Sora 24px (20px em container < 176px); Δ 12px colorido + pílula de status (`GoalStatusPill`, rótulo de `goalStatusLabel`) + alvo em `ink-muted`. Com `to`, o cartão inteiro é link e revela a seta no hover. A faixa é um grid 2 → 3 → N colunas por container query, `gap` 16px.
+Cartão `size="sm"`: rótulo 14px `ink-muted` que quebra em vez de truncar; valor Sora 26px (20px em container < 176px); Δ 12px colorido + status (`GoalStatusPill`: Goal Mark + rótulo de `goalStatusLabel` na cor do status, sem fundo) + alvo em `ink-muted`. Sem ícone: o ícone-em-quadrado por métrica era a assinatura de template que a revisão de 2026-09-21 removeu. Com `to`, o cartão inteiro é link e revela a seta no hover. A faixa é um grid 2 → 3 → N colunas por container query, `gap` 16px.
 
 ### Chart Card (assinatura · Explorers e detalhes)
 Cartão com a linha de controle (métrica selecionada em pílula Cobalt Mist + texto cobalto — o botão ativo é a própria série atual — e legenda) e o gráfico: série atual cobalto com área em gradiente 18%→0, série anterior slate tracejada, meta navy pontilhada. Altura 240px; no detalhe (`className="h-full"`) o cartão acompanha a altura do rail de Inteligência ao lado.
 
 ### Metric Card (assinatura · Início)
-Cartão branco: ícone Lucide em quadrado Cloud 32px + rótulo 14px `ink-muted`; valor Sora 28px (24px em container < 320px); Δ 12px colorido + "vs período anterior"; pílula de status (fundo a 10% + Goal Mark + rótulo de Metas); **Goal Ring** 56px à direita — anel `stroke-border` com arco na cor do status e % no centro. Cartão inteiro é link; hover eleva para `shadow-md` e revela a seta.
+Cartão branco: rótulo 14px `ink-muted`; valor Sora 28px (24px em container < 320px); Δ 12px colorido + "vs período anterior"; status (Goal Mark + rótulo de Metas na cor, sem fundo); **Goal Ring** 56px à direita — anel `stroke-border` com arco na cor do status e % no centro. Cartão inteiro é link; hover eleva para `shadow-md` e revela a seta.
 
 ### Hero Card (assinatura · Início)
 Cartão Navy, `--card-spacing` 24px: ícone em `white/10`, rótulo `white/70`, valor Sora 36px, Δ em emerald-300, número secundário à direita (pedidos), linha "meta · % atingido · dia N de 30" e área acumulada em Aqua com gradiente 45%→0 e linha de meta `white/35` tracejada, sem eixos.
@@ -243,7 +243,7 @@ Marca de status de meta em faixas de KPI: `Check` emerald-600 (no alvo) · `Circ
 Cartão Navy com título quieto em `white/70` + Sparkles em Aqua, recomendação em Sora 18px branco, evidência em `white/60`; ações em botões brancos (primária) e `white/10` com borda `white/20` (secundárias); triagem separada por hairline `white/15`. É a única IA "falando" na tela e por isso ganha o mesmo destaque do cartão da Receita.
 
 ### Panel (assinatura · genérico)
-`components/domain/panel.tsx`: Card com cabeçalho opcional — título 14px `ink-muted` à esquerda, meta 12px à direita — e `CardContent`. Com título vira `role="region"` nomeado. É o cartão de lista/seção de Inteligência, Agentes, Metas (regras), Relatórios, Aprender, detalhe de campanha e produto.
+`components/domain/panel.tsx`: Card com cabeçalho opcional — título Sora 16px navy à esquerda, meta 12px `ink-muted` à direita — e `CardContent`. `flat` mantém o título e tira o cartão: seções secundárias (Oportunidades, Capacidades, Regras, Execuções recentes, Histórico, Produtos relacionados, Campanhas que promovem) ficam no canvas para a página não virar pilha de caixas iguais. Com título vira `role="region"` nomeado. É o cartão de lista/seção de Inteligência, Agentes, Metas (regras), Relatórios, Aprender, detalhe de campanha e produto.
 
 ### Brand Mark (assinatura)
 Quadrado 28px de cantos 7px, "G" Sora 700 15px + ponto cobalto de 5px; sobre navy usa `white/10`, sobre papel usa navy. Wordmark "Growth Co" com ponto final em cobalto.
@@ -265,6 +265,7 @@ Quadrado 28px de cantos 7px, "G" Sora 700 15px + ponto cobalto de 5px; sobre nav
 - **Don't** usar azul para "bom" ou "ruim"; semântica de dado é emerald/amber/red.
 - **Don't** escrever hex em componentes; toda cor passa por `src/styles/globals.css`.
 - **Don't** usar "causa" ou "causa provável"; a camada é HIPÓTESE.
+- **Don't** seta "→" em link de texto, ícone-em-quadrado por métrica, subtítulo explicando a tela, nem nome de exemplo ("Campanha X", "Produto Z", "Acme") no seed: são as marcas de template que a revisão de 2026-09-21 tirou.
 - **Don't** deixar status só na cor: severidade e meta mudam de forma também, e sempre têm nome acessível (WCAG 1.4.1).
 
 ## Estado de componente (critique 11/12 · 2026-09-21)

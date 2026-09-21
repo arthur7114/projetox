@@ -40,7 +40,7 @@ export function ProductsTable({
   const columns = useMemo<ColumnDef<Row>[]>(() => [
     {
       id: "name",
-      header: () => <span className="text-muted-foreground">{COMMERCE_DIMENSION_LABEL[dimension]}</span>,
+      header: () => <span>{COMMERCE_DIMENSION_LABEL[dimension]}</span>,
       cell: ({ row }) => {
         const r = row.original
         const productId = r.id.replace(/^(Loja online|Marketplace|Social)-/, "")
@@ -97,7 +97,7 @@ export function ProductsTable({
     },
     {
       id: "status",
-      header: () => <span className="text-muted-foreground">Status</span>,
+      header: () => <span>Status</span>,
       // Status não é semântica de risco (DESIGN.md › Data Semantics): ponto + texto, sem amber/emerald de meta.
       cell: ({ row }) => (row.original.status ? <StatusBadge status={row.original.status} /> : null),
     },

@@ -45,7 +45,7 @@ export function AskPanel({ company, period }: { company: string; period: string 
     if (!t) return
     setActiveThread(id)
     setMessages(t.messages)
-    // A thread carrega o próprio contexto: retomar "CPL Campanha X" não herda os chips da tela atual.
+    // A thread carrega o próprio contexto: retomar "CPL Prospecção | Coleção Primavera" não herda os chips da tela atual.
     pinContext(t.context)
   }
 

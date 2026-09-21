@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, Download, FilePlus2, Save, Waypoints } from "lucide-react"
+import { ChevronRight, Download, FilePlus2, Save, Waypoints } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
@@ -74,7 +74,7 @@ function AgentRunInner() {
   if (!agent)
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">Agente não encontrado</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">Agente não encontrado</h1>
         <Link to="/agents" className="text-sm font-medium underline">
           Voltar ao Hub
         </Link>
@@ -154,7 +154,7 @@ function AgentRunInner() {
         </nav>
         <div className="flex items-center gap-3">
           <Waypoints aria-hidden className="size-5 text-muted-foreground" />
-          <h1 className="text-2xl font-semibold tracking-tight">{agent.name}</h1>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">{agent.name}</h1>
         </div>
         <p className="max-w-[70ch] text-sm text-muted-foreground">{agent.description}</p>
       </header>
@@ -254,7 +254,7 @@ function AgentRunInner() {
               {output && <span className="text-xs text-muted-foreground">fontes: {output.sources}</span>}
             </div>
             {!output && !status && (
-              <p className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-brand-slate/60 px-5 py-8 text-center text-sm text-muted-foreground">
+              <p className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-brand-slate/60 px-5 py-8 text-center text-sm text-muted-foreground">
                 O resultado aparece aqui: evidência primeiro, depois {agent.outputSections.join(" · ").toLowerCase()}.
               </p>
             )}
@@ -323,7 +323,6 @@ function AgentRunInner() {
                   {entityTo && (
                     <Link to={entityTo} className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                       Abrir {selected}
-                      <ArrowRight aria-hidden className="size-3" />
                     </Link>
                   )}
                 </div>

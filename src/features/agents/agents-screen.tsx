@@ -1,4 +1,4 @@
-import { ArrowRight, Waypoints } from "lucide-react"
+import { Waypoints } from "lucide-react"
 import { Link } from "react-router"
 
 import { useRuns } from "@/app/use-runs"
@@ -24,13 +24,7 @@ export function AgentsScreen() {
   useAskScreenContext("Agentes", [`${agents.length} capacidades`, `${recentRuns.length} execuções recentes`])
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Agentes</h1>
-        <p className="max-w-[60ch] text-sm text-muted-foreground">
-          Capacidades que produzem análise e material a partir dos seus dados. Elas aparecem onde o problema está — em
-          campanhas, produtos e achados; aqui você vê todas e retoma execuções.
-        </p>
-      </header>
+      <h1 className="font-heading text-3xl font-semibold tracking-tight">Agentes</h1>
 
       <Panel title={<>Execuções recentes · <span className="tabular-nums">{recentRuns.length}</span></>} titleId="recent">
         {recentRuns.length === 0 ? (
@@ -60,7 +54,6 @@ export function AgentsScreen() {
                     <span className="col-start-2 inline-flex items-center gap-1 text-xs font-medium group-hover:underline sm:col-start-3">
                       {/* Sem entidade na query não há o que retomar: o rótulo não promete mais do que entrega. */}
                       {r.query ? "Retomar" : "Abrir capacidade"}
-                      <ArrowRight aria-hidden className="size-3" />
                     </span>
                   </Link>
                 </li>
@@ -70,7 +63,7 @@ export function AgentsScreen() {
         )}
       </Panel>
 
-      <Panel title={<>Capacidades · <span className="tabular-nums">{agents.length}</span></>} titleId="capabilities">
+      <Panel flat title={<>Capacidades · <span className="tabular-nums">{agents.length}</span></>} titleId="capabilities">
         <ul className="-mx-2 divide-y divide-border/70">
           {agents.map((a) => (
             // A linha não é um link: as entradas contextuais precisam ser links próprios (âncora dentro de
@@ -117,7 +110,6 @@ export function AgentsScreen() {
                 className="col-start-2 -mx-2 inline-flex min-h-8 items-center gap-1 self-start rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring lg:col-start-3 lg:self-center"
               >
                 Abrir
-                <ArrowRight aria-hidden className="size-3" />
               </Link>
             </li>
           ))}

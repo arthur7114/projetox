@@ -222,3 +222,22 @@
   color: var(--background);
   box-shadow: none;
 }
+
+/* Raio dos cartões (PD-024, revisão 2026-09-21): 14px em vez dos 24px do Rhea. Controle continua
+   pílula; container é 10–14px (DESIGN.md › Shapes). Fora de @layer para vencer a utility do Card. */
+[data-slot="card"],
+[data-slot="card-header"],
+[data-slot="card-footer"] {
+  border-radius: var(--radius-xl);
+}
+
+/* Títulos falam em Sora: h1 da tela, títulos de seção e de cartão. */
+h1, h2, h3, [data-slot="card-title"] {
+  font-family: var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+/* Cabeçalho de tabela em navy médio, não em cinza: a coluna precisa ser lida antes do número. */
+[data-slot="table-head"] {
+  color: var(--foreground);
+}
