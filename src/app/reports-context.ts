@@ -1,0 +1,23 @@
+import { createContext } from "react"
+
+import type { Report, ReportRun } from "@/mocks/misc"
+
+// Relatórios e execuções. O contrato 08 promete "report criado / gerado (local)" — local quer dizer
+// sem backend, não "some ao trocar de rota". Antes disso tudo vivia em `useState` da tela e o
+// relatório criado evaporava (critique 08 · 2026-09-21).
+// Fase de mockup: memória da sessão, sem persistência (PD-021).
+
+export type ReportsValue = {
+  reports: Report[]
+  runs: ReportRun[]
+  addReport: (r: Omit<Report, "id" | "lastRun">) => void
+  /** Gera agora: registra a execução e atualiza a última execução do relatório. */
+  runNow: (id: string) => void
+  /** Liga/desliga a agenda; pausada sai do cálculo da próxima execução. */
+  togglePaused: (id: string) => void
+  isPaused: (id: string) => boolean
+  lastChange: string | null
+  clearLastChange: () => void
+}
+
+export const ReportsContext = createContext<ReportsValue | null>(null)
