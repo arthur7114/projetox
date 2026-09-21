@@ -42,7 +42,7 @@ export function CommerceChart({
   const rows: Row[] = days.map((d) => ({ day: d.day, current: commerceDayValue(d, metric, "current"), previous: commerceDayValue(d, metric, "previous") }))
   const meta = commerceMetricMeta[metric]
   const goal = showGoal && meta.goal !== undefined ? (metric === "revenue" ? meta.goal / 30 : meta.goal) : undefined
-  const goalLabel = metric === "revenue" ? "meta/dia da loja" : "meta da loja"
+  const goalLabel = metric === "revenue" ? "meta/dia do e-commerce" : "meta do e-commerce"
   const ratio = metric === "cvr" || metric === "aov"
   const fmtAxis = (v: number) => (metric === "cvr" ? `${v.toFixed(1)}%` : fmt.compact(v))
   const domain: [number | ((n: number) => number), (n: number) => number] = viz === "line" && ratio ? [(min) => Math.max(0, min * 0.9), (max) => max * 1.1] : [0, (max) => max * 1.15]

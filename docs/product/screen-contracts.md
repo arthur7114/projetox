@@ -32,14 +32,14 @@ Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 
 > **Interface em pt-BR (PD-023).** Os títulos de seção aqui (`SCREEN 01 Home`) são identificador
 > do contrato e seguem estáveis; o que o usuário lê na tela usa o glossário de PD-023 (Início ·
-> Desempenho · Loja · Inteligência · Agentes · Metas · Relatórios · Aprender · Configurações).
+> Desempenho · E-commerce · Inteligência · Agentes · Metas · Relatórios · Aprender · Configurações).
 
 ## SCREEN 01 Home · PD-001 · PD-011 · PD-014
 
 Purpose: em < 30 s: como estou vs metas, o que precisa de atenção, o que mudou, onde há oportunidade.
 Entry: login · logo · nav.
 Context: company · período · comparação. Ask AI abre com "visão geral da company" + KPIs vs meta + itens em atenção.
-User sees: 1 KPIs em uma faixa, agrupados COMMERCE | GROWTH, vs meta e Δ · 2 **Needs attention** (top 3 de Intelligence, largura total) · 3 What changed (IA, padrão de evidência) · 4 trend Revenue × Spend com meta · 5 Opportunities (top 2).
+User sees: 1 **Receita do e-commerce** em cartão de destaque (navy): valor, Δ, pedidos, área acumulada do mês com linha de meta, % atingido e dia do período · 2 quatro **cartões de meta** (ROAS · CPL · Taxa de conversão · Investimento): ícone, valor, Δ, pílula de status e anel de progresso · 3 **Precisa de ação** (top 3 de Inteligência, do mais grave ao menos grave, pílula de severidade) · 4 **Oportunidades** (top 2) · 5 **O que mudou** (IA, padrão de evidência). Tudo em cartões brancos sobre canvas Cloud.
 Primary actions: item → Insight Detail · KPI → Commerce / Performance · Ask AI.
 Secondary actions: company · período · comparação · trend Growth / Commerce · "ver todos" → Intelligence · KPI sem meta → Goals.
 Output: direção — onde olhar agora.
@@ -49,36 +49,30 @@ States: sem conexão (CTA conectar) · sync ("dados até dd/mm") · só Growth o
 Decision log
 - 2026-09-19 — Implementada (alta fidelidade, seed Acme). Trend à esquerda (7/12) e What changed à direita (5/12). Trend = Revenue × Spend **acumulados** no mês, um eixo (R$), linha de meta de revenue; toggle Growth / Commerce adiado. Needs attention é o único bloco com container (borda); demais seções usam tipografia + separadores. Header ganha Período ▾ e comparação ▾ (visuais, sem persistência).
 - 2026-09-21 — Critique Impeccable (24/40) → correções: (a) mobile: trend/What changed empilham abaixo de `lg`, Opportunities em 1 coluna abaixo de `md`, KPIs encolhem em container estreito; (b) contador de Needs attention = itens abertos **que precisam de ação** (não o Feed inteiro) e o resumo executivo cita o mesmo número; (c) KPI sem meta mostra "definir meta" → Goals (ação secundária do contrato); (d) Ask AI recebe KPIs vs meta + itens em atenção como contexto; (e) chart: Spend em aqua sólido (slate tracejado fica reservado a "período anterior"), meta navy pontilhada com % de pacing, eixo derivado dos dados; (f) copy pt-BR: "Investigar", "mudanças", período "Set 01–30", um só label de ação nas oportunidades; `dado:` também nas oportunidades. Estados do contrato ainda não implementados (sem conexão · só Growth/Commerce · < 7 dias · erro de fonte) → passada `harden` transversal após as critiques.
+- 2026-09-21 — **Recomposição da tela (versão "H"), decisão do usuário** depois de oito propostas (`?v=a…h`). O usuário rejeitou as versões que só mexiam no topo ("o problema é a página toda") e as que tiravam moldura (E · F · G) e trouxe quatro referências com o mesmo padrão: canvas tingido, cartões brancos elevados, número grande, gráfico dentro do cartão da métrica principal, ícone por métrica, status em pílula com fundo. Mudanças de contrato: (a) a faixa de KPIs vira **cartão de destaque da Receita** + **quatro cartões de meta com anel**; Pedidos entra no cartão da Receita, não tem cartão próprio; (b) o **trend Receita × Investimento sai**: a área acumulada da Receita com linha de meta fica dentro do cartão de destaque e o Investimento vira cartão de meta (orçamento por ritmo) — a comparação das duas curvas fica em Desempenho; (c) **O que mudou** passa para a coluna direita ao lado de Precisa de ação + Oportunidades (7/12 · 5/12); (d) status de meta usa **o mesmo rótulo de Metas** (`goalStatusLabel`: "no ritmo" · "acima do teto" · "acima do ritmo"), anel = progresso do alvo cheio, status = alvo no ponto do período; (e) canvas Cloud só no Início, aplicado pelo shell (`app-shell.tsx`): as demais telas seguem em papel até adotarem cartões. Componentes novos: `GoalRing`, `GoalMark`; removidos: KpiStrip da Home, PerformanceTrend, NeedsAttention, WhatChanged, Opportunities, SectionHeader e as variantes A–G. (f) **"Loja" → "E-commerce"** em toda a interface, decisão do usuário na mesma conversa (PD-023 atualizada).
 
 ```
 ┌───────────────────────────────────────────────────────────────────────┐
-│ Acme ▾                                Sep 01–30 ▾   vs prev ▾   Ask AI│
+│ Acme ▾            Set 01–30 ▾   vs período anterior ▾  Perguntar à IA │
 ├───────────────────────────────────────────────────────────────────────┤
-│ Home                                                                  │
-│                                                                       │
-│ COMMERCE                              GROWTH                          │
-│ Revenue      Orders      CVR          Spend      ROAS       CPL       │
-│ R$180k ●     1.240       2.1%         R$42k      4.3x ●     R$50 ●    │
-│ +12%         +9%         +0.3pp       +8%        +6%        -4%       │
-│ meta 200k                             budget     meta 4.0   meta 45   │
-├───────────────────────────────────────────────────────────────────────┤
-│ NEEDS ATTENTION                                                  3 / 7│
-│ ⚠ CPL +21% · Campanha X · Meta Ads · 7d      dado: CPM +18%  → Detail │
-│ ⚠ ROAS 3.4x abaixo da meta 4.0 · Google · 3d dado: CVR -0.4pp → Detail│
-│ ● CVR do Produto Z -40% · Commerce · 5d      dado: sessões =  → Detail│
-│ ver todos → Intelligence                                              │
-├──────────────────────────────────────┬────────────────────────────────┤
-│ Revenue × Spend (acumulado)  ─ meta  │ What changed (IA)              │
-│  ▲                          ╭──      │ DADO      Receita +12%         │
-│  │                  ╭───────╯        │ INTERPR.  Camp. Y concentrou   │
-│  │         ╭────────╯                │ RECOMEND. aumentar budget de Y │
-│  │────────╯   ·····spend·····        │ DADO      CPL +21% Camp. X     │
-│  └────────────────────────────▶      │ HIPÓTESE  saturação Lookalike  │
-├──────────────────────────────────────┴────────────────────────────────┤
-│ Opportunities                                                        2│
-│ ★ Produto W: sessões +30%, CVR 0.8% → Ask AI · Agent Landing          │
-│ ★ Budget ocioso em Google (R$1.2k/sem) → Ask AI                       │
+│ Início                                        Set 01–30 · dados até 19│
+│ Receita cresce e ROAS está na meta. 3 pontos precisam de atenção…     │
+│ ┏━ RECEITA DO E-COMMERCE (navy) ━━━━━┓ ┌ ◎ ROAS      ┐ ┌ CPL         ┐│
+│ ┃ R$ 180.000  +12%     1.240 pedidos ┃ │ 4,3x +6% 108%│ │ R$ 50  90% ││
+│ ┃ meta 200k · 90% atingido · dia 19  ┃ │ ✓ no alvo    │ │ ✕ acima teto││
+│ ┃ ~~~~~~ área acumulada ~~~~~ ----   ┃ ├──────────────┼─────────────┤│
+│ ┃                                    ┃ │ % Taxa conv. │ │ Investimento││
+│ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ └──────────────┘ └─────────────┘│
+│ ┌ Precisa de ação (3)        Ver todos →┐ ┌ O que mudou  [✦ IA] ─────┐│
+│ │ ⚠ CVR Produto Z -40% [alta] [Investigar→]│ │ DADO      Receita +12%   ││
+│ │ ● CPL +21% Camp. X  [média] [Investigar→]│ │ INTERPR.  Camp. Y…       ││
+│ │ ● ROAS 3,4x Camp. K [média] [Investigar→]│ │ RECOMEND. aumentar…      ││
+│ └────────────────────────────────────────┘ │ DADO      CPL +21%…      ││
+│ ┌ Oportunidades (2) ─────────────────────┐ │ HIPÓTESE  saturação…     ││
+│ │ ★ Produto W …      ★ Google Ads …      │ │                          ││
+│ └────────────────────────────────────────┘ └──────────────────────────┘│
 └───────────────────────────────────────────────────────────────────────┘
+canvas Cloud · cartões brancos (sombra + hairline) · 7/12 | 5/12
 ```
 
 ---

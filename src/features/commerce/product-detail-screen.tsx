@@ -21,7 +21,7 @@ const CHART: CommerceMetric[] = ["sessions", "orders", "cvr", "revenue"]
 type Step = { key: "sessions" | "addToCart" | "checkout" | "orders"; label: string; value: number }
 
 // A maior queda bruta é quase sempre a primeira etapa (sessão → carrinho) e não diagnostica nada.
-// A etapa "fora do padrão" é a que mais fica abaixo da taxa média da loja para aquela etapa.
+// A etapa "fora do padrão" é a que mais fica abaixo da taxa média do e-commerce para aquela etapa.
 function weakestStep(steps: Step[]) {
   let worst: { key: string; gapPct: number } | null = null
   for (let i = 1; i < steps.length; i++) {
@@ -33,7 +33,7 @@ function weakestStep(steps: Step[]) {
     const gap = (1 - rate / benchmark) * 100
     if (!worst || gap > worst.gapPct) worst = { key, gapPct: gap }
   }
-  // Só chama de queda quando está pelo menos 20% abaixo da loja; senão a tela diz que está no padrão.
+  // Só chama de queda quando está pelo menos 20% abaixo do e-commerce; senão a tela diz que está no padrão.
   return worst && worst.gapPct >= 20 ? worst : null
 }
 
@@ -57,7 +57,7 @@ export function ProductDetailScreen() {
   )
   const promoting = product ? campaignsForProduct(product.id) : []
   useAskScreenContext(
-    "Loja",
+    "E-commerce",
     product
       ? [
           `Produto: ${product.name} · ${product.sku}`,
@@ -94,7 +94,7 @@ export function ProductDetailScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Link to="/commerce" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">Loja</Link>
+          <Link to="/commerce" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">E-commerce</Link>
           <ChevronRight aria-hidden className="size-3" />
           <span aria-current="page" className="text-foreground">{product.name}</span>
         </nav>
@@ -122,7 +122,7 @@ export function ProductDetailScreen() {
         note={{
           // A meta de CVR do mock é da loja: não vale como meta deste produto (mesma regra de 02.3).
           // A referência útil aqui é a média da loja, e ela fica ao lado do número, não no rodapé.
-          text: `CVR ${fmt.pct(totals.cvr)} · ${cvrVsStore >= 0 ? "acima" : "abaixo"} da média da loja (${fmt.pct(storeCvr)}). Sem meta própria deste produto.`,
+          text: `CVR ${fmt.pct(totals.cvr)} · ${cvrVsStore >= 0 ? "acima" : "abaixo"} da média do e-commerce (${fmt.pct(storeCvr)}). Sem meta própria deste produto.`,
           link: { label: "Definir meta do produto", to: "/goals" },
         }}
       />
@@ -140,7 +140,7 @@ export function ProductDetailScreen() {
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 id="funnel" className="font-sans text-sm font-medium text-muted-foreground">Funil (GA4)</h2>
           <span className="text-xs text-muted-foreground">
-            {weakest ? "cada etapa sobre a anterior · destaque = abaixo da média da loja" : "cada etapa sobre a anterior · nenhuma abaixo da média da loja"}
+            {weakest ? "cada etapa sobre a anterior · destaque = abaixo da média do e-commerce" : "cada etapa sobre a anterior · nenhuma abaixo da média do e-commerce"}
           </span>
         </div>
         <ol className="grid grid-cols-2 gap-4 sm:grid-cols-4" data-slot="funnel">
@@ -155,7 +155,7 @@ export function ProductDetailScreen() {
                 <span className="text-lg font-semibold tracking-tight tabular-nums">{fmt.int(s.value)}</span>
                 <span className={cn("text-xs tabular-nums", isWeak ? "text-destructive" : "text-muted-foreground")}>
                   {rate === null ? "início do funil" : fmt.pct(rate, 1)}
-                  {benchmark ? <span className={isWeak ? "" : "text-muted-foreground"}> · loja {fmt.pct(benchmark * 100, 1)}</span> : null}
+                  {benchmark ? <span className={isWeak ? "" : "text-muted-foreground"}> · e-commerce {fmt.pct(benchmark * 100, 1)}</span> : null}
                 </span>
               </li>
             )

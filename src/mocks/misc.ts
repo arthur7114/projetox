@@ -51,7 +51,7 @@ export type GoalRule = {
   id: string
   /** Nome em pt-BR, igual ao que o Insight Detail imprime como handle de auditoria. */
   name: string
-  family: "Meta" | "Variação" | "Orçamento" | "Loja" | "Qualidade"
+  family: "Meta" | "Variação" | "Orçamento" | "E-commerce" | "Qualidade"
   enabled: boolean
   /** Regra desligada pelo produto, não pelo usuário (Q3 suprime C6 — detection-rules.md). */
   suppressedBy?: string
@@ -67,12 +67,12 @@ export const goalRules: GoalRule[] = [
   { id: "D3", name: "Variação positiva", family: "Variação", enabled: true },
   { id: "B1", name: "Ritmo de gasto acima do previsto", family: "Orçamento", enabled: true },
   { id: "B2", name: "Ritmo de gasto abaixo do previsto", family: "Orçamento", enabled: true },
-  { id: "C1", name: "Mudança em receita ou pedidos", family: "Loja", enabled: true },
-  { id: "C2", name: "Queda de CVR com tráfego estável", family: "Loja", enabled: true },
-  { id: "C3", name: "Produto em crescimento", family: "Loja", enabled: true },
-  { id: "C4", name: "Produto em queda", family: "Loja", enabled: true },
-  { id: "C5", name: "Muito tráfego, pouca conversão", family: "Loja", enabled: true },
-  { id: "C6", name: "Mídia promovendo produto em queda", family: "Loja", enabled: true, suppressedBy: "Q3" },
+  { id: "C1", name: "Mudança em receita ou pedidos", family: "E-commerce", enabled: true },
+  { id: "C2", name: "Queda de CVR com tráfego estável", family: "E-commerce", enabled: true },
+  { id: "C3", name: "Produto em crescimento", family: "E-commerce", enabled: true },
+  { id: "C4", name: "Produto em queda", family: "E-commerce", enabled: true },
+  { id: "C5", name: "Muito tráfego, pouca conversão", family: "E-commerce", enabled: true },
+  { id: "C6", name: "Mídia promovendo produto em queda", family: "E-commerce", enabled: true, suppressedBy: "Q3" },
   { id: "Q1", name: "Fonte desatualizada", family: "Qualidade", enabled: true },
   { id: "Q2", name: "Erro de sync ou autorização", family: "Qualidade", enabled: true },
   { id: "Q3", name: "Rastreamento ou histórico insuficiente", family: "Qualidade", enabled: true },
@@ -89,7 +89,7 @@ export type Report = { id: string; name: string; scope: string; sections: string
 export const reports: Report[] = [
   { id: "r1", name: "Executivo semanal", scope: "Empresa · Set 01–30 vs anterior", sections: ["Resumo executivo", "KPIs vs meta", "O que mudou", "Precisa de ação", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@acme.com · growth@acme.com", lastRun: "14 Set", format: "No app · PDF · e-mail" },
   { id: "r2", name: "Mídia · Meta + Google", scope: "Mídia · mensal", sections: ["KPIs vs meta", "Campanhas", "Recomendações"], schedule: "Dia 1 · 09:00", recipients: "midia@acme.com", lastRun: "01 Set", format: "PDF · link" },
-  { id: "r3", name: "Loja · produtos", scope: "Loja · semanal", sections: ["KPIs vs meta", "Produtos", "Funil"], schedule: "Toda sexta 18:00", recipients: "ecommerce@acme.com", lastRun: "18 Set", format: "No app · e-mail" },
+  { id: "r3", name: "E-commerce · produtos", scope: "E-commerce · semanal", sections: ["KPIs vs meta", "Produtos", "Funil"], schedule: "Toda sexta 18:00", recipients: "ecommerce@acme.com", lastRun: "18 Set", format: "No app · e-mail" },
 ]
 
 export type ReportRun = { id: string; reportId: string; when: string; format: string; by: string; note: string }
@@ -127,15 +127,15 @@ export const assets: Asset[] = [
   { id: "a6", title: "Calendário comercial 2026", category: "Planejamento", format: "PDF", downloads: 402 },
 ]
 
-export type Connection = { id: string; name: string; domain: "Mídia" | "Loja"; account: string; status: "Ativa" | "Sincronizando" | "Autorização expirada" | "Erro" | "Desconectada"; lastSync: string }
+export type Connection = { id: string; name: string; domain: "Mídia" | "E-commerce"; account: string; status: "Ativa" | "Sincronizando" | "Autorização expirada" | "Erro" | "Desconectada"; lastSync: string }
 export const connections: Connection[] = [
   { id: "meta", name: "Meta Ads", domain: "Mídia", account: "Acme Meta · 1123", status: "Ativa", lastSync: "há 12 min" },
   { id: "google", name: "Google Ads", domain: "Mídia", account: "Acme Google · 884-221", status: "Ativa", lastSync: "há 25 min" },
   { id: "ga4", name: "GA4", domain: "Mídia", account: "acme.com.br · 3 fluxos", status: "Ativa", lastSync: "há 40 min" },
-  { id: "shopify", name: "Shopify", domain: "Loja", account: "loja principal", status: "Ativa", lastSync: "há 5 min" },
-  { id: "nuvemshop", name: "Nuvemshop", domain: "Loja", account: "—", status: "Desconectada", lastSync: "—" },
+  { id: "shopify", name: "Shopify", domain: "E-commerce", account: "loja principal", status: "Ativa", lastSync: "há 5 min" },
+  { id: "nuvemshop", name: "Nuvemshop", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
 ]
-export const companyContext = { name: "Acme", segment: "Vestuário · D2C", model: "E-commerce próprio + marketplace", audience: "Mulheres 25–44, capitais", objectives: ["Crescer receita com ROAS ≥ 4,0x", "Reduzir CPL para R$ 45", "CVR da loja ≥ 2,0%"], channels: ["Meta Ads", "Google Ads", "E-mail", "WhatsApp"], offers: "Frete grátis acima de R$ 200 · Coleção Primavera" }
+export const companyContext = { name: "Acme", segment: "Vestuário · D2C", model: "E-commerce próprio + marketplace", audience: "Mulheres 25–44, capitais", objectives: ["Crescer receita com ROAS ≥ 4,0x", "Reduzir CPL para R$ 45", "CVR do e-commerce ≥ 2,0%"], channels: ["Meta Ads", "Google Ads", "E-mail", "WhatsApp"], offers: "Frete grátis acima de R$ 200 · Coleção Primavera" }
 export const users = [{ name: "Arthur Brito", role: "Proprietário", email: "arthur@acme.com" }, { name: "Marina Souza", role: "Administrador", email: "marina@acme.com" }, { name: "Agência Norte", role: "Membro", email: "ops@agencianorte.com" }, { name: "Diretoria", role: "Leitor", email: "board@acme.com" }]
 export type NotificationPref = { label: string; inApp: boolean; email: boolean }
 export const notifications: NotificationPref[] = [{ label: "Alertas de alta severidade", inApp: true, email: true }, { label: "Achados e oportunidades", inApp: true, email: false }, { label: "Relatórios prontos", inApp: true, email: true }, { label: "Erro de sincronização ou conexão", inApp: true, email: true }]

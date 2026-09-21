@@ -25,7 +25,7 @@ export function suggestionsFor(ctx: AskScreenContext): string[] {
   if (/Produto:/.test(d)) return ["onde está o gargalo do funil?", "quais campanhas trazem tráfego para este produto?", "o que mudou nos últimos 7 dias?"]
   if (/Achado:/.test(d)) return ["explique esta detecção", "qual é a evidência mais forte?", "o que acontece se eu não agir?"]
   if (s === "Desempenho") return ["quais campanhas estão acima da meta de CPL?", "onde o ROAS caiu?", "resuma esta visão"]
-  if (s === "Loja") return ["quais produtos crescem mais?", "onde a conversão caiu?", "qual canal rende mais?"]
+  if (s === "E-commerce") return ["quais produtos crescem mais?", "onde a conversão caiu?", "qual canal rende mais?"]
   if (s === "Inteligência") return ["resuma o que está aberto", "o que é mais urgente?", "há relação entre os itens?"]
   return ["o que mudou esta semana?", "estou atingindo minhas metas?", "onde estou perdendo eficiência?"]
 }
@@ -54,7 +54,7 @@ const KNOWN = /cpl|cpm|ctr|roas|conver|cvr|receita|revenue|venda|produto|campanh
 const unknown = (sources: string): Answer => ({
   evidence: {
     dado: "Não encontrei esse dado nas fontes conectadas desta company.",
-    interpretacao: "As fontes ligadas cobrem mídia (Meta Ads · Google Ads), analytics (GA4) e loja (Shopify). Perguntas fora desses dados não têm resposta aqui.",
+    interpretacao: "As fontes ligadas cobrem mídia (Meta Ads · Google Ads), analytics (GA4) e e-commerce (Shopify). Perguntas fora desses dados não têm resposta aqui.",
     recomendacao: "Reformule usando uma métrica destas fontes, ou conecte a fonte que falta em Configurações › Conexões.",
   },
   actions: [{ label: "Ver conexões", to: "/settings" }],
@@ -75,13 +75,13 @@ export function answerFor(ctx: AskScreenContext, question: string, period: strin
   if (/Produto:/.test(d)) return withPeriod(/campanha|tráfego|trafego/.test(q) ? A.trafficProduct() : A.funnelZ())
   if (/Achado:/.test(d)) return withPeriod(A.insight())
   if (ctx.scope === "Desempenho") return withPeriod(A.performance())
-  if (ctx.scope === "Loja") return withPeriod(A.commerce())
+  if (ctx.scope === "E-commerce") return withPeriod(A.commerce())
   if (ctx.scope === "Inteligência") return withPeriod(A.intelligence())
   return withPeriod(A.overview())
 }
 
 export const savedThreads: Thread[] = [
   { id: "t-cpl-x", title: "CPL Campanha X", when: "hoje", company: "Acme", period: "Set 01–30", context: { scope: "Desempenho", details: ["Campanha: Campanha X", "Plataforma: Meta Ads"] }, messages: [{ id: "m1", role: "user", text: "por que o CPL subiu?", at: "09:12" }, { id: "m2", role: "assistant", answer: A.cplX(), at: "09:12" }] },
-  { id: "t-produto-z", title: "Produto Z", when: "ontem", company: "Acme", period: "Set 01–30", context: { scope: "Loja", details: ["Produto: Produto Z · SKU-Z-001"] }, messages: [{ id: "m1", role: "user", text: "onde está o gargalo do funil?", at: "17:40" }, { id: "m2", role: "assistant", answer: A.funnelZ(), at: "17:40" }] },
+  { id: "t-produto-z", title: "Produto Z", when: "ontem", company: "Acme", period: "Set 01–30", context: { scope: "E-commerce", details: ["Produto: Produto Z · SKU-Z-001"] }, messages: [{ id: "m1", role: "user", text: "onde está o gargalo do funil?", at: "17:40" }, { id: "m2", role: "assistant", answer: A.funnelZ(), at: "17:40" }] },
   { id: "t-receita", title: "Receita de setembro", when: "12 Set", company: "Acme", period: "Set 01–30", context: { scope: "Visão geral" }, messages: [{ id: "m1", role: "user", text: "estou atingindo minhas metas?", at: "08:05" }, { id: "m2", role: "assistant", answer: A.overview(), at: "08:05" }] },
 ]

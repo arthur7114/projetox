@@ -14,7 +14,7 @@ const pct = (n: number, d = 1) => `${n.toFixed(d).replace(".", ",")}%`
 function domainOf(scope: string): { midia: boolean; loja: boolean } {
   const s = scope.toLowerCase()
   if (s.startsWith("mídia") || s.startsWith("midia")) return { midia: true, loja: false }
-  if (s.startsWith("loja")) return { midia: false, loja: true }
+  if (s.startsWith("e-commerce") || s.startsWith("loja")) return { midia: false, loja: true }
   return { midia: true, loja: true }
 }
 
@@ -48,7 +48,7 @@ export function buildReport(report: Report): Block[] {
       dado,
       interpretacao: dom.midia
         ? `Receita acima do ritmo do mês; o CPL segue ${cplGap}% acima da meta de ${brl(45)}, puxado pela campanha de maior investimento.`
-        : `A loja converte a ${pct(store.cvr)} com ${store.sessions.toLocaleString("pt-BR")} sessões no período.`,
+        : `O e-commerce converte a ${pct(store.cvr)} com ${store.sessions.toLocaleString("pt-BR")} sessões no período.`,
       recomendacao: dom.midia ? "Agir no conjunto de anúncios mais caro antes de mexer no orçamento total." : "Verificar o pagamento do produto com maior queda de conversão.",
     })
   }

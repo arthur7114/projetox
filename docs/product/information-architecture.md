@@ -24,7 +24,7 @@ APP                                                    [ Perguntar à IA ] em to
 │   └── Campaigns
 │       └── Campaign Detail   drill inline: Ad Set (Meta) / Ad Group (Google) → Ads   PD-015
 │
-├── Loja                  Shopify · Nuvemshop                        PD-006 · PD-009
+├── E-commerce                  Shopify · Nuvemshop                        PD-006 · PD-009
 │   ├── Explorer              mesma mecânica do Desempenho (PD-017)
 │   └── Products
 │       └── Product Detail    venda × tráfego × mídia
@@ -53,7 +53,7 @@ APP                                                    [ Perguntar à IA ] em to
 │
 └── Configurações
     ├── Workspace & Companies
-    ├── Conexões           Mídia + Loja · status · último sync
+    ├── Conexões           Mídia + E-commerce · status · último sync
     ├── Empresa Context
     ├── Users & Roles
     ├── Notifications         in-app · e-mail
@@ -64,17 +64,17 @@ APP                                                    [ Perguntar à IA ] em to
 ## Padrões transversais
 
 ```
-Explorer      preset → métricas + dimensão + filtros → viz → tabela → drill-down   Desempenho · Loja   PD-017
+Explorer      preset → métricas + dimensão + filtros → viz → tabela → drill-down   Desempenho · E-commerce   PD-017
 Perguntar à IA        [Perguntar à IA] → side panel (contexto pinned) → expandir · threads       toda tela                PD-012
 Evidência     DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO                   Inteligência · Perguntar à IA    PD-016
 Agente        ação contextual (Campaign · Product · Achado · Biblioteca)         Hub = secundário         PD-018
-Tracking      disponível → relação Mídia × Loja · insuficiente → CTA       02.3 · 03.2              PD-019
+Tracking      disponível → relação Mídia × E-commerce · insuficiente → CTA       02.3 · 03.2              PD-019
 ```
 
 ## Agrupamentos
 
 ```
-VER        Início · Desempenho · Loja
+VER        Início · Desempenho · E-commerce
 ENTENDER   Inteligência  (+ Perguntar à IA transversal)
 AGIR       Agentes · Relatórios · Action Preview
 DIRIGIR    Metas
@@ -88,7 +88,7 @@ OPERAR     Configurações
 |---|---|---|
 | Início | "como estou, o que mudou, onde olhar agora" — Needs attention em destaque; KPIs COMMERCE \| GROWTH (PD-014) | análise profunda; ser só dashboard |
 | Desempenho | "quanto a mídia gastou e trouxe, onde, comparado a quê" | interpretar sozinho |
-| Loja | "quanto a loja vendeu, quais produtos, quem compra" | virar ERP / gestão de pedidos |
+| E-commerce | "quanto o e-commerce vendeu, quais produtos, quem compra" | virar ERP / gestão de pedidos |
 | Inteligência | "o que precisa de atenção, por quê, o que fazer" | ser lista genérica de notificações |
 | Perguntar à IA (transversal) | "explique · aprofunde · compare" no contexto da tela | ser destino de navegação |
 | Agentes | "produza / analise X para mim" | agir sozinho nas plataformas |
@@ -102,7 +102,7 @@ OPERAR     Configurações
 ```
 Workspace
  └─ Empresa  (contexto · metas)
-     ├─ Conexões  Mídia (Meta · Google Ads · GA4) · Loja (Shopify · Nuvemshop)
+     ├─ Conexões  Mídia (Meta · Google Ads · GA4) · E-commerce (Shopify · Nuvemshop)
      │    └─ Accounts / Properties / Stores
      ├─ Campaigns › Ad Sets (Meta) / Ad Groups (Google) › Ads   ·   Products
      ├─ Metas
@@ -114,13 +114,13 @@ Workspace
 ## Relações entre telas
 
 ```
-Início ──KPI Mídia──→ Desempenho        Início ──KPI Loja──→ Loja
-Início ──"needs attention"──→ Achado Detail (Inteligência módulo próprio; Início = top itens) ──Evidence──→ Desempenho | Loja (filtrado) ──→ Ask
+Início ──KPI Mídia──→ Desempenho        Início ──KPI E-commerce──→ E-commerce
+Início ──"needs attention"──→ Achado Detail (Inteligência módulo próprio; Início = top itens) ──Evidence──→ Desempenho | E-commerce (filtrado) ──→ Ask
 Desempenho ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s)
-Loja ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
+E-commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
 Achado Detail ──Recommendation──→ Action Preview (camada) ──confirmar──→ registro   |  Agent · Report · snooze
 Campaign · Product · Achado · Biblioteca ──ação──→ Agent Run (contexto pré-carregado)
-Metas ──→ Início (●) · Desempenho / Loja (linha de meta) · Inteligência (regras)
+Metas ──→ Início (●) · Desempenho / E-commerce (linha de meta) · Inteligência (regras)
 Aprender ──Lesson──→ Biblioteca asset ──→ Agent (aplicar) · Desempenho (verificar)
 Relatórios ──→ Report View ──→ Perguntar à IA "interprete" · Achado Detail (link)
 Qualquer tela ──[Perguntar à IA]──→ painel contextual ──→ conversa completa
@@ -154,7 +154,7 @@ expandir → conversa completa · threads salvas por company (contexto inicial �
 | Início | company · período · KPIs vs meta |
 | Desempenho / Explorer | visão atual: métricas · dimensão · filtros |
 | Campaign Detail | Campaign X · período · insights ativos |
-| Loja / Product Detail | Product Y · venda × tráfego × mídia |
+| E-commerce / Product Detail | Product Y · venda × tráfego × mídia |
 | Achado Detail | insight + evidências |
 | Report View | report · período |
 
@@ -181,7 +181,7 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /                                   01  Início              features/home/home-screen.tsx
 /performance                        02  Desempenho       features/performance/performance-screen.tsx   (Explorer implementado)
 /performance/campaigns/:campaignId  02.3 Campaign Detail  features/performance/campaign-detail-screen.tsx   (implementada; Ad Sets/Ad Groups → Ads inline)
-/commerce                           03  Loja          features/commerce/commerce-screen.tsx   (implementada; mecânica do Explorer)
+/commerce                           03  E-commerce          features/commerce/commerce-screen.tsx   (implementada; mecânica do Explorer)
 /commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx   (implementada; funil GA4 + campanhas via tracking)
 /intelligence                       04  Inteligência Feed features/intelligence/intelligence-screen.tsx   (implementada; Início deriva do mesmo seed)
 /intelligence/:insightId            04.1 Achado Detail   features/intelligence/insight-detail-screen.tsx   (implementada; Action Preview = Dialog)

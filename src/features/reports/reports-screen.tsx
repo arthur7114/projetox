@@ -17,7 +17,7 @@ import { NEXT_RUN, REPORT_SECTIONS, type Report, type ReportRun } from "@/mocks/
 import { period } from "@/mocks/seed"
 
 const SCHEDULES = ["Toda segunda 08:00", "Toda sexta 18:00", "Dia 1 · 09:00", "Diária 07:00"]
-const SCOPES = ["Empresa · Set 01–30 vs anterior", "Mídia · mensal", "Loja · semanal"]
+const SCOPES = ["Empresa · Set 01–30 vs anterior", "Mídia · mensal", "E-commerce · semanal"]
 
 /** Rótulo visível também no modo bloco: em 390px as colunas viravam texto sobre texto. */
 function Field({ label, children }: { label: string; children: React.ReactNode }) {

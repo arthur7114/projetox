@@ -167,7 +167,7 @@ export function OnboardingScreen() {
               </li>
             ))}
             <li className="py-2 text-xs text-muted-foreground">
-              {conectadas} de {connections.length} conectadas · Mídia e Loja podem ser conectadas em qualquer ordem.
+              {conectadas} de {connections.length} conectadas · Mídia e E-commerce podem ser conectados em qualquer ordem.
             </li>
           </ul>
         )}

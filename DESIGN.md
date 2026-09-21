@@ -167,18 +167,19 @@ Uma paleta de dois azuis e neutros frios; o cobalto é raro por escolha.
 
 Shell fixo: sidebar 256px (colapsa para 48px em ícones) + header 56px + `main` com padding 24px. O conteúdo vive em um container `max-w-6xl` (1152px) centrado — na prática, largura total a 1440px; o onboarding usa `max-w-3xl`.
 
-Rhythm: seções separadas por `gap` de 24px (32px na Home) e hairline entre blocos principais; dentro de um bloco, `gap` de 4–12px. Faixas de KPI em grid de 3–6 colunas com `gap` 24px; tabelas sem moldura (superfície contínua, linhas divididas por hairline). Toolbars em uma linha que quebra em duas quando o painel Ask AI (360px, fixo à direita) reduz o conteúdo; a Home usa container query para empilhar LOJA/MÍDIA abaixo de 896px de container; a faixa de KPIs vai de 2 para 3 e só então para uma coluna por KPI, porque pular direto espremia 6 KPIs em 77px. Sem scroll horizontal a partir de 1024px.
+Rhythm: seções separadas por `gap` de 24px e hairline entre blocos principais; dentro de um bloco, `gap` de 4–12px. Faixas de KPI em grid de 3–6 colunas com `gap` 24px; tabelas sem moldura (superfície contínua, linhas divididas por hairline). Toolbars em uma linha que quebra em duas quando o painel Ask AI (360px, fixo à direita) reduz o conteúdo. O Início é grid de 12 colunas com `gap` 16px: cartão de destaque 5/12 + metas 7/12 (2×2, uma coluna abaixo de `sm`), depois ação + oportunidades 7/12 e O que mudou 5/12; tudo empilha abaixo de `lg`. Sem scroll horizontal a partir de 1024px.
 
 ## Elevation & Depth
 
-Plano por padrão, sombra só em overlays (confirmado 2026-09-21). Superfícies de trabalho são papel com hairline; hierarquia vem de Cloud (apoio), branco (trabalho) e Navy (moldura). Cards do Feed e da Needs attention usam borda + `shadow-xs`. Sombra real aparece apenas em popover, dropdown, dialog e no painel Ask AI (`shadow-xl`).
+Dois regimes (decisão do usuário, 2026-09-21). **Painel** (Início): canvas Cloud (`bg-muted/70`) e cartões brancos elevados — `shadow-sm` + `ring-1 ring-foreground/5`, raio 24px (Card do Rhea) — com um cartão de destaque em Navy; a profundidade é o que separa "como estou" de "o que faço". **Superfície de trabalho** (Explorer, E-commerce, Feed, detalhes): papel plano com hairline; cards de lista usam borda + `shadow-xs`. Sombra real aparece em popover, dropdown, dialog e no painel Ask AI (`shadow-xl`).
 
 ### Shadow Vocabulary
-- **Card rest** (`box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05)`): cards de lista (Feed, Needs attention).
+- **Card rest** (`box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05)`): cards de lista (Feed).
+- **Painel** (`shadow-sm` + `ring-1 ring-foreground/5`, sobre Cloud): cartões do Início.
 - **Overlay** (`box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)`): painel Ask AI, dialogs, menus.
 
 ### Named Rules
-**The Flat Work Surface Rule.** Nada que fica na tela o dia todo tem sombra; sombra é sinal de "está por cima e vai embora".
+**The Flat Work Surface Rule.** Em superfície de trabalho (tabela, explorer, detalhe) nada tem sombra; sombra é sinal de "está por cima e vai embora". O painel do Início é a exceção declarada: ali o cartão é a unidade de leitura e a elevação é hierarquia, não overlay.
 
 ## Shapes
 
@@ -199,9 +200,9 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 - **Context chips (Ask AI):** outline, 11px, agrupados com `gap` 4–6px sob "CONTEXT · PINNED".
 
 ### Cards / Containers
-- **Corner:** 14px (`rounded-xl`).
-- **Background:** papel; blocos de recomendação/agente e placeholders em Cloud.
-- **Shadow:** `shadow-xs` só em listas; ver Elevation.
+- **Corner:** 14px (`rounded-xl`) em listas; 24px no painel do Início (Card do Rhea).
+- **Background:** papel; blocos de recomendação/agente e placeholders em Cloud; cartão de destaque do Início em Navy com texto branco e Δ em emerald-300.
+- **Shadow:** `shadow-xs` em listas, `shadow-sm` + ring no painel; ver Elevation.
 - **Border:** hairline 1px.
 - **Padding:** 16px; itens de lista 12–16px vertical.
 
@@ -219,8 +220,14 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 - **Header:** 56px, papel, hairline inferior; Company ▾ · Período ▾ · Comparação ▾ como botões ghost; separadores de 16px; **Ask AI** outline à direita (secondary quando aberto).
 - **Tabs:** pílula Cloud com item ativo branco (Desempenho, Aprender, Configurações). Altura automática: as 7 abas de Configurações quebram em linhas e a altura fixa de 32px deixava o painel imprimir por cima. Aba não selecionada usa `muted-foreground`, porque `foreground/60` media 4,25:1.
 
-### KPI Cell (assinatura)
+### KPI Cell (assinatura · faixas de Desempenho e E-commerce)
 Rótulo 12px `ink-muted` → valor Sora 24px → linha de Δ (emerald/red) + meta com ponto de status (emerald · amber · red) 6px. Célula inteira é link com hover Cloud/60 e `-mx-2 px-2` para o hover não deslocar o texto.
+
+### Metric Card (assinatura · Início)
+Cartão branco: ícone Lucide em quadrado Cloud 32px + rótulo 14px `ink-muted`; valor Sora 28px (24px em container < 320px); Δ 12px colorido + "vs período anterior"; pílula de status (fundo a 10% + Goal Mark + rótulo de Metas); **Goal Ring** 56px à direita — anel `stroke-border` com arco na cor do status e % no centro. Cartão inteiro é link; hover eleva para `shadow-md` e revela a seta.
+
+### Hero Card (assinatura · Início)
+Cartão Navy, `--card-spacing` 24px: ícone em `white/10`, rótulo `white/70`, valor Sora 36px, Δ em emerald-300, número secundário à direita (pedidos), linha "meta · % atingido · dia N de 30" e área acumulada em Aqua com gradiente 45%→0 e linha de meta `white/35` tracejada, sem eixos.
 
 ### Evidence Line (assinatura)
 Grid `6.5rem + 1fr` em toda a aplicação: rótulo uppercase 11px (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO) + texto 14px; `strong` deixa o DADO em peso 500; `compact` reduz só o corpo para 13px. A régua não encolhe: em 5,5rem o rótulo "RECOMENDAÇÃO" (97px) invadia o vão e a coluna deixava de ser régua.

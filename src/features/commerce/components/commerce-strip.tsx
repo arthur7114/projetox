@@ -47,7 +47,7 @@ export function CommerceStrip({
       })}
       note={
         filtered && !empty
-          ? { text: "As metas da loja valem para o total, não para este recorte.", link: { label: "Ver metas", to: "/goals" } }
+          ? { text: "As metas do e-commerce valem para o total, não para este recorte.", link: { label: "Ver metas", to: "/goals" } }
           : undefined
       }
     />

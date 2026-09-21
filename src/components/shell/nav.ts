@@ -18,7 +18,7 @@ export type NavItem = { title: string; to: string; icon: LucideIcon }
 export const primaryNav: NavItem[] = [
   { title: "Início", to: "/", icon: Home },
   { title: "Desempenho", to: "/performance", icon: BarChart3 },
-  { title: "Loja", to: "/commerce", icon: ShoppingBag },
+  { title: "E-commerce", to: "/commerce", icon: ShoppingBag },
   { title: "Inteligência", to: "/intelligence", icon: Sparkles },
   { title: "Agentes", to: "/agents", icon: Waypoints },
   { title: "Metas", to: "/goals", icon: Target },

@@ -75,7 +75,7 @@ export function CommerceScreen() {
     ...(s.statuses.length < STATUSES.length ? [s.statuses.join(" · ") || "sem status"] : []),
   ]
   const isEmpty = filtered.length === 0
-  useAskScreenContext("Loja", [
+  useAskScreenContext("E-commerce", [
     `Dimensão: ${COMMERCE_DIMENSION_LABEL[s.dimension]}`,
     `Store: ${store.name} · ${store.connections.join(" · ")}`,
     `Métricas: ${s.metrics.map((m) => commerceMetricMeta[m].label).join(" · ")}`,
@@ -88,12 +88,12 @@ export function CommerceScreen() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <div className="flex flex-col gap-1">
-            <h1 className="text-2xl font-semibold tracking-tight">Loja</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">E-commerce</h1>
             <p className="text-sm text-muted-foreground">
               {store.name} · {store.connections.join(" · ")} · dados até {period.dataUntil}
             </p>
           </div>
-          <ExplorerSubNav label="Loja">
+          <ExplorerSubNav label="E-commerce">
             <NavLink to="/commerce" end className="rounded-md bg-background px-2.5 py-1 font-medium shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring">
               Explorador
             </NavLink>
@@ -182,7 +182,7 @@ export function CommerceScreen() {
         <>
           {/* Contexto da loja que não reage a filtro: fica fora da faixa e diz isso. */}
           <p className="text-xs text-muted-foreground">
-            Da loja toda: novos {Math.round(store.newCustomers * 100)}% / recorrentes {100 - Math.round(store.newCustomers * 100)}% · devoluções{" "}
+            Do e-commerce todo: novos {Math.round(store.newCustomers * 100)}% / recorrentes {100 - Math.round(store.newCustomers * 100)}% · devoluções{" "}
             {store.refundRate.toFixed(1).replace(".", ",")}%
           </p>
           <CommerceChart

@@ -1,4 +1,4 @@
-import { Outlet } from "react-router"
+import { Outlet, useLocation } from "react-router"
 
 import { AppHeader } from "@/components/shell/app-header"
 import { AppSidebar } from "@/components/shell/app-sidebar"
@@ -9,6 +9,9 @@ import { cn } from "@/lib/utils"
 
 function Frame() {
   const { open, expanded, header } = useAskContext()
+  // O Início é um painel de cartões e ganha canvas Cloud para os cartões terem onde se apoiar.
+  // As demais telas são superfície de trabalho contínua (tabela, explorer) e seguem em papel.
+  const painel = useLocation().pathname === "/"
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -16,7 +19,7 @@ function Frame() {
         <AppHeader />
         {/* SidebarInset já é o <main> da página: um segundo landmark quebra a navegação por
             marcos, que aceita um só (critique 11/12 · 2026-09-21). */}
-        <div className="flex min-w-0 flex-1 flex-col p-6">
+        <div className={cn("flex min-w-0 flex-1 flex-col p-6", painel && "bg-muted/70 pb-8")}>
           <Outlet />
         </div>
       </SidebarInset>

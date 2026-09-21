@@ -109,7 +109,7 @@ export const toOpportunity = (i: IntelligenceItem): Opportunity => ({
   id: i.id,
   title: i.entity.name,
   evidence: `${i.title.replace(`${i.entity.name}: `, "")} · ${i.summary}`,
-  domain: i.domain === "Loja" ? "commerce" : "growth",
+  domain: i.domain === "E-commerce" ? "commerce" : "growth",
   actionLabel: "Ver oportunidade",
   to: i.entity.to ?? `/intelligence/${i.id}`,
 })
@@ -123,7 +123,7 @@ export const attention: { total: number; items: AttentionItem[] } = {
 export const changes: ChangeItem[] = [
   { id: "c1", dado: "Receita +12%", interpretacao: "Campanha Y concentrou a maior parte do crescimento.", recomendacao: "Avaliar aumento gradual do orçamento de Y." },
   { id: "c2", dado: "CPL +21% na Campanha X", interpretacao: "O CPM subiu 18% com CTR estável: o clique ficou mais caro.", hipotese: "Saturação do público Lookalike 1% (frequência 3,8) pode estar contribuindo." },
-  { id: "c3", dado: "Sessões da loja +6%, CVR +0,1pp", interpretacao: "O crescimento de receita veio principalmente de mais tráfego, com ganho leve de conversão e ticket estável." },
+  { id: "c3", dado: "Sessões do e-commerce +6%, CVR +0,1pp", interpretacao: "O crescimento de receita veio principalmente de mais tráfego, com ganho leve de conversão e ticket estável." },
   { id: "c4", dado: "Investimento em 62% do orçamento previsto no Google Ads", interpretacao: "Ritmo de gasto abaixo do planejado com ROAS acima da meta.", recomendacao: "Verificar limites de orçamento das campanhas do Google." },
 ]
 

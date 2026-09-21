@@ -12,7 +12,7 @@ export type KpiItem = {
   to?: string
 }
 
-// Faixa de KPIs compartilhada (Início · Desempenho · Loja · detalhe da campanha), PD-017.
+// Faixa de KPIs compartilhada (Início · Desempenho · E-commerce · detalhe da campanha), PD-017.
 // Container query em três passos: 2 colunas no estreito, 3 no intermediário e uma coluna por KPI
 // só quando há espaço. Pular direto de 2 para N espremia 6 KPIs em 77px cada e a faixa vazava
 // da página com os rótulos em pt-BR ("Taxa de conversão", "Ticket médio").

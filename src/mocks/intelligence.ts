@@ -7,7 +7,7 @@ export type ItemType = "alert" | "insight" | "opportunity"
 export type Group = "action" | "know" | "opportunity"
 export type Severity = "high" | "medium" | "info" | "opportunity"
 export type ItemStatus = "open" | "seen" | "snoozed" | "resolved"
-export type Domain = "Mídia" | "Loja" | "Dados"
+export type Domain = "Mídia" | "E-commerce" | "Dados"
 
 export type DetectionPoint = { day: string; value: number }
 
@@ -78,7 +78,7 @@ export const items: IntelligenceItem[] = [
   {
     // C2: queda de CVR ≥ 25% com sessões estáveis é sempre alta.
     id: "mock-cvr-product-z", type: "insight", group: "action", severity: "high", title: "CVR do Produto Z -40%",
-    entity: { kind: "product", name: "Produto Z", to: "/commerce/products/mock-product-z" }, source: "Loja", domain: "Loja", since: "5d", detectedAt: "14 Set", status: "open",
+    entity: { kind: "product", name: "Produto Z", to: "/commerce/products/mock-product-z" }, source: "E-commerce", domain: "E-commerce", since: "5d", detectedAt: "14 Set", status: "open",
     summary: "Sessões estáveis, pagamento -45%",
     detection: { ruleId: "C2", rule: "Queda de CVR com tráfego estável — CVR cai ≥ 25% com sessões dentro de ±10%", metric: "CVR", current: "1,7%", reference: "2,8% (7d anteriores)", window: "7d vs 7d anteriores", account: "Acme Shopify · loja principal", series: series(2.8, -1.1, 3), threshold: 2.1 },
     evidence: { dado: "Sessões 18k (=) · Carrinho 11,7% (=) · Pagamento 2,7% (-45%)", interpretacao: "O funil cai na etapa de pagamento, não na página do produto.", hipotese: "Uma fricção na finalização (frete, meio de pagamento ou erro) pode estar afastando compradores." },
@@ -97,7 +97,7 @@ export const items: IntelligenceItem[] = [
   },
   {
     id: "mock-revenue-up", type: "insight", group: "know", severity: "info", title: "Receita +12% vs período anterior",
-    entity: { kind: "store", name: "Loja Acme", to: "/commerce" }, source: "Loja", domain: "Loja", since: "hoje", detectedAt: "19 Set", status: "open",
+    entity: { kind: "store", name: "Loja Acme", to: "/commerce" }, source: "E-commerce", domain: "E-commerce", since: "hoje", detectedAt: "19 Set", status: "open",
     summary: "Campanha Y contribuiu com +R$ 14k",
     detection: { ruleId: "D3", rule: "Variação positiva — resultado ≥ +20% ou receita acima da tendência", metric: "Revenue", current: "R$ 180.000", reference: "R$ 160.700 (período anterior)", window: "Set 01–19 vs período anterior", account: "Acme Shopify · loja principal", series: series(150000, 30000, 5) },
     evidence: { dado: "Receita +12% · Pedidos +9% · Ticket médio +3%", interpretacao: "O crescimento veio de mais pedidos e ticket levemente maior; Campanha Y concentrou a maior parte." },
@@ -107,8 +107,8 @@ export const items: IntelligenceItem[] = [
   },
   {
     id: "mock-product-w", type: "opportunity", group: "opportunity", severity: "opportunity", title: "Produto W: sessões +30%, CVR 0,8%",
-    entity: { kind: "product", name: "Produto W", to: "/commerce/products/mock-product-w" }, source: "Loja", domain: "Loja", since: "4d", detectedAt: "15 Set", status: "open",
-    summary: "CVR média da loja 2,1%",
+    entity: { kind: "product", name: "Produto W", to: "/commerce/products/mock-product-w" }, source: "E-commerce", domain: "E-commerce", since: "4d", detectedAt: "15 Set", status: "open",
+    summary: "CVR média do e-commerce 2,1%",
     detection: { ruleId: "C5", rule: "Muito tráfego, pouca conversão — sessões ≥ 2× a mediana e CVR ≤ 50% da média", metric: "CVR", current: "0,8%", reference: "média da loja 2,1%", window: "7d", account: "Acme Shopify · loja principal", series: series(0.9, -0.1, 6), threshold: 1.05 },
     evidence: { dado: "Sessões 21k (+30%) · CVR 0,8% · Carrinho 6%", interpretacao: "Muito tráfego chega e pouco avança para o carrinho.", hipotese: "A página do produto (preço, prova social ou fotos) pode estar abaixo da expectativa criada pelo anúncio." },
     recommendation: { text: "Testar a landing do Produto W com o Agent Landing Page antes de escalar mídia.", basis: "DADO · tráfego alto com Carrinho baixo" },

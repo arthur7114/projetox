@@ -524,7 +524,7 @@ Glossário (fonte única — qualquer tela nova segue isto):
 NAVEGAÇÃO
 Home          → Início          Goals     → Metas
 Performance   → Desempenho      Reports   → Relatórios
-Commerce      → Loja            Learn     → Aprender
+Commerce      → E-commerce      Learn     → Aprender
 Intelligence  → Inteligência    Settings  → Configurações
 Agents        → Agentes         Ask AI    → Perguntar à IA
 
@@ -542,7 +542,7 @@ Active → Ativa   Paused → Pausada   Learning → Em aprendizado   Disconnect
 
 DOMÍNIOS (PD-006)           OUTROS
 Growth   → Mídia            Company        → Empresa
-Commerce → Loja             insight        → achado
+Commerce → E-commerce       insight        → achado
                             Needs attention → Precisa de ação
                             What changed    → O que mudou
 
@@ -551,6 +551,10 @@ checkout      → pagamento (etapa do funil) · finalização de compra (a açã
 landing page  → página de destino          tracking     → rastreamento
 prospecting   → prospecção                 pacing       → ritmo
 ```
+
+Revisão 2026-09-21 (decisão do usuário): o módulo **Commerce chama-se "E-commerce"**, não "Loja".
+"Loja" fica só como nome de entidade (Loja Acme · Loja Nuvemshop) e como canal ("Loja online",
+ao lado de Marketplace e Social).
 
 O glossário vale também para `src/mocks`: os seeds são a origem da maior parte da microcópia
 (resumos de achado, evidência, saída de agente, respostas do Ask) e por isso contam como texto

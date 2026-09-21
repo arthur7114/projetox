@@ -11,7 +11,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { GoalRing } from "@/features/home/components/goal-ring"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
-import type { HomeData } from "@/features/home/variants/data"
+import type { HomeData } from "@/features/home/home-data"
 import { effectiveTarget, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -89,14 +89,14 @@ function MetricCard({ k }: { k: Kpi }) {
 }
 
 /**
- * Versão H — o painel com profundidade.
+ * Painel do Início (contrato 01, Decision log 2026-09-21 · "H").
  *
- * O que as referências têm em comum: canvas tingido e cartões brancos elevados, número grande,
- * gráfico dentro do cartão da métrica principal, ícone por métrica e status como pílula com fundo.
- * A hierarquia vem do peso, não da moldura: um cartão navy para Receita (a métrica que importa),
- * quatro cartões de meta com anel, e duas colunas de trabalho abaixo.
+ * Canvas Cloud e cartões brancos elevados, número grande, gráfico dentro do cartão da métrica
+ * principal, ícone por métrica e status como pílula com fundo. A hierarquia vem do peso, não da
+ * moldura: um cartão navy para Receita (a métrica que importa), quatro cartões de meta com anel,
+ * e duas colunas de trabalho abaixo. O canvas tingido vem do shell (`app-shell.tsx`).
  */
-export function HomeH({ d }: { d: HomeData }) {
+export function HomeDashboard({ d }: { d: HomeData }) {
   const receita = d.kpis.find((k) => k.id === "revenue")!
   const pedidos = d.kpis.find((k) => k.id === "orders")!
   const metas = ["roas", "cpl", "cvr", "spend"].map((id) => d.kpis.find((k) => k.id === id)!)
@@ -108,8 +108,7 @@ export function HomeH({ d }: { d: HomeData }) {
   const descChart = `Receita acumulada ${fmt.brl(last.revenue)} até ${d.dataUntil}: ${atingido}% da meta de ${fmt.brl(d.trend.goal)} no dia ${dia} de 30, ${rotuloReceita}.`
 
   return (
-    <div className="-mx-6 -mb-6 flex-1 bg-muted/70 px-6 pb-8 pt-1 md:-mx-6">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div className="flex flex-col gap-1">
             <h1 className="font-heading text-2xl font-semibold tracking-tight">Início</h1>
@@ -133,7 +132,7 @@ export function HomeH({ d }: { d: HomeData }) {
                     <span className="inline-flex size-8 items-center justify-center rounded-xl bg-white/10 text-white">
                       <ShoppingBag aria-hidden className="size-4" />
                     </span>
-                    Receita da loja
+                    Receita do e-commerce
                   </span>
                   <ArrowUpRight aria-hidden className="size-4 text-white/70 opacity-0 transition-opacity group-hover:opacity-100" />
                 </div>
@@ -311,7 +310,6 @@ export function HomeH({ d }: { d: HomeData }) {
             </CardContent>
           </Card>
         </div>
-      </div>
     </div>
   )
 }

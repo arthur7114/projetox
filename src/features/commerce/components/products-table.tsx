@@ -146,7 +146,7 @@ export function ProductsTable({
   return (
     <DataTable
       table={table}
-      label={`Loja por ${unit}`}
+      label={`E-commerce por ${unit}`}
       numericColumnIds={[...NUM, "delta"]}
       sortableColumnIds={visible}
       footer={[
