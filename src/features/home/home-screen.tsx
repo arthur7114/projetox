@@ -13,6 +13,9 @@ import { HomeA } from "@/features/home/variants/home-a"
 import { HomeB } from "@/features/home/variants/home-b"
 import { HomeC } from "@/features/home/variants/home-c"
 import { HomeD } from "@/features/home/variants/home-d"
+import { HomeE } from "@/features/home/variants/home-e"
+import { HomeF } from "@/features/home/variants/home-f"
+import { HomeG } from "@/features/home/variants/home-g"
 import { toAttentionItem, toOpportunity } from "@/mocks/seed"
 import { changes, kpis, period, summaryFor, trend } from "@/mocks/seed"
 
@@ -20,7 +23,10 @@ const kpiContext = kpis.map((k) => `${k.label} ${k.value} (${k.delta}${k.goal ? 
 
 const VERSOES = [
   ["", "Atual"],
-  ["d", "D · página recomposta"],
+  ["e", "E · o número se explica"],
+  ["f", "F · a fila"],
+  ["g", "G · painel denso"],
+  ["d", "D · recomposta"],
   ["a", "A · bloco líder"],
   ["b", "B · hierarquia"],
   ["c", "C · navy"],
@@ -75,10 +81,13 @@ export function HomeScreen() {
     <div className="flex flex-col gap-6">
       {barra}
       {v === "d" && <HomeD d={d} />}
+      {v === "e" && <HomeE d={d} />}
+      {v === "f" && <HomeF d={d} />}
+      {v === "g" && <HomeG d={d} />}
       {v === "a" && <HomeA d={d} />}
       {v === "b" && <HomeB d={d} />}
       {v === "c" && <HomeC d={d} />}
-      {!["a", "b", "c", "d"].includes(v) && (
+      {!["a", "b", "c", "d", "e", "f", "g"].includes(v) && (
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
           <header className="flex flex-col gap-1">
             <h1 className="text-2xl font-semibold tracking-tight">Início</h1>
