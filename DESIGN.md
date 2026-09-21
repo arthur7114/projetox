@@ -141,7 +141,7 @@ Uma paleta de dois azuis e neutros frios; o cobalto é raro por escolha.
 
 ### Named Rules
 **The Blue Is Signal Rule.** Cobalto só em elementos acionáveis ou na série atual. Se algo é cobalto e não pede ação nem é "agora", está errado.
-**The Data Semantics Rule.** Bom/risco/ruim = emerald-700 / amber-500 / red. Azul nunca significa bom nem ruim.
+**The Data Semantics Rule.** Bom/risco/ruim = emerald-700 / amber-600 / red. (amber-500 dava 1,95:1 contra o trilho e foi corrigido na critique 07.) Azul nunca significa bom nem ruim.
 **The Slate Never Speaks Rule.** #94A3B8 não passa 4.5:1 sobre papel; use `ink-muted` para qualquer texto.
 
 ## Typography
@@ -167,7 +167,7 @@ Uma paleta de dois azuis e neutros frios; o cobalto é raro por escolha.
 
 Shell fixo: sidebar 256px (colapsa para 48px em ícones) + header 56px + `main` com padding 24px. O conteúdo vive em um container `max-w-6xl` (1152px) centrado — na prática, largura total a 1440px; o onboarding usa `max-w-3xl`.
 
-Rhythm: seções separadas por `gap` de 24px (32px na Home) e hairline entre blocos principais; dentro de um bloco, `gap` de 4–12px. Faixas de KPI em grid de 3–6 colunas com `gap` 24px; tabelas sem moldura (superfície contínua, linhas divididas por hairline). Toolbars em uma linha que quebra em duas quando o painel Ask AI (360px, fixo à direita) reduz o conteúdo; a Home usa container query para empilhar COMMERCE/GROWTH abaixo de 896px de container. Sem scroll horizontal a partir de 1024px.
+Rhythm: seções separadas por `gap` de 24px (32px na Home) e hairline entre blocos principais; dentro de um bloco, `gap` de 4–12px. Faixas de KPI em grid de 3–6 colunas com `gap` 24px; tabelas sem moldura (superfície contínua, linhas divididas por hairline). Toolbars em uma linha que quebra em duas quando o painel Ask AI (360px, fixo à direita) reduz o conteúdo; a Home usa container query para empilhar LOJA/MÍDIA abaixo de 896px de container; a faixa de KPIs vai de 2 para 3 e só então para uma coluna por KPI, porque pular direto espremia 6 KPIs em 77px. Sem scroll horizontal a partir de 1024px.
 
 ## Elevation & Depth
 
@@ -215,9 +215,9 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 - **Interação:** linha expansível (chevron + `aria-label="Expandir …"`), ícone de sort só no hover/ativo, ⚠ vermelho com tooltip para itens em alerta.
 
 ### Navigation
-- **Sidebar:** Navy, texto #C7D2E3, item 40px `rounded-xl`; ativo = branco sobre `white/8`, hover idem; ícones Lucide 16px; colapsa para ícones com tooltip. Footer: Settings + bloco do usuário (iniciais em `white/10`).
+- **Sidebar:** Navy, texto #C7D2E3, item 40px `rounded-xl`; ativo = branco sobre `white/8`, hover idem; ícones Lucide 16px; colapsa para ícones com tooltip. Footer: Configurações + bloco do usuário (iniciais em `white/10`).
 - **Header:** 56px, papel, hairline inferior; Company ▾ · Período ▾ · Comparação ▾ como botões ghost; separadores de 16px; **Ask AI** outline à direita (secondary quando aberto).
-- **Tabs:** pílula Cloud com item ativo branco (Explorer/Campaigns, Academy/Library, Settings).
+- **Tabs:** pílula Cloud com item ativo branco (Desempenho, Aprender, Configurações). Altura automática: as 7 abas de Configurações quebram em linhas e a altura fixa de 32px deixava o painel imprimir por cima. Aba não selecionada usa `muted-foreground`, porque `foreground/60` media 4,25:1.
 
 ### KPI Cell (assinatura)
 Rótulo 12px `ink-muted` → valor Sora 24px → linha de Δ (emerald/red) + meta com ponto de status (emerald · amber · red) 6px. Célula inteira é link com hover Cloud/60 e `-mx-2 px-2` para o hover não deslocar o texto.
@@ -245,3 +245,16 @@ Quadrado 28px de cantos 7px, "G" Sora 700 15px + ponto cobalto de 5px; sobre nav
 - **Don't** usar azul para "bom" ou "ruim"; semântica de dado é emerald/amber/red.
 - **Don't** escrever hex em componentes; toda cor passa por `src/styles/globals.css`.
 - **Don't** usar "causa" ou "causa provável"; a camada é HIPÓTESE.
+
+## Estado de componente (critique 11/12 · 2026-09-21)
+
+Limite de componente exige 3:1 (WCAG 1.4.11) e os defaults do Rhea não alcançavam sobre papel:
+campo sem borda dava 1,11:1, switch desligado 1,21:1 e a borda do badge `outline` 1,23:1 — o estado
+normal ficava mais apagado que a exceção. Reforço por regra global em `globals.css`, usando
+`--brand-slate` como cor de limite, sem editar `components/ui`.
+
+## Interface em português (PD-023)
+
+Todo texto visível em pt-BR, incluindo o que só aparece em aba fechada, diálogo e leitor de tela.
+Exceção: marca de terceiro, a marca Growth Co. e sigla de mercado (ROAS · CPL · CPM · CTR · UTM · SKU).
+Glossário em `docs/product/decisions.md` › PD-023.
