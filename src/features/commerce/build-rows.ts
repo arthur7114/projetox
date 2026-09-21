@@ -4,11 +4,11 @@ import { items as intel } from "@/mocks/intelligence"
 export type CommerceDimension = "product" | "category" | "channel"
 export const COMMERCE_DIMENSION_LABEL: Record<CommerceDimension, string> = { product: "Product", category: "Category", channel: "Channel" }
 
-export type Row = CommerceTotals & { id: string; name: string; kind: "group" | "product"; status?: Product["status"]; delta?: string; deltaTone?: Product["deltaTone"]; attention?: { label: string; kind: "alert" | "opportunity" }; subRows?: Row[] }
+export type Row = CommerceTotals & { id: string; name: string; kind: "group" | "product"; status?: Product["status"]; delta?: string; deltaTone?: Product["deltaTone"]; attention?: { id: string; label: string; kind: "alert" | "opportunity" }; subRows?: Row[] }
 
 function productRow(p: Product): Row {
   const it = intel.find((i) => i.entity.to === `/commerce/products/${p.id}` && i.status === "open")
-  return { ...aggregateProducts([p]), id: p.id, name: p.name, kind: "product", status: p.status, delta: p.delta, deltaTone: p.deltaTone, attention: it ? { label: it.title, kind: it.type === "opportunity" ? "opportunity" : "alert" } : undefined }
+  return { ...aggregateProducts([p]), id: p.id, name: p.name, kind: "product", status: p.status, delta: p.delta, deltaTone: p.deltaTone, attention: it ? { id: it.id, label: it.title, kind: it.type === "opportunity" ? "opportunity" : "alert" } : undefined }
 }
 
 export function buildCommerceRows(list: Product[], dim: CommerceDimension): Row[] {

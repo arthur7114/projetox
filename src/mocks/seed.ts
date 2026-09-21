@@ -10,7 +10,7 @@ export type Kpi = {
   domain: Domain
   label: string
   value: string
-  /** Δ vs período de comparação, já formatado (+12% · -4% · +0,3pp). */
+  /** Δ vs período de comparação, já formatado (+12% · -3% · +0,1pp). */
   delta: string
   /** Direção do Δ em relação ao que é bom para a métrica. */
   deltaTone: "good" | "bad" | "neutral"
@@ -67,7 +67,7 @@ export const summary =
 export const kpis: Kpi[] = [
   { id: "revenue", domain: "commerce", label: "Revenue", value: "R$ 180.000", delta: "+12%", deltaTone: "good", goal: { label: "meta R$ 200.000", status: "on-track" }, to: "/commerce" },
   { id: "orders", domain: "commerce", label: "Orders", value: "1.240", delta: "+9%", deltaTone: "good", to: "/commerce" },
-  { id: "cvr", domain: "commerce", label: "CVR", value: "2,1%", delta: "+0,3pp", deltaTone: "good", to: "/commerce" },
+  { id: "cvr", domain: "commerce", label: "CVR", value: "2,1%", delta: "+0,1pp", deltaTone: "good", to: "/commerce" },
   { id: "spend", domain: "growth", label: "Spend", value: "R$ 42.000", delta: "+8%", deltaTone: "neutral", goal: { label: "budget R$ 45.000", status: "on-track" }, to: "/performance" },
   { id: "roas", domain: "growth", label: "ROAS", value: "4,3x", delta: "+6%", deltaTone: "good", goal: { label: "meta 4,0x", status: "on-track" }, to: "/performance" },
   { id: "cpl", domain: "growth", label: "CPL", value: "R$ 50", delta: "-3%", deltaTone: "good", goal: { label: "meta R$ 45", status: "below" }, to: "/performance" },
@@ -87,7 +87,7 @@ export const attention: { total: number; items: AttentionItem[] } = {
 export const changes: ChangeItem[] = [
   { id: "c1", dado: "Receita +12%", interpretacao: "Campanha Y concentrou a maior parte do crescimento.", recomendacao: "Avaliar aumento gradual do orçamento de Y." },
   { id: "c2", dado: "CPL +21% na Campanha X", interpretacao: "O CPM subiu 18% com CTR estável: o clique ficou mais caro.", hipotese: "Saturação do público Lookalike 1% (frequência 3,8) pode estar contribuindo." },
-  { id: "c3", dado: "Sessões da loja +8%, CVR +0,3pp", interpretacao: "Crescimento de receita veio de mais tráfego e melhor conversão, não de ticket." },
+  { id: "c3", dado: "Sessões da loja +6%, CVR +0,1pp", interpretacao: "O crescimento de receita veio principalmente de mais tráfego, com ganho leve de conversão e ticket estável." },
   { id: "c4", dado: "Spend 62% do budget previsto em Google Ads", interpretacao: "Ritmo de gasto abaixo do planejado com ROAS acima da meta.", recomendacao: "Verificar limites de budget das campanhas de Google." },
 ]
 

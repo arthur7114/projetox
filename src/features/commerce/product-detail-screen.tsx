@@ -12,7 +12,7 @@ import { CommerceChart } from "@/features/commerce/components/commerce-chart"
 import { formatCommerce } from "@/features/commerce/format-commerce"
 import { IntelligenceRail } from "@/features/performance/components/intelligence-rail"
 import { fmt } from "@/lib/format"
-import { aggregateProducts, campaignsForProduct, commerceSeries, findProduct, type CommerceMetric } from "@/mocks/commerce"
+import { aggregateProducts, campaignsForProduct, commerceSeries, findProduct, period, type CommerceMetric } from "@/mocks/commerce"
 import { items as intel } from "@/mocks/intelligence"
 
 const CHART: CommerceMetric[] = ["sessions", "orders", "cvr", "revenue"]
@@ -55,7 +55,7 @@ export function ProductDetailScreen() {
         <KpiCell label="AOV" value={fmt.brl(totals.aov)} delta={d.aov?.delta ?? "—"} deltaTone={d.aov?.tone ?? "neutral"} />
       </section>
       <div className="grid grid-cols-12 gap-10">
-        <div className="col-span-8"><CommerceChart days={days} metric={metric} metrics={CHART} viz="line" onMetric={setMetric} /></div>
+        <div className="col-span-8"><CommerceChart days={days} metric={metric} metrics={CHART} viz="line" onMetric={setMetric} periodLabel={period.label} showGoal={false} /></div>
         <div className="col-span-4"><IntelligenceRail items={insights} /></div>
       </div>
       <section aria-labelledby="funnel" className="flex flex-col gap-2">

@@ -1,5 +1,4 @@
 import {
-  flexRender,
   getCoreRowModel,
   getExpandedRowModel,
   getSortedRowModel,
@@ -8,12 +7,12 @@ import {
   type ExpandedState,
   type SortingState,
 } from "@tanstack/react-table"
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight } from "lucide-react"
+import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link } from "react-router"
 
+import { DataTable, SortHeader } from "@/components/domain/data-table"
 import { Button } from "@/components/ui/button"
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { formatMetric } from "@/features/performance/format-metric"
 import { cn } from "@/lib/utils"
@@ -42,17 +41,6 @@ function toRows(levels: LevelWithAds[]): LevelRow[] {
   })
 }
 
-function SortHeader({ label, sorted, onClick }: { label: string; sorted: false | "asc" | "desc"; onClick: () => void }) {
-  const Icon = sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown
-  return (
-    <Button variant="ghost" size="xs" onClick={onClick} className={cn("group/sort -mr-2 h-6 gap-1 px-2 font-medium", sorted ? "text-foreground" : "text-muted-foreground")} aria-label={`Ordenar por ${label}`}>
-      {label}
-      <Icon aria-hidden className={cn("size-3", !sorted && "opacity-0 group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60")} />
-    </Button>
-  )
-}
-
-const ariaSort = (s: false | "asc" | "desc") => (s === "asc" ? "ascending" : s === "desc" ? "descending" : "none")
 const num = (v: number | undefined, f: (v: number) => string) => (v === undefined ? <span className="text-muted-foreground">—</span> : f(v))
 
 // Níveis da campanha (Ad Sets · Ad Groups) → Ads, inline. Sem rotas para esses níveis (PD-015).
@@ -114,9 +102,6 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
     getRowId: (r) => r.id, getSubRows: (r) => r.subRows, getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getExpandedRowModel: getExpandedRowModel(),
   })
   const adCount = campaign.children.reduce((a, l) => a + l.ads.length, 0)
-  const sortable = new Set(["spend", "conversions", "cpl"])
-  const sticky = "sticky left-0 z-10 bg-background"
-  const stickyFoot = "sticky left-0 z-10 bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]"
 
   return (
     <section aria-labelledby="campaign-levels" className="flex min-w-0 flex-col gap-2">
@@ -129,50 +114,20 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
       {rows.length === 0 ? (
         <p className="border-t py-6 text-sm text-muted-foreground">Esta campanha não tem {campaign.childLabel.toLowerCase()} no período.</p>
       ) : (
-        <div className="min-w-0 border-t">
-          <Table className="text-sm" aria-label={`${campaign.childLabel} de ${campaign.name}`}>
-            <TableHeader>
-              {table.getHeaderGroups().map((hg) => (
-                <TableRow key={hg.id} className="hover:bg-transparent">
-                  {hg.headers.map((h) => (
-                    <TableHead
-                      key={h.id}
-                      scope="col"
-                      aria-sort={sortable.has(h.column.id) ? ariaSort(h.column.getIsSorted()) : undefined}
-                      className={cn("h-9 text-xs", h.column.id === "name" && sticky)}
-                    >
-                      {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody>
-              {table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-depth={row.depth} aria-level={row.depth + 1} className={cn("group/row", row.depth > 0 && "bg-muted/30")}>
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={cn("py-1.5", cell.column.id === "name" && cn(sticky, "group-hover/row:bg-muted", row.depth > 0 && "bg-[color-mix(in_oklab,var(--muted)_30%,var(--background))]"))}
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-            <TableFooter>
-              <TableRow className="bg-transparent hover:bg-transparent">
-                <TableCell className={cn("px-3 py-2.5 text-xs text-muted-foreground", stickyFoot)}>Campanha</TableCell>
-                <TableCell className="px-3 py-2.5 text-right text-xs font-medium tabular-nums">{formatMetric("spend", totals.spend)}</TableCell>
-                <TableCell className="px-3 py-2.5 text-right text-xs font-medium tabular-nums">{formatMetric("conversions", totals.conversions)}</TableCell>
-                <TableCell className="px-3 py-2.5 text-right text-xs font-medium tabular-nums">{formatMetric("cpl", totals.cpl)}</TableCell>
-                <TableCell className="px-3 py-2.5 text-right text-xs font-medium tabular-nums">{formatMetric("roas", totals.roas)}</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableFooter>
-          </Table>
-        </div>
+        <DataTable
+          table={table}
+          label={`${campaign.childLabel} de ${campaign.name}`}
+          numericColumnIds={["spend", "conversions", "cpl", "roas", "ctr"]}
+          sortableColumnIds={["spend", "conversions", "cpl"]}
+          footer={[
+            "Campanha",
+            formatMetric("spend", totals.spend),
+            formatMetric("conversions", totals.conversions),
+            formatMetric("cpl", totals.cpl),
+            formatMetric("roas", totals.roas),
+            "",
+          ]}
+        />
       )}
     </section>
   )

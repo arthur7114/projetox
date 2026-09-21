@@ -1,5 +1,4 @@
 import {
-  flexRender,
   getCoreRowModel,
   getExpandedRowModel,
   getSortedRowModel,
@@ -8,12 +7,12 @@ import {
   type ExpandedState,
   type SortingState,
 } from "@tanstack/react-table"
-import { AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight } from "lucide-react"
+import { AlertTriangle, ChevronDown, ChevronRight } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router"
 
+import { DataTable, SortHeader } from "@/components/domain/data-table"
 import { Button } from "@/components/ui/button"
-import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import type { Dimension } from "@/features/performance/explorer-state"
 import { formatMetric } from "@/features/performance/format-metric"
@@ -23,17 +22,6 @@ import { metricMeta, type MetricKey, type Totals } from "@/mocks/performance"
 
 const NUMERIC: MetricKey[] = ["spend", "conversions", "cpl", "roas"]
 
-function SortHeader({ label, sorted, onClick }: { label: string; sorted: false | "asc" | "desc"; onClick: () => void }) {
-  const Icon = sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown
-  return (
-    <Button variant="ghost" size="xs" onClick={onClick} className={cn("group/sort -mr-2 h-6 gap-1 px-2 font-medium", sorted ? "text-foreground" : "text-muted-foreground")} aria-label={`Ordenar por ${label}`}>
-      {label}
-      <Icon aria-hidden className={cn("size-3", !sorted && "opacity-0 group-hover/sort:opacity-60 group-focus-visible/sort:opacity-60")} />
-    </Button>
-  )
-}
-
-const ariaSort = (s: false | "asc" | "desc") => (s === "asc" ? "ascending" : s === "desc" ? "descending" : "none")
 
 // Tabela do Explorer: shadcn Table + TanStack (sorting · expand inline · colunas = métricas selecionadas).
 // Primeira coluna sticky: em largura estreita a tabela rola na horizontal sem perder o nome da linha.
@@ -142,58 +130,18 @@ export function CampaignTable({
     getExpandedRowModel: getExpandedRowModel(),
   })
 
-  const sticky = "sticky left-0 z-10 bg-background"
-  const stickyFoot = "sticky left-0 z-10 bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]"
-
   return (
-    <div className="border-t">
-      <Table className="text-sm" aria-label={`Campanhas por ${dimension === "platform" ? "plataforma" : "campanha"}`}>
-        <TableHeader>
-          {table.getHeaderGroups().map((hg) => (
-            <TableRow key={hg.id} className="hover:bg-transparent">
-              {hg.headers.map((h) => {
-                const isNum = NUMERIC.includes(h.column.id as MetricKey)
-                return (
-                  <TableHead
-                    key={h.id}
-                    scope="col"
-                    aria-sort={isNum ? ariaSort(h.column.getIsSorted()) : undefined}
-                    className={cn("h-9 text-xs", isNum && "text-right", h.column.id === "name" && sticky)}
-                  >
-                    {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
-                  </TableHead>
-                )
-              })}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id} data-depth={row.depth} aria-level={row.depth + 1} className={cn("group/row", row.depth > 0 && "bg-muted/30")}>
-              {row.getVisibleCells().map((cell) => (
-                <TableCell
-                  key={cell.id}
-                  className={cn("py-1.5", cell.column.id === "name" && cn(sticky, "group-hover/row:bg-muted", row.depth > 0 && "bg-[color-mix(in_oklab,var(--muted)_30%,var(--background))]"))}
-                >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-        <TableFooter>
-          <TableRow className="bg-transparent hover:bg-transparent">
-            <TableCell className={cn("px-3 py-2.5 text-xs text-muted-foreground", stickyFoot)}>
-              Total · {campaignCount} {campaignCount === 1 ? "campanha" : "campanhas"}
-            </TableCell>
-            <TableCell />
-            <TableCell />
-            {NUMERIC.filter((m) => metrics.includes(m)).map((m) => (
-              <TableCell key={m} className="px-3 py-2.5 text-right text-xs font-medium tabular-nums">{formatMetric(m, totals[m])}</TableCell>
-            ))}
-          </TableRow>
-        </TableFooter>
-      </Table>
-    </div>
+    <DataTable
+      table={table}
+      label={`Campanhas por ${dimension === "platform" ? "plataforma" : "campanha"}`}
+      numericColumnIds={NUMERIC}
+      sortableColumnIds={NUMERIC}
+      footer={[
+        `Total · ${campaignCount} ${campaignCount === 1 ? "campanha" : "campanhas"}`,
+        "",
+        "",
+        ...NUMERIC.filter((m) => metrics.includes(m)).map((m) => formatMetric(m, totals[m])),
+      ]}
+    />
   )
 }

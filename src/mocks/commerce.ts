@@ -1,5 +1,7 @@
 // Seed de Commerce (Shopify · Nuvemshop + GA4) para Acme · Set 01–30 · vs período anterior.
-// Totais fecham com a Home: Revenue R$ 180.000 (+12%) · Orders 1.240 (+9%) · CVR 2,1% (+0,3pp) · Sessions 59k (+8%).
+// Totais fecham com a Home: Revenue R$ 180.000 (+12%) · Orders 1.240 (+9%) · Sessions 59k (+6%) · CVR 2,1% (+0,1pp).
+// CVR = Orders / Sessions: com Orders +9% e Sessions +6% o ganho de conversão é ~0,1pp — o Δ do CVR
+// nunca é escrito à mão, ele cai da aritmética dos outros dois.
 import { campaigns, type Campaign } from "@/mocks/performance"
 
 export type CommerceMetric = "revenue" | "orders" | "aov" | "cvr" | "sessions"
@@ -15,8 +17,8 @@ export const commerceMetricMeta: Record<CommerceMetric, { label: string; goal?: 
   revenue: { label: "Revenue", goal: 200_000, higherIsBetter: true, delta: "+12%", deltaTone: "good", unit: "brl" },
   orders: { label: "Orders", higherIsBetter: true, delta: "+9%", deltaTone: "good", unit: "int" },
   aov: { label: "AOV", higherIsBetter: true, delta: "+3%", deltaTone: "good", unit: "brl" },
-  cvr: { label: "CVR", goal: 2.0, higherIsBetter: true, delta: "+0,3pp", deltaTone: "good", unit: "pct" },
-  sessions: { label: "Sessions", higherIsBetter: true, delta: "+8%", deltaTone: "good", unit: "int" },
+  cvr: { label: "CVR", goal: 2.0, higherIsBetter: true, delta: "+0,1pp", deltaTone: "good", unit: "pct" },
+  sessions: { label: "Sessions", higherIsBetter: true, delta: "+6%", deltaTone: "good", unit: "int" },
 }
 
 export type Product = {
@@ -84,12 +86,37 @@ export type CommerceDay = { day: string; revenue: number; orders: number; sessio
 
 const pct = (d: string) => Number(d.replace("%", "").replace("pp", "").replace(",", ".")) / 100
 
+// A loja fecha em Revenue +12% · Orders +9% · Sessions +8% (seed da Home). Os deltas por produto foram
+// escritos de forma independente e não somam esse total, então uma calibração global preserva a
+// posição relativa de cada produto e faz o agregado sem filtro bater com os KPIs da loja.
+const STORE_PREV = { revenue: 1 / 1.12, orders: 1 / 1.09, sessions: 1 / 1.06 }
+let _cal: { revenue: number; orders: number; sessions: number } | null = null
+function calibrate() {
+  if (_cal) return _cal
+  const tot = products.reduce((a, p) => ({ revenue: a.revenue + p.revenue, orders: a.orders + p.orders, sessions: a.sessions + p.sessions }), { revenue: 0, orders: 0, sessions: 0 })
+  const raw = products.reduce(
+    (a, p) => ({
+      revenue: a.revenue + p.revenue / (1 + pct(p.deltas?.revenue?.delta ?? p.delta)),
+      orders: a.orders + p.orders / (1 + pct(p.deltas?.orders?.delta ?? p.delta)),
+      sessions: a.sessions + p.sessions / (1 + pct(p.deltas?.sessions?.delta ?? "+6%")),
+    }),
+    { revenue: 0, orders: 0, sessions: 0 }
+  )
+  _cal = {
+    revenue: raw.revenue ? (tot.revenue * STORE_PREV.revenue) / raw.revenue : 1,
+    orders: raw.orders ? (tot.orders * STORE_PREV.orders) / raw.orders : 1,
+    sessions: raw.sessions ? (tot.sessions * STORE_PREV.sessions) / raw.sessions : 1,
+  }
+  return _cal
+}
+
 export function commerceSeries(list: Product[]): CommerceDay[] {
   const out: CommerceDay[] = Array.from({ length: 19 }, (_, i) => ({ day: `${String(i + 1).padStart(2, "0")} Set`, revenue: 0, orders: 0, sessions: 0, prevRevenue: 0, prevOrders: 0, prevSessions: 0 }))
   list.forEach((pr, idx) => {
     const wr = w(shape, idx), wo = w(shape.map((v, i) => v * (1 + 0.08 * Math.cos(i + idx))), idx + 1), ws = w(shape, idx + 2)
     const pwr = w(prevShape, idx + 0.5), pwo = w(prevShape, idx + 1.5), pws = w(prevShape, idx + 2.5)
-    const fr = 1 / (1 + pct(pr.deltas?.revenue?.delta ?? pr.delta)), fo = 1 / (1 + pct(pr.deltas?.orders?.delta ?? pr.delta)), fs = 1 / (1 + pct(pr.deltas?.sessions?.delta ?? "+8%"))
+    const k = calibrate()
+    const fr = k.revenue / (1 + pct(pr.deltas?.revenue?.delta ?? pr.delta)), fo = k.orders / (1 + pct(pr.deltas?.orders?.delta ?? pr.delta)), fs = k.sessions / (1 + pct(pr.deltas?.sessions?.delta ?? "+6%"))
     out.forEach((d, i) => {
       d.revenue += pr.revenue * wr[i]; d.orders += pr.orders * wo[i]; d.sessions += pr.sessions * ws[i]
       d.prevRevenue += pr.revenue * fr * pwr[i]; d.prevOrders += pr.orders * fo * pwo[i]; d.prevSessions += pr.sessions * fs * pws[i]
@@ -115,3 +142,25 @@ export function campaignsForProduct(productId: string): Campaign[] {
 }
 
 export const period = { label: "Set 01–30", dataUntil: "19 Set", comparison: "vs período anterior" }
+
+/** Δ vs período anterior do conjunto filtrado (soma da série diária), não os deltas fixos da loja. */
+export function commerceDeltasFromSeries(days: CommerceDay[]): Partial<Record<CommerceMetric, { delta: string; tone: "good" | "bad" | "neutral" }>> | undefined {
+  const cur = days.reduce((a, d) => ({ revenue: a.revenue + d.revenue, orders: a.orders + d.orders, sessions: a.sessions + d.sessions }), { revenue: 0, orders: 0, sessions: 0 })
+  const prev = days.reduce((a, d) => ({ revenue: a.revenue + d.prevRevenue, orders: a.orders + d.prevOrders, sessions: a.sessions + d.prevSessions }), { revenue: 0, orders: 0, sessions: 0 })
+  if (!cur.revenue || !prev.revenue) return undefined
+  const aov = { cur: cur.orders ? cur.revenue / cur.orders : 0, prev: prev.orders ? prev.revenue / prev.orders : 0 }
+  const cvr = { cur: cur.sessions ? (cur.orders / cur.sessions) * 100 : 0, prev: prev.sessions ? (prev.orders / prev.sessions) * 100 : 0 }
+  const pctDelta = (a: number, b: number) => (b ? ((a - b) / b) * 100 : 0)
+  const label = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v)}%`
+  const tone = (v: number): "good" | "bad" | "neutral" => (Math.abs(v) < 0.5 ? "neutral" : v > 0 ? "good" : "bad")
+  const of = (a: number, b: number) => { const v = pctDelta(a, b); return { delta: label(v), tone: tone(v) } }
+  // CVR é percentual: Δ em pontos percentuais (PD-014).
+  const cvrDiff = cvr.cur - cvr.prev
+  return {
+    revenue: of(cur.revenue, prev.revenue),
+    orders: of(cur.orders, prev.orders),
+    sessions: of(cur.sessions, prev.sessions),
+    aov: of(aov.cur, aov.prev),
+    cvr: { delta: `${cvrDiff > 0 ? "+" : ""}${cvrDiff.toFixed(1).replace(".", ",")}pp`, tone: tone(cvrDiff) },
+  }
+}
