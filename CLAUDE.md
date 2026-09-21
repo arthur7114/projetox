@@ -128,7 +128,8 @@ Product decisions → Screen contracts → shadcn/Rhea → Impeccable refinement
 ```
 Impeccable refina; não pode contradizer contratos de tela nem decisões de produto.
 
-Não decidido (usar default Rhea): cor de marca · accent · fonte · radius · dark mode · DataGrid · charts · animação · backend · auth · state global · API layer.
+Marca (PD-022 · `docs/product/brand.md`): Growth Co. · Sora/Inter · navy · cobalt como sinal. Só via tokens em `src/styles/globals.css`; nunca hex solto em componente.
+Não decidido (usar default Rhea): radius · dark mode · DataGrid · animação · backend · auth · state global · API layer.
 
 Estrutura: `src/app` (router, providers) · `src/components/ui` (shadcn) · `src/components/shell` · `src/features/<área>` · `src/lib` · `src/mocks` · `src/styles`.
 Validar antes de concluir: `npm run typecheck && npm run lint && npm run build` + guard selftest.

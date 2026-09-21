@@ -60,7 +60,7 @@ export function AppHeader() {
       <ContextSelect label="Comparação" value={header.comparison} options={COMPARISONS} onChange={(v) => setHeader({ comparison: v })} />
       <div className="ml-auto">
         <Button variant={open ? "secondary" : "outline"} size="sm" onClick={() => setOpen(!open)} aria-pressed={open} aria-label="Ask AI">
-          <Sparkles data-icon="inline-start" />
+          <Sparkles data-icon="inline-start" className="text-brand-cobalt" />
           Ask AI
         </Button>
       </div>

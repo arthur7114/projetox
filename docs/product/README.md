@@ -1,5 +1,7 @@
 # Documentação viva de produto
 
+> Marca do produto: **Growth Co.** (PD-022 · `brand.md`). `projetox` é o nome do repositório.
+
 Fonte de verdade do produto entre a decisão do usuário e a implementação. Curta, escaneável, ASCII para o visual.
 
 ## Fluxo

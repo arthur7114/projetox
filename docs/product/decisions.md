@@ -473,12 +473,37 @@ Sem design system próprio. Sem Next.js. Hierarquia de referência visual:
 Product decisions → Screen contracts → shadcn/Rhea → Impeccable refinement
 ```
 Não decidido agora: cor de marca · accent · fonte customizada · radius · dark mode como experiência principal · DataGrid · charts · animação · backend · auth · state global · API layer (defaults Rhea até lá).
+> 2026-09-21 — cor de marca, accent e fonte decididos em PD-022 (Growth Co.). Restante segue aberto.
 
 Why:
 Mockup navegável rápido com primitives acessíveis e mantidas; Rhea/Base UI dá o piso visual sem inventar sistema; decisões visuais de marca ficam para depois da validação das telas.
 
 Impacts:
 v1-scope.md (nota de stack) · README.md (protótipo) · information-architecture.md (no change) · screen-contracts.md (no change) · journeys.md (no change)
+
+---
+
+## PD-022 — Identidade visual: Growth Co.
+
+Status: Accepted
+Date: 2026-09-21
+
+Decision:
+```
+Nome        Growth Co.   ·  tagline "IA para crescer melhor."
+Cores       Navy #0A1F44 · Cobalt #2563EB · Aqua #06B6D4 · Cloud #F1F5F9 · Slate #94A3B8
+Tipografia  Sora (títulos · marca · números de KPI) · Inter (interface · texto)
+Sistema     o ponto = insight · decisão · conexão; IA = nós/camadas/movimento — nunca robô
+Aplicação   sidebar navy · conteúdo claro · azul = sinal (ação primária, série atual, ícone IA)
+```
+Semântica de dado fica fora da paleta de marca: positivo emerald · risco amber · negativo red. Dark mode segue **não decidido**.
+Fonte de verdade da marca: `docs/product/brand.md`. Repositório continua `projetox`.
+
+Why:
+Brand guidelines entregues pelo usuário (v1.0). Mockup passa a apresentar a marca real para investidores sem criar design system paralelo: só tokens (CSS variables) sobre shadcn/Rhea.
+
+Impacts:
+brand.md (novo) · information-architecture.md (sidebar/header) · README.md (nome) · CLAUDE.md (lista de não decididos) · PD-021 (parcialmente Superseded: cor de marca · fonte decididos)
 
 ---
 

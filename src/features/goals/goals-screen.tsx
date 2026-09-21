@@ -28,7 +28,7 @@ export function GoalsScreen() {
         <Button size="sm" onClick={() => setOpen(true)}><Plus data-icon="inline-start" />Nova meta</Button>
       </header>
       <Separator />
-      <div className="overflow-x-auto border-t">
+      <div className="overflow-x-auto">
         <Table className="text-sm">
           <TableHeader><TableRow className="hover:bg-transparent">{["Métrica", "Escopo", "Alvo", "Atual", "Progresso", "Status", "Fonte"].map((h, i) => <TableHead key={h} className={cn("h-9 text-xs", i >= 2 && i <= 3 && "text-right")}>{h}</TableHead>)}</TableRow></TableHeader>
           <TableBody>

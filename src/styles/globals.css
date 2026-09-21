@@ -2,12 +2,18 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/sora";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: var(--font-sans);
+    --font-heading: 'Sora Variable', 'Inter Variable', sans-serif;
     --font-sans: 'Inter Variable', sans-serif;
+    --color-brand-navy: var(--brand-navy);
+    --color-brand-cobalt: var(--brand-cobalt);
+    --color-brand-aqua: var(--brand-aqua);
+    --color-brand-cloud: var(--brand-cloud);
+    --color-brand-slate: var(--brand-slate);
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,38 +55,46 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
+    /* Growth Co. — docs/product/brand.md (PD-022) */
+    --brand-navy: #0a1f44;
+    --brand-cobalt: #2563eb;
+    --brand-aqua: #06b6d4;
+    --brand-cloud: #f1f5f9;
+    --brand-slate: #94a3b8;
+
+    --background: #ffffff;
+    --foreground: var(--brand-navy);
+    --card: #ffffff;
+    --card-foreground: var(--brand-navy);
+    --popover: #ffffff;
+    --popover-foreground: var(--brand-navy);
+    --primary: var(--brand-cobalt);
+    --primary-foreground: #ffffff;
+    --secondary: var(--brand-cloud);
+    --secondary-foreground: var(--brand-navy);
+    --muted: var(--brand-cloud);
+    --muted-foreground: #5b6b85;
+    --accent: #eaf1fb;
+    --accent-foreground: var(--brand-navy);
+    --destructive: #dc2626;
+    --border: #e2e8f0;
+    --input: #e2e8f0;
+    --ring: var(--brand-cobalt);
+    /* charts: 5 = série atual · 2 = anterior · 1 = meta/ênfase · 3/4 = séries extras */
+    --chart-1: var(--brand-navy);
+    --chart-2: var(--brand-slate);
+    --chart-3: var(--brand-aqua);
+    --chart-4: #7dd3fc;
+    --chart-5: var(--brand-cobalt);
     --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar: var(--brand-navy);
+    --sidebar-foreground: #c7d2e3;
+    --sidebar-primary: var(--brand-cobalt);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: rgb(255 255 255 / 0.08);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgb(255 255 255 / 0.1);
+    --sidebar-ring: var(--brand-cobalt);
 }
 
 .dark {
@@ -120,11 +134,26 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
-  body {
-    @apply bg-background text-foreground;
-    }
+  }
   html {
     @apply font-sans;
-    }
+    scrollbar-color: var(--brand-slate) transparent;
+    scrollbar-width: thin;
+    accent-color: var(--primary);
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "cv11", "ss01";
+  }
+  h1, h2, h3 {
+    font-family: var(--font-heading);
+    text-wrap: balance;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--brand-cobalt) 18%, transparent);
+    color: var(--brand-navy);
+  }
+  a, button, input, textarea {
+    caret-color: var(--brand-cobalt);
+  }
 }
