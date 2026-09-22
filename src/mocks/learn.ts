@@ -1,5 +1,14 @@
 // Formações (mock): catálogo → formação → aula. Contratos 09 · 09.1 · 09.2 (screen-contracts.md · PD-034).
-// Conteúdo fictício; o vídeo é simulado no player (sem arquivo de mídia nesta fase).
+// Conteúdo fictício. O player toca um vídeo de exemplo real, o mesmo para todas as aulas (PD-034 revisão).
+
+/**
+ * Vídeo de exemplo (18 min, slides da marca, sem áudio), gerado para o protótipo e servido de
+ * `public/media`. Cada aula termina na própria duração; o arquivo cobre a aula mais longa (17:50).
+ */
+export const SAMPLE_VIDEO = [
+  { src: "/media/aula-exemplo.webm", type: "video/webm" },
+  { src: "/media/aula-exemplo.mp4", type: "video/mp4" },
+]
 
 /** Categorias do PRD v2 (§ 4 Formações), na ordem do PRD. */
 export const CATEGORIES = ["Tráfego Pago", "Tráfego Orgânico", "Growth", "E-commerce", "Gestão de CRM"] as const

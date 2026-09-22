@@ -668,12 +668,12 @@ Purpose: assistir a aula e seguir para a próxima sem sair do contexto da forma�
 Entry: Começar/Continuar (catálogo ou formação) · lista de aulas · "Próxima aula".
 Context: company · usuário. Ask AI abre com "Formação: <nome> · Aula N: <título>".
 User sees: breadcrumb (Aprender › formação › Aula N) · player · "Aula N de M · Módulo · duração" · título · Marcar como concluída / Aula concluída · Anterior · Próxima aula · abas Sobre a aula · Materiais (slides + playbooks da formação) · Anotações · rail: formação com progresso e lista de aulas (atual destacada).
-Player (mock, sem arquivo de vídeo): quadro-título navy · tocar/pausar · ±10 s · busca · velocidade 1–2x · legenda · tela cheia · teclado (Espaço/K · J/L/← → · C · F) · retoma de onde parou (posição por aula na sessão).
+Player (`<video>` real com controles próprios · PD-034 revisão): vídeo de exemplo único para todas as aulas, cortado na duração da aula · quadro-título navy antes do primeiro play · tocar/pausar · ±10 s · busca · velocidade 1–2x · legenda (começa desligada) · tela cheia · teclado (Espaço/K · J/L/← → · C · F) · retoma de onde parou (posição por aula na sessão).
 Primary actions: reproduzir · próxima aula.
 Secondary actions: marcar como concluída · anterior · baixar slides/playbook · aplicar com Agentes · salvar anotação.
 Output: aula concluída (fim do vídeo ou marcação) · progresso atualizado em todas as telas · anotação salva.
 Next: próxima aula · aula pendente · certificado (última aula com formação completa) · 09.1.
-States: parada · tocando · fim (A seguir: … · Falta concluir: … · Formação concluída → Ver certificado) · concluída · anotação não salva · aula não encontrada.
+States: parada · tocando · carregando (spinner) · vídeo indisponível (aviso; marcar como concluída continua) · fim (A seguir: … · Falta concluir: … · Formação concluída → Ver certificado) · concluída · anotação não salva · aula não encontrada.
 
 ```
 Aprender › Estrutura de campanhas… › Aula 6
@@ -691,6 +691,7 @@ Sobre a aula · Materiais · Anotações
 
 Decision log
 - 2026-09-22 — Criada (PD-034). Levar o cursor ao fim equivale a assistir até o fim (conclui a aula), como o evento "ended" de um vídeo real. "Próxima aula" vira primária só com a aula concluída. Abaixo de `@md` o quadro-título esconde categoria, instrutor e legenda: a 390px o título caía sobre o botão de play.
+- 2026-09-22 — **Vídeo de verdade (PD-034 revisão, decisão do usuário B)**: o relógio simulado sai e o player toca `public/media/aula-exemplo.webm` (mp4 como alternativa). O vídeo tem a faixa de baixo livre para a barra de controles; por isso a legenda começa desligada (cobria o slide). O fim é a duração da aula, não a do arquivo.
 ---
 
 ## SCREEN 11 Onboarding · PRD · PD-019

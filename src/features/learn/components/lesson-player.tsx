@@ -1,20 +1,20 @@
-import { Captions, CaptionsOff, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw } from "lucide-react"
+import { Captions, CaptionsOff, Loader2, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw } from "lucide-react"
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
 
 import { useLearn } from "@/app/use-learn"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
-import { fmtClock, type Course, type Lesson } from "@/mocks/learn"
+import { fmtClock, SAMPLE_VIDEO, type Course, type Lesson } from "@/mocks/learn"
 import { cn } from "@/lib/utils"
 
 const RATES = [1, 1.25, 1.5, 2]
-const TICK = 250
 
 /**
- * Player da aula (09.2). Mock: não há arquivo de vídeo nesta fase — o tempo corre por relógio, na
- * velocidade escolhida, e a tela mostra o quadro-título da aula com a legenda. Tudo o que um player
- * faz para o aluno existe: tocar/pausar, ±10 s, buscar, velocidade, legenda, tela cheia, retomar de
- * onde parou (posição no `LearnProvider`) e concluir a aula ao chegar no fim.
+ * Player da aula (09.2 · PD-034 revisão). Toca um `<video>` de verdade: o mesmo vídeo de exemplo
+ * (`SAMPLE_VIDEO`, 18 min) serve a todas as aulas do mock e termina na duração da aula, para o
+ * relógio do player bater com a duração da lista. Antes do primeiro play aparece o quadro-título da
+ * aula. Controles próprios sobre o vídeo: tocar/pausar, ±10 s, buscar, velocidade, legenda, tela
+ * cheia, retomar de onde parou (posição no `LearnProvider`) e concluir ao chegar no fim.
  */
 export function LessonPlayer({
   course: c,
@@ -42,9 +42,13 @@ export function LessonPlayer({
   const [playing, setPlaying] = useState(false)
   const [ended, setEnded] = useState(false)
   const [rate, setRate] = useState(1)
-  const [captions, setCaptions] = useState(true)
+  const [captions, setCaptions] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
+  const [started, setStarted] = useState(start > 0 && start < dur - 1)
+  const [buffering, setBuffering] = useState(false)
+  const [failed, setFailed] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
   const timeRef = useRef(time)
   const endedRef = useRef(onEnded)
   const labelId = useId()
@@ -54,20 +58,8 @@ export function LessonPlayer({
   }, [onEnded])
 
   useEffect(() => {
-    if (!playing) return
-    const t = setInterval(() => {
-      const nt = Math.min(dur, timeRef.current + (TICK / 1000) * rate)
-      timeRef.current = nt
-      setTime(nt)
-      if (nt >= dur) {
-        setPlaying(false)
-        setEnded(true)
-        savePosition(x.id, 0)
-        endedRef.current()
-      }
-    }, TICK)
-    return () => clearInterval(t)
-  }, [playing, rate, dur, x.id, savePosition])
+    if (videoRef.current) videoRef.current.playbackRate = rate
+  }, [rate])
 
   // Sair da aula no meio guarda onde parou; voltar retoma dali.
   useEffect(() => () => savePosition(x.id, timeRef.current >= dur ? 0 : Math.floor(timeRef.current)), [x.id, dur, savePosition])
@@ -78,29 +70,38 @@ export function LessonPlayer({
     return () => document.removeEventListener("fullscreenchange", onFs)
   }, [])
 
+  // Fim da aula: a duração da aula, não a do arquivo (o vídeo de exemplo é o mesmo para todas).
+  const finish = () => {
+    if (ended) return
+    videoRef.current?.pause()
+    timeRef.current = dur
+    setTime(dur)
+    setPlaying(false)
+    setEnded(true)
+    savePosition(x.id, 0)
+    endedRef.current()
+  }
   // Levar o cursor ao fim equivale a assistir até o fim, como o evento "ended" de um vídeo real.
   const seek = (s: number) => {
     const nt = Math.max(0, Math.min(dur, s))
+    if (nt >= dur) return finish()
+    if (videoRef.current) videoRef.current.currentTime = nt
     timeRef.current = nt
     setTime(nt)
-    if (nt < dur) {
-      setEnded(false)
-      savePosition(x.id, Math.floor(nt))
-    } else if (!ended) {
-      setPlaying(false)
-      setEnded(true)
-      savePosition(x.id, 0)
-      endedRef.current()
-    }
+    setEnded(false)
+    setStarted(true)
+    savePosition(x.id, Math.floor(nt))
   }
   const toggle = () => {
+    const v = videoRef.current
+    if (!v || failed) return
     if (ended || timeRef.current >= dur) {
       seek(0)
-      setPlaying(true)
+      void v.play().catch(() => setFailed(true))
       return
     }
-    if (playing) savePosition(x.id, Math.floor(timeRef.current))
-    setPlaying((p) => !p)
+    if (v.paused) void v.play().catch(() => setFailed(true))
+    else v.pause()
   }
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen?.()
@@ -137,8 +138,47 @@ export function LessonPlayer({
       onKeyDown={onKey}
       className={cn("group/player @container relative flex aspect-video w-full flex-col overflow-hidden rounded-xl bg-brand-navy text-white outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", fullscreen && "rounded-none")}
     >
-      {/* Quadro-título: o "vídeo" do mock. Clicar nele toca/pausa, como num player de verdade. */}
-      <div aria-hidden onClick={toggle} className="absolute inset-0 flex cursor-pointer flex-col justify-between p-4 text-left @md:p-6 @2xl:p-10">
+      <video
+        ref={videoRef}
+        aria-hidden
+        tabIndex={-1}
+        playsInline
+        preload="metadata"
+        onClick={toggle}
+        onLoadedMetadata={(e) => {
+          e.currentTarget.currentTime = timeRef.current
+          e.currentTarget.playbackRate = rate
+        }}
+        onTimeUpdate={(e) => {
+          const t = e.currentTarget.currentTime
+          if (t >= dur) return finish()
+          timeRef.current = t
+          setTime(t)
+        }}
+        onPlay={() => {
+          setPlaying(true)
+          setStarted(true)
+          setEnded(false)
+        }}
+        onPause={() => {
+          setPlaying(false)
+          if (timeRef.current < dur) savePosition(x.id, Math.floor(timeRef.current))
+        }}
+        onWaiting={() => setBuffering(true)}
+        onPlaying={() => setBuffering(false)}
+        onCanPlay={() => setBuffering(false)}
+        onEnded={finish}
+        onError={() => setFailed(true)}
+        className="absolute inset-0 size-full cursor-pointer bg-brand-navy object-contain"
+      >
+        {SAMPLE_VIDEO.map((v) => (
+          <source key={v.src} src={v.src} type={v.type} />
+        ))}
+      </video>
+
+      {/* Quadro-título da aula antes do primeiro play (o vídeo de exemplo é o mesmo para todas). */}
+      {!started && (
+      <div aria-hidden onClick={toggle} className="absolute inset-0 flex cursor-pointer flex-col justify-between bg-brand-navy p-4 text-left @md:p-6 @2xl:p-10">
         <span className="hidden items-center gap-2 text-[11px] font-medium tracking-wide text-white/60 uppercase @md:flex">
           <span className="size-1.5 rounded-full bg-brand-aqua" />
           {c.category} · {moduleLabel}
@@ -150,8 +190,22 @@ export function LessonPlayer({
         </span>
         <span />
       </div>
+      )}
 
-      {!playing && !ended && (
+      {failed && (
+        <p role="alert" className="absolute inset-x-0 top-1/2 z-10 mx-auto w-fit max-w-[80%] -translate-y-1/2 rounded-md bg-brand-navy/90 px-3 py-2 text-center text-sm">
+          Não foi possível carregar o vídeo de exemplo. Marque a aula como concluída abaixo.
+        </p>
+      )}
+
+      {buffering && playing && !failed && (
+        <span role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <Loader2 aria-hidden className="size-8 animate-spin text-white/80" />
+          <span className="sr-only">Carregando vídeo</span>
+        </span>
+      )}
+
+      {!playing && !ended && !failed && (
         <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <span className="flex size-12 items-center justify-center rounded-full @md:size-16 bg-white/15 ring-1 ring-white/25 backdrop-blur-sm transition-transform group-hover/player:scale-105">
             <Play className="ml-1 size-5 fill-white @md:size-7" />
@@ -185,7 +239,7 @@ export function LessonPlayer({
         </span>
         <Slider value={[time]} min={0} max={dur} step={1} onValueChange={(v) => seek(Array.isArray(v) ? v[0] : v)} aria-labelledby={labelId} className="[&_[data-slot=slider-range]]:bg-brand-aqua [&_[data-slot=slider-track]]:bg-white/25" />
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" className={ctl} onClick={toggle} aria-label={playing ? "Pausar" : ended ? "Assistir de novo" : "Reproduzir"}>
+          <Button variant="ghost" size="icon-sm" className={ctl} onClick={toggle} disabled={failed} aria-label={playing ? "Pausar" : ended ? "Assistir de novo" : "Reproduzir"}>
             {playing ? <Pause className="fill-white" /> : <Play className="fill-white" />}
           </Button>
           <Button variant="ghost" size="icon-sm" className={ctl} onClick={() => seek(time - 10)} aria-label="Voltar 10 segundos">

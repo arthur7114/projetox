@@ -847,6 +847,8 @@ Decisão do usuário (2026-09-22): "Aprender era pra ser de cursos — cadê os 
 Impacts:
 screen-contracts.md (09/10, 09.1, 09.2, inventário) · information-architecture.md (árvore, rotas) · journeys.md (J6) · v1-scope.md (Learn › Formações) · router.tsx · features/learn/* · mocks/learn.ts · app/learn.tsx · DESIGN.md (Course Card · Lesson Player) · PRODUCT.md (no change)
 
+Revisão 2026-09-22 (decisão do usuário, A · B): **trilhas não voltam** — o agrupamento é só por categoria (A). **O player toca um vídeo de verdade** (B) no lugar do relógio simulado: um vídeo de exemplo da marca (18 min, slides, sem áudio, `public/media/aula-exemplo.webm|mp4`, ~0,7–0,9 MB) serve a todas as aulas do mock e cada aula termina na própria duração, para o relógio bater com a lista. Vídeo por aula entra com o conteúdo real. Impacto: screen-contracts.md (09.2) · DESIGN.md (Lesson Player) · lesson-player.tsx · mocks/learn.ts (`SAMPLE_VIDEO`).
+
 ---
 
 ## Conflitos PRD × decisões
