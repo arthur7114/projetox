@@ -1,3 +1,4 @@
+import { useEffect } from "react"
 import { useSearchParams } from "react-router"
 
 import { useTriage } from "@/app/use-triage"
@@ -27,6 +28,18 @@ export function HomeScreen() {
   const fromUrl = params.get("visao")
   const viewId: HomeViewId = isHomeViewId(fromUrl) ? fromUrl : lembrada()
   const view = HOME_VIEWS.find((v) => v.id === viewId) ?? HOME_VIEWS[0]
+  // Visão lembrada sem estar na URL: refletir, para que copiar o link leve à mesma visão (critique 01).
+  useEffect(() => {
+    if (!isHomeViewId(fromUrl) && viewId !== DEFAULT_VIEW) setParams({ visao: viewId }, { replace: true })
+    // Chegar por link com `?visao=` também conta como escolha: fica lembrada.
+    if (isHomeViewId(fromUrl)) {
+      try {
+        localStorage.setItem(STORAGE_KEY, fromUrl)
+      } catch {
+        /* sem armazenamento a URL basta */
+      }
+    }
+  }, [fromUrl, viewId, setParams])
   const setView = (id: HomeViewId) => {
     try {
       localStorage.setItem(STORAGE_KEY, id)
@@ -50,6 +63,6 @@ export function HomeScreen() {
   const kpiContext = visiveis.map((k) => `${k.label} ${k.value} (${k.delta}${k.goal ? ` · ${k.goal.label}` : ""})`)
   useAskScreenContext("Visão geral", [`Visão: ${view.label}`, ...kpiContext, ...attention.items.map((i) => `Atenção: ${i.title} · ${i.entity}`)])
 
-  const d: HomeData = { view, kpis, attention, opportunities, changes, trend: { points: trend.points }, dataUntil: period.dataUntil, summary: summaryFor(attention.total) }
+  const d: HomeData = { view, kpis, attention, opportunities, changes, trend: { points: trend.points }, dataUntil: period.dataUntil, summary: summaryFor(view.id, attention.total) }
   return <HomeDashboard d={d} onViewChange={setView} />
 }

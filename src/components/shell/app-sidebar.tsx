@@ -60,7 +60,8 @@ export function AppSidebar() {
         {/* Grupos da IA (PD-026): "Inteligência" é rótulo de grupo, não destino. Sem rótulo = nível raiz. */}
         {navGroups.map((g, i) => (
           <SidebarGroup key={g.label ?? i} className={i > 0 ? "pt-0" : undefined}>
-            {g.label && <SidebarGroupLabel className="text-sidebar-foreground/60">{g.label}</SidebarGroupLabel>}
+            {/* Rótulo de camada (11px, caixa alta), não item: com o mesmo tamanho e recuo dos itens parecia clicável. */}
+            {g.label && <SidebarGroupLabel className="text-[11px] tracking-wide text-sidebar-foreground/60 uppercase">{g.label}</SidebarGroupLabel>}
             <SidebarGroupContent>
               <NavMenu items={g.items} label={g.label ?? (i === 0 ? "Navegação principal" : "Mais áreas")} />
             </SidebarGroupContent>

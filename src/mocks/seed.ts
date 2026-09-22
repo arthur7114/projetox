@@ -53,7 +53,7 @@ export type Opportunity = {
   to: string
 }
 
-export type TrendPoint = { day: string; revenue: number; spend: number; leads: number }
+export type TrendPoint = { day: string; revenue: number; spend: number; leads: number; orders: number }
 
 export const company = { id: "acme", name: "Norte" }
 
@@ -63,12 +63,21 @@ export const period = {
   dataUntil: "19 Set",
 }
 
-// Frase executiva (mock) derivada dos KPIs vs meta + fila de atenção viva.
-// Nunca fixar o número aqui: a Home passa a contagem da triagem e a frase acompanha.
-export const summaryFor = (needsAction: number) =>
-  needsAction === 0
-    ? "Receita cresce e ROAS está na meta. Nada precisa de atenção."
-    : `Receita cresce e ROAS está na meta. ${needsAction} ${needsAction === 1 ? "ponto precisa" : "pontos precisam"} de atenção; CPL segue acima da meta.`
+// Frase executiva (mock) derivada dos KPIs visíveis na visão + fila de atenção viva (PD-029).
+// Uma frase por visão: a de E-commerce falando de ROAS na visão Demanda era um filtro de cartões,
+// não um ponto de vista (critique 01 · 2026-09-22). Nunca fixar o número: a Home passa a contagem.
+const SUMMARY_LEAD: Record<string, string> = {
+  ecommerce: "Receita cresce e ROAS está na meta.",
+  marketing: "Investimento acima do ritmo do orçamento, com ROAS na meta; CPL segue acima do teto.",
+  vendas: "Pedidos e ticket médio crescem; conversão no alvo.",
+  demanda: "Leads crescem, mas o CPL segue acima do teto; conversão no alvo.",
+}
+export const summaryFor = (view: string, needsAction: number) => {
+  const lead = SUMMARY_LEAD[view] ?? SUMMARY_LEAD.ecommerce
+  if (needsAction === 0) return `${lead} Nada precisa de atenção.`
+  const atencao = `${needsAction} ${needsAction === 1 ? "ponto precisa" : "pontos precisam"} de atenção`
+  return view === "ecommerce" ? `${lead} ${atencao}; CPL segue acima da meta.` : `${lead} ${atencao}.`
+}
 
 /** Rótulo e status da meta vêm de Goals: uma meta, um status, na Home e em /goals. */
 function kpiGoal(id: string): Kpi["goal"] {
@@ -152,6 +161,7 @@ export const trend: { goal: number; points: TrendPoint[] } = (() => {
   })
   const spendScale = 42_000 / raw[raw.length - 1].spend
   // Leads acumulados = investimento acumulado / CPL da company (R$ 50): fecha em 840.
-  const points = raw.map((p) => ({ day: p.day, revenue: Math.round(p.revenue), spend: Math.round(p.spend * spendScale), leads: Math.round((p.spend * spendScale) / 50) }))
+  // Pedidos acumulados = receita acumulada / ticket médio (R$ 145): fecha em 1.240.
+  const points = raw.map((p) => ({ day: p.day, revenue: Math.round(p.revenue), spend: Math.round(p.spend * spendScale), leads: Math.round((p.spend * spendScale) / 50), orders: Math.round(p.revenue / (180_000 / 1_240)) }))
   return { goal: 200_000, points }
 })()

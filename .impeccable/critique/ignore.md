@@ -7,3 +7,5 @@
 - `cramped-padding` / `nested-cards` no `tfoot` das tabelas do Explorer (`src/components/ui/table.tsx` TableFooter `bg-muted/50`): rodapé de totais do shadcn; células têm `px-3 py-2.5`, o fundo é da linha inteira por decisão (02 · Decision log "tabela sem moldura").
 - `design-system-font-size` 13px em `src/features/performance/components/campaign-header.tsx` (landing em `font-mono`): tamanho compacto para path/URL, mesmo passo da variante Evidence Line compact.
 - `design-system-font-size` 13px em `src/features/commerce/product-detail-screen.tsx` (SKU em `font-mono`): mesmo passo compacto já aceito para path/URL em `campaign-header.tsx`.
+- `design-system-font-size` em `src/features/home/components/home-dashboard.tsx` (28px): valor do Metric Card documentado em DESIGN.md › Metric Card (2026-09-22).
+- `nested-cards` nos Metric Cards do Início (`Card` dentro de um wrapper `relative` com link estendido) e nos cartões de lista de Rotinas/Integrações: um cartão só; o detector lê o `<a>`/`<div>` envolvente como segundo cartão (2026-09-22).

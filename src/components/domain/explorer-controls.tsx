@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils"
 import { ChevronDown, FilePlus2, RotateCcw } from "lucide-react"
 import type { ReactNode } from "react"
 import { useNavigate } from "react-router"
@@ -64,9 +65,9 @@ export function ExplorerToolbarShell({
  * Sub-nav das áreas (Explorador · Campanhas / Explorador · Produtos). Sobre o canvas Cloud a pílula
  * Cloud sumia: a barra é branca com anel e o item ativo é navy (DESIGN.md › Tabs · painel).
  */
-export function ExplorerSubNav({ label, children }: { label: string; children: ReactNode }) {
+export function ExplorerSubNav({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <nav aria-label={label} className="flex items-center gap-0.5 rounded-full bg-card p-0.5 text-sm shadow-xs ring-1 ring-foreground/5">
+    <nav aria-label={label} className={cn("flex items-center gap-0.5 rounded-full bg-card p-0.5 text-sm shadow-xs ring-1 ring-foreground/5", className)}>
       {children}
     </nav>
   )

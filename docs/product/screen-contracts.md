@@ -78,6 +78,7 @@ canvas Cloud · cartões brancos (sombra + hairline) · 7/12 | 5/12
 ```
 
 - 2026-09-22 — **Visões (PD-029)**: seletor E-commerce · Marketing · Vendas · Geração de demanda no cabeçalho (`?visao=`, lembrado por navegador). Troca o hero navy (métrica, número secundário, série acumulada, meta) e os quatro cartões de meta; Precisa de ação, Oportunidades e O que mudou não mudam. Hero sem meta (Leads) esconde a linha tracejada e diz "sem meta definida"; custo (Investimento vs orçamento) inverte o sentido do status. Abaixo de 390px a faixa de visões rola na horizontal.
+- 2026-09-22 — Critique 01 (visões). **A visão vira ponto de vista**: frase executiva por visão (`summaryFor(view, n)`), Vendas ganha hero próprio (Pedidos + ticket médio; antes era idêntico ao de E-commerce e trocar a pílula não mudava o bloco mais pesado da tela), em custo a linha diz "93% do orçamento usado" em vez de "atingido". **"Sem meta · definir"** leva a `/goals?nova=1&metrica=` no cartão e no hero — o estado do contrato (definir meta → Metas) tinha se perdido na recomposição. Cartões que são link passam ao padrão de link estendido (`after:` sobre o cartão) para o link interno não aninhar `<a>` em `<a>`; gráfico do hero sem `tabIndex`/`role="application"` (`accessibilityLayer={false}`). Abaixo de `sm` as pílulas de visão quebram em duas linhas em vez de rolar escondendo a quarta. Visão vinda por `?visao=` fica lembrada e a lembrada aparece na URL.
 ---
 
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
@@ -667,6 +668,7 @@ States: sem rotinas · rotina pausada (próxima "—") · e-mail sem destinatár
 Decision log
 - 2026-09-22 — Baixa profundidade (mock): estado local da tela (uma tela consome); criação em um passo, sem passos como em Relatórios porque são cinco campos. "Executar agora" gera uma entrada no histórico com resultado genérico. Datas coerentes com Relatórios (hoje 21 Set, segunda).
 
+- 2026-09-22 — Critique 13. **Fechar o gesto**: rótulos ÚLTIMA / PRÓXIMA sempre visíveis (em desktop as datas ficavam lado a lado sem cabeçalho); confirmação visível por 4 s (`StatusNote`, o mesmo texto do `aria-live`) e linha nova do Histórico destacada em Cobalt Mist; "pausada" no lugar de "—". **Foco devolvido** ao botão "Nova rotina" ao fechar o diálogo (Esc, Cancelar, criar). **Formulário fala**: botão sempre habilitado, validação no submit com mensagem por campo (`aria-invalid` + `aria-describedby`) e foco no primeiro erro; estado vazio com "Criar a primeira"; executar uma rotina pausada a reativa ("Ativar e executar"). "Copiloto" sai: quem executa sem agente é o Perguntar à IA (PD-023). Badge de estado só quando pausada (o switch já diz "ativa"). Descrição do diálogo diz que relatório agendado fica em Relatórios.
 ---
 
 ## SCREEN 14 Integrações · PRD v2 · PD-006 · PD-019 · PD-028
@@ -684,6 +686,7 @@ States: fonte desconectada (sem conta) · autorização expirada / erro (Reconec
 Decision log
 - 2026-09-22 — Extraída da aba Conexões de Configurações (PD-028) sem mudar o estado: mesmo provider, mesmo diálogo de confirmação. Categorias CRM não aparecem: CRM segue V2.
 
+- 2026-09-22 — Critique 14. Subtítulo passa a contar desconectadas (dizia "todas sincronizando" com 2 de 5 fora); confirmação visível (`StatusNote`); foco volta ao botão da linha após o diálogo de desconexão; frescor ("sincronizado há 40 min") em primeiro plano e id da conta atrás; ações em `outline` (o ghost "Desconectar" a 390px parecia rótulo solto); nota de rodapé em `max-w-prose` (189 caracteres por linha).
 ---
 
 ## Inventário de telas

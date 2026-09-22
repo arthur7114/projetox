@@ -613,7 +613,7 @@ landing page  → página de destino          tracking     → rastreamento
 prospecting   → prospecção                 pacing       → ritmo
 ```
 
-Revisão 2026-09-22 (PD-028): **Cursos → Formações**, **Biblioteca → Playbooks**, **Conexões → Integrações** (item da nav); o Feed chama-se **Achados** no menu (PD-026); **Rotinas** é o nome da sub-área de prompts agendados (PD-027).
+**Copiloto** (PRD v2) não é termo da interface: quem responde sem agente é o **Perguntar à IA**. Revisão 2026-09-22 (PD-028): **Cursos → Formações**, **Biblioteca → Playbooks**, **Conexões → Integrações** (item da nav); o Feed chama-se **Achados** no menu (PD-026); **Rotinas** é o nome da sub-área de prompts agendados (PD-027).
 
 Revisão 2026-09-21 (decisão do usuário): o módulo **Commerce chama-se "E-commerce"**, não "Loja".
 "Loja" fica só como nome de entidade (Loja Acme · Loja Nuvemshop) e como canal ("Loja online",
@@ -717,12 +717,12 @@ Status: Accepted
 Date: 2026-09-22
 
 Decision:
-Seletor no cabeçalho do Início com quatro visões: **E-commerce** (padrão) · **Marketing** · **Vendas** · **Geração de demanda**. A visão troca o cartão navy (métrica principal + série acumulada + meta) e os quatro cartões de meta; "Precisa de ação", "Oportunidades" e "O que mudou" são idênticos em todas. Visão na URL (`?visao=`) e lembrada por navegador. Sem personalização de blocos nesta fase.
+Seletor no cabeçalho do Início com quatro visões: **E-commerce** (padrão) · **Marketing** · **Vendas** · **Geração de demanda**. A visão troca o cartão navy (métrica principal + série acumulada + meta) e os quatro cartões de meta; "Precisa de ação", "Oportunidades" e "O que mudou" são idênticos em todas. Visão na URL (`?visao=`) e lembrada por navegador. Sem personalização de blocos nesta fase. A frase executiva é da visão (uma por visão); "sem meta definida" sempre leva a Metas com a métrica pré-selecionada quando ela existe lá.
 
 ```
 E-commerce   Receita (+pedidos)          ROAS · CPL · Taxa de conversão · Investimento
 Marketing    Investimento (+ROAS)        ROAS · CPL · CTR · CPM
-Vendas       Receita (+pedidos)          Ticket médio · Novos clientes · Taxa de conversão · ROAS
+Vendas       Pedidos (+ticket médio)     Receita · Novos clientes · Taxa de conversão · ROAS
 Demanda      Leads (+CPL)                CPL · Sessões · Taxa de conversão · Investimento
 ```
 

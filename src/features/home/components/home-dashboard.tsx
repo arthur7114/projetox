@@ -26,7 +26,13 @@ const tone = { good: "text-emerald-700", bad: "text-destructive", neutral: "text
 const chartConfig = { revenue: { label: "Receita", color: "var(--brand-aqua)" }, spend: { label: "Investimento", color: "var(--brand-aqua)" }, leads: { label: "Leads", color: "var(--brand-aqua)" } } satisfies ChartConfig
 const heroTone = { good: "text-emerald-300", bad: "text-red-300", neutral: "text-white/80" } as const
 /** Número acumulado da série do hero, na unidade da métrica. */
-const fmtSerie = (series: HomeData["view"]["hero"]["series"], v: number) => (series === "leads" ? fmt.int(v) : fmt.brl(v))
+const fmtSerie = (series: HomeData["view"]["hero"]["series"], v: number) => (series === "leads" || series === "orders" ? fmt.int(v) : fmt.brl(v))
+
+/** Onde definir a meta que falta: Metas abre o diálogo já com a métrica quando ela existe lá. */
+const definirMeta = (label: string) => `/goals?nova=1&metrica=${encodeURIComponent(label)}`
+// Link real dentro de um cartão que é link: o principal se estende por `after:` sobre o cartão e o
+// secundário fica acima em `relative z-10` — nunca <a> dentro de <a>.
+const STRETCH = "after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-offset-2 focus-visible:after:ring-offset-muted"
 
 /**
  * Cartão de métrica com meta: rótulo, número grande, Δ, status + distância ao alvo, e o anel à
@@ -41,10 +47,12 @@ function MetricCard({ k }: { k: Kpi }) {
   const distancia = g && g.current !== null ? formatGoalDistance(g.current, g.target, g.unit) : null
   const rotulo = status && g ? goalStatusLabel(status, g.higherIsBetter, g.cumulative) : null
   return (
-    <Link to={k.to} className="group block h-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted">
+    <div className="group relative h-full">
       <Card size="sm" className="h-full transition-shadow group-hover:shadow-md">
         <CardContent className="@container flex h-full flex-col gap-3">
-          <span className="text-sm text-muted-foreground">{k.label}</span>
+          <Link to={k.to} className={cn("text-sm text-muted-foreground", STRETCH)} aria-label={`${k.label} ${k.value}: abrir a visão de origem`}>
+            {k.label}
+          </Link>
           <div className="flex items-end justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1.5">
               <span className="font-heading text-[28px] leading-none font-semibold tracking-tight tabular-nums @max-xs:text-2xl">{k.value}</span>
@@ -60,7 +68,12 @@ function MetricCard({ k }: { k: Kpi }) {
                   </span>
                 </span>
               ) : (
-                <span className="text-xs text-muted-foreground">sem meta definida</span>
+                <span className="text-xs text-muted-foreground">
+                  sem meta ·{" "}
+                  <Link to={definirMeta(k.label)} className="relative z-10 font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                    definir
+                  </Link>
+                </span>
               )}
             </div>
             {status && progresso !== null && g && (
@@ -74,7 +87,7 @@ function MetricCard({ k }: { k: Kpi }) {
           </div>
         </CardContent>
       </Card>
-    </Link>
+    </div>
   )
 }
 
@@ -113,9 +126,8 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
           </div>
           <div className="flex max-w-full flex-col items-start gap-2 sm:items-end">
             {/* Visão predefinida (PD-029): troca hero e cartões de meta; a triagem abaixo é a mesma.
-                Abaixo de 390px as quatro pílulas não cabem: a faixa rola na horizontal em vez de estourar a página. */}
-            <div className="max-w-full overflow-x-auto pb-0.5">
-            <ExplorerSubNav label="Visão do Início">
+                Abaixo de `sm` as quatro pílulas quebram em duas linhas: rolar escondia a quarta ("Geraç…"). */}
+            <ExplorerSubNav label="Visão do Início" className="max-sm:flex-wrap max-sm:rounded-2xl">
               {HOME_VIEWS.map((v) => (
                 <button
                   key={v.id}
@@ -128,7 +140,6 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                 </button>
               ))}
             </ExplorerSubNav>
-            </div>
             <p className="text-xs text-muted-foreground">
               {period.label} · dados até {d.dataUntil}
             </p>
@@ -137,19 +148,16 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
 
         {/* Faixa de estado: a métrica da visão em destaque + quatro metas com anel. */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <Link
-            to={hero.to}
-            className="group block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted lg:col-span-5"
-          >
+          <div className="group relative lg:col-span-5">
             <Card className="h-full bg-brand-navy text-white ring-0 transition-shadow group-hover:shadow-md [--card-spacing:--spacing(6)]">
               <CardContent className="flex h-full flex-col gap-5">
                 <div className="flex items-start justify-between gap-3">
-                  <span className="flex items-center gap-2 text-sm font-medium text-white/70">
+                  <Link to={hero.to} className={cn("flex items-center gap-2 text-sm font-medium text-white/70", STRETCH, "focus-visible:after:ring-white")} aria-label={`${view.hero.title} ${hero.value}: abrir a visão de origem`}>
                     <span className="inline-flex size-8 items-center justify-center rounded-xl bg-white/10 text-white">
                       {createElement(view.hero.icon, { "aria-hidden": true, className: "size-4" })}
                     </span>
                     {view.hero.title}
-                  </span>
+                  </Link>
                 </div>
                 <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                   <div className="flex flex-col gap-2">
@@ -174,11 +182,15 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                   <div className="flex items-baseline justify-between gap-3 text-xs text-white/70">
                     {goal ? (
                       <span>
-                        {hero.goal?.label ?? `meta ${fmtSerie(view.hero.series, goal)}`} · <span className="text-white tabular-nums">{atingido}% atingido</span> · dia {dia} de 30
+                        {/* Em custo, "93% atingido" lia como conquista ao lado de "acima do ritmo" em vermelho. */}
+                        {hero.goal?.label ?? `meta ${fmtSerie(view.hero.series, goal)}`} · <span className="text-white tabular-nums">{atingido}% {custo ? "do orçamento usado" : "atingido"}</span> · dia {dia} de 30
                       </span>
                     ) : (
                       <span>
-                        {fmtSerie(view.hero.series, acumulado)} acumulado · dia {dia} de 30 · sem meta definida
+                        {fmtSerie(view.hero.series, acumulado)} acumulado · dia {dia} de 30 · sem meta ·{" "}
+                        <Link to={definirMeta(hero.label)} className="relative z-10 font-medium text-white underline underline-offset-4 hover:text-white/80 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none">
+                          definir
+                        </Link>
                       </span>
                     )}
                     {statusHero && (
@@ -189,7 +201,8 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                   </div>
                   <p className="sr-only">{descChart}</p>
                   <ChartContainer config={chartConfig} className="h-24 w-full [&_.recharts-surface]:overflow-visible">
-                    <AreaChart data={d.trend.points} margin={{ top: 6, right: 0, left: 0, bottom: 0 }} title={`${view.hero.title} acumulado no mês`} desc={descChart}>
+                    {/* Gráfico estático dentro de um cartão-link: sem `role="application"` nem tabIndex; a descrição vai no sr-only acima. */}
+                    <AreaChart data={d.trend.points} margin={{ top: 6, right: 0, left: 0, bottom: 0 }} title={`${view.hero.title} acumulado no mês`} desc={descChart} accessibilityLayer={false}>
                       <defs>
                         <linearGradient id="hero-fill" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="var(--brand-aqua)" stopOpacity={0.45} />
@@ -205,7 +218,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                 </div>
               </CardContent>
             </Card>
-          </Link>
+          </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
             {metas.map((k) => (

@@ -68,6 +68,8 @@ function Status({ r }: { r: Row }) {
   return <GoalStatusPill status={r.status} label={r.label} />
 }
 
+const GOAL_METRICS = ["Receita", "ROAS", "CPL", "Taxa de conversão", "Orçamento"]
+
 // 07 Goals (screen-contracts.md › 07 · PD-014 · PD-020). Baixa profundidade, mock.
 // Todo "Atual" é derivado do mesmo seed que Home, Performance e Commerce consomem.
 export function GoalsScreen() {
@@ -75,9 +77,11 @@ export function GoalsScreen() {
   const [params, setParams] = useSearchParams()
   // `?nova=1` (paleta Ctrl/Cmd+K) abre o diálogo já na chegada e limpa a URL.
   const [open, setOpen] = useState(params.get("nova") === "1")
-  const [draft, setDraft] = useState({ metric: "", scope: "", target: "" })
+  // `?metrica=` (vindo de "sem meta · definir" no Início, PD-029) pré-seleciona a métrica quando ela existe aqui.
+  const metricaInicial = GOAL_METRICS.includes(params.get("metrica") ?? "") ? (params.get("metrica") as string) : ""
+  const [draft, setDraft] = useState({ metric: metricaInicial, scope: "", target: "" })
   useEffect(() => {
-    if (params.get("nova") === "1") setParams({}, { replace: true })
+    if (params.get("nova") === "1" || params.get("metrica")) setParams({}, { replace: true })
   }, [params, setParams])
 
   const rows = goals.map(rowOf)
@@ -275,7 +279,7 @@ export function GoalsScreen() {
                 <SelectValue placeholder="Selecionar métrica" />
               </SelectTrigger>
               <SelectContent>
-                {["Receita", "ROAS", "CPL", "Taxa de conversão", "Orçamento"].map((m) => (
+                {GOAL_METRICS.map((m) => (
                   <SelectItem key={m} value={m}>
                     {m}
                   </SelectItem>

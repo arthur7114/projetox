@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
 
-import { useConnections } from "@/app/use-connections"
 import { ExplorerSubNav, SUBNAV_ACTIVE } from "@/components/domain/explorer-controls"
 import { StatusBadge } from "@/components/domain/status-badge"
+import { StatusNote } from "@/components/domain/status-note"
+import { useConnections } from "@/app/use-connections"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -25,6 +26,7 @@ export function IntegrationsScreen() {
 
   const ativas = connections.filter((c) => c.status === "Ativa")
   const problemas = connections.filter((c) => c.status === "Erro" || c.status === "Autorização expirada")
+  const desconectadas = connections.filter((c) => c.status === "Desconectada")
   const visiveis = categoria === "Todas" ? connections : connections.filter((c) => c.domain === categoria)
   useAskScreenContext("Integrações", [`${ativas.length} de ${connections.length} fontes conectadas`, ...connections.map((c) => `${c.name}: ${c.status}`)])
 
@@ -34,14 +36,22 @@ export function IntegrationsScreen() {
     return () => clearTimeout(t)
   }, [lastChange, clearLastChange])
 
+  // O subtítulo dizia "todas sincronizando" com fontes desconectadas (critique 14).
+  const resumo = problemas.length > 0 ? `${problemas.length} com problema` : desconectadas.length > 0 ? `${desconectadas.length} ${desconectadas.length === 1 ? "desconectada" : "desconectadas"}` : "todas sincronizando"
+
+  // Fechar o diálogo devolve o foco ao botão da mesma linha (que virou "Conectar" ou seguiu "Desconectar").
+  const closeRevoke = (id?: string) => {
+    setRevoking(null)
+    if (id) requestAnimationFrame(() => document.getElementById(`conn-${id}`)?.focus())
+  }
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Integrações</h1>
           <p className="text-sm text-muted-foreground">
-            {ativas.length} de {connections.length} fontes conectadas
-            {problemas.length > 0 ? ` · ${problemas.length} com problema` : " · todas sincronizando"}
+            {ativas.length} de {connections.length} fontes conectadas · {resumo}
           </p>
         </div>
         <ExplorerSubNav label="Categoria">
@@ -53,31 +63,36 @@ export function IntegrationsScreen() {
         </ExplorerSubNav>
       </header>
 
-      <p aria-live="polite" className="sr-only">
-        {lastChange ?? ""}
-      </p>
+      <StatusNote message={lastChange} />
 
       <Card>
         <CardContent>
           <ul className="divide-y divide-border/70 text-sm" data-slot="connections">
             {visiveis.map((c) => (
-              <li key={c.id} className="grid grid-cols-1 gap-1 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem_7rem] sm:items-center sm:gap-6">
+              <li key={c.id} className="grid grid-cols-1 gap-2 py-3 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem_7rem] sm:items-center sm:gap-6">
                 <span className="flex min-w-0 flex-col">
                   <span className="font-medium">{c.name}</span>
                   <span className="text-xs text-muted-foreground">{c.domain}</span>
                 </span>
-                <span className="min-w-0 text-xs break-words text-muted-foreground">
-                  {c.status === "Desconectada" ? "nenhuma conta selecionada" : `${c.account} · sincronizado ${c.lastSync}`}
+                {/* O frescor é o dado que importa na linha: fica em primeiro plano; o id da conta, atrás. */}
+                <span className="min-w-0 text-xs break-words">
+                  {c.status === "Desconectada" ? (
+                    <span className="text-muted-foreground">nenhuma conta selecionada</span>
+                  ) : (
+                    <>
+                      <span className="text-foreground">sincronizado {c.lastSync}</span> <span className="text-muted-foreground">· {c.account}</span>
+                    </>
+                  )}
                 </span>
                 <span>
                   <StatusBadge status={c.status} />
                 </span>
                 {c.status === "Ativa" ? (
-                  <Button variant="ghost" size="xs" onClick={() => setRevoking(c)} aria-label={`Desconectar ${c.name}`}>
+                  <Button id={`conn-${c.id}`} variant="outline" size="xs" className="justify-self-start sm:justify-self-end" onClick={() => setRevoking(c)} aria-label={`Desconectar ${c.name}`}>
                     Desconectar
                   </Button>
                 ) : (
-                  <Button variant="outline" size="xs" onClick={() => connect(c.id)} aria-label={`Conectar ${c.name}`}>
+                  <Button id={`conn-${c.id}`} variant="outline" size="xs" className="justify-self-start sm:justify-self-end" onClick={() => connect(c.id)} aria-label={`Conectar ${c.name}`}>
                     {c.status === "Desconectada" ? "Conectar" : "Reconectar"}
                   </Button>
                 )}
@@ -87,7 +102,7 @@ export function IntegrationsScreen() {
         </CardContent>
       </Card>
 
-      <p className="text-xs text-muted-foreground">
+      <p className="max-w-prose text-xs text-muted-foreground">
         Sem uma fonte, as telas que dependem dela mostram a lacuna e apontam para cá. Metas por fonte ficam em{" "}
         <Link to="/goals" className="font-medium text-primary underline-offset-4 hover:underline">
           Metas
@@ -95,7 +110,7 @@ export function IntegrationsScreen() {
         .
       </p>
 
-      <Dialog open={!!revoking} onOpenChange={(v) => { if (!v) setRevoking(null) }}>
+      <Dialog open={!!revoking} onOpenChange={(v) => { if (!v) closeRevoke(revoking?.id) }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Desconectar {revoking?.name}?</DialogTitle>
@@ -104,14 +119,15 @@ export function IntegrationsScreen() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setRevoking(null)}>
+            <Button variant="ghost" onClick={() => closeRevoke(revoking?.id)}>
               Cancelar
             </Button>
             <Button
               variant="destructive"
               onClick={() => {
-                if (revoking) revoke(revoking.id)
-                setRevoking(null)
+                const id = revoking?.id
+                if (id) revoke(id)
+                closeRevoke(id)
               }}
             >
               Desconectar
