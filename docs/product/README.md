@@ -7,7 +7,7 @@ Fonte de verdade do produto entre a decisão do usuário e a implementação. Cu
 ## Fluxo
 
 ```
-PRD  (docs/source/PRD-growth.pdf — input gerado com IA)
+PRD  (docs/source/PRD-growth-v2.md vigente · PRD-growth.pdf v1 — input gerado com IA)
  ↓ interpretação / validação      hipóteses viram PD-NNN ou perguntas abertas
 Product Docs  (docs/product/*)
  ↓                                telas e jornadas em ASCII, contratos

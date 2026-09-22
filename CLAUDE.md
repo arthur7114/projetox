@@ -9,7 +9,7 @@ Fase atual: **fundação de frontend** (shell + rotas vazias). Telas contratadas
         ↓
 2. docs/product/*        (decisions.md prevalece entre eles)
         ↓
-3. PRD  docs/source/PRD-growth.pdf   (input gerado com IA: hipóteses, não verdade)
+3. PRD  docs/source/PRD-growth-v2.md (vigente · 2026-09-22) · PRD-growth.pdf (v1)   (input gerado com IA: hipóteses, não verdade)
         ↓
 4. Inferência do Claude
 ```

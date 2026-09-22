@@ -654,3 +654,19 @@ Registro obrigatório. Em conflito, seguir a coluna "Seguir".
 | C4 | V1 com 22 módulos e 9–11 releases | IN só o decidido; resto UNCERTAIN | `v1-scope.md` |
 | C5 | Dois ICPs (Growth vs Indústria) como um produto | PD-006: Growth + Commerce; Indústria = vertical futura | PD-006 · resolvido |
 | C6 | "Copiloto de E-commerce" como experiência própria | Commerce = domínio de dados; Ask contextual (PD-002) + visão Commerce (Q6) | PD-006 |
+
+PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22) — conflitos novos. Enquanto não houver PD, **seguir a decisão atual**; itens com `NEED DECISION` estão em `open-questions.md` (Q18–Q23).
+
+| # | PRD v2 diz | Decisão atual | Seguir |
+|---|---|---|---|
+| C7 | Marca "The Growth — Demand Intelligence" (The Growth Group) | PD-022 Growth Co. (brand guidelines v1.0) | PD-022 · NEED DECISION (Q18) |
+| C8 | "Inteligência" = grupo Dashboards · Relatórios · Metas · Rotinas; achados só como "alertas e oportunidades" no Início | PD-004 · PD-008 · PD-011: Inteligência = Feed → Achado → Ação, módulo próprio | PD-011 · NEED DECISION (Q19) |
+| C9 | Dashboards predefinidos + personalizados + "Dashboard com IA" (builder por comando); sem módulo Desempenho | PD-003 · PD-013 · PD-017: Explorer guiado em Desempenho e E-commerce; builder OUT | PD-013 (amplia C1) · NEED DECISION (Q19) |
+| C10 | Rotinas (prompts agendados) como sub-área da Inteligência | não existe; Relatórios recorrentes (PD-007) cobrem parte | NEED DECISION (Q20) |
+| C11 | Marketing OS = catálogo de agentes com categorias e créditos, item primário de nav | PD-005 (~5 capacidades) · PD-018 (invocação contextual é o acesso principal; Hub secundário) | PD-018 · NEED DECISION (Q21) |
+| C12 | Formações + Processos (Ferramentas · Playbooks) na nav; Biblioteca não aparece | PD-007 · PD-010: Aprender = Cursos · Biblioteca; Tools secundário | PD-010 · NEED DECISION (Q22) |
+| C13 | Serviços · Integrações · CRM como itens primários de nav | PD-007 (Services secundário) · Conexões dentro de Configurações · CRM = V2 (LATER) | decisão atual · NEED DECISION (Q22) |
+| C14 | Início com visões predefinidas (Marketing · Vendas · Demanda · E-commerce) e personalização de blocos | PD-001 · PD-014: Command Center + Precisa de ação; sem personalização | PD-014 · NEED DECISION (Q23) |
+| C15 | Planos (Estruturação · Crescimento · Performance), créditos de IA, "Em breve", análise preditiva por plano | Billing foundation IN sem regras; créditos e planos não modelados no mockup | `v1-scope.md` UNCERTAIN · sem impacto na nav |
+| C16 | Copiloto de Growth como botão lateral em todas as páginas | PD-002 · PD-012 Perguntar à IA global e contextual | compatível · resolvido |
+| C17 | Roadmap V1 inclui blog, agência/consultoria, add-ons, painel admin | fora do mockup navegável | `v1-scope.md` OUT do protótipo |

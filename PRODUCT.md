@@ -46,7 +46,7 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 ## Evidence on Hand
 
 - Brand Guidelines v1.0 (imagem entregue pelo usuário) → `docs/product/brand.md`.
-- PRD gerado com IA em `docs/source/PRD-growth.pdf` — hipóteses, não verdade (hierarquia em `CLAUDE.md`).
+- PRD gerado com IA em `docs/source/PRD-growth-v2.md` (vigente; v1 em `PRD-growth.pdf`) — hipóteses, não verdade (hierarquia em `CLAUDE.md`). Conflitos v2 × decisões: `decisions.md` › Conflitos C7–C17, decisões pendentes Q18–Q23.
 - **Todos os dados da UI são mock** (`src/mocks/*`): company Acme, campanhas, produtos, insights, threads. Não existem clientes, depoimentos, benchmarks, preços ou métricas reais; nada disso pode ser apresentado como real.
 
 ## Product Principles
