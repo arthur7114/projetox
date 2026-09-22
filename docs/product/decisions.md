@@ -729,6 +729,7 @@ Marketing    Investimento (+ROAS)        ROAS · CPL · CTR · CPM
 Vendas       Pedidos (+ticket médio)     Receita · Novos clientes · Taxa de conversão · ROAS
 Demanda      Leads (+CPL)                CPL · Sessões · Taxa de conversão · Investimento
 ```
+> 2026-09-22 — na empresa sem loja, E-commerce e Vendas somem, Marketing troca o ROAS por leads e a visão padrão é a da empresa (Geração de demanda na Clínica Aurora · PD-040). A visão lembrada segue sendo da pessoa (PD-042).
 
 Why:
 PRD v2 §1 (Início com visões Marketing · Vendas · Geração de demanda · E-commerce). Q23 B: visões sim, personalização não — a Home continua sendo o Command Center (PD-001), não um canvas. Os KPIs por visão saem dos mesmos agregados que Desempenho e E-commerce.
@@ -822,6 +823,7 @@ Comparação   vale de verdade: "sem comparação" esconde todo Δ; a escolha vi
 Período      fora de Set 01–30 → faixa "Sem dado para <período>. Os números abaixo são de Set 01–30" + voltar
 Empresa      uma empresa no protótipo; o seletor permanece porque a plataforma é multiempresa
 ```
+> 2026-09-22 — Empresa passa a trocar de verdade: duas empresas no protótipo e seletor com resumo (PD-040 · PD-041).
 Componente `PeriodGap`, irmão do `SourceGap` (PD-030): tracejado, `role="status"`, com o caminho de volta. Nada renderiza no período do seed.
 
 Alcance completo 2026-09-22 (critique 2ª rodada): a primeira versão só chegou ao Início, e as duas telas que de fato comparam seguiam comparando. Agora a comparação passa por `useComparison()` e vale na faixa de KPIs, na série anterior e legenda dos dois gráficos, na linha do tooltip, na coluna Δ do E-commerce, no rodapé de fonte e na descrição acessível do gráfico. O `PeriodGap` monta também em Metas, Relatórios, Rotinas e Achados.
@@ -896,6 +898,7 @@ onde      localStorage deste navegador, prefixo `growthco:v1:` (`src/lib/persist
 restaurar Configurações › Espaço de trabalho › "Restaurar dados de exemplo" (confirmação, sem desfazer) → Início com o seed
 ```
 A versão do prefixo muda quando o formato do seed mudar, para um estado antigo não ler um seed novo pela metade. Preferência de interface que já era guardada (visão do Início) fica fora do restaurar.
+> 2026-09-22 — o estado passa a ser guardado por empresa (`growthco:v1:<empresa>:…`); Aprender e preferências de notificação são da pessoa. Restaurar apaga as duas empresas e volta à Norte (PD-042).
 
 Why:
 Q25 A (decisão do usuário, 2026-09-22). Recarregar a página apagava decisões, metas, relatórios, rotinas e conversas sem aviso: numa sessão de validação, um F5 desfazia o teste (usability-review U15). O restaurar existe para a próxima pessoa começar do exemplo limpo.
@@ -970,6 +973,7 @@ content     Texto e comunicação             falta de texto para anúncio, e-ma
 tracking    Rastreamento e UTM              campanha sem UTM; relação mídia × venda indisponível   campanha · produto · Integrações
 ```
 É **ponto de partida**, não taxonomia final (PD-005): renomear, juntar ou trocar uma capacidade não muda a experiência-base nem as rotas (`/agents/:id`). O Hub mostra cada uma pelo problema que resolve ("Resolve: …"), não pelo nome.
+> 2026-09-22 — na empresa sem loja, Página de destino e Texto partem da campanha (a página e a oferta dela), e o Plano de mídia lê CPL em vez de ROAS (PD-040). As cinco capacidades são as mesmas.
 
 Versão registrada = a que o protótipo assumiu como A desde 2026-09-19 (contrato 06). A proposta escrita da Q5 ("Copy & Communication · Creative & Landing Analysis · Campaign & Media Planning · Content & Editorial · Tracking & UTM") diferia em dois pontos: juntava criativo e página de destino numa capacidade — que a PD-018 já chama separadas (Campanha → Criativo · Página de destino; Produto → Página de destino · Texto) — e tinha "Conteúdo e editorial" à parte, que aqui fica dentro de Texto e comunicação. Um agente editorial próprio entra como sexta capacidade se a pauta orgânica virar job.
 
@@ -978,6 +982,88 @@ Q5 A (decisão do usuário, 2026-09-22): aceitar a proposta como ponto de partid
 
 Impacts:
 open-questions.md (Q5 fechada) · information-architecture.md (Agentes) · screen-contracts.md (06 Decision log) · v1-scope.md (sai de UNCERTAIN) · PRODUCT.md (não decidido) · mocks/agents.ts (textos em pt-BR, Plano de mídia aparece em achados) · agents-screen.tsx · journeys.md (no change)
+
+---
+
+## PD-040 — Segunda empresa no protótipo: a Clínica Aurora vive de lead e não tem loja
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+Norte            Vestuário · loja própria    Meta · Google · GA4 · Shopify    receita · ROAS · pedidos · leads
+Clínica Aurora   Odontologia · 3 unidades    Meta · Google · GA4, sem loja    leads · CPL · taxa de conversão do site
+```
+Sem loja, a empresa não tem receita — e o que não existe sai da tela em vez de aparecer como zero:
+```
+Início            visões Geração de demanda (padrão) · Marketing (ROAS → leads); E-commerce e Vendas somem
+Desempenho        sem ROAS (métricas, tabela, gráfico, visão Eficiência = CPL); conversão = lead
+Detalhe campanha  "Página de destino (GA4)" no lugar de Produtos relacionados: sessão → formulário → lead
+E-commerce        "Nenhuma loja conectada" → Ver Desempenho · Conectar loja (conectar = primeira sincronização)
+Metas             sem receita, ROAS, pedido ou ticket; taxa de conversão e sessões são do site (GA4)
+Agentes           Página de destino e Texto partem da campanha; Plano de mídia por CPL
+IA · Relatórios   leem lead e CPL; pergunta de ROAS diz que não há receita e responde pelo CPL
+```
+Seed da clínica (Set 01–19): 465 leads por R$ 18.600 (CPL R$ 40, +14%), no ritmo da meta de 720; duas altas com o mesmo sintoma e causas opostas — Alinhadores (CTR −28%: antes do clique, criativo) e Implante (envio do formulário −27%: depois do clique, página) —; a Pesquisa do Google como o lead mais barato; o WhatsApp sem evento no GA4 (Q3). Sem ROAS, B2 e as regras de e-commerce não abrem item: a clínica não tem oportunidade aberta. A PMax nova fica abaixo do volume mínimo das regras.
+
+Why:
+Q28 A (decisão do usuário, 2026-09-22). Com uma empresa só, o job da agência (T12) não era demonstrável (usability-review U17). Uma clínica sem loja prova que a troca muda até o que existe na tela, não só os números.
+
+Impacts:
+mocks/* (seed por empresa: performance · commerce · intelligence · misc · seed · routines · agents · ask) · home-data.ts (`VIEWS`) · Desempenho (`METRICS`, levels-table, landing-panel.tsx novo, campaign-detail, campaign-actions, explorer-state) · commerce-screen.tsx · goals-screen.tsx · report-body.ts · onboarding-screen.tsx · detection-block.tsx · lib/sources.ts · screen-contracts.md (01 · 02 · 02.3 · 03 · 04.1 · 05 · 06.1 · 07 · 08 · 11) · detection-rules.md (Q3: caminho de contato sem evento) · journeys.md (J9) · jobs-to-be-done.md (T12) · usability-review.md (U17) · v1-scope.md · PRODUCT.md · DESIGN.md · open-questions.md (Q28 fechada) · PD-029 · PD-039 (notas)
+
+---
+
+## PD-041 — Seletor de empresa com resumo; sem tela de carteira
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+[Clínica Aurora ▾]
+┌ Empresas do espaço de trabalho ──────────┐
+│ ○ Norte            Vestuário · loja       │
+│   4 precisam de ação · 4 metas fora       │
+│ ● Clínica Aurora   Odontologia            │
+│   2 precisam de ação · 2 metas fora       │
+├───────────────────────────────────────────┤
+│ Gerenciar empresas → Configurações        │
+└───────────────────────────────────────────┘
+```
+"Precisa de ação" e "metas fora" são a mesma conta do Início e de Metas (`lib/company-summary.ts`): a empresa ativa lê a fila viva; a outra, o seed dela mais o que ficou guardado para ela neste navegador. Configurações › Espaço de trabalho lista as empresas com o papel da pessoa em cada uma (Proprietário na Norte, Administrador na clínica) e também troca. Adicionar empresa entra com o backend (plano: até 3 empresas).
+
+Why:
+Q29 B (decisão do usuário, 2026-09-22). A agência precisa saber por onde começar sem abrir uma empresa por vez; uma tela de carteira (Q29 C) pediria contrato novo antes.
+
+Impacts:
+shell/company-menu.tsx (novo) · app-header.tsx · app-sidebar.tsx (papel por empresa) · lib/company-summary.ts (novo) · app/goals.tsx (regra ativa numa função só) · settings-screen.tsx · information-architecture.md (contexto global) · screen-contracts.md (convenção do header · 12) · DESIGN.md (Header) · open-questions.md (Q29 fechada) · PD-033 (nota)
+
+---
+
+## PD-042 — O que acompanha a troca de empresa
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+da empresa   dados · metas e regras · achados, decisões e acompanhamento · relatórios · rotinas · execuções de
+             agentes · conversas do Perguntar à IA · integrações · notificações do sino
+da pessoa    progresso em Aprender · preferências de notificação · visão lembrada do Início
+na troca     mesmo módulo; detalhe (campanha · produto · achado) e item aberto pela URL voltam à lista;
+             Aprender e Configurações ficam onde estavam; a página recarrega
+guardado     growthco:v1:<empresa>:<chave> (empresa) · growthco:v1:<chave> (pessoa); o que já estava
+             guardado sem empresa migra para a Norte na primeira carga
+```
+A troca recarrega porque cada seed é lido uma vez, na carga: nenhuma tela mistura números de duas empresas. "Restaurar dados de exemplo" apaga as duas e volta à Norte.
+
+Why:
+Q30 A (decisão do usuário, 2026-09-22). A pergunta costuma ser a mesma nas duas empresas ("como está o Desempenho?"), então a troca fica no módulo; o detalhe de uma não existe na outra, então volta à lista. Aprender é da pessoa: trocar de cliente não zera a formação.
+
+Impacts:
+mocks/companies.ts (novo · `pathForSwitch`) · lib/persist.ts (escopo empresa × pessoa, migração) · app/learn.tsx · app/connections.tsx · app/notifications.tsx · information-architecture.md (hierarquia de entidades) · journeys.md (regras transversais) · screen-contracts.md (12) · CLAUDE.md · open-questions.md (Q30 fechada) · PD-036 (nota)
 
 ---
 
@@ -1009,3 +1095,4 @@ PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22). Q18–Q23 respondidas em 20
 | C15 | Planos (Estruturação · Crescimento · Performance), créditos de IA, "Em breve", análise preditiva por plano | Billing foundation IN sem regras; créditos e planos não modelados no mockup | `v1-scope.md` UNCERTAIN · sem impacto na nav |
 | C16 | Copiloto de Growth como botão lateral em todas as páginas | PD-002 · PD-012 Perguntar à IA global e contextual | compatível · resolvido |
 | C17 | Roadmap V1 inclui blog, agência/consultoria, add-ons, painel admin | fora do mockup navegável | `v1-scope.md` OUT do protótipo |
+| C18 | § 9 Workspaces: cada empresa, marca ou cliente é um workspace; o plano limita workspaces (1 · 1 · 3) | IA: o Espaço de trabalho reúne empresas; a troca é de empresa, com resumo no seletor, e o limite do plano conta empresas | PD-041 · a palavra do PRD vira "empresa" na interface (PD-023) |

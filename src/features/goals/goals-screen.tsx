@@ -20,7 +20,8 @@ import { Switch } from "@/components/ui/switch"
 import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
 import { missingSources, sourcesFromLabel } from "@/lib/sources"
 import { cn } from "@/lib/utils"
-import { PERIOD_ELAPSED, type Goal, type GoalUnit } from "@/mocks/misc"
+import { activeCompany } from "@/mocks/companies"
+import { PERIOD_ELAPSED, siteScope, type Goal, type GoalUnit } from "@/mocks/misc"
 import { kpiNumber, period } from "@/mocks/seed"
 
 const tone: Record<GoalStatus | "nodata", string> = {
@@ -92,7 +93,14 @@ const METRICS: Record<string, { kpi: string; unit: GoalUnit; higherIsBetter: boo
   CTR: { kpi: "ctr", unit: "pct", higherIsBetter: true, cumulative: false, to: "/performance", source: "Meta · Google" },
   CPM: { kpi: "cpm", unit: "brl", higherIsBetter: false, cumulative: false, to: "/performance", source: "Meta · Google" },
 }
-const GOAL_METRICS = Object.keys(METRICS)
+// Empresa sem loja (PD-040): meta de receita, ROAS, pedido ou ticket nasceria sem dado para sempre, então
+// essas métricas não aparecem; taxa de conversão e sessões são do site (GA4) e levam a Desempenho.
+const STORE_ONLY = new Set(["Receita", "ROAS", "Pedidos", "Ticket médio", "Novos clientes"])
+const GOAL_METRIC_DEFS: typeof METRICS = activeCompany.hasStore
+  ? METRICS
+  : Object.fromEntries(Object.entries(METRICS).filter(([k]) => !STORE_ONLY.has(k)).map(([k, v]) => [k, v.to === "/commerce" ? { ...v, to: "/performance", source: v.source.replace(" · Shopify", "") } : v]))
+const GOAL_METRICS = Object.keys(GOAL_METRIC_DEFS)
+const SCOPES = ["Empresa", "Meta Ads", "Google Ads", siteScope]
 
 // 07 Goals (screen-contracts.md › 07 · PD-014 · PD-020). Baixa profundidade, mock.
 // Todo "Atual" é derivado do mesmo seed que Home, Performance e Commerce consomem.
@@ -157,7 +165,7 @@ export function GoalsScreen() {
     requestAnimationFrame(() => (el && document.contains(el) ? el : novaRef.current)?.focus())
   }
 
-  const metricOf = (m: string) => METRICS[m] ?? { kpi: undefined, unit: "brl" as GoalUnit, higherIsBetter: true, cumulative: false, to: undefined, source: "—" }
+  const metricOf = (m: string) => GOAL_METRIC_DEFS[m] ?? { kpi: undefined, unit: "brl" as GoalUnit, higherIsBetter: true, cumulative: false, to: undefined, source: "—" }
   const targetNumber = Number(draft.target.replace(/\./g, "").replace(",", "."))
   const valid = !!draft.metric && !!draft.scope && Number.isFinite(targetNumber) && targetNumber > 0
 
@@ -171,7 +179,7 @@ export function GoalsScreen() {
       updateGoal(editing, { metric: draft.metric, scope: { label: draft.scope, to: mesmaMetrica ? atual?.scope.to : undefined }, higherIsBetter: m.higherIsBetter, cumulative: m.cumulative, unit: m.unit, target: targetNumber, current: mesmaMetrica ? (atual?.current ?? null) : null, source: mesmaMetrica ? (atual?.source ?? "—") : "—" })
     } else {
       // Meta de empresa nasce com o dado do Início (mesmo agregado): o cartão passa a mostrar status e anel na hora.
-      const empresa = draft.scope === "Empresa" || draft.scope === "Loja Norte"
+      const empresa = draft.scope === "Empresa" || draft.scope === siteScope
       const jaTem = goals.some((g) => g.kpi === m.kpi && g.current !== null)
       addGoal({ metric: draft.metric, kpi: empresa && !jaTem ? m.kpi : undefined, scope: { label: draft.scope, to: m.to }, higherIsBetter: m.higherIsBetter, cumulative: m.cumulative, unit: m.unit, target: targetNumber, current: empresa && m.kpi ? kpiNumber(m.kpi) : null, period: "Set 2026", source: empresa ? m.source : "—" })
     }
@@ -364,7 +372,7 @@ export function GoalsScreen() {
                 <SelectValue placeholder="Selecionar escopo" />
               </SelectTrigger>
               <SelectContent>
-                {["Empresa", "Meta Ads", "Google Ads", "Loja Norte"].map((s) => (
+                {SCOPES.map((s) => (
                   <SelectItem key={s} value={s}>
                     {s}
                   </SelectItem>

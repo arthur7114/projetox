@@ -2,7 +2,7 @@
 
 Formato: Necessidade → Entrada → Análise → Decisão → Ação → Verificação. Produto modular: nenhuma jornada é obrigatória; entrada direta em Aprender · Desempenho · Agentes · Relatórios · Rotinas.
 Cada jornada serve a um ou mais jobs (`jobs-to-be-done.md`). `⚠ Unn` = ponto de quebra registrado em `usability-review.md`.
-Status: alinhado à navegação PD-001..039 · reescrito na análise de usabilidade de 2026-09-22 (antes: Academy/Library, sem Rotinas, Integrações nem acompanhamento).
+Status: alinhado à navegação PD-001..042 (J9 com a segunda empresa) · reescrito na análise de usabilidade de 2026-09-22 (antes: Academy/Library, sem Rotinas, Integrações nem acompanhamento).
 
 ## J1 — Rotina da manhã · T1 · PD-001 · PD-029
 
@@ -115,6 +115,22 @@ Certificado (visualizar · baixar · copiar link de validação)
 ```
 Pronto quando: a aula existe, o progresso fica ao voltar (PD-036) e a formação termina em certificado. ✓ (U16 · PD-035)
 
+## J9 — Gerir vários clientes · T12 · PD-040 · PD-041 · PD-042
+
+```
+Início da Norte
+ ↓ [Norte ▾]   Norte           4 precisam de ação · 4 metas fora
+               Clínica Aurora  2 precisam de ação · 2 metas fora      ← por onde começar
+ ↓ Clínica Aurora (recarrega no mesmo módulo · detalhe volta à lista)
+Início da clínica (Geração de demanda) → Precisa de ação: CPL +40% · CPL +38%
+ ↓                                              ↓
+Implante: depois do clique (formulário)      Alinhadores: antes do clique (CTR)
+→ Página de destino (GA4) → Agente            → Agente Criativo
+ ↓
+Relatório da clínica (Leads · CPL · fila dela) → volta ao [▾] → Norte, com as decisões dela intactas
+```
+Pronto quando: trocar a empresa troca todos os números — e o que não existe na outra empresa (loja, ROAS) sai da tela em vez de virar zero; o que foi decidido numa não aparece na outra. ✓ (U17)
+
 ## Regras transversais
 
 - Toda análise / achado / resposta carrega fonte · conta · período · métrica.
@@ -123,3 +139,4 @@ Pronto quando: a aula existe, o progresso fica ao voltar (PD-036) e a formação
 - Detecção é regra; interpretação e recomendação são IA rotulada (PD-008 · PD-016).
 - A mesma fila de triagem alimenta Início, Achados, rails, Perguntar à IA, Relatórios e o 🔔; ordem = severidade × recência.
 - O que a pessoa faz fica guardado neste navegador; "Restaurar dados de exemplo" volta ao seed (PD-036).
+- Tudo é da empresa ativa; Aprender e preferências são da pessoa (PD-042). Nenhuma tela mistura números de duas empresas.

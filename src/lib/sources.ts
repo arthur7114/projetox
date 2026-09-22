@@ -1,3 +1,4 @@
+import { activeCompany } from "@/mocks/companies"
 import type { Connection } from "@/mocks/misc"
 
 /**
@@ -16,7 +17,8 @@ export const KPI_SOURCES: Record<string, SourceId[]> = {
   orders: STORE,
   aov: STORE,
   newCustomers: STORE,
-  cvr: ["shopify", "ga4"],
+  // Na empresa sem loja a taxa de conversão é lead ÷ sessão do site: depende só do GA4 (PD-040).
+  cvr: activeCompany.hasStore ? ["shopify", "ga4"] : ["ga4"],
   sessions: ["ga4"],
   spend: MEDIA,
   roas: MEDIA,

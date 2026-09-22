@@ -35,6 +35,13 @@ export function DetectionBlock({ item }: { item: IntelligenceItem }) {
         </dl>
       </div>
       <div className="min-w-0 lg:col-span-5">
+        {/* Regra de qualidade de dado (Q3): o que falta é justamente a série — um gráfico reto de "1" não diria nada. */}
+        {d.series.length === 0 ? (
+          <p className="flex h-28 items-center rounded-xl border border-dashed border-brand-slate/60 px-4 text-sm text-muted-foreground">
+            Sem série para mostrar: a regra aponta um dado que não chega de nenhuma fonte.
+          </p>
+        ) : (
+        <>
         <p className="sr-only">{chartDesc}</p>
         <ChartContainer config={config} className={cn("h-28 w-full", FOCUS)}>
           <LineChart data={d.series} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} title={chartTitle} desc={chartDesc}>
@@ -47,6 +54,8 @@ export function DetectionBlock({ item }: { item: IntelligenceItem }) {
             <Line type="monotone" dataKey="value" stroke="var(--color-value)" strokeWidth={2} dot={false} isAnimationActive={false} />
           </LineChart>
         </ChartContainer>
+        </>
+        )}
       </div>
     </Panel>
   )

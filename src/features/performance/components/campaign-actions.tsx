@@ -12,6 +12,7 @@ import {
 import { reportLink } from "@/lib/report-link"
 import { period } from "@/mocks/seed"
 import { agentQuery, agents } from "@/mocks/agents"
+import { activeCompany } from "@/mocks/companies"
 import type { Campaign } from "@/mocks/performance"
 
 // Ações contextuais da campanha: Ask AI · Agent (Creative · Landing) · Report · More (ações assistidas, ainda indisponíveis).
@@ -32,8 +33,9 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           {/* Um vocabulário só: o nome curto vem do mesmo seed que o Hub lista. */}
+          {/* Sem loja, Texto também parte da campanha (a oferta dela): PD-040. */}
           {agents
-            .filter((a) => a.id === "creative" || a.id === "landing")
+            .filter((a) => a.id === "creative" || a.id === "landing" || (!activeCompany.hasStore && a.id === "content"))
             .map((a) => (
               <DropdownMenuItem key={a.id} onClick={() => navigate(`/agents/${a.id}${agentQuery(a.id, { campaign }) ? `?${agentQuery(a.id, { campaign })}` : ""}`)}>
                 {a.shortName}

@@ -1,5 +1,8 @@
+import { Plug, Store } from "lucide-react"
 import { useMemo, useState } from "react"
-import { NavLink } from "react-router"
+import { Link, NavLink } from "react-router"
+
+import { useConnections } from "@/app/use-connections"
 
 import { ExplorerControl, ExplorerSubNav, ExplorerSubNavPending, ExplorerToolbarShell } from "@/components/domain/explorer-controls"
 import { PeriodGap } from "@/components/domain/period-gap"
@@ -27,6 +30,8 @@ import {
   type CommerceMetric,
   type ProductStatus,
 } from "@/mocks/commerce"
+import { activeCompany } from "@/mocks/companies"
+import { companyContext } from "@/mocks/misc"
 
 type PresetId = "visao-geral" | "produtos" | "conversao" | "canais"
 type State = {
@@ -56,10 +61,59 @@ const apply = (id: PresetId, s?: State): State => ({
 })
 const toggle = <T,>(l: T[], v: T) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v])
 
-// 03 Commerce (screen-contracts.md › 03 · PD-006 · PD-009 · PD-017): mesma mecânica do Explorer de
-// Performance, com métricas de loja. Controles, faixa de KPI, chart e tabela vêm dos componentes
-// compartilhados — as duas telas ensinam a mesma gramática.
+// 03 Commerce (screen-contracts.md › 03 · PD-006 · PD-009 · PD-017 · PD-040). Empresa sem loja não tem o
+// que explorar: a tela diz isso e aponta para onde a conversão dela está (Desempenho), em vez de montar
+// um explorador de zeros.
 export function CommerceScreen() {
+  return activeCompany.hasStore ? <CommerceExplorer /> : <CommerceNoStore />
+}
+
+function CommerceNoStore() {
+  const { connections } = useConnections()
+  // Conectar uma loja numa empresa que não tinha é a primeira sincronização, não dado pronto.
+  const loja = connections.find((c) => c.domain === "E-commerce" && c.status === "Ativa")
+  useAskScreenContext("E-commerce", [loja ? `Loja: ${loja.name} conectada · primeira sincronização` : "Loja: nenhuma conectada"])
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
+      <header className="flex flex-col gap-1">
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">E-commerce</h1>
+        <p className="text-sm text-muted-foreground">
+          {activeCompany.name} · {loja ? `${loja.name} em primeira sincronização` : "nenhuma loja conectada"}
+        </p>
+      </header>
+      <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-brand-slate bg-card/60 px-5 py-6" role="status">
+        <span className="inline-flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+          <Store aria-hidden className="size-4" />
+        </span>
+        <div className="flex max-w-prose flex-col gap-1">
+          <h2 className="text-base font-semibold tracking-tight">
+            {loja ? `${loja.name} conectada: primeira sincronização em andamento` : `Nenhuma loja conectada na ${activeCompany.name}`}
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {loja
+              ? "Receita, pedidos e produtos aparecem aqui quando a sincronização terminar. Até lá, nada da loja entra nas metas nem nos achados."
+              : `E-commerce lê receita, pedidos e produtos de Shopify ou Nuvemshop. A ${activeCompany.name} trabalha com ${companyContext.model.charAt(0).toLowerCase()}${companyContext.model.slice(1)}: o que ela converte está em Desempenho, pela campanha e pela página de destino.`}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" nativeButton={false} render={<Link to="/performance" />}>
+            Ver Desempenho
+          </Button>
+          {!loja && (
+            <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/integrations" />}>
+              <Plug data-icon="inline-start" />
+              Conectar loja
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Mesma mecânica do Explorer de Performance, com métricas de loja. Controles, faixa de KPI, chart e
+// tabela vêm dos componentes compartilhados — as duas telas ensinam a mesma gramática.
+function CommerceExplorer() {
   const { comparando, label: comparisonLabel } = useComparison()
   const [s, setS] = useState<State>(() => apply("visao-geral"))
   const change = (patch: Partial<State>) =>

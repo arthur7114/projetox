@@ -6,6 +6,7 @@ import { useReports } from "@/app/use-reports"
 import { useRoutines } from "@/app/use-routines"
 import { useTriage } from "@/app/use-triage"
 import { usePersistentState } from "@/lib/persist"
+import { activeCompanyId, type CompanyId } from "@/mocks/companies"
 import { dayValue } from "@/mocks/intelligence"
 import { reportRuns as seedReportRuns } from "@/mocks/misc"
 import { routineRuns as seedRoutineRuns } from "@/mocks/routines"
@@ -15,8 +16,12 @@ const HOJE = 921
 const SEV_LABEL = { high: "alta", medium: "média", info: "para saber", opportunity: "oportunidade" } as const
 const STATUS_LABEL = { open: "", decided: " · decidido", seen: " · ignorado", snoozed: " · adiado", resolved: " · resolvido" } as const
 
-/** O que já estava por ler quando a sessão começou: o resto do seed chega lido. */
-const SEED_UNREAD = new Set(["achado:mock-budget-pacing", "rotina:rr1", "rotina:rr2"])
+/** O que já estava por ler quando a sessão começou, por empresa (o sino é da empresa · PD-042): o resto do seed chega lido. */
+const SEED_UNREAD_BY: Record<CompanyId, string[]> = {
+  norte: ["achado:mock-budget-pacing", "rotina:rr1", "rotina:rr2"],
+  aurora: ["achado:aurora-cpl-implante", "rotina:rra1", "rotina:rra2"],
+}
+const SEED_UNREAD = new Set(SEED_UNREAD_BY[activeCompanyId])
 const SEED_RUNS = new Set([...seedRoutineRuns.map((r) => `rotina:${r.id}`), ...seedReportRuns.map((r) => `relatorio:${r.id}`)])
 
 /** "21 Set · 07:30" → ordenável; "… · agora" (gerado na sessão) fica acima de tudo, pelo id. */

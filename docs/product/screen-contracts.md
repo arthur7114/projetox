@@ -22,7 +22,9 @@ States             empty · loading · partial · error · …
 
 Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 - Header de toda tela: `Company ▾ · Período ▾ · vs período anterior ▾ · [🔔] · [Ask AI]` (sino: PD-037 · SCREEN 15).
-- O que a pessoa faz fica guardado neste navegador (PD-036); "Restaurar dados de exemplo" em 12 Configurações.
+- `Empresa ▾` (PD-041): uma linha por empresa com segmento e resumo ("N precisam de ação · M metas fora", a mesma conta do Início e de Metas) + "Gerenciar empresas" → 12 Configurações. Trocar recarrega no mesmo módulo; detalhe volta à lista (PD-042). Abaixo de `md` os separadores do header saem.
+- Toda tela lê a empresa ativa. Empresa sem loja (PD-040): o que depende de receita ou loja sai da tela (ROAS · E-commerce · Vendas) em vez de aparecer como zero, e E-commerce diz "nenhuma loja conectada".
+- O que a pessoa faz fica guardado neste navegador (PD-036), por empresa (PD-042); "Restaurar dados de exemplo" em 12 Configurações.
 - **Conversions** = quantidade · **CVR** = percentual. Nunca "Conv".
 - Meta Ads → **Ad Set** · Google Ads → **Ad Group**.
 - Leitura de IA sempre `DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO` (só as camadas necessárias); compacto: `dado:` · `hipótese:`.
@@ -87,6 +89,7 @@ canvas Cloud · cartões brancos (sombra + hairline) · 7/12 | 5/12
 - 2026-09-22 — Critique 2ª rodada. **Frase executiva e "O que mudou" sujeitos à lacuna de fonte (PD-030)**: com Shopify fora, a frase diz o que está sem dado em vez de afirmar "Receita cresce", e a leitura da IA leva a data do último dado.
 - 2026-09-22 — Análise de usabilidade (`usability-review.md` U5 · U9). **"O que mudou" só aponta as fontes que as leituras usam** (cada mudança declara as suas): a Nuvemshop desconectada abria o bloco com alerta vermelho sem nenhuma leitura depender dela. **Em acompanhamento mostra o critério** da decisão ("CPL de 7 dias ≤ R$ 52 (limite da regra) · hoje R$ 58") ao lado de "verificar em 26 Set".
 - 2026-09-22 — **Orçamento como história (PD-038)**: "Precisa de ação" ganha o B1 "Investimento projetado 47% acima do orçamento" (alta) e passa a 4 itens; a fila segue severidade × recência, então o B1 abre a lista. A **frase executiva cita o item mais grave** ("4 pontos precisam de atenção; o mais grave: …") em vez da cauda fixa "CPL segue acima da meta". A oportunidade do Google diz "79% do ritmo previsto" e "O que mudou" troca a linha do Google pela do estouro da conta. O cartão Investimento ("acima do ritmo") agora tem achado correspondente.
+- 2026-09-22 — **Visões por empresa (PD-040)**: sem loja, E-commerce e Vendas saem das abas (não ficam desabilitadas: a clínica não tem o que ligar ali pelo Início), Marketing troca o ROAS por leads e a visão padrão é a da empresa (Geração de demanda na Clínica Aurora); `?visao=ecommerce` numa empresa sem loja cai na padrão. **Oportunidades vazio diz isso** ("Nenhuma oportunidade aberta agora") em vez de um título sem nada embaixo; sem loja, explica que as regras de oportunidade pedem receita ou loja.
 ---
 
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
@@ -142,6 +145,7 @@ Decision log
 - 2026-09-22 — **Estado sem conexão (PD-030)**: `SourceGap` (Meta Ads · Google Ads) sob o cabeçalho: "X desconectada. Os dados abaixo param em 19 Set e não atualizam até reconectar" + Conectar.
 - 2026-09-22 — `PeriodGap` (PD-033) sob o cabeçalho. Trocar de preset não reclama mais no console: a ordenação é saneada no render quando a métrica sai das colunas (`Column with id 'spend' does not exist`).
 - 2026-09-22 — Critique 2ª rodada. **A comparação do header vale aqui (PD-033)**: "sem comparação" esconde os 4 Δ da faixa, a série anterior, a legenda, a linha do tooltip, o rodapé de fonte e a menção na descrição acessível. Faixa de KPI ganha "sem meta · definir" com a métrica pré-selecionada.
+- 2026-09-22 — **Empresa sem receita (PD-040)**: o ROAS sai das métricas, da tabela, do gráfico e da visão Eficiência (que fica só CPL) — 0,0x seria um número falso. Na clínica a conversão se chama Leads. Totais, série e Δ vêm do seed da empresa ativa.
 ---
 
 ## SCREEN 02.3 Campaign Detail · PD-003 · PD-015 · PD-016
@@ -199,6 +203,7 @@ Decision log
 
 - 2026-09-22 — Critique geral. "Relatório" passa contexto (`reportLink`): o wizard abre com nome "<campanha> · Set 01–30", escopo Mídia e as seções da origem — antes caía na lista vazia. O "⋯" com dois itens desabilitados sai: vira uma linha dizendo que ajustar orçamento e pausar chegam com as ações conectadas.
 - 2026-09-22 — Análise de usabilidade (U7 · U13). **Rail de Inteligência lê a fila de triagem**: a severidade é a do achado (o rail dizia "alta" para o CPL que o Início e os Achados chamam de "média") e decidido/adiado aparecem como tal ("decidido · verificar em 26 Set"); resolvido e ignorado saem. O `insights` próprio do seed de Desempenho foi removido. **"Relatório" leva a campanha**: o relatório criado fala só dela (KPIs, conjuntos/grupos, fila, próximas ações). Perguntar à IA recebe a campanha como entidade (contrato 05).
+- 2026-09-22 — **Página de destino no lugar de Produtos relacionados (PD-040)**: na empresa sem loja o painel mostra o funil da página no GA4 (sessões → formulário iniciado → lead enviado), etapa sobre a anterior e contra o período anterior, destaque a partir de −20% e o envio por dispositivo quando há. Sem funil: rastreamento insuficiente → "Melhorar rastreamento"; campanha de marca → a página inicial não é desta campanha. "Analisar a página" abre o agente com a campanha. O menu Agente ganha Texto (parte da oferta da campanha); níveis sem coluna de ROAS.
 ---
 
 ## SCREEN 03 Commerce · PD-006 · PD-009
@@ -250,6 +255,7 @@ Decision log
 - 2026-09-22 — **Estado sem conexão (PD-030)**: `SourceGap` (Shopify · GA4) sob o cabeçalho, mesma faixa do Desempenho.
 - 2026-09-22 — `PeriodGap` (PD-033) e a mesma proteção de ordenação do Desempenho.
 - 2026-09-22 — Critique 2ª rodada. Mesma propagação da comparação, incluindo a **coluna Δ Receita**, que sai da tabela em "sem comparação".
+- 2026-09-22 — **Empresa sem loja (PD-040)**: em vez de um explorador de zeros, "Nenhuma loja conectada na <empresa>", o que E-commerce lê (Shopify · Nuvemshop) e onde está a conversão dela (Desempenho, pela campanha e pela página) → Ver Desempenho · Conectar loja. Conectar uma loja numa empresa que não tinha vira "primeira sincronização em andamento", não dado pronto. Produto por URL da outra empresa cai em "Produto não encontrado".
 ---
 
 ## SCREEN 03.2 Product Detail · PD-006 · PD-009 · PD-016
@@ -410,6 +416,7 @@ Decision log
 - 2026-09-22 — **Prévia que calcula (PD-034)**: o impacto sai do valor digitado, separado em "Investimento" (aritmética) e "Efeito estimado" (projeção com faixa); R$ 500 → R$ 350 passa a dizer "−R$ 1.050 por semana · CPL estimado R$ 47–51". Entrada inválida mostra "—" e o botão valida no clique com foco no campo, em vez de só desabilitar.
 - 2026-09-22 — Análise de usabilidade (U4 · U5 · U6 · PD-031 ampliada). **Registrar decisão em qualquer achado com recomendação**: primeiro item do menu "Status ▾", diálogo com o texto pré-preenchido pela recomendação e o critério de verificação; antes o achado de maior severidade (sem ajuste) não tinha como chegar a "decidido". **Painel Acompanhamento** quando decidido: decisão · critério (da regra: "CPL de 7 dias ≤ R$ 52 (limite da regra) · hoje R$ 58") · o que acontece na data · Resolver agora · Reabrir. **Agente com origem**: a ação do agente leva `?achado=`; na volta ("Levar ao achado") o resultado entra no histórico e a tela sugere registrar a decisão. A frase de honestidade nomeia a plataforma (Shopify), não o domínio ("E-commerce"). "Incluir em relatório" leva a entidade.
 - 2026-09-22 — **Prévia com fechamento do mês (PD-038)**: no ajuste de ritmo da conta (B1) a prévia mostra, além de Investimento e Efeito estimado, "Fechamento: Mês fecha em R$ 58.500 · +30% sobre o orçamento de R$ 45.000 (cabem R$ 272/dia)" — conta, não projeção, recalculada a cada tecla. Mini gráfico com "limite" à direita e "meta" à esquerda (juntos, no B1, os rótulos se sobrepunham).
+- 2026-09-22 — **Detecção sem série (PD-040)**: regra de qualidade de dado (Q3, ex.: WhatsApp sem evento no GA4 na clínica) mostra "Sem série para mostrar: a regra aponta um dado que não chega de nenhuma fonte" no lugar do mini gráfico — um gráfico reto não diria nada.
 ---
 
 ## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016
@@ -508,6 +515,7 @@ Decision log
 - 2026-09-21 — Critique Impeccable (16/40) → correções: (a) **o contexto fixado passa a ser verdade**: a linha de fontes da resposta deriva do período vivo do header (chip e resposta se contradiziam: chip "Ago 01–31", resposta "Set 01–19"); (b) **"Atualizar contexto" deixa rastro** — em vez de renomear o passado, insere um turno de sistema ("Contexto atualizado: X → Y. As respostas acima seguem valendo para o contexto anterior"); retomar uma conversa salva passa a fixar o contexto guardado nela; (c) **resposta honesta fora do domínio**: pergunta sem métrica das fontes conectadas devolve "não encontrei esse dado nas fontes conectadas desta company" + caminho para Settings › Connections, em vez de uma resposta pronta com números confiantes; (d) a conversa é `role="log" aria-live="polite"` e o foco volta ao campo depois de enviar (a resposta nunca era anunciada); (e) abrir move o foco para dentro do painel, Esc fecha e fechar devolve o foco ao botão que abriu; (f) rótulos em pt-BR ("Contexto fixado" · "Expandir" · "Recolher" · "Fechar Ask AI"); turnos separados por linha e com hora; painel `w-full max-w-[360px]` com espaço reservado a partir de `lg` (a 1024 ele cobria 47% do conteúdo e a 390, 92%); Esc fecha com o foco em qualquer lugar; retomar conversa salva fixa o contexto guardado nela (`pinContext`, porque `setScreen` + `repin` fixava o contexto antigo); "Expandir conversa" desfaz a colisão de nome com o "Expandir Campanha X" das tabelas; lista de conversas do expanded some abaixo de `sm`.
 - 2026-09-22 — Análise de usabilidade (U1 · U2 · U3). **A resposta é da entidade em contexto**: a tela declara `entity` (campanha · produto · achado) e `answerFor` monta dado, interpretação, hipótese, recomendação, tabela e ações a partir do seed dela e do estado vivo (fila de triagem · metas · integrações). Antes eram roteiros fixos: Bolsa Tote Couro recebia o funil do Vestido Midi Linho; "por que o CPL subiu?" na Busca | Marca e Genérico (CPL −7%) respondia com o Lookalike 1% da Meta; todo achado recebia a regra G2. **Premissa falsa é corrigida** numa nota acima da evidência ("O CPL da Busca | Marca e Genérico não subiu: caiu 7%"); período fora do seed também vira nota (PD-033). **Sugestões pela entidade** ("qual grupo de anúncios está pior?" no Google, "comparar com <campanha de melhor CPL>"). Visões sem entidade respeitam o filtro de plataforma/categoria do Explorador. **Conversas novas entram na lista** do expandido (a primeira pergunta cria a conversa). Ações com contexto (agente com entidade e achado; "Ver integrações" em vez de Configurações); fonte = plataforma · conta · janela (saiu "detection-rules.md"); status operacional nomeia a fonte consultada.
 - 2026-09-22 — **Conversas guardadas no navegador (PD-036)**: a lista do expandido sobrevive a recarregar a página. Perguntas de orçamento ("vou estourar o orçamento do mês?") respondem com o achado B1 (PD-038); a leitura geral lista as metas fora a partir de Metas, não uma frase fixa sobre o CPL.
+- 2026-09-22 — **Respostas da empresa ativa (PD-040 · PD-042)**: conversas salvas são por empresa; na empresa sem loja a leitura geral usa Leads · CPL · Taxa de conversão · Orçamento, pergunta de ROAS diz que não há receita e responde pelo CPL, E-commerce diz que não há loja, e "onde a página perde lead?" (sugestão quando a campanha tem funil de página) separa antes e depois do clique. O "não sei" lista as fontes da empresa.
 
 ---
 
@@ -556,6 +564,7 @@ Decision log
 
 - 2026-09-22 — Critique geral. "Relatório" passa contexto; "Voltar ao Hub" vira "Voltar aos Agentes"; "Exportar .md" vira "Exportar texto".
 - 2026-09-22 — Análise de usabilidade (U6 · U19). **Execução chamada de um achado** (`?achado=`): nota "Chamado do achado <título>", objetivo pré-selecionado pelo achado (ex.: "Reduzir abandono no pagamento" para o Vestido) e, no resultado, **"Levar ao achado"** como primária — grava o resultado no histórico do achado e volta para ele. Página de destino usa o diagnóstico do funil: fala da etapa que de fato perde (na Bolsa Tote Couro, antes do carrinho), não sempre "carrinho → pagamento".
+- 2026-09-22 — **Empresa sem loja (PD-040 · PD-039 nota)**: Página de destino e Texto pedem a campanha ("Campanha / página" · "Campanha / oferta") em vez de produto; Página de destino lê o funil da página no GA4 e Texto parte do tema e do CPL da campanha. Plano de mídia distribui pelo CPL e Rastreamento aponta também o contato sem evento de conversão (WhatsApp). Execuções recentes são da empresa ativa.
 ---
 
 ## SCREEN 07 Goals · PRD · PD-020
@@ -586,6 +595,7 @@ Decision log
 - 2026-09-22 — Critique geral. RowActions ganha **Duplicar** (DESIGN.md prometia); excluir devolve o foco ao "Nova meta" (o "⋯" da linha some do DOM); `upsertGoal` casa escopos de empresa ("Empresa", "Empresa · Loja Norte", "Empresa · todas as plataformas" são o mesmo escopo).
 - 2026-09-22 — Critique 2ª rodada. `PeriodGap` montado; "Desfazer" devolve o foco ao "Nova meta".
 - 2026-09-22 — **Orçamento por plataforma (PD-038)**: metas novas "Orçamento · Meta Ads R$ 9.000" (acima do ritmo) e "Orçamento · Google Ads R$ 36.000" (dentro do ritmo) — é daqui que os achados B1 e B2 tiram o "previsto". Metas persistem no navegador (PD-036).
+- 2026-09-22 — **Metas da empresa ativa (PD-040)**: na empresa sem loja "Nova meta" não oferece Receita, ROAS, Pedidos, Ticket médio nem Novos clientes (nasceriam sem dado para sempre), e Taxa de conversão e Sessões são do site (GA4) e levam a Desempenho. O escopo de site/loja é o da empresa ("Loja Norte" · "Site clinicaaurora.com.br").
 ---
 
 ## SCREEN 08 Reports · PRD · PD-007
@@ -616,6 +626,7 @@ Decision log
 - 2026-09-22 — Critique 2ª rodada. `PeriodGap` montado; "Desfazer" devolve o foco ao "Novo relatório".
 - 2026-09-22 — Análise de usabilidade (U12 · U13). **"Precisa de ação" = fila viva** do domínio do relatório (antes: as 3 piores campanhas por CPL); **"Próximas ações" = decisões em acompanhamento** com critério e data (antes: texto fixo); o Resumo cita o item de ação aberto ou, se já decidido, a decisão. **Relatório com entidade de origem** (`?entidade=campaign:…` · `product:…`): o passo 1 mostra "Sobre: Campanha · <nome>" com "usar a empresa toda", a lista e a visualização dizem a entidade, e o corpo fala só dela.
 - 2026-09-22 — **`?execucao=` abre a visualização da execução** (link do sino, PD-037), mesmo com a tela já aberta; fechar limpa a URL. "Gerar agora" data a execução de hoje (21 Set, com dado até 19 Set) e, com formato "No aplicativo", acende o sino. Relatórios e execuções persistem (PD-036).
+- 2026-09-22 — **Relatório da empresa ativa (PD-040)**: sem loja, o assistente não oferece o escopo E-commerce nem as seções Produtos e Funil, e o corpo lê Leads · CPL · taxa de conversão do site em vez de receita e ROAS. Metas citadas vêm de Metas (antes R$ 45, 4,0x e R$ 200.000 eram escritos no corpo) e o rótulo é o de Metas ("dentro do ritmo", "dentro do teto").
 ---
 
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-028 (Aprender: Formações · Playbooks)
@@ -735,6 +746,7 @@ Decision log
 - 2026-09-21 — **Linguagem de painel (PD-024)**: passos, formulário e navegação dentro de um cartão centrado (`max-w-3xl`); resumo final em cartão.
 
 - 2026-09-22 — Critique geral. **Refazer a configuração inicial deixa de duplicar metas**: `upsertGoal` ajusta o alvo da meta de empresa que já existe (medido 8 → 8, era 8 → 11), o passo 4 marca "já definida · ajusta" e o resumo diz quantas foram criadas e quantas ajustadas. A fonte da meta passa a ser "Metas", sem link "conectar" para uma fonte que não existe.
+- 2026-09-22 — **Metas sugeridas pela empresa (PD-040)**: na empresa sem loja o passo Metas sugere Leads / mês · CPL · Orçamento / mês em vez de ROAS e Receita. Contexto e conexões são os da empresa ativa.
 ---
 
 ## SCREEN 12 Settings · PRD
@@ -759,6 +771,7 @@ Decision log
 
 - 2026-09-22 — **Conexões saiu para Integrações (PD-028)**: a aba deixa de existir; a aba inicial passa a ser Espaço de trabalho e o cabeçalho liga para `/integrations`. O `ConnectionsProvider` é o mesmo.
 - 2026-09-22 — **"Restaurar dados de exemplo" (PD-036)**: cartão "Dados deste protótipo" em Espaço de trabalho diz o que fica guardado neste navegador; o botão pede confirmação ("Não dá para desfazer") e volta ao Início com o seed. **Notificações**: "no app" vira "no aplicativo" (PD-023) e uma linha diz que no aplicativo = o sino do header (PD-037) — ligar e desligar aqui muda o que chega lá.
+- 2026-09-22 — **Empresas (PD-041 · PD-042)**: Espaço de trabalho lista as empresas com segmento e o papel da pessoa em cada uma (Proprietário na Norte · Administrador na Clínica Aurora); a ativa tem selo, a outra tem "Trocar para …". "2 de 3 empresas do plano · adicionar entra com o backend". É o destino de "Gerenciar empresas" no seletor. Contexto, usuários e plano são da empresa ativa; preferências de notificação são da pessoa. Restaurar apaga as duas empresas e volta à Norte.
 ---
 
 ## SCREEN 13 Rotinas · PRD v2 · PD-027
@@ -812,6 +825,7 @@ Decision log
 
 - 2026-09-22 — Critique 14. Subtítulo passa a contar desconectadas (dizia "todas sincronizando" com 2 de 5 fora); confirmação visível (`StatusNote`); foco volta ao botão da linha após o diálogo de desconexão; frescor ("sincronizado há 40 min") em primeiro plano e id da conta atrás; ações em `outline` (o ghost "Desconectar" a 390px parecia rótulo solto); nota de rodapé em `max-w-prose` (189 caracteres por linha).
 - 2026-09-22 — Critique re-run. Nota de rodapé deixa de prometer o que as outras telas não fazem ("Sem uma fonte, os dados dela param de atualizar nas telas que a usam"); o estado "sem conexão · conectar" do contrato 01 segue ABERTO. `StatusNote` com slot reservado.
+- 2026-09-22 — **Integrações da empresa ativa (PD-040)**: cada empresa tem as suas contas; na clínica Shopify e Nuvemshop nunca foram conectadas. Conectar a primeira loja de uma empresa nomeia a conta "loja principal" (a segunda é "secundária").
 ---
 
 ## SCREEN 15 Notificações (sino) · PD-037
@@ -845,6 +859,7 @@ States: nada por ler ("Tudo lido") · vazio (preferências desligadas) · fonte 
 
 Decision log
 - 2026-09-22 — Implementado (PD-037, Q26 A). Leitura do estado que já existe (fila de triagem pelas preferências "no aplicativo", execuções de rotina com entrega no aplicativo, execuções de relatório "No aplicativo", integrações com erro ou autorização expirada), máx. 20, mais recente primeiro. Do seed chegam como não lidas só o B1, e as duas leituras da manhã (21 e 20 Set); o que a sessão gera chega não lido. "Lida" persiste no navegador (PD-036). Contagem em pílula Cobalt ("azul como sinal"); o sino nunca sai do header, nem a 390px.
+- 2026-09-22 — **O sino é da empresa (PD-042)**: notificações e "lidas" são da empresa ativa; o que chega por ler no seed também (na clínica, o CPL da página de implante e as leituras de "Leads da manhã").
 ---
 
 ## Inventário de telas

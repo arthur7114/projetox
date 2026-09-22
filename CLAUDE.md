@@ -129,7 +129,7 @@ Product decisions → Screen contracts → shadcn/Rhea → Impeccable refinement
 Impeccable refina; não pode contradizer contratos de tela nem decisões de produto.
 
 Marca (PD-022 · `docs/product/brand.md`): Growth Co. · Sora/Inter · navy · cobalt como sinal. Só via tokens em `src/styles/globals.css`; nunca hex solto em componente.
-Não decidido (usar default Rhea): dark mode · DataGrid · animação · backend · auth · state global · API layer. Decidido: o protótipo guarda a sessão no navegador (PD-036 · `src/lib/persist.ts`).
+Não decidido (usar default Rhea): dark mode · DataGrid · animação · backend · auth · state global · API layer. Decidido: o protótipo guarda a sessão no navegador (PD-036 · `src/lib/persist.ts`), separada por empresa (PD-042); duas empresas no seed — Norte e Clínica Aurora, sem loja (PD-040 · `src/mocks/companies.ts`). Dado novo de mock é sempre por empresa, e o que depende de loja ou receita consulta `activeCompany.hasStore`.
 
 Estrutura: `src/app` (router, providers) · `src/components/ui` (shadcn) · `src/components/shell` · `src/features/<área>` · `src/lib` · `src/mocks` · `src/styles`.
 Validar antes de concluir: `npm run typecheck && npm run lint && npm run build` + guard selftest.

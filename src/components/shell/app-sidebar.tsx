@@ -2,8 +2,8 @@ import { NavLink, useLocation } from "react-router"
 
 import { BrandMark, BrandWordmark } from "@/components/shell/brand-mark"
 import { navGroups, secondaryNav, type NavItem } from "@/components/shell/nav"
-import { users } from "@/mocks/misc"
-import { company } from "@/mocks/seed"
+import { activeCompany } from "@/mocks/companies"
+import { currentUser } from "@/mocks/misc"
 import {
   Sidebar,
   SidebarContent,
@@ -45,7 +45,8 @@ function NavMenu({ items, label }: { items: NavItem[]; label: string }) {
   )
 }
 
-const me = users[0]
+// A mesma pessoa nas duas empresas, com o papel que tem na empresa ativa (PD-041).
+const me = { ...currentUser, role: activeCompany.role }
 
 export function AppSidebar() {
   return (
@@ -78,7 +79,7 @@ export function AppSidebar() {
               </span>
               <span className="flex min-w-0 flex-col leading-tight">
                 <span className="truncate text-sm font-medium">{me.name}</span>
-                <span className="truncate text-xs text-sidebar-foreground/70">{me.role} · {company.name}</span>
+                <span className="truncate text-xs text-sidebar-foreground/70">{me.role} · {activeCompany.name}</span>
               </span>
             </SidebarMenuButton>
           </SidebarMenuItem>

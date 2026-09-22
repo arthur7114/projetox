@@ -14,14 +14,15 @@ const seedDone = (courseId: string) => {
 }
 
 // Progresso · posição · anotações · downloads — ver `learn-context.ts` para o contrato do valor.
-// Guardado no navegador (PD-036): as aulas concluídas ficam como lista de ids (um `Set` não sobrevive
-// ao JSON), e um valor guardado em outro formato cai no seed em vez de quebrar a tela.
+// Guardado no navegador (PD-036) e da pessoa, não da empresa (PD-042): trocar de empresa não zera as
+// formações. As aulas concluídas ficam como lista de ids (um `Set` não sobrevive ao JSON), e um valor
+// guardado em outro formato cai no seed em vez de quebrar a tela.
 export function LearnProvider({ children }: { children: ReactNode }) {
-  const [progress, setProgress] = usePersistentState<Record<string, string[]>>("aprender:aulas", {})
-  const [finishedAt, setFinishedAt] = usePersistentState<Record<string, string | null>>("aprender:concluidas", {})
-  const [positions, setPositions] = usePersistentState<Record<string, number>>("aprender:posicoes", {})
-  const [notes, setNotes] = usePersistentState<Record<string, string>>("aprender:anotacoes", {})
-  const [downloaded, setDownloaded] = usePersistentState<Record<string, boolean>>("aprender:baixados", {})
+  const [progress, setProgress] = usePersistentState<Record<string, string[]>>("aprender:aulas", {}, "pessoa")
+  const [finishedAt, setFinishedAt] = usePersistentState<Record<string, string | null>>("aprender:concluidas", {}, "pessoa")
+  const [positions, setPositions] = usePersistentState<Record<string, number>>("aprender:posicoes", {}, "pessoa")
+  const [notes, setNotes] = usePersistentState<Record<string, string>>("aprender:anotacoes", {}, "pessoa")
+  const [downloaded, setDownloaded] = usePersistentState<Record<string, boolean>>("aprender:baixados", {}, "pessoa")
   const [lastChange, setLastChange] = useState<string | null>(null)
 
   const doneSet = useCallback((id: string) => (Array.isArray(progress[id]) ? new Set(progress[id]) : seedDone(id)), [progress])

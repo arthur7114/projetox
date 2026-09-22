@@ -6,7 +6,7 @@ import { useTriage } from "@/app/use-triage"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { HomeDashboard } from "@/features/home/components/home-dashboard"
 import { KPI_SOURCES, missingSources } from "@/lib/sources"
-import { DEFAULT_VIEW, HOME_VIEWS, isHomeViewId, type HomeData, type HomeViewId } from "@/features/home/home-data"
+import { DEFAULT_VIEW, VIEWS, isHomeViewId, type HomeData, type HomeViewId } from "@/features/home/home-data"
 import { changes, kpis, period, summaryFor, toAttentionItem, toOpportunity, trend } from "@/mocks/seed"
 
 const STORAGE_KEY = "home:visao"
@@ -30,10 +30,12 @@ export function HomeScreen() {
   const [params, setParams] = useSearchParams()
   const fromUrl = params.get("visao")
   const viewId: HomeViewId = isHomeViewId(fromUrl) ? fromUrl : lembrada()
-  const view = HOME_VIEWS.find((v) => v.id === viewId) ?? HOME_VIEWS[0]
+  const view = VIEWS.find((v) => v.id === viewId) ?? VIEWS[0]
   // Visão lembrada sem estar na URL: refletir, para que copiar o link leve à mesma visão (critique 01).
   useEffect(() => {
-    if (!isHomeViewId(fromUrl) && viewId !== DEFAULT_VIEW) setParams({ visao: viewId }, { replace: true })
+    // `?visao=` que a empresa não tem (Vendas numa empresa sem loja · PD-040) sai da URL em vez de ficar mentindo.
+    if (fromUrl !== null && !isHomeViewId(fromUrl)) setParams(viewId === DEFAULT_VIEW ? {} : { visao: viewId }, { replace: true })
+    else if (!isHomeViewId(fromUrl) && viewId !== DEFAULT_VIEW) setParams({ visao: viewId }, { replace: true })
     // Chegar por link com `?visao=` também conta como escolha: fica lembrada.
     if (isHomeViewId(fromUrl)) {
       try {
