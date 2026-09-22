@@ -75,7 +75,7 @@ export function ExplorerSubNav({ label, children, className }: { label: string; 
 }
 
 /** Item da sub-nav (inativo). */
-export const SUBNAV_ITEM = "relative -mb-px inline-flex items-center rounded-sm border-b-2 border-transparent px-0.5 pb-2 whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+export const SUBNAV_ITEM = "relative -mb-px inline-flex items-center border-b-2 border-transparent px-0.5 pb-2 whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 /** Item ativo da sub-nav. */
 export const SUBNAV_ACTIVE = cn(SUBNAV_ITEM, "border-brand-cobalt font-medium text-foreground")
 
