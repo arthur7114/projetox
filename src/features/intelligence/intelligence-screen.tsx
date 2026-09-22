@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router"
 
 import { useTriage } from "@/app/use-triage"
 import { ExplorerControl } from "@/components/domain/explorer-controls"
+import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -11,6 +12,7 @@ import { DropdownMenuCheckboxItem, DropdownMenuRadioGroup, DropdownMenuRadioItem
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import { cn } from "@/lib/utils"
 import {
+  FOLLOW_UP_GROUP,
   GROUP_LABEL,
   TYPE_LABEL,
   items as allSeed,
@@ -28,20 +30,23 @@ const TYPES: ItemType[] = ["alert", "insight", "opportunity"]
 const GROUPS: Group[] = ["action", "know", "opportunity"]
 const STATUS_OPTIONS: { value: ItemStatus | "all"; label: string }[] = [
   { value: "open", label: "Abertos" },
+  { value: "decided", label: "Em acompanhamento" },
   { value: "snoozed", label: "Adiados" },
   { value: "resolved", label: "Resolvidos" },
   { value: "all", label: "Todos" },
 ]
-const STATUS_TEXT: Record<ItemStatus, string> = { open: "aberto", seen: "visto", snoozed: "adiado 7d", resolved: "resolvido" }
+const STATUS_TEXT: Record<ItemStatus, string> = { open: "aberto", decided: "decidido", seen: "ignorado", snoozed: "adiado 7d", resolved: "resolvido" }
 
 function Row({
   item,
   status,
+  followUp,
   onStatus,
   onUndo,
 }: {
   item: IntelligenceItem
   status: ItemStatus
+  followUp?: string | null
   onStatus: (s: ItemStatus) => void
   onUndo?: () => void
 }) {
@@ -63,7 +68,11 @@ function Row({
         <span className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-sm font-semibold tracking-tight">{item.title}</span>
           <span className="text-[11px] text-muted-foreground uppercase tracking-wide">{TYPE_LABEL[item.type]}</span>
-          {status !== "open" && <span className="text-[11px] text-muted-foreground">· {STATUS_TEXT[status]}</span>}
+          {status === "decided" ? (
+            <span className="text-[11px] font-medium text-brand-cobalt">· decidido{followUp ? ` · acompanhar até ${followUp}` : ""}</span>
+          ) : (
+            status !== "open" && <span className="text-[11px] text-muted-foreground">· {STATUS_TEXT[status]}</span>
+          )}
         </span>
         <span className="text-xs text-muted-foreground">
           {item.entity.name} · {item.source} · {item.since}
@@ -75,11 +84,13 @@ function Row({
       </Link>
       {/* Ações sempre presentes: no toque não existe hover, então elas nunca podem depender dele. */}
       <span className="col-start-2 flex items-center gap-1 sm:col-start-3 sm:self-center">
-        {status === "open" ? (
+        {status === "open" || status === "decided" ? (
           <>
-            <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onStatus("snoozed")} aria-label={`Adiar 7 dias: ${item.title}`}>
-              Adiar
-            </Button>
+            {status === "open" && (
+              <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onStatus("snoozed")} aria-label={`Adiar 7 dias: ${item.title}`}>
+                Adiar
+              </Button>
+            )}
             <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onStatus("resolved")} aria-label={`Resolver: ${item.title}`}>
               Resolver
             </Button>
@@ -110,6 +121,7 @@ export function IntelligenceScreen() {
   const [params, setParams] = useSearchParams()
   const domains = (params.get("dom")?.split(",").filter((d): d is Domain => DOMAINS.includes(d as Domain)) ?? DOMAINS)
   const types = (params.get("tipo")?.split(",").filter((t): t is ItemType => TYPES.includes(t as ItemType)) ?? TYPES)
+  // Padrão mostra abertos **e** em acompanhamento: uma decisão registrada não pode sumir da fila (PD-031).
   const statusFilter = (params.get("status") as ItemStatus | "all" | null) ?? "open"
   const patch = (next: { dom?: Domain[]; tipo?: ItemType[]; status?: ItemStatus | "all" }) =>
     setParams(
@@ -128,10 +140,10 @@ export function IntelligenceScreen() {
   const setStatusFilter = (st: ItemStatus | "all") => patch({ status: st })
   const [showResolved, setShowResolved] = useState(false)
   // A triagem vive acima das rotas: snooze/resolver sobrevivem ao Feed → Detail → voltar e a Home vê a mesma fila.
-  const { statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems } = useTriage()
+  const { statusOf, setStatus, lastChange, undoLast, allItems, openItems, decidedItems, followUpOf } = useTriage()
 
   const visible = useMemo(
-    () => allItems.filter((i) => domains.includes(i.domain) && types.includes(i.type) && (statusFilter === "all" || statusOf(i.id) === statusFilter)),
+    () => allItems.filter((i) => domains.includes(i.domain) && types.includes(i.type) && (statusFilter === "all" || statusOf(i.id) === statusFilter || (statusFilter === "open" && statusOf(i.id) === "decided"))),
     [allItems, domains, types, statusFilter, statusOf]
   )
   const high = openItems.filter((i) => i.severity === "high").length
@@ -152,7 +164,7 @@ export function IntelligenceScreen() {
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Inteligência</h1>
           <p className="text-sm text-muted-foreground tabular-nums" data-slot="summary">
-            <span className="font-medium text-foreground">{actionOpen} precisam de ação</span> · {openItems.length} abertos · {high} {high === 1 ? "alta" : "altas"} · {opps} {opps === 1 ? "oportunidade" : "oportunidades"}
+            <span className="font-medium text-foreground">{actionOpen} precisam de ação</span> · {openItems.length} abertos · {decidedItems.length} em acompanhamento · {high} {high === 1 ? "alta" : "altas"} · {opps} {opps === 1 ? "oportunidade" : "oportunidades"}
             {filtersOn && <span> · exibindo {visible.length} com os filtros atuais</span>}
           </p>
         </div>
@@ -188,27 +200,8 @@ export function IntelligenceScreen() {
         </div>
       </header>
 
-      {/* Mudança de status tira a linha da lista: o desfazer precisa ficar visível fora da linha. */}
-      <p aria-live="polite" className="sr-only">
-        {lastChange ? `${lastChange.title}: ${STATUS_TEXT[lastChange.to]}.` : ""}
-      </p>
-      {lastChange && (
-        <div className="rounded-xl bg-card px-4 py-2 text-sm shadow-xs ring-1 ring-foreground/5 flex flex-wrap items-center justify-between gap-3">
-          <span className="min-w-0">
-            <span className="font-medium">{lastChange.title}</span>
-            <span className="text-muted-foreground"> · {STATUS_TEXT[lastChange.to]}</span>
-          </span>
-          <span className="flex items-center gap-1">
-            <Button variant="ghost" size="xs" onClick={undoLast}>
-              <Undo2 data-icon="inline-start" />
-              Desfazer
-            </Button>
-            <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={clearLastChange} aria-label="Dispensar aviso">
-              ok
-            </Button>
-          </span>
-        </div>
-      )}
+      {/* Mesma confirmação das outras telas (DESIGN.md › Status Note); a linha some da lista, o desfazer não. */}
+      <StatusNote inline message={lastChange ? `${lastChange.title} · ${STATUS_TEXT[lastChange.to]}` : null} action={lastChange ? { label: "Desfazer", onClick: undoLast } : null} />
 
       {visible.length === 0 ? (
         <div className="rounded-xl border border-dashed border-brand-slate bg-card/60 px-5 py-6 flex flex-col items-start gap-3">
@@ -227,14 +220,16 @@ export function IntelligenceScreen() {
           )}
         </div>
       ) : (
-        GROUPS.map((g) => {
-          const list = visible.filter((i) => i.group === g)
+        [...GROUPS, FOLLOW_UP_GROUP].map((g) => {
+          // Decisão registrada sai de "Precisa de ação" e ganha grupo próprio: o achado continua na
+          // fila, mas a contagem de ação só conta o que ainda não foi decidido (PD-031).
+          const list = g === FOLLOW_UP_GROUP ? visible.filter((i) => statusOf(i.id) === "decided") : visible.filter((i) => i.group === g && statusOf(i.id) !== "decided")
           if (!list.length) return null
           return (
             <section key={g} aria-labelledby={`group-${g}`} className="flex flex-col gap-1">
               <div className="flex items-baseline justify-between px-3">
                 <h2 id={`group-${g}`} className={cn("font-sans text-[11px] font-medium tracking-wider uppercase", g === "action" ? "text-foreground" : "text-muted-foreground")}>
-                  {GROUP_LABEL[g]}
+                  {g === FOLLOW_UP_GROUP ? "Em acompanhamento" : GROUP_LABEL[g]}
                 </h2>
                 <span className="text-xs text-muted-foreground tabular-nums">{list.length}</span>
               </div>
@@ -245,6 +240,7 @@ export function IntelligenceScreen() {
                     key={item.id}
                     item={item}
                     status={statusOf(item.id)}
+                    followUp={followUpOf(item.id)}
                     onStatus={(s) => setStatus(item, s)}
                     onUndo={statusOf(item.id) !== "open" ? () => setStatus(item, "open") : undefined}
                   />

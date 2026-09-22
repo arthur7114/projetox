@@ -324,6 +324,25 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
               </CardContent>
             </Card>
 
+            {d.decided.length > 0 && (
+              // Decisão registrada continua visível (PD-031): sai da contagem de ação, não da Home.
+              <Panel flat title={`Em acompanhamento · ${d.decided.length}`} titleId="acompanhamento">
+                <ul className="-mx-2 flex flex-col divide-y divide-border/70">
+                  {d.decided.map((i) => (
+                    <li key={i.id}>
+                      <Link to={i.to} className="group flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-xl px-2 py-2.5 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="text-sm font-semibold tracking-tight">{i.title}</span>
+                          <span className="text-xs text-muted-foreground">{i.entity} · decisão registrada</span>
+                        </span>
+                        <span className="text-xs font-medium text-primary group-hover:underline">{i.followUp ? `verificar em ${i.followUp}` : "verificar"}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
+
             <Panel flat title={`Oportunidades · ${d.opportunities.length}`} titleId="oport" contentClassName="@container">
                 <ul className="-mx-2 grid grid-cols-1 gap-1 @xl:grid-cols-2">
                   {d.opportunities.map((o) => (

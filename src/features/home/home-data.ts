@@ -35,10 +35,14 @@ export const DEFAULT_VIEW: HomeViewId = "ecommerce"
 export const isHomeViewId = (v: string | null | undefined): v is HomeViewId => HOME_VIEWS.some((x) => x.id === v)
 
 /** Dados que o painel do Início consome, montados uma vez na tela. */
+export type DecidedItem = { id: string; title: string; entity: string; followUp: string | null; to: string }
+
 export type HomeData = {
   view: HomeView
   kpis: Kpi[]
   attention: { total: number; items: AttentionItem[] }
+  /** Decisões registradas em acompanhamento (PD-031): saem de "Precisa de ação", não somem da Home. */
+  decided: DecidedItem[]
   opportunities: Opportunity[]
   changes: ChangeItem[]
   trend: { points: TrendPoint[] }

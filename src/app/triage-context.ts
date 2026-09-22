@@ -23,6 +23,10 @@ export type TriageValue = {
   /** Decisões registradas por item (Action Preview, ignorar, snooze, resolver). */
   recordsOf: (id: string) => { at: string; text: string }[]
   addRecord: (id: string, text: string) => void
+  /** Itens com decisão registrada, em acompanhamento até a data de verificação (PD-031). */
+  decidedItems: IntelligenceItem[]
+  /** Data em que a decisão registrada deve ser verificada ("26 Set"). */
+  followUpOf: (id: string) => string | null
 }
 
 export const TriageContext = createContext<TriageValue | null>(null)

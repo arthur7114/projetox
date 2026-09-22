@@ -1,10 +1,11 @@
-import { ChevronDown, ChevronRight, FilePlus2, MoreHorizontal, Search, SlidersHorizontal, Sparkles, Target, Undo2, Waypoints } from "lucide-react"
+import { ChevronDown, ChevronRight, FilePlus2, MoreHorizontal, Search, SlidersHorizontal, Sparkles, Target, Waypoints } from "lucide-react"
 import { useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
 import { useTriage } from "@/app/use-triage"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { Panel } from "@/components/domain/panel"
+import { StatusNote } from "@/components/domain/status-note"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -17,7 +18,7 @@ import { agentQuery, type AgentId } from "@/mocks/agents"
 import { campaigns } from "@/mocks/performance"
 import { TYPE_LABEL, findItem, type ItemStatus } from "@/mocks/intelligence"
 
-const STATUS_LABEL: Record<ItemStatus, string> = { open: "Aberto", seen: "Visto", snoozed: "Adiado 7d", resolved: "Resolvido" }
+const STATUS_LABEL: Record<ItemStatus, string> = { open: "Aberto", decided: "Decidido", seen: "Ignorado", snoozed: "Adiado 7d", resolved: "Resolvido" }
 const NAVY_BTN = "border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
 
 // 04.1 Insight Detail (screen-contracts.md › 04.1 · PD-004 · PD-008 · PD-016).
@@ -28,8 +29,10 @@ export function InsightDetailScreen() {
   const navigate = useNavigate()
   const { setOpen: openAsk } = useAskContext()
   // A triagem é a mesma do Feed (contrato 04 · saída "fila triada"): mudar aqui muda lá e na Home.
-  const { statusOf, setStatus: setTriage, recordsOf, addRecord, lastChange, undoLast, clearLastChange } = useTriage()
+  const { statusOf, setStatus: setTriage, recordsOf, addRecord, lastChange, undoLast, followUpOf } = useTriage()
   const status: ItemStatus = item ? statusOf(item.id) : "open"
+  const followUp = item ? followUpOf(item.id) : null
+  const mudou = !!lastChange && !!item && lastChange.id === item.id
   const [preview, setPreview] = useState(false)
 
   useAskScreenContext("Inteligência", item ? [`Achado: ${item.title}`, `Entidade: ${item.entity.name} · ${item.source}`, `Detecção: ${item.detection.metric} ${item.detection.current} vs ${item.detection.reference}`, `Evidência: ${item.evidence.dado}`] : ["Achado: não encontrado"])
@@ -90,26 +93,8 @@ export function InsightDetailScreen() {
         </div>
       </header>
 
-      {/* Mudar status ou registrar decisão é reversível e anunciado — mesma regra do Feed. */}
-      <p aria-live="polite" className="sr-only">
-        {lastChange && lastChange.id === item.id ? `${lastChange.title}: ${STATUS_LABEL[lastChange.to].toLowerCase()}.` : ""}
-      </p>
-      {lastChange && lastChange.id === item.id && (
-        <div className="rounded-xl bg-card px-4 py-2 text-sm shadow-xs ring-1 ring-foreground/5 flex flex-wrap items-center justify-between gap-3">
-          <span className="min-w-0 text-muted-foreground">
-            Status agora: <span className="font-medium text-foreground">{STATUS_LABEL[lastChange.to]}</span>
-          </span>
-          <span className="flex items-center gap-1">
-            <Button variant="ghost" size="xs" onClick={undoLast}>
-              <Undo2 data-icon="inline-start" />
-              desfazer
-            </Button>
-            <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={clearLastChange} aria-label="Dispensar aviso">
-              ok
-            </Button>
-          </span>
-        </div>
-      )}
+      {/* Mesma confirmação de Metas · Relatórios · Rotinas · Integrações (DESIGN.md › Status Note). */}
+      <StatusNote inline message={mudou ? `${STATUS_LABEL[lastChange.to]}${lastChange.to === "decided" && followUp ? ` · acompanhar até ${followUp}` : ""}` : null} action={mudou ? { label: "Desfazer", onClick: undoLast } : null} />
 
       <DetectionBlock item={item} />
 
@@ -209,7 +194,8 @@ export function InsightDetailScreen() {
           source={item.source}
           open={preview}
           onOpenChange={setPreview}
-          onConfirm={(p) => record(`${item.actions.adjust!.label}: ${item.actions.adjust!.current} → ${p} · decisão registrada, sem execução no ${item.source}`, "seen")}
+          // Decisão registrada não é "ignorado": vira `decided` e continua acompanhada até a verificação (PD-031).
+          onConfirm={(p) => record(`${item.actions.adjust!.label}: ${item.actions.adjust!.current} → ${p} · decisão registrada, sem execução no ${item.source} · verificar em 26 Set`, "decided")}
         />
       )}
     </div>

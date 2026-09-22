@@ -763,6 +763,47 @@ screen-contracts.md (01 · 02 · 03 · 07 Decision logs) · DESIGN.md (Source Ga
 
 ---
 
+## PD-031 — Decisão registrada tem estado próprio e acompanhamento
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+Registrar uma decisão (Action Preview → confirmar) deixa de mandar o achado para `seen` — o mesmo estado de "Ignorar" — e passa a um estado próprio:
+
+```
+open       Precisa de ação
+decided    Decidido · acompanhar até <data>   (7 dias após o último dia de dado)
+snoozed    Adiado 7 dias
+seen       Ignorado
+resolved   Resolvido
+```
+O achado decidido sai da contagem de "Precisa de ação" e do grupo de ação, mas continua na fila: grupo **Em acompanhamento** no fim do Feed (dentro do filtro padrão "Abertos"), bloco **Em acompanhamento** na Home com "verificar em <data>", e a linha do Feed mostra "decidido · acompanhar até 26 Set" em cobalto. Resolver segue disponível; "Ignorar" passa a se chamar "Ignorado" no rótulo de status.
+
+Why:
+Critique geral 2026-09-22: a jornada terminava em alívio falso — o usuário registrava a decisão, o alerta sumia do Início e do Feed e nada no mundo tinha mudado. O produto promete "decisão tomada com evidência, com ação registrada"; esconder a decisão registrada é o oposto disso. Cinco rótulos para quatro estados também confundiam ("Visto" para duas coisas diferentes).
+
+Impacts:
+mocks/intelligence.ts (`ItemStatus`) · app/triage.tsx e triage-context.ts (`decidedItems`, `followUpOf`) · intelligence-screen.tsx (grupo, filtro, linha) · insight-detail-screen.tsx (rótulos, ActionPreview) · home-data.ts · home-screen.tsx · home-dashboard.tsx · screen-contracts.md (01 · 04 · 04.1)
+
+---
+
+## PD-032 — Tema claro é o único tema; o atalho de tema do template sai
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+`ThemeProvider` fica com `defaultTheme="light"` e **sem atalho de teclado**. Um `theme` gravado no navegador por uma versão anterior é descartado na carga. Dark mode segue **não decidido** (CLAUDE.md): quando for decidido, ganha tokens próprios da marca, contraste auditado e controle visível em Configurações — não uma tecla.
+
+Why:
+O arquivo do template do Rhea trazia um `keydown` global que trocava o tema na tecla "d" solta: colidia com o acorde `g d` da PD-025 (navegar para Desempenho **e** virar o tema), persistia no `localStorage` e não tinha volta pela interface, deixando o produto no escuro cru do template — sidebar sem navy, série do gráfico quase invisível. Era o único "segundo acento" visual do produto, e acidental (critique geral 2026-09-22, P0).
+
+Impacts:
+components/theme-provider.tsx · PD-025 (o acorde `g d` volta a funcionar) · DESIGN.md (Navigation · Teclado)
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

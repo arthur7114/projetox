@@ -23,7 +23,7 @@ function lembrada(): HomeViewId {
 // A visão (E-commerce · Marketing · Vendas · Geração de demanda) troca o hero e os quatro cartões de
 // meta; "Precisa de ação", "Oportunidades" e "O que mudou" são os mesmos em todas — a triagem é uma só.
 export function HomeScreen() {
-  const { openItems } = useTriage()
+  const { openItems, decidedItems, followUpOf } = useTriage()
   const [params, setParams] = useSearchParams()
   const fromUrl = params.get("visao")
   const viewId: HomeViewId = isHomeViewId(fromUrl) ? fromUrl : lembrada()
@@ -63,6 +63,7 @@ export function HomeScreen() {
   const kpiContext = visiveis.map((k) => `${k.label} ${k.value} (${k.delta}${k.goal ? ` · ${k.goal.label}` : ""})`)
   useAskScreenContext("Visão geral", [`Visão: ${view.label}`, ...kpiContext, ...attention.items.map((i) => `Atenção: ${i.title} · ${i.entity}`)])
 
-  const d: HomeData = { view, kpis, attention, opportunities, changes, trend: { points: trend.points }, dataUntil: period.dataUntil, summary: summaryFor(view.id, attention.total) }
+  const decided = decidedItems.map((i) => ({ id: i.id, title: i.title, entity: i.entity.name, followUp: followUpOf(i.id), to: `/intelligence/${i.id}` }))
+  const d: HomeData = { view, kpis, attention, decided, opportunities, changes, trend: { points: trend.points }, dataUntil: period.dataUntil, summary: summaryFor(view.id, attention.total) }
   return <HomeDashboard d={d} onViewChange={setView} />
 }

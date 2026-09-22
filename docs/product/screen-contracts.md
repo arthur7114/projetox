@@ -81,6 +81,7 @@ canvas Cloud · cartões brancos (sombra + hairline) · 7/12 | 5/12
 - 2026-09-22 — Critique 01 (visões). **A visão vira ponto de vista**: frase executiva por visão (`summaryFor(view, n)`), Vendas ganha hero próprio (Pedidos + ticket médio; antes era idêntico ao de E-commerce e trocar a pílula não mudava o bloco mais pesado da tela), em custo a linha diz "93% do orçamento usado" em vez de "atingido". **"Sem meta · definir"** leva a `/goals?nova=1&metrica=` no cartão e no hero — o estado do contrato (definir meta → Metas) tinha se perdido na recomposição. Cartões que são link passam ao padrão de link estendido (`after:` sobre o cartão) para o link interno não aninhar `<a>` em `<a>`; gráfico do hero sem `tabIndex`/`role="application"` (`accessibilityLayer={false}`). Abaixo de `sm` as pílulas de visão quebram em duas linhas em vez de rolar escondendo a quarta. Visão vinda por `?visao=` fica lembrada e a lembrada aparece na URL.
 - 2026-09-22 — Critique re-run (28/40). **A meta do hero vem de Metas** (mesma conta do Metric Card; `goal` estático saiu de `HOME_VIEWS`): definir uma meta pelo "sem meta · definir" muda o hero e o cartão na hora. Metas passa a aceitar todas as métricas do Início (Pedidos · Leads · Sessões · Ticket médio · Novos clientes · CTR · CPM). Abas de visão em uma linha com rolagem e esmaecimento no celular (quebrar linha afastava o sublinhado da hairline). Bloco secundário do hero alinhado à esquerda no celular.
 - 2026-09-22 — **Estado sem conexão (PD-030)**: cartão de meta e hero cuja fonte está fora do ar viram cartão tracejado "Shopify desconectada · sem dado novo desde 19 Set · Conectar" (o hero navy perde número e gráfico). Mapa KPI → fonte em `src/lib/sources.ts`. **Visão como "Visão ▾" no header foi considerada e recusada**: o header é contexto global de todas as telas (Empresa · Período · Comparação); a visão é local do Início e fica como abas.
+- 2026-09-22 — Critique geral. **Em acompanhamento (PD-031)**: decisões registradas saem de "Precisa de ação" e ganham bloco próprio com "verificar em 26 Set" — antes o alerta sumia da Home e a contagem caía sem nada ter mudado no mundo.
 ---
 
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
@@ -334,6 +335,7 @@ Decision log
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
+- 2026-09-22 — Critique geral. **Grupo "Em acompanhamento" (PD-031)** no fim do Feed, dentro do filtro padrão; status "Em acompanhamento" na lista de filtros; a linha decidida mostra "decidido · acompanhar até 26 Set" e mantém "Resolver". A barra de confirmação própria (com "ok" em minúscula) some: passa a `StatusNote inline`, o mesmo desenho de Metas · Relatórios · Rotinas · Integrações.
 ---
 
 ## SCREEN 04.1 Insight Detail · PD-004 · PD-008 · PD-016
@@ -386,6 +388,7 @@ Decision log
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
+- 2026-09-22 — Critique geral. Confirmar o Action Preview registra `decided` com verificação em 26 Set (era `seen`, o mesmo de "Ignorar"); o rótulo de status "Visto" vira "Ignorado"; confirmação passa a `StatusNote inline` (o slot reservado criava 84px de buraco sob o cabeçalho em telas de detalhe).
 ---
 
 ## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016

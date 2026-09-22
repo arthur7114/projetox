@@ -6,7 +6,12 @@
 export type ItemType = "alert" | "insight" | "opportunity"
 export type Group = "action" | "know" | "opportunity"
 export type Severity = "high" | "medium" | "info" | "opportunity"
-export type ItemStatus = "open" | "seen" | "snoozed" | "resolved"
+/**
+ * Estado de triagem. `decided` (PD-031) é o estado de quem registrou uma decisão sem execução na
+ * plataforma: sai de "Precisa de ação" mas continua acompanhado até a data de verificação — antes
+ * caía em `seen`, o mesmo de "Ignorar", e o achado sumia como se tivesse sido resolvido.
+ */
+export type ItemStatus = "open" | "decided" | "seen" | "snoozed" | "resolved"
 export type Domain = "Mídia" | "E-commerce" | "Dados"
 
 export type DetectionPoint = { day: string; value: number }
@@ -140,6 +145,8 @@ export const resolvedRecent: { id: string; title: string; entity: string; source
 export const resolved30d = resolvedRecent.length
 
 export const findItem = (id: string | undefined) => items.find((i) => i.id === id)
+
+export const FOLLOW_UP_GROUP = "follow-up" as const
 
 export const GROUP_LABEL: Record<Group, string> = { action: "Precisa de ação", know: "Para saber", opportunity: "Oportunidades" }
 export const TYPE_LABEL: Record<ItemType, string> = { alert: "alerta", insight: "achado", opportunity: "oportunidade" }
