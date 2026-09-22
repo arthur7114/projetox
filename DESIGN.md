@@ -262,6 +262,12 @@ Em listas em cartão onde a linha traz dois ou mais valores da mesma natureza (�
 ### Link estendido
 Cartão que é link e tem um link interno ("sem meta · definir"): o cartão é `relative`, o link principal ocupa o cartão por `after:absolute after:inset-0` e o interno fica em `relative z-10`. Nunca `<a>` dentro de `<a>`. O foco do principal desenha o anel no `after:`.
 
+### Course Card (assinatura · Aprender · PD-034)
+Cartão `size="sm"` sem padding no topo: capa de 80px em Cloud com a categoria (11px uppercase `ink-muted`) e o ícone Lucide da categoria em navy/70 à direita; corpo com título Sora 16px (link estendido para a formação), descrição em 2 linhas, "N aulas · duração · nível", "Próxima: …" quando em andamento, e rodapé com progresso (barra cobalto + n/total) ou "✓ Concluída · data" em emerald-700 e o botão **Continuar** (primário, só em andamento) · Começar · Rever (outline) acima do `after:`. O destaque do catálogo é o cartão Navy (mesma regra do Início): botão branco + "Ver conteúdo" em `white/10`, resultados com ✓ Aqua.
+
+### Lesson Player (assinatura · Aula · PD-034)
+Palco 16:9 Navy `rounded-xl` com container query: quadro-título (categoria · módulo em 11px `white/60` com ponto Aqua, "Aula N", título Sora, instrutor), play central em `white/15` com anel `white/25`, legenda em faixa navy/85 e barra de controles sobre degradê navy: Slider do Rhea com trilho `white/25` e faixa Aqua, botões ghost brancos (tocar · ±10 s · tempo tabular · velocidade · legenda · tela cheia). Fim = véu navy/95 com "Aula concluída", o próximo passo em botão branco e "Assistir de novo". Abaixo de `@md` somem categoria, instrutor e legenda. Focável (`role="group"`, `aria-roledescription="player de vídeo"`) com atalhos Espaço/K · J/L/←/→ · C · F.
+
 ### Panel (assinatura · genérico)
 `components/domain/panel.tsx`: Card com cabeçalho opcional — título Sora 16px navy à esquerda, meta 12px `ink-muted` à direita — e `CardContent`. `flat` mantém o título e tira o cartão: seções secundárias (Oportunidades, Capacidades, Regras, Execuções recentes, Histórico, Produtos relacionados, Campanhas que promovem) ficam no canvas para a página não virar pilha de caixas iguais. Com título vira `role="region"` nomeado. É o cartão de lista/seção de Inteligência, Agentes, Metas (regras), Relatórios, Aprender, detalhe de campanha e produto.
 

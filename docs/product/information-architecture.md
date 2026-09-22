@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..029) · todas as rotas implementadas no mockup · 2026-09-22 (PRD v2: Inteligência como grupo, Rotinas, Integrações, Aprender renomeado)
+Status: **navegação decidida** (PD-001..034) · todas as rotas implementadas no mockup · 2026-09-22 (PRD v2: Inteligência como grupo, Rotinas, Integrações, Aprender renomeado)
 
 ## Regra
 
@@ -37,7 +37,8 @@ APP                                                    [ Perguntar à IA ] em to
 │   └── Agent Run
 │
 ├── Aprender                                                                       PD-007 · PD-028
-│   ├── Formações             trilhas · formações · progresso (antes Cursos)
+│   ├── Formações             catálogo em cards · categorias · certificados (antes Cursos)   PD-034
+│   │   └── Formação › Aula   módulos · aulas · player · materiais · anotações
 │   └── Playbooks             modelos · planilhas · checklists (antes Biblioteca)
 │
 ├── Integrações               Mídia + E-commerce · status · último sync · conectar   PD-028
@@ -115,7 +116,7 @@ E-commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanha
 Achado Detail ──Recommendation──→ Action Preview (camada) ──confirmar──→ registro   |  Agent · Report · snooze
 Campaign · Product · Achado · Playbook ──ação──→ Agent Run (contexto pré-carregado)
 Metas ──→ Início (●) · Desempenho / E-commerce (linha de meta) · Inteligência (regras)
-Aprender ──Lesson──→ Playbook ──→ Agent (aplicar) · Desempenho (verificar)
+Aprender ──Formação──→ Aula ──→ Playbook ──→ Agent (aplicar) · Desempenho (verificar)
 Rotinas ──execução──→ Histórico · notificação · e-mail   |  Rotina com agente ──→ Agent Run (fora desta fase)
 Relatórios ──→ Report View ──→ Perguntar à IA "interprete" · Achado Detail (link)
 Qualquer tela ──[Perguntar à IA]──→ painel contextual ──→ conversa completa
@@ -185,7 +186,9 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /goals                              07  Metas             features/goals/goals-screen.tsx   (implementada, baixa profundidade)
 /reports                            08  Relatórios           features/reports/reports-screen.tsx   (implementada; Setup/View em Dialog)
 /routines                           13  Rotinas              features/routines/routines-screen.tsx   (implementada; `RoutinesProvider`; `?nova=1` abre a criação; editar · duplicar · excluir)
-/learn                              09/10 Aprender           features/learn/learn-screen.tsx   (implementada; tabs Formações · Playbooks · `?aba=playbooks`)
+/learn                              09/10 Aprender           features/learn/learn-screen.tsx   (implementada; tabs Formações · Playbooks · `?aba=playbooks` · `?categoria=` · `?q=`)
+/learn/:courseId                    09.1 Formação           features/learn/course-detail-screen.tsx   (implementada; mock · PD-034)
+/learn/:courseId/:lessonId          09.2 Aula               features/learn/lesson-screen.tsx   (implementada; player mock · PD-034)
 /integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider)
 /onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora da nav; 4 passos)
 /settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; tabs 12.2–12.4 + Plano; Conexões → /integrations)
