@@ -10,7 +10,9 @@ import { HomeScreen } from "@/features/home/home-screen"
 import { InsightDetailScreen } from "@/features/intelligence/insight-detail-screen"
 import { IntegrationsScreen } from "@/features/integrations/integrations-screen"
 import { IntelligenceScreen } from "@/features/intelligence/intelligence-screen"
+import { CourseDetailScreen } from "@/features/learn/course-detail-screen"
 import { LearnScreen } from "@/features/learn/learn-screen"
+import { LessonScreen } from "@/features/learn/lesson-screen"
 import { OnboardingScreen } from "@/features/onboarding/onboarding-screen"
 import { CampaignDetailScreen } from "@/features/performance/campaign-detail-screen"
 import { PerformanceScreen } from "@/features/performance/performance-screen"
@@ -18,7 +20,7 @@ import { ReportsScreen } from "@/features/reports/reports-screen"
 import { RoutinesScreen } from "@/features/routines/routines-screen"
 import { SettingsScreen } from "@/features/settings/settings-screen"
 
-// Navegação decidida em docs/product/information-architecture.md (PD-001..028).
+// Navegação decidida em docs/product/information-architecture.md (PD-001..035).
 // Ask AI não é rota: vive na shell (src/components/shell/ask-panel.tsx).
 export const router = createBrowserRouter([
   {
@@ -38,6 +40,8 @@ export const router = createBrowserRouter([
       { path: "reports", Component: ReportsScreen },
       { path: "routines", Component: RoutinesScreen },
       { path: "learn", Component: LearnScreen },
+      { path: "learn/:courseId", Component: CourseDetailScreen },
+      { path: "learn/:courseId/:lessonId", Component: LessonScreen },
       { path: "integrations", Component: IntegrationsScreen },
       { path: "settings", Component: SettingsScreen },
       { path: "onboarding", Component: OnboardingScreen },

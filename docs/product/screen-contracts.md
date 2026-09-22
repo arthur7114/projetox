@@ -606,15 +606,26 @@ Decision log
 
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-028 (Aprender: Formações · Playbooks)
 
-Purpose: aprender (Academy: trilhas · cursos · progresso) e pegar material (Library: templates com "aplicar com Agent").
-Entry: nav · Insight / Agent ("aprenda mais") · Library ↔ curso.
-Context: company (progresso do usuário). Ask AI abre com "Learn · trilha atual".
-User sees: 1 tabs Academy · Library · 2 Academy: trilhas com progresso e cursos (título · trilha · aulas · duração · nível · progresso) · 3 Library: materiais (título · categoria · formato · downloads · curso relacionado · "aplicar com Agent").
-Primary actions: continuar curso · baixar material · aplicar com Agent (→ Agent Run).
-Secondary actions: filtrar por trilha / categoria.
-Output: progresso · download · agente aberto com material.
-Next: Course / Lesson (fora desta fase) · Agent Run.
-States: sem progresso · material sem preview.
+Purpose: aprender (Formações: catálogo em cards · progresso · certificados) e pegar material (Playbooks com "aplicar com Agentes").
+Entry: nav · Insight / Agent ("aprenda mais") · Playbook ↔ formação.
+Context: company (progresso do usuário). Ask AI abre com "Aprender · formação em andamento".
+User sees: 1 tabs Formações · Playbooks · 2 Formações (PD-035): busca · categorias (Todas · Tráfego Pago · Tráfego Orgânico · Growth · E-commerce · Gestão de CRM) · Continuar de onde parou · Destaque (navy) · Explorar formações · Concluídas e certificados · Progresso por categoria. Card: categoria · nome · descrição · aulas · duração · nível · próxima aula · progresso · Começar/Continuar/Rever · 3 Playbooks: título · categoria · formato · downloads · formação relacionada (link) · "aplicar com Agentes".
+Primary actions: abrir formação (card) · começar/continuar (→ aula) · baixar playbook · aplicar com Agentes (→ Agent Run).
+Secondary actions: buscar (`?q=`) · filtrar por categoria (`?categoria=`) · ver certificado.
+Output: formação/aula aberta · download · agente aberto com material.
+Next: 09.1 Formação · 09.2 Aula · Agent Run.
+States: sem progresso · busca sem resultado (Limpar filtros) · nenhuma concluída.
+
+```
+┌ Aprender · 16/50 aulas · 2 certificados · 6 playbooks ─────────────┐
+│ Formações  Playbooks                                               │
+│ [🔍 Buscar formação ou aula]   Todas · Tráfego Pago · … · CRM       │
+│ Continuar de onde parou   [card][card]                             │
+│ ███ DESTAQUE · Diagnóstico de CPL alto   [Começar] [Ver conteúdo] ███│
+│ Explorar formações        [card][card][card] …                     │
+│ Concluídas e certificados │ Progresso por categoria                │
+└────────────────────────────────────────────────────────────────────┘
+```
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): Course e Lesson ficam como rows sem rota; Library liga materiais a cursos e a capacidades de Agents (PD-018).
@@ -624,6 +635,70 @@ Decision log
 - 2026-09-21 — **Linguagem de painel (PD-024)**: abas brancas com item ativo navy (regra global em `globals.css`); uma trilha por cartão com progresso; Cursos e Materiais em cartão.
 
 - 2026-09-22 — **Renomes do PRD v2 (PD-028)**: aba Cursos → **Formações**, aba Biblioteca → **Playbooks** (`?aba=playbooks`); "materiais" vira "playbooks" no cabeçalho e nas capacidades de Agentes. Estrutura, rotas e dados iguais.
+- 2026-09-22 — **Formações viram catálogo em cards com detalhe e player (PD-035, decisão do usuário)**. A lista com "Começar" que só somava 1 ao contador sai; o card abre a formação e o botão abre a aula. Trilhas dão lugar às categorias do PRD v2. Seed ampliado para 9 formações · 50 aulas em módulos (`mocks/learn.ts`), com as 3 formações de Tráfego Pago, uma de Orgânico e uma de CRM que o PRD pede. Filtros e busca na URL para o voltar do navegador manter o recorte.
+---
+
+## SCREEN 09.1 Formação · PD-035
+
+Purpose: ver o que a formação cobre e seguir de onde parou.
+Entry: card do catálogo · breadcrumb da aula · link de playbook ("formação: …").
+Context: company · usuário. Ask AI abre com "Formação: <nome> · <categoria>".
+User sees: breadcrumb · categoria · título · descrição · aulas · duração · nível · instrutor · Conteúdo (módulos → aulas com estado concluída / próxima / a fazer, duração, resumo) · O que você vai aprender · Playbooks desta formação · rail: Seu progresso (barra, próxima aula, Começar/Continuar formação) · Certificado (bloqueado com "faltam N aulas" ou Ver certificado).
+Primary actions: começar/continuar formação (→ próxima aula não concluída).
+Secondary actions: abrir qualquer aula · refazer formação (concluída) · ver certificado · baixar playbook · aplicar com Agentes.
+Output: aula aberta · certificado (Dialog: visualizar · baixar · copiar link de validação).
+Next: 09.2 Aula · Agent Run.
+States: não iniciada · em andamento · concluída · sem playbook próprio · formação não encontrada.
+
+```
+Aprender › Estrutura de campanhas no Meta Ads
+TRÁFEGO PAGO
+Estrutura de campanhas no Meta Ads
+8 aulas · 2h · Intermediário · com Rafael Moura
+┌ Conteúdo · 3 módulos ───────────┐ ┌ Seu progresso ───┐
+│ MÓDULO 1 · Fundamentos          │ │ ▓▓▓▓▓░░ 5/8       │
+│ ✓ 1. Objetivos…         14:00   │ │ Próxima · 6 de 8  │
+│ ▶ 6. Fase de aprendizado próxima│ │ [Continuar]       │
+│ ○ 7. Escalar orçamento…  16:20  │ ├ 🔒 Certificado ───┤
+└─────────────────────────────────┘ │ faltam 3 aulas    │
+O que você vai aprender · Playbooks  └───────────────────┘
+```
+
+Decision log
+- 2026-09-22 — Criada (PD-035). Numeração contínua de aulas na formação (a 6ª é "6.", não "3." do módulo 2). Estado da aula por forma e texto (✓ · ▶ · ○ + "próxima"), não só cor.
+
+---
+
+## SCREEN 09.2 Aula · PD-035
+
+Purpose: assistir a aula e seguir para a próxima sem sair do contexto da formação.
+Entry: Começar/Continuar (catálogo ou formação) · lista de aulas · "Próxima aula".
+Context: company · usuário. Ask AI abre com "Formação: <nome> · Aula N: <título>".
+User sees: breadcrumb (Aprender › formação › Aula N) · player · "Aula N de M · Módulo · duração" · título · Marcar como concluída / Aula concluída · Anterior · Próxima aula · abas Sobre a aula · Materiais (slides + playbooks da formação) · Anotações · rail: formação com progresso e lista de aulas (atual destacada).
+Player (`<video>` real com controles próprios · PD-035 revisão): vídeo de exemplo único para todas as aulas, cortado na duração da aula · quadro-título navy antes do primeiro play · tocar/pausar · ±10 s · busca · velocidade 1–2x · legenda (começa desligada) · tela cheia · teclado (Espaço/K · J/L/← → · C · F) · retoma de onde parou (posição por aula na sessão).
+Primary actions: reproduzir · próxima aula.
+Secondary actions: marcar como concluída · anterior · baixar slides/playbook · aplicar com Agentes · salvar anotação.
+Output: aula concluída (fim do vídeo ou marcação) · progresso atualizado em todas as telas · anotação salva.
+Next: próxima aula · aula pendente · certificado (última aula com formação completa) · 09.1.
+States: parada · tocando · carregando (spinner) · vídeo indisponível (aviso; marcar como concluída continua) · fim (A seguir: … · Falta concluir: … · Formação concluída → Ver certificado) · concluída · anotação não salva · aula não encontrada.
+
+```
+Aprender › Estrutura de campanhas… › Aula 6
+┌──────────── player ─────────────┐ ┌ Estrutura de campanhas… ┐
+│ TRÁFEGO PAGO · MÓDULO 2          │ │ ▓▓▓▓▓░░ 5/8              │
+│ Aula 6                           │ │ ✓ 5. Criativos…          │
+│ Fase de aprendizado     ( ▶ )    │ │ ▶ 6. Fase de aprendizado │
+│ ━━━━○────  ▶ ⟲ ⟳ 4:12/14:50 1x ⛶│ │ ○ 7. Escalar…            │
+└──────────────────────────────────┘ └──────────────────────────┘
+Aula 6 de 8 · Módulo 2 · 14:50
+Fase de aprendizado: o que não mexer
+[✓ Marcar como concluída]           ‹ Anterior  [Próxima aula ›]
+Sobre a aula · Materiais · Anotações
+```
+
+Decision log
+- 2026-09-22 — Criada (PD-035). Levar o cursor ao fim equivale a assistir até o fim (conclui a aula), como o evento "ended" de um vídeo real. "Próxima aula" vira primária só com a aula concluída. Abaixo de `@md` o quadro-título esconde categoria, instrutor e legenda: a 390px o título caía sobre o botão de play.
+- 2026-09-22 — **Vídeo de verdade (PD-035 revisão, decisão do usuário B)**: o relógio simulado sai e o player toca `public/media/aula-exemplo.webm` (mp4 como alternativa). O vídeo tem a faixa de baixo livre para a barra de controles; por isso a legenda começa desligada (cobria o slide). O fim é a duração da aula, não a do arquivo.
 ---
 
 ## SCREEN 11 Onboarding · PRD · PD-019
@@ -742,9 +817,9 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 08   Reports — lista de reports e agendamentos. ⧉ ✓ implementada (baixa profundidade · Setup/View como Dialog)
 08.1 Report Setup — escopo · seções · agenda · destinatários · marca.
 08.2 Report View — web · PDF · link · enviar · Ask AI "interprete".
-09   Learn › Formações — catálogo de formações e trilhas com progresso. ⧉ (rota /learn) ✓ implementada (baixa profundidade · tabs)
-09.1 Course — módulos, aulas, materiais, progresso, certificado.
-09.2 Lesson — conteúdo, vídeo, anexos, materiais da Library, próxima aula.
+09   Learn › Formações — catálogo em cards: busca, categorias, continuar, destaque, certificados, progresso por categoria. ⧉ (rota /learn) ✓ implementada (mock · PD-035)
+09.1 Formação — módulos, aulas, playbooks, progresso, certificado. ✓ implementada (mock · /learn/:courseId · PD-035)
+09.2 Aula — player, sobre, materiais, anotações, próxima aula. ✓ implementada (mock · /learn/:courseId/:lessonId · PD-035)
 10   Learn › Playbooks — modelos, planilhas e checklists: categorias, busca, filtros. ✓ implementada (baixa profundidade · `?aba=playbooks`)
 10.1 Asset Detail — preview, download, cursos relacionados, "aplicar com Agent".
 11   Onboarding — company → contexto mínimo → conectar (Growth · Commerce) → metas; progressivo, pulável. ✓ implementada (baixa profundidade · /onboarding)
