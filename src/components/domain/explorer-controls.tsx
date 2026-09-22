@@ -62,23 +62,26 @@ export function ExplorerToolbarShell({
 }
 
 /**
- * Sub-nav das áreas (Explorador · Campanhas / Explorador · Produtos). Sobre o canvas Cloud a pílula
- * Cloud sumia: a barra é branca com anel e o item ativo é navy (DESIGN.md › Tabs · painel).
+ * Sub-nav das áreas (Explorador · Campanhas / Produtos), visões do Início e filtros de Integrações.
+ * Abas sublinhadas (decisão do usuário, 2026-09-22): texto quieto, ativo navy com sublinhado cobalto,
+ * hairline sob a faixa — o mesmo desenho das abas do Rhea em `globals.css`.
  */
 export function ExplorerSubNav({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <nav aria-label={label} className={cn("flex items-center gap-0.5 rounded-full bg-card p-0.5 text-sm shadow-xs ring-1 ring-foreground/5", className)}>
+    <nav aria-label={label} className={cn("flex flex-wrap items-end gap-x-4 border-b border-border text-sm", className)}>
       {children}
     </nav>
   )
 }
 
+/** Item da sub-nav (inativo). */
+export const SUBNAV_ITEM = "relative -mb-px inline-flex items-center rounded-sm border-b-2 border-transparent px-0.5 pb-2 whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 /** Item ativo da sub-nav. */
-export const SUBNAV_ACTIVE = "rounded-full bg-foreground px-3 py-1 font-medium text-background outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+export const SUBNAV_ACTIVE = cn(SUBNAV_ITEM, "border-brand-cobalt font-medium text-foreground")
 
 export function ExplorerSubNavPending({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-full px-3 py-1 text-muted-foreground" aria-disabled title="Contrato pendente">
+    <span className={cn(SUBNAV_ITEM, "cursor-default hover:text-muted-foreground")} aria-disabled title="Contrato pendente">
       {children} <span className="sr-only">(em breve)</span>
     </span>
   )

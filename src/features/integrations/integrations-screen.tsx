@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
 
-import { ExplorerSubNav, SUBNAV_ACTIVE } from "@/components/domain/explorer-controls"
+import { ExplorerSubNav, SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/explorer-controls"
 import { StatusBadge } from "@/components/domain/status-badge"
 import { StatusNote } from "@/components/domain/status-note"
 import { useConnections } from "@/app/use-connections"
@@ -9,7 +9,6 @@ import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { cn } from "@/lib/utils"
 import type { Connection } from "@/mocks/misc"
 
 const CATEGORIAS = ["Todas", "Mídia", "E-commerce"] as const
@@ -56,7 +55,7 @@ export function IntegrationsScreen() {
         </div>
         <ExplorerSubNav label="Categoria">
           {CATEGORIAS.map((c) => (
-            <button key={c} type="button" onClick={() => setCategoria(c)} aria-pressed={categoria === c} className={cn("rounded-full px-3 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", categoria === c ? SUBNAV_ACTIVE : "text-muted-foreground hover:text-foreground")}>
+            <button key={c} type="button" onClick={() => setCategoria(c)} aria-pressed={categoria === c} className={categoria === c ? SUBNAV_ACTIVE : SUBNAV_ITEM}>
               {c}
             </button>
           ))}

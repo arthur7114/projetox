@@ -206,21 +206,43 @@
   min-height: 2rem;
 }
 
-/* Abas sobre o canvas Cloud (DESIGN.md › Tabs · painel): a pílula Cloud do Rhea sumia no canvas.
-   A lista vira branca com anel e o item ativo é navy — o mesmo contrato da sub-nav dos Explorers. */
+/* Abas sublinhadas (decisão do usuário, 2026-09-22; DESIGN.md › Tabs e sub-navs). A pílula branca
+   com item ativo navy incomodava. Agora: texto quieto, ativo em navy com sublinhado cobalto de 2px,
+   hairline sob a faixa toda. Mesmo desenho da sub-nav dos Explorers (`SUBNAV_ITEM` / `SUBNAV_ACTIVE`). */
 [data-slot="tabs-list"] {
-  background-color: var(--card);
-  border-radius: 9999px;
-  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05), 0 0 0 1px color-mix(in oklab, var(--foreground) 5%, transparent);
+  width: 100%;
+  justify-content: flex-start;
+  gap: 1rem;
+  padding: 0;
+  background-color: transparent;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  box-shadow: none;
 }
 [data-slot="tabs-trigger"] {
-  border-radius: 9999px;
+  flex: 0 0 auto;
+  height: auto;
+  margin-bottom: -1px;
+  padding: 0 0.125rem 0.5rem;
+  border-radius: 0.125rem;
+  color: var(--muted-foreground);
+}
+[data-slot="tabs-trigger"]:hover {
+  color: var(--foreground);
 }
 [data-slot="tabs-trigger"][aria-selected="true"],
 [data-slot="tabs-trigger"][data-active] {
-  background-color: var(--foreground);
-  color: var(--background);
+  background-color: transparent;
+  color: var(--foreground);
   box-shadow: none;
+}
+/* O sublinhado é o `after:` que o Rhea já desenha para a variante line; aqui ele vale para toda aba
+   ativa, em cobalto, colado na hairline. */
+[data-slot="tabs-trigger"][aria-selected="true"]::after,
+[data-slot="tabs-trigger"][data-active]::after {
+  opacity: 1;
+  bottom: -1px;
+  background-color: var(--brand-cobalt);
 }
 
 /* Raio dos cartões (PD-024, revisão 2026-09-21): 14px em vez dos 24px do Rhea. Controle continua

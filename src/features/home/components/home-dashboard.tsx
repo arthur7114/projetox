@@ -5,7 +5,7 @@ import { Link } from "react-router"
 
 import { useGoals } from "@/app/use-goals"
 import { EvidenceLine } from "@/components/domain/evidence-line"
-import { ExplorerSubNav, SUBNAV_ACTIVE } from "@/components/domain/explorer-controls"
+import { ExplorerSubNav, SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/explorer-controls"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { Panel } from "@/components/domain/panel"
 import { Badge } from "@/components/ui/badge"
@@ -126,15 +126,15 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
           </div>
           <div className="flex max-w-full flex-col items-start gap-2 sm:items-end">
             {/* Visão predefinida (PD-029): troca hero e cartões de meta; a triagem abaixo é a mesma.
-                Abaixo de `sm` as quatro pílulas quebram em duas linhas: rolar escondia a quarta ("Geraç…"). */}
-            <ExplorerSubNav label="Visão do Início" className="max-sm:flex-wrap max-sm:rounded-2xl">
+                Abaixo de `sm` as quatro abas quebram em duas linhas: rolar escondia a quarta ("Geraç…"). */}
+            <ExplorerSubNav label="Visão do Início">
               {HOME_VIEWS.map((v) => (
                 <button
                   key={v.id}
                   type="button"
                   onClick={() => onViewChange(v.id)}
                   aria-pressed={v.id === view.id}
-                  className={cn("rounded-full px-3 py-1 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", v.id === view.id ? SUBNAV_ACTIVE : "text-muted-foreground hover:text-foreground")}
+                  className={v.id === view.id ? SUBNAV_ACTIVE : SUBNAV_ITEM}
                 >
                   {v.label}
                 </button>

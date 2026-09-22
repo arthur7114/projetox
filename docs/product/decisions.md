@@ -541,6 +541,10 @@ DESIGN.md (Elevation · Shapes · Cards · Tabs · assinaturas) · CLAUDE.md (ra
 `kpi-cell.tsx`, `data-table.tsx`, `status-badge.tsx`, `goal-status-pill.tsx`, `metric-icon.tsx` ·
 Decision logs de todos os contratos em `screen-contracts.md` (2026-09-21).
 
+Revisão 2026-09-22 (decisão do usuário): **abas e sub-navs deixam de ser pílula branca com item navy** e passam a abas sublinhadas (texto quieto, ativo navy com sublinhado cobalto, hairline sob a faixa) — em Configurações, Aprender, sub-navs dos Explorers, visões do Início e filtros de Integrações. Um desenho só: `globals.css` + `SUBNAV_ITEM`/`SUBNAV_ACTIVE`. DESIGN.md › Tabs e sub-navs atualizado.
+
+---
+
 ## PD-025 — Teclado: pular para o conteúdo, paleta e acordes
 
 Status: Accepted · Date: 2026-09-22
