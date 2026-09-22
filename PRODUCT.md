@@ -34,7 +34,7 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 - Notificações no aplicativo chegam ao sino do header (PD-036); e-mail entra com o backend.
 - Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui (Rhea · Base UI · Lucide · CSS variables) · Recharts via shadcn chart · TanStack Table v8. Sem design system paralelo.
 - Regras de detecção: thresholds do produto (PROVISIONAL DEFAULTS, PD-020); usuário edita metas e liga/desliga regras.
-- Não decidido: dark mode · radius · DataGrid · animação · backend · auth · state global · API layer · taxonomia final de Agents (Q5, assumido A).
+- Não decidido: dark mode · DataGrid · animação · backend · auth · state global · API layer. Decididos depois do PD-021: raio 14px dos contêineres (PD-024) e taxonomia inicial dos agentes — Análise de criativo · Análise de página de destino · Plano de mídia · Texto e comunicação · Rastreamento e UTM (PD-038, ponto de partida).
 
 ## Brand Commitments
 

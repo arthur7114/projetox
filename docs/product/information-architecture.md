@@ -165,10 +165,10 @@ A tela declara também **a entidade** (campanha · produto · achado): a respost
 ## Agentes — organização (PD-005)
 
 ```
-escolher capacidade → inputs (+ contexto da company) → output → refinar → salvar / exportar
+escolher capacidade → inputs (+ contexto da empresa) → resultado → refinar → salvar / exportar / levar ao achado
 ```
 
-Taxonomia inicial proposta (Q5): 1 Copy & Communication · 2 Creative & Landing Analysis · 3 Campaign & Media Planning · 4 Content & Editorial · 5 Tracking & UTM
+Taxonomia inicial (PD-038 · Q5 A, ponto de partida): 1 Análise de criativo · 2 Análise de página de destino · 3 Plano de mídia · 4 Texto e comunicação · 5 Rastreamento e UTM. No Hub, cada uma aparece pelo problema que resolve; a chamada principal segue contextual (PD-018).
 
 ## Implementação (PD-021) — rota ↔ tela ↔ arquivo
 

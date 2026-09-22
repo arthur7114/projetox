@@ -929,6 +929,33 @@ mocks/intelligence.ts (B1 · B2 · `byPriority`) · mocks/misc.ts (g9 · g10) ·
 
 ---
 
+## PD-038 — Taxonomia inicial dos agentes: cinco capacidades, escolhidas pelo problema
+
+Status: Accepted
+Date: 2026-09-22
+Complementa PD-005 (experiência-base comum) e PD-018 (invocação contextual).
+
+Decision:
+```
+id          nome na interface               resolve                                            chamada contextual
+creative    Análise de criativo             criativo saturado ou caro                          campanha · achado
+landing     Análise de página de destino    página que recebe tráfego e não converte           campanha · produto · achado
+media-plan  Plano de mídia                  orçamento mal distribuído entre plataformas        Desempenho · Metas · achado de ritmo (B1)
+content     Texto e comunicação             falta de texto para anúncio, e-mail ou WhatsApp    produto · Playbooks
+tracking    Rastreamento e UTM              campanha sem UTM; relação mídia × venda indisponível   campanha · produto · Integrações
+```
+É **ponto de partida**, não taxonomia final (PD-005): renomear, juntar ou trocar uma capacidade não muda a experiência-base nem as rotas (`/agents/:id`). O Hub mostra cada uma pelo problema que resolve ("Resolve: …"), não pelo nome.
+
+Versão registrada = a que o protótipo assumiu como A desde 2026-09-19 (contrato 06). A proposta escrita da Q5 ("Copy & Communication · Creative & Landing Analysis · Campaign & Media Planning · Content & Editorial · Tracking & UTM") diferia em dois pontos: juntava criativo e página de destino numa capacidade — que a PD-018 já chama separadas (Campanha → Criativo · Página de destino; Produto → Página de destino · Texto) — e tinha "Conteúdo e editorial" à parte, que aqui fica dentro de Texto e comunicação. Um agente editorial próprio entra como sexta capacidade se a pauta orgânica virar job.
+
+Why:
+Q5 A (decisão do usuário, 2026-09-22): aceitar a proposta como ponto de partida. Era a última pergunta aberta; o protótipo já operava com ela havia três dias.
+
+Impacts:
+open-questions.md (Q5 fechada) · information-architecture.md (Agentes) · screen-contracts.md (06 Decision log) · v1-scope.md (sai de UNCERTAIN) · PRODUCT.md (não decidido) · mocks/agents.ts (textos em pt-BR, Plano de mídia aparece em achados) · agents-screen.tsx · journeys.md (no change)
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

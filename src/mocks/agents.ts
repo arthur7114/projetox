@@ -1,4 +1,4 @@
-// Seed de Agents (mock). Taxonomia = proposta da Q5 assumida até decisão (open-questions.md).
+// Seed de Agents (mock). Taxonomia inicial decidida: PD-038 (Q5 A) — cinco capacidades, ponto de partida.
 // Invocação contextual é o acesso principal (PD-018); o Hub é secundário.
 
 import { funnelDiagnosis, products } from "@/mocks/commerce"
@@ -22,7 +22,7 @@ export type Agent = {
   name: string
   /** Nome curto usado nos menus contextuais (Campaign · Product · Insight): um vocabulário só. */
   shortName: string
-  /** Problema que a capacidade resolve, na língua do usuário (Q5 segue sem decisão). */
+  /** Problema que a capacidade resolve, na língua do usuário: o Hub escolhe pelo problema, não pelo nome (PD-038). */
   fixes: string
   tagline: string
   description: string
@@ -34,8 +34,8 @@ export type Agent = {
 export const agents: Agent[] = [
   { id: "creative", name: "Análise de criativo", shortName: "Criativo", fixes: "Criativo saturado ou caro", tagline: "Analisa criativos de uma campanha e propõe variações.", description: "Lê os anúncios da campanha, compara com o desempenho (CTR · CPL · frequência) e sugere o que renovar.", usedIn: ["Detalhe da campanha", "Detalhe do achado"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Reduzir CPL", "Aumentar CTR", "Escalar com ROAS ≥ meta"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: público saturado, promoção acabou…" }], outputSections: ["Análise", "Pontos fortes", "Problemas", "Recomendações", "Variações sugeridas"] },
   { id: "landing", name: "Análise de página de destino", shortName: "Página de destino", fixes: "Página que recebe tráfego e não converte", tagline: "Avalia a página de destino: estrutura, mensagem, CTA e fricções.", description: "Cruza o funil (GA4) com a página e aponta hipóteses de melhoria, sem afirmar causa.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Detalhe do achado"], inputs: [{ key: "product", label: "Produto / página", kind: "entity", entity: "product" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Aumentar CVR", "Reduzir abandono no pagamento", "Alinhar promessa do anúncio"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: frete grátis acima de R$ 200…" }], outputSections: ["Estrutura", "Mensagem", "CTA", "Fricções", "Hipóteses de melhoria"] },
-  { id: "media-plan", name: "Plano de mídia", shortName: "Plano de mídia", fixes: "Orçamento mal distribuído entre plataformas", tagline: "Estrutura de campanhas e plano de mídia a partir das metas.", description: "Propõe distribuição de orçamento por plataforma e campanha com base em ROAS/CPL atuais e metas.", usedIn: ["Desempenho", "Metas"], inputs: [{ key: "budget", label: "Orçamento mensal", kind: "text", placeholder: "R$ 45.000" }, { key: "goal", label: "Meta principal", kind: "select", options: ["ROAS 4,0x", "CPL R$ 45", "Receita R$ 200.000"] }, { key: "notes", label: "Restrições", kind: "text", placeholder: "Ex.: manter Google ≥ 40%…" }], outputSections: ["Diagnóstico", "Distribuição proposta", "Estrutura de campanhas", "Riscos", "Próximos passos"] },
-  { id: "content", name: "Texto e comunicação", shortName: "Texto", fixes: "Falta de copy para anúncio, e-mail ou WhatsApp", tagline: "Copy para anúncios, e-mail e WhatsApp com a voz da marca.", description: "Gera variações de copy a partir do contexto da company e do objetivo.", usedIn: ["Detalhe do produto", "Playbooks"], inputs: [{ key: "product", label: "Produto", kind: "entity", entity: "product" }, { key: "channel", label: "Canal", kind: "select", options: ["Anúncio Meta", "E-mail", "WhatsApp"] }, { key: "notes", label: "Tom / oferta", kind: "text", placeholder: "Ex.: lançamento, 15% off, urgência leve…" }], outputSections: ["Direção", "Variações", "Assuntos / ganchos", "Checklist"] },
+  { id: "media-plan", name: "Plano de mídia", shortName: "Plano de mídia", fixes: "Orçamento mal distribuído entre plataformas", tagline: "Estrutura de campanhas e plano de mídia a partir das metas.", description: "Propõe distribuição de orçamento por plataforma e campanha com base em ROAS/CPL atuais e metas.", usedIn: ["Desempenho", "Metas", "Detalhe do achado"], inputs: [{ key: "budget", label: "Orçamento mensal", kind: "text", placeholder: "R$ 45.000" }, { key: "goal", label: "Meta principal", kind: "select", options: ["ROAS 4,0x", "CPL R$ 45", "Receita R$ 200.000"] }, { key: "notes", label: "Restrições", kind: "text", placeholder: "Ex.: manter Google ≥ 40%…" }], outputSections: ["Diagnóstico", "Distribuição proposta", "Estrutura de campanhas", "Riscos", "Próximos passos"] },
+  { id: "content", name: "Texto e comunicação", shortName: "Texto", fixes: "Falta de texto para anúncio, e-mail ou WhatsApp", tagline: "Textos para anúncios, e-mail e WhatsApp com a voz da marca.", description: "Gera variações de texto a partir do contexto da empresa e do objetivo.", usedIn: ["Detalhe do produto", "Playbooks"], inputs: [{ key: "product", label: "Produto", kind: "entity", entity: "product" }, { key: "channel", label: "Canal", kind: "select", options: ["Anúncio Meta", "E-mail", "WhatsApp"] }, { key: "notes", label: "Tom / oferta", kind: "text", placeholder: "Ex.: lançamento, 15% off, urgência leve…" }], outputSections: ["Direção", "Variações", "Assuntos / ganchos", "Checklist"] },
   { id: "tracking", name: "Rastreamento e UTM", shortName: "Rastreamento", fixes: "Campanha sem UTM, relação mídia × venda indisponível", tagline: "Padroniza UTMs e diagnostica lacunas de rastreamento.", description: "Detecta campanhas sem UTM ou página de destino rastreável e propõe convenção de nomes.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Integrações"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign", optional: true }, { key: "convention", label: "Convenção", kind: "select", options: ["utm_campaign = plataforma_objetivo_nome", "utm_campaign = nome_da_campanha", "Personalizada"] }, { key: "notes", label: "Observações", kind: "text", placeholder: "Ex.: agência usa GTM…" }], outputSections: ["Diagnóstico", "Campanhas sem rastreamento", "Convenção proposta", "UTMs geradas", "Próximos passos"] },
 ]
 
@@ -113,7 +113,7 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         evidence: {
           dado: `${campaign.name} (${campaign.platform}): CPL ${brl(cpl)} · CTR ${pct(ctr, 2)} · pior ${w.level} ${w.name} com CPL ${brl(w.cpl)} e ${w.share}% do investimento`,
           interpretacao: `O custo por resultado se concentra em um ${w.level}: ${w.share}% do que foi gasto rende o pior CPL da campanha.`,
-          hipotese: `Renovar os criativos de ${w.name} pode baixar o CPL antes de mexer no budget — a evidência aqui é de custo, não de causa.`,
+          hipotese: `Renovar os criativos de ${w.name} pode baixar o CPL antes de mexer no orçamento — a evidência aqui é de custo, não de causa.`,
         },
         sections: [
           { title: "Análise", items: [`${best.name}: melhor CTR (${pct(best.ctr, 2)}).`, `${worstAd.name}: pior CPL (${brl(worstAd.spend / (worstAd.conversions || 1))}).`, `${w.name} responde por ${w.share}% do investimento da campanha.`] },
@@ -177,15 +177,15 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         sections: [
           { title: "Diagnóstico", items: byPlatform.map((b) => `${b.pl}: ${brl(b.spend)} (${b.share}%) · ROAS ${b.roas.toFixed(1).replace(".", ",")}x · CPL ${brl(b.cpl)}`) },
           { title: "Distribuição proposta", items: [`Base do plano: ${brl(budget)}${inputs.budget ? " (informado por você)" : " (investimento atual)"}.`, `${best.pl}: +${brl(shift)}, onde o ROAS já supera a meta.`, `${worst.pl}: -${brl(shift)}, começando pelo pior CPL.`] },
-          { title: "Estrutura de campanhas", items: ["Meta Ads: 1 de prospecção · 1 de remarketing.", "Google Ads: Pesquisa Marca · Non-brand · PMax · Shopping."] },
+          { title: "Estrutura de campanhas", items: ["Meta Ads: 1 de prospecção · 1 de remarketing.", "Google Ads: Pesquisa de marca · Pesquisa genérica · PMax · Shopping."] },
           { title: "Riscos", items: [`Escalar ${best.pl} pode elevar o CPC em não-marca.`, `${worst.pl} perde volume no curto prazo.`] },
           { title: "Próximos passos", items: [ajuste ? `Ajuste pedido: ${ajuste}.` : `Meta principal: ${goal || "não informada"}.`, "Revisar ROAS em 7 dias."] },
         ],
-        sources: `Meta Ads · Google Ads · metas em Goals · ${period}`,
+        sources: `Meta Ads · Google Ads · Metas · ${period}`,
       }
     }
     case "content": {
-      if (!product) return noData("venda do produto", `Company context · Commerce · ${period}`)
+      if (!product) return noData("venda do produto", `Contexto da empresa · E-commerce · ${period}`)
       const cvr = (100 * product.orders / product.sessions)
       const channel = inputs.channel || "Anúncio Meta"
       return {
@@ -193,7 +193,7 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         ajuste,
         evidence: {
           dado: `${product.name}: CVR ${pct(cvr, 2)} · sessões ${product.sessions.toLocaleString("pt-BR")} (${product.deltas?.sessions?.delta ?? "sem Δ"}) · preço ${brl(product.price)}`,
-          interpretacao: cvr < 2 ? "Tráfego alto e conversão baixa: a copy pode alinhar expectativa e oferta." : "A conversão está saudável; a copy trabalha volume, não correção de expectativa.",
+          interpretacao: cvr < 2 ? "Tráfego alto e conversão baixa: o texto pode alinhar expectativa e oferta." : "A conversão está saudável; o texto trabalha volume, não correção de expectativa.",
         },
         sections: [
           { title: "Direção", items: [`Canal: ${channel}.`, "Tom direto, benefício concreto, prova social cedo."] },
@@ -201,7 +201,7 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
           { title: "Assuntos / ganchos", items: [`E-mail: "Você deixou o ${product.name} esperando"`, `WhatsApp: "Seu carrinho fecha hoje com frete grátis"`] },
           { title: "Checklist", items: ["Mesma oferta no anúncio e na página", "Preço visível", "CTA único"] },
         ],
-        sources: `Company context · Commerce · ${period}`,
+        sources: `Contexto da empresa · E-commerce · ${period}`,
       }
     }
     default: {
@@ -216,8 +216,8 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
           interpretacao: `A relação entre mídia e venda fica indisponível para ${Math.round((100 * gaps.reduce((a, c) => a + c.spend, 0)) / aggregate(campaigns).spend)}% do investimento.`,
         },
         sections: [
-          { title: "Diagnóstico", items: [campaign ? `Escopo: ${campaign.name} (${campaign.tracking === "ok" ? "tracking ok" : "sem tracking confiável"}).` : "Escopo: todas as campanhas da company.", "Campanhas do Google sem utm_campaign padronizado."] },
-          { title: "Campanhas sem tracking", items: gaps.map((c) => `${c.name} · ${c.platform}`) },
+          { title: "Diagnóstico", items: [campaign ? `Escopo: ${campaign.name} (${campaign.tracking === "ok" ? "rastreamento ok" : "sem rastreamento confiável"}).` : "Escopo: todas as campanhas da empresa.", "Campanhas do Google sem utm_campaign padronizado."] },
+          { title: "Campanhas sem rastreamento", items: gaps.map((c) => `${c.name} · ${c.platform}`) },
           { title: "Convenção proposta", items: [convention] },
           { title: "UTMs geradas", items: scope.slice(0, 3).map((c) => `?utm_source=${c.platform === "Meta Ads" ? "meta" : "google"}&utm_medium=${c.platform === "Meta Ads" ? "paid-social" : "cpc"}&utm_campaign=${c.name.toLowerCase().replace(/\s+/g, "-")}`) },
           { title: "Próximos passos", items: [ajuste ? `Ajuste pedido: ${ajuste}.` : `Aplicar nas ${gaps.length} campanhas.`, "Validar no GA4 em 48h."] },
@@ -235,4 +235,4 @@ export const recentRuns = [
   { id: "r3", agent: "tracking" as AgentId, entity: "4 campanhas", query: "", when: "12 Set, 11:05", summary: "Convenção de UTM proposta" },
 ]
 
-export const RUN_STEPS = ["Lendo contexto da company…", "Consultando dados…", "Comparando com metas…", "Preparando output…"]
+export const RUN_STEPS = ["Lendo contexto da empresa…", "Consultando dados…", "Comparando com metas…", "Preparando resultado…"]

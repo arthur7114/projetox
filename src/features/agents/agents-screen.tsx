@@ -29,7 +29,7 @@ export function AgentsScreen() {
       <Panel title={<>Execuções recentes · <span className="tabular-nums">{recentRuns.length}</span></>} titleId="recent">
         {recentRuns.length === 0 ? (
           <p className="py-4 text-sm text-muted-foreground">
-            Nenhuma execução ainda. Abra uma campanha, produto ou insight e use o botão Agent na própria tela.
+            Nenhuma execução ainda. Abra uma campanha, um produto ou um achado e use o botão Agente na própria tela.
           </p>
         ) : (
           <ul className="-mx-2 divide-y divide-border/70 text-sm">
@@ -80,7 +80,7 @@ export function AgentsScreen() {
                 >
                   {a.name}
                 </Link>
-                {/* O usuário escolhe pelo problema, não pelo nome da capacidade (Q5 segue sem decisão). */}
+                {/* O usuário escolhe pelo problema, não pelo nome da capacidade (PD-038: taxonomia é ponto de partida). */}
                 <span className="text-sm text-muted-foreground">Resolve: {a.fixes}</span>
                 <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                   <span>Aparece em</span>
