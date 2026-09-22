@@ -6,7 +6,7 @@ import type { Goal, GoalRule } from "@/mocks/misc"
 // Vive acima das rotas: o contrato 07 promete "meta criada / regra alterada" como saída, e a meta
 // criada precisa aparecer na Home e nas faixas de KPI. Antes disso o estado era local da tela e a
 // meta sumia ao trocar de rota (critique 07 · 2026-09-21).
-// Fase de mockup: memória da sessão, sem persistência (PD-021).
+// Fase de mockup: persistido neste navegador (PD-035 · `lib/persist.ts`), sem backend.
 
 export type GoalsValue = {
   goals: Goal[]

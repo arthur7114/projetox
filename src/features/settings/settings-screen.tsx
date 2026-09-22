@@ -1,5 +1,5 @@
-import { Check } from "lucide-react"
-import { useEffect } from "react"
+import { Check, RotateCcw } from "lucide-react"
+import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
 import { useConnections } from "@/app/use-connections"
@@ -7,8 +7,10 @@ import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { clearState } from "@/lib/persist"
 import { companyContext, externalAI, users } from "@/mocks/misc"
 
 const TABS = [
@@ -37,6 +39,12 @@ export function SettingsScreen() {
   }, [lastChange, clearLastChange])
 
   const ativas = connections.filter((c) => c.status === "Ativa").length
+  // Restaurar é a única ação sem volta do protótipo: confirma dizendo o que se perde (DESIGN.md › Row actions).
+  const [restaurar, setRestaurar] = useState(false)
+  const restaurarAgora = () => {
+    clearState()
+    window.location.assign("/")
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -81,6 +89,39 @@ export function SettingsScreen() {
           </dl>
           </CardContent>
           </Card>
+          {/* PD-035: o protótipo guarda a sessão neste navegador; restaurar volta ao seed. */}
+          <Card className="mt-4">
+            <CardContent className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <div className="flex max-w-prose flex-col gap-1">
+                <h2 className="text-sm font-semibold tracking-tight">Dados deste protótipo</h2>
+                <p className="text-muted-foreground">
+                  Decisões, metas, relatórios, rotinas, conversas, conexões e notificações lidas ficam guardados neste navegador — recarregar a página não apaga. Restaurar volta ao exemplo da Norte, com dados até 19 Set.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={() => setRestaurar(true)}>
+                <RotateCcw data-icon="inline-start" />
+                Restaurar dados de exemplo
+              </Button>
+            </CardContent>
+          </Card>
+          <Dialog open={restaurar} onOpenChange={setRestaurar}>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Restaurar dados de exemplo?</DialogTitle>
+                <DialogDescription>
+                  Apaga o que foi criado ou alterado neste navegador — decisões, metas, relatórios, rotinas, conversas, conexões e notificações lidas — e volta ao exemplo da Norte. Não dá para desfazer.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button variant="ghost" onClick={() => setRestaurar(false)}>
+                  Cancelar
+                </Button>
+                <Button variant="destructive" onClick={restaurarAgora}>
+                  Restaurar
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </TabsContent>
 
         <TabsContent value="context" className="pt-4 text-sm">
@@ -133,8 +174,8 @@ export function SettingsScreen() {
               <li key={n.label} className="grid grid-cols-1 gap-2 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-8">
                 <span>{n.label}</span>
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                  no app
-                  <Switch aria-label={`${n.label} no app`} checked={n.inApp} onCheckedChange={() => toggleNotification(n.label, "inApp")} />
+                  no aplicativo
+                  <Switch aria-label={`${n.label} no aplicativo`} checked={n.inApp} onCheckedChange={() => toggleNotification(n.label, "inApp")} />
                 </span>
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
                   e-mail
@@ -143,6 +184,8 @@ export function SettingsScreen() {
               </li>
             ))}
           </ul>
+          {/* PD-036: "no aplicativo" tem lugar — o sino do header; ligar e desligar aqui muda o que chega lá. */}
+          <p className="mt-3 text-xs text-muted-foreground">No aplicativo = o sino no topo de toda tela. Leituras de rotina seguem a entrega escolhida em cada rotina. O envio por e-mail entra com o backend.</p>
           </CardContent>
           </Card>
         </TabsContent>

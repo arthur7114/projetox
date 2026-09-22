@@ -458,15 +458,16 @@ function goalsAnswer(live: AskLive, p: { label: string; note?: string }): Answer
   const comDado = live.goals.filter((g) => g.current !== null)
   const avaliadas = comDado.map((g) => ({ g, st: goalStatus(g.current!, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter) }))
   const fora = avaliadas.filter((a) => a.st !== "on-track")
-  const cpl = live.items.find((i) => i.detection.metric === "CPL" && isOpenish(live.statusOf(i.id)))
+  // O achado mais urgente aberto (a fila já vem em severidade × recência): antes era sempre o de CPL.
+  const urgente = live.items.find((i) => i.group === "action" && live.statusOf(i.id) === "open")
   return {
     note: p.note,
     evidence: {
       dado: `${live.goals.length} metas: ${avaliadas.length - fora.length} no alvo ou no ritmo · ${fora.length} fora · ${live.goals.length - comDado.length} sem dado da fonte`,
       interpretacao: fora.length ? `Fora: ${fora.map(({ g, st }) => `${g.metric} · ${g.scope.label} ${goalStatusLabel(st, g.higherIsBetter, g.cumulative)} (${formatGoalDistance(g.current!, g.target, g.unit)} · meta ${g.unit === "brl" ? brl(g.target) : g.unit === "x" ? x(g.target) : g.target.toLocaleString("pt-BR")})`).join(" · ")}.` : "Todas as metas com dado estão no alvo ou no ritmo.",
-      recomendacao: cpl ? `O CPL tem achado aberto: ${cpl.recommendation?.text ?? cpl.title}` : undefined,
+      recomendacao: urgente ? `Mais urgente: ${urgente.title} — ${urgente.recommendation?.text ?? "abrir o achado e ler a evidência."}` : undefined,
     },
-    actions: [...(cpl ? [{ label: "Abrir achado de CPL", to: `/intelligence/${cpl.id}` }] : []), { label: "Ver metas", to: "/goals" }],
+    actions: [...(urgente ? [{ label: urgente.title, to: `/intelligence/${urgente.id}` }] : []), { label: "Ver metas", to: "/goals" }],
     sources: `Metas · Meta Ads · Google Ads · Shopify · GA4 · ${p.label}`,
   }
 }
@@ -485,7 +486,16 @@ function connectionsAnswer(live: AskLive, p: { label: string; note?: string }): 
   }
 }
 
+/** Pergunta de orçamento vai ao achado de ritmo da conta (B1 · PD-037) quando ele está na fila. */
+function budgetAnswer(q: string, live: AskLive, p: { label: string; note?: string }): Answer | null {
+  if (!/orçamento|orcamento|investimento|gasto|verba/.test(q)) return null
+  const b1 = live.items.find((i) => i.detection.ruleId === "B1" && i.entity.kind === "account" && isOpenish(live.statusOf(i.id)))
+  return b1 ? insightAnswer(b1, "qual é a evidência mais forte?", p) : null
+}
+
 function overviewAnswer(q: string, live: AskLive, p: { label: string; note?: string }): Answer {
+  const orcamento = budgetAnswer(q, live, p)
+  if (orcamento) return orcamento
   if (/meta|atingind|ritmo|alvo/.test(q)) return goalsAnswer(live, p)
   if (/eficiên|eficien|perdend|desperd/.test(q)) {
     const cplGoal = goalOf(live, "CPL")?.target ?? 45
@@ -522,11 +532,18 @@ function overviewAnswer(q: string, live: AskLive, p: { label: string; note?: str
     if (!g || g.current === null) return "sem meta"
     return goalStatusLabel(goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter), g.higherIsBetter, g.cumulative)
   }
+  const noAlvo = (metric: string) => {
+    const g = goalOf(live, metric)
+    return !!g && g.current !== null && goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter) === "on-track"
+  }
+  const lidas = ["Receita", "ROAS", "CPL", "Orçamento"]
+  const bem = lidas.filter(noAlvo)
+  const mal = lidas.filter((m) => !noAlvo(m) && goalOf(live, m)?.current != null)
   return {
     note: p.note,
     evidence: {
-      dado: `Receita ${k("revenue").value} (${k("revenue").delta}, ${status("Receita")}) · ROAS ${k("roas").value} (${status("ROAS")}) · CPL ${k("cpl").value} (${status("CPL")})`,
-      interpretacao: `Receita e ROAS sustentam o mês; o CPL é o ponto fora da meta${topo ? ` e o item mais grave aberto é ${topo.title} (${topo.entity.name})` : ""}.`,
+      dado: `Receita ${k("revenue").value} (${k("revenue").delta}, ${status("Receita")}) · ROAS ${k("roas").value} (${status("ROAS")}) · CPL ${k("cpl").value} (${status("CPL")}) · Investimento ${k("spend").value} (orçamento ${status("Orçamento")})`,
+      interpretacao: `${bem.length ? `${bem.join(" e ")} sustentam o mês` : "Nenhuma meta no alvo"}${mal.length ? `; fora da meta: ${mal.join(" e ")}` : ""}${topo ? `. O item mais grave aberto é ${topo.title} (${topo.entity.name})` : ""}.`,
       recomendacao: topo?.recommendation?.text,
     },
     kpis: [{ label: "Receita", value: k("revenue").value, delta: k("revenue").delta }, { label: "ROAS", value: k("roas").value, delta: k("roas").delta }, { label: "CPL", value: k("cpl").value, delta: k("cpl").delta }],
@@ -553,9 +570,9 @@ export function suggestionsFor(ctx: AskScreenContext): string[] {
   if (s === "Desempenho") return ["quais campanhas estão acima da meta de CPL?", "onde o ROAS caiu?", "resuma esta visão"]
   if (s === "E-commerce") return ["quais produtos crescem mais?", "onde a conversão caiu?", "qual canal rende mais?"]
   if (s === "Achados") return ["resuma o que está aberto", "o que é mais urgente?", "há relação entre os itens?"]
-  if (s === "Metas") return ["quais metas estão fora?", "estou no ritmo do orçamento?", "o que puxa o CPL para cima?"]
+  if (s === "Metas") return ["quais metas estão fora?", "por que o orçamento está acima do ritmo?", "o que puxa o CPL para cima?"]
   if (s === "Integrações") return ["alguma fonte está parada?", "o que para de atualizar sem uma fonte?"]
-  return ["o que mudou esta semana?", "estou atingindo minhas metas?", "onde estou perdendo eficiência?"]
+  return ["o que mudou esta semana?", "estou atingindo minhas metas?", "vou estourar o orçamento do mês?"]
 }
 
 /** Vocabulário que este mock consegue responder. Fora dele a resposta é "não sei" — nunca um palpite. */
@@ -598,7 +615,7 @@ export function answerFor(ctx: AskScreenContext, question: string, period: strin
     case "Achados":
       return triageAnswer(q, live, p)
     case "Metas":
-      return /cpl|custo/.test(q) && !/meta/.test(q) ? performanceAnswer(q, ctx, live, p) : goalsAnswer(live, p)
+      return budgetAnswer(q, live, p) ?? (/cpl|custo/.test(q) && !/meta/.test(q) ? performanceAnswer(q, ctx, live, p) : goalsAnswer(live, p))
     case "Integrações":
       return connectionsAnswer(live, p)
     default:

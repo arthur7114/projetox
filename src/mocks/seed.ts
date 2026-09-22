@@ -75,11 +75,13 @@ const SUMMARY_LEAD: Record<string, string> = {
   vendas: "Pedidos e ticket médio crescem; conversão no alvo.",
   demanda: "Leads crescem, mas o CPL segue acima do teto; conversão no alvo.",
 }
-export const summaryFor = (view: string, needsAction: number) => {
+// A cauda cita o item mais grave da fila (severidade × recência), não um texto fixo: com o estouro de
+// orçamento (PD-037) a frase fixa "CPL segue acima da meta" apontava para o problema menor.
+export const summaryFor = (view: string, needsAction: number, top?: string) => {
   const lead = SUMMARY_LEAD[view] ?? SUMMARY_LEAD.ecommerce
   if (needsAction === 0) return `${lead} Nada precisa de atenção.`
   const atencao = `${needsAction} ${needsAction === 1 ? "ponto precisa" : "pontos precisam"} de atenção`
-  return view === "ecommerce" ? `${lead} ${atencao}; CPL segue acima da meta.` : `${lead} ${atencao}.`
+  return top ? `${lead} ${atencao}; o mais grave: ${top}.` : `${lead} ${atencao}.`
 }
 
 /** Rótulo e status da meta vêm de Goals: uma meta, um status, na Home e em /goals. */
@@ -152,7 +154,7 @@ export const changes: ChangeItem[] = [
   { id: "c1", sources: ["shopify", "google"], dado: "Receita +12%", interpretacao: "Busca | Marca e Genérico concentrou a maior parte do crescimento.", recomendacao: "Avaliar aumento gradual do orçamento da Busca | Marca e Genérico." },
   { id: "c2", sources: ["meta"], dado: "CPL +21% na Prospecção | Coleção Primavera", interpretacao: "O CPM subiu 18% com CTR estável: o clique ficou mais caro.", hipotese: "Saturação do público Lookalike 1% (frequência 3,8) pode estar contribuindo." },
   { id: "c3", sources: ["ga4", "shopify"], dado: "Sessões do e-commerce +6%, CVR +0,1pp", interpretacao: "O crescimento de receita veio principalmente de mais tráfego, com ganho leve de conversão e ticket estável." },
-  { id: "c4", sources: ["google"], dado: "Investimento em 62% do orçamento previsto no Google Ads", interpretacao: "Ritmo de gasto abaixo do planejado com ROAS acima da meta.", recomendacao: "Verificar limites de orçamento das campanhas do Google." },
+  { id: "c4", sources: ["meta", "google"], dado: "Investimento projetado em R$ 66.300 para um orçamento de R$ 45.000", interpretacao: "A Meta Ads já gastou R$ 24.000 de R$ 9.000 previstos; o Google está em 79% do próprio ritmo, com ROAS 5,1x.", recomendacao: "Rever o orçamento do mês ou o investimento diário da Meta antes de mexer no Google." },
 ]
 
 export const opportunities: Opportunity[] = openItems.filter((i) => i.group === "opportunity").slice(0, 2).map(toOpportunity)

@@ -2,7 +2,7 @@
 
 Formato: Necessidade → Entrada → Análise → Decisão → Ação → Verificação. Produto modular: nenhuma jornada é obrigatória; entrada direta em Aprender · Desempenho · Agentes · Relatórios · Rotinas.
 Cada jornada serve a um ou mais jobs (`jobs-to-be-done.md`). `⚠ Unn` = ponto de quebra registrado em `usability-review.md`.
-Status: alinhado à navegação PD-001..034 · reescrito na análise de usabilidade de 2026-09-22 (antes: Academy/Library, sem Rotinas, Integrações nem acompanhamento).
+Status: alinhado à navegação PD-001..037 · reescrito na análise de usabilidade de 2026-09-22 (antes: Academy/Library, sem Rotinas, Integrações nem acompanhamento).
 
 ## J1 — Rotina da manhã · T1 · PD-001 · PD-029
 
@@ -15,16 +15,17 @@ Início  (visão E-commerce | Marketing | Vendas | Demanda)
  └─ O que mudou (IA)          ──→ Perguntar à IA "o que mudou esta semana?"
 ```
 Pronto quando: em < 30 s sabe se está no ritmo e para onde ir. ✓
-Quebras: ⚠ U14 orçamento "acima do ritmo" sem achado correspondente (NEED DECISION).
+Resolvido: U14 — o orçamento "acima do ritmo" tem achado B1 no topo de Precisa de ação e a frase executiva cita o mais grave (PD-037).
+🔔 no header (PD-036): o que chegou desde a última visita — leitura da rotina da manhã, achado novo, relatório pronto.
 
 ## J2 — Detectar → entender → decidir → verificar · T2 T3 T4 T5 · PD-004 · PD-008 · PD-016 · PD-031 · PD-034
 
 ```
-Início › Precisa de ação  |  Achados  |  rail da campanha/produto  |  leitura de rotina
+Início › Precisa de ação  |  Achados  |  rail da campanha/produto  |  leitura de rotina  |  🔔 achado novo
  ↓
 Achado      DETECÇÃO (regra · valor vs limite) → EVIDÊNCIA (dado · interpretação · hipótese) → RECOMENDAÇÃO
  ↓ uma primária por achado
- ├─ regra de custo ──→ Prévia (valor digitado → investimento exato + efeito estimado) ──┐
+ ├─ regra de custo ──→ Prévia (valor digitado → investimento exato + fechamento do mês + efeito estimado) ──┐
  ├─ hipótese de página/criativo ──→ Agente (com o achado de origem) → "Levar ao achado" ─┤
  └─ Investigar ──→ Explorer / Produto (funil vs período anterior)                        │
                                                                                           ↓
@@ -94,12 +95,12 @@ Pronto quando: o relatório de uma campanha fala só dela e mostra o que foi dec
 ```
 Rotinas › Nova rotina  (instrução · quem executa · frequência · entrega)
  ↓ na frequência  |  Executar agora
-Histórico  → Abrir → leitura entregue (mesmo motor do Perguntar à IA: dado · interpretação · fontes)
+Histórico · 🔔  → Abrir → leitura entregue (mesmo motor do Perguntar à IA: dado · interpretação · fontes)
  ↓
 Achado citado · Explorer ("abrir no Explorador")
 ```
 Pronto quando: a entrega pode ser aberta e lida. ✓ (U10)
-Aberto: entrega "Notificação no aplicativo" sem lugar no aplicativo (⚠ U11, NEED DECISION).
+Entrega "Notificação no aplicativo" acende o 🔔 e leva direto à leitura (`/routines?leitura=` · PD-036).
 
 ## J8 — Aprender e aplicar · T11 · PD-007 · PD-028
 
@@ -116,4 +117,5 @@ Aberto: a aula em si não existe nesta fase (U16).
 - Perguntar à IA é ação global; abre com o contexto e **a entidade** da tela (PD-002 · PD-012) e responde sobre ela.
 - Nada executa em plataforma externa: prévia → registro → acompanhamento (PD-031 · PD-034).
 - Detecção é regra; interpretação e recomendação são IA rotulada (PD-008 · PD-016).
-- A mesma fila de triagem alimenta Início, Achados, rails, Perguntar à IA e Relatórios.
+- A mesma fila de triagem alimenta Início, Achados, rails, Perguntar à IA, Relatórios e o 🔔; ordem = severidade × recência.
+- O que a pessoa faz fica guardado neste navegador; "Restaurar dados de exemplo" volta ao seed (PD-035).

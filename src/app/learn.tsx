@@ -2,11 +2,12 @@ import { useCallback, useMemo, useState, type ReactNode } from "react"
 
 import { LearnContext } from "@/app/learn-context"
 import { assets, courses } from "@/mocks/misc"
+import { usePersistentState } from "@/lib/persist"
 
 // Progresso e downloads — ver `learn-context.ts` para o contrato do valor.
 export function LearnProvider({ children }: { children: ReactNode }) {
-  const [progress, setProgress] = useState<Record<string, number>>({})
-  const [downloaded, setDownloaded] = useState<Record<string, boolean>>({})
+  const [progress, setProgress] = usePersistentState<Record<string, number>>("aprender:progresso", {})
+  const [downloaded, setDownloaded] = usePersistentState<Record<string, boolean>>("aprender:baixados", {})
   const [lastChange, setLastChange] = useState<string | null>(null)
 
   const doneOf = useCallback(
@@ -25,7 +26,7 @@ export function LearnProvider({ children }: { children: ReactNode }) {
         return { ...m, [id]: prox }
       })
     },
-    []
+    [setProgress]
   )
 
   const restart = useCallback((id: string) => {
@@ -33,7 +34,7 @@ export function LearnProvider({ children }: { children: ReactNode }) {
     if (!c) return
     setProgress((m) => ({ ...m, [id]: 0 }))
     setLastChange(`${c.title}: progresso zerado para refazer`)
-  }, [])
+  }, [setProgress])
 
   const downloadedOf = useCallback((id: string) => downloaded[id] ?? false, [downloaded])
   const downloadsOf = useCallback(
@@ -43,7 +44,7 @@ export function LearnProvider({ children }: { children: ReactNode }) {
   const markDownloaded = useCallback((id: string) => {
     setDownloaded((m) => ({ ...m, [id]: true }))
     setLastChange(`Material baixado: ${assets.find((a) => a.id === id)?.title ?? id}`)
-  }, [])
+  }, [setDownloaded])
 
   const clearLastChange = useCallback(() => setLastChange(null), [])
 

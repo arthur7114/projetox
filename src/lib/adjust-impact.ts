@@ -21,6 +21,8 @@ export type AdjustModel = {
   marginalRoas?: number
   /** Conversões por semana hoje — o que se perde ao pausar. */
   conversionsPerWeek?: number
+  /** Ritmo da conta no mês (B1 · PD-037): gasto até hoje, dias que faltam e orçamento — o fechamento é conta. */
+  month?: { spentToDate: number; daysLeft: number; budget: number }
 }
 
 export type ImpactEstimate = {
@@ -30,6 +32,8 @@ export type ImpactEstimate = {
   outcome: string
   /** `true` quando a proposta é igual ao estado atual. */
   unchanged: boolean
+  /** Fechamento do mês no valor proposto ("Mês fecha em R$ 58.500 · +30% sobre o orçamento"), quando há ritmo de mês. */
+  monthEnd?: string
 }
 
 const brl = (v: number) => `R$ ${Math.round(Math.abs(v)).toLocaleString("pt-BR")}`
@@ -63,7 +67,7 @@ export function estimateImpact(model: AdjustModel, proposedDaily: number, kind: 
 
   const deltaDaily = proposedDaily - model.currentDaily
   const semana = deltaDaily * 7
-  if (deltaDaily === 0) return { spend: "sem mudança", outcome: "", unchanged: true }
+  if (deltaDaily === 0) return { spend: "sem mudança", outcome: "", unchanged: true, monthEnd: monthEndOf(model, proposedDaily) }
 
   const variacao = deltaDaily / model.currentDaily
   let outcome = ""
@@ -76,5 +80,20 @@ export function estimateImpact(model: AdjustModel, proposedDaily: number, kind: 
     outcome = `${sign(receita)}${brl(receita)} de receita por semana`
   }
 
-  return { spend: `${sign(semana)}${brl(semana)} por semana`, outcome, unchanged: false }
+  return { spend: `${sign(semana)}${brl(semana)} por semana`, outcome, unchanged: false, monthEnd: monthEndOf(model, proposedDaily) }
+}
+
+/**
+ * Fechamento do mês se o valor proposto valer até o fim: gasto até hoje + proposta × dias que faltam.
+ * Aritmética, não projeção (PD-034): é o número que mostra se o ajuste resolve o estouro ou só o reduz.
+ */
+function monthEndOf(model: AdjustModel, proposedDaily: number): string | undefined {
+  const m = model.month
+  if (!m) return undefined
+  const fim = m.spentToDate + proposedDaily * m.daysLeft
+  const gap = Math.round((100 * fim) / m.budget - 100)
+  const cabe = Math.max(0, Math.floor((m.budget - m.spentToDate) / m.daysLeft))
+  return gap > 0
+    ? `Mês fecha em ${brl(fim)} · +${gap}% sobre o orçamento de ${brl(m.budget)} (cabem ${brl(cabe)}/dia)`
+    : `Mês fecha em ${brl(fim)} · dentro do orçamento de ${brl(m.budget)}`
 }

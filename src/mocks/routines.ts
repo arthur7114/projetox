@@ -38,7 +38,7 @@ export const routines: Routine[] = [
  * `result` é a leitura entregue (mesmo motor do Perguntar à IA). Execuções anteriores à sessão guardam
  * só o resumo, porque o protótipo não tem o dado de cada dia passado.
  */
-export type RoutineRun = { id: string; routineId: string; routineName?: string; when: string; note: string; result?: Answer }
+export type RoutineRun = { id: string; routineId: string; routineName?: string; when: string; note: string; result?: Answer; /** Entrega no momento da execução: "Notificação no aplicativo" acende o sino (PD-036). */ delivery?: RoutineDelivery }
 
 /**
  * O que a rotina pergunta, em termos que o motor de respostas entende. Uma rotina é uma instrução
@@ -62,11 +62,11 @@ export function routineReading(r: Pick<Routine, "prompt">, live: AskLive = seedL
 /** Uma linha do histórico a partir da leitura: a interpretação, que é o "porquê" da entrega. */
 export const noteOf = (a: Answer) => a.evidence.interpretacao ?? a.evidence.dado ?? "Leitura entregue"
 export const routineRuns: RoutineRun[] = [
-  { id: "rr1", routineId: "rt1", when: "21 Set · 07:30", note: "CPL da Prospecção | Coleção Primavera +21%; ROAS geral estável em 4,3x", result: routineReading(routines[0]) },
-  { id: "rr2", routineId: "rt1", when: "20 Set · 07:30", note: "Sem variação acima de 15%" },
-  { id: "rr3", routineId: "rt3", when: "18 Set · 18:00", note: "Vestido Midi Linho: CVR -40% no pagamento; hipótese: frete acima do esperado", result: routineReading(routines[2]) },
-  { id: "rr4", routineId: "rt2", when: "14 Set · 08:00", note: "Receita +9% na semana; CPL acima da meta em Precisa de ação" },
-  { id: "rr5", routineId: "rt4", when: "12 Set · 15:00", note: "Google Ads em 62% do orçamento: sem alerta" },
+  { id: "rr1", routineId: "rt1", delivery: "Notificação no aplicativo", when: "21 Set · 07:30", note: "CPL da Prospecção | Coleção Primavera +21%; ROAS geral estável em 4,3x", result: routineReading(routines[0]) },
+  { id: "rr2", routineId: "rt1", delivery: "Notificação no aplicativo", when: "20 Set · 07:30", note: "Sem variação acima de 15%" },
+  { id: "rr3", routineId: "rt3", delivery: "Salvo no espaço de trabalho", when: "18 Set · 18:00", note: "Vestido Midi Linho: CVR -40% no pagamento; hipótese: frete acima do esperado", result: routineReading(routines[2]) },
+  { id: "rr4", routineId: "rt2", delivery: "E-mail", when: "14 Set · 08:00", note: "Receita +9% na semana; CPL acima da meta em Precisa de ação" },
+  { id: "rr5", routineId: "rt4", delivery: "Notificação no aplicativo", when: "12 Set · 15:00", note: "Meta Ads passou de 90% do previsto: R$ 15.200 de R$ 9.000 no mês. Rotina pausada depois do aviso." },
 ]
 
 /** Próxima ocorrência de uma agenda sabendo que hoje é 21 Set (segunda), 07:45. */

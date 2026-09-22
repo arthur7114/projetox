@@ -96,6 +96,19 @@ export const items: IntelligenceItem[] = [
     history: [{ at: "14 Set", text: "Detectado (C2)" }], occurrences30d: 1,
   },
   {
+    // B1 (PD-037): gasto projetado do mês acima do orçamento. R$ 42.000 em 19 de 30 dias → R$ 66.300
+    // no ritmo atual, +47% sobre R$ 45.000; alta a partir de 25%. Quem puxa é Meta Ads: R$ 24.000 gastos
+    // contra R$ 9.000 previstos no mês (Metas). O Início dizia "acima do ritmo" sem nenhum achado.
+    id: "mock-budget-pacing", type: "alert", group: "action", severity: "high", title: "Investimento projetado 47% acima do orçamento",
+    entity: { kind: "account", name: "Orçamento de mídia", to: "/performance" }, source: "Meta Ads · Google Ads", domain: "Mídia", since: "2d", detectedAt: "17 Set", status: "open",
+    summary: "R$ 42.000 gastos no dia 19 de 30 · o mês fecha em R$ 66.300 no ritmo atual",
+    detection: { ruleId: "B1", rule: "Ritmo de gasto acima do previsto — gasto projetado do mês acima do orçamento em ≥ 10%", metric: "Investimento projetado", current: "R$ 66.300", reference: "orçamento do mês R$ 45.000 · R$ 42.000 gastos até 19 Set", window: "mês até 19 Set", account: "Norte Meta · 1123 · Norte Google · 884-221", series: series(58_000, 8_300, 8), threshold: 49_500, goal: 45_000 },
+    evidence: { dado: "Gasto R$ 42.000 até 19 Set (63% do mês) · projeção R$ 66.300 · orçamento R$ 45.000 · Meta Ads R$ 24.000 de R$ 9.000 previstos · Google Ads R$ 18.000 de R$ 36.000", interpretacao: "O excesso vem da Meta Ads, que já gastou 2,7 vezes o previsto para o mês inteiro; o Google está abaixo do próprio ritmo. Para fechar em R$ 45.000 restam R$ 3.000 para 11 dias.", hipotese: "Os orçamentos diários das campanhas da Meta não foram ajustados ao plano do mês: sem teto na conta, a plataforma gasta o que cada campanha permite." },
+    recommendation: { text: "Decidir hoje entre rever o orçamento do mês ou reduzir o investimento diário da Meta Ads; se o plano valer, mover para o Google só o que ele rende acima da meta.", basis: "DADO · R$ 42.000 gastos em 19 de 30 dias; Meta Ads em 267% do previsto" },
+    actions: { investigateTo: "/performance", agent: { label: "Agente: Plano de mídia", capability: "media-plan", goal: "ROAS 4,0x" }, adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 2.210/dia (ritmo da conta)", proposed: "R$ 1.500/dia", model: { currentDaily: 2_210, marginalRoas: 3.5, month: { spentToDate: 42_000, daysLeft: 11, budget: 45_000 } } } },
+    history: [{ at: "17 Set", text: "Detectado (B1)" }, { at: "12 Set", text: "Rotina \"Alerta de orçamento\" avisou: Meta Ads passou de 90% do previsto · rotina pausada em seguida" }], occurrences30d: 1,
+  },
+  {
     id: "mock-budget-campaign-x", type: "insight", group: "know", severity: "info", title: "Orçamento diário atingido em 6 dos últimos 7",
     entity: { kind: "campaign", name: "Prospecção | Coleção Primavera", to: "/performance/campaigns/campaign-x" }, source: "Meta Ads", domain: "Mídia", since: "7d", detectedAt: "13 Set", status: "open",
     summary: "Gasto médio R$ 498/dia contra orçamento de R$ 500",
@@ -125,12 +138,14 @@ export const items: IntelligenceItem[] = [
     history: [{ at: "15 Set", text: "Detectado (C5)" }], occurrences30d: 1,
   },
   {
+    // B2 recalibrado (PD-037): "62% do orçamento" no dia 19 de 30 era estar no ritmo — não passava na própria
+    // regra. Plano do Google no mês = R$ 36.000 (Metas); esperado até 19 Set = R$ 22.800; gasto R$ 18.000 = 79%.
     id: "mock-google-budget", type: "opportunity", group: "opportunity", severity: "opportunity", title: "Orçamento ocioso em Google Ads",
     entity: { kind: "account", name: "Google Ads", to: "/performance" }, source: "Google Ads", domain: "Mídia", since: "7d", detectedAt: "12 Set", status: "open",
-    summary: "62% do orçamento previsto utilizado · ROAS 5,1x",
-    detection: { ruleId: "B2", rule: "Ritmo de gasto abaixo do esperado — gasto < 80% do previsto com ROAS ≥ meta", metric: "Ritmo de gasto", current: "62%", reference: "esperado ≥ 80% · ROAS 5,1x vs meta 4,0x", window: "mês até 19 Set", account: "Norte Google · 884-221", series: series(70, -8, 7), threshold: 80 },
-    evidence: { dado: "Investimento R$ 18.000 de R$ 29.000 previstos · ROAS 5,1x", interpretacao: "Há espaço para investir mais com retorno acima da meta." },
-    recommendation: { text: "Aumentar o orçamento da Busca | Marca e Genérico em 20% e acompanhar o ROAS por 7 dias.", basis: "DADO · ROAS acima da meta com orçamento subutilizado" },
+    summary: "79% do ritmo previsto · ROAS 5,1x",
+    detection: { ruleId: "B2", rule: "Ritmo de gasto abaixo do esperado — gasto < 80% do previsto para a data, com ROAS ≥ meta", metric: "Ritmo de gasto", current: "79%", reference: "esperado ≥ 80% · R$ 18.000 de R$ 22.800 previstos até 19 Set · ROAS 5,1x vs meta 4,0x", window: "mês até 19 Set", account: "Norte Google · 884-221", series: series(85, -6, 7), threshold: 80 },
+    evidence: { dado: "Investimento R$ 18.000 de R$ 22.800 previstos até 19 Set (plano do mês R$ 36.000) · ROAS 5,1x", interpretacao: "O Google rende acima da meta e está abaixo do próprio plano, enquanto a conta inteira passa do orçamento puxada pela Meta Ads." },
+    recommendation: { text: "Mover verba da Meta Ads para a Busca | Marca e Genérico (ROAS 5,1x) em vez de aumentar o total da conta, e acompanhar o ROAS por 7 dias.", basis: "DADO · Google em 79% do ritmo com ROAS 5,1x; conta 47% acima do orçamento" },
     actions: { investigateTo: "/performance", adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 400/dia (Busca | Marca e Genérico)", proposed: "R$ 480/dia", model: { currentDaily: 400, marginalRoas: 5.0 } } },
     history: [{ at: "12 Set", text: "Detectado (B2)" }], occurrences30d: 1,
   },
@@ -156,4 +171,14 @@ export const GROUP_LABEL: Record<Group, string> = { action: "Precisa de ação",
 export const TYPE_LABEL: Record<ItemType, string> = { alert: "alerta", insight: "achado", opportunity: "oportunidade" }
 
 /** Plataforma em que a mudança teria de ser feita: achados de e-commerce vêm da loja (Shopify). */
-export const platformOf = (source: string) => (source === "E-commerce" ? "Shopify" : source)
+export const platformOf = (source: string) => (source === "E-commerce" ? "Shopify" : source.replace(" · ", " e "))
+
+const MES: Record<string, number> = { Jan: 1, Fev: 2, Mar: 3, Abr: 4, Mai: 5, Jun: 6, Jul: 7, Ago: 8, Set: 9, Out: 10, Nov: 11, Dez: 12 }
+/** "17 Set" → 917: ordena datas curtas do seed. */
+export const dayValue = (d: string) => {
+  const m = d.match(/(\d{1,2}) (\w{3})/)
+  return m ? (MES[m[2]] ?? 0) * 100 + Number(m[1]) : 0
+}
+const SEVERITY_ORDER: Record<Severity, number> = { high: 0, medium: 1, info: 2, opportunity: 3 }
+/** Prioridade da fila (detection-rules.md › Convenções): severidade, depois o mais recente. */
+export const byPriority = (a: IntelligenceItem, b: IntelligenceItem) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || dayValue(b.detectedAt) - dayValue(a.detectedAt)

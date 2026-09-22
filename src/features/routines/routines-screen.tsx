@@ -60,7 +60,19 @@ export function RoutinesScreen() {
   const [errors, setErrors] = useState<Errors>({})
   const [draft, setDraft] = useState<Draft>(EMPTY)
   // Execução aberta: a leitura que a rotina entregou (antes o histórico era uma linha e não abria).
-  const [aberta, setAberta] = useState<RoutineRun | null>(null)
+  // Vive na URL (`?leitura=`): o sino do header (PD-036) leva direto a ela, mesmo com a tela já aberta.
+  const leitura = params.get("leitura")
+  const aberta = leitura ? (runs.find((x) => x.id === leitura) ?? null) : null
+  const setAberta = (run: RoutineRun | null) =>
+    setParams(
+      (prev) => {
+        const p = new URLSearchParams(prev)
+        if (run) p.set("leitura", run.id)
+        else p.delete("leitura")
+        return p
+      },
+      { replace: true }
+    )
   const live = useAskLive()
   // Fechar o diálogo devolve o foco a quem o abriu; o Base UI o deixava no <body> (critique 13).
   const returnFocus = useRef<HTMLElement | null>(null)

@@ -856,6 +856,79 @@ src/lib/adjust-impact.ts (novo) · mocks/intelligence.ts (`adjust.model` substit
 
 ---
 
+## PD-035 — O protótipo guarda a sessão no navegador; "Restaurar dados de exemplo" volta ao seed
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+guarda     triagem (status · registros · acompanhamento · decisões) · metas e regras · relatórios, execuções e agendas
+           rotinas e execuções · execuções de agentes · integrações · preferências de notificação · notificações lidas
+           conversas do Perguntar à IA · progresso de Aprender
+não guarda notas de confirmação ("Desfazer"), seleção do header (Período · Comparação), painel aberto
+onde      localStorage deste navegador, prefixo `growthco:v1:` (`src/lib/persist.ts`); sem backend, sem compartilhar
+restaurar Configurações › Espaço de trabalho › "Restaurar dados de exemplo" (confirmação, sem desfazer) → Início com o seed
+```
+A versão do prefixo muda quando o formato do seed mudar, para um estado antigo não ler um seed novo pela metade. Preferência de interface que já era guardada (visão do Início) fica fora do restaurar.
+
+Why:
+Q25 A (decisão do usuário, 2026-09-22). Recarregar a página apagava decisões, metas, relatórios, rotinas e conversas sem aviso: numa sessão de validação, um F5 desfazia o teste (usability-review U15). O restaurar existe para a próxima pessoa começar do exemplo limpo.
+
+Impacts:
+`src/lib/persist.ts` (novo) · todos os providers de `src/app` · ask-panel.tsx (conversas) · settings-screen.tsx · open-questions.md (Q25 fechada) · usability-review.md (U15) · screen-contracts.md (05 · 12) · PRODUCT.md · CLAUDE.md · PD-021 (a persistência do protótipo sai de "não decidido"; backend e state global seguem abertos)
+
+---
+
+## PD-036 — Notificações no aplicativo: sino no header
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+Header de toda tela   [Empresa ▾] [Período ▾] [Comparação ▾] … [🔔 N] [Perguntar à IA]      o sino nunca sai, como o Ask
+Chega ao sino         achado (Alertas de alta severidade · Achados e oportunidades — preferências "no aplicativo")
+                      leitura de rotina com entrega "Notificação no aplicativo"
+                      relatório pronto com formato "No aplicativo" (preferência Relatórios prontos)
+                      integração com erro ou autorização expirada (preferência Erro de sincronização)
+Leva a                achado → detalhe · leitura → /routines?leitura= · relatório → /reports?execucao= · integração → Integrações
+Lida                  ao abrir o item ou "Marcar todas como lidas"; guardado no navegador (PD-035)
+```
+Não é um estado novo do produto: é uma leitura do que já existe. Executar uma rotina de entrega no aplicativo ou gerar um relatório no aplicativo acende o sino na hora. E-mail segue com o backend.
+
+Why:
+Q26 A (decisão do usuário, 2026-09-22). Rotinas entregavam "Notificação no aplicativo", Configurações ligava e desligava "no aplicativo" e o v1-scope tem alertas in-app — e não havia lugar que recebesse (usability-review U11). Com o sino, as preferências de Configurações passam a ter efeito observável.
+
+Impacts:
+`app/notifications.tsx` · `notifications-context.ts` · `use-notifications.ts` · `shell/notifications-menu.tsx` · app-header.tsx · routines-screen.tsx (`?leitura=`) · reports-screen.tsx (`?execucao=`) · settings-screen.tsx · information-architecture.md (contexto global · header) · screen-contracts.md (convenção do header · SCREEN 15 · 12 · 13 · 08) · DESIGN.md (Header) · v1-scope.md (alertas in-app) · open-questions.md (Q26 fechada) · usability-review.md (U11)
+
+---
+
+## PD-037 — Orçamento do seed: o estouro da conta é a história
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+Plano do mês (Metas)   Empresa R$ 45.000 · Meta Ads R$ 9.000 · Google Ads R$ 36.000     metas novas por plataforma
+Gasto até 19 Set       R$ 42.000 · Meta Ads R$ 24.000 (267% do previsto) · Google Ads R$ 18.000
+B1 (novo, alta)        "Investimento projetado 47% acima do orçamento" · projeção R$ 66.300 · restam R$ 3.000 para 11 dias
+B2 (recalibrado)       Google Ads em 79% do ritmo previsto (R$ 18.000 de R$ 22.800 até 19 Set) · ROAS 5,1x → oportunidade
+                       recomendação: mover verba da Meta para a Busca, não aumentar o total
+Rotina "Alerta de orçamento"  avisou em 12 Set (Meta passou de 90% do previsto) e foi pausada depois
+```
+A prévia do ajuste de ritmo mostra o **fechamento do mês** no valor digitado (aritmética: gasto até hoje + proposta × dias restantes), além de investimento e efeito (PD-034). A frase executiva do Início cita o item mais grave da fila, e a fila passa a seguir severidade × recência (Convenções das regras de detecção, já escritas assim), o que põe o B1 no topo.
+
+Why:
+Q27 A (decisão do usuário, 2026-09-22). O Início mostrava "Investimento acima do ritmo" sem achado nenhum, e a oportunidade B2 ("62% do orçamento" no dia 19 de 30) não passava na própria regra — um gestor de mídia percebe (usability-review U14).
+
+Impacts:
+mocks/intelligence.ts (B1 · B2 · `byPriority`) · mocks/misc.ts (g9 · g10) · mocks/seed.ts (O que mudou · frase executiva) · mocks/routines.ts (Alerta de orçamento) · lib/adjust-impact.ts (fechamento do mês) · action-preview.tsx · triage.tsx (ordem) · detection-block.tsx · screen-contracts.md (01 · 04 · 04.1 · 07) · journeys.md (J1 · J2) · usability-review.md (U14) · open-questions.md (Q27 fechada) · detection-rules.md (no change)
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

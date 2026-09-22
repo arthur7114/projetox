@@ -1,0 +1,35 @@
+import { createContext } from "react"
+
+import type { Severity } from "@/mocks/intelligence"
+
+// Notificações no aplicativo (PD-036): o que chega ao sino do header. Não é um estado novo do produto,
+// é uma leitura dos que já existem — achados (pelas preferências de Configurações), leituras de rotina
+// entregues no aplicativo, relatórios prontos e erro de conexão. Só "lida" é guardado (PD-035).
+
+export type NotificationKind = "achado" | "rotina" | "relatorio" | "conexao"
+
+export type AppNotification = {
+  /** `achado:<id>` · `rotina:<execução>` · `relatorio:<execução>` · `conexao:<fonte>:<status>` */
+  id: string
+  kind: NotificationKind
+  /** Rótulo curto acima do título ("Achado · alta · decidido", "Rotina", "Relatório pronto"). */
+  label: string
+  title: string
+  detail: string
+  /** Como a data aparece ("hoje, 07:30" · "ontem, 07:30" · "17 Set" · "agora"). */
+  when: string
+  /** Chave de ordenação (mais recente primeiro). */
+  sort: number
+  to: string
+  unread: boolean
+  severity?: Severity
+}
+
+export type NotificationsValue = {
+  items: AppNotification[]
+  unread: number
+  markRead: (id: string) => void
+  markAllRead: () => void
+}
+
+export const NotificationsContext = createContext<NotificationsValue | null>(null)

@@ -5,6 +5,7 @@ import { useAskContext } from "@/components/shell/ask-context"
 import { AskThread, ContextChips } from "@/components/shell/ask-thread"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { usePersistentState } from "@/lib/persist"
 import { cn } from "@/lib/utils"
 import { savedThreads, type Message, type Thread } from "@/mocks/ask"
 
@@ -13,9 +14,9 @@ export function AskPanel({ company, period }: { company: string; period: string 
   const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen } = useAskContext()
   const [messages, setMessages] = useState<Message[]>([])
   const [activeThread, setActiveThread] = useState<string | null>(null)
-  // Conversas da empresa (contrato 05: threads salvas por company). Antes só as três do seed
-  // apareciam na lista; o que se perguntava na sessão sumia ao começar outra conversa.
-  const [threads, setThreads] = useState<Thread[]>(savedThreads)
+  // Conversas da empresa (contrato 05: threads salvas por company), guardadas no navegador (PD-035).
+  // Antes só as três do seed apareciam na lista; o que se perguntava sumia ao começar outra conversa.
+  const [threads, setThreads] = usePersistentState<Thread[]>("perguntar:conversas", savedThreads)
   // A resposta chega depois do status operacional, pelo callback capturado na pergunta: a conversa
   // em curso precisa de uma referência estável, senão a resposta criaria uma segunda conversa.
   const activeRef = useRef<string | null>(null)

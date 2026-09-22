@@ -71,6 +71,6 @@ export function HomeScreen() {
   // elas não podem afirmar o que não medem (critique 2ª rodada · 2026-09-22).
   const fontesFora = [...new Set(view.cards.concat(view.hero.kpi).flatMap((id) => KPI_SOURCES[id] ?? []))]
   const semFonte = missingSources(connections, fontesFora)
-  const d: HomeData = { view, kpis, attention, decided, opportunities, changes, trend: { points: trend.points }, dataUntil: period.dataUntil, summary: semFonte.length > 0 ? `${semFonte.map((c) => c.name).join(" e ")} ${semFonte.length === 1 ? "desconectada" : "desconectadas"}: parte desta visão está sem dado novo desde ${period.dataUntil}. ${attention.total} ${attention.total === 1 ? "ponto precisa" : "pontos precisam"} de atenção.` : summaryFor(view.id, attention.total) }
+  const d: HomeData = { view, kpis, attention, decided, opportunities, changes, trend: { points: trend.points }, dataUntil: period.dataUntil, summary: semFonte.length > 0 ? `${semFonte.map((c) => c.name).join(" e ")} ${semFonte.length === 1 ? "desconectada" : "desconectadas"}: parte desta visão está sem dado novo desde ${period.dataUntil}. ${attention.total} ${attention.total === 1 ? "ponto precisa" : "pontos precisam"} de atenção.` : summaryFor(view.id, attention.total, ordenados[0]?.title) }
   return <HomeDashboard d={d} onViewChange={setView} />
 }

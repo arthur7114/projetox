@@ -108,7 +108,24 @@ export function ReportsScreen() {
     closeSetup()
   }
 
-  const blocks = view ? buildReport(view.report, { items: allItems, statusOf, decisionOf }) : []
+  // Execução pedida pela URL (`?execucao=`, vinda do sino · PD-036) tem precedência sobre a aberta à mão.
+  const execucao = params.get("execucao")
+  const runDaUrl = execucao ? runs.find((x) => x.id === execucao) : undefined
+  const reportDaUrl = runDaUrl ? reports.find((x) => x.id === runDaUrl.reportId) : undefined
+  const shown = runDaUrl && reportDaUrl ? { report: reportDaUrl, run: runDaUrl } : view
+  const closeView = () => {
+    setView(null)
+    if (execucao)
+      setParams(
+        (prev) => {
+          const p = new URLSearchParams(prev)
+          p.delete("execucao")
+          return p
+        },
+        { replace: true }
+      )
+  }
+  const blocks = shown ? buildReport(shown.report, { items: allItems, statusOf, decisionOf }) : []
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -327,16 +344,16 @@ export function ReportsScreen() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!view} onOpenChange={(v) => { if (!v) setView(null) }}>
+      <Dialog open={!!shown} onOpenChange={(v) => { if (!v) closeView() }}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>{view?.report.name}</DialogTitle>
+            <DialogTitle>{shown?.report.name}</DialogTitle>
             <DialogDescription>
-              {entityLabel(view?.report.entity) ?? view?.report.scope} · {view?.run ? `execução de ${view.run.when}` : `prévia com dados até ${period.dataUntil}`} · {view?.run?.format ?? view?.report.format}
+              {entityLabel(shown?.report.entity) ?? shown?.report.scope} · {shown?.run ? `execução de ${shown.run.when}` : `prévia com dados até ${period.dataUntil}`} · {shown?.run?.format ?? shown?.report.format}
             </DialogDescription>
           </DialogHeader>
           <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto text-sm" data-slot="report-view">
-            {view?.run && <p className="text-xs text-muted-foreground">{view.run.note}</p>}
+            {shown?.run && <p className="text-xs text-muted-foreground">{shown.run.note}</p>}
             {blocks.map((b) => (
               <section key={b.title} className="flex flex-col gap-1.5">
                 <h3 className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{b.title}</h3>
@@ -376,7 +393,7 @@ export function ReportsScreen() {
           <DialogFooter className="items-center">
             {/* Distribuição depende de backend: o rótulo não promete o que a fase não entrega. */}
             <span className="mr-auto text-xs text-muted-foreground">Envio por e-mail e PDF entram com o backend.</span>
-            <Button onClick={() => setView(null)}>Fechar</Button>
+            <Button onClick={closeView}>Fechar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

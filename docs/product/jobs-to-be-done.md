@@ -15,11 +15,11 @@ A  Agência · multiempresa   secundária · troca de empresa, relatório por cl
 
 | # | Job | Persona | Pronto quando | Onde | Hoje |
 |---|---|---|---|---|---|
-| T1 | **Saber como estou.** Quando abro o produto de manhã, quero saber em segundos se estou no ritmo das metas e o que mudou, para decidir onde pôr a atenção. | G · D | responde em < 30 s sem clicar; número e status batem com Metas | Início (visões) | ✓ |
-| T2 | **Saber o que precisa de mim.** Quando algo sai do esperado, quero ser avisado com a evidência, para agir antes que custe dinheiro. | G | o aviso chega sem eu procurar e diz regra · número · fonte | Início › Precisa de ação · Achados · Rotinas | ⚠ sem central no aplicativo (U11) |
+| T1 | **Saber como estou.** Quando abro o produto de manhã, quero saber em segundos se estou no ritmo das metas e o que mudou, para decidir onde pôr a atenção. | G · D | responde em < 30 s sem clicar; número e status batem com Metas e com os achados | Início (visões) | ✓ (U14 · PD-037) |
+| T2 | **Saber o que precisa de mim.** Quando algo sai do esperado, quero ser avisado com a evidência, para agir antes que custe dinheiro. | G | o aviso chega sem eu procurar e diz regra · número · fonte | Início › Precisa de ação · Achados · Rotinas · 🔔 | ✓ (U11 · PD-036) |
 | T3 | **Entender por quê.** Quando uma métrica mexe, quero achar onde (campanha · conjunto · produto · etapa do funil) e uma explicação provável, para escolher a correção certa. | G | da detecção ao nível que explica em ≤ 3 cliques; a IA fala da entidade que estou vendo | Achado · Explorers · detalhes · Perguntar à IA | ✓ (U1 · U8 resolvidos) |
 | T4 | **Decidir com segurança.** Quando sei o que mudar, quero ver o impacto antes e deixar registrado, para não errar caro e poder justificar. | G | prévia calculada do valor digitado; decisão com texto, data e critério | Achado › prévia · Registrar decisão | ✓ (U4) |
-| T5 | **Saber se funcionou.** Depois de decidir, quero saber o que vai contar como sucesso e quando, para manter, rever ou escalar. | G · D | cada decisão mostra critério e data até ser resolvida | Em acompanhamento (Início · Achados · Achado) | ✓ critério · ⚠ a data não chega no protótipo |
+| T5 | **Saber se funcionou.** Depois de decidir, quero saber o que vai contar como sucesso e quando, para manter, rever ou escalar. | G · D | cada decisão mostra critério e data até ser resolvida | Em acompanhamento (Início · Achados · Achado) | ✓ critério · guardado no navegador (PD-035) · ⚠ a data não chega no protótipo |
 | T6 | **Produzir o que falta.** Quando a correção pede um artefato (criativo · texto · análise de página · UTM), quero que saia com meus dados, para não começar do zero. | G | o agente abre com a entidade e o motivo; o resultado volta ao achado | Agentes · execução | ✓ (U6) |
 | T7 | **Prestar contas.** Quando preciso reportar, quero um relatório com números, o que mudou e o que decidimos, para não montar slide. | G · D · A | cita a fila real e as decisões; sai no escopo de onde nasceu | Relatórios | ✓ (U12 · U13) · envio/PDF com o backend |
 | T8 | **Delegar a vigilância.** Quero que a IA leia os dados numa frequência e me entregue a leitura, para não depender de lembrar de perguntar. | G · D | a entrega abre e diz o que leu, em que fonte e período | Rotinas | ✓ (U10) |
@@ -34,7 +34,7 @@ A  Agência · multiempresa   secundária · troca de empresa, relatório por cl
 Controle        "nada muda na plataforma sem eu saber"       → prévia honesta · registro sem execução (PD-031 · PD-034)
 Não ser enganado "a IA não inventa, e diz quando é hipótese"  → DADO · INTERPRETAÇÃO · HIPÓTESE (PD-016) · resposta da entidade certa
 Parecer competente "chego na reunião com o que decidimos"    → relatório com decisões e próximas ações
-Tranquilidade    "o que eu decidi não se perde"               → Em acompanhamento · ⚠ recarregar a página apaga (U15)
+Tranquilidade    "o que eu decidi não se perde"               → Em acompanhamento · guardado no navegador (PD-035)
 ```
 
 ## Job → jornada → telas

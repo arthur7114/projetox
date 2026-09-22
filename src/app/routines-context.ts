@@ -5,7 +5,7 @@ import type { Routine, RoutineRun } from "@/mocks/routines"
 
 // Rotinas (PD-027) e execuções. Vive acima das rotas: criar, editar, pausar e executar precisam
 // sobreviver à navegação — antes o estado era local da tela (critique 13 · 2026-09-22).
-// Fase de mockup: memória da sessão, sem persistência (PD-021).
+// Fase de mockup: persistido neste navegador (PD-035 · `lib/persist.ts`), sem backend.
 
 export type RoutinesValue = {
   routines: Routine[]
