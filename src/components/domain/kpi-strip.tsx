@@ -1,6 +1,7 @@
 import { Link } from "react-router"
 
 import { KpiCell, type GoalStatus, type KpiTone } from "@/components/domain/kpi-cell"
+import { useComparison } from "@/components/shell/use-comparison"
 
 export type KpiItem = {
   id: string
@@ -18,11 +19,16 @@ export type KpiItem = {
 export function KpiStrip({
   items,
   note,
+  /** `false` esconde "definir meta" (faixas onde a meta não é da entidade). */
+  goalsTo = "/goals?nova=1",
 }: {
   items: KpiItem[]
   /** Linha única sob a faixa (ex.: "sem metas próprias desta campanha"). */
   note?: { text: string; link?: { label: string; to: string } }
+  goalsTo?: string | false
 }) {
+  // "sem comparação" no header esconde o Δ aqui também (PD-033).
+  const { comparando } = useComparison()
   return (
     <section aria-label="Indicadores" className="@container">
       <div
@@ -34,11 +40,11 @@ export function KpiStrip({
             key={k.id}
             label={k.label}
             value={k.value}
-            delta={k.delta}
+            delta={comparando ? k.delta : ""}
             deltaTone={k.deltaTone}
             goal={k.goal}
             to={k.to}
-            goalsTo={false}
+            goalsTo={goalsTo === false ? false : `${goalsTo}${goalsTo.includes("?") ? "&" : "?"}metrica=${encodeURIComponent(k.label)}`}
             hideEmptyGoal={Boolean(note)}
           />
         ))}

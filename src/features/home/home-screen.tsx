@@ -1,9 +1,11 @@
 import { useEffect } from "react"
 import { useSearchParams } from "react-router"
 
+import { useConnections } from "@/app/use-connections"
 import { useTriage } from "@/app/use-triage"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { HomeDashboard } from "@/features/home/components/home-dashboard"
+import { KPI_SOURCES, missingSources } from "@/lib/sources"
 import { DEFAULT_VIEW, HOME_VIEWS, isHomeViewId, type HomeData, type HomeViewId } from "@/features/home/home-data"
 import { changes, kpis, period, summaryFor, toAttentionItem, toOpportunity, trend } from "@/mocks/seed"
 
@@ -24,6 +26,7 @@ function lembrada(): HomeViewId {
 // meta; "Precisa de ação", "Oportunidades" e "O que mudou" são os mesmos em todas — a triagem é uma só.
 export function HomeScreen() {
   const { openItems, decidedItems, followUpOf } = useTriage()
+  const { connections } = useConnections()
   const [params, setParams] = useSearchParams()
   const fromUrl = params.get("visao")
   const viewId: HomeViewId = isHomeViewId(fromUrl) ? fromUrl : lembrada()
@@ -64,6 +67,10 @@ export function HomeScreen() {
   useAskScreenContext("Visão geral", [`Visão: ${view.label}`, ...kpiContext, ...attention.items.map((i) => `Atenção: ${i.title} · ${i.entity}`)])
 
   const decided = decidedItems.map((i) => ({ id: i.id, title: i.title, entity: i.entity.name, followUp: followUpOf(i.id), to: `/intelligence/${i.id}` }))
-  const d: HomeData = { view, kpis, attention, decided, opportunities, changes, trend: { points: trend.points }, dataUntil: period.dataUntil, summary: summaryFor(view.id, attention.total) }
+  // A frase executiva e "O que mudou" leem os mesmos agregados dos cartões: com a fonte fora do ar
+  // elas não podem afirmar o que não medem (critique 2ª rodada · 2026-09-22).
+  const fontesFora = [...new Set(view.cards.concat(view.hero.kpi).flatMap((id) => KPI_SOURCES[id] ?? []))]
+  const semFonte = missingSources(connections, fontesFora)
+  const d: HomeData = { view, kpis, attention, decided, opportunities, changes, trend: { points: trend.points }, dataUntil: period.dataUntil, summary: semFonte.length > 0 ? `${semFonte.map((c) => c.name).join(" e ")} ${semFonte.length === 1 ? "desconectada" : "desconectadas"}: parte desta visão está sem dado novo desde ${period.dataUntil}. ${attention.total} ${attention.total === 1 ? "ponto precisa" : "pontos precisam"} de atenção.` : summaryFor(view.id, attention.total) }
   return <HomeDashboard d={d} onViewChange={setView} />
 }

@@ -38,7 +38,7 @@ export function InsightDetailScreen() {
   const mudou = !!lastChange && !!item && lastChange.id === item.id
   const [preview, setPreview] = useState(false)
 
-  useAskScreenContext("Inteligência", item ? [`Achado: ${item.title}`, `Entidade: ${item.entity.name} · ${item.source}`, `Detecção: ${item.detection.metric} ${item.detection.current} vs ${item.detection.reference}`, `Evidência: ${item.evidence.dado}`] : ["Achado: não encontrado"])
+  useAskScreenContext("Achados", item ? [`Achado: ${item.title}`, `Entidade: ${item.entity.name} · ${item.source}`, `Detecção: ${item.detection.metric} ${item.detection.current} vs ${item.detection.reference}`, `Evidência: ${item.evidence.dado}`] : ["Achado: não encontrado"])
 
   if (!item) {
     return (
@@ -75,7 +75,7 @@ export function InsightDetailScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Link to="/intelligence" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">Inteligência</Link>
+          <Link to="/intelligence" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">Achados</Link>
           <ChevronRight aria-hidden className="size-3" />
           <span aria-current="page" className="text-foreground">{item.title}</span>
         </nav>

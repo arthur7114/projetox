@@ -3,6 +3,7 @@ import { NavLink } from "react-router"
 
 import { ExplorerControl, ExplorerSubNav, ExplorerSubNavPending, ExplorerToolbarShell } from "@/components/domain/explorer-controls"
 import { PeriodGap } from "@/components/domain/period-gap"
+import { useComparison } from "@/components/shell/use-comparison"
 import { SourceGap } from "@/components/domain/source-gap"
 import { SUBNAV_ACTIVE } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -59,6 +60,7 @@ const toggle = <T,>(l: T[], v: T) => (l.includes(v) ? l.filter((x) => x !== v) :
 // Performance, com métricas de loja. Controles, faixa de KPI, chart e tabela vêm dos componentes
 // compartilhados — as duas telas ensinam a mesma gramática.
 export function CommerceScreen() {
+  const { comparando, label: comparisonLabel } = useComparison()
   const [s, setS] = useState<State>(() => apply("visao-geral"))
   const change = (patch: Partial<State>) =>
     setS((cur) => {
@@ -200,7 +202,7 @@ export function CommerceScreen() {
         </>
       )}
       <p className="text-xs text-muted-foreground">
-        {period.comparison} · fonte: {store.connections.join(" · ")}
+        {comparando ? `${comparisonLabel} · ` : ""}fonte: {store.connections.join(" · ")}
       </p>
     </div>
   )

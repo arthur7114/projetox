@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router"
 import { useReports } from "@/app/use-reports"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { Panel } from "@/components/domain/panel"
+import { PeriodGap } from "@/components/domain/period-gap"
 import { RowActions } from "@/components/domain/row-actions"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -115,7 +116,9 @@ export function ReportsScreen() {
         </Button>
       </header>
 
-      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} />
+      <PeriodGap />
+
+      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novoRef} />
 
       <Panel title={`Agendados · ${reports.length}`} titleId="agendados" meta="a agenda pausada não gera nem envia">
         <ul className="divide-y divide-border/70">

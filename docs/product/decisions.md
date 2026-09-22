@@ -755,6 +755,8 @@ Metas         coluna Fonte: "Shopify · desconectada desde 19 Set · conectar"; 
 ```
 Mapa KPI → fontes em `src/lib/sources.ts`; componente `SourceGap`; nada renderiza com as fontes ativas.
 
+Ampliação 2026-09-22 (critique 2ª rodada): a **frase executiva** do Início e o bloco **"O que mudou"** também obedecem — com uma fonte fora do ar, a frase deixa de afirmar o que não mede ("Shopify desconectada: parte desta visão está sem dado novo desde 19 Set") e a leitura da IA leva a data do último dado. A linha mais visível da tela era a que menos obedecia.
+
 Ampliação 2026-09-22 (critique geral): vale também para **achados**, não só para KPIs. Item cuja fonte caiu ganha "fonte desconectada, sem dado novo desde 19 Set" na linha do Feed e na Home, e o detalhe do achado abre com a faixa do `SourceGap` — antes o achado seguia sendo lido como de hoje. Integrações é o único lugar que conecta.
 
 Why:
@@ -818,6 +820,8 @@ Período      fora de Set 01–30 → faixa "Sem dado para <período>. Os númer
 Empresa      uma empresa no protótipo; o seletor permanece porque a plataforma é multiempresa
 ```
 Componente `PeriodGap`, irmão do `SourceGap` (PD-030): tracejado, `role="status"`, com o caminho de volta. Nada renderiza no período do seed.
+
+Alcance completo 2026-09-22 (critique 2ª rodada): a primeira versão só chegou ao Início, e as duas telas que de fato comparam seguiam comparando. Agora a comparação passa por `useComparison()` e vale na faixa de KPIs, na série anterior e legenda dos dois gráficos, na linha do tooltip, na coluna Δ do E-commerce, no rodapé de fonte e na descrição acessível do gráfico. O `PeriodGap` monta também em Metas, Relatórios, Rotinas e Achados.
 
 Why:
 Critique geral 2026-09-22: Período e Comparação não mudavam número nenhum — um controle falso mente mais do que um controle ausente. O seed responde por um período só; dizer isso é honesto e mantém visível a mecânica que a plataforma terá.

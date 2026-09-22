@@ -1,4 +1,4 @@
-import { Undo2 } from "lucide-react"
+import { Check, Clock, MoreHorizontal, Undo2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
@@ -6,10 +6,11 @@ import { useConnections } from "@/app/use-connections"
 import { useTriage } from "@/app/use-triage"
 import { ExplorerControl } from "@/components/domain/explorer-controls"
 import { StatusNote } from "@/components/domain/status-note"
+import { PeriodGap } from "@/components/domain/period-gap"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { DropdownMenuCheckboxItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import { missingSources, sourcesFromItem } from "@/lib/sources"
 import { cn } from "@/lib/utils"
@@ -72,7 +73,11 @@ function Row({
       >
         <span className="flex flex-wrap items-baseline gap-x-2">
           <span className="text-sm font-semibold tracking-tight">{item.title}</span>
-          <span className="text-[11px] text-muted-foreground uppercase tracking-wide">{TYPE_LABEL[item.type]}</span>
+          {/* Um rótulo por item (critique 2ª rodada): o mesmo achado dizia MÉDIA no Início e ALERTA aqui.
+              A severidade é o que ordena a fila; o tipo continua nos filtros e na marca à esquerda. */}
+          <span className={cn("text-[11px] font-medium tracking-wide uppercase", item.severity === "high" ? "text-destructive" : item.severity === "medium" ? "text-amber-700" : "text-muted-foreground")}>
+            {item.severity === "high" ? "alta" : item.severity === "medium" ? "média" : "info"}
+          </span>
           {status === "decided" ? (
             <span className="text-[11px] font-medium text-brand-cobalt">· decidido{followUp ? ` · acompanhar até ${followUp}` : ""}</span>
           ) : (
@@ -92,16 +97,25 @@ function Row({
       {/* Ações sempre presentes: no toque não existe hover, então elas nunca podem depender dele. */}
       <span className="col-start-2 flex items-center gap-1 sm:col-start-3 sm:self-center">
         {status === "open" || status === "decided" ? (
-          <>
-            {status === "open" && (
-              <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onStatus("snoozed")} aria-label={`Adiar 7 dias: ${item.title}`}>
-                Adiar
-              </Button>
-            )}
-            <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onStatus("resolved")} aria-label={`Resolver: ${item.title}`}>
-              Resolver
-            </Button>
-          </>
+          // Uma primária por linha (critique 2ª rodada): "Investigar" é o verbo que abre; adiar e
+          // resolver arquivam e ficam no "⋯", com o mesmo contrato de menu das telas de CRUD.
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Mais ações: ${item.title}`} />}>
+              <MoreHorizontal />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {status === "open" && (
+                <DropdownMenuItem onClick={() => onStatus("snoozed")}>
+                  <Clock />
+                  Adiar 7 dias
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={() => onStatus("resolved")}>
+                <Check />
+                Resolver
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : (
           onUndo && (
             <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={onUndo} aria-label={`Desfazer: ${item.title} volta para abertos`}>
@@ -110,13 +124,13 @@ function Row({
             </Button>
           )
         )}
-        {/* Afordância visual do mesmo destino do título: fora da ordem de foco e do leitor de tela,
-            que anunciava dois links iguais por linha (critique geral · 2026-09-22). */}
+        {/* Primária da linha; o título continua sendo o link principal, então este fica fora do
+            leitor de tela para não anunciar dois links iguais por item. */}
         <Link
           to={`/intelligence/${item.id}`}
           tabIndex={-1}
           aria-hidden
-          className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline"
+          className="inline-flex min-h-7 items-center gap-1 rounded-full bg-secondary px-3 text-xs font-medium text-foreground outline-none hover:bg-accent"
         >
           Investigar
         </Link>
@@ -164,7 +178,7 @@ export function IntelligenceScreen() {
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
   const reset = () => setParams(new URLSearchParams(), { replace: true })
 
-  useAskScreenContext("Inteligência", [
+  useAskScreenContext("Achados", [
     `${openItems.length} itens abertos · ${actionOpen} precisam de ação · ${high} de severidade alta · ${opps} oportunidades`,
     `Filtros: ${domains.length === DOMAINS.length ? "todos os domínios" : domains.join(" · ")} · ${STATUS_OPTIONS.find((s) => s.value === statusFilter)?.label}`,
   ])
@@ -173,9 +187,11 @@ export function IntelligenceScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">Inteligência</h1>
+          {/* O item de nav, o breadcrumb e o rodapé dizem "Achados": três nomes para um lugar (critique 2ª rodada). */}
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">Achados</h1>
           <p className="text-sm text-muted-foreground tabular-nums" data-slot="summary">
-            <span className="font-medium text-foreground">{actionOpen} precisam de ação</span> · {openItems.length} abertos · {decidedItems.length} em acompanhamento · {high} {high === 1 ? "alta" : "altas"} · {opps} {opps === 1 ? "oportunidade" : "oportunidades"}
+            <span className="font-medium text-foreground">{actionOpen} precisam de ação</span>
+            {decidedItems.length > 0 && ` · ${decidedItems.length} em acompanhamento`} · {opps} {opps === 1 ? "oportunidade" : "oportunidades"}
             {filtersOn && <span> · exibindo {visible.length} com os filtros atuais</span>}
           </p>
         </div>
@@ -210,6 +226,8 @@ export function IntelligenceScreen() {
           )}
         </div>
       </header>
+
+      <PeriodGap />
 
       {/* Mesma confirmação das outras telas (DESIGN.md › Status Note); a linha some da lista, o desfazer não. */}
       <StatusNote inline message={lastChange ? `${lastChange.title} · ${STATUS_TEXT[lastChange.to]}` : null} action={lastChange ? { label: "Desfazer", onClick: undoLast } : null} />
