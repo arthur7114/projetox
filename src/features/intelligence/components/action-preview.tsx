@@ -66,6 +66,13 @@ function PreviewBody({
         {/* Duas naturezas, ditas separadamente: o investimento é conta, o resultado é projeção (PD-016). */}
         <dt className="text-muted-foreground">Investimento</dt>
         <dd className="font-medium tabular-nums">{impacto ? impacto.spend : "—"}</dd>
+        {/* Ritmo da conta (B1): o fechamento do mês é conta, e diz se o ajuste resolve o estouro ou só reduz. */}
+        {adjust.model.month && (
+          <>
+            <dt className="text-muted-foreground">Fechamento</dt>
+            <dd className="tabular-nums">{impacto?.monthEnd ?? "—"}</dd>
+          </>
+        )}
         {impacto?.outcome && (
           <>
             <dt className="text-muted-foreground">Efeito estimado</dt>

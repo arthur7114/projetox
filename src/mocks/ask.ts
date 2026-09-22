@@ -1,11 +1,28 @@
-// Seed do Ask AI (mock): sugestões por escopo, respostas roteirizadas no padrão de evidência (PD-016),
+// Seed do Ask AI (mock): sugestões por escopo, respostas no padrão de evidência (PD-016),
 // status operacional observável e threads salvas por company (Decision log 05).
+//
+// **Toda resposta é montada a partir do seed da entidade em contexto** (campanha · produto · achado)
+// ou da visão atual (filtros do Explorador, fila viva de triagem, metas, integrações). Antes as
+// respostas eram roteiros fixos: perguntar pela Bolsa Tote Couro devolvia o funil do Vestido Midi
+// Linho, "por que o CPL subiu?" na Busca | Marca e Genérico (CPL −7%) respondia com o Lookalike 1% da
+// Meta, e qualquer achado recebia a regra G2 de CPL (análise de usabilidade · 2026-09-22).
+// A regra do contrato 05 vale literalmente: nunca inventar métrica, sempre fonte · conta · período.
 import type { AskScreenContext } from "@/components/shell/ask-context"
+import { effectiveTarget, formatGoalDistance, goalStatus, goalStatusLabel } from "@/lib/goal-status"
+import { fmt } from "@/lib/format"
+import { agentQuery, type AgentId } from "@/mocks/agents"
+import { CATEGORIES, CHANNELS, campaignsForProduct, commerceDeltasFromSeries, commerceSeries, findProduct, funnelDiagnosis, products, type Product } from "@/mocks/commerce"
+import { items as seedItems, findItem, type IntelligenceItem, type ItemStatus } from "@/mocks/intelligence"
+import { PERIOD_ELAPSED, connections as seedConnections, goals as seedGoals, type Connection, type Goal } from "@/mocks/misc"
+import { aggregate, campaignDeltas, campaigns, dailySeries, deltasFromSeries, findCampaign, type Campaign } from "@/mocks/performance"
+import { changes, kpis, period as seedPeriod } from "@/mocks/seed"
 
 export type EvidenceBlock = { dado?: string; interpretacao?: string; hipotese?: string; recomendacao?: string }
 export type AnswerTable = { columns: string[]; rows: string[][] }
 export type AnswerAction = { label: string; to: string }
 export type Answer = {
+  /** Aviso acima da evidência (período sem dado, premissa que não se confirma). */
+  note?: string
   evidence: EvidenceBlock
   kpis?: { label: string; value: string; delta?: string }[]
   table?: AnswerTable
@@ -16,72 +33,613 @@ export type Answer = {
 export type Message = { id: string; role: "user" | "assistant" | "system"; text?: string; answer?: Answer; at: string }
 export type Thread = { id: string; title: string; when: string; context: AskScreenContext; company: string; period: string; messages: Message[] }
 
-export const STATUS_STEPS = ["Consultando Meta Ads…", "Comparando períodos…", "Buscando metas…", "Preparando análise…"]
-
-export function suggestionsFor(ctx: AskScreenContext): string[] {
-  const s = ctx.scope
-  const d = (ctx.details ?? []).join(" ")
-  if (/Campanha:/.test(d)) return ["por que o CPL subiu?", "qual conjunto de anúncios está pior?", "comparar com a campanha de Busca"]
-  if (/Produto:/.test(d)) return ["onde está o gargalo do funil?", "quais campanhas trazem tráfego para este produto?", "o que mudou nos últimos 7 dias?"]
-  if (/Achado:/.test(d)) return ["explique esta detecção", "qual é a evidência mais forte?", "o que acontece se eu não agir?"]
-  if (s === "Desempenho") return ["quais campanhas estão acima da meta de CPL?", "onde o ROAS caiu?", "resuma esta visão"]
-  if (s === "E-commerce") return ["quais produtos crescem mais?", "onde a conversão caiu?", "qual canal rende mais?"]
-  if (s === "Inteligência") return ["resuma o que está aberto", "o que é mais urgente?", "há relação entre os itens?"]
-  return ["o que mudou esta semana?", "estou atingindo minhas metas?", "onde estou perdendo eficiência?"]
+/** Estado vivo que a resposta lê: fila de triagem, metas e conexões da sessão. */
+export type AskLive = {
+  items: IntelligenceItem[]
+  statusOf: (id: string) => ItemStatus
+  followUpOf: (id: string) => string | null
+  goals: Goal[]
+  connections: Connection[]
 }
 
-const A = {
-  cplX: (): Answer => ({
-    evidence: { dado: "CPM +18% · CTR 1,4% (estável) · Conversões -5%", interpretacao: "O custo por clique subiu; como o CTR não mudou, o clique ficou mais caro e não menos eficiente.", hipotese: "A saturação do Lookalike 1% (frequência 3,8) pode estar contribuindo.", recomendacao: "Revisar o conjunto Lookalike 1% (CPL R$ 83): reduzir orçamento ou renovar criativos." },
-    table: { columns: ["Conjunto", "CPL", "CPM", "Freq.", "Conversões"], rows: [["Lookalike 1% ⚠", "R$ 83", "R$ 31", "3,8", "60"], ["Interesses moda", "R$ 57", "R$ 24", "2,1", "70"], ["Remarketing 30d", "R$ 60", "R$ 28", "4,2", "50"]] },
-    actions: [{ label: "Agente: Criativo", to: "/agents" }, { label: "Abrir achado", to: "/intelligence/mock-cpl-campaign-x" }], openInExplorer: "/performance", sources: "Meta Ads conta 1123 · 7d vs 7d anteriores",
-  }),
-  worstAdset: (): Answer => ({ evidence: { dado: "Lookalike 1%: CPL R$ 83 · ROAS 2,1x · frequência 3,8", interpretacao: "É o ad set com pior CPL e ROAS da campanha, com 42% do spend." }, actions: [{ label: "Ver Prospecção | Coleção Primavera", to: "/performance/campaigns/campaign-x" }], sources: "Meta Ads · Set 01–19" }),
-  compareY: (): Answer => ({ evidence: { dado: "Prospecção | Coleção Primavera: CPL R$ 67 · ROAS 2,9x — Busca | Marca e Genérico: CPL R$ 38 · ROAS 5,1x", interpretacao: "A campanha de Busca converte com metade do custo. Plataformas e objetivos diferentes (Meta Conversões vs Google Vendas), então a comparação é indicativa." }, kpis: [{ label: "CPL Prospecção", value: "R$ 67", delta: "+21%" }, { label: "CPL Busca", value: "R$ 38", delta: "-7%" }], openInExplorer: "/performance", sources: "Meta Ads · Google Ads · Set 01–19" }),
-  funnelZ: (): Answer => ({ evidence: { dado: "Sessões 18.000 → Carrinho 2.106 (11,7%) → Pagamento 486 (2,7%) → Pedidos 310 (1,7%)", interpretacao: "A queda está entre carrinho e pagamento (-45% contra o período anterior); a página do produto segue convertendo para o carrinho.", hipotese: "Frete, meio de pagamento ou um erro na finalização podem estar afastando compradores." , recomendacao: "Verificar a finalização de compra do Vestido Midi Linho e comparar com produtos sem queda." }, actions: [{ label: "Abrir achado", to: "/intelligence/mock-cvr-product-z" }], sources: "GA4 e-commerce · Shopify · 7d vs 7d" }),
-  trafficProduct: (): Answer => ({ evidence: { dado: "Prospecção | Coleção Primavera (Meta) · Investimento R$ 12.000 · Conversões 180 — Advantage+ | Vestido Midi (Meta) · Investimento R$ 2.500 · Conversões 35", interpretacao: "Relação por página de destino /vestido-midi-linho e UTM; não é atribuição." }, actions: [{ label: "Prospecção | Coleção Primavera", to: "/performance/campaigns/campaign-x" }], sources: "Meta Ads · GA4 (UTM) · Set 01–19" }),
-  insight: (): Answer => ({ evidence: { dado: "Regra G2: CPL R$ 58 vs meta R$ 45 (+15% de tolerância → limite R$ 52)", interpretacao: "A detecção é determinística: o CPL de 7 dias ficou acima do limite em 6 dos 7 dias.", hipotese: "A causa não é confirmada; a evidência mais forte é o CPM +18% com CTR estável." }, sources: "detection-rules.md · Meta Ads · 7d" }),
-  performance: (): Answer => ({ evidence: { dado: "Acima da meta de CPL (R$ 45): Prospecção | Coleção Primavera R$ 67 · Prospecção | Dia das Mães R$ 75 · Advantage+ | Vestido Midi R$ 71 · PMax | Lançamentos R$ 67 · Shopping | Catálogo R$ 57 · Display | Público frio R$ 50", interpretacao: "Seis de oito campanhas estão acima da meta; só X tem volume relevante (R$ 12k)." }, table: { columns: ["Campanha", "Investimento", "CPL", "ROAS"], rows: [["Prospecção | Coleção Primavera ⚠", "R$ 12.000", "R$ 67", "2,9x"], ["Advantage+ | Vestido Midi", "R$ 2.500", "R$ 71", "4,4x"], ["Prospecção | Dia das Mães", "R$ 1.500", "R$ 75", "5,7x"]] }, openInExplorer: "/performance", sources: "Meta Ads · Google Ads · Set 01–19" }),
-  commerce: (): Answer => ({ evidence: { dado: "Crescem: Cinto Couro Fivela Dourada +22% · Tênis Runner Pro +18% · Camisa Linho Off-white +11% — Caem: Vestido Midi Linho -35% · Jaqueta Jeans Oversized -20% · Sandália Tira Fina -12%", interpretacao: "O crescimento está em Acessórios e Calçados; Vestuário puxa para baixo por causa do Vestido Midi Linho." }, actions: [{ label: "Vestido Midi Linho", to: "/commerce/products/mock-product-z" }], openInExplorer: "/commerce", sources: "Shopify · GA4 · Set 01–19 vs período anterior" }),
-  intelligence: (): Answer => ({ evidence: { dado: "7 abertos: 2 alta (CPL Prospecção | Coleção Primavera · ROAS Display | Público frio) · 1 média (CVR Vestido Midi Linho) · 2 informativos · 2 oportunidades", interpretacao: "Os dois itens de alta são de mídia e independentes; a queda do Vestido Midi Linho é de pagamento, não de mídia.", recomendacao: "Começar pelo CPL da Prospecção | Coleção Primavera (maior investimento) e pela finalização de compra do Vestido Midi Linho (maior receita em risco)." }, actions: [{ label: "CPL +21%", to: "/intelligence/mock-cpl-campaign-x" }, { label: "CVR Vestido Midi Linho", to: "/intelligence/mock-cvr-product-z" }], sources: "Inteligência · itens abertos" }),
-  overview: (): Answer => ({ evidence: { dado: "Receita R$ 180.000 (+12%) · ROAS 4,3x (meta 4,0x) · CPL R$ 50 (meta R$ 45)", interpretacao: "Receita e ROAS acima da meta; o CPL segue 11% acima do alvo, puxado pela Prospecção | Coleção Primavera.", recomendacao: "Manter o orçamento da Busca; agir no Lookalike 1% da Prospecção | Coleção Primavera." }, kpis: [{ label: "Receita", value: "R$ 180.000", delta: "+12%" }, { label: "ROAS", value: "4,3x", delta: "+6%" }, { label: "CPL", value: "R$ 50", delta: "-3%" }], actions: [{ label: "Precisa de ação", to: "/intelligence" }], sources: "Meta Ads · Google Ads · GA4 · Shopify · Set 01–19" }),
+/** Estado inicial do seed, para threads salvas e leituras fora da shell. */
+export const seedLive: AskLive = {
+  items: seedItems,
+  statusOf: (id) => seedItems.find((i) => i.id === id)?.status ?? "open",
+  followUpOf: () => null,
+  goals: seedGoals,
+  connections: seedConnections,
+}
+
+/** Status operacional observável (contrato 05): nomeia a fonte que a pergunta de fato consulta. */
+export function statusStepsFor(ctx: AskScreenContext): string[] {
+  const e = ctx.entity
+  const fonte =
+    e?.kind === "campaign" ? findCampaign(e.id)?.platform ?? "Meta Ads e Google Ads"
+    : e?.kind === "product" ? "GA4 e Shopify"
+    : e?.kind === "insight" ? findItem(e.id)?.source ?? "as fontes"
+    : ctx.scope === "E-commerce" ? "Shopify e GA4"
+    : ctx.scope === "Desempenho" ? "Meta Ads e Google Ads"
+    : ctx.scope === "Achados" ? "a fila de achados"
+    : "as fontes conectadas"
+  return [`Consultando ${fonte}…`, "Comparando períodos…", "Buscando metas…", "Preparando análise…"]
+}
+
+// ---------------------------------------------------------------- utilidades
+
+const brl = fmt.brl
+const x = fmt.multiple
+const int = fmt.int
+const cplOf = (t: { spend: number; conversions: number }) => (t.conversions ? t.spend / t.conversions : 0)
+const roasOf = (t: { spend: number; revenue: number }) => (t.spend ? t.revenue / t.spend : 0)
+const accountOf = (name: string, live: AskLive) => live.connections.find((c) => c.name === name)?.account ?? name
+const levelWord = (c: Campaign) => (c.childLabel === "Conjuntos de anúncios" ? "conjunto de anúncios" : "grupo de anúncios")
+const isOpenish = (s: ItemStatus) => s === "open" || s === "decided" || s === "snoozed"
+
+function goalOf(live: AskLive, metric: string, scopeLabel?: string): Goal | undefined {
+  const scoped = scopeLabel ? live.goals.find((g) => g.metric === metric && g.scope.label === scopeLabel) : undefined
+  return scoped ?? live.goals.find((g) => g.metric === metric && g.scope.label.startsWith("Empresa")) ?? live.goals.find((g) => g.metric === metric)
+}
+
+/** Período do header × período do seed (PD-033): fora do seed a resposta diz que usa Set 01–30. */
+function periodNote(period: string): { label: string; note?: string } {
+  if (period === seedPeriod.label) return { label: `${seedPeriod.label} (dados até ${seedPeriod.dataUntil})` }
+  return { label: `${seedPeriod.label} (dados até ${seedPeriod.dataUntil})`, note: `Sem dado para ${period} neste protótipo: a leitura abaixo usa ${seedPeriod.label}.` }
+}
+
+function itemsOf(live: AskLive, to: string): IntelligenceItem[] {
+  return live.items.filter((i) => i.entity.to === to && isOpenish(live.statusOf(i.id)))
+}
+
+function agentLink(capability: AgentId, from: { campaign?: Campaign; product?: Product }, achado?: string): string {
+  const q = [agentQuery(capability, from), achado ? `achado=${achado}` : ""].filter(Boolean).join("&")
+  return `/agents/${capability}${q ? `?${q}` : ""}`
+}
+
+function itemActions(i: IntelligenceItem): AnswerAction[] {
+  const out: AnswerAction[] = [{ label: "Abrir achado", to: `/intelligence/${i.id}` }]
+  const agent = i.actions.agent
+  if (agent) {
+    const id = i.entity.to?.split("/").pop()
+    const from = i.entity.kind === "product" ? { product: findProduct(id) } : { campaign: findCampaign(id) }
+    out.unshift({ label: agent.label, to: agentLink(agent.capability as AgentId, from, i.id) })
+  }
+  return out
+}
+
+// ---------------------------------------------------------------- campanha
+
+function levelsTable(c: Campaign, live: AskLive): AnswerTable {
+  const word = c.childLabel === "Conjuntos de anúncios" ? "Conjunto" : "Grupo"
+  return {
+    columns: [word, "Investimento", "CPL", "ROAS", "Conversões"],
+    rows: [...c.children]
+      .sort((a, b) => cplOf(b) - cplOf(a))
+      .map((l) => [`${l.name}${l.attention && isOpenish(live.statusOf(l.attention.id)) ? " ⚠" : ""}`, brl(l.spend), brl(cplOf(l)), x(roasOf(l)), int(l.conversions)]),
+  }
+}
+
+function campaignAnswer(c: Campaign, q: string, live: AskLive, p: { label: string; note?: string }): Answer {
+  const t = aggregate([c])
+  const d = deltasFromSeries(dailySeries([c])) ?? campaignDeltas(c)
+  const cpl = t.cpl
+  const cplGoal = goalOf(live, "CPL", c.platform)?.target ?? 45
+  const roasGoal = goalOf(live, "ROAS")?.target ?? 4
+  const sources = `${c.platform} · conta ${accountOf(c.platform, live)} · ${p.label} vs período anterior`
+  const itens = itemsOf(live, `/performance/campaigns/${c.id}`)
+  const principal = itens.find((i) => i.group === "action") ?? itens[0]
+  const word = levelWord(c)
+  const creative = { label: "Agente: Criativo", to: agentLink("creative", { campaign: c }, principal?.id) }
+
+  if (/pior|conjunto|grupo|ad ?set|nível|nivel/.test(q)) {
+    const w = [...c.children].sort((a, b) => cplOf(b) - cplOf(a))[0]
+    const share = Math.round((100 * w.spend) / c.spend)
+    const acima = Math.round((100 * cplOf(w)) / cpl - 100)
+    const ligado = w.attention ? findItem(w.attention.id) : undefined
+    return {
+      note: p.note,
+      evidence: {
+        dado: `${w.name}: CPL ${brl(cplOf(w))} · ROAS ${x(roasOf(w))} · ${share}% do investimento da campanha`,
+        interpretacao: `É o ${word} com o pior CPL da ${c.name}: ${acima > 0 ? `${acima}% acima` : "no nível"} do CPL da campanha (${brl(cpl)}).`,
+        hipotese: ligado?.evidence.hipotese,
+      },
+      table: levelsTable(c, live),
+      actions: [creative, ...(ligado ? [{ label: "Abrir achado", to: `/intelligence/${ligado.id}` }] : [])],
+      sources,
+    }
+  }
+
+  if (/compar/.test(q)) {
+    const others = campaigns.filter((o) => o.id !== c.id && o.conversions > 0).sort((a, b) => cplOf(a) - cplOf(b))
+    const o = others[0]
+    const barata = cplOf(c) <= cplOf(o) ? c : o
+    const cara = barata === c ? o : c
+    return {
+      note: p.note,
+      evidence: {
+        dado: `${c.name}: CPL ${brl(cplOf(c))} · ROAS ${x(roasOf(c))} — ${o.name}: CPL ${brl(cplOf(o))} · ROAS ${x(roasOf(o))}`,
+        interpretacao: `${barata.name} converte com ${Math.round((100 * cplOf(barata)) / cplOf(cara))}% do custo por conversão da ${cara.name}.${c.platform !== o.platform || c.objective !== o.objective ? ` Plataformas ou objetivos diferentes (${c.platform} ${c.objective} × ${o.platform} ${o.objective}): a comparação é indicativa.` : ""}`,
+      },
+      kpis: [
+        { label: `CPL ${c.name.split(" | ")[0]}`, value: brl(cplOf(c)), delta: d.cpl.delta },
+        { label: `CPL ${o.name.split(" | ")[0]}`, value: brl(cplOf(o)), delta: campaignDeltas(o).cpl.delta },
+      ],
+      openInExplorer: "/performance",
+      sources: `${[...new Set([c.platform, o.platform])].join(" · ")} · ${p.label}`,
+    }
+  }
+
+  // Por que / o que mudou (padrão). A premissa da pergunta é conferida contra o dado.
+  const dado = `CPL ${brl(cpl)} (${d.cpl.delta}) · Conversões ${int(t.conversions)} (${d.conversions.delta}) · Investimento ${brl(t.spend)} (${d.spend.delta}) · ROAS ${x(t.roas)} (${d.roas.delta})`
+  const perguntaSubiu = /subiu|aument|piorou|alto|caro/.test(q) && /cpl|custo/.test(q)
+  const premissaFalsa = perguntaSubiu && d.cpl.tone === "good"
+  const posMeta = (v: number, alvo: number, maiorMelhor: boolean) => ((maiorMelhor ? v >= alvo : v <= alvo) ? "dentro da meta" : "fora da meta")
+  if (principal && !premissaFalsa) {
+    return {
+      note: p.note,
+      evidence: {
+        dado: `${dado} · ${principal.evidence.dado}`,
+        interpretacao: principal.evidence.interpretacao,
+        hipotese: principal.evidence.hipotese,
+        recomendacao: principal.recommendation?.text,
+      },
+      table: levelsTable(c, live),
+      actions: itemActions(principal),
+      openInExplorer: "/performance",
+      sources,
+    }
+  }
+  return {
+    note: premissaFalsa ? `O CPL da ${c.name} não subiu: caiu ${d.cpl.delta.replace("-", "")} contra o período anterior.` : p.note,
+    evidence: {
+      dado,
+      interpretacao: `Sem achado aberto para esta campanha. CPL ${posMeta(cpl, cplGoal, false)} da conta (${brl(cplGoal)}) e ROAS ${posMeta(t.roas, roasGoal, true)} (${x(roasGoal)}); o ${word} mais caro é ${[...c.children].sort((a, b) => cplOf(b) - cplOf(a))[0].name}.`,
+    },
+    table: levelsTable(c, live),
+    actions: [creative],
+    openInExplorer: "/performance",
+    sources,
+  }
+}
+
+// ---------------------------------------------------------------- produto
+
+const STAGE_HYPOTHESIS: Record<string, string> = {
+  addToCart: "A página do produto (preço, fotos, prova social) pode estar abaixo da expectativa criada pelo anúncio.",
+  checkout: "Frete, meio de pagamento ou cadastro obrigatório podem estar afastando quem já decidiu comprar.",
+  orders: "Recusa ou erro no pagamento pode estar derrubando pedidos que chegaram a ser iniciados.",
+}
+
+function productAnswer(pr: Product, q: string, live: AskLive, p: { label: string; note?: string }): Answer {
+  const itens = itemsOf(live, `/commerce/products/${pr.id}`)
+  const principal = itens[0]
+  const sources = `GA4 e-commerce · Shopify ${accountOf("Shopify", live)} · ${p.label} vs período anterior`
+
+  if (/campanha|tráfego|trafego|mídia|midia|anúncio|anuncio/.test(q)) {
+    const cs = campaignsForProduct(pr.id)
+    if (cs.length === 0)
+      return {
+        note: p.note,
+        evidence: {
+          dado: `Nenhuma campanha com rastreamento confiável aponta para ${pr.name}.`,
+          interpretacao: "Sem UTM ou página de destino rastreável, a relação entre mídia e este produto fica indisponível. Não é falta de campanha, é falta de rastro.",
+          recomendacao: "Padronizar UTMs das campanhas que levam a este produto.",
+        },
+        actions: [{ label: "Agente: Rastreamento", to: agentLink("tracking", { product: pr }) }],
+        sources: `Meta Ads · Google Ads · GA4 (UTM) · ${p.label}`,
+      }
+    return {
+      note: p.note,
+      evidence: {
+        dado: cs.map((c) => `${c.name} (${c.platform}) · Investimento ${brl(c.spend)} · Conversões ${int(c.conversions)}`).join(" — "),
+        interpretacao: `${cs.length === 1 ? "Uma campanha leva" : `${cs.length} campanhas levam`} tráfego a este produto. Relação por página de destino e UTM; não é atribuição.`,
+      },
+      actions: cs.map((c) => ({ label: c.name, to: `/performance/campaigns/${c.id}` })),
+      sources: `${[...new Set(cs.map((c) => c.platform))].join(" · ")} · GA4 (UTM) · ${p.label}`,
+    }
+  }
+
+  const deltas = commerceDeltasFromSeries(commerceSeries([pr]))
+  if (/mudou|dias|semana|período|periodo|variação|variacao/.test(q)) {
+    return {
+      note: p.note,
+      evidence: {
+        dado: `Receita ${brl(pr.revenue)} (${deltas?.revenue?.delta ?? "—"}) · Pedidos ${int(pr.orders)} (${deltas?.orders?.delta ?? "—"}) · Sessões ${int(pr.sessions)} (${deltas?.sessions?.delta ?? "—"}) · Taxa de conversão ${fmt.pct((100 * pr.orders) / pr.sessions)} (${deltas?.cvr?.delta ?? "—"})`,
+        interpretacao: principal ? principal.evidence.interpretacao : "Sem achado aberto para este produto: as variações estão dentro das regras de detecção.",
+      },
+      actions: principal ? itemActions(principal) : undefined,
+      openInExplorer: "/commerce",
+      sources,
+    }
+  }
+
+  const { steps, weakest } = funnelDiagnosis(pr)
+  const funil = steps.map((s) => `${s.label} ${int(s.value)}${s.rate !== null ? ` (${fmt.pct(s.rate * 100)})` : ""}`).join(" → ")
+  const passo = weakest && steps.find((s) => s.key === weakest.key)
+  return {
+    note: p.note,
+    evidence: {
+      dado: `${pr.name}: ${funil} · cada etapa sobre a anterior`,
+      interpretacao: passo
+        ? `A maior queda está em ${passo.label}: ${fmt.delta(weakest!.pct)} ${weakest!.basis === "anterior" ? "contra o período anterior" : "contra a média do e-commerce"}${weakest!.basis === "anterior" && passo.vsStore !== null ? ` e ${fmt.delta(passo.vsStore)} contra a média do e-commerce` : ""}.`
+        : "Nenhuma etapa cai 20% ou mais contra o período anterior ou contra a média do e-commerce: o gargalo, se houver, não está no funil.",
+      hipotese: principal?.evidence.hipotese ?? (passo ? STAGE_HYPOTHESIS[passo.key] : undefined),
+      recomendacao: principal?.recommendation?.text,
+    },
+    actions: principal ? itemActions(principal) : [{ label: "Agente: Página de destino", to: agentLink("landing", { product: pr }) }],
+    sources,
+  }
+}
+
+// ---------------------------------------------------------------- achado
+
+function insightAnswer(i: IntelligenceItem, q: string, p: { label: string; note?: string }): Answer {
+  const det = i.detection
+  const sources = `${i.source} · ${det.account} · ${det.window}`
+  const regra = det.rule.split(" — ")[0]
+  if (/evidência|evidencia|forte|prova/.test(q)) {
+    return {
+      note: p.note,
+      evidence: { dado: i.evidence.dado, interpretacao: i.evidence.interpretacao, recomendacao: i.recommendation ? `${i.recommendation.text} (${i.recommendation.basis.replace(/^DADO · /, "base: ")})` : undefined },
+      actions: itemActions(i).filter((a) => a.label !== "Abrir achado"),
+      sources,
+    }
+  }
+  if (/não agir|nao agir|se eu não|se eu nao|ignorar|esperar/.test(q)) {
+    const limite = det.threshold !== undefined ? ` O limite da regra é ${det.threshold.toLocaleString("pt-BR")}${det.goal !== undefined ? ` e a meta, ${det.goal.toLocaleString("pt-BR")}` : ""}.` : ""
+    return {
+      note: p.note,
+      evidence: {
+        dado: `${det.metric} ${det.current} · referência ${det.reference} · janela ${det.window}`,
+        interpretacao: `Sem mudança, a melhor estimativa é a própria janela de ${det.window.split(" ")[0]}: ${det.metric} segue em ${det.current} e o achado continua aberto.${limite}`,
+        hipotese: i.evidence.hipotese ? `Se a hipótese se confirmar (${i.evidence.hipotese.replace(/\.$/, "").toLowerCase()}), o efeito tende a continuar enquanto a causa estiver lá.` : undefined,
+        recomendacao: i.recommendation?.text,
+      },
+      actions: itemActions(i).filter((a) => a.label !== "Abrir achado"),
+      sources,
+    }
+  }
+  return {
+    note: p.note,
+    evidence: {
+      dado: `Regra ${det.ruleId} (${regra}): ${det.metric} ${det.current} vs ${det.reference}${det.threshold !== undefined ? ` · limite ${det.threshold.toLocaleString("pt-BR")}` : ""}`,
+      interpretacao: `A detecção é determinística: compara ${det.window} e dispara quando o valor passa do limite. Ela diz o que mudou, não por quê.`,
+      hipotese: i.evidence.hipotese ?? "Sem hipótese: os dados só sustentam a detecção por enquanto.",
+    },
+    actions: itemActions(i).filter((a) => a.label !== "Abrir achado"),
+    sources,
+  }
+}
+
+// ---------------------------------------------------------------- visões (sem entidade)
+
+function performanceAnswer(q: string, ctx: AskScreenContext, live: AskLive, p: { label: string; note?: string }): Answer {
+  const filtro = (ctx.details ?? []).find((d) => d.startsWith("Plataforma: "))?.replace("Plataforma: ", "")
+  const lista = !filtro || filtro === "Todas" ? campaigns : campaigns.filter((c) => filtro.includes(c.platform))
+  const escopo = !filtro || filtro === "Todas" ? "Meta Ads · Google Ads" : filtro
+  const cplGoal = goalOf(live, "CPL")?.target ?? 45
+  const roasGoal = goalOf(live, "ROAS")?.target ?? 4
+  const tabela = (cs: Campaign[]): AnswerTable => ({
+    columns: ["Campanha", "Investimento", "CPL", "ROAS"],
+    rows: cs.map((c) => [`${c.name}${c.attention && isOpenish(live.statusOf(c.attention.id)) ? " ⚠" : ""}`, brl(c.spend), brl(cplOf(c)), x(roasOf(c))]),
+  })
+  const total = aggregate(lista)
+
+  if (/cpl|custo|caro/.test(q)) {
+    const acima = lista.filter((c) => cplOf(c) > cplGoal).sort((a, b) => b.spend - a.spend)
+    const verba = acima.reduce((a, c) => a + c.spend, 0)
+    return {
+      note: p.note,
+      evidence: {
+        dado: `${acima.length} de ${lista.length} campanhas acima da meta de CPL (${brl(cplGoal)}): ${acima.map((c) => `${c.name} ${brl(cplOf(c))}`).join(" · ")}`,
+        interpretacao: acima.length ? `${Math.round((100 * verba) / total.spend)}% do investimento está nelas; ${acima[0].name} concentra ${brl(acima[0].spend)}, o maior volume.` : "Todas as campanhas da visão estão dentro da meta de CPL.",
+      },
+      table: tabela(acima.slice(0, 5)),
+      openInExplorer: "/performance",
+      sources: `${escopo} · ${p.label}`,
+    }
+  }
+  if (/roas|retorno/.test(q)) {
+    const caiu = lista.filter((c) => (deltasFromSeries(dailySeries([c])) ?? campaignDeltas(c)).roas.tone === "bad" || roasOf(c) < roasGoal)
+    return {
+      note: p.note,
+      evidence: {
+        dado: caiu.length ? caiu.map((c) => `${c.name}: ROAS ${x(roasOf(c))} (${(deltasFromSeries(dailySeries([c])) ?? campaignDeltas(c)).roas.delta})`).join(" · ") : `ROAS da visão ${x(total.roas)}, sem campanha em queda.`,
+        interpretacao: caiu.length ? `${caiu.length} ${caiu.length === 1 ? "campanha cai ou fica" : "campanhas caem ou ficam"} abaixo da meta de ${x(roasGoal)}; o ROAS da visão segue em ${x(total.roas)}.` : undefined,
+      },
+      table: caiu.length ? tabela(caiu) : undefined,
+      openInExplorer: "/performance",
+      sources: `${escopo} · ${p.label}`,
+    }
+  }
+  const d = deltasFromSeries(dailySeries(lista))
+  const porPlataforma = [...new Set(lista.map((c) => c.platform))].map((pl) => ({ pl, t: aggregate(lista.filter((c) => c.platform === pl)) }))
+  const melhor = [...porPlataforma].sort((a, b) => b.t.roas - a.t.roas)[0]
+  const acao = live.items.find((i) => i.domain === "Mídia" && i.group === "action" && live.statusOf(i.id) === "open")
+  return {
+    note: p.note,
+    evidence: {
+      dado: `Investimento ${brl(total.spend)} · Conversões ${int(total.conversions)} · CPL ${brl(total.cpl)} · ROAS ${x(total.roas)}`,
+      interpretacao: porPlataforma.length > 1 ? `${melhor.pl} tem o melhor retorno (${x(melhor.t.roas)}) com ${Math.round((100 * melhor.t.spend) / total.spend)}% do investimento.` : `${melhor.pl}: CPL ${brl(melhor.t.cpl)} e ROAS ${x(melhor.t.roas)}.`,
+      recomendacao: acao?.recommendation?.text,
+    },
+    kpis: d ? [{ label: "Investimento", value: brl(total.spend), delta: d.spend.delta }, { label: "CPL", value: brl(total.cpl), delta: d.cpl.delta }, { label: "ROAS", value: x(total.roas), delta: d.roas.delta }] : undefined,
+    actions: acao ? [{ label: acao.title, to: `/intelligence/${acao.id}` }] : undefined,
+    openInExplorer: "/performance",
+    sources: `${escopo} · ${p.label}`,
+  }
+}
+
+function commerceAnswer(q: string, ctx: AskScreenContext, live: AskLive, p: { label: string; note?: string }): Answer {
+  const filtro = (ctx.details ?? []).find((d) => d.startsWith("Filtro: "))
+  const cats = filtro ? CATEGORIES.filter((c) => filtro.includes(c)) : CATEGORIES
+  const lista = products.filter((pr) => cats.includes(pr.category))
+  const sources = `Shopify · GA4 · ${p.label} vs período anterior`
+  const num = (d: string) => Number(d.replace("%", "").replace(",", "."))
+  const link = (pr: Product) => ({ label: pr.name, to: `/commerce/products/${pr.id}` })
+
+  if (/canal|canais/.test(q)) {
+    const porCanal = CHANNELS.map((ch) => ({ ch, receita: lista.reduce((a, pr) => a + pr.revenue * pr.channels[ch], 0) })).sort((a, b) => b.receita - a.receita)
+    const total = porCanal.reduce((a, c) => a + c.receita, 0)
+    return {
+      note: p.note,
+      evidence: {
+        dado: porCanal.map((c) => `${c.ch} ${brl(c.receita)} (${Math.round((100 * c.receita) / total)}%)`).join(" · "),
+        interpretacao: `${porCanal[0].ch} concentra a receita; a divisão por canal vem da origem do pedido na loja, não de atribuição de mídia.`,
+      },
+      openInExplorer: "/commerce",
+      sources,
+    }
+  }
+  if (/convers|cvr|caiu|queda|funil/.test(q)) {
+    const caem = lista.filter((pr) => pr.deltas?.cvr?.tone === "bad" || funnelDiagnosis(pr).weakest).sort((a, b) => b.revenue - a.revenue)
+    const ligado = (pr: Product) => live.items.find((i) => i.entity.to === `/commerce/products/${pr.id}` && isOpenish(live.statusOf(i.id)))
+    return {
+      note: p.note,
+      evidence: {
+        dado: caem.length ? caem.map((pr) => `${pr.name}: taxa de conversão ${fmt.pct((100 * pr.orders) / pr.sessions)} (${pr.deltas?.cvr?.delta ?? "—"})`).join(" · ") : "Nenhum produto da visão com queda de conversão.",
+        interpretacao: caem.length ? caem.map((pr) => { const w = funnelDiagnosis(pr).weakest; return w ? `${pr.name} perde em ${w.label} (${fmt.delta(w.pct)} ${w.basis === "anterior" ? "vs anterior" : "vs loja"})` : `${pr.name} sem etapa fora do padrão` }).join("; ") + "." : undefined,
+      },
+      actions: caem.map((pr) => { const i = ligado(pr); return i ? { label: `Achado: ${pr.name}`, to: `/intelligence/${i.id}` } : link(pr) }),
+      openInExplorer: "/commerce",
+      sources,
+    }
+  }
+  const ordenados = [...lista].sort((a, b) => num(b.delta) - num(a.delta))
+  const sobem = ordenados.filter((pr) => num(pr.delta) > 0).slice(0, 3)
+  const caem = ordenados.filter((pr) => num(pr.delta) < 0).reverse().slice(0, 3)
+  const receita = kpis.find((k) => k.id === "revenue")
+  return {
+    note: p.note,
+    evidence: {
+      dado: `Crescem: ${sobem.map((pr) => `${pr.name} ${pr.delta}`).join(" · ") || "nenhum"} — Caem: ${caem.map((pr) => `${pr.name} ${pr.delta}`).join(" · ") || "nenhum"}`,
+      interpretacao: caem[0] ? `${caem[0].name} é a maior queda em receita (${brl(caem[0].revenue)} no período); ${sobem[0] ? `${sobem[0].name} lidera o crescimento` : "nenhum produto cresce"}.` : undefined,
+    },
+    kpis: receita && cats.length === CATEGORIES.length ? [{ label: "Receita", value: receita.value, delta: receita.delta }, { label: "Pedidos", value: kpis.find((k) => k.id === "orders")!.value, delta: kpis.find((k) => k.id === "orders")!.delta }] : undefined,
+    actions: [...caem.slice(0, 1), ...sobem.slice(0, 1)].map(link),
+    openInExplorer: "/commerce",
+    sources,
+  }
+}
+
+function triageAnswer(q: string, live: AskLive, p: { label: string; note?: string }): Answer {
+  const abertos = live.items.filter((i) => live.statusOf(i.id) === "open")
+  const acao = abertos.filter((i) => i.group === "action")
+  const ordem = { high: 0, medium: 1, info: 2, opportunity: 3 }
+  const ordenados = [...acao].sort((a, b) => ordem[a.severity] - ordem[b.severity])
+  const decididos = live.items.filter((i) => live.statusOf(i.id) === "decided")
+  const n = (s: IntelligenceItem["severity"]) => acao.filter((i) => i.severity === s).length
+  if (/relação|relacao|ligad|junt/.test(q)) {
+    const porEntidade = [...new Set(abertos.map((i) => i.entity.name))].map((e) => ({ e, itens: abertos.filter((i) => i.entity.name === e) })).filter((g) => g.itens.length > 1)
+    return {
+      note: p.note,
+      evidence: {
+        dado: porEntidade.length ? porEntidade.map((g) => `${g.e}: ${g.itens.map((i) => i.title).join(" · ")}`).join(" — ") : "Nenhuma entidade com mais de um item aberto.",
+        interpretacao: porEntidade.length ? "Itens da mesma entidade tendem a ter a mesma origem; vale lê-los juntos antes de agir em um só." : "Os itens abertos são de entidades diferentes: podem ser tratados em paralelo.",
+        hipotese: porEntidade.length ? "A relação é de entidade, não de causa: a regra que detectou cada item é independente." : undefined,
+      },
+      actions: porEntidade.flatMap((g) => g.itens.slice(0, 2).map((i) => ({ label: i.title, to: `/intelligence/${i.id}` }))),
+      sources: `Achados · itens abertos · ${p.label}`,
+    }
+  }
+  return {
+    note: p.note,
+    evidence: {
+      dado: `${acao.length} precisam de ação (${n("high")} alta · ${n("medium")} média) · ${abertos.filter((i) => i.group === "know").length} para saber · ${abertos.filter((i) => i.group === "opportunity").length} oportunidades${decididos.length ? ` · ${decididos.length} em acompanhamento` : ""}`,
+      interpretacao: ordenados.length ? `Os de ação se dividem entre ${[...new Set(ordenados.map((i) => i.domain.toLowerCase()))].join(" e ")}; ${ordenados[0].title} (${ordenados[0].entity.name}) é o de maior severidade.` : "Nada aberto precisa de ação agora.",
+      recomendacao: ordenados[0] ? `Começar por ${ordenados[0].title}: ${ordenados[0].recommendation?.text ?? "abrir o achado e ler a evidência."}` : undefined,
+    },
+    actions: ordenados.slice(0, 2).map((i) => ({ label: i.title, to: `/intelligence/${i.id}` })),
+    sources: `Achados · fila de triagem · ${p.label}`,
+  }
+}
+
+function goalsAnswer(live: AskLive, p: { label: string; note?: string }): Answer {
+  const comDado = live.goals.filter((g) => g.current !== null)
+  const avaliadas = comDado.map((g) => ({ g, st: goalStatus(g.current!, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter) }))
+  const fora = avaliadas.filter((a) => a.st !== "on-track")
+  // O achado mais urgente aberto (a fila já vem em severidade × recência): antes era sempre o de CPL.
+  const urgente = live.items.find((i) => i.group === "action" && live.statusOf(i.id) === "open")
+  return {
+    note: p.note,
+    evidence: {
+      dado: `${live.goals.length} metas: ${avaliadas.length - fora.length} no alvo ou no ritmo · ${fora.length} fora · ${live.goals.length - comDado.length} sem dado da fonte`,
+      interpretacao: fora.length ? `Fora: ${fora.map(({ g, st }) => `${g.metric} · ${g.scope.label} ${goalStatusLabel(st, g.higherIsBetter, g.cumulative)} (${formatGoalDistance(g.current!, g.target, g.unit)} · meta ${g.unit === "brl" ? brl(g.target) : g.unit === "x" ? x(g.target) : g.target.toLocaleString("pt-BR")})`).join(" · ")}.` : "Todas as metas com dado estão no alvo ou no ritmo.",
+      recomendacao: urgente ? `Mais urgente: ${urgente.title} — ${urgente.recommendation?.text ?? "abrir o achado e ler a evidência."}` : undefined,
+    },
+    actions: [...(urgente ? [{ label: urgente.title, to: `/intelligence/${urgente.id}` }] : []), { label: "Ver metas", to: "/goals" }],
+    sources: `Metas · Meta Ads · Google Ads · Shopify · GA4 · ${p.label}`,
+  }
+}
+
+function connectionsAnswer(live: AskLive, p: { label: string; note?: string }): Answer {
+  const fora = live.connections.filter((c) => c.status !== "Ativa" && c.status !== "Sincronizando")
+  return {
+    note: p.note,
+    evidence: {
+      dado: live.connections.map((c) => `${c.name}: ${c.status.toLowerCase()}${c.lastSync !== "—" ? ` (${c.lastSync})` : ""}`).join(" · "),
+      interpretacao: fora.length ? `${fora.map((c) => c.name).join(" e ")} sem dado novo: o que depende ${fora.length === 1 ? "dela" : "delas"} para no último recebido.` : "Todas as fontes sincronizando.",
+      recomendacao: fora.length ? `Reconectar ${fora.map((c) => c.name).join(" e ")} em Integrações.` : undefined,
+    },
+    actions: [{ label: "Ver integrações", to: "/integrations" }],
+    sources: `Integrações · ${p.label}`,
+  }
+}
+
+/** Pergunta de orçamento vai ao achado de ritmo da conta (B1 · PD-038) quando ele está na fila. */
+function budgetAnswer(q: string, live: AskLive, p: { label: string; note?: string }): Answer | null {
+  if (!/orçamento|orcamento|investimento|gasto|verba/.test(q)) return null
+  const b1 = live.items.find((i) => i.detection.ruleId === "B1" && i.entity.kind === "account" && isOpenish(live.statusOf(i.id)))
+  return b1 ? insightAnswer(b1, "qual é a evidência mais forte?", p) : null
+}
+
+function overviewAnswer(q: string, live: AskLive, p: { label: string; note?: string }): Answer {
+  const orcamento = budgetAnswer(q, live, p)
+  if (orcamento) return orcamento
+  if (/meta|atingind|ritmo|alvo/.test(q)) return goalsAnswer(live, p)
+  if (/eficiên|eficien|perdend|desperd/.test(q)) {
+    const cplGoal = goalOf(live, "CPL")?.target ?? 45
+    const acima = campaigns.filter((c) => cplOf(c) > cplGoal).sort((a, b) => b.spend - a.spend)
+    const excesso = acima.reduce((a, c) => a + (c.spend - c.conversions * cplGoal), 0)
+    return {
+      note: p.note,
+      evidence: {
+        dado: `${acima.length} campanhas com CPL acima da meta (${brl(cplGoal)}) somam ${brl(acima.reduce((a, c) => a + c.spend, 0))} de investimento`,
+        interpretacao: `Na meta de CPL, as mesmas conversões custariam ${brl(excesso)} a menos; ${acima[0].name} responde pela maior parte.`,
+        hipotese: "Nem todo excesso é recuperável: campanhas de prospecção custam mais por natureza.",
+      },
+      table: { columns: ["Campanha", "Investimento", "CPL", "Acima da meta"], rows: acima.slice(0, 4).map((c) => [c.name, brl(c.spend), brl(cplOf(c)), brl(c.spend - c.conversions * cplGoal)]) },
+      openInExplorer: "/performance",
+      sources: `Meta Ads · Google Ads · ${p.label}`,
+    }
+  }
+  if (/mudou|semana|novidade|aconteceu/.test(q)) {
+    return {
+      note: p.note,
+      evidence: {
+        dado: changes.map((c) => c.dado).join(" · "),
+        interpretacao: changes.map((c) => c.interpretacao).filter(Boolean).slice(0, 2).join(" "),
+        hipotese: changes.find((c) => c.hipotese)?.hipotese,
+        recomendacao: changes.find((c) => c.recomendacao)?.recomendacao,
+      },
+      sources: `Meta Ads · Google Ads · GA4 · Shopify · ${p.label}`,
+    }
+  }
+  const k = (id: string) => kpis.find((y) => y.id === id)!
+  const topo = live.items.filter((i) => i.group === "action" && live.statusOf(i.id) === "open").sort((a, b) => ({ high: 0, medium: 1, info: 2, opportunity: 3 })[a.severity] - ({ high: 0, medium: 1, info: 2, opportunity: 3 })[b.severity])[0]
+  const status = (metric: string) => {
+    const g = goalOf(live, metric)
+    if (!g || g.current === null) return "sem meta"
+    return goalStatusLabel(goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter), g.higherIsBetter, g.cumulative)
+  }
+  const noAlvo = (metric: string) => {
+    const g = goalOf(live, metric)
+    return !!g && g.current !== null && goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter) === "on-track"
+  }
+  const lidas = ["Receita", "ROAS", "CPL", "Orçamento"]
+  const bem = lidas.filter(noAlvo)
+  const mal = lidas.filter((m) => !noAlvo(m) && goalOf(live, m)?.current != null)
+  return {
+    note: p.note,
+    evidence: {
+      dado: `Receita ${k("revenue").value} (${k("revenue").delta}, ${status("Receita")}) · ROAS ${k("roas").value} (${status("ROAS")}) · CPL ${k("cpl").value} (${status("CPL")}) · Investimento ${k("spend").value} (orçamento ${status("Orçamento")})`,
+      interpretacao: `${bem.length ? `${bem.join(" e ")} sustentam o mês` : "Nenhuma meta no alvo"}${mal.length ? `; fora da meta: ${mal.join(" e ")}` : ""}${topo ? `. O item mais grave aberto é ${topo.title} (${topo.entity.name})` : ""}.`,
+      recomendacao: topo?.recommendation?.text,
+    },
+    kpis: [{ label: "Receita", value: k("revenue").value, delta: k("revenue").delta }, { label: "ROAS", value: k("roas").value, delta: k("roas").delta }, { label: "CPL", value: k("cpl").value, delta: k("cpl").delta }],
+    actions: topo ? [{ label: topo.title, to: `/intelligence/${topo.id}` }, { label: "Precisa de ação", to: "/intelligence" }] : [{ label: "Achados", to: "/intelligence" }],
+    sources: `Meta Ads · Google Ads · GA4 · Shopify · ${p.label}`,
+  }
+}
+
+// ---------------------------------------------------------------- API
+
+export function suggestionsFor(ctx: AskScreenContext): string[] {
+  const e = ctx.entity
+  if (e?.kind === "campaign") {
+    const c = findCampaign(e.id)
+    if (c) {
+      const d = deltasFromSeries(dailySeries([c])) ?? campaignDeltas(c)
+      const outra = campaigns.filter((o) => o.id !== c.id).sort((a, b) => cplOf(a) - cplOf(b))[0]
+      return [d.cpl.tone === "bad" ? "por que o CPL subiu?" : "o que mudou nesta campanha?", `qual ${levelWord(c)} está pior?`, `comparar com ${outra.name}`]
+    }
+  }
+  if (e?.kind === "product") return ["onde está o gargalo do funil?", "quais campanhas trazem tráfego para este produto?", "o que mudou no período?"]
+  if (e?.kind === "insight") return ["explique esta detecção", "qual é a evidência mais forte?", "o que acontece se eu não agir?"]
+  const s = ctx.scope
+  if (s === "Desempenho") return ["quais campanhas estão acima da meta de CPL?", "onde o ROAS caiu?", "resuma esta visão"]
+  if (s === "E-commerce") return ["quais produtos crescem mais?", "onde a conversão caiu?", "qual canal rende mais?"]
+  if (s === "Achados") return ["resuma o que está aberto", "o que é mais urgente?", "há relação entre os itens?"]
+  if (s === "Metas") return ["quais metas estão fora?", "por que o orçamento está acima do ritmo?", "o que puxa o CPL para cima?"]
+  if (s === "Integrações") return ["alguma fonte está parada?", "o que para de atualizar sem uma fonte?"]
+  return ["o que mudou esta semana?", "estou atingindo minhas metas?", "vou estourar o orçamento do mês?"]
 }
 
 /** Vocabulário que este mock consegue responder. Fora dele a resposta é "não sei" — nunca um palpite. */
-const KNOWN = /cpl|cpm|ctr|roas|conver|cvr|receita|revenue|venda|produto|campanha|ad ?set|funil|checkout|carrinho|sess|tráfego|trafego|meta|budget|gasto|spend|canal|insight|detec|aberto|urgente|eficiên|eficien|mudou|semana|período|periodo|compar|pior|melhor|crescem|caiu|caiu|rende/i
+const KNOWN = /cpl|cpm|ctr|roas|conver|cvr|receita|venda|pedido|ticket|produto|campanha|conjunto|grupo|anúncio|anuncio|ad ?set|funil|gargalo|pagamento|checkout|carrinho|sess|tráfego|trafego|meta|orçamento|orcamento|investimento|gasto|custo|canal|achado|detec|evidênc|evidenc|aberto|urgente|agir|relação|relacao|eficiên|eficien|mudou|semana|período|periodo|compar|pior|melhor|crescem|caiu|queda|rende|resum|visão|visao|fonte|integra|conex|parad|lead|retorno|explique|ritmo|alvo/i
 
 /** "Não sei" honesto: diz o que não tem, sem inventar métrica (PD-016 · princípio 1). */
-const unknown = (sources: string): Answer => ({
+const unknown = (sources: string, note?: string): Answer => ({
+  note,
   evidence: {
-    dado: "Não encontrei esse dado nas fontes conectadas desta company.",
-    interpretacao: "As fontes ligadas cobrem mídia (Meta Ads · Google Ads), analytics (GA4) e e-commerce (Shopify). Perguntas fora desses dados não têm resposta aqui.",
+    dado: "Não encontrei esse dado nas fontes conectadas desta empresa.",
+    interpretacao: "As fontes ligadas cobrem mídia (Meta Ads · Google Ads), analytics (GA4) e e-commerce (Shopify). Estoque, CRM e concorrentes não estão entre elas.",
     recomendacao: "Reformule usando uma métrica destas fontes, ou conecte a fonte que falta em Integrações.",
   },
-  actions: [{ label: "Ver conexões", to: "/settings" }],
+  actions: [{ label: "Ver integrações", to: "/integrations" }],
   sources,
 })
 
-export function answerFor(ctx: AskScreenContext, question: string, period: string): Answer {
+export function answerFor(ctx: AskScreenContext, question: string, period: string, live: AskLive = seedLive): Answer {
   const q = question.toLowerCase()
-  const d = (ctx.details ?? []).join(" ")
-  // O período vem da seleção viva do header: a linha de fontes não pode contradizer o chip acima dela.
-  const withPeriod = (a: Answer): Answer => ({ ...a, sources: a.sources.replace(/Set 01–19|Set 01–30/g, period) })
-  if (!KNOWN.test(q)) return unknown(`fontes conectadas · ${period}`)
-  if (/Campanha:/.test(d)) {
-    if (/ad ?set|pior/.test(q)) return withPeriod(A.worstAdset())
-    if (/compar/.test(q)) return withPeriod(A.compareY())
-    return withPeriod(A.cplX())
+  const p = periodNote(period)
+  if (!KNOWN.test(q)) return unknown(`fontes conectadas · ${p.label}`, p.note)
+  const e = ctx.entity
+  if (e?.kind === "campaign") {
+    const c = findCampaign(e.id)
+    if (c) return campaignAnswer(c, q, live, p)
   }
-  if (/Produto:/.test(d)) return withPeriod(/campanha|tráfego|trafego/.test(q) ? A.trafficProduct() : A.funnelZ())
-  if (/Achado:/.test(d)) return withPeriod(A.insight())
-  if (ctx.scope === "Desempenho") return withPeriod(A.performance())
-  if (ctx.scope === "E-commerce") return withPeriod(A.commerce())
-  if (ctx.scope === "Inteligência") return withPeriod(A.intelligence())
-  return withPeriod(A.overview())
+  if (e?.kind === "product") {
+    const pr = findProduct(e.id)
+    if (pr) return productAnswer(pr, q, live, p)
+  }
+  if (e?.kind === "insight") {
+    const i = findItem(e.id)
+    if (i) return insightAnswer(i, q, p)
+  }
+  switch (ctx.scope) {
+    case "Desempenho":
+      return performanceAnswer(q, ctx, live, p)
+    case "E-commerce":
+      return commerceAnswer(q, ctx, live, p)
+    case "Achados":
+      return triageAnswer(q, live, p)
+    case "Metas":
+      return budgetAnswer(q, live, p) ?? (/cpl|custo/.test(q) && !/meta/.test(q) ? performanceAnswer(q, ctx, live, p) : goalsAnswer(live, p))
+    case "Integrações":
+      return connectionsAnswer(live, p)
+    default:
+      return overviewAnswer(q, live, p)
+  }
 }
 
+// Conversas salvas do seed: montadas pelo mesmo motor, então retomar uma delas mostra o que a
+// resposta diria hoje sobre aquela entidade — não um texto congelado de outra.
+const thread = (id: string, title: string, when: string, context: AskScreenContext, question: string, at: string): Thread => ({
+  id,
+  title,
+  when,
+  company: "Norte",
+  period: seedPeriod.label,
+  context,
+  messages: [
+    { id: `${id}-q`, role: "user", text: question, at },
+    { id: `${id}-a`, role: "assistant", answer: answerFor(context, question, seedPeriod.label), at },
+  ],
+})
+
 export const savedThreads: Thread[] = [
-  { id: "t-cpl-x", title: "CPL Prospecção | Coleção Primavera", when: "hoje", company: "Norte", period: "Set 01–30", context: { scope: "Desempenho", details: ["Campanha: Prospecção | Coleção Primavera", "Plataforma: Meta Ads"] }, messages: [{ id: "m1", role: "user", text: "por que o CPL subiu?", at: "09:12" }, { id: "m2", role: "assistant", answer: A.cplX(), at: "09:12" }] },
-  { id: "t-produto-z", title: "Vestido Midi Linho", when: "ontem", company: "Norte", period: "Set 01–30", context: { scope: "E-commerce", details: ["Produto: Vestido Midi Linho · VES-MIDI-LIN"] }, messages: [{ id: "m1", role: "user", text: "onde está o gargalo do funil?", at: "17:40" }, { id: "m2", role: "assistant", answer: A.funnelZ(), at: "17:40" }] },
-  { id: "t-receita", title: "Receita de setembro", when: "12 Set", company: "Norte", period: "Set 01–30", context: { scope: "Visão geral" }, messages: [{ id: "m1", role: "user", text: "estou atingindo minhas metas?", at: "08:05" }, { id: "m2", role: "assistant", answer: A.overview(), at: "08:05" }] },
+  thread("t-cpl-x", "CPL Prospecção | Coleção Primavera", "hoje", { scope: "Desempenho", details: ["Campanha: Prospecção | Coleção Primavera", "Plataforma: Meta Ads"], entity: { kind: "campaign", id: "campaign-x" } }, "por que o CPL subiu?", "09:12"),
+  thread("t-produto-z", "Vestido Midi Linho", "ontem", { scope: "E-commerce", details: ["Produto: Vestido Midi Linho · VES-MIDI-LIN"], entity: { kind: "product", id: "mock-product-z" } }, "onde está o gargalo do funil?", "17:40"),
+  thread("t-receita", "Receita de setembro", "12 Set", { scope: "Visão geral" }, "estou atingindo minhas metas?", "08:05"),
 ]

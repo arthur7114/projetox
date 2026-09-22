@@ -5,14 +5,21 @@ import { useAskContext } from "@/components/shell/ask-context"
 import { AskThread, ContextChips } from "@/components/shell/ask-thread"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { usePersistentState } from "@/lib/persist"
 import { cn } from "@/lib/utils"
-import { savedThreads, type Message } from "@/mocks/ask"
+import { savedThreads, type Message, type Thread } from "@/mocks/ask"
 
 // 05 Ask AI — contextual: side panel não-modal à direita (a tela continua clicável). Expanded: Sheet largo com threads.
 export function AskPanel({ company, period }: { company: string; period: string }) {
-  const { open, setOpen, expanded, setExpanded, pinContext } = useAskContext()
+  const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen } = useAskContext()
   const [messages, setMessages] = useState<Message[]>([])
   const [activeThread, setActiveThread] = useState<string | null>(null)
+  // Conversas da empresa (contrato 05: threads salvas por company), guardadas no navegador (PD-036).
+  // Antes só as três do seed apareciam na lista; o que se perguntava sumia ao começar outra conversa.
+  const [threads, setThreads] = usePersistentState<Thread[]>("perguntar:conversas", savedThreads)
+  // A resposta chega depois do status operacional, pelo callback capturado na pergunta: a conversa
+  // em curso precisa de uma referência estável, senão a resposta criaria uma segunda conversa.
+  const activeRef = useRef<string | null>(null)
   const panelRef = useRef<HTMLElement>(null)
   const returnTo = useRef<HTMLElement | null>(null)
 
@@ -42,9 +49,31 @@ export function AskPanel({ company, period }: { company: string; period: string 
 
   if (!open) return null
 
+  const updateMessages = (m: Message[]) => {
+    setMessages(m)
+    if (m.length === 0) {
+      activeRef.current = null
+      setActiveThread(null)
+      return
+    }
+    const primeira = m.find((x) => x.role === "user")?.text
+    if (!primeira) return
+    const id = activeRef.current
+    if (id) {
+      setThreads((ts) => ts.map((t) => (t.id === id ? { ...t, messages: m } : t)))
+      return
+    }
+    const novo = `t-${Date.now()}`
+    activeRef.current = novo
+    setActiveThread(novo)
+    const titulo = primeira.charAt(0).toUpperCase() + primeira.slice(1)
+    setThreads((ts) => [{ id: novo, title: titulo.length > 42 ? `${titulo.slice(0, 40)}…` : titulo, when: "agora", company, period, context: pinned ?? screen, messages: m }, ...ts])
+  }
+
   const loadThread = (id: string) => {
-    const t = savedThreads.find((x) => x.id === id)
+    const t = threads.find((x) => x.id === id)
     if (!t) return
+    activeRef.current = id
     setActiveThread(id)
     setMessages(t.messages)
     // A thread carrega o próprio contexto: retomar "CPL Prospecção | Coleção Primavera" não herda os chips da tela atual.
@@ -66,15 +95,15 @@ export function AskPanel({ company, period }: { company: string; period: string 
           <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)]">
             <aside className="hidden flex-col gap-1 border-r p-3 sm:flex" aria-label="Conversas">
               <span className="px-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Conversas · {company}</span>
-              <button type="button" onClick={() => { setActiveThread(null); setMessages([]) }} className={cn("rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted", activeThread === null && "bg-muted font-medium")}>+ nova</button>
-              {savedThreads.map((t) => (
+              <button type="button" onClick={() => updateMessages([])} className={cn("rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted", activeThread === null && "bg-muted font-medium")}>+ nova</button>
+              {threads.map((t) => (
                 <button key={t.id} type="button" onClick={() => loadThread(t.id)} className={cn("flex flex-col rounded-md px-2 py-1.5 text-left hover:bg-muted", activeThread === t.id && "bg-muted")}>
                   <span className="truncate text-sm font-medium">{t.title}</span>
                   <span className="text-[11px] text-muted-foreground">{t.when} · {t.context.scope}</span>
                 </button>
               ))}
             </aside>
-            <AskThread company={company} period={period} messages={messages} onMessages={setMessages} onNavigate={() => setOpen(false)} />
+            <AskThread company={company} period={period} messages={messages} onMessages={updateMessages} onNavigate={() => setOpen(false)} />
           </div>
         </SheetContent>
       </Sheet>
@@ -96,7 +125,7 @@ export function AskPanel({ company, period }: { company: string; period: string 
           <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar"><X /></Button>
         </div>
       </div>
-      <AskThread company={company} period={period} messages={messages} onMessages={setMessages} />
+      <AskThread company={company} period={period} messages={messages} onMessages={updateMessages} />
     </aside>
   )
 }

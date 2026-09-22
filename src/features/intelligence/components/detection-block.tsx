@@ -42,7 +42,8 @@ export function DetectionBlock({ item }: { item: IntelligenceItem }) {
             <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={6} interval={6} tickFormatter={(v: string) => v.slice(0, 2)} fontSize={11} />
             <YAxis hide domain={[min - pad, max + pad]} />
             {d.threshold !== undefined && <ReferenceLine y={d.threshold} stroke="var(--muted-foreground)" strokeDasharray="2 4" label={{ value: "limite", position: "insideTopRight", fontSize: 11, fill: "var(--muted-foreground)" }} />}
-            {d.goal !== undefined && <ReferenceLine y={d.goal} stroke="var(--chart-1)" strokeDasharray="4 4" label={{ value: "meta", position: "insideBottomRight", fontSize: 11, fill: "var(--chart-1)" }} />}
+            {/* Rótulos em lados opostos: com limite e meta próximos (orçamento · B1) eles se sobrepunham à direita. */}
+            {d.goal !== undefined && <ReferenceLine y={d.goal} stroke="var(--chart-1)" strokeDasharray="4 4" label={{ value: "meta", position: "insideBottomLeft", fontSize: 11, fill: "var(--chart-1)" }} />}
             <Line type="monotone" dataKey="value" stroke="var(--color-value)" strokeWidth={2} dot={false} isAnimationActive={false} />
           </LineChart>
         </ChartContainer>

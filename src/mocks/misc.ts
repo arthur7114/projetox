@@ -43,6 +43,10 @@ export const goals: Goal[] = [
   { id: "g5", metric: "CPL", scope: { label: "Google Ads", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: platform("Google Ads").cpl, period: "Set 2026", source: "Google Ads" },
   { id: "g6", metric: "Taxa de conversão", kpi: "cvr", scope: { label: "Loja Norte", to: "/commerce" }, higherIsBetter: true, cumulative: false, unit: "pct", target: 2.0, current: store.cvr, period: "Set 2026", source: "GA4 · Shopify" },
   { id: "g7", metric: "Orçamento", kpi: "spend", scope: { label: "Empresa", to: "/performance" }, higherIsBetter: false, cumulative: true, unit: "brl", target: 45_000, current: media.spend, period: "Set 2026", source: "Meta · Google" },
+  // Plano do mês por plataforma (PD-038): é daqui que saem "R$ 9.000 previstos" (B1) e "R$ 36.000" (B2).
+  // A Meta gastou 2,7 vezes o previsto; o Google está abaixo do próprio ritmo.
+  { id: "g9", metric: "Orçamento", scope: { label: "Meta Ads", to: "/performance" }, higherIsBetter: false, cumulative: true, unit: "brl", target: 9_000, current: platform("Meta Ads").spend, period: "Set 2026", source: "Meta Ads" },
+  { id: "g10", metric: "Orçamento", scope: { label: "Google Ads", to: "/performance" }, higherIsBetter: false, cumulative: true, unit: "brl", target: 36_000, current: platform("Google Ads").spend, period: "Set 2026", source: "Google Ads" },
   // Meta sem dado da fonte (estado exigido pelo contrato 07): Nuvemshop está desconectada.
   { id: "g8", metric: "Receita", scope: { label: "Loja Nuvemshop" }, higherIsBetter: true, cumulative: true, unit: "brl", target: 20_000, current: null, period: "Set 2026", source: "Nuvemshop" },
 ]
@@ -78,7 +82,9 @@ export const goalRules: GoalRule[] = [
   { id: "Q3", name: "Rastreamento ou histórico insuficiente", family: "Qualidade", enabled: true },
 ]
 
-export type Report = { id: string; name: string; scope: string; sections: string[]; schedule: string; recipients: string; lastRun: string; format: string }
+/** `entity` = relatório criado a partir de uma campanha ou produto: o corpo fala só dela. */
+export type ReportEntity = { kind: "campaign" | "product"; id: string }
+export type Report = { id: string; name: string; scope: string; sections: string[]; schedule: string; recipients: string; lastRun: string; format: string; entity?: ReportEntity }
 
 /**
  * Agenda e histórico precisam concordar: antes r1 dizia "toda segunda" e tinha execuções em 09 e 16

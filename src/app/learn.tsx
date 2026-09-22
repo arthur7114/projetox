@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 
 import { LearnContext } from "@/app/learn-context"
+import { usePersistentState } from "@/lib/persist"
 import { findCourse, lessonsOf } from "@/mocks/learn"
 import { assets } from "@/mocks/misc"
 
@@ -13,15 +14,17 @@ const seedDone = (courseId: string) => {
 }
 
 // Progresso · posição · anotações · downloads — ver `learn-context.ts` para o contrato do valor.
+// Guardado no navegador (PD-036): as aulas concluídas ficam como lista de ids (um `Set` não sobrevive
+// ao JSON), e um valor guardado em outro formato cai no seed em vez de quebrar a tela.
 export function LearnProvider({ children }: { children: ReactNode }) {
-  const [progress, setProgress] = useState<Record<string, Set<string>>>({})
-  const [finishedAt, setFinishedAt] = useState<Record<string, string | null>>({})
-  const [positions, setPositions] = useState<Record<string, number>>({})
-  const [notes, setNotes] = useState<Record<string, string>>({})
-  const [downloaded, setDownloaded] = useState<Record<string, boolean>>({})
+  const [progress, setProgress] = usePersistentState<Record<string, string[]>>("aprender:aulas", {})
+  const [finishedAt, setFinishedAt] = usePersistentState<Record<string, string | null>>("aprender:concluidas", {})
+  const [positions, setPositions] = usePersistentState<Record<string, number>>("aprender:posicoes", {})
+  const [notes, setNotes] = usePersistentState<Record<string, string>>("aprender:anotacoes", {})
+  const [downloaded, setDownloaded] = usePersistentState<Record<string, boolean>>("aprender:baixados", {})
   const [lastChange, setLastChange] = useState<string | null>(null)
 
-  const doneSet = useCallback((id: string) => progress[id] ?? seedDone(id), [progress])
+  const doneSet = useCallback((id: string) => (Array.isArray(progress[id]) ? new Set(progress[id]) : seedDone(id)), [progress])
   const doneOf = useCallback((id: string) => doneSet(id).size, [doneSet])
   const isDone = useCallback((courseId: string, lessonId: string) => doneSet(courseId).has(lessonId), [doneSet])
 
@@ -32,7 +35,7 @@ export function LearnProvider({ children }: { children: ReactNode }) {
       if (!c || cur.has(lessonId)) return
       const next = new Set(cur).add(lessonId)
       const total = lessonsOf(c).length
-      setProgress((m) => ({ ...m, [courseId]: next }))
+      setProgress((m) => ({ ...m, [courseId]: [...next] }))
       if (next.size === total) {
         setFinishedAt((m) => ({ ...m, [courseId]: TODAY }))
         setLastChange(`${c.title}: formação concluída. Certificado disponível.`)
@@ -41,17 +44,20 @@ export function LearnProvider({ children }: { children: ReactNode }) {
         setLastChange(`Aula concluída: ${lesson?.title ?? lessonId} · ${next.size} de ${total}`)
       }
     },
-    [doneSet]
+    [doneSet, setProgress, setFinishedAt]
   )
 
-  const restart = useCallback((id: string) => {
-    const c = findCourse(id)
-    if (!c) return
-    setProgress((m) => ({ ...m, [id]: new Set() }))
-    setFinishedAt((m) => ({ ...m, [id]: null }))
-    setPositions((m) => Object.fromEntries(Object.entries(m).filter(([k]) => !lessonsOf(c).some((x) => x.id === k))))
-    setLastChange(`${c.title}: progresso zerado para refazer`)
-  }, [])
+  const restart = useCallback(
+    (id: string) => {
+      const c = findCourse(id)
+      if (!c) return
+      setProgress((m) => ({ ...m, [id]: [] }))
+      setFinishedAt((m) => ({ ...m, [id]: null }))
+      setPositions((m) => Object.fromEntries(Object.entries(m).filter(([k]) => !lessonsOf(c).some((x) => x.id === k))))
+      setLastChange(`${c.title}: progresso zerado para refazer`)
+    },
+    [setProgress, setFinishedAt, setPositions]
+  )
 
   const completedAtOf = useCallback(
     (id: string) => {
@@ -63,22 +69,28 @@ export function LearnProvider({ children }: { children: ReactNode }) {
   )
 
   const positionOf = useCallback((id: string) => positions[id] ?? 0, [positions])
-  const savePosition = useCallback((id: string, s: number) => setPositions((m) => (m[id] === s ? m : { ...m, [id]: s })), [])
+  const savePosition = useCallback((id: string, s: number) => setPositions((m) => (m[id] === s ? m : { ...m, [id]: s })), [setPositions])
   const noteOf = useCallback((id: string) => notes[id] ?? "", [notes])
-  const saveNote = useCallback((id: string, text: string) => {
-    setNotes((m) => ({ ...m, [id]: text }))
-    setLastChange(text.trim() ? "Anotação salva" : "Anotação apagada")
-  }, [])
+  const saveNote = useCallback(
+    (id: string, text: string) => {
+      setNotes((m) => ({ ...m, [id]: text }))
+      setLastChange(text.trim() ? "Anotação salva" : "Anotação apagada")
+    },
+    [setNotes]
+  )
 
   const downloadedOf = useCallback((id: string) => downloaded[id] ?? false, [downloaded])
   const downloadsOf = useCallback(
     (id: string) => (assets.find((a) => a.id === id)?.downloads ?? 0) + (downloaded[id] ? 1 : 0),
     [downloaded]
   )
-  const markDownloaded = useCallback((id: string) => {
-    setDownloaded((m) => ({ ...m, [id]: true }))
-    setLastChange(`Playbook baixado: ${assets.find((a) => a.id === id)?.title ?? id}`)
-  }, [])
+  const markDownloaded = useCallback(
+    (id: string) => {
+      setDownloaded((m) => ({ ...m, [id]: true }))
+      setLastChange(`Playbook baixado: ${assets.find((a) => a.id === id)?.title ?? id}`)
+    },
+    [setDownloaded]
+  )
 
   const clearLastChange = useCallback(() => setLastChange(null), [])
 

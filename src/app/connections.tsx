@@ -2,11 +2,12 @@ import { useCallback, useMemo, useState, type ReactNode } from "react"
 
 import { ConnectionsContext } from "@/app/connections-context"
 import { connections as seed, notifications as notifSeed, type Connection, type NotificationPref } from "@/mocks/misc"
+import { usePersistentState } from "@/lib/persist"
 
 // Conexões de fonte — ver `connections-context.ts` para o contrato do valor.
 export function ConnectionsProvider({ children }: { children: ReactNode }) {
-  const [connections, setConnections] = useState<Connection[]>(seed)
-  const [notifications, setNotifications] = useState<NotificationPref[]>(notifSeed)
+  const [connections, setConnections] = usePersistentState<Connection[]>("integracoes", seed)
+  const [notifications, setNotifications] = usePersistentState<NotificationPref[]>("notificacoes:preferencias", notifSeed)
   const [lastChange, setLastChange] = useState<string | null>(null)
 
   const connect = useCallback((id: string) => {
@@ -14,12 +15,12 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
       list.map((c) => (c.id === id ? { ...c, status: "Ativa", account: c.account === "—" ? "loja secundária" : c.account, lastSync: "agora" } : c))
     )
     setLastChange(`Fonte conectada: ${seed.find((c) => c.id === id)?.name ?? id}`)
-  }, [])
+  }, [setConnections])
 
   const revoke = useCallback((id: string) => {
     setConnections((list) => list.map((c) => (c.id === id ? { ...c, status: "Desconectada", lastSync: "—" } : c)))
     setLastChange(`Fonte desconectada: ${seed.find((c) => c.id === id)?.name ?? id}`)
-  }, [])
+  }, [setConnections])
 
   const isActive = useCallback((id: string) => connections.find((c) => c.id === id)?.status === "Ativa", [connections])
   const activeOf = useCallback((domain: Connection["domain"]) => connections.filter((c) => c.domain === domain && c.status === "Ativa"), [connections])
@@ -27,11 +28,11 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
     setNotifications((list) =>
       list.map((n) => {
         if (n.label !== label) return n
-        setLastChange(`${label} · ${canal === "inApp" ? "no app" : "e-mail"} ${n[canal] ? "desligado" : "ligado"}`)
+        setLastChange(`${label} · ${canal === "inApp" ? "no aplicativo" : "e-mail"} ${n[canal] ? "desligado" : "ligado"}`)
         return { ...n, [canal]: !n[canal] }
       })
     )
-  }, [])
+  }, [setNotifications])
 
   const clearLastChange = useCallback(() => setLastChange(null), [])
 

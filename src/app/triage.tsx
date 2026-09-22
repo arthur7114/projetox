@@ -1,22 +1,24 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 
-import { TriageContext, type TriageChange } from "@/app/triage-context"
+import { FOLLOW_UP_DATE, TriageContext, type Decision, type TriageChange } from "@/app/triage-context"
 import { useGoals } from "@/app/use-goals"
-import { items as seed, type IntelligenceItem, type ItemStatus } from "@/mocks/intelligence"
+import { verificationOf } from "@/lib/verification"
+import { byPriority, items as seed, type IntelligenceItem, type ItemStatus } from "@/mocks/intelligence"
+import { usePersistentState } from "@/lib/persist"
 
-/** Verificação da decisão: 7 dias após o último dia de dado do seed (19 Set). */
-const FOLLOW_UP = "26 Set"
+const FOLLOW_UP = FOLLOW_UP_DATE
 
 // Estado de triagem de Intelligence — ver `triage-context.ts` para o contrato do valor.
 export function TriageProvider({ children }: { children: ReactNode }) {
   // Uma regra desligada em Goals não produz item: o on/off de PD-020 precisa ser observável no feed.
   const { isRuleActive } = useGoals()
-  const [statuses, setStatuses] = useState<Record<string, ItemStatus>>(() => Object.fromEntries(seed.map((i) => [i.id, i.status])))
+  // Persistido no navegador (PD-036): recarregar a página não desfaz a triagem nem as decisões.
+  const [statuses, setStatuses] = usePersistentState<Record<string, ItemStatus>>("triagem:status", () => Object.fromEntries(seed.map((i) => [i.id, i.status])))
   const [lastChange, setLastChange] = useState<TriageChange | null>(null)
   // O produto promete "nada executa, mas tudo fica registrado": o registro não pode morrer ao navegar.
-  const [records, setRecords] = useState<Record<string, { at: string; text: string }[]>>({})
+  const [records, setRecords] = usePersistentState<Record<string, { at: string; text: string }[]>>("triagem:registros", {})
   // Decisão registrada tem data de verificação: 7 dias depois do dia dos dados (19 Set no seed).
-  const [followUps, setFollowUps] = useState<Record<string, string>>({})
+  const [followUps, setFollowUps] = usePersistentState<Record<string, string>>("triagem:acompanhamento", {})
 
   const statusOf = useCallback((id: string) => statuses[id] ?? "open", [statuses])
 
@@ -29,7 +31,7 @@ export function TriageProvider({ children }: { children: ReactNode }) {
       })
       setFollowUps((m) => (to === "decided" ? { ...m, [item.id]: FOLLOW_UP } : m))
     },
-    []
+    [setFollowUps, setStatuses]
   )
 
   const undoLast = useCallback(() => {
@@ -37,23 +39,39 @@ export function TriageProvider({ children }: { children: ReactNode }) {
       if (c) setStatuses((m) => ({ ...m, [c.id]: c.from }))
       return null
     })
-  }, [])
+  }, [setStatuses])
 
   const clearLastChange = useCallback(() => setLastChange(null), [])
 
   const recordsOf = useCallback((id: string) => records[id] ?? [], [records])
   const addRecord = useCallback((id: string, text: string) => {
     setRecords((m) => ({ ...m, [id]: [{ at: "hoje", text }, ...(m[id] ?? [])] }))
-  }, [])
+  }, [setRecords])
 
-  const allItems = useMemo(() => seed.filter((i) => isRuleActive(i.detection.ruleId)), [isRuleActive])
+  // Ordem da fila = severidade × recência (detection-rules.md › Convenções): o Feed listava a média de
+  // CPL antes da alta de CVR porque seguia a ordem do seed.
+  const allItems = useMemo(() => seed.filter((i) => isRuleActive(i.detection.ruleId)).sort(byPriority), [isRuleActive])
   const openItems = useMemo(() => allItems.filter((i) => (statuses[i.id] ?? "open") === "open"), [allItems, statuses])
   const decidedItems = useMemo(() => allItems.filter((i) => statuses[i.id] === "decided"), [allItems, statuses])
   const followUpOf = useCallback((id: string) => followUps[id] ?? null, [followUps])
 
+  // Uma decisão tem texto, critério e data. O critério vem da regra que abriu o achado: é ela que
+  // relê o dado na verificação (lib/verification.ts).
+  const [decisions, setDecisions] = usePersistentState<Record<string, Decision>>("triagem:decisoes", {})
+  const decide = useCallback(
+    (item: IntelligenceItem, text: string) => {
+      const d: Decision = { text, criterion: verificationOf(item), followUp: FOLLOW_UP }
+      setDecisions((m) => ({ ...m, [item.id]: d }))
+      setRecords((m) => ({ ...m, [item.id]: [{ at: "hoje", text: `Decisão registrada: ${text} · verificar em ${d.followUp}: ${d.criterion}` }, ...(m[item.id] ?? [])] }))
+      setStatus(item, "decided")
+    },
+    [setStatus, setDecisions, setRecords]
+  )
+  const decisionOf = useCallback((id: string) => decisions[id] ?? null, [decisions])
+
   const value = useMemo(
-    () => ({ statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord }),
-    [statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord]
+    () => ({ statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord, decide, decisionOf }),
+    [statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord, decide, decisionOf]
   )
   return <TriageContext.Provider value={value}>{children}</TriageContext.Provider>
 }

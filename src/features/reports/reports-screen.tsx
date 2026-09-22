@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 
 import { useReports } from "@/app/use-reports"
+import { useTriage } from "@/app/use-triage"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { Panel } from "@/components/domain/panel"
 import { PeriodGap } from "@/components/domain/period-gap"
@@ -16,12 +17,18 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { buildReport } from "@/features/reports/report-body"
+import { parseReportEntity } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
-import { NEXT_RUN, REPORT_SECTIONS, type Report, type ReportRun } from "@/mocks/misc"
+import { findProduct } from "@/mocks/commerce"
+import { NEXT_RUN, REPORT_SECTIONS, type Report, type ReportEntity, type ReportRun } from "@/mocks/misc"
+import { findCampaign } from "@/mocks/performance"
 import { period } from "@/mocks/seed"
 
 const SCHEDULES = ["Toda segunda 08:00", "Toda sexta 18:00", "Dia 1 · 09:00", "Diária 07:00"]
 const SCOPES = ["Empresa · Set 01–30 vs anterior", "Mídia · mensal", "E-commerce · semanal"]
+
+/** Nome da entidade de origem ("Campanha · Prospecção | Coleção Primavera"). */
+const entityLabel = (e?: ReportEntity) => (e?.kind === "campaign" ? `Campanha · ${findCampaign(e.id)?.name ?? e.id}` : e?.kind === "product" ? `Produto · ${findProduct(e.id)?.name ?? e.id}` : null)
 
 /** Rótulo visível também no modo bloco: em 390px as colunas viravam texto sobre texto. */
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -46,7 +53,7 @@ export function ReportsScreen() {
   const novoRef = useRef<HTMLButtonElement>(null)
   const [view, setView] = useState<{ report: Report; run?: ReportRun } | null>(null)
   const [step, setStep] = useState(0)
-  const empty = { name: "", scope: SCOPES[0], sections: ["Resumo executivo", "KPIs vs meta", "O que mudou"], schedule: SCHEDULES[0], recipients: "" }
+  const empty: { name: string; scope: string; sections: string[]; schedule: string; recipients: string; entity?: ReportEntity } = { name: "", scope: SCOPES[0], sections: ["Resumo executivo", "KPIs vs meta", "O que mudou"], schedule: SCHEDULES[0], recipients: "" }
   // Vindo de uma campanha, produto, achado ou execução de agente: nome, escopo e seções chegam na URL
   // (`reportLink`), então o passo 1 abre com o contexto em vez da lista vazia.
   const daOrigem = () => {
@@ -54,10 +61,12 @@ export function ReportsScreen() {
     if (!nome) return empty
     const escopo = params.get("escopo")
     const secoes = params.get("secoes")?.split(",").filter((x) => REPORT_SECTIONS.includes(x)) ?? []
-    return { ...empty, name: nome, scope: SCOPES.includes(escopo ?? "") ? (escopo as string) : empty.scope, sections: secoes.length ? secoes : empty.sections }
+    return { ...empty, name: nome, scope: SCOPES.includes(escopo ?? "") ? (escopo as string) : empty.scope, sections: secoes.length ? secoes : empty.sections, entity: parseReportEntity(params.get("entidade")) }
   }
   const [draft, setDraft] = useState(daOrigem)
   useAskScreenContext("Relatórios", [`${reports.length} relatórios agendados`, `${runs.length} execuções nos últimos 30 dias`])
+  // O relatório cita a fila viva e as decisões registradas (Precisa de ação · Próximas ações).
+  const { allItems, statusOf, decisionOf } = useTriage()
 
   useEffect(() => {
     if (!lastChange) return
@@ -78,7 +87,7 @@ export function ReportsScreen() {
   const openWith = (r: Report, id: string | null, from: HTMLElement | null) => {
     returnFocus.current = from
     setEditing(id)
-    setDraft({ name: id ? r.name : `${r.name} (cópia)`, scope: r.scope, sections: r.sections, schedule: r.schedule, recipients: r.recipients })
+    setDraft({ name: id ? r.name : `${r.name} (cópia)`, scope: r.scope, sections: r.sections, schedule: r.schedule, recipients: r.recipients, entity: r.entity })
     setStep(0)
     setSetup(true)
   }
@@ -94,12 +103,29 @@ export function ReportsScreen() {
   const submit = () => {
     if (!stepValid) return
     if (step < 2) return setStep(step + 1)
-    if (editing) updateReport(editing, { name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients })
-    else addReport({ name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients, format: "No aplicativo · PDF" })
+    if (editing) updateReport(editing, { name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients, entity: draft.entity })
+    else addReport({ name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients, format: "No aplicativo · PDF", entity: draft.entity })
     closeSetup()
   }
 
-  const blocks = view ? buildReport(view.report) : []
+  // Execução pedida pela URL (`?execucao=`, vinda do sino · PD-037) tem precedência sobre a aberta à mão.
+  const execucao = params.get("execucao")
+  const runDaUrl = execucao ? runs.find((x) => x.id === execucao) : undefined
+  const reportDaUrl = runDaUrl ? reports.find((x) => x.id === runDaUrl.reportId) : undefined
+  const shown = runDaUrl && reportDaUrl ? { report: reportDaUrl, run: runDaUrl } : view
+  const closeView = () => {
+    setView(null)
+    if (execucao)
+      setParams(
+        (prev) => {
+          const p = new URLSearchParams(prev)
+          p.delete("execucao")
+          return p
+        },
+        { replace: true }
+      )
+  }
+  const blocks = shown ? buildReport(shown.report, { items: allItems, statusOf, decisionOf }) : []
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -137,7 +163,7 @@ export function ReportsScreen() {
                     {r.name}
                   </button>
                   <span className="text-xs text-muted-foreground">
-                    {r.scope} · {r.sections.length} seções
+                    {entityLabel(r.entity) ?? r.scope} · {r.sections.length} seções
                   </span>
                 </span>
                 <Field label="Agenda e destinatários">
@@ -224,6 +250,17 @@ export function ReportsScreen() {
                   Nome
                 </Label>
                 <Input id="rel-nome" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Ex.: Executivo semanal" autoFocus />
+                {draft.entity && (
+                  <>
+                    <span className="text-muted-foreground">Sobre</span>
+                    <span className="flex flex-wrap items-center gap-x-2 text-sm">
+                      {entityLabel(draft.entity)}
+                      <button type="button" className="text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground" onClick={() => setDraft({ ...draft, entity: undefined })}>
+                        usar a empresa toda
+                      </button>
+                    </span>
+                  </>
+                )}
                 <Label htmlFor="rel-escopo" className="text-muted-foreground">
                   Escopo
                 </Label>
@@ -289,7 +326,7 @@ export function ReportsScreen() {
                 </div>
                 {/* O passo 3 pedia agenda sem mostrar o que foi escolhido nos passos 1 e 2. */}
                 <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">{draft.name || "sem nome"}</span> · {draft.scope} · {draft.sections.length} seções: {draft.sections.join(" · ") || "nenhuma"}
+                  <span className="font-medium text-foreground">{draft.name || "sem nome"}</span> · {entityLabel(draft.entity) ?? draft.scope} · {draft.sections.length} seções: {draft.sections.join(" · ") || "nenhuma"}
                 </p>
               </div>
             )}
@@ -307,16 +344,16 @@ export function ReportsScreen() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!view} onOpenChange={(v) => { if (!v) setView(null) }}>
+      <Dialog open={!!shown} onOpenChange={(v) => { if (!v) closeView() }}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>{view?.report.name}</DialogTitle>
+            <DialogTitle>{shown?.report.name}</DialogTitle>
             <DialogDescription>
-              {view?.report.scope} · {view?.run ? `execução de ${view.run.when}` : `prévia com dados até ${period.dataUntil}`} · {view?.run?.format ?? view?.report.format}
+              {entityLabel(shown?.report.entity) ?? shown?.report.scope} · {shown?.run ? `execução de ${shown.run.when}` : `prévia com dados até ${period.dataUntil}`} · {shown?.run?.format ?? shown?.report.format}
             </DialogDescription>
           </DialogHeader>
           <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto text-sm" data-slot="report-view">
-            {view?.run && <p className="text-xs text-muted-foreground">{view.run.note}</p>}
+            {shown?.run && <p className="text-xs text-muted-foreground">{shown.run.note}</p>}
             {blocks.map((b) => (
               <section key={b.title} className="flex flex-col gap-1.5">
                 <h3 className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">{b.title}</h3>
@@ -356,7 +393,7 @@ export function ReportsScreen() {
           <DialogFooter className="items-center">
             {/* Distribuição depende de backend: o rótulo não promete o que a fase não entrega. */}
             <span className="mr-auto text-xs text-muted-foreground">Envio por e-mail e PDF entram com o backend.</span>
-            <Button onClick={() => setView(null)}>Fechar</Button>
+            <Button onClick={closeView}>Fechar</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

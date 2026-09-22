@@ -3,7 +3,7 @@ import { createContext } from "react"
 // Progresso de formação, posição do player, anotações e playbooks baixados (contratos 09 · 09.1 ·
 // 09.2). O progresso é por aula, não mais um contador: com o player, a aula concluída é a que foi
 // assistida até o fim ou marcada, e o catálogo, a formação e a aula leem o mesmo registro.
-// Fase de mockup: memória da sessão, sem persistência (PD-021).
+// Fase de mockup: persistido neste navegador (PD-036 · `lib/persist.ts`), sem backend.
 
 export type LearnValue = {
   /** Aulas concluídas da formação, já considerando o que foi feito nesta sessão. */

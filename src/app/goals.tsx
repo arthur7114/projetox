@@ -2,14 +2,15 @@ import { useCallback, useMemo, useState, type ReactNode } from "react"
 
 import { GoalsContext } from "@/app/goals-context"
 import { goalRules, goals as goalSeed, type Goal, type GoalRule } from "@/mocks/misc"
+import { usePersistentState } from "@/lib/persist"
 
 /** "Empresa", "Empresa · Loja Norte" e "Empresa · todas as plataformas" são o mesmo escopo de empresa. */
 const sameScope = (a: string, b: string) => a === b || (a.startsWith("Empresa") && b.startsWith("Empresa"))
 
 // Metas e regras de detecção — ver `goals-context.ts` para o contrato do valor.
 export function GoalsProvider({ children }: { children: ReactNode }) {
-  const [goals, setGoals] = useState<Goal[]>(goalSeed)
-  const [rules, setRules] = useState<GoalRule[]>(goalRules)
+  const [goals, setGoals] = usePersistentState<Goal[]>("metas", goalSeed)
+  const [rules, setRules] = usePersistentState<GoalRule[]>("metas:regras", goalRules)
   const [lastChange, setLastChange] = useState<string | null>(null)
   const [undo, setUndo] = useState<(() => void) | null>(null)
 
@@ -23,7 +24,7 @@ export function GoalsProvider({ children }: { children: ReactNode }) {
       setGoals((list) => [...list, { ...g, id: `g${Date.now()}` }])
       note(`Meta criada: ${g.metric} · ${g.scope.label}`)
     },
-    [note]
+    [note, setGoals]
   )
 
   // Refazer a configuração inicial criava uma segunda linha por métrica (8 → 11) com "sem dado da
@@ -36,7 +37,7 @@ export function GoalsProvider({ children }: { children: ReactNode }) {
       const atual = list[i]
       return [...list.slice(0, i), { ...atual, target: g.target, higherIsBetter: g.higherIsBetter, cumulative: g.cumulative, unit: g.unit }, ...list.slice(i + 1)]
     })
-  }, [])
+  }, [setGoals])
 
   const updateGoal = useCallback(
     (id: string, patch: Partial<Omit<Goal, "id">>) => {
@@ -44,7 +45,7 @@ export function GoalsProvider({ children }: { children: ReactNode }) {
       const g = goals.find((x) => x.id === id)
       note(`Meta salva: ${patch.metric ?? g?.metric} · ${patch.scope?.label ?? g?.scope.label}`)
     },
-    [note, goals]
+    [note, goals, setGoals]
   )
 
   const removeGoal = useCallback(
@@ -55,7 +56,7 @@ export function GoalsProvider({ children }: { children: ReactNode }) {
       setGoals((list) => list.filter((g) => g.id !== id))
       note(`Meta excluída: ${removed.metric} · ${removed.scope.label}`, () => setGoals((list) => [...list.slice(0, index), removed, ...list.slice(index)]))
     },
-    [note, goals]
+    [note, goals, setGoals]
   )
 
   const toggleRule = useCallback((id: string) => {
@@ -66,7 +67,7 @@ export function GoalsProvider({ children }: { children: ReactNode }) {
         return { ...r, enabled: !r.enabled }
       })
     )
-  }, [note])
+  }, [note, setRules])
 
   // Suprimida pelo produto (Q3 suprime C6) não é o mesmo que desligada por você: a regra segue
   // ligada, mas não roda enquanto a condição de supressão valer (detection-rules.md).

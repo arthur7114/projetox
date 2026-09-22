@@ -784,10 +784,13 @@ resolved   Resolvido
 ```
 O achado decidido sai da contagem de "Precisa de ação" e do grupo de ação, mas continua na fila: grupo **Em acompanhamento** no fim do Feed (dentro do filtro padrão "Abertos"), bloco **Em acompanhamento** na Home com "verificar em <data>", e a linha do Feed mostra "decidido · acompanhar até 26 Set" em cobalto. Resolver segue disponível; "Ignorar" passa a se chamar "Ignorado" no rótulo de status.
 
+Ampliação 2026-09-22 (análise de usabilidade · `usability-review.md` U4 · U5): **qualquer achado com recomendação** pode ser decidido — Status ▾ › "Registrar decisão…" (texto pré-preenchido com a recomendação), não só os que têm ajuste de orçamento ou pausa. Toda decisão guarda **texto · critério · data**; o critério sai da regra que abriu o achado (`src/lib/verification.ts`: "CPL de 7 dias ≤ R$ 52 (limite da regra) · hoje R$ 58") e aparece no painel **Acompanhamento** do achado (com Resolver agora · Reabrir), no Início e nas Próximas ações do relatório. Na data, a regra relê a janela: dentro do limite o achado se resolve, fora volta para Precisa de ação (Ciclo das regras de detecção, sem mudança). O estado `decided` e as datas não mudam.
+
 Why:
 Critique geral 2026-09-22: a jornada terminava em alívio falso — o usuário registrava a decisão, o alerta sumia do Início e do Feed e nada no mundo tinha mudado. O produto promete "decisão tomada com evidência, com ação registrada"; esconder a decisão registrada é o oposto disso. Cinco rótulos para quatro estados também confundiam ("Visto" para duas coisas diferentes).
 
 Impacts:
+(ampliação) lib/verification.ts · triage `decide`/`decisionOf` · decision-dialog.tsx · insight-detail-screen.tsx · home · report-body.ts · screen-contracts.md (01 · 04.1 · 08) · journeys.md (J2)
 mocks/intelligence.ts (`ItemStatus`) · app/triage.tsx e triage-context.ts (`decidedItems`, `followUpOf`) · intelligence-screen.tsx (grupo, filtro, linha) · insight-detail-screen.tsx (rótulos, ActionPreview) · home-data.ts · home-screen.tsx · home-dashboard.tsx · screen-contracts.md (01 · 04 · 04.1)
 
 ---
@@ -866,6 +869,7 @@ Decision:
 /learn/:courseId/:lessonId      09.2 Aula: player (mock) · conteúdo da formação ao lado · sobre · materiais · anotações
 ```
 Categorias do PRD v2 (Tráfego Pago · Tráfego Orgânico · Growth · E-commerce · Gestão de CRM) substituem as "trilhas" como agrupamento. Progresso é por aula; a aula conclui ao chegar no fim do vídeo ou por "Marcar como concluída". Certificado libera com todas as aulas: visualizar · baixar · copiar link de validação. Tudo mockado: vídeo simulado por relógio, arquivos como texto, estado em memória da sessão (`LearnProvider`). Recomendação personalizada segue V2.
+> 2026-09-22 — o estado das formações (aulas concluídas · posição no vídeo · anotações · playbooks baixados) passa a ficar guardado no navegador pela PD-036. O resto segue.
 
 Why:
 Decisão do usuário (2026-09-22): "Aprender era pra ser de cursos — cadê os cards, o detalhe do curso, o player". Course e Lesson estavam "fora desta fase" (contrato 09/10) e a aba era uma lista com um botão que só incrementava contador.
@@ -874,6 +878,106 @@ Impacts:
 screen-contracts.md (09/10, 09.1, 09.2, inventário) · information-architecture.md (árvore, rotas) · journeys.md (J6) · v1-scope.md (Learn › Formações) · router.tsx · features/learn/* · mocks/learn.ts · app/learn.tsx · DESIGN.md (Course Card · Lesson Player) · PRODUCT.md (no change)
 
 Revisão 2026-09-22 (decisão do usuário, A · B): **trilhas não voltam** — o agrupamento é só por categoria (A). **O player toca um vídeo de verdade** (B) no lugar do relógio simulado: um vídeo de exemplo da marca (18 min, slides, sem áudio, `public/media/aula-exemplo.webm|mp4`, ~0,7–0,9 MB) serve a todas as aulas do mock e cada aula termina na própria duração, para o relógio bater com a lista. Vídeo por aula entra com o conteúdo real. Impacto: screen-contracts.md (09.2) · DESIGN.md (Lesson Player) · lesson-player.tsx · mocks/learn.ts (`SAMPLE_VIDEO`).
+
+---
+
+## PD-036 — O protótipo guarda a sessão no navegador; "Restaurar dados de exemplo" volta ao seed
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+guarda     triagem (status · registros · acompanhamento · decisões) · metas e regras · relatórios, execuções e agendas
+           rotinas e execuções · execuções de agentes · integrações · preferências de notificação · notificações lidas
+           conversas do Perguntar à IA · Aprender (aulas concluídas · posição no vídeo · anotações · playbooks baixados)
+não guarda notas de confirmação ("Desfazer"), seleção do header (Período · Comparação), painel aberto
+onde      localStorage deste navegador, prefixo `growthco:v1:` (`src/lib/persist.ts`); sem backend, sem compartilhar
+restaurar Configurações › Espaço de trabalho › "Restaurar dados de exemplo" (confirmação, sem desfazer) → Início com o seed
+```
+A versão do prefixo muda quando o formato do seed mudar, para um estado antigo não ler um seed novo pela metade. Preferência de interface que já era guardada (visão do Início) fica fora do restaurar.
+
+Why:
+Q25 A (decisão do usuário, 2026-09-22). Recarregar a página apagava decisões, metas, relatórios, rotinas e conversas sem aviso: numa sessão de validação, um F5 desfazia o teste (usability-review U15). O restaurar existe para a próxima pessoa começar do exemplo limpo.
+
+Impacts:
+`src/lib/persist.ts` (novo) · todos os providers de `src/app` (inclui app/learn.tsx da PD-035) · ask-panel.tsx (conversas) · settings-screen.tsx · open-questions.md (Q25 fechada) · usability-review.md (U15) · screen-contracts.md (05 · 12) · PRODUCT.md · CLAUDE.md · PD-021 (a persistência do protótipo sai de "não decidido"; backend e state global seguem abertos)
+
+---
+
+## PD-037 — Notificações no aplicativo: sino no header
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+Header de toda tela   [Empresa ▾] [Período ▾] [Comparação ▾] … [🔔 N] [Perguntar à IA]      o sino nunca sai, como o Ask
+Chega ao sino         achado (Alertas de alta severidade · Achados e oportunidades — preferências "no aplicativo")
+                      leitura de rotina com entrega "Notificação no aplicativo"
+                      relatório pronto com formato "No aplicativo" (preferência Relatórios prontos)
+                      integração com erro ou autorização expirada (preferência Erro de sincronização)
+Leva a                achado → detalhe · leitura → /routines?leitura= · relatório → /reports?execucao= · integração → Integrações
+Lida                  ao abrir o item ou "Marcar todas como lidas"; guardado no navegador (PD-036)
+```
+Não é um estado novo do produto: é uma leitura do que já existe. Executar uma rotina de entrega no aplicativo ou gerar um relatório no aplicativo acende o sino na hora. E-mail segue com o backend.
+
+Why:
+Q26 A (decisão do usuário, 2026-09-22). Rotinas entregavam "Notificação no aplicativo", Configurações ligava e desligava "no aplicativo" e o v1-scope tem alertas in-app — e não havia lugar que recebesse (usability-review U11). Com o sino, as preferências de Configurações passam a ter efeito observável.
+
+Impacts:
+`app/notifications.tsx` · `notifications-context.ts` · `use-notifications.ts` · `shell/notifications-menu.tsx` · app-header.tsx · routines-screen.tsx (`?leitura=`) · reports-screen.tsx (`?execucao=`) · settings-screen.tsx · information-architecture.md (contexto global · header) · screen-contracts.md (convenção do header · SCREEN 15 · 12 · 13 · 08) · DESIGN.md (Header) · v1-scope.md (alertas in-app) · open-questions.md (Q26 fechada) · usability-review.md (U11)
+
+---
+
+## PD-038 — Orçamento do seed: o estouro da conta é a história
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+Plano do mês (Metas)   Empresa R$ 45.000 · Meta Ads R$ 9.000 · Google Ads R$ 36.000     metas novas por plataforma
+Gasto até 19 Set       R$ 42.000 · Meta Ads R$ 24.000 (267% do previsto) · Google Ads R$ 18.000
+B1 (novo, alta)        "Investimento projetado 47% acima do orçamento" · projeção R$ 66.300 · restam R$ 3.000 para 11 dias
+B2 (recalibrado)       Google Ads em 79% do ritmo previsto (R$ 18.000 de R$ 22.800 até 19 Set) · ROAS 5,1x → oportunidade
+                       recomendação: mover verba da Meta para a Busca, não aumentar o total
+Rotina "Alerta de orçamento"  avisou em 12 Set (Meta passou de 90% do previsto) e foi pausada depois
+```
+A prévia do ajuste de ritmo mostra o **fechamento do mês** no valor digitado (aritmética: gasto até hoje + proposta × dias restantes), além de investimento e efeito (PD-034). A frase executiva do Início cita o item mais grave da fila, e a fila passa a seguir severidade × recência (Convenções das regras de detecção, já escritas assim), o que põe o B1 no topo.
+
+Why:
+Q27 A (decisão do usuário, 2026-09-22). O Início mostrava "Investimento acima do ritmo" sem achado nenhum, e a oportunidade B2 ("62% do orçamento" no dia 19 de 30) não passava na própria regra — um gestor de mídia percebe (usability-review U14).
+
+Impacts:
+mocks/intelligence.ts (B1 · B2 · `byPriority`) · mocks/misc.ts (g9 · g10) · mocks/seed.ts (O que mudou · frase executiva) · mocks/routines.ts (Alerta de orçamento) · lib/adjust-impact.ts (fechamento do mês) · action-preview.tsx · triage.tsx (ordem) · detection-block.tsx · screen-contracts.md (01 · 04 · 04.1 · 07) · journeys.md (J1 · J2) · usability-review.md (U14) · open-questions.md (Q27 fechada) · detection-rules.md (no change)
+
+---
+
+## PD-039 — Taxonomia inicial dos agentes: cinco capacidades, escolhidas pelo problema
+
+Status: Accepted
+Date: 2026-09-22
+Complementa PD-005 (experiência-base comum) e PD-018 (invocação contextual).
+
+Decision:
+```
+id          nome na interface               resolve                                            chamada contextual
+creative    Análise de criativo             criativo saturado ou caro                          campanha · achado
+landing     Análise de página de destino    página que recebe tráfego e não converte           campanha · produto · achado
+media-plan  Plano de mídia                  orçamento mal distribuído entre plataformas        Desempenho · Metas · achado de ritmo (B1)
+content     Texto e comunicação             falta de texto para anúncio, e-mail ou WhatsApp    produto · Playbooks
+tracking    Rastreamento e UTM              campanha sem UTM; relação mídia × venda indisponível   campanha · produto · Integrações
+```
+É **ponto de partida**, não taxonomia final (PD-005): renomear, juntar ou trocar uma capacidade não muda a experiência-base nem as rotas (`/agents/:id`). O Hub mostra cada uma pelo problema que resolve ("Resolve: …"), não pelo nome.
+
+Versão registrada = a que o protótipo assumiu como A desde 2026-09-19 (contrato 06). A proposta escrita da Q5 ("Copy & Communication · Creative & Landing Analysis · Campaign & Media Planning · Content & Editorial · Tracking & UTM") diferia em dois pontos: juntava criativo e página de destino numa capacidade — que a PD-018 já chama separadas (Campanha → Criativo · Página de destino; Produto → Página de destino · Texto) — e tinha "Conteúdo e editorial" à parte, que aqui fica dentro de Texto e comunicação. Um agente editorial próprio entra como sexta capacidade se a pauta orgânica virar job.
+
+Why:
+Q5 A (decisão do usuário, 2026-09-22): aceitar a proposta como ponto de partida. Era a última pergunta aberta; o protótipo já operava com ela havia três dias.
+
+Impacts:
+open-questions.md (Q5 fechada) · information-architecture.md (Agentes) · screen-contracts.md (06 Decision log) · v1-scope.md (sai de UNCERTAIN) · PRODUCT.md (não decidido) · mocks/agents.ts (textos em pt-BR, Plano de mídia aparece em achados) · agents-screen.tsx · journeys.md (no change)
 
 ---
 

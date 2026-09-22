@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..035) · todas as rotas implementadas no mockup · 2026-09-22 (PRD v2: Inteligência como grupo, Rotinas, Integrações, Aprender renomeado)
+Status: **navegação decidida** (PD-001..039) · todas as rotas implementadas no mockup · 2026-09-22 (PRD v2: Inteligência como grupo, Rotinas, Integrações, Aprender renomeado)
 
 ## Regra
 
@@ -11,6 +11,8 @@ Produto modular. Nenhuma jornada `Início → X → Y → Z` é obrigatória. En
 
 Toda tela opera sob `[Empresa ▾] [Período ▾]`. Conta / canal / loja são filtros locais.
 `Perguntar à IA` é ação global persistente no header de toda tela; abre painel contextual que pode expandir para conversa completa (PD-012). Não é item de navegação.
+`🔔 Notificações` (PD-037) fica ao lado, também em toda tela: recebe o que é entregue "no aplicativo" — achados (pelas preferências de Configurações), leituras de rotina, relatórios prontos, erro de integração — e leva ao item. Não é item de navegação nem destino.
+O que a pessoa faz no protótipo fica guardado neste navegador (PD-036); Configurações › Espaço de trabalho › "Restaurar dados de exemplo" volta ao seed.
 
 ## Navegação (decidida)
 
@@ -113,13 +115,17 @@ Início ──KPI Mídia──→ Desempenho        Início ──KPI E-commerce
 Início ──"needs attention"──→ Achado Detail (Inteligência módulo próprio; Início = top itens) ──Evidence──→ Desempenho | E-commerce (filtrado) ──→ Ask
 Desempenho ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s)
 E-commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
-Achado Detail ──Recommendation──→ Action Preview (camada) ──confirmar──→ registro   |  Agent · Report · snooze
+Achado Detail ──Recommendation──→ Action Preview (camada) ──confirmar──→ decisão (texto · critério · data) ──→ Acompanhamento   |  Agent · Report · snooze
+Achado Detail ──Status ▾ › Registrar decisão…──→ Acompanhamento (qualquer achado com recomendação · PD-031 ampliada)
 Campaign · Product · Achado · Playbook ──ação──→ Agent Run (contexto pré-carregado)
+Achado Detail ──Agent──→ Agent Run (?achado=) ──"Levar ao achado"──→ Achado Detail (resultado no histórico → decidir)
 Metas ──→ Início (●) · Desempenho / E-commerce (linha de meta) · Inteligência (regras)
 Aprender ──Formação──→ Aula ──→ Playbook ──→ Agent (aplicar) · Desempenho (verificar)
-Rotinas ──execução──→ Histórico · notificação · e-mail   |  Rotina com agente ──→ Agent Run (fora desta fase)
-Relatórios ──→ Report View ──→ Perguntar à IA "interprete" · Achado Detail (link)
+Rotinas ──execução──→ Histórico ──Abrir──→ leitura entregue (motor do Perguntar à IA) · 🔔 · e-mail   |  Rotina com agente ──→ Agent Run (fora desta fase)
+Campaign · Product · Achado ──"Relatório"──→ Relatórios (assistente com a entidade de origem: o corpo fala só dela)
+Relatórios ──→ Report View (Precisa de ação = fila viva · Próximas ações = decisões) ──→ Perguntar à IA "interprete" · Achado Detail (link)
 Qualquer tela ──[Perguntar à IA]──→ painel contextual ──→ conversa completa
+Qualquer tela ──[🔔]──→ achado · leitura de rotina (/routines?leitura=) · relatório pronto (/reports?execucao=) · Integrações
 ```
 
 ## Inteligência — camadas (PD-008) e padrão de evidência (PD-016)
@@ -155,23 +161,24 @@ expandir → conversa completa · threads salvas por company (contexto inicial �
 | Report View | report · período |
 
 Resposta sempre no padrão de evidência (PD-016): DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO, com fonte · conta · período.
+A tela declara também **a entidade** (campanha · produto · achado): a resposta sai do seed dela e da fila viva, não de um roteiro fixo — perguntar pela Bolsa Tote Couro não pode devolver o funil do Vestido Midi Linho (usability-review U1). Pergunta com premissa falsa é corrigida antes da resposta.
 
 ## Agentes — organização (PD-005)
 
 ```
-escolher capacidade → inputs (+ contexto da company) → output → refinar → salvar / exportar
+escolher capacidade → inputs (+ contexto da empresa) → resultado → refinar → salvar / exportar / levar ao achado
 ```
 
-Taxonomia inicial proposta (Q5): 1 Copy & Communication · 2 Creative & Landing Analysis · 3 Campaign & Media Planning · 4 Content & Editorial · 5 Tracking & UTM
+Taxonomia inicial (PD-039 · Q5 A, ponto de partida): 1 Análise de criativo · 2 Análise de página de destino · 3 Plano de mídia · 4 Texto e comunicação · 5 Rastreamento e UTM. No Hub, cada uma aparece pelo problema que resolve; a chamada principal segue contextual (PD-018).
 
 ## Implementação (PD-021) — rota ↔ tela ↔ arquivo
 
 ```
 Shell        src/components/shell/app-shell.tsx      SidebarProvider › AppSidebar + SidebarInset › AppHeader + <Outlet/>
 Sidebar      src/components/shell/app-sidebar.tsx     navy (PD-022) · BrandMark + wordmark (brand-mark.tsx) · grupos em nav.ts (`navGroups`; Inteligência com rótulo, PD-026); footer: Configurações + bloco do usuário (mock users[0], sem menu)
-Header       src/components/shell/app-header.tsx      [SidebarTrigger] [Empresa ▾] [Período ▾] [Comparação ▾] … [Perguntar à IA]; seleções vivem no AskContextProvider (header.*); abaixo de `md` a Comparação sai do header (segue visível nos chips do Perguntar à IA), Perguntar à IA nunca sai
+Header       src/components/shell/app-header.tsx      [SidebarTrigger] [Empresa ▾] [Período ▾] [Comparação ▾] … [🔔] [Perguntar à IA]; sino em notifications-menu.tsx (PD-037, dados em app/notifications.tsx); seleções vivem no AskContextProvider (header.*); abaixo de `md` a Comparação sai do header (segue visível nos chips do Perguntar à IA), Perguntar à IA nunca sai
 Perguntar à IA       src/components/shell/ask-panel.tsx       painel não-modal à direita (contextual) + Sheet largo (expanded); conversa em ask-thread.tsx; mock em src/mocks/ask.ts; não é rota
-             src/components/shell/ask-context.tsx     contexto da tela (escopo + detalhes) via useAskScreenContext; estado open compartilhado (botões "Perguntar à IA sobre…" nas telas); company/período/comparação selecionados no header (visuais, sem persistência) alimentam os chips do Ask
+             src/components/shell/ask-context.tsx     contexto da tela (escopo + detalhes + entidade) via useAskScreenContext; estado open compartilhado (botões "Perguntar à IA sobre…" nas telas); company/período/comparação selecionados no header (visuais, sem persistência) alimentam os chips do Ask
 Router       src/app/router.tsx                       createBrowserRouter; layout route "/" = AppShell
 
 /                                   01  Início              features/home/home-screen.tsx

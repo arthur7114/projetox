@@ -10,9 +10,18 @@ export type ReportOrigin = {
   scope: "Empresa · Set 01–30 vs anterior" | "Mídia · mensal" | "E-commerce · semanal"
   /** Seções que fazem sentido para a origem. */
   sections: string[]
+  /** Campanha ou produto de origem: o corpo do relatório fala só dela (análise de usabilidade · 2026-09-22). */
+  entity?: { kind: "campaign" | "product"; id: string }
 }
 
 export function reportLink(o: ReportOrigin): string {
   const p = new URLSearchParams({ novo: "1", nome: o.name, escopo: o.scope, secoes: o.sections.join(",") })
+  if (o.entity) p.set("entidade", `${o.entity.kind}:${o.entity.id}`)
   return `/reports?${p.toString()}`
+}
+
+/** Lê `?entidade=campaign:campaign-x` de volta. */
+export function parseReportEntity(v: string | null): ReportOrigin["entity"] {
+  const [kind, id] = (v ?? "").split(":")
+  return (kind === "campaign" || kind === "product") && id ? { kind, id } : undefined
 }

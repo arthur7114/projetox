@@ -1,6 +1,6 @@
 # Escopo V1
 
-Atualizado 2026-09-22 · base: PRD v2 + PD-001..035
+Atualizado 2026-09-22 · base: PRD v2 + PD-001..039
 
 ## Lógica
 
@@ -28,9 +28,9 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Commerce: receita · pedidos · produtos · clientes · conversão | PRD (copilot e-commerce) → PD-006 · PD-009 | módulo próprio |
 | Goals: ROAS · CPL · CPA · orçamento · conversões · receita (+ comercial) | PRD | por company · conta · canal · período |
 | Intelligence: detecção por regra + interpretação e recomendação IA | PRD (alertas) → PD-004 · PD-008 · PD-011 | módulo próprio; Home mostra top itens |
-| Alertas in-app + e-mail | PRD | regras pré-definidas pelo produto |
+| Alertas in-app + e-mail | PRD · PD-037 | regras pré-definidas pelo produto; in-app = sino no header; e-mail com o backend |
 | Ask AI: side panel contextual (contexto pinned) + expanded; threads salvas por company | PRD (copilotos) → PD-002 · PD-012 | fora da nav |
-| Agents: ~5 capacidades, experiência-base | PRD → PD-005 | taxonomia → Q5 |
+| Agents: ~5 capacidades, experiência-base | PRD → PD-005 · PD-039 | taxonomia inicial: criativo · página de destino · plano de mídia · texto · rastreamento |
 | Reports: sob demanda · recorrente · web · PDF · link · e-mail · marca do cliente | PRD · PD-007 | |
 | Aprender › Formações: catálogo em cards · categorias · busca · formação · aula (player) · materiais · anotações · progresso · certificado | PRD · PD-007 · PD-028 · PD-035 | conteúdo e vídeo reais fora do escopo (mock) |
 | Learn › Library: catálogo · categorias · busca · filtros · preview · download | PRD · PD-007 · PD-010 | conteúdo fora do escopo |
@@ -67,4 +67,3 @@ Stack do protótipo: React · TypeScript · Vite · React Router · shadcn/ui (R
 |---|---|---|
 | Execução assistida nas plataformas (preview → confirmação) | depende das APIs; experiência prevista (Action Preview), entrega condicional | descoberta técnica |
 | Salvar / compartilhar visões do Explorer | não decidido; não afeta arquitetura | adiado |
-| Taxonomia dos ~5 agentes | PD-005 aberta | Q5 |

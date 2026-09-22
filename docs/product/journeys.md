@@ -1,95 +1,125 @@
 # Jornadas essenciais
 
-Formato: Need → Entry → Analysis → Decision → Action. Produto modular: nenhuma jornada é obrigatória; entrada direta em Academy · Library · Performance · Agents · Reports.
-Status: alinhado à navegação decidida (PD-001..012) · 2026-09-18
+Formato: Necessidade → Entrada → Análise → Decisão → Ação → Verificação. Produto modular: nenhuma jornada é obrigatória; entrada direta em Aprender · Desempenho · Agentes · Relatórios · Rotinas.
+Cada jornada serve a um ou mais jobs (`jobs-to-be-done.md`). `⚠ Unn` = ponto de quebra registrado em `usability-review.md`.
+Status: alinhado à navegação PD-001..039 · reescrito na análise de usabilidade de 2026-09-22 (antes: Academy/Library, sem Rotinas, Integrações nem acompanhamento).
 
-## J1 — Entender performance · PD-001 · PD-003 · PD-002
-
-```
-Home  (KPIs vs meta · o que mudou)
- ↓
-Performance  (preset "Visão geral" → controles: X por Y no período Z)
- ↓
-Campaign Detail  (expand Ad Set / Ad Group → Ads)
- ↓
-Ask AI  ("por que o CPL subiu nesta campanha?")
- ↓
-Agent · Goal · Report  (opcional)
-```
-
-## J2 — Detectar → entender → agir · PD-004 · PD-008
+## J1 — Rotina da manhã · T1 · PD-001 · PD-029
 
 ```
-Home  (⚠ CPL +21% · Campanha X)          ← ou Intelligence Feed · e-mail
- ↓
-Insight  (detecção: regra · meta · variação)
- ↓
-Evidence  (DADO · INTERPRETAÇÃO · HIPÓTESE — PD-016 · Performance/Commerce filtrado)
- ↓
-Recommendation  (IA, com evidência)
- ↓
-Action Preview  (camada sobre o Detail: estado atual → mudança → confirmar → registro)   |  Agent · Report · snooze
+Início  (visão E-commerce | Marketing | Vendas | Demanda)
+ │  frase executiva · hero da visão · 4 metas com status · "dados até 19 Set"
+ ├─ Precisa de ação (top 3)  ──→ J2
+ ├─ Em acompanhamento         ──→ Achado (critério + data)
+ ├─ Oportunidades             ──→ entidade (campanha · produto)
+ └─ O que mudou (IA)          ──→ Perguntar à IA "o que mudou esta semana?"
 ```
+Pronto quando: em < 30 s sabe se está no ritmo e para onde ir. ✓
+Resolvido: U14 — o orçamento "acima do ritmo" tem achado B1 no topo de Precisa de ação e a frase executiva cita o mais grave (PD-038).
+🔔 no header (PD-037): o que chegou desde a última visita — leitura da rotina da manhã, achado novo, relatório pronto.
 
-## J3 — Mídia × loja · PD-006
-
-```
-Commerce  (Products: tráfego alto, conversão baixa)
- ↓
-Product Detail  (venda × tráfego GA4 × campanhas que promovem)
- ↓
-Ask AI  ("onde está o gargalo?")
- ↓
-Agent  (Landing / Creative Analysis)  →  ajuste na campanha (preview)
-```
-
-## J4 — Primeiro valor (onboarding progressivo)
+## J2 — Detectar → entender → decidir → verificar · T2 T3 T4 T5 · PD-004 · PD-008 · PD-016 · PD-031 · PD-034
 
 ```
-Criar conta → Company → contexto mínimo (segmento · modelo · objetivos · canais)
+Início › Precisa de ação  |  Achados  |  rail da campanha/produto  |  leitura de rotina  |  🔔 achado novo
  ↓
-Connect  Growth (Meta · Google Ads · GA4)  ·  Commerce (Shopify | Nuvemshop)   ← qualquer ordem, pulável; sem etapa de tracking (PD-019)
- ↓
-Goals  (ROAS · CPL · receita)
- ↓
-Home populada  (KPIs vs meta · primeiros alertas)
-
-Estados: sem conexão · sync · sem meta · dados insuficientes (< 7 dias) · só Growth / só Commerce
+Achado      DETECÇÃO (regra · valor vs limite) → EVIDÊNCIA (dado · interpretação · hipótese) → RECOMENDAÇÃO
+ ↓ uma primária por achado
+ ├─ regra de custo ──→ Prévia (valor digitado → investimento exato + fechamento do mês + efeito estimado) ──┐
+ ├─ hipótese de página/criativo ──→ Agente (com o achado de origem) → "Levar ao achado" ─┤
+ └─ Investigar ──→ Explorer / Produto (funil vs período anterior)                        │
+                                                                                          ↓
+                                       Status ▾ › Registrar decisão… (qualquer achado com recomendação)
+                                                                                          ↓
+Em acompanhamento   decisão · critério ("CPL de 7 dias ≤ R$ 52 · hoje R$ 58") · verificar em 26 Set
+ ↓ na data (regra relê a janela)
+ ├─ dentro do limite → Resolvido
+ └─ fora            → volta a Precisa de ação          |  Resolver agora · Reabrir a qualquer momento
 ```
+Pronto quando: a decisão fica com texto, critério e data, e aparece em Início, Achados, rail e relatório. ✓
+Quebras resolvidas nesta rodada: U4 (só ajuste de orçamento chegava a "decidido") · U5 (acompanhamento sem critério) · U6 (agente sem volta) · U7 (rail com severidade e status próprios) · U8 (funil contradizia o achado).
+Aberto: a data de verificação (26 Set) não chega no protótipo — o seed para em 19 Set.
 
-## J5 — Produzir · PD-005 · PD-018 · PD-007
-
-Agente contextual (principal):
-```
-Campaign Detail · Product Detail · Insight Detail · Library asset
- ↓ ação "Agent: …" (contexto pré-carregado)
-Agent Run → output → refinar → aplicar / salvar
-```
-Entrada direta (secundária):
-
-```
-Agents Hub                          Reports
- ↓                                   ↓
-Capacidade                          Report Setup  (escopo · seções · agenda)
- ↓                                   ↓
-Inputs + contexto da company        Gerar  →  Report View  (web · PDF · link · e-mail)
- ↓
-Output → refinar → salvar / exportar
-```
-
-## J6 — Aprender e aplicar (entrada direta) · PD-007
+## J3 — Mídia × loja · T3 · PD-006 · PD-019
 
 ```
-Aprender  (Formações: card → formação → aula no player → próxima aula · certificado)  · PD-035
+E-commerce  (produto com tráfego alto e conversão baixa)
  ↓
-Library  (template / framework da aula)
+Produto     KPIs · rail · funil GA4 (cada etapa vs período anterior e vs loja) · campanhas que promovem
+ ↓                                                   (sem rastreamento → "relação indisponível" + Agente Rastreamento)
+Perguntar à IA  "onde está o gargalo?"  → resposta do produto em contexto (funil dele, campanhas dele)
  ↓
-Agent  (aplicar ao contexto da company)   |   Performance  (verificar resultado)
+Agente Página de destino (etapa que perde)  →  Achado  |  Campanha que promove → ajuste
 ```
+Pronto quando: a etapa destacada no funil é a mesma que o achado cita. ✓ (U8)
+
+## J4 — Primeiro valor · T9 T10 · PD-019 · PD-028
+
+```
+Configuração inicial   Empresa → Contexto → Conectar (Mídia · E-commerce, pulável) → Metas
+ ↓
+Início populado  (metas com status · primeiros achados)
+Estados: sem conexão (PD-030) · só Mídia / só E-commerce · sem meta ("sem meta · definir") · período sem dado (PD-033)
+```
+Pronto quando: o resumo diz o que ficou pronto e o que ficou pendente. ✓
+Aberto: "Conectar" é instantâneo, sem escolher conta (v1-scope promete seleção de contas) — LATER.
+
+## J5 — Produzir · T6 · PD-005 · PD-018
+
+```
+Achado · Campanha · Produto · Playbook
+ ↓ "Agente: …" (entidade + objetivo pré-selecionados; do achado, também a origem)
+Execução   Gerar → resultado (evidência antes das seções) → Refinar
+ ↓
+ ├─ Levar ao achado  (resultado entra no histórico; o achado pede a decisão)
+ ├─ Salvar → Agentes › Execuções recentes → Retomar
+ ├─ Exportar texto
+ └─ Relatório
+```
+Entrada direta (secundária): Agentes → capacidade → mesma execução.
+
+## J6 — Prestar contas · T7 · PD-007
+
+```
+Campanha · Produto · Achado · Execução ──"Relatório"──→ assistente com nome, escopo, seções e a entidade de origem
+Relatórios › Novo relatório (empresa toda)                           ↓
+                                                  Visualização: Resumo · KPIs vs meta · Precisa de ação (fila real)
+                                                                · Próximas ações (decisões + critério + data)
+ ↓
+Gerar agora (histórico) · agenda · Editar · Duplicar        envio e PDF entram com o backend
+```
+Pronto quando: o relatório de uma campanha fala só dela e mostra o que foi decidido. ✓ (U12 · U13)
+
+## J7 — Delegar a vigilância · T8 · PD-027
+
+```
+Rotinas › Nova rotina  (instrução · quem executa · frequência · entrega)
+ ↓ na frequência  |  Executar agora
+Histórico · 🔔  → Abrir → leitura entregue (mesmo motor do Perguntar à IA: dado · interpretação · fontes)
+ ↓
+Achado citado · Explorer ("abrir no Explorador")
+```
+Pronto quando: a entrega pode ser aberta e lida. ✓ (U10)
+Entrega "Notificação no aplicativo" acende o 🔔 e leva direto à leitura (`/routines?leitura=` · PD-037).
+
+## J8 — Aprender e aplicar · T11 · PD-007 · PD-028 · PD-035
+
+```
+Aprender › Formações (cards por categoria)               Playbooks
+ ↓ Continuar                                               ↓ "Aplicar com Agentes" (?material=)
+Formação (módulos · aulas · próxima aula)                Agente com o playbook como contexto → Desempenho (verificar)
+ ↓
+Aula no player → conclui no fim do vídeo ou "Marcar como concluída" → próxima aula
+ ↓ todas as aulas
+Certificado (visualizar · baixar · copiar link de validação)
+```
+Pronto quando: a aula existe, o progresso fica ao voltar (PD-036) e a formação termina em certificado. ✓ (U16 · PD-035)
 
 ## Regras transversais
 
-- Toda análise / insight carrega fonte · conta · período · métrica.
-- Ask AI é ação global em toda tela; abre com o contexto da tela (PD-002 · PD-012).
-- Nada executa em plataforma externa sem preview + confirmação.
-- Detecção é regra; interpretação e recomendação são IA rotulada (PD-008).
+- Toda análise / achado / resposta carrega fonte · conta · período · métrica.
+- Perguntar à IA é ação global; abre com o contexto e **a entidade** da tela (PD-002 · PD-012) e responde sobre ela.
+- Nada executa em plataforma externa: prévia → registro → acompanhamento (PD-031 · PD-034).
+- Detecção é regra; interpretação e recomendação são IA rotulada (PD-008 · PD-016).
+- A mesma fila de triagem alimenta Início, Achados, rails, Perguntar à IA, Relatórios e o 🔔; ordem = severidade × recência.
+- O que a pessoa faz fica guardado neste navegador; "Restaurar dados de exemplo" volta ao seed (PD-036).
