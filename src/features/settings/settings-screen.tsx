@@ -89,7 +89,7 @@ export function SettingsScreen() {
           </dl>
           </CardContent>
           </Card>
-          {/* PD-035: o protótipo guarda a sessão neste navegador; restaurar volta ao seed. */}
+          {/* PD-036: o protótipo guarda a sessão neste navegador; restaurar volta ao seed. */}
           <Card className="mt-4">
             <CardContent className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
               <div className="flex max-w-prose flex-col gap-1">
@@ -184,7 +184,7 @@ export function SettingsScreen() {
               </li>
             ))}
           </ul>
-          {/* PD-036: "no aplicativo" tem lugar — o sino do header; ligar e desligar aqui muda o que chega lá. */}
+          {/* PD-037: "no aplicativo" tem lugar — o sino do header; ligar e desligar aqui muda o que chega lá. */}
           <p className="mt-3 text-xs text-muted-foreground">No aplicativo = o sino no topo de toda tela. Leituras de rotina seguem a entrega escolhida em cada rotina. O envio por e-mail entra com o backend.</p>
           </CardContent>
           </Card>

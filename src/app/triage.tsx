@@ -12,7 +12,7 @@ const FOLLOW_UP = FOLLOW_UP_DATE
 export function TriageProvider({ children }: { children: ReactNode }) {
   // Uma regra desligada em Goals não produz item: o on/off de PD-020 precisa ser observável no feed.
   const { isRuleActive } = useGoals()
-  // Persistido no navegador (PD-035): recarregar a página não desfaz a triagem nem as decisões.
+  // Persistido no navegador (PD-036): recarregar a página não desfaz a triagem nem as decisões.
   const [statuses, setStatuses] = usePersistentState<Record<string, ItemStatus>>("triagem:status", () => Object.fromEntries(seed.map((i) => [i.id, i.status])))
   const [lastChange, setLastChange] = useState<TriageChange | null>(null)
   // O produto promete "nada executa, mas tudo fica registrado": o registro não pode morrer ao navegar.

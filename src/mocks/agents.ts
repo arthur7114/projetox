@@ -1,4 +1,4 @@
-// Seed de Agents (mock). Taxonomia inicial decidida: PD-038 (Q5 A) — cinco capacidades, ponto de partida.
+// Seed de Agents (mock). Taxonomia inicial decidida: PD-039 (Q5 A) — cinco capacidades, ponto de partida.
 // Invocação contextual é o acesso principal (PD-018); o Hub é secundário.
 
 import { funnelDiagnosis, products } from "@/mocks/commerce"
@@ -22,7 +22,7 @@ export type Agent = {
   name: string
   /** Nome curto usado nos menus contextuais (Campaign · Product · Insight): um vocabulário só. */
   shortName: string
-  /** Problema que a capacidade resolve, na língua do usuário: o Hub escolhe pelo problema, não pelo nome (PD-038). */
+  /** Problema que a capacidade resolve, na língua do usuário: o Hub escolhe pelo problema, não pelo nome (PD-039). */
   fixes: string
   tagline: string
   description: string

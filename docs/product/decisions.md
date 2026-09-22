@@ -856,7 +856,7 @@ src/lib/adjust-impact.ts (novo) · mocks/intelligence.ts (`adjust.model` substit
 
 ---
 
-## PD-035 — O protótipo guarda a sessão no navegador; "Restaurar dados de exemplo" volta ao seed
+## PD-036 — O protótipo guarda a sessão no navegador; "Restaurar dados de exemplo" volta ao seed
 
 Status: Accepted
 Date: 2026-09-22
@@ -880,7 +880,7 @@ Impacts:
 
 ---
 
-## PD-036 — Notificações no aplicativo: sino no header
+## PD-037 — Notificações no aplicativo: sino no header
 
 Status: Accepted
 Date: 2026-09-22
@@ -893,7 +893,7 @@ Chega ao sino         achado (Alertas de alta severidade · Achados e oportunida
                       relatório pronto com formato "No aplicativo" (preferência Relatórios prontos)
                       integração com erro ou autorização expirada (preferência Erro de sincronização)
 Leva a                achado → detalhe · leitura → /routines?leitura= · relatório → /reports?execucao= · integração → Integrações
-Lida                  ao abrir o item ou "Marcar todas como lidas"; guardado no navegador (PD-035)
+Lida                  ao abrir o item ou "Marcar todas como lidas"; guardado no navegador (PD-036)
 ```
 Não é um estado novo do produto: é uma leitura do que já existe. Executar uma rotina de entrega no aplicativo ou gerar um relatório no aplicativo acende o sino na hora. E-mail segue com o backend.
 
@@ -905,7 +905,7 @@ Impacts:
 
 ---
 
-## PD-037 — Orçamento do seed: o estouro da conta é a história
+## PD-038 — Orçamento do seed: o estouro da conta é a história
 
 Status: Accepted
 Date: 2026-09-22
@@ -929,7 +929,7 @@ mocks/intelligence.ts (B1 · B2 · `byPriority`) · mocks/misc.ts (g9 · g10) ·
 
 ---
 
-## PD-038 — Taxonomia inicial dos agentes: cinco capacidades, escolhidas pelo problema
+## PD-039 — Taxonomia inicial dos agentes: cinco capacidades, escolhidas pelo problema
 
 Status: Accepted
 Date: 2026-09-22

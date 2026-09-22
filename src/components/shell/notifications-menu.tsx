@@ -41,7 +41,7 @@ function Row({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
 }
 
 /**
- * Sino do header (PD-036): onde chega o que é entregue "no aplicativo" — achados pelas preferências de
+ * Sino do header (PD-037): onde chega o que é entregue "no aplicativo" — achados pelas preferências de
  * Configurações, leituras de rotina, relatórios prontos e erro de conexão. Antes as rotinas prometiam
  * "Notificação no aplicativo" e não havia lugar que recebesse (usability-review U11).
  */

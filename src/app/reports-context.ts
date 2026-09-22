@@ -5,7 +5,7 @@ import type { Report, ReportRun } from "@/mocks/misc"
 // Relatórios e execuções. O contrato 08 promete "report criado / gerado (local)" — local quer dizer
 // sem backend, não "some ao trocar de rota". Antes disso tudo vivia em `useState` da tela e o
 // relatório criado evaporava (critique 08 · 2026-09-21).
-// Fase de mockup: persistido neste navegador (PD-035 · `lib/persist.ts`), sem backend.
+// Fase de mockup: persistido neste navegador (PD-036 · `lib/persist.ts`), sem backend.
 
 export type ReportsValue = {
   reports: Report[]

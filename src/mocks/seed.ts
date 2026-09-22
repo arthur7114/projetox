@@ -76,7 +76,7 @@ const SUMMARY_LEAD: Record<string, string> = {
   demanda: "Leads crescem, mas o CPL segue acima do teto; conversão no alvo.",
 }
 // A cauda cita o item mais grave da fila (severidade × recência), não um texto fixo: com o estouro de
-// orçamento (PD-037) a frase fixa "CPL segue acima da meta" apontava para o problema menor.
+// orçamento (PD-038) a frase fixa "CPL segue acima da meta" apontava para o problema menor.
 export const summaryFor = (view: string, needsAction: number, top?: string) => {
   const lead = SUMMARY_LEAD[view] ?? SUMMARY_LEAD.ecommerce
   if (needsAction === 0) return `${lead} Nada precisa de atenção.`

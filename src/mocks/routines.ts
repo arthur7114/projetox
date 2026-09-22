@@ -38,7 +38,7 @@ export const routines: Routine[] = [
  * `result` é a leitura entregue (mesmo motor do Perguntar à IA). Execuções anteriores à sessão guardam
  * só o resumo, porque o protótipo não tem o dado de cada dia passado.
  */
-export type RoutineRun = { id: string; routineId: string; routineName?: string; when: string; note: string; result?: Answer; /** Entrega no momento da execução: "Notificação no aplicativo" acende o sino (PD-036). */ delivery?: RoutineDelivery }
+export type RoutineRun = { id: string; routineId: string; routineName?: string; when: string; note: string; result?: Answer; /** Entrega no momento da execução: "Notificação no aplicativo" acende o sino (PD-037). */ delivery?: RoutineDelivery }
 
 /**
  * O que a rotina pergunta, em termos que o motor de respostas entende. Uma rotina é uma instrução

@@ -108,7 +108,7 @@ export function ReportsScreen() {
     closeSetup()
   }
 
-  // Execução pedida pela URL (`?execucao=`, vinda do sino · PD-036) tem precedência sobre a aberta à mão.
+  // Execução pedida pela URL (`?execucao=`, vinda do sino · PD-037) tem precedência sobre a aberta à mão.
   const execucao = params.get("execucao")
   const runDaUrl = execucao ? runs.find((x) => x.id === execucao) : undefined
   const reportDaUrl = runDaUrl ? reports.find((x) => x.id === runDaUrl.reportId) : undefined

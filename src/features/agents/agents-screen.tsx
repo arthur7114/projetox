@@ -80,7 +80,7 @@ export function AgentsScreen() {
                 >
                   {a.name}
                 </Link>
-                {/* O usuário escolhe pelo problema, não pelo nome da capacidade (PD-038: taxonomia é ponto de partida). */}
+                {/* O usuário escolhe pelo problema, não pelo nome da capacidade (PD-039: taxonomia é ponto de partida). */}
                 <span className="text-sm text-muted-foreground">Resolve: {a.fixes}</span>
                 <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
                   <span>Aparece em</span>

@@ -21,7 +21,7 @@ export type AdjustModel = {
   marginalRoas?: number
   /** Conversões por semana hoje — o que se perde ao pausar. */
   conversionsPerWeek?: number
-  /** Ritmo da conta no mês (B1 · PD-037): gasto até hoje, dias que faltam e orçamento — o fechamento é conta. */
+  /** Ritmo da conta no mês (B1 · PD-038): gasto até hoje, dias que faltam e orçamento — o fechamento é conta. */
   month?: { spentToDate: number; daysLeft: number; budget: number }
 }
 

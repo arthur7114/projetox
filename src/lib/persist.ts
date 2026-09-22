@@ -1,7 +1,7 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react"
 
 /**
- * Persistência do protótipo no navegador (PD-035). O que a pessoa faz — decisões, metas, relatórios,
+ * Persistência do protótipo no navegador (PD-036). O que a pessoa faz — decisões, metas, relatórios,
  * rotinas, conversas, conexões, notificações lidas — sobrevive a recarregar a página; antes um F5
  * desfazia a sessão de teste inteira (usability-review U15).
  *

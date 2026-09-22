@@ -2,9 +2,9 @@ import { createContext } from "react"
 
 import type { Severity } from "@/mocks/intelligence"
 
-// Notificações no aplicativo (PD-036): o que chega ao sino do header. Não é um estado novo do produto,
+// Notificações no aplicativo (PD-037): o que chega ao sino do header. Não é um estado novo do produto,
 // é uma leitura dos que já existem — achados (pelas preferências de Configurações), leituras de rotina
-// entregues no aplicativo, relatórios prontos e erro de conexão. Só "lida" é guardado (PD-035).
+// entregues no aplicativo, relatórios prontos e erro de conexão. Só "lida" é guardado (PD-036).
 
 export type NotificationKind = "achado" | "rotina" | "relatorio" | "conexao"
 

@@ -96,7 +96,7 @@ export const items: IntelligenceItem[] = [
     history: [{ at: "14 Set", text: "Detectado (C2)" }], occurrences30d: 1,
   },
   {
-    // B1 (PD-037): gasto projetado do mês acima do orçamento. R$ 42.000 em 19 de 30 dias → R$ 66.300
+    // B1 (PD-038): gasto projetado do mês acima do orçamento. R$ 42.000 em 19 de 30 dias → R$ 66.300
     // no ritmo atual, +47% sobre R$ 45.000; alta a partir de 25%. Quem puxa é Meta Ads: R$ 24.000 gastos
     // contra R$ 9.000 previstos no mês (Metas). O Início dizia "acima do ritmo" sem nenhum achado.
     id: "mock-budget-pacing", type: "alert", group: "action", severity: "high", title: "Investimento projetado 47% acima do orçamento",
@@ -138,7 +138,7 @@ export const items: IntelligenceItem[] = [
     history: [{ at: "15 Set", text: "Detectado (C5)" }], occurrences30d: 1,
   },
   {
-    // B2 recalibrado (PD-037): "62% do orçamento" no dia 19 de 30 era estar no ritmo — não passava na própria
+    // B2 recalibrado (PD-038): "62% do orçamento" no dia 19 de 30 era estar no ritmo — não passava na própria
     // regra. Plano do Google no mês = R$ 36.000 (Metas); esperado até 19 Set = R$ 22.800; gasto R$ 18.000 = 79%.
     id: "mock-google-budget", type: "opportunity", group: "opportunity", severity: "opportunity", title: "Orçamento ocioso em Google Ads",
     entity: { kind: "account", name: "Google Ads", to: "/performance" }, source: "Google Ads", domain: "Mídia", since: "7d", detectedAt: "12 Set", status: "open",

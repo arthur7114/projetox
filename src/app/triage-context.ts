@@ -5,7 +5,7 @@ import type { IntelligenceItem, ItemStatus } from "@/mocks/intelligence"
 // Estado de triagem de Intelligence (aberto · visto · snoozed · resolvido).
 // Vive acima das rotas: o contrato 04 promete "fila triada" como saída, então snooze/resolver
 // precisam sobreviver ao Feed → Detail → voltar, e a Home tem que enxergar a mesma fila.
-// Fase de mockup: persistido neste navegador (PD-035 · `lib/persist.ts`), sem backend.
+// Fase de mockup: persistido neste navegador (PD-036 · `lib/persist.ts`), sem backend.
 
 /** Verificação da decisão: 7 dias após o último dia de dado do seed (19 Set). */
 export const FOLLOW_UP_DATE = "26 Set"

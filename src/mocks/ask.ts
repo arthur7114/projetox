@@ -486,7 +486,7 @@ function connectionsAnswer(live: AskLive, p: { label: string; note?: string }): 
   }
 }
 
-/** Pergunta de orçamento vai ao achado de ritmo da conta (B1 · PD-037) quando ele está na fila. */
+/** Pergunta de orçamento vai ao achado de ritmo da conta (B1 · PD-038) quando ele está na fila. */
 function budgetAnswer(q: string, live: AskLive, p: { label: string; note?: string }): Answer | null {
   if (!/orçamento|orcamento|investimento|gasto|verba/.test(q)) return null
   const b1 = live.items.find((i) => i.detection.ruleId === "B1" && i.entity.kind === "account" && isOpenish(live.statusOf(i.id)))

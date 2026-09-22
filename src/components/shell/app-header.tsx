@@ -50,7 +50,7 @@ function ContextSelect({
   )
 }
 
-// Header comum a toda tela (PD-012 · PD-036): Company ▾ · Período ▾ · comparação ▾ … [🔔] [Ask AI].
+// Header comum a toda tela (PD-012 · PD-037): Company ▾ · Período ▾ · comparação ▾ … [🔔] [Ask AI].
 // Seleções vivem no AskContextProvider (visuais, sem persistência) para o Ask AI refletir o período escolhido.
 // A Comparação sai por **container query**, não por viewport: a largura útil depende da sidebar e do
 // painel do Ask AI, então a 768px (onde a sidebar vira rail de 256px) a régua de viewport mostrava um
@@ -68,7 +68,7 @@ export function AppHeader() {
       <ContextSelect label="Período" value={header.period} options={PERIODS} onChange={(v) => setHeader({ period: v })} />
       <ContextSelect label="Comparação" value={header.comparison} options={COMPARISONS} onChange={(v) => setHeader({ comparison: v })} className="@max-xl:hidden" />
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
-        {/* Notificações no aplicativo (PD-036): o sino fica ao lado do Perguntar à IA e, como ele, nunca sai. */}
+        {/* Notificações no aplicativo (PD-037): o sino fica ao lado do Perguntar à IA e, como ele, nunca sai. */}
         <NotificationsMenu />
         <Button variant={open ? "secondary" : "outline"} size="sm" onClick={() => setOpen(!open)} aria-pressed={open} aria-label="Perguntar à IA" aria-keyshortcuts="/" title="Atalho: /">
           <Sparkles data-icon="inline-start" className="text-brand-cobalt" />

@@ -14,7 +14,7 @@ export function AskPanel({ company, period }: { company: string; period: string 
   const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen } = useAskContext()
   const [messages, setMessages] = useState<Message[]>([])
   const [activeThread, setActiveThread] = useState<string | null>(null)
-  // Conversas da empresa (contrato 05: threads salvas por company), guardadas no navegador (PD-035).
+  // Conversas da empresa (contrato 05: threads salvas por company), guardadas no navegador (PD-036).
   // Antes só as três do seed apareciam na lista; o que se perguntava sumia ao começar outra conversa.
   const [threads, setThreads] = usePersistentState<Thread[]>("perguntar:conversas", savedThreads)
   // A resposta chega depois do status operacional, pelo callback capturado na pergunta: a conversa

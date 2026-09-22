@@ -1,6 +1,6 @@
 # Análise de usabilidade
 
-Rodada: 2026-09-22 · protótipo navegável (seed Norte, dados até 19 Set). Decisões da rodada: PD-035 · PD-036 · PD-037.
+Rodada: 2026-09-22 · protótipo navegável (seed Norte, dados até 19 Set). Decisões da rodada: PD-036 · PD-037 · PD-038.
 Pergunta da rodada: **cada job (`jobs-to-be-done.md`) termina, com números em que dá para confiar, mesmo sendo mock?**
 As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas tela a tela. Esta rodada olha a **jornada inteira** e a **coerência do dado entre telas**.
 
@@ -17,13 +17,13 @@ As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas t
 
 | Jornada | Job | Antes | Agora | O que mudou |
 |---|---|---|---|---|
-| J1 Rotina da manhã | T1 | ✓ | ✓ | "O que mudou" sem falso alarme (U9); orçamento "acima do ritmo" com achado B1 (U14 · PD-037) |
+| J1 Rotina da manhã | T1 | ✓ | ✓ | "O que mudou" sem falso alarme (U9); orçamento "acima do ritmo" com achado B1 (U14 · PD-038) |
 | J2 Detectar → decidir → verificar | T2–T5 | ⚠ só com ajuste de orçamento | ✓ | decisão em qualquer achado, critério de verificação, agente com volta (U4–U7) |
 | J3 Mídia × loja | T3 | ✗ funil contradizia o achado · IA falava de outro produto | ✓ | funil vs período anterior, IA da entidade (U1 · U8) |
 | J4 Primeiro valor | T9 T10 | ✓ | ✓ | — (U18 LATER) |
 | J5 Produzir | T6 | ⚠ beco depois do resultado | ✓ | "Levar ao achado" (U6 · U19) |
 | J6 Prestar contas | T7 | ⚠ relatório genérico | ✓ | fila real, decisões, escopo da origem (U12 · U13) |
-| J7 Delegar a vigilância | T8 | ✗ entrega ilegível | ✓ | leitura abre (U10); entrega no aplicativo chega ao sino (U11 · PD-036) |
+| J7 Delegar a vigilância | T8 | ✗ entrega ilegível | ✓ | leitura abre (U10); entrega no aplicativo chega ao sino (U11 · PD-037) |
 | J8 Aprender e aplicar | T11 | ⚠ | ⚠ | U16 LATER |
 | — Gerir vários clientes | T12 | ✗ | ✗ | U17 LATER |
 
@@ -48,11 +48,11 @@ As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas t
 | U8 | P0 | T3 | Achado ALTA "pagamento −45%" → Investigar → funil do produto dizia "nenhuma abaixo da média do e-commerce". O funil só comparava com a loja; a detecção compara com o período anterior. | funil com cada etapa vs período anterior e vs loja; destaque = maior queda vs anterior; o mesmo diagnóstico no Perguntar à IA, no agente e no relatório | ✓ feito |
 | U9 | P2 | T10 | "O que mudou" abria com alerta vermelho "Nuvemshop está desconectada" — nenhuma leitura do bloco usa Nuvemshop. Alarme falso ensina a ignorar alarme. | só as fontes de que cada leitura depende | ✓ feito |
 | U10 | P1 | T8 | Histórico de rotina era uma linha e não abria; "Executar agora" gravava "resultado salvo no espaço de trabalho" sem resultado. | Abrir → leitura entregue (motor do Perguntar à IA); executar agora gera leitura com o estado vivo; execuções anteriores à sessão dizem que guardam só o resumo | ✓ feito |
-| U11 | P1 | T2 T8 | Rotinas entregam "Notificação no aplicativo", Configurações liga/desliga notificação no aplicativo, v1-scope tem "alertas in-app" — e não existe lugar no aplicativo onde a notificação chega. | sino no header com achados, leituras de rotina, relatórios prontos e erro de integração; preferências de Configurações passam a valer (Q26 A → PD-036) | ✓ feito |
+| U11 | P1 | T2 T8 | Rotinas entregam "Notificação no aplicativo", Configurações liga/desliga notificação no aplicativo, v1-scope tem "alertas in-app" — e não existe lugar no aplicativo onde a notificação chega. | sino no header com achados, leituras de rotina, relatórios prontos e erro de integração; preferências de Configurações passam a valer (Q26 A → PD-037) | ✓ feito |
 | U12 | P2 | T7 | Seção "Precisa de ação" do relatório listava as 3 piores campanhas por CPL, não a fila; "Próximas ações" era texto fixo; decisões não apareciam. | fila viva por domínio; Próximas ações = decisões com critério e data | ✓ feito |
 | U13 | P2 | T7 | "Relatório" numa campanha criava relatório com o nome dela e o corpo da empresa inteira. | relatório guarda a entidade de origem; corpo, KPIs, níveis, funil e fila só dela; "usar a empresa toda" no passo 1 | ✓ feito |
-| U14 | P1 | T1 T2 | Seed de orçamento incoerente: Investimento R$ 42 mil de R$ 45 mil no dia 19 de 30 (projeção ≈ R$ 66 mil, +47%) é "acima do ritmo" no Início, sem achado B1; e a oportunidade B2 do Google ("62% do previsto" no dia 19 = no ritmo) não passa na própria regra (< 80% do esperado). Um gestor percebe. | o estouro é a história: achado B1 alta, metas de orçamento por plataforma (Meta R$ 9 mil · Google R$ 36 mil), B2 em 79% do ritmo, prévia com fechamento do mês, fila por severidade × recência (Q27 A → PD-037) | ✓ feito |
-| U15 | P1 | T5 | Recarregar a página apaga decisões, metas, relatórios, rotinas e conversas, sem aviso (memória de sessão, PD-021). Numa sessão de validação, um F5 desfaz o teste. | estado guardado neste navegador + "Restaurar dados de exemplo" em Configurações (Q25 A → PD-035) | ✓ feito |
+| U14 | P1 | T1 T2 | Seed de orçamento incoerente: Investimento R$ 42 mil de R$ 45 mil no dia 19 de 30 (projeção ≈ R$ 66 mil, +47%) é "acima do ritmo" no Início, sem achado B1; e a oportunidade B2 do Google ("62% do previsto" no dia 19 = no ritmo) não passa na própria regra (< 80% do esperado). Um gestor percebe. | o estouro é a história: achado B1 alta, metas de orçamento por plataforma (Meta R$ 9 mil · Google R$ 36 mil), B2 em 79% do ritmo, prévia com fechamento do mês, fila por severidade × recência (Q27 A → PD-038) | ✓ feito |
+| U15 | P1 | T5 | Recarregar a página apaga decisões, metas, relatórios, rotinas e conversas, sem aviso (memória de sessão, PD-021). Numa sessão de validação, um F5 desfaz o teste. | estado guardado neste navegador + "Restaurar dados de exemplo" em Configurações (Q25 A → PD-036) | ✓ feito |
 | U16 | P2 | T11 | "Continuar" uma formação só soma a contagem; a aula não existe. | contrato 09.1/09.2 fora desta fase | LATER |
 | U17 | P2 | T12 | Seletor de Empresa com uma opção: o job da agência não é demonstrável. | segundo seed de empresa | LATER |
 | U18 | P2 | T10 | "Conectar" é instantâneo, sem autorizar nem escolher conta (v1-scope: OAuth + seleção de contas). | passo de conta + "sincronizando" | LATER |
@@ -62,9 +62,9 @@ As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas t
 ## Decididas (2026-09-22)
 
 ```
-U15 · Q25 A → PD-035   o protótipo guarda a sessão no navegador · "Restaurar dados de exemplo" em Configurações
-U11 · Q26 A → PD-036   sino no header · achados · leituras de rotina · relatórios prontos · erro de integração
-U14 · Q27 A → PD-037   o estouro do orçamento é a história · achado B1 · B2 recalibrado · prévia com fechamento do mês
+U15 · Q25 A → PD-036   o protótipo guarda a sessão no navegador · "Restaurar dados de exemplo" em Configurações
+U11 · Q26 A → PD-037   sino no header · achados · leituras de rotina · relatórios prontos · erro de integração
+U14 · Q27 A → PD-038   o estouro do orçamento é a história · achado B1 · B2 recalibrado · prévia com fechamento do mês
 ```
 
 ## LATER
