@@ -1,0 +1,95 @@
+import { FilePlus2, Plus, Sparkles } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { useNavigate } from "react-router"
+
+import { useAskContext } from "@/components/shell/ask-context"
+import { primaryNav, secondaryNav } from "@/components/shell/nav"
+import { focusAsk, GO_KEYS } from "@/components/shell/shortcuts"
+import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command"
+
+const isEditable = (t: EventTarget | null) => {
+  const el = t as HTMLElement | null
+  if (!el) return false
+  const tag = el.tagName
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable || el.closest('[role="dialog"], [role="menu"], [role="listbox"]') !== null
+}
+
+/**
+ * Atalhos do shell (PD-025): `Ctrl/Cmd+K` abre a paleta com rotas e ações; `/` leva ao Ask;
+ * `g` + letra navega (g d = Desempenho). Nada dispara dentro de campo, diálogo ou menu.
+ */
+export function CommandMenu() {
+  const [open, setOpen] = useState(false)
+  const navigate = useNavigate()
+  const { setOpen: setAsk } = useAskContext()
+  const chord = useRef<number | null>(null)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault()
+        setOpen((v) => !v)
+        return
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target)) return
+      if (e.key === "/") {
+        e.preventDefault()
+        focusAsk(setAsk)
+        return
+      }
+      if (chord.current !== null && Date.now() - chord.current < 800) {
+        chord.current = null
+        const to = Object.entries(GO_KEYS).find(([, k]) => k === e.key.toLowerCase())?.[0]
+        if (to) {
+          e.preventDefault()
+          navigate(to)
+        }
+        return
+      }
+      if (e.key === "g") chord.current = Date.now()
+    }
+    document.addEventListener("keydown", onKey)
+    return () => document.removeEventListener("keydown", onKey)
+  }, [navigate, setAsk])
+
+  const go = (fn: () => void) => () => {
+    setOpen(false)
+    fn()
+  }
+
+  return (
+    <CommandDialog open={open} onOpenChange={setOpen} title="Ir para" description="Rotas e ações do produto. Digite para filtrar.">
+      <Command>
+        <CommandInput placeholder="Ir para… ou fazer…" />
+        <CommandList>
+          <CommandEmpty>Nada com esse nome.</CommandEmpty>
+          <CommandGroup heading="Ações">
+            <CommandItem onSelect={go(() => focusAsk(setAsk))}>
+              <Sparkles className="text-brand-cobalt" />
+              Perguntar à IA
+              <CommandShortcut>/</CommandShortcut>
+            </CommandItem>
+            <CommandItem onSelect={go(() => navigate("/goals?nova=1"))}>
+              <Plus />
+              Nova meta
+            </CommandItem>
+            <CommandItem onSelect={go(() => navigate("/reports?novo=1"))}>
+              <FilePlus2 />
+              Novo relatório
+            </CommandItem>
+          </CommandGroup>
+          <CommandSeparator />
+          <CommandGroup heading="Ir para">
+            {[...primaryNav, ...secondaryNav].map((n) => (
+              <CommandItem key={n.to} onSelect={go(() => navigate(n.to))}>
+                <n.icon />
+                {n.title}
+                <CommandShortcut>G {GO_KEYS[n.to]?.toUpperCase()}</CommandShortcut>
+              </CommandItem>
+            ))}
+          </CommandGroup>
+        </CommandList>
+      </Command>
+    </CommandDialog>
+  )
+}

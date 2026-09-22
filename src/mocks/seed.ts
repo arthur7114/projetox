@@ -67,8 +67,8 @@ export const period = {
 // Nunca fixar o número aqui: a Home passa a contagem da triagem e a frase acompanha.
 export const summaryFor = (needsAction: number) =>
   needsAction === 0
-    ? "Receita cresce e ROAS está na meta. Nada precisa de atenção hoje."
-    : `Receita cresce e ROAS está na meta. ${needsAction} ${needsAction === 1 ? "ponto precisa" : "pontos precisam"} de atenção hoje; CPL segue acima da meta.`
+    ? "Receita cresce e ROAS está na meta. Nada precisa de atenção."
+    : `Receita cresce e ROAS está na meta. ${needsAction} ${needsAction === 1 ? "ponto precisa" : "pontos precisam"} de atenção; CPL segue acima da meta.`
 
 /** Rótulo e status da meta vêm de Goals: uma meta, um status, na Home e em /goals. */
 function kpiGoal(id: string): Kpi["goal"] {

@@ -167,7 +167,7 @@ export function HomeDashboard({ d }: { d: HomeData }) {
               <CardHeader className="border-b">
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                   Precisa de ação
-                  <Badge variant="destructive" className="tabular-nums">
+                  <Badge className="border-0 bg-destructive text-white tabular-nums">
                     {d.attention.total}
                   </Badge>
                 </CardTitle>
@@ -197,7 +197,7 @@ export function HomeDashboard({ d }: { d: HomeData }) {
                             {i.entity} · {i.source} · há {i.since} · {i.evidence}
                           </span>
                         </span>
-                        <span className="text-xs font-medium text-primary group-hover:underline @max-md:sr-only">Investigar</span>
+                        <span className="text-xs font-medium text-primary group-hover:underline">Investigar</span>
                       </Link>
                     </li>
                   ))}

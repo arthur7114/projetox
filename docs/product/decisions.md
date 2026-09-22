@@ -541,6 +541,28 @@ DESIGN.md (Elevation · Shapes · Cards · Tabs · assinaturas) · CLAUDE.md (ra
 `kpi-cell.tsx`, `data-table.tsx`, `status-badge.tsx`, `goal-status-pill.tsx`, `metric-icon.tsx` ·
 Decision logs de todos os contratos em `screen-contracts.md` (2026-09-21).
 
+## PD-025 — Teclado: pular para o conteúdo, paleta e acordes
+
+Status: Accepted · Date: 2026-09-22
+
+Decision:
+Toda tela tem, como primeiro focável, o link **"Pular para o conteúdo"** (`#conteudo` = o `<main>`);
+o header da aplicação fica fora do `<main>` e é o landmark `banner`. Atalhos globais:
+`Ctrl/Cmd+K` abre a **paleta** (rotas + Perguntar à IA + Nova meta + Novo relatório), `/` abre o
+Ask e foca a pergunta, `g` + letra navega (g i Início · g d Desempenho · g e E-commerce ·
+g n Inteligência · g a Agentes · g m Metas · g r Relatórios · g p Aprender · g c Configurações).
+Nada dispara dentro de campo, diálogo ou menu. Metas e Relatórios aceitam `?nova=1` / `?novo=1`
+para abrir o diálogo de criação ao chegar.
+
+Why:
+Critique 2026-09-22 (P0): 15 paradas de Tab entre o topo e o primeiro cartão, zero atalhos,
+`command.tsx` instalado sem uso — num produto de uso diário que promete "tudo operável por
+teclado" (PRODUCT.md › Acessibilidade).
+
+Impacts:
+`app-shell.tsx` · `command-menu.tsx` · `shortcuts.ts` · `app-header.tsx` (aria-keyshortcuts) ·
+`ask-thread.tsx` (`#ask-composer`) · `goals-screen.tsx` · `reports-screen.tsx` · DESIGN.md › Navigation.
+
 ## PD-023 — Interface 100% em português
 
 Status: Accepted · Date: 2026-09-21

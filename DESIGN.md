@@ -135,7 +135,7 @@ Uma paleta de dois azuis e neutros frios; o cobalto é raro por escolha.
 - **Cobalt Mist** (#EAF1FB): hover/accent em menus.
 - **Hairline** (#E2E8F0): bordas e divisores.
 - **Ink Muted** (#5B6B85): texto secundário e rótulos (4.9:1 sobre papel).
-- **Slate Quiet** (#94A3B8): série "anterior" (tracejada), scrollbar, marcas terciárias. Nunca texto.
+- **Slate Quiet** (#94A3B8): scrollbar, marcas terciárias, ponto de estado "parado". Nunca texto — e desde 2026-09-22 também não é série de gráfico: a linha tracejada do período anterior media 2,56:1 sobre papel e passou para `ink-muted` (`--chart-2`).
 - **Sky Soft** (#7DD3FC): quarta série de gráfico.
 - **Alert Red** (#DC2626): destrutivo e "abaixo da meta".
 
@@ -189,7 +189,7 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 
 ### Buttons
 - **Shape:** pílula (18px) · altura 28px (`sm`) padrão nas telas, 32px em formulários, 24px (`xs`) em tabelas.
-- **Primary:** Cobalt Signal com texto branco; hover reduz para 80% de opacidade; uma ação primária por bloco.
+- **Primary:** Cobalt Signal com texto branco; hover reduz para 80% de opacidade; uma ação primária por bloco. **Desabilitado** = Cloud + `ink-muted` (regra global; a opacidade 50% do Rhea dava 2,14:1). **Destrutivo** = vermelho sólido + branco (o vermelho a 10% dava 4,1:1). Estado ocupado ("Gerando…") mantém a cor plena com spinner e `aria-busy`.
 - **Outline:** papel com hairline, hover Cloud — ações secundárias (Report, Ask AI sobre…).
 - **Ghost:** transparente, hover Cloud — ações em tabelas e cabeçalhos.
 - **Focus:** outline 2px cobalto sólido com `outline-offset` 2px (regra global em `globals.css`, fora de `@layer`), sobre o `ring-3` cobalto a 30% do Rhea. O outline é o indicador que responde por WCAG 2.4.11: 5,17:1 no papel, 3,14:1 na sidebar navy. **Active:** `translate-y-px`.
@@ -218,7 +218,8 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 
 ### Navigation
 - **Sidebar:** Navy, texto #C7D2E3, item 40px `rounded-xl`; ativo = branco sobre `white/8`, hover idem; ícones Lucide 16px; colapsa para ícones com tooltip. Footer: Configurações + bloco do usuário (iniciais em `white/10`).
-- **Header:** 56px, papel, hairline inferior; Company ▾ · Período ▾ · Comparação ▾ como botões ghost; separadores de 16px; **Ask AI** outline à direita (secondary quando aberto).
+- **Header:** 56px, papel, hairline inferior, fora do `<main>` (landmark `banner`); Company ▾ · Período ▾ · Comparação ▾ como botões ghost; separadores de 16px; **Perguntar à IA** outline à direita (secondary quando aberto), `aria-keyshortcuts="/"`.
+- **Teclado (PD-025):** "Pular para o conteúdo" é o primeiro focável (sr-only até receber foco, então cartão flutuante no canto). `Ctrl/Cmd+K` abre a paleta (`Command` do Rhea, título "Ir para"); `/` foca a pergunta do Ask; `g` + letra navega, com a letra mostrada como atalho na paleta.
 - **Tabs e sub-navs:** pílula branca com anel a 5% e item ativo navy com texto branco (regra global em `globals.css` para `[data-slot="tabs-list"]` e `SUBNAV_ACTIVE` para as sub-navs dos Explorers). A pílula Cloud do Rhea sumia no canvas Cloud. Altura automática: as 7 abas de Configurações quebram em linhas e a altura fixa de 32px deixava o painel imprimir por cima. Aba não selecionada usa `muted-foreground`, porque `foreground/60` media 4,25:1.
 
 ### KPI Card (assinatura · faixas de Desempenho, E-commerce e detalhes)

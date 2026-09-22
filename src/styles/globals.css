@@ -82,7 +82,7 @@
     --ring: var(--brand-cobalt);
     /* charts: 5 = série atual · 2 = anterior · 1 = meta/ênfase · 3/4 = séries extras */
     --chart-1: var(--brand-navy);
-    --chart-2: var(--brand-slate);
+    --chart-2: var(--muted-foreground); /* série anterior: slate media 2,56:1 sobre papel (critique 2026-09-22) */
     --chart-3: var(--brand-aqua);
     --chart-4: #7dd3fc;
     --chart-5: var(--brand-cobalt);
@@ -240,4 +240,34 @@ h1, h2, h3, [data-slot="card-title"] {
 /* Cabeçalho de tabela em navy médio, não em cinza: a coluna precisa ser lida antes do número. */
 [data-slot="table-head"] {
   color: var(--foreground);
+}
+
+/* Estados que precisam ser lidos (critique 2026-09-22). Desabilitado deixa de ser opacidade 50%
+   (branco sobre cobalto/50 = 2,14:1) e vira Cloud + ink-muted (4,85:1). Destrutivo é sólido:
+   vermelho a 10% com texto vermelho dava 4,1:1. */
+[data-slot="button"]:disabled,
+[data-slot="button"][aria-disabled="true"] {
+  opacity: 1;
+  background-color: var(--muted);
+  color: var(--muted-foreground);
+  border-color: transparent;
+  box-shadow: none;
+}
+[data-slot="button"][class*="bg-destructive/10"] {
+  background-color: var(--destructive);
+  color: #fff;
+}
+[data-slot="button"][class*="bg-destructive/10"]:hover {
+  background-color: color-mix(in oklab, var(--destructive) 88%, black);
+}
+
+/* Alvo de toque do Switch (WCAG 2.5.8): o controle mede 32×20; a área de toque cresce sem mexer
+   no desenho. */
+[data-slot="switch"] {
+  position: relative;
+}
+[data-slot="switch"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }

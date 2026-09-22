@@ -237,7 +237,8 @@ function AgentRunInner() {
               </label>
             ))}
             {/* Mantido habilitado durante a execução: desabilitar o botão sob o foco jogava o foco no body. */}
-            <Button onClick={() => !status && !missingEntity && run()} aria-disabled={!!status || missingEntity} aria-busy={!!status} className={status || missingEntity ? "opacity-50" : undefined}>
+            <Button onClick={() => !status && !missingEntity && run()} aria-disabled={missingEntity} aria-busy={!!status}>
+              {status && <span aria-hidden className="size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
               {status ? "Gerando…" : output ? "Gerar de novo" : "Gerar"}
             </Button>
             {missingEntity && <p className="text-xs text-muted-foreground">Selecione {entityInput?.label.toLowerCase()} para gerar.</p>}

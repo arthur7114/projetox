@@ -136,7 +136,7 @@ export function AskThread({ company, period, messages, onMessages, className, on
         <div ref={bottom} />
       </div>
       <form className="flex items-center gap-2 border-t px-4 py-3" onSubmit={(e) => { e.preventDefault(); ask(draft) }}>
-        <Input ref={composer} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Pergunte sobre ${ctx.details?.[0]?.replace(/^\w+: /, "") ?? ctx.scope}…`} aria-label="Pergunte sobre os dados desta tela" disabled={!!status} />
+        <Input id="ask-composer" ref={composer} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Pergunte sobre ${ctx.details?.[0]?.replace(/^\w+: /, "") ?? ctx.scope}…`} aria-label="Pergunte sobre os dados desta tela" disabled={!!status} />
         <Button type="submit" size="icon-sm" variant="ghost" aria-label="Enviar" disabled={!draft.trim() || !!status}><CornerDownLeft /></Button>
       </form>
     </div>

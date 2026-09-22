@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react"
 import { useEffect, useState } from "react"
-import { Link } from "react-router"
+import { Link, useSearchParams } from "react-router"
 
 import { useGoals } from "@/app/use-goals"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
@@ -71,8 +71,13 @@ function Status({ r }: { r: Row }) {
 // Todo "Atual" é derivado do mesmo seed que Home, Performance e Commerce consomem.
 export function GoalsScreen() {
   const { goals, addGoal, rules, toggleRule, isRuleActive, lastChange, clearLastChange } = useGoals()
-  const [open, setOpen] = useState(false)
+  const [params, setParams] = useSearchParams()
+  // `?nova=1` (paleta Ctrl/Cmd+K) abre o diálogo já na chegada e limpa a URL.
+  const [open, setOpen] = useState(params.get("nova") === "1")
   const [draft, setDraft] = useState({ metric: "", scope: "", target: "" })
+  useEffect(() => {
+    if (params.get("nova") === "1") setParams({}, { replace: true })
+  }, [params, setParams])
 
   const rows = goals.map(rowOf)
   const counts = {

@@ -1,5 +1,6 @@
 import { FilePlus2, FileText, Play } from "lucide-react"
 import { useEffect, useState } from "react"
+import { useSearchParams } from "react-router"
 
 import { useReports } from "@/app/use-reports"
 import { EvidenceLine } from "@/components/domain/evidence-line"
@@ -33,7 +34,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 // Lista + criação em 3 passos; a visualização é derivada do escopo e das seções do relatório.
 export function ReportsScreen() {
   const { reports, runs, addReport, runNow, togglePaused, isPaused, lastChange, clearLastChange } = useReports()
-  const [setup, setSetup] = useState(false)
+  const [params, setParams] = useSearchParams()
+  // `?novo=1` (paleta Ctrl/Cmd+K) abre o passo 1 já na chegada; a URL é limpa em seguida.
+  const [setup, setSetup] = useState(params.get("novo") === "1")
   const [view, setView] = useState<{ report: Report; run?: ReportRun } | null>(null)
   const [step, setStep] = useState(0)
   const empty = { name: "", scope: SCOPES[0], sections: ["Resumo executivo", "KPIs vs meta", "O que mudou"], schedule: SCHEDULES[0], recipients: "" }
@@ -53,6 +56,9 @@ export function ReportsScreen() {
     setStep(0)
     setSetup(true)
   }
+  useEffect(() => {
+    if (params.get("novo") === "1") setParams({}, { replace: true })
+  }, [params, setParams])
   const submit = () => {
     if (!stepValid) return
     if (step < 2) return setStep(step + 1)
