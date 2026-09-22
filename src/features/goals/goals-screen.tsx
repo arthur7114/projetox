@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { effectiveTarget, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
+import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
 import { cn } from "@/lib/utils"
 import { PERIOD_ELAPSED, type Goal, type GoalUnit } from "@/mocks/misc"
 import { period } from "@/mocks/seed"
@@ -56,7 +56,8 @@ function Progress({ r }: { r: Row }) {
       >
         <span className={cn("block h-full rounded-full", tone[r.status])} style={{ width: `${Math.min(100, r.progress)}%` }} />
       </span>
-      <span className="text-xs tabular-nums text-muted-foreground">{r.progress}%</span>
+      {/* Distância ao alvo, não %: 90% significava coisas opostas em custo e em resultado (critique 2026-09-22). */}
+      <span className="text-xs whitespace-nowrap tabular-nums text-muted-foreground">{formatGoalDistance(r.g.current ?? 0, r.g.target, r.g.unit)}</span>
     </span>
   )
 }
@@ -177,7 +178,7 @@ export function GoalsScreen() {
                 Atual
               </th>
               <th scope="col" className="hidden py-2 text-left font-medium lg:table-cell">
-                Progresso
+                Distância ao alvo
               </th>
               <th scope="col" className="py-2 text-left font-medium">
                 Status

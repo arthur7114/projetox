@@ -174,7 +174,7 @@ export function ProductDetailScreen() {
                     to={`/performance/campaigns/${c.id}`}
                     className="inline-flex items-center gap-1 rounded-sm text-xs font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    Abrir campanha
+                    Abrir
                   </Link>
                 </span>
               </li>

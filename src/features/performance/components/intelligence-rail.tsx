@@ -31,7 +31,7 @@ export function IntelligenceRail({ items, emptyLabel = "esta campanha", id = "en
                   {it.hipotese && <EvidenceLine layer="hipotese" compact>{it.hipotese}</EvidenceLine>}
                 </div>
                 <span className="inline-flex items-center gap-1 pl-6 text-xs font-medium group-hover:underline">
-                  Ver achado
+                  Investigar
                 </span>
               </Link>
             </li>

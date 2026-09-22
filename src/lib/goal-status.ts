@@ -47,3 +47,20 @@ export function goalStatusLabel(status: GoalStatus, higherIsBetter: boolean, cum
   const key = cumulative ? (higherIsBetter ? "higherPace" : "lowerPace") : higherIsBetter ? "higher" : "lower"
   return LABEL[key][status]
 }
+
+export type GoalUnitKind = "brl" | "x" | "pct"
+
+/**
+ * Distância ao alvo com sinal e unidade ("+R$ 5" · "−R$ 20.000" · "+0,3x" · "+0,1pp"). Substitui o
+ * "%" do anel e da barra: 90% significava coisas opostas em custo (alvo/atual) e em resultado
+ * (atual/alvo), e a cor invertia junto (critique 2026-09-22). A cor do status já diz se é bom.
+ */
+export function formatGoalDistance(value: number, target: number, unit: GoalUnitKind): string {
+  const d = value - target
+  const sign = d > 0 ? "+" : d < 0 ? "−" : "="
+  const abs = Math.abs(d)
+  if (d === 0) return unit === "brl" ? "= meta" : "= meta"
+  if (unit === "brl") return `${sign}R$ ${Math.round(abs).toLocaleString("pt-BR")}`
+  if (unit === "x") return `${sign}${abs.toFixed(1).replace(".", ",")}x`
+  return `${sign}${abs.toFixed(1).replace(".", ",")}pp`
+}

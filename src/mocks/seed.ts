@@ -110,7 +110,7 @@ export const toOpportunity = (i: IntelligenceItem): Opportunity => ({
   title: i.entity.name,
   evidence: `${i.title.replace(`${i.entity.name}: `, "")} · ${i.summary}`,
   domain: i.domain === "E-commerce" ? "commerce" : "growth",
-  actionLabel: "Ver oportunidade",
+  actionLabel: "Abrir",
   to: i.entity.to ?? `/intelligence/${i.id}`,
 })
 

@@ -1,4 +1,4 @@
-import { ChevronRight, FilePlus2, Search, Sparkles, Undo2, Waypoints } from "lucide-react"
+import { ChevronDown, ChevronRight, FilePlus2, MoreHorizontal, Search, SlidersHorizontal, Sparkles, Target, Undo2, Waypoints } from "lucide-react"
 import { useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
@@ -9,6 +9,7 @@ import { useAskContext, useAskScreenContext } from "@/components/shell/ask-conte
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ActionPreview } from "@/features/intelligence/components/action-preview"
 import { DetectionBlock } from "@/features/intelligence/components/detection-block"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
@@ -17,6 +18,7 @@ import { campaigns } from "@/mocks/performance"
 import { TYPE_LABEL, findItem, type ItemStatus } from "@/mocks/intelligence"
 
 const STATUS_LABEL: Record<ItemStatus, string> = { open: "Aberto", seen: "Visto", snoozed: "Adiado 7d", resolved: "Resolvido" }
+const NAVY_BTN = "border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
 
 // 04.1 Insight Detail (screen-contracts.md › 04.1 · PD-004 · PD-008 · PD-016).
 // Camadas separadas: DETECÇÃO (regra) → EVIDÊNCIA (DADO · INTERPRETAÇÃO · HIPÓTESE) → RECOMENDAÇÃO (IA) → ações → histórico.
@@ -44,6 +46,20 @@ export function InsightDetailScreen() {
   }
 
   const history = [...recordsOf(item.id), ...item.history]
+
+  // Ações possíveis deste achado, na ordem em que a evidência as sustenta.
+  const abrirAgente = () => {
+    const id = item.entity.to?.split("/").pop() ?? ""
+    const q = agentQuery(item.actions.agent!.capability as AgentId, item.entity.kind === "product" ? { product: { id } } : { campaign: campaigns.find((c) => c.id === id) })
+    navigate(`/agents/${item.actions.agent!.capability}${q ? `?${q}` : ""}`)
+  }
+  type Acao = { label: string; Icon: typeof Search; onClick: () => void }
+  const investigar: Acao = { label: "Investigar", Icon: Search, onClick: () => navigate(item.actions.investigateTo) }
+  const ajustar: Acao | null = item.actions.adjust ? { label: item.actions.adjust.label, Icon: SlidersHorizontal, onClick: () => setPreview(true) } : null
+  const agente: Acao | null = item.actions.agent ? { label: item.actions.agent.label, Icon: Waypoints, onClick: abrirAgente } : null
+  const regraDeCusto = ["G2", "D2", "B1"].includes(item.detection.ruleId)
+  const primaria: Acao = (regraDeCusto && ajustar) || agente || ajustar || investigar
+  const outras: Acao[] = [investigar, ajustar, agente].filter((a): a is Acao => !!a && a !== primaria)
   const record = (text: string, next?: ItemStatus) => {
     addRecord(item.id, text)
     if (next) setTriage(item, next)
@@ -122,37 +138,53 @@ export function InsightDetailScreen() {
         ) : (
           <p className="text-sm text-white/70">Sem recomendação: item informativo.</p>
         )}
-        <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Ações sobre o insight">
-          <Button size="sm" className="bg-white text-brand-navy hover:bg-white/90" onClick={() => navigate(item.actions.investigateTo)}>
-            <Search data-icon="inline-start" />
-            Investigar
+        {/* Uma primária por achado (Decision log 04.1 · 2026-09-22): regra de custo → o ajuste; hipótese
+            de saturação/página → o agente; sem nenhum dos dois → Investigar. O resto vai para "Mais". */}
+        <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Ações sobre o achado">
+          <Button size="sm" className="bg-white text-brand-navy hover:bg-white/90" onClick={primaria.onClick}>
+            <primaria.Icon data-icon="inline-start" />
+            {primaria.label}
           </Button>
-          <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white" onClick={() => openAsk(true)}>
+          <Button variant="outline" size="sm" className={NAVY_BTN} onClick={() => openAsk(true)}>
             <Sparkles data-icon="inline-start" />
             Perguntar à IA
           </Button>
-          {item.actions.agent && (
-            <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white" onClick={() => { const id = item.entity.to?.split("/").pop() ?? ""; const q = agentQuery(item.actions.agent!.capability as AgentId, item.entity.kind === "product" ? { product: { id } } : { campaign: campaigns.find((c) => c.id === id) }); navigate(`/agents/${item.actions.agent!.capability}${q ? `?${q}` : ""}`) }}>
-              <Waypoints data-icon="inline-start" />
-              {item.actions.agent.label}
-            </Button>
+          {outras.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="outline" size="sm" className={NAVY_BTN} aria-label="Mais ações" />}>
+                <MoreHorizontal data-icon="inline-start" />
+                Mais
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {outras.map((a) => (
+                  <DropdownMenuItem key={a.label} onClick={a.onClick}>
+                    <a.Icon />
+                    {a.label}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => navigate("/goals")}>
+                  <Target />
+                  Ajustar meta ou regra
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate("/reports")}>
+                  <FilePlus2 />
+                  Incluir em relatório
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           )}
-          {item.actions.adjust && (
-            <Button variant="outline" size="sm" className="border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white" onClick={() => setPreview(true)}>
-              {item.actions.adjust.label} (preview)
-            </Button>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2 border-t border-white/15 pt-3 [&_button]:text-white/80 [&_button:hover]:bg-white/10 [&_button:hover]:text-white" aria-label="Triagem do item">
-          <span className="text-xs text-white/60">Triagem</span>
-          <Button variant="ghost" size="sm" onClick={() => record("Ignorado", "seen")} disabled={status === "resolved"}>Ignorar</Button>
-          <Button variant="ghost" size="sm" onClick={() => record("Adiado por 7 dias", "snoozed")} disabled={status === "snoozed" || status === "resolved"}>Adiar 7d</Button>
-          <Button variant="ghost" size="sm" onClick={() => record("Resolvido manualmente", "resolved")} disabled={status === "resolved"}>Resolver</Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate("/goals")}>Ajustar meta ou regra</Button>
-          <Button variant="ghost" size="sm" className="ml-auto" onClick={() => navigate("/reports")}>
-            <FilePlus2 data-icon="inline-start" />
-            + Relatório
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="ml-auto text-white/80 hover:bg-white/10 hover:text-white" />}>
+              Status: {STATUS_LABEL[status]}
+              <ChevronDown data-icon="inline-end" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => record("Ignorado", "seen")} disabled={status === "resolved"}>Ignorar</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => record("Adiado por 7 dias", "snoozed")} disabled={status === "snoozed" || status === "resolved"}>Adiar 7 dias</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => record("Resolvido manualmente", "resolved")} disabled={status === "resolved"}>Resolver</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
         </CardContent>
       </Card>

@@ -57,10 +57,56 @@ export function DataTable<T>({
   const sortable = new Set(sortableColumnIds)
   const nameCell = (row: Row<T>) =>
     cn(STICKY, "group-hover/row:bg-muted", row.depth > 0 && "bg-[color-mix(in_oklab,var(--muted)_30%,var(--background))]")
+  const headers = table.getFlatHeaders()
+  const headerOf = (id: string) => {
+    const h = headers.find((x) => x.column.id === id)
+    return h && !h.isPlaceholder ? flexRender(h.column.columnDef.header, h.getContext()) : null
+  }
+  const leafCols = table.getVisibleLeafColumns()
 
   return (
     <Card className="min-w-0 gap-0 py-0">
-      <Table className="text-sm" aria-label={label}>
+      {/* Abaixo de `sm` a linha vira bloco: nome + estado em cima, métricas em 2 colunas embaixo.
+          A tabela com rolagem horizontal escondia justamente a coluna que motivou a visita
+          (critique 2026-09-22 · P1). */}
+      <ul className="divide-y divide-border/70 sm:hidden" aria-label={label}>
+        {table.getRowModel().rows.map((row) => {
+          const cells = row.getVisibleCells()
+          const first = cells.find((c) => c.column.id === firstColumnId)
+          const rest = cells.filter((c) => c !== first)
+          return (
+            <li key={row.id} data-depth={row.depth} className={cn("flex flex-col gap-2 px-4 py-3", row.depth > 0 && "bg-muted/30 pl-8")}>
+              {first && <div className="text-sm">{flexRender(first.column.columnDef.cell, first.getContext())}</div>}
+              <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+                {rest.map((cell) => (
+                  <div key={cell.id} className={cn("flex min-w-0 flex-col gap-0.5", numeric.has(cell.column.id) && "items-end text-right")}>
+                    <dt className="text-[11px] text-muted-foreground [&_button]:h-auto [&_button]:p-0 [&_button]:text-[11px] [&_button]:font-normal [&_button]:text-muted-foreground">{headerOf(cell.column.id)}</dt>
+                    <dd className="text-sm tabular-nums">{flexRender(cell.column.columnDef.cell, cell.getContext())}</dd>
+                  </div>
+                ))}
+              </dl>
+            </li>
+          )
+        })}
+        {footer && (
+          <li className="flex flex-col gap-2 bg-muted/50 px-4 py-3">
+            <div className="text-xs text-muted-foreground">{footer[0]}</div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+              {footer.slice(1).map((cell, i) => {
+                const col = leafCols[i + 1]
+                if (!col || cell === null || cell === undefined || cell === "") return null
+                return (
+                  <div key={col.id} className="flex min-w-0 flex-col gap-0.5 items-end text-right">
+                    <dt className="text-[11px] text-muted-foreground [&_button]:h-auto [&_button]:p-0 [&_button]:text-[11px] [&_button]:font-normal [&_button]:text-muted-foreground">{headerOf(col.id)}</dt>
+                    <dd className="text-sm font-medium tabular-nums">{cell}</dd>
+                  </div>
+                )
+              })}
+            </dl>
+          </li>
+        )}
+      </ul>
+      <Table className="hidden text-sm sm:table" aria-label={label}>
         <TableHeader className="bg-muted/40">
           {table.getHeaderGroups().map((hg) => (
             <TableRow key={hg.id} className="hover:bg-transparent">

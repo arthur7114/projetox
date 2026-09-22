@@ -78,17 +78,17 @@ function Row({
         {status === "open" ? (
           <>
             <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onStatus("snoozed")} aria-label={`Adiar 7 dias: ${item.title}`}>
-              adiar
+              Adiar
             </Button>
             <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={() => onStatus("resolved")} aria-label={`Resolver: ${item.title}`}>
-              resolver
+              Resolver
             </Button>
           </>
         ) : (
           onUndo && (
             <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={onUndo} aria-label={`Desfazer: ${item.title} volta para abertos`}>
               <Undo2 data-icon="inline-start" />
-              desfazer
+              Desfazer
             </Button>
           )
         )}
@@ -182,7 +182,7 @@ export function IntelligenceScreen() {
           </ExplorerControl>
           {filtersOn && (
             <Button variant="secondary" size="xs" onClick={reset} aria-label="Voltar aos filtros padrão">
-              limpar filtros
+              Limpar filtros
             </Button>
           )}
         </div>
@@ -201,7 +201,7 @@ export function IntelligenceScreen() {
           <span className="flex items-center gap-1">
             <Button variant="ghost" size="xs" onClick={undoLast}>
               <Undo2 data-icon="inline-start" />
-              desfazer
+              Desfazer
             </Button>
             <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={clearLastChange} aria-label="Dispensar aviso">
               ok

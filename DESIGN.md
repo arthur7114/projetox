@@ -213,6 +213,7 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 
 ### Tables
 - **Style:** dentro de um cartão do painel (`DataTable`): header 36px em `ink-muted` 12px sobre Cloud/40; linhas 36px divididas por hairline; números `tabular-nums` alinhados à direita; totais em tfoot com fundo Cloud/50; primeira coluna fixa na rolagem horizontal.
+- **Celular (< `sm`):** a `DataTable` vira lista de blocos — nome + estado na primeira linha, métricas rotuladas em grid de 2 colunas, total no rodapé em Cloud/50. Nunca rolagem horizontal escondendo a coluna que motivou a visita.
 - **Status:** `StatusBadge` — pílula outline com ponto: emerald (Ativa/Ativo), cobalto (Em aprendizado), slate (Pausada/Inativo), vermelho (Esgotado). Estado operacional, não semântica de meta; o texto sempre acompanha.
 - **Interação:** linha expansível (chevron + `aria-label="Expandir …"`), ícone de sort só no hover/ativo, ⚠ vermelho com tooltip para itens em alerta.
 
@@ -229,7 +230,7 @@ Cartão `size="sm"`: rótulo 14px `ink-muted` que quebra em vez de truncar; valo
 Cartão com a linha de controle (métrica selecionada em pílula Cobalt Mist + texto cobalto — o botão ativo é a própria série atual — e legenda) e o gráfico: série atual cobalto com área em gradiente 18%→0, série anterior slate tracejada, meta navy pontilhada. Altura 240px; no detalhe (`className="h-full"`) o cartão acompanha a altura do rail de Inteligência ao lado.
 
 ### Metric Card (assinatura · Início)
-Cartão branco: rótulo 14px `ink-muted`; valor Sora 28px (24px em container < 320px); Δ 12px colorido + "vs período anterior"; status (Goal Mark + rótulo de Metas na cor, sem fundo); **Goal Ring** 56px à direita — anel `stroke-border` com arco na cor do status e % no centro. Cartão inteiro é link; hover eleva para `shadow-md` e revela a seta.
+Cartão branco: rótulo 14px `ink-muted`; valor Sora 28px (24px em container < 320px); Δ 12px colorido + "vs período anterior"; linha de meta = status (Goal Mark + rótulo de Metas na cor) + **distância ao alvo com sinal e unidade** + alvo ("✓ no alvo · +0,3x · meta 4,0x"); **Goal Ring** 56px à direita — anel `stroke-border` com arco na cor do status como proporção do alvo e a **marca do status no centro** (nunca um "%": 90% significava coisas opostas em custo e em resultado). Cartão inteiro é link; hover eleva para `shadow-md` e revela a seta.
 
 ### Hero Card (assinatura · Início)
 Cartão Navy, `--card-spacing` 24px: ícone em `white/10`, rótulo `white/70`, valor Sora 36px, Δ em emerald-300, número secundário à direita (pedidos), linha "meta · % atingido · dia N de 30" e área acumulada em Aqua com gradiente 45%→0 e linha de meta `white/35` tracejada, sem eixos.
@@ -241,7 +242,7 @@ Grid `6.5rem + 1fr` em toda a aplicação: rótulo uppercase 11px (DADO · INTER
 Marca de status de meta em faixas de KPI: `Check` emerald-600 (no alvo) · `Circle` cheio amber-600 (em risco) · `X` destructive (fora do alvo) · `Minus` ink-muted (sem meta), sempre com `role="img"` e nome acessível. Mesmo contrato da `SeverityMark`: a forma muda junto com a cor. O vocabulário é o da linha-resumo de Metas.
 
 ### Recommendation Card (assinatura · detalhe do achado)
-Cartão Navy com título quieto em `white/70` + Sparkles em Aqua, recomendação em Sora 18px branco, evidência em `white/60`; ações em botões brancos (primária) e `white/10` com borda `white/20` (secundárias); triagem separada por hairline `white/15`. É a única IA "falando" na tela e por isso ganha o mesmo destaque do cartão da Receita.
+Cartão Navy com título quieto em `white/70` + Sparkles em Aqua, recomendação em Sora 18px branco, evidência em `white/60`; **uma primária** derivada da regra (custo → ajuste; hipótese → agente; senão Investigar) em botão branco, "Perguntar à IA" em `white/10` com borda `white/20`, o resto em "⋯ Mais"; a triagem é o menu "Status: … ▾" alinhado à direita. É a única IA "falando" na tela e por isso ganha o mesmo destaque do cartão da Receita.
 
 ### Panel (assinatura · genérico)
 `components/domain/panel.tsx`: Card com cabeçalho opcional — título Sora 16px navy à esquerda, meta 12px `ink-muted` à direita — e `CardContent`. `flat` mantém o título e tira o cartão: seções secundárias (Oportunidades, Capacidades, Regras, Execuções recentes, Histórico, Produtos relacionados, Campanhas que promovem) ficam no canvas para a página não virar pilha de caixas iguais. Com título vira `role="region"` nomeado. É o cartão de lista/seção de Inteligência, Agentes, Metas (regras), Relatórios, Aprender, detalhe de campanha e produto.

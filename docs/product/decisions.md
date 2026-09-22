@@ -602,6 +602,11 @@ Commerce → E-commerce       insight        → achado
                             Needs attention → Precisa de ação
                             What changed    → O que mudou
 
+VERBOS DE AÇÃO (revisão 2026-09-22 — um verbo por destino)
+Investigar → leva a um achado (Início · Feed · rail de Inteligência)
+Abrir      → leva a uma entidade (campanha · produto · execução · relatório · oportunidade)
+Sempre em caixa inicial maiúscula (Adiar · Resolver · Desfazer · Limpar filtros)
+
 FUNIL E MÍDIA (revisão 2026-09-21 — termos que sobreviveram nos seeds)
 checkout      → pagamento (etapa do funil) · finalização de compra (a ação)
 landing page  → página de destino          tracking     → rastreamento

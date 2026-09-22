@@ -13,7 +13,7 @@ import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { GoalRing } from "@/features/home/components/goal-ring"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import type { HomeData } from "@/features/home/home-data"
-import { effectiveTarget, goalProgress, goalStatus, goalStatusLabel } from "@/lib/goal-status"
+import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { PERIOD_ELAPSED } from "@/mocks/misc"
@@ -24,8 +24,8 @@ const tone = { good: "text-emerald-700", bad: "text-destructive", neutral: "text
 const chartConfig = { revenue: { label: "Receita", color: "var(--brand-aqua)" } } satisfies ChartConfig
 
 /**
- * Cartão de métrica com meta: rótulo + ícone, número grande, Δ, e o anel de progresso da meta à
- * direita. O cartão inteiro é link para a visão de origem.
+ * Cartão de métrica com meta: rótulo, número grande, Δ, status + distância ao alvo, e o anel à
+ * direita com a marca do status no centro. O cartão inteiro é link para a visão de origem.
  */
 function MetricCard({ k }: { k: Kpi }) {
   const { goals } = useGoals()
@@ -33,6 +33,8 @@ function MetricCard({ k }: { k: Kpi }) {
   // Mesma conta de Metas: o status vem do alvo no ponto do período, o progresso do alvo cheio.
   const status = g && g.current !== null ? goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter) : null
   const progresso = g && g.current !== null ? goalProgress(g.current, g.target, g.higherIsBetter) : null
+  const distancia = g && g.current !== null ? formatGoalDistance(g.current, g.target, g.unit) : null
+  const rotulo = status && g ? goalStatusLabel(status, g.higherIsBetter, g.cumulative) : null
   return (
     <Link to={k.to} className="group block h-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted">
       <Card size="sm" className="h-full transition-shadow group-hover:shadow-md">
@@ -45,14 +47,23 @@ function MetricCard({ k }: { k: Kpi }) {
                 <span className={cn("font-medium tabular-nums", tone[k.deltaTone])}>{k.delta}</span>
                 <span className="text-muted-foreground">vs período anterior</span>
               </span>
-              {status && g ? <GoalStatusPill status={status} label={goalStatusLabel(status, g.higherIsBetter, g.cumulative)} /> : <span className="text-xs text-muted-foreground">sem meta definida</span>}
+              {status && g && rotulo ? (
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+                  <GoalStatusPill status={status} label={rotulo} />
+                  <span className="text-muted-foreground tabular-nums">
+                    {distancia} · meta {k.goal?.label?.replace(/^(meta|orçamento) /, "") ?? fmt.int(g.target)}
+                  </span>
+                </span>
+              ) : (
+                <span className="text-xs text-muted-foreground">sem meta definida</span>
+              )}
             </div>
             {status && progresso !== null && g && (
               <GoalRing
                 progress={progresso}
                 status={status}
                 className="@max-xs:size-12"
-                label={`${progresso}% da meta de ${k.label} (${k.goal?.label ?? fmt.int(g.target)}) · ${goalStatusLabel(status, g.higherIsBetter, g.cumulative)}`}
+                label={`${k.label}: ${rotulo}, ${distancia} em relação à ${k.goal?.label ?? `meta ${fmt.int(g.target)}`}`}
               />
             )}
           </div>
@@ -129,7 +140,7 @@ export function HomeDashboard({ d }: { d: HomeData }) {
                     <span>
                       {receita.goal?.label ?? `meta ${fmt.brl(d.trend.goal)}`} · <span className="text-white tabular-nums">{atingido}% atingido</span> · dia {dia} de 30
                     </span>
-                    <span className={cn("font-medium", statusReceita === "on-track" ? "text-emerald-300" : statusReceita === "at-risk" ? "text-amber-300" : "text-red-300")}>
+                    <span className={cn("font-medium whitespace-nowrap", statusReceita === "on-track" ? "text-emerald-300" : statusReceita === "at-risk" ? "text-amber-300" : "text-red-300")}>
                       {rotuloReceita}
                     </span>
                   </div>
