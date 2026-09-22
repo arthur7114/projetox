@@ -401,6 +401,7 @@ Decision log
 - 2026-09-22 — Critique geral. Confirmar o Action Preview registra `decided` com verificação em 26 Set (era `seen`, o mesmo de "Ignorar"); o rótulo de status "Visto" vira "Ignorado"; confirmação passa a `StatusNote inline` (o slot reservado criava 84px de buraco sob o cabeçalho em telas de detalhe).
 - 2026-09-22 — Critique geral. "Incluir em relatório" passa contexto (`reportLink`); "Voltar ao Feed" vira "Voltar aos Achados"; título do Action Preview usa "prévia".
 - 2026-09-22 — Faixa `SourceGap` no topo quando a fonte do achado está desconectada (PD-030 ampliada).
+- 2026-09-22 — **Prévia que calcula (PD-034)**: o impacto sai do valor digitado, separado em "Investimento" (aritmética) e "Efeito estimado" (projeção com faixa); R$ 500 → R$ 350 passa a dizer "−R$ 1.050 por semana · CPL estimado R$ 47–51". Entrada inválida mostra "—" e o botão valida no clique com foco no campo, em vez de só desabilitar.
 ---
 
 ## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016

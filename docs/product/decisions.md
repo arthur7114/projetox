@@ -831,6 +831,28 @@ components/domain/period-gap.tsx · shell/ask-context.tsx (`PERIODS_WITH_DATA`) 
 
 ---
 
+## PD-034 — Impacto da prévia é calculado a partir do que a pessoa propõe
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+O Action Preview deixa de exibir uma string fixa do seed e passa a derivar o impacto do valor digitado, em duas linhas de naturezas diferentes:
+
+```
+Investimento      (proposto − atual) × 7 · aritmética exata · "−R$ 1.050 por semana"
+Efeito estimado   projeção com faixa   · "CPL estimado R$ 47–51" · "+R$ 7.000 de receita por semana"
+```
+Modelo de cálculo em `src/lib/adjust-impact.ts`, alimentado por `actions.adjust.model` no seed (investimento diário atual, CPL, ROAS marginal, conversões por semana). Custo: a variação do CPL é metade da variação do orçamento, no mesmo sentido (mais verba pressiona o mesmo público e encarece o lead), com faixa de ±4% para não fingir precisão. Receita: variação de investimento × ROAS marginal. Entrada inválida mostra "—" em vez de projetar; o botão "Registrar decisão" fica sempre habilitado e valida no clique, com foco no campo.
+
+Why:
+Critique geral 2ª rodada: digitar R$ 50/dia onde a sugestão era R$ 400/dia mantinha "−R$ 700/semana · CPL estimado R$ 52–56", o número da sugestão. É o único momento do produto em que alguém decide, e o número que justifica a decisão estava errado para qualquer valor fora do sugerido — um campo livre promete cálculo. Separar investimento (conta) de efeito (projeção) mantém a regra de evidência do PD-016: o que é medido e o que é estimado não se misturam na mesma linha.
+
+Impacts:
+src/lib/adjust-impact.ts (novo) · mocks/intelligence.ts (`adjust.model` substitui `adjust.impact`) · components/action-preview.tsx · screen-contracts.md (04.1) · DESIGN.md
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

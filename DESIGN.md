@@ -250,6 +250,9 @@ Duas variantes. **Lista** (Metas · Relatórios · Rotinas · Integrações): sl
 ### Source Gap (assinatura · fonte fora do ar · PD-030)
 Faixa tracejada (`border-dashed border-brand-slate/60`, fundo `card/60`, `role="status"`) com ícone Plug, "**Shopify desconectada.** Os dados abaixo param em 19 Set e não atualizam até reconectar." e botão outline `xs` "Conectar Shopify" → Integrações. No Início, o cartão de meta dependente vira o mesmo tracejado (rótulo, "Shopify desconectada", "sem dado novo desde 19 Set", link Conectar) e o hero navy troca número e gráfico por título + frase + botão outline branco. Nada renderiza com as fontes ativas. Tracejado = "falta algo aqui", nunca decoração (One Card Deep Rule).
 
+### Action Preview (assinatura · decisão · PD-034)
+Diálogo de 4 linhas em grade `7rem + 1fr`: **Estado atual** (leitura), **Proposta** (campo), **Investimento** (aritmética exata, peso 500, tabular) e **Efeito estimado** (projeção com faixa + a nota "projeção da IA sobre o histórico, não um resultado medido" em 12px `ink-muted`). As duas últimas linhas recalculam a cada tecla. A frase de honestidade fica na descrição, **antes** do clique: "Esta ação não é enviada ao Meta Ads". Nunca misturar medido e estimado na mesma linha.
+
 ### Period Gap (assinatura · período sem dado · PD-033)
 Mesmo desenho do Source Gap, com ícone de calendário: "**Sem dado para Ago 01–31.** Os números abaixo são de Set 01–30, o único período com dado neste protótipo." e botão outline `xs` "Voltar para Set 01–30". Não renderiza no período do seed. A **Comparação** do header vale de verdade, via `useComparison()`: "sem comparação" esconde todo Δ, a série anterior e sua legenda, a linha do tooltip, a coluna de variação e o rodapé de fonte; qualquer outra escolha vira o rótulo ao lado do número. O `PeriodGap` monta em toda tela que imprime um período.
 
