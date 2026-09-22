@@ -26,10 +26,10 @@ import { useClearLastChange } from "./use-clear-last-change"
 const ROW = "grid grid-cols-1 gap-2 py-3 text-sm first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.6fr)_10rem_7rem_9rem] sm:items-center sm:gap-6"
 const GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
 
-const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 const matches = (c: Course, q: string) => !q || [c.title, c.description, c.instructor, ...lessonsOf(c).map((x) => x.title)].some((t) => norm(t).includes(norm(q)))
 
-// 09/10 Aprender (screen-contracts.md › 09/10 · PD-007 · PD-018 · PD-023 · PD-028 · PD-034): Formações · Playbooks.
+// 09/10 Aprender (screen-contracts.md › 09/10 · PD-007 · PD-018 · PD-023 · PD-028 · PD-035): Formações · Playbooks.
 export function LearnScreen() {
   const { doneOf, completedAtOf, lastChange } = useLearn()
   const [params, setParams] = useSearchParams()

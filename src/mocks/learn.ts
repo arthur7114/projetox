@@ -1,5 +1,5 @@
-// Formações (mock): catálogo → formação → aula. Contratos 09 · 09.1 · 09.2 (screen-contracts.md · PD-034).
-// Conteúdo fictício. O player toca um vídeo de exemplo real, o mesmo para todas as aulas (PD-034 revisão).
+// Formações (mock): catálogo → formação → aula. Contratos 09 · 09.1 · 09.2 (screen-contracts.md · PD-035).
+// Conteúdo fictício. O player toca um vídeo de exemplo real, o mesmo para todas as aulas (PD-035 revisão).
 
 /**
  * Vídeo de exemplo (18 min, slides da marca, sem áudio), gerado para o protótipo e servido de

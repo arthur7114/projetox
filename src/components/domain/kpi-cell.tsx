@@ -36,13 +36,13 @@ export type KpiCellProps = {
  */
 export function KpiCell({ label, value, delta, deltaTone, goal, to, goalsTo = "/goals", hideEmptyGoal = false }: KpiCellProps) {
   const statusLabel = goal ? goal.statusLabel ?? fallbackLabel[goal.status] : "sem meta"
-  const a11y = `${label} ${value}, ${delta}, ${goal ? `${goal.label}, ${statusLabel}` : statusLabel}`
+  const a11y = `${label} ${value}${delta ? `, ${delta}` : ""}, ${goal ? `${goal.label}, ${statusLabel}` : statusLabel}`
   const body = (
     <CardContent className="@container flex h-full flex-col gap-2">
       <span className="text-sm leading-tight text-muted-foreground">{label}</span>
       <span className="font-heading text-[26px] leading-none font-semibold tracking-tight tabular-nums whitespace-nowrap @max-[11rem]:text-xl">{value}</span>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-        <span className={cn("font-medium tabular-nums", toneClass[deltaTone])}>{delta}</span>
+        {delta && <span className={cn("font-medium tabular-nums", toneClass[deltaTone])}>{delta}</span>}
         {goal ? (
           <>
             <GoalStatusPill status={goal.status} label={statusLabel} />
@@ -50,7 +50,7 @@ export function KpiCell({ label, value, delta, deltaTone, goal, to, goalsTo = "/
           </>
         ) : goalsTo ? (
           <Link to={goalsTo} className="relative z-10 rounded-sm text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            definir meta
+            sem meta · definir
           </Link>
         ) : hideEmptyGoal ? null : (
           <span className="text-muted-foreground">sem meta</span>

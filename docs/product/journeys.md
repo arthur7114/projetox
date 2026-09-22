@@ -80,7 +80,7 @@ Output → refinar → salvar / exportar
 ## J6 — Aprender e aplicar (entrada direta) · PD-007
 
 ```
-Aprender  (Formações: card → formação → aula no player → próxima aula · certificado)  · PD-034
+Aprender  (Formações: card → formação → aula no player → próxima aula · certificado)  · PD-035
  ↓
 Library  (template / framework da aula)
  ↓

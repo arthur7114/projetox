@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router"
 
 import { useRoutines } from "@/app/use-routines"
 import { Panel } from "@/components/domain/panel"
+import { PeriodGap } from "@/components/domain/period-gap"
 import { RowActions } from "@/components/domain/row-actions"
 import { StatusBadge } from "@/components/domain/status-badge"
 import { StatusNote } from "@/components/domain/status-note"
@@ -132,7 +133,9 @@ export function RoutinesScreen() {
         </Button>
       </header>
 
-      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} />
+      <PeriodGap />
+
+      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novaRef} />
 
       <Card>
         <CardContent>
@@ -206,7 +209,8 @@ export function RoutinesScreen() {
               <li key={run.id} className={cn("-mx-2 grid grid-cols-1 gap-1 rounded-lg px-2 py-3 text-sm transition-colors duration-1000 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-6", run.id === highlight && "bg-accent")}>
                 <span className="text-xs text-muted-foreground tabular-nums">{run.when}</span>
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-medium">{r?.name ?? "Rotina excluída"}</span>
+                  {/* O histórico é registro: o nome da rotina fica na execução, não some com a exclusão. */}
+                  <span className="font-medium">{r?.name ?? run.routineName ?? "Rotina excluída"}</span>
                   <span className="text-xs text-muted-foreground">{run.note}</span>
                 </span>
               </li>
@@ -325,10 +329,11 @@ export function RoutinesScreen() {
 
 /** Mais cedo entre as próximas execuções (ordem cronológica das agendas conhecidas). */
 function proxima(ativas: Routine[]): string {
+  // Hoje é 21 Set 07:45: uma execução das 08:00 ainda é futura, uma de 07:30 já passou.
   const ordem = ["21 Set · 08:00", "22 Set · 07:30", "25 Set · 18:00", "01 Out · 09:00"]
   const next = ativas
     .map((r) => r.nextRun)
-    .filter((n) => n !== "—")
+    .filter((n) => n !== "—" && ordem.includes(n))
     .sort((a, b) => (ordem.indexOf(a) === -1 ? 99 : ordem.indexOf(a)) - (ordem.indexOf(b) === -1 ? 99 : ordem.indexOf(b)))[0]
   return next ?? "nenhuma agendada"
 }

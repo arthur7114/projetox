@@ -3,6 +3,7 @@ import { NavLink } from "react-router"
 
 import { ExplorerSubNav, ExplorerSubNavPending } from "@/components/domain/explorer-controls"
 import { PeriodGap } from "@/components/domain/period-gap"
+import { useComparison } from "@/components/shell/use-comparison"
 import { SourceGap } from "@/components/domain/source-gap"
 import { SUBNAV_ACTIVE } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -19,6 +20,7 @@ import { period as homePeriod } from "@/mocks/seed"
 // 02 Performance / Explorer (screen-contracts.md › 02 · PD-003 · PD-013 · PD-017).
 // Uma superfície: preset "Visão geral" → controles → KPI strip → chart → tabela com drill inline.
 export function PerformanceScreen() {
+  const { comparando, label: comparisonLabel } = useComparison()
   const [state, setState] = useState<ExplorerState>(() => applyPreset("visao-geral"))
   const onPreset = (id: PresetId) => setState((s) => applyPreset(id, s))
   const onChange = (patch: Partial<ExplorerState>) => setState((s) => customize(s, patch))
@@ -78,7 +80,7 @@ export function PerformanceScreen() {
           <CampaignTable rows={rows} metrics={state.metrics} sortBy={state.sortBy} totals={totals} dimension={state.dimension} campaignCount={filtered.length} />
         </>
       )}
-      <p className="text-xs text-muted-foreground">{homePeriod.comparison} · fonte: Meta Ads · Google Ads</p>
+      <p className="text-xs text-muted-foreground">{comparando ? `${comparisonLabel} · ` : ""}fonte: Meta Ads · Google Ads</p>
     </div>
   )
 }

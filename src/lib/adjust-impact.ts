@@ -1,0 +1,80 @@
+/**
+ * Impacto estimado de um ajuste, derivado do valor que a pessoa propõe (PD-034).
+ *
+ * Antes o impacto era uma string fixa no seed: digitar R$ 50/dia onde a sugestão era R$ 400/dia
+ * mantinha "−R$ 700/semana · CPL estimado R$ 52–56", o número calculado para a sugestão. Era o único
+ * momento do produto em que alguém decide, e o número que justifica a decisão estava errado para
+ * qualquer valor fora do sugerido (critique geral · 2ª rodada, 2026-09-22).
+ *
+ * As duas partes têm naturezas diferentes e a interface precisa dizer isso:
+ * - **investimento** é aritmética: (proposto − atual) × 7. Exato.
+ * - **resultado** (CPL, receita, conversões) é projeção sobre o histórico, com faixa, nunca um ponto.
+ */
+
+/** Dados que a regra de detecção já conhece e que sustentam a projeção. */
+export type AdjustModel = {
+  /** Investimento diário atual em R$. */
+  currentDaily: number
+  /** CPL atual em R$ — projeta o novo CPL quando o ajuste é de orçamento. */
+  cpl?: number
+  /** ROAS marginal esperado no acréscimo (menor que o médio: o retorno decai na margem). */
+  marginalRoas?: number
+  /** Conversões por semana hoje — o que se perde ao pausar. */
+  conversionsPerWeek?: number
+}
+
+export type ImpactEstimate = {
+  /** Variação de investimento por semana, já formatada ("−R$ 700 por semana"). */
+  spend: string
+  /** Efeito projetado no resultado, com faixa ("CPL estimado R$ 50–54"); vazio quando não há modelo. */
+  outcome: string
+  /** `true` quando a proposta é igual ao estado atual. */
+  unchanged: boolean
+}
+
+const brl = (v: number) => `R$ ${Math.round(Math.abs(v)).toLocaleString("pt-BR")}`
+const sign = (v: number) => (v > 0 ? "+" : "−")
+
+/** Lê "R$ 500/dia" · "R$ 400/dia (Busca | Marca e Genérico)" · "1.200" → 500 · 400 · 1200. */
+export function parseDaily(text: string): number | null {
+  const m = text.replace(/\./g, "").match(/-?\d+(,\d+)?/)
+  if (!m) return null
+  const n = Number(m[0].replace(",", "."))
+  return Number.isFinite(n) ? n : null
+}
+
+/**
+ * Elasticidade do custo: metade da variação do orçamento, no mesmo sentido — gastar mais pressiona
+ * o mesmo público e encarece o lead; gastar menos alivia. A faixa de ±4% existe para a projeção não
+ * fingir precisão que ela não tem.
+ */
+const CPL_ELASTICITY = 0.5
+const BAND = 0.04
+
+export function estimateImpact(model: AdjustModel, proposedDaily: number, kind: "budget" | "pause" | "bid"): ImpactEstimate {
+  if (kind === "pause") {
+    const semana = -model.currentDaily * 7
+    return {
+      spend: `${sign(semana)}${brl(semana)} por semana`,
+      outcome: model.conversionsPerWeek ? `−${Math.round(model.conversionsPerWeek)} conversões por semana` : "",
+      unchanged: false,
+    }
+  }
+
+  const deltaDaily = proposedDaily - model.currentDaily
+  const semana = deltaDaily * 7
+  if (deltaDaily === 0) return { spend: "sem mudança", outcome: "", unchanged: true }
+
+  const variacao = deltaDaily / model.currentDaily
+  let outcome = ""
+  if (model.cpl) {
+    const novo = model.cpl * (1 + CPL_ELASTICITY * variacao)
+    // Faixa com um "R$" só: "CPL estimado R$ 50–54".
+    outcome = `CPL estimado ${brl(novo * (1 - BAND))}–${Math.round(novo * (1 + BAND)).toLocaleString("pt-BR")}`
+  } else if (model.marginalRoas) {
+    const receita = semana * model.marginalRoas
+    outcome = `${sign(receita)}${brl(receita)} de receita por semana`
+  }
+
+  return { spend: `${sign(semana)}${brl(semana)} por semana`, outcome, unchanged: false }
+}

@@ -20,6 +20,9 @@ const isEditable = (t: EventTarget | null) => {
  */
 export function CommandMenu() {
   const [open, setOpen] = useState(false)
+  // Fechar a paleta devolve o foco a quem estava com ele: Esc deixava o usuário no <body>, no topo
+  // do documento (critique 2ª rodada · 2026-09-22).
+  const returnFocus = useRef<HTMLElement | null>(null)
   const navigate = useNavigate()
   const { setOpen: setAsk } = useAskContext()
   const chord = useRef<number | null>(null)
@@ -28,7 +31,10 @@ export function CommandMenu() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault()
-        setOpen((v) => !v)
+        setOpen((v) => {
+          if (!v) returnFocus.current = document.activeElement as HTMLElement | null
+          return !v
+        })
         return
       }
       if (e.metaKey || e.ctrlKey || e.altKey || isEditable(e.target)) return
@@ -58,7 +64,12 @@ export function CommandMenu() {
   }
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpen} title="Ir para" description="Rotas e ações do produto. Digite para filtrar.">
+    <CommandDialog
+      open={open}
+      onOpenChange={(v) => {
+        setOpen(v)
+        if (!v) requestAnimationFrame(() => returnFocus.current?.focus())
+      }} title="Ir para" description="Rotas e ações do produto. Digite para filtrar.">
       <Command>
         <CommandInput placeholder="Ir para… ou fazer…" />
         <CommandList>

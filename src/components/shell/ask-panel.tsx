@@ -29,11 +29,13 @@ export function AskPanel({ company, period }: { company: string; period: string 
   // Abrir move o foco para dentro do painel e guarda quem abriu; fechar devolve o foco a essa origem.
   useEffect(() => {
     if (open && !expanded) {
-      if (!returnTo.current) returnTo.current = document.activeElement as HTMLElement | null
+      const ativo = document.activeElement as HTMLElement | null
+      if (!returnTo.current && ativo && ativo !== document.body) returnTo.current = ativo
       panelRef.current?.querySelector<HTMLElement>("input, button")?.focus()
     }
     if (!open) {
-      returnTo.current?.focus?.()
+      const alvo = returnTo.current && document.contains(returnTo.current) ? returnTo.current : document.querySelector<HTMLElement>('[aria-label="Perguntar à IA"]')
+      alvo?.focus()
       returnTo.current = null
     }
   }, [open, expanded])

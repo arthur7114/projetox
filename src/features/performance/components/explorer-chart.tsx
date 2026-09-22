@@ -5,6 +5,7 @@ import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/
 import { formatMetric } from "@/features/performance/format-metric"
 import { fmt } from "@/lib/format"
 import type { Viz } from "@/features/performance/explorer-state"
+import { useComparison } from "@/components/shell/use-comparison"
 import { cn } from "@/lib/utils"
 import { metricFromDay, metricMeta, type DayPoint, type MetricKey } from "@/mocks/performance"
 
@@ -16,6 +17,7 @@ const config = {
 type Row = { day: string; current: number; previous: number }
 
 function TooltipBody({ active, payload, metric, goal }: { active?: boolean; payload?: { payload: Row }[]; metric: MetricKey; goal?: number }) {
+  const { comparando } = useComparison()
   if (!active || !payload?.length) return null
   const row = payload[0].payload
   return (
@@ -25,7 +27,7 @@ function TooltipBody({ active, payload, metric, goal }: { active?: boolean; payl
         <span>{metricMeta[metric].label}</span>
       </div>
       <div className="flex justify-between gap-4"><span>Atual</span><span className="font-medium tabular-nums">{formatMetric(metric, row.current)}</span></div>
-      <div className="flex justify-between gap-4 text-muted-foreground"><span>Anterior</span><span className="tabular-nums">{formatMetric(metric, row.previous)}</span></div>
+      {comparando && <div className="flex justify-between gap-4 text-muted-foreground"><span>Anterior</span><span className="tabular-nums">{formatMetric(metric, row.previous)}</span></div>}
       {goal !== undefined && (
         <div className="flex justify-between gap-4 text-muted-foreground"><span>Meta</span><span className="tabular-nums">{formatMetric(metric, goal)}</span></div>
       )}
@@ -48,12 +50,14 @@ const FOCUS = "[&_.recharts-surface:focus-visible]:rounded-md [&_.recharts-surfa
 export function ExplorerChart({
   points, metric, viz, onMetric, metrics, periodLabel, goalLabel = "meta", className,
 }: { points: DayPoint[]; metric: MetricKey; viz: Viz; metrics: MetricKey[]; onMetric: (m: MetricKey) => void; periodLabel: string; goalLabel?: string; className?: string }) {
+  // "sem comparação" no header (PD-033): a série anterior e a legenda somem junto com o Δ.
+  const { comparando } = useComparison()
   const rows: Row[] = points.map((p) => ({ day: p.day, current: metricFromDay(p, metric, "current"), previous: metricFromDay(p, metric, "previous") }))
   const goal = metricMeta[metric].goal
   const last = rows[rows.length - 1]
   const title = `${metricMeta[metric].label} por dia · atual × anterior${goal !== undefined ? ` × ${goalLabel}` : ""}`
   const desc = last
-    ? `${metricMeta[metric].label} em ${last.day}: ${formatMetric(metric, last.current)} (atual) vs ${formatMetric(metric, last.previous)} (período anterior)${goal !== undefined ? `; ${goalLabel} ${formatMetric(metric, goal)}` : ""}.`
+    ? `${metricMeta[metric].label} em ${last.day}: ${formatMetric(metric, last.current)} (atual)${comparando ? ` vs ${formatMetric(metric, last.previous)} (período anterior)` : ""}${goal !== undefined ? `; ${goalLabel} ${formatMetric(metric, goal)}` : ""}.`
     : "Sem dados para o período."
   const common = { data: rows, margin: { top: 8, right: 8, left: 0, bottom: 0 }, title, desc }
   const xAxis = <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} interval={2} tickFormatter={(v: string) => v.slice(0, 2)} />
@@ -91,7 +95,7 @@ export function ExplorerChart({
           ))}
         </div>
         <span className="flex items-center gap-1.5"><span aria-hidden className="h-0.5 w-4 rounded-full bg-[var(--chart-5)]" />atual · {periodLabel}</span>
-        <span className="flex items-center gap-1.5"><span aria-hidden className="w-4 border-t border-dashed border-[var(--chart-2)]" />período anterior</span>
+        {comparando && <span className="flex items-center gap-1.5"><span aria-hidden className="w-4 border-t border-dashed border-[var(--chart-2)]" />período anterior</span>}
         {goal !== undefined && <span className="flex items-center gap-1.5"><span aria-hidden className="w-4 border-t border-dotted border-[var(--chart-1)]" />{goalLabel} {formatMetric(metric, goal)}</span>}
       </div>
       <p className="sr-only">{desc}</p>
@@ -105,7 +109,7 @@ export function ExplorerChart({
             {tooltip}
             {meta}
             <Bar dataKey="current" fill="var(--color-current)" radius={[3, 3, 0, 0]} />
-            <Line type="monotone" dataKey="previous" stroke="var(--color-previous)" strokeWidth={2} strokeDasharray="4 3" dot={false} />
+            {comparando && <Line type="monotone" dataKey="previous" stroke="var(--color-previous)" strokeWidth={2} strokeDasharray="4 3" dot={false} />}
           </ComposedChart>
         ) : (
           // Linha com área sob a série atual: a mesma superfície do cartão da Receita no Início.
@@ -123,7 +127,7 @@ export function ExplorerChart({
             {meta}
             <Area type="monotone" dataKey="current" stroke="none" fill="url(#explorer-fill)" activeDot={false} tooltipType="none" />
             <Line type="monotone" dataKey="current" stroke="var(--color-current)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-            <Line type="monotone" dataKey="previous" stroke="var(--color-previous)" strokeWidth={2} strokeDasharray="4 3" dot={false} activeDot={{ r: 3 }} />
+            {comparando && <Line type="monotone" dataKey="previous" stroke="var(--color-previous)" strokeWidth={2} strokeDasharray="4 3" dot={false} activeDot={{ r: 3 }} />}
           </ComposedChart>
         )}
       </ChartContainer>

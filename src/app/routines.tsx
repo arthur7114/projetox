@@ -61,7 +61,7 @@ export function RoutinesProvider({ children }: { children: ReactNode }) {
       if (!r) return null
       const reativa = r.status !== "Ativa"
       const runId = `rr${Date.now()}`
-      setRuns((rr) => [{ id: runId, routineId: id, when: "21 Set · agora", note: "Executada manualmente · resultado salvo no espaço de trabalho" }, ...rr])
+      setRuns((rr) => [{ id: runId, routineId: id, routineName: r.name, when: "21 Set · agora", note: "Executada manualmente · resultado salvo no espaço de trabalho" }, ...rr])
       setRoutines((rs) => rs.map((x) => (x.id === id ? { ...x, lastRun: "21 Set · agora", status: "Ativa", nextRun: reativa ? proximaDe(x.schedule) : x.nextRun } : x)))
       note(reativa ? `"${r.name}" ativada e executada. Resultado no histórico.` : `"${r.name}" executada. Resultado no histórico.`)
       return runId

@@ -6,6 +6,7 @@ import { useConnections } from "@/app/use-connections"
 import { useGoals } from "@/app/use-goals"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { Panel } from "@/components/domain/panel"
+import { PeriodGap } from "@/components/domain/period-gap"
 import { RowActions } from "@/components/domain/row-actions"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -195,7 +196,9 @@ export function GoalsScreen() {
       </header>
 
       {/* Criar, editar, excluir e ligar/desligar regra mudam a tela sem mexer no foco: o aviso é visível e falado. */}
-      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} />
+      <PeriodGap />
+
+      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novaRef} />
 
       <Card role="region" aria-labelledby="metas" className="gap-0 py-0">
         <CardContent className="px-0">

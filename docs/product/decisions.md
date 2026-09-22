@@ -755,6 +755,8 @@ Metas         coluna Fonte: "Shopify · desconectada desde 19 Set · conectar"; 
 ```
 Mapa KPI → fontes em `src/lib/sources.ts`; componente `SourceGap`; nada renderiza com as fontes ativas.
 
+Ampliação 2026-09-22 (critique 2ª rodada): a **frase executiva** do Início e o bloco **"O que mudou"** também obedecem — com uma fonte fora do ar, a frase deixa de afirmar o que não mede ("Shopify desconectada: parte desta visão está sem dado novo desde 19 Set") e a leitura da IA leva a data do último dado. A linha mais visível da tela era a que menos obedecia.
+
 Ampliação 2026-09-22 (critique geral): vale também para **achados**, não só para KPIs. Item cuja fonte caiu ganha "fonte desconectada, sem dado novo desde 19 Set" na linha do Feed e na Home, e o detalhe do achado abre com a faixa do `SourceGap` — antes o achado seguia sendo lido como de hoje. Integrações é o único lugar que conecta.
 
 Why:
@@ -819,6 +821,8 @@ Empresa      uma empresa no protótipo; o seletor permanece porque a plataforma 
 ```
 Componente `PeriodGap`, irmão do `SourceGap` (PD-030): tracejado, `role="status"`, com o caminho de volta. Nada renderiza no período do seed.
 
+Alcance completo 2026-09-22 (critique 2ª rodada): a primeira versão só chegou ao Início, e as duas telas que de fato comparam seguiam comparando. Agora a comparação passa por `useComparison()` e vale na faixa de KPIs, na série anterior e legenda dos dois gráficos, na linha do tooltip, na coluna Δ do E-commerce, no rodapé de fonte e na descrição acessível do gráfico. O `PeriodGap` monta também em Metas, Relatórios, Rotinas e Achados.
+
 Why:
 Critique geral 2026-09-22: Período e Comparação não mudavam número nenhum — um controle falso mente mais do que um controle ausente. O seed responde por um período só; dizer isso é honesto e mantém visível a mecânica que a plataforma terá.
 
@@ -827,7 +831,29 @@ components/domain/period-gap.tsx · shell/ask-context.tsx (`PERIODS_WITH_DATA`) 
 
 ---
 
-## PD-034 — Formações navegáveis: catálogo em cards → formação → aula (player)
+## PD-034 — Impacto da prévia é calculado a partir do que a pessoa propõe
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+O Action Preview deixa de exibir uma string fixa do seed e passa a derivar o impacto do valor digitado, em duas linhas de naturezas diferentes:
+
+```
+Investimento      (proposto − atual) × 7 · aritmética exata · "−R$ 1.050 por semana"
+Efeito estimado   projeção com faixa   · "CPL estimado R$ 47–51" · "+R$ 7.000 de receita por semana"
+```
+Modelo de cálculo em `src/lib/adjust-impact.ts`, alimentado por `actions.adjust.model` no seed (investimento diário atual, CPL, ROAS marginal, conversões por semana). Custo: a variação do CPL é metade da variação do orçamento, no mesmo sentido (mais verba pressiona o mesmo público e encarece o lead), com faixa de ±4% para não fingir precisão. Receita: variação de investimento × ROAS marginal. Entrada inválida mostra "—" em vez de projetar; o botão "Registrar decisão" fica sempre habilitado e valida no clique, com foco no campo.
+
+Why:
+Critique geral 2ª rodada: digitar R$ 50/dia onde a sugestão era R$ 400/dia mantinha "−R$ 700/semana · CPL estimado R$ 52–56", o número da sugestão. É o único momento do produto em que alguém decide, e o número que justifica a decisão estava errado para qualquer valor fora do sugerido — um campo livre promete cálculo. Separar investimento (conta) de efeito (projeção) mantém a regra de evidência do PD-016: o que é medido e o que é estimado não se misturam na mesma linha.
+
+Impacts:
+src/lib/adjust-impact.ts (novo) · mocks/intelligence.ts (`adjust.model` substitui `adjust.impact`) · components/action-preview.tsx · screen-contracts.md (04.1) · DESIGN.md
+
+---
+
+## PD-035 — Formações navegáveis: catálogo em cards → formação → aula (player)
 
 Status: Accepted
 Date: 2026-09-22

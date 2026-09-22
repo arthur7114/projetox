@@ -3,6 +3,8 @@
 // uma tela que se contradiz (o usuário lê "alta" e lê a regra que diz "média").
 // Ids são referenciados por Home, Performance e Campaign Detail — manter estáveis.
 
+import type { AdjustModel } from "@/lib/adjust-impact"
+
 export type ItemType = "alert" | "insight" | "opportunity"
 export type Group = "action" | "know" | "opportunity"
 export type Severity = "high" | "medium" | "info" | "opportunity"
@@ -48,7 +50,8 @@ export type IntelligenceItem = {
   actions: {
     investigateTo: string
     agent?: { label: string; capability: string }
-    adjust?: { label: string; kind: "budget" | "pause" | "bid"; current: string; proposed: string; impact: string }
+    /** `model` alimenta o cálculo do impacto a partir do valor proposto (PD-034 · `lib/adjust-impact.ts`). */
+    adjust?: { label: string; kind: "budget" | "pause" | "bid"; current: string; proposed: string; model: AdjustModel }
   }
   history: { at: string; text: string }[]
   occurrences30d: number
@@ -66,7 +69,7 @@ export const items: IntelligenceItem[] = [
     detection: { ruleId: "G2", rule: "Métrica de custo acima da meta máxima — CPL acima da meta em ≥ 15% em 7 dias", metric: "CPL", current: "R$ 58", reference: "R$ 48 (7d anteriores) · meta R$ 45", window: "7d vs 7d anteriores", account: "Norte Meta · 1123", series: series(48, 10, 1), threshold: 52, goal: 45 },
     evidence: { dado: "CPM +18% · CTR estável em 1,4% · Conversões -5%", interpretacao: "A alta de CPM coincide com a piora do CPL; como o CTR não mudou, o custo por clique subiu.", hipotese: "O aumento de CPM pode estar contribuindo — saturação do público Lookalike 1% (frequência 3,8)." },
     recommendation: { text: "Revisar o conjunto de anúncios Lookalike 1% (CPL R$ 83): reduzir orçamento ou renovar criativos.", basis: "DADO · CPM +18% com CTR estável; Lookalike 1% concentra o pior CPL" },
-    actions: { investigateTo: "/performance/campaigns/campaign-x", agent: { label: "Agente: Criativo", capability: "creative" }, adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 500/dia", proposed: "R$ 400/dia", impact: "−R$ 700/semana de investimento · CPL estimado R$ 52–56" } },
+    actions: { investigateTo: "/performance/campaigns/campaign-x", agent: { label: "Agente: Criativo", capability: "creative" }, adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 500/dia", proposed: "R$ 400/dia", model: { currentDaily: 500, cpl: 58 } } },
     history: [{ at: "12 Set", text: "Detectado (G2)" }, { at: "05 Set", text: "Ocorrência anterior resolvida automaticamente" }], occurrences30d: 2,
   },
   {
@@ -77,7 +80,7 @@ export const items: IntelligenceItem[] = [
     detection: { ruleId: "G1", rule: "Métrica de resultado abaixo da meta — ROAS abaixo da meta com gap ≥ 10%", metric: "ROAS", current: "3,4x", reference: "meta 4,0x · 3,9x (7d anteriores)", window: "7d vs 7d anteriores", account: "Norte Google · 884-221", series: series(3.9, -0.5, 2), threshold: 3.6, goal: 4.0 },
     evidence: { dado: "CVR -0,4pp · cliques +2% · CPC estável", interpretacao: "Mais cliques sem mais conversões: a queda está depois do clique.", hipotese: "A página de destino de Display/YouTube pode não estar convertendo o tráfego frio." },
     recommendation: { text: "Analisar a página de destino da Display | Público frio e testar um público de remarketing antes de cortar orçamento.", basis: "DADO · cliques estáveis e CVR em queda" },
-    actions: { investigateTo: "/performance/campaigns/campaign-k", agent: { label: "Agente: Página de destino", capability: "landing" }, adjust: { label: "Pausar campanha", kind: "pause", current: "Ativa · R$ 120/dia", proposed: "Pausada", impact: "−R$ 840/semana de investimento · −60 conversões estimadas" } },
+    actions: { investigateTo: "/performance/campaigns/campaign-k", agent: { label: "Agente: Página de destino", capability: "landing" }, adjust: { label: "Pausar campanha", kind: "pause", current: "Ativa · R$ 120/dia", proposed: "Pausada", model: { currentDaily: 120, conversionsPerWeek: 60 } } },
     history: [{ at: "16 Set", text: "Detectado (G1)" }], occurrences30d: 1,
   },
   {
@@ -127,7 +130,7 @@ export const items: IntelligenceItem[] = [
     detection: { ruleId: "B2", rule: "Ritmo de gasto abaixo do esperado — gasto < 80% do previsto com ROAS ≥ meta", metric: "Ritmo de gasto", current: "62%", reference: "esperado ≥ 80% · ROAS 5,1x vs meta 4,0x", window: "mês até 19 Set", account: "Norte Google · 884-221", series: series(70, -8, 7), threshold: 80 },
     evidence: { dado: "Investimento R$ 18.000 de R$ 29.000 previstos · ROAS 5,1x", interpretacao: "Há espaço para investir mais com retorno acima da meta." },
     recommendation: { text: "Aumentar o orçamento da Busca | Marca e Genérico em 20% e acompanhar o ROAS por 7 dias.", basis: "DADO · ROAS acima da meta com orçamento subutilizado" },
-    actions: { investigateTo: "/performance", adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 400/dia (Busca | Marca e Genérico)", proposed: "R$ 480/dia", impact: "+R$ 560/semana de spend · +R$ 2,8k receita estimada" } },
+    actions: { investigateTo: "/performance", adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 400/dia (Busca | Marca e Genérico)", proposed: "R$ 480/dia", model: { currentDaily: 400, marginalRoas: 5.0 } } },
     history: [{ at: "12 Set", text: "Detectado (B2)" }], occurrences30d: 1,
   },
 ]

@@ -137,6 +137,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
   const { connections } = useConnections()
   const hero = d.kpis.find((k) => k.id === view.hero.kpi)!
   const heroFaltam = missingSources(connections, KPI_SOURCES[hero.id] ?? [])
+  const foraDoAr = connections.filter((c) => c.status !== "Ativa" && c.status !== "Sincronizando")
   const secundario = view.hero.secondary ? d.kpis.find((k) => k.id === view.hero.secondary) : undefined
   const metas = view.cards.map((id) => d.kpis.find((k) => k.id === id)!)
   const last = d.trend.points[d.trend.points.length - 1]
@@ -393,6 +394,13 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
               </CardTitle>
             </CardHeader>
             <CardContent>
+              {/* Com uma fonte fora do ar, a leitura da IA é sobre dado velho: dizer isso uma vez no
+                  topo do bloco vale mais que repetir em cada linha (PD-030). */}
+              {foraDoAr.length > 0 && (
+                <p className="pb-2 text-xs text-destructive">
+                  Leitura feita com dados até {d.dataUntil}: {foraDoAr.map((c) => c.name).join(" e ")} {foraDoAr.length === 1 ? "está desconectada" : "estão desconectadas"}.
+                </p>
+              )}
               <ol className="flex flex-col divide-y divide-border/70">
                 {d.changes.map((c) => (
                   <li key={c.id} className="flex flex-col gap-1.5 py-3 first:pt-0 last:pb-0">

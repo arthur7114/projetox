@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..034) · todas as rotas implementadas no mockup · 2026-09-22 (PRD v2: Inteligência como grupo, Rotinas, Integrações, Aprender renomeado)
+Status: **navegação decidida** (PD-001..035) · todas as rotas implementadas no mockup · 2026-09-22 (PRD v2: Inteligência como grupo, Rotinas, Integrações, Aprender renomeado)
 
 ## Regra
 
@@ -37,7 +37,7 @@ APP                                                    [ Perguntar à IA ] em to
 │   └── Agent Run
 │
 ├── Aprender                                                                       PD-007 · PD-028
-│   ├── Formações             catálogo em cards · categorias · certificados (antes Cursos)   PD-034
+│   ├── Formações             catálogo em cards · categorias · certificados (antes Cursos)   PD-035
 │   │   └── Formação › Aula   módulos · aulas · player · materiais · anotações
 │   └── Playbooks             modelos · planilhas · checklists (antes Biblioteca)
 │
@@ -187,8 +187,8 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /reports                            08  Relatórios           features/reports/reports-screen.tsx   (implementada; Setup/View em Dialog)
 /routines                           13  Rotinas              features/routines/routines-screen.tsx   (implementada; `RoutinesProvider`; `?nova=1` abre a criação; editar · duplicar · excluir)
 /learn                              09/10 Aprender           features/learn/learn-screen.tsx   (implementada; tabs Formações · Playbooks · `?aba=playbooks` · `?categoria=` · `?q=`)
-/learn/:courseId                    09.1 Formação           features/learn/course-detail-screen.tsx   (implementada; mock · PD-034)
-/learn/:courseId/:lessonId          09.2 Aula               features/learn/lesson-screen.tsx   (implementada; player mock · PD-034)
+/learn/:courseId                    09.1 Formação           features/learn/course-detail-screen.tsx   (implementada; mock · PD-035)
+/learn/:courseId/:lessonId          09.2 Aula               features/learn/lesson-screen.tsx   (implementada; player mock · PD-035)
 /integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider)
 /onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora da nav; 4 passos)
 /settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; tabs 12.2–12.4 + Plano; Conexões → /integrations)

@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/domain/status-badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { formatCommerce } from "@/features/commerce/format-commerce"
+import { useComparison } from "@/components/shell/use-comparison"
 import { cn } from "@/lib/utils"
 import { COMMERCE_DIMENSION_LABEL, type CommerceDimension, type Row } from "@/features/commerce/build-rows"
 import { commerceMetricMeta, type CommerceMetric, type CommerceTotals } from "@/mocks/commerce"
@@ -42,6 +43,7 @@ export function ProductsTable({
     setSorting([{ id: effectiveSort, desc: true }])
   }, [effectiveSort])
 
+  const { comparando } = useComparison()
   const columns = useMemo<ColumnDef<Row>[]>(() => [
     {
       id: "name",
@@ -116,7 +118,8 @@ export function ProductsTable({
       ),
       cell: ({ getValue }) => <span className="block text-right tabular-nums">{formatCommerce(m, getValue<number>())}</span>,
     })),
-    {
+    // "sem comparação" no header (PD-033): a coluna de variação sai da tabela.
+    ...(comparando ? [{
       id: "delta",
       header: () => <span className="block text-right text-muted-foreground">Δ Receita</span>,
       cell: ({ row }) => (
@@ -129,8 +132,8 @@ export function ProductsTable({
           {row.original.delta ?? "—"}
         </span>
       ),
-    },
-  ], [visible, dimension])
+    } as ColumnDef<Row>] : []),
+  ], [visible, dimension, comparando])
 
   // eslint-disable-next-line react-hooks/incompatible-library -- API oficial do TanStack v8 usada pelo shadcn
   const table = useReactTable({

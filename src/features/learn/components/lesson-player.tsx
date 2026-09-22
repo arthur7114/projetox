@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 const RATES = [1, 1.25, 1.5, 2]
 
 /**
- * Player da aula (09.2 · PD-034 revisão). Toca um `<video>` de verdade: o mesmo vídeo de exemplo
+ * Player da aula (09.2 · PD-035 revisão). Toca um `<video>` de verdade: o mesmo vídeo de exemplo
  * (`SAMPLE_VIDEO`, 18 min) serve a todas as aulas do mock e termina na duração da aula, para o
  * relógio do player bater com a duração da lista. Antes do primeiro play aparece o quadro-título da
  * aula. Controles próprios sobre o vídeo: tocar/pausar, ±10 s, buscar, velocidade, legenda, tela

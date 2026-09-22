@@ -18,7 +18,7 @@ import { LessonList } from "./components/lesson-list"
 import { downloadPlaybook, STATUS_LABEL, useCourseState } from "./learn-lib"
 import { useClearLastChange } from "./use-clear-last-change"
 
-// 09.1 Formação (screen-contracts.md › 09.1 · PD-034): módulos e aulas, progresso, certificado,
+// 09.1 Formação (screen-contracts.md › 09.1 · PD-035): módulos e aulas, progresso, certificado,
 // playbooks da formação. Continuar leva à próxima aula não concluída, não à primeira.
 export function CourseDetailScreen() {
   const { courseId } = useParams()

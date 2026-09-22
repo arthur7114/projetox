@@ -19,7 +19,7 @@ import { LessonPlayer } from "./components/lesson-player"
 import { courseHref, downloadPlaybook, downloadText, lessonHref, slug, useCourseState } from "./learn-lib"
 import { useClearLastChange } from "./use-clear-last-change"
 
-// 09.2 Aula (screen-contracts.md › 09.2 · PD-034): player, conteúdo da formação ao lado, sobre ·
+// 09.2 Aula (screen-contracts.md › 09.2 · PD-035): player, conteúdo da formação ao lado, sobre ·
 // materiais · anotações. Chegar ao fim do vídeo conclui a aula; "Marcar como concluída" faz o mesmo.
 export function LessonScreen() {
   const { courseId, lessonId } = useParams()
