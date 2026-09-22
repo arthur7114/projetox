@@ -83,7 +83,7 @@ export const summaryFor = (view: string, needsAction: number) => {
 function kpiGoal(id: string): Kpi["goal"] {
   const g = goals.find((x) => x.kpi === id)
   if (!g || g.current === null) return undefined
-  const unit = (v: number) => (g.unit === "brl" ? `R$ ${Math.round(v).toLocaleString("pt-BR")}` : g.unit === "x" ? `${v.toFixed(1).replace(".", ",")}x` : `${v.toFixed(1).replace(".", ",")}%`)
+  const unit = (v: number) => (g.unit === "brl" ? `R$ ${Math.round(v).toLocaleString("pt-BR")}` : g.unit === "x" ? `${v.toFixed(1).replace(".", ",")}x` : g.unit === "int" ? Math.round(v).toLocaleString("pt-BR") : `${v.toFixed(1).replace(".", ",")}%`)
   return {
     label: `${g.metric === "Orçamento" ? "orçamento" : "meta"} ${unit(g.target)}`,
     status: goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter),
@@ -106,6 +106,14 @@ export const kpis: Kpi[] = [
   { id: "ctr", domain: "growth", label: "CTR", value: "1,4%", delta: "0,0pp", deltaTone: "neutral", to: "/performance" },
   { id: "cpm", domain: "growth", label: "CPM", value: "R$ 32", delta: "+9%", deltaTone: "bad", to: "/performance" },
 ]
+
+/** Valor numérico de um KPI do Início ("R$ 145" → 145 · "1,4%" → 1.4 · "59.000" → 59000), para uma meta nova nascer com dado. */
+export function kpiNumber(id: string): number | null {
+  const k = kpis.find((x) => x.id === id)
+  if (!k) return null
+  const n = Number(k.value.replace(/[R$\s%x]/g, "").replace(/\./g, "").replace(",", "."))
+  return Number.isFinite(n) ? n : null
+}
 
 const openItems = intelligence.filter((i) => i.status === "open")
 

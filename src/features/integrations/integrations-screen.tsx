@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
 
-import { ExplorerSubNav, SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/explorer-controls"
+import { ExplorerSubNav } from "@/components/domain/explorer-controls"
+import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { StatusBadge } from "@/components/domain/status-badge"
 import { StatusNote } from "@/components/domain/status-note"
 import { useConnections } from "@/app/use-connections"
@@ -102,7 +103,7 @@ export function IntegrationsScreen() {
       </Card>
 
       <p className="max-w-prose text-xs text-muted-foreground">
-        Sem uma fonte, as telas que dependem dela mostram a lacuna e apontam para cá. Metas por fonte ficam em{" "}
+        Sem uma fonte, os dados dela param de atualizar nas telas que a usam. Metas por fonte ficam em{" "}
         <Link to="/goals" className="font-medium text-primary underline-offset-4 hover:underline">
           Metas
         </Link>

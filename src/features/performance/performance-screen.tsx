@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react"
 import { NavLink } from "react-router"
 
-import { ExplorerSubNav, ExplorerSubNavPending, SUBNAV_ACTIVE } from "@/components/domain/explorer-controls"
+import { ExplorerSubNav, ExplorerSubNavPending } from "@/components/domain/explorer-controls"
+import { SUBNAV_ACTIVE } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { buildRows } from "@/features/performance/build-rows"

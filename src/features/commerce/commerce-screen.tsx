@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react"
 import { NavLink } from "react-router"
 
-import { ExplorerControl, ExplorerSubNav, ExplorerSubNavPending, ExplorerToolbarShell, SUBNAV_ACTIVE } from "@/components/domain/explorer-controls"
+import { ExplorerControl, ExplorerSubNav, ExplorerSubNavPending, ExplorerToolbarShell } from "@/components/domain/explorer-controls"
+import { SUBNAV_ACTIVE } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"

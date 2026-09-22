@@ -4,6 +4,7 @@ import { ConnectionsProvider } from "@/app/connections"
 import { GoalsProvider } from "@/app/goals"
 import { LearnProvider } from "@/app/learn"
 import { ReportsProvider } from "@/app/reports"
+import { RoutinesProvider } from "@/app/routines"
 import { RunsProvider } from "@/app/runs"
 import { TriageProvider } from "@/app/triage"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -17,9 +18,11 @@ export function Providers({ children }: { children: ReactNode }) {
           <LearnProvider>
             <GoalsProvider>
           <ReportsProvider>
-            <RunsProvider>
-              <TriageProvider>{children}</TriageProvider>
-            </RunsProvider>
+            <RoutinesProvider>
+              <RunsProvider>
+                <TriageProvider>{children}</TriageProvider>
+              </RunsProvider>
+            </RoutinesProvider>
           </ReportsProvider>
             </GoalsProvider>
           </LearnProvider>

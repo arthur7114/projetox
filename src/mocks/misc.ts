@@ -6,7 +6,7 @@ import { aggregate, campaigns, type Platform } from "@/mocks/performance"
 /** 19 de 30 dias decorridos (`period.dataUntil` em seed.ts): metas cumulativas são lidas por ritmo. */
 export const PERIOD_ELAPSED = 19 / 30
 
-export type GoalUnit = "brl" | "x" | "pct"
+export type GoalUnit = "brl" | "x" | "pct" | "int"
 export type GoalScope = { label: string; to?: string }
 
 /**

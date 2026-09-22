@@ -10,11 +10,39 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
   const [runs, setRuns] = useState<ReportRun[]>(reportRuns)
   const [paused, setPaused] = useState<Record<string, boolean>>({})
   const [lastChange, setLastChange] = useState<string | null>(null)
+  const [undo, setUndo] = useState<(() => void) | null>(null)
 
-  const addReport = useCallback((r: Omit<Report, "id" | "lastRun">) => {
-    setReports((list) => [{ ...r, id: `r${list.length + 1}`, lastRun: "—" }, ...list])
-    setLastChange(`Relatório criado: ${r.name}`)
+  const note = useCallback((msg: string, undoFn: (() => void) | null = null) => {
+    setLastChange(msg)
+    setUndo(undoFn ? () => () => { undoFn(); setLastChange(null); setUndo(null) } : null)
   }, [])
+
+  const addReport = useCallback(
+    (r: Omit<Report, "id" | "lastRun">) => {
+      setReports((list) => [{ ...r, id: `r${Date.now()}`, lastRun: "—" }, ...list])
+      note(`Relatório criado: ${r.name}`)
+    },
+    [note]
+  )
+
+  const updateReport = useCallback(
+    (id: string, patch: Partial<Omit<Report, "id">>) => {
+      setReports((list) => list.map((r) => (r.id === id ? { ...r, ...patch } : r)))
+      note(`Relatório salvo: ${patch.name ?? reports.find((x) => x.id === id)?.name ?? id}`)
+    },
+    [note, reports]
+  )
+
+  const removeReport = useCallback(
+    (id: string) => {
+      const index = reports.findIndex((x) => x.id === id)
+      const removed = reports[index]
+      if (!removed) return
+      setReports((list) => list.filter((r) => r.id !== id))
+      note(`Relatório excluído: ${removed.name}`, () => setReports((list) => [...list.slice(0, index), removed, ...list.slice(index)]))
+    },
+    [note, reports]
+  )
 
   // "Gerar agora" precisa deixar rastro: antes o botão só reabria a mesma visualização e nada
   // entrava no histórico (critique 08 · 2026-09-21).
@@ -26,28 +54,31 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
         if (!r) return list
         return [{ id: `run${list.length + 1}`, reportId: id, when: `${period.dataUntil} · agora`, format: r.format, by: "manual · Arthur", note: `Gerado com dados até ${period.dataUntil}` }, ...list]
       })
-      setLastChange(`Relatório gerado: ${reports.find((x) => x.id === id)?.name ?? id}`)
+      note(`Relatório gerado: ${reports.find((x) => x.id === id)?.name ?? id}`)
     },
-    [reports]
+    [reports, note]
   )
 
   const togglePaused = useCallback(
     (id: string) => {
       setPaused((m) => {
         const next = !m[id]
-        setLastChange(`Agenda ${next ? "pausada" : "retomada"}: ${reports.find((x) => x.id === id)?.name ?? id}`)
+        note(`Agenda ${next ? "pausada" : "retomada"}: ${reports.find((x) => x.id === id)?.name ?? id}`)
         return { ...m, [id]: next }
       })
     },
-    [reports]
+    [reports, note]
   )
 
   const isPaused = useCallback((id: string) => paused[id] ?? false, [paused])
-  const clearLastChange = useCallback(() => setLastChange(null), [])
+  const clearLastChange = useCallback(() => {
+    setLastChange(null)
+    setUndo(null)
+  }, [])
 
   const value = useMemo(
-    () => ({ reports, runs, addReport, runNow, togglePaused, isPaused, lastChange, clearLastChange }),
-    [reports, runs, addReport, runNow, togglePaused, isPaused, lastChange, clearLastChange]
+    () => ({ reports, runs, addReport, updateReport, removeReport, runNow, togglePaused, isPaused, lastChange, undo, clearLastChange }),
+    [reports, runs, addReport, updateReport, removeReport, runNow, togglePaused, isPaused, lastChange, undo, clearLastChange]
   )
   return <ReportsContext.Provider value={value}>{children}</ReportsContext.Provider>
 }

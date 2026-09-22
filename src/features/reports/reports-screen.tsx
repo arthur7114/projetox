@@ -1,10 +1,12 @@
 import { FilePlus2, FileText, Play } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 
 import { useReports } from "@/app/use-reports"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { Panel } from "@/components/domain/panel"
+import { RowActions } from "@/components/domain/row-actions"
+import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -33,10 +35,14 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 // 08 Relatórios (screen-contracts.md › 08 · PD-007 · PD-016 · PD-023).
 // Lista + criação em 3 passos; a visualização é derivada do escopo e das seções do relatório.
 export function ReportsScreen() {
-  const { reports, runs, addReport, runNow, togglePaused, isPaused, lastChange, clearLastChange } = useReports()
+  const { reports, runs, addReport, updateReport, removeReport, runNow, togglePaused, isPaused, lastChange, undo, clearLastChange } = useReports()
   const [params, setParams] = useSearchParams()
   // `?novo=1` (paleta Ctrl/Cmd+K) abre o passo 1 já na chegada; a URL é limpa em seguida.
   const [setup, setSetup] = useState(params.get("novo") === "1")
+  // Editar e Duplicar reabrem os 3 passos preenchidos (DESIGN.md › Row actions); `editing` = id em edição.
+  const [editing, setEditing] = useState<string | null>(null)
+  const returnFocus = useRef<HTMLElement | null>(null)
+  const novoRef = useRef<HTMLButtonElement>(null)
   const [view, setView] = useState<{ report: Report; run?: ReportRun } | null>(null)
   const [step, setStep] = useState(0)
   const empty = { name: "", scope: SCOPES[0], sections: ["Resumo executivo", "KPIs vs meta", "O que mudou"], schedule: SCHEDULES[0], recipients: "" }
@@ -45,16 +51,32 @@ export function ReportsScreen() {
 
   useEffect(() => {
     if (!lastChange) return
-    const t = setTimeout(clearLastChange, 4000)
+    // Com "Desfazer" a nota fica mais tempo: é a única volta da exclusão.
+    const t = setTimeout(clearLastChange, undo ? 8000 : 4000)
     return () => clearTimeout(t)
-  }, [lastChange, clearLastChange])
+  }, [lastChange, undo, clearLastChange])
 
   const toggle = (s: string) => setDraft((d) => ({ ...d, sections: d.sections.includes(s) ? d.sections.filter((x) => x !== s) : [...d.sections, s] }))
   const stepValid = step === 0 ? draft.name.trim().length > 0 : step === 1 ? draft.sections.length > 0 : /\S+@\S+\.\S+/.test(draft.recipients)
   const openSetup = () => {
+    returnFocus.current = novoRef.current
+    setEditing(null)
     setDraft(empty)
     setStep(0)
     setSetup(true)
+  }
+  const openWith = (r: Report, id: string | null, from: HTMLElement | null) => {
+    returnFocus.current = from
+    setEditing(id)
+    setDraft({ name: id ? r.name : `${r.name} (cópia)`, scope: r.scope, sections: r.sections, schedule: r.schedule, recipients: r.recipients })
+    setStep(0)
+    setSetup(true)
+  }
+  // Fechar devolve o foco a quem abriu (botão "Novo relatório" ou o "⋯" da linha).
+  const closeSetup = () => {
+    setSetup(false)
+    const el = returnFocus.current
+    requestAnimationFrame(() => (el && document.contains(el) ? el : novoRef.current)?.focus())
   }
   useEffect(() => {
     if (params.get("novo") === "1") setParams({}, { replace: true })
@@ -62,8 +84,9 @@ export function ReportsScreen() {
   const submit = () => {
     if (!stepValid) return
     if (step < 2) return setStep(step + 1)
-    addReport({ name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients, format: "No app · PDF" })
-    setSetup(false)
+    if (editing) updateReport(editing, { name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients })
+    else addReport({ name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients, format: "No app · PDF" })
+    closeSetup()
   }
 
   const blocks = view ? buildReport(view.report) : []
@@ -77,15 +100,13 @@ export function ReportsScreen() {
             {reports.length} agendados · {runs.length} execuções em 30 dias · dados até {period.dataUntil}
           </p>
         </div>
-        <Button size="sm" onClick={openSetup}>
+        <Button ref={novoRef} size="sm" onClick={openSetup}>
           <FilePlus2 data-icon="inline-start" />
           Novo relatório
         </Button>
       </header>
 
-      <p aria-live="polite" className="sr-only">
-        {lastChange ?? ""}
-      </p>
+      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} />
 
       <Panel title={`Agendados · ${reports.length}`} titleId="agendados" meta="a agenda pausada não gera nem envia">
         <ul className="divide-y divide-border/70">
@@ -127,6 +148,12 @@ export function ReportsScreen() {
                     <Play data-icon="inline-start" />
                     Gerar agora
                   </Button>
+                  <RowActions
+                    subject={r.name}
+                    onEdit={(from) => openWith(r, r.id, from)}
+                    onDuplicate={(from) => openWith(r, null, from)}
+                    onDelete={() => removeReport(r.id)}
+                  />
                 </span>
               </li>
             )
@@ -141,7 +168,7 @@ export function ReportsScreen() {
             return (
               <li key={run.id} className="grid grid-cols-1 gap-1 py-2.5 text-sm first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
                 <span className="flex min-w-0 flex-col">
-                  <span className="font-medium">{r?.name ?? "Relatório removido"}</span>
+                  <span className="font-medium">{r?.name ?? "Relatório excluído"}</span>
                   <span className="text-xs text-muted-foreground">{run.note}</span>
                 </span>
                 <Field label="Quando">
@@ -162,10 +189,12 @@ export function ReportsScreen() {
         </ul>
       </Panel>
 
-      <Dialog open={setup} onOpenChange={setSetup}>
+      <Dialog open={setup} onOpenChange={(v) => { if (!v) closeSetup() }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Novo relatório · passo {step + 1} de 3</DialogTitle>
+            <DialogTitle>
+              {editing ? "Editar relatório" : "Novo relatório"} · passo {step + 1} de 3
+            </DialogTitle>
             <DialogDescription aria-live="polite">{["Escopo", "Seções", "Agenda e destinatários"][step]}</DialogDescription>
           </DialogHeader>
           <form
@@ -259,7 +288,7 @@ export function ReportsScreen() {
               </Button>
             )}
             <Button type="submit" form="novo-relatorio" disabled={!stepValid}>
-              {step < 2 ? "Avançar" : "Criar relatório"}
+              {step < 2 ? "Avançar" : editing ? "Salvar" : "Criar relatório"}
             </Button>
           </DialogFooter>
         </DialogContent>

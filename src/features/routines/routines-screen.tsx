@@ -2,7 +2,9 @@ import { CalendarClock, Play, Plus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 
+import { useRoutines } from "@/app/use-routines"
 import { Panel } from "@/components/domain/panel"
+import { RowActions } from "@/components/domain/row-actions"
 import { StatusBadge } from "@/components/domain/status-badge"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -16,12 +18,13 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { agents, findAgent, type AgentId } from "@/mocks/agents"
-import { ROUTINE_DELIVERIES, ROUTINE_SCHEDULES, routineRuns as seedRuns, routines as seedRoutines, type Routine, type RoutineDelivery, type RoutineRun } from "@/mocks/routines"
+import { proximaDe, ROUTINE_DELIVERIES, ROUTINE_SCHEDULES, type Routine, type RoutineDelivery } from "@/mocks/routines"
 
 /** Quem executa sem agente é o Perguntar à IA — o nome que o produto usa (PD-023); o PRD chama de Copiloto. */
 const NONE = "Perguntar à IA (sem agente)"
 /** O Select do Rhea mostra o próprio valor: os valores são os rótulos, e o id do agente vem do nome. */
 const agentIdFromLabel = (label: string): AgentId | undefined => agents.find((a) => `Agente: ${a.name}` === label)?.id
+const labelFromAgentId = (id?: AgentId) => (id ? `Agente: ${findAgent(id)?.name ?? ""}` : NONE)
 
 const LABEL = "text-[11px] font-medium tracking-wide text-muted-foreground uppercase"
 
@@ -35,22 +38,26 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   )
 }
 
+type Draft = { name: string; prompt: string; agentId: string; schedule: string; delivery: RoutineDelivery; recipients: string }
 type Errors = Partial<Record<"name" | "prompt" | "recipients", string>>
+/** O diálogo serve para criar, editar (id) e duplicar (cópia preenchida, sem id). */
+type Mode = { kind: "create" } | { kind: "edit"; id: string } | { kind: "duplicate" }
 
-// 13 Rotinas (screen-contracts.md › 13 · PD-027): prompts agendados. Lista + criação em um passo;
-// executar agora gera uma entrada no histórico. Estado local nesta fase (uma tela consome).
+const EMPTY: Draft = { name: "", prompt: "", agentId: NONE, schedule: ROUTINE_SCHEDULES[0], delivery: ROUTINE_DELIVERIES[0], recipients: "" }
+const draftOf = (r: Routine): Draft => ({ name: r.name, prompt: r.prompt, agentId: labelFromAgentId(r.agentId), schedule: r.schedule, delivery: r.delivery, recipients: r.recipients ?? "" })
+
+// 13 Rotinas (screen-contracts.md › 13 · PD-027): prompts agendados. Lista + criação/edição em um
+// passo; executar agora gera uma entrada no histórico. Estado no `RoutinesProvider`.
 export function RoutinesScreen() {
-  const [routines, setRoutines] = useState<Routine[]>(seedRoutines)
-  const [runs, setRuns] = useState<RoutineRun[]>(seedRuns)
+  const { routines, runs, addRoutine, updateRoutine, removeRoutine, toggleRoutine, runNow, lastChange, undo, clearLastChange } = useRoutines()
   const [params, setParams] = useSearchParams()
   // `?nova=1` (paleta Ctrl/Cmd+K) abre o formulário já na chegada; a URL é limpa em seguida.
-  const [creating, setCreating] = useState(params.get("nova") === "1")
-  const [lastChange, setLastChange] = useState<string | null>(null)
+  const [mode, setMode] = useState<Mode | null>(params.get("nova") === "1" ? { kind: "create" } : null)
   const [highlight, setHighlight] = useState<string | null>(null)
   const [errors, setErrors] = useState<Errors>({})
-  const empty = { name: "", prompt: "", agentId: NONE, schedule: ROUTINE_SCHEDULES[0], delivery: ROUTINE_DELIVERIES[0] as RoutineDelivery, recipients: "" }
-  const [draft, setDraft] = useState(empty)
+  const [draft, setDraft] = useState<Draft>(EMPTY)
   // Fechar o diálogo devolve o foco a quem o abriu; o Base UI o deixava no <body> (critique 13).
+  const returnFocus = useRef<HTMLElement | null>(null)
   const novaRef = useRef<HTMLButtonElement>(null)
 
   const ativas = routines.filter((r) => r.status === "Ativa")
@@ -61,20 +68,24 @@ export function RoutinesScreen() {
   }, [params, setParams])
   useEffect(() => {
     if (!lastChange) return
+    // Com "Desfazer" a nota fica mais tempo: é a única volta da exclusão.
     const t = setTimeout(() => {
-      setLastChange(null)
+      clearLastChange()
       setHighlight(null)
-    }, 4000)
+    }, undo ? 8000 : 4000)
     return () => clearTimeout(t)
-  }, [lastChange])
+  }, [lastChange, undo, clearLastChange])
 
-  const openCreate = () => {
+  const open = (m: Mode, d: Draft, from?: HTMLElement | null) => {
+    returnFocus.current = from ?? novaRef.current
     setErrors({})
-    setCreating(true)
+    setDraft(d)
+    setMode(m)
   }
-  const onOpenChange = (open: boolean) => {
-    setCreating(open)
-    if (!open) requestAnimationFrame(() => novaRef.current?.focus())
+  const close = () => {
+    setMode(null)
+    const el = returnFocus.current
+    requestAnimationFrame(() => (el && document.contains(el) ? el : novaRef.current)?.focus())
   }
 
   const validate = (): Errors => {
@@ -86,38 +97,25 @@ export function RoutinesScreen() {
   }
 
   const submit = () => {
+    if (!mode) return
     const e = validate()
     setErrors(e)
     if (Object.keys(e).length > 0) {
-      const first = e.name ? "rot-nome" : e.prompt ? "rot-prompt" : "rot-dest"
-      document.getElementById(first)?.focus()
+      document.getElementById(e.name ? "rot-nome" : e.prompt ? "rot-prompt" : "rot-dest")?.focus()
       return
     }
-    const id = `rt${Date.now()}`
-    setRoutines((rs) => [
-      { id, name: draft.name.trim(), prompt: draft.prompt.trim(), agentId: agentIdFromLabel(draft.agentId), schedule: draft.schedule, delivery: draft.delivery, recipients: draft.delivery === "E-mail" ? draft.recipients : undefined, status: "Ativa", nextRun: proximaDe(draft.schedule) },
-      ...rs,
-    ])
-    onOpenChange(false)
-    setDraft(empty)
-    setLastChange(`Rotina "${draft.name.trim()}" criada. Primeira execução ${proximaDe(draft.schedule)}.`)
+    const base = { name: draft.name.trim(), prompt: draft.prompt.trim(), agentId: agentIdFromLabel(draft.agentId), schedule: draft.schedule, delivery: draft.delivery, recipients: draft.delivery === "E-mail" ? draft.recipients : undefined }
+    if (mode.kind === "edit") {
+      const atual = routines.find((x) => x.id === mode.id)
+      updateRoutine(mode.id, { ...base, nextRun: atual?.status === "Ativa" ? proximaDe(draft.schedule) : "—" })
+    } else {
+      addRoutine({ ...base, status: "Ativa", nextRun: proximaDe(draft.schedule) })
+    }
+    close()
+    setDraft(EMPTY)
   }
 
-  const toggle = (r: Routine) => {
-    const ativar = r.status !== "Ativa"
-    setRoutines((rs) => rs.map((x) => (x.id === r.id ? { ...x, status: ativar ? "Ativa" : "Pausada", nextRun: ativar ? proximaDe(x.schedule) : "—" } : x)))
-    setLastChange(ativar ? `"${r.name}" ativada. Próxima execução ${proximaDe(r.schedule)}.` : `"${r.name}" pausada. Não roda até ser ativada de novo.`)
-  }
-
-  // Executar uma rotina pausada a reativa: rodar "por fora" deixava a dúvida "pausei mesmo?" (critique 13).
-  const runNow = (r: Routine) => {
-    const reativa = r.status !== "Ativa"
-    const runId = `rr${Date.now()}`
-    setRuns((rr) => [{ id: runId, routineId: r.id, when: "21 Set · agora", note: "Executada manualmente · resultado salvo no espaço de trabalho" }, ...rr])
-    setRoutines((rs) => rs.map((x) => (x.id === r.id ? { ...x, lastRun: "21 Set · agora", status: "Ativa", nextRun: reativa ? proximaDe(x.schedule) : x.nextRun } : x)))
-    setHighlight(runId)
-    setLastChange(reativa ? `"${r.name}" ativada e executada. Resultado no histórico.` : `"${r.name}" executada. Resultado no histórico.`)
-  }
+  const titulo = mode?.kind === "edit" ? "Editar rotina" : mode?.kind === "duplicate" ? "Duplicar rotina" : "Nova rotina"
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -128,13 +126,13 @@ export function RoutinesScreen() {
             {ativas.length} {ativas.length === 1 ? "ativa" : "ativas"} de {routines.length} · próxima: {proxima(ativas)}
           </p>
         </div>
-        <Button ref={novaRef} onClick={openCreate}>
+        <Button ref={novaRef} onClick={() => open({ kind: "create" }, EMPTY)}>
           <Plus data-icon="inline-start" />
           Nova rotina
         </Button>
       </header>
 
-      <StatusNote message={lastChange} />
+      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} />
 
       <Card>
         <CardContent>
@@ -142,7 +140,7 @@ export function RoutinesScreen() {
             <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-brand-slate/60 px-4 py-6 text-sm">
               <span className="font-medium">Nenhuma rotina ainda.</span>
               <span className="text-muted-foreground">Uma rotina é uma instrução que a IA executa sozinha numa frequência: leitura das campanhas de manhã, resumo semanal por e-mail, alerta de orçamento.</span>
-              <Button variant="outline" size="sm" onClick={openCreate}>
+              <Button variant="outline" size="sm" onClick={() => open({ kind: "create" }, EMPTY)}>
                 <Plus data-icon="inline-start" />
                 Criar a primeira
               </Button>
@@ -169,12 +167,26 @@ export function RoutinesScreen() {
                     </span>
                     <Field label="Última">{r.lastRun ?? "nunca"}</Field>
                     <Field label="Próxima">{pausada ? <span className="text-muted-foreground">pausada</span> : r.nextRun}</Field>
-                    <span className="flex items-center gap-3 sm:justify-end">
-                      <Switch checked={!pausada} onCheckedChange={() => toggle(r)} aria-label={`${pausada ? "Ativar" : "Pausar"} ${r.name}`} />
-                      <Button variant="ghost" size="xs" onClick={() => runNow(r)} aria-label={`${pausada ? "Ativar e executar" : "Executar"} ${r.name} agora`}>
+                    <span className="flex items-center gap-2 sm:justify-end">
+                      <Switch checked={!pausada} onCheckedChange={() => toggleRoutine(r.id)} aria-label={`${pausada ? "Ativar" : "Pausar"} ${r.name}`} />
+                      <Button
+                        variant="ghost"
+                        size="xs"
+                        onClick={() => {
+                          const id = runNow(r.id)
+                          if (id) setHighlight(id)
+                        }}
+                        aria-label={`${pausada ? "Ativar e executar" : "Executar"} ${r.name} agora`}
+                      >
                         <Play data-icon="inline-start" />
                         {pausada ? "Ativar e executar" : "Executar agora"}
                       </Button>
+                      <RowActions
+                        subject={r.name}
+                        onEdit={(from) => open({ kind: "edit", id: r.id }, draftOf(r), from)}
+                        onDuplicate={(from) => open({ kind: "duplicate" }, { ...draftOf(r), name: `${r.name} (cópia)` }, from)}
+                        onDelete={() => removeRoutine(r.id)}
+                      />
                     </span>
                   </li>
                 )
@@ -193,7 +205,7 @@ export function RoutinesScreen() {
               <li key={run.id} className={cn("-mx-2 grid grid-cols-1 gap-1 rounded-lg px-2 py-3 text-sm transition-colors duration-1000 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-6", run.id === highlight && "bg-accent")}>
                 <span className="text-xs text-muted-foreground tabular-nums">{run.when}</span>
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="font-medium">{r?.name ?? "Rotina removida"}</span>
+                  <span className="font-medium">{r?.name ?? "Rotina excluída"}</span>
                   <span className="text-xs text-muted-foreground">{run.note}</span>
                 </span>
               </li>
@@ -202,14 +214,14 @@ export function RoutinesScreen() {
         </ul>
       </Panel>
 
-      <Dialog open={creating} onOpenChange={onOpenChange}>
+      <Dialog open={mode !== null} onOpenChange={(v) => { if (!v) close() }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Nova rotina</DialogTitle>
+            <DialogTitle>{titulo}</DialogTitle>
             <DialogDescription>Uma instrução, uma frequência, uma forma de entrega. O Perguntar à IA ou um agente executa e o resultado fica salvo. Relatório agendado é outra coisa: fica em Relatórios.</DialogDescription>
           </DialogHeader>
           <form
-            id="nova-rotina"
+            id="form-rotina"
             noValidate
             className="flex flex-col gap-3 text-sm"
             onSubmit={(e) => {
@@ -217,7 +229,7 @@ export function RoutinesScreen() {
               submit()
             }}
           >
-            <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3">
+            <div className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-3">
               <Label htmlFor="rot-nome" className="text-muted-foreground">
                 Nome
               </Label>
@@ -292,40 +304,22 @@ export function RoutinesScreen() {
             </div>
             <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
               <CalendarClock aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
-              Primeira execução {proximaDe(draft.schedule)} · {draft.delivery}
+              {mode?.kind === "edit" ? "Próxima execução" : "Primeira execução"} {proximaDe(draft.schedule)} · {draft.delivery}
             </p>
           </form>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button variant="ghost" onClick={close}>
               Cancelar
             </Button>
             {/* Sempre habilitado: `disabled` tirava o botão da ordem de Tab e não dizia o que faltava. */}
-            <Button type="submit" form="nova-rotina">
-              Criar rotina
+            <Button type="submit" form="form-rotina">
+              {mode?.kind === "edit" ? "Salvar" : "Criar rotina"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   )
-}
-
-/** Próxima ocorrência sabendo que hoje é 21 Set (segunda), 07:45. */
-function proximaDe(schedule: string): string {
-  switch (schedule) {
-    case "Diária · 07:30":
-      return "22 Set · 07:30"
-    case "Toda segunda · 08:00":
-      return "21 Set · 08:00"
-    case "Toda sexta · 18:00":
-      return "25 Set · 18:00"
-    case "Dia 1 · 09:00":
-      return "01 Out · 09:00"
-    case "A cada hora":
-      return "21 Set · 08:00"
-    default:
-      return "21 Set · 08:00"
-  }
 }
 
 /** Mais cedo entre as próximas execuções (ordem cronológica das agendas conhecidas). */

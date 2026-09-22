@@ -79,6 +79,7 @@ canvas Cloud · cartões brancos (sombra + hairline) · 7/12 | 5/12
 
 - 2026-09-22 — **Visões (PD-029)**: seletor E-commerce · Marketing · Vendas · Geração de demanda no cabeçalho (`?visao=`, lembrado por navegador). Troca o hero navy (métrica, número secundário, série acumulada, meta) e os quatro cartões de meta; Precisa de ação, Oportunidades e O que mudou não mudam. Hero sem meta (Leads) esconde a linha tracejada e diz "sem meta definida"; custo (Investimento vs orçamento) inverte o sentido do status. Abaixo de 390px a faixa de visões rola na horizontal.
 - 2026-09-22 — Critique 01 (visões). **A visão vira ponto de vista**: frase executiva por visão (`summaryFor(view, n)`), Vendas ganha hero próprio (Pedidos + ticket médio; antes era idêntico ao de E-commerce e trocar a pílula não mudava o bloco mais pesado da tela), em custo a linha diz "93% do orçamento usado" em vez de "atingido". **"Sem meta · definir"** leva a `/goals?nova=1&metrica=` no cartão e no hero — o estado do contrato (definir meta → Metas) tinha se perdido na recomposição. Cartões que são link passam ao padrão de link estendido (`after:` sobre o cartão) para o link interno não aninhar `<a>` em `<a>`; gráfico do hero sem `tabIndex`/`role="application"` (`accessibilityLayer={false}`). Abaixo de `sm` as pílulas de visão quebram em duas linhas em vez de rolar escondendo a quarta. Visão vinda por `?visao=` fica lembrada e a lembrada aparece na URL.
+- 2026-09-22 — Critique re-run (28/40). **A meta do hero vem de Metas** (mesma conta do Metric Card; `goal` estático saiu de `HOME_VIEWS`): definir uma meta pelo "sem meta · definir" muda o hero e o cartão na hora. Metas passa a aceitar todas as métricas do Início (Pedidos · Leads · Sessões · Ticket médio · Novos clientes · CTR · CPM). Abas de visão em uma linha com rolagem e esmaecimento no celular (quebrar linha afastava o sublinhado da hairline). Bloco secundário do hero alinhado à esquerda no celular.
 ---
 
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
@@ -549,6 +550,7 @@ Decision log
 - 2026-09-21 — **Linguagem de painel (PD-024)**: tabela de metas em cartão com cabeçalho Cloud; status como pílula (`GoalStatusPill`, o mesmo do Início e das faixas); Regras de detecção em cartão.
 - 2026-09-22 — Critique P1: a coluna **Progresso (%) vira "Distância ao alvo"** ("−R$ 20.000", "+R$ 5", "+0,3x"); a barra continua como proporção do alvo cheio. Mesma função `formatGoalDistance` do Início.
 
+- 2026-09-22 — **CRUD (DESIGN.md › Row actions)**: "⋯" por linha (tabela e blocos) com Editar · Excluir; editar reabre o diálogo preenchido ("Editar meta" · Salvar), mantendo o dado atual quando métrica e escopo não mudam; excluir é imediato com "Desfazer" na `StatusNote` por 8 s. **Métricas = as do Início** (`METRICS` com `kpi` · unidade · sentido · fonte); unidade `int` para contagens; meta de empresa nasce com o dado do Início (`kpiNumber`) e liga ao cartão pelo `kpi`. `?metrica=` pré-seleciona. "conectar" aponta para Integrações. Ids por `Date.now()` (os sequenciais colidiam após excluir).
 ---
 
 ## SCREEN 08 Reports · PRD · PD-007
@@ -574,6 +576,7 @@ Decision log
 - 2026-09-21 — Criação vira `<form>` por passo com validação (nome obrigatório, ao menos uma seção, e-mail válido), `Select` para escopo e agenda, e resumo do que foi escolhido no passo 3. Antes criava relatório sem nome, com zero seções, cujo botão tinha 0px de altura e nenhum nome acessível. Abaixo de `sm` cada campo da lista vira bloco rotulado: a grade de 4 colunas sobrepunha o destinatário na coluna vizinha em 390px. Execução do histórico abre a versão daquela execução, com a data e a nota dela.
 - 2026-09-21 — **Linguagem de painel (PD-024)**: Agendados e Execuções recentes em cartões com título e meta no cabeçalho.
 
+- 2026-09-22 — **CRUD (DESIGN.md › Row actions)**: "⋯" por linha com Editar · Duplicar · Excluir; editar e duplicar reabrem os 3 passos preenchidos ("Editar relatório · passo 1 de 3" · Salvar; cópia nasce "Nome (cópia)"); excluir é imediato com "Desfazer" por 8 s; `StatusNote` visível no lugar do `sr-only`; foco volta ao "⋯" ou ao "Novo relatório".
 ---
 
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-028 (Aprender: Formações · Playbooks)
@@ -648,8 +651,8 @@ Entry: nav (Inteligência › Rotinas) · paleta "Nova rotina" (`?nova=1`).
 Context: company. Ask AI abre com "Rotinas · N ativas · próximas execuções".
 User sees: 1 cabeçalho (ativas de N · próxima execução) + Nova rotina · 2 lista em cartão: nome + estado, instrução (2 linhas), frequência · entrega · quem executa; última e próxima execução; interruptor ativa/pausada; Executar agora · 3 Histórico (flat): quando · rotina · resultado em uma linha.
 Primary actions: criar rotina (nome · instrução · quem executa: Copiloto ou agente · frequência · entrega · destinatários se e-mail) · pausar/ativar · executar agora.
-Secondary actions: —
-Output: rotina criada (próxima execução calculada) · execução registrada no histórico.
+Secondary actions: editar · duplicar · excluir (com desfazer).
+Output: rotina criada/editada (próxima execução calculada) · execução registrada no histórico.
 Next: Relatórios (relatório agendado é outra coisa) · Agent Run (quando a rotina usa um agente; fora desta fase).
 States: sem rotinas · rotina pausada (próxima "—") · e-mail sem destinatário (botão desabilitado).
 
@@ -669,6 +672,7 @@ Decision log
 - 2026-09-22 — Baixa profundidade (mock): estado local da tela (uma tela consome); criação em um passo, sem passos como em Relatórios porque são cinco campos. "Executar agora" gera uma entrada no histórico com resultado genérico. Datas coerentes com Relatórios (hoje 21 Set, segunda).
 
 - 2026-09-22 — Critique 13. **Fechar o gesto**: rótulos ÚLTIMA / PRÓXIMA sempre visíveis (em desktop as datas ficavam lado a lado sem cabeçalho); confirmação visível por 4 s (`StatusNote`, o mesmo texto do `aria-live`) e linha nova do Histórico destacada em Cobalt Mist; "pausada" no lugar de "—". **Foco devolvido** ao botão "Nova rotina" ao fechar o diálogo (Esc, Cancelar, criar). **Formulário fala**: botão sempre habilitado, validação no submit com mensagem por campo (`aria-invalid` + `aria-describedby`) e foco no primeiro erro; estado vazio com "Criar a primeira"; executar uma rotina pausada a reativa ("Ativar e executar"). "Copiloto" sai: quem executa sem agente é o Perguntar à IA (PD-023). Badge de estado só quando pausada (o switch já diz "ativa"). Descrição do diálogo diz que relatório agendado fica em Relatórios.
+- 2026-09-22 — Critique re-run. **Estado no `RoutinesProvider`** (sobrevive à navegação) e **CRUD**: "⋯" com Editar · Duplicar · Excluir; o diálogo serve a criar, editar ("Salvar", "Próxima execução") e duplicar ("Nome (cópia)"); excluir com "Desfazer" por 8 s; foco volta ao "⋯". `StatusNote` com slot reservado (a nota deslocava a lista 60px sob o cursor). Rótulo do formulário em 7rem ("Quem executa" quebrava). Secondary actions do contrato: editar · duplicar · excluir.
 ---
 
 ## SCREEN 14 Integrações · PRD v2 · PD-006 · PD-019 · PD-028
@@ -687,6 +691,7 @@ Decision log
 - 2026-09-22 — Extraída da aba Conexões de Configurações (PD-028) sem mudar o estado: mesmo provider, mesmo diálogo de confirmação. Categorias CRM não aparecem: CRM segue V2.
 
 - 2026-09-22 — Critique 14. Subtítulo passa a contar desconectadas (dizia "todas sincronizando" com 2 de 5 fora); confirmação visível (`StatusNote`); foco volta ao botão da linha após o diálogo de desconexão; frescor ("sincronizado há 40 min") em primeiro plano e id da conta atrás; ações em `outline` (o ghost "Desconectar" a 390px parecia rótulo solto); nota de rodapé em `max-w-prose` (189 caracteres por linha).
+- 2026-09-22 — Critique re-run. Nota de rodapé deixa de prometer o que as outras telas não fazem ("Sem uma fonte, os dados dela param de atualizar nas telas que a usam"); o estado "sem conexão · conectar" do contrato 01 segue ABERTO. `StatusNote` com slot reservado.
 ---
 
 ## Inventário de telas

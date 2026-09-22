@@ -11,12 +11,16 @@ export type ReportsValue = {
   reports: Report[]
   runs: ReportRun[]
   addReport: (r: Omit<Report, "id" | "lastRun">) => void
+  updateReport: (id: string, patch: Partial<Omit<Report, "id">>) => void
+  /** Excluir é imediato e reversível por `undo` enquanto o aviso estiver na tela (DESIGN.md › Row actions). */
+  removeReport: (id: string) => void
   /** Gera agora: registra a execução e atualiza a última execução do relatório. */
   runNow: (id: string) => void
   /** Liga/desliga a agenda; pausada sai do cálculo da próxima execução. */
   togglePaused: (id: string) => void
   isPaused: (id: string) => boolean
   lastChange: string | null
+  undo: (() => void) | null
   clearLastChange: () => void
 }
 

@@ -184,7 +184,7 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /agents/:agentId                    06.1 Agent Run        features/agents/agent-run-screen.tsx   (implementada; ?campaign= · ?product= pré-preenchem)
 /goals                              07  Metas             features/goals/goals-screen.tsx   (implementada, baixa profundidade)
 /reports                            08  Relatórios           features/reports/reports-screen.tsx   (implementada; Setup/View em Dialog)
-/routines                           13  Rotinas              features/routines/routines-screen.tsx   (implementada; `?nova=1` abre a criação)
+/routines                           13  Rotinas              features/routines/routines-screen.tsx   (implementada; `RoutinesProvider`; `?nova=1` abre a criação; editar · duplicar · excluir)
 /learn                              09/10 Aprender           features/learn/learn-screen.tsx   (implementada; tabs Formações · Playbooks · `?aba=playbooks`)
 /integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider)
 /onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora da nav; 4 passos)

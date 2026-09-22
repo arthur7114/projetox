@@ -1,10 +1,12 @@
 import { Plus } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
 import { useGoals } from "@/app/use-goals"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { Panel } from "@/components/domain/panel"
+import { RowActions } from "@/components/domain/row-actions"
+import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -16,7 +18,7 @@ import { Switch } from "@/components/ui/switch"
 import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
 import { cn } from "@/lib/utils"
 import { PERIOD_ELAPSED, type Goal, type GoalUnit } from "@/mocks/misc"
-import { period } from "@/mocks/seed"
+import { kpiNumber, period } from "@/mocks/seed"
 
 const tone: Record<GoalStatus | "nodata", string> = {
   "on-track": "bg-emerald-600",
@@ -29,6 +31,7 @@ function fmt(v: number | null, unit: GoalUnit) {
   if (v === null) return "—"
   if (unit === "brl") return `R$ ${Math.round(v).toLocaleString("pt-BR")}`
   if (unit === "x") return `${v.toFixed(1).replace(".", ",")}x`
+  if (unit === "int") return Math.round(v).toLocaleString("pt-BR")
   return `${v.toFixed(1).replace(".", ",")}%`
 }
 
@@ -68,15 +71,37 @@ function Status({ r }: { r: Row }) {
   return <GoalStatusPill status={r.status} label={r.label} />
 }
 
-const GOAL_METRICS = ["Receita", "ROAS", "CPL", "Taxa de conversão", "Orçamento"]
+/**
+ * Métricas que aceitam meta = as do Início (PD-029): "sem meta · definir" no cartão caía aqui com a
+ * métrica fora da lista (critique 2026-09-22). `kpi` liga a meta ao cartão; `int` é contagem.
+ */
+const METRICS: Record<string, { kpi: string; unit: GoalUnit; higherIsBetter: boolean; cumulative: boolean; to: string; source: string }> = {
+  Receita: { kpi: "revenue", unit: "brl", higherIsBetter: true, cumulative: true, to: "/commerce", source: "Shopify" },
+  ROAS: { kpi: "roas", unit: "x", higherIsBetter: true, cumulative: false, to: "/performance", source: "Meta · Google" },
+  CPL: { kpi: "cpl", unit: "brl", higherIsBetter: false, cumulative: false, to: "/performance", source: "Meta · Google" },
+  "Taxa de conversão": { kpi: "cvr", unit: "pct", higherIsBetter: true, cumulative: false, to: "/commerce", source: "GA4 · Shopify" },
+  Orçamento: { kpi: "spend", unit: "brl", higherIsBetter: false, cumulative: true, to: "/performance", source: "Meta · Google" },
+  Pedidos: { kpi: "orders", unit: "int", higherIsBetter: true, cumulative: true, to: "/commerce", source: "Shopify" },
+  Leads: { kpi: "leads", unit: "int", higherIsBetter: true, cumulative: true, to: "/performance", source: "Meta · Google" },
+  Sessões: { kpi: "sessions", unit: "int", higherIsBetter: true, cumulative: true, to: "/commerce", source: "GA4" },
+  "Ticket médio": { kpi: "aov", unit: "brl", higherIsBetter: true, cumulative: false, to: "/commerce", source: "Shopify" },
+  "Novos clientes": { kpi: "newCustomers", unit: "pct", higherIsBetter: true, cumulative: false, to: "/commerce", source: "Shopify" },
+  CTR: { kpi: "ctr", unit: "pct", higherIsBetter: true, cumulative: false, to: "/performance", source: "Meta · Google" },
+  CPM: { kpi: "cpm", unit: "brl", higherIsBetter: false, cumulative: false, to: "/performance", source: "Meta · Google" },
+}
+const GOAL_METRICS = Object.keys(METRICS)
 
 // 07 Goals (screen-contracts.md › 07 · PD-014 · PD-020). Baixa profundidade, mock.
 // Todo "Atual" é derivado do mesmo seed que Home, Performance e Commerce consomem.
 export function GoalsScreen() {
-  const { goals, addGoal, rules, toggleRule, isRuleActive, lastChange, clearLastChange } = useGoals()
+  const { goals, addGoal, updateGoal, removeGoal, rules, toggleRule, isRuleActive, lastChange, undo, clearLastChange } = useGoals()
   const [params, setParams] = useSearchParams()
   // `?nova=1` (paleta Ctrl/Cmd+K) abre o diálogo já na chegada e limpa a URL.
   const [open, setOpen] = useState(params.get("nova") === "1")
+  // Editar reabre o mesmo diálogo preenchido (DESIGN.md › Row actions); `null` = criar.
+  const [editing, setEditing] = useState<string | null>(null)
+  const returnFocus = useRef<HTMLElement | null>(null)
+  const novaRef = useRef<HTMLButtonElement>(null)
   // `?metrica=` (vindo de "sem meta · definir" no Início, PD-029) pré-seleciona a métrica quando ela existe aqui.
   const metricaInicial = GOAL_METRICS.includes(params.get("metrica") ?? "") ? (params.get("metrica") as string) : ""
   const [draft, setDraft] = useState({ metric: metricaInicial, scope: "", target: "" })
@@ -95,27 +120,51 @@ export function GoalsScreen() {
 
   useEffect(() => {
     if (!lastChange) return
-    const t = setTimeout(clearLastChange, 4000)
+    // Com "Desfazer" a nota fica mais tempo: é a única volta da exclusão.
+    const t = setTimeout(clearLastChange, undo ? 8000 : 4000)
     return () => clearTimeout(t)
-  }, [lastChange, clearLastChange])
+  }, [lastChange, undo, clearLastChange])
 
-  const metricOf = (m: string): { unit: GoalUnit; higherIsBetter: boolean; cumulative: boolean } =>
-    m === "ROAS"
-      ? { unit: "x", higherIsBetter: true, cumulative: false }
-      : m === "Taxa de conversão"
-        ? { unit: "pct", higherIsBetter: true, cumulative: false }
-        : m === "Receita"
-          ? { unit: "brl", higherIsBetter: true, cumulative: true }
-          : { unit: "brl", higherIsBetter: false, cumulative: m === "Orçamento" }
+  const fmtDraft = (g: Goal) => (g.unit === "x" || g.unit === "pct" ? g.target.toFixed(1).replace(".", ",") : String(g.target))
+  const openCreate = () => {
+    returnFocus.current = novaRef.current
+    setEditing(null)
+    setDraft({ metric: "", scope: "", target: "" })
+    setOpen(true)
+  }
+  const openEdit = (g: Goal, from: HTMLElement | null) => {
+    returnFocus.current = from
+    setEditing(g.id)
+    setDraft({ metric: g.metric, scope: g.scope.label, target: fmtDraft(g) })
+    setOpen(true)
+  }
+  // Fechar devolve o foco a quem abriu (botão "Nova meta" ou o "⋯" da linha).
+  const close = () => {
+    setOpen(false)
+    const el = returnFocus.current
+    requestAnimationFrame(() => (el && document.contains(el) ? el : novaRef.current)?.focus())
+  }
+
+  const metricOf = (m: string) => METRICS[m] ?? { kpi: undefined, unit: "brl" as GoalUnit, higherIsBetter: true, cumulative: false, to: undefined, source: "—" }
   const targetNumber = Number(draft.target.replace(/\./g, "").replace(",", "."))
   const valid = !!draft.metric && !!draft.scope && Number.isFinite(targetNumber) && targetNumber > 0
 
   const create = () => {
     if (!valid) return
     const m = metricOf(draft.metric)
-    addGoal({ metric: draft.metric, scope: { label: draft.scope }, higherIsBetter: m.higherIsBetter, cumulative: m.cumulative, unit: m.unit, target: targetNumber, current: null, period: "Set 2026", source: "—" })
+    if (editing) {
+      const atual = goals.find((g) => g.id === editing)
+      // Trocar a métrica invalida o "atual" derivado da fonte; mesma métrica mantém o dado.
+      const mesmaMetrica = atual?.metric === draft.metric && atual?.scope.label === draft.scope
+      updateGoal(editing, { metric: draft.metric, scope: { label: draft.scope, to: mesmaMetrica ? atual?.scope.to : undefined }, higherIsBetter: m.higherIsBetter, cumulative: m.cumulative, unit: m.unit, target: targetNumber, current: mesmaMetrica ? (atual?.current ?? null) : null, source: mesmaMetrica ? (atual?.source ?? "—") : "—" })
+    } else {
+      // Meta de empresa nasce com o dado do Início (mesmo agregado): o cartão passa a mostrar status e anel na hora.
+      const empresa = draft.scope === "Empresa" || draft.scope === "Loja Norte"
+      const jaTem = goals.some((g) => g.kpi === m.kpi && g.current !== null)
+      addGoal({ metric: draft.metric, kpi: empresa && !jaTem ? m.kpi : undefined, scope: { label: draft.scope, to: m.to }, higherIsBetter: m.higherIsBetter, cumulative: m.cumulative, unit: m.unit, target: targetNumber, current: empresa && m.kpi ? kpiNumber(m.kpi) : null, period: "Set 2026", source: empresa ? m.source : "—" })
+    }
     setDraft({ metric: "", scope: "", target: "" })
-    setOpen(false)
+    close()
   }
 
   return (
@@ -128,16 +177,14 @@ export function GoalsScreen() {
             {counts.nodata > 0 && ` · ${counts.nodata} sem dado`} · {period.label} · dados até {period.dataUntil}
           </p>
         </div>
-        <Button size="sm" onClick={() => setOpen(true)}>
+        <Button ref={novaRef} size="sm" onClick={openCreate}>
           <Plus data-icon="inline-start" />
           Nova meta
         </Button>
       </header>
 
-      {/* Criar meta e ligar/desligar regra mudam a tela sem mexer no foco: o aviso precisa ser falado. */}
-      <p aria-live="polite" className="sr-only">
-        {lastChange ?? ""}
-      </p>
+      {/* Criar, editar, excluir e ligar/desligar regra mudam a tela sem mexer no foco: o aviso é visível e falado. */}
+      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} />
 
       <Card role="region" aria-labelledby="metas" className="gap-0 py-0">
         <CardContent className="px-0">
@@ -149,9 +196,12 @@ export function GoalsScreen() {
         <ul className="flex flex-col divide-y divide-border/70 sm:hidden">
           {rows.map((r) => (
             <li key={r.g.id} className="flex flex-col gap-1 px-5 py-3">
-              <span className="flex items-baseline justify-between gap-3">
+              <span className="flex items-center justify-between gap-3">
                 <span className="text-sm font-medium">{r.g.metric}</span>
-                <Status r={r} />
+                <span className="flex items-center gap-1">
+                  <Status r={r} />
+                  <RowActions subject={`${r.g.metric} · ${r.g.scope.label}`} onEdit={(from) => openEdit(r.g, from)} onDelete={() => removeGoal(r.g.id)} />
+                </span>
               </span>
               <span className="text-xs text-muted-foreground">{r.g.scope.label}</span>
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums">
@@ -190,6 +240,9 @@ export function GoalsScreen() {
               <th scope="col" className="hidden py-2 text-left font-medium lg:table-cell">
                 Fonte
               </th>
+              <th scope="col" className="py-2 text-right font-medium">
+                <span className="sr-only">Ações</span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/70">
@@ -211,7 +264,7 @@ export function GoalsScreen() {
                     {r.g.cumulative ? `ritmo até ${fmt(r.g.target * PERIOD_ELAPSED, r.g.unit)}` : r.g.higherIsBetter ? "maior é melhor" : "menor é melhor"}
                   </span>
                 </td>
-                <td className="py-2 text-right font-medium tabular-nums">{fmt(r.g.current, r.g.unit)}</td>
+                <td className="py-2 text-right font-medium tabular-nums whitespace-nowrap">{fmt(r.g.current, r.g.unit)}</td>
                 <td className="hidden py-2 lg:table-cell">
                   <Progress r={r} />
                 </td>
@@ -220,12 +273,15 @@ export function GoalsScreen() {
                 </td>
                 <td className="hidden py-2 text-xs text-muted-foreground lg:table-cell">
                   {r.status === "nodata" ? (
-                    <Link to="/settings" className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                    <Link to="/integrations" className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       {r.g.source} · conectar
                     </Link>
                   ) : (
                     r.g.source
                   )}
+                </td>
+                <td className="py-1 text-right">
+                  <RowActions subject={`${r.g.metric} · ${r.g.scope.label}`} onEdit={(from) => openEdit(r.g, from)} onDelete={() => removeGoal(r.g.id)} />
                 </td>
               </tr>
             ))}
@@ -257,10 +313,10 @@ export function GoalsScreen() {
         </ul>
       </Panel>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(v) => { if (!v) close() }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle>Nova meta</DialogTitle>
+            <DialogTitle>{editing ? "Editar meta" : "Nova meta"}</DialogTitle>
             <DialogDescription>Metas alimentam Início, Desempenho, Inteligência e Relatórios.</DialogDescription>
           </DialogHeader>
           <form
@@ -309,7 +365,7 @@ export function GoalsScreen() {
               value={draft.target}
               onChange={(e) => setDraft({ ...draft, target: e.target.value })}
               inputMode="decimal"
-              placeholder={draft.metric === "ROAS" ? "4,5" : draft.metric === "Taxa de conversão" ? "2,5" : "45000"}
+              placeholder={metricOf(draft.metric).unit === "x" ? "4,5" : metricOf(draft.metric).unit === "pct" ? "2,5" : metricOf(draft.metric).unit === "int" ? "1500" : "45000"}
             />
             <span />
             <span className="text-xs text-muted-foreground">
@@ -317,11 +373,11 @@ export function GoalsScreen() {
             </span>
           </form>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)}>
+            <Button variant="ghost" onClick={close}>
               Cancelar
             </Button>
             <Button type="submit" form="nova-meta" disabled={!valid}>
-              Criar
+              {editing ? "Salvar" : "Criar"}
             </Button>
           </DialogFooter>
         </DialogContent>

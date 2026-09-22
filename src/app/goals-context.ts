@@ -11,12 +11,16 @@ import type { Goal, GoalRule } from "@/mocks/misc"
 export type GoalsValue = {
   goals: Goal[]
   addGoal: (g: Omit<Goal, "id">) => void
+  updateGoal: (id: string, patch: Partial<Omit<Goal, "id">>) => void
+  /** Excluir é imediato e reversível por `undo` enquanto o aviso estiver na tela (DESIGN.md › Row actions). */
+  removeGoal: (id: string) => void
   rules: GoalRule[]
   toggleRule: (id: string) => void
   /** Uma regra só produz item se estiver ligada pelo usuário e não estiver suprimida pelo produto. */
   isRuleActive: (id: string) => boolean
   /** Última alteração, para o aviso ao vivo. */
   lastChange: string | null
+  undo: (() => void) | null
   clearLastChange: () => void
 }
 

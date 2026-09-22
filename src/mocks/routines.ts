@@ -39,3 +39,19 @@ export const routineRuns: RoutineRun[] = [
   { id: "rr4", routineId: "rt2", when: "14 Set · 08:00", note: "Receita +9% na semana; CPL acima da meta em Precisa de ação" },
   { id: "rr5", routineId: "rt4", when: "12 Set · 15:00", note: "Google Ads em 62% do orçamento: sem alerta" },
 ]
+
+/** Próxima ocorrência de uma agenda sabendo que hoje é 21 Set (segunda), 07:45. */
+export function proximaDe(schedule: string): string {
+  switch (schedule) {
+    case "Diária · 07:30":
+      return "22 Set · 07:30"
+    case "Toda segunda · 08:00":
+      return "21 Set · 08:00"
+    case "Toda sexta · 18:00":
+      return "25 Set · 18:00"
+    case "Dia 1 · 09:00":
+      return "01 Out · 09:00"
+    default:
+      return "21 Set · 08:00"
+  }
+}

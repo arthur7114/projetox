@@ -1,3 +1,4 @@
+import { SUBNAV_ITEM } from "@/components/domain/subnav"
 import { cn } from "@/lib/utils"
 import { ChevronDown, FilePlus2, RotateCcw } from "lucide-react"
 import type { ReactNode } from "react"
@@ -68,16 +69,13 @@ export function ExplorerToolbarShell({
  */
 export function ExplorerSubNav({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <nav aria-label={label} className={cn("flex flex-wrap items-end gap-x-4 border-b border-border text-sm", className)}>
+    // Uma linha só: quebrar linha afastava o sublinhado da hairline (29–90px na critique de 2026-09-22).
+    // Abaixo de `sm` a faixa rola na horizontal, com esmaecimento na borda e padding para o último item.
+    <nav aria-label={label} className={cn("flex max-w-full snap-x items-end gap-x-4 overflow-x-auto border-b border-border text-sm [scrollbar-width:none] max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]", className)}>
       {children}
     </nav>
   )
 }
-
-/** Item da sub-nav (inativo). */
-export const SUBNAV_ITEM = "relative -mb-px inline-flex items-center border-b-2 border-transparent px-0.5 pb-2 whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-/** Item ativo da sub-nav. */
-export const SUBNAV_ACTIVE = cn(SUBNAV_ITEM, "border-brand-cobalt font-medium text-foreground")
 
 export function ExplorerSubNavPending({ children }: { children: ReactNode }) {
   return (

@@ -5,7 +5,8 @@ import { Link } from "react-router"
 
 import { useGoals } from "@/app/use-goals"
 import { EvidenceLine } from "@/components/domain/evidence-line"
-import { ExplorerSubNav, SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/explorer-controls"
+import { ExplorerSubNav } from "@/components/domain/explorer-controls"
+import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { Panel } from "@/components/domain/panel"
 import { Badge } from "@/components/ui/badge"
@@ -101,18 +102,21 @@ function MetricCard({ k }: { k: Kpi }) {
  */
 export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: (id: HomeViewId) => void }) {
   const { view } = d
+  const { goals } = useGoals()
   const hero = d.kpis.find((k) => k.id === view.hero.kpi)!
   const secundario = view.hero.secondary ? d.kpis.find((k) => k.id === view.hero.secondary) : undefined
   const metas = view.cards.map((id) => d.kpis.find((k) => k.id === id)!)
   const last = d.trend.points[d.trend.points.length - 1]
   const acumulado = last[view.hero.series]
-  const goal = view.hero.goal
+  // A meta do hero é a de Metas (mesma conta do Metric Card): definir uma meta muda o hero na hora.
+  const gHero = goals.find((x) => x.kpi === hero.id && x.current !== null)
+  const goal = gHero?.target ?? null
   const atingido = goal ? Math.round((acumulado / goal) * 100) : null
   const dia = d.trend.points.length
   // Custo (investimento vs orçamento) inverte o sentido: atingir a meta é ficar abaixo dela.
-  const custo = view.hero.series === "spend"
-  const statusHero = goal ? (hero.goal?.status ?? "on-track") : null
-  const rotuloHero = statusHero ? goalStatusLabel(statusHero, !custo, true) : null
+  const custo = gHero ? !gHero.higherIsBetter : false
+  const statusHero = gHero && gHero.current !== null ? goalStatus(gHero.current, effectiveTarget(gHero.target, gHero.cumulative, PERIOD_ELAPSED), gHero.higherIsBetter) : null
+  const rotuloHero = statusHero && gHero ? goalStatusLabel(statusHero, gHero.higherIsBetter, gHero.cumulative) : null
   const descChart = goal
     ? `${view.hero.title}: ${fmtSerie(view.hero.series, acumulado)} acumulado até ${d.dataUntil}, ${atingido}% da meta de ${fmtSerie(view.hero.series, goal)} no dia ${dia} de 30, ${rotuloHero}.`
     : `${view.hero.title}: ${fmtSerie(view.hero.series, acumulado)} acumulado até ${d.dataUntil}, dia ${dia} de 30, sem meta definida.`
@@ -168,7 +172,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                     </span>
                   </div>
                   {secundario && (
-                    <div className="flex flex-col items-end gap-1 text-right text-sm">
+                    <div className="flex flex-col items-start gap-1 text-left text-sm sm:items-end sm:text-right">
                       <span className="font-medium tabular-nums">
                         {secundario.value} {secundario.label === secundario.label.toUpperCase() ? secundario.label : secundario.label.toLowerCase()}
                       </span>
@@ -183,7 +187,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                     {goal ? (
                       <span>
                         {/* Em custo, "93% atingido" lia como conquista ao lado de "acima do ritmo" em vermelho. */}
-                        {hero.goal?.label ?? `meta ${fmtSerie(view.hero.series, goal)}`} · <span className="text-white tabular-nums">{atingido}% {custo ? "do orçamento usado" : "atingido"}</span> · dia {dia} de 30
+                        {custo ? "orçamento" : "meta"} {fmtSerie(view.hero.series, goal)} · <span className="text-white tabular-nums">{atingido}% {custo ? "do orçamento usado" : "atingido"}</span> · dia {dia} de 30
                       </span>
                     ) : (
                       <span>

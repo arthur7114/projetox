@@ -225,7 +225,9 @@
   margin-bottom: -1px;
   padding: 0 0.125rem 0.5rem;
   border-radius: 0.125rem;
+  font-weight: 400;
   color: var(--muted-foreground);
+  scroll-snap-align: start;
 }
 [data-slot="tabs-trigger"]:hover {
   color: var(--foreground);
@@ -233,8 +235,21 @@
 [data-slot="tabs-trigger"][aria-selected="true"],
 [data-slot="tabs-trigger"][data-active] {
   background-color: transparent;
+  font-weight: 500;
   color: var(--foreground);
   box-shadow: none;
+}
+/* Uma linha só no celular: quebrar linha afastava o sublinhado da hairline (90px com as 6 abas de
+   Configurações). A faixa rola na horizontal, com esmaecimento na borda e padding para o último item. */
+@media (max-width: 639px) {
+  [data-slot="tabs-list"] {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    padding-right: 2rem;
+    mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  }
 }
 /* O sublinhado é o `after:` que o Rhea já desenha para a variante line; aqui ele vale para toda aba
    ativa, em cobalto, colado na hairline. */

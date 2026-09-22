@@ -48,7 +48,7 @@ export function goalStatusLabel(status: GoalStatus, higherIsBetter: boolean, cum
   return LABEL[key][status]
 }
 
-export type GoalUnitKind = "brl" | "x" | "pct"
+export type GoalUnitKind = "brl" | "x" | "pct" | "int"
 
 /**
  * Distância ao alvo com sinal e unidade ("+R$ 5" · "−R$ 20.000" · "+0,3x" · "+0,1pp"). Substitui o
@@ -62,5 +62,6 @@ export function formatGoalDistance(value: number, target: number, unit: GoalUnit
   if (d === 0) return unit === "brl" ? "= meta" : "= meta"
   if (unit === "brl") return `${sign}R$ ${Math.round(abs).toLocaleString("pt-BR")}`
   if (unit === "x") return `${sign}${abs.toFixed(1).replace(".", ",")}x`
+  if (unit === "int") return `${sign}${Math.round(abs).toLocaleString("pt-BR")}`
   return `${sign}${abs.toFixed(1).replace(".", ",")}pp`
 }
