@@ -740,6 +740,29 @@ PRD: resolve C14 (v2).
 
 ---
 
+## PD-030 — Estado "sem conexão": o que depende de uma fonte fora do ar vira chamada para conectar
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+Fonte "Desconectada" · "Erro" · "Autorização expirada" → o que depende dela deixa de se apresentar como dado de hoje:
+
+```
+Início        cartão de meta e hero da visão → cartão tracejado "Shopify desconectada · sem dado novo desde 19 Set · Conectar"
+Explorers     faixa tracejada sob o cabeçalho (Desempenho: Meta · Google; E-commerce: Shopify · GA4) → "Os dados abaixo param em 19 Set" + Conectar
+Metas         coluna Fonte: "Shopify · desconectada desde 19 Set · conectar"; o atual permanece (é o último recebido)
+```
+Mapa KPI → fontes em `src/lib/sources.ts`; componente `SourceGap`; nada renderiza com as fontes ativas. Integrações é o único lugar que conecta.
+
+Why:
+Q24: Integrações desconectava Shopify e o Início não mudava uma letra — a promessa "as telas apontam a lacuna" (contrato 01 · PD-019) não existia. Opção A escolhida (2026-09-22): o cartão que dependia da fonte é o lugar onde a lacuna precisa aparecer; uma faixa só no topo deixaria o número velho lendo como atual.
+
+Impacts:
+screen-contracts.md (01 · 02 · 03 · 07 Decision logs) · DESIGN.md (Source Gap) · open-questions.md (Q24 fechada) · home-dashboard.tsx · performance-screen.tsx · commerce-screen.tsx · goals-screen.tsx · src/lib/sources.ts · source-gap.tsx
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

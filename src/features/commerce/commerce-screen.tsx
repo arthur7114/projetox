@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 import { NavLink } from "react-router"
 
 import { ExplorerControl, ExplorerSubNav, ExplorerSubNavPending, ExplorerToolbarShell } from "@/components/domain/explorer-controls"
+import { SourceGap } from "@/components/domain/source-gap"
 import { SUBNAV_ACTIVE } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
@@ -100,6 +101,7 @@ export function CommerceScreen() {
             <ExplorerSubNavPending>Produtos</ExplorerSubNavPending>
           </ExplorerSubNav>
         </div>
+        <SourceGap sources={["shopify", "ga4"]} />
         <ExplorerToolbarShell
           presetControl={
             <ExplorerControl label="Visão" value={s.preset === "custom" ? "Personalizado" : PRESETS[s.preset].label}>

@@ -80,6 +80,7 @@ canvas Cloud · cartões brancos (sombra + hairline) · 7/12 | 5/12
 - 2026-09-22 — **Visões (PD-029)**: seletor E-commerce · Marketing · Vendas · Geração de demanda no cabeçalho (`?visao=`, lembrado por navegador). Troca o hero navy (métrica, número secundário, série acumulada, meta) e os quatro cartões de meta; Precisa de ação, Oportunidades e O que mudou não mudam. Hero sem meta (Leads) esconde a linha tracejada e diz "sem meta definida"; custo (Investimento vs orçamento) inverte o sentido do status. Abaixo de 390px a faixa de visões rola na horizontal.
 - 2026-09-22 — Critique 01 (visões). **A visão vira ponto de vista**: frase executiva por visão (`summaryFor(view, n)`), Vendas ganha hero próprio (Pedidos + ticket médio; antes era idêntico ao de E-commerce e trocar a pílula não mudava o bloco mais pesado da tela), em custo a linha diz "93% do orçamento usado" em vez de "atingido". **"Sem meta · definir"** leva a `/goals?nova=1&metrica=` no cartão e no hero — o estado do contrato (definir meta → Metas) tinha se perdido na recomposição. Cartões que são link passam ao padrão de link estendido (`after:` sobre o cartão) para o link interno não aninhar `<a>` em `<a>`; gráfico do hero sem `tabIndex`/`role="application"` (`accessibilityLayer={false}`). Abaixo de `sm` as pílulas de visão quebram em duas linhas em vez de rolar escondendo a quarta. Visão vinda por `?visao=` fica lembrada e a lembrada aparece na URL.
 - 2026-09-22 — Critique re-run (28/40). **A meta do hero vem de Metas** (mesma conta do Metric Card; `goal` estático saiu de `HOME_VIEWS`): definir uma meta pelo "sem meta · definir" muda o hero e o cartão na hora. Metas passa a aceitar todas as métricas do Início (Pedidos · Leads · Sessões · Ticket médio · Novos clientes · CTR · CPM). Abas de visão em uma linha com rolagem e esmaecimento no celular (quebrar linha afastava o sublinhado da hairline). Bloco secundário do hero alinhado à esquerda no celular.
+- 2026-09-22 — **Estado sem conexão (PD-030)**: cartão de meta e hero cuja fonte está fora do ar viram cartão tracejado "Shopify desconectada · sem dado novo desde 19 Set · Conectar" (o hero navy perde número e gráfico). Mapa KPI → fonte em `src/lib/sources.ts`. **Visão como "Visão ▾" no header foi considerada e recusada**: o header é contexto global de todas as telas (Empresa · Período · Comparação); a visão é local do Início e fica como abas.
 ---
 
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
@@ -132,6 +133,7 @@ Decision log
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
+- 2026-09-22 — **Estado sem conexão (PD-030)**: `SourceGap` (Meta Ads · Google Ads) sob o cabeçalho: "X desconectada. Os dados abaixo param em 19 Set e não atualizam até reconectar" + Conectar.
 ---
 
 ## SCREEN 02.3 Campaign Detail · PD-003 · PD-015 · PD-016
@@ -235,6 +237,7 @@ Decision log
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
+- 2026-09-22 — **Estado sem conexão (PD-030)**: `SourceGap` (Shopify · GA4) sob o cabeçalho, mesma faixa do Desempenho.
 ---
 
 ## SCREEN 03.2 Product Detail · PD-006 · PD-009 · PD-016
@@ -551,6 +554,7 @@ Decision log
 - 2026-09-22 — Critique P1: a coluna **Progresso (%) vira "Distância ao alvo"** ("−R$ 20.000", "+R$ 5", "+0,3x"); a barra continua como proporção do alvo cheio. Mesma função `formatGoalDistance` do Início.
 
 - 2026-09-22 — **CRUD (DESIGN.md › Row actions)**: "⋯" por linha (tabela e blocos) com Editar · Excluir; editar reabre o diálogo preenchido ("Editar meta" · Salvar), mantendo o dado atual quando métrica e escopo não mudam; excluir é imediato com "Desfazer" na `StatusNote` por 8 s. **Métricas = as do Início** (`METRICS` com `kpi` · unidade · sentido · fonte); unidade `int` para contagens; meta de empresa nasce com o dado do Início (`kpiNumber`) e liga ao cartão pelo `kpi`. `?metrica=` pré-seleciona. "conectar" aponta para Integrações. Ids por `Date.now()` (os sequenciais colidiam após excluir).
+- 2026-09-22 — **Estado sem conexão (PD-030)**: coluna Fonte diz "desconectada desde 19 Set · conectar" para metas cuja fonte está fora do ar; o atual permanece porque é o último recebido.
 ---
 
 ## SCREEN 08 Reports · PRD · PD-007

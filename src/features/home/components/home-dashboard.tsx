@@ -1,8 +1,9 @@
-import { Sparkles, Star } from "lucide-react"
+import { Plug, Sparkles, Star } from "lucide-react"
 import { createElement } from "react"
 import { Area, AreaChart, ReferenceLine, XAxis, YAxis } from "recharts"
 import { Link } from "react-router"
 
+import { useConnections } from "@/app/use-connections"
 import { useGoals } from "@/app/use-goals"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { ExplorerSubNav } from "@/components/domain/explorer-controls"
@@ -18,6 +19,7 @@ import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import { HOME_VIEWS, type HomeData, type HomeViewId } from "@/features/home/home-data"
 import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
+import { KPI_SOURCES, missingSources } from "@/lib/sources"
 import { cn } from "@/lib/utils"
 import { PERIOD_ELAPSED } from "@/mocks/misc"
 import { period, type Kpi } from "@/mocks/seed"
@@ -41,12 +43,32 @@ const STRETCH = "after:absolute after:inset-0 after:rounded-xl after:content-[''
  */
 function MetricCard({ k }: { k: Kpi }) {
   const { goals } = useGoals()
+  const { connections } = useConnections()
+  const faltam = missingSources(connections, KPI_SOURCES[k.id] ?? [])
   const g = goals.find((x) => x.kpi === k.id && x.current !== null)
   // Mesma conta de Metas: o status vem do alvo no ponto do período, o progresso do alvo cheio.
   const status = g && g.current !== null ? goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter) : null
   const progresso = g && g.current !== null ? goalProgress(g.current, g.target, g.higherIsBetter) : null
   const distancia = g && g.current !== null ? formatGoalDistance(g.current, g.target, g.unit) : null
   const rotulo = status && g ? goalStatusLabel(status, g.higherIsBetter, g.cumulative) : null
+  // Fonte fora do ar (PD-030): o cartão vira chamada para conectar em vez de mostrar o último número como se fosse de hoje.
+  if (faltam.length > 0) {
+    return (
+      <Card size="sm" className="h-full border-dashed border-brand-slate/60 bg-card/60 shadow-none ring-0">
+        <CardContent className="flex h-full flex-col gap-2">
+          <span className="text-sm text-muted-foreground">{k.label}</span>
+          <span className="flex items-center gap-2 font-heading text-base font-semibold tracking-tight">
+            <Plug aria-hidden className="size-4 text-muted-foreground" />
+            {faltam.map((c) => c.name).join(" e ")} {faltam.length === 1 ? "desconectada" : "desconectadas"}
+          </span>
+          <span className="text-xs text-muted-foreground">Sem dado novo desde {period.dataUntil}.</span>
+          <Link to="/integrations" className="mt-auto text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            Conectar {faltam.length === 1 ? faltam[0].name : "fontes"}
+          </Link>
+        </CardContent>
+      </Card>
+    )
+  }
   return (
     <div className="group relative h-full">
       <Card size="sm" className="h-full transition-shadow group-hover:shadow-md">
@@ -103,7 +125,9 @@ function MetricCard({ k }: { k: Kpi }) {
 export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: (id: HomeViewId) => void }) {
   const { view } = d
   const { goals } = useGoals()
+  const { connections } = useConnections()
   const hero = d.kpis.find((k) => k.id === view.hero.kpi)!
+  const heroFaltam = missingSources(connections, KPI_SOURCES[hero.id] ?? [])
   const secundario = view.hero.secondary ? d.kpis.find((k) => k.id === view.hero.secondary) : undefined
   const metas = view.cards.map((id) => d.kpis.find((k) => k.id === id)!)
   const last = d.trend.points[d.trend.points.length - 1]
@@ -152,6 +176,29 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
 
         {/* Faixa de estado: a métrica da visão em destaque + quatro metas com anel. */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {heroFaltam.length > 0 ? (
+            // Fonte do hero fora do ar (PD-030): o cartão navy vira a chamada para reconectar, sem número nem gráfico.
+            <Card className="h-full bg-brand-navy text-white ring-0 [--card-spacing:--spacing(6)] lg:col-span-5">
+              <CardContent className="flex h-full flex-col gap-5">
+                <span className="flex items-center gap-2 text-sm font-medium text-white/70">
+                  <span className="inline-flex size-8 items-center justify-center rounded-xl bg-white/10 text-white">
+                    {createElement(view.hero.icon, { "aria-hidden": true, className: "size-4" })}
+                  </span>
+                  {view.hero.title}
+                </span>
+                <div className="flex flex-col gap-2">
+                  <span className="font-heading text-2xl leading-tight font-semibold tracking-tight">
+                    {heroFaltam.map((c) => c.name).join(" e ")} {heroFaltam.length === 1 ? "desconectada" : "desconectadas"}
+                  </span>
+                  <span className="max-w-[36ch] text-sm text-white/70">Os dados param em {d.dataUntil}. Reconecte para voltar a acompanhar {view.hero.title.toLowerCase()} e a meta.</span>
+                </div>
+                <Button variant="outline" size="sm" className="mt-auto w-fit border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white" nativeButton={false} render={<Link to="/integrations" />}>
+                  <Plug data-icon="inline-start" />
+                  Conectar {heroFaltam.length === 1 ? heroFaltam[0].name : "fontes"}
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
           <div className="group relative lg:col-span-5">
             <Card className="h-full bg-brand-navy text-white ring-0 transition-shadow group-hover:shadow-md [--card-spacing:--spacing(6)]">
               <CardContent className="flex h-full flex-col gap-5">
@@ -223,6 +270,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
               </CardContent>
             </Card>
           </div>
+          )}
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-7">
             {metas.map((k) => (

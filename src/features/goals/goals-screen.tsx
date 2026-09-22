@@ -2,6 +2,7 @@ import { Plus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
+import { useConnections } from "@/app/use-connections"
 import { useGoals } from "@/app/use-goals"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { Panel } from "@/components/domain/panel"
@@ -16,6 +17,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
+import { missingSources, sourcesFromLabel } from "@/lib/sources"
 import { cn } from "@/lib/utils"
 import { PERIOD_ELAPSED, type Goal, type GoalUnit } from "@/mocks/misc"
 import { kpiNumber, period } from "@/mocks/seed"
@@ -95,6 +97,9 @@ const GOAL_METRICS = Object.keys(METRICS)
 // Todo "Atual" é derivado do mesmo seed que Home, Performance e Commerce consomem.
 export function GoalsScreen() {
   const { goals, addGoal, updateGoal, removeGoal, rules, toggleRule, isRuleActive, lastChange, undo, clearLastChange } = useGoals()
+  const { connections } = useConnections()
+  // Fonte fora do ar (PD-030): o "atual" é o último recebido; a coluna Fonte diz isso e leva a Integrações.
+  const foraDoAr = (source: string) => missingSources(connections, sourcesFromLabel(source))
   const [params, setParams] = useSearchParams()
   // `?nova=1` (paleta Ctrl/Cmd+K) abre o diálogo já na chegada e limpa a URL.
   const [open, setOpen] = useState(params.get("nova") === "1")
@@ -272,9 +277,9 @@ export function GoalsScreen() {
                   <Status r={r} />
                 </td>
                 <td className="hidden py-2 text-xs text-muted-foreground lg:table-cell">
-                  {r.status === "nodata" ? (
+                  {r.status === "nodata" || foraDoAr(r.g.source).length > 0 ? (
                     <Link to="/integrations" className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      {r.g.source} · conectar
+                      {r.g.source} · {r.status === "nodata" ? "conectar" : `desconectada desde ${period.dataUntil} · conectar`}
                     </Link>
                   ) : (
                     r.g.source
