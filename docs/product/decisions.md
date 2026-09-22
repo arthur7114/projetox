@@ -617,7 +617,7 @@ landing page  → página de destino          tracking     → rastreamento
 prospecting   → prospecção                 pacing       → ritmo
 ```
 
-**Copiloto** (PRD v2) não é termo da interface: quem responde sem agente é o **Perguntar à IA**. Revisão 2026-09-22 (PD-028): **Cursos → Formações**, **Biblioteca → Playbooks**, **Conexões → Integrações** (item da nav); o Feed chama-se **Achados** no menu (PD-026); **Rotinas** é o nome da sub-área de prompts agendados (PD-027).
+**Explorador** (não "Explorer"), **Achados** (não "Feed"), **Agentes** (não "Hub"), **prévia** (não "preview"), **No aplicativo** (não "No app"), **Exportar texto** (não ".md"). **Copiloto** (PRD v2) não é termo da interface: quem responde sem agente é o **Perguntar à IA**. Revisão 2026-09-22 (PD-028): **Cursos → Formações**, **Biblioteca → Playbooks**, **Conexões → Integrações** (item da nav); o Feed chama-se **Achados** no menu (PD-026); **Rotinas** é o nome da sub-área de prompts agendados (PD-027).
 
 Revisão 2026-09-21 (decisão do usuário): o módulo **Commerce chama-se "E-commerce"**, não "Loja".
 "Loja" fica só como nome de entidade (Loja Acme · Loja Nuvemshop) e como canal ("Loja online",

@@ -1,4 +1,4 @@
-import { ChevronDown, FilePlus2, MoreHorizontal, Sparkles, Waypoints } from "lucide-react"
+import { ChevronDown, FilePlus2, Sparkles, Waypoints } from "lucide-react"
 import { useNavigate } from "react-router"
 
 import { useAskContext } from "@/components/shell/ask-context"
@@ -6,11 +6,11 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuGroup,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { reportLink } from "@/lib/report-link"
+import { period } from "@/mocks/seed"
 import { agentQuery, agents } from "@/mocks/agents"
 import type { Campaign } from "@/mocks/performance"
 
@@ -41,23 +41,13 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
             ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>
+      <Button variant="ghost" size="sm" onClick={() => navigate(reportLink({ name: `${campaign.name} · ${period.label}`, scope: "Mídia · mensal", sections: ["Resumo executivo", "KPIs vs meta", "Campanhas", "Recomendações"] }))}>
         <FilePlus2 data-icon="inline-start" />
         Relatório
       </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Mais ações" />}>
-          <MoreHorizontal />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-56">
-          <DropdownMenuGroup>
-            <DropdownMenuLabel>Ações assistidas</DropdownMenuLabel>
-            <DropdownMenuItem disabled>Ajustar orçamento</DropdownMenuItem>
-            <DropdownMenuItem disabled>{campaign.status === "Pausada" ? "Retomar campanha" : "Pausar campanha"}</DropdownMenuItem>
-            <p className="max-w-56 px-2 py-1.5 text-xs text-muted-foreground">Disponível quando as ações conectadas forem habilitadas.</p>
-          </DropdownMenuGroup>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {/* O "⋯" só tinha dois itens desabilitados: um menu morto (critique geral · 2026-09-22).
+          Enquanto as ações conectadas não existem, a informação vira uma linha de texto. */}
+      <span className="text-xs text-muted-foreground">Ajustar orçamento e pausar chegam com as ações conectadas.</span>
     </div>
   )
 }

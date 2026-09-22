@@ -27,7 +27,7 @@ function PreviewBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{adjust.label} · preview</DialogTitle>
+        <DialogTitle>{adjust.label} · prévia</DialogTitle>
         <DialogDescription>
           Esta ação <strong className="font-medium text-foreground">não é enviada ao {source}</strong>. Confirmar registra a decisão no histórico do item.
         </DialogDescription>

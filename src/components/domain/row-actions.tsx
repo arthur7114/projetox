@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
  * imediato e reversível pelo "Desfazer" da `StatusNote` — sem diálogo de confirmação para o que
  * volta em um clique (o contrário de desconectar uma fonte, que derruba dados).
  */
-export function RowActions({ subject, onEdit, onDuplicate, onDelete }: { subject: string; onEdit: (from: HTMLElement | null) => void; onDuplicate?: (from: HTMLElement | null) => void; onDelete: () => void }) {
+export function RowActions({ subject, onEdit, onDuplicate, onDelete, focusAfterDelete }: { subject: string; onEdit: (from: HTMLElement | null) => void; onDuplicate?: (from: HTMLElement | null) => void; onDelete: () => void; focusAfterDelete?: React.RefObject<HTMLElement | null> }) {
   // O diálogo que a ação abre devolve o foco a este "⋯" ao fechar — o item do menu já não existe.
   const trigger = useRef<HTMLButtonElement>(null)
   return (
@@ -30,7 +30,14 @@ export function RowActions({ subject, onEdit, onDuplicate, onDelete }: { subject
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onClick={onDelete}>
+        {/* Excluir remove a linha e o próprio gatilho: sem isto o foco cai no <body> (critique geral). */}
+        <DropdownMenuItem
+          variant="destructive"
+          onClick={() => {
+            onDelete()
+            requestAnimationFrame(() => focusAfterDelete?.current?.focus())
+          }}
+        >
           <Trash2 />
           Excluir
         </DropdownMenuItem>

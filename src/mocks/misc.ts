@@ -87,19 +87,19 @@ export type Report = { id: string; name: string; scope: string; sections: string
  * A última execução é a última ocorrência já decorrida dentro de `period.dataUntil` (19 Set).
  */
 export const reports: Report[] = [
-  { id: "r1", name: "Executivo semanal", scope: "Empresa · Set 01–30 vs anterior", sections: ["Resumo executivo", "KPIs vs meta", "O que mudou", "Precisa de ação", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@norte.com.br · growth@norte.com.br", lastRun: "14 Set", format: "No app · PDF · e-mail" },
+  { id: "r1", name: "Executivo semanal", scope: "Empresa · Set 01–30 vs anterior", sections: ["Resumo executivo", "KPIs vs meta", "O que mudou", "Precisa de ação", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@norte.com.br · growth@norte.com.br", lastRun: "14 Set", format: "No aplicativo · PDF · e-mail" },
   { id: "r2", name: "Mídia · Meta + Google", scope: "Mídia · mensal", sections: ["KPIs vs meta", "Campanhas", "Recomendações"], schedule: "Dia 1 · 09:00", recipients: "midia@norte.com.br", lastRun: "01 Set", format: "PDF · link" },
-  { id: "r3", name: "E-commerce · produtos", scope: "E-commerce · semanal", sections: ["KPIs vs meta", "Produtos", "Funil"], schedule: "Toda sexta 18:00", recipients: "ecommerce@norte.com.br", lastRun: "18 Set", format: "No app · e-mail" },
+  { id: "r3", name: "E-commerce · produtos", scope: "E-commerce · semanal", sections: ["KPIs vs meta", "Produtos", "Funil"], schedule: "Toda sexta 18:00", recipients: "ecommerce@norte.com.br", lastRun: "18 Set", format: "No aplicativo · e-mail" },
 ]
 
 export type ReportRun = { id: string; reportId: string; when: string; format: string; by: string; note: string }
 export const reportRuns: ReportRun[] = [
-  { id: "run1", reportId: "r3", when: "18 Set · 18:00", format: "No app · e-mail", by: "agenda", note: "Vestido Midi Linho com CVR -40% no funil" },
+  { id: "run1", reportId: "r3", when: "18 Set · 18:00", format: "No aplicativo · e-mail", by: "agenda", note: "Vestido Midi Linho com CVR -40% no funil" },
   { id: "run2", reportId: "r1", when: "14 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "CPL acima da meta destacado em Precisa de ação" },
-  { id: "run3", reportId: "r3", when: "11 Set · 18:00", format: "No app · e-mail", by: "agenda", note: "Bolsa Tote Couro em alta: sessões +30%" },
+  { id: "run3", reportId: "r3", when: "11 Set · 18:00", format: "No aplicativo · e-mail", by: "agenda", note: "Bolsa Tote Couro em alta: sessões +30%" },
   { id: "run4", reportId: "r1", when: "07 Set · 08:00", format: "PDF · e-mail", by: "agenda", note: "Receita +9% vs semana anterior" },
   { id: "run5", reportId: "r2", when: "01 Set · 09:00", format: "PDF · link", by: "agenda", note: "Fechamento de agosto · ROAS 4,1x" },
-  { id: "run6", reportId: "r1", when: "28 Ago · 14:12", format: "No app", by: "manual · Arthur", note: "Gerado a partir do detalhe da Prospecção | Coleção Primavera" },
+  { id: "run6", reportId: "r1", when: "28 Ago · 14:12", format: "No aplicativo", by: "manual · Arthur", note: "Gerado a partir do detalhe da Prospecção | Coleção Primavera" },
 ]
 
 /** Próxima ocorrência da agenda, já sabendo que hoje é 21 Set (segunda) e o dado vai até 19 Set. */

@@ -12,6 +12,8 @@ export type GoalsValue = {
   goals: Goal[]
   addGoal: (g: Omit<Goal, "id">) => void
   updateGoal: (id: string, patch: Partial<Omit<Goal, "id">>) => void
+  /** Cria ou atualiza pela chave métrica + escopo (a configuração inicial reexecutada duplicava metas). */
+  upsertGoal: (g: Omit<Goal, "id">) => void
   /** Excluir é imediato e reversível por `undo` enquanto o aviso estiver na tela (DESIGN.md › Row actions). */
   removeGoal: (id: string) => void
   rules: GoalRule[]

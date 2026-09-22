@@ -17,6 +17,7 @@ import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import { agentQuery, type AgentId } from "@/mocks/agents"
 import { campaigns } from "@/mocks/performance"
 import { TYPE_LABEL, findItem, type ItemStatus } from "@/mocks/intelligence"
+import { reportLink } from "@/lib/report-link"
 
 const STATUS_LABEL: Record<ItemStatus, string> = { open: "Aberto", decided: "Decidido", seen: "Ignorado", snoozed: "Adiado 7d", resolved: "Resolvido" }
 const NAVY_BTN = "border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
@@ -42,7 +43,7 @@ export function InsightDetailScreen() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Achado não encontrado</h1>
         <p className="text-sm text-muted-foreground">
-          Nenhum item com id <span className="font-mono">{insightId}</span>. <Link to="/intelligence" className="font-medium underline">Voltar ao Feed</Link>
+          Nenhum item com id <span className="font-mono">{insightId}</span>. <Link to="/intelligence" className="font-medium underline">Voltar aos Achados</Link>
         </p>
       </div>
     )
@@ -152,7 +153,7 @@ export function InsightDetailScreen() {
                   <Target />
                   Ajustar meta ou regra
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate("/reports")}>
+                <DropdownMenuItem onClick={() => navigate(reportLink({ name: `${item.title} · ${item.entity.name}`, scope: item.domain === "E-commerce" ? "E-commerce · semanal" : "Mídia · mensal", sections: ["Resumo executivo", "Precisa de ação", "Recomendações"] }))}>
                   <FilePlus2 />
                   Incluir em relatório
                 </DropdownMenuItem>
@@ -184,7 +185,7 @@ export function InsightDetailScreen() {
           ))}
         </ol>
         <Link to="/intelligence" className="-mx-2 inline-flex min-h-8 items-center gap-1 self-start rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-          Voltar ao Feed
+          Voltar aos Achados
         </Link>
       </Panel>
 

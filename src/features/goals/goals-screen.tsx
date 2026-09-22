@@ -137,6 +137,12 @@ export function GoalsScreen() {
     setDraft({ metric: "", scope: "", target: "" })
     setOpen(true)
   }
+  const openDuplicate = (g: Goal, from: HTMLElement | null) => {
+    returnFocus.current = from
+    setEditing(null)
+    setDraft({ metric: g.metric, scope: g.scope.label, target: fmtDraft(g) })
+    setOpen(true)
+  }
   const openEdit = (g: Goal, from: HTMLElement | null) => {
     returnFocus.current = from
     setEditing(g.id)
@@ -205,7 +211,7 @@ export function GoalsScreen() {
                 <span className="text-sm font-medium">{r.g.metric}</span>
                 <span className="flex items-center gap-1">
                   <Status r={r} />
-                  <RowActions subject={`${r.g.metric} · ${r.g.scope.label}`} onEdit={(from) => openEdit(r.g, from)} onDelete={() => removeGoal(r.g.id)} />
+                  <RowActions subject={`${r.g.metric} · ${r.g.scope.label}`} onEdit={(from) => openEdit(r.g, from)} onDuplicate={(from) => openDuplicate(r.g, from)} onDelete={() => removeGoal(r.g.id)} focusAfterDelete={novaRef} />
                 </span>
               </span>
               <span className="text-xs text-muted-foreground">{r.g.scope.label}</span>
@@ -286,7 +292,7 @@ export function GoalsScreen() {
                   )}
                 </td>
                 <td className="py-1 text-right">
-                  <RowActions subject={`${r.g.metric} · ${r.g.scope.label}`} onEdit={(from) => openEdit(r.g, from)} onDelete={() => removeGoal(r.g.id)} />
+                  <RowActions subject={`${r.g.metric} · ${r.g.scope.label}`} onEdit={(from) => openEdit(r.g, from)} onDuplicate={(from) => openDuplicate(r.g, from)} onDelete={() => removeGoal(r.g.id)} focusAfterDelete={novaRef} />
                 </td>
               </tr>
             ))}

@@ -298,13 +298,13 @@ h1, h2, h3, [data-slot="card-title"] {
   background-color: color-mix(in oklab, var(--destructive) 88%, black);
 }
 
-/* Alvo de toque do Switch (WCAG 2.5.8): o controle mede 32×20; a área de toque cresce sem mexer
-   no desenho. */
+/* Alvo de toque do Switch (WCAG 2.5.8): o controle mede 32×20 e a área de toque medida dava 23px de
+   altura. O `::after` leva a 32px sem mexer no desenho (critique geral · 2026-09-22). */
 [data-slot="switch"] {
   position: relative;
 }
 [data-slot="switch"]::after {
   content: "";
   position: absolute;
-  inset: -4px;
+  inset: -6px -4px;
 }

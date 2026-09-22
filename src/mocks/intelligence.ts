@@ -104,7 +104,7 @@ export const items: IntelligenceItem[] = [
     id: "mock-revenue-up", type: "insight", group: "know", severity: "info", title: "Receita +12% vs período anterior",
     entity: { kind: "store", name: "Loja Norte", to: "/commerce" }, source: "E-commerce", domain: "E-commerce", since: "hoje", detectedAt: "19 Set", status: "open",
     summary: "Busca | Marca e Genérico contribuiu com +R$ 14k",
-    detection: { ruleId: "D3", rule: "Variação positiva — resultado ≥ +20% ou receita acima da tendência", metric: "Revenue", current: "R$ 180.000", reference: "R$ 160.700 (período anterior)", window: "Set 01–19 vs período anterior", account: "Norte Shopify · loja principal", series: series(150000, 30000, 5) },
+    detection: { ruleId: "D3", rule: "Variação positiva — resultado ≥ +20% ou receita acima da tendência", metric: "Receita", current: "R$ 180.000", reference: "R$ 160.700 (período anterior)", window: "Set 01–19 vs período anterior", account: "Norte Shopify · loja principal", series: series(150000, 30000, 5) },
     evidence: { dado: "Receita +12% · Pedidos +9% · Ticket médio +3%", interpretacao: "O crescimento veio de mais pedidos e ticket levemente maior; Busca | Marca e Genérico concentrou a maior parte." },
     recommendation: { text: "Avaliar aumento gradual do orçamento da Busca | Marca e Genérico.", basis: "DADO · ROAS 5,1x com ritmo abaixo do orçamento" },
     actions: { investigateTo: "/commerce" },

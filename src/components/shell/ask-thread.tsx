@@ -52,7 +52,7 @@ function AnswerBlocks({ a, onNavigate }: { a: Answer; onNavigate?: () => void })
       {(a.actions?.length || a.openInExplorer) && (
         <div className="flex flex-wrap items-center gap-2">
           {a.actions?.map((ac) => <Button key={ac.label} variant="outline" size="xs" nativeButton={false} render={<Link to={ac.to} onClick={onNavigate} />}>{ac.label}</Button>)}
-          {a.openInExplorer && <Link to={a.openInExplorer} onClick={onNavigate} className="inline-flex items-center gap-1 text-xs font-medium hover:underline">abrir no Explorer<ArrowRight aria-hidden className="size-3" /></Link>}
+          {a.openInExplorer && <Link to={a.openInExplorer} onClick={onNavigate} className="inline-flex items-center gap-1 text-xs font-medium hover:underline">abrir no Explorador<ArrowRight aria-hidden className="size-3" /></Link>}
         </div>
       )}
       <p className="text-[11px] text-muted-foreground">fontes: {a.sources}</p>

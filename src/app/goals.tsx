@@ -3,6 +3,9 @@ import { useCallback, useMemo, useState, type ReactNode } from "react"
 import { GoalsContext } from "@/app/goals-context"
 import { goalRules, goals as goalSeed, type Goal, type GoalRule } from "@/mocks/misc"
 
+/** "Empresa", "Empresa · Loja Norte" e "Empresa · todas as plataformas" são o mesmo escopo de empresa. */
+const sameScope = (a: string, b: string) => a === b || (a.startsWith("Empresa") && b.startsWith("Empresa"))
+
 // Metas e regras de detecção — ver `goals-context.ts` para o contrato do valor.
 export function GoalsProvider({ children }: { children: ReactNode }) {
   const [goals, setGoals] = useState<Goal[]>(goalSeed)
@@ -22,6 +25,18 @@ export function GoalsProvider({ children }: { children: ReactNode }) {
     },
     [note]
   )
+
+  // Refazer a configuração inicial criava uma segunda linha por métrica (8 → 11) com "sem dado da
+  // fonte · conectar" apontando para uma fonte que não existe (critique geral · 2026-09-22).
+  const upsertGoal = useCallback((g: Omit<Goal, "id">) => {
+    setGoals((list) => {
+      const i = list.findIndex((x) => x.metric === g.metric && sameScope(x.scope.label, g.scope.label))
+      if (i === -1) return [...list, { ...g, id: `g${Date.now()}${list.length}` }]
+      // Meta que já existe só tem o alvo atualizado: escopo, fonte e dado atual continuam sendo os de lá.
+      const atual = list[i]
+      return [...list.slice(0, i), { ...atual, target: g.target, higherIsBetter: g.higherIsBetter, cumulative: g.cumulative, unit: g.unit }, ...list.slice(i + 1)]
+    })
+  }, [])
 
   const updateGoal = useCallback(
     (id: string, patch: Partial<Omit<Goal, "id">>) => {
@@ -72,8 +87,8 @@ export function GoalsProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo(
-    () => ({ goals, addGoal, updateGoal, removeGoal, rules, toggleRule, isRuleActive, lastChange, undo, clearLastChange }),
-    [goals, addGoal, updateGoal, removeGoal, rules, toggleRule, isRuleActive, lastChange, undo, clearLastChange]
+    () => ({ goals, addGoal, upsertGoal, updateGoal, removeGoal, rules, toggleRule, isRuleActive, lastChange, undo, clearLastChange }),
+    [goals, addGoal, upsertGoal, updateGoal, removeGoal, rules, toggleRule, isRuleActive, lastChange, undo, clearLastChange]
   )
   return <GoalsContext.Provider value={value}>{children}</GoalsContext.Provider>
 }

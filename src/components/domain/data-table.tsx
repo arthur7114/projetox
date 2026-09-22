@@ -21,7 +21,8 @@ export function SortHeader({ label, sorted, onClick }: { label: string; sorted: 
       variant="ghost"
       size="xs"
       onClick={onClick}
-      className={cn("group/sort -mr-2 h-6 gap-1 px-2 font-medium", sorted ? "text-foreground" : "text-muted-foreground")}
+      // Alvo de 24px (WCAG 2.5.8): o cabeçalho ordenável media 16,7px de altura no celular.
+      className={cn("group/sort -mr-2 h-6 min-h-6 gap-1 px-2 font-medium", sorted ? "text-foreground" : "text-muted-foreground")}
       aria-label={`Ordenar por ${label}`}
     >
       {label}

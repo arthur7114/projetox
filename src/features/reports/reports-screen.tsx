@@ -46,7 +46,16 @@ export function ReportsScreen() {
   const [view, setView] = useState<{ report: Report; run?: ReportRun } | null>(null)
   const [step, setStep] = useState(0)
   const empty = { name: "", scope: SCOPES[0], sections: ["Resumo executivo", "KPIs vs meta", "O que mudou"], schedule: SCHEDULES[0], recipients: "" }
-  const [draft, setDraft] = useState(empty)
+  // Vindo de uma campanha, produto, achado ou execução de agente: nome, escopo e seções chegam na URL
+  // (`reportLink`), então o passo 1 abre com o contexto em vez da lista vazia.
+  const daOrigem = () => {
+    const nome = params.get("nome")
+    if (!nome) return empty
+    const escopo = params.get("escopo")
+    const secoes = params.get("secoes")?.split(",").filter((x) => REPORT_SECTIONS.includes(x)) ?? []
+    return { ...empty, name: nome, scope: SCOPES.includes(escopo ?? "") ? (escopo as string) : empty.scope, sections: secoes.length ? secoes : empty.sections }
+  }
+  const [draft, setDraft] = useState(daOrigem)
   useAskScreenContext("Relatórios", [`${reports.length} relatórios agendados`, `${runs.length} execuções nos últimos 30 dias`])
 
   useEffect(() => {
@@ -79,13 +88,13 @@ export function ReportsScreen() {
     requestAnimationFrame(() => (el && document.contains(el) ? el : novoRef.current)?.focus())
   }
   useEffect(() => {
-    if (params.get("novo") === "1") setParams({}, { replace: true })
+    if (params.get("novo") === "1" || params.get("nome")) setParams({}, { replace: true })
   }, [params, setParams])
   const submit = () => {
     if (!stepValid) return
     if (step < 2) return setStep(step + 1)
     if (editing) updateReport(editing, { name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients })
-    else addReport({ name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients, format: "No app · PDF" })
+    else addReport({ name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients, format: "No aplicativo · PDF" })
     closeSetup()
   }
 
@@ -153,6 +162,7 @@ export function ReportsScreen() {
                     onEdit={(from) => openWith(r, r.id, from)}
                     onDuplicate={(from) => openWith(r, null, from)}
                     onDelete={() => removeReport(r.id)}
+                    focusAfterDelete={novoRef}
                   />
                 </span>
               </li>

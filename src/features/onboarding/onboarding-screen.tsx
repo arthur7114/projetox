@@ -23,7 +23,7 @@ export function OnboardingScreen() {
   const navigate = useNavigate()
   const tituloRef = useRef<HTMLHeadingElement>(null)
   const { connections, connect } = useConnections()
-  const { addGoal } = useGoals()
+  const { goals, upsertGoal } = useGoals()
 
   // Campos controlados: antes eram `defaultValue` dentro de um passo que desmonta, então um Voltar
   // apagava tudo que a pessoa tinha digitado (critique 11 · 2026-09-21).
@@ -37,6 +37,9 @@ export function OnboardingScreen() {
     { id: "canais", label: "Canais", valor: companyContext.channels.join(" · ") },
     { id: "publico", label: "Público", valor: companyContext.audience },
   ])
+  // Chegar aqui por "Refazer configuração inicial" com metas já definidas: o passo mostra que vai
+  // ajustar o alvo, em vez de criar uma segunda linha da mesma métrica (critique geral · 2026-09-22).
+  const metaExistente = (label: string) => goals.find((g) => g.metric === (label === "Receita / mês" ? "Receita" : label) && g.scope.label.startsWith("Empresa"))
   const [metas, setMetas] = useState([
     { id: "roas", label: "ROAS", valor: "4,0", unidade: "x" as const, maior: true, cumulativa: false },
     { id: "cpl", label: "CPL", valor: "45", unidade: "brl" as const, maior: false, cumulativa: false },
@@ -61,7 +64,8 @@ export function OnboardingScreen() {
       for (const m of metas) {
         const alvo = Number(m.valor.replace(/\./g, "").replace(",", "."))
         if (!Number.isFinite(alvo) || alvo <= 0) continue
-        addGoal({ metric: m.label === "Receita / mês" ? "Receita" : m.label, scope: { label: "Empresa" }, higherIsBetter: m.maior, cumulative: m.cumulativa, unit: m.unidade, target: alvo, current: null, period: "Set 2026", source: "definida na configuração inicial" })
+        // Upsert por métrica + escopo: refazer a configuração ajusta o alvo em vez de criar uma segunda linha.
+        upsertGoal({ metric: m.label === "Receita / mês" ? "Receita" : m.label, scope: { label: "Empresa" }, higherIsBetter: m.maior, cumulative: m.cumulativa, unit: m.unidade, target: alvo, current: null, period: "Set 2026", source: "Metas" })
       }
     }
     setConcluido(true)
@@ -101,7 +105,7 @@ export function OnboardingScreen() {
           </li>
           <li className="flex items-baseline justify-between gap-4 pt-2 pb-2">
             <span>Metas</span>
-            <span className="text-xs text-muted-foreground">{pulados.includes(3) ? "nenhuma criada" : `${metas.length} criadas`}</span>
+            <span className="text-xs text-muted-foreground">{pulados.includes(3) ? "nenhuma criada" : `${metas.filter((m) => !metaExistente(m.label)).length} criadas · ${metas.filter((m) => metaExistente(m.label)).length} ajustadas`}</span>
           </li>
         </ul>
         </CardContent>
@@ -188,11 +192,12 @@ export function OnboardingScreen() {
                 <span className="flex items-center gap-2">
                   <Input id={`meta-${m.id}`} value={m.valor} inputMode="decimal" onChange={(e) => setMetas((ms) => ms.map((x) => (x.id === m.id ? { ...x, valor: e.target.value } : x)))} />
                   <span className="text-xs whitespace-nowrap text-muted-foreground">{m.unidade === "brl" ? "R$" : "x"}</span>
+                  {metaExistente(m.label) && <span className="text-xs whitespace-nowrap text-muted-foreground">já definida · ajusta</span>}
                 </span>
               </div>
             ))}
             <span className="hidden sm:block" />
-            <p className="text-xs text-muted-foreground">Só o número. Estas metas entram em Metas ao concluir.</p>
+            <p className="text-xs text-muted-foreground">Só o número. Metas que já existem têm o alvo ajustado; as novas entram em Metas ao concluir.</p>
           </div>
         )}
       </section>

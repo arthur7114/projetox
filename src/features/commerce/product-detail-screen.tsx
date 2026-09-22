@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { CommerceChart } from "@/features/commerce/components/commerce-chart"
 import { IntelligenceRail } from "@/features/performance/components/intelligence-rail"
 import { fmt } from "@/lib/format"
+import { reportLink } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
 import { aggregateProducts, campaignsForProduct, commerceDeltasFromSeries, commerceSeries, findProduct, period, storeCvr, storeFunnelRates, type CommerceMetric } from "@/mocks/commerce"
 import { agentQuery, agents } from "@/mocks/agents"
@@ -218,7 +219,7 @@ export function ProductDetailScreen() {
               ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="ghost" size="sm" onClick={() => navigate("/reports")}>
+        <Button variant="ghost" size="sm" onClick={() => navigate(reportLink({ name: `${product.name} · ${period.label}`, scope: "E-commerce · semanal", sections: ["KPIs vs meta", "Produtos", "Funil", "Recomendações"] }))}>
           <FilePlus2 data-icon="inline-start" />
           Relatório
         </Button>

@@ -190,6 +190,7 @@ Decision log
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
+- 2026-09-22 — Critique geral. "Relatório" passa contexto (`reportLink`): o wizard abre com nome "<campanha> · Set 01–30", escopo Mídia e as seções da origem — antes caía na lista vazia. O "⋯" com dois itens desabilitados sai: vira uma linha dizendo que ajustar orçamento e pausar chegam com as ações conectadas.
 ---
 
 ## SCREEN 03 Commerce · PD-006 · PD-009
@@ -286,6 +287,7 @@ Decision log
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
+- 2026-09-22 — Critique geral. "Relatório" passa contexto (`reportLink`): nome do produto, escopo E-commerce, seções KPIs · Produtos · Funil · Recomendações.
 ---
 
 ## SCREEN 04 Intelligence Feed · PD-004 · PD-008 · PD-026 (no menu: Inteligência › Achados)
@@ -389,6 +391,7 @@ Decision log
 ```
 
 - 2026-09-22 — Critique geral. Confirmar o Action Preview registra `decided` com verificação em 26 Set (era `seen`, o mesmo de "Ignorar"); o rótulo de status "Visto" vira "Ignorado"; confirmação passa a `StatusNote inline` (o slot reservado criava 84px de buraco sob o cabeçalho em telas de detalhe).
+- 2026-09-22 — Critique geral. "Incluir em relatório" passa contexto (`reportLink`); "Voltar ao Feed" vira "Voltar aos Achados"; título do Action Preview usa "prévia".
 ---
 
 ## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016
@@ -531,6 +534,7 @@ Decision log
 - 2026-09-21 — Acessibilidade: região viva anuncia status, output pronto e gravação; o foco vai para o título do output (no mobile o resultado nascia 753px abaixo da dobra, sem aviso); o botão Gerar não se desabilita sob o próprio foco (`aria-disabled` + `aria-busy`). O split usa container query, porque a 1024px com o painel do Ask AI aberto a coluna de texto ficava em ~57px. Output rotulado como gerado por IA, com "dado medido · interpretação e hipótese por IA" (PD-016), e os chips de contexto passam a derivar de Settings › Company Context.
 - 2026-09-21 — **Linguagem de painel (PD-024)**: Dados de entrada e Resultado em dois cartões lado a lado (4/12 · 8/12 acima de `@4xl`); o vazio do resultado é uma área tracejada dentro do cartão.
 
+- 2026-09-22 — Critique geral. "Relatório" passa contexto; "Voltar ao Hub" vira "Voltar aos Agentes"; "Exportar .md" vira "Exportar texto".
 ---
 
 ## SCREEN 07 Goals · PRD · PD-020
@@ -558,6 +562,7 @@ Decision log
 
 - 2026-09-22 — **CRUD (DESIGN.md › Row actions)**: "⋯" por linha (tabela e blocos) com Editar · Excluir; editar reabre o diálogo preenchido ("Editar meta" · Salvar), mantendo o dado atual quando métrica e escopo não mudam; excluir é imediato com "Desfazer" na `StatusNote` por 8 s. **Métricas = as do Início** (`METRICS` com `kpi` · unidade · sentido · fonte); unidade `int` para contagens; meta de empresa nasce com o dado do Início (`kpiNumber`) e liga ao cartão pelo `kpi`. `?metrica=` pré-seleciona. "conectar" aponta para Integrações. Ids por `Date.now()` (os sequenciais colidiam após excluir).
 - 2026-09-22 — **Estado sem conexão (PD-030)**: coluna Fonte diz "desconectada desde 19 Set · conectar" para metas cuja fonte está fora do ar; o atual permanece porque é o último recebido.
+- 2026-09-22 — Critique geral. RowActions ganha **Duplicar** (DESIGN.md prometia); excluir devolve o foco ao "Nova meta" (o "⋯" da linha some do DOM); `upsertGoal` casa escopos de empresa ("Empresa", "Empresa · Loja Norte", "Empresa · todas as plataformas" são o mesmo escopo).
 ---
 
 ## SCREEN 08 Reports · PRD · PD-007
@@ -584,6 +589,7 @@ Decision log
 - 2026-09-21 — **Linguagem de painel (PD-024)**: Agendados e Execuções recentes em cartões com título e meta no cabeçalho.
 
 - 2026-09-22 — **CRUD (DESIGN.md › Row actions)**: "⋯" por linha com Editar · Duplicar · Excluir; editar e duplicar reabrem os 3 passos preenchidos ("Editar relatório · passo 1 de 3" · Salvar; cópia nasce "Nome (cópia)"); excluir é imediato com "Desfazer" por 8 s; `StatusNote` visível no lugar do `sr-only`; foco volta ao "⋯" ou ao "Novo relatório".
+- 2026-09-22 — Critique geral. O wizard aceita contexto pela URL (`?nome=&escopo=&secoes=`) vindo de campanha, produto, achado ou execução de agente; excluir devolve o foco ao "Novo relatório"; "No app" vira "No aplicativo".
 ---
 
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-028 (Aprender: Formações · Playbooks)
@@ -626,6 +632,7 @@ Decision log
 - 2026-09-21 — **"Pular" deixa de ser igual a "Avançar"**: marca o passo como pulado, e o resumo final diz o que ficou pronto e o que ficou pendente. Antes preencher tudo e pular tudo davam exatamente a mesma Home. Passo com `aria-current`, rótulos de verdade em vez de `aria-label` divergente, e foco movido para o título a cada troca.
 - 2026-09-21 — **Linguagem de painel (PD-024)**: passos, formulário e navegação dentro de um cartão centrado (`max-w-3xl`); resumo final em cartão.
 
+- 2026-09-22 — Critique geral. **Refazer a configuração inicial deixa de duplicar metas**: `upsertGoal` ajusta o alvo da meta de empresa que já existe (medido 8 → 8, era 8 → 11), o passo 4 marca "já definida · ajusta" e o resumo diz quantas foram criadas e quantas ajustadas. A fonte da meta passa a ser "Metas", sem link "conectar" para uma fonte que não existe.
 ---
 
 ## SCREEN 12 Settings · PRD

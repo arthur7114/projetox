@@ -15,6 +15,7 @@ import { RUN_STEPS, findAgent, runAgent, type RunOutput } from "@/mocks/agents"
 import { products } from "@/mocks/commerce"
 import { assets, companyContext } from "@/mocks/misc"
 import { campaigns } from "@/mocks/performance"
+import { reportLink } from "@/lib/report-link"
 
 // O contexto da company é o mesmo registro que Settings › Company Context mostra e edita: antes
 // estes chips eram literais escritos à mão e contradiziam o registro (critique 06.1 · 2026-09-21).
@@ -76,7 +77,7 @@ function AgentRunInner() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Agente não encontrado</h1>
         <Link to="/agents" className="text-sm font-medium underline">
-          Voltar ao Hub
+          Voltar aos Agentes
         </Link>
       </div>
     )
@@ -315,9 +316,9 @@ function AgentRunInner() {
                   </Button>
                   <Button size="sm" variant="outline" onClick={exportMd}>
                     <Download data-icon="inline-start" />
-                    Exportar .md
+                    Exportar texto
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => navigate("/reports")}>
+                  <Button size="sm" variant="ghost" onClick={() => navigate(reportLink({ name: `${agent.name}${selected ? ` · ${selected}` : ""}`, scope: "Empresa · Set 01–30 vs anterior", sections: ["Resumo executivo", "Recomendações", "Próximas ações"] }))}>
                     <FilePlus2 data-icon="inline-start" />
                     Relatório
                   </Button>

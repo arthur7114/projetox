@@ -39,10 +39,10 @@ export function DetectionBlock({ item }: { item: IntelligenceItem }) {
         <ChartContainer config={config} className={cn("h-28 w-full", FOCUS)}>
           <LineChart data={d.series} margin={{ top: 6, right: 6, left: 0, bottom: 0 }} title={chartTitle} desc={chartDesc}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
-            <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={6} interval={6} tickFormatter={(v: string) => v.slice(0, 2)} fontSize={10} />
+            <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={6} interval={6} tickFormatter={(v: string) => v.slice(0, 2)} fontSize={11} />
             <YAxis hide domain={[min - pad, max + pad]} />
-            {d.threshold !== undefined && <ReferenceLine y={d.threshold} stroke="var(--muted-foreground)" strokeDasharray="2 4" label={{ value: "limite", position: "insideTopRight", fontSize: 10, fill: "var(--muted-foreground)" }} />}
-            {d.goal !== undefined && <ReferenceLine y={d.goal} stroke="var(--chart-1)" strokeDasharray="4 4" label={{ value: "meta", position: "insideBottomRight", fontSize: 10, fill: "var(--chart-1)" }} />}
+            {d.threshold !== undefined && <ReferenceLine y={d.threshold} stroke="var(--muted-foreground)" strokeDasharray="2 4" label={{ value: "limite", position: "insideTopRight", fontSize: 11, fill: "var(--muted-foreground)" }} />}
+            {d.goal !== undefined && <ReferenceLine y={d.goal} stroke="var(--chart-1)" strokeDasharray="4 4" label={{ value: "meta", position: "insideBottomRight", fontSize: 11, fill: "var(--chart-1)" }} />}
             <Line type="monotone" dataKey="value" stroke="var(--color-value)" strokeWidth={2} dot={false} isAnimationActive={false} />
           </LineChart>
         </ChartContainer>

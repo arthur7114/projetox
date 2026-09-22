@@ -186,6 +186,7 @@ export function RoutinesScreen() {
                         onEdit={(from) => open({ kind: "edit", id: r.id }, draftOf(r), from)}
                         onDuplicate={(from) => open({ kind: "duplicate" }, { ...draftOf(r), name: `${r.name} (cópia)` }, from)}
                         onDelete={() => removeRoutine(r.id)}
+                        focusAfterDelete={novaRef}
                       />
                     </span>
                   </li>
