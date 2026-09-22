@@ -7,7 +7,9 @@ export const GO_KEYS: Record<string, string> = {
   "/agents": "a",
   "/goals": "m",
   "/reports": "r",
+  "/routines": "o",
   "/learn": "p",
+  "/integrations": "t",
   "/settings": "c",
 }
 

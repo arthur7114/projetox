@@ -53,7 +53,7 @@ export type Opportunity = {
   to: string
 }
 
-export type TrendPoint = { day: string; revenue: number; spend: number }
+export type TrendPoint = { day: string; revenue: number; spend: number; leads: number }
 
 export const company = { id: "acme", name: "Norte" }
 
@@ -88,6 +88,14 @@ export const kpis: Kpi[] = [
   { id: "spend", domain: "growth", label: "Investimento", value: "R$ 42.000", delta: "+8%", deltaTone: "neutral", goal: kpiGoal("spend"), to: "/performance" },
   { id: "roas", domain: "growth", label: "ROAS", value: "4,3x", delta: "+6%", deltaTone: "good", goal: kpiGoal("roas"), to: "/performance" },
   { id: "cpl", domain: "growth", label: "CPL", value: "R$ 50", delta: "-3%", deltaTone: "good", goal: kpiGoal("cpl"), to: "/performance" },
+  // KPIs das outras visões do Início (PD-029). Coerentes com os agregados: ticket = 180.000 / 1.240;
+  // sessões = pedidos / 2,1%; leads = investimento / CPL; novos clientes = store.newCustomers.
+  { id: "aov", domain: "commerce", label: "Ticket médio", value: "R$ 145", delta: "+3%", deltaTone: "good", to: "/commerce" },
+  { id: "sessions", domain: "commerce", label: "Sessões", value: "59.000", delta: "+6%", deltaTone: "good", to: "/commerce" },
+  { id: "newCustomers", domain: "commerce", label: "Novos clientes", value: "68%", delta: "+2pp", deltaTone: "good", to: "/commerce" },
+  { id: "leads", domain: "growth", label: "Leads", value: "840", delta: "+11%", deltaTone: "good", to: "/performance" },
+  { id: "ctr", domain: "growth", label: "CTR", value: "1,4%", delta: "0,0pp", deltaTone: "neutral", to: "/performance" },
+  { id: "cpm", domain: "growth", label: "CPM", value: "R$ 32", delta: "+9%", deltaTone: "bad", to: "/performance" },
 ]
 
 const openItems = intelligence.filter((i) => i.status === "open")
@@ -143,6 +151,7 @@ export const trend: { goal: number; points: TrendPoint[] } = (() => {
     return { day: `${String(i + 1).padStart(2, "0")} Set`, revenue: rev, spend }
   })
   const spendScale = 42_000 / raw[raw.length - 1].spend
-  const points = raw.map((p) => ({ day: p.day, revenue: Math.round(p.revenue), spend: Math.round(p.spend * spendScale) }))
+  // Leads acumulados = investimento acumulado / CPL da company (R$ 50): fecha em 840.
+  const points = raw.map((p) => ({ day: p.day, revenue: Math.round(p.revenue), spend: Math.round(p.spend * spendScale), leads: Math.round((p.spend * spendScale) / 50) }))
   return { goal: 200_000, points }
 })()

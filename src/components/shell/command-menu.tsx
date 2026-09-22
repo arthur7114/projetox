@@ -1,4 +1,4 @@
-import { FilePlus2, Plus, Sparkles } from "lucide-react"
+import { CalendarClock, FilePlus2, Plus, Sparkles } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
 
@@ -76,6 +76,10 @@ export function CommandMenu() {
             <CommandItem onSelect={go(() => navigate("/reports?novo=1"))}>
               <FilePlus2 />
               Novo relatório
+            </CommandItem>
+            <CommandItem onSelect={go(() => navigate("/routines?nova=1"))}>
+              <CalendarClock />
+              Nova rotina
             </CommandItem>
           </CommandGroup>
           <CommandSeparator />

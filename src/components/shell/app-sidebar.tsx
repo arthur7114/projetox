@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from "react-router"
 
 import { BrandMark, BrandWordmark } from "@/components/shell/brand-mark"
-import { primaryNav, secondaryNav, type NavItem } from "@/components/shell/nav"
+import { navGroups, secondaryNav, type NavItem } from "@/components/shell/nav"
 import { users } from "@/mocks/misc"
 import { company } from "@/mocks/seed"
 import {
@@ -10,6 +10,7 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -56,11 +57,15 @@ export function AppSidebar() {
         </div>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <NavMenu items={primaryNav} label="Navegação principal" />
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {/* Grupos da IA (PD-026): "Inteligência" é rótulo de grupo, não destino. Sem rótulo = nível raiz. */}
+        {navGroups.map((g, i) => (
+          <SidebarGroup key={g.label ?? i} className={i > 0 ? "pt-0" : undefined}>
+            {g.label && <SidebarGroupLabel className="text-sidebar-foreground/60">{g.label}</SidebarGroupLabel>}
+            <SidebarGroupContent>
+              <NavMenu items={g.items} label={g.label ?? (i === 0 ? "Navegação principal" : "Mais áreas")} />
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
       <SidebarFooter>
         <NavMenu items={secondaryNav} label="Configurações" />

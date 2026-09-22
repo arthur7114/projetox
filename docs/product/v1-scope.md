@@ -1,6 +1,6 @@
 # Escopo V1
 
-Atualizado 2026-09-18 · base: PRD + PD-001..021
+Atualizado 2026-09-22 · base: PRD v2 + PD-001..029
 
 ## Lógica
 
@@ -38,12 +38,17 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Rastreabilidade: fonte · conta · período · métrica em toda análise | PRD | regra transversal |
 | Detection Rules V1: regras determinísticas (goal · delta · budget · commerce · data quality) | PRD (alertas) · PD-008 · PD-020 | `detection-rules.md`; valores = PROVISIONAL DEFAULTS; usuário só metas + on/off |
 | Relação Growth × Commerce via tracking (progressive enhancement) | PD-019 | sem tracking → indisponível + CTA |
+| Rotinas: prompts agendados (Copiloto ou agente · frequência · entrega · histórico) | PRD v2 · PD-027 | sub-área de Inteligência; não altera campanhas |
+| Integrações como item primário da nav (antes Configurações › Conexões) | PRD v2 · PD-028 | mesmo estado de conexões |
+| Início com visões predefinidas (E-commerce · Marketing · Vendas · Demanda) | PRD v2 · PD-029 | sem personalização de blocos |
 
 Stack do protótipo: React · TypeScript · Vite · React Router · shadcn/ui (Rhea · Base UI · Lucide · CSS variables) — PD-021.
 
 ## OUT (V1)
 
-- Dashboard builder livre (drag-and-drop, widgets) — PD-003
+- Dashboard builder livre (drag-and-drop, widgets) e "Dashboard com IA" como superfície própria — PD-003 · PD-026
+- CRM e Serviços como itens de navegação — PD-028 (CRM segue V2)
+- Personalização de blocos do Início — PD-029 (LATER)
 - Atribuição cross-channel proprietária
 - Execução autônoma / ação sem confirmação
 - Motor avançado de anomaly detection — PD-008

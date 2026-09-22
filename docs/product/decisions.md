@@ -227,7 +227,7 @@ information-architecture.md (nav) · screen-contracts.md (03.x) · v1-scope.md (
 
 ## PD-010 — Academy e Library agrupados em "Learn"
 
-Status: Accepted
+Status: Superseded by PD-028
 Date: 2026-09-18
 
 Decision:
@@ -243,7 +243,7 @@ information-architecture.md (nav) · screen-contracts.md (09, 10) · v1-scope.md
 
 ## PD-011 — Intelligence é módulo próprio; Home mostra os itens prioritários
 
-Status: Accepted
+Status: Superseded by PD-026
 Date: 2026-09-18
 
 Decision:
@@ -312,7 +312,7 @@ information-architecture.md (Performance) · screen-contracts.md (02) · journey
 
 ## PD-014 — Home: faixa única de KPIs agrupada por domínio; Needs attention em destaque; termos inequívocos
 
-Status: Accepted
+Status: Superseded by PD-029
 Date: 2026-09-18
 
 Decision:
@@ -613,6 +613,8 @@ landing page  → página de destino          tracking     → rastreamento
 prospecting   → prospecção                 pacing       → ritmo
 ```
 
+Revisão 2026-09-22 (PD-028): **Cursos → Formações**, **Biblioteca → Playbooks**, **Conexões → Integrações** (item da nav); o Feed chama-se **Achados** no menu (PD-026); **Rotinas** é o nome da sub-área de prompts agendados (PD-027).
+
 Revisão 2026-09-21 (decisão do usuário): o módulo **Commerce chama-se "E-commerce"**, não "Loja".
 "Loja" fica só como nome de entidade (Loja Acme · Loja Nuvemshop) e como canal ("Loja online",
 ao lado de Marketplace e Social).
@@ -642,6 +644,98 @@ PRODUCT.md · DESIGN.md · todas as telas implementadas
 
 ---
 
+## PD-026 — Inteligência é um grupo de navegação: Achados · Metas · Relatórios · Rotinas
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+Inteligência                     (rótulo de grupo na sidebar, não é destino)
+├── Achados       /intelligence  Feed → Achado → Ação (PD-004 · PD-008), sem mudança de conteúdo
+├── Metas         /goals
+├── Relatórios    /reports
+└── Rotinas       /routines      novo (PD-027)
+```
+Desempenho e E-commerce seguem como módulos raiz com o Explorer guiado (PD-003 · PD-013 · PD-017): o Explorer é o único "dashboard" do produto; não há builder nem "Dashboard com IA" como superfície própria. O Início continua mostrando os achados prioritários.
+
+Why:
+PRD v2 organiza "Inteligência" como o lugar de construir e analisar, separado do Início que resume. A resposta do usuário (Q19 C) mantém o Feed — a peça que diferencia o produto de um dashboard — dentro do grupo, com o nome do que ele entrega (achados), e recusa o builder. Desempenho/E-commerce ficam na raiz porque o PRD v2 mantém E-commerce na raiz e os dois Explorers compartilham a mecânica.
+
+Impacts:
+information-architecture.md (nav, agrupamentos, tabela de módulos) · screen-contracts.md (04 renomeada "Achados" no menu; 13 Rotinas) · PRODUCT.md · DESIGN.md (sidebar com grupos) · nav.ts · app-sidebar.tsx · PD-011 (Superseded: o que ela dizia sobre o Início permanece aqui)
+
+PRD: resolve C8 e C9 (v2).
+
+---
+
+## PD-027 — Rotinas: prompts agendados, sub-área de Inteligência
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+Rotina = nome · instrução (prompt) · quem executa (Copiloto ou um agente) · frequência · forma de entrega (notificação no app · e-mail · resultado salvo) · destinatários. Sem checklist, sem gestão de tarefas. Tela `/routines` com lista, ativar/pausar, executar agora, histórico de execuções e criação em um passo (`?nova=1` pela paleta). Relatórios agendados continuam em Relatórios: uma rotina não substitui um relatório.
+
+Why:
+PRD v2 §2.4. É o mecanismo pelo qual a IA trabalha sem ser perguntada, sem virar automação nas plataformas (nada executa sozinho: a rotina lê e entrega, não altera campanha).
+
+Impacts:
+information-architecture.md · v1-scope.md (IN) · screen-contracts.md (SCREEN 13) · nav.ts · router.tsx · command-menu.tsx (Nova rotina) · shortcuts.ts (`g o`) · src/mocks/routines.ts · features/routines
+
+PRD: resolve C10 (v2).
+
+---
+
+## PD-028 — Aprender = Formações · Playbooks; Integrações vira item primário; Serviços e CRM ficam fora da nav
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+Aprender        /learn              abas Formações (antes Cursos) · Playbooks (antes Biblioteca)
+Integrações     /integrations       item primário (antes Configurações › Conexões); filtro Mídia · E-commerce
+Configurações   /settings           sem a aba Conexões; o cabeçalho liga para Integrações
+fora da nav     Serviços · CRM      PD-007 mantida para Serviços; CRM segue V2 (LATER)
+```
+Nomes do PRD v2 para as áreas de conhecimento; "Processos" como grupo próprio não entra — Playbooks vive dentro de Aprender. Nenhuma rota muda além das duas novas.
+
+Why:
+Q22 C: adotar o vocabulário do PRD v2 onde ele só renomeia, promover Integrações porque conectar fontes é ação frequente e pré-requisito do produto (PD-019), e não abrir áreas (Serviços · CRM) sem tela ou escopo.
+
+Impacts:
+information-architecture.md · v1-scope.md · screen-contracts.md (09/10, 12, SCREEN 14) · PD-010 (Superseded) · nav.ts · learn-screen.tsx (`?aba=playbooks`) · settings-screen.tsx · features/integrations · PD-023 glossário (Formações · Playbooks · Integrações)
+
+PRD: resolve C12 e C13 (v2).
+
+---
+
+## PD-029 — Início com visões predefinidas; a triagem é uma só
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+Seletor no cabeçalho do Início com quatro visões: **E-commerce** (padrão) · **Marketing** · **Vendas** · **Geração de demanda**. A visão troca o cartão navy (métrica principal + série acumulada + meta) e os quatro cartões de meta; "Precisa de ação", "Oportunidades" e "O que mudou" são idênticos em todas. Visão na URL (`?visao=`) e lembrada por navegador. Sem personalização de blocos nesta fase.
+
+```
+E-commerce   Receita (+pedidos)          ROAS · CPL · Taxa de conversão · Investimento
+Marketing    Investimento (+ROAS)        ROAS · CPL · CTR · CPM
+Vendas       Receita (+pedidos)          Ticket médio · Novos clientes · Taxa de conversão · ROAS
+Demanda      Leads (+CPL)                CPL · Sessões · Taxa de conversão · Investimento
+```
+
+Why:
+PRD v2 §1 (Início com visões Marketing · Vendas · Geração de demanda · E-commerce). Q23 B: visões sim, personalização não — a Home continua sendo o Command Center (PD-001), não um canvas. Os KPIs por visão saem dos mesmos agregados que Desempenho e E-commerce.
+
+Impacts:
+screen-contracts.md (01 Decision log) · PRODUCT.md · DESIGN.md (Hero Card) · home-data.ts (`HOME_VIEWS`) · home-screen.tsx · home-dashboard.tsx · seed.ts (KPIs ticket · sessões · novos clientes · leads · CTR · CPM; série de leads) · PD-014 (Superseded: "termos inequívocos" e "Precisa de ação em destaque" permanecem)
+
+PRD: resolve C14 (v2).
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
@@ -655,18 +749,18 @@ Registro obrigatório. Em conflito, seguir a coluna "Seguir".
 | C5 | Dois ICPs (Growth vs Indústria) como um produto | PD-006: Growth + Commerce; Indústria = vertical futura | PD-006 · resolvido |
 | C6 | "Copiloto de E-commerce" como experiência própria | Commerce = domínio de dados; Ask contextual (PD-002) + visão Commerce (Q6) | PD-006 |
 
-PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22) — conflitos novos. Enquanto não houver PD, **seguir a decisão atual**; itens com `NEED DECISION` estão em `open-questions.md` (Q18–Q23).
+PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22). Q18–Q23 respondidas em 2026-09-22 → PD-026..029.
 
 | # | PRD v2 diz | Decisão atual | Seguir |
 |---|---|---|---|
-| C7 | Marca "The Growth — Demand Intelligence" (The Growth Group) | PD-022 Growth Co. (brand guidelines v1.0) | PD-022 · NEED DECISION (Q18) |
-| C8 | "Inteligência" = grupo Dashboards · Relatórios · Metas · Rotinas; achados só como "alertas e oportunidades" no Início | PD-004 · PD-008 · PD-011: Inteligência = Feed → Achado → Ação, módulo próprio | PD-011 · NEED DECISION (Q19) |
-| C9 | Dashboards predefinidos + personalizados + "Dashboard com IA" (builder por comando); sem módulo Desempenho | PD-003 · PD-013 · PD-017: Explorer guiado em Desempenho e E-commerce; builder OUT | PD-013 (amplia C1) · NEED DECISION (Q19) |
-| C10 | Rotinas (prompts agendados) como sub-área da Inteligência | não existe; Relatórios recorrentes (PD-007) cobrem parte | NEED DECISION (Q20) |
-| C11 | Marketing OS = catálogo de agentes com categorias e créditos, item primário de nav | PD-005 (~5 capacidades) · PD-018 (invocação contextual é o acesso principal; Hub secundário) | PD-018 · NEED DECISION (Q21) |
-| C12 | Formações + Processos (Ferramentas · Playbooks) na nav; Biblioteca não aparece | PD-007 · PD-010: Aprender = Cursos · Biblioteca; Tools secundário | PD-010 · NEED DECISION (Q22) |
-| C13 | Serviços · Integrações · CRM como itens primários de nav | PD-007 (Services secundário) · Conexões dentro de Configurações · CRM = V2 (LATER) | decisão atual · NEED DECISION (Q22) |
-| C14 | Início com visões predefinidas (Marketing · Vendas · Demanda · E-commerce) e personalização de blocos | PD-001 · PD-014: Command Center + Precisa de ação; sem personalização | PD-014 · NEED DECISION (Q23) |
+| C7 | Marca "The Growth — Demand Intelligence" (The Growth Group) | PD-022 Growth Co. (brand guidelines v1.0) | PD-022 · confirmado 2026-09-22 (Q18 A) |
+| C8 | "Inteligência" = grupo Dashboards · Relatórios · Metas · Rotinas; achados só como "alertas e oportunidades" no Início | PD-004 · PD-008 · PD-011: Inteligência = Feed → Achado → Ação, módulo próprio | PD-026 (Q19 C) |
+| C9 | Dashboards predefinidos + personalizados + "Dashboard com IA" (builder por comando); sem módulo Desempenho | PD-003 · PD-013 · PD-017: Explorer guiado em Desempenho e E-commerce; builder OUT | PD-013 · PD-026: Explorer é o único dashboard, sem builder (Q19 C) |
+| C10 | Rotinas (prompts agendados) como sub-área da Inteligência | não existe; Relatórios recorrentes (PD-007) cobrem parte | PD-027 (Q20 B) |
+| C11 | Marketing OS = catálogo de agentes com categorias e créditos, item primário de nav | PD-005 (~5 capacidades) · PD-018 (invocação contextual é o acesso principal; Hub secundário) | PD-018 · confirmado 2026-09-22 (Q21 A) |
+| C12 | Formações + Processos (Ferramentas · Playbooks) na nav; Biblioteca não aparece | PD-007 · PD-010: Aprender = Cursos · Biblioteca; Tools secundário | PD-028 (Q22 C) |
+| C13 | Serviços · Integrações · CRM como itens primários de nav | PD-007 (Services secundário) · Conexões dentro de Configurações · CRM = V2 (LATER) | PD-028: Integrações entra; Serviços e CRM fora (Q22 C) |
+| C14 | Início com visões predefinidas (Marketing · Vendas · Demanda · E-commerce) e personalização de blocos | PD-001 · PD-014: Command Center + Precisa de ação; sem personalização | PD-029 (Q23 B) |
 | C15 | Planos (Estruturação · Crescimento · Performance), créditos de IA, "Em breve", análise preditiva por plano | Billing foundation IN sem regras; créditos e planos não modelados no mockup | `v1-scope.md` UNCERTAIN · sem impacto na nav |
 | C16 | Copiloto de Growth como botão lateral em todas as páginas | PD-002 · PD-012 Perguntar à IA global e contextual | compatível · resolvido |
 | C17 | Roadmap V1 inclui blog, agência/consultoria, add-ons, painel admin | fora do mockup navegável | `v1-scope.md` OUT do protótipo |

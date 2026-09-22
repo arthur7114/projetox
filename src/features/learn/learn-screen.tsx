@@ -35,9 +35,9 @@ function Progresso({ done, total, label }: { done: number; total: number; label:
   )
 }
 
-/** Material real: o botão prometia entrega e não fazia nada. */
+/** Playbook real: o botão prometia entrega e não fazia nada. */
 function baixar(a: Asset) {
-  const md = [`# ${a.title}`, "", `Categoria: ${a.category}`, `Formato de origem: ${a.format}`, "", "Este é o material da Biblioteca em versão de texto.", "O arquivo no formato original entra com o backend."].join("\n")
+  const md = [`# ${a.title}`, "", `Categoria: ${a.category}`, `Formato de origem: ${a.format}`, "", "Este é o playbook em versão de texto.", "O arquivo no formato original entra com o backend."].join("\n")
   const url = URL.createObjectURL(new Blob([md], { type: "text/markdown" }))
   const el = document.createElement("a")
   el.href = url
@@ -46,11 +46,11 @@ function baixar(a: Asset) {
   URL.revokeObjectURL(url)
 }
 
-// 09/10 Aprender (screen-contracts.md › 09/10 · PD-007 · PD-010 · PD-018 · PD-023).
+// 09/10 Aprender (screen-contracts.md › 09/10 · PD-007 · PD-018 · PD-023 · PD-028): Formações · Playbooks.
 export function LearnScreen() {
   const { doneOf, advance, restart, downloadedOf, markDownloaded, downloadsOf, lastChange, clearLastChange } = useLearn()
   const [params, setParams] = useSearchParams()
-  const aba = params.get("aba") === "biblioteca" ? "biblioteca" : "cursos"
+  const aba = params.get("aba") === "playbooks" ? "playbooks" : "formacoes"
 
   const done = courses.reduce((a, c) => a + doneOf(c.id), 0)
   const total = courses.reduce((a, c) => a + c.lessons, 0)
@@ -72,7 +72,7 @@ export function LearnScreen() {
       <header className="flex flex-col gap-1">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Aprender</h1>
         <p className="text-sm text-muted-foreground">
-          {done}/{total} aulas concluídas · {assets.length} materiais
+          {done}/{total} aulas concluídas · {assets.length} playbooks
           {atual && ` · continuar: ${atual.title}`}
         </p>
       </header>
@@ -81,13 +81,13 @@ export function LearnScreen() {
         {lastChange ?? ""}
       </p>
 
-      <Tabs value={aba} onValueChange={(v) => setParams(String(v) === "biblioteca" ? { aba: "biblioteca" } : {}, { replace: true })}>
+      <Tabs value={aba} onValueChange={(v) => setParams(String(v) === "playbooks" ? { aba: "playbooks" } : {}, { replace: true })}>
         <TabsList>
-          <TabsTrigger value="cursos">Cursos</TabsTrigger>
-          <TabsTrigger value="biblioteca">Biblioteca</TabsTrigger>
+          <TabsTrigger value="formacoes">Formações</TabsTrigger>
+          <TabsTrigger value="playbooks">Playbooks</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="cursos" className="flex flex-col gap-4 pt-4">
+        <TabsContent value="formacoes" className="flex flex-col gap-4 pt-4">
           <section aria-labelledby="trilhas" className="flex flex-col gap-2">
             <h2 id="trilhas" className="text-sm font-medium text-muted-foreground">
               Trilhas
@@ -104,9 +104,9 @@ export function LearnScreen() {
                       <CardContent className="flex h-full flex-col gap-1.5">
                         <span className="font-heading text-base font-semibold tracking-tight">{p}</span>
                         <span className="text-xs text-muted-foreground">
-                          {cs.length} {cs.length === 1 ? "curso" : "cursos"}
+                          {cs.length} {cs.length === 1 ? "formação" : "formações"}
                         </span>
-                        {cs.length === 0 ? <span className="text-xs text-muted-foreground">sem cursos ainda</span> : <Progresso done={d} total={t} label={p} />}
+                        {cs.length === 0 ? <span className="text-xs text-muted-foreground">sem formações ainda</span> : <Progresso done={d} total={t} label={p} />}
                       </CardContent>
                     </Card>
                   </li>
@@ -115,7 +115,7 @@ export function LearnScreen() {
             </ul>
           </section>
 
-          <Panel title="Cursos" titleId="cursos" meta="a aula em si entra numa fase seguinte: aqui o avanço registra o progresso">
+          <Panel title="Formações" titleId="formacoes" meta="a aula em si entra numa fase seguinte: aqui o avanço registra o progresso">
             <ul className="divide-y divide-border/70">
               {courses.map((c) => {
                 const d = doneOf(c.id)
@@ -150,8 +150,8 @@ export function LearnScreen() {
           </Panel>
         </TabsContent>
 
-        <TabsContent value="biblioteca" className="flex flex-col gap-1 pt-4">
-          <Panel title="Materiais · modelos e planilhas" titleId="materiais">
+        <TabsContent value="playbooks" className="flex flex-col gap-1 pt-4">
+          <Panel title="Playbooks · modelos, planilhas e checklists" titleId="playbooks">
           <ul className="divide-y divide-border/70">
             {assets.map((a) => {
               const curso = courses.find((c) => c.id === a.relatedCourse)
@@ -163,12 +163,12 @@ export function LearnScreen() {
                       {a.category} · {a.format} · {downloadsOf(a.id)} baixados
                     </span>
                   </span>
-                  <span className="text-xs text-muted-foreground">{curso ? `curso: ${curso.title}` : "sem curso relacionado"}</span>
+                  <span className="text-xs text-muted-foreground">{curso ? `formação: ${curso.title}` : "sem formação relacionada"}</span>
                   <Button variant="outline" size="xs" onClick={() => { baixar(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>
                     <Download data-icon="inline-start" />
                     {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
                   </Button>
-                  {/* A capacidade recebe o material como contexto; antes abria um formulário vazio. */}
+                  {/* A capacidade recebe o playbook como contexto; antes abria um formulário vazio. */}
                   {a.agent ? (
                     <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={`/agents/${a.agent}?material=${a.id}`} />} aria-label={`Aplicar ${a.title} com Agentes`}>
                       Aplicar com Agentes

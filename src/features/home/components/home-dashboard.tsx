@@ -1,9 +1,11 @@
-import { ShoppingBag, Sparkles, Star } from "lucide-react"
+import { Sparkles, Star } from "lucide-react"
+import { createElement } from "react"
 import { Area, AreaChart, ReferenceLine, XAxis, YAxis } from "recharts"
 import { Link } from "react-router"
 
 import { useGoals } from "@/app/use-goals"
 import { EvidenceLine } from "@/components/domain/evidence-line"
+import { ExplorerSubNav, SUBNAV_ACTIVE } from "@/components/domain/explorer-controls"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { Panel } from "@/components/domain/panel"
 import { Badge } from "@/components/ui/badge"
@@ -12,7 +14,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { GoalRing } from "@/features/home/components/goal-ring"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
-import type { HomeData } from "@/features/home/home-data"
+import { HOME_VIEWS, type HomeData, type HomeViewId } from "@/features/home/home-data"
 import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -21,7 +23,10 @@ import { period, type Kpi } from "@/mocks/seed"
 
 const tone = { good: "text-emerald-700", bad: "text-destructive", neutral: "text-muted-foreground" } as const
 
-const chartConfig = { revenue: { label: "Receita", color: "var(--brand-aqua)" } } satisfies ChartConfig
+const chartConfig = { revenue: { label: "Receita", color: "var(--brand-aqua)" }, spend: { label: "Investimento", color: "var(--brand-aqua)" }, leads: { label: "Leads", color: "var(--brand-aqua)" } } satisfies ChartConfig
+const heroTone = { good: "text-emerald-300", bad: "text-red-300", neutral: "text-white/80" } as const
+/** Número acumulado da série do hero, na unidade da métrica. */
+const fmtSerie = (series: HomeData["view"]["hero"]["series"], v: number) => (series === "leads" ? fmt.int(v) : fmt.brl(v))
 
 /**
  * Cartão de métrica com meta: rótulo, número grande, Δ, status + distância ao alvo, e o anel à
@@ -81,16 +86,23 @@ function MetricCard({ k }: { k: Kpi }) {
  * moldura: um cartão navy para Receita (a métrica que importa), quatro cartões de meta com anel,
  * e duas colunas de trabalho abaixo. O canvas tingido vem do shell (`app-shell.tsx`).
  */
-export function HomeDashboard({ d }: { d: HomeData }) {
-  const receita = d.kpis.find((k) => k.id === "revenue")!
-  const pedidos = d.kpis.find((k) => k.id === "orders")!
-  const metas = ["roas", "cpl", "cvr", "spend"].map((id) => d.kpis.find((k) => k.id === id)!)
+export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: (id: HomeViewId) => void }) {
+  const { view } = d
+  const hero = d.kpis.find((k) => k.id === view.hero.kpi)!
+  const secundario = view.hero.secondary ? d.kpis.find((k) => k.id === view.hero.secondary) : undefined
+  const metas = view.cards.map((id) => d.kpis.find((k) => k.id === id)!)
   const last = d.trend.points[d.trend.points.length - 1]
-  const atingido = Math.round((last.revenue / d.trend.goal) * 100)
+  const acumulado = last[view.hero.series]
+  const goal = view.hero.goal
+  const atingido = goal ? Math.round((acumulado / goal) * 100) : null
   const dia = d.trend.points.length
-  const statusReceita = receita.goal?.status ?? "on-track"
-  const rotuloReceita = goalStatusLabel(statusReceita, true, true)
-  const descChart = `Receita acumulada ${fmt.brl(last.revenue)} até ${d.dataUntil}: ${atingido}% da meta de ${fmt.brl(d.trend.goal)} no dia ${dia} de 30, ${rotuloReceita}.`
+  // Custo (investimento vs orçamento) inverte o sentido: atingir a meta é ficar abaixo dela.
+  const custo = view.hero.series === "spend"
+  const statusHero = goal ? (hero.goal?.status ?? "on-track") : null
+  const rotuloHero = statusHero ? goalStatusLabel(statusHero, !custo, true) : null
+  const descChart = goal
+    ? `${view.hero.title}: ${fmtSerie(view.hero.series, acumulado)} acumulado até ${d.dataUntil}, ${atingido}% da meta de ${fmtSerie(view.hero.series, goal)} no dia ${dia} de 30, ${rotuloHero}.`
+    : `${view.hero.title}: ${fmtSerie(view.hero.series, acumulado)} acumulado até ${d.dataUntil}, dia ${dia} de 30, sem meta definida.`
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -99,15 +111,34 @@ export function HomeDashboard({ d }: { d: HomeData }) {
             <h1 className="font-heading text-3xl font-semibold tracking-tight">Início</h1>
             <p className="max-w-[64ch] text-sm text-muted-foreground">{d.summary}</p>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {period.label} · dados até {d.dataUntil}
-          </p>
+          <div className="flex max-w-full flex-col items-start gap-2 sm:items-end">
+            {/* Visão predefinida (PD-029): troca hero e cartões de meta; a triagem abaixo é a mesma.
+                Abaixo de 390px as quatro pílulas não cabem: a faixa rola na horizontal em vez de estourar a página. */}
+            <div className="max-w-full overflow-x-auto pb-0.5">
+            <ExplorerSubNav label="Visão do Início">
+              {HOME_VIEWS.map((v) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => onViewChange(v.id)}
+                  aria-pressed={v.id === view.id}
+                  className={cn("rounded-full px-3 py-1 whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", v.id === view.id ? SUBNAV_ACTIVE : "text-muted-foreground hover:text-foreground")}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </ExplorerSubNav>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              {period.label} · dados até {d.dataUntil}
+            </p>
+          </div>
         </header>
 
-        {/* Faixa de estado: Receita em destaque + quatro metas com anel. */}
+        {/* Faixa de estado: a métrica da visão em destaque + quatro metas com anel. */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <Link
-            to={receita.to}
+            to={hero.to}
             className="group block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted lg:col-span-5"
           >
             <Card className="h-full bg-brand-navy text-white ring-0 transition-shadow group-hover:shadow-md [--card-spacing:--spacing(6)]">
@@ -115,48 +146,60 @@ export function HomeDashboard({ d }: { d: HomeData }) {
                 <div className="flex items-start justify-between gap-3">
                   <span className="flex items-center gap-2 text-sm font-medium text-white/70">
                     <span className="inline-flex size-8 items-center justify-center rounded-xl bg-white/10 text-white">
-                      <ShoppingBag aria-hidden className="size-4" />
+                      {createElement(view.hero.icon, { "aria-hidden": true, className: "size-4" })}
                     </span>
-                    Receita do e-commerce
+                    {view.hero.title}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                   <div className="flex flex-col gap-2">
-                    <span className="font-heading text-4xl leading-none font-semibold tracking-tight tabular-nums">{receita.value}</span>
+                    <span className="font-heading text-4xl leading-none font-semibold tracking-tight tabular-nums">{hero.value}</span>
                     <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                      <span className="font-medium text-emerald-300 tabular-nums">{receita.delta}</span>
+                      <span className={cn("font-medium tabular-nums", heroTone[hero.deltaTone])}>{hero.delta}</span>
                       <span className="text-white/60">vs período anterior</span>
                     </span>
                   </div>
-                  <div className="flex flex-col items-end gap-1 text-right text-sm">
-                    <span className="font-medium tabular-nums">{pedidos.value} pedidos</span>
-                    <span className="text-xs text-white/60">
-                      <span className="text-emerald-300 tabular-nums">{pedidos.delta}</span> vs período anterior
-                    </span>
-                  </div>
+                  {secundario && (
+                    <div className="flex flex-col items-end gap-1 text-right text-sm">
+                      <span className="font-medium tabular-nums">
+                        {secundario.value} {secundario.label === secundario.label.toUpperCase() ? secundario.label : secundario.label.toLowerCase()}
+                      </span>
+                      <span className="text-xs text-white/60">
+                        <span className={cn("tabular-nums", heroTone[secundario.deltaTone])}>{secundario.delta}</span> vs período anterior
+                      </span>
+                    </div>
+                  )}
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-baseline justify-between gap-3 text-xs text-white/70">
-                    <span>
-                      {receita.goal?.label ?? `meta ${fmt.brl(d.trend.goal)}`} · <span className="text-white tabular-nums">{atingido}% atingido</span> · dia {dia} de 30
-                    </span>
-                    <span className={cn("font-medium whitespace-nowrap", statusReceita === "on-track" ? "text-emerald-300" : statusReceita === "at-risk" ? "text-amber-300" : "text-red-300")}>
-                      {rotuloReceita}
-                    </span>
+                    {goal ? (
+                      <span>
+                        {hero.goal?.label ?? `meta ${fmtSerie(view.hero.series, goal)}`} · <span className="text-white tabular-nums">{atingido}% atingido</span> · dia {dia} de 30
+                      </span>
+                    ) : (
+                      <span>
+                        {fmtSerie(view.hero.series, acumulado)} acumulado · dia {dia} de 30 · sem meta definida
+                      </span>
+                    )}
+                    {statusHero && (
+                      <span className={cn("font-medium whitespace-nowrap", statusHero === "on-track" ? "text-emerald-300" : statusHero === "at-risk" ? "text-amber-300" : "text-red-300")}>
+                        {rotuloHero}
+                      </span>
+                    )}
                   </div>
                   <p className="sr-only">{descChart}</p>
                   <ChartContainer config={chartConfig} className="h-24 w-full [&_.recharts-surface]:overflow-visible">
-                    <AreaChart data={d.trend.points} margin={{ top: 6, right: 0, left: 0, bottom: 0 }} title="Receita acumulada no mês" desc={descChart}>
+                    <AreaChart data={d.trend.points} margin={{ top: 6, right: 0, left: 0, bottom: 0 }} title={`${view.hero.title} acumulado no mês`} desc={descChart}>
                       <defs>
-                        <linearGradient id="receita-fill" x1="0" y1="0" x2="0" y2="1">
+                        <linearGradient id="hero-fill" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stopColor="var(--brand-aqua)" stopOpacity={0.45} />
                           <stop offset="100%" stopColor="var(--brand-aqua)" stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <XAxis dataKey="day" hide />
-                      <YAxis hide domain={[0, d.trend.goal * 1.08]} />
-                      <ReferenceLine y={d.trend.goal} stroke="rgb(255 255 255 / 0.35)" strokeDasharray="2 4" />
-                      <Area type="monotone" dataKey="revenue" stroke="var(--brand-aqua)" strokeWidth={2} fill="url(#receita-fill)" dot={false} activeDot={false} isAnimationActive={false} />
+                      <YAxis hide domain={[0, Math.max(goal ?? 0, acumulado) * 1.08]} />
+                      {goal && <ReferenceLine y={goal} stroke="rgb(255 255 255 / 0.35)" strokeDasharray="2 4" />}
+                      <Area type="monotone" dataKey={view.hero.series} stroke="var(--brand-aqua)" strokeWidth={2} fill="url(#hero-fill)" dot={false} activeDot={false} isAnimationActive={false} />
                     </AreaChart>
                   </ChartContainer>
                 </div>

@@ -1,21 +1,18 @@
 import { Check } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect } from "react"
 import { Link, useSearchParams } from "react-router"
 
 import { useConnections } from "@/app/use-connections"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { StatusBadge } from "@/components/domain/status-badge"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { companyContext, externalAI, users, type Connection } from "@/mocks/misc"
+import { companyContext, externalAI, users } from "@/mocks/misc"
 
 const TABS = [
   ["workspace", "Espaço de trabalho"],
-  ["connections", "Conexões"],
   ["context", "Contexto da empresa"],
   ["users", "Usuários e papéis"],
   ["notifications", "Notificações"],
@@ -25,13 +22,12 @@ const TABS = [
 
 const DL = "grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[10rem_minmax(0,1fr)]"
 
-// 12 Configurações (screen-contracts.md › 12 · PD-023): baixa profundidade, seções como abas.
+// 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-028): baixa profundidade, seções como abas.
+// Conexões saíram para /integrations (item primário da nav).
 export function SettingsScreen() {
-  const { connections, connect, revoke, notifications, toggleNotification, lastChange, clearLastChange } = useConnections()
+  const { connections, notifications, toggleNotification, lastChange, clearLastChange } = useConnections()
   const [params, setParams] = useSearchParams()
-  const tab = TABS.some(([v]) => v === params.get("secao")) ? (params.get("secao") as string) : "connections"
-  // Revogar derruba uma fonte com um clique: confirmar antes, dizendo o que para de atualizar.
-  const [revoking, setRevoking] = useState<Connection | null>(null)
+  const tab = TABS.some(([v]) => v === params.get("secao")) ? (params.get("secao") as string) : "workspace"
   useAskScreenContext("Configurações", [`Seção: ${TABS.find((t) => t[0] === tab)?.[1] ?? tab}`])
 
   useEffect(() => {
@@ -48,7 +44,10 @@ export function SettingsScreen() {
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Configurações</h1>
           <p className="text-sm text-muted-foreground">
-            Espaço de trabalho Norte · 1 empresa · {users.length} usuários · {ativas} de {connections.length} fontes conectadas
+            Espaço de trabalho Norte · 1 empresa · {users.length} usuários ·{" "}
+            <Link to="/integrations" className="font-medium text-primary underline-offset-4 hover:underline">
+              {ativas} de {connections.length} fontes conectadas
+            </Link>
           </p>
         </div>
         <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/onboarding" />}>
@@ -80,39 +79,6 @@ export function SettingsScreen() {
             <dt className="text-muted-foreground">Fuso · moeda</dt>
             <dd>America/Sao_Paulo · BRL</dd>
           </dl>
-          </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="connections" className="pt-4">
-          <Card>
-          <CardContent>
-          <ul className="divide-y divide-border/70 text-sm" data-slot="connections">
-            {connections.map((c) => (
-              // Abaixo de sm cada campo vira bloco: as 4 colunas fixas sobrepunham a conta do
-              // provedor na coluna do status a 390px (critique 12 · 2026-09-21).
-              <li key={c.id} className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_6rem] sm:items-center sm:gap-6">
-                <span>
-                  <span className="font-medium">{c.name}</span> <span className="text-xs text-muted-foreground">· {c.domain}</span>
-                </span>
-                <span className="min-w-0 text-xs break-words text-muted-foreground">
-                  {c.account} · sincronizado {c.lastSync}
-                </span>
-                <span>
-                  <StatusBadge status={c.status} />
-                </span>
-                {c.status === "Ativa" ? (
-                  <Button variant="ghost" size="xs" onClick={() => setRevoking(c)} aria-label={`Desconectar ${c.name}`}>
-                    Desconectar
-                  </Button>
-                ) : (
-                  <Button variant="outline" size="xs" onClick={() => connect(c.id)} aria-label={`Conectar ${c.name}`}>
-                    Conectar
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
           </CardContent>
           </Card>
         </TabsContent>
@@ -220,30 +186,6 @@ export function SettingsScreen() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={!!revoking} onOpenChange={(v) => { if (!v) setRevoking(null) }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Desconectar {revoking?.name}?</DialogTitle>
-            <DialogDescription>
-              As telas que usam esta fonte param de atualizar e as regras de qualidade passam a apontar a lacuna. Você pode reconectar depois.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="ghost" onClick={() => setRevoking(null)}>
-              Cancelar
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                if (revoking) revoke(revoking.id)
-                setRevoking(null)
-              }}
-            >
-              Desconectar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

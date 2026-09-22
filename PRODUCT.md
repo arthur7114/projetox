@@ -29,7 +29,7 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 
 ## Capabilities and Constraints
 
-- Módulos V1: Home · Performance/Explorer · Campaign Detail · Commerce · Product Detail · Intelligence (Feed + Insight Detail) · Agents (~5 capacidades) · Goals · Reports · Learn (Academy + Library) · Onboarding · Settings. Fonte: `docs/product/v1-scope.md`, contratos em `docs/product/screen-contracts.md`.
+- Módulos V1: Início (4 visões, PD-029) · Desempenho/Explorer · Campaign Detail · E-commerce · Product Detail · Inteligência = grupo (Achados + Detalhe · Metas · Relatórios · Rotinas — PD-026 · PD-027) · Agentes (~5 capacidades) · Aprender (Formações + Playbooks) · Integrações · Onboarding · Configurações (PD-028). Fonte: `docs/product/v1-scope.md`, contratos em `docs/product/screen-contracts.md`.
 - Fase atual: **mockup navegável** — seeds estáticos, estado local, sem backend/auth/API/persistência.
 - Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui (Rhea · Base UI · Lucide · CSS variables) · Recharts via shadcn chart · TanStack Table v8. Sem design system paralelo.
 - Regras de detecção: thresholds do produto (PROVISIONAL DEFAULTS, PD-020); usuário edita metas e liga/desliga regras.

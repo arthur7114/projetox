@@ -55,7 +55,7 @@ const unknown = (sources: string): Answer => ({
   evidence: {
     dado: "Não encontrei esse dado nas fontes conectadas desta company.",
     interpretacao: "As fontes ligadas cobrem mídia (Meta Ads · Google Ads), analytics (GA4) e e-commerce (Shopify). Perguntas fora desses dados não têm resposta aqui.",
-    recomendacao: "Reformule usando uma métrica destas fontes, ou conecte a fonte que falta em Configurações › Conexões.",
+    recomendacao: "Reformule usando uma métrica destas fontes, ou conecte a fonte que falta em Integrações.",
   },
   actions: [{ label: "Ver conexões", to: "/settings" }],
   sources,

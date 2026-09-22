@@ -13,8 +13,8 @@ const ENTRY_LINKS: Record<string, { label: string; to: string }> = {
   "Detalhe do achado": { label: "achados", to: "/intelligence" },
   Desempenho: { label: "Desempenho", to: "/performance" },
   Metas: { label: "metas", to: "/goals" },
-  Biblioteca: { label: "Biblioteca", to: "/learn" },
-  "Configurações › Conexões": { label: "conexões", to: "/settings" },
+  Playbooks: { label: "Playbooks", to: "/learn?aba=playbooks" },
+  Integrações: { label: "integrações", to: "/integrations" },
 }
 
 // 06 Agents Hub (screen-contracts.md › 06 · PD-005 · PD-018): acesso secundário; a entrada principal é contextual.

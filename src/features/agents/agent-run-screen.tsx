@@ -189,7 +189,7 @@ function AgentRunInner() {
             </div>
             {material && (
               <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                Material da Biblioteca: <span className="font-medium text-foreground">{material.title}</span>
+                Playbook: <span className="font-medium text-foreground">{material.title}</span>
               </p>
             )}
             {paramIgnored && (

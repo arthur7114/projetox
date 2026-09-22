@@ -32,7 +32,7 @@ Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 
 > **Interface em pt-BR (PD-023).** Os títulos de seção aqui (`SCREEN 01 Home`) são identificador
 > do contrato e seguem estáveis; o que o usuário lê na tela usa o glossário de PD-023 (Início ·
-> Desempenho · E-commerce · Inteligência · Agentes · Metas · Relatórios · Aprender · Configurações).
+> Desempenho · E-commerce · Inteligência (Achados · Metas · Relatórios · Rotinas) · Agentes · Aprender · Integrações · Configurações).
 
 ## SCREEN 01 Home · PD-001 · PD-011 · PD-014
 
@@ -77,6 +77,7 @@ Decision log
 canvas Cloud · cartões brancos (sombra + hairline) · 7/12 | 5/12
 ```
 
+- 2026-09-22 — **Visões (PD-029)**: seletor E-commerce · Marketing · Vendas · Geração de demanda no cabeçalho (`?visao=`, lembrado por navegador). Troca o hero navy (métrica, número secundário, série acumulada, meta) e os quatro cartões de meta; Precisa de ação, Oportunidades e O que mudou não mudam. Hero sem meta (Leads) esconde a linha tracejada e diz "sem meta definida"; custo (Investimento vs orçamento) inverte o sentido do status. Abaixo de 390px a faixa de visões rola na horizontal.
 ---
 
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
@@ -281,7 +282,7 @@ Decision log
 
 ---
 
-## SCREEN 04 Intelligence Feed · PD-004 · PD-008 · PD-011
+## SCREEN 04 Intelligence Feed · PD-004 · PD-008 · PD-026 (no menu: Inteligência › Achados)
 
 Purpose: lista priorizada de tudo que precisa de atenção, o que vale saber e onde há oportunidade; histórico e status.
 Entry: nav · Home "ver todos" · notificação · e-mail.
@@ -574,7 +575,7 @@ Decision log
 
 ---
 
-## SCREEN 09/10 Learn · PRD · PD-007 · PD-010
+## SCREEN 09/10 Learn · PRD · PD-007 · PD-028 (Aprender: Formações · Playbooks)
 
 Purpose: aprender (Academy: trilhas · cursos · progresso) e pegar material (Library: templates com "aplicar com Agent").
 Entry: nav · Insight / Agent ("aprenda mais") · Library ↔ curso.
@@ -593,6 +594,7 @@ Decision log
 - 2026-09-21 — **Aplicar com Agentes leva o material** (`?material=`), exibido como contexto na execução; antes abria um formulário vazio sem relação com o que foi clicado. Aba na URL (`?aba=biblioteca`), barra com `role="progressbar"`, nome acessível por item, e as listas ganham régua única de colunas — o grid estava no item, então cada linha tinha colunas em posição diferente. Abaixo de `sm` viram blocos: a 390px a coluna do material imprimia por cima da coluna do curso.
 - 2026-09-21 — **Linguagem de painel (PD-024)**: abas brancas com item ativo navy (regra global em `globals.css`); uma trilha por cartão com progresso; Cursos e Materiais em cartão.
 
+- 2026-09-22 — **Renomes do PRD v2 (PD-028)**: aba Cursos → **Formações**, aba Biblioteca → **Playbooks** (`?aba=playbooks`); "materiais" vira "playbooks" no cabeçalho e nas capacidades de Agentes. Estrutura, rotas e dados iguais.
 ---
 
 ## SCREEN 11 Onboarding · PRD · PD-019
@@ -635,6 +637,53 @@ Decision log
 - 2026-09-21 — Corrigido junto com a critique 07: as 7 abas estouravam a página na horizontal em 390–820px (TabsList `w-fit` de 675px) → abas quebram em linhas; o switch próprio foi trocado pelo primitive `switch` do shadcn (CLAUDE.md), e o Button que renderiza `<Link>` declara `nativeButton={false}`, o que elimina o erro de console do Base UI.
 - 2026-09-21 — **Linguagem de painel (PD-024)**: abas brancas com item ativo navy; cada seção em cartão; status das conexões como `StatusBadge` (ponto + texto).
 
+- 2026-09-22 — **Conexões saiu para Integrações (PD-028)**: a aba deixa de existir; a aba inicial passa a ser Espaço de trabalho e o cabeçalho liga para `/integrations`. O `ConnectionsProvider` é o mesmo.
+---
+
+## SCREEN 13 Rotinas · PRD v2 · PD-027
+
+Purpose: agendar leituras e entregas da IA sem que ninguém pergunte: uma instrução, uma frequência, uma forma de entrega.
+Entry: nav (Inteligência › Rotinas) · paleta "Nova rotina" (`?nova=1`).
+Context: company. Ask AI abre com "Rotinas · N ativas · próximas execuções".
+User sees: 1 cabeçalho (ativas de N · próxima execução) + Nova rotina · 2 lista em cartão: nome + estado, instrução (2 linhas), frequência · entrega · quem executa; última e próxima execução; interruptor ativa/pausada; Executar agora · 3 Histórico (flat): quando · rotina · resultado em uma linha.
+Primary actions: criar rotina (nome · instrução · quem executa: Copiloto ou agente · frequência · entrega · destinatários se e-mail) · pausar/ativar · executar agora.
+Secondary actions: —
+Output: rotina criada (próxima execução calculada) · execução registrada no histórico.
+Next: Relatórios (relatório agendado é outra coisa) · Agent Run (quando a rotina usa um agente; fora desta fase).
+States: sem rotinas · rotina pausada (próxima "—") · e-mail sem destinatário (botão desabilitado).
+
+```
+┌ Rotinas                                   [+ Nova rotina] ┐
+│ 3 ativas de 4 · próxima: 21 Set · 08:00                    │
+├────────────────────────────────────────────────────────────┤
+│ Leitura das campanhas pela manhã  ● Ativa                  │
+│ Compare CPL e ROAS…               21 Set 07:30  22 Set 07:30 [●] ▷ Executar agora │
+│ Diária · 07:30 · Notificação no app · Copiloto             │
+├────────────────────────────────────────────────────────────┤
+│ Histórico · 5                                              │
+│ 21 Set · 07:30   Leitura das campanhas · CPL da Prospecção +21%… │
+```
+
+Decision log
+- 2026-09-22 — Baixa profundidade (mock): estado local da tela (uma tela consome); criação em um passo, sem passos como em Relatórios porque são cinco campos. "Executar agora" gera uma entrada no histórico com resultado genérico. Datas coerentes com Relatórios (hoje 21 Set, segunda).
+
+---
+
+## SCREEN 14 Integrações · PRD v2 · PD-006 · PD-019 · PD-028
+
+Purpose: conectar, acompanhar e desconectar as fontes de dado (Mídia: Meta Ads · Google Ads · GA4; E-commerce: Shopify · Nuvemshop).
+Entry: nav · Configurações (cabeçalho) · CTAs "conectar" de telas com lacuna de dado · Onboarding passo 3.
+Context: workspace. Ask AI abre com "Integrações · N de M conectadas · status por fonte".
+User sees: 1 cabeçalho (conectadas de N · problemas ou "todas sincronizando") + filtro Todas · Mídia · E-commerce · 2 lista em cartão: fonte + categoria · conta e último sync · `StatusBadge` · Conectar / Reconectar / Desconectar · 3 nota: sem a fonte, as telas apontam para cá.
+Primary actions: conectar · reconectar · desconectar (com confirmação dizendo o que para de atualizar).
+Secondary actions: filtrar por categoria.
+Output: estado de conexão alterado (`ConnectionsProvider`, compartilhado com Onboarding).
+Next: Metas (metas por fonte) · tela de origem do CTA.
+States: fonte desconectada (sem conta) · autorização expirada / erro (Reconectar) · sincronizando.
+
+Decision log
+- 2026-09-22 — Extraída da aba Conexões de Configurações (PD-028) sem mudar o estado: mesmo provider, mesmo diálogo de confirmação. Categorias CRM não aparecem: CRM segue V2.
+
 ---
 
 ## Inventário de telas
@@ -642,13 +691,13 @@ Decision log
 Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + título, sem conteúdo) · sem marca = não iniciado
 
 ```
-01   Home — KPIs COMMERCE | GROWTH vs metas, Needs attention em destaque, o que mudou, oportunidades.  ✓ r1 ✓ implementada (alta fidelidade)
+01   Home — 4 visões (PD-029): hero + metas por visão; Precisa de ação em destaque, o que mudou, oportunidades.  ✓ r1 ✓ implementada (alta fidelidade)
 02   Performance / Explorer — única superfície: preset "Visão geral" → controles; expand inline.       ✓ r1 ✓ implementada (alta fidelidade)
 02.2 Campaigns — campanhas cross-plataforma: status, gasto, resultado, Δ.
 02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1 ✓ implementada (alta fidelidade · variantes Meta/Google)
 03   Commerce — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2 ⧉ ✓ implementada (média fidelidade)
 03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem (se tracking), Ask, Agent.   ✓ r2 ⧉ ✓ implementada (média fidelidade)
-04   Intelligence Feed — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; badges por tipo; filtros; resolvidos.   ✓ r2 ⧉ ✓ implementada (mockup)
+04   Intelligence Feed (menu: Inteligência › Achados, PD-026) — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; filtros; resolvidos.   ✓ r2 ⧉ ✓ implementada (mockup)
 04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2 ⧉ ✓ implementada (alta fidelidade · Action Preview como camada)
 04.2 Action Preview — camada (Dialog) sobre 04.1: estado atual → proposta → impacto → confirmar → registro. ✓ implementada como mock
 05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3 ⧉ Sheet placeholder (Ask AI · Context — · input) ✓ implementada (mockup · painel não-modal + expanded)
@@ -658,13 +707,15 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 08   Reports — lista de reports e agendamentos. ⧉ ✓ implementada (baixa profundidade · Setup/View como Dialog)
 08.1 Report Setup — escopo · seções · agenda · destinatários · marca.
 08.2 Report View — web · PDF · link · enviar · Ask AI "interprete".
-09   Learn › Academy — catálogo de cursos e trilhas com progresso. ⧉ (rota /learn) ✓ implementada (baixa profundidade · tabs)
+09   Learn › Formações — catálogo de formações e trilhas com progresso. ⧉ (rota /learn) ✓ implementada (baixa profundidade · tabs)
 09.1 Course — módulos, aulas, materiais, progresso, certificado.
 09.2 Lesson — conteúdo, vídeo, anexos, materiais da Library, próxima aula.
-10   Learn › Library — templates e frameworks: categorias, busca, filtros. ✓ implementada (baixa profundidade)
+10   Learn › Playbooks — modelos, planilhas e checklists: categorias, busca, filtros. ✓ implementada (baixa profundidade · `?aba=playbooks`)
 10.1 Asset Detail — preview, download, cursos relacionados, "aplicar com Agent".
 11   Onboarding — company → contexto mínimo → conectar (Growth · Commerce) → metas; progressivo, pulável. ✓ implementada (baixa profundidade · /onboarding)
-12   Settings — workspace, companies, users & roles, billing. ⧉ ✓ implementada (baixa profundidade · tabs 12.1–12.4 + Billing)
-12.1 Connections · 12.2 Company Context · 12.3 Notifications · 12.4 External AI
-──   Fora da nav (PD-007): Competitors · Services · Tools — sem tela na V1.
+12   Settings — workspace, companies, users & roles, billing. ⧉ ✓ implementada (baixa profundidade · tabs 12.2–12.4 + Billing)
+12.1 Connections → virou SCREEN 14 · 12.2 Company Context · 12.3 Notifications · 12.4 External AI
+13   Rotinas — prompts agendados: lista, ativar/pausar, executar agora, histórico, criação (PD-027). ✓ implementada (baixa profundidade · /routines)
+14   Integrações — fontes de dado: status, conta, último sync, conectar/desconectar, filtro por categoria (PD-028). ✓ implementada (baixa profundidade · /integrations)
+──   Fora da nav (PD-007 · PD-028): Competitors · Services · Tools · CRM — sem tela na V1.
 ```

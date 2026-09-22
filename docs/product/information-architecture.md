@@ -1,11 +1,11 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..021) · shell e rotas implementadas como placeholders · nomes não são finais · 2026-09-18
+Status: **navegação decidida** (PD-001..029) · todas as rotas implementadas no mockup · 2026-09-22 (PRD v2: Inteligência como grupo, Rotinas, Integrações, Aprender renomeado)
 
 ## Regra
 
-Produto modular. Nenhuma jornada `Início → X → Y → Z` é obrigatória. Entrada direta válida em Cursos · Biblioteca · Desempenho · Agentes · Relatórios.
+Produto modular. Nenhuma jornada `Início → X → Y → Z` é obrigatória. Entrada direta válida em Formações · Playbooks · Desempenho · Agentes · Relatórios · Rotinas.
 
 ## Contexto global
 
@@ -15,50 +15,42 @@ Toda tela opera sob `[Empresa ▾] [Período ▾]`. Conta / canal / loja são fi
 ## Navegação (decidida)
 
 ```
-APP                                                    [ Perguntar à IA ] em toda tela
+APP                                                    [ Perguntar à IA ] em toda tela (PD-012)
 │
-├── Início                      Command Center + Inteligência              PD-001 · PD-011
+├── Início                    Command Center · 4 visões (E-commerce · Marketing · Vendas · Demanda)   PD-001 · PD-029
 │
-├── Desempenho               Mídia: Meta · Google Ads · GA4            PD-003
-│   ├── Explorer              única superfície: preset "Visão geral" → controles     PD-013
-│   └── Campaigns
-│       └── Campaign Detail   drill inline: Ad Set (Meta) / Ad Group (Google) → Ads   PD-015
+├── Desempenho                Mídia: Meta · Google Ads · GA4                       PD-003
+│   ├── Explorer              única superfície: preset "Visão geral" → controles   PD-013
+│   └── Campaign Detail       drill inline: Ad Set (Meta) / Ad Group (Google) → Ads   PD-015
 │
-├── E-commerce                  Shopify · Nuvemshop                        PD-006 · PD-009
+├── E-commerce                Shopify · Nuvemshop                                  PD-006 · PD-009
 │   ├── Explorer              mesma mecânica do Desempenho (PD-017)
-│   └── Products
-│       └── Product Detail    venda × tráfego × mídia
+│   └── Product Detail        venda × tráfego × mídia
 │
-├── Inteligência              Feed → Detail → Action                     PD-004 · PD-008 · PD-011
-│   ├── Feed                  alertas · insights · oportunidades · histórico
-│   └── Achado Detail        detecção · evidência · recomendação
-│       └── Action Preview    camada sobre o Detail (não é rota)
+├── INTELIGÊNCIA              grupo de navegação (rótulo, não destino)             PD-026
+│   ├── Achados               Feed → Achado Detail → Action Preview (camada)       PD-004 · PD-008
+│   ├── Metas                 metas por company · conta · canal · período          PD-020
+│   ├── Relatórios            List · Setup · View                                  PD-007
+│   └── Rotinas               prompts agendados: lista · criação · histórico        PD-027
 │
-├── Agentes                    invocação contextual = principal            PD-005 · PD-018
-│   ├── Hub                   acesso secundário
+├── Agentes                   invocação contextual = principal; Hub secundário     PD-005 · PD-018
 │   └── Agent Run
 │
-├── Metas                     metas por company · conta · canal · período
+├── Aprender                                                                       PD-007 · PD-028
+│   ├── Formações             trilhas · formações · progresso (antes Cursos)
+│   └── Playbooks             modelos · planilhas · checklists (antes Biblioteca)
 │
-├── Relatórios                                                              PD-007
-│   ├── List
-│   ├── Report Setup
-│   └── Report View
+├── Integrações               Mídia + E-commerce · status · último sync · conectar   PD-028
 │
-├── Aprender                                                                PD-007 · PD-010
-│   ├── Cursos               Catalog & Paths › Course › Lesson
-│   └── Biblioteca               Catalog › Asset Detail
-│
-├── (fora da nav)             Competitors · Services · Tools             PD-007
+├── (fora da nav)             Competitors · Services · Tools · CRM                 PD-007 · PD-028
 │
 └── Configurações
-    ├── Workspace & Companies
-    ├── Conexões           Mídia + E-commerce · status · último sync
-    ├── Empresa Context
-    ├── Users & Roles
-    ├── Notifications         in-app · e-mail
-    ├── External AI           API · MCP · permissões
-    └── Billing
+    ├── Espaço de trabalho & Empresas
+    ├── Contexto da empresa
+    ├── Usuários e papéis
+    ├── Notificações          in-app · e-mail
+    ├── IA externa            API · MCP · permissões
+    └── Plano
 ```
 
 ## Padrões transversais
@@ -67,7 +59,7 @@ APP                                                    [ Perguntar à IA ] em to
 Explorer      preset → métricas + dimensão + filtros → viz → tabela → drill-down   Desempenho · E-commerce   PD-017
 Perguntar à IA        [Perguntar à IA] → side panel (contexto pinned) → expandir · threads       toda tela                PD-012
 Evidência     DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO                   Inteligência · Perguntar à IA    PD-016
-Agente        ação contextual (Campaign · Product · Achado · Biblioteca)         Hub = secundário         PD-018
+Agente        ação contextual (Campaign · Product · Achado · Playbook)          Hub = secundário         PD-018
 Tracking      disponível → relação Mídia × E-commerce · insuficiente → CTA       02.3 · 03.2              PD-019
 ```
 
@@ -75,26 +67,28 @@ Tracking      disponível → relação Mídia × E-commerce · insuficiente →
 
 ```
 VER        Início · Desempenho · E-commerce
-ENTENDER   Inteligência  (+ Perguntar à IA transversal)
-AGIR       Agentes · Relatórios · Action Preview
-DIRIGIR    Metas
-APRENDER   Aprender (Cursos · Biblioteca)
-OPERAR     Configurações
+ENTENDER   Inteligência › Achados  (+ Perguntar à IA transversal)
+AGIR       Agentes · Inteligência › Relatórios · Rotinas · Action Preview
+DIRIGIR    Inteligência › Metas
+APRENDER   Aprender (Formações · Playbooks)
+OPERAR     Integrações · Configurações
 ```
 
 ## Módulos e responsabilidades
 
 | Módulo | Responde | Não faz |
 |---|---|---|
-| Início | "como estou, o que mudou, onde olhar agora" — Needs attention em destaque; KPIs COMMERCE \| GROWTH (PD-014) | análise profunda; ser só dashboard |
+| Início | "como estou, o que mudou, onde olhar agora" — Precisa de ação em destaque; hero e metas por visão (PD-029) | análise profunda; ser só dashboard; canvas personalizável |
 | Desempenho | "quanto a mídia gastou e trouxe, onde, comparado a quê" | interpretar sozinho |
 | E-commerce | "quanto o e-commerce vendeu, quais produtos, quem compra" | virar ERP / gestão de pedidos |
-| Inteligência | "o que precisa de atenção, por quê, o que fazer" | ser lista genérica de notificações |
+| Inteligência › Achados | "o que precisa de atenção, por quê, o que fazer" | ser lista genérica de notificações |
+| Inteligência › Rotinas | "o que a IA lê e entrega sozinha, quando" | executar ações nas plataformas; gerir tarefas |
 | Perguntar à IA (transversal) | "explique · aprofunde · compare" no contexto da tela | ser destino de navegação |
 | Agentes | "produza / analise X para mim" | agir sozinho nas plataformas |
 | Metas | definir alvo | mostrar performance |
 | Relatórios | empacotar e distribuir | análise nova |
-| Aprender | aprender e pegar material | avaliar / recomendar cursos por IA (V2) |
+| Aprender | aprender (Formações) e pegar playbook | avaliar / recomendar formações por IA (V2) |
+| Integrações | conectar e acompanhar as fontes de dado | configurar a plataforma (Configurações) |
 | Configurações | plataforma, conexões, contexto | — |
 
 ## Hierarquia de entidades (experiência)
@@ -102,7 +96,7 @@ OPERAR     Configurações
 ```
 Workspace
  └─ Empresa  (contexto · metas)
-     ├─ Conexões  Mídia (Meta · Google Ads · GA4) · E-commerce (Shopify · Nuvemshop)
+     ├─ Integrações  Mídia (Meta · Google Ads · GA4) · E-commerce (Shopify · Nuvemshop)
      │    └─ Accounts / Properties / Stores
      ├─ Campaigns › Ad Sets (Meta) / Ad Groups (Google) › Ads   ·   Products
      ├─ Metas
@@ -119,9 +113,10 @@ Início ──"needs attention"──→ Achado Detail (Inteligência módulo pr
 Desempenho ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s)
 E-commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
 Achado Detail ──Recommendation──→ Action Preview (camada) ──confirmar──→ registro   |  Agent · Report · snooze
-Campaign · Product · Achado · Biblioteca ──ação──→ Agent Run (contexto pré-carregado)
+Campaign · Product · Achado · Playbook ──ação──→ Agent Run (contexto pré-carregado)
 Metas ──→ Início (●) · Desempenho / E-commerce (linha de meta) · Inteligência (regras)
-Aprender ──Lesson──→ Biblioteca asset ──→ Agent (aplicar) · Desempenho (verificar)
+Aprender ──Lesson──→ Playbook ──→ Agent (aplicar) · Desempenho (verificar)
+Rotinas ──execução──→ Histórico · notificação · e-mail   |  Rotina com agente ──→ Agent Run (fora desta fase)
 Relatórios ──→ Report View ──→ Perguntar à IA "interprete" · Achado Detail (link)
 Qualquer tela ──[Perguntar à IA]──→ painel contextual ──→ conversa completa
 ```
@@ -172,7 +167,7 @@ Taxonomia inicial proposta (Q5): 1 Copy & Communication · 2 Creative & Landing 
 
 ```
 Shell        src/components/shell/app-shell.tsx      SidebarProvider › AppSidebar + SidebarInset › AppHeader + <Outlet/>
-Sidebar      src/components/shell/app-sidebar.tsx     navy (PD-022) · BrandMark + wordmark (brand-mark.tsx) · itens em nav.ts; footer: Configurações + bloco do usuário (mock users[0], sem menu)
+Sidebar      src/components/shell/app-sidebar.tsx     navy (PD-022) · BrandMark + wordmark (brand-mark.tsx) · grupos em nav.ts (`navGroups`; Inteligência com rótulo, PD-026); footer: Configurações + bloco do usuário (mock users[0], sem menu)
 Header       src/components/shell/app-header.tsx      [SidebarTrigger] [Empresa ▾] [Período ▾] [Comparação ▾] … [Perguntar à IA]; seleções vivem no AskContextProvider (header.*); abaixo de `md` a Comparação sai do header (segue visível nos chips do Perguntar à IA), Perguntar à IA nunca sai
 Perguntar à IA       src/components/shell/ask-panel.tsx       painel não-modal à direita (contextual) + Sheet largo (expanded); conversa em ask-thread.tsx; mock em src/mocks/ask.ts; não é rota
              src/components/shell/ask-context.tsx     contexto da tela (escopo + detalhes) via useAskScreenContext; estado open compartilhado (botões "Perguntar à IA sobre…" nas telas); company/período/comparação selecionados no header (visuais, sem persistência) alimentam os chips do Ask
@@ -189,9 +184,11 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /agents/:agentId                    06.1 Agent Run        features/agents/agent-run-screen.tsx   (implementada; ?campaign= · ?product= pré-preenchem)
 /goals                              07  Metas             features/goals/goals-screen.tsx   (implementada, baixa profundidade)
 /reports                            08  Relatórios           features/reports/reports-screen.tsx   (implementada; Setup/View em Dialog)
-/learn                              09/10 Aprender           features/learn/learn-screen.tsx   (implementada; tabs Cursos · Biblioteca)
+/routines                           13  Rotinas              features/routines/routines-screen.tsx   (implementada; `?nova=1` abre a criação)
+/learn                              09/10 Aprender           features/learn/learn-screen.tsx   (implementada; tabs Formações · Playbooks · `?aba=playbooks`)
+/integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider)
 /onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora da nav; 4 passos)
-/settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; tabs 12.1–12.4 + Billing)
+/settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; tabs 12.2–12.4 + Plano; Conexões → /integrations)
 ```
 
 Sem rota: Perguntar à IA (shell) · Action Preview (camada sobre 04.1) · Campaigns 02.2 (sub-área; rota a definir com o contrato).

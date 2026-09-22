@@ -1,16 +1,41 @@
+import { useSearchParams } from "react-router"
+
 import { useTriage } from "@/app/use-triage"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { HomeDashboard } from "@/features/home/components/home-dashboard"
-import type { HomeData } from "@/features/home/home-data"
+import { DEFAULT_VIEW, HOME_VIEWS, isHomeViewId, type HomeData, type HomeViewId } from "@/features/home/home-data"
 import { changes, kpis, period, summaryFor, toAttentionItem, toOpportunity, trend } from "@/mocks/seed"
 
-const kpiContext = kpis.map((k) => `${k.label} ${k.value} (${k.delta}${k.goal ? ` · ${k.goal.label}` : ""})`)
+const STORAGE_KEY = "home:visao"
 
-// 01 Início — Command Center + Inteligência (screen-contracts.md › 01).
+function lembrada(): HomeViewId {
+  try {
+    const v = localStorage.getItem(STORAGE_KEY)
+    return isHomeViewId(v) ? v : DEFAULT_VIEW
+  } catch {
+    return DEFAULT_VIEW
+  }
+}
+
+// 01 Início — Command Center + Inteligência (screen-contracts.md › 01 · PD-029).
 // Hierarquia: como estou → o que precisa de ação → o que mudou → onde há oportunidade.
-// "Precisa de ação" e "Oportunidades" leem a mesma fila de triagem do Feed: resolver lá some daqui.
+// A visão (E-commerce · Marketing · Vendas · Geração de demanda) troca o hero e os quatro cartões de
+// meta; "Precisa de ação", "Oportunidades" e "O que mudou" são os mesmos em todas — a triagem é uma só.
 export function HomeScreen() {
   const { openItems } = useTriage()
+  const [params, setParams] = useSearchParams()
+  const fromUrl = params.get("visao")
+  const viewId: HomeViewId = isHomeViewId(fromUrl) ? fromUrl : lembrada()
+  const view = HOME_VIEWS.find((v) => v.id === viewId) ?? HOME_VIEWS[0]
+  const setView = (id: HomeViewId) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, id)
+    } catch {
+      /* conveniência por navegador; sem armazenamento a URL basta */
+    }
+    setParams(id === DEFAULT_VIEW ? {} : { visao: id }, { replace: true })
+  }
+
   const actionItems = openItems.filter((i) => i.group === "action")
   // Mais grave primeiro.
   const ordem = { high: 0, medium: 1, info: 2, opportunity: 3 }
@@ -21,8 +46,10 @@ export function HomeScreen() {
     .slice(0, 2)
     .map(toOpportunity)
 
-  useAskScreenContext("Visão geral", [...kpiContext, ...attention.items.map((i) => `Atenção: ${i.title} · ${i.entity}`)])
+  const visiveis = [view.hero.kpi, view.hero.secondary, ...view.cards].map((id) => kpis.find((k) => k.id === id)).filter((k) => k !== undefined)
+  const kpiContext = visiveis.map((k) => `${k.label} ${k.value} (${k.delta}${k.goal ? ` · ${k.goal.label}` : ""})`)
+  useAskScreenContext("Visão geral", [`Visão: ${view.label}`, ...kpiContext, ...attention.items.map((i) => `Atenção: ${i.title} · ${i.entity}`)])
 
-  const d: HomeData = { kpis, attention, opportunities, changes, trend, dataUntil: period.dataUntil, summary: summaryFor(attention.total) }
-  return <HomeDashboard d={d} />
+  const d: HomeData = { view, kpis, attention, opportunities, changes, trend: { points: trend.points }, dataUntil: period.dataUntil, summary: summaryFor(attention.total) }
+  return <HomeDashboard d={d} onViewChange={setView} />
 }
