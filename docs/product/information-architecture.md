@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..029) · todas as rotas implementadas no mockup · 2026-09-22 (PRD v2: Inteligência como grupo, Rotinas, Integrações, Aprender renomeado)
+Status: **navegação decidida** (PD-001..039) · todas as rotas implementadas no mockup · 2026-09-22 (PRD v2: Inteligência como grupo, Rotinas, Integrações, Aprender renomeado)
 
 ## Regra
 
@@ -39,7 +39,8 @@ APP                                                    [ Perguntar à IA ] em to
 │   └── Agent Run
 │
 ├── Aprender                                                                       PD-007 · PD-028
-│   ├── Formações             trilhas · formações · progresso (antes Cursos)
+│   ├── Formações             catálogo em cards · categorias · certificados (antes Cursos)   PD-035
+│   │   └── Formação › Aula   módulos · aulas · player · materiais · anotações
 │   └── Playbooks             modelos · planilhas · checklists (antes Biblioteca)
 │
 ├── Integrações               Mídia + E-commerce · status · último sync · conectar   PD-028
@@ -119,8 +120,8 @@ Achado Detail ──Status ▾ › Registrar decisão…──→ Acompanhamento
 Campaign · Product · Achado · Playbook ──ação──→ Agent Run (contexto pré-carregado)
 Achado Detail ──Agent──→ Agent Run (?achado=) ──"Levar ao achado"──→ Achado Detail (resultado no histórico → decidir)
 Metas ──→ Início (●) · Desempenho / E-commerce (linha de meta) · Inteligência (regras)
-Aprender ──Lesson──→ Playbook ──→ Agent (aplicar) · Desempenho (verificar)
-Rotinas ──execução──→ Histórico ──Abrir──→ leitura entregue (motor do Perguntar à IA) · e-mail   |  Rotina com agente ──→ Agent Run (fora desta fase)
+Aprender ──Formação──→ Aula ──→ Playbook ──→ Agent (aplicar) · Desempenho (verificar)
+Rotinas ──execução──→ Histórico ──Abrir──→ leitura entregue (motor do Perguntar à IA) · 🔔 · e-mail   |  Rotina com agente ──→ Agent Run (fora desta fase)
 Campaign · Product · Achado ──"Relatório"──→ Relatórios (assistente com a entidade de origem: o corpo fala só dela)
 Relatórios ──→ Report View (Precisa de ação = fila viva · Próximas ações = decisões) ──→ Perguntar à IA "interprete" · Achado Detail (link)
 Qualquer tela ──[Perguntar à IA]──→ painel contextual ──→ conversa completa
@@ -192,7 +193,9 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /goals                              07  Metas             features/goals/goals-screen.tsx   (implementada, baixa profundidade)
 /reports                            08  Relatórios           features/reports/reports-screen.tsx   (implementada; Setup/View em Dialog)
 /routines                           13  Rotinas              features/routines/routines-screen.tsx   (implementada; `RoutinesProvider`; `?nova=1` abre a criação; editar · duplicar · excluir)
-/learn                              09/10 Aprender           features/learn/learn-screen.tsx   (implementada; tabs Formações · Playbooks · `?aba=playbooks`)
+/learn                              09/10 Aprender           features/learn/learn-screen.tsx   (implementada; tabs Formações · Playbooks · `?aba=playbooks` · `?categoria=` · `?q=`)
+/learn/:courseId                    09.1 Formação           features/learn/course-detail-screen.tsx   (implementada; mock · PD-035)
+/learn/:courseId/:lessonId          09.2 Aula               features/learn/lesson-screen.tsx   (implementada; player mock · PD-035)
 /integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider)
 /onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora da nav; 4 passos)
 /settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; tabs 12.2–12.4 + Plano; Conexões → /integrations)

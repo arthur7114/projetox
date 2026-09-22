@@ -95,7 +95,7 @@ export function SettingsScreen() {
               <div className="flex max-w-prose flex-col gap-1">
                 <h2 className="text-sm font-semibold tracking-tight">Dados deste protótipo</h2>
                 <p className="text-muted-foreground">
-                  Decisões, metas, relatórios, rotinas, conversas, conexões e notificações lidas ficam guardados neste navegador — recarregar a página não apaga. Restaurar volta ao exemplo da Norte, com dados até 19 Set.
+                  Decisões, metas, relatórios, rotinas, conversas, conexões, notificações lidas e o progresso nas formações ficam guardados neste navegador — recarregar a página não apaga. Restaurar volta ao exemplo da Norte, com dados até 19 Set.
                 </p>
               </div>
               <Button variant="outline" size="sm" onClick={() => setRestaurar(true)}>
@@ -109,7 +109,7 @@ export function SettingsScreen() {
               <DialogHeader>
                 <DialogTitle>Restaurar dados de exemplo?</DialogTitle>
                 <DialogDescription>
-                  Apaga o que foi criado ou alterado neste navegador — decisões, metas, relatórios, rotinas, conversas, conexões e notificações lidas — e volta ao exemplo da Norte. Não dá para desfazer.
+                  Apaga o que foi criado ou alterado neste navegador — decisões, metas, relatórios, rotinas, conversas, conexões, notificações lidas e o progresso nas formações — e volta ao exemplo da Norte. Não dá para desfazer.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>

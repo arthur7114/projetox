@@ -32,7 +32,7 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Ask AI: side panel contextual (contexto pinned) + expanded; threads salvas por company | PRD (copilotos) → PD-002 · PD-012 | fora da nav |
 | Agents: ~5 capacidades, experiência-base | PRD → PD-005 · PD-039 | taxonomia inicial: criativo · página de destino · plano de mídia · texto · rastreamento |
 | Reports: sob demanda · recorrente · web · PDF · link · e-mail · marca do cliente | PRD · PD-007 | |
-| Learn › Academy: catálogo · trilhas · cursos · aulas · materiais · progresso · certificado | PRD · PD-007 · PD-010 | conteúdo fora do escopo |
+| Aprender › Formações: catálogo em cards · categorias · busca · formação · aula (player) · materiais · anotações · progresso · certificado | PRD · PD-007 · PD-028 · PD-035 | conteúdo e vídeo reais fora do escopo (mock) |
 | Learn › Library: catálogo · categorias · busca · filtros · preview · download | PRD · PD-007 · PD-010 | conteúdo fora do escopo |
 | IA externa: API · MCP · tools com permissões | PRD | Settings; sem impacto na nav |
 | Rastreabilidade: fonte · conta · período · métrica em toda análise | PRD | regra transversal |

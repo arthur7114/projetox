@@ -102,14 +102,18 @@ Achado citado · Explorer ("abrir no Explorador")
 Pronto quando: a entrega pode ser aberta e lida. ✓ (U10)
 Entrega "Notificação no aplicativo" acende o 🔔 e leva direto à leitura (`/routines?leitura=` · PD-037).
 
-## J8 — Aprender e aplicar · T11 · PD-007 · PD-028
+## J8 — Aprender e aplicar · T11 · PD-007 · PD-028 · PD-035
 
 ```
-Aprender › Formações (trilha → formação)   ·   Playbooks
- ↓                                              ↓ "Aplicar com Agentes" (?material=)
-Continuar (registra progresso)              Agente com o playbook como contexto → Desempenho (verificar)
+Aprender › Formações (cards por categoria)               Playbooks
+ ↓ Continuar                                               ↓ "Aplicar com Agentes" (?material=)
+Formação (módulos · aulas · próxima aula)                Agente com o playbook como contexto → Desempenho (verificar)
+ ↓
+Aula no player → conclui no fim do vídeo ou "Marcar como concluída" → próxima aula
+ ↓ todas as aulas
+Certificado (visualizar · baixar · copiar link de validação)
 ```
-Aberto: a aula em si não existe nesta fase (U16).
+Pronto quando: a aula existe, o progresso fica ao voltar (PD-036) e a formação termina em certificado. ✓ (U16 · PD-035)
 
 ## Regras transversais
 

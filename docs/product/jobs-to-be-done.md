@@ -25,7 +25,7 @@ A  Agência · multiempresa   secundária · troca de empresa, relatório por cl
 | T8 | **Delegar a vigilância.** Quero que a IA leia os dados numa frequência e me entregue a leitura, para não depender de lembrar de perguntar. | G · D | a entrega abre e diz o que leu, em que fonte e período | Rotinas | ✓ (U10) |
 | T9 | **Definir o que é sucesso.** Quero dizer quais números importam e onde está o limite, para o produto julgar como eu julgaria. | G | meta criada muda Início, faixas e regras na hora | Metas | ✓ |
 | T10 | **Confiar nos dados.** Quero saber se as fontes estão atualizadas, para não decidir sobre número velho. | G · A | fonte fora do ar aparece onde o número aparece — e só lá | Integrações · lacunas nas telas | ✓ (U9) |
-| T11 | **Aprender aplicando.** Quando esbarro num problema que não domino, quero o conteúdo e o modelo certo, para resolver e aprender. | G | do problema ao playbook e ao agente sem sair do contexto | Aprender · Playbooks → Agente | ⚠ aula fora desta fase (U16) |
+| T11 | **Aprender aplicando.** Quando esbarro num problema que não domino, quero o conteúdo e o modelo certo, para resolver e aprender. | G | do problema ao playbook e ao agente sem sair do contexto | Aprender · Playbooks → Agente | ✓ formação → aula → certificado (U16 · PD-035) |
 | T12 | **Gerir vários clientes.** Quero trocar de empresa sem perder contexto, para atender cada cliente. | A | trocar a empresa troca todos os números | seletor Empresa | ✗ uma empresa no seed (U17) |
 
 ## Jobs emocionais e sociais
@@ -47,5 +47,5 @@ T9 T10 ─────────── J4 Primeiro valor         Configuraçã
 T6 ─────────────── J5 Produzir               Achado · Campanha · Produto → Agente → Achado
 T7 ─────────────── J6 Prestar contas         Campanha · Produto · Achado → Relatórios
 T8 ─────────────── J7 Delegar a vigilância   Rotinas → leitura
-T11 ────────────── J8 Aprender e aplicar     Aprender → Playbook → Agente
+T11 ────────────── J8 Aprender e aplicar     Aprender → Formação → Aula · Playbook → Agente
 ```

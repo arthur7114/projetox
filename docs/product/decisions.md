@@ -856,6 +856,31 @@ src/lib/adjust-impact.ts (novo) · mocks/intelligence.ts (`adjust.model` substit
 
 ---
 
+## PD-035 — Formações navegáveis: catálogo em cards → formação → aula (player)
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+/learn                          Formações = catálogo em cards (PRD v2 § 4): busca · categoria · continuar ·
+                                destaque · explorar · concluídas e certificados · progresso por categoria
+/learn/:courseId                09.1 Formação: módulos e aulas · progresso · próxima aula · certificado · playbooks
+/learn/:courseId/:lessonId      09.2 Aula: player (mock) · conteúdo da formação ao lado · sobre · materiais · anotações
+```
+Categorias do PRD v2 (Tráfego Pago · Tráfego Orgânico · Growth · E-commerce · Gestão de CRM) substituem as "trilhas" como agrupamento. Progresso é por aula; a aula conclui ao chegar no fim do vídeo ou por "Marcar como concluída". Certificado libera com todas as aulas: visualizar · baixar · copiar link de validação. Tudo mockado: vídeo simulado por relógio, arquivos como texto, estado em memória da sessão (`LearnProvider`). Recomendação personalizada segue V2.
+> 2026-09-22 — o estado das formações (aulas concluídas · posição no vídeo · anotações · playbooks baixados) passa a ficar guardado no navegador pela PD-036. O resto segue.
+
+Why:
+Decisão do usuário (2026-09-22): "Aprender era pra ser de cursos — cadê os cards, o detalhe do curso, o player". Course e Lesson estavam "fora desta fase" (contrato 09/10) e a aba era uma lista com um botão que só incrementava contador.
+
+Impacts:
+screen-contracts.md (09/10, 09.1, 09.2, inventário) · information-architecture.md (árvore, rotas) · journeys.md (J6) · v1-scope.md (Learn › Formações) · router.tsx · features/learn/* · mocks/learn.ts · app/learn.tsx · DESIGN.md (Course Card · Lesson Player) · PRODUCT.md (no change)
+
+Revisão 2026-09-22 (decisão do usuário, A · B): **trilhas não voltam** — o agrupamento é só por categoria (A). **O player toca um vídeo de verdade** (B) no lugar do relógio simulado: um vídeo de exemplo da marca (18 min, slides, sem áudio, `public/media/aula-exemplo.webm|mp4`, ~0,7–0,9 MB) serve a todas as aulas do mock e cada aula termina na própria duração, para o relógio bater com a lista. Vídeo por aula entra com o conteúdo real. Impacto: screen-contracts.md (09.2) · DESIGN.md (Lesson Player) · lesson-player.tsx · mocks/learn.ts (`SAMPLE_VIDEO`).
+
+---
+
 ## PD-036 — O protótipo guarda a sessão no navegador; "Restaurar dados de exemplo" volta ao seed
 
 Status: Accepted
@@ -865,7 +890,7 @@ Decision:
 ```
 guarda     triagem (status · registros · acompanhamento · decisões) · metas e regras · relatórios, execuções e agendas
            rotinas e execuções · execuções de agentes · integrações · preferências de notificação · notificações lidas
-           conversas do Perguntar à IA · progresso de Aprender
+           conversas do Perguntar à IA · Aprender (aulas concluídas · posição no vídeo · anotações · playbooks baixados)
 não guarda notas de confirmação ("Desfazer"), seleção do header (Período · Comparação), painel aberto
 onde      localStorage deste navegador, prefixo `growthco:v1:` (`src/lib/persist.ts`); sem backend, sem compartilhar
 restaurar Configurações › Espaço de trabalho › "Restaurar dados de exemplo" (confirmação, sem desfazer) → Início com o seed
@@ -876,7 +901,7 @@ Why:
 Q25 A (decisão do usuário, 2026-09-22). Recarregar a página apagava decisões, metas, relatórios, rotinas e conversas sem aviso: numa sessão de validação, um F5 desfazia o teste (usability-review U15). O restaurar existe para a próxima pessoa começar do exemplo limpo.
 
 Impacts:
-`src/lib/persist.ts` (novo) · todos os providers de `src/app` · ask-panel.tsx (conversas) · settings-screen.tsx · open-questions.md (Q25 fechada) · usability-review.md (U15) · screen-contracts.md (05 · 12) · PRODUCT.md · CLAUDE.md · PD-021 (a persistência do protótipo sai de "não decidido"; backend e state global seguem abertos)
+`src/lib/persist.ts` (novo) · todos os providers de `src/app` (inclui app/learn.tsx da PD-035) · ask-panel.tsx (conversas) · settings-screen.tsx · open-questions.md (Q25 fechada) · usability-review.md (U15) · screen-contracts.md (05 · 12) · PRODUCT.md · CLAUDE.md · PD-021 (a persistência do protótipo sai de "não decidido"; backend e state global seguem abertos)
 
 ---
 
