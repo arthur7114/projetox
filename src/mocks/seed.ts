@@ -28,6 +28,7 @@ export type AttentionItem = {
   severity: Severity
   title: string
   entity: string
+  /** Rótulo da fonte ("Meta Ads" · "E-commerce"): a Home marca o item quando a fonte está fora do ar. */
   source: string
   since: string
   evidence: string

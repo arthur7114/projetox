@@ -2,6 +2,7 @@ import { Undo2 } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
+import { useConnections } from "@/app/use-connections"
 import { useTriage } from "@/app/use-triage"
 import { ExplorerControl } from "@/components/domain/explorer-controls"
 import { StatusNote } from "@/components/domain/status-note"
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { DropdownMenuCheckboxItem, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
+import { missingSources, sourcesFromItem } from "@/lib/sources"
 import { cn } from "@/lib/utils"
 import {
   FOLLOW_UP_GROUP,
@@ -23,6 +25,7 @@ import {
   type ItemStatus,
   type ItemType,
 } from "@/mocks/intelligence"
+import { period } from "@/mocks/seed"
 
 // Derivado do seed: oferecer "Data" quando nenhum item é Data é prometer um resultado vazio.
 const DOMAINS: Domain[] = [...new Set(allSeed.map((i) => i.domain))]
@@ -41,12 +44,14 @@ function Row({
   item,
   status,
   followUp,
+  fonteFora,
   onStatus,
   onUndo,
 }: {
   item: IntelligenceItem
   status: ItemStatus
   followUp?: string | null
+  fonteFora?: boolean
   onStatus: (s: ItemStatus) => void
   onUndo?: () => void
 }) {
@@ -76,6 +81,8 @@ function Row({
         </span>
         <span className="text-xs text-muted-foreground">
           {item.entity.name} · {item.source} · {item.since}
+          {/* Fonte fora do ar (PD-030): o achado não é de hoje, é o último que a regra conseguiu ver. */}
+          {fonteFora && <span className="text-destructive"> · fonte desconectada, sem dado novo desde {period.dataUntil}</span>}
         </span>
         <span className="text-sm text-foreground/80">
           <span className="text-muted-foreground">dado: </span>
@@ -103,10 +110,13 @@ function Row({
             </Button>
           )
         )}
+        {/* Afordância visual do mesmo destino do título: fora da ordem de foco e do leitor de tela,
+            que anunciava dois links iguais por linha (critique geral · 2026-09-22). */}
         <Link
           to={`/intelligence/${item.id}`}
-          className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`Abrir ${item.title}`}
+          tabIndex={-1}
+          aria-hidden
+          className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline"
         >
           Investigar
         </Link>
@@ -141,6 +151,7 @@ export function IntelligenceScreen() {
   const [showResolved, setShowResolved] = useState(false)
   // A triagem vive acima das rotas: snooze/resolver sobrevivem ao Feed → Detail → voltar e a Home vê a mesma fila.
   const { statusOf, setStatus, lastChange, undoLast, allItems, openItems, decidedItems, followUpOf } = useTriage()
+  const { connections } = useConnections()
 
   const visible = useMemo(
     () => allItems.filter((i) => domains.includes(i.domain) && types.includes(i.type) && (statusFilter === "all" || statusOf(i.id) === statusFilter || (statusFilter === "open" && statusOf(i.id) === "decided"))),
@@ -241,6 +252,7 @@ export function IntelligenceScreen() {
                     item={item}
                     status={statusOf(item.id)}
                     followUp={followUpOf(item.id)}
+                    fonteFora={missingSources(connections, sourcesFromItem(item.source)).length > 0}
                     onStatus={(s) => setStatus(item, s)}
                     onUndo={statusOf(item.id) !== "open" ? () => setStatus(item, "open") : undefined}
                   />

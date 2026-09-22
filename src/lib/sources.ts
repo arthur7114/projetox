@@ -26,6 +26,12 @@ export const KPI_SOURCES: Record<string, SourceId[]> = {
   cpm: MEDIA,
 }
 
+/** Rótulo de fonte de um achado ("Meta Ads" · "Google Ads" · "E-commerce") → ids (PD-030). */
+export function sourcesFromItem(label: string): SourceId[] {
+  if (label === "E-commerce") return STORE
+  return sourcesFromLabel(label)
+}
+
 /** Rótulo de fonte das metas ("Meta · Google" · "GA4 · Shopify" · "Nuvemshop") → ids. */
 export function sourcesFromLabel(label: string): SourceId[] {
   const l = label.toLowerCase()

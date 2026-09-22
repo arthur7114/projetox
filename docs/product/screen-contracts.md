@@ -82,6 +82,7 @@ canvas Cloud · cartões brancos (sombra + hairline) · 7/12 | 5/12
 - 2026-09-22 — Critique re-run (28/40). **A meta do hero vem de Metas** (mesma conta do Metric Card; `goal` estático saiu de `HOME_VIEWS`): definir uma meta pelo "sem meta · definir" muda o hero e o cartão na hora. Metas passa a aceitar todas as métricas do Início (Pedidos · Leads · Sessões · Ticket médio · Novos clientes · CTR · CPM). Abas de visão em uma linha com rolagem e esmaecimento no celular (quebrar linha afastava o sublinhado da hairline). Bloco secundário do hero alinhado à esquerda no celular.
 - 2026-09-22 — **Estado sem conexão (PD-030)**: cartão de meta e hero cuja fonte está fora do ar viram cartão tracejado "Shopify desconectada · sem dado novo desde 19 Set · Conectar" (o hero navy perde número e gráfico). Mapa KPI → fonte em `src/lib/sources.ts`. **Visão como "Visão ▾" no header foi considerada e recusada**: o header é contexto global de todas as telas (Empresa · Período · Comparação); a visão é local do Início e fica como abas.
 - 2026-09-22 — Critique geral. **Em acompanhamento (PD-031)**: decisões registradas saem de "Precisa de ação" e ganham bloco próprio com "verificar em 26 Set" — antes o alerta sumia da Home e a contagem caía sem nada ter mudado no mundo.
+- 2026-09-22 — **Header que faz efeito (PD-033)**: "sem comparação" esconde todo Δ e a escolha vira o rótulo ao lado do número; período fora do seed mostra a faixa "Sem dado para Ago 01–31" com volta. Achado cuja fonte caiu é marcado em "Precisa de ação" (PD-030 ampliada).
 ---
 
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
@@ -135,6 +136,7 @@ Decision log
 ```
 
 - 2026-09-22 — **Estado sem conexão (PD-030)**: `SourceGap` (Meta Ads · Google Ads) sob o cabeçalho: "X desconectada. Os dados abaixo param em 19 Set e não atualizam até reconectar" + Conectar.
+- 2026-09-22 — `PeriodGap` (PD-033) sob o cabeçalho. Trocar de preset não reclama mais no console: a ordenação é saneada no render quando a métrica sai das colunas (`Column with id 'spend' does not exist`).
 ---
 
 ## SCREEN 02.3 Campaign Detail · PD-003 · PD-015 · PD-016
@@ -240,6 +242,7 @@ Decision log
 ```
 
 - 2026-09-22 — **Estado sem conexão (PD-030)**: `SourceGap` (Shopify · GA4) sob o cabeçalho, mesma faixa do Desempenho.
+- 2026-09-22 — `PeriodGap` (PD-033) e a mesma proteção de ordenação do Desempenho.
 ---
 
 ## SCREEN 03.2 Product Detail · PD-006 · PD-009 · PD-016
@@ -338,6 +341,7 @@ Decision log
 ```
 
 - 2026-09-22 — Critique geral. **Grupo "Em acompanhamento" (PD-031)** no fim do Feed, dentro do filtro padrão; status "Em acompanhamento" na lista de filtros; a linha decidida mostra "decidido · acompanhar até 26 Set" e mantém "Resolver". A barra de confirmação própria (com "ok" em minúscula) some: passa a `StatusNote inline`, o mesmo desenho de Metas · Relatórios · Rotinas · Integrações.
+- 2026-09-22 — Achado cuja fonte está fora do ar diz "fonte desconectada, sem dado novo desde 19 Set" (PD-030 ampliada). "Investigar" sai da ordem de foco: era um segundo link para o mesmo destino do título, anunciado duas vezes por linha.
 ---
 
 ## SCREEN 04.1 Insight Detail · PD-004 · PD-008 · PD-016
@@ -392,6 +396,7 @@ Decision log
 
 - 2026-09-22 — Critique geral. Confirmar o Action Preview registra `decided` com verificação em 26 Set (era `seen`, o mesmo de "Ignorar"); o rótulo de status "Visto" vira "Ignorado"; confirmação passa a `StatusNote inline` (o slot reservado criava 84px de buraco sob o cabeçalho em telas de detalhe).
 - 2026-09-22 — Critique geral. "Incluir em relatório" passa contexto (`reportLink`); "Voltar ao Feed" vira "Voltar aos Achados"; título do Action Preview usa "prévia".
+- 2026-09-22 — Faixa `SourceGap` no topo quando a fonte do achado está desconectada (PD-030 ampliada).
 ---
 
 ## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016

@@ -29,11 +29,20 @@ const NUMERIC: MetricKey[] = ["spend", "conversions", "cpl", "roas"]
 export function CampaignTable({
   rows, metrics, sortBy, totals, dimension, campaignCount,
 }: { rows: PerfRow[]; metrics: MetricKey[]; sortBy: MetricKey; totals: Totals; dimension: Dimension; campaignCount: number }) {
-  const [sorting, setSorting] = useState<SortingState>([{ id: sortBy, desc: metricMeta[sortBy].higherIsBetter || sortBy === "spend" || sortBy === "conversions" }])
+  // Trocar de preset troca as métricas: ordenar por uma que saiu das colunas fazia o TanStack
+  // reclamar no console ("Column with id 'spend' does not exist") e a ordem virava indefinida.
+  const sortColumn = metrics.includes(sortBy) ? sortBy : metrics[0]
+  const [sorting, setSorting] = useState<SortingState>([{ id: sortColumn, desc: metricMeta[sortColumn].higherIsBetter || sortColumn === "spend" || sortColumn === "conversions" }])
   const [expanded, setExpanded] = useState<ExpandedState>({})
   useEffect(() => {
-    setSorting([{ id: sortBy, desc: sortBy !== "cpl" }])
-  }, [sortBy])
+    setSorting([{ id: sortColumn, desc: sortColumn !== "cpl" }])
+  }, [sortColumn])
+  // No render em que as métricas mudam, o estado ainda aponta para a coluna antiga (o efeito roda
+  // depois): sanear aqui evita o erro do TanStack no console e a ordem indefinida.
+  const safeSorting = useMemo<SortingState>(() => {
+    const ok = sorting.filter((s) => s.id === "name" || metrics.includes(s.id as MetricKey))
+    return ok.length ? ok : [{ id: sortColumn, desc: sortColumn !== "cpl" }]
+  }, [sorting, metrics, sortColumn])
 
   const nameHeader = dimension === "platform" ? "Plataforma › Campanha" : "Campanha"
 
@@ -121,7 +130,7 @@ export function CampaignTable({
   const table = useReactTable({
     data: rows,
     columns,
-    state: { sorting, expanded },
+    state: { sorting: safeSorting, expanded },
     onSortingChange: setSorting,
     onExpandedChange: setExpanded,
     getRowId: (r) => r.id,

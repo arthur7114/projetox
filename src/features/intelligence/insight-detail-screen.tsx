@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from "react-router"
 import { useTriage } from "@/app/use-triage"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { Panel } from "@/components/domain/panel"
+import { SourceGap } from "@/components/domain/source-gap"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
@@ -18,6 +19,7 @@ import { agentQuery, type AgentId } from "@/mocks/agents"
 import { campaigns } from "@/mocks/performance"
 import { TYPE_LABEL, findItem, type ItemStatus } from "@/mocks/intelligence"
 import { reportLink } from "@/lib/report-link"
+import { sourcesFromItem } from "@/lib/sources"
 
 const STATUS_LABEL: Record<ItemStatus, string> = { open: "Aberto", decided: "Decidido", seen: "Ignorado", snoozed: "Adiado 7d", resolved: "Resolvido" }
 const NAVY_BTN = "border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
@@ -96,6 +98,9 @@ export function InsightDetailScreen() {
 
       {/* Mesma confirmação de Metas · Relatórios · Rotinas · Integrações (DESIGN.md › Status Note). */}
       <StatusNote inline message={mudou ? `${STATUS_LABEL[lastChange.to]}${lastChange.to === "decided" && followUp ? ` · acompanhar até ${followUp}` : ""}` : null} action={mudou ? { label: "Desfazer", onClick: undoLast } : null} />
+
+      {/* Fonte fora do ar (PD-030): a detecção parou no último dado recebido. */}
+      <SourceGap sources={sourcesFromItem(item.source)} />
 
       <DetectionBlock item={item} />
 

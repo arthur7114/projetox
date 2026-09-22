@@ -7,6 +7,7 @@ import { useConnections } from "@/app/use-connections"
 import { useGoals } from "@/app/use-goals"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { ExplorerSubNav } from "@/components/domain/explorer-controls"
+import { PeriodGap } from "@/components/domain/period-gap"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { Panel } from "@/components/domain/panel"
@@ -16,10 +17,11 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { GoalRing } from "@/features/home/components/goal-ring"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
+import { useAskContext } from "@/components/shell/ask-context"
 import { HOME_VIEWS, type HomeData, type HomeViewId } from "@/features/home/home-data"
 import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
-import { KPI_SOURCES, missingSources } from "@/lib/sources"
+import { KPI_SOURCES, missingSources, sourcesFromItem } from "@/lib/sources"
 import { cn } from "@/lib/utils"
 import { PERIOD_ELAPSED } from "@/mocks/misc"
 import { period, type Kpi } from "@/mocks/seed"
@@ -44,6 +46,8 @@ const STRETCH = "after:absolute after:inset-0 after:rounded-xl after:content-[''
 function MetricCard({ k }: { k: Kpi }) {
   const { goals } = useGoals()
   const { connections } = useConnections()
+  const { header } = useAskContext()
+  const comparando = header.comparison !== "sem comparação"
   const faltam = missingSources(connections, KPI_SOURCES[k.id] ?? [])
   const g = goals.find((x) => x.kpi === k.id && x.current !== null)
   // Mesma conta de Metas: o status vem do alvo no ponto do período, o progresso do alvo cheio.
@@ -79,10 +83,12 @@ function MetricCard({ k }: { k: Kpi }) {
           <div className="flex items-end justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1.5">
               <span className="font-heading text-[28px] leading-none font-semibold tracking-tight tabular-nums @max-xs:text-2xl">{k.value}</span>
-              <span className="flex flex-wrap items-baseline gap-x-2 text-xs">
-                <span className={cn("font-medium tabular-nums", tone[k.deltaTone])}>{k.delta}</span>
-                <span className="text-muted-foreground">vs período anterior</span>
-              </span>
+              {comparando && (
+                <span className="flex flex-wrap items-baseline gap-x-2 text-xs">
+                  <span className={cn("font-medium tabular-nums", tone[k.deltaTone])}>{k.delta}</span>
+                  <span className="text-muted-foreground">{header.comparison}</span>
+                </span>
+              )}
               {status && g && rotulo ? (
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                   <GoalStatusPill status={status} label={rotulo} />
@@ -124,6 +130,9 @@ function MetricCard({ k }: { k: Kpi }) {
  */
 export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: (id: HomeViewId) => void }) {
   const { view } = d
+  // A comparação do header passa a valer: "sem comparação" esconde o Δ em vez de ignorar a escolha.
+  const { header } = useAskContext()
+  const comparando = header.comparison !== "sem comparação"
   const { goals } = useGoals()
   const { connections } = useConnections()
   const hero = d.kpis.find((k) => k.id === view.hero.kpi)!
@@ -174,6 +183,8 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
           </div>
         </header>
 
+        <PeriodGap />
+
         {/* Faixa de estado: a métrica da visão em destaque + quatro metas com anel. */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           {heroFaltam.length > 0 ? (
@@ -213,19 +224,23 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                 <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
                   <div className="flex flex-col gap-2">
                     <span className="font-heading text-4xl leading-none font-semibold tracking-tight tabular-nums">{hero.value}</span>
-                    <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
-                      <span className={cn("font-medium tabular-nums", heroTone[hero.deltaTone])}>{hero.delta}</span>
-                      <span className="text-white/60">vs período anterior</span>
-                    </span>
+                    {comparando && (
+                      <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                        <span className={cn("font-medium tabular-nums", heroTone[hero.deltaTone])}>{hero.delta}</span>
+                        <span className="text-white/60">{header.comparison}</span>
+                      </span>
+                    )}
                   </div>
                   {secundario && (
                     <div className="flex flex-col items-start gap-1 text-left text-sm sm:items-end sm:text-right">
                       <span className="font-medium tabular-nums">
                         {secundario.value} {secundario.label === secundario.label.toUpperCase() ? secundario.label : secundario.label.toLowerCase()}
                       </span>
-                      <span className="text-xs text-white/60">
-                        <span className={cn("tabular-nums", heroTone[secundario.deltaTone])}>{secundario.delta}</span> vs período anterior
-                      </span>
+                      {comparando && (
+                        <span className="text-xs text-white/60">
+                          <span className={cn("tabular-nums", heroTone[secundario.deltaTone])}>{secundario.delta}</span> {header.comparison}
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
@@ -315,6 +330,10 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                           <span className="truncate text-xs text-muted-foreground">
                             {i.entity} · {i.source} · há {i.since} · {i.evidence}
                           </span>
+                          {/* Fonte fora do ar (PD-030): o achado não é de hoje. */}
+                          {missingSources(connections, sourcesFromItem(i.source)).length > 0 && (
+                            <span className="text-xs text-destructive">fonte desconectada · sem dado novo desde {d.dataUntil}</span>
+                          )}
                         </span>
                         <span className="text-xs font-medium text-primary group-hover:underline">Investigar</span>
                       </Link>

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 import { NavLink } from "react-router"
 
 import { ExplorerControl, ExplorerSubNav, ExplorerSubNavPending, ExplorerToolbarShell } from "@/components/domain/explorer-controls"
+import { PeriodGap } from "@/components/domain/period-gap"
 import { SourceGap } from "@/components/domain/source-gap"
 import { SUBNAV_ACTIVE } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -101,6 +102,7 @@ export function CommerceScreen() {
             <ExplorerSubNavPending>Produtos</ExplorerSubNavPending>
           </ExplorerSubNav>
         </div>
+        <PeriodGap />
         <SourceGap sources={["shopify", "ga4"]} />
         <ExplorerToolbarShell
           presetControl={

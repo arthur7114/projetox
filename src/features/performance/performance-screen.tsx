@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 import { NavLink } from "react-router"
 
 import { ExplorerSubNav, ExplorerSubNavPending } from "@/components/domain/explorer-controls"
+import { PeriodGap } from "@/components/domain/period-gap"
 import { SourceGap } from "@/components/domain/source-gap"
 import { SUBNAV_ACTIVE } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -56,6 +57,7 @@ export function PerformanceScreen() {
             <ExplorerSubNavPending>Campanhas</ExplorerSubNavPending>
           </ExplorerSubNav>
         </div>
+        <PeriodGap />
         <SourceGap sources={["meta", "google"]} />
         <ExplorerToolbar state={state} onPreset={onPreset} onChange={onChange} />
       </header>

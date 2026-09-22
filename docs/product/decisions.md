@@ -753,7 +753,9 @@ Início        cartão de meta e hero da visão → cartão tracejado "Shopify d
 Explorers     faixa tracejada sob o cabeçalho (Desempenho: Meta · Google; E-commerce: Shopify · GA4) → "Os dados abaixo param em 19 Set" + Conectar
 Metas         coluna Fonte: "Shopify · desconectada desde 19 Set · conectar"; o atual permanece (é o último recebido)
 ```
-Mapa KPI → fontes em `src/lib/sources.ts`; componente `SourceGap`; nada renderiza com as fontes ativas. Integrações é o único lugar que conecta.
+Mapa KPI → fontes em `src/lib/sources.ts`; componente `SourceGap`; nada renderiza com as fontes ativas.
+
+Ampliação 2026-09-22 (critique geral): vale também para **achados**, não só para KPIs. Item cuja fonte caiu ganha "fonte desconectada, sem dado novo desde 19 Set" na linha do Feed e na Home, e o detalhe do achado abre com a faixa do `SourceGap` — antes o achado seguia sendo lido como de hoje. Integrações é o único lugar que conecta.
 
 Why:
 Q24: Integrações desconectava Shopify e o Início não mudava uma letra — a promessa "as telas apontam a lacuna" (contrato 01 · PD-019) não existia. Opção A escolhida (2026-09-22): o cartão que dependia da fonte é o lugar onde a lacuna precisa aparecer; uma faixa só no topo deixaria o número velho lendo como atual.
@@ -801,6 +803,27 @@ O arquivo do template do Rhea trazia um `keydown` global que trocava o tema na t
 
 Impacts:
 components/theme-provider.tsx · PD-025 (o acorde `g d` volta a funcionar) · DESIGN.md (Navigation · Teclado)
+
+---
+
+## PD-033 — Controle do header ou faz efeito, ou diz por que não
+
+Status: Accepted
+Date: 2026-09-22
+
+Decision:
+```
+Comparação   vale de verdade: "sem comparação" esconde todo Δ; a escolha vira o rótulo ao lado do número
+Período      fora de Set 01–30 → faixa "Sem dado para <período>. Os números abaixo são de Set 01–30" + voltar
+Empresa      uma empresa no protótipo; o seletor permanece porque a plataforma é multiempresa
+```
+Componente `PeriodGap`, irmão do `SourceGap` (PD-030): tracejado, `role="status"`, com o caminho de volta. Nada renderiza no período do seed.
+
+Why:
+Critique geral 2026-09-22: Período e Comparação não mudavam número nenhum — um controle falso mente mais do que um controle ausente. O seed responde por um período só; dizer isso é honesto e mantém visível a mecânica que a plataforma terá.
+
+Impacts:
+components/domain/period-gap.tsx · shell/ask-context.tsx (`PERIODS_WITH_DATA`) · home-dashboard.tsx (Δ e rótulo por comparação) · performance-screen.tsx · commerce-screen.tsx · screen-contracts.md (01 · 02 · 03) · DESIGN.md
 
 ---
 

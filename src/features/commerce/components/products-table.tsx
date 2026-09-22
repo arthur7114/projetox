@@ -32,6 +32,11 @@ export function ProductsTable({
   const visible = useMemo(() => NUM.filter((m) => metrics.includes(m)), [metrics])
   const effectiveSort = visible.includes(sortBy) ? sortBy : (visible[0] ?? "revenue")
   const [sorting, setSorting] = useState<SortingState>([{ id: effectiveSort, desc: true }])
+  // Mesma proteção do Explorer de Desempenho: trocar de preset muda as colunas antes do efeito.
+  const safeSorting = useMemo<SortingState>(() => {
+    const ok = sorting.filter((s) => s.id === "name" || visible.includes(s.id as CommerceMetric))
+    return ok.length ? ok : [{ id: effectiveSort, desc: true }]
+  }, [sorting, visible, effectiveSort])
   const [expanded, setExpanded] = useState<ExpandedState>({})
   useEffect(() => {
     setSorting([{ id: effectiveSort, desc: true }])
@@ -131,7 +136,7 @@ export function ProductsTable({
   const table = useReactTable({
     data: rows,
     columns,
-    state: { sorting, expanded },
+    state: { sorting: safeSorting, expanded },
     onSortingChange: setSorting,
     onExpandedChange: setExpanded,
     getRowId: (r) => r.id,

@@ -9,6 +9,9 @@ export type AskScreenContext = { scope: string; details?: string[] }
 /** Seleções globais do header (Company · Período · Comparação). Visuais, sem persistência. */
 export type HeaderSelection = { company: string; period: string; comparison: string }
 
+/** Períodos que o seed consegue responder (PD-033): fora deles, a tela diz que não há dado. */
+export const PERIODS_WITH_DATA = [period.label]
+
 type Ctx = {
   /** Contexto vivo da tela atual. */
   screen: AskScreenContext
