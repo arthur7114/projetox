@@ -21,6 +21,8 @@ export const commerceMetricMeta: Record<CommerceMetric, { label: string; goal?: 
   sessions: { label: "Sessões", higherIsBetter: true, delta: "+6%", deltaTone: "good", unit: "int" },
 }
 
+export type Funnel = { sessions: number; addToCart: number; checkout: number; orders: number }
+
 export type Product = {
   id: string
   name: string
@@ -38,7 +40,11 @@ export type Product = {
   deltaTone: "good" | "bad" | "neutral"
   /** Distribuição por canal (soma 1). */
   channels: Record<Channel, number>
-  funnel: { sessions: number; addToCart: number; checkout: number; orders: number }
+  funnel: Funnel
+  /** Funil do período anterior, quando a fonte tem histórico por etapa. A detecção (C2 · C5) compara
+   *  com o período anterior; sem esta série o funil só podia comparar com a loja e contradizia o
+   *  achado ("nenhuma etapa abaixo da média" no produto com pagamento −45%). */
+  prevFunnel?: Funnel
   deltas?: Partial<Record<"revenue" | "orders" | "units" | "sessions" | "cvr" | "aov", { delta: string; tone: "good" | "bad" | "neutral" }>>
 }
 
@@ -49,8 +55,12 @@ const p = (id: string, name: string, sku: string, category: Category, price: num
 })
 
 export const products: Product[] = [
-  { ...p("mock-product-z", "Vestido Midi Linho", "VES-MIDI-LIN", "Vestuário", 149, "Ativo", 38_000, 310, 18_000, "-35%", "bad", [0.7, 0.2, 0.1], [0.117, 0.027]), deltas: { revenue: { delta: "-35%", tone: "bad" }, orders: { delta: "-38%", tone: "bad" }, sessions: { delta: "+2%", tone: "neutral" }, cvr: { delta: "-40%", tone: "bad" }, aov: { delta: "+4%", tone: "good" } } },
-  { ...p("mock-product-w", "Bolsa Tote Couro", "ACE-TOTE-COU", "Acessórios", 89, "Ativo", 22_000, 160, 21_000, "+5%", "good", [0.5, 0.1, 0.4], [0.06, 0.012]), deltas: { revenue: { delta: "+5%", tone: "good" }, orders: { delta: "+4%", tone: "good" }, sessions: { delta: "+30%", tone: "good" }, cvr: { delta: "-0,2pp", tone: "bad" }, aov: { delta: "+1%", tone: "neutral" } } },
+  { ...p("mock-product-z", "Vestido Midi Linho", "VES-MIDI-LIN", "Vestuário", 149, "Ativo", 38_000, 310, 18_000, "-35%", "bad", [0.7, 0.2, 0.1], [0.117, 0.027]), deltas: { revenue: { delta: "-35%", tone: "bad" }, orders: { delta: "-38%", tone: "bad" }, sessions: { delta: "+2%", tone: "neutral" }, cvr: { delta: "-40%", tone: "bad" }, aov: { delta: "+4%", tone: "good" } },
+    // Sessões +2% e pedidos −38% (deltas acima); carrinho estável; a passagem carrinho → pagamento cai de 42% para 23% (−45%, a evidência de C2).
+    prevFunnel: { sessions: 17_650, addToCart: 2_065, checkout: 865, orders: 500 } },
+  { ...p("mock-product-w", "Bolsa Tote Couro", "ACE-TOTE-COU", "Acessórios", 89, "Ativo", 22_000, 160, 21_000, "+5%", "good", [0.5, 0.1, 0.4], [0.06, 0.012]), deltas: { revenue: { delta: "+5%", tone: "good" }, orders: { delta: "+4%", tone: "good" }, sessions: { delta: "+30%", tone: "good" }, cvr: { delta: "-0,2pp", tone: "bad" }, aov: { delta: "+1%", tone: "neutral" } },
+    // Sessões +30% e pedidos +4%: o tráfego novo chega e para antes do carrinho (7,5% → 6%), a evidência de C5.
+    prevFunnel: { sessions: 16_150, addToCart: 1_212, checkout: 242, orders: 154 } },
   { ...p("mock-product-k", "Tênis Runner Pro", "CAL-RUN-PRO", "Calçados", 259, "Ativo", 19_000, 140, 6_000, "+18%", "good", [0.8, 0.15, 0.05], [0.14, 0.04]), deltas: { revenue: { delta: "+18%", tone: "good" }, orders: { delta: "+15%", tone: "good" }, sessions: { delta: "+9%", tone: "good" }, cvr: { delta: "+0,3pp", tone: "good" }, aov: { delta: "+2%", tone: "neutral" } } },
   p("mock-product-a", "Camisa Linho Off-white", "VES-CAM-LIN", "Vestuário", 129, "Ativo", 21_000, 150, 3_200, "+11%", "good", [0.75, 0.2, 0.05], [0.16, 0.06]),
   p("mock-product-b", "Calça Wide Leg Alfaiataria", "VES-WIDE-ALF", "Vestuário", 119, "Ativo", 18_000, 120, 2_600, "+7%", "good", [0.7, 0.25, 0.05], [0.15, 0.06]),
@@ -183,3 +193,58 @@ export const storeFunnelRates = (() => {
     orders: sum.checkout ? sum.orders / sum.checkout : 0,
   }
 })()
+
+export type FunnelStepKey = keyof Funnel
+export type FunnelStep = {
+  key: FunnelStepKey
+  label: string
+  value: number
+  /** Etapa sobre a anterior (0–1); `null` no início do funil. */
+  rate: number | null
+  /** Mesma taxa na média da loja. */
+  storeRate: number | null
+  /** Mesma taxa no período anterior, quando há histórico. */
+  prevRate: number | null
+  /** Variação da taxa contra o período anterior, em % (−45 = caiu 45%). */
+  vsPrev: number | null
+  /** Distância da taxa para a média da loja, em % (−17 = 17% abaixo). */
+  vsStore: number | null
+}
+export type FunnelDiagnosis = { steps: FunnelStep[]; weakest: { key: FunnelStepKey; label: string; basis: "anterior" | "loja"; pct: number } | null }
+
+const FUNNEL_LABEL: Record<FunnelStepKey, string> = { sessions: "Sessões", addToCart: "Carrinho", checkout: "Pagamento", orders: "Pedidos" }
+const FUNNEL_KEYS: FunnelStepKey[] = ["sessions", "addToCart", "checkout", "orders"]
+
+/**
+ * Diagnóstico do funil de um produto, uma função só para o detalhe do produto e o Perguntar à IA.
+ * A etapa destacada é a que mais caiu **contra o período anterior** (a comparação que a detecção faz);
+ * sem histórico, a que mais fica abaixo da média da loja. Só chama de queda a partir de 20%.
+ */
+export function funnelDiagnosis(p: Pick<Product, "funnel" | "prevFunnel">): FunnelDiagnosis {
+  const steps: FunnelStep[] = FUNNEL_KEYS.map((key, i) => {
+    const value = p.funnel[key]
+    if (i === 0) return { key, label: FUNNEL_LABEL[key], value, rate: null, storeRate: null, prevRate: null, vsPrev: null, vsStore: null }
+    const before = FUNNEL_KEYS[i - 1]
+    const rate = p.funnel[before] ? value / p.funnel[before] : null
+    const storeRate = storeFunnelRates[key as "addToCart" | "checkout" | "orders"] || null
+    const prevRate = p.prevFunnel && p.prevFunnel[before] ? p.prevFunnel[key] / p.prevFunnel[before] : null
+    return {
+      key,
+      label: FUNNEL_LABEL[key],
+      value,
+      rate,
+      storeRate,
+      prevRate,
+      vsPrev: rate !== null && prevRate ? (rate / prevRate - 1) * 100 : null,
+      vsStore: rate !== null && storeRate ? (rate / storeRate - 1) * 100 : null,
+    }
+  })
+  const pior = (basis: "anterior" | "loja") =>
+    steps
+      .map((s) => ({ key: s.key, label: s.label, basis, pct: (basis === "anterior" ? s.vsPrev : s.vsStore) ?? 0 }))
+      .sort((a, b) => a.pct - b.pct)[0]
+  const vsPrev = p.prevFunnel ? pior("anterior") : null
+  const vsStore = pior("loja")
+  const weakest = vsPrev && vsPrev.pct <= -20 ? vsPrev : vsStore && vsStore.pct <= -20 ? vsStore : null
+  return { steps, weakest }
+}

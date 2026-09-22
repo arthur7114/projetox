@@ -35,7 +35,7 @@ export const DEFAULT_VIEW: HomeViewId = "ecommerce"
 export const isHomeViewId = (v: string | null | undefined): v is HomeViewId => HOME_VIEWS.some((x) => x.id === v)
 
 /** Dados que o painel do Início consome, montados uma vez na tela. */
-export type DecidedItem = { id: string; title: string; entity: string; followUp: string | null; to: string }
+export type DecidedItem = { id: string; title: string; entity: string; followUp: string | null; to: string; /** O que a regra vai reler na data (lib/verification.ts). */ criterion?: string }
 
 export type HomeData = {
   view: HomeView

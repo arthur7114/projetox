@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
-import { STATUS_STEPS, answerFor, suggestionsFor, type Answer, type Message } from "@/mocks/ask"
+import { useAskLive } from "@/app/use-ask-live"
+import { answerFor, statusStepsFor, suggestionsFor, type Answer, type Message } from "@/mocks/ask"
 
 let seq = 0
 const nextId = (p: string) => `${p}-${++seq}`
@@ -25,9 +26,11 @@ export function ContextChips({ ctx, company, period, compact = false }: { ctx: A
   )
 }
 
-function AnswerBlocks({ a, onNavigate }: { a: Answer; onNavigate?: () => void }) {
+/** Resposta no padrão de evidência; também é o corpo da leitura entregue por uma rotina. */
+export function AnswerBlocks({ a, onNavigate }: { a: Answer; onNavigate?: () => void }) {
   return (
     <div className="flex flex-col gap-3" data-slot="answer">
+      {a.note && <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-foreground/80">{a.note}</p>}
       <div className="flex flex-col gap-1.5">
         {a.evidence.dado && <EvidenceLine layer="dado" compact strong>{a.evidence.dado}</EvidenceLine>}
         {a.evidence.interpretacao && <EvidenceLine layer="interpretacao" compact>{a.evidence.interpretacao}</EvidenceLine>}
@@ -74,6 +77,8 @@ export function AskThread({ company, period, messages, onMessages, className, on
   }
   const ctx = pinned ?? screen
   const stale = !sameContext(pinned, screen)
+  // A resposta lê o estado vivo da sessão: um achado decidido ou uma fonte desconectada mudam o que ela diz.
+  const live = useAskLive()
   const [status, setStatus] = useState<string | null>(null)
   const [draft, setDraft] = useState("")
   const bottom = useRef<HTMLDivElement>(null)
@@ -90,11 +95,13 @@ export function AskThread({ company, period, messages, onMessages, className, on
     onMessages(next)
     setDraft("")
     let i = 0
-    setStatus(STATUS_STEPS[0])
+    const steps = statusStepsFor(ctx)
+    const answer = answerFor(ctx, q, period, live)
+    setStatus(steps[0])
     const tick = setInterval(() => {
       i += 1
-      if (i < STATUS_STEPS.length) setStatus(STATUS_STEPS[i])
-      else { clearInterval(tick); setStatus(null); onMessages([...next, { id: nextId("a"), role: "assistant", answer: answerFor(ctx, q, period), at: now }]) }
+      if (i < steps.length) setStatus(steps[i])
+      else { clearInterval(tick); setStatus(null); onMessages([...next, { id: nextId("a"), role: "assistant", answer, at: now }]) }
     }, 350)
   }
 

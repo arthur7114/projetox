@@ -784,10 +784,13 @@ resolved   Resolvido
 ```
 O achado decidido sai da contagem de "Precisa de ação" e do grupo de ação, mas continua na fila: grupo **Em acompanhamento** no fim do Feed (dentro do filtro padrão "Abertos"), bloco **Em acompanhamento** na Home com "verificar em <data>", e a linha do Feed mostra "decidido · acompanhar até 26 Set" em cobalto. Resolver segue disponível; "Ignorar" passa a se chamar "Ignorado" no rótulo de status.
 
+Ampliação 2026-09-22 (análise de usabilidade · `usability-review.md` U4 · U5): **qualquer achado com recomendação** pode ser decidido — Status ▾ › "Registrar decisão…" (texto pré-preenchido com a recomendação), não só os que têm ajuste de orçamento ou pausa. Toda decisão guarda **texto · critério · data**; o critério sai da regra que abriu o achado (`src/lib/verification.ts`: "CPL de 7 dias ≤ R$ 52 (limite da regra) · hoje R$ 58") e aparece no painel **Acompanhamento** do achado (com Resolver agora · Reabrir), no Início e nas Próximas ações do relatório. Na data, a regra relê a janela: dentro do limite o achado se resolve, fora volta para Precisa de ação (Ciclo das regras de detecção, sem mudança). O estado `decided` e as datas não mudam.
+
 Why:
 Critique geral 2026-09-22: a jornada terminava em alívio falso — o usuário registrava a decisão, o alerta sumia do Início e do Feed e nada no mundo tinha mudado. O produto promete "decisão tomada com evidência, com ação registrada"; esconder a decisão registrada é o oposto disso. Cinco rótulos para quatro estados também confundiam ("Visto" para duas coisas diferentes).
 
 Impacts:
+(ampliação) lib/verification.ts · triage `decide`/`decisionOf` · decision-dialog.tsx · insight-detail-screen.tsx · home · report-body.ts · screen-contracts.md (01 · 04.1 · 08) · journeys.md (J2)
 mocks/intelligence.ts (`ItemStatus`) · app/triage.tsx e triage-context.ts (`decidedItems`, `followUpOf`) · intelligence-screen.tsx (grupo, filtro, linha) · insight-detail-screen.tsx (rótulos, ActionPreview) · home-data.ts · home-screen.tsx · home-dashboard.tsx · screen-contracts.md (01 · 04 · 04.1)
 
 ---

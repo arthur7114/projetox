@@ -1,11 +1,11 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 
-import { TriageContext, type TriageChange } from "@/app/triage-context"
+import { FOLLOW_UP_DATE, TriageContext, type Decision, type TriageChange } from "@/app/triage-context"
 import { useGoals } from "@/app/use-goals"
+import { verificationOf } from "@/lib/verification"
 import { items as seed, type IntelligenceItem, type ItemStatus } from "@/mocks/intelligence"
 
-/** Verificação da decisão: 7 dias após o último dia de dado do seed (19 Set). */
-const FOLLOW_UP = "26 Set"
+const FOLLOW_UP = FOLLOW_UP_DATE
 
 // Estado de triagem de Intelligence — ver `triage-context.ts` para o contrato do valor.
 export function TriageProvider({ children }: { children: ReactNode }) {
@@ -51,9 +51,23 @@ export function TriageProvider({ children }: { children: ReactNode }) {
   const decidedItems = useMemo(() => allItems.filter((i) => statuses[i.id] === "decided"), [allItems, statuses])
   const followUpOf = useCallback((id: string) => followUps[id] ?? null, [followUps])
 
+  // Uma decisão tem texto, critério e data. O critério vem da regra que abriu o achado: é ela que
+  // relê o dado na verificação (lib/verification.ts).
+  const [decisions, setDecisions] = useState<Record<string, Decision>>({})
+  const decide = useCallback(
+    (item: IntelligenceItem, text: string) => {
+      const d: Decision = { text, criterion: verificationOf(item), followUp: FOLLOW_UP }
+      setDecisions((m) => ({ ...m, [item.id]: d }))
+      setRecords((m) => ({ ...m, [item.id]: [{ at: "hoje", text: `Decisão registrada: ${text} · verificar em ${d.followUp}: ${d.criterion}` }, ...(m[item.id] ?? [])] }))
+      setStatus(item, "decided")
+    },
+    [setStatus]
+  )
+  const decisionOf = useCallback((id: string) => decisions[id] ?? null, [decisions])
+
   const value = useMemo(
-    () => ({ statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord }),
-    [statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord]
+    () => ({ statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord, decide, decisionOf }),
+    [statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord, decide, decisionOf]
   )
   return <TriageContext.Provider value={value}>{children}</TriageContext.Provider>
 }

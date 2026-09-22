@@ -1,7 +1,8 @@
-import { CalendarClock, Play, Plus } from "lucide-react"
+import { CalendarClock, FileText, Play, Plus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 
+import { useAskLive } from "@/app/use-ask-live"
 import { useRoutines } from "@/app/use-routines"
 import { Panel } from "@/components/domain/panel"
 import { PeriodGap } from "@/components/domain/period-gap"
@@ -9,6 +10,7 @@ import { RowActions } from "@/components/domain/row-actions"
 import { StatusBadge } from "@/components/domain/status-badge"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { AnswerBlocks } from "@/components/shell/ask-thread"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -19,7 +21,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { agents, findAgent, type AgentId } from "@/mocks/agents"
-import { proximaDe, ROUTINE_DELIVERIES, ROUTINE_SCHEDULES, type Routine, type RoutineDelivery } from "@/mocks/routines"
+import { proximaDe, routineReading, ROUTINE_DELIVERIES, ROUTINE_SCHEDULES, type Routine, type RoutineDelivery, type RoutineRun } from "@/mocks/routines"
 
 /** Quem executa sem agente é o Perguntar à IA — o nome que o produto usa (PD-023); o PRD chama de Copiloto. */
 const NONE = "Perguntar à IA (sem agente)"
@@ -57,6 +59,9 @@ export function RoutinesScreen() {
   const [highlight, setHighlight] = useState<string | null>(null)
   const [errors, setErrors] = useState<Errors>({})
   const [draft, setDraft] = useState<Draft>(EMPTY)
+  // Execução aberta: a leitura que a rotina entregou (antes o histórico era uma linha e não abria).
+  const [aberta, setAberta] = useState<RoutineRun | null>(null)
+  const live = useAskLive()
   // Fechar o diálogo devolve o foco a quem o abriu; o Base UI o deixava no <body> (critique 13).
   const returnFocus = useRef<HTMLElement | null>(null)
   const novaRef = useRef<HTMLButtonElement>(null)
@@ -135,7 +140,18 @@ export function RoutinesScreen() {
 
       <PeriodGap />
 
-      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novaRef} />
+      <StatusNote
+        message={lastChange}
+        action={
+          undo
+            ? { label: "Desfazer", onClick: undo }
+            : highlight && runs.find((x) => x.id === highlight)
+              ? { label: "Abrir leitura", icon: <FileText data-icon="inline-start" />, onClick: () => setAberta(runs.find((x) => x.id === highlight) ?? null) }
+              : null
+        }
+        // Só o Desfazer devolve o foco ao "Nova rotina": "Abrir leitura" abre um diálogo, que leva o foco.
+        focusAfterAction={undo ? novaRef : undefined}
+      />
 
       <Card>
         <CardContent>
@@ -176,7 +192,7 @@ export function RoutinesScreen() {
                         variant="ghost"
                         size="xs"
                         onClick={() => {
-                          const id = runNow(r.id)
+                          const id = runNow(r.id, routineReading(r, live))
                           if (id) setHighlight(id)
                         }}
                         aria-label={`${pausada ? "Ativar e executar" : "Executar"} ${r.name} agora`}
@@ -201,23 +217,61 @@ export function RoutinesScreen() {
       </Card>
 
       <Panel flat title={`Histórico · ${runs.length}`} titleId="historico">
-        <p className="mb-3 text-xs text-muted-foreground">O resultado de cada execução fica salvo no espaço de trabalho e chega pela entrega escolhida na rotina.</p>
+        <p className="mb-3 text-xs text-muted-foreground">Cada execução guarda a leitura entregue; abra para ver o que a IA leu, em que fonte e período.</p>
         <ul className="divide-y divide-border/70">
           {runs.map((run) => {
             const r = routines.find((x) => x.id === run.routineId)
+            const nome = r?.name ?? run.routineName ?? "Rotina excluída"
             return (
-              <li key={run.id} className={cn("-mx-2 grid grid-cols-1 gap-1 rounded-lg px-2 py-3 text-sm transition-colors duration-1000 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-6", run.id === highlight && "bg-accent")}>
+              <li key={run.id} className={cn("-mx-2 grid grid-cols-1 gap-1 rounded-lg px-2 py-3 text-sm transition-colors duration-1000 sm:grid-cols-[8rem_minmax(0,1fr)_auto] sm:items-center sm:gap-6", run.id === highlight && "bg-accent")}>
                 <span className="text-xs text-muted-foreground tabular-nums">{run.when}</span>
                 <span className="flex min-w-0 flex-col gap-0.5">
                   {/* O histórico é registro: o nome da rotina fica na execução, não some com a exclusão. */}
-                  <span className="font-medium">{r?.name ?? run.routineName ?? "Rotina excluída"}</span>
-                  <span className="text-xs text-muted-foreground">{run.note}</span>
+                  <span className="font-medium">{nome}</span>
+                  <span className="line-clamp-2 text-xs text-muted-foreground">{run.note}</span>
                 </span>
+                <Button variant="ghost" size="xs" className="justify-self-start sm:justify-self-end" onClick={() => setAberta(run)} aria-label={`Abrir leitura de ${nome}, ${run.when}`}>
+                  <FileText data-icon="inline-start" />
+                  Abrir
+                </Button>
               </li>
             )
           })}
         </ul>
       </Panel>
+
+      <Dialog open={!!aberta} onOpenChange={(v) => { if (!v) setAberta(null) }}>
+        <DialogContent className="sm:max-w-2xl">
+          {aberta && (() => {
+            const r = routines.find((x) => x.id === aberta.routineId)
+            const agente = findAgent(r?.agentId)
+            return (
+              <>
+                <DialogHeader>
+                  <DialogTitle>{r?.name ?? aberta.routineName ?? "Rotina excluída"}</DialogTitle>
+                  <DialogDescription>
+                    {aberta.when} · {r ? `${r.delivery} · ${agente ? `Agente: ${agente.shortName}` : "Perguntar à IA"}` : "rotina excluída"}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="flex max-h-[60vh] flex-col gap-3 overflow-y-auto text-sm" data-slot="routine-reading">
+                  {r && <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">Instrução: {r.prompt}</p>}
+                  {aberta.result ? (
+                    <AnswerBlocks a={aberta.result} onNavigate={() => setAberta(null)} />
+                  ) : (
+                    <>
+                      <p className="text-foreground">{aberta.note}</p>
+                      <p className="text-xs text-muted-foreground">Execução anterior a esta sessão: o protótipo guarda só o resumo entregue, não a leitura completa daquele dia.</p>
+                    </>
+                  )}
+                </div>
+                <DialogFooter>
+                  <Button onClick={() => setAberta(null)}>Fechar</Button>
+                </DialogFooter>
+              </>
+            )
+          })()}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={mode !== null} onOpenChange={(v) => { if (!v) close() }}>
         <DialogContent className="sm:max-w-lg">

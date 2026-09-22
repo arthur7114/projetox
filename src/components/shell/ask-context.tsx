@@ -5,7 +5,11 @@ import { company, period } from "@/mocks/seed"
 
 // Contexto que a tela atual entrega ao Ask AI (PD-012): escopo + detalhes.
 // Company e período vêm do header; a tela só descreve a própria visão.
-export type AskScreenContext = { scope: string; details?: string[] }
+// `entity` diz de quem a tela fala (campanha · produto · achado): a resposta é montada a partir do
+// seed dessa entidade. Antes o Ask lia só o texto dos chips e respondia sobre a Prospecção | Coleção
+// Primavera em qualquer campanha (análise de usabilidade · 2026-09-22).
+export type AskEntity = { kind: "campaign" | "product" | "insight"; id: string }
+export type AskScreenContext = { scope: string; details?: string[]; entity?: AskEntity }
 /** Seleções globais do header (Company · Período · Comparação). Visuais, sem persistência. */
 export type HeaderSelection = { company: string; period: string; comparison: string }
 
@@ -59,12 +63,15 @@ export function useAskContext() {
 }
 
 /** A tela declara o que o Ask AI deve saber sobre ela. `details` é comparado por valor. */
-export function useAskScreenContext(scope: string, details?: string[]) {
+export function useAskScreenContext(scope: string, details?: string[], entity?: AskEntity) {
   const { setScreen } = useAskContext()
   const key = details?.join("\u0000") ?? ""
+  const kind = entity?.kind
+  const id = entity?.id
   useEffect(() => {
-    setScreen({ scope, details: key ? key.split("\u0000") : undefined })
-  }, [scope, key, setScreen])
+    setScreen({ scope, details: key ? key.split("\u0000") : undefined, entity: kind && id ? { kind, id } : undefined })
+  }, [scope, key, kind, id, setScreen])
 }
 
-export const sameContext = (a: AskScreenContext | null, b: AskScreenContext) => !!a && a.scope === b.scope && (a.details ?? []).join("|") === (b.details ?? []).join("|")
+export const sameContext = (a: AskScreenContext | null, b: AskScreenContext) =>
+  !!a && a.scope === b.scope && (a.details ?? []).join("|") === (b.details ?? []).join("|") && a.entity?.id === b.entity?.id

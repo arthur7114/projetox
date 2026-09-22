@@ -1,8 +1,6 @@
 // Seed de Performance (Growth) para Norte · Set 01–30 · vs período anterior.
 // Totais fecham com os KPIs: Spend R$ 42.000 · Conversions 840 · CPL R$ 50 · ROAS 4,3x (revenue R$ 180.600).
 
-import type { Severity } from "@/mocks/intelligence"
-
 export type Platform = "Meta Ads" | "Google Ads"
 export type CampaignStatus = "Ativa" | "Pausada" | "Em aprendizado"
 export type MetricKey = "spend" | "conversions" | "cpl" | "roas"
@@ -15,18 +13,6 @@ export type LevelWithAds = Level & {
   /** Item ativo de Intelligence ligado ao nível (ex.: ad set saturado). */
   attention?: { id: string; label: string }
   ads: Ad[]
-}
-
-export type CampaignInsight = {
-  id: string
-  /** Mesma severidade do item em Intelligence (nunca derivada da posição na lista). */
-  severity: Severity
-  title: string
-  since: string
-  dado: string
-  interpretacao?: string
-  hipotese?: string
-  recomendacao?: string
 }
 
 export type Deltas = Record<MetricKey, { delta: string; tone: "good" | "bad" | "neutral" }>
@@ -45,7 +31,6 @@ export type Campaign = Level & {
   children: LevelWithAds[]
   /** Δ vs período anterior por métrica (quando ausente, usa metricMeta). */
   deltas?: Partial<Deltas>
-  insights?: CampaignInsight[]
   /** Desde quando está Paused / Learning (estado "período limitado" do contrato 02.3). */
   statusSince?: string
   /** Relação com produtos via UTM / landing (PD-019). "insufficient" = sem tracking confiável. */
@@ -115,10 +100,6 @@ export const campaigns: Campaign[] = [
       return sets
     })(),
     deltas: { spend: { delta: "+15%", tone: "neutral" }, conversions: { delta: "-5%", tone: "bad" }, cpl: { delta: "+21%", tone: "bad" }, roas: { delta: "-17%", tone: "bad" } },
-    insights: [
-      { id: "mock-cpl-campaign-x", severity: "high", title: "CPL +21%", since: "7d", dado: "CPM +18% · CTR estável em 1,4%", hipotese: "A saturação do Lookalike 1% (frequência 3,8) pode estar contribuindo." },
-      { id: "mock-budget-campaign-x", severity: "info", title: "Orçamento diário atingido em 6 dos últimos 7", since: "7d", dado: "Gasto médio R$ 498/dia vs orçamento R$ 500", interpretacao: "A campanha está limitada por orçamento nos dias de maior volume." },
-    ],
     tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Vestido Midi Linho" }, { id: "mock-product-w", name: "Bolsa Tote Couro" }] },
   { id: "campaign-y", name: "Busca | Marca e Genérico", platform: "Google Ads", status: "Ativa", objective: "Vendas", dailyBudget: 400, spend: 10_000, conversions: 260, revenue: 51_000, childLabel: "Grupos de anúncios",
     deltas: { spend: { delta: "+6%", tone: "neutral" }, conversions: { delta: "+14%", tone: "good" }, cpl: { delta: "-7%", tone: "good" }, roas: { delta: "+9%", tone: "good" } }, tracking: "insufficient",
@@ -129,7 +110,6 @@ export const campaigns: Campaign[] = [
     children: children("campaign-w", ["Shopping — Bolsa Tote Couro", "Shopping | Catálogo"], 4_000, 70, 23_800, [3, 2]) },
   { id: "campaign-k", name: "Display | Público frio", platform: "Google Ads", status: "Ativa", objective: "Alcance", dailyBudget: 120, tracking: "insufficient", spend: 3_000, conversions: 60, revenue: 10_200,
     attention: { id: "mock-roas-google", label: "ROAS 3,4x abaixo da meta 4,0x" }, childLabel: "Grupos de anúncios",
-    insights: [{ id: "mock-roas-google", severity: "high", title: "ROAS 3,4x abaixo da meta 4,0x", since: "3d", dado: "CVR -0,4pp com cliques estáveis", interpretacao: "Mais cliques sem mais conversões: a queda está depois do clique." }],
     children: children("campaign-k", ["Display Prospecção", "YouTube In-stream"], 3_000, 60, 10_200, [1, 1]) },
   { id: "campaign-v", name: "Advantage+ | Vestido Midi", platform: "Meta Ads", status: "Ativa", objective: "Vendas", dailyBudget: 100, tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Vestido Midi Linho" }], spend: 2_500, conversions: 35, revenue: 11_000, childLabel: "Conjuntos de anúncios",
     children: children("campaign-v", ["Advantage+ Shopping"], 2_500, 35, 11_000, [1]) },

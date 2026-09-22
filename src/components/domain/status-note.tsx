@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
  * `action` é o "Desfazer" do padrão de CRUD (DESIGN.md › Row actions): excluir não pede confirmação,
  * porque a volta está a um clique enquanto a nota estiver na tela.
  */
-export function StatusNote({ message, action, inline, focusAfterAction, className }: { message: string | null | undefined; action?: { label: string; onClick: () => void } | null; inline?: boolean; focusAfterAction?: React.RefObject<HTMLElement | null>; className?: string }) {
+export function StatusNote({ message, action, inline, focusAfterAction, className }: { message: string | null | undefined; action?: { label: string; onClick: () => void; icon?: React.ReactNode } | null; inline?: boolean; focusAfterAction?: React.RefObject<HTMLElement | null>; className?: string }) {
   return (
     // Em lista, o slot fica reservado (min-h-9) mesmo vazio: aparecer e sumir deslocava a página
     // 36–60px e o clique seguinte caía em outra linha (critique 2026-09-22). O texto entra por
@@ -33,7 +33,7 @@ export function StatusNote({ message, action, inline, focusAfterAction, classNam
             requestAnimationFrame(() => focusAfterAction?.current?.focus())
           }}
         >
-          <Undo2 data-icon="inline-start" />
+          {action.icon ?? <Undo2 data-icon="inline-start" />}
           {action.label}
         </Button>
       )}

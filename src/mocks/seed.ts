@@ -39,6 +39,8 @@ export type EvidenceLayer = "dado" | "interpretacao" | "hipotese" | "recomendaca
 
 export type ChangeItem = {
   id: string
+  /** Fontes de que a leitura depende (PD-030): só elas podem marcá-la como leitura de dado velho. */
+  sources: ("meta" | "google" | "ga4" | "shopify" | "nuvemshop")[]
   dado: string
   interpretacao?: string
   hipotese?: string
@@ -147,10 +149,10 @@ export const attention: { total: number; items: AttentionItem[] } = {
 }
 
 export const changes: ChangeItem[] = [
-  { id: "c1", dado: "Receita +12%", interpretacao: "Busca | Marca e Genérico concentrou a maior parte do crescimento.", recomendacao: "Avaliar aumento gradual do orçamento da Busca | Marca e Genérico." },
-  { id: "c2", dado: "CPL +21% na Prospecção | Coleção Primavera", interpretacao: "O CPM subiu 18% com CTR estável: o clique ficou mais caro.", hipotese: "Saturação do público Lookalike 1% (frequência 3,8) pode estar contribuindo." },
-  { id: "c3", dado: "Sessões do e-commerce +6%, CVR +0,1pp", interpretacao: "O crescimento de receita veio principalmente de mais tráfego, com ganho leve de conversão e ticket estável." },
-  { id: "c4", dado: "Investimento em 62% do orçamento previsto no Google Ads", interpretacao: "Ritmo de gasto abaixo do planejado com ROAS acima da meta.", recomendacao: "Verificar limites de orçamento das campanhas do Google." },
+  { id: "c1", sources: ["shopify", "google"], dado: "Receita +12%", interpretacao: "Busca | Marca e Genérico concentrou a maior parte do crescimento.", recomendacao: "Avaliar aumento gradual do orçamento da Busca | Marca e Genérico." },
+  { id: "c2", sources: ["meta"], dado: "CPL +21% na Prospecção | Coleção Primavera", interpretacao: "O CPM subiu 18% com CTR estável: o clique ficou mais caro.", hipotese: "Saturação do público Lookalike 1% (frequência 3,8) pode estar contribuindo." },
+  { id: "c3", sources: ["ga4", "shopify"], dado: "Sessões do e-commerce +6%, CVR +0,1pp", interpretacao: "O crescimento de receita veio principalmente de mais tráfego, com ganho leve de conversão e ticket estável." },
+  { id: "c4", sources: ["google"], dado: "Investimento em 62% do orçamento previsto no Google Ads", interpretacao: "Ritmo de gasto abaixo do planejado com ROAS acima da meta.", recomendacao: "Verificar limites de orçamento das campanhas do Google." },
 ]
 
 export const opportunities: Opportunity[] = openItems.filter((i) => i.group === "opportunity").slice(0, 2).map(toOpportunity)

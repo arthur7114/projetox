@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 
 import { RoutinesContext } from "@/app/routines-context"
-import { proximaDe } from "@/mocks/routines"
+import type { Answer } from "@/mocks/ask"
+import { noteOf, proximaDe } from "@/mocks/routines"
 import { routineRuns as seedRuns, routines as seedRoutines, type Routine, type RoutineRun } from "@/mocks/routines"
 
 // Rotinas e execuções — ver `routines-context.ts` para o contrato do valor.
@@ -56,14 +57,14 @@ export function RoutinesProvider({ children }: { children: ReactNode }) {
 
   // Executar uma rotina pausada a reativa: rodar "por fora" deixava a dúvida "pausei mesmo?" (critique 13).
   const runNow = useCallback(
-    (id: string) => {
+    (id: string, result: Answer) => {
       const r = routines.find((x) => x.id === id)
       if (!r) return null
       const reativa = r.status !== "Ativa"
       const runId = `rr${Date.now()}`
-      setRuns((rr) => [{ id: runId, routineId: id, routineName: r.name, when: "21 Set · agora", note: "Executada manualmente · resultado salvo no espaço de trabalho" }, ...rr])
+      setRuns((rr) => [{ id: runId, routineId: id, routineName: r.name, when: "21 Set · agora", note: noteOf(result), result }, ...rr])
       setRoutines((rs) => rs.map((x) => (x.id === id ? { ...x, lastRun: "21 Set · agora", status: "Ativa", nextRun: reativa ? proximaDe(x.schedule) : x.nextRun } : x)))
-      note(reativa ? `"${r.name}" ativada e executada. Resultado no histórico.` : `"${r.name}" executada. Resultado no histórico.`)
+      note(reativa ? `"${r.name}" ativada e executada. A leitura está no histórico.` : `"${r.name}" executada. A leitura está no histórico.`)
       return runId
     },
     [note, routines]

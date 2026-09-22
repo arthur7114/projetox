@@ -137,7 +137,9 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
   const { connections } = useConnections()
   const hero = d.kpis.find((k) => k.id === view.hero.kpi)!
   const heroFaltam = missingSources(connections, KPI_SOURCES[hero.id] ?? [])
-  const foraDoAr = connections.filter((c) => c.status !== "Ativa" && c.status !== "Sincronizando")
+  // Só as fontes que "O que mudou" lê: a Nuvemshop desconectada abria o bloco com um alerta vermelho
+  // sobre uma loja que nenhuma das leituras usa (análise de usabilidade · 2026-09-22).
+  const foraDoAr = missingSources(connections, [...new Set(d.changes.flatMap((c) => c.sources))])
   const secundario = view.hero.secondary ? d.kpis.find((k) => k.id === view.hero.secondary) : undefined
   const metas = view.cards.map((id) => d.kpis.find((k) => k.id === id)!)
   const last = d.trend.points[d.trend.points.length - 1]
@@ -353,7 +355,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                       <Link to={i.to} className="group flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-xl px-2 py-2.5 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
                         <span className="flex min-w-0 flex-col gap-0.5">
                           <span className="text-sm font-semibold tracking-tight">{i.title}</span>
-                          <span className="text-xs text-muted-foreground">{i.entity} · decisão registrada</span>
+                          <span className="text-xs text-muted-foreground">{i.entity} · {i.criterion ?? "decisão registrada"}</span>
                         </span>
                         <span className="text-xs font-medium text-primary group-hover:underline">{i.followUp ? `verificar em ${i.followUp}` : "verificar"}</span>
                       </Link>

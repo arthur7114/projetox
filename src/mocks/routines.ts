@@ -3,6 +3,8 @@
 // o dado vai até 19 Set.
 
 import type { AgentId } from "@/mocks/agents"
+import { answerFor, seedLive, type Answer, type AskLive } from "@/mocks/ask"
+import { period } from "@/mocks/seed"
 
 export type RoutineDelivery = "E-mail" | "Notificação no aplicativo" | "Salvo no espaço de trabalho"
 export type RoutineStatus = "Ativa" | "Pausada"
@@ -31,12 +33,38 @@ export const routines: Routine[] = [
   { id: "rt4", name: "Alerta de orçamento", prompt: "Avise quando o investimento do mês passar de 90% do orçamento previsto em qualquer plataforma.", schedule: "A cada hora", delivery: "Notificação no aplicativo", status: "Pausada", lastRun: "12 Set · 15:00", nextRun: "—" },
 ]
 
-/** `routineName` guarda o nome no momento da execução: excluir a rotina não reescreve o histórico. */
-export type RoutineRun = { id: string; routineId: string; routineName?: string; when: string; note: string }
+/**
+ * `routineName` guarda o nome no momento da execução: excluir a rotina não reescreve o histórico.
+ * `result` é a leitura entregue (mesmo motor do Perguntar à IA). Execuções anteriores à sessão guardam
+ * só o resumo, porque o protótipo não tem o dado de cada dia passado.
+ */
+export type RoutineRun = { id: string; routineId: string; routineName?: string; when: string; note: string; result?: Answer }
+
+/**
+ * O que a rotina pergunta, em termos que o motor de respostas entende. Uma rotina é uma instrução
+ * que o Perguntar à IA (ou um agente) executa numa frequência (PD-027): a leitura entregue sai do
+ * mesmo motor, com fonte · conta · período, em vez de um texto genérico ("resultado salvo").
+ */
+export function routineQuery(r: Pick<Routine, "prompt">): { scope: string; question: string } {
+  const p = r.prompt.toLowerCase()
+  if (/orçamento|orcamento/.test(p)) return { scope: "Metas", question: "estou no ritmo do orçamento?" }
+  if (/produto|funil|conversão|conversao/.test(p)) return { scope: "E-commerce", question: "onde a conversão caiu?" }
+  if (/campanha|cpl|roas/.test(p)) return { scope: "Desempenho", question: "quais campanhas estão acima da meta de CPL?" }
+  if (/resum|semana|diretoria|receita/.test(p)) return { scope: "Visão geral", question: "resuma" }
+  return { scope: "Visão geral", question: r.prompt }
+}
+
+export function routineReading(r: Pick<Routine, "prompt">, live: AskLive = seedLive): Answer {
+  const { scope, question } = routineQuery(r)
+  return answerFor({ scope }, question, period.label, live)
+}
+
+/** Uma linha do histórico a partir da leitura: a interpretação, que é o "porquê" da entrega. */
+export const noteOf = (a: Answer) => a.evidence.interpretacao ?? a.evidence.dado ?? "Leitura entregue"
 export const routineRuns: RoutineRun[] = [
-  { id: "rr1", routineId: "rt1", when: "21 Set · 07:30", note: "CPL da Prospecção | Coleção Primavera +21%; ROAS geral estável em 4,3x" },
+  { id: "rr1", routineId: "rt1", when: "21 Set · 07:30", note: "CPL da Prospecção | Coleção Primavera +21%; ROAS geral estável em 4,3x", result: routineReading(routines[0]) },
   { id: "rr2", routineId: "rt1", when: "20 Set · 07:30", note: "Sem variação acima de 15%" },
-  { id: "rr3", routineId: "rt3", when: "18 Set · 18:00", note: "Vestido Midi Linho: CVR -40% no pagamento; hipótese: frete acima do esperado" },
+  { id: "rr3", routineId: "rt3", when: "18 Set · 18:00", note: "Vestido Midi Linho: CVR -40% no pagamento; hipótese: frete acima do esperado", result: routineReading(routines[2]) },
   { id: "rr4", routineId: "rt2", when: "14 Set · 08:00", note: "Receita +9% na semana; CPL acima da meta em Precisa de ação" },
   { id: "rr5", routineId: "rt4", when: "12 Set · 15:00", note: "Google Ads em 62% do orçamento: sem alerta" },
 ]

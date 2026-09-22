@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react"
 import { Link, useParams } from "react-router"
 
+import { useTriage } from "@/app/use-triage"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { CampaignActions } from "@/features/performance/components/campaign-actions"
 import { CampaignHeader } from "@/features/performance/components/campaign-header"
@@ -21,15 +22,18 @@ export function CampaignDetailScreen() {
   const [metric, setMetric] = useState<MetricKey>("cpl")
   const totals = useMemo(() => (campaign ? aggregate([campaign]) : undefined), [campaign])
   const points = useMemo(() => (campaign ? dailySeries([campaign]) : []), [campaign])
-  const insights = campaign?.insights ?? []
+  // Achados da campanha vêm da fila de triagem (a mesma do Início e dos Achados), não de um snapshot.
+  const { allItems, statusOf } = useTriage()
+  const insights = allItems.filter((i) => campaign && i.entity.to === `/performance/campaigns/${campaign.id}` && statusOf(i.id) === "open")
   // Δ do período anterior vem da série da campanha; campanhas sem deltas próprios não herdam mais os da conta.
   const deltas = useMemo(() => (campaign ? (deltasFromSeries(points) ?? campaignDeltas(campaign)) : undefined), [campaign, points])
 
   useAskScreenContext(
     "Desempenho",
     campaign
-      ? [`Campanha: ${campaign.name}`, `Plataforma: ${campaign.platform}`, "Métricas: CPL · ROAS · Investimento · Conversões", `${insights.length} achado${insights.length === 1 ? "" : "s"} ativo${insights.length === 1 ? "" : "s"}`]
-      : ["Campanha: não encontrada"]
+      ? [`Campanha: ${campaign.name}`, `Plataforma: ${campaign.platform}`, "Métricas: CPL · ROAS · Investimento · Conversões", `${insights.length} achado${insights.length === 1 ? "" : "s"} aberto${insights.length === 1 ? "" : "s"}`]
+      : ["Campanha: não encontrada"],
+    campaign ? { kind: "campaign", id: campaign.id } : undefined
   )
 
   if (!campaign || !totals) {
@@ -52,7 +56,7 @@ export function CampaignDetailScreen() {
           <ExplorerChart points={points} metric={metric} viz="line" metrics={CHART_METRICS} onMetric={setMetric} periodLabel={period.label} goalLabel="meta da conta" className="h-full" />
         </div>
         <div className="min-w-0 lg:col-span-4">
-          <IntelligenceRail items={insights} />
+          <IntelligenceRail entityTo={`/performance/campaigns/${campaign.id}`} />
         </div>
       </div>
       <LevelsTable campaign={campaign} />

@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, FilePlus2, Sparkles, Waypoints } from "lucid
 import { useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
+import { useTriage } from "@/app/use-triage"
 import { KpiStrip } from "@/components/domain/kpi-strip"
 import { Panel } from "@/components/domain/panel"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
@@ -13,30 +14,10 @@ import { IntelligenceRail } from "@/features/performance/components/intelligence
 import { fmt } from "@/lib/format"
 import { reportLink } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
-import { aggregateProducts, campaignsForProduct, commerceDeltasFromSeries, commerceSeries, findProduct, period, storeCvr, storeFunnelRates, type CommerceMetric } from "@/mocks/commerce"
+import { aggregateProducts, campaignsForProduct, commerceDeltasFromSeries, commerceSeries, findProduct, funnelDiagnosis, period, storeCvr, type CommerceMetric } from "@/mocks/commerce"
 import { agentQuery, agents } from "@/mocks/agents"
-import { items as intel } from "@/mocks/intelligence"
 
 const CHART: CommerceMetric[] = ["sessions", "orders", "cvr", "revenue"]
-
-type Step = { key: "sessions" | "addToCart" | "checkout" | "orders"; label: string; value: number }
-
-// A maior queda bruta é quase sempre a primeira etapa (sessão → carrinho) e não diagnostica nada.
-// A etapa "fora do padrão" é a que mais fica abaixo da taxa média do e-commerce para aquela etapa.
-function weakestStep(steps: Step[]) {
-  let worst: { key: string; gapPct: number } | null = null
-  for (let i = 1; i < steps.length; i++) {
-    const prev = steps[i - 1].value
-    const key = steps[i].key as "addToCart" | "checkout" | "orders"
-    const benchmark = storeFunnelRates[key]
-    if (!prev || !benchmark) continue
-    const rate = steps[i].value / prev
-    const gap = (1 - rate / benchmark) * 100
-    if (!worst || gap > worst.gapPct) worst = { key, gapPct: gap }
-  }
-  // Só chama de queda quando está pelo menos 20% abaixo do e-commerce; senão a tela diz que está no padrão.
-  return worst && worst.gapPct >= 20 ? worst : null
-}
 
 // 03.2 Product Detail (screen-contracts.md › 03.2 · PD-006 · PD-009 · PD-016 · PD-018 · PD-019): venda × tráfego × mídia.
 export function ProductDetailScreen() {
@@ -49,24 +30,20 @@ export function ProductDetailScreen() {
   const days = useMemo(() => (product ? commerceSeries([product]) : []), [product])
   // Δ da série do próprio produto — nunca herdado do Δ de Revenue nem inventado.
   const deltas = useMemo(() => commerceDeltasFromSeries(days), [days])
-  const insights = useMemo(
-    () =>
-      intel
-        .filter((i) => product && i.entity.to === `/commerce/products/${product.id}` && i.status === "open")
-        .map((i) => ({ id: i.id, severity: i.severity, title: i.title, since: i.since, dado: i.evidence.dado, interpretacao: i.evidence.interpretacao, hipotese: i.evidence.hipotese })),
-    [product]
-  )
+  const { allItems, statusOf } = useTriage()
+  const insights = allItems.filter((i) => product && i.entity.to === `/commerce/products/${product.id}` && statusOf(i.id) === "open")
   const promoting = product ? campaignsForProduct(product.id) : []
   useAskScreenContext(
     "E-commerce",
     product
       ? [
           `Produto: ${product.name} · ${product.sku}`,
-          `Store: ${product.store} · GA4`,
+          `Loja: ${product.store} · GA4`,
           `Funil: ${fmt.int(product.funnel.sessions)} → ${fmt.int(product.funnel.addToCart)} → ${fmt.int(product.funnel.checkout)} → ${fmt.int(product.funnel.orders)}`,
-          `${insights.length} insight${insights.length === 1 ? "" : "s"} ativo${insights.length === 1 ? "" : "s"}`,
+          `${insights.length} achado${insights.length === 1 ? "" : "s"} aberto${insights.length === 1 ? "" : "s"}`,
         ]
-      : ["Produto: não encontrado"]
+      : ["Produto: não encontrado"],
+    product ? { kind: "product", id: product.id } : undefined
   )
 
   if (!product || !totals) {
@@ -81,14 +58,12 @@ export function ProductDetailScreen() {
     )
   }
 
-  const f = product.funnel
-  const steps: Step[] = [
-    { key: "sessions", label: "Sessões", value: f.sessions },
-    { key: "addToCart", label: "Carrinho", value: f.addToCart },
-    { key: "checkout", label: "Pagamento", value: f.checkout },
-    { key: "orders", label: "Pedidos", value: f.orders },
-  ]
-  const weakest = weakestStep(steps)
+  // Mesmo diagnóstico do Perguntar à IA: a etapa destacada é a que mais caiu contra o período anterior
+  // (a comparação da detecção); sem histórico, a que mais fica abaixo da loja.
+  const { steps, weakest } = funnelDiagnosis(product)
+  const funnelMeta = weakest
+    ? `cada etapa sobre a anterior · destaque: ${weakest.label} ${fmt.delta(weakest.pct)} ${weakest.basis === "anterior" ? "vs período anterior" : "vs média do e-commerce"}`
+    : `cada etapa sobre a anterior · nenhuma queda ≥ 20%${product.prevFunnel ? " vs período anterior nem" : ""} vs média do e-commerce`
   const cvrVsStore = totals.cvr - storeCvr
 
   return (
@@ -131,29 +106,23 @@ export function ProductDetailScreen() {
           <CommerceChart days={days} metric={metric} metrics={CHART} viz="line" onMetric={setMetric} periodLabel={period.label} showGoal={false} className="h-full" />
         </div>
         <div className="min-w-0 lg:col-span-4">
-          <IntelligenceRail items={insights} emptyLabel="este produto" id="product-intelligence" />
+          <IntelligenceRail entityTo={`/commerce/products/${product.id}`} emptyLabel="este produto" id="product-intelligence" />
         </div>
       </div>
 
-      <Panel
-        title="Funil (GA4)"
-        titleId="funnel"
-        meta={weakest ? "cada etapa sobre a anterior · destaque = abaixo da média do e-commerce" : "cada etapa sobre a anterior · nenhuma abaixo da média do e-commerce"}
-      >
+      <Panel title="Funil (GA4)" titleId="funnel" meta={funnelMeta}>
         <ol className="grid grid-cols-2 gap-4 sm:grid-cols-4" data-slot="funnel">
-          {steps.map((s, i) => {
-            const prev = i > 0 ? steps[i - 1].value : 0
-            const rate = i === 0 ? null : prev ? (s.value / prev) * 100 : null
+          {steps.map((s) => {
             const isWeak = weakest?.key === s.key
-            const benchmark = i === 0 ? null : storeFunnelRates[s.key as "addToCart" | "checkout" | "orders"]
             return (
               <li key={s.key} className={cn("flex flex-col gap-0.5 border-t pt-2", isWeak ? "border-destructive" : "border-border")}>
                 <span className="text-xs text-muted-foreground">{s.label}</span>
                 <span className="text-lg font-semibold tracking-tight tabular-nums">{fmt.int(s.value)}</span>
                 <span className={cn("text-xs tabular-nums", isWeak ? "text-destructive" : "text-muted-foreground")}>
-                  {rate === null ? "início do funil" : fmt.pct(rate, 1)}
-                  {benchmark ? <span className={isWeak ? "" : "text-muted-foreground"}> · e-commerce {fmt.pct(benchmark * 100, 1)}</span> : null}
+                  {s.rate === null ? "início do funil" : fmt.pct(s.rate * 100, 1)}
+                  {s.vsPrev !== null && <span className={cn(isWeak && weakest?.basis === "anterior" ? "font-medium" : "")}> · {fmt.delta(s.vsPrev)} vs anterior</span>}
                 </span>
+                {s.storeRate !== null && <span className="text-xs text-muted-foreground tabular-nums">e-commerce {fmt.pct(s.storeRate * 100, 1)}</span>}
               </li>
             )
           })}
@@ -219,7 +188,7 @@ export function ProductDetailScreen() {
               ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button variant="ghost" size="sm" onClick={() => navigate(reportLink({ name: `${product.name} · ${period.label}`, scope: "E-commerce · semanal", sections: ["KPIs vs meta", "Produtos", "Funil", "Recomendações"] }))}>
+        <Button variant="ghost" size="sm" onClick={() => navigate(reportLink({ name: `${product.name} · ${period.label}`, scope: "E-commerce · semanal", sections: ["Resumo executivo", "KPIs vs meta", "Funil", "Precisa de ação", "Próximas ações"], entity: { kind: "product", id: product.id } }))}>
           <FilePlus2 data-icon="inline-start" />
           Relatório
         </Button>

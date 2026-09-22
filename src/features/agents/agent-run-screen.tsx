@@ -1,8 +1,9 @@
-import { ChevronRight, Download, FilePlus2, Save, Waypoints } from "lucide-react"
+import { ChevronRight, CornerUpLeft, Download, FilePlus2, Save, Waypoints } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { useRuns } from "@/app/use-runs"
+import { useTriage } from "@/app/use-triage"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
@@ -13,6 +14,7 @@ import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import { RUN_STEPS, findAgent, runAgent, type RunOutput } from "@/mocks/agents"
 import { products } from "@/mocks/commerce"
+import { findItem } from "@/mocks/intelligence"
 import { assets, companyContext } from "@/mocks/misc"
 import { campaigns } from "@/mocks/performance"
 import { reportLink } from "@/lib/report-link"
@@ -39,6 +41,10 @@ function AgentRunInner() {
   const entityInput = agent?.inputs.find((i) => i.kind === "entity")
   const entityKey = entityInput?.key ?? ""
   const material = assets.find((a) => a.id === params.get("material"))
+  // Chamado de um achado (PD-018): o agente sabe de onde veio e devolve o resultado ao histórico dele.
+  // Antes o caminho achado → agente terminava no resultado, sem volta para decidir.
+  const origem = findItem(params.get("achado") ?? undefined)
+  const { addRecord } = useTriage()
   const outputRef = useRef<HTMLHeadingElement>(null)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -57,7 +63,7 @@ function AgentRunInner() {
 
   const [values, setValues] = useState<Record<string, string>>(() => ({
     ...(entityKey && initialEntity ? { [entityKey]: initialEntity } : {}),
-    goal: agent?.inputs.find((i) => i.kind === "select")?.options?.[0] ?? "",
+    goal: (origem?.actions.agent?.goal && agent?.inputs.find((i) => i.key === "goal")?.options?.includes(origem.actions.agent.goal) ? origem.actions.agent.goal : undefined) ?? agent?.inputs.find((i) => i.kind === "select")?.options?.[0] ?? "",
     channel: agent?.inputs.find((i) => i.key === "channel")?.options?.[0] ?? "",
     convention: agent?.inputs.find((i) => i.key === "convention")?.options?.[0] ?? "",
   }))
@@ -68,7 +74,7 @@ function AgentRunInner() {
   useAskScreenContext(
     "Agentes",
     agent
-      ? [`Agente: ${agent.name}`, ...(values[entityKey] ? [`${entityInput?.entity === "campaign" ? "Campanha" : "Produto"}: ${values[entityKey]}`] : []), ...(values.goal ? [`Objetivo: ${values.goal}`] : [])]
+      ? [`Agente: ${agent.name}`, ...(values[entityKey] ? [`${entityInput?.entity === "campaign" ? "Campanha" : "Produto"}: ${values[entityKey]}`] : []), ...(values.goal ? [`Objetivo: ${values.goal}`] : []), ...(origem ? [`Origem: ${origem.title}`] : [])]
       : ["Agente: não encontrado"]
   )
 
@@ -134,6 +140,13 @@ function AgentRunInner() {
     URL.revokeObjectURL(url)
   }
 
+  const levarAoAchado = () => {
+    if (!output || !origem) return
+    const proposta = output.sections[output.sections.length - 1]?.items[0]
+    addRecord(origem.id, `Agente ${agent.shortName}${output.entity ? ` (${output.entity})` : ""}: ${output.evidence.interpretacao ?? output.evidence.dado}${proposta ? ` Proposta: ${proposta}` : ""}`)
+    navigate(`/intelligence/${origem.id}`, { state: { anexado: agent.name } })
+  }
+
   const save = () => {
     if (!output) return
     addRun({ agent: agent.id, entity: output.entity ?? agent.shortName, query: selected && entityInput ? `${entityInput.entity}=${entityInput.entity === "campaign" ? campaigns.find((c) => c.name === selected)?.id : products.find((p) => p.name === selected)?.id}` : "", summary: output.sections[0]?.items[0] ?? output.evidence.dado })
@@ -188,6 +201,15 @@ function AgentRunInner() {
                 ))}
               </ul>
             </div>
+            {origem && (
+              <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                Chamado do achado{" "}
+                <Link to={`/intelligence/${origem.id}`} className="rounded-sm font-medium text-foreground underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {origem.title}
+                </Link>
+                . O resultado pode voltar para o histórico dele.
+              </p>
+            )}
             {material && (
               <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
                 Playbook: <span className="font-medium text-foreground">{material.title}</span>
@@ -310,7 +332,13 @@ function AgentRunInner() {
                   </Button>
                 </form>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button size="sm" variant={saved ? "secondary" : "default"} onClick={save} disabled={saved}>
+                  {origem && (
+                    <Button size="sm" onClick={levarAoAchado}>
+                      <CornerUpLeft data-icon="inline-start" />
+                      Levar ao achado
+                    </Button>
+                  )}
+                  <Button size="sm" variant={saved ? "secondary" : origem ? "outline" : "default"} onClick={save} disabled={saved}>
                     <Save data-icon="inline-start" />
                     {saved ? "Salvo" : "Salvar"}
                   </Button>

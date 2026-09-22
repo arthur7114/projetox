@@ -49,7 +49,8 @@ export type IntelligenceItem = {
   recommendation?: { text: string; basis: string }
   actions: {
     investigateTo: string
-    agent?: { label: string; capability: string }
+    /** `goal` = opção de Objetivo que o agente abre selecionada quando chamado deste achado. */
+    agent?: { label: string; capability: string; goal?: string }
     /** `model` alimenta o cálculo do impacto a partir do valor proposto (PD-034 · `lib/adjust-impact.ts`). */
     adjust?: { label: string; kind: "budget" | "pause" | "bid"; current: string; proposed: string; model: AdjustModel }
   }
@@ -69,7 +70,7 @@ export const items: IntelligenceItem[] = [
     detection: { ruleId: "G2", rule: "Métrica de custo acima da meta máxima — CPL acima da meta em ≥ 15% em 7 dias", metric: "CPL", current: "R$ 58", reference: "R$ 48 (7d anteriores) · meta R$ 45", window: "7d vs 7d anteriores", account: "Norte Meta · 1123", series: series(48, 10, 1), threshold: 52, goal: 45 },
     evidence: { dado: "CPM +18% · CTR estável em 1,4% · Conversões -5%", interpretacao: "A alta de CPM coincide com a piora do CPL; como o CTR não mudou, o custo por clique subiu.", hipotese: "O aumento de CPM pode estar contribuindo — saturação do público Lookalike 1% (frequência 3,8)." },
     recommendation: { text: "Revisar o conjunto de anúncios Lookalike 1% (CPL R$ 83): reduzir orçamento ou renovar criativos.", basis: "DADO · CPM +18% com CTR estável; Lookalike 1% concentra o pior CPL" },
-    actions: { investigateTo: "/performance/campaigns/campaign-x", agent: { label: "Agente: Criativo", capability: "creative" }, adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 500/dia", proposed: "R$ 400/dia", model: { currentDaily: 500, cpl: 58 } } },
+    actions: { investigateTo: "/performance/campaigns/campaign-x", agent: { label: "Agente: Criativo", capability: "creative", goal: "Reduzir CPL" }, adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 500/dia", proposed: "R$ 400/dia", model: { currentDaily: 500, cpl: 58 } } },
     history: [{ at: "12 Set", text: "Detectado (G2)" }, { at: "05 Set", text: "Ocorrência anterior resolvida automaticamente" }], occurrences30d: 2,
   },
   {
@@ -80,7 +81,7 @@ export const items: IntelligenceItem[] = [
     detection: { ruleId: "G1", rule: "Métrica de resultado abaixo da meta — ROAS abaixo da meta com gap ≥ 10%", metric: "ROAS", current: "3,4x", reference: "meta 4,0x · 3,9x (7d anteriores)", window: "7d vs 7d anteriores", account: "Norte Google · 884-221", series: series(3.9, -0.5, 2), threshold: 3.6, goal: 4.0 },
     evidence: { dado: "CVR -0,4pp · cliques +2% · CPC estável", interpretacao: "Mais cliques sem mais conversões: a queda está depois do clique.", hipotese: "A página de destino de Display/YouTube pode não estar convertendo o tráfego frio." },
     recommendation: { text: "Analisar a página de destino da Display | Público frio e testar um público de remarketing antes de cortar orçamento.", basis: "DADO · cliques estáveis e CVR em queda" },
-    actions: { investigateTo: "/performance/campaigns/campaign-k", agent: { label: "Agente: Página de destino", capability: "landing" }, adjust: { label: "Pausar campanha", kind: "pause", current: "Ativa · R$ 120/dia", proposed: "Pausada", model: { currentDaily: 120, conversionsPerWeek: 60 } } },
+    actions: { investigateTo: "/performance/campaigns/campaign-k", agent: { label: "Agente: Página de destino", capability: "landing", goal: "Alinhar promessa do anúncio" }, adjust: { label: "Pausar campanha", kind: "pause", current: "Ativa · R$ 120/dia", proposed: "Pausada", model: { currentDaily: 120, conversionsPerWeek: 60 } } },
     history: [{ at: "16 Set", text: "Detectado (G1)" }], occurrences30d: 1,
   },
   {
@@ -91,7 +92,7 @@ export const items: IntelligenceItem[] = [
     detection: { ruleId: "C2", rule: "Queda de CVR com tráfego estável — CVR cai ≥ 25% com sessões dentro de ±10%", metric: "CVR", current: "1,7%", reference: "2,8% (7d anteriores)", window: "7d vs 7d anteriores", account: "Norte Shopify · loja principal", series: series(2.8, -1.1, 3), threshold: 2.1 },
     evidence: { dado: "Sessões 18k (=) · Carrinho 11,7% (=) · Pagamento 2,7% (-45%)", interpretacao: "O funil cai na etapa de pagamento, não na página do produto.", hipotese: "Uma fricção na finalização (frete, meio de pagamento ou erro) pode estar afastando compradores." },
     recommendation: { text: "Verificar a finalização de compra do Vestido Midi Linho (frete e meios de pagamento) e comparar com produtos sem queda.", basis: "DADO · queda concentrada entre Pagamento e Pedidos" },
-    actions: { investigateTo: "/commerce/products/mock-product-z", agent: { label: "Agente: Página de destino", capability: "landing" } },
+    actions: { investigateTo: "/commerce/products/mock-product-z", agent: { label: "Agente: Página de destino", capability: "landing", goal: "Reduzir abandono no pagamento" } },
     history: [{ at: "14 Set", text: "Detectado (C2)" }], occurrences30d: 1,
   },
   {
@@ -119,8 +120,8 @@ export const items: IntelligenceItem[] = [
     summary: "CVR média do e-commerce 2,1%",
     detection: { ruleId: "C5", rule: "Muito tráfego, pouca conversão — sessões ≥ 2× a mediana e CVR ≤ 50% da média", metric: "CVR", current: "0,8%", reference: "média da loja 2,1%", window: "7d", account: "Norte Shopify · loja principal", series: series(0.9, -0.1, 6), threshold: 1.05 },
     evidence: { dado: "Sessões 21k (+30%) · CVR 0,8% · Carrinho 6%", interpretacao: "Muito tráfego chega e pouco avança para o carrinho.", hipotese: "A página do produto (preço, prova social ou fotos) pode estar abaixo da expectativa criada pelo anúncio." },
-    recommendation: { text: "Testar a landing do Bolsa Tote Couro com o Agent Landing Page antes de escalar mídia.", basis: "DADO · tráfego alto com Carrinho baixo" },
-    actions: { investigateTo: "/commerce/products/mock-product-w", agent: { label: "Agente: Página de destino", capability: "landing" } },
+    recommendation: { text: "Revisar a página de destino da Bolsa Tote Couro com o agente de Página de destino antes de escalar a mídia.", basis: "DADO · tráfego alto com Carrinho baixo" },
+    actions: { investigateTo: "/commerce/products/mock-product-w", agent: { label: "Agente: Página de destino", capability: "landing", goal: "Aumentar CVR" } },
     history: [{ at: "15 Set", text: "Detectado (C5)" }], occurrences30d: 1,
   },
   {
@@ -153,3 +154,6 @@ export const FOLLOW_UP_GROUP = "follow-up" as const
 
 export const GROUP_LABEL: Record<Group, string> = { action: "Precisa de ação", know: "Para saber", opportunity: "Oportunidades" }
 export const TYPE_LABEL: Record<ItemType, string> = { alert: "alerta", insight: "achado", opportunity: "oportunidade" }
+
+/** Plataforma em que a mudança teria de ser feita: achados de e-commerce vêm da loja (Shopify). */
+export const platformOf = (source: string) => (source === "E-commerce" ? "Shopify" : source)

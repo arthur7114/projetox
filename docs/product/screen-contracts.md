@@ -84,6 +84,7 @@ canvas Cloud · cartões brancos (sombra + hairline) · 7/12 | 5/12
 - 2026-09-22 — Critique geral. **Em acompanhamento (PD-031)**: decisões registradas saem de "Precisa de ação" e ganham bloco próprio com "verificar em 26 Set" — antes o alerta sumia da Home e a contagem caía sem nada ter mudado no mundo.
 - 2026-09-22 — **Header que faz efeito (PD-033)**: "sem comparação" esconde todo Δ e a escolha vira o rótulo ao lado do número; período fora do seed mostra a faixa "Sem dado para Ago 01–31" com volta. Achado cuja fonte caiu é marcado em "Precisa de ação" (PD-030 ampliada).
 - 2026-09-22 — Critique 2ª rodada. **Frase executiva e "O que mudou" sujeitos à lacuna de fonte (PD-030)**: com Shopify fora, a frase diz o que está sem dado em vez de afirmar "Receita cresce", e a leitura da IA leva a data do último dado.
+- 2026-09-22 — Análise de usabilidade (`usability-review.md` U5 · U9). **"O que mudou" só aponta as fontes que as leituras usam** (cada mudança declara as suas): a Nuvemshop desconectada abria o bloco com alerta vermelho sem nenhuma leitura depender dela. **Em acompanhamento mostra o critério** da decisão ("CPL de 7 dias ≤ R$ 52 (limite da regra) · hoje R$ 58") ao lado de "verificar em 26 Set".
 ---
 
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
@@ -195,6 +196,7 @@ Decision log
 ```
 
 - 2026-09-22 — Critique geral. "Relatório" passa contexto (`reportLink`): o wizard abre com nome "<campanha> · Set 01–30", escopo Mídia e as seções da origem — antes caía na lista vazia. O "⋯" com dois itens desabilitados sai: vira uma linha dizendo que ajustar orçamento e pausar chegam com as ações conectadas.
+- 2026-09-22 — Análise de usabilidade (U7 · U13). **Rail de Inteligência lê a fila de triagem**: a severidade é a do achado (o rail dizia "alta" para o CPL que o Início e os Achados chamam de "média") e decidido/adiado aparecem como tal ("decidido · verificar em 26 Set"); resolvido e ignorado saem. O `insights` próprio do seed de Desempenho foi removido. **"Relatório" leva a campanha**: o relatório criado fala só dela (KPIs, conjuntos/grupos, fila, próximas ações). Perguntar à IA recebe a campanha como entidade (contrato 05).
 ---
 
 ## SCREEN 03 Commerce · PD-006 · PD-009
@@ -294,6 +296,7 @@ Decision log
 ```
 
 - 2026-09-22 — Critique geral. "Relatório" passa contexto (`reportLink`): nome do produto, escopo E-commerce, seções KPIs · Produtos · Funil · Recomendações.
+- 2026-09-22 — Análise de usabilidade (U8 · U7 · U13). **O funil compara com o período anterior**, a comparação que a detecção faz: cada etapa mostra a taxa, o Δ vs anterior e a média do e-commerce; o destaque é a maior queda vs anterior (≥ 20%), e só sem histórico cai para a média da loja. Antes o Vestido Midi Linho (achado ALTA, pagamento −45%) exibia "nenhuma abaixo da média do e-commerce". Diagnóstico único em `funnelDiagnosis` (mocks/commerce), usado também pelo Perguntar à IA, pelo agente de página de destino e pelo relatório. Rail lê a fila de triagem. "Relatório" leva o produto (corpo só dele).
 ---
 
 ## SCREEN 04 Intelligence Feed · PD-004 · PD-008 · PD-026 (no menu: Inteligência › Achados)
@@ -402,6 +405,7 @@ Decision log
 - 2026-09-22 — Critique geral. "Incluir em relatório" passa contexto (`reportLink`); "Voltar ao Feed" vira "Voltar aos Achados"; título do Action Preview usa "prévia".
 - 2026-09-22 — Faixa `SourceGap` no topo quando a fonte do achado está desconectada (PD-030 ampliada).
 - 2026-09-22 — **Prévia que calcula (PD-034)**: o impacto sai do valor digitado, separado em "Investimento" (aritmética) e "Efeito estimado" (projeção com faixa); R$ 500 → R$ 350 passa a dizer "−R$ 1.050 por semana · CPL estimado R$ 47–51". Entrada inválida mostra "—" e o botão valida no clique com foco no campo, em vez de só desabilitar.
+- 2026-09-22 — Análise de usabilidade (U4 · U5 · U6 · PD-031 ampliada). **Registrar decisão em qualquer achado com recomendação**: primeiro item do menu "Status ▾", diálogo com o texto pré-preenchido pela recomendação e o critério de verificação; antes o achado de maior severidade (sem ajuste) não tinha como chegar a "decidido". **Painel Acompanhamento** quando decidido: decisão · critério (da regra: "CPL de 7 dias ≤ R$ 52 (limite da regra) · hoje R$ 58") · o que acontece na data · Resolver agora · Reabrir. **Agente com origem**: a ação do agente leva `?achado=`; na volta ("Levar ao achado") o resultado entra no histórico e a tela sugere registrar a decisão. A frase de honestidade nomeia a plataforma (Shopify), não o domínio ("E-commerce"). "Incluir em relatório" leva a entidade.
 ---
 
 ## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016
@@ -498,7 +502,7 @@ Decision log
 - 2026-09-19 — Chips Company e Período refletem a seleção viva do header (não fazem parte do contexto pinned da tela). Mudar período no header atualiza o chip; só o contexto da tela exige [Atualizar contexto].
 - 2026-09-19 — Implementada (mockup). Contextual = painel fixo **não-modal** à direita (360px; a tela recebe padding e continua clicável) — não é Sheet, para honrar "tela atrás visível e clicável". Expanded = Sheet modal largo (~1100px) com lista de threads salvas por company à esquerda e a mesma conversa à direita; Collapse volta ao painel. Contexto **pinned** na abertura; navegar com o painel aberto mostra banner "Tela atual: … → Atualizar contexto · Nova conversa". Respostas roteirizadas por escopo (`src/mocks/ask.ts`) no padrão de evidência, com KPIs · tabela · ações · "abrir no Explorer" · fontes; status operacional em 4 passos antes da resposta. Botão Ask AI no header alterna o painel (estado pressionado).
 - 2026-09-21 — Critique Impeccable (16/40) → correções: (a) **o contexto fixado passa a ser verdade**: a linha de fontes da resposta deriva do período vivo do header (chip e resposta se contradiziam: chip "Ago 01–31", resposta "Set 01–19"); (b) **"Atualizar contexto" deixa rastro** — em vez de renomear o passado, insere um turno de sistema ("Contexto atualizado: X → Y. As respostas acima seguem valendo para o contexto anterior"); retomar uma conversa salva passa a fixar o contexto guardado nela; (c) **resposta honesta fora do domínio**: pergunta sem métrica das fontes conectadas devolve "não encontrei esse dado nas fontes conectadas desta company" + caminho para Settings › Connections, em vez de uma resposta pronta com números confiantes; (d) a conversa é `role="log" aria-live="polite"` e o foco volta ao campo depois de enviar (a resposta nunca era anunciada); (e) abrir move o foco para dentro do painel, Esc fecha e fechar devolve o foco ao botão que abriu; (f) rótulos em pt-BR ("Contexto fixado" · "Expandir" · "Recolher" · "Fechar Ask AI"); turnos separados por linha e com hora; painel `w-full max-w-[360px]` com espaço reservado a partir de `lg` (a 1024 ele cobria 47% do conteúdo e a 390, 92%); Esc fecha com o foco em qualquer lugar; retomar conversa salva fixa o contexto guardado nela (`pinContext`, porque `setScreen` + `repin` fixava o contexto antigo); "Expandir conversa" desfaz a colisão de nome com o "Expandir Campanha X" das tabelas; lista de conversas do expanded some abaixo de `sm`.
-
+- 2026-09-22 — Análise de usabilidade (U1 · U2 · U3). **A resposta é da entidade em contexto**: a tela declara `entity` (campanha · produto · achado) e `answerFor` monta dado, interpretação, hipótese, recomendação, tabela e ações a partir do seed dela e do estado vivo (fila de triagem · metas · integrações). Antes eram roteiros fixos: Bolsa Tote Couro recebia o funil do Vestido Midi Linho; "por que o CPL subiu?" na Busca | Marca e Genérico (CPL −7%) respondia com o Lookalike 1% da Meta; todo achado recebia a regra G2. **Premissa falsa é corrigida** numa nota acima da evidência ("O CPL da Busca | Marca e Genérico não subiu: caiu 7%"); período fora do seed também vira nota (PD-033). **Sugestões pela entidade** ("qual grupo de anúncios está pior?" no Google, "comparar com <campanha de melhor CPL>"). Visões sem entidade respeitam o filtro de plataforma/categoria do Explorador. **Conversas novas entram na lista** do expandido (a primeira pergunta cria a conversa). Ações com contexto (agente com entidade e achado; "Ver integrações" em vez de Configurações); fonte = plataforma · conta · janela (saiu "detection-rules.md"); status operacional nomeia a fonte consultada.
 
 ---
 
@@ -545,6 +549,7 @@ Decision log
 - 2026-09-21 — **Linguagem de painel (PD-024)**: Dados de entrada e Resultado em dois cartões lado a lado (4/12 · 8/12 acima de `@4xl`); o vazio do resultado é uma área tracejada dentro do cartão.
 
 - 2026-09-22 — Critique geral. "Relatório" passa contexto; "Voltar ao Hub" vira "Voltar aos Agentes"; "Exportar .md" vira "Exportar texto".
+- 2026-09-22 — Análise de usabilidade (U6 · U19). **Execução chamada de um achado** (`?achado=`): nota "Chamado do achado <título>", objetivo pré-selecionado pelo achado (ex.: "Reduzir abandono no pagamento" para o Vestido) e, no resultado, **"Levar ao achado"** como primária — grava o resultado no histórico do achado e volta para ele. Página de destino usa o diagnóstico do funil: fala da etapa que de fato perde (na Bolsa Tote Couro, antes do carrinho), não sempre "carrinho → pagamento".
 ---
 
 ## SCREEN 07 Goals · PRD · PD-020
@@ -602,6 +607,7 @@ Decision log
 - 2026-09-22 — **CRUD (DESIGN.md › Row actions)**: "⋯" por linha com Editar · Duplicar · Excluir; editar e duplicar reabrem os 3 passos preenchidos ("Editar relatório · passo 1 de 3" · Salvar; cópia nasce "Nome (cópia)"); excluir é imediato com "Desfazer" por 8 s; `StatusNote` visível no lugar do `sr-only`; foco volta ao "⋯" ou ao "Novo relatório".
 - 2026-09-22 — Critique geral. O wizard aceita contexto pela URL (`?nome=&escopo=&secoes=`) vindo de campanha, produto, achado ou execução de agente; excluir devolve o foco ao "Novo relatório"; "No app" vira "No aplicativo".
 - 2026-09-22 — Critique 2ª rodada. `PeriodGap` montado; "Desfazer" devolve o foco ao "Novo relatório".
+- 2026-09-22 — Análise de usabilidade (U12 · U13). **"Precisa de ação" = fila viva** do domínio do relatório (antes: as 3 piores campanhas por CPL); **"Próximas ações" = decisões em acompanhamento** com critério e data (antes: texto fixo); o Resumo cita o item de ação aberto ou, se já decidido, a decisão. **Relatório com entidade de origem** (`?entidade=campaign:…` · `product:…`): o passo 1 mostra "Sobre: Campanha · <nome>" com "usar a empresa toda", a lista e a visualização dizem a entidade, e o corpo fala só dela.
 ---
 
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-028 (Aprender: Formações · Playbooks)
@@ -700,6 +706,7 @@ Decision log
 - 2026-09-22 — Critique 13. **Fechar o gesto**: rótulos ÚLTIMA / PRÓXIMA sempre visíveis (em desktop as datas ficavam lado a lado sem cabeçalho); confirmação visível por 4 s (`StatusNote`, o mesmo texto do `aria-live`) e linha nova do Histórico destacada em Cobalt Mist; "pausada" no lugar de "—". **Foco devolvido** ao botão "Nova rotina" ao fechar o diálogo (Esc, Cancelar, criar). **Formulário fala**: botão sempre habilitado, validação no submit com mensagem por campo (`aria-invalid` + `aria-describedby`) e foco no primeiro erro; estado vazio com "Criar a primeira"; executar uma rotina pausada a reativa ("Ativar e executar"). "Copiloto" sai: quem executa sem agente é o Perguntar à IA (PD-023). Badge de estado só quando pausada (o switch já diz "ativa"). Descrição do diálogo diz que relatório agendado fica em Relatórios.
 - 2026-09-22 — Critique re-run. **Estado no `RoutinesProvider`** (sobrevive à navegação) e **CRUD**: "⋯" com Editar · Duplicar · Excluir; o diálogo serve a criar, editar ("Salvar", "Próxima execução") e duplicar ("Nome (cópia)"); excluir com "Desfazer" por 8 s; foco volta ao "⋯". `StatusNote` com slot reservado (a nota deslocava a lista 60px sob o cursor). Rótulo do formulário em 7rem ("Quem executa" quebrava). Secondary actions do contrato: editar · duplicar · excluir.
 - 2026-09-22 — Critique 2ª rodada. `PeriodGap` montado; "Desfazer" devolve o foco; o histórico guarda o nome da rotina na execução (excluir deixava de dizer o que rodou); "próxima" ignora horário já passado; "no app" vira "no aplicativo".
+- 2026-09-22 — Análise de usabilidade (U10). **A leitura entregue abre**: cada linha do Histórico tem "Abrir" → diálogo com instrução, entrega, quem executou e a leitura no padrão de evidência (mesmo motor do Perguntar à IA, `routineReading`). "Executar agora" gera a leitura com o estado vivo e a nota oferece "Abrir leitura"; a linha do histórico passa a ser a interpretação da leitura. Execuções anteriores à sessão dizem que o protótipo guarda só o resumo. Entrega "Notificação no aplicativo" sem lugar no aplicativo → Q26.
 ---
 
 ## SCREEN 14 Integrações · PRD v2 · PD-006 · PD-019 · PD-028

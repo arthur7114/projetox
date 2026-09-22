@@ -34,7 +34,9 @@ PRD nunca sobrescreve decisão. Conflito → `decisions.md` › Conflitos, e seg
 | `product-thesis.md` | por quê, para quem, o que é | tese, ICP, princípios |
 | `v1-scope.md` | IN / OUT / LATER / UNCERTAIN | escopo |
 | `information-architecture.md` | navegação, módulos, hierarquia, relações | navegação ou módulo |
-| `journeys.md` | jornadas essenciais | etapa ou jornada |
+| `jobs-to-be-done.md` | para quem, que trabalho, quando está pronto | persona, job ou critério de pronto |
+| `journeys.md` | jornadas essenciais, por job, com os pontos de quebra | etapa ou jornada |
+| `usability-review.md` | onde cada jornada quebra hoje, por gravidade, e o que foi feito | nova rodada de análise de usabilidade |
 | `screen-contracts.md` | contrato por tela + Decision log local | tela criada / removida / responsabilidade / decisão de tela |
 | `decisions.md` | PD-NNN estruturais + conflitos com o PRD | decisão de produto (módulo, nav, padrão, escopo, regra) |
 | `detection-rules.md` | regras determinísticas que alimentam Intelligence | regra entra, sai ou muda |

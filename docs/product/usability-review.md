@@ -1,0 +1,82 @@
+# Análise de usabilidade
+
+Rodada: 2026-09-22 · protótipo navegável (seed Norte, dados até 19 Set).
+Pergunta da rodada: **cada job (`jobs-to-be-done.md`) termina, com números em que dá para confiar, mesmo sendo mock?**
+As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas tela a tela. Esta rodada olha a **jornada inteira** e a **coerência do dado entre telas**.
+
+## Método
+
+```
+1 percorrer cada jornada (journeys.md) no navegador, 1440 e 390px, como G (gestor) · D (diretoria) · A (agência)
+2 em cada passo: o que a pessoa quer, o que a tela oferece, onde o caminho acaba ou mente
+3 cruzar o mesmo número em telas diferentes (Início × Achado × Produto × Perguntar à IA × Relatório)
+4 gravidade:  P0 quebra confiança ou o job · P1 o job termina com esforço ou beco · P2 realismo · P3 detalhe
+```
+
+## Placar por jornada
+
+| Jornada | Job | Antes | Agora | O que mudou |
+|---|---|---|---|---|
+| J1 Rotina da manhã | T1 | ✓ | ✓ | "O que mudou" deixou de abrir com falso alarme (U9) |
+| J2 Detectar → decidir → verificar | T2–T5 | ⚠ só com ajuste de orçamento | ✓ | decisão em qualquer achado, critério de verificação, agente com volta (U4–U7) |
+| J3 Mídia × loja | T3 | ✗ funil contradizia o achado · IA falava de outro produto | ✓ | funil vs período anterior, IA da entidade (U1 · U8) |
+| J4 Primeiro valor | T9 T10 | ✓ | ✓ | — (U18 LATER) |
+| J5 Produzir | T6 | ⚠ beco depois do resultado | ✓ | "Levar ao achado" (U6 · U19) |
+| J6 Prestar contas | T7 | ⚠ relatório genérico | ✓ | fila real, decisões, escopo da origem (U12 · U13) |
+| J7 Delegar a vigilância | T8 | ✗ entrega ilegível | ✓ leitura · ⚠ notificação | leitura abre (U10) · U11 NEED DECISION |
+| J8 Aprender e aplicar | T11 | ⚠ | ⚠ | U16 LATER |
+| — Gerir vários clientes | T12 | ✗ | ✗ | U17 LATER |
+
+## O que já funciona bem (não mexer)
+
+- Início lido em segundos: frase executiva por visão, hero, 4 metas com status e distância ao alvo.
+- Honestidade da interface: prévia diz que nada vai à plataforma; período e fonte fora do ar viram faixa, não número velho (PD-030 · PD-033).
+- Prévia calculada do valor digitado, com investimento (conta) separado do efeito (projeção) — PD-034.
+- Uma fila de triagem para todas as telas; teclado e foco tratados (PD-025).
+
+## Achados
+
+| # | Gravidade | Job | O que acontecia (evidência) | Correção | Status |
+|---|---|---|---|---|---|
+| U1 | P0 | T3 | Perguntar à IA respondia sobre **outra entidade**: na Bolsa Tote Couro devolvia o funil do Vestido Midi Linho; na Busca \| Marca e Genérico (CPL **−7%**) "por que o CPL subiu?" respondia com o Lookalike 1% da Meta; qualquer achado recebia a regra G2 de CPL. | contexto com entidade explícita; resposta montada do seed da campanha / produto / achado e do estado vivo; premissa falsa é corrigida ("o CPL não subiu: caiu 7%"); sugestões pela entidade | ✓ feito |
+| U2 | P1 | T3 | Conversa nova não entrava em "Conversas" (contrato 05: threads salvas por empresa). | a primeira pergunta cria a conversa na lista | ✓ feito |
+| U3 | P2 | T3 | Ações da resposta sem contexto ("Agente: Criativo" → Agentes vazio; "Ver conexões" → Configurações, que perdeu Conexões na PD-028); fonte "detection-rules.md" (nome de arquivo) na interface; "Consultando Meta Ads…" para pergunta sobre a loja. | links com entidade e achado; Integrações; fonte = plataforma · conta · janela; status nomeia a fonte consultada | ✓ feito |
+| U4 | P1 | T4 | Só achado com ajuste (orçamento · pausa) chegava a "decidido". O de maior severidade (CVR do Vestido, fricção no pagamento) só podia ser ignorado, adiado ou resolvido. | Status ▾ › **Registrar decisão…** em todo achado com recomendação (PD-031 ampliada) | ✓ feito |
+| U5 | P1 | T5 | "Verificar em 26 Set" sem dizer o quê: nada definia sucesso. | critério saído da regra ("CPL de 7 dias ≤ R$ 52 · hoje R$ 58"); painel Acompanhamento com Resolver agora · Reabrir; critério no Início | ✓ feito |
+| U6 | P1 | T6 | Achado → Agente → resultado → fim: o agente não sabia de onde vinha e o resultado não voltava. | `?achado=` na execução, objetivo pré-selecionado, "Levar ao achado" grava no histórico e o achado pede a decisão | ✓ feito |
+| U7 | P2 | T2 | Rail de Inteligência da campanha/produto lia um snapshot: CPL "alta" no rail × "média" no Início e Achados; decisão registrada seguia como aberta. | rail lê a fila de triagem (severidade e status únicos) | ✓ feito |
+| U8 | P0 | T3 | Achado ALTA "pagamento −45%" → Investigar → funil do produto dizia "nenhuma abaixo da média do e-commerce". O funil só comparava com a loja; a detecção compara com o período anterior. | funil com cada etapa vs período anterior e vs loja; destaque = maior queda vs anterior; o mesmo diagnóstico no Perguntar à IA, no agente e no relatório | ✓ feito |
+| U9 | P2 | T10 | "O que mudou" abria com alerta vermelho "Nuvemshop está desconectada" — nenhuma leitura do bloco usa Nuvemshop. Alarme falso ensina a ignorar alarme. | só as fontes de que cada leitura depende | ✓ feito |
+| U10 | P1 | T8 | Histórico de rotina era uma linha e não abria; "Executar agora" gravava "resultado salvo no espaço de trabalho" sem resultado. | Abrir → leitura entregue (motor do Perguntar à IA); executar agora gera leitura com o estado vivo; execuções anteriores à sessão dizem que guardam só o resumo | ✓ feito |
+| U11 | P1 | T2 T8 | Rotinas entregam "Notificação no aplicativo", Configurações liga/desliga notificação no aplicativo, v1-scope tem "alertas in-app" — e não existe lugar no aplicativo onde a notificação chega. | — | NEED DECISION |
+| U12 | P2 | T7 | Seção "Precisa de ação" do relatório listava as 3 piores campanhas por CPL, não a fila; "Próximas ações" era texto fixo; decisões não apareciam. | fila viva por domínio; Próximas ações = decisões com critério e data | ✓ feito |
+| U13 | P2 | T7 | "Relatório" numa campanha criava relatório com o nome dela e o corpo da empresa inteira. | relatório guarda a entidade de origem; corpo, KPIs, níveis, funil e fila só dela; "usar a empresa toda" no passo 1 | ✓ feito |
+| U14 | P1 | T1 T2 | Seed de orçamento incoerente: Investimento R$ 42 mil de R$ 45 mil no dia 19 de 30 (projeção ≈ R$ 66 mil, +47%) é "acima do ritmo" no Início, sem achado B1; e a oportunidade B2 do Google ("62% do previsto" no dia 19 = no ritmo) não passa na própria regra (< 80% do esperado). Um gestor percebe. | — | NEED DECISION |
+| U15 | P1 | T5 | Recarregar a página apaga decisões, metas, relatórios, rotinas e conversas, sem aviso (memória de sessão, PD-021). Numa sessão de validação, um F5 desfaz o teste. | — | NEED DECISION |
+| U16 | P2 | T11 | "Continuar" uma formação só soma a contagem; a aula não existe. | contrato 09.1/09.2 fora desta fase | LATER |
+| U17 | P2 | T12 | Seletor de Empresa com uma opção: o job da agência não é demonstrável. | segundo seed de empresa | LATER |
+| U18 | P2 | T10 | "Conectar" é instantâneo, sem autorizar nem escolher conta (v1-scope: OAuth + seleção de contas). | passo de conta + "sincronizando" | LATER |
+| U19 | P2 | T6 | Agente de página de destino dizia "a maior perda está entre carrinho e pagamento" para qualquer produto; na Bolsa Tote a queda é antes do carrinho. | usa o diagnóstico do funil; hipóteses por etapa | ✓ feito |
+| U20 | P3 | — | Seed com inglês na recomendação da Bolsa Tote ("landing", "Agent Landing Page"), contra PD-023. | texto em pt-BR | ✓ feito |
+
+## NEED DECISION
+
+```
+U15 · Persistência do protótipo
+A — guardar a sessão no navegador + "Restaurar dados de exemplo" em Configurações   (recomendado)
+B — manter memória de sessão (F5 zera; bom para demo limpa, ruim para teste)
+C — guardar só decisões e metas
+
+U11 · Onde chega a notificação no aplicativo
+A — sino no header com a lista (achado novo · leitura de rotina · relatório pronto)   (muda o contrato do header)
+B — sem sino: "Notificação no aplicativo" sai das opções e a leitura fica em Rotinas
+C — bloco "Entregas" no Início
+
+U14 · Orçamento do seed
+A — o estouro é a história: novo achado B1 "Investimento projetado 47% acima do orçamento" e B2 do Google recalibrado
+B — orçamento do mês sobe (~R$ 70 mil): visão Marketing passa a "no ritmo", B2 continua oportunidade
+```
+
+## LATER
+
+U16 aula (contrato 09.1/09.2) · U17 segunda empresa · U18 conectar com escolha de conta · busca de entidades na paleta (campanha · produto · achado).

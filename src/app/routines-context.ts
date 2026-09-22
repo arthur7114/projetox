@@ -1,5 +1,6 @@
 import { createContext } from "react"
 
+import type { Answer } from "@/mocks/ask"
 import type { Routine, RoutineRun } from "@/mocks/routines"
 
 // Rotinas (PD-027) e execuções. Vive acima das rotas: criar, editar, pausar e executar precisam
@@ -14,8 +15,8 @@ export type RoutinesValue = {
   /** Excluir é imediato e reversível por `undo` enquanto o aviso estiver na tela. */
   removeRoutine: (id: string) => void
   toggleRoutine: (id: string) => void
-  /** Executa agora; uma rotina pausada é reativada. Devolve o id da execução criada. */
-  runNow: (id: string) => string | null
+  /** Executa agora com a leitura já montada pela tela; uma rotina pausada é reativada. Devolve o id da execução. */
+  runNow: (id: string, result: Answer) => string | null
   lastChange: string | null
   undo: (() => void) | null
   clearLastChange: () => void

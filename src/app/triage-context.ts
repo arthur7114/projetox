@@ -7,7 +7,12 @@ import type { IntelligenceItem, ItemStatus } from "@/mocks/intelligence"
 // precisam sobreviver ao Feed → Detail → voltar, e a Home tem que enxergar a mesma fila.
 // Fase de mockup: memória da sessão, sem persistência (PD-021).
 
+/** Verificação da decisão: 7 dias após o último dia de dado do seed (19 Set). */
+export const FOLLOW_UP_DATE = "26 Set"
+
 export type TriageChange = { id: string; title: string; from: ItemStatus; to: ItemStatus }
+/** Decisão registrada (PD-031): o que foi decidido, o critério que a regra vai reler e quando. */
+export type Decision = { text: string; criterion: string; followUp: string }
 
 export type TriageValue = {
   statusOf: (id: string) => ItemStatus
@@ -27,6 +32,9 @@ export type TriageValue = {
   decidedItems: IntelligenceItem[]
   /** Data em que a decisão registrada deve ser verificada ("26 Set"). */
   followUpOf: (id: string) => string | null
+  /** Registra uma decisão em qualquer achado com recomendação — não só nos que têm ajuste de orçamento. */
+  decide: (item: IntelligenceItem, text: string) => void
+  decisionOf: (id: string) => Decision | null
 }
 
 export const TriageContext = createContext<TriageValue | null>(null)

@@ -1,7 +1,7 @@
 // Seed de Agents (mock). Taxonomia = proposta da Q5 assumida até decisão (open-questions.md).
 // Invocação contextual é o acesso principal (PD-018); o Hub é secundário.
 
-import { products } from "@/mocks/commerce"
+import { funnelDiagnosis, products } from "@/mocks/commerce"
 import { aggregate, campaigns, PLATFORMS, type Campaign } from "@/mocks/performance"
 
 export type AgentId = "creative" | "landing" | "media-plan" | "content" | "tracking"
@@ -129,21 +129,31 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
       if (!product) return noData("funil da página", `GA4 e-commerce · Shopify · ${period}`)
       const f = product.funnel
       const rate = (n: number) => pct((100 * n) / f.sessions)
-      const drop = f.addToCart ? Math.round(100 - (100 * f.checkout) / f.addToCart) : 0
+      // A etapa que perde é a do diagnóstico do funil (a mesma do detalhe do produto e do Perguntar à
+      // IA), não sempre "carrinho → pagamento": para a Bolsa Tote Couro a queda é antes do carrinho.
+      const { weakest } = funnelDiagnosis(product)
+      const etapa = weakest?.key ?? "checkout"
+      const perdaPagamento = f.addToCart ? Math.round(100 - (100 * f.checkout) / f.addToCart) : 0
+      const naPagina = etapa === "addToCart"
+      const leitura = weakest
+        ? `A maior queda está em ${weakest.label.toLowerCase()}: ${weakest.pct > 0 ? "+" : ""}${Math.round(weakest.pct)}% ${weakest.basis === "anterior" ? "contra o período anterior" : "contra a média do e-commerce"}.`
+        : `Nenhuma etapa cai 20% ou mais; a maior perda absoluta é entre carrinho e pagamento (${perdaPagamento}% não chegam a pagar).`
       return {
         entity,
         ajuste,
         evidence: {
           dado: `${product.name}: Sessões ${f.sessions.toLocaleString("pt-BR")} → carrinho ${rate(f.addToCart)} → pagamento ${rate(f.checkout)} → pedidos ${rate(f.orders)}`,
-          interpretacao: `A maior perda está entre carrinho e pagamento: ${drop}% de quem adiciona não chega a pagar.`,
-          hipotese: "Frete, meio de pagamento ou cadastro obrigatório podem estar afastando quem já decidiu comprar.",
+          interpretacao: leitura,
+          hipotese: naPagina
+            ? "A página do produto (preço, fotos, prova social) pode estar abaixo da expectativa criada pelo anúncio."
+            : "Frete, meio de pagamento ou cadastro obrigatório podem estar afastando quem já decidiu comprar.",
         },
         sections: [
-          { title: "Estrutura", items: [`Preço ${brl(product.price)} e produto acima da dobra.`, "Prova social só no rodapé.", "Frete calculado apenas no pagamento."] },
+          { title: "Estrutura", items: [`Preço ${brl(product.price)} e produto acima da dobra.`, naPagina ? "Poucas fotos de uso; sem vídeo." : "Prova social só no rodapé.", "Frete calculado apenas no pagamento."] },
           { title: "Mensagem", items: ["Conferir se a promessa do anúncio se repete no topo da página."] },
-          { title: "CTA", items: ["Comprar visível; sem indicação de parcelamento."] },
-          { title: "Fricções", items: [`Queda de ${drop}% entre carrinho e pagamento.`, "Cadastro obrigatório antes do pagamento."] },
-          { title: "Hipóteses de melhoria", items: ajuste ? [`Ajuste pedido: ${ajuste}.`, "Mostrar frete estimado na página.", "Pagamento sem cadastro obrigatório."] : [goal === "Reduzir abandono no pagamento" ? "Pagamento sem cadastro obrigatório e frete estimado antes de pagar." : "Mostrar frete estimado na página do produto.", "Repetir a promessa do anúncio no topo."] },
+          { title: "CTA", items: [naPagina ? "Botão de compra abaixo da dobra no celular." : "Comprar visível; sem indicação de parcelamento."] },
+          { title: "Fricções", items: naPagina ? [`Só ${rate(f.addToCart)} das sessões chegam ao carrinho.`, "Avaliações escondidas em aba."] : [`${perdaPagamento}% de quem adiciona ao carrinho não chega a pagar.`, "Cadastro obrigatório antes do pagamento."] },
+          { title: "Hipóteses de melhoria", items: ajuste ? [`Ajuste pedido: ${ajuste}.`, "Mostrar frete estimado na página.", "Pagamento sem cadastro obrigatório."] : naPagina ? ["Subir avaliações e fotos de uso para a primeira dobra.", "Repetir a promessa do anúncio no topo."] : [goal === "Reduzir abandono no pagamento" ? "Pagamento sem cadastro obrigatório e frete estimado antes de pagar." : "Mostrar frete estimado na página do produto.", "Repetir a promessa do anúncio no topo."] },
         ],
         sources: `GA4 e-commerce · Shopify · ${period}`,
       }

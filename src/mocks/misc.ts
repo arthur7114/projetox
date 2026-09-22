@@ -78,7 +78,9 @@ export const goalRules: GoalRule[] = [
   { id: "Q3", name: "Rastreamento ou histórico insuficiente", family: "Qualidade", enabled: true },
 ]
 
-export type Report = { id: string; name: string; scope: string; sections: string[]; schedule: string; recipients: string; lastRun: string; format: string }
+/** `entity` = relatório criado a partir de uma campanha ou produto: o corpo fala só dela. */
+export type ReportEntity = { kind: "campaign" | "product"; id: string }
+export type Report = { id: string; name: string; scope: string; sections: string[]; schedule: string; recipients: string; lastRun: string; format: string; entity?: ReportEntity }
 
 /**
  * Agenda e histórico precisam concordar: antes r1 dizia "toda segunda" e tinha execuções em 09 e 16

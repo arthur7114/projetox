@@ -25,7 +25,7 @@ function lembrada(): HomeViewId {
 // A visão (E-commerce · Marketing · Vendas · Geração de demanda) troca o hero e os quatro cartões de
 // meta; "Precisa de ação", "Oportunidades" e "O que mudou" são os mesmos em todas — a triagem é uma só.
 export function HomeScreen() {
-  const { openItems, decidedItems, followUpOf } = useTriage()
+  const { openItems, decidedItems, followUpOf, decisionOf } = useTriage()
   const { connections } = useConnections()
   const [params, setParams] = useSearchParams()
   const fromUrl = params.get("visao")
@@ -66,7 +66,7 @@ export function HomeScreen() {
   const kpiContext = visiveis.map((k) => `${k.label} ${k.value} (${k.delta}${k.goal ? ` · ${k.goal.label}` : ""})`)
   useAskScreenContext("Visão geral", [`Visão: ${view.label}`, ...kpiContext, ...attention.items.map((i) => `Atenção: ${i.title} · ${i.entity}`)])
 
-  const decided = decidedItems.map((i) => ({ id: i.id, title: i.title, entity: i.entity.name, followUp: followUpOf(i.id), to: `/intelligence/${i.id}` }))
+  const decided = decidedItems.map((i) => ({ id: i.id, title: i.title, entity: i.entity.name, followUp: followUpOf(i.id), to: `/intelligence/${i.id}`, criterion: decisionOf(i.id)?.criterion }))
   // A frase executiva e "O que mudou" leem os mesmos agregados dos cartões: com a fonte fora do ar
   // elas não podem afirmar o que não medem (critique 2ª rodada · 2026-09-22).
   const fontesFora = [...new Set(view.cards.concat(view.hero.kpi).flatMap((id) => KPI_SOURCES[id] ?? []))]

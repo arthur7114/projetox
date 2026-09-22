@@ -41,7 +41,7 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
             ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button variant="ghost" size="sm" onClick={() => navigate(reportLink({ name: `${campaign.name} · ${period.label}`, scope: "Mídia · mensal", sections: ["Resumo executivo", "KPIs vs meta", "Campanhas", "Recomendações"] }))}>
+      <Button variant="ghost" size="sm" onClick={() => navigate(reportLink({ name: `${campaign.name} · ${period.label}`, scope: "Mídia · mensal", sections: ["Resumo executivo", "KPIs vs meta", "Campanhas", "Precisa de ação", "Próximas ações"], entity: { kind: "campaign", id: campaign.id } }))}>
         <FilePlus2 data-icon="inline-start" />
         Relatório
       </Button>
