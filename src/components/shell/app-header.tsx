@@ -1,6 +1,7 @@
 import { ChevronDown, Sparkles } from "lucide-react"
 
 import { useAskContext } from "@/components/shell/ask-context"
+import { CompanyMenu } from "@/components/shell/company-menu"
 import { NotificationsMenu } from "@/components/shell/notifications-menu"
 import { Button } from "@/components/ui/button"
 import {
@@ -11,7 +12,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SidebarTrigger } from "@/components/ui/sidebar"
-import { company } from "@/mocks/seed"
 
 // O seed responde por um período só (PD-033). Os outros continuam na lista — a plataforma os terá —
 // mas ficam marcados, e a tela mostra a faixa "sem dado" quando um deles é escolhido.
@@ -50,21 +50,22 @@ function ContextSelect({
   )
 }
 
-// Header comum a toda tela (PD-012 · PD-037): Company ▾ · Período ▾ · comparação ▾ … [🔔] [Ask AI].
+// Header comum a toda tela (PD-012 · PD-037 · PD-041): Empresa ▾ (com resumo) · Período ▾ · comparação ▾ … [🔔] [Ask AI].
 // Seleções vivem no AskContextProvider (visuais, sem persistência) para o Ask AI refletir o período escolhido.
 // A Comparação sai por **container query**, não por viewport: a largura útil depende da sidebar e do
 // painel do Ask AI, então a 768px (onde a sidebar vira rail de 256px) a régua de viewport mostrava um
 // controle que não cabia e a página inteira rolava 39px na horizontal (critique 07 · 2026-09-21).
-// Ask AI nunca sai da tela.
+// Ask AI nunca sai da tela. Abaixo de `md` os separadores saem: com "Clínica Aurora" no seletor (PD-041) o
+// header passava 28px da tela a 390px.
 export function AppHeader() {
   const { open, setOpen, header, setHeader } = useAskContext()
 
   return (
     <header className="@container flex h-14 min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4">
       <SidebarTrigger />
-      <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
-      <ContextSelect label="Empresa" value={header.company} options={[company.name]} onChange={(v) => setHeader({ company: v })} />
-      <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border" />
+      <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border @max-md:hidden" />
+      <CompanyMenu />
+      <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border @max-md:hidden" />
       <ContextSelect label="Período" value={header.period} options={PERIODS} onChange={(v) => setHeader({ period: v })} />
       <ContextSelect label="Comparação" value={header.comparison} options={COMPARISONS} onChange={(v) => setHeader({ comparison: v })} className="@max-xl:hidden" />
       <div className="ml-auto flex shrink-0 items-center gap-1.5">

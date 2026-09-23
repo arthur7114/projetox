@@ -1,9 +1,15 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react"
 
+import { activeCompanyId, COMPANIES, COMPANY_KEY, type CompanyId } from "@/mocks/companies"
+
 /**
  * Persistência do protótipo no navegador (PD-036). O que a pessoa faz — decisões, metas, relatórios,
  * rotinas, conversas, conexões, notificações lidas — sobrevive a recarregar a página; antes um F5
  * desfazia a sessão de teste inteira (usability-review U15).
+ *
+ * Com duas empresas (PD-042) o estado é **da empresa** por padrão: a chave leva o id dela, e decidir um
+ * achado da Norte não mexe na Clínica Aurora. O que é **da pessoa** (progresso em Aprender, preferências
+ * de notificação) não leva empresa e acompanha a pessoa nas duas.
  *
  * Não é backend nem estado compartilhado: vale para este navegador. "Restaurar dados de exemplo"
  * (Configurações) apaga tudo que tem o prefixo e volta ao seed. A versão no prefixo muda quando o
@@ -11,24 +17,50 @@ import { useEffect, useState, type Dispatch, type SetStateAction } from "react"
  */
 const PREFIX = "growthco:v1:"
 
-export function loadState<T>(key: string, fallback: T): T {
+/** `empresa`: uma cópia por empresa · `pessoa`: uma só, a mesma nas duas empresas. */
+export type Scope = "empresa" | "pessoa"
+
+const keyOf = (key: string, scope: Scope, company: CompanyId = activeCompanyId) => (scope === "pessoa" ? PREFIX + key : `${PREFIX}${company}:${key}`)
+
+// Antes da segunda empresa o estado não levava empresa: o que já estava guardado era da Norte. Move uma
+// vez, na carga, para quem testava o protótipo não perder decisões, metas e conversas.
+const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/]
+;(function migrate() {
   try {
-    const raw = localStorage.getItem(PREFIX + key)
+    const empresas = COMPANIES.map((c) => `${PREFIX}${c.id}:`)
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith(PREFIX) && k !== COMPANY_KEY && !empresas.some((e) => k.startsWith(e)))
+      .map((k) => k.slice(PREFIX.length))
+      .filter((k) => !PERSON_KEYS.some((r) => r.test(k)))
+      .forEach((k) => {
+        const legacy = PREFIX + k
+        const alvo = `${PREFIX}norte:${k}`
+        if (localStorage.getItem(alvo) === null) localStorage.setItem(alvo, localStorage.getItem(legacy) ?? "null")
+        localStorage.removeItem(legacy)
+      })
+  } catch {
+    /* sem armazenamento não há o que migrar */
+  }
+})()
+
+export function loadState<T>(key: string, fallback: T, scope: Scope = "empresa", company?: CompanyId): T {
+  try {
+    const raw = localStorage.getItem(keyOf(key, scope, company))
     return raw === null ? fallback : (JSON.parse(raw) as T)
   } catch {
     return fallback
   }
 }
 
-export function saveState<T>(key: string, value: T) {
+export function saveState<T>(key: string, value: T, scope: Scope = "empresa") {
   try {
-    localStorage.setItem(PREFIX + key, JSON.stringify(value))
+    localStorage.setItem(keyOf(key, scope), JSON.stringify(value))
   } catch {
     /* sem armazenamento (janela privada, cota): segue em memória, como antes */
   }
 }
 
-/** Apaga tudo o que o protótipo guardou (preferências de interface, como a visão do Início, ficam). */
+/** Apaga tudo o que o protótipo guardou, das duas empresas e da pessoa (a visão lembrada do Início fica). */
 export function clearState() {
   try {
     Object.keys(localStorage)
@@ -40,10 +72,10 @@ export function clearState() {
 }
 
 /** `useState` que lê e grava no navegador. `initial` só vale quando não há nada guardado. */
-export function usePersistentState<T>(key: string, initial: T | (() => T)): [T, Dispatch<SetStateAction<T>>] {
-  const [value, setValue] = useState<T>(() => loadState(key, typeof initial === "function" ? (initial as () => T)() : initial))
+export function usePersistentState<T>(key: string, initial: T | (() => T), scope: Scope = "empresa"): [T, Dispatch<SetStateAction<T>>] {
+  const [value, setValue] = useState<T>(() => loadState(key, typeof initial === "function" ? (initial as () => T)() : initial, scope))
   useEffect(() => {
-    saveState(key, value)
-  }, [key, value])
+    saveState(key, value, scope)
+  }, [key, value, scope])
   return [value, setValue]
 }

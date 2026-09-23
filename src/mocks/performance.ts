@@ -1,5 +1,8 @@
-// Seed de Performance (Growth) para Norte · Set 01–30 · vs período anterior.
-// Totais fecham com os KPIs: Spend R$ 42.000 · Conversions 840 · CPL R$ 50 · ROAS 4,3x (revenue R$ 180.600).
+// Seed de Performance (Growth) por empresa (PD-040) · Set 01–30 · vs período anterior.
+// Norte: Spend R$ 42.000 · Conversions 840 · CPL R$ 50 · ROAS 4,3x (revenue R$ 180.600).
+// Clínica Aurora: Spend R$ 18.600 · Leads 465 · CPL R$ 40 · sem receita, então sem ROAS.
+
+import { activeCompany, activeCompanyId, type CompanyId } from "@/mocks/companies"
 
 export type Platform = "Meta Ads" | "Google Ads"
 export type CampaignStatus = "Ativa" | "Pausada" | "Em aprendizado"
@@ -16,6 +19,20 @@ export type LevelWithAds = Level & {
 }
 
 export type Deltas = Record<MetricKey, { delta: string; tone: "good" | "bad" | "neutral" }>
+
+/**
+ * Funil da página de destino no GA4, para empresa sem loja (Clínica Aurora): o equivalente do funil do
+ * produto. Sem ele, "o CPL subiu" não separa o que acontece antes do clique (criativo, público) do que
+ * acontece depois (página, formulário) — e é isso que decide qual agente chamar.
+ */
+export type PageFunnel = {
+  sessions: number
+  formStarts: number
+  leads: number
+  prev?: { sessions: number; formStarts: number; leads: number }
+  /** Variação do envio (lead ÷ formulário iniciado) por dispositivo vs período anterior, em %. */
+  device?: { mobile: number; desktop: number }
+}
 
 export type Campaign = Level & {
   platform: Platform
@@ -36,22 +53,36 @@ export type Campaign = Level & {
   /** Relação com produtos via UTM / landing (PD-019). "insufficient" = sem tracking confiável. */
   tracking: "ok" | "insufficient"
   relatedProducts?: { id: string; name: string }[]
+  pageFunnel?: PageFunnel
 }
 
 export const PLATFORMS: Platform[] = ["Meta Ads", "Google Ads"]
 export const STATUSES: CampaignStatus[] = ["Ativa", "Pausada", "Em aprendizado"]
 
-export const metricMeta: Record<
-  MetricKey,
-  { label: string; goal?: number; higherIsBetter: boolean; delta: string; deltaTone: "good" | "bad" | "neutral" }
-> = {
-  spend: { label: "Investimento", higherIsBetter: false, delta: "+8%", deltaTone: "neutral" },
-  conversions: { label: "Conversões", higherIsBetter: true, delta: "+11%", deltaTone: "good" },
-  cpl: { label: "CPL", goal: 45, higherIsBetter: false, delta: "-3%", deltaTone: "good" },
-  roas: { label: "ROAS", goal: 4.0, higherIsBetter: true, delta: "+6%", deltaTone: "good" },
+type MetricMeta = Record<MetricKey, { label: string; goal?: number; higherIsBetter: boolean; delta: string; deltaTone: "good" | "bad" | "neutral" }>
+
+const METRIC_META: Record<CompanyId, MetricMeta> = {
+  norte: {
+    spend: { label: "Investimento", higherIsBetter: false, delta: "+8%", deltaTone: "neutral" },
+    conversions: { label: "Conversões", higherIsBetter: true, delta: "+11%", deltaTone: "good" },
+    cpl: { label: "CPL", goal: 45, higherIsBetter: false, delta: "-3%", deltaTone: "good" },
+    roas: { label: "ROAS", goal: 4.0, higherIsBetter: true, delta: "+6%", deltaTone: "good" },
+  },
+  // Conversão da clínica é lead (formulário). Sem receita o ROAS não existe: fica fora de METRICS, e o
+  // Δ neutro aqui só mantém a calibração da série sem dividir por nada.
+  aurora: {
+    spend: { label: "Investimento", higherIsBetter: false, delta: "+5%", deltaTone: "neutral" },
+    conversions: { label: "Leads", higherIsBetter: true, delta: "-8%", deltaTone: "bad" },
+    cpl: { label: "CPL", goal: 42, higherIsBetter: false, delta: "+14%", deltaTone: "bad" },
+    roas: { label: "ROAS", higherIsBetter: true, delta: "0%", deltaTone: "neutral" },
+  },
 }
 
-export const METRICS: MetricKey[] = ["spend", "conversions", "cpl", "roas"]
+export const metricMeta = METRIC_META[activeCompanyId]
+
+/** Métricas que a empresa mede. Sem receita (empresa sem loja) o ROAS sai: 0,0x seria um número falso. */
+export const METRICS: MetricKey[] = activeCompany.hasStore ? ["spend", "conversions", "cpl", "roas"] : ["spend", "conversions", "cpl"]
+export const hasMetric = (m: MetricKey) => METRICS.includes(m)
 
 function split(total: number, parts: number[]): number[] {
   const sum = parts.reduce((a, b) => a + b, 0)
@@ -90,7 +121,7 @@ function explicit(id: string, rows: [string, number, number, number][]): LevelWi
   })
 }
 
-export const campaigns: Campaign[] = [
+const NORTE: Campaign[] = [
   { id: "campaign-x", name: "Prospecção | Coleção Primavera", platform: "Meta Ads", status: "Ativa", objective: "Conversões", dailyBudget: 500, landing: "/vestido-midi-linho",
     spend: 12_000, conversions: 180, revenue: 34_800,
     attention: { id: "mock-cpl-campaign-x", label: "CPL 21% acima da meta" }, childLabel: "Conjuntos de anúncios",
@@ -118,6 +149,57 @@ export const campaigns: Campaign[] = [
   { id: "campaign-t", name: "PMax | Lançamentos", platform: "Google Ads", status: "Em aprendizado", statusSince: "17 Set", objective: "Vendas", dailyBudget: 60, tracking: "insufficient", spend: 1_000, conversions: 15, revenue: 6_000, childLabel: "Grupos de anúncios",
     children: children("campaign-t", ["PMax Teste"], 1_000, 15, 6_000, [1]) },
 ]
+
+// Clínica Aurora · Set 01–19: 465 leads por R$ 18.600 (CPL R$ 40), sem receita. As duas campanhas maiores
+// da Meta perdem lead pelo mesmo sintoma (CPL alto) com causas diferentes: em Alinhadores o CTR caiu
+// (antes do clique — criativo); em Implante o clique segue e o envio do formulário caiu (depois do clique —
+// página). A Pesquisa | Implante Dentário do Google compensa parte da queda.
+const AURORA: Campaign[] = [
+  { id: "aurora-alinhadores", name: "Leads | Alinhadores Invisíveis", platform: "Meta Ads", status: "Ativa", objective: "Cadastros", dailyBudget: 280, landing: "/alinhadores",
+    spend: 5_300, conversions: 96, revenue: 0,
+    attention: { id: "aurora-cpl-alinhadores", label: "CPL +38% em 7 dias" }, childLabel: "Conjuntos de anúncios",
+    children: (() => {
+      const sets = explicit("aurora-alinhadores", [["Interesse ortodontia 25–45", 2_900, 41, 0], ["Semelhante a pacientes 1%", 1_500, 33, 0], ["Remarketing site 30d", 900, 22, 0]])
+      sets[0].attention = { id: "aurora-cpl-alinhadores", label: "CPL R$ 71 · frequência 4,6" }
+      return sets
+    })(),
+    deltas: { spend: { delta: "+6%", tone: "neutral" }, conversions: { delta: "-23%", tone: "bad" }, cpl: { delta: "+38%", tone: "bad" } },
+    tracking: "ok",
+    // Menos sessões com a mesma taxa de envio: quem chega converte igual, chega menos gente (CTR −28%).
+    pageFunnel: { sessions: 2_150, formStarts: 292, leads: 96, prev: { sessions: 2_950, formStarts: 405, leads: 125 } } },
+  { id: "aurora-implante-meta", name: "Leads | Implante Dentário", platform: "Meta Ads", status: "Ativa", objective: "Cadastros", dailyBudget: 250, landing: "/implante-dentario",
+    spend: 4_700, conversions: 118, revenue: 0,
+    attention: { id: "aurora-cpl-implante", label: "CPL +40% · envios −27%" }, childLabel: "Conjuntos de anúncios",
+    children: explicit("aurora-implante-meta", [["Interesse implante 40–65", 2_600, 60, 0], ["Semelhante a pacientes 3%", 1_300, 37, 0], ["Remarketing vídeo 50%", 800, 21, 0]]),
+    deltas: { spend: { delta: "+2%", tone: "neutral" }, conversions: { delta: "-27%", tone: "bad" }, cpl: { delta: "+40%", tone: "bad" } },
+    tracking: "ok",
+    // Sessões e formulários iniciados estáveis; o envio cai de 29% para 22% (−27%), quase todo no celular.
+    pageFunnel: { sessions: 3_980, formStarts: 548, leads: 118, prev: { sessions: 3_900, formStarts: 552, leads: 162 }, device: { mobile: -44, desktop: -6 } } },
+  { id: "aurora-remarketing", name: "Remarketing | Visitantes 30d", platform: "Meta Ads", status: "Ativa", objective: "Cadastros", dailyBudget: 90, landing: "/avaliacao", tracking: "ok",
+    spend: 2_100, conversions: 66, revenue: 0, childLabel: "Conjuntos de anúncios",
+    children: explicit("aurora-remarketing", [["Visitantes do site 30d", 1_300, 43, 0], ["Engajamento Instagram 60d", 800, 23, 0]]),
+    pageFunnel: { sessions: 1_060, formStarts: 245, leads: 66, prev: { sessions: 1_020, formStarts: 238, leads: 64 } } },
+  { id: "aurora-pesquisa-implante", name: "Pesquisa | Implante Dentário", platform: "Google Ads", status: "Ativa", objective: "Leads", dailyBudget: 220, landing: "/implante-avaliacao", tracking: "ok",
+    spend: 4_100, conversions: 124, revenue: 0, childLabel: "Grupos de anúncios",
+    children: explicit("aurora-pesquisa-implante", [["Implante dentário preço", 1_900, 58, 0], ["Implante dentário zona oeste", 1_400, 44, 0], ["Prótese protocolo", 800, 22, 0]]),
+    deltas: { spend: { delta: "+8%", tone: "neutral" }, conversions: { delta: "+27%", tone: "good" }, cpl: { delta: "-15%", tone: "good" } },
+    // Mais sessões com as mesmas taxas: a página aguenta mais tráfego, o limite é o orçamento.
+    pageFunnel: { sessions: 2_480, formStarts: 421, leads: 124, prev: { sessions: 1_950, formStarts: 331, leads: 98 } } },
+  { id: "aurora-marca", name: "Pesquisa | Marca Clínica Aurora", platform: "Google Ads", status: "Ativa", objective: "Leads", dailyBudget: 100, tracking: "ok",
+    spend: 1_950, conversions: 55, revenue: 0, childLabel: "Grupos de anúncios",
+    children: explicit("aurora-marca", [["Marca exata", 1_200, 36, 0], ["Marca + unidade", 750, 19, 0]]) },
+  // Nova desde 15 Set: R$ 450 em 5 dias fica abaixo do volume mínimo das regras (R$ 500 em 7 dias), então o
+  // CPL alto do aprendizado não abre item (detection-rules.md › Convenções).
+  { id: "aurora-pmax-clareamento", name: "Performance Max | Clareamento", platform: "Google Ads", status: "Em aprendizado", statusSince: "15 Set", objective: "Leads", dailyBudget: 90, tracking: "insufficient",
+    spend: 450, conversions: 6, revenue: 0, childLabel: "Grupos de anúncios",
+    children: explicit("aurora-pmax-clareamento", [["Grupo de recursos Clareamento", 450, 6, 0]]) },
+]
+
+const CAMPAIGNS: Record<CompanyId, Campaign[]> = { norte: NORTE, aurora: AURORA }
+
+/** Campanhas de uma empresa qualquer — o resumo do seletor lê a outra empresa sem trocar de empresa. */
+export const campaignsFor = (id: CompanyId) => CAMPAIGNS[id]
+export const campaigns: Campaign[] = CAMPAIGNS[activeCompanyId]
 
 export type Totals = { spend: number; conversions: number; revenue: number; cpl: number; roas: number }
 
@@ -152,12 +234,12 @@ export type DayPoint = {
   prevSpend: number; prevConversions: number; prevRevenue: number
 }
 
-// Fatores do período anterior a partir dos deltas dos KPIs: Spend +8% · Conversions +11% · ROAS +6%.
-const PREV = { spend: 1 / 1.08, conversions: 1 / 1.11, roas: 1 / 1.06 }
-
 function pct(delta: string): number {
   return Number(delta.replace("%", "").replace(",", ".")) / 100
 }
+
+// Fatores do período anterior a partir dos deltas dos KPIs da empresa (Norte: Spend +8% · Conversions +11% · ROAS +6%).
+const PREV = { spend: 1 / (1 + pct(metricMeta.spend.delta)), conversions: 1 / (1 + pct(metricMeta.conversions.delta)), roas: 1 / (1 + pct(metricMeta.roas.delta)) }
 
 /** Fatores do período anterior: da campanha (deltas próprios) ou calibrados para o agregado fechar com os KPIs globais. */
 function prevFactors(c: Campaign) {
@@ -276,4 +358,27 @@ export function deltasFromSeries(points: DayPoint[]): Deltas | undefined {
     cpl: { delta: fmtDelta(cpl), tone: tone(cpl, false) },
     roas: { delta: fmtDelta(roas), tone: tone(roas, true) },
   }
+}
+
+// ---------------------------------------------------------------- funil da página (empresa sem loja)
+
+export type PageStep = { key: "sessions" | "formStarts" | "leads"; label: string; value: number; rate: number | null; prevRate: number | null; vsPrev: number | null }
+
+/**
+ * Diagnóstico do funil da página de destino: cada etapa sobre a anterior, contra o período anterior. Uma
+ * função só para o detalhe da campanha, o Perguntar à IA e o agente de Página de destino. A etapa
+ * destacada é a que mais cai, a partir de 20% (mesma régua do funil do produto).
+ */
+export function pageFunnelDiagnosis(f: PageFunnel): { steps: PageStep[]; weakest: PageStep | null } {
+  const LABEL = { sessions: "Sessões", formStarts: "Formulário iniciado", leads: "Lead enviado" } as const
+  const keys = ["sessions", "formStarts", "leads"] as const
+  const steps: PageStep[] = keys.map((key, i) => {
+    if (i === 0) return { key, label: LABEL[key], value: f[key], rate: null, prevRate: null, vsPrev: null }
+    const before = keys[i - 1]
+    const rate = f[before] ? f[key] / f[before] : null
+    const prevRate = f.prev && f.prev[before] ? f.prev[key] / f.prev[before] : null
+    return { key, label: LABEL[key], value: f[key], rate, prevRate, vsPrev: rate !== null && prevRate ? (rate / prevRate - 1) * 100 : null }
+  })
+  const pior = [...steps].filter((x) => x.vsPrev !== null).sort((a, b) => (a.vsPrev ?? 0) - (b.vsPrev ?? 0))[0]
+  return { steps, weakest: pior && (pior.vsPrev ?? 0) <= -20 ? pior : null }
 }

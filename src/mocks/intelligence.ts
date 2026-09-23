@@ -1,9 +1,10 @@
-// Seed de Intelligence para Norte. Regras e limites seguem docs/product/detection-rules.md (PROVISIONAL DEFAULTS).
+// Seed de Intelligence por empresa (PD-040). Regras e limites seguem docs/product/detection-rules.md (PROVISIONAL DEFAULTS).
 // A severidade de cada item é a que a regra citada produz — mudar o número sem revisar a regra cria
 // uma tela que se contradiz (o usuário lê "alta" e lê a regra que diz "média").
 // Ids são referenciados por Home, Performance e Campaign Detail — manter estáveis.
 
 import type { AdjustModel } from "@/lib/adjust-impact"
+import { activeCompanyId, type CompanyId } from "@/mocks/companies"
 
 export type ItemType = "alert" | "insight" | "opportunity"
 export type Group = "action" | "know" | "opportunity"
@@ -61,7 +62,7 @@ export type IntelligenceItem = {
 const series = (base: number, drift: number, salt: number): DetectionPoint[] =>
   Array.from({ length: 14 }, (_, i) => ({ day: `${String(6 + i).padStart(2, "0")} Set`, value: Math.round((base + drift * (i / 13) + Math.sin(i * 1.3 + salt) * base * 0.05) * 100) / 100 }))
 
-export const items: IntelligenceItem[] = [
+const NORTE: IntelligenceItem[] = [
   {
     // G2: alta só com ≥ 30% acima da meta. R$ 58 vs meta R$ 45 = +29% → média.
     id: "mock-cpl-campaign-x", type: "alert", group: "action", severity: "medium", title: "CPL +21%",
@@ -151,14 +152,77 @@ export const items: IntelligenceItem[] = [
   },
 ]
 
+// Clínica Aurora (PD-040). Duas altas com o mesmo sintoma — CPL subindo na Meta — e causas opostas: em
+// Alinhadores o CTR caiu (antes do clique · Criativo); em Implante o clique segue e o envio do formulário
+// caiu (depois do clique · Página de destino). D2 é alta a partir de +35%. Sem ROAS, B2 não vira
+// oportunidade (a regra pede ROAS ≥ meta) e C* não se aplicam: a clínica não tem oportunidade aberta.
+const AURORA: IntelligenceItem[] = [
+  {
+    id: "aurora-cpl-implante", type: "alert", group: "action", severity: "high", title: "CPL +40%",
+    entity: { kind: "campaign", name: "Leads | Implante Dentário", to: "/performance/campaigns/aurora-implante-meta" }, source: "Meta Ads", domain: "Mídia", since: "4d", detectedAt: "17 Set", status: "open",
+    summary: "Cliques estáveis, envios do formulário −27%",
+    detection: { ruleId: "D2", rule: "Alta em métrica de custo — CPL sobe ≥ 20% em 7 dias", metric: "CPL", current: "R$ 53", reference: "R$ 38 (7d anteriores) · meta R$ 42", window: "7d vs 7d anteriores", account: "Aurora Meta · 5520", series: series(38, 15, 9), threshold: 46, goal: 42 },
+    evidence: { dado: "Cliques +2% · CTR estável em 1,8% · formulários iniciados −3% · envios −27% (celular −44%, computador −6%)", interpretacao: "O anúncio segue trazendo as mesmas pessoas: a queda está depois do clique, no envio do formulário, e quase toda no celular.", hipotese: "Uma mudança no formulário de /implante-dentario (campo obrigatório novo ou erro no envio pelo celular) pode estar barrando quem já decidiu pedir a avaliação." },
+    recommendation: { text: "Testar o envio do formulário de /implante-dentario no celular e corrigir antes de mexer em anúncio ou orçamento.", basis: "DADO · cliques estáveis e envios −27%, concentrados no celular" },
+    actions: { investigateTo: "/performance/campaigns/aurora-implante-meta", agent: { label: "Agente: Página de destino", capability: "landing", goal: "Aumentar envios do formulário" } },
+    history: [{ at: "17 Set", text: "Detectado (D2)" }], occurrences30d: 1,
+  },
+  {
+    id: "aurora-cpl-alinhadores", type: "alert", group: "action", severity: "high", title: "CPL +38%",
+    entity: { kind: "campaign", name: "Leads | Alinhadores Invisíveis", to: "/performance/campaigns/aurora-alinhadores" }, source: "Meta Ads", domain: "Mídia", since: "6d", detectedAt: "15 Set", status: "open",
+    summary: "CTR −28% com CPM estável",
+    detection: { ruleId: "D2", rule: "Alta em métrica de custo — CPL sobe ≥ 20% em 7 dias", metric: "CPL", current: "R$ 62", reference: "R$ 45 (7d anteriores) · meta R$ 42", window: "7d vs 7d anteriores", account: "Aurora Meta · 5520", series: series(45, 17, 10), threshold: 54, goal: 42 },
+    evidence: { dado: "CTR −28% · CPM +3% · frequência 4,6 no conjunto Interesse ortodontia 25–45 · leads −23%", interpretacao: "O leilão não ficou mais caro (CPM +3%): o anúncio perdeu atenção. Menos gente clica, e cada lead custa mais.", hipotese: "O mesmo vídeo roda há 5 semanas no conjunto Interesse ortodontia 25–45, que concentra o pior CPL da campanha (R$ 71)." },
+    recommendation: { text: "Renovar os criativos do conjunto Interesse ortodontia 25–45 e segurar o orçamento dele até o CTR voltar.", basis: "DADO · CTR −28% com CPM estável; frequência 4,6" },
+    actions: { investigateTo: "/performance/campaigns/aurora-alinhadores", agent: { label: "Agente: Criativo", capability: "creative", goal: "Aumentar CTR" }, adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 280/dia", proposed: "R$ 200/dia", model: { currentDaily: 280, cpl: 62 } } },
+    history: [{ at: "15 Set", text: "Detectado (D2)" }, { at: "02 Set", text: "Ocorrência anterior resolvida: o CTR voltou depois da troca da imagem" }], occurrences30d: 2,
+  },
+  {
+    id: "aurora-leads-pesquisa", type: "insight", group: "know", severity: "info", title: "Leads +27% na Pesquisa | Implante Dentário",
+    entity: { kind: "campaign", name: "Pesquisa | Implante Dentário", to: "/performance/campaigns/aurora-pesquisa-implante" }, source: "Google Ads", domain: "Mídia", since: "7d", detectedAt: "18 Set", status: "open",
+    summary: "CPL R$ 33 · orçamento diário atingido em 6 de 7 dias",
+    detection: { ruleId: "D3", rule: "Variação positiva — métrica de resultado sobe ≥ 20%", metric: "Leads", current: "124", reference: "98 (período anterior)", window: "Set 01–19 vs período anterior", account: "Aurora Google · 310-775", series: series(5, 2.4, 11) },
+    evidence: { dado: "Leads 124 (+27%) · CPL R$ 33 (−15%) · orçamento diário de R$ 220 atingido em 6 dos últimos 7 dias", interpretacao: "É a campanha mais barata por lead da empresa, e o orçamento corta a entrega justamente nos dias de mais busca." },
+    recommendation: { text: "Avaliar um aumento gradual do orçamento da Pesquisa | Implante Dentário com a verba que a Meta perde em CPL alto.", basis: "DADO · CPL R$ 33 com orçamento limitando a entrega" },
+    actions: { investigateTo: "/performance/campaigns/aurora-pesquisa-implante", adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 220/dia", proposed: "R$ 260/dia", model: { currentDaily: 220, cpl: 33 } } },
+    history: [{ at: "18 Set", text: "Detectado (D3)" }], occurrences30d: 1,
+  },
+  {
+    // Q3: rastreamento insuficiente é info e chama o agente de Rastreamento (detection-rules.md).
+    id: "aurora-whatsapp", type: "insight", group: "know", severity: "info", title: "Cliques no WhatsApp sem evento no GA4",
+    entity: { kind: "source", name: "Site clinicaaurora.com.br", to: "/integrations" }, source: "GA4", domain: "Dados", since: "30d", detectedAt: "08 Set", status: "open",
+    summary: "Quem começa pelo WhatsApp não vira lead em nenhuma fonte",
+    detection: { ruleId: "Q3", rule: "Rastreamento ou histórico insuficiente — caminho de contato sem evento de conversão", metric: "Caminhos de contato com evento", current: "1 de 2", reference: "formulário e WhatsApp", window: "30d", account: "clinicaaurora.com.br · 1 fluxo", series: [] },
+    evidence: { dado: "O botão de WhatsApp aparece em todas as páginas; o GA4 registra como conversão só o envio do formulário", interpretacao: "Os leads que chegam pelo WhatsApp não entram no CPL nem nas metas: o custo por lead real é menor que o medido, mas não dá para saber quanto." },
+    recommendation: { text: "Criar no GA4 o evento de clique no WhatsApp e marcá-lo como conversão.", basis: "DADO · 1 de 2 caminhos de contato com evento" },
+    actions: { investigateTo: "/integrations", agent: { label: "Agente: Rastreamento", capability: "tracking" } },
+    history: [{ at: "08 Set", text: "Detectado (Q3)" }], occurrences30d: 1,
+  },
+]
+
+const ITEMS: Record<CompanyId, IntelligenceItem[]> = { norte: NORTE, aurora: AURORA }
+
+/** Achados de uma empresa qualquer (o seletor conta o que precisa de ação na outra empresa). */
+export const itemsFor = (id: CompanyId) => ITEMS[id]
+export const items: IntelligenceItem[] = ITEMS[activeCompanyId]
+
+type Resolved = { id: string; title: string; entity: string; source: string; at: string }
+const RESOLVED: Record<CompanyId, Resolved[]> = {
+  norte: [
+    { id: "res-roas-campaign-v", title: "ROAS abaixo da meta", entity: "Advantage+ | Vestido Midi", source: "Meta Ads", at: "09 Set" },
+    { id: "res-sync-meta", title: "Sync do Meta Ads atrasado 6h", entity: "Conta Norte Meta 1123", source: "Meta Ads", at: "08 Set" },
+    { id: "res-stock-product-k", title: "Tênis Runner Pro com estoque zerado na loja", entity: "Tênis Runner Pro", source: "Shopify", at: "03 Set" },
+    { id: "res-cpl-campaign-w", title: "CPL acima da meta", entity: "Shopping | Catálogo", source: "Google Ads", at: "01 Set" },
+  ],
+  aurora: [
+    { id: "res-aurora-google-auth", title: "Autorização do Google Ads expirada", entity: "Conta Aurora Google 310-775", source: "Google Ads", at: "10 Set" },
+    { id: "res-aurora-cpl-marca", title: "CPL acima da meta", entity: "Pesquisa | Marca Clínica Aurora", source: "Google Ads", at: "04 Set" },
+  ],
+}
+
 /** Itens já resolvidos nos últimos 30 dias — mesma forma dos abertos, para a lista colapsada do Feed
  *  mostrar dado real em vez de texto fixo. Não entram nos abertos. */
-export const resolvedRecent: { id: string; title: string; entity: string; source: string; at: string }[] = [
-  { id: "res-roas-campaign-v", title: "ROAS abaixo da meta", entity: "Advantage+ | Vestido Midi", source: "Meta Ads", at: "09 Set" },
-  { id: "res-sync-meta", title: "Sync do Meta Ads atrasado 6h", entity: "Conta Norte Meta 1123", source: "Meta Ads", at: "08 Set" },
-  { id: "res-stock-product-k", title: "Tênis Runner Pro com estoque zerado na loja", entity: "Tênis Runner Pro", source: "Shopify", at: "03 Set" },
-  { id: "res-cpl-campaign-w", title: "CPL acima da meta", entity: "Shopping | Catálogo", source: "Google Ads", at: "01 Set" },
-]
+export const resolvedRecent: Resolved[] = RESOLVED[activeCompanyId]
 
 /** Resolvidos em 30d = os registrados acima; o Feed nunca anuncia um número que não consegue listar. */
 export const resolved30d = resolvedRecent.length

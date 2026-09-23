@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..039) · todas as rotas implementadas no mockup · 2026-09-22 (PRD v2: Inteligência como grupo, Rotinas, Integrações, Aprender renomeado)
+Status: **navegação decidida** (PD-001..042) · todas as rotas implementadas no mockup · 2026-09-22 (PRD v2: Inteligência como grupo, Rotinas, Integrações, Aprender renomeado)
 
 ## Regra
 
@@ -10,9 +10,10 @@ Produto modular. Nenhuma jornada `Início → X → Y → Z` é obrigatória. En
 ## Contexto global
 
 Toda tela opera sob `[Empresa ▾] [Período ▾]`. Conta / canal / loja são filtros locais.
+`[Empresa ▾]` (PD-041) troca de empresa e mostra, por empresa, quanto precisa de ação e quantas metas estão fora — a mesma conta do Início e de Metas; "Gerenciar empresas" leva a Configurações › Espaço de trabalho. No protótipo são duas: Norte (loja própria) e Clínica Aurora (lead, sem loja · PD-040). Trocar fica no mesmo módulo; um detalhe (campanha · produto · achado) volta à lista (PD-042).
 `Perguntar à IA` é ação global persistente no header de toda tela; abre painel contextual que pode expandir para conversa completa (PD-012). Não é item de navegação.
 `🔔 Notificações` (PD-037) fica ao lado, também em toda tela: recebe o que é entregue "no aplicativo" — achados (pelas preferências de Configurações), leituras de rotina, relatórios prontos, erro de integração — e leva ao item. Não é item de navegação nem destino.
-O que a pessoa faz no protótipo fica guardado neste navegador (PD-036); Configurações › Espaço de trabalho › "Restaurar dados de exemplo" volta ao seed.
+O que a pessoa faz no protótipo fica guardado neste navegador (PD-036), separado por empresa (PD-042); Configurações › Espaço de trabalho › "Restaurar dados de exemplo" volta ao seed das duas.
 
 ## Navegação (decidida)
 
@@ -97,15 +98,15 @@ OPERAR     Integrações · Configurações
 ## Hierarquia de entidades (experiência)
 
 ```
-Workspace
- └─ Empresa  (contexto · metas)
-     ├─ Integrações  Mídia (Meta · Google Ads · GA4) · E-commerce (Shopify · Nuvemshop)
-     │    └─ Accounts / Properties / Stores
-     ├─ Campaigns › Ad Sets (Meta) / Ad Groups (Google) › Ads   ·   Products
-     ├─ Metas
-     ├─ Inteligência items  (alerta · insight · oportunidade)
-     ├─ Agent runs · Relatórios · Ask threads (por company)
-     └─ Learning progress
+Workspace (Espaço de trabalho: empresas do plano, até 3)
+ ├─ Empresa  (contexto · metas · papel da pessoa)          tudo abaixo é da empresa ativa (PD-042)
+ │   ├─ Integrações  Mídia (Meta · Google Ads · GA4) · E-commerce (Shopify · Nuvemshop, opcional: sem loja → PD-040)
+ │   │    └─ Accounts / Properties / Stores
+ │   ├─ Campaigns › Ad Sets (Meta) / Ad Groups (Google) › Ads   ·   Products (com loja) · Página de destino (sem loja)
+ │   ├─ Metas
+ │   ├─ Inteligência items  (alerta · insight · oportunidade)
+ │   ├─ Agent runs · Relatórios · Rotinas · Ask threads · notificações do sino
+ └─ Pessoa   Learning progress · preferências de notificação · visão lembrada do Início
 ```
 
 ## Relações entre telas
@@ -113,7 +114,7 @@ Workspace
 ```
 Início ──KPI Mídia──→ Desempenho        Início ──KPI E-commerce──→ E-commerce
 Início ──"needs attention"──→ Achado Detail (Inteligência módulo próprio; Início = top itens) ──Evidence──→ Desempenho | E-commerce (filtrado) ──→ Ask
-Desempenho ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s)
+Desempenho ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s) | sem loja: Página de destino (GA4) ──→ Agent Página de destino (PD-040)
 E-commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
 Achado Detail ──Recommendation──→ Action Preview (camada) ──confirmar──→ decisão (texto · critério · data) ──→ Acompanhamento   |  Agent · Report · snooze
 Achado Detail ──Status ▾ › Registrar decisão…──→ Acompanhamento (qualquer achado com recomendação · PD-031 ampliada)
@@ -175,7 +176,8 @@ Taxonomia inicial (PD-039 · Q5 A, ponto de partida): 1 Análise de criativo · 
 
 ```
 Shell        src/components/shell/app-shell.tsx      SidebarProvider › AppSidebar + SidebarInset › AppHeader + <Outlet/>
-Sidebar      src/components/shell/app-sidebar.tsx     navy (PD-022) · BrandMark + wordmark (brand-mark.tsx) · grupos em nav.ts (`navGroups`; Inteligência com rótulo, PD-026); footer: Configurações + bloco do usuário (mock users[0], sem menu)
+Sidebar      src/components/shell/app-sidebar.tsx     navy (PD-022) · BrandMark + wordmark (brand-mark.tsx) · grupos em nav.ts (`navGroups`; Inteligência com rótulo, PD-026); footer: Configurações + bloco do usuário (mock `currentUser` com o papel na empresa ativa, sem menu)
+Empresa      src/components/shell/company-menu.tsx    seletor com resumo (PD-041 · lib/company-summary.ts); empresas e empresa ativa em mocks/companies.ts; trocar = gravar e recarregar em `pathForSwitch` (PD-042)
 Header       src/components/shell/app-header.tsx      [SidebarTrigger] [Empresa ▾] [Período ▾] [Comparação ▾] … [🔔] [Perguntar à IA]; sino em notifications-menu.tsx (PD-037, dados em app/notifications.tsx); seleções vivem no AskContextProvider (header.*); abaixo de `md` a Comparação sai do header (segue visível nos chips do Perguntar à IA), Perguntar à IA nunca sai
 Perguntar à IA       src/components/shell/ask-panel.tsx       painel não-modal à direita (contextual) + Sheet largo (expanded); conversa em ask-thread.tsx; mock em src/mocks/ask.ts; não é rota
              src/components/shell/ask-context.tsx     contexto da tela (escopo + detalhes + entidade) via useAskScreenContext; estado open compartilhado (botões "Perguntar à IA sobre…" nas telas); company/período/comparação selecionados no header (visuais, sem persistência) alimentam os chips do Ask
@@ -184,7 +186,7 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /                                   01  Início              features/home/home-screen.tsx
 /performance                        02  Desempenho       features/performance/performance-screen.tsx   (Explorer implementado)
 /performance/campaigns/:campaignId  02.3 Campaign Detail  features/performance/campaign-detail-screen.tsx   (implementada; Ad Sets/Ad Groups → Ads inline)
-/commerce                           03  E-commerce          features/commerce/commerce-screen.tsx   (implementada; mecânica do Explorer)
+/commerce                           03  E-commerce          features/commerce/commerce-screen.tsx   (implementada; mecânica do Explorer; empresa sem loja: "nenhuma loja conectada" · PD-040)
 /commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx   (implementada; funil GA4 + campanhas via tracking)
 /intelligence                       04  Inteligência Feed features/intelligence/intelligence-screen.tsx   (implementada; Início deriva do mesmo seed)
 /intelligence/:insightId            04.1 Achado Detail   features/intelligence/insight-detail-screen.tsx   (implementada; Action Preview = Dialog)

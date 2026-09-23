@@ -7,12 +7,13 @@ import { usePersistentState } from "@/lib/persist"
 // Conexões de fonte — ver `connections-context.ts` para o contrato do valor.
 export function ConnectionsProvider({ children }: { children: ReactNode }) {
   const [connections, setConnections] = usePersistentState<Connection[]>("integracoes", seed)
-  const [notifications, setNotifications] = usePersistentState<NotificationPref[]>("notificacoes:preferencias", notifSeed)
+  const [notifications, setNotifications] = usePersistentState<NotificationPref[]>("notificacoes:preferencias", notifSeed, "pessoa")
   const [lastChange, setLastChange] = useState<string | null>(null)
 
   const connect = useCallback((id: string) => {
     setConnections((list) =>
-      list.map((c) => (c.id === id ? { ...c, status: "Ativa", account: c.account === "—" ? "loja secundária" : c.account, lastSync: "agora" } : c))
+      // Conta nova: a primeira loja da empresa é a principal (Clínica Aurora); a segunda, secundária (Nuvemshop na Norte).
+      list.map((c) => (c.id === id ? { ...c, status: "Ativa", account: c.account === "—" ? (list.some((x) => x.domain === "E-commerce" && x.status === "Ativa") ? "loja secundária" : "loja principal") : c.account, lastSync: "agora" } : c))
     )
     setLastChange(`Fonte conectada: ${seed.find((c) => c.id === id)?.name ?? id}`)
   }, [setConnections])

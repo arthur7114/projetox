@@ -10,11 +10,13 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
-import { companyContext } from "@/mocks/misc"
+import { activeCompany } from "@/mocks/companies"
+import { companyContext, type GoalUnit } from "@/mocks/misc"
 
 const STEPS = ["Empresa", "Contexto", "Conectar", "Metas"]
 
 type Campo = { id: string; label: string; valor: string }
+type MetaSugerida = { id: string; label: string; valor: string; unidade: GoalUnit; maior: boolean; cumulativa: boolean }
 
 // 11 Onboarding (screen-contracts.md › 11 · PD-019 · PD-023): 4 passos progressivos e puláveis.
 export function OnboardingScreen() {
@@ -39,12 +41,22 @@ export function OnboardingScreen() {
   ])
   // Chegar aqui por "Refazer configuração inicial" com metas já definidas: o passo mostra que vai
   // ajustar o alvo, em vez de criar uma segunda linha da mesma métrica (critique geral · 2026-09-22).
-  const metaExistente = (label: string) => goals.find((g) => g.metric === (label === "Receita / mês" ? "Receita" : label) && g.scope.label.startsWith("Empresa"))
-  const [metas, setMetas] = useState([
-    { id: "roas", label: "ROAS", valor: "4,0", unidade: "x" as const, maior: true, cumulativa: false },
-    { id: "cpl", label: "CPL", valor: "45", unidade: "brl" as const, maior: false, cumulativa: false },
-    { id: "receita", label: "Receita / mês", valor: "200000", unidade: "brl" as const, maior: true, cumulativa: true },
-  ])
+  const metricaDe = (label: string) => label.replace(" / mês", "")
+  const metaExistente = (label: string) => goals.find((g) => g.metric === metricaDe(label) && g.scope.label.startsWith("Empresa"))
+  // Metas sugeridas pela empresa (PD-040): a clínica não tem receita nem ROAS; começa por lead, CPL e orçamento.
+  const [metas, setMetas] = useState<MetaSugerida[]>(
+    activeCompany.hasStore
+      ? [
+          { id: "roas", label: "ROAS", valor: "4,0", unidade: "x", maior: true, cumulativa: false },
+          { id: "cpl", label: "CPL", valor: "45", unidade: "brl", maior: false, cumulativa: false },
+          { id: "receita", label: "Receita / mês", valor: "200000", unidade: "brl", maior: true, cumulativa: true },
+        ]
+      : [
+          { id: "leads", label: "Leads / mês", valor: "720", unidade: "int", maior: true, cumulativa: true },
+          { id: "cpl", label: "CPL", valor: "42", unidade: "brl", maior: false, cumulativa: false },
+          { id: "orcamento", label: "Orçamento / mês", valor: "30000", unidade: "brl", maior: false, cumulativa: true },
+        ]
+  )
   const [concluido, setConcluido] = useState(false)
 
   useAskScreenContext("Configuração inicial", [`Passo ${step + 1} de ${STEPS.length}: ${STEPS[step]}`])
@@ -65,7 +77,7 @@ export function OnboardingScreen() {
         const alvo = Number(m.valor.replace(/\./g, "").replace(",", "."))
         if (!Number.isFinite(alvo) || alvo <= 0) continue
         // Upsert por métrica + escopo: refazer a configuração ajusta o alvo em vez de criar uma segunda linha.
-        upsertGoal({ metric: m.label === "Receita / mês" ? "Receita" : m.label, scope: { label: "Empresa" }, higherIsBetter: m.maior, cumulative: m.cumulativa, unit: m.unidade, target: alvo, current: null, period: "Set 2026", source: "Metas" })
+        upsertGoal({ metric: metricaDe(m.label), scope: { label: "Empresa" }, higherIsBetter: m.maior, cumulative: m.cumulativa, unit: m.unidade, target: alvo, current: null, period: "Set 2026", source: "Metas" })
       }
     }
     setConcluido(true)

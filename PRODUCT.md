@@ -9,7 +9,7 @@ web
 ## Users
 
 - **Primário:** gestor de marketing/growth interno de uma PME com aquisição digital e loja online (e-commerce/D2C, SaaS ou B2B com mídia paga). Usa diariamente: abre a Home, investiga no Explorer, roda Agents, monta Reports. Confirmado em 2026-09-21.
-- **Secundário (PD-006):** dono/fundador (leitura rápida da Home e dos Reports) · agências e gestores multi-company (troca de Company, Performance e Reports para clientes).
+- **Secundário (PD-006):** dono/fundador (leitura rápida da Home e dos Reports) · agências e gestores multi-company (troca de Company, Performance e Reports para clientes). No protótipo o job da agência é demonstrável (PD-040..042): duas empresas — Norte (e-commerce) e Clínica Aurora (lead, sem loja) —, seletor com "precisa de ação · metas fora" por empresa e tudo separado por empresa.
 - Situação: dados espalhados entre mídia (Meta Ads · Google Ads · GA4), loja (Shopify · Nuvemshop) e planilhas; pouco tempo e sem time analítico.
 
 ## Product Purpose
@@ -32,6 +32,7 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 - Módulos V1: Início (4 visões, PD-029) · Desempenho/Explorer · Campaign Detail · E-commerce · Product Detail · Inteligência = grupo (Achados + Detalhe · Metas · Relatórios · Rotinas — PD-026 · PD-027) · Agentes (~5 capacidades) · Aprender (Formações + Playbooks) · Integrações · Onboarding · Configurações (PD-028). Fonte: `docs/product/v1-scope.md`, contratos em `docs/product/screen-contracts.md`.
 - Fase atual: **mockup navegável** — seeds estáticos, estado guardado neste navegador (PD-036, "Restaurar dados de exemplo" em Configurações), sem backend/auth/API.
 - Notificações no aplicativo chegam ao sino do header (PD-037); e-mail entra com o backend.
+- Empresa sem loja (PD-040): o que depende de receita ou loja sai da tela (ROAS · E-commerce · Vendas) em vez de virar zero; a relação da campanha é com a página de destino (GA4: sessão → formulário → lead).
 - Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui (Rhea · Base UI · Lucide · CSS variables) · Recharts via shadcn chart · TanStack Table v8. Sem design system paralelo.
 - Regras de detecção: thresholds do produto (PROVISIONAL DEFAULTS, PD-020); usuário edita metas e liga/desliga regras.
 - Não decidido: dark mode · DataGrid · animação · backend · auth · state global · API layer. Decididos depois do PD-021: raio 14px dos contêineres (PD-024) e taxonomia inicial dos agentes — Análise de criativo · Análise de página de destino · Plano de mídia · Texto e comunicação · Rastreamento e UTM (PD-039, ponto de partida).
@@ -48,7 +49,7 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 
 - Brand Guidelines v1.0 (imagem entregue pelo usuário) → `docs/product/brand.md`.
 - PRD gerado com IA em `docs/source/PRD-growth-v2.md` (vigente; v1 em `PRD-growth.pdf`) — hipóteses, não verdade (hierarquia em `CLAUDE.md`). Conflitos v2 × decisões: `decisions.md` › Conflitos C7–C17, decisões pendentes Q18–Q23.
-- **Todos os dados da UI são mock** (`src/mocks/*`): company Acme, campanhas, produtos, insights, threads. Não existem clientes, depoimentos, benchmarks, preços ou métricas reais; nada disso pode ser apresentado como real.
+- **Todos os dados da UI são mock** (`src/mocks/*`): empresas Norte e Clínica Aurora, campanhas, produtos, insights, threads. Não existem clientes, depoimentos, benchmarks, preços ou métricas reais; nada disso pode ser apresentado como real.
 
 ## Product Principles
 

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 
 import { GoalsContext } from "@/app/goals-context"
+import { ruleActive } from "@/lib/company-summary"
 import { goalRules, goals as goalSeed, type Goal, type GoalRule } from "@/mocks/misc"
 import { usePersistentState } from "@/lib/persist"
 
@@ -69,18 +70,8 @@ export function GoalsProvider({ children }: { children: ReactNode }) {
     )
   }, [note, setRules])
 
-  // Suprimida pelo produto (Q3 suprime C6) não é o mesmo que desligada por você: a regra segue
-  // ligada, mas não roda enquanto a condição de supressão valer (detection-rules.md).
-  const isRuleActive = useCallback(
-    (id: string) => {
-      const r = rules.find((x) => x.id === id)
-      if (!r || !r.enabled) return false
-      if (!r.suppressedBy) return true
-      const by = rules.find((x) => x.id === r.suppressedBy)
-      return !(by?.enabled ?? false)
-    },
-    [rules]
-  )
+  // Uma definição só (lib/company-summary.ts): o seletor de empresa conta com a mesma regra.
+  const isRuleActive = useCallback((id: string) => ruleActive(rules, id), [rules])
 
   const clearLastChange = useCallback(() => {
     setLastChange(null)

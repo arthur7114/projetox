@@ -1,7 +1,10 @@
-// Seed de Commerce (Shopify · Nuvemshop + GA4) para Norte · Set 01–30 · vs período anterior.
+// Seed de Commerce (Shopify · Nuvemshop + GA4) por empresa · Set 01–30 · vs período anterior.
+// Só a Norte tem loja: a Clínica Aurora não tem produto nem pedido, e E-commerce mostra "nenhuma loja
+// conectada" (PD-040). As funções abaixo aceitam lista vazia sem dividir por zero.
 // Totais fecham com a Home: Revenue R$ 180.000 (+12%) · Orders 1.240 (+9%) · Sessions 59k (+6%) · CVR 2,1% (+0,1pp).
 // CVR = Orders / Sessions: com Orders +9% e Sessions +6% o ganho de conversão é ~0,1pp — o Δ do CVR
 // nunca é escrito à mão, ele cai da aritmética dos outros dois.
+import { activeCompanyId, type CompanyId } from "@/mocks/companies"
 import { campaigns, type Campaign } from "@/mocks/performance"
 
 export type CommerceMetric = "revenue" | "orders" | "aov" | "cvr" | "sessions"
@@ -54,7 +57,7 @@ const p = (id: string, name: string, sku: string, category: Category, price: num
   funnel: { sessions, addToCart: Math.round(sessions * funnelPct[0]), checkout: Math.round(sessions * funnelPct[1]), orders },
 })
 
-export const products: Product[] = [
+const NORTE: Product[] = [
   { ...p("mock-product-z", "Vestido Midi Linho", "VES-MIDI-LIN", "Vestuário", 149, "Ativo", 38_000, 310, 18_000, "-35%", "bad", [0.7, 0.2, 0.1], [0.117, 0.027]), deltas: { revenue: { delta: "-35%", tone: "bad" }, orders: { delta: "-38%", tone: "bad" }, sessions: { delta: "+2%", tone: "neutral" }, cvr: { delta: "-40%", tone: "bad" }, aov: { delta: "+4%", tone: "good" } },
     // Sessões +2% e pedidos −38% (deltas acima); carrinho estável; a passagem carrinho → pagamento cai de 42% para 23% (−45%, a evidência de C2).
     prevFunnel: { sessions: 17_650, addToCart: 2_065, checkout: 865, orders: 500 } },
@@ -71,6 +74,12 @@ export const products: Product[] = [
   p("mock-product-g", "Jaqueta Jeans Oversized", "VES-JAQ-OVR", "Vestuário", 99, "Inativo", 9_000, 40, 1_100, "-20%", "bad", [0.9, 0.1, 0], [0.1, 0.04]),
 ]
 
+const PRODUCTS: Record<CompanyId, Product[]> = { norte: NORTE, aurora: [] }
+
+/** Produtos de uma empresa qualquer (resumo do seletor e metas da outra empresa). */
+export const productsFor = (id: CompanyId) => PRODUCTS[id]
+export const products: Product[] = PRODUCTS[activeCompanyId]
+
 export type CommerceTotals = { revenue: number; orders: number; units: number; sessions: number; aov: number; cvr: number }
 
 export function aggregateProducts(list: Pick<Product, "revenue" | "orders" | "units" | "sessions">[]): CommerceTotals {
@@ -85,7 +94,11 @@ export function commerceValue(t: CommerceTotals, m: CommerceMetric): number {
   return t[m]
 }
 
-export const store = { name: "Loja Norte", connections: ["Shopify", "GA4"], newCustomers: 0.68, refundRate: 2.4 }
+const STORES: Record<CompanyId, { name: string; connections: string[]; newCustomers: number; refundRate: number }> = {
+  norte: { name: "Loja Norte", connections: ["Shopify", "GA4"], newCustomers: 0.68, refundRate: 2.4 },
+  aurora: { name: "", connections: [], newCustomers: 0, refundRate: 0 },
+}
+export const store = STORES[activeCompanyId]
 
 // ---------------------------------------------------------------- séries diárias (dados até 19 Set)
 const shape = [5.2, 5.8, 6.1, 4.9, 5.5, 7.2, 8.1, 6.4, 6.0, 6.6, 7.0, 6.2, 5.9, 7.4, 8.8, 9.1, 7.7, 7.0, 6.3]

@@ -50,7 +50,7 @@ Evidence          sempre: fonte · conta · período · métrica · valor vs ref
 | **DATA QUALITY** | | | | | |
 | Q1 | Source stale | último sync > 24h (mídia · GA4) ou > 6h (loja) | fonte · último sync · telas afetadas | média | Para saber · badge nas telas · Connections |
 | Q2 | Sync / auth error | sync falhou ou autorização expirou | fonte · erro · desde quando | alta | Precisa de ação · Home · Connections |
-| Q3 | Insufficient tracking / data | histórico < 7d · UTMs ausentes em ≥ 50% do tráfego pago · GA4 sem eventos de e-commerce | o que falta · quais regras ficam suprimidas | info | Para saber · CTA Agent Tracking · suprime C6 e funil |
+| Q3 | Insufficient tracking / data | histórico < 7d · UTMs ausentes em ≥ 50% do tráfego pago · GA4 sem eventos de e-commerce · caminho de contato sem evento de conversão (empresa de lead: formulário · WhatsApp · PD-040) | o que falta · quais regras ficam suprimidas | info | Para saber · CTA Agent Tracking · suprime C6 e funil |
 
 ## Fora da V1
 

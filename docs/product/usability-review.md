@@ -1,6 +1,6 @@
 # Análise de usabilidade
 
-Rodada: 2026-09-22 · protótipo navegável (seed Norte, dados até 19 Set). Decisões da rodada: PD-036 · PD-037 · PD-038.
+Rodada: 2026-09-22 · protótipo navegável (seed Norte, dados até 19 Set; Clínica Aurora entra com a U17). Decisões da rodada: PD-036 · PD-037 · PD-038 · PD-040 · PD-041 · PD-042.
 Pergunta da rodada: **cada job (`jobs-to-be-done.md`) termina, com números em que dá para confiar, mesmo sendo mock?**
 As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas tela a tela. Esta rodada olha a **jornada inteira** e a **coerência do dado entre telas**.
 
@@ -25,7 +25,7 @@ As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas t
 | J6 Prestar contas | T7 | ⚠ relatório genérico | ✓ | fila real, decisões, escopo da origem (U12 · U13) |
 | J7 Delegar a vigilância | T8 | ✗ entrega ilegível | ✓ | leitura abre (U10); entrega no aplicativo chega ao sino (U11 · PD-037) |
 | J8 Aprender e aplicar | T11 | ⚠ | ✓ | formação → aula no player → certificado (U16 · PD-035) |
-| — Gerir vários clientes | T12 | ✗ | ✗ | U17 LATER |
+| J9 Gerir vários clientes | T12 | ✗ | ✓ | segunda empresa sem loja, seletor com resumo, estado por empresa (U17 · PD-040..042) |
 
 ## O que já funciona bem (não mexer)
 
@@ -54,7 +54,7 @@ As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas t
 | U14 | P1 | T1 T2 | Seed de orçamento incoerente: Investimento R$ 42 mil de R$ 45 mil no dia 19 de 30 (projeção ≈ R$ 66 mil, +47%) é "acima do ritmo" no Início, sem achado B1; e a oportunidade B2 do Google ("62% do previsto" no dia 19 = no ritmo) não passa na própria regra (< 80% do esperado). Um gestor percebe. | o estouro é a história: achado B1 alta, metas de orçamento por plataforma (Meta R$ 9 mil · Google R$ 36 mil), B2 em 79% do ritmo, prévia com fechamento do mês, fila por severidade × recência (Q27 A → PD-038) | ✓ feito |
 | U15 | P1 | T5 | Recarregar a página apaga decisões, metas, relatórios, rotinas e conversas, sem aviso (memória de sessão, PD-021). Numa sessão de validação, um F5 desfaz o teste. | estado guardado neste navegador + "Restaurar dados de exemplo" em Configurações (Q25 A → PD-036) | ✓ feito |
 | U16 | P2 | T11 | "Continuar" uma formação só soma a contagem; a aula não existe. | formação (09.1) e aula no player (09.2) com progresso por aula e certificado (PD-035, branch padrão); o progresso fica guardado no navegador (PD-036) | ✓ feito |
-| U17 | P2 | T12 | Seletor de Empresa com uma opção: o job da agência não é demonstrável. | segundo seed de empresa | LATER |
+| U17 | P2 | T12 | Seletor de Empresa com uma opção: o job da agência não é demonstrável. | Clínica Aurora (lead, sem loja) como segunda empresa · seletor com "precisa de ação · metas fora" por empresa · tudo por empresa, Aprender por pessoa (Q28 A · Q29 B · Q30 A → PD-040..042) | ✓ feito |
 | U18 | P2 | T10 | "Conectar" é instantâneo, sem autorizar nem escolher conta (v1-scope: OAuth + seleção de contas). | passo de conta + "sincronizando" | LATER |
 | U19 | P2 | T6 | Agente de página de destino dizia "a maior perda está entre carrinho e pagamento" para qualquer produto; na Bolsa Tote a queda é antes do carrinho. | usa o diagnóstico do funil; hipóteses por etapa | ✓ feito |
 | U20 | P3 | — | Seed com inglês na recomendação da Bolsa Tote ("landing", "Agent Landing Page"), contra PD-023. | texto em pt-BR | ✓ feito |
@@ -65,8 +65,11 @@ As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas t
 U15 · Q25 A → PD-036   o protótipo guarda a sessão no navegador · "Restaurar dados de exemplo" em Configurações
 U11 · Q26 A → PD-037   sino no header · achados · leituras de rotina · relatórios prontos · erro de integração
 U14 · Q27 A → PD-038   o estouro do orçamento é a história · achado B1 · B2 recalibrado · prévia com fechamento do mês
+U17 · Q28 A → PD-040   Clínica Aurora: lead, sem loja · o que depende de receita ou loja sai da tela
+U17 · Q29 B → PD-041   seletor de empresa com "precisa de ação · metas fora" · sem tela de carteira
+U17 · Q30 A → PD-042   tudo é da empresa, Aprender é da pessoa · a troca fica no mesmo módulo
 ```
 
 ## LATER
 
-U17 segunda empresa · U18 conectar com escolha de conta · busca de entidades na paleta (campanha · produto · achado).
+U18 conectar com escolha de conta · busca de entidades na paleta (campanha · produto · achado).

@@ -18,11 +18,12 @@ import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { GoalRing } from "@/features/home/components/goal-ring"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import { useAskContext } from "@/components/shell/ask-context"
-import { HOME_VIEWS, type HomeData, type HomeViewId } from "@/features/home/home-data"
+import { VIEWS, type HomeData, type HomeViewId } from "@/features/home/home-data"
 import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
 import { KPI_SOURCES, missingSources, sourcesFromItem } from "@/lib/sources"
 import { cn } from "@/lib/utils"
+import { activeCompany } from "@/mocks/companies"
 import { PERIOD_ELAPSED } from "@/mocks/misc"
 import { period, type Kpi } from "@/mocks/seed"
 
@@ -168,7 +169,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
             {/* Visão predefinida (PD-029): troca hero e cartões de meta; a triagem abaixo é a mesma.
                 Abaixo de `sm` as quatro abas quebram em duas linhas: rolar escondia a quarta ("Geraç…"). */}
             <ExplorerSubNav label="Visão do Início">
-              {HOME_VIEWS.map((v) => (
+              {VIEWS.map((v) => (
                 <button
                   key={v.id}
                   type="button"
@@ -366,6 +367,14 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
             )}
 
             <Panel flat title={`Oportunidades · ${d.opportunities.length}`} titleId="oport" contentClassName="@container">
+                {/* Sem oportunidade aberta o bloco diz isso, em vez de um título sem nada embaixo. Na empresa sem
+                    loja as regras de oportunidade (ROAS ≥ meta · produto) não se aplicam (PD-040). */}
+                {d.opportunities.length === 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    Nenhuma oportunidade aberta agora.
+                    {!activeCompany.hasStore && " As regras de oportunidade pedem receita ou loja; o que vale saber está em Achados › Para saber."}
+                  </p>
+                )}
                 <ul className="-mx-2 grid grid-cols-1 gap-1 @xl:grid-cols-2">
                   {d.opportunities.map((o) => (
                     <li key={o.id}>

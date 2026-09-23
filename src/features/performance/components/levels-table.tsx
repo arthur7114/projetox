@@ -16,7 +16,10 @@ import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { formatMetric } from "@/features/performance/format-metric"
 import { cn } from "@/lib/utils"
-import { aggregate, type Campaign, type LevelWithAds } from "@/mocks/performance"
+import { aggregate, hasMetric, metricMeta, type Campaign, type LevelWithAds } from "@/mocks/performance"
+
+// Sem receita (empresa sem loja) a coluna de ROAS some: 0,0x em todas as linhas seria um número falso (PD-040).
+const COM_ROAS = hasMetric("roas")
 
 type LevelRow = {
   id: string
@@ -90,9 +93,9 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
       },
     },
     { id: "spend", accessorKey: "spend", header: ({ column }) => <div className="flex justify-end"><SortHeader label="Investimento" sorted={column.getIsSorted()} onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")} /></div>, cell: ({ getValue }) => <span className="block text-right tabular-nums">{formatMetric("spend", getValue<number>())}</span> },
-    { id: "conversions", accessorKey: "conversions", header: ({ column }) => <div className="flex justify-end"><SortHeader label="Conversões" sorted={column.getIsSorted()} onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")} /></div>, cell: ({ getValue }) => <span className="block text-right tabular-nums">{formatMetric("conversions", getValue<number>())}</span> },
+    { id: "conversions", accessorKey: "conversions", header: ({ column }) => <div className="flex justify-end"><SortHeader label={metricMeta.conversions.label} sorted={column.getIsSorted()} onClick={() => column.toggleSorting(column.getIsSorted() !== "desc")} /></div>, cell: ({ getValue }) => <span className="block text-right tabular-nums">{formatMetric("conversions", getValue<number>())}</span> },
     { id: "cpl", accessorKey: "cpl", header: ({ column }) => <div className="flex justify-end"><SortHeader label="CPL" sorted={column.getIsSorted()} onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} /></div>, cell: ({ getValue }) => <span className="block text-right tabular-nums">{formatMetric("cpl", getValue<number>())}</span> },
-    { id: "roas", accessorFn: (r) => r.roas ?? -1, header: () => <span className="block text-right text-muted-foreground">ROAS</span>, cell: ({ row }) => <span className="block text-right tabular-nums">{num(row.original.roas, (v) => formatMetric("roas", v))}</span> },
+    ...(COM_ROAS ? [{ id: "roas", accessorFn: (r: LevelRow) => r.roas ?? -1, header: () => <span className="block text-right text-muted-foreground">ROAS</span>, cell: ({ row }: { row: { original: LevelRow } }) => <span className="block text-right tabular-nums">{num(row.original.roas, (v) => formatMetric("roas", v))}</span> } satisfies ColumnDef<LevelRow>] : []),
     { id: "ctr", accessorFn: (r) => r.ctr ?? -1, header: () => <span className="block text-right text-muted-foreground">CTR</span>, cell: ({ row }) => <span className="block text-right tabular-nums">{num(row.original.ctr, (v) => `${v.toFixed(1).replace(".", ",")}%`)}</span> },
   ], [unit])
 
@@ -117,14 +120,14 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
         <DataTable
           table={table}
           label={`${campaign.childLabel} de ${campaign.name}`}
-          numericColumnIds={["spend", "conversions", "cpl", "roas", "ctr"]}
+          numericColumnIds={COM_ROAS ? ["spend", "conversions", "cpl", "roas", "ctr"] : ["spend", "conversions", "cpl", "ctr"]}
           sortableColumnIds={["spend", "conversions", "cpl"]}
           footer={[
             "Campanha",
             formatMetric("spend", totals.spend),
             formatMetric("conversions", totals.conversions),
             formatMetric("cpl", totals.cpl),
-            formatMetric("roas", totals.roas),
+            ...(COM_ROAS ? [formatMetric("roas", totals.roas)] : []),
             "",
           ]}
         />

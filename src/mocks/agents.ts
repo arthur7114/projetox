@@ -1,8 +1,9 @@
 // Seed de Agents (mock). Taxonomia inicial decidida: PD-039 (Q5 A) — cinco capacidades, ponto de partida.
 // Invocação contextual é o acesso principal (PD-018); o Hub é secundário.
 
+import { activeCompany, activeCompanyId, type CompanyId } from "@/mocks/companies"
 import { funnelDiagnosis, products } from "@/mocks/commerce"
-import { aggregate, campaigns, PLATFORMS, type Campaign } from "@/mocks/performance"
+import { aggregate, campaigns, metricMeta, pageFunnelDiagnosis, PLATFORMS, type Campaign } from "@/mocks/performance"
 
 export type AgentId = "creative" | "landing" | "media-plan" | "content" | "tracking"
 
@@ -31,13 +32,36 @@ export type Agent = {
   outputSections: string[]
 }
 
-export const agents: Agent[] = [
+const BASE: Agent[] = [
   { id: "creative", name: "Análise de criativo", shortName: "Criativo", fixes: "Criativo saturado ou caro", tagline: "Analisa criativos de uma campanha e propõe variações.", description: "Lê os anúncios da campanha, compara com o desempenho (CTR · CPL · frequência) e sugere o que renovar.", usedIn: ["Detalhe da campanha", "Detalhe do achado"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Reduzir CPL", "Aumentar CTR", "Escalar com ROAS ≥ meta"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: público saturado, promoção acabou…" }], outputSections: ["Análise", "Pontos fortes", "Problemas", "Recomendações", "Variações sugeridas"] },
   { id: "landing", name: "Análise de página de destino", shortName: "Página de destino", fixes: "Página que recebe tráfego e não converte", tagline: "Avalia a página de destino: estrutura, mensagem, CTA e fricções.", description: "Cruza o funil (GA4) com a página e aponta hipóteses de melhoria, sem afirmar causa.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Detalhe do achado"], inputs: [{ key: "product", label: "Produto / página", kind: "entity", entity: "product" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Aumentar CVR", "Reduzir abandono no pagamento", "Alinhar promessa do anúncio"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: frete grátis acima de R$ 200…" }], outputSections: ["Estrutura", "Mensagem", "CTA", "Fricções", "Hipóteses de melhoria"] },
   { id: "media-plan", name: "Plano de mídia", shortName: "Plano de mídia", fixes: "Orçamento mal distribuído entre plataformas", tagline: "Estrutura de campanhas e plano de mídia a partir das metas.", description: "Propõe distribuição de orçamento por plataforma e campanha com base em ROAS/CPL atuais e metas.", usedIn: ["Desempenho", "Metas", "Detalhe do achado"], inputs: [{ key: "budget", label: "Orçamento mensal", kind: "text", placeholder: "R$ 45.000" }, { key: "goal", label: "Meta principal", kind: "select", options: ["ROAS 4,0x", "CPL R$ 45", "Receita R$ 200.000"] }, { key: "notes", label: "Restrições", kind: "text", placeholder: "Ex.: manter Google ≥ 40%…" }], outputSections: ["Diagnóstico", "Distribuição proposta", "Estrutura de campanhas", "Riscos", "Próximos passos"] },
   { id: "content", name: "Texto e comunicação", shortName: "Texto", fixes: "Falta de texto para anúncio, e-mail ou WhatsApp", tagline: "Textos para anúncios, e-mail e WhatsApp com a voz da marca.", description: "Gera variações de texto a partir do contexto da empresa e do objetivo.", usedIn: ["Detalhe do produto", "Playbooks"], inputs: [{ key: "product", label: "Produto", kind: "entity", entity: "product" }, { key: "channel", label: "Canal", kind: "select", options: ["Anúncio Meta", "E-mail", "WhatsApp"] }, { key: "notes", label: "Tom / oferta", kind: "text", placeholder: "Ex.: lançamento, 15% off, urgência leve…" }], outputSections: ["Direção", "Variações", "Assuntos / ganchos", "Checklist"] },
   { id: "tracking", name: "Rastreamento e UTM", shortName: "Rastreamento", fixes: "Campanha sem UTM, relação mídia × venda indisponível", tagline: "Padroniza UTMs e diagnostica lacunas de rastreamento.", description: "Detecta campanhas sem UTM ou página de destino rastreável e propõe convenção de nomes.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Integrações"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign", optional: true }, { key: "convention", label: "Convenção", kind: "select", options: ["utm_campaign = plataforma_objetivo_nome", "utm_campaign = nome_da_campanha", "Personalizada"] }, { key: "notes", label: "Observações", kind: "text", placeholder: "Ex.: agência usa GTM…" }], outputSections: ["Diagnóstico", "Campanhas sem rastreamento", "Convenção proposta", "UTMs geradas", "Próximos passos"] },
 ]
+
+/**
+ * Empresa sem loja (PD-040): as cinco capacidades são as mesmas (PD-039), o que muda é de onde partem.
+ * Página de destino e Texto partem da campanha — a página e a oferta dela —, porque não há produto; as
+ * metas do Plano de mídia são de lead, não de receita. Um agente que pedisse produto numa clínica abriria
+ * um seletor vazio.
+ */
+function semLoja(a: Agent): Agent {
+  switch (a.id) {
+    case "creative":
+      return { ...a, inputs: a.inputs.map((i) => (i.key === "goal" ? { ...i, options: ["Reduzir CPL", "Aumentar CTR", "Escalar com CPL ≤ meta"] } : i)) }
+    case "landing":
+      return { ...a, description: "Cruza o funil da página no GA4 (sessão → formulário → lead) com a página e aponta hipóteses de melhoria, sem afirmar causa.", usedIn: ["Detalhe da campanha", "Detalhe do achado"], inputs: [{ key: "campaign", label: "Campanha / página", kind: "entity", entity: "campaign" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Aumentar envios do formulário", "Alinhar promessa do anúncio", "Reduzir campos do formulário"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: avaliação gratuita, formulário com 6 campos…" }] }
+    case "media-plan":
+      return { ...a, description: "Propõe distribuição de orçamento por plataforma e campanha com base no CPL atual e nas metas.", inputs: [{ key: "budget", label: "Orçamento mensal", kind: "text", placeholder: "R$ 30.000" }, { key: "goal", label: "Meta principal", kind: "select", options: ["CPL R$ 42", "720 leads no mês", "Orçamento R$ 30.000"] }, { key: "notes", label: "Restrições", kind: "text", placeholder: "Ex.: manter a Pesquisa de marca sempre ligada…" }] }
+    case "content":
+      return { ...a, usedIn: ["Detalhe da campanha", "Playbooks"], inputs: [{ key: "campaign", label: "Campanha / oferta", kind: "entity", entity: "campaign" }, { key: "channel", label: "Canal", kind: "select", options: ["Anúncio Meta", "WhatsApp", "E-mail"] }, { key: "notes", label: "Tom / oferta", kind: "text", placeholder: "Ex.: avaliação gratuita, parcelamento em 12 vezes…" }] }
+    case "tracking":
+      return { ...a, fixes: "Campanha sem UTM, contato sem evento de conversão", usedIn: ["Detalhe da campanha", "Detalhe do achado", "Integrações"] }
+  }
+}
+
+export const agents: Agent[] = activeCompany.hasStore ? BASE : BASE.map(semLoja)
 
 export const findAgent = (id: string | undefined) => agents.find((a) => a.id === id)
 
@@ -69,6 +93,13 @@ export type RunOutput = {
 
 const brl = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`
 const pct = (n: number, d = 1) => `${n.toFixed(d).replace(".", ",")}%`
+/** O que a empresa chama de conversão: venda na Norte, lead na clínica (metricMeta › conversions). */
+const CONV = metricMeta.conversions.label.toLowerCase()
+const semReceita = !activeCompany.hasStore
+/** Caminhos de contato sem evento de conversão no GA4 (achado Q3 da clínica). */
+const EVENT_GAPS: Record<CompanyId, string[]> = { norte: [], aurora: ["GA4: clique no WhatsApp sem evento de conversão"] }
+/** Tema da campanha para o texto ("Leads | Implante Dentário" → "implante dentário"). */
+const temaDe = (c: Campaign) => (c.name.split(" | ")[1] ?? c.name).toLowerCase()
 
 /** Nível abaixo da campanha com pior CPL, no vocabulário da plataforma (PD-015). */
 function worstLevel(c: Campaign) {
@@ -117,16 +148,17 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         },
         sections: [
           { title: "Análise", items: [`${best.name}: melhor CTR (${pct(best.ctr, 2)}).`, `${worstAd.name}: pior CPL (${brl(worstAd.spend / (worstAd.conversions || 1))}).`, `${w.name} responde por ${w.share}% do investimento da campanha.`] },
-          { title: "Pontos fortes", items: [`${best.name} prende atenção: CTR acima da média da campanha.`, `A campanha entrega ${campaign.conversions} conversões no período.`] },
+          { title: "Pontos fortes", items: [`${best.name} prende atenção: CTR acima da média da campanha.`, `A campanha entrega ${campaign.conversions} ${CONV} no período.`] },
           { title: "Problemas", items: [`CPL de ${w.name} é ${Math.round((100 * w.cpl) / cpl - 100)}% maior que o da campanha.`, campaign.landing ? `Conferir se a promessa do anúncio aparece em ${campaign.landing}.` : "Campanha sem página de destino declarada: a promessa do anúncio não é verificável aqui."] },
-          { title: "Recomendações", items: [goal === "Aumentar CTR" ? `Testar variações do gancho de ${best.name} nos demais ${campaign.childLabel.toLowerCase()}.` : goal === "Escalar com ROAS ≥ meta" ? `Escalar onde o ROAS já paga e segurar ${w.name} até o CPL cair.` : `Trocar criativos em ${w.name}, o ${w.level} mais caro.`, "Alinhar oferta do anúncio e da página de destino."] },
+          { title: "Recomendações", items: [goal === "Aumentar CTR" ? `Testar variações do gancho de ${best.name} nos demais ${campaign.childLabel.toLowerCase()}.` : goal === "Escalar com ROAS ≥ meta" ? `Escalar onde o ROAS já paga e segurar ${w.name} até o CPL cair.` : goal === "Escalar com CPL ≤ meta" ? `Escalar onde o CPL já está abaixo da meta e segurar ${w.name} até ele cair.` : `Trocar criativos em ${w.name}, o ${w.level} mais caro.`, "Alinhar oferta do anúncio e da página de destino."] },
           { title: "Variações sugeridas", items: ajuste ? [`Direção pedida: ${ajuste}.`, `Vídeo curto para ${w.name}.`, `Estático com prova social.`] : ["Vídeo curto com o gancho de melhor CTR.", "Carrossel com preço e prova social.", "Estático com avaliação de clientes."] },
         ],
         sources: `${campaign.platform} · ${period} · criativos ativos`,
       }
     }
     case "landing": {
-      if (!product) return noData("funil da página", `GA4 e-commerce · Shopify · ${period}`)
+      if (!product && campaign) return landingDaCampanha(campaign, goal, ajuste, period)
+      if (!product) return noData("funil da página", semReceita ? `GA4 · páginas de destino · ${period}` : `GA4 e-commerce · Shopify · ${period}`)
       const f = product.funnel
       const rate = (n: number) => pct((100 * n) / f.sessions)
       // A etapa que perde é a do diagnóstico do funil (a mesma do detalhe do produto e do Perguntar à
@@ -164,27 +196,32 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         const t = aggregate(campaigns.filter((c) => c.platform === pl))
         return { pl, ...t, share: Math.round((100 * t.spend) / totals.spend) }
       })
-      const best = [...byPlatform].sort((a, b) => b.roas - a.roas)[0]
-      const worst = [...byPlatform].sort((a, b) => a.roas - b.roas)[0]
+      // Sem receita (clínica) o melhor retorno é o menor CPL; ROAS 0,0x não entra no plano.
+      const best = [...byPlatform].sort((a, b) => (semReceita ? a.cpl - b.cpl : b.roas - a.roas))[0]
+      const worst = [...byPlatform].sort((a, b) => (semReceita ? b.cpl - a.cpl : a.roas - b.roas))[0]
       const budget = Number(String(inputs.budget ?? "").replace(/[^\d]/g, "")) || totals.spend
       const shift = Math.round(budget * 0.1)
+      const retorno = (b: { roas: number; cpl: number }) => (semReceita ? `CPL ${brl(b.cpl)}` : `ROAS ${b.roas.toFixed(1).replace(".", ",")}x`)
       return {
         ajuste,
         evidence: {
-          dado: `Investimento ${brl(totals.spend)} · ROAS ${totals.roas.toFixed(1).replace(".", ",")}x · ` + byPlatform.map((b) => `${b.pl} ${b.share}% com ROAS ${b.roas.toFixed(1).replace(".", ",")}x`).join(" · "),
-          interpretacao: `${best.pl} tem o melhor retorno (${best.roas.toFixed(1).replace(".", ",")}x) com ${best.share}% do investimento: há retorno subutilizado.`,
+          dado: `Investimento ${brl(totals.spend)} · ${retorno(totals)} · ` + byPlatform.map((b) => `${b.pl} ${b.share}% com ${retorno(b)}`).join(" · "),
+          interpretacao: semReceita
+            ? `${best.pl} tem o menor CPL (${brl(best.cpl)}) com ${best.share}% do investimento: há lead barato subutilizado.`
+            : `${best.pl} tem o melhor retorno (${best.roas.toFixed(1).replace(".", ",")}x) com ${best.share}% do investimento: há retorno subutilizado.`,
         },
         sections: [
-          { title: "Diagnóstico", items: byPlatform.map((b) => `${b.pl}: ${brl(b.spend)} (${b.share}%) · ROAS ${b.roas.toFixed(1).replace(".", ",")}x · CPL ${brl(b.cpl)}`) },
-          { title: "Distribuição proposta", items: [`Base do plano: ${brl(budget)}${inputs.budget ? " (informado por você)" : " (investimento atual)"}.`, `${best.pl}: +${brl(shift)}, onde o ROAS já supera a meta.`, `${worst.pl}: -${brl(shift)}, começando pelo pior CPL.`] },
-          { title: "Estrutura de campanhas", items: ["Meta Ads: 1 de prospecção · 1 de remarketing.", "Google Ads: Pesquisa de marca · Pesquisa genérica · PMax · Shopping."] },
-          { title: "Riscos", items: [`Escalar ${best.pl} pode elevar o CPC em não-marca.`, `${worst.pl} perde volume no curto prazo.`] },
-          { title: "Próximos passos", items: [ajuste ? `Ajuste pedido: ${ajuste}.` : `Meta principal: ${goal || "não informada"}.`, "Revisar ROAS em 7 dias."] },
+          { title: "Diagnóstico", items: byPlatform.map((b) => `${b.pl}: ${brl(b.spend)} (${b.share}%) · ${semReceita ? `${b.conversions.toLocaleString("pt-BR")} leads` : `ROAS ${b.roas.toFixed(1).replace(".", ",")}x`} · CPL ${brl(b.cpl)}`) },
+          { title: "Distribuição proposta", items: [`Base do plano: ${brl(budget)}${inputs.budget ? " (informado por você)" : " (investimento atual)"}.`, `${best.pl}: +${brl(shift)}, onde o ${semReceita ? "CPL está abaixo da meta" : "ROAS já supera a meta"}.`, `${worst.pl}: -${brl(shift)}, começando pelo pior CPL.`] },
+          { title: "Estrutura de campanhas", items: semReceita ? ["Meta Ads: 1 campanha por tratamento · 1 de remarketing.", "Google Ads: Pesquisa de marca · Pesquisa por tratamento · PMax só com evento de lead confiável."] : ["Meta Ads: 1 de prospecção · 1 de remarketing.", "Google Ads: Pesquisa de marca · Pesquisa genérica · PMax · Shopping."] },
+          { title: "Riscos", items: [semReceita ? `Escalar ${best.pl} pode elevar o CPC nas buscas por tratamento.` : `Escalar ${best.pl} pode elevar o CPC em não-marca.`, `${worst.pl} perde volume no curto prazo.`] },
+          { title: "Próximos passos", items: [ajuste ? `Ajuste pedido: ${ajuste}.` : `Meta principal: ${goal || "não informada"}.`, semReceita ? "Revisar o CPL em 7 dias." : "Revisar ROAS em 7 dias."] },
         ],
         sources: `Meta Ads · Google Ads · Metas · ${period}`,
       }
     }
     case "content": {
+      if (!product && campaign) return textoDaCampanha(campaign, inputs.channel || "Anúncio Meta", ajuste, period)
       if (!product) return noData("venda do produto", `Contexto da empresa · E-commerce · ${period}`)
       const cvr = (100 * product.orders / product.sessions)
       const channel = inputs.channel || "Anúncio Meta"
@@ -206,21 +243,22 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
     }
     default: {
       const gaps = campaigns.filter((c) => c.tracking === "insufficient")
+      const eventos = EVENT_GAPS[activeCompanyId]
       const convention = inputs.convention || "utm_campaign = plataforma_objetivo_nome"
       const scope = campaign ? [campaign] : gaps
       return {
         entity,
         ajuste,
         evidence: {
-          dado: `${gaps.length} de ${campaigns.length} campanhas sem UTM ou página de destino rastreável (${gaps.map((c) => c.name).join(" · ")})`,
-          interpretacao: `A relação entre mídia e venda fica indisponível para ${Math.round((100 * gaps.reduce((a, c) => a + c.spend, 0)) / aggregate(campaigns).spend)}% do investimento.`,
+          dado: `${gaps.length} de ${campaigns.length} campanhas sem UTM ou página de destino rastreável (${gaps.map((c) => c.name).join(" · ")})${eventos.length ? ` · ${eventos.join(" · ")}` : ""}`,
+          interpretacao: `A relação entre mídia e ${semReceita ? "lead" : "venda"} fica indisponível para ${Math.round((100 * gaps.reduce((a, c) => a + c.spend, 0)) / aggregate(campaigns).spend)}% do investimento${eventos.length ? "; e quem entra em contato pelo WhatsApp não vira lead em nenhuma fonte" : ""}.`,
         },
         sections: [
-          { title: "Diagnóstico", items: [campaign ? `Escopo: ${campaign.name} (${campaign.tracking === "ok" ? "rastreamento ok" : "sem rastreamento confiável"}).` : "Escopo: todas as campanhas da empresa.", "Campanhas do Google sem utm_campaign padronizado."] },
+          { title: "Diagnóstico", items: [campaign ? `Escopo: ${campaign.name} (${campaign.tracking === "ok" ? "rastreamento ok" : "sem rastreamento confiável"}).` : "Escopo: todas as campanhas da empresa.", "Campanhas do Google sem utm_campaign padronizado.", ...eventos] },
           { title: "Campanhas sem rastreamento", items: gaps.map((c) => `${c.name} · ${c.platform}`) },
           { title: "Convenção proposta", items: [convention] },
           { title: "UTMs geradas", items: scope.slice(0, 3).map((c) => `?utm_source=${c.platform === "Meta Ads" ? "meta" : "google"}&utm_medium=${c.platform === "Meta Ads" ? "paid-social" : "cpc"}&utm_campaign=${c.name.toLowerCase().replace(/\s+/g, "-")}`) },
-          { title: "Próximos passos", items: [ajuste ? `Ajuste pedido: ${ajuste}.` : `Aplicar nas ${gaps.length} campanhas.`, "Validar no GA4 em 48h."] },
+          { title: "Próximos passos", items: [ajuste ? `Ajuste pedido: ${ajuste}.` : `Aplicar nas ${gaps.length} campanhas.`, ...(eventos.length ? ["Criar o evento de clique no WhatsApp no GA4 e marcá-lo como conversão."] : []), "Validar no GA4 em 48h."] },
         ],
         sources: `Meta Ads · Google Ads · GA4 · ${period}`,
       }
@@ -228,11 +266,73 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
   }
 }
 
+/** Página de destino de uma campanha (empresa sem loja): o funil da página no GA4, etapa a etapa. */
+function landingDaCampanha(c: Campaign, goal: string, ajuste: string | undefined, period: string): RunOutput {
+  const f = c.pageFunnel
+  if (!f) return noData("funil da página", `GA4 · ${c.landing ?? "sem página declarada"} · ${period}`)
+  const { steps, weakest } = pageFunnelDiagnosis(f)
+  const [sessoes, inicio, envio] = steps
+  const noEnvio = weakest?.key === "leads"
+  const menosSessoes = f.prev ? Math.round((100 * f.sessions) / f.prev.sessions - 100) : null
+  const pagina = c.landing ?? "página da campanha"
+  return {
+    entity: c.name,
+    ajuste,
+    evidence: {
+      dado: `${pagina} (${c.name}): Sessões ${sessoes.value.toLocaleString("pt-BR")} → formulário iniciado ${pct(100 * (inicio.rate ?? 0))} → lead enviado ${pct(100 * (envio.rate ?? 0))} · cada etapa sobre a anterior`,
+      interpretacao: weakest
+        ? `A maior queda está em ${weakest.label.toLowerCase()}: ${Math.round(weakest.vsPrev ?? 0)}% contra o período anterior${f.device ? ` (celular ${f.device.mobile}%, computador ${f.device.desktop}%)` : ""}.`
+        : `Nenhuma etapa da página cai 20% ou mais${menosSessoes !== null && menosSessoes <= -20 ? `: o que caiu foram as sessões (${menosSessoes}%), antes da página — olhar o anúncio primeiro` : ": a página converte como no período anterior"}.`,
+      hipotese: noEnvio
+        ? "Um campo obrigatório novo, erro no envio pelo celular ou formulário longo demais podem estar barrando quem já decidiu pedir a avaliação."
+        : "A página não explica a perda: o CTR e a frequência do anúncio dizem mais do que ela.",
+    },
+    sections: [
+      { title: "Estrutura", items: [noEnvio ? "Formulário no fim da página: 6 campos, 2 deles obrigatórios só na versão para celular." : "Formulário curto (4 campos) no fim da página.", "Botão de WhatsApp fixo no canto."] },
+      { title: "Mensagem", items: [`Conferir se a promessa do anúncio (${temaDe(c)}) se repete no topo da página.`] },
+      { title: "CTA", items: [noEnvio ? "\"Enviar\" genérico; no celular o botão fica abaixo do teclado aberto." : "\"Agendar avaliação gratuita\" visível na primeira dobra."] },
+      { title: "Fricções", items: noEnvio ? [`${Math.round(100 - 100 * (envio.rate ?? 0))}% de quem começa o formulário não envia.`, "Erro de validação sem mensagem no celular."] : [`Só ${pct(100 * (inicio.rate ?? 0))} das sessões começam o formulário.`] },
+      { title: "Hipóteses de melhoria", items: ajuste ? [`Ajuste pedido: ${ajuste}.`, "Testar o envio no celular antes de qualquer outra mudança."] : noEnvio ? [goal === "Reduzir campos do formulário" ? "Cortar o formulário para nome, telefone e tratamento." : "Testar o envio no celular e mostrar o erro de validação.", "Oferecer o WhatsApp como alternativa ao formulário."] : ["Repetir a promessa do anúncio no topo.", "Subir a prova social (antes e depois, avaliações)."] },
+    ],
+    sources: `GA4 · página ${pagina} · ${period}`,
+  }
+}
+
+/** Texto para a oferta de uma campanha (empresa sem loja): parte do tema e do custo por lead dela. */
+function textoDaCampanha(c: Campaign, channel: string, ajuste: string | undefined, period: string): RunOutput {
+  const cpl = c.spend / (c.conversions || 1)
+  const meta = metricMeta.cpl.goal ?? cpl
+  const tema = temaDe(c)
+  return {
+    entity: c.name,
+    ajuste,
+    evidence: {
+      dado: `${c.name}: ${c.conversions.toLocaleString("pt-BR")} leads · CPL ${brl(cpl)} · página ${c.landing ?? "não declarada"}`,
+      interpretacao: cpl > meta ? "O custo por lead está acima da meta: o texto pode filtrar melhor quem clica (prazo, preço, avaliação gratuita)." : "O custo por lead está saudável; o texto trabalha volume, não correção de expectativa.",
+    },
+    sections: [
+      { title: "Direção", items: [`Canal: ${channel}.`, "Tom acolhedor, benefício concreto, prova social cedo, sem promessa de resultado clínico."] },
+      { title: "Variações", items: ajuste ? [`Ajuste pedido: ${ajuste}.`, `"Avaliação gratuita para ${tema}: agende pelo WhatsApp."`] : [`"Avaliação gratuita para ${tema}. Agende em 1 minuto."`, `"${tema[0].toUpperCase()}${tema.slice(1)} em até 12 vezes: tire suas dúvidas com um dentista."`, `"Três unidades na zona oeste. Horários à noite e aos sábados."`] },
+      { title: "Assuntos / ganchos", items: [`WhatsApp: "Oi! Vi que você se interessou por ${tema}. Quer agendar sua avaliação gratuita?"`, `E-mail: "Sua avaliação de ${tema} está a um clique"`] },
+      { title: "Checklist", items: ["Mesma oferta no anúncio e na página", "Sem promessa de resultado", "CTA único: agendar avaliação"] },
+    ],
+    sources: `Contexto da empresa · ${c.platform} · ${period}`,
+  }
+}
+
+type RecentRun = { id: string; agent: AgentId; entity: string; query: string; when: string; summary: string }
 /** `query` devolve a execução ao contexto dela: "Retomar" sem entidade cai num formulário vazio. */
-export const recentRuns = [
-  { id: "r1", agent: "creative" as AgentId, entity: "Prospecção | Coleção Primavera", query: "campaign=campaign-x", when: "hoje, 09:20", summary: "3 variações sugeridas para o Lookalike 1%" },
-  { id: "r2", agent: "landing" as AgentId, entity: "Vestido Midi Linho", query: "product=mock-product-z", when: "ontem, 17:40", summary: "Frete surpresa no pagamento como hipótese principal" },
-  { id: "r3", agent: "tracking" as AgentId, entity: "4 campanhas", query: "", when: "12 Set, 11:05", summary: "Convenção de UTM proposta" },
-]
+const RECENT: Record<CompanyId, RecentRun[]> = {
+  norte: [
+    { id: "r1", agent: "creative", entity: "Prospecção | Coleção Primavera", query: "campaign=campaign-x", when: "hoje, 09:20", summary: "3 variações sugeridas para o Lookalike 1%" },
+    { id: "r2", agent: "landing", entity: "Vestido Midi Linho", query: "product=mock-product-z", when: "ontem, 17:40", summary: "Frete surpresa no pagamento como hipótese principal" },
+    { id: "r3", agent: "tracking", entity: "4 campanhas", query: "", when: "12 Set, 11:05", summary: "Convenção de UTM proposta" },
+  ],
+  aurora: [
+    { id: "ar1", agent: "creative", entity: "Leads | Alinhadores Invisíveis", query: "campaign=aurora-alinhadores", when: "ontem, 16:10", summary: "3 roteiros de vídeo para o conjunto Interesse ortodontia 25–45" },
+    { id: "ar2", agent: "tracking", entity: "6 campanhas", query: "", when: "09 Set, 10:30", summary: "Evento de clique no WhatsApp proposto para o GA4" },
+  ],
+}
+export const recentRuns: RecentRun[] = RECENT[activeCompanyId]
 
 export const RUN_STEPS = ["Lendo contexto da empresa…", "Consultando dados…", "Comparando com metas…", "Preparando resultado…"]

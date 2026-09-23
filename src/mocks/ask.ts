@@ -11,10 +11,11 @@ import type { AskScreenContext } from "@/components/shell/ask-context"
 import { effectiveTarget, formatGoalDistance, goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
 import { agentQuery, type AgentId } from "@/mocks/agents"
+import { activeCompany, activeCompanyId, type CompanyId } from "@/mocks/companies"
 import { CATEGORIES, CHANNELS, campaignsForProduct, commerceDeltasFromSeries, commerceSeries, findProduct, funnelDiagnosis, products, type Product } from "@/mocks/commerce"
 import { items as seedItems, findItem, type IntelligenceItem, type ItemStatus } from "@/mocks/intelligence"
 import { PERIOD_ELAPSED, connections as seedConnections, goals as seedGoals, type Connection, type Goal } from "@/mocks/misc"
-import { aggregate, campaignDeltas, campaigns, dailySeries, deltasFromSeries, findCampaign, type Campaign } from "@/mocks/performance"
+import { aggregate, campaignDeltas, campaigns, dailySeries, deltasFromSeries, findCampaign, metricMeta, pageFunnelDiagnosis, type Campaign } from "@/mocks/performance"
 import { changes, kpis, period as seedPeriod } from "@/mocks/seed"
 
 export type EvidenceBlock = { dado?: string; interpretacao?: string; hipotese?: string; recomendacao?: string }
@@ -76,6 +77,14 @@ const accountOf = (name: string, live: AskLive) => live.connections.find((c) => 
 const levelWord = (c: Campaign) => (c.childLabel === "Conjuntos de anúncios" ? "conjunto de anúncios" : "grupo de anúncios")
 const isOpenish = (s: ItemStatus) => s === "open" || s === "decided" || s === "snoozed"
 
+// Empresa sem loja (PD-040): sem receita não há ROAS, e o que conta como conversão é o lead. Toda
+// resposta que citaria "ROAS 0,0x" cita o CPL; a lista de fontes é a da empresa, não a da Norte.
+const semReceita = !activeCompany.hasStore
+const CONV = metricMeta.conversions.label
+const FONTES: Record<CompanyId, string> = { norte: "Meta Ads · Google Ads · GA4 · Shopify", aurora: "Meta Ads · Google Ads · GA4" }
+const fontes = FONTES[activeCompanyId]
+const roasPart = (t: { revenue: number; spend: number }, delta?: string) => (semReceita ? "" : ` · ROAS ${x(roasOf(t))}${delta ? ` (${delta})` : ""}`)
+
 function goalOf(live: AskLive, metric: string, scopeLabel?: string): Goal | undefined {
   const scoped = scopeLabel ? live.goals.find((g) => g.metric === metric && g.scope.label === scopeLabel) : undefined
   return scoped ?? live.goals.find((g) => g.metric === metric && g.scope.label.startsWith("Empresa")) ?? live.goals.find((g) => g.metric === metric)
@@ -112,10 +121,13 @@ function itemActions(i: IntelligenceItem): AnswerAction[] {
 function levelsTable(c: Campaign, live: AskLive): AnswerTable {
   const word = c.childLabel === "Conjuntos de anúncios" ? "Conjunto" : "Grupo"
   return {
-    columns: [word, "Investimento", "CPL", "ROAS", "Conversões"],
+    columns: semReceita ? [word, "Investimento", "CPL", CONV] : [word, "Investimento", "CPL", "ROAS", CONV],
     rows: [...c.children]
       .sort((a, b) => cplOf(b) - cplOf(a))
-      .map((l) => [`${l.name}${l.attention && isOpenish(live.statusOf(l.attention.id)) ? " ⚠" : ""}`, brl(l.spend), brl(cplOf(l)), x(roasOf(l)), int(l.conversions)]),
+      .map((l) => {
+        const nome = `${l.name}${l.attention && isOpenish(live.statusOf(l.attention.id)) ? " ⚠" : ""}`
+        return semReceita ? [nome, brl(l.spend), brl(cplOf(l)), int(l.conversions)] : [nome, brl(l.spend), brl(cplOf(l)), x(roasOf(l)), int(l.conversions)]
+      }),
   }
 }
 
@@ -131,6 +143,12 @@ function campaignAnswer(c: Campaign, q: string, live: AskLive, p: { label: strin
   const word = levelWord(c)
   const creative = { label: "Agente: Criativo", to: agentLink("creative", { campaign: c }, principal?.id) }
 
+  // Sem receita não há ROAS da campanha: responde pelo CPL e diz por quê, em vez de citar 0,0x.
+  if (semReceita && /roas|retorno/.test(q)) {
+    const r = campaignAnswer(c, "o que mudou nesta campanha?", live, p)
+    return { ...r, note: `Sem receita nas fontes desta empresa não há ROAS: ${activeCompany.name} não tem loja nem venda importada. O retorno da ${c.name} se lê pelo CPL.` }
+  }
+
   if (/pior|conjunto|grupo|ad ?set|nível|nivel/.test(q)) {
     const w = [...c.children].sort((a, b) => cplOf(b) - cplOf(a))[0]
     const share = Math.round((100 * w.spend) / c.spend)
@@ -139,13 +157,34 @@ function campaignAnswer(c: Campaign, q: string, live: AskLive, p: { label: strin
     return {
       note: p.note,
       evidence: {
-        dado: `${w.name}: CPL ${brl(cplOf(w))} · ROAS ${x(roasOf(w))} · ${share}% do investimento da campanha`,
+        dado: `${w.name}: CPL ${brl(cplOf(w))}${roasPart(w)} · ${share}% do investimento da campanha`,
         interpretacao: `É o ${word} com o pior CPL da ${c.name}: ${acima > 0 ? `${acima}% acima` : "no nível"} do CPL da campanha (${brl(cpl)}).`,
         hipotese: ligado?.evidence.hipotese,
       },
       table: levelsTable(c, live),
       actions: [creative, ...(ligado ? [{ label: "Abrir achado", to: `/intelligence/${ligado.id}` }] : [])],
       sources,
+    }
+  }
+
+  // Empresa sem loja: a página de destino tem funil próprio (GA4). Separa o que cai antes do clique
+  // (sessões — anúncio) do que cai depois (formulário — página).
+  if (c.pageFunnel && /página|pagina|formul|funil|envio|landing|site/.test(q)) {
+    const { steps, weakest } = pageFunnelDiagnosis(c.pageFunnel)
+    const f = c.pageFunnel
+    const menosSessoes = f.prev ? Math.round((100 * f.sessions) / f.prev.sessions - 100) : null
+    return {
+      note: p.note,
+      evidence: {
+        dado: `${c.landing ?? "Página"}: ${steps.map((s) => `${s.label} ${int(s.value)}${s.rate !== null ? ` (${fmt.pct(s.rate * 100)}${s.vsPrev !== null ? ` · ${fmt.delta(s.vsPrev)} vs anterior` : ""})` : ""}`).join(" → ")}`,
+        interpretacao: weakest
+          ? `A maior queda está em ${weakest.label.toLowerCase()} (${fmt.delta(weakest.vsPrev ?? 0)} contra o período anterior)${f.device ? `, quase toda no celular (${f.device.mobile}%; computador ${f.device.desktop}%)` : ""}: o problema é depois do clique.`
+          : `A página converte como antes${menosSessoes !== null && menosSessoes <= -20 ? `; o que caiu foram as sessões (${menosSessoes}%), antes da página: o anúncio atrai menos gente` : ""}.`,
+        hipotese: principal?.evidence.hipotese,
+        recomendacao: principal?.recommendation?.text,
+      },
+      actions: [{ label: "Agente: Página de destino", to: agentLink("landing", { campaign: c }, principal?.id) }, ...(principal ? [{ label: "Abrir achado", to: `/intelligence/${principal.id}` }] : [])],
+      sources: `GA4 · página ${c.landing ?? "da campanha"} · ${p.label} vs período anterior`,
     }
   }
 
@@ -157,7 +196,7 @@ function campaignAnswer(c: Campaign, q: string, live: AskLive, p: { label: strin
     return {
       note: p.note,
       evidence: {
-        dado: `${c.name}: CPL ${brl(cplOf(c))} · ROAS ${x(roasOf(c))} — ${o.name}: CPL ${brl(cplOf(o))} · ROAS ${x(roasOf(o))}`,
+        dado: `${c.name}: CPL ${brl(cplOf(c))}${roasPart(c)} — ${o.name}: CPL ${brl(cplOf(o))}${roasPart(o)}`,
         interpretacao: `${barata.name} converte com ${Math.round((100 * cplOf(barata)) / cplOf(cara))}% do custo por conversão da ${cara.name}.${c.platform !== o.platform || c.objective !== o.objective ? ` Plataformas ou objetivos diferentes (${c.platform} ${c.objective} × ${o.platform} ${o.objective}): a comparação é indicativa.` : ""}`,
       },
       kpis: [
@@ -170,7 +209,7 @@ function campaignAnswer(c: Campaign, q: string, live: AskLive, p: { label: strin
   }
 
   // Por que / o que mudou (padrão). A premissa da pergunta é conferida contra o dado.
-  const dado = `CPL ${brl(cpl)} (${d.cpl.delta}) · Conversões ${int(t.conversions)} (${d.conversions.delta}) · Investimento ${brl(t.spend)} (${d.spend.delta}) · ROAS ${x(t.roas)} (${d.roas.delta})`
+  const dado = `CPL ${brl(cpl)} (${d.cpl.delta}) · ${CONV} ${int(t.conversions)} (${d.conversions.delta}) · Investimento ${brl(t.spend)} (${d.spend.delta})${roasPart(t, d.roas.delta)}`
   const perguntaSubiu = /subiu|aument|piorou|alto|caro/.test(q) && /cpl|custo/.test(q)
   const premissaFalsa = perguntaSubiu && d.cpl.tone === "good"
   const posMeta = (v: number, alvo: number, maiorMelhor: boolean) => ((maiorMelhor ? v >= alvo : v <= alvo) ? "dentro da meta" : "fora da meta")
@@ -193,7 +232,7 @@ function campaignAnswer(c: Campaign, q: string, live: AskLive, p: { label: strin
     note: premissaFalsa ? `O CPL da ${c.name} não subiu: caiu ${d.cpl.delta.replace("-", "")} contra o período anterior.` : p.note,
     evidence: {
       dado,
-      interpretacao: `Sem achado aberto para esta campanha. CPL ${posMeta(cpl, cplGoal, false)} da conta (${brl(cplGoal)}) e ROAS ${posMeta(t.roas, roasGoal, true)} (${x(roasGoal)}); o ${word} mais caro é ${[...c.children].sort((a, b) => cplOf(b) - cplOf(a))[0].name}.`,
+      interpretacao: `Sem achado aberto para esta campanha. CPL ${posMeta(cpl, cplGoal, false)} da conta (${brl(cplGoal)})${semReceita ? "" : ` e ROAS ${posMeta(t.roas, roasGoal, true)} (${x(roasGoal)})`}; o ${word} mais caro é ${[...c.children].sort((a, b) => cplOf(b) - cplOf(a))[0].name}.`,
     },
     table: levelsTable(c, live),
     actions: [creative],
@@ -320,10 +359,16 @@ function performanceAnswer(q: string, ctx: AskScreenContext, live: AskLive, p: {
   const cplGoal = goalOf(live, "CPL")?.target ?? 45
   const roasGoal = goalOf(live, "ROAS")?.target ?? 4
   const tabela = (cs: Campaign[]): AnswerTable => ({
-    columns: ["Campanha", "Investimento", "CPL", "ROAS"],
-    rows: cs.map((c) => [`${c.name}${c.attention && isOpenish(live.statusOf(c.attention.id)) ? " ⚠" : ""}`, brl(c.spend), brl(cplOf(c)), x(roasOf(c))]),
+    columns: semReceita ? ["Campanha", "Investimento", "CPL", CONV] : ["Campanha", "Investimento", "CPL", "ROAS"],
+    rows: cs.map((c) => [`${c.name}${c.attention && isOpenish(live.statusOf(c.attention.id)) ? " ⚠" : ""}`, brl(c.spend), brl(cplOf(c)), semReceita ? int(c.conversions) : x(roasOf(c))]),
   })
   const total = aggregate(lista)
+
+  // Sem receita não há ROAS: a pergunta de retorno vira a de CPL, dizendo por quê.
+  if (semReceita && /roas|retorno/.test(q)) {
+    const cpl = performanceAnswer("quais campanhas estão acima da meta de CPL?", ctx, live, p)
+    return { ...cpl, note: `Sem receita nas fontes desta empresa não há ROAS: ${activeCompany.name} não tem loja nem venda importada. O retorno aqui se lê pelo CPL.` }
+  }
 
   if (/cpl|custo|caro/.test(q)) {
     const acima = lista.filter((c) => cplOf(c) > cplGoal).sort((a, b) => b.spend - a.spend)
@@ -355,15 +400,18 @@ function performanceAnswer(q: string, ctx: AskScreenContext, live: AskLive, p: {
   const d = deltasFromSeries(dailySeries(lista))
   const porPlataforma = [...new Set(lista.map((c) => c.platform))].map((pl) => ({ pl, t: aggregate(lista.filter((c) => c.platform === pl)) }))
   const melhor = [...porPlataforma].sort((a, b) => b.t.roas - a.t.roas)[0]
+  const maisBarata = [...porPlataforma].sort((a, b) => a.t.cpl - b.t.cpl)[0]
   const acao = live.items.find((i) => i.domain === "Mídia" && i.group === "action" && live.statusOf(i.id) === "open")
   return {
     note: p.note,
     evidence: {
-      dado: `Investimento ${brl(total.spend)} · Conversões ${int(total.conversions)} · CPL ${brl(total.cpl)} · ROAS ${x(total.roas)}`,
-      interpretacao: porPlataforma.length > 1 ? `${melhor.pl} tem o melhor retorno (${x(melhor.t.roas)}) com ${Math.round((100 * melhor.t.spend) / total.spend)}% do investimento.` : `${melhor.pl}: CPL ${brl(melhor.t.cpl)} e ROAS ${x(melhor.t.roas)}.`,
+      dado: `Investimento ${brl(total.spend)} · ${CONV} ${int(total.conversions)} · CPL ${brl(total.cpl)}${roasPart(total)}`,
+      interpretacao: semReceita
+        ? porPlataforma.length > 1 ? `${maisBarata.pl} tem o menor CPL (${brl(maisBarata.t.cpl)}) com ${Math.round((100 * maisBarata.t.spend) / total.spend)}% do investimento.` : `${maisBarata.pl}: CPL ${brl(maisBarata.t.cpl)}.`
+        : porPlataforma.length > 1 ? `${melhor.pl} tem o melhor retorno (${x(melhor.t.roas)}) com ${Math.round((100 * melhor.t.spend) / total.spend)}% do investimento.` : `${melhor.pl}: CPL ${brl(melhor.t.cpl)} e ROAS ${x(melhor.t.roas)}.`,
       recomendacao: acao?.recommendation?.text,
     },
-    kpis: d ? [{ label: "Investimento", value: brl(total.spend), delta: d.spend.delta }, { label: "CPL", value: brl(total.cpl), delta: d.cpl.delta }, { label: "ROAS", value: x(total.roas), delta: d.roas.delta }] : undefined,
+    kpis: d ? [{ label: "Investimento", value: brl(total.spend), delta: d.spend.delta }, { label: "CPL", value: brl(total.cpl), delta: d.cpl.delta }, semReceita ? { label: CONV, value: int(total.conversions), delta: d.conversions.delta } : { label: "ROAS", value: x(total.roas), delta: d.roas.delta }] : undefined,
     actions: acao ? [{ label: acao.title, to: `/intelligence/${acao.id}` }] : undefined,
     openInExplorer: "/performance",
     sources: `${escopo} · ${p.label}`,
@@ -371,6 +419,20 @@ function performanceAnswer(q: string, ctx: AskScreenContext, live: AskLive, p: {
 }
 
 function commerceAnswer(q: string, ctx: AskScreenContext, live: AskLive, p: { label: string; note?: string }): Answer {
+  // Empresa sem loja: nada a ler em produtos e pedidos. A resposta diz o que falta, sem inventar venda.
+  if (products.length === 0) {
+    const loja = live.connections.find((c) => c.domain === "E-commerce" && c.status === "Ativa")
+    return {
+      note: p.note,
+      evidence: {
+        dado: loja ? `${loja.name} conectada agora: a primeira sincronização ainda não trouxe pedidos nem produtos.` : `Nenhuma loja conectada em ${activeCompany.name}: não há receita, pedido nem produto nas fontes desta empresa.`,
+        interpretacao: "O que esta empresa mede é lead (formulário no site): a leitura de conversão está em Desempenho, pela campanha e pela página de destino.",
+        recomendacao: loja ? undefined : "Se houver venda online, conectar Shopify ou Nuvemshop em Integrações.",
+      },
+      actions: [{ label: "Ver Desempenho", to: "/performance" }, { label: "Ver integrações", to: "/integrations" }],
+      sources: `Integrações · ${p.label}`,
+    }
+  }
   const filtro = (ctx.details ?? []).find((d) => d.startsWith("Filtro: "))
   const cats = filtro ? CATEGORIES.filter((c) => filtro.includes(c)) : CATEGORIES
   const lista = products.filter((pr) => cats.includes(pr.category))
@@ -468,7 +530,7 @@ function goalsAnswer(live: AskLive, p: { label: string; note?: string }): Answer
       recomendacao: urgente ? `Mais urgente: ${urgente.title} — ${urgente.recommendation?.text ?? "abrir o achado e ler a evidência."}` : undefined,
     },
     actions: [...(urgente ? [{ label: urgente.title, to: `/intelligence/${urgente.id}` }] : []), { label: "Ver metas", to: "/goals" }],
-    sources: `Metas · Meta Ads · Google Ads · Shopify · GA4 · ${p.label}`,
+    sources: `Metas · ${fontes} · ${p.label}`,
   }
 }
 
@@ -522,7 +584,7 @@ function overviewAnswer(q: string, live: AskLive, p: { label: string; note?: str
         hipotese: changes.find((c) => c.hipotese)?.hipotese,
         recomendacao: changes.find((c) => c.recomendacao)?.recomendacao,
       },
-      sources: `Meta Ads · Google Ads · GA4 · Shopify · ${p.label}`,
+      sources: `${fontes} · ${p.label}`,
     }
   }
   const k = (id: string) => kpis.find((y) => y.id === id)!
@@ -536,19 +598,24 @@ function overviewAnswer(q: string, live: AskLive, p: { label: string; note?: str
     const g = goalOf(live, metric)
     return !!g && g.current !== null && goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter) === "on-track"
   }
-  const lidas = ["Receita", "ROAS", "CPL", "Orçamento"]
-  const bem = lidas.filter(noAlvo)
-  const mal = lidas.filter((m) => !noAlvo(m) && goalOf(live, m)?.current != null)
+  // O que a empresa lê primeiro: receita e ROAS na Norte; leads e CPL na clínica, que não vende online.
+  const LIDAS: Record<CompanyId, [string, string][]> = {
+    norte: [["revenue", "Receita"], ["roas", "ROAS"], ["cpl", "CPL"], ["spend", "Orçamento"]],
+    aurora: [["leads", "Leads"], ["cpl", "CPL"], ["cvr", "Taxa de conversão"], ["spend", "Orçamento"]],
+  }
+  const lidas = LIDAS[activeCompanyId]
+  const bem = lidas.filter(([, m]) => noAlvo(m)).map(([, m]) => m)
+  const mal = lidas.filter(([, m]) => !noAlvo(m) && goalOf(live, m)?.current != null).map(([, m]) => m)
   return {
     note: p.note,
     evidence: {
-      dado: `Receita ${k("revenue").value} (${k("revenue").delta}, ${status("Receita")}) · ROAS ${k("roas").value} (${status("ROAS")}) · CPL ${k("cpl").value} (${status("CPL")}) · Investimento ${k("spend").value} (orçamento ${status("Orçamento")})`,
+      dado: lidas.map(([id, m]) => (id === "spend" ? `Investimento ${k(id).value} (orçamento ${status(m)})` : `${k(id).label} ${k(id).value} (${k(id).delta}, ${status(m)})`)).join(" · "),
       interpretacao: `${bem.length ? `${bem.join(" e ")} sustentam o mês` : "Nenhuma meta no alvo"}${mal.length ? `; fora da meta: ${mal.join(" e ")}` : ""}${topo ? `. O item mais grave aberto é ${topo.title} (${topo.entity.name})` : ""}.`,
       recomendacao: topo?.recommendation?.text,
     },
-    kpis: [{ label: "Receita", value: k("revenue").value, delta: k("revenue").delta }, { label: "ROAS", value: k("roas").value, delta: k("roas").delta }, { label: "CPL", value: k("cpl").value, delta: k("cpl").delta }],
+    kpis: lidas.slice(0, 3).map(([id]) => ({ label: k(id).label, value: k(id).value, delta: k(id).delta })),
     actions: topo ? [{ label: topo.title, to: `/intelligence/${topo.id}` }, { label: "Precisa de ação", to: "/intelligence" }] : [{ label: "Achados", to: "/intelligence" }],
-    sources: `Meta Ads · Google Ads · GA4 · Shopify · ${p.label}`,
+    sources: `${fontes} · ${p.label}`,
   }
 }
 
@@ -561,29 +628,32 @@ export function suggestionsFor(ctx: AskScreenContext): string[] {
     if (c) {
       const d = deltasFromSeries(dailySeries([c])) ?? campaignDeltas(c)
       const outra = campaigns.filter((o) => o.id !== c.id).sort((a, b) => cplOf(a) - cplOf(b))[0]
-      return [d.cpl.tone === "bad" ? "por que o CPL subiu?" : "o que mudou nesta campanha?", `qual ${levelWord(c)} está pior?`, `comparar com ${outra.name}`]
+      // Com funil de página (empresa sem loja), a terceira pergunta separa antes e depois do clique.
+      return [d.cpl.tone === "bad" ? "por que o CPL subiu?" : "o que mudou nesta campanha?", `qual ${levelWord(c)} está pior?`, c.pageFunnel ? "onde a página perde lead?" : `comparar com ${outra.name}`]
     }
   }
   if (e?.kind === "product") return ["onde está o gargalo do funil?", "quais campanhas trazem tráfego para este produto?", "o que mudou no período?"]
   if (e?.kind === "insight") return ["explique esta detecção", "qual é a evidência mais forte?", "o que acontece se eu não agir?"]
   const s = ctx.scope
-  if (s === "Desempenho") return ["quais campanhas estão acima da meta de CPL?", "onde o ROAS caiu?", "resuma esta visão"]
-  if (s === "E-commerce") return ["quais produtos crescem mais?", "onde a conversão caiu?", "qual canal rende mais?"]
+  if (s === "Desempenho") return ["quais campanhas estão acima da meta de CPL?", semReceita ? "qual campanha tem o menor CPL?" : "onde o ROAS caiu?", "resuma esta visão"]
+  if (s === "E-commerce") return semReceita ? ["o que esta empresa mede sem loja?", "como ligar uma loja?"] : ["quais produtos crescem mais?", "onde a conversão caiu?", "qual canal rende mais?"]
   if (s === "Achados") return ["resuma o que está aberto", "o que é mais urgente?", "há relação entre os itens?"]
-  if (s === "Metas") return ["quais metas estão fora?", "por que o orçamento está acima do ritmo?", "o que puxa o CPL para cima?"]
+  if (s === "Metas") return semReceita ? ["quais metas estão fora?", "vou bater a meta de leads?", "o que puxa o CPL para cima?"] : ["quais metas estão fora?", "por que o orçamento está acima do ritmo?", "o que puxa o CPL para cima?"]
   if (s === "Integrações") return ["alguma fonte está parada?", "o que para de atualizar sem uma fonte?"]
-  return ["o que mudou esta semana?", "estou atingindo minhas metas?", "vou estourar o orçamento do mês?"]
+  return ["o que mudou esta semana?", "estou atingindo minhas metas?", semReceita ? "por que os leads caíram?" : "vou estourar o orçamento do mês?"]
 }
 
 /** Vocabulário que este mock consegue responder. Fora dele a resposta é "não sei" — nunca um palpite. */
-const KNOWN = /cpl|cpm|ctr|roas|conver|cvr|receita|venda|pedido|ticket|produto|campanha|conjunto|grupo|anúncio|anuncio|ad ?set|funil|gargalo|pagamento|checkout|carrinho|sess|tráfego|trafego|meta|orçamento|orcamento|investimento|gasto|custo|canal|achado|detec|evidênc|evidenc|aberto|urgente|agir|relação|relacao|eficiên|eficien|mudou|semana|período|periodo|compar|pior|melhor|crescem|caiu|queda|rende|resum|visão|visao|fonte|integra|conex|parad|lead|retorno|explique|ritmo|alvo/i
+const KNOWN = /cpl|cpm|ctr|roas|conver|cvr|receita|venda|pedido|ticket|produto|campanha|conjunto|grupo|anúncio|anuncio|ad ?set|funil|gargalo|pagamento|checkout|carrinho|sess|tráfego|trafego|meta|orçamento|orcamento|investimento|gasto|custo|canal|achado|detec|evidênc|evidenc|aberto|urgente|agir|relação|relacao|eficiên|eficien|mudou|semana|período|periodo|compar|pior|melhor|crescem|caiu|queda|rende|resum|visão|visao|fonte|integra|conex|parad|lead|retorno|explique|ritmo|alvo|loja|formul|página|pagina|envio|whatsapp|mede/i
 
 /** "Não sei" honesto: diz o que não tem, sem inventar métrica (PD-016 · princípio 1). */
 const unknown = (sources: string, note?: string): Answer => ({
   note,
   evidence: {
     dado: "Não encontrei esse dado nas fontes conectadas desta empresa.",
-    interpretacao: "As fontes ligadas cobrem mídia (Meta Ads · Google Ads), analytics (GA4) e e-commerce (Shopify). Estoque, CRM e concorrentes não estão entre elas.",
+    interpretacao: semReceita
+      ? "As fontes ligadas cobrem mídia (Meta Ads · Google Ads) e analytics (GA4). Loja, CRM, agenda e concorrentes não estão entre elas."
+      : "As fontes ligadas cobrem mídia (Meta Ads · Google Ads), analytics (GA4) e e-commerce (Shopify). Estoque, CRM e concorrentes não estão entre elas.",
     recomendacao: "Reformule usando uma métrica destas fontes, ou conecte a fonte que falta em Integrações.",
   },
   actions: [{ label: "Ver integrações", to: "/integrations" }],
@@ -629,7 +699,7 @@ const thread = (id: string, title: string, when: string, context: AskScreenConte
   id,
   title,
   when,
-  company: "Norte",
+  company: activeCompany.name,
   period: seedPeriod.label,
   context,
   messages: [
@@ -638,8 +708,17 @@ const thread = (id: string, title: string, when: string, context: AskScreenConte
   ],
 })
 
-export const savedThreads: Thread[] = [
-  thread("t-cpl-x", "CPL Prospecção | Coleção Primavera", "hoje", { scope: "Desempenho", details: ["Campanha: Prospecção | Coleção Primavera", "Plataforma: Meta Ads"], entity: { kind: "campaign", id: "campaign-x" } }, "por que o CPL subiu?", "09:12"),
-  thread("t-produto-z", "Vestido Midi Linho", "ontem", { scope: "E-commerce", details: ["Produto: Vestido Midi Linho · VES-MIDI-LIN"], entity: { kind: "product", id: "mock-product-z" } }, "onde está o gargalo do funil?", "17:40"),
-  thread("t-receita", "Receita de setembro", "12 Set", { scope: "Visão geral" }, "estou atingindo minhas metas?", "08:05"),
-]
+const THREADS: Record<CompanyId, () => Thread[]> = {
+  norte: () => [
+    thread("t-cpl-x", "CPL Prospecção | Coleção Primavera", "hoje", { scope: "Desempenho", details: ["Campanha: Prospecção | Coleção Primavera", "Plataforma: Meta Ads"], entity: { kind: "campaign", id: "campaign-x" } }, "por que o CPL subiu?", "09:12"),
+    thread("t-produto-z", "Vestido Midi Linho", "ontem", { scope: "E-commerce", details: ["Produto: Vestido Midi Linho · VES-MIDI-LIN"], entity: { kind: "product", id: "mock-product-z" } }, "onde está o gargalo do funil?", "17:40"),
+    thread("t-receita", "Receita de setembro", "12 Set", { scope: "Visão geral" }, "estou atingindo minhas metas?", "08:05"),
+  ],
+  aurora: () => [
+    thread("t-aurora-implante", "Formulário de implante", "hoje", { scope: "Desempenho", details: ["Campanha: Leads | Implante Dentário", "Plataforma: Meta Ads"], entity: { kind: "campaign", id: "aurora-implante-meta" } }, "onde a página perde lead?", "08:50"),
+    thread("t-aurora-metas", "Metas de setembro", "12 Set", { scope: "Visão geral" }, "estou atingindo minhas metas?", "08:10"),
+  ],
+}
+
+/** Conversas da empresa ativa (contrato 05: threads salvas por empresa). */
+export const savedThreads: Thread[] = THREADS[activeCompanyId]()

@@ -20,12 +20,12 @@ import { buildReport } from "@/features/reports/report-body"
 import { parseReportEntity } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
 import { findProduct } from "@/mocks/commerce"
-import { NEXT_RUN, REPORT_SECTIONS, type Report, type ReportEntity, type ReportRun } from "@/mocks/misc"
+import { NEXT_RUN, REPORT_SCOPES, REPORT_SECTIONS, type Report, type ReportEntity, type ReportRun } from "@/mocks/misc"
 import { findCampaign } from "@/mocks/performance"
 import { period } from "@/mocks/seed"
 
 const SCHEDULES = ["Toda segunda 08:00", "Toda sexta 18:00", "Dia 1 · 09:00", "Diária 07:00"]
-const SCOPES = ["Empresa · Set 01–30 vs anterior", "Mídia · mensal", "E-commerce · semanal"]
+const SCOPES = REPORT_SCOPES
 
 /** Nome da entidade de origem ("Campanha · Prospecção | Coleção Primavera"). */
 const entityLabel = (e?: ReportEntity) => (e?.kind === "campaign" ? `Campanha · ${findCampaign(e.id)?.name ?? e.id}` : e?.kind === "product" ? `Produto · ${findProduct(e.id)?.name ?? e.id}` : null)

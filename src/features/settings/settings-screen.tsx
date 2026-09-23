@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { clearState } from "@/lib/persist"
+import { COMPANIES, activeCompany, activeCompanyId, switchCompany } from "@/mocks/companies"
 import { companyContext, externalAI, users } from "@/mocks/misc"
 
 const TABS = [
@@ -24,8 +25,9 @@ const TABS = [
 
 const DL = "grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[10rem_minmax(0,1fr)]"
 
-// 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-028): baixa profundidade, seções como abas.
-// Conexões saíram para /integrations (item primário da nav).
+// 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-028 · PD-041): baixa profundidade, seções como abas.
+// Conexões saíram para /integrations (item primário da nav). "Gerenciar empresas" (seletor do header) cai
+// em Espaço de trabalho; contexto, usuários e plano são da empresa ativa.
 export function SettingsScreen() {
   const { connections, notifications, toggleNotification, lastChange, clearLastChange } = useConnections()
   const [params, setParams] = useSearchParams()
@@ -52,7 +54,7 @@ export function SettingsScreen() {
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Configurações</h1>
           <p className="text-sm text-muted-foreground">
-            Espaço de trabalho Norte · 1 empresa · {users.length} usuários ·{" "}
+            Espaço de trabalho · {COMPANIES.length} empresas · {activeCompany.name} ativa · {users.length} usuários nesta empresa ·{" "}
             <Link to="/integrations" className="font-medium text-primary underline-offset-4 hover:underline">
               {ativas} de {connections.length} fontes conectadas
             </Link>
@@ -80,10 +82,34 @@ export function SettingsScreen() {
           <Card>
           <CardContent>
           <dl className={DL}>
-            <dt className="text-muted-foreground">Espaço de trabalho</dt>
-            <dd>Norte</dd>
             <dt className="text-muted-foreground">Empresas</dt>
-            <dd>Norte (ativa)</dd>
+            <dd>
+              {/* Cada empresa com seu papel; trocar daqui é o mesmo que trocar no seletor do header (PD-041). */}
+              <ul className="flex flex-col divide-y divide-border/70">
+                {COMPANIES.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2 first:pt-0 last:pb-0">
+                    <span className="flex min-w-0 flex-col">
+                      <span className="font-medium">{c.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {c.segment} · seu papel: {c.role}
+                      </span>
+                    </span>
+                    {c.id === activeCompanyId ? (
+                      <Badge variant="secondary" className="font-normal">
+                        Ativa
+                      </Badge>
+                    ) : (
+                      <Button variant="outline" size="xs" onClick={() => switchCompany(c.id, "/settings?secao=workspace")}>
+                        Trocar para {c.name}
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-muted-foreground">
+                {COMPANIES.length} de 3 empresas do plano. Adicionar uma empresa entra com o backend.
+              </p>
+            </dd>
             <dt className="text-muted-foreground">Fuso · moeda</dt>
             <dd>America/Sao_Paulo · BRL</dd>
           </dl>
@@ -95,7 +121,7 @@ export function SettingsScreen() {
               <div className="flex max-w-prose flex-col gap-1">
                 <h2 className="text-sm font-semibold tracking-tight">Dados deste protótipo</h2>
                 <p className="text-muted-foreground">
-                  Decisões, metas, relatórios, rotinas, conversas, conexões, notificações lidas e o progresso nas formações ficam guardados neste navegador — recarregar a página não apaga. Restaurar volta ao exemplo da Norte, com dados até 19 Set.
+                  Decisões, metas, relatórios, rotinas, conversas, conexões e notificações lidas de cada empresa, e o seu progresso nas formações, ficam guardados neste navegador — recarregar a página não apaga. Restaurar volta ao exemplo das duas empresas, com dados até 19 Set.
                 </p>
               </div>
               <Button variant="outline" size="sm" onClick={() => setRestaurar(true)}>
@@ -109,7 +135,7 @@ export function SettingsScreen() {
               <DialogHeader>
                 <DialogTitle>Restaurar dados de exemplo?</DialogTitle>
                 <DialogDescription>
-                  Apaga o que foi criado ou alterado neste navegador — decisões, metas, relatórios, rotinas, conversas, conexões, notificações lidas e o progresso nas formações — e volta ao exemplo da Norte. Não dá para desfazer.
+                  Apaga o que foi criado ou alterado neste navegador nas duas empresas — decisões, metas, relatórios, rotinas, conversas, conexões, notificações lidas — e o progresso nas formações, e volta ao exemplo da Norte e da Clínica Aurora, começando pela Norte. Não dá para desfazer.
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter>
@@ -219,7 +245,7 @@ export function SettingsScreen() {
             <dd>Growth Co. · mensal</dd>
             <dt className="text-muted-foreground">Limites</dt>
             <dd>
-              1/3 empresas · {users.length}/10 usuários · {ativas}/6 conexões · histórico 13 meses
+              {COMPANIES.length}/3 empresas · {users.length}/10 usuários em {activeCompany.name} · {ativas}/6 conexões · histórico 13 meses
             </dd>
             <dt className="text-muted-foreground">Uso de IA</dt>
             <dd>1.240 / 5.000 consultas no mês</dd>

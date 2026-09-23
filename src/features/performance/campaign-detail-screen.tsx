@@ -7,12 +7,14 @@ import { CampaignActions } from "@/features/performance/components/campaign-acti
 import { CampaignHeader } from "@/features/performance/components/campaign-header"
 import { ExplorerChart } from "@/features/performance/components/explorer-chart"
 import { IntelligenceRail } from "@/features/performance/components/intelligence-rail"
+import { LandingPanel } from "@/features/performance/components/landing-panel"
 import { LevelsTable } from "@/features/performance/components/levels-table"
 import { MetricStrip } from "@/features/performance/components/metric-strip"
 import { RelatedProducts } from "@/features/performance/components/related-products"
-import { METRICS, aggregate, campaignDeltas, dailySeries, deltasFromSeries, findCampaign, period, type MetricKey } from "@/mocks/performance"
+import { activeCompany } from "@/mocks/companies"
+import { METRICS, aggregate, campaignDeltas, dailySeries, deltasFromSeries, findCampaign, hasMetric, metricMeta, period, type MetricKey } from "@/mocks/performance"
 
-const CHART_METRICS: MetricKey[] = ["cpl", "spend", "conversions", "roas"]
+const CHART_METRICS: MetricKey[] = (["cpl", "spend", "conversions", "roas"] as MetricKey[]).filter(hasMetric)
 
 // 02.3 Campaign Detail (screen-contracts.md › 02.3 · PD-003 · PD-015 · PD-016 · PD-018 · PD-019).
 // Continuação do Explorer: contexto forte → KPIs → 1 chart + rail de Intelligence → níveis inline → produtos → ações.
@@ -31,7 +33,7 @@ export function CampaignDetailScreen() {
   useAskScreenContext(
     "Desempenho",
     campaign
-      ? [`Campanha: ${campaign.name}`, `Plataforma: ${campaign.platform}`, "Métricas: CPL · ROAS · Investimento · Conversões", `${insights.length} achado${insights.length === 1 ? "" : "s"} aberto${insights.length === 1 ? "" : "s"}`]
+      ? [`Campanha: ${campaign.name}`, `Plataforma: ${campaign.platform}`, `Métricas: ${CHART_METRICS.map((m) => metricMeta[m].label).join(" · ")}`, `${insights.length} achado${insights.length === 1 ? "" : "s"} aberto${insights.length === 1 ? "" : "s"}`]
       : ["Campanha: não encontrada"],
     campaign ? { kind: "campaign", id: campaign.id } : undefined
   )
@@ -60,7 +62,8 @@ export function CampaignDetailScreen() {
         </div>
       </div>
       <LevelsTable campaign={campaign} />
-      <RelatedProducts campaign={campaign} />
+      {/* Sem loja não há produto a relacionar: a relação que decide é com a página que recebe o clique (PD-040). */}
+      {activeCompany.hasStore ? <RelatedProducts campaign={campaign} /> : <LandingPanel campaign={campaign} />}
       <CampaignActions campaign={campaign} />
     </div>
   )

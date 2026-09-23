@@ -1,4 +1,4 @@
-import { METRICS, PLATFORMS, STATUSES, type CampaignStatus, type MetricKey, type Platform } from "@/mocks/performance"
+import { METRICS, PLATFORMS, STATUSES, hasMetric, type CampaignStatus, type MetricKey, type Platform } from "@/mocks/performance"
 
 export type Dimension = "campaign" | "platform"
 export type Viz = "line" | "bar"
@@ -29,7 +29,8 @@ export const PRESETS: Record<PresetId, { label: string; apply: (s: ExplorerState
   },
   eficiencia: {
     label: "Eficiência",
-    apply: (s) => ({ ...s, metrics: ["cpl", "roas"], dimension: "campaign", platforms: [...PLATFORMS], statuses: [...STATUSES], attentionOnly: false, viz: "line", chartMetric: "cpl", sortBy: "cpl" }),
+    // Sem receita a eficiência é só CPL (a empresa não tem ROAS · PD-040).
+    apply: (s) => ({ ...s, metrics: (["cpl", "roas"] as MetricKey[]).filter(hasMetric), dimension: "campaign", platforms: [...PLATFORMS], statuses: [...STATUSES], attentionOnly: false, viz: "line", chartMetric: "cpl", sortBy: "cpl" }),
   },
   aquisicao: {
     label: "Aquisição",
