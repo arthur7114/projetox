@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..044) · todas as rotas implementadas no mockup · 2026-09-23 (menu consolidado do PRD Demand Intelligence, como no print do usuário · PD-044)
+Status: **navegação decidida** (PD-001..056) · todas as rotas implementadas no mockup · 2026-09-23 (menu consolidado do PRD Demand Intelligence, como no print do usuário · PD-044; playbook como processo · PD-050)
 
 ## Regra
 
@@ -31,6 +31,7 @@ APP                                                    [ Perguntar à IA ] · [�
 │   │   ├── Marketing          → Desempenho · Visão geral   (Explorer: Meta · Google Ads · GA4)        PD-013 · PD-017
 │   │   │   └── Campaign Detail   drill inline: Ad Set (Meta) / Ad Group (Google) → Ads                PD-015
 │   │   ├── Geração de demanda → Desempenho · Aquisição
+│   │   ├── Mídia paga         → Desempenho · Mídia (impressões · cliques · CTR · CPM · custo por clique)   PD-049
 │   │   ├── E-commerce         → E-commerce · Visão geral (sem loja: conectar loja)
 │   │   └── Vendas             em breve (precisa de CRM)
 │   ○ Relatórios              List · Setup · View                                                      PD-007
@@ -43,11 +44,11 @@ APP                                                    [ Perguntar à IA ] · [�
 ● Formações                   catálogo em cards · categorias · certificados › Formação › Aula           PD-035
 ● Processos                   abre e fecha
 │   ○ Ferramentas             em breve                                                                   PD-044
-│   ○ Playbooks               modelos · planilhas · checklists                                          PD-010
+│   ○ Playbooks               processos: etapas · checklist · progresso por empresa › Playbook           PD-050
 ● Serviços                    em breve (agência · consultoria)                                           PD-044
 ● Administração               abre e fecha
     ○ Integrações             Mídia + E-commerce · status · conta · conectar em 3 passos                 PD-043
-    ○ Configurações           Espaço de trabalho & Empresas · Contexto · Usuários · Notificações · IA externa · Plano
+    ○ Configurações           Espaço de trabalho & Empresas · Contexto · Usuários e perfis · Notificações · IA externa · Plano
                               └── Configuração inicial (/onboarding, fora do menu)
 
 fora do menu, sem tela: Competitors (PD-007)
@@ -72,53 +73,54 @@ AGIR       Marketing OS · Inteligência › Relatórios · Programação · Act
 DIRIGIR    Inteligência › Metas
 APRENDER   Formações · Processos › Playbooks (Ferramentas em breve)
 OPERAR     Administração › Integrações · Configurações
-EM BREVE   CRM · Processos › Ferramentas · Serviços · dashboards personalizados
+EM BREVE   CRM · Processos › Ferramentas · Serviços · dashboards personalizados · Dashboard com IA · Marketing OS › apresentações, imagens e design
 ```
 
 ## Módulos e responsabilidades
 
 | Módulo | Responde | Não faz |
 |---|---|---|
-| Início | "como estou, o que mudou, onde olhar agora" — Precisa de ação em destaque; hero e metas por visão (PD-029) | análise profunda; ser só dashboard; canvas personalizável |
+| Início | "como estou, o que mudou, onde olhar agora" — Precisa de ação em destaque; hero e metas por visão (PD-029) | análise profunda; ser só dashboard; canvas personalizável; blocos "recentes" (PD-051) |
 | Achados (do Início) | "o que precisa de atenção, por quê, o que fazer" | ser lista genérica de notificações |
 | Inteligência › Dashboards | "que visão pronta existe para esta área, com dado de quando e de que fonte" — abre o explorador certo | ser construtor livre (PD-003); ter dado próprio |
-| Desempenho (dashboard Marketing) | "quanto a mídia gastou e trouxe, onde, comparado a quê" | interpretar sozinho |
-| E-commerce | "quanto o e-commerce vendeu, quais produtos, quem compra" | virar ERP / gestão de pedidos |
+| Desempenho (dashboard Marketing) | "quanto a mídia gastou e trouxe, onde, comparado a quê"; entrega (impressões · cliques · CTR · CPM · custo por clique) na visão Mídia (PD-049) | interpretar sozinho |
+| E-commerce | "quanto o e-commerce vendeu, quais produtos, quem compra, onde o funil da loja perde" (PD-051) | virar ERP / gestão de pedidos |
 | Inteligência › Programação | "o que a IA lê e entrega sozinha, quando" (rotinas) | executar ações nas plataformas; gerir tarefas |
 | Perguntar à IA (transversal) | "explique · aprofunde · compare" no contexto da tela | ser destino de navegação |
 | Marketing OS | "produza / analise X para mim" | agir sozinho nas plataformas |
-| Metas | definir alvo | mostrar performance |
-| Relatórios | empacotar e distribuir | análise nova |
+| Metas | definir alvo do mês e ver a projeção de fechamento das cumulativas (estimativa · PD-054) | mostrar performance; período livre |
+| Relatórios | empacotar e distribuir: agendado ou salvo para gerar quando quiser, a partir de um modelo (PD-052) | análise nova |
 | Formações | aprender (catálogo · formação · aula · certificado) | avaliar / recomendar formações por IA (V2) |
-| Processos › Playbooks | pegar modelo, planilha ou checklist e aplicar com um agente | virar gestão de projeto |
+| Processos › Playbooks | seguir um processo: etapas, checklist e progresso da empresa, com material, agente e tela de cada etapa (PD-050) | virar gestão de projeto (prazo, responsável, tarefa) |
 | CRM · Ferramentas · Serviços | em breve: dizer o que vem e o que usar hoje | fingir dado ou função |
-| Administração › Integrações | conectar (autorizar · escolher conta · sincronizar) e acompanhar as fontes | configurar a plataforma (Configurações) |
-| Administração › Configurações | plataforma, empresas, contexto, usuários, notificações | — |
+| Administração › Integrações | conectar (autorizar · escolher conta · sincronizar), acompanhar as fontes e entender a falha (autorização expirada · erro, PD-055) | configurar a plataforma (Configurações) |
+| Administração › Configurações | plataforma, empresas, contexto, pessoas e perfis (Administrador · Membro) com convites, notificações, plano Performance e add-ons (PD-053) | — |
 
 ## Hierarquia de entidades (experiência)
 
 ```
 Workspace (Espaço de trabalho: empresas do plano, até 3)
- ├─ Empresa  (contexto · metas · papel da pessoa)          tudo abaixo é da empresa ativa (PD-042)
+ ├─ Empresa  (contexto · metas · perfil da pessoa · vocabulário de resultado: conversões e CPA ou leads e CPL · PD-048)   tudo abaixo é da empresa ativa (PD-042)
  │   ├─ Integrações  Mídia (Meta · Google Ads · GA4) · E-commerce (Shopify · Nuvemshop, opcional: sem loja → PD-040)
  │   │    └─ uma conta por fonte (conta de anúncios · propriedade · loja), escolhida ao conectar (PD-043)
  │   ├─ Campaigns › Ad Sets (Meta) / Ad Groups (Google) › Ads   ·   Products (com loja) · Página de destino (sem loja)
  │   ├─ Metas
  │   ├─ Inteligência items  (alerta · insight · oportunidade)
- │   ├─ Agent runs · Relatórios · Rotinas · Ask threads · notificações do sino
- └─ Pessoa   progresso em Formações · playbooks baixados · preferências de notificação · visão lembrada do Início · submenus fechados
+ │   ├─ Agent runs · Relatórios · Rotinas · Ask threads · notificações do sino · progresso dos playbooks (PD-050) · pessoas e convites (PD-053)
+ └─ Pessoa   progresso em Formações · materiais baixados · preferências de notificação · visão lembrada do Início · submenus fechados · add-ons pedidos
             o login de cada provedor é da pessoa: ao conectar, ela vê as contas das duas empresas e só escolhe as da empresa ativa
 ```
 
 ## Relações entre telas
 
 ```
-Início ──KPI Mídia──→ Desempenho        Início ──KPI E-commerce──→ E-commerce
+Início ──KPI Mídia──→ Desempenho (CTR · CPM → visão Mídia)        Início ──KPI E-commerce──→ E-commerce
 Início ──Precisa de ação › Ver todos──→ Achados ──→ Achado Detail ──Evidence──→ Desempenho | E-commerce (filtrado) ──→ Ask
-Dashboards ──Marketing──→ Desempenho · Visão geral   ──Geração de demanda──→ Desempenho · Aquisição (?visao=)   ──E-commerce──→ E-commerce | sem loja: Integrações (?categoria=ecommerce)
+Dashboards ──Marketing──→ Desempenho · Visão geral   ──Geração de demanda──→ Desempenho · Aquisição (?visao=)   ──Mídia paga──→ Desempenho · Mídia   ──E-commerce──→ E-commerce | sem loja: Integrações (?categoria=ecommerce)
 Desempenho ──breadcrumb "Dashboards › Desempenho"──→ Dashboards        Achados ──breadcrumb "Início › Achados"──→ Início
 Lacuna de fonte (Início · faixas · Metas) ──"Conectar X"──→ Integrações ?conectar=X (diálogo: autorizar · escolher conta · sincronizar · PD-043)
-Configuração inicial ──Conectar──→ o mesmo diálogo        🔔 erro de integração ──→ reconectar a fonte
+Configuração inicial ──Conectar──→ o mesmo diálogo        🔔 erro de integração ──→ reconectar a fonte ou tentar de novo (PD-055)
+Configurações › Dados de exemplo ──Simular falha──→ a fonte fica com autorização expirada ou erro em toda a plataforma
 CRM · Ferramentas · Serviços (em breve) ──"Enquanto isso"──→ Desempenho · Formações · Playbooks · Marketing OS
 Desempenho ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s) | sem loja: Página de destino (GA4) ──→ Agent Página de destino (PD-040)
 E-commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
@@ -128,7 +130,8 @@ Campaign · Product · Achado · Playbook ──ação──→ Agent Run (conte
 Achado Detail ──Agent──→ Agent Run (?achado=) ──"Levar ao achado"──→ Achado Detail (resultado no histórico → decidir)
 Metas ──→ Início (●) · Desempenho / E-commerce (linha de meta) · Inteligência (regras)
 Formações ──Formação──→ Aula ──→ Playbook ──→ Agent (aplicar) · Desempenho (verificar)
-Playbooks ──"Aplicar com agente"──→ Agent Run (?material=)      Playbooks ──formação relacionada──→ Formação
+Playbooks ──→ Playbook (/playbooks/:id) ──etapa──→ material · Agent Run (?material=) · tela da etapa (Metas · Desempenho · Relatórios…)   Playbook ──relacionados──→ Formação · agente
+Perguntar à IA ──"Para aprofundar"──→ Playbook · Formação (PD-056)
 Programação ──execução──→ Histórico ──Abrir──→ leitura entregue (motor do Perguntar à IA) · 🔔 · e-mail   |  Rotina com agente ──→ Agent Run (fora desta fase)
 Campaign · Product · Achado ──"Relatório"──→ Relatórios (assistente com a entidade de origem: o corpo fala só dela)
 Relatórios ──→ Report View (Precisa de ação = fila viva · Próximas ações = decisões) ──→ Perguntar à IA "interprete" · Achado Detail (link)
@@ -192,7 +195,7 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 
 /                                   01  Início              features/home/home-screen.tsx
 /dashboards                         16  Dashboards          features/dashboards/dashboards-screen.tsx   (implementada; predefinidos → exploradores · personalizados em breve · PD-044)
-/performance                        02  Desempenho       features/performance/performance-screen.tsx   (Explorer implementado; fora do menu: dashboard Marketing; `?visao=` abre um preset)
+/performance                        02  Desempenho       features/performance/performance-screen.tsx   (Explorer implementado; fora do menu: dashboard Marketing; `?visao=` abre um preset: aquisicao · midia (PD-049))
 /performance/campaigns/:campaignId  02.3 Campaign Detail  features/performance/campaign-detail-screen.tsx   (implementada; Ad Sets/Ad Groups → Ads inline)
 /commerce                           03  E-commerce          features/commerce/commerce-screen.tsx   (implementada; mecânica do Explorer; empresa sem loja: "nenhuma loja conectada" · PD-040)
 /commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx   (implementada; funil GA4 + campanhas via tracking)
@@ -207,11 +210,12 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /learn/:courseId                    09.1 Formação           features/learn/course-detail-screen.tsx   (implementada; mock · PD-035)
 /learn/:courseId/:lessonId          09.2 Aula               features/learn/lesson-screen.tsx   (implementada; player mock · PD-035)
 /certificados/:codigo               09.3 Validação          features/learn/certificate-validation-screen.tsx   (implementada; fora da shell, página de quem recebe o link · PD-035)
-/playbooks                          10  Playbooks            features/processes/playbooks-screen.tsx   (implementada; Processos › Playbooks · PD-044)
+/playbooks                          10  Playbooks            features/processes/playbooks-screen.tsx   (implementada; Processos › Playbooks · catálogo de processos: em andamento · todos · categoria · PD-050)
+/playbooks/:playbookId              10.1 Playbook           features/processes/playbook-detail-screen.tsx   (implementada; etapas com checklist · progresso por empresa · âncora #etapa-n · PD-050)
 /tools · /crm · /services           17  Áreas em breve       features/processes/tools-screen.tsx · features/crm · features/services   (em breve · `components/domain/soon-area.tsx`)
 /integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider; conectar em 3 passos `components/connect-dialog.tsx` · `?conectar=` · `?categoria=` · PD-043)
 /onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora do menu; 4 passos; conectar = o mesmo diálogo)
-/settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; Administração › Configurações; tabs 12.2–12.4 + Plano; Conexões → /integrations)
+/settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; Administração › Configurações; tabs 12.2–12.4 + Plano Performance; pessoas e convites; Dados de exemplo › Simular falha · PD-053 · PD-055)
 ```
 
 Sem rota: Perguntar à IA (shell) · Action Preview (camada sobre 04.1) · Campaigns 02.2 (sub-área; rota a definir com o contrato).

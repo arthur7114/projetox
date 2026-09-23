@@ -4,9 +4,10 @@ import { PERIOD_ELAPSED, type Goal } from "@/mocks/misc"
 /** Nome da métrica em Metas para cada KPI (o `kpi` da meta é o id do KPI do Início). */
 const METRIC_NAME: Record<string, string[]> = {
   spend: ["Orçamento"],
-  cpl: ["CPL"],
+  // A mesma métrica com o nome da empresa (Q35 A): CPA na Norte, CPL na Aurora.
+  cpl: ["CPL", "CPA"],
   roas: ["ROAS"],
-  leads: ["Leads"],
+  leads: ["Leads", "Conversões"],
   revenue: ["Receita"],
   cvr: ["Taxa de conversão"],
   orders: ["Pedidos"],

@@ -15,10 +15,12 @@ import { activeCompanyId, COMPANIES, COMPANY_KEY, type CompanyId } from "@/mocks
  * (Configurações) apaga tudo que tem o prefixo e volta ao seed. A versão no prefixo muda quando o
  * formato do seed muda, para um estado antigo nunca ler um seed novo pela metade.
  */
-const PREFIX = "growthco:v2:"
+const PREFIX = "growthco:v3:"
 // v2 (2026-09-23): os textos do seed mudaram por inteiro (PD-046) e as datas passaram a "19 set". O estado v1
 // guardava os rótulos antigos ("PDF · e-mail", "Norte Meta · 1123", "Set 01–30") e misturaria os dois; é apagado.
-const OBSOLETOS = ["growthco:v1:"]
+// v3 (2026-09-23): a Norte passa a falar conversões e CPA (PD-048), os perfis viram Administrador e Membro e os
+// playbooks viram processo (PD-050). Metas "CPL" e pessoas "Proprietário" guardadas no v2 misturariam os dois.
+const OBSOLETOS = ["growthco:v1:", "growthco:v2:"]
 
 /** `empresa`: uma cópia por empresa · `pessoa`: uma só, a mesma nas duas empresas. */
 export type Scope = "empresa" | "pessoa"

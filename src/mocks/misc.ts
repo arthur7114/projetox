@@ -58,9 +58,9 @@ export function goalsFor(id: CompanyId): Goal[] {
   return [
   { id: "g1", metric: "Receita", kpi: "revenue", scope: { label: "Empresa · Loja Norte", to: "/commerce" }, higherIsBetter: true, cumulative: true, unit: "brl", target: 200_000, current: store.revenue, period: "set 2026", source: "Shopify" },
   { id: "g2", metric: "ROAS", kpi: "roas", scope: { label: "Empresa · todas as plataformas", to: "/performance" }, higherIsBetter: true, cumulative: false, unit: "x", target: 4.0, current: media.roas, period: "set 2026", source: "Meta Ads · Google Ads" },
-  { id: "g3", metric: "CPL", kpi: "cpl", scope: { label: "Empresa", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: media.cpl, period: "set 2026", source: "Meta Ads · Google Ads" },
-  { id: "g4", metric: "CPL", scope: { label: "Meta Ads", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: platform("Meta Ads").cpl, period: "set 2026", source: "Meta Ads" },
-  { id: "g5", metric: "CPL", scope: { label: "Google Ads", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: platform("Google Ads").cpl, period: "set 2026", source: "Google Ads" },
+  { id: "g3", metric: "CPA", kpi: "cpl", scope: { label: "Empresa", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: media.cpl, period: "set 2026", source: "Meta Ads · Google Ads" },
+  { id: "g4", metric: "CPA", scope: { label: "Meta Ads", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: platform("Meta Ads").cpl, period: "set 2026", source: "Meta Ads" },
+  { id: "g5", metric: "CPA", scope: { label: "Google Ads", to: "/performance" }, higherIsBetter: false, cumulative: false, unit: "brl", target: 45, current: platform("Google Ads").cpl, period: "set 2026", source: "Google Ads" },
   { id: "g6", metric: "Taxa de conversão", kpi: "cvr", scope: { label: "Loja Norte", to: "/commerce" }, higherIsBetter: true, cumulative: false, unit: "pct", target: 2.0, current: store.cvr, period: "set 2026", source: "GA4 · Shopify" },
   { id: "g7", metric: "Orçamento", kpi: "spend", scope: { label: "Empresa", to: "/performance" }, higherIsBetter: false, cumulative: true, unit: "brl", target: 45_000, current: media.spend, period: "set 2026", source: "Meta Ads · Google Ads" },
   // Plano do mês por plataforma (PD-038): é daqui que saem "R$ 9.000 previstos" (B1) e "R$ 36.000" (B2).
@@ -132,7 +132,7 @@ export type ReportRun = { id: string; reportId: string; when: string; format: st
 const REPORT_RUNS: Record<CompanyId, ReportRun[]> = {
   norte: [
   { id: "run1", reportId: "r3", when: "18 set · 18:00", format: "No aplicativo · e-mail", by: "agenda", note: "Vestido Midi Linho com conversão −40%" },
-  { id: "run2", reportId: "r1", when: "14 set · 08:00", format: "E-mail", by: "agenda", note: "CPL acima da meta destacado em Precisa de ação" },
+  { id: "run2", reportId: "r1", when: "14 set · 08:00", format: "E-mail", by: "agenda", note: "CPA acima da meta destacado em Precisa de ação" },
   { id: "run3", reportId: "r3", when: "11 set · 18:00", format: "No aplicativo · e-mail", by: "agenda", note: "Bolsa Tote Couro em alta: sessões +30%" },
   { id: "run4", reportId: "r1", when: "7 set · 08:00", format: "E-mail", by: "agenda", note: "Receita +9% vs semana anterior" },
   { id: "run5", reportId: "r2", when: "1 set · 09:00", format: "No aplicativo", by: "agenda", note: "Fechamento de agosto: ROAS 4,1x" },
@@ -192,7 +192,7 @@ export const connections: Connection[] = CONNECTIONS[activeCompanyId]
 // Clínica odontológica: o Código de Ética Odontológica restringe anunciar serviço gratuito, preço e forma de
 // pagamento. A oferta da Aurora é informação de serviço, porque os agentes a usam para escrever anúncios.
 const CONTEXT: Record<CompanyId, { name: string; segment: string; model: string; audience: string; objectives: string[]; channels: string[]; offers: string }> = {
-  norte: { name: "Norte", segment: "Vestuário · loja própria", model: "E-commerce próprio e marketplace", audience: "Mulheres 25–44, capitais", objectives: ["Crescer receita com ROAS ≥ 4,0x", "Reduzir CPL para R$ 45", "Taxa de conversão do e-commerce ≥ 2,0%"], channels: ["Meta Ads", "Google Ads", "E-mail", "WhatsApp"], offers: "Frete grátis acima de R$ 200 · Coleção Primavera" },
+  norte: { name: "Norte", segment: "Vestuário · loja própria", model: "E-commerce próprio e marketplace", audience: "Mulheres 25–44, capitais", objectives: ["Crescer receita com ROAS ≥ 4,0x", "Reduzir o CPA para R$ 45", "Taxa de conversão do e-commerce ≥ 2,0%"], channels: ["Meta Ads", "Google Ads", "E-mail", "WhatsApp"], offers: "Frete grátis acima de R$ 200 · Coleção Primavera" },
   aurora: { name: "Clínica Aurora", segment: "Odontologia · 3 unidades", model: "Captação de pacientes por formulário e WhatsApp", audience: "Adultos 30–65, zona oeste de São Paulo", objectives: ["720 leads por mês com CPL até R$ 42", "Taxa de conversão do site ≥ 3,5%", "Orçamento de R$ 30.000 por mês"], channels: ["Meta Ads", "Google Ads", "WhatsApp"], offers: "Avaliação inicial · horários à noite e aos sábados" },
 }
 export const companyContext = CONTEXT[activeCompanyId]
@@ -200,10 +200,14 @@ export const companyContext = CONTEXT[activeCompanyId]
 /** Quem está logado: a mesma pessoa nas duas empresas, com papel próprio em cada uma (companies.ts). */
 export const currentUser = { name: "Arthur Brito", email: "arthur@norte.com.br" }
 const USERS: Record<CompanyId, { name: string; role: string; email: string }[]> = {
-  norte: [{ name: "Arthur Brito", role: "Proprietário", email: "arthur@norte.com.br" }, { name: "Marina Souza", role: "Administradora", email: "marina@norte.com.br" }, { name: "Agência Norte", role: "Membro", email: "ops@agencianorte.com" }, { name: "Diretoria", role: "Leitor", email: "board@norte.com.br" }],
-  aurora: [{ name: "Helena Prado", role: "Proprietária", email: "helena@clinicaaurora.com.br" }, { name: "Arthur Brito", role: "Administrador", email: "arthur@norte.com.br" }, { name: "Recepção Aurora", role: "Membro", email: "recepcao@clinicaaurora.com.br" }],
+  // Perfis do PRD (§ 10 · Q40 A): Administrador e Membro. Quatro pessoas no plano (Arthur está nas duas empresas),
+  // de cinco que o Performance inclui: o primeiro convite cabe, o segundo pede pessoa adicional.
+  norte: [{ name: "Arthur Brito", role: "Administrador", email: "arthur@norte.com.br" }, { name: "Marina Souza", role: "Administradora", email: "marina@norte.com.br" }, { name: "Agência Norte", role: "Membro", email: "ops@agencianorte.com" }],
+  aurora: [{ name: "Helena Prado", role: "Administradora", email: "helena@clinicaaurora.com.br" }, { name: "Arthur Brito", role: "Administrador", email: "arthur@norte.com.br" }],
 }
 export const users = USERS[activeCompanyId]
+/** Pessoas de uma empresa qualquer: o limite do plano conta as pessoas das duas (Arthur conta uma vez · Q40 A). */
+export const usersFor = (id: CompanyId) => USERS[id]
 export type NotificationPref = { label: string; inApp: boolean; email: boolean }
 export const notifications: NotificationPref[] = [{ label: "Alertas de alta severidade", inApp: true, email: true }, { label: "Achados e oportunidades", inApp: true, email: false }, { label: "Relatórios prontos", inApp: true, email: true }, { label: "Erro de sincronização ou conexão", inApp: true, email: true }]
 export const externalAI = { enabled: true, tools: ["get_metrics", "get_campaigns", "get_goals", "get_products", "get_insights"], clients: ["ChatGPT (MCP)", "Claude (MCP)"], lastAccess: "hoje 08:41 · Claude (get_insights)" }
