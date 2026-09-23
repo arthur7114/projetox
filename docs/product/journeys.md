@@ -74,7 +74,7 @@ Achado · Campanha · Produto · Playbook                 Marketing OS (entrada 
  ↓ "Agente: …" (contexto fixado; do achado, também a origem)          ↓ Conversar com o agente
 Conversa   pedido → [o agente pergunta o que falta] → fontes consultadas → entrega (evidência antes do conteúdo)
  ↓
- ├─ Ação proposta → confirmar → prévia do achado (aplicar é lá) | recusar → nada muda
+ ├─ Ação proposta → confirmar → prévia do achado com a proposta do agente (registrar é lá) | recusar → nada muda
  ├─ Refinar na conversa (nova entrega gasta créditos; pergunta não)
  ├─ Anexar ao achado  (resultado entra no histórico; o achado pede a decisão)
  ├─ Salvar → Marketing OS › Conversas recentes → Retomar (a mesma conversa)

@@ -12,7 +12,7 @@ import { useAskContext, useAskScreenContext } from "@/components/shell/ask-conte
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { ActionPreview } from "@/features/intelligence/components/action-preview"
+import { ActionPreview, AgentProposalPreview, type AgentProposal } from "@/features/intelligence/components/action-preview"
 import { DecisionDialog } from "@/features/intelligence/components/decision-dialog"
 import { DetectionBlock } from "@/features/intelligence/components/detection-block"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
@@ -58,9 +58,11 @@ export function InsightDetailScreen() {
   const followUp = item ? followUpOf(item.id) : null
   const decision = item ? decisionOf(item.id) : null
   const mudou = !!lastChange && !!item && lastChange.id === item.id
-  const navState = useLocation().state as { anexado?: string; previa?: boolean } | null
-  // Vindo da ação proposta por um agente (PD-058): a prévia já abre; aplicar continua sendo aqui.
-  const [preview, setPreview] = useState(() => !!navState?.previa && !!item?.actions.adjust)
+  const navState = useLocation().state as { anexado?: string; previa?: boolean | AgentProposal } | null
+  // Vindo da ação proposta por um agente (PD-058): a prévia já abre e mostra a proposta dele (quanto mover, de onde,
+  // para onde); registrar continua sendo aqui. "Ajustar orçamento" do próprio achado abre a prévia do ajuste.
+  const proposta = typeof navState?.previa === "object" ? navState.previa : null
+  const [preview, setPreview] = useState<"ajuste" | "agente" | null>(() => (proposta ? "agente" : navState?.previa && item?.actions.adjust ? "ajuste" : null))
   const [decidir, setDecidir] = useState(false)
   // Voltando de um agente chamado daqui: o resultado já está no histórico; o próximo passo é decidir.
   const anexado = navState?.anexado
@@ -92,7 +94,7 @@ export function InsightDetailScreen() {
   }
   type Acao = { label: string; Icon: typeof Search; onClick: () => void }
   const investigar: Acao = { label: "Investigar", Icon: Search, onClick: () => navigate(item.actions.investigateTo) }
-  const ajustar: Acao | null = item.actions.adjust ? { label: item.actions.adjust.label, Icon: SlidersHorizontal, onClick: () => setPreview(true) } : null
+  const ajustar: Acao | null = item.actions.adjust ? { label: item.actions.adjust.label, Icon: SlidersHorizontal, onClick: () => setPreview("ajuste") } : null
   const agente: Acao | null = item.actions.agent ? { label: item.actions.agent.label, Icon: Waypoints, onClick: abrirAgente } : null
   const regraDeCusto = ["G2", "D2", "B1"].includes(item.detection.ruleId)
   const primaria: Acao = (regraDeCusto && ajustar) || agente || ajustar || investigar
@@ -271,10 +273,18 @@ export function InsightDetailScreen() {
         <ActionPreview
           adjust={item.actions.adjust}
           source={platformOf(item.source)}
-          open={preview}
-          onOpenChange={setPreview}
+          open={preview === "ajuste"}
+          onOpenChange={(v) => setPreview(v ? "ajuste" : null)}
           // Decisão registrada não é "ignorado": vira `decided` e continua acompanhada até a verificação (PD-031).
           onConfirm={(p) => decide(item, decisaoDoAjuste(item.actions.adjust!, p, platformOf(item.source)))}
+        />
+      )}
+      {proposta && (
+        <AgentProposalPreview
+          proposta={proposta}
+          open={preview === "agente"}
+          onOpenChange={(v) => setPreview(v ? "agente" : null)}
+          onConfirm={(valor) => decide(item, `Mover R$ ${Math.round(valor).toLocaleString("pt-BR")} no mês de ${proposta.de.plataforma} para ${proposta.para.plataforma}, proposta do ${proposta.agente}`)}
         />
       )}
       {item.recommendation && <DecisionDialog item={item} followUp={FOLLOW_UP_DATE} open={decidir} onOpenChange={setDecidir} onConfirm={(t) => decide(item, t)} />}

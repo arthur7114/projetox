@@ -82,7 +82,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
           : { chunk: { type: "tool-output-denied", toolCallId: part.toolCallId }, delay: 200 },
         ...streamText(
           ok
-            ? `Combinado. A proposta está na prévia do ajuste: lá você vê o impacto calculado e decide aplicar. **Nada foi alterado nas plataformas.**`
+            ? `Combinado. A proposta está na prévia do achado: lá você ajusta o valor, vê o efeito estimado e registra a decisão. **Nada foi alterado nas plataformas.**`
             : "Entendido, nada muda. Posso propor outra divisão, por exemplo manter o Google Ads e reduzir só o ritmo diário da Meta."
         ),
         data("suggestions", { items: ok ? ["Resumir o plano em 3 linhas", "Quando revisar o resultado?"] : ["Propor outra divisão", "Manter tudo e só acompanhar"] }),
@@ -195,7 +195,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     const id = uid("call")
     steps.push(
       ...streamText("Tenho uma proposta de ajuste:"),
-      { chunk: { type: "tool-input-available", toolCallId: id, toolName: "propor-redistribuicao", input: { acao: output.action.title, detalhe: output.action.detail, impacto: output.action.impact, destino: output.action.to, rotulo: output.action.toLabel }, title: TOOLS["propor-redistribuicao"].label }, delay: 300 },
+      { chunk: { type: "tool-input-available", toolCallId: id, toolName: "propor-redistribuicao", input: { acao: output.action.title, detalhe: output.action.detail, impacto: output.action.impact, destino: output.action.to, rotulo: output.action.toLabel, agente: agent.name, ...(output.action.redistribuicao ? { modelo: output.action.redistribuicao } : {}) }, title: TOOLS["propor-redistribuicao"].label }, delay: 300 },
       { chunk: { type: "tool-approval-request", approvalId: uid("aprov"), toolCallId: id }, delay: 100 },
       { chunk: { type: "finish-step" }, delay: 0 },
       ...end(custo)

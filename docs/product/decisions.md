@@ -1560,7 +1560,7 @@ Pedido do usuário (2026-09-23, "faz os dois: créditos de IA e o funil com hist
 Impacts:
 PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · screen-contracts.md (05 · 06 · 06.1 · 08 · 12 · 13 · 15) · information-architecture.md (Configurações) · v1-scope.md (créditos IN) · journeys.md · `mocks/credits.ts` · `app/credits.tsx` · `credits-context.ts` · `use-credits.ts` · `components/domain/credits-note.tsx` · `features/settings/credits-section.tsx` · `buy-credits-dialog.tsx` · `sample-data-card.tsx` · `plan-section.tsx` · `ask-thread.tsx` · `agent-run-screen.tsx` · `agents-screen.tsx` · `routines-screen.tsx` · `app/notifications.tsx` · `lib/persist.ts` · PRODUCT.md · DESIGN.md (Aviso de saldo · Créditos de IA) · CLAUDE.md
 
-> 2026-09-23 — PD-058: o Marketing OS passa a 21 agentes em conversa. `CUSTO_AGENTE` ganha os 16 novos na régua dos 5 confirmados (hipótese a confirmar) e, na conversa, a execução é a entrega: a pergunta do agente não gasta, refazer gasta de novo. O custo aparece no cartão, na linha de meta e no campo ("Cada entrega custa 8 créditos. Saldo: 205."), no lugar do "ao lado de Gerar", que saiu com o formulário. O Perguntar à IA sobre AI Elements mantém 1 por resposta no envio.
+> 2026-09-23 — PD-058: o Marketing OS passa a 21 agentes em conversa. `CUSTO_AGENTE` ganha os 16 novos na régua dos 5 confirmados (também confirmados pelo usuário, 2026-09-23) e, na conversa, a execução é a entrega: a pergunta do agente não gasta, refazer gasta de novo. O custo aparece no cartão, na linha de meta e no campo ("Cada entrega custa 8 créditos. Saldo: 205."), no lugar do "ao lado de Gerar", que saiu com o formulário. O Perguntar à IA sobre AI Elements mantém 1 por resposta no envio.
 
 ---
 
@@ -1583,25 +1583,27 @@ Hub        /agents   busca, tipo, área, favoritos, conversas recentes e saldo d
            cartões (ícone em ladrilho, nome, categoria) + agente selecionado ao lado: Entrada → Processo → Saída (mock do site)
 Conversa   /agents/:id   chat puro: o agente pergunta o que falta (sem formulário), mostra raciocínio e as fontes
            que consultou, entrega na conversa (evidência antes do conteúdo) e sugere o próximo passo
-Ação       o agente propõe (ex.: mover orçamento), a pessoa confirma ou recusa; confirmar leva à prévia que já existe
-           (Achado › Ajustar orçamento). Nada é aplicado pelo agente.
+Ação       o agente propõe (ex.: mover orçamento), a pessoa confirma ou recusa; confirmar leva à prévia do achado, que
+           mostra a proposta do agente (quanto mover, de onde, para onde e o efeito, recalculado a cada valor) e
+           registra a decisão com a origem. Nada é aplicado pelo agente.
 Créditos   os da conta (PD-057). O custo de cada agente mora em `mocks/credits.ts` e aparece antes (cartão, conversa,
            campo); na conversa a execução é a entrega: pergunta de esclarecimento, resposta sem fonte e aprovação não
            gastam, refazer gasta de novo; sem saldo o agente não executa e a nota leva a Comprar créditos.
-           Os 16 agentes novos seguem a régua dos 5 confirmados (hipótese): 3 texto curto · 5 análise · 8 plano ·
-           10 peças · 12 apresentação · 15 plano de marketing
+           Os 16 agentes novos seguem a régua dos 5 da PD-057, confirmada pelo usuário: 3 texto curto · 5 análise ·
+           8 plano · 10 peças · 12 apresentação · 15 plano de marketing
 Plano      apresentações, imagens e design pedem Crescimento ou mais (PRD § 13): no Performance da conta estão liberados
 Avaliação  Útil / Não útil em cada entrega, guardado com a conversa (PD-056)
 Honestidade  sem loja, o Analista de e-commerce não entrega (Integrações); CRM em breve: o Gestor de CRM entrega modelo sem número
 ```
 - As cinco capacidades da PD-039 continuam com os mesmos ids (`creative`, `landing`, `media-plan`, `content`, `tracking`), então as chamadas contextuais (campanha, produto, achado, Playbooks) e as rotas não mudam. Os nomes passam para o formato de papel do mock do site ("Analista de criativos"); o nome curto dos menus contextuais fica ("Criativo", "Página de destino"…).
 - Retomar = a mesma conversa (`?conversa=`). Duplicar copia até a primeira entrega.
-- Voz e composição seguem a PD-046, com uma exceção vinda do mock do usuário: o ícone de cada agente em ladrilho no cartão e os marcadores da linha Entrada → Processo → Saída. A PD-046 tira "ícone em quadrado como estrutura"; aqui cada agente tem o próprio ícone e o ladrilho é o que o reconhece na grade.
+- Voz e composição seguem a PD-046, com uma exceção vinda do mock do usuário e confirmada por ele: o ícone de cada agente em ladrilho no cartão e os marcadores da linha Entrada → Processo → Saída. A PD-046 tira "ícone em quadrado como estrutura"; aqui cada agente tem o próprio ícone e o ladrilho é o que o reconhece na grade.
 
 Why:
 Decisões do usuário (2026-09-23): "tem várias funções que os agentes vão ter, listadas no PRD" → catálogo completo; execução = chat puro; agente propõe e humano confirma; créditos no mock com saldo, custo antes e consumo registrado. O mock de UI do site da The Growth ("Marketing OS": grade de agentes + Entrada/Processo/Saída) deu o layout do Hub. Referência de mercado: a NEKT responde perguntas sobre dados (texto → SQL), mas não age nem tem opinião de marketing; o diferencial aqui é agente com semântica de growth pronta, evidência, fontes e ação sob controle humano.
 Reconciliada no mesmo dia com PD-046..057 (decididas em paralelo): o plano é o da conta (PD-053) e não um por empresa; os créditos são os da PD-057, que já tem o que o usuário pediu aqui (saldo, custo antes, consumo registrado, aviso de saldo baixo), e o contador próprio que o Marketing OS tinha saiu; busca, favoritos e duplicar, que a PD-056 deixava fora "porque são 5 agentes", entram com o catálogo do PRD.
 
+Respostas do usuário (2026-09-23, "A, A, A"): os custos dos 16 agentes novos ficam; a prévia vinda do agente mostra a proposta dele (mover R$ 4.200 entre plataformas), e não o ajuste de ritmo do achado (R$ 2.210 → R$ 1.500/dia); o ladrilho do ícone fica como exceção à PD-046.
 Impacts:
 PD-005 · PD-039 (Superseded) · PD-018 · PD-053 · PD-056 · PD-057 (notas) · information-architecture.md (Marketing OS · rotas) · screen-contracts.md (06 · 06.1 · 12 · inventário) · journeys.md (J5) · v1-scope.md (Marketing OS · plano) · open-questions.md (no change) · PRODUCT.md · DESIGN.md · CLAUDE.md · docs/adr/README.md · docs/adr/ADR-001 · `mocks/agent-catalog.ts` · `mocks/agent-outputs.ts` · `mocks/agents.ts` · `mocks/team.ts` (ordem dos planos) · `features/agents/*` · `app/agents.tsx` (conversas e favoritos; substitui `runs`) · `mocks/credits.ts` (custo dos 21 agentes) · `features/settings/plan-section.tsx` · `insight-detail-screen.tsx` (a prévia abre vinda do agente)
 

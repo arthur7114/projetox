@@ -2,6 +2,7 @@
 // apresentações e peças do PRD § 21, com os metadados em `agent-catalog.ts`. A invocação contextual segue
 // sendo o acesso principal (PD-018). O formato espelha o Agent do Mastra (ADR-001): id, instruções e ferramentas.
 
+import { estimateRedistribution, type RedistributionModel } from "@/lib/adjust-impact"
 import { fmt } from "@/lib/format"
 import { activeCompany, activeCompanyId, vocab, type CompanyId } from "@/mocks/companies"
 import { CATALOG_BASE, CATALOG_META, type AgentMeta } from "@/mocks/agent-catalog"
@@ -106,8 +107,9 @@ export function agentQuery(agentId: AgentId, from: { campaign?: Campaign; produc
 export type Slide = { title: string; bullets: string[]; note?: string }
 /** Peça para produzir: formato, título, apoio e chamada. A tela mostra a composição, não uma imagem. */
 export type Piece = { format: "1:1" | "9:16" | "1,91:1" | "4:5"; headline: string; sub: string; cta?: string; tone: "navy" | "aqua" | "cloud" }
-/** Ação proposta pelo agente: nada é aplicado sem a confirmação da pessoa (PD-058 · PRD "controle do usuário"). */
-export type ProposedAction = { title: string; detail: string; impact: string; to: string; toLabel: string }
+/** Ação proposta pelo agente: nada é aplicado sem a confirmação da pessoa (PD-058 · PRD "controle do usuário").
+ *  `redistribuicao` leva os números à prévia do achado, que mostra a proposta do agente e recalcula o efeito. */
+export type ProposedAction = { title: string; detail: string; impact: string; to: string; toLabel: string; redistribuicao?: RedistributionModel }
 
 export type RunOutput = {
   /** Nome do entregável ("Plano de mídia · set"). Sem título, a tela usa o nome do agente. */
@@ -269,12 +271,23 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         ],
         sources: `Meta Ads, Google Ads e Metas · ${period}`,
         // A proposta vira ação só na prévia do achado de orçamento (B1), onde aplicar já é decidido.
-        action: best.pl === worst.pl ? undefined : {
-          title: `Mover ${brl(shift)} de ${worst.pl} para ${best.pl}`,
-          detail: `${brl(shift)} são 10% da base do plano, tirados de onde o ${semReceita ? "CPL é maior" : "ROAS é menor"}.`,
-          impact: semReceita ? `Estimativa: +${Math.round(shift / best.cpl - shift / worst.cpl)} leads no mês, se o CPL de cada plataforma se mantiver.` : `Estimativa: +${brl(shift * (best.roas - worst.roas))} de receita no mês, se o ROAS de cada plataforma se mantiver.`,
-          ...budgetTarget(),
-        },
+        action: best.pl === worst.pl ? undefined : (() => {
+          const redistribuicao: RedistributionModel = {
+            de: { plataforma: worst.pl, investimento: worst.spend, roas: worst.roas, cpl: worst.cpl },
+            para: { plataforma: best.pl, investimento: best.spend, roas: best.roas, cpl: best.cpl },
+            valor: shift,
+            porReceita: !semReceita,
+          }
+          // A mesma conta da prévia (`estimateRedistribution`): o número do agente e o da prévia não divergem.
+          const e = estimateRedistribution(redistribuicao, shift)
+          return {
+            title: `Mover ${brl(shift)} de ${worst.pl} para ${best.pl}`,
+            detail: `${brl(shift)} são 10% da base do plano, tirados de onde o ${semReceita ? "CPL é maior" : "ROAS é menor"}.`,
+            impact: `Estimativa: ${e.outcome}, ${e.condicao}.`,
+            ...budgetTarget(),
+            redistribuicao,
+          }
+        })(),
       }
     }
     case "content": {

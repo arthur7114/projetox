@@ -27,6 +27,7 @@ import { Deliverable } from "@/features/agents/components/deliverable"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { MockAgentTransport } from "@/features/agents/runtime/transport"
 import type { AgentUIMessage, PinnedContext } from "@/features/agents/runtime/types"
+import type { RedistributionModel } from "@/lib/adjust-impact"
 import { reportLink } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
 import { findAgent, type Agent, type RunOutput } from "@/mocks/agents"
@@ -316,14 +317,16 @@ function AgentChat() {
                           </p>
                         )
                       if (p.type === "tool-propor-redistribuicao") {
-                        const input = (p.input ?? {}) as { acao?: string; detalhe?: string; impacto?: string; destino?: string; rotulo?: string }
+                        const input = (p.input ?? {}) as { acao?: string; detalhe?: string; impacto?: string; destino?: string; rotulo?: string; agente?: string; modelo?: RedistributionModel }
+                        // A prévia do achado mostra a proposta do agente, com os números dele (PD-058); fora de um achado não há prévia.
+                        const previa = input.destino?.startsWith("/intelligence/") ? (input.modelo ? { ...input.modelo, agente: input.agente ?? agent.name } : true) : undefined
                         return (
                           <Confirmation key={key} approval={p.approval} state={p.state} className="rounded-xl border-primary/30 bg-primary/5">
                             <ConfirmationTitle className="flex flex-col gap-1">
                               <span className="font-heading text-[15px] font-semibold text-foreground">{input.acao}</span>
                               <span className="text-sm">{input.detalhe}</span>
                               <span className="text-sm text-muted-foreground">{input.impacto}</span>
-                              <span className="text-xs text-muted-foreground">Nada é alterado nas plataformas até você aplicar na prévia.</span>
+                              <span className="text-xs text-muted-foreground">Nada muda nas plataformas. Na prévia você ajusta o valor e registra a decisão.</span>
                             </ConfirmationTitle>
                             <ConfirmationRequest>
                               <ConfirmationActions className="justify-start">
@@ -337,7 +340,7 @@ function AgentChat() {
                               <span className="text-sm">
                                 Você aprovou revisar.{" "}
                                 {input.destino && (
-                                  <Link to={input.destino} state={{ previa: true }} className="font-medium text-primary underline-offset-2 hover:underline">
+                                  <Link to={input.destino} state={previa ? { previa } : undefined} className="font-medium text-primary underline-offset-2 hover:underline">
                                     {input.rotulo ?? "Revisar na prévia"}
                                   </Link>
                                 )}

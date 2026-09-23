@@ -24,7 +24,7 @@ export const CUSTO_RESPOSTA = 1
 /**
  * Uma entrega de agente (a primeira, refazer ou ajustar): mais dado lido e mais texto escrito, mais caro. As perguntas
  * que o agente faz antes de entregar não gastam (PD-058). Os cinco primeiros foram confirmados pelo usuário (PD-057);
- * os do catálogo do PRD (PD-058) seguem a mesma régua e são hipótese: 3 texto curto · 5 análise · 8 plano ·
+ * os do catálogo do PRD (PD-058) seguem a mesma régua, também confirmada: 3 texto curto · 5 análise · 8 plano ·
  * 10 peças · 12 apresentação · 15 plano de marketing.
  */
 export const CUSTO_AGENTE: Record<AgentId, number> = {

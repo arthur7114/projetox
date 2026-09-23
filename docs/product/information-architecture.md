@@ -186,7 +186,7 @@ Hub /agents
                                         │  "Conversar com o agente"   (abaixo de lg o cartão abre a conversa)
 Conversa /agents/:id  (?conversa= retoma · ?campaign= ?product= ?achado= ?material= fixam o contexto)
 pedido → [pergunta o que falta] → raciocínio → fontes consultadas → entrega (evidência primeiro)
-      → ação proposta ⟶ confirmar → prévia do achado  |  recusar → nada muda
+      → ação proposta ⟶ confirmar → prévia do achado com a proposta do agente  |  recusar → nada muda
       → refinar na conversa · salvar · exportar · relatório · levar ao achado · duplicar · útil / não útil
 ```
 
