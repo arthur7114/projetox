@@ -45,7 +45,8 @@ export function KpiStrip({
             goal={k.goal}
             to={k.to}
             goalsTo={goalsTo === false ? false : `${goalsTo}${goalsTo.includes("?") ? "&" : "?"}metrica=${encodeURIComponent(k.label)}`}
-            hideEmptyGoal={Boolean(note)}
+            // Com nota (a meta é de outro escopo) ou sem dado ("—", filtro vazio), "Definir meta" em cada cartão só repetiria o vazio.
+            hideEmptyGoal={Boolean(note) || k.value === "—"}
           />
         ))}
       </div>

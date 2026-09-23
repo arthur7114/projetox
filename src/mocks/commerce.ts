@@ -1,9 +1,10 @@
-// Seed de Commerce (Shopify · Nuvemshop + GA4) por empresa · Set 01–30 · vs período anterior.
+// Seed de Commerce (Shopify · Nuvemshop + GA4) por empresa · 1–30 set · vs período anterior.
 // Só a Norte tem loja: a Clínica Aurora não tem produto nem pedido, e E-commerce mostra "nenhuma loja
 // conectada" (PD-040). As funções abaixo aceitam lista vazia sem dividir por zero.
 // Totais fecham com a Home: Revenue R$ 180.000 (+12%) · Orders 1.240 (+9%) · Sessions 59k (+6%) · CVR 2,1% (+0,1pp).
 // CVR = Orders / Sessions: com Orders +9% e Sessions +6% o ganho de conversão é ~0,1pp — o Δ do CVR
 // nunca é escrito à mão, ele cai da aritmética dos outros dois.
+import { fmt, parseDelta } from "@/lib/format"
 import { activeCompanyId, type CompanyId } from "@/mocks/companies"
 import { campaigns, type Campaign } from "@/mocks/performance"
 
@@ -58,20 +59,20 @@ const p = (id: string, name: string, sku: string, category: Category, price: num
 })
 
 const NORTE: Product[] = [
-  { ...p("mock-product-z", "Vestido Midi Linho", "VES-MIDI-LIN", "Vestuário", 149, "Ativo", 38_000, 310, 18_000, "-35%", "bad", [0.7, 0.2, 0.1], [0.117, 0.027]), deltas: { revenue: { delta: "-35%", tone: "bad" }, orders: { delta: "-38%", tone: "bad" }, sessions: { delta: "+2%", tone: "neutral" }, cvr: { delta: "-40%", tone: "bad" }, aov: { delta: "+4%", tone: "good" } },
+  { ...p("mock-product-z", "Vestido Midi Linho", "VES-MIDI-LIN", "Vestuário", 149, "Ativo", 38_000, 310, 18_000, "−35%", "bad", [0.7, 0.2, 0.1], [0.117, 0.027]), deltas: { revenue: { delta: "−35%", tone: "bad" }, orders: { delta: "−38%", tone: "bad" }, sessions: { delta: "+2%", tone: "neutral" }, cvr: { delta: "−40%", tone: "bad" }, aov: { delta: "+4%", tone: "good" } },
     // Sessões +2% e pedidos −38% (deltas acima); carrinho estável; a passagem carrinho → pagamento cai de 42% para 23% (−45%, a evidência de C2).
     prevFunnel: { sessions: 17_650, addToCart: 2_065, checkout: 865, orders: 500 } },
-  { ...p("mock-product-w", "Bolsa Tote Couro", "ACE-TOTE-COU", "Acessórios", 89, "Ativo", 22_000, 160, 21_000, "+5%", "good", [0.5, 0.1, 0.4], [0.06, 0.012]), deltas: { revenue: { delta: "+5%", tone: "good" }, orders: { delta: "+4%", tone: "good" }, sessions: { delta: "+30%", tone: "good" }, cvr: { delta: "-0,2pp", tone: "bad" }, aov: { delta: "+1%", tone: "neutral" } },
+  { ...p("mock-product-w", "Bolsa Tote Couro", "ACE-TOTE-COU", "Acessórios", 89, "Ativo", 22_000, 160, 21_000, "+5%", "good", [0.5, 0.1, 0.4], [0.06, 0.012]), deltas: { revenue: { delta: "+5%", tone: "good" }, orders: { delta: "+4%", tone: "good" }, sessions: { delta: "+30%", tone: "good" }, cvr: { delta: "−0,2pp", tone: "bad" }, aov: { delta: "+1%", tone: "neutral" } },
     // Sessões +30% e pedidos +4%: o tráfego novo chega e para antes do carrinho (7,5% → 6%), a evidência de C5.
     prevFunnel: { sessions: 16_150, addToCart: 1_212, checkout: 242, orders: 154 } },
   { ...p("mock-product-k", "Tênis Runner Pro", "CAL-RUN-PRO", "Calçados", 259, "Ativo", 19_000, 140, 6_000, "+18%", "good", [0.8, 0.15, 0.05], [0.14, 0.04]), deltas: { revenue: { delta: "+18%", tone: "good" }, orders: { delta: "+15%", tone: "good" }, sessions: { delta: "+9%", tone: "good" }, cvr: { delta: "+0,3pp", tone: "good" }, aov: { delta: "+2%", tone: "neutral" } } },
   p("mock-product-a", "Camisa Linho Off-white", "VES-CAM-LIN", "Vestuário", 129, "Ativo", 21_000, 150, 3_200, "+11%", "good", [0.75, 0.2, 0.05], [0.16, 0.06]),
   p("mock-product-b", "Calça Wide Leg Alfaiataria", "VES-WIDE-ALF", "Vestuário", 119, "Ativo", 18_000, 120, 2_600, "+7%", "good", [0.7, 0.25, 0.05], [0.15, 0.06]),
   p("mock-product-c", "Cinto Couro Fivela Dourada", "ACE-CIN-DOU", "Acessórios", 69, "Ativo", 16_000, 110, 2_200, "+22%", "good", [0.6, 0.2, 0.2], [0.17, 0.06]),
-  p("mock-product-d", "Lenço Seda Estampado", "ACE-LEN-SED", "Acessórios", 79, "Ativo", 14_000, 90, 1_900, "-3%", "bad", [0.65, 0.3, 0.05], [0.14, 0.05]),
-  p("mock-product-e", "Sandália Tira Fina", "CAL-SAN-TIR", "Calçados", 229, "Esgotado", 12_000, 70, 1_600, "-12%", "bad", [0.8, 0.2, 0], [0.12, 0.05]),
+  p("mock-product-d", "Lenço Seda Estampado", "ACE-LEN-SED", "Acessórios", 79, "Ativo", 14_000, 90, 1_900, "−3%", "bad", [0.65, 0.3, 0.05], [0.14, 0.05]),
+  p("mock-product-e", "Sandália Tira Fina", "CAL-SAN-TIR", "Calçados", 229, "Esgotado", 12_000, 70, 1_600, "−12%", "bad", [0.8, 0.2, 0], [0.12, 0.05]),
   p("mock-product-f", "Mocassim Camurça", "CAL-MOC-CAM", "Calçados", 199, "Ativo", 11_000, 50, 1_400, "+4%", "good", [0.85, 0.1, 0.05], [0.11, 0.04]),
-  p("mock-product-g", "Jaqueta Jeans Oversized", "VES-JAQ-OVR", "Vestuário", 99, "Inativo", 9_000, 40, 1_100, "-20%", "bad", [0.9, 0.1, 0], [0.1, 0.04]),
+  p("mock-product-g", "Jaqueta Jeans Oversized", "VES-JAQ-OVR", "Vestuário", 99, "Inativo", 9_000, 40, 1_100, "−20%", "bad", [0.9, 0.1, 0], [0.1, 0.04]),
 ]
 
 const PRODUCTS: Record<CompanyId, Product[]> = { norte: NORTE, aurora: [] }
@@ -100,14 +101,14 @@ const STORES: Record<CompanyId, { name: string; connections: string[]; newCustom
 }
 export const store = STORES[activeCompanyId]
 
-// ---------------------------------------------------------------- séries diárias (dados até 19 Set)
+// ---------------------------------------------------------------- séries diárias (dados até 19 set)
 const shape = [5.2, 5.8, 6.1, 4.9, 5.5, 7.2, 8.1, 6.4, 6.0, 6.6, 7.0, 6.2, 5.9, 7.4, 8.8, 9.1, 7.7, 7.0, 6.3]
 const prevShape = [6.0, 5.1, 5.4, 6.3, 5.8, 6.9, 7.3, 6.8, 5.7, 6.1, 6.5, 7.2, 6.4, 6.9, 7.8, 8.2, 7.1, 6.6, 6.0]
 const w = (base: number[], salt: number) => { const x = base.map((v, i) => v * (1 + 0.1 * Math.sin(i * 1.3 + salt))); const s = x.reduce((a, b) => a + b, 0); return x.map((v) => v / s) }
 
 export type CommerceDay = { day: string; revenue: number; orders: number; sessions: number; prevRevenue: number; prevOrders: number; prevSessions: number }
 
-const pct = (d: string) => Number(d.replace("%", "").replace("pp", "").replace(",", ".")) / 100
+const pct = (d: string) => parseDelta(d) / 100
 
 // A loja fecha em Revenue +12% · Orders +9% · Sessions +8% (seed da Home). Os deltas por produto foram
 // escritos de forma independente e não somam esse total, então uma calibração global preserva a
@@ -134,11 +135,13 @@ function calibrate() {
 }
 
 export function commerceSeries(list: Product[]): CommerceDay[] {
-  const out: CommerceDay[] = Array.from({ length: 19 }, (_, i) => ({ day: `${String(i + 1).padStart(2, "0")} Set`, revenue: 0, orders: 0, sessions: 0, prevRevenue: 0, prevOrders: 0, prevSessions: 0 }))
+  const out: CommerceDay[] = Array.from({ length: 19 }, (_, i) => ({ day: `${i + 1} set`, revenue: 0, orders: 0, sessions: 0, prevRevenue: 0, prevOrders: 0, prevSessions: 0 }))
   list.forEach((pr, idx) => {
     const wr = w(shape, idx), wo = w(shape.map((v, i) => v * (1 + 0.08 * Math.cos(i + idx))), idx + 1), ws = w(shape, idx + 2)
     const pwr = w(prevShape, idx + 0.5), pwo = w(prevShape, idx + 1.5), pws = w(prevShape, idx + 2.5)
-    const k = calibrate()
+    // Um produto sozinho (detalhe do produto) fica com o próprio Δ do seed, o mesmo da tabela: a calibração da
+    // loja inteira deslocava a linha do período anterior e o gráfico contradizia o número ao lado.
+    const k = list.length === 1 ? { revenue: 1, orders: 1, sessions: 1 } : calibrate()
     const fr = k.revenue / (1 + pct(pr.deltas?.revenue?.delta ?? pr.delta)), fo = k.orders / (1 + pct(pr.deltas?.orders?.delta ?? pr.delta)), fs = k.sessions / (1 + pct(pr.deltas?.sessions?.delta ?? "+6%"))
     out.forEach((d, i) => {
       d.revenue += pr.revenue * wr[i]; d.orders += pr.orders * wo[i]; d.sessions += pr.sessions * ws[i]
@@ -164,7 +167,7 @@ export function campaignsForProduct(productId: string): Campaign[] {
   return campaigns.filter((c) => c.tracking === "ok" && c.relatedProducts?.some((r) => r.id === productId))
 }
 
-export const period = { label: "Set 01–30", dataUntil: "19 Set", comparison: "vs período anterior" }
+export const period = { label: "1–30 set", dataUntil: "19 set", comparison: "vs período anterior" }
 
 /** Δ vs período anterior do conjunto filtrado (soma da série diária), não os deltas fixos da loja. */
 export function commerceDeltasFromSeries(days: CommerceDay[]): Partial<Record<CommerceMetric, { delta: string; tone: "good" | "bad" | "neutral" }>> | undefined {
@@ -174,9 +177,8 @@ export function commerceDeltasFromSeries(days: CommerceDay[]): Partial<Record<Co
   const aov = { cur: cur.orders ? cur.revenue / cur.orders : 0, prev: prev.orders ? prev.revenue / prev.orders : 0 }
   const cvr = { cur: cur.sessions ? (cur.orders / cur.sessions) * 100 : 0, prev: prev.sessions ? (prev.orders / prev.sessions) * 100 : 0 }
   const pctDelta = (a: number, b: number) => (b ? ((a - b) / b) * 100 : 0)
-  const label = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v)}%`
   const tone = (v: number): "good" | "bad" | "neutral" => (Math.abs(v) < 0.5 ? "neutral" : v > 0 ? "good" : "bad")
-  const of = (a: number, b: number) => { const v = pctDelta(a, b); return { delta: label(v), tone: tone(v) } }
+  const of = (a: number, b: number) => { const v = pctDelta(a, b); return { delta: fmt.delta(v), tone: tone(v) } }
   // CVR é percentual: Δ em pontos percentuais (PD-014).
   const cvrDiff = cvr.cur - cvr.prev
   return {
@@ -184,7 +186,7 @@ export function commerceDeltasFromSeries(days: CommerceDay[]): Partial<Record<Co
     orders: of(cur.orders, prev.orders),
     sessions: of(cur.sessions, prev.sessions),
     aov: of(aov.cur, aov.prev),
-    cvr: { delta: `${cvrDiff > 0 ? "+" : ""}${cvrDiff.toFixed(1).replace(".", ",")}pp`, tone: tone(cvrDiff) },
+    cvr: { delta: fmt.delta(cvrDiff, "pp"), tone: tone(cvrDiff) },
   }
 }
 
@@ -206,6 +208,17 @@ export const storeFunnelRates = (() => {
     orders: sum.checkout ? sum.orders / sum.checkout : 0,
   }
 })()
+
+/**
+ * Funil da loja num recorte do Explorador (Q38 B): a soma do funil dos produtos, que fecha com a tabela (sessões e
+ * pedidos são os da linha de total). O período anterior só entra quando todo produto do recorte tem o histórico por
+ * etapa: somar só parte deles compararia dois conjuntos diferentes de produtos.
+ */
+export function storeFunnel(list: Pick<Product, "funnel" | "prevFunnel">[]): Pick<Product, "funnel" | "prevFunnel"> {
+  const soma = (fs: Funnel[]): Funnel => fs.reduce((a, f) => ({ sessions: a.sessions + f.sessions, addToCart: a.addToCart + f.addToCart, checkout: a.checkout + f.checkout, orders: a.orders + f.orders }), { sessions: 0, addToCart: 0, checkout: 0, orders: 0 })
+  const anteriores = list.map((p) => p.prevFunnel).filter((f) => f !== undefined)
+  return { funnel: soma(list.map((p) => p.funnel)), prevFunnel: list.length > 0 && anteriores.length === list.length ? soma(anteriores) : undefined }
+}
 
 export type FunnelStepKey = keyof Funnel
 export type FunnelStep = {

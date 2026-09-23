@@ -5,8 +5,8 @@ import { usePersistentState } from "@/lib/persist"
 import { findCourse, lessonsOf } from "@/mocks/learn"
 import { assets } from "@/mocks/misc"
 
-/** "Hoje" do protótipo (o dado vai até 19 Set; relatórios e rotinas contam a partir de 21 Set). */
-const TODAY = "21 Set 2026"
+/** "Hoje" do protótipo (o dado vai até 19 set; relatórios e rotinas contam a partir de 21 set). */
+const TODAY = "21 set 2026"
 
 const seedDone = (courseId: string) => {
   const c = findCourse(courseId)
@@ -85,10 +85,11 @@ export function LearnProvider({ children }: { children: ReactNode }) {
     (id: string) => (assets.find((a) => a.id === id)?.downloads ?? 0) + (downloaded[id] ? 1 : 0),
     [downloaded]
   )
+  // O arquivo é o material de uma etapa ou de uma formação; o playbook virou processo (Q37 A · PD-050).
   const markDownloaded = useCallback(
     (id: string) => {
       setDownloaded((m) => ({ ...m, [id]: true }))
-      setLastChange(`Playbook baixado: ${assets.find((a) => a.id === id)?.title ?? id}`)
+      setLastChange(`Material baixado: ${assets.find((a) => a.id === id)?.title ?? id}`)
     },
     [setDownloaded]
   )

@@ -12,7 +12,7 @@ const TONE: Record<GoalStatus, string> = {
 export function GoalStatusPill({ status, label, className }: { status: GoalStatus; label: string; className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap", TONE[status], className)}>
-      <GoalMark status={status} className="size-3.5 [&_svg]:size-3.5" />
+      <GoalMark status={status} decorative className="size-3.5 [&_svg]:size-3.5" />
       {label}
     </span>
   )

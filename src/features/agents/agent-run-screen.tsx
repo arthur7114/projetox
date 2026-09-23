@@ -1,4 +1,4 @@
-import { ChevronRight, CornerUpLeft, Download, FilePlus2, Save, Waypoints } from "lucide-react"
+import { ChevronRight, CornerUpLeft, Download, FilePlus2, Save } from "lucide-react"
 import { useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
@@ -12,16 +12,23 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
+import { AnswerFeedback } from "@/features/ask-ai"
 import { RUN_STEPS, findAgent, runAgent, type RunOutput } from "@/mocks/agents"
+import type { Feedback } from "@/mocks/ask"
 import { products } from "@/mocks/commerce"
 import { findItem } from "@/mocks/intelligence"
 import { assets, companyContext } from "@/mocks/misc"
 import { campaigns } from "@/mocks/performance"
 import { reportLink } from "@/lib/report-link"
 
+/** Lista em prosa: "Meta Ads, Google Ads e WhatsApp". */
+const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
+/** Seção do agente dentro da frase: "Pontos fortes" → "pontos fortes"; sigla ("CTA", "UTMs geradas") fica. */
+const emFrase = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s[0].toLowerCase() + s.slice(1) : s)
+
 // O contexto da company é o mesmo registro que Settings › Company Context mostra e edita: antes
 // estes chips eram literais escritos à mão e contradiziam o registro (critique 06.1 · 2026-09-21).
-const COMPANY_CHIPS = [companyContext.name, companyContext.segment, `Objetivo: ${companyContext.objectives[0]}`, `Canais: ${companyContext.channels.join(" · ")}`]
+const COMPANY_CHIPS = [companyContext.name, companyContext.segment, `Objetivo: ${companyContext.objectives[0]}`, `Canais: ${lista.format(companyContext.channels)}`]
 
 // 06.1 Agent Run (screen-contracts.md › 06.1 · PD-016 · PD-018). Mock: output roteirizado após status operacional.
 export function AgentRunScreen() {
@@ -36,7 +43,7 @@ function AgentRunInner() {
   const [params] = useSearchParams()
   const agent = findAgent(agentId)
   const navigate = useNavigate()
-  const { addRun, lastSaved, clearLastSaved } = useRuns()
+  const { addRun, setRunFeedback, lastSaved, clearLastSaved } = useRuns()
   const { header } = useAskContext()
   const entityInput = agent?.inputs.find((i) => i.kind === "entity")
   const entityKey = entityInput?.key ?? ""
@@ -69,7 +76,10 @@ function AgentRunInner() {
   }))
   const [status, setStatus] = useState<string | null>(null)
   const [output, setOutput] = useState<RunOutput | null>(null)
-  const [saved, setSaved] = useState(false)
+  // Id da execução salva: a avaliação dada depois de salvar vai para ela (Q44 A).
+  const [savedId, setSavedId] = useState<string | null>(null)
+  const saved = savedId !== null
+  const [feedback, setFeedback] = useState<Feedback | undefined>()
   const [refine, setRefine] = useState("")
   useAskScreenContext(
     "Marketing OS",
@@ -93,7 +103,9 @@ function AgentRunInner() {
   const run = (extra?: string) => {
     if (status) return
     const next = { ...values, refino: extra ?? "" }
-    setSaved(false)
+    // Resultado novo é outra execução: começa sem gravação e sem avaliação.
+    setSavedId(null)
+    setFeedback(undefined)
     setOutput(null)
     let i = 0
     setStatus(RUN_STEPS[0])
@@ -125,8 +137,8 @@ function AgentRunInner() {
       `Fontes: ${output.sources}`,
       "",
       `**Dado.** ${output.evidence.dado}`,
-      output.evidence.interpretacao && `**Interpretação (IA).** ${output.evidence.interpretacao}`,
-      output.evidence.hipotese && `**Hipótese (IA).** ${output.evidence.hipotese}`,
+      output.evidence.interpretacao && `**Interpretação.** ${output.evidence.interpretacao}`,
+      output.evidence.hipotese && `**Hipótese.** ${output.evidence.hipotese}`,
       "",
       ...output.sections.map((s) => `## ${s.title}\n${s.items.map((i) => `- ${i}`).join("\n")}`),
     ]
@@ -140,7 +152,7 @@ function AgentRunInner() {
     URL.revokeObjectURL(url)
   }
 
-  const levarAoAchado = () => {
+  const anexarAoAchado = () => {
     if (!output || !origem) return
     const proposta = output.sections[output.sections.length - 1]?.items[0]
     addRecord(origem.id, `Agente ${agent.shortName}${output.entity ? ` (${output.entity})` : ""}: ${output.evidence.interpretacao ?? output.evidence.dado}${proposta ? ` Proposta: ${proposta}` : ""}`)
@@ -149,9 +161,15 @@ function AgentRunInner() {
 
   const save = () => {
     if (!output) return
-    addRun({ agent: agent.id, entity: output.entity ?? agent.shortName, query: selected && entityInput ? `${entityInput.entity}=${entityInput.entity === "campaign" ? campaigns.find((c) => c.name === selected)?.id : products.find((p) => p.name === selected)?.id}` : "", summary: output.sections[0]?.items[0] ?? output.evidence.dado })
-    setSaved(true)
+    const id = addRun({ agent: agent.id, entity: output.entity ?? agent.shortName, query: selected && entityInput ? `${entityInput.entity}=${entityInput.entity === "campaign" ? campaigns.find((c) => c.name === selected)?.id : products.find((p) => p.name === selected)?.id}` : "", summary: output.sections[0]?.items[0] ?? output.evidence.dado, feedback })
+    setSavedId(id)
     setTimeout(clearLastSaved, 4000)
+  }
+
+  // Útil / Não útil (Q44 A): antes de salvar fica neste resultado e vai junto com Salvar; depois, muda a execução salva.
+  const avaliar = (f: Feedback | undefined) => {
+    setFeedback(f)
+    if (savedId) setRunFeedback(savedId, f)
   }
 
   return (
@@ -166,10 +184,7 @@ function AgentRunInner() {
             {agent.name}
           </span>
         </nav>
-        <div className="flex items-center gap-3">
-          <Waypoints aria-hidden className="size-5 text-muted-foreground" />
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">{agent.name}</h1>
-        </div>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">{agent.name}</h1>
         <p className="max-w-[70ch] text-sm text-muted-foreground">{agent.description}</p>
       </header>
 
@@ -187,10 +202,10 @@ function AgentRunInner() {
               Dados de entrada
             </h2>
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs text-muted-foreground">
-                Contexto da empresa ·{" "}
-                <Link to="/settings" className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  editar
+              <span className="flex items-baseline justify-between gap-2 text-xs text-muted-foreground">
+                Contexto da empresa
+                <Link to="/settings?secao=context" className="rounded-sm font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" aria-label="Editar o contexto da empresa">
+                  Editar
                 </Link>
               </span>
               <ul className="flex flex-wrap gap-1">
@@ -203,33 +218,34 @@ function AgentRunInner() {
             </div>
             {origem && (
               <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                Chamado do achado{" "}
+                Aberto a partir do achado{" "}
                 <Link to={`/intelligence/${origem.id}`} className="rounded-sm font-medium text-foreground underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   {origem.title}
                 </Link>
-                . O resultado pode voltar para o histórico dele.
+                .
               </p>
             )}
             {material && (
               <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                Playbook: <span className="font-medium text-foreground">{material.title}</span>
+                {/* O material agora pertence a uma etapa de playbook (Q37 A): a nota diz o que veio, não de onde. */}
+                Material: <span className="font-medium text-foreground">{material.title}</span>
               </p>
             )}
             {paramIgnored && (
               <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                A entidade que veio no link não é do tipo que esta capacidade analisa. Escolha {entityInput?.label.toLowerCase()} abaixo.
+                {entityInput?.entity === "campaign" ? "Este agente analisa campanhas. Escolha uma abaixo." : "Este agente analisa produtos. Escolha um abaixo."}
               </p>
             )}
             {agent.inputs.map((inp) => (
               <label key={inp.key} className="flex flex-col gap-1.5 text-sm">
                 <span className="text-xs text-muted-foreground">
                   {inp.label}
-                  {inp.optional && " · opcional"}
+                  {inp.optional && " (opcional)"}
                 </span>
                 {inp.kind === "entity" && (
                   <Select value={values[inp.key] ?? ""} onValueChange={(v) => setValues((x) => ({ ...x, [inp.key]: String(v ?? "") }))}>
                     <SelectTrigger aria-label={inp.label} className="w-full">
-                      <SelectValue placeholder={`Selecionar ${inp.label.toLowerCase()}`} />
+                      <SelectValue placeholder={inp.entity === "campaign" ? "Selecionar campanha" : "Selecionar produto"} />
                     </SelectTrigger>
                     <SelectContent>
                       {entityOptions.map((o) => (
@@ -264,22 +280,23 @@ function AgentRunInner() {
               {status && <span aria-hidden className="size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
               {status ? "Gerando…" : output ? "Gerar de novo" : "Gerar"}
             </Button>
-            {missingEntity && <p className="text-xs text-muted-foreground">Selecione {entityInput?.label.toLowerCase()} para gerar.</p>}
+            {missingEntity && <p className="text-xs text-muted-foreground">{entityInput?.entity === "campaign" ? "Selecione uma campanha para gerar." : "Selecione um produto para gerar."}</p>}
             </CardContent>
           </Card>
 
-          <Card role="region" aria-labelledby="output" className="min-h-64 min-w-0 @4xl:col-span-8">
-            <CardContent className="flex h-full flex-col gap-4">
+          {/* Antes de gerar, o cartão diz o que o resultado traz em uma frase, sem a moldura tracejada de ~420px
+              (tracejado é só lacuna de dado): `self-start` para ele não esticar até a altura dos dados de entrada. */}
+          <Card role="region" aria-labelledby="output" className="min-w-0 self-start @4xl:col-span-8">
+            <CardContent className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <h2 id="output" ref={outputRef} tabIndex={-1} className="flex items-center gap-2 text-sm font-medium text-muted-foreground outline-none">
-                <Waypoints aria-hidden className="size-4 text-primary" />
-                Resultado · gerado por IA a partir das fontes
+              <h2 id="output" ref={outputRef} tabIndex={-1} className="text-sm font-medium text-muted-foreground outline-none">
+                Resultado
               </h2>
               {output && <span className="text-xs text-muted-foreground">fontes: {output.sources}</span>}
             </div>
             {!output && !status && (
-              <p className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-brand-slate/60 px-5 py-8 text-center text-sm text-muted-foreground">
-                O resultado aparece aqui: evidência primeiro, depois {agent.outputSections.join(" · ").toLowerCase()}.
+              <p className="max-w-[70ch] text-sm text-muted-foreground">
+                Traz {lista.format(["a evidência das fontes", ...agent.outputSections.map(emFrase)])}.
               </p>
             )}
             {status && (
@@ -296,8 +313,8 @@ function AgentRunInner() {
                   </EvidenceLine>
                   {output.evidence.interpretacao && <EvidenceLine layer="interpretacao">{output.evidence.interpretacao}</EvidenceLine>}
                   {output.evidence.hipotese && <EvidenceLine layer="hipotese">{output.evidence.hipotese}</EvidenceLine>}
-                  {/* Dado é medido; interpretação e hipótese são do modelo — mesma atribuição de 04.1. */}
-                  <p className="pt-1 text-[11px] text-muted-foreground">dado medido nas fontes · interpretação e hipótese por IA</p>
+                  {/* Dado é medido; interpretação e hipótese são do modelo (04.1 · PD-016): uma atribuição só. */}
+                  <p className="pt-1 text-[11px] text-muted-foreground">interpretação e hipótese por IA</p>
                 </div>
                 {output.ajuste && <p className="text-xs text-muted-foreground">Ajuste pedido: {output.ajuste}</p>}
                 <div className="grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
@@ -315,6 +332,10 @@ function AgentRunInner() {
                     </div>
                   ))}
                 </div>
+                {/* O resultado termina com a avaliação, à direita e sem frase própria, como a resposta do Perguntar à IA. */}
+                <div className="flex justify-end">
+                  <AnswerFeedback value={feedback} onChange={avaliar} label="Avaliar este resultado" />
+                </div>
                 <Separator />
                 <form
                   className="flex items-center gap-2"
@@ -326,16 +347,16 @@ function AgentRunInner() {
                     run(t)
                   }}
                 >
-                  <Input value={refine} onChange={(e) => setRefine(e.target.value)} placeholder="Refinar: ex. 'foque em vídeo' ou 'tom mais formal'" aria-label="Instrução de refino" disabled={!!status} />
+                  <Input value={refine} onChange={(e) => setRefine(e.target.value)} placeholder="Ex.: foque em vídeo, tom mais formal" aria-label="Instrução de refino" disabled={!!status} />
                   <Button type="submit" variant="outline" size="sm" disabled={!refine.trim() || !!status}>
                     Refinar
                   </Button>
                 </form>
                 <div className="flex flex-wrap items-center gap-2">
                   {origem && (
-                    <Button size="sm" onClick={levarAoAchado}>
+                    <Button size="sm" onClick={anexarAoAchado}>
                       <CornerUpLeft data-icon="inline-start" />
-                      Levar ao achado
+                      Anexar ao achado
                     </Button>
                   )}
                   <Button size="sm" variant={saved ? "secondary" : origem ? "outline" : "default"} onClick={save} disabled={saved}>
@@ -346,7 +367,7 @@ function AgentRunInner() {
                     <Download data-icon="inline-start" />
                     Exportar texto
                   </Button>
-                  <Button size="sm" variant="ghost" onClick={() => navigate(reportLink({ name: `${agent.name}${selected ? ` · ${selected}` : ""}`, scope: "Empresa · Set 01–30 vs anterior", sections: ["Resumo executivo", "Recomendações", "Próximas ações"] }))}>
+                  <Button size="sm" variant="ghost" onClick={() => navigate(reportLink({ name: `${agent.name}${selected ? ` · ${selected}` : ""}`, scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Recomendações", "Próximas ações"] }))}>
                     <FilePlus2 data-icon="inline-start" />
                     Relatório
                   </Button>

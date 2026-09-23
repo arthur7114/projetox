@@ -15,7 +15,7 @@ import { SidebarTrigger } from "@/components/ui/sidebar"
 
 // O seed responde por um período só (PD-033). Os outros continuam na lista — a plataforma os terá —
 // mas ficam marcados, e a tela mostra a faixa "sem dado" quando um deles é escolhido.
-const PERIODS = ["Set 01–30", "Últimos 7 dias", "Últimos 30 dias", "Ago 01–31"]
+const PERIODS = ["1–30 set", "Últimos 7 dias", "Últimos 30 dias", "1–31 ago"]
 const COMPARISONS = ["vs período anterior", "vs mesmo período do ano anterior", "sem comparação"]
 
 function ContextSelect({

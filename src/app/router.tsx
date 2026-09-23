@@ -12,12 +12,14 @@ import { HomeScreen } from "@/features/home/home-screen"
 import { InsightDetailScreen } from "@/features/intelligence/insight-detail-screen"
 import { IntegrationsScreen } from "@/features/integrations/integrations-screen"
 import { IntelligenceScreen } from "@/features/intelligence/intelligence-screen"
+import { CertificateValidationScreen } from "@/features/learn/certificate-validation-screen"
 import { CourseDetailScreen } from "@/features/learn/course-detail-screen"
 import { LearnScreen } from "@/features/learn/learn-screen"
 import { LessonScreen } from "@/features/learn/lesson-screen"
 import { OnboardingScreen } from "@/features/onboarding/onboarding-screen"
 import { CampaignDetailScreen } from "@/features/performance/campaign-detail-screen"
 import { PerformanceScreen } from "@/features/performance/performance-screen"
+import { PlaybookDetailScreen } from "@/features/processes/playbook-detail-screen"
 import { PlaybooksScreen } from "@/features/processes/playbooks-screen"
 import { ToolsScreen } from "@/features/processes/tools-screen"
 import { ReportsScreen } from "@/features/reports/reports-screen"
@@ -49,6 +51,8 @@ export const router = createBrowserRouter([
       { path: "learn/:courseId", Component: CourseDetailScreen },
       { path: "learn/:courseId/:lessonId", Component: LessonScreen },
       { path: "playbooks", Component: PlaybooksScreen },
+      // Playbook é processo (Q37 A · PD-050): o detalhe tem as etapas, com âncora `#etapa-N`.
+      { path: "playbooks/:playbookId", Component: PlaybookDetailScreen },
       { path: "tools", Component: ToolsScreen },
       { path: "crm", Component: CrmScreen },
       { path: "services", Component: ServicesScreen },
@@ -57,4 +61,6 @@ export const router = createBrowserRouter([
       { path: "onboarding", Component: OnboardingScreen },
     ],
   },
+  // Validação do certificado (09.3 · PD-035): fora da shell, é a página que abre quem recebe o link.
+  { path: "/certificados/:codigo", Component: CertificateValidationScreen },
 ])

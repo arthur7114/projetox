@@ -41,6 +41,8 @@ information-architecture.md (nav, relações) · journeys.md (J1) · screen-cont
 
 PRD: compatível com "Tela inicial" (PRD Indústria §45). PRD Growth não define Home; a decisão preenche a lacuna.
 
+> 2026-09-23 — PD-051: o Início segue centro de comando; os blocos "recentes" do PRD ficam nos módulos e o funil da loja vai para o E-commerce.
+
 ---
 
 ## PD-002 — Ask Your Data contextual, não só página isolada
@@ -365,6 +367,7 @@ HIPÓTESE        o aumento de CPM pode estar contribuindo   possível explicaç�
 RECOMENDAÇÃO    …                                          ação apoiada em evidência
 ```
 Proibido padrão "causa provável: X". Em espaços compactos (rails, Home) usar prefixos `dado:` · `hipótese:`.
+> 2026-09-23 (PD-046) — o prefixo compacto passa a valer de fato: `EvidenceLine compact` vira "dado: …" em linha no Início, nos painéis laterais e no Perguntar à IA. A grade com rótulos em caixa alta fica só no bloco de largura cheia (detalhe do achado, resultado do agente); o DESIGN.md dizia "em toda a aplicação" e contrariava esta decisão.
 
 Why:
 Tese, princípio 3 e PD-008: hipótese apresentada como fato destrói confiança e induz ação errada.
@@ -629,6 +632,33 @@ prospecting   → prospecção                 pacing       → ritmo
 Revisão 2026-09-23 (PD-045, marca real): a marca do produto é **The Growth**, no lugar de Growth Co., na exceção abaixo e em todo texto; sem artigo na frase ("The Growth pede à Meta…").
 Revisão 2026-09-23 (PD-044, menu do print): **Aprender → Formações** (item próprio), **Agentes → Marketing OS**, **Rotinas → Programação** (a área; cada item segue "rotina"), e entram **Dashboards · CRM · Processos · Ferramentas · Serviços · Administração**. **"Dashboards" e "Marketing OS" ficam em inglês por decisão do usuário** (são os nomes do print) — as únicas exceções de navegação; o resto do glossário vale.
 
+Revisão 2026-09-23 (PD-046, limpeza de slop) — um termo por coisa, em tela e seed:
+```
+achado                    não "item", "insight", "item de Inteligência"; severidade info = "para saber"
+Precisa de ação           não "precisa de atenção"
+verificar em {data}       não "acompanhar até"
+agente                    não "capacidade" (Marketing OS lista "Agentes")
+resultado · execução      o que a rotina entrega · o evento (não "leitura")
+Sincronizando             status; na frase "sincronizando" / "Importando o histórico de {conta}"
+                          (não "primeira sincronização em andamento")
+status de meta            os rótulos de `goalStatusLabel` (no alvo · no ritmo · acima do teto…), nunca "em risco"/"fora"
+                          — o resumo do seletor de empresa segue "metas fora" (PD-041)
+Meta Ads                  a plataforma, sempre; "a Meta" só a empresa (autorização do conectar)
+taxa de conversão         não "CVR"          custo por clique   não "CPC"
+indicadores               não "KPIs" no texto corrido          chamada para ação   não "CTA"
+loja própria              não "D2C"          pagamento / finalização de compra   não "checkout"
+sincronização             não "sync"         aumentar a verba    não "escalar"
+primeira tela             não "dobra"        de desconto         não "off"
+anúncio                   não "ad"           Explorador · visão  não "Explorer" · "preset"
+vs anterior / Variação    não "Δ" em rótulo visível
+integrações               não "conexões" no texto
+sinal de menos            "−" (U+2212) nos Δ e no texto
+conta                     id entre parênteses: "Norte Meta (1123)"
+```
+As siglas que ficam são as da exceção abaixo (ROAS · CPL · CPA · CPM · CTR · UTM · SKU).
+
+Revisão 2026-09-23 (PD-048 · PD-053): **conversão e CPA** para quem vende (Norte), **lead e CPL** para quem capta (Clínica Aurora), pelo `activeCompany.vocab`; **CPA** entra nas siglas. Perfis de acesso: **Administrador · Membro** (saem Proprietário e Leitor). **Material** é o arquivo de uma etapa de playbook (não "playbook baixado").
+
 Revisão 2026-09-21 (decisão do usuário): o módulo **Commerce chama-se "E-commerce"**, não "Loja".
 "Loja" fica só como nome de entidade (Loja Acme · Loja Nuvemshop) e como canal ("Loja online",
 ao lado de Marketplace e Social).
@@ -641,8 +671,8 @@ nesses arquivos.
 
 Ficam como estão, por não serem tradução e sim nome próprio:
 - marcas de terceiros: Meta Ads · Google Ads · GA4 · Shopify · Nuvemshop · WhatsApp
-- a marca do produto: Growth Co. (PD-022)
-- siglas que são o nome da coisa no mercado brasileiro de mídia: ROAS · CPL · CPM · CTR · UTM · SKU
+- a marca do produto: The Growth (PD-045)
+- siglas que são o nome da coisa no mercado brasileiro de mídia: ROAS · CPL · CPA · CPM · CTR · UTM · SKU (CPA desde 2026-09-23, PD-048)
 
 Rotas (`/performance`, `/goals`) seguem em inglês: são identificador técnico, não interface, e
 trocá-las quebraria links já publicados. Reavaliar só se o usuário pedir URL em português.
@@ -736,7 +766,7 @@ Seletor no cabeçalho do Início com quatro visões: **E-commerce** (padrão) ·
 ```
 E-commerce   Receita (+pedidos)          ROAS · CPL · Taxa de conversão · Investimento
 Marketing    Investimento (+ROAS)        ROAS · CPL · CTR · CPM
-Vendas       Pedidos (+ticket médio)     Receita · Novos clientes · Taxa de conversão · ROAS
+Vendas       Pedidos (+ticket médio)     Receita · % de clientes novos · Taxa de conversão · ROAS
 Demanda      Leads (+CPL)                CPL · Sessões · Taxa de conversão · Investimento
 ```
 > 2026-09-22 — na empresa sem loja, E-commerce e Vendas somem, Marketing troca o ROAS por leads e a visão padrão é a da empresa (Geração de demanda na Clínica Aurora · PD-040). A visão lembrada segue sendo da pessoa (PD-042).
@@ -748,6 +778,8 @@ Impacts:
 screen-contracts.md (01 Decision log) · PRODUCT.md · DESIGN.md (Hero Card) · home-data.ts (`HOME_VIEWS`) · home-screen.tsx · home-dashboard.tsx · seed.ts (KPIs ticket · sessões · novos clientes · leads · CTR · CPM; série de leads) · PD-014 (Superseded: "termos inequívocos" e "Precisa de ação em destaque" permanecem)
 
 PRD: resolve C14 (v2).
+
+> 2026-09-23 — PD-048: a Norte fala conversões e CPA. Geração de demanda na Norte = Conversões (+CPA) · CPA · Sessões · Taxa de conversão · Investimento; o CPA toma o lugar do CPL nos cartões das outras visões. PD-049: CTR e CPM abrem Desempenho › Mídia. PD-047: anel e linha do cartão leem valor ÷ alvo (cumulativas pela projeção).
 
 ---
 
@@ -775,6 +807,8 @@ Q24: Integrações desconectava Shopify e o Início não mudava uma letra — a 
 
 Impacts:
 screen-contracts.md (01 · 02 · 03 · 07 Decision logs) · DESIGN.md (Source Gap) · open-questions.md (Q24 fechada) · home-dashboard.tsx · performance-screen.tsx · commerce-screen.tsx · goals-screen.tsx · src/lib/sources.ts · source-gap.tsx
+
+> 2026-09-23 — PD-055: "Erro" e "Autorização expirada" passam a acontecer (Configurações › Dados de exemplo › Simular falha) e Integrações explica cada uma com a ação que resolve.
 
 ---
 
@@ -838,6 +872,8 @@ Componente `PeriodGap`, irmão do `SourceGap` (PD-030): tracejado, `role="status
 
 Alcance completo 2026-09-22 (critique 2ª rodada): a primeira versão só chegou ao Início, e as duas telas que de fato comparam seguiam comparando. Agora a comparação passa por `useComparison()` e vale na faixa de KPIs, na série anterior e legenda dos dois gráficos, na linha do tooltip, na coluna Δ do E-commerce, no rodapé de fonte e na descrição acessível do gráfico. O `PeriodGap` monta também em Metas, Relatórios, Rotinas e Achados.
 
+> 2026-09-23 (cruzamento com o PRD) — **"vs mesmo período do ano anterior" não tem dado**: trocava só o rótulo e mantinha o Δ do período anterior, um número que não existe. Agora esconde o Δ e a série anterior como "sem comparação" (`useComparison().semDado`), e a `PeriodGap comparison` diz "Sem dado do mesmo período de 2025. Os números abaixo aparecem sem variação." com "Comparar com o período anterior". Monta onde há variação: Início, Desempenho, E-commerce, detalhe da campanha e do produto. A faixa de período perde o "neste protótipo" (PD-046).
+
 Why:
 Critique geral 2026-09-22: Período e Comparação não mudavam número nenhum — um controle falso mente mais do que um controle ausente. O seed responde por um período só; dizer isso é honesto e mantém visível a mecânica que a plataforma terá.
 
@@ -891,6 +927,9 @@ screen-contracts.md (09/10, 09.1, 09.2, inventário) · information-architecture
 
 Revisão 2026-09-22 (decisão do usuário, A · B): **trilhas não voltam** — o agrupamento é só por categoria (A). **O player toca um vídeo de verdade** (B) no lugar do relógio simulado: um vídeo de exemplo da marca (18 min, slides, sem áudio, `public/media/aula-exemplo.webm|mp4`, ~0,7–0,9 MB) serve a todas as aulas do mock e cada aula termina na própria duração, para o relógio bater com a lista. Vídeo por aula entra com o conteúdo real. Impacto: screen-contracts.md (09.2) · DESIGN.md (Lesson Player) · lesson-player.tsx · mocks/learn.ts (`SAMPLE_VIDEO`).
 
+> 2026-09-23 (PD-046 · PRD) — cartão sem capa falsa (o bloco Cloud com rótulo e ícone saía em 11 cartões) e barra de progresso só em formação começada; o "progresso por categoria" passa para as abas de categoria em vez de um cartão que repetia abas e subtítulo; sem rótulo em caixa alta acima de título (destaque, formação, player, certificado). **Professor único: William Brito** (PRD vigente § 5.2 · § 12 — "as capacitações serão conduzidas exclusivamente por William Brito"): o seed tinha cinco instrutores, um deles homônimo da dona da Clínica Aurora. O certificado sai no nome da pessoa logada (Aprender é da pessoa, PD-042), não do primeiro usuário da empresa ativa.
+> 2026-09-23 (PD-045 · PD-046) — o vídeo de exemplo é refeito com a marca The Growth: o antigo mostrava o logotipo Growth Co., o navy antigo, rótulos em caixa alta acima dos títulos e a linha "vídeo de demonstração do protótipo". Mesmos oito slides e tempos (18 min, sem áudio), webm 0,6 MB · mp4 1,1 MB.
+
 ---
 
 ## PD-036 — O protótipo guarda a sessão no navegador; "Restaurar dados de exemplo" volta ao seed
@@ -909,12 +948,15 @@ restaurar Configurações › Espaço de trabalho › "Restaurar dados de exempl
 ```
 A versão do prefixo muda quando o formato do seed mudar, para um estado antigo não ler um seed novo pela metade. Preferência de interface que já era guardada (visão do Início) fica fora do restaurar.
 > 2026-09-22 — o estado passa a ser guardado por empresa (`growthco:v1:<empresa>:…`); Aprender e preferências de notificação são da pessoa. Restaurar apaga as duas empresas e volta à Norte (PD-042).
+> 2026-09-23 (PD-046) — o prefixo passa a `growthco:v2:`: os textos do seed mudaram por inteiro e as datas viraram "19 set"; o estado v1 misturaria rótulos antigos ("PDF · e-mail", "Norte Meta · 1123", "Set 01–30") com os novos e é apagado na carga. Quem testava volta ao exemplo.
 
 Why:
 Q25 A (decisão do usuário, 2026-09-22). Recarregar a página apagava decisões, metas, relatórios, rotinas e conversas sem aviso: numa sessão de validação, um F5 desfazia o teste (usability-review U15). O restaurar existe para a próxima pessoa começar do exemplo limpo.
 
 Impacts:
 `src/lib/persist.ts` (novo) · todos os providers de `src/app` (inclui app/learn.tsx da PD-035) · ask-panel.tsx (conversas) · settings-screen.tsx · open-questions.md (Q25 fechada) · usability-review.md (U15) · screen-contracts.md (05 · 12) · PRODUCT.md · CLAUDE.md · PD-021 (a persistência do protótipo sai de "não decidido"; backend e state global seguem abertos)
+
+> 2026-09-23 — prefixo `growthco:v3:` (PD-048 · PD-050 · PD-053): metas "CPL" da Norte, perfis "Proprietário" e o progresso de playbook que não existia misturariam os dois formatos; o estado v2 é apagado na carga. "Simular falha" (PD-055) mora no mesmo cartão de Dados de exemplo.
 
 ---
 
@@ -941,6 +983,8 @@ Q26 A (decisão do usuário, 2026-09-22). Rotinas entregavam "Notificação no a
 Impacts:
 `app/notifications.tsx` · `notifications-context.ts` · `use-notifications.ts` · `shell/notifications-menu.tsx` · app-header.tsx · routines-screen.tsx (`?leitura=`) · reports-screen.tsx (`?execucao=`) · settings-screen.tsx · information-architecture.md (contexto global · header) · screen-contracts.md (convenção do header · SCREEN 15 · 12 · 13 · 08) · DESIGN.md (Header) · v1-scope.md (alertas in-app) · open-questions.md (Q26 fechada) · usability-review.md (U11)
 
+> 2026-09-23 — PD-055: fonte com erro de sincronização ou autorização expirada vira aviso no sino (preferência "Erro de sincronização ou conexão").
+
 ---
 
 ## PD-038 — Orçamento do seed: o estouro da conta é a história
@@ -964,6 +1008,8 @@ Q27 A (decisão do usuário, 2026-09-22). O Início mostrava "Investimento acima
 
 Impacts:
 mocks/intelligence.ts (B1 · B2 · `byPriority`) · mocks/misc.ts (g9 · g10) · mocks/seed.ts (O que mudou · frase executiva) · mocks/routines.ts (Alerta de orçamento) · lib/adjust-impact.ts (fechamento do mês) · action-preview.tsx · triage.tsx (ordem) · detection-block.tsx · screen-contracts.md (01 · 04 · 04.1 · 07) · journeys.md (J1 · J2) · usability-review.md (U14) · open-questions.md (Q27 fechada) · detection-rules.md (no change)
+
+> 2026-09-23 — PD-054: a projeção do investimento (R$ 66.300 para R$ 45.000) sai de `lib/projection.ts`, a mesma conta de Metas e dos cartões do Início.
 
 ---
 
@@ -993,6 +1039,7 @@ Q5 A (decisão do usuário, 2026-09-22): aceitar a proposta como ponto de partid
 Impacts:
 open-questions.md (Q5 fechada) · information-architecture.md (Agentes) · screen-contracts.md (06 Decision log) · v1-scope.md (sai de UNCERTAIN) · PRODUCT.md (não decidido) · mocks/agents.ts (textos em pt-BR, Plano de mídia aparece em achados) · agents-screen.tsx · journeys.md (no change)
 
+> 2026-09-23 (PD-046) — no Marketing OS, o problema que cada agente resolve aparece sob o nome, sem o molde "Resolve:"; a lista se chama "Agentes" (não "Capacidades"), sem o ícone repetido em cobalto.
 ---
 
 ## PD-040 — Segunda empresa no protótipo: a Clínica Aurora vive de lead e não tem loja
@@ -1017,11 +1064,15 @@ IA · Relatórios   leem lead e CPL; pergunta de ROAS diz que não há receita e
 ```
 Seed da clínica (Set 01–19): 465 leads por R$ 18.600 (CPL R$ 40, +14%), no ritmo da meta de 720; duas altas com o mesmo sintoma e causas opostas — Alinhadores (CTR −28%: antes do clique, criativo) e Implante (envio do formulário −27%: depois do clique, página) —; a Pesquisa do Google como o lead mais barato; o WhatsApp sem evento no GA4 (Q3). Sem ROAS, B2 e as regras de e-commerce não abrem item: a clínica não tem oportunidade aberta. A PMax nova fica abaixo do volume mínimo das regras.
 
+> 2026-09-23 (PD-046) — o que não existe na clínica sai também onde ainda aparecia: "Oportunidades · 0" com parágrafo explicando as regras (Início), as regras de e-commerce ligadas (Metas), Shopify e Nuvemshop como duas fontes "Desconectada" na contagem (Integrações: uma linha "Loja: nenhuma conectada" com "Conectar loja") e o cartão do dashboard E-commerce (vai para a linha "Também"). O Perguntar à IA não recomenda "reconectar" uma loja que a clínica nunca teve. As sugestões de anúncio dos agentes para a clínica deixam de anunciar serviço gratuito, preço, parcelamento e "antes e depois" (restritos pelo Código de Ética Odontológica).
+
 Why:
 Q28 A (decisão do usuário, 2026-09-22). Com uma empresa só, o job da agência (T12) não era demonstrável (usability-review U17). Uma clínica sem loja prova que a troca muda até o que existe na tela, não só os números.
 
 Impacts:
 mocks/* (seed por empresa: performance · commerce · intelligence · misc · seed · routines · agents · ask) · home-data.ts (`VIEWS`) · Desempenho (`METRICS`, levels-table, landing-panel.tsx novo, campaign-detail, campaign-actions, explorer-state) · commerce-screen.tsx · goals-screen.tsx · report-body.ts · onboarding-screen.tsx · detection-block.tsx · lib/sources.ts · screen-contracts.md (01 · 02 · 02.3 · 03 · 04.1 · 05 · 06.1 · 07 · 08 · 11) · detection-rules.md (Q3: caminho de contato sem evento) · journeys.md (J9) · jobs-to-be-done.md (T12) · usability-review.md (U17) · v1-scope.md · PRODUCT.md · DESIGN.md · open-questions.md (Q28 fechada) · PD-029 · PD-039 (notas)
+
+> 2026-09-23 — PD-048: a clínica fala leads e CPL; a Norte, conversões e CPA. O vocabulário vem de `activeCompany.vocab`.
 
 ---
 
@@ -1049,6 +1100,8 @@ Q29 B (decisão do usuário, 2026-09-22). A agência precisa saber por onde come
 
 Impacts:
 shell/company-menu.tsx (novo) · app-header.tsx · app-sidebar.tsx (papel por empresa) · lib/company-summary.ts (novo) · app/goals.tsx (regra ativa numa função só) · settings-screen.tsx · information-architecture.md (contexto global) · screen-contracts.md (convenção do header · 12) · DESIGN.md (Header) · open-questions.md (Q29 fechada) · PD-033 (nota)
+
+> 2026-09-23 — PD-053: os perfis passam a ser os do PRD, Administrador e Membro (o seletor e a barra lateral mostram "Administrador · Norte").
 
 ---
 
@@ -1095,6 +1148,7 @@ Decision:
 - Uma conta por fonte em cada empresa (Q32 A). Numa fonte Ativa ou em primeira sincronização, **Trocar conta** abre o mesmo diálogo no passo ②; Desconectar segue com confirmação.
 - Primeira sincronização (Q33 A): a fonte conta como conectada, mas o que depende dela diz "primeira sincronização em andamento" em vez de número novo — cartão e hero do Início, faixa das telas (o número abaixo é da conta anterior), Metas (a meta segue sem dado), E-commerce sem loja, Dashboards, Perguntar à IA. No protótipo ela não termina: nunca finge que o histórico chegou. Voltar à conta do seed traz o dado.
 - Chamada "Conectar X" de uma lacuna (PD-030) abre o conectar daquela fonte (`?conectar=`); "Conectar loja" abre Integrações em E-commerce (`?categoria=ecommerce`); a notificação de erro de integração abre o reconectar da fonte. Várias fontes fora do ar levam à lista.
+> 2026-09-23 (PD-046) — o diálogo perde as duas notas "No protótipo…" (autorização simulada, conta sem histórico) e fica com uma garantia só; "primeira sincronização em andamento" vira **"sincronizando"** / "Importando o histórico de {conta}" em todas as telas; o rótulo da conta leva o id entre parênteses ("Norte Meta (1123)"). O comportamento não muda.
 
 Why:
 U18 (usability-review): "Conectar" só trocava o status, sem autorização nem escolha de conta, e uma loja nova aparecia pronta — o protótipo fingia dado. Respostas do usuário em 2026-09-23: Q31 A · Q32 A · Q33 A.
@@ -1103,6 +1157,8 @@ Impacts:
 screen-contracts.md (14 · 11 · 01 · 02 · 03 · 07 · Decision logs) · information-architecture.md (Integrações · hierarquia) · v1-scope.md (Connections) · usability-review.md (U18 ✓) · journeys.md (J4) · DESIGN.md (Diálogo de conectar) · detection-rules.md (no change) · `mocks/accounts.ts` · `app/connections.tsx` · `lib/sources.ts` · `features/integrations/components/connect-dialog.tsx` · `integrations-screen.tsx` · `onboarding-screen.tsx` · `source-gap.tsx` · Início · Metas · E-commerce · Achados · `mocks/ask.ts` · `app/notifications.tsx`
 
 PRD: Demand Intelligence › 7 Integrações (conectadas · disponíveis · status · última sincronização · erros).
+
+> 2026-09-23 — PD-055: reconectar uma autorização expirada é o mesmo conectar em 3 passos; com a conta de antes o dado volta na hora.
 
 ---
 
@@ -1147,6 +1203,8 @@ PD-026 e PD-028 (Superseded) · PD-007 · PD-018 · PD-023 · PD-025 (notas) · 
 
 PRD: resolve C19 (PRD Demand Intelligence); reabre C8 · C9 · C12 · C13 e segue o print.
 
+> 2026-09-23 — PD-050: Playbooks deixa de ser lista de modelos e vira processo (etapas, checklist, progresso, detalhe em `/playbooks/:playbookId`). Q45 A: "Dashboard com IA, em breve" na linha "Também" de Dashboards e "apresentações, imagens e design, em breve" no Marketing OS, onde o PRD os põe; sem cartão falso. Dashboards ganha o predefinido Mídia paga (PD-049).
+
 ---
 
 ## PD-045 — Marca real: The Growth
@@ -1176,6 +1234,280 @@ PRD: resolve C7.
 
 ---
 
+## PD-046 — Voz e composição da interface sem "AI slop"
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+TEXTO
+travessão                  nunca em frase; ponto, vírgula, dois-pontos ou parênteses ("—" só como valor vazio)
+cadeia "·"                 no máximo 2 segmentos; lista em prosa com vírgula e "e"; id de conta entre parênteses
+"dados até"                uma vez por tela, no subtítulo
+metacomentário             sem "no protótipo", "entra com o backend", "(PD-020)", código de regra na frase: o que
+                           não existe some ou fica "Em breve" (PD-044); o único aviso de dado de exemplo mora em
+                           Configurações › Dados de exemplo (PD-036)
+redundância                contagem uma vez; zero não aparece; vazio não repete o título
+frase que se justifica     sai; fica uma garantia só, onde ela decide ("Nada é publicado, pausado ou alterado")
+IA                         uma atribuição por bloco
+hipótese (PD-016)          "pode afastar", nunca causa afirmada; o fato vai no DADO
+glossário                  PD-023 (revisão 2026-09-23)
+
+COMPOSIÇÃO
+eyebrow acima de título    nunca; a categoria vai para a linha de meta
+subtítulo                  fato curto, nunca explicação da tela (PD-024)
+tracejado                  só lacuna de dado (Source Gap · Period Gap · cartão de fonte fora do ar)
+pílula                     só a exceção (Pausada · Esgotado · Desconectada…); "Ativa" é texto quieto
+ícone                      com função; sem o mesmo ícone em cada item, sem ícone em quadrado como estrutura
+onde estou                 breadcrumb com chevron fora do menu ("Dashboards › Desempenho" · "Início › Achados")
+evidência compacta         prefixo em linha ("dado: …") no Início, painéis laterais e Perguntar à IA (PD-016)
+confirmação                nota flutuante sob o cabeçalho, sem espaço reservado
+glifo e vidro              ícone Lucide no lugar de ▸ ▾ + e "·" como marcador; diálogo sem desfoque no fundo
+```
+
+Why:
+Decisão do usuário (2026-09-23): "faz um caça às bruxas com os AI slops, que tá lotado na UI toda". Três auditorias — texto das telas, texto dos seeds e composição no navegador (Norte e Clínica Aurora, 1440 e 390px) — encontraram cerca de 115 problemas de microcópia nas telas e 250 nos seeds, e composição de template no Início, Dashboards e Formações: h1 + subtítulo em cadeia "·" em 15 de 18 telas (43 "·" só em Relatórios), eyebrow em caixa alta em Formações, sino e certificado, 15 caixas tracejadas, pílula em toda linha, 11 rótulos em caixa alta num cartão do Início, "No protótipo…" e "entra com o backend" em 20 pontos. A regra vale para toda tela nova. O que é decisão anterior do usuário e foi apontado como slop (anel de meta e ícone do destaque do Início, versão "H") não mudou: virou Q34.
+
+Impacts:
+DESIGN.md (Voz · Don't · Evidence · Status Note · Área em breve · Cartão de dashboard · Course Card · Status Badge · tabelas no celular) · PRODUCT.md (Voz) · PD-023 (glossário) · PD-016 · PD-033 · PD-035 · PD-040 · PD-043 (notas) · screen-contracts.md (Decision logs de 2026-09-23 em todas as telas) · CLAUDE.md (UI) · `src/features/*` · `src/components/domain/*` · `src/components/shell/*` · `src/lib/*` · `src/mocks/*` · open-questions.md (Q34–Q35)
+
+> 2026-09-23 — Q34 respondida (PD-047): o anel e o ícone ficam, com o anel lendo valor ÷ alvo em toda métrica; no celular, "Precisa de ação" sobe para logo depois do destaque.
+
+---
+
+## PD-047 — Leitura de meta: valor ÷ alvo em toda métrica, excesso marcado; "Precisa de ação" logo depois do destaque no celular
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+ANEL (Início)     arco = valor ÷ alvo em toda métrica, do topo no sentido horário; volta completa = alvo (traço no topo)
+                  acima do alvo: anel cheio e o excedente numa segunda volta mais escura (até +100%)
+                  cor = status (o ritmo nas cumulativas) · centro = marca do status · ícone do destaque fica (versão "H")
+CUMULATIVAS       Receita · Orçamento · Conversões ou Leads · Pedidos · Sessões: o anel e a linha do cartão leem a
+                  projeção do mês (PD-054) ÷ alvo, "projeção R$ 66.300 · orçamento R$ 45.000"
+TAXAS             ROAS · CPA · CPL · taxa de conversão · CTR · CPM: valor ÷ alvo e distância com sinal ("+R$ 5 · meta R$ 45")
+RÉGUA (Metas)     a mesma leitura em barra: traço do alvo a 2/3, o excedente passa do traço; nas cumulativas,
+                  projeção ÷ alvo e "+R$ 21.300 na projeção"
+CELULAR (< lg)    destaque → Precisa de ação → cartões de meta → Em acompanhamento → Oportunidades → O que mudou
+```
+
+Why:
+Q34 respondida pelo usuário com "pode decidir o melhor" (2026-09-23). Fica o que é escolha dele: a versão "H" do Início, com anel, ícone e status nos cartões, desenhada a partir das referências que ele trouxe. Muda o que estava errado. O anel enchia por "progresso" (alvo ÷ atual em custo): cheio era "ótimo" no ROAS e "estourou" no Investimento. E a linha do cartão dizia "−R$ 3.000 · orçamento R$ 45.000" ao lado de "acima do ritmo". No celular, "Precisa de ação", a razão de abrir o Início (PD-001), só aparecia a uns 1.300px do topo.
+
+Impacts:
+screen-contracts.md (01 Decision log) · DESIGN.md (Goal Ring) · PD-046 (nota) · `goal-ring.tsx` · `home-dashboard.tsx` · `lib/projection.ts` · open-questions.md (Q34 fechada)
+
+---
+
+## PD-048 — Vocabulário de resultado por empresa: conversões e CPA quem vende, leads e CPL quem capta
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+Norte (vende)            resultado = conversão (compra atribuída à campanha) · custo = CPA (custo por aquisição)
+Clínica Aurora (capta)   resultado = lead · custo = CPL (custo por lead)
+fonte                    `activeCompany.vocab` em `src/mocks/companies.ts`; ids internos (`conversions` · `leads` · `cpl`) não mudam
+onde vale                Início, Desempenho, Dashboards, Metas, achados, relatórios, rotinas, Perguntar à IA, Marketing OS
+siglas                   CPA entra na exceção do PD-023: é o nome no Meta Ads e no Google Ads ("CPA desejado")
+não muda                 Formações (conteúdo de educação fala de CPL e CPA em geral) · nomes de regra (genéricos) · números
+```
+
+Why:
+Q35 (A). O mesmo 840 era "Leads" no Início e "Conversões" em Desempenho, e a Norte, um e-commerce de vestuário que mede ROAS, pagava "CPL" por venda. O PRD separa os tipos de meta (leads · conversões · vendas; custo por lead · custo por aquisição, § 17) e trata "custo por resultado" como indicador do Início.
+
+Impacts:
+PD-023 (siglas) · PD-029 · PD-040 (notas) · seeds da Norte (`seed.ts` · `performance.ts` · `intelligence.ts` · `ask.ts` · `agents.ts` · `routines.ts` · `misc.ts`) · screen-contracts.md (01 · 02 · 04 · 07 · 08 · 13) · CLAUDE.md · PRODUCT.md · open-questions.md (Q35 fechada)
+
+---
+
+## PD-049 — Desempenho com as métricas de mídia
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+novas              Impressões · Cliques · CTR · Custo por clique · CPM, por campanha, conjunto ou grupo e anúncio, nas duas plataformas
+só Meta Ads        Alcance · Frequência, no detalhe da campanha (conjuntos de anúncios), onde vivem os achados de saturação;
+                   no Google Ads a célula mostra "—" com o motivo
+visão "Mídia"      `?visao=midia`: Investimento · Impressões · CTR · CPM · Custo por clique
+Início             os cartões CTR e CPM abrem Desempenho › Mídia
+Dashboards         predefinido "Mídia paga" → Desempenho › Mídia
+totais             fecham com o Início: Norte CTR 1,4% e CPM R$ 32; Aurora CTR 1,6% e CPM R$ 24
+fora               taxa de conversão por clique: a taxa de conversão do produto é a do site ou da loja (Início · E-commerce)
+```
+
+Why:
+Q36 (A). O PRD lista impressões, alcance, frequência, cliques, CTR, CPC, conversões, taxa, custo por conversão, receita, ticket e ROAS (§ 8 · § 16). Desempenho tinha 4 métricas, e os cartões CTR e CPM do Início abriam uma tela sem CTR nem CPM. Uma segunda "taxa de conversão" (por clique) daria dois números diferentes com o mesmo nome na mesma empresa.
+
+Impacts:
+screen-contracts.md (02 · 02.3 · 16) · PD-029 (nota) · `mocks/performance.ts` · `features/performance/*` · `dashboards-screen.tsx` · `seed.ts` (destino dos cartões) · open-questions.md (Q36 fechada)
+
+---
+
+## PD-050 — Playbook é processo
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+playbook     nome · objetivo · quando usar · categoria · duração estimada · etapas · relacionados (formação · agente)
+etapa        o que fazer · checklist marcável · material para baixar · agente ("Aplicar com …") · tela onde se faz
+progresso    por empresa (o processo roda na empresa); o download do material segue da pessoa
+catálogo     /playbooks: Em andamento (itens feitos e barra) · todos · filtro por categoria · sem busca (6 itens)
+detalhe      /playbooks/:playbookId (contrato 10.1), etapas com âncora #etapa-n
+os seis      Planejamento de campanhas · Estruturação de mídia paga · Revisão do funil · Análise de performance ·
+             Construção de experimentos · Reunião de resultados
+fora         prazo, responsável e tarefa (não é gestão de projeto) · favoritos · histórico
+```
+
+Why:
+Q37 (A) e C23. O PRD define playbook como processo: objetivo e contexto, etapas, checklist, relacionados e marcação de progresso (§ 14; menu › Processos › Playbooks: etapas, duração, progresso). O menu do print põe Playbooks em Processos. Os modelos para baixar viram material de apoio das etapas.
+
+Impacts:
+PD-044 (nota) · information-architecture.md · screen-contracts.md (09/10 · novo 10.1 · inventário) · v1-scope.md · DESIGN.md · jobs-to-be-done.md (no change) · `mocks/playbooks.ts` · `app/playbooks.tsx` · `features/processes/*` · `router.tsx` · open-questions.md (Q37 fechada) · C23 resolvido
+
+---
+
+## PD-051 — Início é o centro de comando; o que é recente fica no módulo
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+Início          visões (PD-029) · Precisa de ação · Em acompanhamento · Oportunidades · O que mudou; sem blocos
+                "recentes" e sem personalização de blocos
+recentes        Marketing OS › Execuções recentes · Relatórios › Execuções recentes · Programação › próxima execução
+funil da loja   E-commerce: Sessões → Carrinho → Pagamento → Pedidos, na régua do funil do produto
+```
+
+Why:
+Q38 (B). O usuário já tinha escolhido "visões sim, personalização não" (Q23 B, PD-029). Os blocos recentes do PRD (últimas ferramentas, conversas com agentes, relatórios, rotinas) fariam do Início um mural e empurrariam "Precisa de ação" para baixo. O funil que o PRD põe no Início ganha lugar no E-commerce, onde a métrica vive.
+
+Impacts:
+PD-001 (nota) · screen-contracts.md (01 · 03) · C26 · open-questions.md (Q38 fechada)
+
+---
+
+## PD-052 — Relatório sem agenda, modelos e gráfico
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+sem agenda   "Sem agenda (gerar quando quiser)" no passo 3; destinatários opcionais; lista "Salvos" com Gerar agora
+modelos      Executivo semanal · Mídia paga do mês · Metas do mês · E-commerce da semana (com loja) · Reunião de resultados · em branco
+gráfico      "Indicadores vs meta" com o acumulado do mês da métrica principal e a linha da meta
+fora         comentários · reordenar blocos · adicionar ao Início · aviso de falha de envio (C28)
+```
+
+Why:
+Q39 (A). O PRD diz que os três planos geram relatório básico manualmente e que o agendado é o extra dos planos Crescimento e Performance (§ 18). O protótipo só tinha o agendado, com e-mail obrigatório.
+
+Impacts:
+screen-contracts.md (08) · `features/reports/*` · `app/reports.tsx` · `mocks/misc.ts` · C28 · open-questions.md (Q39 fechada)
+
+---
+
+## PD-053 — Plano Performance, perfis Administrador e Membro, convites
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+plano        Performance, com os números de hipótese do PRD (§ 13 · § 29): 3 empresas · 5 pessoas · 300 créditos de IA
+             por mês; sem preço (o PRD diz "em avaliação"); inclui relatórios agendados e personalizados, análise preditiva
+             e Marketing OS; Dashboard com IA e apresentações, imagens e design em breve
+limite       pessoas únicas nas duas empresas, convite pendente incluído: 4 de 5 no seed (Arthur conta uma vez)
+perfis       Administrador · Membro (PRD § 10); saem Proprietário e Leitor
+convites     convidar por e-mail com perfil · pendente · reenviar · cancelar · trocar perfil · remover (não a si mesmo)
+no limite    "Solicitar pessoa adicional"; add-ons (empresa · pessoa · créditos) com "Solicitar"
+créditos     só a franquia; consumo por agente, por pessoa e histórico não estão modelados (C15)
+```
+
+Why:
+Q40 (A). A aba Plano mostrava números sem fonte ("1.240 de 5.000 consultas", "Histórico: 13 meses", "Integrações: 5 de 6") e quatro papéis que o PRD não tem. O PRD pede convidar, reenviar, remover, ver ativos e pendentes, definir administrador e controlar o limite por plano (§ 10), e contratar ou solicitar add-on (§ 37 item 16).
+
+Impacts:
+PD-041 (nota) · PD-023 (nota) · screen-contracts.md (12) · `settings-screen.tsx` · `mocks/misc.ts` · `mocks/companies.ts` · C15 · open-questions.md (Q40 fechada)
+
+---
+
+## PD-054 — Metas do mês corrente, com projeção nas cumulativas
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+período       toda meta é do mês corrente; sem trimestre nem período livre
+tipos         as métricas do Início, no vocabulário da empresa (PD-048); sem indicador personalizado
+projeção      cumulativas (Receita · Orçamento · Conversões ou Leads · Pedidos · Sessões): fechamento do mês pelo ritmo do mês,
+              com faixa até o ritmo dos últimos 7 dias quando há série diária; marcada como estimativa, com o método
+onde          Metas · cartões do Início (PD-047) · achado B1 e "O que mudou" (a mesma conta: R$ 66.300 na Norte)
+fonte única   `src/lib/projection.ts`
+```
+
+Why:
+Q41 (B) e Q42 (B). O PRD pede análise preditiva nos planos Crescimento e Performance e aceita modelo estatístico simples na primeira versão (§ 11 · § 23), sempre como estimativa, com o dado usado e a limitação à vista. A conta do ritmo já existia no B1. Período livre e indicador personalizado mudariam a leitura por ritmo de todas as telas sem ganho no ciclo mensal do protótipo.
+
+Impacts:
+PD-038 (nota) · screen-contracts.md (07 · 01) · `lib/projection.ts` · `goals-screen.tsx` · C24 · C27 · open-questions.md (Q41 e Q42 fechadas)
+
+---
+
+## PD-055 — Falha de integração: explicada em Integrações, simulada em Dados de exemplo
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+Integrações   autorização expirada: o que houve e até quando há dado, com Reconectar (conectar em 3 passos)
+              erro de sincronização: hora da falha e da próxima tentativa, com Tentar agora
+sino          aviso de falha de integração (preferência "Erro de sincronização ou conexão")
+simular       Configurações › Dados de exemplo › Simular falha: fonte e tipo; a plataforma reage como a qualquer fonte fora do ar
+seed          sem falha de fábrica; a Nuvemshop desconectada da Norte segue como a lacuna padrão (PD-030)
+```
+
+Why:
+Q43 (B). "Erro" e "Autorização expirada" existiam no tipo e nas lacunas (PD-030), mas nada os produzia. O PRD tem "visualizar erros de integração de forma compreensível" entre os critérios de lançamento (§ 37 item 17) e "informar falhas, permitir reconexão" nas integrações (§ 15). Uma falha de fábrica na Clínica Aurora quebraria a história dela, que depende do Meta Ads e do funil do GA4.
+
+Impacts:
+PD-030 · PD-036 · PD-037 · PD-043 (notas) · screen-contracts.md (12 · 14 · 15) · `connections.tsx` · `integrations-screen.tsx` · `notifications.tsx` · `settings-screen.tsx` · open-questions.md (Q43 fechada)
+
+---
+
+## PD-056 — IA: avaliação em cada resposta e "Para aprofundar"
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+avaliação         Útil · Não útil ao fim de cada resposta do Perguntar à IA e de cada resultado de agente; fica guardada
+                  com a conversa ou a execução
+para aprofundar   uma linha com o playbook ou a formação do catálogo quando o assunto da resposta casa (uma por resposta)
+fora              pauta de reunião · busca, favoritos e duplicar no Marketing OS (são 5 agentes)
+```
+
+Why:
+Q44 (A). O PRD pede feedback no Copiloto e no Marketing OS e que o Copiloto recomende ferramentas, playbooks e capacitações (§ 20 · § 21). A recomendação do catálogo é a diferença do produto: capacitação, métodos, dados e IA juntos (§ 33).
+
+Impacts:
+PD-012 (nota) · screen-contracts.md (05 · 06 · 06.1) · `ask-thread.tsx` · `mocks/ask.ts` · `agent-run-screen.tsx` · `app/runs.tsx` · C29 · open-questions.md (Q44 fechada)
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
@@ -1201,7 +1533,7 @@ PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22). Q18–Q23 respondidas em 20
 | C12 | Formações + Processos (Ferramentas · Playbooks) na nav; Biblioteca não aparece | PD-007 · PD-010: Aprender = Cursos · Biblioteca; Tools secundário | ~~PD-028 (Q22 C)~~ → **PD-044**: Formações item próprio · Processos › Ferramentas (em breve) · Playbooks |
 | C13 | Serviços · Integrações · CRM como itens primários de nav | PD-007 (Services secundário) · Conexões dentro de Configurações · CRM = V2 (LATER) | ~~PD-028 (Q22 C)~~ → **PD-044**: CRM e Serviços no menu como áreas em breve; Integrações e Configurações em Administração |
 | C14 | Início com visões predefinidas (Marketing · Vendas · Demanda · E-commerce) e personalização de blocos | PD-001 · PD-014: Command Center + Precisa de ação; sem personalização | PD-029 (Q23 B) |
-| C15 | Planos (Estruturação · Crescimento · Performance), créditos de IA, "Em breve", análise preditiva por plano | Billing foundation IN sem regras; créditos e planos não modelados no mockup | `v1-scope.md` UNCERTAIN · sem impacto na nav |
+| C15 | Planos (Estruturação · Crescimento · Performance), créditos de IA, "Em breve", análise preditiva por plano | Billing foundation IN sem regras; créditos e planos não modelados no mockup | **PD-053** (2026-09-23): plano Performance com os limites de hipótese do PRD, perfis e convites; consumo de créditos segue não modelado (`v1-scope.md` UNCERTAIN) |
 | C16 | Copiloto de Growth como botão lateral em todas as páginas | PD-002 · PD-012 Perguntar à IA global e contextual | compatível · resolvido |
 | C17 | Roadmap V1 inclui blog, agência/consultoria, add-ons, painel admin | fora do mockup navegável | `v1-scope.md` OUT do protótipo |
 | C18 | § 9 Workspaces: cada empresa, marca ou cliente é um workspace; o plano limita workspaces (1 · 1 · 3) | IA: o Espaço de trabalho reúne empresas; a troca é de empresa, com resumo no seletor, e o limite do plano conta empresas | PD-041 · a palavra do PRD vira "empresa" na interface (PD-023) |
@@ -1212,4 +1544,22 @@ PRD Demand Intelligence (`docs/source/PRD-demand-intelligence.pdf` · texto extr
 |---|---|---|---|
 | C19 | Menu consolidado: Início · Inteligência (Dashboards · Relatórios · Programação · Metas) · E-commerce · CRM · Marketing OS · Formações · Processos (Ferramentas · Playbooks) · Serviços · Administração (Integrações · Configurações) | PD-026 · PD-028: Achados e Desempenho no menu, Aprender com abas, CRM e Serviços fora | **PD-044** (decisão do usuário: "menu e submenu como no print") |
 | C20 | "Programação" no menu; o capítulo 2.4 chama a área de "Rotinas" | PD-027 Rotinas | PD-044: a área se chama Programação; cada item segue "rotina" |
-| C21 | "Recursos ainda não lançados deverão ser identificados como 'Em breve'" | áreas sem tela ficavam fora da nav (PD-028) | PD-044: CRM · Ferramentas · Serviços · dashboards personalizados marcados "em breve" |
+| C21 | "Recursos ainda não lançados deverão ser identificados como 'Em breve'" | áreas sem tela ficavam fora da nav (PD-028) | PD-044: CRM · Ferramentas · Serviços · dashboards personalizados marcados "em breve"; as abas "Campanhas" (Desempenho) e "Produtos" (E-commerce) passam a mostrar "em breve" à vista (2026-09-23). Q45 A: Dashboard com IA (Dashboards) e apresentações, imagens e design (Marketing OS) · resolvido |
+
+Cruzamento de 2026-09-23 (PRD vigente × plataforma inteira): o que o PRD pede e uma decisão anterior não cobre. As lacunas sem decisão nenhuma viraram Q36–Q45.
+
+| # | PRD Demand Intelligence diz | Decisão atual | Seguir |
+|---|---|---|---|
+| C22 | Integrações com e-commerce "previstas" (planos Crescimento e Performance, fora do Estruturação), depois das de marketing | PD-006: Growth + Commerce na V1; Shopify e Nuvemshop no protótipo | PD-006: o E-commerce segue no protótipo; o plano que o libera espera planos modelados (C15) |
+| C23 | Playbook = processo: objetivo e contexto, etapas, checklist, materiais · ferramentas · capacitações · agentes relacionados, marcação de progresso (§14) | PD-028 / PD-044: Playbooks = a antiga Biblioteca, modelos para baixar com formação relacionada e "Aplicar com agente" | **PD-050** (Q37 A): playbook é processo; os modelos viram material das etapas · resolvido |
+| C24 | Análise preditiva (§11 · §23) nos planos Crescimento e Performance: projeção por meta, intervalo, realizado × projetado × meta, acesso pelos dashboards e pelo Copiloto | sem superfície própria; só o gasto projetado do B1 e o efeito estimado da prévia (PD-034). `detection-rules.md` atribuía "previsão" ao "PRD V2 / PD-008" | **PD-054** (Q42 B): projeção do mês nas metas cumulativas, com faixa e método; intervalo de confiança, horizonte e acesso pelos dashboards ficam fora (atribuição corrigida em `detection-rules.md`) |
+| C25 | Cadastro e autenticação (§8) na V1: cadastro, login, senha, logout, termos | PD-021 e CLAUDE.md: auth fora do protótipo; `v1-scope.md` marcava IN sem essa ressalva | IN no produto, fora do protótipo (`v1-scope.md` anotado) |
+
+Respostas de 2026-09-23 ("pode decidir o melhor", Q34–Q45 → PD-047..056): o que o PRD pede e a decisão deixou fora de propósito.
+
+| # | PRD Demand Intelligence diz | Decisão atual | Seguir |
+|---|---|---|---|
+| C26 | Início com funil, últimas ferramentas, últimas conversas com agentes, relatórios recentes, rotinas recentes e próximas execuções, e personalização dos blocos | PD-029 (Q23 B) · PD-051 (Q38 B): centro de comando sem blocos recentes nem personalização | PD-051: recentes nos módulos, funil da loja no E-commerce |
+| C27 | Meta com nome, período livre, fonte escolhida, indicador personalizado, histórico e evolução (§ 17) | PD-054 (Q41 B): meta do mês corrente, tipos = métricas do Início | PD-054 |
+| C28 | Relatório personalizado com comentários, reordenar blocos, adicionar ao Início e aviso de falha de envio (§ 18 · 2.2) | PD-052 (Q39 A): sem agenda, modelos e um gráfico; o resto fora | PD-052 |
+| C29 | Copiloto gera pauta de reunião; Marketing OS com busca, favoritos, duplicação e avaliação (§ 20 · § 21) | PD-056 (Q44 A): avaliação e "Para aprofundar"; busca, favoritos, duplicar e pauta fora | PD-056 |

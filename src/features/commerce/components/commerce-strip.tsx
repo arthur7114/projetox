@@ -1,13 +1,16 @@
+import { useGoals } from "@/app/use-goals"
 import { KpiStrip } from "@/components/domain/kpi-strip"
 import { formatCommerce } from "@/features/commerce/format-commerce"
-import { goalStatus, goalStatusLabel } from "@/lib/goal-status"
+import { goalFor, goalReading } from "@/lib/kpi-goal"
 import { commerceMetricMeta, commerceValue, type CommerceMetric, type CommerceTotals } from "@/mocks/commerce"
 
 type Delta = { delta: string; tone: "good" | "bad" | "neutral" }
 
 // KPI strip da loja sobre a faixa compartilhada (PD-017).
-// `deltas` vem do conjunto filtrado; com filtro ativo as metas da loja não valem para o recorte,
-// por isso a meta some e a nota explica (mesma regra da campanha em 02.3).
+// A meta vem de Metas, a mesma do Início, com leitura por ritmo na Receita (`lib/kpi-goal`): antes a faixa
+// comparava a receita do dia 19 com o alvo cheio do mês e dizia "abaixo da meta" onde o Início dizia
+// "no ritmo". `deltas` vem do conjunto filtrado; com filtro ativo as metas da loja não valem para o
+// recorte, por isso a meta some e a nota explica (mesma regra da campanha em 02.3).
 export function CommerceStrip({
   metrics,
   totals,
@@ -19,26 +22,21 @@ export function CommerceStrip({
   deltas?: Partial<Record<CommerceMetric, Delta>>
   filtered?: boolean
 }) {
+  const { goals } = useGoals()
   const empty = !totals.revenue && !totals.orders
   return (
     <KpiStrip
       items={metrics.map((m) => {
-        const meta = commerceMetricMeta[m]
         const v = commerceValue(totals, m)
         const d = deltas?.[m]
-        // Mesma regra e mesmo vocabulário de Metas e do Início (`src/lib/goal-status`).
-        const status = meta.goal === undefined || empty || filtered ? undefined : goalStatus(v, meta.goal, meta.higherIsBetter)
-        const goal =
-          meta.goal === undefined || status === undefined
-            ? undefined
-            : { label: `meta ${formatCommerce(m, meta.goal)}`, status, statusLabel: goalStatusLabel(status, meta.higherIsBetter, false) }
+        const g = empty || filtered ? undefined : goalFor(goals, m)
         return {
           id: m,
-          label: meta.label,
+          label: commerceMetricMeta[m].label,
           value: empty ? "—" : formatCommerce(m, v),
           delta: empty || !d ? "—" : d.delta,
           deltaTone: empty || !d ? ("neutral" as const) : d.tone,
-          goal,
+          goal: g ? goalReading(g, v, (n) => formatCommerce(m, n)) : undefined,
         }
       })}
       note={

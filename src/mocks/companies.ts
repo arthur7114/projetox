@@ -7,6 +7,26 @@
 
 export type CompanyId = "norte" | "aurora"
 
+/**
+ * Como a empresa chama o resultado da mídia e o custo dele (Q35 A · PD-048). A Norte vende: a conversão é a
+ * compra atribuída à campanha e o custo é o CPA. A clínica capta: a conversão é o lead e o custo é o CPL. Os ids
+ * internos (`conversions` · `leads` · `cpl`) não mudam; muda o nome na tela e no texto do seed.
+ */
+export type ResultVocab = {
+  /** Rótulo da métrica: "Conversões" · "Leads". */
+  resultado: string
+  /** No meio da frase: "conversões" · "leads". */
+  resultados: string
+  /** Uma unidade: "conversão" · "lead". */
+  resultadoSingular: string
+  /** "conversão" é feminino, "lead" é masculino: "as mesmas conversões" · "os mesmos leads". */
+  feminino: boolean
+  /** Sigla do custo por resultado: "CPA" · "CPL". */
+  custo: string
+  /** Por extenso: "custo por aquisição" · "custo por lead". */
+  custoExtenso: string
+}
+
 export type Company = {
   id: CompanyId
   name: string
@@ -17,17 +37,21 @@ export type Company = {
   hasStore: boolean
   /** Visão do Início quando a lembrada não se aplica à empresa (ex.: E-commerce numa empresa sem loja). */
   defaultView: "ecommerce" | "marketing" | "vendas" | "demanda"
-  /** Papel de quem está logado nesta empresa (o mesmo usuário tem papéis diferentes em cada uma). */
+  /** Perfil de quem está logado nesta empresa: Administrador ou Membro, os dois do PRD (§ 10 · Q40 A). */
   role: string
+  vocab: ResultVocab
 }
 
+const VENDA: ResultVocab = { resultado: "Conversões", resultados: "conversões", resultadoSingular: "conversão", feminino: true, custo: "CPA", custoExtenso: "custo por aquisição" }
+const LEAD: ResultVocab = { resultado: "Leads", resultados: "leads", resultadoSingular: "lead", feminino: false, custo: "CPL", custoExtenso: "custo por lead" }
+
 export const COMPANIES: Company[] = [
-  { id: "norte", name: "Norte", segment: "Vestuário · loja própria", hasStore: true, defaultView: "ecommerce", role: "Proprietário" },
-  { id: "aurora", name: "Clínica Aurora", segment: "Odontologia · 3 unidades", hasStore: false, defaultView: "demanda", role: "Administrador" },
+  { id: "norte", name: "Norte", segment: "Vestuário · loja própria", hasStore: true, defaultView: "ecommerce", role: "Administrador", vocab: VENDA },
+  { id: "aurora", name: "Clínica Aurora", segment: "Odontologia · 3 unidades", hasStore: false, defaultView: "demanda", role: "Administrador", vocab: LEAD },
 ]
 
 /** Chave da empresa ativa. Tem o prefixo do protótipo, então "Restaurar dados de exemplo" volta à Norte. */
-export const COMPANY_KEY = "growthco:v1:empresa"
+export const COMPANY_KEY = "growthco:v3:empresa"
 
 function stored(): CompanyId {
   try {
@@ -41,6 +65,8 @@ function stored(): CompanyId {
 export const activeCompanyId: CompanyId = stored()
 export const activeCompany: Company = COMPANIES.find((c) => c.id === activeCompanyId) ?? COMPANIES[0]
 export const findCompany = (id: string) => COMPANIES.find((c) => c.id === id)
+/** Vocabulário de resultado da empresa ativa ("Conversões" e CPA na Norte · "Leads" e CPL na Aurora). */
+export const vocab: ResultVocab = activeCompany.vocab
 
 /**
  * Para onde a troca leva (PD-042): o mesmo módulo, porque a pergunta costuma ser a mesma nas duas

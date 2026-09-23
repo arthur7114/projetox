@@ -31,7 +31,7 @@ Achado      DETECÇÃO (regra · valor vs limite) → EVIDÊNCIA (dado · interp
                                                                                           ↓
                                        Status ▾ › Registrar decisão… (qualquer achado com recomendação)
                                                                                           ↓
-Em acompanhamento   decisão · critério ("CPL de 7 dias ≤ R$ 52 · hoje R$ 58") · verificar em 26 Set
+Em acompanhamento   decisão · critério ("CPA de 7 dias em até R$ 52 · hoje R$ 58") · verificar em 26 set
  ↓ na data (regra relê a janela)
  ├─ dentro do limite → Resolvido
  └─ fora            → volta a Precisa de ação          |  Resolver agora · Reabrir a qualquer momento
@@ -86,7 +86,7 @@ Entrada direta (secundária): Marketing OS → capacidade → mesma execução.
 ```
 Campanha · Produto · Achado · Execução ──"Relatório"──→ assistente com nome, escopo, seções e a entidade de origem
 Relatórios › Novo relatório (empresa toda)                           ↓
-                                                  Visualização: Resumo · KPIs vs meta · Precisa de ação (fila real)
+                                                  Visualização: Resumo · Indicadores vs meta · Precisa de ação (fila real)
                                                                 · Próximas ações (decisões + critério + data)
  ↓
 Gerar agora (histórico) · agenda · Editar · Duplicar        envio e PDF entram com o backend
@@ -105,18 +105,20 @@ Achado citado · Explorer ("abrir no Explorador")
 Pronto quando: a entrega pode ser aberta e lida. ✓ (U10)
 Entrega "Notificação no aplicativo" acende o 🔔 e leva direto à leitura (`/routines?leitura=` · PD-037).
 
-## J8 — Aprender e aplicar · T11 · PD-007 · PD-035 · PD-044
+## J8 — Aprender e aplicar · T11 · PD-007 · PD-035 · PD-044 · PD-050
 
 ```
-Formações (cards por categoria)                          Processos › Playbooks
- ↓ Continuar                                               ↓ "Aplicar com agente" (?material=)
-Formação (módulos · aulas · próxima aula)                Agente com o playbook como contexto → Desempenho (verificar)
+Formações (cards por categoria)                          Processos › Playbooks (Em andamento · todos)
+ ↓ Continuar                                               ↓ Continuar / Abrir
+Formação (módulos · aulas · próxima aula)                Playbook: etapas → checklist (progresso da empresa)
+ ↓                                                         ↓ etapa: material · "Aplicar com agente" (?material=) · tela da etapa
  ↓
 Aula no player → conclui no fim do vídeo ou "Marcar como concluída" → próxima aula
  ↓ todas as aulas
 Certificado (visualizar · baixar · copiar link de validação)
 ```
 Pronto quando: a aula existe, o progresso fica ao voltar (PD-036) e a formação termina em certificado. ✓ (U16 · PD-035)
+No playbook: cada item marcado fica na empresa; o último item conclui o playbook, que sai de "Em andamento" (PD-050). O Perguntar à IA aponta o playbook ou a formação do assunto em "Para aprofundar" (PD-056).
 
 ## J9 — Gerir vários clientes · T12 · PD-040 · PD-041 · PD-042
 
@@ -142,6 +144,7 @@ Pronto quando: trocar a empresa troca todos os números — e o que não existe 
 - Detecção é regra; interpretação e recomendação são IA rotulada (PD-008 · PD-016).
 - A mesma fila de triagem alimenta Início, Achados, rails, Perguntar à IA, Relatórios e o 🔔; ordem = severidade × recência.
 - O que a pessoa faz fica guardado neste navegador; "Restaurar dados de exemplo" volta ao seed (PD-036).
-- Tudo é da empresa ativa; Formações, Playbooks e preferências são da pessoa (PD-042). Nenhuma tela mistura números de duas empresas.
+- Tudo é da empresa ativa; Formações, materiais baixados e preferências são da pessoa (PD-042). O progresso de um playbook é da empresa (PD-050). Nenhuma tela mistura números de duas empresas.
+- Cada empresa fala o próprio resultado: conversões e CPA na Norte, leads e CPL na Clínica Aurora (PD-048).
 - O menu é o do print (PD-044). Tela fora do menu (Desempenho · Achados) mostra no topo o caminho de volta ao dono (Dashboards · Início).
 - Fonte conectada agora com conta nova fica em primeira sincronização: nenhuma tela mostra número dela até o histórico chegar (PD-043).

@@ -14,7 +14,11 @@ import { RelatedProducts } from "@/features/performance/components/related-produ
 import { activeCompany } from "@/mocks/companies"
 import { METRICS, aggregate, campaignDeltas, dailySeries, deltasFromSeries, findCampaign, hasMetric, metricMeta, period, type MetricKey } from "@/mocks/performance"
 
-const CHART_METRICS: MetricKey[] = (["cpl", "spend", "conversions", "roas"] as MetricKey[]).filter(hasMetric)
+// CTR e CPM entram na faixa e no gráfico (Q36 A): é por eles que os achados de mídia explicam o custo
+// ("CPM +18% com o CTR estável" · "CTR −28% com o CPM estável"). Impressões, cliques e custo por clique ficam no
+// Explorador; alcance e frequência, nos conjuntos de anúncios.
+const DETAIL_METRICS: MetricKey[] = [...METRICS, "ctr", "cpm"]
+const CHART_METRICS: MetricKey[] = (["cpl", "spend", "conversions", "roas", "ctr", "cpm"] as MetricKey[]).filter(hasMetric)
 
 // 02.3 Campaign Detail (screen-contracts.md › 02.3 · PD-003 · PD-015 · PD-016 · PD-018 · PD-019).
 // Continuação do Explorer: contexto forte → KPIs → 1 chart + rail de Intelligence → níveis inline → produtos → ações.
@@ -33,7 +37,7 @@ export function CampaignDetailScreen() {
   useAskScreenContext(
     "Desempenho",
     campaign
-      ? [`Campanha: ${campaign.name}`, `Plataforma: ${campaign.platform}`, `Métricas: ${CHART_METRICS.map((m) => metricMeta[m].label).join(" · ")}`, `${insights.length} achado${insights.length === 1 ? "" : "s"} aberto${insights.length === 1 ? "" : "s"}`]
+      ? [`Campanha: ${campaign.name}`, `Plataforma: ${campaign.platform}`, `Métricas: ${CHART_METRICS.map((m) => metricMeta[m].label).join(", ")}`, insights.length ? `${insights.length} achado${insights.length === 1 ? "" : "s"} aberto${insights.length === 1 ? "" : "s"}` : "Nenhum achado aberto"]
       : ["Campanha: não encontrada"],
     campaign ? { kind: "campaign", id: campaign.id } : undefined
   )
@@ -43,7 +47,10 @@ export function CampaignDetailScreen() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Campanha não encontrada</h1>
         <p className="text-sm text-muted-foreground">
-          Nenhuma campanha com id <span className="font-mono">{campaignId}</span>. <Link to="/performance" className="font-medium underline">Voltar a Desempenho</Link>
+          Esta campanha não existe mais.{" "}
+          <Link to="/performance" className="rounded-sm font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            Voltar a Desempenho
+          </Link>
         </p>
       </div>
     )
@@ -52,7 +59,7 @@ export function CampaignDetailScreen() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <CampaignHeader campaign={campaign} />
-      <MetricStrip metrics={METRICS} totals={totals} deltas={deltas} scope="campaign" />
+      <MetricStrip metrics={DETAIL_METRICS} totals={totals} deltas={deltas} scope="campaign" />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-8">
           <ExplorerChart points={points} metric={metric} viz="line" metrics={CHART_METRICS} onMetric={setMetric} periodLabel={period.label} goalLabel="meta da conta" className="h-full" />

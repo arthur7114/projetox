@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils"
 
-/** Barra de progresso de formação (aulas concluídas / total), com nome acessível próprio. */
+/** Barra de progresso de formação ("5 de 8 aulas"), com nome acessível próprio. Só para formação começada. */
 export function CourseProgress({ done, total, label, className, barClassName, tone = "light" }: { done: number; total: number; label: string; className?: string; barClassName?: string; tone?: "light" | "navy" }) {
   const pct = total ? Math.round((100 * done) / total) : 0
   return (
@@ -16,8 +16,8 @@ export function CourseProgress({ done, total, label, className, barClassName, to
       >
         <span className={cn("block h-full rounded-full", tone === "navy" ? "bg-brand-aqua" : "bg-brand-cobalt")} style={{ width: `${pct}%` }} />
       </span>
-      <span className={cn("text-xs whitespace-nowrap tabular-nums", tone === "navy" ? "text-white/70" : "text-muted-foreground")}>
-        {done}/{total}
+      <span aria-hidden className={cn("text-xs whitespace-nowrap tabular-nums", tone === "navy" ? "text-white/70" : "text-muted-foreground")}>
+        {done} de {total} aulas
       </span>
     </span>
   )

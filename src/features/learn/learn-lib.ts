@@ -41,7 +41,9 @@ export const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "")
 
-/** Playbook em versão de texto: o formato original entra com o backend. */
-export function downloadPlaybook(a: Asset) {
-  downloadText(`${slug(a.title)}.md`, [`# ${a.title}`, "", `Categoria: ${a.category}`, `Formato de origem: ${a.format}`, "", "Este é o playbook em versão de texto.", "O arquivo no formato original entra com o backend."])
+/** Material (de uma etapa de playbook ou de uma formação) em arquivo de texto, com título, categoria e formato de origem. */
+export function downloadMaterial(a: Asset) {
+  downloadText(`${slug(a.title)}.md`, [`# ${a.title}`, "", `Categoria: ${a.category}`, `Formato de origem: ${a.format}`])
 }
+/** Nome anterior (Formação e Aula ainda chamam assim): o arquivo era o playbook antes de ele virar processo (Q37 A). */
+export const downloadPlaybook = downloadMaterial

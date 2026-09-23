@@ -34,7 +34,7 @@ export function sourcesFromItem(label: string): SourceId[] {
   return sourcesFromLabel(label)
 }
 
-/** Rótulo de fonte das metas ("Meta · Google" · "GA4 · Shopify" · "Nuvemshop") → ids. */
+/** Rótulo de fonte das metas ("Meta Ads · Google Ads" · "GA4 · Shopify" · "Nuvemshop") → ids. */
 export function sourcesFromLabel(label: string): SourceId[] {
   const l = label.toLowerCase()
   const out: SourceId[] = []
@@ -62,10 +62,10 @@ const GAP: Record<Connection["status"], [string, string]> = {
   Desconectada: ["desconectada", "desconectadas"],
   Erro: ["com erro de sincronização", "com erro de sincronização"],
   "Autorização expirada": ["com autorização expirada", "com autorização expirada"],
-  Sincronizando: ["em primeira sincronização", "em primeira sincronização"],
+  Sincronizando: ["sincronizando", "sincronizando"],
 }
 
-/** O estado da lacuna, sem os nomes: "desconectada" · "desconectadas" · "em primeira sincronização" · "sem dado novo" (estados diferentes). */
+/** O estado da lacuna, sem os nomes: "desconectada" · "desconectadas" · "sincronizando" · "sem dado novo" (estados diferentes). */
 export function gapState(faltam: Connection[]): string {
   const status = faltam[0]?.status
   if (!status) return ""
@@ -73,14 +73,31 @@ export function gapState(faltam: Connection[]): string {
   return GAP[status][faltam.length === 1 ? 0 : 1]
 }
 
-/** "Meta Ads desconectada" · "Meta Ads em primeira sincronização" · "Meta Ads e GA4 sem dado novo". */
+/** "Meta Ads desconectada" · "Meta Ads sincronizando" · "Meta Ads e GA4 sem dado novo". */
 export function gapTitle(faltam: Connection[]): string {
   return faltam.length === 0 ? "" : `${faltam.map((c) => c.name).join(" e ")} ${gapState(faltam)}`
 }
 
+/** Artigo de cada fonte no começo da frase: "A Meta Ads pediu…" · "O Google Ads pediu…". */
+const ARTIGO: Record<string, "A" | "O"> = { meta: "A", google: "O", ga4: "O", shopify: "A", nuvemshop: "A" }
+
+/**
+ * A falha em palavras simples, na linha de Integrações e no sino (Q43 B · PD-055): a autorização expirada diz até
+ * quando há dado ("A Meta Ads pediu nova autorização. Os dados param em 19 set."); o erro de sincronização, a hora
+ * da falha e a da próxima tentativa ("A última sincronização falhou às 07:40. Nova tentativa às 08:10."). Vazio
+ * para a fonte que não está em falha.
+ */
+export function failureLine(c: Connection, f: { at: string; nextAttempt?: string } | null, dataUntil: string): string {
+  if (c.status === "Autorização expirada") return `${ARTIGO[c.id] ?? "A"} ${c.name} pediu nova autorização. Os dados param em ${dataUntil}.`
+  if (c.status !== "Erro") return ""
+  const hora = f?.at.match(/\d{2}:\d{2}/)?.[0]
+  const falhou = hora ? `A última sincronização falhou às ${hora}.` : "A última sincronização falhou."
+  return f?.nextAttempt ? `${falhou} Nova tentativa às ${f.nextAttempt}.` : falhou
+}
+
 /** Até quando há dado. Fora do ar, o número para no último recebido; em primeira sincronização ainda não chegou. */
 export function gapDetail(faltam: Connection[], dataUntil: string): string {
-  return faltam.length > 0 && faltam.every(inFirstSync) ? "Importando o histórico da conta: os números chegam quando a sincronização terminar." : `Sem dado novo desde ${dataUntil}.`
+  return faltam.length > 0 && faltam.every(inFirstSync) ? "Importando o histórico da conta. Os números chegam ao fim da sincronização." : `Sem dado novo desde ${dataUntil}.`
 }
 
 /** Uma fonte abre o conectar dela (`?conectar=` · PD-043); várias, ou só primeira sincronização, levam à lista. */

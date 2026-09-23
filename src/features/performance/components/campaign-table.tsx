@@ -19,10 +19,12 @@ import type { Dimension } from "@/features/performance/explorer-state"
 import { formatMetric } from "@/features/performance/format-metric"
 import { cn } from "@/lib/utils"
 import { type PerfRow } from "@/features/performance/build-rows"
-import { metricMeta, type MetricKey, type Totals } from "@/mocks/performance"
+import { EXPLORER_METRICS, metricMeta, type MetricKey, type Totals } from "@/mocks/performance"
 
-const NUMERIC: MetricKey[] = ["spend", "conversions", "cpl", "roas"]
-
+/** Colunas na ordem do seletor de métricas: resultado e depois mídia. */
+const NUMERIC: MetricKey[] = EXPLORER_METRICS
+/** Custo (CPA ou CPL, CPM, custo por clique) ordena do menor para o maior; o resto, do maior para o menor. */
+const sortsDesc = (m: MetricKey) => m === "spend" || metricMeta[m].higherIsBetter !== false
 
 // Tabela do Explorer: shadcn Table + TanStack (sorting · expand inline · colunas = métricas selecionadas).
 // Primeira coluna sticky: em largura estreita a tabela rola na horizontal sem perder o nome da linha.
@@ -32,16 +34,16 @@ export function CampaignTable({
   // Trocar de preset troca as métricas: ordenar por uma que saiu das colunas fazia o TanStack
   // reclamar no console ("Column with id 'spend' does not exist") e a ordem virava indefinida.
   const sortColumn = metrics.includes(sortBy) ? sortBy : metrics[0]
-  const [sorting, setSorting] = useState<SortingState>([{ id: sortColumn, desc: metricMeta[sortColumn].higherIsBetter || sortColumn === "spend" || sortColumn === "conversions" }])
+  const [sorting, setSorting] = useState<SortingState>([{ id: sortColumn, desc: sortsDesc(sortColumn) }])
   const [expanded, setExpanded] = useState<ExpandedState>({})
   useEffect(() => {
-    setSorting([{ id: sortColumn, desc: sortColumn !== "cpl" }])
+    setSorting([{ id: sortColumn, desc: sortsDesc(sortColumn) }])
   }, [sortColumn])
   // No render em que as métricas mudam, o estado ainda aponta para a coluna antiga (o efeito roda
   // depois): sanear aqui evita o erro do TanStack no console e a ordem indefinida.
   const safeSorting = useMemo<SortingState>(() => {
     const ok = sorting.filter((s) => s.id === "name" || metrics.includes(s.id as MetricKey))
-    return ok.length ? ok : [{ id: sortColumn, desc: sortColumn !== "cpl" }]
+    return ok.length ? ok : [{ id: sortColumn, desc: sortsDesc(sortColumn) }]
   }, [sorting, metrics, sortColumn])
 
   const nameHeader = dimension === "platform" ? "Plataforma › Campanha" : "Campanha"
@@ -85,19 +87,17 @@ export function CampaignTable({
                   render={
                     <Link
                       to={`/intelligence/${r.attention.id}`}
-                      aria-label={`${r.attention.label} · ver insight`}
+                      aria-label={`Investigar: ${r.attention.label}`}
                       className="ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   }
                 >
                   <AlertTriangle aria-hidden className="size-3.5 text-destructive" />
                 </TooltipTrigger>
-                <TooltipContent>{r.attention.label} · ver insight</TooltipContent>
+                <TooltipContent>Investigar: {r.attention.label}</TooltipContent>
               </Tooltip>
             )}
-            {row.getIsExpanded() && r.childLabel && (
-              <span className="ml-2 shrink-0 text-[11px] text-muted-foreground uppercase tracking-wide">{r.childLabel}</span>
-            )}
+            {row.getIsExpanded() && r.childLabel && <span className="ml-2 shrink-0 text-xs text-muted-foreground">{r.childLabel}</span>}
           </div>
         )
       },

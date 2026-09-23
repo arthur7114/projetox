@@ -64,7 +64,7 @@ export function GoalsProvider({ children }: { children: ReactNode }) {
     setRules((list) =>
       list.map((r) => {
         if (r.id !== id) return r
-        note(`Regra ${id} ${r.enabled ? "desligada" : "ligada"}`)
+        note(`Regra “${r.name}” ${r.enabled ? "desligada" : "ligada"}.`)
         return { ...r, enabled: !r.enabled }
       })
     )

@@ -1,74 +1,120 @@
-import { Check, RotateCcw } from "lucide-react"
-import { useEffect, useState } from "react"
+import { Check } from "lucide-react"
+import { useCallback, useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
 import { useConnections } from "@/app/use-connections"
+import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { clearState } from "@/lib/persist"
-import { COMPANIES, activeCompany, activeCompanyId, switchCompany } from "@/mocks/companies"
-import { companyContext, externalAI, users } from "@/mocks/misc"
+import { companySources } from "@/features/integrations/company-sources"
+import { DL } from "@/features/settings/layout"
+import { PlanSection } from "@/features/settings/plan-section"
+import { SampleDataCard } from "@/features/settings/sample-data-card"
+import { TeamSection } from "@/features/settings/team-section"
+import { useTeam } from "@/features/settings/use-team"
+import { COMPANIES, activeCompanyId, switchCompany } from "@/mocks/companies"
+import { companyContext, currentUser, externalAI } from "@/mocks/misc"
+import { PLANO, mesmoEmail, perfilLabel, type Equipe } from "@/mocks/team"
 
 const TABS = [
   ["workspace", "Espaço de trabalho"],
   ["context", "Contexto da empresa"],
-  ["users", "Usuários e papéis"],
+  ["users", "Usuários e perfis"],
   ["notifications", "Notificações"],
   ["external", "IA externa"],
   ["billing", "Plano"],
 ] as const
 
-const DL = "grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[10rem_minmax(0,1fr)]"
+/** Lista em prosa: "Meta Ads, Google Ads, E-mail e WhatsApp". */
+const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
+
+// O que cada consulta autorizada entrega, na língua da tela: o nome técnico da ferramenta (MCP) não é texto
+// de interface. Nome desconhecido aparece como veio.
+const CONSULTA: Record<string, string> = {
+  get_metrics: "métricas",
+  get_campaigns: "campanhas",
+  get_goals: "metas",
+  get_products: "produtos",
+  get_insights: "achados",
+}
+const consulta = (tool: string) => CONSULTA[tool] ?? tool
+const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+/** "hoje 08:41 · Claude (get_insights)" ou "… · Claude · get_insights" → "hoje 08:41 · Claude consultou achados". */
+function ultimoAcesso(raw: string) {
+  const m = raw.match(/^(.+?) · (.+?)(?: · | \()(get_\w+)\)?$/)
+  return m ? `${m[1]} · ${m[2]} consultou ${consulta(m[3])}` : raw.replace(/get_\w+/g, consulta)
+}
+
+/** Perfil de quem está logado numa equipe ("Administrador"); `null` se não estiver nela. */
+function meuPerfil(equipe: Equipe): string | null {
+  const eu = equipe.pessoas.find((p) => mesmoEmail(p.email, currentUser.email))
+  return eu ? perfilLabel(eu.perfil, eu.feminino) : null
+}
 
 // 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-028 · PD-041): baixa profundidade, seções como abas.
 // Conexões saíram para /integrations (item primário da nav). "Gerenciar empresas" (seletor do header) cai
-// em Espaço de trabalho; contexto, usuários e plano são da empresa ativa.
+// em Espaço de trabalho; contexto e pessoas são da empresa ativa; o plano é do espaço de trabalho (PD-053).
 export function SettingsScreen() {
   const { connections, notifications, toggleNotification, lastChange, clearLastChange } = useConnections()
   const [params, setParams] = useSearchParams()
   const tab = TABS.some(([v]) => v === params.get("secao")) ? (params.get("secao") as string) : "workspace"
-  useAskScreenContext("Configurações", [`Seção: ${TABS.find((t) => t[0] === tab)?.[1] ?? tab}`])
+  // Pessoas e plano (Q40 A): um estado só para as abas Usuários e perfis e Plano, que contam o mesmo limite.
+  const team = useTeam()
+  const vagas = `${team.noPlano} de ${PLANO.pessoas} pessoas no plano`
+  useAskScreenContext("Configurações", [`Seção: ${TABS.find((t) => t[0] === tab)?.[1] ?? tab}`, ...(tab === "users" || tab === "billing" ? [vagas] : [])])
 
+  // Confirmação das ações desta tela (pessoas, convites, pedidos). As do provider (notificações, simular falha)
+  // chegam por `lastChange`; a mais recente vence, porque cada lado limpa o outro ao avisar.
+  const [note, setNote] = useState<{ texto: string; n: number } | null>(null)
+  const avisar = useCallback(
+    (texto: string) => {
+      clearLastChange()
+      setNote((cur) => ({ texto, n: (cur?.n ?? 0) + 1 }))
+    },
+    [clearLastChange]
+  )
+  useEffect(() => {
+    if (!note) return
+    const t = setTimeout(() => setNote(null), 4000)
+    return () => clearTimeout(t)
+  }, [note])
   useEffect(() => {
     if (!lastChange) return
     const t = setTimeout(clearLastChange, 4000)
     return () => clearTimeout(t)
   }, [lastChange, clearLastChange])
-
-  // Em primeira sincronização a fonte já está conectada (Q33 A), só não tem dado ainda.
-  const ativas = connections.filter((c) => c.status === "Ativa" || c.status === "Sincronizando").length
-  // Restaurar é a única ação sem volta do protótipo: confirma dizendo o que se perde (DESIGN.md › Row actions).
-  const [restaurar, setRestaurar] = useState(false)
-  const restaurarAgora = () => {
-    clearState()
-    window.location.assign("/")
+  const alternar = (label: string, canal: "inApp" | "email") => {
+    setNote(null)
+    toggleNotification(label, canal)
   }
+
+  // A mesma contagem de Integrações: na empresa sem loja, as lojas nunca conectadas não contam (PD-040).
+  const { fontes, conectadas } = companySources(connections)
+  // Perfil em cada empresa, lido das equipes (o próprio perfil não se troca, mas a equipe é a fonte).
+  const perfilEm = (id: string) => meuPerfil(id === activeCompanyId ? team.equipe : (team.outras.find((o) => o.id === id)?.equipe ?? { pessoas: [], convites: [] }))
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+      <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Configurações</h1>
+          {/* Um fato só no subtítulo (PD-024): empresas, usuários e plano estão nas próprias abas. */}
           <p className="text-sm text-muted-foreground">
-            Espaço de trabalho · {COMPANIES.length} empresas · {activeCompany.name} ativa · {users.length} usuários nesta empresa ·{" "}
             <Link to="/integrations" className="font-medium text-primary underline-offset-4 hover:underline">
-              {ativas} de {connections.length} fontes conectadas
+              {conectadas} de {fontes.length} fontes conectadas
             </Link>
           </p>
         </div>
         <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/onboarding" />}>
           Refazer configuração inicial
         </Button>
+        <StatusNote message={lastChange ?? note?.texto} />
       </header>
-
-      <p aria-live="polite" className="sr-only">
-        {lastChange ?? ""}
-      </p>
 
       <Tabs value={tab} onValueChange={(v) => setParams({ secao: String(v) }, { replace: true })}>
         <TabsList className="flex-wrap">
@@ -85,22 +131,26 @@ export function SettingsScreen() {
           <dl className={DL}>
             <dt className="text-muted-foreground">Empresas</dt>
             <dd>
-              {/* Cada empresa com seu papel; trocar daqui é o mesmo que trocar no seletor do header (PD-041). */}
-              <ul className="flex flex-col divide-y divide-border/70">
+              {/* Cada empresa com o seu perfil nela (PD-053); trocar daqui é o mesmo que trocar no seletor do header
+                  (PD-041). Uma grade só (subgrid): o perfil fica na mesma coluna nas duas linhas, com selo ou botão ao lado. */}
+              <ul className="grid grid-cols-1 divide-y divide-border/70 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-x-6">
                 {COMPANIES.map((c) => (
-                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2 first:pt-0 last:pb-0">
+                  // O perfil é coluna própria: o segmento já tem "·" ("Vestuário · loja própria").
+                  <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-2 first:pt-0 last:pb-0 sm:col-span-3 sm:grid-cols-subgrid">
                     <span className="flex min-w-0 flex-col">
                       <span className="font-medium">{c.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {c.segment} · seu papel: {c.role}
-                      </span>
+                      <span className="text-xs text-muted-foreground">{c.segment}</span>
+                    </span>
+                    <span className="text-xs text-muted-foreground max-sm:col-start-1 max-sm:row-start-2">
+                      <span className="sr-only">Seu perfil: </span>
+                      {perfilEm(c.id) ?? c.role}
                     </span>
                     {c.id === activeCompanyId ? (
-                      <Badge variant="secondary" className="font-normal">
+                      <Badge variant="secondary" className="justify-self-end font-normal max-sm:row-span-2">
                         Ativa
                       </Badge>
                     ) : (
-                      <Button variant="outline" size="xs" onClick={() => switchCompany(c.id, "/settings?secao=workspace")}>
+                      <Button variant="outline" size="xs" className="justify-self-end max-sm:row-span-2" onClick={() => switchCompany(c.id, "/settings?secao=workspace")}>
                         Trocar para {c.name}
                       </Button>
                     )}
@@ -108,47 +158,16 @@ export function SettingsScreen() {
                 ))}
               </ul>
               <p className="mt-2 text-xs text-muted-foreground">
-                {COMPANIES.length} de 3 empresas do plano. Adicionar uma empresa entra com o backend.
+                {COMPANIES.length} de {PLANO.empresas} empresas do plano.
               </p>
             </dd>
-            <dt className="text-muted-foreground">Fuso · moeda</dt>
-            <dd>America/Sao_Paulo · BRL</dd>
+            <dt className="text-muted-foreground">Fuso e moeda</dt>
+            <dd>Horário de Brasília · Real (R$)</dd>
           </dl>
           </CardContent>
           </Card>
-          {/* PD-036: o protótipo guarda a sessão neste navegador; restaurar volta ao seed. */}
-          <Card className="mt-4">
-            <CardContent className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-              <div className="flex max-w-prose flex-col gap-1">
-                <h2 className="text-sm font-semibold tracking-tight">Dados deste protótipo</h2>
-                <p className="text-muted-foreground">
-                  Decisões, metas, relatórios, rotinas, conversas, conexões e notificações lidas de cada empresa, e o seu progresso nas formações, ficam guardados neste navegador — recarregar a página não apaga. Restaurar volta ao exemplo das duas empresas, com dados até 19 Set.
-                </p>
-              </div>
-              <Button variant="outline" size="sm" onClick={() => setRestaurar(true)}>
-                <RotateCcw data-icon="inline-start" />
-                Restaurar dados de exemplo
-              </Button>
-            </CardContent>
-          </Card>
-          <Dialog open={restaurar} onOpenChange={setRestaurar}>
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle>Restaurar dados de exemplo?</DialogTitle>
-                <DialogDescription>
-                  Apaga o que foi criado ou alterado neste navegador nas duas empresas — decisões, metas, relatórios, rotinas, conversas, conexões, notificações lidas — e o progresso nas formações, e volta ao exemplo da Norte e da Clínica Aurora, começando pela Norte. Não dá para desfazer.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button variant="ghost" onClick={() => setRestaurar(false)}>
-                  Cancelar
-                </Button>
-                <Button variant="destructive" onClick={restaurarAgora}>
-                  Restaurar
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          {/* PD-036 · PD-046: o único lugar da interface que diz que os dados são de exemplo; Simular falha (PD-055). */}
+          <SampleDataCard />
         </TabsContent>
 
         <TabsContent value="context" className="pt-4 text-sm">
@@ -162,35 +181,26 @@ export function SettingsScreen() {
             <dt className="text-muted-foreground">Público</dt>
             <dd>{companyContext.audience}</dd>
             <dt className="text-muted-foreground">Objetivos</dt>
-            <dd>{companyContext.objectives.join(" · ")}</dd>
+            <dd>
+              {/* Um por linha: os objetivos têm números com vírgula ("ROAS ≥ 4,0x"), e a vírgula da lista se confundiria. */}
+              <ul className="flex flex-col gap-0.5">
+                {companyContext.objectives.map((o) => (
+                  <li key={o}>{o}</li>
+                ))}
+              </ul>
+            </dd>
             <dt className="text-muted-foreground">Canais</dt>
-            <dd>{companyContext.channels.join(" · ")}</dd>
+            <dd>{lista.format(companyContext.channels)}</dd>
             <dt className="text-muted-foreground">Ofertas</dt>
             <dd>{companyContext.offers}</dd>
           </dl>
-          <p className="mt-3 text-xs text-muted-foreground">Usado pelo Perguntar à IA, pela Inteligência e pelo Marketing OS. A edição destes campos entra com o backend.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Usado pelo Perguntar à IA, pelos achados e pelo Marketing OS.</p>
           </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="users" className="pt-4">
-          <Card>
-          <CardContent>
-          <ul className="divide-y divide-border/70 text-sm">
-            {users.map((u) => (
-              <li key={u.email} className="grid grid-cols-1 gap-1 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-6">
-                <span className="font-medium">{u.name}</span>
-                <span className="min-w-0 text-xs break-all text-muted-foreground">{u.email}</span>
-                <span>
-                  <Badge variant="outline" className="font-normal">
-                    {u.role}
-                  </Badge>
-                </span>
-              </li>
-            ))}
-          </ul>
-          </CardContent>
-          </Card>
+          <TeamSection team={team} avisar={avisar} />
         </TabsContent>
 
         <TabsContent value="notifications" className="pt-4">
@@ -202,17 +212,17 @@ export function SettingsScreen() {
                 <span>{n.label}</span>
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
                   no aplicativo
-                  <Switch aria-label={`${n.label} no aplicativo`} checked={n.inApp} onCheckedChange={() => toggleNotification(n.label, "inApp")} />
+                  <Switch aria-label={`${n.label} no aplicativo`} checked={n.inApp} onCheckedChange={() => alternar(n.label, "inApp")} />
                 </span>
                 <span className="flex items-center gap-2 text-xs text-muted-foreground">
                   e-mail
-                  <Switch aria-label={`${n.label} por e-mail`} checked={n.email} onCheckedChange={() => toggleNotification(n.label, "email")} />
+                  <Switch aria-label={`${n.label} por e-mail`} checked={n.email} onCheckedChange={() => alternar(n.label, "email")} />
                 </span>
               </li>
             ))}
           </ul>
           {/* PD-037: "no aplicativo" tem lugar — o sino do header; ligar e desligar aqui muda o que chega lá. */}
-          <p className="mt-3 text-xs text-muted-foreground">No aplicativo = o sino no topo de toda tela. Leituras de rotina seguem a entrega escolhida em cada rotina. O envio por e-mail entra com o backend.</p>
+          <p className="mt-3 text-xs text-muted-foreground">“No aplicativo” chega ao sino, no topo da tela. Cada rotina tem a própria entrega.</p>
           </CardContent>
           </Card>
         </TabsContent>
@@ -227,11 +237,11 @@ export function SettingsScreen() {
               habilitado
             </dd>
             <dt className="text-muted-foreground">Clientes</dt>
-            <dd>{externalAI.clients.join(" · ")}</dd>
+            <dd>{lista.format(externalAI.clients)}</dd>
             <dt className="text-muted-foreground">Consultas autorizadas</dt>
-            <dd className="font-mono text-xs break-all">{externalAI.tools.join(" · ")}</dd>
+            <dd>{maiuscula(lista.format(externalAI.tools.map(consulta)))}</dd>
             <dt className="text-muted-foreground">Último acesso</dt>
-            <dd>{externalAI.lastAccess}</dd>
+            <dd>{ultimoAcesso(externalAI.lastAccess)}</dd>
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">Credenciais das integrações nunca são expostas ao modelo externo.</p>
           </CardContent>
@@ -239,20 +249,7 @@ export function SettingsScreen() {
         </TabsContent>
 
         <TabsContent value="billing" className="pt-4 text-sm">
-          <Card>
-          <CardContent>
-          <dl className={DL}>
-            <dt className="text-muted-foreground">Plano</dt>
-            <dd>The Growth · mensal</dd>
-            <dt className="text-muted-foreground">Limites</dt>
-            <dd>
-              {COMPANIES.length}/3 empresas · {users.length}/10 usuários em {activeCompany.name} · {ativas}/6 conexões · histórico 13 meses
-            </dd>
-            <dt className="text-muted-foreground">Uso de IA</dt>
-            <dd>1.240 / 5.000 consultas no mês</dd>
-          </dl>
-          </CardContent>
-          </Card>
+          <PlanSection team={team} avisar={avisar} />
         </TabsContent>
       </Tabs>
 

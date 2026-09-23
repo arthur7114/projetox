@@ -1,3 +1,5 @@
+import { vocab } from "@/mocks/companies"
+
 /**
  * Impacto estimado de um ajuste, derivado do valor que a pessoa propõe (PD-034).
  *
@@ -8,18 +10,20 @@
  *
  * As duas partes têm naturezas diferentes e a interface precisa dizer isso:
  * - **investimento** é aritmética: (proposto − atual) × 7. Exato.
- * - **resultado** (CPL, receita, conversões) é projeção sobre o histórico, com faixa, nunca um ponto.
+ * - **resultado** (CPA ou CPL, receita, conversões ou leads) é projeção sobre o histórico, com faixa, nunca um ponto.
+ *
+ * O texto usa o vocabulário da empresa (Q35 A): "CPA estimado" e "conversões" na Norte, "CPL" e "leads" na clínica.
  */
 
 /** Dados que a regra de detecção já conhece e que sustentam a projeção. */
 export type AdjustModel = {
   /** Investimento diário atual em R$. */
   currentDaily: number
-  /** CPL atual em R$ — projeta o novo CPL quando o ajuste é de orçamento. */
+  /** Custo por resultado atual em R$ (CPA ou CPL) — projeta o novo quando o ajuste é de orçamento. */
   cpl?: number
   /** ROAS marginal esperado no acréscimo (menor que o médio: o retorno decai na margem). */
   marginalRoas?: number
-  /** Conversões por semana hoje — o que se perde ao pausar. */
+  /** Resultados por semana hoje (conversões ou leads) — o que se perde ao pausar. */
   conversionsPerWeek?: number
   /** Ritmo da conta no mês (B1 · PD-038): gasto até hoje, dias que faltam e orçamento — o fechamento é conta. */
   month?: { spentToDate: number; daysLeft: number; budget: number }
@@ -28,7 +32,7 @@ export type AdjustModel = {
 export type ImpactEstimate = {
   /** Variação de investimento por semana, já formatada ("−R$ 700 por semana"). */
   spend: string
-  /** Efeito projetado no resultado, com faixa ("CPL estimado R$ 50–54"); vazio quando não há modelo. */
+  /** Efeito projetado no resultado, com faixa ("CPA estimado R$ 50–54"); vazio quando não há modelo. */
   outcome: string
   /** `true` quando a proposta é igual ao estado atual. */
   unchanged: boolean
@@ -49,7 +53,7 @@ export function parseDaily(text: string): number | null {
 
 /**
  * Elasticidade do custo: metade da variação do orçamento, no mesmo sentido — gastar mais pressiona
- * o mesmo público e encarece o lead; gastar menos alivia. A faixa de ±4% existe para a projeção não
+ * o mesmo público e encarece o resultado; gastar menos alivia. A faixa de ±4% existe para a projeção não
  * fingir precisão que ela não tem.
  */
 const CPL_ELASTICITY = 0.5
@@ -60,7 +64,7 @@ export function estimateImpact(model: AdjustModel, proposedDaily: number, kind: 
     const semana = -model.currentDaily * 7
     return {
       spend: `${sign(semana)}${brl(semana)} por semana`,
-      outcome: model.conversionsPerWeek ? `−${Math.round(model.conversionsPerWeek)} conversões por semana` : "",
+      outcome: model.conversionsPerWeek ? `−${Math.round(model.conversionsPerWeek)} ${vocab.resultados} por semana` : "",
       unchanged: false,
     }
   }
@@ -73,8 +77,8 @@ export function estimateImpact(model: AdjustModel, proposedDaily: number, kind: 
   let outcome = ""
   if (model.cpl) {
     const novo = model.cpl * (1 + CPL_ELASTICITY * variacao)
-    // Faixa com um "R$" só: "CPL estimado R$ 50–54".
-    outcome = `CPL estimado ${brl(novo * (1 - BAND))}–${Math.round(novo * (1 + BAND)).toLocaleString("pt-BR")}`
+    // Faixa com um "R$" só: "CPA estimado R$ 50–54".
+    outcome = `${vocab.custo} estimado ${brl(novo * (1 - BAND))}–${Math.round(novo * (1 + BAND)).toLocaleString("pt-BR")}`
   } else if (model.marginalRoas) {
     const receita = semana * model.marginalRoas
     outcome = `${sign(receita)}${brl(receita)} de receita por semana`
@@ -94,6 +98,6 @@ function monthEndOf(model: AdjustModel, proposedDaily: number): string | undefin
   const gap = Math.round((100 * fim) / m.budget - 100)
   const cabe = Math.max(0, Math.floor((m.budget - m.spentToDate) / m.daysLeft))
   return gap > 0
-    ? `Mês fecha em ${brl(fim)} · +${gap}% sobre o orçamento de ${brl(m.budget)} (cabem ${brl(cabe)}/dia)`
-    : `Mês fecha em ${brl(fim)} · dentro do orçamento de ${brl(m.budget)}`
+    ? `Mês fecha em ${brl(fim)}, ${gap}% acima do orçamento de ${brl(m.budget)}. Para caber: até ${brl(cabe)}/dia.`
+    : `Mês fecha em ${brl(fim)}, dentro do orçamento de ${brl(m.budget)}.`
 }
