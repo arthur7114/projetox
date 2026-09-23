@@ -13,7 +13,7 @@ const VISIBLE: ItemStatus[] = ["open", "decided", "snoozed"]
 // Painel de achados da entidade (campanha · produto): resumo + entrada para o detalhe do achado
 // (PD-004 · PD-008 · PD-016). Título "Achados", não o nome do grupo do menu (PD-046).
 // Lê a mesma fila de triagem do Início e dos Achados: antes lia um snapshot próprio do seed, com
-// severidade própria (CPL "alta" aqui, "média" no Início) e sem saber que a decisão já tinha sido
+// severidade própria (o CPA da Norte "alta" aqui, "média" no Início) e sem saber que a decisão já tinha sido
 // registrada (análise de usabilidade · 2026-09-22).
 // Só as camadas presentes; nunca "causa:" quando há só hipótese.
 /** `emptyLabel` completa "Nenhum achado aberto …": "nesta campanha" · "neste produto". */

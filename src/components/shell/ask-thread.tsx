@@ -7,16 +7,21 @@ import { sameContext, useAskContext, type AskScreenContext } from "@/components/
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { AnswerFeedback } from "@/features/ask-ai"
 import { cn } from "@/lib/utils"
 import { useAskLive } from "@/app/use-ask-live"
-import { answerFor, statusStepsFor, suggestionsFor, type Answer, type Message } from "@/mocks/ask"
+import { answerFor, statusStepsFor, suggestionsFor, type Answer, type Feedback, type Message } from "@/mocks/ask"
 
 /** De quem a tela fala, para o placeholder: a entidade ou a visão; senão, o nome da tela. O `\w` antigo não
- * casava letra acentuada e o placeholder saía "Pergunte sobre Visão: E-commerce…" (revisão · 2026-09-23). */
-const assunto = (ctx: AskScreenContext) => ctx.details?.[0]?.match(/^(?:Visão|Campanha|Produto|Achado|Formação): (.+)$/u)?.[1] ?? ctx.scope
+ * casava letra acentuada e o placeholder saía "Pergunte sobre Visão: E-commerce…" (revisão · 2026-09-23).
+ * O detalhe de playbook abre com "Playbook: {título}" (Q37 A). */
+const assunto = (ctx: AskScreenContext) => ctx.details?.[0]?.match(/^(?:Visão|Campanha|Produto|Achado|Formação|Playbook): (.+)$/u)?.[1] ?? ctx.scope
 
 let seq = 0
-const nextId = (p: string) => `${p}-${++seq}`
+// O contador recomeça a cada carga da página, e as conversas salvas (PD-036) guardam ids antigos: sem o
+// carimbo de tempo, a pergunta nova de uma conversa retomada repetia o id de outra e a avaliação de uma
+// resposta marcava as duas.
+const nextId = (p: string) => `${p}-${Date.now().toString(36)}-${++seq}`
 const stamp = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
 
 /** Chips visíveis antes de "+N": empresa, tela, período e o primeiro detalhe. */
@@ -45,8 +50,29 @@ export function ContextChips({ ctx, company, period, compact = false }: { ctx: A
   )
 }
 
-/** Resposta no padrão de evidência; também é o corpo da leitura entregue por uma rotina. */
-export function AnswerBlocks({ a, onNavigate }: { a: Answer; onNavigate?: () => void }) {
+const LINK_TEXTO = "rounded-sm font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+
+/**
+ * Resposta no padrão de evidência; também é o corpo da leitura entregue por uma rotina. Na conversa a resposta
+ * termina com "Para aprofundar" e com Útil / Não útil (Q44 A); a leitura da rotina não passa essas props e
+ * mostra só o corpo.
+ */
+export function AnswerBlocks({
+  a,
+  onNavigate,
+  showRelated = false,
+  feedback,
+  onFeedback,
+}: {
+  a: Answer
+  onNavigate?: () => void
+  /** Linha "Para aprofundar" com o playbook ou a formação do assunto (`a.related`). */
+  showRelated?: boolean
+  /** Avaliação guardada na mensagem. Sem `onFeedback`, os botões não aparecem. */
+  feedback?: Feedback
+  onFeedback?: (f: Feedback | undefined) => void
+}) {
+  const fontes = (className?: string) => <p className={cn("min-w-0 text-[11px] text-muted-foreground", className)}>fontes: {a.sources}</p>
   return (
     <div className="flex flex-col gap-3" data-slot="answer">
       {a.note && <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-foreground/80">{a.note}</p>}
@@ -77,7 +103,24 @@ export function AnswerBlocks({ a, onNavigate }: { a: Answer; onNavigate?: () => 
           {a.openInExplorer && <Link to={a.openInExplorer} onClick={onNavigate} className="rounded-sm text-xs font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">Abrir no Explorador</Link>}
         </div>
       )}
-      <p className="text-[11px] text-muted-foreground">fontes: {a.sources}</p>
+      {showRelated && a.related && (
+        <p className="text-xs text-muted-foreground">
+          Para aprofundar:{" "}
+          <Link to={a.related.to} onClick={onNavigate} className={LINK_TEXTO}>
+            {a.related.label}
+          </Link>
+        </p>
+      )}
+      {onFeedback ? (
+        // A avaliação fecha a resposta na linha das fontes: quieta, à direita, sem frase própria.
+        // `pt-1` alinha a primeira linha das fontes ao centro dos botões de 24px.
+        <div className="flex items-start justify-between gap-2">
+          {fontes("pt-1")}
+          <AnswerFeedback value={feedback} onChange={onFeedback} label="Avaliar esta resposta" />
+        </div>
+      ) : (
+        fontes()
+      )}
     </div>
   )
 }
@@ -106,12 +149,20 @@ export function AskThread({ company, period, messages, onMessages, className, on
   // O campo fica desabilitado durante o status; quando a resposta chega ele recupera o foco,
   // senão quem usa teclado é devolvido ao body a cada pergunta.
   useEffect(() => { if (!status) composer.current?.focus() }, [status])
+  // A resposta chega depois do status operacional e entra nas mensagens de agora, não nas do momento da
+  // pergunta: uma avaliação dada nesse meio-tempo se perderia (Q44 A). Se a conversa trocou (outra conversa
+  // retomada, nova conversa), a resposta não entra na conversa errada.
+  const latest = useRef(messages)
+  useEffect(() => { latest.current = messages }, [messages])
+
+  /** Útil / Não útil fica na própria mensagem: a conversa salva (PD-036) guarda a avaliação junto. */
+  const avaliar = (id: string, feedback: Feedback | undefined) => onMessages(messages.map((m) => (m.id === id ? { ...m, feedback } : m)))
 
   const ask = (q: string) => {
     if (!q.trim() || status) return
     const now = stamp()
-    const next = [...messages, { id: nextId("u"), role: "user" as const, text: q, at: now }]
-    onMessages(next)
+    const pergunta: Message = { id: nextId("u"), role: "user", text: q, at: now }
+    onMessages([...messages, pergunta])
     setDraft("")
     let i = 0
     const steps = statusStepsFor(ctx)
@@ -119,8 +170,11 @@ export function AskThread({ company, period, messages, onMessages, className, on
     setStatus(steps[0])
     const tick = setInterval(() => {
       i += 1
-      if (i < steps.length) setStatus(steps[i])
-      else { clearInterval(tick); setStatus(null); onMessages([...next, { id: nextId("a"), role: "assistant", answer, at: now }]) }
+      if (i < steps.length) return setStatus(steps[i])
+      clearInterval(tick)
+      setStatus(null)
+      const atual = latest.current
+      if (atual.some((m) => m.id === pergunta.id)) onMessages([...atual, { id: nextId("a"), role: "assistant", answer, at: now }])
     }, 350)
   }
 
@@ -162,7 +216,7 @@ export function AskThread({ company, period, messages, onMessages, className, on
             ) : m.role === "system" ? (
               <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-muted-foreground">{m.text}</p>
             ) : (
-              m.answer && <AnswerBlocks a={m.answer} onNavigate={onNavigate} />
+              m.answer && <AnswerBlocks a={m.answer} onNavigate={onNavigate} showRelated feedback={m.feedback} onFeedback={(f) => avaliar(m.id, f)} />
             )}
           </div>
         ))}

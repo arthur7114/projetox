@@ -85,10 +85,11 @@ export function LearnProvider({ children }: { children: ReactNode }) {
     (id: string) => (assets.find((a) => a.id === id)?.downloads ?? 0) + (downloaded[id] ? 1 : 0),
     [downloaded]
   )
+  // O arquivo é o material de uma etapa ou de uma formação; o playbook virou processo (Q37 A · PD-050).
   const markDownloaded = useCallback(
     (id: string) => {
       setDownloaded((m) => ({ ...m, [id]: true }))
-      setLastChange(`Playbook baixado: ${assets.find((a) => a.id === id)?.title ?? id}`)
+      setLastChange(`Material baixado: ${assets.find((a) => a.id === id)?.title ?? id}`)
     },
     [setDownloaded]
   )

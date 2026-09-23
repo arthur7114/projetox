@@ -8,8 +8,9 @@ import { activeCompanyId, COMPANIES, COMPANY_KEY, type CompanyId } from "@/mocks
  * desfazia a sessão de teste inteira (usability-review U15).
  *
  * Com duas empresas (PD-042) o estado é **da empresa** por padrão: a chave leva o id dela, e decidir um
- * achado da Norte não mexe na Clínica Aurora. O que é **da pessoa** (progresso em Formações e Playbooks,
- * preferências de notificação, submenus fechados) não leva empresa e acompanha a pessoa nas duas.
+ * achado da Norte não mexe na Clínica Aurora. O progresso de um playbook também é da empresa (PD-050). O que é
+ * **da pessoa** (progresso em Formações, materiais baixados, preferências de notificação, submenus fechados) não
+ * leva empresa e acompanha a pessoa nas duas.
  *
  * Não é backend nem estado compartilhado: vale para este navegador. "Restaurar dados de exemplo"
  * (Configurações) apaga tudo que tem o prefixo e volta ao seed. A versão no prefixo muda quando o

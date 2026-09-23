@@ -9,7 +9,7 @@ import { useGoals } from "@/app/use-goals"
 import { useComparison } from "@/components/shell/use-comparison"
 import { goalFor } from "@/lib/kpi-goal"
 import { cn } from "@/lib/utils"
-import { metricFromDay, metricMeta, type DayPoint, type MetricKey } from "@/mocks/performance"
+import { GOAL_KPI, metricFromDay, metricMeta, type DayPoint, type MetricKey } from "@/mocks/performance"
 
 const config = {
   current: { label: "Atual", color: "var(--chart-5)" },
@@ -18,8 +18,10 @@ const config = {
 
 type Row = { day: string; current: number; previous: number }
 
-/** KPI de Metas que cada métrica de mídia lê (o mesmo mapa da faixa de KPIs). */
-const KPI_OF: Record<MetricKey, string> = { spend: "spend", conversions: "leads", cpl: "cpl", roas: "roas" }
+/** Razões (custo, retorno, CTR) não partem de 0 na linha: a variação some num eixo de 0 a R$ 60. Volumes partem. */
+const RATIO: MetricKey[] = ["cpl", "roas", "ctr", "cpm", "cpc"]
+/** Passo do eixo por métrica; impressões e cliques usam a ordem de grandeza da série. */
+const STEP: Partial<Record<MetricKey, number>> = { spend: 500, conversions: 10, cpl: 5, roas: 0.5, ctr: 0.1, cpm: 2, cpc: 0.1 }
 
 function TooltipBody({ active, payload, metric, goal }: { active?: boolean; payload?: { payload: Row }[]; metric: MetricKey; goal?: number }) {
   const { comparando } = useComparison()
@@ -42,8 +44,10 @@ function TooltipBody({ active, payload, metric, goal }: { active?: boolean; payl
 
 function axisFormatter(m: MetricKey) {
   return (v: number) => {
-    if (m === "spend" || m === "cpl") return fmt.compact(v)
-    if (m === "roas") return `${v.toFixed(1)}x`
+    if (m === "spend" || m === "cpl" || m === "cpm" || m === "impressions" || m === "clicks") return fmt.compact(v)
+    if (m === "roas") return fmt.multiple(v)
+    if (m === "ctr") return fmt.pct(v, 1)
+    if (m === "cpc") return v.toFixed(2).replace(".", ",")
     return `${Math.round(v)}`
   }
 }
@@ -61,10 +65,11 @@ export function ExplorerChart({
   // Linha de meta = a meta de Metas (a mesma da faixa de KPIs). Só métrica de taxa: um orçamento do mês
   // não é uma linha num gráfico por dia.
   const { goals } = useGoals()
-  const g = goalFor(goals, KPI_OF[metric])
+  const kpi = GOAL_KPI[metric]
+  const g = kpi ? goalFor(goals, kpi) : undefined
   const goal = g && !g.cumulative ? g.target : undefined
   const last = rows[rows.length - 1]
-  // Nome do gráfico em frase: "CPL por dia: atual, período anterior e meta" (só as séries que aparecem).
+  // Nome do gráfico em frase: "CPA por dia: atual, período anterior e meta" (só as séries que aparecem).
   const series = ["atual", ...(comparando ? ["período anterior"] : []), ...(goal !== undefined ? [goalLabel] : [])]
   const title = `${metricMeta[metric].label} por dia: ${series.length > 1 ? `${series.slice(0, -1).join(", ")} e ${series[series.length - 1]}` : series[0]}`
   const desc = last
@@ -72,13 +77,14 @@ export function ExplorerChart({
     : "Sem dados para o período."
   const common = { data: rows, margin: { top: 8, right: 8, left: 0, bottom: 0 }, title, desc }
   const xAxis = <XAxis dataKey="day" tickLine={false} axisLine={false} tickMargin={8} interval={2} tickFormatter={(v: string) => v.slice(0, 2)} />
-  const ratio = metric === "cpl" || metric === "roas"
+  const ratio = RATIO.includes(metric)
   // Domínio "bonito": arredonda ao passo da métrica; linha de razão não precisa partir de 0.
-  const step = metric === "spend" ? 500 : metric === "cpl" ? 5 : metric === "roas" ? 0.5 : 10
+  const maior = Math.max(1, ...rows.map((r) => Math.max(r.current, r.previous)))
+  const step = STEP[metric] ?? 10 ** Math.floor(Math.log10(maior)) / 2
   const nice = (v: number, up: boolean) => (up ? Math.ceil(v / step) * step : Math.floor(v / step) * step)
   const domain: [number | ((min: number) => number), number | ((max: number) => number)] =
     viz === "line" && ratio ? [(min) => Math.max(0, nice(min * 0.9, false)), (max) => nice(max * 1.08, true)] : [0, (max) => nice(max * 1.15, true)]
-  const yAxis = <YAxis tickLine={false} axisLine={false} width={44} domain={domain} tickCount={5} allowDecimals={metric === "roas"} tickFormatter={axisFormatter(metric)} />
+  const yAxis = <YAxis tickLine={false} axisLine={false} width={44} domain={domain} tickCount={5} allowDecimals={metric === "roas" || metric === "ctr" || metric === "cpc"} tickFormatter={axisFormatter(metric)} />
   const meta = goal !== undefined && (
     <ReferenceLine y={goal} stroke="var(--chart-1)" strokeDasharray="2 4" label={{ value: goalLabel, position: "insideTopLeft", fontSize: 11, fill: "var(--chart-1)" }} />
   )
@@ -89,7 +95,8 @@ export function ExplorerChart({
       <CardContent className="flex h-full flex-col gap-3">
       <h2 id="explorer-chart" className="sr-only">Gráfico de {title}</h2>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
-        <div className="flex items-center gap-1" role="group" aria-label="Métrica do gráfico">
+        {/* Quebra linha: com as métricas de mídia são até nove botões, que não cabiam a 390px. */}
+        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Métrica do gráfico">
           {metrics.map((m) => (
             <button
               key={m}

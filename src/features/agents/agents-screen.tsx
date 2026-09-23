@@ -106,6 +106,8 @@ export function AgentsScreen() {
             </li>
           ))}
         </ul>
+        {/* O que o PRD põe no Marketing OS e ainda não abre (Q45 A · PRD § 21): uma linha, sem cartão falso nem pílula. */}
+        <p className="mt-3 text-xs text-muted-foreground">Também: apresentações, imagens e design, em breve</p>
       </Panel>
     </div>
   )

@@ -1289,7 +1289,8 @@ ANEL (Início)     arco = valor ÷ alvo em toda métrica, do topo no sentido hor
 CUMULATIVAS       Receita · Orçamento · Conversões ou Leads · Pedidos · Sessões: o anel e a linha do cartão leem a
                   projeção do mês (PD-054) ÷ alvo, "projeção R$ 66.300 · orçamento R$ 45.000"
 TAXAS             ROAS · CPA · CPL · taxa de conversão · CTR · CPM: valor ÷ alvo e distância com sinal ("+R$ 5 · meta R$ 45")
-RÉGUA (Metas)     a mesma leitura em barra: traço do alvo a 2/3, o excedente passa do traço
+RÉGUA (Metas)     a mesma leitura em barra: traço do alvo a 2/3, o excedente passa do traço; nas cumulativas,
+                  projeção ÷ alvo e "+R$ 21.300 na projeção"
 CELULAR (< lg)    destaque → Precisa de ação → cartões de meta → Em acompanhamento → Oportunidades → O que mudou
 ```
 
@@ -1384,7 +1385,7 @@ Decision:
 Início          visões (PD-029) · Precisa de ação · Em acompanhamento · Oportunidades · O que mudou; sem blocos
                 "recentes" e sem personalização de blocos
 recentes        Marketing OS › Execuções recentes · Relatórios › Execuções recentes · Programação › próxima execução
-funil da loja   E-commerce: Sessões → Carrinho → Finalização da compra → Pedidos, na régua do funil do produto
+funil da loja   E-commerce: Sessões → Carrinho → Pagamento → Pedidos, na régua do funil do produto
 ```
 
 Why:

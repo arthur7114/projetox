@@ -209,6 +209,17 @@ export const storeFunnelRates = (() => {
   }
 })()
 
+/**
+ * Funil da loja num recorte do Explorador (Q38 B): a soma do funil dos produtos, que fecha com a tabela (sessões e
+ * pedidos são os da linha de total). O período anterior só entra quando todo produto do recorte tem o histórico por
+ * etapa: somar só parte deles compararia dois conjuntos diferentes de produtos.
+ */
+export function storeFunnel(list: Pick<Product, "funnel" | "prevFunnel">[]): Pick<Product, "funnel" | "prevFunnel"> {
+  const soma = (fs: Funnel[]): Funnel => fs.reduce((a, f) => ({ sessions: a.sessions + f.sessions, addToCart: a.addToCart + f.addToCart, checkout: a.checkout + f.checkout, orders: a.orders + f.orders }), { sessions: 0, addToCart: 0, checkout: 0, orders: 0 })
+  const anteriores = list.map((p) => p.prevFunnel).filter((f) => f !== undefined)
+  return { funnel: soma(list.map((p) => p.funnel)), prevFunnel: list.length > 0 && anteriores.length === list.length ? soma(anteriores) : undefined }
+}
+
 export type FunnelStepKey = keyof Funnel
 export type FunnelStep = {
   key: FunnelStepKey

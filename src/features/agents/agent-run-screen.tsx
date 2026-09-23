@@ -12,7 +12,9 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
+import { AnswerFeedback } from "@/features/ask-ai"
 import { RUN_STEPS, findAgent, runAgent, type RunOutput } from "@/mocks/agents"
+import type { Feedback } from "@/mocks/ask"
 import { products } from "@/mocks/commerce"
 import { findItem } from "@/mocks/intelligence"
 import { assets, companyContext } from "@/mocks/misc"
@@ -41,7 +43,7 @@ function AgentRunInner() {
   const [params] = useSearchParams()
   const agent = findAgent(agentId)
   const navigate = useNavigate()
-  const { addRun, lastSaved, clearLastSaved } = useRuns()
+  const { addRun, setRunFeedback, lastSaved, clearLastSaved } = useRuns()
   const { header } = useAskContext()
   const entityInput = agent?.inputs.find((i) => i.kind === "entity")
   const entityKey = entityInput?.key ?? ""
@@ -74,7 +76,10 @@ function AgentRunInner() {
   }))
   const [status, setStatus] = useState<string | null>(null)
   const [output, setOutput] = useState<RunOutput | null>(null)
-  const [saved, setSaved] = useState(false)
+  // Id da execução salva: a avaliação dada depois de salvar vai para ela (Q44 A).
+  const [savedId, setSavedId] = useState<string | null>(null)
+  const saved = savedId !== null
+  const [feedback, setFeedback] = useState<Feedback | undefined>()
   const [refine, setRefine] = useState("")
   useAskScreenContext(
     "Marketing OS",
@@ -98,7 +103,9 @@ function AgentRunInner() {
   const run = (extra?: string) => {
     if (status) return
     const next = { ...values, refino: extra ?? "" }
-    setSaved(false)
+    // Resultado novo é outra execução: começa sem gravação e sem avaliação.
+    setSavedId(null)
+    setFeedback(undefined)
     setOutput(null)
     let i = 0
     setStatus(RUN_STEPS[0])
@@ -154,9 +161,15 @@ function AgentRunInner() {
 
   const save = () => {
     if (!output) return
-    addRun({ agent: agent.id, entity: output.entity ?? agent.shortName, query: selected && entityInput ? `${entityInput.entity}=${entityInput.entity === "campaign" ? campaigns.find((c) => c.name === selected)?.id : products.find((p) => p.name === selected)?.id}` : "", summary: output.sections[0]?.items[0] ?? output.evidence.dado })
-    setSaved(true)
+    const id = addRun({ agent: agent.id, entity: output.entity ?? agent.shortName, query: selected && entityInput ? `${entityInput.entity}=${entityInput.entity === "campaign" ? campaigns.find((c) => c.name === selected)?.id : products.find((p) => p.name === selected)?.id}` : "", summary: output.sections[0]?.items[0] ?? output.evidence.dado, feedback })
+    setSavedId(id)
     setTimeout(clearLastSaved, 4000)
+  }
+
+  // Útil / Não útil (Q44 A): antes de salvar fica neste resultado e vai junto com Salvar; depois, muda a execução salva.
+  const avaliar = (f: Feedback | undefined) => {
+    setFeedback(f)
+    if (savedId) setRunFeedback(savedId, f)
   }
 
   return (
@@ -214,7 +227,8 @@ function AgentRunInner() {
             )}
             {material && (
               <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                Playbook: <span className="font-medium text-foreground">{material.title}</span>
+                {/* O material agora pertence a uma etapa de playbook (Q37 A): a nota diz o que veio, não de onde. */}
+                Material: <span className="font-medium text-foreground">{material.title}</span>
               </p>
             )}
             {paramIgnored && (
@@ -317,6 +331,10 @@ function AgentRunInner() {
                       </ul>
                     </div>
                   ))}
+                </div>
+                {/* O resultado termina com a avaliação, à direita e sem frase própria, como a resposta do Perguntar à IA. */}
+                <div className="flex justify-end">
+                  <AnswerFeedback value={feedback} onChange={avaliar} label="Avaliar este resultado" />
                 </div>
                 <Separator />
                 <form

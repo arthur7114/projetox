@@ -14,6 +14,7 @@ import { assets } from "@/mocks/misc"
 
 import { CertificateDialog } from "./components/certificate-dialog"
 import { CourseProgress } from "./components/course-progress"
+import { MaterialMeta } from "./components/material-meta"
 import { LessonList } from "./components/lesson-list"
 import { downloadPlaybook, STATUS_LABEL, useCourseState } from "./learn-lib"
 import { useClearLastChange } from "./use-clear-last-change"
@@ -85,17 +86,16 @@ function CourseDetail({ courseId }: { courseId: string }) {
               </ul>
             </Panel>
 
-            {/* Sem playbook próprio a seção some, em vez de um vazio que repete o título. */}
+            {/* Sem material próprio a seção some, em vez de um vazio que repete o título. Os arquivos são material
+                das etapas de um playbook (PD-050): a linha aponta a etapa que usa cada um. */}
             {playbooks.length > 0 && (
-              <Panel flat title="Playbooks desta formação" titleId="playbooks-formacao">
+              <Panel flat title="Materiais desta formação" titleId="playbooks-formacao">
                 <ul className="divide-y divide-border/70">
                   {playbooks.map((a) => (
                     <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
                       <span className="flex min-w-0 flex-col">
                         <span className="font-medium">{a.title}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {a.category} · {a.format}
-                        </span>
+                        <MaterialMeta id={a.id} format={a.format} />
                       </span>
                       <span className="flex items-center gap-1">
                         <Button variant="outline" size="xs" onClick={() => { downloadPlaybook(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>

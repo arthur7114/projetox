@@ -1,17 +1,35 @@
 import type { Decision } from "@/app/triage-context"
 import { fmt } from "@/lib/format"
 import { goalProgress, goalStatus, goalStatusLabel, effectiveTarget } from "@/lib/goal-status"
+import { goalFor } from "@/lib/kpi-goal"
 import { aggregateProducts, findProduct, funnelDiagnosis, products, type Product } from "@/mocks/commerce"
 import { SEVERITY_LABEL, type IntelligenceItem, type ItemStatus } from "@/mocks/intelligence"
-import { activeCompany } from "@/mocks/companies"
-import { PERIOD_ELAPSED, goals, siteSessions, type Report } from "@/mocks/misc"
-import { aggregate, campaignDeltas, campaigns, dailySeries, deltasFromSeries, findCampaign, metricMeta, type Campaign } from "@/mocks/performance"
+import { activeCompany, vocab } from "@/mocks/companies"
+import { PERIOD_ELAPSED, goals as seedGoals, siteSessions, type Goal, type Report } from "@/mocks/misc"
+import { aggregate, campaignDeltas, campaigns, dailySeries, deltasFromSeries, findCampaign, type Campaign } from "@/mocks/performance"
 
 export type Kpi = { label: string; value: string; note: string }
-export type Block = { title: string; kind: "evidencia"; dado: string; interpretacao: string; recomendacao?: string } | { title: string; kind: "kpis"; kpis: Kpi[] } | { title: string; kind: "lista"; items: string[] }
 
-/** Estado vivo que o relatório cita: a fila de triagem e as decisões registradas. */
-export type ReportLive = { items: IntelligenceItem[]; statusOf: (id: string) => ItemStatus; decisionOf: (id: string) => Decision | null }
+/**
+ * Gráfico do bloco "Indicadores vs meta" (Q39 A): o acumulado do mês da métrica principal do escopo, com a
+ * linha da meta de Metas. Relatório de uma campanha ou de um produto não tem: a meta do mês é da empresa.
+ */
+export type ReportChart = {
+  /** Série acumulada de `trend.points` (seed.ts). */
+  serie: "revenue" | "spend" | "leads"
+  /** KPI da meta que dá a linha (`goalFor`): a mesma meta do Início. */
+  kpi: "revenue" | "spend" | "leads"
+  /** "Receita acumulada" · "Investimento acumulado" · "Leads acumulados". */
+  nome: string
+}
+
+export type Block = { title: string; kind: "evidencia"; dado: string; interpretacao: string; recomendacao?: string } | { title: string; kind: "kpis"; kpis: Kpi[]; chart?: ReportChart } | { title: string; kind: "lista"; items: string[] }
+
+/**
+ * Estado vivo que o relatório cita: a fila de triagem, as decisões registradas e as metas de agora (mudar um
+ * alvo em Metas muda o relatório e a linha do gráfico). Sem `goals`, valem as do seed.
+ */
+export type ReportLive = { items: IntelligenceItem[]; statusOf: (id: string) => ItemStatus; decisionOf: (id: string) => Decision | null; goals?: Goal[] }
 
 const brl = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`
 const x = (n: number) => `${n.toFixed(1).replace(".", ",")}x`
@@ -19,16 +37,16 @@ const pct = (n: number, d = 1) => `${n.toFixed(d).replace(".", ",")}%`
 // Empresa sem loja (PD-040): o corpo não cita receita nem ROAS, e a conversão é lead. As metas citadas
 // vêm de Metas da empresa ativa, não de números da Norte escritos aqui.
 const semReceita = !activeCompany.hasStore
-const CONV = metricMeta.conversions.label
-const alvo = (metric: string, fallback: number) => goals.find((g) => g.metric === metric && g.scope.label.startsWith("Empresa"))?.target ?? fallback
-const CPL_META = alvo("CPL", 45)
-const ROAS_META = alvo("ROAS", 4)
+// Vocabulário da empresa (Q35 A): a Norte vende (conversões e CPA), a clínica capta (leads e CPL). Os ids
+// internos (`conversions` · `leads` · `cpl`) não mudam; muda o nome no texto.
+const RESULTADO = vocab.resultado
+const CUSTO = vocab.custo
 const ORDEM = { high: 0, medium: 1, info: 2, opportunity: 3 }
 
 // Linhas de dado em prosa (revisão de slop · 2026-09-23): métricas separadas por vírgula, não por "·".
-/** Primeira letra minúscula, menos em sigla ("Investimento" → "investimento"; "CPL" fica). */
+/** Primeira letra minúscula, menos em sigla ("Investimento" → "investimento"; "CPA" fica). */
 const minuscula = (s: string) => (s.split(" ")[0] === s.split(" ")[0].toUpperCase() ? s : s.charAt(0).toLowerCase() + s.slice(1))
-/** Métricas de uma linha de dado: "Investimento R$ 12.400, CPL R$ 52 (+21%), ROAS 3,1x". A primeira fica como veio. */
+/** Métricas de uma linha de dado: "Investimento R$ 12.400, CPA R$ 52 (+21%), ROAS 3,1x". A primeira fica como veio. */
 const metricas = (partes: (string | false)[]) => partes.filter((p): p is string => !!p).map((p, i) => (i ? minuscula(p) : p)).join(", ")
 /** Fecha a frase sem dobrar o ponto (a recomendação do seed já termina em "."). */
 const ponto = (s: string) => (/[.!?]$/.test(s.trim()) ? s.trim() : `${s.trim()}.`)
@@ -44,31 +62,59 @@ const roasTxt = (t: { roas: number }, delta?: string) => (semReceita ? false : `
 /** Rótulo de meta de goal-status, o mesmo de Metas e do Início ("dentro do teto", "no alvo"…). */
 const rotulo = (valor: number, meta: number, higherIsBetter: boolean) => goalStatusLabel(goalStatus(valor, meta, higherIsBetter), higherIsBetter, false)
 
+type Escopo = "empresa" | "midia" | "ecommerce"
+function escopoDe(scope: string): Escopo {
+  const s = scope.toLowerCase()
+  if (s.startsWith("mídia") || s.startsWith("midia")) return "midia"
+  if (s.startsWith("e-commerce") || s.startsWith("loja")) return "ecommerce"
+  return "empresa"
+}
+
 /** Escopo do relatório: o corpo não pode falar de mídia num relatório da loja, e vice-versa. */
 function domainOf(scope: string): { midia: boolean; loja: boolean } {
-  const s = scope.toLowerCase()
-  if (s.startsWith("mídia") || s.startsWith("midia")) return { midia: true, loja: false }
-  if (s.startsWith("e-commerce") || s.startsWith("loja")) return { midia: false, loja: activeCompany.hasStore }
+  const e = escopoDe(scope)
+  if (e === "midia") return { midia: true, loja: false }
+  if (e === "ecommerce") return { midia: false, loja: activeCompany.hasStore }
   return { midia: true, loja: activeCompany.hasStore }
+}
+
+/**
+ * Métrica principal do escopo, acumulada no mês (Q39 A): a empresa lê a receita (sem loja, os resultados da
+ * mídia), a mídia lê o investimento contra o orçamento e o e-commerce lê a receita.
+ */
+function graficoDe(scope: string): ReportChart | undefined {
+  const e = escopoDe(scope)
+  if (e === "midia") return { serie: "spend", kpi: "spend", nome: "Investimento acumulado" }
+  if (activeCompany.hasStore) return { serie: "revenue", kpi: "revenue", nome: "Receita acumulada" }
+  return e === "empresa" ? { serie: "leads", kpi: "leads", nome: `${RESULTADO} ${vocab.feminino ? "acumuladas" : "acumulados"}` } : undefined
 }
 
 const alvoTxt = (g: { unit: string; target: number }) => (g.unit === "brl" ? brl(g.target) : g.unit === "x" ? x(g.target) : g.unit === "int" ? g.target.toLocaleString("pt-BR") : pct(g.target))
 
-const goalNote = (kpi: string) => {
-  const g = goals.find((y) => y.kpi === kpi)
-  if (!g || g.current === null) return "sem meta"
-  const st = goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter)
-  // Um rótulo só para Metas, Início e Relatórios (goal-status.ts): orçamento "dentro do ritmo", CPL "dentro do teto".
-  return `${g.metric === "Orçamento" ? "orçamento" : "meta"} ${alvoTxt(g)} · ${goalStatusLabel(st, g.higherIsBetter, g.cumulative)}`
+/**
+ * Leitura das metas que o relatório cita, pelo KPI (`goalFor`): a meta de custo da Norte se chama "CPA" e a da
+ * clínica "CPL", e as duas governam o KPI `cpl`. Antes a busca era pelo nome "CPL" e a da Norte caía no padrão.
+ */
+function leitorDeMetas(lista: Goal[]) {
+  const meta = (kpi: string) => goalFor(lista, kpi)
+  const alvo = (kpi: string, fallback: number) => meta(kpi)?.target ?? fallback
+  const status = (g: Goal & { current: number }) => goalStatusLabel(goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter), g.higherIsBetter, g.cumulative)
+  /** "meta R$ 45 · acima do teto" — um rótulo só para Metas, Início e Relatórios (goal-status.ts). */
+  const nota = (kpi: string) => {
+    const g = meta(kpi)
+    if (!g || g.current === null) return "sem meta"
+    return `${g.metric === "Orçamento" ? "orçamento" : "meta"} ${alvoTxt(g)} · ${status({ ...g, current: g.current })}`
+  }
+  /** "Leads no ritmo da meta de 720." — métrica cumulativa lida por ritmo, com o rótulo de Metas. */
+  const ritmo = (kpi: string, nome: string) => {
+    const g = meta(kpi)
+    if (!g || g.current === null) return `${nome} sem meta.`
+    const label = status({ ...g, current: g.current })
+    return label === "ritmo apertado" ? `${nome} com ritmo apertado para a meta de ${alvoTxt(g)}.` : `${nome} ${label} da meta de ${alvoTxt(g)}.`
+  }
+  return { alvo, nota, ritmo }
 }
-
-/** "Leads no ritmo da meta de 720." — métrica cumulativa lida por ritmo, com o rótulo de Metas. */
-const ritmo = (kpi: string, nome: string) => {
-  const g = goals.find((y) => y.kpi === kpi)
-  if (!g || g.current === null) return `${nome} sem meta.`
-  const label = goalStatusLabel(goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter), g.higherIsBetter, g.cumulative)
-  return label === "ritmo apertado" ? `${nome} com ritmo apertado para a meta de ${alvoTxt(g)}.` : `${nome} ${label} da meta de ${alvoTxt(g)}.`
-}
+type Metas = ReturnType<typeof leitorDeMetas>
 
 /** Itens da fila que o relatório cita: abertos que precisam de ação, e decididos em acompanhamento. */
 function fila(live: ReportLive | undefined, to?: string) {
@@ -89,7 +135,7 @@ function destaque(f: ReturnType<typeof fila>, live: ReportLive | undefined) {
 }
 
 function precisaDeAcao(f: ReturnType<typeof fila>): Block {
-  // O título já costuma nomear a entidade ("CVR do Vestido Midi Linho −40%"): o "em …" só entra quando falta.
+  // O título já costuma nomear a entidade ("Conversão do Vestido Midi Linho −40%"): o "em …" só entra quando falta.
   const linha = (i: IntelligenceItem) => `${i.title}${i.title.includes(i.entity.name) ? "" : ` em ${i.entity.name}`}, severidade ${SEVERITY_LABEL[i.severity]}. ${ponto(i.summary)}`
   return { title: "Precisa de ação", kind: "lista", items: f.acao.length ? f.acao.map(linha) : ["Nada precisa de ação agora."] }
 }
@@ -103,38 +149,41 @@ function proximasAcoes(f: ReturnType<typeof fila>, live: ReportLive | undefined)
   return { title: "Próximas ações", kind: "lista", items: itens.length ? itens : ["Nenhuma decisão em acompanhamento."] }
 }
 
-function campaignBody(c: Campaign, report: Report, live: ReportLive | undefined): Block[] {
+function campaignBody(c: Campaign, report: Report, live: ReportLive | undefined, m: Metas): Block[] {
   const has = (s: string) => report.sections.includes(s)
   const t = aggregate([c])
   const d = deltasFromSeries(dailySeries([c])) ?? campaignDeltas(c)
   const f = fila(live, `/performance/campaigns/${c.id}`)
   const { item: principal, recomendacao } = destaque(f, live)
-  const cpl = rotulo(t.cpl, CPL_META, false)
-  const roas = rotulo(t.roas, ROAS_META, true)
+  const custoMeta = m.alvo("cpl", 45)
+  const roasMeta = m.alvo("roas", 4)
+  const custo = rotulo(t.cpl, custoMeta, false)
+  const roas = rotulo(t.roas, roasMeta, true)
   const blocks: Block[] = []
   if (has("Resumo executivo"))
     blocks.push({
       title: "Resumo executivo",
       kind: "evidencia",
-      dado: `${c.name} (${c.platform}): ${metricas([`investimento ${brl(t.spend)}`, `CPL ${brl(t.cpl)} (${d.cpl.delta})`, roasTxt(t, d.roas.delta)])}`,
-      interpretacao: principal?.evidence.interpretacao ?? `CPL ${cpl} (meta da conta ${brl(CPL_META)})${semReceita ? "" : ` e ROAS ${roas} (meta ${x(ROAS_META)})`}.`,
+      dado: `${c.name} (${c.platform}): ${metricas([`investimento ${brl(t.spend)}`, `${CUSTO} ${brl(t.cpl)} (${d.cpl.delta})`, roasTxt(t, d.roas.delta)])}`,
+      interpretacao: principal?.evidence.interpretacao ?? `${CUSTO} ${custo} (meta da conta ${brl(custoMeta)})${semReceita ? "" : ` e ROAS ${roas} (meta ${x(roasMeta)})`}.`,
       recomendacao,
     })
+  // Sem gráfico: a meta do mês é da empresa, e o acumulado de uma campanha contra ela não diz nada.
   if (has("Indicadores vs meta"))
     blocks.push({
       title: "Indicadores vs meta",
       kind: "kpis",
       kpis: [
         { label: "Investimento", value: brl(t.spend), note: `${d.spend.delta} vs anterior` },
-        { label: CONV, value: t.conversions.toLocaleString("pt-BR"), note: `${d.conversions.delta} vs anterior` },
-        { label: "CPL", value: brl(t.cpl), note: `meta da conta ${brl(CPL_META)} · ${cpl}` },
-        ...(semReceita ? [] : [{ label: "ROAS", value: x(t.roas), note: `meta da conta ${x(ROAS_META)} · ${roas}` }]),
+        { label: RESULTADO, value: t.conversions.toLocaleString("pt-BR"), note: `${d.conversions.delta} vs anterior` },
+        { label: CUSTO, value: brl(t.cpl), note: `meta da conta ${brl(custoMeta)} · ${custo}` },
+        ...(semReceita ? [] : [{ label: "ROAS", value: x(t.roas), note: `meta da conta ${x(roasMeta)} · ${roas}` }]),
       ],
     })
-  if (has("Campanhas")) blocks.push({ title: c.childLabel, kind: "lista", items: [...c.children].sort((a, b) => b.spend / (b.conversions || 1) - a.spend / (a.conversions || 1)).map((l) => `${l.name}: ${metricas([`investimento ${brl(l.spend)}`, `CPL ${brl(l.spend / (l.conversions || 1))}`, roasTxt({ roas: l.revenue / l.spend })])}`) })
+  if (has("Campanhas")) blocks.push({ title: c.childLabel, kind: "lista", items: [...c.children].sort((a, b) => b.spend / (b.conversions || 1) - a.spend / (a.conversions || 1)).map((l) => `${l.name}: ${metricas([`investimento ${brl(l.spend)}`, `${CUSTO} ${brl(l.spend / (l.conversions || 1))}`, roasTxt({ roas: l.revenue / l.spend })])}`) })
   // O método (UTM e página de destino) aparece uma vez, no título, e não em cada produto.
   if ((has("Produtos") || has("Funil")) && activeCompany.hasStore) blocks.push({ title: "Produtos relacionados (UTM e página de destino)", kind: "lista", items: c.tracking === "ok" && c.relatedProducts?.length ? c.relatedProducts.map((p) => p.name) : ["Sem rastreamento confiável, não dá para ligar esta campanha a produtos."] })
-  if (has("O que mudou")) blocks.push({ title: "O que mudou", kind: "lista", items: [variacoes([["Investimento", d.spend.delta], [CONV, d.conversions.delta], ["CPL", d.cpl.delta], ["ROAS", !semReceita && d.roas.delta]]) ?? "Sem comparação com o período anterior."] })
+  if (has("O que mudou")) blocks.push({ title: "O que mudou", kind: "lista", items: [variacoes([["Investimento", d.spend.delta], [RESULTADO, d.conversions.delta], [CUSTO, d.cpl.delta], ["ROAS", !semReceita && d.roas.delta]]) ?? "Sem comparação com o período anterior."] })
   if (has("Precisa de ação")) blocks.push(precisaDeAcao(f))
   if (has("Recomendações")) blocks.push({ title: "Recomendações", kind: "lista", items: f.abertos.map((i) => i.recommendation?.text).filter((s): s is string => !!s).concat(f.abertos.length ? [] : ["Sem recomendação aberta para esta campanha."]) })
   if (has("Próximas ações")) blocks.push(proximasAcoes(f, live))
@@ -182,9 +231,10 @@ function productBody(pr: Product, report: Report, live: ReportLive | undefined):
  * empresa inteira (análise de usabilidade · 2026-09-22). Seção não escolhida não aparece.
  */
 export function buildReport(report: Report, live?: ReportLive): Block[] {
+  const m = leitorDeMetas(live?.goals ?? seedGoals)
   if (report.entity?.kind === "campaign") {
     const c = findCampaign(report.entity.id)
-    if (c) return campaignBody(c, report, live)
+    if (c) return campaignBody(c, report, live, m)
   }
   if (report.entity?.kind === "product") {
     const pr = findProduct(report.entity.id)
@@ -198,34 +248,35 @@ export function buildReport(report: Report, live?: ReportLive): Block[] {
   const blocks: Block[] = []
   const doDominio = (i: IntelligenceItem) => (dom.midia && i.domain === "Mídia") || (dom.loja && i.domain === "E-commerce") || i.domain === "Dados"
   const f = fila(live ? { ...live, items: live.items.filter(doDominio) } : undefined)
+  const custoMeta = m.alvo("cpl", 45)
 
   if (has("Resumo executivo")) {
     const dado = semReceita
-      ? metricas([`${CONV} ${media.conversions.toLocaleString("pt-BR")}`, `CPL ${brl(media.cpl)}`, `investimento ${brl(media.spend)}`, `taxa de conversão do site ${pct((100 * media.conversions) / siteSessions)}`])
-      : metricas([dom.loja && `Receita ${brl(store.revenue)}`, dom.midia && `ROAS ${x(media.roas)}`, dom.midia && `CPL ${brl(media.cpl)}`, dom.loja && `Taxa de conversão ${pct(store.cvr)}`])
-    const cplGap = Math.round((100 * media.cpl) / CPL_META - 100)
-    const cplLeitura = cplGap > 0 ? `O CPL está ${cplGap}% acima da meta de ${brl(CPL_META)}.` : cplGap < 0 ? `O CPL está ${-cplGap}% abaixo da meta de ${brl(CPL_META)}.` : `O CPL está na meta de ${brl(CPL_META)}.`
+      ? metricas([`${RESULTADO} ${media.conversions.toLocaleString("pt-BR")}`, `${CUSTO} ${brl(media.cpl)}`, `investimento ${brl(media.spend)}`, `taxa de conversão do site ${pct((100 * media.conversions) / siteSessions)}`])
+      : metricas([dom.loja && `Receita ${brl(store.revenue)}`, dom.midia && `ROAS ${x(media.roas)}`, dom.midia && `${CUSTO} ${brl(media.cpl)}`, dom.loja && `Taxa de conversão ${pct(store.cvr)}`])
+    const gap = Math.round((100 * media.cpl) / custoMeta - 100)
+    const custoLeitura = gap > 0 ? `O ${CUSTO} está ${gap}% acima da meta de ${brl(custoMeta)}.` : gap < 0 ? `O ${CUSTO} está ${-gap}% abaixo da meta de ${brl(custoMeta)}.` : `O ${CUSTO} está na meta de ${brl(custoMeta)}.`
     blocks.push({
       title: "Resumo executivo",
       kind: "evidencia",
       dado,
-      // Receita e leads lidos de Metas por ritmo (goal-status), como no Início: antes "Receita acima do ritmo" era fixo.
-      interpretacao: semReceita ? `${ritmo("leads", "Leads")} ${cplLeitura}` : dom.midia ? `${ritmo("revenue", "Receita")} ${cplLeitura}` : `O e-commerce converte a ${pct(store.cvr)} com ${store.sessions.toLocaleString("pt-BR")} sessões no período.`,
+      // Receita e resultados lidos de Metas por ritmo (goal-status), como no Início: antes "Receita acima do ritmo" era fixo.
+      interpretacao: semReceita ? `${m.ritmo("leads", RESULTADO)} ${custoLeitura}` : dom.midia ? `${m.ritmo("revenue", "Receita")} ${custoLeitura}` : `O e-commerce converte a ${pct(store.cvr)} com ${store.sessions.toLocaleString("pt-BR")} sessões no período.`,
       recomendacao: f.acao[0]?.recommendation?.text ?? (dom.midia ? "Agir no conjunto de anúncios mais caro antes de mexer no orçamento total." : "Verificar o pagamento do produto com maior queda de conversão."),
     })
   }
 
   if (has("Indicadores vs meta")) {
     const kpis: Kpi[] = []
-    if (dom.loja) kpis.push({ label: "Receita", value: brl(store.revenue), note: goalNote("revenue") }, { label: "Pedidos", value: store.orders.toLocaleString("pt-BR"), note: "sem meta" }, { label: "Taxa de conversão", value: pct(store.cvr), note: goalNote("cvr") })
-    if (dom.midia && semReceita) kpis.push({ label: CONV, value: media.conversions.toLocaleString("pt-BR"), note: goalNote("leads") }, { label: "Investimento", value: brl(media.spend), note: goalNote("spend") }, { label: "CPL", value: brl(media.cpl), note: goalNote("cpl") }, { label: "Taxa de conversão do site", value: pct((100 * media.conversions) / siteSessions), note: goalNote("cvr") })
-    else if (dom.midia) kpis.push({ label: "Investimento", value: brl(media.spend), note: goalNote("spend") }, { label: "ROAS", value: x(media.roas), note: goalNote("roas") }, { label: "CPL", value: brl(media.cpl), note: goalNote("cpl") })
-    blocks.push({ title: "Indicadores vs meta", kind: "kpis", kpis })
+    if (dom.loja) kpis.push({ label: "Receita", value: brl(store.revenue), note: m.nota("revenue") }, { label: "Pedidos", value: store.orders.toLocaleString("pt-BR"), note: "sem meta" }, { label: "Taxa de conversão", value: pct(store.cvr), note: m.nota("cvr") })
+    if (dom.midia && semReceita) kpis.push({ label: RESULTADO, value: media.conversions.toLocaleString("pt-BR"), note: m.nota("leads") }, { label: "Investimento", value: brl(media.spend), note: m.nota("spend") }, { label: CUSTO, value: brl(media.cpl), note: m.nota("cpl") }, { label: "Taxa de conversão do site", value: pct((100 * media.conversions) / siteSessions), note: m.nota("cvr") })
+    else if (dom.midia) kpis.push({ label: "Investimento", value: brl(media.spend), note: m.nota("spend") }, { label: "ROAS", value: x(media.roas), note: m.nota("roas") }, { label: CUSTO, value: brl(media.cpl), note: m.nota("cpl") })
+    blocks.push({ title: "Indicadores vs meta", kind: "kpis", kpis, chart: graficoDe(report.scope) })
   }
 
   if (has("Campanhas") && dom.midia) {
     const top = [...campaigns].sort((a, b) => b.spend - a.spend).slice(0, 4)
-    blocks.push({ title: "Campanhas", kind: "lista", items: top.map((c) => `${c.name} (${c.platform}): ${metricas([`investimento ${brl(c.spend)}`, `CPL ${brl(c.spend / c.conversions)}`, roasTxt({ roas: c.revenue / c.spend })])}`) })
+    blocks.push({ title: "Campanhas", kind: "lista", items: top.map((c) => `${c.name} (${c.platform}): ${metricas([`investimento ${brl(c.spend)}`, `${CUSTO} ${brl(c.spend / c.conversions)}`, roasTxt({ roas: c.revenue / c.spend })])}`) })
   }
 
   if (has("Produtos") && dom.loja) {
@@ -240,16 +291,16 @@ export function buildReport(report: Report, live?: ReportLive): Block[] {
   }
 
   if (has("O que mudou")) {
-    const orcamento = alvo("Orçamento", media.spend)
-    const receitaMeta = alvo("Receita", store.revenue)
-    const leadsMeta = alvo("Leads", media.conversions)
+    const orcamento = m.alvo("spend", media.spend)
+    const receitaMeta = m.alvo("revenue", store.revenue)
+    const resultadosMeta = m.alvo("leads", media.conversions)
     const semRastreio = campaigns.filter((c) => c.tracking === "insufficient").length
     blocks.push({
       title: "O que mudou",
       kind: "lista",
       items: [
         dom.loja && `Receita ${brl(store.revenue)}, ${goalProgress(store.revenue, receitaMeta, true)}% da meta do mês`,
-        dom.midia && semReceita && `${CONV} ${media.conversions.toLocaleString("pt-BR")}, ${goalProgress(media.conversions, leadsMeta, true)}% da meta do mês`,
+        dom.midia && semReceita && `${RESULTADO} ${media.conversions.toLocaleString("pt-BR")}, ${goalProgress(media.conversions, resultadosMeta, true)}% da meta do mês`,
         dom.midia && `Investimento ${brl(media.spend)}, ${Math.round((100 * media.spend) / orcamento)}% do orçamento`,
         // Zero não aparece: sem campanha sem rastreamento, a linha sai.
         dom.midia && semRastreio > 0 && `${semRastreio} ${semRastreio === 1 ? "campanha" : "campanhas"} sem rastreamento confiável`,
@@ -261,7 +312,7 @@ export function buildReport(report: Report, live?: ReportLive): Block[] {
 
   if (has("Recomendações")) {
     const daFila = f.acao.map((i) => i.recommendation?.text).filter((s): s is string => !!s)
-    blocks.push({ title: "Recomendações", kind: "lista", items: daFila.length ? daFila : [dom.midia && "Renovar criativos no conjunto de anúncios mais caro.", dom.midia && (semReceita ? "Levar orçamento para a plataforma com menor CPL." : "Levar orçamento para a plataforma com melhor ROAS."), dom.loja && "Investigar a queda entre carrinho e pagamento."].filter((s): s is string => Boolean(s)) })
+    blocks.push({ title: "Recomendações", kind: "lista", items: daFila.length ? daFila : [dom.midia && "Renovar criativos no conjunto de anúncios mais caro.", dom.midia && (semReceita ? `Levar orçamento para a plataforma com menor ${CUSTO}.` : "Levar orçamento para a plataforma com melhor ROAS."), dom.loja && "Investigar a queda entre carrinho e pagamento."].filter((s): s is string => Boolean(s)) })
   }
 
   if (has("Próximas ações")) blocks.push(proximasAcoes(f, live))

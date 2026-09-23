@@ -8,12 +8,12 @@ import { formatMetric } from "@/features/performance/format-metric"
 import { gapTitle, missingSources, type SourceId } from "@/lib/sources"
 import { cn } from "@/lib/utils"
 import { aggregateProducts, products } from "@/mocks/commerce"
-import { activeCompany } from "@/mocks/companies"
-import { aggregate, campaigns, metricMeta, period } from "@/mocks/performance"
+import { activeCompany, vocab } from "@/mocks/companies"
+import { aggregate, campaigns, period } from "@/mocks/performance"
 
 type Dashboard = {
-  id: "marketing" | "demanda" | "ecommerce"
-  /** Tipo do PRD (Marketing · Geração de demanda · E-commerce). */
+  id: "marketing" | "midia" | "demanda" | "ecommerce"
+  /** Tipo do PRD (Marketing · Mídia paga · Geração de demanda · E-commerce). */
   title: string
   description: string
   sources: SourceId[]
@@ -27,9 +27,10 @@ type Dashboard = {
 const SOURCE_NAME: Record<SourceId, string> = { meta: "Meta Ads", google: "Google Ads", ga4: "GA4", shopify: "Shopify", nuvemshop: "Nuvemshop" }
 const listaDeFontes = (ids: SourceId[]) => ids.map((s) => SOURCE_NAME[s]).join(" e ")
 
-// Dashboards predefinidos (PRD › Inteligência 2.1 · PD-044). Não são telas novas: cada um abre um dos
+// Dashboards predefinidos (PRD › Inteligência 2.1 e § 16 · PD-044). Não são telas novas: cada um abre um dos
 // exploradores guiados (PD-003 · PD-017) já na visão do assunto. Os números da linha são os totais que o
-// explorador mostra ao abrir. Sem receita (empresa sem loja) o ROAS não existe e o Marketing mostra o CPL.
+// explorador mostra ao abrir. Sem receita (empresa sem loja) o ROAS não existe e o Marketing mostra o custo por
+// resultado. O custo e o resultado usam o nome da empresa (Q35 A): CPA e conversões na Norte, CPL e leads na clínica.
 function predefinidos(): Dashboard[] {
   const midia = aggregate(campaigns)
   const loja = aggregateProducts(products)
@@ -43,7 +44,20 @@ function predefinidos(): Dashboard[] {
       opens: "Desempenho (Visão geral)",
       numbers: [
         { value: formatMetric("spend", midia.spend), label: "investimento" },
-        activeCompany.hasStore ? { value: formatMetric("roas", midia.roas), label: "ROAS" } : { value: formatMetric("cpl", midia.cpl), label: "CPL" },
+        activeCompany.hasStore ? { value: formatMetric("roas", midia.roas), label: "ROAS" } : { value: formatMetric("cpl", midia.cpl), label: vocab.custo },
+      ],
+    },
+    {
+      // Mídia paga (PRD § 16 · Q36 A): o que acontece antes do clique, com os mesmos CTR e CPM do Início.
+      id: "midia",
+      title: "Mídia paga",
+      description: "Impressões, cliques, CTR e CPM por campanha.",
+      sources: ["meta", "google"],
+      to: "/performance?visao=midia",
+      opens: "Desempenho (Mídia)",
+      numbers: [
+        { value: formatMetric("ctr", midia.ctr), label: "CTR" },
+        { value: formatMetric("cpm", midia.cpm), label: "CPM" },
       ],
     },
     {
@@ -54,8 +68,8 @@ function predefinidos(): Dashboard[] {
       to: "/performance?visao=aquisicao",
       opens: "Desempenho (Aquisição)",
       numbers: [
-        { value: formatMetric("conversions", midia.conversions), label: metricMeta.conversions.label.toLowerCase() },
-        { value: formatMetric("cpl", midia.cpl), label: "CPL" },
+        { value: formatMetric("conversions", midia.conversions), label: vocab.resultados },
+        { value: formatMetric("cpl", midia.cpl), label: vocab.custo },
       ],
     },
   ]
@@ -80,14 +94,14 @@ const LINK = "rounded-sm font-medium text-foreground underline-offset-2 outline-
 
 // Dashboards (PRD › 2.1 · PD-044): central do submenu Inteligência. Uma linha por dashboard pronto, com o que
 // ele mostra, as fontes e os números de hoje; o que ainda não existe fica numa linha quieta abaixo.
-// Personalizados e "Criar dashboard" seguem em breve (sem construtor na V1 · PD-003).
+// Personalizados, "Criar dashboard" e o Dashboard com IA (PRD § 19 · Q45 A) seguem em breve (sem construtor na V1 · PD-003).
 export function DashboardsScreen() {
   const { connections } = useConnections()
   const prontos = predefinidos()
   // Loja conectada numa empresa que não tinha: sincronizando (ou com erro), ainda sem número (Q33 A · PD-043).
   const lojaNova = activeCompany.hasStore ? undefined : connections.find((c) => c.domain === "E-commerce" && c.status !== "Desconectada")
   const semLoja = activeCompany.hasStore ? [] : [`E-commerce: ${lojaNova ? gapTitle([lojaNova]) : "sem loja conectada"}`]
-  useAskScreenContext("Dashboards", [`Predefinidos: ${prontos.length}`, ...prontos.map((d) => `${d.title}: abre ${d.opens}`), ...semLoja, "Vendas: em breve, precisa de CRM", "Personalizados: em breve"])
+  useAskScreenContext("Dashboards", [`Predefinidos: ${prontos.length}`, ...prontos.map((d) => `${d.title}: abre ${d.opens}`), ...semLoja, "Vendas: em breve, precisa de CRM", "Personalizados: em breve", "Dashboard com IA: em breve"])
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -132,7 +146,8 @@ export function DashboardsScreen() {
           </ul>
         </Panel>
 
-        {/* O que ainda não abre: uma linha, sem cartão próprio (PD-046). */}
+        {/* O que ainda não abre: uma linha, sem cartão próprio (PD-046). O que chega depois vai numa lista em prosa
+            com um "em breve" só; o "·" separa só o E-commerce sem loja (Q45 A). */}
         <p className="px-1 text-xs text-muted-foreground">
           Também:{" "}
           {!activeCompany.hasStore && (
@@ -151,7 +166,7 @@ export function DashboardsScreen() {
               {" · "}
             </>
           )}
-          Vendas, em breve (precisa de CRM) · Personalizados, em breve
+          Vendas (precisa de CRM), Personalizados e Dashboard com IA, em breve
         </p>
       </div>
     </div>

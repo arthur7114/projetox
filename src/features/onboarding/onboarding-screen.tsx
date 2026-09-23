@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label"
 import { ConnectDialog } from "@/features/integrations/components/connect-dialog"
 import { companySources } from "@/features/integrations/company-sources"
 import { cn } from "@/lib/utils"
-import { activeCompany } from "@/mocks/companies"
+import { activeCompany, vocab } from "@/mocks/companies"
 import { companyContext, type GoalUnit } from "@/mocks/misc"
 
 const STEPS = ["Empresa", "Contexto", "Conectar", "Metas"]
@@ -53,16 +53,18 @@ export function OnboardingScreen() {
   // ajustar o alvo, em vez de criar uma segunda linha da mesma métrica (critique geral · 2026-09-22).
   const metaExistente = (m: MetaSugerida) => goals.find((g) => g.metric === m.metrica && g.scope.label.startsWith("Empresa"))
   // Metas sugeridas pela empresa (PD-040): a clínica não tem receita nem ROAS; começa por lead, CPL e orçamento.
+  // Custo e resultado no nome da empresa (Q35 A): CPA na Norte, "Leads do mês" e CPL na Aurora. O nome é o de
+  // Metas, então refazer a configuração acha a meta "CPA" que já existe em vez de criar uma "CPL" ao lado.
   const [metas, setMetas] = useState<MetaSugerida[]>(
     activeCompany.hasStore
       ? [
           { id: "roas", label: "ROAS", metrica: "ROAS", valor: "4,0", unidade: "x", maior: true, cumulativa: false },
-          { id: "cpl", label: "CPL", metrica: "CPL", valor: "45", unidade: "brl", maior: false, cumulativa: false },
+          { id: "cpl", label: vocab.custo, metrica: vocab.custo, valor: "45", unidade: "brl", maior: false, cumulativa: false },
           { id: "receita", label: "Receita do mês", metrica: "Receita", valor: "200000", unidade: "brl", maior: true, cumulativa: true },
         ]
       : [
-          { id: "leads", label: "Leads do mês", metrica: "Leads", valor: "720", unidade: "int", maior: true, cumulativa: true },
-          { id: "cpl", label: "CPL", metrica: "CPL", valor: "42", unidade: "brl", maior: false, cumulativa: false },
+          { id: "leads", label: `${vocab.resultado} do mês`, metrica: vocab.resultado, valor: "720", unidade: "int", maior: true, cumulativa: true },
+          { id: "cpl", label: vocab.custo, metrica: vocab.custo, valor: "42", unidade: "brl", maior: false, cumulativa: false },
           { id: "orcamento", label: "Orçamento do mês", metrica: "Orçamento", valor: "30000", unidade: "brl", maior: false, cumulativa: true },
         ]
   )

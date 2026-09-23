@@ -73,13 +73,14 @@ const series = (base: number, drift: number, salt: number): DetectionPoint[] =>
 const NORTE: IntelligenceItem[] = [
   {
     // G2: alta só com ≥ 30% acima da meta. R$ 58 vs meta R$ 45 = +29% → média.
-    id: "mock-cpl-campaign-x", type: "alert", group: "action", severity: "medium", title: "CPL +21%",
+    // A Norte vende: o custo por resultado é o CPA (Q35 A). O id segue `mock-cpl-…` (Home, Desempenho e sino linkam).
+    id: "mock-cpl-campaign-x", type: "alert", group: "action", severity: "medium", title: "CPA +21%",
     entity: { kind: "campaign", name: "Prospecção | Coleção Primavera", to: "/performance/campaigns/campaign-x" }, source: "Meta Ads", domain: "Mídia", since: "há 7 dias", detectedAt: "12 set", status: "open",
     summary: "CPM +18% nos últimos 7 dias",
-    detection: { ruleId: "G2", rule: "CPL ≥ 15% acima da meta em 7 dias", metric: "CPL", current: "R$ 58", reference: "R$ 48 (7 dias anteriores) · meta R$ 45", window: "7d vs 7d anteriores", account: "Norte Meta (1123)", series: series(48, 10, 1), threshold: 52, goal: 45 },
-    evidence: { dado: "CPM +18% · CTR estável em 1,4% · Conversões −5%", interpretacao: "A alta do CPM acompanha a piora do CPL. Com o CTR estável, o custo por clique subiu.", hipotese: "O público Lookalike 1% pode ter saturado (frequência 3,8) e encarecido o CPM." },
-    recommendation: { text: "Revisar o conjunto de anúncios Lookalike 1% (CPL R$ 83) e reduzir o orçamento dele ou renovar os criativos.", basis: "CPM +18% com CTR estável, e o Lookalike 1% concentra o pior CPL" },
-    actions: { investigateTo: "/performance/campaigns/campaign-x", agent: { label: "Agente: Criativo", capability: "creative", goal: "Reduzir CPL" }, adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 500/dia", proposed: "R$ 400/dia", model: { currentDaily: 500, cpl: 58 } } },
+    detection: { ruleId: "G2", rule: "CPA ≥ 15% acima da meta em 7 dias", metric: "CPA", current: "R$ 58", reference: "R$ 48 (7 dias anteriores) · meta R$ 45", window: "7d vs 7d anteriores", account: "Norte Meta (1123)", series: series(48, 10, 1), threshold: 52, goal: 45 },
+    evidence: { dado: "CPM +18% · CTR estável em 1,4% · Conversões −5%", interpretacao: "A alta do CPM acompanha a piora do CPA. Com o CTR estável, o custo por clique subiu.", hipotese: "O público Lookalike 1% pode ter saturado (frequência 3,8) e encarecido o CPM." },
+    recommendation: { text: "Revisar o conjunto de anúncios Lookalike 1% (CPA R$ 83) e reduzir o orçamento dele ou renovar os criativos.", basis: "CPM +18% com CTR estável, e o Lookalike 1% concentra o pior CPA" },
+    actions: { investigateTo: "/performance/campaigns/campaign-x", agent: { label: "Agente: Criativo", capability: "creative", goal: "Reduzir CPA" }, adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 500/dia", proposed: "R$ 400/dia", model: { currentDaily: 500, cpl: 58 } } },
     history: [{ at: "12 set", text: "Detectado" }, { at: "5 set", text: "Ocorrência anterior resolvida automaticamente" }], occurrences30d: 2,
   },
   {
@@ -223,7 +224,7 @@ const RESOLVED: Record<CompanyId, Resolved[]> = {
     { id: "res-roas-campaign-v", title: "ROAS abaixo da meta", entity: "Advantage+ | Vestido Midi", source: "Meta Ads", at: "9 set" },
     { id: "res-sync-meta", title: "Sincronização da Meta Ads atrasada 6h", entity: "Norte Meta (1123)", source: "Meta Ads", at: "8 set" },
     { id: "res-stock-product-k", title: "Tênis Runner Pro com estoque zerado na loja", entity: "Tênis Runner Pro", source: "Shopify", at: "3 set" },
-    { id: "res-cpl-campaign-w", title: "CPL acima da meta", entity: "Shopping | Catálogo", source: "Google Ads", at: "1 set" },
+    { id: "res-cpl-campaign-w", title: "CPA acima da meta", entity: "Shopping | Catálogo", source: "Google Ads", at: "1 set" },
   ],
   aurora: [
     { id: "res-aurora-google-auth", title: "Autorização do Google Ads expirada", entity: "Aurora Google (310-775)", source: "Google Ads", at: "10 set" },

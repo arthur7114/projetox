@@ -70,7 +70,7 @@ export function DataTable<T>({
   return (
     <Card className="min-w-0 gap-0 py-0">
       {/* Abaixo de `sm` cada linha ocupa duas linhas de texto: nome e estado em cima, métricas numa linha
-          corrida embaixo ("Investimento R$ 12.000 · Conversões 180 · CPL R$ 67"). A tabela com rolagem
+          corrida embaixo ("Investimento R$ 12.000 · Conversões 180 · CPA R$ 67"). A tabela com rolagem
           horizontal escondia a coluna que motivou a visita (critique 2026-09-22 · P1), e o bloco de
           ~210px por linha com rótulos ora à esquerda, ora à direita somava 1.700px para oito campanhas. */}
       <ul className="divide-y divide-border/70 sm:hidden" aria-label={label}>

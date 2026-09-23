@@ -2,7 +2,7 @@
 // Invocação contextual é o acesso principal (PD-018); o Hub é secundário.
 
 import { fmt } from "@/lib/format"
-import { activeCompany, activeCompanyId, type CompanyId } from "@/mocks/companies"
+import { activeCompany, activeCompanyId, vocab, type CompanyId } from "@/mocks/companies"
 import { funnelDiagnosis, products } from "@/mocks/commerce"
 import { aggregate, campaigns, metricMeta, pageFunnelDiagnosis, PLATFORMS, type Campaign } from "@/mocks/performance"
 
@@ -33,12 +33,15 @@ export type Agent = {
   outputSections: string[]
 }
 
+/** Custo por resultado no vocabulário da empresa (Q35 A): CPA na Norte, que vende; CPL na clínica, que capta. */
+const CUSTO = vocab.custo
+
 // As opções de Objetivo são lidas pelo `actions.agent.goal` dos achados (intelligence.ts): mudar uma aqui
-// pede a mesma mudança lá, senão o agente abre sem o objetivo do achado.
+// pede a mesma mudança lá, senão o agente abre sem o objetivo do achado (e cai na primeira opção).
 const BASE: Agent[] = [
-  { id: "creative", name: "Análise de criativo", shortName: "Criativo", fixes: "Criativo saturado ou caro", tagline: "Analisa criativos de uma campanha e propõe variações.", description: "Lê os anúncios da campanha, compara com o desempenho (CTR, CPL e frequência) e sugere o que renovar.", usedIn: ["Detalhe da campanha", "Detalhe do achado"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Reduzir CPL", "Aumentar CTR", "Crescer mantendo o ROAS na meta"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: público saturado, promoção acabou…" }], outputSections: ["Análise", "Pontos fortes", "Problemas", "Recomendações", "Variações sugeridas"] },
+  { id: "creative", name: "Análise de criativo", shortName: "Criativo", fixes: "Criativo saturado ou caro", tagline: "Analisa criativos de uma campanha e propõe variações.", description: `Lê os anúncios da campanha, compara com o desempenho (CTR, ${CUSTO} e frequência) e sugere o que renovar.`, usedIn: ["Detalhe da campanha", "Detalhe do achado"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign" }, { key: "goal", label: "Objetivo", kind: "select", options: [`Reduzir ${CUSTO}`, "Aumentar CTR", "Crescer mantendo o ROAS na meta"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: público saturado, promoção acabou…" }], outputSections: ["Análise", "Pontos fortes", "Problemas", "Recomendações", "Variações sugeridas"] },
   { id: "landing", name: "Análise de página de destino", shortName: "Página de destino", fixes: "Página que recebe tráfego e não converte", tagline: "Avalia estrutura, mensagem, chamada para ação e fricções da página de destino.", description: "Cruza o funil do GA4 com a página e aponta hipóteses de melhoria.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Detalhe do achado"], inputs: [{ key: "product", label: "Produto / página", kind: "entity", entity: "product" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Aumentar a conversão", "Reduzir abandono no pagamento", "Alinhar promessa do anúncio"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: frete grátis acima de R$ 200…" }], outputSections: ["Estrutura", "Mensagem", "Chamada para ação", "Fricções", "Hipóteses de melhoria"] },
-  { id: "media-plan", name: "Plano de mídia", shortName: "Plano de mídia", fixes: "Orçamento mal distribuído entre plataformas", tagline: "Estrutura de campanhas e plano de mídia a partir das metas.", description: "Propõe a distribuição do orçamento por plataforma e campanha com base no ROAS e no CPL atuais e nas metas.", usedIn: ["Desempenho", "Metas", "Detalhe do achado"], inputs: [{ key: "budget", label: "Orçamento mensal", kind: "text", placeholder: "R$ 45.000" }, { key: "goal", label: "Meta principal", kind: "select", options: ["ROAS 4,0x", "CPL R$ 45", "Receita R$ 200.000"] }, { key: "notes", label: "Restrições", kind: "text", placeholder: "Ex.: manter o Google Ads com pelo menos 40%…" }], outputSections: ["Diagnóstico", "Distribuição proposta", "Estrutura de campanhas", "Riscos", "Próximos passos"] },
+  { id: "media-plan", name: "Plano de mídia", shortName: "Plano de mídia", fixes: "Orçamento mal distribuído entre plataformas", tagline: "Estrutura de campanhas e plano de mídia a partir das metas.", description: `Propõe a distribuição do orçamento por plataforma e campanha com base no ROAS e no ${CUSTO} atuais e nas metas.`, usedIn: ["Desempenho", "Metas", "Detalhe do achado"], inputs: [{ key: "budget", label: "Orçamento mensal", kind: "text", placeholder: "R$ 45.000" }, { key: "goal", label: "Meta principal", kind: "select", options: ["ROAS 4,0x", `${CUSTO} R$ 45`, "Receita R$ 200.000"] }, { key: "notes", label: "Restrições", kind: "text", placeholder: "Ex.: manter o Google Ads com pelo menos 40%…" }], outputSections: ["Diagnóstico", "Distribuição proposta", "Estrutura de campanhas", "Riscos", "Próximos passos"] },
   { id: "content", name: "Texto e comunicação", shortName: "Texto", fixes: "Falta de texto para anúncio, e-mail ou WhatsApp", tagline: "Textos para anúncios, e-mail e WhatsApp com a voz da marca.", description: "Gera variações de texto a partir do contexto da empresa e do objetivo.", usedIn: ["Detalhe do produto", "Playbooks"], inputs: [{ key: "product", label: "Produto", kind: "entity", entity: "product" }, { key: "channel", label: "Canal", kind: "select", options: ["Anúncio na Meta Ads", "E-mail", "WhatsApp"] }, { key: "notes", label: "Tom / oferta", kind: "text", placeholder: "Ex.: lançamento, 15% de desconto, urgência leve…" }], outputSections: ["Direção", "Variações", "Assuntos / ganchos", "Antes de publicar"] },
   { id: "tracking", name: "Rastreamento e UTM", shortName: "Rastreamento", fixes: "Campanha sem UTM, sem ligação entre mídia e venda", tagline: "Padroniza UTMs e diagnostica lacunas de rastreamento.", description: "Detecta campanhas sem UTM ou página de destino rastreável e propõe convenção de nomes.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Integrações"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign", optional: true }, { key: "convention", label: "Convenção", kind: "select", options: ["utm_campaign = plataforma_objetivo_nome", "utm_campaign = nome_da_campanha", "Personalizada"] }, { key: "notes", label: "Observações", kind: "text", placeholder: "Ex.: agência usa GTM…" }], outputSections: ["Diagnóstico", "Campanhas sem rastreamento", "Convenção proposta", "UTMs geradas", "Próximos passos"] },
 ]
@@ -97,8 +100,8 @@ export type RunOutput = {
 const brl = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`
 const pct = (n: number, d = 1) => `${n.toFixed(d).replace(".", ",")}%`
 const cap = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`
-/** O que a empresa chama de conversão: venda na Norte, lead na clínica (metricMeta › conversions). */
-const CONV = metricMeta.conversions.label.toLowerCase()
+/** O que a empresa chama de conversão, no meio da frase: "conversões" na Norte, "leads" na clínica (Q35 A). */
+const CONV = vocab.resultados
 const semReceita = !activeCompany.hasStore
 /** Canal padrão do agente de Texto: o primeiro da lista de opções. */
 const ANUNCIO = "Anúncio na Meta Ads"
@@ -112,7 +115,7 @@ const temaDe = (c: Campaign) => TEMA[c.id] ?? (c.name.split(" | ")[1] ?? c.name)
 const slug = (s: string, sep = "-") =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, sep).replace(new RegExp(`^\\${sep}+|\\${sep}+$`, "g"), "")
 
-/** Nível abaixo da campanha com pior CPL, no vocabulário da plataforma (PD-015). */
+/** Nível abaixo da campanha com pior custo por resultado, no vocabulário da plataforma (PD-015). */
 function worstLevel(c: Campaign) {
   const w = [...c.children].sort((a, b) => b.spend / (b.conversions || 1) - a.spend / (a.conversions || 1))[0]
   return { name: w.name, cpl: w.spend / (w.conversions || 1), share: Math.round((100 * w.spend) / c.spend), level: c.childLabel === "Conjuntos de anúncios" ? "conjunto de anúncios" : "grupo de anúncios" }
@@ -144,7 +147,8 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
     case "creative": {
       if (!campaign) return noData("criativos", `Meta Ads e Google Ads · ${period}`)
       const w = worstLevel(campaign)
-      const ctr = campaign.children.flatMap((l) => l.ads).reduce((a, ad) => a + ad.ctr * ad.spend, 0) / campaign.spend
+      // CTR da campanha = cliques ÷ impressões, o mesmo da faixa de Desempenho (PD-049); a média dos anúncios não fechava.
+      const ctr = aggregate([campaign]).ctr
       const cpl = campaign.spend / campaign.conversions
       const ads = [...campaign.children.flatMap((l) => l.ads)].sort((a, b) => b.ctr - a.ctr)
       const best = ads[0]
@@ -153,15 +157,15 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         entity,
         ajuste,
         evidence: {
-          dado: `${campaign.name} (${campaign.platform}): CPL ${brl(cpl)} e CTR ${pct(ctr, 2)}; pior ${w.level}: ${w.name} (CPL ${brl(w.cpl)}, ${w.share}% do investimento)`,
-          interpretacao: `${w.name} leva ${w.share}% do investimento e tem o pior CPL da campanha.`,
+          dado: `${campaign.name} (${campaign.platform}): ${CUSTO} ${brl(cpl)} e CTR ${pct(ctr, 2)}; pior ${w.level}: ${w.name} (${CUSTO} ${brl(w.cpl)}, ${w.share}% do investimento)`,
+          interpretacao: `${w.name} leva ${w.share}% do investimento e tem o pior ${CUSTO} da campanha.`,
           hipotese: `Os criativos de ${w.name} podem ter cansado o público.`,
         },
         sections: [
-          { title: "Análise", items: [`${best.name}: melhor CTR (${pct(best.ctr, 2)}).`, `${worstAd.name}: pior CPL (${brl(worstAd.spend / (worstAd.conversions || 1))}).`, `${w.name} responde por ${w.share}% do investimento da campanha.`] },
+          { title: "Análise", items: [`${best.name}: melhor CTR (${pct(best.ctr, 2)}).`, `${worstAd.name}: pior ${CUSTO} (${brl(worstAd.spend / (worstAd.conversions || 1))}).`, `${w.name} responde por ${w.share}% do investimento da campanha.`] },
           { title: "Pontos fortes", items: [`${best.name} prende a atenção, com CTR acima da média da campanha.`, `A campanha entrega ${campaign.conversions} ${CONV} no período.`] },
-          { title: "Problemas", items: [`CPL de ${w.name} é ${Math.round((100 * w.cpl) / cpl - 100)}% maior que o da campanha.`, campaign.landing ? `Conferir se a promessa do anúncio aparece em ${campaign.landing}.` : "A campanha não declara página de destino, então não dá para conferir a promessa do anúncio."] },
-          { title: "Recomendações", items: [goal === "Aumentar CTR" ? `Testar variações do gancho de ${best.name} nos demais ${campaign.childLabel.toLowerCase()}.` : goal === "Crescer mantendo o ROAS na meta" ? `Aumentar a verba onde o ROAS passa da meta e segurar ${w.name} até o CPL cair.` : goal === "Crescer mantendo o CPL na meta" ? `Aumentar a verba onde o CPL está abaixo da meta e segurar ${w.name} até ele cair.` : `Trocar criativos em ${w.name}, o ${w.level} mais caro.`, "Alinhar a oferta do anúncio e a da página de destino."] },
+          { title: "Problemas", items: [`${CUSTO} de ${w.name} é ${Math.round((100 * w.cpl) / cpl - 100)}% maior que o da campanha.`, campaign.landing ? `Conferir se a promessa do anúncio aparece em ${campaign.landing}.` : "A campanha não declara página de destino, então não dá para conferir a promessa do anúncio."] },
+          { title: "Recomendações", items: [goal === "Aumentar CTR" ? `Testar variações do gancho de ${best.name} nos demais ${campaign.childLabel.toLowerCase()}.` : goal === "Crescer mantendo o ROAS na meta" ? `Aumentar a verba onde o ROAS passa da meta e segurar ${w.name} até o ${CUSTO} cair.` : goal === "Crescer mantendo o CPL na meta" ? `Aumentar a verba onde o CPL está abaixo da meta e segurar ${w.name} até ele cair.` : `Trocar criativos em ${w.name}, o ${w.level} mais caro.`, "Alinhar a oferta do anúncio e a da página de destino."] },
           // Clínica: nada de preço nem depoimento no criativo; entra informação de serviço.
           { title: "Variações sugeridas", items: ajuste ? [`Direção pedida: ${ajuste}.`, `Vídeo curto para ${w.name}.`, semReceita ? "Estático com horários e unidades." : "Estático com avaliação de clientes."] : semReceita ? ["Vídeo curto com o gancho de melhor CTR.", "Carrossel com as etapas do tratamento.", "Estático com horários e unidades da clínica."] : ["Vídeo curto com o gancho de melhor CTR.", "Carrossel com preço e frete.", "Estático com avaliação de clientes."] },
         ],
@@ -224,8 +228,8 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
             : `${best.pl} tem o melhor ROAS (${best.roas.toFixed(1).replace(".", ",")}x) e recebe ${so}${best.share}% do investimento.`,
         },
         sections: [
-          { title: "Diagnóstico", items: byPlatform.map((b) => `${b.pl}: ${brl(b.spend)} (${b.share}%), ${semReceita ? `${b.conversions.toLocaleString("pt-BR")} leads` : `ROAS ${b.roas.toFixed(1).replace(".", ",")}x`} e CPL ${brl(b.cpl)}.`) },
-          { title: "Distribuição proposta", items: [`Base do plano: ${brl(budget)}${inputs.budget ? " (informado por você)" : " (investimento atual)"}.`, `${best.pl}: +${brl(shift)}, onde o ${semReceita ? "CPL está abaixo da meta" : "ROAS já supera a meta"}.`, `${worst.pl}: −${brl(shift)}, começando pelo pior CPL.`] },
+          { title: "Diagnóstico", items: byPlatform.map((b) => `${b.pl}: ${brl(b.spend)} (${b.share}%), ${semReceita ? `${b.conversions.toLocaleString("pt-BR")} leads` : `ROAS ${b.roas.toFixed(1).replace(".", ",")}x`} e ${CUSTO} ${brl(b.cpl)}.`) },
+          { title: "Distribuição proposta", items: [`Base do plano: ${brl(budget)}${inputs.budget ? " (informado por você)" : " (investimento atual)"}.`, `${best.pl}: +${brl(shift)}, onde o ${semReceita ? "CPL está abaixo da meta" : "ROAS já supera a meta"}.`, `${worst.pl}: −${brl(shift)}, começando pelo pior ${CUSTO}.`] },
           { title: "Estrutura de campanhas", items: semReceita ? ["Meta Ads: uma campanha por tratamento e uma de remarketing.", "Google Ads: Pesquisa de marca, Pesquisa por tratamento e Performance Max só com evento de lead confiável."] : ["Meta Ads: uma campanha de prospecção e uma de remarketing.", "Google Ads: Pesquisa de marca, Pesquisa genérica, Performance Max e Shopping."] },
           { title: "Riscos", items: [best.pl === "Google Ads" ? (semReceita ? "Mais verba no Google Ads pode encarecer o clique nas buscas por tratamento." : "Mais verba no Google Ads pode encarecer o clique nas buscas sem a marca.") : "Mais verba na Meta Ads pode saturar o público e subir a frequência.", `${worst.pl} perde volume no curto prazo.`] },
           { title: "Próximos passos", items: [ajuste ? `Ajuste pedido: ${ajuste}.` : `Meta principal: ${goal || "não informada"}.`, semReceita ? "Revisar o CPL em 7 dias." : "Revisar o ROAS em 7 dias."] },

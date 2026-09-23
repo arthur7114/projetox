@@ -29,12 +29,13 @@ export const ROUTINE_DELIVERIES: RoutineDelivery[] = ["Notificação no aplicati
 
 const ROUTINES: Record<CompanyId, Routine[]> = {
   norte: [
-  { id: "rt1", name: "Campanhas da manhã", prompt: "Compare CPL e ROAS de cada campanha com o dia anterior e com a meta. Destaque o que mudou mais de 15% e aponte a hipótese.", schedule: "Diária · 07:30", delivery: "Notificação no aplicativo", status: "Ativa", lastRun: "21 set · 07:30", nextRun: "22 set · 07:30" },
+  { id: "rt1", name: "Campanhas da manhã", prompt: "Compare CPA e ROAS de cada campanha com o dia anterior e com a meta. Destaque o que mudou mais de 15% e aponte a hipótese.", schedule: "Diária · 07:30", delivery: "Notificação no aplicativo", status: "Ativa", lastRun: "21 set · 07:30", nextRun: "22 set · 07:30" },
   { id: "rt2", name: "Resumo semanal para a diretoria", prompt: "Resuma receita, pedidos, investimento e metas da semana em cinco linhas. Termine com o que precisa de ação.", schedule: "Toda segunda · 08:00", delivery: "E-mail", recipients: "board@norte.com.br", status: "Ativa", lastRun: "14 set · 08:00", nextRun: "21 set · 08:00" },
   { id: "rt3", name: "Produtos com queda no funil", prompt: "Liste produtos com taxa de conversão 20% abaixo da média dos 7 dias anteriores e proponha uma hipótese por produto.", agentId: "landing", schedule: "Toda sexta · 18:00", delivery: "Só no histórico", status: "Ativa", lastRun: "18 set · 18:00", nextRun: "25 set · 18:00" },
   { id: "rt4", name: "Alerta de orçamento", prompt: "Avise quando o investimento do mês passar de 90% do orçamento previsto em qualquer plataforma.", schedule: "A cada hora", delivery: "Notificação no aplicativo", status: "Pausada", lastRun: "12 set · 15:00", nextRun: "—" },
   ],
   // Clínica Aurora: a rotina da manhã em leads e CPL e o resumo da semana para a dona da clínica, sem jargão.
+  // A Norte vende e fala CPA e conversões; a clínica capta e fala leads e CPL (Q35 A).
   aurora: [
     { id: "rta1", name: "Leads da manhã", prompt: "Compare leads e CPL de cada campanha com o dia anterior e com a meta. Destaque o que mudou mais de 15% e aponte a hipótese.", schedule: "Diária · 07:30", delivery: "Notificação no aplicativo", status: "Ativa", lastRun: "21 set · 07:30", nextRun: "22 set · 07:30" },
     { id: "rta2", name: "Resumo semanal para a Dra. Helena", prompt: "Resuma leads, custo por lead, investimento e metas da semana em cinco linhas, sem jargão. Termine com o que precisa de decisão.", schedule: "Toda segunda · 08:00", delivery: "E-mail", recipients: "helena@clinicaaurora.com.br", status: "Ativa", lastRun: "14 set · 08:00", nextRun: "21 set · 08:00" },
@@ -58,7 +59,8 @@ export function routineQuery(r: Pick<Routine, "prompt">): { scope: string; quest
   const p = r.prompt.toLowerCase()
   if (/orçamento|orcamento/.test(p)) return { scope: "Metas", question: "estou no ritmo do orçamento?" }
   if (/produto|funil|conversão|conversao/.test(p)) return { scope: "E-commerce", question: "onde a conversão caiu?" }
-  if (/campanha|cpl|roas/.test(p)) return { scope: "Desempenho", question: "quais campanhas estão acima da meta de CPL?" }
+  // "custo" casa com o motor nas duas empresas: a pergunta é interna, e a sigla (CPA · CPL) é da resposta.
+  if (/campanha|cpl|cpa|roas/.test(p)) return { scope: "Desempenho", question: "quais campanhas estão acima da meta de custo?" }
   if (/resum|semana|diretoria|receita/.test(p)) return { scope: "Visão geral", question: "resuma" }
   return { scope: "Visão geral", question: r.prompt }
 }
@@ -73,10 +75,10 @@ export const noteOf = (a: Answer) => a.evidence.interpretacao ?? a.evidence.dado
 // Função por empresa: o resultado sai do motor do Perguntar à IA sobre o seed da empresa ativa.
 const ROUTINE_RUNS: Record<CompanyId, () => RoutineRun[]> = {
   norte: () => [
-    { id: "rr1", routineId: "rt1", delivery: "Notificação no aplicativo", when: "21 set · 07:30", note: "CPL da Prospecção | Coleção Primavera +21%; ROAS geral estável em 4,3x", result: routineReading(routines[0]) },
+    { id: "rr1", routineId: "rt1", delivery: "Notificação no aplicativo", when: "21 set · 07:30", note: "CPA da Prospecção | Coleção Primavera +21%; ROAS geral estável em 4,3x", result: routineReading(routines[0]) },
     { id: "rr2", routineId: "rt1", delivery: "Notificação no aplicativo", when: "20 set · 07:30", note: "Sem variação acima de 15%" },
     { id: "rr3", routineId: "rt3", delivery: "Só no histórico", when: "18 set · 18:00", note: "Vestido Midi Linho: conversão −40%, queda no pagamento; hipótese: frete acima do esperado", result: routineReading(routines[2]) },
-    { id: "rr4", routineId: "rt2", delivery: "E-mail", when: "14 set · 08:00", note: "Receita +9% na semana. CPL acima da meta entre os achados que precisam de ação" },
+    { id: "rr4", routineId: "rt2", delivery: "E-mail", when: "14 set · 08:00", note: "Receita +9% na semana. CPA acima da meta entre os achados que precisam de ação" },
     { id: "rr5", routineId: "rt4", delivery: "Notificação no aplicativo", when: "12 set · 15:00", note: "Meta Ads acima do previsto do mês: R$ 15.200 de R$ 9.000. Rotina pausada depois do aviso." },
   ],
   aurora: () => [

@@ -7,6 +7,7 @@ import type { IntelligenceItem } from "@/mocks/intelligence"
  * contaria como sucesso. O critério sai da própria regra que abriu o achado — a métrica, a janela e o
  * limite — porque é ela que vai reler o dado na data: dentro do limite, o achado se resolve; fora,
  * volta para "Precisa de ação" (`detection-rules.md` › Ciclo).
+ * O nome da métrica é o do achado (`detection.metric`): "CPA de 7 dias…" na Norte, "CPL…" na clínica (Q35 A).
  */
 const COST = /CPL|CPA|CPM|Investimento/i
 

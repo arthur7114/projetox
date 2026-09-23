@@ -80,7 +80,8 @@ export function AskPanel({ company, period }: { company: string; period: string 
     activeRef.current = id
     setActiveThread(id)
     setMessages(t.messages)
-    // A thread carrega o próprio contexto: retomar "CPL Prospecção | Coleção Primavera" não herda os chips da tela atual.
+    // A thread carrega o próprio contexto: retomar "CPA Prospecção | Coleção Primavera" não herda os chips da tela atual.
+    // As mensagens trazem a avaliação Útil / Não útil de cada resposta (Q44 A), guardada junto com a conversa.
     pinContext(t.context)
   }
 

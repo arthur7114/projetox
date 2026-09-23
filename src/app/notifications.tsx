@@ -6,10 +6,12 @@ import { useReports } from "@/app/use-reports"
 import { useRoutines } from "@/app/use-routines"
 import { useTriage } from "@/app/use-triage"
 import { usePersistentState } from "@/lib/persist"
+import { failureLine, gapTitle } from "@/lib/sources"
 import { activeCompanyId, type CompanyId } from "@/mocks/companies"
 import { dayValue } from "@/mocks/intelligence"
 import { reportRuns as seedReportRuns } from "@/mocks/misc"
 import { routineRuns as seedRoutineRuns } from "@/mocks/routines"
+import { period } from "@/mocks/seed"
 
 /** Hoje no protótipo: 21 set (segunda), 07:45 — a mesma data de Rotinas e Relatórios. */
 const HOJE = 921
@@ -47,7 +49,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { allItems, statusOf } = useTriage()
   const { runs: routineRuns, routines } = useRoutines()
   const { runs: reportRuns, reports } = useReports()
-  const { connections, notifications: prefs } = useConnections()
+  const { connections, notifications: prefs, failureOf } = useConnections()
   const [readIds, setReadIds] = usePersistentState<string[]>("notificacoes:lidas", [])
 
   const inApp = useCallback((label: string) => prefs.find((p) => p.label === label)?.inApp ?? false, [prefs])
@@ -99,20 +101,25 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         })
       }
     }
-    // Conexão com erro ou autorização vencida (desconectar por escolha não é erro).
+    // Falha de integração (PRD § 31 · PD-055): erro de sincronização ou autorização expirada; desconectar por
+    // escolha não é falha. Fica no topo enquanto durar, com a hora em que aconteceu.
     if (inApp("Erro de sincronização ou conexão")) {
       for (const c of connections) {
         if (c.status !== "Erro" && c.status !== "Autorização expirada") continue
+        const f = failureOf(c.id)
+        const expirada = c.status === "Autorização expirada"
         out.push({
-          id: `conexao:${c.id}:${c.status}`,
+          // Cada falha é uma notificação: a mesma fonte que falhar de novo depois de resolvida chega não lida.
+          id: `conexao:${c.id}:${c.status}${f ? `:${f.seq}` : ""}`,
           kind: "conexao",
-          label: "Integração",
-          title: `${c.name}: ${c.status.toLowerCase()}`,
-          detail: "Sem dado novo até reconectar.",
-          when: "agora",
-          sort: 2e8,
-          // Abre o reconectar da própria fonte (PD-043), não a lista.
-          to: `/integrations?conectar=${c.id}`,
+          label: "Falha de integração",
+          title: gapTitle([c]),
+          detail: failureLine(c, f, period.dataUntil),
+          when: f ? whenLabel(f.at) : "agora",
+          sort: 2e8 + (f ? f.seq % 1e7 : 0),
+          // Autorização expirada abre o reconectar da própria fonte (PD-043); o erro de sincronização, a lista,
+          // onde a linha diz a próxima tentativa e tem "Tentar agora" (Q43 B).
+          to: expirada ? `/integrations?conectar=${c.id}` : "/integrations",
         })
       }
     }
@@ -121,7 +128,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       .map((n) => ({ ...n, unread: !lidas.has(n.id) && (SEED_UNREAD.has(n.id) || (n.kind !== "achado" && !SEED_RUNS.has(n.id))) }))
       .sort((a, b) => b.sort - a.sort)
       .slice(0, 20)
-  }, [allItems, statusOf, routineRuns, routines, reportRuns, reports, connections, inApp, readIds])
+  }, [allItems, statusOf, routineRuns, routines, reportRuns, reports, connections, failureOf, inApp, readIds])
 
   const markRead = useCallback((id: string) => setReadIds((ids) => (ids.includes(id) ? ids : [...ids, id])), [setReadIds])
   const markAllRead = useCallback(() => setReadIds((ids) => [...new Set([...ids, ...items.map((n) => n.id)])]), [items, setReadIds])

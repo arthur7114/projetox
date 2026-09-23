@@ -15,10 +15,12 @@ import { period } from "@/mocks/seed"
  * Nada renderiza com todas as fontes ativas.
  */
 export function SourceGap({ sources, className }: { sources: SourceId[]; className?: string }) {
-  const { connections } = useConnections()
+  const { connections, failureOf } = useConnections()
   const faltam = missingSources(connections, sources)
   if (faltam.length === 0) return null
   const sincronizando = faltam.every(inFirstSync)
+  // Erro de sincronização tem nova tentativa marcada (PD-055): a frase diz quando, em vez de "até reconectar".
+  const tentativa = faltam.every((c) => c.status === "Erro") ? faltam.map((c) => failureOf(c.id)?.nextAttempt).find(Boolean) : undefined
   return (
     <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-2.5 text-sm", className)}>
       <span className="flex min-w-0 items-center gap-2">
@@ -28,7 +30,9 @@ export function SourceGap({ sources, className }: { sources: SourceId[]; classNa
           <span className="text-muted-foreground">
             {sincronizando
               ? `Os dados abaixo são da conta anterior e param em ${period.dataUntil}; os da conta nova chegam quando a sincronização terminar.`
-              : `Os dados abaixo param em ${period.dataUntil} e não atualizam até reconectar.`}
+              : tentativa
+                ? `Os dados abaixo param em ${period.dataUntil}. Nova tentativa às ${tentativa}.`
+                : `Os dados abaixo param em ${period.dataUntil} e não atualizam até reconectar.`}
           </span>
         </span>
       </span>

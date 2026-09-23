@@ -1,4 +1,4 @@
-import { effectiveTarget, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
+import { effectiveTarget, formatGoalValue, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
 import { PERIOD_ELAPSED, type Goal } from "@/mocks/misc"
 
 /** Nome da métrica em Metas para cada KPI (o `kpi` da meta é o id do KPI do Início). */
@@ -13,7 +13,16 @@ const METRIC_NAME: Record<string, string[]> = {
   orders: ["Pedidos"],
   aov: ["Ticket médio"],
   sessions: ["Sessões"],
+  // Metas por plataforma de CTR e CPM também valem na faixa de Desempenho (PD-049).
+  ctr: ["CTR"],
+  cpm: ["CPM"],
 }
+
+/** KPI de uma métrica de Metas pelo nome, nas duas empresas ("CPA" e "CPL" → `cpl`). */
+export const kpiOfMetric = (metric: string): string | undefined => Object.keys(METRIC_NAME).find((k) => METRIC_NAME[k].includes(metric))
+
+/** "orçamento R$ 45.000" · "meta R$ 45": o alvo como o cartão e a faixa o escrevem, lido da meta viva. */
+export const goalTargetLabel = (g: Pick<Goal, "metric" | "target" | "unit">) => `${g.metric === "Orçamento" ? "orçamento" : "meta"} ${formatGoalValue(g.target, g.unit)}`
 
 /**
  * A meta que governa um KPI, lida de Metas — a mesma fonte do Início, de Relatórios e do Perguntar à IA.

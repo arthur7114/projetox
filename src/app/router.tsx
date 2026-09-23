@@ -19,6 +19,7 @@ import { LessonScreen } from "@/features/learn/lesson-screen"
 import { OnboardingScreen } from "@/features/onboarding/onboarding-screen"
 import { CampaignDetailScreen } from "@/features/performance/campaign-detail-screen"
 import { PerformanceScreen } from "@/features/performance/performance-screen"
+import { PlaybookDetailScreen } from "@/features/processes/playbook-detail-screen"
 import { PlaybooksScreen } from "@/features/processes/playbooks-screen"
 import { ToolsScreen } from "@/features/processes/tools-screen"
 import { ReportsScreen } from "@/features/reports/reports-screen"
@@ -50,6 +51,8 @@ export const router = createBrowserRouter([
       { path: "learn/:courseId", Component: CourseDetailScreen },
       { path: "learn/:courseId/:lessonId", Component: LessonScreen },
       { path: "playbooks", Component: PlaybooksScreen },
+      // Playbook é processo (Q37 A · PD-050): o detalhe tem as etapas, com âncora `#etapa-N`.
+      { path: "playbooks/:playbookId", Component: PlaybookDetailScreen },
       { path: "tools", Component: ToolsScreen },
       { path: "crm", Component: CrmScreen },
       { path: "services", Component: ServicesScreen },

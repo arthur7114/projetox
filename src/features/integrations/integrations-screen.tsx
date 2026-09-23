@@ -14,7 +14,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ConnectDialog, type ConnectMode } from "@/features/integrations/components/connect-dialog"
 import { companySources } from "@/features/integrations/company-sources"
+import { failureLine } from "@/lib/sources"
 import type { Connection } from "@/mocks/misc"
+import { period } from "@/mocks/seed"
 
 const CATEGORIAS = ["Todas", "Mídia", "E-commerce"] as const
 type Categoria = (typeof CATEGORIAS)[number]
@@ -26,25 +28,40 @@ const CATEGORIA_URL: Record<string, Categoria> = { midia: "Mídia", ecommerce: "
 const LIST = "grid grid-cols-1 divide-y divide-border/70 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto_auto] sm:gap-x-6"
 const ROW = "grid grid-cols-1 gap-2 py-3 first:pt-0 last:pb-0 sm:col-span-4 sm:grid-cols-subgrid sm:items-center sm:gap-x-6"
 
+/** Fonte em falha (PD-055): tem conta, mas parou de entregar. */
+const emFalha = (c: Connection) => c.status === "Erro" || c.status === "Autorização expirada"
+/** Com dado entrando ou por chegar, trocar a conta é o mesmo diálogo a partir do passo 2; sem ele, conectar do início. */
+const modoDe = (c: Connection): ConnectMode => (c.status === "Ativa" || c.status === "Sincronizando" ? "trocar" : "conectar")
+
 // 14 Integrações (screen-contracts.md › 14 · PD-028): central das fontes de dado, item primário da
 // nav. Antes vivia como aba de Configurações; o estado continua no `ConnectionsProvider`, que a
 // configuração inicial também usa.
 export function IntegrationsScreen() {
-  const { connections, revoke, lastChange, clearLastChange } = useConnections()
+  const { connections, revoke, retry, failureOf, lastChange, clearLastChange } = useConnections()
   const [params, setParams] = useSearchParams()
   const [categoria, setCategoria] = useState<Categoria>(() => CATEGORIA_URL[params.get("categoria") ?? ""] ?? "Todas")
   // Revogar derruba uma fonte com um clique: confirmar antes, dizendo o que para de atualizar.
   const [revoking, setRevoking] = useState<Connection | null>(null)
   // Conectar em três passos (PD-043). `?conectar=<fonte>` (chamadas "Conectar X" das telas) abre direto.
-  const [connecting, setConnecting] = useState<{ id: string; mode: ConnectMode; n: number } | null>(() => {
-    const alvo = connections.find((c) => c.id === params.get("conectar"))
-    return alvo ? { id: alvo.id, mode: alvo.status === "Ativa" || alvo.status === "Sincronizando" ? "trocar" : "conectar", n: 0 } : null
+  const conectarUrl = params.get("conectar")
+  // `viaUrl`: aberto pela URL, não há botão de origem; fechar devolve o foco à linha da fonte.
+  const [connecting, setConnecting] = useState<{ id: string; mode: ConnectMode; n: number; viaUrl?: boolean } | null>(() => {
+    const alvo = connections.find((c) => c.id === conectarUrl)
+    return alvo ? { id: alvo.id, mode: modoDe(alvo), n: 0, viaUrl: true } : null
   })
+  // Com a tela já aberta, o sino (autorização expirada · PD-055) só muda a URL: abre o diálogo também nesse caso.
+  // Ajuste durante a renderização, não em efeito: a URL é a fonte, o diálogo segue.
+  const [conectarVisto, setConectarVisto] = useState(conectarUrl)
+  if (conectarUrl !== conectarVisto) {
+    setConectarVisto(conectarUrl)
+    const alvo = connections.find((c) => c.id === conectarUrl)
+    if (alvo) setConnecting((cur) => ({ id: alvo.id, mode: modoDe(alvo), n: (cur?.n ?? 0) + 1, viaUrl: true }))
+  }
 
   // Empresa sem loja (PD-040): as lojas nunca conectadas saem da lista e da contagem e viram a linha "Loja".
   const { fontes, lojas, semLojaConectada, conectadas } = companySources(connections)
   const sincronizando = fontes.filter((c) => c.status === "Sincronizando").length
-  const problemas = fontes.filter((c) => c.status === "Erro" || c.status === "Autorização expirada").length
+  const problemas = fontes.filter(emFalha).length
   const visiveis = categoria === "Todas" ? fontes : fontes.filter((c) => c.domain === categoria)
   const linhaLoja = semLojaConectada && categoria !== "Mídia"
   useAskScreenContext("Integrações", [`${conectadas} de ${fontes.length} fontes conectadas`, ...fontes.map((c) => `${c.name}: ${c.status}${c.status !== "Desconectada" ? `, ${c.account}` : ""}`), ...(semLojaConectada ? ["Loja: nenhuma conectada"] : [])])
@@ -79,9 +96,10 @@ export function IntegrationsScreen() {
   }
   const closeConnect = () => {
     const id = connecting?.id
+    const deBotao = !connecting?.viaUrl
     setConnecting(null)
     if (params.has("conectar")) setParams((p) => { const n = new URLSearchParams(p); n.delete("conectar"); return n }, { replace: true })
-    requestAnimationFrame(() => (opener.current?.isConnected ? opener.current.focus() : document.getElementById(`conn-${id}`)?.focus()))
+    requestAnimationFrame(() => (deBotao && opener.current?.isConnected ? opener.current.focus() : document.getElementById(`conn-${id}`)?.focus()))
   }
 
   return (
@@ -110,13 +128,14 @@ export function IntegrationsScreen() {
                   <span className="font-medium">{c.name}</span>
                   <span className="text-xs text-muted-foreground">{c.domain}</span>
                 </span>
-                {/* O frescor é o dado que importa na linha: fica em primeiro plano; a conta, atrás, na linha de baixo. */}
+                {/* O frescor é o dado que importa na linha: fica em primeiro plano; a conta, atrás, na linha de baixo.
+                    Em falha, o lugar do frescor diz o que houve e até quando há dado (Q43 B · PD-055). */}
                 <span className="flex min-w-0 flex-col text-xs">
                   {c.status === "Desconectada" ? (
                     <span className="text-muted-foreground">nenhuma conta selecionada</span>
                   ) : (
                     <>
-                      <span>{c.status === "Sincronizando" ? "importando o histórico" : `sincronizado ${c.lastSync}`}</span>
+                      <span>{emFalha(c) ? failureLine(c, failureOf(c.id), period.dataUntil) : c.status === "Sincronizando" ? "importando o histórico" : `sincronizado ${c.lastSync}`}</span>
                       <span className="break-words text-muted-foreground">{c.account}</span>
                     </>
                   )}
@@ -124,7 +143,22 @@ export function IntegrationsScreen() {
                 <span>
                   <StatusBadge status={c.status} />
                 </span>
-                {c.status === "Ativa" || c.status === "Sincronizando" ? (
+                {c.status === "Erro" ? (
+                  // O erro de sincronização se resolve tentando de novo; a linha volta a "Ativa" e o foco vai ao
+                  // "Desconectar" dela (o botão some).
+                  <Button
+                    id={`conn-${c.id}`}
+                    size="xs"
+                    className="justify-self-start sm:justify-self-end"
+                    onClick={() => {
+                      retry(c.id)
+                      focusRow(c.id)
+                    }}
+                    aria-label={`Tentar agora a sincronização de ${c.name}`}
+                  >
+                    Tentar agora
+                  </Button>
+                ) : c.status === "Ativa" || c.status === "Sincronizando" ? (
                   // Uma conta por fonte (Q32 A): trocar a conta é o mesmo diálogo, a partir do passo de escolha.
                   <span className="flex flex-wrap gap-1.5 sm:justify-end">
                     <Button variant="ghost" size="xs" onClick={(e) => openConnect(c, "trocar", e.currentTarget)} aria-label={`Trocar conta de ${c.name}`}>

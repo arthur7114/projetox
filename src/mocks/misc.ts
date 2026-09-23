@@ -107,23 +107,38 @@ export const goalRules: GoalRule[] = [
 
 /** `entity` = relatório criado a partir de uma campanha ou produto: o corpo fala só dela. */
 export type ReportEntity = { kind: "campaign" | "product"; id: string }
+/** `schedule` = a agenda ("Toda segunda 08:00") ou `REPORT_MANUAL` (salvo, gerado quando a pessoa pede · Q39 A). */
 export type Report = { id: string; name: string; scope: string; sections: string[]; schedule: string; recipients: string; lastRun: string; format: string; entity?: ReportEntity }
+
+/**
+ * Relatório sem agenda (Q39 A · PRD § 18 "gerar relatórios básicos manualmente"): fica em "Salvos" e roda no
+ * "Gerar agora". É um valor de `schedule`, não um campo novo: o estado guardado no navegador continua lendo.
+ * Sem agenda, os destinatários são opcionais (recebem por e-mail quando a pessoa gera).
+ */
+export const REPORT_MANUAL = "Sem agenda"
+export const isManualReport = (r: Pick<Report, "schedule">) => r.schedule === REPORT_MANUAL
 
 /**
  * Agenda e histórico precisam concordar: antes r1 dizia "toda segunda" e tinha execuções em 09 e 16
  * de setembro, que são quartas, e r3 dizia "sexta" e rodava em 05 e 12, que são sábados
  * (critique 08 · 2026-09-21). Setembro de 2026: segundas 07 · 14 · 21 · sextas 04 · 11 · 18.
  * A última execução é a última ocorrência já decorrida dentro de `period.dataUntil` (19 set).
+ * Os salvos (sem agenda) rodaram à mão num dia útil: a reunião da Norte na quarta, 2 set, e o fechamento
+ * da clínica na terça, 1 set, os dois sobre agosto.
  */
 const REPORTS: Record<CompanyId, Report[]> = {
   norte: [
   { id: "r1", name: "Executivo semanal", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Indicadores vs meta", "O que mudou", "Precisa de ação", "Recomendações"], schedule: "Toda segunda 08:00", recipients: "ceo@norte.com.br · growth@norte.com.br", lastRun: "14 set", format: "No aplicativo · e-mail" },
   { id: "r2", name: "Mídia · Meta Ads e Google Ads", scope: "Mídia · mensal", sections: ["Indicadores vs meta", "Campanhas", "Recomendações"], schedule: "Dia 1 · 09:00", recipients: "midia@norte.com.br", lastRun: "1 set", format: "No aplicativo" },
   { id: "r3", name: "E-commerce · produtos", scope: "E-commerce · semanal", sections: ["Indicadores vs meta", "Produtos", "Funil"], schedule: "Toda sexta 18:00", recipients: "ecommerce@norte.com.br", lastRun: "18 set", format: "No aplicativo · e-mail" },
+  // Salvo (Q39 A): gerado antes da reunião do mês, sem destinatário (a pauta é projetada na sala).
+  { id: "r4", name: "Reunião mensal de resultados", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Indicadores vs meta", "O que mudou", "Campanhas", "Precisa de ação", "Próximas ações"], schedule: REPORT_MANUAL, recipients: "", lastRun: "2 set", format: "No aplicativo" },
   ],
   aurora: [
     { id: "ra1", name: "Resumo semanal da clínica", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Indicadores vs meta", "Precisa de ação", "Próximas ações"], schedule: "Toda segunda 08:00", recipients: "helena@clinicaaurora.com.br", lastRun: "14 set", format: "E-mail" },
     { id: "ra2", name: "Mídia · leads por campanha", scope: "Mídia · mensal", sections: ["Indicadores vs meta", "Campanhas", "Recomendações"], schedule: "Dia 1 · 09:00", recipients: "marketing@clinicaaurora.com.br", lastRun: "1 set", format: "No aplicativo" },
+    // Salvo (Q39 A): o fechamento que o Arthur gera para a Helena quando o mês termina.
+    { id: "ra3", name: "Fechamento do mês para a Helena", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Indicadores vs meta", "O que mudou", "Campanhas", "Próximas ações"], schedule: REPORT_MANUAL, recipients: "helena@clinicaaurora.com.br", lastRun: "1 set", format: "No aplicativo · e-mail" },
   ],
 }
 export const reports: Report[] = REPORTS[activeCompanyId]
@@ -135,12 +150,16 @@ const REPORT_RUNS: Record<CompanyId, ReportRun[]> = {
   { id: "run2", reportId: "r1", when: "14 set · 08:00", format: "E-mail", by: "agenda", note: "CPA acima da meta destacado em Precisa de ação" },
   { id: "run3", reportId: "r3", when: "11 set · 18:00", format: "No aplicativo · e-mail", by: "agenda", note: "Bolsa Tote Couro em alta: sessões +30%" },
   { id: "run4", reportId: "r1", when: "7 set · 08:00", format: "E-mail", by: "agenda", note: "Receita +9% vs semana anterior" },
+  // A ocorrência anterior do CPA da Prospecção só se resolveu em 5 set (histórico do achado em intelligence.ts).
+  { id: "run7", reportId: "r4", when: "2 set · 10:30", format: "No aplicativo", by: "Arthur", note: "Agosto fechado com ROAS 4,1x; CPA da Prospecção | Coleção Primavera acima da meta" },
   { id: "run5", reportId: "r2", when: "1 set · 09:00", format: "No aplicativo", by: "agenda", note: "Fechamento de agosto: ROAS 4,1x" },
   { id: "run6", reportId: "r1", when: "28 ago · 14:12", format: "No aplicativo", by: "Arthur", note: "Gerado a partir do detalhe da Prospecção | Coleção Primavera" },
   ],
   aurora: [
     { id: "runa1", reportId: "ra1", when: "14 set · 08:00", format: "E-mail", by: "agenda", note: "Leads no ritmo da meta; CPL da Meta Ads no limite" },
     { id: "runa2", reportId: "ra1", when: "7 set · 08:00", format: "E-mail", by: "agenda", note: "Leads +12% na semana; Alinhadores com o menor CPL da Meta Ads" },
+    // O CPL da Pesquisa | Marca só voltou à meta em 4 set (resolvido em intelligence.ts).
+    { id: "runa4", reportId: "ra3", when: "1 set · 11:20", format: "No aplicativo · e-mail", by: "Arthur", note: "Agosto fechado com 702 leads; CPL da Pesquisa | Marca Clínica Aurora acima da meta" },
     { id: "runa3", reportId: "ra2", when: "1 set · 09:00", format: "No aplicativo", by: "agenda", note: "Fechamento de agosto: 702 leads, CPL R$ 38" },
   ],
 }
@@ -153,6 +172,21 @@ export const NEXT_RUN: Record<string, string> = { r1: "21 set · 08:00", r2: "1 
 export const REPORT_SECTIONS = ["Resumo executivo", "Indicadores vs meta", "O que mudou", "Precisa de ação", "Campanhas", "Produtos", "Funil", "Recomendações", "Próximas ações"].filter((x) => activeCompany.hasStore || (x !== "Produtos" && x !== "Funil"))
 /** Escopos de relatório da empresa: E-commerce só com loja. */
 export const REPORT_SCOPES = ["Empresa · 1–30 set vs anterior", "Mídia · mensal", "E-commerce · semanal"].filter((x) => activeCompany.hasStore || !x.startsWith("E-commerce"))
+
+/** Modelo predefinido do passo 1 (PRD § 2.2 "Modelos predefinidos" · Q39 A): preenche nome, escopo e seções. */
+export type ReportModel = { id: string; name: string; /** O que o modelo traz, numa linha. */ detail: string; scope: string; sections: string[] }
+/** Modelos da empresa: E-commerce da semana só com loja; seção que a empresa não tem sai do modelo. */
+export const REPORT_MODELS: ReportModel[] = (
+  [
+    { id: "executivo", name: "Executivo semanal", detail: "Resumo, indicadores e o que pede ação", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Indicadores vs meta", "O que mudou", "Precisa de ação", "Recomendações"] },
+    { id: "midia", name: "Mídia paga do mês", detail: "Investimento, campanhas e o que mudou", scope: "Mídia · mensal", sections: ["Resumo executivo", "Indicadores vs meta", "Campanhas", "O que mudou", "Recomendações"] },
+    { id: "metas", name: "Metas do mês", detail: "Cada meta, o ritmo e as próximas ações", scope: "Empresa · 1–30 set vs anterior", sections: ["Indicadores vs meta", "O que mudou", "Precisa de ação", "Próximas ações"] },
+    { id: "ecommerce", name: "E-commerce da semana", detail: "Receita, produtos e funil da loja", scope: "E-commerce · semanal", sections: ["Resumo executivo", "Indicadores vs meta", "Produtos", "Funil", "O que mudou"] },
+    { id: "reuniao", name: "Reunião de resultados", detail: "Resumo, decisões e próximas ações", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Indicadores vs meta", "O que mudou", "Campanhas", "Precisa de ação", "Próximas ações"] },
+  ] satisfies ReportModel[]
+)
+  .filter((m) => REPORT_SCOPES.includes(m.scope))
+  .map((m) => ({ ...m, sections: m.sections.filter((s) => REPORT_SECTIONS.includes(s)) }))
 
 // Formações vivem em `src/mocks/learn.ts`; `relatedCourse` aponta para o id de lá.
 export type Asset = { id: string; title: string; category: string; format: string; downloads: number; relatedCourse?: string; agent?: string }

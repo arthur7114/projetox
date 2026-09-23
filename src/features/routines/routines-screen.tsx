@@ -21,6 +21,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { agents, findAgent, type AgentId } from "@/mocks/agents"
+import { vocab } from "@/mocks/companies"
 import { proximaDe, routineReading, ROUTINE_DELIVERIES, ROUTINE_SCHEDULES, type Routine, type RoutineDelivery, type RoutineRun } from "@/mocks/routines"
 
 /** Quem executa sem agente é o Perguntar à IA — o nome que o produto usa (PD-023); o PRD chama de Copiloto. */
@@ -302,7 +303,7 @@ export function RoutinesScreen() {
                 Instrução
               </Label>
               <div className="flex flex-col gap-1">
-                <Textarea id="rot-prompt" value={draft.prompt} onChange={(e) => setDraft({ ...draft, prompt: e.target.value })} placeholder="Ex.: Compare o CPL de cada campanha com a meta e destaque o que mudou mais de 15%." aria-invalid={!!errors.prompt} aria-describedby={errors.prompt ? "rot-prompt-erro" : undefined} />
+                <Textarea id="rot-prompt" value={draft.prompt} onChange={(e) => setDraft({ ...draft, prompt: e.target.value })} placeholder={`Ex.: Compare o ${vocab.custo} de cada campanha com a meta e destaque o que mudou mais de 15%.`} aria-invalid={!!errors.prompt} aria-describedby={errors.prompt ? "rot-prompt-erro" : undefined} />
                 {errors.prompt && <span id="rot-prompt-erro" className="text-xs text-destructive">{errors.prompt}</span>}
               </div>
               <Label htmlFor="rot-agente" className="text-muted-foreground">

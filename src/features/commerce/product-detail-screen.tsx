@@ -17,6 +17,7 @@ import { reportLink } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
 import { aggregateProducts, campaignsForProduct, commerceSeries, findProduct, funnelDiagnosis, period, storeCvr, type CommerceMetric } from "@/mocks/commerce"
 import { agentQuery, agents } from "@/mocks/agents"
+import { vocab } from "@/mocks/companies"
 
 const CHART: CommerceMetric[] = ["sessions", "orders", "cvr", "revenue"]
 
@@ -151,7 +152,7 @@ export function ProductDetailScreen() {
                 </span>
                 <span className="flex flex-wrap items-center gap-x-6 gap-y-1">
                   <span className="text-muted-foreground tabular-nums">Investimento <span className="text-foreground">{fmt.brl(c.spend)}</span></span>
-                  <span className="text-muted-foreground tabular-nums">Conversões <span className="text-foreground">{fmt.int(c.conversions)}</span></span>
+                  <span className="text-muted-foreground tabular-nums">{vocab.resultado} <span className="text-foreground">{fmt.int(c.conversions)}</span></span>
                   <Link
                     to={`/performance/campaigns/${c.id}`}
                     className="inline-flex items-center gap-1 rounded-sm text-xs font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"

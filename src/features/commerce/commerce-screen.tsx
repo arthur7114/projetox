@@ -16,6 +16,7 @@ import { CommerceChart } from "@/features/commerce/components/commerce-chart"
 import { CommerceStrip } from "@/features/commerce/components/commerce-strip"
 import { COMMERCE_DIMENSION_LABEL, buildCommerceRows, type CommerceDimension } from "@/features/commerce/build-rows"
 import { ProductsTable } from "@/features/commerce/components/products-table"
+import { StoreFunnel } from "@/features/commerce/components/store-funnel"
 import { PresetControl } from "@/features/performance/components/preset-control"
 import { filterSummary, selectionSummary } from "@/features/performance/control-summary"
 import { fmt } from "@/lib/format"
@@ -29,11 +30,12 @@ import {
   period,
   products,
   store,
+  storeFunnel,
   type Category,
   type CommerceMetric,
   type ProductStatus,
 } from "@/mocks/commerce"
-import { activeCompany } from "@/mocks/companies"
+import { activeCompany, vocab } from "@/mocks/companies"
 
 type PresetId = "visao-geral" | "produtos" | "conversao" | "canais"
 type State = {
@@ -89,7 +91,7 @@ function CommerceNoStore() {
           <p className="text-sm text-muted-foreground">
             {loja
               ? "Receita, pedidos e produtos aparecem ao fim da sincronização. Até lá, a loja não entra nas metas nem nos achados."
-              : `Conecte Shopify ou Nuvemshop para ver receita, pedidos e produtos. As conversões da ${activeCompany.name} estão em Desempenho.`}
+              : `Conecte Shopify ou Nuvemshop para ver receita, pedidos e produtos. ${vocab.feminino ? "As" : "Os"} ${vocab.resultados} da ${activeCompany.name} estão em Desempenho.`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -131,12 +133,15 @@ function CommerceExplorer() {
   ]
   const isEmpty = filtered.length === 0
   const fontes = store.connections.join(" e ")
+  // Funil da loja do recorte (Q38 B): o mesmo agregado do painel, para o Perguntar à IA ler as etapas.
+  const funil = useMemo(() => storeFunnel(filtered).funnel, [filtered])
   useAskScreenContext("E-commerce", [
     `Dimensão: ${COMMERCE_DIMENSION_LABEL[s.dimension]}`,
     `Loja: ${store.name} (${fontes})`,
     `Métricas: ${s.metrics.map((m) => commerceMetricMeta[m].label).join(", ")}`,
     ...(activeFilters ? [`Filtro: ${filterParts(", ").join(" · ")}`] : []),
     ...(s.preset !== "custom" ? [`Visão: ${PRESETS[s.preset].label}`] : []),
+    ...(isEmpty ? [] : [`Funil da loja: ${fmt.int(funil.sessions)} sessões → ${fmt.int(funil.addToCart)} carrinhos → ${fmt.int(funil.checkout)} finalizações da compra → ${fmt.int(funil.orders)} pedidos`]),
   ])
 
   return (
@@ -256,6 +261,8 @@ function CommerceExplorer() {
             periodLabel={period.label}
             showGoal={activeFilters === 0}
           />
+          {/* Entre a tendência e os itens: onde a conversão do recorte se perde. Some com o filtro vazio, junto com o gráfico. */}
+          <StoreFunnel products={filtered} recorte={filtered.length < products.length} />
           <ProductsTable rows={rows} metrics={s.metrics} totals={totals} dimension={s.dimension} sortBy={s.sortBy} />
         </>
       )}

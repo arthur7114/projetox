@@ -3,7 +3,7 @@ import { DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuLabel, Dropdow
 import { PresetControl } from "@/features/performance/components/preset-control"
 import { filterSummary, selectionSummary } from "@/features/performance/control-summary"
 import { DIMENSION_LABEL, PRESETS, PRESET_IDS, VIZ_LABEL, type Dimension, type ExplorerState, type PresetId, type Viz } from "@/features/performance/explorer-state"
-import { METRICS, PLATFORMS, STATUSES, metricMeta, type CampaignStatus, type MetricKey, type Platform } from "@/mocks/performance"
+import { EXPLORER_METRICS, MEDIA_METRICS, METRICS, PLATFORMS, STATUSES, metricMeta, type CampaignStatus, type MetricKey, type Platform } from "@/mocks/performance"
 
 type Props = {
   state: ExplorerState
@@ -20,6 +20,18 @@ function toggle<T>(list: T[], item: T): T[] {
 // inteira fica no menu e no contexto do Perguntar à IA.
 export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
   const presetLabel = state.preset === "custom" ? "Personalizado" : PRESETS[state.preset].label
+  const metricItem = (m: MetricKey) => (
+    <DropdownMenuCheckboxItem
+      key={m}
+      checked={state.metrics.includes(m)}
+      onCheckedChange={() => {
+        const next = EXPLORER_METRICS.filter((k) => toggle(state.metrics, m).includes(k))
+        if (next.length) onChange({ metrics: next })
+      }}
+    >
+      {metricMeta[m].label}
+    </DropdownMenuCheckboxItem>
+  )
   // Um item por filtro ativo (plataforma · status · achado), para o gatilho dizer "2 ativos" e não a soma de opções.
   const filterParts = [
     ...(state.platforms.length < PLATFORMS.length ? [state.platforms.join(" e ") || "sem plataforma"] : []),
@@ -41,19 +53,11 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
       onBackToPreset={state.preset === "custom" ? () => onPreset(state.basePreset) : undefined}
       backLabel={PRESETS[state.basePreset].label}
     >
-      <Control label="Métricas" value={selectionSummary(state.metrics.map((m) => metricMeta[m].label), METRICS.length)}>
-        {METRICS.map((m) => (
-          <DropdownMenuCheckboxItem
-            key={m}
-            checked={state.metrics.includes(m)}
-            onCheckedChange={() => {
-              const next = METRICS.filter((k) => toggle(state.metrics, m).includes(k))
-              if (next.length) onChange({ metrics: next })
-            }}
-          >
-            {metricMeta[m].label}
-          </DropdownMenuCheckboxItem>
-        ))}
+      {/* Resultado e mídia (Q36 A) no mesmo menu, separados por uma linha; a ordem é a das colunas. */}
+      <Control label="Métricas" value={selectionSummary(state.metrics.map((m) => metricMeta[m].label), EXPLORER_METRICS.length)}>
+        <DropdownMenuGroup>{METRICS.map(metricItem)}</DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>{MEDIA_METRICS.map(metricItem)}</DropdownMenuGroup>
       </Control>
 
       <Control label="Dimensão" value={DIMENSION_LABEL[state.dimension]}>

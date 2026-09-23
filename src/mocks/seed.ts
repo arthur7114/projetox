@@ -1,7 +1,7 @@
 // Seed do Início por empresa (PD-040): Norte e Clínica Aurora. Números e itens são fictícios
 // e seguem os PROVISIONAL DEFAULTS de docs/product/detection-rules.md.
 
-import { effectiveTarget, goalStatus } from "@/lib/goal-status"
+import { effectiveTarget, formatGoalValue, goalStatus } from "@/lib/goal-status"
 import { activeCompany, activeCompanyId, type CompanyId } from "@/mocks/companies"
 import { items as intelligence, type IntelligenceItem, type Severity } from "@/mocks/intelligence"
 import { goals, PERIOD_ELAPSED } from "@/mocks/misc"
@@ -73,9 +73,10 @@ export const period = {
 const SUMMARY_LEADS: Record<CompanyId, Record<string, string>> = {
   norte: {
     ecommerce: "Receita cresce e ROAS está na meta.",
-    marketing: "Investimento acima do ritmo do orçamento e CPL acima da meta, com ROAS na meta.",
-    vendas: "Pedidos e ticket médio crescem, e a conversão está na meta.",
-    demanda: "Leads crescem e a conversão está na meta, mas o CPL segue acima dela.",
+    marketing: "Investimento acima do ritmo do orçamento e CPA acima da meta, com ROAS na meta.",
+    // "a conversão" era a taxa: com a Norte falando conversões (Q35 A), "taxa de conversão" por extenso.
+    vendas: "Pedidos e ticket médio crescem, e a taxa de conversão está na meta.",
+    demanda: "Conversões crescem e a taxa de conversão está na meta, mas o CPA segue acima dela.",
   },
   // Sem loja só existem as visões de mídia (home-data.ts › viewsFor).
   aurora: {
@@ -102,9 +103,8 @@ export const summaryFor = (view: string, needsAction: number, top?: string) => {
 function kpiGoal(id: string): Kpi["goal"] {
   const g = goals.find((x) => x.kpi === id)
   if (!g || g.current === null) return undefined
-  const unit = (v: number) => (g.unit === "brl" ? `R$ ${Math.round(v).toLocaleString("pt-BR")}` : g.unit === "x" ? `${v.toFixed(1).replace(".", ",")}x` : g.unit === "int" ? Math.round(v).toLocaleString("pt-BR") : `${v.toFixed(1).replace(".", ",")}%`)
   return {
-    label: `${g.metric === "Orçamento" ? "orçamento" : "meta"} ${unit(g.target)}`,
+    label: `${g.metric === "Orçamento" ? "orçamento" : "meta"} ${formatGoalValue(g.target, g.unit)}`,
     status: goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter),
   }
 }
@@ -117,15 +117,17 @@ const KPIS: Record<CompanyId, () => Kpi[]> = {
   { id: "cvr", domain: "commerce", label: "Taxa de conversão", value: "2,1%", delta: "+0,1pp", deltaTone: "good", goal: kpiGoal("cvr"), to: "/commerce" },
   { id: "spend", domain: "growth", label: "Investimento", value: "R$ 42.000", delta: "+8%", deltaTone: "neutral", goal: kpiGoal("spend"), to: "/performance" },
   { id: "roas", domain: "growth", label: "ROAS", value: "4,3x", delta: "+6%", deltaTone: "good", goal: kpiGoal("roas"), to: "/performance" },
-  { id: "cpl", domain: "growth", label: "CPL", value: "R$ 50", delta: "−3%", deltaTone: "good", goal: kpiGoal("cpl"), to: "/performance" },
+  // A Norte vende (Q35 A): o custo por resultado é o CPA e o resultado da mídia são conversões. Ids ficam `cpl` e `leads`.
+  { id: "cpl", domain: "growth", label: "CPA", value: "R$ 50", delta: "−3%", deltaTone: "good", goal: kpiGoal("cpl"), to: "/performance" },
   // KPIs das outras visões do Início (PD-029). Coerentes com os agregados: ticket = 180.000 / 1.240;
-  // sessões = pedidos / 2,1%; leads = investimento / CPL; novos clientes = store.newCustomers.
+  // sessões = pedidos / 2,1%; conversões = investimento / CPA; novos clientes = store.newCustomers.
   { id: "aov", domain: "commerce", label: "Ticket médio", value: "R$ 145", delta: "+3%", deltaTone: "good", to: "/commerce" },
   { id: "sessions", domain: "commerce", label: "Sessões", value: "59.000", delta: "+6%", deltaTone: "good", to: "/commerce" },
   { id: "newCustomers", domain: "commerce", label: "% de clientes novos", value: "68%", delta: "+2pp", deltaTone: "good", to: "/commerce" },
-  { id: "leads", domain: "growth", label: "Leads", value: "840", delta: "+11%", deltaTone: "good", to: "/performance" },
-  { id: "ctr", domain: "growth", label: "CTR", value: "1,4%", delta: "0,0pp", deltaTone: "neutral", to: "/performance" },
-  { id: "cpm", domain: "growth", label: "CPM", value: "R$ 32", delta: "+9%", deltaTone: "bad", to: "/performance" },
+  { id: "leads", domain: "growth", label: "Conversões", value: "840", delta: "+11%", deltaTone: "good", to: "/performance" },
+  // CTR e CPM abrem a visão Mídia do Desempenho (Q36 A).
+  { id: "ctr", domain: "growth", label: "CTR", value: "1,4%", delta: "0,0pp", deltaTone: "neutral", to: "/performance?visao=midia" },
+  { id: "cpm", domain: "growth", label: "CPM", value: "R$ 32", delta: "+9%", deltaTone: "bad", to: "/performance?visao=midia" },
   ],
   // Clínica Aurora: sem receita, pedido nem ticket (não tem loja). Leads = 465 · CPL = 18.600 / 465 = R$ 40;
   // sessões do site no GA4 = 14.100 → taxa de conversão 465 / 14.100 = 3,3%. Os Δ fecham com Desempenho
@@ -134,8 +136,8 @@ const KPIS: Record<CompanyId, () => Kpi[]> = {
     { id: "spend", domain: "growth", label: "Investimento", value: "R$ 18.600", delta: "+5%", deltaTone: "neutral", goal: kpiGoal("spend"), to: "/performance" },
     { id: "leads", domain: "growth", label: "Leads", value: "465", delta: "−8%", deltaTone: "bad", goal: kpiGoal("leads"), to: "/performance" },
     { id: "cpl", domain: "growth", label: "CPL", value: "R$ 40", delta: "+14%", deltaTone: "bad", goal: kpiGoal("cpl"), to: "/performance" },
-    { id: "ctr", domain: "growth", label: "CTR", value: "1,6%", delta: "−0,2pp", deltaTone: "bad", to: "/performance" },
-    { id: "cpm", domain: "growth", label: "CPM", value: "R$ 24", delta: "+3%", deltaTone: "bad", to: "/performance" },
+    { id: "ctr", domain: "growth", label: "CTR", value: "1,6%", delta: "−0,2pp", deltaTone: "bad", to: "/performance?visao=midia" },
+    { id: "cpm", domain: "growth", label: "CPM", value: "R$ 24", delta: "+3%", deltaTone: "bad", to: "/performance?visao=midia" },
     { id: "sessions", domain: "growth", label: "Sessões do site", value: "14.100", delta: "−3%", deltaTone: "bad", to: "/performance" },
     { id: "cvr", domain: "growth", label: "Taxa de conversão", value: "3,3%", delta: "−0,2pp", deltaTone: "bad", goal: kpiGoal("cvr"), to: "/performance" },
   ],
@@ -188,7 +190,7 @@ const CHANGES: Record<CompanyId, ChangeItem[]> = {
   norte: [
   // A conta está 47% acima do orçamento (c4 · B1): a recomendação de c1 move verba, não aumenta o total.
   { id: "c1", sources: ["shopify", "google"], dado: "Receita +12%", interpretacao: "Busca | Marca e Genérico concentrou a maior parte do crescimento.", recomendacao: "Avaliar mover para a Busca | Marca e Genérico parte da verba da Meta Ads, sem aumentar o total." },
-  { id: "c2", sources: ["meta"], dado: "CPL +21% na Prospecção | Coleção Primavera", interpretacao: "O CPM subiu 18% com o CTR estável, e o clique ficou mais caro.", hipotese: "O público Lookalike 1% pode ter saturado (frequência 3,8) e encarecido o CPM." },
+  { id: "c2", sources: ["meta"], dado: "CPA +21% na Prospecção | Coleção Primavera", interpretacao: "O CPM subiu 18% com o CTR estável, e o clique ficou mais caro.", hipotese: "O público Lookalike 1% pode ter saturado (frequência 3,8) e encarecido o CPM." },
   { id: "c3", sources: ["ga4", "shopify"], dado: "Sessões do e-commerce +6%, taxa de conversão +0,1pp", interpretacao: "Com mais sessões e conversão um pouco maior, os pedidos subiram 9%, e o ticket médio subiu 3%." },
   { id: "c4", sources: ["meta", "google"], dado: "Investimento projetado em R$ 66.300 para um orçamento de R$ 45.000", interpretacao: "A Meta Ads já gastou R$ 24.000 de R$ 9.000 previstos. O Google Ads está em 79% do próprio ritmo, com ROAS 5,1x.", recomendacao: "Rever o orçamento do mês ou o orçamento diário da Meta Ads antes de mexer no Google Ads." },
   ],
@@ -217,7 +219,7 @@ const norteTrend = (): { goal: number; points: TrendPoint[] } => {
     return { day: `${i + 1} set`, revenue: rev, spend }
   })
   const spendScale = 42_000 / raw[raw.length - 1].spend
-  // Leads acumulados = investimento acumulado / CPL da company (R$ 50): fecha em 840.
+  // Conversões acumuladas (série `leads`) = investimento acumulado / CPA da empresa (R$ 50): fecham em 840.
   // Pedidos acumulados = receita acumulada / ticket médio (R$ 145): fecha em 1.240.
   const points = raw.map((p) => ({ day: p.day, revenue: Math.round(p.revenue), spend: Math.round(p.spend * spendScale), leads: Math.round((p.spend * spendScale) / 50), orders: Math.round(p.revenue / (180_000 / 1_240)) }))
   return { goal: 200_000, points }

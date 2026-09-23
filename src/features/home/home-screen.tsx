@@ -2,9 +2,12 @@ import { useEffect } from "react"
 import { useSearchParams } from "react-router"
 
 import { useConnections } from "@/app/use-connections"
+import { useGoals } from "@/app/use-goals"
 import { useTriage } from "@/app/use-triage"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { HomeDashboard } from "@/features/home/components/home-dashboard"
+import { goalTargetLabel } from "@/lib/kpi-goal"
+import { formatProjected, goalProjection } from "@/lib/projection"
 import { KPI_SOURCES, gapTitle, missingSources } from "@/lib/sources"
 import { DEFAULT_VIEW, VIEWS, isHomeViewId, type HomeData, type HomeViewId } from "@/features/home/home-data"
 import { changes, kpis, period, summaryFor, toAttentionItem, toOpportunity, trend } from "@/mocks/seed"
@@ -27,6 +30,7 @@ function lembrada(): HomeViewId {
 export function HomeScreen() {
   const { openItems, decidedItems, followUpOf, decisionOf } = useTriage()
   const { connections } = useConnections()
+  const { goals } = useGoals()
   const [params, setParams] = useSearchParams()
   const fromUrl = params.get("visao")
   const viewId: HomeViewId = isHomeViewId(fromUrl) ? fromUrl : lembrada()
@@ -65,7 +69,12 @@ export function HomeScreen() {
     .map(toOpportunity)
 
   const visiveis = [view.hero.kpi, view.hero.secondary, ...view.cards].map((id) => kpis.find((k) => k.id === id)).filter((k) => k !== undefined)
-  const kpiContext = visiveis.map((k) => `${k.label} ${k.value} (${k.delta}${k.goal ? `, ${k.goal.label}` : ""})`)
+  // A meta viva de Metas (a mesma dos cartões) e, nas cumulativas, a projeção do mês que o cartão mostra (Q42 B).
+  const kpiContext = visiveis.map((k) => {
+    const g = goals.find((x) => x.kpi === k.id && x.current !== null)
+    const p = g ? goalProjection(g) : null
+    return `${k.label} ${k.value} (${k.delta}${g ? `, ${goalTargetLabel(g)}` : ""}${p && g ? `, projeção ${formatProjected(p.value, g.unit)}` : ""})`
+  })
   useAskScreenContext("Visão geral", [`Visão: ${view.label}`, ...kpiContext, ...attention.items.map((i) => `Precisa de ação: ${i.title} (${i.entity})`)])
 
   const decided = decidedItems.map((i) => ({ id: i.id, title: i.title, entity: i.entity.name, followUp: followUpOf(i.id), to: `/intelligence/${i.id}`, criterion: decisionOf(i.id)?.criterion }))
