@@ -18,13 +18,14 @@ const data = <K extends keyof CopilotDataParts>(name: K, value: CopilotDataParts
 const stamp = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
 
 /** Onde a pessoa confere a resposta com os próprios olhos: a entidade, ou a tela do escopo. */
-export function whereToCheck(ctx: AskScreenContext): string {
+export function whereToCheck(ctx: AskScreenContext): { to: string; label: string } {
   const e = ctx.entity
-  if (e?.kind === "campaign") return `/performance/campaigns/${e.id}`
-  if (e?.kind === "product") return `/commerce/products/${e.id}`
-  if (e?.kind === "insight") return `/intelligence/${e.id}`
-  const byScope: Record<string, string> = { Desempenho: "/performance", "E-commerce": "/commerce", Achados: "/intelligence", Metas: "/goals", Integrações: "/integrations", Relatórios: "/reports", "Marketing OS": "/agents" }
-  return byScope[ctx.scope] ?? "/"
+  if (e?.kind === "campaign") return { to: `/performance/campaigns/${e.id}`, label: "Conferir na campanha" }
+  if (e?.kind === "product") return { to: `/commerce/products/${e.id}`, label: "Conferir no produto" }
+  if (e?.kind === "insight") return { to: `/intelligence/${e.id}`, label: "Conferir no achado" }
+  const byScope: Record<string, [string, string]> = { Desempenho: ["/performance", "Desempenho"], "E-commerce": ["/commerce", "E-commerce"], Achados: ["/intelligence", "Achados"], Metas: ["/goals", "Metas"], Integrações: ["/integrations", "Integrações"], Relatórios: ["/reports", "Relatórios"], "Marketing OS": ["/agents", "Marketing OS"] }
+  const [to, onde] = byScope[ctx.scope] ?? ["/", "Início"]
+  return { to, label: `Conferir em ${onde}` }
 }
 
 function toolCall(name: CopilotToolId, title: string, input: Record<string, unknown>, output: Record<string, unknown>): Step[] {
@@ -54,7 +55,7 @@ export function respondCopilot(messages: CopilotUIMessage[], env: CopilotEnv): S
     { chunk: { type: "start-step" }, delay: 0 },
     // "Preparando análise…" é a espera antes da resposta: a tela mostra o status enquanto ela não chega.
     data("answer", answer, 420),
-    { chunk: { type: "source-url", sourceId: uid("s"), url: whereToCheck(ctx), title: answer.sources }, delay: 0 },
+    { chunk: { type: "source-url", sourceId: uid("s"), url: whereToCheck(ctx).to, title: whereToCheck(ctx).label }, delay: 0 },
     data("suggestions", { items: suggestionsFor(ctx).filter((s) => s.toLowerCase() !== asked).slice(0, 3) }),
     { chunk: { type: "finish-step" }, delay: 0 },
     { chunk: { type: "finish", finishReason: "stop" }, delay: 0 },

@@ -1,4 +1,4 @@
-import { Plug, Store } from "lucide-react"
+import { Plug } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link, NavLink } from "react-router"
 
@@ -6,16 +6,20 @@ import { useConnections } from "@/app/use-connections"
 
 import { ExplorerControl, ExplorerSubNav, ExplorerSubNavPending, ExplorerToolbarShell } from "@/components/domain/explorer-controls"
 import { PeriodGap } from "@/components/domain/period-gap"
-import { useComparison } from "@/components/shell/use-comparison"
 import { SourceGap } from "@/components/domain/source-gap"
 import { SUBNAV_ACTIVE } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { CommerceChart } from "@/features/commerce/components/commerce-chart"
 import { CommerceStrip } from "@/features/commerce/components/commerce-strip"
 import { COMMERCE_DIMENSION_LABEL, buildCommerceRows, type CommerceDimension } from "@/features/commerce/build-rows"
 import { ProductsTable } from "@/features/commerce/components/products-table"
+import { StoreFunnel } from "@/features/commerce/components/store-funnel"
+import { PresetControl } from "@/features/performance/components/preset-control"
+import { filterSummary, selectionSummary } from "@/features/performance/control-summary"
+import { fmt } from "@/lib/format"
 import {
   CATEGORIES,
   COMMERCE_METRICS,
@@ -26,12 +30,12 @@ import {
   period,
   products,
   store,
+  storeFunnel,
   type Category,
   type CommerceMetric,
   type ProductStatus,
 } from "@/mocks/commerce"
-import { activeCompany } from "@/mocks/companies"
-import { companyContext } from "@/mocks/misc"
+import { activeCompany, vocab } from "@/mocks/companies"
 
 type PresetId = "visao-geral" | "produtos" | "conversao" | "canais"
 type State = {
@@ -61,7 +65,7 @@ const apply = (id: PresetId, s?: State): State => ({
 })
 const toggle = <T,>(l: T[], v: T) => (l.includes(v) ? l.filter((x) => x !== v) : [...l, v])
 
-// 03 Commerce (screen-contracts.md › 03 · PD-006 · PD-009 · PD-017 · PD-040). Empresa sem loja não tem o
+// 03 E-commerce (screen-contracts.md › 03 · PD-006 · PD-009 · PD-017 · PD-040). Empresa sem loja não tem o
 // que explorar: a tela diz isso e aponta para onde a conversão dela está (Desempenho), em vez de montar
 // um explorador de zeros.
 export function CommerceScreen() {
@@ -72,27 +76,22 @@ function CommerceNoStore() {
   const { connections } = useConnections()
   // Conectar uma loja numa empresa que não tinha é a primeira sincronização, não dado pronto (Q33 A).
   const loja = connections.find((c) => c.domain === "E-commerce" && (c.status === "Sincronizando" || c.status === "Ativa"))
-  useAskScreenContext("E-commerce", [loja ? `Loja: ${loja.name} conectada · primeira sincronização` : "Loja: nenhuma conectada"])
+  useAskScreenContext("E-commerce", [loja ? `Loja: ${loja.name} sincronizando` : "Loja: nenhuma conectada"])
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <header className="flex flex-col gap-1">
+      <header>
         <h1 className="font-heading text-3xl font-semibold tracking-tight">E-commerce</h1>
-        <p className="text-sm text-muted-foreground">
-          {activeCompany.name} · {loja ? `${loja.name} em primeira sincronização` : "nenhuma loja conectada"}
-        </p>
       </header>
-      <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-brand-slate bg-card/60 px-5 py-6" role="status">
-        <span className="inline-flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-          <Store aria-hidden className="size-4" />
-        </span>
-        <div className="flex max-w-prose flex-col gap-1">
-          <h2 className="text-base font-semibold tracking-tight">
-            {loja ? `${loja.name} conectada: primeira sincronização em andamento` : `Nenhuma loja conectada na ${activeCompany.name}`}
+      {/* Estado vazio é texto no canvas: sem ícone em quadrado nem tracejado, que é só para lacuna de dado (PD-046). */}
+      <section aria-labelledby="sem-loja" className="flex max-w-prose flex-col items-start gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id="sem-loja" className="text-base font-semibold tracking-tight">
+            {loja ? `${loja.name} sincronizando` : `Nenhuma loja conectada na ${activeCompany.name}`}
           </h2>
           <p className="text-sm text-muted-foreground">
             {loja
-              ? "Receita, pedidos e produtos aparecem aqui quando a sincronização terminar. Até lá, nada da loja entra nas metas nem nos achados."
-              : `E-commerce lê receita, pedidos e produtos de Shopify ou Nuvemshop. A ${activeCompany.name} trabalha com ${companyContext.model.charAt(0).toLowerCase()}${companyContext.model.slice(1)}: o que ela converte está em Desempenho, pela campanha e pela página de destino.`}
+              ? "Receita, pedidos e produtos aparecem ao fim da sincronização. Até lá, a loja não entra nas metas nem nos achados."
+              : `Conecte Shopify ou Nuvemshop para ver receita, pedidos e produtos. ${vocab.feminino ? "As" : "Os"} ${vocab.resultados} da ${activeCompany.name} estão em Desempenho.`}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -106,7 +105,7 @@ function CommerceNoStore() {
             </Button>
           )}
         </div>
-      </div>
+      </section>
     </div>
   )
 }
@@ -114,7 +113,6 @@ function CommerceNoStore() {
 // Mesma mecânica do Explorer de Performance, com métricas de loja. Controles, faixa de KPI, chart e
 // tabela vêm dos componentes compartilhados — as duas telas ensinam a mesma gramática.
 function CommerceExplorer() {
-  const { comparando, label: comparisonLabel } = useComparison()
   const [s, setS] = useState<State>(() => apply("visao-geral"))
   const change = (patch: Partial<State>) =>
     setS((cur) => {
@@ -128,17 +126,22 @@ function CommerceExplorer() {
   const deltas = useMemo(() => commerceDeltasFromSeries(days), [days])
   const rows = useMemo(() => buildCommerceRows(filtered, s.dimension), [filtered, s.dimension])
   const activeFilters = CATEGORIES.length - s.categories.length + (STATUSES.length - s.statuses.length)
-  const filterParts = [
-    ...(s.categories.length < CATEGORIES.length ? [s.categories.join(" · ") || "sem categoria"] : []),
-    ...(s.statuses.length < STATUSES.length ? [s.statuses.join(" · ") || "sem status"] : []),
+  // Um item por filtro ativo (categoria · status). No gatilho, "e"; no contexto do Perguntar à IA, vírgula.
+  const filterParts = (sep: string) => [
+    ...(s.categories.length < CATEGORIES.length ? [s.categories.join(sep) || "sem categoria"] : []),
+    ...(s.statuses.length < STATUSES.length ? [s.statuses.join(sep) || "sem status"] : []),
   ]
   const isEmpty = filtered.length === 0
+  const fontes = store.connections.join(" e ")
+  // Funil da loja do recorte (Q38 B): o mesmo agregado do painel, para o Perguntar à IA ler as etapas.
+  const funil = useMemo(() => storeFunnel(filtered).funnel, [filtered])
   useAskScreenContext("E-commerce", [
     `Dimensão: ${COMMERCE_DIMENSION_LABEL[s.dimension]}`,
-    `Loja: ${store.name} · ${store.connections.join(" · ")}`,
-    `Métricas: ${s.metrics.map((m) => commerceMetricMeta[m].label).join(" · ")}`,
-    ...(activeFilters ? [`Filtro: ${filterParts.join(" · ")}`] : []),
+    `Loja: ${store.name} (${fontes})`,
+    `Métricas: ${s.metrics.map((m) => commerceMetricMeta[m].label).join(", ")}`,
+    ...(activeFilters ? [`Filtro: ${filterParts(", ").join(" · ")}`] : []),
     ...(s.preset !== "custom" ? [`Visão: ${PRESETS[s.preset].label}`] : []),
+    ...(isEmpty ? [] : [`Funil da loja: ${fmt.int(funil.sessions)} sessões → ${fmt.int(funil.addToCart)} carrinhos → ${fmt.int(funil.checkout)} finalizações da compra → ${fmt.int(funil.orders)} pedidos`]),
   ])
 
   return (
@@ -148,7 +151,7 @@ function CommerceExplorer() {
           <div className="flex flex-col gap-1">
             <h1 className="font-heading text-3xl font-semibold tracking-tight">E-commerce</h1>
             <p className="text-sm text-muted-foreground">
-              {store.name} · {store.connections.join(" · ")} · dados até {period.dataUntil}
+              {fontes} · dados até {period.dataUntil}
             </p>
           </div>
           <ExplorerSubNav label="E-commerce">
@@ -158,11 +161,11 @@ function CommerceExplorer() {
             <ExplorerSubNavPending>Produtos</ExplorerSubNavPending>
           </ExplorerSubNav>
         </div>
-        <PeriodGap />
+        <PeriodGap comparison />
         <SourceGap sources={["shopify", "ga4"]} />
         <ExplorerToolbarShell
           presetControl={
-            <ExplorerControl label="Visão" value={s.preset === "custom" ? "Personalizado" : PRESETS[s.preset].label}>
+            <PresetControl value={s.preset === "custom" ? "Personalizado" : PRESETS[s.preset].label}>
               <DropdownMenuRadioGroup value={s.preset} onValueChange={(v) => setS((cur) => apply(v as PresetId, cur))}>
                 {(Object.keys(PRESETS) as PresetId[]).map((id) => (
                   <DropdownMenuRadioItem key={id} value={id} closeOnClick>
@@ -170,12 +173,12 @@ function CommerceExplorer() {
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
-            </ExplorerControl>
+            </PresetControl>
           }
           onBackToPreset={s.preset === "custom" ? () => setS((cur) => apply(cur.base, cur)) : undefined}
           backLabel={PRESETS[s.base].label}
         >
-          <ExplorerControl label="Métricas" value={s.metrics.map((m) => commerceMetricMeta[m].label).join(" · ")}>
+          <ExplorerControl label="Métricas" value={selectionSummary(s.metrics.map((m) => commerceMetricMeta[m].label), COMMERCE_METRICS.length)}>
             {COMMERCE_METRICS.map((m) => (
               <DropdownMenuCheckboxItem
                 key={m}
@@ -198,7 +201,7 @@ function CommerceExplorer() {
               ))}
             </DropdownMenuRadioGroup>
           </ExplorerControl>
-          <ExplorerControl label="Filtros" value={activeFilters ? filterParts.join(" · ") : "Todos"}>
+          <ExplorerControl label="Filtros" value={filterSummary(filterParts(" e "))}>
             <DropdownMenuGroup>
               <DropdownMenuLabel>Categoria</DropdownMenuLabel>
               {CATEGORIES.map((c) => (
@@ -226,23 +229,29 @@ function CommerceExplorer() {
         </ExplorerToolbarShell>
       </header>
 
-      <CommerceStrip metrics={s.metrics} totals={totals} deltas={deltas} filtered={activeFilters > 0} />
+      <div className="flex flex-col gap-3">
+        <CommerceStrip metrics={s.metrics} totals={totals} deltas={deltas} filtered={activeFilters > 0} />
+        {/* Números da loja inteira, que não reagem a filtro: nota da faixa, com o nome da loja. Recorrentes
+            (100 − novos) saiu: repetia o mesmo número. */}
+        {!isEmpty && (
+          <p className="text-xs text-muted-foreground">
+            {store.name}: {Math.round(store.newCustomers * 100)}% de clientes novos e {fmt.pct(store.refundRate)} de devolução.
+          </p>
+        )}
+      </div>
 
       {isEmpty ? (
-        <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-brand-slate bg-card/60 px-5 py-6">
-          <p className="text-sm font-medium">Nenhum produto com os filtros atuais.</p>
-          <p className="text-sm text-muted-foreground">Os filtros de categoria ou status excluíram todos os produtos do período.</p>
-          <Button variant="outline" size="sm" onClick={() => setS((cur) => apply(cur.base, cur))}>
-            Limpar filtros
-          </Button>
-        </div>
+        // Vazio de filtro não é lacuna de dado: cartão comum, sem tracejado (PD-046).
+        <Card>
+          <CardContent className="flex flex-col items-start gap-3">
+            <p className="text-sm font-medium">Nenhum produto com os filtros atuais.</p>
+            <Button variant="outline" size="sm" onClick={() => setS((cur) => apply(cur.base, cur))}>
+              Limpar filtros
+            </Button>
+          </CardContent>
+        </Card>
       ) : (
         <>
-          {/* Contexto da loja que não reage a filtro: fica fora da faixa e diz isso. */}
-          <p className="text-xs text-muted-foreground">
-            Do e-commerce todo: novos {Math.round(store.newCustomers * 100)}% / recorrentes {100 - Math.round(store.newCustomers * 100)}% · devoluções{" "}
-            {store.refundRate.toFixed(1).replace(".", ",")}%
-          </p>
           <CommerceChart
             days={days}
             metric={s.chartMetric}
@@ -252,12 +261,11 @@ function CommerceExplorer() {
             periodLabel={period.label}
             showGoal={activeFilters === 0}
           />
+          {/* Entre a tendência e os itens: onde a conversão do recorte se perde. Some com o filtro vazio, junto com o gráfico. */}
+          <StoreFunnel products={filtered} recorte={filtered.length < products.length} />
           <ProductsTable rows={rows} metrics={s.metrics} totals={totals} dimension={s.dimension} sortBy={s.sortBy} />
         </>
       )}
-      <p className="text-xs text-muted-foreground">
-        {comparando ? `${comparisonLabel} · ` : ""}fonte: {store.connections.join(" · ")}
-      </p>
     </div>
   )
 }

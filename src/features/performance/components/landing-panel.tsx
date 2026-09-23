@@ -21,7 +21,7 @@ export function LandingPanel({ campaign }: { campaign: Campaign }) {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/40 px-4 py-3" data-state="tracking-insufficient">
             <div className="flex flex-col gap-0.5">
               <span className="text-sm font-medium">Rastreamento insuficiente</span>
-              <span className="text-sm text-muted-foreground">Sem UTM, o GA4 não separa as sessões desta campanha: o funil da página fica indisponível.</span>
+              <span className="text-sm text-muted-foreground">Sem UTM, o GA4 não separa as sessões desta campanha e o funil fica indisponível.</span>
             </div>
             <Button variant="outline" size="sm" nativeButton={false} render={<Link to={`/agents/tracking?campaign=${campaign.id}`} />}>
               Melhorar rastreamento
@@ -29,14 +29,14 @@ export function LandingPanel({ campaign }: { campaign: Campaign }) {
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
-            {campaign.landing ? `Sem funil de ${campaign.landing} no período.` : "A campanha leva à página inicial, que recebe todo o tráfego do site: o funil dela não é desta campanha."}
+            {campaign.landing ? `Sem funil de ${campaign.landing} no período.` : "A campanha leva à página inicial, que mistura todo o tráfego do site. Não há funil próprio."}
           </p>
         )}
       </Panel>
     )
 
   const { steps, weakest } = pageFunnelDiagnosis(f)
-  const meta = weakest ? `cada etapa sobre a anterior · destaque: ${weakest.label} ${fmt.delta(weakest.vsPrev ?? 0)} vs período anterior` : "cada etapa sobre a anterior · nenhuma queda ≥ 20% vs período anterior"
+  const meta = weakest ? `Taxa sobre a etapa anterior · maior queda: ${weakest.label} ${fmt.delta(weakest.vsPrev ?? 0)}` : "Taxa sobre a etapa anterior · nenhuma etapa caiu 20% ou mais"
   const sessoes = f.prev ? (100 * f.sessions) / f.prev.sessions - 100 : null
   return (
     <Panel title={<>Página de destino · <span className="font-mono text-[13px]">{campaign.landing}</span> (GA4)</>} titleId="landing-page" meta={meta}>
@@ -58,8 +58,8 @@ export function LandingPanel({ campaign }: { campaign: Campaign }) {
         </ol>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            {f.device ? `Envio do formulário no celular ${fmt.delta(f.device.mobile)} · no computador ${fmt.delta(f.device.desktop)} vs anterior. ` : ""}
-            Sessões da campanha pela UTM. Não é atribuição.
+            {f.device ? `Envio do formulário no celular ${fmt.delta(f.device.mobile)} e no computador ${fmt.delta(f.device.desktop)} vs anterior. ` : ""}
+            Sessões da campanha pela UTM.
           </p>
           <Button variant="outline" size="sm" nativeButton={false} render={<Link to={`/agents/landing?campaign=${campaign.id}`} />}>
             Analisar a página

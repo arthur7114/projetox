@@ -50,6 +50,14 @@ export function goalStatusLabel(status: GoalStatus, higherIsBetter: boolean, cum
 
 export type GoalUnitKind = "brl" | "x" | "pct" | "int"
 
+/** Valor na unidade da meta ("R$ 45.000" · "4,0x" · "2,0%" · "720"), o mesmo formato de Metas e do Início. */
+export function formatGoalValue(value: number, unit: GoalUnitKind): string {
+  if (unit === "brl") return `R$ ${Math.round(value).toLocaleString("pt-BR")}`
+  if (unit === "x") return `${value.toFixed(1).replace(".", ",")}x`
+  if (unit === "int") return Math.round(value).toLocaleString("pt-BR")
+  return `${value.toFixed(1).replace(".", ",")}%`
+}
+
 /**
  * Distância ao alvo com sinal e unidade ("+R$ 5" · "−R$ 20.000" · "+0,3x" · "+0,1pp"). Substitui o
  * "%" do anel e da barra: 90% significava coisas opostas em custo (alvo/atual) e em resultado
@@ -59,7 +67,7 @@ export function formatGoalDistance(value: number, target: number, unit: GoalUnit
   const d = value - target
   const sign = d > 0 ? "+" : d < 0 ? "−" : "="
   const abs = Math.abs(d)
-  if (d === 0) return unit === "brl" ? "= meta" : "= meta"
+  if (d === 0) return "na meta"
   if (unit === "brl") return `${sign}R$ ${Math.round(abs).toLocaleString("pt-BR")}`
   if (unit === "x") return `${sign}${abs.toFixed(1).replace(".", ",")}x`
   if (unit === "int") return `${sign}${Math.round(abs).toLocaleString("pt-BR")}`

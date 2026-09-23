@@ -1,13 +1,14 @@
 import { Coins } from "lucide-react"
+import { Link } from "react-router"
 
 import { useAgents } from "@/app/use-agents"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { findAgent } from "@/mocks/agents"
-import { activeCompany } from "@/mocks/companies"
+import { PLANO } from "@/mocks/team"
 import { cn } from "@/lib/utils"
 
-/** Saldo de créditos de IA (PRD § 22): franquia do plano, consumo por agente e histórico. Valores em hipótese. */
+/** Saldo de créditos de IA do plano da conta (PRD § 22 · PD-053 · PD-057): franquia, consumo por agente e saldo baixo. */
 export function CreditsPill() {
   const { credits } = useAgents()
   const low = credits.balance < credits.franchise * 0.2
@@ -33,13 +34,11 @@ export function CreditsPill() {
             <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
               <div className="h-full rounded-full bg-primary" style={{ width: `${(100 * credits.balance) / credits.franchise}%` }} />
             </div>
-            <span className="text-xs text-muted-foreground">
-              Plano {activeCompany.plan} · franquia e consumo por agente são hipóteses do PRD, ainda em definição.
-            </span>
+            <span className="text-xs text-muted-foreground">Plano {PLANO.nome}, com as duas empresas.</span>
             {low && <span className="text-xs text-amber-800">Saldo baixo: as próximas entregas podem não caber no mês.</span>}
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Consumo no mês</span>
+            <span className="text-xs font-medium text-muted-foreground">Consumo no mês</span>
             <ul className="flex flex-col gap-0.5">
               {byAgent.map(([name, n]) => (
                 <li key={name} className="flex justify-between gap-3 text-[13px]">
@@ -49,6 +48,9 @@ export function CreditsPill() {
               ))}
             </ul>
           </div>
+          <Link to="/settings?secao=billing" className="self-start rounded-sm text-xs font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            Solicitar créditos adicionais
+          </Link>
         </div>
       </PopoverContent>
     </Popover>

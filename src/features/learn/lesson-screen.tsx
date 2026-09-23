@@ -16,6 +16,7 @@ import { CertificateDialog } from "./components/certificate-dialog"
 import { CourseProgress } from "./components/course-progress"
 import { LessonList } from "./components/lesson-list"
 import { LessonPlayer } from "./components/lesson-player"
+import { MaterialMeta } from "./components/material-meta"
 import { courseHref, downloadPlaybook, downloadText, lessonHref, slug, useCourseState } from "./learn-lib"
 import { useClearLastChange } from "./use-clear-last-change"
 
@@ -63,7 +64,7 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
         : { title: "Última aula da formação", action: null }
 
   const slides = () => {
-    downloadText(`slides-${slug(x.title)}.md`, [`# ${x.title}`, "", `${c.title} · aula ${pos.number} de ${pos.total}`, "", x.summary, "", "Os slides em PDF entram com o backend."])
+    downloadText(`slides-${slug(x.title)}.md`, [`# ${x.title}`, "", `${c.title} · aula ${pos.number} de ${pos.total}`, "", x.summary])
   }
 
   return (
@@ -85,16 +86,17 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
       <div className="@container">
         <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-12">
           <div className="flex min-w-0 flex-col gap-4 @4xl:col-span-8">
-            <LessonPlayer course={c} lesson={x} number={pos.number} moduleLabel={`Módulo ${pos.moduleIndex + 1} · ${pos.module.title}`} endTitle={end.title} endAction={end.action} onEnded={() => complete(c.id, x.id)} />
+            <LessonPlayer course={c} lesson={x} number={pos.number} endTitle={end.title} endAction={end.action} onEnded={() => complete(c.id, x.id)} />
 
+            {/* A posição vem sob o título, curta: breadcrumb e lista ao lado já dizem formação e módulo. */}
             <header className="flex flex-col gap-1">
-              <p className="text-xs text-muted-foreground">
-                Aula {pos.number} de {pos.total} · Módulo {pos.moduleIndex + 1} · {pos.module.title} · {fmtClock(x.seconds)}
-              </p>
               <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">{x.title}</h1>
+              <p className="text-sm text-muted-foreground">
+                Aula {pos.number} de {pos.total} · {fmtClock(x.seconds)}
+              </p>
             </header>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex flex-wrap items-center gap-2">
               {done ? (
                 <span className="inline-flex h-7 items-center gap-1.5 text-sm font-medium text-emerald-700">
                   <Check aria-hidden className="size-4" />
@@ -124,9 +126,8 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
                   </Button>
                 )}
               </span>
+              <StatusNote message={lastChange} />
             </div>
-
-            <StatusNote inline message={lastChange} />
 
             <Tabs defaultValue="sobre">
               <TabsList>
@@ -136,16 +137,14 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
               </TabsList>
               <TabsContent value="sobre" className="flex flex-col gap-3 pt-4 text-sm">
                 <p className="max-w-[70ch]">{x.summary}</p>
-                <p className="text-muted-foreground">
-                  Com {c.instructor} · {c.category} · {c.level}
-                </p>
+                <p className="text-muted-foreground">Com {c.instructor}</p>
               </TabsContent>
               <TabsContent value="materiais" className="pt-4">
                 <ul className="divide-y divide-border/70 text-sm">
                   <li className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
                     <span className="flex min-w-0 flex-col">
                       <span className="font-medium">Slides da aula</span>
-                      <span className="text-xs text-muted-foreground">PDF · aula {pos.number}</span>
+                      <span className="text-xs text-muted-foreground">Texto · aula {pos.number}</span>
                     </span>
                     <Button variant="outline" size="xs" onClick={slides} aria-label={`Baixar slides de ${x.title}`}>
                       <Download data-icon="inline-start" />
@@ -156,9 +155,7 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
                     <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
                       <span className="flex min-w-0 flex-col">
                         <span className="font-medium">{a.title}</span>
-                        <span className="text-xs text-muted-foreground">
-                          Playbook · {a.category} · {a.format}
-                        </span>
+                        <MaterialMeta id={a.id} format={a.format} />
                       </span>
                       <span className="flex items-center gap-1">
                         <Button variant="outline" size="xs" onClick={() => { downloadPlaybook(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>
@@ -186,7 +183,7 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
                   <label htmlFor="nota" className="text-sm text-muted-foreground">
                     Suas anotações desta aula. Só você vê.
                   </label>
-                  <Textarea id="nota" value={draft} onChange={(e) => setDraft(e.target.value)} rows={4} placeholder="Ex.: testar orçamento na campanha na conta de inverno" />
+                  <Textarea id="nota" value={draft} onChange={(e) => setDraft(e.target.value)} rows={4} placeholder="Ex.: testar orçamento maior na campanha de inverno" />
                   <div className="flex items-center gap-3">
                     <Button type="submit" size="sm" disabled={!noteDirty}>
                       Salvar anotação
@@ -208,7 +205,7 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
               className="@4xl:sticky @4xl:top-4"
             >
               <div className="flex flex-col gap-4">
-                <CourseProgress done={s.done} total={s.total} label={c.title} className="w-full" barClassName="w-full" />
+                {s.done > 0 && <CourseProgress done={s.done} total={s.total} label={c.title} className="w-full" barClassName="w-full" />}
                 <LessonList course={c} currentId={x.id} nextId={s.next?.id} compact />
               </div>
             </Panel>

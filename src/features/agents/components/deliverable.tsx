@@ -15,7 +15,7 @@ const TONE: Record<Piece["tone"], string> = {
   cloud: "bg-brand-cloud text-brand-navy",
 }
 
-/** Composição proposta (o protótipo não gera imagem): formato, título, apoio e CTA na proporção real. */
+/** Composição para produzir: formato, título, apoio e chamada, na proporção real da peça. */
 function PieceTile({ p }: { p: Piece }) {
   return (
     <figure className="flex min-w-0 flex-col gap-1.5">
@@ -52,14 +52,14 @@ export function Deliverable({ output, credits, actions }: { output: RunOutput; c
         <div className="flex min-w-0 flex-col">
           <ArtifactTitle className="font-heading text-[15px] font-semibold tracking-tight">{output.title}</ArtifactTitle>
           <ArtifactDescription className="text-xs">
-            Gerado por IA · dado medido, interpretação e hipótese por IA · {credits} créditos
+            Interpretação e hipótese por IA · {credits} créditos
           </ArtifactDescription>
         </div>
         <ArtifactActions className="flex-wrap gap-1.5">
           {actions.onBackToAchado && (
             <Button size="sm" onClick={actions.onBackToAchado}>
               <CornerUpLeft data-icon="inline-start" />
-              Levar ao achado
+              Anexar ao achado
             </Button>
           )}
           <Button size="sm" variant={actions.saved ? "secondary" : "outline"} onClick={actions.onSave} disabled={actions.saved}>
@@ -112,7 +112,7 @@ export function Deliverable({ output, credits, actions }: { output: RunOutput; c
                 <PieceTile key={`${p.format}-${p.headline}`} p={p} />
               ))}
             </div>
-            <p className="text-[11px] text-muted-foreground">Prévia ilustrativa: composição para produzir. O protótipo não gera imagem.</p>
+            <p className="text-[11px] text-muted-foreground">Composições para produzir: título, apoio, chamada e formato.</p>
           </div>
         )}
 
@@ -120,7 +120,7 @@ export function Deliverable({ output, credits, actions }: { output: RunOutput; c
           <div className="grid grid-cols-1 gap-x-6 gap-y-4 @xl:grid-cols-2">
             {output.sections.map((s) => (
               <section key={s.title} className="flex min-w-0 flex-col gap-1.5">
-                <h4 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{s.title}</h4>
+                <h4 className="text-xs font-medium text-muted-foreground">{s.title}</h4>
                 <ul className="flex flex-col gap-1 text-sm leading-snug">
                   {s.items.map((it) => (
                     <li key={it} className="flex gap-2">

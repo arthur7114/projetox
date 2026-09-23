@@ -25,7 +25,7 @@ function Step({ icon, title, last = false, children }: { icon: ReactNode; title:
 }
 
 /**
- * O agente por dentro, no formato do mock do site (PD-046): Entrada → Processo → Saída. Entrada mostra
+ * O agente por dentro, no formato do mock do site (PD-057): Entrada → Processo → Saída. Entrada mostra
  * o que a pessoa informa e, em destaque, o que o agente lê sozinho da empresa. É a estrutura que o PRD
  * pede de cada agente (§ 21): entradas · fontes de contexto · resultado esperado · consumo estimado.
  */
@@ -35,15 +35,14 @@ export function AgentAbout({ agent, headingLevel = 2, compact = false }: { agent
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
-        <span className="text-sm text-muted-foreground">
-          {agent.kind === "copiloto" ? agent.area : KIND_LABEL[agent.kind]}
-        </span>
         <H className={cn("font-heading font-semibold tracking-tight", compact ? "text-xl" : "text-2xl")}>{agent.name}</H>
-        <p className="text-sm text-muted-foreground">{agent.tagline}</p>
-        <p className="text-sm">
-          <span className="text-muted-foreground">Resolve: </span>
-          {agent.fixes}
-        </p>
+        {/* A categoria vai na linha de meta, nunca como eyebrow acima do título (PD-046). */}
+        <span className="text-sm text-muted-foreground">
+          {[...new Set([agent.kind === "copiloto" ? agent.area : KIND_LABEL[agent.kind], agent.category])].join(" · ")}
+        </span>
+        <p className="text-sm">{agent.tagline}</p>
+        {/* O problema que o agente resolve, sob o nome e sem o molde "Resolve:" (PD-039 · nota PD-046). */}
+        <p className="text-sm text-muted-foreground">{agent.fixes}</p>
       </div>
 
       <ol className="flex flex-col" aria-label="Como o agente trabalha">
@@ -77,9 +76,7 @@ export function AgentAbout({ agent, headingLevel = 2, compact = false }: { agent
       </ol>
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span className="tabular-nums">~{agent.credits} créditos por entrega</span>
-        <span aria-hidden>·</span>
-        <span>pergunta de esclarecimento não consome</span>
+        <span className="tabular-nums">~{agent.credits} créditos por entrega; perguntas não consomem</span>
         {locked && (
           <Badge variant="outline" className="gap-1">
             <Lock aria-hidden className="size-3" />

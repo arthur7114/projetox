@@ -3,12 +3,13 @@ import { Check, Circle, Minus, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { GoalStatus } from "@/lib/goal-status"
 
-// Mesmo vocabulário da linha-resumo de Metas ("no alvo · em risco · fora").
+// Nome acessível de reserva; quem mostra o rótulo de Metas ao lado (`goalStatusLabel`) passa `label`
+// ou `decorative`, para o leitor de tela ouvir as mesmas palavras que aparecem na tela.
 const MARK: Record<GoalStatus, { Icon: typeof Check; label: string; className: string }> = {
-  "on-track": { Icon: Check, label: "meta no alvo", className: "size-3.5 text-emerald-600" },
+  "on-track": { Icon: Check, label: "no alvo", className: "size-3.5 text-emerald-600" },
   // amber-600: amber-500 não passa 3:1 sobre papel (WCAG 1.4.11).
-  "at-risk": { Icon: Circle, label: "meta em risco", className: "size-2.5 fill-amber-600 text-amber-600" },
-  below: { Icon: X, label: "meta fora do alvo", className: "size-3.5 text-destructive" },
+  "at-risk": { Icon: Circle, label: "quase no alvo", className: "size-2.5 fill-amber-600 text-amber-600" },
+  below: { Icon: X, label: "abaixo da meta", className: "size-3.5 text-destructive" },
 }
 
 /**
@@ -16,12 +17,18 @@ const MARK: Record<GoalStatus, { Icon: typeof Check; label: string; className: s
  * a forma muda junto com a cor e há nome acessível — status nunca fica só na cor (WCAG 1.4.1).
  * Sem meta definida também é informação: entra como traço, não como ausência silenciosa.
  */
-export function GoalMark({ status, className = "" }: { status?: GoalStatus; className?: string }) {
+export function GoalMark({ status, label: labelProp, decorative = false, className = "" }: { status?: GoalStatus; label?: string; decorative?: boolean; className?: string }) {
   const { Icon, label, className: iconClass } = status
     ? MARK[status]
-    : { Icon: Minus, label: "sem meta definida", className: "size-3 text-muted-foreground" }
+    : { Icon: Minus, label: "sem meta", className: "size-3 text-muted-foreground" }
+  if (decorative)
+    return (
+      <span aria-hidden className={cn("inline-flex items-center justify-center", className)}>
+        <Icon className={iconClass} />
+      </span>
+    )
   return (
-    <span role="img" aria-label={label} className={cn("inline-flex items-center justify-center", className)}>
+    <span role="img" aria-label={labelProp ?? label} className={cn("inline-flex items-center justify-center", className)}>
       <Icon aria-hidden className={iconClass} />
     </span>
   )

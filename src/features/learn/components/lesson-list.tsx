@@ -19,7 +19,8 @@ export function LessonList({ course: c, currentId, nextId, compact }: { course: 
     <ol className="flex flex-col gap-4">
       {c.modules.map((m, mi) => (
         <li key={m.title} className="flex flex-col gap-1">
-          <h3 className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          {/* Título do grupo em caixa de frase: caixa alta fica para cabeçalho de coluna (PD-046 · eyebrow). */}
+          <h3 className="text-xs font-medium text-muted-foreground">
             Módulo {mi + 1} · {m.title}
           </h3>
           <ol className="flex flex-col">

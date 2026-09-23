@@ -46,17 +46,18 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
   )
 
   // "Gerar agora" precisa deixar rastro: antes o botão só reabria a mesma visualização e nada
-  // entrava no histórico (critique 08 · 2026-09-21).
+  // entrava no histórico (critique 08 · 2026-09-21). Devolve a execução: o relatório salvo (sem agenda ·
+  // Q39 A) abre a visualização dela logo depois de gerar.
   const runNow = useCallback(
     (id: string) => {
-      // Hoje é 21 Set (mesma data de Rotinas e do sino); o dado vai até 19 Set.
-      setReports((list) => list.map((r) => (r.id === id ? { ...r, lastRun: "21 Set" } : r)))
-      setRuns((list) => {
-        const r = reports.find((x) => x.id === id)
-        if (!r) return list
-        return [{ id: `run${Date.now()}`, reportId: id, when: "21 Set · agora", format: r.format, by: "manual · Arthur", note: `Gerado com dados até ${period.dataUntil}` }, ...list]
-      })
-      note(`Relatório gerado: ${reports.find((x) => x.id === id)?.name ?? id}`)
+      const r = reports.find((x) => x.id === id)
+      if (!r) return null
+      // Hoje é 21 set (mesma data de Rotinas e do sino); o dado vai até 19 set.
+      const run: ReportRun = { id: `run${Date.now()}`, reportId: id, when: "21 set · agora", format: r.format, by: "Arthur", note: `Gerado com dados até ${period.dataUntil}` }
+      setReports((list) => list.map((x) => (x.id === id ? { ...x, lastRun: "21 set" } : x)))
+      setRuns((list) => [run, ...list])
+      note(`Relatório gerado: ${r.name}`)
+      return run
     },
     [reports, note, setReports, setRuns]
   )

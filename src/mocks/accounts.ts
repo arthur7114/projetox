@@ -4,6 +4,9 @@
 //
 // Só a conta do seed da empresa (`historico`) tem dado. Qualquer outra entra em primeira sincronização e
 // fica nela (Q33 A): o protótipo nunca finge que o histórico chegou.
+//
+// O rótulo leva o id entre parênteses ("Norte Meta (1123)") e é o mesmo de `connections` (misc.ts) e de
+// `detection.account` (intelligence.ts): `hasHistory` compara rótulos.
 
 import type { CompanyId } from "@/mocks/companies"
 
@@ -20,25 +23,25 @@ export type AccountOption = {
 
 export const ACCOUNTS: Record<string, AccountOption[]> = {
   meta: [
-    { label: "Norte Meta · 1123", detail: "conta de anúncios · BRL", empresa: "norte", historico: true },
-    { label: "Norte Outlet · 7781", detail: "conta de anúncios · BRL", empresa: "norte" },
-    { label: "Aurora Meta · 5520", detail: "conta de anúncios · BRL", empresa: "aurora", historico: true },
+    { label: "Norte Meta (1123)", detail: "conta de anúncios · BRL", empresa: "norte", historico: true },
+    { label: "Norte Outlet (7781)", detail: "conta de anúncios · BRL", empresa: "norte" },
+    { label: "Aurora Meta (5520)", detail: "conta de anúncios · BRL", empresa: "aurora", historico: true },
   ],
   google: [
-    { label: "Norte Google · 884-221", detail: "conta de anúncios · BRL", empresa: "norte", historico: true },
-    { label: "Agência Norte · 120-004", detail: "conta de administrador", empresa: "norte", administrador: true },
-    { label: "Aurora Google · 310-775", detail: "conta de anúncios · BRL", empresa: "aurora", historico: true },
+    { label: "Norte Google (884-221)", detail: "conta de anúncios · BRL", empresa: "norte", historico: true },
+    { label: "Agência Norte (120-004)", detail: "conta de administrador", empresa: "norte", administrador: true },
+    { label: "Aurora Google (310-775)", detail: "conta de anúncios · BRL", empresa: "aurora", historico: true },
   ],
   ga4: [
-    { label: "norte.com.br · 3 fluxos", detail: "propriedade GA4", empresa: "norte", historico: true },
-    { label: "blog.norte.com.br · 1 fluxo", detail: "propriedade GA4", empresa: "norte" },
-    { label: "clinicaaurora.com.br · 1 fluxo", detail: "propriedade GA4", empresa: "aurora", historico: true },
+    { label: "norte.com.br (3 fluxos)", detail: "propriedade GA4", empresa: "norte", historico: true },
+    { label: "blog.norte.com.br (1 fluxo)", detail: "propriedade GA4", empresa: "norte" },
+    { label: "clinicaaurora.com.br (1 fluxo)", detail: "propriedade GA4", empresa: "aurora", historico: true },
   ],
   shopify: [
-    { label: "Loja Norte · lojanorte.myshopify.com", detail: "loja Shopify", empresa: "norte", historico: true },
-    { label: "Aurora Clareamento · aurora-clareamento.myshopify.com", detail: "loja Shopify · aberta em Set, sem pedidos", empresa: "aurora" },
+    { label: "Loja Norte (lojanorte.myshopify.com)", detail: "loja Shopify", empresa: "norte", historico: true },
+    { label: "Aurora Clareamento (aurora-clareamento.myshopify.com)", detail: "loja Shopify aberta em setembro, sem pedidos", empresa: "aurora" },
   ],
-  nuvemshop: [{ label: "Norte Outlet · outlet.lojanorte.com.br", detail: "loja Nuvemshop", empresa: "norte" }],
+  nuvemshop: [{ label: "Norte Outlet (outlet.lojanorte.com.br)", detail: "loja Nuvemshop", empresa: "norte" }],
 }
 
 export const accountsOf = (source: string): AccountOption[] => ACCOUNTS[source] ?? []

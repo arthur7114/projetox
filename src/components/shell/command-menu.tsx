@@ -76,9 +76,9 @@ export function CommandMenu() {
       onOpenChange={(v) => {
         setOpen(v)
         if (!v) requestAnimationFrame(() => returnFocus.current?.focus())
-      }} title="Ir para" description="Rotas e ações do produto. Digite para filtrar.">
+      }} title="Ir para" description="Telas e ações. Digite para filtrar.">
       <Command>
-        <CommandInput placeholder="Ir para… ou fazer…" />
+        <CommandInput placeholder="Buscar tela ou ação…" />
         <CommandList>
           <CommandEmpty>Nada com esse nome.</CommandEmpty>
           <CommandGroup heading="Ações">

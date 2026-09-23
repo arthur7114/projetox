@@ -5,11 +5,13 @@ import { BrandWordmark } from "@/components/shell/brand-mark"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { certificateCode, courseSeconds, fmtCourseDuration, type Course } from "@/mocks/learn"
-import { users } from "@/mocks/misc"
+import { currentUser } from "@/mocks/misc"
 
 import { downloadText, slug } from "../learn-lib"
 
-const ALUNO = users[0].name
+// O certificado é de quem concluiu: a pessoa logada (a mesma nas duas empresas · PD-042), não o primeiro
+// usuário da empresa ativa — na Clínica Aurora ele saía no nome da dona da clínica.
+const ALUNO = currentUser.name
 
 /** PRD v2 § 4: certificado — visualizar · baixar · formação e data · compartilhar/validar. */
 export function CertificateDialog({ course: c, completedAt, open, onOpenChange }: { course: Course; completedAt: string; open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -34,8 +36,6 @@ export function CertificateDialog({ course: c, completedAt, open, onOpenChange }
       "",
       `Código de validação: ${code}`,
       `Validar em: ${link}`,
-      "",
-      "O certificado em PDF entra com o backend.",
     ])
 
   return (
@@ -49,7 +49,6 @@ export function CertificateDialog({ course: c, completedAt, open, onOpenChange }
           {/* Logotipo como entregue (letras pretas, barras navy · PD-045). */}
           <BrandWordmark className="h-5 self-start" />
           <div className="flex flex-col gap-1">
-            <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Certificado de conclusão</span>
             <p className="text-sm">Certificamos que</p>
             <p className="font-heading text-xl font-semibold tracking-tight">{ALUNO}</p>
             <p className="text-sm">
@@ -58,7 +57,7 @@ export function CertificateDialog({ course: c, completedAt, open, onOpenChange }
           </div>
           <dl className="grid grid-cols-2 gap-3 text-xs">
             <div>
-              <dt className="text-muted-foreground">Categoria · nível</dt>
+              <dt className="text-muted-foreground">Categoria e nível</dt>
               <dd>
                 {c.category} · {c.level}
               </dd>

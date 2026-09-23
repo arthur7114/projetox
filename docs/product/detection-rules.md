@@ -54,7 +54,8 @@ Evidence          sempre: fonte · conta · período · métrica · valor vs ref
 
 ## Fora da V1
 
-- anomalias estatísticas · sazonalidade · tendência multi-semana · previsão (PRD V2 / PD-008)
+- anomalias estatísticas · sazonalidade · tendência multi-semana (PD-008)
+- previsão: o PRD vigente põe a análise preditiva na V1 dos planos Crescimento e Performance (§ 11 · § 23); no protótipo fica fora até Q42 (C24). A atribuição antiga a "PRD V2" estava errada.
 - regras por SKU-variante · por dispositivo · por região
 - thresholds editáveis por regra pelo usuário (PD-020)
 

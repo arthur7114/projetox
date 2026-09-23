@@ -1,8 +1,12 @@
 import { BarChart3, ShoppingBag, ShoppingCart, Users, type LucideIcon } from "lucide-react"
 
-import { activeCompany } from "@/mocks/companies"
+import { activeCompany, vocab } from "@/mocks/companies"
 import type { AttentionItem, Kpi, Opportunity, TrendPoint } from "@/mocks/seed"
 import type { ChangeItem } from "@/mocks/seed"
+
+/** Destaque da Geração de demanda no nome do resultado da empresa (Q35 A): "Conversões" na Norte, que vende;
+ *  "Leads gerados" na clínica, que capta. O número secundário é o custo dele (CPA · CPL, rótulo do KPI `cpl`). */
+const RESULTADO_TITULO = vocab.resultado === "Leads" ? "Leads gerados" : vocab.resultado
 
 export type HomeViewId = "ecommerce" | "marketing" | "vendas" | "demanda"
 
@@ -32,7 +36,7 @@ export const HOME_VIEWS: HomeView[] = [
   // da tela (critique 01 · 2026-09-22). Pedidos + ticket médio é a leitura de vendas. A meta do hero
   // vem de Metas (`kpi` da meta = id do KPI), não daqui: definir uma meta muda o hero na hora.
   { id: "vendas", label: "Vendas", hero: { kpi: "orders", secondary: "aov", series: "orders", title: "Pedidos", icon: ShoppingCart }, cards: ["revenue", "newCustomers", "cvr", "roas"], precisaDeLoja: true },
-  { id: "demanda", label: "Geração de demanda", hero: { kpi: "leads", secondary: "cpl", series: "leads", title: "Leads gerados", icon: Users }, cards: ["cpl", "sessions", "cvr", "spend"] },
+  { id: "demanda", label: "Geração de demanda", hero: { kpi: "leads", secondary: "cpl", series: "leads", title: RESULTADO_TITULO, icon: Users }, cards: ["cpl", "sessions", "cvr", "spend"] },
 ]
 
 /**

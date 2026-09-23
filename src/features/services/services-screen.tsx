@@ -6,7 +6,7 @@ export function ServicesScreen() {
   return (
     <SoonArea
       title="Serviços"
-      lead="Para quando a equipe precisar de mais mãos: agência e consultoria do grupo The Growth."
+      lead="Agência e consultoria do grupo The Growth, para quando a equipe precisar de mais mãos."
       planned={["Agência: execução e implantação", "Consultoria: acompanhamento estratégico"]}
       today={[
         { label: "Ver Formações", to: "/learn" },

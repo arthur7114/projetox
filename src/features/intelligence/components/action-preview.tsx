@@ -33,9 +33,9 @@ function PreviewBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{adjust.label} · prévia</DialogTitle>
+        <DialogTitle>Prévia: {adjust.label}</DialogTitle>
         <DialogDescription>
-          Esta ação <strong className="font-medium text-foreground">não é enviada ao {source}</strong>. Confirmar registra a decisão no histórico do item.
+          Registrar guarda a decisão no histórico do achado. Nada muda em <strong className="font-medium text-foreground">{source}</strong>.
         </DialogDescription>
       </DialogHeader>
       <dl className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-sm">
@@ -78,7 +78,7 @@ function PreviewBody({
             <dt className="text-muted-foreground">Efeito estimado</dt>
             <dd className="flex flex-col gap-0.5">
               <span className="tabular-nums">{impacto.outcome}</span>
-              <span className="text-xs text-muted-foreground">projeção da IA sobre o histórico, não um resultado medido</span>
+              <span className="text-xs text-muted-foreground">estimativa da IA pelo histórico</span>
             </dd>
           </>
         )}

@@ -13,7 +13,7 @@ const toneClass: Record<KpiTone, string> = {
   bad: "text-destructive",
   neutral: "text-muted-foreground",
 }
-const fallbackLabel: Record<GoalStatus, string> = { "on-track": "no alvo", "at-risk": "em risco", below: "fora da meta" }
+const fallbackLabel: Record<GoalStatus, string> = { "on-track": "no alvo", "at-risk": "quase no alvo", below: "abaixo da meta" }
 
 export type KpiCellProps = {
   label: string
@@ -24,7 +24,7 @@ export type KpiCellProps = {
   goal?: { label: string; status: GoalStatus; statusLabel?: string }
   /** Quando presente, o cartão inteiro vira link para o módulo. */
   to?: string
-  /** KPI sem meta oferece "definir meta" → Goals (contrato 01). `false` esconde o link. */
+  /** KPI sem meta oferece "Definir meta" → Metas (contrato 01). `false` esconde o link. */
   goalsTo?: string | false
   /** Sem meta e sem link: não escreve nada (a tela resolve a meta em outro lugar). */
   hideEmptyGoal?: boolean
@@ -48,11 +48,13 @@ export function KpiCell({ label, value, delta, deltaTone, goal, to, goalsTo = "/
             <GoalStatusPill status={goal.status} label={statusLabel} />
             <span className="text-muted-foreground tabular-nums">{goal.label}</span>
           </>
-        ) : goalsTo ? (
+        ) : hideEmptyGoal ? null : goalsTo ? (
+          // `hideEmptyGoal` vem primeiro: a faixa com nota ("Sem metas próprias desta campanha") repetia
+          // "definir" em cada cartão e mais uma vez na nota.
           <Link to={goalsTo} className="relative z-10 rounded-sm text-muted-foreground underline-offset-2 outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            sem meta · definir
+            Definir meta
           </Link>
-        ) : hideEmptyGoal ? null : (
+        ) : (
           <span className="text-muted-foreground">sem meta</span>
         )}
       </span>

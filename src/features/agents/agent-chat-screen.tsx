@@ -1,6 +1,6 @@
 import { useChat } from "@ai-sdk/react"
 import { lastAssistantMessageIsCompleteWithApprovalResponses } from "ai"
-import { ChevronRight, Copy, CopyPlus, Lock, MessageSquarePlus, RefreshCcw, Star, ThumbsDown, ThumbsUp } from "lucide-react"
+import { ChevronRight, Copy, CopyPlus, Lock, MessageSquarePlus, RefreshCcw, Star } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
@@ -23,6 +23,7 @@ import { AgentAbout } from "@/features/agents/components/agent-about"
 import { AgentIcon } from "@/features/agents/components/agent-icon"
 import { CreditsPill } from "@/features/agents/components/credits-pill"
 import { Deliverable } from "@/features/agents/components/deliverable"
+import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { MockAgentTransport } from "@/features/agents/runtime/transport"
 import type { AgentUIMessage, PinnedContext } from "@/features/agents/runtime/types"
 import { reportLink } from "@/lib/report-link"
@@ -30,6 +31,7 @@ import { cn } from "@/lib/utils"
 import { findAgent, type Agent, type RunOutput } from "@/mocks/agents"
 import { products } from "@/mocks/commerce"
 import { activeCompany } from "@/mocks/companies"
+import { PLANO } from "@/mocks/team"
 import { findItem } from "@/mocks/intelligence"
 import { assets } from "@/mocks/misc"
 import { campaigns } from "@/mocks/performance"
@@ -46,11 +48,11 @@ function exportText(agent: Agent, o: RunOutput) {
     `Fontes: ${o.sources}`,
     "",
     `**Dado.** ${o.evidence.dado}`,
-    o.evidence.interpretacao && `**Interpretação (IA).** ${o.evidence.interpretacao}`,
-    o.evidence.hipotese && `**Hipótese (IA).** ${o.evidence.hipotese}`,
+    o.evidence.interpretacao && `**Interpretação.** ${o.evidence.interpretacao}`,
+    o.evidence.hipotese && `**Hipótese.** ${o.evidence.hipotese}`,
     "",
     ...(o.slides ?? []).map((s, i) => `## Slide ${i + 1} · ${s.title}\n${s.bullets.map((b) => `- ${b}`).join("\n")}`),
-    ...(o.pieces ?? []).map((p) => `- Peça ${p.format}: ${p.headline} — ${p.sub}${p.cta ? ` [${p.cta}]` : ""}`),
+    ...(o.pieces ?? []).map((p) => `- Peça ${p.format}: ${p.headline}. ${p.sub}${p.cta ? ` (${p.cta})` : ""}`),
     ...o.sections.map((s) => `## ${s.title}\n${s.items.map((i) => `- ${i}`).join("\n")}`),
   ]
     .filter(Boolean)
@@ -63,7 +65,7 @@ function exportText(agent: Agent, o: RunOutput) {
   URL.revokeObjectURL(url)
 }
 
-// 06.1 Conversa com o agente (screen-contracts.md › 06.1 · PD-046 · ADR-001). Chat puro sobre AI Elements:
+// 06.1 Conversa com o agente (screen-contracts.md › 06.1 · PD-057 · ADR-001). Chat puro sobre AI Elements:
 // o agente pergunta o que falta, consulta as fontes, entrega na própria conversa e propõe ação que só vale
 // com confirmação. `?conversa=` retoma; `?campaign=` · `?product=` · `?achado=` · `?material=` fixam o contexto.
 export function AgentChatScreen() {
@@ -172,12 +174,12 @@ function AgentChat() {
     const p = products.find((x) => x.name === o.entity)
     return reportLink({
       name: `${o.title ?? agent.name} · ${header.period}`,
-      scope: agent.area === "E-commerce" && activeCompany.hasStore ? "E-commerce · semanal" : agent.id === "media-plan" ? "Mídia · mensal" : "Empresa · Set 01–30 vs anterior",
+      scope: agent.area === "E-commerce" && activeCompany.hasStore ? "E-commerce · semanal" : agent.id === "media-plan" ? "Mídia · mensal" : "Empresa · 1–30 set vs anterior",
       sections: ["Resumo executivo", "Recomendações", "Próximas ações"],
       entity: e ? { kind: "campaign", id: e.id } : p ? { kind: "product", id: p.id } : undefined,
     })
   }
-  const levarAoAchado = (o: RunOutput) => {
+  const anexarAoAchado = (o: RunOutput) => {
     if (!pinned.achado) return
     const proposta = o.sections[o.sections.length - 1]?.items[0]
     addRecord(pinned.achado.id, `Agente ${agent.shortName}${o.entity ? ` (${o.entity})` : ""}: ${o.evidence.interpretacao ?? o.evidence.dado}${proposta ? ` Proposta: ${proposta}` : ""}`)
@@ -254,10 +256,10 @@ function AgentChat() {
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {locked
-                      ? `Este agente faz parte do plano ${agent.minPlan}. ${activeCompany.name} está no plano ${activeCompany.plan}.`
+                      ? `Este agente faz parte do plano ${agent.minPlan}, e a conta está no ${PLANO.nome}.`
                       : pinned.achado
-                        ? `Chamado do achado "${pinned.achado.title}". Peça o que precisa — o resultado pode voltar para o histórico do achado.`
-                        : `Converse como com uma pessoa do time: diga o que precisa, e eu pergunto o que faltar. Leio sozinho: ${agent.contexto}.`}
+                        ? `Aberto a partir do achado "${pinned.achado.title}".`
+                        : `Diga o que precisa; se faltar algo, eu pergunto. Leio sozinho: ${agent.contexto}.`}
                   </p>
                 </div>
               )}
@@ -286,7 +288,7 @@ function AgentChat() {
                               onSave: () => setSaved(true),
                               onExport: () => exportText(agent, p.data.output),
                               reportTo: reportTo(p.data.output),
-                              onBackToAchado: pinned.achado ? () => levarAoAchado(p.data.output) : undefined,
+                              onBackToAchado: pinned.achado ? () => anexarAoAchado(p.data.output) : undefined,
                             }}
                           />
                         )
@@ -307,10 +309,10 @@ function AgentChat() {
                         return (
                           <Confirmation key={key} approval={p.approval} state={p.state} className="rounded-xl border-primary/30 bg-primary/5">
                             <ConfirmationTitle className="flex flex-col gap-1">
-                              <span className="text-xs font-medium tracking-wide text-primary uppercase">Ação proposta · nada é aplicado sem você</span>
                               <span className="font-heading text-[15px] font-semibold text-foreground">{input.acao}</span>
                               <span className="text-sm">{input.detalhe}</span>
                               <span className="text-sm text-muted-foreground">{input.impacto}</span>
+                              <span className="text-xs text-muted-foreground">Nada é alterado nas plataformas até você aplicar na prévia.</span>
                             </ConfirmationTitle>
                             <ConfirmationRequest>
                               <ConfirmationActions className="justify-start">
@@ -369,12 +371,7 @@ function AgentChat() {
                       <MessageAction tooltip="Copiar" label="Copiar resposta" onClick={() => navigator.clipboard?.writeText(textOf(m))}>
                         <Copy className="size-3.5" />
                       </MessageAction>
-                      <MessageAction tooltip="Útil" label="Resposta útil" aria-pressed={existing?.feedback?.[m.id] === "util"} onClick={() => setFeedback(threadId, m.id, "util")}>
-                        <ThumbsUp className={cn("size-3.5", existing?.feedback?.[m.id] === "util" && "fill-current")} />
-                      </MessageAction>
-                      <MessageAction tooltip="Não útil" label="Resposta não útil" aria-pressed={existing?.feedback?.[m.id] === "nao-util"} onClick={() => setFeedback(threadId, m.id, "nao-util")}>
-                        <ThumbsDown className={cn("size-3.5", existing?.feedback?.[m.id] === "nao-util" && "fill-current")} />
-                      </MessageAction>
+                      <AnswerFeedback value={existing?.feedback?.[m.id]} onChange={(f) => setFeedback(threadId, m.id, f)} label="Avaliar este resultado" />
                       {m.id === lastAssistant?.id && (
                         <MessageAction tooltip="Refazer" label="Refazer resposta" onClick={() => regenerate()}>
                           <RefreshCcw className="size-3.5" />
@@ -416,14 +413,14 @@ function AgentChat() {
           <AgentAbout agent={agent} headingLevel={2} compact />
           {others.length > 0 && (
             <div className="flex flex-col gap-2">
-              <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Conversas com este agente</h3>
+              <h3 className="text-xs font-medium text-muted-foreground">Conversas com este agente</h3>
               <ul className="-mx-2 flex flex-col">
                 {others.map((t) => (
                   <li key={t.id}>
                     <Link to={`/agents/${agent.id}?conversa=${t.id}`} className="flex flex-col rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
                       <span className="truncate">{t.title}</span>
                       <span className="text-[11px] text-muted-foreground">
-                        {t.when ?? new Date(t.updatedAt).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                        {t.when ?? new Date(t.updatedAt).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", "")}
                         {t.saved ? " · salva" : ""}
                       </span>
                     </Link>

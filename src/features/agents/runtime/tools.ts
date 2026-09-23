@@ -5,11 +5,12 @@
 import type { Agent } from "@/mocks/agents"
 import type { ToolId } from "@/mocks/agent-catalog"
 import { aggregateProducts, funnelDiagnosis, products, store } from "@/mocks/commerce"
-import { activeCompany } from "@/mocks/companies"
+import { activeCompany, vocab } from "@/mocks/companies"
 import { items } from "@/mocks/intelligence"
 import { courses } from "@/mocks/learn"
-import { assets, companyContext, goals } from "@/mocks/misc"
+import { companyContext, goals } from "@/mocks/misc"
 import { aggregate, campaigns, pageFunnelDiagnosis } from "@/mocks/performance"
+import { playbooks } from "@/mocks/playbooks"
 
 export type ToolCtx = { agent: Agent; campaign?: string; product?: string; period: string }
 
@@ -42,9 +43,10 @@ export const TOOLS: Record<ToolId, ToolDef> = {
         periodo: period,
         escopo: campaign ?? `${campaigns.length} campanhas`,
         investimento: brl(t.spend),
-        [activeCompany.hasStore ? "vendas" : "leads"]: t.conversions,
-        cpl: brl(t.cpl),
-        ...(activeCompany.hasStore ? { roas: x(t.roas) } : {}),
+        // Vocabulário da empresa (PD-048): conversões e CPA na Norte, leads e CPL na clínica.
+        [vocab.resultados]: t.conversions,
+        [vocab.custo]: brl(t.cpl),
+        ...(activeCompany.hasStore ? { ROAS: x(t.roas) } : {}),
       }
     },
   },
@@ -99,7 +101,8 @@ export const TOOLS: Record<ToolId, ToolDef> = {
   "buscar-metodos": {
     label: "Formações e Playbooks",
     source: { title: "Processos › Playbooks", to: "/playbooks" },
-    execute: ({ agent }) => ({ playbooks: assets.filter((a) => a.agent === agent.id).map((a) => a.title), formacoes: courses.slice(0, 2).map((c) => c.title) }),
+    // Playbook é processo (PD-050): o agente lê os playbooks que o citam numa etapa.
+    execute: ({ agent }) => ({ playbooks: playbooks.filter((p) => p.agents.includes(agent.id)).map((p) => p.title), formacoes: courses.slice(0, 2).map((c) => c.title) }),
   },
   "consultar-crm": {
     label: "CRM",
@@ -108,7 +111,7 @@ export const TOOLS: Record<ToolId, ToolDef> = {
   },
   "propor-redistribuicao": { label: "Propor redistribuição de orçamento", execute: () => ({}) },
   "montar-apresentacao": { label: "Montar apresentação", execute: () => ({ status: "roteiro de slides montado" }) },
-  "compor-pecas": { label: "Compor peças", execute: () => ({ status: "composições prontas para produzir", aviso: "prévia ilustrativa: o protótipo não gera imagem" }) },
+  "compor-pecas": { label: "Compor peças", execute: () => ({ status: "composições prontas para produzir", traz: "título, apoio, chamada e formato de cada peça" }) },
 }
 
 /** Ferramentas que a conversa mostra como consulta (a proposta de ação tem cartão próprio). */

@@ -14,8 +14,8 @@ export type ReportsValue = {
   updateReport: (id: string, patch: Partial<Omit<Report, "id">>) => void
   /** Excluir é imediato e reversível por `undo` enquanto o aviso estiver na tela (DESIGN.md › Row actions). */
   removeReport: (id: string) => void
-  /** Gera agora: registra a execução e atualiza a última execução do relatório. */
-  runNow: (id: string) => void
+  /** Gera agora: registra a execução, atualiza a última execução do relatório e devolve a execução criada. */
+  runNow: (id: string) => ReportRun | null
   /** Liga/desliga a agenda; pausada sai do cálculo da próxima execução. */
   togglePaused: (id: string) => void
   isPaused: (id: string) => boolean

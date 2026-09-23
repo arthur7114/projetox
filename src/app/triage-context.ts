@@ -7,8 +7,8 @@ import type { IntelligenceItem, ItemStatus } from "@/mocks/intelligence"
 // precisam sobreviver ao Feed → Detail → voltar, e a Home tem que enxergar a mesma fila.
 // Fase de mockup: persistido neste navegador (PD-036 · `lib/persist.ts`), sem backend.
 
-/** Verificação da decisão: 7 dias após o último dia de dado do seed (19 Set). */
-export const FOLLOW_UP_DATE = "26 Set"
+/** Verificação da decisão: 7 dias após o último dia de dado do seed (19 set). */
+export const FOLLOW_UP_DATE = "26 set"
 
 export type TriageChange = { id: string; title: string; from: ItemStatus; to: ItemStatus }
 /** Decisão registrada (PD-031): o que foi decidido, o critério que a regra vai reler e quando. */
@@ -30,7 +30,7 @@ export type TriageValue = {
   addRecord: (id: string, text: string) => void
   /** Itens com decisão registrada, em acompanhamento até a data de verificação (PD-031). */
   decidedItems: IntelligenceItem[]
-  /** Data em que a decisão registrada deve ser verificada ("26 Set"). */
+  /** Data em que a decisão registrada deve ser verificada ("26 set"). */
   followUpOf: (id: string) => string | null
   /** Registra uma decisão em qualquer achado com recomendação — não só nos que têm ajuste de orçamento. */
   decide: (item: IntelligenceItem, text: string) => void

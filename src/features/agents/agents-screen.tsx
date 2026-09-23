@@ -1,4 +1,4 @@
-import { ArrowRight, Layers, Lock, MessageSquare, Search, Star } from "lucide-react"
+import { ArrowRight, Lock, Search, Star } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 
@@ -35,9 +35,11 @@ const ENTRY_LINKS: Record<string, { label: string; to: string }> = {
 type KindFilter = "todos" | AgentKind
 type AreaFilter = "todas" | AgentArea
 
-const whenOf = (t: { when?: string; updatedAt: string }) => t.when ?? new Date(t.updatedAt).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+const whenOf = (t: { when?: string; updatedAt: string }) => t.when ?? new Date(t.updatedAt).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", "")
+/** Separador de lista em prosa: "campanhas, produtos e achados" (PD-046). */
+const sep = (i: number, n: number) => (i === 0 ? "" : i === n - 1 ? " e " : ", ")
 
-// 06 Marketing OS (screen-contracts.md › 06 · PD-044 · PD-046): catálogo do PRD em cartões + o agente
+// 06 Marketing OS (screen-contracts.md › 06 · PD-044 · PD-057): catálogo do PRD em cartões + o agente
 // selecionado ao lado (Entrada → Processo → Saída), como no mock do site. Conversas recentes no topo:
 // a chamada contextual segue sendo o acesso principal (PD-018) e quem chega aqui quase sempre volta.
 export function AgentsScreen() {
@@ -76,7 +78,7 @@ export function AgentsScreen() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Marketing OS</h1>
-          <p className="text-sm text-muted-foreground">Agentes de IA para tarefas de marketing · {agents.length} agentes · nada executa sem a sua confirmação</p>
+          <p className="text-sm text-muted-foreground">{agents.length} agentes</p>
         </div>
         <CreditsPill />
       </header>
@@ -98,13 +100,9 @@ export function AgentsScreen() {
                       <span className="truncate text-sm font-medium">{t.title}</span>
                       <span className="truncate text-xs text-muted-foreground">
                         {a.name} · {whenOf(t)}
-                        {t.saved ? " · salva" : ""}
                       </span>
                     </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground group-hover:text-foreground">
-                      <MessageSquare aria-hidden className="size-3.5" />
-                      Retomar
-                    </span>
+                    <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground">Retomar</span>
                   </Link>
                 </li>
               )
@@ -198,13 +196,13 @@ export function AgentsScreen() {
             <div className="sticky top-0 flex flex-col gap-6 p-6">
             <AgentAbout agent={selected} />
             <div className="flex flex-col gap-2 text-xs text-muted-foreground">
-              <span className="flex flex-wrap items-center gap-x-1.5">
-                Também aparece em
+              <span>
+                Também aparece em{" "}
                 {selected.usedIn.map((u, i) => {
                   const link = ENTRY_LINKS[u]
                   return (
-                    <span key={u} className="inline-flex items-center gap-1.5">
-                      {i > 0 && <span aria-hidden>·</span>}
+                    <span key={u}>
+                      {sep(i, selected.usedIn.length)}
                       {link ? (
                         <Link to={link.to} className="rounded-sm underline decoration-dotted underline-offset-2 outline-none hover:text-foreground hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring">
                           {link.label}
@@ -230,10 +228,6 @@ export function AgentsScreen() {
           </aside>
         </div>
 
-        <p className="flex items-start gap-2 text-sm text-muted-foreground">
-          <Layers aria-hidden className="mt-0.5 size-4 shrink-0" />
-          Os agentes usam os dados da empresa e trabalham junto com dashboards, relatórios, metas e o Perguntar à IA. Cada entrega mostra o dado medido e as fontes consultadas.
-        </p>
       </section>
     </div>
   )

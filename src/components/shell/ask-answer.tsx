@@ -1,31 +1,70 @@
-import { ArrowRight } from "lucide-react"
+import { useState } from "react"
 import { Link } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import type { AskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { cn } from "@/lib/utils"
-import type { Answer } from "@/mocks/ask"
+import type { Answer, Feedback } from "@/mocks/ask"
 
 // Blocos de domínio da resposta da IA (PD-016), fora do chat: usados pela conversa do Perguntar à IA
 // (`ask-conversation.tsx`, sobre AI Elements) e pela leitura entregue por uma rotina (Programação).
 
+/** Chips visíveis antes de "+N": empresa, tela, período e o primeiro detalhe. */
+const CHIPS_VISIVEIS = 4
+
 export function ContextChips({ ctx, company, period, compact = false }: { ctx: AskScreenContext; company: string; period: string; compact?: boolean }) {
+  // Uma linha por padrão: a lista inteira de uma tela como Desempenho chegava a 14 chips (~300px) antes da
+  // primeira sugestão. O resto abre em "+N" (revisão de slop · 2026-09-23).
+  const [todos, setTodos] = useState(false)
   // Sem repetição: uma visão pode citar o mesmo KPI no destaque e num cartão (a Demanda da clínica cita o CPL duas vezes).
   const chips = [...new Set([company, ctx.scope, period, ...(ctx.details ?? [])])]
+  const escondidos = chips.length - CHIPS_VISIVEIS
+  const visiveis = todos || escondidos <= 0 ? chips : chips.slice(0, CHIPS_VISIVEIS)
   return (
     <ul className={cn("flex flex-wrap gap-1", compact && "gap-x-1 gap-y-1")} data-slot="ask-context" aria-label="Contexto da conversa">
-      {chips.map((c) => (
+      {visiveis.map((c) => (
         <li key={c} className="rounded-md border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground">{c}</li>
       ))}
+      {escondidos > 0 && (
+        <li>
+          <button type="button" onClick={() => setTodos((v) => !v)} aria-expanded={todos} className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            {todos ? "Mostrar menos" : `+${escondidos}`}
+          </button>
+        </li>
+      )}
     </ul>
   )
 }
 
-/** Resposta no padrão de evidência; também é o corpo da leitura entregue por uma rotina. Na conversa as
- *  fontes vão para o `Sources` do AI Elements (`showSources={false}`), com o link de onde conferir. */
-export function AnswerBlocks({ a, onNavigate, showSources = true }: { a: Answer; onNavigate?: () => void; showSources?: boolean }) {
+const LINK_TEXTO = "rounded-sm font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+
+/**
+ * Resposta no padrão de evidência; também é o corpo da leitura entregue por uma rotina. Na conversa a resposta
+ * termina com "Para aprofundar" e com Útil / Não útil (Q44 A); a leitura da rotina não passa essas props e
+ * mostra só o corpo.
+ */
+export function AnswerBlocks({
+  a,
+  onNavigate,
+  showRelated = false,
+  feedback,
+  onFeedback,
+  showSources = true,
+}: {
+  a: Answer
+  onNavigate?: () => void
+  /** Linha "Para aprofundar" com o playbook ou a formação do assunto (`a.related`). */
+  showRelated?: boolean
+  /** Avaliação guardada na mensagem. Sem `onFeedback`, os botões não aparecem. */
+  feedback?: Feedback
+  onFeedback?: (f: Feedback | undefined) => void
+  /** Na conversa as fontes vão para o `Sources` do AI Elements, com o link de onde conferir. */
+  showSources?: boolean
+}) {
+  const fontes = (className?: string) => <p className={cn("min-w-0 text-[11px] text-muted-foreground", className)}>fontes: {a.sources}</p>
   return (
     <div className="flex flex-col gap-3" data-slot="answer">
       {a.note && <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-foreground/80">{a.note}</p>}
@@ -53,10 +92,27 @@ export function AnswerBlocks({ a, onNavigate, showSources = true }: { a: Answer;
       {(a.actions?.length || a.openInExplorer) && (
         <div className="flex flex-wrap items-center gap-2">
           {a.actions?.map((ac) => <Button key={ac.label} variant="outline" size="xs" nativeButton={false} render={<Link to={ac.to} onClick={onNavigate} />}>{ac.label}</Button>)}
-          {a.openInExplorer && <Link to={a.openInExplorer} onClick={onNavigate} className="inline-flex items-center gap-1 text-xs font-medium hover:underline">abrir no Explorador<ArrowRight aria-hidden className="size-3" /></Link>}
+          {a.openInExplorer && <Link to={a.openInExplorer} onClick={onNavigate} className="rounded-sm text-xs font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">Abrir no Explorador</Link>}
         </div>
       )}
-      {showSources && <p className="text-[11px] text-muted-foreground">fontes: {a.sources}</p>}
+      {showRelated && a.related && (
+        <p className="text-xs text-muted-foreground">
+          Para aprofundar:{" "}
+          <Link to={a.related.to} onClick={onNavigate} className={LINK_TEXTO}>
+            {a.related.label}
+          </Link>
+        </p>
+      )}
+      {onFeedback ? (
+        // A avaliação fecha a resposta na linha das fontes: quieta, à direita, sem frase própria.
+        // `pt-1` alinha a primeira linha das fontes ao centro dos botões de 24px.
+        <div className="flex items-start justify-between gap-2">
+          {showSources ? fontes("pt-1") : <span />}
+          <AnswerFeedback value={feedback} onChange={onFeedback} label="Avaliar esta resposta" />
+        </div>
+      ) : (
+        showSources && fontes()
+      )}
     </div>
   )
 }

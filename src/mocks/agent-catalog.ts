@@ -1,11 +1,11 @@
-// Catálogo do Marketing OS (PD-046 · PRD § 21): copilotos especializados, apresentações e imagens e design.
+// Catálogo do Marketing OS (PD-057 · PRD § 21): copilotos especializados, apresentações e imagens e design.
 // Cada agente tem a estrutura do PRD — nome · descrição · objetivo · categoria · entradas · instruções ·
 // fontes de contexto · resultado esperado · consumo estimado — e o formato do Agent do Mastra (ADR-001):
 // `instructions` e `tools` são o que vira `new Agent({ id, instructions, tools })` quando houver backend.
 // As cinco capacidades da PD-039 continuam com o mesmo id (as rotas e as chamadas contextuais não mudam).
 
 import type { AgentBase, AgentId } from "@/mocks/agents"
-import type { Plan } from "@/mocks/companies"
+import type { PlanoNome } from "@/mocks/team"
 
 export type AgentKind = "copiloto" | "apresentacao" | "design"
 export type AgentArea = "Marketing" | "Vendas" | "Growth" | "CRM" | "E-commerce"
@@ -46,7 +46,7 @@ export type AgentMeta = {
   /** Consumo estimado por entrega (PRD § 22 · hipótese). Pergunta de esclarecimento não cobra. */
   credits: number
   /** Plano mínimo (PRD § 13): apresentações e imagens a partir de Crescimento. */
-  minPlan: Plan
+  minPlan: PlanoNome
   tools: ToolId[]
   /** Instruções do agente — o `instructions` do Mastra. Aparecem em "Como ele trabalha". */
   instructions: string

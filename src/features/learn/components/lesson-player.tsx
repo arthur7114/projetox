@@ -20,7 +20,6 @@ export function LessonPlayer({
   course: c,
   lesson: x,
   number,
-  moduleLabel,
   endTitle,
   endAction,
   onEnded,
@@ -28,8 +27,6 @@ export function LessonPlayer({
   course: Course
   lesson: Lesson
   number: number
-  /** "Módulo 2 · Públicos e criativos" */
-  moduleLabel: string
   /** O que vem depois do fim (próxima aula · certificado · aula pendente): decide a tela. */
   endTitle: string
   endAction: ReactNode
@@ -176,25 +173,21 @@ export function LessonPlayer({
         ))}
       </video>
 
-      {/* Quadro-título da aula antes do primeiro play (o vídeo de exemplo é o mesmo para todas). */}
+      {/* Quadro-título da aula antes do primeiro play (o vídeo de exemplo é o mesmo para todas): "Aula N",
+          título e instrutor, sem rótulo em caixa alta acima (formação e módulo já estão no breadcrumb e na lista). */}
       {!started && (
-      <div aria-hidden onClick={toggle} className="absolute inset-0 flex cursor-pointer flex-col justify-between bg-brand-navy p-4 text-left @md:p-6 @2xl:p-10">
-        <span className="hidden items-center gap-2 text-[11px] font-medium tracking-wide text-white/60 uppercase @md:flex">
-          <span className="size-1.5 rounded-full bg-brand-aqua" />
-          {c.category} · {moduleLabel}
-        </span>
+      <div aria-hidden onClick={toggle} className="absolute inset-0 flex cursor-pointer flex-col justify-start bg-brand-navy p-4 text-left @md:p-6 @2xl:p-10">
         <span className="flex max-w-[34ch] flex-col gap-1 @md:gap-2">
           <span className="text-xs text-white/60 @md:text-sm">Aula {number}</span>
           <span className="line-clamp-2 font-heading text-base leading-tight font-semibold tracking-tight @md:text-xl @2xl:text-3xl">{x.title}</span>
           <span className="hidden text-sm text-white/60 @md:block">{c.instructor}</span>
         </span>
-        <span />
       </div>
       )}
 
       {failed && (
         <p role="alert" className="absolute inset-x-0 top-1/2 z-10 mx-auto w-fit max-w-[80%] -translate-y-1/2 rounded-md bg-brand-navy/90 px-3 py-2 text-center text-sm">
-          Não foi possível carregar o vídeo de exemplo. Marque a aula como concluída abaixo.
+          Não foi possível carregar o vídeo. Marque a aula como concluída abaixo.
         </p>
       )}
 
@@ -215,8 +208,8 @@ export function LessonPlayer({
 
       {ended && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-brand-navy/95 p-6 text-center">
-          <span className="text-[11px] font-medium tracking-wide text-white/60 uppercase">Aula concluída</span>
-          <p className="font-heading text-lg font-semibold tracking-tight">{endTitle}</p>
+          <p className="font-heading text-lg font-semibold tracking-tight">Aula concluída</p>
+          <p className="text-sm text-white/75">{endTitle}</p>
           <div className="flex flex-wrap justify-center gap-2">
             {endAction}
             <Button size="sm" variant="ghost" className={ctl} onClick={toggle}>

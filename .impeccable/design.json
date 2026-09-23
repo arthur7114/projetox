@@ -189,7 +189,7 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Rótulos uppercase de domínio e de camada de evidência."
+        "purpose": "Rótulos uppercase só em cabeçalho de coluna e nas camadas da grade de evidência de largura cheia; nunca acima de título (PD-046)."
       }
     },
     "shadows": [
@@ -316,7 +316,7 @@
       "Cobalto = sinal de ação/atual; semântica de dado (emerald · amber · red) fora da paleta de marca.",
       "Plano por padrão; sombra só em overlays.",
       "Densidade analítica com rhythm claro: grupos apertados, seções separadas por hairline + 24–32px.",
-      "Rótulos uppercase de 11px marcam camadas de evidência e domínios (COMMERCE · GROWTH)."
+      "Rótulos uppercase de 11px marcam só as camadas da evidência em largura cheia e os cabeçalhos de coluna; em espaço compacto a camada é prefixo em linha (\"dado: …\")."
     ],
     "rules": [
       {
@@ -335,8 +335,8 @@
         "section": "colors"
       },
       {
-        "name": "The Evidence Grid Rule",
-        "body": "Toda leitura de IA é um grid rótulo (6.5rem) + texto; o rótulo é uppercase 11px, o texto é body. Sem parágrafos livres.",
+        "name": "The Evidence Rule",
+        "body": "Toda leitura de IA separa as camadas (PD-016). Em largura cheia, grid rótulo (6.5rem) + texto com rótulo uppercase 11px; em espaço compacto (Início, painéis laterais, Perguntar à IA), prefixo em linha \"dado: …\". Sem parágrafos livres.",
         "section": "typography"
       },
       {

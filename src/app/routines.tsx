@@ -51,7 +51,7 @@ export function RoutinesProvider({ children }: { children: ReactNode }) {
       if (!r) return
       const ativar = r.status !== "Ativa"
       setRoutines((rs) => rs.map((x) => (x.id === id ? { ...x, status: ativar ? "Ativa" : "Pausada", nextRun: ativar ? proximaDe(x.schedule) : "—" } : x)))
-      note(ativar ? `"${r.name}" ativada. Próxima execução ${proximaDe(r.schedule)}.` : `"${r.name}" pausada. Não roda até ser ativada de novo.`)
+      note(ativar ? `"${r.name}" ativada. Próxima execução ${proximaDe(r.schedule)}.` : `"${r.name}" pausada.`)
     },
     [note, routines, setRoutines]
   )
@@ -63,9 +63,9 @@ export function RoutinesProvider({ children }: { children: ReactNode }) {
       if (!r) return null
       const reativa = r.status !== "Ativa"
       const runId = `rr${Date.now()}`
-      setRuns((rr) => [{ id: runId, routineId: id, routineName: r.name, delivery: r.delivery, when: "21 Set · agora", note: noteOf(result), result }, ...rr])
-      setRoutines((rs) => rs.map((x) => (x.id === id ? { ...x, lastRun: "21 Set · agora", status: "Ativa", nextRun: reativa ? proximaDe(x.schedule) : x.nextRun } : x)))
-      note(reativa ? `"${r.name}" ativada e executada. A leitura está no histórico.` : `"${r.name}" executada. A leitura está no histórico.`)
+      setRuns((rr) => [{ id: runId, routineId: id, routineName: r.name, delivery: r.delivery, when: "21 set · agora", note: noteOf(result), result }, ...rr])
+      setRoutines((rs) => rs.map((x) => (x.id === id ? { ...x, lastRun: "21 set · agora", status: "Ativa", nextRun: reativa ? proximaDe(x.schedule) : x.nextRun } : x)))
+      note(reativa ? `"${r.name}" ativada e executada. Resultado no histórico.` : `"${r.name}" executada. Resultado no histórico.`)
       return runId
     },
     [note, routines, setRoutines, setRuns]

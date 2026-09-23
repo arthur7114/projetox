@@ -2,7 +2,7 @@ import { METRICS, PLATFORMS, STATUSES, hasMetric, type CampaignStatus, type Metr
 
 export type Dimension = "campaign" | "platform"
 export type Viz = "line" | "bar"
-export type PresetId = "visao-geral" | "por-campanha" | "eficiencia" | "aquisicao"
+export type PresetId = "visao-geral" | "por-campanha" | "eficiencia" | "aquisicao" | "midia"
 
 export type ExplorerState = {
   preset: PresetId | "custom"
@@ -29,12 +29,18 @@ export const PRESETS: Record<PresetId, { label: string; apply: (s: ExplorerState
   },
   eficiencia: {
     label: "Eficiência",
-    // Sem receita a eficiência é só CPL (a empresa não tem ROAS · PD-040).
+    // Sem receita a eficiência é só o custo por resultado (a empresa não tem ROAS · PD-040).
     apply: (s) => ({ ...s, metrics: (["cpl", "roas"] as MetricKey[]).filter(hasMetric), dimension: "campaign", platforms: [...PLATFORMS], statuses: [...STATUSES], attentionOnly: false, viz: "line", chartMetric: "cpl", sortBy: "cpl" }),
   },
   aquisicao: {
     label: "Aquisição",
     apply: (s) => ({ ...s, metrics: ["spend", "conversions"], dimension: "platform", platforms: [...PLATFORMS], statuses: [...STATUSES], attentionOnly: false, viz: "bar", chartMetric: "conversions", sortBy: "conversions" }),
+  },
+  midia: {
+    label: "Mídia",
+    // O que acontece antes do clique, por campanha (Q36 A): os cartões CTR e CPM do Início e o dashboard Mídia
+    // paga abrem aqui. O gráfico abre no CPM, a métrica que subiu nas duas empresas.
+    apply: (s) => ({ ...s, metrics: ["spend", "impressions", "ctr", "cpm", "cpc"], dimension: "campaign", platforms: [...PLATFORMS], statuses: [...STATUSES], attentionOnly: false, viz: "line", chartMetric: "cpm", sortBy: "spend" }),
   },
 }
 

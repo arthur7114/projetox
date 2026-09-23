@@ -2,6 +2,9 @@ const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL",
 const brlCompact = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", notation: "compact", maximumFractionDigits: 0 })
 const int = new Intl.NumberFormat("pt-BR")
 
+/** Número de um Δ do seed ("+12%" · "−4%" · "-4%" · "+0,1pp"), aceitando os dois sinais de menos. */
+export const parseDelta = (d: string): number => Number(d.replace("−", "-").replace("%", "").replace("pp", "").replace(",", "."))
+
 export const fmt = {
   brl: (v: number) => brl.format(v),
   brlCompact: (v: number) => brlCompact.format(v),
@@ -16,7 +19,10 @@ export const fmt = {
   },
   pct: (v: number, digits = 1) => `${v.toFixed(digits).replace(".", ",")}%`,
   multiple: (v: number) => `${v.toFixed(1).replace(".", ",")}x`,
-  /** Δ com sinal: +12% · -4% · +0,3pp */
-  delta: (v: number, unit: "%" | "pp" = "%") =>
-    `${v > 0 ? "+" : ""}${unit === "pp" ? v.toFixed(1).replace(".", ",") : Math.round(v)}${unit}`,
+  /** Δ com sinal: +12% · −4% · +0,3pp. O sinal de menos é o tipográfico (U+2212), o mesmo dos textos do seed. */
+  delta: (v: number, unit: "%" | "pp" = "%") => {
+    const n = unit === "pp" ? Math.abs(v).toFixed(1).replace(".", ",") : `${Math.abs(Math.round(v))}`
+    const zero = unit === "pp" ? n === "0,0" : n === "0"
+    return `${zero ? "" : v > 0 ? "+" : "−"}${n}${unit}`
+  },
 }

@@ -5,7 +5,9 @@
 import type { UIMessageChunk } from "ai"
 
 import { runAgent, type Agent } from "@/mocks/agents"
-import { PLANS, activeCompany } from "@/mocks/companies"
+import { activeCompany } from "@/mocks/companies"
+import { PLANO } from "@/mocks/team"
+import { planLocked } from "@/features/agents/agent-access"
 import { products } from "@/mocks/commerce"
 import { campaigns } from "@/mocks/performance"
 import { TOOLS, readTools, type ToolCtx } from "@/features/agents/runtime/tools"
@@ -18,6 +20,10 @@ export type Step = BaseStep<Chunk>
 const textOf = (m: AgentUIMessage | undefined) => (m?.parts ?? []).map((p) => (p.type === "text" ? p.text : "")).join(" ").trim()
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
 const streamText = (text: string) => textSteps<Chunk>(text)
+/** Lista em prosa (PD-046): "campanhas, metas e ritmo de gasto". */
+const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
+/** Rótulo no meio da frase: "Metas" → "metas"; nome próprio ("Meta Ads", "GA4") fica. */
+const emFrase = (s: string) => (/^(Meta|Google|GA4|Shopify|CRM)\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1))
 
 function streamReasoning(text: string): Step[] {
   const id = uid("r")
@@ -70,12 +76,12 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
             steps[0] = { chunk: { type: "start" }, delay: 0 }
       steps.push(
         ok
-          ? { chunk: { type: "tool-output-available", toolCallId: part.toolCallId, output: { status: "enviada para a prévia", aplicado: "nada — aplicar é na prévia" } }, delay: 350 }
+          ? { chunk: { type: "tool-output-available", toolCallId: part.toolCallId, output: { status: "enviada para a prévia", aplicado: "nada; aplicar é na prévia" } }, delay: 350 }
           : { chunk: { type: "tool-output-denied", toolCallId: part.toolCallId }, delay: 200 },
         ...streamText(
           ok
-            ? `Combinado. Levei a proposta para a prévia do ajuste — lá você vê o impacto calculado e decide aplicar. **Nada foi alterado nas plataformas.**`
-            : "Entendido: nada muda. Se quiser, proponho outra divisão — por exemplo, mantendo o Google Ads intacto e cortando só o ritmo diário da Meta."
+            ? `Combinado. A proposta está na prévia do ajuste: lá você vê o impacto calculado e decide aplicar. **Nada foi alterado nas plataformas.**`
+            : "Entendido, nada muda. Posso propor outra divisão, por exemplo manter o Google Ads e reduzir só o ritmo diário da Meta."
         ),
         data("suggestions", { items: ok ? ["Resumir o plano em 3 linhas", "Quando revisar o resultado?"] : ["Propor outra divisão", "Manter tudo e só acompanhar"] }),
         ...end()
@@ -88,10 +94,10 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   const text = userTexts[0] ?? ""
 
   // 2 · Plano: apresentações e imagens a partir de Crescimento (PRD § 13).
-  if (PLANS.indexOf(activeCompany.plan) < PLANS.indexOf(agent.minPlan)) {
+  if (planLocked(agent)) {
     steps.push(
-      ...streamText(`Este agente faz parte do plano **${agent.minPlan}**. ${activeCompany.name} está no plano ${activeCompany.plan}, então não consigo executar aqui — e não vou fingir uma entrega.`),
-      data("notice", { tone: "warn", text: `Disponível a partir do plano ${agent.minPlan}.`, to: "/settings", toLabel: "Ver plano" }),
+      ...streamText(`Este agente faz parte do plano **${agent.minPlan}**, e a conta está no ${PLANO.nome}. Sem o plano, não executo.`),
+      data("notice", { tone: "warn", text: `Disponível a partir do plano ${agent.minPlan}.`, to: "/settings?secao=billing", toLabel: "Ver plano" }),
       ...end()
     )
     return steps
@@ -100,7 +106,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   // 3 · Saudação ou pergunta sobre o agente: apresenta e sugere, sem gastar crédito.
   if (saudacao(text)) {
     steps.push(
-      ...streamText(`Sou o **${agent.name}**. ${agent.description} Leio sozinho: ${agent.contexto}. Para começar, me diga ${agent.entrada.map((e) => e.toLowerCase()).join(", ")} — ou escolha uma das sugestões.`),
+      ...streamText(`Sou o **${agent.name}**. ${agent.description} Leio sozinho: ${agent.contexto}. Para começar, me diga ${lista.format(agent.entrada.map((e) => e.toLowerCase()))}, ou escolha uma sugestão.`),
       data("suggestions", { items: agent.starters }),
       ...end()
     )
@@ -116,7 +122,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     const kind = entityInput.entity === "product" ? "produto" : "campanha"
     const options = entityInput.entity === "product" ? [...products].sort((a, b) => b.sessions - a.sessions).map((p) => p.name) : [...campaigns].sort((a, b) => b.spend - a.spend).map((c) => c.name)
     steps.push(
-      ...streamText(`Para isso preciso saber qual ${kind}. Estas são as de maior ${kind === "produto" ? "tráfego" : "investimento"} no período — escolha uma ou escreva o nome.`),
+      ...streamText(kind === "produto" ? "Para isso preciso saber qual produto. Estes são os de maior tráfego no período: escolha um ou escreva o nome." : "Para isso preciso saber qual campanha. Estas são as de maior investimento no período: escolha uma ou escreva o nome."),
       data("suggestions", { items: options.slice(0, 4) }),
       ...end()
     )
@@ -127,7 +133,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   if (env.balance < agent.credits) {
     steps.push(
       ...streamText(`Esta entrega consome cerca de **${agent.credits} créditos** e restam ${env.balance}. Não executei nada.`),
-      data("notice", { tone: "warn", text: "Saldo de créditos insuficiente.", to: "/settings", toLabel: "Ver créditos" }),
+      data("notice", { tone: "warn", text: "Saldo de créditos insuficiente.", to: "/settings?secao=billing", toLabel: "Solicitar créditos" }),
       ...end()
     )
     return steps
@@ -154,7 +160,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     ...streamReasoning(
       delivered
         ? `A pessoa pediu um ajuste: "${text}". Refaço a entrega mantendo os números da mesma fonte.`
-        : `Tarefa: ${agent.processo.toLowerCase()}${alvo ? ` para ${alvo}` : ""}. Leio ${readTools(agent).map((t) => TOOLS[t].label.toLowerCase()).join(", ")}. Separo o que é dado medido do que é interpretação e hipótese.`
+        : `Tarefa: ${agent.processo.toLowerCase()}${alvo ? ` para ${alvo}` : ""}. Leio ${lista.format(readTools(agent).map((t) => emFrase(TOOLS[t].label)))}. Separo o que é dado medido do que é interpretação e hipótese.`
     )
   )
   for (const t of readTools(agent)) {
@@ -168,7 +174,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
 
   if (output.blocked) {
     steps.push(
-      ...streamText(`${output.evidence.dado} ${output.evidence.interpretacao ?? ""} Sem essa fonte, qualquer número aqui seria inventado — então não cobro crédito por esta resposta.`),
+      ...streamText(`${output.evidence.dado} ${output.evidence.interpretacao ?? ""} Sem essa fonte não há número para dar, e esta resposta não consome crédito.`),
       data("notice", { tone: "warn", text: output.sections[0]?.items[0] ?? "Fonte indisponível.", to: "/integrations", toLabel: "Abrir Integrações" }),
       ...end()
     )
@@ -177,7 +183,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
 
   const titulo = output.title ?? `${agent.shortName}${output.entity ? ` · ${output.entity}` : ""}`
   steps.push(
-    ...streamText(`${delivered ? "Refeito com o ajuste." : "Pronto."} **${titulo}** — ${output.evidence.interpretacao ?? output.evidence.dado}`),
+    ...streamText(`${delivered ? "Refeito com o ajuste" : "Pronto"}: **${titulo}**. ${output.evidence.interpretacao ?? output.evidence.dado}`),
     data("deliverable", { agentId: agent.id, output: { ...output, title: titulo }, credits: agent.credits }, 200)
   )
   for (const s of sourcesOf(agent)) steps.push({ chunk: { type: "source-url", sourceId: uid("s"), url: s.to, title: s.title }, delay: 0 })
@@ -185,7 +191,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   if (output.action && agent.tools.includes("propor-redistribuicao")) {
     const id = uid("call")
     steps.push(
-      ...streamText("Tenho uma proposta de ajuste. Ela só vale com a sua confirmação:"),
+      ...streamText("Tenho uma proposta de ajuste:"),
       { chunk: { type: "tool-input-available", toolCallId: id, toolName: "propor-redistribuicao", input: { acao: output.action.title, detalhe: output.action.detail, impacto: output.action.impact, destino: output.action.to, rotulo: output.action.toLabel }, title: TOOLS["propor-redistribuicao"].label }, delay: 300 },
       { chunk: { type: "tool-approval-request", approvalId: uid("aprov"), toolCallId: id }, delay: 100 },
       { chunk: { type: "finish-step" }, delay: 0 },
@@ -195,7 +201,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   }
 
   steps.push(
-    ...streamText("Quer que eu ajuste algo? Posso refazer com outro objetivo, outro tom ou outro escopo."),
+    ...streamText("Posso refazer com outro objetivo, outro tom ou outro escopo."),
     data("suggestions", { items: followUps(agent, userTexts) }),
     { chunk: { type: "finish-step" }, delay: 0 },
     ...end(agent.credits)

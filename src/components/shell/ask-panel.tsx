@@ -1,5 +1,5 @@
 import type { Chat } from "@ai-sdk/react"
-import { Maximize2, Minimize2, Sparkles, X } from "lucide-react"
+import { Maximize2, Minimize2, Plus, Sparkles, X } from "lucide-react"
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 
 import { useAskLive } from "@/app/use-ask-live"
@@ -135,11 +135,11 @@ export function AskPanel({ company, period }: { company: string; period: string 
   const loadThread = (id: string) => {
     const t = threads.find((x) => x.id === id)
     if (!t || !ChatImpl) return
-    // A thread carrega o próprio contexto: retomar "CPL Prospecção | Coleção Primavera" não herda os chips da tela atual.
+    // A thread carrega o próprio contexto: retomar "CPA Prospecção | Coleção Primavera" não herda os chips da tela atual.
+    // As mensagens trazem a avaliação Útil / Não útil de cada resposta (Q44 A), guardada junto com a conversa.
     pinContext(t.context)
     setSession(makeSession(ChatImpl, t.id, t.messages, { ctx: t.context, period, live }))
   }
-  const onFeedback = active ? (messageId: string, v: "util" | "nao-util") => setThreads((ts) => ts.map((t) => (t.id === active.id ? { ...t, feedback: { ...t.feedback, [messageId]: v } } : t))) : undefined
 
   const conversation = (wide: boolean) =>
     session ? (
@@ -152,8 +152,6 @@ export function AskPanel({ company, period }: { company: string; period: string 
           onSend={send}
           onPersist={persist}
           onNewConversation={startNew}
-          feedback={active?.feedback}
-          onFeedback={onFeedback}
           onNavigate={wide ? () => setOpen(false) : undefined}
           wide={wide}
           autoFocus
@@ -190,9 +188,10 @@ export function AskPanel({ company, period }: { company: string; period: string 
           </div>
           <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)]">
             <aside className="hidden min-h-0 flex-col gap-1 overflow-y-auto border-r p-3 sm:flex" aria-label="Conversas">
-              <span className="px-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Conversas · {company}</span>
-              <button type="button" onClick={startNew} className={cn("rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted", !active && "bg-muted font-medium")}>
-                + nova
+              <span className="px-2 pb-1 text-xs font-medium text-muted-foreground">Conversas</span>
+              <button type="button" onClick={startNew} className={cn("flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted", !active && "bg-muted font-medium")}>
+                <Plus aria-hidden className="size-3.5" />
+                Nova conversa
               </button>
               {threads.map((t) => (
                 <button key={t.id} type="button" onClick={() => loadThread(t.id)} aria-current={active?.id === t.id ? "true" : undefined} className={cn("flex flex-col rounded-md px-2 py-1.5 text-left hover:bg-muted", active?.id === t.id && "bg-muted")}>
@@ -211,7 +210,7 @@ export function AskPanel({ company, period }: { company: string; period: string 
   }
 
   return (
-    <aside ref={panelRef} className="fixed inset-y-0 right-0 z-30 flex w-full max-w-[360px] flex-col border-l bg-popover text-popover-foreground shadow-xl" role="complementary" aria-label="Perguntar à IA" data-slot="ask-panel">
+    <aside ref={panelRef} className="fixed inset-y-0 right-0 z-30 flex w-full flex-col border-l bg-popover text-popover-foreground shadow-xl sm:max-w-[360px]" role="complementary" aria-label="Perguntar à IA" data-slot="ask-panel">
       <div className="flex items-center justify-between border-b px-4 py-3">
         <span className="flex items-center gap-2 text-sm font-semibold">
           <Sparkles className="size-4" />

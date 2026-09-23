@@ -8,7 +8,7 @@ export type PerfRow = Totals & {
   platform: Platform
   status?: CampaignStatus
   attention?: Campaign["attention"]
-  /** Rótulo do nível abaixo (Ad Sets · Ad Groups · Campaigns). */
+  /** Rótulo do nível abaixo (Conjuntos de anúncios · Grupos de anúncios · Campanhas). */
   childLabel?: string
   subRows?: PerfRow[]
 }
@@ -26,7 +26,7 @@ export function buildRows(campaigns: Campaign[], dimension: Dimension): PerfRow[
   for (const c of campaigns) byPlatform.set(c.platform, [...(byPlatform.get(c.platform) ?? []), c])
   // A linha de plataforma não herda o ⚠ de uma campanha: o alerta é da campanha (aparece ao expandir).
   return [...byPlatform.entries()].map(([platform, list]) => ({
-    ...aggregate(list), id: `platform-${platform}`, name: platform, kind: "platform", platform, childLabel: "Campaigns",
+    ...aggregate(list), id: `platform-${platform}`, name: platform, kind: "platform", platform, childLabel: "Campanhas",
     subRows: list.map(campaignRow),
   }))
 }

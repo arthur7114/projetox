@@ -84,7 +84,7 @@ export function ProductsTable({
                   render={
                     <Link
                       to={`/intelligence/${r.attention.id}`}
-                      aria-label={`${r.attention.label} · ver insight`}
+                      aria-label={`Investigar: ${r.attention.label}`}
                       className="ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   }
@@ -95,7 +95,7 @@ export function ProductsTable({
                     <Star aria-hidden className="size-3.5 text-muted-foreground" />
                   )}
                 </TooltipTrigger>
-                <TooltipContent>{r.attention.label} · ver insight</TooltipContent>
+                <TooltipContent>Investigar: {r.attention.label}</TooltipContent>
               </Tooltip>
             )}
           </div>
@@ -121,7 +121,7 @@ export function ProductsTable({
     // "sem comparação" no header (PD-033): a coluna de variação sai da tabela.
     ...(comparando ? [{
       id: "delta",
-      header: () => <span className="block text-right text-muted-foreground">Δ Receita</span>,
+      header: () => <span className="block text-right text-muted-foreground">Receita vs anterior</span>,
       cell: ({ row }) => (
         <span
           className={cn(
@@ -150,7 +150,7 @@ export function ProductsTable({
   })
 
   const unit = dimension === "product" ? "produto" : dimension === "category" ? "categoria" : "canal"
-  const plural = dimension === "category" ? "categorias" : `${unit}s`
+  const plural = dimension === "product" ? "produtos" : dimension === "category" ? "categorias" : "canais"
 
   return (
     <DataTable
@@ -162,7 +162,8 @@ export function ProductsTable({
         `Total · ${rows.length} ${rows.length === 1 ? unit : plural}`,
         "",
         ...visible.map((m) => formatCommerce(m, totals[m])),
-        "",
+        // A coluna de variação só existe comparando: sem ela, a célula a mais deslocava o rodapé.
+        ...(comparando ? [""] : []),
       ]}
     />
   )

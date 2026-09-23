@@ -1,5 +1,6 @@
 // Formações (mock): catálogo → formação → aula. Contratos 09 · 09.1 · 09.2 (screen-contracts.md · PD-035).
 // Conteúdo fictício. O player toca um vídeo de exemplo real, o mesmo para todas as aulas (PD-035 revisão).
+// Professor único: William Brito (PRD vigente, docs/source/PRD-demand-intelligence).
 
 /**
  * Vídeo de exemplo (18 min, slides da marca, sem áudio), gerado para o protótipo e servido de
@@ -46,35 +47,35 @@ const l = (id: string, title: string, mmss: string, summary: string): Lesson => 
 export const courses: Course[] = [
   {
     id: "c2",
-    title: "Estrutura de campanhas no Meta Ads",
+    title: "Estrutura de campanhas na Meta Ads",
     description: "Como organizar campanhas, conjuntos e anúncios para o algoritmo aprender rápido e o orçamento ir para o que converte.",
     category: "Tráfego Pago",
     level: "Intermediário",
-    instructor: "Rafael Moura",
-    outcomes: ["Escolher o objetivo de campanha pelo resultado que importa", "Montar públicos sem sobreposição", "Testar criativos com volume suficiente", "Escalar sem reiniciar a fase de aprendizado"],
+    instructor: "William Brito",
+    outcomes: ["Escolher o objetivo de campanha pelo resultado que importa", "Montar públicos sem sobreposição", "Testar criativos com volume suficiente", "Aumentar a verba sem reiniciar a fase de aprendizado"],
     done: 5,
     modules: [
       {
         title: "Fundamentos da conta",
         lessons: [
-          l("c2-1", "Objetivos de campanha e o que cada um otimiza", "14:00", "Cada objetivo manda o Meta procurar um tipo de pessoa. Escolher pelo resultado do negócio, não pelo que parece barato."),
-          l("c2-2", "Campanha, conjunto e anúncio: quem decide o quê", "15:30", "Onde ficam orçamento, público, posicionamento e criativo, e por que misturar níveis confunde a leitura."),
-          l("c2-3", "Orçamento na campanha ou no conjunto", "13:20", "Quando deixar o Meta distribuir o orçamento e quando travar por conjunto para proteger um teste."),
+          l("c2-1", "Objetivos de campanha e o que cada um otimiza", "14:00", "Cada objetivo faz a Meta Ads buscar um tipo de pessoa. Escolha pelo resultado do negócio."),
+          l("c2-2", "Campanha, conjunto e anúncio: quem decide o quê", "15:30", "Em que nível fica cada decisão e por que misturar níveis confunde a leitura."),
+          l("c2-3", "Orçamento na campanha ou no conjunto", "13:20", "Quando deixar a Meta Ads distribuir o orçamento e quando travar por conjunto para proteger um teste."),
         ],
       },
       {
         title: "Públicos e criativos",
         lessons: [
-          l("c2-4", "Públicos amplos, semelhantes e remarketing", "16:10", "Três temperaturas de público, o papel de cada uma no funil e como evitar que disputem o mesmo leilão."),
+          l("c2-4", "Públicos amplos, semelhantes e remarketing", "16:10", "Como usar cada temperatura de público no funil sem que elas disputem o mesmo leilão."),
           l("c2-5", "Criativos: quantos testar e por quanto tempo", "15:40", "Volume mínimo de dados para declarar um vencedor e o erro de trocar criativo antes da hora."),
-          l("c2-6", "Fase de aprendizado: o que não mexer", "14:50", "O que reinicia o aprendizado, quanto tempo ele leva e como ler resultados enquanto ele não termina."),
+          l("c2-6", "Fase de aprendizado: o que não mexer", "14:50", "Como ler os resultados enquanto o aprendizado não termina e o que reinicia essa fase."),
         ],
       },
       {
-        title: "Escala",
+        title: "Crescimento",
         lessons: [
-          l("c2-7", "Escalar orçamento sem reiniciar o aprendizado", "16:20", "Aumentos graduais, duplicação de conjuntos e os sinais de que a escala está comendo o ROAS."),
-          l("c2-8", "Matriz de campanhas para a sua conta", "14:10", "Aplicando tudo numa matriz única de campanhas, com o playbook desta formação como ponto de partida."),
+          l("c2-7", "Aumentar o orçamento sem reiniciar o aprendizado", "16:20", "Como aumentar a verba aos poucos e perceber cedo quando ela começa a derrubar o ROAS."),
+          l("c2-8", "Matriz de campanhas para a sua conta", "14:10", "Juntar tudo numa matriz de campanhas, partindo do playbook desta formação."),
         ],
       },
     ],
@@ -82,10 +83,10 @@ export const courses: Course[] = [
   {
     id: "c3",
     title: "Diagnóstico de CPL alto",
-    description: "Um roteiro para descobrir por que o custo por lead subiu, separar sinal de ruído e corrigir em uma semana.",
+    description: "Um roteiro de uma semana para achar onde o custo por lead subiu e corrigir.",
     category: "Tráfego Pago",
     level: "Intermediário",
-    instructor: "Rafael Moura",
+    instructor: "William Brito",
     outcomes: ["Decompor o CPL em custo do clique e taxa de conversão", "Reconhecer fadiga de criativo pela frequência", "Montar um plano de correção de 7 dias"],
     done: 0,
     featured: true,
@@ -93,9 +94,9 @@ export const courses: Course[] = [
       {
         title: "Onde o custo sobe",
         lessons: [
-          l("c3-1", "CPL subiu: custo do clique ou conversão?", "9:30", "A primeira pergunta de todo diagnóstico: o problema está no leilão ou depois do clique."),
+          l("c3-1", "CPL subiu: custo do clique ou conversão?", "9:30", "Todo diagnóstico começa separando o que acontece no leilão do que acontece depois do clique."),
           l("c3-2", "Frequência, fadiga e CPM", "10:40", "Como a mesma pessoa vendo o mesmo anúncio encarece o lead, e o que a frequência diz sobre isso."),
-          l("c3-3", "Página de destino e formulário", "10:10", "Campos demais, página lenta e promessa desalinhada: o que derruba a conversão depois do clique."),
+          l("c3-3", "Página de destino e formulário", "10:10", "Como formulário longo, página lenta ou promessa desalinhada derrubam a conversão depois do clique."),
         ],
       },
       {
@@ -110,18 +111,18 @@ export const courses: Course[] = [
   {
     id: "c9",
     title: "Google Ads: pesquisa e Performance Max",
-    description: "Campanhas de pesquisa por intenção e Performance Max com feed, sinais de público e leitura de insights.",
+    description: "Como separar a pesquisa por intenção e montar a Performance Max a partir do feed e dos sinais de público.",
     category: "Tráfego Pago",
     level: "Avançado",
-    instructor: "Rafael Moura",
-    outcomes: ["Agrupar palavras-chave por intenção", "Escolher a estratégia de lance pelo dado disponível", "Estruturar grupos de recursos da Performance Max", "Ler o relatório de insights sem se perder"],
+    instructor: "William Brito",
+    outcomes: ["Agrupar palavras-chave por intenção", "Escolher a estratégia de lance pelo dado disponível", "Estruturar grupos de recursos da Performance Max", "Ler a página Insights do Google Ads"],
     done: 0,
     modules: [
       {
         title: "Pesquisa",
         lessons: [
           l("c9-1", "Palavras-chave por intenção", "16:00", "Separar quem pesquisa para comparar de quem pesquisa para comprar, e dar lance diferente para cada um."),
-          l("c9-2", "Anúncios responsivos e extensões", "15:20", "Títulos, descrições e recursos que aumentam a taxa de clique sem prometer o que a página não entrega."),
+          l("c9-2", "Anúncios responsivos e extensões", "15:20", "Como escrever anúncios que aumentam a taxa de clique sem prometer o que a página não entrega."),
           l("c9-3", "Lances: CPA desejado e ROAS desejado", "17:10", "Quando cada estratégia funciona e quantas conversões por mês ela precisa para não oscilar."),
         ],
       },
@@ -129,8 +130,8 @@ export const courses: Course[] = [
         title: "Performance Max",
         lessons: [
           l("c9-4", "Grupos de recursos e sinais de público", "17:00", "Como organizar recursos por coleção e usar sinais de público sem restringir a campanha."),
-          l("c9-5", "Feed do Merchant Center", "16:40", "Títulos, categorias e atributos do feed que decidem em quais buscas o produto aparece."),
-          l("c9-6", "Lendo o relatório de insights", "17:50", "O que a Performance Max mostra, o que ela esconde e como cruzar com o GA4."),
+          l("c9-5", "Feed do Merchant Center", "16:40", "O que no feed decide em quais buscas o produto aparece."),
+          l("c9-6", "Ler a página Insights", "17:50", "Como completar no GA4 o que a Performance Max não mostra."),
         ],
       },
     ],
@@ -141,14 +142,14 @@ export const courses: Course[] = [
     description: "Base técnica e conteúdo para a loja aparecer nas buscas por categoria e por produto, sem depender de mídia.",
     category: "Tráfego Orgânico",
     level: "Intermediário",
-    instructor: "Bruno Tavares",
+    instructor: "William Brito",
     outcomes: ["Organizar categorias e filtros com URLs limpas", "Escrever descrição de produto que ranqueia e vende", "Acompanhar o orgânico no Search Console"],
     done: 0,
     modules: [
       {
         title: "Base técnica",
         lessons: [
-          l("c7-1", "Como o Google lê uma loja", "12:10", "Rastreamento, indexação e o que faz uma página de produto ser considerada relevante."),
+          l("c7-1", "Como o Google lê uma loja", "12:10", "O caminho de uma página de produto até aparecer na busca."),
           l("c7-2", "Categorias, filtros e URLs", "13:00", "Evitar páginas duplicadas por filtro e escolher quais combinações merecem indexar."),
         ],
       },
@@ -157,35 +158,35 @@ export const courses: Course[] = [
         lessons: [
           l("c7-3", "Descrição de produto que ranqueia", "11:40", "Estrutura de descrição que responde às dúvidas de quem compra e usa os termos de quem busca."),
           l("c7-4", "Guias de estilo e intenção de busca", "12:20", "Conteúdo editorial que leva tráfego para categorias, sem virar blog desconectado da loja."),
-          l("c7-5", "Medindo orgânico no Search Console", "10:50", "Impressões, cliques e posição: como ler a evolução e ligar ao faturamento."),
+          l("c7-5", "Medindo orgânico no Search Console", "10:50", "Como ler a evolução do orgânico e ligá-la ao faturamento."),
         ],
       },
     ],
   },
   {
     id: "c1",
-    title: "Métricas que importam: ROAS, CPL, CVR",
-    description: "O que cada métrica responde, como elas se combinam e como ler metas por ritmo em vez de pelo alvo cheio.",
+    title: "ROAS, CPL e taxa de conversão",
+    description: "O que cada métrica responde e como ler metas pelo ritmo do mês.",
     category: "Growth",
     level: "Básico",
-    instructor: "Helena Prado",
-    outcomes: ["Explicar ROAS, CPL, CPA e taxa de conversão", "Ler meta cumulativa por ritmo", "Comparar períodos sem se enganar"],
+    instructor: "William Brito",
+    outcomes: ["Explicar ROAS, CPL, CPA e taxa de conversão", "Ler meta cumulativa por ritmo", "Comparar períodos com o mesmo critério"],
     done: 6,
-    completedAt: "02 Set 2026",
+    completedAt: "2 set 2026",
     modules: [
       {
         title: "O que cada métrica responde",
         lessons: [
           l("c1-1", "Receita, investimento e ROAS", "9:40", "ROAS como relação entre receita atribuída e investimento, e por que ele sozinho não fecha a conta."),
           l("c1-2", "CPL e CPA: quando cada um manda", "11:20", "Custo por lead para quem vende por contato, custo por aquisição para quem vende no site."),
-          l("c1-3", "Taxa de conversão sem ilusão", "12:05", "Conversão de sessão, de carrinho e de checkout: três números que costumam ser confundidos."),
+          l("c1-3", "Três taxas de conversão", "12:05", "Por que a conversão da sessão, a do carrinho e a do pagamento contam histórias diferentes."),
         ],
       },
       {
         title: "Lendo as métricas juntas",
         lessons: [
-          l("c1-4", "Meta por ritmo, não pelo alvo cheio", "10:30", "No dia 19 de 30, o que importa é se o acumulado está no ritmo, não se já bateu o alvo."),
-          l("c1-5", "Comparar períodos sem se enganar", "13:10", "Sazonalidade, dias da semana e mudanças de rastreamento que distorcem a comparação."),
+          l("c1-4", "Meta acumulada se lê pelo ritmo", "10:30", "No dia 19 de 30, compare o acumulado com o esperado para a data."),
+          l("c1-5", "Comparar períodos com o mesmo critério", "13:10", "O que distorce uma comparação entre períodos e como corrigir antes de concluir."),
           l("c1-6", "Montando o painel da semana", "14:15", "As poucas métricas que merecem olhar toda segunda-feira e o que fazer com cada uma."),
         ],
       },
@@ -193,21 +194,21 @@ export const courses: Course[] = [
   },
   {
     id: "c5",
-    title: "Rastreamento e UTMs sem dor",
+    title: "Rastreamento e UTMs na prática",
     description: "Uma convenção de UTM que o time segue e a conferência no GA4 para a origem de cada venda não sumir.",
     category: "Growth",
     level: "Básico",
-    instructor: "Helena Prado",
+    instructor: "William Brito",
     outcomes: ["Definir uma convenção de UTM única", "Aplicar UTMs em Meta Ads e Google Ads", "Conferir a atribuição no GA4"],
     done: 0,
     modules: [
       {
         title: "Rastreamento de ponta a ponta",
         lessons: [
-          l("c5-1", "Por que a origem some", "9:20", "Redirecionamentos, links sem parâmetro e apps que apagam a origem da visita."),
-          l("c5-2", "Convenção de UTM que o time segue", "10:40", "Poucos valores permitidos, minúsculas e um dono da convenção."),
-          l("c5-3", "UTMs em Meta Ads e Google Ads", "10:10", "Parâmetros dinâmicos, auto-tagging e como evitar que um sobrescreva o outro."),
-          l("c5-4", "Conferindo no GA4", "9:50", "Relatório de aquisição, origem/mídia e a checagem semanal que pega erro cedo."),
+          l("c5-1", "Por que a origem some", "9:20", "Como redirecionamentos, links sem parâmetro e aplicativos apagam a origem da visita."),
+          l("c5-2", "Convenção de UTM que o time segue", "10:40", "Por que a convenção precisa de poucos valores, só minúsculas e um dono."),
+          l("c5-3", "UTMs em Meta Ads e Google Ads", "10:10", "Como usar parâmetros dinâmicos e a codificação automática sem que um sobrescreva o outro."),
+          l("c5-4", "Conferindo no GA4", "9:50", "A checagem semanal no relatório de aquisição que pega cedo o erro de origem e mídia."),
         ],
       },
     ],
@@ -215,20 +216,20 @@ export const courses: Course[] = [
   {
     id: "c6",
     title: "Como ler uma recomendação de IA",
-    description: "Dado, interpretação, hipótese e recomendação: como avaliar o que a IA propõe antes de aplicar.",
+    description: "Como avaliar o que a IA propõe antes de aplicar, camada por camada.",
     category: "Growth",
     level: "Básico",
-    instructor: "Equipe The Growth",
+    instructor: "William Brito",
     outcomes: ["Separar dado de interpretação", "Reconhecer quando desconfiar", "Aplicar com prévia e registro"],
     done: 3,
-    completedAt: "14 Set 2026",
+    completedAt: "14 set 2026",
     modules: [
       {
         title: "Evidência antes de opinião",
         lessons: [
           l("c6-1", "Dado, interpretação, hipótese e recomendação", "10:10", "As quatro camadas de todo achado e por que a hipótese nunca é apresentada como causa."),
-          l("c6-2", "Quando desconfiar de uma recomendação", "9:40", "Pouco dado, fonte fora do ar e período curto: os sinais de que vale investigar antes."),
-          l("c6-3", "Da recomendação à ação com prévia", "10:10", "Estado atual, proposta e impacto: nada muda na plataforma sem confirmação."),
+          l("c6-2", "Quando desconfiar de uma recomendação", "9:40", "Os sinais de que vale investigar antes de aplicar, como pouco dado ou fonte fora do ar."),
+          l("c6-3", "Da recomendação à ação com prévia", "10:10", "Como a prévia mostra o que muda antes da confirmação."),
         ],
       },
     ],
@@ -239,29 +240,29 @@ export const courses: Course[] = [
     description: "Onde a loja perde o pedido entre a sessão e o pagamento aprovado, e como medir cada etapa no GA4.",
     category: "E-commerce",
     level: "Básico",
-    instructor: "Camila Duarte",
-    outcomes: ["Mapear as etapas do funil da loja", "Reduzir abandono no carrinho e no checkout", "Medir o funil com eventos de e-commerce"],
+    instructor: "William Brito",
+    outcomes: ["Mapear as etapas do funil da loja", "Reduzir abandono no carrinho e no pagamento", "Medir o funil com eventos de e-commerce"],
     done: 2,
     modules: [
       {
         title: "O funil da loja",
         lessons: [
-          l("c4-1", "Da sessão ao pedido: as cinco etapas", "12:00", "Sessão, produto, carrinho, checkout e pagamento: a taxa de cada passagem."),
+          l("c4-1", "Da sessão ao pedido: as cinco etapas", "12:00", "Como medir a taxa de cada passagem entre sessão, produto, carrinho, pagamento e pedido."),
           l("c4-2", "Onde o carrinho é abandonado", "13:30", "Os três motivos mais comuns de abandono e como descobrir qual é o da sua loja."),
-          l("c4-3", "Frete e prazo como fator de conversão", "12:40", "Quando mostrar o frete, como comunicar o prazo e o efeito do frete grátis por faixa."),
+          l("c4-3", "Frete e prazo como fator de conversão", "12:40", "O efeito do frete e do prazo na conversão, e quando mostrar cada um."),
         ],
       },
       {
         title: "Pagamento",
         lessons: [
-          l("c4-4", "Checkout em uma página ou em etapas", "13:10", "Prós e contras de cada formato e o que testar primeiro."),
+          l("c4-4", "Finalização de compra em uma página ou em etapas", "13:10", "Prós e contras de cada formato e o que testar primeiro."),
           l("c4-5", "Pix, cartão e boleto: aprovação e desistência", "14:20", "Taxa de aprovação por meio de pagamento e o custo de cada pedido que não fecha."),
         ],
       },
       {
         title: "Medição",
         lessons: [
-          l("c4-6", "Funil no GA4 com eventos de e-commerce", "12:50", "view_item, add_to_cart, begin_checkout e purchase: o mínimo para o funil existir."),
+          l("c4-6", "Funil no GA4 com eventos de e-commerce", "12:50", "Os quatro eventos do GA4 sem os quais o funil não existe (view_item, add_to_cart, begin_checkout e purchase)."),
           l("c4-7", "Metas de taxa de conversão por etapa", "11:30", "Transformar o funil em metas acompanháveis, com a checagem de página de destino desta formação."),
         ],
       },
@@ -270,10 +271,10 @@ export const courses: Course[] = [
   {
     id: "c8",
     title: "Réguas de relacionamento no CRM",
-    description: "Segmentação, consentimento e as réguas de e-mail e WhatsApp que trazem recompra sem desgastar a base.",
+    description: "Como montar réguas de e-mail e WhatsApp que trazem recompra sem desgastar a base.",
     category: "Gestão de CRM",
     level: "Básico",
-    instructor: "Camila Duarte",
+    instructor: "William Brito",
     outcomes: ["Segmentar clientes por recência, frequência e valor", "Montar as réguas de boas-vindas, carrinho e recompra", "Medir a receita atribuída ao CRM"],
     done: 0,
     modules: [
@@ -281,16 +282,16 @@ export const courses: Course[] = [
         title: "Base de clientes",
         lessons: [
           l("c8-1", "Segmentar por recência, frequência e valor", "13:00", "A matriz RFV em planilha e os segmentos que merecem régua própria."),
-          l("c8-2", "Consentimento e higiene da base", "11:30", "Opt-in, descadastro e limpeza periódica para a entrega não cair."),
+          l("c8-2", "Consentimento e higiene da base", "11:30", "Pedir consentimento, tratar descadastro e limpar a base para a entrega não cair."),
         ],
       },
       {
         title: "Réguas",
         lessons: [
           l("c8-3", "Boas-vindas e primeira compra", "12:20", "A sequência dos primeiros sete dias e a oferta que converte sem viciar em desconto."),
-          l("c8-4", "Carrinho abandonado por e-mail e WhatsApp", "13:10", "Tempo entre mensagens, canal certo para cada etapa e limite de contatos."),
+          l("c8-4", "Carrinho abandonado por e-mail e WhatsApp", "13:10", "Quanto esperar entre mensagens e quando trocar de canal ou parar."),
           l("c8-5", "Recompra e reativação", "12:40", "Janela de recompra por categoria e a régua para quem sumiu."),
-          l("c8-6", "Medindo receita atribuída ao CRM", "12:20", "Grupo de controle, janela de atribuição e o número para levar à reunião."),
+          l("c8-6", "Medindo receita atribuída ao CRM", "12:20", "Como medir a receita do CRM com grupo de controle e chegar a um número defensável."),
         ],
       },
     ],

@@ -20,7 +20,7 @@ export function seedCopilotThreads(): CopilotThread[] {
 
 function fromLegacy(m: LegacyMessage | CopilotUIMessage): CopilotUIMessage {
   if ("parts" in m) return m
-  const at = { at: m.at }
+  const at = { at: m.at, ...(m.feedback ? { feedback: m.feedback } : {}) }
   if (m.role === "assistant" && m.answer) return { id: m.id, role: "assistant", parts: [{ type: "data-answer", data: m.answer }], metadata: at }
   return { id: m.id, role: m.role, parts: [{ type: "text", text: m.text ?? "" }], metadata: at }
 }

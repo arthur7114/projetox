@@ -9,7 +9,6 @@ import { Panel } from "@/components/domain/panel"
 import { SourceGap } from "@/components/domain/source-gap"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -17,14 +16,34 @@ import { ActionPreview } from "@/features/intelligence/components/action-preview
 import { DecisionDialog } from "@/features/intelligence/components/decision-dialog"
 import { DetectionBlock } from "@/features/intelligence/components/detection-block"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
+import { parseDaily } from "@/lib/adjust-impact"
 import { agentQuery, type AgentId } from "@/mocks/agents"
 import { campaigns } from "@/mocks/performance"
-import { TYPE_LABEL, findItem, platformOf, type ItemStatus } from "@/mocks/intelligence"
+import { TYPE_LABEL, findItem, platformOf, type IntelligenceItem, type ItemStatus } from "@/mocks/intelligence"
 import { reportLink } from "@/lib/report-link"
 import { sourcesFromItem } from "@/lib/sources"
 
-const STATUS_LABEL: Record<ItemStatus, string> = { open: "Aberto", decided: "Decidido", seen: "Ignorado", snoozed: "Adiado 7d", resolved: "Resolvido" }
+const STATUS_LABEL: Record<ItemStatus, string> = { open: "Aberto", decided: "Decidido", seen: "Ignorado", snoozed: "Adiado", resolved: "Resolvido" }
+/** Confirmação da triagem, em frase (a decisão ganha a data de verificação). */
+const NOTE: Record<ItemStatus, string> = { open: "Achado reaberto.", decided: "Decisão registrada.", seen: "Achado ignorado.", snoozed: "Achado adiado por 7 dias.", resolved: "Achado resolvido." }
 const NAVY_BTN = "border-white/20 bg-white/10 text-white hover:bg-white/20 hover:text-white"
+
+/** Texto da decisão vinda da prévia: o que muda e onde a mudança é feita (o produto não executa · PD-031). */
+function decisaoDoAjuste(adjust: NonNullable<IntelligenceItem["actions"]["adjust"]>, proposta: string, plataforma: string): string {
+  if (adjust.kind === "pause") return `${adjust.label} em ${plataforma}`
+  if (adjust.kind === "budget") {
+    const de = parseDaily(adjust.current)
+    const para = parseDaily(proposta)
+    if (para !== null) {
+      // O campo aceita "420" ou "R$ 420/dia": o registro sai sempre com a unidade.
+      const valor = `R$ ${para.toLocaleString("pt-BR")}/dia`
+      if (de === null) return `Definir o orçamento de ${valor} em ${plataforma}`
+      if (de === para) return `Manter o orçamento de ${adjust.current} em ${plataforma}`
+      return `${para < de ? "Reduzir" : "Aumentar"} o orçamento de ${adjust.current} para ${valor} em ${plataforma}`
+    }
+  }
+  return `${adjust.label} de ${adjust.current} para ${proposta} em ${plataforma}`
+}
 
 // 04.1 Insight Detail (screen-contracts.md › 04.1 · PD-004 · PD-008 · PD-016).
 // Camadas separadas: DETECÇÃO (regra) → EVIDÊNCIA (DADO · INTERPRETAÇÃO · HIPÓTESE) → RECOMENDAÇÃO (IA) → ações → histórico.
@@ -40,7 +59,7 @@ export function InsightDetailScreen() {
   const decision = item ? decisionOf(item.id) : null
   const mudou = !!lastChange && !!item && lastChange.id === item.id
   const navState = useLocation().state as { anexado?: string; previa?: boolean } | null
-  // Vindo da ação proposta por um agente (PD-046): a prévia já abre; aplicar continua sendo aqui.
+  // Vindo da ação proposta por um agente (PD-057): a prévia já abre; aplicar continua sendo aqui.
   const [preview, setPreview] = useState(() => !!navState?.previa && !!item?.actions.adjust)
   const [decidir, setDecidir] = useState(false)
   // Voltando de um agente chamado daqui: o resultado já está no histórico; o próximo passo é decidir.
@@ -53,13 +72,15 @@ export function InsightDetailScreen() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Achado não encontrado</h1>
         <p className="text-sm text-muted-foreground">
-          Nenhum item com id <span className="font-mono">{insightId}</span>. <Link to="/intelligence" className="font-medium underline">Voltar aos Achados</Link>
+          Este achado não existe mais. <Link to="/intelligence" className="font-medium underline">Voltar aos Achados</Link>
         </p>
       </div>
     )
   }
 
   const history = [...recordsOf(item.id), ...item.history]
+  // Linha de meta sob o título: tipo e entidade, fonte e data. A fonte some quando é a própria entidade (conta Google Ads).
+  const fonte = item.source.replace(" · ", " e ")
 
   // Ações possíveis deste achado, na ordem em que a evidência as sustenta.
   const abrirAgente = () => {
@@ -83,7 +104,7 @@ export function InsightDetailScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
+      <header className="relative flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
           <Link to="/intelligence" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">Achados</Link>
           <ChevronRight aria-hidden className="size-3" />
@@ -92,29 +113,25 @@ export function InsightDetailScreen() {
         <div className="flex items-start gap-3">
           <SeverityMark severity={item.severity} className="mt-1.5" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-3">
+            {/* Sem selos ao lado do título: o status está no "Status ▾" da recomendação e o tipo vai para a linha abaixo. */}
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <h1 className="font-heading text-3xl font-semibold tracking-tight">{item.title}</h1>
-              <Badge variant="outline" className="font-normal">{TYPE_LABEL[item.type]}</Badge>
-              <Badge variant={status === "open" ? "secondary" : "outline"} className="font-normal" data-slot="status">{STATUS_LABEL[status]}</Badge>
-              {item.occurrences30d > 1 && <span className="text-xs text-muted-foreground">{item.occurrences30d}ª vez em 30d</span>}
+              {item.occurrences30d > 1 && <span className="text-xs text-muted-foreground">{item.occurrences30d}ª vez em 30 dias</span>}
             </div>
             <p className="text-sm text-muted-foreground">
-              {item.entity.to ? <Link to={item.entity.to} className="rounded-sm text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{item.entity.name}</Link> : <span className="text-foreground">{item.entity.name}</span>}
-              <span aria-hidden> · </span>{item.source}<span aria-hidden> · </span>desde {item.detectedAt} ({item.since})
+              {TYPE_LABEL[item.type]} em {item.entity.to ?<Link to={item.entity.to} className="rounded-sm text-foreground outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">{item.entity.name}</Link> : <span className="text-foreground">{item.entity.name}</span>}
+              <span aria-hidden> · </span>
+              {fonte === item.entity.name ? `desde ${item.detectedAt}` : `${fonte}, desde ${item.detectedAt}`}
             </p>
           </div>
         </div>
+        {/* Mesma confirmação de Metas · Relatórios · Rotinas · Integrações (DESIGN.md › Status Note). */}
+        <StatusNote message={mudou ? (lastChange.to === "decided" && followUp ? `Decisão registrada. Verificar em ${followUp}.` : NOTE[lastChange.to]) : null} action={mudou ? { label: "Desfazer", onClick: undoLast } : null} />
       </header>
-
-      {/* Mesma confirmação de Metas · Relatórios · Rotinas · Integrações (DESIGN.md › Status Note). */}
-      <StatusNote inline message={mudou ? `${STATUS_LABEL[lastChange.to]}${lastChange.to === "decided" && followUp ? ` · acompanhar até ${followUp}` : ""}` : null} action={mudou ? { label: "Desfazer", onClick: undoLast } : null} />
 
       {anexado && status === "open" && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-2.5 text-sm shadow-sm ring-1 ring-foreground/5">
-          <span>
-            <span className="font-medium">Resultado de {anexado} anexado ao histórico.</span>{" "}
-            <span className="text-muted-foreground">Quando souber o que vai fazer, registre a decisão.</span>
-          </span>
+          <span className="font-medium">Resultado de {anexado} anexado ao histórico.</span>
           {item.recommendation && (
             <Button size="xs" variant="outline" onClick={() => setDecidir(true)}>
               <NotebookPen data-icon="inline-start" />
@@ -129,12 +146,13 @@ export function InsightDetailScreen() {
 
       <DetectionBlock item={item} />
 
-      <Panel title="Evidência" titleId="evidence" meta="dado medido · interpretação e hipótese por IA">
+      {/* Uma atribuição de IA por bloco (PD-008 · PD-016): o DADO é medido, o resto é leitura da IA. */}
+      <Panel title="Evidência" titleId="evidence" meta="interpretação e hipótese por IA">
         <div className="flex max-w-[75ch] flex-col gap-2">
           <EvidenceLine layer="dado" strong>{item.evidence.dado}</EvidenceLine>
           {item.evidence.interpretacao ? <EvidenceLine layer="interpretacao">{item.evidence.interpretacao}</EvidenceLine> : <div className="grid gap-x-3 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
             <span aria-hidden />
-            <p className="text-sm text-muted-foreground">Dados insuficientes para interpretação — só a detecção é confiável por enquanto.</p>
+            <p className="text-sm text-muted-foreground">Sem dados para interpretar. Vale só a detecção.</p>
           </div>}
           {item.evidence.hipotese && <EvidenceLine layer="hipotese">{item.evidence.hipotese}</EvidenceLine>}
         </div>
@@ -147,12 +165,9 @@ export function InsightDetailScreen() {
           Recomendação <span className="text-white/50">· IA, apoiada na evidência acima</span>
         </h2>
         {item.recommendation ? (
-          <>
-            <p className="max-w-[70ch] font-heading text-lg font-semibold tracking-tight">{item.recommendation.text}</p>
-            <p className="text-xs text-white/60">evidência: {item.recommendation.basis}</p>
-          </>
+          <p className="max-w-[70ch] font-heading text-lg font-semibold tracking-tight">{item.recommendation.text}</p>
         ) : (
-          <p className="text-sm text-white/70">Sem recomendação: item informativo.</p>
+          <p className="text-sm text-white/70">Sem recomendação para este achado.</p>
         )}
         {/* Uma primária por achado (Decision log 04.1 · 2026-09-22): regra de custo → o ajuste; hipótese
             de saturação/página → o agente; sem nenhum dos dois → Investigar. O resto vai para "Mais". */}
@@ -183,7 +198,7 @@ export function InsightDetailScreen() {
                   <Target />
                   Ajustar meta ou regra
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => navigate(reportLink({ name: `${item.title} · ${item.entity.name}`, scope: item.domain === "E-commerce" ? "E-commerce · semanal" : "Mídia · mensal", sections: ["Resumo executivo", "Precisa de ação", "Recomendações", "Próximas ações"], entity: item.entity.kind === "campaign" || item.entity.kind === "product" ? { kind: item.entity.kind, id: item.entity.to?.split("/").pop() ?? "" } : undefined }))}>
+                <DropdownMenuItem onClick={() => navigate(reportLink({ name: `${item.title} em ${item.entity.name}`, scope: item.domain === "E-commerce" ? "E-commerce · semanal" : "Mídia · mensal", sections: ["Resumo executivo", "Precisa de ação", "Recomendações", "Próximas ações"], entity: item.entity.kind === "campaign" || item.entity.kind === "product" ? { kind: item.entity.kind, id: item.entity.to?.split("/").pop() ?? "" } : undefined }))}>
                   <FilePlus2 />
                   Incluir em relatório
                 </DropdownMenuItem>
@@ -215,7 +230,7 @@ export function InsightDetailScreen() {
       </Card>
 
       {/* Em acompanhamento (PD-031): a decisão, o critério e o que acontece na data. Sem isto,
-          "verificar em 26 Set" não dizia o que contaria como sucesso. */}
+          "verificar em 26 set" não dizia o que contaria como sucesso. */}
       {status === "decided" && (
         <Panel title="Acompanhamento" titleId="follow-up" meta={`verificar em ${decision?.followUp ?? followUp ?? FOLLOW_UP_DATE}`} contentClassName="flex flex-col gap-3">
           <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 text-sm sm:grid-cols-[6.5rem_minmax(0,1fr)]">
@@ -225,7 +240,7 @@ export function InsightDetailScreen() {
             <dd className="font-medium tabular-nums">{decision?.criterion}</dd>
           </dl>
           <p className="max-w-[75ch] text-xs text-muted-foreground">
-            Em {decision?.followUp ?? FOLLOW_UP_DATE} a regra {item.detection.ruleId} relê a janela: dentro do limite, o achado se resolve sozinho; fora, volta para Precisa de ação. Nada foi alterado no {platformOf(item.source)}: a mudança, se houver, é feita lá.
+            Em {decision?.followUp ?? FOLLOW_UP_DATE} a métrica é conferida de novo. Dentro do limite, o achado se resolve. Fora dele, volta para Precisa de ação.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => record("Resolvido manualmente", "resolved")}>
@@ -240,7 +255,8 @@ export function InsightDetailScreen() {
         </Panel>
       )}
 
-      <Panel flat title="Histórico" titleId="history" contentClassName="flex flex-col gap-2">
+      {/* O caminho de volta é o breadcrumb do topo: o "Voltar aos Achados" do fim repetia o mesmo link. */}
+      <Panel flat title="Histórico" titleId="history">
         <ol className="flex flex-col gap-1 text-sm" data-slot="history">
           {history.map((h, i) => (
             <li key={`${h.at}-${i}`} className="flex gap-3">
@@ -249,9 +265,6 @@ export function InsightDetailScreen() {
             </li>
           ))}
         </ol>
-        <Link to="/intelligence" className="-mx-2 inline-flex min-h-8 items-center gap-1 self-start rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-          Voltar aos Achados
-        </Link>
       </Panel>
 
       {item.actions.adjust && (
@@ -261,7 +274,7 @@ export function InsightDetailScreen() {
           open={preview}
           onOpenChange={setPreview}
           // Decisão registrada não é "ignorado": vira `decided` e continua acompanhada até a verificação (PD-031).
-          onConfirm={(p) => decide(item, `${item.actions.adjust!.label}: ${item.actions.adjust!.current} → ${p}, sem execução no ${platformOf(item.source)}`)}
+          onConfirm={(p) => decide(item, decisaoDoAjuste(item.actions.adjust!, p, platformOf(item.source)))}
         />
       )}
       {item.recommendation && <DecisionDialog item={item} followUp={FOLLOW_UP_DATE} open={decidir} onOpenChange={setDecidir} onConfirm={(t) => decide(item, t)} />}

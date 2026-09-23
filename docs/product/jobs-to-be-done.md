@@ -25,7 +25,7 @@ A  Agência · multiempresa   secundária · troca de empresa, relatório por cl
 | T8 | **Delegar a vigilância.** Quero que a IA leia os dados numa frequência e me entregue a leitura, para não depender de lembrar de perguntar. | G · D | a entrega abre e diz o que leu, em que fonte e período | Programação (rotinas) | ✓ (U10) |
 | T9 | **Definir o que é sucesso.** Quero dizer quais números importam e onde está o limite, para o produto julgar como eu julgaria. | G | meta criada muda Início, faixas e regras na hora | Metas | ✓ |
 | T10 | **Confiar nos dados.** Quero saber se as fontes estão atualizadas, para não decidir sobre número velho. | G · A | fonte fora do ar ou em primeira sincronização aparece onde o número aparece — e só lá; conectar escolhe a conta certa | Integrações · lacunas nas telas | ✓ (U9 · U18 · PD-043) |
-| T11 | **Aprender aplicando.** Quando esbarro num problema que não domino, quero o conteúdo e o modelo certo, para resolver e aprender. | G | do problema ao playbook e ao agente sem sair do contexto | Formações · Playbooks → Agente | ✓ formação → aula → certificado (U16 · PD-035) |
+| T11 | **Aprender aplicando.** Quando esbarro num problema que não domino, quero o conteúdo e o modelo certo, para resolver e aprender. | G | do problema ao playbook e ao agente sem sair do contexto | Formações · Playbooks → Agente | ✓ formação → aula → certificado (U16 · PD-035) · playbook com etapas, checklist e progresso (PD-050) |
 | T12 | **Gerir vários clientes.** Quero trocar de empresa sem perder contexto, para atender cada cliente. | A | trocar a empresa troca todos os números | seletor Empresa com resumo → mesmo módulo | ✓ duas empresas, uma sem loja (U17 · PD-040..042) |
 
 ## Jobs emocionais e sociais

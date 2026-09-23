@@ -1,4 +1,4 @@
-import { Building2, ChevronDown, Settings2 } from "lucide-react"
+import { ChevronDown, Settings2 } from "lucide-react"
 import { useMemo } from "react"
 import { Link, useLocation } from "react-router"
 
@@ -55,7 +55,6 @@ export function CompanyMenu({ className }: { className?: string }) {
               const s = resumo[c.id]
               return (
                 <DropdownMenuRadioItem key={c.id} value={c.id} closeOnClick className="items-start py-2">
-                  <Building2 aria-hidden className="mt-0.5 text-muted-foreground" />
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="truncate font-medium">{c.name}</span>
                     <span className="truncate text-xs text-muted-foreground">{c.segment}</span>

@@ -12,17 +12,19 @@ import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
-import { connectHref, gapState, inFirstSync, missingSources, sourcesFromLabel } from "@/lib/sources"
+import { effectiveTarget, formatGoalDistance, formatGoalValue, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
+import { goalTargetLabel, kpiOfMetric } from "@/lib/kpi-goal"
+import { formatProjection, goalProjection, roundProjected, type Projection } from "@/lib/projection"
+import { connectHref, gapTitle, inFirstSync, missingSources, sourcesFromLabel } from "@/lib/sources"
 import { cn } from "@/lib/utils"
-import { activeCompany } from "@/mocks/companies"
+import { activeCompany, vocab } from "@/mocks/companies"
 import { PERIOD_ELAPSED, siteScope, type Goal, type GoalUnit } from "@/mocks/misc"
-import { kpiNumber, period } from "@/mocks/seed"
+import { kpiNumber, kpis, period } from "@/mocks/seed"
 
 const tone: Record<GoalStatus | "nodata", string> = {
   "on-track": "bg-emerald-600",
@@ -31,40 +33,54 @@ const tone: Record<GoalStatus | "nodata", string> = {
   nodata: "bg-brand-slate",
 }
 
-function fmt(v: number | null, unit: GoalUnit) {
-  if (v === null) return "—"
-  if (unit === "brl") return `R$ ${Math.round(v).toLocaleString("pt-BR")}`
-  if (unit === "x") return `${v.toFixed(1).replace(".", ",")}x`
-  if (unit === "int") return Math.round(v).toLocaleString("pt-BR")
-  return `${v.toFixed(1).replace(".", ",")}%`
-}
+const fmt = (v: number | null, unit: GoalUnit) => (v === null ? "—" : formatGoalValue(v, unit))
 
-type Row = { g: Goal; status: GoalStatus | "nodata"; label: string; progress: number }
+type Row = { g: Goal; status: GoalStatus | "nodata"; label: string; /** Projeção do mês nas cumulativas com dado (Q42 B). */ projection: Projection | null }
 
 function rowOf(g: Goal): Row {
-  if (g.current === null) return { g, status: "nodata", label: "sem dado da fonte", progress: 0 }
+  if (g.current === null) return { g, status: "nodata", label: "sem dado da fonte", projection: null }
   const status = goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter)
-  // O progresso continua sendo do alvo cheio: o ritmo explica o status, a barra mostra o caminho.
-  return { g, status, label: goalStatusLabel(status, g.higherIsBetter, g.cumulative), progress: goalProgress(g.current, g.target, g.higherIsBetter) }
+  return { g, status, label: goalStatusLabel(status, g.higherIsBetter, g.cumulative), projection: goalProjection(g) }
 }
 
-function Progress({ r }: { r: Row }) {
-  if (r.status === "nodata") return <span className="text-xs text-muted-foreground">—</span>
+/** "projeção R$ 66.300–68.800": a faixa entre o ritmo do mês e o dos últimos 7 dias, ou o ritmo do mês sem série. */
+function Projecao({ r, className }: { r: Row; className?: string }) {
+  if (!r.projection) return null
+  return (
+    <span className={cn("text-muted-foreground", className)}>
+      projeção <span className="whitespace-nowrap">{formatProjection(r.projection, r.g.unit)}</span>
+    </span>
+  )
+}
+
+// Régua da meta: o traço é o alvo e a barra é o valor na mesma escala para toda métrica (valor ÷ alvo) — o
+// que passa do alvo fica à direita do traço. A barra antiga enchia pelo "progresso" (alvo ÷ valor em custo):
+// um orçamento 2,7× acima do previsto aparecia 37% cheio e um abaixo do ritmo, cheio (revisão · 2026-09-23).
+// A cor é a do status (que lê o ritmo nas métricas cumulativas).
+const TICK = 2 / 3
+function Ruler({ r }: { r: Row }) {
+  if (r.status === "nodata" || r.g.current === null) return <span className="text-xs text-muted-foreground">—</span>
+  // Cumulativa lê a projeção do mês, como o anel do Início (PD-047): "−R$ 3.000" ao lado de "acima do ritmo"
+  // dizia que o orçamento sobrava quando o mês vai fechar 47% acima dele.
+  const projetado = r.projection ? roundProjected(r.projection.value, r.g.unit) : null
+  const valor = projetado ?? r.g.current
+  const ratio = r.g.target ? valor / r.g.target : 0
+  const width = Math.min(1, ratio * TICK)
   return (
     <span className="flex items-center gap-2">
-      {/* O trilho leva borda própria: sem ela o 100% não tem referência visível sobre o papel. */}
       <span
-        role="progressbar"
-        aria-valuenow={r.progress}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={`${r.g.metric} · ${r.g.scope.label}`}
-        className="h-1.5 w-24 overflow-hidden rounded-full border border-brand-slate/50 bg-background"
+        role="img"
+        aria-label={`${projetado !== null ? "projeção " : ""}${fmt(valor, r.g.unit)} de ${fmt(r.g.target, r.g.unit)}`}
+        className="relative h-1.5 w-24 shrink-0 rounded-full bg-muted"
       >
-        <span className={cn("block h-full rounded-full", tone[r.status])} style={{ width: `${Math.min(100, r.progress)}%` }} />
+        <span className={cn("absolute inset-y-0 left-0 rounded-full", tone[r.status])} style={{ width: `${width * 100}%` }} />
+        <span aria-hidden className="absolute -inset-y-1 w-0.5 rounded-full bg-foreground/70" style={{ left: `calc(${TICK * 100}% - 1px)` }} />
       </span>
       {/* Distância ao alvo, não %: 90% significava coisas opostas em custo e em resultado (critique 2026-09-22). */}
-      <span className="text-xs whitespace-nowrap tabular-nums text-muted-foreground">{formatGoalDistance(r.g.current ?? 0, r.g.target, r.g.unit)}</span>
+      <span className="text-xs whitespace-nowrap tabular-nums text-muted-foreground">
+        {formatGoalDistance(valor, r.g.target, r.g.unit)}
+        {projetado !== null && " na projeção"}
+      </span>
     </span>
   )
 }
@@ -75,32 +91,84 @@ function Status({ r }: { r: Row }) {
   return <GoalStatusPill status={r.status} label={r.label} />
 }
 
+/** Métrica cumulativa: quanto do alvo já devia estar feito no dia do dado (o status lê o ritmo). */
+function Esperado({ g }: { g: Goal }) {
+  return g.cumulative ? <>esperado hoje: {fmt(g.target * PERIOD_ELAPSED, g.unit)}</> : null
+}
+
+/** Rótulo de fonte das metas ("Meta Ads · Google Ads", ou "Meta · Google" de estado antigo) em prosa ("Meta Ads e Google Ads"). */
+const fonteLabel = (source: string) =>
+  source
+    .split(" · ")
+    .map((s) => (s === "Meta" ? "Meta Ads" : s === "Google" ? "Google Ads" : s))
+    .join(" e ")
+
+const LINK = "rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+
 /**
- * Métricas que aceitam meta = as do Início (PD-029): "sem meta · definir" no cartão caía aqui com a
- * métrica fora da lista (critique 2026-09-22). `kpi` liga a meta ao cartão; `int` é contagem.
+ * Coluna Fonte (PD-030 · PD-043): a fonte ativa é texto; fora do ar leva ao conectar dela; conectada agora e
+ * importando o histórico (Q33 A) leva a Integrações, sem nada a conectar. Meta nova sem fonte: "Sem fonte".
+ */
+function Fonte({ r, faltam }: { r: Row; faltam: ReturnType<typeof missingSources> }) {
+  if (faltam.length > 0 && faltam.every(inFirstSync))
+    return (
+      <Link to="/integrations" className={LINK}>
+        {gapTitle(faltam)}
+      </Link>
+    )
+  if (faltam.length > 0)
+    return (
+      <Link to={connectHref(faltam)} className={LINK}>
+        {gapTitle(faltam)} · {faltam.every((c) => inFirstSync(c) || c.status === "Desconectada") ? "Conectar" : "Reconectar"}
+      </Link>
+    )
+  if (r.status === "nodata" && r.g.source === "—")
+    return (
+      <Link to="/integrations" className={LINK}>
+        Sem fonte · Conectar
+      </Link>
+    )
+  return <>{fonteLabel(r.g.source)}</>
+}
+
+/**
+ * Métricas que aceitam meta = as do Início (PD-029), do mês corrente (Q41 B): "sem meta · definir" no cartão caía
+ * aqui com a métrica fora da lista (critique 2026-09-22). `kpi` liga a meta ao cartão; `int` é contagem. O custo e o
+ * resultado da mídia levam o nome da empresa (Q35 A): CPA e Conversões na Norte, CPL e Leads na Aurora.
  */
 const METRICS: Record<string, { kpi: string; unit: GoalUnit; higherIsBetter: boolean; cumulative: boolean; to: string; source: string }> = {
   Receita: { kpi: "revenue", unit: "brl", higherIsBetter: true, cumulative: true, to: "/commerce", source: "Shopify" },
-  ROAS: { kpi: "roas", unit: "x", higherIsBetter: true, cumulative: false, to: "/performance", source: "Meta · Google" },
-  CPL: { kpi: "cpl", unit: "brl", higherIsBetter: false, cumulative: false, to: "/performance", source: "Meta · Google" },
+  ROAS: { kpi: "roas", unit: "x", higherIsBetter: true, cumulative: false, to: "/performance", source: "Meta Ads · Google Ads" },
+  [vocab.custo]: { kpi: "cpl", unit: "brl", higherIsBetter: false, cumulative: false, to: "/performance", source: "Meta Ads · Google Ads" },
   "Taxa de conversão": { kpi: "cvr", unit: "pct", higherIsBetter: true, cumulative: false, to: "/commerce", source: "GA4 · Shopify" },
-  Orçamento: { kpi: "spend", unit: "brl", higherIsBetter: false, cumulative: true, to: "/performance", source: "Meta · Google" },
+  Orçamento: { kpi: "spend", unit: "brl", higherIsBetter: false, cumulative: true, to: "/performance", source: "Meta Ads · Google Ads" },
   Pedidos: { kpi: "orders", unit: "int", higherIsBetter: true, cumulative: true, to: "/commerce", source: "Shopify" },
-  Leads: { kpi: "leads", unit: "int", higherIsBetter: true, cumulative: true, to: "/performance", source: "Meta · Google" },
+  [vocab.resultado]: { kpi: "leads", unit: "int", higherIsBetter: true, cumulative: true, to: "/performance", source: "Meta Ads · Google Ads" },
   Sessões: { kpi: "sessions", unit: "int", higherIsBetter: true, cumulative: true, to: "/commerce", source: "GA4" },
   "Ticket médio": { kpi: "aov", unit: "brl", higherIsBetter: true, cumulative: false, to: "/commerce", source: "Shopify" },
-  "Novos clientes": { kpi: "newCustomers", unit: "pct", higherIsBetter: true, cumulative: false, to: "/commerce", source: "Shopify" },
-  CTR: { kpi: "ctr", unit: "pct", higherIsBetter: true, cumulative: false, to: "/performance", source: "Meta · Google" },
-  CPM: { kpi: "cpm", unit: "brl", higherIsBetter: false, cumulative: false, to: "/performance", source: "Meta · Google" },
+  "% de clientes novos": { kpi: "newCustomers", unit: "pct", higherIsBetter: true, cumulative: false, to: "/commerce", source: "Shopify" },
+  CTR: { kpi: "ctr", unit: "pct", higherIsBetter: true, cumulative: false, to: "/performance", source: "Meta Ads · Google Ads" },
+  CPM: { kpi: "cpm", unit: "brl", higherIsBetter: false, cumulative: false, to: "/performance", source: "Meta Ads · Google Ads" },
 }
 // Empresa sem loja (PD-040): meta de receita, ROAS, pedido ou ticket nasceria sem dado para sempre, então
 // essas métricas não aparecem; taxa de conversão e sessões são do site (GA4) e levam a Desempenho.
-const STORE_ONLY = new Set(["Receita", "ROAS", "Pedidos", "Ticket médio", "Novos clientes"])
+const STORE_ONLY = new Set(["Receita", "ROAS", "Pedidos", "Ticket médio", "% de clientes novos"])
 const GOAL_METRIC_DEFS: typeof METRICS = activeCompany.hasStore
   ? METRICS
   : Object.fromEntries(Object.entries(METRICS).filter(([k]) => !STORE_ONLY.has(k)).map(([k, v]) => [k, v.to === "/commerce" ? { ...v, to: "/performance", source: v.source.replace(" · Shopify", "") } : v]))
 const GOAL_METRICS = Object.keys(GOAL_METRIC_DEFS)
 const SCOPES = ["Empresa", "Meta Ads", "Google Ads", siteScope]
+
+/**
+ * Nome da métrica nesta empresa a partir de qualquer nome que chegue: o da lista, o da outra empresa ("CPL" na
+ * Norte vira "CPA") ou o rótulo do cartão do Início (`?metrica=Investimento` → "Orçamento", "Sessões do site" →
+ * "Sessões"). Sem isso, editar uma meta "CPA" caía nos padrões de uma métrica desconhecida. "" quando não há.
+ */
+function metricName(m: string): string {
+  if (GOAL_METRIC_DEFS[m]) return m
+  const kpi = kpiOfMetric(m) ?? kpis.find((k) => k.label === m)?.id
+  return GOAL_METRICS.find((x) => GOAL_METRIC_DEFS[x].kpi === kpi) ?? ""
+}
 
 // 07 Goals (screen-contracts.md › 07 · PD-014 · PD-020). Baixa profundidade, mock.
 // Todo "Atual" é derivado do mesmo seed que Home, Performance e Commerce consomem.
@@ -116,21 +184,26 @@ export function GoalsScreen() {
   const [editing, setEditing] = useState<string | null>(null)
   const returnFocus = useRef<HTMLElement | null>(null)
   const novaRef = useRef<HTMLButtonElement>(null)
-  // `?metrica=` (vindo de "sem meta · definir" no Início, PD-029) pré-seleciona a métrica quando ela existe aqui.
-  const metricaInicial = GOAL_METRICS.includes(params.get("metrica") ?? "") ? (params.get("metrica") as string) : ""
+  // `?metrica=` (vindo de "Definir meta" no Início, PD-029) pré-seleciona a métrica quando ela existe aqui, com o
+  // rótulo do cartão ("Conversões" · "CPA" · "Sessões do site").
+  const metricaInicial = metricName(params.get("metrica") ?? "")
   const [draft, setDraft] = useState({ metric: metricaInicial, scope: "", target: "" })
   useEffect(() => {
     if (params.get("nova") === "1" || params.get("metrica")) setParams({}, { replace: true })
   }, [params, setParams])
 
   const rows = goals.map(rowOf)
-  const counts = {
-    ok: rows.filter((r) => r.status === "on-track").length,
-    risk: rows.filter((r) => r.status === "at-risk").length,
-    below: rows.filter((r) => r.status === "below").length,
-    nodata: rows.filter((r) => r.status === "nodata").length,
-  }
-  useAskScreenContext("Metas", [`${goals.length} metas · ${counts.below + counts.risk} fora da meta`])
+  // Resumo = quantas estão no alvo, com o rótulo do produto (goal-status): a tabela diz o status de cada uma,
+  // e "em risco/fora" não existia nela (revisão de slop · 2026-09-23).
+  const noAlvo = rows.filter((r) => r.status === "on-track").length
+  const resumo = goals.length === 0 ? "Nenhuma meta" : noAlvo === 0 ? `Nenhuma de ${goals.length} no alvo` : `${noAlvo} de ${goals.length} no alvo`
+  const comProjecao = rows.filter((r) => r.projection)
+  // O Perguntar à IA recebe a projeção de cada cumulativa, com a faixa e o método (Q42 B): é estimativa, não dado.
+  useAskScreenContext("Metas", [
+    resumo,
+    ...comProjecao.map((r) => `Projeção de ${r.g.metric} (${r.g.scope.label}): ${formatProjection(r.projection!, r.g.unit)} para ${goalTargetLabel(r.g)}, ${r.label}`),
+    ...(comProjecao.length ? ["Projeção pelo ritmo do mês e dos últimos 7 dias, estimativa"] : []),
+  ])
 
   useEffect(() => {
     if (!lastChange) return
@@ -146,16 +219,17 @@ export function GoalsScreen() {
     setDraft({ metric: "", scope: "", target: "" })
     setOpen(true)
   }
+  // Meta com nome de outra empresa ou de estado antigo ("CPL" na Norte) abre com o nome daqui ("CPA").
   const openDuplicate = (g: Goal, from: HTMLElement | null) => {
     returnFocus.current = from
     setEditing(null)
-    setDraft({ metric: g.metric, scope: g.scope.label, target: fmtDraft(g) })
+    setDraft({ metric: metricName(g.metric) || g.metric, scope: g.scope.label, target: fmtDraft(g) })
     setOpen(true)
   }
   const openEdit = (g: Goal, from: HTMLElement | null) => {
     returnFocus.current = from
     setEditing(g.id)
-    setDraft({ metric: g.metric, scope: g.scope.label, target: fmtDraft(g) })
+    setDraft({ metric: metricName(g.metric) || g.metric, scope: g.scope.label, target: fmtDraft(g) })
     setOpen(true)
   }
   // Fechar devolve o foco a quem abriu (botão "Nova meta" ou o "⋯" da linha).
@@ -165,7 +239,7 @@ export function GoalsScreen() {
     requestAnimationFrame(() => (el && document.contains(el) ? el : novaRef.current)?.focus())
   }
 
-  const metricOf = (m: string) => GOAL_METRIC_DEFS[m] ?? { kpi: undefined, unit: "brl" as GoalUnit, higherIsBetter: true, cumulative: false, to: undefined, source: "—" }
+  const metricOf = (m: string) => GOAL_METRIC_DEFS[metricName(m)] ?? { kpi: undefined, unit: "brl" as GoalUnit, higherIsBetter: true, cumulative: false, to: undefined, source: "—" }
   const targetNumber = Number(draft.target.replace(/\./g, "").replace(",", "."))
   const valid = !!draft.metric && !!draft.scope && Number.isFinite(targetNumber) && targetNumber > 0
 
@@ -174,14 +248,14 @@ export function GoalsScreen() {
     const m = metricOf(draft.metric)
     if (editing) {
       const atual = goals.find((g) => g.id === editing)
-      // Trocar a métrica invalida o "atual" derivado da fonte; mesma métrica mantém o dado.
-      const mesmaMetrica = atual?.metric === draft.metric && atual?.scope.label === draft.scope
+      // Trocar a métrica invalida o "atual" derivado da fonte; mesma métrica mantém o dado ("CPL" salvo como "CPA" é a mesma).
+      const mesmaMetrica = !!atual && metricName(atual.metric) === draft.metric && atual.scope.label === draft.scope
       updateGoal(editing, { metric: draft.metric, scope: { label: draft.scope, to: mesmaMetrica ? atual?.scope.to : undefined }, higherIsBetter: m.higherIsBetter, cumulative: m.cumulative, unit: m.unit, target: targetNumber, current: mesmaMetrica ? (atual?.current ?? null) : null, source: mesmaMetrica ? (atual?.source ?? "—") : "—" })
     } else {
       // Meta de empresa nasce com o dado do Início (mesmo agregado): o cartão passa a mostrar status e anel na hora.
       const empresa = draft.scope === "Empresa" || draft.scope === siteScope
       const jaTem = goals.some((g) => g.kpi === m.kpi && g.current !== null)
-      addGoal({ metric: draft.metric, kpi: empresa && !jaTem ? m.kpi : undefined, scope: { label: draft.scope, to: m.to }, higherIsBetter: m.higherIsBetter, cumulative: m.cumulative, unit: m.unit, target: targetNumber, current: empresa && m.kpi ? kpiNumber(m.kpi) : null, period: "Set 2026", source: empresa ? m.source : "—" })
+      addGoal({ metric: draft.metric, kpi: empresa && !jaTem ? m.kpi : undefined, scope: { label: draft.scope, to: m.to }, higherIsBetter: m.higherIsBetter, cumulative: m.cumulative, unit: m.unit, target: targetNumber, current: empresa && m.kpi ? kpiNumber(m.kpi) : null, period: "set 2026", source: empresa ? m.source : "—" })
     }
     setDraft({ metric: "", scope: "", target: "" })
     close()
@@ -189,25 +263,24 @@ export function GoalsScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+      <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Metas</h1>
           <p className="text-sm text-muted-foreground tabular-nums">
-            {goals.length} metas · {counts.ok} no alvo · {counts.risk} em risco · {counts.below} fora
-            {counts.nodata > 0 && ` · ${counts.nodata} sem dado`} · {period.label} · dados até {period.dataUntil}
+            {resumo} · dados até {period.dataUntil}
           </p>
         </div>
         <Button ref={novaRef} size="sm" onClick={openCreate}>
           <Plus data-icon="inline-start" />
           Nova meta
         </Button>
+        {/* Criar, editar, excluir e ligar/desligar regra mudam a tela sem mexer no foco: o aviso é visível e falado. */}
+        <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novaRef} />
       </header>
 
-      {/* Criar, editar, excluir e ligar/desligar regra mudam a tela sem mexer no foco: o aviso é visível e falado. */}
       <PeriodGap />
 
-      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novaRef} />
-
+      <div className="flex flex-col gap-3">
       <Card role="region" aria-labelledby="metas" className="gap-0 py-0">
         <CardContent className="px-0">
         <h2 id="metas" className="sr-only">
@@ -229,10 +302,14 @@ export function GoalsScreen() {
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm tabular-nums">
                 <span className="font-medium">{fmt(r.g.current, r.g.unit)}</span>
                 <span className="text-xs text-muted-foreground">
-                  meta {fmt(r.g.target, r.g.unit)} · {r.g.cumulative ? `ritmo até ${fmt(r.g.target * PERIOD_ELAPSED, r.g.unit)}` : r.g.higherIsBetter ? "maior é melhor" : "menor é melhor"}
+                  meta {fmt(r.g.target, r.g.unit)}
+                  {r.g.cumulative && " · "}
+                  <Esperado g={r.g} />
                 </span>
               </span>
-              <Progress r={r} />
+              {/* Linha própria: ao lado de "meta · esperado hoje" seria o terceiro "·" (PD-046). */}
+              <Projecao r={r} className="text-xs tabular-nums" />
+              <Ruler r={r} />
             </li>
           ))}
         </ul>
@@ -282,32 +359,27 @@ export function GoalsScreen() {
                 <td className="hidden py-2 text-muted-foreground md:table-cell">{r.g.scope.label}</td>
                 <td className="py-2 text-right tabular-nums whitespace-nowrap">
                   {fmt(r.g.target, r.g.unit)}
-                  <span className="block text-[11px] text-muted-foreground">
-                    {r.g.cumulative ? `ritmo até ${fmt(r.g.target * PERIOD_ELAPSED, r.g.unit)}` : r.g.higherIsBetter ? "maior é melhor" : "menor é melhor"}
-                  </span>
+                  {/* "maior/menor é melhor" ficou só no diálogo, ao escolher a métrica: repetido em toda linha era ruído. */}
+                  {r.g.cumulative && (
+                    <span className="block text-[11px] text-muted-foreground">
+                      <Esperado g={r.g} />
+                    </span>
+                  )}
                 </td>
-                <td className="py-2 text-right font-medium tabular-nums whitespace-nowrap">{fmt(r.g.current, r.g.unit)}</td>
+                <td className="py-2 text-right font-medium tabular-nums whitespace-nowrap">
+                  {fmt(r.g.current, r.g.unit)}
+                  {/* Sob o atual, como "esperado hoje" sob o alvo: onde o mês fecha (Q42 B). Quebra antes do número
+                      para a coluna não alargar a tabela no `sm`. */}
+                  <Projecao r={r} className="block text-[11px] font-normal whitespace-normal" />
+                </td>
                 <td className="hidden py-2 lg:table-cell">
-                  <Progress r={r} />
+                  <Ruler r={r} />
                 </td>
                 <td className="py-2">
                   <Status r={r} />
                 </td>
                 <td className="hidden py-2 text-xs text-muted-foreground lg:table-cell">
-                  {r.status === "nodata" || foraDoAr(r.g.source).length > 0 ? (
-                    // Conectada agora, sem histórico ainda (Q33 A): a meta segue sem dado e não há o que conectar.
-                    foraDoAr(r.g.source).length > 0 && foraDoAr(r.g.source).every(inFirstSync) ? (
-                      <Link to="/integrations" className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                        {r.g.source} · primeira sincronização em andamento
-                      </Link>
-                    ) : (
-                      <Link to={connectHref(foraDoAr(r.g.source))} className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                        {r.g.source} · {r.status === "nodata" ? "conectar" : `${gapState(foraDoAr(r.g.source))} desde ${period.dataUntil} · conectar`}
-                      </Link>
-                    )
-                  ) : (
-                    r.g.source
-                  )}
+                  <Fonte r={r} faltam={foraDoAr(r.g.source)} />
                 </td>
                 <td className="py-1 text-right">
                   <RowActions subject={`${r.g.metric} · ${r.g.scope.label}`} onEdit={(from) => openEdit(r.g, from)} onDuplicate={(from) => openDuplicate(r.g, from)} onDelete={() => removeGoal(r.g.id)} focusAfterDelete={novaRef} />
@@ -318,21 +390,30 @@ export function GoalsScreen() {
         </table>
         </CardContent>
       </Card>
+      {/* Uma nota só para o método (Q42 B · PRD § 23): projeção é estimativa, nunca garantia. */}
+      {comProjecao.length > 0 && <p className="text-xs text-muted-foreground">Projeção pelo ritmo do mês e dos últimos 7 dias. É uma estimativa.</p>}
+      </div>
 
-      <Panel flat title="Regras de detecção" titleId="rules" meta="limite, janela e severidade são do produto (PD-020) · você liga e desliga">
+      <Panel flat title="Regras de detecção" titleId="rules">
         <ul className="grid grid-cols-1 gap-x-8 divide-y divide-border/70 xl:grid-cols-2">
-          {rules.map((r) => {
+          {rules.map((r, i) => {
+            // Empresa sem loja (PD-040): as regras de e-commerce não têm o que ler. No lugar delas, uma linha
+            // só, em vez de seis interruptores ligados que nunca disparam.
+            if (!activeCompany.hasStore && r.family === "E-commerce")
+              return rules.findIndex((x) => x.family === "E-commerce") === i ? (
+                <li key="e-commerce" className="py-2 text-sm text-muted-foreground">
+                  Regras de e-commerce valem quando houver loja conectada.
+                </li>
+              ) : null
             const suppressed = r.enabled && !isRuleActive(r.id)
             return (
               <li key={r.id} className="flex items-center justify-between gap-4 py-2 text-sm">
-                <Label htmlFor={`rule-${r.id}`} className="flex min-w-0 flex-col gap-0.5 font-normal">
-                  <span className="flex items-baseline gap-2">
-                    <span className="font-mono text-xs text-muted-foreground">{r.id}</span>
-                    <span className="min-w-0">{r.name}</span>
-                  </span>
+                {/* O código da regra (G2 · C6) fica no `title`: é o que o histórico do achado cita. */}
+                <Label htmlFor={`rule-${r.id}`} title={`Regra ${r.id}`} className="flex min-w-0 flex-col items-start gap-0.5 font-normal">
+                  <span className="min-w-0">{r.name}</span>
                   {suppressed && (
                     // Suprimida pelo produto ≠ desligada por você: a tela mostrava as duas como o mesmo cinza.
-                    <span className="text-xs text-muted-foreground">suprimida por {r.suppressedBy} enquanto o rastreamento estiver insuficiente</span>
+                    <span className="text-xs text-muted-foreground">Em espera até o rastreamento melhorar</span>
                   )}
                 </Label>
                 <Switch id={`rule-${r.id}`} checked={r.enabled} onCheckedChange={() => toggleRule(r.id)} />
@@ -346,7 +427,6 @@ export function GoalsScreen() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>{editing ? "Editar meta" : "Nova meta"}</DialogTitle>
-            <DialogDescription>Metas alimentam Início, Desempenho, Inteligência e Relatórios.</DialogDescription>
           </DialogHeader>
           <form
             id="nova-meta"
@@ -360,7 +440,7 @@ export function GoalsScreen() {
               Métrica
             </Label>
             <Select value={draft.metric} onValueChange={(v) => setDraft({ ...draft, metric: String(v ?? "") })}>
-              <SelectTrigger id="meta-metrica" className="w-full">
+              <SelectTrigger id="meta-metrica" className="w-full" aria-describedby={draft.metric ? "meta-sentido" : undefined}>
                 <SelectValue placeholder="Selecionar métrica" />
               </SelectTrigger>
               <SelectContent>
@@ -371,6 +451,15 @@ export function GoalsScreen() {
                 ))}
               </SelectContent>
             </Select>
+            {/* O sentido da métrica aparece aqui, ao escolher, e não em cada linha da tabela. */}
+            {draft.metric && (
+              <>
+                <span />
+                <span id="meta-sentido" className="-mt-1.5 text-xs text-muted-foreground">
+                  {metricOf(draft.metric).higherIsBetter ? "Maior é melhor." : "Menor é melhor."}
+                </span>
+              </>
+            )}
             <Label htmlFor="meta-escopo" className="text-muted-foreground">
               Escopo
             </Label>
@@ -394,11 +483,12 @@ export function GoalsScreen() {
               value={draft.target}
               onChange={(e) => setDraft({ ...draft, target: e.target.value })}
               inputMode="decimal"
+              aria-describedby="meta-alvo-dica"
               placeholder={metricOf(draft.metric).unit === "x" ? "4,5" : metricOf(draft.metric).unit === "pct" ? "2,5" : metricOf(draft.metric).unit === "int" ? "1500" : "45000"}
             />
             <span />
-            <span className="text-xs text-muted-foreground">
-              Só o número. A unidade vem da métrica{draft.metric && `: ${fmt(Number.isFinite(targetNumber) ? targetNumber : 0, metricOf(draft.metric).unit)}`}.
+            <span id="meta-alvo-dica" className="text-xs text-muted-foreground">
+              Só o número.{draft.metric && Number.isFinite(targetNumber) && targetNumber > 0 && ` Aparece como ${fmt(targetNumber, metricOf(draft.metric).unit)}.`}
             </span>
           </form>
           <DialogFooter>

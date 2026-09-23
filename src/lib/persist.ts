@@ -8,14 +8,20 @@ import { activeCompanyId, COMPANIES, COMPANY_KEY, type CompanyId } from "@/mocks
  * desfazia a sessão de teste inteira (usability-review U15).
  *
  * Com duas empresas (PD-042) o estado é **da empresa** por padrão: a chave leva o id dela, e decidir um
- * achado da Norte não mexe na Clínica Aurora. O que é **da pessoa** (progresso em Formações e Playbooks,
- * preferências de notificação, submenus fechados) não leva empresa e acompanha a pessoa nas duas.
+ * achado da Norte não mexe na Clínica Aurora. O progresso de um playbook também é da empresa (PD-050). O que é
+ * **da pessoa** (progresso em Formações, materiais baixados, preferências de notificação, submenus fechados) não
+ * leva empresa e acompanha a pessoa nas duas.
  *
  * Não é backend nem estado compartilhado: vale para este navegador. "Restaurar dados de exemplo"
  * (Configurações) apaga tudo que tem o prefixo e volta ao seed. A versão no prefixo muda quando o
  * formato do seed muda, para um estado antigo nunca ler um seed novo pela metade.
  */
-const PREFIX = "growthco:v1:"
+const PREFIX = "growthco:v3:"
+// v2 (2026-09-23): os textos do seed mudaram por inteiro (PD-046) e as datas passaram a "19 set". O estado v1
+// guardava os rótulos antigos ("PDF · e-mail", "Norte Meta · 1123", "Set 01–30") e misturaria os dois; é apagado.
+// v3 (2026-09-23): a Norte passa a falar conversões e CPA (PD-048), os perfis viram Administrador e Membro e os
+// playbooks viram processo (PD-050). Metas "CPL" e pessoas "Proprietário" guardadas no v2 misturariam os dois.
+const OBSOLETOS = ["growthco:v1:", "growthco:v2:"]
 
 /** `empresa`: uma cópia por empresa · `pessoa`: uma só, a mesma nas duas empresas. */
 export type Scope = "empresa" | "pessoa"
@@ -24,9 +30,13 @@ const keyOf = (key: string, scope: Scope, company: CompanyId = activeCompanyId) 
 
 // Antes da segunda empresa o estado não levava empresa: o que já estava guardado era da Norte. Move uma
 // vez, na carga, para quem testava o protótipo não perder decisões, metas e conversas.
-const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/, /^menu:/]
+// Chaves da pessoa (e do plano, que é da conta): sem esta lista a migração as moveria para a Norte a cada carga.
+const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/, /^menu:/, /^plano:/, /^agentes:(creditos|favoritos)$/]
 ;(function migrate() {
   try {
+    Object.keys(localStorage)
+      .filter((k) => OBSOLETOS.some((p) => k.startsWith(p)))
+      .forEach((k) => localStorage.removeItem(k))
     const empresas = COMPANIES.map((c) => `${PREFIX}${c.id}:`)
     Object.keys(localStorage)
       .filter((k) => k.startsWith(PREFIX) && k !== COMPANY_KEY && !empresas.some((e) => k.startsWith(e)))

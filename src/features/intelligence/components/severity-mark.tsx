@@ -8,7 +8,7 @@ const MARK: Record<Severity, { Icon: typeof AlertTriangle; label: string; classN
   // amber-600: amber-500 não passa 3:1 sobre papel (WCAG 1.4.11).
   medium: { Icon: Circle, label: "severidade média", className: "size-3 fill-amber-600 text-amber-600" },
   opportunity: { Icon: Star, label: "oportunidade", className: "size-4 text-muted-foreground" },
-  info: { Icon: Info, label: "informativo", className: "size-4 text-muted-foreground" },
+  info: { Icon: Info, label: "para saber", className: "size-4 text-muted-foreground" },
 }
 
 // Marca de severidade compartilhada (Home · Feed · Detail · rails): ícone + label acessível, nunca só cor.

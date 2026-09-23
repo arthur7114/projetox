@@ -3,23 +3,28 @@ import { useCallback, useMemo, type ReactNode } from "react"
 import { AgentsContext, type AgentThread, type AgentsValue, type CreditEntry } from "@/app/agents-context"
 import { seedThreads } from "@/features/agents/runtime/seed"
 import { usePersistentState } from "@/lib/persist"
-import type { AgentId } from "@/mocks/agents"
-import { activeCompany, activeCompanyId, PLAN_CREDITS, type CompanyId } from "@/mocks/companies"
+import { CATALOG_META } from "@/mocks/agent-catalog"
+import { recentRunsFor, type AgentId } from "@/mocks/agents"
+import type { Feedback } from "@/mocks/ask"
+import { activeCompanyId, COMPANIES } from "@/mocks/companies"
+import { PLANO } from "@/mocks/team"
 
-/** Consumo do mês antes das conversas do seed (hipótese): a Norte chega com 142 de 200, a clínica com 75 de 100. */
-const USED_BEFORE: Record<CompanyId, number> = { norte: 50, aurora: 20 }
-const RENEWS = "01 Out"
+/** Consumo do mês antes das conversas do seed (hipótese): somado às conversas das duas empresas, a conta chega
+ *  com 142 dos 300 créditos do Performance. */
+const USADO_ANTES = 145
+const RENOVA = "1 out"
 
-function seedCredits(threads: AgentThread[]): CreditEntry[] {
+/** O plano é da conta (PD-053): o seed conta o que as conversas de exemplo das duas empresas gastaram. */
+function seedCredits(): CreditEntry[] {
   return [
-    ...threads.map((t) => ({ id: `c-${t.id}`, agentId: t.agentId, credits: t.credits, at: t.updatedAt, threadId: t.id })),
-    { id: "c-anterior", label: "Uso anterior no mês", credits: USED_BEFORE[activeCompanyId], at: "2026-09-05T12:00:00.000Z" },
+    ...COMPANIES.flatMap((c) => recentRunsFor(c.id).map((r, i) => ({ id: `c-${c.id}-${r.id}`, agentId: r.agent, company: c.id, credits: CATALOG_META[r.agent].credits, at: new Date(Date.UTC(2026, 8, 19 - i, 12)).toISOString(), threadId: r.id }))),
+    { id: "c-anterior", label: "Uso anterior no mês", credits: USADO_ANTES, at: "2026-09-05T12:00:00.000Z" },
   ]
 }
 
 export function AgentsProvider({ children }: { children: ReactNode }) {
   const [threads, setThreads] = usePersistentState<AgentThread[]>("agentes:conversas", seedThreads)
-  const [history, setHistory] = usePersistentState<CreditEntry[]>("agentes:creditos", () => seedCredits(seedThreads()))
+  const [history, setHistory] = usePersistentState<CreditEntry[]>("agentes:creditos", seedCredits, "pessoa")
   const [favorites, setFavorites] = usePersistentState<AgentId[]>("agentes:favoritos", ["media-plan", "offer-review"], "pessoa")
 
   const saveThread = useCallback(
@@ -39,19 +44,27 @@ export function AgentsProvider({ children }: { children: ReactNode }) {
     [threads, setThreads]
   )
   const setFeedback = useCallback(
-    (threadId: string, messageId: string, v: "util" | "nao-util") => setThreads((list) => list.map((t) => (t.id === threadId ? { ...t, feedback: { ...t.feedback, [messageId]: v } } : t))),
+    // A mesma escolha de novo retira a avaliação (AnswerFeedback · PD-056).
+    (threadId: string, messageId: string, v: Feedback | undefined) =>
+      setThreads((list) =>
+        list.map((t) => {
+          if (t.id !== threadId) return t
+          const rest = Object.fromEntries(Object.entries(t.feedback ?? {}).filter(([k]) => k !== messageId)) as Record<string, Feedback>
+          return { ...t, feedback: v ? { ...rest, [messageId]: v } : rest }
+        })
+      ),
     [setThreads]
   )
   const debit = useCallback(
-    (agentId: AgentId, credits: number, threadId: string) => setHistory((h) => [{ id: `c-${Date.now().toString(36)}`, agentId, credits, at: new Date().toISOString(), threadId }, ...h]),
+    (agentId: AgentId, credits: number, threadId: string) => setHistory((h) => [{ id: `c-${Date.now().toString(36)}`, agentId, company: activeCompanyId, credits, at: new Date().toISOString(), threadId }, ...h]),
     [setHistory]
   )
   const toggleFavorite = useCallback((id: AgentId) => setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id])), [setFavorites])
 
   const credits = useMemo(() => {
-    const franchise = PLAN_CREDITS[activeCompany.plan]
+    const franchise = PLANO.creditosIA
     const used = history.reduce((a, e) => a + e.credits, 0)
-    return { franchise, used, balance: Math.max(0, franchise - used), history, renews: RENEWS }
+    return { franchise, used, balance: Math.max(0, franchise - used), history, renews: RENOVA }
   }, [history])
 
   const value = useMemo<AgentsValue>(
