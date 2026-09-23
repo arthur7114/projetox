@@ -1,6 +1,7 @@
 # PRD — The Growth — Demand Intelligence (versão detalhada · v2)
 
 > Fonte: texto colado pelo usuário em 2026-09-22 ("A V1 teve mudanças no PRD"). Input gerado com IA: hipóteses, não verdade (hierarquia em `CLAUDE.md`). Substitui `PRD-growth.pdf` como PRD vigente; conflitos com decisões registradas em `docs/product/decisions.md` › Conflitos (C7+).
+> **Substituído em 2026-09-23** por `PRD-demand-intelligence.pdf` (vigente; texto em `.txt`). Mesmas seções; o menu consolidado de lá é o que vale (PD-044 · C19–C21).
 
 ## 1. Identificação
 

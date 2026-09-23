@@ -25,13 +25,13 @@ export function LessonScreen() {
   const { courseId, lessonId } = useParams()
   const c = findCourse(courseId)
   const pos = c && lessonId ? lessonPosition(c, lessonId) : null
-  useAskScreenContext("Aprender", c && pos?.lesson ? [`Formação: ${c.title}`, `Aula ${pos.number}: ${pos.lesson.title}`] : ["Aula não encontrada"])
+  useAskScreenContext("Formações", c && pos?.lesson ? [`Formação: ${c.title}`, `Aula ${pos.number}: ${pos.lesson.title}`] : ["Aula não encontrada"])
   if (!c || !pos?.lesson)
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Aula não encontrada</h1>
         <Link to={c ? courseHref(c) : "/learn"} className="text-sm font-medium underline">
-          {c ? `Voltar para ${c.title}` : "Voltar para Aprender"}
+          {c ? `Voltar para ${c.title}` : "Voltar para Formações"}
         </Link>
       </div>
     )
@@ -70,7 +70,7 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
         <Link to="/learn" className="shrink-0 rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-          Aprender
+          Formações
         </Link>
         <ChevronRight aria-hidden className="size-3 shrink-0" />
         <Link to={courseHref(c)} className="truncate rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
@@ -166,8 +166,8 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
                           {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
                         </Button>
                         {a.agent && (
-                          <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={`/agents/${a.agent}?material=${a.id}`} />} aria-label={`Aplicar ${a.title} com Agentes`}>
-                            Aplicar com Agentes
+                          <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={`/agents/${a.agent}?material=${a.id}`} />} aria-label={`Aplicar ${a.title} com um agente do Marketing OS`}>
+                            Aplicar com agente
                           </Button>
                         )}
                       </span>

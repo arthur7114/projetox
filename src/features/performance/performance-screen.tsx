@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { NavLink } from "react-router"
+import { Link, NavLink, useSearchParams } from "react-router"
 
 import { ExplorerSubNav, ExplorerSubNavPending } from "@/components/domain/explorer-controls"
 import { PeriodGap } from "@/components/domain/period-gap"
@@ -13,7 +13,7 @@ import { CampaignTable } from "@/features/performance/components/campaign-table"
 import { ExplorerChart } from "@/features/performance/components/explorer-chart"
 import { ExplorerToolbar } from "@/features/performance/components/explorer-toolbar"
 import { MetricStrip } from "@/features/performance/components/metric-strip"
-import { DIMENSION_LABEL, PRESETS, applyPreset, customize, type ExplorerState, type PresetId } from "@/features/performance/explorer-state"
+import { DIMENSION_LABEL, PRESETS, PRESET_IDS, applyPreset, customize, type ExplorerState, type PresetId } from "@/features/performance/explorer-state"
 import { PLATFORMS, aggregate, campaigns, dailySeries, deltasFromSeries, metricMeta, period } from "@/mocks/performance"
 import { period as homePeriod } from "@/mocks/seed"
 
@@ -21,7 +21,9 @@ import { period as homePeriod } from "@/mocks/seed"
 // Uma superfície: preset "Visão geral" → controles → KPI strip → chart → tabela com drill inline.
 export function PerformanceScreen() {
   const { comparando, label: comparisonLabel } = useComparison()
-  const [state, setState] = useState<ExplorerState>(() => applyPreset("visao-geral"))
+  // `?visao=` abre um preset (os Dashboards predefinidos chegam por aqui · PD-044).
+  const [params] = useSearchParams()
+  const [state, setState] = useState<ExplorerState>(() => applyPreset(PRESET_IDS.find((id) => id === params.get("visao")) ?? "visao-geral"))
   const onPreset = (id: PresetId) => setState((s) => applyPreset(id, s))
   const onChange = (patch: Partial<ExplorerState>) => setState((s) => customize(s, patch))
 
@@ -49,6 +51,12 @@ export function PerformanceScreen() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <div className="flex flex-col gap-1">
+            {/* Desempenho saiu do menu: é um dos Dashboards (PD-044). O caminho de volta fica à vista. */}
+            <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
+              <Link to="/dashboards" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                Dashboards
+              </Link>
+            </nav>
             <h1 className="font-heading text-3xl font-semibold tracking-tight">Desempenho</h1>
             <p className="text-sm text-muted-foreground">Mídia · Meta Ads · Google Ads · dados até {period.dataUntil}</p>
           </div>

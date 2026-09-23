@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
-import { missingSources, sourcesFromLabel } from "@/lib/sources"
+import { connectHref, gapState, inFirstSync, missingSources, sourcesFromLabel } from "@/lib/sources"
 import { cn } from "@/lib/utils"
 import { activeCompany } from "@/mocks/companies"
 import { PERIOD_ELAPSED, siteScope, type Goal, type GoalUnit } from "@/mocks/misc"
@@ -295,9 +295,16 @@ export function GoalsScreen() {
                 </td>
                 <td className="hidden py-2 text-xs text-muted-foreground lg:table-cell">
                   {r.status === "nodata" || foraDoAr(r.g.source).length > 0 ? (
-                    <Link to="/integrations" className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      {r.g.source} · {r.status === "nodata" ? "conectar" : `desconectada desde ${period.dataUntil} · conectar`}
-                    </Link>
+                    // Conectada agora, sem histórico ainda (Q33 A): a meta segue sem dado e não há o que conectar.
+                    foraDoAr(r.g.source).length > 0 && foraDoAr(r.g.source).every(inFirstSync) ? (
+                      <Link to="/integrations" className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        {r.g.source} · primeira sincronização em andamento
+                      </Link>
+                    ) : (
+                      <Link to={connectHref(foraDoAr(r.g.source))} className="rounded-sm underline decoration-dotted underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        {r.g.source} · {r.status === "nodata" ? "conectar" : `${gapState(foraDoAr(r.g.source))} desde ${period.dataUntil} · conectar`}
+                      </Link>
+                    )
                   ) : (
                     r.g.source
                   )}

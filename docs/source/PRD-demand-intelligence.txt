@@ -1,0 +1,1283 @@
+
+===== PÁGINA 1 =====
+PRD Growth - Resumo ===== PÁGINA 2 =====
+PRD — The Growth — Demand Intelligence Resumo executivo
+
+1. Visão do produto O The Growth — Demand Intelligence é uma plataforma de Growth que combina conhecimento, dados e inteligência artificial para ajudar pequenas e médias empresas a planejar, executar e melhorar suas iniciativas de marketing com mais clareza e previsibilidade. A plataforma conecta cinco capacidades:
+
+1. Capacitações práticas.
+
+2. Ferramentas e playbooks.
+
+3. Dashboards e relatórios.
+
+4. Copilotos e agentes de inteligência artificial.
+
+5. Serviços de agência e consultoria. A proposta é reduzir a distância entre aprender marketing, organizar processos, acompanhar resultados e executar ações.
+2. Problema Pequenas e médias empresas costumam operar marketing de maneira fragmentada:
+● Dados distribuídos entre diferentes plataformas.
+● Relatórios produzidos manualmente.
+● Indicadores apresentados sem interpretação.
+● Dificuldade para transformar dados em ações.
+● Conhecimento separado das ferramentas de execução.
+● Uso de inteligência artificial sem contexto sobre a empresa.
+● Falta de metas centralizadas.
+● Baixa previsibilidade sobre investimentos e resultados. Como consequência, gestores e profissionais possuem acesso a informações e ferramentas, mas continuam com dificuldade para responder:
+● O que está funcionando?
+● Onde estão os principais problemas? ===== PÁGINA 3 =====
+
+● Quais metas estão em risco?
+● Onde existem oportunidades?
+● Qual deve ser a próxima ação?
+● Como melhorar os resultados de forma previsível?
+3. Proposta de valor O The Growth — Demand Intelligence transforma conhecimento, dados e inteligência artificial em melhores decisões e ações de Growth. A plataforma permitirá que empresas e profissionais:
+● Desenvolvam competências de marketing.
+● Estruturem processos com ferramentas e playbooks.
+● Conectem fontes de dados.
+● Acompanhem indicadores e metas.
+● Criem dashboards e relatórios.
+● Identifiquem tendências, riscos e oportunidades.
+● Utilizem agentes especializados em marketing.
+● Recebam recomendações baseadas nos dados da operação.
+● Acompanhem concorrentes e presença da marca em mecanismos generativos.
+● Contratem serviços especializados quando precisarem de execução complementar.
+4. Público-alvo Perfis prioritários Diretores e gerentes Profissionais responsáveis por marketing, Growth, vendas ou e-commerce que precisam acompanhar resultados, orientar equipes e tomar decisões. Freelancers Profissionais que gerenciam campanhas, canais ou clientes e precisam melhorar produtividade, processos e entregas. Tipos de negócio prioritários
+● Agências e empresas de serviços.
+● Empresas de tecnologia e startups.
+● Varejo e e-commerce. ===== PÁGINA 4 =====
+Características do ICP
+● Pequenas e médias empresas.
+● Operação ativa de marketing digital.
+● Investimento recorrente em aquisição.
+● Uso de plataformas de mídia, analytics, CRM ou e-commerce.
+● Equipes enxutas.
+● Necessidade de consolidar dados.
+● Interesse em inteligência artificial aplicada ao marketing.
+5. Pilares da plataforma 5.1 Inteligência Camada responsável por consolidar dados, acompanhar metas, gerar análises e apoiar decisões. Inclui:
+● Dashboards.
+● Relatórios.
+● Cadastro e acompanhamento de metas.
+● Copiloto de Growth.
+● Análise preditiva.
+● Monitor GEO.
+● Análise de competidores. 5.2 Capacitações Cursos e trilhas práticas disponibilizados dentro da plataforma. Temas iniciais:
+● Tráfego Pago.
+● Tráfego Orgânico.
+● Growth.
+● E-commerce.
+● Gestão de CRM. Inicialmente, as capacitações serão conduzidas exclusivamente por William Brito. Não haverá gestão de múltiplos professores na primeira versão. 5.3 Métodos Catálogo de recursos aplicáveis ao planejamento e à execução: ===== PÁGINA 5 =====
+
+● Ferramentas.
+● Playbooks.
+● Referências. 5.4 Marketing OS Catálogo de agentes de IA preparados para executar funções específicas de marketing. Categorias:
+● Copilotos especializados.
+● Apresentações.
+● Imagens e design. 5.5 Serviços A plataforma também direcionará clientes para:
+● The Growth — Agency.
+● The Growth — Consultancy. Essas verticais atenderão necessidades de execução, implantação ou acompanhamento estratégico.
+6. Escopo da V1 A primeira versão deverá validar a proposta central de combinar capacitação, métodos, dados e IA em uma única plataforma. Funcionalidades da V1
+● Cadastro e autenticação.
+● Gestão de usuários.
+● Gestão de workspaces.
+● Planos e assinaturas.
+● Controle de acesso por plano.
+● Créditos de IA.
+● Capacitações.
+● Ferramentas.
+● Playbooks.
+● Integrações iniciais de marketing.
+● Dashboards.
+● Relatórios.
+● Relatórios agendados conforme o plano.
+● Relatórios personalizados conforme o plano.
+● Cadastro e acompanhamento de metas. ===== PÁGINA 6 =====
+
+● Copiloto de Growth.
+● Marketing OS.
+● Análise preditiva conforme o plano.
+● Contratação de add-ons.
+● Acesso aos serviços de agência e consultoria. Integrações da V1 As integrações definitivas da V1 ainda estão sendo avaliadas. As fontes inicialmente consideradas são:
+● Google Ads.
+● Meta Ads.
+● Google Analytics. A seleção final, profundidade dos dados, frequência de atualização e ordem de implementação serão definidas após avaliação técnica e comercial.
+7. Metas Todos os planos permitirão cadastrar e acompanhar metas. Possibilidades iniciais
+● Investimento.
+● Leads.
+● Conversões.
+● Vendas.
+● Receita.
+● Custo por lead.
+● Custo por aquisição.
+● ROAS.
+● Indicadores personalizados. Requisitos principais
+● Cadastrar meta.
+● Selecionar indicador.
+● Definir valor.
+● Definir período.
+● Associar a um workspace.
+● Acompanhar realizado versus planejado.
+● Exibir percentual de atingimento.
+● Identificar metas atingidas, em andamento ou em risco.
+● Utilizar metas como contexto nos dashboards e no Copiloto de Growth. ===== PÁGINA 7 =====
+Nos planos Crescimento e Performance, as metas também poderão ser utilizadas pela análise preditiva para calcular tendências e riscos de não atingimento.
+8. Dashboards e relatórios Dashboards Os dashboards consolidarão dados das integrações e informações do workspace. Indicadores possíveis:
+● Investimento.
+● Impressões.
+● Alcance.
+● Cliques.
+● CTR.
+● CPC.
+● Conversões.
+● Taxa de conversão.
+● Custo por conversão.
+● Receita.
+● Ticket médio.
+● ROAS.
+● Meta e percentual de atingimento. A disponibilidade de cada indicador dependerá das integrações e dados disponíveis. Relatórios agendados Disponíveis nos planos Crescimento e Performance. Permitirão:
+● Escolher periodicidade.
+● Selecionar workspace.
+● Definir período.
+● Configurar destinatários.
+● Consultar histórico de envios. Relatórios personalizados Disponíveis nos planos Crescimento e Performance. Permitirão:
+● Selecionar indicadores. ===== PÁGINA 8 =====
+
+● Escolher fontes de dados.
+● Comparar períodos.
+● Aplicar filtros.
+● Personalizar a estrutura. Dashboards com IA Disponíveis no plano Performance. Deverão apresentar:
+● Resumos automáticos.
+● Variações relevantes.
+● Anomalias.
+● Hipóteses explicativas.
+● Riscos.
+● Oportunidades.
+● Recomendações.
+9. Copiloto de Growth O Copiloto de Growth será a interface conversacional responsável por interpretar informações da plataforma e apoiar decisões. Permitirá:
+● Fazer perguntas sobre os dados.
+● Resumir resultados.
+● Acompanhar metas.
+● Explicar variações.
+● Comparar períodos e canais.
+● Identificar oportunidades.
+● Recomendar ações.
+● Criar planos de melhoria.
+● Utilizar capacitações, ferramentas e playbooks como contexto. O Copiloto deverá informar quando não existirem dados suficientes e não poderá apresentar estimativas como fatos.
+10. Marketing OS O Marketing OS será o catálogo de agentes e aplicações de IA da plataforma. Cada agente deverá possuir: ===== PÁGINA 9 =====
+
+● Objetivo.
+● Entradas necessárias.
+● Instruções orientadas.
+● Resultado esperado.
+● Consumo estimado de créditos.
+● Histórico de execuções. Copilotos especializados Disponíveis nos três planos. Exemplos:
+● Planejamento de campanhas.
+● Análise de mídia.
+● Planejamento de conteúdo.
+● Planejamento de Growth.
+● Gestão de CRM.
+● Análise de e-commerce.
+● Construção de relatórios.
+● Revisão de ofertas. Apresentações, imagens e design Disponíveis nos planos Crescimento e Performance. Exemplos:
+● Apresentações de resultados.
+● Planos de marketing.
+● Propostas comerciais.
+● Imagens para campanhas.
+● Peças para redes sociais.
+● Variações criativas.
+● Briefings de design.
+11. Análise preditiva A análise preditiva estará disponível apenas nos planos Crescimento e Performance
+. O recurso utilizará dados históricos e metas para identificar tendências, riscos e oportunidades. Aplicações iniciais
+● Projeção de investimento e resultados. ===== PÁGINA 10 =====
+
+● Projeção de leads, conversões ou receita.
+● Risco de não atingimento das metas.
+● Detecção de anomalias.
+● Tendência de custo por resultado.
+● Identificação de campanhas com potencial.
+● Recomendações para redistribuição de orçamento. As previsões deverão apresentar suas limitações, indicar os dados utilizados e deixar claro que representam estimativas.
+12. Escopo da V2 A segunda versão ampliará a inteligência competitiva e as fontes de dados. Funcionalidades previstas
+● Monitor GEO.
+● Análise de competidores.
+● Referências.
+● Integrações com CRM.
+● Integrações com e-commerce. Monitor GEO Permitirá:
+● Cadastrar marcas e temas.
+● Definir consultas relevantes.
+● Monitorar menções.
+● Avaliar presença e posicionamento.
+● Identificar concorrentes mencionados.
+● Acompanhar evolução.
+● Gerar recomendações de conteúdo e autoridade. Análise de competidores Permitirá:
+● Cadastrar concorrentes.
+● Monitorar bibliotecas de anúncios.
+● Acompanhar anúncios identificados.
+● Analisar mensagens e ofertas.
+● Comparar concorrentes.
+● Receber alertas.
+● Gerar insights para mídia, conteúdo e posicionamento. ===== PÁGINA 11 =====
+Integrações futuras consideradas CRM
+● RD Station CRM.
+● HubSpot.
+● Pipedrive. E-commerce
+● Nuvemshop.
+● Shopify. Essas integrações ainda estão sendo avaliadas e poderão ser alteradas conforme viabilidade técnica, demanda e prioridades comerciais.
+13. Empacotamento Os preços, as franquias de créditos de IA e parte das integrações ainda estão sendo definidos. Os valores e quantidades apresentados abaixo representam hipóteses de trabalho e poderão ser alterados antes do lançamento. Recurso Estruturaçã
+o Crescimento Performance Preço mensal em avaliação R$ 93 R$ 293 R$ 493 Workspaces 1 1 3 Usuários incluídos 1 2 5 Créditos de IA em avaliação 100 200 300 Capacitações Todas Todas Todas ===== PÁGINA 12 =====
+Ferramentas e playbooks Todos Todos Todos Cadastro e acompanhamento de metas Sim Sim Sim Relatórios agendados Não Sim Sim Relatórios personalizados Não Sim Sim Dashboards Sim Sim Sim Dashboards com IA Não Sim Sim Copiloto de Growth Sim Sim Sim Marketing OS: copilotos Sim Sim Sim Marketing OS: apresentações, imagens e design Não Sim Sim Análise preditiva Não Sim Sim Integrações de marketing A definir A definir A definir Integrações com CRM Não Previstas Previstas Integrações com e-commerce Não Previstas Previstas ===== PÁGINA 13 =====
+Monitor GEO Não 1 marca 1 marca por workspace Análise de competidores Não 3 por workspace 5 por workspace Recursos previstos para versões futuras deverão ser apresentados como “Em breve” enquanto não estiverem disponíveis. Add-ons
+● Workspace adicional.
+● Usuário adicional.
+● Créditos adicionais de IA. Os preços e limites dos add-ons serão definidos após validação de custos e comportamento de uso.
+14. Modelo de negócio A receita poderá ser formada por:
+● Assinaturas mensais.
+● Assinaturas anuais.
+● Créditos adicionais.
+● Workspaces adicionais.
+● Usuários adicionais.
+● Serviços de agência.
+● Projetos de consultoria. A plataforma deverá funcionar tanto como produto recorrente quanto como canal de aquisição e expansão para as demais verticais da The Growth.
+15. Concorrentes e benchmarks Dados e IA Boas referências
+● Reportei. ===== PÁGINA 14 =====
+
+● Windsor.
+● Biglink.
+● Supermetrics. Referência negativa
+● DashGoo, atual mLabs Analytics. Benchmarks
+● Funnel.io.
+● AgencyAnalytics. Plataforma e IA
+● Marketing.Chat. Educação Concorrentes diretos
+● Mirago.
+● Staage, do Grupo V4. Benchmarks
+● Pedro Sobral.
+● Growth Leaders Academy. A diferenciação do The Growth — Demand Intelligence estará na combinação entre capacitação, métodos, dados, metas, inteligência artificial e serviços.
+16. Premissas em definição Antes do lançamento, ainda deverão ser definidos:
+● Preços finais dos planos.
+● Quantidade definitiva de créditos.
+● Forma de consumo dos créditos.
+● Preços dos add-ons.
+● Integrações da V1.
+● Integrações das versões seguintes.
+● Frequência de atualização dos dados.
+● Limites dos relatórios.
+● Quantidade inicial de agentes.
+● Política de teste.
+● Política de cancelamento. ===== PÁGINA 15 =====
+
+● Regras de upgrade e downgrade.
+===== PÁGINA 16 =====
+PRD Growth - Detalhado ===== PÁGINA 17 =====
+PRD — The Growth — Demand Intelligence Versão detalhada
+
+1. Identificação Produto: The Growth — Demand Intelligence Marca: The Growth Group Categoria: Martech, Growth Intelligence e educação aplicada. Modelo: SaaS por assinatura, com créditos de IA, add-ons e serviços complementares. Verticais da marca
+● The Growth — Demand Intelligence.
+● The Growth — Agency.
+● The Growth — Consultancy.
+2. Definição do produto O The Growth — Demand Intelligence é uma plataforma de Growth que combina conhecimento, dados e inteligência artificial para ajudar pequenas e médias empresas a planejar, executar e melhorar marketing com mais clareza e previsibilidade. A plataforma integra:
+● Capacitações.
+● Ferramentas.
+● Playbooks.
+● Dashboards.
+● Relatórios.
+● Metas.
+● Análise preditiva.
+● Copiloto de Growth.
+● Agentes especializados.
+● Inteligência competitiva.
+● Serviços complementares.
+===== PÁGINA 18 =====
+3. Contexto e problema Pequenas e médias empresas utilizam diferentes plataformas para operar marketing, mas encontram dificuldade para conectar conhecimento, dados, planejamento e execução. As soluções disponíveis normalmente resolvem apenas parte do problema:
+● Plataformas de cursos desenvolvem competências, mas não utilizam os dados da operação.
+● Ferramentas de dashboards consolidam indicadores, mas nem sempre orientam ações.
+● Aplicações genéricas de IA executam tarefas sem conhecer os dados, processos e metas da empresa.
+● Agências executam atividades, mas podem aumentar a dependência do cliente.
+● Consultorias geram direcionamento, mas possuem menor recorrência e escalabilidade.
+● Ferramentas de gestão acompanham atividades, mas não desenvolvem competências. O The Growth — Demand Intelligence pretende conectar essas capacidades em uma plataforma acessível para PMEs.
+4. Objetivos Objetivos para o cliente
+● Centralizar informações de marketing.
+● Acompanhar resultados e metas.
+● Reduzir trabalhos manuais.
+● Interpretar indicadores.
+● Identificar riscos e oportunidades.
+● Transformar análises em planos de ação.
+● Capacitar profissionais.
+● Padronizar processos.
+● Aumentar produtividade com IA.
+● Melhorar previsibilidade. Objetivos de negócio
+● Construir receita recorrente.
+● Criar uma porta de entrada acessível para a The Growth.
+● Desenvolver propriedade intelectual em Growth e IA.
+● Gerar oportunidades para agência e consultoria.
+● Aumentar receita por workspaces, usuários e créditos.
+● Criar relacionamento recorrente com profissionais e empresas. ===== PÁGINA 19 =====
+Não objetivos iniciais A plataforma não pretende inicialmente:
+● Substituir um CRM.
+● Substituir uma plataforma completa de automação de marketing.
+● Substituir plataformas de anúncios.
+● Substituir sistemas de e-commerce.
+● Realizar alterações automáticas em campanhas sem confirmação.
+● Atender requisitos avançados de governança enterprise.
+● Gerenciar uma rede de professores.
+● Operar um marketplace aberto de fornecedores.
+5. Público prioritário Diretores e gerentes Profissionais responsáveis por marketing, Growth, vendas ou e-commerce que precisam acompanhar metas, orçamento e resultados. Freelancers Profissionais que gerenciam campanhas, canais ou clientes e precisam ganhar produtividade e profissionalizar suas entregas. Agências e empresas de serviços Negócios que gerenciam múltiplos clientes e precisam padronizar relatórios, processos e análises. Tecnologia e startups Empresas que trabalham com aquisição digital, geração de demanda e acompanhamento de funil. Varejo e e-commerce Empresas que precisam relacionar mídia, tráfego, conversão e receita.
+6. Princípios do produto Clareza antes de complexidade ===== PÁGINA 20 =====
+Indicadores e análises devem ser compreensíveis para gestores e profissionais não especializados em dados. Ação antes de informação As análises devem, sempre que possível, gerar recomendações e próximos passos. IA com contexto Os agentes devem utilizar informações do workspace, dados conectados, metas e métodos da plataforma. Aprender e aplicar no mesmo ambiente Capacitações devem se conectar com ferramentas, playbooks e agentes. Controle do usuário Recomendações e automações relevantes devem permanecer sob controle humano. Evolução modular O cliente poderá começar com uma estrutura simples e ampliar usuários, workspaces, integrações e consumo de IA.
+7. Estrutura do produto Inteligência
+● Dashboards.
+● Relatórios.
+● Metas.
+● Copiloto de Growth.
+● Análise preditiva.
+● Monitor GEO.
+● Análise de competidores. Capacitações
+● Tráfego Pago.
+● Tráfego Orgânico.
+● Growth.
+● E-commerce.
+● Gestão de CRM. ===== PÁGINA 21 =====
+Métodos
+● Ferramentas.
+● Playbooks.
+● Referências. Marketing OS
+● Copilotos especializados.
+● Apresentações.
+● Imagens e design. Integrações
+● Plataformas de marketing.
+● CRMs.
+● Plataformas de e-commerce. Serviços
+● Agência.
+● Consultoria.
+8. Cadastro e autenticação Objetivo Permitir que usuários criem e acessem contas com segurança. Requisitos
+● Cadastro por nome, e-mail e senha.
+● Validação de e-mail.
+● Login.
+● Recuperação de senha.
+● Alteração de senha.
+● Logout.
+● Aceite dos termos e da política de privacidade.
+● Controle de sessão.
+● Identificação do plano contratado.
+● Exclusão da conta mediante confirmação. Critérios de aceite
+● O usuário consegue criar e validar uma conta. ===== PÁGINA 22 =====
+
+● O usuário recupera a senha sem suporte manual.
+● O acesso às funcionalidades considera o plano contratado.
+● Usuários não acessam workspaces sem autorização.
+9. Workspaces Objetivo Separar dados, usuários, metas, integrações e configurações de cada empresa, marca ou cliente. Requisitos
+● Criar workspace.
+● Nomear workspace.
+● Cadastrar marca, site, segmento e descrição.
+● Selecionar workspace ativo.
+● Editar configurações.
+● Arquivar workspace.
+● Convidar usuários.
+● Exibir limites do plano.
+● Contratar workspace adicional.
+● Isolar dados entre workspaces. Limites iniciais em avaliação
+● Estruturação: 1 workspace.
+● Crescimento: 1 workspace.
+● Performance: 3 workspaces. A criação acima do limite deverá direcionar o cliente para a contratação do add-on.
+10. Usuários e permissões Requisitos
+● Convidar usuário por e-mail.
+● Reenviar convite.
+● Remover usuário.
+● Visualizar usuários ativos e pendentes.
+● Definir administrador.
+● Controlar limite por plano.
+● Contratar usuários adicionais. ===== PÁGINA 23 =====
+Perfis iniciais Administrador Gerencia assinatura, usuários, integrações e configurações. Membro Acessa conteúdos e funcionalidades autorizadas. Limites iniciais em avaliação
+● Estruturação: 1 usuário.
+● Crescimento: 2 usuários.
+● Performance: 5 usuários.
+11. Planos, cobrança e add-ons Requisitos
+● Selecionar plano.
+● Contratar assinatura.
+● Consultar plano atual.
+● Realizar upgrade.
+● Solicitar downgrade.
+● Cancelar assinatura.
+● Consultar próxima cobrança.
+● Visualizar histórico.
+● Contratar add-ons.
+● Visualizar franquias e limites. Add-ons previstos
+● Workspace adicional.
+● Usuário adicional.
+● Créditos adicionais de IA. Definições pendentes
+● Preços dos planos.
+● Preços dos add-ons.
+● Periodicidade da assinatura.
+● Política de teste.
+● Política de cancelamento.
+● Regras de upgrade e downgrade.
+● Renovação ou expiração dos créditos. ===== PÁGINA 24 =====
+
+12. Capacitações Objetivo Desenvolver competências de marketing dentro da plataforma. Trilhas iniciais
+● Tráfego Pago.
+● Tráfego Orgânico.
+● Growth.
+● E-commerce.
+● Gestão de CRM. Requisitos
+● Listar capacitações.
+● Filtrar por tema.
+● Visualizar descrição e módulos.
+● Assistir às aulas.
+● Acessar materiais complementares.
+● Salvar progresso.
+● Retomar do último ponto.
+● Marcar aulas como concluídas.
+● Buscar conteúdos.
+● Recomendar ferramentas relacionadas.
+● Recomendar playbooks relacionados.
+● Recomendar agentes relacionados. Regras
+● Todas as capacitações estarão disponíveis nos três planos.
+● As capacitações farão parte da plataforma.
+● Inicialmente, William Brito será o único professor.
+● Não haverá gestão de múltiplos professores na primeira versão.
+13. Ferramentas Objetivo Disponibilizar recursos práticos para planejamento e execução. ===== PÁGINA 25 =====
+Exemplos
+● Calculadoras.
+● Diagnósticos.
+● Matrizes.
+● Checklists.
+● Frameworks.
+● Geradores.
+● Modelos de planejamento. Requisitos
+● Catálogo.
+● Busca.
+● Filtros.
+● Página individual.
+● Instruções.
+● Entradas necessárias.
+● Resultado gerado.
+● Recursos relacionados.
+● Favoritos.
+● Histórico quando aplicável. Todas as ferramentas estarão disponíveis nos três planos.
+14. Playbooks Objetivo Padronizar processos de marketing e Growth. Exemplos
+● Planejamento de campanhas.
+● Estruturação de mídia paga.
+● Planejamento editorial.
+● Revisão do funil.
+● Implantação de CRM.
+● Análise de performance.
+● Construção de experimentos.
+● Reunião de resultados. Requisitos
+● Catálogo. ===== PÁGINA 26 =====
+
+● Busca.
+● Filtros.
+● Objetivo e contexto de aplicação.
+● Etapas.
+● Checklist.
+● Materiais relacionados.
+● Ferramentas relacionadas.
+● Capacitações relacionadas.
+● Agentes relacionados.
+● Marcação de progresso. Todos os playbooks estarão disponíveis nos três planos.
+15. Integrações Status As integrações ainda estão sendo definidas. A seleção final dependerá de:
+● Viabilidade das APIs.
+● Custo de desenvolvimento.
+● Profundidade dos dados.
+● Demanda dos clientes.
+● Frequência necessária de atualização.
+● Impacto nos dashboards e análises.
+● Limites técnicos dos fornecedores. Integrações de marketing consideradas para a V1
+● Google Ads.
+● Meta Ads.
+● Google Analytics. Integrações de CRM consideradas
+● RD Station CRM.
+● HubSpot.
+● Pipedrive. Integrações de e-commerce consideradas
+● Nuvemshop.
+● Shopify. ===== PÁGINA 27 =====
+Requisitos gerais
+● Autenticar conta.
+● Selecionar propriedades ou contas.
+● Associar a um workspace.
+● Sincronizar dados.
+● Exibir status.
+● Exibir última atualização.
+● Informar falhas.
+● Permitir reconexão.
+● Permitir remoção.
+● Respeitar limites e permissões. Nenhuma integração será considerada confirmada até a conclusão da avaliação técnica e comercial.
+16. Dashboards Objetivo Apresentar uma visão consolidada da operação de marketing. Dashboards considerados
+● Visão geral.
+● Mídia paga.
+● Aquisição.
+● Campanhas.
+● Canais.
+● Conversão.
+● Metas.
+● Tendências. Indicadores possíveis
+● Investimento.
+● Impressões.
+● Alcance.
+● Frequência.
+● Cliques.
+● CTR.
+● CPC.
+● Conversões.
+● Taxa de conversão.
+● Custo por conversão. ===== PÁGINA 28 =====
+
+● Receita.
+● Ticket médio.
+● ROAS.
+● Meta.
+● Realizado.
+● Percentual de atingimento. A disponibilidade dependerá das integrações e dos dados existentes. Requisitos
+● Selecionar período.
+● Comparar períodos.
+● Filtrar fontes.
+● Filtrar contas.
+● Visualizar cartões.
+● Visualizar gráficos.
+● Identificar origem dos dados.
+● Exibir última atualização.
+● Salvar filtros.
+● Navegar para detalhamentos.
+● Tratar ausência de dados e erros.
+17. Metas Objetivo Permitir que todos os clientes definam objetivos e acompanhem sua evolução. Disponibilidade O cadastro e o acompanhamento de metas estarão disponíveis em todos os planos. Tipos considerados
+● Investimento.
+● Leads.
+● Conversões.
+● Vendas.
+● Receita.
+● Custo por lead.
+● Custo por aquisição.
+● ROAS.
+● Indicador personalizado. ===== PÁGINA 29 =====
+Requisitos
+● Criar meta.
+● Nomear meta.
+● Selecionar indicador.
+● Definir valor esperado.
+● Definir período.
+● Associar ao workspace.
+● Definir fonte dos dados.
+● Editar meta.
+● Arquivar meta.
+● Acompanhar realizado.
+● Calcular percentual de atingimento.
+● Identificar status.
+● Exibir histórico.
+● Utilizar metas nos dashboards.
+● Utilizar metas no Copiloto de Growth. Status possíveis
+● Não iniciada.
+● Em andamento.
+● Atingida.
+● Em risco.
+● Não atingida. Relação com análise preditiva Nos planos Crescimento e Performance, as metas poderão ser utilizadas para:
+● Projetar resultados.
+● Estimar probabilidade de atingimento.
+● Identificar desvios.
+● Recomendar ações corretivas.
+18. Relatórios Objetivo Transformar dados, metas e análises em materiais compartilháveis. Relatórios básicos Os três planos poderão visualizar resultados e gerar relatórios básicos manualmente. ===== PÁGINA 30 =====
+Relatórios agendados Disponíveis nos planos Crescimento e Performance. Requisitos
+● Criar agendamento.
+● Selecionar relatório.
+● Selecionar workspace.
+● Definir periodicidade.
+● Definir destinatários.
+● Definir período.
+● Ativar ou desativar.
+● Consultar histórico.
+● Informar falha de envio. Relatórios personalizados Disponíveis nos planos Crescimento e Performance. Requisitos
+● Selecionar indicadores.
+● Selecionar metas.
+● Escolher fontes.
+● Definir filtros.
+● Comparar períodos.
+● Reordenar blocos.
+● Adicionar comentários.
+● Salvar modelo.
+● Duplicar relatório.
+19. Dashboards com IA Disponibilidade Plano Performance. Requisitos
+● Produzir resumo automático.
+● Identificar principais variações.
+● Relacionar resultados com metas.
+● Detectar anomalias.
+● Apresentar possíveis causas.
+● Identificar riscos. ===== PÁGINA 31 =====
+
+● Identificar oportunidades.
+● Recomendar ações.
+● Informar dados utilizados.
+● Sinalizar limitações.
+20. Copiloto de Growth Objetivo Permitir que o usuário interprete dados, metas e métodos por meio de uma interface conversacional. Casos de uso
+● Resumir resultados.
+● Analisar atingimento das metas.
+● Comparar canais.
+● Comparar períodos.
+● Identificar campanhas com melhor desempenho.
+● Explicar mudanças.
+● Sugerir redistribuição de orçamento.
+● Criar planos de ação.
+● Construir hipóteses.
+● Gerar pautas de reunião.
+● Recomendar ferramentas.
+● Recomendar playbooks.
+● Recomendar capacitações. Contexto disponível
+● Dados do workspace.
+● Metas.
+● Integrações.
+● Dashboards.
+● Relatórios.
+● Histórico de análises.
+● Capacitações.
+● Ferramentas.
+● Playbooks.
+● Informações cadastradas sobre o negócio. Requisitos
+● Interface conversacional.
+● Seleção de workspace. ===== PÁGINA 32 =====
+
+● Histórico.
+● Sugestões iniciais.
+● Indicação das fontes.
+● Recomendações.
+● Feedback.
+● Controle de créditos.
+● Aviso de saldo insuficiente.
+● Isolamento dos dados. Regras
+● Não inventar dados ausentes.
+● Informar quando não houver contexto suficiente.
+● Identificar estimativas.
+● Diferenciar fatos, hipóteses e recomendações.
+21. Marketing OS Objetivo Disponibilizar agentes preparados para funções específicas de marketing. Diferença para o Copiloto de Growth O Copiloto de Growth interpreta a operação e os dados do workspace. O Marketing OS reúne agentes especializados que executam tarefas orientadas. Estrutura de cada agente
+● Nome.
+● Descrição.
+● Objetivo.
+● Categoria.
+● Entradas necessárias.
+● Instruções.
+● Fontes de contexto.
+● Resultado esperado.
+● Consumo estimado.
+● Histórico.
+● Avaliação. Copilotos especializados Disponíveis nos três planos. ===== PÁGINA 33 =====
+Exemplos:
+● Planejamento de campanha.
+● Análise de mídia paga.
+● Planejamento de conteúdo.
+● Planejamento de Growth.
+● Gestão de CRM.
+● Análise de e-commerce.
+● Construção de relatórios.
+● Revisão de oferta. Apresentações, imagens e design Disponíveis nos planos Crescimento e Performance. Exemplos:
+● Apresentação de resultados.
+● Plano de marketing.
+● Plano de campanha.
+● Proposta comercial.
+● Diagnóstico executivo.
+● Imagens para anúncios.
+● Peças para redes sociais.
+● Variações criativas.
+● Briefings de design. Requisitos
+● Catálogo.
+● Busca.
+● Filtros.
+● Página individual.
+● Formulário orientado.
+● Execução.
+● Status de processamento.
+● Resultado.
+● Histórico.
+● Duplicação.
+● Feedback.
+● Controle de créditos.
+● Relação com capacitações e métodos.
+22. Créditos de IA ===== PÁGINA 34 =====
+Status A quantidade, o funcionamento e a precificação dos créditos ainda estão sendo definidos. As franquias atualmente consideradas são:
+● Estruturação: 100 créditos.
+● Crescimento: 200 créditos.
+● Performance: 300 créditos. Esses valores são hipóteses e poderão ser alterados. Requisitos
+● Exibir saldo.
+● Exibir franquia.
+● Exibir consumo por funcionalidade.
+● Exibir consumo por usuário.
+● Exibir histórico.
+● Informar custo estimado antes de execuções relevantes.
+● Avisar sobre saldo baixo.
+● Tratar saldo insuficiente.
+● Permitir compra de créditos.
+● Registrar recargas.
+● Renovar a franquia conforme a regra definida. Definições pendentes
+● Valor econômico de um crédito.
+● Consumo por agente.
+● Consumo por modelo.
+● Renovação.
+● Expiração.
+● Transferência entre ciclos.
+● Preço dos pacotes adicionais.
+23. Análise preditiva Disponibilidade
+● Estruturação: não disponível.
+● Crescimento: disponível.
+● Performance: disponível. Objetivo ===== PÁGINA 35 =====
+Utilizar dados históricos e metas para antecipar tendências, riscos e oportunidades. Casos de uso
+● Projeção de investimento.
+● Projeção de leads.
+● Projeção de conversões.
+● Projeção de receita.
+● Tendência de custo por resultado.
+● Probabilidade de atingir metas.
+● Detecção de anomalias.
+● Identificação de campanhas com potencial.
+● Recomendações para redistribuição de orçamento. Requisitos
+● Selecionar indicador.
+● Selecionar meta.
+● Selecionar período histórico.
+● Selecionar horizonte.
+● Exibir projeção.
+● Exibir intervalo de confiança.
+● Comparar realizado, projetado e meta.
+● Informar dados utilizados.
+● Alertar sobre amostra insuficiente.
+● Apresentar recomendações.
+● Permitir acesso por dashboards e pelo Copiloto. Regras
+● Projeções não serão apresentadas como garantias.
+● Limitações deverão ser informadas.
+● Dados insuficientes deverão gerar aviso.
+● Resultados inconsistentes deverão ser sinalizados.
+● A primeira versão poderá utilizar modelos estatísticos simples.
+24. Monitor GEO Versão prevista V2. Objetivo ===== PÁGINA 36 =====
+Monitorar a presença de marcas em mecanismos de busca e respostas produzidas por inteligência artificial. Requisitos
+● Cadastrar marca.
+● Cadastrar domínio.
+● Cadastrar produtos e temas.
+● Definir consultas.
+● Executar monitoramentos.
+● Registrar respostas.
+● Identificar menções.
+● Identificar concorrentes.
+● Avaliar o contexto.
+● Acompanhar evolução.
+● Gerar recomendações.
+● Incluir resultados em relatórios. Limites iniciais em avaliação
+● Estruturação: não incluído.
+● Crescimento: 1 marca.
+● Performance: 1 marca por workspace.
+25. Análise de competidores Versão prevista V2. Objetivo Acompanhar movimentos de marketing dos concorrentes. Escopo inicial considerado A primeira versão deverá priorizar mídia paga e bibliotecas públicas de anúncios. Requisitos
+● Cadastrar concorrente.
+● Associar ao workspace.
+● Informar domínio e perfis.
+● Consultar anúncios.
+● Registrar histórico. ===== PÁGINA 37 =====
+
+● Categorizar formatos.
+● Identificar mensagens e ofertas.
+● Comparar concorrentes.
+● Criar alertas.
+● Gerar insights.
+● Relacionar resultados com o Copiloto. Limites iniciais em avaliação
+● Estruturação: não incluído.
+● Crescimento: 3 concorrentes por workspace.
+● Performance: 5 concorrentes por workspace.
+26. Referências Versão prevista V2. Objetivo Organizar exemplos, benchmarks e inspirações de marketing. Tipos
+● Campanhas.
+● Anúncios.
+● Landing pages.
+● E-mails.
+● Apresentações.
+● Ofertas.
+● Conteúdos.
+● Sites. Requisitos
+● Catálogo.
+● Busca.
+● Filtros.
+● Tags.
+● Favoritos.
+● Curadoria.
+● Relação com ferramentas.
+● Relação com playbooks.
+● Relação com agentes. ===== PÁGINA 38 =====
+
+27. Conteúdos Blog Conteúdo para aquisição orgânica e educação do mercado. Temas:
+● Growth.
+● Mídia paga.
+● Tráfego orgânico.
+● CRM.
+● E-commerce.
+● Dados.
+● Inteligência artificial.
+● Processos. Guias Materiais aprofundados para geração de demanda e educação. Cases Conteúdos demonstrando aplicações, resultados e aprendizados. Guias e cases poderão ser lançados após a estrutura inicial do blog.
+28. Serviços Agência Serviços de execução de marketing, mídia, campanhas e conteúdo. Consultoria Serviços de diagnóstico, estratégia, planejamento e acompanhamento. Requisitos
+● Apresentação dos serviços.
+● Casos de uso.
+● Formulário de interesse.
+● Identificação do usuário. ===== PÁGINA 39 =====
+
+● Identificação do workspace.
+● Registro da origem.
+● Encaminhamento para o processo comercial. Um marketplace aberto de fornecedores não faz parte do escopo inicial.
+29. Empacotamento Os preços, créditos e integrações ainda estão em definição. Funcionalidade Estruturaçã
+o Crescimento Performance Preço mensal em avaliação R$ 93 R$ 293 R$ 493 Workspaces 1 1 3 Usuários incluídos 1 2 5 Créditos de IA em avaliação 100 200 300 Capacitações Todas Todas Todas Ferramentas Todas Todas Todas Playbooks Todos Todos Todos Cadastro e acompanhamento de metas Sim Sim Sim Relatórios agendados Não Sim Sim Relatórios personalizados Não Sim Sim Dashboards Sim Sim Sim Dashboards com IA Não Não Sim Copiloto de Growth Sim Sim Sim Marketing OS: copilotos Sim Sim Sim Marketing OS: apresentações, imagens e design Não Sim Sim Análise preditiva Não Sim Sim Integrações de marketing A definir A definir A definir Integrações com CRM Não Previstas Previstas ===== PÁGINA 40 =====
+Integrações com e-commerce Não Previstas Previstas Monitor GEO Não 1 marca 1 marca por workspace Análise de competidores Não 3 por workspace 5 por workspace Recursos ainda não lançados deverão ser identificados como “Em breve”.
+30. Painel administrativo Requisitos
+● Gerenciar usuários.
+● Gerenciar workspaces.
+● Gerenciar planos.
+● Consultar assinaturas.
+● Consultar créditos.
+● Ajustar créditos.
+● Gerenciar capacitações.
+● Gerenciar ferramentas.
+● Gerenciar playbooks.
+● Gerenciar agentes.
+● Gerenciar integrações.
+● Consultar falhas.
+● Gerenciar conteúdos.
+● Configurar limites.
+31. Notificações Canais iniciais
+● Plataforma.
+● E-mail. Eventos considerados
+● Integração concluída.
+● Falha de integração.
+● Relatório disponível.
+● Relatório enviado. ===== PÁGINA 41 =====
+
+● Falha no envio.
+● Meta em risco.
+● Meta atingida.
+● Saldo baixo.
+● Créditos esgotados.
+● Convite de usuário.
+● Novo recurso.
+● Anomalia identificada.
+● Monitoramento atualizado.
+● Movimento de concorrente.
+32. Requisitos não funcionais Segurança
+● Criptografia em trânsito.
+● Proteção de credenciais.
+● Isolamento entre workspaces.
+● Controle de acesso.
+● Revogação de integrações.
+● Registro de eventos críticos. Privacidade
+● Adequação à LGPD.
+● Consentimento.
+● Política de retenção.
+● Exclusão de dados conforme regras aplicáveis.
+● Transparência sobre uso de dados por IA. Performance
+● Carregamento progressivo.
+● Processamento assíncrono.
+● Feedback em tarefas longas.
+● Cache de dados.
+● Tratamento dos limites das APIs. Confiabilidade
+● Registro de erros.
+● Retentativas controladas.
+● Histórico de sincronização.
+● Monitoramento das integrações.
+● Alertas operacionais. ===== PÁGINA 42 =====
+Escalabilidade
+● Arquitetura multiworkspace.
+● Processamento em filas.
+● Separação entre ingestão, análise e visualização.
+● Controle de consumo por cliente.
+33. Concorrentes e benchmarks Dados e IA Boas referências
+● Reportei.
+● Windsor.
+● Biglink.
+● Supermetrics. Referência negativa
+● DashGoo, atual mLabs Analytics. Benchmarks
+● Funnel.io.
+● AgencyAnalytics. Plataforma de IA para marketing
+● Marketing.Chat. Educação Concorrentes diretos
+● Mirago.
+● Staage, do Grupo V4. Benchmarks
+● Pedro Sobral.
+● Growth Leaders Academy. Diferenciação pretendida O The Growth — Demand Intelligence não deverá ser posicionado apenas como: ===== PÁGINA 43 =====
+
+● Plataforma de cursos.
+● Ferramenta de dashboards.
+● Biblioteca de templates.
+● Interface genérica de IA.
+● Agência.
+● Consultoria. Sua diferenciação estará na combinação entre:
+● Capacitação.
+● Métodos.
+● Dados.
+● Metas.
+● Inteligência artificial.
+● Análise preditiva.
+● Serviços complementares.
+34. Roadmap V1 — Fundação
+● Cadastro e autenticação.
+● Workspaces.
+● Usuários.
+● Planos e cobrança.
+● Capacitações.
+● Ferramentas.
+● Playbooks.
+● Integrações iniciais de marketing.
+● Dashboards.
+● Cadastro de metas.
+● Relatórios.
+● Relatórios agendados.
+● Relatórios personalizados.
+● Dashboards com IA.
+● Copiloto de Growth.
+● Marketing OS.
+● Créditos de IA.
+● Análise preditiva para os planos elegíveis.
+● Blog.
+● Agência e consultoria.
+● Add-ons. V2 — Expansão ===== PÁGINA 44 =====
+
+● Monitor GEO.
+● Análise de competidores.
+● Referências.
+● Integrações com CRM.
+● Integrações com e-commerce.
+● Guias.
+● Cases.
+● Ampliação dos agentes.
+● Evolução da análise preditiva. Futuro
+● Marketplace de especialistas.
+● Novas fontes de dados.
+● Automações.
+● Benchmarking agregado.
+● Planejamento financeiro.
+● API.
+● Marca branca.
+● Permissões avançadas.
+● Execução de ações com aprovação.
+35. Dependências
+● Disponibilidade das APIs.
+● Aprovação das plataformas.
+● Infraestrutura de dados.
+● Serviço de autenticação.
+● Provedor de pagamentos.
+● Modelos de IA.
+● Controle de créditos.
+● Hospedagem de vídeos.
+● Serviço de e-mail.
+● Definição das integrações.
+● Definição dos preços.
+● Definição das franquias de IA.
+36. Riscos Custo de inteligência artificial O consumo pode superar a receita da assinatura. ===== PÁGINA 45 =====
+Tratamento: créditos, limites, monitoramento e add-ons. Dados inconsistentes Dados incompletos podem gerar análises inadequadas. Tratamento: validações, avisos e transparência sobre as fontes. Escopo excessivo O conjunto de funcionalidades pode atrasar a primeira versão. Tratamento: desenvolvimento modular e priorização do ciclo central. Dependência de APIs Mudanças externas podem prejudicar integrações. Tratamento: arquitetura desacoplada e monitoramento. Expectativa sobre funcionalidades futuras Clientes podem contratar esperando recursos ainda não lançados. Tratamento: identificação clara de recursos “Em breve”. Previsões inadequadas Análises preditivas podem ser interpretadas como garantia. Tratamento: intervalos de confiança, limitações e explicação dos dados.
+37. Critérios de lançamento da V1 A V1 estará apta para lançamento quando o usuário conseguir:
+
+1. Criar sua conta.
+
+2. Contratar um plano.
+
+3. Criar um workspace.
+
+4. Convidar usuários conforme o plano.
+
+5. Conectar as integrações selecionadas para a V1.
+
+6. Visualizar dashboards.
+
+7. Cadastrar e acompanhar metas.
+
+8. Gerar relatórios.
+
+9. Agendar relatórios nos planos elegíveis.
+
+10. Utilizar o Copiloto de Growth. ===== PÁGINA 46 =====
+11. Executar agentes do Marketing OS.
+
+12. Acompanhar o consumo de créditos.
+
+13. Acessar capacitações.
+
+14. Utilizar ferramentas e playbooks.
+
+15. Acessar análise preditiva nos planos elegíveis.
+
+16. Contratar ou solicitar add-ons.
+
+17. Visualizar erros de integração de forma compreensível.
+38. Definição de pronto Uma funcionalidade será considerada pronta quando:
+● Os requisitos forem atendidos.
+● O acesso respeitar plano, workspace e usuário.
+● Estados de carregamento, vazio e erro estiverem tratados.
+● O consumo de créditos estiver registrado quando aplicável.
+● Os principais fluxos tiverem sido testados.
+● A documentação interna estiver atualizada.
+● Não existirem falhas críticas conhecidas.
+● O comportamento estiver consistente com o restante da plataforma.
+39. Decisões pendentes
+● Preços finais dos planos.
+● Valores dos add-ons.
+● Franquias definitivas de créditos.
+● Definição econômica do crédito.
+● Consumo por agente.
+● Integrações da V1.
+● Integrações das versões seguintes.
+● Frequência de sincronização.
+● Limites de armazenamento.
+● Limites de relatórios.
+● Quantidade inicial de agentes.
+● Política de teste.
+● Política de cancelamento.
+● Regras de upgrade e downgrade.
+● Provedor de pagamentos.
+● Provedor de inteligência artificial.
+● Prioridade entre as integrações consideradas.
+===== PÁGINA 47 =====
+40. Síntese O The Growth — Demand Intelligence será a plataforma central da The Growth Group. Sua função será conectar:
+● Conhecimento para desenvolver competências.
+● Métodos para organizar a execução.
+● Dados e metas para acompanhar resultados.
+● Inteligência artificial para interpretar e produzir.
+● Análise preditiva para antecipar riscos e oportunidades.
+● Serviços para necessidades de maior complexidade. A proposta central é transformar conhecimento, dados e inteligência artificial em melhores decisões e ações de Growth para pequenas e médias empresas.
+===== PÁGINA 48 =====
+Menu ===== PÁGINA 49 =====
+Menu consolidado
+● Início
+● Inteligência
+  ○ Dashboards
+  ○ Relatórios
+  ○ Programação
+  ○ Metas
+● E-commerce
+● CRM
+● Marketing OS
+● Formações
+● Processos
+  ○ Ferramentas
+  ○ Playbooks
+● Serviços
+● Administração
+  ○ Integrações
+  ○ Configurações O Copiloto de Growth ficará disponível por um botão lateral em todas as páginas
+
+1. Início A página inicial funciona como a visão executiva e personalizada do workspace. Visões pré definidas
+● Marketing.
+● Vendas.
+● Geração de demanda.
+● E-commerce. Cada visão apresentará os indicadores mais relevantes para aquele contexto. Elementos iniciais
+● Seletor de workspace.
+● Filtro de período.
+● Investimento.
+● Leads.
+● Conversões. ===== PÁGINA 50 =====
+
+● Funil.
+● Receita, quando disponível.
+● Custo por resultado.
+● Progresso das metas.
+● Alertas e oportunidades.
+● Recomendações do Copiloto de Growth.
+● Últimas ferramentas utilizadas.
+● Últimas conversas com agentes.
+● Relatórios recentes.
+● Rotinas recentes e próximas execuções. Personalização O usuário poderá selecionar quais elementos aparecem no Início, incluindo:
+● Dashboards.
+● Indicadores.
+● Metas.
+● Relatórios.
+● Gráficos.
+● Resultados de rotinas. Dessa forma, a página começa com visões predefinidas, mas evolui para uma central personalizada.
+2. Inteligência A área de Inteligência será usada para aprofundar análises e configurar o que poderá aparecer no Início. A diferença deve ser clara:
+● O Início resume e acompanha.
+● A Inteligência permite construir, explorar e analisar. 2.1 Dashboards Central para acessar, criar e gerenciar dashboards. Elementos:
+● Dashboards predefinidos.
+● Dashboards personalizados.
+● Busca.
+● Filtros por área.
+● Dashboards recentes. ===== PÁGINA 51 =====
+
+● Data da última atualização.
+● Status das fontes.
+● Botão para criar dashboard. Tipos iniciais:
+● Marketing.
+● Vendas.
+● Geração de demanda.
+● E-commerce. Dentro de cada dashboard:
+● Indicadores.
+● Gráficos.
+● Filtros.
+● Comparação entre períodos.
+● Metas relacionadas.
+● Opção de adicionar ao Início.
+● Opção de gerar relatório. Dashboard com IA Será uma experiência específica na qual o usuário poderá:
+● Criar uma página de análise.
+● Selecionar fontes e indicadores.
+● Adicionar gráficos.
+● Conversar com a IA sobre o dashboard.
+● Solicitar explicações.
+● Comparar períodos.
+● Identificar anomalias.
+● Criar novas visualizações por comando.
+● Pedir recomendações.
+● Salvar a análise.
+● Adicionar o resultado ao Início.
+2.2 Relatórios Central para criar, salvar e agendar relatórios. Elementos:
+● Relatórios recentes.
+● Relatórios salvos.
+● Modelos predefinidos.
+● Relatórios personalizados. ===== PÁGINA 52 =====
+
+● Relatórios agendados.
+● Histórico de envios.
+● Botão para criar relatório. Dentro de cada relatório:
+● Indicadores.
+● Gráficos.
+● Metas relacionadas.
+● Comparação entre períodos.
+● Resumo executivo.
+● Comentários.
+● Recomendações.
+● Agendamento.
+● Opção de adicionar ao Início.
+2.3 Metas Central para cadastrar e acompanhar objetivos. Tipos iniciais:
+● Investimento.
+● Leads.
+● Conversões.
+● Vendas.
+● Receita.
+● Custo por lead.
+● Custo por aquisição.
+● ROAS.
+● Indicadores personalizados. Cada meta apresentará:
+● Valor planejado.
+● Resultado atual.
+● Percentual de atingimento.
+● Período.
+● Status.
+● Fonte dos dados.
+● Evolução.
+● Projeção, nos planos elegíveis.
+● Recomendações. O usuário poderá selecionar quais metas serão exibidas no Início.
+===== PÁGINA 53 =====
+2.4 Rotinas As rotinas serão prompts agendados
+, sem checklists ou gestão de tarefas complexa. Exemplos:
+● Enviar um resumo semanal por e-mail.
+● Analisar campanhas todas as manhãs.
+● Pesquisar tendências semanalmente.
+● Monitorar determinado assunto.
+● Gerar um relatório mensal.
+● Executar um agente em uma frequência definida.
+● Enviar alertas quando uma condição for identificada. Cada rotina terá:
+● Nome.
+● Prompt ou instrução.
+● Workspace.
+● Agente utilizado, quando aplicável.
+● Frequência.
+● Horário.
+● Forma de entrega.
+● Destinatários.
+● Status.
+● Última execução.
+● Próxima execução.
+● Histórico de resultados. Formas de entrega iniciais:
+● E-mail.
+● Notificação na plataforma.
+● Resultado salvo no workspace.
+3. Marketing OS Catálogo de agentes e aplicações de IA. Elementos:
+● Busca.
+● Categorias.
+● Agentes disponíveis.
+● Execuções recentes.
+● Últimas conversas.
+● Favoritos. ===== PÁGINA 54 =====
+
+● Histórico.
+● Saldo de créditos. Categorias:
+● Copilotos.
+● Apresentações.
+● Imagens e design.
+● Marketing.
+● Vendas.
+● Growth.
+● CRM.
+● E-commerce. Cada agente apresentará:
+● Nome.
+● Descrição.
+● Categoria.
+● Resultado entregue.
+● Informações necessárias.
+● Consumo estimado de créditos.
+● Botão para executar.
+4. Formações Página única organizada como catálogo. Elementos da V1
+● Busca.
+● Categorias.
+● Formações em andamento.
+● Formações em destaque.
+● Progresso por categoria.
+● Certificados.
+● Formações concluídas. Categorias
+● Tráfego Pago.
+● Tráfego Orgânico.
+● Growth.
+● E-commerce.
+● Gestão de CRM. ===== PÁGINA 55 =====
+Cards Cada formação apresentará:
+● Nome.
+● Descrição.
+● Categoria.
+● Quantidade de aulas.
+● Duração.
+● Nível.
+● Progresso.
+● Botão para começar ou continuar. Certificados O usuário poderá:
+● Visualizar certificados conquistados.
+● Baixar certificados.
+● Consultar formação e data de conclusão.
+● Compartilhar ou validar o certificado. V2
+● Recomendações personalizadas de formações.
+5. Ferramentas Catálogo pesquisável de ferramentas práticas. Elementos:
+● Busca.
+● Categorias.
+● Ferramentas disponíveis.
+● Ferramentas utilizadas recentemente.
+● Favoritos.
+● Histórico. Cada ferramenta apresentará:
+● Nome.
+● Descrição.
+● Categoria.
+● Resultado entregue.
+● Campos necessários. ===== PÁGINA 56 =====
+
+● Botão para utilizar. As ferramentas utilizadas recentemente poderão aparecer no Início, sem necessidade de atalhos fixos.
+6. Playbooks Catálogo de processos e métodos estruturados. Elementos:
+● Busca.
+● Categorias.
+● Playbooks disponíveis.
+● Playbooks em andamento.
+● Favoritos.
+● Histórico. Cada playbook apresentará:
+● Nome.
+● Objetivo.
+● Categoria.
+● Etapas.
+● Duração estimada.
+● Progresso.
+● Ferramentas relacionadas.
+● Agentes relacionados.
+7. Integrações Central de conexão das fontes de dados. Elementos:
+● Integrações conectadas.
+● Integrações disponíveis.
+● Status.
+● Última sincronização.
+● Erros.
+● Busca.
+● Filtros por categoria. Categorias: ===== PÁGINA 57 =====
+
+● Marketing.
+● Analytics.
+● CRM.
+● E-commerce.
+8. Configurações Workspaces
+● Informações do workspace.
+● Marca e segmento.
+● Limites.
+● Criação de workspace adicional. Usuários
+● Usuários ativos.
+● Convites.
+● Permissões.
+● Usuários adicionais. Plano e cobrança
+● Plano atual.
+● Recursos.
+● Add-ons.
+● Histórico.
+● Forma de pagamento. Créditos de IA
+● Saldo.
+● Consumo por usuário.
+● Consumo por funcionalidade.
+● Histórico.
+● Compra de créditos adicionais. Essa estrutura mantém o menu simples, torna o Início personalizável e posiciona a Inteligência como ambiente de construção e análise
+, evitando que as duas áreas repitam a mesma experiência. 

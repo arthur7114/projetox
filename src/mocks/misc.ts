@@ -165,13 +165,17 @@ export const assets: Asset[] = [
   { id: "a6", title: "Calendário comercial 2026", category: "Planejamento", format: "PDF", downloads: 402 },
 ]
 
+/**
+ * Fonte conectada à empresa: uma conta por fonte (PD-043 · contas em `accounts.ts`). "Sincronizando" é a
+ * primeira sincronização de uma conta nova: conectada, mas ainda sem dado (Q33 A).
+ */
 export type Connection = { id: string; name: string; domain: "Mídia" | "E-commerce"; account: string; status: "Ativa" | "Sincronizando" | "Autorização expirada" | "Erro" | "Desconectada"; lastSync: string }
 const CONNECTIONS: Record<CompanyId, Connection[]> = {
   norte: [
     { id: "meta", name: "Meta Ads", domain: "Mídia", account: "Norte Meta · 1123", status: "Ativa", lastSync: "há 12 min" },
     { id: "google", name: "Google Ads", domain: "Mídia", account: "Norte Google · 884-221", status: "Ativa", lastSync: "há 25 min" },
     { id: "ga4", name: "GA4", domain: "Mídia", account: "norte.com.br · 3 fluxos", status: "Ativa", lastSync: "há 40 min" },
-    { id: "shopify", name: "Shopify", domain: "E-commerce", account: "loja principal", status: "Ativa", lastSync: "há 5 min" },
+    { id: "shopify", name: "Shopify", domain: "E-commerce", account: "Loja Norte · lojanorte.myshopify.com", status: "Ativa", lastSync: "há 5 min" },
     { id: "nuvemshop", name: "Nuvemshop", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
   ],
   // Sem loja: Shopify e Nuvemshop nunca foram conectadas (não é fonte fora do ar, é fonte que não existe).

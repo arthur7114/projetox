@@ -1,9 +1,9 @@
-import { CalendarClock, FilePlus2, Plus, Sparkles } from "lucide-react"
+import { BarChart3, CalendarClock, FilePlus2, Plus, Radar, Sparkles } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
 
 import { useAskContext } from "@/components/shell/ask-context"
-import { primaryNav, secondaryNav } from "@/components/shell/nav"
+import { navDestinations } from "@/components/shell/nav"
 import { focusAsk, GO_KEYS } from "@/components/shell/shortcuts"
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandSeparator, CommandShortcut } from "@/components/ui/command"
 
@@ -16,8 +16,15 @@ const isEditable = (t: EventTarget | null) => {
 
 /**
  * Atalhos do shell (PD-025): `Ctrl/Cmd+K` abre a paleta com rotas e ações; `/` leva ao Ask;
- * `g` + letra navega (g d = Desempenho). Nada dispara dentro de campo, diálogo ou menu.
+ * `g` + letra navega (g d = Dashboards). Nada dispara dentro de campo, diálogo ou menu.
  */
+
+// Destinos fora do menu (PD-044) continuam na paleta: Desempenho é um dos Dashboards; Achados, o "ver
+// todos" do Início. Área "em breve" fica fora: a paleta é para ir aonde há o que fazer.
+const EXTRAS = [
+  { title: "Desempenho", to: "/performance", icon: BarChart3, group: "Dashboards" },
+  { title: "Achados", to: "/intelligence", icon: Radar, group: "Início" },
+]
 export function CommandMenu() {
   const [open, setOpen] = useState(false)
   // Fechar a paleta devolve o foco a quem estava com ele: Esc deixava o usuário no <body>, no topo
@@ -95,11 +102,12 @@ export function CommandMenu() {
           </CommandGroup>
           <CommandSeparator />
           <CommandGroup heading="Ir para">
-            {[...primaryNav, ...secondaryNav].map((n) => (
-              <CommandItem key={n.to} onSelect={go(() => navigate(n.to))}>
+            {[...navDestinations.filter((n) => !n.soon), ...EXTRAS].map((n) => (
+              <CommandItem key={n.to} value={n.group ? `${n.title} ${n.group}` : n.title} onSelect={go(() => navigate(n.to))}>
                 <n.icon />
                 {n.title}
-                <CommandShortcut>G {GO_KEYS[n.to]?.toUpperCase()}</CommandShortcut>
+                {n.group && <span className="text-xs text-muted-foreground">{n.group}</span>}
+                {GO_KEYS[n.to] && <CommandShortcut>G {GO_KEYS[n.to].toUpperCase()}</CommandShortcut>}
               </CommandItem>
             ))}
           </CommandGroup>

@@ -9,7 +9,7 @@ Fase atual: **fundação de frontend** (shell + rotas vazias). Telas contratadas
         ↓
 2. docs/product/*        (decisions.md prevalece entre eles)
         ↓
-3. PRD  docs/source/PRD-growth-v2.md (vigente · 2026-09-22) · PRD-growth.pdf (v1)   (input gerado com IA: hipóteses, não verdade)
+3. PRD  docs/source/PRD-demand-intelligence.pdf (vigente · 2026-09-23 · texto em .txt) · PRD-growth-v2.md (v2) · PRD-growth.pdf (v1)   (input gerado com IA: hipóteses, não verdade)
         ↓
 4. Inferência do Claude
 ```
@@ -129,7 +129,7 @@ Product decisions → Screen contracts → shadcn/Rhea → Impeccable refinement
 Impeccable refina; não pode contradizer contratos de tela nem decisões de produto.
 
 Marca (PD-022 · `docs/product/brand.md`): Growth Co. · Sora/Inter · navy · cobalt como sinal. Só via tokens em `src/styles/globals.css`; nunca hex solto em componente.
-Não decidido (usar default Rhea): dark mode · DataGrid · animação · backend · auth · state global · API layer. Decidido: o protótipo guarda a sessão no navegador (PD-036 · `src/lib/persist.ts`), separada por empresa (PD-042); duas empresas no seed — Norte e Clínica Aurora, sem loja (PD-040 · `src/mocks/companies.ts`). Dado novo de mock é sempre por empresa, e o que depende de loja ou receita consulta `activeCompany.hasStore`.
+Não decidido (usar default Rhea): dark mode · DataGrid · animação · backend · auth · state global · API layer. Decidido: o protótipo guarda a sessão no navegador (PD-036 · `src/lib/persist.ts`), separada por empresa (PD-042); duas empresas no seed — Norte e Clínica Aurora, sem loja (PD-040 · `src/mocks/companies.ts`). Dado novo de mock é sempre por empresa, e o que depende de loja ou receita consulta `activeCompany.hasStore`. Menu = o print do usuário (PD-044 · `src/components/shell/nav.ts`): não mudar item, submenu, ordem ou nome sem decisão. Conectar fonte = diálogo de 3 passos com escolha de conta (PD-043 · `features/integrations/components/connect-dialog.tsx`); conta sem histórico fica em primeira sincronização, nunca finge dado.
 
 Estrutura: `src/app` (router, providers) · `src/components/ui` (shadcn) · `src/components/shell` · `src/features/<área>` · `src/lib` · `src/mocks` · `src/styles`.
 Validar antes de concluir: `npm run typecheck && npm run lint && npm run build` + guard selftest.

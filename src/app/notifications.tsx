@@ -111,7 +111,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           detail: "Sem dado novo até reconectar; as telas que dependem dela param no último recebido.",
           when: "agora",
           sort: 2e8,
-          to: "/integrations",
+          // Abre o reconectar da própria fonte (PD-043), não a lista.
+          to: `/integrations?conectar=${c.id}`,
         })
       }
     }

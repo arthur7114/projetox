@@ -175,6 +175,8 @@ Reports fecha o loop de valor; Academy e Library são portas de entrada independ
 Impacts:
 v1-scope.md (Reports, Academy, Library IN; secundários LATER) · information-architecture.md (nav, agrupamentos) · journeys.md (J5, J6) · screen-contracts.md (inventário) · open-questions.md (Q2 fechada; Q7 agrupamento Learn)
 
+Nota 2026-09-23 (PD-044): Serviços e Ferramentas entram no menu, como no print do usuário, marcadas "em breve" — a área em si segue sem tela na V1. Competitors segue fora.
+
 ---
 
 ## PD-008 — Intelligence: detecção determinística, interpretação e recomendação por IA
@@ -412,6 +414,8 @@ O agente vale mais como ação no ponto do problema do que como destino; evita "
 Impacts:
 information-architecture.md (Agents, relações) · journeys.md (J5) · screen-contracts.md (06 pendente; ações em 02.3, 03.2, 04.1) · v1-scope.md (no change)
 
+Nota 2026-09-23 (PD-044): o Hub chama-se **Marketing OS** no menu, como no print. A invocação contextual segue sendo o acesso principal.
+
 ---
 
 ## PD-019 — Tracking é progressive enhancement, não pré-requisito
@@ -567,6 +571,10 @@ Impacts:
 `app-shell.tsx` · `command-menu.tsx` · `shortcuts.ts` · `app-header.tsx` (aria-keyshortcuts) ·
 `ask-thread.tsx` (`#ask-composer`) · `goals-screen.tsx` · `reports-screen.tsx` · DESIGN.md › Navigation.
 
+Nota 2026-09-23 (PD-044): os acordes `g` seguem o menu novo — g i Início · g d Dashboards · g r Relatórios ·
+g p Programação · g m Metas · g e E-commerce · g a Marketing OS · g f Formações · g b Playbooks ·
+g t Integrações · g c Configurações · g n Achados. Área em breve não tem acorde nem entra na paleta.
+
 ## PD-023 — Interface 100% em português
 
 Status: Accepted · Date: 2026-09-21
@@ -618,6 +626,7 @@ prospecting   → prospecção                 pacing       → ritmo
 ```
 
 **Explorador** (não "Explorer"), **Achados** (não "Feed"), **Agentes** (não "Hub"), **prévia** (não "preview"), **No aplicativo** (não "No app"), **Exportar texto** (não ".md"). **Copiloto** (PRD v2) não é termo da interface: quem responde sem agente é o **Perguntar à IA**. Revisão 2026-09-22 (PD-028): **Cursos → Formações**, **Biblioteca → Playbooks**, **Conexões → Integrações** (item da nav); o Feed chama-se **Achados** no menu (PD-026); **Rotinas** é o nome da sub-área de prompts agendados (PD-027).
+Revisão 2026-09-23 (PD-044, menu do print): **Aprender → Formações** (item próprio), **Agentes → Marketing OS**, **Rotinas → Programação** (a área; cada item segue "rotina"), e entram **Dashboards · CRM · Processos · Ferramentas · Serviços · Administração**. **"Dashboards" e "Marketing OS" ficam em inglês por decisão do usuário** (são os nomes do print) — as únicas exceções de navegação; o resto do glossário vale.
 
 Revisão 2026-09-21 (decisão do usuário): o módulo **Commerce chama-se "E-commerce"**, não "Loja".
 "Loja" fica só como nome de entidade (Loja Acme · Loja Nuvemshop) e como canal ("Loja online",
@@ -650,7 +659,7 @@ PRODUCT.md · DESIGN.md · todas as telas implementadas
 
 ## PD-026 — Inteligência é um grupo de navegação: Achados · Metas · Relatórios · Rotinas
 
-Status: Accepted
+Status: Superseded by PD-044 (2026-09-23: o menu segue o print; Achados sai do menu e Desempenho vira um dos Dashboards)
 Date: 2026-09-22
 
 Decision:
@@ -693,7 +702,7 @@ PRD: resolve C10 (v2).
 
 ## PD-028 — Aprender = Formações · Playbooks; Integrações vira item primário; Serviços e CRM ficam fora da nav
 
-Status: Accepted
+Status: Superseded by PD-044 (2026-09-23: Formações é item próprio, Playbooks vai para Processos, Integrações e Configurações ficam em Administração, CRM e Serviços entram no menu como áreas em breve)
 Date: 2026-09-22
 
 Decision:
@@ -1067,6 +1076,78 @@ mocks/companies.ts (novo · `pathForSwitch`) · lib/persist.ts (escopo empresa �
 
 ---
 
+## PD-043 — Conectar fonte: autorizar · escolher conta · sincronizar; uma conta por fonte
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+[Conectar X]   Integrações · configuração inicial · "Conectar X" das telas (/integrations?conectar=<fonte>)
+   ↓
+① Autorizar        o que a Growth Co. lê, só leitura · "Continuar com a Meta"           (simulado no protótipo)
+② Escolher conta   contas que o login enxerga · uma por fonte na empresa
+                   conta de outra empresa aparece e não se escolhe · conta de administrador (Google) não se escolhe
+③ Sincronizar      conta com histórico → Ativa, o dado volta
+                   conta nova → Sincronizando: primeira sincronização em andamento
+```
+- Uma conta por fonte em cada empresa (Q32 A). Numa fonte Ativa ou em primeira sincronização, **Trocar conta** abre o mesmo diálogo no passo ②; Desconectar segue com confirmação.
+- Primeira sincronização (Q33 A): a fonte conta como conectada, mas o que depende dela diz "primeira sincronização em andamento" em vez de número novo — cartão e hero do Início, faixa das telas (o número abaixo é da conta anterior), Metas (a meta segue sem dado), E-commerce sem loja, Dashboards, Perguntar à IA. No protótipo ela não termina: nunca finge que o histórico chegou. Voltar à conta do seed traz o dado.
+- Chamada "Conectar X" de uma lacuna (PD-030) abre o conectar daquela fonte (`?conectar=`); "Conectar loja" abre Integrações em E-commerce (`?categoria=ecommerce`); a notificação de erro de integração abre o reconectar da fonte. Várias fontes fora do ar levam à lista.
+
+Why:
+U18 (usability-review): "Conectar" só trocava o status, sem autorização nem escolha de conta, e uma loja nova aparecia pronta — o protótipo fingia dado. Respostas do usuário em 2026-09-23: Q31 A · Q32 A · Q33 A.
+
+Impacts:
+screen-contracts.md (14 · 11 · 01 · 02 · 03 · 07 · Decision logs) · information-architecture.md (Integrações · hierarquia) · v1-scope.md (Connections) · usability-review.md (U18 ✓) · journeys.md (J4) · DESIGN.md (Diálogo de conectar) · detection-rules.md (no change) · `mocks/accounts.ts` · `app/connections.tsx` · `lib/sources.ts` · `features/integrations/components/connect-dialog.tsx` · `integrations-screen.tsx` · `onboarding-screen.tsx` · `source-gap.tsx` · Início · Metas · E-commerce · Achados · `mocks/ask.ts` · `app/notifications.tsx`
+
+PRD: Demand Intelligence › 7 Integrações (conectadas · disponíveis · status · última sincronização · erros).
+
+---
+
+## PD-044 — Menu consolidado do PRD, como no print
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+Menu e submenu exatamente como o print do usuário (= PRD Demand Intelligence › Menu consolidado):
+```
+● Início               /                visões predefinidas · Precisa de ação (PD-001 · PD-029)
+● Inteligência         abre e fecha
+  ○ Dashboards         /dashboards      central: predefinidos que abrem os exploradores · personalizados em breve
+  ○ Relatórios         /reports         (PD-007)
+  ○ Programação        /routines        as rotinas do PRD § 2.4 (PD-027)
+  ○ Metas              /goals
+● E-commerce           /commerce        (PD-009)
+● CRM                  /crm             em breve
+● Marketing OS         /agents          o catálogo de agentes, antes "Agentes" (PD-018)
+● Formações            /learn           página única de catálogo, antes Aprender › Formações (PD-035)
+● Processos            abre e fecha
+  ○ Ferramentas        /tools           em breve
+  ○ Playbooks          /playbooks       antes Aprender › Playbooks
+● Serviços             /services        em breve
+● Administração        abre e fecha
+  ○ Integrações        /integrations    (PD-043)
+  ○ Configurações      /settings        (configuração inicial acende aqui)
+```
+- **Fora do menu, sem perder o caminho**: Desempenho é o dashboard de Marketing (Dashboards › Desempenho, com o caminho de volta no topo); Achados é o "alertas e oportunidades" do Início (Precisa de ação › Ver todos · sino · rails · paleta, `g n`) e acende Início.
+- **Dashboards predefinidos**, pelos tipos do PRD: Marketing → Desempenho · Visão geral · Geração de demanda → Desempenho · Aquisição (`?visao=aquisicao`) · E-commerce → E-commerce (empresa sem loja: conectar loja) · Vendas → em breve, precisa de CRM. Personalizados e "Criar dashboard": em breve (PD-003 segue: sem construtor livre na V1).
+- **Área em breve** (CRM · Ferramentas · Serviços): marcada "em breve" no menu; a página diz o que vem, pelo PRD, e o que usar hoje; sem dado inventado. Contrato próprio antes de construir cada uma.
+- **Submenu**: o pai fica no nível de Início e abre/fecha a lista; tudo aberto por padrão, como no print; o que a pessoa fecha fica fechado (preferência da pessoa). No rail de ícones o pai abre um menu ao lado.
+- **Nomes**: "Dashboards" e "Marketing OS" ficam como no print (exceção ao PD-023 por decisão do usuário). Programação é a área; cada item continua "rotina".
+- **Atalhos** (PD-025): ver nota lá.
+
+Why:
+Decisão explícita do usuário (2026-09-23): "tem que respeitar o que for menu e submenu como no print". O PRD Demand Intelligence, entregue no mesmo dia, traz o mesmo menu. Substitui as escolhas de Q19 C (Inteligência com Achados; Desempenho na raiz) e Q22 C (Aprender; Serviços e CRM fora da nav). O que o print não diz — onde ficam Desempenho e Achados, o que as áreas novas mostram — segue o PRD: "o Início resume e acompanha; a Inteligência constrói, explora e analisa", Dashboards como central de predefinidos, recurso não lançado identificado "Em breve".
+
+Impacts:
+PD-026 e PD-028 (Superseded) · PD-007 · PD-018 · PD-023 · PD-025 (notas) · information-architecture.md · screen-contracts.md (02 · 04 · 06 · 06.1 · 09/10 · 12 · 13 · 14 · 16 Dashboards · 17 Áreas em breve · inventário) · v1-scope.md · journeys.md · jobs-to-be-done.md · usability-review.md · PRODUCT.md · DESIGN.md (Navigation) · CLAUDE.md · `nav.ts` · `app-sidebar.tsx` · `command-menu.tsx` · `shortcuts.ts` · `router.tsx` · `features/dashboards` · `features/processes` · `features/crm` · `features/services` · `learn-screen.tsx` · `mocks/companies.ts` (troca de empresa)
+
+PRD: resolve C19 (PRD Demand Intelligence); reabre C8 · C9 · C12 · C13 e segue o print.
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
@@ -1085,14 +1166,22 @@ PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22). Q18–Q23 respondidas em 20
 | # | PRD v2 diz | Decisão atual | Seguir |
 |---|---|---|---|
 | C7 | Marca "The Growth — Demand Intelligence" (The Growth Group) | PD-022 Growth Co. (brand guidelines v1.0) | PD-022 · confirmado 2026-09-22 (Q18 A) |
-| C8 | "Inteligência" = grupo Dashboards · Relatórios · Metas · Rotinas; achados só como "alertas e oportunidades" no Início | PD-004 · PD-008 · PD-011: Inteligência = Feed → Achado → Ação, módulo próprio | PD-026 (Q19 C) |
-| C9 | Dashboards predefinidos + personalizados + "Dashboard com IA" (builder por comando); sem módulo Desempenho | PD-003 · PD-013 · PD-017: Explorer guiado em Desempenho e E-commerce; builder OUT | PD-013 · PD-026: Explorer é o único dashboard, sem builder (Q19 C) |
+| C8 | "Inteligência" = grupo Dashboards · Relatórios · Metas · Rotinas; achados só como "alertas e oportunidades" no Início | PD-004 · PD-008 · PD-011: Inteligência = Feed → Achado → Ação, módulo próprio | ~~PD-026 (Q19 C)~~ → **PD-044** (2026-09-23): menu do PRD; Achados fica como o "ver todos" do Início, fora do menu |
+| C9 | Dashboards predefinidos + personalizados + "Dashboard com IA" (builder por comando); sem módulo Desempenho | PD-003 · PD-013 · PD-017: Explorer guiado em Desempenho e E-commerce; builder OUT | **PD-044**: Dashboards = central de predefinidos que abrem os exploradores (Desempenho sai do menu); personalizados e builder em breve (PD-003 segue) |
 | C10 | Rotinas (prompts agendados) como sub-área da Inteligência | não existe; Relatórios recorrentes (PD-007) cobrem parte | PD-027 (Q20 B) |
 | C11 | Marketing OS = catálogo de agentes com categorias e créditos, item primário de nav | PD-005 (~5 capacidades) · PD-018 (invocação contextual é o acesso principal; Hub secundário) | PD-018 · confirmado 2026-09-22 (Q21 A) |
-| C12 | Formações + Processos (Ferramentas · Playbooks) na nav; Biblioteca não aparece | PD-007 · PD-010: Aprender = Cursos · Biblioteca; Tools secundário | PD-028 (Q22 C) |
-| C13 | Serviços · Integrações · CRM como itens primários de nav | PD-007 (Services secundário) · Conexões dentro de Configurações · CRM = V2 (LATER) | PD-028: Integrações entra; Serviços e CRM fora (Q22 C) |
+| C12 | Formações + Processos (Ferramentas · Playbooks) na nav; Biblioteca não aparece | PD-007 · PD-010: Aprender = Cursos · Biblioteca; Tools secundário | ~~PD-028 (Q22 C)~~ → **PD-044**: Formações item próprio · Processos › Ferramentas (em breve) · Playbooks |
+| C13 | Serviços · Integrações · CRM como itens primários de nav | PD-007 (Services secundário) · Conexões dentro de Configurações · CRM = V2 (LATER) | ~~PD-028 (Q22 C)~~ → **PD-044**: CRM e Serviços no menu como áreas em breve; Integrações e Configurações em Administração |
 | C14 | Início com visões predefinidas (Marketing · Vendas · Demanda · E-commerce) e personalização de blocos | PD-001 · PD-014: Command Center + Precisa de ação; sem personalização | PD-029 (Q23 B) |
 | C15 | Planos (Estruturação · Crescimento · Performance), créditos de IA, "Em breve", análise preditiva por plano | Billing foundation IN sem regras; créditos e planos não modelados no mockup | `v1-scope.md` UNCERTAIN · sem impacto na nav |
 | C16 | Copiloto de Growth como botão lateral em todas as páginas | PD-002 · PD-012 Perguntar à IA global e contextual | compatível · resolvido |
 | C17 | Roadmap V1 inclui blog, agência/consultoria, add-ons, painel admin | fora do mockup navegável | `v1-scope.md` OUT do protótipo |
 | C18 | § 9 Workspaces: cada empresa, marca ou cliente é um workspace; o plano limita workspaces (1 · 1 · 3) | IA: o Espaço de trabalho reúne empresas; a troca é de empresa, com resumo no seletor, e o limite do plano conta empresas | PD-041 · a palavra do PRD vira "empresa" na interface (PD-023) |
+
+PRD Demand Intelligence (`docs/source/PRD-demand-intelligence.pdf` · texto extraído em `.txt`, entregue em 2026-09-23) — **vigente**. Resumo executivo + versão detalhada (as mesmas 40 seções do v2) + menu consolidado. O que muda para o produto em relação ao v2 é o menu — Programação no lugar de Rotinas; Integrações e Configurações dentro de Administração —, agora seguido como no print (PD-044).
+
+| # | PRD Demand Intelligence diz | Decisão anterior | Seguir |
+|---|---|---|---|
+| C19 | Menu consolidado: Início · Inteligência (Dashboards · Relatórios · Programação · Metas) · E-commerce · CRM · Marketing OS · Formações · Processos (Ferramentas · Playbooks) · Serviços · Administração (Integrações · Configurações) | PD-026 · PD-028: Achados e Desempenho no menu, Aprender com abas, CRM e Serviços fora | **PD-044** (decisão do usuário: "menu e submenu como no print") |
+| C20 | "Programação" no menu; o capítulo 2.4 chama a área de "Rotinas" | PD-027 Rotinas | PD-044: a área se chama Programação; cada item segue "rotina" |
+| C21 | "Recursos ainda não lançados deverão ser identificados como 'Em breve'" | áreas sem tela ficavam fora da nav (PD-028) | PD-044: CRM · Ferramentas · Serviços · dashboards personalizados marcados "em breve" |

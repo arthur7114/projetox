@@ -23,13 +23,13 @@ import { useClearLastChange } from "./use-clear-last-change"
 export function CourseDetailScreen() {
   const { courseId } = useParams()
   const c = findCourse(courseId)
-  useAskScreenContext("Aprender", c ? [`Formação: ${c.title}`, c.category] : ["Formação não encontrada"])
+  useAskScreenContext("Formações", c ? [`Formação: ${c.title}`, c.category] : ["Formação não encontrada"])
   if (!c)
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Formação não encontrada</h1>
         <Link to="/learn" className="text-sm font-medium underline">
-          Voltar para Aprender
+          Voltar para Formações
         </Link>
       </div>
     )
@@ -51,7 +51,7 @@ function CourseDetail({ courseId }: { courseId: string }) {
       <header className="flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
           <Link to="/learn" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            Aprender
+            Formações
           </Link>
           <ChevronRight aria-hidden className="size-3" />
           <span aria-current="page" className="truncate text-foreground">
@@ -93,7 +93,7 @@ function CourseDetail({ courseId }: { courseId: string }) {
               {playbooks.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   Esta formação não tem playbook próprio.{" "}
-                  <Link to="/learn?aba=playbooks" className="font-medium text-foreground underline underline-offset-4">
+                  <Link to="/playbooks" className="font-medium text-foreground underline underline-offset-4">
                     Ver todos os playbooks
                   </Link>
                 </p>
@@ -113,8 +113,8 @@ function CourseDetail({ courseId }: { courseId: string }) {
                           {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
                         </Button>
                         {a.agent && (
-                          <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={`/agents/${a.agent}?material=${a.id}`} />} aria-label={`Aplicar ${a.title} com Agentes`}>
-                            Aplicar com Agentes
+                          <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={`/agents/${a.agent}?material=${a.id}`} />} aria-label={`Aplicar ${a.title} com um agente do Marketing OS`}>
+                            Aplicar com agente
                           </Button>
                         )}
                       </span>
