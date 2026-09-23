@@ -11,7 +11,7 @@ import { ADICIONAIS, PLANO, type Adicional } from "@/mocks/team"
 /**
  * Plano (Q40 A · PD-053 · PRD § 11 e § 29): o Performance com os limites de hipótese do PRD, sem preço (o PRD o deixa
  * "em avaliação"). Dos créditos de IA, a franquia e o saldo do mês: o consumo por agente é o do Marketing OS
- * (PD-057). O que o PRD põe no plano e ainda não existe fica "Em breve". Adicionais: "Solicitar" registra o pedido.
+ * (PD-058). O que o PRD põe no plano e ainda não existe fica "Em breve". Adicionais: "Solicitar" registra o pedido.
  */
 export function PlanSection({ team, avisar }: { team: TeamState; avisar: (texto: string) => void }) {
   const { noPlano, pedidos, solicitar } = team

@@ -1,4 +1,4 @@
-// Seed de Agents (mock). Catálogo do PRD (PD-057): as cinco capacidades da PD-039 mais os copilotos,
+// Seed de Agents (mock). Catálogo do PRD (PD-058): as cinco capacidades da PD-039 mais os copilotos,
 // apresentações e peças do PRD § 21, com os metadados em `agent-catalog.ts`. A invocação contextual segue
 // sendo o acesso principal (PD-018). O formato espelha o Agent do Mastra (ADR-001): id, instruções e ferramentas.
 
@@ -8,7 +8,7 @@ import { CATALOG_BASE, CATALOG_META, type AgentMeta } from "@/mocks/agent-catalo
 import { runCatalogAgent } from "@/mocks/agent-outputs"
 import { funnelDiagnosis, products } from "@/mocks/commerce"
 import { items } from "@/mocks/intelligence"
-import { aggregate, campaigns, metricMeta, pageFunnelDiagnosis, PLATFORMS, type Campaign } from "@/mocks/performance"
+import { aggregate, campaigns, metricMeta, pageFunnelDiagnosis, PLATFORMS, TEMA_GERAL, type Campaign } from "@/mocks/performance"
 
 export type AgentId =
   | "creative" | "landing" | "media-plan" | "content" | "tracking"
@@ -106,7 +106,7 @@ export function agentQuery(agentId: AgentId, from: { campaign?: Campaign; produc
 export type Slide = { title: string; bullets: string[]; note?: string }
 /** Peça para produzir: formato, título, apoio e chamada. A tela mostra a composição, não uma imagem. */
 export type Piece = { format: "1:1" | "9:16" | "1,91:1" | "4:5"; headline: string; sub: string; cta?: string; tone: "navy" | "aqua" | "cloud" }
-/** Ação proposta pelo agente: nada é aplicado sem a confirmação da pessoa (PD-057 · PRD "controle do usuário"). */
+/** Ação proposta pelo agente: nada é aplicado sem a confirmação da pessoa (PD-058 · PRD "controle do usuário"). */
 export type ProposedAction = { title: string; detail: string; impact: string; to: string; toLabel: string }
 
 export type RunOutput = {
@@ -136,10 +136,8 @@ const semReceita = !activeCompany.hasStore
 const ANUNCIO = "Anúncio na Meta Ads"
 /** Caminhos de contato sem evento de conversão no GA4 (achado Q3 da clínica). */
 const EVENT_GAPS: Record<CompanyId, string[]> = { norte: [], aurora: ["No GA4, o clique no WhatsApp não tem evento de conversão."] }
-/** Campanhas cujo nome não diz o tratamento (remarketing, marca): o texto fala do tratamento em geral. */
-const TEMA: Record<string, string> = { "aurora-remarketing": "tratamento odontológico", "aurora-marca": "tratamento odontológico" }
 /** Tema da campanha para o texto ("Leads | Implante Dentário" → "implante dentário"). */
-const temaDe = (c: Campaign) => TEMA[c.id] ?? (c.name.split(" | ")[1] ?? c.name).toLowerCase()
+const temaDe = (c: Campaign) => TEMA_GERAL[c.id] ?? (c.name.split(" | ")[1] ?? c.name).toLowerCase()
 /** "Prospecção | Coleção Primavera" → "prospeccao-colecao-primavera": sem acento, sem "|", em minúsculas. */
 const slug = (s: string, sep = "-") =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, sep).replace(new RegExp(`^\\${sep}+|\\${sep}+$`, "g"), "")

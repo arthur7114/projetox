@@ -8,7 +8,7 @@ import { findAgent } from "@/mocks/agents"
 import { PLANO } from "@/mocks/team"
 import { cn } from "@/lib/utils"
 
-/** Saldo de créditos de IA do plano da conta (PRD § 22 · PD-053 · PD-057): franquia, consumo por agente e saldo baixo. */
+/** Saldo de créditos de IA do plano da conta (PRD § 22 · PD-053 · PD-058): franquia, consumo por agente e saldo baixo. */
 export function CreditsPill() {
   const { credits } = useAgents()
   const low = credits.balance < credits.franchise * 0.2

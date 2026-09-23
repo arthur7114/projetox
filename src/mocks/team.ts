@@ -38,7 +38,7 @@ export function equipeInicial(id: CompanyId): Equipe {
 export const perfilLabel = (perfil: Perfil, feminino?: boolean) => (perfil === "Administrador" && feminino ? "Administradora" : perfil)
 
 /** Planos do PRD (§ 13 · § 29), do menor para o maior: o Marketing OS libera apresentações, imagens e design a
- *  partir do Crescimento (PD-057). O da conta é o Performance (PD-053). */
+ *  partir do Crescimento (PD-058). O da conta é o Performance (PD-053). */
 export const PLANOS = ["Estruturação", "Crescimento", "Performance"] as const
 export type PlanoNome = (typeof PLANOS)[number]
 

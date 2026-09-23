@@ -65,7 +65,7 @@ function exportText(agent: Agent, o: RunOutput) {
   URL.revokeObjectURL(url)
 }
 
-// 06.1 Conversa com o agente (screen-contracts.md › 06.1 · PD-057 · ADR-001). Chat puro sobre AI Elements:
+// 06.1 Conversa com o agente (screen-contracts.md › 06.1 · PD-058 · ADR-001). Chat puro sobre AI Elements:
 // o agente pergunta o que falta, consulta as fontes, entrega na própria conversa e propõe ação que só vale
 // com confirmação. `?conversa=` retoma; `?campaign=` · `?product=` · `?achado=` · `?material=` fixam o contexto.
 export function AgentChatScreen() {

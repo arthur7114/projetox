@@ -67,7 +67,7 @@ Depois: qualquer "Conectar X" de uma tela abre o mesmo diálogo (Integrações ?
 Pronto quando: o resumo diz o que ficou pronto e o que ficou pendente. ✓
 ~~Aberto: "Conectar" é instantâneo, sem escolher conta~~ → resolvido (U18 · PD-043).
 
-## J5 — Produzir · T6 · PD-018 · PD-057
+## J5 — Produzir · T6 · PD-018 · PD-058
 
 ```
 Achado · Campanha · Produto · Playbook                 Marketing OS (entrada direta: cartão → Entrada/Processo/Saída)

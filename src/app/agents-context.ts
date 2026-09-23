@@ -5,7 +5,7 @@ import type { AgentId } from "@/mocks/agents"
 import type { CompanyId } from "@/mocks/companies"
 import type { Feedback } from "@/mocks/ask"
 
-// Marketing OS (PD-057): conversas com os agentes, créditos de IA e favoritos.
+// Marketing OS (PD-058): conversas com os agentes, créditos de IA e favoritos.
 // Conversas são da empresa; créditos são do plano, que é da conta (PD-053), e favoritos são da pessoa.
 // Fase de mockup: persistido neste navegador (PD-036), sem backend. Com Mastra (ADR-001) as conversas
 // viram threads da Memory (`thread` = conversa · `resource` = empresa) e o saldo vem do servidor.

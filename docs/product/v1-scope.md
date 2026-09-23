@@ -19,7 +19,7 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Item | Base | Nota |
 |---|---|---|
 | Auth · Workspace › Company › Users & roles | PRD · PD-053 | login e cadastro **fora do protótipo** (PD-021 · C25); perfis Administrador e Membro, convites (convidar · reenviar · cancelar · remover) e limite de pessoas do plano no protótipo |
-| Billing foundation (plano · assinatura · limites) | PRD · PD-053 | plano Performance com os limites de hipótese do PRD (3 empresas · 5 pessoas · 300 créditos de IA, com saldo e consumo por agente · PD-057); add-ons com "Solicitar"; preço e cobrança indefinidos |
+| Billing foundation (plano · assinatura · limites) | PRD · PD-053 | plano Performance com os limites de hipótese do PRD (3 empresas · 5 pessoas · 300 créditos de IA, com saldo e consumo por agente · PD-058); add-ons com "Solicitar"; preço e cobrança indefinidos |
 | Connections Growth: Meta Ads · Google Ads · GA4 | PRD · PD-006 · PD-043 · PD-055 | conectar em 3 passos (autorizar · escolher conta · sincronizar), uma conta por fonte na empresa, trocar conta, status, último sync; conta nova = primeira sincronização (no protótipo não termina); falha explicada (autorização expirada · erro) com Reconectar ou Tentar agora |
 | Connections Commerce: Shopify · Nuvemshop | PRD · PD-006 · PD-043 | mesmo fluxo, escolha de loja |
 | Company context (segmento · modelo · objetivos · canais · ofertas) | PRD | progressivo; alimenta IA |
@@ -32,7 +32,7 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Intelligence: detecção por regra + interpretação e recomendação IA | PRD (alertas) → PD-004 · PD-008 · PD-011 · PD-044 | Achados = "alertas e oportunidades" do Início (fora do menu); Home mostra top itens |
 | Alertas in-app + e-mail | PRD · PD-037 | regras pré-definidas pelo produto; in-app = sino no header; e-mail com o backend |
 | Ask AI: side panel contextual (contexto pinned) + expanded; threads salvas por company | PRD (copilotos) → PD-002 · PD-012 · PD-056 | fora da nav; conversa sobre AI Elements (ADR-001); avaliação útil / não útil e "Para aprofundar" (playbook ou formação) |
-| Marketing OS: catálogo do PRD (21 agentes) · conversa com o agente · ação só com confirmação · créditos do plano | PRD § 21–22 → PD-057 · PD-044 · PD-056 · ADR-001 | conversa sobre AI Elements com transporte simulado, sem modelo; backend = Mastra (ADR-001); avaliação em cada entrega; valores de crédito são hipótese |
+| Marketing OS: catálogo do PRD (21 agentes) · conversa com o agente · ação só com confirmação · créditos do plano | PRD § 21–22 → PD-058 · PD-044 · PD-056 · ADR-001 | conversa sobre AI Elements com transporte simulado, sem modelo; backend = Mastra (ADR-001); avaliação em cada entrega; valores de crédito são hipótese |
 | Reports: sob demanda · recorrente · web · PDF · link · e-mail · marca do cliente | PRD · PD-007 · PD-052 | no protótipo: agendado ou salvo (sem agenda), modelos, gráfico em Indicadores vs meta; PDF, link e marca do cliente fora (C28) |
 | Formações: catálogo em cards · categorias · busca · formação · aula (player) · materiais · anotações · progresso · certificado | PRD · PD-007 · PD-035 · PD-044 | item próprio do menu; professor único William Brito (PRD § 5.2); conteúdo e vídeo reais fora do escopo (mock) |
 | Processos › Playbooks: processo com etapas, checklist e progresso por empresa; material, agente e tela em cada etapa | PRD § 14 · PD-044 · PD-050 | /playbooks e /playbooks/:playbookId; seis playbooks; sem busca, favoritos e histórico |

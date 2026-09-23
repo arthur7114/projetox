@@ -25,7 +25,7 @@ function Step({ icon, title, last = false, children }: { icon: ReactNode; title:
 }
 
 /**
- * O agente por dentro, no formato do mock do site (PD-057): Entrada → Processo → Saída. Entrada mostra
+ * O agente por dentro, no formato do mock do site (PD-058): Entrada → Processo → Saída. Entrada mostra
  * o que a pessoa informa e, em destaque, o que o agente lê sozinho da empresa. É a estrutura que o PRD
  * pede de cada agente (§ 21): entradas · fontes de contexto · resultado esperado · consumo estimado.
  */

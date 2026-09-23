@@ -40,7 +40,7 @@ APP                                                    [ Perguntar à IA ] · [�
 │
 ● E-commerce                  Shopify · Nuvemshop · Explorer (mesma mecânica) · Product Detail          PD-006 · PD-009
 ● CRM                         em breve                                                                   PD-044
-● Marketing OS                catálogo de agentes · invocação contextual segue a principal · conversa com o agente  PD-018 · PD-057
+● Marketing OS                catálogo de agentes · invocação contextual segue a principal · conversa com o agente  PD-018 · PD-058
 ● Formações                   catálogo em cards · categorias · certificados › Formação › Aula           PD-035
 ● Processos                   abre e fecha
 │   ○ Ferramentas             em breve                                                                   PD-044
@@ -174,7 +174,7 @@ expandir → conversa completa · threads salvas por company (contexto inicial �
 Resposta sempre no padrão de evidência (PD-016): DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO, com fonte · conta · período.
 A tela declara também **a entidade** (campanha · produto · achado): a resposta sai do seed dela e da fila viva, não de um roteiro fixo — perguntar pela Bolsa Tote Couro não pode devolver o funil do Vestido Midi Linho (usability-review U1). Pergunta com premissa falsa é corrigida antes da resposta.
 
-## Marketing OS (agentes) — organização (PD-057 · PD-044 · ADR-001)
+## Marketing OS (agentes) — organização (PD-058 · PD-044 · ADR-001)
 
 ```
 Hub /agents
@@ -188,7 +188,7 @@ pedido → [pergunta o que falta] → raciocínio → fontes consultadas → ent
       → refinar na conversa · salvar · exportar · relatório · levar ao achado · duplicar · útil / não útil
 ```
 
-Catálogo (PD-057 = PRD § 21): 12 copilotos · 5 apresentações · 4 de imagens e design, nas áreas Marketing · Vendas · Growth · CRM · E-commerce. As cinco capacidades da PD-039 seguem com os mesmos ids e são as chamadas contextuais (PD-018): campanha → Criativo · Página de destino (sem loja: + Texto) · produto → Página de destino · Texto · achado → a do achado · Playbooks → a do material. Apresentações e imagens pedem plano Crescimento; sem a fonte (loja, CRM) o agente diz isso e não cobra.
+Catálogo (PD-058 = PRD § 21): 12 copilotos · 5 apresentações · 4 de imagens e design, nas áreas Marketing · Vendas · Growth · CRM · E-commerce. As cinco capacidades da PD-039 seguem com os mesmos ids e são as chamadas contextuais (PD-018): campanha → Criativo · Página de destino (sem loja: + Texto) · produto → Página de destino · Texto · achado → a do achado · Playbooks → a do material. Apresentações e imagens pedem plano Crescimento; sem a fonte (loja, CRM) o agente diz isso e não cobra.
 
 ## Implementação (PD-021) — rota ↔ tela ↔ arquivo
 
@@ -209,7 +209,7 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx   (implementada; funil GA4 + campanhas via tracking)
 /intelligence                       04  Achados           features/intelligence/intelligence-screen.tsx   (implementada; fora do menu: "ver todos" do Início, que deriva do mesmo seed)
 /intelligence/:insightId            04.1 Achado Detail   features/intelligence/insight-detail-screen.tsx   (implementada; Action Preview = Dialog)
-/agents                             06  Marketing OS       features/agents/agents-screen.tsx   (implementada; catálogo do PRD + agente selecionado · PD-057)
+/agents                             06  Marketing OS       features/agents/agents-screen.tsx   (implementada; catálogo do PRD + agente selecionado · PD-058)
 /agents/:agentId                    06.1 Conversa         features/agents/agent-chat-screen.tsx   (implementada; AI Elements · ?conversa= · ?campaign= · ?product= · ?achado= fixam o contexto)
 /goals                              07  Metas             features/goals/goals-screen.tsx   (implementada, baixa profundidade)
 /reports                            08  Relatórios           features/reports/reports-screen.tsx   (implementada; Setup/View em Dialog)

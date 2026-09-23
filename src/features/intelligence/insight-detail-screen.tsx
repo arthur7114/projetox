@@ -59,7 +59,7 @@ export function InsightDetailScreen() {
   const decision = item ? decisionOf(item.id) : null
   const mudou = !!lastChange && !!item && lastChange.id === item.id
   const navState = useLocation().state as { anexado?: string; previa?: boolean } | null
-  // Vindo da ação proposta por um agente (PD-057): a prévia já abre; aplicar continua sendo aqui.
+  // Vindo da ação proposta por um agente (PD-058): a prévia já abre; aplicar continua sendo aqui.
   const [preview, setPreview] = useState(() => !!navState?.previa && !!item?.actions.adjust)
   const [decidir, setDecidir] = useState(false)
   // Voltando de um agente chamado daqui: o resultado já está no histórico; o próximo passo é decidir.

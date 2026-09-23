@@ -2,7 +2,7 @@
 
 Status: Aceito
 Data: 2026-09-23
-Produto: PD-057 (Marketing OS como conversa com agentes) · contrato 05 (Perguntar à IA, o Copiloto de Growth do PRD)
+Produto: PD-058 (Marketing OS como conversa com agentes) · contrato 05 (Perguntar à IA, o Copiloto de Growth do PRD)
 
 ## Contexto
 
@@ -44,7 +44,7 @@ Partes de dado próprias (`data-*`): no Marketing OS (`features/agents/runtime/t
   - `.claude/skills/ai-elements`: `npx skills add vercel/ai-elements`.
   - `skills-lock.json` registra a versão de cada uma.
   - Alternativa para a doc do Mastra: o servidor MCP `@mastra/mcp-docs-server`. A própria doc do Mastra recomenda a skill.
-- Créditos, plano e aprovação humana são regras de produto (PD-057). No backend, o saldo vem do servidor e o débito acontece lá.
+- Créditos, plano e aprovação humana são regras de produto (PD-058). No backend, o saldo vem do servidor e o débito acontece lá.
 
 ## Alternativas consideradas
 

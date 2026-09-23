@@ -120,7 +120,7 @@ PRD ≠ decisão (parcial): PRD V1 = "alertas simples por regra"; insights e opo
 
 ## PD-005 — Agents: ~5 capacidades com experiência-base comum
 
-Status: Superseded by PD-057 (a experiência-base comum segue; o catálogo passa a ser o do PRD)
+Status: Superseded by PD-058 (a experiência-base comum segue; o catálogo passa a ser o do PRD)
 Date: 2026-09-18
 
 Decision:
@@ -418,7 +418,7 @@ Impacts:
 information-architecture.md (Agents, relações) · journeys.md (J5) · screen-contracts.md (06 pendente; ações em 02.3, 03.2, 04.1) · v1-scope.md (no change)
 
 Nota 2026-09-23 (PD-044): o Hub chama-se **Marketing OS** no menu, como no print. A invocação contextual segue sendo o acesso principal.
-Nota 2026-09-23 (PD-057): o Hub passa a ter o catálogo do PRD e a execução vira conversa; as chamadas contextuais continuam as mesmas (mesmos ids, `?campaign=` · `?product=` · `?achado=` · `?material=`).
+Nota 2026-09-23 (PD-058): o Hub passa a ter o catálogo do PRD e a execução vira conversa; as chamadas contextuais continuam as mesmas (mesmos ids, `?campaign=` · `?product=` · `?achado=` · `?material=`).
 
 ---
 
@@ -1016,7 +1016,7 @@ mocks/intelligence.ts (B1 · B2 · `byPriority`) · mocks/misc.ts (g9 · g10) ·
 
 ## PD-039 — Taxonomia inicial dos agentes: cinco capacidades, escolhidas pelo problema
 
-Status: Superseded by PD-057 (as cinco seguem no catálogo, com os mesmos ids e chamadas contextuais)
+Status: Superseded by PD-058 (as cinco seguem no catálogo, com os mesmos ids e chamadas contextuais)
 Date: 2026-09-22
 Complementa PD-005 (experiência-base comum) e PD-018 (invocação contextual).
 
@@ -1205,7 +1205,7 @@ PD-026 e PD-028 (Superseded) · PD-007 · PD-018 · PD-023 · PD-025 (notas) · 
 PRD: resolve C19 (PRD Demand Intelligence); reabre C8 · C9 · C12 · C13 e segue o print.
 
 > 2026-09-23 — PD-050: Playbooks deixa de ser lista de modelos e vira processo (etapas, checklist, progresso, detalhe em `/playbooks/:playbookId`). Q45 A: "Dashboard com IA, em breve" na linha "Também" de Dashboards e "apresentações, imagens e design, em breve" no Marketing OS, onde o PRD os põe; sem cartão falso. Dashboards ganha o predefinido Mídia paga (PD-049).
-> 2026-09-23 — PD-057: no Marketing OS, apresentações, imagens e design passam a existir; a linha "apresentações, imagens e design, em breve" sai. "Dashboard com IA, em breve" em Dashboards fica.
+> 2026-09-23 — PD-058: no Marketing OS, apresentações, imagens e design passam a existir; a linha "apresentações, imagens e design, em breve" sai. "Dashboard com IA, em breve" em Dashboards fica.
 
 ---
 
@@ -1442,7 +1442,7 @@ Q40 (A). A aba Plano mostrava números sem fonte ("1.240 de 5.000 consultas", "H
 Impacts:
 PD-041 (nota) · PD-023 (nota) · screen-contracts.md (12) · `settings-screen.tsx` · `mocks/misc.ts` · `mocks/companies.ts` · C15 · open-questions.md (Q40 fechada)
 
-> 2026-09-23 (PD-057) — créditos: o consumo por agente passa a existir (saldo, custo antes, histórico no Marketing OS e na aba Plano), comum às duas empresas; apresentações, imagens e design saem de "Em breve" e entram no Performance.
+> 2026-09-23 (PD-058) — créditos: o consumo por agente passa a existir (saldo, custo antes, histórico no Marketing OS e na aba Plano), comum às duas empresas; apresentações, imagens e design saem de "Em breve" e entram no Performance.
 
 ---
 
@@ -1510,11 +1510,11 @@ Q44 (A). O PRD pede feedback no Copiloto e no Marketing OS e que o Copiloto reco
 Impacts:
 PD-012 (nota) · screen-contracts.md (05 · 06 · 06.1) · `ask-thread.tsx` · `mocks/ask.ts` · `agent-run-screen.tsx` · `app/runs.tsx` · C29 · open-questions.md (Q44 fechada)
 
-> 2026-09-23 (PD-057 · ADR-001) — a avaliação passa para as conversas sobre AI Elements: no Perguntar à IA fica na própria mensagem (`ask-conversation.tsx`), no Marketing OS em cada entrega (`agent-chat-screen.tsx`, que substitui `agent-run-screen.tsx` e `app/runs.tsx`). Busca, favoritos e duplicar entram com o catálogo do PRD.
+> 2026-09-23 (PD-058 · ADR-001) — a avaliação passa para as conversas sobre AI Elements: no Perguntar à IA fica na própria mensagem (`ask-conversation.tsx`), no Marketing OS em cada entrega (`agent-chat-screen.tsx`, que substitui `agent-run-screen.tsx` e `app/runs.tsx`). Busca, favoritos e duplicar entram com o catálogo do PRD.
 
 ---
 
-## PD-057 — Marketing OS: catálogo do PRD, conversa com o agente, créditos e ação só com confirmação
+## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente, créditos e ação só com confirmação
 
 Status: Accepted
 Date: 2026-09-23
@@ -1578,7 +1578,7 @@ PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22). Q18–Q23 respondidas em 20
 | C8 | "Inteligência" = grupo Dashboards · Relatórios · Metas · Rotinas; achados só como "alertas e oportunidades" no Início | PD-004 · PD-008 · PD-011: Inteligência = Feed → Achado → Ação, módulo próprio | ~~PD-026 (Q19 C)~~ → **PD-044** (2026-09-23): menu do PRD; Achados fica como o "ver todos" do Início, fora do menu |
 | C9 | Dashboards predefinidos + personalizados + "Dashboard com IA" (builder por comando); sem módulo Desempenho | PD-003 · PD-013 · PD-017: Explorer guiado em Desempenho e E-commerce; builder OUT | **PD-044**: Dashboards = central de predefinidos que abrem os exploradores (Desempenho sai do menu); personalizados e builder em breve (PD-003 segue) |
 | C10 | Rotinas (prompts agendados) como sub-área da Inteligência | não existe; Relatórios recorrentes (PD-007) cobrem parte | PD-027 (Q20 B) |
-| C11 | Marketing OS = catálogo de agentes com categorias e créditos, item primário de nav | PD-005 (~5 capacidades) · PD-018 (invocação contextual é o acesso principal; Hub secundário) | PD-018 · confirmado 2026-09-22 (Q21 A) · catálogo, categorias e créditos seguem o PRD desde **PD-057** |
+| C11 | Marketing OS = catálogo de agentes com categorias e créditos, item primário de nav | PD-005 (~5 capacidades) · PD-018 (invocação contextual é o acesso principal; Hub secundário) | PD-018 · confirmado 2026-09-22 (Q21 A) · catálogo, categorias e créditos seguem o PRD desde **PD-058** |
 | C12 | Formações + Processos (Ferramentas · Playbooks) na nav; Biblioteca não aparece | PD-007 · PD-010: Aprender = Cursos · Biblioteca; Tools secundário | ~~PD-028 (Q22 C)~~ → **PD-044**: Formações item próprio · Processos › Ferramentas (em breve) · Playbooks |
 | C13 | Serviços · Integrações · CRM como itens primários de nav | PD-007 (Services secundário) · Conexões dentro de Configurações · CRM = V2 (LATER) | ~~PD-028 (Q22 C)~~ → **PD-044**: CRM e Serviços no menu como áreas em breve; Integrações e Configurações em Administração |
 | C14 | Início com visões predefinidas (Marketing · Vendas · Demanda · E-commerce) e personalização de blocos | PD-001 · PD-014: Command Center + Precisa de ação; sem personalização | PD-029 (Q23 B) |
@@ -1611,10 +1611,10 @@ Respostas de 2026-09-23 ("pode decidir o melhor", Q34–Q45 → PD-047..056): o 
 | C26 | Início com funil, últimas ferramentas, últimas conversas com agentes, relatórios recentes, rotinas recentes e próximas execuções, e personalização dos blocos | PD-029 (Q23 B) · PD-051 (Q38 B): centro de comando sem blocos recentes nem personalização | PD-051: recentes nos módulos, funil da loja no E-commerce |
 | C27 | Meta com nome, período livre, fonte escolhida, indicador personalizado, histórico e evolução (§ 17) | PD-054 (Q41 B): meta do mês corrente, tipos = métricas do Início | PD-054 |
 | C28 | Relatório personalizado com comentários, reordenar blocos, adicionar ao Início e aviso de falha de envio (§ 18 · 2.2) | PD-052 (Q39 A): sem agenda, modelos e um gráfico; o resto fora | PD-052 |
-| C29 | Copiloto gera pauta de reunião; Marketing OS com busca, favoritos, duplicação e avaliação (§ 20 · § 21) | PD-056 (Q44 A): avaliação e "Para aprofundar"; busca, favoritos, duplicar e pauta fora | PD-056 · **PD-057** (2026-09-23): busca, favoritos e duplicar entram com o catálogo do PRD; a pauta de reunião segue fora |
+| C29 | Copiloto gera pauta de reunião; Marketing OS com busca, favoritos, duplicação e avaliação (§ 20 · § 21) | PD-056 (Q44 A): avaliação e "Para aprofundar"; busca, favoritos, duplicar e pauta fora | PD-056 · **PD-058** (2026-09-23): busca, favoritos e duplicar entram com o catálogo do PRD; a pauta de reunião segue fora |
 
-Marketing OS em conversa (2026-09-23, PD-057 · ADR-001).
+Marketing OS em conversa (2026-09-23, PD-058 · ADR-001).
 
 | # | PRD Demand Intelligence diz | Decisão atual | Seguir |
 |---|---|---|---|
-| C30 | Cada agente tem "formulário orientado" antes da execução (§ 21) | PD-057: chat puro, o agente pergunta na conversa o que falta | **PD-057** (decisão do usuário, 2026-09-23); as entradas do agente aparecem no Hub (Entrada → Processo → Saída) e viram perguntas na conversa |
+| C30 | Cada agente tem "formulário orientado" antes da execução (§ 21) | PD-058: chat puro, o agente pergunta na conversa o que falta | **PD-058** (decisão do usuário, 2026-09-23); as entradas do agente aparecem no Hub (Entrada → Processo → Saída) e viram perguntas na conversa |

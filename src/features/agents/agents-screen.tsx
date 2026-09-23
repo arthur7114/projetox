@@ -39,7 +39,7 @@ const whenOf = (t: { when?: string; updatedAt: string }) => t.when ?? new Date(t
 /** Separador de lista em prosa: "campanhas, produtos e achados" (PD-046). */
 const sep = (i: number, n: number) => (i === 0 ? "" : i === n - 1 ? " e " : ", ")
 
-// 06 Marketing OS (screen-contracts.md › 06 · PD-044 · PD-057): catálogo do PRD em cartões + o agente
+// 06 Marketing OS (screen-contracts.md › 06 · PD-044 · PD-058): catálogo do PRD em cartões + o agente
 // selecionado ao lado (Entrada → Processo → Saída), como no mock do site. Conversas recentes no topo:
 // a chamada contextual segue sendo o acesso principal (PD-018) e quem chega aqui quase sempre volta.
 export function AgentsScreen() {
