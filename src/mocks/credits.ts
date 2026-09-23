@@ -59,8 +59,18 @@ export const FRANQUIA = PLANO.creditosIA
 export const SALDO_BAIXO = 60
 export const RENOVA_EM = "1 out"
 export const MES = "setembro"
-/** Pacotes de compra, sem preço: o PRD deixa o preço dos pacotes em aberto (§ 22). */
-export const PACOTES = [100, 300, 500]
+/**
+ * Preço do crédito (PD-059): o PRD deixa em aberto o valor do crédito e o preço dos pacotes (§ 22 · § 39). R$ 0,50 no
+ * pacote de 100, com 10% e 20% de desconto nos maiores. Na plataforma o crédito é a unidade; o real só aparece na compra.
+ */
+export type Pacote = { creditos: number; preco: number }
+export const PACOTES: Pacote[] = [
+  { creditos: 100, preco: 50 },
+  { creditos: 300, preco: 135 },
+  { creditos: 500, preco: 200 },
+]
+/** Preço de um crédito no pacote: R$ 0,50 · R$ 0,45 · R$ 0,40. */
+export const precoPorCredito = (p: Pacote) => p.preco / p.creditos
 
 /** "1 crédito" · "5 créditos". */
 export const creditos = (n: number) => `${new Intl.NumberFormat("pt-BR").format(n)} ${Math.abs(n) === 1 ? "crédito" : "créditos"}`
@@ -81,6 +91,8 @@ export type Lancamento = {
   title: string
   feature?: Funcionalidade
   company?: CompanyId
+  /** Recarga: quanto foi pago, em reais (PD-059). */
+  valor?: number
   /** Quem: a pessoa, "agenda" (rotina no horário marcado), o plano ou "Dados de exemplo". */
   by: string
 }

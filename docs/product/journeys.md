@@ -158,6 +158,6 @@ Marketing OS "205 créditos de IA" · Plano "saldo 205" · 🔔 Saldo baixo ─�
  ↓
 Saldo e franquia · Consumo (funcionalidade · pessoa · empresa) · Histórico · Quanto custa
  ↓ saldo baixo ou esgotado (nota nas telas que gastam)
-Comprar créditos (100 · 300 · 500) → recarga no histórico → a pergunta, o agente e a rotina voltam a rodar
+Comprar créditos (100 por R$ 50 · 300 por R$ 135 · 500 por R$ 200 · PD-059) → recarga no histórico com o valor pago → a pergunta, o agente e a rotina voltam a rodar
 ```
 Pronto quando: quem administra sabe quanto sobra, quem gastou e quanto custa antes de executar.

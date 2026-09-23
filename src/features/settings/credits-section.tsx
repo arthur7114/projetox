@@ -7,13 +7,17 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { BuyCreditsDialog } from "@/features/settings/buy-credits-dialog"
 import { DL } from "@/features/settings/layout"
+import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { agents } from "@/mocks/agents"
 import { COMPANIES, type CompanyId } from "@/mocks/companies"
-import { AGENDA, CUSTO_AGENTE, CUSTO_RESPOSTA, FUNCIONALIDADES, MES, RENOVA_EM, SALDO_BAIXO, consumoPor, creditos, quandoCurto, type Lancamento } from "@/mocks/credits"
+import { AGENDA, CUSTO_AGENTE, CUSTO_RESPOSTA, FUNCIONALIDADES, MES, PACOTES, RENOVA_EM, SALDO_BAIXO, consumoPor, creditos, precoPorCredito, quandoCurto, type Lancamento } from "@/mocks/credits"
 import { PLANO } from "@/mocks/team"
 
 const int = new Intl.NumberFormat("pt-BR")
+const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
+/** "R$ 0,50 no pacote de 100, R$ 0,45 no de 300 e R$ 0,40 no de 500" (PD-059). */
+const precoDoCredito = lista.format(PACOTES.map((p, i) => `${fmt.brlCentavos(precoPorCredito(p))} ${i === 0 ? "no pacote" : "no"} de ${p.creditos}`))
 /** Sinal de menos tipográfico, como no resto da plataforma ("−R$ 3.000"). */
 const valor = (n: number) => (n > 0 ? `+${int.format(n)}` : `−${int.format(-n)}`)
 const nomeEmpresa = (id?: CompanyId) => COMPANIES.find((c) => c.id === id)?.name
@@ -27,6 +31,8 @@ const HISTORICO_INICIAL = 12
 
 /** A linha de baixo de um lançamento: o que gastou, de qual empresa e quem (duas "·" no máximo · PD-046). */
 function origem(l: Lancamento): string {
+  // A recarga diz quanto foi pago (PD-059); franquia e ajuste, só de onde vieram.
+  if (l.kind === "recarga" && l.valor !== undefined) return `${l.by} · ${fmt.brl(l.valor)}`
   if (l.kind !== "consumo") return l.by
   return [nomeFuncionalidade(l.feature), nomeEmpresa(l.company), l.by === AGENDA ? "pela agenda" : l.by].filter(Boolean).join(" · ")
 }
@@ -206,6 +212,8 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
             <dd>O custo de quem executa, a cada execução. A cada hora, só quando avisa.</dd>
             <dt className="text-muted-foreground">Não gastam</dt>
             <dd>Relatórios, achados, metas e dashboards</dd>
+            <dt className="text-muted-foreground">Crédito comprado</dt>
+            <dd>{precoDoCredito}</dd>
           </dl>
         </CardContent>
       </Card>
@@ -215,7 +223,7 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
         onOpenChange={(v) => (v ? setComprando(true) : fecharCompra())}
         onBought={(pacote, novo) => {
           fecharCompra()
-          avisar(`${creditos(pacote)} adicionados. Saldo: ${int.format(novo)}.`)
+          avisar(`${creditos(pacote.creditos)} adicionados. Saldo: ${int.format(novo)}.`)
         }}
       />
     </div>

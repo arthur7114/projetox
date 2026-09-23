@@ -3,7 +3,7 @@ import { useCallback, useMemo, type ReactNode } from "react"
 import { CreditsContext, type CreditsValue } from "@/app/credits-context"
 import { usePersistentState } from "@/lib/persist"
 import { activeCompanyId } from "@/mocks/companies"
-import { AGORA, alertaDe, lancamentosIniciais, saldoDe, SALDO_BAIXO, type Lancamento } from "@/mocks/credits"
+import { AGORA, alertaDe, lancamentosIniciais, saldoDe, SALDO_BAIXO, type Lancamento, type Pacote } from "@/mocks/credits"
 import { currentUser } from "@/mocks/misc"
 
 let seq = 0
@@ -28,7 +28,7 @@ export function CreditsProvider({ children }: { children: ReactNode }) {
   )
 
   const comprar = useCallback(
-    (pacote: number) => setLancamentos((l) => [{ id: novoId("r"), kind: "recarga", amount: pacote, when: AGORA, title: `Pacote de ${pacote} créditos`, by: currentUser.name }, ...l]),
+    (pacote: Pacote) => setLancamentos((l) => [{ id: novoId("r"), kind: "recarga", amount: pacote.creditos, valor: pacote.preco, when: AGORA, title: `Pacote de ${pacote.creditos} créditos`, by: currentUser.name }, ...l]),
     [setLancamentos]
   )
 

@@ -1526,7 +1526,7 @@ PD-012 (nota) · screen-contracts.md (05 · 06 · 06.1) · `ask-thread.tsx` · `
 
 ## PD-057 — Créditos de IA: saldo da conta, custo por execução, franquia e compra
 
-Status: Accepted
+Status: Accepted · "sem preço" da linha compra Superseded by PD-059
 Date: 2026-09-23
 
 Decision:
@@ -1561,6 +1561,8 @@ Impacts:
 PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · screen-contracts.md (05 · 06 · 06.1 · 08 · 12 · 13 · 15) · information-architecture.md (Configurações) · v1-scope.md (créditos IN) · journeys.md · `mocks/credits.ts` · `app/credits.tsx` · `credits-context.ts` · `use-credits.ts` · `components/domain/credits-note.tsx` · `features/settings/credits-section.tsx` · `buy-credits-dialog.tsx` · `sample-data-card.tsx` · `plan-section.tsx` · `ask-thread.tsx` · `agent-run-screen.tsx` · `agents-screen.tsx` · `routines-screen.tsx` · `app/notifications.tsx` · `lib/persist.ts` · PRODUCT.md · DESIGN.md (Aviso de saldo · Créditos de IA) · CLAUDE.md
 
 > 2026-09-23 — PD-058: o Marketing OS passa a 21 agentes em conversa. `CUSTO_AGENTE` ganha os 16 novos na régua dos 5 confirmados (também confirmados pelo usuário, 2026-09-23) e, na conversa, a execução é a entrega: a pergunta do agente não gasta, refazer gasta de novo. O custo aparece no cartão, na linha de meta e no campo ("Cada entrega custa 8 créditos. Saldo: 205."), no lugar do "ao lado de Gerar", que saiu com o formulário. O Perguntar à IA sobre AI Elements mantém 1 por resposta no envio.
+
+> 2026-09-23 — PD-059: a compra ganha preço. R$ 0,50 o crédito no pacote de 100; 300 por R$ 135 e 500 por R$ 200. O real só aparece na compra, na recarga do histórico, em Quanto custa e no adicional do Plano.
 
 ---
 
@@ -1611,6 +1613,30 @@ PRD: segue § 21 (catálogo, busca, filtros, página individual, execução, sta
 
 ---
 
+## PD-059 — Preço do crédito de IA e dos pacotes
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+valor         R$ 0,50 o crédito, no pacote de 100 (o preço de referência)
+pacotes       100 por R$ 50 (R$ 0,50) · 300 por R$ 135 (R$ 0,45) · 500 por R$ 200 (R$ 0,40): 10% e 20% de desconto
+onde aparece  só onde se compra ou se registra a compra: cada pacote com o preço e o valor por crédito, o botão com o
+              total ("Comprar 100 créditos por R$ 50"), a recarga no histórico com o valor pago, Quanto custa
+              ("Crédito comprado") e o adicional do Plano ("A partir de R$ 50 por 100 créditos"); no resto da
+              plataforma o crédito segue sendo a unidade
+cobrança      na fatura do plano (PD-057); a franquia não tem preço à parte e o plano segue sem preço (PD-053)
+```
+
+Why:
+O usuário deixou a decisão comigo (2026-09-23, "pode decidir") para o que a PD-057 deixou em aberto: o valor do crédito e o preço dos pacotes (PRD § 22 "valor econômico de um crédito" e "preço dos pacotes adicionais" · § 39). R$ 0,50 dá conta fácil de fazer (o agente mais caro, plano de marketing com 15, sai a R$ 7,50; uma apresentação, com 12, a R$ 6) e deve cobrir com margem o custo de modelo de uma resposta com contexto, o risco que o PRD aponta em § 36 ("o consumo pode superar a receita da assinatura"); é hipótese até haver custo medido. O desconto por volume premia quem compra antes de acabar. Nesse preço a franquia de 300 do Performance vale R$ 150, perto de 30% dos R$ 493 de hipótese do PRD para o plano (§ 29). O real fica só na compra para cada resposta não parecer uma cobrança.
+
+Impacts:
+PD-057 (nota) · C15 · screen-contracts.md (12) · v1-scope.md · journeys.md (J10) · PRODUCT.md · DESIGN.md (Créditos de IA) · `mocks/credits.ts` (`PACOTES`, `precoPorCredito`, `valor` na recarga) · `app/credits.tsx` · `credits-context.ts` · `buy-credits-dialog.tsx` · `credits-section.tsx` · `lib/format.ts` (`brlCentavos`) · `mocks/team.ts` (adicional)
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
@@ -1636,7 +1662,7 @@ PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22). Q18–Q23 respondidas em 20
 | C12 | Formações + Processos (Ferramentas · Playbooks) na nav; Biblioteca não aparece | PD-007 · PD-010: Aprender = Cursos · Biblioteca; Tools secundário | ~~PD-028 (Q22 C)~~ → **PD-044**: Formações item próprio · Processos › Ferramentas (em breve) · Playbooks |
 | C13 | Serviços · Integrações · CRM como itens primários de nav | PD-007 (Services secundário) · Conexões dentro de Configurações · CRM = V2 (LATER) | ~~PD-028 (Q22 C)~~ → **PD-044**: CRM e Serviços no menu como áreas em breve; Integrações e Configurações em Administração |
 | C14 | Início com visões predefinidas (Marketing · Vendas · Demanda · E-commerce) e personalização de blocos | PD-001 · PD-014: Command Center + Precisa de ação; sem personalização | PD-029 (Q23 B) |
-| C15 | Planos (Estruturação · Crescimento · Performance), créditos de IA, "Em breve", análise preditiva por plano | Billing foundation IN sem regras; créditos e planos não modelados no mockup | **PD-053** (2026-09-23): plano Performance com os limites de hipótese do PRD, perfis e convites · **PD-057** (2026-09-23): créditos com saldo da conta, custo por execução (confirmado pelo usuário), consumo, histórico, compra e avisos; valor do crédito em reais e preço dos pacotes seguem em aberto |
+| C15 | Planos (Estruturação · Crescimento · Performance), créditos de IA, "Em breve", análise preditiva por plano | Billing foundation IN sem regras; créditos e planos não modelados no mockup | **PD-053** (2026-09-23): plano Performance com os limites de hipótese do PRD, perfis e convites · **PD-057** (2026-09-23): créditos com saldo da conta, custo por execução (confirmado pelo usuário), consumo, histórico, compra e avisos · **PD-059** (2026-09-23): R$ 0,50 o crédito no pacote de 100; 300 por R$ 135 e 500 por R$ 200 |
 | C16 | Copiloto de Growth como botão lateral em todas as páginas | PD-002 · PD-012 Perguntar à IA global e contextual | compatível · resolvido |
 | C17 | Roadmap V1 inclui blog, agência/consultoria, add-ons, painel admin | fora do mockup navegável | `v1-scope.md` OUT do protótipo |
 | C18 | § 9 Workspaces: cada empresa, marca ou cliente é um workspace; o plano limita workspaces (1 · 1 · 3) | IA: o Espaço de trabalho reúne empresas; a troca é de empresa, com resumo no seletor, e o limite do plano conta empresas | PD-041 · a palavra do PRD vira "empresa" na interface (PD-023) |

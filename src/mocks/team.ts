@@ -63,7 +63,7 @@ export type Adicional = "empresa" | "pessoa" | "creditos"
 export const ADICIONAIS: { id: Adicional; nome: string; /** No meio da frase ("Pedido de créditos de IA adicionais…"). */ frase: string; detalhe: string }[] = [
   { id: "empresa", nome: "Empresa adicional", frase: "empresa adicional", detalhe: `Além das ${PLANO.empresas} do plano.` },
   { id: "pessoa", nome: "Pessoa adicional", frase: "pessoa adicional", detalhe: `Além das ${PLANO.pessoas} do plano.` },
-  { id: "creditos", nome: "Créditos de IA adicionais", frase: "créditos de IA adicionais", detalhe: "Pacotes de 100, 300 ou 500, que passam para o mês seguinte." },
+  { id: "creditos", nome: "Créditos de IA adicionais", frase: "créditos de IA adicionais", detalhe: "A partir de R$ 50 por 100 créditos, que passam para o mês seguinte." },
 ]
 /** Pedido registrado por adicional: a data ("21 set"). */
 export type Pedidos = Partial<Record<Adicional, string>>
