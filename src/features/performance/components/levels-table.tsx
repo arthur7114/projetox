@@ -70,22 +70,22 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
             ) : (
               <span className="size-6 shrink-0" aria-hidden />
             )}
+            {/* O recuo já diz que é anúncio: o selo "ad" repetia isso em inglês. */}
             <span title={r.name} className={cn("max-w-[36ch] truncate", r.kind === "ad" ? "text-foreground/80" : "font-medium")}>{r.name}</span>
-            {r.kind === "ad" && <span className="shrink-0 text-[11px] text-muted-foreground uppercase tracking-wide">ad</span>}
             {r.attention && (
               <Tooltip>
                 <TooltipTrigger
                   render={
                     <Link
                       to={`/intelligence/${r.attention.id}`}
-                      aria-label={`${r.attention.label} · ver insight`}
+                      aria-label={`Investigar: ${r.attention.label}`}
                       className="ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   }
                 >
                   <AlertTriangle aria-hidden className="size-3.5 text-destructive" />
                 </TooltipTrigger>
-                <TooltipContent>{r.attention.label} · ver insight</TooltipContent>
+                <TooltipContent>Investigar: {r.attention.label}</TooltipContent>
               </Tooltip>
             )}
           </div>
@@ -99,21 +99,21 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
     { id: "ctr", accessorFn: (r) => r.ctr ?? -1, header: () => <span className="block text-right text-muted-foreground">CTR</span>, cell: ({ row }) => <span className="block text-right tabular-nums">{num(row.original.ctr, (v) => `${v.toFixed(1).replace(".", ",")}%`)}</span> },
   ], [unit])
 
+  // CTR só existe no anúncio: a coluna aparece quando algum nível está aberto, em vez de uma coluna de "—".
+  const comAnuncios = expanded === true || Object.values(expanded).some(Boolean)
+
   // eslint-disable-next-line react-hooks/incompatible-library -- API oficial do TanStack v8 usada pelo shadcn
   const table = useReactTable({
-    data: rows, columns, state: { sorting, expanded }, onSortingChange: setSorting, onExpandedChange: setExpanded,
+    data: rows, columns, state: { sorting, expanded, columnVisibility: { ctr: comAnuncios } }, onSortingChange: setSorting, onExpandedChange: setExpanded,
     getRowId: (r) => r.id, getSubRows: (r) => r.subRows, getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getExpandedRowModel: getExpandedRowModel(),
   })
   const adCount = campaign.children.reduce((a, l) => a + l.ads.length, 0)
 
   return (
     <section aria-labelledby="campaign-levels" className="flex min-w-0 flex-col gap-2">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="campaign-levels" className="font-sans text-sm font-medium text-muted-foreground">
-          {campaign.childLabel} <span className="tabular-nums">{campaign.children.length}</span> · Anúncios <span className="tabular-nums">{adCount}</span>
-        </h2>
-        <span className="text-xs text-muted-foreground">expandir para ver os anúncios</span>
-      </div>
+      <h2 id="campaign-levels" className="font-sans text-sm font-medium text-muted-foreground">
+        {campaign.childLabel} <span className="tabular-nums">{campaign.children.length}</span> · Anúncios <span className="tabular-nums">{adCount}</span>
+      </h2>
       {rows.length === 0 ? (
         <p className="border-t py-6 text-sm text-muted-foreground">Esta campanha não tem {campaign.childLabel.toLowerCase()} no período.</p>
       ) : (
@@ -128,7 +128,7 @@ export function LevelsTable({ campaign }: { campaign: Campaign }) {
             formatMetric("conversions", totals.conversions),
             formatMetric("cpl", totals.cpl),
             ...(COM_ROAS ? [formatMetric("roas", totals.roas)] : []),
-            "",
+            ...(comAnuncios ? [""] : []),
           ]}
         />
       )}

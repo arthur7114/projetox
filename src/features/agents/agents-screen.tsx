@@ -1,4 +1,3 @@
-import { Waypoints } from "lucide-react"
 import { Link } from "react-router"
 
 import { useRuns } from "@/app/use-runs"
@@ -17,20 +16,24 @@ const ENTRY_LINKS: Record<string, { label: string; to: string }> = {
   Integrações: { label: "integrações", to: "/integrations" },
 }
 
+/** Separador de lista em prosa: "campanhas, produtos e achados". */
+const sep = (i: number, n: number) => (i === 0 ? "" : i === n - 1 ? " e " : ", ")
+
 // 06 Marketing OS (screen-contracts.md › 06 · PD-005 · PD-018 · PD-044): item do menu do print; a entrada
 // principal de um agente segue contextual (botão Agente na campanha, no produto, no achado).
-// O trabalho do índice é devolver o usuário ao ponto do problema, por isso "usado em" são links reais.
+// O trabalho do índice é devolver o usuário ao ponto do problema, por isso "Aparece em" são links reais.
 export function AgentsScreen() {
   const { runs: recentRuns } = useRuns()
-  useAskScreenContext("Marketing OS", [`${agents.length} agentes`, `${recentRuns.length} execuções recentes`])
+  useAskScreenContext("Marketing OS", [`${agents.length} agentes`, ...(recentRuns.length ? [`${recentRuns.length} ${recentRuns.length === 1 ? "execução recente" : "execuções recentes"}`] : [])])
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Marketing OS</h1>
-        <p className="text-sm text-muted-foreground">Agentes de IA para tarefas de marketing · {agents.length} agentes · nada executa sem a sua confirmação</p>
+        <p className="text-sm text-muted-foreground">{agents.length} agentes</p>
       </header>
 
-      <Panel title={<>Execuções recentes · <span className="tabular-nums">{recentRuns.length}</span></>} titleId="recent">
+      {/* Uma atribuição para o bloco: o resumo de cada execução é da IA (PD-016), sem "IA ·" em cada linha. */}
+      <Panel title={recentRuns.length ? <>Execuções recentes · <span className="tabular-nums">{recentRuns.length}</span></> : "Execuções recentes"} titleId="recent" meta={recentRuns.length ? "Resumos gerados por IA" : undefined}>
         {recentRuns.length === 0 ? (
           <p className="py-4 text-sm text-muted-foreground">
             Nenhuma execução ainda. Abra uma campanha, um produto ou um achado e use o botão Agente na própria tela.
@@ -49,15 +52,12 @@ export function AgentsScreen() {
                     <span className="min-w-0">
                       <span className="font-medium">{a.shortName}</span>
                       <span className="text-muted-foreground"> · {r.entity}</span>
-                      <span className="block text-muted-foreground">
-                        <span className="text-[11px] tracking-wide uppercase">IA · </span>
-                        {r.summary}
-                      </span>
+                      <span className="block text-muted-foreground">{r.summary}</span>
                     </span>
                     <span className="text-xs text-muted-foreground whitespace-nowrap">{r.when}</span>
                     <span className="col-start-2 inline-flex items-center gap-1 text-xs font-medium group-hover:underline sm:col-start-3">
                       {/* Sem entidade na query não há o que retomar: o rótulo não promete mais do que entrega. */}
-                      {r.query ? "Retomar" : "Abrir capacidade"}
+                      {r.query ? "Retomar" : "Abrir agente"}
                     </span>
                   </Link>
                 </li>
@@ -67,54 +67,42 @@ export function AgentsScreen() {
         )}
       </Panel>
 
-      <Panel flat title={<>Capacidades · <span className="tabular-nums">{agents.length}</span></>} titleId="capabilities">
+      <Panel flat title="Agentes" titleId="agentes">
         <ul className="-mx-2 divide-y divide-border/70">
           {agents.map((a) => (
-            // A linha não é um link: as entradas contextuais precisam ser links próprios (âncora dentro de
-            // âncora é HTML inválido). O nome da capacidade é a afordância de abrir.
-            <li
-              key={a.id}
-              className="grid grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-x-4 gap-y-1 rounded-xl px-2 py-3 hover:bg-muted/50 lg:grid-cols-[1.25rem_minmax(0,1fr)_auto]"
-            >
-              <Waypoints aria-hidden className="mt-0.5 size-4 text-primary" />
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <Link
-                  to={`/agents/${a.id}`}
-                  className="-mx-1 rounded-sm px-1 text-sm font-semibold tracking-tight outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {a.name}
-                </Link>
-                {/* O usuário escolhe pelo problema, não pelo nome da capacidade (PD-039: taxonomia é ponto de partida). */}
-                <span className="text-sm text-muted-foreground">Resolve: {a.fixes}</span>
-                <span className="flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-                  <span>Aparece em</span>
-                  {a.usedIn.map((u, i) => {
-                    const link = ENTRY_LINKS[u]
-                    return (
-                      <span key={u} className="inline-flex items-center gap-1.5">
-                        {i > 0 && <span aria-hidden>·</span>}
-                        {link ? (
-                          <Link
-                            to={link.to}
-                            className="rounded-sm underline decoration-dotted underline-offset-2 outline-none hover:text-foreground hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring"
-                          >
-                            {link.label}
-                          </Link>
-                        ) : (
-                          <span>{u}</span>
-                        )}
-                      </span>
-                    )
-                  })}
-                </span>
-              </span>
+            // A linha inteira abre o agente pelo link estendido do nome (`after:inset-0`, DESIGN.md › cartão que
+            // é link e tem link interno); os links de "Aparece em" ficam acima dele (`relative z-10`), porque
+            // âncora dentro de âncora é HTML inválido.
+            <li key={a.id} className="relative flex flex-col gap-0.5 rounded-xl px-2 py-3 hover:bg-muted/50">
               <Link
                 to={`/agents/${a.id}`}
-                aria-label={`Abrir ${a.name}`}
-                className="col-start-2 -mx-2 inline-flex min-h-8 items-center gap-1 self-start rounded-md px-2 text-xs font-medium outline-none hover:bg-muted hover:underline focus-visible:ring-2 focus-visible:ring-ring lg:col-start-3 lg:self-center"
+                className="self-start rounded-sm text-sm font-semibold tracking-tight outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
               >
-                Abrir
+                {a.name}
               </Link>
+              {/* O usuário escolhe pelo problema, não pelo nome do agente (PD-039: taxonomia é ponto de partida). */}
+              <span className="text-sm text-muted-foreground">{a.fixes}</span>
+              <span className="text-xs text-muted-foreground">
+                Aparece em{" "}
+                {a.usedIn.map((u, i) => {
+                  const link = ENTRY_LINKS[u]
+                  return (
+                    <span key={u}>
+                      {sep(i, a.usedIn.length)}
+                      {link ? (
+                        <Link
+                          to={link.to}
+                          className="relative z-10 rounded-sm underline decoration-dotted underline-offset-2 outline-none hover:text-foreground hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {link.label}
+                        </Link>
+                      ) : (
+                        u
+                      )}
+                    </span>
+                  )
+                })}
+              </span>
             </li>
           ))}
         </ul>

@@ -16,25 +16,26 @@ import { assets } from "@/mocks/misc"
 const ROW = "grid grid-cols-1 gap-2 py-3 text-sm first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.6fr)_10rem_7rem_9rem] sm:items-center sm:gap-6"
 
 // 10 Playbooks (screen-contracts.md › 09/10 · PD-010 · PD-028 · PD-044): Processos › Playbooks no menu do
-// print. Mesmo conteúdo que era a aba de Aprender: modelos, planilhas e checklists para baixar ou aplicar
-// com um agente. Downloads são da pessoa (acompanham as duas empresas).
+// print. Mesmo conteúdo que era a aba de Aprender: modelos, planilhas e listas de verificação para baixar
+// ou aplicar com um agente. Downloads são da pessoa (acompanham as duas empresas). A contagem de downloads
+// do seed saiu da linha: é número inventado, e a tela não o apresenta como real (PRODUCT.md).
 export function PlaybooksScreen() {
-  const { downloadedOf, markDownloaded, downloadsOf, lastChange } = useLearn()
+  const { downloadedOf, markDownloaded, lastChange } = useLearn()
   useClearLastChange()
   const baixados = assets.filter((a) => downloadedOf(a.id)).length
-  useAskScreenContext("Playbooks", [`${assets.length} playbooks`, `${baixados} baixados por você`])
+  // Zero não aparece: sem download da pessoa, o subtítulo só conta os playbooks.
+  const resumo = baixados ? `${baixados} de ${assets.length} baixados por você` : `${assets.length} playbooks`
+  useAskScreenContext("Playbooks", [resumo])
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="relative flex flex-col gap-1">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Playbooks</h1>
-        <p className="text-sm text-muted-foreground">
-          Processos · {assets.length} playbooks · {baixados} {baixados === 1 ? "baixado" : "baixados"} por você
-        </p>
+        <p className="text-sm text-muted-foreground">{resumo}</p>
         <StatusNote message={lastChange} />
       </header>
 
-      <Panel title="Modelos, planilhas e checklists" titleId="playbooks">
+      <Panel title="Modelos, planilhas e listas de verificação" titleId="playbooks">
         <ul className="divide-y divide-border/70">
           {assets.map((a) => {
             const curso = findCourse(a.relatedCourse)
@@ -43,16 +44,14 @@ export function PlaybooksScreen() {
                 <span className="flex min-w-0 flex-col">
                   <span className="font-medium">{a.title}</span>
                   <span className="text-xs text-muted-foreground">
-                    {a.category} · {a.format} · {downloadsOf(a.id)} baixados
+                    {a.category} · {a.format}
                   </span>
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {curso ? (
+                  {curso && (
                     <Link to={courseHref(curso)} className="hover:text-foreground hover:underline">
-                      formação: {curso.title}
+                      Da formação {curso.title}
                     </Link>
-                  ) : (
-                    "sem formação relacionada"
                   )}
                 </span>
                 <Button variant="outline" size="xs" onClick={() => { downloadPlaybook(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>

@@ -20,7 +20,7 @@ function lembrada(): HomeViewId {
   }
 }
 
-// 01 Início — Command Center + Inteligência (screen-contracts.md › 01 · PD-029).
+// 01 Início: Command Center + Inteligência (screen-contracts.md › 01 · PD-029).
 // Hierarquia: como estou → o que precisa de ação → o que mudou → onde há oportunidade.
 // A visão (E-commerce · Marketing · Vendas · Geração de demanda) troca o hero e os quatro cartões de
 // meta; "Precisa de ação", "Oportunidades" e "O que mudou" são os mesmos em todas — a triagem é uma só.
@@ -65,14 +65,16 @@ export function HomeScreen() {
     .map(toOpportunity)
 
   const visiveis = [view.hero.kpi, view.hero.secondary, ...view.cards].map((id) => kpis.find((k) => k.id === id)).filter((k) => k !== undefined)
-  const kpiContext = visiveis.map((k) => `${k.label} ${k.value} (${k.delta}${k.goal ? ` · ${k.goal.label}` : ""})`)
-  useAskScreenContext("Visão geral", [`Visão: ${view.label}`, ...kpiContext, ...attention.items.map((i) => `Atenção: ${i.title} · ${i.entity}`)])
+  const kpiContext = visiveis.map((k) => `${k.label} ${k.value} (${k.delta}${k.goal ? `, ${k.goal.label}` : ""})`)
+  useAskScreenContext("Visão geral", [`Visão: ${view.label}`, ...kpiContext, ...attention.items.map((i) => `Precisa de ação: ${i.title} (${i.entity})`)])
 
   const decided = decidedItems.map((i) => ({ id: i.id, title: i.title, entity: i.entity.name, followUp: followUpOf(i.id), to: `/intelligence/${i.id}`, criterion: decisionOf(i.id)?.criterion }))
   // A frase executiva e "O que mudou" leem os mesmos agregados dos cartões: com a fonte fora do ar
   // elas não podem afirmar o que não medem (critique 2ª rodada · 2026-09-22).
   const fontesFora = [...new Set(view.cards.concat(view.hero.kpi).flatMap((id) => KPI_SOURCES[id] ?? []))]
   const semFonte = missingSources(connections, fontesFora)
-  const d: HomeData = { view, kpis, attention, decided, opportunities, changes, trend: { points: trend.points }, dataUntil: period.dataUntil, summary: semFonte.length > 0 ? `${gapTitle(semFonte)}: parte desta visão está sem dado novo desde ${period.dataUntil}. ${attention.total} ${attention.total === 1 ? "ponto precisa" : "pontos precisam"} de atenção.` : summaryFor(view.id, attention.total, ordenados[0]?.title) }
+  // Mesma cauda da frase do seed (`summaryFor`): contagem de achados que precisam de ação.
+  const acao = attention.total === 0 ? "Nada precisa de ação." : `${attention.total} ${attention.total === 1 ? "achado precisa" : "achados precisam"} de ação.`
+  const d: HomeData = { view, kpis, attention, decided, opportunities, changes, trend: { points: trend.points }, dataUntil: period.dataUntil, summary: semFonte.length > 0 ? `${gapTitle(semFonte)}, sem dado novo desde ${period.dataUntil}. ${acao}` : summaryFor(view.id, attention.total, ordenados[0]?.title) }
   return <HomeDashboard d={d} onViewChange={setView} />
 }

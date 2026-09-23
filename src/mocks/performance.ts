@@ -1,8 +1,8 @@
-// Seed de Performance (Growth) por empresa (PD-040) · Set 01–30 · vs período anterior.
+// Seed de Performance (Growth) por empresa (PD-040) · 1–30 set · vs período anterior.
 // Norte: Spend R$ 42.000 · Conversions 840 · CPL R$ 50 · ROAS 4,3x (revenue R$ 180.600).
 // Clínica Aurora: Spend R$ 18.600 · Leads 465 · CPL R$ 40 · sem receita, então sem ROAS.
 
-import { parseDelta } from "@/lib/format"
+import { fmt, parseDelta } from "@/lib/format"
 import { activeCompany, activeCompanyId, type CompanyId } from "@/mocks/companies"
 
 export type Platform = "Meta Ads" | "Google Ads"
@@ -66,14 +66,14 @@ const METRIC_META: Record<CompanyId, MetricMeta> = {
   norte: {
     spend: { label: "Investimento", higherIsBetter: false, delta: "+8%", deltaTone: "neutral" },
     conversions: { label: "Conversões", higherIsBetter: true, delta: "+11%", deltaTone: "good" },
-    cpl: { label: "CPL", goal: 45, higherIsBetter: false, delta: "-3%", deltaTone: "good" },
+    cpl: { label: "CPL", goal: 45, higherIsBetter: false, delta: "−3%", deltaTone: "good" },
     roas: { label: "ROAS", goal: 4.0, higherIsBetter: true, delta: "+6%", deltaTone: "good" },
   },
   // Conversão da clínica é lead (formulário). Sem receita o ROAS não existe: fica fora de METRICS, e o
   // Δ neutro aqui só mantém a calibração da série sem dividir por nada.
   aurora: {
     spend: { label: "Investimento", higherIsBetter: false, delta: "+5%", deltaTone: "neutral" },
-    conversions: { label: "Leads", higherIsBetter: true, delta: "-8%", deltaTone: "bad" },
+    conversions: { label: "Leads", higherIsBetter: true, delta: "−8%", deltaTone: "bad" },
     cpl: { label: "CPL", goal: 42, higherIsBetter: false, delta: "+14%", deltaTone: "bad" },
     roas: { label: "ROAS", higherIsBetter: true, delta: "0%", deltaTone: "neutral" },
   },
@@ -125,33 +125,33 @@ function explicit(id: string, rows: [string, number, number, number][]): LevelWi
 const NORTE: Campaign[] = [
   { id: "campaign-x", name: "Prospecção | Coleção Primavera", platform: "Meta Ads", status: "Ativa", objective: "Conversões", dailyBudget: 500, landing: "/vestido-midi-linho",
     spend: 12_000, conversions: 180, revenue: 34_800,
-    attention: { id: "mock-cpl-campaign-x", label: "CPL 21% acima da meta" }, childLabel: "Conjuntos de anúncios",
+    attention: { id: "mock-cpl-campaign-x", label: "CPL +21% em 7 dias" }, childLabel: "Conjuntos de anúncios",
     children: (() => {
       const sets = explicit("campaign-x", [["Lookalike 1%", 5_000, 60, 10_500], ["Interesses moda", 4_000, 70, 13_200], ["Remarketing 30d", 3_000, 50, 11_100]])
       sets[0].attention = { id: "mock-cpl-campaign-x", label: "CPL R$ 83 · frequência 3,8" }
       return sets
     })(),
-    deltas: { spend: { delta: "+15%", tone: "neutral" }, conversions: { delta: "-5%", tone: "bad" }, cpl: { delta: "+21%", tone: "bad" }, roas: { delta: "-17%", tone: "bad" } },
+    deltas: { spend: { delta: "+15%", tone: "neutral" }, conversions: { delta: "−5%", tone: "bad" }, cpl: { delta: "+21%", tone: "bad" }, roas: { delta: "−17%", tone: "bad" } },
     tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Vestido Midi Linho" }, { id: "mock-product-w", name: "Bolsa Tote Couro" }] },
   { id: "campaign-y", name: "Busca | Marca e Genérico", platform: "Google Ads", status: "Ativa", objective: "Vendas", dailyBudget: 400, spend: 10_000, conversions: 260, revenue: 51_000, childLabel: "Grupos de anúncios",
-    deltas: { spend: { delta: "+6%", tone: "neutral" }, conversions: { delta: "+14%", tone: "good" }, cpl: { delta: "-7%", tone: "good" }, roas: { delta: "+9%", tone: "good" } }, tracking: "insufficient",
+    deltas: { spend: { delta: "+6%", tone: "neutral" }, conversions: { delta: "+14%", tone: "good" }, cpl: { delta: "−7%", tone: "good" }, roas: { delta: "+9%", tone: "good" } }, tracking: "insufficient",
     children: children("campaign-y", ["Pesquisa Marca", "Pesquisa Genérico", "Performance Max"], 10_000, 260, 51_000, [3, 4, 3]) },
   { id: "campaign-z", name: "Remarketing | Carrinho 7d", platform: "Meta Ads", status: "Ativa", objective: "Conversões", dailyBudget: 300, landing: "/colecao", tracking: "ok", relatedProducts: [{ id: "mock-product-k", name: "Tênis Runner Pro" }], spend: 8_000, conversions: 200, revenue: 35_200, childLabel: "Conjuntos de anúncios",
     children: children("campaign-z", ["Interesses 25–44", "Retargeting 7d"], 8_000, 200, 35_200, [5, 3]) },
   { id: "campaign-w", name: "Shopping | Catálogo", platform: "Google Ads", status: "Ativa", objective: "Vendas", dailyBudget: 150, tracking: "ok", relatedProducts: [{ id: "mock-product-w", name: "Bolsa Tote Couro" }], spend: 4_000, conversions: 70, revenue: 23_800, childLabel: "Grupos de anúncios",
-    children: children("campaign-w", ["Shopping — Bolsa Tote Couro", "Shopping | Catálogo"], 4_000, 70, 23_800, [3, 2]) },
+    children: children("campaign-w", ["Shopping | Bolsa Tote Couro", "Shopping | Catálogo"], 4_000, 70, 23_800, [3, 2]) },
   { id: "campaign-k", name: "Display | Público frio", platform: "Google Ads", status: "Ativa", objective: "Alcance", dailyBudget: 120, tracking: "insufficient", spend: 3_000, conversions: 60, revenue: 10_200,
     attention: { id: "mock-roas-google", label: "ROAS 3,4x abaixo da meta 4,0x" }, childLabel: "Grupos de anúncios",
     children: children("campaign-k", ["Display Prospecção", "YouTube In-stream"], 3_000, 60, 10_200, [1, 1]) },
   { id: "campaign-v", name: "Advantage+ | Vestido Midi", platform: "Meta Ads", status: "Ativa", objective: "Vendas", dailyBudget: 100, tracking: "ok", relatedProducts: [{ id: "mock-product-z", name: "Vestido Midi Linho" }], spend: 2_500, conversions: 35, revenue: 11_000, childLabel: "Conjuntos de anúncios",
     children: children("campaign-v", ["Advantage+ Shopping"], 2_500, 35, 11_000, [1]) },
-  { id: "campaign-r", name: "Prospecção | Dia das Mães", platform: "Meta Ads", status: "Pausada", statusSince: "12 Set", objective: "Conversões", dailyBudget: 80, tracking: "insufficient", spend: 1_500, conversions: 20, revenue: 8_600, childLabel: "Conjuntos de anúncios",
+  { id: "campaign-r", name: "Prospecção | Dia das Mães", platform: "Meta Ads", status: "Pausada", statusSince: "12 set", objective: "Conversões", dailyBudget: 80, tracking: "insufficient", spend: 1_500, conversions: 20, revenue: 8_600, childLabel: "Conjuntos de anúncios",
     children: children("campaign-r", ["Remarketing 30d", "Carrinho abandonado"], 1_500, 20, 8_600, [1, 1]) },
-  { id: "campaign-t", name: "PMax | Lançamentos", platform: "Google Ads", status: "Em aprendizado", statusSince: "17 Set", objective: "Vendas", dailyBudget: 60, tracking: "insufficient", spend: 1_000, conversions: 15, revenue: 6_000, childLabel: "Grupos de anúncios",
+  { id: "campaign-t", name: "PMax | Lançamentos", platform: "Google Ads", status: "Em aprendizado", statusSince: "17 set", objective: "Vendas", dailyBudget: 60, tracking: "insufficient", spend: 1_000, conversions: 15, revenue: 6_000, childLabel: "Grupos de anúncios",
     children: children("campaign-t", ["PMax Teste"], 1_000, 15, 6_000, [1]) },
 ]
 
-// Clínica Aurora · Set 01–19: 465 leads por R$ 18.600 (CPL R$ 40), sem receita. As duas campanhas maiores
+// Clínica Aurora · 1–19 set: 465 leads por R$ 18.600 (CPL R$ 40), sem receita. As duas campanhas maiores
 // da Meta perdem lead pelo mesmo sintoma (CPL alto) com causas diferentes: em Alinhadores o CTR caiu
 // (antes do clique — criativo); em Implante o clique segue e o envio do formulário caiu (depois do clique —
 // página). A Pesquisa | Implante Dentário do Google compensa parte da queda.
@@ -164,7 +164,7 @@ const AURORA: Campaign[] = [
       sets[0].attention = { id: "aurora-cpl-alinhadores", label: "CPL R$ 71 · frequência 4,6" }
       return sets
     })(),
-    deltas: { spend: { delta: "+6%", tone: "neutral" }, conversions: { delta: "-23%", tone: "bad" }, cpl: { delta: "+38%", tone: "bad" } },
+    deltas: { spend: { delta: "+6%", tone: "neutral" }, conversions: { delta: "−23%", tone: "bad" }, cpl: { delta: "+38%", tone: "bad" } },
     tracking: "ok",
     // Menos sessões com a mesma taxa de envio: quem chega converte igual, chega menos gente (CTR −28%).
     pageFunnel: { sessions: 2_150, formStarts: 292, leads: 96, prev: { sessions: 2_950, formStarts: 405, leads: 125 } } },
@@ -172,7 +172,7 @@ const AURORA: Campaign[] = [
     spend: 4_700, conversions: 118, revenue: 0,
     attention: { id: "aurora-cpl-implante", label: "CPL +40% · envios −27%" }, childLabel: "Conjuntos de anúncios",
     children: explicit("aurora-implante-meta", [["Interesse implante 40–65", 2_600, 60, 0], ["Semelhante a pacientes 3%", 1_300, 37, 0], ["Remarketing vídeo 50%", 800, 21, 0]]),
-    deltas: { spend: { delta: "+2%", tone: "neutral" }, conversions: { delta: "-27%", tone: "bad" }, cpl: { delta: "+40%", tone: "bad" } },
+    deltas: { spend: { delta: "+2%", tone: "neutral" }, conversions: { delta: "−27%", tone: "bad" }, cpl: { delta: "+40%", tone: "bad" } },
     tracking: "ok",
     // Sessões e formulários iniciados estáveis; o envio cai de 29% para 22% (−27%), quase todo no celular.
     pageFunnel: { sessions: 3_980, formStarts: 548, leads: 118, prev: { sessions: 3_900, formStarts: 552, leads: 162 }, device: { mobile: -44, desktop: -6 } } },
@@ -183,15 +183,15 @@ const AURORA: Campaign[] = [
   { id: "aurora-pesquisa-implante", name: "Pesquisa | Implante Dentário", platform: "Google Ads", status: "Ativa", objective: "Leads", dailyBudget: 220, landing: "/implante-avaliacao", tracking: "ok",
     spend: 4_100, conversions: 124, revenue: 0, childLabel: "Grupos de anúncios",
     children: explicit("aurora-pesquisa-implante", [["Implante dentário preço", 1_900, 58, 0], ["Implante dentário zona oeste", 1_400, 44, 0], ["Prótese protocolo", 800, 22, 0]]),
-    deltas: { spend: { delta: "+8%", tone: "neutral" }, conversions: { delta: "+27%", tone: "good" }, cpl: { delta: "-15%", tone: "good" } },
+    deltas: { spend: { delta: "+8%", tone: "neutral" }, conversions: { delta: "+27%", tone: "good" }, cpl: { delta: "−15%", tone: "good" } },
     // Mais sessões com as mesmas taxas: a página aguenta mais tráfego, o limite é o orçamento.
     pageFunnel: { sessions: 2_480, formStarts: 421, leads: 124, prev: { sessions: 1_950, formStarts: 331, leads: 98 } } },
   { id: "aurora-marca", name: "Pesquisa | Marca Clínica Aurora", platform: "Google Ads", status: "Ativa", objective: "Leads", dailyBudget: 100, tracking: "ok",
     spend: 1_950, conversions: 55, revenue: 0, childLabel: "Grupos de anúncios",
     children: explicit("aurora-marca", [["Marca exata", 1_200, 36, 0], ["Marca + unidade", 750, 19, 0]]) },
-  // Nova desde 15 Set: R$ 450 em 5 dias fica abaixo do volume mínimo das regras (R$ 500 em 7 dias), então o
+  // Nova desde 15 set: R$ 450 em 5 dias fica abaixo do volume mínimo das regras (R$ 500 em 7 dias), então o
   // CPL alto do aprendizado não abre item (detection-rules.md › Convenções).
-  { id: "aurora-pmax-clareamento", name: "Performance Max | Clareamento", platform: "Google Ads", status: "Em aprendizado", statusSince: "15 Set", objective: "Leads", dailyBudget: 90, tracking: "insufficient",
+  { id: "aurora-pmax-clareamento", name: "Performance Max | Clareamento", platform: "Google Ads", status: "Em aprendizado", statusSince: "15 set", objective: "Leads", dailyBudget: 90, tracking: "insufficient",
     spend: 450, conversions: 6, revenue: 0, childLabel: "Grupos de anúncios",
     children: explicit("aurora-pmax-clareamento", [["Grupo de recursos Clareamento", 450, 6, 0]]) },
 ]
@@ -216,8 +216,8 @@ export function metricValue(t: Totals, m: MetricKey): number {
 }
 
 // ---------------------------------------------------------------- séries diárias
-export const DAYS = 19 // dados até 19 Set
-export const period = { label: "Set 01–30", dataUntil: "19 Set" }
+export const DAYS = 19 // dados até 19 set
+export const period = { label: "1–30 set", dataUntil: "19 set" }
 
 // Formato diário determinístico (dia da semana + pequena variação por campanha).
 const shape = [5.2, 5.8, 6.1, 4.9, 5.5, 7.2, 8.1, 6.4, 6.0, 6.6, 7.0, 6.2, 5.9, 7.4, 8.8, 9.1, 7.7, 7.0, 6.3]
@@ -296,7 +296,7 @@ function calibration() {
 
 export function dailySeries(selected: Campaign[]): DayPoint[] {
   const points: DayPoint[] = Array.from({ length: DAYS }, (_, i) => ({
-    day: `${String(i + 1).padStart(2, "0")} Set`, spend: 0, conversions: 0, revenue: 0, prevSpend: 0, prevConversions: 0, prevRevenue: 0,
+    day: `${i + 1} set`, spend: 0, conversions: 0, revenue: 0, prevSpend: 0, prevConversions: 0, prevRevenue: 0,
   }))
   selected.forEach((c, idx) => {
     const w = weights(shape, idx)
@@ -349,15 +349,14 @@ export function deltasFromSeries(points: DayPoint[]): Deltas | undefined {
   const c = aggregate([cur])
   const p = aggregate([prev])
   const d = (a: number, b: number) => (b ? ((a - b) / b) * 100 : 0)
-  const fmtDelta = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v)}%`
   const tone = (v: number, higherIsBetter: boolean | null): "good" | "bad" | "neutral" =>
     higherIsBetter === null || Math.abs(v) < 0.5 ? "neutral" : (v > 0) === higherIsBetter ? "good" : "bad"
   const spend = d(c.spend, p.spend), conversions = d(c.conversions, p.conversions), cpl = d(c.cpl, p.cpl), roas = d(c.roas, p.roas)
   return {
-    spend: { delta: fmtDelta(spend), tone: tone(spend, null) },
-    conversions: { delta: fmtDelta(conversions), tone: tone(conversions, true) },
-    cpl: { delta: fmtDelta(cpl), tone: tone(cpl, false) },
-    roas: { delta: fmtDelta(roas), tone: tone(roas, true) },
+    spend: { delta: fmt.delta(spend), tone: tone(spend, null) },
+    conversions: { delta: fmt.delta(conversions), tone: tone(conversions, true) },
+    cpl: { delta: fmt.delta(cpl), tone: tone(cpl, false) },
+    roas: { delta: fmt.delta(roas), tone: tone(roas, true) },
   }
 }
 

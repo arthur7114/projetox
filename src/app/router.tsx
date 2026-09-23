@@ -12,6 +12,7 @@ import { HomeScreen } from "@/features/home/home-screen"
 import { InsightDetailScreen } from "@/features/intelligence/insight-detail-screen"
 import { IntegrationsScreen } from "@/features/integrations/integrations-screen"
 import { IntelligenceScreen } from "@/features/intelligence/intelligence-screen"
+import { CertificateValidationScreen } from "@/features/learn/certificate-validation-screen"
 import { CourseDetailScreen } from "@/features/learn/course-detail-screen"
 import { LearnScreen } from "@/features/learn/learn-screen"
 import { LessonScreen } from "@/features/learn/lesson-screen"
@@ -57,4 +58,6 @@ export const router = createBrowserRouter([
       { path: "onboarding", Component: OnboardingScreen },
     ],
   },
+  // Validação do certificado (09.3 · PD-035): fora da shell, é a página que abre quem recebe o link.
+  { path: "/certificados/:codigo", Component: CertificateValidationScreen },
 ])

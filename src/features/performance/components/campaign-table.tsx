@@ -23,7 +23,6 @@ import { metricMeta, type MetricKey, type Totals } from "@/mocks/performance"
 
 const NUMERIC: MetricKey[] = ["spend", "conversions", "cpl", "roas"]
 
-
 // Tabela do Explorer: shadcn Table + TanStack (sorting · expand inline · colunas = métricas selecionadas).
 // Primeira coluna sticky: em largura estreita a tabela rola na horizontal sem perder o nome da linha.
 export function CampaignTable({
@@ -85,19 +84,17 @@ export function CampaignTable({
                   render={
                     <Link
                       to={`/intelligence/${r.attention.id}`}
-                      aria-label={`${r.attention.label} · ver insight`}
+                      aria-label={`Investigar: ${r.attention.label}`}
                       className="ml-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
                     />
                   }
                 >
                   <AlertTriangle aria-hidden className="size-3.5 text-destructive" />
                 </TooltipTrigger>
-                <TooltipContent>{r.attention.label} · ver insight</TooltipContent>
+                <TooltipContent>Investigar: {r.attention.label}</TooltipContent>
               </Tooltip>
             )}
-            {row.getIsExpanded() && r.childLabel && (
-              <span className="ml-2 shrink-0 text-[11px] text-muted-foreground uppercase tracking-wide">{r.childLabel}</span>
-            )}
+            {row.getIsExpanded() && r.childLabel && <span className="ml-2 shrink-0 text-xs text-muted-foreground">{r.childLabel}</span>}
           </div>
         )
       },

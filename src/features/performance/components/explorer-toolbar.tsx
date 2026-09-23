@@ -1,5 +1,7 @@
 import { ExplorerControl as Control, ExplorerToolbarShell } from "@/components/domain/explorer-controls"
 import { DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
+import { PresetControl } from "@/features/performance/components/preset-control"
+import { filterSummary, selectionSummary } from "@/features/performance/control-summary"
 import { DIMENSION_LABEL, PRESETS, PRESET_IDS, VIZ_LABEL, type Dimension, type ExplorerState, type PresetId, type Viz } from "@/features/performance/explorer-state"
 import { METRICS, PLATFORMS, STATUSES, metricMeta, type CampaignStatus, type MetricKey, type Platform } from "@/mocks/performance"
 
@@ -13,34 +15,33 @@ function toggle<T>(list: T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
 }
 
-// Toolbar do Explorer (PD-013 · PD-017): preset → métricas + dimensão + filtros → viz, sobre a
-// barra compartilhada com o E-commerce (`explorer-controls`).
+// Toolbar do Explorador (PD-013 · PD-017): visão → métricas + dimensão + filtros → gráfico, sobre a
+// barra compartilhada com o E-commerce (`explorer-controls`). O valor de cada gatilho é curto; a lista
+// inteira fica no menu e no contexto do Perguntar à IA.
 export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
-  const activeFilters =
-    (PLATFORMS.length - state.platforms.length) + (STATUSES.length - state.statuses.length) + (state.attentionOnly ? 1 : 0)
   const presetLabel = state.preset === "custom" ? "Personalizado" : PRESETS[state.preset].label
+  // Um item por filtro ativo (plataforma · status · achado), para o gatilho dizer "2 ativos" e não a soma de opções.
   const filterParts = [
-    ...(state.platforms.length < PLATFORMS.length ? [state.platforms.join(" · ") || "sem plataforma"] : []),
-    ...(state.statuses.length < STATUSES.length ? [state.statuses.join(" · ") || "sem status"] : []),
-    ...(state.attentionOnly ? ["com item de Intelligence"] : []),
+    ...(state.platforms.length < PLATFORMS.length ? [state.platforms.join(" e ") || "sem plataforma"] : []),
+    ...(state.statuses.length < STATUSES.length ? [state.statuses.join(" e ") || "sem status"] : []),
+    ...(state.attentionOnly ? ["com achado aberto"] : []),
   ]
-  const filterSummary = activeFilters ? filterParts.join(" · ") : "Todos"
 
   return (
     <ExplorerToolbarShell
       presetControl={
-        <Control label="Visão" value={presetLabel}>
+        <PresetControl value={presetLabel}>
           <DropdownMenuRadioGroup value={state.preset} onValueChange={(v) => onPreset(v as PresetId)}>
             {PRESET_IDS.map((id) => (
               <DropdownMenuRadioItem key={id} value={id} closeOnClick>{PRESETS[id].label}</DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
-        </Control>
+        </PresetControl>
       }
       onBackToPreset={state.preset === "custom" ? () => onPreset(state.basePreset) : undefined}
       backLabel={PRESETS[state.basePreset].label}
     >
-      <Control label="Métricas" value={state.metrics.map((m) => metricMeta[m].label).join(" · ") || "—"}>
+      <Control label="Métricas" value={selectionSummary(state.metrics.map((m) => metricMeta[m].label), METRICS.length)}>
         {METRICS.map((m) => (
           <DropdownMenuCheckboxItem
             key={m}
@@ -63,7 +64,7 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
         </DropdownMenuRadioGroup>
       </Control>
 
-      <Control label="Filtros" value={filterSummary}>
+      <Control label="Filtros" value={filterSummary(filterParts)}>
         <DropdownMenuGroup>
           <DropdownMenuLabel>Plataforma</DropdownMenuLabel>
           {PLATFORMS.map((p) => (
@@ -83,9 +84,9 @@ export function ExplorerToolbar({ state, onPreset, onChange }: Props) {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Atenção</DropdownMenuLabel>
+          <DropdownMenuLabel>Achados</DropdownMenuLabel>
           <DropdownMenuCheckboxItem checked={state.attentionOnly} onCheckedChange={(v) => onChange({ attentionOnly: Boolean(v) })}>
-            Só com item de Inteligência
+            Só com achado aberto
           </DropdownMenuCheckboxItem>
         </DropdownMenuGroup>
       </Control>

@@ -20,13 +20,16 @@ export function RelatedProducts({ campaign }: { campaign: Campaign }) {
               </li>
             ))}
           </ul>
-          <p className="text-xs text-muted-foreground">Relacionados por página de destino e UTM{campaign.landing ? ` (${campaign.landing})` : ""}. Não é atribuição.</p>
+          {/* O endereço da página saiu do cabeçalho da campanha e fica aqui, onde explica a relação. */}
+          <p className="text-xs text-muted-foreground">
+            Relacionados por página de destino{campaign.landing && <> (<span className="font-mono text-[12px]">{campaign.landing}</span>)</>} e UTM.
+          </p>
         </>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted/40 px-4 py-3" data-state="tracking-insufficient">
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-medium">Rastreamento insuficiente</span>
-            <span className="text-sm text-muted-foreground">Não foi possível relacionar esta campanha a produtos com confiança.</span>
+            <span className="text-sm text-muted-foreground">Sem UTM confiável, não dá para ligar esta campanha a produtos.</span>
           </div>
           <Button variant="outline" size="sm" onClick={() => navigate(`/agents/tracking?campaign=${campaign.id}`)}>Melhorar rastreamento</Button>
         </div>

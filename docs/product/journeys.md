@@ -86,7 +86,7 @@ Entrada direta (secundária): Marketing OS → capacidade → mesma execução.
 ```
 Campanha · Produto · Achado · Execução ──"Relatório"──→ assistente com nome, escopo, seções e a entidade de origem
 Relatórios › Novo relatório (empresa toda)                           ↓
-                                                  Visualização: Resumo · KPIs vs meta · Precisa de ação (fila real)
+                                                  Visualização: Resumo · Indicadores vs meta · Precisa de ação (fila real)
                                                                 · Próximas ações (decisões + critério + data)
  ↓
 Gerar agora (histórico) · agenda · Editar · Duplicar        envio e PDF entram com o backend

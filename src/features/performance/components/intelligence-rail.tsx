@@ -10,20 +10,24 @@ import type { ItemStatus } from "@/mocks/intelligence"
 // Resolvido e ignorado saem, como saem do grupo de ação no Início.
 const VISIBLE: ItemStatus[] = ["open", "decided", "snoozed"]
 
-// Rail de Intelligence da entidade (campanha · produto): resumo + entrada para o Insight Detail
-// (PD-004 · PD-008 · PD-016).
+// Painel de achados da entidade (campanha · produto): resumo + entrada para o detalhe do achado
+// (PD-004 · PD-008 · PD-016). Título "Achados", não o nome do grupo do menu (PD-046).
 // Lê a mesma fila de triagem do Início e dos Achados: antes lia um snapshot próprio do seed, com
 // severidade própria (CPL "alta" aqui, "média" no Início) e sem saber que a decisão já tinha sido
 // registrada (análise de usabilidade · 2026-09-22).
 // Só as camadas presentes; nunca "causa:" quando há só hipótese.
-export function IntelligenceRail({ entityTo, emptyLabel = "esta campanha", id = "entity-intelligence" }: { entityTo: string; emptyLabel?: string; id?: string }) {
+/** `emptyLabel` completa "Nenhum achado aberto …": "nesta campanha" · "neste produto". */
+export function IntelligenceRail({ entityTo, emptyLabel = "nesta campanha", id = "entity-intelligence" }: { entityTo: string; emptyLabel?: string; id?: string }) {
   const { allItems, statusOf, followUpOf } = useTriage()
   const items = allItems.filter((i) => i.entity.to === entityTo && VISIBLE.includes(statusOf(i.id)))
   const abertos = items.filter((i) => statusOf(i.id) === "open").length
+  // Contagem uma vez, na meta do painel; sem achado, nenhum número (zero não aparece).
+  const meta =
+    items.length === 0 ? undefined : abertos === items.length ? `${items.length}` : abertos === 0 ? "nenhum aberto" : `${abertos} ${abertos === 1 ? "aberto" : "abertos"} de ${items.length}`
   return (
-    <Panel title="Inteligência" titleId={id} meta={<span className="tabular-nums">{abertos === items.length ? items.length : `${abertos} ${abertos === 1 ? "aberto" : "abertos"} de ${items.length}`}</span>} className="h-full">
+    <Panel title="Achados" titleId={id} meta={meta && <span className="tabular-nums">{meta}</span>} className="h-full">
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nenhum item ativo para {emptyLabel}.</p>
+        <p className="text-sm text-muted-foreground">Nenhum achado aberto {emptyLabel}.</p>
       ) : (
         <ol className="flex flex-col divide-y divide-border/70">
           {items.map((it) => {
@@ -36,10 +40,15 @@ export function IntelligenceRail({ entityTo, emptyLabel = "esta campanha", id = 
                     <SeverityMark severity={it.severity} className="mt-0.5 shrink-0" />
                     <div className="flex min-w-0 flex-1 flex-col">
                       <span className="text-sm font-semibold tracking-tight">{it.title}</span>
+                      {/* Decidido e adiado dizem o próximo passo no lugar da idade do achado. */}
                       <span className="text-xs text-muted-foreground">
-                        {it.since}
-                        {status === "decided" && <span className="font-medium text-brand-cobalt"> · decidido{followUp ? ` · verificar em ${followUp}` : ""}</span>}
-                        {status === "snoozed" && " · adiado 7d"}
+                        {status === "decided" ? (
+                          <span className="font-medium text-brand-cobalt">{followUp ? `Verificar em ${followUp}` : "Decidido"}</span>
+                        ) : status === "snoozed" ? (
+                          "Adiado por 7 dias"
+                        ) : (
+                          it.since
+                        )}
                       </span>
                     </div>
                   </div>

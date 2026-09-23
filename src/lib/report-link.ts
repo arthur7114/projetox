@@ -4,10 +4,10 @@
  * escopo e seções pré-preenchidos pela entidade de origem.
  */
 export type ReportOrigin = {
-  /** Nome sugerido ("Prospecção | Coleção Primavera · Set 01–30"). */
+  /** Nome sugerido ("Prospecção | Coleção Primavera · 1–30 set"). */
   name: string
   /** Escopo do relatório; precisa ser um dos escopos de Relatórios. */
-  scope: "Empresa · Set 01–30 vs anterior" | "Mídia · mensal" | "E-commerce · semanal"
+  scope: "Empresa · 1–30 set vs anterior" | "Mídia · mensal" | "E-commerce · semanal"
   /** Seções que fazem sentido para a origem. */
   sections: string[]
   /** Campanha ou produto de origem: o corpo do relatório fala só dela (análise de usabilidade · 2026-09-22). */

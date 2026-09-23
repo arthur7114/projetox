@@ -34,7 +34,7 @@ export function sourcesFromItem(label: string): SourceId[] {
   return sourcesFromLabel(label)
 }
 
-/** Rótulo de fonte das metas ("Meta · Google" · "GA4 · Shopify" · "Nuvemshop") → ids. */
+/** Rótulo de fonte das metas ("Meta Ads · Google Ads" · "GA4 · Shopify" · "Nuvemshop") → ids. */
 export function sourcesFromLabel(label: string): SourceId[] {
   const l = label.toLowerCase()
   const out: SourceId[] = []

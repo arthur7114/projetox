@@ -1,4 +1,4 @@
-import { Plug, Sparkles, Star } from "lucide-react"
+import { Plug } from "lucide-react"
 import { createElement } from "react"
 import { Area, AreaChart, ReferenceLine, XAxis, YAxis } from "recharts"
 import { Link } from "react-router"
@@ -11,7 +11,6 @@ import { PeriodGap } from "@/components/domain/period-gap"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { Panel } from "@/components/domain/panel"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
@@ -23,7 +22,7 @@ import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStat
 import { fmt } from "@/lib/format"
 import { KPI_SOURCES, connectHref, connectLabel, gapDetail, gapTitle, missingSources, sourcesFromItem } from "@/lib/sources"
 import { cn } from "@/lib/utils"
-import { activeCompany } from "@/mocks/companies"
+import { SEVERITY_LABEL } from "@/mocks/intelligence"
 import { PERIOD_ELAPSED } from "@/mocks/misc"
 import { period, type Kpi } from "@/mocks/seed"
 
@@ -36,6 +35,9 @@ const fmtSerie = (series: HomeData["view"]["hero"]["series"], v: number) => (ser
 
 /** Onde definir a meta que falta: Metas abre o diálogo já com a métrica quando ela existe lá. */
 const definirMeta = (label: string) => `/goals?nova=1&metrica=${encodeURIComponent(label)}`
+/** Nome da tela que o cartão abre, para o nome acessível do link ("Receita R$ 180.000: abrir E-commerce"). */
+const DESTINO: Record<string, string> = { "/commerce": "E-commerce", "/performance": "Desempenho" }
+const abrir = (to: string) => `abrir ${DESTINO[to] ?? "a tela de origem"}`
 // Link real dentro de um cartão que é link: o principal se estende por `after:` sobre o cartão e o
 // secundário fica acima em `relative z-10` — nunca <a> dentro de <a>.
 const STRETCH = "after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-offset-2 focus-visible:after:ring-offset-muted"
@@ -77,7 +79,7 @@ function MetricCard({ k }: { k: Kpi }) {
     <div className="group relative h-full">
       <Card size="sm" className="h-full transition-shadow group-hover:shadow-md">
         <CardContent className="@container flex h-full flex-col gap-3">
-          <Link to={k.to} className={cn("text-sm text-muted-foreground", STRETCH)} aria-label={`${k.label} ${k.value}: abrir a visão de origem`}>
+          <Link to={k.to} className={cn("text-sm text-muted-foreground", STRETCH)} aria-label={`${k.label} ${k.value}: ${abrir(k.to)}`}>
             {k.label}
           </Link>
           <div className="flex items-end justify-between gap-4">
@@ -97,10 +99,9 @@ function MetricCard({ k }: { k: Kpi }) {
                   </span>
                 </span>
               ) : (
-                <span className="text-xs text-muted-foreground">
-                  sem meta ·{" "}
+                <span className="text-xs">
                   <Link to={definirMeta(k.label)} className="relative z-10 font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-                    definir
+                    Definir meta
                   </Link>
                 </span>
               )}
@@ -110,7 +111,7 @@ function MetricCard({ k }: { k: Kpi }) {
                 progress={progresso}
                 status={status}
                 className="@max-xs:size-12"
-                label={`${k.label}: ${rotulo}, ${distancia} em relação à ${k.goal?.label ?? `meta ${fmt.int(g.target)}`}`}
+                label={`${k.label}: ${rotulo}, ${distancia} em relação ${g.metric === "Orçamento" ? "ao" : "à"} ${k.goal?.label ?? `meta ${fmt.int(g.target)}`}`}
               />
             )}
           </div>
@@ -153,7 +154,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
   const statusHero = gHero && gHero.current !== null ? goalStatus(gHero.current, effectiveTarget(gHero.target, gHero.cumulative, PERIOD_ELAPSED), gHero.higherIsBetter) : null
   const rotuloHero = statusHero && gHero ? goalStatusLabel(statusHero, gHero.higherIsBetter, gHero.cumulative) : null
   const descChart = goal
-    ? `${view.hero.title}: ${fmtSerie(view.hero.series, acumulado)} acumulado até ${d.dataUntil}, ${atingido}% da meta de ${fmtSerie(view.hero.series, goal)} no dia ${dia} de 30, ${rotuloHero}.`
+    ? `${view.hero.title}: ${fmtSerie(view.hero.series, acumulado)} acumulado até ${d.dataUntil}, ${atingido}% ${custo ? "do orçamento" : "da meta"} de ${fmtSerie(view.hero.series, goal)} no dia ${dia} de 30, ${rotuloHero}.`
     : `${view.hero.title}: ${fmtSerie(view.hero.series, acumulado)} acumulado até ${d.dataUntil}, dia ${dia} de 30, sem meta definida.`
 
   return (
@@ -203,7 +204,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                   <span className="font-heading text-2xl leading-tight font-semibold tracking-tight">{gapTitle(heroFaltam)}</span>
                   <span className="max-w-[36ch] text-sm text-white/70">
                     {heroFaltam.every((c) => c.status === "Sincronizando")
-                      ? `Importando o histórico da conta: ${view.hero.title.toLowerCase()} e a meta voltam quando a sincronização terminar.`
+                      ? `Importando o histórico da conta. ${view.hero.title} e a meta aparecem ao fim da sincronização.`
                       : `Os dados param em ${d.dataUntil}. Reconecte para voltar a acompanhar ${view.hero.title.toLowerCase()} e a meta.`}
                   </span>
                 </div>
@@ -218,7 +219,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
             <Card className="h-full bg-brand-navy text-white ring-0 transition-shadow group-hover:shadow-md [--card-spacing:--spacing(6)]">
               <CardContent className="flex h-full flex-col gap-5">
                 <div className="flex items-start justify-between gap-3">
-                  <Link to={hero.to} className={cn("flex items-center gap-2 text-sm font-medium text-white/70", STRETCH, "focus-visible:after:ring-white")} aria-label={`${view.hero.title} ${hero.value}: abrir a visão de origem`}>
+                  <Link to={hero.to} className={cn("flex items-center gap-2 text-sm font-medium text-white/70", STRETCH, "focus-visible:after:ring-white")} aria-label={`${view.hero.title} ${hero.value}: ${abrir(hero.to)}`}>
                     <span className="inline-flex size-8 items-center justify-center rounded-xl bg-white/10 text-white">
                       {createElement(view.hero.icon, { "aria-hidden": true, className: "size-4" })}
                     </span>
@@ -253,13 +254,14 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                     {goal ? (
                       <span>
                         {/* Em custo, "93% atingido" lia como conquista ao lado de "acima do ritmo" em vermelho. */}
-                        {custo ? "orçamento" : "meta"} {fmtSerie(view.hero.series, goal)} · <span className="text-white tabular-nums">{atingido}% {custo ? "do orçamento usado" : "atingido"}</span> · dia {dia} de 30
+                        <span className="text-white tabular-nums">{atingido}%</span> {custo ? "do orçamento" : "da meta"} de {fmtSerie(view.hero.series, goal)} · <span className="whitespace-nowrap">dia {dia} de 30</span>
                       </span>
                     ) : (
+                      // O acumulado já é o número grande do cartão: a linha fica com o dia e a ação.
                       <span>
-                        {fmtSerie(view.hero.series, acumulado)} acumulado · dia {dia} de 30 · sem meta ·{" "}
+                        Dia {dia} de 30 ·{" "}
                         <Link to={definirMeta(hero.label)} className="relative z-10 font-medium text-white underline underline-offset-4 hover:text-white/80 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none">
-                          definir
+                          Definir meta
                         </Link>
                       </span>
                     )}
@@ -298,16 +300,15 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
           </div>
         </div>
 
-        {/* Trabalho: ação + oportunidades à esquerda, o que a IA leu à direita. */}
+        {/* Trabalho: ação + oportunidades à esquerda, o que a IA leu à direita. A contagem é a mesma nos
+            três blocos: "· N" no título, e bloco sem item não mostra zero. */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="flex flex-col gap-4 lg:col-span-7">
             <Card>
               <CardHeader className="border-b">
-                <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                <CardTitle className="text-base font-semibold">
                   Precisa de ação
-                  <Badge className="border-0 bg-destructive text-white tabular-nums">
-                    {d.attention.total}
-                  </Badge>
+                  {d.attention.total > 0 && <span className="tabular-nums"> · {d.attention.total}</span>}
                 </CardTitle>
                 <CardAction>
                   <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/intelligence" />}>
@@ -316,33 +317,41 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                 </CardAction>
               </CardHeader>
               <CardContent className="@container">
+                {d.attention.items.length === 0 && <p className="text-sm text-muted-foreground">Tudo dentro do esperado.</p>}
                 <ul className="-mx-2 flex flex-col divide-y divide-border/70">
-                  {d.attention.items.map((i) => (
-                    <li key={i.id}>
-                      <Link
-                        to={i.to}
-                        className="group grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-2 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-                      >
-                        <SeverityMark severity={i.severity} className="h-5" />
-                        <span className="flex min-w-0 flex-col gap-0.5">
-                          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="text-sm font-semibold tracking-tight">{i.title}</span>
-                            <span className={cn("text-[11px] font-medium tracking-wide uppercase", i.severity === "high" ? "text-destructive" : i.severity === "medium" ? "text-amber-700" : "text-muted-foreground")}>
-                              {i.severity === "high" ? "alta" : i.severity === "medium" ? "média" : "info"}
+                  {d.attention.items.map((i) => {
+                    const fora = missingSources(connections, sourcesFromItem(i.source))
+                    return (
+                      <li key={i.id}>
+                        <Link
+                          to={i.to}
+                          className="group grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-2 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                        >
+                          <SeverityMark severity={i.severity} className="h-5" />
+                          <span className="flex min-w-0 flex-col gap-0.5">
+                            <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                              <span className="text-sm font-semibold tracking-tight">{i.title}</span>
+                              {/* A marca já dá o nome acessível ("severidade alta"): o texto é só para quem vê. */}
+                              <span aria-hidden className={cn("text-xs", i.severity === "high" ? "text-destructive" : i.severity === "medium" ? "text-amber-700" : "text-muted-foreground")}>
+                                {SEVERITY_LABEL[i.severity]}
+                              </span>
                             </span>
+                            {/* Fonte e idade ficam no achado: aqui, onde e o dado que abriu a fila. */}
+                            <span className="truncate text-xs text-muted-foreground">
+                              {i.entity} · {i.evidence}
+                            </span>
+                            {/* Fonte fora do ar (PD-030): o achado não é de hoje. */}
+                            {fora.length > 0 && (
+                              <span className="text-xs text-destructive">
+                                {gapTitle(fora)}, sem dado novo desde {d.dataUntil}
+                              </span>
+                            )}
                           </span>
-                          <span className="truncate text-xs text-muted-foreground">
-                            {i.entity} · {i.source} · há {i.since} · {i.evidence}
-                          </span>
-                          {/* Fonte fora do ar (PD-030): o achado não é de hoje. */}
-                          {missingSources(connections, sourcesFromItem(i.source)).length > 0 && (
-                            <span className="text-xs text-destructive">{gapTitle(missingSources(connections, sourcesFromItem(i.source)))} · sem dado novo desde {d.dataUntil}</span>
-                          )}
-                        </span>
-                        <span className="text-xs font-medium text-primary group-hover:underline">Investigar</span>
-                      </Link>
-                    </li>
-                  ))}
+                          <span className="text-xs font-medium text-primary group-hover:underline">Investigar</span>
+                        </Link>
+                      </li>
+                    )
+                  })}
                 </ul>
               </CardContent>
             </Card>
@@ -356,9 +365,11 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                       <Link to={i.to} className="group flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-xl px-2 py-2.5 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
                         <span className="flex min-w-0 flex-col gap-0.5">
                           <span className="text-sm font-semibold tracking-tight">{i.title}</span>
-                          <span className="text-xs text-muted-foreground">{i.entity} · {i.criterion ?? "decisão registrada"}</span>
+                          <span className="text-xs text-muted-foreground">{i.entity}</span>
+                          {/* O critério já traz "· hoje R$ 58": numa linha própria, a entidade não vira o terceiro "·". */}
+                          <span className="text-xs text-muted-foreground">{i.criterion ?? "Decisão registrada"}</span>
                         </span>
-                        <span className="text-xs font-medium text-primary group-hover:underline">{i.followUp ? `verificar em ${i.followUp}` : "verificar"}</span>
+                        <span className="text-xs font-medium text-primary group-hover:underline">{i.followUp ? `Verificar em ${i.followUp}` : "Verificar"}</span>
                       </Link>
                     </li>
                   ))}
@@ -366,50 +377,37 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
               </Panel>
             )}
 
-            <Panel flat title={`Oportunidades · ${d.opportunities.length}`} titleId="oport" contentClassName="@container">
-                {/* Sem oportunidade aberta o bloco diz isso, em vez de um título sem nada embaixo. Na empresa sem
-                    loja as regras de oportunidade (ROAS ≥ meta · produto) não se aplicam (PD-040). */}
-                {d.opportunities.length === 0 && (
-                  <p className="text-sm text-muted-foreground">
-                    Nenhuma oportunidade aberta agora.
-                    {!activeCompany.hasStore && " As regras de oportunidade pedem receita ou loja; o que vale saber está em Achados › Para saber."}
-                  </p>
-                )}
+            {/* Sem oportunidade aberta o bloco some (PD-040 · PD-046): na empresa sem loja as regras de
+                oportunidade (ROAS ≥ meta · produto) não se aplicam, e um título com zero não diz nada. */}
+            {d.opportunities.length > 0 && (
+              <Panel flat title={`Oportunidades · ${d.opportunities.length}`} titleId="oport" contentClassName="@container">
                 <ul className="-mx-2 grid grid-cols-1 gap-1 @xl:grid-cols-2">
                   {d.opportunities.map((o) => (
                     <li key={o.id}>
-                      <Link to={o.to} className="group flex h-full items-start gap-3 rounded-xl px-2 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
-                        <Star aria-hidden className="mt-1 size-4 shrink-0 text-muted-foreground" />
-                        <span className="flex min-w-0 flex-col gap-0.5">
-                          <span className="text-sm font-semibold tracking-tight">{o.title}</span>
-                          <span className="text-xs text-muted-foreground">{o.evidence}</span>
-                          <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary group-hover:underline">
-                            {o.actionLabel}
-                          </span>
-                        </span>
+                      <Link to={o.to} className="group flex h-full flex-col gap-0.5 rounded-xl px-2 py-3 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                        <span className="text-sm font-semibold tracking-tight">{o.title}</span>
+                        <span className="text-xs text-muted-foreground">{o.evidence}</span>
+                        <span className="mt-1 text-xs font-medium text-primary group-hover:underline">{o.actionLabel}</span>
                       </Link>
                     </li>
                   ))}
                 </ul>
-            </Panel>
+              </Panel>
+            )}
           </div>
 
           <Card className="lg:col-span-5">
             <CardHeader className="border-b">
-              <CardTitle className="flex items-center gap-2 text-base font-semibold">
-                O que mudou
-                <Badge variant="secondary" className="gap-1">
-                  <Sparkles aria-hidden />
-                  IA
-                </Badge>
-              </CardTitle>
+              <CardTitle className="text-base font-semibold">O que mudou</CardTitle>
+              {/* Uma atribuição só (PD-046): interpretação e hipótese já dizem o que é leitura. */}
+              <CardAction className="self-center text-xs text-muted-foreground">leitura por IA</CardAction>
             </CardHeader>
             <CardContent>
               {/* Com uma fonte fora do ar, a leitura da IA é sobre dado velho: dizer isso uma vez no
                   topo do bloco vale mais que repetir em cada linha (PD-030). */}
               {foraDoAr.length > 0 && (
                 <p className="pb-2 text-xs text-destructive">
-                  Leitura feita com dados até {d.dataUntil}: {gapTitle(foraDoAr)}.
+                  {gapTitle(foraDoAr)}. Dados até {d.dataUntil}.
                 </p>
               )}
               <ol className="flex flex-col divide-y divide-border/70">

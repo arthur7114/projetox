@@ -762,7 +762,7 @@ Seletor no cabeçalho do Início com quatro visões: **E-commerce** (padrão) ·
 ```
 E-commerce   Receita (+pedidos)          ROAS · CPL · Taxa de conversão · Investimento
 Marketing    Investimento (+ROAS)        ROAS · CPL · CTR · CPM
-Vendas       Pedidos (+ticket médio)     Receita · Novos clientes · Taxa de conversão · ROAS
+Vendas       Pedidos (+ticket médio)     Receita · % de clientes novos · Taxa de conversão · ROAS
 Demanda      Leads (+CPL)                CPL · Sessões · Taxa de conversão · Investimento
 ```
 > 2026-09-22 — na empresa sem loja, E-commerce e Vendas somem, Marketing troca o ROAS por leads e a visão padrão é a da empresa (Geração de demanda na Clínica Aurora · PD-040). A visão lembrada segue sendo da pessoa (PD-042).
@@ -920,6 +920,7 @@ screen-contracts.md (09/10, 09.1, 09.2, inventário) · information-architecture
 Revisão 2026-09-22 (decisão do usuário, A · B): **trilhas não voltam** — o agrupamento é só por categoria (A). **O player toca um vídeo de verdade** (B) no lugar do relógio simulado: um vídeo de exemplo da marca (18 min, slides, sem áudio, `public/media/aula-exemplo.webm|mp4`, ~0,7–0,9 MB) serve a todas as aulas do mock e cada aula termina na própria duração, para o relógio bater com a lista. Vídeo por aula entra com o conteúdo real. Impacto: screen-contracts.md (09.2) · DESIGN.md (Lesson Player) · lesson-player.tsx · mocks/learn.ts (`SAMPLE_VIDEO`).
 
 > 2026-09-23 (PD-046 · PRD) — cartão sem capa falsa (o bloco Cloud com rótulo e ícone saía em 11 cartões) e barra de progresso só em formação começada; o "progresso por categoria" passa para as abas de categoria em vez de um cartão que repetia abas e subtítulo; sem rótulo em caixa alta acima de título (destaque, formação, player, certificado). **Professor único: William Brito** (PRD vigente § 5.2 · § 12 — "as capacitações serão conduzidas exclusivamente por William Brito"): o seed tinha cinco instrutores, um deles homônimo da dona da Clínica Aurora. O certificado sai no nome da pessoa logada (Aprender é da pessoa, PD-042), não do primeiro usuário da empresa ativa.
+> 2026-09-23 (PD-045 · PD-046) — o vídeo de exemplo é refeito com a marca The Growth: o antigo mostrava o logotipo Growth Co., o navy antigo, rótulos em caixa alta acima dos títulos e a linha "vídeo de demonstração do protótipo". Mesmos oito slides e tempos (18 min, sem áudio), webm 0,6 MB · mp4 1,1 MB.
 
 ---
 
@@ -939,6 +940,7 @@ restaurar Configurações › Espaço de trabalho › "Restaurar dados de exempl
 ```
 A versão do prefixo muda quando o formato do seed mudar, para um estado antigo não ler um seed novo pela metade. Preferência de interface que já era guardada (visão do Início) fica fora do restaurar.
 > 2026-09-22 — o estado passa a ser guardado por empresa (`growthco:v1:<empresa>:…`); Aprender e preferências de notificação são da pessoa. Restaurar apaga as duas empresas e volta à Norte (PD-042).
+> 2026-09-23 (PD-046) — o prefixo passa a `growthco:v2:`: os textos do seed mudaram por inteiro e as datas viraram "19 set"; o estado v1 misturaria rótulos antigos ("PDF · e-mail", "Norte Meta · 1123", "Set 01–30") com os novos e é apagado na carga. Quem testava volta ao exemplo.
 
 Why:
 Q25 A (decisão do usuário, 2026-09-22). Recarregar a página apagava decisões, metas, relatórios, rotinas e conversas sem aviso: numa sessão de validação, um F5 desfazia o teste (usability-review U15). O restaurar existe para a próxima pessoa começar do exemplo limpo.
@@ -1023,6 +1025,7 @@ Q5 A (decisão do usuário, 2026-09-22): aceitar a proposta como ponto de partid
 Impacts:
 open-questions.md (Q5 fechada) · information-architecture.md (Agentes) · screen-contracts.md (06 Decision log) · v1-scope.md (sai de UNCERTAIN) · PRODUCT.md (não decidido) · mocks/agents.ts (textos em pt-BR, Plano de mídia aparece em achados) · agents-screen.tsx · journeys.md (no change)
 
+> 2026-09-23 (PD-046) — no Marketing OS, o problema que cada agente resolve aparece sob o nome, sem o molde "Resolve:"; a lista se chama "Agentes" (não "Capacidades"), sem o ícone repetido em cobalto.
 ---
 
 ## PD-040 — Segunda empresa no protótipo: a Clínica Aurora vive de lead e não tem loja

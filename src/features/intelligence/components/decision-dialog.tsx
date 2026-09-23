@@ -20,8 +20,9 @@ function Body({ item, followUp, onCancel, onConfirm }: { item: IntelligenceItem;
     <>
       <DialogHeader>
         <DialogTitle>Registrar decisão</DialogTitle>
+        {/* A mesma frase da prévia do ajuste: uma garantia, onde ela decide algo. */}
         <DialogDescription>
-          Nada é enviado ao <strong className="font-medium text-foreground">{platformOf(item.source)}</strong>. A decisão fica no histórico e o achado passa a ser acompanhado até a verificação.
+          Registrar guarda a decisão no histórico do achado. Nada muda em <strong className="font-medium text-foreground">{platformOf(item.source)}</strong>.
         </DialogDescription>
       </DialogHeader>
       <form
@@ -51,20 +52,18 @@ function Body({ item, followUp, onCancel, onConfirm }: { item: IntelligenceItem;
           />
           {erro && !text.trim() ? (
             <span id="decisao-erro" className="text-xs text-destructive">
-              Escreva o que foi decidido: é o que o histórico e o relatório vão mostrar.
+              Escreva o que foi decidido.
             </span>
           ) : (
             <span id="decisao-dica" className="text-xs text-muted-foreground">
-              Começa com a recomendação da IA; ajuste para o que você de fato vai fazer.
+              Preenchido com a recomendação. Ajuste para o que você vai fazer.
             </span>
           )}
         </div>
         <div className="flex flex-col gap-1 rounded-lg bg-muted/60 px-3 py-2.5">
           <span className="text-xs font-medium text-muted-foreground">Verificação em {followUp}</span>
           <span className="font-medium tabular-nums">{verificationOf(item)}</span>
-          <span className="text-xs text-muted-foreground">
-            Na data, a regra {item.detection.ruleId} relê a janela: dentro do limite, o achado se resolve; fora, volta para Precisa de ação.
-          </span>
+          <span className="text-xs text-muted-foreground">Dentro do limite, o achado se resolve. Fora dele, volta para Precisa de ação.</span>
         </div>
       </form>
       <DialogFooter>

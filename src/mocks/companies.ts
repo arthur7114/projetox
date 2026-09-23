@@ -27,7 +27,7 @@ export const COMPANIES: Company[] = [
 ]
 
 /** Chave da empresa ativa. Tem o prefixo do protótipo, então "Restaurar dados de exemplo" volta à Norte. */
-export const COMPANY_KEY = "growthco:v1:empresa"
+export const COMPANY_KEY = "growthco:v2:empresa"
 
 function stored(): CompanyId {
   try {

@@ -64,7 +64,9 @@ export function ExplorerChart({
   const g = goalFor(goals, KPI_OF[metric])
   const goal = g && !g.cumulative ? g.target : undefined
   const last = rows[rows.length - 1]
-  const title = `${metricMeta[metric].label} por dia · atual × anterior${goal !== undefined ? ` × ${goalLabel}` : ""}`
+  // Nome do gráfico em frase: "CPL por dia: atual, período anterior e meta" (só as séries que aparecem).
+  const series = ["atual", ...(comparando ? ["período anterior"] : []), ...(goal !== undefined ? [goalLabel] : [])]
+  const title = `${metricMeta[metric].label} por dia: ${series.length > 1 ? `${series.slice(0, -1).join(", ")} e ${series[series.length - 1]}` : series[0]}`
   const desc = last
     ? `${metricMeta[metric].label} em ${last.day}: ${formatMetric(metric, last.current)} (atual)${comparando ? ` vs ${formatMetric(metric, last.previous)} (período anterior)` : ""}${goal !== undefined ? `; ${goalLabel} ${formatMetric(metric, goal)}` : ""}.`
     : "Sem dados para o período."
@@ -85,7 +87,7 @@ export function ExplorerChart({
   return (
     <Card role="region" aria-labelledby="explorer-chart" className={cn("min-w-0 gap-3", className)}>
       <CardContent className="flex h-full flex-col gap-3">
-      <h2 id="explorer-chart" className="sr-only">Gráfico · {title}</h2>
+      <h2 id="explorer-chart" className="sr-only">Gráfico de {title}</h2>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
         <div className="flex items-center gap-1" role="group" aria-label="Métrica do gráfico">
           {metrics.map((m) => (

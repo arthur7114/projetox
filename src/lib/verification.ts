@@ -3,7 +3,7 @@ import type { IntelligenceItem } from "@/mocks/intelligence"
 /**
  * Critério de verificação de uma decisão (PD-031 · análise de usabilidade 2026-09-22).
  *
- * "Verificar em 26 Set" sem dizer **o quê** deixava o acompanhamento sem fim: ninguém sabia o que
+ * "Verificar em 26 set" sem dizer **o quê** deixava o acompanhamento sem fim: ninguém sabia o que
  * contaria como sucesso. O critério sai da própria regra que abriu o achado — a métrica, a janela e o
  * limite — porque é ela que vai reler o dado na data: dentro do limite, o achado se resolve; fora,
  * volta para "Precisa de ação" (`detection-rules.md` › Ciclo).

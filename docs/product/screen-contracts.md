@@ -43,7 +43,7 @@ Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 
 Purpose: em < 30 s: como estou vs metas, o que precisa de atenção, o que mudou, onde há oportunidade.
 Entry: login · logo · nav.
-Context: company · período · comparação. Ask AI abre com "visão geral da company" + KPIs vs meta + itens em atenção.
+Context: company · período · comparação. Ask AI abre com "visão geral da company" + Indicadores vs meta + itens em atenção.
 User sees: 1 **Receita do e-commerce** em cartão de destaque (navy): valor, Δ, pedidos, área acumulada do mês com linha de meta, % atingido e dia do período · 2 quatro **cartões de meta** (ROAS · CPL · Taxa de conversão · Investimento): ícone, valor, Δ, pílula de status e anel de progresso · 3 **Precisa de ação** (top 3 de Inteligência, do mais grave ao menos grave, pílula de severidade) · 4 **Oportunidades** (top 2) · 5 **O que mudou** (IA, padrão de evidência). Tudo em cartões brancos sobre canvas Cloud.
 Primary actions: item → Insight Detail · KPI → Commerce / Performance · Ask AI.
 Secondary actions: company · período · comparação · trend Growth / Commerce · "ver todos" → Intelligence · KPI sem meta → Goals.
@@ -94,6 +94,7 @@ canvas Cloud · cartões brancos (sombra + hairline) · 7/12 | 5/12
 - 2026-09-22 — **Visões por empresa (PD-040)**: sem loja, E-commerce e Vendas saem das abas (não ficam desabilitadas: a clínica não tem o que ligar ali pelo Início), Marketing troca o ROAS por leads e a visão padrão é a da empresa (Geração de demanda na Clínica Aurora); `?visao=ecommerce` numa empresa sem loja cai na padrão. **Oportunidades vazio diz isso** ("Nenhuma oportunidade aberta agora") em vez de um título sem nada embaixo; sem loja, explica que as regras de oportunidade pedem receita ou loja.
 - 2026-09-23 — **Conectar de verdade (PD-043)**: cartão e hero com lacuna dizem o estado da fonte ("Meta Ads desconectada" · "… com autorização expirada" · "… em primeira sincronização") e o link abre o conectar daquela fonte (`/integrations?conectar=meta`). Em primeira sincronização não há o que conectar: "Importando o histórico da conta: os números chegam quando a sincronização terminar" + "Ver Integrações". A frase executiva e "O que mudou" usam o mesmo rótulo.
 - 2026-09-23 — **Achados fora do menu (PD-044)**: "Ver todos" de Precisa de ação é a porta dos Achados, que acendem Início no menu.
+- 2026-09-23 — Limpeza de slop (PD-046) e cruzamento com o PRD: "O que mudou" com evidência em prefixo ("dado: …", PD-016) e a atribuição quieta "leitura por IA" no lugar do selo "IA"; contagem igual nos três blocos ("Precisa de ação · 4" · "Em acompanhamento · 1" · "Oportunidades · 2"; sai a pílula vermelha; bloco vazio sem número); **Oportunidades some quando não há nenhuma** (sai o parágrafo sobre as regras, PD-040) e sai a estrela de cada linha; severidade em caixa de frase; linha do item "{entidade} · {evidência}"; em acompanhamento, "Verificar em 26 set" e o critério em linha própria; destaque "90% da meta de R$ 200.000 · dia 19 de 30" (custo: "93% do orçamento de R$ 45.000"); sem meta, "Definir meta"; fonte fora do ar "Shopify desconectada, sem dado novo desde 19 set. 4 achados precisam de ação."; resumo "N achados precisam de ação. Mais grave: …". "vs mesmo período do ano anterior" (sem dado) esconde o Δ e mostra a `PeriodGap comparison` (PD-033). **Sem mudança** no anel dos cartões, no ícone do destaque e na ordem no celular (versão "H"): vai como Q34.
 ---
 
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
@@ -151,6 +152,7 @@ Decision log
 - 2026-09-22 — Critique 2ª rodada. **A comparação do header vale aqui (PD-033)**: "sem comparação" esconde os 4 Δ da faixa, a série anterior, a legenda, a linha do tooltip, o rodapé de fonte e a menção na descrição acessível. Faixa de KPI ganha "sem meta · definir" com a métrica pré-selecionada.
 - 2026-09-22 — **Empresa sem receita (PD-040)**: o ROAS sai das métricas, da tabela, do gráfico e da visão Eficiência (que fica só CPL) — 0,0x seria um número falso. Na clínica a conversão se chama Leads. Totais, série e Δ vêm do seed da empresa ativa.
 - 2026-09-23 — **Desempenho sai do menu e vira o dashboard de Marketing (PD-044)**: Entry passa a ser Inteligência › Dashboards (Marketing → Visão geral · Geração de demanda → Aquisição, `?visao=<preset>`), KPIs do Início, achados e paleta. "Dashboards" no topo leva de volta; no menu, Dashboards fica aceso. A faixa `SourceGap` ganha o estado de primeira sincronização (PD-043): "Os dados abaixo são da conta anterior e param em 19 Set; os da conta nova chegam quando a sincronização terminar".
+- 2026-09-23 — Limpeza de slop (PD-046) e fonte única de meta: breadcrumb "Dashboards › Desempenho"; subtítulo "Meta Ads e Google Ads · dados até 19 set"; sai o rodapé "vs período anterior · fonte"; vazio sem tracejado; controle de visão sem rótulo ("Visão geral ▾", corrige "Visão Visão geral"); Métricas "Todas" / "3 de 4" e Filtros "Todos" / "2 ativos"; grupo **Achados › "Só com achado aberto"** (lê a triagem; era "com item de Intelligence"); "Campanhas" no lugar de "Campaigns"; alerta "Investigar: {alerta}"; "Ativa" em texto quieto (pílula só na exceção); aba Campanhas com "em breve" à vista. **Metas da faixa e do gráfico lidas de Metas** (`lib/kpi-goal`): conta inteira → metas da empresa (Investimento passa a mostrar o orçamento por ritmo; antes "sem meta" com R$ 45.000 definidos); uma plataforma → as metas dela; outro recorte → nota "As metas valem para a conta inteira, não para este recorte."; `PeriodGap comparison`. No celular, a tabela vira duas linhas por campanha (nome e estado · métricas corridas).
 ---
 
 ## SCREEN 02.3 Campaign Detail · PD-003 · PD-015 · PD-016
@@ -209,6 +211,7 @@ Decision log
 - 2026-09-22 — Critique geral. "Relatório" passa contexto (`reportLink`): o wizard abre com nome "<campanha> · Set 01–30", escopo Mídia e as seções da origem — antes caía na lista vazia. O "⋯" com dois itens desabilitados sai: vira uma linha dizendo que ajustar orçamento e pausar chegam com as ações conectadas.
 - 2026-09-22 — Análise de usabilidade (U7 · U13). **Rail de Inteligência lê a fila de triagem**: a severidade é a do achado (o rail dizia "alta" para o CPL que o Início e os Achados chamam de "média") e decidido/adiado aparecem como tal ("decidido · verificar em 26 Set"); resolvido e ignorado saem. O `insights` próprio do seed de Desempenho foi removido. **"Relatório" leva a campanha**: o relatório criado fala só dela (KPIs, conjuntos/grupos, fila, próximas ações). Perguntar à IA recebe a campanha como entidade (contrato 05).
 - 2026-09-22 — **Página de destino no lugar de Produtos relacionados (PD-040)**: na empresa sem loja o painel mostra o funil da página no GA4 (sessões → formulário iniciado → lead enviado), etapa sobre a anterior e contra o período anterior, destaque a partir de −20% e o envio por dispositivo quando há. Sem funil: rastreamento insuficiente → "Melhorar rastreamento"; campanha de marca → a página inicial não é desta campanha. "Analisar a página" abre o agente com a campanha. O menu Agente ganha Texto (parte da oferta da campanha); níveis sem coluna de ROAS.
+- 2026-09-23 — Limpeza de slop (PD-046): subtítulo "Meta Ads · Orçamento R$ 500/dia"; selo ao lado do h1 só em Pausada ou Em aprendizado, com "desde 12 set"; `PeriodGap comparison`; painel lateral **"Achados"** (era "Inteligência") com evidência em prefixo, "Nenhum achado aberto nesta campanha.", "Verificar em 26 set" / "Adiado por 7 dias", sem zero na contagem; níveis sem o selo "ad" e sem "expandir para ver os anúncios", coluna CTR só com nível aberto; faixa de KPIs sem "Definir meta" em cada cartão quando a nota já diz "Sem metas próprias desta campanha" (bug do `hideEmptyGoal`); sai "Ajustar orçamento e pausar chegam com as ações conectadas" (o ajuste existe a partir do achado, PD-034); Página de destino e Produtos relacionados sem "Não é atribuição" ("Relacionados por página de destino (/…) e UTM."; funil "Taxa sobre a etapa anterior · maior queda: …"); id inválido "Esta campanha não existe mais. Voltar a Desempenho".
 ---
 
 ## SCREEN 03 Commerce · PD-006 · PD-009
@@ -262,6 +265,7 @@ Decision log
 - 2026-09-22 — Critique 2ª rodada. Mesma propagação da comparação, incluindo a **coluna Δ Receita**, que sai da tabela em "sem comparação".
 - 2026-09-22 — **Empresa sem loja (PD-040)**: em vez de um explorador de zeros, "Nenhuma loja conectada na <empresa>", o que E-commerce lê (Shopify · Nuvemshop) e onde está a conversão dela (Desempenho, pela campanha e pela página) → Ver Desempenho · Conectar loja. Conectar uma loja numa empresa que não tinha vira "primeira sincronização em andamento", não dado pronto. Produto por URL da outra empresa cai em "Produto não encontrado".
 - 2026-09-23 — **Primeira sincronização de verdade (PD-043)**: a loja conectada chega como "Sincronizando" (antes virava "Ativa" sem dado) e a tela diz "<fonte> conectada: primeira sincronização em andamento" até o fim — no protótipo não termina. "Conectar loja" abre Integrações já em E-commerce (`?categoria=ecommerce`). Também é o dashboard E-commerce de Dashboards (PD-044).
+- 2026-09-23 — Limpeza de slop (PD-046) e fonte única de meta: subtítulo "Shopify e GA4 · dados até 19 set"; sai o rodapé; vazio de filtro sem tracejado; **Receita "no ritmo" como no Início** (a faixa comparava o dia 19 com o alvo cheio e dizia "abaixo da meta"; agora lê Metas com ritmo) e linha do gráfico "meta diária" da mesma meta; "Receita vs anterior" (era "Δ Receita"); "Total · 3 canais" (plural corrigido); linha da loja sob a faixa "Loja Norte: 68% de clientes novos e 2,4% de devolução."; "Ativo" em texto quieto; aba Produtos com "em breve" à vista; `PeriodGap comparison`. Sem loja: sem subtítulo repetido, sem ícone em quadrado e sem tracejado — "Conecte Shopify ou Nuvemshop para ver receita, pedidos e produtos. As conversões da {empresa} estão em Desempenho." (sincronizando: "Shopify sincronizando").
 ---
 
 ## SCREEN 03.2 Product Detail · PD-006 · PD-009 · PD-016
@@ -311,6 +315,7 @@ Decision log
 
 - 2026-09-22 — Critique geral. "Relatório" passa contexto (`reportLink`): nome do produto, escopo E-commerce, seções KPIs · Produtos · Funil · Recomendações.
 - 2026-09-22 — Análise de usabilidade (U8 · U7 · U13). **O funil compara com o período anterior**, a comparação que a detecção faz: cada etapa mostra a taxa, o Δ vs anterior e a média do e-commerce; o destaque é a maior queda vs anterior (≥ 20%), e só sem histórico cai para a média da loja. Antes o Vestido Midi Linho (achado ALTA, pagamento −45%) exibia "nenhuma abaixo da média do e-commerce". Diagnóstico único em `funnelDiagnosis` (mocks/commerce), usado também pelo Perguntar à IA, pelo agente de página de destino e pelo relatório. Rail lê a fila de triagem. "Relatório" leva o produto (corpo só dele).
+- 2026-09-23 — Limpeza de slop (PD-046): o Δ de receita vem do seed e **é o mesmo da tabela do E-commerce** (o detalhe calculava da série e dava −21% contra −35%); a série de um produto sozinho não leva mais a calibração da loja, e a linha do período anterior bate com o Δ; subtítulo "R$ 149 · SKU VES-MIDI-LIN"; selo só em Esgotado ou Inativo; `PeriodGap comparison`; "Taxa de conversão 1,7%, abaixo da média do e-commerce (2,1%). Sem meta própria."; "Campanhas que levam a este produto" sem "Não é atribuição"; funil "Taxa sobre a etapa anterior · maior queda: Pagamento −45%"; id inválido "Este produto não existe mais."; painel "Achados" com evidência em prefixo.
 ---
 
 ## SCREEN 04 Intelligence Feed · PD-004 · PD-008 · PD-044 (Achados: fora do menu, "ver todos" do Início)
@@ -365,6 +370,7 @@ Decision log
 - 2026-09-22 — Critique 2ª rodada. **Uma primária por linha**: "Investigar" em pílula; Adiar e Resolver passam ao "⋯", mesmo contrato de menu das telas de CRUD. **Um rótulo por item** (severidade, como no Início; o tipo fica nos filtros e na marca). Contadores enxutos. `h1` passa a "Achados", o nome do item de nav. `PeriodGap` montado.
 - 2026-09-22 — **Ordem = severidade × recência** (PD-038 · `byPriority`): o grupo "Precisa de ação" listava a média de CPL antes da alta de CVR porque seguia a ordem do seed. B1 de orçamento entra no topo.
 - 2026-09-23 — **Fora do menu (PD-044 · print do usuário)**: Achados é o "alertas e oportunidades" do Início no PRD; "Início" no topo leva de volta e acende no menu. A marca da linha diz o estado da fonte ("Meta Ads em primeira sincronização, sem dado novo desde 19 Set" · PD-043).
+- 2026-09-23 — Limpeza de slop (PD-046): breadcrumb "Início › Achados"; grupos com título de seção (Sora 16px) sem número e sem caixa alta; contagem uma vez no resumo ("4 precisam de ação · 2 oportunidades", sem zero); com filtro, "6 de 8" ao lado de "Limpar filtros"; sai a severidade em caixa alta da linha (a marca já diz); linha "{entidade} · há 7 dias" e a lacuna da fonte em linha própria ("Meta Ads desconectada desde 19 set" · "… sincronizando"); estado "Verificar em 26 set" · "Adiado por 7 dias" (era "acompanhar até"); a linha inteira é o link, "Investigar" em ghost + "⋯"; vazio sem tracejado ("Nenhum achado com esses filtros."); "Resolvidos" com chevron do Lucide (era ▸/▾); nota "“X” adiado por 7 dias." flutuando sob o cabeçalho.
 ---
 
 ## SCREEN 04.1 Insight Detail · PD-004 · PD-008 · PD-016
@@ -424,6 +430,7 @@ Decision log
 - 2026-09-22 — Análise de usabilidade (U4 · U5 · U6 · PD-031 ampliada). **Registrar decisão em qualquer achado com recomendação**: primeiro item do menu "Status ▾", diálogo com o texto pré-preenchido pela recomendação e o critério de verificação; antes o achado de maior severidade (sem ajuste) não tinha como chegar a "decidido". **Painel Acompanhamento** quando decidido: decisão · critério (da regra: "CPL de 7 dias ≤ R$ 52 (limite da regra) · hoje R$ 58") · o que acontece na data · Resolver agora · Reabrir. **Agente com origem**: a ação do agente leva `?achado=`; na volta ("Levar ao achado") o resultado entra no histórico e a tela sugere registrar a decisão. A frase de honestidade nomeia a plataforma (Shopify), não o domínio ("E-commerce"). "Incluir em relatório" leva a entidade.
 - 2026-09-22 — **Prévia com fechamento do mês (PD-038)**: no ajuste de ritmo da conta (B1) a prévia mostra, além de Investimento e Efeito estimado, "Fechamento: Mês fecha em R$ 58.500 · +30% sobre o orçamento de R$ 45.000 (cabem R$ 272/dia)" — conta, não projeção, recalculada a cada tecla. Mini gráfico com "limite" à direita e "meta" à esquerda (juntos, no B1, os rótulos se sobrepunham).
 - 2026-09-22 — **Detecção sem série (PD-040)**: regra de qualidade de dado (Q3, ex.: WhatsApp sem evento no GA4 na clínica) mostra "Sem série para mostrar: a regra aponta um dado que não chega de nenhuma fonte" no lugar do mini gráfico — um gráfico reto não diria nada.
+- 2026-09-23 — Limpeza de slop (PD-046): saem os selos ao lado do h1 (o status está no "Status ▾"; o tipo vai para a linha de meta: "Alerta em {entidade} · Meta Ads, desde 12 set"); "2ª vez em 30 dias"; sai a linha "evidência:" do cartão navy (uma atribuição de IA por bloco: "interpretação e hipótese por IA"); "Sem dados para interpretar. Vale só a detecção."; verificação sem código de regra e sem "Nada foi alterado no Meta Ads…"; nota "Decisão registrada. Verificar em 26 set."; status "Adiado"; sai "Voltar aos Achados" (o breadcrumb leva); o registro da prévia diz o que muda ("Reduzir o orçamento de R$ 500/dia para R$ 400/dia em Meta Ads"). Detecção: sem "regra determinística do produto" (o código vai para o `title`), Fonte e Conta em linhas próprias, mini gráfico sem os rótulos sobrepostos "meta"/"limite" e com legenda de valores ("Limite R$ 52" · "Meta R$ 45"), sem série só a frase. Diálogos: "Registrar guarda a decisão no histórico do achado. Nada muda em {plataforma}.", "Prévia: {ação}", "estimativa da IA pelo histórico".
 ---
 
 ## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016
@@ -432,7 +439,7 @@ Uma capacidade, dois estados: **contextual** (side panel sobre qualquer tela) e 
 
 Purpose: perguntar sobre os dados no lugar onde a pergunta surge, com o contexto da tela já carregado; expandir para conversa completa sem perder esse contexto.
 Entry: `[Ask AI]` no header de toda tela · atalho · CTAs "→ Ask" em itens e blocos · "Expand" (contextual → expanded) · lista de conversas (Q16).
-Context: chips explícitos — `Company · Source · Entity · Period · Filters · Goals` — herdados da tela **no momento da abertura** e então **pinned** à conversa (Home: company + KPIs vs meta · Explorer: visão atual · Campaign / Product: entidade + insights ativos · Insight: item + evidência · Report: report + período). Se a tela atrás navegar ou mudar seleção, o contexto **não troca sozinho**: aparece `[Atualizar contexto]` ou "nova conversa". Editar / remover chip = mudança explícita registrada na thread.
+Context: chips explícitos — `Company · Source · Entity · Period · Filters · Goals` — herdados da tela **no momento da abertura** e então **pinned** à conversa (Home: company + Indicadores vs meta · Explorer: visão atual · Campaign / Product: entidade + insights ativos · Insight: item + evidência · Report: report + período). Se a tela atrás navegar ou mudar seleção, o contexto **não troca sozinho**: aparece `[Atualizar contexto]` ou "nova conversa". Editar / remover chip = mudança explícita registrada na thread.
 User sees (contextual): 1 CONTEXT (chips) · 2 sugestões para o contexto · 3 thread curta · 4 resposta em blocos · 5 ações sugeridas · 6 input · Expand. A tela por trás continua visível e clicável.
 User sees (expanded): 1 barra CONTEXT · 2 threads da company (retomáveis) · 3 thread completa · 4 blocos ricos: evidência · KPIs · tabela · gráfico · comparação · links de entidade · ações · "abrir no Explorer" · 5 input · Collapse.
 Primary actions: perguntar · seguir sugestão · abrir entidade citada (Campaign · Product · Insight) · executar ação sugerida (→ Agent · → Ajustar (preview) · + Report) · Expand / Collapse.
@@ -546,6 +553,7 @@ Decision log
 - 2026-09-21 — **Linguagem de painel (PD-024)**: Execuções recentes e Capacidades em cartões; ícone da capacidade em cobalto.
 - 2026-09-22 — **Taxonomia decidida (PD-039 · Q5 A)**: as cinco capacidades do Hub deixam de ser "assumidas até decisão" e viram o ponto de partida. Textos visíveis sem inglês (PD-023): "Falta de texto para anúncio…", "Textos para anúncios…", fontes "Contexto da empresa · E-commerce" e "Metas", "rastreamento" no lugar de "tracking", status "Lendo contexto da empresa… · Preparando resultado…", estado vazio "…um achado e use o botão Agente". Plano de mídia passa a aparecer em achados (o B1 de orçamento o chama, PD-038).
 - 2026-09-23 — **Marketing OS (PD-044, nome do print)**: o título da tela e o item do menu passam a "Marketing OS", com a linha "Agentes de IA para tarefas de marketing · 5 agentes · nada executa sem a sua confirmação". "Aparece em › Playbooks" leva a /playbooks. Estrutura e ordem iguais (execuções primeiro; PD-018).
+- 2026-09-23 — Limpeza de slop (PD-046): subtítulo "5 agentes" (sai "Agentes de IA para tarefas de marketing · … · nada executa sem a sua confirmação"); seção **"Agentes"** (era "Capacidades · 5"); sai o ícone Waypoints em cobalto repetido nas cinco linhas; sob o nome, só o problema que o agente resolve (sai o molde "Resolve:"); a linha inteira abre o agente ("Aparece em campanhas, produtos e achados" fica por cima); sai "IA ·" de cada execução — uma atribuição no painel, "Resumos gerados por IA"; "Abrir agente".
 
 ---
 
@@ -575,6 +583,7 @@ Decision log
 - 2026-09-22 — Análise de usabilidade (U6 · U19). **Execução chamada de um achado** (`?achado=`): nota "Chamado do achado <título>", objetivo pré-selecionado pelo achado (ex.: "Reduzir abandono no pagamento" para o Vestido) e, no resultado, **"Levar ao achado"** como primária — grava o resultado no histórico do achado e volta para ele. Página de destino usa o diagnóstico do funil: fala da etapa que de fato perde (na Bolsa Tote Couro, antes do carrinho), não sempre "carrinho → pagamento".
 - 2026-09-22 — **Empresa sem loja (PD-040 · PD-039 nota)**: Página de destino e Texto pedem a campanha ("Campanha / página" · "Campanha / oferta") em vez de produto; Página de destino lê o funil da página no GA4 e Texto parte do tema e do CPL da campanha. Plano de mídia distribui pelo CPL e Rastreamento aponta também o contato sem evento de conversão (WhatsApp). Execuções recentes são da empresa ativa.
 - 2026-09-23 — Breadcrumb e volta dizem "Marketing OS" (PD-044).
+- 2026-09-23 — Limpeza de slop (PD-046): a caixa tracejada de ~420px "O resultado aparece aqui…" vira uma frase no cartão ("Traz a evidência das fontes, análise, …", das seções do agente); título "Resultado" com uma atribuição só ("interpretação e hipótese por IA"); saem os ícones antes do h1 e do resultado; "Contexto da empresa" + link "Editar"; "Aberto a partir do achado X."; "Este agente analisa campanhas. Escolha uma abaixo."; "Anexar ao achado" (era "Levar ao achado"); "Ex.: foque em vídeo, tom mais formal"; texto exportado sem "(IA)". Clínica: as sugestões de anúncio não anunciam serviço gratuito, preço, parcelamento nem "antes e depois" (Código de Ética Odontológica).
 ---
 
 ## SCREEN 07 Goals · PRD · PD-020
@@ -607,6 +616,7 @@ Decision log
 - 2026-09-22 — **Orçamento por plataforma (PD-038)**: metas novas "Orçamento · Meta Ads R$ 9.000" (acima do ritmo) e "Orçamento · Google Ads R$ 36.000" (dentro do ritmo) — é daqui que os achados B1 e B2 tiram o "previsto". Metas persistem no navegador (PD-036).
 - 2026-09-22 — **Metas da empresa ativa (PD-040)**: na empresa sem loja "Nova meta" não oferece Receita, ROAS, Pedidos, Ticket médio nem Novos clientes (nasceriam sem dado para sempre), e Taxa de conversão e Sessões são do site (GA4) e levam a Desempenho. O escopo de site/loja é o da empresa ("Loja Norte" · "Site clinicaaurora.com.br").
 - 2026-09-23 — **Fonte da meta com o conectar de verdade (PD-043)**: "Nuvemshop · conectar" abre o conectar da Nuvemshop (`?conectar=`); depois de conectar a coluna diz "Nuvemshop · primeira sincronização em andamento" e a meta segue "sem dado da fonte" (Q33 A). Fonte com a conta trocada mostra o último número com a mesma nota.
+- 2026-09-23 — Limpeza de slop (PD-046): **régua da meta** no lugar da barra (valor ÷ alvo na mesma escala para toda métrica, traço no alvo; a barra antiga enchia por "progresso" e mostrava um orçamento 2,7× acima do previsto 37% cheio); subtítulo "5 de 10 no alvo · dados até 19 set"; "esperado hoje: R$ X" só nas cumulativas; "maior/menor é melhor" só no diálogo; Fonte "Meta Ads e Google Ads", "Nuvemshop desconectada · Conectar", "Nuvemshop sincronizando", "Sem fonte · Conectar"; regras sem "(PD-020)" e sem código em fonte mono (vai para o `title`); C6 alinhada, "Em espera até o rastreamento melhorar"; **empresa sem loja: as regras de e-commerce viram uma linha** ("Regras de e-commerce valem quando houver loja conectada.", PD-040); diálogo sem "Metas alimentam…", dica "Só o número. Aparece como R$ 42."; métrica "% de clientes novos" (o rótulo do cartão do Início); nota "Regra “nome” desligada." flutuando sob o cabeçalho, sem o buraco de 84px.
 ---
 
 ## SCREEN 08 Reports · PRD · PD-007
@@ -638,6 +648,7 @@ Decision log
 - 2026-09-22 — Análise de usabilidade (U12 · U13). **"Precisa de ação" = fila viva** do domínio do relatório (antes: as 3 piores campanhas por CPL); **"Próximas ações" = decisões em acompanhamento** com critério e data (antes: texto fixo); o Resumo cita o item de ação aberto ou, se já decidido, a decisão. **Relatório com entidade de origem** (`?entidade=campaign:…` · `product:…`): o passo 1 mostra "Sobre: Campanha · <nome>" com "usar a empresa toda", a lista e a visualização dizem a entidade, e o corpo fala só dela.
 - 2026-09-22 — **`?execucao=` abre a visualização da execução** (link do sino, PD-037), mesmo com a tela já aberta; fechar limpa a URL. "Gerar agora" data a execução de hoje (21 Set, com dado até 19 Set) e, com formato "No aplicativo", acende o sino. Relatórios e execuções persistem (PD-036).
 - 2026-09-22 — **Relatório da empresa ativa (PD-040)**: sem loja, o assistente não oferece o escopo E-commerce nem as seções Produtos e Funil, e o corpo lê Leads · CPL · taxa de conversão do site em vez de receita e ROAS. Metas citadas vêm de Metas (antes R$ 45, 4,0x e R$ 200.000 eram escritos no corpo) e o rótulo é o de Metas ("dentro do ritmo", "dentro do teto").
+- 2026-09-23 — Limpeza de slop (PD-046): subtítulo "Dados até 19 set"; relatório agendado e rotina no mesmo componente (`ScheduledRow`: nome e agenda · "Última" e "Próxima" como cabeçalho de coluna a partir de 48rem · interruptor "Agenda ativa" · ação ghost + "⋯"); linha "Empresa, 1–30 set · 5 seções" com agenda e destinatários embaixo (e-mails quebram só entre endereços); próxima execução calculada pela agenda; execuções "No aplicativo e e-mail" com "pela agenda" / "por Arthur"; **PDF e link saem dos formatos** (não existem no produto; filtrados também de estado antigo) e sai o rodapé "Envio por e-mail e PDF entram com o backend"; visualização "Execução de 21 set · Empresa, 1–30 set", títulos de seção em caixa de frase; assistente "Usar a empresa toda" e resumo "{Nome}, {escopo}. Seções: A, B e C."; seção **"Indicadores vs meta"** (era "KPIs vs meta"); corpo com severidade "para saber", status de meta pelos rótulos de Metas, métricas por vírgula, métrica sem variação omitida, "Produtos relacionados (UTM e página de destino)", Receita e Leads lidos de Metas (era fixo "acima do ritmo").
 ---
 
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-035 · PD-044 (menu: Formações · Processos › Playbooks)
@@ -658,7 +669,7 @@ States: sem progresso · busca sem resultado (Limpar filtros) · nenhuma conclu�
 ┌ Formações · 16/50 aulas · 2 certificados ──────────────────────────┐
 │ [🔍 Buscar formação ou aula]   Todas · Tráfego Pago · … · CRM       │
 │ Continuar de onde parou   [card][card]                             │
-│ ███ DESTAQUE · Diagnóstico de CPL alto   [Começar] [Ver conteúdo] ███│
+│ ███ Diagnóstico de CPL alto                [Começar] [Ver conteúdo] ███│
 │ Explorar formações        [card][card][card] …                     │
 │ Concluídas e certificados │ Progresso por categoria                │
 └────────────────────────────────────────────────────────────────────┘
@@ -679,6 +690,7 @@ Decision log
 - 2026-09-22 — **Formações viram catálogo em cards com detalhe e player (PD-035, decisão do usuário)**. A lista com "Começar" que só somava 1 ao contador sai; o card abre a formação e o botão abre a aula. Trilhas dão lugar às categorias do PRD v2. Seed ampliado para 9 formações · 50 aulas em módulos (`mocks/learn.ts`), com as 3 formações de Tráfego Pago, uma de Orgânico e uma de CRM que o PRD pede. Filtros e busca na URL para o voltar do navegador manter o recorte.
 - 2026-09-22 — **Progresso guardado no navegador (PD-036)**: aulas concluídas, posição no vídeo, anotações e playbooks baixados sobrevivem a recarregar a página; "Restaurar dados de exemplo" (12 Configurações) volta ao progresso do seed.
 - 2026-09-23 — **Menu do print (PD-044)**: as abas saem. Formações vira página única de catálogo (título "Formações", cabeçalho sem a contagem de playbooks) e Playbooks vira página própria em Processos (`/playbooks`), com o mesmo conteúdo e a régua única de colunas. `?aba=playbooks` redireciona. "Aplicar com Agentes" vira "Aplicar com agente" (o destino é um agente do Marketing OS). Breadcrumbs de 09.1 e 09.2 dizem "Formações"; "Ver todos os playbooks" leva a /playbooks.
+- 2026-09-23 — Limpeza de slop (PD-046 · PD-035): cartão **sem capa falsa** e sem nível ("Tráfego Pago · 8 aulas · 2h"); barra só em formação começada ("5 de 8 aulas"); sai o cartão "Progresso por categoria" — a contagem vai para as abas ("Tráfego Pago 5/19"), só com aula concluída; destaque navy sem os rótulos em caixa alta ("O que você vai aprender" como título normal); subtítulo sem zero ("16 de 50 aulas concluídas · 2 certificados"); busca vazia sem tracejado. Playbooks: subtítulo "2 de 6 baixados por você" (ou "6 playbooks"), sai a contagem inventada de downloads, "Da formação X". Professor único William Brito (PRD § 5.2).
 ---
 
 ## SCREEN 09.1 Formação · PD-035
@@ -694,22 +706,22 @@ Next: 09.2 Aula · Agent Run.
 States: não iniciada · em andamento · concluída · sem playbook próprio · formação não encontrada.
 
 ```
-Aprender › Estrutura de campanhas no Meta Ads
-TRÁFEGO PAGO
-Estrutura de campanhas no Meta Ads
-8 aulas · 2h · Intermediário · com Rafael Moura
-┌ Conteúdo · 3 módulos ───────────┐ ┌ Seu progresso ───┐
-│ MÓDULO 1 · Fundamentos          │ │ ▓▓▓▓▓░░ 5/8       │
-│ ✓ 1. Objetivos…         14:00   │ │ Próxima · 6 de 8  │
-│ ▶ 6. Fase de aprendizado próxima│ │ [Continuar]       │
-│ ○ 7. Escalar orçamento…  16:20  │ ├ 🔒 Certificado ───┤
-└─────────────────────────────────┘ │ faltam 3 aulas    │
-O que você vai aprender · Playbooks  └───────────────────┘
+Formações › Estrutura de campanhas na Meta Ads
+Estrutura de campanhas na Meta Ads
+Tráfego Pago · Intermediário, com William Brito
+┌ Conteúdo · 8 aulas · 2h ────────┐ ┌ Seu progresso ────────────┐
+│ Módulo 1 · Fundamentos          │ │ ▓▓▓▓▓░░ 5 de 8 aulas      │
+│ ✓ 1. Objetivos…         14:00   │ │ Próxima · 6 de 8          │
+│ ▶ 6. Fase de aprendizado próxima│ │ [Continuar]               │
+│ ○ 7. Aumentar a verba…   16:20  │ │ 🔒 Certificado: liberado  │
+└─────────────────────────────────┘ │ ao concluir as 8. Faltam 3│
+O que você vai aprender · Playbooks  └───────────────────────────┘
 ```
 
 Decision log
 - 2026-09-22 — Criada (PD-035). Numeração contínua de aulas na formação (a 6ª é "6.", não "3." do módulo 2). Estado da aula por forma e texto (✓ · ▶ · ○ + "próxima"), não só cor.
 - 2026-09-23 — **Certificado com a marca real (PD-045)**: o cartão do certificado leva o logotipo The Growth como entregue (letras pretas, barras navy); o arquivo baixado diz "Certificado de conclusão · The Growth" e o código de validação passa a ter o prefixo TG.
+- 2026-09-23 — Limpeza de slop (PD-046): a categoria sai de cima do h1 (meta "Tráfego Pago · Intermediário, com William Brito"); "8 aulas · 2h" na meta do Conteúdo; "Playbooks desta formação" some quando vazio; progresso e certificado num cartão só ("Liberado ao concluir as 8 aulas. Faltam 5."); certificado no nome da pessoa logada (era o primeiro usuário da empresa ativa: na Aurora saía "Helena Prado"), sem o rótulo "CERTIFICADO DE CONCLUSÃO" e sem a frase do PDF.
 
 ---
 
@@ -729,13 +741,13 @@ States: parada · tocando · carregando (spinner) · vídeo indisponível (aviso
 ```
 Aprender › Estrutura de campanhas… › Aula 6
 ┌──────────── player ─────────────┐ ┌ Estrutura de campanhas… ┐
-│ TRÁFEGO PAGO · MÓDULO 2          │ │ ▓▓▓▓▓░░ 5/8              │
-│ Aula 6                           │ │ ✓ 5. Criativos…          │
+│ Aula 6                           │ │ ▓▓▓▓▓░░ 5 de 8 aulas     │
+│                                  │ │ ✓ 5. Criativos…          │
 │ Fase de aprendizado     ( ▶ )    │ │ ▶ 6. Fase de aprendizado │
 │ ━━━━○────  ▶ ⟲ ⟳ 4:12/14:50 1x ⛶│ │ ○ 7. Escalar…            │
 └──────────────────────────────────┘ └──────────────────────────┘
-Aula 6 de 8 · Módulo 2 · 14:50
 Fase de aprendizado: o que não mexer
+Aula 6 de 8 · 14:50
 [✓ Marcar como concluída]           ‹ Anterior  [Próxima aula ›]
 Sobre a aula · Materiais · Anotações
 ```
@@ -743,6 +755,40 @@ Sobre a aula · Materiais · Anotações
 Decision log
 - 2026-09-22 — Criada (PD-035). Levar o cursor ao fim equivale a assistir até o fim (conclui a aula), como o evento "ended" de um vídeo real. "Próxima aula" vira primária só com a aula concluída. Abaixo de `@md` o quadro-título esconde categoria, instrutor e legenda: a 390px o título caía sobre o botão de play.
 - 2026-09-22 — **Vídeo de verdade (PD-035 revisão, decisão do usuário B)**: o relógio simulado sai e o player toca `public/media/aula-exemplo.webm` (mp4 como alternativa). O vídeo tem a faixa de baixo livre para a barra de controles; por isso a legenda começa desligada (cobria o slide). O fim é a duração da aula, não a do arquivo.
+- 2026-09-23 — Limpeza de slop (PD-046 · PD-045): "Aula 6 de 8 · 14:50" vai para baixo do título; "Com William Brito"; "Texto · aula 6" (o arquivo é texto, não PDF); o quadro-título do player perde "CATEGORIA · MÓDULO" e sobe para o topo; no véu de fim, "Aula concluída" é o título; "Não foi possível carregar o vídeo."; **vídeo de exemplo refeito com a marca The Growth** (o antigo mostrava o logotipo Growth Co., o navy antigo, rótulos em caixa alta e a linha "vídeo de demonstração do protótipo"): os mesmos oito slides e tempos, 18 min, webm 0,6 MB · mp4 1,1 MB.
+---
+
+## SCREEN 09.3 Validação do certificado · PD-035
+
+Não é tela da shell: é a página que abre quem recebe o link de validação (sem sidebar nem header).
+
+Purpose: confirmar que um certificado foi emitido e para qual formação.
+Entry: link copiado no certificado (09.1 · diálogo "Copiar link de validação") · `/certificados/<código>`.
+Context: o código da URL · o progresso de Formações (PD-036).
+User sees: logotipo The Growth · cartão com ✓ **Certificado válido** (concluída por · formação · categoria e nível · carga · data · professor · código) ou ✕ **Certificado não encontrado** (código sem formação concluída) · "Ir para Formações".
+Primary actions: nenhuma (leitura).
+Secondary actions: ir para Formações.
+Output: confirmação.
+Next: 09/10 Formações.
+States: válido · não encontrado (código inexistente ou formação ainda em curso).
+
+```
+The Growth
+┌──────────────────────────────────────────────┐
+│ ✓ Certificado válido                         │
+│   Emitido por The Growth ao fim de uma       │
+│   formação concluída.                        │
+│ Concluída por   Arthur Brito                 │
+│ Formação        Diagnóstico de CPL alto      │
+│ Carga           2h · concluída em 12 set     │
+│ Professor       William Brito                │
+│ Código          TG-C1-…                      │
+└──────────────────────────────────────────────┘
+[Ir para Formações]
+```
+
+Decision log
+- 2026-09-23 — Criada no cruzamento com o PRD (Formações › certificados: "compartilhar/validar"): o diálogo do certificado copiava um link para uma rota que não existia. Rota fora da shell, porque é a página de quem recebe o link; valida contra o progresso guardado (PD-036), o mesmo que libera o certificado.
 ---
 
 ## SCREEN 11 Onboarding · PRD · PD-019
@@ -766,6 +812,7 @@ Decision log
 - 2026-09-22 — Critique geral. **Refazer a configuração inicial deixa de duplicar metas**: `upsertGoal` ajusta o alvo da meta de empresa que já existe (medido 8 → 8, era 8 → 11), o passo 4 marca "já definida · ajusta" e o resumo diz quantas foram criadas e quantas ajustadas. A fonte da meta passa a ser "Metas", sem link "conectar" para uma fonte que não existe.
 - 2026-09-22 — **Metas sugeridas pela empresa (PD-040)**: na empresa sem loja o passo Metas sugere Leads / mês · CPL · Orçamento / mês em vez de ROAS e Receita. Contexto e conexões são os da empresa ativa.
 - 2026-09-23 — **Conectar = o diálogo de Integrações (PD-043 · Q31 A)**: o passo Conectar abre autorizar · escolher conta · sincronizar (deixa de só alternar o status). Fonte em primeira sincronização mostra "conectada · primeira sincronização" e conta como conectada no "N de 5". Fechar o diálogo leva o foco ao Avançar quando o botão da fonte some.
+- 2026-09-23 — Limpeza de slop (PD-046): título "Configuração inicial" (era "Vamos deixar o Início útil em 4 passos"); "Todos os passos podem ser pulados." (sai "Passo 1 de 4: Empresa.", que repetia a régua); canais com vírgula; "Receita do mês" · "Leads do mês" · "Orçamento do mês"; unidade dentro do campo ("R$" antes, "x" depois do ROAS, nada nas contagens — corrige "720 x"); "Já existe: o alvo será atualizado."; "sincronizando"; resumo sem zero; "Ficou pendente: Conectar e Metas. Retome em Configurações."; empresa sem loja: a mesma linha "Loja" e a mesma contagem de Integrações.
 ---
 
 ## SCREEN 12 Settings · PRD
@@ -792,6 +839,7 @@ Decision log
 - 2026-09-22 — **"Restaurar dados de exemplo" (PD-036)**: cartão "Dados deste protótipo" em Espaço de trabalho diz o que fica guardado neste navegador; o botão pede confirmação ("Não dá para desfazer") e volta ao Início com o seed. **Notificações**: "no app" vira "no aplicativo" (PD-023) e uma linha diz que no aplicativo = o sino do header (PD-037) — ligar e desligar aqui muda o que chega lá.
 - 2026-09-22 — **Empresas (PD-041 · PD-042)**: Espaço de trabalho lista as empresas com segmento e o papel da pessoa em cada uma (Proprietário na Norte · Administrador na Clínica Aurora); a ativa tem selo, a outra tem "Trocar para …". "2 de 3 empresas do plano · adicionar entra com o backend". É o destino de "Gerenciar empresas" no seletor. Contexto, usuários e plano são da empresa ativa; preferências de notificação são da pessoa. Restaurar apaga as duas empresas e volta à Norte.
 - 2026-09-23 — **Administração › Configurações (PD-044)**: sai do rodapé da sidebar e entra no submenu Administração, ao lado de Integrações; a configuração inicial acende este item. O cabeçalho conta como conectada a fonte em primeira sincronização (PD-043).
+- 2026-09-23 — Limpeza de slop (PD-046): subtítulo só o link "4 de 5 fontes conectadas"; papel em coluna própria; saem as três frases "entra com o backend"; "Fuso e moeda: Horário de Brasília · Real (R$)"; seção **"Dados de exemplo"** (era "Dados deste protótipo") — o único lugar que diz que os dados são de exemplo —, restaurar sem travessão; objetivos um por linha, canais e clientes com vírgula e "e"; consultas autorizadas por nome legível ("Métricas, campanhas, metas, produtos e achados", não `get_*` em mono); notificações "“No aplicativo” chega ao sino, no topo da tela. Cada rotina tem a própria entrega."; Plano com uma linha por limite ("Usuários na Norte: 4 de 10", "Integrações: 4 de 6") — números e papéis sem mudança até Q40.
 ---
 
 ## SCREEN 13 Rotinas · PRD v2 · PD-027 · PD-044 (menu: Inteligência › Programação)
@@ -827,6 +875,7 @@ Decision log
 - 2026-09-22 — Análise de usabilidade (U10). **A leitura entregue abre**: cada linha do Histórico tem "Abrir" → diálogo com instrução, entrega, quem executou e a leitura no padrão de evidência (mesmo motor do Perguntar à IA, `routineReading`). "Executar agora" gera a leitura com o estado vivo e a nota oferece "Abrir leitura"; a linha do histórico passa a ser a interpretação da leitura. Execuções anteriores à sessão dizem que o protótipo guarda só o resumo. Entrega "Notificação no aplicativo" sem lugar no aplicativo → Q26.
 - 2026-09-22 — **Leitura na URL (`?leitura=`)**: o sino (PD-037) abre a leitura direto, mesmo com a tela aberta. Execução guarda a entrega do momento; "Notificação no aplicativo" acende o sino. Histórico do "Alerta de orçamento" coerente com PD-038 (avisou em 12 Set e foi pausada). Rotinas e execuções persistem (PD-036).
 - 2026-09-23 — **Programação (PD-044, nome do print)**: o título da tela e o item do menu passam a "Programação"; o subtítulo abre com "Rotinas ·" e cada item segue "rotina" (Nova rotina · Editar rotina), como no capítulo 2.4 do PRD.
+- 2026-09-23 — Limpeza de slop (PD-046): subtítulo "3 de 4 ativas · próxima em 21 set, 08:00" (sai "Rotinas ·"); "Nova rotina" do tamanho dos outros primários; linha no desenho comum de item agendado (`ScheduledRow`, igual a Relatórios): "Última" e "Próxima" como cabeçalho de coluna, "—" na próxima da pausada (sai o "pausada" repetido), agente em Badge, "Diária, 07:30 · Notificação no aplicativo"; **"Ver resultado"** (era "Abrir leitura"; "leitura" → "resultado" no texto); "Perguntar à IA" (sai "(sem agente)"); saem a tríade "uma instrução, uma frequência, uma forma de entrega", "Cada execução guarda a leitura entregue…" e a nota do protótipo; entrega **"Só no histórico"** (era "Salvo no espaço de trabalho", que gravava na empresa); rotinas "Campanhas da manhã" / "Leads da manhã" com "…e aponte a hipótese.".
 ---
 
 ## SCREEN 14 Integrações · PRD v2 · PD-006 · PD-019 · PD-043 · PD-044 (menu: Administração › Integrações)
@@ -864,6 +913,7 @@ Decision log
 - 2026-09-22 — **Integrações da empresa ativa (PD-040)**: cada empresa tem as suas contas; na clínica Shopify e Nuvemshop nunca foram conectadas. ~~Conectar a primeira loja de uma empresa nomeia a conta "loja principal" (a segunda é "secundária").~~ → substituído em 2026-09-23 pela escolha de conta.
 - 2026-09-23 — **Conectar em 3 passos (PD-043 · Q31 A · Q32 A · Q33 A)**: `ConnectDialog` (Dialog + RadioGroup do shadcn) com passos à vista. ② lista as contas que o login da pessoa enxerga (`mocks/accounts.ts`, as mesmas nas duas empresas): a da outra empresa aparece com "Conta da <empresa>: conecte na empresa dela" e a conta de administrador do Google com "escolha uma conta de anúncios dentro dela" — nenhuma das duas se escolhe; o motivo fica em texto quieto, sem opacidade. ③ conta com histórico no seed desta empresa → Ativa na hora; qualquer outra → Sincronizando (primeira sincronização), que não termina no protótipo. Linhas Ativa e Sincronizando ganham **Trocar conta** (abre no ②, a conta atual marcada "· atual", "Conta atual" desabilitado) ao lado de Desconectar. `?conectar=` abre o diálogo e sai da URL ao fechar; o foco volta a quem abriu (ou à linha, quando o botão mudou). A conta Shopify da Norte passa a ter nome de loja (Loja Norte · lojanorte.myshopify.com). Resumo do cabeçalho: "todas sincronizando" vira "todas em dia" — "Sincronizando" agora é o status da primeira sincronização.
 - 2026-09-23 — **Administração › Integrações (PD-044)**: item do submenu Administração, ao lado de Configurações.
+- 2026-09-23 — Limpeza de slop (PD-046): resumo "4 de 5 conectadas" + uma exceção só ("N com problema" ou "N sincronizando"); sai a nota de rodapé; linhas numa grade comum (a desconectada não desloca as colunas), frescor e conta em duas linhas ("sincronizado há 12 min" / "Norte Meta (1123)"); "Conectar" e "Reconectar" primários; **empresa sem loja**: Shopify e Nuvemshop saem da contagem ("3 de 3 conectadas") e viram uma linha "Loja · nenhuma conectada" com o menu "Conectar loja" (→ o conectar em 3 passos da loja escolhida). Conectar: saem as duas notas "No protótipo…"; "The Growth pede à Meta acesso para ler:" e uma garantia só ("Nada é publicado, pausado ou alterado no Meta Ads"); "Escolha a conta de anúncios da Norte."; títulos "Meta Ads sincronizando" / "Trocar conta de Meta Ads"; resultado "X conectada. Dados até 19 set." / "Importando o histórico de X. Os números aparecem quando terminar."; sem conta livre, aviso em texto. Desconectar: "Os dados de X param de atualizar em todas as telas. Dá para reconectar depois.".
 ---
 
 ## SCREEN 15 Notificações (sino) · PD-037
@@ -902,36 +952,39 @@ Decision log
 
 ## SCREEN 16 Dashboards · PRD Demand Intelligence › 2.1 · PD-003 · PD-044
 
-Purpose: central dos dashboards da empresa (menu: Inteligência › Dashboards) — os predefinidos por área, com a data do dado e o estado das fontes, cada um abrindo o explorador certo; personalizados em breve.
-Entry: menu · `g d` · "Dashboards" no topo de Desempenho.
-Context: empresa · fontes. Ask AI abre com "Dashboards · N predefinidos prontos · o que cada um abre".
-User sees: 1 cabeçalho (Inteligência · N prontos para a empresa · dados até) · 2 Predefinidos, cartões pelos tipos do PRD: **Marketing** (→ Desempenho · Visão geral) · **Geração de demanda** (→ Desempenho · Aquisição) · **E-commerce** (→ E-commerce; sem loja: "Nenhuma loja conectada" + Conectar loja; loja em primeira sincronização: diz isso) · **Vendas** (em breve: precisa da integração de CRM; com loja, "os pedidos da loja estão em E-commerce") — cada cartão: ícone · nome · o que mostra · fontes · dados até · lacuna da fonte (PD-030/043) · Abrir + para onde abre · 3 Personalizados: vazio + "Criar dashboard" desabilitado com "em breve".
+Purpose: central dos dashboards da empresa (menu: Inteligência › Dashboards) — os predefinidos por área, com os números de hoje e o estado das fontes, cada um abrindo o explorador certo; personalizados em breve.
+Entry: menu · `g d` · breadcrumb "Dashboards › Desempenho".
+Context: empresa · fontes. Ask AI abre com "Predefinidos: N" e o que cada um abre.
+User sees: 1 cabeçalho (h1 · "Dados até 19 set") · 2 **Predefinidos**, uma lista (PD-046): cada linha é o link — nome, o que mostra, fontes, lacuna da fonte em vermelho (PD-030/043), dois números do próprio dashboard e "Abrir": **Marketing** (investimento · ROAS; sem receita, CPL → Desempenho · Visão geral) · **Geração de demanda** (conversões ou leads · CPL → Desempenho · Aquisição) · **E-commerce** (receita · pedidos → E-commerce; só com loja) · 3 linha "Também:" com o que não abre: Vendas, em breve (precisa de CRM) · Personalizados, em breve · na empresa sem loja, "E-commerce, sem loja conectada (Conectar loja)" ou "Shopify sincronizando".
 Primary actions: abrir um dashboard.
-Secondary actions: conectar loja (empresa sem loja) · ver CRM (Vendas).
+Secondary actions: conectar loja (empresa sem loja).
 Output: explorador aberto já no preset do assunto (`/performance?visao=aquisicao`).
-Next: 02 Desempenho · 03 E-commerce · 14 Integrações · 17 CRM.
-States: fonte fora do ar ou em primeira sincronização (linha vermelha no cartão, Abrir continua) · empresa sem loja · nenhum personalizado (sempre, nesta versão).
+Next: 02 Desempenho · 03 E-commerce · 14 Integrações.
+States: fonte fora do ar ou sincronizando (linha vermelha, Abrir continua) · empresa sem loja (E-commerce vai para "Também") · nenhum personalizado (sempre, nesta versão).
 
 ```
-┌ Dashboards ─────────────────────────────────────────────────────────┐
-│ Inteligência · 3 prontos para a Norte · dados até 19 Set            │
-│ Predefinidos                                                        │
-│ ┌ ▥ Marketing ──────────────────┐ ┌ 👥 Geração de demanda ─────────┐ │
-│ │ Investimento, resultado e     │ │ Conversões e investimento por │ │
-│ │ custo por plataforma …        │ │ plataforma …                  │ │
-│ │ Meta Ads · Google Ads · 19 Set│ │ Meta Ads · Google Ads · 19 Set│ │
-│ │ [Abrir] Desempenho · Visão ger│ │ [Abrir] Desempenho · Aquisição│ │
-│ └───────────────────────────────┘ └───────────────────────────────┘ │
-│ ┌ 🛍 E-commerce ─────────────────┐ ┌ 📇 Vendas            em breve ─┐ │
-│ │ Receita, pedidos, ticket …    │ │ Funil comercial … lido do CRM │ │
-│ │ [Abrir] E-commerce · Visão ger│ │ [Ver CRM]                     │ │
-│ └───────────────────────────────┘ └───────────────────────────────┘ │
-│ Personalizados · 0     Os que você montar aparecem aqui [Criar] (em breve) │
-└─────────────────────────────────────────────────────────────────────┘
+Dashboards
+Dados até 19 set
+
+Predefinidos
+┌──────────────────────────────────────────────────────────────────────┐
+│ Marketing                                   R$ 42.000    4,3x   Abrir│
+│ Investimento, resultado e custo por …       investimento ROAS        │
+│ Meta Ads e Google Ads                                                │
+├──────────────────────────────────────────────────────────────────────┤
+│ Geração de demanda                          840          R$ 50  Abrir│
+│ De onde vem a demanda e quanto custa …      conversões   CPL         │
+├──────────────────────────────────────────────────────────────────────┤
+│ E-commerce                                  R$ 180.000   1.240  Abrir│
+│ Receita, pedidos, ticket médio e conversão  receita      pedidos     │
+│ Shopify e GA4 · Shopify desconectada                                 │
+└──────────────────────────────────────────────────────────────────────┘
+Também: Vendas, em breve (precisa de CRM) · Personalizados, em breve
 ```
 
 Decision log
 - 2026-09-23 — Criada com o menu do print (PD-044). Os predefinidos **não são telas novas**: abrem os exploradores guiados (PD-003 · PD-017), um preset por assunto — Desempenho deixou o menu e é o dashboard de Marketing. Sem construtor: "Criar dashboard" e personalizados em breve; "Dashboard com IA" (PRD › 19) fica fora. Busca, filtro por área e recentes (PRD › 2.1) entram quando houver personalizados — com quatro cartões não têm o que filtrar. "Adicionar ao Início" e "Gerar relatório" dentro do dashboard: não nesta fase.
+- 2026-09-23 — Limpeza de slop (PD-046): a grade de quatro cartões iguais (ícone em quadrado · nome · descrição · três "Abrir" primários) vira **uma lista** em que a linha inteira é o link, com dois números do próprio dashboard (os totais que o explorador mostra ao abrir). O que não abre sai dos cartões e vai para uma linha "Também": Vendas (precisa de CRM), Personalizados e, na empresa sem loja, o E-commerce com "Conectar loja" (PD-040). Sai o painel de Personalizados com "0" e botão desabilitado. Subtítulo só "Dados até 19 set" (o grupo do menu e a empresa já estão na sidebar e no header); as fontes não repetem a data em cada linha.
 ---
 
 ## SCREEN 17 Áreas em breve · CRM · Ferramentas · Serviços · PRD Demand Intelligence · PD-044
@@ -987,6 +1040,7 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 09   Formações (item do menu · PD-044) — catálogo em cards: busca, categorias, continuar, destaque, certificados, progresso por categoria. ⧉ (rota /learn) ✓ implementada (mock · PD-035)
 09.1 Formação — módulos, aulas, playbooks, progresso, certificado. ✓ implementada (mock · /learn/:courseId · PD-035)
 09.2 Aula — player, sobre, materiais, anotações, próxima aula. ✓ implementada (mock · /learn/:courseId/:lessonId · PD-035)
+09.3 Validação do certificado — certificado válido ou não encontrado, fora da shell. ✓ implementada (mock · /certificados/:codigo · PD-035)
 10   Processos › Playbooks (PD-044) — modelos, planilhas e checklists: baixar, formação relacionada, aplicar com agente. ✓ implementada (baixa profundidade · /playbooks)
 10.1 Asset Detail — preview, download, cursos relacionados, "aplicar com Agent".
 11   Onboarding — company → contexto mínimo → conectar (Growth · Commerce) → metas; progressivo, pulável. ✓ implementada (baixa profundidade · /onboarding)

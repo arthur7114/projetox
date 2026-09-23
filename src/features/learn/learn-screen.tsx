@@ -11,6 +11,7 @@ import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
+import { cn } from "@/lib/utils"
 import { CATEGORIES, courseSeconds, courses, findCourse, fmtCourseDuration, lessonCount, lessonsOf, type Category, type Course } from "@/mocks/learn"
 
 import { CertificateDialog } from "./components/certificate-dialog"
@@ -35,7 +36,11 @@ export function LearnScreen() {
   const total = courses.reduce((a, c) => a + lessonCount(c), 0)
   const certs = courses.filter((c) => completedAtOf(c.id)).length
   const atual = courses.find((c) => doneOf(c.id) > 0 && doneOf(c.id) < lessonCount(c))
-  useAskScreenContext("Formações", [atual ? `Formação em andamento: ${atual.title}` : "Nenhuma formação em andamento", `${done}/${total} aulas concluídas`])
+  useAskScreenContext("Formações", [atual ? `Formação em andamento: ${atual.title}` : "Nenhuma formação em andamento", done ? `${done} de ${total} aulas concluídas` : `${total} aulas`])
+  // Zero não aparece: sem aula concluída o subtítulo diz o tamanho do catálogo; sem certificado, não fala dele.
+  const resumo = done
+    ? [`${done} de ${total} aulas concluídas`, certs > 0 && `${certs} ${certs === 1 ? "certificado" : "certificados"}`].filter(Boolean).join(" · ")
+    : `${courses.length} formações · ${total} aulas`
 
   if (params.get("aba") === "playbooks") return <Navigate to="/playbooks" replace />
 
@@ -43,9 +48,7 @@ export function LearnScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="relative flex flex-col gap-1">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Formações</h1>
-        <p className="text-sm text-muted-foreground">
-          {done}/{total} aulas concluídas · {certs} {certs === 1 ? "certificado" : "certificados"}
-        </p>
+        <p className="text-sm text-muted-foreground">{resumo}</p>
         <StatusNote message={lastChange} />
       </header>
 
@@ -103,24 +106,40 @@ function Catalog() {
           <button type="button" onClick={() => setParam("categoria", null)} aria-pressed={!categoria} className={!categoria ? SUBNAV_ACTIVE : SUBNAV_ITEM}>
             Todas
           </button>
-          {CATEGORIES.map((c) => (
-            <button key={c} type="button" onClick={() => setParam("categoria", c)} aria-pressed={categoria === c} className={categoria === c ? SUBNAV_ACTIVE : SUBNAV_ITEM}>
-              {c}
-            </button>
-          ))}
+          {CATEGORIES.map((c) => {
+            // Progresso por categoria na própria aba, quieto, e só onde já há aula concluída (PRD v2 § 4).
+            const cs = courses.filter((x) => x.category === c)
+            const d = cs.reduce((a, x) => a + doneOf(x.id), 0)
+            const t = cs.reduce((a, x) => a + lessonCount(x), 0)
+            return (
+              <button key={c} type="button" onClick={() => setParam("categoria", c)} aria-pressed={categoria === c} className={cn(categoria === c ? SUBNAV_ACTIVE : SUBNAV_ITEM, "gap-1.5")}>
+                {c}
+                {d > 0 && (
+                  <>
+                    <span aria-hidden className="text-xs font-normal text-muted-foreground tabular-nums">
+                      {d}/{t}
+                    </span>
+                    <span className="sr-only">
+                      , {d} de {t} aulas concluídas
+                    </span>
+                  </>
+                )}
+              </button>
+            )
+          })}
         </ExplorerSubNav>
       </div>
 
       {filtrando ? (
         <section aria-labelledby="resultado" className="flex flex-col gap-3">
           <h2 id="resultado" className="font-heading text-base font-semibold tracking-tight" aria-live="polite">
-            {resultado.length} {resultado.length === 1 ? "formação" : "formações"}
+            {resultado.length === 0 ? "Nenhuma formação" : `${resultado.length} ${resultado.length === 1 ? "formação" : "formações"}`}
             {categoria && ` em ${categoria}`}
             {q && ` para “${q}”`}
           </h2>
           {resultado.length === 0 ? (
-            <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-brand-slate/60 bg-card/60 p-6 text-sm">
-              <p>Nenhuma formação encontrada.</p>
+            // Vazio de busca é texto no canvas: tracejado fica para lacuna de dado.
+            <div>
               <Button variant="outline" size="xs" onClick={() => setParams((p) => { const n = new URLSearchParams(p); n.delete("q"); n.delete("categoria"); return n }, { replace: true })}>
                 Limpar filtros
               </Button>
@@ -169,53 +188,31 @@ function Catalog() {
             </section>
           )}
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <Panel title="Concluídas e certificados" titleId="certificados" meta={`${concluidas.length} de ${courses.length}`}>
-              {concluidas.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Nenhuma formação concluída ainda. O certificado sai ao concluir todas as aulas.</p>
-              ) : (
-                <ul className="divide-y divide-border/70">
-                  {concluidas.map((c) => (
-                    <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
-                      <span className="flex min-w-0 flex-col">
-                        <Link to={courseHref(c)} className="font-medium hover:underline">
-                          {c.title}
-                        </Link>
-                        <span className="text-xs text-muted-foreground">
-                          {c.category} · concluída em {completedAtOf(c.id)}
-                        </span>
-                      </span>
-                      <Button variant="outline" size="xs" onClick={() => setCert(c.id)} aria-label={`Ver certificado: ${c.title}`}>
-                        <Award data-icon="inline-start" />
-                        Ver certificado
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Panel>
-
-            <Panel title="Progresso por categoria" titleId="por-categoria">
+          {/* O progresso por categoria mora nas abas: o cartão que repetia abas e subtítulo saiu. */}
+          <Panel title="Concluídas e certificados" titleId="certificados">
+            {concluidas.length === 0 ? (
+              <p className="text-sm text-muted-foreground">O certificado sai ao concluir todas as aulas de uma formação.</p>
+            ) : (
               <ul className="divide-y divide-border/70">
-                {CATEGORIES.map((cat) => {
-                  const cs = courses.filter((c) => c.category === cat)
-                  const d = cs.reduce((a, c) => a + doneOf(c.id), 0)
-                  const t = cs.reduce((a, c) => a + lessonCount(c), 0)
-                  return (
-                    <li key={cat} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-2.5 text-sm first:pt-0 last:pb-0">
-                      <button type="button" onClick={() => setParam("categoria", cat)} className="flex min-w-0 flex-col rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring" aria-label={`Filtrar por ${cat}`}>
-                        <span className="font-medium">{cat}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {cs.length} {cs.length === 1 ? "formação" : "formações"}
-                        </span>
-                      </button>
-                      <CourseProgress done={d} total={t} label={cat} />
-                    </li>
-                  )
-                })}
+                {concluidas.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
+                    <span className="flex min-w-0 flex-col">
+                      <Link to={courseHref(c)} className="font-medium hover:underline">
+                        {c.title}
+                      </Link>
+                      <span className="text-xs text-muted-foreground">
+                        {c.category} · concluída em {completedAtOf(c.id)}
+                      </span>
+                    </span>
+                    <Button variant="outline" size="xs" onClick={() => setCert(c.id)} aria-label={`Ver certificado: ${c.title}`}>
+                      <Award data-icon="inline-start" />
+                      Ver certificado
+                    </Button>
+                  </li>
+                ))}
               </ul>
-            </Panel>
-          </div>
+            )}
+          </Panel>
         </>
       )}
 
@@ -224,20 +221,20 @@ function Catalog() {
   )
 }
 
-/** Destaque editorial (não é recomendação personalizada: essa é V2 no PRD). Navy = cartão de destaque. */
+/**
+ * Destaque editorial (não é recomendação personalizada: essa é V2 no PRD). Navy = cartão de destaque, sem
+ * rótulo em caixa alta acima do título: o navy já diz que é destaque, e a categoria vai para a linha de meta.
+ */
 function Featured({ course: c }: { course: Course }) {
   const s = useCourseState(c)
   return (
-    <Card role="region" aria-labelledby="destaque" className="bg-brand-navy text-white ring-0 [--card-spacing:--spacing(6)]">
+    <Card role="region" aria-label="Formação em destaque" className="bg-brand-navy text-white ring-0 [--card-spacing:--spacing(6)]">
       <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-3">
-          <span className="text-[11px] font-medium tracking-wide text-white/70 uppercase">
-            <span id="destaque">Destaque</span> · {c.category}
-          </span>
           <h2 className="font-heading text-2xl leading-tight font-semibold tracking-tight">{c.title}</h2>
           <p className="max-w-[60ch] text-sm text-white/75">{c.description}</p>
           <p className="text-xs text-white/70">
-            {s.total} aulas · {fmtCourseDuration(courseSeconds(c))} · {c.level} · com {c.instructor}
+            {c.category} · {s.total} aulas · {fmtCourseDuration(courseSeconds(c))}
           </p>
           {s.status === "em-andamento" && <CourseProgress done={s.done} total={s.total} label={c.title} tone="navy" />}
           <div className="mt-1 flex flex-wrap gap-2">
@@ -250,7 +247,7 @@ function Featured({ course: c }: { course: Course }) {
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-medium tracking-wide text-white/70 uppercase">O que você vai aprender</span>
+          <h3 className="text-sm font-medium text-white">O que você vai aprender</h3>
           <ul className="flex flex-col gap-2 text-sm text-white/85">
             {c.outcomes.map((o) => (
               <li key={o} className="flex items-start gap-2">

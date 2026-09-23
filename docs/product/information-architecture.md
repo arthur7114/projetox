@@ -161,7 +161,7 @@ expandir → conversa completa · threads salvas por company (contexto inicial �
 
 | Tela | Contexto que acompanha |
 |---|---|
-| Início | company · período · KPIs vs meta |
+| Início | company · período · Indicadores vs meta |
 | Desempenho / Explorer | visão atual: métricas · dimensão · filtros |
 | Campaign Detail | Campaign X · período · insights ativos |
 | E-commerce / Product Detail | Product Y · venda × tráfego × mídia |
@@ -206,6 +206,7 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /learn                              09  Formações            features/learn/learn-screen.tsx   (implementada; catálogo · `?categoria=` · `?q=`; `?aba=playbooks` antigo redireciona para /playbooks)
 /learn/:courseId                    09.1 Formação           features/learn/course-detail-screen.tsx   (implementada; mock · PD-035)
 /learn/:courseId/:lessonId          09.2 Aula               features/learn/lesson-screen.tsx   (implementada; player mock · PD-035)
+/certificados/:codigo               09.3 Validação          features/learn/certificate-validation-screen.tsx   (implementada; fora da shell, página de quem recebe o link · PD-035)
 /playbooks                          10  Playbooks            features/processes/playbooks-screen.tsx   (implementada; Processos › Playbooks · PD-044)
 /tools · /crm · /services           17  Áreas em breve       features/processes/tools-screen.tsx · features/crm · features/services   (em breve · `components/domain/soon-area.tsx`)
 /integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider; conectar em 3 passos `components/connect-dialog.tsx` · `?conectar=` · `?categoria=` · PD-043)

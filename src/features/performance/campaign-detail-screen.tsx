@@ -33,7 +33,7 @@ export function CampaignDetailScreen() {
   useAskScreenContext(
     "Desempenho",
     campaign
-      ? [`Campanha: ${campaign.name}`, `Plataforma: ${campaign.platform}`, `Métricas: ${CHART_METRICS.map((m) => metricMeta[m].label).join(" · ")}`, `${insights.length} achado${insights.length === 1 ? "" : "s"} aberto${insights.length === 1 ? "" : "s"}`]
+      ? [`Campanha: ${campaign.name}`, `Plataforma: ${campaign.platform}`, `Métricas: ${CHART_METRICS.map((m) => metricMeta[m].label).join(", ")}`, insights.length ? `${insights.length} achado${insights.length === 1 ? "" : "s"} aberto${insights.length === 1 ? "" : "s"}` : "Nenhum achado aberto"]
       : ["Campanha: não encontrada"],
     campaign ? { kind: "campaign", id: campaign.id } : undefined
   )
@@ -43,7 +43,10 @@ export function CampaignDetailScreen() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Campanha não encontrada</h1>
         <p className="text-sm text-muted-foreground">
-          Nenhuma campanha com id <span className="font-mono">{campaignId}</span>. <Link to="/performance" className="font-medium underline">Voltar a Desempenho</Link>
+          Esta campanha não existe mais.{" "}
+          <Link to="/performance" className="rounded-sm font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            Voltar a Desempenho
+          </Link>
         </p>
       </div>
     )

@@ -5,8 +5,8 @@ import { usePersistentState } from "@/lib/persist"
 import { findCourse, lessonsOf } from "@/mocks/learn"
 import { assets } from "@/mocks/misc"
 
-/** "Hoje" do protótipo (o dado vai até 19 Set; relatórios e rotinas contam a partir de 21 Set). */
-const TODAY = "21 Set 2026"
+/** "Hoje" do protótipo (o dado vai até 19 set; relatórios e rotinas contam a partir de 21 set). */
+const TODAY = "21 set 2026"
 
 const seedDone = (courseId: string) => {
   const c = findCourse(courseId)

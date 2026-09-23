@@ -14,19 +14,18 @@ import { period } from "@/mocks/seed"
 
 const PASSOS = ["Autorizar", "Escolher conta", "Sincronizar"] as const
 
-// O que cada provedor autoriza: só leitura (nada executa sozinho · PRODUCT.md › Positioning).
-type Provedor = { nome: string; artigo: "a" | "o"; conta: string; le: string[] }
+// O que cada provedor autoriza: só leitura (nada executa sozinho · PRODUCT.md › Positioning). `nome` é a
+// empresa que autoriza ("a Meta"); `onde` é a plataforma em que nada muda ("no Meta Ads" · PD-023).
+type Provedor = { nome: string; artigo: "a" | "o"; onde: string; conta: string; le: string[] }
 const PROVEDOR: Record<string, Provedor> = {
-  meta: { nome: "Meta", artigo: "a", conta: "conta de anúncios", le: ["contas de anúncios, campanhas, conjuntos e anúncios", "investimento, resultados e custos por dia"] },
-  google: { nome: "Google", artigo: "o", conta: "conta de anúncios", le: ["contas de anúncios, campanhas e grupos de anúncios", "investimento, conversões e custos por dia"] },
-  ga4: { nome: "Google", artigo: "o", conta: "propriedade", le: ["propriedades e fluxos de dados do GA4", "sessões, eventos e conversões por página e origem"] },
-  shopify: { nome: "Shopify", artigo: "a", conta: "loja", le: ["pedidos, produtos e clientes da loja", "receita, estoque e status de cada produto"] },
-  nuvemshop: { nome: "Nuvemshop", artigo: "a", conta: "loja", le: ["pedidos, produtos e clientes da loja", "receita, estoque e status de cada produto"] },
+  meta: { nome: "Meta", artigo: "a", onde: "no Meta Ads", conta: "conta de anúncios", le: ["contas de anúncios, campanhas, conjuntos e anúncios", "investimento, resultados e custos por dia"] },
+  google: { nome: "Google", artigo: "o", onde: "no Google Ads", conta: "conta de anúncios", le: ["contas de anúncios, campanhas e grupos de anúncios", "investimento, conversões e custos por dia"] },
+  ga4: { nome: "Google", artigo: "o", onde: "no GA4", conta: "propriedade", le: ["propriedades e fluxos de dados do GA4", "sessões, eventos e conversões por página e origem"] },
+  shopify: { nome: "Shopify", artigo: "a", onde: "na Shopify", conta: "loja", le: ["pedidos, produtos e clientes da loja", "receita, estoque e status de cada produto"] },
+  nuvemshop: { nome: "Nuvemshop", artigo: "a", onde: "na Nuvemshop", conta: "loja", le: ["pedidos, produtos e clientes da loja", "receita, estoque e status de cada produto"] },
 }
-/** "a Meta" · "na Meta" · "da Meta" (e "o Google" · "no Google" · "do Google"). */
+/** "a Meta" · "à Meta" (e "o Google" · "ao Google"). */
 const com = (p: Provedor) => `${p.artigo} ${p.nome}`
-const em = (p: Provedor) => `${p.artigo === "a" ? "na" : "no"} ${p.nome}`
-const de = (p: Provedor) => `${p.artigo === "a" ? "da" : "do"} ${p.nome}`
 const ao = (p: Provedor) => `${p.artigo === "a" ? "à" : "ao"} ${p.nome}`
 
 /** Por que a conta não se escolhe aqui (null = pode escolher). */
@@ -53,9 +52,9 @@ export function ConnectDialog({ source, mode, onClose }: { source: Connection | 
   const [resultado, setResultado] = useState<Connection["status"] | null>(null)
   if (!source) return null
 
-  const p: Provedor = PROVEDOR[source.id] ?? { nome: source.name, artigo: "a", conta: "conta", le: [] }
+  const p: Provedor = PROVEDOR[source.id] ?? { nome: source.name, artigo: "a", onde: `em ${source.name}`, conta: "conta", le: [] }
   const reconectar = source.status === "Erro" || source.status === "Autorização expirada"
-  const titulo = step === 2 ? (resultado === "Ativa" ? `${source.name} conectada` : `${source.name} · primeira sincronização`) : mode === "trocar" ? `Trocar conta · ${source.name}` : `${reconectar ? "Reconectar" : "Conectar"} ${source.name}`
+  const titulo = step === 2 ? (resultado === "Ativa" ? `${source.name} conectada` : `${source.name} sincronizando`) : mode === "trocar" ? `Trocar conta de ${source.name}` : `${reconectar ? "Reconectar" : "Conectar"} ${source.name}`
   const mesmaConta = mode === "trocar" && conta === atual
 
   const confirmar = () => {
@@ -82,24 +81,30 @@ export function ConnectDialog({ source, mode, onClose }: { source: Connection | 
         </DialogHeader>
 
         {step === 0 && (
+          // Uma garantia só, a que decide o passo: nada muda na plataforma.
           <div className="flex flex-col gap-3 text-sm">
-            <p>The Growth pede {ao(p)} permissão só de leitura para:</p>
+            <p>The Growth pede {ao(p)} acesso para ler:</p>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
               {p.le.map((l) => (
                 <li key={l}>{l}</li>
               ))}
             </ul>
-            <p className="text-muted-foreground">Nada é publicado, pausado ou alterado {em(p)}.</p>
-            <p className="text-xs text-muted-foreground">No protótipo a autorização é simulada: nenhuma janela {de(p)} abre.</p>
+            <p className="text-muted-foreground">Nada é publicado, pausado ou alterado {p.onde}.</p>
           </div>
         )}
 
         {step === 1 && (
           <div className="flex flex-col gap-3 text-sm">
-            <p className="text-muted-foreground">
-              Contas que o seu login enxerga. A {activeCompany.name} usa uma {p.conta} por fonte: a escolhida alimenta todas as telas que usam {source.name}.
-            </p>
-            {livres.length === 0 && <p className="rounded-xl border border-dashed border-brand-slate/60 px-4 py-3">Nenhuma {p.conta} da {activeCompany.name} neste login. Crie a {p.conta} {em(p)} e volte para conectar.</p>}
+            {/* Sem conta livre o passo diz o que fazer, em texto: tracejado fica para lacuna de dado. */}
+            {livres.length > 0 ? (
+              <p className="text-muted-foreground">
+                Escolha a {p.conta} da {activeCompany.name}.
+              </p>
+            ) : (
+              <p>
+                Nenhuma {p.conta} da {activeCompany.name} neste login. Crie a {p.conta} {p.onde} e volte para conectar.
+              </p>
+            )}
             <RadioGroup value={conta} onValueChange={(v) => setConta(String(v))} aria-label={`Escolher ${p.conta}`} className="gap-0 divide-y divide-border/70 rounded-xl border">
               {opcoes.map((a, i) => {
                 const motivo = bloqueio(a)
@@ -130,16 +135,13 @@ export function ConnectDialog({ source, mode, onClose }: { source: Connection | 
               <p className="flex items-start gap-2">
                 <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-700" />
                 <span>
-                  <span className="font-medium">{conta}</span> está ativa. As telas que usam {source.name} voltam a mostrar os dados, até {period.dataUntil}.
+                  <span className="font-medium">{conta}</span> conectada. Dados até {period.dataUntil}.
                 </span>
               </p>
             ) : (
-              <>
-                <p>
-                  Importando o histórico de <span className="font-medium">{conta}</span>. Até terminar, as telas que usam {source.name} dizem "primeira sincronização em andamento" e as metas desta fonte ficam sem dado.
-                </p>
-                <p className="text-xs text-muted-foreground">No protótipo esta {p.conta} não tem histórico: ela segue em primeira sincronização.</p>
-              </>
+              <p>
+                Importando o histórico de <span className="font-medium">{conta}</span>. Os números aparecem quando terminar.
+              </p>
             )}
           </div>
         )}

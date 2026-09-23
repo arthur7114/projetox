@@ -49,12 +49,12 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
   // entrava no histórico (critique 08 · 2026-09-21).
   const runNow = useCallback(
     (id: string) => {
-      // Hoje é 21 Set (mesma data de Rotinas e do sino); o dado vai até 19 Set.
-      setReports((list) => list.map((r) => (r.id === id ? { ...r, lastRun: "21 Set" } : r)))
+      // Hoje é 21 set (mesma data de Rotinas e do sino); o dado vai até 19 set.
+      setReports((list) => list.map((r) => (r.id === id ? { ...r, lastRun: "21 set" } : r)))
       setRuns((list) => {
         const r = reports.find((x) => x.id === id)
         if (!r) return list
-        return [{ id: `run${Date.now()}`, reportId: id, when: "21 Set · agora", format: r.format, by: "Arthur", note: `Gerado com dados até ${period.dataUntil}` }, ...list]
+        return [{ id: `run${Date.now()}`, reportId: id, when: "21 set · agora", format: r.format, by: "Arthur", note: `Gerado com dados até ${period.dataUntil}` }, ...list]
       })
       note(`Relatório gerado: ${reports.find((x) => x.id === id)?.name ?? id}`)
     },

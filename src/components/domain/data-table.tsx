@@ -36,7 +36,7 @@ const ariaSort = (s: SortState) => (s === "asc" ? "ascending" : s === "desc" ? "
 /** Primeira coluna fixa: a tabela rola na horizontal sem perder o nome da linha. */
 const STICKY = "sticky left-0 z-10 bg-card"
 /** Rótulo da métrica na linha do celular: o cabeçalho ordenável perde a cara de botão. */
-const MOBILE_LABEL = "text-xs text-muted-foreground [&_button]:h-auto [&_button]:min-h-0 [&_button]:p-0 [&_button]:text-xs [&_button]:font-normal [&_button]:text-muted-foreground [&_svg]:hidden [&>div]:justify-start"
+const MOBILE_LABEL = "text-xs text-muted-foreground [&_button]:m-0 [&_button]:h-auto [&_button]:min-h-0 [&_button]:p-0 [&_button]:text-xs [&_button]:font-normal [&_button]:text-muted-foreground [&_svg]:hidden [&>div]:justify-start"
 const STICKY_FOOT = "sticky left-0 z-10 bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]"
 
 export function DataTable<T>({
@@ -83,7 +83,8 @@ export function DataTable<T>({
           return (
             <li key={row.id} data-depth={row.depth} className={cn("flex flex-col gap-1.5 px-4 py-3", row.depth > 0 && "bg-muted/30 pl-8")}>
               <div className="flex min-w-0 items-start justify-between gap-3">
-                {first && <div className="min-w-0 text-sm">{flexRender(first.column.columnDef.cell, first.getContext())}</div>}
+                {/* O nome quebra linha em vez de cortar: no celular ele é o que identifica a linha. */}
+                {first && <div className="min-w-0 text-sm [&_.truncate]:overflow-visible [&_.truncate]:whitespace-normal">{flexRender(first.column.columnDef.cell, first.getContext())}</div>}
                 {texto.length > 0 && (
                   <div className="flex shrink-0 items-center gap-2 text-xs">
                     {texto.map((cell) => (

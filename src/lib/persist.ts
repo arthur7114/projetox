@@ -15,7 +15,10 @@ import { activeCompanyId, COMPANIES, COMPANY_KEY, type CompanyId } from "@/mocks
  * (Configurações) apaga tudo que tem o prefixo e volta ao seed. A versão no prefixo muda quando o
  * formato do seed muda, para um estado antigo nunca ler um seed novo pela metade.
  */
-const PREFIX = "growthco:v1:"
+const PREFIX = "growthco:v2:"
+// v2 (2026-09-23): os textos do seed mudaram por inteiro (PD-046) e as datas passaram a "19 set". O estado v1
+// guardava os rótulos antigos ("PDF · e-mail", "Norte Meta · 1123", "Set 01–30") e misturaria os dois; é apagado.
+const OBSOLETOS = ["growthco:v1:"]
 
 /** `empresa`: uma cópia por empresa · `pessoa`: uma só, a mesma nas duas empresas. */
 export type Scope = "empresa" | "pessoa"
@@ -27,6 +30,9 @@ const keyOf = (key: string, scope: Scope, company: CompanyId = activeCompanyId) 
 const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/, /^menu:/]
 ;(function migrate() {
   try {
+    Object.keys(localStorage)
+      .filter((k) => OBSOLETOS.some((p) => k.startsWith(p)))
+      .forEach((k) => localStorage.removeItem(k))
     const empresas = COMPANIES.map((c) => `${PREFIX}${c.id}:`)
     Object.keys(localStorage)
       .filter((k) => k.startsWith(PREFIX) && k !== COMPANY_KEY && !empresas.some((e) => k.startsWith(e)))

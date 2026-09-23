@@ -11,7 +11,7 @@ import { dayValue } from "@/mocks/intelligence"
 import { reportRuns as seedReportRuns } from "@/mocks/misc"
 import { routineRuns as seedRoutineRuns } from "@/mocks/routines"
 
-/** Hoje no protótipo: 21 Set (segunda), 07:45 — a mesma data de Rotinas e Relatórios. */
+/** Hoje no protótipo: 21 set (segunda), 07:45 — a mesma data de Rotinas e Relatórios. */
 const HOJE = 921
 const SEV_LABEL = { high: "alta", medium: "média", info: "para saber", opportunity: "oportunidade" } as const
 const STATUS_LABEL = { open: "", decided: ", decidido", seen: ", ignorado", snoozed: ", adiado", resolved: ", resolvido" } as const
@@ -24,14 +24,14 @@ const SEED_UNREAD_BY: Record<CompanyId, string[]> = {
 const SEED_UNREAD = new Set(SEED_UNREAD_BY[activeCompanyId])
 const SEED_RUNS = new Set([...seedRoutineRuns.map((r) => `rotina:${r.id}`), ...seedReportRuns.map((r) => `relatorio:${r.id}`)])
 
-/** "21 Set · 07:30" → ordenável; "… · agora" (gerado na sessão) fica acima de tudo, pelo id. */
+/** "21 set · 07:30" → ordenável; "… · agora" (gerado na sessão) fica acima de tudo, pelo id. */
 function sortKey(when: string, id: string): number {
   if (/agora/.test(when)) return 1e8 + (Number(id.replace(/\D/g, "")) % 1e7)
   const hm = when.match(/(\d{2}):(\d{2})/)
   return dayValue(when) * 1e4 + (hm ? Number(hm[1]) * 100 + Number(hm[2]) : 0)
 }
 
-/** "21 Set · 07:30" → "hoje, 07:30"; "20 Set · 07:30" → "ontem, 07:30". */
+/** "21 set · 07:30" → "hoje, 07:30"; "20 set · 07:30" → "ontem, 07:30". */
 function whenLabel(when: string): string {
   if (/agora/.test(when)) return "agora"
   const d = dayValue(when)

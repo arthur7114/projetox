@@ -15,7 +15,7 @@ import { agentQuery, agents } from "@/mocks/agents"
 import { activeCompany } from "@/mocks/companies"
 import type { Campaign } from "@/mocks/performance"
 
-// Ações contextuais da campanha: Ask AI · Agent (Creative · Landing) · Report · More (ações assistidas, ainda indisponíveis).
+// Ações contextuais da campanha: Perguntar à IA · Agente (Criativo · Página de destino) · Relatório.
 export function CampaignActions({ campaign }: { campaign: Campaign }) {
   const navigate = useNavigate()
   const { setOpen } = useAskContext()
@@ -43,13 +43,12 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
             ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button variant="ghost" size="sm" onClick={() => navigate(reportLink({ name: `${campaign.name} · ${period.label}`, scope: "Mídia · mensal", sections: ["Resumo executivo", "KPIs vs meta", "Campanhas", "Precisa de ação", "Próximas ações"], entity: { kind: "campaign", id: campaign.id } }))}>
+      <Button variant="ghost" size="sm" onClick={() => navigate(reportLink({ name: `${campaign.name} · ${period.label}`, scope: "Mídia · mensal", sections: ["Resumo executivo", "Indicadores vs meta", "Campanhas", "Precisa de ação", "Próximas ações"], entity: { kind: "campaign", id: campaign.id } }))}>
         <FilePlus2 data-icon="inline-start" />
         Relatório
       </Button>
-      {/* O "⋯" só tinha dois itens desabilitados: um menu morto (critique geral · 2026-09-22).
-          Enquanto as ações conectadas não existem, a informação vira uma linha de texto. */}
-      <span className="text-xs text-muted-foreground">Ajustar orçamento e pausar chegam com as ações conectadas.</span>
+      {/* Ajustar orçamento e pausar partem do achado, com prévia (PD-034): aqui não há menu morto nem
+          promessa (PD-046). */}
     </div>
   )
 }

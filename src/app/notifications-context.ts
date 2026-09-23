@@ -16,7 +16,7 @@ export type AppNotification = {
   label: string
   title: string
   detail: string
-  /** Como a data aparece ("hoje, 07:30" · "ontem, 07:30" · "17 Set" · "agora"). */
+  /** Como a data aparece ("hoje, 07:30" · "ontem, 07:30" · "17 set" · "agora"). */
   when: string
   /** Chave de ordenação (mais recente primeiro). */
   sort: number

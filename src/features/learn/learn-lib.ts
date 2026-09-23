@@ -41,7 +41,7 @@ export const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "")
 
-/** Playbook em versão de texto: o formato original entra com o backend. */
+/** Playbook em arquivo de texto, com título, categoria e formato de origem. */
 export function downloadPlaybook(a: Asset) {
-  downloadText(`${slug(a.title)}.md`, [`# ${a.title}`, "", `Categoria: ${a.category}`, `Formato de origem: ${a.format}`, "", "Este é o playbook em versão de texto.", "O arquivo no formato original entra com o backend."])
+  downloadText(`${slug(a.title)}.md`, [`# ${a.title}`, "", `Categoria: ${a.category}`, `Formato de origem: ${a.format}`])
 }

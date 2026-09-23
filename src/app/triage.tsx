@@ -17,7 +17,7 @@ export function TriageProvider({ children }: { children: ReactNode }) {
   const [lastChange, setLastChange] = useState<TriageChange | null>(null)
   // O produto promete "nada executa, mas tudo fica registrado": o registro não pode morrer ao navegar.
   const [records, setRecords] = usePersistentState<Record<string, { at: string; text: string }[]>>("triagem:registros", {})
-  // Decisão registrada tem data de verificação: 7 dias depois do dia dos dados (19 Set no seed).
+  // Decisão registrada tem data de verificação: 7 dias depois do dia dos dados (19 set no seed).
   const [followUps, setFollowUps] = usePersistentState<Record<string, string>>("triagem:acompanhamento", {})
 
   const statusOf = useCallback((id: string) => statuses[id] ?? "open", [statuses])
