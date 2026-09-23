@@ -83,7 +83,7 @@ export function ConnectDialog({ source, mode, onClose }: { source: Connection | 
 
         {step === 0 && (
           <div className="flex flex-col gap-3 text-sm">
-            <p>A Growth Co. pede {ao(p)} permissão só de leitura para:</p>
+            <p>The Growth pede {ao(p)} permissão só de leitura para:</p>
             <ul className="flex list-disc flex-col gap-1 pl-5 text-muted-foreground">
               {p.le.map((l) => (
                 <li key={l}>{l}</li>

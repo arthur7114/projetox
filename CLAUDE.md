@@ -24,7 +24,7 @@ Fase atual: **fundação de frontend** (shell + rotas vazias). Telas contratadas
 - Não repetir contexto já conhecido. Não explicar conceitos básicos sem pedido.
 - Decisão → direto ao ponto. Máximo 3–5 opções por vez.
 - Perguntas de produto em formato A/B/C. Agrupar dúvidas relacionadas em uma única rodada.
-- Português, inclusive na interface (PD-023): nenhum texto visível fica em inglês. Exceção só para marca de terceiro (Meta Ads · Google Ads · GA4 · Shopify), a marca do produto (Growth Co.) e sigla que é o nome da coisa no mercado (ROAS · CPL · CPM · CTR · UTM · SKU). Glossário em `decisions.md` › PD-023.
+- Português, inclusive na interface (PD-023): nenhum texto visível fica em inglês. Exceção só para marca de terceiro (Meta Ads · Google Ads · GA4 · Shopify), a marca do produto (The Growth · PD-045), sigla que é o nome da coisa no mercado (ROAS · CPL · CPM · CTR · UTM · SKU) e os dois nomes de menu do print (Dashboards · Marketing OS · PD-044). Glossário em `decisions.md` › PD-023.
 
 ## Comunicação visual
 
@@ -128,7 +128,7 @@ Product decisions → Screen contracts → shadcn/Rhea → Impeccable refinement
 ```
 Impeccable refina; não pode contradizer contratos de tela nem decisões de produto.
 
-Marca (PD-022 · `docs/product/brand.md`): Growth Co. · Sora/Inter · navy · cobalt como sinal. Só via tokens em `src/styles/globals.css`; nunca hex solto em componente.
+Marca (PD-045 · `docs/product/brand.md`): **The Growth** · símbolo das três barras · navy `#023759` · logotipo vetorial em `src/components/shell/brand-mark.tsx` (nunca recriar com fonte parecida nem raster). Herdados até o manual da marca real: cobalto como sinal · aqua · cloud · slate · Sora/Inter. Só via tokens em `src/styles/globals.css`; nunca hex solto em componente.
 Não decidido (usar default Rhea): dark mode · DataGrid · animação · backend · auth · state global · API layer. Decidido: o protótipo guarda a sessão no navegador (PD-036 · `src/lib/persist.ts`), separada por empresa (PD-042); duas empresas no seed — Norte e Clínica Aurora, sem loja (PD-040 · `src/mocks/companies.ts`). Dado novo de mock é sempre por empresa, e o que depende de loja ou receita consulta `activeCompany.hasStore`. Menu = o print do usuário (PD-044 · `src/components/shell/nav.ts`): não mudar item, submenu, ordem ou nome sem decisão. Conectar fonte = diálogo de 3 passos com escolha de conta (PD-043 · `features/integrations/components/connect-dialog.tsx`); conta sem histórico fica em primeira sincronização, nunca finge dado.
 
 Estrutura: `src/app` (router, providers) · `src/components/ui` (shadcn) · `src/components/shell` · `src/features/<área>` · `src/lib` · `src/mocks` · `src/styles`.

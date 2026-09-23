@@ -26,7 +26,7 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 - Fluxos: Home → Insight → Investigate (Performance/Commerce) → Ask AI → Recomendação → Action Preview / Agent / Report. Módulos funcionam sozinhos (entrada direta em Formações, Playbooks, Marketing OS, Relatórios).
 - Menu = o print do usuário, igual ao "Menu consolidado" do PRD (PD-044): Início · Inteligência (Dashboards · Relatórios · Programação · Metas) · E-commerce · CRM · Marketing OS · Formações · Processos (Ferramentas · Playbooks) · Serviços · Administração (Integrações · Configurações). CRM, Ferramentas e Serviços estão "em breve". Desempenho (dashboard de Marketing) e Achados (do Início) ficam fora do menu, a um clique.
 - Ask AI é ação global persistente no header, painel lateral não-modal com contexto pinned; não é rota (PD-002 · PD-012).
-- Português (pt-BR) em **todo** texto visível da interface (PD-023). Exceção só para marca de terceiro (Meta Ads · Google Ads · GA4 · Shopify · Nuvemshop · WhatsApp), a marca do produto (Growth Co.), sigla que é o nome da coisa no mercado (ROAS · CPL · CPM · CTR · UTM · SKU) e os dois nomes de menu do print, "Dashboards" e "Marketing OS" (PD-044). Glossário completo em `docs/product/decisions.md` › PD-023.
+- Português (pt-BR) em **todo** texto visível da interface (PD-023). Exceção só para marca de terceiro (Meta Ads · Google Ads · GA4 · Shopify · Nuvemshop · WhatsApp), a marca do produto (The Growth · PD-045), sigla que é o nome da coisa no mercado (ROAS · CPL · CPM · CTR · UTM · SKU) e os dois nomes de menu do print, "Dashboards" e "Marketing OS" (PD-044). Glossário completo em `docs/product/decisions.md` › PD-023.
 
 ## Capabilities and Constraints
 
@@ -40,10 +40,10 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 
 ## Brand Commitments
 
-- Nome **Growth Co.**, tagline **"IA para crescer melhor."** (PD-022, transcrição em `docs/product/brand.md`). Repositório continua `projetox`.
-- Paleta: Growth Navy #0A1F44 · Cobalt Blue #2563EB · Aqua Teal #06B6D4 · Cloud #F1F5F9 · Slate Gray #94A3B8. Tipografia: Sora (títulos · marca) · Inter (interface).
-- Personalidade: inteligente · clara · confiante · contemporânea · tecnológica, mas humana.
-- Sistema: o **ponto** = insight · decisão · conexão; IA representada por nós, conexões, camadas, movimento — **nunca robôs ou símbolos óbvios**. DO: grids e respiro · destacar dados e decisões · azul como sinal · IA útil. DON'T: foguetes/robôs · poluir · parecer agência · exagerar no neon.
+- Nome **The Growth** (PD-045, marca real entregue pelo usuário em 2026-09-23; antes Growth Co. · PD-022). Símbolo: três barras que sobem num quadrado navy; logotipo "The Growth" + as barras. Transcrição em `docs/product/brand.md`. Repositório continua `projetox`.
+- Paleta: The Growth Navy #023759 (do símbolo) · preto #000 só no logotipo · herdados até o manual: Cobalt Blue #2563EB (sinal) · Aqua Teal #06B6D4 · Cloud #F1F5F9 · Slate Gray #94A3B8. Tipografia da interface (herdada): Sora (títulos) · Inter (interface); o logotipo é vetor, não fonte.
+- Personalidade (herdada): inteligente · clara · confiante · contemporânea · tecnológica, mas humana.
+- Sistema: o elemento da marca são **as barras que sobem**; IA representada por nós, conexões, camadas, movimento — **nunca robôs ou símbolos óbvios**. DO: grids e respiro · destacar dados e decisões · azul como sinal · IA útil. DON'T: foguetes/robôs · poluir · parecer agência · exagerar no neon.
 - Voz: linguagem de negócio, densa e analítica; nunca "causa provável" — a hipótese é hipótese.
 
 ## Evidence on Hand

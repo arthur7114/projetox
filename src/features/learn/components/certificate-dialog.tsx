@@ -1,7 +1,7 @@
 import { Download, Link2 } from "lucide-react"
 import { useState } from "react"
 
-import { BrandMark, BrandWordmark } from "@/components/shell/brand-mark"
+import { BrandWordmark } from "@/components/shell/brand-mark"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { certificateCode, courseSeconds, fmtCourseDuration, type Course } from "@/mocks/learn"
@@ -28,7 +28,7 @@ export function CertificateDialog({ course: c, completedAt, open, onOpenChange }
   }
   const baixar = () =>
     downloadText(`certificado-${slug(c.title)}.md`, [
-      "# Certificado de conclusão · Growth Co.",
+      "# Certificado de conclusão · The Growth",
       "",
       `${ALUNO} concluiu a formação **${c.title}** (${c.category} · ${c.level}), com carga de ${carga}, em ${completedAt}.`,
       "",
@@ -46,10 +46,8 @@ export function CertificateDialog({ course: c, completedAt, open, onOpenChange }
           <DialogDescription>{c.title}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 rounded-xl bg-muted/70 p-5 ring-1 ring-foreground/5">
-          <span className="flex items-center gap-2">
-            <BrandMark tone="onLight" />
-            <BrandWordmark />
-          </span>
+          {/* Logotipo como entregue (letras pretas, barras navy · PD-045). */}
+          <BrandWordmark className="h-5 self-start" />
           <div className="flex flex-col gap-1">
             <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">Certificado de conclusão</span>
             <p className="text-sm">Certificamos que</p>

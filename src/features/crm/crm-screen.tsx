@@ -6,7 +6,7 @@ export function CrmScreen() {
   return (
     <SoonArea
       title="CRM"
-      lead="O funil comercial lido do seu CRM: os leads que viram oportunidade e venda, por campanha e canal. A Growth Co. lê o CRM; não substitui o CRM."
+      lead="O funil comercial lido do seu CRM: os leads que viram oportunidade e venda, por campanha e canal. The Growth lê o CRM; não o substitui."
       planned={["Integração com RD Station CRM, HubSpot e Pipedrive", "Leads, oportunidades e vendas por campanha e canal", "Dashboard de Vendas e metas de vendas com dado do CRM"]}
       today={[
         { label: "Ver leads por campanha", to: "/performance" },

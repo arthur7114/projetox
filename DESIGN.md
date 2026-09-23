@@ -1,8 +1,9 @@
 ---
-name: Growth Co.
+name: The Growth
 description: Command center de growth e loja — navy calmo, cobalto só onde há sinal.
 colors:
-  growth-navy: "#0a1f44"
+  the-growth-navy: "#023759"
+  logo-black: "#000000"
   cobalt-signal: "#2563eb"
   aqua-teal: "#06b6d4"
   cloud: "#f1f5f9"
@@ -66,30 +67,30 @@ components:
     height: "28px"
   button-outline:
     backgroundColor: "{colors.paper}"
-    textColor: "{colors.growth-navy}"
+    textColor: "{colors.the-growth-navy}"
     rounded: "{rounded.pill}"
     padding: "0 12px"
     height: "28px"
   button-ghost:
     backgroundColor: "transparent"
-    textColor: "{colors.growth-navy}"
+    textColor: "{colors.the-growth-navy}"
     rounded: "{rounded.pill}"
     padding: "0 12px"
     height: "28px"
   input:
     backgroundColor: "{colors.cloud}"
-    textColor: "{colors.growth-navy}"
+    textColor: "{colors.the-growth-navy}"
     rounded: "{rounded.pill}"
     padding: "4px 10px"
     height: "32px"
   badge-outline:
     backgroundColor: "transparent"
-    textColor: "{colors.growth-navy}"
+    textColor: "{colors.the-growth-navy}"
     rounded: "{rounded.pill}"
     padding: "2px 8px"
     height: "20px"
   sidebar:
-    backgroundColor: "{colors.growth-navy}"
+    backgroundColor: "{colors.the-growth-navy}"
     textColor: "#c7d2e3"
     width: "256px"
   sidebar-item-active:
@@ -99,13 +100,13 @@ components:
     padding: "8px 12px"
 ---
 
-# Design System: Growth Co.
+# Design System: The Growth
 
 ## Overview
 
 **Creative North Star: "A Sala de Comando Tranquila"**
 
-Um cockpit de decisão para quem gere growth todo dia: o sidebar navy ancora a sala, o conteúdo é papel branco com hairlines, e o cobalto aparece apenas onde há sinal — ação primária, série atual do gráfico, ícone da IA, ponto da marca. Nada pisca, nada grita; a densidade é analítica (tabelas, faixas de KPI, linhas de evidência) mas o respiro entre blocos deixa o olho encontrar primário, secundário e grupos em um squint test.
+Um cockpit de decisão para quem gere growth todo dia: o sidebar navy ancora a sala, o conteúdo é papel branco com hairlines, e o cobalto aparece apenas onde há sinal — ação primária, série atual do gráfico, ícone da IA. A marca (The Growth · PD-045) são três barras que sobem: no logotipo do topo da sidebar e no símbolo. Nada pisca, nada grita; a densidade é analítica (tabelas, faixas de KPI, linhas de evidência) mas o respiro entre blocos deixa o olho encontrar primário, secundário e grupos em um squint test.
 
 A IA nunca é robô. Ela aparece como texto estruturado (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO), como linha de gráfico, como um ponto. A tipografia faz o trabalho de personalidade: Sora em títulos e números grandes dá voz contemporânea e confiante; Inter carrega a interface sem chamar atenção.
 
@@ -123,8 +124,9 @@ Rejeições confirmadas (brand guideline): foguetes, robôs, neon exagerado, com
 Uma paleta de dois azuis e neutros frios; o cobalto é raro por escolha.
 
 ### Primary
-- **Cobalt Signal** (#2563EB): botão primário, foco (outline 2px + ring), série "atual" nos charts, ícone Sparkles do Ask AI, ponto da marca. É o único azul que pede clique.
-- **Growth Navy** (#0A1F44): sidebar, texto principal (`--foreground`), marca, série de meta/ênfase.
+- **Cobalt Signal** (#2563EB, herdado da marca anterior): botão primário, foco sobre papel (outline 2px + ring), série "atual" nos charts, ícone Sparkles do Ask AI. É o único azul que pede clique.
+- **The Growth Navy** (#023759, o do símbolo da marca real · PD-045): sidebar, texto principal (`--foreground`), cartões navy, série de meta/ênfase. 12,4:1 com branco. Antes `#0A1F44` (Growth Co.).
+- **Preto do logotipo** (#000000, `--brand-black`): só nas letras do logotipo sobre papel. Nunca em texto de interface.
 
 ### Secondary
 - **Aqua Teal** (#06B6D4): terceira série de gráfico e destaques pontuais de "movimento". Nunca como texto.
@@ -192,7 +194,7 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 - **Primary:** Cobalt Signal com texto branco; hover reduz para 80% de opacidade; uma ação primária por bloco. **Desabilitado** = Cloud + `ink-muted` (regra global; a opacidade 50% do Rhea dava 2,14:1). **Destrutivo** = vermelho sólido + branco (o vermelho a 10% dava 4,1:1). Estado ocupado ("Gerando…") mantém a cor plena com spinner e `aria-busy`.
 - **Outline:** papel com hairline, hover Cloud — ações secundárias (Report, Ask AI sobre…).
 - **Ghost:** transparente, hover Cloud — ações em tabelas e cabeçalhos.
-- **Focus:** outline 2px cobalto sólido com `outline-offset` 2px (regra global em `globals.css`, fora de `@layer`), sobre o `ring-3` cobalto a 30% do Rhea. O outline é o indicador que responde por WCAG 2.4.11: 5,17:1 no papel, 3,14:1 na sidebar navy. **Active:** `translate-y-px`.
+- **Focus:** outline 2px cobalto sólido com `outline-offset` 2px (regra global em `globals.css`, fora de `@layer`), sobre o `ring-3` cobalto a 30% do Rhea. O outline é o indicador que responde por WCAG 2.4.11: 5,17:1 no papel. **Sobre navy** (sidebar e cartões `bg-brand-navy`) o outline e o ring são **brancos** (`--sidebar-ring`, 12,4:1): o cobalto dá 2,4:1 contra o navy da marca real. **Active:** `translate-y-px`.
 - **Ícones:** Lucide 16px (`data-icon="inline-start|inline-end"`), Sparkles em cobalto quando é IA.
 
 ### Chips / Badges
@@ -286,13 +288,13 @@ Palco 16:9 Navy `rounded-xl` com container query e `<video>` real ao fundo (víd
 ### Panel (assinatura · genérico)
 `components/domain/panel.tsx`: Card com cabeçalho opcional — título Sora 16px navy à esquerda, meta 12px `ink-muted` à direita — e `CardContent`. `flat` mantém o título e tira o cartão: seções secundárias (Oportunidades, Capacidades, Regras, Execuções recentes, Histórico, Produtos relacionados, Campanhas que promovem) ficam no canvas para a página não virar pilha de caixas iguais. Com título vira `role="region"` nomeado. É o cartão de lista/seção de Achados, Marketing OS, Metas (regras), Relatórios, Formações, Playbooks, Dashboards (Personalizados), detalhe de campanha e produto.
 
-### Brand Mark (assinatura)
-Quadrado 28px de cantos 7px, "G" Sora 700 15px + ponto cobalto de 5px; sobre navy usa `white/10`, sobre papel usa navy. Wordmark "Growth Co" com ponto final em cobalto.
+### Brand Mark (assinatura · marca real The Growth · PD-045)
+`components/shell/brand-mark.tsx`, vetores em `brand-paths.ts` (medidos e traçados dos arquivos do usuário — nunca redesenhar nem trocar por fonte parecida). **Logotipo** (`BrandWordmark`): "The Growth" + três barras, proporção ≈ 8,1 : 1, altura manda (18px na sidebar, 20px no certificado); sobre papel letras `brand-black` e barras navy; `negative` sobre navy = tudo branco. **Símbolo** (`BrandSymbol`): quadrado de cantos 6,4% com as três barras brancas; `onLight` quadrado navy (favicon e ícone), `onNavy` quadrado `white/10` (rail de ícones da sidebar). Sidebar aberta mostra só o logotipo (ele já traz as barras); recolhida, só o símbolo. Sem tagline.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** manter cobalto raro: ação primária, série atual, ícone IA, ponto da marca.
+- **Do** manter cobalto raro: ação primária, série atual, ícone IA.
 - **Do** separar seções com hairline + 24–32px e agrupar internamente com 4–12px.
 - **Do** escrever IA como evidência em grid (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO) com fonte · conta · período.
 - **Do** usar Sora só em h1–h3, marca e valores de KPI; Inter em todo o resto.
@@ -320,6 +322,6 @@ normal ficava mais apagado que a exceção. Reforço por regra global em `global
 
 Todo texto visível em pt-BR, incluindo o que só aparece em aba fechada, diálogo e leitor de tela —
 e incluindo os seeds de `src/mocks`, que são a origem da maior parte da microcópia da aplicação.
-Exceção: marca de terceiro, a marca Growth Co., sigla de mercado (ROAS · CPL · CPM · CTR · UTM · SKU) e os
+Exceção: marca de terceiro, a marca The Growth (PD-045), sigla de mercado (ROAS · CPL · CPM · CTR · UTM · SKU) e os
 dois nomes de menu do print, "Dashboards" e "Marketing OS" (PD-044).
 Glossário em `docs/product/decisions.md` › PD-023.

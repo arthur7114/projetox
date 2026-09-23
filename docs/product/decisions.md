@@ -489,7 +489,7 @@ v1-scope.md (nota de stack) · README.md (protótipo) · information-architectur
 
 ## PD-022 — Identidade visual: Growth Co.
 
-Status: Accepted
+Status: Superseded by PD-045 (2026-09-23: a marca real é The Growth; navy, símbolo e logotipo mudam; cobalto · aqua · cloud · slate · Sora/Inter seguem herdados)
 Date: 2026-09-21
 
 Decision:
@@ -626,6 +626,7 @@ prospecting   → prospecção                 pacing       → ritmo
 ```
 
 **Explorador** (não "Explorer"), **Achados** (não "Feed"), **Agentes** (não "Hub"), **prévia** (não "preview"), **No aplicativo** (não "No app"), **Exportar texto** (não ".md"). **Copiloto** (PRD v2) não é termo da interface: quem responde sem agente é o **Perguntar à IA**. Revisão 2026-09-22 (PD-028): **Cursos → Formações**, **Biblioteca → Playbooks**, **Conexões → Integrações** (item da nav); o Feed chama-se **Achados** no menu (PD-026); **Rotinas** é o nome da sub-área de prompts agendados (PD-027).
+Revisão 2026-09-23 (PD-045, marca real): a marca do produto é **The Growth**, no lugar de Growth Co., na exceção abaixo e em todo texto; sem artigo na frase ("The Growth pede à Meta…").
 Revisão 2026-09-23 (PD-044, menu do print): **Aprender → Formações** (item próprio), **Agentes → Marketing OS**, **Rotinas → Programação** (a área; cada item segue "rotina"), e entram **Dashboards · CRM · Processos · Ferramentas · Serviços · Administração**. **"Dashboards" e "Marketing OS" ficam em inglês por decisão do usuário** (são os nomes do print) — as únicas exceções de navegação; o resto do glossário vale.
 
 Revisão 2026-09-21 (decisão do usuário): o módulo **Commerce chama-se "E-commerce"**, não "Loja".
@@ -1148,6 +1149,33 @@ PRD: resolve C19 (PRD Demand Intelligence); reabre C8 · C9 · C12 · C13 e segu
 
 ---
 
+## PD-045 — Marca real: The Growth
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+Nome        The Growth                (antes Growth Co.; o PRD já dizia "The Growth — Demand Intelligence" · C7)
+Símbolo     três barras que sobem, brancas, num quadrado navy de cantos suaves
+Logotipo    "The Growth" + as três barras · sobre papel: letras pretas, barras navy · sobre navy: tudo branco
+Navy        #023759   o do símbolo entregue → --brand-navy: sidebar · texto · cartões navy · meta no gráfico
+Preto       #000000   só nas letras do logotipo (--brand-black)
+Herdado     cobalto (sinal) · aqua · cloud · slate · Sora/Inter · IA sem robô — da PD-022, até o manual da marca real
+Sai         "Growth Co." · tagline "IA para crescer melhor." · o ponto como sistema visual
+```
+Aplicação: sidebar aberta = logotipo em negativo (ele já traz as barras); rail de ícones = símbolo com o quadrado em branco a 10%; favicon = símbolo; certificado = logotipo como entregue, código com prefixo TG; aba do navegador "The Growth". Vetores medidos (símbolo) e traçados (logotipo) dos arquivos entregues — sem raster e sem fonte parecida. Foco sobre navy passa a branco: o cobalto dá 2,4:1 contra o navy novo (WCAG 2.4.11 pede 3:1).
+
+Why:
+Decisão explícita do usuário (2026-09-23): "Aplica a marca real", com o símbolo e o logotipo. Resolve C7 a favor do nome do PRD. O que os arquivos não trazem (paleta de apoio, fonte da interface, tagline) fica como estava até existir manual — trocar é só token.
+
+Impacts:
+PD-022 (Superseded) · PD-023 (revisão da exceção de marca) · brand.md · CLAUDE.md · PRODUCT.md · DESIGN.md · `.impeccable/design.json` · README.md · information-architecture.md (sidebar) · screen-contracts.md (09.1 certificado) · `globals.css` · `brand-mark.tsx` · `brand-paths.ts` · `app-sidebar.tsx` · `certificate-dialog.tsx` · `public/favicon.svg` · `index.html` · textos com o nome (conectar · CRM · Serviços · Configurações · `mocks/learn.ts`)
+
+PRD: resolve C7.
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
@@ -1165,7 +1193,7 @@ PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22). Q18–Q23 respondidas em 20
 
 | # | PRD v2 diz | Decisão atual | Seguir |
 |---|---|---|---|
-| C7 | Marca "The Growth — Demand Intelligence" (The Growth Group) | PD-022 Growth Co. (brand guidelines v1.0) | PD-022 · confirmado 2026-09-22 (Q18 A) |
+| C7 | Marca "The Growth — Demand Intelligence" (The Growth Group) | PD-022 Growth Co. (brand guidelines v1.0) | ~~PD-022 · confirmado 2026-09-22 (Q18 A)~~ → **PD-045** (2026-09-23): a marca real é The Growth, símbolo e logotipo entregues pelo usuário |
 | C8 | "Inteligência" = grupo Dashboards · Relatórios · Metas · Rotinas; achados só como "alertas e oportunidades" no Início | PD-004 · PD-008 · PD-011: Inteligência = Feed → Achado → Ação, módulo próprio | ~~PD-026 (Q19 C)~~ → **PD-044** (2026-09-23): menu do PRD; Achados fica como o "ver todos" do Início, fora do menu |
 | C9 | Dashboards predefinidos + personalizados + "Dashboard com IA" (builder por comando); sem módulo Desempenho | PD-003 · PD-013 · PD-017: Explorer guiado em Desempenho e E-commerce; builder OUT | **PD-044**: Dashboards = central de predefinidos que abrem os exploradores (Desempenho sai do menu); personalizados e builder em breve (PD-003 segue) |
 | C10 | Rotinas (prompts agendados) como sub-área da Inteligência | não existe; Relatórios recorrentes (PD-007) cobrem parte | PD-027 (Q20 B) |

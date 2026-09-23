@@ -708,6 +708,7 @@ O que você vai aprender · Playbooks  └────────────�
 
 Decision log
 - 2026-09-22 — Criada (PD-035). Numeração contínua de aulas na formação (a 6ª é "6.", não "3." do módulo 2). Estado da aula por forma e texto (✓ · ▶ · ○ + "próxima"), não só cor.
+- 2026-09-23 — **Certificado com a marca real (PD-045)**: o cartão do certificado leva o logotipo The Growth como entregue (letras pretas, barras navy); o arquivo baixado diz "Certificado de conclusão · The Growth" e o código de validação passa a ter o prefixo TG.
 
 ---
 
@@ -850,7 +851,7 @@ States: desconectada (sem conta) · autorização expirada / erro (Reconectar) �
 │                              conecte na empresa dela. │
 │                          [Voltar]  [Conectar conta]   │
 └───────────────────────────────────────────────────────┘
-① Autorizar: o que a Growth Co. lê (só leitura) · "Continuar com a Meta" (simulado)
+① Autorizar: o que The Growth lê (só leitura) · "Continuar com a Meta" (simulado)
 ③ Sincronizar: conta com histórico → "está ativa, dados até 19 Set" · conta nova → "Importando o histórico… as telas dizem primeira sincronização em andamento"
 ```
 
@@ -955,7 +956,7 @@ States: um só (em breve). Sem atalho `g` e fora da paleta.
 ```
 
 Decision log
-- 2026-09-23 — Criada com o menu do print (PD-044 · PRD: "recursos ainda não lançados deverão ser identificados como Em breve"). Um componente de domínio (`SoonArea`) para as três; textos do PRD: CRM lê o CRM e não o substitui; Ferramentas = catálogo de ferramentas práticas (campos → resultado); Serviços = agência (execução e implantação) e consultoria (acompanhamento estratégico) da Growth Co. Cada área ganha contrato próprio antes de ser construída.
+- 2026-09-23 — Criada com o menu do print (PD-044 · PRD: "recursos ainda não lançados deverão ser identificados como Em breve"). Um componente de domínio (`SoonArea`) para as três; textos do PRD: CRM lê o CRM e não o substitui; Ferramentas = catálogo de ferramentas práticas (campos → resultado); Serviços = agência (execução e implantação) e consultoria (acompanhamento estratégico) do grupo The Growth (PD-045; antes "da Growth Co.") Cada área ganha contrato próprio antes de ser construída.
 ---
 
 ## Inventário de telas

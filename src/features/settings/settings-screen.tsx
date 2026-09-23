@@ -243,7 +243,7 @@ export function SettingsScreen() {
           <CardContent>
           <dl className={DL}>
             <dt className="text-muted-foreground">Plano</dt>
-            <dd>Growth Co. · mensal</dd>
+            <dd>The Growth · mensal</dd>
             <dt className="text-muted-foreground">Limites</dt>
             <dd>
               {COMPANIES.length}/3 empresas · {users.length}/10 usuários em {activeCompany.name} · {ativas}/6 conexões · histórico 13 meses

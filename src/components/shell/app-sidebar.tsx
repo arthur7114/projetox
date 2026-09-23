@@ -2,7 +2,7 @@ import { ChevronRight, type LucideIcon } from "lucide-react"
 import { useEffect } from "react"
 import { NavLink, useLocation } from "react-router"
 
-import { BrandMark, BrandWordmark } from "@/components/shell/brand-mark"
+import { BrandSymbol, BrandWordmark } from "@/components/shell/brand-mark"
 import { isNavActive, nav, type NavItem } from "@/components/shell/nav"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -118,9 +118,10 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex h-8 items-center gap-2.5 px-1 text-sidebar-primary-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <BrandMark />
-          <BrandWordmark className="truncate group-data-[collapsible=icon]:hidden" />
+        {/* Marca real (PD-045): aberta, o logotipo em negativo (ele já traz as barras); no rail, só o símbolo. */}
+        <div className="flex h-8 items-center px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <BrandWordmark negative className="group-data-[collapsible=icon]:hidden" />
+          <BrandSymbol tone="onNavy" className="hidden group-data-[collapsible=icon]:block" />
         </div>
       </SidebarHeader>
       <SidebarContent>
