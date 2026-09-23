@@ -13,7 +13,7 @@ O menu é o do print (PD-044): item, submenu, ordem e nome só mudam com decisã
 Toda tela opera sob `[Empresa ▾] [Período ▾]`. Conta / canal / loja são filtros locais.
 `[Empresa ▾]` (PD-041) troca de empresa e mostra, por empresa, quanto precisa de ação e quantas metas estão fora — a mesma conta do Início e de Metas; "Gerenciar empresas" leva a Configurações › Espaço de trabalho. No protótipo são duas: Norte (loja própria) e Clínica Aurora (lead, sem loja · PD-040). Trocar fica no mesmo módulo; um detalhe (campanha · produto · achado) volta à lista (PD-042).
 `Perguntar à IA` é ação global persistente no header de toda tela; abre painel contextual que pode expandir para conversa completa (PD-012). Não é item de navegação.
-`🔔 Notificações` (PD-037) fica ao lado, também em toda tela: recebe o que é entregue "no aplicativo" — achados (pelas preferências de Configurações), leituras de rotina, relatórios prontos, erro de integração — e leva ao item. Não é item de navegação nem destino.
+`🔔 Notificações` (PD-037) fica ao lado, também em toda tela: recebe o que é entregue "no aplicativo" — achados (pelas preferências de Configurações), leituras de rotina, relatórios prontos, erro de integração, saldo de créditos de IA baixo ou esgotado (PD-057) — e leva ao item. Não é item de navegação nem destino.
 O que a pessoa faz no protótipo fica guardado neste navegador (PD-036), separado por empresa (PD-042); Configurações › Espaço de trabalho › "Restaurar dados de exemplo" volta ao seed das duas.
 
 ## Navegação (decidida)
@@ -48,7 +48,7 @@ APP                                                    [ Perguntar à IA ] · [�
 ● Serviços                    em breve (agência · consultoria)                                           PD-044
 ● Administração               abre e fecha
     ○ Integrações             Mídia + E-commerce · status · conta · conectar em 3 passos                 PD-043
-    ○ Configurações           Espaço de trabalho & Empresas · Contexto · Usuários e perfis · Notificações · IA externa · Plano
+    ○ Configurações           Espaço de trabalho & Empresas · Contexto · Usuários e perfis · Notificações · IA externa · Plano · Créditos de IA
                               └── Configuração inicial (/onboarding, fora do menu)
 
 fora do menu, sem tela: Competitors (PD-007)
@@ -94,7 +94,7 @@ EM BREVE   CRM · Processos › Ferramentas · Serviços · dashboards personali
 | Processos › Playbooks | seguir um processo: etapas, checklist e progresso da empresa, com material, agente e tela de cada etapa (PD-050) | virar gestão de projeto (prazo, responsável, tarefa) |
 | CRM · Ferramentas · Serviços | em breve: dizer o que vem e o que usar hoje | fingir dado ou função |
 | Administração › Integrações | conectar (autorizar · escolher conta · sincronizar), acompanhar as fontes e entender a falha (autorização expirada · erro, PD-055) | configurar a plataforma (Configurações) |
-| Administração › Configurações | plataforma, empresas, contexto, pessoas e perfis (Administrador · Membro) com convites, notificações, plano Performance e add-ons (PD-053) | — |
+| Administração › Configurações | plataforma, empresas, contexto, pessoas e perfis (Administrador · Membro) com convites, notificações, plano Performance e add-ons (PD-053), créditos de IA: saldo da conta, consumo, histórico e compra (PD-057) | — |
 
 ## Hierarquia de entidades (experiência)
 
@@ -121,6 +121,8 @@ Desempenho ──breadcrumb "Dashboards › Desempenho"──→ Dashboards     
 Lacuna de fonte (Início · faixas · Metas) ──"Conectar X"──→ Integrações ?conectar=X (diálogo: autorizar · escolher conta · sincronizar · PD-043)
 Configuração inicial ──Conectar──→ o mesmo diálogo        🔔 erro de integração ──→ reconectar a fonte ou tentar de novo (PD-055)
 Configurações › Dados de exemplo ──Simular falha──→ a fonte fica com autorização expirada ou erro em toda a plataforma
+Configurações › Dados de exemplo ──Simular saldo──→ créditos baixos ou esgotados: notas nas telas que gastam e aviso no 🔔 (PD-057)
+Perguntar à IA · agente · rotina · Marketing OS ──nota de saldo › Comprar créditos──→ Configurações › Créditos de IA ?comprar=1   |   Marketing OS e Plano ──saldo──→ Créditos de IA
 CRM · Ferramentas · Serviços (em breve) ──"Enquanto isso"──→ Desempenho · Formações · Playbooks · Marketing OS
 Desempenho ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s) | sem loja: Página de destino (GA4) ──→ Agent Página de destino (PD-040)
 E-commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
@@ -178,9 +180,9 @@ A tela declara também **a entidade** (campanha · produto · achado): a respost
 
 ```
 Hub /agents
-├─ Conversas recentes (retomar)                                  saldo de créditos (popover: consumo por agente)
+├─ Conversas recentes (retomar)            "21 agentes · N créditos de IA" → Configurações › Créditos de IA (PD-057)
 ├─ busca · Todos | Copilotos | Apresentações | Imagens e design · área ▾ · ☆ Favoritos
-└─ cartões (ícone · nome · categoria)  │  agente selecionado: Entrada → Processo → Saída · créditos · plano
+└─ cartões (ícone · nome · categoria e custo)  │  agente selecionado: Entrada → Processo → Saída · custo · plano
                                         │  "Conversar com o agente"   (abaixo de lg o cartão abre a conversa)
 Conversa /agents/:id  (?conversa= retoma · ?campaign= ?product= ?achado= ?material= fixam o contexto)
 pedido → [pergunta o que falta] → raciocínio → fontes consultadas → entrega (evidência primeiro)
@@ -188,7 +190,7 @@ pedido → [pergunta o que falta] → raciocínio → fontes consultadas → ent
       → refinar na conversa · salvar · exportar · relatório · levar ao achado · duplicar · útil / não útil
 ```
 
-Catálogo (PD-058 = PRD § 21): 12 copilotos · 5 apresentações · 4 de imagens e design, nas áreas Marketing · Vendas · Growth · CRM · E-commerce. As cinco capacidades da PD-039 seguem com os mesmos ids e são as chamadas contextuais (PD-018): campanha → Criativo · Página de destino (sem loja: + Texto) · produto → Página de destino · Texto · achado → a do achado · Playbooks → a do material. Apresentações e imagens pedem plano Crescimento; sem a fonte (loja, CRM) o agente diz isso e não cobra.
+Catálogo (PD-058 = PRD § 21): 12 copilotos · 5 apresentações · 4 de imagens e design, nas áreas Marketing · Vendas · Growth · CRM · E-commerce. As cinco capacidades da PD-039 seguem com os mesmos ids e são as chamadas contextuais (PD-018): campanha → Criativo · Página de destino (sem loja: + Texto) · produto → Página de destino · Texto · achado → a do achado · Playbooks → a do material. Apresentações e imagens pedem plano Crescimento; sem a fonte (loja, CRM) o agente diz isso e não cobra. Créditos: os da conta (PD-057); na conversa só a entrega gasta.
 
 ## Implementação (PD-021) — rota ↔ tela ↔ arquivo
 
@@ -223,7 +225,7 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /tools · /crm · /services           17  Áreas em breve       features/processes/tools-screen.tsx · features/crm · features/services   (em breve · `components/domain/soon-area.tsx`)
 /integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider; conectar em 3 passos `components/connect-dialog.tsx` · `?conectar=` · `?categoria=` · PD-043)
 /onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora do menu; 4 passos; conectar = o mesmo diálogo)
-/settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; Administração › Configurações; tabs 12.2–12.4 + Plano Performance; pessoas e convites; Dados de exemplo › Simular falha · PD-053 · PD-055)
+/settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; Administração › Configurações; tabs 12.2–12.4 + Plano Performance + Créditos de IA `?secao=creditos` `&comprar=1`; pessoas e convites; Dados de exemplo › Simular falha e Simular saldo · PD-053 · PD-055 · PD-057)
 ```
 
 Sem rota: Perguntar à IA (shell) · Action Preview (camada sobre 04.1) · Campaigns 02.2 (sub-área; rota a definir com o contrato).

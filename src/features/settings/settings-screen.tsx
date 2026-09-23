@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
 import { useConnections } from "@/app/use-connections"
+import { useCredits } from "@/app/use-credits"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
@@ -11,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { companySources } from "@/features/integrations/company-sources"
+import { CreditsSection } from "@/features/settings/credits-section"
 import { DL } from "@/features/settings/layout"
 import { PlanSection } from "@/features/settings/plan-section"
 import { SampleDataCard } from "@/features/settings/sample-data-card"
@@ -27,6 +29,7 @@ const TABS = [
   ["notifications", "Notificações"],
   ["external", "IA externa"],
   ["billing", "Plano"],
+  ["creditos", "Créditos de IA"],
 ] as const
 
 /** Lista em prosa: "Meta Ads, Google Ads, E-mail e WhatsApp". */
@@ -66,7 +69,9 @@ export function SettingsScreen() {
   // Pessoas e plano (Q40 A): um estado só para as abas Usuários e perfis e Plano, que contam o mesmo limite.
   const team = useTeam()
   const vagas = `${team.noPlano} de ${PLANO.pessoas} pessoas no plano`
-  useAskScreenContext("Configurações", [`Seção: ${TABS.find((t) => t[0] === tab)?.[1] ?? tab}`, ...(tab === "users" || tab === "billing" ? [vagas] : [])])
+  const { saldo } = useCredits()
+  const creditosCtx = `Créditos de IA: ${saldo.total} de ${saldo.entradas}, ${saldo.usados} usados no mês`
+  useAskScreenContext("Configurações", [`Seção: ${TABS.find((t) => t[0] === tab)?.[1] ?? tab}`, ...(tab === "users" || tab === "billing" ? [vagas] : []), ...(tab === "billing" || tab === "creditos" ? [creditosCtx] : [])])
 
   // Confirmação das ações desta tela (pessoas, convites, pedidos). As do provider (notificações, simular falha)
   // chegam por `lastChange`; a mais recente vence, porque cada lado limpa o outro ao avisar.
@@ -166,8 +171,9 @@ export function SettingsScreen() {
           </dl>
           </CardContent>
           </Card>
-          {/* PD-036 · PD-046: o único lugar da interface que diz que os dados são de exemplo; Simular falha (PD-055). */}
-          <SampleDataCard />
+          {/* PD-036 · PD-046: o único lugar da interface que diz que os dados são de exemplo; Simular falha (PD-055)
+              e Simular saldo (PD-057). */}
+          <SampleDataCard avisar={avisar} />
         </TabsContent>
 
         <TabsContent value="context" className="pt-4 text-sm">
@@ -250,6 +256,10 @@ export function SettingsScreen() {
 
         <TabsContent value="billing" className="pt-4 text-sm">
           <PlanSection team={team} avisar={avisar} />
+        </TabsContent>
+
+        <TabsContent value="creditos" className="pt-4">
+          <CreditsSection avisar={avisar} />
         </TabsContent>
       </Tabs>
 

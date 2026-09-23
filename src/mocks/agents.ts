@@ -389,7 +389,7 @@ function textoDaCampanha(c: Campaign, channel: string, ajuste: string | undefine
   }
 }
 
-type RecentRun = { id: string; agent: AgentId; entity: string; query: string; when: string; summary: string }
+export type RecentRun = { id: string; agent: AgentId; entity: string; query: string; when: string; summary: string }
 /** `query` devolve a execução ao contexto dela: "Retomar" sem entidade cai num formulário vazio. */
 const RECENT: Record<CompanyId, RecentRun[]> = {
   norte: [
@@ -403,5 +403,5 @@ const RECENT: Record<CompanyId, RecentRun[]> = {
   ],
 }
 export const recentRuns: RecentRun[] = RECENT[activeCompanyId]
-/** Execuções de uma empresa qualquer: o consumo de créditos do seed conta as duas (o plano é da conta · PD-053). */
+/** Execuções do seed de qualquer empresa: o saldo de créditos é da conta e soma as duas (PD-057). */
 export const recentRunsFor = (id: CompanyId): RecentRun[] => RECENT[id]

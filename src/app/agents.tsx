@@ -1,30 +1,13 @@
 import { useCallback, useMemo, type ReactNode } from "react"
 
-import { AgentsContext, type AgentThread, type AgentsValue, type CreditEntry } from "@/app/agents-context"
+import { AgentsContext, type AgentThread, type AgentsValue } from "@/app/agents-context"
 import { seedThreads } from "@/features/agents/runtime/seed"
 import { usePersistentState } from "@/lib/persist"
-import { CATALOG_META } from "@/mocks/agent-catalog"
-import { recentRunsFor, type AgentId } from "@/mocks/agents"
+import type { AgentId } from "@/mocks/agents"
 import type { Feedback } from "@/mocks/ask"
-import { activeCompanyId, COMPANIES } from "@/mocks/companies"
-import { PLANO } from "@/mocks/team"
-
-/** Consumo do mês antes das conversas do seed (hipótese): somado às conversas das duas empresas, a conta chega
- *  com 142 dos 300 créditos do Performance. */
-const USADO_ANTES = 145
-const RENOVA = "1 out"
-
-/** O plano é da conta (PD-053): o seed conta o que as conversas de exemplo das duas empresas gastaram. */
-function seedCredits(): CreditEntry[] {
-  return [
-    ...COMPANIES.flatMap((c) => recentRunsFor(c.id).map((r, i) => ({ id: `c-${c.id}-${r.id}`, agentId: r.agent, company: c.id, credits: CATALOG_META[r.agent].credits, at: new Date(Date.UTC(2026, 8, 19 - i, 12)).toISOString(), threadId: r.id }))),
-    { id: "c-anterior", label: "Uso anterior no mês", credits: USADO_ANTES, at: "2026-09-05T12:00:00.000Z" },
-  ]
-}
 
 export function AgentsProvider({ children }: { children: ReactNode }) {
   const [threads, setThreads] = usePersistentState<AgentThread[]>("agentes:conversas", seedThreads)
-  const [history, setHistory] = usePersistentState<CreditEntry[]>("agentes:creditos", seedCredits, "pessoa")
   const [favorites, setFavorites] = usePersistentState<AgentId[]>("agentes:favoritos", ["media-plan", "offer-review"], "pessoa")
 
   const saveThread = useCallback(
@@ -55,21 +38,11 @@ export function AgentsProvider({ children }: { children: ReactNode }) {
       ),
     [setThreads]
   )
-  const debit = useCallback(
-    (agentId: AgentId, credits: number, threadId: string) => setHistory((h) => [{ id: `c-${Date.now().toString(36)}`, agentId, company: activeCompanyId, credits, at: new Date().toISOString(), threadId }, ...h]),
-    [setHistory]
-  )
   const toggleFavorite = useCallback((id: AgentId) => setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id])), [setFavorites])
 
-  const credits = useMemo(() => {
-    const franchise = PLANO.creditosIA
-    const used = history.reduce((a, e) => a + e.credits, 0)
-    return { franchise, used, balance: Math.max(0, franchise - used), history, renews: RENOVA }
-  }, [history])
-
   const value = useMemo<AgentsValue>(
-    () => ({ threads, saveThread, removeThread, duplicateThread, setFeedback, credits, debit, favorites, toggleFavorite }),
-    [threads, saveThread, removeThread, duplicateThread, setFeedback, credits, debit, favorites, toggleFavorite]
+    () => ({ threads, saveThread, removeThread, duplicateThread, setFeedback, favorites, toggleFavorite }),
+    [threads, saveThread, removeThread, duplicateThread, setFeedback, favorites, toggleFavorite]
   )
   return <AgentsContext.Provider value={value}>{children}</AgentsContext.Provider>
 }

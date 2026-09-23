@@ -30,8 +30,10 @@ const keyOf = (key: string, scope: Scope, company: CompanyId = activeCompanyId) 
 
 // Antes da segunda empresa o estado não levava empresa: o que já estava guardado era da Norte. Move uma
 // vez, na carga, para quem testava o protótipo não perder decisões, metas e conversas.
-// Chaves da pessoa (e do plano, que é da conta): sem esta lista a migração as moveria para a Norte a cada carga.
-const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/, /^menu:/, /^plano:/, /^agentes:(creditos|favoritos)$/]
+// Toda chave de escopo "pessoa" precisa estar aqui: fora da lista, a migração a moveria para a Norte a cada carga.
+// `plano:` (pedidos de adicional) ficou de fora em PD-053 e se perdia ao recarregar; `creditos:` é o saldo (PD-057);
+// `agentes:favoritos` são os favoritos do Marketing OS (PD-058).
+const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/, /^menu:/, /^plano:/, /^creditos:/, /^agentes:favoritos$/]
 ;(function migrate() {
   try {
     Object.keys(localStorage)

@@ -4,7 +4,9 @@
 
 import type { UIMessageChunk } from "ai"
 
+import { COMPRAR_CREDITOS } from "@/components/domain/credits-note"
 import { runAgent, type Agent } from "@/mocks/agents"
+import { CUSTO_AGENTE, creditos } from "@/mocks/credits"
 import { activeCompany } from "@/mocks/companies"
 import { PLANO } from "@/mocks/team"
 import { planLocked } from "@/features/agents/agent-access"
@@ -129,11 +131,12 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     return steps
   }
 
-  // 5 · Saldo (PRD § 22): avisa antes de executar, não depois.
-  if (env.balance < agent.credits) {
+  // 5 · Saldo (PRD § 22 · PD-057): avisa antes de executar, não depois. Só a entrega gasta.
+  const custo = CUSTO_AGENTE[agent.id]
+  if (env.balance < custo) {
     steps.push(
-      ...streamText(`Esta entrega consome cerca de **${agent.credits} créditos** e restam ${env.balance}. Não executei nada.`),
-      data("notice", { tone: "warn", text: "Saldo de créditos insuficiente.", to: "/settings?secao=billing", toLabel: "Solicitar créditos" }),
+      ...streamText(`Esta entrega custa **${creditos(custo)}** e restam ${env.balance}. Não executei nada.`),
+      data("notice", { tone: "warn", text: "Saldo de créditos insuficiente.", to: COMPRAR_CREDITOS, toLabel: "Comprar créditos" }),
       ...end()
     )
     return steps
@@ -184,7 +187,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   const titulo = output.title ?? `${agent.shortName}${output.entity ? ` · ${output.entity}` : ""}`
   steps.push(
     ...streamText(`${delivered ? "Refeito com o ajuste" : "Pronto"}: **${titulo}**. ${output.evidence.interpretacao ?? output.evidence.dado}`),
-    data("deliverable", { agentId: agent.id, output: { ...output, title: titulo }, credits: agent.credits }, 200)
+    data("deliverable", { agentId: agent.id, output: { ...output, title: titulo }, credits: custo }, 200)
   )
   for (const s of sourcesOf(agent)) steps.push({ chunk: { type: "source-url", sourceId: uid("s"), url: s.to, title: s.title }, delay: 0 })
 
@@ -195,7 +198,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
       { chunk: { type: "tool-input-available", toolCallId: id, toolName: "propor-redistribuicao", input: { acao: output.action.title, detalhe: output.action.detail, impacto: output.action.impact, destino: output.action.to, rotulo: output.action.toLabel }, title: TOOLS["propor-redistribuicao"].label }, delay: 300 },
       { chunk: { type: "tool-approval-request", approvalId: uid("aprov"), toolCallId: id }, delay: 100 },
       { chunk: { type: "finish-step" }, delay: 0 },
-      ...end(agent.credits)
+      ...end(custo)
     )
     return steps
   }
@@ -204,7 +207,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     ...streamText("Posso refazer com outro objetivo, outro tom ou outro escopo."),
     data("suggestions", { items: followUps(agent, userTexts) }),
     { chunk: { type: "finish-step" }, delay: 0 },
-    ...end(agent.credits)
+    ...end(custo)
   )
   return steps
 }

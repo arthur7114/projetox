@@ -4,6 +4,7 @@
 
 import { findAgent, recentRuns } from "@/mocks/agents"
 import { products } from "@/mocks/commerce"
+import { CUSTO_AGENTE } from "@/mocks/credits"
 import { campaigns, period } from "@/mocks/performance"
 import { respond } from "@/features/agents/runtime/respond"
 import type { AgentUIMessage, PinnedContext } from "@/features/agents/runtime/types"
@@ -30,6 +31,6 @@ export function seedThreads(): AgentThread[] {
     const user: AgentUIMessage = { id: `${r.id}-u`, role: "user", parts: [{ type: "text", text: ask }] }
     const steps = respond([user], { agent, pinned, period: period.label, balance: 999 })
     const assistant = stepsToMessage<AgentUIMessage>(`${r.id}-a`, steps)
-    return [{ id: r.id, agentId: r.agent, title: r.summary, query: r.query, updatedAt: isoFrom(i), when: r.when, messages: [user, assistant], credits: agent.credits, saved: true }]
+    return [{ id: r.id, agentId: r.agent, title: r.summary, query: r.query, updatedAt: isoFrom(i), when: r.when, messages: [user, assistant], credits: CUSTO_AGENTE[agent.id], saved: true }]
   })
 }

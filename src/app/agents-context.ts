@@ -2,13 +2,12 @@ import { createContext } from "react"
 
 import type { AgentUIMessage } from "@/features/agents/runtime/types"
 import type { AgentId } from "@/mocks/agents"
-import type { CompanyId } from "@/mocks/companies"
 import type { Feedback } from "@/mocks/ask"
 
-// Marketing OS (PD-058): conversas com os agentes, créditos de IA e favoritos.
-// Conversas são da empresa; créditos são do plano, que é da conta (PD-053), e favoritos são da pessoa.
-// Fase de mockup: persistido neste navegador (PD-036), sem backend. Com Mastra (ADR-001) as conversas
-// viram threads da Memory (`thread` = conversa · `resource` = empresa) e o saldo vem do servidor.
+// Marketing OS (PD-058): conversas com os agentes e favoritos. Conversas são da empresa e favoritos, da pessoa;
+// o saldo de créditos é o da conta, em `credits.tsx` (PD-057). Fase de mockup: persistido neste navegador
+// (PD-036), sem backend. Com Mastra (ADR-001) as conversas viram threads da Memory (`thread` = conversa ·
+// `resource` = empresa).
 
 export type AgentThread = {
   id: string
@@ -29,9 +28,6 @@ export type AgentThread = {
   feedback?: Record<string, Feedback>
 }
 
-/** Sem `agentId` é consumo agregado do seed ("Uso anterior no mês"). `company`: em qual empresa foi gasto. */
-export type CreditEntry = { id: string; agentId?: AgentId; label?: string; company?: CompanyId; credits: number; at: string; threadId?: string }
-
 export type AgentsValue = {
   threads: AgentThread[]
   saveThread: (t: AgentThread) => void
@@ -39,9 +35,6 @@ export type AgentsValue = {
   /** Duplica a conversa até a primeira entrega, para refazer com outro rumo (PRD § 21 "duplicação"). */
   duplicateThread: (id: string) => string | null
   setFeedback: (threadId: string, messageId: string, v: Feedback | undefined) => void
-  /** Franquia do plano da conta, consumo e saldo (PRD § 22 · PD-053: 300 por mês no Performance). */
-  credits: { franchise: number; used: number; balance: number; history: CreditEntry[]; renews: string }
-  debit: (agentId: AgentId, credits: number, threadId: string) => void
   favorites: AgentId[]
   toggleFavorite: (id: AgentId) => void
 }

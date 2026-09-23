@@ -2,12 +2,14 @@ import { useCallback, useMemo, type ReactNode } from "react"
 
 import { NotificationsContext, type AppNotification } from "@/app/notifications-context"
 import { useConnections } from "@/app/use-connections"
+import { useCredits } from "@/app/use-credits"
 import { useReports } from "@/app/use-reports"
 import { useRoutines } from "@/app/use-routines"
 import { useTriage } from "@/app/use-triage"
 import { usePersistentState } from "@/lib/persist"
 import { failureLine, gapTitle } from "@/lib/sources"
 import { activeCompanyId, type CompanyId } from "@/mocks/companies"
+import { FRANQUIA, RENOVA_EM } from "@/mocks/credits"
 import { dayValue } from "@/mocks/intelligence"
 import { reportRuns as seedReportRuns } from "@/mocks/misc"
 import { routineRuns as seedRoutineRuns } from "@/mocks/routines"
@@ -50,6 +52,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { runs: routineRuns, routines } = useRoutines()
   const { runs: reportRuns, reports } = useReports()
   const { connections, notifications: prefs, failureOf } = useConnections()
+  const { alerta, saldo } = useCredits()
   const [readIds, setReadIds] = usePersistentState<string[]>("notificacoes:lidas", [])
 
   const inApp = useCallback((label: string) => prefs.find((p) => p.label === label)?.inApp ?? false, [prefs])
@@ -123,12 +126,30 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         })
       }
     }
+    // Saldo de créditos (PRD § 31 "Saldo baixo" e "Créditos esgotados" · PD-057): o saldo é da conta, então o aviso
+    // chega nas duas empresas. Fica no topo enquanto durar; cair de novo depois de uma compra é outro aviso.
+    if (alerta && inApp("Saldo baixo ou créditos esgotados")) {
+      const l = alerta.lancamento
+      const esgotado = alerta.kind === "esgotado"
+      out.push({
+        id: `creditos:${alerta.kind}:${l.id}`,
+        kind: "creditos",
+        label: "Créditos de IA",
+        title: esgotado ? "Créditos de IA esgotados" : "Saldo baixo de créditos de IA",
+        detail: esgotado ? `Perguntas, agentes e rotinas param até ${RENOVA_EM} ou até uma compra.` : `Restam ${saldo.total} de ${FRANQUIA} créditos. A franquia renova em ${RENOVA_EM}.`,
+        when: whenLabel(l.when),
+        // O id do lançamento da sessão leva o relógio em base 36 (`credits.tsx`): mesma escala da falha de integração.
+        sort: 2e8 + ((parseInt(l.id.split("-")[1] ?? "", 36) || 0) % 1e7),
+        to: "/settings?secao=creditos",
+        ...(esgotado ? { severity: "high" as const } : {}),
+      })
+    }
     const lidas = new Set(readIds)
     return out
       .map((n) => ({ ...n, unread: !lidas.has(n.id) && (SEED_UNREAD.has(n.id) || (n.kind !== "achado" && !SEED_RUNS.has(n.id))) }))
       .sort((a, b) => b.sort - a.sort)
       .slice(0, 20)
-  }, [allItems, statusOf, routineRuns, routines, reportRuns, reports, connections, failureOf, inApp, readIds])
+  }, [allItems, statusOf, routineRuns, routines, reportRuns, reports, connections, failureOf, alerta, saldo.total, inApp, readIds])
 
   const markRead = useCallback((id: string) => setReadIds((ids) => (ids.includes(id) ? ids : [...ids, id])), [setReadIds])
   const markAllRead = useCallback(() => setReadIds((ids) => [...new Set([...ids, ...items.map((n) => n.id)])]), [items, setReadIds])

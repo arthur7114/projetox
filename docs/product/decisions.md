@@ -730,6 +730,8 @@ information-architecture.md · v1-scope.md (IN) · screen-contracts.md (SCREEN 1
 
 PRD: resolve C10 (v2).
 
+> 2026-09-23 — PD-057: cada execução de rotina gasta o custo de quem executa (Perguntar à IA 1 · agente, o do agente); "a cada hora" gasta só quando avisa. A linha mostra o custo e o diálogo, a conta do mês ("cerca de 30 no mês"); sem saldo, Executar agora não roda.
+
 ---
 
 ## PD-028 — Aprender = Formações · Playbooks; Integrações vira item primário; Serviços e CRM ficam fora da nav
@@ -959,6 +961,8 @@ Impacts:
 
 > 2026-09-23 — prefixo `growthco:v3:` (PD-048 · PD-050 · PD-053): metas "CPL" da Norte, perfis "Proprietário" e o progresso de playbook que não existia misturariam os dois formatos; o estado v2 é apagado na carga. "Simular falha" (PD-055) mora no mesmo cartão de Dados de exemplo.
 
+> 2026-09-23 — PD-057: toda chave de escopo "pessoa" precisa estar em `PERSON_KEYS` (`lib/persist.ts`), senão a migração a move para a Norte a cada carga. Entraram `plano:` (os pedidos de adicional se perdiam) e `creditos:` (o histórico de créditos, que é da conta).
+
 ---
 
 ## PD-037 — Notificações no aplicativo: sino no header
@@ -985,6 +989,8 @@ Impacts:
 `app/notifications.tsx` · `notifications-context.ts` · `use-notifications.ts` · `shell/notifications-menu.tsx` · app-header.tsx · routines-screen.tsx (`?leitura=`) · reports-screen.tsx (`?execucao=`) · settings-screen.tsx · information-architecture.md (contexto global · header) · screen-contracts.md (convenção do header · SCREEN 15 · 12 · 13 · 08) · DESIGN.md (Header) · v1-scope.md (alertas in-app) · open-questions.md (Q26 fechada) · usability-review.md (U11)
 
 > 2026-09-23 — PD-055: fonte com erro de sincronização ou autorização expirada vira aviso no sino (preferência "Erro de sincronização ou conexão").
+
+> 2026-09-23 — PD-057: saldo baixo e créditos esgotados chegam ao sino (preferência "Saldo baixo ou créditos esgotados", nova em Configurações › Notificações). O saldo é da conta, então o aviso aparece nas duas empresas; fica no topo enquanto durar e leva a Configurações › Créditos de IA.
 
 ---
 
@@ -1396,6 +1402,8 @@ Q38 (B). O usuário já tinha escolhido "visões sim, personalização não" (Q2
 Impacts:
 PD-001 (nota) · screen-contracts.md (01 · 03) · C26 · open-questions.md (Q38 fechada)
 
+> 2026-09-23 — Funil com histórico: a loja inteira compara com o período anterior da própria loja (GA4: sessões +6%, pedidos +9%, como o Início), e todo produto passa a ter histórico por etapa; um recorte soma o histórico dos produtos dele. Na loja nenhuma etapa cai 20%; em Vestuário, o pagamento cai 31% (o Vestido Midi Linho). Contratos 03 e 03.2.
+
 ---
 
 ## PD-052 — Relatório sem agenda, modelos e gráfico
@@ -1421,7 +1429,7 @@ screen-contracts.md (08) · `features/reports/*` · `app/reports.tsx` · `mocks/
 
 ## PD-053 — Plano Performance, perfis Administrador e Membro, convites
 
-Status: Accepted
+Status: Accepted · linha "créditos" Superseded by PD-057
 Date: 2026-09-23
 
 Decision:
@@ -1442,7 +1450,9 @@ Q40 (A). A aba Plano mostrava números sem fonte ("1.240 de 5.000 consultas", "H
 Impacts:
 PD-041 (nota) · PD-023 (nota) · screen-contracts.md (12) · `settings-screen.tsx` · `mocks/misc.ts` · `mocks/companies.ts` · C15 · open-questions.md (Q40 fechada)
 
-> 2026-09-23 (PD-058) — créditos: o consumo por agente passa a existir (saldo, custo antes, histórico no Marketing OS e na aba Plano), comum às duas empresas; apresentações, imagens e design saem de "Em breve" e entram no Performance.
+> 2026-09-23 — PD-057: os créditos de IA passam a ter saldo, consumo, histórico e compra (aba Créditos de IA). O Plano mostra "Créditos de IA: 300 por mês, saldo 205" com link, e o adicional de créditos vira **Comprar**; empresa e pessoa adicionais seguem com Solicitar. Os pedidos de adicional (`plano:pedidos`) se perdiam ao recarregar, porque a migração de `lib/persist.ts` movia a chave para a Norte; corrigido.
+
+> 2026-09-23 (PD-058) — apresentações, imagens e design saem de "Em breve" e entram no Performance, com o catálogo do PRD; o custo de cada agente segue a régua da PD-057.
 
 ---
 
@@ -1514,11 +1524,51 @@ PD-012 (nota) · screen-contracts.md (05 · 06 · 06.1) · `ask-thread.tsx` · `
 
 ---
 
-## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente, créditos e ação só com confirmação
+## PD-057 — Créditos de IA: saldo da conta, custo por execução, franquia e compra
 
 Status: Accepted
 Date: 2026-09-23
-Substitui PD-005 e PD-039. Complementa PD-018 (a invocação contextual segue sendo o acesso principal). Revê PD-053 (créditos) e PD-056 (o que ficou fora do Marketing OS). Técnica: ADR-001 (Mastra · AI SDK · AI Elements).
+
+Decision:
+```
+gasta            o que a IA escreve: Perguntar à IA 1 por resposta · agente do Marketing OS por execução (gerar,
+                 gerar de novo e refinar): Criativo 5 · Página de destino 5 · Plano de mídia 8 · Texto 3 · Rastreamento 3
+                 · rotina: o custo de quem executa, a cada execução; "a cada hora" confere o dado sem IA e gasta
+                 só quando avisa
+não gasta        relatórios, achados, metas e dashboards: montados do dado, por regra (PD-008)
+saldo            da conta, um só para as duas empresas (o plano é do espaço de trabalho · PD-053); Configurações ›
+                 Créditos de IA: saldo, franquia, usados no mês, consumo por funcionalidade, por pessoa e por empresa,
+                 histórico (franquia, consumo, recargas, ajustes) e quanto custa cada coisa
+franquia         300 por mês (Performance), renova no dia 1; é gasta primeiro; o que sobra dela não passa para o mês
+                 seguinte, crédito comprado passa
+antes de gastar  o custo aparece antes de executar: ao lado de Gerar (agente), na linha e no diálogo da rotina (com a
+                 conta do mês), por agente no Marketing OS e em Quanto custa
+saldo baixo      até 60 (um quinto da franquia): nota nas telas que gastam e notificação "Saldo baixo" (PRD § 31)
+sem saldo        a ação não roda; a nota diz quanto custa e quanto resta, com Comprar créditos; notificação
+                 "Créditos esgotados"
+compra           pacotes de 100, 300 ou 500, sem preço (PRD § 22 deixa em aberto), entram na hora como recarga; "o valor
+                 entra na fatura do plano"; o adicional de créditos do Plano vira Comprar
+simular          Dados de exemplo › Simular saldo: saldo baixo (40) ou créditos esgotados (0), por um ajuste de saldo
+                 que o histórico mostra
+seed             setembro montado das rotinas, das execuções de agente e das perguntas das duas empresas: 95 usados
+                 (rotinas 62 · Marketing OS 21 · Perguntar à IA 12), saldo 205
+```
+
+Why:
+Pedido do usuário (2026-09-23, "faz os dois: créditos de IA e o funil com histórico"). O PRD pede saldo, franquia, consumo por funcionalidade e por usuário, histórico, custo estimado antes de execuções relevantes, aviso de saldo baixo, tratamento de saldo insuficiente, compra, registro de recargas e renovação da franquia (§ 22), saldo e consumo estimado no Marketing OS (§ 10 · navegação › Marketing OS) e as notificações de saldo (§ 31). O PRD deixa em aberto o valor do crédito, o consumo por agente, a renovação, a expiração, a transferência entre ciclos e o preço dos pacotes (§ 22 · § 39): os custos e a regra de renovação saíram da implementação, proporcionais ao trabalho de cada execução, e mudam num lugar só (`mocks/credits.ts`). **Custos confirmados pelo usuário** (2026-09-23, "mantém os custos").
+
+Impacts:
+PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · screen-contracts.md (05 · 06 · 06.1 · 08 · 12 · 13 · 15) · information-architecture.md (Configurações) · v1-scope.md (créditos IN) · journeys.md · `mocks/credits.ts` · `app/credits.tsx` · `credits-context.ts` · `use-credits.ts` · `components/domain/credits-note.tsx` · `features/settings/credits-section.tsx` · `buy-credits-dialog.tsx` · `sample-data-card.tsx` · `plan-section.tsx` · `ask-thread.tsx` · `agent-run-screen.tsx` · `agents-screen.tsx` · `routines-screen.tsx` · `app/notifications.tsx` · `lib/persist.ts` · PRODUCT.md · DESIGN.md (Aviso de saldo · Créditos de IA) · CLAUDE.md
+
+> 2026-09-23 — PD-058: o Marketing OS passa a 21 agentes em conversa. `CUSTO_AGENTE` ganha os 16 novos na régua dos 5 confirmados (hipótese a confirmar) e, na conversa, a execução é a entrega: a pergunta do agente não gasta, refazer gasta de novo. O custo aparece no cartão, na linha de meta e no campo ("Cada entrega custa 8 créditos. Saldo: 205."), no lugar do "ao lado de Gerar", que saiu com o formulário. O Perguntar à IA sobre AI Elements mantém 1 por resposta no envio.
+
+---
+
+## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente e ação só com confirmação
+
+Status: Accepted
+Date: 2026-09-23
+Substitui PD-005 e PD-039. Complementa PD-018 (a invocação contextual segue sendo o acesso principal). Usa os créditos da PD-057. Revê PD-056 (o que ficou fora do Marketing OS). Técnica: ADR-001 (Mastra · AI SDK · AI Elements).
 
 Decision:
 ```
@@ -1535,9 +1585,11 @@ Conversa   /agents/:id   chat puro: o agente pergunta o que falta (sem formulár
            que consultou, entrega na conversa (evidência antes do conteúdo) e sugere o próximo passo
 Ação       o agente propõe (ex.: mover orçamento), a pessoa confirma ou recusa; confirmar leva à prévia que já existe
            (Achado › Ajustar orçamento). Nada é aplicado pelo agente.
-Créditos   franquia do plano da conta (300 no Performance · PD-053), comum às duas empresas, com saldo e consumo por
-           agente; custo estimado antes; só entrega consome (pergunta de esclarecimento e resposta sem fonte não);
-           saldo insuficiente não executa e leva a "Solicitar créditos adicionais" (Configurações › Plano)
+Créditos   os da conta (PD-057). O custo de cada agente mora em `mocks/credits.ts` e aparece antes (cartão, conversa,
+           campo); na conversa a execução é a entrega: pergunta de esclarecimento, resposta sem fonte e aprovação não
+           gastam, refazer gasta de novo; sem saldo o agente não executa e a nota leva a Comprar créditos.
+           Os 16 agentes novos seguem a régua dos 5 confirmados (hipótese): 3 texto curto · 5 análise · 8 plano ·
+           10 peças · 12 apresentação · 15 plano de marketing
 Plano      apresentações, imagens e design pedem Crescimento ou mais (PRD § 13): no Performance da conta estão liberados
 Avaliação  Útil / Não útil em cada entrega, guardado com a conversa (PD-056)
 Honestidade  sem loja, o Analista de e-commerce não entrega (Integrações); CRM em breve: o Gestor de CRM entrega modelo sem número
@@ -1548,12 +1600,12 @@ Honestidade  sem loja, o Analista de e-commerce não entrega (Integrações); CR
 
 Why:
 Decisões do usuário (2026-09-23): "tem várias funções que os agentes vão ter, listadas no PRD" → catálogo completo; execução = chat puro; agente propõe e humano confirma; créditos no mock com saldo, custo antes e consumo registrado. O mock de UI do site da The Growth ("Marketing OS": grade de agentes + Entrada/Processo/Saída) deu o layout do Hub. Referência de mercado: a NEKT responde perguntas sobre dados (texto → SQL), mas não age nem tem opinião de marketing; o diferencial aqui é agente com semântica de growth pronta, evidência, fontes e ação sob controle humano.
-Reconciliada no mesmo dia com PD-046..056 (decididas em paralelo): o plano é o da conta (PD-053) e não um por empresa; o consumo por agente, que a PD-053 deixava sem modelo, passa a existir porque o usuário pediu créditos no mock; busca, favoritos e duplicar, que a PD-056 deixava fora "porque são 5 agentes", entram com o catálogo do PRD.
+Reconciliada no mesmo dia com PD-046..057 (decididas em paralelo): o plano é o da conta (PD-053) e não um por empresa; os créditos são os da PD-057, que já tem o que o usuário pediu aqui (saldo, custo antes, consumo registrado, aviso de saldo baixo), e o contador próprio que o Marketing OS tinha saiu; busca, favoritos e duplicar, que a PD-056 deixava fora "porque são 5 agentes", entram com o catálogo do PRD.
 
 Impacts:
-PD-005 · PD-039 (Superseded) · PD-018 · PD-053 · PD-056 (notas) · information-architecture.md (Marketing OS · rotas) · screen-contracts.md (06 · 06.1 · 12 · inventário) · journeys.md (J5) · v1-scope.md (Marketing OS · plano) · open-questions.md (no change) · PRODUCT.md · DESIGN.md · CLAUDE.md · README.md · docs/adr/ADR-001 · `mocks/agent-catalog.ts` · `mocks/agent-outputs.ts` · `mocks/agents.ts` · `mocks/team.ts` (ordem dos planos) · `features/agents/*` · `app/agents.tsx` (conversas, créditos e favoritos; substitui `runs`) · `features/settings/plan-section.tsx` · `insight-detail-screen.tsx` (a prévia abre vinda do agente)
+PD-005 · PD-039 (Superseded) · PD-018 · PD-053 · PD-056 · PD-057 (notas) · information-architecture.md (Marketing OS · rotas) · screen-contracts.md (06 · 06.1 · 12 · inventário) · journeys.md (J5) · v1-scope.md (Marketing OS · plano) · open-questions.md (no change) · PRODUCT.md · DESIGN.md · CLAUDE.md · docs/adr/README.md · docs/adr/ADR-001 · `mocks/agent-catalog.ts` · `mocks/agent-outputs.ts` · `mocks/agents.ts` · `mocks/team.ts` (ordem dos planos) · `features/agents/*` · `app/agents.tsx` (conversas e favoritos; substitui `runs`) · `mocks/credits.ts` (custo dos 21 agentes) · `features/settings/plan-section.tsx` · `insight-detail-screen.tsx` (a prévia abre vinda do agente)
 
-PRD: segue § 21 (catálogo, busca, filtros, página individual, execução, status, resultado, histórico, duplicação, feedback, créditos) e § 22 (saldo, custo antes, saldo baixo e insuficiente). Diverge em "formulário orientado" → C30.
+PRD: segue § 21 (catálogo, busca, filtros, página individual, execução, status, resultado, histórico, duplicação, feedback, créditos; créditos pela PD-057). Diverge em "formulário orientado" → C30.
 
 ---
 
@@ -1582,7 +1634,7 @@ PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22). Q18–Q23 respondidas em 20
 | C12 | Formações + Processos (Ferramentas · Playbooks) na nav; Biblioteca não aparece | PD-007 · PD-010: Aprender = Cursos · Biblioteca; Tools secundário | ~~PD-028 (Q22 C)~~ → **PD-044**: Formações item próprio · Processos › Ferramentas (em breve) · Playbooks |
 | C13 | Serviços · Integrações · CRM como itens primários de nav | PD-007 (Services secundário) · Conexões dentro de Configurações · CRM = V2 (LATER) | ~~PD-028 (Q22 C)~~ → **PD-044**: CRM e Serviços no menu como áreas em breve; Integrações e Configurações em Administração |
 | C14 | Início com visões predefinidas (Marketing · Vendas · Demanda · E-commerce) e personalização de blocos | PD-001 · PD-014: Command Center + Precisa de ação; sem personalização | PD-029 (Q23 B) |
-| C15 | Planos (Estruturação · Crescimento · Performance), créditos de IA, "Em breve", análise preditiva por plano | Billing foundation IN sem regras; créditos e planos não modelados no mockup | **PD-053** (2026-09-23): plano Performance com os limites de hipótese do PRD, perfis e convites; consumo de créditos segue não modelado (`v1-scope.md` UNCERTAIN) |
+| C15 | Planos (Estruturação · Crescimento · Performance), créditos de IA, "Em breve", análise preditiva por plano | Billing foundation IN sem regras; créditos e planos não modelados no mockup | **PD-053** (2026-09-23): plano Performance com os limites de hipótese do PRD, perfis e convites · **PD-057** (2026-09-23): créditos com saldo da conta, custo por execução (confirmado pelo usuário), consumo, histórico, compra e avisos; valor do crédito em reais e preço dos pacotes seguem em aberto |
 | C16 | Copiloto de Growth como botão lateral em todas as páginas | PD-002 · PD-012 Perguntar à IA global e contextual | compatível · resolvido |
 | C17 | Roadmap V1 inclui blog, agência/consultoria, add-ons, painel admin | fora do mockup navegável | `v1-scope.md` OUT do protótipo |
 | C18 | § 9 Workspaces: cada empresa, marca ou cliente é um workspace; o plano limita workspaces (1 · 1 · 3) | IA: o Espaço de trabalho reúne empresas; a troca é de empresa, com resumo no seletor, e o limite do plano conta empresas | PD-041 · a palavra do PRD vira "empresa" na interface (PD-023) |

@@ -3,6 +3,7 @@ import { Maximize2, Minimize2, Plus, Sparkles, X } from "lucide-react"
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 
 import { useAskLive } from "@/app/use-ask-live"
+import { useCredits } from "@/app/use-credits"
 import { useAskContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
@@ -11,6 +12,7 @@ import { respondCopilot } from "@/features/ask-ai/runtime/respond"
 import { normalizeThread, seedCopilotThreads } from "@/features/ask-ai/runtime/seed"
 import type { CopilotEnv, CopilotThread, CopilotUIMessage } from "@/features/ask-ai/runtime/types"
 import { usePersistentState } from "@/lib/persist"
+import { CUSTO_RESPOSTA } from "@/mocks/credits"
 import { ScriptedTransport } from "@/lib/scripted-stream"
 import { cn } from "@/lib/utils"
 
@@ -37,6 +39,7 @@ function Loading() {
 export function AskPanel({ company, period }: { company: string; period: string }) {
   const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin } = useAskContext()
   const live = useAskLive()
+  const { gastar } = useCredits()
   const ctx = pinned ?? screen
   // Conversas da empresa (contrato 05: threads salvas por company), guardadas no navegador (PD-036).
   // Conversas guardadas antes do AI Elements são lidas e convertidas (normalizeThread).
@@ -117,6 +120,8 @@ export function AskPanel({ company, period }: { company: string; period: string 
   const send = (text: string) => {
     const q = text.trim()
     if (!session || !q || session.chat.status === "submitted" || session.chat.status === "streaming") return
+    // Cada resposta gasta um crédito (PD-057): sem saldo a pergunta não sai, e a nota acima do campo leva à compra.
+    if (!gastar({ feature: "perguntar", amount: CUSTO_RESPOSTA, title: `“${q}”` })) return
     if (!active) {
       const titulo = q.charAt(0).toUpperCase() + q.slice(1)
       const id = session.chat.id

@@ -75,12 +75,12 @@ Achado · Campanha · Produto · Playbook                 Marketing OS (entrada 
 Conversa   pedido → [o agente pergunta o que falta] → fontes consultadas → entrega (evidência antes do conteúdo)
  ↓
  ├─ Ação proposta → confirmar → prévia do achado (aplicar é lá) | recusar → nada muda
- ├─ Refinar na conversa (nova entrega consome créditos; pergunta não)
+ ├─ Refinar na conversa (nova entrega gasta créditos; pergunta não)
  ├─ Anexar ao achado  (resultado entra no histórico; o achado pede a decisão)
  ├─ Salvar → Marketing OS › Conversas recentes → Retomar (a mesma conversa)
  ├─ Exportar texto · Relatório · Duplicar
 ```
-Sem crédito, sem plano ou sem a fonte: o agente diz isso na conversa e não executa.
+O custo aparece antes ("Cada entrega custa 8 créditos. Saldo: 205."); a entrega gasta, a pergunta do agente não. Sem saldo, o agente diz isso na conversa e a nota leva a Comprar créditos (PD-057). Sem plano ou sem a fonte: o agente também diz na conversa e não executa.
 
 ## J6 — Prestar contas · T7 · PD-007
 
@@ -105,6 +105,7 @@ Achado citado · Explorer ("abrir no Explorador")
 ```
 Pronto quando: a entrega pode ser aberta e lida. ✓ (U10)
 Entrega "Notificação no aplicativo" acende o 🔔 e leva direto à leitura (`/routines?leitura=` · PD-037).
+Cada execução gasta o custo de quem executa; o diálogo mostra a conta do mês antes de criar (PD-057).
 
 ## J8 — Aprender e aplicar · T11 · PD-007 · PD-035 · PD-044 · PD-050
 
@@ -149,3 +150,14 @@ Pronto quando: trocar a empresa troca todos os números — e o que não existe 
 - Cada empresa fala o próprio resultado: conversões e CPA na Norte, leads e CPL na Clínica Aurora (PD-048).
 - O menu é o do print (PD-044). Tela fora do menu (Desempenho · Achados) mostra no topo o caminho de volta ao dono (Dashboards · Início).
 - Fonte conectada agora com conta nova fica em primeira sincronização: nenhuma tela mostra número dela até o histórico chegar (PD-043).
+
+## J10 — Acompanhar o consumo de créditos · PRD § 37 (12) · PD-057
+
+```
+Marketing OS "205 créditos de IA" · Plano "saldo 205" · 🔔 Saldo baixo ──→ Configurações › Créditos de IA
+ ↓
+Saldo e franquia · Consumo (funcionalidade · pessoa · empresa) · Histórico · Quanto custa
+ ↓ saldo baixo ou esgotado (nota nas telas que gastam)
+Comprar créditos (100 · 300 · 500) → recarga no histórico → a pergunta, o agente e a rotina voltam a rodar
+```
+Pronto quando: quem administra sabe quanto sobra, quem gastou e quanto custa antes de executar.

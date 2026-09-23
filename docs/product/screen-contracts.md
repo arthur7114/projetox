@@ -293,6 +293,15 @@ Decision log
 - 2026-09-23 — **Primeira sincronização de verdade (PD-043)**: a loja conectada chega como "Sincronizando" (antes virava "Ativa" sem dado) e a tela diz "<fonte> conectada: primeira sincronização em andamento" até o fim — no protótipo não termina. "Conectar loja" abre Integrações já em E-commerce (`?categoria=ecommerce`). Também é o dashboard E-commerce de Dashboards (PD-044).
 - 2026-09-23 — Limpeza de slop (PD-046) e fonte única de meta: subtítulo "Shopify e GA4 · dados até 19 set"; sai o rodapé; vazio de filtro sem tracejado; **Receita "no ritmo" como no Início** (a faixa comparava o dia 19 com o alvo cheio e dizia "abaixo da meta"; agora lê Metas com ritmo) e linha do gráfico "meta diária" da mesma meta; "Receita vs anterior" (era "Δ Receita"); "Total · 3 canais" (plural corrigido); linha da loja sob a faixa "Loja Norte: 68% de clientes novos e 2,4% de devolução."; "Ativo" em texto quieto; aba Produtos com "em breve" à vista; `PeriodGap comparison`. Sem loja: sem subtítulo repetido, sem ícone em quadrado e sem tracejado — "Conecte Shopify ou Nuvemshop para ver receita, pedidos e produtos. As conversões da {empresa} estão em Desempenho." (sincronizando: "Shopify sincronizando").
 - 2026-09-23 — **Funil da loja (Q38 B · PD-051)**: painel entre o gráfico e a tabela, Sessões → Carrinho → Pagamento → Pedidos, somado sobre os produtos do filtro (fecha com a tabela: 59.000 sessões e 1.240 pedidos), cada etapa sobre a anterior, na régua do funil do produto (`funnelDiagnosis`). "vs anterior" aparece só quando todo produto do recorte tem histórico por etapa (no seed, 2 de 10); sem ele, um recorte compara com a média do e-commerce. Respeita "sem comparação" e some com o filtro vazio. Empresa sem loja: "Os leads da Clínica Aurora estão em Desempenho." (vocabulário, PD-048).
+- 2026-09-23 — **Funil com histórico**: a loja inteira compara com o período anterior da própria loja (GA4: 55.660 sessões → 1.138 pedidos, que fecha com o Início, sessões +6% e pedidos +9%); todo produto ganha histórico por etapa, e um recorte soma o dos produtos dele. Antes só 2 de 10 produtos tinham histórico e a loja comparava com a própria média. Loja: Carrinho +2% · Pagamento −7% · Pedidos +9% e "nenhuma etapa caiu 20% ou mais"; Vestuário: Pagamento −31% em destaque (o Vestido Midi Linho). A média do e-commerce fica para o recorte sem histórico, que o seed não tem mais. O Perguntar à IA recebe a etapa de pagamento. Tênis Runner Pro: conversão +0,1pp (era +0,3pp, que não fechava com pedidos +15% e sessões +9%).
+
+```
+┌ Funil da loja ──────────── Taxa sobre a etapa anterior · nenhuma etapa caiu 20% ou mais ┐
+│ Sessões 59.000     Carrinho 6.204           Pagamento 1.733          Pedidos 1.240      │
+│ início do funil    10,5% · +2% vs anterior  27,9% · −7% vs anterior  71,6% · +9% vs ant.│
+└──────────────────────────────────────────────────────────────────────────────────────────┘
+filtro Vestuário → Pagamento 28,2% · −31% vs anterior (em destaque)
+```
 
 ---
 
@@ -344,6 +353,8 @@ Decision log
 - 2026-09-22 — Critique geral. "Relatório" passa contexto (`reportLink`): nome do produto, escopo E-commerce, seções KPIs · Produtos · Funil · Recomendações.
 - 2026-09-22 — Análise de usabilidade (U8 · U7 · U13). **O funil compara com o período anterior**, a comparação que a detecção faz: cada etapa mostra a taxa, o Δ vs anterior e a média do e-commerce; o destaque é a maior queda vs anterior (≥ 20%), e só sem histórico cai para a média da loja. Antes o Vestido Midi Linho (achado ALTA, pagamento −45%) exibia "nenhuma abaixo da média do e-commerce". Diagnóstico único em `funnelDiagnosis` (mocks/commerce), usado também pelo Perguntar à IA, pelo agente de página de destino e pelo relatório. Rail lê a fila de triagem. "Relatório" leva o produto (corpo só dele).
 - 2026-09-23 — Limpeza de slop (PD-046): o Δ de receita vem do seed e **é o mesmo da tabela do E-commerce** (o detalhe calculava da série e dava −21% contra −35%); a série de um produto sozinho não leva mais a calibração da loja, e a linha do período anterior bate com o Δ; subtítulo "R$ 149 · SKU VES-MIDI-LIN"; selo só em Esgotado ou Inativo; `PeriodGap comparison`; "Taxa de conversão 1,7%, abaixo da média do e-commerce (2,1%). Sem meta própria."; "Campanhas que levam a este produto" sem "Não é atribuição"; funil "Taxa sobre a etapa anterior · maior queda: Pagamento −45%"; id inválido "Este produto não existe mais."; painel "Achados" com evidência em prefixo.
+- 2026-09-23 — **Funil com histórico**: todo produto tem o período anterior por etapa, então o funil mostra "vs anterior" em todos (antes só no Vestido Midi Linho e na Bolsa Tote Couro) e o destaque só aparece onde a queda passa de 20% (Vestido: pagamento −45%; Bolsa: carrinho −20%). Sandália Tira Fina, esgotada no meio do mês: carrinho −15%, sem destaque. Os demais mudam menos de 20% por etapa, porque nenhum tem achado de funil aberto.
+
 ---
 
 ## SCREEN 04 Intelligence Feed · PD-004 · PD-008 · PD-044 (Achados: fora do menu, "ver todos" do Início)
@@ -564,7 +575,8 @@ Decision log
 - 2026-09-22 — **Respostas da empresa ativa (PD-040 · PD-042)**: conversas salvas são por empresa; na empresa sem loja a leitura geral usa Leads · CPL · Taxa de conversão · Orçamento, pergunta de ROAS diz que não há receita e responde pelo CPL, E-commerce diz que não há loja, e "onde a página perde lead?" (sugestão quando a campanha tem funil de página) separa antes e depois do clique. O "não sei" lista as fontes da empresa.
 - 2026-09-23 — Limpeza de slop (PD-046): **evidência em prefixo** ("dado: …" · "interpretação: …", PD-016) em vez da grade de 6,5rem com rótulos em caixa alta, que espremia o texto no painel de 360px; **chips em uma linha** (empresa · tela · período · primeiro detalhe) e o resto em "+N" (Desempenho chegava a 14 chips, ~300px, antes da primeira sugestão); rótulos "Contexto" e "Sugestões" em caixa de frase; sugestões sem o "·" como marcador; **"Nova conversa"** com ícone nos três lugares (era "nova conversa", "Nova conversa" e "+ nova"); "Abrir no Explorador" sem seta; turno de sistema "Contexto trocado para B. As respostas acima são sobre A."; **placeholder** pela entidade ou visão ("Pergunte sobre E-commerce…") — o `\w` não casava letra acentuada e saía "Pergunte sobre Visão: E-commerce…"; abaixo de `sm` o painel ocupa a largura toda (deixava 30px da página à vista a 390px). Respostas do seed reescritas no mesmo padrão (sem travessão, sem cadeia longa, limites com unidade, sem "reconectar" loja que a empresa nunca teve).
 - 2026-09-23 — **Avaliação e "Para aprofundar" (Q44 A · PD-056)**: toda resposta termina com **Útil / Não útil** (ghost `icon-xs` com ThumbsUp e ThumbsDown, `aria-pressed`, grupo "Avaliar esta resposta", na linha de "fontes:"); clicar de novo retira; a escolha fica na mensagem e a conversa salva a guarda. Uma linha **"Para aprofundar:"** com um link, quando o assunto casa com o catálogo: criativo → Construção de experimentos; página ou formulário → Revisão do funil; orçamento e eficiência → Estruturação de mídia paga; rastreamento → formação de UTM; conversão da loja → formação de página de destino; custo acima da meta → Diagnóstico de CPL alto (Aurora) ou Análise de performance (Norte); ROAS, visão e metas → Análise de performance; "o que mudou" → Reunião de resultados. Sem link em integrações, canais e perguntas sem resposta. **Norte fala CPA e conversões** (PD-048): "por que o CPA subiu?", "as mesmas conversões custariam…", conversa salva "CPA Prospecção | Coleção Primavera". O campo aceita "Playbook: …" como assunto. Na linha da regra do achado, ", limite X" (era a terceira "·").
-- 2026-09-23 — **Conversa sobre AI Elements (ADR-001)**, com o mesmo contrato e o que as entradas acima decidiram. Painel (360px) e expandido usam Conversation, Message, Task, Sources, Suggestion, PromptInput e Shimmer, sobre um `Chat` do AI SDK por conversa guardado no painel: fechar ou expandir no meio da resposta não a interrompe nem a perde, e o `Chat` só carrega quando o painel abre. O status operacional continua sendo as consultas ("Consultando Meta Ads… · Comparando períodos…" até "Preparando análise…"), agora como as ferramentas que o Copiloto chama; terminada a resposta fica o registro recolhido "Consultou Meta Ads, comparação de períodos e metas". Nada de raciocínio como conteúdo. A resposta segue em `AnswerBlocks` (prefixo "dado: …", "Para aprofundar"); a linha de fontes vira "1 fonte consultada" com o link de onde conferir, e à direita dela ficam Copiar e Útil / Não útil (guardado na própria mensagem). As conversas antigas do navegador são convertidas na leitura, sem perder o turno de contexto nem a avaliação. Correções junto: o "não sei" deixa de responder "previsão do tempo" com dado (o vocabulário casava "visão" dentro de "previsão"); chips do contexto sem repetição (a Demanda da clínica listava o CPL duas vezes).
+- 2026-09-23 — **Créditos de IA (PD-057)**: cada resposta gasta 1 crédito, no envio. Com saldo baixo (até 60) ou esgotado, uma nota acima do campo ("Saldo baixo: 40 créditos de IA. A franquia renova em 1 out." · "Créditos de IA esgotados. A franquia renova em 1 out.") com Comprar créditos; sem saldo, Enviar e as sugestões ficam desabilitados e o texto digitado fica no campo. Uma nota por conversa, não uma por resposta.
+- 2026-09-23 — **Conversa sobre AI Elements (ADR-001)**, com o mesmo contrato e o que as entradas acima decidiram. Painel (360px) e expandido usam Conversation, Message, Task, Sources, Suggestion, PromptInput e Shimmer, sobre um `Chat` do AI SDK por conversa guardado no painel: fechar ou expandir no meio da resposta não a interrompe nem a perde, e o `Chat` só carrega quando o painel abre. O status operacional continua sendo as consultas ("Consultando Meta Ads… · Comparando períodos…" até "Preparando análise…"), agora como as ferramentas que o Copiloto chama; terminada a resposta fica o registro recolhido "Consultou Meta Ads, comparação de períodos e metas". Nada de raciocínio como conteúdo. A resposta segue em `AnswerBlocks` (prefixo "dado: …", "Para aprofundar"); a linha de fontes vira "1 fonte consultada" com o link de onde conferir, e à direita dela ficam Copiar e Útil / Não útil (guardado na própria mensagem). As conversas antigas do navegador são convertidas na leitura, sem perder o turno de contexto nem a avaliação. Créditos (PD-057) iguais aos da entrada acima: 1 por resposta no envio, a nota acima do campo com Comprar créditos e, sem saldo, Enviar e as sugestões desabilitados (o Enter respeita o botão, então o texto fica no campo). Correções junto: o "não sei" deixa de responder "previsão do tempo" com dado (o vocabulário casava "visão" dentro de "previsão"); chips do contexto sem repetição (a Demanda da clínica listava o CPL duas vezes).
 ```
 ┌ Perguntar à IA                      Expandir  ✕ ┐
 │ Contexto                        + Nova conversa │
@@ -589,29 +601,30 @@ Decision log
 ## SCREEN 06 Marketing OS · PD-018 · PD-044 · PD-058
 
 ```
-┌ Marketing OS · 21 agentes ─────────────────────────── Créditos 142 de 300 ┐
+┌ Marketing OS · 21 agentes · 205 créditos de IA ──────────────────────────┐
+│ (nota de saldo baixo ou esgotado · PD-057)                               │
 │ Conversas recentes  [▣ 3 variações…  Analista de criativos · hoje  Retomar]│
 │ [Buscar agente ou problema…]  Todos·Copilotos·Apresentações·Imagens  Área▾ ☆│
 ├──────────────────────────────────────────┬───────────────────────────────┤
 │ ▣ Planejador   ▣ Analista de  ▣ Analista │ Planejador de campanhas       │
 │   de campanhas   mídia paga ★   de funil │ Marketing · Planejamento      │
-│   Planejamento   Análise        Análise  │ ◉ Entrada  Objetivo·Orçamento │
+│   Planej. · 8    Análise · 8    Análise·5│ ◉ Entrada  Objetivo·Orçamento │
 │ ▣ …            ▣ …  🔒        ▣ …        │            ⧉ Metas e histórico │
 │                                          │ ◉ Processo  Estruturar…       │
 │                                          │ ◉ Saída  › Objetivo › Públicos│
-│                                          │ ~6 créditos · [Conversar →] ☆ │
+│                                          │ 8 créditos · [Conversar →]  ☆ │
 └──────────────────────────────────────────┴───────────────────────────────┘
 ```
 
 Purpose: catálogo dos agentes do PRD e retomada das conversas; a entrada principal de um agente segue contextual (PD-018).
 Entry: menu (Marketing OS) · "Voltar ao Marketing OS" da conversa · `?agente=` seleciona.
-Context: empresa (plano · créditos). Perguntar à IA abre com "Marketing OS · N agentes · N conversas · Selecionado".
-User sees: 1 título + "21 agentes" + saldo de créditos (plano da conta) · 2 conversas recentes (até 4) · 3 busca · tipo (Todos · Copilotos · Apresentações · Imagens e design) · área · favoritos · 4 cartões (ícone · nome · categoria · ★ · 🔒 plano) · 5 agente selecionado: categoria · nome · o que faz · Resolve · Entrada (o que a pessoa informa + o que ele lê sozinho) → Processo → Saída · créditos por entrega · plano / fonte que falta · Instruções e ferramentas · onde mais aparece.
+Context: empresa (plano) · saldo de créditos da conta (PD-057). Perguntar à IA abre com "Marketing OS · N agentes · Saldo de créditos de IA · Selecionado".
+User sees: 1 título + "21 agentes · N créditos de IA" (leva a Configurações › Créditos de IA) + nota de saldo (PD-057) · 2 conversas recentes (até 4) · 3 busca · tipo (Todos · Copilotos · Apresentações · Imagens e design) · área · favoritos · 4 cartões (ícone · nome · categoria e custo · ★ · 🔒 plano) · 5 agente selecionado: categoria · nome · o que faz · Resolve · Entrada (o que a pessoa informa + o que ele lê sozinho) → Processo → Saída · créditos por entrega · plano / fonte que falta · Instruções e ferramentas · onde mais aparece.
 Primary actions: selecionar agente · Conversar com o agente · Retomar conversa.
-Secondary actions: buscar · filtrar · favoritar · ver consumo de créditos.
+Secondary actions: buscar · filtrar · favoritar · abrir Créditos de IA (consumo e compra).
 Output: agente escolhido ou conversa retomada.
 Next: 06.1 Conversa.
-States: sem conversas (a seção some) · busca sem resultado (Limpar filtros) · agente bloqueado pelo plano (🔒 + "Plano Crescimento", quando o plano da conta for menor que o do agente; no Performance nada bloqueia) · fonte ausente ("Precisa de loja conectada" · "CRM em breve · entrega modelo") · saldo baixo (pílula âmbar).
+States: sem conversas (a seção some) · busca sem resultado (Limpar filtros) · agente bloqueado pelo plano (🔒 + "Plano Crescimento", quando o plano da conta for menor que o do agente; no Performance nada bloqueia) · fonte ausente ("Precisa de loja conectada" · "CRM em breve · entrega modelo") · saldo baixo, insuficiente ou esgotado (nota do PD-057 com Comprar créditos).
 
 Decision log
 - 2026-09-19 — Taxonomia inicial = proposta da Q5 (Creative Analysis · Landing Page Analysis · Campaign & Media Planning · Copy & Communication · Tracking & UTM) **assumida até decisão**; trocar nomes não altera a estrutura. Lista em rows, não cards (PD-018: hub é secundário).
@@ -622,19 +635,20 @@ Decision log
 - 2026-09-23 — **Marketing OS (PD-044, nome do print)**: o título da tela e o item do menu passam a "Marketing OS", com a linha "Agentes de IA para tarefas de marketing · 5 agentes · nada executa sem a sua confirmação". "Aparece em › Playbooks" leva a /playbooks. Estrutura e ordem iguais (execuções primeiro; PD-018).
 - 2026-09-23 — Limpeza de slop (PD-046): subtítulo "5 agentes" (sai "Agentes de IA para tarefas de marketing · … · nada executa sem a sua confirmação"); seção **"Agentes"** (era "Capacidades · 5"); sai o ícone Waypoints em cobalto repetido nas cinco linhas; sob o nome, só o problema que o agente resolve (sai o molde "Resolve:"); a linha inteira abre o agente ("Aparece em campanhas, produtos e achados" fica por cima); sai "IA ·" de cada execução — uma atribuição no painel, "Resumos gerados por IA"; "Abrir agente".
 - 2026-09-23 — Q45 A (nota no PD-044): depois da lista, a linha quieta "Também: apresentações, imagens e design, em breve" (PRD § 21), sem cartão nem selo.
+- 2026-09-23 — **Créditos de IA (PD-057)**: subtítulo "5 agentes · 205 créditos de IA" (o saldo leva a Configurações › Créditos de IA); cada agente com o consumo estimado na linha do nome ("5 créditos por execução", PRD § 10); nota de saldo baixo ou esgotado sob o cabeçalho.
 
-- 2026-09-23 — **Catálogo do PRD e layout do mock do site (PD-058)**: 21 agentes em cartões (ícone em ladrilho cloud · nome · categoria; selecionado em navy) e, ao lado, o agente selecionado em Entrada → Processo → Saída, como no mock "Marketing OS" do site da The Growth. Abaixo de `lg` não há painel: o cartão abre a conversa, que mostra o mesmo "como trabalha" no vazio. "Execuções recentes" vira **Conversas recentes** (retomar = a mesma conversa). Saldo de créditos no topo com consumo por agente. Nomes no formato de papel ("Analista de criativos"); o Hub continua dizendo o que cada um resolve.
-- 2026-09-23 — **Merge com PD-046..056**: subtítulo só "21 agentes" (PD-046); a linha "Também: apresentações, imagens e design, em breve" (Q45 A) sai, porque os agentes existem; a categoria vai na linha de meta sob o nome (sem eyebrow) e o problema resolvido aparece sem o molde "Resolve:"; "Também aparece em" em prosa ("campanhas e achados"); sai a frase de rodapé que explicava o Marketing OS. Créditos da conta: 142 de 300 no Performance (PD-053), com o consumo por agente no popover e o pedido de créditos adicionais em Configurações › Plano. Os ladrilhos de ícone do mock do site ficam como exceção à regra de ícone em quadrado (PD-058).
+- 2026-09-23 — **Catálogo do PRD e layout do mock do site (PD-058)**: 21 agentes em cartões (ícone em ladrilho cloud · nome · categoria; selecionado em navy) e, ao lado, o agente selecionado em Entrada → Processo → Saída, como no mock "Marketing OS" do site da The Growth. Abaixo de `lg` não há painel: o cartão abre a conversa, que mostra o mesmo "como trabalha" no vazio. "Execuções recentes" vira **Conversas recentes** (retomar = a mesma conversa). Nomes no formato de papel ("Analista de criativos"); o Hub continua dizendo o que cada um resolve.
+- 2026-09-23 — **Merge com PD-046..056**: subtítulo com "21 agentes" (PD-046); a linha "Também: apresentações, imagens e design, em breve" (Q45 A) sai, porque os agentes existem; a categoria vai na linha de meta sob o nome (sem eyebrow) e o problema resolvido aparece sem o molde "Resolve:"; "Também aparece em" em prosa ("campanhas e achados"); sai a frase de rodapé que explicava o Marketing OS. Créditos (PD-057): o subtítulo fica "21 agentes · 205 créditos de IA", com o saldo levando a Configurações › Créditos de IA; o custo de cada agente vai na linha da categoria do cartão ("Análise · 8 créditos"); a nota de saldo fica sob o cabeçalho. O consumo por funcionalidade, pessoa e empresa fica em Créditos de IA, sem popover próprio no Marketing OS. Os ladrilhos de ícone do mock do site ficam como exceção à regra de ícone em quadrado (PD-058).
 
 ---
 
 ## SCREEN 06.1 Conversa com o agente · PD-016 · PD-018 · PD-058 · ADR-001
 
 ```
-Marketing OS › Analista de mídia paga      ★   Créditos 142 de 300 · Duplicar · Nova conversa
+Marketing OS › Analista de mídia paga      ★                      Duplicar · Nova conversa
 ┌ Contexto fixado: Campanha … · Origem: achado … ──────────┐ ┌ Sobre o agente ──────────┐
 │                         Onde estou desperdiçando orçamento?│ │ Entrada → Processo → Saída│
-│ ◌ Pensou por 1 s ▾                                        │ │ ~4 créditos               │
+│ ◌ Pensou por 1 s ▾                                        │ │ 8 créditos por entrega    │
 │ 🔧 Meta Ads e Google Ads · campanhas  ✓ Concluído ▾        │ │ Conversas com este agente │
 │ 🔧 Metas  ✓ Concluído ▾                                    │ │ · …                       │
 │ Pronto. **Plano de mídia** — Google Ads tem o melhor…      │ └───────────────────────────┘
@@ -646,7 +660,8 @@ Marketing OS › Analista de mídia paga      ★   Créditos 142 de 300 · Dupl
 │ │ [Levar para a prévia] [Recusar]           │               │
 │ └───────────────────────────────────────────┘ 3 fontes ▾   │
 │ [sugestão] [sugestão]                                     │
-│ [Peça ao analista…                        ~4 créd · ⏎]    │
+│ (nota de saldo, quando baixo ou insuficiente · PD-057)    │
+│ [Peça ao analista…   Cada entrega custa 8. Saldo: 205. ⏎] │
 └───────────────────────────────────────────────────────────┘
 ```
 
@@ -676,10 +691,11 @@ Decision log
 - 2026-09-23 — Breadcrumb e volta dizem "Marketing OS" (PD-044).
 - 2026-09-23 — Limpeza de slop (PD-046): a caixa tracejada de ~420px "O resultado aparece aqui…" vira uma frase no cartão ("Traz a evidência das fontes, análise, …", das seções do agente); título "Resultado" com uma atribuição só ("interpretação e hipótese por IA"); saem os ícones antes do h1 e do resultado; "Contexto da empresa" + link "Editar"; "Aberto a partir do achado X."; "Este agente analisa campanhas. Escolha uma abaixo."; "Anexar ao achado" (era "Levar ao achado"); "Ex.: foque em vídeo, tom mais formal"; texto exportado sem "(IA)". Clínica: as sugestões de anúncio não anunciam serviço gratuito, preço, parcelamento nem "antes e depois" (Código de Ética Odontológica).
 - 2026-09-23 — **Avaliação do resultado (Q44 A · PD-056)**: o resultado termina com Útil / Não útil (grupo "Avaliar este resultado"), guardado na execução; gerar de novo ou refinar zera. "Playbook: {material}" vira "Material: {material}" (o arquivo é material de uma etapa de playbook · PD-050). Norte (PD-048): "Reduzir CPA", "CPA R$ 45", "(CTR, CPA e frequência)", "Lookalike 1% (CPA R$ 83, …)".
+- 2026-09-23 — **Custo antes de gerar (PD-057)**: sob o botão, "Custa 5 créditos. Saldo: 205." (também a descrição acessível do botão e do campo de refino); gerar, gerar de novo e refinar gastam o custo do agente no clique. Sem saldo, Gerar fica `aria-disabled`, Refinar desabilitado, e a nota diz "Saldo insuficiente. Cada geração custa 5 créditos e restam 3." (ou "Créditos de IA esgotados.") com Comprar créditos.
 - 2026-09-23 — **Chat puro sobre AI Elements (PD-058 · ADR-001)**: o formulário "Dados de entrada | Resultado" sai. O agente pergunta na conversa o que a capacidade exige (a campanha, o produto) com sugestões das de maior investimento / tráfego; o contexto fixado pela chamada contextual responde isso de saída. Todo número segue vindo do seed da entidade (a regra de 2026-09-21 continua); o param de tipo errado continua recusado. A resposta mostra as ferramentas consultadas (o que um agente Mastra chama) e as fontes com link para a tela onde a pessoa confere. Refinar = continuar a conversa ("Ajuste pedido" no entregável).
 - 2026-09-23 — **Ação proposta com confirmação**: o Analista de mídia paga propõe a redistribuição (10% da base, do pior para o melhor retorno, com impacto marcado como estimativa); "Levar para a prévia" abre a prévia do achado de orçamento (B1) já aberta; recusar não muda nada. O agente nunca aplica.
-- 2026-09-23 — **Créditos**: custo por entrega no cabeçalho e no campo; débito só quando entrega; pergunta de esclarecimento, resposta bloqueada (plano, loja, saldo) e aprovação não cobram. Refazer cobra de novo (é outra entrega).
-- 2026-09-23 — **Merge com PD-046..056**: a avaliação Útil / Não útil (PD-056) fica em cada entrega da conversa, guardada com ela; "Levar ao achado" vira **"Anexar ao achado"**; o link de contexto da empresa abre `/settings?secao=context`; textos sem travessão nem cadeias de "·" (PD-046); a categoria do agente vai na linha de meta, não acima do título; créditos são do plano da conta (PD-053), e saldo insuficiente leva a "Solicitar créditos" (Configurações › Plano).
+- 2026-09-23 — **Créditos na conversa (PD-057)**: o custo do agente vem de `mocks/credits.ts` e aparece antes, na linha de meta ("Análise · 8 créditos por entrega") e no campo ("Cada entrega custa 8 créditos. Saldo: 205."). A resposta do agente confere o saldo antes de executar; só a entrega gasta, registrada em Créditos de IA como "agente · entidade". Pergunta de esclarecimento, resposta bloqueada (plano, loja, fonte, saldo) e aprovação não gastam; refazer gasta de novo (é outra entrega). Com saldo baixo, insuficiente ou esgotado, a nota do PD-057 fica acima do campo ("Saldo insuficiente. Cada entrega custa 8 créditos e restam 5.") com Comprar créditos; o campo segue aberto, porque conversar com o agente não gasta.
+- 2026-09-23 — **Merge com PD-046..056**: a avaliação Útil / Não útil (PD-056) fica em cada entrega da conversa, guardada com ela; "Levar ao achado" vira **"Anexar ao achado"**; o link de contexto da empresa abre `/settings?secao=context`; textos sem travessão nem cadeias de "·" (PD-046); a categoria do agente vai na linha de meta, não acima do título; o saldo é o da conta (PD-057), sem um segundo contador no Marketing OS.
 
 ---
 
@@ -762,6 +778,7 @@ Novo relatório · passo 1 de 3 · Modelo e escopo
 ( ) Executivo semanal  ( ) Mídia paga do mês  ( ) Metas do mês  ( ) Em branco
 passo 3: Agenda [Sem agenda (gerar quando quiser) ▾]   Destinatários (opcional)
 ```
+- 2026-09-23 — Créditos de IA (PD-057): gerar relatório não gasta crédito. O corpo é montado do dado (`report-body.ts`), e Configurações › Créditos de IA › Quanto custa diz isso.
 
 ---
 
@@ -980,7 +997,7 @@ Decision log
 
 ## SCREEN 12 Settings · PRD
 
-Purpose: operar a plataforma: workspace & companies · connections · company context · users & roles · notifications · external AI · billing.
+Purpose: operar a plataforma: workspace & companies · connections · company context · users & roles · notifications · external AI · billing · créditos de IA (PD-057).
 Entry: menu (Administração › Configurações · PD-044) · "Gerenciar empresas" no seletor · `g c`.
 Context: workspace · company. Ask AI abre com "Settings · seção".
 User sees: tabs por seção; Connections com status · conta · último sync · ações; Company Context editável; Users com roles; Notifications por canal; External AI (tools autorizadas · clientes · último acesso); Billing foundation (plano · limites).
@@ -1004,6 +1021,29 @@ Decision log
 - 2026-09-23 — **Administração › Configurações (PD-044)**: sai do rodapé da sidebar e entra no submenu Administração, ao lado de Integrações; a configuração inicial acende este item. O cabeçalho conta como conectada a fonte em primeira sincronização (PD-043).
 - 2026-09-23 — Limpeza de slop (PD-046): subtítulo só o link "4 de 5 fontes conectadas"; papel em coluna própria; saem as três frases "entra com o backend"; "Fuso e moeda: Horário de Brasília · Real (R$)"; seção **"Dados de exemplo"** (era "Dados deste protótipo") — o único lugar que diz que os dados são de exemplo —, restaurar sem travessão; objetivos um por linha, canais e clientes com vírgula e "e"; consultas autorizadas por nome legível ("Métricas, campanhas, metas, produtos e achados", não `get_*` em mono); notificações "“No aplicativo” chega ao sino, no topo da tela. Cada rotina tem a própria entrega."; Plano com uma linha por limite ("Usuários na Norte: 4 de 10", "Integrações: 4 de 6") — números e papéis sem mudança até Q40.
 - 2026-09-23 — **Plano, perfis e convites (Q40 A · PD-053) e Simular falha (Q43 B · PD-055)**. Aba **"Usuários e perfis"** (era "Usuários e papéis"): uma lista com pessoas e convites pendentes; convidar (e-mail validado e perfil Administrador ou Membro), reenviar, cancelar, trocar perfil (não na própria linha) e remover com confirmação (não a si mesmo; o diálogo diz se a vaga volta, porque a pessoa pode seguir na outra empresa); "4 de 5 pessoas do plano, somando as duas empresas" (+ "e os convites pendentes"); no limite, "Solicitar pessoa adicional", que vira "Pessoa adicional solicitada em 21 set". Convidar quem já está na outra empresa não ocupa vaga. **Plano**: Performance · Empresas 2 de 3 · Pessoas 4 de 5 · Créditos de IA 300 por mês; "Inclui" e "Em breve"; Adicionais (empresa · pessoa · créditos) com Solicitar → "Solicitado em 21 set". Saem "The Growth · mensal", "Usuários na Norte: 4 de 10", "Integrações: 4 de 6", "Histórico: 13 meses" e "1.240 de 5.000 consultas no mês". Perfis: saem Proprietário e Leitor; o perfil de cada empresa vem da equipe. **Dados de exemplo › Simular falha**: fonte (só as ativas) + tipo (Autorização expirada · Erro de sincronização) + Simular. A confirmação passa à `StatusNote` no cabeçalho (era só `sr-only`).
+- 2026-09-23 — **Créditos de IA (PD-057)**: aba nova **Créditos de IA** (`?secao=creditos`), depois de Plano, como no PRD (Configurações › Créditos de IA). **Saldo**: "205 de 300 créditos", barra, "Saldo baixo" ou "Esgotado" só na exceção, Comprar créditos; Franquia ("300 por mês no plano Performance, para as 2 empresas. Renova em 1 out."), Usados em setembro, Ajuste de saldo (só com ajuste), Comprados e a regra "A franquia é gasta primeiro. O que sobrar dela não passa para o mês seguinte; crédito comprado passa." **Consumo em setembro** por funcionalidade, por pessoa ("Rotinas agendadas" para o que roda pela agenda) e por empresa. **Histórico** (12 e "Mostrar todos (68)"): quando · o que · funcionalidade, empresa e quem · valor (+300 · −5). **Quanto custa**: Perguntar à IA, os 5 agentes, rotina e o que não gasta. **Comprar**: diálogo com 100 · 300 · 500 ("O saldo passa a 305."), "O valor entra na fatura do plano Performance.", confirmação "100 créditos adicionados. Saldo: 305."; `?comprar=1` abre direto (as notas de saldo das outras telas). **Plano**: "Créditos de IA: 300 por mês, saldo 205" com link; o adicional de créditos vira Comprar ("Pacotes de 100, 300 ou 500, que passam para o mês seguinte."). **Notificações**: preferência nova "Saldo baixo ou créditos esgotados". **Dados de exemplo › Simular saldo**: Saldo baixo (40) · Créditos esgotados (0) + Simular; o histórico mostra "Ajuste de saldo · Dados de exemplo".
+
+```
+┌ Saldo ─────────────────────────────────────────────────────────────┐
+│ 205  de 300 créditos                             [Comprar créditos] │
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░░░░░░░               │
+│ Franquia          300 por mês no plano Performance, para as 2 …     │
+│ Usados em set.    95                                                │
+│ Comprados         Nenhuma compra este mês                           │
+├ Consumo em setembro ───────────────────────────────────────────────┤
+│ Por funcionalidade    │ Por pessoa               │ Por empresa      │
+│ Rotinas           62  │ Rotinas agendadas    62  │ Norte         59 │
+│ Marketing OS      21  │ Arthur Brito         13  │ Clínica A.    36 │
+│ Perguntar à IA    12  │ Helena Prado  8 · …      │                  │
+├ Histórico · 68 ────────────────────────────────────────────────────┤
+│ hoje, 09:20   Análise de criativo · Prospecção | …             −5   │
+│               Marketing OS · Norte · Agência Norte                  │
+│ 1 set         Franquia de setembro                            +300  │
+├ Quanto custa ──────────────────────────────────────────────────────┤
+│ Perguntar à IA 1 por resposta · agentes 3 a 8 por execução          │
+│ Rotina: o custo de quem executa · Não gastam: relatórios, achados … │
+└─────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
@@ -1042,6 +1082,7 @@ Decision log
 - 2026-09-23 — **Programação (PD-044, nome do print)**: o título da tela e o item do menu passam a "Programação"; o subtítulo abre com "Rotinas ·" e cada item segue "rotina" (Nova rotina · Editar rotina), como no capítulo 2.4 do PRD.
 - 2026-09-23 — Limpeza de slop (PD-046): subtítulo "3 de 4 ativas · próxima em 21 set, 08:00" (sai "Rotinas ·"); "Nova rotina" do tamanho dos outros primários; linha no desenho comum de item agendado (`ScheduledRow`, igual a Relatórios): "Última" e "Próxima" como cabeçalho de coluna, "—" na próxima da pausada (sai o "pausada" repetido), agente em Badge, "Diária, 07:30 · Notificação no aplicativo"; **"Ver resultado"** (era "Abrir leitura"; "leitura" → "resultado" no texto); "Perguntar à IA" (sai "(sem agente)"); saem a tríade "uma instrução, uma frequência, uma forma de entrega", "Cada execução guarda a leitura entregue…" e a nota do protótipo; entrega **"Só no histórico"** (era "Salvo no espaço de trabalho", que gravava na empresa); rotinas "Campanhas da manhã" / "Leads da manhã" com "…e aponte a hipótese.".
 - 2026-09-23 — Vocabulário (PD-048), Norte: "Compare CPA e ROAS…", notas "CPA da Prospecção | Coleção Primavera +21%…", placeholder com o custo da empresa. A pergunta interna da rotina de metas passa a "…meta de custo?", que vale nas duas empresas.
+- 2026-09-23 — **Créditos de IA (PD-057)**: a linha diz o custo ("Diária, 07:30 · Notificação no aplicativo · 1 crédito por execução"; "a cada hora", "por aviso"); o diálogo soma a conta do mês ("Cada execução gasta 1 crédito, cerca de 30 no mês." · "Confere o dado a cada hora e gasta 1 crédito só quando avisa."). Executar agora gasta o custo de quem executa; sem saldo não roda, e a nota sob o cabeçalho diz "Saldo insuficiente. “Produtos com queda no funil” custa 5 créditos e restam 3." com Comprar créditos.
 
 ---
 
@@ -1118,6 +1159,7 @@ Decision log
 - 2026-09-23 — Erro de integração abre o reconectar da própria fonte (`/integrations?conectar=<fonte>` · PD-043), não a lista.
 - 2026-09-23 — Limpeza de slop (PD-046): sai o rótulo em caixa alta acima de cada título ("LEITURA DE ROTINA", "ACHADO · ALTA · DECIDIDO"), que repetia o ícone e o título; o tipo fica no ícone e no nome acessível ("Achado, alta, decidido: …") e a data sobe para a linha do título. "Leitura de rotina" → "Resultado de rotina". Rodapé "O que chega aqui: Configurações › Notificações e a entrega de cada rotina" → link "Ajustar notificações". Vazio: "Nenhuma notificação. Achados, rotinas e relatórios entregues no aplicativo aparecem aqui." Erro de integração: "Sem dado novo até reconectar."
 - 2026-09-23 — **Falha de integração (Q43 B · PD-055)**: fonte em falha vira notificação não lida, no topo, com a hora ("Meta Ads com autorização expirada" · "A Meta Ads pediu nova autorização. Os dados param em 19 set." → `/integrations?conectar=meta`; "Google Ads com erro de sincronização" · "A última sincronização falhou às 07:40. Nova tentativa às 08:10." → `/integrations`); cada nova falha chega não lida; segue a preferência "Erro de sincronização ou conexão". Só a autorização expirada abre o conectar; o erro abre a lista, onde está "Tentar agora".
+- 2026-09-23 — **Saldo de créditos (PD-057 · PRD § 31)**: "Saldo baixo de créditos de IA" ("Restam 40 de 300 créditos. A franquia renova em 1 out.") e "Créditos de IA esgotados" ("Perguntas, agentes e rotinas param até 1 out ou até uma compra.", ícone em destaque), com o ícone de moedas, levam a Configurações › Créditos de IA. Preferência "Saldo baixo ou créditos esgotados". O saldo é da conta: o aviso aparece nas duas empresas, fica no topo enquanto durar, e cair de novo depois de uma compra é outro aviso.
 
 ---
 
@@ -1220,11 +1262,11 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 10   Processos › Playbooks (PD-044 · PD-050) — catálogo de processos: em andamento, todos, filtro por categoria. ✓ implementada (/playbooks)
 10.1 Playbook — objetivo, quando usar, etapas com checklist, material, agente e tela; progresso da empresa. ✓ implementada (/playbooks/:playbookId · PD-050)
 11   Onboarding — company → contexto mínimo → conectar (Growth · Commerce) → metas; progressivo, pulável. ✓ implementada (baixa profundidade · /onboarding)
-12   Settings (menu: Administração › Configurações · PD-044) — espaço de trabalho e empresas, contexto, usuários e perfis com convites, notificações, IA externa, plano (PD-053), dados de exemplo com simular falha (PD-055). ⧉ ✓ implementada (baixa profundidade)
+12   Settings (menu: Administração › Configurações · PD-044) — espaço de trabalho e empresas, contexto, usuários e perfis com convites, notificações, IA externa, plano (PD-053), créditos de IA com consumo, histórico e compra (PD-057), dados de exemplo com simular falha (PD-055) e simular saldo. ⧉ ✓ implementada (baixa profundidade)
 12.1 Connections → virou SCREEN 14 · 12.2 Company Context · 12.3 Notifications · 12.4 External AI
 13   Rotinas (menu: Inteligência › Programação · PD-044) — prompts agendados: lista, ativar/pausar, executar agora, histórico, criação (PD-027). ✓ implementada (baixa profundidade · /routines)
 14   Integrações (menu: Administração › Integrações) — fontes de dado: status, conta, último sync, conectar em 3 passos com escolha de conta, trocar conta, desconectar, filtro por categoria (PD-043). ✓ implementada (baixa profundidade · /integrations)
-15   Notificações (sino no header) — achados, leituras de rotina, relatórios prontos, erro de integração (PD-037). ✓ implementada (popover · sem rota)
+15   Notificações (sino no header) — achados, leituras de rotina, relatórios prontos, erro de integração (PD-037), saldo de créditos baixo ou esgotado (PD-057). ✓ implementada (popover · sem rota)
 16   Dashboards (menu: Inteligência › Dashboards · PD-044) — predefinidos por área (Marketing · Geração de demanda · Mídia paga · E-commerce) que abrem os exploradores; personalizados e Dashboard com IA em breve. ✓ implementada (baixa profundidade · /dashboards)
 17   Áreas em breve (menu: CRM · Processos › Ferramentas · Serviços · PD-044) — o que vem e o que usar hoje. ✓ implementada (em breve · /crm · /tools · /services)
 ──   Fora do menu, sem tela: Competitors (PD-007).

@@ -7,6 +7,7 @@ import { TOOLS } from "@/features/agents/runtime/tools"
 import { planLocked, sourceMissing } from "@/features/agents/agent-access"
 import { KIND_LABEL } from "@/mocks/agent-catalog"
 import type { Agent } from "@/mocks/agents"
+import { CUSTO_AGENTE, creditos } from "@/mocks/credits"
 import { cn } from "@/lib/utils"
 
 function Step({ icon, title, last = false, children }: { icon: ReactNode; title: string; last?: boolean; children: ReactNode }) {
@@ -76,7 +77,7 @@ export function AgentAbout({ agent, headingLevel = 2, compact = false }: { agent
       </ol>
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span className="tabular-nums">~{agent.credits} créditos por entrega; perguntas não consomem</span>
+        <span className="tabular-nums">{creditos(CUSTO_AGENTE[agent.id])} por entrega; as perguntas do agente não gastam</span>
         {locked && (
           <Badge variant="outline" className="gap-1">
             <Lock aria-hidden className="size-3" />

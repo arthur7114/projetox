@@ -27,6 +27,7 @@ A  Agência · multiempresa   secundária · troca de empresa, relatório por cl
 | T10 | **Confiar nos dados.** Quero saber se as fontes estão atualizadas, para não decidir sobre número velho. | G · A | fonte fora do ar ou em primeira sincronização aparece onde o número aparece — e só lá; conectar escolhe a conta certa | Integrações · lacunas nas telas | ✓ (U9 · U18 · PD-043) |
 | T11 | **Aprender aplicando.** Quando esbarro num problema que não domino, quero o conteúdo e o modelo certo, para resolver e aprender. | G | do problema ao playbook e ao agente sem sair do contexto | Formações · Playbooks → Agente | ✓ formação → aula → certificado (U16 · PD-035) · playbook com etapas, checklist e progresso (PD-050) |
 | T12 | **Gerir vários clientes.** Quero trocar de empresa sem perder contexto, para atender cada cliente. | A | trocar a empresa troca todos os números | seletor Empresa com resumo → mesmo módulo | ✓ duas empresas, uma sem loja (U17 · PD-040..042) |
+| T13 | **Controlar o gasto com IA.** Quero saber quanto crédito sobra, quem gastou e quanto custa antes de executar, para não ficar sem IA no meio do mês. | A · G | o custo aparece antes de cada execução; saldo baixo avisa na tela e no sino; sem saldo, a compra está a um clique | Configurações › Créditos de IA · notas de saldo · 🔔 | ✓ saldo da conta, consumo, histórico e compra (PD-057) |
 
 ## Jobs emocionais e sociais
 
@@ -49,4 +50,5 @@ T7 ─────────────── J6 Prestar contas         Campa
 T8 ─────────────── J7 Delegar a vigilância   Programação → leitura
 T11 ────────────── J8 Aprender e aplicar     Formações → Formação → Aula · Playbooks → Agente
 T12 ────────────── J9 Gerir vários clientes  [Empresa ▾] com resumo → mesmo módulo na outra empresa
+T13 ────────────── J10 Consumo de créditos   Marketing OS · Plano · 🔔 → Configurações › Créditos de IA
 ```

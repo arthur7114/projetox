@@ -3,6 +3,8 @@ import { useMemo, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 
 import { useAgents } from "@/app/use-agents"
+import { useCredits } from "@/app/use-credits"
+import { CreditsNote } from "@/components/domain/credits-note"
 import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
@@ -12,9 +14,9 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { planLocked } from "@/features/agents/agent-access"
 import { AgentAbout } from "@/features/agents/components/agent-about"
 import { AgentIcon } from "@/features/agents/components/agent-icon"
-import { CreditsPill } from "@/features/agents/components/credits-pill"
 import { AREAS, KIND_LABEL, type AgentArea, type AgentKind } from "@/mocks/agent-catalog"
 import { agents, findAgent } from "@/mocks/agents"
+import { CUSTO_AGENTE, creditos } from "@/mocks/credits"
 import { cn } from "@/lib/utils"
 
 // Onde cada agente também é chamado (PD-018): o Hub é índice, então essas entradas são links.
@@ -46,6 +48,7 @@ export function AgentsScreen() {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
   const { threads, favorites, toggleFavorite } = useAgents()
+  const { saldo } = useCredits()
   const [q, setQ] = useState("")
   const [kind, setKind] = useState<KindFilter>("todos")
   const [area, setArea] = useState<AreaFilter>("todas")
@@ -64,7 +67,7 @@ export function AgentsScreen() {
 
   const selected = findAgent(params.get("agente") ?? undefined) ?? list[0] ?? agents[0]
   const recent = threads.slice(0, 4)
-  useAskScreenContext("Marketing OS", [`${agents.length} agentes`, `${threads.length} conversas`, `Selecionado: ${selected.name}`])
+  useAskScreenContext("Marketing OS", [`${agents.length} agentes`, `Saldo de créditos de IA: ${saldo.total}`, `Selecionado: ${selected.name}`])
 
   const pick = (id: string) => {
     // Abaixo de lg não há painel ao lado: o cartão abre a conversa, que mostra o mesmo "como trabalha".
@@ -75,13 +78,18 @@ export function AgentsScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">Marketing OS</h1>
-          <p className="text-sm text-muted-foreground">{agents.length} agentes</p>
-        </div>
-        <CreditsPill />
+      <header className="flex flex-col gap-1">
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">Marketing OS</h1>
+        {/* Saldo de créditos no catálogo (PRD › Marketing OS "Saldo de créditos" · PD-057): leva ao consumo e à compra. */}
+        <p className="text-sm text-muted-foreground">
+          {agents.length} agentes ·{" "}
+          <Link to="/settings?secao=creditos" className="font-medium text-primary underline-offset-4 hover:underline">
+            {creditos(saldo.total)} de IA
+          </Link>
+        </p>
       </header>
+
+      <CreditsNote />
 
       {recent.length > 0 && (
         <Panel flat title={<>Conversas recentes · <span className="tabular-nums">{threads.length}</span></>} titleId="recentes">
@@ -182,7 +190,10 @@ export function AgentsScreen() {
                         </span>
                         <span className="flex flex-col gap-0.5">
                           <span className="font-heading text-[15px] leading-snug font-semibold tracking-tight text-balance">{a.name}</span>
-                          <span className="text-[13px] text-muted-foreground">{a.category}</span>
+                          {/* Consumo estimado de cada agente (PRD § 10 · PD-057): o custo de uma entrega. */}
+                          <span className="text-[13px] text-muted-foreground">
+                            {a.category} · <span className="whitespace-nowrap tabular-nums">{creditos(CUSTO_AGENTE[a.id])}</span>
+                          </span>
                         </span>
                       </button>
                     </li>

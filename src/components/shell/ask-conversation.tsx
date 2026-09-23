@@ -10,6 +10,8 @@ import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { Task, TaskContent, TaskItem, TaskTrigger } from "@/components/ai-elements/task"
+import { useCredits } from "@/app/use-credits"
+import { CreditsNote } from "@/components/domain/credits-note"
 import { ToolResult } from "@/components/domain/tool-result"
 import { AnswerBlocks, ContextChips } from "@/components/shell/ask-answer"
 import { sameContext, useAskContext, type AskScreenContext } from "@/components/shell/ask-context"
@@ -19,6 +21,7 @@ import type { CopilotUIMessage } from "@/features/ask-ai/runtime/types"
 import { uid } from "@/lib/scripted-stream"
 import { cn } from "@/lib/utils"
 import { statusStepsFor, suggestionsFor, type Answer, type Feedback } from "@/mocks/ask"
+import { CUSTO_RESPOSTA } from "@/mocks/credits"
 
 type Part = CopilotUIMessage["parts"][number]
 type ToolPart = Extract<Part, { toolCallId: string }>
@@ -63,6 +66,9 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
   const ctx = pinned ?? screen
   const stale = !sameContext(pinned, screen)
   const busy = status === "submitted" || status === "streaming"
+  // Cada resposta gasta um crédito (PD-057); sem saldo a pergunta não sai e a nota acima do campo leva à compra.
+  const { podeGastar } = useCredits()
+  const semSaldo = !podeGastar(CUSTO_RESPOSTA)
 
   // Abrir o painel leva o foco ao campo (PD-025); ele volta ao campo quando a resposta chega, senão quem
   // clicou numa sugestão fica no body (a sugestão some).
@@ -133,7 +139,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
               <span className="text-xs font-medium text-muted-foreground">Sugestões</span>
               <div className="flex flex-wrap gap-1.5">
                 {suggestionsFor(ctx).map((s) => (
-                  <Suggestion key={s} suggestion={s} onClick={onSend} className="h-auto min-h-7 px-3 py-1 text-left whitespace-normal" />
+                  <Suggestion key={s} suggestion={s} onClick={onSend} disabled={semSaldo} className="h-auto min-h-7 px-3 py-1 text-left whitespace-normal" />
                 ))}
               </div>
             </div>
@@ -228,10 +234,12 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
         {followUps.length > 0 && (
           <Suggestions aria-label="Próximas perguntas">
             {followUps.map((s) => (
-              <Suggestion key={s} suggestion={s} onClick={onSend} size="xs" />
+              <Suggestion key={s} suggestion={s} onClick={onSend} disabled={semSaldo} size="xs" />
             ))}
           </Suggestions>
         )}
+        {/* Saldo baixo ou esgotado (PD-057): uma nota só, acima do campo, em vez de uma a cada resposta. */}
+        <CreditsNote compact />
         <PromptInput onSubmit={({ text }) => onSend(text)} className="rounded-xl bg-background">
           <PromptInputBody>
             <PromptInputTextarea id="ask-composer" aria-label="Pergunte sobre os dados desta tela" placeholder={`Pergunte sobre ${assunto(ctx)}…`} className="min-h-10 text-sm" />
@@ -240,7 +248,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
             <PromptInputTools>
               <span className="px-2 text-[11px] text-muted-foreground">Enter envia; Shift+Enter quebra a linha</span>
             </PromptInputTools>
-            <PromptInputSubmit status={status} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} />
+            <PromptInputSubmit status={status} disabled={semSaldo && !busy} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} />
           </PromptInputFooter>
         </PromptInput>
       </div>

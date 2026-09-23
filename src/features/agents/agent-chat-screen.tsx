@@ -14,6 +14,8 @@ import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { Tool, ToolContent, ToolHeader, ToolOutput } from "@/components/ai-elements/tool"
 import { useAgents } from "@/app/use-agents"
+import { useCredits } from "@/app/use-credits"
+import { CreditsNote } from "@/components/domain/credits-note"
 import { ToolResult } from "@/components/domain/tool-result"
 import { useTriage } from "@/app/use-triage"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
@@ -21,7 +23,6 @@ import { Button } from "@/components/ui/button"
 import { planLocked } from "@/features/agents/agent-access"
 import { AgentAbout } from "@/features/agents/components/agent-about"
 import { AgentIcon } from "@/features/agents/components/agent-icon"
-import { CreditsPill } from "@/features/agents/components/credits-pill"
 import { Deliverable } from "@/features/agents/components/deliverable"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { MockAgentTransport } from "@/features/agents/runtime/transport"
@@ -31,6 +32,7 @@ import { cn } from "@/lib/utils"
 import { findAgent, type Agent, type RunOutput } from "@/mocks/agents"
 import { products } from "@/mocks/commerce"
 import { activeCompany } from "@/mocks/companies"
+import { CUSTO_AGENTE, creditos } from "@/mocks/credits"
 import { PLANO } from "@/mocks/team"
 import { findItem } from "@/mocks/intelligence"
 import { assets } from "@/mocks/misc"
@@ -79,7 +81,13 @@ function AgentChat() {
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const agent = findAgent(agentId)
-  const { threads, saveThread, credits, debit, setFeedback, duplicateThread, favorites, toggleFavorite } = useAgents()
+  const { threads, saveThread, setFeedback, duplicateThread, favorites, toggleFavorite } = useAgents()
+  // Créditos da conta (PD-057): o custo aparece antes, a resposta do agente confere o saldo e só a entrega gasta.
+  const { saldo, gastar } = useCredits()
+  const gastarRef = useRef(gastar)
+  useEffect(() => {
+    gastarRef.current = gastar
+  }, [gastar])
   const { addRecord } = useTriage()
   const { header } = useAskContext()
 
@@ -102,10 +110,10 @@ function AgentChat() {
     }
   })()
 
-  const [transport] = useState(() => new MockAgentTransport({ agent: agent!, pinned, period: header.period, balance: credits.balance }))
+  const [transport] = useState(() => new MockAgentTransport({ agent: agent!, pinned, period: header.period, balance: saldo.total }))
   useEffect(() => {
-    transport.update({ balance: credits.balance, period: header.period })
-  }, [transport, credits.balance, header.period])
+    transport.update({ balance: saldo.total, period: header.period })
+  }, [transport, saldo.total, header.period])
   const debited = useRef(new Set((existing?.messages ?? []).filter((m) => m.metadata?.credits).map((m) => m.id)))
 
   const { messages, sendMessage, status, stop, addToolApprovalResponse, regenerate } = useChat<AgentUIMessage>({
@@ -117,7 +125,10 @@ function AgentChat() {
       const c = message.metadata?.credits
       if (agent && c && !debited.current.has(message.id)) {
         debited.current.add(message.id)
-        debit(agent.id, c, threadId)
+        // O histórico de Créditos de IA mostra agente e entidade, como as execuções do seed ("Analista de funil · Vestido Midi Linho").
+        const entrega = message.parts.find((p) => p.type === "data-deliverable")
+        const entidade = entrega?.type === "data-deliverable" ? entrega.data.output.entity : undefined
+        gastarRef.current({ feature: "agentes", amount: c, title: `${agent.name}${entidade ? ` · ${entidade}` : ""}` })
       }
     },
   })
@@ -159,6 +170,7 @@ function AgentChat() {
     )
 
   const locked = planLocked(agent)
+  const custo = CUSTO_AGENTE[agent.id]
   const busy = status === "submitted" || status === "streaming"
   const send = (text: string) => {
     if (!text.trim() || busy || locked) return
@@ -204,7 +216,7 @@ function AgentChat() {
             <div className="flex min-w-0 flex-col">
               <h1 className="font-heading text-2xl leading-tight font-semibold tracking-tight">{agent.name}</h1>
               <span className="text-xs text-muted-foreground">
-                {agent.category} · ~{agent.credits} créditos por entrega
+                {agent.category} · {creditos(custo)} por entrega
               </span>
             </div>
             <Button variant="ghost" size="icon-sm" onClick={() => toggleFavorite(agent.id)} aria-pressed={fav} aria-label={fav ? "Tirar dos favoritos" : "Favoritar agente"}>
@@ -213,7 +225,6 @@ function AgentChat() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <CreditsPill />
           {hasDelivery && (
             <Button
               variant="outline"
@@ -395,13 +406,18 @@ function AgentChat() {
                 ))}
               </Suggestions>
             )}
+            {/* Saldo baixo, insuficiente para uma entrega ou esgotado (PD-057): a nota fica acima do campo. As perguntas do
+                agente não gastam, então o campo segue aberto; é a entrega que não sai sem saldo. */}
+            <CreditsNote compact falta={{ custo, oque: "Cada entrega" }} />
             <PromptInput onSubmit={({ text }) => send(text)} className="rounded-xl bg-background">
               <PromptInputBody>
                 <PromptInputTextarea placeholder={locked ? `Disponível a partir do plano ${agent.minPlan}` : `Peça ao ${agent.name.toLowerCase()}…`} disabled={locked} aria-label={`Mensagem para ${agent.name}`} />
               </PromptInputBody>
               <PromptInputFooter>
                 <PromptInputTools>
-                  <span className="px-2 text-[11px] text-muted-foreground tabular-nums">~{agent.credits} créditos por entrega · saldo {credits.balance}</span>
+                  <span className="px-2 text-[11px] text-muted-foreground tabular-nums">
+                    Cada entrega custa {creditos(custo)}. Saldo: {saldo.total}.
+                  </span>
                 </PromptInputTools>
                 <PromptInputSubmit status={status} disabled={locked} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} />
               </PromptInputFooter>
