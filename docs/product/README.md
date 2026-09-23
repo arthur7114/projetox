@@ -53,7 +53,7 @@ PRD nunca sobrescreve decisão. Conflito → `decisions.md` › Conflitos, e seg
 ## Protótipo (nível de prototipação, não release)
 
 Estamos construindo um **mockup navegável para validação**. V1 do produto ≠ primeira release de engenharia.
-Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui Rhea sobre Base UI. Código em `src/` (features por área; shell em `src/components/shell`).
+Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui Rhea sobre Base UI. Conversas com agentes: AI SDK + AI Elements; backend de agentes = Mastra (`docs/adr/ADR-001`). Código em `src/` (features por área; shell em `src/components/shell`).
 
 ```
 ALTA FIDELIDADE     Home · Performance · Campaign Detail · Intelligence Feed · Insight Detail · Ask AI

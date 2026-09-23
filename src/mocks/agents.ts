@@ -1,11 +1,19 @@
-// Seed de Agents (mock). Taxonomia inicial decidida: PD-039 (Q5 A) — cinco capacidades, ponto de partida.
-// Invocação contextual é o acesso principal (PD-018); o Hub é secundário.
+// Seed de Agents (mock). Catálogo do PRD (PD-046): as cinco capacidades da PD-039 + os copilotos,
+// apresentações e peças do PRD § 21 — metadados em `agent-catalog.ts`. Invocação contextual segue o
+// acesso principal (PD-018). Formato espelha o Agent do Mastra (ADR-001): id · instruções · ferramentas.
 
+import { CATALOG_BASE, CATALOG_META, type AgentMeta } from "@/mocks/agent-catalog"
+import { runCatalogAgent } from "@/mocks/agent-outputs"
 import { activeCompany, activeCompanyId, type CompanyId } from "@/mocks/companies"
 import { funnelDiagnosis, products } from "@/mocks/commerce"
+import { items } from "@/mocks/intelligence"
 import { aggregate, campaigns, metricMeta, pageFunnelDiagnosis, PLATFORMS, type Campaign } from "@/mocks/performance"
 
-export type AgentId = "creative" | "landing" | "media-plan" | "content" | "tracking"
+export type AgentId =
+  | "creative" | "landing" | "media-plan" | "content" | "tracking"
+  | "campaign-plan" | "content-plan" | "growth-plan" | "offer-review" | "commerce" | "crm" | "report-builder"
+  | "results-deck" | "marketing-plan" | "campaign-deck" | "sales-proposal" | "exec-diagnosis"
+  | "ad-images" | "social-pieces" | "creative-variations" | "design-brief"
 
 export type AgentInput = {
   key: string
@@ -18,7 +26,8 @@ export type AgentInput = {
   optional?: boolean
 }
 
-export type Agent = {
+/** O que o agente declara e a tela mostra; o comportamento vem de `runAgent`. */
+export type AgentBase = {
   id: AgentId
   name: string
   /** Nome curto usado nos menus contextuais (Campaign · Product · Insight): um vocabulário só. */
@@ -32,12 +41,14 @@ export type Agent = {
   outputSections: string[]
 }
 
-const BASE: Agent[] = [
-  { id: "creative", name: "Análise de criativo", shortName: "Criativo", fixes: "Criativo saturado ou caro", tagline: "Analisa criativos de uma campanha e propõe variações.", description: "Lê os anúncios da campanha, compara com o desempenho (CTR · CPL · frequência) e sugere o que renovar.", usedIn: ["Detalhe da campanha", "Detalhe do achado"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Reduzir CPL", "Aumentar CTR", "Escalar com ROAS ≥ meta"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: público saturado, promoção acabou…" }], outputSections: ["Análise", "Pontos fortes", "Problemas", "Recomendações", "Variações sugeridas"] },
-  { id: "landing", name: "Análise de página de destino", shortName: "Página de destino", fixes: "Página que recebe tráfego e não converte", tagline: "Avalia a página de destino: estrutura, mensagem, CTA e fricções.", description: "Cruza o funil (GA4) com a página e aponta hipóteses de melhoria, sem afirmar causa.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Detalhe do achado"], inputs: [{ key: "product", label: "Produto / página", kind: "entity", entity: "product" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Aumentar CVR", "Reduzir abandono no pagamento", "Alinhar promessa do anúncio"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: frete grátis acima de R$ 200…" }], outputSections: ["Estrutura", "Mensagem", "CTA", "Fricções", "Hipóteses de melhoria"] },
-  { id: "media-plan", name: "Plano de mídia", shortName: "Plano de mídia", fixes: "Orçamento mal distribuído entre plataformas", tagline: "Estrutura de campanhas e plano de mídia a partir das metas.", description: "Propõe distribuição de orçamento por plataforma e campanha com base em ROAS/CPL atuais e metas.", usedIn: ["Desempenho", "Metas", "Detalhe do achado"], inputs: [{ key: "budget", label: "Orçamento mensal", kind: "text", placeholder: "R$ 45.000" }, { key: "goal", label: "Meta principal", kind: "select", options: ["ROAS 4,0x", "CPL R$ 45", "Receita R$ 200.000"] }, { key: "notes", label: "Restrições", kind: "text", placeholder: "Ex.: manter Google ≥ 40%…" }], outputSections: ["Diagnóstico", "Distribuição proposta", "Estrutura de campanhas", "Riscos", "Próximos passos"] },
-  { id: "content", name: "Texto e comunicação", shortName: "Texto", fixes: "Falta de texto para anúncio, e-mail ou WhatsApp", tagline: "Textos para anúncios, e-mail e WhatsApp com a voz da marca.", description: "Gera variações de texto a partir do contexto da empresa e do objetivo.", usedIn: ["Detalhe do produto", "Playbooks"], inputs: [{ key: "product", label: "Produto", kind: "entity", entity: "product" }, { key: "channel", label: "Canal", kind: "select", options: ["Anúncio Meta", "E-mail", "WhatsApp"] }, { key: "notes", label: "Tom / oferta", kind: "text", placeholder: "Ex.: lançamento, 15% off, urgência leve…" }], outputSections: ["Direção", "Variações", "Assuntos / ganchos", "Checklist"] },
-  { id: "tracking", name: "Rastreamento e UTM", shortName: "Rastreamento", fixes: "Campanha sem UTM, relação mídia × venda indisponível", tagline: "Padroniza UTMs e diagnostica lacunas de rastreamento.", description: "Detecta campanhas sem UTM ou página de destino rastreável e propõe convenção de nomes.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Integrações"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign", optional: true }, { key: "convention", label: "Convenção", kind: "select", options: ["utm_campaign = plataforma_objetivo_nome", "utm_campaign = nome_da_campanha", "Personalizada"] }, { key: "notes", label: "Observações", kind: "text", placeholder: "Ex.: agência usa GTM…" }], outputSections: ["Diagnóstico", "Campanhas sem rastreamento", "Convenção proposta", "UTMs geradas", "Próximos passos"] },
+export type Agent = AgentBase & AgentMeta
+
+const BASE: AgentBase[] = [
+  { id: "creative", name: "Analista de criativos", shortName: "Criativo", fixes: "Criativo saturado ou caro", tagline: "Analisa criativos de uma campanha e propõe variações.", description: "Lê os anúncios da campanha, compara com o desempenho (CTR · CPL · frequência) e sugere o que renovar.", usedIn: ["Detalhe da campanha", "Detalhe do achado"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Reduzir CPL", "Aumentar CTR", "Escalar com ROAS ≥ meta"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: público saturado, promoção acabou…" }], outputSections: ["Análise", "Pontos fortes", "Problemas", "Recomendações", "Variações sugeridas"] },
+  { id: "landing", name: "Analista de funil", shortName: "Página de destino", fixes: "Página que recebe tráfego e não converte", tagline: "Avalia a página de destino: estrutura, mensagem, CTA e fricções.", description: "Cruza o funil (GA4) com a página e aponta hipóteses de melhoria, sem afirmar causa.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Detalhe do achado"], inputs: [{ key: "product", label: "Produto / página", kind: "entity", entity: "product" }, { key: "goal", label: "Objetivo", kind: "select", options: ["Aumentar CVR", "Reduzir abandono no pagamento", "Alinhar promessa do anúncio"] }, { key: "notes", label: "Contexto adicional", kind: "text", placeholder: "Ex.: frete grátis acima de R$ 200…" }], outputSections: ["Estrutura", "Mensagem", "CTA", "Fricções", "Hipóteses de melhoria"] },
+  { id: "media-plan", name: "Analista de mídia paga", shortName: "Plano de mídia", fixes: "Orçamento mal distribuído entre plataformas", tagline: "Analisa a distribuição entre plataformas e propõe a redistribuição.", description: "Propõe distribuição de orçamento por plataforma e campanha com base em ROAS/CPL atuais e metas.", usedIn: ["Desempenho", "Metas", "Detalhe do achado"], inputs: [{ key: "budget", label: "Orçamento mensal", kind: "text", placeholder: "R$ 45.000" }, { key: "goal", label: "Meta principal", kind: "select", options: ["ROAS 4,0x", "CPL R$ 45", "Receita R$ 200.000"] }, { key: "notes", label: "Restrições", kind: "text", placeholder: "Ex.: manter Google ≥ 40%…" }], outputSections: ["Diagnóstico", "Distribuição proposta", "Estrutura de campanhas", "Riscos", "Próximos passos"] },
+  { id: "content", name: "Redator de anúncios e mensagens", shortName: "Texto", fixes: "Falta de texto para anúncio, e-mail ou WhatsApp", tagline: "Textos para anúncios, e-mail e WhatsApp com a voz da marca.", description: "Gera variações de texto a partir do contexto da empresa e do objetivo.", usedIn: ["Detalhe do produto", "Playbooks"], inputs: [{ key: "product", label: "Produto", kind: "entity", entity: "product" }, { key: "channel", label: "Canal", kind: "select", options: ["Anúncio Meta", "E-mail", "WhatsApp"] }, { key: "notes", label: "Tom / oferta", kind: "text", placeholder: "Ex.: lançamento, 15% off, urgência leve…" }], outputSections: ["Direção", "Variações", "Assuntos / ganchos", "Checklist"] },
+  { id: "tracking", name: "Especialista em rastreamento", shortName: "Rastreamento", fixes: "Campanha sem UTM, relação mídia × venda indisponível", tagline: "Padroniza UTMs e diagnostica lacunas de rastreamento.", description: "Detecta campanhas sem UTM ou página de destino rastreável e propõe convenção de nomes.", usedIn: ["Detalhe da campanha", "Detalhe do produto", "Integrações"], inputs: [{ key: "campaign", label: "Campanha", kind: "entity", entity: "campaign", optional: true }, { key: "convention", label: "Convenção", kind: "select", options: ["utm_campaign = plataforma_objetivo_nome", "utm_campaign = nome_da_campanha", "Personalizada"] }, { key: "notes", label: "Observações", kind: "text", placeholder: "Ex.: agência usa GTM…" }], outputSections: ["Diagnóstico", "Campanhas sem rastreamento", "Convenção proposta", "UTMs geradas", "Próximos passos"] },
 ]
 
 /**
@@ -46,7 +57,7 @@ const BASE: Agent[] = [
  * metas do Plano de mídia são de lead, não de receita. Um agente que pedisse produto numa clínica abriria
  * um seletor vazio.
  */
-function semLoja(a: Agent): Agent {
+function semLoja(a: AgentBase): AgentBase {
   switch (a.id) {
     case "creative":
       return { ...a, inputs: a.inputs.map((i) => (i.key === "goal" ? { ...i, options: ["Reduzir CPL", "Aumentar CTR", "Escalar com CPL ≤ meta"] } : i)) }
@@ -58,10 +69,15 @@ function semLoja(a: Agent): Agent {
       return { ...a, usedIn: ["Detalhe da campanha", "Playbooks"], inputs: [{ key: "campaign", label: "Campanha / oferta", kind: "entity", entity: "campaign" }, { key: "channel", label: "Canal", kind: "select", options: ["Anúncio Meta", "WhatsApp", "E-mail"] }, { key: "notes", label: "Tom / oferta", kind: "text", placeholder: "Ex.: avaliação gratuita, parcelamento em 12 vezes…" }] }
     case "tracking":
       return { ...a, fixes: "Campanha sem UTM, contato sem evento de conversão", usedIn: ["Detalhe da campanha", "Detalhe do achado", "Integrações"] }
+    default:
+      return a
   }
 }
 
-export const agents: Agent[] = activeCompany.hasStore ? BASE : BASE.map(semLoja)
+/** Ordem do catálogo = a do mock do site: planejar → analisar → produzir; apresentações e peças depois. */
+const ORDER: AgentId[] = ["campaign-plan", "media-plan", "landing", "content-plan", "offer-review", "creative", "content", "tracking", "growth-plan", "commerce", "crm", "report-builder", "exec-diagnosis", "results-deck", "marketing-plan", "campaign-deck", "sales-proposal", "ad-images", "social-pieces", "creative-variations", "design-brief"]
+const ALL: AgentBase[] = [...BASE, ...CATALOG_BASE].sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id))
+export const agents: Agent[] = (activeCompany.hasStore ? ALL : ALL.map(semLoja)).map((a) => ({ ...a, ...CATALOG_META[a.id] }))
 
 export const findAgent = (id: string | undefined) => agents.find((a) => a.id === id)
 
@@ -81,7 +97,15 @@ export function agentQuery(agentId: AgentId, from: { campaign?: Campaign; produc
   return related ? `product=${related.id}` : ""
 }
 
+export type Slide = { title: string; bullets: string[]; note?: string }
+/** Peça ilustrativa (mock): o protótipo não gera imagem; mostra a composição proposta. */
+export type Piece = { format: "1:1" | "9:16" | "1,91:1" | "4:5"; headline: string; sub: string; cta?: string; tone: "navy" | "aqua" | "cloud" }
+/** Ação proposta pelo agente: nada é aplicado sem a confirmação da pessoa (PD-046 · PRD "controle do usuário"). */
+export type ProposedAction = { title: string; detail: string; impact: string; to: string; toLabel: string }
+
 export type RunOutput = {
+  /** Nome do entregável ("Plano de mídia · Set"). Sem título, a tela usa o nome do agente. */
+  title?: string
   sections: { title: string; items: string[] }[]
   evidence: { dado: string; interpretacao?: string; hipotese?: string }
   sources: string
@@ -89,6 +113,11 @@ export type RunOutput = {
   ajuste?: string
   /** Entidade a que este output se refere, para a tela não atribuí-lo a outra. */
   entity?: string
+  slides?: Slide[]
+  pieces?: Piece[]
+  action?: ProposedAction
+  /** Quando o agente não entrega (sem dado, sem loja): a conversa diz isso e não cobra crédito. */
+  blocked?: boolean
 }
 
 const brl = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`
@@ -105,6 +134,12 @@ const temaDe = (c: Campaign) => (c.name.split(" | ")[1] ?? c.name).toLowerCase()
 function worstLevel(c: Campaign) {
   const w = [...c.children].sort((a, b) => b.spend / (b.conversions || 1) - a.spend / (a.conversions || 1))[0]
   return { name: w.name, cpl: w.spend / (w.conversions || 1), share: Math.round((100 * w.spend) / c.spend), level: c.childLabel === "Conjuntos de anúncios" ? "conjunto de anúncios" : "grupo de anúncios" }
+}
+
+/** Onde a redistribuição é revisada: a prévia do achado de orçamento, ou Desempenho se não houver. */
+function budgetTarget(): { to: string; toLabel: string } {
+  const b = items.find((i) => i.actions.adjust?.kind === "budget" && i.actions.agent?.capability === "media-plan")
+  return b ? { to: `/intelligence/${b.id}`, toLabel: "Revisar na prévia" } : { to: "/performance", toLabel: "Abrir Desempenho" }
 }
 
 /** Output honesto quando a entidade escolhida não tem dado desta fonte. */
@@ -218,6 +253,13 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
           { title: "Próximos passos", items: [ajuste ? `Ajuste pedido: ${ajuste}.` : `Meta principal: ${goal || "não informada"}.`, semReceita ? "Revisar o CPL em 7 dias." : "Revisar ROAS em 7 dias."] },
         ],
         sources: `Meta Ads · Google Ads · Metas · ${period}`,
+        // A proposta vira ação só na prévia do achado de orçamento (B1), onde aplicar já é decidido.
+        action: best.pl === worst.pl ? undefined : {
+          title: `Mover ${brl(shift)} de ${worst.pl} para ${best.pl}`,
+          detail: `${brl(shift)} = 10% da base do plano, tirados do pior ${semReceita ? "CPL" : "retorno"} primeiro.`,
+          impact: semReceita ? `Estimativa: +${Math.round(shift / best.cpl - shift / worst.cpl)} leads no mês, se o CPL de cada plataforma se mantiver.` : `Estimativa: +${brl(shift * (best.roas - worst.roas))} de receita no mês, se o ROAS de cada plataforma se mantiver.`,
+          ...budgetTarget(),
+        },
       }
     }
     case "content": {
@@ -241,7 +283,7 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         sources: `Contexto da empresa · E-commerce · ${period}`,
       }
     }
-    default: {
+    case "tracking": {
       const gaps = campaigns.filter((c) => c.tracking === "insufficient")
       const eventos = EVENT_GAPS[activeCompanyId]
       const convention = inputs.convention || "utm_campaign = plataforma_objetivo_nome"
@@ -263,6 +305,8 @@ export function runAgent(agent: Agent, inputs: Record<string, string>, period = 
         sources: `Meta Ads · Google Ads · GA4 · ${period}`,
       }
     }
+    default:
+      return runCatalogAgent(agent, inputs, period)
   }
 }
 
@@ -334,5 +378,3 @@ const RECENT: Record<CompanyId, RecentRun[]> = {
   ],
 }
 export const recentRuns: RecentRun[] = RECENT[activeCompanyId]
-
-export const RUN_STEPS = ["Lendo contexto da empresa…", "Consultando dados…", "Comparando com metas…", "Preparando resultado…"]

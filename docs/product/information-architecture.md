@@ -39,7 +39,7 @@ APP                                                    [ Perguntar à IA ] · [�
 │
 ● E-commerce                  Shopify · Nuvemshop · Explorer (mesma mecânica) · Product Detail          PD-006 · PD-009
 ● CRM                         em breve                                                                   PD-044
-● Marketing OS                catálogo de agentes · invocação contextual segue a principal · Agent Run  PD-005 · PD-018 · PD-039
+● Marketing OS                catálogo de agentes · invocação contextual segue a principal · conversa com o agente  PD-018 · PD-046
 ● Formações                   catálogo em cards · categorias · certificados › Formação › Aula           PD-035
 ● Processos                   abre e fecha
 │   ○ Ferramentas             em breve                                                                   PD-044
@@ -124,12 +124,12 @@ Desempenho ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · P
 E-commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
 Achado Detail ──Recommendation──→ Action Preview (camada) ──confirmar──→ decisão (texto · critério · data) ──→ Acompanhamento   |  Agent · Report · snooze
 Achado Detail ──Status ▾ › Registrar decisão…──→ Acompanhamento (qualquer achado com recomendação · PD-031 ampliada)
-Campaign · Product · Achado · Playbook ──ação──→ Agent Run (contexto pré-carregado)
-Achado Detail ──Agent──→ Agent Run (?achado=) ──"Levar ao achado"──→ Achado Detail (resultado no histórico → decidir)
+Campaign · Product · Achado · Playbook ──ação──→ Conversa com o agente (contexto pré-carregado)
+Achado Detail ──Agent──→ Conversa com o agente (?achado=) ──"Levar ao achado"──→ Achado Detail (resultado no histórico → decidir)
 Metas ──→ Início (●) · Desempenho / E-commerce (linha de meta) · Inteligência (regras)
 Formações ──Formação──→ Aula ──→ Playbook ──→ Agent (aplicar) · Desempenho (verificar)
-Playbooks ──"Aplicar com agente"──→ Agent Run (?material=)      Playbooks ──formação relacionada──→ Formação
-Programação ──execução──→ Histórico ──Abrir──→ leitura entregue (motor do Perguntar à IA) · 🔔 · e-mail   |  Rotina com agente ──→ Agent Run (fora desta fase)
+Playbooks ──"Aplicar com agente"──→ Conversa com o agente (?material=)      Playbooks ──formação relacionada──→ Formação
+Programação ──execução──→ Histórico ──Abrir──→ leitura entregue (motor do Perguntar à IA) · 🔔 · e-mail   |  Rotina com agente ──→ Conversa com o agente (fora desta fase)
 Campaign · Product · Achado ──"Relatório"──→ Relatórios (assistente com a entidade de origem: o corpo fala só dela)
 Relatórios ──→ Report View (Precisa de ação = fila viva · Próximas ações = decisões) ──→ Perguntar à IA "interprete" · Achado Detail (link)
 Qualquer tela ──[Perguntar à IA]──→ painel contextual ──→ conversa completa
@@ -171,13 +171,21 @@ expandir → conversa completa · threads salvas por company (contexto inicial �
 Resposta sempre no padrão de evidência (PD-016): DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO, com fonte · conta · período.
 A tela declara também **a entidade** (campanha · produto · achado): a resposta sai do seed dela e da fila viva, não de um roteiro fixo — perguntar pela Bolsa Tote Couro não pode devolver o funil do Vestido Midi Linho (usability-review U1). Pergunta com premissa falsa é corrigida antes da resposta.
 
-## Marketing OS (agentes) — organização (PD-005 · PD-044)
+## Marketing OS (agentes) — organização (PD-046 · PD-044 · ADR-001)
 
 ```
-escolher capacidade → inputs (+ contexto da empresa) → resultado → refinar → salvar / exportar / levar ao achado
+Hub /agents
+├─ Conversas recentes (retomar)                                  saldo de créditos (popover: consumo por agente)
+├─ busca · Todos | Copilotos | Apresentações | Imagens e design · área ▾ · ☆ Favoritos
+└─ cartões (ícone · nome · categoria)  │  agente selecionado: Entrada → Processo → Saída · créditos · plano
+                                        │  "Conversar com o agente"   (abaixo de lg o cartão abre a conversa)
+Conversa /agents/:id  (?conversa= retoma · ?campaign= ?product= ?achado= ?material= fixam o contexto)
+pedido → [pergunta o que falta] → raciocínio → fontes consultadas → entrega (evidência primeiro)
+      → ação proposta ⟶ confirmar → prévia do achado  |  recusar → nada muda
+      → refinar na conversa · salvar · exportar · relatório · levar ao achado · duplicar · útil / não útil
 ```
 
-Taxonomia inicial (PD-039 · Q5 A, ponto de partida): 1 Análise de criativo · 2 Análise de página de destino · 3 Plano de mídia · 4 Texto e comunicação · 5 Rastreamento e UTM. No Marketing OS (o Hub, item do menu), cada uma aparece pelo problema que resolve; a chamada principal segue contextual (PD-018).
+Catálogo (PD-046 = PRD § 21): 12 copilotos · 5 apresentações · 4 de imagens e design, nas áreas Marketing · Vendas · Growth · CRM · E-commerce. As cinco capacidades da PD-039 seguem com os mesmos ids e são as chamadas contextuais (PD-018): campanha → Criativo · Página de destino (sem loja: + Texto) · produto → Página de destino · Texto · achado → a do achado · Playbooks → a do material. Apresentações e imagens pedem plano Crescimento; sem a fonte (loja, CRM) o agente diz isso e não cobra.
 
 ## Implementação (PD-021) — rota ↔ tela ↔ arquivo
 
@@ -198,8 +206,8 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx   (implementada; funil GA4 + campanhas via tracking)
 /intelligence                       04  Achados           features/intelligence/intelligence-screen.tsx   (implementada; fora do menu: "ver todos" do Início, que deriva do mesmo seed)
 /intelligence/:insightId            04.1 Achado Detail   features/intelligence/insight-detail-screen.tsx   (implementada; Action Preview = Dialog)
-/agents                             06  Marketing OS       features/agents/agents-screen.tsx   (implementada; antes "Agentes")
-/agents/:agentId                    06.1 Agent Run        features/agents/agent-run-screen.tsx   (implementada; ?campaign= · ?product= pré-preenchem)
+/agents                             06  Marketing OS       features/agents/agents-screen.tsx   (implementada; catálogo do PRD + agente selecionado · PD-046)
+/agents/:agentId                    06.1 Conversa         features/agents/agent-chat-screen.tsx   (implementada; AI Elements · ?conversa= · ?campaign= · ?product= · ?achado= fixam o contexto)
 /goals                              07  Metas             features/goals/goals-screen.tsx   (implementada, baixa profundidade)
 /reports                            08  Relatórios           features/reports/reports-screen.tsx   (implementada; Setup/View em Dialog)
 /routines                           13  Programação          features/routines/routines-screen.tsx   (implementada; rotinas; `RoutinesProvider`; `?nova=1` abre a criação; editar · duplicar · excluir)

@@ -6,7 +6,7 @@ import { LearnProvider } from "@/app/learn"
 import { NotificationsProvider } from "@/app/notifications"
 import { ReportsProvider } from "@/app/reports"
 import { RoutinesProvider } from "@/app/routines"
-import { RunsProvider } from "@/app/runs"
+import { AgentsProvider } from "@/app/agents"
 import { TriageProvider } from "@/app/triage"
 import { ThemeProvider } from "@/components/theme-provider"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -20,11 +20,11 @@ export function Providers({ children }: { children: ReactNode }) {
             <GoalsProvider>
           <ReportsProvider>
             <RoutinesProvider>
-              <RunsProvider>
+              <AgentsProvider>
                 <TriageProvider>
                   <NotificationsProvider>{children}</NotificationsProvider>
                 </TriageProvider>
-              </RunsProvider>
+              </AgentsProvider>
             </RoutinesProvider>
           </ReportsProvider>
             </GoalsProvider>

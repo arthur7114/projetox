@@ -67,19 +67,20 @@ Depois: qualquer "Conectar X" de uma tela abre o mesmo diálogo (Integrações ?
 Pronto quando: o resumo diz o que ficou pronto e o que ficou pendente. ✓
 ~~Aberto: "Conectar" é instantâneo, sem escolher conta~~ → resolvido (U18 · PD-043).
 
-## J5 — Produzir · T6 · PD-005 · PD-018
+## J5 — Produzir · T6 · PD-018 · PD-046
 
 ```
-Achado · Campanha · Produto · Playbook
- ↓ "Agente: …" (entidade + objetivo pré-selecionados; do achado, também a origem)
-Execução   Gerar → resultado (evidência antes das seções) → Refinar
+Achado · Campanha · Produto · Playbook                 Marketing OS (entrada direta: cartão → Entrada/Processo/Saída)
+ ↓ "Agente: …" (contexto fixado; do achado, também a origem)          ↓ Conversar com o agente
+Conversa   pedido → [o agente pergunta o que falta] → fontes consultadas → entrega (evidência antes do conteúdo)
  ↓
+ ├─ Ação proposta → confirmar → prévia do achado (aplicar é lá) | recusar → nada muda
+ ├─ Refinar na conversa (nova entrega consome créditos; pergunta não)
  ├─ Levar ao achado  (resultado entra no histórico; o achado pede a decisão)
- ├─ Salvar → Marketing OS › Execuções recentes → Retomar
- ├─ Exportar texto
- └─ Relatório
+ ├─ Salvar → Marketing OS › Conversas recentes → Retomar (a mesma conversa)
+ ├─ Exportar texto · Relatório · Duplicar
 ```
-Entrada direta (secundária): Marketing OS → capacidade → mesma execução.
+Sem crédito, sem plano ou sem a fonte: o agente diz isso na conversa e não executa.
 
 ## J6 — Prestar contas · T7 · PD-007
 

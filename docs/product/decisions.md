@@ -118,7 +118,7 @@ PRD ≠ decisão (parcial): PRD V1 = "alertas simples por regra"; insights e opo
 
 ## PD-005 — Agents: ~5 capacidades com experiência-base comum
 
-Status: Accepted
+Status: Superseded by PD-046 (a experiência-base comum segue; o catálogo passa a ser o do PRD)
 Date: 2026-09-18
 
 Decision:
@@ -415,6 +415,7 @@ Impacts:
 information-architecture.md (Agents, relações) · journeys.md (J5) · screen-contracts.md (06 pendente; ações em 02.3, 03.2, 04.1) · v1-scope.md (no change)
 
 Nota 2026-09-23 (PD-044): o Hub chama-se **Marketing OS** no menu, como no print. A invocação contextual segue sendo o acesso principal.
+Nota 2026-09-23 (PD-046): o Hub passa a ter o catálogo do PRD e a execução vira conversa; as chamadas contextuais continuam as mesmas (mesmos ids, `?campaign=` · `?product=` · `?achado=` · `?material=`).
 
 ---
 
@@ -969,7 +970,7 @@ mocks/intelligence.ts (B1 · B2 · `byPriority`) · mocks/misc.ts (g9 · g10) ·
 
 ## PD-039 — Taxonomia inicial dos agentes: cinco capacidades, escolhidas pelo problema
 
-Status: Accepted
+Status: Superseded by PD-046 (as cinco seguem no catálogo, com os mesmos ids e chamadas contextuais)
 Date: 2026-09-22
 Complementa PD-005 (experiência-base comum) e PD-018 (invocação contextual).
 
@@ -1176,6 +1177,45 @@ PRD: resolve C7.
 
 ---
 
+## PD-046 — Marketing OS: catálogo do PRD, conversa com o agente, créditos e ação só com confirmação
+
+Status: Accepted
+Date: 2026-09-23
+Substitui PD-005 e PD-039. Complementa PD-018 (a invocação contextual segue sendo o acesso principal). Técnica: ADR-001 (Mastra · AI SDK · AI Elements).
+
+Decision:
+```
+Catálogo   21 agentes do PRD § 21, nos tipos do PRD:
+           Copilotos (12)        Planejador de campanhas · Analista de mídia paga · Analista de funil · Planejador de conteúdo ·
+                                 Revisor de oferta · Analista de criativos · Redator de anúncios e mensagens · Especialista em
+                                 rastreamento · Planejador de Growth · Analista de e-commerce · Gestor de CRM · Construtor de relatórios
+           Apresentações (5)     diagnóstico executivo · resultados · plano de marketing · plano de campanha · proposta comercial
+           Imagens e design (4)  imagens para anúncios · peças para redes · variações criativas · briefing de design
+           Áreas (filtro): Marketing · Vendas · Growth · CRM · E-commerce
+Hub        /agents   busca · tipo · área · favoritos · conversas recentes · saldo de créditos
+           cartões (ícone · nome · categoria) + agente selecionado ao lado: Entrada → Processo → Saída   (mock do site)
+Conversa   /agents/:id   chat puro: o agente pergunta o que falta (sem formulário), mostra raciocínio e as fontes
+           que consultou, entrega na conversa (evidência antes do conteúdo) e sugere o próximo passo
+Ação       o agente propõe (ex.: mover orçamento), a pessoa confirma ou recusa; confirmar leva à prévia que já existe
+           (Achado › Ajustar orçamento). Nada é aplicado pelo agente.
+Créditos   saldo e franquia do plano (100 · 200 · 300 · hipótese do PRD); custo estimado antes; só entrega consome
+           (pergunta de esclarecimento e resposta sem fonte não consomem); saldo insuficiente não executa
+Plano      apresentações e imagens a partir de Crescimento (PRD § 13). Norte = Crescimento · Clínica Aurora = Estruturação
+Honestidade  sem loja → Analista de e-commerce não entrega (Integrações); CRM em breve → Gestor de CRM entrega modelo sem número
+```
+- As cinco capacidades da PD-039 continuam com os mesmos ids (`creative · landing · media-plan · content · tracking`), então as chamadas contextuais (campanha · produto · achado · Playbooks) e as rotas não mudam. Os nomes passam para o formato de papel do mock do site ("Analista de criativos"); o nome curto dos menus contextuais fica ("Criativo", "Página de destino"…).
+- Retomar = a mesma conversa (`?conversa=`). Duplicar copia até a primeira entrega. Avaliar (útil / não útil) por resposta.
+
+Why:
+Decisões do usuário (2026-09-23): "tem várias funções que os agentes vão ter, listadas no PRD" → catálogo completo (Q A); execução = chat puro (Q B); agente propõe e humano confirma (Q C); créditos no mock (Q D). O mock de UI do site da The Growth ("Marketing OS": grade de agentes + Entrada/Processo/Saída) deu o layout do Hub. Referência de mercado: a NEKT responde perguntas sobre dados (texto → SQL) mas não age nem tem opinião de marketing; o diferencial aqui é agente com semântica de growth pronta, evidência, fontes e ação sob controle humano.
+
+Impacts:
+PD-005 · PD-039 (Superseded) · PD-018 (nota) · information-architecture.md (Marketing OS · rotas) · screen-contracts.md (06 · 06.1 · inventário) · journeys.md (J5) · v1-scope.md (Agents · créditos) · open-questions.md (no change) · PRODUCT.md · DESIGN.md · CLAUDE.md · README.md · docs/adr/ADR-001 · `mocks/agent-catalog.ts` · `mocks/agent-outputs.ts` · `mocks/agents.ts` · `mocks/companies.ts` (plano) · `features/agents/*` · `app/agents.tsx` (conversas · créditos · favoritos, substitui `runs`) · `insight-detail-screen.tsx` (prévia abre vinda do agente)
+
+PRD: segue § 21 (catálogo, busca, filtros, página individual, execução, status, resultado, histórico, duplicação, feedback, créditos) e § 22 (saldo, custo antes, saldo baixo e insuficiente). Diverge em "formulário orientado" → C22.
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
@@ -1197,7 +1237,7 @@ PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22). Q18–Q23 respondidas em 20
 | C8 | "Inteligência" = grupo Dashboards · Relatórios · Metas · Rotinas; achados só como "alertas e oportunidades" no Início | PD-004 · PD-008 · PD-011: Inteligência = Feed → Achado → Ação, módulo próprio | ~~PD-026 (Q19 C)~~ → **PD-044** (2026-09-23): menu do PRD; Achados fica como o "ver todos" do Início, fora do menu |
 | C9 | Dashboards predefinidos + personalizados + "Dashboard com IA" (builder por comando); sem módulo Desempenho | PD-003 · PD-013 · PD-017: Explorer guiado em Desempenho e E-commerce; builder OUT | **PD-044**: Dashboards = central de predefinidos que abrem os exploradores (Desempenho sai do menu); personalizados e builder em breve (PD-003 segue) |
 | C10 | Rotinas (prompts agendados) como sub-área da Inteligência | não existe; Relatórios recorrentes (PD-007) cobrem parte | PD-027 (Q20 B) |
-| C11 | Marketing OS = catálogo de agentes com categorias e créditos, item primário de nav | PD-005 (~5 capacidades) · PD-018 (invocação contextual é o acesso principal; Hub secundário) | PD-018 · confirmado 2026-09-22 (Q21 A) |
+| C11 | Marketing OS = catálogo de agentes com categorias e créditos, item primário de nav | PD-005 (~5 capacidades) · PD-018 (invocação contextual é o acesso principal; Hub secundário) | PD-018 · confirmado 2026-09-22 (Q21 A) · catálogo, categorias e créditos seguem o PRD desde **PD-046** |
 | C12 | Formações + Processos (Ferramentas · Playbooks) na nav; Biblioteca não aparece | PD-007 · PD-010: Aprender = Cursos · Biblioteca; Tools secundário | ~~PD-028 (Q22 C)~~ → **PD-044**: Formações item próprio · Processos › Ferramentas (em breve) · Playbooks |
 | C13 | Serviços · Integrações · CRM como itens primários de nav | PD-007 (Services secundário) · Conexões dentro de Configurações · CRM = V2 (LATER) | ~~PD-028 (Q22 C)~~ → **PD-044**: CRM e Serviços no menu como áreas em breve; Integrações e Configurações em Administração |
 | C14 | Início com visões predefinidas (Marketing · Vendas · Demanda · E-commerce) e personalização de blocos | PD-001 · PD-014: Command Center + Precisa de ação; sem personalização | PD-029 (Q23 B) |
@@ -1213,3 +1253,4 @@ PRD Demand Intelligence (`docs/source/PRD-demand-intelligence.pdf` · texto extr
 | C19 | Menu consolidado: Início · Inteligência (Dashboards · Relatórios · Programação · Metas) · E-commerce · CRM · Marketing OS · Formações · Processos (Ferramentas · Playbooks) · Serviços · Administração (Integrações · Configurações) | PD-026 · PD-028: Achados e Desempenho no menu, Aprender com abas, CRM e Serviços fora | **PD-044** (decisão do usuário: "menu e submenu como no print") |
 | C20 | "Programação" no menu; o capítulo 2.4 chama a área de "Rotinas" | PD-027 Rotinas | PD-044: a área se chama Programação; cada item segue "rotina" |
 | C21 | "Recursos ainda não lançados deverão ser identificados como 'Em breve'" | áreas sem tela ficavam fora da nav (PD-028) | PD-044: CRM · Ferramentas · Serviços · dashboards personalizados marcados "em breve" |
+| C22 | Cada agente tem "formulário orientado" antes da execução (§ 21) | PD-046: chat puro — o agente pergunta na conversa o que falta | **PD-046** (decisão do usuário, 2026-09-23); as entradas do agente aparecem no Hub (Entrada → Processo → Saída) e viram perguntas na conversa |

@@ -19,11 +19,18 @@ export type Company = {
   defaultView: "ecommerce" | "marketing" | "vendas" | "demanda"
   /** Papel de quem está logado nesta empresa (o mesmo usuário tem papéis diferentes em cada uma). */
   role: string
+  /** Plano da empresa (PRD § 13 · hipótese): define a franquia de créditos e o que o Marketing OS libera (PD-046). */
+  plan: Plan
 }
 
+export type Plan = "Estruturação" | "Crescimento" | "Performance"
+export const PLANS: Plan[] = ["Estruturação", "Crescimento", "Performance"]
+/** Franquia mensal de créditos de IA por plano — hipótese de trabalho do PRD (100 · 200 · 300). */
+export const PLAN_CREDITS: Record<Plan, number> = { Estruturação: 100, Crescimento: 200, Performance: 300 }
+
 export const COMPANIES: Company[] = [
-  { id: "norte", name: "Norte", segment: "Vestuário · loja própria", hasStore: true, defaultView: "ecommerce", role: "Proprietário" },
-  { id: "aurora", name: "Clínica Aurora", segment: "Odontologia · 3 unidades", hasStore: false, defaultView: "demanda", role: "Administrador" },
+  { id: "norte", name: "Norte", segment: "Vestuário · loja própria", hasStore: true, defaultView: "ecommerce", role: "Proprietário", plan: "Crescimento" },
+  { id: "aurora", name: "Clínica Aurora", segment: "Odontologia · 3 unidades", hasStore: false, defaultView: "demanda", role: "Administrador", plan: "Estruturação" },
 ]
 
 /** Chave da empresa ativa. Tem o prefixo do protótipo, então "Restaurar dados de exemplo" volta à Norte. */

@@ -162,7 +162,7 @@ User sees: 1 cabeçalho (breadcrumb · plataforma · status · objetivo · budge
 Primary actions: expand Ad Set / Ad Group → Ads · insight → Detail · Ask AI · Agent (Creative · Landing).
 Secondary actions: métrica do chart · comparação · meta da campanha → Goals · + Report · ação assistida (pausar · budget) → Action Preview quando a API permitir.
 Output: diagnóstico localizado + ação.
-Next: Insight Detail · Agent Run · Action Preview · Product Detail · Explorer.
+Next: Insight Detail · Conversa com o agente · Action Preview · Product Detail · Explorer.
 States: pausada / encerrada (badge, período limitado) · sem meta · tracking insuficiente (bloco 6 → "relação indisponível" + CTA Agent Tracking) · sync parcial · plataforma sem nível intermediário · ação indisponível (API) · id inválido ("Campanha não encontrada" + voltar ao Explorer).
 
 Decision log
@@ -273,7 +273,7 @@ User sees: 1 cabeçalho · 2 KPI strip (Revenue · Units · Orders · Sessions �
 Primary actions: insight → Detail · Ask AI · Agent (Landing · Copy) · campanha → Campaign Detail.
 Secondary actions: métrica do chart · comparação · meta do produto → Goals · + Report.
 Output: diagnóstico do gargalo (tráfego · página · oferta) + ação.
-Next: Insight Detail · Agent Run · Campaign Detail · Commerce.
+Next: Insight Detail · Conversa com o agente · Campaign Detail · Commerce.
 States: sem GA4 (funil ausente) · GA4 sem eventos de e-commerce (funil parcial) · tracking insuficiente (bloco 6 → "relação indisponível" + CTA) · produto inativo / esgotado (badge) · variantes (agregado; detalhe UNCERTAIN).
 
 Decision log
@@ -376,7 +376,7 @@ User sees: 1 cabeçalho (tipo · título · entidade · fonte · desde · status
 Primary actions: Investigate (→ Explorer / Commerce filtrado) · Ask AI · Agent · Ajustar → Action Preview (camada).
 Secondary actions: ignorar · snooze · resolver · ajustar regra / meta → Goals · + Report.
 Output: ação executada ou decisão registrada (status).
-Next: Explorer · Commerce · Agent Run · Action Preview · Feed.
+Next: Explorer · Commerce · Conversa com o agente · Action Preview · Feed.
 States: dado insuficiente para interpretação (só DETECÇÃO) · fonte com erro · ação indisponível (API) · já resolvido / snoozed · recorrente (badge "3ª vez em 30d").
 
 Decision log
@@ -438,7 +438,7 @@ User sees (expanded): 1 barra CONTEXT · 2 threads da company (retomáveis) · 3
 Primary actions: perguntar · seguir sugestão · abrir entidade citada (Campaign · Product · Insight) · executar ação sugerida (→ Agent · → Ajustar (preview) · + Report) · Expand / Collapse.
 Secondary actions: editar chips (registrado) · [Atualizar contexto] · nova conversa · "abrir no Explorer" · copiar / salvar resposta · mostrar fontes · feedback útil / não · retomar thread.
 Output: resposta com **só as camadas necessárias** de DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO + blocos (KPIs · tabela · gráfico · comparação · links · ações) + fontes (fonte · conta · período).
-Next: entidade citada · Agent Run · Action Preview · Explorer / Commerce com a visão · Insight Detail.
+Next: entidade citada · Conversa com o agente · Action Preview · Explorer / Commerce com a visão · Insight Detail.
 States: sem contexto (global: sugere perguntas da company) · **contexto desatualizado** (tela atrás mudou: banner "Contexto: Campanha X · tela atual: Campanha Y → [Atualizar contexto] · nova conversa") · dados insuficientes (DADO parcial + aviso) · fonte stale / desconectada (aviso na resposta) · fora dos dados disponíveis (diz o que não sabe; nunca inventa métrica) · **status operacional** ("Consultando Meta Ads…" · "Comparando períodos…" · "Buscando metas…" · "Preparando análise…"; nunca raciocínio interno como conteúdo) · tracking insuficiente (relação indisponível + CTA) · erro.
 
 Regras: nunca inventar métrica · sempre fonte · conta · período · hipótese nunca como causa · resposta que é uma visão oferece "abrir no Explorer" · thread preserva contexto inicial, mensagens, mudanças explícitas de contexto e entidades / fontes / períodos usados.
@@ -526,17 +526,32 @@ Decision log
 
 ---
 
-## SCREEN 06 Agents Hub · PD-005 · PD-018 · PD-044 (menu: Marketing OS)
+## SCREEN 06 Marketing OS · PD-018 · PD-044 · PD-046
 
-Purpose: acesso secundário às ~5 capacidades e às execuções recentes; a entrada principal continua contextual nas telas.
-Entry: menu (Marketing OS) · CTA "Agent" em Campaign / Product / Insight (já com contexto) · Playbooks "Aplicar com agente".
-Context: company. Ask AI abre com "Agents · N capacidades".
-User sees: 1 título + explicação de uma linha · 2 lista das capacidades (nome · tagline · onde aparece) · 3 execuções recentes.
-Primary actions: abrir capacidade → Agent Run.
-Secondary actions: retomar execução recente.
-Output: capacidade escolhida.
-Next: Agent Run.
-States: sem execuções · capacidade indisponível (fonte desconectada).
+```
+┌ Marketing OS ─────────────────────────────────────── Créditos 142 de 200 ┐
+│ Conversas recentes  [▣ 3 variações… · Analista de criativos · Retomar] … │
+│ [Buscar agente ou problema…]  Todos·Copilotos·Apresentações·Imagens  Área▾ ☆│
+├──────────────────────────────────────────┬───────────────────────────────┤
+│ ▣ Planejador   ▣ Analista de  ▣ Analista │ Marketing                     │
+│   de campanhas   mídia paga ★   de funil │ Planejador de campanhas       │
+│   Planejamento   Análise        Análise  │ ◉ Entrada  Objetivo·Orçamento │
+│ ▣ …            ▣ …  🔒        ▣ …        │            ⧉ Metas e histórico │
+│                                          │ ◉ Processo  Estruturar…       │
+│                                          │ ◉ Saída  › Objetivo › Públicos│
+│                                          │ ~6 créditos · [Conversar →] ☆ │
+└──────────────────────────────────────────┴───────────────────────────────┘
+```
+
+Purpose: catálogo dos agentes do PRD e retomada das conversas; a entrada principal de um agente segue contextual (PD-018).
+Entry: menu (Marketing OS) · "Voltar ao Marketing OS" da conversa · `?agente=` seleciona.
+Context: empresa (plano · créditos). Perguntar à IA abre com "Marketing OS · N agentes · N conversas · Selecionado".
+User sees: 1 título + linha "nada executa sem a sua confirmação" + saldo de créditos · 2 conversas recentes (até 4) · 3 busca · tipo (Todos · Copilotos · Apresentações · Imagens e design) · área · favoritos · 4 cartões (ícone · nome · categoria · ★ · 🔒 plano) · 5 agente selecionado: categoria · nome · o que faz · Resolve · Entrada (o que a pessoa informa + o que ele lê sozinho) → Processo → Saída · créditos por entrega · plano / fonte que falta · Instruções e ferramentas · onde mais aparece.
+Primary actions: selecionar agente · Conversar com o agente · Retomar conversa.
+Secondary actions: buscar · filtrar · favoritar · ver consumo de créditos.
+Output: agente escolhido ou conversa retomada.
+Next: 06.1 Conversa.
+States: sem conversas (a seção some) · busca sem resultado (Limpar filtros) · agente bloqueado pelo plano (🔒 + "Plano Crescimento") · fonte ausente ("Precisa de loja conectada" · "CRM em breve · entrega modelo") · saldo baixo (pílula âmbar).
 
 Decision log
 - 2026-09-19 — Taxonomia inicial = proposta da Q5 (Creative Analysis · Landing Page Analysis · Campaign & Media Planning · Copy & Communication · Tracking & UTM) **assumida até decisão**; trocar nomes não altera a estrutura. Lista em rows, não cards (PD-018: hub é secundário).
@@ -546,19 +561,41 @@ Decision log
 - 2026-09-22 — **Taxonomia decidida (PD-039 · Q5 A)**: as cinco capacidades do Hub deixam de ser "assumidas até decisão" e viram o ponto de partida. Textos visíveis sem inglês (PD-023): "Falta de texto para anúncio…", "Textos para anúncios…", fontes "Contexto da empresa · E-commerce" e "Metas", "rastreamento" no lugar de "tracking", status "Lendo contexto da empresa… · Preparando resultado…", estado vazio "…um achado e use o botão Agente". Plano de mídia passa a aparecer em achados (o B1 de orçamento o chama, PD-038).
 - 2026-09-23 — **Marketing OS (PD-044, nome do print)**: o título da tela e o item do menu passam a "Marketing OS", com a linha "Agentes de IA para tarefas de marketing · 5 agentes · nada executa sem a sua confirmação". "Aparece em › Playbooks" leva a /playbooks. Estrutura e ordem iguais (execuções primeiro; PD-018).
 
+- 2026-09-23 — **Catálogo do PRD e layout do mock do site (PD-046)**: 21 agentes em cartões (ícone em ladrilho cloud · nome · categoria; selecionado em navy) e, ao lado, o agente selecionado em Entrada → Processo → Saída, como no mock "Marketing OS" do site da The Growth. Abaixo de `lg` não há painel: o cartão abre a conversa, que mostra o mesmo "como trabalha" no vazio. "Execuções recentes" vira **Conversas recentes** (retomar = a mesma conversa). Saldo de créditos no topo com consumo por agente. Nomes no formato de papel ("Analista de criativos"); o Hub continua dizendo o que cada um resolve.
+
 ---
 
-## SCREEN 06.1 Agent Run · PD-005 · PD-016 · PD-018
+## SCREEN 06.1 Conversa com o agente · PD-016 · PD-018 · PD-046 · ADR-001
 
-Purpose: executar uma capacidade com o contexto da company e da entidade, ver o output em seções e refinar / salvar / exportar.
-Entry: Hub · CTA contextual (`/agents/:agentId?campaign=…` ou `?product=…` pré-preenche).
-Context: company · entidade · objetivo. Ask AI abre com "Agent: nome · entidade".
-User sees: 1 breadcrumb + nome · 2 inputs (entidade · objetivo · contexto adicional) com chips do contexto da company · 3 output: evidência (DADO · INTERPRETAÇÃO · HIPÓTESE) + seções da capacidade · 4 ações do output.
-Primary actions: Gerar · Refinar (nova instrução) · abrir entidade.
-Secondary actions: Salvar · Exportar · Report.
-Output: artefato (análise / variações / plano / UTMs) salvo ou exportado.
-Next: entidade · Reports · Hub.
-States: sem entidade selecionada · gerando (status operacional) · output pronto · salvo · fonte indisponível.
+```
+Marketing OS › Analista de mídia paga      ★   Créditos 142 de 200 · Duplicar · Nova conversa
+┌ Contexto fixado: Campanha … · Origem: achado … ──────────┐ ┌ Sobre o agente ──────────┐
+│                         Onde estou desperdiçando orçamento?│ │ Entrada → Processo → Saída│
+│ ◌ Pensou por 1 s ▾                                        │ │ ~4 créditos               │
+│ 🔧 Meta Ads e Google Ads · campanhas  ✓ Concluído ▾        │ │ Conversas com este agente │
+│ 🔧 Metas  ✓ Concluído ▾                                    │ │ · …                       │
+│ Pronto. **Plano de mídia** — Google Ads tem o melhor…      │ └───────────────────────────┘
+│ ┌ Entregável ─────── Salvar · Exportar · Relatório ┐       │
+│ │ DADO · INTERPRETAÇÃO · HIPÓTESE · seções/slides/peças │   │
+│ └───────────────────────────────────────────────────┘     │
+│ ┌ Ação proposta · nada é aplicado sem você ┐               │
+│ │ Mover R$ 4.200 de Meta Ads para Google Ads│               │
+│ │ [Levar para a prévia] [Recusar]           │               │
+│ └───────────────────────────────────────────┘ 3 fontes ▾   │
+│ [sugestão] [sugestão]                                     │
+│ [Peça ao analista…                        ~4 créd · ⏎]    │
+└───────────────────────────────────────────────────────────┘
+```
+
+Purpose: conversar com um agente como com alguém do time: ele pergunta o que falta, consulta as fontes da empresa, entrega na conversa e propõe ação que só vale com confirmação.
+Entry: Hub (Conversar · Retomar) · chamada contextual (`?campaign=` · `?product=` · `?achado=` · `?material=`) · `?conversa=` retoma.
+Context: empresa · entidade · origem, fixados ao abrir (chips "Contexto fixado"). Perguntar à IA abre com "Agente: nome · contexto".
+User sees: 1 breadcrumb · nome · categoria · créditos por entrega · ★ · 2 contexto fixado · 3 conversa: mensagens · raciocínio (recolhido) · ferramentas consultadas (lista, sem JSON) · resposta · entregável (Artifact: evidência antes do conteúdo; seções · slides · peças ilustrativas) · ação proposta (Confirmation) · avisos (plano · saldo · fonte) · fontes consultadas · 4 sugestões · 5 campo de mensagem com custo e saldo · 6 (xl) sobre o agente + conversas com ele.
+Primary actions: enviar mensagem · seguir sugestão · confirmar / recusar ação · Levar ao achado (quando chamado de um).
+Secondary actions: Salvar · Exportar texto · Relatório · Duplicar · Nova conversa · copiar · útil / não útil · refazer · parar.
+Output: entregável salvo ou exportado · ação levada à prévia · resultado no histórico do achado.
+Next: prévia do achado · Relatórios · entidade · Hub.
+States: vazio (o agente se apresenta + sugestões) · pergunta de esclarecimento (sem crédito) · pensando · consultando · entregue · aguardando confirmação · aprovado / recusado · bloqueado pelo plano (campo desabilitado) · sem fonte (não entrega, não cobra) · saldo insuficiente (não executa).
 
 Decision log
 - 2026-09-19 — Implementada (média fidelidade, mockup): outputs roteirizados por capacidade em `src/mocks/agents.ts`; output sempre abre com o padrão de evidência antes das seções; hipótese nunca como causa. Rota `/agents/:agentId` (nível abaixo do Hub); query `campaign` / `product` pré-preenche a entidade.
@@ -574,6 +611,10 @@ Decision log
 - 2026-09-22 — Análise de usabilidade (U6 · U19). **Execução chamada de um achado** (`?achado=`): nota "Chamado do achado <título>", objetivo pré-selecionado pelo achado (ex.: "Reduzir abandono no pagamento" para o Vestido) e, no resultado, **"Levar ao achado"** como primária — grava o resultado no histórico do achado e volta para ele. Página de destino usa o diagnóstico do funil: fala da etapa que de fato perde (na Bolsa Tote Couro, antes do carrinho), não sempre "carrinho → pagamento".
 - 2026-09-22 — **Empresa sem loja (PD-040 · PD-039 nota)**: Página de destino e Texto pedem a campanha ("Campanha / página" · "Campanha / oferta") em vez de produto; Página de destino lê o funil da página no GA4 e Texto parte do tema e do CPL da campanha. Plano de mídia distribui pelo CPL e Rastreamento aponta também o contato sem evento de conversão (WhatsApp). Execuções recentes são da empresa ativa.
 - 2026-09-23 — Breadcrumb e volta dizem "Marketing OS" (PD-044).
+- 2026-09-23 — **Chat puro sobre AI Elements (PD-046 · ADR-001)**: o formulário "Dados de entrada | Resultado" sai. O agente pergunta na conversa o que a capacidade exige (a campanha, o produto) com sugestões das de maior investimento / tráfego; o contexto fixado pela chamada contextual responde isso de saída. Todo número segue vindo do seed da entidade (a regra de 2026-09-21 continua); o param de tipo errado continua recusado. A resposta mostra as ferramentas consultadas (o que um agente Mastra chama) e as fontes com link para a tela onde a pessoa confere. Refinar = continuar a conversa ("Ajuste pedido" no entregável).
+- 2026-09-23 — **Ação proposta com confirmação**: o Analista de mídia paga propõe a redistribuição (10% da base, do pior para o melhor retorno, com impacto marcado como estimativa); "Levar para a prévia" abre a prévia do achado de orçamento (B1) já aberta; recusar não muda nada. O agente nunca aplica.
+- 2026-09-23 — **Créditos**: custo por entrega no cabeçalho e no campo; débito só quando entrega; pergunta de esclarecimento, resposta bloqueada (plano, loja, saldo) e aprovação não cobram. Refazer cobra de novo (é outra entrega).
+
 ---
 
 ## SCREEN 07 Goals · PRD · PD-020
@@ -647,10 +688,10 @@ Purpose: aprender (09 Formações: catálogo em cards · progresso · certificad
 Entry: menu (Formações · Processos › Playbooks) · Insight / Agent ("aprenda mais") · Playbook ↔ formação · CRM em breve ("Formações de Gestão de CRM") · Ferramentas e Serviços em breve ("Ver Playbooks").
 Context: pessoa (progresso do usuário). Ask AI abre com "Formações · formação em andamento" ou "Playbooks · N baixados".
 User sees: **09** busca · categorias (Todas · Tráfego Pago · Tráfego Orgânico · Growth · E-commerce · Gestão de CRM) · Continuar de onde parou · Destaque (navy) · Explorar formações · Concluídas e certificados · Progresso por categoria. Card: categoria · nome · descrição · aulas · duração · nível · próxima aula · progresso · Começar/Continuar/Rever. **10** cabeçalho (Processos · N playbooks · N baixados por você) · lista: título · categoria · formato · downloads · formação relacionada (link) · Baixar · "Aplicar com agente".
-Primary actions: abrir formação (card) · começar/continuar (→ aula) · baixar playbook · aplicar com agente (→ Agent Run).
+Primary actions: abrir formação (card) · começar/continuar (→ aula) · baixar playbook · aplicar com agente (→ Conversa com o agente).
 Secondary actions: buscar (`?q=`) · filtrar por categoria (`?categoria=`) · ver certificado.
 Output: formação/aula aberta · download · agente aberto com material.
-Next: 09.1 Formação · 09.2 Aula · Agent Run.
+Next: 09.1 Formação · 09.2 Aula · Conversa com o agente.
 States: sem progresso · busca sem resultado (Limpar filtros) · nenhuma concluída · `?aba=playbooks` antigo → /playbooks.
 
 ```
@@ -689,7 +730,7 @@ User sees: breadcrumb · categoria · título · descrição · aulas · duraç�
 Primary actions: começar/continuar formação (→ próxima aula não concluída).
 Secondary actions: abrir qualquer aula · refazer formação (concluída) · ver certificado · baixar playbook · aplicar com Agentes.
 Output: aula aberta · certificado (Dialog: visualizar · baixar · copiar link de validação).
-Next: 09.2 Aula · Agent Run.
+Next: 09.2 Aula · Conversa com o agente.
 States: não iniciada · em andamento · concluída · sem playbook próprio · formação não encontrada.
 
 ```
@@ -802,7 +843,7 @@ User sees: 1 cabeçalho (ativas de N · próxima execução) + Nova rotina · 2 
 Primary actions: criar rotina (nome · instrução · quem executa: Copiloto ou agente · frequência · entrega · destinatários se e-mail) · pausar/ativar · executar agora.
 Secondary actions: editar · duplicar · excluir (com desfazer).
 Output: rotina criada/editada (próxima execução calculada) · execução registrada no histórico.
-Next: Relatórios (relatório agendado é outra coisa) · Agent Run (quando a rotina usa um agente; fora desta fase).
+Next: Relatórios (relatório agendado é outra coisa) · Conversa com o agente (quando a rotina usa um agente; fora desta fase).
 States: sem rotinas · rotina pausada (próxima "—") · e-mail sem destinatário (botão desabilitado).
 
 ```
@@ -974,8 +1015,8 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2 ⧉ ✓ implementada (alta fidelidade · Action Preview como camada)
 04.2 Action Preview — camada (Dialog) sobre 04.1: estado atual → proposta → impacto → confirmar → registro. ✓ implementada como mock
 05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3 ⧉ Sheet placeholder (Ask AI · Context — · input) ✓ implementada (mockup · painel não-modal + expanded)
-06   Agents Hub (menu: Marketing OS · PD-044) — acesso secundário às ~5 capacidades (PD-018); invocação principal é contextual nas telas. ⧉ ✓ implementada (média fidelidade)
-06.1 Agent Run — inputs + contexto da company → output → refinar → salvar / exportar. ✓ implementada (média fidelidade · /agents/:agentId)
+06   Marketing OS (PD-044 · PD-046) — catálogo do PRD (21 agentes) em cartões + agente selecionado (Entrada → Processo → Saída) · conversas recentes · créditos; invocação principal segue contextual (PD-018). ⧉ ✓ implementada (média fidelidade)
+06.1 Conversa com o agente — chat puro (AI Elements · ADR-001): pergunta o que falta → fontes → entrega → ação com confirmação → refinar / salvar / exportar / duplicar. ✓ implementada (média fidelidade · /agents/:agentId)
 07   Goals — metas por company · conta · canal · período; progresso; criar / editar inline. ⧉ ✓ implementada (baixa profundidade)
 08   Reports — lista de reports e agendamentos. ⧉ ✓ implementada (baixa profundidade · Setup/View como Dialog)
 08.1 Report Setup — escopo · seções · agenda · destinatários · marca.

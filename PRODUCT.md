@@ -30,13 +30,13 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 
 ## Capabilities and Constraints
 
-- Módulos V1 (menu do print · PD-044): Início (4 visões, PD-029; Achados + Detalhe como "ver todos") · Inteligência › Dashboards (predefinidos que abrem Desempenho/Explorer + Campaign Detail e E-commerce) · Relatórios · Programação (rotinas, PD-027) · Metas · E-commerce · Product Detail · Marketing OS (~5 agentes) · Formações · Processos › Playbooks · Administração › Integrações (conectar em 3 passos, PD-043) · Configurações · Onboarding. Em breve: CRM · Ferramentas · Serviços · dashboards personalizados. Fonte: `docs/product/v1-scope.md`, contratos em `docs/product/screen-contracts.md`.
+- Módulos V1 (menu do print · PD-044): Início (4 visões, PD-029; Achados + Detalhe como "ver todos") · Inteligência › Dashboards (predefinidos que abrem Desempenho/Explorer + Campaign Detail e E-commerce) · Relatórios · Programação (rotinas, PD-027) · Metas · E-commerce · Product Detail · Marketing OS (21 agentes do PRD em conversa, créditos por plano, PD-046) · Formações · Processos › Playbooks · Administração › Integrações (conectar em 3 passos, PD-043) · Configurações · Onboarding. Em breve: CRM · Ferramentas · Serviços · dashboards personalizados. Fonte: `docs/product/v1-scope.md`, contratos em `docs/product/screen-contracts.md`.
 - Fase atual: **mockup navegável** — seeds estáticos, estado guardado neste navegador (PD-036, "Restaurar dados de exemplo" em Configurações), sem backend/auth/API.
 - Notificações no aplicativo chegam ao sino do header (PD-037); e-mail entra com o backend.
 - Empresa sem loja (PD-040): o que depende de receita ou loja sai da tela (ROAS · E-commerce · Vendas) em vez de virar zero; a relação da campanha é com a página de destino (GA4: sessão → formulário → lead).
-- Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui (Rhea · Base UI · Lucide · CSS variables) · Recharts via shadcn chart · TanStack Table v8. Sem design system paralelo.
+- Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui (Rhea · Base UI · Lucide · CSS variables) · Recharts via shadcn chart · TanStack Table v8. Conversas com agentes: AI SDK (`useChat`) + AI Elements; backend de agentes = Mastra, ainda não implementado — o mock usa transporte simulado (ADR-001). Sem design system paralelo.
 - Regras de detecção: thresholds do produto (PROVISIONAL DEFAULTS, PD-020); usuário edita metas e liga/desliga regras.
-- Não decidido: dark mode · DataGrid · animação · backend · auth · state global · API layer. Decididos depois do PD-021: raio 14px dos contêineres (PD-024) e taxonomia inicial dos agentes — Análise de criativo · Análise de página de destino · Plano de mídia · Texto e comunicação · Rastreamento e UTM (PD-039, ponto de partida).
+- Não decidido: dark mode · DataGrid · animação · backend · auth · state global · API layer. Decididos depois do PD-021: raio 14px dos contêineres (PD-024) e o Marketing OS — catálogo do PRD (copilotos · apresentações · imagens e design), chat puro, ação só com confirmação, créditos por plano (PD-046, substitui a PD-039).
 
 ## Brand Commitments
 

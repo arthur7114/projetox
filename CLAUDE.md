@@ -122,6 +122,8 @@ when shadcn already provides them.
 Componentes próprios **de domínio** são permitidos (MetricCard · InsightItem · EvidenceBlock · ContextChips), sempre compostos sobre primitives existentes.
 Adicionar primitive: `npx shadcn@latest add <nome>` — nunca copiar à mão nem editar `src/components/ui/*` sem motivo.
 
+IA e conversa (ADR-001 · PD-046): **AI Elements** em `src/components/ai-elements/` (registry: `npx shadcn@latest add https://registry.ai-sdk.dev/<nome>.json`) sobre `useChat` do AI SDK. Chat, mensagem, ferramenta, raciocínio, fontes, sugestão, confirmação e artefato vêm de lá, nunca de componente próprio. Ao instalar um novo: adaptar para Base UI (`render`, `in-data-panel-open`) e traduzir rótulos (PD-023). Agentes = formato do Mastra (`mocks/agent-catalog.ts`: `id` · `instructions` · `tools`); o mock fala com a tela por `features/agents/runtime/transport.ts` (ChatTransport) — nunca acoplar a tela ao mock. Skills: `.claude/skills/mastra` (verificar a API do Mastra na doc atual antes de escrever código) e `.claude/skills/ai-elements`.
+
 Hierarquia de referência visual:
 ```
 Product decisions → Screen contracts → shadcn/Rhea → Impeccable refinement
@@ -129,9 +131,9 @@ Product decisions → Screen contracts → shadcn/Rhea → Impeccable refinement
 Impeccable refina; não pode contradizer contratos de tela nem decisões de produto.
 
 Marca (PD-045 · `docs/product/brand.md`): **The Growth** · símbolo das três barras · navy `#023759` · logotipo vetorial em `src/components/shell/brand-mark.tsx` (nunca recriar com fonte parecida nem raster). Herdados até o manual da marca real: cobalto como sinal · aqua · cloud · slate · Sora/Inter. Só via tokens em `src/styles/globals.css`; nunca hex solto em componente.
-Não decidido (usar default Rhea): dark mode · DataGrid · animação · backend · auth · state global · API layer. Decidido: o protótipo guarda a sessão no navegador (PD-036 · `src/lib/persist.ts`), separada por empresa (PD-042); duas empresas no seed — Norte e Clínica Aurora, sem loja (PD-040 · `src/mocks/companies.ts`). Dado novo de mock é sempre por empresa, e o que depende de loja ou receita consulta `activeCompany.hasStore`. Menu = o print do usuário (PD-044 · `src/components/shell/nav.ts`): não mudar item, submenu, ordem ou nome sem decisão. Conectar fonte = diálogo de 3 passos com escolha de conta (PD-043 · `features/integrations/components/connect-dialog.tsx`); conta sem histórico fica em primeira sincronização, nunca finge dado.
+Não decidido (usar default Rhea): dark mode · DataGrid · animação · backend geral · auth · state global · API layer. Decidido: backend de agentes = Mastra, só no ADR-001 por enquanto (o mock não roda servidor nem modelo); o protótipo guarda a sessão no navegador (PD-036 · `src/lib/persist.ts`), separada por empresa (PD-042); duas empresas no seed — Norte e Clínica Aurora, sem loja (PD-040 · `src/mocks/companies.ts`). Dado novo de mock é sempre por empresa, e o que depende de loja ou receita consulta `activeCompany.hasStore`. Menu = o print do usuário (PD-044 · `src/components/shell/nav.ts`): não mudar item, submenu, ordem ou nome sem decisão. Conectar fonte = diálogo de 3 passos com escolha de conta (PD-043 · `features/integrations/components/connect-dialog.tsx`); conta sem histórico fica em primeira sincronização, nunca finge dado.
 
-Estrutura: `src/app` (router, providers) · `src/components/ui` (shadcn) · `src/components/shell` · `src/features/<área>` · `src/lib` · `src/mocks` · `src/styles`.
+Estrutura: `src/app` (router, providers) · `src/components/ui` (shadcn) · `src/components/ai-elements` (AI Elements) · `src/components/shell` · `src/features/<área>` · `src/lib` · `src/mocks` · `src/styles`.
 Validar antes de concluir: `npm run typecheck && npm run lint && npm run build` + guard selftest.
 
 ## Ferramentas
@@ -142,5 +144,5 @@ Validar antes de concluir: `npm run typecheck && npm run lint && npm run build` 
 ## Fase atual — só o que foi contratado
 
 - Implementar apenas telas com contrato validado em `screen-contracts.md`, na ordem combinada com o usuário.
-- Sem backend, auth, state global, API layer, charts ou DataGrid até decisão.
+- Sem backend, auth, state global, API layer, charts ou DataGrid até decisão. Agentes: Mastra decidido no ADR-001, implementação só quando o usuário pedir.
 - Ask AI não é rota primária; estado expanded ainda sem decisão de rota.

@@ -19,7 +19,7 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Item | Base | Nota |
 |---|---|---|
 | Auth · Workspace › Company › Users & roles | PRD | plataforma |
-| Billing foundation (plano · assinatura · limites) | PRD | estrutura; regras comerciais indefinidas |
+| Billing foundation (plano · assinatura · limites) | PRD | estrutura; regras comerciais indefinidas · no mock, o plano da empresa só libera agentes e define a franquia de créditos (PD-046) |
 | Connections Growth: Meta Ads · Google Ads · GA4 | PRD · PD-006 · PD-043 | conectar em 3 passos (autorizar · escolher conta · sincronizar), uma conta por fonte na empresa, trocar conta, status, último sync; conta nova = primeira sincronização (no protótipo não termina) |
 | Connections Commerce: Shopify · Nuvemshop | PRD · PD-006 · PD-043 | mesmo fluxo, escolha de loja |
 | Company context (segmento · modelo · objetivos · canais · ofertas) | PRD | progressivo; alimenta IA |
@@ -32,7 +32,7 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Intelligence: detecção por regra + interpretação e recomendação IA | PRD (alertas) → PD-004 · PD-008 · PD-011 · PD-044 | Achados = "alertas e oportunidades" do Início (fora do menu); Home mostra top itens |
 | Alertas in-app + e-mail | PRD · PD-037 | regras pré-definidas pelo produto; in-app = sino no header; e-mail com o backend |
 | Ask AI: side panel contextual (contexto pinned) + expanded; threads salvas por company | PRD (copilotos) → PD-002 · PD-012 | fora da nav |
-| Agents: ~5 capacidades, experiência-base | PRD → PD-005 · PD-039 · PD-044 | no menu: Marketing OS; taxonomia inicial: criativo · página de destino · plano de mídia · texto · rastreamento |
+| Marketing OS: catálogo do PRD (21 agentes) · conversa com o agente · ação só com confirmação · créditos por plano | PRD § 21–22 → PD-046 · PD-044 · ADR-001 | mock: transporte simulado do AI SDK, sem modelo; backend = Mastra (ADR-001); valores de crédito são hipótese |
 | Reports: sob demanda · recorrente · web · PDF · link · e-mail · marca do cliente | PRD · PD-007 | |
 | Formações: catálogo em cards · categorias · busca · formação · aula (player) · materiais · anotações · progresso · certificado | PRD · PD-007 · PD-035 · PD-044 | item próprio do menu; conteúdo e vídeo reais fora do escopo (mock) |
 | Processos › Playbooks: catálogo · download · formação relacionada · aplicar com agente | PRD · PD-007 · PD-010 · PD-044 | página própria (/playbooks); conteúdo fora do escopo |

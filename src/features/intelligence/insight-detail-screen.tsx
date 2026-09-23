@@ -39,10 +39,12 @@ export function InsightDetailScreen() {
   const followUp = item ? followUpOf(item.id) : null
   const decision = item ? decisionOf(item.id) : null
   const mudou = !!lastChange && !!item && lastChange.id === item.id
-  const [preview, setPreview] = useState(false)
+  const navState = useLocation().state as { anexado?: string; previa?: boolean } | null
+  // Vindo da ação proposta por um agente (PD-046): a prévia já abre; aplicar continua sendo aqui.
+  const [preview, setPreview] = useState(() => !!navState?.previa && !!item?.actions.adjust)
   const [decidir, setDecidir] = useState(false)
   // Voltando de um agente chamado daqui: o resultado já está no histórico; o próximo passo é decidir.
-  const anexado = (useLocation().state as { anexado?: string } | null)?.anexado
+  const anexado = navState?.anexado
 
   useAskScreenContext("Achados", item ? [`Achado: ${item.title}`, `Entidade: ${item.entity.name} · ${item.source}`, `Detecção: ${item.detection.metric} ${item.detection.current} vs ${item.detection.reference}`, `Evidência: ${item.evidence.dado}`] : ["Achado: não encontrado"], item ? { kind: "insight", id: item.id } : undefined)
 
