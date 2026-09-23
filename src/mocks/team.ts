@@ -53,12 +53,12 @@ export function pessoasNoPlano(equipes: Equipe[]): number {
   return todos.size
 }
 
-/** Adicionais do PRD (§ 11): "Solicitar" registra o pedido; contratar não existe no protótipo. */
+/** Adicionais do PRD (§ 11): "Solicitar" registra o pedido de empresa e de pessoa; créditos se compram na hora (PD-057). */
 export type Adicional = "empresa" | "pessoa" | "creditos"
 export const ADICIONAIS: { id: Adicional; nome: string; /** No meio da frase ("Pedido de créditos de IA adicionais…"). */ frase: string; detalhe: string }[] = [
   { id: "empresa", nome: "Empresa adicional", frase: "empresa adicional", detalhe: `Além das ${PLANO.empresas} do plano.` },
   { id: "pessoa", nome: "Pessoa adicional", frase: "pessoa adicional", detalhe: `Além das ${PLANO.pessoas} do plano.` },
-  { id: "creditos", nome: "Créditos de IA adicionais", frase: "créditos de IA adicionais", detalhe: `Além dos ${PLANO.creditosIA} do mês.` },
+  { id: "creditos", nome: "Créditos de IA adicionais", frase: "créditos de IA adicionais", detalhe: "Pacotes de 100, 300 ou 500, que passam para o mês seguinte." },
 ]
 /** Pedido registrado por adicional: a data ("21 set"). */
 export type Pedidos = Partial<Record<Adicional, string>>

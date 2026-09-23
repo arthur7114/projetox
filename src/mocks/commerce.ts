@@ -65,14 +65,19 @@ const NORTE: Product[] = [
   { ...p("mock-product-w", "Bolsa Tote Couro", "ACE-TOTE-COU", "Acessórios", 89, "Ativo", 22_000, 160, 21_000, "+5%", "good", [0.5, 0.1, 0.4], [0.06, 0.012]), deltas: { revenue: { delta: "+5%", tone: "good" }, orders: { delta: "+4%", tone: "good" }, sessions: { delta: "+30%", tone: "good" }, cvr: { delta: "−0,2pp", tone: "bad" }, aov: { delta: "+1%", tone: "neutral" } },
     // Sessões +30% e pedidos +4%: o tráfego novo chega e para antes do carrinho (7,5% → 6%), a evidência de C5.
     prevFunnel: { sessions: 16_150, addToCart: 1_212, checkout: 242, orders: 154 } },
-  { ...p("mock-product-k", "Tênis Runner Pro", "CAL-RUN-PRO", "Calçados", 259, "Ativo", 19_000, 140, 6_000, "+18%", "good", [0.8, 0.15, 0.05], [0.14, 0.04]), deltas: { revenue: { delta: "+18%", tone: "good" }, orders: { delta: "+15%", tone: "good" }, sessions: { delta: "+9%", tone: "good" }, cvr: { delta: "+0,3pp", tone: "good" }, aov: { delta: "+2%", tone: "neutral" } } },
-  p("mock-product-a", "Camisa Linho Off-white", "VES-CAM-LIN", "Vestuário", 129, "Ativo", 21_000, 150, 3_200, "+11%", "good", [0.75, 0.2, 0.05], [0.16, 0.06]),
-  p("mock-product-b", "Calça Wide Leg Alfaiataria", "VES-WIDE-ALF", "Vestuário", 119, "Ativo", 18_000, 120, 2_600, "+7%", "good", [0.7, 0.25, 0.05], [0.15, 0.06]),
-  p("mock-product-c", "Cinto Couro Fivela Dourada", "ACE-CIN-DOU", "Acessórios", 69, "Ativo", 16_000, 110, 2_200, "+22%", "good", [0.6, 0.2, 0.2], [0.17, 0.06]),
-  p("mock-product-d", "Lenço Seda Estampado", "ACE-LEN-SED", "Acessórios", 79, "Ativo", 14_000, 90, 1_900, "−3%", "bad", [0.65, 0.3, 0.05], [0.14, 0.05]),
-  p("mock-product-e", "Sandália Tira Fina", "CAL-SAN-TIR", "Calçados", 229, "Esgotado", 12_000, 70, 1_600, "−12%", "bad", [0.8, 0.2, 0], [0.12, 0.05]),
-  p("mock-product-f", "Mocassim Camurça", "CAL-MOC-CAM", "Calçados", 199, "Ativo", 11_000, 50, 1_400, "+4%", "good", [0.85, 0.1, 0.05], [0.11, 0.04]),
-  p("mock-product-g", "Jaqueta Jeans Oversized", "VES-JAQ-OVR", "Vestuário", 99, "Inativo", 9_000, 40, 1_100, "−20%", "bad", [0.9, 0.1, 0], [0.1, 0.04]),
+  { ...p("mock-product-k", "Tênis Runner Pro", "CAL-RUN-PRO", "Calçados", 259, "Ativo", 19_000, 140, 6_000, "+18%", "good", [0.8, 0.15, 0.05], [0.14, 0.04]), deltas: { revenue: { delta: "+18%", tone: "good" }, orders: { delta: "+15%", tone: "good" }, sessions: { delta: "+9%", tone: "good" }, cvr: { delta: "+0,1pp", tone: "good" }, aov: { delta: "+2%", tone: "neutral" } },
+    // Pedidos +15% com sessões +9%: a conversão sobe 0,1pp (era "+0,3pp", que não fechava com os dois Δ).
+    prevFunnel: { sessions: 5_505, addToCart: 749, checkout: 210, orders: 122 } },
+  // Histórico por etapa dos outros produtos (funil com histórico · PD-051): pedidos pelo Δ do produto, sessões +6% (o
+  // padrão da série), e as taxas de cada etapa mudam menos de 20%, porque nenhum deles tem achado de funil aberto.
+  { ...p("mock-product-a", "Camisa Linho Off-white", "VES-CAM-LIN", "Vestuário", 129, "Ativo", 21_000, 150, 3_200, "+11%", "good", [0.75, 0.2, 0.05], [0.16, 0.06]), prevFunnel: { sessions: 3_019, addToCart: 471, checkout: 172, orders: 135 } },
+  { ...p("mock-product-b", "Calça Wide Leg Alfaiataria", "VES-WIDE-ALF", "Vestuário", 119, "Ativo", 18_000, 120, 2_600, "+7%", "good", [0.7, 0.25, 0.05], [0.15, 0.06]), prevFunnel: { sessions: 2_453, addToCart: 373, checkout: 151, orders: 112 } },
+  { ...p("mock-product-c", "Cinto Couro Fivela Dourada", "ACE-CIN-DOU", "Acessórios", 69, "Ativo", 16_000, 110, 2_200, "+22%", "good", [0.6, 0.2, 0.2], [0.17, 0.06]), prevFunnel: { sessions: 2_075, addToCart: 332, checkout: 112, orders: 90 } },
+  { ...p("mock-product-d", "Lenço Seda Estampado", "ACE-LEN-SED", "Acessórios", 79, "Ativo", 14_000, 90, 1_900, "−3%", "bad", [0.65, 0.3, 0.05], [0.14, 0.05]), prevFunnel: { sessions: 1_792, addToCart: 265, checkout: 97, orders: 93 } },
+  // Esgotada no meio do mês: quem chega depois não consegue pôr no carrinho (carrinho −15% na etapa).
+  { ...p("mock-product-e", "Sandália Tira Fina", "CAL-SAN-TIR", "Calçados", 229, "Esgotado", 12_000, 70, 1_600, "−12%", "bad", [0.8, 0.2, 0], [0.12, 0.05]), prevFunnel: { sessions: 1_509, addToCart: 214, checkout: 88, orders: 80 } },
+  { ...p("mock-product-f", "Mocassim Camurça", "CAL-MOC-CAM", "Calçados", 199, "Ativo", 11_000, 50, 1_400, "+4%", "good", [0.85, 0.1, 0.05], [0.11, 0.04]), prevFunnel: { sessions: 1_321, addToCart: 148, checkout: 55, orders: 48 } },
+  { ...p("mock-product-g", "Jaqueta Jeans Oversized", "VES-JAQ-OVR", "Vestuário", 99, "Inativo", 9_000, 40, 1_100, "−20%", "bad", [0.9, 0.1, 0], [0.1, 0.04]), prevFunnel: { sessions: 1_038, addToCart: 120, checkout: 55, orders: 50 } },
 ]
 
 const PRODUCTS: Record<CompanyId, Product[]> = { norte: NORTE, aurora: [] }
@@ -210,12 +215,25 @@ export const storeFunnelRates = (() => {
 })()
 
 /**
- * Funil da loja num recorte do Explorador (Q38 B): a soma do funil dos produtos, que fecha com a tabela (sessões e
- * pedidos são os da linha de total). O período anterior só entra quando todo produto do recorte tem o histórico por
- * etapa: somar só parte deles compararia dois conjuntos diferentes de produtos.
+ * Funil da loja no período anterior, como o GA4 mede a loja inteira: fecha com o Início (sessões +6%, pedidos +9%,
+ * taxa de conversão de 2,0% para 2,1%). Não é a soma dos funis por produto do período anterior, e nem precisa ser: o
+ * Δ de cada produto é o dele, e a queda do Vestido Midi Linho (500 → 310 pedidos) não cabe nos +9% da loja somada aos
+ * Δ dos outros. Na loja, o pagamento cai 7,5% (o Vestido) e a passagem para o pedido sobe 9%.
  */
-export function storeFunnel(list: Pick<Product, "funnel" | "prevFunnel">[]): Pick<Product, "funnel" | "prevFunnel"> {
+const STORE_PREV_FUNNEL: Record<CompanyId, Funnel | undefined> = {
+  norte: { sessions: 55_660, addToCart: 5_733, checkout: 1_731, orders: 1_138 },
+  aurora: undefined,
+}
+
+/**
+ * Funil da loja num recorte do Explorador (Q38 B): a soma do funil dos produtos, que fecha com a tabela (sessões e
+ * pedidos são os da linha de total). O período anterior da loja inteira é o da loja (acima); num recorte, a soma do
+ * histórico por etapa dos produtos dele, e só quando todos o têm: somar parte deles compararia dois conjuntos.
+ */
+export function storeFunnel(list: Pick<Product, "id" | "funnel" | "prevFunnel">[]): Pick<Product, "funnel" | "prevFunnel"> {
   const soma = (fs: Funnel[]): Funnel => fs.reduce((a, f) => ({ sessions: a.sessions + f.sessions, addToCart: a.addToCart + f.addToCart, checkout: a.checkout + f.checkout, orders: a.orders + f.orders }), { sessions: 0, addToCart: 0, checkout: 0, orders: 0 })
+  const lojaInteira = list.length > 0 && list.length === products.length && products.every((p) => list.some((x) => x.id === p.id))
+  if (lojaInteira) return { funnel: soma(list.map((p) => p.funnel)), prevFunnel: STORE_PREV_FUNNEL[activeCompanyId] }
   const anteriores = list.map((p) => p.prevFunnel).filter((f) => f !== undefined)
   return { funnel: soma(list.map((p) => p.funnel)), prevFunnel: list.length > 0 && anteriores.length === list.length ? soma(anteriores) : undefined }
 }

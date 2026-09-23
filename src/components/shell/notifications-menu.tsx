@@ -1,4 +1,4 @@
-import { Bell, CalendarClock, CheckCheck, FileText, Plug, Sparkles } from "lucide-react"
+import { Bell, CalendarClock, CheckCheck, Coins, FileText, Plug, Sparkles } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router"
 
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
-const ICON: Record<NotificationKind, typeof Bell> = { achado: Sparkles, rotina: CalendarClock, relatorio: FileText, conexao: Plug }
+const ICON: Record<NotificationKind, typeof Bell> = { achado: Sparkles, rotina: CalendarClock, relatorio: FileText, conexao: Plug, creditos: Coins }
 
 function Row({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
   const Icon = ICON[n.kind]

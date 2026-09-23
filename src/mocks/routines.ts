@@ -42,6 +42,8 @@ const ROUTINES: Record<CompanyId, Routine[]> = {
   ],
 }
 export const routines: Routine[] = ROUTINES[activeCompanyId]
+/** Rotinas do seed de qualquer empresa: o saldo de créditos é da conta e soma as duas (PD-057). */
+export const routinesFor = (id: CompanyId): Routine[] => ROUTINES[id]
 
 /**
  * `routineName` guarda o nome no momento da execução: excluir a rotina não reescreve o histórico.

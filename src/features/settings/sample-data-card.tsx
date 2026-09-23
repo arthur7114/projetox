@@ -2,7 +2,9 @@ import { RotateCcw } from "lucide-react"
 import { useState } from "react"
 
 import type { FailureKind } from "@/app/connections-context"
+import type { CreditAlert } from "@/app/credits-context"
 import { useConnections } from "@/app/use-connections"
+import { useCredits } from "@/app/use-credits"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -11,20 +13,35 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator"
 import { clearState } from "@/lib/persist"
 import { activeCompany } from "@/mocks/companies"
+import { creditos } from "@/mocks/credits"
 
 const TIPOS: { id: FailureKind; label: string }[] = [
   { id: "Autorização expirada", label: "Autorização expirada" },
   { id: "Erro", label: "Erro de sincronização" },
 ]
 const tipoLabel = (id: FailureKind) => TIPOS.find((t) => t.id === id)?.label ?? id
+const SALDOS: { id: CreditAlert["kind"]; label: string }[] = [
+  { id: "baixo", label: "Saldo baixo" },
+  { id: "esgotado", label: "Créditos esgotados" },
+]
+const saldoLabel = (id: CreditAlert["kind"]) => SALDOS.find((t) => t.id === id)?.label ?? id
 
 /**
  * Dados de exemplo (PD-036 · PD-046): o único lugar da interface que diz que os dados são de exemplo. Restaurar volta
  * ao seed; Simular falha (Q43 B · PD-055) tira do ar uma fonte ativa da empresa, e a plataforma reage como a qualquer
  * fonte fora do ar: lacunas nas telas, aviso no sino e, em Integrações, a explicação com a ação que resolve.
+ * Simular saldo (PD-057) leva os créditos de IA a 40 ou a zero com um ajuste de saldo, que o histórico mostra: o sino
+ * avisa e as telas que gastam crédito mostram o limite.
  */
-export function SampleDataCard() {
+export function SampleDataCard({ avisar }: { avisar: (texto: string) => void }) {
   const { connections, simulateFailure } = useConnections()
+  const { saldo, simular: simularSaldo } = useCredits()
+  const [saldoTipo, setSaldoTipo] = useState<CreditAlert["kind"]>("baixo")
+  const aplicarSaldo = () => {
+    const alvo = saldoTipo === "baixo" ? 40 : 0
+    if (!simularSaldo(saldoTipo)) return avisar(`O saldo já está em ${creditos(saldo.total)}.`)
+    avisar(saldoTipo === "baixo" ? `Saldo de créditos em ${alvo}. O sino avisa.` : "Créditos de IA esgotados. O sino avisa.")
+  }
   // Restaurar é a única ação sem volta do protótipo: confirma dizendo o que se perde (DESIGN.md › Row actions).
   const [restaurar, setRestaurar] = useState(false)
   const restaurarAgora = () => {
@@ -119,6 +136,45 @@ export function SampleDataCard() {
             ) : (
               <p className="text-muted-foreground">Nenhuma fonte ativa na {activeCompany.name}.</p>
             )}
+          </section>
+
+          <Separator />
+
+          <section aria-labelledby="simular-saldo" className="flex flex-col gap-3">
+            <div className="flex max-w-prose flex-col gap-1">
+              <h3 id="simular-saldo" className="text-sm font-semibold tracking-tight">
+                Simular saldo
+              </h3>
+              <p className="text-muted-foreground">Os créditos de IA da conta caem para 40 ou acabam. Créditos de IA mostra o ajuste e a compra.</p>
+            </div>
+            <form
+              className="flex flex-wrap items-end gap-3"
+              onSubmit={(e) => {
+                e.preventDefault()
+                aplicarSaldo()
+              }}
+            >
+              <div className="flex w-full flex-col gap-1.5 sm:w-auto">
+                <Label htmlFor="saldo-tipo" className="text-muted-foreground">
+                  Situação
+                </Label>
+                <Select value={saldoTipo} onValueChange={(v) => setSaldoTipo((v as CreditAlert["kind"]) ?? "baixo")}>
+                  <SelectTrigger id="saldo-tipo" className="w-full sm:w-56">
+                    <SelectValue>{(v: CreditAlert["kind"]) => saldoLabel(v)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SALDOS.map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button type="submit" variant="outline">
+                Simular
+              </Button>
+            </form>
           </section>
         </CardContent>
       </Card>

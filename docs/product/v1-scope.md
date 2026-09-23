@@ -19,7 +19,8 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Item | Base | Nota |
 |---|---|---|
 | Auth · Workspace › Company › Users & roles | PRD · PD-053 | login e cadastro **fora do protótipo** (PD-021 · C25); perfis Administrador e Membro, convites (convidar · reenviar · cancelar · remover) e limite de pessoas do plano no protótipo |
-| Billing foundation (plano · assinatura · limites) | PRD · PD-053 | plano Performance com os limites de hipótese do PRD (3 empresas · 5 pessoas · 300 créditos de IA); add-ons com "Solicitar"; preço e cobrança indefinidos |
+| Billing foundation (plano · assinatura · limites) | PRD · PD-053 | plano Performance com os limites de hipótese do PRD (3 empresas · 5 pessoas · 300 créditos de IA); empresa e pessoa adicionais com "Solicitar", créditos com "Comprar"; preço e cobrança indefinidos |
+| Créditos de IA (saldo · franquia · consumo · histórico · compra · avisos) | PRD § 22 · PD-057 | saldo da conta, um para as duas empresas; gastam Perguntar à IA, agentes e rotinas, com o custo antes de executar; saldo baixo e esgotado na tela e no sino; pacotes sem preço |
 | Connections Growth: Meta Ads · Google Ads · GA4 | PRD · PD-006 · PD-043 · PD-055 | conectar em 3 passos (autorizar · escolher conta · sincronizar), uma conta por fonte na empresa, trocar conta, status, último sync; conta nova = primeira sincronização (no protótipo não termina); falha explicada (autorização expirada · erro) com Reconectar ou Tentar agora |
 | Connections Commerce: Shopify · Nuvemshop | PRD · PD-006 · PD-043 | mesmo fluxo, escolha de loja |
 | Company context (segmento · modelo · objetivos · canais · ofertas) | PRD | progressivo; alimenta IA |
@@ -72,4 +73,4 @@ Stack do protótipo: React · TypeScript · Vite · React Router · shadcn/ui (R
 | Execução assistida nas plataformas (preview → confirmação) | depende das APIs; experiência prevista (Action Preview), entrega condicional | descoberta técnica |
 | Salvar / compartilhar visões do Explorer | não decidido; não afeta arquitetura | adiado |
 | Análise preditiva além da projeção do mês (intervalo de confiança, horizonte, probabilidade de atingir, campanhas com potencial) | PRD § 11 · § 23; no protótipo: projeção do mês nas metas cumulativas (PD-054) | descoberta com dado real |
-| Consumo de créditos de IA (saldo, por funcionalidade, por pessoa, histórico, compra) | PRD § 22; o protótipo mostra só a franquia do plano (PD-053 · C15) | preço e regra do crédito (PRD § 39) |
+| Valor do crédito, custo por agente e por modelo, preço dos pacotes, expiração | PRD § 22 · § 39; o protótipo usa hipóteses de trabalho (PD-057 · `mocks/credits.ts`) | definição econômica do crédito |

@@ -1,5 +1,8 @@
 import { useRef } from "react"
+import { Link } from "react-router"
 
+import { useCredits } from "@/app/use-credits"
+import { COMPRAR_CREDITOS } from "@/components/domain/credits-note"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { DL } from "@/features/settings/layout"
@@ -9,11 +12,12 @@ import { ADICIONAIS, PLANO, type Adicional } from "@/mocks/team"
 
 /**
  * Plano (Q40 A · PD-053 · PRD § 11 e § 29): o Performance com os limites de hipótese do PRD, sem preço (o PRD o deixa
- * "em avaliação"). Dos créditos de IA só existe a franquia: o consumo não está modelado, e nenhum número de uso
- * aparece. O que o PRD põe no plano e ainda não existe fica "Em breve". Adicionais: "Solicitar" registra o pedido.
+ * "em avaliação"). Os créditos de IA mostram a franquia e o saldo, que leva à aba Créditos de IA (PD-057). O que o PRD
+ * põe no plano e ainda não existe fica "Em breve". Adicionais: "Solicitar" registra o pedido; créditos se compram.
  */
 export function PlanSection({ team, avisar }: { team: TeamState; avisar: (texto: string) => void }) {
   const { noPlano, pedidos, solicitar } = team
+  const { saldo } = useCredits()
   // O botão some ao pedir: o foco vai à data do pedido, que toma o lugar dele.
   const pedidoRefs = useRef<Partial<Record<Adicional, HTMLSpanElement | null>>>({})
 
@@ -33,7 +37,12 @@ export function PlanSection({ team, avisar }: { team: TeamState; avisar: (texto:
                 <li>
                   Pessoas: {noPlano} de {PLANO.pessoas}
                 </li>
-                <li>Créditos de IA: {PLANO.creditosIA} por mês</li>
+                <li>
+                  Créditos de IA: {PLANO.creditosIA} por mês,{" "}
+                  <Link to="/settings?secao=creditos" className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                    saldo {saldo.total}
+                  </Link>
+                </li>
               </ul>
             </dd>
             <dt className="text-muted-foreground">Inclui</dt>
@@ -70,7 +79,12 @@ export function PlanSection({ team, avisar }: { team: TeamState; avisar: (texto:
                     <span className="font-medium">{a.nome}</span>
                     <span className="text-xs text-muted-foreground">{a.detalhe}</span>
                   </span>
-                  {pedido ? (
+                  {/* Créditos se compram na hora (PD-057): o pacote entra no saldo, sem pedido. */}
+                  {a.id === "creditos" ? (
+                    <Button variant="outline" size="xs" nativeButton={false} render={<Link to={COMPRAR_CREDITOS} />} aria-label="Comprar créditos de IA adicionais">
+                      Comprar
+                    </Button>
+                  ) : pedido ? (
                     <span
                       ref={(el) => {
                         pedidoRefs.current[a.id] = el
