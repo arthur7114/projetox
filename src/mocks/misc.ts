@@ -243,5 +243,5 @@ export const users = USERS[activeCompanyId]
 /** Pessoas de uma empresa qualquer: o limite do plano conta as pessoas das duas (Arthur conta uma vez · Q40 A). */
 export const usersFor = (id: CompanyId) => USERS[id]
 export type NotificationPref = { label: string; inApp: boolean; email: boolean }
-export const notifications: NotificationPref[] = [{ label: "Alertas de alta severidade", inApp: true, email: true }, { label: "Achados e oportunidades", inApp: true, email: false }, { label: "Relatórios prontos", inApp: true, email: true }, { label: "Erro de sincronização ou conexão", inApp: true, email: true }]
+export const notifications: NotificationPref[] = [{ label: "Alertas de alta severidade", inApp: true, email: true }, { label: "Achados e oportunidades", inApp: true, email: false }, { label: "Relatórios prontos", inApp: true, email: true }, { label: "Erro de sincronização ou conexão", inApp: true, email: true }, { label: "Saldo baixo ou créditos esgotados", inApp: true, email: true }]
 export const externalAI = { enabled: true, tools: ["get_metrics", "get_campaigns", "get_goals", "get_products", "get_insights"], clients: ["ChatGPT (MCP)", "Claude (MCP)"], lastAccess: "hoje 08:41 · Claude (get_insights)" }

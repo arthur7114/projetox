@@ -2,6 +2,7 @@ import { CornerDownLeft, Plus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 
+import { CreditsNote } from "@/components/domain/credits-note"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { sameContext, useAskContext, type AskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
@@ -10,7 +11,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { AnswerFeedback } from "@/features/ask-ai"
 import { cn } from "@/lib/utils"
 import { useAskLive } from "@/app/use-ask-live"
+import { useCredits } from "@/app/use-credits"
 import { answerFor, statusStepsFor, suggestionsFor, type Answer, type Feedback, type Message } from "@/mocks/ask"
+import { CUSTO_RESPOSTA } from "@/mocks/credits"
 
 /** De quem a tela fala, para o placeholder: a entidade ou a visão; senão, o nome da tela. O `\w` antigo não
  * casava letra acentuada e o placeholder saía "Pergunte sobre Visão: E-commerce…" (revisão · 2026-09-23).
@@ -141,6 +144,9 @@ export function AskThread({ company, period, messages, onMessages, className, on
   const stale = !sameContext(pinned, screen)
   // A resposta lê o estado vivo da sessão: um achado decidido ou uma fonte desconectada mudam o que ela diz.
   const live = useAskLive()
+  // Cada resposta gasta um crédito (PD-057); sem saldo a pergunta não sai e a nota acima do campo leva à compra.
+  const { podeGastar, gastar } = useCredits()
+  const semSaldo = !podeGastar(CUSTO_RESPOSTA)
   const [status, setStatus] = useState<string | null>(null)
   const [draft, setDraft] = useState("")
   const bottom = useRef<HTMLDivElement>(null)
@@ -160,6 +166,7 @@ export function AskThread({ company, period, messages, onMessages, className, on
 
   const ask = (q: string) => {
     if (!q.trim() || status) return
+    if (!gastar({ feature: "perguntar", amount: CUSTO_RESPOSTA, title: `“${q.trim()}”` })) return
     const now = stamp()
     const pergunta: Message = { id: nextId("u"), role: "user", text: q, at: now }
     onMessages([...messages, pergunta])
@@ -203,7 +210,7 @@ export function AskThread({ company, period, messages, onMessages, className, on
         {messages.length === 0 && (
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-muted-foreground">Sugestões</span>
-            {suggestionsFor(ctx).map((s) => <button key={s} type="button" onClick={() => ask(s)} className="-mx-2 rounded-md px-2 py-1 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">{s}</button>)}
+            {suggestionsFor(ctx).map((s) => <button key={s} type="button" onClick={() => ask(s)} disabled={semSaldo} className="-mx-2 rounded-md px-2 py-1 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:text-muted-foreground disabled:hover:bg-transparent">{s}</button>)}
           </div>
         )}
         {messages.map((m) => (
@@ -223,9 +230,11 @@ export function AskThread({ company, period, messages, onMessages, className, on
         {status && <p className="flex items-center gap-2 text-xs text-muted-foreground" data-slot="status" role="status"><span aria-hidden className="inline-block size-1.5 animate-pulse rounded-full bg-foreground" />{status}</p>}
         <div ref={bottom} />
       </div>
+      {/* Saldo baixo ou esgotado (PD-057): uma nota só, acima do campo, em vez de uma a cada resposta. */}
+      <CreditsNote compact className="mx-4 mb-3" />
       <form className="flex items-center gap-2 border-t px-4 py-3" onSubmit={(e) => { e.preventDefault(); ask(draft) }}>
         <Input id="ask-composer" ref={composer} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Pergunte sobre ${assunto(ctx)}…`} aria-label="Pergunte sobre os dados desta tela" disabled={!!status} />
-        <Button type="submit" size="icon-sm" variant="ghost" aria-label="Enviar" disabled={!draft.trim() || !!status}><CornerDownLeft /></Button>
+        <Button type="submit" size="icon-sm" variant="ghost" aria-label="Enviar" disabled={!draft.trim() || !!status || semSaldo}><CornerDownLeft /></Button>
       </form>
     </div>
   )

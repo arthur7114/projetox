@@ -4,12 +4,13 @@ import type { Severity } from "@/mocks/intelligence"
 
 // Notificações no aplicativo (PD-037): o que chega ao sino do header. Não é um estado novo do produto,
 // é uma leitura dos que já existem — achados (pelas preferências de Configurações), leituras de rotina
-// entregues no aplicativo, relatórios prontos e falha de integração (PD-055). Só "lida" é guardado (PD-036).
+// entregues no aplicativo, relatórios prontos, falha de integração (PD-055) e saldo de créditos de IA baixo ou
+// esgotado (PD-057). Só "lida" é guardado (PD-036).
 
-export type NotificationKind = "achado" | "rotina" | "relatorio" | "conexao"
+export type NotificationKind = "achado" | "rotina" | "relatorio" | "conexao" | "creditos"
 
 export type AppNotification = {
-  /** `achado:<id>` · `rotina:<execução>` · `relatorio:<execução>` · `conexao:<fonte>:<status>:<falha>` */
+  /** `achado:<id>` · `rotina:<execução>` · `relatorio:<execução>` · `conexao:<fonte>:<status>:<falha>` · `creditos:<limite>:<lançamento>` */
   id: string
   kind: NotificationKind
   /** O tipo para o leitor de tela ("Achado, alta, decidido" · "Resultado de rotina" · "Falha de integração"). */

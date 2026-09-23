@@ -1,9 +1,12 @@
 import { Link } from "react-router"
 
+import { useCredits } from "@/app/use-credits"
 import { useRuns } from "@/app/use-runs"
+import { CreditsNote } from "@/components/domain/credits-note"
 import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { agents } from "@/mocks/agents"
+import { CUSTO_AGENTE, creditos } from "@/mocks/credits"
 
 // Onde cada capacidade é invocada de verdade (PD-018): o Hub é índice, então essas entradas são links.
 const ENTRY_LINKS: Record<string, { label: string; to: string }> = {
@@ -24,13 +27,22 @@ const sep = (i: number, n: number) => (i === 0 ? "" : i === n - 1 ? " e " : ", "
 // O trabalho do índice é devolver o usuário ao ponto do problema, por isso "Aparece em" são links reais.
 export function AgentsScreen() {
   const { runs: recentRuns } = useRuns()
-  useAskScreenContext("Marketing OS", [`${agents.length} agentes`, ...(recentRuns.length ? [`${recentRuns.length} ${recentRuns.length === 1 ? "execução recente" : "execuções recentes"}`] : [])])
+  const { saldo } = useCredits()
+  useAskScreenContext("Marketing OS", [`${agents.length} agentes`, `Saldo de créditos de IA: ${saldo.total}`, ...(recentRuns.length ? [`${recentRuns.length} ${recentRuns.length === 1 ? "execução recente" : "execuções recentes"}`] : [])])
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Marketing OS</h1>
-        <p className="text-sm text-muted-foreground">{agents.length} agentes</p>
+        {/* Saldo de créditos no catálogo (PRD › Marketing OS "Saldo de créditos" · PD-057): leva ao consumo e à compra. */}
+        <p className="text-sm text-muted-foreground">
+          {agents.length} agentes ·{" "}
+          <Link to="/settings?secao=creditos" className="font-medium text-primary underline-offset-4 hover:underline">
+            {creditos(saldo.total)} de IA
+          </Link>
+        </p>
       </header>
+
+      <CreditsNote />
 
       {/* Uma atribuição para o bloco: o resumo de cada execução é da IA (PD-016), sem "IA ·" em cada linha. */}
       <Panel title={recentRuns.length ? <>Execuções recentes · <span className="tabular-nums">{recentRuns.length}</span></> : "Execuções recentes"} titleId="recent" meta={recentRuns.length ? "Resumos gerados por IA" : undefined}>
@@ -74,12 +86,16 @@ export function AgentsScreen() {
             // é link e tem link interno); os links de "Aparece em" ficam acima dele (`relative z-10`), porque
             // âncora dentro de âncora é HTML inválido.
             <li key={a.id} className="relative flex flex-col gap-0.5 rounded-xl px-2 py-3 hover:bg-muted/50">
-              <Link
-                to={`/agents/${a.id}`}
-                className="self-start rounded-sm text-sm font-semibold tracking-tight outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
-              >
-                {a.name}
-              </Link>
+              {/* Consumo estimado de cada agente (PRD § 10), na linha do nome: é o custo de uma execução. */}
+              <span className="flex items-baseline justify-between gap-4">
+                <Link
+                  to={`/agents/${a.id}`}
+                  className="rounded-sm text-sm font-semibold tracking-tight outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                >
+                  {a.name}
+                </Link>
+                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{creditos(CUSTO_AGENTE[a.id])} por execução</span>
+              </span>
               {/* O usuário escolhe pelo problema, não pelo nome do agente (PD-039: taxonomia é ponto de partida). */}
               <span className="text-sm text-muted-foreground">{a.fixes}</span>
               <span className="text-xs text-muted-foreground">

@@ -14,13 +14,16 @@ const FALHOU_EM = "21 set · 07:40"
 const PROXIMA_TENTATIVA = "08:10"
 
 const nameOf = (id: string) => seed.find((c) => c.id === id)?.name ?? id
+/** Preferência nova do seed (PD-057: saldo de créditos) chega a quem já tinha as preferências guardadas, no fim da lista. */
+const comSeed = (list: NotificationPref[]) => [...list, ...notifSeed.filter((n) => !list.some((s) => s.label === n.label))]
 
 // Conexões de fonte — ver `connections-context.ts` para o contrato do valor.
 export function ConnectionsProvider({ children }: { children: ReactNode }) {
   const [connections, setConnections] = usePersistentState<Connection[]>("integracoes", seed)
   // O detalhe da falha fica ao lado das conexões, não no tipo `Connection` (misc.ts): hora e próxima tentativa.
   const [failures, setFailures] = usePersistentState<Record<string, ConnectionFailure>>("integracoes:falhas", {})
-  const [notifications, setNotifications] = usePersistentState<NotificationPref[]>("notificacoes:preferencias", notifSeed, "pessoa")
+  const [guardadas, setNotifications] = usePersistentState<NotificationPref[]>("notificacoes:preferencias", notifSeed, "pessoa")
+  const notifications = useMemo(() => comSeed(guardadas), [guardadas])
   const [lastChange, setLastChange] = useState<string | null>(null)
 
   const clearFailure = useCallback(
@@ -77,7 +80,7 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
   const activeOf = useCallback((domain: Connection["domain"]) => connections.filter((c) => c.domain === domain && c.status === "Ativa"), [connections])
   const toggleNotification = useCallback((label: string, canal: "inApp" | "email") => {
     setNotifications((list) =>
-      list.map((n) => {
+      comSeed(list).map((n) => {
         if (n.label !== label) return n
         setLastChange(`${label}: ${canal === "inApp" ? "no aplicativo" : "e-mail"} ${n[canal] ? "desligado" : "ligado"}.`)
         return { ...n, [canal]: !n[canal] }

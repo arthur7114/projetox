@@ -2,8 +2,10 @@ import { ChevronRight, CornerUpLeft, Download, FilePlus2, Save } from "lucide-re
 import { useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
+import { useCredits } from "@/app/use-credits"
 import { useRuns } from "@/app/use-runs"
 import { useTriage } from "@/app/use-triage"
+import { CreditsNote } from "@/components/domain/credits-note"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
@@ -16,6 +18,7 @@ import { AnswerFeedback } from "@/features/ask-ai"
 import { RUN_STEPS, findAgent, runAgent, type RunOutput } from "@/mocks/agents"
 import type { Feedback } from "@/mocks/ask"
 import { products } from "@/mocks/commerce"
+import { CUSTO_AGENTE, creditos } from "@/mocks/credits"
 import { findItem } from "@/mocks/intelligence"
 import { assets, companyContext } from "@/mocks/misc"
 import { campaigns } from "@/mocks/performance"
@@ -52,6 +55,8 @@ function AgentRunInner() {
   // Antes o caminho achado → agente terminava no resultado, sem volta para decidir.
   const origem = findItem(params.get("achado") ?? undefined)
   const { addRecord } = useTriage()
+  // Custo estimado antes de executar e saldo insuficiente (PRD § 22 · PD-057): gerar, gerar de novo e refinar custam o mesmo.
+  const { saldo, podeGastar, gastar } = useCredits()
   const outputRef = useRef<HTMLHeadingElement>(null)
   const timer = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -99,9 +104,13 @@ function AgentRunInner() {
     )
 
   const missingEntity = !!entityInput && !entityInput.optional && !values[entityKey]
+  const custo = CUSTO_AGENTE[agent.id]
+  const semSaldo = !podeGastar(custo)
 
   const run = (extra?: string) => {
     if (status) return
+    // Sem saldo a execução não começa: o aviso ao lado do botão diz quanto custa e leva à compra.
+    if (!gastar({ feature: "agentes", amount: custo, title: `${agent.name}${values[entityKey] ? ` · ${values[entityKey]}` : ""}` })) return
     const next = { ...values, refino: extra ?? "" }
     // Resultado novo é outra execução: começa sem gravação e sem avaliação.
     setSavedId(null)
@@ -276,11 +285,19 @@ function AgentRunInner() {
               </label>
             ))}
             {/* Mantido habilitado durante a execução: desabilitar o botão sob o foco jogava o foco no body. */}
-            <Button onClick={() => !status && !missingEntity && run()} aria-disabled={missingEntity} aria-busy={!!status}>
+            <Button onClick={() => !status && !missingEntity && !semSaldo && run()} aria-disabled={missingEntity || semSaldo} aria-busy={!!status} aria-describedby="custo-agente">
               {status && <span aria-hidden className="size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />}
               {status ? "Gerando…" : output ? "Gerar de novo" : "Gerar"}
             </Button>
             {missingEntity && <p className="text-xs text-muted-foreground">{entityInput?.entity === "campaign" ? "Selecione uma campanha para gerar." : "Selecione um produto para gerar."}</p>}
+            {/* O custo vem antes da execução (PRD § 22); com saldo curto, o aviso toma o lugar da linha. */}
+            {semSaldo ? (
+              <CreditsNote id="custo-agente" compact falta={{ custo, oque: "Cada geração" }} />
+            ) : (
+              <p id="custo-agente" className="text-xs text-muted-foreground tabular-nums">
+                Custa {creditos(custo)}. Saldo: {saldo.total}.
+              </p>
+            )}
             </CardContent>
           </Card>
 
@@ -342,16 +359,21 @@ function AgentRunInner() {
                   onSubmit={(e) => {
                     e.preventDefault()
                     const t = refine.trim()
-                    if (!t) return
+                    if (!t || semSaldo) return
                     setRefine("")
                     run(t)
                   }}
                 >
-                  <Input value={refine} onChange={(e) => setRefine(e.target.value)} placeholder="Ex.: foque em vídeo, tom mais formal" aria-label="Instrução de refino" disabled={!!status} />
-                  <Button type="submit" variant="outline" size="sm" disabled={!refine.trim() || !!status}>
+                  <Input value={refine} onChange={(e) => setRefine(e.target.value)} placeholder="Ex.: foque em vídeo, tom mais formal" aria-label="Instrução de refino" aria-describedby="custo-agente" disabled={!!status} />
+                  <Button type="submit" variant="outline" size="sm" disabled={!refine.trim() || !!status || semSaldo}>
                     Refinar
                   </Button>
                 </form>
+                {semSaldo && (
+                  <p className="text-xs text-muted-foreground tabular-nums">
+                    Refinar custa {creditos(custo)} e restam {saldo.total}.
+                  </p>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                   {origem && (
                     <Button size="sm" onClick={anexarAoAchado}>

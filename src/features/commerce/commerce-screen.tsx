@@ -141,7 +141,7 @@ function CommerceExplorer() {
     `Métricas: ${s.metrics.map((m) => commerceMetricMeta[m].label).join(", ")}`,
     ...(activeFilters ? [`Filtro: ${filterParts(", ").join(" · ")}`] : []),
     ...(s.preset !== "custom" ? [`Visão: ${PRESETS[s.preset].label}`] : []),
-    ...(isEmpty ? [] : [`Funil da loja: ${fmt.int(funil.sessions)} sessões → ${fmt.int(funil.addToCart)} carrinhos → ${fmt.int(funil.checkout)} finalizações da compra → ${fmt.int(funil.orders)} pedidos`]),
+    ...(isEmpty ? [] : [`Funil da loja: ${fmt.int(funil.sessions)} sessões → ${fmt.int(funil.addToCart)} carrinhos → ${fmt.int(funil.checkout)} no pagamento → ${fmt.int(funil.orders)} pedidos`]),
   ])
 
   return (

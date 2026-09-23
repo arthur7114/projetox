@@ -10,9 +10,9 @@ const LABEL: Record<FunnelStepKey, string> = { sessions: "Sessões", addToCart: 
 /**
  * Funil da loja no Explorador do E-commerce (Q38 B · PD-051): Sessões → Carrinho → Pagamento → Pedidos,
  * somado sobre os produtos do filtro, com a régua e o desenho do funil do produto (`funnelDiagnosis`): cada etapa
- * sobre a anterior, contra o período anterior quando todo produto do recorte tem o histórico por etapa, e destaque
- * na maior queda a partir de −20%. Sem histórico, um recorte compara com a média do e-commerce; a loja inteira não
- * tem com o que se comparar. Sessões e pedidos são os da linha de total da tabela.
+ * sobre a anterior, contra o período anterior (o da loja inteira, ou a soma do histórico dos produtos do recorte), e
+ * destaque na maior queda a partir de −20%. Sem histórico, um recorte compara com a média do e-commerce. Sessões e
+ * pedidos são os da linha de total da tabela.
  */
 export function StoreFunnel({ products, recorte }: { products: Product[]; recorte: boolean }) {
   // "Sem comparação" no cabeçalho esconde o Δ (PD-033): o destaque que vem dele sai junto.

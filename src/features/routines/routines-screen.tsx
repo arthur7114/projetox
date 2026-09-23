@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 
 import { useAskLive } from "@/app/use-ask-live"
+import { useCredits } from "@/app/use-credits"
 import { useRoutines } from "@/app/use-routines"
+import { CreditsNote } from "@/components/domain/credits-note"
 import { Panel } from "@/components/domain/panel"
 import { PeriodGap } from "@/components/domain/period-gap"
 import { RowActions } from "@/components/domain/row-actions"
@@ -22,6 +24,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { cn } from "@/lib/utils"
 import { agents, findAgent, type AgentId } from "@/mocks/agents"
 import { vocab } from "@/mocks/companies"
+import { creditos, custoRotina, execucoesNoMes } from "@/mocks/credits"
 import { proximaDe, routineReading, ROUTINE_DELIVERIES, ROUTINE_SCHEDULES, type Routine, type RoutineDelivery, type RoutineRun } from "@/mocks/routines"
 
 /** Quem executa sem agente é o Perguntar à IA — o nome que o produto usa (PD-023); o PRD chama de Copiloto. */
@@ -40,6 +43,10 @@ type Mode = { kind: "create" } | { kind: "edit"; id: string } | { kind: "duplica
 
 const EMPTY: Draft = { name: "", prompt: "", agentId: NONE, schedule: ROUTINE_SCHEDULES[0], delivery: ROUTINE_DELIVERIES[0], recipients: "" }
 const draftOf = (r: Routine): Draft => ({ name: r.name, prompt: r.prompt, agentId: labelFromAgentId(r.agentId), schedule: r.schedule, delivery: r.delivery, recipients: r.recipients ?? "" })
+/** Rotina "a cada hora" confere o dado sem IA e só gasta quando avisa (PD-057). */
+const porAviso = (schedule: string) => schedule === "A cada hora"
+/** Custo na linha da rotina: "1 crédito por execução" · "1 crédito por aviso". */
+const custoLinha = (r: Pick<Routine, "agentId" | "schedule">) => `${creditos(custoRotina(r))} por ${porAviso(r.schedule) ? "aviso" : "execução"}`
 
 // 13 Programação (screen-contracts.md › 13 · PD-027 · PD-044): rotinas = prompts agendados. Lista + criação/edição em um
 // passo; executar agora gera uma entrada no histórico. Estado no `RoutinesProvider`.
@@ -66,6 +73,9 @@ export function RoutinesScreen() {
       { replace: true }
     )
   const live = useAskLive()
+  // Executar gasta o custo de quem executa (PD-057); sem saldo a rotina não roda e o aviso diz quanto falta.
+  const { gastar } = useCredits()
+  const [falta, setFalta] = useState<{ custo: number; oque: string } | null>(null)
   // Fechar o diálogo devolve o foco a quem o abriu; o Base UI o deixava no <body> (critique 13).
   const returnFocus = useRef<HTMLElement | null>(null)
   const novaRef = useRef<HTMLButtonElement>(null)
@@ -162,6 +172,8 @@ export function RoutinesScreen() {
         />
       </header>
 
+      <CreditsNote falta={falta} />
+
       <PeriodGap />
 
       <Card>
@@ -196,7 +208,7 @@ export function RoutinesScreen() {
                       )
                     }
                     description={r.prompt}
-                    schedule={`${quando(r.schedule)} · ${r.delivery}`}
+                    schedule={`${quando(r.schedule)} · ${r.delivery} · ${custoLinha(r)}`}
                     last={r.lastRun ? quando(r.lastRun) : "—"}
                     next={pausada ? <span className="text-muted-foreground">—</span> : quando(r.nextRun)}
                     active={!pausada}
@@ -206,6 +218,9 @@ export function RoutinesScreen() {
                     action={{
                       label: pausada ? "Ativar e executar" : "Executar agora",
                       onClick: () => {
+                        const custo = custoRotina(r)
+                        if (!gastar({ feature: "rotinas", amount: custo, title: r.name })) return setFalta({ custo, oque: `“${r.name}”` })
+                        setFalta(null)
                         const id = runNow(r.id, routineReading(r, live))
                         if (id) setHighlight(id)
                       },
@@ -366,7 +381,14 @@ export function RoutinesScreen() {
             </div>
             <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
               <CalendarClock aria-hidden className="mr-1 inline size-3.5 align-[-2px]" />
-              {mode?.kind === "edit" ? "Próxima execução" : "Primeira execução"} em {quando(proximaDe(draft.schedule))}.
+              {mode?.kind === "edit" ? "Próxima execução" : "Primeira execução"} em {quando(proximaDe(draft.schedule))}.{" "}
+              {/* Custo estimado antes de agendar (PRD § 22): o de quem executa, vezes as execuções do mês. */}
+              {(() => {
+                const custo = custoRotina({ agentId: agentIdFromLabel(draft.agentId) })
+                const n = execucoesNoMes(draft.schedule)
+                if (porAviso(draft.schedule)) return `Confere o dado a cada hora e gasta ${creditos(custo)} só quando avisa.`
+                return `Cada execução gasta ${creditos(custo)}${n && n > 1 ? `, cerca de ${n * custo} no mês` : ""}.`
+              })()}
             </p>
           </form>
           <DialogFooter>
