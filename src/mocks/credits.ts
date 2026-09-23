@@ -1,5 +1,5 @@
 // Créditos de IA (PD-057 · PRD § 22). O PRD deixa em aberto o valor do crédito, o consumo por agente e a regra de
-// renovação (§ 22 · § 39): os custos abaixo são hipóteses de trabalho, proporcionais ao trabalho de cada execução.
+// renovação (§ 22 · § 39): os custos abaixo são proporcionais ao trabalho de cada execução e foram confirmados pelo usuário.
 // O saldo é da conta: o plano é do espaço de trabalho (PD-053) e as duas empresas gastam da mesma franquia, por isso
 // o histórico de setembro soma o seed da Norte e o da Clínica Aurora.
 //

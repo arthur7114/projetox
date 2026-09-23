@@ -73,4 +73,4 @@ Stack do protótipo: React · TypeScript · Vite · React Router · shadcn/ui (R
 | Execução assistida nas plataformas (preview → confirmação) | depende das APIs; experiência prevista (Action Preview), entrega condicional | descoberta técnica |
 | Salvar / compartilhar visões do Explorer | não decidido; não afeta arquitetura | adiado |
 | Análise preditiva além da projeção do mês (intervalo de confiança, horizonte, probabilidade de atingir, campanhas com potencial) | PRD § 11 · § 23; no protótipo: projeção do mês nas metas cumulativas (PD-054) | descoberta com dado real |
-| Valor do crédito, custo por agente e por modelo, preço dos pacotes, expiração | PRD § 22 · § 39; o protótipo usa hipóteses de trabalho (PD-057 · `mocks/credits.ts`) | definição econômica do crédito |
+| Valor do crédito em reais, custo por modelo, preço dos pacotes, expiração do crédito comprado | PRD § 22 · § 39; o custo por execução está decidido (PD-057, confirmado pelo usuário), o valor econômico não | definição econômica do crédito |
