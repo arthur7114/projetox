@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
+import { effectiveTarget, formatGoalDistance, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
 import { connectHref, gapState, inFirstSync, missingSources, sourcesFromLabel } from "@/lib/sources"
 import { cn } from "@/lib/utils"
 import { activeCompany } from "@/mocks/companies"
@@ -39,32 +39,35 @@ function fmt(v: number | null, unit: GoalUnit) {
   return `${v.toFixed(1).replace(".", ",")}%`
 }
 
-type Row = { g: Goal; status: GoalStatus | "nodata"; label: string; progress: number }
+type Row = { g: Goal; status: GoalStatus | "nodata"; label: string }
 
 function rowOf(g: Goal): Row {
-  if (g.current === null) return { g, status: "nodata", label: "sem dado da fonte", progress: 0 }
+  if (g.current === null) return { g, status: "nodata", label: "sem dado da fonte" }
   const status = goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter)
-  // O progresso continua sendo do alvo cheio: o ritmo explica o status, a barra mostra o caminho.
-  return { g, status, label: goalStatusLabel(status, g.higherIsBetter, g.cumulative), progress: goalProgress(g.current, g.target, g.higherIsBetter) }
+  return { g, status, label: goalStatusLabel(status, g.higherIsBetter, g.cumulative) }
 }
 
-function Progress({ r }: { r: Row }) {
-  if (r.status === "nodata") return <span className="text-xs text-muted-foreground">—</span>
+// Régua da meta: o traço é o alvo e a barra é o valor na mesma escala para toda métrica (valor ÷ alvo) — o
+// que passa do alvo fica à direita do traço. A barra antiga enchia pelo "progresso" (alvo ÷ valor em custo):
+// um orçamento 2,7× acima do previsto aparecia 37% cheio e um abaixo do ritmo, cheio (revisão · 2026-09-23).
+// A cor é a do status (que lê o ritmo nas métricas cumulativas).
+const TICK = 2 / 3
+function Ruler({ r }: { r: Row }) {
+  if (r.status === "nodata" || r.g.current === null) return <span className="text-xs text-muted-foreground">—</span>
+  const ratio = r.g.target ? r.g.current / r.g.target : 0
+  const width = Math.min(1, ratio * TICK)
   return (
     <span className="flex items-center gap-2">
-      {/* O trilho leva borda própria: sem ela o 100% não tem referência visível sobre o papel. */}
       <span
-        role="progressbar"
-        aria-valuenow={r.progress}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={`${r.g.metric} · ${r.g.scope.label}`}
-        className="h-1.5 w-24 overflow-hidden rounded-full border border-brand-slate/50 bg-background"
+        role="img"
+        aria-label={`${fmt(r.g.current, r.g.unit)} de ${fmt(r.g.target, r.g.unit)}`}
+        className="relative h-1.5 w-24 shrink-0 rounded-full bg-muted"
       >
-        <span className={cn("block h-full rounded-full", tone[r.status])} style={{ width: `${Math.min(100, r.progress)}%` }} />
+        <span className={cn("absolute inset-y-0 left-0 rounded-full", tone[r.status])} style={{ width: `${width * 100}%` }} />
+        <span aria-hidden className="absolute -inset-y-1 w-0.5 rounded-full bg-foreground/70" style={{ left: `calc(${TICK * 100}% - 1px)` }} />
       </span>
       {/* Distância ao alvo, não %: 90% significava coisas opostas em custo e em resultado (critique 2026-09-22). */}
-      <span className="text-xs whitespace-nowrap tabular-nums text-muted-foreground">{formatGoalDistance(r.g.current ?? 0, r.g.target, r.g.unit)}</span>
+      <span className="text-xs whitespace-nowrap tabular-nums text-muted-foreground">{formatGoalDistance(r.g.current, r.g.target, r.g.unit)}</span>
     </span>
   )
 }
@@ -189,7 +192,7 @@ export function GoalsScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+      <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Metas</h1>
           <p className="text-sm text-muted-foreground tabular-nums">
@@ -201,12 +204,11 @@ export function GoalsScreen() {
           <Plus data-icon="inline-start" />
           Nova meta
         </Button>
+        {/* Criar, editar, excluir e ligar/desligar regra mudam a tela sem mexer no foco: o aviso é visível e falado. */}
+        <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novaRef} />
       </header>
 
-      {/* Criar, editar, excluir e ligar/desligar regra mudam a tela sem mexer no foco: o aviso é visível e falado. */}
       <PeriodGap />
-
-      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novaRef} />
 
       <Card role="region" aria-labelledby="metas" className="gap-0 py-0">
         <CardContent className="px-0">
@@ -232,7 +234,7 @@ export function GoalsScreen() {
                   meta {fmt(r.g.target, r.g.unit)} · {r.g.cumulative ? `ritmo até ${fmt(r.g.target * PERIOD_ELAPSED, r.g.unit)}` : r.g.higherIsBetter ? "maior é melhor" : "menor é melhor"}
                 </span>
               </span>
-              <Progress r={r} />
+              <Ruler r={r} />
             </li>
           ))}
         </ul>
@@ -288,7 +290,7 @@ export function GoalsScreen() {
                 </td>
                 <td className="py-2 text-right font-medium tabular-nums whitespace-nowrap">{fmt(r.g.current, r.g.unit)}</td>
                 <td className="hidden py-2 lg:table-cell">
-                  <Progress r={r} />
+                  <Ruler r={r} />
                 </td>
                 <td className="py-2">
                   <Status r={r} />

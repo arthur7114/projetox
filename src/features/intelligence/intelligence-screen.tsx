@@ -186,7 +186,7 @@ export function IntelligenceScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <header className="flex flex-col gap-3">
+      <header className="relative flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
           {/* Achados saiu do menu (PD-044): é o "ver todos" de Precisa de ação no Início, e o caminho de volta fica à vista.
               O breadcrumb, o título e o rodapé dizem "Achados": um nome para um lugar (critique 2ª rodada). */}
@@ -234,12 +234,11 @@ export function IntelligenceScreen() {
             </Button>
           )}
         </div>
+        {/* Mesma confirmação das outras telas (DESIGN.md › Status Note); a linha some da lista, o desfazer não. */}
+        <StatusNote message={lastChange ? `${lastChange.title} · ${STATUS_TEXT[lastChange.to]}` : null} action={lastChange ? { label: "Desfazer", onClick: undoLast } : null} />
       </header>
 
       <PeriodGap />
-
-      {/* Mesma confirmação das outras telas (DESIGN.md › Status Note); a linha some da lista, o desfazer não. */}
-      <StatusNote inline message={lastChange ? `${lastChange.title} · ${STATUS_TEXT[lastChange.to]}` : null} action={lastChange ? { label: "Desfazer", onClick: undoLast } : null} />
 
       {visible.length === 0 ? (
         <div className="rounded-xl border border-dashed border-brand-slate bg-card/60 px-5 py-6 flex flex-col items-start gap-3">

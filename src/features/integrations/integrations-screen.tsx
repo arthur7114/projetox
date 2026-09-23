@@ -80,7 +80,7 @@ export function IntegrationsScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <header className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Integrações</h1>
           <p className="text-sm text-muted-foreground">
@@ -94,9 +94,8 @@ export function IntegrationsScreen() {
             </button>
           ))}
         </ExplorerSubNav>
+        <StatusNote message={lastChange} />
       </header>
-
-      <StatusNote message={lastChange} />
 
       <Card>
         <CardContent>

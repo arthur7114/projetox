@@ -16,7 +16,13 @@ const DOT: Record<string, string> = {
   Erro: "bg-destructive",
 }
 
+// O estado normal (Ativa · Ativo) é o esperado em quase toda linha: vira texto quieto, e a pílula fica
+// para a exceção (Pausada · Em aprendizado · Esgotado · Desconectada…). Pílula em toda linha apagava
+// justamente a linha que pedia atenção (revisão de slop · 2026-09-23).
+const NORMAL = new Set(["Ativa", "Ativo"])
+
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
+  if (NORMAL.has(status)) return <span className={cn("text-sm text-muted-foreground", className)}>{status}</span>
   return (
     <Badge variant="outline" className={cn("gap-1.5 font-normal text-foreground", className)}>
       <span aria-hidden className={cn("size-1.5 shrink-0 rounded-full", DOT[status] ?? "bg-brand-slate")} />

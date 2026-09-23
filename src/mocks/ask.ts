@@ -229,7 +229,7 @@ function campaignAnswer(c: Campaign, q: string, live: AskLive, p: { label: strin
     }
   }
   return {
-    note: premissaFalsa ? `O CPL da ${c.name} não subiu: caiu ${d.cpl.delta.replace("-", "")} contra o período anterior.` : p.note,
+    note: premissaFalsa ? `O CPL da ${c.name} não subiu: caiu ${d.cpl.delta.replace(/^[-−]/, "")} contra o período anterior.` : p.note,
     evidence: {
       dado,
       interpretacao: `Sem achado aberto para esta campanha. CPL ${posMeta(cpl, cplGoal, false)} da conta (${brl(cplGoal)})${semReceita ? "" : ` e ROAS ${posMeta(t.roas, roasGoal, true)} (${x(roasGoal)})`}; o ${word} mais caro é ${[...c.children].sort((a, b) => cplOf(b) - cplOf(a))[0].name}.`,

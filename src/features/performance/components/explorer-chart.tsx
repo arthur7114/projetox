@@ -5,7 +5,9 @@ import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/
 import { formatMetric } from "@/features/performance/format-metric"
 import { fmt } from "@/lib/format"
 import type { Viz } from "@/features/performance/explorer-state"
+import { useGoals } from "@/app/use-goals"
 import { useComparison } from "@/components/shell/use-comparison"
+import { goalFor } from "@/lib/kpi-goal"
 import { cn } from "@/lib/utils"
 import { metricFromDay, metricMeta, type DayPoint, type MetricKey } from "@/mocks/performance"
 
@@ -15,6 +17,9 @@ const config = {
 } satisfies ChartConfig
 
 type Row = { day: string; current: number; previous: number }
+
+/** KPI de Metas que cada métrica de mídia lê (o mesmo mapa da faixa de KPIs). */
+const KPI_OF: Record<MetricKey, string> = { spend: "spend", conversions: "leads", cpl: "cpl", roas: "roas" }
 
 function TooltipBody({ active, payload, metric, goal }: { active?: boolean; payload?: { payload: Row }[]; metric: MetricKey; goal?: number }) {
   const { comparando } = useComparison()
@@ -53,7 +58,11 @@ export function ExplorerChart({
   // "sem comparação" no header (PD-033): a série anterior e a legenda somem junto com o Δ.
   const { comparando } = useComparison()
   const rows: Row[] = points.map((p) => ({ day: p.day, current: metricFromDay(p, metric, "current"), previous: metricFromDay(p, metric, "previous") }))
-  const goal = metricMeta[metric].goal
+  // Linha de meta = a meta de Metas (a mesma da faixa de KPIs). Só métrica de taxa: um orçamento do mês
+  // não é uma linha num gráfico por dia.
+  const { goals } = useGoals()
+  const g = goalFor(goals, KPI_OF[metric])
+  const goal = g && !g.cumulative ? g.target : undefined
   const last = rows[rows.length - 1]
   const title = `${metricMeta[metric].label} por dia · atual × anterior${goal !== undefined ? ` × ${goalLabel}` : ""}`
   const desc = last

@@ -4,7 +4,9 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import { formatCommerce } from "@/features/commerce/format-commerce"
 import { fmt } from "@/lib/format"
+import { useGoals } from "@/app/use-goals"
 import { useComparison } from "@/components/shell/use-comparison"
+import { goalFor } from "@/lib/kpi-goal"
 import { cn } from "@/lib/utils"
 import { commerceDayValue, commerceMetricMeta, type CommerceDay, type CommerceMetric } from "@/mocks/commerce"
 
@@ -48,8 +50,11 @@ export function CommerceChart({
   const { comparando } = useComparison()
   const rows: Row[] = days.map((d) => ({ day: d.day, current: commerceDayValue(d, metric, "current"), previous: commerceDayValue(d, metric, "previous") }))
   const meta = commerceMetricMeta[metric]
-  const goal = showGoal && meta.goal !== undefined ? (metric === "revenue" ? meta.goal / 30 : meta.goal) : undefined
-  const goalLabel = metric === "revenue" ? "meta/dia do e-commerce" : "meta do e-commerce"
+  // Meta de Metas (a mesma da faixa de KPIs); a do mês vira meta diária no gráfico por dia.
+  const { goals } = useGoals()
+  const g = showGoal ? goalFor(goals, metric) : undefined
+  const goal = g ? (g.cumulative ? g.target / 30 : g.target) : undefined
+  const goalLabel = g?.cumulative ? "meta diária" : "meta"
   const ratio = metric === "cvr" || metric === "aov"
   const fmtAxis = (v: number) => (metric === "cvr" ? `${v.toFixed(1)}%` : fmt.compact(v))
   const domain: [number | ((n: number) => number), (n: number) => number] = viz === "line" && ratio ? [(min) => Math.max(0, min * 0.9), (max) => max * 1.1] : [0, (max) => max * 1.15]

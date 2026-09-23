@@ -62,10 +62,10 @@ const GAP: Record<Connection["status"], [string, string]> = {
   Desconectada: ["desconectada", "desconectadas"],
   Erro: ["com erro de sincronização", "com erro de sincronização"],
   "Autorização expirada": ["com autorização expirada", "com autorização expirada"],
-  Sincronizando: ["em primeira sincronização", "em primeira sincronização"],
+  Sincronizando: ["sincronizando", "sincronizando"],
 }
 
-/** O estado da lacuna, sem os nomes: "desconectada" · "desconectadas" · "em primeira sincronização" · "sem dado novo" (estados diferentes). */
+/** O estado da lacuna, sem os nomes: "desconectada" · "desconectadas" · "sincronizando" · "sem dado novo" (estados diferentes). */
 export function gapState(faltam: Connection[]): string {
   const status = faltam[0]?.status
   if (!status) return ""
@@ -73,14 +73,14 @@ export function gapState(faltam: Connection[]): string {
   return GAP[status][faltam.length === 1 ? 0 : 1]
 }
 
-/** "Meta Ads desconectada" · "Meta Ads em primeira sincronização" · "Meta Ads e GA4 sem dado novo". */
+/** "Meta Ads desconectada" · "Meta Ads sincronizando" · "Meta Ads e GA4 sem dado novo". */
 export function gapTitle(faltam: Connection[]): string {
   return faltam.length === 0 ? "" : `${faltam.map((c) => c.name).join(" e ")} ${gapState(faltam)}`
 }
 
 /** Até quando há dado. Fora do ar, o número para no último recebido; em primeira sincronização ainda não chegou. */
 export function gapDetail(faltam: Connection[], dataUntil: string): string {
-  return faltam.length > 0 && faltam.every(inFirstSync) ? "Importando o histórico da conta: os números chegam quando a sincronização terminar." : `Sem dado novo desde ${dataUntil}.`
+  return faltam.length > 0 && faltam.every(inFirstSync) ? "Importando o histórico da conta. Os números chegam ao fim da sincronização." : `Sem dado novo desde ${dataUntil}.`
 }
 
 /** Uma fonte abre o conectar dela (`?conectar=` · PD-043); várias, ou só primeira sincronização, levam à lista. */

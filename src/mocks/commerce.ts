@@ -4,6 +4,7 @@
 // Totais fecham com a Home: Revenue R$ 180.000 (+12%) · Orders 1.240 (+9%) · Sessions 59k (+6%) · CVR 2,1% (+0,1pp).
 // CVR = Orders / Sessions: com Orders +9% e Sessions +6% o ganho de conversão é ~0,1pp — o Δ do CVR
 // nunca é escrito à mão, ele cai da aritmética dos outros dois.
+import { parseDelta } from "@/lib/format"
 import { activeCompanyId, type CompanyId } from "@/mocks/companies"
 import { campaigns, type Campaign } from "@/mocks/performance"
 
@@ -107,7 +108,7 @@ const w = (base: number[], salt: number) => { const x = base.map((v, i) => v * (
 
 export type CommerceDay = { day: string; revenue: number; orders: number; sessions: number; prevRevenue: number; prevOrders: number; prevSessions: number }
 
-const pct = (d: string) => Number(d.replace("%", "").replace("pp", "").replace(",", ".")) / 100
+const pct = (d: string) => parseDelta(d) / 100
 
 // A loja fecha em Revenue +12% · Orders +9% · Sessions +8% (seed da Home). Os deltas por produto foram
 // escritos de forma independente e não somam esse total, então uma calibração global preserva a

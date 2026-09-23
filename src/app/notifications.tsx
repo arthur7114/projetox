@@ -14,7 +14,7 @@ import { routineRuns as seedRoutineRuns } from "@/mocks/routines"
 /** Hoje no protótipo: 21 Set (segunda), 07:45 — a mesma data de Rotinas e Relatórios. */
 const HOJE = 921
 const SEV_LABEL = { high: "alta", medium: "média", info: "para saber", opportunity: "oportunidade" } as const
-const STATUS_LABEL = { open: "", decided: " · decidido", seen: " · ignorado", snoozed: " · adiado", resolved: " · resolvido" } as const
+const STATUS_LABEL = { open: "", decided: ", decidido", seen: ", ignorado", snoozed: ", adiado", resolved: ", resolvido" } as const
 
 /** O que já estava por ler quando a sessão começou, por empresa (o sino é da empresa · PD-042): o resto do seed chega lido. */
 const SEED_UNREAD_BY: Record<CompanyId, string[]> = {
@@ -60,7 +60,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       out.push({
         id: `achado:${i.id}`,
         kind: "achado",
-        label: `Achado · ${SEV_LABEL[i.severity]}${STATUS_LABEL[statusOf(i.id)]}`,
+        label: `Achado, ${SEV_LABEL[i.severity]}${STATUS_LABEL[statusOf(i.id)]}`,
         title: i.title,
         detail: `${i.entity.name} · ${i.summary}`,
         when: whenLabel(i.detectedAt),
@@ -75,7 +75,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       out.push({
         id: `rotina:${r.id}`,
         kind: "rotina",
-        label: "Leitura de rotina",
+        label: "Resultado de rotina",
         title: routines.find((x) => x.id === r.routineId)?.name ?? r.routineName ?? "Rotina excluída",
         detail: r.note,
         when: whenLabel(r.when),
@@ -108,7 +108,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
           kind: "conexao",
           label: "Integração",
           title: `${c.name}: ${c.status.toLowerCase()}`,
-          detail: "Sem dado novo até reconectar; as telas que dependem dela param no último recebido.",
+          detail: "Sem dado novo até reconectar.",
           when: "agora",
           sort: 2e8,
           // Abre o reconectar da própria fonte (PD-043), não a lista.

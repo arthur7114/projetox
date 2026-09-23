@@ -2,6 +2,7 @@
 // Norte: Spend R$ 42.000 · Conversions 840 · CPL R$ 50 · ROAS 4,3x (revenue R$ 180.600).
 // Clínica Aurora: Spend R$ 18.600 · Leads 465 · CPL R$ 40 · sem receita, então sem ROAS.
 
+import { parseDelta } from "@/lib/format"
 import { activeCompany, activeCompanyId, type CompanyId } from "@/mocks/companies"
 
 export type Platform = "Meta Ads" | "Google Ads"
@@ -235,7 +236,7 @@ export type DayPoint = {
 }
 
 function pct(delta: string): number {
-  return Number(delta.replace("%", "").replace(",", ".")) / 100
+  return parseDelta(delta) / 100
 }
 
 // Fatores do período anterior a partir dos deltas dos KPIs da empresa (Norte: Spend +8% · Conversions +11% · ROAS +6%).

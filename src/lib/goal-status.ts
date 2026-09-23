@@ -59,7 +59,7 @@ export function formatGoalDistance(value: number, target: number, unit: GoalUnit
   const d = value - target
   const sign = d > 0 ? "+" : d < 0 ? "−" : "="
   const abs = Math.abs(d)
-  if (d === 0) return unit === "brl" ? "= meta" : "= meta"
+  if (d === 0) return "na meta"
   if (unit === "brl") return `${sign}R$ ${Math.round(abs).toLocaleString("pt-BR")}`
   if (unit === "x") return `${sign}${abs.toFixed(1).replace(".", ",")}x`
   if (unit === "int") return `${sign}${Math.round(abs).toLocaleString("pt-BR")}`

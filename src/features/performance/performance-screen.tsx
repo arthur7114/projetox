@@ -14,7 +14,7 @@ import { ExplorerChart } from "@/features/performance/components/explorer-chart"
 import { ExplorerToolbar } from "@/features/performance/components/explorer-toolbar"
 import { MetricStrip } from "@/features/performance/components/metric-strip"
 import { DIMENSION_LABEL, PRESETS, PRESET_IDS, applyPreset, customize, type ExplorerState, type PresetId } from "@/features/performance/explorer-state"
-import { PLATFORMS, aggregate, campaigns, dailySeries, deltasFromSeries, metricMeta, period } from "@/mocks/performance"
+import { PLATFORMS, STATUSES, aggregate, campaigns, dailySeries, deltasFromSeries, metricMeta, period } from "@/mocks/performance"
 import { period as homePeriod } from "@/mocks/seed"
 
 // 02 Performance / Explorer (screen-contracts.md › 02 · PD-003 · PD-013 · PD-017).
@@ -36,6 +36,9 @@ export function PerformanceScreen() {
   const deltas = useMemo(() => deltasFromSeries(points), [points])
   const rows = useMemo(() => buildRows(filtered, state.dimension), [filtered, state.dimension])
   const isEmpty = filtered.length === 0
+  // Meta de Metas só vale para o recorte que ela mede: a conta inteira, ou uma plataforma inteira.
+  const completo = state.statuses.length === STATUSES.length && !state.attentionOnly
+  const goalScope = !completo ? "filtered" : state.platforms.length === PLATFORMS.length ? "account" : state.platforms.length === 1 ? state.platforms[0] : "filtered"
 
   const platformLabel = state.platforms.length === PLATFORMS.length ? "Todas" : state.platforms.join(" · ") || "Nenhuma"
   useAskScreenContext("Desempenho", [
@@ -67,12 +70,12 @@ export function PerformanceScreen() {
             <ExplorerSubNavPending>Campanhas</ExplorerSubNavPending>
           </ExplorerSubNav>
         </div>
-        <PeriodGap />
+        <PeriodGap comparison />
         <SourceGap sources={["meta", "google"]} />
         <ExplorerToolbar state={state} onPreset={onPreset} onChange={onChange} />
       </header>
 
-      <MetricStrip metrics={state.metrics} totals={totals} deltas={deltas} />
+      <MetricStrip metrics={state.metrics} totals={totals} deltas={deltas} scope={goalScope} />
 
       {isEmpty ? (
         <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-brand-slate bg-card/60 px-5 py-6">

@@ -81,7 +81,7 @@ export function InsightDetailScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
+      <header className="relative flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
           <Link to="/intelligence" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">Achados</Link>
           <ChevronRight aria-hidden className="size-3" />
@@ -102,10 +102,9 @@ export function InsightDetailScreen() {
             </p>
           </div>
         </div>
+        {/* Mesma confirmação de Metas · Relatórios · Rotinas · Integrações (DESIGN.md › Status Note). */}
+        <StatusNote message={mudou ? `${STATUS_LABEL[lastChange.to]}${lastChange.to === "decided" && followUp ? ` · acompanhar até ${followUp}` : ""}` : null} action={mudou ? { label: "Desfazer", onClick: undoLast } : null} />
       </header>
-
-      {/* Mesma confirmação de Metas · Relatórios · Rotinas · Integrações (DESIGN.md › Status Note). */}
-      <StatusNote inline message={mudou ? `${STATUS_LABEL[lastChange.to]}${lastChange.to === "decided" && followUp ? ` · acompanhar até ${followUp}` : ""}` : null} action={mudou ? { label: "Desfazer", onClick: undoLast } : null} />
 
       {anexado && status === "open" && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-2.5 text-sm shadow-sm ring-1 ring-foreground/5">

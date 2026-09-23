@@ -35,6 +35,8 @@ const ariaSort = (s: SortState) => (s === "asc" ? "ascending" : s === "desc" ? "
 
 /** Primeira coluna fixa: a tabela rola na horizontal sem perder o nome da linha. */
 const STICKY = "sticky left-0 z-10 bg-card"
+/** Rótulo da métrica na linha do celular: o cabeçalho ordenável perde a cara de botão. */
+const MOBILE_LABEL = "text-xs text-muted-foreground [&_button]:h-auto [&_button]:min-h-0 [&_button]:p-0 [&_button]:text-xs [&_button]:font-normal [&_button]:text-muted-foreground [&_svg]:hidden [&>div]:justify-start"
 const STICKY_FOOT = "sticky left-0 z-10 bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]"
 
 export function DataTable<T>({
@@ -67,22 +69,34 @@ export function DataTable<T>({
 
   return (
     <Card className="min-w-0 gap-0 py-0">
-      {/* Abaixo de `sm` a linha vira bloco: nome + estado em cima, métricas em 2 colunas embaixo.
-          A tabela com rolagem horizontal escondia justamente a coluna que motivou a visita
-          (critique 2026-09-22 · P1). */}
+      {/* Abaixo de `sm` cada linha ocupa duas linhas de texto: nome e estado em cima, métricas numa linha
+          corrida embaixo ("Investimento R$ 12.000 · Conversões 180 · CPL R$ 67"). A tabela com rolagem
+          horizontal escondia a coluna que motivou a visita (critique 2026-09-22 · P1), e o bloco de
+          ~210px por linha com rótulos ora à esquerda, ora à direita somava 1.700px para oito campanhas. */}
       <ul className="divide-y divide-border/70 sm:hidden" aria-label={label}>
         {table.getRowModel().rows.map((row) => {
           const cells = row.getVisibleCells()
           const first = cells.find((c) => c.column.id === firstColumnId)
           const rest = cells.filter((c) => c !== first)
+          const texto = rest.filter((c) => !numeric.has(c.column.id))
+          const numeros = rest.filter((c) => numeric.has(c.column.id))
           return (
-            <li key={row.id} data-depth={row.depth} className={cn("flex flex-col gap-2 px-4 py-3", row.depth > 0 && "bg-muted/30 pl-8")}>
-              {first && <div className="text-sm">{flexRender(first.column.columnDef.cell, first.getContext())}</div>}
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-                {rest.map((cell) => (
-                  <div key={cell.id} className={cn("flex min-w-0 flex-col gap-0.5", numeric.has(cell.column.id) && "items-end text-right")}>
-                    <dt className="text-[11px] text-muted-foreground [&_button]:h-auto [&_button]:p-0 [&_button]:text-[11px] [&_button]:font-normal [&_button]:text-muted-foreground">{headerOf(cell.column.id)}</dt>
-                    <dd className="text-sm tabular-nums">{flexRender(cell.column.columnDef.cell, cell.getContext())}</dd>
+            <li key={row.id} data-depth={row.depth} className={cn("flex flex-col gap-1.5 px-4 py-3", row.depth > 0 && "bg-muted/30 pl-8")}>
+              <div className="flex min-w-0 items-start justify-between gap-3">
+                {first && <div className="min-w-0 text-sm">{flexRender(first.column.columnDef.cell, first.getContext())}</div>}
+                {texto.length > 0 && (
+                  <div className="flex shrink-0 items-center gap-2 text-xs">
+                    {texto.map((cell) => (
+                      <span key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <dl className="flex flex-wrap gap-x-4 gap-y-1">
+                {numeros.map((cell) => (
+                  <div key={cell.id} className="flex min-w-0 items-baseline gap-1.5">
+                    <dt className={MOBILE_LABEL}>{headerOf(cell.column.id)}</dt>
+                    <dd className="text-sm tabular-nums [&_*]:text-left">{flexRender(cell.column.columnDef.cell, cell.getContext())}</dd>
                   </div>
                 ))}
               </dl>
@@ -90,15 +104,15 @@ export function DataTable<T>({
           )
         })}
         {footer && (
-          <li className="flex flex-col gap-2 bg-muted/50 px-4 py-3">
+          <li className="flex flex-col gap-1.5 bg-muted/50 px-4 py-3">
             <div className="text-xs text-muted-foreground">{footer[0]}</div>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+            <dl className="flex flex-wrap gap-x-4 gap-y-1">
               {footer.slice(1).map((cell, i) => {
                 const col = leafCols[i + 1]
                 if (!col || cell === null || cell === undefined || cell === "") return null
                 return (
-                  <div key={col.id} className="flex min-w-0 flex-col gap-0.5 items-end text-right">
-                    <dt className="text-[11px] text-muted-foreground [&_button]:h-auto [&_button]:p-0 [&_button]:text-[11px] [&_button]:font-normal [&_button]:text-muted-foreground">{headerOf(col.id)}</dt>
+                  <div key={col.id} className="flex min-w-0 items-baseline gap-1.5">
+                    <dt className={MOBILE_LABEL}>{headerOf(col.id)}</dt>
                     <dd className="text-sm font-medium tabular-nums">{cell}</dd>
                   </div>
                 )

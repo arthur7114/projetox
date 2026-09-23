@@ -1,4 +1,4 @@
-import { ArrowRight, CornerDownLeft } from "lucide-react"
+import { CornerDownLeft, Plus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router"
 
@@ -11,17 +11,36 @@ import { cn } from "@/lib/utils"
 import { useAskLive } from "@/app/use-ask-live"
 import { answerFor, statusStepsFor, suggestionsFor, type Answer, type Message } from "@/mocks/ask"
 
+/** De quem a tela fala, para o placeholder: a entidade ou a visão; senão, o nome da tela. O `\w` antigo não
+ * casava letra acentuada e o placeholder saía "Pergunte sobre Visão: E-commerce…" (revisão · 2026-09-23). */
+const assunto = (ctx: AskScreenContext) => ctx.details?.[0]?.match(/^(?:Visão|Campanha|Produto|Achado|Formação): (.+)$/u)?.[1] ?? ctx.scope
+
 let seq = 0
 const nextId = (p: string) => `${p}-${++seq}`
 const stamp = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
 
+/** Chips visíveis antes de "+N": empresa, tela, período e o primeiro detalhe. */
+const CHIPS_VISIVEIS = 4
+
 export function ContextChips({ ctx, company, period, compact = false }: { ctx: AskScreenContext; company: string; period: string; compact?: boolean }) {
+  // Uma linha por padrão: a lista inteira de uma tela como Desempenho chegava a 14 chips (~300px) antes da
+  // primeira sugestão. O resto abre em "+N" (revisão de slop · 2026-09-23).
+  const [todos, setTodos] = useState(false)
   const chips = [company, ctx.scope, period, ...(ctx.details ?? [])]
+  const escondidos = chips.length - CHIPS_VISIVEIS
+  const visiveis = todos || escondidos <= 0 ? chips : chips.slice(0, CHIPS_VISIVEIS)
   return (
     <ul className={cn("flex flex-wrap gap-1", compact && "gap-x-1 gap-y-1")} data-slot="ask-context" aria-label="Contexto da conversa">
-      {chips.map((c) => (
+      {visiveis.map((c) => (
         <li key={c} className="rounded-md border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground">{c}</li>
       ))}
+      {escondidos > 0 && (
+        <li>
+          <button type="button" onClick={() => setTodos((v) => !v)} aria-expanded={todos} className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            {todos ? "Mostrar menos" : `+${escondidos}`}
+          </button>
+        </li>
+      )}
     </ul>
   )
 }
@@ -55,7 +74,7 @@ export function AnswerBlocks({ a, onNavigate }: { a: Answer; onNavigate?: () => 
       {(a.actions?.length || a.openInExplorer) && (
         <div className="flex flex-wrap items-center gap-2">
           {a.actions?.map((ac) => <Button key={ac.label} variant="outline" size="xs" nativeButton={false} render={<Link to={ac.to} onClick={onNavigate} />}>{ac.label}</Button>)}
-          {a.openInExplorer && <Link to={a.openInExplorer} onClick={onNavigate} className="inline-flex items-center gap-1 text-xs font-medium hover:underline">abrir no Explorador<ArrowRight aria-hidden className="size-3" /></Link>}
+          {a.openInExplorer && <Link to={a.openInExplorer} onClick={onNavigate} className="rounded-sm text-xs font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">Abrir no Explorador</Link>}
         </div>
       )}
       <p className="text-[11px] text-muted-foreground">fontes: {a.sources}</p>
@@ -71,7 +90,7 @@ export function AskThread({ company, period, messages, onMessages, className, on
   const updateContext = () => {
     // Sem esta linha, as respostas antigas ficariam sob chips de outra tela — o passado mudaria de assunto.
     if (messages.length > 0 && pinned) {
-      onMessages([...messages, { id: nextId("s"), role: "system" as const, text: `Contexto atualizado: ${describe(pinned)} → ${describe(screen)}. As respostas acima seguem valendo para o contexto anterior.`, at: stamp() }])
+      onMessages([...messages, { id: nextId("s"), role: "system" as const, text: `Contexto trocado para ${describe(screen)}. As respostas acima são sobre ${describe(pinned)}.`, at: stamp() }])
     }
     repin()
   }
@@ -108,7 +127,15 @@ export function AskThread({ company, period, messages, onMessages, className, on
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", className)}>
       <div className="flex flex-col gap-2 border-b px-4 py-3">
-        <div className="flex items-center justify-between"><span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Contexto fixado</span>{messages.length > 0 && <button type="button" className="text-[11px] text-muted-foreground hover:text-foreground hover:underline" onClick={() => { onMessages([]); repin() }}>nova conversa</button>}</div>
+        <div className="flex min-h-6 items-center justify-between gap-2">
+          <span className="text-xs font-medium text-muted-foreground">Contexto</span>
+          {messages.length > 0 && (
+            <Button type="button" variant="ghost" size="xs" onClick={() => { onMessages([]); repin() }}>
+              <Plus data-icon="inline-start" />
+              Nova conversa
+            </Button>
+          )}
+        </div>
         <ContextChips ctx={ctx} company={company} period={period} />
         {stale && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/60 px-2.5 py-2 text-xs" data-slot="stale-banner">
@@ -121,8 +148,8 @@ export function AskThread({ company, period, messages, onMessages, className, on
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-3" role="log" aria-live="polite" aria-label="Conversa">
         {messages.length === 0 && (
           <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Sugestões</span>
-            {suggestionsFor(ctx).map((s) => <button key={s} type="button" onClick={() => ask(s)} className="rounded-md px-2 py-1 text-left text-sm hover:bg-muted">· {s}</button>)}
+            <span className="text-xs font-medium text-muted-foreground">Sugestões</span>
+            {suggestionsFor(ctx).map((s) => <button key={s} type="button" onClick={() => ask(s)} className="-mx-2 rounded-md px-2 py-1 text-left text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">{s}</button>)}
           </div>
         )}
         {messages.map((m) => (
@@ -143,7 +170,7 @@ export function AskThread({ company, period, messages, onMessages, className, on
         <div ref={bottom} />
       </div>
       <form className="flex items-center gap-2 border-t px-4 py-3" onSubmit={(e) => { e.preventDefault(); ask(draft) }}>
-        <Input id="ask-composer" ref={composer} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Pergunte sobre ${ctx.details?.[0]?.replace(/^\w+: /, "") ?? ctx.scope}…`} aria-label="Pergunte sobre os dados desta tela" disabled={!!status} />
+        <Input id="ask-composer" ref={composer} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={`Pergunte sobre ${assunto(ctx)}…`} aria-label="Pergunte sobre os dados desta tela" disabled={!!status} />
         <Button type="submit" size="icon-sm" variant="ghost" aria-label="Enviar" disabled={!draft.trim() || !!status}><CornerDownLeft /></Button>
       </form>
     </div>

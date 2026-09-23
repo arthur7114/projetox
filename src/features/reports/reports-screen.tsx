@@ -129,7 +129,7 @@ export function ReportsScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+      <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Relatórios</h1>
           <p className="text-sm text-muted-foreground">
@@ -140,11 +140,10 @@ export function ReportsScreen() {
           <FilePlus2 data-icon="inline-start" />
           Novo relatório
         </Button>
+        <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novoRef} />
       </header>
 
       <PeriodGap />
-
-      <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novoRef} />
 
       <Panel title={`Agendados · ${reports.length}`} titleId="agendados" meta="a agenda pausada não gera nem envia">
         <ul className="divide-y divide-border/70">

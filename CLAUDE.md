@@ -128,6 +128,8 @@ Product decisions → Screen contracts → shadcn/Rhea → Impeccable refinement
 ```
 Impeccable refina; não pode contradizer contratos de tela nem decisões de produto.
 
+Voz e composição sem "AI slop" (PD-046 · `DESIGN.md` › Voz): sem travessão em frase, cadeia "·" ≤ 2, sem metacomentário de protótipo ("no protótipo", "entra com o backend"), sem eyebrow acima de título, tracejado só para lacuna de dado, pílula só na exceção, uma atribuição de IA por bloco. Vale para tela e para seed.
+
 Marca (PD-045 · `docs/product/brand.md`): **The Growth** · símbolo das três barras · navy `#023759` · logotipo vetorial em `src/components/shell/brand-mark.tsx` (nunca recriar com fonte parecida nem raster). Herdados até o manual da marca real: cobalto como sinal · aqua · cloud · slate · Sora/Inter. Só via tokens em `src/styles/globals.css`; nunca hex solto em componente.
 Não decidido (usar default Rhea): dark mode · DataGrid · animação · backend · auth · state global · API layer. Decidido: o protótipo guarda a sessão no navegador (PD-036 · `src/lib/persist.ts`), separada por empresa (PD-042); duas empresas no seed — Norte e Clínica Aurora, sem loja (PD-040 · `src/mocks/companies.ts`). Dado novo de mock é sempre por empresa, e o que depende de loja ou receita consulta `activeCompany.hasStore`. Menu = o print do usuário (PD-044 · `src/components/shell/nav.ts`): não mudar item, submenu, ordem ou nome sem decisão. Conectar fonte = diálogo de 3 passos com escolha de conta (PD-043 · `features/integrations/components/connect-dialog.tsx`); conta sem histórico fica em primeira sincronização, nunca finge dado.
 

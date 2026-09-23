@@ -365,6 +365,7 @@ HIPÓTESE        o aumento de CPM pode estar contribuindo   possível explicaç�
 RECOMENDAÇÃO    …                                          ação apoiada em evidência
 ```
 Proibido padrão "causa provável: X". Em espaços compactos (rails, Home) usar prefixos `dado:` · `hipótese:`.
+> 2026-09-23 (PD-046) — o prefixo compacto passa a valer de fato: `EvidenceLine compact` vira "dado: …" em linha no Início, nos painéis laterais e no Perguntar à IA. A grade com rótulos em caixa alta fica só no bloco de largura cheia (detalhe do achado, resultado do agente); o DESIGN.md dizia "em toda a aplicação" e contrariava esta decisão.
 
 Why:
 Tese, princípio 3 e PD-008: hipótese apresentada como fato destrói confiança e induz ação errada.
@@ -629,6 +630,31 @@ prospecting   → prospecção                 pacing       → ritmo
 Revisão 2026-09-23 (PD-045, marca real): a marca do produto é **The Growth**, no lugar de Growth Co., na exceção abaixo e em todo texto; sem artigo na frase ("The Growth pede à Meta…").
 Revisão 2026-09-23 (PD-044, menu do print): **Aprender → Formações** (item próprio), **Agentes → Marketing OS**, **Rotinas → Programação** (a área; cada item segue "rotina"), e entram **Dashboards · CRM · Processos · Ferramentas · Serviços · Administração**. **"Dashboards" e "Marketing OS" ficam em inglês por decisão do usuário** (são os nomes do print) — as únicas exceções de navegação; o resto do glossário vale.
 
+Revisão 2026-09-23 (PD-046, limpeza de slop) — um termo por coisa, em tela e seed:
+```
+achado                    não "item", "insight", "item de Inteligência"; severidade info = "para saber"
+Precisa de ação           não "precisa de atenção"
+verificar em {data}       não "acompanhar até"
+agente                    não "capacidade" (Marketing OS lista "Agentes")
+resultado · execução      o que a rotina entrega · o evento (não "leitura")
+Sincronizando             status; na frase "sincronizando" / "Importando o histórico de {conta}"
+                          (não "primeira sincronização em andamento")
+status de meta            os rótulos de `goalStatusLabel` (no alvo · no ritmo · acima do teto…), nunca "em risco"/"fora"
+                          — o resumo do seletor de empresa segue "metas fora" (PD-041)
+Meta Ads                  a plataforma, sempre; "a Meta" só a empresa (autorização do conectar)
+taxa de conversão         não "CVR"          custo por clique   não "CPC"
+indicadores               não "KPIs" no texto corrido          chamada para ação   não "CTA"
+loja própria              não "D2C"          pagamento / finalização de compra   não "checkout"
+sincronização             não "sync"         aumentar a verba    não "escalar"
+primeira tela             não "dobra"        de desconto         não "off"
+anúncio                   não "ad"           Explorador · visão  não "Explorer" · "preset"
+vs anterior / Variação    não "Δ" em rótulo visível
+integrações               não "conexões" no texto
+sinal de menos            "−" (U+2212) nos Δ e no texto
+conta                     id entre parênteses: "Norte Meta (1123)"
+```
+As siglas que ficam são as da exceção abaixo (ROAS · CPL · CPM · CTR · UTM · SKU).
+
 Revisão 2026-09-21 (decisão do usuário): o módulo **Commerce chama-se "E-commerce"**, não "Loja".
 "Loja" fica só como nome de entidade (Loja Acme · Loja Nuvemshop) e como canal ("Loja online",
 ao lado de Marketplace e Social).
@@ -838,6 +864,8 @@ Componente `PeriodGap`, irmão do `SourceGap` (PD-030): tracejado, `role="status
 
 Alcance completo 2026-09-22 (critique 2ª rodada): a primeira versão só chegou ao Início, e as duas telas que de fato comparam seguiam comparando. Agora a comparação passa por `useComparison()` e vale na faixa de KPIs, na série anterior e legenda dos dois gráficos, na linha do tooltip, na coluna Δ do E-commerce, no rodapé de fonte e na descrição acessível do gráfico. O `PeriodGap` monta também em Metas, Relatórios, Rotinas e Achados.
 
+> 2026-09-23 (cruzamento com o PRD) — **"vs mesmo período do ano anterior" não tem dado**: trocava só o rótulo e mantinha o Δ do período anterior, um número que não existe. Agora esconde o Δ e a série anterior como "sem comparação" (`useComparison().semDado`), e a `PeriodGap comparison` diz "Sem dado do mesmo período de 2025. Os números abaixo aparecem sem variação." com "Comparar com o período anterior". Monta onde há variação: Início, Desempenho, E-commerce, detalhe da campanha e do produto. A faixa de período perde o "neste protótipo" (PD-046).
+
 Why:
 Critique geral 2026-09-22: Período e Comparação não mudavam número nenhum — um controle falso mente mais do que um controle ausente. O seed responde por um período só; dizer isso é honesto e mantém visível a mecânica que a plataforma terá.
 
@@ -890,6 +918,8 @@ Impacts:
 screen-contracts.md (09/10, 09.1, 09.2, inventário) · information-architecture.md (árvore, rotas) · journeys.md (J6) · v1-scope.md (Learn › Formações) · router.tsx · features/learn/* · mocks/learn.ts · app/learn.tsx · DESIGN.md (Course Card · Lesson Player) · PRODUCT.md (no change)
 
 Revisão 2026-09-22 (decisão do usuário, A · B): **trilhas não voltam** — o agrupamento é só por categoria (A). **O player toca um vídeo de verdade** (B) no lugar do relógio simulado: um vídeo de exemplo da marca (18 min, slides, sem áudio, `public/media/aula-exemplo.webm|mp4`, ~0,7–0,9 MB) serve a todas as aulas do mock e cada aula termina na própria duração, para o relógio bater com a lista. Vídeo por aula entra com o conteúdo real. Impacto: screen-contracts.md (09.2) · DESIGN.md (Lesson Player) · lesson-player.tsx · mocks/learn.ts (`SAMPLE_VIDEO`).
+
+> 2026-09-23 (PD-046 · PRD) — cartão sem capa falsa (o bloco Cloud com rótulo e ícone saía em 11 cartões) e barra de progresso só em formação começada; o "progresso por categoria" passa para as abas de categoria em vez de um cartão que repetia abas e subtítulo; sem rótulo em caixa alta acima de título (destaque, formação, player, certificado). **Professor único: William Brito** (PRD vigente § 5.2 · § 12 — "as capacitações serão conduzidas exclusivamente por William Brito"): o seed tinha cinco instrutores, um deles homônimo da dona da Clínica Aurora. O certificado sai no nome da pessoa logada (Aprender é da pessoa, PD-042), não do primeiro usuário da empresa ativa.
 
 ---
 
@@ -1017,6 +1047,8 @@ IA · Relatórios   leem lead e CPL; pergunta de ROAS diz que não há receita e
 ```
 Seed da clínica (Set 01–19): 465 leads por R$ 18.600 (CPL R$ 40, +14%), no ritmo da meta de 720; duas altas com o mesmo sintoma e causas opostas — Alinhadores (CTR −28%: antes do clique, criativo) e Implante (envio do formulário −27%: depois do clique, página) —; a Pesquisa do Google como o lead mais barato; o WhatsApp sem evento no GA4 (Q3). Sem ROAS, B2 e as regras de e-commerce não abrem item: a clínica não tem oportunidade aberta. A PMax nova fica abaixo do volume mínimo das regras.
 
+> 2026-09-23 (PD-046) — o que não existe na clínica sai também onde ainda aparecia: "Oportunidades · 0" com parágrafo explicando as regras (Início), as regras de e-commerce ligadas (Metas), Shopify e Nuvemshop como duas fontes "Desconectada" na contagem (Integrações: uma linha "Loja: nenhuma conectada" com "Conectar loja") e o cartão do dashboard E-commerce (vai para a linha "Também"). O Perguntar à IA não recomenda "reconectar" uma loja que a clínica nunca teve. As sugestões de anúncio dos agentes para a clínica deixam de anunciar serviço gratuito, preço, parcelamento e "antes e depois" (restritos pelo Código de Ética Odontológica).
+
 Why:
 Q28 A (decisão do usuário, 2026-09-22). Com uma empresa só, o job da agência (T12) não era demonstrável (usability-review U17). Uma clínica sem loja prova que a troca muda até o que existe na tela, não só os números.
 
@@ -1095,6 +1127,7 @@ Decision:
 - Uma conta por fonte em cada empresa (Q32 A). Numa fonte Ativa ou em primeira sincronização, **Trocar conta** abre o mesmo diálogo no passo ②; Desconectar segue com confirmação.
 - Primeira sincronização (Q33 A): a fonte conta como conectada, mas o que depende dela diz "primeira sincronização em andamento" em vez de número novo — cartão e hero do Início, faixa das telas (o número abaixo é da conta anterior), Metas (a meta segue sem dado), E-commerce sem loja, Dashboards, Perguntar à IA. No protótipo ela não termina: nunca finge que o histórico chegou. Voltar à conta do seed traz o dado.
 - Chamada "Conectar X" de uma lacuna (PD-030) abre o conectar daquela fonte (`?conectar=`); "Conectar loja" abre Integrações em E-commerce (`?categoria=ecommerce`); a notificação de erro de integração abre o reconectar da fonte. Várias fontes fora do ar levam à lista.
+> 2026-09-23 (PD-046) — o diálogo perde as duas notas "No protótipo…" (autorização simulada, conta sem histórico) e fica com uma garantia só; "primeira sincronização em andamento" vira **"sincronizando"** / "Importando o histórico de {conta}" em todas as telas; o rótulo da conta leva o id entre parênteses ("Norte Meta (1123)"). O comportamento não muda.
 
 Why:
 U18 (usability-review): "Conectar" só trocava o status, sem autorização nem escolha de conta, e uma loja nova aparecia pronta — o protótipo fingia dado. Respostas do usuário em 2026-09-23: Q31 A · Q32 A · Q33 A.
@@ -1176,6 +1209,46 @@ PRD: resolve C7.
 
 ---
 
+## PD-046 — Voz e composição da interface sem "AI slop"
+
+Status: Accepted
+Date: 2026-09-23
+
+Decision:
+```
+TEXTO
+travessão                  nunca em frase; ponto, vírgula, dois-pontos ou parênteses ("—" só como valor vazio)
+cadeia "·"                 no máximo 2 segmentos; lista em prosa com vírgula e "e"; id de conta entre parênteses
+"dados até"                uma vez por tela, no subtítulo
+metacomentário             sem "no protótipo", "entra com o backend", "(PD-020)", código de regra na frase: o que
+                           não existe some ou fica "Em breve" (PD-044); o único aviso de dado de exemplo mora em
+                           Configurações › Dados de exemplo (PD-036)
+redundância                contagem uma vez; zero não aparece; vazio não repete o título
+frase que se justifica     sai; fica uma garantia só, onde ela decide ("Nada é publicado, pausado ou alterado")
+IA                         uma atribuição por bloco
+hipótese (PD-016)          "pode afastar", nunca causa afirmada; o fato vai no DADO
+glossário                  PD-023 (revisão 2026-09-23)
+
+COMPOSIÇÃO
+eyebrow acima de título    nunca; a categoria vai para a linha de meta
+subtítulo                  fato curto, nunca explicação da tela (PD-024)
+tracejado                  só lacuna de dado (Source Gap · Period Gap · cartão de fonte fora do ar)
+pílula                     só a exceção (Pausada · Esgotado · Desconectada…); "Ativa" é texto quieto
+ícone                      com função; sem o mesmo ícone em cada item, sem ícone em quadrado como estrutura
+onde estou                 breadcrumb com chevron fora do menu ("Dashboards › Desempenho" · "Início › Achados")
+evidência compacta         prefixo em linha ("dado: …") no Início, painéis laterais e Perguntar à IA (PD-016)
+confirmação                nota flutuante sob o cabeçalho, sem espaço reservado
+glifo e vidro              ícone Lucide no lugar de ▸ ▾ + e "·" como marcador; diálogo sem desfoque no fundo
+```
+
+Why:
+Decisão do usuário (2026-09-23): "faz um caça às bruxas com os AI slops, que tá lotado na UI toda". Três auditorias — texto das telas, texto dos seeds e composição no navegador (Norte e Clínica Aurora, 1440 e 390px) — encontraram cerca de 115 problemas de microcópia nas telas e 250 nos seeds, e composição de template no Início, Dashboards e Formações: h1 + subtítulo em cadeia "·" em 15 de 18 telas (43 "·" só em Relatórios), eyebrow em caixa alta em Formações, sino e certificado, 15 caixas tracejadas, pílula em toda linha, 11 rótulos em caixa alta num cartão do Início, "No protótipo…" e "entra com o backend" em 20 pontos. A regra vale para toda tela nova. O que é decisão anterior do usuário e foi apontado como slop (anel de meta e ícone do destaque do Início, versão "H") não mudou: virou Q34.
+
+Impacts:
+DESIGN.md (Voz · Don't · Evidence · Status Note · Área em breve · Cartão de dashboard · Course Card · Status Badge · tabelas no celular) · PRODUCT.md (Voz) · PD-023 (glossário) · PD-016 · PD-033 · PD-035 · PD-040 · PD-043 (notas) · screen-contracts.md (Decision logs de 2026-09-23 em todas as telas) · CLAUDE.md (UI) · `src/features/*` · `src/components/domain/*` · `src/components/shell/*` · `src/lib/*` · `src/mocks/*` · open-questions.md (Q34–Q35)
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
@@ -1212,4 +1285,13 @@ PRD Demand Intelligence (`docs/source/PRD-demand-intelligence.pdf` · texto extr
 |---|---|---|---|
 | C19 | Menu consolidado: Início · Inteligência (Dashboards · Relatórios · Programação · Metas) · E-commerce · CRM · Marketing OS · Formações · Processos (Ferramentas · Playbooks) · Serviços · Administração (Integrações · Configurações) | PD-026 · PD-028: Achados e Desempenho no menu, Aprender com abas, CRM e Serviços fora | **PD-044** (decisão do usuário: "menu e submenu como no print") |
 | C20 | "Programação" no menu; o capítulo 2.4 chama a área de "Rotinas" | PD-027 Rotinas | PD-044: a área se chama Programação; cada item segue "rotina" |
-| C21 | "Recursos ainda não lançados deverão ser identificados como 'Em breve'" | áreas sem tela ficavam fora da nav (PD-028) | PD-044: CRM · Ferramentas · Serviços · dashboards personalizados marcados "em breve" |
+| C21 | "Recursos ainda não lançados deverão ser identificados como 'Em breve'" | áreas sem tela ficavam fora da nav (PD-028) | PD-044: CRM · Ferramentas · Serviços · dashboards personalizados marcados "em breve"; as abas "Campanhas" (Desempenho) e "Produtos" (E-commerce) passam a mostrar "em breve" à vista (2026-09-23). O que falta marcar: Q45 |
+
+Cruzamento de 2026-09-23 (PRD vigente × plataforma inteira): o que o PRD pede e uma decisão anterior não cobre. As lacunas sem decisão nenhuma viraram Q36–Q45.
+
+| # | PRD Demand Intelligence diz | Decisão atual | Seguir |
+|---|---|---|---|
+| C22 | Integrações com e-commerce "previstas" (planos Crescimento e Performance, fora do Estruturação), depois das de marketing | PD-006: Growth + Commerce na V1; Shopify e Nuvemshop no protótipo | PD-006: o E-commerce segue no protótipo; o plano que o libera espera planos modelados (C15) |
+| C23 | Playbook = processo: objetivo e contexto, etapas, checklist, materiais · ferramentas · capacitações · agentes relacionados, marcação de progresso (§14) | PD-028 / PD-044: Playbooks = a antiga Biblioteca, modelos para baixar com formação relacionada e "Aplicar com agente" | PD-044 até Q37 |
+| C24 | Análise preditiva (§11 · §23) nos planos Crescimento e Performance: projeção por meta, intervalo, realizado × projetado × meta, acesso pelos dashboards e pelo Copiloto | sem superfície própria; só o gasto projetado do B1 e o efeito estimado da prévia (PD-034). `detection-rules.md` atribuía "previsão" ao "PRD V2 / PD-008" | fora do protótipo até Q42 (atribuição corrigida em `detection-rules.md`) |
+| C25 | Cadastro e autenticação (§8) na V1: cadastro, login, senha, logout, termos | PD-021 e CLAUDE.md: auth fora do protótipo; `v1-scope.md` marcava IN sem essa ressalva | IN no produto, fora do protótipo (`v1-scope.md` anotado) |

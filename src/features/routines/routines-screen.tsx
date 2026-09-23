@@ -137,7 +137,7 @@ export function RoutinesScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+      <header className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="flex flex-col gap-1">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Programação</h1>
           <p className="text-sm text-muted-foreground">
@@ -148,22 +148,21 @@ export function RoutinesScreen() {
           <Plus data-icon="inline-start" />
           Nova rotina
         </Button>
+        <StatusNote
+          message={lastChange}
+          action={
+            undo
+              ? { label: "Desfazer", onClick: undo }
+              : highlight && runs.find((x) => x.id === highlight)
+                ? { label: "Abrir leitura", icon: <FileText data-icon="inline-start" />, onClick: () => setAberta(runs.find((x) => x.id === highlight) ?? null) }
+                : null
+          }
+          // Só o Desfazer devolve o foco ao "Nova rotina": "Abrir leitura" abre um diálogo, que leva o foco.
+          focusAfterAction={undo ? novaRef : undefined}
+        />
       </header>
 
       <PeriodGap />
-
-      <StatusNote
-        message={lastChange}
-        action={
-          undo
-            ? { label: "Desfazer", onClick: undo }
-            : highlight && runs.find((x) => x.id === highlight)
-              ? { label: "Abrir leitura", icon: <FileText data-icon="inline-start" />, onClick: () => setAberta(runs.find((x) => x.id === highlight) ?? null) }
-              : null
-        }
-        // Só o Desfazer devolve o foco ao "Nova rotina": "Abrir leitura" abre um diálogo, que leva o foco.
-        focusAfterAction={undo ? novaRef : undefined}
-      />
 
       <Card>
         <CardContent>

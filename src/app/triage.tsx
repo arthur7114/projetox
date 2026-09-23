@@ -62,7 +62,7 @@ export function TriageProvider({ children }: { children: ReactNode }) {
     (item: IntelligenceItem, text: string) => {
       const d: Decision = { text, criterion: verificationOf(item), followUp: FOLLOW_UP }
       setDecisions((m) => ({ ...m, [item.id]: d }))
-      setRecords((m) => ({ ...m, [item.id]: [{ at: "hoje", text: `Decisão registrada: ${text} · verificar em ${d.followUp}: ${d.criterion}` }, ...(m[item.id] ?? [])] }))
+      setRecords((m) => ({ ...m, [item.id]: [{ at: "hoje", text: `Decisão registrada: ${text}. Verificar em ${d.followUp}: ${d.criterion}.` }, ...(m[item.id] ?? [])] }))
       setStatus(item, "decided")
     },
     [setStatus, setDecisions, setRecords]

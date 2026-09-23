@@ -41,14 +41,13 @@ export function LearnScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
+      <header className="relative flex flex-col gap-1">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Formações</h1>
         <p className="text-sm text-muted-foreground">
           {done}/{total} aulas concluídas · {certs} {certs === 1 ? "certificado" : "certificados"}
         </p>
+        <StatusNote message={lastChange} />
       </header>
-
-      <StatusNote inline message={lastChange} />
 
       <Catalog />
     </div>

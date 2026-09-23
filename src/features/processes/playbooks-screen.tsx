@@ -26,14 +26,13 @@ export function PlaybooksScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
+      <header className="relative flex flex-col gap-1">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Playbooks</h1>
         <p className="text-sm text-muted-foreground">
           Processos · {assets.length} playbooks · {baixados} {baixados === 1 ? "baixado" : "baixados"} por você
         </p>
+        <StatusNote message={lastChange} />
       </header>
-
-      <StatusNote inline message={lastChange} />
 
       <Panel title="Modelos, planilhas e checklists" titleId="playbooks">
         <ul className="divide-y divide-border/70">

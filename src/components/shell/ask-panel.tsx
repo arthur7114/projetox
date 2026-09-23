@@ -1,4 +1,4 @@
-import { Maximize2, Minimize2, Sparkles, X } from "lucide-react"
+import { Maximize2, Minimize2, Plus, Sparkles, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
 import { useAskContext } from "@/components/shell/ask-context"
@@ -98,8 +98,11 @@ export function AskPanel({ company, period }: { company: string; period: string 
           </div>
           <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)]">
             <aside className="hidden flex-col gap-1 border-r p-3 sm:flex" aria-label="Conversas">
-              <span className="px-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Conversas · {company}</span>
-              <button type="button" onClick={() => updateMessages([])} className={cn("rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted", activeThread === null && "bg-muted font-medium")}>+ nova</button>
+              <span className="px-2 pb-1 text-xs font-medium text-muted-foreground">Conversas</span>
+              <button type="button" onClick={() => updateMessages([])} className={cn("flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted", activeThread === null && "bg-muted font-medium")}>
+                <Plus aria-hidden className="size-3.5" />
+                Nova conversa
+              </button>
               {threads.map((t) => (
                 <button key={t.id} type="button" onClick={() => loadThread(t.id)} className={cn("flex flex-col rounded-md px-2 py-1.5 text-left hover:bg-muted", activeThread === t.id && "bg-muted")}>
                   <span className="truncate text-sm font-medium">{t.title}</span>
@@ -117,7 +120,7 @@ export function AskPanel({ company, period }: { company: string; period: string 
   return (
     <aside
       ref={panelRef}
-      className="fixed inset-y-0 right-0 z-30 flex w-full max-w-[360px] flex-col border-l bg-popover text-popover-foreground shadow-xl"
+      className="fixed inset-y-0 right-0 z-30 flex w-full flex-col border-l bg-popover text-popover-foreground shadow-xl sm:max-w-[360px]"
       role="complementary"
       aria-label="Perguntar à IA"
       data-slot="ask-panel"

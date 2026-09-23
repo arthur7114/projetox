@@ -523,6 +523,7 @@ Decision log
 - 2026-09-22 — Análise de usabilidade (U1 · U2 · U3). **A resposta é da entidade em contexto**: a tela declara `entity` (campanha · produto · achado) e `answerFor` monta dado, interpretação, hipótese, recomendação, tabela e ações a partir do seed dela e do estado vivo (fila de triagem · metas · integrações). Antes eram roteiros fixos: Bolsa Tote Couro recebia o funil do Vestido Midi Linho; "por que o CPL subiu?" na Busca | Marca e Genérico (CPL −7%) respondia com o Lookalike 1% da Meta; todo achado recebia a regra G2. **Premissa falsa é corrigida** numa nota acima da evidência ("O CPL da Busca | Marca e Genérico não subiu: caiu 7%"); período fora do seed também vira nota (PD-033). **Sugestões pela entidade** ("qual grupo de anúncios está pior?" no Google, "comparar com <campanha de melhor CPL>"). Visões sem entidade respeitam o filtro de plataforma/categoria do Explorador. **Conversas novas entram na lista** do expandido (a primeira pergunta cria a conversa). Ações com contexto (agente com entidade e achado; "Ver integrações" em vez de Configurações); fonte = plataforma · conta · janela (saiu "detection-rules.md"); status operacional nomeia a fonte consultada.
 - 2026-09-22 — **Conversas guardadas no navegador (PD-036)**: a lista do expandido sobrevive a recarregar a página. Perguntas de orçamento ("vou estourar o orçamento do mês?") respondem com o achado B1 (PD-038); a leitura geral lista as metas fora a partir de Metas, não uma frase fixa sobre o CPL.
 - 2026-09-22 — **Respostas da empresa ativa (PD-040 · PD-042)**: conversas salvas são por empresa; na empresa sem loja a leitura geral usa Leads · CPL · Taxa de conversão · Orçamento, pergunta de ROAS diz que não há receita e responde pelo CPL, E-commerce diz que não há loja, e "onde a página perde lead?" (sugestão quando a campanha tem funil de página) separa antes e depois do clique. O "não sei" lista as fontes da empresa.
+- 2026-09-23 — Limpeza de slop (PD-046): **evidência em prefixo** ("dado: …" · "interpretação: …", PD-016) em vez da grade de 6,5rem com rótulos em caixa alta, que espremia o texto no painel de 360px; **chips em uma linha** (empresa · tela · período · primeiro detalhe) e o resto em "+N" (Desempenho chegava a 14 chips, ~300px, antes da primeira sugestão); rótulos "Contexto" e "Sugestões" em caixa de frase; sugestões sem o "·" como marcador; **"Nova conversa"** com ícone nos três lugares (era "nova conversa", "Nova conversa" e "+ nova"); "Abrir no Explorador" sem seta; turno de sistema "Contexto trocado para B. As respostas acima são sobre A."; **placeholder** pela entidade ou visão ("Pergunte sobre E-commerce…") — o `\w` não casava letra acentuada e saía "Pergunte sobre Visão: E-commerce…"; abaixo de `sm` o painel ocupa a largura toda (deixava 30px da página à vista a 390px). Respostas do seed reescritas no mesmo padrão (sem travessão, sem cadeia longa, limites com unidade, sem "reconectar" loja que a empresa nunca teve).
 
 ---
 
@@ -872,7 +873,7 @@ Não é rota: popover do header, como o Perguntar à IA não é rota.
 Purpose: receber o que é entregue "no aplicativo" sem a pessoa procurar, e levar ao item.
 Entry: 🔔 no header de toda tela (contagem de não lidas).
 Context: empresa · preferências de Configurações › Notificações · entrega de cada rotina.
-User sees: cabeçalho (Notificações · N não lidas · Marcar todas como lidas) · lista do mais recente ao mais antigo: tipo (Achado · alta / Leitura de rotina / Relatório pronto / Integração) · data ("hoje, 07:30") · título · detalhe em 2 linhas · ponto de não lida · rodapé com o caminho das preferências.
+User sees: cabeçalho (Notificações · N não lidas · Marcar todas como lidas) · lista do mais recente ao mais antigo: ícone do tipo (achado · resultado de rotina · relatório pronto · integração; alta severidade em vermelho) · título com a data à direita ("hoje, 07:30") · detalhe em 2 linhas · ponto de não lida · rodapé "Ajustar notificações".
 Primary actions: abrir item (marca como lida) → achado · leitura (`/routines?leitura=`) · execução (`/reports?execucao=`) · Integrações.
 Secondary actions: marcar todas como lidas · ir às preferências.
 Output: item aberto · contagem zerada.
@@ -882,15 +883,13 @@ States: nada por ler ("Tudo lido") · vazio (preferências desligadas) · fonte 
 ```
                                            [🔔 3] [Perguntar à IA]
                           ┌ Notificações · 3 não lidas   ✓ Marcar todas ┐
-                          │ LEITURA DE ROTINA              hoje, 07:30 │
-                          │ Leitura das campanhas pela manhã         ● │
-                          │ CPL da Prospecção +21%; ROAS 4,3x          │
-                          │ ACHADO · ALTA                       17 Set │
-                          │ Investimento projetado 47% acima…        ● │
-                          │ RELATÓRIO PRONTO                    18 Set │
-                          │ E-commerce · produtos                      │
+                          │ ◷ Campanhas da manhã ●         hoje, 07:30 │
+                          │   CPL da Prospecção +21%; ROAS 4,3x        │
+                          │ ✦ Investimento projetado 47%… ●     17 Set │
+                          │   Conta Norte · R$ 66.300 no mês           │
+                          │ ▤ E-commerce · produtos             18 Set │
                           ├────────────────────────────────────────────┤
-                          │ O que chega aqui: Configurações › Notif.   │
+                          │ Ajustar notificações                       │
                           └────────────────────────────────────────────┘
 ```
 
@@ -898,6 +897,7 @@ Decision log
 - 2026-09-22 — Implementado (PD-037, Q26 A). Leitura do estado que já existe (fila de triagem pelas preferências "no aplicativo", execuções de rotina com entrega no aplicativo, execuções de relatório "No aplicativo", integrações com erro ou autorização expirada), máx. 20, mais recente primeiro. Do seed chegam como não lidas só o B1, e as duas leituras da manhã (21 e 20 Set); o que a sessão gera chega não lido. "Lida" persiste no navegador (PD-036). Contagem em pílula Cobalt ("azul como sinal"); o sino nunca sai do header, nem a 390px.
 - 2026-09-22 — **O sino é da empresa (PD-042)**: notificações e "lidas" são da empresa ativa; o que chega por ler no seed também (na clínica, o CPL da página de implante e as leituras de "Leads da manhã").
 - 2026-09-23 — Erro de integração abre o reconectar da própria fonte (`/integrations?conectar=<fonte>` · PD-043), não a lista.
+- 2026-09-23 — Limpeza de slop (PD-046): sai o rótulo em caixa alta acima de cada título ("LEITURA DE ROTINA", "ACHADO · ALTA · DECIDIDO"), que repetia o ícone e o título; o tipo fica no ícone e no nome acessível ("Achado, alta, decidido: …") e a data sobe para a linha do título. "Leitura de rotina" → "Resultado de rotina". Rodapé "O que chega aqui: Configurações › Notificações e a entrega de cada rotina" → link "Ajustar notificações". Vazio: "Nenhuma notificação. Achados, rotinas e relatórios entregues no aplicativo aparecem aqui." Erro de integração: "Sem dado novo até reconectar."
 ---
 
 ## SCREEN 16 Dashboards · PRD Demand Intelligence › 2.1 · PD-003 · PD-044
@@ -938,25 +938,29 @@ Decision log
 
 Purpose: itens do menu do print cuja área ainda não existe; dizer o que vem (pelo PRD) e levar ao que resolve hoje, sem fingir dado nem função.
 Entry: menu (CRM · Processos › Ferramentas · Serviços, marcados "em breve") · Dashboards › Vendas ("Ver CRM").
-Context: empresa. Ask AI abre com "<área> · área em breve".
-User sees: 1 título + selo "Em breve" + uma frase do que a área faz · 2 bloco tracejado: O QUE VEM (lista curta do PRD) · HOJE, USE (1–2 botões para telas que existem).
+Context: empresa. Ask AI abre com "<área> · Em breve".
+User sees: 1 título + uma frase que abre com "Em breve." e diz o que a área faz · 2 **Planejado** (lista curta do PRD) · 3 **Enquanto isso** (1–2 botões para telas que existem). Direto no canvas, sem moldura (PD-046).
 Primary actions: ir ao caminho útil de hoje.
 Output: navegação.
 Next: CRM → Desempenho (leads por campanha) · Formações (Gestão de CRM) · Ferramentas → Playbooks · Marketing OS · Serviços → Formações · Playbooks.
 States: um só (em breve). Sem atalho `g` e fora da paleta.
 
 ```
-┌ CRM  [Em breve] ────────────────────────────────────────────┐
-│ O funil comercial lido do seu CRM … não substitui o CRM.    │
-│ ┆ O QUE VEM                                               ┆ │
-│ ┆ • Integração com RD Station CRM, HubSpot e Pipedrive     ┆ │
-│ ┆ • Leads, oportunidades e vendas por campanha e canal     ┆ │
-│ ┆ HOJE, USE  [Ver leads por campanha] [Formações de CRM]   ┆ │
-└─────────────────────────────────────────────────────────────┘
+CRM
+Em breve. Leads, oportunidades e vendas do seu CRM, por campanha e canal.
+
+Planejado
+• Integração com RD Station CRM, HubSpot e Pipedrive
+• Leads, oportunidades e vendas por campanha e canal
+• Dashboard de Vendas e metas de vendas com dado do CRM
+
+Enquanto isso
+[Ver leads por campanha] [Formações de Gestão de CRM]
 ```
 
 Decision log
 - 2026-09-23 — Criada com o menu do print (PD-044 · PRD: "recursos ainda não lançados deverão ser identificados como Em breve"). Um componente de domínio (`SoonArea`) para as três; textos do PRD: CRM lê o CRM e não o substitui; Ferramentas = catálogo de ferramentas práticas (campos → resultado); Serviços = agência (execução e implantação) e consultoria (acompanhamento estratégico) do grupo The Growth (PD-045; antes "da Growth Co.") Cada área ganha contrato próprio antes de ser construída.
+- 2026-09-23 — Limpeza de slop (PD-046): sai o selo "Em breve" ao lado do título (a frase abre com "Em breve.") e sai a caixa tracejada com rótulos em caixa alta (O QUE VEM · HOJE, USE → títulos de seção **Planejado** · **Enquanto isso**, no canvas); tracejado fica só para lacuna de dado. Frases sem justificativa: CRM "Leads, oportunidades e vendas do seu CRM, por campanha e canal." (sai "não o substitui"), Ferramentas com os exemplos do PRD § 13 (calculadoras, diagnósticos, matrizes, modelos de planejamento), Serviços "Agência e consultoria do grupo The Growth…".
 ---
 
 ## Inventário de telas

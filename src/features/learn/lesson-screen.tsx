@@ -94,7 +94,7 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
               <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">{x.title}</h1>
             </header>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="relative flex flex-wrap items-center gap-2">
               {done ? (
                 <span className="inline-flex h-7 items-center gap-1.5 text-sm font-medium text-emerald-700">
                   <Check aria-hidden className="size-4" />
@@ -124,9 +124,8 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
                   </Button>
                 )}
               </span>
+              <StatusNote message={lastChange} />
             </div>
-
-            <StatusNote inline message={lastChange} />
 
             <Tabs defaultValue="sobre">
               <TabsList>

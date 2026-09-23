@@ -44,12 +44,12 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 - Paleta: The Growth Navy #023759 (do símbolo) · preto #000 só no logotipo · herdados até o manual: Cobalt Blue #2563EB (sinal) · Aqua Teal #06B6D4 · Cloud #F1F5F9 · Slate Gray #94A3B8. Tipografia da interface (herdada): Sora (títulos) · Inter (interface); o logotipo é vetor, não fonte.
 - Personalidade (herdada): inteligente · clara · confiante · contemporânea · tecnológica, mas humana.
 - Sistema: o elemento da marca são **as barras que sobem**; IA representada por nós, conexões, camadas, movimento — **nunca robôs ou símbolos óbvios**. DO: grids e respiro · destacar dados e decisões · azul como sinal · IA útil. DON'T: foguetes/robôs · poluir · parecer agência · exagerar no neon.
-- Voz: linguagem de negócio, densa e analítica; nunca "causa provável" — a hipótese é hipótese.
+- Voz: linguagem de negócio, densa e analítica; nunca "causa provável" — a hipótese é hipótese. Sem "AI slop" (PD-046): frase curta, sem travessão, sem cadeia "·" longa, sem metacomentário de protótipo, sem frase que explica o produto, sem rótulo em caixa alta acima de título, uma atribuição de IA por bloco. Regras e glossário em `DESIGN.md` › Voz e `decisions.md` › PD-023 · PD-046.
 
 ## Evidence on Hand
 
 - Brand Guidelines v1.0 (imagem entregue pelo usuário) → `docs/product/brand.md`.
-- PRD gerado com IA em `docs/source/PRD-demand-intelligence.pdf` (vigente desde 2026-09-23; texto em `.txt`; v2 em `PRD-growth-v2.md`, v1 em `PRD-growth.pdf`) — hipóteses, não verdade (hierarquia em `CLAUDE.md`). Conflitos PRD × decisões: `decisions.md` › Conflitos C1–C21.
+- PRD gerado com IA em `docs/source/PRD-demand-intelligence.pdf` (vigente desde 2026-09-23; texto em `.txt`; v2 em `PRD-growth-v2.md`, v1 em `PRD-growth.pdf`) — hipóteses, não verdade (hierarquia em `CLAUDE.md`). Conflitos PRD × decisões: `decisions.md` › Conflitos C1–C25; lacunas do PRD sem decisão em `open-questions.md` (Q36–Q45).
 - **Todos os dados da UI são mock** (`src/mocks/*`): empresas Norte e Clínica Aurora, campanhas, produtos, insights, threads. Não existem clientes, depoimentos, benchmarks, preços ou métricas reais; nada disso pode ser apresentado como real.
 
 ## Product Principles

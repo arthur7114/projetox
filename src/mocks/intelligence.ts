@@ -9,6 +9,8 @@ import { activeCompanyId, type CompanyId } from "@/mocks/companies"
 export type ItemType = "alert" | "insight" | "opportunity"
 export type Group = "action" | "know" | "opportunity"
 export type Severity = "high" | "medium" | "info" | "opportunity"
+/** Rótulo curto de severidade, o mesmo em Início, Achados, sino e Relatórios ("info" aparece como "para saber"). */
+export const SEVERITY_LABEL: Record<Severity, string> = { high: "alta", medium: "média", opportunity: "oportunidade", info: "para saber" }
 /**
  * Estado de triagem. `decided` (PD-031) é o estado de quem registrou uma decisão sem execução na
  * plataforma: sai de "Precisa de ação" mas continua acompanhado até a data de verificação — antes

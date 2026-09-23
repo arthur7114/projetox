@@ -54,7 +54,7 @@ export function ReportsProvider({ children }: { children: ReactNode }) {
       setRuns((list) => {
         const r = reports.find((x) => x.id === id)
         if (!r) return list
-        return [{ id: `run${Date.now()}`, reportId: id, when: "21 Set · agora", format: r.format, by: "manual · Arthur", note: `Gerado com dados até ${period.dataUntil}` }, ...list]
+        return [{ id: `run${Date.now()}`, reportId: id, when: "21 Set · agora", format: r.format, by: "Arthur", note: `Gerado com dados até ${period.dataUntil}` }, ...list]
       })
       note(`Relatório gerado: ${reports.find((x) => x.id === id)?.name ?? id}`)
     },

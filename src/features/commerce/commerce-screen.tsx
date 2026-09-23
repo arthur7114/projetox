@@ -158,7 +158,7 @@ function CommerceExplorer() {
             <ExplorerSubNavPending>Produtos</ExplorerSubNavPending>
           </ExplorerSubNav>
         </div>
-        <PeriodGap />
+        <PeriodGap comparison />
         <SourceGap sources={["shopify", "ga4"]} />
         <ExplorerToolbarShell
           presetControl={

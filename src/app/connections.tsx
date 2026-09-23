@@ -18,7 +18,7 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
     const status: Connection["status"] = hasHistory(id, account, activeCompanyId) ? "Ativa" : "Sincronizando"
     setConnections((list) => list.map((c) => (c.id === id ? { ...c, status, account, lastSync: status === "Ativa" ? "agora" : "—" } : c)))
     const name = seed.find((c) => c.id === id)?.name ?? id
-    setLastChange(status === "Ativa" ? `${name} conectada · ${account}` : `${name} conectada · ${account} · primeira sincronização em andamento`)
+    setLastChange(status === "Ativa" ? `${name} conectada: ${account}.` : `${name} conectada. Importando o histórico de ${account}.`)
     return status
   }, [setConnections])
 
@@ -33,7 +33,7 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
     setNotifications((list) =>
       list.map((n) => {
         if (n.label !== label) return n
-        setLastChange(`${label} · ${canal === "inApp" ? "no aplicativo" : "e-mail"} ${n[canal] ? "desligado" : "ligado"}`)
+        setLastChange(`${label}: ${canal === "inApp" ? "no aplicativo" : "e-mail"} ${n[canal] ? "desligado" : "ligado"}.`)
         return { ...n, [canal]: !n[canal] }
       })
     )

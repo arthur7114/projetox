@@ -42,12 +42,12 @@ export function ExplorerToolbarShell({
 }) {
   const navigate = useNavigate()
   return (
-    <div className="@container flex flex-wrap items-center gap-1 rounded-xl bg-card px-2 py-1.5 shadow-sm ring-1 ring-foreground/5" role="toolbar" aria-label="Controles do Explorer">
+    <div className="@container flex flex-wrap items-center gap-1 rounded-xl bg-card px-2 py-1.5 shadow-sm ring-1 ring-foreground/5" role="toolbar" aria-label="Controles do Explorador">
       {presetControl}
       {onBackToPreset && (
-        <Button variant="secondary" size="xs" onClick={onBackToPreset} aria-label={`Voltar ao preset ${backLabel ?? ""}`.trim()}>
+        <Button variant="secondary" size="xs" onClick={onBackToPreset} aria-label={backLabel ? `Voltar para ${backLabel}` : undefined}>
           <RotateCcw data-icon="inline-start" />
-          voltar
+          Voltar
         </Button>
       )}
       <Separator orientation="vertical" className="mx-1 h-4" />
@@ -77,10 +77,12 @@ export function ExplorerSubNav({ label, children, className }: { label: string; 
   )
 }
 
+/** Aba de uma área que ainda não existe: "em breve" à vista, como no menu (PRD › recursos não lançados). */
 export function ExplorerSubNavPending({ children }: { children: ReactNode }) {
   return (
-    <span className={cn(SUBNAV_ITEM, "cursor-default hover:text-muted-foreground")} aria-disabled title="Contrato pendente">
-      {children} <span className="sr-only">(em breve)</span>
+    <span className={cn(SUBNAV_ITEM, "cursor-default gap-1.5 hover:text-muted-foreground")} aria-disabled>
+      {children}
+      <span className="text-[11px] font-normal text-muted-foreground">em breve</span>
     </span>
   )
 }

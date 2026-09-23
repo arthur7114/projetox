@@ -17,7 +17,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { GoalRing } from "@/features/home/components/goal-ring"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
-import { useAskContext } from "@/components/shell/ask-context"
+import { useComparison } from "@/components/shell/use-comparison"
 import { VIEWS, type HomeData, type HomeViewId } from "@/features/home/home-data"
 import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
@@ -47,8 +47,7 @@ const STRETCH = "after:absolute after:inset-0 after:rounded-xl after:content-[''
 function MetricCard({ k }: { k: Kpi }) {
   const { goals } = useGoals()
   const { connections } = useConnections()
-  const { header } = useAskContext()
-  const comparando = header.comparison !== "sem comparação"
+  const { comparando, label: comparisonLabel } = useComparison()
   const faltam = missingSources(connections, KPI_SOURCES[k.id] ?? [])
   const g = goals.find((x) => x.kpi === k.id && x.current !== null)
   // Mesma conta de Metas: o status vem do alvo no ponto do período, o progresso do alvo cheio.
@@ -87,7 +86,7 @@ function MetricCard({ k }: { k: Kpi }) {
               {comparando && (
                 <span className="flex flex-wrap items-baseline gap-x-2 text-xs">
                   <span className={cn("font-medium tabular-nums", tone[k.deltaTone])}>{k.delta}</span>
-                  <span className="text-muted-foreground">{header.comparison}</span>
+                  <span className="text-muted-foreground">{comparisonLabel}</span>
                 </span>
               )}
               {status && g && rotulo ? (
@@ -131,9 +130,8 @@ function MetricCard({ k }: { k: Kpi }) {
  */
 export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: (id: HomeViewId) => void }) {
   const { view } = d
-  // A comparação do header passa a valer: "sem comparação" esconde o Δ em vez de ignorar a escolha.
-  const { header } = useAskContext()
-  const comparando = header.comparison !== "sem comparação"
+  // A comparação do header passa a valer: "sem comparação" e a comparação sem dado escondem o Δ (PD-033).
+  const { comparando, label: comparisonLabel } = useComparison()
   const { goals } = useGoals()
   const { connections } = useConnections()
   const hero = d.kpis.find((k) => k.id === view.hero.kpi)!
@@ -187,7 +185,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
           </div>
         </header>
 
-        <PeriodGap />
+        <PeriodGap comparison />
 
         {/* Faixa de estado: a métrica da visão em destaque + quatro metas com anel. */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -233,7 +231,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                     {comparando && (
                       <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
                         <span className={cn("font-medium tabular-nums", heroTone[hero.deltaTone])}>{hero.delta}</span>
-                        <span className="text-white/60">{header.comparison}</span>
+                        <span className="text-white/60">{comparisonLabel}</span>
                       </span>
                     )}
                   </div>
@@ -244,7 +242,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                       </span>
                       {comparando && (
                         <span className="text-xs text-white/60">
-                          <span className={cn("tabular-nums", heroTone[secundario.deltaTone])}>{secundario.delta}</span> {header.comparison}
+                          <span className={cn("tabular-nums", heroTone[secundario.deltaTone])}>{secundario.delta}</span> {comparisonLabel}
                         </span>
                       )}
                     </div>

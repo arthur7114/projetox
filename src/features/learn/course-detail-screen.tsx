@@ -48,7 +48,7 @@ function CourseDetail({ courseId }: { courseId: string }) {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
+      <header className="relative flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
           <Link to="/learn" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
             Formações
@@ -67,9 +67,8 @@ function CourseDetail({ courseId }: { courseId: string }) {
         <p className="text-sm">
           {s.total} aulas · {fmtCourseDuration(courseSeconds(c))} · {c.level} · com {c.instructor}
         </p>
+        <StatusNote message={lastChange} />
       </header>
-
-      <StatusNote inline message={lastChange} />
 
       <div className="@container">
         <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-12">

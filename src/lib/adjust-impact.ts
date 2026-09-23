@@ -94,6 +94,6 @@ function monthEndOf(model: AdjustModel, proposedDaily: number): string | undefin
   const gap = Math.round((100 * fim) / m.budget - 100)
   const cabe = Math.max(0, Math.floor((m.budget - m.spentToDate) / m.daysLeft))
   return gap > 0
-    ? `Mês fecha em ${brl(fim)} · +${gap}% sobre o orçamento de ${brl(m.budget)} (cabem ${brl(cabe)}/dia)`
-    : `Mês fecha em ${brl(fim)} · dentro do orçamento de ${brl(m.budget)}`
+    ? `Mês fecha em ${brl(fim)}, ${gap}% acima do orçamento de ${brl(m.budget)}. Para caber: até ${brl(cabe)}/dia.`
+    : `Mês fecha em ${brl(fim)}, dentro do orçamento de ${brl(m.budget)}.`
 }

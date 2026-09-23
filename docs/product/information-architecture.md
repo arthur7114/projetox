@@ -116,10 +116,10 @@ Workspace (Espaço de trabalho: empresas do plano, até 3)
 Início ──KPI Mídia──→ Desempenho        Início ──KPI E-commerce──→ E-commerce
 Início ──Precisa de ação › Ver todos──→ Achados ──→ Achado Detail ──Evidence──→ Desempenho | E-commerce (filtrado) ──→ Ask
 Dashboards ──Marketing──→ Desempenho · Visão geral   ──Geração de demanda──→ Desempenho · Aquisição (?visao=)   ──E-commerce──→ E-commerce | sem loja: Integrações (?categoria=ecommerce)
-Desempenho ──"Dashboards" (topo)──→ Dashboards        Achados ──"Início" (topo)──→ Início
+Desempenho ──breadcrumb "Dashboards › Desempenho"──→ Dashboards        Achados ──breadcrumb "Início › Achados"──→ Início
 Lacuna de fonte (Início · faixas · Metas) ──"Conectar X"──→ Integrações ?conectar=X (diálogo: autorizar · escolher conta · sincronizar · PD-043)
 Configuração inicial ──Conectar──→ o mesmo diálogo        🔔 erro de integração ──→ reconectar a fonte
-CRM · Ferramentas · Serviços (em breve) ──"Hoje, use"──→ Desempenho · Formações · Playbooks · Marketing OS
+CRM · Ferramentas · Serviços (em breve) ──"Enquanto isso"──→ Desempenho · Formações · Playbooks · Marketing OS
 Desempenho ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s) | sem loja: Página de destino (GA4) ──→ Agent Página de destino (PD-040)
 E-commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
 Achado Detail ──Recommendation──→ Action Preview (camada) ──confirmar──→ decisão (texto · critério · data) ──→ Acompanhamento   |  Agent · Report · snooze

@@ -21,17 +21,19 @@ function Row({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
       >
         <Icon aria-hidden className={cn("mt-0.5 size-4", n.severity === "high" ? "text-destructive" : "text-muted-foreground")} />
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="flex items-baseline justify-between gap-2 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
-            <span className="truncate">{n.label}</span>
-            <span className="shrink-0 tracking-normal normal-case tabular-nums">{n.when}</span>
-          </span>
-          <span className="flex items-start gap-2 text-sm font-semibold tracking-tight">
-            <span className="min-w-0 group-hover:underline">{n.title}</span>
-            {n.unread && (
-              <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary">
-                <span className="sr-only">não lida</span>
-              </span>
-            )}
+          {/* O tipo fica no ícone (e no nome acessível): o rótulo em caixa alta acima do título repetia o
+              ícone e o título, e empurrava o conteúdo uma linha para baixo (revisão · 2026-09-23). */}
+          <span className="sr-only">{n.label}: </span>
+          <span className="flex items-baseline justify-between gap-3">
+            <span className="flex min-w-0 items-start gap-2 text-sm font-semibold tracking-tight">
+              <span className="min-w-0 group-hover:underline">{n.title}</span>
+              {n.unread && (
+                <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary">
+                  <span className="sr-only">não lida</span>
+                </span>
+              )}
+            </span>
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{n.when}</span>
           </span>
           <span className="line-clamp-2 text-xs text-muted-foreground">{n.detail}</span>
         </span>
@@ -42,7 +44,7 @@ function Row({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
 
 /**
  * Sino do header (PD-037): onde chega o que é entregue "no aplicativo" — achados pelas preferências de
- * Configurações, leituras de rotina, relatórios prontos e erro de conexão. Antes as rotinas prometiam
+ * Configurações, resultados de rotina, relatórios prontos e erro de conexão. Antes as rotinas prometiam
  * "Notificação no aplicativo" e não havia lugar que recebesse (usability-review U11).
  */
 export function NotificationsMenu() {
@@ -73,7 +75,7 @@ export function NotificationsMenu() {
           )}
         </div>
         {items.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">Nada por aqui. Achados, leituras de rotina e relatórios entregues no aplicativo chegam neste sino.</p>
+          <p className="px-4 py-6 text-sm text-muted-foreground">Nenhuma notificação. Achados, rotinas e relatórios entregues no aplicativo aparecem aqui.</p>
         ) : (
           <ul className="flex max-h-[min(28rem,70vh)] flex-col overflow-y-auto p-1.5" aria-label="Notificações recentes">
             {items.map((n) => (
@@ -88,12 +90,10 @@ export function NotificationsMenu() {
             ))}
           </ul>
         )}
-        <div className="border-t px-4 py-2.5 text-xs text-muted-foreground">
-          O que chega aqui:{" "}
-          <Link to="/settings?secao=notifications" onClick={() => setOpen(false)} className="font-medium text-foreground underline-offset-4 hover:underline">
-            Configurações › Notificações
-          </Link>{" "}
-          e a entrega de cada rotina.
+        <div className="border-t px-4 py-2.5 text-xs">
+          <Link to="/settings?secao=notifications" onClick={() => setOpen(false)} className="rounded-sm font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            Ajustar notificações
+          </Link>
         </div>
       </PopoverContent>
     </Popover>

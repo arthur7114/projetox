@@ -22,5 +22,5 @@ export function verificationOf(i: IntelligenceItem): string {
   const janela = d.window.startsWith("7d") ? " de 7 dias" : ""
   if (d.threshold === undefined) return `${d.metric}${janela} comparada com ${d.reference.replace(/ \(.*\)$/, "")} · hoje ${d.current}`
   const custo = COST.test(d.metric)
-  return `${d.metric}${janela} ${custo ? "≤" : "≥"} ${format(d.threshold, d.current)} (limite da regra) · hoje ${d.current}`
+  return `${d.metric}${janela} em ${custo ? "até" : "pelo menos"} ${format(d.threshold, d.current)} (limite) · hoje ${d.current}`
 }
