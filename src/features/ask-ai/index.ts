@@ -1,3 +1,4 @@
-// Ask AI não é rota (PD-012). Painel contextual + expanded: src/components/shell/ask-panel.tsx · conversa: ask-thread.tsx · mock: src/mocks/ask.ts.
-// Thread, contexto e estado expanded entram com o contrato 05.
-export {}
+// Perguntar à IA (o Copiloto de Growth do PRD) não é rota (PD-012). Painel contextual + expandido:
+// src/components/shell/ask-panel.tsx · conversa sobre AI Elements: ask-conversation.tsx · blocos da resposta:
+// ask-answer.tsx · runtime (formato Mastra · ADR-001): ./runtime · motor das respostas: src/mocks/ask.ts.
+export { COPILOT } from "@/features/ask-ai/runtime/copilot"

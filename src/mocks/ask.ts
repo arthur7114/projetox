@@ -31,8 +31,8 @@ export type Answer = {
   openInExplorer?: string
   sources: string
 }
-export type Message = { id: string; role: "user" | "assistant" | "system"; text?: string; answer?: Answer; at: string }
-export type Thread = { id: string; title: string; when: string; context: AskScreenContext; company: string; period: string; messages: Message[] }
+/** Formato antigo da conversa (antes do AI Elements · ADR-001): lido uma vez e convertido em `CopilotUIMessage`. */
+export type LegacyMessage = { id: string; role: "user" | "assistant" | "system"; text?: string; answer?: Answer; at: string }
 
 /** Estado vivo que a resposta lê: fila de triagem, metas e conexões da sessão. */
 export type AskLive = {
@@ -653,7 +653,7 @@ export function suggestionsFor(ctx: AskScreenContext): string[] {
 }
 
 /** Vocabulário que este mock consegue responder. Fora dele a resposta é "não sei" — nunca um palpite. */
-const KNOWN = /cpl|cpm|ctr|roas|conver|cvr|receita|venda|pedido|ticket|produto|campanha|conjunto|grupo|anúncio|anuncio|ad ?set|funil|gargalo|pagamento|checkout|carrinho|sess|tráfego|trafego|meta|orçamento|orcamento|investimento|gasto|custo|canal|achado|detec|evidênc|evidenc|aberto|urgente|agir|relação|relacao|eficiên|eficien|mudou|semana|período|periodo|compar|pior|melhor|crescem|caiu|queda|rende|resum|visão|visao|fonte|integra|conex|parad|lead|retorno|explique|ritmo|alvo|loja|formul|página|pagina|envio|whatsapp|mede/i
+const KNOWN = /cpl|cpm|ctr|roas|conver|cvr|receita|venda|pedido|ticket|produto|campanha|conjunto|grupo|anúncio|anuncio|ad ?set|funil|gargalo|pagamento|checkout|carrinho|sess|tráfego|trafego|meta|orçamento|orcamento|investimento|gasto|custo|canal|achado|detec|evidênc|evidenc|aberto|urgente|agir|relação|relacao|eficiên|eficien|mudou|semana|período|periodo|compar|pior|melhor|crescem|caiu|queda|rende|resum|\bvis[aã]o\b|fonte|integra|conex|parad|lead|retorno|explique|ritmo|alvo|loja|formul|página|pagina|envio|whatsapp|mede/i
 
 /** "Não sei" honesto: diz o que não tem, sem inventar métrica (PD-016 · princípio 1). */
 const unknown = (sources: string, note?: string): Answer => ({
@@ -702,32 +702,23 @@ export function answerFor(ctx: AskScreenContext, question: string, period: strin
   }
 }
 
-// Conversas salvas do seed: montadas pelo mesmo motor, então retomar uma delas mostra o que a
-// resposta diria hoje sobre aquela entidade — não um texto congelado de outra.
-const thread = (id: string, title: string, when: string, context: AskScreenContext, question: string, at: string): Thread => ({
-  id,
-  title,
-  when,
-  company: activeCompany.name,
-  period: seedPeriod.label,
-  context,
-  messages: [
-    { id: `${id}-q`, role: "user", text: question, at },
-    { id: `${id}-a`, role: "assistant", answer: answerFor(context, question, seedPeriod.label), at },
-  ],
-})
+// Conversas salvas do seed: só a pergunta e o contexto. A resposta é montada pelo mesmo motor da conversa
+// (`features/ask-ai/runtime/seed.ts`), então retomar uma delas mostra o que a resposta diria hoje sobre
+// aquela entidade — não um texto congelado de outra.
+export type SeedThread = { id: string; title: string; when: string; context: AskScreenContext; question: string; at: string }
+const thread = (id: string, title: string, when: string, context: AskScreenContext, question: string, at: string): SeedThread => ({ id, title, when, context, question, at })
 
-const THREADS: Record<CompanyId, () => Thread[]> = {
-  norte: () => [
+const THREADS: Record<CompanyId, SeedThread[]> = {
+  norte: [
     thread("t-cpl-x", "CPL Prospecção | Coleção Primavera", "hoje", { scope: "Desempenho", details: ["Campanha: Prospecção | Coleção Primavera", "Plataforma: Meta Ads"], entity: { kind: "campaign", id: "campaign-x" } }, "por que o CPL subiu?", "09:12"),
     thread("t-produto-z", "Vestido Midi Linho", "ontem", { scope: "E-commerce", details: ["Produto: Vestido Midi Linho · VES-MIDI-LIN"], entity: { kind: "product", id: "mock-product-z" } }, "onde está o gargalo do funil?", "17:40"),
     thread("t-receita", "Receita de setembro", "12 Set", { scope: "Visão geral" }, "estou atingindo minhas metas?", "08:05"),
   ],
-  aurora: () => [
+  aurora: [
     thread("t-aurora-implante", "Formulário de implante", "hoje", { scope: "Desempenho", details: ["Campanha: Leads | Implante Dentário", "Plataforma: Meta Ads"], entity: { kind: "campaign", id: "aurora-implante-meta" } }, "onde a página perde lead?", "08:50"),
     thread("t-aurora-metas", "Metas de setembro", "12 Set", { scope: "Visão geral" }, "estou atingindo minhas metas?", "08:10"),
   ],
 }
 
 /** Conversas da empresa ativa (contrato 05: threads salvas por empresa). */
-export const savedThreads: Thread[] = THREADS[activeCompanyId]()
+export const seedThreads: SeedThread[] = THREADS[activeCompanyId]

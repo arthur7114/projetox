@@ -34,7 +34,7 @@ export const SourcesTrigger = ({
   >
     {children ?? (
       <>
-        <p className="font-medium">{count} {count === 1 ? "fonte" : "fontes"} consultadas</p>
+        <p className="font-medium">{count} {count === 1 ? "fonte consultada" : "fontes consultadas"}</p>
         <ChevronDownIcon className="h-4 w-4" />
       </>
     )}

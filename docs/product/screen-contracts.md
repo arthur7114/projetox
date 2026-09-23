@@ -523,6 +523,24 @@ Decision log
 - 2026-09-22 — Análise de usabilidade (U1 · U2 · U3). **A resposta é da entidade em contexto**: a tela declara `entity` (campanha · produto · achado) e `answerFor` monta dado, interpretação, hipótese, recomendação, tabela e ações a partir do seed dela e do estado vivo (fila de triagem · metas · integrações). Antes eram roteiros fixos: Bolsa Tote Couro recebia o funil do Vestido Midi Linho; "por que o CPL subiu?" na Busca | Marca e Genérico (CPL −7%) respondia com o Lookalike 1% da Meta; todo achado recebia a regra G2. **Premissa falsa é corrigida** numa nota acima da evidência ("O CPL da Busca | Marca e Genérico não subiu: caiu 7%"); período fora do seed também vira nota (PD-033). **Sugestões pela entidade** ("qual grupo de anúncios está pior?" no Google, "comparar com <campanha de melhor CPL>"). Visões sem entidade respeitam o filtro de plataforma/categoria do Explorador. **Conversas novas entram na lista** do expandido (a primeira pergunta cria a conversa). Ações com contexto (agente com entidade e achado; "Ver integrações" em vez de Configurações); fonte = plataforma · conta · janela (saiu "detection-rules.md"); status operacional nomeia a fonte consultada.
 - 2026-09-22 — **Conversas guardadas no navegador (PD-036)**: a lista do expandido sobrevive a recarregar a página. Perguntas de orçamento ("vou estourar o orçamento do mês?") respondem com o achado B1 (PD-038); a leitura geral lista as metas fora a partir de Metas, não uma frase fixa sobre o CPL.
 - 2026-09-22 — **Respostas da empresa ativa (PD-040 · PD-042)**: conversas salvas são por empresa; na empresa sem loja a leitura geral usa Leads · CPL · Taxa de conversão · Orçamento, pergunta de ROAS diz que não há receita e responde pelo CPL, E-commerce diz que não há loja, e "onde a página perde lead?" (sugestão quando a campanha tem funil de página) separa antes e depois do clique. O "não sei" lista as fontes da empresa.
+- 2026-09-23 — **Conversa sobre AI Elements (ADR-001)**, com o mesmo contrato. Painel (360px) e expandido usam Conversation · Message · Task · Sources · Suggestion · PromptInput · Shimmer, sobre um `Chat` do AI SDK por conversa, guardado no painel: fechar ou expandir no meio da resposta não a interrompe nem a perde. O status operacional continua sendo as consultas ("Consultando Meta Ads… · Comparando períodos… · Buscando metas… · Preparando análise…"), agora como as ferramentas que o Copiloto chama; terminada a resposta fica o registro recolhido "Consultou Meta Ads · Comparação de períodos · Metas". Nada de raciocínio como conteúdo. Fontes saem da linha solta e viram "1 fonte consultada ▾" com o link de onde conferir (a entidade ou a tela do escopo). Entram as ações secundárias que o contrato já pedia: **copiar** e **útil / não útil** por resposta (guardado na conversa). As conversas antigas do navegador são convertidas na leitura, sem perder o turno "Contexto atualizado". Correções junto: o "não sei" deixa de responder "previsão do tempo" com dado (o vocabulário casava "visão" dentro de "previsão"); chips do contexto sem repetição (a Demanda da clínica listava o CPL duas vezes).
+```
+┌ Perguntar à IA                    Expandir ✕ ┐
+│ CONTEXTO FIXADO                nova conversa │
+│ [Norte][Desempenho][Set 01–30][Campanha: …]  │
+├──────────────────────────────────────────────┤
+│                     ┌ por que o CPL subiu? ┐ │
+│ 🔍 Consultou Meta Ads · Períodos · Metas ▾   │
+│ DADO           CPM +18% · CTR 1,4% (=) …     │
+│ INTERPRETAÇÃO  …   HIPÓTESE …   RECOMENDAÇÃO │
+│ [tabela] [Agente: Criativo] [Abrir achado]   │
+│ 1 fonte consultada ▾        ⧉  👍  👎        │
+│ ░ Consultando Meta Ads… (enquanto responde)  │
+├──────────────────────────────────────────────┤
+│ [qual conjunto…?] [comparar com …]           │
+│ [Pergunte sobre Prospecção…            ⏎]    │
+└──────────────────────────────────────────────┘
+```
 
 ---
 

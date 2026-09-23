@@ -9,26 +9,15 @@ import { PLANS, activeCompany } from "@/mocks/companies"
 import { products } from "@/mocks/commerce"
 import { campaigns } from "@/mocks/performance"
 import { TOOLS, readTools, type ToolCtx } from "@/features/agents/runtime/tools"
+import { dataStep, textSteps, uid, type Step as BaseStep } from "@/lib/scripted-stream"
 import type { AgentDataParts, AgentMessageMeta, AgentUIMessage, PinnedContext } from "@/features/agents/runtime/types"
 
 type Chunk = UIMessageChunk<AgentMessageMeta, AgentDataParts>
-export type Step = { chunk: Chunk; delay: number }
-
-let seq = 0
-const uid = (p: string) => `${p}-${Date.now().toString(36)}-${++seq}`
+export type Step = BaseStep<Chunk>
 
 const textOf = (m: AgentUIMessage | undefined) => (m?.parts ?? []).map((p) => (p.type === "text" ? p.text : "")).join(" ").trim()
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-
-/** Texto em pedaços, como um modelo transmite. */
-function streamText(text: string, speed = 14): Step[] {
-  const id = uid("t")
-  const words = text.split(/(\s+)/)
-  const out: Step[] = [{ chunk: { type: "text-start", id }, delay: 0 }]
-  for (let i = 0; i < words.length; i += 3) out.push({ chunk: { type: "text-delta", id, delta: words.slice(i, i + 3).join("") }, delay: speed })
-  out.push({ chunk: { type: "text-end", id }, delay: 0 })
-  return out
-}
+const streamText = (text: string) => textSteps<Chunk>(text)
 
 function streamReasoning(text: string): Step[] {
   const id = uid("r")
@@ -38,7 +27,7 @@ function streamReasoning(text: string): Step[] {
   return out
 }
 
-const data = <K extends keyof AgentDataParts>(name: K, value: AgentDataParts[K], delay = 0): Step => ({ chunk: { type: `data-${name}`, data: value } as Chunk, delay })
+const data = <K extends keyof AgentDataParts>(name: K, value: AgentDataParts[K], delay = 0): Step => dataStep<Chunk, AgentDataParts, K>(name, value, delay)
 
 /** Entidade citada na conversa: o nome da campanha (ou o tema dela) e o do produto. */
 function findEntity(texts: string[], kind: "campaign" | "product"): string | undefined {

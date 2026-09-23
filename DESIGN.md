@@ -200,6 +200,7 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 ### Chips / Badges
 - **Style:** pílula 20px de altura, texto 12px médio; `outline` (hairline + navy) para status e contexto; `secondary` (Cloud) para desligado/neutro; `destructive` suave (vermelho a 10%) para erro.
 - **Context chips (Ask AI):** outline, 11px, agrupados com `gap` 4–6px sob "CONTEXT · PINNED".
+- **Conversa do Perguntar à IA (ADR-001):** AI Elements no painel de 360px — pergunta em bolha Cloud à direita; resposta sem bolha, na largura toda, com `AnswerBlocks` (evidência · KPIs · tabela · ações); acima dela o registro recolhido "🔍 Consultou …" (Task, 12px `ink-muted`) e, enquanto responde, o status em Shimmer ("Consultando Meta Ads…"); abaixo "1 fonte consultada ▾" com o link "conferir" e as ações copiar · útil · não útil (ícones 14px). Sugestões iniciais em pílulas que quebram linha; próximas perguntas em faixa horizontal acima do campo. Campo = PromptInput `rounded-xl` com "Enter envia · Shift+Enter quebra a linha".
 
 ### Cards / Containers
 - **Corner:** 14px (`--radius-xl`) em todo cartão (decisão do usuário, 2026-09-21).

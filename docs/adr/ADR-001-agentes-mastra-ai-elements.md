@@ -2,7 +2,7 @@
 
 Status: Aceito
 Data: 2026-09-23
-Produto: PD-046 (Marketing OS como conversa com agentes)
+Produto: PD-046 (Marketing OS como conversa com agentes) · contrato 05 (Perguntar à IA, o Copiloto de Growth do PRD)
 
 ## Contexto
 
@@ -12,10 +12,11 @@ O Marketing OS (PRD § 21) precisa de agentes especializados que consultam os da
 
 ```
                  HOJE (protótipo)                         DEPOIS (backend)
-Tela     React + AI Elements (src/components/ai-elements)   igual
-Estado   useChat (@ai-sdk/react) · UIMessage                 igual
-Fio      MockAgentTransport (ChatTransport do AI SDK)  →     DefaultChatTransport({ api: `${MASTRA}/chat/:agentId` })
+Tela     React + AI Elements (src/components/ai-elements)   igual      Marketing OS · Perguntar à IA
+Estado   useChat / Chat (@ai-sdk/react) · UIMessage          igual
+Fio      ScriptedTransport (src/lib/scripted-stream)   →     DefaultChatTransport({ api: `${MASTRA}/chat/:agentId` })
 Agente   respond() + tools.ts lendo o seed             →     new Agent({ id, instructions, model, tools, memory })   (@mastra/core)
+         Copiloto: respondCopilot() + answerFor()      →     agente "copiloto-growth" (features/ask-ai/runtime/copilot.ts)
 Tools    TOOLS[id].execute(seed)                        →     createTool({ id, inputSchema, outputSchema, execute })
 Ação     tool "propor-redistribuicao" + approval        →     createTool({ …, requireApproval: true })
 Memória  localStorage por empresa (PD-036 · PD-042)     →     Memory: thread = conversa · resource = empresa
@@ -25,18 +26,19 @@ Servidor —                                              →     Mastra (Hono) 
 1. **Framework de agentes: Mastra** (TypeScript). Cada agente do catálogo (`src/mocks/agent-catalog.ts`) já tem o formato de um `Agent` do Mastra: `id`, `instructions`, `tools`. As ferramentas têm os ids que viram `createTool`.
 2. **UI de conversa: AI Elements** (registry da Vercel sobre shadcn/ui), instalado em `src/components/ai-elements/` como o shadcn em `src/components/ui/`. Conversation · Message · MessageResponse · Reasoning · Tool · Sources · Suggestion · Confirmation · Artifact · PromptInput · Shimmer.
 3. **Contrato entre os dois: o stream de `UIMessageChunk` do AI SDK** (texto, raciocínio, `tool-input-available` / `tool-output-available`, `tool-approval-request`, `source-url`, `data-*`). O `chatRoute()` do `@mastra/ai-sdk` emite esse formato; o mock também. Trocar o mock pelo servidor é trocar a classe do transporte.
-4. **No protótipo, nada de Mastra rodando**: sem servidor, sem chave de modelo, sem custo. `MockAgentTransport` (`src/features/agents/runtime/transport.ts`) roteiriza a resposta a partir do seed — todo número vem da empresa ativa, como no resto do mock.
+4. **No protótipo, nada de Mastra rodando**: sem servidor, sem chave de modelo, sem custo. O `ScriptedTransport` (`src/lib/scripted-stream.ts`) toca um roteiro montado a partir do seed — todo número vem da empresa ativa, como no resto do mock. Cada conversa tem o seu roteiro: `features/agents/runtime/respond.ts` (Marketing OS) e `features/ask-ai/runtime/respond.ts` (Perguntar à IA).
+5. **O Copiloto (Perguntar à IA) é um agente como os outros**: `copiloto-growth`, com as instruções do PRD § 20 e três ferramentas (`consultar-fontes` · `comparar-periodos` · `buscar-metas`). O status operacional do contrato 05 é a chamada dessas ferramentas; a resposta é a parte `data-answer` (o padrão de evidência de `mocks/ask.ts`, o mesmo das Rotinas).
 
-Partes de dado próprias (`data-*`, em `runtime/types.ts`): `deliverable` (o entregável que a tela renderiza como Artifact), `suggestions` (próximos passos) e `notice` (plano, saldo, fonte ausente).
+Partes de dado próprias (`data-*`): no Marketing OS (`features/agents/runtime/types.ts`) `deliverable` (o entregável que a tela renderiza como Artifact), `suggestions` e `notice` (plano, saldo, fonte ausente); no Perguntar à IA (`features/ask-ai/runtime/types.ts`) `answer` (renderizada por `AnswerBlocks`) e `suggestions`.
 
 ## Consequências
 
-- A tela não muda quando o backend chegar; mudam `transport.ts`, `respond.ts` e `tools.ts` (que viram o servidor Mastra).
+- A tela não muda quando o backend chegar: o `ScriptedTransport` vira `DefaultChatTransport`, e `respond.ts` + `tools.ts` (Marketing OS) e `respondCopilot` + `copilot.ts` (Perguntar à IA) viram o servidor Mastra.
 - `src/components/ai-elements/*` é código de registry: não editar à mão sem motivo. Edições feitas na instalação, todas para caber no stack (PD-021 · PD-023):
   - Base UI no lugar de Radix: estado aberto por `in-data-panel-open`, `TooltipTrigger render={…}`, `HoverCard` sem `openDelay` na raiz; o `@ts-expect-error` do AI SDK v6 sai (o SDK instalado é o v7).
   - Rótulos em pt-BR ("Concluído", "Pensando…", "N fontes consultadas", "Enviar").
   - `eslint.config.js` desliga para a pasta as regras do React Compiler, como já fazia para `ui/`.
-- Dependências novas: `ai` · `@ai-sdk/react` · `streamdown` · `shiki` · `motion` · `use-stick-to-bottom` · `nanoid` · `@radix-ui/react-use-controllable-state`. O shiki só é usado pelo `CodeBlock` (o Tool mostra a saída como lista, não como JSON), e vale aplicar lazy-load se o bundle pesar.
+- Dependências novas: `ai` · `@ai-sdk/react` · `streamdown` · `shiki` · `motion` · `use-stick-to-bottom` · `nanoid` · `@radix-ui/react-use-controllable-state`. Nada disso pesa no carregamento das telas: a conversa do Marketing OS é rota `lazy`, e o painel do Perguntar à IA carrega a conversa (AI Elements) e o `Chat` do AI SDK quando abre pela primeira vez. O Tool mostra a saída como lista, não como JSON (o `CodeBlock` com shiki fica sem uso na tela).
 - Skills para o agente de código instaladas no repositório:
   - `.claude/skills/mastra`: `npx skills add mastra-ai/skills --skill mastra --agent claude-code`. Manda verificar a API na documentação atual antes de escrever código Mastra.
   - `.claude/skills/ai-elements`: `npx skills add vercel/ai-elements`.

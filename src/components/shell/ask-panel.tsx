@@ -1,25 +1,85 @@
+import type { Chat } from "@ai-sdk/react"
 import { Maximize2, Minimize2, Sparkles, X } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 
+import { useAskLive } from "@/app/use-ask-live"
 import { useAskContext } from "@/components/shell/ask-context"
-import { AskThread, ContextChips } from "@/components/shell/ask-thread"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
+import { Skeleton } from "@/components/ui/skeleton"
+import { respondCopilot } from "@/features/ask-ai/runtime/respond"
+import { normalizeThread, seedCopilotThreads } from "@/features/ask-ai/runtime/seed"
+import type { CopilotEnv, CopilotThread, CopilotUIMessage } from "@/features/ask-ai/runtime/types"
 import { usePersistentState } from "@/lib/persist"
+import { ScriptedTransport } from "@/lib/scripted-stream"
 import { cn } from "@/lib/utils"
-import { savedThreads, type Message, type Thread } from "@/mocks/ask"
 
-// 05 Ask AI — contextual: side panel não-modal à direita (a tela continua clicável). Expanded: Sheet largo com threads.
+// A conversa (AI Elements · markdown · realce) carrega quando o painel abre pela primeira vez (ADR-001):
+// o painel está em toda tela e não pode pesar no carregamento de todas.
+const AskConversation = lazy(() => import("@/components/shell/ask-conversation").then((m) => ({ default: m.AskConversation })))
+
+type Session = { chat: Chat<CopilotUIMessage>; transport: ScriptedTransport<CopilotUIMessage, CopilotEnv> }
+type ChatClass = (typeof import("@ai-sdk/react"))["Chat"]
+const newId = () => `t-${Date.now().toString(36)}`
+
+function Loading() {
+  return (
+    <div className="flex flex-1 flex-col gap-2 p-4" aria-busy="true" aria-label="Carregando a conversa">
+      <Skeleton className="h-5 w-40" />
+      <Skeleton className="h-16 w-full" />
+    </div>
+  )
+}
+
+// 05 Perguntar à IA — contextual: side panel não-modal à direita (a tela continua clicável). Expanded: Sheet
+// largo com as conversas da empresa. A conversa é um `Chat` do AI SDK por thread, guardado aqui: abrir,
+// fechar ou expandir o painel não interrompe uma resposta nem perde mensagens.
 export function AskPanel({ company, period }: { company: string; period: string }) {
-  const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen } = useAskContext()
-  const [messages, setMessages] = useState<Message[]>([])
-  const [activeThread, setActiveThread] = useState<string | null>(null)
+  const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin } = useAskContext()
+  const live = useAskLive()
+  const ctx = pinned ?? screen
   // Conversas da empresa (contrato 05: threads salvas por company), guardadas no navegador (PD-036).
-  // Antes só as três do seed apareciam na lista; o que se perguntava sumia ao começar outra conversa.
-  const [threads, setThreads] = usePersistentState<Thread[]>("perguntar:conversas", savedThreads)
-  // A resposta chega depois do status operacional, pelo callback capturado na pergunta: a conversa
-  // em curso precisa de uma referência estável, senão a resposta criaria uma segunda conversa.
-  const activeRef = useRef<string | null>(null)
+  // Conversas guardadas antes do AI Elements são lidas e convertidas (normalizeThread).
+  const [stored, setThreads] = usePersistentState<CopilotThread[]>("perguntar:conversas", seedCopilotThreads)
+  const threads = useMemo(() => stored.map(normalizeThread), [stored])
+
+  const makeSession = (ChatImpl: ChatClass, id: string, messages: CopilotUIMessage[], env: CopilotEnv): Session => {
+    const transport = new ScriptedTransport<CopilotUIMessage, CopilotEnv>(respondCopilot, env)
+    const chat = new ChatImpl<CopilotUIMessage>({
+      id,
+      messages,
+      transport,
+      // A resposta termina mesmo com o painel fechado: grava na conversa dela, não na que estiver aberta.
+      onFinish: ({ messages: all }) => setThreads((ts) => ts.map((t) => (t.id === id ? { ...t, messages: all } : t))),
+    })
+    return { chat, transport }
+  }
+  // O runtime do AI SDK (`Chat`) só carrega quando o painel abre pela primeira vez: ele não pesa nas telas.
+  const [ChatImpl, setChatImpl] = useState<ChatClass | null>(null)
+  const [session, setSession] = useState<Session | null>(null)
+  const active = session ? threads.find((t) => t.id === session.chat.id) : undefined
+
+  // O que a próxima resposta lê: contexto fixado, período do header e a fila viva da sessão.
+  const env = useRef<CopilotEnv>({ ctx, period, live })
+  useEffect(() => {
+    env.current = { ctx, period, live }
+    session?.transport.update(env.current)
+  }, [session, ctx, period, live])
+  useEffect(() => {
+    if (!open || ChatImpl) return
+    let alive = true
+    void import("@ai-sdk/react").then(({ Chat }) => {
+      if (!alive) return
+      setChatImpl(() => Chat)
+      setSession((s) => s ?? makeSession(Chat, newId(), [], env.current))
+    })
+    return () => {
+      alive = false
+    }
+    // `makeSession` só usa o setter das conversas, que é estável.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, ChatImpl])
+
   const panelRef = useRef<HTMLElement>(null)
   const returnTo = useRef<HTMLElement | null>(null)
 
@@ -41,7 +101,8 @@ export function AskPanel({ company, period }: { company: string; period: string 
     if (open && !expanded) {
       const ativo = document.activeElement as HTMLElement | null
       if (!returnTo.current && ativo && ativo !== document.body) returnTo.current = ativo
-      panelRef.current?.querySelector<HTMLElement>("input, button")?.focus()
+      const panel = panelRef.current
+      ;(panel?.querySelector<HTMLElement>("#ask-composer") ?? panel?.querySelector<HTMLElement>("input, button"))?.focus()
     }
     if (!open && wasOpen.current) {
       const alvo = returnTo.current && document.contains(returnTo.current) ? returnTo.current : document.querySelector<HTMLElement>('[aria-label="Perguntar à IA"]')
@@ -53,61 +114,96 @@ export function AskPanel({ company, period }: { company: string; period: string 
 
   if (!open) return null
 
-  const updateMessages = (m: Message[]) => {
-    setMessages(m)
-    if (m.length === 0) {
-      activeRef.current = null
-      setActiveThread(null)
-      return
+  const send = (text: string) => {
+    const q = text.trim()
+    if (!session || !q || session.chat.status === "submitted" || session.chat.status === "streaming") return
+    if (!active) {
+      const titulo = q.charAt(0).toUpperCase() + q.slice(1)
+      const id = session.chat.id
+      setThreads((ts) => [{ id, title: titulo.length > 42 ? `${titulo.slice(0, 40)}…` : titulo, when: "agora", company, period, context: ctx, messages: [] }, ...ts])
     }
-    const primeira = m.find((x) => x.role === "user")?.text
-    if (!primeira) return
-    const id = activeRef.current
-    if (id) {
-      setThreads((ts) => ts.map((t) => (t.id === id ? { ...t, messages: m } : t)))
-      return
-    }
-    const novo = `t-${Date.now()}`
-    activeRef.current = novo
-    setActiveThread(novo)
-    const titulo = primeira.charAt(0).toUpperCase() + primeira.slice(1)
-    setThreads((ts) => [{ id: novo, title: titulo.length > 42 ? `${titulo.slice(0, 40)}…` : titulo, when: "agora", company, period, context: pinned ?? screen, messages: m }, ...ts])
+    session.chat.sendMessage({ text: q, metadata: { at: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) } })
   }
-
+  const persist = (messages: CopilotUIMessage[]) => {
+    if (active) setThreads((ts) => ts.map((t) => (t.id === active.id ? { ...t, messages } : t)))
+  }
+  const startNew = () => {
+    if (!ChatImpl) return
+    setSession(makeSession(ChatImpl, newId(), [], { ctx: screen, period, live }))
+    repin()
+  }
   const loadThread = (id: string) => {
     const t = threads.find((x) => x.id === id)
-    if (!t) return
-    activeRef.current = id
-    setActiveThread(id)
-    setMessages(t.messages)
+    if (!t || !ChatImpl) return
     // A thread carrega o próprio contexto: retomar "CPL Prospecção | Coleção Primavera" não herda os chips da tela atual.
     pinContext(t.context)
+    setSession(makeSession(ChatImpl, t.id, t.messages, { ctx: t.context, period, live }))
   }
+  const onFeedback = active ? (messageId: string, v: "util" | "nao-util") => setThreads((ts) => ts.map((t) => (t.id === active.id ? { ...t, feedback: { ...t.feedback, [messageId]: v } } : t))) : undefined
+
+  const conversation = (wide: boolean) =>
+    session ? (
+      <Suspense fallback={<Loading />}>
+        <AskConversation
+          key={session.chat.id}
+          chat={session.chat}
+          company={company}
+          period={period}
+          onSend={send}
+          onPersist={persist}
+          onNewConversation={startNew}
+          feedback={active?.feedback}
+          onFeedback={onFeedback}
+          onNavigate={wide ? () => setOpen(false) : undefined}
+          wide={wide}
+          autoFocus
+        />
+      </Suspense>
+    ) : (
+      <Loading />
+    )
 
   if (expanded) {
     return (
-      <Sheet open onOpenChange={(v) => { if (!v) setExpanded(false) }}>
+      <Sheet
+        open
+        onOpenChange={(v) => {
+          if (!v) setExpanded(false)
+        }}
+      >
         <SheetContent side="right" className="gap-0 data-[side=right]:w-[min(1100px,94vw)] data-[side=right]:sm:max-w-none" aria-describedby={undefined}>
           <div className="flex items-center justify-between border-b px-4 py-3">
-            <SheetTitle className="flex items-center gap-2 text-base"><Sparkles className="size-4" />Perguntar à IA</SheetTitle>
+            <SheetTitle className="flex items-center gap-2 text-base">
+              <Sparkles className="size-4" />
+              Perguntar à IA
+            </SheetTitle>
             <SheetDescription className="sr-only">Conversa completa com a IA.</SheetDescription>
             <div className="flex items-center gap-1">
-              <Button variant="ghost" size="sm" onClick={() => setExpanded(false)} aria-label="Recolher conversa"><Minimize2 data-icon="inline-start" />Recolher</Button>
-              <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar"><X /></Button>
+              <Button variant="ghost" size="sm" onClick={() => setExpanded(false)} aria-label="Recolher conversa">
+                <Minimize2 data-icon="inline-start" />
+                Recolher
+              </Button>
+              <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar">
+                <X />
+              </Button>
             </div>
           </div>
           <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)]">
-            <aside className="hidden flex-col gap-1 border-r p-3 sm:flex" aria-label="Conversas">
+            <aside className="hidden min-h-0 flex-col gap-1 overflow-y-auto border-r p-3 sm:flex" aria-label="Conversas">
               <span className="px-2 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">Conversas · {company}</span>
-              <button type="button" onClick={() => updateMessages([])} className={cn("rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted", activeThread === null && "bg-muted font-medium")}>+ nova</button>
+              <button type="button" onClick={startNew} className={cn("rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted", !active && "bg-muted font-medium")}>
+                + nova
+              </button>
               {threads.map((t) => (
-                <button key={t.id} type="button" onClick={() => loadThread(t.id)} className={cn("flex flex-col rounded-md px-2 py-1.5 text-left hover:bg-muted", activeThread === t.id && "bg-muted")}>
+                <button key={t.id} type="button" onClick={() => loadThread(t.id)} aria-current={active?.id === t.id ? "true" : undefined} className={cn("flex flex-col rounded-md px-2 py-1.5 text-left hover:bg-muted", active?.id === t.id && "bg-muted")}>
                   <span className="truncate text-sm font-medium">{t.title}</span>
-                  <span className="text-[11px] text-muted-foreground">{t.when} · {t.context.scope}</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {t.when} · {t.context.scope}
+                  </span>
                 </button>
               ))}
             </aside>
-            <AskThread company={company} period={period} messages={messages} onMessages={updateMessages} onNavigate={() => setOpen(false)} />
+            <div className="flex min-h-0 flex-col">{conversation(true)}</div>
           </div>
         </SheetContent>
       </Sheet>
@@ -115,23 +211,23 @@ export function AskPanel({ company, period }: { company: string; period: string 
   }
 
   return (
-    <aside
-      ref={panelRef}
-      className="fixed inset-y-0 right-0 z-30 flex w-full max-w-[360px] flex-col border-l bg-popover text-popover-foreground shadow-xl"
-      role="complementary"
-      aria-label="Perguntar à IA"
-      data-slot="ask-panel"
-    >
+    <aside ref={panelRef} className="fixed inset-y-0 right-0 z-30 flex w-full max-w-[360px] flex-col border-l bg-popover text-popover-foreground shadow-xl" role="complementary" aria-label="Perguntar à IA" data-slot="ask-panel">
       <div className="flex items-center justify-between border-b px-4 py-3">
-        <span className="flex items-center gap-2 text-sm font-semibold"><Sparkles className="size-4" />Perguntar à IA</span>
+        <span className="flex items-center gap-2 text-sm font-semibold">
+          <Sparkles className="size-4" />
+          Perguntar à IA
+        </span>
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={() => setExpanded(true)} aria-label="Expandir conversa"><Maximize2 data-icon="inline-start" />Expandir</Button>
-          <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar"><X /></Button>
+          <Button variant="ghost" size="sm" onClick={() => setExpanded(true)} aria-label="Expandir conversa">
+            <Maximize2 data-icon="inline-start" />
+            Expandir
+          </Button>
+          <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar">
+            <X />
+          </Button>
         </div>
       </div>
-      <AskThread company={company} period={period} messages={messages} onMessages={updateMessages} />
+      {conversation(false)}
     </aside>
   )
 }
-
-export { ContextChips }
