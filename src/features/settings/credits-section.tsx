@@ -200,7 +200,7 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
                   </li>
                 ))}
               </ul>
-              <span className="text-xs text-muted-foreground">Por execução. Gerar de novo e refinar são execuções.</span>
+              <span className="text-xs text-muted-foreground">Por entrega. Refazer ou ajustar é outra entrega; as perguntas do agente não gastam.</span>
             </dd>
             <dt className="text-muted-foreground">Rotina</dt>
             <dd>O custo de quem executa, a cada execução. A cada hora, só quando avisa.</dd>

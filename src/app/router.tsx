@@ -1,7 +1,6 @@
 import { createBrowserRouter } from "react-router"
 
 import { AppShell } from "@/components/shell/app-shell"
-import { AgentRunScreen } from "@/features/agents/agent-run-screen"
 import { AgentsScreen } from "@/features/agents/agents-screen"
 import { CommerceScreen } from "@/features/commerce/commerce-screen"
 import { CrmScreen } from "@/features/crm/crm-screen"
@@ -43,7 +42,8 @@ export const router = createBrowserRouter([
       { path: "intelligence", Component: IntelligenceScreen },
       { path: "intelligence/:insightId", Component: InsightDetailScreen },
       { path: "agents", Component: AgentsScreen },
-      { path: "agents/:agentId", Component: AgentRunScreen },
+      // A conversa carrega sob demanda: AI Elements traz markdown e realce de código (ADR-001).
+      { path: "agents/:agentId", lazy: () => import("@/features/agents/agent-chat-screen").then((m) => ({ Component: m.AgentChatScreen })) },
       { path: "goals", Component: GoalsScreen },
       { path: "reports", Component: ReportsScreen },
       { path: "routines", Component: RoutinesScreen },

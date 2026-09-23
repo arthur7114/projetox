@@ -50,14 +50,13 @@ export function PlanSection({ team, avisar }: { team: TeamState; avisar: (texto:
               <ul className="flex flex-col gap-0.5">
                 <li>Relatórios agendados e personalizados</li>
                 <li>Análise preditiva</li>
-                <li>Marketing OS com copilotos</li>
+                <li>Marketing OS com copilotos, apresentações, imagens e design</li>
               </ul>
             </dd>
             <dt className="text-muted-foreground">Em breve</dt>
             <dd>
               <ul className="flex flex-col gap-0.5">
                 <li>Dashboard com IA</li>
-                <li>Apresentações, imagens e design no Marketing OS</li>
               </ul>
             </dd>
           </dl>

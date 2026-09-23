@@ -7,7 +7,7 @@
 // execução de uma rotina (que é uma pergunta ou um agente numa agenda · PD-027). Relatórios, achados, metas e
 // dashboards são montados a partir do dado, por regra, e não gastam.
 
-import { recentRunsFor, type AgentId, type RecentRun } from "@/mocks/agents"
+import { findAgent, recentRunsFor, type AgentId, type RecentRun } from "@/mocks/agents"
 import { COMPANIES, type CompanyId } from "@/mocks/companies"
 import { routinesFor, type Routine } from "@/mocks/routines"
 import { HOJE, PLANO } from "@/mocks/team"
@@ -21,8 +21,35 @@ export const FUNCIONALIDADES: { id: Funcionalidade; nome: string }[] = [
 
 /** Uma resposta do Perguntar à IA. */
 export const CUSTO_RESPOSTA = 1
-/** Uma execução de agente (gerar, gerar de novo ou refinar): mais dado lido e mais texto escrito, mais caro. */
-export const CUSTO_AGENTE: Record<AgentId, number> = { creative: 5, landing: 5, "media-plan": 8, content: 3, tracking: 3 }
+/**
+ * Uma entrega de agente (a primeira, refazer ou ajustar): mais dado lido e mais texto escrito, mais caro. As perguntas
+ * que o agente faz antes de entregar não gastam (PD-058). Os cinco primeiros foram confirmados pelo usuário (PD-057);
+ * os do catálogo do PRD (PD-058) seguem a mesma régua, também confirmada: 3 texto curto · 5 análise · 8 plano ·
+ * 10 peças · 12 apresentação · 15 plano de marketing.
+ */
+export const CUSTO_AGENTE: Record<AgentId, number> = {
+  creative: 5,
+  landing: 5,
+  "media-plan": 8,
+  content: 3,
+  tracking: 3,
+  "campaign-plan": 8,
+  "content-plan": 5,
+  "growth-plan": 8,
+  "offer-review": 5,
+  commerce: 5,
+  crm: 3,
+  "report-builder": 5,
+  "results-deck": 12,
+  "marketing-plan": 15,
+  "campaign-deck": 12,
+  "sales-proposal": 12,
+  "exec-diagnosis": 12,
+  "ad-images": 10,
+  "social-pieces": 10,
+  "creative-variations": 8,
+  "design-brief": 3,
+}
 /** A rotina custa o que custa quem a executa: o Copiloto (uma resposta) ou o agente. */
 export const custoRotina = (r: Pick<Routine, "agentId">) => (r.agentId ? CUSTO_AGENTE[r.agentId] : CUSTO_RESPOSTA)
 
@@ -170,7 +197,6 @@ function execucoesAteHoje(r: Routine): string[] {
 
 /** Quem executou cada agente do seed (execuções recentes do Marketing OS). */
 const QUEM_EXECUTOU: Record<string, string> = { r1: "Agência Norte", r2: "Arthur Brito", r3: "Marina Souza", ar1: "Helena Prado", ar2: "Arthur Brito" }
-const NOME_AGENTE: Record<AgentId, string> = { creative: "Análise de criativo", landing: "Análise de página de destino", "media-plan": "Plano de mídia", content: "Texto e comunicação", tracking: "Rastreamento e UTM" }
 
 /** "hoje, 09:20" → "21 set · 09:20"; "12 set, 11:05" → "12 set · 11:05". */
 function quandoDoAgente(r: RecentRun): string {
@@ -202,7 +228,7 @@ export function lancamentosIniciais(): Lancamento[] {
     }
     for (const r of recentRunsFor(c.id)) {
       const when = quandoDoAgente(r)
-      out.push({ id: `s-${r.id}`, kind: "consumo", amount: -CUSTO_AGENTE[r.agent], when, title: `${NOME_AGENTE[r.agent]} · ${r.entity}`, feature: "agentes", company: c.id, by: QUEM_EXECUTOU[r.id] ?? "Arthur Brito" })
+      out.push({ id: `s-${r.id}`, kind: "consumo", amount: -CUSTO_AGENTE[r.agent], when, title: `${findAgent(r.agent)?.name ?? r.agent} · ${r.entity}`, feature: "agentes", company: c.id, by: QUEM_EXECUTOU[r.id] ?? "Arthur Brito" })
     }
   }
   PERGUNTAS.forEach((p, i) => out.push({ id: `s-q${i}`, kind: "consumo", amount: -CUSTO_RESPOSTA, when: p.when, title: `“${p.q}”`, feature: "perguntar", company: p.company, by: p.by }))

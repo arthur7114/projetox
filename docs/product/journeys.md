@@ -26,7 +26,7 @@ Início › Precisa de ação  |  Achados  |  rail da campanha/produto  |  leitu
 Achado      DETECÇÃO (regra · valor vs limite) → EVIDÊNCIA (dado · interpretação · hipótese) → RECOMENDAÇÃO
  ↓ uma primária por achado
  ├─ regra de custo ──→ Prévia (valor digitado → investimento exato + fechamento do mês + efeito estimado) ──┐
- ├─ hipótese de página/criativo ──→ Agente (com o achado de origem) → "Levar ao achado" ─┤
+ ├─ hipótese de página/criativo ──→ Agente (com o achado de origem) → "Anexar ao achado" ─┤
  └─ Investigar ──→ Explorer / Produto (funil vs período anterior)                        │
                                                                                           ↓
                                        Status ▾ › Registrar decisão… (qualquer achado com recomendação)
@@ -67,20 +67,20 @@ Depois: qualquer "Conectar X" de uma tela abre o mesmo diálogo (Integrações ?
 Pronto quando: o resumo diz o que ficou pronto e o que ficou pendente. ✓
 ~~Aberto: "Conectar" é instantâneo, sem escolher conta~~ → resolvido (U18 · PD-043).
 
-## J5 — Produzir · T6 · PD-005 · PD-018
+## J5 — Produzir · T6 · PD-018 · PD-058
 
 ```
-Achado · Campanha · Produto · Playbook
- ↓ "Agente: …" (entidade + objetivo pré-selecionados; do achado, também a origem)
-Execução   Gerar → resultado (evidência antes das seções) → Refinar
+Achado · Campanha · Produto · Playbook                 Marketing OS (entrada direta: cartão → Entrada/Processo/Saída)
+ ↓ "Agente: …" (contexto fixado; do achado, também a origem)          ↓ Conversar com o agente
+Conversa   pedido → [o agente pergunta o que falta] → fontes consultadas → entrega (evidência antes do conteúdo)
  ↓
- ├─ Levar ao achado  (resultado entra no histórico; o achado pede a decisão)
- ├─ Salvar → Marketing OS › Execuções recentes → Retomar
- ├─ Exportar texto
- └─ Relatório
+ ├─ Ação proposta → confirmar → prévia do achado com a proposta do agente (registrar é lá) | recusar → nada muda
+ ├─ Refinar na conversa (nova entrega gasta créditos; pergunta não)
+ ├─ Anexar ao achado  (resultado entra no histórico; o achado pede a decisão)
+ ├─ Salvar → Marketing OS › Conversas recentes → Retomar (a mesma conversa)
+ ├─ Exportar texto · Relatório · Duplicar
 ```
-Entrada direta (secundária): Marketing OS → capacidade → mesma execução.
-O custo aparece antes de gerar ("Custa 5 créditos. Saldo: 205."); gerar, gerar de novo e refinar gastam; sem saldo, a nota leva a Comprar créditos (PD-057).
+O custo aparece antes ("Cada entrega custa 8 créditos. Saldo: 205."); a entrega gasta, a pergunta do agente não. Sem saldo, o agente diz isso na conversa e a nota leva a Comprar créditos (PD-057). Sem plano ou sem a fonte: o agente também diz na conversa e não executa.
 
 ## J6 — Prestar contas · T7 · PD-007
 

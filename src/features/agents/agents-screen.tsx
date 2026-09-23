@@ -1,34 +1,81 @@
-import { Link } from "react-router"
+import { ArrowRight, Lock, Search, Star } from "lucide-react"
+import { useMemo, useState } from "react"
+import { Link, useNavigate, useSearchParams } from "react-router"
 
+import { useAgents } from "@/app/use-agents"
 import { useCredits } from "@/app/use-credits"
-import { useRuns } from "@/app/use-runs"
 import { CreditsNote } from "@/components/domain/credits-note"
 import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { agents } from "@/mocks/agents"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { planLocked } from "@/features/agents/agent-access"
+import { AgentAbout } from "@/features/agents/components/agent-about"
+import { AgentIcon } from "@/features/agents/components/agent-icon"
+import { AREAS, KIND_LABEL, type AgentArea, type AgentKind } from "@/mocks/agent-catalog"
+import { agents, findAgent } from "@/mocks/agents"
 import { CUSTO_AGENTE, creditos } from "@/mocks/credits"
+import { cn } from "@/lib/utils"
 
-// Onde cada capacidade é invocada de verdade (PD-018): o Hub é índice, então essas entradas são links.
+// Onde cada agente também é chamado (PD-018): o Hub é índice, então essas entradas são links.
 const ENTRY_LINKS: Record<string, { label: string; to: string }> = {
   "Detalhe da campanha": { label: "campanhas", to: "/performance" },
   "Detalhe do produto": { label: "produtos", to: "/commerce" },
   "Detalhe do achado": { label: "achados", to: "/intelligence" },
   Desempenho: { label: "Desempenho", to: "/performance" },
-  Metas: { label: "metas", to: "/goals" },
+  Metas: { label: "Metas", to: "/goals" },
   Playbooks: { label: "Playbooks", to: "/playbooks" },
-  Integrações: { label: "integrações", to: "/integrations" },
+  Integrações: { label: "Integrações", to: "/integrations" },
+  Relatórios: { label: "Relatórios", to: "/reports" },
+  "E-commerce": { label: "E-commerce", to: "/commerce" },
+  CRM: { label: "CRM", to: "/crm" },
+  Início: { label: "Início", to: "/" },
 }
 
-/** Separador de lista em prosa: "campanhas, produtos e achados". */
+type KindFilter = "todos" | AgentKind
+type AreaFilter = "todas" | AgentArea
+
+const whenOf = (t: { when?: string; updatedAt: string }) => t.when ?? new Date(t.updatedAt).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", "")
+/** Separador de lista em prosa: "campanhas, produtos e achados" (PD-046). */
 const sep = (i: number, n: number) => (i === 0 ? "" : i === n - 1 ? " e " : ", ")
 
-// 06 Marketing OS (screen-contracts.md › 06 · PD-005 · PD-018 · PD-044): item do menu do print; a entrada
-// principal de um agente segue contextual (botão Agente na campanha, no produto, no achado).
-// O trabalho do índice é devolver o usuário ao ponto do problema, por isso "Aparece em" são links reais.
+// 06 Marketing OS (screen-contracts.md › 06 · PD-044 · PD-058): catálogo do PRD em cartões + o agente
+// selecionado ao lado (Entrada → Processo → Saída), como no mock do site. Conversas recentes no topo:
+// a chamada contextual segue sendo o acesso principal (PD-018) e quem chega aqui quase sempre volta.
 export function AgentsScreen() {
-  const { runs: recentRuns } = useRuns()
+  const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const { threads, favorites, toggleFavorite } = useAgents()
   const { saldo } = useCredits()
-  useAskScreenContext("Marketing OS", [`${agents.length} agentes`, `Saldo de créditos de IA: ${saldo.total}`, ...(recentRuns.length ? [`${recentRuns.length} ${recentRuns.length === 1 ? "execução recente" : "execuções recentes"}`] : [])])
+  const [q, setQ] = useState("")
+  const [kind, setKind] = useState<KindFilter>("todos")
+  const [area, setArea] = useState<AreaFilter>("todas")
+  const [onlyFav, setOnlyFav] = useState(false)
+
+  const list = useMemo(() => {
+    const n = q.trim().toLowerCase()
+    return agents.filter(
+      (a) =>
+        (kind === "todos" || a.kind === kind) &&
+        (area === "todas" || a.area === area) &&
+        (!onlyFav || favorites.includes(a.id)) &&
+        (!n || [a.name, a.tagline, a.fixes, a.category, a.area].some((s) => s.toLowerCase().includes(n)))
+    )
+  }, [q, kind, area, onlyFav, favorites])
+
+  const selected = findAgent(params.get("agente") ?? undefined) ?? list[0] ?? agents[0]
+  const recent = threads.slice(0, 4)
+  useAskScreenContext("Marketing OS", [`${agents.length} agentes`, `Saldo de créditos de IA: ${saldo.total}`, `Selecionado: ${selected.name}`])
+
+  const pick = (id: string) => {
+    // Abaixo de lg não há painel ao lado: o cartão abre a conversa, que mostra o mesmo "como trabalha".
+    if (!window.matchMedia("(min-width: 1024px)").matches) return navigate(`/agents/${id}`)
+    setParams((p) => (p.set("agente", id), p), { replace: true })
+  }
+  const fav = favorites.includes(selected.id)
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-1">
@@ -44,72 +91,131 @@ export function AgentsScreen() {
 
       <CreditsNote />
 
-      {/* Uma atribuição para o bloco: o resumo de cada execução é da IA (PD-016), sem "IA ·" em cada linha. */}
-      <Panel title={recentRuns.length ? <>Execuções recentes · <span className="tabular-nums">{recentRuns.length}</span></> : "Execuções recentes"} titleId="recent" meta={recentRuns.length ? "Resumos gerados por IA" : undefined}>
-        {recentRuns.length === 0 ? (
-          <p className="py-4 text-sm text-muted-foreground">
-            Nenhuma execução ainda. Abra uma campanha, um produto ou um achado e use o botão Agente na própria tela.
-          </p>
-        ) : (
-          <ul className="-mx-2 divide-y divide-border/70 text-sm">
-            {recentRuns.map((r) => {
-              const a = agents.find((x) => x.id === r.agent)
+      {recent.length > 0 && (
+        <Panel flat title={<>Conversas recentes · <span className="tabular-nums">{threads.length}</span></>} titleId="recentes">
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {recent.map((t) => {
+              const a = findAgent(t.agentId)
               if (!a) return null
               return (
-                <li key={r.id}>
+                <li key={t.id}>
                   <Link
-                    to={`/agents/${a.id}${r.query ? `?${r.query}` : ""}`}
-                    className="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-0.5 rounded-xl px-2 py-2.5 outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+                    to={`/agents/${a.id}?conversa=${t.id}`}
+                    className="group flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span className="min-w-0">
-                      <span className="font-medium">{a.shortName}</span>
-                      <span className="text-muted-foreground"> · {r.entity}</span>
-                      <span className="block text-muted-foreground">{r.summary}</span>
+                    <AgentIcon icon={a.icon} className="size-8 rounded-lg" />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm font-medium">{t.title}</span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {a.name} · {whenOf(t)}
+                      </span>
                     </span>
-                    <span className="text-xs text-muted-foreground whitespace-nowrap">{r.when}</span>
-                    <span className="col-start-2 inline-flex items-center gap-1 text-xs font-medium group-hover:underline sm:col-start-3">
-                      {/* Sem entidade na query não há o que retomar: o rótulo não promete mais do que entrega. */}
-                      {r.query ? "Retomar" : "Abrir agente"}
-                    </span>
+                    <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground">Retomar</span>
                   </Link>
                 </li>
               )
             })}
           </ul>
-        )}
-      </Panel>
+        </Panel>
+      )}
 
-      <Panel flat title="Agentes" titleId="agentes">
-        <ul className="-mx-2 divide-y divide-border/70">
-          {agents.map((a) => (
-            // A linha inteira abre o agente pelo link estendido do nome (`after:inset-0`, DESIGN.md › cartão que
-            // é link e tem link interno); os links de "Aparece em" ficam acima dele (`relative z-10`), porque
-            // âncora dentro de âncora é HTML inválido.
-            <li key={a.id} className="relative flex flex-col gap-0.5 rounded-xl px-2 py-3 hover:bg-muted/50">
-              {/* Consumo estimado de cada agente (PRD § 10), na linha do nome: é o custo de uma execução. */}
-              <span className="flex items-baseline justify-between gap-4">
-                <Link
-                  to={`/agents/${a.id}`}
-                  className="rounded-sm text-sm font-semibold tracking-tight outline-none after:absolute after:inset-0 after:rounded-xl after:content-[''] hover:underline focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
-                >
-                  {a.name}
-                </Link>
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{creditos(CUSTO_AGENTE[a.id])} por execução</span>
-              </span>
-              {/* O usuário escolhe pelo problema, não pelo nome do agente (PD-039: taxonomia é ponto de partida). */}
-              <span className="text-sm text-muted-foreground">{a.fixes}</span>
-              <span className="text-xs text-muted-foreground">
-                Aparece em{" "}
-                {a.usedIn.map((u, i) => {
+      <section aria-labelledby="catalogo" className="flex flex-col gap-3">
+        <h2 id="catalogo" className="sr-only">
+          Catálogo de agentes
+        </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-56 flex-1">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar agente ou problema…" aria-label="Buscar agente" className="bg-background pl-8" />
+          </div>
+          <Tabs value={kind} onValueChange={(v) => setKind(v as KindFilter)}>
+            <TabsList aria-label="Tipo de agente">
+              <TabsTrigger value="todos">Todos</TabsTrigger>
+              {(Object.keys(KIND_LABEL) as AgentKind[]).map((k) => (
+                <TabsTrigger key={k} value={k}>
+                  {KIND_LABEL[k]}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+          <Select value={area} onValueChange={(v) => setArea((v ?? "todas") as AreaFilter)}>
+            <SelectTrigger aria-label="Área" className="w-40 bg-background">
+              <SelectValue>{(v: string) => (v === "todas" ? "Todas as áreas" : v)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todas">Todas as áreas</SelectItem>
+              {AREAS.map((a) => (
+                <SelectItem key={a} value={a}>
+                  {a}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button variant={onlyFav ? "secondary" : "outline"} size="sm" aria-pressed={onlyFav} onClick={() => setOnlyFav(!onlyFav)}>
+            <Star data-icon="inline-start" className={cn(onlyFav && "fill-current")} />
+            Favoritos
+          </Button>
+        </div>
+
+        <div className="grid grid-cols-1 overflow-hidden rounded-2xl border bg-card lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="p-4 sm:p-5">
+            {list.length === 0 ? (
+              <div className="flex flex-col items-start gap-2 py-10 text-sm text-muted-foreground">
+                Nenhum agente para esta busca.
+                <Button variant="outline" size="sm" onClick={() => (setQ(""), setKind("todos"), setArea("todas"), setOnlyFav(false))}>
+                  Limpar filtros
+                </Button>
+              </div>
+            ) : (
+              <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4" aria-label={`${list.length} agentes`}>
+                {list.map((a) => {
+                  const on = a.id === selected.id
+                  return (
+                    <li key={a.id}>
+                      <button
+                        type="button"
+                        onClick={() => pick(a.id)}
+                        aria-pressed={on}
+                        className={cn(
+                          "flex h-full min-h-40 w-full flex-col justify-between gap-6 rounded-2xl border p-4 text-left outline-none transition-colors hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring",
+                          on ? "border-primary/50 bg-primary/5" : "bg-background"
+                        )}
+                      >
+                        <span className="flex items-start justify-between gap-2">
+                          <AgentIcon icon={a.icon} active={on} />
+                          <span className="flex items-center gap-1 text-muted-foreground">
+                            {favorites.includes(a.id) && <Star aria-label="Favorito" className="size-3.5 fill-current text-primary" />}
+                            {planLocked(a) && <Lock aria-label={`Plano ${a.minPlan}`} className="size-3.5" />}
+                          </span>
+                        </span>
+                        <span className="flex flex-col gap-0.5">
+                          <span className="font-heading text-[15px] leading-snug font-semibold tracking-tight text-balance">{a.name}</span>
+                          {/* Consumo estimado de cada agente (PRD § 10 · PD-057): o custo de uma entrega. */}
+                          <span className="text-[13px] text-muted-foreground">
+                            {a.category} · <span className="whitespace-nowrap tabular-nums">{creditos(CUSTO_AGENTE[a.id])}</span>
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+
+          <aside aria-label={`Agente selecionado: ${selected.name}`} className="hidden border-l bg-background lg:block">
+            <div className="sticky top-0 flex flex-col gap-6 p-6">
+            <AgentAbout agent={selected} />
+            <div className="flex flex-col gap-2 text-xs text-muted-foreground">
+              <span>
+                Também aparece em{" "}
+                {selected.usedIn.map((u, i) => {
                   const link = ENTRY_LINKS[u]
                   return (
                     <span key={u}>
-                      {sep(i, a.usedIn.length)}
+                      {sep(i, selected.usedIn.length)}
                       {link ? (
-                        <Link
-                          to={link.to}
-                          className="relative z-10 rounded-sm underline decoration-dotted underline-offset-2 outline-none hover:text-foreground hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring"
-                        >
+                        <Link to={link.to} className="rounded-sm underline decoration-dotted underline-offset-2 outline-none hover:text-foreground hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring">
                           {link.label}
                         </Link>
                       ) : (
@@ -119,12 +225,21 @@ export function AgentsScreen() {
                   )
                 })}
               </span>
-            </li>
-          ))}
-        </ul>
-        {/* O que o PRD põe no Marketing OS e ainda não abre (Q45 A · PRD § 21): uma linha, sem cartão falso nem pílula. */}
-        <p className="mt-3 text-xs text-muted-foreground">Também: apresentações, imagens e design, em breve</p>
-      </Panel>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button nativeButton={false} render={<Link to={`/agents/${selected.id}`} />}>
+                Conversar com o agente
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+              <Button variant="outline" size="icon" onClick={() => toggleFavorite(selected.id)} aria-pressed={fav} aria-label={fav ? "Tirar dos favoritos" : "Favoritar agente"}>
+                <Star className={cn(fav && "fill-current text-primary")} />
+              </Button>
+            </div>
+            </div>
+          </aside>
+        </div>
+
+      </section>
     </div>
   )
 }

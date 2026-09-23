@@ -120,7 +120,7 @@ PRD ≠ decisão (parcial): PRD V1 = "alertas simples por regra"; insights e opo
 
 ## PD-005 — Agents: ~5 capacidades com experiência-base comum
 
-Status: Accepted
+Status: Superseded by PD-058 (a experiência-base comum segue; o catálogo passa a ser o do PRD)
 Date: 2026-09-18
 
 Decision:
@@ -418,6 +418,7 @@ Impacts:
 information-architecture.md (Agents, relações) · journeys.md (J5) · screen-contracts.md (06 pendente; ações em 02.3, 03.2, 04.1) · v1-scope.md (no change)
 
 Nota 2026-09-23 (PD-044): o Hub chama-se **Marketing OS** no menu, como no print. A invocação contextual segue sendo o acesso principal.
+Nota 2026-09-23 (PD-058): o Hub passa a ter o catálogo do PRD e a execução vira conversa; as chamadas contextuais continuam as mesmas (mesmos ids, `?campaign=` · `?product=` · `?achado=` · `?material=`).
 
 ---
 
@@ -1021,7 +1022,7 @@ mocks/intelligence.ts (B1 · B2 · `byPriority`) · mocks/misc.ts (g9 · g10) ·
 
 ## PD-039 — Taxonomia inicial dos agentes: cinco capacidades, escolhidas pelo problema
 
-Status: Accepted
+Status: Superseded by PD-058 (as cinco seguem no catálogo, com os mesmos ids e chamadas contextuais)
 Date: 2026-09-22
 Complementa PD-005 (experiência-base comum) e PD-018 (invocação contextual).
 
@@ -1210,6 +1211,7 @@ PD-026 e PD-028 (Superseded) · PD-007 · PD-018 · PD-023 · PD-025 (notas) · 
 PRD: resolve C19 (PRD Demand Intelligence); reabre C8 · C9 · C12 · C13 e segue o print.
 
 > 2026-09-23 — PD-050: Playbooks deixa de ser lista de modelos e vira processo (etapas, checklist, progresso, detalhe em `/playbooks/:playbookId`). Q45 A: "Dashboard com IA, em breve" na linha "Também" de Dashboards e "apresentações, imagens e design, em breve" no Marketing OS, onde o PRD os põe; sem cartão falso. Dashboards ganha o predefinido Mídia paga (PD-049).
+> 2026-09-23 — PD-058: no Marketing OS, apresentações, imagens e design passam a existir; a linha "apresentações, imagens e design, em breve" sai. "Dashboard com IA, em breve" em Dashboards fica.
 
 ---
 
@@ -1450,6 +1452,8 @@ PD-041 (nota) · PD-023 (nota) · screen-contracts.md (12) · `settings-screen.t
 
 > 2026-09-23 — PD-057: os créditos de IA passam a ter saldo, consumo, histórico e compra (aba Créditos de IA). O Plano mostra "Créditos de IA: 300 por mês, saldo 205" com link, e o adicional de créditos vira **Comprar**; empresa e pessoa adicionais seguem com Solicitar. Os pedidos de adicional (`plano:pedidos`) se perdiam ao recarregar, porque a migração de `lib/persist.ts` movia a chave para a Norte; corrigido.
 
+> 2026-09-23 (PD-058) — apresentações, imagens e design saem de "Em breve" e entram no Performance, com o catálogo do PRD; o custo de cada agente segue a régua da PD-057.
+
 ---
 
 ## PD-054 — Metas do mês corrente, com projeção nas cumulativas
@@ -1516,6 +1520,8 @@ Q44 (A). O PRD pede feedback no Copiloto e no Marketing OS e que o Copiloto reco
 Impacts:
 PD-012 (nota) · screen-contracts.md (05 · 06 · 06.1) · `ask-thread.tsx` · `mocks/ask.ts` · `agent-run-screen.tsx` · `app/runs.tsx` · C29 · open-questions.md (Q44 fechada)
 
+> 2026-09-23 (PD-058 · ADR-001) — a avaliação passa para as conversas sobre AI Elements: no Perguntar à IA fica na própria mensagem (`ask-conversation.tsx`), no Marketing OS em cada entrega (`agent-chat-screen.tsx`, que substitui `agent-run-screen.tsx` e `app/runs.tsx`). Busca, favoritos e duplicar entram com o catálogo do PRD.
+
 ---
 
 ## PD-057 — Créditos de IA: saldo da conta, custo por execução, franquia e compra
@@ -1554,6 +1560,55 @@ Pedido do usuário (2026-09-23, "faz os dois: créditos de IA e o funil com hist
 Impacts:
 PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · screen-contracts.md (05 · 06 · 06.1 · 08 · 12 · 13 · 15) · information-architecture.md (Configurações) · v1-scope.md (créditos IN) · journeys.md · `mocks/credits.ts` · `app/credits.tsx` · `credits-context.ts` · `use-credits.ts` · `components/domain/credits-note.tsx` · `features/settings/credits-section.tsx` · `buy-credits-dialog.tsx` · `sample-data-card.tsx` · `plan-section.tsx` · `ask-thread.tsx` · `agent-run-screen.tsx` · `agents-screen.tsx` · `routines-screen.tsx` · `app/notifications.tsx` · `lib/persist.ts` · PRODUCT.md · DESIGN.md (Aviso de saldo · Créditos de IA) · CLAUDE.md
 
+> 2026-09-23 — PD-058: o Marketing OS passa a 21 agentes em conversa. `CUSTO_AGENTE` ganha os 16 novos na régua dos 5 confirmados (também confirmados pelo usuário, 2026-09-23) e, na conversa, a execução é a entrega: a pergunta do agente não gasta, refazer gasta de novo. O custo aparece no cartão, na linha de meta e no campo ("Cada entrega custa 8 créditos. Saldo: 205."), no lugar do "ao lado de Gerar", que saiu com o formulário. O Perguntar à IA sobre AI Elements mantém 1 por resposta no envio.
+
+---
+
+## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente e ação só com confirmação
+
+Status: Accepted
+Date: 2026-09-23
+Substitui PD-005 e PD-039. Complementa PD-018 (a invocação contextual segue sendo o acesso principal). Usa os créditos da PD-057. Revê PD-056 (o que ficou fora do Marketing OS). Técnica: ADR-001 (Mastra · AI SDK · AI Elements).
+
+Decision:
+```
+Catálogo   21 agentes do PRD § 21, nos tipos do PRD:
+           Copilotos (12)        Planejador de campanhas, Analista de mídia paga, Analista de funil, Planejador de conteúdo,
+                                 Revisor de oferta, Analista de criativos, Redator de anúncios e mensagens, Especialista em
+                                 rastreamento, Planejador de Growth, Analista de e-commerce, Gestor de CRM, Construtor de relatórios
+           Apresentações (5)     diagnóstico executivo, resultados, plano de marketing, plano de campanha, proposta comercial
+           Imagens e design (4)  imagens para anúncios, peças para redes, variações criativas, briefing de design
+           Áreas (filtro)        Marketing, Vendas, Growth, CRM e E-commerce
+Hub        /agents   busca, tipo, área, favoritos, conversas recentes e saldo de créditos
+           cartões (ícone em ladrilho, nome, categoria) + agente selecionado ao lado: Entrada → Processo → Saída (mock do site)
+Conversa   /agents/:id   chat puro: o agente pergunta o que falta (sem formulário), mostra raciocínio e as fontes
+           que consultou, entrega na conversa (evidência antes do conteúdo) e sugere o próximo passo
+Ação       o agente propõe (ex.: mover orçamento), a pessoa confirma ou recusa; confirmar leva à prévia do achado, que
+           mostra a proposta do agente (quanto mover, de onde, para onde e o efeito, recalculado a cada valor) e
+           registra a decisão com a origem. Nada é aplicado pelo agente.
+Créditos   os da conta (PD-057). O custo de cada agente mora em `mocks/credits.ts` e aparece antes (cartão, conversa,
+           campo); na conversa a execução é a entrega: pergunta de esclarecimento, resposta sem fonte e aprovação não
+           gastam, refazer gasta de novo; sem saldo o agente não executa e a nota leva a Comprar créditos.
+           Os 16 agentes novos seguem a régua dos 5 da PD-057, confirmada pelo usuário: 3 texto curto · 5 análise ·
+           8 plano · 10 peças · 12 apresentação · 15 plano de marketing
+Plano      apresentações, imagens e design pedem Crescimento ou mais (PRD § 13): no Performance da conta estão liberados
+Avaliação  Útil / Não útil em cada entrega, guardado com a conversa (PD-056)
+Honestidade  sem loja, o Analista de e-commerce não entrega (Integrações); CRM em breve: o Gestor de CRM entrega modelo sem número
+```
+- As cinco capacidades da PD-039 continuam com os mesmos ids (`creative`, `landing`, `media-plan`, `content`, `tracking`), então as chamadas contextuais (campanha, produto, achado, Playbooks) e as rotas não mudam. Os nomes passam para o formato de papel do mock do site ("Analista de criativos"); o nome curto dos menus contextuais fica ("Criativo", "Página de destino"…).
+- Retomar = a mesma conversa (`?conversa=`). Duplicar copia até a primeira entrega.
+- Voz e composição seguem a PD-046, com uma exceção vinda do mock do usuário e confirmada por ele: o ícone de cada agente em ladrilho no cartão e os marcadores da linha Entrada → Processo → Saída. A PD-046 tira "ícone em quadrado como estrutura"; aqui cada agente tem o próprio ícone e o ladrilho é o que o reconhece na grade.
+
+Why:
+Decisões do usuário (2026-09-23): "tem várias funções que os agentes vão ter, listadas no PRD" → catálogo completo; execução = chat puro; agente propõe e humano confirma; créditos no mock com saldo, custo antes e consumo registrado. O mock de UI do site da The Growth ("Marketing OS": grade de agentes + Entrada/Processo/Saída) deu o layout do Hub. Referência de mercado: a NEKT responde perguntas sobre dados (texto → SQL), mas não age nem tem opinião de marketing; o diferencial aqui é agente com semântica de growth pronta, evidência, fontes e ação sob controle humano.
+Reconciliada no mesmo dia com PD-046..057 (decididas em paralelo): o plano é o da conta (PD-053) e não um por empresa; os créditos são os da PD-057, que já tem o que o usuário pediu aqui (saldo, custo antes, consumo registrado, aviso de saldo baixo), e o contador próprio que o Marketing OS tinha saiu; busca, favoritos e duplicar, que a PD-056 deixava fora "porque são 5 agentes", entram com o catálogo do PRD.
+
+Respostas do usuário (2026-09-23, "A, A, A"): os custos dos 16 agentes novos ficam; a prévia vinda do agente mostra a proposta dele (mover R$ 4.200 entre plataformas), e não o ajuste de ritmo do achado (R$ 2.210 → R$ 1.500/dia); o ladrilho do ícone fica como exceção à PD-046.
+Impacts:
+PD-005 · PD-039 (Superseded) · PD-018 · PD-053 · PD-056 · PD-057 (notas) · information-architecture.md (Marketing OS · rotas) · screen-contracts.md (06 · 06.1 · 12 · inventário) · journeys.md (J5) · v1-scope.md (Marketing OS · plano) · open-questions.md (no change) · PRODUCT.md · DESIGN.md · CLAUDE.md · docs/adr/README.md · docs/adr/ADR-001 · `mocks/agent-catalog.ts` · `mocks/agent-outputs.ts` · `mocks/agents.ts` · `mocks/team.ts` (ordem dos planos) · `features/agents/*` · `app/agents.tsx` (conversas e favoritos; substitui `runs`) · `mocks/credits.ts` (custo dos 21 agentes) · `features/settings/plan-section.tsx` · `insight-detail-screen.tsx` (a prévia abre vinda do agente)
+
+PRD: segue § 21 (catálogo, busca, filtros, página individual, execução, status, resultado, histórico, duplicação, feedback, créditos; créditos pela PD-057). Diverge em "formulário orientado" → C30.
+
 ---
 
 ## Conflitos PRD × decisões
@@ -1577,7 +1632,7 @@ PRD v2 (`docs/source/PRD-growth-v2.md`, 2026-09-22). Q18–Q23 respondidas em 20
 | C8 | "Inteligência" = grupo Dashboards · Relatórios · Metas · Rotinas; achados só como "alertas e oportunidades" no Início | PD-004 · PD-008 · PD-011: Inteligência = Feed → Achado → Ação, módulo próprio | ~~PD-026 (Q19 C)~~ → **PD-044** (2026-09-23): menu do PRD; Achados fica como o "ver todos" do Início, fora do menu |
 | C9 | Dashboards predefinidos + personalizados + "Dashboard com IA" (builder por comando); sem módulo Desempenho | PD-003 · PD-013 · PD-017: Explorer guiado em Desempenho e E-commerce; builder OUT | **PD-044**: Dashboards = central de predefinidos que abrem os exploradores (Desempenho sai do menu); personalizados e builder em breve (PD-003 segue) |
 | C10 | Rotinas (prompts agendados) como sub-área da Inteligência | não existe; Relatórios recorrentes (PD-007) cobrem parte | PD-027 (Q20 B) |
-| C11 | Marketing OS = catálogo de agentes com categorias e créditos, item primário de nav | PD-005 (~5 capacidades) · PD-018 (invocação contextual é o acesso principal; Hub secundário) | PD-018 · confirmado 2026-09-22 (Q21 A) |
+| C11 | Marketing OS = catálogo de agentes com categorias e créditos, item primário de nav | PD-005 (~5 capacidades) · PD-018 (invocação contextual é o acesso principal; Hub secundário) | PD-018 · confirmado 2026-09-22 (Q21 A) · catálogo, categorias e créditos seguem o PRD desde **PD-058** |
 | C12 | Formações + Processos (Ferramentas · Playbooks) na nav; Biblioteca não aparece | PD-007 · PD-010: Aprender = Cursos · Biblioteca; Tools secundário | ~~PD-028 (Q22 C)~~ → **PD-044**: Formações item próprio · Processos › Ferramentas (em breve) · Playbooks |
 | C13 | Serviços · Integrações · CRM como itens primários de nav | PD-007 (Services secundário) · Conexões dentro de Configurações · CRM = V2 (LATER) | ~~PD-028 (Q22 C)~~ → **PD-044**: CRM e Serviços no menu como áreas em breve; Integrações e Configurações em Administração |
 | C14 | Início com visões predefinidas (Marketing · Vendas · Demanda · E-commerce) e personalização de blocos | PD-001 · PD-014: Command Center + Precisa de ação; sem personalização | PD-029 (Q23 B) |
@@ -1610,4 +1665,10 @@ Respostas de 2026-09-23 ("pode decidir o melhor", Q34–Q45 → PD-047..056): o 
 | C26 | Início com funil, últimas ferramentas, últimas conversas com agentes, relatórios recentes, rotinas recentes e próximas execuções, e personalização dos blocos | PD-029 (Q23 B) · PD-051 (Q38 B): centro de comando sem blocos recentes nem personalização | PD-051: recentes nos módulos, funil da loja no E-commerce |
 | C27 | Meta com nome, período livre, fonte escolhida, indicador personalizado, histórico e evolução (§ 17) | PD-054 (Q41 B): meta do mês corrente, tipos = métricas do Início | PD-054 |
 | C28 | Relatório personalizado com comentários, reordenar blocos, adicionar ao Início e aviso de falha de envio (§ 18 · 2.2) | PD-052 (Q39 A): sem agenda, modelos e um gráfico; o resto fora | PD-052 |
-| C29 | Copiloto gera pauta de reunião; Marketing OS com busca, favoritos, duplicação e avaliação (§ 20 · § 21) | PD-056 (Q44 A): avaliação e "Para aprofundar"; busca, favoritos, duplicar e pauta fora | PD-056 |
+| C29 | Copiloto gera pauta de reunião; Marketing OS com busca, favoritos, duplicação e avaliação (§ 20 · § 21) | PD-056 (Q44 A): avaliação e "Para aprofundar"; busca, favoritos, duplicar e pauta fora | PD-056 · **PD-058** (2026-09-23): busca, favoritos e duplicar entram com o catálogo do PRD; a pauta de reunião segue fora |
+
+Marketing OS em conversa (2026-09-23, PD-058 · ADR-001).
+
+| # | PRD Demand Intelligence diz | Decisão atual | Seguir |
+|---|---|---|---|
+| C30 | Cada agente tem "formulário orientado" antes da execução (§ 21) | PD-058: chat puro, o agente pergunta na conversa o que falta | **PD-058** (decisão do usuário, 2026-09-23); as entradas do agente aparecem no Hub (Entrada → Processo → Saída) e viram perguntas na conversa |

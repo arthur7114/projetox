@@ -3,7 +3,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { estimateImpact, parseDaily } from "@/lib/adjust-impact"
+import { estimateImpact, estimateRedistribution, parseDaily, type RedistributionModel } from "@/lib/adjust-impact"
 import type { IntelligenceItem } from "@/mocks/intelligence"
 
 type Adjust = NonNullable<IntelligenceItem["actions"]["adjust"]>
@@ -133,6 +133,150 @@ export function ActionPreview({
             onCancel={() => onOpenChange(false)}
             onConfirm={(p) => {
               onConfirm(p)
+              onOpenChange(false)
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+const brl = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`
+
+/** A proposta do agente com quem a fez: "Proposta do Analista de mídia paga". */
+export type AgentProposal = RedistributionModel & { agente: string }
+
+function RedistributionBody({ proposta, onCancel, onConfirm }: { proposta: AgentProposal; onCancel: () => void; onConfirm: (valor: number) => void }) {
+  const { de, para } = proposta
+  // Mesmo contrato da prévia do ajuste (PD-034): o valor sugerido vem preenchido e o efeito é recalculado a cada tecla.
+  const [texto, setTexto] = useState(brl(proposta.valor))
+  const [tentouRegistrar, setTentouRegistrar] = useState(false)
+  const valor = parseDaily(texto)
+  const erro =
+    valor === null ? `Informe um valor com número (ex.: ${brl(proposta.valor)}).` : valor <= 0 ? "Informe um valor acima de zero." : valor > de.investimento ? `${de.plataforma} tem ${brl(de.investimento)} no mês.` : null
+  const efeito = erro || valor === null ? null : estimateRedistribution(proposta, valor)
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Prévia: Mover orçamento entre plataformas</DialogTitle>
+        <DialogDescription>
+          Proposta do {proposta.agente}. Registrar guarda a decisão no histórico do achado. Nada muda em{" "}
+          <strong className="font-medium text-foreground">
+            {de.plataforma} e {para.plataforma}
+          </strong>
+          .
+        </DialogDescription>
+      </DialogHeader>
+      <dl className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-x-4 gap-y-3 text-sm">
+        <dt className="text-muted-foreground">Estado atual</dt>
+        {/* Plataforma e valor não se separam na quebra de linha ("Google Ads R$" | "18.000"). */}
+        <dd className="tabular-nums">
+          <span className="whitespace-nowrap">
+            {de.plataforma} {brl(de.investimento)}
+          </span>{" "}
+          e{" "}
+          <span className="whitespace-nowrap">
+            {para.plataforma} {brl(para.investimento)}
+          </span>{" "}
+          no mês
+        </dd>
+        <dt className="text-muted-foreground">Mover</dt>
+        <dd className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Input
+            id="valor-a-mover"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            inputMode="numeric"
+            aria-label={`Valor a mover de ${de.plataforma} para ${para.plataforma}`}
+            aria-invalid={!!erro && tentouRegistrar}
+            aria-describedby={erro && tentouRegistrar ? "valor-a-mover-erro" : undefined}
+            className="h-8 max-w-36 tabular-nums"
+          />
+          <span className="text-muted-foreground">
+            de {de.plataforma} para {para.plataforma}
+          </span>
+          {erro && tentouRegistrar && (
+            <span id="valor-a-mover-erro" className="block w-full text-xs text-destructive">
+              {erro}
+            </span>
+          )}
+        </dd>
+        {/* Duas naturezas, ditas separadamente (PD-016): a divisão do investimento é conta, o efeito é projeção. */}
+        <dt className="text-muted-foreground">Proposta</dt>
+        <dd className="font-medium tabular-nums">
+          {efeito ? (
+            <>
+              <span className="whitespace-nowrap">
+                {de.plataforma} {brl(efeito.de)}
+              </span>{" "}
+              e{" "}
+              <span className="whitespace-nowrap">
+                {para.plataforma} {brl(efeito.para)}
+              </span>
+            </>
+          ) : (
+            "—"
+          )}
+        </dd>
+        {efeito && (
+          <>
+            <dt className="text-muted-foreground">Efeito estimado</dt>
+            <dd className="flex flex-col gap-0.5">
+              <span className="tabular-nums">{efeito.outcome}</span>
+              <span className="text-xs text-muted-foreground">estimativa da IA, {efeito.condicao}</span>
+            </dd>
+          </>
+        )}
+      </dl>
+      <DialogFooter>
+        <Button variant="ghost" onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button
+          onClick={() => {
+            setTentouRegistrar(true)
+            if (erro || valor === null) {
+              document.getElementById("valor-a-mover")?.focus()
+              return
+            }
+            onConfirm(valor)
+          }}
+        >
+          Registrar decisão
+        </Button>
+      </DialogFooter>
+    </>
+  )
+}
+
+/**
+ * Prévia da proposta de um agente (PD-058, decisão do usuário): vinda da conversa do Analista de mídia paga, a
+ * prévia do achado mostra o que o agente propôs (quanto mover, de onde, para onde e o efeito), não o ajuste do
+ * achado. Mesma regra da prévia do ajuste: registrar guarda a decisão, nada é enviado à plataforma.
+ */
+export function AgentProposalPreview({
+  proposta,
+  open,
+  onOpenChange,
+  onConfirm,
+}: {
+  proposta: AgentProposal
+  open: boolean
+  onOpenChange: (v: boolean) => void
+  onConfirm: (valor: number) => void
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md" aria-modal="true">
+        {open && (
+          <RedistributionBody
+            key={String(open)}
+            proposta={proposta}
+            onCancel={() => onOpenChange(false)}
+            onConfirm={(v) => {
+              onConfirm(v)
               onOpenChange(false)
             }}
           />

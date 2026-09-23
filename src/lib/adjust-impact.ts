@@ -101,3 +101,30 @@ function monthEndOf(model: AdjustModel, proposedDaily: number): string | undefin
     ? `Mês fecha em ${brl(fim)}, ${gap}% acima do orçamento de ${brl(m.budget)}. Para caber: até ${brl(cabe)}/dia.`
     : `Mês fecha em ${brl(fim)}, dentro do orçamento de ${brl(m.budget)}.`
 }
+
+/**
+ * Redistribuição entre plataformas proposta pelo Analista de mídia paga (PD-058): mover parte do investimento do
+ * mês de uma plataforma para outra. A prévia do achado mostra a proposta do agente e recalcula a cada valor.
+ */
+export type RedistributionModel = {
+  de: { plataforma: string; investimento: number; roas: number; cpl: number }
+  para: { plataforma: string; investimento: number; roas: number; cpl: number }
+  /** Valor sugerido pelo agente, no mês (10% da base do plano). */
+  valor: number
+  /** Com receita (loja) o efeito sai em receita pelo ROAS; sem receita, em resultados pelo custo de cada um. */
+  porReceita: boolean
+}
+
+/**
+ * O investimento de cada plataforma depois de mover é conta; o efeito é projeção pelo retorno atual de cada uma,
+ * dito com a condição ("se o ROAS de cada plataforma se mantiver"), por isso sem faixa.
+ */
+export function estimateRedistribution(m: RedistributionModel, valor: number) {
+  const ganho = m.porReceita ? valor * (m.para.roas - m.de.roas) : valor / m.para.cpl - valor / m.de.cpl
+  return {
+    de: m.de.investimento - valor,
+    para: m.para.investimento + valor,
+    outcome: m.porReceita ? `${sign(ganho)}${brl(ganho)} de receita no mês` : `${sign(ganho)}${Math.round(Math.abs(ganho)).toLocaleString("pt-BR")} ${vocab.resultados} no mês`,
+    condicao: `se o ${m.porReceita ? "ROAS" : vocab.custo} de cada plataforma se mantiver`,
+  }
+}

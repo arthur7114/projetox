@@ -37,8 +37,13 @@ export function equipeInicial(id: CompanyId): Equipe {
 /** "Administradora" para quem o seed trata no feminino; nos demais, o nome do perfil. */
 export const perfilLabel = (perfil: Perfil, feminino?: boolean) => (perfil === "Administrador" && feminino ? "Administradora" : perfil)
 
+/** Planos do PRD (§ 13 · § 29), do menor para o maior: o Marketing OS libera apresentações, imagens e design a
+ *  partir do Crescimento (PD-058). O da conta é o Performance (PD-053). */
+export const PLANOS = ["Estruturação", "Crescimento", "Performance"] as const
+export type PlanoNome = (typeof PLANOS)[number]
+
 /** Plano Performance com os números de hipótese do PRD (§ 29). Sem preço: o PRD o deixa "em avaliação". */
-export const PLANO = { nome: "Performance", empresas: 3, pessoas: 5, creditosIA: 300 } as const
+export const PLANO = { nome: "Performance" as PlanoNome, empresas: 3, pessoas: 5, creditosIA: 300 } as const
 
 const email = (e: string) => e.trim().toLowerCase()
 export const mesmoEmail = (a: string, b: string) => email(a) === email(b)

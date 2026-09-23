@@ -345,6 +345,9 @@ const AURORA: Campaign[] = withMedia(AURORA_SEED, MEDIA_TOTAL.aurora)
 
 const CAMPAIGNS: Record<CompanyId, Campaign[]> = { norte: NORTE, aurora: AURORA }
 
+/** Campanhas cujo nome não diz o tratamento (remarketing, marca): o texto dos agentes fala do tratamento em geral. */
+export const TEMA_GERAL: Record<string, string> = { "aurora-remarketing": "tratamento odontológico", "aurora-marca": "tratamento odontológico" }
+
 /** Campanhas de uma empresa qualquer — o resumo do seletor lê a outra empresa sem trocar de empresa. */
 export const campaignsFor = (id: CompanyId) => CAMPAIGNS[id]
 export const campaigns: Campaign[] = CAMPAIGNS[activeCompanyId]
