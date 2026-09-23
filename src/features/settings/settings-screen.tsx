@@ -40,7 +40,8 @@ export function SettingsScreen() {
     return () => clearTimeout(t)
   }, [lastChange, clearLastChange])
 
-  const ativas = connections.filter((c) => c.status === "Ativa").length
+  // Em primeira sincronização a fonte já está conectada (Q33 A), só não tem dado ainda.
+  const ativas = connections.filter((c) => c.status === "Ativa" || c.status === "Sincronizando").length
   // Restaurar é a única ação sem volta do protótipo: confirma dizendo o que se perde (DESIGN.md › Row actions).
   const [restaurar, setRestaurar] = useState(false)
   const restaurarAgora = () => {
@@ -167,7 +168,7 @@ export function SettingsScreen() {
             <dt className="text-muted-foreground">Ofertas</dt>
             <dd>{companyContext.offers}</dd>
           </dl>
-          <p className="mt-3 text-xs text-muted-foreground">Usado por Perguntar à IA, Inteligência e Agentes. A edição destes campos entra com o backend.</p>
+          <p className="mt-3 text-xs text-muted-foreground">Usado pelo Perguntar à IA, pela Inteligência e pelo Marketing OS. A edição destes campos entra com o backend.</p>
           </CardContent>
           </Card>
         </TabsContent>
@@ -242,7 +243,7 @@ export function SettingsScreen() {
           <CardContent>
           <dl className={DL}>
             <dt className="text-muted-foreground">Plano</dt>
-            <dd>Growth Co. · mensal</dd>
+            <dd>The Growth · mensal</dd>
             <dt className="text-muted-foreground">Limites</dt>
             <dd>
               {COMPANIES.length}/3 empresas · {users.length}/10 usuários em {activeCompany.name} · {ativas}/6 conexões · histórico 13 meses

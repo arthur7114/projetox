@@ -13,18 +13,22 @@ const ENTRY_LINKS: Record<string, { label: string; to: string }> = {
   "Detalhe do achado": { label: "achados", to: "/intelligence" },
   Desempenho: { label: "Desempenho", to: "/performance" },
   Metas: { label: "metas", to: "/goals" },
-  Playbooks: { label: "Playbooks", to: "/learn?aba=playbooks" },
+  Playbooks: { label: "Playbooks", to: "/playbooks" },
   Integrações: { label: "integrações", to: "/integrations" },
 }
 
-// 06 Agents Hub (screen-contracts.md › 06 · PD-005 · PD-018): acesso secundário; a entrada principal é contextual.
+// 06 Marketing OS (screen-contracts.md › 06 · PD-005 · PD-018 · PD-044): item do menu do print; a entrada
+// principal de um agente segue contextual (botão Agente na campanha, no produto, no achado).
 // O trabalho do índice é devolver o usuário ao ponto do problema, por isso "usado em" são links reais.
 export function AgentsScreen() {
   const { runs: recentRuns } = useRuns()
-  useAskScreenContext("Agentes", [`${agents.length} capacidades`, `${recentRuns.length} execuções recentes`])
+  useAskScreenContext("Marketing OS", [`${agents.length} agentes`, `${recentRuns.length} execuções recentes`])
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <h1 className="font-heading text-3xl font-semibold tracking-tight">Agentes</h1>
+      <header className="flex flex-col gap-1">
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">Marketing OS</h1>
+        <p className="text-sm text-muted-foreground">Agentes de IA para tarefas de marketing · {agents.length} agentes · nada executa sem a sua confirmação</p>
+      </header>
 
       <Panel title={<>Execuções recentes · <span className="tabular-nums">{recentRuns.length}</span></>} titleId="recent">
         {recentRuns.length === 0 ? (

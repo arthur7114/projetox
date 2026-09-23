@@ -1,6 +1,6 @@
-import { Award, Check, Download, Search, X } from "lucide-react"
+import { Award, Check, Search, X } from "lucide-react"
 import { useState } from "react"
-import { Link, useSearchParams } from "react-router"
+import { Link, Navigate, useSearchParams } from "react-router"
 
 import { useLearn } from "@/app/use-learn"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
@@ -11,75 +11,46 @@ import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CATEGORIES, courseSeconds, courses, findCourse, fmtCourseDuration, lessonCount, lessonsOf, type Category, type Course } from "@/mocks/learn"
-import { assets } from "@/mocks/misc"
 
 import { CertificateDialog } from "./components/certificate-dialog"
 import { CourseCard } from "./components/course-card"
 import { CourseProgress } from "./components/course-progress"
-import { courseHref, downloadPlaybook, useCourseState } from "./learn-lib"
+import { courseHref, useCourseState } from "./learn-lib"
 import { useClearLastChange } from "./use-clear-last-change"
 
-// Uma régua só para a lista de playbooks: com o grid no <li> cada linha tinha colunas em posições
-// diferentes e nada se lia como coluna (critique 09/10 · 2026-09-21).
-const ROW = "grid grid-cols-1 gap-2 py-3 text-sm first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.6fr)_10rem_7rem_9rem] sm:items-center sm:gap-6"
 const GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
 const matches = (c: Course, q: string) => !q || [c.title, c.description, c.instructor, ...lessonsOf(c).map((x) => x.title)].some((t) => norm(t).includes(norm(q)))
 
-// 09/10 Aprender (screen-contracts.md › 09/10 · PD-007 · PD-018 · PD-023 · PD-028 · PD-035): Formações · Playbooks.
+// 09 Formações (screen-contracts.md › 09/10 · PD-007 · PD-023 · PD-035 · PD-044): item próprio do menu, página
+// única de catálogo. Playbooks saiu para Processos (/playbooks); o link antigo `?aba=playbooks` vai para lá.
 export function LearnScreen() {
   const { doneOf, completedAtOf, lastChange } = useLearn()
-  const [params, setParams] = useSearchParams()
-  const aba = params.get("aba") === "playbooks" ? "playbooks" : "formacoes"
+  const [params] = useSearchParams()
   useClearLastChange()
 
   const done = courses.reduce((a, c) => a + doneOf(c.id), 0)
   const total = courses.reduce((a, c) => a + lessonCount(c), 0)
   const certs = courses.filter((c) => completedAtOf(c.id)).length
   const atual = courses.find((c) => doneOf(c.id) > 0 && doneOf(c.id) < lessonCount(c))
-  useAskScreenContext("Aprender", [atual ? `Formação em andamento: ${atual.title}` : "Nenhuma formação em andamento", `${done}/${total} aulas concluídas`])
+  useAskScreenContext("Formações", [atual ? `Formação em andamento: ${atual.title}` : "Nenhuma formação em andamento", `${done}/${total} aulas concluídas`])
+
+  if (params.get("aba") === "playbooks") return <Navigate to="/playbooks" replace />
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">Aprender</h1>
+        <h1 className="font-heading text-3xl font-semibold tracking-tight">Formações</h1>
         <p className="text-sm text-muted-foreground">
-          {done}/{total} aulas concluídas · {certs} {certs === 1 ? "certificado" : "certificados"} · {assets.length} playbooks
+          {done}/{total} aulas concluídas · {certs} {certs === 1 ? "certificado" : "certificados"}
         </p>
       </header>
 
       <StatusNote inline message={lastChange} />
 
-      <Tabs
-        value={aba}
-        onValueChange={(v) =>
-          setParams(
-            (p) => {
-              const n = new URLSearchParams(p)
-              if (String(v) === "playbooks") n.set("aba", "playbooks")
-              else n.delete("aba")
-              return n
-            },
-            { replace: true }
-          )
-        }
-      >
-        <TabsList>
-          <TabsTrigger value="formacoes">Formações</TabsTrigger>
-          <TabsTrigger value="playbooks">Playbooks</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="formacoes" className="pt-4">
-          <Catalog />
-        </TabsContent>
-
-        <TabsContent value="playbooks" className="flex flex-col gap-1 pt-4">
-          <Playbooks />
-        </TabsContent>
-      </Tabs>
+      <Catalog />
     </div>
   )
 }
@@ -292,49 +263,5 @@ function Featured({ course: c }: { course: Course }) {
         </div>
       </CardContent>
     </Card>
-  )
-}
-
-function Playbooks() {
-  const { downloadedOf, markDownloaded, downloadsOf } = useLearn()
-  return (
-    <Panel title="Playbooks · modelos, planilhas e checklists" titleId="playbooks">
-      <ul className="divide-y divide-border/70">
-        {assets.map((a) => {
-          const curso = findCourse(a.relatedCourse)
-          return (
-            <li key={a.id} className={ROW}>
-              <span className="flex min-w-0 flex-col">
-                <span className="font-medium">{a.title}</span>
-                <span className="text-xs text-muted-foreground">
-                  {a.category} · {a.format} · {downloadsOf(a.id)} baixados
-                </span>
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {curso ? (
-                  <Link to={courseHref(curso)} className="hover:text-foreground hover:underline">
-                    formação: {curso.title}
-                  </Link>
-                ) : (
-                  "sem formação relacionada"
-                )}
-              </span>
-              <Button variant="outline" size="xs" onClick={() => { downloadPlaybook(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>
-                <Download data-icon="inline-start" />
-                {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
-              </Button>
-              {/* A capacidade recebe o playbook como contexto; antes abria um formulário vazio. */}
-              {a.agent ? (
-                <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={`/agents/${a.agent}?material=${a.id}`} />} aria-label={`Aplicar ${a.title} com Agentes`}>
-                  Aplicar com Agentes
-                </Button>
-              ) : (
-                <span className="hidden sm:block" />
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </Panel>
   )
 }

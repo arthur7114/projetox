@@ -4,6 +4,8 @@ import { AppShell } from "@/components/shell/app-shell"
 import { AgentRunScreen } from "@/features/agents/agent-run-screen"
 import { AgentsScreen } from "@/features/agents/agents-screen"
 import { CommerceScreen } from "@/features/commerce/commerce-screen"
+import { CrmScreen } from "@/features/crm/crm-screen"
+import { DashboardsScreen } from "@/features/dashboards/dashboards-screen"
 import { ProductDetailScreen } from "@/features/commerce/product-detail-screen"
 import { GoalsScreen } from "@/features/goals/goals-screen"
 import { HomeScreen } from "@/features/home/home-screen"
@@ -16,11 +18,14 @@ import { LessonScreen } from "@/features/learn/lesson-screen"
 import { OnboardingScreen } from "@/features/onboarding/onboarding-screen"
 import { CampaignDetailScreen } from "@/features/performance/campaign-detail-screen"
 import { PerformanceScreen } from "@/features/performance/performance-screen"
+import { PlaybooksScreen } from "@/features/processes/playbooks-screen"
+import { ToolsScreen } from "@/features/processes/tools-screen"
 import { ReportsScreen } from "@/features/reports/reports-screen"
 import { RoutinesScreen } from "@/features/routines/routines-screen"
+import { ServicesScreen } from "@/features/services/services-screen"
 import { SettingsScreen } from "@/features/settings/settings-screen"
 
-// Navegação decidida em docs/product/information-architecture.md (PD-001..035).
+// Navegação decidida em docs/product/information-architecture.md (PD-001..044); o menu é o do print (PD-044).
 // Ask AI não é rota: vive na shell (src/components/shell/ask-panel.tsx).
 export const router = createBrowserRouter([
   {
@@ -28,6 +33,7 @@ export const router = createBrowserRouter([
     Component: AppShell,
     children: [
       { index: true, Component: HomeScreen },
+      { path: "dashboards", Component: DashboardsScreen },
       { path: "performance", Component: PerformanceScreen },
       { path: "performance/campaigns/:campaignId", Component: CampaignDetailScreen },
       { path: "commerce", Component: CommerceScreen },
@@ -42,6 +48,10 @@ export const router = createBrowserRouter([
       { path: "learn", Component: LearnScreen },
       { path: "learn/:courseId", Component: CourseDetailScreen },
       { path: "learn/:courseId/:lessonId", Component: LessonScreen },
+      { path: "playbooks", Component: PlaybooksScreen },
+      { path: "tools", Component: ToolsScreen },
+      { path: "crm", Component: CrmScreen },
+      { path: "services", Component: ServicesScreen },
       { path: "integrations", Component: IntegrationsScreen },
       { path: "settings", Component: SettingsScreen },
       { path: "onboarding", Component: OnboardingScreen },

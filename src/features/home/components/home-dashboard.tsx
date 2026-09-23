@@ -21,7 +21,7 @@ import { useAskContext } from "@/components/shell/ask-context"
 import { VIEWS, type HomeData, type HomeViewId } from "@/features/home/home-data"
 import { effectiveTarget, formatGoalDistance, goalProgress, goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
-import { KPI_SOURCES, missingSources, sourcesFromItem } from "@/lib/sources"
+import { KPI_SOURCES, connectHref, connectLabel, gapDetail, gapTitle, missingSources, sourcesFromItem } from "@/lib/sources"
 import { cn } from "@/lib/utils"
 import { activeCompany } from "@/mocks/companies"
 import { PERIOD_ELAPSED } from "@/mocks/misc"
@@ -64,11 +64,11 @@ function MetricCard({ k }: { k: Kpi }) {
           <span className="text-sm text-muted-foreground">{k.label}</span>
           <span className="flex items-center gap-2 font-heading text-base font-semibold tracking-tight">
             <Plug aria-hidden className="size-4 text-muted-foreground" />
-            {faltam.map((c) => c.name).join(" e ")} {faltam.length === 1 ? "desconectada" : "desconectadas"}
+            {gapTitle(faltam)}
           </span>
-          <span className="text-xs text-muted-foreground">Sem dado novo desde {period.dataUntil}.</span>
-          <Link to="/integrations" className="mt-auto text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-            Conectar {faltam.length === 1 ? faltam[0].name : "fontes"}
+          <span className="text-xs text-muted-foreground">{gapDetail(faltam, period.dataUntil)}</span>
+          <Link to={connectHref(faltam)} className="mt-auto text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+            {connectLabel(faltam)}
           </Link>
         </CardContent>
       </Card>
@@ -202,14 +202,16 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                   {view.hero.title}
                 </span>
                 <div className="flex flex-col gap-2">
-                  <span className="font-heading text-2xl leading-tight font-semibold tracking-tight">
-                    {heroFaltam.map((c) => c.name).join(" e ")} {heroFaltam.length === 1 ? "desconectada" : "desconectadas"}
+                  <span className="font-heading text-2xl leading-tight font-semibold tracking-tight">{gapTitle(heroFaltam)}</span>
+                  <span className="max-w-[36ch] text-sm text-white/70">
+                    {heroFaltam.every((c) => c.status === "Sincronizando")
+                      ? `Importando o histórico da conta: ${view.hero.title.toLowerCase()} e a meta voltam quando a sincronização terminar.`
+                      : `Os dados param em ${d.dataUntil}. Reconecte para voltar a acompanhar ${view.hero.title.toLowerCase()} e a meta.`}
                   </span>
-                  <span className="max-w-[36ch] text-sm text-white/70">Os dados param em {d.dataUntil}. Reconecte para voltar a acompanhar {view.hero.title.toLowerCase()} e a meta.</span>
                 </div>
-                <Button variant="outline" size="sm" className="mt-auto w-fit border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white" nativeButton={false} render={<Link to="/integrations" />}>
+                <Button variant="outline" size="sm" className="mt-auto w-fit border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white" nativeButton={false} render={<Link to={connectHref(heroFaltam)} />}>
                   <Plug data-icon="inline-start" />
-                  Conectar {heroFaltam.length === 1 ? heroFaltam[0].name : "fontes"}
+                  {connectLabel(heroFaltam)}
                 </Button>
               </CardContent>
             </Card>
@@ -336,7 +338,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                           </span>
                           {/* Fonte fora do ar (PD-030): o achado não é de hoje. */}
                           {missingSources(connections, sourcesFromItem(i.source)).length > 0 && (
-                            <span className="text-xs text-destructive">fonte desconectada · sem dado novo desde {d.dataUntil}</span>
+                            <span className="text-xs text-destructive">{gapTitle(missingSources(connections, sourcesFromItem(i.source)))} · sem dado novo desde {d.dataUntil}</span>
                           )}
                         </span>
                         <span className="text-xs font-medium text-primary group-hover:underline">Investigar</span>
@@ -409,7 +411,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                   topo do bloco vale mais que repetir em cada linha (PD-030). */}
               {foraDoAr.length > 0 && (
                 <p className="pb-2 text-xs text-destructive">
-                  Leitura feita com dados até {d.dataUntil}: {foraDoAr.map((c) => c.name).join(" e ")} {foraDoAr.length === 1 ? "está desconectada" : "estão desconectadas"}.
+                  Leitura feita com dados até {d.dataUntil}: {gapTitle(foraDoAr)}.
                 </p>
               )}
               <ol className="flex flex-col divide-y divide-border/70">

@@ -1,13 +1,13 @@
 # Documentação viva de produto
 
-> Marca do produto: **Growth Co.** (PD-022 · `brand.md`). `projetox` é o nome do repositório.
+> Marca do produto: **The Growth** (PD-045 · `brand.md`; antes Growth Co.). `projetox` é o nome do repositório.
 
 Fonte de verdade do produto entre a decisão do usuário e a implementação. Curta, escaneável, ASCII para o visual.
 
 ## Fluxo
 
 ```
-PRD  (docs/source/PRD-growth-v2.md vigente · PRD-growth.pdf v1 — input gerado com IA)
+PRD  (docs/source/PRD-demand-intelligence.pdf vigente · PRD-growth-v2.md v2 · PRD-growth.pdf v1 — input gerado com IA)
  ↓ interpretação / validação      hipóteses viram PD-NNN ou perguntas abertas
 Product Docs  (docs/product/*)
  ↓                                telas e jornadas em ASCII, contratos

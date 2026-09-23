@@ -10,6 +10,7 @@
     --font-heading: 'Sora Variable', 'Inter Variable', sans-serif;
     --font-sans: 'Inter Variable', sans-serif;
     --color-brand-navy: var(--brand-navy);
+    --color-brand-black: var(--brand-black);
     --color-brand-cobalt: var(--brand-cobalt);
     --color-brand-aqua: var(--brand-aqua);
     --color-brand-cloud: var(--brand-cloud);
@@ -55,8 +56,11 @@
 }
 
 :root {
-    /* Growth Co. — docs/product/brand.md (PD-022) */
-    --brand-navy: #0a1f44;
+    /* The Growth — docs/product/brand.md (PD-045). Navy = o do símbolo entregue pelo usuário; preto = o das
+       letras do logotipo (só no logotipo). Cobalto · aqua · cloud · slate vêm da paleta anterior (PD-022) até
+       o manual da marca real dizer outra coisa. */
+    --brand-navy: #023759;
+    --brand-black: #000000;
     --brand-cobalt: #2563eb;
     --brand-aqua: #06b6d4;
     --brand-cloud: #f1f5f9;
@@ -94,7 +98,8 @@
     --sidebar-accent: rgb(255 255 255 / 0.08);
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: rgb(255 255 255 / 0.1);
-    --sidebar-ring: var(--brand-cobalt);
+    /* Foco sobre o navy: cobalto dava 2,4:1 contra #023759 (WCAG 2.4.11 pede 3:1); branco dá 12,4:1. */
+    --sidebar-ring: #ffffff;
 }
 
 .dark {
@@ -172,6 +177,12 @@
 :where(a[href], button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+
+/* Sobre superfície navy (sidebar · hero do Início · destaque de Formações · recomendação do achado · player)
+   o anel cobalto some: 2,4:1 contra o navy da marca real. Lá o indicador é branco (`--sidebar-ring`). */
+:is([data-sidebar="sidebar"], .bg-brand-navy) :where(a[href], button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline-color: var(--sidebar-ring);
 }
 
 /* Limite de componente perceptível (WCAG 2.2 AA · 1.4.11: 3:1 para o limite e o estado).

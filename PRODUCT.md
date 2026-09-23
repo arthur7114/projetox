@@ -23,13 +23,14 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 ## Operating Context
 
 - Company = unidade de contexto (metas · conexões Growth + Commerce · contexto de negócio). Workspace pode ter várias companies.
-- Fluxos: Home → Insight → Investigate (Performance/Commerce) → Ask AI → Recomendação → Action Preview / Agent / Report. Módulos funcionam sozinhos (entrada direta em Learn, Agents, Reports).
+- Fluxos: Home → Insight → Investigate (Performance/Commerce) → Ask AI → Recomendação → Action Preview / Agent / Report. Módulos funcionam sozinhos (entrada direta em Formações, Playbooks, Marketing OS, Relatórios).
+- Menu = o print do usuário, igual ao "Menu consolidado" do PRD (PD-044): Início · Inteligência (Dashboards · Relatórios · Programação · Metas) · E-commerce · CRM · Marketing OS · Formações · Processos (Ferramentas · Playbooks) · Serviços · Administração (Integrações · Configurações). CRM, Ferramentas e Serviços estão "em breve". Desempenho (dashboard de Marketing) e Achados (do Início) ficam fora do menu, a um clique.
 - Ask AI é ação global persistente no header, painel lateral não-modal com contexto pinned; não é rota (PD-002 · PD-012).
-- Português (pt-BR) em **todo** texto visível da interface (PD-023). Exceção só para marca de terceiro (Meta Ads · Google Ads · GA4 · Shopify · Nuvemshop · WhatsApp), a marca do produto (Growth Co.) e sigla que é o nome da coisa no mercado (ROAS · CPL · CPM · CTR · UTM · SKU). Glossário completo em `docs/product/decisions.md` › PD-023.
+- Português (pt-BR) em **todo** texto visível da interface (PD-023). Exceção só para marca de terceiro (Meta Ads · Google Ads · GA4 · Shopify · Nuvemshop · WhatsApp), a marca do produto (The Growth · PD-045), sigla que é o nome da coisa no mercado (ROAS · CPL · CPM · CTR · UTM · SKU) e os dois nomes de menu do print, "Dashboards" e "Marketing OS" (PD-044). Glossário completo em `docs/product/decisions.md` › PD-023.
 
 ## Capabilities and Constraints
 
-- Módulos V1: Início (4 visões, PD-029) · Desempenho/Explorer · Campaign Detail · E-commerce · Product Detail · Inteligência = grupo (Achados + Detalhe · Metas · Relatórios · Rotinas — PD-026 · PD-027) · Agentes (~5 capacidades) · Aprender (Formações + Playbooks) · Integrações · Onboarding · Configurações (PD-028). Fonte: `docs/product/v1-scope.md`, contratos em `docs/product/screen-contracts.md`.
+- Módulos V1 (menu do print · PD-044): Início (4 visões, PD-029; Achados + Detalhe como "ver todos") · Inteligência › Dashboards (predefinidos que abrem Desempenho/Explorer + Campaign Detail e E-commerce) · Relatórios · Programação (rotinas, PD-027) · Metas · E-commerce · Product Detail · Marketing OS (~5 agentes) · Formações · Processos › Playbooks · Administração › Integrações (conectar em 3 passos, PD-043) · Configurações · Onboarding. Em breve: CRM · Ferramentas · Serviços · dashboards personalizados. Fonte: `docs/product/v1-scope.md`, contratos em `docs/product/screen-contracts.md`.
 - Fase atual: **mockup navegável** — seeds estáticos, estado guardado neste navegador (PD-036, "Restaurar dados de exemplo" em Configurações), sem backend/auth/API.
 - Notificações no aplicativo chegam ao sino do header (PD-037); e-mail entra com o backend.
 - Empresa sem loja (PD-040): o que depende de receita ou loja sai da tela (ROAS · E-commerce · Vendas) em vez de virar zero; a relação da campanha é com a página de destino (GA4: sessão → formulário → lead).
@@ -39,16 +40,16 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 
 ## Brand Commitments
 
-- Nome **Growth Co.**, tagline **"IA para crescer melhor."** (PD-022, transcrição em `docs/product/brand.md`). Repositório continua `projetox`.
-- Paleta: Growth Navy #0A1F44 · Cobalt Blue #2563EB · Aqua Teal #06B6D4 · Cloud #F1F5F9 · Slate Gray #94A3B8. Tipografia: Sora (títulos · marca) · Inter (interface).
-- Personalidade: inteligente · clara · confiante · contemporânea · tecnológica, mas humana.
-- Sistema: o **ponto** = insight · decisão · conexão; IA representada por nós, conexões, camadas, movimento — **nunca robôs ou símbolos óbvios**. DO: grids e respiro · destacar dados e decisões · azul como sinal · IA útil. DON'T: foguetes/robôs · poluir · parecer agência · exagerar no neon.
+- Nome **The Growth** (PD-045, marca real entregue pelo usuário em 2026-09-23; antes Growth Co. · PD-022). Símbolo: três barras que sobem num quadrado navy; logotipo "The Growth" + as barras. Transcrição em `docs/product/brand.md`. Repositório continua `projetox`.
+- Paleta: The Growth Navy #023759 (do símbolo) · preto #000 só no logotipo · herdados até o manual: Cobalt Blue #2563EB (sinal) · Aqua Teal #06B6D4 · Cloud #F1F5F9 · Slate Gray #94A3B8. Tipografia da interface (herdada): Sora (títulos) · Inter (interface); o logotipo é vetor, não fonte.
+- Personalidade (herdada): inteligente · clara · confiante · contemporânea · tecnológica, mas humana.
+- Sistema: o elemento da marca são **as barras que sobem**; IA representada por nós, conexões, camadas, movimento — **nunca robôs ou símbolos óbvios**. DO: grids e respiro · destacar dados e decisões · azul como sinal · IA útil. DON'T: foguetes/robôs · poluir · parecer agência · exagerar no neon.
 - Voz: linguagem de negócio, densa e analítica; nunca "causa provável" — a hipótese é hipótese.
 
 ## Evidence on Hand
 
 - Brand Guidelines v1.0 (imagem entregue pelo usuário) → `docs/product/brand.md`.
-- PRD gerado com IA em `docs/source/PRD-growth-v2.md` (vigente; v1 em `PRD-growth.pdf`) — hipóteses, não verdade (hierarquia em `CLAUDE.md`). Conflitos v2 × decisões: `decisions.md` › Conflitos C7–C17, decisões pendentes Q18–Q23.
+- PRD gerado com IA em `docs/source/PRD-demand-intelligence.pdf` (vigente desde 2026-09-23; texto em `.txt`; v2 em `PRD-growth-v2.md`, v1 em `PRD-growth.pdf`) — hipóteses, não verdade (hierarquia em `CLAUDE.md`). Conflitos PRD × decisões: `decisions.md` › Conflitos C1–C21.
 - **Todos os dados da UI são mock** (`src/mocks/*`): empresas Norte e Clínica Aurora, campanhas, produtos, insights, threads. Não existem clientes, depoimentos, benchmarks, preços ou métricas reais; nada disso pode ser apresentado como real.
 
 ## Product Principles

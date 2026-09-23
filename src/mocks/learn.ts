@@ -218,7 +218,7 @@ export const courses: Course[] = [
     description: "Dado, interpretação, hipótese e recomendação: como avaliar o que a IA propõe antes de aplicar.",
     category: "Growth",
     level: "Básico",
-    instructor: "Equipe Growth Co.",
+    instructor: "Equipe The Growth",
     outcomes: ["Separar dado de interpretação", "Reconhecer quando desconfiar", "Aplicar com prévia e registro"],
     done: 3,
     completedAt: "14 Set 2026",
@@ -324,5 +324,5 @@ export function fmtClock(seconds: number) {
   const s = Math.max(0, Math.floor(seconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
 }
-/** Código de validação do certificado: estável por formação. */
-export const certificateCode = (c: Course) => `GC-${c.id.toUpperCase()}-${(c.title.length * 7919).toString(36).toUpperCase().slice(-4)}`
+/** Código de validação do certificado: estável por formação; prefixo da marca (TG = The Growth · PD-045). */
+export const certificateCode = (c: Course) => `TG-${c.id.toUpperCase()}-${(c.title.length * 7919).toString(36).toUpperCase().slice(-4)}`

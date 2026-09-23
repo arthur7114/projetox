@@ -1,8 +1,9 @@
 ---
-name: Growth Co.
+name: The Growth
 description: Command center de growth e loja — navy calmo, cobalto só onde há sinal.
 colors:
-  growth-navy: "#0a1f44"
+  the-growth-navy: "#023759"
+  logo-black: "#000000"
   cobalt-signal: "#2563eb"
   aqua-teal: "#06b6d4"
   cloud: "#f1f5f9"
@@ -66,30 +67,30 @@ components:
     height: "28px"
   button-outline:
     backgroundColor: "{colors.paper}"
-    textColor: "{colors.growth-navy}"
+    textColor: "{colors.the-growth-navy}"
     rounded: "{rounded.pill}"
     padding: "0 12px"
     height: "28px"
   button-ghost:
     backgroundColor: "transparent"
-    textColor: "{colors.growth-navy}"
+    textColor: "{colors.the-growth-navy}"
     rounded: "{rounded.pill}"
     padding: "0 12px"
     height: "28px"
   input:
     backgroundColor: "{colors.cloud}"
-    textColor: "{colors.growth-navy}"
+    textColor: "{colors.the-growth-navy}"
     rounded: "{rounded.pill}"
     padding: "4px 10px"
     height: "32px"
   badge-outline:
     backgroundColor: "transparent"
-    textColor: "{colors.growth-navy}"
+    textColor: "{colors.the-growth-navy}"
     rounded: "{rounded.pill}"
     padding: "2px 8px"
     height: "20px"
   sidebar:
-    backgroundColor: "{colors.growth-navy}"
+    backgroundColor: "{colors.the-growth-navy}"
     textColor: "#c7d2e3"
     width: "256px"
   sidebar-item-active:
@@ -99,13 +100,13 @@ components:
     padding: "8px 12px"
 ---
 
-# Design System: Growth Co.
+# Design System: The Growth
 
 ## Overview
 
 **Creative North Star: "A Sala de Comando Tranquila"**
 
-Um cockpit de decisão para quem gere growth todo dia: o sidebar navy ancora a sala, o conteúdo é papel branco com hairlines, e o cobalto aparece apenas onde há sinal — ação primária, série atual do gráfico, ícone da IA, ponto da marca. Nada pisca, nada grita; a densidade é analítica (tabelas, faixas de KPI, linhas de evidência) mas o respiro entre blocos deixa o olho encontrar primário, secundário e grupos em um squint test.
+Um cockpit de decisão para quem gere growth todo dia: o sidebar navy ancora a sala, o conteúdo é papel branco com hairlines, e o cobalto aparece apenas onde há sinal — ação primária, série atual do gráfico, ícone da IA. A marca (The Growth · PD-045) são três barras que sobem: no logotipo do topo da sidebar e no símbolo. Nada pisca, nada grita; a densidade é analítica (tabelas, faixas de KPI, linhas de evidência) mas o respiro entre blocos deixa o olho encontrar primário, secundário e grupos em um squint test.
 
 A IA nunca é robô. Ela aparece como texto estruturado (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO), como linha de gráfico, como um ponto. A tipografia faz o trabalho de personalidade: Sora em títulos e números grandes dá voz contemporânea e confiante; Inter carrega a interface sem chamar atenção.
 
@@ -123,8 +124,9 @@ Rejeições confirmadas (brand guideline): foguetes, robôs, neon exagerado, com
 Uma paleta de dois azuis e neutros frios; o cobalto é raro por escolha.
 
 ### Primary
-- **Cobalt Signal** (#2563EB): botão primário, foco (outline 2px + ring), série "atual" nos charts, ícone Sparkles do Ask AI, ponto da marca. É o único azul que pede clique.
-- **Growth Navy** (#0A1F44): sidebar, texto principal (`--foreground`), marca, série de meta/ênfase.
+- **Cobalt Signal** (#2563EB, herdado da marca anterior): botão primário, foco sobre papel (outline 2px + ring), série "atual" nos charts, ícone Sparkles do Ask AI. É o único azul que pede clique.
+- **The Growth Navy** (#023759, o do símbolo da marca real · PD-045): sidebar, texto principal (`--foreground`), cartões navy, série de meta/ênfase. 12,4:1 com branco. Antes `#0A1F44` (Growth Co.).
+- **Preto do logotipo** (#000000, `--brand-black`): só nas letras do logotipo sobre papel. Nunca em texto de interface.
 
 ### Secondary
 - **Aqua Teal** (#06B6D4): terceira série de gráfico e destaques pontuais de "movimento". Nunca como texto.
@@ -192,7 +194,7 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 - **Primary:** Cobalt Signal com texto branco; hover reduz para 80% de opacidade; uma ação primária por bloco. **Desabilitado** = Cloud + `ink-muted` (regra global; a opacidade 50% do Rhea dava 2,14:1). **Destrutivo** = vermelho sólido + branco (o vermelho a 10% dava 4,1:1). Estado ocupado ("Gerando…") mantém a cor plena com spinner e `aria-busy`.
 - **Outline:** papel com hairline, hover Cloud — ações secundárias (Report, Ask AI sobre…).
 - **Ghost:** transparente, hover Cloud — ações em tabelas e cabeçalhos.
-- **Focus:** outline 2px cobalto sólido com `outline-offset` 2px (regra global em `globals.css`, fora de `@layer`), sobre o `ring-3` cobalto a 30% do Rhea. O outline é o indicador que responde por WCAG 2.4.11: 5,17:1 no papel, 3,14:1 na sidebar navy. **Active:** `translate-y-px`.
+- **Focus:** outline 2px cobalto sólido com `outline-offset` 2px (regra global em `globals.css`, fora de `@layer`), sobre o `ring-3` cobalto a 30% do Rhea. O outline é o indicador que responde por WCAG 2.4.11: 5,17:1 no papel. **Sobre navy** (sidebar e cartões `bg-brand-navy`) o outline e o ring são **brancos** (`--sidebar-ring`, 12,4:1): o cobalto dá 2,4:1 contra o navy da marca real. **Active:** `translate-y-px`.
 - **Ícones:** Lucide 16px (`data-icon="inline-start|inline-end"`), Sparkles em cobalto quando é IA.
 
 ### Chips / Badges
@@ -218,11 +220,12 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 - **Interação:** linha expansível (chevron + `aria-label="Expandir …"`), ícone de sort só no hover/ativo, ⚠ vermelho com tooltip para itens em alerta.
 
 ### Navigation
-- **Sidebar:** Navy, texto #C7D2E3, item 40px `rounded-xl`; ativo = branco sobre `white/8`, hover idem; ícones Lucide 16px; colapsa para ícones com tooltip. Footer: Configurações + bloco do usuário (iniciais em `white/10`). Grupos (PD-026): itens raiz (Início · Desempenho · E-commerce), grupo rotulado **Inteligência** (Achados · Metas · Relatórios · Rotinas) e itens raiz (Agentes · Aprender · Integrações); o rótulo do grupo é 11px uppercase `tracking-wide` em `sidebar-foreground/60` (mesmo desenho dos rótulos de camada) e some no modo ícone — com o tamanho e o recuo dos itens ele parecia clicável.
+- **Sidebar:** Navy, texto #C7D2E3, item 40px `rounded-xl`; ativo = branco sobre `white/8`, hover idem; ícones Lucide 16px; colapsa para ícones com tooltip. Footer: só o bloco do usuário (iniciais em `white/10`). **Menu do print (PD-044)**, um `SidebarMenu` só: raiz com ícone (Início · E-commerce · CRM · Marketing OS · Formações · Serviços) e três pais de submenu no mesmo nível e com o mesmo desenho de item — **Inteligência** (Dashboards · Relatórios · Programação · Metas) · **Processos** (Ferramentas · Playbooks) · **Administração** (Integrações · Configurações). O pai é botão (Collapsible do shadcn) com chevron à direita que gira 90° aberto; os filhos são `SidebarMenuSub` sem ícone, recuados com a hairline à esquerda do Rhea (o ○ do print). Tudo aberto por padrão; fechado, o pai acende quando a pessoa está num filho. Item em breve leva "em breve" 11px à direita em `sidebar-foreground/70`. No rail de ícones o pai abre um DropdownMenu ao lado (rótulo + filhos). Rota fora do menu acende o dono (Desempenho → Dashboards · Achados → Início · configuração inicial → Configurações). No celular a folha fecha ao escolher um destino.
+- **Caminho de volta** (tela fora do menu · PD-044): linha 12px muted acima do h1 com o link do dono ("Dashboards" no Desempenho · "Início" nos Achados), o mesmo desenho do breadcrumb dos detalhes.
 - **Header:** 56px, papel, hairline inferior, fora do `<main>` (landmark `banner`); Company ▾ · Período ▾ · Comparação ▾ como botões ghost; separadores de 16px; **Perguntar à IA** outline à direita (secondary quando aberto), `aria-keyshortcuts="/"`. À esquerda dele, o **sino** (PD-037): ghost `icon-sm`, contagem de não lidas em pílula Cobalt 16px (`9+` acima de nove), nome acessível "Notificações, N não lidas"; abre popover de 24rem (`p-0`) com cabeçalho (título · "N não lidas" · "Marcar todas como lidas"), lista rolável de linhas-link (ícone do tipo — Sparkles, CalendarClock, FileText, Plug; alta severidade em destructive —, rótulo 11px caixa alta com a data à direita, título 14px semibold (Inter), detalhe 12px em duas linhas, ponto Cobalt = não lida) e rodapé apontando Configurações › Notificações. Os dois nunca saem do header, nem a 390px.
 - **Seletor de empresa** (PD-041): o Company ▾ é um DropdownMenu com grupo "Empresas do espaço de trabalho" — uma linha-rádio por empresa com ícone Building2, nome 14px medium, segmento 12px muted e o resumo 12px ("N precisam de ação · M metas fora", em foreground quando há ação, muted quando não), check à direita na ativa — separador e "Gerenciar empresas" (Settings2). Largura `min(20rem, 100vw − 1.5rem)`; o gatilho trunca em 14rem. Abaixo de `md` os separadores do header saem para o nome mais longo ("Clínica Aurora") caber a 390px.
 - **Empresa sem loja** (PD-040): E-commerce vira o estado vazio tracejado da casa (`rounded-xl border-dashed border-brand-slate bg-card/60`, ícone Store em quadrado Cloud, título 16px semibold, texto em `max-w-prose`, Ver Desempenho primário + Conectar loja outline). No detalhe da campanha, **Página de destino (GA4)** repete o desenho do funil do produto em três etapas (hairline em cima, destructive na etapa destacada) com a linha de dispositivo e "Analisar a página" outline. Detecção sem série troca o mini gráfico por uma caixa tracejada de 112px com a frase do porquê.
-- **Teclado (PD-025):** "Pular para o conteúdo" é o primeiro focável (sr-only até receber foco, então cartão flutuante no canto). `Ctrl/Cmd+K` abre a paleta (`Command` do Rhea, título "Ir para"); `/` foca a pergunta do Ask; `g` + letra navega, com a letra mostrada como atalho na paleta. Nenhum atalho de uma tecla fora do acorde `g` e do `/` (PD-032: o `keydown` de tema do template trocava o modo escuro na tecla "d" e quebrava o `g d`). Letras: i Início · d Desempenho · e E-commerce · n Achados · a Agentes · m Metas · r Relatórios · o Rotinas · p Aprender · t Integrações · c Configurações.
+- **Teclado (PD-025):** "Pular para o conteúdo" é o primeiro focável (sr-only até receber foco, então cartão flutuante no canto). `Ctrl/Cmd+K` abre a paleta (`Command` do Rhea, título "Ir para"); `/` foca a pergunta do Ask; `g` + letra navega, com a letra mostrada como atalho na paleta. Nenhum atalho de uma tecla fora do acorde `g` e do `/` (PD-032: o `keydown` de tema do template trocava o modo escuro na tecla "d" e quebrava o `g d`). Letras (menu do print · PD-044): i Início · d Dashboards · r Relatórios · p Programação · m Metas · e E-commerce · a Marketing OS · f Formações · b Playbooks · t Integrações · c Configurações · n Achados. Na paleta, o subitem mostra o pai em muted ("Dashboards · Inteligência"); Desempenho e Achados entram como destinos fora do menu; área em breve não entra nem tem letra.
 - **Tabs e sub-navs:** **abas sublinhadas** (decisão do usuário, 2026-09-22 — a pílula branca com item navy incomodava): texto 14px `muted-foreground`, hover navy, item ativo navy 500 com sublinhado cobalto de 2px colado numa hairline que corre sob a faixa toda; sem fundo, sem caixa. Regra global em `globals.css` para `[data-slot="tabs-list"]`/`[data-slot="tabs-trigger"]` (reaproveita o `after:` do Rhea) e `SUBNAV_ITEM` / `SUBNAV_ACTIVE` para as sub-navs dos Explorers, as visões do Início e os filtros de Integrações — um desenho só. Inativa 400, ativa 500. **Uma linha só**: abaixo de `sm` a faixa rola na horizontal (`scroll-snap`, sem barra) com esmaecimento de 32px na borda direita e padding para o último item — quebrar linha afastava o sublinhado da hairline (29–90px).
 
 ### KPI Card (assinatura · faixas de Desempenho, E-commerce e detalhes)
@@ -247,10 +250,19 @@ Marca de status de meta em faixas de KPI: `Check` emerald-600 (no alvo) · `Circ
 Cartão Navy com título quieto em `white/70` + Sparkles em Aqua, recomendação em Sora 18px branco, evidência em `white/60`; **uma primária** derivada da regra (custo → ajuste; hipótese → agente; senão Investigar) em botão branco, "Perguntar à IA" em `white/10` com borda `white/20`, o resto em "⋯ Mais"; a triagem é o menu "Status: … ▾" alinhado à direita. É a única IA "falando" na tela e por isso ganha o mesmo destaque do cartão da Receita.
 
 ### Status Note (assinatura · confirmação de ação)
-Duas variantes. **Lista** (Metas · Relatórios · Rotinas · Integrações): slot de 36px sempre reservado sob o cabeçalho (aparecer e sumir deslocava a página 36–60px e o clique seguinte caía em outra linha); `role="status" aria-live="polite"` sempre montado. Com mensagem, a faixa branca (`rounded-xl`, `shadow-sm` + ring) entra por opacidade com ✓ emerald-700 e o texto da ação por 4 s ("Rotina criada. Primeira execução 22 Set · 07:30."); com "Desfazer" (ghost `xs` + Undo2) fica 8 s; a ação pode ser outra quando não há o que desfazer ("Abrir leitura" em Rotinas, com ícone próprio, sem devolver o foco ao botão de criar). **Detalhe** (`inline`, telas de Achado e Feed): sem slot reservado — reservar criava 84px de buraco sob o cabeçalho onde nada depende de posição estável. O mesmo texto que o leitor de tela recebe é o que quem vê recebe — sem toast (não decidido). A linha que a ação criou (ex.: nova execução no Histórico) ganha `bg-accent` (Cobalt Mist) que esmaece em 1 s.
+Duas variantes. **Lista** (Metas · Relatórios · Programação · Integrações · Formações · Playbooks): slot de 36px sempre reservado sob o cabeçalho (aparecer e sumir deslocava a página 36–60px e o clique seguinte caía em outra linha); `role="status" aria-live="polite"` sempre montado. Com mensagem, a faixa branca (`rounded-xl`, `shadow-sm` + ring) entra por opacidade com ✓ emerald-700 e o texto da ação por 4 s ("Rotina criada. Primeira execução 22 Set · 07:30."); com "Desfazer" (ghost `xs` + Undo2) fica 8 s; a ação pode ser outra quando não há o que desfazer ("Abrir leitura" em Rotinas, com ícone próprio, sem devolver o foco ao botão de criar). **Detalhe** (`inline`, telas de Achado e Feed): sem slot reservado — reservar criava 84px de buraco sob o cabeçalho onde nada depende de posição estável. O mesmo texto que o leitor de tela recebe é o que quem vê recebe — sem toast (não decidido). A linha que a ação criou (ex.: nova execução no Histórico) ganha `bg-accent` (Cobalt Mist) que esmaece em 1 s.
 
 ### Source Gap (assinatura · fonte fora do ar · PD-030)
-Faixa tracejada (`border-dashed border-brand-slate/60`, fundo `card/60`, `role="status"`) com ícone Plug, "**Shopify desconectada.** Os dados abaixo param em 19 Set e não atualizam até reconectar." e botão outline `xs` "Conectar Shopify" → Integrações. No Início, o cartão de meta dependente vira o mesmo tracejado (rótulo, "Shopify desconectada", "sem dado novo desde 19 Set", link Conectar) e o hero navy troca número e gráfico por título + frase + botão outline branco. Nada renderiza com as fontes ativas. Tracejado = "falta algo aqui", nunca decoração (One Card Deep Rule).
+Faixa tracejada (`border-dashed border-brand-slate/60`, fundo `card/60`, `role="status"`) com ícone Plug, "**Shopify desconectada.** Os dados abaixo param em 19 Set e não atualizam até reconectar." e botão outline `xs` "Conectar Shopify" → o conectar da fonte (`/integrations?conectar=shopify` · PD-043). No Início, o cartão de meta dependente vira o mesmo tracejado (rótulo, "Shopify desconectada", "sem dado novo desde 19 Set", link Conectar) e o hero navy troca número e gráfico por título + frase + botão outline branco. O título diz o estado (`lib/sources.ts › gapTitle`): desconectada · com erro de sincronização · com autorização expirada · **em primeira sincronização** — neste último a frase é "Importando o histórico da conta: os números chegam quando a sincronização terminar" (na faixa: "os dados abaixo são da conta anterior…") e o botão vira "Ver Integrações", porque não há o que conectar. Nada renderiza com as fontes ativas. Tracejado = "falta algo aqui", nunca decoração (One Card Deep Rule).
+
+### Diálogo de conectar (assinatura · PD-043)
+Dialog `sm:max-w-lg` do Rhea. Título "Conectar Meta Ads" (Reconectar · "Trocar conta · Meta Ads" · no fim "Meta Ads conectada" / "Meta Ads · primeira sincronização"); sob o título, os três passos em linha 12px — número tabular, atual em foreground medium, feito com ✓ (e "Concluído:" para leitor de tela). ① texto do que se lê em lista com marcador, "Nada é publicado, pausado ou alterado na Meta", nota 12px "No protótipo a autorização é simulada"; primária "Continuar com a Meta". ② RadioGroup do shadcn dentro de um contêiner `rounded-xl border` com linhas divididas: rádio · nome 14px medium (+ "· atual" muted) · detalhe 12px muted; conta que não se escolhe tem o rádio desabilitado e o **motivo no lugar do detalhe**, com o nome em muted normal — sem opacidade no texto, para o motivo ser lido. Sem conta disponível: caixa tracejada com o que fazer. ③ `role="status"`: ✓ emerald + "<conta> está ativa…" ou "Importando o histórico de <conta>…" + nota do protótipo; primária "Concluir". O foco volta a quem abriu.
+
+### Área em breve (assinatura · PD-044)
+`components/domain/soon-area.tsx`: h1 + Badge outline "Em breve" + uma frase em `max-w-prose`; abaixo, o tracejado da casa (`rounded-xl border-dashed border-brand-slate bg-card/60`, `max-w-3xl`) com dois rótulos de camada (11px uppercase muted) — O QUE VEM (lista com marcador) e HOJE, USE (primeiro botão primário, o resto outline). Sem ilustração e sem número inventado.
+
+### Cartão de dashboard (assinatura · Dashboards · PD-044)
+Card do Rhea em grade de 2 colunas (`md`): ícone em quadrado Cloud 32px + nome Sora 16px; descrição 14px muted; linha 12px muted de fontes e "dados até", com a lacuna da fonte em destructive embaixo; rodapé com a primária "Abrir" + "para onde abre" 12px muted (ex.: "Desempenho · Aquisição"). Dashboard que ainda não existe: Badge "Em breve" no canto e botão outline para a área que falta.
 
 ### Action Preview (assinatura · decisão · PD-034)
 Diálogo de 4 linhas em grade `7rem + 1fr`: **Estado atual** (leitura), **Proposta** (campo), **Investimento** (aritmética exata, peso 500, tabular) e **Efeito estimado** (projeção com faixa + a nota "projeção da IA sobre o histórico, não um resultado medido" em 12px `ink-muted`). As duas últimas linhas recalculam a cada tecla. A frase de honestidade fica na descrição, **antes** do clique: "Esta ação não é enviada ao Meta Ads". Nunca misturar medido e estimado na mesma linha.
@@ -267,22 +279,22 @@ Em listas em cartão onde a linha traz dois ou mais valores da mesma natureza (�
 ### Link estendido
 Cartão que é link e tem um link interno ("sem meta · definir"): o cartão é `relative`, o link principal ocupa o cartão por `after:absolute after:inset-0` e o interno fica em `relative z-10`. Nunca `<a>` dentro de `<a>`. O foco do principal desenha o anel no `after:`.
 
-### Course Card (assinatura · Aprender · PD-035)
+### Course Card (assinatura · Formações · PD-035)
 Cartão `size="sm"` sem padding no topo: capa de 80px em Cloud com a categoria (11px uppercase `ink-muted`) e o ícone Lucide da categoria em navy/70 à direita; corpo com título Sora 16px (link estendido para a formação), descrição em 2 linhas, "N aulas · duração · nível", "Próxima: …" quando em andamento, e rodapé com progresso (barra cobalto + n/total) ou "✓ Concluída · data" em emerald-700 e o botão **Continuar** (primário, só em andamento) · Começar · Rever (outline) acima do `after:`. O destaque do catálogo é o cartão Navy (mesma regra do Início): botão branco + "Ver conteúdo" em `white/10`, resultados com ✓ Aqua.
 
 ### Lesson Player (assinatura · Aula · PD-035)
 Palco 16:9 Navy `rounded-xl` com container query e `<video>` real ao fundo (vídeo de exemplo com slides da marca e o terço de baixo livre para os controles); antes do primeiro play, quadro-título (categoria · módulo em 11px `white/60` com ponto Aqua, "Aula N", título Sora, instrutor), play central em `white/15` com anel `white/25`, legenda em faixa navy/85 e barra de controles sobre degradê navy: Slider do Rhea com trilho `white/25` e faixa Aqua, botões ghost brancos (tocar · ±10 s · tempo tabular · velocidade · legenda · tela cheia). Fim = véu navy/95 com "Aula concluída", o próximo passo em botão branco e "Assistir de novo". Abaixo de `@md` somem categoria, instrutor e legenda. Focável (`role="group"`, `aria-roledescription="player de vídeo"`) com atalhos Espaço/K · J/L/←/→ · C · F.
 
 ### Panel (assinatura · genérico)
-`components/domain/panel.tsx`: Card com cabeçalho opcional — título Sora 16px navy à esquerda, meta 12px `ink-muted` à direita — e `CardContent`. `flat` mantém o título e tira o cartão: seções secundárias (Oportunidades, Capacidades, Regras, Execuções recentes, Histórico, Produtos relacionados, Campanhas que promovem) ficam no canvas para a página não virar pilha de caixas iguais. Com título vira `role="region"` nomeado. É o cartão de lista/seção de Inteligência, Agentes, Metas (regras), Relatórios, Aprender, detalhe de campanha e produto.
+`components/domain/panel.tsx`: Card com cabeçalho opcional — título Sora 16px navy à esquerda, meta 12px `ink-muted` à direita — e `CardContent`. `flat` mantém o título e tira o cartão: seções secundárias (Oportunidades, Capacidades, Regras, Execuções recentes, Histórico, Produtos relacionados, Campanhas que promovem) ficam no canvas para a página não virar pilha de caixas iguais. Com título vira `role="region"` nomeado. É o cartão de lista/seção de Achados, Marketing OS, Metas (regras), Relatórios, Formações, Playbooks, Dashboards (Personalizados), detalhe de campanha e produto.
 
-### Brand Mark (assinatura)
-Quadrado 28px de cantos 7px, "G" Sora 700 15px + ponto cobalto de 5px; sobre navy usa `white/10`, sobre papel usa navy. Wordmark "Growth Co" com ponto final em cobalto.
+### Brand Mark (assinatura · marca real The Growth · PD-045)
+`components/shell/brand-mark.tsx`, vetores em `brand-paths.ts` (medidos e traçados dos arquivos do usuário — nunca redesenhar nem trocar por fonte parecida). **Logotipo** (`BrandWordmark`): "The Growth" + três barras, proporção ≈ 8,1 : 1, altura manda (18px na sidebar, 20px no certificado); sobre papel letras `brand-black` e barras navy; `negative` sobre navy = tudo branco. **Símbolo** (`BrandSymbol`): quadrado de cantos 6,4% com as três barras brancas; `onLight` quadrado navy (favicon e ícone), `onNavy` quadrado `white/10` (rail de ícones da sidebar). Sidebar aberta mostra só o logotipo (ele já traz as barras); recolhida, só o símbolo. Sem tagline.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** manter cobalto raro: ação primária, série atual, ícone IA, ponto da marca.
+- **Do** manter cobalto raro: ação primária, série atual, ícone IA.
 - **Do** separar seções com hairline + 24–32px e agrupar internamente com 4–12px.
 - **Do** escrever IA como evidência em grid (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO) com fonte · conta · período.
 - **Do** usar Sora só em h1–h3, marca e valores de KPI; Inter em todo o resto.
@@ -310,5 +322,6 @@ normal ficava mais apagado que a exceção. Reforço por regra global em `global
 
 Todo texto visível em pt-BR, incluindo o que só aparece em aba fechada, diálogo e leitor de tela —
 e incluindo os seeds de `src/mocks`, que são a origem da maior parte da microcópia da aplicação.
-Exceção: marca de terceiro, a marca Growth Co. e sigla de mercado (ROAS · CPL · CPM · CTR · UTM · SKU).
+Exceção: marca de terceiro, a marca The Growth (PD-045), sigla de mercado (ROAS · CPL · CPM · CTR · UTM · SKU) e os
+dois nomes de menu do print, "Dashboards" e "Marketing OS" (PD-044).
 Glossário em `docs/product/decisions.md` › PD-023.

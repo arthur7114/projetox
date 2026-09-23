@@ -72,7 +72,7 @@ function AgentRunInner() {
   const [saved, setSaved] = useState(false)
   const [refine, setRefine] = useState("")
   useAskScreenContext(
-    "Agentes",
+    "Marketing OS",
     agent
       ? [`Agente: ${agent.name}`, ...(values[entityKey] ? [`${entityInput?.entity === "campaign" ? "Campanha" : "Produto"}: ${values[entityKey]}`] : []), ...(values.goal ? [`Objetivo: ${values.goal}`] : []), ...(origem ? [`Origem: ${origem.title}`] : [])]
       : ["Agente: não encontrado"]
@@ -83,7 +83,7 @@ function AgentRunInner() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
         <h1 className="font-heading text-3xl font-semibold tracking-tight">Agente não encontrado</h1>
         <Link to="/agents" className="text-sm font-medium underline">
-          Voltar aos Agentes
+          Voltar ao Marketing OS
         </Link>
       </div>
     )
@@ -159,7 +159,7 @@ function AgentRunInner() {
       <header className="flex flex-col gap-2">
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
           <Link to="/agents" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            Agentes
+            Marketing OS
           </Link>
           <ChevronRight aria-hidden className="size-3" />
           <span aria-current="page" className="text-foreground">

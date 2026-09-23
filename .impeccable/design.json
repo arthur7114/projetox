@@ -1,22 +1,22 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-09-21T12:59:04Z",
-  "title": "Design System: Growth Co.",
+  "title": "Design System: The Growth",
   "extensions": {
     "colorMeta": {
-      "growth-navy": {
+      "the-growth-navy": {
         "role": "primary",
-        "displayName": "Growth Navy",
-        "canonical": "#0a1f44",
+        "displayName": "The Growth Navy",
+        "canonical": "#023759",
         "tonalRamp": [
-          "oklch(15% 0.09 262)",
-          "oklch(25% 0.09 262)",
-          "oklch(35% 0.09 262)",
-          "oklch(45% 0.09 262)",
-          "oklch(55% 0.09 262)",
-          "oklch(65% 0.09 262)",
-          "oklch(80% 0.09 262)",
-          "oklch(95% 0.09 262)"
+          "oklch(15% 0.079 244.4)",
+          "oklch(25% 0.079 244.4)",
+          "oklch(35% 0.079 244.4)",
+          "oklch(45% 0.079 244.4)",
+          "oklch(55% 0.079 244.4)",
+          "oklch(65% 0.079 244.4)",
+          "oklch(80% 0.079 244.4)",
+          "oklch(95% 0.079 244.4)"
         ]
       },
       "cobalt-signal": {
@@ -241,7 +241,7 @@
       "refersTo": "button-outline",
       "description": "Ação secundária: Report, Ask AI sobre esta campanha.",
       "html": "<button class=\"ds-btn ds-btn-outline\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.9 2.7 12 8l5.3 2.1L12 12.2 9.9 17.5 7.8 12.2 2.5 10.1 7.8 8z\"/><path d=\"M18 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1z\"/></svg>Ask AI</button>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 12px;border-radius:18px;border:1px solid transparent;font:500 14px/1 'Inter Variable',sans-serif;cursor:pointer;transition:all .2s ease;outline:none}.ds-btn-outline{background:var(--background,#fff);color:var(--foreground,#0a1f44);border-color:var(--border,#e2e8f0)}.ds-btn-outline:hover{background:var(--muted,#f1f5f9)}.ds-btn-outline:focus-visible{border-color:var(--ring,#2563eb);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#2563eb) 30%,transparent)}"
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 12px;border-radius:18px;border:1px solid transparent;font:500 14px/1 'Inter Variable',sans-serif;cursor:pointer;transition:all .2s ease;outline:none}.ds-btn-outline{background:var(--background,#fff);color:var(--foreground,#023759);border-color:var(--border,#e2e8f0)}.ds-btn-outline:hover{background:var(--muted,#f1f5f9)}.ds-btn-outline:focus-visible{border-color:var(--ring,#2563eb);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#2563eb) 30%,transparent)}"
     },
     {
       "name": "Ghost Button",
@@ -249,7 +249,7 @@
       "refersTo": "button-ghost",
       "description": "Ações em tabelas e cabeçalhos (Gerar agora, Abrir).",
       "html": "<button class=\"ds-btn ds-btn-ghost\">Gerar agora</button>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 12px;border-radius:18px;border:1px solid transparent;font:500 14px/1 'Inter Variable',sans-serif;cursor:pointer;transition:all .2s ease;outline:none}.ds-btn-ghost{background:transparent;color:var(--foreground,#0a1f44)}.ds-btn-ghost:hover{background:var(--muted,#f1f5f9)}.ds-btn-ghost:focus-visible{border-color:var(--ring,#2563eb);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#2563eb) 30%,transparent)}"
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 12px;border-radius:18px;border:1px solid transparent;font:500 14px/1 'Inter Variable',sans-serif;cursor:pointer;transition:all .2s ease;outline:none}.ds-btn-ghost{background:transparent;color:var(--foreground,#023759)}.ds-btn-ghost:hover{background:var(--muted,#f1f5f9)}.ds-btn-ghost:focus-visible{border-color:var(--ring,#2563eb);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#2563eb) 30%,transparent)}"
     },
     {
       "name": "Input",
@@ -257,7 +257,7 @@
       "refersTo": "input",
       "description": "Campo de texto Rhea: pílula em Cloud, foco cobalto.",
       "html": "<input class=\"ds-input\" placeholder=\"Pergunte sobre Visão geral…\" />",
-      "css": ".ds-input{height:32px;min-width:240px;padding:4px 10px;border-radius:18px;border:1px solid transparent;background:color-mix(in oklab,var(--input,#e2e8f0) 50%,transparent);color:var(--foreground,#0a1f44);font:400 14px/1.4 'Inter Variable',sans-serif;outline:none;transition:color .2s,box-shadow .2s}.ds-input::placeholder{color:var(--muted-foreground,#5b6b85)}.ds-input:focus-visible{border-color:var(--ring,#2563eb);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#2563eb) 30%,transparent)}"
+      "css": ".ds-input{height:32px;min-width:240px;padding:4px 10px;border-radius:18px;border:1px solid transparent;background:color-mix(in oklab,var(--input,#e2e8f0) 50%,transparent);color:var(--foreground,#023759);font:400 14px/1.4 'Inter Variable',sans-serif;outline:none;transition:color .2s,box-shadow .2s}.ds-input::placeholder{color:var(--muted-foreground,#5b6b85)}.ds-input:focus-visible{border-color:var(--ring,#2563eb);box-shadow:0 0 0 3px color-mix(in oklab,var(--ring,#2563eb) 30%,transparent)}"
     },
     {
       "name": "Context Chip",
@@ -265,15 +265,15 @@
       "refersTo": "badge-outline",
       "description": "Chips de contexto do Ask AI e status.",
       "html": "<span class=\"ds-chip\">Campaign: Campanha X</span> <span class=\"ds-chip\">Sep 01–30</span>",
-      "css": ".ds-chip{display:inline-flex;align-items:center;height:20px;padding:2px 8px;border-radius:18px;border:1px solid var(--border,#e2e8f0);color:var(--foreground,#0a1f44);font:500 11px/1 'Inter Variable',sans-serif;white-space:nowrap}"
+      "css": ".ds-chip{display:inline-flex;align-items:center;height:20px;padding:2px 8px;border-radius:18px;border:1px solid var(--border,#e2e8f0);color:var(--foreground,#023759);font:500 11px/1 'Inter Variable',sans-serif;white-space:nowrap}"
     },
     {
       "name": "Sidebar Nav",
       "kind": "nav",
       "refersTo": "sidebar",
       "description": "Navegação navy com item ativo em white/8.",
-      "html": "<nav class=\"ds-side\"><div class=\"ds-side-brand\"><span class=\"ds-mark\">G<i></i></span>Growth Co<b>.</b></div><a class=\"ds-side-item ds-active\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg>Home</a><a class=\"ds-side-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M3 3v18h18\"/><path d=\"M7 15v-4M12 15V7M17 15v-2\"/></svg>Performance</a><a class=\"ds-side-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.9 2.7 12 8l5.3 2.1L12 12.2 9.9 17.5 7.8 12.2 2.5 10.1 7.8 8z\"/></svg>Intelligence</a></nav>",
-      "css": ".ds-side{width:224px;padding:12px 8px;border-radius:14px;background:var(--sidebar,#0a1f44);color:#c7d2e3;font:400 14px/1 'Inter Variable',sans-serif;display:flex;flex-direction:column;gap:2px}.ds-side-brand{display:flex;align-items:center;gap:10px;height:32px;padding:0 4px;margin-bottom:10px;color:#fff;font:700 15px/1 'Sora Variable','Inter Variable',sans-serif;letter-spacing:-.02em}.ds-side-brand b{color:var(--primary,#2563eb)}.ds-mark{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;background:rgb(255 255 255/.1);color:#fff;font:700 15px/1 'Sora Variable',sans-serif}.ds-mark i{display:inline-block;width:5px;height:5px;margin:7px 0 0 1px;border-radius:50%;background:var(--primary,#2563eb)}.ds-side-item{display:flex;align-items:center;gap:8px;height:40px;padding:8px 12px;border-radius:14px;color:inherit;text-decoration:none;transition:background .2s,color .2s}.ds-side-item:hover,.ds-side-item.ds-active{background:rgb(255 255 255/.08);color:#fff}.ds-side-item.ds-active{font-weight:500}.ds-side-item:focus-visible{outline:none;box-shadow:0 0 0 3px var(--primary,#2563eb)}"
+      "html": "<nav class=\"ds-side\"><div class=\"ds-side-brand\">The Growth</div><a class=\"ds-side-item ds-active\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg>Home</a><a class=\"ds-side-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M3 3v18h18\"/><path d=\"M7 15v-4M12 15V7M17 15v-2\"/></svg>Performance</a><a class=\"ds-side-item\" href=\"#\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.9 2.7 12 8l5.3 2.1L12 12.2 9.9 17.5 7.8 12.2 2.5 10.1 7.8 8z\"/></svg>Intelligence</a></nav>",
+      "css": ".ds-side{width:224px;padding:12px 8px;border-radius:14px;background:var(--sidebar,#023759);color:#c7d2e3;font:400 14px/1 'Inter Variable',sans-serif;display:flex;flex-direction:column;gap:2px}.ds-side-brand{display:flex;align-items:center;gap:10px;height:32px;padding:0 4px;margin-bottom:10px;color:#fff;font:700 15px/1 'Sora Variable','Inter Variable',sans-serif;letter-spacing:-.02em}.ds-side-brand b{color:var(--primary,#2563eb)}.ds-mark{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;background:rgb(255 255 255/.1);color:#fff;font:700 15px/1 'Sora Variable',sans-serif}.ds-mark i{display:inline-block;width:5px;height:5px;margin:7px 0 0 1px;border-radius:50%;background:var(--primary,#2563eb)}.ds-side-item{display:flex;align-items:center;gap:8px;height:40px;padding:8px 12px;border-radius:14px;color:inherit;text-decoration:none;transition:background .2s,color .2s}.ds-side-item:hover,.ds-side-item.ds-active{background:rgb(255 255 255/.08);color:#fff}.ds-side-item.ds-active{font-weight:500}.ds-side-item:focus-visible{outline:none;box-shadow:0 0 0 3px var(--primary,#2563eb)}"
     },
     {
       "name": "KPI Cell",
@@ -281,7 +281,7 @@
       "refersTo": "kpi",
       "description": "Rótulo · valor Sora · Δ + meta com ponto de status.",
       "html": "<a class=\"ds-kpi\" href=\"#\"><span class=\"ds-kpi-label\">Revenue</span><span class=\"ds-kpi-value\">R$ 180.000</span><span class=\"ds-kpi-meta\"><b class=\"ds-good\">+12%</b><span><i class=\"ds-dot ds-dot-good\"></i>meta R$ 200.000</span></span></a>",
-      "css": ".ds-kpi{display:flex;flex-direction:column;gap:4px;padding:6px 8px;margin:0 -8px;border-radius:10px;color:var(--foreground,#0a1f44);text-decoration:none;font-family:'Inter Variable',sans-serif;transition:background .2s}.ds-kpi:hover{background:color-mix(in oklab,var(--muted,#f1f5f9) 60%,transparent)}.ds-kpi:focus-visible{outline:none;box-shadow:0 0 0 2px color-mix(in oklab,var(--ring,#2563eb) 40%,transparent)}.ds-kpi-label{font-size:12px;color:var(--muted-foreground,#5b6b85)}.ds-kpi-value{font:600 24px/1.1 'Sora Variable','Inter Variable',sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums;white-space:nowrap}.ds-kpi-meta{display:flex;gap:8px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted-foreground,#5b6b85)}.ds-kpi-meta span{display:inline-flex;align-items:center;gap:6px}.ds-good{color:#047857;font-weight:500}.ds-dot{width:6px;height:6px;border-radius:50%;display:inline-block}.ds-dot-good{background:#059669}"
+      "css": ".ds-kpi{display:flex;flex-direction:column;gap:4px;padding:6px 8px;margin:0 -8px;border-radius:10px;color:var(--foreground,#023759);text-decoration:none;font-family:'Inter Variable',sans-serif;transition:background .2s}.ds-kpi:hover{background:color-mix(in oklab,var(--muted,#f1f5f9) 60%,transparent)}.ds-kpi:focus-visible{outline:none;box-shadow:0 0 0 2px color-mix(in oklab,var(--ring,#2563eb) 40%,transparent)}.ds-kpi-label{font-size:12px;color:var(--muted-foreground,#5b6b85)}.ds-kpi-value{font:600 24px/1.1 'Sora Variable','Inter Variable',sans-serif;letter-spacing:-.025em;font-variant-numeric:tabular-nums;white-space:nowrap}.ds-kpi-meta{display:flex;gap:8px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted-foreground,#5b6b85)}.ds-kpi-meta span{display:inline-flex;align-items:center;gap:6px}.ds-good{color:#047857;font-weight:500}.ds-dot{width:6px;height:6px;border-radius:50%;display:inline-block}.ds-dot-good{background:#059669}"
     },
     {
       "name": "Evidence Line",
@@ -289,7 +289,7 @@
       "refersTo": "evidence",
       "description": "Grid rótulo + texto do padrão DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO.",
       "html": "<div class=\"ds-ev\"><span class=\"ds-ev-label\">Dado</span><span class=\"ds-ev-text ds-strong\">CPM +18% · CTR estável em 1,4% · Conversions -5%</span><span class=\"ds-ev-label\">Interpretação</span><span class=\"ds-ev-text\">O custo por clique subiu; como o CTR não mudou, o clique ficou mais caro.</span><span class=\"ds-ev-label\">Hipótese</span><span class=\"ds-ev-text\">Saturação do público Lookalike 1% (frequência 3,8) pode estar contribuindo.</span></div>",
-      "css": ".ds-ev{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:6px 12px;max-width:560px;font-family:'Inter Variable',sans-serif;color:var(--foreground,#0a1f44)}.ds-ev-label{padding-top:1px;font-size:11px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-foreground,#5b6b85)}.ds-ev-text{font-size:14px;line-height:1.375;color:color-mix(in oklab,var(--foreground,#0a1f44) 80%,transparent)}.ds-ev-text.ds-strong{font-weight:500;color:var(--foreground,#0a1f44)}"
+      "css": ".ds-ev{display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:6px 12px;max-width:560px;font-family:'Inter Variable',sans-serif;color:var(--foreground,#023759)}.ds-ev-label{padding-top:1px;font-size:11px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-foreground,#5b6b85)}.ds-ev-text{font-size:14px;line-height:1.375;color:color-mix(in oklab,var(--foreground,#023759) 80%,transparent)}.ds-ev-text.ds-strong{font-weight:500;color:var(--foreground,#023759)}"
     }
   ],
   "narrative": {

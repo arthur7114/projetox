@@ -49,7 +49,7 @@ type Mode = { kind: "create" } | { kind: "edit"; id: string } | { kind: "duplica
 const EMPTY: Draft = { name: "", prompt: "", agentId: NONE, schedule: ROUTINE_SCHEDULES[0], delivery: ROUTINE_DELIVERIES[0], recipients: "" }
 const draftOf = (r: Routine): Draft => ({ name: r.name, prompt: r.prompt, agentId: labelFromAgentId(r.agentId), schedule: r.schedule, delivery: r.delivery, recipients: r.recipients ?? "" })
 
-// 13 Rotinas (screen-contracts.md › 13 · PD-027): prompts agendados. Lista + criação/edição em um
+// 13 Programação (screen-contracts.md › 13 · PD-027 · PD-044): rotinas = prompts agendados. Lista + criação/edição em um
 // passo; executar agora gera uma entrada no histórico. Estado no `RoutinesProvider`.
 export function RoutinesScreen() {
   const { routines, runs, addRoutine, updateRoutine, removeRoutine, toggleRoutine, runNow, lastChange, undo, clearLastChange } = useRoutines()
@@ -79,7 +79,7 @@ export function RoutinesScreen() {
   const novaRef = useRef<HTMLButtonElement>(null)
 
   const ativas = routines.filter((r) => r.status === "Ativa")
-  useAskScreenContext("Rotinas", [`${ativas.length} rotinas ativas`, `${runs.length} execuções registradas`, ...ativas.map((r) => `${r.name} · ${r.schedule}`)])
+  useAskScreenContext("Programação", [`${ativas.length} rotinas ativas`, `${runs.length} execuções registradas`, ...ativas.map((r) => `${r.name} · ${r.schedule}`)])
 
   useEffect(() => {
     if (params.get("nova") === "1") setParams({}, { replace: true })
@@ -139,9 +139,9 @@ export function RoutinesScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">Rotinas</h1>
+          <h1 className="font-heading text-3xl font-semibold tracking-tight">Programação</h1>
           <p className="text-sm text-muted-foreground">
-            {ativas.length} {ativas.length === 1 ? "ativa" : "ativas"} de {routines.length} · próxima: {proxima(ativas)}
+            Rotinas · {ativas.length} {ativas.length === 1 ? "ativa" : "ativas"} de {routines.length} · próxima: {proxima(ativas)}
           </p>
         </div>
         <Button ref={novaRef} onClick={() => open({ kind: "create" }, EMPTY)}>

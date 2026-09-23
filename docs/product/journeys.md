@@ -1,8 +1,8 @@
 # Jornadas essenciais
 
-Formato: Necessidade → Entrada → Análise → Decisão → Ação → Verificação. Produto modular: nenhuma jornada é obrigatória; entrada direta em Aprender · Desempenho · Agentes · Relatórios · Rotinas.
+Formato: Necessidade → Entrada → Análise → Decisão → Ação → Verificação. Produto modular: nenhuma jornada é obrigatória; entrada direta em Formações · Playbooks · Dashboards · Marketing OS · Relatórios · Programação.
 Cada jornada serve a um ou mais jobs (`jobs-to-be-done.md`). `⚠ Unn` = ponto de quebra registrado em `usability-review.md`.
-Status: alinhado à navegação PD-001..042 (J9 com a segunda empresa) · reescrito na análise de usabilidade de 2026-09-22 (antes: Academy/Library, sem Rotinas, Integrações nem acompanhamento).
+Status: alinhado à navegação PD-001..044 (menu do print · PD-044; conectar em 3 passos · PD-043) · reescrito na análise de usabilidade de 2026-09-22 (antes: Academy/Library, sem Rotinas, Integrações nem acompanhamento).
 
 ## J1 — Rotina da manhã · T1 · PD-001 · PD-029
 
@@ -53,16 +53,19 @@ Agente Página de destino (etapa que perde)  →  Achado  |  Campanha que promov
 ```
 Pronto quando: a etapa destacada no funil é a mesma que o achado cita. ✓ (U8)
 
-## J4 — Primeiro valor · T9 T10 · PD-019 · PD-028
+## J4 — Primeiro valor · T9 T10 · PD-019 · PD-043
 
 ```
 Configuração inicial   Empresa → Contexto → Conectar (Mídia · E-commerce, pulável) → Metas
+                                            ↓ por fonte: ① Autorizar → ② Escolher conta → ③ Sincronizar
+                                              conta com histórico → Ativa · conta nova → primeira sincronização
  ↓
 Início populado  (metas com status · primeiros achados)
-Estados: sem conexão (PD-030) · só Mídia / só E-commerce · sem meta ("sem meta · definir") · período sem dado (PD-033)
+Estados: sem conexão (PD-030) · em primeira sincronização (PD-043) · só Mídia / só E-commerce · sem meta ("sem meta · definir") · período sem dado (PD-033)
+Depois: qualquer "Conectar X" de uma tela abre o mesmo diálogo (Integrações ?conectar=X); Trocar conta em Administração › Integrações
 ```
 Pronto quando: o resumo diz o que ficou pronto e o que ficou pendente. ✓
-Aberto: "Conectar" é instantâneo, sem escolher conta (v1-scope promete seleção de contas) — LATER.
+~~Aberto: "Conectar" é instantâneo, sem escolher conta~~ → resolvido (U18 · PD-043).
 
 ## J5 — Produzir · T6 · PD-005 · PD-018
 
@@ -72,11 +75,11 @@ Achado · Campanha · Produto · Playbook
 Execução   Gerar → resultado (evidência antes das seções) → Refinar
  ↓
  ├─ Levar ao achado  (resultado entra no histórico; o achado pede a decisão)
- ├─ Salvar → Agentes › Execuções recentes → Retomar
+ ├─ Salvar → Marketing OS › Execuções recentes → Retomar
  ├─ Exportar texto
  └─ Relatório
 ```
-Entrada direta (secundária): Agentes → capacidade → mesma execução.
+Entrada direta (secundária): Marketing OS → capacidade → mesma execução.
 
 ## J6 — Prestar contas · T7 · PD-007
 
@@ -93,7 +96,7 @@ Pronto quando: o relatório de uma campanha fala só dela e mostra o que foi dec
 ## J7 — Delegar a vigilância · T8 · PD-027
 
 ```
-Rotinas › Nova rotina  (instrução · quem executa · frequência · entrega)
+Inteligência › Programação › Nova rotina  (instrução · quem executa · frequência · entrega)
  ↓ na frequência  |  Executar agora
 Histórico · 🔔  → Abrir → leitura entregue (mesmo motor do Perguntar à IA: dado · interpretação · fontes)
  ↓
@@ -102,11 +105,11 @@ Achado citado · Explorer ("abrir no Explorador")
 Pronto quando: a entrega pode ser aberta e lida. ✓ (U10)
 Entrega "Notificação no aplicativo" acende o 🔔 e leva direto à leitura (`/routines?leitura=` · PD-037).
 
-## J8 — Aprender e aplicar · T11 · PD-007 · PD-028 · PD-035
+## J8 — Aprender e aplicar · T11 · PD-007 · PD-035 · PD-044
 
 ```
-Aprender › Formações (cards por categoria)               Playbooks
- ↓ Continuar                                               ↓ "Aplicar com Agentes" (?material=)
+Formações (cards por categoria)                          Processos › Playbooks
+ ↓ Continuar                                               ↓ "Aplicar com agente" (?material=)
 Formação (módulos · aulas · próxima aula)                Agente com o playbook como contexto → Desempenho (verificar)
  ↓
 Aula no player → conclui no fim do vídeo ou "Marcar como concluída" → próxima aula
@@ -139,4 +142,6 @@ Pronto quando: trocar a empresa troca todos os números — e o que não existe 
 - Detecção é regra; interpretação e recomendação são IA rotulada (PD-008 · PD-016).
 - A mesma fila de triagem alimenta Início, Achados, rails, Perguntar à IA, Relatórios e o 🔔; ordem = severidade × recência.
 - O que a pessoa faz fica guardado neste navegador; "Restaurar dados de exemplo" volta ao seed (PD-036).
-- Tudo é da empresa ativa; Aprender e preferências são da pessoa (PD-042). Nenhuma tela mistura números de duas empresas.
+- Tudo é da empresa ativa; Formações, Playbooks e preferências são da pessoa (PD-042). Nenhuma tela mistura números de duas empresas.
+- O menu é o do print (PD-044). Tela fora do menu (Desempenho · Achados) mostra no topo o caminho de volta ao dono (Dashboards · Início).
+- Fonte conectada agora com conta nova fica em primeira sincronização: nenhuma tela mostra número dela até o histórico chegar (PD-043).

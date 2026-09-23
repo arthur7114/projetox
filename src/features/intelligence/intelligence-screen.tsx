@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
-import { missingSources, sourcesFromItem } from "@/lib/sources"
+import { gapTitle, missingSources, sourcesFromItem } from "@/lib/sources"
 import { cn } from "@/lib/utils"
 import {
   FOLLOW_UP_GROUP,
@@ -52,7 +52,8 @@ function Row({
   item: IntelligenceItem
   status: ItemStatus
   followUp?: string | null
-  fonteFora?: boolean
+  /** Lacuna da fonte do achado ("Meta Ads desconectada" · "… em primeira sincronização"), ou nada (PD-030). */
+  fonteFora?: string
   onStatus: (s: ItemStatus) => void
   onUndo?: () => void
 }) {
@@ -87,7 +88,7 @@ function Row({
         <span className="text-xs text-muted-foreground">
           {item.entity.name} · {item.source} · {item.since}
           {/* Fonte fora do ar (PD-030): o achado não é de hoje, é o último que a regra conseguiu ver. */}
-          {fonteFora && <span className="text-destructive"> · fonte desconectada, sem dado novo desde {period.dataUntil}</span>}
+          {fonteFora && <span className="text-destructive"> · {fonteFora}, sem dado novo desde {period.dataUntil}</span>}
         </span>
         <span className="text-sm text-foreground/80">
           <span className="text-muted-foreground">dado: </span>
@@ -186,9 +187,17 @@ export function IntelligenceScreen() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          {/* O item de nav, o breadcrumb e o rodapé dizem "Achados": três nomes para um lugar (critique 2ª rodada). */}
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">Achados</h1>
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+          {/* Achados saiu do menu (PD-044): é o "ver todos" de Precisa de ação no Início, e o caminho de volta fica à vista.
+              O breadcrumb, o título e o rodapé dizem "Achados": um nome para um lugar (critique 2ª rodada). */}
+          <div className="flex flex-col gap-1">
+            <nav aria-label="Breadcrumb" className="text-xs text-muted-foreground">
+              <Link to="/" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                Início
+              </Link>
+            </nav>
+            <h1 className="font-heading text-3xl font-semibold tracking-tight">Achados</h1>
+          </div>
           <p className="text-sm text-muted-foreground tabular-nums" data-slot="summary">
             <span className="font-medium text-foreground">{actionOpen} precisam de ação</span>
             {decidedItems.length > 0 && ` · ${decidedItems.length} em acompanhamento`} · {opps} {opps === 1 ? "oportunidade" : "oportunidades"}
@@ -270,7 +279,7 @@ export function IntelligenceScreen() {
                     item={item}
                     status={statusOf(item.id)}
                     followUp={followUpOf(item.id)}
-                    fonteFora={missingSources(connections, sourcesFromItem(item.source)).length > 0}
+                    fonteFora={gapTitle(missingSources(connections, sourcesFromItem(item.source))) || undefined}
                     onStatus={(s) => setStatus(item, s)}
                     onUndo={statusOf(item.id) !== "open" ? () => setStatus(item, "open") : undefined}
                   />

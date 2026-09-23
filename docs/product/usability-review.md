@@ -20,7 +20,7 @@ As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas t
 | J1 Rotina da manhã | T1 | ✓ | ✓ | "O que mudou" sem falso alarme (U9); orçamento "acima do ritmo" com achado B1 (U14 · PD-038) |
 | J2 Detectar → decidir → verificar | T2–T5 | ⚠ só com ajuste de orçamento | ✓ | decisão em qualquer achado, critério de verificação, agente com volta (U4–U7) |
 | J3 Mídia × loja | T3 | ✗ funil contradizia o achado · IA falava de outro produto | ✓ | funil vs período anterior, IA da entidade (U1 · U8) |
-| J4 Primeiro valor | T9 T10 | ✓ | ✓ | — (U18 LATER) |
+| J4 Primeiro valor | T9 T10 | ✓ | ✓ | conectar em 3 passos com escolha de conta; conta nova em primeira sincronização (U18 · PD-043) |
 | J5 Produzir | T6 | ⚠ beco depois do resultado | ✓ | "Levar ao achado" (U6 · U19) |
 | J6 Prestar contas | T7 | ⚠ relatório genérico | ✓ | fila real, decisões, escopo da origem (U12 · U13) |
 | J7 Delegar a vigilância | T8 | ✗ entrega ilegível | ✓ | leitura abre (U10); entrega no aplicativo chega ao sino (U11 · PD-037) |
@@ -55,7 +55,7 @@ As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas t
 | U15 | P1 | T5 | Recarregar a página apaga decisões, metas, relatórios, rotinas e conversas, sem aviso (memória de sessão, PD-021). Numa sessão de validação, um F5 desfaz o teste. | estado guardado neste navegador + "Restaurar dados de exemplo" em Configurações (Q25 A → PD-036) | ✓ feito |
 | U16 | P2 | T11 | "Continuar" uma formação só soma a contagem; a aula não existe. | formação (09.1) e aula no player (09.2) com progresso por aula e certificado (PD-035, branch padrão); o progresso fica guardado no navegador (PD-036) | ✓ feito |
 | U17 | P2 | T12 | Seletor de Empresa com uma opção: o job da agência não é demonstrável. | Clínica Aurora (lead, sem loja) como segunda empresa · seletor com "precisa de ação · metas fora" por empresa · tudo por empresa, Aprender por pessoa (Q28 A · Q29 B · Q30 A → PD-040..042) | ✓ feito |
-| U18 | P2 | T10 | "Conectar" é instantâneo, sem autorizar nem escolher conta (v1-scope: OAuth + seleção de contas). | passo de conta + "sincronizando" | LATER |
+| U18 | P2 | T10 | "Conectar" é instantâneo, sem autorizar nem escolher conta (v1-scope: OAuth + seleção de contas). | diálogo Autorizar · Escolher conta · Sincronizar em Integrações, configuração inicial e "Conectar X" das telas · uma conta por fonte, "Trocar conta" · conta nova fica em primeira sincronização e as telas dizem isso (Q31 A · Q32 A · Q33 A → PD-043) | ✓ feito |
 | U19 | P2 | T6 | Agente de página de destino dizia "a maior perda está entre carrinho e pagamento" para qualquer produto; na Bolsa Tote a queda é antes do carrinho. | usa o diagnóstico do funil; hipóteses por etapa | ✓ feito |
 | U20 | P3 | — | Seed com inglês na recomendação da Bolsa Tote ("landing", "Agent Landing Page"), contra PD-023. | texto em pt-BR | ✓ feito |
 
@@ -68,8 +68,11 @@ U14 · Q27 A → PD-038   o estouro do orçamento é a história · achado B1 ·
 U17 · Q28 A → PD-040   Clínica Aurora: lead, sem loja · o que depende de receita ou loja sai da tela
 U17 · Q29 B → PD-041   seletor de empresa com "precisa de ação · metas fora" · sem tela de carteira
 U17 · Q30 A → PD-042   tudo é da empresa, Aprender é da pessoa · a troca fica no mesmo módulo
+U18 · Q31 A · Q32 A · Q33 A → PD-043   conectar em 3 passos · uma conta por fonte · primeira sincronização sem fingir dado (2026-09-23)
 ```
+
+Menu (2026-09-23, decisão do usuário → PD-044): o menu passa a ser o do print do PRD. Efeito nas jornadas: Achados e Desempenho saem do menu mas seguem a um clique (Início › Ver todos · Dashboards › Marketing), com o caminho de volta no topo; CRM · Ferramentas · Serviços aparecem "em breve" e dizem o que usar hoje.
 
 ## LATER
 
-U18 conectar com escolha de conta · busca de entidades na paleta (campanha · produto · achado).
+Busca de entidades na paleta (campanha · produto · achado).

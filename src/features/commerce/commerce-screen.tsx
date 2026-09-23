@@ -70,8 +70,8 @@ export function CommerceScreen() {
 
 function CommerceNoStore() {
   const { connections } = useConnections()
-  // Conectar uma loja numa empresa que não tinha é a primeira sincronização, não dado pronto.
-  const loja = connections.find((c) => c.domain === "E-commerce" && c.status === "Ativa")
+  // Conectar uma loja numa empresa que não tinha é a primeira sincronização, não dado pronto (Q33 A).
+  const loja = connections.find((c) => c.domain === "E-commerce" && (c.status === "Sincronizando" || c.status === "Ativa"))
   useAskScreenContext("E-commerce", [loja ? `Loja: ${loja.name} conectada · primeira sincronização` : "Loja: nenhuma conectada"])
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
@@ -100,7 +100,7 @@ function CommerceNoStore() {
             Ver Desempenho
           </Button>
           {!loja && (
-            <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/integrations" />}>
+            <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/integrations?categoria=ecommerce" />}>
               <Plug data-icon="inline-start" />
               Conectar loja
             </Button>

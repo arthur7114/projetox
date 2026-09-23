@@ -2,7 +2,7 @@ import { useEffect } from "react"
 
 import { useLearn } from "@/app/use-learn"
 
-/** A confirmação de Aprender some depois de 4 s, como a `StatusNote` das outras telas. */
+/** A confirmação de Formações e Playbooks some depois de 4 s, como a `StatusNote` das outras telas. */
 export function useClearLastChange() {
   const { lastChange, clearLastChange } = useLearn()
   useEffect(() => {

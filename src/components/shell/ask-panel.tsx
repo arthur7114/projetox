@@ -34,17 +34,21 @@ export function AskPanel({ company, period }: { company: string; period: string 
   }, [open, expanded, setOpen])
 
   // Abrir move o foco para dentro do painel e guarda quem abriu; fechar devolve o foco a essa origem.
+  // Só ao **fechar** (estava aberto): na carga da página o painel nasce fechado e o efeito levava o foco ao
+  // botão do header — o primeiro Tab pulava "Pular para o conteúdo" e a sidebar inteira (PD-025).
+  const wasOpen = useRef(false)
   useEffect(() => {
     if (open && !expanded) {
       const ativo = document.activeElement as HTMLElement | null
       if (!returnTo.current && ativo && ativo !== document.body) returnTo.current = ativo
       panelRef.current?.querySelector<HTMLElement>("input, button")?.focus()
     }
-    if (!open) {
+    if (!open && wasOpen.current) {
       const alvo = returnTo.current && document.contains(returnTo.current) ? returnTo.current : document.querySelector<HTMLElement>('[aria-label="Perguntar à IA"]')
       alvo?.focus()
       returnTo.current = null
     }
+    wasOpen.current = open
   }, [open, expanded])
 
   if (!open) return null

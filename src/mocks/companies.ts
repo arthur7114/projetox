@@ -45,11 +45,12 @@ export const findCompany = (id: string) => COMPANIES.find((c) => c.id === id)
 /**
  * Para onde a troca leva (PD-042): o mesmo módulo, porque a pergunta costuma ser a mesma nas duas
  * empresas; um detalhe (campanha · produto · achado) ou um item aberto pela URL volta à lista, porque não
- * existe na outra. Aprender e Configurações são da pessoa e ficam onde estavam.
+ * existe na outra. Formações, Playbooks, Configurações e as áreas em breve não dependem da empresa e ficam
+ * onde estavam.
  */
 export function pathForSwitch(pathname: string, search: string): string {
-  if (pathname.startsWith("/learn") || pathname.startsWith("/settings")) return pathname + search
-  const modulo = pathname.match(/^\/(performance|commerce|intelligence|goals|reports|routines|integrations|onboarding)/)
+  if (/^\/(learn|playbooks|settings|tools|crm|services)(\/|$)/.test(pathname)) return pathname + search
+  const modulo = pathname.match(/^\/(dashboards|performance|commerce|intelligence|goals|reports|routines|integrations|onboarding)/)
   if (modulo) return `/${modulo[1]}`
   const agente = pathname.match(/^\/agents(\/[\w-]+)?/)
   if (agente) return agente[0]

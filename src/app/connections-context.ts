@@ -9,7 +9,11 @@ import type { Connection, NotificationPref } from "@/mocks/misc"
 
 export type ConnectionsValue = {
   connections: Connection[]
-  connect: (id: string) => void
+  /**
+   * Conecta (ou troca) a conta de uma fonte — uma por fonte na empresa (PD-043). A conta com histórico
+   * nesta empresa volta "Ativa" com o dado; qualquer outra fica "Sincronizando" (Q33 A). Devolve o status.
+   */
+  connectAccount: (id: string, account: string) => Connection["status"]
   revoke: (id: string) => void
   isActive: (id: string) => boolean
   /** Fontes ativas de um domínio, para a tela dizer de onde o número veio. */

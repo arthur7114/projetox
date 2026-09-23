@@ -46,7 +46,54 @@ export function sourcesFromLabel(label: string): SourceId[] {
   return out
 }
 
-/** Fontes exigidas que não estão ativas. */
+/**
+ * Fontes exigidas sem dado de hoje: fora do ar ("Desconectada" · "Erro" · "Autorização expirada") ou em
+ * primeira sincronização ("Sincronizando": conectada, mas a conta ainda não trouxe histórico — Q33 A).
+ */
 export function missingSources(connections: Connection[], required: SourceId[]): Connection[] {
-  return required.map((id) => connections.find((c) => c.id === id)).filter((c): c is Connection => !!c && c.status !== "Ativa" && c.status !== "Sincronizando")
+  return required.map((id) => connections.find((c) => c.id === id)).filter((c): c is Connection => !!c && c.status !== "Ativa")
+}
+
+/** Conectada agora, importando o histórico da conta: não há o que reconectar, só esperar (PD-043). */
+export const inFirstSync = (c: Connection) => c.status === "Sincronizando"
+
+const GAP: Record<Connection["status"], [string, string]> = {
+  Ativa: ["ativa", "ativas"],
+  Desconectada: ["desconectada", "desconectadas"],
+  Erro: ["com erro de sincronização", "com erro de sincronização"],
+  "Autorização expirada": ["com autorização expirada", "com autorização expirada"],
+  Sincronizando: ["em primeira sincronização", "em primeira sincronização"],
+}
+
+/** O estado da lacuna, sem os nomes: "desconectada" · "desconectadas" · "em primeira sincronização" · "sem dado novo" (estados diferentes). */
+export function gapState(faltam: Connection[]): string {
+  const status = faltam[0]?.status
+  if (!status) return ""
+  if (faltam.some((c) => c.status !== status)) return "sem dado novo"
+  return GAP[status][faltam.length === 1 ? 0 : 1]
+}
+
+/** "Meta Ads desconectada" · "Meta Ads em primeira sincronização" · "Meta Ads e GA4 sem dado novo". */
+export function gapTitle(faltam: Connection[]): string {
+  return faltam.length === 0 ? "" : `${faltam.map((c) => c.name).join(" e ")} ${gapState(faltam)}`
+}
+
+/** Até quando há dado. Fora do ar, o número para no último recebido; em primeira sincronização ainda não chegou. */
+export function gapDetail(faltam: Connection[], dataUntil: string): string {
+  return faltam.length > 0 && faltam.every(inFirstSync) ? "Importando o histórico da conta: os números chegam quando a sincronização terminar." : `Sem dado novo desde ${dataUntil}.`
+}
+
+/** Uma fonte abre o conectar dela (`?conectar=` · PD-043); várias, ou só primeira sincronização, levam à lista. */
+export function connectHref(faltam: Connection[]): string {
+  const conectaveis = faltam.filter((c) => !inFirstSync(c))
+  return conectaveis.length === 1 ? `/integrations?conectar=${conectaveis[0].id}` : "/integrations"
+}
+
+/** "Conectar Meta Ads" · "Reconectar Meta Ads" · "Conectar fontes" · "Ver Integrações" (em primeira sincronização). */
+export function connectLabel(faltam: Connection[]): string {
+  const conectaveis = faltam.filter((c) => !inFirstSync(c))
+  if (conectaveis.length === 0) return "Ver Integrações"
+  if (conectaveis.length > 1) return "Conectar fontes"
+  const c = conectaveis[0]
+  return `${c.status === "Desconectada" ? "Conectar" : "Reconectar"} ${c.name}`
 }

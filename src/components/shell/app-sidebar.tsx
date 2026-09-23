@@ -1,47 +1,103 @@
+import { ChevronRight, type LucideIcon } from "lucide-react"
+import { useEffect } from "react"
 import { NavLink, useLocation } from "react-router"
 
-import { BrandMark, BrandWordmark } from "@/components/shell/brand-mark"
-import { navGroups, secondaryNav, type NavItem } from "@/components/shell/nav"
-import { activeCompany } from "@/mocks/companies"
-import { currentUser } from "@/mocks/misc"
+import { BrandSymbol, BrandWordmark } from "@/components/shell/brand-mark"
+import { isNavActive, nav, type NavItem } from "@/components/shell/nav"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
   SidebarRail,
+  useSidebar,
 } from "@/components/ui/sidebar"
+import { usePersistentState } from "@/lib/persist"
+import { activeCompany } from "@/mocks/companies"
+import { currentUser } from "@/mocks/misc"
 
-function isActivePath(pathname: string, to: string) {
-  return to === "/" ? pathname === "/" : pathname.startsWith(to)
+/** Área que ainda não existe (PD-044): o nome acessível do item também diz "em breve". */
+function Soon() {
+  return <span className="ml-auto shrink-0 text-[11px] font-normal text-sidebar-foreground/70">em breve</span>
 }
 
-function NavMenu({ items, label }: { items: NavItem[]; label: string }) {
+function RootItem({ item, icon: Icon }: { item: NavItem; icon: LucideIcon }) {
   const { pathname } = useLocation()
   return (
-    // A lista de destinos precisa ser anunciada como navegação: não havia nenhum <nav> na página.
-    <nav aria-label={label}>
-    <SidebarMenu>
-      {items.map((item) => (
-        <SidebarMenuItem key={item.to}>
-          <SidebarMenuButton
-            isActive={isActivePath(pathname, item.to)}
-            tooltip={item.title}
-            render={<NavLink to={item.to} end={item.to === "/"} />}
-          >
-            <item.icon />
-            <span>{item.title}</span>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-      ))}
-    </SidebarMenu>
-    </nav>
+    <SidebarMenuItem>
+      <SidebarMenuButton isActive={isNavActive(pathname, item)} tooltip={item.soon ? `${item.title} · em breve` : item.title} render={<NavLink to={item.to} end={item.to === "/"} />}>
+        <Icon />
+        <span>{item.title}</span>
+        {item.soon && <Soon />}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
+/**
+ * Item com submenu (Inteligência · Processos · Administração), como no print: o pai no mesmo nível de
+ * Início e os filhos recuados logo abaixo. O pai abre e fecha a lista; fechado, ele acende quando a pessoa
+ * está num dos filhos. No rail de ícones a lista recuada não cabe: o pai abre um menu ao lado.
+ */
+function GroupItem({ title, icon: Icon, items, open, onOpenChange }: { title: string; icon: LucideIcon; items: NavItem[]; open: boolean; onOpenChange: (v: boolean) => void }) {
+  const { pathname } = useLocation()
+  const { state, isMobile } = useSidebar()
+  const ativo = items.some((c) => isNavActive(pathname, c))
+
+  if (state === "collapsed" && !isMobile) {
+    return (
+      <SidebarMenuItem>
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<SidebarMenuButton isActive={ativo} aria-label={title} />}>
+            <Icon />
+            <span>{title}</span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="right" align="start" sideOffset={8} className="w-52">
+            <DropdownMenuGroup>
+              <DropdownMenuLabel>{title}</DropdownMenuLabel>
+              {items.map((c) => (
+                <DropdownMenuItem key={c.to} render={<NavLink to={c.to} />}>
+                  {c.title}
+                  {c.soon && <span className="ml-auto text-xs text-muted-foreground">em breve</span>}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </SidebarMenuItem>
+    )
+  }
+
+  return (
+    <Collapsible open={open} onOpenChange={onOpenChange} render={<SidebarMenuItem />}>
+      <CollapsibleTrigger render={<SidebarMenuButton isActive={!open && ativo} className="[&[data-panel-open]>svg:last-child]:rotate-90" />}>
+        <Icon />
+        <span>{title}</span>
+        <ChevronRight aria-hidden className="ml-auto transition-transform duration-200" />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <SidebarMenuSub>
+          {items.map((c) => (
+            <SidebarMenuSubItem key={c.to}>
+              <SidebarMenuSubButton isActive={isNavActive(pathname, c)} render={<NavLink to={c.to} />}>
+                <span>{c.title}</span>
+                {c.soon && <Soon />}
+              </SidebarMenuSubButton>
+            </SidebarMenuSubItem>
+          ))}
+        </SidebarMenuSub>
+      </CollapsibleContent>
+    </Collapsible>
   )
 }
 
@@ -49,28 +105,51 @@ function NavMenu({ items, label }: { items: NavItem[]; label: string }) {
 const me = { ...currentUser, role: activeCompany.role }
 
 export function AppSidebar() {
+  const { pathname } = useLocation()
+  const { isMobile, setOpenMobile } = useSidebar()
+  // Submenus abertos, como no print; o que a pessoa fecha fica fechado (preferência dela, não da empresa).
+  const [recolhidos, setRecolhidos] = usePersistentState<string[]>("menu:recolhidos", [], "pessoa")
+
+  // No celular a sidebar é uma folha por cima da tela: escolher um destino fecha a folha.
+  useEffect(() => {
+    if (isMobile) setOpenMobile(false)
+  }, [pathname, isMobile, setOpenMobile])
+
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader>
-        <div className="flex h-8 items-center gap-2.5 px-1 text-sidebar-primary-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <BrandMark />
-          <BrandWordmark className="truncate group-data-[collapsible=icon]:hidden" />
+        {/* Marca real (PD-045): aberta, o logotipo em negativo (ele já traz as barras); no rail, só o símbolo. */}
+        <div className="flex h-8 items-center px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <BrandWordmark negative className="group-data-[collapsible=icon]:hidden" />
+          <BrandSymbol tone="onNavy" className="hidden group-data-[collapsible=icon]:block" />
         </div>
       </SidebarHeader>
       <SidebarContent>
-        {/* Grupos da IA (PD-026): "Inteligência" é rótulo de grupo, não destino. Sem rótulo = nível raiz. */}
-        {navGroups.map((g, i) => (
-          <SidebarGroup key={g.label ?? i} className={i > 0 ? "pt-0" : undefined}>
-            {/* Rótulo de camada (11px, caixa alta), não item: com o mesmo tamanho e recuo dos itens parecia clicável. */}
-            {g.label && <SidebarGroupLabel className="text-[11px] tracking-wide text-sidebar-foreground/60 uppercase">{g.label}</SidebarGroupLabel>}
-            <SidebarGroupContent>
-              <NavMenu items={g.items} label={g.label ?? (i === 0 ? "Navegação principal" : "Mais áreas")} />
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+        {/* Menu consolidado do PRD (PD-044): um nível raiz e três submenus, na ordem do print. */}
+        <SidebarGroup>
+          <SidebarGroupContent>
+            <nav aria-label="Navegação principal">
+              <SidebarMenu>
+                {nav.map((e) =>
+                  e.children ? (
+                    <GroupItem
+                      key={e.id}
+                      title={e.title}
+                      icon={e.icon}
+                      items={e.children}
+                      open={!recolhidos.includes(e.id)}
+                      onOpenChange={(v) => setRecolhidos((l) => (v ? l.filter((x) => x !== e.id) : [...l, e.id]))}
+                    />
+                  ) : (
+                    <RootItem key={e.to} item={e} icon={e.icon} />
+                  )
+                )}
+              </SidebarMenu>
+            </nav>
+          </SidebarGroupContent>
+        </SidebarGroup>
       </SidebarContent>
       <SidebarFooter>
-        <NavMenu items={secondaryNav} label="Configurações" />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip={`${me.name} · ${me.role}`} className="group-data-[collapsible=icon]:p-0!" aria-label={`${me.name}, ${me.role}`}>

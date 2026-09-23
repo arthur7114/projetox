@@ -421,11 +421,11 @@ function performanceAnswer(q: string, ctx: AskScreenContext, live: AskLive, p: {
 function commerceAnswer(q: string, ctx: AskScreenContext, live: AskLive, p: { label: string; note?: string }): Answer {
   // Empresa sem loja: nada a ler em produtos e pedidos. A resposta diz o que falta, sem inventar venda.
   if (products.length === 0) {
-    const loja = live.connections.find((c) => c.domain === "E-commerce" && c.status === "Ativa")
+    const loja = live.connections.find((c) => c.domain === "E-commerce" && (c.status === "Sincronizando" || c.status === "Ativa"))
     return {
       note: p.note,
       evidence: {
-        dado: loja ? `${loja.name} conectada agora: a primeira sincronização ainda não trouxe pedidos nem produtos.` : `Nenhuma loja conectada em ${activeCompany.name}: não há receita, pedido nem produto nas fontes desta empresa.`,
+        dado: loja ? `${loja.name} conectada agora (${loja.account}): a primeira sincronização ainda não trouxe pedidos nem produtos.` : `Nenhuma loja conectada em ${activeCompany.name}: não há receita, pedido nem produto nas fontes desta empresa.`,
         interpretacao: "O que esta empresa mede é lead (formulário no site): a leitura de conversão está em Desempenho, pela campanha e pela página de destino.",
         recomendacao: loja ? undefined : "Se houver venda online, conectar Shopify ou Nuvemshop em Integrações.",
       },
@@ -536,12 +536,21 @@ function goalsAnswer(live: AskLive, p: { label: string; note?: string }): Answer
 
 function connectionsAnswer(live: AskLive, p: { label: string; note?: string }): Answer {
   const fora = live.connections.filter((c) => c.status !== "Ativa" && c.status !== "Sincronizando")
+  // Primeira sincronização (Q33 A): conectada, mas sem histórico ainda — não é para reconectar, é para esperar.
+  const primeira = live.connections.filter((c) => c.status === "Sincronizando")
+  const nomes = (l: typeof fora) => l.map((c) => c.name).join(" e ")
   return {
     note: p.note,
     evidence: {
-      dado: live.connections.map((c) => `${c.name}: ${c.status.toLowerCase()}${c.lastSync !== "—" ? ` (${c.lastSync})` : ""}`).join(" · "),
-      interpretacao: fora.length ? `${fora.map((c) => c.name).join(" e ")} sem dado novo: o que depende ${fora.length === 1 ? "dela" : "delas"} para no último recebido.` : "Todas as fontes sincronizando.",
-      recomendacao: fora.length ? `Reconectar ${fora.map((c) => c.name).join(" e ")} em Integrações.` : undefined,
+      dado: live.connections.map((c) => `${c.name}: ${c.status === "Sincronizando" ? "primeira sincronização" : c.status.toLowerCase()}${c.status !== "Desconectada" ? ` · ${c.account}` : ""}${c.lastSync !== "—" ? ` (${c.lastSync})` : ""}`).join(" · "),
+      interpretacao:
+        [
+          fora.length && `${nomes(fora)} sem dado novo: o que depende ${fora.length === 1 ? "dela" : "delas"} para no último recebido.`,
+          primeira.length && `${nomes(primeira)} em primeira sincronização: os números ${primeira.length === 1 ? "dessa conta" : "dessas contas"} ainda não chegaram.`,
+        ]
+          .filter(Boolean)
+          .join(" ") || "Todas as fontes em dia.",
+      recomendacao: fora.length ? `Reconectar ${nomes(fora)} em Integrações.` : undefined,
     },
     actions: [{ label: "Ver integrações", to: "/integrations" }],
     sources: `Integrações · ${p.label}`,

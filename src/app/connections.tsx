@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 
 import { ConnectionsContext } from "@/app/connections-context"
+import { hasHistory } from "@/mocks/accounts"
+import { activeCompanyId } from "@/mocks/companies"
 import { connections as seed, notifications as notifSeed, type Connection, type NotificationPref } from "@/mocks/misc"
 import { usePersistentState } from "@/lib/persist"
 
@@ -10,12 +12,14 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = usePersistentState<NotificationPref[]>("notificacoes:preferencias", notifSeed, "pessoa")
   const [lastChange, setLastChange] = useState<string | null>(null)
 
-  const connect = useCallback((id: string) => {
-    setConnections((list) =>
-      // Conta nova: a primeira loja da empresa é a principal (Clínica Aurora); a segunda, secundária (Nuvemshop na Norte).
-      list.map((c) => (c.id === id ? { ...c, status: "Ativa", account: c.account === "—" ? (list.some((x) => x.domain === "E-commerce" && x.status === "Ativa") ? "loja secundária" : "loja principal") : c.account, lastSync: "agora" } : c))
-    )
-    setLastChange(`Fonte conectada: ${seed.find((c) => c.id === id)?.name ?? id}`)
+  const connectAccount = useCallback((id: string, account: string) => {
+    // Só a conta do seed desta empresa tem histórico: reconectá-la traz o dado de volta; qualquer outra é
+    // primeira sincronização e fica nela no protótipo (Q33 A).
+    const status: Connection["status"] = hasHistory(id, account, activeCompanyId) ? "Ativa" : "Sincronizando"
+    setConnections((list) => list.map((c) => (c.id === id ? { ...c, status, account, lastSync: status === "Ativa" ? "agora" : "—" } : c)))
+    const name = seed.find((c) => c.id === id)?.name ?? id
+    setLastChange(status === "Ativa" ? `${name} conectada · ${account}` : `${name} conectada · ${account} · primeira sincronização em andamento`)
+    return status
   }, [setConnections])
 
   const revoke = useCallback((id: string) => {
@@ -38,8 +42,8 @@ export function ConnectionsProvider({ children }: { children: ReactNode }) {
   const clearLastChange = useCallback(() => setLastChange(null), [])
 
   const value = useMemo(
-    () => ({ connections, connect, revoke, isActive, activeOf, notifications, toggleNotification, lastChange, clearLastChange }),
-    [connections, connect, revoke, isActive, activeOf, notifications, toggleNotification, lastChange, clearLastChange]
+    () => ({ connections, connectAccount, revoke, isActive, activeOf, notifications, toggleNotification, lastChange, clearLastChange }),
+    [connections, connectAccount, revoke, isActive, activeOf, notifications, toggleNotification, lastChange, clearLastChange]
   )
   return <ConnectionsContext.Provider value={value}>{children}</ConnectionsContext.Provider>
 }

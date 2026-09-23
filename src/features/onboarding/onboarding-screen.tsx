@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { ConnectDialog } from "@/features/integrations/components/connect-dialog"
 import { cn } from "@/lib/utils"
 import { activeCompany } from "@/mocks/companies"
 import { companyContext, type GoalUnit } from "@/mocks/misc"
@@ -24,7 +25,9 @@ export function OnboardingScreen() {
   const [pulados, setPulados] = useState<number[]>([])
   const navigate = useNavigate()
   const tituloRef = useRef<HTMLHeadingElement>(null)
-  const { connections, connect } = useConnections()
+  const { connections } = useConnections()
+  // O mesmo conectar de Integrações (PD-043): autorizar · escolher conta · sincronizar.
+  const [connecting, setConnecting] = useState<{ id: string; n: number } | null>(null)
   const { goals, upsertGoal } = useGoals()
 
   // Campos controlados: antes eram `defaultValue` dentro de um passo que desmonta, então um Voltar
@@ -60,7 +63,8 @@ export function OnboardingScreen() {
   const [concluido, setConcluido] = useState(false)
 
   useAskScreenContext("Configuração inicial", [`Passo ${step + 1} de ${STEPS.length}: ${STEPS[step]}`])
-  const conectadas = connections.filter((c) => c.status === "Ativa").length
+  // Em primeira sincronização a fonte já está conectada (Q33 A): conta aqui, mesmo sem dado ainda.
+  const conectadas = connections.filter((c) => c.status === "Ativa" || c.status === "Sincronizando").length
 
   const ir = (proximo: number, pulando = false) => {
     if (pulando) setPulados((p) => (p.includes(step) ? p : [...p, step]))
@@ -182,9 +186,11 @@ export function OnboardingScreen() {
                     <Check aria-hidden className="size-3.5" />
                     conectada
                   </span>
+                ) : c.status === "Sincronizando" ? (
+                  <span className="text-xs text-muted-foreground">conectada · primeira sincronização</span>
                 ) : (
-                  <Button variant="outline" size="xs" onClick={() => connect(c.id)} aria-label={`Conectar ${c.name}`}>
-                    Conectar
+                  <Button id={`onb-conn-${c.id}`} variant="outline" size="xs" onClick={() => setConnecting((cur) => ({ id: c.id, n: (cur?.n ?? 0) + 1 }))} aria-label={`${c.status === "Desconectada" ? "Conectar" : "Reconectar"} ${c.name}`}>
+                    {c.status === "Desconectada" ? "Conectar" : "Reconectar"}
                   </Button>
                 )}
               </li>
@@ -223,9 +229,22 @@ export function OnboardingScreen() {
           <Button variant="ghost" onClick={() => (step < STEPS.length - 1 ? ir(step + 1, true) : (setPulados((p) => [...p, 3]), concluir()))}>
             Pular
           </Button>
-          {step < STEPS.length - 1 ? <Button onClick={() => ir(step + 1)}>Avançar</Button> : <Button onClick={concluir}>Concluir</Button>}
+          {step < STEPS.length - 1 ? <Button id="onb-avancar" onClick={() => ir(step + 1)}>Avançar</Button> : <Button onClick={concluir}>Concluir</Button>}
         </div>
       </div>
+      {connecting && (
+        <ConnectDialog
+          key={`${connecting.id}-${connecting.n}`}
+          source={connections.find((c) => c.id === connecting.id) ?? null}
+          mode="conectar"
+          onClose={() => {
+            const id = connecting.id
+            setConnecting(null)
+            // O botão some quando a fonte conecta: o foco segue para o próximo passo.
+            requestAnimationFrame(() => (document.getElementById(`onb-conn-${id}`) ?? document.getElementById("onb-avancar"))?.focus())
+          }}
+        />
+      )}
       </CardContent>
       </Card>
     </div>
