@@ -1062,6 +1062,26 @@ Decision log
 │ Rotina: o custo de quem executa · Não gastam: relatórios, achados … │
 └─────────────────────────────────────────────────────────────────────┘
 ```
+- 2026-09-23 — **Preço do crédito (PD-059)**: cada pacote mostra o preço à direita do rótulo e, na nota, o valor por crédito e o saldo novo ("R$ 0,50 por crédito. O saldo passa a 305."); o botão leva o total ("Comprar 100 créditos por R$ 50"). A recarga no histórico diz quanto foi pago ("Arthur Brito · R$ 50"); Quanto custa ganha "Crédito comprado: R$ 0,50 no pacote de 100, R$ 0,45 no de 300 e R$ 0,40 no de 500"; o adicional do Plano diz "A partir de R$ 50 por 100 créditos, que passam para o mês seguinte.". O resto da plataforma segue em créditos.
+
+```
+┌ Comprar créditos de IA ───────────────────────────────── ✕ ┐
+│ Entram na hora e passam para o mês seguinte.                │
+│ Saldo atual: 205 créditos.                                  │
+│ ┌─────────────────────────────────────────────────────────┐ │
+│ │ ◉ 100 créditos                                   R$ 50  │ │
+│ │   R$ 0,50 por crédito. O saldo passa a 305.             │ │
+│ ├─────────────────────────────────────────────────────────┤ │
+│ │ ○ 300 créditos                                  R$ 135  │ │
+│ │   R$ 0,45 por crédito. O saldo passa a 505.             │ │
+│ ├─────────────────────────────────────────────────────────┤ │
+│ │ ○ 500 créditos                                  R$ 200  │ │
+│ │   R$ 0,40 por crédito. O saldo passa a 705.             │ │
+│ └─────────────────────────────────────────────────────────┘ │
+│ O valor entra na fatura do plano Performance.               │
+│                 Cancelar   [Comprar 100 créditos por R$ 50] │
+└─────────────────────────────────────────────────────────────┘
+```
 
 ---
 
