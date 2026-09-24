@@ -3,6 +3,7 @@
 Rodada: 2026-09-22 · protótipo navegável (seed Norte, dados até 19 Set; Clínica Aurora entra com a U17). Decisões da rodada: PD-036 · PD-037 · PD-038 · PD-040 · PD-041 · PD-042.
 Pergunta da rodada: **cada job (`jobs-to-be-done.md`) termina, com números em que dá para confiar, mesmo sendo mock?**
 As critiques anteriores (`.impeccable/critique/`, 29/40) cobriram heurísticas tela a tela. Esta rodada olha a **jornada inteira** e a **coerência do dado entre telas**.
+Rodada seguinte: com usuários de fora, nas mesmas jornadas (`user-testing.md`). O que travar lá entra aqui com U-id novo.
 
 ## Método
 
