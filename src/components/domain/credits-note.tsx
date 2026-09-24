@@ -2,7 +2,7 @@ import { Coins } from "lucide-react"
 import { Link } from "react-router"
 
 import { useCredits } from "@/app/use-credits"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { creditos, RENOVA_EM, SALDO_BAIXO } from "@/mocks/credits"
 
@@ -46,9 +46,9 @@ export function CreditsNote({ id, falta, compact = false, className }: { id?: st
           </span>
         )}
       </span>
-      <Button variant="outline" size="xs" nativeButton={false} render={<Link to={comprarDaqui()} />}>
+      <Link to={comprarDaqui()} className={buttonVariants({ variant: "outline", size: "xs" })}>
         Comprar créditos
-      </Button>
+      </Link>
     </div>
   )
 }

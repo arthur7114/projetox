@@ -2,7 +2,7 @@ import { Plug } from "lucide-react"
 import { Link } from "react-router"
 
 import { useConnections } from "@/app/use-connections"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { connectHref, connectLabel, gapTitle, inFirstSync, missingSources, type SourceId } from "@/lib/sources"
 import { cn } from "@/lib/utils"
 import { period } from "@/mocks/seed"
@@ -36,9 +36,9 @@ export function SourceGap({ sources, className }: { sources: SourceId[]; classNa
           </span>
         </span>
       </span>
-      <Button variant="outline" size="xs" nativeButton={false} render={<Link to={connectHref(faltam)} />}>
+      <Link to={connectHref(faltam)} className={buttonVariants({ variant: "outline", size: "xs" })}>
         {connectLabel(faltam)}
-      </Button>
+      </Link>
     </div>
   )
 }

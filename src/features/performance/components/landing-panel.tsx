@@ -1,7 +1,7 @@
 import { Link } from "react-router"
 
 import { Panel } from "@/components/domain/panel"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { pageFunnelDiagnosis, type Campaign } from "@/mocks/performance"
@@ -23,9 +23,9 @@ export function LandingPanel({ campaign }: { campaign: Campaign }) {
               <span className="text-sm font-medium">Rastreamento insuficiente</span>
               <span className="text-sm text-muted-foreground">Sem UTM, o GA4 não separa as sessões desta campanha e o funil fica indisponível.</span>
             </div>
-            <Button variant="outline" size="sm" nativeButton={false} render={<Link to={`/agents/tracking?campaign=${campaign.id}`} />}>
+            <Link to={`/agents/tracking?campaign=${campaign.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
               Melhorar rastreamento
-            </Button>
+            </Link>
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">
@@ -61,9 +61,9 @@ export function LandingPanel({ campaign }: { campaign: Campaign }) {
             {f.device ? `Envio do formulário no celular ${fmt.delta(f.device.mobile)} e no computador ${fmt.delta(f.device.desktop)} vs anterior. ` : ""}
             Sessões da campanha pela UTM.
           </p>
-          <Button variant="outline" size="sm" nativeButton={false} render={<Link to={`/agents/landing?campaign=${campaign.id}`} />}>
+          <Link to={`/agents/landing?campaign=${campaign.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
             Analisar a página
-          </Button>
+          </Link>
         </div>
       </div>
     </Panel>

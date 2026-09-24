@@ -3,7 +3,8 @@ import { Link, useParams } from "react-router"
 
 import { useLearn } from "@/app/use-learn"
 import { BrandWordmark } from "@/components/shell/brand-mark"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import { certificateCode, courseSeconds, courses, fmtCourseDuration } from "@/mocks/learn"
 import { currentUser } from "@/mocks/misc"
@@ -55,9 +56,9 @@ export function CertificateValidationScreen() {
             )}
           </CardContent>
         </Card>
-        <Button variant="outline" size="sm" className="self-start" nativeButton={false} render={<Link to="/learn" />}>
+        <Link to="/learn" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "self-start")}>
           Ir para Formações
-        </Button>
+        </Link>
       </div>
     </main>
   )

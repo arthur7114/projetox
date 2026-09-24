@@ -11,7 +11,7 @@ import { PeriodGap } from "@/components/domain/period-gap"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { Panel } from "@/components/domain/panel"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { GoalRing } from "@/features/home/components/goal-ring"
@@ -226,10 +226,10 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                       : `Os dados param em ${d.dataUntil}. Reconecte para voltar a acompanhar ${view.hero.title.toLowerCase()} e a meta.`}
                   </span>
                 </div>
-                <Button variant="outline" size="sm" className="mt-auto w-fit border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white" nativeButton={false} render={<Link to={connectHref(heroFaltam)} />}>
+                <Link to={connectHref(heroFaltam)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-auto w-fit border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white")}>
                   <Plug data-icon="inline-start" />
                   {connectLabel(heroFaltam)}
-                </Button>
+                </Link>
               </CardContent>
             </Card>
           ) : (
@@ -329,9 +329,9 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                   {d.attention.total > 0 && <span className="tabular-nums"> · {d.attention.total}</span>}
                 </CardTitle>
                 <CardAction>
-                  <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/intelligence" />}>
+                  <Link to="/intelligence" className={buttonVariants({ variant: "ghost", size: "sm" })}>
                     Ver todos
-                  </Button>
+                  </Link>
                 </CardAction>
               </CardHeader>
               <CardContent className="@container">

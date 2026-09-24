@@ -8,7 +8,7 @@ import { ExplorerSubNav } from "@/components/domain/explorer-controls"
 import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import { cn } from "@/lib/utils"
@@ -238,12 +238,12 @@ function Featured({ course: c }: { course: Course }) {
           </p>
           {s.status === "em-andamento" && <CourseProgress done={s.done} total={s.total} label={c.title} tone="navy" />}
           <div className="mt-1 flex flex-wrap gap-2">
-            <Button size="sm" className="bg-white text-brand-navy hover:bg-white/90" nativeButton={false} render={<Link to={s.cta.to} />}>
+            <Link to={s.cta.to} className={cn(buttonVariants({ size: "sm" }), "bg-white text-brand-navy hover:bg-white/90")}>
               {s.status === "nao-iniciada" ? "Começar formação" : "Continuar formação"}
-            </Button>
-            <Button size="sm" variant="ghost" className="border border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white" nativeButton={false} render={<Link to={courseHref(c)} />}>
+            </Link>
+            <Link to={courseHref(c)} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "border border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white")}>
               Ver conteúdo
-            </Button>
+            </Link>
           </div>
         </div>
         <div className="flex flex-col gap-2">

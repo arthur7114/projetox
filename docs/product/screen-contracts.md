@@ -492,6 +492,7 @@ Decision log
 ```
 - 2026-09-24 — Revisão integrada: as duas linhas de dado da Aurora com três "·" passam a dois (PD-046): "Cliques +2% com CTR estável em 1,8% · formulários iniciados −3% · envios −27%" e "CTR −28% com CPM +3% · frequência 4,6 no conjunto Interesse ortodontia 25–45 · leads −23%". O " · " segue separando o que o Perguntar à IA lê como lista.
 - 2026-09-24 — **Faixa da proposta sem decisão**: fechar a prévia (Cancelar ou Esc) não perde a proposta. Enquanto o achado não é decidido, uma faixa sob o cabeçalho diz "Proposta do Analista de mídia paga sem decisão: mover R$ 4.200 de Meta Ads para Google Ads." com "Revisar a proposta" (reabre a prévia com os números do agente) e "Voltar à conversa" (a conversa de onde ela veio, `?conversa=`). Registrar a decisão tira a faixa.
+- 2026-09-24 — Polish: a prévia vinda da conversa abre sem gatilho na página, então o foco caía no body ao fechar. Agora Cancelar ou Esc devolvem o foco a "Revisar a proposta", e registrar o leva ao "Desfazer" da nota.
 
 ---
 
@@ -627,18 +628,19 @@ Decision log
 ├──────────────────────────────────────────┬───────────────────────────────┤
 │ ▣ Planejador   ▣ Analista de  ▣ Analista │ Planejador de campanhas       │
 │   de campanhas   mídia paga ★   de funil │ Marketing · Planejamento      │
-│   Planej. · 8    Análise · 8    Análise·5│ ◉ Entrada  Objetivo·Orçamento │
-│ ▣ …            ▣ …  🔒        ▣ …        │            ⧉ Metas e histórico │
+│   Planejamento   Análise        Análise  │ Estrutura uma campanha…       │
+│   8 créditos     8 créditos     5 créd.  │ [Conversar com o agente →]  ☆ │
+│ ▣ …            ▣ …  🔒        ▣ …        │ ◉ Entrada  Objetivo·Orçamento │
 │                                          │ ◉ Processo  Estruturar…       │
 │                                          │ ◉ Saída  › Objetivo › Públicos│
-│                                          │ 8 créditos · [Conversar →]  ☆ │
+│                                          │ 8 créditos por entrega. Pedir…│
 └──────────────────────────────────────────┴───────────────────────────────┘
 ```
 
 Purpose: catálogo dos agentes do PRD e retomada das conversas; a entrada principal de um agente segue contextual (PD-018).
 Entry: menu (Marketing OS) · "Voltar ao Marketing OS" da conversa · `?agente=` seleciona.
 Context: empresa (plano) · saldo de créditos da conta (PD-057). Perguntar à IA abre com "Marketing OS · N agentes · Saldo de créditos de IA · Selecionado".
-User sees: 1 título + "21 agentes · N créditos de IA" (leva a Configurações › Créditos de IA) + nota de saldo (PD-057) · 2 conversas recentes (até 4) · 3 busca · tipo (Todos · Copilotos · Apresentações · Imagens e design) · área · favoritos · 4 cartões (ícone · nome · categoria e custo · ★ · 🔒 plano) · 5 agente selecionado: categoria · nome · o que faz · Resolve · Entrada (o que a pessoa informa + o que ele lê sozinho) → Processo → Saída · créditos por entrega · plano / fonte que falta · Instruções e ferramentas · onde mais aparece.
+User sees: 1 título + "21 agentes · N créditos de IA" (leva a Configurações › Créditos de IA) + nota de saldo (PD-057) · 2 conversas recentes (até 4) · 3 busca · tipo (Todos · Copilotos · Apresentações · Imagens e design) · área · favoritos · 4 cartões (ícone próprio · nome · categoria · custo · ★ · 🔒 plano) · 5 agente selecionado: nome · categoria · o que faz · o que resolve · Conversar com o agente · Entrada (o que a pessoa informa + o que ele lê sozinho) → Processo → Saída · créditos por entrega (pedir não gasta; depois da entrega, 1 por pergunta) · plano / fonte que falta · Instruções e ferramentas · onde mais aparece.
 Primary actions: selecionar agente · Conversar com o agente · Retomar conversa.
 Secondary actions: buscar · filtrar · favoritar · abrir Créditos de IA (consumo e compra).
 Output: agente escolhido ou conversa retomada.
@@ -661,6 +663,7 @@ Decision log
 - 2026-09-24 — Revisão integrada: a fileira de tipos (Todos · Copilotos · Apresentações · Imagens e design) rola na horizontal abaixo de ~450px; antes estourava a página a 390px.
 - 2026-09-24 — Revisão integrada: a conversa da sessão aparece em Conversas recentes como "agora", como no histórico de créditos e nas rotinas (o relógio do protótipo está parado em 21 set); antes saía a hora real ("24 de set, 02:26") ao lado de "hoje, 09:20" do seed.
 - 2026-09-24 — **"Ver todas" nas conversas recentes**: o hub mostra 4 e, com mais, "Ver todas (N)" abre a lista inteira ("Mostrar menos" recolhe). Abaixo de `xl` era o único caminho para as conversas antigas, porque a lista por agente só existe no painel lateral da conversa.
+- 2026-09-24 — **Polish (Impeccable)**: a partir de `lg` o cartão é um rádio do grupo "21 agentes": as setas escolhem, Enter abre a conversa do escolhido e o Tab sai direto para "Conversar com o agente" (eram 24 paradas de Tab e o cartão era anunciado como alternância); abaixo de `lg` o cartão é um link para a conversa. Categoria e custo em linhas próprias (o "·" sobrava no fim da linha em 12 dos 21 cartões). Um ícone por agente, como a exceção da PD-058 diz (quatro apresentações, os dois de relatório e as duas de imagem repetiam). "Conversar com o agente" sobe para logo abaixo do que o agente resolve (a 900px ficava fora da primeira dobra). Busca sem acento ("orcamento" acha). "Instruções e ferramentas" lista em prosa só o que o agente consulta (montar a apresentação não é fonte), e a linha de custo diz a regra da PD-060: "Pedir não gasta; depois da entrega, cada pergunta custa 1."
 
 ---
 
@@ -668,13 +671,14 @@ Decision log
 
 ```
 Marketing OS › Analista de mídia paga      ★                      Duplicar · Nova conversa
-┌ Contexto fixado: Campanha … · Origem: achado … ──────────┐ ┌ Sobre o agente ──────────┐
+┌ Contexto fixado: Campanha … · Origem: achado … ──────────┐ ┌ Como trabalha ───────────┐
 │                               Quero o plano de mídia do mês│ │ Entrada → Processo → Saída│
 │ Vou analisar a distribuição entre plataformas… Leio …     │ │ 8 créditos por entrega    │
 │ [Gerar plano · 8 créditos]  Saldo: 205.                   │ │ Conversas com este agente │
 │                                       Gerar plano (pessoa)│ │ · …                       │
-│ ◌ Pensou por 1 s ▾   🔧 Meta Ads e Google Ads ✓ ▾          │ └───────────────────────────┘
-│ Pronto: **Plano de mídia**. Google Ads tem o melhor…      │
+│ ◌ Pensou por 1 s ▾                                        │ └───────────────────────────┘
+│ ⌕ Consultou contexto da empresa, campanhas do… e metas ▾  │
+│ Pronto: **Plano de mídia**.                               │
 │ ┌ Entregável ─────── Salvar · Exportar · Relatório ┐       │
 │ │ DADO · INTERPRETAÇÃO · HIPÓTESE · seções/slides/peças │   │
 │ └───────────────────────────────────────────────────┘     │
@@ -692,7 +696,7 @@ Marketing OS › Analista de mídia paga      ★                      Duplicar 
 Purpose: conversar com um agente como com alguém do time: ele pergunta o que falta, consulta as fontes da empresa, entrega na conversa e propõe ação que só vale com confirmação.
 Entry: Hub (Conversar · Retomar) · chamada contextual (`?campaign=` · `?product=` · `?achado=` · `?material=`) · `?conversa=` retoma.
 Context: empresa · entidade · origem, fixados ao abrir (chips "Contexto fixado"). Perguntar à IA abre com "Agente: nome · contexto".
-User sees: 1 breadcrumb · nome · categoria · créditos por entrega · ★ · 2 contexto fixado · 3 conversa: mensagens · raciocínio (recolhido) · ferramentas consultadas (lista, sem JSON) · resposta · entregável (Artifact: evidência antes do conteúdo; seções · slides · peças ilustrativas) · ação proposta (Confirmation) · avisos (plano · saldo · fonte) · fontes consultadas · 4 sugestões · 5 campo de mensagem com custo e saldo · 6 (xl) sobre o agente + conversas com ele.
+User sees: 1 breadcrumb · nome · categoria · créditos por entrega · ★ · 2 contexto fixado · 3 conversa: mensagens · raciocínio (recolhido) · consultas numa linha ("Consultou …", abre com o que cada uma trouxe, sem JSON) · resposta · entregável (Artifact: evidência antes do conteúdo; seções · slides · peças ilustrativas) · ação proposta (Confirmation) · avisos (plano · saldo · fonte) · fontes consultadas · 4 sugestões · 5 campo de mensagem com custo e saldo · 6 (xl) como trabalha + conversas com ele.
 Primary actions: enviar mensagem · seguir sugestão · confirmar / recusar ação · Anexar ao achado (quando chamado de um).
 Secondary actions: Salvar · Exportar texto · Relatório · Duplicar · Nova conversa · copiar · útil / não útil · refazer · parar.
 Output: entregável salvo ou exportado · ação levada à prévia · resultado no histórico do achado.
@@ -721,6 +725,7 @@ Decision log
 - 2026-09-23 — **A prévia mostra a proposta do agente (decisão do usuário, PD-058)**: a chamada da ferramenta leva os números da proposta (de onde, para onde, quanto, retorno de cada plataforma) e "Revisar na prévia" abre a prévia do achado com eles (contrato 04.1), no lugar do ajuste de ritmo do achado. O cartão da proposta diz "Nada muda nas plataformas. Na prévia você ajusta o valor e registra a decisão." (era "até você aplicar na prévia": na prévia se registra, não se aplica), e a resposta depois de aprovar, "lá você ajusta o valor, vê o efeito estimado e registra a decisão". A estimativa do cartão e a da prévia saem da mesma conta.
 - 2026-09-23 — **Créditos na conversa (PD-057)**: o custo do agente vem de `mocks/credits.ts` e aparece antes, na linha de meta ("Análise · 8 créditos por entrega") e no campo ("Cada entrega custa 8 créditos. Saldo: 205."). A resposta do agente confere o saldo antes de executar; só a entrega gasta, registrada em Créditos de IA como "agente · entidade". Pergunta de esclarecimento, resposta bloqueada (plano, loja, fonte, saldo) e aprovação não gastam; refazer gasta de novo (é outra entrega). Com saldo baixo, insuficiente ou esgotado, a nota do PD-057 fica acima do campo ("Saldo insuficiente. Cada entrega custa 8 créditos e restam 5.") com Comprar créditos; o campo segue aberto, porque conversar com o agente não gasta.
 - 2026-09-24 — **Conversa sobre a entrega (PD-060, decisões do usuário)**: a crítica de 24/09 mostrou que toda mensagem depois de uma entrega refazia o documento e cobrava o custo do agente. Agora escrever não gasta antes da entrega: o agente diz o que vai fazer ("Vou analisar a distribuição entre plataformas… Leio campanhas, metas e ritmo de gasto.") e só o botão "Gerar plano · 8 créditos" gera, com "Saldo: N." ao lado (desabilitado sem saldo). A sugestão inicial mostra o preço no chip ("· 8 créditos") e gera direto; sem a entidade que o agente pede, ela só monta o pedido e o agente pergunta a campanha (grátis) antes do botão. Depois da entrega, a mensagem custa 1 crédito e não refaz: pergunta sobre a entrega responde com o que está nela ("dado: …", resumo, quando revisar, fontes); pergunta de dado responde no padrão de evidência do Perguntar à IA, pela área do agente (Desempenho, ou E-commerce no Analista de e-commerce); pedido de ajuste ("Deixar só com o Google Ads") vira "Gerar de novo com o ajuste · 8 créditos". Sugestões mostram o preço: ajuste "· 8 créditos", pergunta "· 1 crédito". O ícone "Refazer" sai; "Gerar de novo · 8 créditos" fica na última entrega. A recusa da proposta não devolve a mesma proposta: oferece a alternativa (reduzir só o ritmo diário da plataforma de pior retorno, o ajuste do achado) com "Ver o ajuste na prévia". Dica do campo em 12px por estado: "Pedir não gasta. A entrega custa 8 créditos." ou "Cada pergunta custa 1 crédito e não refaz a entrega.", sempre com o saldo. O histórico de Créditos de IA registra a pergunta como "agente · “pergunta”".
+- 2026-09-24 — **Polish (Impeccable)**: as consultas viram uma linha, "Consultou contexto da empresa, campanhas do Meta Ads e do Google Ads e metas", como no Perguntar à IA (eram três caixas com "Concluído"; o estado aparece só na exceção), e abrem com o que cada uma trouxe, em português com acento (saem "Result", "Publico" e "periodo"; lista curta vira frase). Montar a apresentação e compor as peças não contam como consulta. "Pronto: **Plano de mídia**." sem repetir a interpretação que está na entrega. Título da entrega em h2 e seções em h3 (a página pulava de h1 para h4). Texto e evidência com até 65 caracteres por linha. As sugestões quebram a linha em vez de rolar: o preço fica à vista (no celular ele saía cortado). No celular a conversa vazia abre pelo começo, não rolada para o fim; com mouse e teclado o campo já abre com o foco. O painel ao lado vira "Como trabalha" (repetia o nome que já é o h1). Fonte que falta ganha o ícone de tomada; o cadeado fica só para plano. Clínica Aurora: "Meta principal: CPL R$ 42." (a palavra "orçamento" do pedido escolhia a meta de orçamento).
 - 2026-09-24 — **A conversa sobrevive à prévia (P1 da crítica de 24/09)**: a URL ganha `?conversa=` no primeiro envio, sem navegar (a tela não remonta no meio da resposta); a conversa é uma por navegação, então "Nova conversa" na mesma URL também recomeça. "Levar para a prévia" leva: terminada a resposta à aprovação, a conversa é gravada e a prévia do achado abre com a proposta; o cartão fica "Levada para a prévia do achado. Abrir a prévia". Voltar do navegador ou "Voltar à conversa" reabre a conversa com a entrega e a aprovação. Na Clínica Aurora, sem achado de orçamento, aprovar fica na conversa com "Em Desempenho você ajusta o orçamento de cada plataforma". Comprar créditos a partir do aviso volta para a conversa depois da compra.
 - 2026-09-23 — **Merge com PD-046..056**: a avaliação Útil / Não útil (PD-056) fica em cada entrega da conversa, guardada com ela; "Levar ao achado" vira **"Anexar ao achado"**; o link de contexto da empresa abre `/settings?secao=context`; textos sem travessão nem cadeias de "·" (PD-046); a categoria do agente vai na linha de meta, não acima do título; o saldo é o da conta (PD-057), sem um segundo contador no Marketing OS.
 - 2026-09-24 — Revisão integrada: as sugestões seguem o vocabulário da empresa (PD-048). Na Norte, "Por que o carrinho não vira pedido?" (Analista de funil), "Cadência para quem abandonou o carrinho" (Gestor de CRM) e "Plano da campanha de Black Friday"; na Clínica Aurora, formulário, lead e "Plano da campanha de fim de ano", sem data de desconto para a clínica. Sem saldo, a resposta do agente fica numa frase ("Esta entrega custa 5 créditos e restam 0. Não executei nada."): a nota acima do campo já diz que faltou e leva a Comprar créditos, e o aviso aparecia três vezes. Aberta direto pelo endereço, a conversa não gera mais aviso do roteador no console.

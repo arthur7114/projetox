@@ -6,7 +6,7 @@ import { useLearn } from "@/app/use-learn"
 import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { courseSeconds, findCourse, fmtCourseDuration, lessonPosition } from "@/mocks/learn"
@@ -103,9 +103,9 @@ function CourseDetail({ courseId }: { courseId: string }) {
                           {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
                         </Button>
                         {a.agent && (
-                          <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={`/agents/${a.agent}?material=${a.id}`} />} aria-label={`Aplicar ${a.title} com um agente do Marketing OS`}>
+                          <Link to={`/agents/${a.agent}?material=${a.id}`} aria-label={`Aplicar ${a.title} com um agente do Marketing OS`} className={buttonVariants({ variant: "ghost", size: "xs" })}>
                             Aplicar com agente
-                          </Button>
+                          </Link>
                         )}
                       </span>
                     </li>
@@ -140,9 +140,9 @@ function CourseDetail({ courseId }: { courseId: string }) {
                     Refazer formação
                   </Button>
                 ) : (
-                  <Button size="sm" nativeButton={false} render={<Link to={s.cta.to} />}>
+                  <Link to={s.cta.to} className={buttonVariants({ size: "sm" })}>
                     {s.status === "nao-iniciada" ? "Começar formação" : "Continuar formação"}
-                  </Button>
+                  </Link>
                 )}
                 <Separator className="my-1" />
                 <div className="flex flex-col gap-2">

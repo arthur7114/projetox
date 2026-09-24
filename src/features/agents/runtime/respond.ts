@@ -14,7 +14,7 @@ import { PLANO } from "@/mocks/team"
 import { planLocked } from "@/features/agents/agent-access"
 import { products } from "@/mocks/commerce"
 import { campaigns } from "@/mocks/performance"
-import { TOOLS, readTools, type ToolCtx } from "@/features/agents/runtime/tools"
+import { TOOLS, consultas, emFrase, lista, readTools, type ToolCtx } from "@/features/agents/runtime/tools"
 import { dataStep, textSteps, uid, type Step as BaseStep } from "@/lib/scripted-stream"
 import type { AgentDataParts, AgentMessageMeta, AgentUIMessage, PinnedContext, SuggestionItem } from "@/features/agents/runtime/types"
 
@@ -24,10 +24,6 @@ export type Step = BaseStep<Chunk>
 const textOf = (m: AgentUIMessage | undefined) => (m?.parts ?? []).map((p) => (p.type === "text" ? p.text : "")).join(" ").trim()
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
 const streamText = (text: string) => textSteps<Chunk>(text)
-/** Lista em prosa (PD-046): "campanhas, metas e ritmo de gasto". */
-const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
-/** Rótulo no meio da frase: "Metas" → "metas"; nome próprio ("Meta Ads", "GA4") fica. */
-const emFrase = (s: string) => (/^(Meta|Google|GA4|Shopify|CRM)\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1))
 
 function streamReasoning(text: string): Step[] {
   const id = uid("r")
@@ -50,9 +46,10 @@ function findEntity(texts: string[], kind: "campaign" | "product"): string | und
   return undefined
 }
 
-function pickOption(text: string, options: string[] | undefined, fallback?: string) {
+/** A opção que o pedido cita. `ignorar`: palavra que o pedido usa sem escolher a opção ("desperdiçando orçamento" não faz do orçamento a meta). */
+function pickOption(text: string, options: string[] | undefined, fallback?: string, ignorar: string[] = []) {
   const n = norm(text)
-  return options?.find((o) => norm(o).split(/\s+/).some((w) => w.length > 3 && n.includes(w))) ?? fallback ?? options?.[0] ?? ""
+  return options?.find((o) => norm(o).split(/\s+/).some((w) => w.length > 3 && !ignorar.includes(w) && n.includes(w))) ?? fallback ?? options?.[0] ?? ""
 }
 
 const saudacao = (t: string) => /^(oi|ola|bom dia|boa tarde|boa noite|ajuda|o que voce faz)\b/.test(norm(t)) && t.length < 40
@@ -161,7 +158,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   if (planLocked(agent)) {
     steps.push(
       ...streamText(`Este agente faz parte do plano **${agent.minPlan}**, e a conta está no ${PLANO.nome}. Sem o plano, não executo.`),
-      data("notice", { tone: "warn", text: `Disponível a partir do plano ${agent.minPlan}.`, to: "/settings?secao=billing", toLabel: "Ver plano" }),
+      data("notice", { tone: "warn", icone: "plano", text: `Disponível a partir do plano ${agent.minPlan}.`, to: "/settings?secao=billing", toLabel: "Ver plano" }),
       ...end()
     )
     return steps
@@ -261,7 +258,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     pedido,
     ...(campaign ? { campaign } : {}),
     ...(product ? { product } : {}),
-    goal: pickOption(pedido, agent.inputs.find((i) => i.key === "goal")?.options, pinned.achado?.goal),
+    goal: pickOption(pedido, agent.inputs.find((i) => i.key === "goal")?.options, pinned.achado?.goal, ["orcamento"]),
     channel: pickOption(pedido, agent.inputs.find((i) => i.key === "channel")?.options),
     convention: agent.inputs.find((i) => i.key === "convention")?.options?.[0] ?? "",
     budget: pedido.match(/R\$\s?[\d.]+/)?.[0] ?? "",
@@ -277,7 +274,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
         ? ajuste
           ? `A pessoa pediu um ajuste: "${ajuste}". Refaço a entrega mantendo os números da mesma fonte.`
           : "A pessoa pediu uma nova versão. Refaço a entrega com os números da mesma fonte."
-        : `Tarefa: ${agent.processo.toLowerCase()}${alvo ? ` para ${alvo}` : ""}. Leio ${lista.format(readTools(agent).map((t) => emFrase(TOOLS[t].label)))}. Separo o que é dado medido do que é interpretação e hipótese.`
+        : `Tarefa: ${agent.processo.toLowerCase()}${alvo ? ` para ${alvo}` : ""}. Leio ${consultas(readTools(agent).map((t) => TOOLS[t].label))}. Separo o que é dado medido do que é interpretação e hipótese.`
     )
   )
   for (const t of readTools(agent)) {
@@ -292,7 +289,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   if (output.blocked) {
     steps.push(
       ...streamText(`${output.evidence.dado} ${output.evidence.interpretacao ?? ""} Sem essa fonte não há número para dar, e esta resposta não consome crédito.`),
-      data("notice", { tone: "warn", text: output.sections[0]?.items[0] ?? "Fonte indisponível.", to: "/integrations", toLabel: "Abrir Integrações" }),
+      data("notice", { tone: "warn", icone: "fonte", text: output.sections[0]?.items[0] ?? "Fonte indisponível.", to: "/integrations", toLabel: "Abrir Integrações" }),
       ...end()
     )
     return steps
@@ -300,7 +297,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
 
   const titulo = output.title ?? `${agent.shortName}${output.entity ? ` · ${output.entity}` : ""}`
   steps.push(
-    ...streamText(`${delivered ? (ajuste ? "Refeito com o ajuste" : "Nova versão") : "Pronto"}: **${titulo}**. ${output.evidence.interpretacao ?? output.evidence.dado}`),
+    ...streamText(`${delivered ? (ajuste ? "Refeito com o ajuste" : "Nova versão") : "Pronto"}: **${titulo}**.`),
     data("deliverable", { agentId: agent.id, output: { ...output, title: titulo }, credits: custo }, 200)
   )
   for (const s of sourcesOf(agent)) steps.push({ chunk: { type: "source-url", sourceId: uid("s"), url: s.to, title: s.title }, delay: 0 })

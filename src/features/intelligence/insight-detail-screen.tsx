@@ -1,5 +1,5 @@
 import { Check, ChevronDown, ChevronRight, FilePlus2, MoreHorizontal, NotebookPen, RotateCcw, Search, SlidersHorizontal, Sparkles, Target, Waypoints } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router"
 
 import { FOLLOW_UP_DATE } from "@/app/triage-context"
@@ -9,7 +9,7 @@ import { Panel } from "@/components/domain/panel"
 import { SourceGap } from "@/components/domain/source-gap"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ActionPreview, AgentProposalPreview, type AgentProposal } from "@/features/intelligence/components/action-preview"
@@ -64,6 +64,7 @@ export function InsightDetailScreen() {
   const proposta = typeof navState?.previa === "object" ? navState.previa : null
   const [preview, setPreview] = useState<"ajuste" | "agente" | null>(() => (proposta ? "agente" : navState?.previa && item?.actions.adjust ? "ajuste" : null))
   const [decidir, setDecidir] = useState(false)
+  const revisarRef = useRef<HTMLButtonElement>(null)
   // Voltando de um agente chamado daqui: o resultado já está no histórico; o próximo passo é decidir.
   const anexado = navState?.anexado
 
@@ -151,13 +152,13 @@ export function InsightDetailScreen() {
             <span className="font-medium">Proposta do {proposta.agente} sem decisão:</span> mover R$ {Math.round(proposta.valor).toLocaleString("pt-BR")} de {proposta.de.plataforma} para {proposta.para.plataforma}.
           </span>
           <span className="flex flex-wrap items-center gap-2">
-            <Button size="xs" onClick={() => setPreview("agente")}>
+            <Button ref={revisarRef} size="xs" onClick={() => setPreview("agente")}>
               Revisar a proposta
             </Button>
             {proposta.conversa && proposta.agentId && (
-              <Button size="xs" variant="outline" nativeButton={false} render={<Link to={`/agents/${proposta.agentId}?conversa=${proposta.conversa}`} />}>
+              <Link to={`/agents/${proposta.agentId}?conversa=${proposta.conversa}`} className={buttonVariants({ variant: "outline", size: "xs" })}>
                 Voltar à conversa
-              </Button>
+              </Link>
             )}
           </span>
         </div>
@@ -304,6 +305,11 @@ export function InsightDetailScreen() {
           proposta={proposta}
           open={preview === "agente"}
           onOpenChange={(v) => setPreview(v ? "agente" : null)}
+          // Fechar sem registrar devolve o foco a "Revisar a proposta"; registrar, ao "Desfazer" da nota. Nunca ao body.
+          finalFocus={() => {
+            requestAnimationFrame(() => (revisarRef.current ?? document.querySelector<HTMLElement>('[data-slot="status-note"] button'))?.focus())
+            return false
+          }}
           onConfirm={(valor) => decide(item, `Mover R$ ${Math.round(valor).toLocaleString("pt-BR")} no mês de ${proposta.de.plataforma} para ${proposta.para.plataforma}, proposta do ${proposta.agente}`)}
         />
       )}

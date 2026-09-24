@@ -7,7 +7,7 @@ import { usePlaybooks } from "@/app/use-playbooks"
 import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { courseHref, downloadMaterial } from "@/features/learn/learn-lib"
@@ -72,7 +72,7 @@ function PlaybookDetail({ playbook: p }: { playbook: Playbook }) {
   useClearLastChange()
   useStepAnchor()
   // Recomeçar tira o próprio botão da tela: o foco vai para Começar; o Desfazer devolve o foco ao Recomeçar.
-  const primaryRef = useRef<HTMLButtonElement>(null)
+  const primaryRef = useRef<HTMLAnchorElement>(null)
   const restartRef = useRef<HTMLButtonElement>(null)
 
   const cursos = p.courses.map((id) => findCourse(id)).filter((c): c is Course => !!c)
@@ -149,9 +149,9 @@ function PlaybookDetail({ playbook: p }: { playbook: Playbook }) {
                 )}
                 <div className="flex flex-wrap gap-2">
                   {s.next && (
-                    <Button ref={primaryRef} size="sm" nativeButton={false} render={<Link to={`#etapa-${s.next.number}`} />}>
+                    <Link to={`#etapa-${s.next.number}`} ref={primaryRef} className={buttonVariants({ size: "sm" })}>
                       {s.status === "nao-iniciado" ? "Começar" : "Continuar"}
-                    </Button>
+                    </Link>
                   )}
                   {/* Concluído, recomeçar é a única ação e ganha contorno; em andamento, fica atrás de Continuar. */}
                   {s.status !== "nao-iniciado" && (
@@ -251,14 +251,14 @@ function Step({ playbook: p, step, n, onToggle, onDownload }: { playbook: Playbo
           )}
           {/* Com material, o agente abre com ele como contexto (`?material=`, o parâmetro que a tela do agente lê). */}
           {agente && (
-            <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={material ? `/agents/${agente.id}?material=${material.id}` : `/agents/${agente.id}`} />}>
+            <Link to={material ? `/agents/${agente.id}?material=${material.id}` : `/agents/${agente.id}`} className={buttonVariants({ variant: "ghost", size: "xs" })}>
               Aplicar com {agente.name}
-            </Button>
+            </Link>
           )}
           {step.screen && (
-            <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={step.screen.to} />}>
+            <Link to={step.screen.to} className={buttonVariants({ variant: "ghost", size: "xs" })}>
               {step.screen.label}
-            </Button>
+            </Link>
           )}
         </div>
       )}

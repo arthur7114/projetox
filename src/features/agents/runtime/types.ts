@@ -18,7 +18,7 @@ export type AgentDataParts = {
   /** Próximos passos sugeridos pelo agente. Conversas salvas antes da PD-060 guardam só o texto. */
   suggestions: { items: (string | SuggestionItem)[] }
   /** Aviso do sistema na conversa: saldo, plano, fonte ausente, ação enviada para a prévia. */
-  notice: { tone: "info" | "warn"; text: string; to?: string; toLabel?: string }
+  notice: { tone: "info" | "warn"; icone?: "plano" | "fonte"; text: string; to?: string; toLabel?: string }
   /** A ação que gasta (PD-060): o agente disse o que vai fazer e só este botão gera ("Gerar plano · 8 créditos"). */
   gerar: { rotulo: string; credits: number; ajuste?: string }
   /** Resposta de dado a uma pergunta depois da entrega, no padrão de evidência do Perguntar à IA. */

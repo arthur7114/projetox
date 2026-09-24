@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ComponentProps } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -261,15 +261,18 @@ export function AgentProposalPreview({
   open,
   onOpenChange,
   onConfirm,
+  finalFocus,
 }: {
   proposta: AgentProposal
   open: boolean
   onOpenChange: (v: boolean) => void
   onConfirm: (valor: number) => void
+  /** A prévia abre sozinha (vinda da conversa), sem gatilho para onde o foco voltar: quem abre diz para onde ele vai. */
+  finalFocus?: ComponentProps<typeof DialogContent>["finalFocus"]
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md" aria-modal="true">
+      <DialogContent className="max-w-md" aria-modal="true" finalFocus={finalFocus}>
         {open && (
           <RedistributionBody
             key={String(open)}

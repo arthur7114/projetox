@@ -2,7 +2,7 @@ import { Link } from "react-router"
 
 import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 
 /**
  * Área do menu que ainda não existe no produto (PD-044 · PRD › "recursos ainda não lançados são
@@ -33,9 +33,9 @@ export function SoonArea({ title, lead, planned, today }: { title: string; lead:
         <Panel flat title="Enquanto isso" titleId="em-breve-enquanto">
           <div className="flex flex-wrap gap-2">
             {today.map((t, i) => (
-              <Button key={t.to} size="sm" variant={i === 0 ? "default" : "outline"} nativeButton={false} render={<Link to={t.to} />}>
+              <Link to={t.to} key={t.to} className={buttonVariants({ variant: i === 0 ? "default" : "outline", size: "sm" })}>
                 {t.label}
-              </Button>
+              </Link>
             ))}
           </div>
         </Panel>
