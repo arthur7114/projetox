@@ -1,6 +1,6 @@
 # CLAUDE.md — Plataforma de Growth (projetox)
 
-Fase atual: **fundação de frontend** (shell + rotas vazias). Telas contratadas ainda não implementadas. Ver "Fase atual" no fim.
+Fase atual: **protótipo navegável com dados de exemplo**. As telas contratadas estão implementadas, nas duas empresas do seed, e publicadas no preview da Vercel; não há backend. Ver "Fase atual" no fim.
 
 ## Fonte de verdade
 
@@ -145,6 +145,6 @@ Validar antes de concluir: `npm run typecheck && npm run lint && npm run build` 
 
 ## Fase atual — só o que foi contratado
 
-- Implementar apenas telas com contrato validado em `screen-contracts.md`, na ordem combinada com o usuário.
-- Sem backend, auth, state global, API layer, charts ou DataGrid até decisão. Agentes: Mastra decidido no ADR-001, implementação só quando o usuário pedir.
+- Tela nova, ou mudança de responsabilidade de uma tela, só com contrato validado em `screen-contracts.md`, na ordem combinada com o usuário.
+- Sem backend geral, auth, state global, API layer ou DataGrid até decisão. Gráfico pelo `chart` do shadcn (Recharts) e tabela pelo TanStack Table, como já está no código. Agentes: Mastra decidido no ADR-001, implementação só quando o usuário pedir.
 - Ask AI não é rota primária; estado expanded ainda sem decisão de rota.

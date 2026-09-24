@@ -43,7 +43,9 @@ export const router = createBrowserRouter([
       { path: "intelligence/:insightId", Component: InsightDetailScreen },
       { path: "agents", Component: AgentsScreen },
       // A conversa carrega sob demanda: AI Elements traz markdown e realce de código (ADR-001).
-      { path: "agents/:agentId", lazy: () => import("@/features/agents/agent-chat-screen").then((m) => ({ Component: m.AgentChatScreen })) },
+      // A conversa carrega sob demanda (AI Elements fora do bundle das telas). Aberta direto pelo endereço, a shell
+      // aparece e o miolo fica vazio o instante do carregamento; sem isto o roteador avisa no console a cada abertura.
+      { path: "agents/:agentId", lazy: () => import("@/features/agents/agent-chat-screen").then((m) => ({ Component: m.AgentChatScreen })), HydrateFallback: () => null },
       { path: "goals", Component: GoalsScreen },
       { path: "reports", Component: ReportsScreen },
       { path: "routines", Component: RoutinesScreen },

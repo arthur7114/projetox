@@ -37,7 +37,8 @@ const ENTRY_LINKS: Record<string, { label: string; to: string }> = {
 type KindFilter = "todos" | AgentKind
 type AreaFilter = "todas" | AgentArea
 
-const whenOf = (t: { when?: string; updatedAt: string }) => t.when ?? new Date(t.updatedAt).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", "")
+/** O relógio do protótipo está parado em 21 set: conversa da sessão é "agora", como no histórico de créditos e nas rotinas. */
+const whenOf = (t: { when?: string }) => t.when ?? "agora"
 /** Separador de lista em prosa: "campanhas, produtos e achados" (PD-046). */
 const sep = (i: number, n: number) => (i === 0 ? "" : i === n - 1 ? " e " : ", ")
 
@@ -135,16 +136,19 @@ export function AgentsScreen() {
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar agente ou problema…" aria-label="Buscar agente" className="bg-background pl-8" />
           </div>
-          <Tabs value={kind} onValueChange={(v) => setKind(v as KindFilter)}>
-            <TabsList aria-label="Tipo de agente">
-              <TabsTrigger value="todos">Todos</TabsTrigger>
-              {(Object.keys(KIND_LABEL) as AgentKind[]).map((k) => (
-                <TabsTrigger key={k} value={k}>
-                  {KIND_LABEL[k]}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+          {/* Os quatro tipos somam ~450px: abaixo disso a fileira rola na horizontal, em vez de estourar a página a 390px. */}
+          <div className="max-w-full min-w-0 overflow-x-auto">
+            <Tabs value={kind} onValueChange={(v) => setKind(v as KindFilter)}>
+              <TabsList aria-label="Tipo de agente">
+                <TabsTrigger value="todos">Todos</TabsTrigger>
+                {(Object.keys(KIND_LABEL) as AgentKind[]).map((k) => (
+                  <TabsTrigger key={k} value={k}>
+                    {KIND_LABEL[k]}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </div>
           <Select value={area} onValueChange={(v) => setArea((v ?? "todas") as AreaFilter)}>
             <SelectTrigger aria-label="Área" className="w-40 bg-background">
               <SelectValue>{(v: string) => (v === "todas" ? "Todas as áreas" : v)}</SelectValue>

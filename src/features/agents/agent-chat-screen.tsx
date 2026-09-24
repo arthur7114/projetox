@@ -16,7 +16,7 @@ import { Tool, ToolContent, ToolHeader, ToolOutput } from "@/components/ai-eleme
 import { useAgents } from "@/app/use-agents"
 import { useAskLive } from "@/app/use-ask-live"
 import { useCredits } from "@/app/use-credits"
-import { COMPRAR_CREDITOS, CreditsNote } from "@/components/domain/credits-note"
+import { CreditsNote } from "@/components/domain/credits-note"
 import { ToolResult } from "@/components/domain/tool-result"
 import { useTriage } from "@/app/use-triage"
 import { AnswerBlocks } from "@/components/shell/ask-answer"
@@ -233,8 +233,6 @@ function AgentChat() {
   )
   const precoDe = (it: SuggestionItem) => (it.acao === "gerar" ? creditos(custo) : it.acao === "perguntar" ? creditos(CUSTO_RESPOSTA) : null)
   const escolher = (it: SuggestionItem) => (it.acao === "gerar" ? gerarAgora(it.text, "sugestao", it.ajuste) : send(it.text))
-  // A compra de créditos volta para esta conversa (a URL já tem `?conversa=`).
-  const comprarAqui = () => `${COMPRAR_CREDITOS}&voltar=${encodeURIComponent(window.location.pathname + window.location.search)}`
 
   const reportTo = (o: RunOutput) => {
     const e = campaigns.find((c) => c.name === o.entity)
@@ -375,7 +373,7 @@ function AgentChat() {
                             {p.data.tone === "warn" && <Lock aria-hidden className="size-3.5 text-amber-700" />}
                             {p.data.text}
                             {p.data.to && (
-                              <Link to={p.data.to === COMPRAR_CREDITOS ? comprarAqui() : p.data.to} state={p.data.to.startsWith("/intelligence/") ? { previa: true } : undefined} className="font-medium text-primary underline-offset-2 hover:underline">
+                              <Link to={p.data.to} state={p.data.to.startsWith("/intelligence/") ? { previa: true } : undefined} className="font-medium text-primary underline-offset-2 hover:underline">
                                 {p.data.toLabel}
                               </Link>
                             )}

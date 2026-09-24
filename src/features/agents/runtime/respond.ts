@@ -4,7 +4,6 @@
 
 import type { UIMessageChunk } from "ai"
 
-import { COMPRAR_CREDITOS } from "@/components/domain/credits-note"
 import type { AskScreenContext } from "@/components/shell/ask-context"
 import type { RedistributionModel } from "@/lib/adjust-impact"
 import { runAgent, type Agent, type AgentId, type RunOutput } from "@/mocks/agents"
@@ -189,8 +188,8 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   if (delivered && !gerar) {
     if (env.balance < CUSTO_RESPOSTA) {
       steps.push(
+        // Uma frase só, como na entrega: a nota de saldo acima do campo leva a Comprar créditos.
         ...streamText(`Esta pergunta custa **${creditos(CUSTO_RESPOSTA)}** e restam ${env.balance}. Não respondi.`),
-        data("notice", { tone: "warn", text: "Saldo de créditos insuficiente.", to: COMPRAR_CREDITOS, toLabel: "Comprar créditos" }),
         ...end()
       )
       return steps
@@ -250,8 +249,8 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   // 7 · Saldo (PRD § 22 · PD-057): avisa antes de executar, não depois.
   if (env.balance < custo) {
     steps.push(
+      // Uma frase só: a nota de saldo acima do campo já diz que faltou e leva a Comprar créditos.
       ...streamText(`Esta entrega custa **${creditos(custo)}** e restam ${env.balance}. Não executei nada.`),
-      data("notice", { tone: "warn", text: "Saldo de créditos insuficiente.", to: COMPRAR_CREDITOS, toLabel: "Comprar créditos" }),
       ...end()
     )
     return steps
