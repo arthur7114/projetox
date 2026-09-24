@@ -18,10 +18,10 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 
 | Item | Base | Nota |
 |---|---|---|
-| Auth · Workspace › Company › Users & roles | PRD · PD-053 | login e cadastro **fora do protótipo** (PD-021 · C25); perfis Administrador e Membro, convites (convidar · reenviar · cancelar · remover) e limite de pessoas do plano no protótipo |
+| Auth · Workspace › Company › Users & roles | PRD · PD-053 | login e cadastro **fora do protótipo** (PD-021 · C25), no produto com Supabase Auth (ADR-002); perfis Administrador e Membro, convites (convidar · reenviar · cancelar · remover) e limite de pessoas do plano no protótipo |
 | Billing foundation (plano · assinatura · limites) | PRD · PD-053 | plano Performance com os limites de hipótese do PRD (3 empresas · 5 pessoas · 300 créditos de IA); empresa e pessoa adicionais com "Solicitar", créditos com "Comprar"; preço e cobrança indefinidos |
 | Créditos de IA (saldo · franquia · consumo · histórico · compra · avisos) | PRD § 22 · PD-057 | saldo da conta, um para as duas empresas; gastam Perguntar à IA, agentes (por entrega, 21 no catálogo · PD-058) e rotinas, com o custo antes de executar; saldo baixo e esgotado na tela e no sino; pacotes de 100 por R$ 50, 300 por R$ 135 e 500 por R$ 200 (PD-059) |
-| Connections Growth: Meta Ads · Google Ads · GA4 | PRD · PD-006 · PD-043 · PD-055 | conectar em 3 passos (autorizar · escolher conta · sincronizar), uma conta por fonte na empresa, trocar conta, status, último sync; conta nova = primeira sincronização (no protótipo não termina); falha explicada (autorização expirada · erro) com Reconectar ou Tentar agora |
+| Connections Growth: Meta Ads · Google Ads · GA4 | PRD · PD-006 · PD-043 · PD-055 · PD-060 | conectar em 3 passos (autorizar · escolher conta · sincronizar), uma conta por fonte na empresa, trocar conta, status, último sync; conta nova = primeira sincronização (no protótipo não termina); falha explicada (autorização expirada · erro) com Reconectar ou Tentar agora; dado real: Meta Ads primeiro, Google Ads + GA4 em seguida (PD-060 · ADR-002) |
 | Connections Commerce: Shopify · Nuvemshop | PRD · PD-006 · PD-043 | mesmo fluxo, escolha de loja |
 | Company context (segmento · modelo · objetivos · canais · ofertas) | PRD | progressivo; alimenta IA |
 | Home = Command Center + Intelligence | PD-001 · PD-047 · PD-051 | sem blocos "recentes"; anel de meta = valor ÷ alvo |
@@ -73,4 +73,4 @@ Stack do protótipo: React · TypeScript · Vite · React Router · shadcn/ui (R
 | Execução assistida nas plataformas (preview → confirmação) | depende das APIs; experiência prevista (Action Preview), entrega condicional | descoberta técnica |
 | Salvar / compartilhar visões do Explorer | não decidido; não afeta arquitetura | adiado |
 | Análise preditiva além da projeção do mês (intervalo de confiança, horizonte, probabilidade de atingir, campanhas com potencial) | PRD § 11 · § 23; no protótipo: projeção do mês nas metas cumulativas (PD-054) | descoberta com dado real |
-| Custo por modelo, expiração do crédito comprado, forma de pagamento | PRD § 22 · § 39; custo por execução (PD-057) e preço (PD-059) decididos; o preço do crédito ainda sem custo de modelo medido | custo real medido e cobrança |
+| Custo por modelo, expiração do crédito comprado, forma de pagamento | PRD § 22 · § 39; custo por execução (PD-057) e preço (PD-059) decididos; o preço do crédito ainda sem custo de modelo medido; a estimativa do ADR-002 põe a resposta do Perguntar à IA no Opus 5 em cerca do dobro de 1 crédito | medir com a API no ar e revisar antes do lançamento (Q49 A · ADR-002); cobrança |

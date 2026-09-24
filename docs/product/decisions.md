@@ -1564,6 +1564,8 @@ PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · scree
 
 > 2026-09-23 — PD-059: a compra ganha preço. R$ 0,50 o crédito no pacote de 100; 300 por R$ 135 e 500 por R$ 200. O real só aparece na compra, na recarga do histórico, em Quanto custa e no adicional do Plano.
 
+> 2026-09-24 — ADR-002 (Q49 A): o modelo padrão é o Claude Opus 5. A estimativa põe a resposta do Perguntar à IA em cerca de R$ 0,89 e a entrega de agente em cerca de R$ 2,42, então 1 crédito por resposta e os agentes de 3 créditos não cobririam o custo. Os custos ficam como estão até a medição com a API no ar, e a revisão acontece antes do lançamento, com o número medido.
+
 ---
 
 ## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente e ação só com confirmação
@@ -1634,6 +1636,32 @@ O usuário deixou a decisão comigo (2026-09-23, "pode decidir") para o que a PD
 
 Impacts:
 PD-057 (nota) · C15 · screen-contracts.md (12) · v1-scope.md · journeys.md (J10) · PRODUCT.md · DESIGN.md (Créditos de IA) · `mocks/credits.ts` (`PACOTES`, `precoPorCredito`, `valor` na recarga) · `app/credits.tsx` · `credits-context.ts` · `buy-credits-dialog.tsx` · `credits-section.tsx` · `lib/format.ts` (`brlCentavos`) · `mocks/team.ts` (adicional)
+
+> 2026-09-24 — ADR-002 (Q49 A): o preço segue R$ 0,50 até haver custo medido. A estimativa do ADR-002 contraria a hipótese de margem desta PD no Perguntar à IA; a medição decide entre subir o custo em créditos (PD-057) e subir o preço.
+
+---
+
+## PD-060 — Dados reais: Meta Ads é a primeira fonte, Google Ads e GA4 em seguida
+
+Status: Accepted
+Date: 2026-09-24
+
+Decision:
+```
+ordem          1 Meta Ads · 2 Google Ads + GA4 (o mesmo projeto no Google Cloud e a mesma autorização)
+               · Shopify e Nuvemshop na V2 do PRD
+em paralelo    as aprovações das três começam já: verificação da empresa e revisão do app na Meta, projeto
+               e tela de consentimento no Google Cloud, verificação do escopo do GA4 (ADR-002 › O que começar já)
+até aprovar    a Meta lê só as contas de quem administra o app; o resto segue nos dados de exemplo
+não muda       o conectar em 3 passos com escolha de conta e a primeira sincronização (PD-043), a falha de
+               integração (PD-055), as telas e o seed das duas empresas
+```
+
+Why:
+O usuário deixou a decisão comigo (2026-09-24, "pode decidir") depois da proposta do ADR-002 (Q48). A Meta Ads é a fonte dos principais achados do protótipo nas duas empresas (orçamento em 267% do previsto, CPA +21% na Prospecção, CPL +40% no Implante) e tem a aprovação mais demorada: a revisão do app pede o fluxo funcionando, então construir primeiro adianta o pedido. Google Ads e GA4 vêm logo depois, com aprovação mais curta. O PRD põe as três fontes na V1 e o e-commerce na V2 (§ 6 · § 15 · § 34).
+
+Impacts:
+ADR-002 · open-questions.md (Q48) · v1-scope.md (Connections) · CLAUDE.md · PRODUCT.md
 
 ---
 
