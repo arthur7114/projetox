@@ -75,12 +75,12 @@ Achado · Campanha · Produto · Playbook                 Marketing OS (entrada 
 Conversa   pedido → [o agente pergunta o que falta] → fontes consultadas → entrega (evidência antes do conteúdo)
  ↓
  ├─ Ação proposta → confirmar → prévia do achado com a proposta do agente (registrar é lá) | recusar → nada muda
- ├─ Refinar na conversa (nova entrega gasta créditos; pergunta não)
+ ├─ Perguntar sobre a entrega (1 crédito, sem refazer) · Gerar de novo (custo do agente, no botão · PD-060)
  ├─ Anexar ao achado  (resultado entra no histórico; o achado pede a decisão)
  ├─ Salvar → Marketing OS › Conversas recentes → Retomar (a mesma conversa)
  ├─ Exportar texto · Relatório · Duplicar
 ```
-O custo aparece antes ("Cada entrega custa 8 créditos. Saldo: 205."); a entrega gasta, a pergunta do agente não. Sem saldo, o agente diz isso na conversa e a nota leva a Comprar créditos (PD-057). Sem plano ou sem a fonte: o agente também diz na conversa e não executa.
+O custo aparece antes e no gesto ("Gerar plano · 8 créditos"); a entrega gasta, a pergunta do agente não, e cada mensagem depois da entrega custa 1 crédito sem refazer o documento (PD-060). Sem saldo, o agente diz isso na conversa e a nota leva a Comprar créditos (PD-057). Sem plano ou sem a fonte: o agente também diz na conversa e não executa.
 
 ## J6 — Prestar contas · T7 · PD-007
 

@@ -1564,11 +1564,13 @@ PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · scree
 
 > 2026-09-23 — PD-059: a compra ganha preço. R$ 0,50 o crédito no pacote de 100; 300 por R$ 135 e 500 por R$ 200. O real só aparece na compra, na recarga do histórico, em Quanto custa e no adicional do Plano.
 
+
+> 2026-09-24 — PD-060: no Marketing OS, a mensagem sobre uma entrega custa 1 crédito (`CUSTO_RESPOSTA`, o do Perguntar à IA) e não refaz o documento; entregar de novo passa por uma ação com o preço no gesto.
 ---
 
 ## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente e ação só com confirmação
 
-Status: Accepted
+Status: Accepted · "na conversa a execução é a entrega" (linha Créditos) Superseded by PD-060
 Date: 2026-09-23
 Substitui PD-005 e PD-039. Complementa PD-018 (a invocação contextual segue sendo o acesso principal). Usa os créditos da PD-057. Revê PD-056 (o que ficou fora do Marketing OS). Técnica: ADR-001 (Mastra · AI SDK · AI Elements).
 
@@ -1634,6 +1636,32 @@ O usuário deixou a decisão comigo (2026-09-23, "pode decidir") para o que a PD
 
 Impacts:
 PD-057 (nota) · C15 · screen-contracts.md (12) · v1-scope.md · journeys.md (J10) · PRODUCT.md · DESIGN.md (Créditos de IA) · `mocks/credits.ts` (`PACOTES`, `precoPorCredito`, `valor` na recarga) · `app/credits.tsx` · `credits-context.ts` · `buy-credits-dialog.tsx` · `credits-section.tsx` · `lib/format.ts` (`brlCentavos`) · `mocks/team.ts` (adicional)
+
+---
+
+## PD-060 — Marketing OS: conversar sobre a entrega custa 1 crédito; entregar de novo tem preço no gesto
+
+Status: Accepted
+Date: 2026-09-24
+
+Decision:
+```
+princípio         toda ação que gasta crédito mostra o preço no próprio gesto (sugestão, botão), não só no rodapé
+primeira entrega  o custo do agente (PD-057 · PD-058), no gesto que a pede ("Gerar plano · 8 créditos")
+depois dela       a mensagem sobre a entrega ("Qual o CPA da Meta Ads?", "O que é dado e o que é hipótese aqui?")
+                  é respondida na conversa, sem refazer o documento, e custa 1 crédito, como no Perguntar à IA
+entregar de novo  só pela ação "Gerar de novo · N créditos"; pedido de ajuste ("em 5 slides", "tom mais formal")
+                  vira essa ação com o ajuste; "Refazer" mostra o custo
+não gasta         pergunta de esclarecimento do agente, resposta bloqueada (plano, loja, fonte, saldo) e aprovação
+proposta          recusada não volta igual: a alternativa é outra (ex.: manter o Google Ads e reduzir só o ritmo
+                  diário da Meta Ads)
+```
+
+Why:
+Crítica de 2026-09-24 (`.impeccable/critique/2026-09-24T02-44-00Z__src-features-agents.md`, P1): toda mensagem depois de uma entrega refazia o documento e cobrava de 8 a 15 créditos sem aviso no gesto ("Qual o CPA da Meta Ads?" devolvia o mesmo plano e gastava 8; "Propor outra divisão", depois de recusar, devolvia a mesma proposta e gastava 8). Decisão do usuário (2026-09-24): a pergunta depois da entrega "responde, 1 crédito", e o crédito na conversa é a primeira correção.
+
+Impacts:
+PD-058 (linha Créditos Superseded) · PD-057 (nota) · screen-contracts.md (06.1) · journeys.md (J5) · v1-scope.md · CLAUDE.md · PRODUCT.md · `mocks/credits.ts` · `features/agents/runtime/respond.ts` · `features/agents/agent-chat-screen.tsx`
 
 ---
 
