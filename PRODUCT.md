@@ -38,7 +38,7 @@ Não é dashboard, plataforma de cursos, ferramenta de tráfego nem conjunto de 
 - Empresa sem loja (PD-040): o que depende de receita ou loja sai da tela (ROAS · E-commerce · Vendas) em vez de virar zero; a relação da campanha é com a página de destino (GA4: sessão → formulário → lead).
 - Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui (Rhea · Base UI · Lucide · CSS variables) · Recharts via shadcn chart · TanStack Table v8. Conversas (Perguntar à IA e Marketing OS): AI SDK (`useChat`) + AI Elements; backend de agentes = Mastra, ainda não implementado — o mock usa transporte simulado e o Copiloto é um agente como os outros (ADR-001). Sem design system paralelo.
 - Regras de detecção: thresholds do produto (PROVISIONAL DEFAULTS, PD-020); usuário edita metas e liga/desliga regras.
-- Não decidido: dark mode · DataGrid · animação · backend · auth · state global · API layer. Decididos depois do PD-021: raio 14px dos contêineres (PD-024) e o Marketing OS — catálogo do PRD (copilotos · apresentações · imagens e design), chat puro, ação só com confirmação, custo por entrega nos créditos da conta (PD-058, substitui a PD-039 · créditos: PD-057).
+- Não decidido: dark mode · DataGrid · animação · state global · API layer. Backend (Vercel + Supabase), login (Supabase Auth), primeira fonte real (Meta Ads, PD-060) e modelo padrão (Claude Opus 5) decididos no ADR-002, ainda sem implementação. Decididos depois do PD-021: raio 14px dos contêineres (PD-024) e o Marketing OS — catálogo do PRD (copilotos · apresentações · imagens e design), chat puro, ação só com confirmação, custo por entrega nos créditos da conta (PD-058, substitui a PD-039 · créditos: PD-057).
 
 ## Brand Commitments
 
