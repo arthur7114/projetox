@@ -4,7 +4,7 @@ import type { AgentId, RunOutput } from "@/mocks/agents"
 import type { Answer } from "@/mocks/ask"
 
 /**
- * Sugestão na conversa (PD-060): o que ela faz decide o preço que mostra.
+ * Sugestão na conversa (PD-061): o que ela faz decide o preço que mostra.
  * - `pedir`: monta o pedido ou responde a uma pergunta do agente; não gasta.
  * - `perguntar`: pergunta sobre a entrega; custa 1 crédito e não refaz o documento.
  * - `gerar`: gera (ou gera de novo, com `ajuste`); custa o do agente e mostra o preço no próprio chip.
@@ -15,11 +15,11 @@ export type SuggestionItem = { text: string; acao: "pedir" | "perguntar" | "gera
 export type AgentDataParts = {
   /** O entregável da execução: renderizado como artefato na própria conversa. */
   deliverable: { agentId: AgentId; output: RunOutput; credits: number }
-  /** Próximos passos sugeridos pelo agente. Conversas salvas antes da PD-060 guardam só o texto. */
+  /** Próximos passos sugeridos pelo agente. Conversas salvas antes da PD-061 guardam só o texto. */
   suggestions: { items: (string | SuggestionItem)[] }
   /** Aviso do sistema na conversa: saldo, plano, fonte ausente, ação enviada para a prévia. */
   notice: { tone: "info" | "warn"; icone?: "plano" | "fonte"; text: string; to?: string; toLabel?: string }
-  /** A ação que gasta (PD-060): o agente disse o que vai fazer e só este botão gera ("Gerar plano · 8 créditos"). */
+  /** A ação que gasta (PD-061): o agente disse o que vai fazer e só este botão gera ("Gerar plano · 8 créditos"). */
   gerar: { rotulo: string; credits: number; ajuste?: string }
   /** Resposta de dado a uma pergunta depois da entrega, no padrão de evidência do Perguntar à IA. */
   answer: Answer
@@ -27,7 +27,7 @@ export type AgentDataParts = {
 
 export type AgentMessageMeta = {
   at?: string
-  /** Créditos consumidos por esta resposta: o do agente na entrega, 1 na pergunta sobre ela (PD-060). */
+  /** Créditos consumidos por esta resposta: o do agente na entrega, 1 na pergunta sobre ela (PD-061). */
   credits?: number
   /** Mensagem da pessoa que pede a geração por um gesto com preço (botão ou sugestão `gerar`). */
   gerar?: boolean

@@ -1565,12 +1565,12 @@ PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · scree
 > 2026-09-23 — PD-059: a compra ganha preço. R$ 0,50 o crédito no pacote de 100; 300 por R$ 135 e 500 por R$ 200. O real só aparece na compra, na recarga do histórico, em Quanto custa e no adicional do Plano.
 
 
-> 2026-09-24 — PD-060: no Marketing OS, a mensagem sobre uma entrega custa 1 crédito (`CUSTO_RESPOSTA`, o do Perguntar à IA) e não refaz o documento; entregar de novo passa por uma ação com o preço no gesto.
+> 2026-09-24 — PD-061: no Marketing OS, a mensagem sobre uma entrega custa 1 crédito (`CUSTO_RESPOSTA`, o do Perguntar à IA) e não refaz o documento; entregar de novo passa por uma ação com o preço no gesto.
 ---
 
 ## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente e ação só com confirmação
 
-Status: Accepted · "na conversa a execução é a entrega" (linha Créditos) Superseded by PD-060
+Status: Accepted · "na conversa a execução é a entrega" (linha Créditos) Superseded by PD-061
 Date: 2026-09-23
 Substitui PD-005 e PD-039. Complementa PD-018 (a invocação contextual segue sendo o acesso principal). Usa os créditos da PD-057. Revê PD-056 (o que ficou fora do Marketing OS). Técnica: ADR-001 (Mastra · AI SDK · AI Elements).
 
@@ -1639,7 +1639,7 @@ PD-057 (nota) · C15 · screen-contracts.md (12) · v1-scope.md · journeys.md (
 
 ---
 
-## PD-060 — Marketing OS: conversar sobre a entrega custa 1 crédito; entregar de novo tem preço no gesto
+## PD-061 — Marketing OS: conversar sobre a entrega custa 1 crédito; entregar de novo tem preço no gesto
 
 Status: Accepted
 Date: 2026-09-24

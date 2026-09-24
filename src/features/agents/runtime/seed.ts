@@ -28,7 +28,7 @@ export function seedThreads(): AgentThread[] {
     if (!agent) return []
     const pinned = pinnedFromQuery(r.query)
     const ask = agent.starters[0] ?? agent.name
-    // A sugestão com preço gera direto (PD-060): o seed é a execução que já aconteceu.
+    // A sugestão com preço gera direto (PD-061): o seed é a execução que já aconteceu.
     const user: AgentUIMessage = { id: `${r.id}-u`, role: "user", parts: [{ type: "text", text: ask }], metadata: { gerar: true, via: "sugestao" } }
     const steps = respond([user], { agent, pinned, period: period.label, balance: 999 })
     const assistant = stepsToMessage<AgentUIMessage>(`${r.id}-a`, steps)

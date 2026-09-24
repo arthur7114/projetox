@@ -56,7 +56,7 @@ const saudacao = (t: string) => /^(oi|ola|bom dia|boa tarde|boa noite|ajuda|o qu
 
 export type RespondEnv = { agent: Agent; pinned: PinnedContext; period: string; balance: number; live?: AskLive }
 
-/** O verbo do botão que gasta (PD-060): diz o que sai dele ("Gerar plano · 8 créditos"). */
+/** O verbo do botão que gasta (PD-061): diz o que sai dele ("Gerar plano · 8 créditos"). */
 const ROTULO: Partial<Record<AgentId, string>> = {
   "media-plan": "Gerar plano",
   "campaign-plan": "Gerar plano",
@@ -90,7 +90,7 @@ function followUps(agent: Agent, used: string[]): SuggestionItem[] {
 const ehAjuste = (t: string) =>
   !/\?\s*$/.test(t) && /^(deix|troc|transform|mud|refa|faz|fac|foc|inclu|tir|us[ae]|traz|trag|adicion|remov|reduz|aument|mais|menos|versao|em \d+|com |sem |tom )/.test(norm(t).trim())
 
-/** Pergunta sobre a própria entrega: responde com o que está nela, sem refazer (PD-060). */
+/** Pergunta sobre a própria entrega: responde com o que está nela, sem refazer (PD-061). */
 function sobreAEntrega(q: string, out: RunOutput): string | null {
   const n = norm(q)
   if (/\bdado\b|hipotese|interpreta/.test(n))
@@ -127,7 +127,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
           ...end()
         )
       } else {
-        // Recusa não devolve a mesma proposta (PD-060): a alternativa é outra, e fica a um clique.
+        // Recusa não devolve a mesma proposta (PD-061): a alternativa é outra, e fica a um clique.
         const pior = input.modelo?.de.plataforma ?? "plataforma de pior retorno"
         steps.push(
           { chunk: { type: "tool-output-denied", toolCallId: part.toolCallId }, delay: 200 },
@@ -180,7 +180,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     return steps
   }
 
-  // 4 · Mensagem depois da entrega (PD-060): responde sem refazer o documento e custa 1 crédito, como no Perguntar à
+  // 4 · Mensagem depois da entrega (PD-061): responde sem refazer o documento e custa 1 crédito, como no Perguntar à
   //     IA. Pedido de ajuste vira a ação "Gerar de novo com o ajuste", com o preço no botão.
   if (delivered && !gerar) {
     if (env.balance < CUSTO_RESPOSTA) {
@@ -231,7 +231,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
 
   const alvo = entity ?? campaign ?? product
 
-  // 6 · Pedido escrito (PD-060): escrever não gasta. O agente diz o que vai fazer e só o botão com o preço gera.
+  // 6 · Pedido escrito (PD-061): escrever não gasta. O agente diz o que vai fazer e só o botão com o preço gera.
   if (!gerar) {
     const fazer = agent.processo.charAt(0).toLowerCase() + agent.processo.slice(1)
     const pergunta = /\?\s*$/.test(text) ? " Para só consultar um número, o Perguntar à IA responde por 1 crédito." : ""

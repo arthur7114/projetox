@@ -140,7 +140,7 @@ function AgentChat() {
       if (agent && c && !debited.current.has(message.id)) {
         debited.current.add(message.id)
         // O histórico de Créditos de IA mostra agente e entidade, como as execuções do seed ("Analista de funil · Vestido Midi Linho");
-        // a pergunta depois da entrega aparece com o texto dela (PD-060).
+        // a pergunta depois da entrega aparece com o texto dela (PD-061).
         const entrega = message.parts.find((p) => p.type === "data-deliverable")
         const entidade = entrega?.type === "data-deliverable" ? entrega.data.output.entity : undefined
         const pergunta = message.metadata?.pergunta
@@ -214,7 +214,7 @@ function AgentChat() {
     url.searchParams.set("conversa", threadId)
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
   }
-  // Escrever não gasta antes da entrega; depois dela, a pergunta custa 1 crédito e não refaz o documento (PD-060).
+  // Escrever não gasta antes da entrega; depois dela, a pergunta custa 1 crédito e não refaz o documento (PD-061).
   const send = (text: string) => {
     if (!text.trim() || busy || locked) return
     fixarConversa()
@@ -231,7 +231,7 @@ function AgentChat() {
   const others = threads.filter((t) => t.agentId === agent.id && t.id !== threadId).slice(0, 5)
   const hasDelivery = messages.some((m) => m.parts.some((p) => p.type === "data-deliverable"))
   const ultimaEntregaId = [...messages].reverse().find((m) => m.role === "assistant" && m.parts.some((p) => p.type === "data-deliverable"))?.id
-  // Sugestão com preço gera direto; sem a entidade que o agente pede, a sugestão só monta o pedido (PD-060).
+  // Sugestão com preço gera direto; sem a entidade que o agente pede, a sugestão só monta o pedido (PD-061).
   const entityInput = agent.inputs.find((i) => i.kind === "entity")
   const temEntidade = !entityInput || !!entityInput.optional || !!(entityInput.entity === "product" ? pinned.product : pinned.campaign)
   const iniciais: SuggestionItem[] = agent.starters.map((s) => ({ text: s, acao: temEntidade ? "gerar" : "pedir" }))
