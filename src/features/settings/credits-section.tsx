@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { useSearchParams } from "react-router"
+import { useNavigate, useSearchParams } from "react-router"
 
 import { useCredits } from "@/app/use-credits"
 import { Button } from "@/components/ui/button"
@@ -68,6 +68,12 @@ function Consumo({ titulo, linhas }: { titulo: string; linhas: [string, number][
 export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) {
   const { saldo, lancamentos } = useCredits()
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  // Vindo de um aviso de saldo em outra tela, a compra volta para lá (só caminho interno).
+  const [voltar] = useState(() => {
+    const v = params.get("voltar")
+    return v && v.startsWith("/") && !v.startsWith("//") ? v : null
+  })
   const comprarUrl = params.get("comprar") === "1"
   const [comprando, setComprando] = useState(comprarUrl)
   // Com a aba já aberta, um "Comprar créditos" de outra parte da tela só muda a URL: abre também nesse caso.
@@ -224,6 +230,7 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
         onBought={(pacote, novo) => {
           fecharCompra()
           avisar(`${creditos(pacote.creditos)} adicionados. Saldo: ${int.format(novo)}.`)
+          if (voltar) navigate(voltar)
         }}
       />
     </div>

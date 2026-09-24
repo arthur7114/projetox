@@ -490,6 +490,7 @@ Decision log
 │                  Cancelar  [Registrar decisão]  │
 └─────────────────────────────────────────────────┘
 ```
+- 2026-09-24 — **Faixa da proposta sem decisão**: fechar a prévia (Cancelar ou Esc) não perde a proposta. Enquanto o achado não é decidido, uma faixa sob o cabeçalho diz "Proposta do Analista de mídia paga sem decisão: mover R$ 4.200 de Meta Ads para Google Ads." com "Revisar a proposta" (reabre a prévia com os números do agente) e "Voltar à conversa" (a conversa de onde ela veio, `?conversa=`). Registrar a decisão tira a faixa.
 
 ---
 
@@ -656,6 +657,7 @@ Decision log
 
 - 2026-09-23 — **Catálogo do PRD e layout do mock do site (PD-058)**: 21 agentes em cartões (ícone em ladrilho cloud · nome · categoria; selecionado em navy) e, ao lado, o agente selecionado em Entrada → Processo → Saída, como no mock "Marketing OS" do site da The Growth. Abaixo de `lg` não há painel: o cartão abre a conversa, que mostra o mesmo "como trabalha" no vazio. "Execuções recentes" vira **Conversas recentes** (retomar = a mesma conversa). Nomes no formato de papel ("Analista de criativos"); o Hub continua dizendo o que cada um resolve.
 - 2026-09-23 — **Merge com PD-046..056**: subtítulo com "21 agentes" (PD-046); a linha "Também: apresentações, imagens e design, em breve" (Q45 A) sai, porque os agentes existem; a categoria vai na linha de meta sob o nome (sem eyebrow) e o problema resolvido aparece sem o molde "Resolve:"; "Também aparece em" em prosa ("campanhas e achados"); sai a frase de rodapé que explicava o Marketing OS. Créditos (PD-057): o subtítulo fica "21 agentes · 205 créditos de IA", com o saldo levando a Configurações › Créditos de IA; o custo de cada agente vai na linha da categoria do cartão ("Análise · 8 créditos"); a nota de saldo fica sob o cabeçalho. O consumo por funcionalidade, pessoa e empresa fica em Créditos de IA, sem popover próprio no Marketing OS. Os ladrilhos de ícone do mock do site ficam como exceção à regra de ícone em quadrado (PD-058).
+- 2026-09-24 — **"Ver todas" nas conversas recentes**: o hub mostra 4 e, com mais, "Ver todas (N)" abre a lista inteira ("Mostrar menos" recolhe). Abaixo de `xl` era o único caminho para as conversas antigas, porque a lista por agente só existe no painel lateral da conversa.
 
 ---
 
@@ -664,21 +666,23 @@ Decision log
 ```
 Marketing OS › Analista de mídia paga      ★                      Duplicar · Nova conversa
 ┌ Contexto fixado: Campanha … · Origem: achado … ──────────┐ ┌ Sobre o agente ──────────┐
-│                         Onde estou desperdiçando orçamento?│ │ Entrada → Processo → Saída│
-│ ◌ Pensou por 1 s ▾                                        │ │ 8 créditos por entrega    │
-│ 🔧 Meta Ads e Google Ads · campanhas  ✓ Concluído ▾        │ │ Conversas com este agente │
-│ 🔧 Metas  ✓ Concluído ▾                                    │ │ · …                       │
-│ Pronto. **Plano de mídia** — Google Ads tem o melhor…      │ └───────────────────────────┘
+│                               Quero o plano de mídia do mês│ │ Entrada → Processo → Saída│
+│ Vou analisar a distribuição entre plataformas… Leio …     │ │ 8 créditos por entrega    │
+│ [Gerar plano · 8 créditos]  Saldo: 205.                   │ │ Conversas com este agente │
+│                                       Gerar plano (pessoa)│ │ · …                       │
+│ ◌ Pensou por 1 s ▾   🔧 Meta Ads e Google Ads ✓ ▾          │ └───────────────────────────┘
+│ Pronto: **Plano de mídia**. Google Ads tem o melhor…      │
 │ ┌ Entregável ─────── Salvar · Exportar · Relatório ┐       │
 │ │ DADO · INTERPRETAÇÃO · HIPÓTESE · seções/slides/peças │   │
 │ └───────────────────────────────────────────────────┘     │
-│ ┌ Ação proposta · nada é aplicado sem você ┐               │
-│ │ Mover R$ 4.200 de Meta Ads para Google Ads│               │
-│ │ [Levar para a prévia] [Recusar]           │               │
-│ └───────────────────────────────────────────┘ 3 fontes ▾   │
-│ [sugestão] [sugestão]                                     │
+│ ┌ Mover R$ 4.200 de Meta Ads para Google Ads ┐            │
+│ │ [Levar para a prévia] [Recusar]            │ 3 fontes ▾ │
+│ └────────────────────────────────────────────┘            │
+│ ⧉ 👍 👎  [↻ Gerar de novo · 8 créditos]                     │
+│ [Transformar em plano de 7 dias · 8 créditos] [O que é … · 1 crédito]
 │ (nota de saldo, quando baixo ou insuficiente · PD-057)    │
-│ [Peça ao analista…   Cada entrega custa 8. Saldo: 205. ⏎] │
+│ [Pergunte sobre a entrega…                              ⏎]│
+│  Cada pergunta custa 1 crédito e não refaz a entrega. Saldo: 197.
 └───────────────────────────────────────────────────────────┘
 ```
 
@@ -713,7 +717,8 @@ Decision log
 - 2026-09-23 — **Ação proposta com confirmação**: o Analista de mídia paga propõe a redistribuição (10% da base, do pior para o melhor retorno, com impacto marcado como estimativa); "Levar para a prévia" abre a prévia do achado de orçamento (B1) já aberta; recusar não muda nada. O agente nunca aplica.
 - 2026-09-23 — **A prévia mostra a proposta do agente (decisão do usuário, PD-058)**: a chamada da ferramenta leva os números da proposta (de onde, para onde, quanto, retorno de cada plataforma) e "Revisar na prévia" abre a prévia do achado com eles (contrato 04.1), no lugar do ajuste de ritmo do achado. O cartão da proposta diz "Nada muda nas plataformas. Na prévia você ajusta o valor e registra a decisão." (era "até você aplicar na prévia": na prévia se registra, não se aplica), e a resposta depois de aprovar, "lá você ajusta o valor, vê o efeito estimado e registra a decisão". A estimativa do cartão e a da prévia saem da mesma conta.
 - 2026-09-23 — **Créditos na conversa (PD-057)**: o custo do agente vem de `mocks/credits.ts` e aparece antes, na linha de meta ("Análise · 8 créditos por entrega") e no campo ("Cada entrega custa 8 créditos. Saldo: 205."). A resposta do agente confere o saldo antes de executar; só a entrega gasta, registrada em Créditos de IA como "agente · entidade". Pergunta de esclarecimento, resposta bloqueada (plano, loja, fonte, saldo) e aprovação não gastam; refazer gasta de novo (é outra entrega). Com saldo baixo, insuficiente ou esgotado, a nota do PD-057 fica acima do campo ("Saldo insuficiente. Cada entrega custa 8 créditos e restam 5.") com Comprar créditos; o campo segue aberto, porque conversar com o agente não gasta.
-- 2026-09-24 — **Conversa sobre a entrega (PD-060, decisão do usuário; a implementar)**: a crítica de 24/09 mostrou que toda mensagem depois de uma entrega refazia o documento e cobrava o custo do agente ("Qual o CPA da Meta Ads?" devolvia o mesmo plano por 8 créditos). Passa a valer: depois da entrega, a mensagem é respondida sem refazer e custa 1 crédito; entregar de novo só por "Gerar de novo · N créditos" (pedido de ajuste vira essa ação com o ajuste); o preço vai no gesto que gasta, não só no rodapé; proposta recusada não volta igual.
+- 2026-09-24 — **Conversa sobre a entrega (PD-060, decisões do usuário)**: a crítica de 24/09 mostrou que toda mensagem depois de uma entrega refazia o documento e cobrava o custo do agente. Agora escrever não gasta antes da entrega: o agente diz o que vai fazer ("Vou analisar a distribuição entre plataformas… Leio campanhas, metas e ritmo de gasto.") e só o botão "Gerar plano · 8 créditos" gera, com "Saldo: N." ao lado (desabilitado sem saldo). A sugestão inicial mostra o preço no chip ("· 8 créditos") e gera direto; sem a entidade que o agente pede, ela só monta o pedido e o agente pergunta a campanha (grátis) antes do botão. Depois da entrega, a mensagem custa 1 crédito e não refaz: pergunta sobre a entrega responde com o que está nela ("dado: …", resumo, quando revisar, fontes); pergunta de dado responde no padrão de evidência do Perguntar à IA, pela área do agente (Desempenho, ou E-commerce no Analista de e-commerce); pedido de ajuste ("Deixar só com o Google Ads") vira "Gerar de novo com o ajuste · 8 créditos". Sugestões mostram o preço: ajuste "· 8 créditos", pergunta "· 1 crédito". O ícone "Refazer" sai; "Gerar de novo · 8 créditos" fica na última entrega. A recusa da proposta não devolve a mesma proposta: oferece a alternativa (reduzir só o ritmo diário da plataforma de pior retorno, o ajuste do achado) com "Ver o ajuste na prévia". Dica do campo em 12px por estado: "Pedir não gasta. A entrega custa 8 créditos." ou "Cada pergunta custa 1 crédito e não refaz a entrega.", sempre com o saldo. O histórico de Créditos de IA registra a pergunta como "agente · “pergunta”".
+- 2026-09-24 — **A conversa sobrevive à prévia (P1 da crítica de 24/09)**: a URL ganha `?conversa=` no primeiro envio, sem navegar (a tela não remonta no meio da resposta); a conversa é uma por navegação, então "Nova conversa" na mesma URL também recomeça. "Levar para a prévia" leva: terminada a resposta à aprovação, a conversa é gravada e a prévia do achado abre com a proposta; o cartão fica "Levada para a prévia do achado. Abrir a prévia". Voltar do navegador ou "Voltar à conversa" reabre a conversa com a entrega e a aprovação. Na Clínica Aurora, sem achado de orçamento, aprovar fica na conversa com "Em Desempenho você ajusta o orçamento de cada plataforma". Comprar créditos a partir do aviso volta para a conversa depois da compra.
 - 2026-09-23 — **Merge com PD-046..056**: a avaliação Útil / Não útil (PD-056) fica em cada entrega da conversa, guardada com ela; "Levar ao achado" vira **"Anexar ao achado"**; o link de contexto da empresa abre `/settings?secao=context`; textos sem travessão nem cadeias de "·" (PD-046); a categoria do agente vai na linha de meta, não acima do título; o saldo é o da conta (PD-057), sem um segundo contador no Marketing OS.
 
 ---
@@ -1064,6 +1069,7 @@ Decision log
 └─────────────────────────────────────────────────────────────────────┘
 ```
 - 2026-09-23 — **Preço do crédito (PD-059)**: cada pacote mostra o preço à direita do rótulo e, na nota, o valor por crédito e o saldo novo ("R$ 0,50 por crédito. O saldo passa a 305."); o botão leva o total ("Comprar 100 créditos por R$ 50"). A recarga no histórico diz quanto foi pago ("Arthur Brito · R$ 50"); Quanto custa ganha "Crédito comprado: R$ 0,50 no pacote de 100, R$ 0,45 no de 300 e R$ 0,40 no de 500"; o adicional do Plano diz "A partir de R$ 50 por 100 créditos, que passam para o mês seguinte.". O resto da plataforma segue em créditos.
+- 2026-09-24 — **A compra volta à origem**: "Comprar créditos" nos avisos de saldo de outras telas leva `?voltar=` com o caminho de onde veio (na conversa com o agente, com `?conversa=`); depois da compra, a tela volta para lá, com o saldo novo. Cancelar a compra fica em Créditos de IA.
 
 ```
 ┌ Comprar créditos de IA ───────────────────────────────── ✕ ┐

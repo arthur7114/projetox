@@ -144,8 +144,8 @@ export function ActionPreview({
 
 const brl = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`
 
-/** A proposta do agente com quem a fez: "Proposta do Analista de mídia paga". */
-export type AgentProposal = RedistributionModel & { agente: string }
+/** A proposta do agente com quem a fez ("Proposta do Analista de mídia paga") e a conversa de onde veio. */
+export type AgentProposal = RedistributionModel & { agente: string; conversa?: string; agentId?: string }
 
 function RedistributionBody({ proposta, onCancel, onConfirm }: { proposta: AgentProposal; onCancel: () => void; onConfirm: (valor: number) => void }) {
   const { de, para } = proposta

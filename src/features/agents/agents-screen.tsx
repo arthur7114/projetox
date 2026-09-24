@@ -66,7 +66,9 @@ export function AgentsScreen() {
   }, [q, kind, area, onlyFav, favorites])
 
   const selected = findAgent(params.get("agente") ?? undefined) ?? list[0] ?? agents[0]
-  const recent = threads.slice(0, 4)
+  // Quatro recentes; "Ver todas" abre a lista inteira (abaixo de xl é o único caminho para as antigas).
+  const [todas, setTodas] = useState(false)
+  const recent = todas ? threads : threads.slice(0, 4)
   useAskScreenContext("Marketing OS", [`${agents.length} agentes`, `Saldo de créditos de IA: ${saldo.total}`, `Selecionado: ${selected.name}`])
 
   const pick = (id: string) => {
@@ -116,6 +118,11 @@ export function AgentsScreen() {
               )
             })}
           </ul>
+          {threads.length > 4 && (
+            <Button variant="ghost" size="sm" className="mt-1 self-start" onClick={() => setTodas(!todas)} aria-expanded={todas}>
+              {todas ? "Mostrar menos" : `Ver todas (${threads.length})`}
+            </Button>
+          )}
         </Panel>
       )}
 

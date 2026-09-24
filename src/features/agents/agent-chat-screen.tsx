@@ -2,7 +2,7 @@ import { useChat } from "@ai-sdk/react"
 import { lastAssistantMessageIsCompleteWithApprovalResponses } from "ai"
 import { ChevronRight, Copy, CopyPlus, Lock, MessageSquarePlus, RefreshCcw, Star } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { Link, useNavigate, useParams, useSearchParams } from "react-router"
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { Confirmation, ConfirmationAccepted, ConfirmationAction, ConfirmationActions, ConfirmationRejected, ConfirmationRequest, ConfirmationTitle } from "@/components/ai-elements/confirmation"
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
@@ -14,10 +14,12 @@ import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { Tool, ToolContent, ToolHeader, ToolOutput } from "@/components/ai-elements/tool"
 import { useAgents } from "@/app/use-agents"
+import { useAskLive } from "@/app/use-ask-live"
 import { useCredits } from "@/app/use-credits"
-import { CreditsNote } from "@/components/domain/credits-note"
+import { COMPRAR_CREDITOS, CreditsNote } from "@/components/domain/credits-note"
 import { ToolResult } from "@/components/domain/tool-result"
 import { useTriage } from "@/app/use-triage"
+import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { planLocked } from "@/features/agents/agent-access"
@@ -26,14 +28,14 @@ import { AgentIcon } from "@/features/agents/components/agent-icon"
 import { Deliverable } from "@/features/agents/components/deliverable"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { MockAgentTransport } from "@/features/agents/runtime/transport"
-import type { AgentUIMessage, PinnedContext } from "@/features/agents/runtime/types"
+import type { AgentUIMessage, PinnedContext, SuggestionItem } from "@/features/agents/runtime/types"
 import type { RedistributionModel } from "@/lib/adjust-impact"
 import { reportLink } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
 import { findAgent, type Agent, type RunOutput } from "@/mocks/agents"
 import { products } from "@/mocks/commerce"
 import { activeCompany } from "@/mocks/companies"
-import { CUSTO_AGENTE, creditos } from "@/mocks/credits"
+import { CUSTO_AGENTE, CUSTO_RESPOSTA, creditos } from "@/mocks/credits"
 import { PLANO } from "@/mocks/team"
 import { findItem } from "@/mocks/intelligence"
 import { assets } from "@/mocks/misc"
@@ -72,9 +74,10 @@ function exportText(agent: Agent, o: RunOutput) {
 // o agente pergunta o que falta, consulta as fontes, entrega na própria conversa e propõe ação que só vale
 // com confirmação. `?conversa=` retoma; `?campaign=` · `?product=` · `?achado=` · `?material=` fixam o contexto.
 export function AgentChatScreen() {
-  const { agentId } = useParams()
-  const [params] = useSearchParams()
-  return <AgentChat key={`${agentId}-${params.get("conversa") ?? params.toString()}`} />
+  // Uma conversa por navegação: "Nova conversa" para a mesma URL também recomeça, e fixar `?conversa=` na URL no
+  // primeiro envio (sem navegar) não remonta a conversa no meio da resposta.
+  const location = useLocation()
+  return <AgentChat key={location.key} />
 }
 
 function AgentChat() {
@@ -111,25 +114,41 @@ function AgentChat() {
     }
   })()
 
-  const [transport] = useState(() => new MockAgentTransport({ agent: agent!, pinned, period: header.period, balance: saldo.total }))
+  // Perguntas depois da entrega leem o mesmo estado vivo do Perguntar à IA (achados, metas, conexões).
+  const live = useAskLive()
+  const [transport] = useState(() => new MockAgentTransport({ agent: agent!, pinned, period: header.period, balance: saldo.total, live }))
   useEffect(() => {
-    transport.update({ balance: saldo.total, period: header.period })
-  }, [transport, saldo.total, header.period])
+    transport.update({ balance: saldo.total, period: header.period, live })
+  }, [transport, saldo.total, header.period, live])
   const debited = useRef(new Set((existing?.messages ?? []).filter((m) => m.metadata?.credits).map((m) => m.id)))
+  const levado = useRef(new Set<string>())
 
-  const { messages, sendMessage, status, stop, addToolApprovalResponse, regenerate } = useChat<AgentUIMessage>({
+  const { messages, sendMessage, status, stop, addToolApprovalResponse } = useChat<AgentUIMessage>({
     id: threadId,
     messages: existing?.messages ?? [],
     transport,
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
-    onFinish: ({ message }) => {
+    onFinish: ({ message, messages: all }) => {
       const c = message.metadata?.credits
       if (agent && c && !debited.current.has(message.id)) {
         debited.current.add(message.id)
-        // O histórico de Créditos de IA mostra agente e entidade, como as execuções do seed ("Analista de funil · Vestido Midi Linho").
+        // O histórico de Créditos de IA mostra agente e entidade, como as execuções do seed ("Analista de funil · Vestido Midi Linho");
+        // a pergunta depois da entrega aparece com o texto dela (PD-060).
         const entrega = message.parts.find((p) => p.type === "data-deliverable")
         const entidade = entrega?.type === "data-deliverable" ? entrega.data.output.entity : undefined
-        gastarRef.current({ feature: "agentes", amount: c, title: `${agent.name}${entidade ? ` · ${entidade}` : ""}` })
+        const pergunta = message.metadata?.pergunta
+        gastarRef.current({ feature: "agentes", amount: c, title: entrega ? `${agent.name}${entidade ? ` · ${entidade}` : ""}` : `${agent.name} · “${pergunta ?? "pergunta"}”` })
+      }
+      // "Levar para a prévia" leva: terminada a resposta à aprovação, a conversa é gravada e a prévia do achado abre
+      // com a proposta do agente (PD-058). Voltar da prévia reabre esta conversa (`?conversa=`).
+      const proposta = message.parts.find((p) => p.type === "tool-propor-redistribuicao")
+      if (agent && proposta && "state" in proposta && proposta.state === "output-available" && !levado.current.has(proposta.toolCallId)) {
+        levado.current.add(proposta.toolCallId)
+        const input = (proposta.input ?? {}) as { destino?: string; agente?: string; modelo?: RedistributionModel }
+        if (input.destino?.startsWith("/intelligence/")) {
+          persistRef.current(all)
+          navigate(input.destino, { state: { previa: input.modelo ? { ...input.modelo, agente: input.agente ?? agent.name, conversa: threadId, agentId: agent.id } : true } })
+        }
       }
     },
   })
@@ -138,24 +157,31 @@ function AgentChat() {
   const sigOf = (list: AgentUIMessage[], isSaved: boolean) => `${list.length}:${isSaved}:${list[list.length - 1]?.parts.length ?? 0}`
   // Abrir uma conversa salva não a regrava (senão ela pularia para o topo das recentes sem ninguém falar).
   const signature = useRef(existing ? sigOf(existing.messages, !!existing.saved) : "")
-  useEffect(() => {
-    if (!agent || status !== "ready" || messages.length === 0) return
-    const sig = sigOf(messages, saved)
+  const persist = (list: AgentUIMessage[]) => {
+    if (!agent || list.length === 0) return
+    const sig = sigOf(list, saved)
     if (sig === signature.current) return
     signature.current = sig
-    const first = messages.find((m) => m.role === "user")
+    const first = list.find((m) => m.role === "user")
     saveThread({
       id: threadId,
       agentId: agent.id,
       title: existing?.title ?? (first ? textOf(first).slice(0, 80) : agent.name),
       query,
       updatedAt: new Date().toISOString(),
-      messages,
-      credits: messages.reduce((a, m) => a + (m.metadata?.credits ?? 0), 0),
+      messages: list,
+      credits: list.reduce((a, m) => a + (m.metadata?.credits ?? 0), 0),
       saved,
       feedback: existing?.feedback,
     })
-  }, [status, messages, saved, agent, threadId, query, existing, saveThread])
+  }
+  const persistRef = useRef(persist)
+  useEffect(() => {
+    persistRef.current = persist
+  })
+  useEffect(() => {
+    if (status === "ready") persistRef.current(messages)
+  }, [status, messages, saved])
 
   const ctxChips = [pinned.campaign && `Campanha: ${pinned.campaign}`, pinned.product && `Produto: ${pinned.product}`, pinned.achado && `Origem: ${pinned.achado.title}`, pinned.material && `Material: ${pinned.material}`].filter(Boolean) as string[]
   useAskScreenContext("Marketing OS", agent ? [`Agente: ${agent.name}`, ...ctxChips] : ["Agente: não encontrado"])
@@ -173,14 +199,42 @@ function AgentChat() {
   const locked = planLocked(agent)
   const custo = CUSTO_AGENTE[agent.id]
   const busy = status === "submitted" || status === "streaming"
+  // A conversa entra na URL no primeiro envio, sem navegar (a tela não remonta): voltar da prévia ou da compra de
+  // créditos reabre esta conversa, e não uma vazia.
+  const fixarConversa = () => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get("conversa") === threadId) return
+    url.searchParams.set("conversa", threadId)
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
+  }
+  // Escrever não gasta antes da entrega; depois dela, a pergunta custa 1 crédito e não refaz o documento (PD-060).
   const send = (text: string) => {
     if (!text.trim() || busy || locked) return
+    fixarConversa()
     sendMessage({ text })
+  }
+  // Só o gesto com o preço gera: o botão "Gerar plano · 8 créditos", "Gerar de novo" e a sugestão que mostra o preço.
+  const gerarAgora = (text: string, via: "botao" | "sugestao", ajuste?: string) => {
+    if (busy || locked) return
+    fixarConversa()
+    sendMessage({ text, metadata: { gerar: true, via, ...(ajuste ? { ajuste } : {}) } })
   }
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant")
   const fav = favorites.includes(agent.id)
   const others = threads.filter((t) => t.agentId === agent.id && t.id !== threadId).slice(0, 5)
   const hasDelivery = messages.some((m) => m.parts.some((p) => p.type === "data-deliverable"))
+  const ultimaEntregaId = [...messages].reverse().find((m) => m.role === "assistant" && m.parts.some((p) => p.type === "data-deliverable"))?.id
+  // Sugestão com preço gera direto; sem a entidade que o agente pede, a sugestão só monta o pedido (PD-060).
+  const entityInput = agent.inputs.find((i) => i.kind === "entity")
+  const temEntidade = !entityInput || !!entityInput.optional || !!(entityInput.entity === "product" ? pinned.product : pinned.campaign)
+  const iniciais: SuggestionItem[] = agent.starters.map((s) => ({ text: s, acao: temEntidade ? "gerar" : "pedir" }))
+  const sugestoes: SuggestionItem[] = (lastAssistant?.parts.findLast((p) => p.type === "data-suggestions")?.data.items ?? (messages.length === 0 ? iniciais : [])).map((it) =>
+    typeof it === "string" ? { text: it, acao: hasDelivery ? "perguntar" : "pedir" } : it
+  )
+  const precoDe = (it: SuggestionItem) => (it.acao === "gerar" ? creditos(custo) : it.acao === "perguntar" ? creditos(CUSTO_RESPOSTA) : null)
+  const escolher = (it: SuggestionItem) => (it.acao === "gerar" ? gerarAgora(it.text, "sugestao", it.ajuste) : send(it.text))
+  // A compra de créditos volta para esta conversa (a URL já tem `?conversa=`).
+  const comprarAqui = () => `${COMPRAR_CREDITOS}&voltar=${encodeURIComponent(window.location.pathname + window.location.search)}`
 
   const reportTo = (o: RunOutput) => {
     const e = campaigns.find((c) => c.name === o.entity)
@@ -304,13 +358,24 @@ function AgentChat() {
                             }}
                           />
                         )
+                      if (p.type === "data-gerar")
+                        // O botão só vale na última resposta: um pedido antigo não gera de novo por engano.
+                        return m.id === lastAssistant?.id && !busy ? (
+                          <div key={key} className="flex flex-wrap items-center gap-3">
+                            <Button onClick={() => gerarAgora(p.data.rotulo, "botao", p.data.ajuste)} disabled={saldo.total < p.data.credits} className="tabular-nums">
+                              {p.data.rotulo} · {creditos(p.data.credits)}
+                            </Button>
+                            <span className="text-xs text-muted-foreground tabular-nums">Saldo: {saldo.total}.</span>
+                          </div>
+                        ) : null
+                      if (p.type === "data-answer") return <AnswerBlocks key={key} a={p.data} />
                       if (p.type === "data-notice")
                         return (
                           <p key={key} className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-3 py-2 text-sm", p.data.tone === "warn" ? "border-amber-300/70 bg-amber-50" : "bg-brand-cloud/60")}>
                             {p.data.tone === "warn" && <Lock aria-hidden className="size-3.5 text-amber-700" />}
                             {p.data.text}
                             {p.data.to && (
-                              <Link to={p.data.to} state={p.data.to.startsWith("/intelligence/") ? { previa: true } : undefined} className="font-medium text-primary underline-offset-2 hover:underline">
+                              <Link to={p.data.to === COMPRAR_CREDITOS ? comprarAqui() : p.data.to} state={p.data.to.startsWith("/intelligence/") ? { previa: true } : undefined} className="font-medium text-primary underline-offset-2 hover:underline">
                                 {p.data.toLabel}
                               </Link>
                             )}
@@ -319,7 +384,8 @@ function AgentChat() {
                       if (p.type === "tool-propor-redistribuicao") {
                         const input = (p.input ?? {}) as { acao?: string; detalhe?: string; impacto?: string; destino?: string; rotulo?: string; agente?: string; modelo?: RedistributionModel }
                         // A prévia do achado mostra a proposta do agente, com os números dele (PD-058); fora de um achado não há prévia.
-                        const previa = input.destino?.startsWith("/intelligence/") ? (input.modelo ? { ...input.modelo, agente: input.agente ?? agent.name } : true) : undefined
+                        const noAchado = !!input.destino?.startsWith("/intelligence/")
+                        const previa = noAchado ? (input.modelo ? { ...input.modelo, agente: input.agente ?? agent.name, conversa: threadId, agentId: agent.id } : true) : undefined
                         return (
                           <Confirmation key={key} approval={p.approval} state={p.state} className="rounded-xl border-primary/30 bg-primary/5">
                             <ConfirmationTitle className="flex flex-col gap-1">
@@ -338,10 +404,10 @@ function AgentChat() {
                             </ConfirmationRequest>
                             <ConfirmationAccepted>
                               <span className="text-sm">
-                                Você aprovou revisar.{" "}
+                                {noAchado ? "Levada para a prévia do achado. " : "Aprovada. "}
                                 {input.destino && (
                                   <Link to={input.destino} state={previa ? { previa } : undefined} className="font-medium text-primary underline-offset-2 hover:underline">
-                                    {input.rotulo ?? "Revisar na prévia"}
+                                    {noAchado ? "Abrir a prévia" : (input.rotulo ?? "Abrir")}
                                   </Link>
                                 )}
                               </span>
@@ -386,10 +452,11 @@ function AgentChat() {
                         <Copy className="size-3.5" />
                       </MessageAction>
                       <AnswerFeedback value={existing?.feedback?.[m.id]} onChange={(f) => setFeedback(threadId, m.id, f)} label="Avaliar este resultado" />
-                      {m.id === lastAssistant?.id && (
-                        <MessageAction tooltip="Refazer" label="Refazer resposta" onClick={() => regenerate()}>
-                          <RefreshCcw className="size-3.5" />
-                        </MessageAction>
+                      {m.id === ultimaEntregaId && !busy && (
+                        <Button variant="outline" size="xs" onClick={() => gerarAgora("Gerar de novo", "botao")} disabled={saldo.total < custo} className="ml-1 tabular-nums">
+                          <RefreshCcw data-icon="inline-start" />
+                          Gerar de novo · {creditos(custo)}
+                        </Button>
                       )}
                     </MessageActions>
                   )}
@@ -404,9 +471,15 @@ function AgentChat() {
           <div className="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-3 px-4 pb-4">
             {!busy && !locked && (
               <Suggestions aria-label="Sugestões">
-                {(lastAssistant?.parts.findLast((p) => p.type === "data-suggestions")?.data.items ?? (messages.length === 0 ? agent.starters : [])).map((s) => (
-                  <Suggestion key={s} suggestion={s} onClick={send} />
-                ))}
+                {sugestoes.map((it) => {
+                  const preco = precoDe(it)
+                  return (
+                    <Suggestion key={it.text} suggestion={it.text} onClick={() => escolher(it)} aria-label={preco ? `${it.text}, ${preco}` : it.text}>
+                      {it.text}
+                      {preco && <span className="text-muted-foreground tabular-nums">· {preco}</span>}
+                    </Suggestion>
+                  )
+                })}
               </Suggestions>
             )}
             {/* Saldo baixo, insuficiente para uma entrega ou esgotado (PD-057): a nota fica acima do campo. As perguntas do
@@ -414,12 +487,12 @@ function AgentChat() {
             <CreditsNote compact falta={{ custo, oque: "Cada entrega" }} />
             <PromptInput onSubmit={({ text }) => send(text)} className="rounded-xl bg-background">
               <PromptInputBody>
-                <PromptInputTextarea placeholder={locked ? `Disponível a partir do plano ${agent.minPlan}` : `Peça ao ${agent.name.toLowerCase()}…`} disabled={locked} aria-label={`Mensagem para ${agent.name}`} />
+                <PromptInputTextarea placeholder={locked ? `Disponível a partir do plano ${agent.minPlan}` : hasDelivery ? "Pergunte sobre a entrega…" : `Peça ao ${agent.name.toLowerCase()}…`} disabled={locked} aria-label={`Mensagem para ${agent.name}`} />
               </PromptInputBody>
               <PromptInputFooter>
                 <PromptInputTools>
-                  <span className="px-2 text-[11px] text-muted-foreground tabular-nums">
-                    Cada entrega custa {creditos(custo)}. Saldo: {saldo.total}.
+                  <span className="px-2 text-xs text-muted-foreground tabular-nums">
+                    {hasDelivery ? `Cada pergunta custa ${creditos(CUSTO_RESPOSTA)} e não refaz a entrega.` : `Pedir não gasta. A entrega custa ${creditos(custo)}.`} Saldo: {saldo.total}.
                   </span>
                 </PromptInputTools>
                 <PromptInputSubmit status={status} disabled={locked} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} />

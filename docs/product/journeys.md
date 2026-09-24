@@ -72,7 +72,7 @@ Pronto quando: o resumo diz o que ficou pronto e o que ficou pendente. ✓
 ```
 Achado · Campanha · Produto · Playbook                 Marketing OS (entrada direta: cartão → Entrada/Processo/Saída)
  ↓ "Agente: …" (contexto fixado; do achado, também a origem)          ↓ Conversar com o agente
-Conversa   pedido → [o agente pergunta o que falta] → fontes consultadas → entrega (evidência antes do conteúdo)
+Conversa   pedido (grátis) → [o agente pergunta o que falta] → [Gerar … · N créditos] → fontes consultadas → entrega
  ↓
  ├─ Ação proposta → confirmar → prévia do achado com a proposta do agente (registrar é lá) | recusar → nada muda
  ├─ Perguntar sobre a entrega (1 crédito, sem refazer) · Gerar de novo (custo do agente, no botão · PD-060)

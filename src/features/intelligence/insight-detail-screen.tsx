@@ -143,6 +143,26 @@ export function InsightDetailScreen() {
         </div>
       )}
 
+      {/* Proposta de um agente ainda sem decisão (PD-058): fechar a prévia não a perde. Revisar reabre a prévia com os
+          números do agente, e a conversa de onde ela veio fica a um clique. */}
+      {proposta && preview !== "agente" && status !== "decided" && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-2.5 text-sm shadow-sm ring-1 ring-foreground/5" data-slot="agent-proposal-note">
+          <span>
+            <span className="font-medium">Proposta do {proposta.agente} sem decisão:</span> mover R$ {Math.round(proposta.valor).toLocaleString("pt-BR")} de {proposta.de.plataforma} para {proposta.para.plataforma}.
+          </span>
+          <span className="flex flex-wrap items-center gap-2">
+            <Button size="xs" onClick={() => setPreview("agente")}>
+              Revisar a proposta
+            </Button>
+            {proposta.conversa && proposta.agentId && (
+              <Button size="xs" variant="outline" nativeButton={false} render={<Link to={`/agents/${proposta.agentId}?conversa=${proposta.conversa}`} />}>
+                Voltar à conversa
+              </Button>
+            )}
+          </span>
+        </div>
+      )}
+
       {/* Fonte fora do ar (PD-030): a detecção parou no último dado recebido. */}
       <SourceGap sources={sourcesFromItem(item.source)} />
 

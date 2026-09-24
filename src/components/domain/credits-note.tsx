@@ -9,6 +9,12 @@ import { creditos, RENOVA_EM, SALDO_BAIXO } from "@/mocks/credits"
 /** Abre Configurações › Créditos de IA com a compra aberta. */
 export const COMPRAR_CREDITOS = "/settings?secao=creditos&comprar=1"
 
+/** A compra volta para onde a pessoa estava (a conversa com o agente já leva `?conversa=` na URL). */
+const comprarDaqui = () => {
+  const aqui = window.location.pathname + window.location.search
+  return window.location.pathname.startsWith("/settings") ? COMPRAR_CREDITOS : `${COMPRAR_CREDITOS}&voltar=${encodeURIComponent(aqui)}`
+}
+
 /**
  * Aviso de saldo nas telas que gastam crédito (PD-057 · PRD § 22): esgotado, insuficiente para a ação da tela
  * (`falta`, o custo dela) ou baixo (até 60). Com saldo folgado não renderiza. Faixa sólida, como as notas da
@@ -40,7 +46,7 @@ export function CreditsNote({ id, falta, compact = false, className }: { id?: st
           </span>
         )}
       </span>
-      <Button variant="outline" size="xs" nativeButton={false} render={<Link to={COMPRAR_CREDITOS} />}>
+      <Button variant="outline" size="xs" nativeButton={false} render={<Link to={comprarDaqui()} />}>
         Comprar créditos
       </Button>
     </div>

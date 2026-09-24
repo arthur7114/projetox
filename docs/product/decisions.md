@@ -1647,18 +1647,21 @@ Date: 2026-09-24
 Decision:
 ```
 princípio         toda ação que gasta crédito mostra o preço no próprio gesto (sugestão, botão), não só no rodapé
-primeira entrega  o custo do agente (PD-057 · PD-058), no gesto que a pede ("Gerar plano · 8 créditos")
+primeira entrega  o custo do agente (PD-057 · PD-058), só num gesto com o preço: escrever para o agente não gasta,
+                  ele diz o que vai fazer e o botão "Gerar plano · 8 créditos" gera; a sugestão que mostra o preço gera
+                  direto (sem a entidade que o agente pede, a sugestão só monta o pedido)
 depois dela       a mensagem sobre a entrega ("Qual o CPA da Meta Ads?", "O que é dado e o que é hipótese aqui?")
                   é respondida na conversa, sem refazer o documento, e custa 1 crédito, como no Perguntar à IA
 entregar de novo  só pela ação "Gerar de novo · N créditos"; pedido de ajuste ("em 5 slides", "tom mais formal")
-                  vira essa ação com o ajuste; "Refazer" mostra o custo
+                  vira essa ação com o ajuste; o ícone "Refazer" (custo escondido) sai, e "Gerar de novo" fica na última
+                  entrega
 não gasta         pergunta de esclarecimento do agente, resposta bloqueada (plano, loja, fonte, saldo) e aprovação
 proposta          recusada não volta igual: a alternativa é outra (ex.: manter o Google Ads e reduzir só o ritmo
                   diário da Meta Ads)
 ```
 
 Why:
-Crítica de 2026-09-24 (`.impeccable/critique/2026-09-24T02-44-00Z__src-features-agents.md`, P1): toda mensagem depois de uma entrega refazia o documento e cobrava de 8 a 15 créditos sem aviso no gesto ("Qual o CPA da Meta Ads?" devolvia o mesmo plano e gastava 8; "Propor outra divisão", depois de recusar, devolvia a mesma proposta e gastava 8). Decisão do usuário (2026-09-24): a pergunta depois da entrega "responde, 1 crédito", e o crédito na conversa é a primeira correção.
+Crítica de 2026-09-24 (`.impeccable/critique/2026-09-24T02-44-00Z__src-features-agents.md`, P1): toda mensagem depois de uma entrega refazia o documento e cobrava de 8 a 15 créditos sem aviso no gesto ("Qual o CPA da Meta Ads?" devolvia o mesmo plano e gastava 8; "Propor outra divisão", depois de recusar, devolvia a mesma proposta e gastava 8). Decisões do usuário (2026-09-24): a pergunta depois da entrega "responde, 1 crédito", e o crédito na conversa é a primeira correção; a primeira entrega é cobrada "só no botão" (escrever não gasta; a sugestão com preço gera direto).
 
 Impacts:
 PD-058 (linha Créditos Superseded) · PD-057 (nota) · screen-contracts.md (06.1) · journeys.md (J5) · v1-scope.md · CLAUDE.md · PRODUCT.md · `mocks/credits.ts` · `features/agents/runtime/respond.ts` · `features/agents/agent-chat-screen.tsx`
