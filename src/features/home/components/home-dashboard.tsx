@@ -329,7 +329,7 @@ export function HomeDashboard({ d, onViewChange }: { d: HomeData; onViewChange: 
                   {d.attention.total > 0 && <span className="tabular-nums"> · {d.attention.total}</span>}
                 </CardTitle>
                 <CardAction>
-                  <Link to="/intelligence" className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                  <Link to="/intelligence" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
                     Ver todos
                   </Link>
                 </CardAction>

@@ -111,18 +111,18 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
               )}
               <span className="ml-auto flex items-center gap-2">
                 {pos.prev && (
-                  <Link to={lessonHref(c, pos.prev)} aria-label={`Aula anterior: ${pos.prev.title}`} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+                  <Link to={lessonHref(c, pos.prev)} aria-label={`Aula anterior: ${pos.prev.title}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
                     <ChevronLeft data-icon="inline-start" />
                     Anterior
                   </Link>
                 )}
                 {pos.next ? (
-                  <Link to={lessonHref(c, pos.next)} aria-label={`Próxima aula: ${pos.next.title}`} className={buttonVariants({ variant: done ? "default" : "outline", size: "sm" })}>
+                  <Link to={lessonHref(c, pos.next)} aria-label={`Próxima aula: ${pos.next.title}`} className={cn(buttonVariants({ variant: done ? "default" : "outline", size: "sm" }))}>
                     Próxima aula
                     <ChevronRight data-icon="inline-end" />
                   </Link>
                 ) : (
-                  <Link to={courseHref(c)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  <Link to={courseHref(c)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
                     Voltar à formação
                   </Link>
                 )}
@@ -164,7 +164,7 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
                           {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
                         </Button>
                         {a.agent && (
-                          <Link to={`/agents/${a.agent}?material=${a.id}`} aria-label={`Aplicar ${a.title} com um agente do Marketing OS`} className={buttonVariants({ variant: "ghost", size: "xs" })}>
+                          <Link to={`/agents/${a.agent}?material=${a.id}`} aria-label={`Aplicar ${a.title} com um agente do Marketing OS`} className={cn(buttonVariants({ variant: "ghost", size: "xs" }))}>
                             Aplicar com agente
                           </Link>
                         )}

@@ -91,7 +91,7 @@ export function AnswerBlocks({
       )}
       {(a.actions?.length || a.openInExplorer) && (
         <div className="flex flex-wrap items-center gap-2">
-          {a.actions?.map((ac) => <Link to={ac.to} onClick={onNavigate} key={ac.label} className={buttonVariants({ variant: "outline", size: "xs" })}>{ac.label}</Link>)}
+          {a.actions?.map((ac) => <Link to={ac.to} onClick={onNavigate} key={ac.label} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>{ac.label}</Link>)}
           {a.openInExplorer && <Link to={a.openInExplorer} onClick={onNavigate} className="rounded-sm text-xs font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">Abrir no Explorador</Link>}
         </div>
       )}

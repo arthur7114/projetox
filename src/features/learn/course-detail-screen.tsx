@@ -7,6 +7,7 @@ import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { courseSeconds, findCourse, fmtCourseDuration, lessonPosition } from "@/mocks/learn"
@@ -103,7 +104,7 @@ function CourseDetail({ courseId }: { courseId: string }) {
                           {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
                         </Button>
                         {a.agent && (
-                          <Link to={`/agents/${a.agent}?material=${a.id}`} aria-label={`Aplicar ${a.title} com um agente do Marketing OS`} className={buttonVariants({ variant: "ghost", size: "xs" })}>
+                          <Link to={`/agents/${a.agent}?material=${a.id}`} aria-label={`Aplicar ${a.title} com um agente do Marketing OS`} className={cn(buttonVariants({ variant: "ghost", size: "xs" }))}>
                             Aplicar com agente
                           </Link>
                         )}
@@ -140,7 +141,7 @@ function CourseDetail({ courseId }: { courseId: string }) {
                     Refazer formação
                   </Button>
                 ) : (
-                  <Link to={s.cta.to} className={buttonVariants({ size: "sm" })}>
+                  <Link to={s.cta.to} className={cn(buttonVariants({ size: "sm" }))}>
                     {s.status === "nao-iniciada" ? "Começar formação" : "Continuar formação"}
                   </Link>
                 )}

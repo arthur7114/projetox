@@ -72,7 +72,7 @@ export function Deliverable({ output, credits, actions }: { output: RunOutput; c
             <Download data-icon="inline-start" />
             Exportar texto
           </Button>
-          <Link to={actions.reportTo} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          <Link to={actions.reportTo} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
             <FilePlus2 data-icon="inline-start" />
             Relatório
           </Link>

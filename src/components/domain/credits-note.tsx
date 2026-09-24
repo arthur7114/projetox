@@ -46,7 +46,7 @@ export function CreditsNote({ id, falta, compact = false, className }: { id?: st
           </span>
         )}
       </span>
-      <Link to={comprarDaqui()} className={buttonVariants({ variant: "outline", size: "xs" })}>
+      <Link to={comprarDaqui()} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
         Comprar créditos
       </Link>
     </div>

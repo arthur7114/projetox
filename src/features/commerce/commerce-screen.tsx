@@ -10,6 +10,7 @@ import { SourceGap } from "@/components/domain/source-gap"
 import { SUBNAV_ACTIVE } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { CommerceChart } from "@/features/commerce/components/commerce-chart"
@@ -95,11 +96,11 @@ function CommerceNoStore() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/performance" className={buttonVariants({ size: "sm" })}>
+          <Link to="/performance" className={cn(buttonVariants({ size: "sm" }))}>
             Ver Desempenho
           </Link>
           {!loja && (
-            <Link to="/integrations?categoria=ecommerce" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Link to="/integrations?categoria=ecommerce" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
               <Plug data-icon="inline-start" />
               Conectar loja
             </Link>

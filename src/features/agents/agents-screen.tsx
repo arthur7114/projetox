@@ -255,7 +255,7 @@ export function AgentsScreen() {
               agent={selected}
               actions={
                 <div className="flex flex-wrap gap-2">
-                  <Link to={`/agents/${selected.id}`} className={buttonVariants()}>
+                  <Link to={`/agents/${selected.id}`} className={cn(buttonVariants())}>
                     Conversar com o agente
                     <ArrowRight data-icon="inline-end" />
                   </Link>

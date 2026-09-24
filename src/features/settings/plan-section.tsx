@@ -4,6 +4,7 @@ import { Link } from "react-router"
 import { useCredits } from "@/app/use-credits"
 import { COMPRAR_CREDITOS } from "@/components/domain/credits-note"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import { DL } from "@/features/settings/layout"
 import type { TeamState } from "@/features/settings/use-team"
@@ -80,7 +81,7 @@ export function PlanSection({ team, avisar }: { team: TeamState; avisar: (texto:
                   </span>
                   {/* Créditos se compram na hora (PD-057): o pacote entra no saldo, sem pedido. */}
                   {a.id === "creditos" ? (
-                    <Link to={COMPRAR_CREDITOS} aria-label="Comprar créditos de IA adicionais" className={buttonVariants({ variant: "outline", size: "xs" })}>
+                    <Link to={COMPRAR_CREDITOS} aria-label="Comprar créditos de IA adicionais" className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
                       Comprar
                     </Link>
                   ) : pedido ? (

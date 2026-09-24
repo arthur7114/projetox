@@ -196,7 +196,7 @@ Forma Rhea: controles em pílula (raio 18px em alturas de 28–32px: botões, in
 - **Ghost:** transparente, hover Cloud — ações em tabelas e cabeçalhos.
 - **Focus:** outline 2px cobalto sólido com `outline-offset` 2px (regra global em `globals.css`, fora de `@layer`), sobre o `ring-3` cobalto a 30% do Rhea. O outline é o indicador que responde por WCAG 2.4.11: 5,17:1 no papel. **Sobre navy** (sidebar e cartões `bg-brand-navy`) o outline e o ring são **brancos** (`--sidebar-ring`, 12,4:1): o cobalto dá 2,4:1 contra o navy da marca real. **Active:** `translate-y-px`.
 - **Ícones:** Lucide 16px (`data-icon="inline-start|inline-end"`), Sparkles em cobalto quando é IA.
-- **Link com cara de botão:** `<Link className={buttonVariants({ variant, size })}>`, que continua link para o leitor de tela. Nunca `Button` com `nativeButton={false}` e `render={<Link />}`: o Base UI põe `role="button"` no `<a>` e a navegação é anunciada como botão (polish de 2026-09-24, 32 casos).
+- **Link com cara de botão:** `<Link className={cn(buttonVariants({ variant, size }))}>`, que continua link para o leitor de tela. Sempre dentro de `cn()`: a base do Rhea traz `border-transparent` e o `outline` só fica com a borda depois do merge das classes (sem ele o link outline perde a borda). Nunca `Button` com `nativeButton={false}` e `render={<Link />}`: o Base UI põe `role="button"` no `<a>` e a navegação é anunciada como botão (polish de 2026-09-24, 32 casos).
 
 ### Chips / Badges
 - **Style:** pílula 20px de altura, texto 12px médio; `outline` (hairline + navy) para status e contexto; `secondary` (Cloud) para desligado/neutro; `destructive` suave (vermelho a 10%) para erro.

@@ -8,6 +8,7 @@ import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { courseHref, downloadMaterial } from "@/features/learn/learn-lib"
@@ -149,7 +150,7 @@ function PlaybookDetail({ playbook: p }: { playbook: Playbook }) {
                 )}
                 <div className="flex flex-wrap gap-2">
                   {s.next && (
-                    <Link to={`#etapa-${s.next.number}`} ref={primaryRef} className={buttonVariants({ size: "sm" })}>
+                    <Link to={`#etapa-${s.next.number}`} ref={primaryRef} className={cn(buttonVariants({ size: "sm" }))}>
                       {s.status === "nao-iniciado" ? "Começar" : "Continuar"}
                     </Link>
                   )}
@@ -251,12 +252,12 @@ function Step({ playbook: p, step, n, onToggle, onDownload }: { playbook: Playbo
           )}
           {/* Com material, o agente abre com ele como contexto (`?material=`, o parâmetro que a tela do agente lê). */}
           {agente && (
-            <Link to={material ? `/agents/${agente.id}?material=${material.id}` : `/agents/${agente.id}`} className={buttonVariants({ variant: "ghost", size: "xs" })}>
+            <Link to={material ? `/agents/${agente.id}?material=${material.id}` : `/agents/${agente.id}`} className={cn(buttonVariants({ variant: "ghost", size: "xs" }))}>
               Aplicar com {agente.name}
             </Link>
           )}
           {step.screen && (
-            <Link to={step.screen.to} className={buttonVariants({ variant: "ghost", size: "xs" })}>
+            <Link to={step.screen.to} className={cn(buttonVariants({ variant: "ghost", size: "xs" }))}>
               {step.screen.label}
             </Link>
           )}

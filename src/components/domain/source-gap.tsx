@@ -36,7 +36,7 @@ export function SourceGap({ sources, className }: { sources: SourceId[]; classNa
           </span>
         </span>
       </span>
-      <Link to={connectHref(faltam)} className={buttonVariants({ variant: "outline", size: "xs" })}>
+      <Link to={connectHref(faltam)} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
         {connectLabel(faltam)}
       </Link>
     </div>

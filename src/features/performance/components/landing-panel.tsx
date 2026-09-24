@@ -23,7 +23,7 @@ export function LandingPanel({ campaign }: { campaign: Campaign }) {
               <span className="text-sm font-medium">Rastreamento insuficiente</span>
               <span className="text-sm text-muted-foreground">Sem UTM, o GA4 não separa as sessões desta campanha e o funil fica indisponível.</span>
             </div>
-            <Link to={`/agents/tracking?campaign=${campaign.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <Link to={`/agents/tracking?campaign=${campaign.id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
               Melhorar rastreamento
             </Link>
           </div>
@@ -61,7 +61,7 @@ export function LandingPanel({ campaign }: { campaign: Campaign }) {
             {f.device ? `Envio do formulário no celular ${fmt.delta(f.device.mobile)} e no computador ${fmt.delta(f.device.desktop)} vs anterior. ` : ""}
             Sessões da campanha pela UTM.
           </p>
-          <Link to={`/agents/landing?campaign=${campaign.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <Link to={`/agents/landing?campaign=${campaign.id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
             Analisar a página
           </Link>
         </div>

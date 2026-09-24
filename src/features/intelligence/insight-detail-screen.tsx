@@ -10,6 +10,7 @@ import { SourceGap } from "@/components/domain/source-gap"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ActionPreview, AgentProposalPreview, type AgentProposal } from "@/features/intelligence/components/action-preview"
@@ -156,7 +157,7 @@ export function InsightDetailScreen() {
               Revisar a proposta
             </Button>
             {proposta.conversa && proposta.agentId && (
-              <Link to={`/agents/${proposta.agentId}?conversa=${proposta.conversa}`} className={buttonVariants({ variant: "outline", size: "xs" })}>
+              <Link to={`/agents/${proposta.agentId}?conversa=${proposta.conversa}`} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
                 Voltar à conversa
               </Link>
             )}

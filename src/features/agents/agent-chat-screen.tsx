@@ -298,7 +298,7 @@ function AgentChat() {
               Duplicar
             </Button>
           )}
-          <Link to={`/agents/${agent.id}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+          <Link to={`/agents/${agent.id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
             <MessageSquarePlus data-icon="inline-start" />
             Nova conversa
           </Link>
