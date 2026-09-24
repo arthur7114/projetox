@@ -73,4 +73,4 @@ Stack do protótipo: React · TypeScript · Vite · React Router · shadcn/ui (R
 | Execução assistida nas plataformas (preview → confirmação) | depende das APIs; experiência prevista (Action Preview), entrega condicional | descoberta técnica |
 | Salvar / compartilhar visões do Explorer | não decidido; não afeta arquitetura | adiado |
 | Análise preditiva além da projeção do mês (intervalo de confiança, horizonte, probabilidade de atingir, campanhas com potencial) | PRD § 11 · § 23; no protótipo: projeção do mês nas metas cumulativas (PD-054) | descoberta com dado real |
-| Custo por modelo, expiração do crédito comprado, forma de pagamento | PRD § 22 · § 39; custo por execução (PD-057) e preço (PD-059) decididos; o preço do crédito ainda sem custo de modelo medido | custo real medido e cobrança |
+| Custo por modelo, expiração do crédito comprado, forma de pagamento | PRD § 22 · § 39; custo por execução (PD-057) e preço (PD-059) decididos; o preço do crédito ainda sem custo de modelo medido; a estimativa do ADR-002 põe a resposta do Perguntar à IA no Opus 5 em cerca do dobro de 1 crédito | custo real medido (Q49) e cobrança |
