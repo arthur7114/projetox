@@ -9,6 +9,7 @@ import { BuyCreditsDialog } from "@/features/settings/buy-credits-dialog"
 import { DL } from "@/features/settings/layout"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { KIND_LABEL, type AgentKind } from "@/mocks/agent-catalog"
 import { agents } from "@/mocks/agents"
 import { COMPANIES, type CompanyId } from "@/mocks/companies"
 import { AGENDA, CUSTO_AGENTE, CUSTO_RESPOSTA, FUNCIONALIDADES, MES, PACOTES, RENOVA_EM, SALDO_BAIXO, consumoPor, creditos, precoPorCredito, quandoCurto, type Lancamento } from "@/mocks/credits"
@@ -197,15 +198,27 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
             <dd>{creditos(CUSTO_RESPOSTA)} por resposta</dd>
             <dt className="text-muted-foreground">Marketing OS</dt>
             <dd className="flex flex-col gap-1.5">
-              {/* Uma lista com o número à direita, como o consumo: a frase repetida por agente virava ruído. */}
-              <ul className="flex max-w-sm flex-col gap-0.5">
-                {agents.map((a) => (
-                  <li key={a.id} className="flex items-baseline justify-between gap-4">
-                    <span className="min-w-0">{a.name}</span>
-                    <span className="tabular-nums">{CUSTO_AGENTE[a.id]}</span>
-                  </li>
+              {/* Os 21 agentes nos três tipos do catálogo (PD-058), lado a lado a partir de `lg`: numa coluna só a lista
+                  passava de 450px. Número à direita, como no consumo. */}
+              <div className="grid grid-cols-1 gap-x-8 gap-y-4 lg:grid-cols-3">
+                {(Object.keys(KIND_LABEL) as AgentKind[]).map((kind) => (
+                  <section key={kind} aria-labelledby={`custo-${kind}`} className="flex min-w-0 flex-col gap-1">
+                    <h3 id={`custo-${kind}`} className="text-xs font-medium text-muted-foreground">
+                      {KIND_LABEL[kind]}
+                    </h3>
+                    <ul className="flex flex-col gap-0.5">
+                      {agents
+                        .filter((a) => a.kind === kind)
+                        .map((a) => (
+                          <li key={a.id} className="flex items-baseline justify-between gap-4">
+                            <span className="min-w-0">{a.name}</span>
+                            <span className="tabular-nums">{CUSTO_AGENTE[a.id]}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
+              </div>
               <span className="text-xs text-muted-foreground">Por entrega. Refazer ou ajustar é outra entrega; as perguntas do agente não gastam.</span>
             </dd>
             <dt className="text-muted-foreground">Rotina</dt>

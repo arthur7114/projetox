@@ -490,6 +490,7 @@ Decision log
 │                  Cancelar  [Registrar decisão]  │
 └─────────────────────────────────────────────────┘
 ```
+- 2026-09-24 — Revisão integrada: as duas linhas de dado da Aurora com três "·" passam a dois (PD-046): "Cliques +2% com CTR estável em 1,8% · formulários iniciados −3% · envios −27%" e "CTR −28% com CPM +3% · frequência 4,6 no conjunto Interesse ortodontia 25–45 · leads −23%". O " · " segue separando o que o Perguntar à IA lê como lista.
 
 ---
 
@@ -656,6 +657,8 @@ Decision log
 
 - 2026-09-23 — **Catálogo do PRD e layout do mock do site (PD-058)**: 21 agentes em cartões (ícone em ladrilho cloud · nome · categoria; selecionado em navy) e, ao lado, o agente selecionado em Entrada → Processo → Saída, como no mock "Marketing OS" do site da The Growth. Abaixo de `lg` não há painel: o cartão abre a conversa, que mostra o mesmo "como trabalha" no vazio. "Execuções recentes" vira **Conversas recentes** (retomar = a mesma conversa). Nomes no formato de papel ("Analista de criativos"); o Hub continua dizendo o que cada um resolve.
 - 2026-09-23 — **Merge com PD-046..056**: subtítulo com "21 agentes" (PD-046); a linha "Também: apresentações, imagens e design, em breve" (Q45 A) sai, porque os agentes existem; a categoria vai na linha de meta sob o nome (sem eyebrow) e o problema resolvido aparece sem o molde "Resolve:"; "Também aparece em" em prosa ("campanhas e achados"); sai a frase de rodapé que explicava o Marketing OS. Créditos (PD-057): o subtítulo fica "21 agentes · 205 créditos de IA", com o saldo levando a Configurações › Créditos de IA; o custo de cada agente vai na linha da categoria do cartão ("Análise · 8 créditos"); a nota de saldo fica sob o cabeçalho. O consumo por funcionalidade, pessoa e empresa fica em Créditos de IA, sem popover próprio no Marketing OS. Os ladrilhos de ícone do mock do site ficam como exceção à regra de ícone em quadrado (PD-058).
+- 2026-09-24 — Revisão integrada: a fileira de tipos (Todos · Copilotos · Apresentações · Imagens e design) rola na horizontal abaixo de ~450px; antes estourava a página a 390px.
+- 2026-09-24 — Revisão integrada: a conversa da sessão aparece em Conversas recentes como "agora", como no histórico de créditos e nas rotinas (o relógio do protótipo está parado em 21 set); antes saía a hora real ("24 de set, 02:26") ao lado de "hoje, 09:20" do seed.
 
 ---
 
@@ -714,6 +717,7 @@ Decision log
 - 2026-09-23 — **A prévia mostra a proposta do agente (decisão do usuário, PD-058)**: a chamada da ferramenta leva os números da proposta (de onde, para onde, quanto, retorno de cada plataforma) e "Revisar na prévia" abre a prévia do achado com eles (contrato 04.1), no lugar do ajuste de ritmo do achado. O cartão da proposta diz "Nada muda nas plataformas. Na prévia você ajusta o valor e registra a decisão." (era "até você aplicar na prévia": na prévia se registra, não se aplica), e a resposta depois de aprovar, "lá você ajusta o valor, vê o efeito estimado e registra a decisão". A estimativa do cartão e a da prévia saem da mesma conta.
 - 2026-09-23 — **Créditos na conversa (PD-057)**: o custo do agente vem de `mocks/credits.ts` e aparece antes, na linha de meta ("Análise · 8 créditos por entrega") e no campo ("Cada entrega custa 8 créditos. Saldo: 205."). A resposta do agente confere o saldo antes de executar; só a entrega gasta, registrada em Créditos de IA como "agente · entidade". Pergunta de esclarecimento, resposta bloqueada (plano, loja, fonte, saldo) e aprovação não gastam; refazer gasta de novo (é outra entrega). Com saldo baixo, insuficiente ou esgotado, a nota do PD-057 fica acima do campo ("Saldo insuficiente. Cada entrega custa 8 créditos e restam 5.") com Comprar créditos; o campo segue aberto, porque conversar com o agente não gasta.
 - 2026-09-23 — **Merge com PD-046..056**: a avaliação Útil / Não útil (PD-056) fica em cada entrega da conversa, guardada com ela; "Levar ao achado" vira **"Anexar ao achado"**; o link de contexto da empresa abre `/settings?secao=context`; textos sem travessão nem cadeias de "·" (PD-046); a categoria do agente vai na linha de meta, não acima do título; o saldo é o da conta (PD-057), sem um segundo contador no Marketing OS.
+- 2026-09-24 — Revisão integrada: as sugestões seguem o vocabulário da empresa (PD-048). Na Norte, "Por que o carrinho não vira pedido?" (Analista de funil), "Cadência para quem abandonou o carrinho" (Gestor de CRM) e "Plano da campanha de Black Friday"; na Clínica Aurora, formulário, lead e "Plano da campanha de fim de ano", sem data de desconto para a clínica. Sem saldo, a resposta do agente fica numa frase ("Esta entrega custa 5 créditos e restam 0. Não executei nada."): a nota acima do campo já diz que faltou e leva a Comprar créditos, e o aviso aparecia três vezes. Aberta direto pelo endereço, a conversa não gera mais aviso do roteador no console.
 
 ---
 
@@ -1082,6 +1086,7 @@ Decision log
 │                 Cancelar   [Comprar 100 créditos por R$ 50] │
 └─────────────────────────────────────────────────────────────┘
 ```
+- 2026-09-24 — Revisão integrada: em Créditos de IA › Quanto custa, os 21 agentes ficam nos três tipos do catálogo (Copilotos · Apresentações · Imagens e design), lado a lado a partir de `lg`; numa coluna só a lista passava de 450px.
 
 ---
 

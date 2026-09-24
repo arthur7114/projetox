@@ -4,7 +4,6 @@
 
 import type { UIMessageChunk } from "ai"
 
-import { COMPRAR_CREDITOS } from "@/components/domain/credits-note"
 import { runAgent, type Agent } from "@/mocks/agents"
 import { CUSTO_AGENTE, creditos } from "@/mocks/credits"
 import { activeCompany } from "@/mocks/companies"
@@ -135,8 +134,8 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   const custo = CUSTO_AGENTE[agent.id]
   if (env.balance < custo) {
     steps.push(
+      // Uma frase só: a nota de saldo acima do campo já diz que faltou e leva a Comprar créditos.
       ...streamText(`Esta entrega custa **${creditos(custo)}** e restam ${env.balance}. Não executei nada.`),
-      data("notice", { tone: "warn", text: "Saldo de créditos insuficiente.", to: COMPRAR_CREDITOS, toLabel: "Comprar créditos" }),
       ...end()
     )
     return steps
