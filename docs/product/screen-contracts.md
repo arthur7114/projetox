@@ -2,7 +2,7 @@
 
 Um contrato por tela do escopo IN, com proposta visual em ASCII (hierarquia · densidade · posição · prioridade · relação). Não valida microcopy, ícone, cor ou spacing.
 Criou / removeu tela ou mudou responsabilidade → atualizar aqui **e** `information-architecture.md`.
-Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19
+Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19. Revisão de 24/09 (Q50–Q66 · PD-061..070) validada em 2026-09-26: 01 Início, 07 Metas, 08 Relatórios, 10 Processos, 16 Dashboards e as novas 16.1, 16.2, 16.3 e 19 Serviços; 10.1 e 13 absorvidas.
 Governança: decisão local de tela → `Decision log` no fim do contrato. `PD-NNN` só para decisão estrutural (ver `decisions.md`).
 
 ## Formato
