@@ -1570,6 +1570,8 @@ PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · scree
 
 > 2026-09-26 — PD-063: depois da entrega, só a resposta com dado custa 1 crédito; agradecimento, pergunta que as fontes não respondem e pedido de ajuste escrito não gastam. O Perguntar à IA segue cobrando cada resposta.
 
+> 2026-09-26 — PD-064: no Perguntar à IA também só a resposta com dado custa 1 crédito, cobrado quando ela chega (antes era no envio); "Não encontrei esse dado" não gasta.
+
 > 2026-09-24 — ADR-002 (Q49 A): o modelo padrão é o Claude Opus 5. A estimativa põe a resposta do Perguntar à IA em cerca de R$ 0,89 e a entrega de agente em cerca de R$ 2,42, então 1 crédito por resposta e os agentes de 3 créditos não cobririam o custo. Os custos ficam como estão até a medição com a API no ar, e a revisão acontece antes do lançamento, com o número medido.
 
 ---
@@ -1729,7 +1731,7 @@ PD-031 (nota) · PD-058 (no change: registrar segue sendo na prévia do achado, 
 
 ## PD-063 — Marketing OS: depois da entrega, só a resposta com dado gasta
 
-Status: Accepted
+Status: Accepted · "O Perguntar à IA segue cobrando cada resposta" Superseded by PD-064
 Date: 2026-09-26
 Substitui a linha "depois dela" da PD-061, em que toda mensagem depois da entrega custava 1 crédito.
 
@@ -1749,6 +1751,30 @@ Crítica de 2026-09-24 (25/40, pergunta 2): "Obrigado!" custava 1 crédito e rec
 
 Impacts:
 PD-061 (linha "depois dela" Superseded) · PD-057 (nota) · screen-contracts.md (06.1 · 12) · journeys.md (J5) · PRODUCT.md · CLAUDE.md · `features/agents/runtime/respond.ts` · `features/agents/agent-chat-screen.tsx` · `features/agents/components/agent-about.tsx` · `features/settings/credits-section.tsx` · `mocks/ask.ts` (`semDado`)
+
+---
+
+## PD-064 — Perguntar à IA: a resposta sem dado não gasta
+
+Status: Accepted
+Date: 2026-09-26
+Leva a regra da PD-063 ao Perguntar à IA. Substitui, na PD-057, o crédito gasto no envio de cada pergunta.
+
+Decision:
+```
+gasta 1       a resposta com dado, cobrada quando ela chega (antes era no envio da pergunta)
+não gasta     a resposta que não acha o dado nas fontes ("Não encontrei esse dado") e a resposta interrompida antes
+              do dado
+sem saldo     a pergunta não sai, como antes: a resposta pode ter dado
+onde aparece  Quanto custa ("1 crédito por resposta com dado; sem o dado nas fontes, não gasta") e o histórico de
+              Créditos de IA, que registra só a resposta cobrada
+```
+
+Why:
+Resposta do usuário (2026-09-26, "A") à pergunta que a PD-063 deixou: o Perguntar à IA cobrava "Não encontrei esse dado" e o Marketing OS não. As duas conversas passam a ter a mesma regra.
+
+Impacts:
+PD-057 (nota) · PD-063 (linha do Perguntar à IA Superseded) · screen-contracts.md (05 · 12) · PRODUCT.md · CLAUDE.md · `components/shell/ask-panel.tsx` (cobrança no fim da resposta) · `components/shell/ask-conversation.tsx` · `features/settings/credits-section.tsx`
 
 ---
 

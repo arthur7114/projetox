@@ -114,6 +114,7 @@ export function ActionPreview({
   open,
   onOpenChange,
   onConfirm,
+  finalFocus,
 }: {
   adjust: Adjust
   /** Plataforma citada na frase de honestidade (Meta Ads · Google Ads · Shopify). */
@@ -121,10 +122,12 @@ export function ActionPreview({
   open: boolean
   onOpenChange: (v: boolean) => void
   onConfirm: (proposed: string) => void
+  /** Aberta pela alternativa da conversa, a prévia não tem gatilho na página: quem abre diz para onde o foco volta. */
+  finalFocus?: ComponentProps<typeof DialogContent>["finalFocus"]
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md" aria-modal="true">
+      <DialogContent className="max-w-md" aria-modal="true" finalFocus={finalFocus}>
         {open && (
           <PreviewBody
             key={String(open)}

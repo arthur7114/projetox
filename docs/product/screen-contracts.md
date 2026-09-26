@@ -519,6 +519,7 @@ Decision log
 Status: Aberto ▾     Histórico · hoje  Decisão registrada: mover R$ 4.200 …
 ```
 
+- 2026-09-26 — Foco na prévia do ajuste (P2 da crítica 25/40): aberta pela alternativa da conversa ("Ver o ajuste na prévia"), a prévia não tem gatilho na página, e Esc levava o foco ao body. Agora fechar devolve o foco a "Ajustar orçamento" (ou ao "Mais", quando o ajuste não é a primária), e registrar o leva ao "Desfazer" da nota, como na prévia da proposta do agente.
 ---
 
 ## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016
@@ -641,6 +642,7 @@ Decision log
 └─────────────────────────────────────────────────┘
 ```
 
+- 2026-09-26 — **Só a resposta com dado gasta (PD-064, resposta do usuário)**: o crédito sai quando a resposta chega, e só se ela traz dado (antes saía no envio). "Não encontrei esse dado" e a resposta interrompida antes do dado não gastam, e o histórico de Créditos de IA registra só a resposta cobrada. Sem saldo, a pergunta segue sem sair, porque a resposta pode ter dado.
 ---
 
 ## SCREEN 06 Marketing OS · PD-018 · PD-044 · PD-058
@@ -690,6 +692,17 @@ Decision log
 - 2026-09-24 — **"Ver todas" nas conversas recentes**: o hub mostra 4 e, com mais, "Ver todas (N)" abre a lista inteira ("Mostrar menos" recolhe). Abaixo de `xl` era o único caminho para as conversas antigas, porque a lista por agente só existe no painel lateral da conversa.
 - 2026-09-24 — **Polish (Impeccable)**: a partir de `lg` o cartão é um rádio do grupo "21 agentes": as setas escolhem, Enter abre a conversa do escolhido e o Tab sai direto para "Conversar com o agente" (eram 24 paradas de Tab e o cartão era anunciado como alternância); abaixo de `lg` o cartão é um link para a conversa. Categoria e custo em linhas próprias (o "·" sobrava no fim da linha em 12 dos 21 cartões). Um ícone por agente, como a exceção da PD-058 diz (quatro apresentações, os dois de relatório e as duas de imagem repetiam). "Conversar com o agente" sobe para logo abaixo do que o agente resolve (a 900px ficava fora da primeira dobra). Busca sem acento ("orcamento" acha). "Instruções e ferramentas" lista em prosa só o que o agente consulta (montar a apresentação não é fonte), e a linha de custo diz a regra da PD-061: "Pedir não gasta; depois da entrega, cada pergunta custa 1."
 
+- 2026-09-26 — **Lista e painel juntos (P2 da crítica 25/40)**: ao filtrar, o painel mostra o escolhido se o filtro o mantém, senão o primeiro visível, e só há um rádio marcado (antes o painel seguia com um agente que o filtro tinha tirado). Lista vazia, sem painel. O contêiner passa a `overflow-clip`: com `overflow-hidden` ele virava contexto de rolagem, e o painel não grudava no topo ao rolar. Nas apresentações e nas imagens, em que a categoria repetia o tipo ("Apresentações", "Imagens e design"), o cartão mostra o problema que o agente resolve ("Reunião de resultados sem material", "Designer pedindo briefing e recebendo um áudio"). Agente que não entrega nesta empresa por falta da fonte (Analista de e-commerce na Clínica Aurora) mostra "Precisa de loja conectada", com a tomada, no lugar do preço; o painel tira a linha de preço e fica com o selo.
+```
+┌────────┐ ┌────────┐ ┌──────────────┐ ┌──────────────┐
+│ ▣      │ │ ▣      │ │ ▣            │ │ ▣          ⏚ │
+│ Criador│ │ Analis-│ │ Criador de   │ │ Analista de  │
+│ de …   │ │ ta de  │ │ apresentação │ │ e-commerce   │
+│ Reunião│ │ mídia  │ │ Reunião de   │ │ Análise      │
+│ de …   │ │ Análise│ │ resultados…  │ │ Precisa de   │
+│ 12 cr. │ │ 8 cr.  │ │ 12 créditos  │ │ loja conect. │
+└────────┘ └────────┘ └──────────────┘ └──────────────┘
+```
 ---
 
 ## SCREEN 06.1 Conversa com o agente · PD-016 · PD-018 · PD-058 · ADR-001
@@ -766,6 +779,8 @@ proposta     pendente     [Levar para a prévia] [Recusar]      Aurora: [Abrir D
 ```
 - 2026-09-26 — **Só a resposta com dado gasta (PD-063, resposta do usuário)**: depois da entrega, agradecimento ("Obrigado!" recebe "De nada. Pergunte o que quiser sobre a entrega, ou peça outra versão."), pergunta que as fontes não respondem ("Não encontrei esse dado") e pedido de ajuste escrito não gastam; a resposta com dado, sobre a entrega ou das fontes, custa 1. Dica do campo: "Cada resposta com dado custa 1 crédito e não refaz a entrega."; "Como trabalha": "depois da entrega, cada resposta com dado custa 1". Sem saldo, a pergunta com dado recebe "Esta resposta custa 1 crédito e restam 0. Não respondi." e o que não gasta segue respondendo.
 
+- 2026-09-26 — **Preço só em gesto que roda (P2 da crítica 25/40)**: sem saldo para o preço, a sugestão fica desligada como o botão "Gerar plano" (antes o chip "· 8 créditos" seguia ativo e o agente respondia "Não executei nada"); o motivo está na nota de saldo logo abaixo. Agente sem a fonte de que depende (Analista de e-commerce na Clínica Aurora) abre pelo fato, "Clínica Aurora não tem loja conectada. Sem ela, este agente não entrega nem cobra." com "Abrir Integrações", sem sugestões; a linha de meta diz "Análise · precisa de loja conectada", a dica diz "Sem loja conectada, este agente não entrega nem cobra." e qualquer mensagem recebe o fato na hora, sem consulta e sem botão com preço.
+- 2026-09-26 — **Foco e anúncios (P2 da crítica 25/40)**: a sugestão, "Gerar plano" e "Gerar de novo" somem enquanto o agente responde, e o foco caía no body; agora ele vai para o campo (no toque, para a frase de status, sem abrir o teclado). O log da conversa não fala a cada pedaço do texto (`aria-live="off"`): uma frase de status só leitor de tela diz "O agente está respondendo." e, no fim, "Entrega pronta: Plano de mídia." ou "Resposta pronta."; "Consultando …" deixa de ser uma segunda região de status. A proposta vira um grupo rotulado pela ação ("Mover R$ 4.200 de Meta Ads para Google Ads"), no lugar do `role="alert"` do Alert, que anunciava 299 caracteres de forma assertiva.
 ---
 
 ## SCREEN 07 Goals · PRD · PD-020
@@ -1109,7 +1124,7 @@ Decision log
 │               Marketing OS · Norte · Agência Norte                  │
 │ 1 set         Franquia de setembro                            +300  │
 ├ Quanto custa ──────────────────────────────────────────────────────┤
-│ Perguntar à IA 1 por resposta · agentes 3 a 8 por execução          │
+│ Perguntar à IA 1 por resposta com dado · agentes 3 a 15 por entrega │
 │ Rotina: o custo de quem executa · Não gastam: relatórios, achados … │
 └─────────────────────────────────────────────────────────────────────┘
 ```
@@ -1137,6 +1152,7 @@ Decision log
 - 2026-09-24 — Revisão integrada: em Créditos de IA › Quanto custa, os 21 agentes ficam nos três tipos do catálogo (Copilotos · Apresentações · Imagens e design), lado a lado a partir de `lg`; numa coluna só a lista passava de 450px.
 - 2026-09-26 — Quanto custa diz a regra da conversa (PD-063): "Por entrega. Refazer ou ajustar é outra entrega, e depois dela cada resposta com dado custa 1. As perguntas do agente não gastam." (antes não citava a resposta depois da entrega).
 
+- 2026-09-26 — Quanto custa, Perguntar à IA (PD-064): "1 crédito por resposta com dado; sem o dado nas fontes, não gasta".
 ---
 
 ## SCREEN 13 Rotinas · PRD v2 · PD-027 · PD-044 (menu: Inteligência › Programação)

@@ -4,7 +4,7 @@ import type { ReactNode } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { TOOLS, consultas, readTools } from "@/features/agents/runtime/tools"
-import { planLocked, sourceMissing } from "@/features/agents/agent-access"
+import { planLocked, semFonte, sourceMissing } from "@/features/agents/agent-access"
 import { KIND_LABEL } from "@/mocks/agent-catalog"
 import type { Agent } from "@/mocks/agents"
 import { CUSTO_AGENTE, CUSTO_RESPOSTA, creditos } from "@/mocks/credits"
@@ -88,9 +88,12 @@ export function AgentAbout({ agent, headingLevel = 2, compact = false, heading, 
       </ol>
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span className="tabular-nums">
-          {creditos(CUSTO_AGENTE[agent.id])} por entrega. Pedir não gasta; depois da entrega, cada resposta com dado custa {CUSTO_RESPOSTA}.
-        </span>
+        {/* Sem a fonte, o agente não entrega nem cobra nesta empresa: o preço sairia contra o selo "Precisa de loja conectada". */}
+        {!semFonte(agent) && (
+          <span className="tabular-nums">
+            {creditos(CUSTO_AGENTE[agent.id])} por entrega. Pedir não gasta; depois da entrega, cada resposta com dado custa {CUSTO_RESPOSTA}.
+          </span>
+        )}
         {locked && (
           <Badge variant="outline" className="gap-1">
             <Lock aria-hidden className="size-3" />
