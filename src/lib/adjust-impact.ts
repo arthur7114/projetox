@@ -92,14 +92,23 @@ export function estimateImpact(model: AdjustModel, proposedDaily: number, kind: 
  * Aritmética, não projeção (PD-034): é o número que mostra se o ajuste resolve o estouro ou só o reduz.
  */
 function monthEndOf(model: AdjustModel, proposedDaily: number): string | undefined {
+  const c = monthClose(model, proposedDaily)
+  if (!c) return undefined
+  return c.gap > 0 ? `${c.frase}. Para caber: até ${brl(c.cabe)}/dia.` : `${c.frase}.`
+}
+
+/**
+ * O fechamento do mês em números, para quem precisa da frase sem a dica de ritmo: a prévia da proposta do agente
+ * (PD-062) mostra que mover verba entre plataformas não muda o total.
+ */
+export function monthClose(model: AdjustModel, daily: number) {
   const m = model.month
   if (!m) return undefined
-  const fim = m.spentToDate + proposedDaily * m.daysLeft
+  const fim = m.spentToDate + daily * m.daysLeft
   const gap = Math.round((100 * fim) / m.budget - 100)
   const cabe = Math.max(0, Math.floor((m.budget - m.spentToDate) / m.daysLeft))
-  return gap > 0
-    ? `Mês fecha em ${brl(fim)}, ${gap}% acima do orçamento de ${brl(m.budget)}. Para caber: até ${brl(cabe)}/dia.`
-    : `Mês fecha em ${brl(fim)}, dentro do orçamento de ${brl(m.budget)}.`
+  const frase = gap > 0 ? `Mês fecha em ${brl(fim)}, ${gap}% acima do orçamento de ${brl(m.budget)}` : `Mês fecha em ${brl(fim)}, dentro do orçamento de ${brl(m.budget)}`
+  return { fim, gap, cabe, frase }
 }
 
 /**
@@ -117,14 +126,17 @@ export type RedistributionModel = {
 
 /**
  * O investimento de cada plataforma depois de mover é conta; o efeito é projeção pelo retorno atual de cada uma,
- * dito com a condição ("se o ROAS de cada plataforma se mantiver"), por isso sem faixa.
+ * dito com a condição ("se o ROAS de cada plataforma se mantiver") e com faixa, como toda projeção (PD-034).
  */
 export function estimateRedistribution(m: RedistributionModel, valor: number) {
   const ganho = m.porReceita ? valor * (m.para.roas - m.de.roas) : valor / m.para.cpl - valor / m.de.cpl
+  const [baixo, alto] = [Math.abs(ganho) * (1 - BAND), Math.abs(ganho) * (1 + BAND)].map((v) => Math.round(v).toLocaleString("pt-BR"))
+  // Faixa com um "R$" só ("+R$ 5.645–6.115"); quando os dois extremos arredondam igual, vale um número.
+  const faixa = baixo === alto ? baixo : `${baixo}–${alto}`
   return {
     de: m.de.investimento - valor,
     para: m.para.investimento + valor,
-    outcome: m.porReceita ? `${sign(ganho)}${brl(ganho)} de receita no mês` : `${sign(ganho)}${Math.round(Math.abs(ganho)).toLocaleString("pt-BR")} ${vocab.resultados} no mês`,
+    outcome: m.porReceita ? `${sign(ganho)}R$ ${faixa} de receita no mês` : `${sign(ganho)}${faixa} ${vocab.resultados} no mês`,
     condicao: `se o ${m.porReceita ? "ROAS" : vocab.custo} de cada plataforma se mantiver`,
   }
 }

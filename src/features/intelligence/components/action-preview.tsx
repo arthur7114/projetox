@@ -3,7 +3,7 @@ import { useState, type ComponentProps } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { estimateImpact, estimateRedistribution, parseDaily, type RedistributionModel } from "@/lib/adjust-impact"
+import { estimateImpact, estimateRedistribution, monthClose, parseDaily, type AdjustModel, type RedistributionModel } from "@/lib/adjust-impact"
 import type { IntelligenceItem } from "@/mocks/intelligence"
 
 type Adjust = NonNullable<IntelligenceItem["actions"]["adjust"]>
@@ -144,11 +144,13 @@ export function ActionPreview({
 
 const brl = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`
 
-/** A proposta do agente com quem a fez ("Proposta do Analista de mídia paga") e a conversa de onde veio. */
-export type AgentProposal = RedistributionModel & { agente: string; conversa?: string; agentId?: string }
+/** A proposta do agente com quem a fez ("Proposta do Analista de mídia paga"), a conversa de onde veio e o id dela (PD-062). */
+export type AgentProposal = RedistributionModel & { agente: string; conversa?: string; agentId?: string; id?: string }
 
-function RedistributionBody({ proposta, onCancel, onConfirm }: { proposta: AgentProposal; onCancel: () => void; onConfirm: (valor: number) => void }) {
+function RedistributionBody({ proposta, fechamento, onCancel, onConfirm }: { proposta: AgentProposal; fechamento?: AdjustModel; onCancel: () => void; onConfirm: (valor: number) => void }) {
   const { de, para } = proposta
+  // Mover verba entre plataformas não muda o total: o fechamento do mês é o mesmo antes e depois (PD-062).
+  const fecha = fechamento ? monthClose(fechamento, fechamento.currentDaily) : undefined
   // Mesmo contrato da prévia do ajuste (PD-034): o valor sugerido vem preenchido e o efeito é recalculado a cada tecla.
   const [texto, setTexto] = useState(brl(proposta.valor))
   const [tentouRegistrar, setTentouRegistrar] = useState(false)
@@ -220,9 +222,18 @@ function RedistributionBody({ proposta, onCancel, onConfirm }: { proposta: Agent
             "—"
           )}
         </dd>
+        {fecha && (
+          <>
+            <dt className="self-start text-muted-foreground">Fechamento</dt>
+            <dd className="flex flex-col gap-0.5">
+              <span className="tabular-nums">{fecha.frase}.</span>
+              <span className="text-xs text-muted-foreground">{fecha.gap > 0 ? "Mover verba entre plataformas não muda o total: o achado segue aberto." : "Mover verba entre plataformas não muda o total."}</span>
+            </dd>
+          </>
+        )}
         {efeito && (
           <>
-            <dt className="text-muted-foreground">Efeito estimado</dt>
+            <dt className="self-start text-muted-foreground">Efeito estimado</dt>
             <dd className="flex flex-col gap-0.5">
               <span className="tabular-nums">{efeito.outcome}</span>
               <span className="text-xs text-muted-foreground">estimativa da IA, {efeito.condicao}</span>
@@ -258,12 +269,15 @@ function RedistributionBody({ proposta, onCancel, onConfirm }: { proposta: Agent
  */
 export function AgentProposalPreview({
   proposta,
+  fechamento,
   open,
   onOpenChange,
   onConfirm,
   finalFocus,
 }: {
   proposta: AgentProposal
+  /** Ritmo do mês do achado de orçamento (B1): a prévia mostra que o total não muda. */
+  fechamento?: AdjustModel
   open: boolean
   onOpenChange: (v: boolean) => void
   onConfirm: (valor: number) => void
@@ -277,6 +291,7 @@ export function AgentProposalPreview({
           <RedistributionBody
             key={String(open)}
             proposta={proposta}
+            fechamento={fechamento}
             onCancel={() => onOpenChange(false)}
             onConfirm={(v) => {
               onConfirm(v)

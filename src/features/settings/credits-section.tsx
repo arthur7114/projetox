@@ -225,7 +225,7 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
                   </section>
                 ))}
               </div>
-              <span className="text-xs text-muted-foreground">Por entrega. Refazer ou ajustar é outra entrega; as perguntas do agente não gastam.</span>
+              <span className="text-xs text-muted-foreground">Por entrega. Refazer ou ajustar é outra entrega, e depois dela cada resposta com dado custa {CUSTO_RESPOSTA}. As perguntas do agente não gastam.</span>
             </dd>
             <dt className="text-muted-foreground">Rotina</dt>
             <dd>O custo de quem executa, a cada execução. A cada hora, só quando avisa.</dd>

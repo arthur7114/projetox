@@ -5,8 +5,7 @@
 import type { UIMessageChunk } from "ai"
 
 import type { AskScreenContext } from "@/components/shell/ask-context"
-import type { RedistributionModel } from "@/lib/adjust-impact"
-import { runAgent, type Agent, type AgentId, type RunOutput } from "@/mocks/agents"
+import { runAgent, type Agent, type AgentId, type ProposedAction, type RunOutput } from "@/mocks/agents"
 import { answerFor, seedLive, type AskLive } from "@/mocks/ask"
 import { CUSTO_AGENTE, CUSTO_RESPOSTA, creditos } from "@/mocks/credits"
 import { activeCompany } from "@/mocks/companies"
@@ -16,7 +15,7 @@ import { products } from "@/mocks/commerce"
 import { campaigns } from "@/mocks/performance"
 import { TOOLS, consultas, emFrase, lista, readTools, type ToolCtx } from "@/features/agents/runtime/tools"
 import { dataStep, textSteps, uid, type Step as BaseStep } from "@/lib/scripted-stream"
-import type { AgentDataParts, AgentMessageMeta, AgentUIMessage, PinnedContext, SuggestionItem } from "@/features/agents/runtime/types"
+import type { AgentDataParts, AgentMessageMeta, AgentUIMessage, PinnedContext, ProposalInput, SuggestionItem } from "@/features/agents/runtime/types"
 
 type Chunk = UIMessageChunk<AgentMessageMeta, AgentDataParts>
 export type Step = BaseStep<Chunk>
@@ -53,6 +52,37 @@ function pickOption(text: string, options: string[] | undefined, fallback?: stri
 }
 
 const saudacao = (t: string) => /^(oi|ola|bom dia|boa tarde|boa noite|ajuda|o que voce faz)\b/.test(norm(t)) && t.length < 40
+/** Agradecimento ou confirmação ("Obrigado!", "ok, valeu"), sem pergunta junto: não gasta (PD-061). */
+const cortesia = (t: string) =>
+  !t.includes("?") &&
+  /^(muito )?(obrigad[oa]|valeu|ok|okay|beleza|perfeito|otimo|show|entendi|combinado|certo|legal|top|boa)( (obrigad[oa]|valeu|demais|mesmo|pela ajuda))*$/.test(
+    norm(t).replace(/[!.,;]/g, " ").replace(/\s+/g, " ").trim()
+  )
+
+/** "da Meta Ads", "do Google Ads". */
+const da = (plataforma: string) => `${/^Meta/.test(plataforma) ? "da" : "do"} ${plataforma}`
+
+/** A proposta do agente como entrada da ferramenta, com a alternativa que ele oferece se a pessoa recusar. */
+function proposalInput(action: ProposedAction, agent: Agent): ProposalInput {
+  const noAchado = action.to.startsWith("/intelligence/")
+  const pior = action.redistribuicao?.de.plataforma
+  return {
+    acao: action.title,
+    detalhe: action.detail,
+    impacto: action.impact,
+    destino: action.to,
+    rotulo: action.toLabel,
+    agente: agent.name,
+    ...(action.redistribuicao ? { modelo: action.redistribuicao } : {}),
+    ...(pior
+      ? {
+          alternativa: noAchado
+            ? { texto: `A alternativa sem mover verba entre plataformas é reduzir só o ritmo diário ${da(pior)}, que é o ajuste do achado de orçamento.`, destino: action.to, rotulo: "Ver o ajuste na prévia" }
+            : { texto: `A alternativa sem mover verba entre plataformas é reduzir só o ritmo diário ${da(pior)}.`, destino: "/performance", rotulo: "Abrir Desempenho" },
+        }
+      : {}),
+  }
+}
 
 export type RespondEnv = { agent: Agent; pinned: PinnedContext; period: string; balance: number; live?: AskLive }
 
@@ -106,40 +136,11 @@ function sobreAEntrega(q: string, out: RunOutput): string | null {
 
 export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   const { agent, pinned, period } = env
-  const last = messages[messages.length - 1]
   const steps: Step[] = [{ chunk: { type: "start", messageMetadata: { at: new Date().toISOString() } }, delay: 0 }]
   const end = (credits?: number, extra?: Partial<AgentMessageMeta>): Step[] => [{ chunk: { type: "finish", finishReason: "stop", messageMetadata: { ...(credits ? { credits } : {}), ...extra } }, delay: 0 }]
   const custo = CUSTO_AGENTE[agent.id]
-
-  // 1 · Resposta à ação proposta (aprovação humana): continua a mesma mensagem do agente e não gasta.
-  if (last?.role === "assistant") {
-    const part = last.parts.find((p) => p.type === "tool-propor-redistribuicao")
-    if (part && "state" in part && part.state === "approval-responded") {
-      const ok = !!part.approval?.approved
-      const input = ((part as { input?: unknown }).input ?? {}) as { destino?: string; modelo?: RedistributionModel }
-      const noAchado = !!input.destino?.startsWith("/intelligence/")
-      steps[0] = { chunk: { type: "start" }, delay: 0 }
-      if (ok) {
-        steps.push(
-          { chunk: { type: "tool-output-available", toolCallId: part.toolCallId, output: { status: "enviada para a prévia", aplicado: "nada; a decisão é registrada na prévia" } }, delay: 350 },
-          ...streamText(noAchado ? "Combinado. Levo você à prévia do achado para registrar a decisão. **Nada foi alterado nas plataformas.**" : "Combinado. Em Desempenho você ajusta o orçamento de cada plataforma. **Nada foi alterado nas plataformas.**"),
-          data("suggestions", { items: [perguntar("Resumir o plano em 3 linhas"), perguntar("Quando revisar o resultado?")] }),
-          ...end()
-        )
-      } else {
-        // Recusa não devolve a mesma proposta (PD-061): a alternativa é outra, e fica a um clique.
-        const pior = input.modelo?.de.plataforma ?? "plataforma de pior retorno"
-        steps.push(
-          { chunk: { type: "tool-output-denied", toolCallId: part.toolCallId }, delay: 200 },
-          ...streamText(`A alternativa sem mover verba entre plataformas é reduzir só o ritmo diário da ${pior}${noAchado ? ", que é o ajuste do achado de orçamento" : ""}.`),
-          data("notice", noAchado ? { tone: "info", text: "Ajuste de ritmo no achado de orçamento.", to: input.destino, toLabel: "Ver o ajuste na prévia" } : { tone: "info", text: "Orçamento por plataforma em Desempenho.", to: "/performance", toLabel: "Abrir Desempenho" }),
-          data("suggestions", { items: [perguntar("Quando revisar o resultado?")] }),
-          ...end()
-        )
-      }
-      return steps
-    }
-  }
+  // A resposta da pessoa à proposta (levar para a prévia, recusar) é da tela e fica gravada no cartão, em qualquer
+  // mensagem: o agente não é chamado de novo para isso (crítica 25/40 · P0).
 
   const users = messages.filter((m) => m.role === "user")
   const lastUser = users[users.length - 1]
@@ -180,40 +181,43 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     return steps
   }
 
-  // 4 · Mensagem depois da entrega (PD-061): responde sem refazer o documento e custa 1 crédito, como no Perguntar à
-  //     IA. Pedido de ajuste vira a ação "Gerar de novo com o ajuste", com o preço no botão.
+  // 4 · Mensagem depois da entrega (PD-061 · PD-063): responde sem refazer o documento. Só a resposta com dado custa 1 crédito;
+  //     agradecimento, pedido de ajuste e pergunta sem o dado nas fontes não gastam. O ajuste vira a ação "Gerar de
+  //     novo com o ajuste", com o preço no botão.
   if (delivered && !gerar) {
-    if (env.balance < CUSTO_RESPOSTA) {
-      steps.push(
-        // Uma frase só, como na entrega: a nota de saldo acima do campo leva a Comprar créditos.
-        ...streamText(`Esta pergunta custa **${creditos(CUSTO_RESPOSTA)}** e restam ${env.balance}. Não respondi.`),
-        ...end()
-      )
+    if (cortesia(text)) {
+      steps.push(...streamText("De nada. Pergunte o que quiser sobre a entrega, ou peça outra versão."), data("suggestions", { items: followUps(agent, userTexts) }), ...end())
       return steps
     }
     if (ehAjuste(text)) {
       steps.push(
         ...streamText(`Entendi o ajuste: ${text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, "")}. Para aplicar, gero a entrega de novo com ele.`),
         data("gerar", { rotulo: "Gerar de novo com o ajuste", credits: custo, ajuste: text }),
-        ...end(CUSTO_RESPOSTA, { pergunta: text })
+        ...end()
       )
       return steps
     }
     const sobre = sobreAEntrega(text, ultima.data.output)
-    if (sobre) steps.push(...streamText(sobre))
-    else {
-      const campanha = campaigns.find((c) => c.name === campaign)
-      const produto = products.find((p) => p.name === product)
-      // A pergunta de dado lê a área do agente, como o Perguntar à IA leria na tela dela: a loja no Analista de
-      // e-commerce, a mídia nos demais.
-      const ctx: AskScreenContext = {
-        scope: agent.area === "E-commerce" && activeCompany.hasStore ? "E-commerce" : "Desempenho",
-        details: [`Agente: ${agent.name}`, ...(campanha ? [`Campanha: ${campanha.name}`] : []), ...(produto ? [`Produto: ${produto.name}`] : [])],
-        entity: campanha ? { kind: "campaign", id: campanha.id } : produto ? { kind: "product", id: produto.id } : undefined,
-      }
-      steps.push(data("answer", answerFor(ctx, text, period, env.live ?? seedLive), 500))
+    const campanha = campaigns.find((c) => c.name === campaign)
+    const produto = products.find((p) => p.name === product)
+    // A pergunta de dado lê a área do agente, como o Perguntar à IA leria na tela dela: a loja no Analista de
+    // e-commerce, a mídia nos demais.
+    const ctx: AskScreenContext = {
+      scope: agent.area === "E-commerce" && activeCompany.hasStore ? "E-commerce" : "Desempenho",
+      details: [`Agente: ${agent.name}`, ...(campanha ? [`Campanha: ${campanha.name}`] : []), ...(produto ? [`Produto: ${produto.name}`] : [])],
+      entity: campanha ? { kind: "campaign", id: campanha.id } : produto ? { kind: "product", id: produto.id } : undefined,
     }
-    steps.push(data("suggestions", { items: followUps(agent, userTexts) }), ...end(CUSTO_RESPOSTA, { pergunta: text }))
+    const resposta = sobre ? null : answerFor(ctx, text, period, env.live ?? seedLive)
+    const cobra = !resposta?.semDado
+    if (cobra && env.balance < CUSTO_RESPOSTA) {
+      steps.push(
+        // Uma frase só, como na entrega: a nota de saldo acima do campo leva a Comprar créditos.
+        ...streamText(`Esta resposta custa **${creditos(CUSTO_RESPOSTA)}** e restam ${env.balance}. Não respondi.`),
+        ...end()
+      )
+      return steps
+    }
+    steps.push(...(sobre ? streamText(sobre) : [data("answer", resposta!, 500)]), data("suggestions", { items: followUps(agent, userTexts) }), ...(cobra ? end(CUSTO_RESPOSTA, { pergunta: text }) : end()))
     return steps
   }
 
@@ -306,8 +310,10 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     const id = uid("call")
     steps.push(
       ...streamText("Tenho uma proposta de ajuste:"),
-      { chunk: { type: "tool-input-available", toolCallId: id, toolName: "propor-redistribuicao", input: { acao: output.action.title, detalhe: output.action.detail, impacto: output.action.impact, destino: output.action.to, rotulo: output.action.toLabel, agente: agent.name, ...(output.action.redistribuicao ? { modelo: output.action.redistribuicao } : {}) }, title: TOOLS["propor-redistribuicao"].label }, delay: 300 },
+      { chunk: { type: "tool-input-available", toolCallId: id, toolName: "propor-redistribuicao", input: proposalInput(output.action, agent), title: TOOLS["propor-redistribuicao"].label }, delay: 300 },
       { chunk: { type: "tool-approval-request", approvalId: uid("aprov"), toolCallId: id }, delay: 100 },
+      // Perguntar antes de mover dinheiro é o caminho esperado: a proposta segue de pé enquanto a pessoa pergunta.
+      data("suggestions", { items: followUps(agent, userTexts) }),
       { chunk: { type: "finish-step" }, delay: 0 },
       ...end(custo)
     )

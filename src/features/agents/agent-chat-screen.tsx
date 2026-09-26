@@ -1,5 +1,4 @@
 import { useChat } from "@ai-sdk/react"
-import { lastAssistantMessageIsCompleteWithApprovalResponses } from "ai"
 import { ChevronRight, Copy, CopyPlus, Lock, MessageSquarePlus, RefreshCcw, Star, Unplug } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
@@ -29,8 +28,7 @@ import { Deliverable } from "@/features/agents/components/deliverable"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { TOOLS, consultas, emFrase } from "@/features/agents/runtime/tools"
 import { MockAgentTransport } from "@/features/agents/runtime/transport"
-import type { AgentUIMessage, PinnedContext, SuggestionItem } from "@/features/agents/runtime/types"
-import type { RedistributionModel } from "@/lib/adjust-impact"
+import type { AgentUIMessage, PinnedContext, ProposalInput, SuggestionItem } from "@/features/agents/runtime/types"
 import { reportLink } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
 import type { ToolId } from "@/mocks/agent-catalog"
@@ -52,6 +50,8 @@ const isConsulta = (p: Part): p is ToolPart => isTool(p) && p.type !== "tool-pro
 /** O nome atual da ferramenta; conversa salva com o rótulo antigo também lê o novo. */
 const nomeDe = (p: ToolPart) => TOOLS[p.type.replace(/^tool-/, "") as ToolId]?.label ?? (p as { title?: string }).title ?? p.type.replace(/^tool-/, "")
 const textOf = (m: AgentUIMessage) => m.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim()
+const PROPOSTA = "tool-propor-redistribuicao"
+const LINK = "font-medium text-primary underline-offset-2 hover:underline"
 
 function exportText(agent: Agent, o: RunOutput) {
   const md = [
@@ -98,7 +98,7 @@ function AgentChat() {
   useEffect(() => {
     gastarRef.current = gastar
   }, [gastar])
-  const { addRecord } = useTriage()
+  const { addRecord, proposalOf } = useTriage()
   const { header } = useAskContext()
 
   const [threadId] = useState(() => params.get("conversa") ?? `t-${Date.now().toString(36)}`)
@@ -128,14 +128,14 @@ function AgentChat() {
     transport.update({ balance: saldo.total, period: header.period, live })
   }, [transport, saldo.total, header.period, live])
   const debited = useRef(new Set((existing?.messages ?? []).filter((m) => m.metadata?.credits).map((m) => m.id)))
-  const levado = useRef(new Set<string>())
 
-  const { messages, sendMessage, status, stop, addToolApprovalResponse } = useChat<AgentUIMessage>({
+  // A resposta à proposta é da tela, e não da aprovação do AI SDK: aquela só vale na última mensagem, e a proposta
+  // parava de responder depois de qualquer pergunta (crítica 25/40 · P0).
+  const { messages, sendMessage, status, stop, setMessages } = useChat<AgentUIMessage>({
     id: threadId,
     messages: existing?.messages ?? [],
     transport,
-    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
-    onFinish: ({ message, messages: all }) => {
+    onFinish: ({ message }) => {
       const c = message.metadata?.credits
       if (agent && c && !debited.current.has(message.id)) {
         debited.current.add(message.id)
@@ -146,22 +146,13 @@ function AgentChat() {
         const pergunta = message.metadata?.pergunta
         gastarRef.current({ feature: "agentes", amount: c, title: entrega ? `${agent.name}${entidade ? ` · ${entidade}` : ""}` : `${agent.name} · “${pergunta ?? "pergunta"}”` })
       }
-      // "Levar para a prévia" leva: terminada a resposta à aprovação, a conversa é gravada e a prévia do achado abre
-      // com a proposta do agente (PD-058). Voltar da prévia reabre esta conversa (`?conversa=`).
-      const proposta = message.parts.find((p) => p.type === "tool-propor-redistribuicao")
-      if (agent && proposta && "state" in proposta && proposta.state === "output-available" && !levado.current.has(proposta.toolCallId)) {
-        levado.current.add(proposta.toolCallId)
-        const input = (proposta.input ?? {}) as { destino?: string; agente?: string; modelo?: RedistributionModel }
-        if (input.destino?.startsWith("/intelligence/")) {
-          persistRef.current(all)
-          navigate(input.destino, { state: { previa: input.modelo ? { ...input.modelo, agente: input.agente ?? agent.name, conversa: threadId, agentId: agent.id } : true } })
-        }
-      }
     },
   })
 
   const [saved, setSaved] = useState(!!existing?.saved)
-  const sigOf = (list: AgentUIMessage[], isSaved: boolean) => `${list.length}:${isSaved}:${list[list.length - 1]?.parts.length ?? 0}`
+  // A resposta a uma proposta muda uma mensagem antiga: a assinatura inclui o estado de cada proposta para regravar.
+  const sigOf = (list: AgentUIMessage[], isSaved: boolean) =>
+    `${list.length}:${isSaved}:${list[list.length - 1]?.parts.length ?? 0}:${list.flatMap((m) => m.parts.flatMap((p) => (p.type === PROPOSTA && "state" in p ? [p.state] : []))).join(",")}`
   // Abrir uma conversa salva não a regrava (senão ela pularia para o topo das recentes sem ninguém falar).
   const signature = useRef(existing ? sigOf(existing.messages, !!existing.saved) : "")
   const persist = (list: AgentUIMessage[]) => {
@@ -214,7 +205,7 @@ function AgentChat() {
     url.searchParams.set("conversa", threadId)
     window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
   }
-  // Escrever não gasta antes da entrega; depois dela, a pergunta custa 1 crédito e não refaz o documento (PD-061).
+  // Escrever não gasta antes da entrega; depois dela, só a resposta com dado custa 1 crédito e nada refaz o documento (PD-061).
   const send = (text: string) => {
     if (!text.trim() || busy || locked) return
     fixarConversa()
@@ -226,11 +217,38 @@ function AgentChat() {
     fixarConversa()
     sendMessage({ text, metadata: { gerar: true, via, ...(ajuste ? { ajuste } : {}) } })
   }
+  // A prévia do achado mostra a proposta do agente com os números dele (PD-058); o id é o da proposta, para ela ser
+  // registrada uma vez só (PD-062) e a conversa saber que foi.
+  const previaDe = (input: Partial<ProposalInput>, id: string) => (input.modelo ? { ...input.modelo, agente: input.agente ?? agent.name, conversa: threadId, agentId: agent.id, id } : true)
+  // "Levar para a prévia" (ou "Abrir Desempenho", sem achado) e "Recusar" valem em qualquer mensagem: a resposta fica
+  // gravada no cartão da proposta, e a conversa, salva antes de sair para a prévia.
+  const responderProposta = (msgId: string, toolCallId: string, aceita: boolean) => {
+    let input: Partial<ProposalInput> = {}
+    const atualizadas = messages.map((m) =>
+      m.id !== msgId
+        ? m
+        : {
+            ...m,
+            parts: m.parts.map((x): Part => {
+              if (x.type !== PROPOSTA || !("toolCallId" in x) || x.toolCallId !== toolCallId || x.state !== "approval-requested") return x
+              input = (x.input ?? {}) as Partial<ProposalInput>
+              const approval = { id: x.approval.id, approved: aceita }
+              return (aceita ? { ...x, state: "output-available", approval, output: { status: input.destino?.startsWith("/intelligence/") ? "levada para a prévia" : "aberta em Desempenho", aplicado: "nada" } } : { ...x, state: "output-denied", approval }) as Part
+            }),
+          }
+    )
+    setMessages(atualizadas)
+    persistRef.current(atualizadas)
+    if (aceita && input.destino) navigate(input.destino, { state: input.destino.startsWith("/intelligence/") ? { previa: previaDe(input, toolCallId) } : undefined })
+    // Recusada, a alternativa do agente aparece no cartão e recebe o foco (o botão clicado some).
+    else if (!aceita) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-proposta="${toolCallId}"] a`)?.focus())
+  }
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant")
   const fav = favorites.includes(agent.id)
   const others = threads.filter((t) => t.agentId === agent.id && t.id !== threadId).slice(0, 5)
   const hasDelivery = messages.some((m) => m.parts.some((p) => p.type === "data-deliverable"))
-  const ultimaEntregaId = [...messages].reverse().find((m) => m.role === "assistant" && m.parts.some((p) => p.type === "data-deliverable"))?.id
+  const ultimaEntrega = messages.findLastIndex((m) => m.role === "assistant" && m.parts.some((p) => p.type === "data-deliverable"))
+  const ultimaEntregaId = messages[ultimaEntrega]?.id
   // Sugestão com preço gera direto; sem a entidade que o agente pede, a sugestão só monta o pedido (PD-061).
   const entityInput = agent.inputs.find((i) => i.kind === "entity")
   const temEntidade = !entityInput || !!entityInput.optional || !!(entityInput.entity === "product" ? pinned.product : pinned.campaign)
@@ -338,7 +356,7 @@ function AgentChat() {
           ) : (
             <Conversation className="min-h-0">
               <ConversationContent className="@container mx-auto w-full max-w-3xl gap-6 px-4 py-6">
-                {messages.map((m) => {
+                {messages.map((m, mi) => {
                   // As consultas viram uma linha só, como no Perguntar à IA: "Consultou …", com o que cada uma trouxe ao abrir.
                   const consultadas = m.parts.filter(isConsulta)
                   const pendente = consultadas.find((p) => p.state !== "output-available" && p.state !== "output-error")
@@ -394,39 +412,57 @@ function AgentChat() {
                                 )}
                               </p>
                             )
-                          if (p.type === "tool-propor-redistribuicao") {
-                            const input = (p.input ?? {}) as { acao?: string; detalhe?: string; impacto?: string; destino?: string; rotulo?: string; agente?: string; modelo?: RedistributionModel }
-                            // A prévia do achado mostra a proposta do agente, com os números dele (PD-058); fora de um achado não há prévia.
+                          if (p.type === PROPOSTA && "toolCallId" in p) {
+                            const input = (p.input ?? {}) as Partial<ProposalInput>
+                            // Com achado, a prévia dele mostra a proposta com os números do agente (PD-058); sem achado (Clínica
+                            // Aurora), o destino é Desempenho, e o botão diz isso em vez de prometer uma prévia.
                             const noAchado = !!input.destino?.startsWith("/intelligence/")
-                            const previa = noAchado ? (input.modelo ? { ...input.modelo, agente: input.agente ?? agent.name, conversa: threadId, agentId: agent.id } : true) : undefined
+                            const registro = proposalOf(p.toolCallId)
+                            // Uma entrega mais nova substitui a proposta que ficou sem resposta.
+                            const substituida = p.state === "approval-requested" && mi < ultimaEntrega
                             return (
-                              <Confirmation key={key} approval={p.approval} state={p.state} className="rounded-xl border-primary/30 bg-primary/5">
+                              <Confirmation key={key} approval={p.approval} state={p.state} data-proposta={p.toolCallId} className="rounded-xl border-primary/30 bg-primary/5">
                                 <ConfirmationTitle className="flex flex-col gap-1">
                                   <span className="font-heading text-[15px] font-semibold text-foreground">{input.acao}</span>
                                   <span className="text-sm">{input.detalhe}</span>
                                   <span className="text-sm text-muted-foreground">{input.impacto}</span>
-                                  <span className="text-xs text-muted-foreground">Nada muda nas plataformas. Na prévia você ajusta o valor e registra a decisão.</span>
+                                  {p.state === "approval-requested" && (
+                                    <span className="text-xs text-muted-foreground">
+                                      {substituida ? "Substituída pela proposta da entrega mais nova." : noAchado ? "Nada muda nas plataformas. Na prévia você ajusta o valor e registra a decisão." : "Nada muda nas plataformas. Em Desempenho você ajusta o orçamento de cada uma."}
+                                    </span>
+                                  )}
                                 </ConfirmationTitle>
-                                <ConfirmationRequest>
-                                  <ConfirmationActions className="justify-start">
-                                    <ConfirmationAction onClick={() => addToolApprovalResponse({ id: p.approval!.id, approved: true })}>Levar para a prévia</ConfirmationAction>
-                                    <ConfirmationAction variant="outline" onClick={() => addToolApprovalResponse({ id: p.approval!.id, approved: false })}>
-                                      Recusar
-                                    </ConfirmationAction>
-                                  </ConfirmationActions>
-                                </ConfirmationRequest>
+                                {!substituida && (
+                                  <ConfirmationRequest>
+                                    <ConfirmationActions className="justify-start">
+                                      <ConfirmationAction onClick={() => responderProposta(m.id, p.toolCallId, true)}>{noAchado ? "Levar para a prévia" : (input.rotulo ?? "Abrir Desempenho")}</ConfirmationAction>
+                                      <ConfirmationAction variant="outline" onClick={() => responderProposta(m.id, p.toolCallId, false)}>
+                                        Recusar
+                                      </ConfirmationAction>
+                                    </ConfirmationActions>
+                                  </ConfirmationRequest>
+                                )}
                                 <ConfirmationAccepted>
+                                  {/* Registrada no achado, a prévia não abre de novo: o link leva ao histórico (PD-062). */}
                                   <span className="text-sm">
-                                    {noAchado ? "Levada para a prévia do achado. " : "Aprovada. "}
+                                    {registro ? "Decisão registrada no histórico do achado. " : noAchado ? "Levada para a prévia do achado. " : "Você abriu Desempenho para ajustar. Nada mudou nas plataformas. "}
                                     {input.destino && (
-                                      <Link to={input.destino} state={previa ? { previa } : undefined} className="font-medium text-primary underline-offset-2 hover:underline">
-                                        {noAchado ? "Abrir a prévia" : (input.rotulo ?? "Abrir")}
+                                      <Link to={input.destino} state={noAchado && !registro ? { previa: previaDe(input, p.toolCallId) } : undefined} className={LINK}>
+                                        {registro ? "Ver no achado" : noAchado ? "Abrir a prévia" : (input.rotulo ?? "Abrir Desempenho")}
                                       </Link>
                                     )}
                                   </span>
                                 </ConfirmationAccepted>
                                 <ConfirmationRejected>
                                   <span className="text-sm text-muted-foreground">Você recusou. Nada mudou.</span>
+                                  {input.alternativa && (
+                                    <span className="text-sm">
+                                      {input.alternativa.texto}{" "}
+                                      <Link to={input.alternativa.destino} state={input.alternativa.destino.startsWith("/intelligence/") ? { previa: true } : undefined} className={LINK}>
+                                        {input.alternativa.rotulo}
+                                      </Link>
+                                    </span>
+                                  )}
                                 </ConfirmationRejected>
                               </Confirmation>
                             )
@@ -519,7 +555,7 @@ function AgentChat() {
               <PromptInputFooter>
                 <PromptInputTools>
                   <span className="px-2 text-xs text-muted-foreground tabular-nums">
-                    {hasDelivery ? `Cada pergunta custa ${creditos(CUSTO_RESPOSTA)} e não refaz a entrega.` : `Pedir não gasta. A entrega custa ${creditos(custo)}.`} Saldo: {saldo.total}.
+                    {hasDelivery ? `Cada resposta com dado custa ${creditos(CUSTO_RESPOSTA)} e não refaz a entrega.` : `Pedir não gasta. A entrega custa ${creditos(custo)}.`} Saldo: {saldo.total}.
                   </span>
                 </PromptInputTools>
                 <PromptInputSubmit status={status} disabled={locked} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} />

@@ -36,6 +36,8 @@ export type Answer = {
   sources: string
   /** "Para aprofundar" (Q44 A): o playbook ou a formação do assunto da resposta, um só. */
   related?: { label: string; to: string }
+  /** A resposta não achou o dado nas fontes: no Marketing OS, depois da entrega, ela não gasta crédito (PD-063). */
+  semDado?: true
 }
 /** Avaliação de uma resposta ou de um resultado de agente (Q44 A). */
 export type Feedback = "util" | "nao-util"
@@ -880,6 +882,7 @@ const unknown = (sources: string, note?: string): Answer => ({
   },
   actions: [{ label: "Ver Integrações", to: "/integrations" }],
   sources,
+  semDado: true,
 })
 
 export function answerFor(ctx: AskScreenContext, question: string, period: string, live: AskLive = seedLive): Answer {

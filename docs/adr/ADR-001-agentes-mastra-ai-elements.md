@@ -44,6 +44,7 @@ Partes de dado próprias (`data-*`): no Marketing OS (`features/agents/runtime/t
   - `.claude/skills/ai-elements`: `npx skills add vercel/ai-elements`.
   - `skills-lock.json` registra a versão de cada uma.
   - Alternativa para a doc do Mastra: o servidor MCP `@mastra/mcp-docs-server`. A própria doc do Mastra recomenda a skill.
+- A resposta à proposta de ação é da tela (crítica de 2026-09-24, 25/40 · P0): o `addToolApprovalResponse` do AI SDK só altera a última mensagem, e "Levar para a prévia" e "Recusar" paravam de responder depois de qualquer pergunta. No protótipo a tela grava a resposta no próprio cartão (`setMessages`: `output-available` ao levar, `output-denied` ao recusar), em qualquer mensagem, e o modelo vê o resultado no histórico da volta seguinte; a proposta traz a alternativa para o caso de recusa (`ProposalInput.alternativa`). Com o backend a regra continua (a resposta é do cartão, em qualquer mensagem), e o mapeamento para a ferramenta do Mastra se confere na documentação da época.
 - Créditos (PD-057), plano e aprovação humana (PD-058) são regras de produto. No protótipo o saldo é o `CreditsProvider` e a entrega do agente chama `gastar`; no backend, o saldo vem do servidor e o débito acontece lá.
 
 ## Alternativas consideradas

@@ -89,7 +89,7 @@ export function AgentAbout({ agent, headingLevel = 2, compact = false, heading, 
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <span className="tabular-nums">
-          {creditos(CUSTO_AGENTE[agent.id])} por entrega. Pedir não gasta; depois da entrega, cada pergunta custa {CUSTO_RESPOSTA}.
+          {creditos(CUSTO_AGENTE[agent.id])} por entrega. Pedir não gasta; depois da entrega, cada resposta com dado custa {CUSTO_RESPOSTA}.
         </span>
         {locked && (
           <Badge variant="outline" className="gap-1">

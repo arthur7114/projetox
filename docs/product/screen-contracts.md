@@ -493,6 +493,31 @@ Decision log
 - 2026-09-24 — Revisão integrada: as duas linhas de dado da Aurora com três "·" passam a dois (PD-046): "Cliques +2% com CTR estável em 1,8% · formulários iniciados −3% · envios −27%" e "CTR −28% com CPM +3% · frequência 4,6 no conjunto Interesse ortodontia 25–45 · leads −23%". O " · " segue separando o que o Perguntar à IA lê como lista.
 - 2026-09-24 — **Faixa da proposta sem decisão**: fechar a prévia (Cancelar ou Esc) não perde a proposta. Enquanto o achado não é decidido, uma faixa sob o cabeçalho diz "Proposta do Analista de mídia paga sem decisão: mover R$ 4.200 de Meta Ads para Google Ads." com "Revisar a proposta" (reabre a prévia com os números do agente) e "Voltar à conversa" (a conversa de onde ela veio, `?conversa=`). Registrar a decisão tira a faixa.
 - 2026-09-24 — Polish: a prévia vinda da conversa abre sem gatilho na página, então o foco caía no body ao fechar. Agora Cancelar ou Esc devolvem o foco a "Revisar a proposta", e registrar o leva ao "Desfazer" da nota.
+- 2026-09-26 — **A proposta do agente não encerra o achado (PD-062, resposta do usuário · P1 da crítica 25/40)**: registrar dava o achado de estouro como decidido sem mudar o total (R$ 66.300 projetados para R$ 45.000), e "Abrir a prévia" pela conversa registrava de novo. A prévia ganha a linha **Fechamento**, igual antes e depois de mover ("Mês fecha em R$ 66.310, 47% acima do orçamento de R$ 45.000." e "Mover verba entre plataformas não muda o total: o achado segue aberto."), e o efeito estimado ganha faixa ("+R$ 5.331–5.775 de receita no mês", PD-034). Registrar põe a decisão no histórico ("Decisão registrada: mover R$ 4.200 no mês de Meta Ads para Google Ads, proposta do Analista de mídia paga. O total do mês não muda, e o achado segue aberto.") e o status fica **Aberto**; a nota diz "Decisão registrada no histórico. O achado segue aberto." com "Desfazer", que tira o registro, devolve a faixa e leva o foco a "Revisar a proposta". Uma vez por proposta, pelo id dela: a faixa "sem decisão" sai, e a prévia não reabre pela conversa ("Ver no achado") nem pelo histórico do navegador. O ajuste de ritmo do próprio achado segue registrando como decidido.
+```
+┌ Prévia: Mover orçamento entre plataformas    ✕ ┐
+│ Proposta do Analista de mídia paga. Registrar   │
+│ guarda a decisão no histórico do achado. Nada   │
+│ muda em Meta Ads e Google Ads.                  │
+│ Estado atual   Meta Ads R$ 24.000 e             │
+│                Google Ads R$ 18.000 no mês      │
+│ Mover          [R$ 4.200] de Meta Ads para      │
+│                Google Ads                       │
+│ Proposta       Meta Ads R$ 19.800 e             │
+│                Google Ads R$ 22.200             │
+│ Fechamento     Mês fecha em R$ 66.310, 47%      │
+│                acima do orçamento de R$ 45.000. │
+│                Mover verba entre plataformas    │
+│                não muda o total: o achado       │
+│                segue aberto.                    │
+│ Efeito est.    +R$ 5.331–5.775 de receita       │
+│                estimativa da IA, se o ROAS …    │
+│                  Cancelar  [Registrar decisão]  │
+└─────────────────────────────────────────────────┘
+      ↓ Registrar decisão
+✓ Decisão registrada no histórico. O achado segue aberto.   ↶ Desfazer
+Status: Aberto ▾     Histórico · hoje  Decisão registrada: mover R$ 4.200 …
+```
 
 ---
 
@@ -683,13 +708,14 @@ Marketing OS › Analista de mídia paga      ★                      Duplicar 
 │ │ DADO · INTERPRETAÇÃO · HIPÓTESE · seções/slides/peças │   │
 │ └───────────────────────────────────────────────────┘     │
 │ ┌ Mover R$ 4.200 de Meta Ads para Google Ads ┐            │
+│ │ Estimativa: +R$ 5.331–5.775 de receita…    │            │
 │ │ [Levar para a prévia] [Recusar]            │ 3 fontes ▾ │
 │ └────────────────────────────────────────────┘            │
 │ ⧉ 👍 👎  [↻ Gerar de novo · 8 créditos]                     │
 │ [Transformar em plano de 7 dias · 8 créditos] [O que é … · 1 crédito]
 │ (nota de saldo, quando baixo ou insuficiente · PD-057)    │
 │ [Pergunte sobre a entrega…                              ⏎]│
-│  Cada pergunta custa 1 crédito e não refaz a entrega. Saldo: 197.
+│  Cada resposta com dado custa 1 crédito e não refaz a entrega. Saldo: 197.
 └───────────────────────────────────────────────────────────┘
 ```
 
@@ -701,7 +727,7 @@ Primary actions: enviar mensagem · seguir sugestão · confirmar / recusar aç�
 Secondary actions: Salvar · Exportar texto · Relatório · Duplicar · Nova conversa · copiar · útil / não útil · refazer · parar.
 Output: entregável salvo ou exportado · ação levada à prévia · resultado no histórico do achado.
 Next: prévia do achado · Relatórios · entidade · Hub.
-States: vazio (o agente se apresenta + sugestões) · pergunta de esclarecimento (sem crédito) · pensando · consultando · entregue · aguardando confirmação · aprovado / recusado · bloqueado pelo plano (campo desabilitado) · sem fonte (não entrega, não cobra) · saldo insuficiente (não executa).
+States: vazio (o agente se apresenta + sugestões) · pergunta de esclarecimento (sem crédito) · pensando · consultando · entregue · proposta aguardando resposta · levada para a prévia / registrada no achado / recusada, com a alternativa · substituída por uma entrega mais nova · bloqueado pelo plano (campo desabilitado) · sem fonte (não entrega, não cobra) · saldo insuficiente (não executa).
 
 Decision log
 - 2026-09-19 — Implementada (média fidelidade, mockup): outputs roteirizados por capacidade em `src/mocks/agents.ts`; output sempre abre com o padrão de evidência antes das seções; hipótese nunca como causa. Rota `/agents/:agentId` (nível abaixo do Hub); query `campaign` / `product` pré-preenche a entidade.
@@ -729,6 +755,16 @@ Decision log
 - 2026-09-24 — **A conversa sobrevive à prévia (P1 da crítica de 24/09)**: a URL ganha `?conversa=` no primeiro envio, sem navegar (a tela não remonta no meio da resposta); a conversa é uma por navegação, então "Nova conversa" na mesma URL também recomeça. "Levar para a prévia" leva: terminada a resposta à aprovação, a conversa é gravada e a prévia do achado abre com a proposta; o cartão fica "Levada para a prévia do achado. Abrir a prévia". Voltar do navegador ou "Voltar à conversa" reabre a conversa com a entrega e a aprovação. Na Clínica Aurora, sem achado de orçamento, aprovar fica na conversa com "Em Desempenho você ajusta o orçamento de cada plataforma". Comprar créditos a partir do aviso volta para a conversa depois da compra.
 - 2026-09-23 — **Merge com PD-046..056**: a avaliação Útil / Não útil (PD-056) fica em cada entrega da conversa, guardada com ela; "Levar ao achado" vira **"Anexar ao achado"**; o link de contexto da empresa abre `/settings?secao=context`; textos sem travessão nem cadeias de "·" (PD-046); a categoria do agente vai na linha de meta, não acima do título; o saldo é o da conta (PD-057), sem um segundo contador no Marketing OS.
 - 2026-09-24 — Revisão integrada: as sugestões seguem o vocabulário da empresa (PD-048). Na Norte, "Por que o carrinho não vira pedido?" (Analista de funil), "Cadência para quem abandonou o carrinho" (Gestor de CRM) e "Plano da campanha de Black Friday"; na Clínica Aurora, formulário, lead e "Plano da campanha de fim de ano", sem data de desconto para a clínica. Sem saldo, a resposta do agente fica numa frase ("Esta entrega custa 5 créditos e restam 0. Não executei nada."): a nota acima do campo já diz que faltou e leva a Comprar créditos, e o aviso aparecia três vezes. Aberta direto pelo endereço, a conversa não gera mais aviso do roteador no console.
+- 2026-09-26 — **A proposta responde em qualquer mensagem (P0 da crítica 25/40)**: a aprovação do AI SDK só vale na última mensagem, então "Levar para a prévia" e "Recusar" paravam de responder depois de qualquer pergunta, ajuste ou "Gerar de novo". A resposta à proposta passa a ser da tela: fica gravada no próprio cartão (e na conversa salva), em qualquer mensagem, sem chamar o agente de novo. "Levar para a prévia" grava a conversa e abre a prévia na hora. A recusa mostra no cartão a alternativa que o agente mandou com a proposta ("A alternativa sem mover verba entre plataformas é reduzir só o ritmo diário da Meta Ads, que é o ajuste do achado de orçamento." com "Ver o ajuste na prévia"), e o foco vai para ela. Uma entrega mais nova substitui a proposta que ficou sem resposta ("Substituída pela proposta da entrega mais nova.", sem botões). A proposta chega com as sugestões de pergunta, porque perguntar antes de mover dinheiro é o caminho esperado. Registrada no achado (PD-062), o cartão diz "Decisão registrada no histórico do achado." com "Ver no achado", que não reabre a prévia. Clínica Aurora, sem achado de orçamento: o botão diz o destino real, "Abrir Desempenho" (era "Levar para a prévia", que terminava em "Aprovada. Abrir Desempenho"), a nota diz "Nada muda nas plataformas. Em Desempenho você ajusta o orçamento de cada uma." e, depois do clique, o cartão fica "Você abriu Desempenho para ajustar. Nada mudou nas plataformas.". A estimativa do cartão ganha a faixa da prévia.
+```
+proposta     pendente     [Levar para a prévia] [Recusar]      Aurora: [Abrir Desempenho] [Recusar]
+             substituída  Substituída pela proposta da entrega mais nova.            (sem botões)
+             levada       Levada para a prévia do achado. Abrir a prévia
+             registrada   Decisão registrada no histórico do achado. Ver no achado   (PD-062)
+             recusada     Você recusou. Nada mudou.
+                          A alternativa sem mover verba … Ver o ajuste na prévia     ← foco
+```
+- 2026-09-26 — **Só a resposta com dado gasta (PD-063, resposta do usuário)**: depois da entrega, agradecimento ("Obrigado!" recebe "De nada. Pergunte o que quiser sobre a entrega, ou peça outra versão."), pergunta que as fontes não respondem ("Não encontrei esse dado") e pedido de ajuste escrito não gastam; a resposta com dado, sobre a entrega ou das fontes, custa 1. Dica do campo: "Cada resposta com dado custa 1 crédito e não refaz a entrega."; "Como trabalha": "depois da entrega, cada resposta com dado custa 1". Sem saldo, a pergunta com dado recebe "Esta resposta custa 1 crédito e restam 0. Não respondi." e o que não gasta segue respondendo.
 
 ---
 
@@ -1099,6 +1135,7 @@ Decision log
 └─────────────────────────────────────────────────────────────┘
 ```
 - 2026-09-24 — Revisão integrada: em Créditos de IA › Quanto custa, os 21 agentes ficam nos três tipos do catálogo (Copilotos · Apresentações · Imagens e design), lado a lado a partir de `lg`; numa coluna só a lista passava de 450px.
+- 2026-09-26 — Quanto custa diz a regra da conversa (PD-063): "Por entrega. Refazer ou ajustar é outra entrega, e depois dela cada resposta com dado custa 1. As perguntas do agente não gastam." (antes não citava a resposta depois da entrega).
 
 ---
 

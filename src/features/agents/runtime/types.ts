@@ -1,12 +1,30 @@
 import type { UIMessage } from "ai"
 
+import type { RedistributionModel } from "@/lib/adjust-impact"
 import type { AgentId, RunOutput } from "@/mocks/agents"
 import type { Answer } from "@/mocks/ask"
 
 /**
+ * Entrada da ferramenta `propor-redistribuicao` (PD-058): a proposta que o cartão mostra e que a tela leva à prévia.
+ * A resposta da pessoa é gravada no próprio cartão, em qualquer mensagem da conversa, e não só na última.
+ */
+export type ProposalInput = {
+  acao: string
+  detalhe: string
+  impacto: string
+  /** Onde a proposta é revisada: a prévia do achado de orçamento ou, sem ele, Desempenho. */
+  destino: string
+  rotulo: string
+  agente: string
+  modelo?: RedistributionModel
+  /** O que o agente oferece se a pessoa recusar: a recusa não devolve a mesma proposta (PD-061). */
+  alternativa?: { texto: string; destino: string; rotulo: string }
+}
+
+/**
  * Sugestão na conversa (PD-061): o que ela faz decide o preço que mostra.
  * - `pedir`: monta o pedido ou responde a uma pergunta do agente; não gasta.
- * - `perguntar`: pergunta sobre a entrega; custa 1 crédito e não refaz o documento.
+ * - `perguntar`: pergunta sobre a entrega; a resposta com dado custa 1 crédito e não refaz o documento (PD-063).
  * - `gerar`: gera (ou gera de novo, com `ajuste`); custa o do agente e mostra o preço no próprio chip.
  */
 export type SuggestionItem = { text: string; acao: "pedir" | "perguntar" | "gerar"; ajuste?: string }
@@ -27,7 +45,7 @@ export type AgentDataParts = {
 
 export type AgentMessageMeta = {
   at?: string
-  /** Créditos consumidos por esta resposta: o do agente na entrega, 1 na pergunta sobre ela (PD-061). */
+  /** Créditos consumidos por esta resposta: o do agente na entrega, 1 na resposta com dado depois dela (PD-063). */
   credits?: number
   /** Mensagem da pessoa que pede a geração por um gesto com preço (botão ou sugestão `gerar`). */
   gerar?: boolean
