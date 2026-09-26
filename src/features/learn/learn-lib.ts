@@ -1,6 +1,6 @@
 import { useLearn } from "@/app/use-learn"
 import { lessonsOf, type Course, type Lesson } from "@/mocks/learn"
-import type { Asset } from "@/mocks/misc"
+import { materialUrl, type Material } from "@/mocks/materials"
 
 export type CourseStatus = "nao-iniciada" | "em-andamento" | "concluida"
 export const STATUS_LABEL: Record<CourseStatus, string> = { "nao-iniciada": "não iniciada", "em-andamento": "em andamento", concluida: "concluída" }
@@ -41,9 +41,10 @@ export const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "")
 
-/** Material (de uma etapa de playbook ou de uma formação) em arquivo de texto, com título, categoria e formato de origem. */
-export function downloadMaterial(a: Asset) {
-  downloadText(`${slug(a.title)}.md`, [`# ${a.title}`, "", `Categoria: ${a.category}`, `Formato de origem: ${a.format}`])
+/** Baixa o documento de verdade da galeria de Processos (PD-068): DOCX, XLSX ou PDF em `public/materiais/`. */
+export function downloadMaterial(m: Pick<Material, "file">) {
+  const el = document.createElement("a")
+  el.href = materialUrl(m)
+  el.download = m.file
+  el.click()
 }
-/** Nome anterior (Formação e Aula ainda chamam assim): o arquivo era o playbook antes de ele virar processo (Q37 A). */
-export const downloadPlaybook = downloadMaterial

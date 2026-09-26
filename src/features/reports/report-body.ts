@@ -7,6 +7,7 @@ import { SEVERITY_LABEL, type IntelligenceItem, type ItemStatus } from "@/mocks/
 import { activeCompany, vocab } from "@/mocks/companies"
 import { PERIOD_ELAPSED, goals as seedGoals, siteSessions, type Goal, type Report } from "@/mocks/misc"
 import { aggregate, campaignDeltas, campaigns, dailySeries, deltasFromSeries, findCampaign, type Campaign } from "@/mocks/performance"
+import { trend } from "@/mocks/seed"
 
 export type Kpi = { label: string; value: string; note: string }
 
@@ -249,6 +250,23 @@ export function buildReport(report: Report, live?: ReportLive): Block[] {
   const doDominio = (i: IntelligenceItem) => (dom.midia && i.domain === "Mídia") || (dom.loja && i.domain === "E-commerce") || i.domain === "Dados"
   const f = fila(live ? { ...live, items: live.items.filter(doDominio) } : undefined)
   const custoMeta = m.alvo("cpl", 45)
+
+  // Resumo do dia (PD-062): o relatório curto do WhatsApp, "investimento do dia + resultado". O dia é o último com
+  // dado (19 set), tirado da série acumulada do Início: a diferença entre os dois últimos pontos.
+  if (has("Resumo do dia")) {
+    const [antes, ultimo] = trend.points.slice(-2)
+    const gasto = ultimo.spend - antes.spend
+    const resultado = ultimo.leads - antes.leads
+    blocks.push({
+      title: `Resumo do dia (${ultimo.day})`,
+      kind: "kpis",
+      kpis: [
+        { label: "Investimento", value: brl(gasto), note: `no mês, ${brl(ultimo.spend)}` },
+        { label: RESULTADO, value: resultado.toLocaleString("pt-BR"), note: `no mês, ${ultimo.leads.toLocaleString("pt-BR")}` },
+        { label: CUSTO, value: resultado ? brl(gasto / resultado) : "—", note: `meta ${brl(custoMeta)}` },
+      ],
+    })
+  }
 
   if (has("Resumo executivo")) {
     const dado = semReceita

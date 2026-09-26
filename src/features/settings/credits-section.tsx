@@ -24,7 +24,7 @@ const valor = (n: number) => (n > 0 ? `+${int.format(n)}` : `−${int.format(-n)
 const nomeEmpresa = (id?: CompanyId) => COMPANIES.find((c) => c.id === id)?.name
 const nomeFuncionalidade = (id?: string) => FUNCIONALIDADES.find((f) => f.id === id)?.nome
 /** Quem gastou, na lista "Por pessoa": a rotina no horário marcado não tem pessoa. */
-const quem = (by: string) => (by === AGENDA ? "Rotinas agendadas" : by)
+const quem = (by: string) => (by === AGENDA ? "Resumos agendados" : by)
 
 // Trilho com limite visível (WCAG 1.4.11), como a barra dos playbooks: o trilho do Rhea some sobre o papel.
 const BAR = "gap-0 [&_[data-slot=progress-track]]:h-2 [&_[data-slot=progress-track]]:border [&_[data-slot=progress-track]]:border-brand-slate/50 [&_[data-slot=progress-track]]:bg-background"
@@ -221,8 +221,8 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
               </div>
               <span className="text-xs text-muted-foreground">Por entrega. Refazer ou ajustar é outra entrega; as perguntas do agente não gastam.</span>
             </dd>
-            <dt className="text-muted-foreground">Rotina</dt>
-            <dd>O custo de quem executa, a cada execução. A cada hora, só quando avisa.</dd>
+            <dt className="text-muted-foreground">Resumo da IA</dt>
+            <dd>O custo de quem escreve, a cada execução. A cada hora, só quando avisa.</dd>
             <dt className="text-muted-foreground">Não gastam</dt>
             <dd>Relatórios, achados, metas e dashboards</dd>
             <dt className="text-muted-foreground">Crédito comprado</dt>

@@ -1,4 +1,4 @@
-import { BarChart3, CalendarClock, FilePlus2, Plus, Radar, Sparkles } from "lucide-react"
+import { BarChart3, CalendarClock, FilePlus2, LayoutDashboard, Plus, Radar, ShoppingBag, Sparkles } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
 
@@ -19,10 +19,11 @@ const isEditable = (t: EventTarget | null) => {
  * `g` + letra navega (g d = Dashboards). Nada dispara dentro de campo, diálogo ou menu.
  */
 
-// Destinos fora do menu (PD-044) continuam na paleta: Desempenho é um dos Dashboards; Achados, o "ver
+// Destinos fora do menu (PD-061) continuam na paleta: Desempenho e E-commerce são Dashboards; Achados, o "ver
 // todos" do Início. Área "em breve" fica fora: a paleta é para ir aonde há o que fazer.
 const EXTRAS = [
   { title: "Desempenho", to: "/performance", icon: BarChart3, group: "Dashboards" },
+  { title: "E-commerce", to: "/commerce", icon: ShoppingBag, group: "Dashboards" },
   { title: "Achados", to: "/intelligence", icon: Radar, group: "Início" },
 ]
 export function CommandMenu() {
@@ -95,9 +96,13 @@ export function CommandMenu() {
               <FilePlus2 />
               Novo relatório
             </CommandItem>
-            <CommandItem onSelect={go(() => navigate("/routines?nova=1"))}>
+            <CommandItem onSelect={go(() => navigate("/reports?nova=1"))}>
               <CalendarClock />
-              Nova rotina
+              Novo resumo da IA
+            </CommandItem>
+            <CommandItem onSelect={go(() => navigate("/dashboards/novo"))}>
+              <LayoutDashboard />
+              Criar dashboard
             </CommandItem>
           </CommandGroup>
           <CommandSeparator />

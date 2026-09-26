@@ -21,7 +21,7 @@ export function RoutinesProvider({ children }: { children: ReactNode }) {
   const addRoutine = useCallback(
     (r: Omit<Routine, "id">) => {
       setRoutines((rs) => [{ ...r, id: `rt${Date.now()}` }, ...rs])
-      note(`Rotina "${r.name}" criada. Primeira execução ${r.nextRun}.`)
+      note(`Resumo da IA "${r.name}" criado. Primeira execução ${r.nextRun}.`)
     },
     [note, setRoutines]
   )
@@ -29,7 +29,7 @@ export function RoutinesProvider({ children }: { children: ReactNode }) {
   const updateRoutine = useCallback(
     (id: string, patch: Partial<Omit<Routine, "id">>) => {
       setRoutines((rs) => rs.map((x) => (x.id === id ? { ...x, ...patch } : x)))
-      note(`Rotina "${patch.name ?? routines.find((x) => x.id === id)?.name ?? ""}" salva.`)
+      note(`Resumo da IA "${patch.name ?? routines.find((x) => x.id === id)?.name ?? ""}" salvo.`)
     },
     [note, routines, setRoutines]
   )
@@ -40,7 +40,7 @@ export function RoutinesProvider({ children }: { children: ReactNode }) {
       const removed = routines[index]
       if (!removed) return
       setRoutines((rs) => rs.filter((x) => x.id !== id))
-      note(`Rotina "${removed.name}" excluída.`, () => setRoutines((rs) => [...rs.slice(0, index), removed, ...rs.slice(index)]))
+      note(`Resumo da IA "${removed.name}" excluído.`, () => setRoutines((rs) => [...rs.slice(0, index), removed, ...rs.slice(index)]))
     },
     [note, routines, setRoutines]
   )

@@ -175,13 +175,13 @@ function itemActions(i: IntelligenceItem): AnswerAction[] {
 // ---------------------------------------------------------------- para aprofundar (Q44 A)
 
 type Leitura = NonNullable<Answer["related"]>
-/** Playbooks do catálogo (Processos › Playbooks · Q37 A): ids fixos, os mesmos que as outras telas linkam. */
+/** Playbooks da galeria de Processos (PD-068): documentos para baixar, com os ids dos antigos playbooks. */
 const PLAYBOOK = {
-  estruturacao: { label: "Estruturação de mídia paga", to: "/playbooks/estruturacao-midia" },
-  funil: { label: "Revisão do funil", to: "/playbooks/revisao-funil" },
-  performance: { label: "Análise de performance", to: "/playbooks/analise-performance" },
-  experimentos: { label: "Construção de experimentos", to: "/playbooks/experimentos" },
-  reuniao: { label: "Reunião de resultados", to: "/playbooks/reuniao-resultados" },
+  estruturacao: { label: "Estruturação de mídia paga", to: "/processes?item=estruturacao-midia" },
+  funil: { label: "Revisão do funil", to: "/processes?item=revisao-funil" },
+  performance: { label: "Análise de performance", to: "/processes?item=analise-performance" },
+  experimentos: { label: "Construção de experimentos", to: "/processes?item=experimentos" },
+  reuniao: { label: "Reunião de resultados", to: "/processes?item=reuniao-resultados" },
 } satisfies Record<string, Leitura>
 /** Formação do catálogo (`src/mocks/learn.ts`) com o título de lá; id que não existe não vira link. */
 function formacao(id: string): Leitura | undefined {

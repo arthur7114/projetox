@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 import type { Answer, Feedback } from "@/mocks/ask"
 
 // Blocos de domínio da resposta da IA (PD-016), fora do chat: usados pela conversa do Perguntar à IA
-// (`ask-conversation.tsx`, sobre AI Elements) e pela leitura entregue por uma rotina (Programação).
+// (`ask-conversation.tsx`, sobre AI Elements) e pelo resultado entregue por um resumo da IA (Relatórios · PD-062).
 
 /** Chips visíveis antes de "+N": empresa, tela, período e o primeiro detalhe. */
 const CHIPS_VISIVEIS = 4

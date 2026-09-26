@@ -228,7 +228,7 @@ export function SettingsScreen() {
             ))}
           </ul>
           {/* PD-037: "no aplicativo" tem lugar — o sino do header; ligar e desligar aqui muda o que chega lá. */}
-          <p className="mt-3 text-xs text-muted-foreground">“No aplicativo” chega ao sino, no topo da tela. Cada rotina tem a própria entrega.</p>
+          <p className="mt-3 text-xs text-muted-foreground">“No aplicativo” chega ao sino, no topo da tela. Cada relatório e cada resumo da IA têm a própria entrega.</p>
           </CardContent>
           </Card>
         </TabsContent>

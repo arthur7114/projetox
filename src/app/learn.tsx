@@ -81,15 +81,12 @@ export function LearnProvider({ children }: { children: ReactNode }) {
   )
 
   const downloadedOf = useCallback((id: string) => downloaded[id] ?? false, [downloaded])
-  const downloadsOf = useCallback(
-    (id: string) => (assets.find((a) => a.id === id)?.downloads ?? 0) + (downloaded[id] ? 1 : 0),
-    [downloaded]
-  )
-  // O arquivo é o material de uma etapa ou de uma formação; o playbook virou processo (Q37 A · PD-050).
+  const downloadsOf = useCallback((id: string) => (downloaded[id] ? 1 : 0), [downloaded])
+  // O arquivo é um documento da galeria de Processos (PD-068), baixado de lá, da Formação ou da Aula.
   const markDownloaded = useCallback(
     (id: string) => {
       setDownloaded((m) => ({ ...m, [id]: true }))
-      setLastChange(`Material baixado: ${assets.find((a) => a.id === id)?.title ?? id}`)
+      setLastChange(`Documento baixado: ${assets.find((a) => a.id === id)?.title ?? id}`)
     },
     [setDownloaded]
   )

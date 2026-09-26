@@ -14,7 +14,7 @@ import { HOJE, PLANO } from "@/mocks/team"
 
 export type Funcionalidade = "perguntar" | "agentes" | "rotinas"
 export const FUNCIONALIDADES: { id: Funcionalidade; nome: string }[] = [
-  { id: "rotinas", nome: "Rotinas" },
+  { id: "rotinas", nome: "Resumos da IA" },
   { id: "agentes", nome: "Marketing OS" },
   { id: "perguntar", nome: "Perguntar à IA" },
 ]

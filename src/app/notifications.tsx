@@ -80,12 +80,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       out.push({
         id: `rotina:${r.id}`,
         kind: "rotina",
-        label: "Resultado de rotina",
-        title: routines.find((x) => x.id === r.routineId)?.name ?? r.routineName ?? "Rotina excluída",
+        label: "Resultado do resumo da IA",
+        title: routines.find((x) => x.id === r.routineId)?.name ?? r.routineName ?? "Resumo excluído",
         detail: r.note,
         when: whenLabel(r.when),
         sort: sortKey(r.when, r.id),
-        to: `/routines?leitura=${r.id}`,
+        to: `/reports?resumo=${r.id}`,
       })
     }
     // Relatórios prontos: execuções entregues no aplicativo.
@@ -136,7 +136,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         kind: "creditos",
         label: "Créditos de IA",
         title: esgotado ? "Créditos de IA esgotados" : "Saldo baixo de créditos de IA",
-        detail: esgotado ? `Perguntas, agentes e rotinas param até ${RENOVA_EM} ou até uma compra.` : `Restam ${saldo.total} de ${FRANQUIA} créditos. A franquia renova em ${RENOVA_EM}.`,
+        detail: esgotado ? `Perguntas, agentes e resumos da IA param até ${RENOVA_EM} ou até uma compra.` : `Restam ${saldo.total} de ${FRANQUIA} créditos. A franquia renova em ${RENOVA_EM}.`,
         when: whenLabel(l.when),
         // O id do lançamento da sessão leva o relógio em base 36 (`credits.tsx`): mesma escala da falha de integração.
         sort: 2e8 + ((parseInt(l.id.split("-")[1] ?? "", 36) || 0) % 1e7),

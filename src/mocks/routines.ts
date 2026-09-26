@@ -7,7 +7,7 @@ import { activeCompanyId, type CompanyId } from "@/mocks/companies"
 import { answerFor, seedLive, type Answer, type AskLive } from "@/mocks/ask"
 import { period } from "@/mocks/seed"
 
-export type RoutineDelivery = "E-mail" | "Notificação no aplicativo" | "Só no histórico"
+export type RoutineDelivery = "E-mail" | "WhatsApp" | "Notificação no aplicativo" | "Só no histórico"
 export type RoutineStatus = "Ativa" | "Pausada"
 
 export type Routine = {
@@ -25,7 +25,7 @@ export type Routine = {
 }
 
 export const ROUTINE_SCHEDULES = ["Diária · 07:30", "Toda segunda · 08:00", "Toda sexta · 18:00", "Dia 1 · 09:00", "A cada hora"]
-export const ROUTINE_DELIVERIES: RoutineDelivery[] = ["Notificação no aplicativo", "E-mail", "Só no histórico"]
+export const ROUTINE_DELIVERIES: RoutineDelivery[] = ["Notificação no aplicativo", "E-mail", "WhatsApp", "Só no histórico"]
 
 const ROUTINES: Record<CompanyId, Routine[]> = {
   norte: [

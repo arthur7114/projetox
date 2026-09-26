@@ -3,7 +3,7 @@ import { createContext } from "react"
 // Progresso de formação, posição do player, anotações e materiais baixados (contratos 09 · 09.1 ·
 // 09.2). O progresso é por aula, não mais um contador: com o player, a aula concluída é a que foi
 // assistida até o fim ou marcada, e o catálogo, a formação e a aula leem o mesmo registro. O progresso
-// dos playbooks é outro, da empresa (`playbooks.tsx` · Q37 A); o material baixado segue da pessoa.
+// o documento baixado da galeria de Processos (PD-068) também é da pessoa.
 // Fase de mockup: persistido neste navegador (PD-036 · `lib/persist.ts`), sem backend.
 
 export type LearnValue = {
