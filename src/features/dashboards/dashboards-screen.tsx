@@ -24,7 +24,7 @@ type Dashboard = {
   numbers: { value: string; label: string }[]
 }
 
-const SOURCE_NAME: Record<SourceId, string> = { meta: "Meta Ads", google: "Google Ads", ga4: "GA4", shopify: "Shopify", nuvemshop: "Nuvemshop" }
+const SOURCE_NAME: Record<SourceId, string> = { meta: "Meta Ads", google: "Google Ads", ga4: "GA4", shopify: "Shopify", nuvemshop: "Nuvemshop", rdcrm: "RD Station CRM", hubspot: "HubSpot", pipedrive: "Pipedrive" }
 const listaDeFontes = (ids: SourceId[]) => ids.map((s) => SOURCE_NAME[s]).join(" e ")
 
 // Dashboards predefinidos (PRD › Inteligência 2.1 e § 16 · PD-044). Não são telas novas: cada um abre um dos

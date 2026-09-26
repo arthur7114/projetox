@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { companySources } from "@/features/integrations/company-sources"
 import { CreditsSection } from "@/features/settings/credits-section"
 import { DL } from "@/features/settings/layout"
+import { MqlSection } from "@/features/settings/mql-section"
 import { PlanSection } from "@/features/settings/plan-section"
 import { SampleDataCard } from "@/features/settings/sample-data-card"
 import { TeamSection } from "@/features/settings/team-section"
@@ -199,6 +200,11 @@ export function SettingsScreen() {
             <dd>{lista.format(companyContext.channels)}</dd>
             <dt className="text-muted-foreground">Ofertas</dt>
             <dd>{companyContext.offers}</dd>
+            {/* Critério de lead qualificado (PD-065): sem ele, o MQL não aparece no Início. */}
+            <dt className="text-muted-foreground">Lead qualificado (MQL)</dt>
+            <dd>
+              <MqlSection avisar={avisar} />
+            </dd>
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">Usado pelo Perguntar à IA, pelos achados e pelo Marketing OS.</p>
           </CardContent>

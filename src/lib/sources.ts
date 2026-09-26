@@ -6,7 +6,12 @@ import type { Connection } from "@/mocks/misc"
  * "Autorização expirada") faz o cartão, a faixa ou a linha que dependem dela virar chamada para
  * conectar, em vez de seguir mostrando o último número como se fosse de hoje.
  */
-export type SourceId = "meta" | "google" | "ga4" | "shopify" | "nuvemshop"
+export type SourceId = "meta" | "google" | "ga4" | "shopify" | "nuvemshop" | "rdcrm" | "hubspot" | "pipedrive"
+
+/** Conectores de CRM (PD-065): um por empresa; o que depende de CRM lê o que estiver conectado. */
+export const CRM_SOURCES: SourceId[] = ["rdcrm", "hubspot", "pipedrive"]
+/** O CRM da empresa: o conectado (ativo, sincronizando ou em falha) ou, sem nenhum, `undefined`. */
+export const crmOf = (connections: Connection[]) => connections.find((c) => c.domain === "CRM" && c.status !== "Desconectada")
 
 const MEDIA: SourceId[] = ["meta", "google"]
 const STORE: SourceId[] = ["shopify"]
@@ -26,6 +31,19 @@ export const KPI_SOURCES: Record<string, SourceId[]> = {
   leads: MEDIA,
   ctr: MEDIA,
   cpm: MEDIA,
+  // Visão Marketing (PD-063): GA4 para o site; seguidores do Instagram pela conexão da Meta (Q66 A).
+  pageviews: ["ga4"],
+  sessionTime: ["ga4"],
+  followers: ["meta"],
+  impressions: MEDIA,
+  frequency: ["meta"],
+  // MQL lido do formulário do site (GA4) e o funil do CRM de exemplo (PD-065).
+  mql: ["ga4"],
+  reunioes: ["rdcrm"],
+  vendas: ["rdcrm"],
+  custoReuniao: ["rdcrm", ...MEDIA],
+  custoVenda: ["rdcrm", ...MEDIA],
+  taxaLeadVenda: ["rdcrm"],
 }
 
 /** Rótulo de fonte de um achado ("Meta Ads" · "Google Ads" · "E-commerce") → ids (PD-030). */

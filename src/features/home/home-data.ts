@@ -1,70 +1,79 @@
-import { BarChart3, ShoppingBag, ShoppingCart, Users, type LucideIcon } from "lucide-react"
+import { BarChart3, Handshake, ShoppingBag, Users, type LucideIcon } from "lucide-react"
 
 import { activeCompany, vocab } from "@/mocks/companies"
-import type { AttentionItem, Kpi, Opportunity, TrendPoint } from "@/mocks/seed"
-import type { ChangeItem } from "@/mocks/seed"
+import { crmFunnel } from "@/mocks/crm"
+import type { AttentionItem, ChangeItem, Kpi, Opportunity, TrendPoint } from "@/mocks/seed"
 
 /** Destaque da Geração de demanda no nome do resultado da empresa (Q35 A): "Conversões" na Norte, que vende;
  *  "Leads gerados" na clínica, que capta. O número secundário é o custo dele (CPA · CPL, rótulo do KPI `cpl`). */
 const RESULTADO_TITULO = vocab.resultado === "Leads" ? "Leads gerados" : vocab.resultado
 
-export type HomeViewId = "ecommerce" | "marketing" | "vendas" | "demanda"
+export type HomeViewId = "demanda" | "marketing" | "vendas" | "ecommerce"
 
-/** Visão predefinida do Início (PD-029): o que ocupa o cartão navy e os quatro cartões de meta. */
+/** Painel da visão, ao lado dos Insights (PD-063). */
+export type HomePanel = "origem" | "canais" | "funil" | "produtos"
+
+/** Visão do Início (PD-063): o que ocupa o destaque navy, os cartões e o painel. */
 export type HomeView = {
   id: HomeViewId
   label: string
   hero: {
     kpi: string
-    /** Número secundário à direita do hero (ex.: pedidos ao lado da receita). */
+    /** Número secundário à direita do destaque (ex.: o custo ao lado dos leads). */
     secondary?: string
-    series: "revenue" | "spend" | "leads" | "orders"
+    series: keyof Omit<TrendPoint, "day">
     title: string
     icon: LucideIcon
   }
   cards: string[]
-  /** Visão que só existe com loja (receita · pedidos): some na empresa sem loja (PD-040). */
-  precisaDeLoja?: boolean
-  /** Composição na empresa sem receita, quando a visão existe sem loja mas lia ROAS. */
-  semReceita?: { secondary?: string; cards: string[] }
+  panel: HomePanel
+  /** Conector de que a visão depende (PD-070): sem ele, a aba mostra o que a visão lê e Conectar. */
+  precisa?: "loja" | "crm"
+  /** O que a visão lê, dito quando falta o conector. */
+  le?: string
 }
 
 export const HOME_VIEWS: HomeView[] = [
-  { id: "ecommerce", label: "E-commerce", hero: { kpi: "revenue", secondary: "orders", series: "revenue", title: "Receita do e-commerce", icon: ShoppingBag }, cards: ["roas", "cpl", "cvr", "spend"], precisaDeLoja: true },
-  { id: "marketing", label: "Marketing", hero: { kpi: "spend", secondary: "roas", series: "spend", title: "Investimento em mídia", icon: BarChart3 }, cards: ["roas", "cpl", "ctr", "cpm"], semReceita: { secondary: "cpl", cards: ["cpl", "leads", "ctr", "cpm"] } },
-  // Vendas tinha o mesmo hero de E-commerce (Receita): trocar a pílula não mudava o bloco mais pesado
-  // da tela (critique 01 · 2026-09-22). Pedidos + ticket médio é a leitura de vendas. A meta do hero
-  // vem de Metas (`kpi` da meta = id do KPI), não daqui: definir uma meta muda o hero na hora.
-  { id: "vendas", label: "Vendas", hero: { kpi: "orders", secondary: "aov", series: "orders", title: "Pedidos", icon: ShoppingCart }, cards: ["revenue", "newCustomers", "cvr", "roas"], precisaDeLoja: true },
-  { id: "demanda", label: "Geração de demanda", hero: { kpi: "leads", secondary: "cpl", series: "leads", title: RESULTADO_TITULO, icon: Users }, cards: ["cpl", "sessions", "cvr", "spend"] },
+  { id: "demanda", label: "Geração de demanda", hero: { kpi: "leads", secondary: "cpl", series: "leads", title: RESULTADO_TITULO, icon: Users }, cards: ["cpl", "cvr", "spend", "mql"], panel: "origem" },
+  { id: "marketing", label: "Marketing", hero: { kpi: "sessions", secondary: "pageviews", series: "sessions", title: "Sessões do site", icon: BarChart3 }, cards: ["sessionTime", "followers", "impressions", "ctr", "frequency", "spend"], panel: "canais" },
+  {
+    id: "vendas",
+    label: "Vendas",
+    hero: { kpi: "vendas", secondary: "custoVenda", series: "vendas", title: crmFunnel?.nomes.vendas ?? "Vendas", icon: Handshake },
+    cards: ["reunioes", "custoReuniao", "taxaLeadVenda", "mql"],
+    panel: "funil",
+    precisa: "crm",
+    le: "o funil do seu CRM: leads, leads qualificados, reuniões e vendas, com o custo de cada etapa",
+  },
+  { id: "ecommerce", label: "E-commerce", hero: { kpi: "revenue", secondary: "spend", series: "revenue", title: "Receita do e-commerce", icon: ShoppingBag }, cards: ["roas", "orders", "aov", "cvr"], panel: "produtos", precisa: "loja", le: "a sua loja: receita, pedidos, produtos que mais vendem e os que têm oportunidade" },
 ]
 
-/**
- * Visões que a empresa ativa consegue preencher (PD-040). Sem loja não há receita nem pedido: E-commerce e
- * Vendas somem (não ficam desabilitadas — a clínica não tem o que ligar ali pelo Início), Marketing troca o
- * ROAS por leads, e a visão padrão da empresa vem primeiro.
- */
-export const VIEWS: HomeView[] = HOME_VIEWS.filter((v) => activeCompany.hasStore || !v.precisaDeLoja)
-  .map((v) => (activeCompany.hasStore || !v.semReceita ? v : { ...v, hero: { ...v.hero, secondary: v.semReceita.secondary ?? v.hero.secondary }, cards: v.semReceita.cards }))
-  .sort((a, b) => Number(b.id === activeCompany.defaultView) - Number(a.id === activeCompany.defaultView))
+/** Visões que entram por padrão (PD-063): todas, menos E-commerce na empresa sem loja (PD-040). */
+export const DEFAULT_CHOSEN: HomeViewId[] = HOME_VIEWS.filter((v) => v.precisa !== "loja" || activeCompany.hasStore).map((v) => v.id)
+/** A visão que abre primeiro quando a pessoa não escolheu outra: Geração de demanda, em toda empresa (Q52 A). */
+export const DEFAULT_VIEW: HomeViewId = "demanda"
 
-export const DEFAULT_VIEW: HomeViewId = activeCompany.defaultView
+export const isHomeViewId = (v: string | null | undefined): v is HomeViewId => HOME_VIEWS.some((x) => x.id === v)
 
-/** Visão válida para a empresa ativa: `?visao=ecommerce` numa empresa sem loja cai na visão padrão dela. */
-export const isHomeViewId = (v: string | null | undefined): v is HomeViewId => VIEWS.some((x) => x.id === v)
+/** KPI que tem meta em Metas: o cartão sem meta oferece "Definir meta" só para estes (os de marca não têm). */
+export const GOALABLE = new Set(["revenue", "roas", "cpl", "cvr", "spend", "orders", "leads", "sessions", "aov", "newCustomers", "ctr", "cpm", "reunioes", "vendas", "custoReuniao", "custoVenda", "taxaLeadVenda"])
 
 /** Dados que o painel do Início consome, montados uma vez na tela. */
 export type DecidedItem = { id: string; title: string; entity: string; followUp: string | null; to: string; /** O que a regra vai reler na data (lib/verification.ts). */ criterion?: string }
 
 export type HomeData = {
   view: HomeView
+  views: HomeView[]
   kpis: Kpi[]
   attention: { total: number; items: AttentionItem[] }
   /** Decisões registradas em acompanhamento (PD-031): saem de "Precisa de ação", não somem da Home. */
   decided: DecidedItem[]
   opportunities: Opportunity[]
+  /** Leituras do mês, já sem as que repetem um achado aberto (PD-064). */
   changes: ChangeItem[]
   trend: { points: TrendPoint[] }
   dataUntil: string
   summary: string
+  /** Conector que falta para a visão (sem ele a aba mostra o que ela lê e Conectar). */
+  missing: { kind: "loja" | "crm"; syncing?: string } | null
 }

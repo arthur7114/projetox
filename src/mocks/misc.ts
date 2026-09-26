@@ -218,7 +218,7 @@ export type { Material as Asset } from "@/mocks/materials"
  * Fonte conectada à empresa: uma conta por fonte (PD-043 · contas em `accounts.ts`). "Sincronizando" é a
  * primeira sincronização de uma conta nova: conectada, mas ainda sem dado (Q33 A).
  */
-export type Connection = { id: string; name: string; domain: "Mídia" | "E-commerce"; account: string; status: "Ativa" | "Sincronizando" | "Autorização expirada" | "Erro" | "Desconectada"; lastSync: string }
+export type Connection = { id: string; name: string; domain: "Mídia" | "E-commerce" | "CRM"; account: string; status: "Ativa" | "Sincronizando" | "Autorização expirada" | "Erro" | "Desconectada"; lastSync: string }
 const CONNECTIONS: Record<CompanyId, Connection[]> = {
   norte: [
     { id: "meta", name: "Meta Ads", domain: "Mídia", account: "Norte Meta (1123)", status: "Ativa", lastSync: "há 12 min" },
@@ -226,6 +226,10 @@ const CONNECTIONS: Record<CompanyId, Connection[]> = {
     { id: "ga4", name: "GA4", domain: "Mídia", account: "norte.com.br (3 fluxos)", status: "Ativa", lastSync: "há 40 min" },
     { id: "shopify", name: "Shopify", domain: "E-commerce", account: "Loja Norte (lojanorte.myshopify.com)", status: "Ativa", lastSync: "há 5 min" },
     { id: "nuvemshop", name: "Nuvemshop", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
+    // CRM é conector adicional (PD-065 · PD-070): a Norte não tem; conectar uma conta entra em primeira sincronização.
+    { id: "rdcrm", name: "RD Station CRM", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
+    { id: "hubspot", name: "HubSpot", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
+    { id: "pipedrive", name: "Pipedrive", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
   ],
   // Sem loja: Shopify e Nuvemshop nunca foram conectadas (não é fonte fora do ar, é fonte que não existe).
   aurora: [
@@ -234,6 +238,10 @@ const CONNECTIONS: Record<CompanyId, Connection[]> = {
     { id: "ga4", name: "GA4", domain: "Mídia", account: "clinicaaurora.com.br (1 fluxo)", status: "Ativa", lastSync: "há 35 min" },
     { id: "shopify", name: "Shopify", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
     { id: "nuvemshop", name: "Nuvemshop", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
+    // A clínica usa o RD Station CRM desde agosto: avaliações agendadas e tratamentos fechados (PD-065).
+    { id: "rdcrm", name: "RD Station CRM", domain: "CRM", account: "Clínica Aurora (RD Station CRM)", status: "Ativa", lastSync: "há 20 min" },
+    { id: "hubspot", name: "HubSpot", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
+    { id: "pipedrive", name: "Pipedrive", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
   ],
 }
 export const connections: Connection[] = CONNECTIONS[activeCompanyId]

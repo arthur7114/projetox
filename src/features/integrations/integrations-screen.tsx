@@ -18,10 +18,12 @@ import { failureLine } from "@/lib/sources"
 import type { Connection } from "@/mocks/misc"
 import { period } from "@/mocks/seed"
 
-const CATEGORIAS = ["Todas", "Mídia", "E-commerce"] as const
+const CATEGORIAS = ["Todas", "Mídia", "E-commerce", "CRM"] as const
 type Categoria = (typeof CATEGORIAS)[number]
-/** `?categoria=` das chamadas "Conectar loja" (E-commerce sem loja · Dashboards). */
-const CATEGORIA_URL: Record<string, Categoria> = { midia: "Mídia", ecommerce: "E-commerce" }
+/** `?categoria=` das chamadas "Conectar loja" e "Conectar CRM" (E-commerce sem loja · Vendas · Dashboards). */
+const CATEGORIA_URL: Record<string, Categoria> = { midia: "Mídia", ecommerce: "E-commerce", crm: "CRM" }
+/** E-commerce e CRM são conectores adicionais (PD-070): a linha diz isso ao lado da categoria. */
+const categoriaDe = (d: Connection["domain"]) => (d === "Mídia" ? d : `${d} · adicional`)
 
 // Uma grade só para a lista (subgrid): com a grade em cada linha, a fonte desconectada (um botão) deslocava as
 // colunas das outras (dois botões). Abaixo de `sm` cada linha vira bloco.
@@ -59,12 +61,14 @@ export function IntegrationsScreen() {
   }
 
   // Empresa sem loja (PD-040): as lojas nunca conectadas saem da lista e da contagem e viram a linha "Loja".
-  const { fontes, lojas, semLojaConectada, conectadas } = companySources(connections)
+  const { fontes, lojas, crms, semLojaConectada, semCrmConectado, conectadas } = companySources(connections)
   const sincronizando = fontes.filter((c) => c.status === "Sincronizando").length
   const problemas = fontes.filter(emFalha).length
   const visiveis = categoria === "Todas" ? fontes : fontes.filter((c) => c.domain === categoria)
-  const linhaLoja = semLojaConectada && categoria !== "Mídia"
-  useAskScreenContext("Integrações", [`${conectadas} de ${fontes.length} fontes conectadas`, ...fontes.map((c) => `${c.name}: ${c.status}${c.status !== "Desconectada" ? `, ${c.account}` : ""}`), ...(semLojaConectada ? ["Loja: nenhuma conectada"] : [])])
+  const linhaLoja = semLojaConectada && (categoria === "Todas" || categoria === "E-commerce")
+  const linhaCrm = semCrmConectado && (categoria === "Todas" || categoria === "CRM")
+  const crmTrigger = useRef<HTMLButtonElement>(null)
+  useAskScreenContext("Integrações", [`${conectadas} de ${fontes.length} fontes conectadas`, ...fontes.map((c) => `${c.name}: ${c.status}${c.status !== "Desconectada" ? `, ${c.account}` : ""}`), ...(semLojaConectada ? ["Loja: nenhuma conectada"] : []), ...(semCrmConectado ? ["CRM: nenhum conectado (adicional)"] : [])])
 
   useEffect(() => {
     if (!lastChange) return
@@ -126,7 +130,7 @@ export function IntegrationsScreen() {
               <li key={c.id} className={ROW}>
                 <span className="flex min-w-0 flex-col">
                   <span className="font-medium">{c.name}</span>
-                  <span className="text-xs text-muted-foreground">{c.domain}</span>
+                  <span className="text-xs text-muted-foreground">{categoriaDe(c.domain)}</span>
                 </span>
                 {/* O frescor é o dado que importa na linha: fica em primeiro plano; a conta, atrás, na linha de baixo.
                     Em falha, o lugar do frescor diz o que houve e até quando há dado (Q43 B · PD-055). */}
@@ -180,7 +184,7 @@ export function IntegrationsScreen() {
               <li className={ROW}>
                 <span className="flex min-w-0 flex-col">
                   <span className="font-medium">Loja</span>
-                  <span className="text-xs text-muted-foreground">E-commerce</span>
+                  <span className="text-xs text-muted-foreground">E-commerce · adicional</span>
                 </span>
                 <span className="text-xs text-muted-foreground">nenhuma conectada</span>
                 <span aria-hidden className="max-sm:hidden" />
@@ -193,6 +197,29 @@ export function IntegrationsScreen() {
                   <DropdownMenuContent align="end">
                     {lojas.map((c) => (
                       <DropdownMenuItem key={c.id} onClick={() => openConnect(c, "conectar", lojaTrigger.current)}>
+                        {c.name}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </li>
+            )}
+            {linhaCrm && (
+              <li className={ROW}>
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-medium">CRM</span>
+                  <span className="text-xs text-muted-foreground">CRM · adicional</span>
+                </span>
+                <span className="text-xs text-muted-foreground">nenhum conectado · leads, reuniões e vendas por campanha</span>
+                <span aria-hidden className="max-sm:hidden" />
+                <DropdownMenu>
+                  <DropdownMenuTrigger ref={crmTrigger} render={<Button variant="outline" size="xs" className="justify-self-start sm:justify-self-end" />}>
+                    Conectar CRM
+                    <ChevronDown data-icon="inline-end" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {crms.map((c) => (
+                      <DropdownMenuItem key={c.id} onClick={() => openConnect(c, "conectar", crmTrigger.current)}>
                         {c.name}
                       </DropdownMenuItem>
                     ))}
