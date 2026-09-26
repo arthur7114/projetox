@@ -24,3 +24,6 @@ dist-ssr
 
 # Impeccable: estado efêmero do live-server das critiques
 .impeccable/live/
+
+# Python (scripts/materiais)
+__pycache__/
