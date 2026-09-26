@@ -1,6 +1,6 @@
 # Escopo V1
 
-Atualizado 2026-09-23 · base: PRD Demand Intelligence (vigente) + PD-001..056
+Atualizado 2026-09-26 · base: PRD Demand Intelligence (vigente) + PD-001..070 (revisão de 24/09)
 
 ## Lógica
 
@@ -22,28 +22,31 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Billing foundation (plano · assinatura · limites) | PRD · PD-053 | plano Performance com os limites de hipótese do PRD (3 empresas · 5 pessoas · 300 créditos de IA); empresa e pessoa adicionais com "Solicitar", créditos com "Comprar"; preço e cobrança indefinidos |
 | Créditos de IA (saldo · franquia · consumo · histórico · compra · avisos) | PRD § 22 · PD-057 | saldo da conta, um para as duas empresas; gastam Perguntar à IA, agentes (por entrega, 21 no catálogo · PD-058) e rotinas, com o custo antes de executar; saldo baixo e esgotado na tela e no sino; pacotes de 100 por R$ 50, 300 por R$ 135 e 500 por R$ 200 (PD-059) |
 | Connections Growth: Meta Ads · Google Ads · GA4 | PRD · PD-006 · PD-043 · PD-055 · PD-060 | conectar em 3 passos (autorizar · escolher conta · sincronizar), uma conta por fonte na empresa, trocar conta, status, último sync; conta nova = primeira sincronização (no protótipo não termina); falha explicada (autorização expirada · erro) com Reconectar ou Tentar agora; dado real: Meta Ads primeiro, Google Ads + GA4 em seguida (PD-060 · ADR-002) |
-| Connections Commerce: Shopify · Nuvemshop | PRD · PD-006 · PD-043 | mesmo fluxo, escolha de loja |
-| Company context (segmento · modelo · objetivos · canais · ofertas) | PRD | progressivo; alimenta IA |
-| Home = Command Center + Intelligence | PD-001 · PD-047 · PD-051 | sem blocos "recentes"; anel de meta = valor ÷ alvo |
-| Menu consolidado do PRD, como no print (Início · Inteligência › Dashboards · Relatórios · Programação · Metas · E-commerce · CRM · Marketing OS · Formações · Processos › Ferramentas · Playbooks · Serviços · Administração › Integrações · Configurações) | PRD · PD-044 | submenus abrem e fecham; CRM · Ferramentas · Serviços marcados "em breve" |
-| Dashboards: central de predefinidos por área (Marketing · Geração de demanda · Mídia paga · E-commerce · Vendas) que abrem os exploradores | PRD (2.1 · § 16) · PD-044 · PD-003 · PD-049 | Vendas em breve (CRM); personalizados, "Criar dashboard" e Dashboard com IA em breve |
+| Connections Commerce: Shopify · Nuvemshop | PRD · PD-006 · PD-043 · PD-070 | mesmo fluxo, escolha de loja; adicional |
+| Connections CRM: RD Station CRM · HubSpot · Pipedrive (no protótipo) | PD-065 · PD-070 | adicional; Clínica Aurora com RD Station CRM de exemplo; o CRM real entra depois das fontes da PD-060 |
+| MQL por critério da empresa (formulário ou CRM) | PD-065 | sem critério não aparece; critério novo conta dali em diante |
+| Company context (segmento · modelo · objetivos · canais · ofertas · critério de MQL) | PRD · PD-065 | progressivo; alimenta IA; segmento alimenta o benchmark (PD-067) |
+| Home = Command Center + Intelligence | PD-001 · PD-047 · PD-051 · PD-063 · PD-064 | visões escolhidas pela pessoa (Geração de demanda padrão); ritmo e tendência em toda visão; um bloco de Insights; sem blocos "recentes" |
+| Menu da revisão (Início · Inteligência › Dashboards · Relatórios · Metas · Análise competitiva · Monitor de GEO · Marketing OS · Formações · Processos · Serviços · Administração › Integrações · Configurações) | PD-061 | Análise competitiva e Monitor de GEO em breve; E-commerce e CRM viram conector e dashboard |
+| Dashboards: predefinidos com "para quem" (Marketing · Geração de demanda · Mídia paga · E-commerce · Meta Ads vs Google Ads · Pago vs orgânico · Campanhas que vendem ou convertem · Criativos · Produtos que mais vendem · Vendas), criar por prompt, compartilhar por link, enviar como relatório | PRD (2.1 · § 16 · § 19) · PD-066 · PD-003 · PD-049 | a IA monta com peças prontas (5 créditos); sem arrastar e soltar |
 | Performance + Explorer guiado | PRD (dashboards) → PD-003 · PD-049 | não é dashboard builder; é o dashboard de Marketing (fora do menu, PD-044); métricas de mídia (impressões · cliques · CTR · custo por clique · CPM; alcance e frequência da Meta Ads no detalhe) |
-| Commerce: receita · pedidos · produtos · clientes · conversão · funil da loja | PRD (copilot e-commerce) → PD-006 · PD-009 · PD-051 | módulo próprio |
-| Goals: ROAS · CPL · CPA · orçamento · conversões · receita (+ comercial) | PRD · PD-054 | por empresa · conta · canal; só o mês corrente e as métricas do Início, no vocabulário da empresa (PD-048); projeção de fechamento nas cumulativas |
+| Commerce: receita · pedidos · produtos · clientes · conversão · funil da loja | PRD (copilot e-commerce) → PD-006 · PD-051 · PD-061 | dashboard E-commerce, fora do menu |
+| Goals: ROAS · CPL · CPA · orçamento · conversões · receita (+ comercial) | PRD · PD-054 · PD-067 | por empresa · conta · canal; só o mês corrente e as métricas do Início, no vocabulário da empresa (PD-048); projeção nas cumulativas; benchmark do histórico ou do segmento (conversão e custo) |
 | Intelligence: detecção por regra + interpretação e recomendação IA | PRD (alertas) → PD-004 · PD-008 · PD-011 · PD-044 | Achados = "alertas e oportunidades" do Início (fora do menu); Home mostra top itens |
 | Alertas in-app + e-mail | PRD · PD-037 | regras pré-definidas pelo produto; in-app = sino no header; e-mail com o backend |
 | Ask AI: side panel contextual (contexto pinned) + expanded; threads salvas por company | PRD (copilotos) → PD-002 · PD-012 · PD-056 | fora da nav; conversa sobre AI Elements (ADR-001); avaliação útil / não útil e "Para aprofundar" (playbook ou formação) |
 | Marketing OS: catálogo do PRD (21 agentes) · conversa com o agente · ação só com confirmação · custo por entrega | PRD § 21–22 → PD-058 · PD-057 · PD-044 · PD-056 · ADR-001 | conversa sobre AI Elements com transporte simulado, sem modelo; backend = Mastra (ADR-001); avaliação em cada entrega; custos dos 21 agentes confirmados pelo usuário (PD-057 · PD-058); a prévia do achado mostra a proposta do agente |
-| Reports: sob demanda · recorrente · web · PDF · link · e-mail · marca do cliente | PRD · PD-007 · PD-052 | no protótipo: agendado ou salvo (sem agenda), modelos, gráfico em Indicadores vs meta; PDF, link e marca do cliente fora (C28) |
+| Reports: sob demanda · recorrente · web · PDF · link · e-mail · WhatsApp · marca do cliente | PRD · PD-007 · PD-052 · PD-062 | relatório e resumo da IA na mesma lista; agendado ou salvo; período com calendário; e-mail, WhatsApp e no aplicativo; PDF, link e marca do cliente fora (C28) |
 | Formações: catálogo em cards · categorias · busca · formação · aula (player) · materiais · anotações · progresso · certificado | PRD · PD-007 · PD-035 · PD-044 | item próprio do menu; professor único William Brito (PRD § 5.2); conteúdo e vídeo reais fora do escopo (mock) |
-| Processos › Playbooks: processo com etapas, checklist e progresso por empresa; material, agente e tela em cada etapa | PRD § 14 · PD-044 · PD-050 | /playbooks e /playbooks/:playbookId; seis playbooks; sem busca, favoritos e histórico |
+| Processos: galeria de documentos para baixar (playbooks · modelos · planilhas · ferramentas · cargos) | PD-068 | arquivos de verdade (DOCX · XLSX · PDF) com a marca, trocáveis pelos definitivos |
+| Serviços: catálogo de agência e consultoria com Solicitar | PD-069 | serviços de exemplo até a lista definitiva; sem preço |
 | IA externa: API · MCP · tools com permissões | PRD | Settings; sem impacto na nav |
 | Rastreabilidade: fonte · conta · período · métrica em toda análise | PRD | regra transversal |
 | Detection Rules V1: regras determinísticas (goal · delta · budget · commerce · data quality) | PRD (alertas) · PD-008 · PD-020 | `detection-rules.md`; valores = PROVISIONAL DEFAULTS; usuário só metas + on/off |
 | Relação Growth × Commerce via tracking (progressive enhancement) | PD-019 | sem tracking → indisponível + CTA |
-| Rotinas: prompts agendados (Copiloto ou agente · frequência · entrega · histórico) | PRD v2 · PD-027 · PD-044 | no menu: Inteligência › Programação; não altera campanhas |
+| Resumo da IA (antigas rotinas): prompts agendados (Perguntar à IA ou agente · frequência · entrega · histórico) | PRD v2 · PD-027 · PD-062 | dentro de Relatórios; não altera campanhas |
 | Integrações e Configurações em Administração (antes Configurações › Conexões) | PRD · PD-028 · PD-044 | mesmo estado de conexões |
-| Início com visões predefinidas (E-commerce · Marketing · Vendas · Demanda) | PRD v2 · PD-029 | sem personalização de blocos; sem loja, só as visões de mídia (PD-040) |
+| Início com visões predefinidas escolhidas pela pessoa (Geração de demanda · Marketing · Vendas · E-commerce) | PRD v2 · PD-063 | sem montar blocos; visão sem conector pede o conector (adicional) |
 | Multiempresa: seletor com resumo por empresa · estado da empresa separado · Aprender da pessoa | PRD v2 § 9 · PD-040 · PD-041 · PD-042 | protótipo com duas empresas (Norte · Clínica Aurora); criar, editar e arquivar empresa entram com o backend |
 | Empresa sem loja (lead): o que depende de receita ou loja sai da tela; funil da página de destino (GA4) no lugar de produtos | PD-040 · PD-048 | ROAS só com receita; resultado = leads e CPL (quem vende: conversões e CPA) |
 
@@ -51,9 +54,9 @@ Stack do protótipo: React · TypeScript · Vite · React Router · shadcn/ui (R
 
 ## OUT (V1)
 
-- Dashboard builder livre (drag-and-drop, widgets) e "Dashboard com IA" como superfície própria — PD-003 · PD-044 ("Criar dashboard" aparece como em breve)
-- CRM, Ferramentas e Serviços como áreas com tela e dado — PD-044: estão no menu como "em breve", com a página dizendo o que vem; cada uma pede contrato antes (CRM segue V2)
-- Personalização de blocos do Início e blocos "recentes" — PD-029 · PD-051 (LATER)
+- Dashboard builder livre (arrastar e soltar, editar peça por peça) — PD-003 · PD-066 (a IA monta a partir das peças prontas)
+- Análise competitiva e Monitor de GEO com dado — PD-061: no menu como "em breve"; cada uma pede contrato antes
+- Montar blocos do Início e blocos "recentes" — PD-051 · PD-063 (a pessoa escolhe visões prontas)
 - Atribuição cross-channel proprietária
 - Execução autônoma / ação sem confirmação
 - Motor avançado de anomaly detection — PD-008
@@ -63,14 +66,14 @@ Stack do protótipo: React · TypeScript · Vite · React Router · shadcn/ui (R
 ## LATER
 
 - Vertical Indústria: Bling · Omie · estoque · demanda · forecast — PD-006 (extensão futura)
-- Áreas secundárias — PD-007 · PD-044: Competitors (ad libraries, fora do menu) · Serviços e Ferramentas (no menu, em breve)
-- PRD V2: data lake / camada semântica · CRM (HubSpot · RD · Pipedrive) · inteligência proativa avançada · competitiva orgânica · workshop tools · dashboards conversacionais
+- Áreas secundárias — PD-007 · PD-061: Análise competitiva e Monitor de GEO (no menu, em breve)
+- PRD V2: data lake / camada semântica · CRM real (HubSpot · RD · Pipedrive; no protótipo desde PD-065) · inteligência proativa avançada · workshop tools
 
 ## UNCERTAIN
 
 | Item | Por que | Resolve |
 |---|---|---|
 | Execução assistida nas plataformas (preview → confirmação) | depende das APIs; experiência prevista (Action Preview), entrega condicional | descoberta técnica |
-| Salvar / compartilhar visões do Explorer | não decidido; não afeta arquitetura | adiado |
+| Salvar / compartilhar visões do Explorer | compartilhar vale para dashboards (PD-066); visões do Explorer seguem sem salvar | adiado |
 | Análise preditiva além da projeção do mês (intervalo de confiança, horizonte, probabilidade de atingir, campanhas com potencial) | PRD § 11 · § 23; no protótipo: projeção do mês nas metas cumulativas (PD-054) | descoberta com dado real |
 | Custo por modelo, expiração do crédito comprado, forma de pagamento | PRD § 22 · § 39; custo por execução (PD-057) e preço (PD-059) decididos; o preço do crédito ainda sem custo de modelo medido; a estimativa do ADR-002 põe a resposta do Perguntar à IA no Opus 5 em cerca do dobro de 1 crédito | medir com a API no ar e revisar antes do lançamento (Q49 A · ADR-002); cobrança |
