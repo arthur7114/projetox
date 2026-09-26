@@ -10,6 +10,7 @@ import { items } from "@/mocks/intelligence"
 import { courses } from "@/mocks/learn"
 import { companyContext, goals } from "@/mocks/misc"
 import { aggregate, campaigns, pageFunnelDiagnosis } from "@/mocks/performance"
+import { crmFunnel } from "@/mocks/crm"
 import { materials } from "@/mocks/materials"
 
 export type ToolCtx = { agent: Agent; campaign?: string; product?: string; period: string }
@@ -106,8 +107,12 @@ export const TOOLS: Record<ToolId, ToolDef> = {
   },
   "consultar-crm": {
     label: "CRM",
-    source: { title: "CRM (em breve)", to: "/crm" },
-    execute: () => ({ status: "CRM ainda não conectado (em breve)", dados: "nenhum" }),
+    source: { title: "Integrações › CRM", to: "/integrations?categoria=crm" },
+    // CRM de exemplo (PD-065): a Clínica Aurora tem o funil do RD Station CRM; sem CRM, o agente diz que falta o conector.
+    execute: () =>
+      crmFunnel
+        ? { status: "RD Station CRM conectado", funil: `${crmFunnel.leads} leads, ${crmFunnel.mql} MQL, ${crmFunnel.reunioes} ${crmFunnel.nomes.reunioes.toLowerCase()}, ${crmFunnel.vendas} ${crmFunnel.nomes.vendas.toLowerCase()}` }
+        : { status: "Sem CRM conectado (conector adicional)", dados: "nenhum" },
   },
   "propor-redistribuicao": { label: "Propor redistribuição de orçamento", execute: () => ({}) },
   "montar-apresentacao": { label: "Montar apresentação", execute: () => ({ status: "roteiro de slides montado" }) },

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { Area, AreaChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts"
 
 import { useGoals } from "@/app/use-goals"
@@ -40,7 +40,6 @@ function Chave({ meta, children }: { meta?: boolean; children: ReactNode }) {
  * indicadores logo acima.
  */
 export function ReportChart({ spec }: { spec: Spec }) {
-  const gradiente = `relatorio-acumulado-${useId().replace(/:/g, "")}`
   // A meta é a de Metas agora (a mesma do Início): mudar o alvo muda a linha.
   const { goals } = useGoals()
   const g = goalFor(goals, spec.kpi)
@@ -63,17 +62,11 @@ export function ReportChart({ spec }: { spec: Spec }) {
       <p className="sr-only">{desc}</p>
       <ChartContainer config={config} className="aspect-auto h-36 w-full">
         <AreaChart data={data} margin={{ top: 8, right: 16, left: 16, bottom: 0 }} title={`${spec.nome} no mês`} desc={desc} accessibilityLayer={false}>
-          <defs>
-            <linearGradient id={gradiente} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-valor)" stopOpacity={0.18} />
-              <stop offset="100%" stopColor="var(--color-valor)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
           {/* Só o eixo dos dias, em hairline: o valor do dia 19 está nos indicadores acima. */}
           <XAxis dataKey="day" ticks={TICKS} interval={0} tickLine={false} axisLine={{ stroke: "var(--border)" }} tickMargin={6} fontSize={11} />
           <YAxis hide domain={[0, Math.max(meta ?? 0, atual) * 1.08]} />
           {meta !== undefined && <ReferenceLine y={meta} stroke={META.stroke} strokeDasharray={META.dash} />}
-          <Area type="monotone" dataKey="valor" stroke="var(--color-valor)" strokeWidth={2} fill={`url(#${gradiente})`} dot={false} activeDot={false} connectNulls={false} isAnimationActive={false} />
+          <Area type="monotone" dataKey="valor" stroke="var(--color-valor)" strokeWidth={2} fill="var(--color-valor)" fillOpacity={0.12} dot={false} activeDot={false} connectNulls={false} isAnimationActive={false} />
           {/* O último dia com dado, com anel de papel: é onde a série para. */}
           <ReferenceDot x={ultimo.day} y={atual} r={4} fill="var(--color-valor)" stroke="var(--popover)" strokeWidth={2} />
         </AreaChart>

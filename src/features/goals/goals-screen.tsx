@@ -25,6 +25,9 @@ import { cn } from "@/lib/utils"
 import { activeCompany, vocab } from "@/mocks/companies"
 import { PERIOD_ELAPSED, siteScope, type Goal, type GoalUnit } from "@/mocks/misc"
 import { kpiNumber, kpis, period } from "@/mocks/seed"
+import { sugestaoPara, BENCHMARK_KPIS, type Sugestao } from "@/mocks/benchmarks"
+import { crmFunnel, MQL_SEED } from "@/mocks/crm"
+import { activeCompanyId } from "@/mocks/companies"
 
 const tone: Record<GoalStatus | "nodata", string> = {
   "on-track": "bg-emerald-600",
@@ -149,6 +152,21 @@ const METRICS: Record<string, { kpi: string; unit: GoalUnit; higherIsBetter: boo
   "% de clientes novos": { kpi: "newCustomers", unit: "pct", higherIsBetter: true, cumulative: false, to: "/commerce", source: "Shopify" },
   CTR: { kpi: "ctr", unit: "pct", higherIsBetter: true, cumulative: false, to: "/performance", source: "Meta Ads · Google Ads" },
   CPM: { kpi: "cpm", unit: "brl", higherIsBetter: false, cumulative: false, to: "/performance", source: "Meta Ads · Google Ads" },
+  // MQL e funil do CRM (PD-065 · PD-067): só na empresa que tem critério e CRM; o nome é o do cartão do Início.
+  ...(MQL_SEED[activeCompanyId] ? { MQL: { kpi: "mql", unit: "int" as GoalUnit, higherIsBetter: true, cumulative: true, to: "/dashboards/vendas", source: "Formulário do site" } } : {}),
+  ...(crmFunnel
+    ? Object.fromEntries(
+        (
+          [
+            ["reunioes", "int", true, true],
+            ["vendas", "int", true, true],
+            ["custoReuniao", "brl", false, false],
+            ["custoVenda", "brl", false, false],
+            ["taxaLeadVenda", "pct", true, false],
+          ] as const
+        ).map(([kpi, unit, higherIsBetter, cumulative]) => [kpis.find((k) => k.id === kpi)?.label ?? kpi, { kpi, unit: unit as GoalUnit, higherIsBetter, cumulative, to: "/dashboards/vendas", source: "RD Station CRM" }])
+      )
+    : {}),
 }
 // Empresa sem loja (PD-040): meta de receita, ROAS, pedido ou ticket nasceria sem dado para sempre, então
 // essas métricas não aparecem; taxa de conversão e sessões são do site (GA4) e levam a Desempenho.
@@ -242,6 +260,26 @@ export function GoalsScreen() {
   const metricOf = (m: string) => GOAL_METRIC_DEFS[metricName(m)] ?? { kpi: undefined, unit: "brl" as GoalUnit, higherIsBetter: true, cumulative: false, to: undefined, source: "—" }
   const targetNumber = Number(draft.target.replace(/\./g, "").replace(",", "."))
   const valid = !!draft.metric && !!draft.scope && Number.isFinite(targetNumber) && targetNumber > 0
+
+  // Métricas de conversão e custo da empresa sem meta de empresa (PD-067): o benchmark é o convite a definir.
+  const semMeta = BENCHMARK_KPIS.flatMap((id) => {
+    const k = kpis.find((x) => x.id === id)
+    const nome = GOAL_METRICS.find((x) => GOAL_METRIC_DEFS[x].kpi === id)
+    const s = sugestaoPara(id)
+    if (!k || !nome || !s || goals.some((g) => (g.kpi ?? GOAL_METRIC_DEFS[metricName(g.metric)]?.kpi) === id)) return []
+    return [{ nome, k, s }]
+  })
+  const usarSugestao = (nome: string, s: Sugestao) => {
+    const m = metricOf(nome)
+    addGoal({ metric: nome, kpi: m.kpi, scope: { label: "Empresa", to: m.to }, higherIsBetter: m.higherIsBetter, cumulative: m.cumulative, unit: m.unit, target: s.valor, current: m.kpi ? kpiNumber(m.kpi) : null, period: "set 2026", source: m.source })
+  }
+  const openFor = (nome: string, from: HTMLElement | null) => {
+    returnFocus.current = from
+    setEditing(null)
+    setDraft({ metric: nome, scope: "Empresa", target: "" })
+    setOpen(true)
+  }
+  const sugestaoDoDraft = draft.metric ? sugestaoPara(metricOf(draft.metric).kpi ?? "") : null
 
   const create = () => {
     if (!valid) return
@@ -394,6 +432,38 @@ export function GoalsScreen() {
       {comProjecao.length > 0 && <p className="text-xs text-muted-foreground">Projeção pelo ritmo do mês e dos últimos 7 dias. É uma estimativa.</p>}
       </div>
 
+      {/* Benchmark (Q60 C · PD-067): métrica de conversão ou custo do Início sem meta, com a sugestão e de onde ela vem. */}
+      {semMeta.length > 0 && (
+        <Panel title={`Sem meta · ${semMeta.length}`} titleId="sem-meta" meta="Defina sua meta ou use o benchmark">
+          <ul className="flex flex-col divide-y divide-border/70">
+            {semMeta.map(({ nome, k, s }) => (
+              <li key={k.id} className="grid grid-cols-1 gap-x-6 gap-y-1 py-3 text-sm first:pt-0 last:pb-0 sm:grid-cols-[10rem_7rem_minmax(0,1fr)_auto] sm:items-center">
+                <span className="font-medium">{nome}</span>
+                <span className="text-muted-foreground tabular-nums">hoje {k.value}</span>
+                <span className="flex min-w-0 flex-col">
+                  <span>
+                    Sugestão <span className="font-medium tabular-nums">{fmt(s.valor, metricOf(nome).unit)}</span>, {s.nota}
+                  </span>
+                  {s.segmento && (
+                    <span className="text-xs text-muted-foreground">
+                      Segmento {s.segmento.nome}: {fmt(s.segmento.faixa[0], metricOf(nome).unit)} a {fmt(s.segmento.faixa[1], metricOf(nome).unit)}, mediana {fmt(s.segmento.mediana, metricOf(nome).unit)}. Estimativa de mercado, base de ago 2026.
+                    </span>
+                  )}
+                </span>
+                <span className="flex gap-1.5">
+                  <Button size="xs" onClick={() => usarSugestao(nome, s)} aria-label={`Usar ${fmt(s.valor, metricOf(nome).unit)} como meta de ${nome}`}>
+                    Usar
+                  </Button>
+                  <Button size="xs" variant="outline" onClick={(e) => openFor(nome, e.currentTarget)} aria-label={`Definir a meta de ${nome}`}>
+                    Definir
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+
       <Panel flat title="Regras de detecção" titleId="rules">
         <ul className="grid grid-cols-1 gap-x-8 divide-y divide-border/70 xl:grid-cols-2">
           {rules.map((r, i) => {
@@ -490,6 +560,19 @@ export function GoalsScreen() {
             <span id="meta-alvo-dica" className="text-xs text-muted-foreground">
               Só o número.{draft.metric && Number.isFinite(targetNumber) && targetNumber > 0 && ` Aparece como ${fmt(targetNumber, metricOf(draft.metric).unit)}.`}
             </span>
+            {sugestaoDoDraft && (
+              <>
+                <span />
+                <span className="flex flex-wrap items-baseline gap-x-2 rounded-md bg-muted/60 px-2.5 py-1.5 text-xs">
+                  <span>
+                    Sugestão <span className="font-medium tabular-nums">{fmt(sugestaoDoDraft.valor, metricOf(draft.metric).unit)}</span>, {sugestaoDoDraft.nota}.
+                  </span>
+                  <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={() => setDraft({ ...draft, target: String(sugestaoDoDraft.valor).replace(".", ","), scope: draft.scope || "Empresa" })}>
+                    Usar
+                  </button>
+                </span>
+              </>
+            )}
           </form>
           <DialogFooter>
             <Button variant="ghost" onClick={close}>

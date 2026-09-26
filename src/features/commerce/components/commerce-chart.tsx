@@ -116,18 +116,12 @@ export function CommerceChart({
         ) : (
           // Linha com área sob a série atual: a mesma superfície do cartão da Receita no Início.
           <ComposedChart {...common}>
-            <defs>
-              <linearGradient id="commerce-fill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--color-current)" stopOpacity={0.18} />
-                <stop offset="100%" stopColor="var(--color-current)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
             {x}
             {y}
             {tip}
             {ref}
-            <Area type="monotone" dataKey="current" stroke="none" fill="url(#commerce-fill)" activeDot={false} tooltipType="none" />
+            <Area type="monotone" dataKey="current" stroke="none" fill="var(--color-current)" fillOpacity={0.1} activeDot={false} tooltipType="none" />
             <Line type="monotone" dataKey="current" stroke="var(--color-current)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
             {comparando && <Line type="monotone" dataKey="previous" stroke="var(--color-previous)" strokeWidth={2} strokeDasharray="4 3" dot={false} activeDot={{ r: 3 }} />}
           </ComposedChart>

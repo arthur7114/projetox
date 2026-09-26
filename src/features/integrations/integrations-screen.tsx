@@ -208,7 +208,7 @@ export function IntegrationsScreen() {
               <li className={ROW}>
                 <span className="flex min-w-0 flex-col">
                   <span className="font-medium">CRM</span>
-                  <span className="text-xs text-muted-foreground">CRM · adicional</span>
+                  <span className="text-xs text-muted-foreground">adicional</span>
                 </span>
                 <span className="text-xs text-muted-foreground">nenhum conectado · leads, reuniões e vendas por campanha</span>
                 <span aria-hidden className="max-sm:hidden" />
