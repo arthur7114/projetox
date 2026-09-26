@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
 import { KIND_LABEL, type AgentKind } from "@/mocks/agent-catalog"
 import { agents } from "@/mocks/agents"
 import { COMPANIES, type CompanyId } from "@/mocks/companies"
-import { AGENDA, CUSTO_AGENTE, CUSTO_RESPOSTA, FUNCIONALIDADES, MES, PACOTES, RENOVA_EM, SALDO_BAIXO, consumoPor, creditos, precoPorCredito, quandoCurto, type Lancamento } from "@/mocks/credits"
+import { AGENDA, CUSTO_AGENTE, CUSTO_DASHBOARD, CUSTO_RESPOSTA, FUNCIONALIDADES, MES, PACOTES, RENOVA_EM, SALDO_BAIXO, consumoPor, creditos, precoPorCredito, quandoCurto, type Lancamento } from "@/mocks/credits"
 import { PLANO } from "@/mocks/team"
 
 const int = new Intl.NumberFormat("pt-BR")
@@ -223,8 +223,10 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
             </dd>
             <dt className="text-muted-foreground">Resumo da IA</dt>
             <dd>O custo de quem escreve, a cada execução. A cada hora, só quando avisa.</dd>
+            <dt className="text-muted-foreground">Criar dashboard</dt>
+            <dd>{creditos(CUSTO_DASHBOARD)} por dashboard gerado. Pedir de novo gera outro; salvar não gasta.</dd>
             <dt className="text-muted-foreground">Não gastam</dt>
-            <dd>Relatórios, achados, metas e dashboards</dd>
+            <dd>Relatórios, achados, metas e dashboards abertos</dd>
             <dt className="text-muted-foreground">Crédito comprado</dt>
             <dd>{precoDoCredito}</dd>
           </dl>

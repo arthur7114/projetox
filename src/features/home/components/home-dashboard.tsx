@@ -442,7 +442,7 @@ function ViewPanel({ d }: { d: HomeData }) {
             ))}
           </ol>
           <p className="text-xs text-muted-foreground">
-            Lead que mais vira {f.nomes.reunioes.toLowerCase().replace(/s agendadas$/, " agendada")}: {taxas[0].campanha} ({pct(taxas[0].taxa)}). O que menos vira: {taxas[taxas.length - 1].campanha} ({pct(taxas[taxas.length - 1].taxa)}).
+            Lead que mais vira {f.nomes.reuniao}: {taxas[0].campanha} ({pct(taxas[0].taxa)}). O que menos vira: {taxas[taxas.length - 1].campanha} ({pct(taxas[taxas.length - 1].taxa)}).
           </p>
         </div>
       </Panel>

@@ -12,15 +12,18 @@ import { COMPANIES, type CompanyId } from "@/mocks/companies"
 import { routinesFor, type Routine } from "@/mocks/routines"
 import { HOJE, PLANO } from "@/mocks/team"
 
-export type Funcionalidade = "perguntar" | "agentes" | "rotinas"
+export type Funcionalidade = "perguntar" | "agentes" | "rotinas" | "dashboards"
 export const FUNCIONALIDADES: { id: Funcionalidade; nome: string }[] = [
   { id: "rotinas", nome: "Resumos da IA" },
   { id: "agentes", nome: "Marketing OS" },
   { id: "perguntar", nome: "Perguntar à IA" },
+  { id: "dashboards", nome: "Criar dashboard" },
 ]
 
 /** Uma resposta do Perguntar à IA. */
 export const CUSTO_RESPOSTA = 1
+/** Um dashboard gerado por prompt (PD-066): a régua "análise" da PD-058. Refazer gasta de novo; salvar não gasta. */
+export const CUSTO_DASHBOARD = 5
 /**
  * Uma entrega de agente (a primeira, refazer ou ajustar): mais dado lido e mais texto escrito, mais caro. As perguntas
  * que o agente faz antes de entregar não gastam (PD-058). Os cinco primeiros foram confirmados pelo usuário (PD-057);

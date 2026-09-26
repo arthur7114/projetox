@@ -13,7 +13,7 @@ export type CrmFunnel = {
   /** Investimento de mídia do período (o mesmo do Início), para custo por reunião e por venda. */
   investimento: number
   /** Nome das etapas no CRM da empresa. */
-  nomes: { reunioes: string; vendas: string }
+  nomes: { reunioes: string; vendas: string; /** Uma reunião e uma venda no meio da frase: "avaliação" · "tratamento". */ reuniao: string; venda: string }
   /** Agosto, para comparar (o CRM foi conectado em agosto: há um mês fechado). */
   anterior?: { leads: number; mql: number; reunioes: number; vendas: number }
   /** Leads por campanha que chegaram à reunião: é daqui que sai "os leads da campanha X estão ruins". */
@@ -28,7 +28,7 @@ const FUNIS: Record<CompanyId, CrmFunnel | null> = {
     reunioes: 140,
     vendas: 38,
     investimento: 18_600,
-    nomes: { reunioes: "Avaliações agendadas", vendas: "Tratamentos fechados" },
+    nomes: { reunioes: "Avaliações agendadas", vendas: "Tratamentos fechados", reuniao: "avaliação", venda: "tratamento" },
     anterior: { leads: 505, mql: 318, reunioes: 158, vendas: 41 },
     porCampanha: [
       { campanha: "Pesquisa | Implante Dentário", leads: 124, reunioes: 55 },

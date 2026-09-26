@@ -26,7 +26,7 @@ import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, Sele
 import { ReportChart } from "@/features/reports/components/report-chart"
 import { SavedList, SavedRow } from "@/features/reports/components/saved-row"
 import { useResumosDaIa, whatsappValido } from "@/features/routines/use-resumos"
-import { buildReport } from "@/features/reports/report-body"
+import { buildReport, dashboardOf } from "@/features/reports/report-body"
 import { parseReportEntity } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
 import { findProduct } from "@/mocks/commerce"
@@ -62,7 +62,7 @@ function intervalo(r?: DateRange): string | null {
 const HOJE = new Date(2026, 8, 21)
 const ULTIMO_DADO = new Date(2026, 8, 19)
 
-type Draft = { name: string; scope: string; sections: string[]; schedule: string; recipients: string; entity?: ReportEntity; period: string; range?: DateRange; whatsapp: string }
+type Draft = { name: string; scope: string; sections: string[]; schedule: string; recipients: string; entity?: ReportEntity; period: string; range?: DateRange; whatsapp: string; dashboardId?: string }
 
 /** Data e hora sem cadeia de "·": "21 set · 08:00" → "21 set, 08:00"; "Toda segunda 08:00" → "Toda segunda, 08:00". */
 const quando = (s: string) => s.replace(/ · | (?=\d{1,2}:\d{2}$)/, ", ")
@@ -98,8 +98,8 @@ function ordemDaData(when: string): number {
 
 /** Nome da entidade de origem ("Prospecção | Coleção Primavera (campanha)"). */
 const entityLabel = (e?: ReportEntity) => (e?.kind === "campaign" ? `${findCampaign(e.id)?.name ?? e.id} (campanha)` : e?.kind === "product" ? `${findProduct(e.id)?.name ?? e.id} (produto)` : null)
-/** O que o relatório cobre: "Empresa, 1–30 set · 5 seções". */
-const cobre = (r: Pick<Report, "entity" | "scope" | "sections">) => `${entityLabel(r.entity) ?? escopo(r.scope)} · ${r.sections.length} ${r.sections.length === 1 ? "seção" : "seções"}`
+/** O que o relatório cobre: "Empresa, 1–30 set · 5 seções" ou "Dashboard Criativos · 1 seção". */
+const cobre = (r: Pick<Report, "entity" | "scope" | "sections" | "dashboardId">) => `${r.dashboardId ? `Dashboard ${dashboardOf(r.dashboardId)?.title ?? ""}` : (entityLabel(r.entity) ?? escopo(r.scope))} · ${r.sections.length} ${r.sections.length === 1 ? "seção" : "seções"}`
 
 /** Destinatários separados por vírgula; a linha quebra entre endereços, nunca no meio de um. */
 function Destinatarios({ value }: { value: string }) {
@@ -148,7 +148,7 @@ export function ReportsScreen() {
   const [duplicando, setDuplicando] = useState(false)
   // Os modelos só aparecem para o relatório novo sem contexto: vindo de uma campanha, produto, achado ou
   // execução de agente, o nome, o escopo e as seções já chegaram na URL (`reportLink`).
-  const [comModelos, setComModelos] = useState(() => !params.get("nome"))
+  const [comModelos, setComModelos] = useState(() => !params.get("nome") && !params.get("dashboard"))
   const [modelo, setModelo] = useState(BRANCO.id)
   const returnFocus = useRef<HTMLElement | null>(null)
   const novoRef = useRef<HTMLButtonElement>(null)
@@ -158,6 +158,9 @@ export function ReportsScreen() {
   // Vindo de uma campanha, produto, achado ou execução de agente: nome, escopo e seções chegam na URL
   // (`reportLink`), então o passo 1 abre com o contexto em vez da lista vazia.
   const daOrigem = (): Draft => {
+    // Vindo de um dashboard ("Enviar como relatório" · PD-066): o nome e as peças dele; o resumo executivo vem junto.
+    const dash = dashboardOf(params.get("dashboard") ?? undefined)
+    if (dash) return { ...empty, name: dash.title, sections: ["Resumo executivo"], dashboardId: dash.id, period: "Últimos 7 dias", schedule: "Toda segunda 08:00" }
     const nome = params.get("nome")
     if (!nome) return empty
     const escopoUrl = params.get("escopo")
@@ -209,7 +212,7 @@ export function ReportsScreen() {
     setEditing(id)
     setDuplicando(!id)
     setComModelos(false)
-    setDraft({ name: id ? r.name : `${r.name} (cópia)`, scope: r.scope, sections: r.sections, schedule: r.schedule, recipients: r.recipients, entity: r.entity, period: r.period?.startsWith("Personalizado") ? PERIODO_PADRAO : (r.period ?? PERIODO_PADRAO), whatsapp: r.whatsapp ?? "" })
+    setDraft({ name: id ? r.name : `${r.name} (cópia)`, scope: r.scope, sections: r.sections, schedule: r.schedule, recipients: r.recipients, entity: r.entity, dashboardId: r.dashboardId, period: r.period?.startsWith("Personalizado") ? PERIODO_PADRAO : (r.period ?? PERIODO_PADRAO), whatsapp: r.whatsapp ?? "" })
     setStep(0)
     setSetup(true)
   }
@@ -230,13 +233,13 @@ export function ReportsScreen() {
     requestAnimationFrame(() => (el && document.contains(el) ? el : novoRef.current)?.focus())
   }
   useEffect(() => {
-    if (params.get("novo") === "1" || params.get("nome")) setParams({}, { replace: true })
+    if (params.get("novo") === "1" || params.get("nome") || params.get("dashboard")) setParams({}, { replace: true })
   }, [params, setParams])
   const submit = () => {
     if (!stepValid) return
     if (step < 2) return setStep(step + 1)
     const periodo = draft.period === "Personalizado" ? `Personalizado: ${intervalo(draft.range)}` : draft.period
-    const dados = { name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients.trim(), entity: draft.entity, period: periodo, whatsapp: draft.whatsapp.trim() || undefined }
+    const dados = { name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients.trim(), entity: draft.entity, period: periodo, whatsapp: draft.whatsapp.trim() || undefined, dashboardId: draft.dashboardId }
     if (editing) {
       const antes = reports.find((x) => x.id === editing)
       // A entrega só muda quando os destinatários mudam: editar o nome não mexe no formato do seed.
@@ -484,6 +487,17 @@ export function ReportsScreen() {
                     Nome
                   </Label>
                   <Input id="rel-nome" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Ex.: Executivo semanal" autoFocus={!comModelos} />
+                  {draft.dashboardId && (
+                    <>
+                      <span className="text-muted-foreground">Sobre</span>
+                      <span className="flex flex-wrap items-center gap-x-2 text-sm">
+                        Dashboard {dashboardOf(draft.dashboardId)?.title}
+                        <button type="button" className="text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground" onClick={() => setDraft({ ...draft, dashboardId: undefined })}>
+                          Usar a empresa toda
+                        </button>
+                      </span>
+                    </>
+                  )}
                   {draft.entity && (
                     <>
                       <span className="text-muted-foreground">Sobre</span>

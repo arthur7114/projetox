@@ -5,7 +5,9 @@ import { AppShell } from "@/components/shell/app-shell"
 import { AgentsScreen } from "@/features/agents/agents-screen"
 import { CommerceScreen } from "@/features/commerce/commerce-screen"
 import { CompetitorsScreen } from "@/features/competitors/competitors-screen"
+import { DashboardScreen } from "@/features/dashboards/dashboard-screen"
 import { DashboardsScreen } from "@/features/dashboards/dashboards-screen"
+import { SharedDashboardScreen } from "@/features/dashboards/shared-dashboard-screen"
 import { GeoScreen } from "@/features/geo/geo-screen"
 import { ProductDetailScreen } from "@/features/commerce/product-detail-screen"
 import { GoalsScreen } from "@/features/goals/goals-screen"
@@ -34,6 +36,9 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: HomeScreen },
       { path: "dashboards", Component: DashboardsScreen },
+      // Criar dashboard carrega sob demanda (AI Elements fora do bundle das telas · ADR-001).
+      { path: "dashboards/novo", lazy: () => import("@/features/dashboards/create-dashboard-screen").then((m) => ({ Component: m.CreateDashboardScreen })), HydrateFallback: () => null },
+      { path: "dashboards/:dashboardId", Component: DashboardScreen },
       { path: "performance", Component: PerformanceScreen },
       { path: "performance/campaigns/:campaignId", Component: CampaignDetailScreen },
       { path: "commerce", Component: CommerceScreen },
@@ -69,4 +74,6 @@ export const router = createBrowserRouter([
   },
   // Validação do certificado (09.3 · PD-035): fora da shell, é a página que abre quem recebe o link.
   { path: "/certificados/:codigo", Component: CertificateValidationScreen },
+  // Dashboard compartilhado (16.3 · PD-066): fora da shell, só leitura; o link carrega o dashboard.
+  { path: "/compartilhado/:token", Component: SharedDashboardScreen },
 ])

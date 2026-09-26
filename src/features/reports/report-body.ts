@@ -8,6 +8,8 @@ import { activeCompany, vocab } from "@/mocks/companies"
 import { PERIOD_ELAPSED, goals as seedGoals, siteSessions, type Goal, type Report } from "@/mocks/misc"
 import { aggregate, campaignDeltas, campaigns, dailySeries, deltasFromSeries, findCampaign, type Campaign } from "@/mocks/performance"
 import { trend } from "@/mocks/seed"
+import { builtInDashboards, customSeed, summarize, type DashboardSpec } from "@/mocks/dashboards"
+import { loadState } from "@/lib/persist"
 
 export type Kpi = { label: string; value: string; note: string }
 
@@ -231,7 +233,20 @@ function productBody(pr: Product, report: Report, live: ReportLive | undefined):
  * em vez da fila real, "Próximas ações" era texto fixo e um relatório criado de uma campanha falava da
  * empresa inteira (análise de usabilidade · 2026-09-22). Seção não escolhida não aparece.
  */
+/** Dashboard de origem (PD-066): predefinido ou personalizado guardado neste navegador. */
+export function dashboardOf(id: string | undefined): DashboardSpec | undefined {
+  if (!id) return undefined
+  return builtInDashboards().find((d) => d.id === id) ?? loadState<DashboardSpec[]>("dashboards:personalizados", customSeed).find((d) => d.id === id)
+}
+
 export function buildReport(report: Report, live?: ReportLive): Block[] {
+  // Relatório enviado a partir de um dashboard (PD-062 · PD-066): as peças dele abrem o corpo, uma seção por peça, e as
+  // seções escolhidas vêm depois.
+  const dash = dashboardOf(report.dashboardId)
+  if (dash) {
+    const pecas: Block[] = dash.widgets.map((w) => summarize(w)).map((s) => ({ title: s.title, kind: "lista", items: s.lines.length ? s.lines : ["Sem dado"] }))
+    return [...pecas, ...buildReport({ ...report, dashboardId: undefined }, live)]
+  }
   const m = leitorDeMetas(live?.goals ?? seedGoals)
   if (report.entity?.kind === "campaign") {
     const c = findCampaign(report.entity.id)
