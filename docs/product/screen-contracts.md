@@ -144,6 +144,8 @@ celular: destaque → Insights → cartões → painel da visão → Em acompanh
 Decision log
 - 2026-09-26 — **Revisão de 24/09**. Visões na ordem Geração de demanda (padrão em toda empresa) · Marketing · Vendas · E-commerce; a pessoa escolhe quais aparecem e qual abre primeiro (Personalizar, guardado da pessoa em `home:visoes`); por padrão as quatro, sem E-commerce na empresa sem loja. **Conteúdo por visão**: Demanda = resultado (+custo) · custo · taxa de conversão · investimento · MQL, painel De onde vem (pago × orgânico; Norte: 840 conversões de mídia e 400 pedidos orgânicos, que fecham com os 1.240 pedidos); Marketing = sessões (+visualizações de página) · tempo médio de sessão · seguidores (Instagram pela conexão da Meta) · impressões · CTR · frequência · investimento, painel Tráfego por canal; Vendas = vendas do CRM (+custo por venda) · reuniões · custo por reunião · custo por venda · taxa de lead para venda, painel Funil; E-commerce = receita (+investimento) · ROAS · pedidos · ticket médio · taxa de conversão, painel Produtos (5 que mais vendem e os com oportunidade). **Frase de ritmo** no lugar da frase executiva: a cumulativa principal da visão contra o plano e a projeção do mês (PD-054), mais a contagem de ação; o destaque desenha a projeção pontilhada até o dia 30. **Insights** substitui Precisa de ação, Oportunidades e O que mudou (cada leitura no grupo dela; a que repete achado aberto some). Cartão sem fonte (seguidores sem Instagram, MQL sem critério) diz o que falta e onde resolver, sem número. Degradê da área do destaque sai (preenchimento chapado a 18%).
 
+- 2026-09-26 — Implementação da revisão. **Clínica Aurora, De onde vem**: todos os 465 leads chegam por campanha e o formulário não guarda a origem de quem chega sem UTM, então o orgânico aparece como lacuna dita ("Orgânico não medido: contatos por WhatsApp e ligação não viram evento no GA4" + Ver achado), não como zero. **Vendas sem CRM** não conta como fonte fora do ar na frase do topo (a frase segue o ritmo do investimento). A projeção do destaque usa a de Metas quando há meta cumulativa e o ritmo do mês quando não há. "Definir meta" só aparece em métrica que Metas aceita (as de marca não têm). Na Aurora os nomes das etapas vêm do CRM (avaliação, tratamento).
+
 ---
 
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
@@ -803,6 +805,8 @@ CPM            R$ 32 hoje  sugestão R$ 29 · pelo seu histórico (agosto)      
 Custo por venda R$ 489     R$ 380–620, mediana R$ 450 · referência do segmento  [Usar] [Definir]
 ```
 
+- 2026-09-26 — Implementação do benchmark: custo por avaliação, custo por tratamento e lead para tratamento usam a referência do segmento porque o funil de agosto ainda está fechando (avaliação do fim do mês vira tratamento em setembro); as demais métricas têm histórico. "Usar" cria a meta de empresa com o valor sugerido na hora; "Definir" abre o diálogo com a métrica e o escopo Empresa.
+
 ---
 
 ## SCREEN 08 Reports · PRD · PD-007
@@ -932,6 +936,8 @@ Todos · Playbooks · Modelos · Planilhas · Ferramentas · Cargos
 │ [Baixar]  Aplicar com…   ││ [Baixar]                     ││ [Baixar]                  │
 └──────────────────────────┘└──────────────────────────────┘└───────────────────────────┘
 ```
+
+- 2026-09-26 — Implementação: 18 documentos em 5 categorias, gerados por `scripts/materiais/gerar.py` (o conteúdo dos seis playbooks veio do playbook interativo, em `scripts/materiais/playbooks.json`). O PDF leva o logotipo vetorial (os mesmos contornos de `brand-paths.ts`); DOCX e XLSX levam o nome da marca em texto no cabeçalho. Exemplos de depoimento nos modelos ficam entre colchetes, para preencher com dado real.
 
 ---
 
@@ -1459,6 +1465,8 @@ Dashboards › Criar dashboard
 
 Decision log
 - 2026-09-26 — Criada com a PD-066. A conversa fala com a tela pelo `ScriptedTransport` (`lib/scripted-stream.ts`); o "modelo" é um roteiro que lê o pedido (métricas, dimensão, plataforma, período) e escolhe peças da biblioteca (`features/dashboards/runtime/compose.ts`). Gasta 5 créditos na entrega da prévia (a pergunta de esclarecimento não gasta); salvar não gasta de novo. Carrega sob demanda (rota `lazy`).
+
+- 2026-09-26 — Regras do roteiro: plataforma pelo nome (Meta · Google); assunto por palavra (criativo · produto · orgânico ou canal · CRM, reunião ou venda); "vs", "comparar" ou "por plataforma" separam por plataforma; "série", "mês" ou "evolução" acrescentam a série do mês (sempre das duas plataformas, e o título diz isso). Barras de custo ordenam do menor ao maior; as de volume, do maior ao menor. Pedido sem nada reconhecível pergunta e sugere; pedido de CRM ou loja que a empresa não tem diz o que falta e leva a Integrações, sem gastar.
 
 ---
 
