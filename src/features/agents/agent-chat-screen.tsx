@@ -1,5 +1,5 @@
 import { useChat } from "@ai-sdk/react"
-import { ChevronRight, Copy, CopyPlus, Lock, MessageSquarePlus, RefreshCcw, Star, Unplug } from "lucide-react"
+import { ChevronDown, ChevronRight, Copy, CopyPlus, ListTree, Lock, MessageSquarePlus, RefreshCcw, Star, Unplug } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 
@@ -7,7 +7,7 @@ import { Confirmation, ConfirmationAccepted, ConfirmationAction, ConfirmationAct
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
 import { Message, MessageAction, MessageActions, MessageContent, MessageResponse } from "@/components/ai-elements/message"
 import { PromptInput, PromptInputBody, PromptInputFooter, PromptInputSubmit, PromptInputTextarea, PromptInputTools } from "@/components/ai-elements/prompt-input"
-import { Reasoning, ReasoningContent, ReasoningTrigger } from "@/components/ai-elements/reasoning"
+import { Reasoning, ReasoningContent, ReasoningTrigger, useReasoning } from "@/components/ai-elements/reasoning"
 import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
@@ -52,6 +52,21 @@ const nomeDe = (p: ToolPart) => TOOLS[p.type.replace(/^tool-/, "") as ToolId]?.l
 const textOf = (m: AgentUIMessage) => m.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim()
 const PROPOSTA = "tool-propor-redistribuicao"
 const LINK = "font-medium text-primary underline-offset-2 hover:underline"
+
+/** Útil / Não útil em cada entrega e em cada resposta com dado (PD-056 · PD-058): a pergunta do agente, o "De nada." e o aviso não se avaliam. */
+const avaliavel = (m: AgentUIMessage) => !!m.metadata?.credits || m.parts.some((p) => p.type === "data-deliverable" || p.type === "data-answer")
+
+/** "Pensou por 1 s" com o plano de trabalho ao abrir. Lista em árvore, não o cérebro do registry: cérebro é símbolo óbvio de IA (DESIGN.md › Don't). */
+function PensouTrigger() {
+  const { isStreaming, isOpen, duration } = useReasoning()
+  return (
+    <ReasoningTrigger>
+      <ListTree aria-hidden className="size-4" />
+      {isStreaming || duration === 0 ? <Shimmer duration={1}>Pensando…</Shimmer> : <p>{duration === undefined ? "Pensou por alguns segundos" : `Pensou por ${duration} s`}</p>}
+      <ChevronDown aria-hidden className={cn("size-4 transition-transform", isOpen ? "rotate-180" : "rotate-0")} />
+    </ReasoningTrigger>
+  )
+}
 
 function exportText(agent: Agent, o: RunOutput) {
   const md = [
@@ -295,9 +310,10 @@ function AgentChat() {
 
   return (
     <div className="mx-auto flex h-[calc(100svh-7rem)] min-h-[34rem] w-full max-w-6xl flex-col gap-4">
-      <header className="flex shrink-0 flex-wrap items-end justify-between gap-3">
+      {/* No celular as ações viram ícones no canto de cima, e o cabeçalho não gasta uma linha só com elas. */}
+      <header className="relative flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-2">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
+          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground max-sm:pr-20">
             <Link to="/agents" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
               Marketing OS
             </Link>
@@ -319,23 +335,24 @@ function AgentChat() {
             </Button>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-sm:absolute max-sm:top-0 max-sm:right-0">
           {hasDelivery && (
             <Button
               variant="outline"
               size="sm"
+              className="max-sm:size-8 max-sm:p-0"
               onClick={() => {
                 const id = duplicateThread(threadId)
                 if (id) navigate(`/agents/${agent.id}?conversa=${id}`)
               }}
             >
               <CopyPlus data-icon="inline-start" />
-              Duplicar
+              <span className="max-sm:sr-only">Duplicar</span>
             </Button>
           )}
-          <Link to={`/agents/${agent.id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+          <Link to={`/agents/${agent.id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-sm:size-8 max-sm:p-0")}>
             <MessageSquarePlus data-icon="inline-start" />
-            Nova conversa
+            <span className="max-sm:sr-only">Nova conversa</span>
           </Link>
         </div>
       </header>
@@ -358,9 +375,7 @@ function AgentChat() {
           {messages.length === 0 ? (
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
-                <div className="xl:hidden">
-                  <AgentAbout agent={agent} compact heading="Como trabalha" />
-                </div>
+                {/* O fato (sem loja, plano) ou o convite vem antes de "Como trabalha": no celular o aviso ficava abaixo da dobra. */}
                 {falta && !locked ? (
                   <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-sm">
                     <Unplug aria-hidden className="size-3.5 text-amber-700" />
@@ -375,9 +390,12 @@ function AgentChat() {
                       ? `Este agente faz parte do plano ${agent.minPlan}, e a conta está no ${PLANO.nome}.`
                       : pinned.achado
                         ? `Aberto a partir do achado "${pinned.achado.title}".`
-                        : `Diga o que precisa; se faltar algo, eu pergunto. Leio sozinho: ${agent.contexto}.`}
+                        : `Diga o que precisa; se faltar algo, eu pergunto. Leio sozinho: ${emFrase(agent.contexto)}.`}
                   </p>
                 )}
+                <div className="xl:hidden">
+                  <AgentAbout agent={agent} compact heading="Como trabalha" />
+                </div>
               </div>
             </div>
           ) : (
@@ -396,7 +414,7 @@ function AgentChat() {
                           if (p.type === "reasoning")
                             return (
                               <Reasoning key={key} isStreaming={busy && m.id === lastAssistant?.id && i === m.parts.length - 1} defaultOpen={false}>
-                                <ReasoningTrigger />
+                                <PensouTrigger />
                                 <ReasoningContent>{p.text}</ReasoningContent>
                               </Reasoning>
                             )
@@ -461,7 +479,7 @@ function AgentChat() {
                                 </ConfirmationTitle>
                                 {!substituida && (
                                   <ConfirmationRequest>
-                                    <ConfirmationActions className="justify-start">
+                                    <ConfirmationActions className="justify-start self-start">
                                       <ConfirmationAction onClick={() => responderProposta(m.id, p.toolCallId, true)}>{noAchado ? "Levar para a prévia" : (input.rotulo ?? "Abrir Desempenho")}</ConfirmationAction>
                                       <ConfirmationAction variant="outline" onClick={() => responderProposta(m.id, p.toolCallId, false)}>
                                         Recusar
@@ -539,7 +557,7 @@ function AgentChat() {
                           <MessageAction tooltip="Copiar" label="Copiar resposta" onClick={() => navigator.clipboard?.writeText(textOf(m))}>
                             <Copy className="size-3.5" />
                           </MessageAction>
-                          <AnswerFeedback value={existing?.feedback?.[m.id]} onChange={(f) => setFeedback(threadId, m.id, f)} label="Avaliar este resultado" />
+                          {avaliavel(m) && <AnswerFeedback value={existing?.feedback?.[m.id]} onChange={(f) => setFeedback(threadId, m.id, f)} label="Avaliar este resultado" />}
                           {m.id === ultimaEntregaId && !busy && (
                             <Button variant="outline" size="xs" onClick={() => gerarAgora("Gerar de novo", "botao")} disabled={saldo.total < custo} className="ml-1 tabular-nums">
                               <RefreshCcw data-icon="inline-start" />
@@ -580,7 +598,7 @@ function AgentChat() {
             </p>
             <PromptInput onSubmit={({ text }) => send(text)} className="rounded-xl bg-background">
               <PromptInputBody>
-                <PromptInputTextarea ref={campoRef} placeholder={locked ? `Disponível a partir do plano ${agent.minPlan}` : hasDelivery ? "Pergunte sobre a entrega…" : `Peça ao ${agent.name.toLowerCase()}…`} disabled={locked} autoFocus={focarCampo && !locked} aria-label={`Mensagem para ${agent.name}`} />
+                <PromptInputTextarea ref={campoRef} placeholder={locked ? `Disponível a partir do plano ${agent.minPlan}` : hasDelivery ? "Pergunte sobre a entrega…" : `Peça ao ${agent.name.charAt(0).toLowerCase()}${agent.name.slice(1)}…`} disabled={locked} autoFocus={focarCampo && !locked} aria-label={`Mensagem para ${agent.name}`} />
               </PromptInputBody>
               <PromptInputFooter>
                 <PromptInputTools>

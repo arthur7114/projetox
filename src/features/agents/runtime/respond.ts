@@ -192,7 +192,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   // 3 · Saudação ou pergunta sobre o agente: apresenta e sugere, sem gastar crédito.
   if (!gerar && saudacao(text)) {
     steps.push(
-      ...streamText(`Sou o **${agent.name}**. ${agent.description} Leio sozinho: ${agent.contexto}. Para começar, me diga ${lista.format(agent.entrada.map((e) => e.toLowerCase()))}, ou escolha uma sugestão.`),
+      ...streamText(`Sou o **${agent.name}**. ${agent.description} Leio sozinho: ${emFrase(agent.contexto)}. Para começar, me diga ${lista.format(agent.entrada.map((e) => e.toLowerCase()))}, ou escolha uma sugestão.`),
       data("suggestions", { items: agent.starters.map((s) => (podeGerar ? gerarItem(s) : pedir(s))) }),
       ...end()
     )

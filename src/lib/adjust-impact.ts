@@ -40,7 +40,8 @@ export type ImpactEstimate = {
   monthEnd?: string
 }
 
-const brl = (v: number) => `R$ ${Math.round(Math.abs(v)).toLocaleString("pt-BR")}`
+// Espaço sem quebra entre "R$" e o número: a linha nunca deixa o símbolo sozinho no fim.
+const brl = (v: number) => `R$\u00a0${Math.round(Math.abs(v)).toLocaleString("pt-BR")}`
 const sign = (v: number) => (v > 0 ? "+" : "−")
 
 /** Lê "R$ 500/dia" · "R$ 400/dia (Busca | Marca e Genérico)" · "1.200" → 500 · 400 · 1200. */
@@ -136,7 +137,7 @@ export function estimateRedistribution(m: RedistributionModel, valor: number) {
   return {
     de: m.de.investimento - valor,
     para: m.para.investimento + valor,
-    outcome: m.porReceita ? `${sign(ganho)}R$ ${faixa} de receita no mês` : `${sign(ganho)}${faixa} ${vocab.resultados} no mês`,
+    outcome: m.porReceita ? `${sign(ganho)}R$\u00a0${faixa} de receita no mês` : `${sign(ganho)}${faixa} ${vocab.resultados} no mês`,
     condicao: `se o ${m.porReceita ? "ROAS" : vocab.custo} de cada plataforma se mantiver`,
   }
 }

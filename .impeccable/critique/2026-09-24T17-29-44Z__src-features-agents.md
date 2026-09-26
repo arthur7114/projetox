@@ -8,6 +8,7 @@ p1_count: 1
 target_identity: "file:/home/user/projetox/src/features/agents"
 timestamp: 2026-09-24T17-29-44Z
 slug: src-features-agents
+closed: true
 ---
 Method: dual-agent (A: revisão de design · B: detector e navegador)
 
