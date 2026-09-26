@@ -7,7 +7,8 @@ import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card } from "@/components/ui/card"
 import { PLAYBOOK_CATEGORIES, playbookHref, playbooks, type Playbook } from "@/mocks/playbooks"
 
@@ -144,9 +145,9 @@ function InProgressCard({ playbook: p, state: s }: { playbook: Playbook; state: 
         )}
         <div className="mt-auto flex items-center justify-between gap-3 pt-2">
           <PlaybookProgress done={s.done} total={s.total} label={p.title} className="flex-1" />
-          <Button size="xs" className="relative z-10" nativeButton={false} render={<Link to={playbookHref(p.id, s.next?.number)} />} aria-label={`Continuar: ${p.title}`}>
+          <Link to={playbookHref(p.id, s.next?.number)} aria-label={`Continuar: ${p.title}`} className={cn(buttonVariants({ size: "xs" }), "relative z-10")}>
             Continuar
-          </Button>
+          </Link>
         </div>
       </div>
     </Card>

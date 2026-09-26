@@ -13,6 +13,8 @@ export const FOLLOW_UP_DATE = "26 set"
 export type TriageChange = { id: string; title: string; from: ItemStatus; to: ItemStatus }
 /** Decisão registrada (PD-031): o que foi decidido, o critério que a regra vai reler e quando. */
 export type Decision = { text: string; criterion: string; followUp: string }
+/** Proposta de um agente registrada no histórico de um achado (PD-062): a conversa diz que foi registrada e a prévia não registra de novo. */
+export type ProposalRecord = { achadoId: string; text: string }
 
 export type TriageValue = {
   statusOf: (id: string) => ItemStatus
@@ -35,6 +37,13 @@ export type TriageValue = {
   /** Registra uma decisão em qualquer achado com recomendação — não só nos que têm ajuste de orçamento. */
   decide: (item: IntelligenceItem, text: string) => void
   decisionOf: (id: string) => Decision | null
+  /**
+   * Registra a proposta de um agente no histórico do achado sem mudar o status (PD-062): uma decisão que não mexe
+   * no número da regra (mover verba entre plataformas não muda o total do mês) não encerra o achado. Uma vez por proposta.
+   */
+  recordProposal: (item: Pick<IntelligenceItem, "id">, proposalId: string, text: string) => void
+  undoProposal: (proposalId: string) => void
+  proposalOf: (proposalId: string) => ProposalRecord | null
 }
 
 export const TriageContext = createContext<TriageValue | null>(null)

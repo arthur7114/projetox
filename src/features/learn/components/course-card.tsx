@@ -1,7 +1,8 @@
 import { Check } from "lucide-react"
 import { Link } from "react-router"
 
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card } from "@/components/ui/card"
 import { courseSeconds, fmtCourseDuration, type Course } from "@/mocks/learn"
 
@@ -44,9 +45,9 @@ export function CourseCard({ course: c }: { course: Course }) {
           ) : (
             s.status === "em-andamento" && <CourseProgress done={s.done} total={s.total} label={c.title} />
           )}
-          <Button variant={s.status === "em-andamento" ? "default" : "outline"} size="xs" className="relative z-10 ml-auto" nativeButton={false} render={<Link to={s.cta.to} />} aria-label={`${s.cta.label}: ${c.title}`}>
+          <Link to={s.cta.to} aria-label={`${s.cta.label}: ${c.title}`} className={cn(buttonVariants({ variant: s.status === "em-andamento" ? "default" : "outline", size: "xs" }), "relative z-10 ml-auto")}>
             {s.cta.label}
-          </Button>
+          </Link>
         </div>
       </div>
     </Card>

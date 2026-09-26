@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 
-import { FOLLOW_UP_DATE, TriageContext, type Decision, type TriageChange } from "@/app/triage-context"
+import { FOLLOW_UP_DATE, TriageContext, type Decision, type ProposalRecord, type TriageChange } from "@/app/triage-context"
 import { useGoals } from "@/app/use-goals"
 import { verificationOf } from "@/lib/verification"
 import { byPriority, items as seed, type IntelligenceItem, type ItemStatus } from "@/mocks/intelligence"
@@ -69,9 +69,39 @@ export function TriageProvider({ children }: { children: ReactNode }) {
   )
   const decisionOf = useCallback((id: string) => decisions[id] ?? null, [decisions])
 
+  // Proposta de agente registrada (PD-062): entra no histórico e o status fica como está. A chave é a proposta,
+  // então abrir a prévia de novo pela conversa não registra duas vezes.
+  const [proposals, setProposals] = usePersistentState<Record<string, ProposalRecord>>("triagem:propostas", {})
+  const recordProposal = useCallback(
+    (item: Pick<IntelligenceItem, "id">, proposalId: string, text: string) => {
+      if (proposals[proposalId]) return
+      setProposals((m) => ({ ...m, [proposalId]: { achadoId: item.id, text } }))
+      setRecords((m) => ({ ...m, [item.id]: [{ at: "hoje", text }, ...(m[item.id] ?? [])] }))
+    },
+    [proposals, setProposals, setRecords]
+  )
+  const undoProposal = useCallback(
+    (proposalId: string) => {
+      const p = proposals[proposalId]
+      if (!p) return
+      setProposals((m) => {
+        const next = { ...m }
+        delete next[proposalId]
+        return next
+      })
+      setRecords((m) => {
+        const list = m[p.achadoId] ?? []
+        const i = list.findIndex((r) => r.text === p.text)
+        return i < 0 ? m : { ...m, [p.achadoId]: [...list.slice(0, i), ...list.slice(i + 1)] }
+      })
+    },
+    [proposals, setProposals, setRecords]
+  )
+  const proposalOf = useCallback((id: string) => proposals[id] ?? null, [proposals])
+
   const value = useMemo(
-    () => ({ statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord, decide, decisionOf }),
-    [statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord, decide, decisionOf]
+    () => ({ statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord, decide, decisionOf, recordProposal, undoProposal, proposalOf }),
+    [statusOf, setStatus, lastChange, undoLast, clearLastChange, allItems, openItems, decidedItems, followUpOf, recordsOf, addRecord, decide, decisionOf, recordProposal, undoProposal, proposalOf]
   )
   return <TriageContext.Provider value={value}>{children}</TriageContext.Provider>
 }

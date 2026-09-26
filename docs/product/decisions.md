@@ -841,6 +841,8 @@ Impacts:
 (ampliação) lib/verification.ts · triage `decide`/`decisionOf` · decision-dialog.tsx · insight-detail-screen.tsx · home · report-body.ts · screen-contracts.md (01 · 04.1 · 08) · journeys.md (J2)
 mocks/intelligence.ts (`ItemStatus`) · app/triage.tsx e triage-context.ts (`decidedItems`, `followUpOf`) · intelligence-screen.tsx (grupo, filtro, linha) · insight-detail-screen.tsx (rótulos, ActionPreview) · home-data.ts · home-screen.tsx · home-dashboard.tsx · screen-contracts.md (01 · 04 · 04.1)
 
+> 2026-09-26 — PD-062: a decisão que não mexe no número da regra (mover verba entre plataformas não muda o total do mês) entra no histórico sem passar o achado a `decided`; o achado segue aberto.
+
 ---
 
 ## PD-032 — Tema claro é o único tema; o atalho de tema do template sai
@@ -1564,13 +1566,17 @@ PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · scree
 
 > 2026-09-23 — PD-059: a compra ganha preço. R$ 0,50 o crédito no pacote de 100; 300 por R$ 135 e 500 por R$ 200. O real só aparece na compra, na recarga do histórico, em Quanto custa e no adicional do Plano.
 
+> 2026-09-24 — PD-061: no Marketing OS, a mensagem sobre uma entrega custa 1 crédito (`CUSTO_RESPOSTA`, o do Perguntar à IA) e não refaz o documento; entregar de novo passa por uma ação com o preço no gesto.
+
+> 2026-09-26 — PD-063: depois da entrega, só a resposta com dado custa 1 crédito; agradecimento, pergunta que as fontes não respondem e pedido de ajuste escrito não gastam. O Perguntar à IA segue cobrando cada resposta.
+
 > 2026-09-24 — ADR-002 (Q49 A): o modelo padrão é o Claude Opus 5. A estimativa põe a resposta do Perguntar à IA em cerca de R$ 0,89 e a entrega de agente em cerca de R$ 2,42, então 1 crédito por resposta e os agentes de 3 créditos não cobririam o custo. Os custos ficam como estão até a medição com a API no ar, e a revisão acontece antes do lançamento, com o número medido.
 
 ---
 
 ## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente e ação só com confirmação
 
-Status: Accepted
+Status: Accepted · "na conversa a execução é a entrega" (linha Créditos) Superseded by PD-061
 Date: 2026-09-23
 Substitui PD-005 e PD-039. Complementa PD-018 (a invocação contextual segue sendo o acesso principal). Usa os créditos da PD-057. Revê PD-056 (o que ficou fora do Marketing OS). Técnica: ADR-001 (Mastra · AI SDK · AI Elements).
 
@@ -1662,6 +1668,87 @@ O usuário deixou a decisão comigo (2026-09-24, "pode decidir") depois da propo
 
 Impacts:
 ADR-002 · open-questions.md (Q48) · v1-scope.md (Connections) · CLAUDE.md · PRODUCT.md
+
+---
+
+## PD-061 — Marketing OS: conversar sobre a entrega custa 1 crédito; entregar de novo tem preço no gesto
+
+Status: Accepted · linha "depois dela" (toda mensagem custa 1) Superseded by PD-063
+Date: 2026-09-24
+
+Decision:
+```
+princípio         toda ação que gasta crédito mostra o preço no próprio gesto (sugestão, botão), não só no rodapé
+primeira entrega  o custo do agente (PD-057 · PD-058), só num gesto com o preço: escrever para o agente não gasta,
+                  ele diz o que vai fazer e o botão "Gerar plano · 8 créditos" gera; a sugestão que mostra o preço gera
+                  direto (sem a entidade que o agente pede, a sugestão só monta o pedido)
+depois dela       a mensagem sobre a entrega ("Qual o CPA da Meta Ads?", "O que é dado e o que é hipótese aqui?")
+                  é respondida na conversa, sem refazer o documento, e custa 1 crédito, como no Perguntar à IA
+entregar de novo  só pela ação "Gerar de novo · N créditos"; pedido de ajuste ("em 5 slides", "tom mais formal")
+                  vira essa ação com o ajuste; o ícone "Refazer" (custo escondido) sai, e "Gerar de novo" fica na última
+                  entrega
+não gasta         pergunta de esclarecimento do agente, resposta bloqueada (plano, loja, fonte, saldo) e aprovação
+proposta          recusada não volta igual: a alternativa é outra (ex.: manter o Google Ads e reduzir só o ritmo
+                  diário da Meta Ads)
+```
+
+Why:
+Crítica de 2026-09-24 (`.impeccable/critique/2026-09-24T02-44-00Z__src-features-agents.md`, P1): toda mensagem depois de uma entrega refazia o documento e cobrava de 8 a 15 créditos sem aviso no gesto ("Qual o CPA da Meta Ads?" devolvia o mesmo plano e gastava 8; "Propor outra divisão", depois de recusar, devolvia a mesma proposta e gastava 8). Decisões do usuário (2026-09-24): a pergunta depois da entrega "responde, 1 crédito", e o crédito na conversa é a primeira correção; a primeira entrega é cobrada "só no botão" (escrever não gasta; a sugestão com preço gera direto).
+
+Impacts:
+PD-058 (linha Créditos Superseded) · PD-057 (nota) · screen-contracts.md (06.1) · journeys.md (J5) · v1-scope.md · CLAUDE.md · PRODUCT.md · `mocks/credits.ts` · `features/agents/runtime/respond.ts` · `features/agents/agent-chat-screen.tsx`
+
+---
+
+## PD-062 — Achado: decisão que não mexe no número da regra não encerra o achado
+
+Status: Accepted
+Date: 2026-09-26
+Complementa PD-031 (decisão registrada vira acompanhamento) e PD-058 (a proposta do agente é registrada na prévia do achado).
+
+Decision:
+```
+regra          registrar uma decisão só passa o achado a Decidido (acompanhamento com verificação · PD-031) quando
+               ela mexe no número que a regra lê. Mover verba entre plataformas não muda o total do mês: no achado
+               de estouro (B1) a decisão entra no histórico e o achado segue aberto até o total caber no orçamento
+na prévia      a proposta do agente mostra o Fechamento do mês, igual antes e depois de mover, e diz que o achado
+               segue aberto; o efeito estimado vem com faixa, como toda projeção (PD-034)
+uma vez        a proposta é registrada uma vez só: a faixa "sem decisão" sai, a prévia não reabre pela conversa nem
+               pelo histórico do navegador, e o cartão da conversa diz "Decisão registrada no histórico do achado"
+               com "Ver no achado"; "Desfazer" tira o registro enquanto a nota estiver na tela
+não muda       o ajuste de ritmo do próprio achado (PD-038), que muda o fechamento, segue registrando como Decidido
+```
+
+Why:
+Crítica de 2026-09-24 (`.impeccable/critique/2026-09-24T17-29-44Z__src-features-agents.md`, P1): registrar a proposta de mover R$ 4.200 da Meta Ads para o Google Ads dava o achado de estouro (R$ 66.300 projetados para um orçamento de R$ 45.000) como decidido, sem mudar o total, e "Abrir a prévia" registrava a mesma proposta de novo. Resposta do usuário (2026-09-26): "Não, fica no histórico"; o achado segue aberto até o total caber no orçamento.
+
+Impacts:
+PD-031 (nota) · PD-058 (no change: registrar segue sendo na prévia do achado, com a origem) · screen-contracts.md (04.1 · 06.1) · journeys.md (J5) · `app/triage.tsx` e `app/triage-context.ts` (`recordProposal`, `undoProposal`, `proposalOf`) · `features/intelligence/insight-detail-screen.tsx` · `features/intelligence/components/action-preview.tsx` · `lib/adjust-impact.ts` (`monthClose`, faixa na redistribuição) · `features/agents/agent-chat-screen.tsx`
+
+---
+
+## PD-063 — Marketing OS: depois da entrega, só a resposta com dado gasta
+
+Status: Accepted
+Date: 2026-09-26
+Substitui a linha "depois dela" da PD-061, em que toda mensagem depois da entrega custava 1 crédito.
+
+Decision:
+```
+gasta 1       a resposta com dado, sobre a própria entrega ("O que é dado e o que é hipótese aqui?") ou das fontes
+              ("Qual o CPA da Meta Ads?"), como no Perguntar à IA
+não gasta     agradecimento ou confirmação ("Obrigado!"), pergunta que as fontes não respondem ("Não encontrei esse
+              dado") e pedido de ajuste escrito, que vira "Gerar de novo com o ajuste · N créditos" e cobra no gesto
+sem saldo     a pergunta com dado não é respondida; o que não gasta segue respondendo
+onde aparece  dica do campo ("Cada resposta com dado custa 1 crédito e não refaz a entrega."), "Como trabalha" e
+              Quanto custa, em Créditos de IA
+```
+
+Why:
+Crítica de 2026-09-24 (25/40, pergunta 2): "Obrigado!" custava 1 crédito e recebia "Não encontrei esse dado", e o ajuste escrito custava 1 + 8 enquanto o mesmo ajuste pelo chip custava 8. Resposta do usuário (2026-09-26): "Só resposta com dado". O Perguntar à IA segue cobrando cada resposta (PD-057).
+
+Impacts:
+PD-061 (linha "depois dela" Superseded) · PD-057 (nota) · screen-contracts.md (06.1 · 12) · journeys.md (J5) · PRODUCT.md · CLAUDE.md · `features/agents/runtime/respond.ts` · `features/agents/agent-chat-screen.tsx` · `features/agents/components/agent-about.tsx` · `features/settings/credits-section.tsx` · `mocks/ask.ts` (`semDado`)
 
 ---
 

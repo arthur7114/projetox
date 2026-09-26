@@ -1,5 +1,5 @@
 import { Check, ChevronDown, ChevronRight, FilePlus2, MoreHorizontal, NotebookPen, RotateCcw, Search, SlidersHorizontal, Sparkles, Target, Waypoints } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router"
 
 import { FOLLOW_UP_DATE } from "@/app/triage-context"
@@ -9,7 +9,8 @@ import { Panel } from "@/components/domain/panel"
 import { SourceGap } from "@/components/domain/source-gap"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ActionPreview, AgentProposalPreview, type AgentProposal } from "@/features/intelligence/components/action-preview"
@@ -53,7 +54,7 @@ export function InsightDetailScreen() {
   const navigate = useNavigate()
   const { setOpen: openAsk } = useAskContext()
   // A triagem é a mesma do Feed (contrato 04 · saída "fila triada"): mudar aqui muda lá e na Home.
-  const { statusOf, setStatus: setTriage, recordsOf, addRecord, lastChange, undoLast, followUpOf, decide, decisionOf } = useTriage()
+  const { statusOf, setStatus: setTriage, recordsOf, addRecord, lastChange, undoLast, followUpOf, decide, decisionOf, recordProposal, undoProposal, proposalOf } = useTriage()
   const status: ItemStatus = item ? statusOf(item.id) : "open"
   const followUp = item ? followUpOf(item.id) : null
   const decision = item ? decisionOf(item.id) : null
@@ -62,8 +63,12 @@ export function InsightDetailScreen() {
   // Vindo da ação proposta por um agente (PD-058): a prévia já abre e mostra a proposta dele (quanto mover, de onde,
   // para onde); registrar continua sendo aqui. "Ajustar orçamento" do próprio achado abre a prévia do ajuste.
   const proposta = typeof navState?.previa === "object" ? navState.previa : null
-  const [preview, setPreview] = useState<"ajuste" | "agente" | null>(() => (proposta ? "agente" : navState?.previa && item?.actions.adjust ? "ajuste" : null))
+  // Proposta já registrada (PD-062) não abre a prévia de novo nem volta à faixa "sem decisão": registrar é uma vez.
+  const registrada = !!proposta?.id && !!proposalOf(proposta.id)
+  const [preview, setPreview] = useState<"ajuste" | "agente" | null>(() => (proposta ? (registrada ? null : "agente") : navState?.previa && item?.actions.adjust ? "ajuste" : null))
+  const [notaProposta, setNotaProposta] = useState(false)
   const [decidir, setDecidir] = useState(false)
+  const revisarRef = useRef<HTMLButtonElement>(null)
   // Voltando de um agente chamado daqui: o resultado já está no histórico; o próximo passo é decidir.
   const anexado = navState?.anexado
 
@@ -127,8 +132,14 @@ export function InsightDetailScreen() {
             </p>
           </div>
         </div>
-        {/* Mesma confirmação de Metas · Relatórios · Rotinas · Integrações (DESIGN.md › Status Note). */}
-        <StatusNote message={mudou ? (lastChange.to === "decided" && followUp ? `Decisão registrada. Verificar em ${followUp}.` : NOTE[lastChange.to]) : null} action={mudou ? { label: "Desfazer", onClick: undoLast } : null} />
+        {/* Mesma confirmação de Metas · Relatórios · Rotinas · Integrações (DESIGN.md › Status Note). A proposta do agente
+            registrada não muda o status (PD-062), então a nota dela diz que o achado segue aberto. */}
+        <StatusNote
+          message={notaProposta ? "Decisão registrada no histórico. O achado segue aberto." : mudou ? (lastChange.to === "decided" && followUp ? `Decisão registrada. Verificar em ${followUp}.` : NOTE[lastChange.to]) : null}
+          action={notaProposta && proposta?.id ? { label: "Desfazer", onClick: () => (undoProposal(proposta.id!), setNotaProposta(false)) } : mudou ? { label: "Desfazer", onClick: undoLast } : null}
+          // Desfeito o registro, a faixa "sem decisão" volta e o foco vai para "Revisar a proposta".
+          focusAfterAction={notaProposta ? revisarRef : undefined}
+        />
       </header>
 
       {anexado && status === "open" && (
@@ -140,6 +151,26 @@ export function InsightDetailScreen() {
               Registrar decisão…
             </Button>
           )}
+        </div>
+      )}
+
+      {/* Proposta de um agente ainda sem decisão (PD-058): fechar a prévia não a perde. Revisar reabre a prévia com os
+          números do agente, e a conversa de onde ela veio fica a um clique. */}
+      {proposta && preview !== "agente" && !registrada && status !== "decided" && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-2.5 text-sm shadow-sm ring-1 ring-foreground/5" data-slot="agent-proposal-note">
+          <span>
+            <span className="font-medium">Proposta do {proposta.agente} sem decisão:</span> mover R$ {Math.round(proposta.valor).toLocaleString("pt-BR")} de {proposta.de.plataforma} para {proposta.para.plataforma}.
+          </span>
+          <span className="flex flex-wrap items-center gap-2">
+            <Button ref={revisarRef} size="xs" onClick={() => setPreview("agente")}>
+              Revisar a proposta
+            </Button>
+            {proposta.conversa && proposta.agentId && (
+              <Link to={`/agents/${proposta.agentId}?conversa=${proposta.conversa}`} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
+                Voltar à conversa
+              </Link>
+            )}
+          </span>
         </div>
       )}
 
@@ -282,9 +313,23 @@ export function InsightDetailScreen() {
       {proposta && (
         <AgentProposalPreview
           proposta={proposta}
+          fechamento={item.actions.adjust?.model.month ? item.actions.adjust.model : undefined}
           open={preview === "agente"}
           onOpenChange={(v) => setPreview(v ? "agente" : null)}
-          onConfirm={(valor) => decide(item, `Mover R$ ${Math.round(valor).toLocaleString("pt-BR")} no mês de ${proposta.de.plataforma} para ${proposta.para.plataforma}, proposta do ${proposta.agente}`)}
+          // Fechar sem registrar devolve o foco a "Revisar a proposta"; registrar, ao "Desfazer" da nota. Nunca ao body.
+          finalFocus={() => {
+            requestAnimationFrame(() => (revisarRef.current ?? document.querySelector<HTMLElement>('[data-slot="status-note"] button'))?.focus())
+            return false
+          }}
+          // Registrar não encerra o achado (PD-062): mover verba não muda o total do mês, então a decisão entra no
+          // histórico e o achado segue aberto. Uma vez por proposta, pelo id dela.
+          onConfirm={(valor) => {
+            const texto = `Decisão registrada: mover R$ ${Math.round(valor).toLocaleString("pt-BR")} no mês de ${proposta.de.plataforma} para ${proposta.para.plataforma}, proposta do ${proposta.agente}. O total do mês não muda, e o achado segue aberto.`
+            if (proposta.id) {
+              recordProposal(item, proposta.id, texto)
+              setNotaProposta(true)
+            } else addRecord(item.id, texto)
+          }}
         />
       )}
       {item.recommendation && <DecisionDialog item={item} followUp={FOLLOW_UP_DATE} open={decidir} onOpenChange={setDecidir} onConfirm={(t) => decide(item, t)} />}

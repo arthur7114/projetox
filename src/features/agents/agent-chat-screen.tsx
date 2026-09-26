@@ -1,8 +1,7 @@
 import { useChat } from "@ai-sdk/react"
-import { lastAssistantMessageIsCompleteWithApprovalResponses } from "ai"
-import { ChevronRight, Copy, CopyPlus, Lock, MessageSquarePlus, RefreshCcw, Star } from "lucide-react"
+import { ChevronRight, Copy, CopyPlus, Lock, MessageSquarePlus, RefreshCcw, Star, Unplug } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
-import { Link, useNavigate, useParams, useSearchParams } from "react-router"
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { Confirmation, ConfirmationAccepted, ConfirmationAction, ConfirmationActions, ConfirmationRejected, ConfirmationRequest, ConfirmationTitle } from "@/components/ai-elements/confirmation"
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
@@ -12,28 +11,31 @@ import { Reasoning, ReasoningContent, ReasoningTrigger } from "@/components/ai-e
 import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
-import { Tool, ToolContent, ToolHeader, ToolOutput } from "@/components/ai-elements/tool"
+import { Task, TaskContent, TaskItem, TaskTrigger } from "@/components/ai-elements/task"
 import { useAgents } from "@/app/use-agents"
+import { useAskLive } from "@/app/use-ask-live"
 import { useCredits } from "@/app/use-credits"
 import { CreditsNote } from "@/components/domain/credits-note"
 import { ToolResult } from "@/components/domain/tool-result"
 import { useTriage } from "@/app/use-triage"
+import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { planLocked } from "@/features/agents/agent-access"
 import { AgentAbout } from "@/features/agents/components/agent-about"
 import { AgentIcon } from "@/features/agents/components/agent-icon"
 import { Deliverable } from "@/features/agents/components/deliverable"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
+import { TOOLS, consultas, emFrase } from "@/features/agents/runtime/tools"
 import { MockAgentTransport } from "@/features/agents/runtime/transport"
-import type { AgentUIMessage, PinnedContext } from "@/features/agents/runtime/types"
-import type { RedistributionModel } from "@/lib/adjust-impact"
+import type { AgentUIMessage, PinnedContext, ProposalInput, SuggestionItem } from "@/features/agents/runtime/types"
 import { reportLink } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
+import type { ToolId } from "@/mocks/agent-catalog"
 import { findAgent, type Agent, type RunOutput } from "@/mocks/agents"
 import { products } from "@/mocks/commerce"
 import { activeCompany } from "@/mocks/companies"
-import { CUSTO_AGENTE, creditos } from "@/mocks/credits"
+import { CUSTO_AGENTE, CUSTO_RESPOSTA, creditos } from "@/mocks/credits"
 import { PLANO } from "@/mocks/team"
 import { findItem } from "@/mocks/intelligence"
 import { assets } from "@/mocks/misc"
@@ -43,7 +45,13 @@ type Part = AgentUIMessage["parts"][number]
 type ToolPart = Extract<Part, { toolCallId: string }>
 
 const isTool = (p: Part): p is ToolPart => p.type.startsWith("tool-")
+/** Consulta de dado (a proposta de ação tem cartão próprio). */
+const isConsulta = (p: Part): p is ToolPart => isTool(p) && p.type !== "tool-propor-redistribuicao"
+/** O nome atual da ferramenta; conversa salva com o rótulo antigo também lê o novo. */
+const nomeDe = (p: ToolPart) => TOOLS[p.type.replace(/^tool-/, "") as ToolId]?.label ?? (p as { title?: string }).title ?? p.type.replace(/^tool-/, "")
 const textOf = (m: AgentUIMessage) => m.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim()
+const PROPOSTA = "tool-propor-redistribuicao"
+const LINK = "font-medium text-primary underline-offset-2 hover:underline"
 
 function exportText(agent: Agent, o: RunOutput) {
   const md = [
@@ -72,9 +80,10 @@ function exportText(agent: Agent, o: RunOutput) {
 // o agente pergunta o que falta, consulta as fontes, entrega na própria conversa e propõe ação que só vale
 // com confirmação. `?conversa=` retoma; `?campaign=` · `?product=` · `?achado=` · `?material=` fixam o contexto.
 export function AgentChatScreen() {
-  const { agentId } = useParams()
-  const [params] = useSearchParams()
-  return <AgentChat key={`${agentId}-${params.get("conversa") ?? params.toString()}`} />
+  // Uma conversa por navegação: "Nova conversa" para a mesma URL também recomeça, e fixar `?conversa=` na URL no
+  // primeiro envio (sem navegar) não remonta a conversa no meio da resposta.
+  const location = useLocation()
+  return <AgentChat key={location.key} />
 }
 
 function AgentChat() {
@@ -89,10 +98,11 @@ function AgentChat() {
   useEffect(() => {
     gastarRef.current = gastar
   }, [gastar])
-  const { addRecord } = useTriage()
+  const { addRecord, proposalOf } = useTriage()
   const { header } = useAskContext()
 
   const [threadId] = useState(() => params.get("conversa") ?? `t-${Date.now().toString(36)}`)
+  const [focarCampo] = useState(() => window.matchMedia("(pointer: fine)").matches)
   const existing = threads.find((t) => t.id === threadId)
   const query = existing?.query ?? new URLSearchParams([...params].filter(([k]) => k !== "conversa")).toString()
 
@@ -111,51 +121,65 @@ function AgentChat() {
     }
   })()
 
-  const [transport] = useState(() => new MockAgentTransport({ agent: agent!, pinned, period: header.period, balance: saldo.total }))
+  // Perguntas depois da entrega leem o mesmo estado vivo do Perguntar à IA (achados, metas, conexões).
+  const live = useAskLive()
+  const [transport] = useState(() => new MockAgentTransport({ agent: agent!, pinned, period: header.period, balance: saldo.total, live }))
   useEffect(() => {
-    transport.update({ balance: saldo.total, period: header.period })
-  }, [transport, saldo.total, header.period])
+    transport.update({ balance: saldo.total, period: header.period, live })
+  }, [transport, saldo.total, header.period, live])
   const debited = useRef(new Set((existing?.messages ?? []).filter((m) => m.metadata?.credits).map((m) => m.id)))
 
-  const { messages, sendMessage, status, stop, addToolApprovalResponse, regenerate } = useChat<AgentUIMessage>({
+  // A resposta à proposta é da tela, e não da aprovação do AI SDK: aquela só vale na última mensagem, e a proposta
+  // parava de responder depois de qualquer pergunta (crítica 25/40 · P0).
+  const { messages, sendMessage, status, stop, setMessages } = useChat<AgentUIMessage>({
     id: threadId,
     messages: existing?.messages ?? [],
     transport,
-    sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
     onFinish: ({ message }) => {
       const c = message.metadata?.credits
       if (agent && c && !debited.current.has(message.id)) {
         debited.current.add(message.id)
-        // O histórico de Créditos de IA mostra agente e entidade, como as execuções do seed ("Analista de funil · Vestido Midi Linho").
+        // O histórico de Créditos de IA mostra agente e entidade, como as execuções do seed ("Analista de funil · Vestido Midi Linho");
+        // a pergunta depois da entrega aparece com o texto dela (PD-061).
         const entrega = message.parts.find((p) => p.type === "data-deliverable")
         const entidade = entrega?.type === "data-deliverable" ? entrega.data.output.entity : undefined
-        gastarRef.current({ feature: "agentes", amount: c, title: `${agent.name}${entidade ? ` · ${entidade}` : ""}` })
+        const pergunta = message.metadata?.pergunta
+        gastarRef.current({ feature: "agentes", amount: c, title: entrega ? `${agent.name}${entidade ? ` · ${entidade}` : ""}` : `${agent.name} · “${pergunta ?? "pergunta"}”` })
       }
     },
   })
 
   const [saved, setSaved] = useState(!!existing?.saved)
-  const sigOf = (list: AgentUIMessage[], isSaved: boolean) => `${list.length}:${isSaved}:${list[list.length - 1]?.parts.length ?? 0}`
+  // A resposta a uma proposta muda uma mensagem antiga: a assinatura inclui o estado de cada proposta para regravar.
+  const sigOf = (list: AgentUIMessage[], isSaved: boolean) =>
+    `${list.length}:${isSaved}:${list[list.length - 1]?.parts.length ?? 0}:${list.flatMap((m) => m.parts.flatMap((p) => (p.type === PROPOSTA && "state" in p ? [p.state] : []))).join(",")}`
   // Abrir uma conversa salva não a regrava (senão ela pularia para o topo das recentes sem ninguém falar).
   const signature = useRef(existing ? sigOf(existing.messages, !!existing.saved) : "")
-  useEffect(() => {
-    if (!agent || status !== "ready" || messages.length === 0) return
-    const sig = sigOf(messages, saved)
+  const persist = (list: AgentUIMessage[]) => {
+    if (!agent || list.length === 0) return
+    const sig = sigOf(list, saved)
     if (sig === signature.current) return
     signature.current = sig
-    const first = messages.find((m) => m.role === "user")
+    const first = list.find((m) => m.role === "user")
     saveThread({
       id: threadId,
       agentId: agent.id,
       title: existing?.title ?? (first ? textOf(first).slice(0, 80) : agent.name),
       query,
       updatedAt: new Date().toISOString(),
-      messages,
-      credits: messages.reduce((a, m) => a + (m.metadata?.credits ?? 0), 0),
+      messages: list,
+      credits: list.reduce((a, m) => a + (m.metadata?.credits ?? 0), 0),
       saved,
       feedback: existing?.feedback,
     })
-  }, [status, messages, saved, agent, threadId, query, existing, saveThread])
+  }
+  const persistRef = useRef(persist)
+  useEffect(() => {
+    persistRef.current = persist
+  })
+  useEffect(() => {
+    if (status === "ready") persistRef.current(messages)
+  }, [status, messages, saved])
 
   const ctxChips = [pinned.campaign && `Campanha: ${pinned.campaign}`, pinned.product && `Produto: ${pinned.product}`, pinned.achado && `Origem: ${pinned.achado.title}`, pinned.material && `Material: ${pinned.material}`].filter(Boolean) as string[]
   useAskScreenContext("Marketing OS", agent ? [`Agente: ${agent.name}`, ...ctxChips] : ["Agente: não encontrado"])
@@ -173,14 +197,67 @@ function AgentChat() {
   const locked = planLocked(agent)
   const custo = CUSTO_AGENTE[agent.id]
   const busy = status === "submitted" || status === "streaming"
+  // A conversa entra na URL no primeiro envio, sem navegar (a tela não remonta): voltar da prévia ou da compra de
+  // créditos reabre esta conversa, e não uma vazia.
+  const fixarConversa = () => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get("conversa") === threadId) return
+    url.searchParams.set("conversa", threadId)
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`)
+  }
+  // Escrever não gasta antes da entrega; depois dela, só a resposta com dado custa 1 crédito e nada refaz o documento (PD-061).
   const send = (text: string) => {
     if (!text.trim() || busy || locked) return
+    fixarConversa()
     sendMessage({ text })
+  }
+  // Só o gesto com o preço gera: o botão "Gerar plano · 8 créditos", "Gerar de novo" e a sugestão que mostra o preço.
+  const gerarAgora = (text: string, via: "botao" | "sugestao", ajuste?: string) => {
+    if (busy || locked) return
+    fixarConversa()
+    sendMessage({ text, metadata: { gerar: true, via, ...(ajuste ? { ajuste } : {}) } })
+  }
+  // A prévia do achado mostra a proposta do agente com os números dele (PD-058); o id é o da proposta, para ela ser
+  // registrada uma vez só (PD-062) e a conversa saber que foi.
+  const previaDe = (input: Partial<ProposalInput>, id: string) => (input.modelo ? { ...input.modelo, agente: input.agente ?? agent.name, conversa: threadId, agentId: agent.id, id } : true)
+  // "Levar para a prévia" (ou "Abrir Desempenho", sem achado) e "Recusar" valem em qualquer mensagem: a resposta fica
+  // gravada no cartão da proposta, e a conversa, salva antes de sair para a prévia.
+  const responderProposta = (msgId: string, toolCallId: string, aceita: boolean) => {
+    let input: Partial<ProposalInput> = {}
+    const atualizadas = messages.map((m) =>
+      m.id !== msgId
+        ? m
+        : {
+            ...m,
+            parts: m.parts.map((x): Part => {
+              if (x.type !== PROPOSTA || !("toolCallId" in x) || x.toolCallId !== toolCallId || x.state !== "approval-requested") return x
+              input = (x.input ?? {}) as Partial<ProposalInput>
+              const approval = { id: x.approval.id, approved: aceita }
+              return (aceita ? { ...x, state: "output-available", approval, output: { status: input.destino?.startsWith("/intelligence/") ? "levada para a prévia" : "aberta em Desempenho", aplicado: "nada" } } : { ...x, state: "output-denied", approval }) as Part
+            }),
+          }
+    )
+    setMessages(atualizadas)
+    persistRef.current(atualizadas)
+    if (aceita && input.destino) navigate(input.destino, { state: input.destino.startsWith("/intelligence/") ? { previa: previaDe(input, toolCallId) } : undefined })
+    // Recusada, a alternativa do agente aparece no cartão e recebe o foco (o botão clicado some).
+    else if (!aceita) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-proposta="${toolCallId}"] a`)?.focus())
   }
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant")
   const fav = favorites.includes(agent.id)
   const others = threads.filter((t) => t.agentId === agent.id && t.id !== threadId).slice(0, 5)
   const hasDelivery = messages.some((m) => m.parts.some((p) => p.type === "data-deliverable"))
+  const ultimaEntrega = messages.findLastIndex((m) => m.role === "assistant" && m.parts.some((p) => p.type === "data-deliverable"))
+  const ultimaEntregaId = messages[ultimaEntrega]?.id
+  // Sugestão com preço gera direto; sem a entidade que o agente pede, a sugestão só monta o pedido (PD-061).
+  const entityInput = agent.inputs.find((i) => i.kind === "entity")
+  const temEntidade = !entityInput || !!entityInput.optional || !!(entityInput.entity === "product" ? pinned.product : pinned.campaign)
+  const iniciais: SuggestionItem[] = agent.starters.map((s) => ({ text: s, acao: temEntidade ? "gerar" : "pedir" }))
+  const sugestoes: SuggestionItem[] = (lastAssistant?.parts.findLast((p) => p.type === "data-suggestions")?.data.items ?? (messages.length === 0 ? iniciais : [])).map((it) =>
+    typeof it === "string" ? { text: it, acao: hasDelivery ? "perguntar" : "pedir" } : it
+  )
+  const precoDe = (it: SuggestionItem) => (it.acao === "gerar" ? creditos(custo) : it.acao === "perguntar" ? creditos(CUSTO_RESPOSTA) : null)
+  const escolher = (it: SuggestionItem) => (it.acao === "gerar" ? gerarAgora(it.text, "sugestao", it.ajuste) : send(it.text))
 
   const reportTo = (o: RunOutput) => {
     const e = campaigns.find((c) => c.name === o.entity)
@@ -239,10 +316,10 @@ function AgentChat() {
               Duplicar
             </Button>
           )}
-          <Button variant="outline" size="sm" nativeButton={false} render={<Link to={`/agents/${agent.id}`} />}>
+          <Link to={`/agents/${agent.id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
             <MessageSquarePlus data-icon="inline-start" />
             Nova conversa
-          </Button>
+          </Link>
         </div>
       </header>
 
@@ -250,163 +327,222 @@ function AgentChat() {
         <section aria-label="Conversa" className="flex min-h-0 flex-col overflow-hidden rounded-2xl border bg-card">
           {ctxChips.length > 0 && (
             <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b px-4 py-2">
-              <span className="text-[11px] text-muted-foreground">Contexto fixado</span>
+              <span className="text-xs text-muted-foreground">Contexto fixado</span>
               {ctxChips.map((c) => (
-                <span key={c} className="rounded-md border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                <span key={c} className="rounded-md border bg-background px-1.5 py-0.5 text-xs text-muted-foreground">
                   {c}
                 </span>
               ))}
             </div>
           )}
 
-          <Conversation className="min-h-0">
-            <ConversationContent className="@container mx-auto w-full max-w-3xl gap-6 px-4 py-6">
-              {messages.length === 0 && (
-                <div className="flex flex-col gap-6 py-2">
-                  <div className="xl:hidden">
-                    <AgentAbout agent={agent} compact />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    {locked
-                      ? `Este agente faz parte do plano ${agent.minPlan}, e a conta está no ${PLANO.nome}.`
-                      : pinned.achado
-                        ? `Aberto a partir do achado "${pinned.achado.title}".`
-                        : `Diga o que precisa; se faltar algo, eu pergunto. Leio sozinho: ${agent.contexto}.`}
-                  </p>
+          {/* Conversa vazia fora do "grudar no fim" (StickToBottom): no celular ela abre pelo começo, com o que o agente
+              faz, e não rolada para baixo. A primeira mensagem monta a conversa, que daí em diante acompanha o fim. */}
+          {messages.length === 0 ? (
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+                <div className="xl:hidden">
+                  <AgentAbout agent={agent} compact heading="Como trabalha" />
                 </div>
-              )}
-
-              {messages.map((m) => (
-                <Message key={m.id} from={m.role}>
-                  <MessageContent className={cn(m.role === "assistant" && "w-full max-w-full")}>
-                    {m.parts.map((p, i) => {
-                      const key = `${m.id}-${i}`
-                      if (p.type === "text") return m.role === "user" ? <p key={key}>{p.text}</p> : <MessageResponse key={key}>{p.text}</MessageResponse>
-                      if (p.type === "reasoning")
-                        return (
-                          <Reasoning key={key} isStreaming={busy && m.id === lastAssistant?.id && i === m.parts.length - 1} defaultOpen={false}>
-                            <ReasoningTrigger />
-                            <ReasoningContent>{p.text}</ReasoningContent>
-                          </Reasoning>
-                        )
-                      if (p.type === "data-deliverable")
-                        return (
-                          <Deliverable
-                            key={key}
-                            output={p.data.output}
-                            credits={p.data.credits}
-                            actions={{
-                              saved,
-                              onSave: () => setSaved(true),
-                              onExport: () => exportText(agent, p.data.output),
-                              reportTo: reportTo(p.data.output),
-                              onBackToAchado: pinned.achado ? () => anexarAoAchado(p.data.output) : undefined,
-                            }}
-                          />
-                        )
-                      if (p.type === "data-notice")
-                        return (
-                          <p key={key} className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-3 py-2 text-sm", p.data.tone === "warn" ? "border-amber-300/70 bg-amber-50" : "bg-brand-cloud/60")}>
-                            {p.data.tone === "warn" && <Lock aria-hidden className="size-3.5 text-amber-700" />}
-                            {p.data.text}
-                            {p.data.to && (
-                              <Link to={p.data.to} state={p.data.to.startsWith("/intelligence/") ? { previa: true } : undefined} className="font-medium text-primary underline-offset-2 hover:underline">
-                                {p.data.toLabel}
-                              </Link>
-                            )}
-                          </p>
-                        )
-                      if (p.type === "tool-propor-redistribuicao") {
-                        const input = (p.input ?? {}) as { acao?: string; detalhe?: string; impacto?: string; destino?: string; rotulo?: string; agente?: string; modelo?: RedistributionModel }
-                        // A prévia do achado mostra a proposta do agente, com os números dele (PD-058); fora de um achado não há prévia.
-                        const previa = input.destino?.startsWith("/intelligence/") ? (input.modelo ? { ...input.modelo, agente: input.agente ?? agent.name } : true) : undefined
-                        return (
-                          <Confirmation key={key} approval={p.approval} state={p.state} className="rounded-xl border-primary/30 bg-primary/5">
-                            <ConfirmationTitle className="flex flex-col gap-1">
-                              <span className="font-heading text-[15px] font-semibold text-foreground">{input.acao}</span>
-                              <span className="text-sm">{input.detalhe}</span>
-                              <span className="text-sm text-muted-foreground">{input.impacto}</span>
-                              <span className="text-xs text-muted-foreground">Nada muda nas plataformas. Na prévia você ajusta o valor e registra a decisão.</span>
-                            </ConfirmationTitle>
-                            <ConfirmationRequest>
-                              <ConfirmationActions className="justify-start">
-                                <ConfirmationAction onClick={() => addToolApprovalResponse({ id: p.approval!.id, approved: true })}>Levar para a prévia</ConfirmationAction>
-                                <ConfirmationAction variant="outline" onClick={() => addToolApprovalResponse({ id: p.approval!.id, approved: false })}>
-                                  Recusar
-                                </ConfirmationAction>
-                              </ConfirmationActions>
-                            </ConfirmationRequest>
-                            <ConfirmationAccepted>
-                              <span className="text-sm">
-                                Você aprovou revisar.{" "}
-                                {input.destino && (
-                                  <Link to={input.destino} state={previa ? { previa } : undefined} className="font-medium text-primary underline-offset-2 hover:underline">
-                                    {input.rotulo ?? "Revisar na prévia"}
+                <p className="text-sm text-muted-foreground">
+                  {locked
+                    ? `Este agente faz parte do plano ${agent.minPlan}, e a conta está no ${PLANO.nome}.`
+                    : pinned.achado
+                      ? `Aberto a partir do achado "${pinned.achado.title}".`
+                      : `Diga o que precisa; se faltar algo, eu pergunto. Leio sozinho: ${agent.contexto}.`}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <Conversation className="min-h-0">
+              <ConversationContent className="@container mx-auto w-full max-w-3xl gap-6 px-4 py-6">
+                {messages.map((m, mi) => {
+                  // As consultas viram uma linha só, como no Perguntar à IA: "Consultou …", com o que cada uma trouxe ao abrir.
+                  const consultadas = m.parts.filter(isConsulta)
+                  const pendente = consultadas.find((p) => p.state !== "output-available" && p.state !== "output-error")
+                  return (
+                    <Message key={m.id} from={m.role}>
+                      <MessageContent className={cn(m.role === "assistant" && "w-full max-w-full")}>
+                        {m.parts.map((p, i) => {
+                          const key = `${m.id}-${i}`
+                          if (p.type === "text") return m.role === "user" ? <p key={key}>{p.text}</p> : <MessageResponse key={key} className="max-w-prose">{p.text}</MessageResponse>
+                          if (p.type === "reasoning")
+                            return (
+                              <Reasoning key={key} isStreaming={busy && m.id === lastAssistant?.id && i === m.parts.length - 1} defaultOpen={false}>
+                                <ReasoningTrigger />
+                                <ReasoningContent>{p.text}</ReasoningContent>
+                              </Reasoning>
+                            )
+                          if (p.type === "data-deliverable")
+                            return (
+                              <Deliverable
+                                key={key}
+                                output={p.data.output}
+                                credits={p.data.credits}
+                                actions={{
+                                  saved,
+                                  onSave: () => setSaved(true),
+                                  onExport: () => exportText(agent, p.data.output),
+                                  reportTo: reportTo(p.data.output),
+                                  onBackToAchado: pinned.achado ? () => anexarAoAchado(p.data.output) : undefined,
+                                }}
+                              />
+                            )
+                          if (p.type === "data-gerar")
+                            // O botão só vale na última resposta: um pedido antigo não gera de novo por engano.
+                            return m.id === lastAssistant?.id && !busy ? (
+                              <div key={key} className="flex flex-wrap items-center gap-3">
+                                <Button onClick={() => gerarAgora(p.data.rotulo, "botao", p.data.ajuste)} disabled={saldo.total < p.data.credits} className="tabular-nums">
+                                  {p.data.rotulo} · {creditos(p.data.credits)}
+                                </Button>
+                                <span className="text-xs text-muted-foreground tabular-nums">Saldo: {saldo.total}.</span>
+                              </div>
+                            ) : null
+                          if (p.type === "data-answer") return <AnswerBlocks key={key} a={p.data} />
+                          if (p.type === "data-notice")
+                            return (
+                              <p key={key} className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-3 py-2 text-sm", p.data.tone === "warn" ? "border-amber-300/70 bg-amber-50" : "bg-brand-cloud/60")}>
+                                {/* Cadeado só para plano; fonte que falta é tomada solta (o saldo tem a própria nota, com moedas). */}
+                                {p.data.tone === "warn" && (p.data.icone === "fonte" ? <Unplug aria-hidden className="size-3.5 text-amber-700" /> : <Lock aria-hidden className="size-3.5 text-amber-700" />)}
+                                {p.data.text}
+                                {p.data.to && (
+                                  <Link to={p.data.to} state={p.data.to.startsWith("/intelligence/") ? { previa: true } : undefined} className="font-medium text-primary underline-offset-2 hover:underline">
+                                    {p.data.toLabel}
                                   </Link>
                                 )}
-                              </span>
-                            </ConfirmationAccepted>
-                            <ConfirmationRejected>
-                              <span className="text-sm text-muted-foreground">Você recusou. Nada mudou.</span>
-                            </ConfirmationRejected>
-                          </Confirmation>
-                        )
-                      }
-                      if (isTool(p))
-                        return (
-                          <Tool key={key} className="mb-0 rounded-xl">
-                            <ToolHeader type={p.type as `tool-${string}`} state={p.state} title={(p as { title?: string }).title} />
-                            <ToolContent className="border-t px-4 py-3">
-                              <ToolOutput output={<ToolResult output={p.output} />} errorText={p.errorText} className="p-0" />
-                            </ToolContent>
-                          </Tool>
-                        )
-                      return null
-                    })}
+                              </p>
+                            )
+                          if (p.type === PROPOSTA && "toolCallId" in p) {
+                            const input = (p.input ?? {}) as Partial<ProposalInput>
+                            // Com achado, a prévia dele mostra a proposta com os números do agente (PD-058); sem achado (Clínica
+                            // Aurora), o destino é Desempenho, e o botão diz isso em vez de prometer uma prévia.
+                            const noAchado = !!input.destino?.startsWith("/intelligence/")
+                            const registro = proposalOf(p.toolCallId)
+                            // Uma entrega mais nova substitui a proposta que ficou sem resposta.
+                            const substituida = p.state === "approval-requested" && mi < ultimaEntrega
+                            return (
+                              <Confirmation key={key} approval={p.approval} state={p.state} data-proposta={p.toolCallId} className="rounded-xl border-primary/30 bg-primary/5">
+                                <ConfirmationTitle className="flex flex-col gap-1">
+                                  <span className="font-heading text-[15px] font-semibold text-foreground">{input.acao}</span>
+                                  <span className="text-sm">{input.detalhe}</span>
+                                  <span className="text-sm text-muted-foreground">{input.impacto}</span>
+                                  {p.state === "approval-requested" && (
+                                    <span className="text-xs text-muted-foreground">
+                                      {substituida ? "Substituída pela proposta da entrega mais nova." : noAchado ? "Nada muda nas plataformas. Na prévia você ajusta o valor e registra a decisão." : "Nada muda nas plataformas. Em Desempenho você ajusta o orçamento de cada uma."}
+                                    </span>
+                                  )}
+                                </ConfirmationTitle>
+                                {!substituida && (
+                                  <ConfirmationRequest>
+                                    <ConfirmationActions className="justify-start">
+                                      <ConfirmationAction onClick={() => responderProposta(m.id, p.toolCallId, true)}>{noAchado ? "Levar para a prévia" : (input.rotulo ?? "Abrir Desempenho")}</ConfirmationAction>
+                                      <ConfirmationAction variant="outline" onClick={() => responderProposta(m.id, p.toolCallId, false)}>
+                                        Recusar
+                                      </ConfirmationAction>
+                                    </ConfirmationActions>
+                                  </ConfirmationRequest>
+                                )}
+                                <ConfirmationAccepted>
+                                  {/* Registrada no achado, a prévia não abre de novo: o link leva ao histórico (PD-062). */}
+                                  <span className="text-sm">
+                                    {registro ? "Decisão registrada no histórico do achado. " : noAchado ? "Levada para a prévia do achado. " : "Você abriu Desempenho para ajustar. Nada mudou nas plataformas. "}
+                                    {input.destino && (
+                                      <Link to={input.destino} state={noAchado && !registro ? { previa: previaDe(input, p.toolCallId) } : undefined} className={LINK}>
+                                        {registro ? "Ver no achado" : noAchado ? "Abrir a prévia" : (input.rotulo ?? "Abrir Desempenho")}
+                                      </Link>
+                                    )}
+                                  </span>
+                                </ConfirmationAccepted>
+                                <ConfirmationRejected>
+                                  <span className="text-sm text-muted-foreground">Você recusou. Nada mudou.</span>
+                                  {input.alternativa && (
+                                    <span className="text-sm">
+                                      {input.alternativa.texto}{" "}
+                                      <Link to={input.alternativa.destino} state={input.alternativa.destino.startsWith("/intelligence/") ? { previa: true } : undefined} className={LINK}>
+                                        {input.alternativa.rotulo}
+                                      </Link>
+                                    </span>
+                                  )}
+                                </ConfirmationRejected>
+                              </Confirmation>
+                            )
+                          }
+                          if (isConsulta(p)) {
+                            if (p !== consultadas[0]) return null
+                            return pendente ? (
+                              <p key={key} role="status" className="text-xs">
+                                <Shimmer as="span" duration={1.5}>{`Consultando ${emFrase(nomeDe(pendente))}…`}</Shimmer>
+                              </p>
+                            ) : (
+                              <Task key={key} defaultOpen={false}>
+                                <TaskTrigger title={`Consultou ${consultas(consultadas.map(nomeDe))}`} className="w-full text-left" />
+                                <TaskContent>
+                                  {consultadas.map((t) => (
+                                    <TaskItem key={t.toolCallId} className="flex flex-col gap-1">
+                                      <span className="text-xs font-medium text-foreground">{nomeDe(t)}</span>
+                                      {/* Status só na exceção: a consulta que falhou diz o que houve; a que deu certo mostra o que trouxe. */}
+                                      {t.state === "output-error" ? <span className="text-xs text-destructive">{t.errorText}</span> : <ToolResult output={t.output} />}
+                                    </TaskItem>
+                                  ))}
+                                </TaskContent>
+                              </Task>
+                            )
+                          }
+                          return null
+                        })}
 
-                    {m.role === "assistant" && m.parts.some((p) => p.type === "source-url") && (
-                      <Sources>
-                        <SourcesTrigger count={m.parts.filter((p) => p.type === "source-url").length} className="text-xs text-muted-foreground" />
-                        <SourcesContent>
-                          {m.parts.map((p) =>
-                            p.type === "source-url" ? (
-                              <Source key={p.sourceId} href={p.url} title={p.title} target="_self" onClick={(e) => (e.preventDefault(), navigate(p.url))} className="text-xs">
-                                {p.title}
-                              </Source>
-                            ) : null
+                        {m.role === "assistant" && m.parts.some((p) => p.type === "source-url") && (
+                          <Sources>
+                            <SourcesTrigger count={m.parts.filter((p) => p.type === "source-url").length} className="text-xs text-muted-foreground" />
+                            <SourcesContent>
+                              {m.parts.map((p) =>
+                                p.type === "source-url" ? (
+                                  <Source key={p.sourceId} href={p.url} title={p.title} target="_self" onClick={(e) => (e.preventDefault(), navigate(p.url))} className="text-xs">
+                                    {p.title}
+                                  </Source>
+                                ) : null
+                              )}
+                            </SourcesContent>
+                          </Sources>
+                        )}
+                      </MessageContent>
+
+                      {m.role === "assistant" && !(busy && m.id === lastAssistant?.id) && (
+                        <MessageActions>
+                          <MessageAction tooltip="Copiar" label="Copiar resposta" onClick={() => navigator.clipboard?.writeText(textOf(m))}>
+                            <Copy className="size-3.5" />
+                          </MessageAction>
+                          <AnswerFeedback value={existing?.feedback?.[m.id]} onChange={(f) => setFeedback(threadId, m.id, f)} label="Avaliar este resultado" />
+                          {m.id === ultimaEntregaId && !busy && (
+                            <Button variant="outline" size="xs" onClick={() => gerarAgora("Gerar de novo", "botao")} disabled={saldo.total < custo} className="ml-1 tabular-nums">
+                              <RefreshCcw data-icon="inline-start" />
+                              Gerar de novo · {creditos(custo)}
+                            </Button>
                           )}
-                        </SourcesContent>
-                      </Sources>
-                    )}
-                  </MessageContent>
-
-                  {m.role === "assistant" && !(busy && m.id === lastAssistant?.id) && (
-                    <MessageActions>
-                      <MessageAction tooltip="Copiar" label="Copiar resposta" onClick={() => navigator.clipboard?.writeText(textOf(m))}>
-                        <Copy className="size-3.5" />
-                      </MessageAction>
-                      <AnswerFeedback value={existing?.feedback?.[m.id]} onChange={(f) => setFeedback(threadId, m.id, f)} label="Avaliar este resultado" />
-                      {m.id === lastAssistant?.id && (
-                        <MessageAction tooltip="Refazer" label="Refazer resposta" onClick={() => regenerate()}>
-                          <RefreshCcw className="size-3.5" />
-                        </MessageAction>
+                        </MessageActions>
                       )}
-                    </MessageActions>
-                  )}
-                </Message>
-              ))}
+                    </Message>
+                  )
+                })}
 
-              {status === "submitted" && <Shimmer className="text-sm">Lendo o contexto da empresa…</Shimmer>}
-            </ConversationContent>
-            <ConversationScrollButton />
-          </Conversation>
+                {status === "submitted" && <Shimmer className="text-sm">Lendo o contexto da empresa…</Shimmer>}
+              </ConversationContent>
+              <ConversationScrollButton aria-label="Ir para o fim da conversa" />
+            </Conversation>
+          )}
 
           <div className="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-3 px-4 pb-4">
             {!busy && !locked && (
-              <Suggestions aria-label="Sugestões">
-                {(lastAssistant?.parts.findLast((p) => p.type === "data-suggestions")?.data.items ?? (messages.length === 0 ? agent.starters : [])).map((s) => (
-                  <Suggestion key={s} suggestion={s} onClick={send} />
-                ))}
+              <Suggestions role="group" aria-label="Sugestões" className="w-full flex-wrap">
+                {sugestoes.map((it) => {
+                  const preco = precoDe(it)
+                  return (
+                    <Suggestion key={it.text} suggestion={it.text} onClick={() => escolher(it)} aria-label={preco ? `${it.text}, ${preco}` : it.text} className="h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal">
+                      {it.text}
+                      {preco && <span className="whitespace-nowrap text-muted-foreground tabular-nums">· {preco}</span>}
+                    </Suggestion>
+                  )
+                })}
               </Suggestions>
             )}
             {/* Saldo baixo, insuficiente para uma entrega ou esgotado (PD-057): a nota fica acima do campo. As perguntas do
@@ -414,12 +550,12 @@ function AgentChat() {
             <CreditsNote compact falta={{ custo, oque: "Cada entrega" }} />
             <PromptInput onSubmit={({ text }) => send(text)} className="rounded-xl bg-background">
               <PromptInputBody>
-                <PromptInputTextarea placeholder={locked ? `Disponível a partir do plano ${agent.minPlan}` : `Peça ao ${agent.name.toLowerCase()}…`} disabled={locked} aria-label={`Mensagem para ${agent.name}`} />
+                <PromptInputTextarea placeholder={locked ? `Disponível a partir do plano ${agent.minPlan}` : hasDelivery ? "Pergunte sobre a entrega…" : `Peça ao ${agent.name.toLowerCase()}…`} disabled={locked} autoFocus={focarCampo && !locked} aria-label={`Mensagem para ${agent.name}`} />
               </PromptInputBody>
               <PromptInputFooter>
                 <PromptInputTools>
-                  <span className="px-2 text-[11px] text-muted-foreground tabular-nums">
-                    Cada entrega custa {creditos(custo)}. Saldo: {saldo.total}.
+                  <span className="px-2 text-xs text-muted-foreground tabular-nums">
+                    {hasDelivery ? `Cada resposta com dado custa ${creditos(CUSTO_RESPOSTA)} e não refaz a entrega.` : `Pedir não gasta. A entrega custa ${creditos(custo)}.`} Saldo: {saldo.total}.
                   </span>
                 </PromptInputTools>
                 <PromptInputSubmit status={status} disabled={locked} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} />
@@ -429,7 +565,7 @@ function AgentChat() {
         </section>
 
         <aside aria-label="Sobre o agente" className="hidden min-h-0 flex-col gap-6 overflow-y-auto rounded-2xl border bg-card p-5 xl:flex">
-          <AgentAbout agent={agent} headingLevel={2} compact />
+          <AgentAbout agent={agent} headingLevel={2} compact heading="Como trabalha" />
           {others.length > 0 && (
             <div className="flex flex-col gap-2">
               <h3 className="text-xs font-medium text-muted-foreground">Conversas com este agente</h3>
@@ -438,8 +574,9 @@ function AgentChat() {
                   <li key={t.id}>
                     <Link to={`/agents/${agent.id}?conversa=${t.id}`} className="flex flex-col rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
                       <span className="truncate">{t.title}</span>
-                      <span className="text-[11px] text-muted-foreground">
-                        {t.when ?? new Date(t.updatedAt).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(".", "")}
+                      {/* Relógio do protótipo parado em 21 set: conversa da sessão é "agora", como no hub. */}
+                      <span className="text-xs text-muted-foreground">
+                        {t.when ?? "agora"}
                         {t.saved ? " · salva" : ""}
                       </span>
                     </Link>
