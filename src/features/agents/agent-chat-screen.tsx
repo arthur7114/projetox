@@ -21,7 +21,7 @@ import { useTriage } from "@/app/use-triage"
 import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { planLocked } from "@/features/agents/agent-access"
+import { planLocked, semFonte } from "@/features/agents/agent-access"
 import { AgentAbout } from "@/features/agents/components/agent-about"
 import { AgentIcon } from "@/features/agents/components/agent-icon"
 import { Deliverable } from "@/features/agents/components/deliverable"
@@ -103,6 +103,8 @@ function AgentChat() {
 
   const [threadId] = useState(() => params.get("conversa") ?? `t-${Date.now().toString(36)}`)
   const [focarCampo] = useState(() => window.matchMedia("(pointer: fine)").matches)
+  const campoRef = useRef<HTMLTextAreaElement>(null)
+  const statusRef = useRef<HTMLParagraphElement>(null)
   const existing = threads.find((t) => t.id === threadId)
   const query = existing?.query ?? new URLSearchParams([...params].filter(([k]) => k !== "conversa")).toString()
 
@@ -195,6 +197,9 @@ function AgentChat() {
     )
 
   const locked = planLocked(agent)
+  // Sem a fonte de que depende (loja numa empresa sem loja), o agente não entrega: a conversa abre pelo fato e nada
+  // ali mostra preço (crítica 25/40 · P2).
+  const falta = semFonte(agent)
   const custo = CUSTO_AGENTE[agent.id]
   const busy = status === "submitted" || status === "streaming"
   // A conversa entra na URL no primeiro envio, sem navegar (a tela não remonta): voltar da prévia ou da compra de
@@ -215,7 +220,14 @@ function AgentChat() {
   const gerarAgora = (text: string, via: "botao" | "sugestao", ajuste?: string) => {
     if (busy || locked) return
     fixarConversa()
+    manterFoco()
     sendMessage({ text, metadata: { gerar: true, via, ...(ajuste ? { ajuste } : {}) } })
+  }
+  // A sugestão ou o botão que enviou some enquanto o agente responde, e o foco caía no body: ele vai para o campo, ou,
+  // no toque, para a frase de status, sem abrir o teclado (crítica 25/40 · P2).
+  function manterFoco() {
+    if (document.activeElement === campoRef.current) return
+    requestAnimationFrame(() => (focarCampo ? campoRef.current : statusRef.current)?.focus({ preventScroll: true }))
   }
   // A prévia do achado mostra a proposta do agente com os números dele (PD-058); o id é o da proposta, para ela ser
   // registrada uma vez só (PD-062) e a conversa saber que foi.
@@ -252,12 +264,17 @@ function AgentChat() {
   // Sugestão com preço gera direto; sem a entidade que o agente pede, a sugestão só monta o pedido (PD-061).
   const entityInput = agent.inputs.find((i) => i.kind === "entity")
   const temEntidade = !entityInput || !!entityInput.optional || !!(entityInput.entity === "product" ? pinned.product : pinned.campaign)
-  const iniciais: SuggestionItem[] = agent.starters.map((s) => ({ text: s, acao: temEntidade ? "gerar" : "pedir" }))
+  const iniciais: SuggestionItem[] = falta ? [] : agent.starters.map((s) => ({ text: s, acao: temEntidade ? "gerar" : "pedir" }))
   const sugestoes: SuggestionItem[] = (lastAssistant?.parts.findLast((p) => p.type === "data-suggestions")?.data.items ?? (messages.length === 0 ? iniciais : [])).map((it) =>
     typeof it === "string" ? { text: it, acao: hasDelivery ? "perguntar" : "pedir" } : it
   )
   const precoDe = (it: SuggestionItem) => (it.acao === "gerar" ? creditos(custo) : it.acao === "perguntar" ? creditos(CUSTO_RESPOSTA) : null)
-  const escolher = (it: SuggestionItem) => (it.acao === "gerar" ? gerarAgora(it.text, "sugestao", it.ajuste) : send(it.text))
+  const escolher = (it: SuggestionItem) => (it.acao === "gerar" ? gerarAgora(it.text, "sugestao", it.ajuste) : (manterFoco(), send(it.text)))
+  // Gesto com preço que o saldo não cobre fica desligado, como o botão "Gerar": o motivo está na nota logo abaixo.
+  const semSaldoPara = (it: SuggestionItem) => (it.acao === "gerar" ? saldo.total < custo : it.acao === "perguntar" ? saldo.total < CUSTO_RESPOSTA : false)
+  // Uma frase por mudança para o leitor de tela; o log da conversa não fala a cada pedaço do texto.
+  const entregaNaUltima = lastAssistant?.parts.findLast((p) => p.type === "data-deliverable")
+  const frase = busy ? "O agente está respondendo." : lastAssistant ? (entregaNaUltima?.type === "data-deliverable" ? `Entrega pronta: ${entregaNaUltima.data.output.title ?? agent.name}.` : "Resposta pronta.") : ""
 
   const reportTo = (o: RunOutput) => {
     const e = campaigns.find((c) => c.name === o.entity)
@@ -294,7 +311,7 @@ function AgentChat() {
             <div className="flex min-w-0 flex-col">
               <h1 className="font-heading text-2xl leading-tight font-semibold tracking-tight">{agent.name}</h1>
               <span className="text-xs text-muted-foreground">
-                {agent.category} · {creditos(custo)} por entrega
+                {agent.category} · {falta ? "precisa de loja conectada" : `${creditos(custo)} por entrega`}
               </span>
             </div>
             <Button variant="ghost" size="icon-sm" onClick={() => toggleFavorite(agent.id)} aria-pressed={fav} aria-label={fav ? "Tirar dos favoritos" : "Favoritar agente"}>
@@ -344,17 +361,27 @@ function AgentChat() {
                 <div className="xl:hidden">
                   <AgentAbout agent={agent} compact heading="Como trabalha" />
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {locked
-                    ? `Este agente faz parte do plano ${agent.minPlan}, e a conta está no ${PLANO.nome}.`
-                    : pinned.achado
-                      ? `Aberto a partir do achado "${pinned.achado.title}".`
-                      : `Diga o que precisa; se faltar algo, eu pergunto. Leio sozinho: ${agent.contexto}.`}
-                </p>
+                {falta && !locked ? (
+                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-sm">
+                    <Unplug aria-hidden className="size-3.5 text-amber-700" />
+                    {activeCompany.name} não tem loja conectada. Sem ela, este agente não entrega nem cobra.
+                    <Link to="/integrations" className={LINK}>
+                      Abrir Integrações
+                    </Link>
+                  </p>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {locked
+                      ? `Este agente faz parte do plano ${agent.minPlan}, e a conta está no ${PLANO.nome}.`
+                      : pinned.achado
+                        ? `Aberto a partir do achado "${pinned.achado.title}".`
+                        : `Diga o que precisa; se faltar algo, eu pergunto. Leio sozinho: ${agent.contexto}.`}
+                  </p>
+                )}
               </div>
             </div>
           ) : (
-            <Conversation className="min-h-0">
+            <Conversation className="min-h-0" aria-live="off">
               <ConversationContent className="@container mx-auto w-full max-w-3xl gap-6 px-4 py-6">
                 {messages.map((m, mi) => {
                   // As consultas viram uma linha só, como no Perguntar à IA: "Consultou …", com o que cada uma trouxe ao abrir.
@@ -421,9 +448,9 @@ function AgentChat() {
                             // Uma entrega mais nova substitui a proposta que ficou sem resposta.
                             const substituida = p.state === "approval-requested" && mi < ultimaEntrega
                             return (
-                              <Confirmation key={key} approval={p.approval} state={p.state} data-proposta={p.toolCallId} className="rounded-xl border-primary/30 bg-primary/5">
+                              <Confirmation key={key} approval={p.approval} state={p.state} data-proposta={p.toolCallId} role="group" aria-labelledby={`proposta-${p.toolCallId}`} className="rounded-xl border-primary/30 bg-primary/5">
                                 <ConfirmationTitle className="flex flex-col gap-1">
-                                  <span className="font-heading text-[15px] font-semibold text-foreground">{input.acao}</span>
+                                  <span id={`proposta-${p.toolCallId}`} className="font-heading text-[15px] font-semibold text-foreground">{input.acao}</span>
                                   <span className="text-sm">{input.detalhe}</span>
                                   <span className="text-sm text-muted-foreground">{input.impacto}</span>
                                   {p.state === "approval-requested" && (
@@ -470,7 +497,7 @@ function AgentChat() {
                           if (isConsulta(p)) {
                             if (p !== consultadas[0]) return null
                             return pendente ? (
-                              <p key={key} role="status" className="text-xs">
+                              <p key={key} className="text-xs">
                                 <Shimmer as="span" duration={1.5}>{`Consultando ${emFrase(nomeDe(pendente))}…`}</Shimmer>
                               </p>
                             ) : (
@@ -537,7 +564,7 @@ function AgentChat() {
                 {sugestoes.map((it) => {
                   const preco = precoDe(it)
                   return (
-                    <Suggestion key={it.text} suggestion={it.text} onClick={() => escolher(it)} aria-label={preco ? `${it.text}, ${preco}` : it.text} className="h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal">
+                    <Suggestion key={it.text} suggestion={it.text} onClick={() => escolher(it)} disabled={semSaldoPara(it)} aria-label={preco ? `${it.text}, ${preco}` : it.text} className="h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal">
                       {it.text}
                       {preco && <span className="whitespace-nowrap text-muted-foreground tabular-nums">· {preco}</span>}
                     </Suggestion>
@@ -548,14 +575,17 @@ function AgentChat() {
             {/* Saldo baixo, insuficiente para uma entrega ou esgotado (PD-057): a nota fica acima do campo. As perguntas do
                 agente não gastam, então o campo segue aberto; é a entrega que não sai sem saldo. */}
             <CreditsNote compact falta={{ custo, oque: "Cada entrega" }} />
+            <p ref={statusRef} role="status" tabIndex={-1} className="sr-only">
+              {frase}
+            </p>
             <PromptInput onSubmit={({ text }) => send(text)} className="rounded-xl bg-background">
               <PromptInputBody>
-                <PromptInputTextarea placeholder={locked ? `Disponível a partir do plano ${agent.minPlan}` : hasDelivery ? "Pergunte sobre a entrega…" : `Peça ao ${agent.name.toLowerCase()}…`} disabled={locked} autoFocus={focarCampo && !locked} aria-label={`Mensagem para ${agent.name}`} />
+                <PromptInputTextarea ref={campoRef} placeholder={locked ? `Disponível a partir do plano ${agent.minPlan}` : hasDelivery ? "Pergunte sobre a entrega…" : `Peça ao ${agent.name.toLowerCase()}…`} disabled={locked} autoFocus={focarCampo && !locked} aria-label={`Mensagem para ${agent.name}`} />
               </PromptInputBody>
               <PromptInputFooter>
                 <PromptInputTools>
                   <span className="px-2 text-xs text-muted-foreground tabular-nums">
-                    {hasDelivery ? `Cada resposta com dado custa ${creditos(CUSTO_RESPOSTA)} e não refaz a entrega.` : `Pedir não gasta. A entrega custa ${creditos(custo)}.`} Saldo: {saldo.total}.
+                    {falta ? "Sem loja conectada, este agente não entrega nem cobra." : hasDelivery ? `Cada resposta com dado custa ${creditos(CUSTO_RESPOSTA)} e não refaz a entrega.` : `Pedir não gasta. A entrega custa ${creditos(custo)}.`} Saldo: {saldo.total}.
                   </span>
                 </PromptInputTools>
                 <PromptInputSubmit status={status} disabled={locked} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} />

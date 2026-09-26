@@ -10,7 +10,7 @@ import { answerFor, seedLive, type AskLive } from "@/mocks/ask"
 import { CUSTO_AGENTE, CUSTO_RESPOSTA, creditos } from "@/mocks/credits"
 import { activeCompany } from "@/mocks/companies"
 import { PLANO } from "@/mocks/team"
-import { planLocked } from "@/features/agents/agent-access"
+import { planLocked, semFonte } from "@/features/agents/agent-access"
 import { products } from "@/mocks/commerce"
 import { campaigns } from "@/mocks/performance"
 import { TOOLS, consultas, emFrase, lista, readTools, type ToolCtx } from "@/features/agents/runtime/tools"
@@ -61,6 +61,14 @@ const cortesia = (t: string) =>
 
 /** "da Meta Ads", "do Google Ads". */
 const da = (plataforma: string) => `${/^Meta/.test(plataforma) ? "da" : "do"} ${plataforma}`
+
+/** Sem a fonte, o agente diz o que falta e leva a Integrações, sem cobrar (o texto vem da saída bloqueada do agente). */
+function semFonteSteps(output: RunOutput): Step[] {
+  return [
+    ...streamText(`${output.evidence.dado} ${output.evidence.interpretacao ?? ""} Sem essa fonte não há número para dar, e esta resposta não consome crédito.`),
+    dataStep<Chunk, AgentDataParts, "notice">("notice", { tone: "warn", icone: "fonte", text: output.sections[0]?.items[0] ?? "Fonte indisponível.", to: "/integrations", toLabel: "Abrir Integrações" }),
+  ]
+}
 
 /** A proposta do agente como entrada da ferramenta, com a alternativa que ele oferece se a pessoa recusar. */
 function proposalInput(action: ProposedAction, agent: Agent): ProposalInput {
@@ -163,6 +171,16 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
       ...end()
     )
     return steps
+  }
+
+  // 2b · Sem a fonte de que depende (loja numa empresa sem loja): qualquer mensagem recebe o fato e o caminho para
+  //      Integrações, sem botão com preço (crítica 25/40 · P2).
+  if (semFonte(agent)) {
+    const bloqueado = runAgent(agent, { pedido: text }, period)
+    if (bloqueado.blocked) {
+      steps.push(...semFonteSteps(bloqueado), ...end())
+      return steps
+    }
   }
 
   const entityInput = agent.inputs.find((i) => i.kind === "entity")
@@ -291,11 +309,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   steps.push({ chunk: { type: "finish-step" }, delay: 0 }, { chunk: { type: "start-step" }, delay: 0 })
 
   if (output.blocked) {
-    steps.push(
-      ...streamText(`${output.evidence.dado} ${output.evidence.interpretacao ?? ""} Sem essa fonte não há número para dar, e esta resposta não consome crédito.`),
-      data("notice", { tone: "warn", icone: "fonte", text: output.sections[0]?.items[0] ?? "Fonte indisponível.", to: "/integrations", toLabel: "Abrir Integrações" }),
-      ...end()
-    )
+    steps.push(...semFonteSteps(output), ...end())
     return steps
   }
 

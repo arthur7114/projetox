@@ -69,6 +69,7 @@ export function InsightDetailScreen() {
   const [notaProposta, setNotaProposta] = useState(false)
   const [decidir, setDecidir] = useState(false)
   const revisarRef = useRef<HTMLButtonElement>(null)
+  const primariaRef = useRef<HTMLButtonElement>(null)
   // Voltando de um agente chamado daqui: o resultado já está no histórico; o próximo passo é decidir.
   const anexado = navState?.anexado
 
@@ -205,7 +206,7 @@ export function InsightDetailScreen() {
         {/* Uma primária por achado (Decision log 04.1 · 2026-09-22): regra de custo → o ajuste; hipótese
             de saturação/página → o agente; sem nenhum dos dois → Investigar. O resto vai para "Mais". */}
         <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Ações sobre o achado">
-          <Button size="sm" className="bg-white text-brand-navy hover:bg-white/90" onClick={primaria.onClick}>
+          <Button ref={primariaRef} size="sm" className="bg-white text-brand-navy hover:bg-white/90" onClick={primaria.onClick}>
             <primaria.Icon data-icon="inline-start" />
             {primaria.label}
           </Button>
@@ -308,6 +309,14 @@ export function InsightDetailScreen() {
           onOpenChange={(v) => setPreview(v ? "ajuste" : null)}
           // Decisão registrada não é "ignorado": vira `decided` e continua acompanhada até a verificação (PD-031).
           onConfirm={(p) => decide(item, decisaoDoAjuste(item.actions.adjust!, p, platformOf(item.source)))}
+          // Aberta pela alternativa da conversa, sem gatilho na página, o foco caía no body: registrar o leva ao "Desfazer" da
+          // nota; fechar, a "Ajustar orçamento" (a primária) ou, quando o ajuste está em "Mais", a esse menu (crítica 25/40 · P2).
+          finalFocus={() => {
+            requestAnimationFrame(() =>
+              (document.querySelector<HTMLElement>('[data-slot="status-note"] button') ?? (primaria === ajustar ? primariaRef.current : document.querySelector<HTMLElement>('[aria-label="Mais ações"]')))?.focus()
+            )
+            return false
+          }}
         />
       )}
       {proposta && (

@@ -39,7 +39,13 @@ function Loading() {
 export function AskPanel({ company, period }: { company: string; period: string }) {
   const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin } = useAskContext()
   const live = useAskLive()
-  const { gastar } = useCredits()
+  const { gastar, podeGastar } = useCredits()
+  // A resposta termina depois do envio, com o saldo daquele momento: a cobrança lê o `gastar` mais recente.
+  const gastarRef = useRef(gastar)
+  useEffect(() => {
+    gastarRef.current = gastar
+  }, [gastar])
+  const cobradas = useRef(new Set<string>())
   const ctx = pinned ?? screen
   // Conversas da empresa (contrato 05: threads salvas por company), guardadas no navegador (PD-036).
   // Conversas guardadas antes do AI Elements são lidas e convertidas (normalizeThread).
@@ -53,7 +59,16 @@ export function AskPanel({ company, period }: { company: string; period: string 
       messages,
       transport,
       // A resposta termina mesmo com o painel fechado: grava na conversa dela, não na que estiver aberta.
-      onFinish: ({ messages: all }) => setThreads((ts) => ts.map((t) => (t.id === id ? { ...t, messages: all } : t))),
+      onFinish: ({ message, messages: all }) => {
+        setThreads((ts) => ts.map((t) => (t.id === id ? { ...t, messages: all } : t)))
+        // Só a resposta com dado gasta (PD-064): "Não encontrei esse dado" e a resposta interrompida antes do dado não cobram.
+        const resposta = message.parts.find((p) => p.type === "data-answer")
+        if (resposta?.type !== "data-answer" || resposta.data.semDado || cobradas.current.has(message.id)) return
+        cobradas.current.add(message.id)
+        const pergunta = [...all].reverse().find((m) => m.role === "user")
+        const q = pergunta?.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim()
+        gastarRef.current({ feature: "perguntar", amount: CUSTO_RESPOSTA, title: `“${q ?? "pergunta"}”` })
+      },
     })
     return { chat, transport }
   }
@@ -120,8 +135,9 @@ export function AskPanel({ company, period }: { company: string; period: string 
   const send = (text: string) => {
     const q = text.trim()
     if (!session || !q || session.chat.status === "submitted" || session.chat.status === "streaming") return
-    // Cada resposta gasta um crédito (PD-057): sem saldo a pergunta não sai, e a nota acima do campo leva à compra.
-    if (!gastar({ feature: "perguntar", amount: CUSTO_RESPOSTA, title: `“${q}”` })) return
+    // A resposta com dado gasta um crédito, cobrado quando ela chega (PD-057 · PD-064). Sem saldo a pergunta não sai,
+    // porque a resposta pode ter dado, e a nota acima do campo leva à compra.
+    if (!podeGastar(CUSTO_RESPOSTA)) return
     if (!active) {
       const titulo = q.charAt(0).toUpperCase() + q.slice(1)
       const id = session.chat.id

@@ -201,7 +201,7 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
           </h2>
           <dl className={cn(DL, "text-sm")}>
             <dt className="text-muted-foreground">Perguntar à IA</dt>
-            <dd>{creditos(CUSTO_RESPOSTA)} por resposta</dd>
+            <dd>{creditos(CUSTO_RESPOSTA)} por resposta com dado; sem o dado nas fontes, não gasta</dd>
             <dt className="text-muted-foreground">Marketing OS</dt>
             <dd className="flex flex-col gap-1.5">
               {/* Os 21 agentes nos três tipos do catálogo (PD-058), lado a lado a partir de `lg`: numa coluna só a lista
