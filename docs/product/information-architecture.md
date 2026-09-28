@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..070) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-065; Relatórios com resumo da IA · PD-066; Processos galeria · PD-072; Serviços catálogo · PD-073)
+Status: **navegação decidida** (PD-001..075) · 2026-09-28 (abas do E-commerce · PD-075) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-065; Relatórios com resumo da IA · PD-066; Processos galeria · PD-072; Serviços catálogo · PD-073)
 
 ## Regra
 
@@ -33,6 +33,7 @@ APP                                                    [ Perguntar à IA ] · [�
 │   │   ├── Geração de demanda → Desempenho · Aquisição
 │   │   ├── Mídia paga         → Desempenho · Mídia                                                    PD-049
 │   │   ├── E-commerce         → E-commerce (fora do menu; sem loja: conectar loja, adicional)          PD-065
+│   │   │                        abas Visão geral · Produtos · Clientes · Auditoria                     PD-075
 │   │   │   └── Product Detail
 │   │   ├── Meta Ads vs Google Ads · Pago vs orgânico · Campanhas que vendem/convertem · Criativos · Produtos que mais vendem · Vendas (CRM)
 │   │   │                      → Dashboard (/dashboards/:id), montado com as peças da biblioteca        PD-070
@@ -86,7 +87,7 @@ EM BREVE   Análise competitiva · Monitor de GEO
 | Achados (do Início) | "o que precisa de atenção, por quê, o que fazer" | ser lista genérica de notificações |
 | Inteligência › Dashboards | "que visão pronta existe, para quem serve, e qual eu preciso que não existe" — predefinidos, criados por prompt, compartilhados por link (PD-070) | construtor de arrastar e soltar (PD-003); ter dado próprio |
 | Desempenho (dashboard Marketing) | "quanto a mídia gastou e trouxe, onde, comparado a quê"; entrega (impressões · cliques · CTR · CPM · custo por clique) na visão Mídia (PD-049) | interpretar sozinho |
-| E-commerce (dashboard, fora do menu) | "quanto o e-commerce vendeu, quais produtos, quem compra, onde o funil da loja perde" (PD-051 · PD-065) | virar ERP / gestão de pedidos |
+| E-commerce (dashboard, fora do menu) | "quanto o e-commerce vendeu, quais produtos, quem compra, onde o funil da loja perde" (PD-051 · PD-065); abas Produtos (vendidos · abandonados · sem estoque), Clientes (base e RFV) e Auditoria da loja (PD-075) | virar ERP / gestão de pedidos |
 | Perguntar à IA (transversal) | "explique · aprofunde · compare" no contexto da tela | ser destino de navegação |
 | Marketing OS | "produza / analise X para mim" | agir sozinho nas plataformas |
 | Metas | definir alvo do mês, com sugestão pelo histórico ou pelo segmento (PD-071), e ver a projeção das cumulativas (PD-054) | mostrar performance; período livre; benchmark de investimento |
@@ -133,6 +134,7 @@ Análise competitiva · Monitor de GEO (em breve) ──"Enquanto isso"──→
 Serviços ──Solicitar──→ pedido registrado na tela (da empresa)
 Desempenho ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s) | sem loja: Página de destino (GA4) ──→ Agent Página de destino (PD-040)
 E-commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
+E-commerce › Auditoria ──problema──→ Achado Detail        E-commerce › Produtos ──sem estoque──→ Achado (C7) · Product Detail
 Achado Detail ──Recommendation──→ Action Preview (camada) ──confirmar──→ decisão (texto · critério · data) ──→ Acompanhamento   |  Agent · Report · snooze
 Achado Detail ──Status ▾ › Registrar decisão…──→ Acompanhamento (qualquer achado com recomendação · PD-031 ampliada)
 Campaign · Product · Achado ──ação──→ Conversa com o agente (contexto pré-carregado)

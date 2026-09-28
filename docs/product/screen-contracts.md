@@ -2,7 +2,7 @@
 
 Um contrato por tela do escopo IN, com proposta visual em ASCII (hierarquia · densidade · posição · prioridade · relação). Não valida microcopy, ícone, cor ou spacing.
 Criou / removeu tela ou mudou responsabilidade → atualizar aqui **e** `information-architecture.md`.
-Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19. Revisão de 24/09 (Q50–Q66 · PD-069..074) validada em 2026-09-26: 01 Início, 07 Metas, 08 Relatórios, 10 Processos, 16 Dashboards e as novas 16.1, 16.2, 16.3 e 19 Serviços; 10.1 e 13 absorvidas.
+Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19. Revisão de 24/09 (Q50–Q66 · PD-065..074) validada em 2026-09-26: 01 Início, 07 Metas, 08 Relatórios, 10 Processos, 16 Dashboards e as novas 16.1, 16.2, 16.3 e 19 Serviços; 10.1 e 13 absorvidas. Conteúdo do E-commerce (Q67–Q71 · PD-075) validado em 2026-09-28: 03 com as abas Produtos, Clientes e Auditoria.
 Governança: decisão local de tela → `Decision log` no fim do contrato. `PD-NNN` só para decisão estrutural (ver `decisions.md`).
 
 ## Formato
@@ -280,17 +280,17 @@ Decision log
 
 ---
 
-## SCREEN 03 Commerce · PD-006 · PD-009
+## SCREEN 03 Commerce · PD-006 · PD-009 · PD-075
 
-Purpose: responder "quanto a loja vendeu, o que vendeu, quem comprou, comparado a quê"; preset "Visão geral" → visão personalizada (Q12).
-Entry: nav · Home KPI Commerce · Insight "Investigate" · Ask AI.
-Context: company · período · comparação · lojas (Shopify · Nuvemshop) · GA4. Ask AI abre com a visão atual.
-User sees: 1 sub-nav Explorer · Products · 2 controles (preset · métricas · dimensão Product / Category / Channel / Customer type · filtros · viz) · 3 KPI strip vs meta · 4 chart Revenue × Orders · 5 tabela por dimensão com Δ, ⚠ e expand.
-Primary actions: alterar controles · ordenar · linha → Product Detail.
+Purpose: responder "quanto a loja vendeu, o que vendeu, quem comprou, comparado a quê, e o que na loja atrapalha a venda"; preset "Visão geral" → visão personalizada (Q12).
+Entry: Dashboards › E-commerce · Home KPI Commerce · Insight "Investigate" · Ask AI.
+Context: company · período · comparação · lojas (Shopify · Nuvemshop) · GA4. Ask AI abre com a aba e a visão atuais.
+User sees: 1 abas Visão geral · Produtos · Clientes · Auditoria (PD-075) · Visão geral: 2 controles (preset · métricas · dimensão Product / Category / Channel / Customer type · filtros · viz) · 3 KPI strip vs meta + Cliques no WhatsApp · 4 chart Revenue × Orders · 5 Funil da loja com a linha por categoria · 6 tabela por dimensão com Δ, ⚠ e expand. Produtos: sem estoque com visita + mais vendidos | mais abandonados. Clientes: base, novos, recompra, tempo entre compras, crescimento e grupos RFV. Auditoria: verificações Ok · Problema · Não medido.
+Primary actions: alterar controles · ordenar · linha → Product Detail · problema da auditoria → Achado.
 Secondary actions: preset · comparação · viz · Ask AI · + Report.
-Output: visão respondida · produto escolhido.
+Output: visão respondida · produto escolhido · problema da loja levado a Achados.
 Next: Product Detail · Insight Detail · Reports.
-States: sem loja conectada · sync parcial por loja · sem GA4 (Sessions / CVR "—") · dimensão sem dados · devoluções indisponíveis na fonte ("—").
+States: sem loja conectada (todas as abas) · sync parcial por loja · sem GA4 (Sessions / CVR "—") · dimensão sem dados · devoluções indisponíveis na fonte ("—") · WhatsApp sem evento em alguma página ("medido só nas …" + Ver auditoria) · verificação que a fonte não expõe (Não medido) · achado da auditoria já tratado em Achados (a verificação diz o estado).
 
 Decision log
 - 2026-09-19 — reutiliza a mecânica do Explorer de Performance (preset → métricas + dimensão + filtros → viz → tabela → drill-down); só domínio e métricas mudam. (PD-017)
@@ -344,6 +344,30 @@ filtro Vestuário → Pagamento 28,2% · −31% vs anterior (em destaque)
 ```
 
 - 2026-09-26 — **Fora do menu (PD-065)**: E-commerce vira o dashboard E-commerce. Breadcrumb "Dashboards › E-commerce" no topo e o item Dashboards acende. Sem loja, "Conectar loja" diz que a loja é adicional (PD-074). Degradê da área do gráfico sai (preenchimento chapado).
+- 2026-09-28 — **Abas Produtos, Clientes e Auditoria (PD-075 · Q67–Q71 A)**, itens 24–29 da revisão de 24/09. Rotas `/commerce` (Visão geral, o Explorador), `/commerce/produtos`, `/commerce/clientes`, `/commerce/auditoria`; o cabeçalho (caminho de volta, título, fontes, abas e lacunas) é o mesmo nas quatro. Empresa sem loja vê o mesmo "Nenhuma loja conectada" em qualquer aba.
+  - Visão geral: **Cliques no WhatsApp** no fim da faixa (1.180 · +14%, evento do GA4 da loja inteira, sem "Definir meta"; sai com filtro) e, na linha da loja, "WhatsApp medido só nas páginas de produto. Ver auditoria". **Funil por categoria** dentro do Funil da loja, na loja inteira: sessões (some no celular), taxa de cada etapa com o Δ vs anterior e o destaque em vermelho na queda de 20% ou mais (Vestuário: pagamento −31%), e a conversão.
+  - Produtos: "Sem estoque, com visita" em cima (Sandália Tira Fina, todos os tamanhos desde 11 set, ainda na vitrine Mais vendidos, 780 visitas, Ver achado; Tênis Runner Pro, tamanhos 38 e 39 desde 16 set, 410 visitas). Embaixo, uma tabela com as abas **Mais vendidos** (unidades, pedidos, receita, receita vs anterior) e **Mais abandonados** (carrinhos, sem pedido, taxa de abandono, pedidos), ordenável, com total e a linha em blocos no celular. Abandonado = foi ao carrinho e não comprou, do funil do produto.
+  - Clientes (da loja, Q69 A): faixa Clientes na base 6.420 (+3%) · Novos no mês 843 (+12%, os 68% de clientes novos dos 1.240 pedidos) · Taxa de recompra 34% (+2pp) · Tempo entre compras 74 dias, com a definição de base e recompra. "Crescimento da base" em barras (abr a set) e "Quem compra mais e quem parou": uma frase (Campeões 6% da base com 24% da receita; 3.390 em risco ou parados) e a tabela dos cinco grupos RFV com a regra de cada um, clientes, receita em 12 meses e ticket médio.
+  - Auditoria: sete verificações, problema primeiro, depois não medido e ok. Três problemas viram achados abertos: banner Coleção Primavera com página não encontrada (Q4, média), Sandália esgotada em destaque (C7, média) e WhatsApp sem evento no carrinho e na página inicial (Q3, para saber). Cada um tem "Ver achado"; tratado em Achados, a verificação diz "decidido", "resolvido", "adiado" ou "ignorado em Achados".
+
+```
+Dashboards › E-commerce
+[Visão geral]  Produtos  Clientes  Auditoria
+┌ Receita ┐┌ Pedidos ┐┌ Ticket ┐┌ Conversão ┐┌ Cliques no WhatsApp ┐
+Loja Norte: 68% de clientes novos … WhatsApp medido só nas páginas de produto. Ver auditoria
+┌ Funil da loja ────────────────────────────────────────────────┐
+│ Sessões 59.000  Carrinho 6.204  Pagamento 1.733  Pedidos 1.240│
+│ Por categoria   Sessões  Carrinho    Pagamento     Pedidos  Conv.│
+│ Vestuário       24.900   12,5% 0%    28,2% −31% ●  70,6%    2,5% │
+└───────────────────────────────────────────────────────────────┘
+
+Produtos                                   Auditoria da Loja Norte   3 com problema, 3 ok e 1 não medida
+┌ Sem estoque, com visita ─────────────┐   ⚠ Banners da página inicial  Problema        Ver achado
+│ Sandália Tira Fina  780 visitas  Ver achado │ ⚠ Produto esgotado em destaque  Problema     Ver achado
+│ Tênis Runner Pro    410 visitas      │   ⚠ Clique no WhatsApp medido  Problema        Ver achado
+└──────────────────────────────────────┘   – Frete na página do produto  Não medido
+[Mais vendidos] Mais abandonados           ✓ Botão de WhatsApp · Eventos de compra · Pixel da Meta
+```
 
 ---
 

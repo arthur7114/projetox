@@ -1424,6 +1424,8 @@ PD-001 (nota) · screen-contracts.md (01 · 03) · C26 · open-questions.md (Q38
 
 
 > 2026-09-26 — PD-067 · PD-068: a pessoa escolhe as visões (sem montar blocos); "Precisa de ação", "Oportunidades" e "O que mudou" viram um bloco de Insights. Sem blocos "recentes" segue.
+
+Nota (2026-09-28 · PD-075): o Funil da loja ganha a linha por categoria na loja inteira, e Produtos mostra o que foi ao carrinho e não comprou.
 ---
 
 ## PD-052 — Relatório sem agenda, modelos e gráfico
@@ -2106,6 +2108,36 @@ PD-057 (nota) · PD-063 (linha do Perguntar à IA Superseded) · screen-contract
 
 ---
 
+## PD-075 — E-commerce ganha Produtos, Clientes e Auditoria
+
+Status: Accepted
+Date: 2026-09-28
+Estende PD-051 (funil da loja) e PD-065 (E-commerce é um dos Dashboards). Só vale para empresa com loja (PD-040).
+
+Decision:
+```
+abas          Dashboards › E-commerce: Visão geral (o Explorador) · Produtos · Clientes · Auditoria        Q67 A
+Visão geral   + Cliques no WhatsApp na faixa (evento do GA4, loja inteira; sai com filtro)                  Q71 A
+              + funil por categoria no Funil da loja (taxa por etapa, Δ vs anterior, destaque ≥ 20%)       item 24
+Produtos      mais vendidos | mais abandonados (foi ao carrinho e não comprou) numa tabela só              Q68 A
+              + Sem estoque, com visita: esgotado (produto ou tamanho) que segue recebendo sessões,
+                pelo status da loja e o GA4; o ERP fica para depois (PD-006)
+Clientes      da loja, pelos pedidos por cliente: base (compra em 12 meses) e crescimento, novos no mês,   Q69 A
+              recompra, tempo entre compras e 5 grupos RFV (Campeões · Fiéis · Novos · Em risco · Parados);
+              o CRM não entra nesta aba
+Auditoria     verificações da loja com Ok · Problema · Não medido; cada problema é um achado em Achados   Q70 A
+              (regras Q3 · Q4 · C7 de detection-rules.md), e a verificação mostra o estado do achado
+WhatsApp      sem o evento, "não medido" e a Auditoria aponta o problema                                   Q71 A
+```
+
+Why:
+Call de 24/09, itens 24–29: funil por categoria, tabela de mais vendidos e abandonados, cliques no WhatsApp, estoque visto e não adicionado, base de clientes e RFV, auditoria da loja "no molde da auditoria de campanhas". O produto não tinha auditoria de campanhas pronta para servir de molde; o molde usado é o do achado (regra, evidência, recomendação). Q67–Q71 A (2026-09-28).
+
+Impacts:
+PD-051 (nota) · detection-rules.md (Q4 · C7 · Q3) · information-architecture.md · v1-scope.md · screen-contracts.md (03) · `commerce-screen.tsx` · `products-tab-screen.tsx` · `customers-tab-screen.tsx` · `audit-tab-screen.tsx` · `mocks/commerce.ts` · `mocks/intelligence.ts`
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
@@ -2168,7 +2200,7 @@ Marketing OS em conversa (2026-09-23, PD-058 · ADR-001).
 |---|---|---|---|
 | C30 | Cada agente tem "formulário orientado" antes da execução (§ 21) | PD-058: chat puro, o agente pergunta na conversa o que falta | **PD-058** (decisão do usuário, 2026-09-23); as entradas do agente aparecem no Hub (Entrada → Processo → Saída) e viram perguntas na conversa |
 
-Revisão do protótipo de 24/09 (Q50–Q66, respondidas em 2026-09-26 → PD-069..074).
+Revisão do protótipo de 24/09 (Q50–Q66, respondidas em 2026-09-26 → PD-065..074).
 
 | # | PRD Demand Intelligence diz | Decisão atual | Seguir |
 |---|---|---|---|

@@ -3,13 +3,16 @@ import { createBrowserRouter } from "react-router"
 import { CrmRedirect, PlaybookRedirect, RoutinesRedirect, ToolsRedirect } from "@/app/redirects"
 import { AppShell } from "@/components/shell/app-shell"
 import { AgentsScreen } from "@/features/agents/agents-screen"
+import { AuditTabScreen } from "@/features/commerce/audit-tab-screen"
 import { CommerceScreen } from "@/features/commerce/commerce-screen"
+import { CustomersTabScreen } from "@/features/commerce/customers-tab-screen"
 import { CompetitorsScreen } from "@/features/competitors/competitors-screen"
 import { DashboardScreen } from "@/features/dashboards/dashboard-screen"
 import { DashboardsScreen } from "@/features/dashboards/dashboards-screen"
 import { SharedDashboardScreen } from "@/features/dashboards/shared-dashboard-screen"
 import { GeoScreen } from "@/features/geo/geo-screen"
 import { ProductDetailScreen } from "@/features/commerce/product-detail-screen"
+import { ProductsTabScreen } from "@/features/commerce/products-tab-screen"
 import { GoalsScreen } from "@/features/goals/goals-screen"
 import { HomeScreen } from "@/features/home/home-screen"
 import { InsightDetailScreen } from "@/features/intelligence/insight-detail-screen"
@@ -42,6 +45,10 @@ export const router = createBrowserRouter([
       { path: "performance", Component: PerformanceScreen },
       { path: "performance/campaigns/:campaignId", Component: CampaignDetailScreen },
       { path: "commerce", Component: CommerceScreen },
+      // Abas do E-commerce (PD-075): Produtos, Clientes e Auditoria ao lado da Visão geral.
+      { path: "commerce/produtos", Component: ProductsTabScreen },
+      { path: "commerce/clientes", Component: CustomersTabScreen },
+      { path: "commerce/auditoria", Component: AuditTabScreen },
       { path: "commerce/products/:productId", Component: ProductDetailScreen },
       { path: "intelligence", Component: IntelligenceScreen },
       { path: "intelligence/:insightId", Component: InsightDetailScreen },

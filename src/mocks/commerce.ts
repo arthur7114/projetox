@@ -292,3 +292,106 @@ export function funnelDiagnosis(p: Pick<Product, "funnel" | "prevFunnel">): Funn
   const weakest = vsPrev && vsPrev.pct <= -20 ? vsPrev : vsStore && vsStore.pct <= -20 ? vsStore : null
   return { steps, weakest }
 }
+
+// ---------------------------------------------------------------- conteúdo novo do E-commerce (PD-075 · Q67–Q71)
+
+/**
+ * Cliques no botão de WhatsApp da loja (Q71 A): o evento do GA4. Na Norte o evento existe nas páginas de produto; no
+ * carrinho e na página inicial o botão não tem evento, e a Auditoria aponta (achado `norte-whatsapp-evento`).
+ */
+export type StoreWhatsapp = { cliques: number; delta: string; tone: "good" | "bad" | "neutral"; medidoEm: string; semEvento: string[] }
+const WHATSAPP: Record<CompanyId, StoreWhatsapp | null> = {
+  norte: { cliques: 1_180, delta: "+14%", tone: "good", medidoEm: "páginas de produto", semEvento: ["carrinho", "página inicial"] },
+  aurora: null,
+}
+export const storeWhatsapp = WHATSAPP[activeCompanyId]
+
+/** Carrinho que não virou pedido (Q68 A): o que foi ao carrinho e não comprou, do funil do próprio produto. */
+export function abandono(p: Pick<Product, "funnel" | "orders">) {
+  const carrinhos = p.funnel.addToCart
+  const abandonados = Math.max(0, carrinhos - p.orders)
+  return { carrinhos, abandonados, taxa: carrinhos ? abandonados / carrinhos : 0 }
+}
+
+/**
+ * Falta de estoque com visita (Q68 A): produto (ou tamanho) esgotado que continuou recebendo visitas, pelo status da
+ * loja e pelas sessões do GA4. Quem chega não consegue pôr no carrinho. O ERP fica para depois (PD-006).
+ */
+export type StockGap = { productId: string; oque: string; desde: string; visitas: number; emDestaque?: string }
+const STOCK: Record<CompanyId, StockGap[]> = {
+  norte: [
+    // A mesma esgotada no meio do mês do funil (carrinho −15%); segue na vitrine "Mais vendidos" (achado C7).
+    { productId: "mock-product-e", oque: "Todos os tamanhos esgotados", desde: "11 set", visitas: 780, emDestaque: "Mais vendidos" },
+    // O zerado de 3 set foi reposto (resolvido); agora faltam dois tamanhos.
+    { productId: "mock-product-k", oque: "Tamanhos 38 e 39 esgotados", desde: "16 set", visitas: 410 },
+  ],
+  aurora: [],
+}
+export const stockGaps = STOCK[activeCompanyId]
+
+/**
+ * Base de clientes (Q69 A): da loja, pelos pedidos por cliente. Base = quem comprou nos últimos 12 meses. Os novos do
+ * mês fecham com a loja: 68% dos 1.240 pedidos são de clientes novos (843).
+ */
+export type RfvSegmentId = "campeoes" | "fieis" | "novos" | "em-risco" | "parados"
+export type RfvSegment = { id: RfvSegmentId; nome: string; regra: string; clientes: number; receita: number; ticket: number }
+export type Customers = {
+  base: number
+  baseDelta: string
+  novosMes: number
+  novosDelta: string
+  recompra: number
+  recompraDelta: string
+  entreCompras: number
+  historico: { mes: string; base: number }[]
+  segmentos: RfvSegment[]
+}
+const CUSTOMERS: Record<CompanyId, Customers | null> = {
+  norte: {
+    base: 6_420,
+    baseDelta: "+3%",
+    novosMes: 843,
+    novosDelta: "+12%",
+    recompra: 34,
+    recompraDelta: "+2pp",
+    entreCompras: 74,
+    historico: [
+      { mes: "abr", base: 5_620 },
+      { mes: "mai", base: 5_790 },
+      { mes: "jun", base: 5_940 },
+      { mes: "jul", base: 6_080 },
+      { mes: "ago", base: 6_230 },
+      { mes: "set", base: 6_420 },
+    ],
+    // Soma 6.420 clientes e 100% da receita de 12 meses.
+    segmentos: [
+      { id: "campeoes", nome: "Campeões", regra: "4 compras ou mais, a última há menos de 30 dias", clientes: 380, receita: 0.24, ticket: 212 },
+      { id: "fieis", nome: "Fiéis", regra: "2 ou 3 compras, a última há menos de 90 dias", clientes: 1_040, receita: 0.31, ticket: 168 },
+      { id: "novos", nome: "Novos", regra: "Primeira compra nos últimos 90 dias", clientes: 1_610, receita: 0.18, ticket: 139 },
+      { id: "em-risco", nome: "Em risco", regra: "Compravam com frequência, a última há 90 a 180 dias", clientes: 1_150, receita: 0.17, ticket: 151 },
+      { id: "parados", nome: "Parados", regra: "Sem compra há mais de 180 dias", clientes: 2_240, receita: 0.1, ticket: 118 },
+    ],
+  },
+  aurora: null,
+}
+export const customers = CUSTOMERS[activeCompanyId]
+
+/**
+ * Auditoria da loja (Q70 A): verificações com Ok · Problema · Não medido. Cada problema é um achado aberto em Achados
+ * (`achado` = id em `mocks/intelligence.ts`), com a regra de `detection-rules.md` (Q3 · Q4 · C7).
+ */
+export type AuditStatus = "ok" | "problema" | "nao-medido"
+export type AuditCheck = { id: string; titulo: string; status: AuditStatus; detalhe: string; fonte: string; achado?: string }
+const AUDIT: Record<CompanyId, AuditCheck[]> = {
+  norte: [
+    { id: "banners", titulo: "Banners da página inicial", status: "problema", detalhe: "O banner Coleção Primavera leva a uma página que não existe.", fonte: "Shopify", achado: "norte-banner-404" },
+    { id: "esgotado-vitrine", titulo: "Produto esgotado em destaque", status: "problema", detalhe: "A Sandália Tira Fina, esgotada desde 11 set, segue na vitrine Mais vendidos.", fonte: "Shopify e GA4", achado: "norte-esgotado-vitrine" },
+    { id: "whatsapp-evento", titulo: "Clique no WhatsApp medido", status: "problema", detalhe: "Medido nas páginas de produto. No carrinho e na página inicial o botão não tem evento.", fonte: "GA4", achado: "norte-whatsapp-evento" },
+    { id: "whatsapp-botao", titulo: "Botão de WhatsApp na loja", status: "ok", detalhe: "Presente na página inicial, nas páginas de produto e no carrinho.", fonte: "Shopify" },
+    { id: "eventos-ga4", titulo: "Eventos de compra no GA4", status: "ok", detalhe: "Visualização, carrinho, pagamento e compra chegam todos os dias.", fonte: "GA4" },
+    { id: "pixel-meta", titulo: "Pixel da Meta na loja", status: "ok", detalhe: "Carrinho e compra chegam à Meta Ads.", fonte: "Meta Ads" },
+    { id: "frete", titulo: "Frete na página do produto", status: "nao-medido", detalhe: "A loja não expõe o cálculo de frete para leitura.", fonte: "Shopify" },
+  ],
+  aurora: [],
+}
+export const auditChecks = AUDIT[activeCompanyId]

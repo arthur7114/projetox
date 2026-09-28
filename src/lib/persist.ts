@@ -22,7 +22,7 @@ const PREFIX = "growthco:v4:"
 // guardava os rótulos antigos ("PDF · e-mail", "Norte Meta · 1123", "Set 01–30") e misturaria os dois; é apagado.
 // v3 (2026-09-23): a Norte passa a falar conversões e CPA (PD-048), os perfis viram Administrador e Membro e os
 // playbooks viram processo (PD-050). Metas "CPL" e pessoas "Proprietário" guardadas no v2 misturariam os dois.
-// v4 (2026-09-26): revisão de 24/09 (PD-069..074). Rotinas ganham WhatsApp, relatórios ganham período e o Resumo do dia,
+// v4 (2026-09-26): revisão de 24/09 (PD-065..074). Rotinas ganham WhatsApp, relatórios ganham período e o Resumo do dia,
 // os playbooks viram documentos e entram CRM, MQL, dashboards personalizados e pedidos de serviço.
 const OBSOLETOS = ["growthco:v1:", "growthco:v2:", "growthco:v3:"]
 

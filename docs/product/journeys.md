@@ -128,7 +128,7 @@ No playbook: cada item marcado fica na empresa; o último item conclui o playboo
 
 ```
 Início da Norte
- ↓ [Norte ▾]   Norte           4 precisam de ação · 4 metas fora
+ ↓ [Norte ▾]   Norte           6 precisam de ação · 4 metas fora
                Clínica Aurora  2 precisam de ação · 2 metas fora      ← por onde começar
  ↓ Clínica Aurora (recarrega no mesmo módulo · detalhe volta à lista)
 Início da clínica (Geração de demanda) → Precisa de ação: CPL +40% · CPL +38%

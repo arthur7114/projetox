@@ -1,5 +1,5 @@
 import { useGoals } from "@/app/use-goals"
-import { KpiStrip } from "@/components/domain/kpi-strip"
+import { KpiStrip, type KpiItem } from "@/components/domain/kpi-strip"
 import { formatCommerce } from "@/features/commerce/format-commerce"
 import { goalFor, goalReading } from "@/lib/kpi-goal"
 import { commerceMetricMeta, commerceValue, type CommerceMetric, type CommerceTotals } from "@/mocks/commerce"
@@ -16,17 +16,20 @@ export function CommerceStrip({
   totals,
   deltas,
   filtered = false,
+  extra,
 }: {
   metrics: CommerceMetric[]
   totals: CommerceTotals
   deltas?: Partial<Record<CommerceMetric, Delta>>
   filtered?: boolean
+  /** KPI da loja que não é métrica do Explorador (Cliques no WhatsApp · Q71 A), no fim da faixa. */
+  extra?: KpiItem[]
 }) {
   const { goals } = useGoals()
   const empty = !totals.revenue && !totals.orders
   return (
     <KpiStrip
-      items={metrics.map((m) => {
+      items={[...metrics.map((m) => {
         const v = commerceValue(totals, m)
         const d = deltas?.[m]
         const g = empty || filtered ? undefined : goalFor(goals, m)
@@ -38,7 +41,7 @@ export function CommerceStrip({
           deltaTone: empty || !d ? ("neutral" as const) : d.tone,
           goal: g ? goalReading(g, v, (n) => formatCommerce(m, n)) : undefined,
         }
-      })}
+      }), ...(empty ? [] : (extra ?? []))]}
       note={
         filtered && !empty
           ? { text: "As metas do e-commerce valem para o total, não para este recorte.", link: { label: "Ver metas", to: "/goals" } }
