@@ -17,6 +17,10 @@ import {
   Users,
   ClipboardList,
   FileBarChart,
+  Gauge,
+  MapIcon,
+  Megaphone,
+  Smartphone,
   type LucideIcon,
 } from "lucide-react"
 
@@ -42,9 +46,13 @@ const ICONS: Record<AgentIconKey, LucideIcon> = {
   brief: ClipboardList,
   layers: Layers,
   handshake: Handshake,
+  gauge: Gauge,
+  map: MapIcon,
+  megaphone: Megaphone,
+  smartphone: Smartphone,
 }
 
-/** Ladrilho do agente (o mock do site): ícone de linha em quadrado cloud; selecionado vira navy. */
+/** Ladrilho do agente (o mock do site): ícone de linha em quadrado cloud; selecionado vira navy. Um ícone por agente (PD-058). */
 export function AgentIcon({ icon, active = false, className }: { icon: AgentIconKey; active?: boolean; className?: string }) {
   const Icon = ICONS[icon]
   return (

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react"
-import { useSearchParams } from "react-router"
+import { useNavigate, useSearchParams } from "react-router"
 
 import { useCredits } from "@/app/use-credits"
 import { Button } from "@/components/ui/button"
@@ -69,6 +69,12 @@ function Consumo({ titulo, linhas }: { titulo: string; linhas: [string, number][
 export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) {
   const { saldo, lancamentos } = useCredits()
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  // Vindo de um aviso de saldo em outra tela, a compra volta para lá (só caminho interno).
+  const [voltar] = useState(() => {
+    const v = params.get("voltar")
+    return v && v.startsWith("/") && !v.startsWith("//") ? v : null
+  })
   const comprarUrl = params.get("comprar") === "1"
   const [comprando, setComprando] = useState(comprarUrl)
   // Com a aba já aberta, um "Comprar créditos" de outra parte da tela só muda a URL: abre também nesse caso.
@@ -195,7 +201,7 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
           </h2>
           <dl className={cn(DL, "text-sm")}>
             <dt className="text-muted-foreground">Perguntar à IA</dt>
-            <dd>{creditos(CUSTO_RESPOSTA)} por resposta</dd>
+            <dd>{creditos(CUSTO_RESPOSTA)} por resposta com dado; sem o dado nas fontes, não gasta</dd>
             <dt className="text-muted-foreground">Marketing OS</dt>
             <dd className="flex flex-col gap-1.5">
               {/* Os 21 agentes nos três tipos do catálogo (PD-058), lado a lado a partir de `lg`: numa coluna só a lista
@@ -219,7 +225,7 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
                   </section>
                 ))}
               </div>
-              <span className="text-xs text-muted-foreground">Por entrega. Refazer ou ajustar é outra entrega; as perguntas do agente não gastam.</span>
+              <span className="text-xs text-muted-foreground">Por entrega. Refazer ou ajustar é outra entrega, e depois dela cada resposta com dado custa {CUSTO_RESPOSTA}. As perguntas do agente não gastam.</span>
             </dd>
             <dt className="text-muted-foreground">Resumo da IA</dt>
             <dd>O custo de quem escreve, a cada execução. A cada hora, só quando avisa.</dd>
@@ -239,6 +245,7 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
         onBought={(pacote, novo) => {
           fecharCompra()
           avisar(`${creditos(pacote.creditos)} adicionados. Saldo: ${int.format(novo)}.`)
+          if (voltar) navigate(voltar)
         }}
       />
     </div>

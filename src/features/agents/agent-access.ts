@@ -7,3 +7,5 @@ import { PLANO, PLANOS } from "@/mocks/team"
 export const planLocked = (a: Agent) => PLANOS.indexOf(PLANO.nome) < PLANOS.indexOf(a.minPlan)
 /** Sem a fonte que o agente lê: loja na empresa sem loja; CRM na empresa sem o CRM de exemplo (PD-069). */
 export const sourceMissing = (a: Agent) => (a.requires === "loja" && !activeCompany.hasStore) || (a.requires === "crm" && !crmFunnel)
+/** Sem a fonte, o agente não entrega (loja numa empresa sem loja): a conversa abre pelo fato e nada ali tem preço (crítica 25/40). */
+export const semFonte = (a: Agent) => a.requires === "loja" && !activeCompany.hasStore

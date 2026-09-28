@@ -4,7 +4,8 @@ import { Link, useNavigate, useParams } from "react-router"
 
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { WidgetGrid } from "@/features/dashboards/components/widget"
@@ -41,9 +42,9 @@ export function DashboardScreen() {
       <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-3">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">Dashboard não encontrado</h1>
         <p className="text-sm text-muted-foreground">Ele não existe na {activeCompany.name} ou foi excluído.</p>
-        <Button size="sm" variant="outline" nativeButton={false} render={<Link to="/dashboards" />}>
+        <Link to="/dashboards" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
           Ver Dashboards
-        </Button>
+        </Link>
       </div>
     )
 
@@ -73,10 +74,10 @@ export function DashboardScreen() {
           </div>
           <div className="flex flex-wrap gap-2">
             {personalizado && (
-              <Button size="sm" variant="ghost" nativeButton={false} render={<Link to={`/dashboards/novo?de=${d.id}`} />}>
+              <Link to={`/dashboards/novo?de=${d.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
                 <MessageSquarePlus data-icon="inline-start" />
                 Pedir mudança
-              </Button>
+              </Link>
             )}
             <Button size="sm" variant="outline" onClick={() => setCompartilhar(true)}>
               <Link2 data-icon="inline-start" />

@@ -11,7 +11,7 @@ import { PeriodGap } from "@/components/domain/period-gap"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { Panel } from "@/components/domain/panel"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -215,10 +215,10 @@ function Hero({ d }: { d: HomeData }) {
                 : `Os dados param em ${d.dataUntil}. Reconecte para voltar a acompanhar ${view.hero.title.toLowerCase()} e a meta.`}
             </span>
           </div>
-          <Button variant="outline" size="sm" className="mt-auto w-fit border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white" nativeButton={false} render={<Link to={connectHref(heroFaltam)} />}>
+          <Link to={connectHref(heroFaltam)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-auto w-fit border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white")}>
             <Plug data-icon="inline-start" />
             {connectLabel(heroFaltam)}
-          </Button>
+          </Link>
         </CardContent>
       </Card>
     )
@@ -318,10 +318,10 @@ function MissingView({ view, missing }: { view: HomeView; missing: NonNullable<H
             {missing.syncing ? `Importando o histórico da conta. ${view.label} aparece ao fim da sincronização.` : `Esta visão lê ${view.le}.`}
           </span>
           {!missing.syncing && (
-            <Button size="sm" className="mt-1 w-fit" nativeButton={false} render={<Link to={`/integrations?categoria=${missing.kind === "crm" ? "crm" : "ecommerce"}`} />}>
+            <Link to={`/integrations?categoria=${missing.kind === "crm" ? "crm" : "ecommerce"}`} className={cn(buttonVariants({ size: "sm" }), "mt-1 w-fit")}>
               <Plug data-icon="inline-start" />
               Conectar {nome}
-            </Button>
+            </Link>
           )}
         </div>
         {missing.kind === "crm" && (
@@ -567,9 +567,9 @@ function Insights({ d }: { d: HomeData }) {
             <h3 id="ins-acao" className={h3}>
               Precisa de ação{d.attention.total > 0 && ` · ${d.attention.total}`}
             </h3>
-            <Button variant="ghost" size="xs" nativeButton={false} render={<Link to="/intelligence" />}>
+            <Link to="/intelligence" className={cn(buttonVariants({ variant: "ghost", size: "xs" }))}>
               Ver todos
-            </Button>
+            </Link>
           </div>
           {d.attention.items.length === 0 ? (
             <p className="px-2 text-sm text-muted-foreground">Tudo dentro do esperado.</p>

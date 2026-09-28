@@ -2,12 +2,18 @@ import { Coins } from "lucide-react"
 import { Link } from "react-router"
 
 import { useCredits } from "@/app/use-credits"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { creditos, RENOVA_EM, SALDO_BAIXO } from "@/mocks/credits"
 
 /** Abre Configurações › Créditos de IA com a compra aberta. */
 export const COMPRAR_CREDITOS = "/settings?secao=creditos&comprar=1"
+
+/** A compra volta para onde a pessoa estava (a conversa com o agente já leva `?conversa=` na URL). */
+const comprarDaqui = () => {
+  const aqui = window.location.pathname + window.location.search
+  return window.location.pathname.startsWith("/settings") ? COMPRAR_CREDITOS : `${COMPRAR_CREDITOS}&voltar=${encodeURIComponent(aqui)}`
+}
 
 /**
  * Aviso de saldo nas telas que gastam crédito (PD-057 · PRD § 22): esgotado, insuficiente para a ação da tela
@@ -40,9 +46,9 @@ export function CreditsNote({ id, falta, compact = false, className }: { id?: st
           </span>
         )}
       </span>
-      <Button variant="outline" size="xs" nativeButton={false} render={<Link to={COMPRAR_CREDITOS} />}>
+      <Link to={comprarDaqui()} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
         Comprar créditos
-      </Button>
+      </Link>
     </div>
   )
 }

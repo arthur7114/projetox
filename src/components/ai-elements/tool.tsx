@@ -145,7 +145,7 @@ export const ToolOutput = ({
   return (
     <div className={cn("space-y-2 p-4", className)} {...props}>
       <h4 className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
-        {errorText ? "Erro" : "Result"}
+        {errorText ? "Erro" : "Resultado"}
       </h4>
       <div
         className={cn(

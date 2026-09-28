@@ -6,7 +6,7 @@ import { useConnections } from "@/app/use-connections"
 import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { formatCommerce } from "@/features/commerce/format-commerce"
 import { useDashboards } from "@/features/dashboards/use-dashboards"
@@ -135,7 +135,7 @@ export function DashboardsScreen() {
   const { custom, remove, restore } = useDashboards()
   const navigate = useNavigate()
   const [nota, setNota] = useState<{ texto: string; desfazer?: () => void } | null>(null)
-  const criarRef = useRef<HTMLButtonElement>(null)
+  const criarRef = useRef<HTMLAnchorElement>(null)
   const prontos = predefinidos()
   const lojaNova = activeCompany.hasStore ? undefined : connections.find((c) => c.domain === "E-commerce" && c.status !== "Desconectada")
   const crm = crmOf(connections)
@@ -155,10 +155,10 @@ export function DashboardsScreen() {
           <h1 className="font-heading text-3xl font-semibold tracking-tight">Dashboards</h1>
           <p className="text-sm text-muted-foreground">Dados até {period.dataUntil}</p>
         </div>
-        <Button ref={criarRef} size="sm" nativeButton={false} render={<Link to="/dashboards/novo" />}>
+        <Link to="/dashboards/novo" ref={criarRef} className={cn(buttonVariants({ size: "sm" }))}>
           <Sparkles data-icon="inline-start" />
           Criar dashboard
-        </Button>
+        </Link>
         <StatusNote message={nota?.texto ?? null} action={nota?.desfazer ? { label: "Desfazer", onClick: nota.desfazer } : null} focusAfterAction={criarRef} />
       </header>
 
@@ -218,9 +218,9 @@ export function DashboardsScreen() {
                     </span>
                   </Link>
                   <span className="flex items-center gap-1">
-                    <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={`/dashboards/${d.id}`} />}>
+                    <Link to={`/dashboards/${d.id}`} className={cn(buttonVariants({ variant: "ghost", size: "xs" }))}>
                       Abrir
-                    </Button>
+                    </Link>
                     <DropdownMenu>
                       <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label={`Mais ações para ${d.title}`} />}>
                         <MoreHorizontal />

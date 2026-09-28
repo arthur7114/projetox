@@ -6,7 +6,8 @@ import { useLearn } from "@/app/use-learn"
 import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { findCourse, fmtClock, lessonPosition } from "@/mocks/learn"
@@ -56,11 +57,11 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
   // Depois do fim: a próxima na ordem; na última, o certificado — ou a aula que ficou para trás.
   const pendente = s.next && s.next.id !== x.id ? s.next : null
   const end = pos.next
-    ? { title: `A seguir: ${pos.next.title}`, action: <Button size="sm" className="bg-white text-brand-navy hover:bg-white/90" nativeButton={false} render={<Link to={lessonHref(c, pos.next)} />}><SkipForward data-icon="inline-start" />Próxima aula</Button> }
+    ? { title: `A seguir: ${pos.next.title}`, action: <Link to={lessonHref(c, pos.next)} className={cn(buttonVariants({ size: "sm" }), "bg-white text-brand-navy hover:bg-white/90")}><SkipForward data-icon="inline-start" />Próxima aula</Link> }
     : s.completedAt
       ? { title: "Formação concluída", action: <Button size="sm" className="bg-white text-brand-navy hover:bg-white/90" onClick={() => setCert(true)}>Ver certificado</Button> }
       : pendente
-        ? { title: `Falta concluir: ${pendente.title}`, action: <Button size="sm" className="bg-white text-brand-navy hover:bg-white/90" nativeButton={false} render={<Link to={lessonHref(c, pendente)} />}>Ir para a aula pendente</Button> }
+        ? { title: `Falta concluir: ${pendente.title}`, action: <Link to={lessonHref(c, pendente)} className={cn(buttonVariants({ size: "sm" }), "bg-white text-brand-navy hover:bg-white/90")}>Ir para a aula pendente</Link> }
         : { title: "Última aula da formação", action: null }
 
   const slides = () => {
@@ -110,20 +111,20 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
               )}
               <span className="ml-auto flex items-center gap-2">
                 {pos.prev && (
-                  <Button size="sm" variant="ghost" nativeButton={false} render={<Link to={lessonHref(c, pos.prev)} />} aria-label={`Aula anterior: ${pos.prev.title}`}>
+                  <Link to={lessonHref(c, pos.prev)} aria-label={`Aula anterior: ${pos.prev.title}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
                     <ChevronLeft data-icon="inline-start" />
                     Anterior
-                  </Button>
+                  </Link>
                 )}
                 {pos.next ? (
-                  <Button size="sm" variant={done ? "default" : "outline"} nativeButton={false} render={<Link to={lessonHref(c, pos.next)} />} aria-label={`Próxima aula: ${pos.next.title}`}>
+                  <Link to={lessonHref(c, pos.next)} aria-label={`Próxima aula: ${pos.next.title}`} className={cn(buttonVariants({ variant: done ? "default" : "outline", size: "sm" }))}>
                     Próxima aula
                     <ChevronRight data-icon="inline-end" />
-                  </Button>
+                  </Link>
                 ) : (
-                  <Button size="sm" variant="outline" nativeButton={false} render={<Link to={courseHref(c)} />}>
+                  <Link to={courseHref(c)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
                     Voltar à formação
-                  </Button>
+                  </Link>
                 )}
               </span>
               <StatusNote message={lastChange} />
@@ -163,9 +164,9 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
                           {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
                         </Button>
                         {a.agent && (
-                          <Button variant="ghost" size="xs" nativeButton={false} render={<Link to={`/agents/${a.agent}?material=${a.id}`} />} aria-label={`Aplicar ${a.title} com um agente do Marketing OS`}>
+                          <Link to={`/agents/${a.agent}?material=${a.id}`} aria-label={`Aplicar ${a.title} com um agente do Marketing OS`} className={cn(buttonVariants({ variant: "ghost", size: "xs" }))}>
                             Aplicar com agente
-                          </Button>
+                          </Link>
                         )}
                       </span>
                     </li>

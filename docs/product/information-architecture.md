@@ -192,9 +192,9 @@ Hub /agents
 └─ cartões (ícone · nome · categoria e custo)  │  agente selecionado: Entrada → Processo → Saída · custo · plano
                                         │  "Conversar com o agente"   (abaixo de lg o cartão abre a conversa)
 Conversa /agents/:id  (?conversa= retoma · ?campaign= ?product= ?achado= ?material= fixam o contexto)
-pedido → [pergunta o que falta] → raciocínio → fontes consultadas → entrega (evidência primeiro)
+pedido (grátis) → [pergunta o que falta] → [Gerar … · N créditos] → raciocínio → fontes → entrega (evidência primeiro)
       → ação proposta ⟶ confirmar → prévia do achado com a proposta do agente  |  recusar → nada muda
-      → refinar na conversa · salvar · exportar · relatório · levar ao achado · duplicar · útil / não útil
+      → pergunta (1 crédito, sem refazer) · Gerar de novo (N) · salvar · exportar · relatório · anexar ao achado · duplicar · útil / não útil
 ```
 
 Catálogo (PD-058 = PRD § 21; vai diminuir com a lista do colega do usuário, Q64 A): 12 copilotos · 5 apresentações · 4 de imagens e design, nas áreas Marketing · Vendas · Growth · CRM · E-commerce. As cinco capacidades da PD-039 seguem com os mesmos ids e são as chamadas contextuais (PD-018): campanha → Criativo · Página de destino (sem loja: + Texto) · produto → Página de destino · Texto · achado → a do achado · documento de Processos → a do material. Apresentações e imagens pedem plano Crescimento; sem a fonte (loja, CRM) o agente diz isso e não cobra. Créditos: os da conta (PD-057); na conversa só a entrega gasta.

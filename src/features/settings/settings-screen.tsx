@@ -7,7 +7,8 @@ import { useCredits } from "@/app/use-credits"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -116,9 +117,9 @@ export function SettingsScreen() {
             </Link>
           </p>
         </div>
-        <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/onboarding" />}>
+        <Link to="/onboarding" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
           Refazer configuração inicial
-        </Button>
+        </Link>
         <StatusNote message={lastChange ?? note?.texto} />
       </header>
 

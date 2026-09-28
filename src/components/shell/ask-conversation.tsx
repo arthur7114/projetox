@@ -66,7 +66,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
   const ctx = pinned ?? screen
   const stale = !sameContext(pinned, screen)
   const busy = status === "submitted" || status === "streaming"
-  // Cada resposta gasta um crédito (PD-057); sem saldo a pergunta não sai e a nota acima do campo leva à compra.
+  // A resposta com dado gasta um crédito (PD-057 · PD-064); sem saldo a pergunta não sai e a nota acima do campo leva à compra.
   const { podeGastar } = useCredits()
   const semSaldo = !podeGastar(CUSTO_RESPOSTA)
 

@@ -7,7 +7,7 @@ import { ExplorerSubNav } from "@/components/domain/explorer-controls"
 import { StatusNote } from "@/components/domain/status-note"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import { cn } from "@/lib/utils"
@@ -142,14 +142,14 @@ function DocumentCard({ m, destaque, baixado, onBaixar }: { m: Material; destaqu
           )}
         </p>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
-          <Button size="sm" variant="outline" nativeButton={false} render={<a href={materialUrl(m)} download={m.file} onClick={onBaixar} />} aria-label={`Baixar ${m.title}, ${m.format}`}>
+          <a href={materialUrl(m)} download={m.file} onClick={onBaixar} aria-label={`Baixar ${m.title}, ${m.format}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
             <Download data-icon="inline-start" />
             {baixado ? "Baixar de novo" : "Baixar"}
-          </Button>
+          </a>
           {agente && (
-            <Button size="sm" variant="ghost" nativeButton={false} render={<Link to={`/agents/${agente.id}?material=${m.id}`} />} aria-label={`Aplicar ${m.title} com ${agente.name}`}>
+            <Link to={`/agents/${agente.id}?material=${m.id}`} aria-label={`Aplicar ${m.title} com ${agente.name}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
               Aplicar com {agente.shortName.toLowerCase()}
-            </Button>
+            </Link>
           )}
         </div>
       </div>

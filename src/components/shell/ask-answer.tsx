@@ -3,7 +3,7 @@ import { Link } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import type { AskScreenContext } from "@/components/shell/ask-context"
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { cn } from "@/lib/utils"
@@ -91,7 +91,7 @@ export function AnswerBlocks({
       )}
       {(a.actions?.length || a.openInExplorer) && (
         <div className="flex flex-wrap items-center gap-2">
-          {a.actions?.map((ac) => <Button key={ac.label} variant="outline" size="xs" nativeButton={false} render={<Link to={ac.to} onClick={onNavigate} />}>{ac.label}</Button>)}
+          {a.actions?.map((ac) => <Link to={ac.to} onClick={onNavigate} key={ac.label} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>{ac.label}</Link>)}
           {a.openInExplorer && <Link to={a.openInExplorer} onClick={onNavigate} className="rounded-sm text-xs font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">Abrir no Explorador</Link>}
         </div>
       )}
