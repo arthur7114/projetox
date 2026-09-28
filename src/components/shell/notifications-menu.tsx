@@ -75,7 +75,7 @@ export function NotificationsMenu() {
           )}
         </div>
         {items.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">Nenhuma notificação. Achados, rotinas e relatórios entregues no aplicativo aparecem aqui.</p>
+          <p className="px-4 py-6 text-sm text-muted-foreground">Nenhuma notificação. Achados, relatórios e resumos da IA entregues no aplicativo aparecem aqui.</p>
         ) : (
           <ul className="flex max-h-[min(28rem,70vh)] flex-col overflow-y-auto p-1.5" aria-label="Notificações recentes">
             {items.map((n) => (

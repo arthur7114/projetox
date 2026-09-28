@@ -8,20 +8,23 @@ import { activeCompanyId, COMPANIES, COMPANY_KEY, type CompanyId } from "@/mocks
  * desfazia a sessão de teste inteira (usability-review U15).
  *
  * Com duas empresas (PD-042) o estado é **da empresa** por padrão: a chave leva o id dela, e decidir um
- * achado da Norte não mexe na Clínica Aurora. O progresso de um playbook também é da empresa (PD-050). O que é
- * **da pessoa** (progresso em Formações, materiais baixados, preferências de notificação, submenus fechados) não
+ * achado da Norte não mexe na Clínica Aurora. Pedidos de serviço e dashboards personalizados também. O que é
+ * **da pessoa** (progresso em Formações, documentos baixados, preferências de notificação, submenus fechados,
+ * visões do Início) não
  * leva empresa e acompanha a pessoa nas duas.
  *
  * Não é backend nem estado compartilhado: vale para este navegador. "Restaurar dados de exemplo"
  * (Configurações) apaga tudo que tem o prefixo e volta ao seed. A versão no prefixo muda quando o
  * formato do seed muda, para um estado antigo nunca ler um seed novo pela metade.
  */
-const PREFIX = "growthco:v3:"
+const PREFIX = "growthco:v4:"
 // v2 (2026-09-23): os textos do seed mudaram por inteiro (PD-046) e as datas passaram a "19 set". O estado v1
 // guardava os rótulos antigos ("PDF · e-mail", "Norte Meta · 1123", "Set 01–30") e misturaria os dois; é apagado.
 // v3 (2026-09-23): a Norte passa a falar conversões e CPA (PD-048), os perfis viram Administrador e Membro e os
 // playbooks viram processo (PD-050). Metas "CPL" e pessoas "Proprietário" guardadas no v2 misturariam os dois.
-const OBSOLETOS = ["growthco:v1:", "growthco:v2:"]
+// v4 (2026-09-26): revisão de 24/09 (PD-069..074). Rotinas ganham WhatsApp, relatórios ganham período e o Resumo do dia,
+// os playbooks viram documentos e entram CRM, MQL, dashboards personalizados e pedidos de serviço.
+const OBSOLETOS = ["growthco:v1:", "growthco:v2:", "growthco:v3:"]
 
 /** `empresa`: uma cópia por empresa · `pessoa`: uma só, a mesma nas duas empresas. */
 export type Scope = "empresa" | "pessoa"
@@ -32,8 +35,8 @@ const keyOf = (key: string, scope: Scope, company: CompanyId = activeCompanyId) 
 // vez, na carga, para quem testava o protótipo não perder decisões, metas e conversas.
 // Toda chave de escopo "pessoa" precisa estar aqui: fora da lista, a migração a moveria para a Norte a cada carga.
 // `plano:` (pedidos de adicional) ficou de fora em PD-053 e se perdia ao recarregar; `creditos:` é o saldo (PD-057);
-// `agentes:favoritos` são os favoritos do Marketing OS (PD-058).
-const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/, /^menu:/, /^plano:/, /^creditos:/, /^agentes:favoritos$/]
+// `agentes:favoritos` são os favoritos do Marketing OS (PD-058); `inicio:` são as visões escolhidas no Início (PD-067).
+const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/, /^menu:/, /^plano:/, /^creditos:/, /^agentes:favoritos$/, /^inicio:/]
 ;(function migrate() {
   try {
     Object.keys(localStorage)

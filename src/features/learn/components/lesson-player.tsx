@@ -226,7 +226,7 @@ export function LessonPlayer({
         </p>
       )}
 
-      <div className="relative z-20 mt-auto flex flex-col gap-1 bg-gradient-to-t from-brand-navy to-transparent px-3 pt-8 pb-2 sm:px-4">
+      <div className="relative z-20 mt-auto flex flex-col gap-1 bg-brand-navy/85 px-3 pt-2 pb-2 sm:px-4">
         <span id={labelId} className="sr-only">
           Posição na aula, em segundos
         </span>

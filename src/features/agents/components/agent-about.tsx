@@ -100,7 +100,7 @@ export function AgentAbout({ agent, headingLevel = 2, compact = false, heading, 
             Plano {agent.minPlan}
           </Badge>
         )}
-        {sourceMissing(agent) && <Badge variant="outline">{agent.requires === "crm" ? "CRM em breve · entrega modelo" : "Precisa de loja conectada"}</Badge>}
+        {sourceMissing(agent) && <Badge variant="outline">{agent.requires === "crm" ? "Precisa de CRM (adicional) · entrega modelo" : "Precisa de loja conectada"}</Badge>}
       </div>
 
       {!compact && (

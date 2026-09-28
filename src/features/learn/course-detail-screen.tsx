@@ -17,7 +17,7 @@ import { CertificateDialog } from "./components/certificate-dialog"
 import { CourseProgress } from "./components/course-progress"
 import { MaterialMeta } from "./components/material-meta"
 import { LessonList } from "./components/lesson-list"
-import { downloadPlaybook, STATUS_LABEL, useCourseState } from "./learn-lib"
+import { downloadMaterial, STATUS_LABEL, useCourseState } from "./learn-lib"
 import { useClearLastChange } from "./use-clear-last-change"
 
 // 09.1 Formação (screen-contracts.md › 09.1 · PD-035): módulos e aulas, progresso, certificado,
@@ -87,8 +87,8 @@ function CourseDetail({ courseId }: { courseId: string }) {
               </ul>
             </Panel>
 
-            {/* Sem material próprio a seção some, em vez de um vazio que repete o título. Os arquivos são material
-                das etapas de um playbook (PD-050): a linha aponta a etapa que usa cada um. */}
+            {/* Sem material próprio a seção some, em vez de um vazio que repete o título. Os arquivos são os
+                documentos da galeria de Processos (PD-072). */}
             {playbooks.length > 0 && (
               <Panel flat title="Materiais desta formação" titleId="playbooks-formacao">
                 <ul className="divide-y divide-border/70">
@@ -99,7 +99,7 @@ function CourseDetail({ courseId }: { courseId: string }) {
                         <MaterialMeta id={a.id} format={a.format} />
                       </span>
                       <span className="flex items-center gap-1">
-                        <Button variant="outline" size="xs" onClick={() => { downloadPlaybook(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>
+                        <Button variant="outline" size="xs" onClick={() => { downloadMaterial(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>
                           <Download data-icon="inline-start" />
                           {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
                         </Button>

@@ -7,7 +7,7 @@ import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
 
 /**
- * Item agendado: relatório agendado (Relatórios) e rotina (Programação) são o mesmo objeto e têm o mesmo
+ * Item agendado: relatório agendado e resumo da IA (os dois em Relatórios · PD-066) são o mesmo objeto e têm o mesmo
  * desenho (revisão de slop · 2026-09-23). Antes, uma tela usava colunas sem rótulo, "Gerar agora" e o
  * interruptor "agenda"; a outra, "ÚLTIMA/PRÓXIMA" em cada linha, "Executar agora" e o interruptor sem rótulo.
  *

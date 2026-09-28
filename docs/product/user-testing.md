@@ -40,13 +40,13 @@ Moderação: não explicar a tela; ajudar só depois de uns 2 min travada e marc
 | 4 | Perguntar à IA | J2 · Não ser enganado | pergunta de dentro da Prospecção \| Coleção Primavera (CPA +21%) e separa dado de hipótese na resposta |
 | 5 | Produzir com um agente | J5 · T6 | recebe a entrega de um agente de criativos e salva |
 | 6 | Prestar contas | J6 · T7 | cria um relatório de mídia com a agenda Toda sexta 18:00 |
-| 7 | Delegar a vigilância | J7 · T8 | cria uma rotina diária que avisa quando uma campanha para de entregar |
+| 7 | Delegar a vigilância | J7 · T8 | cria um resumo da IA diário (Relatórios) que avisa quando uma campanha para de entregar |
 | 8 | Outro cliente | J9 · T12 | troca para a Clínica Aurora e aponta o CPL +40% em Leads \| Implante Dentário |
 | 9 | Créditos de IA | J10 · T13 | lê o saldo e o consumo por pessoa e compra créditos |
 | 10 | Aprender e aplicar, se sobrar | J8 · T11 | abre um playbook ou uma formação de mídia paga e começa |
 | 11 | Confiar nos dados, se sobrar | J4 · T10 | percebe a falha simulada da Meta Ads (Simular falha, antes da tarefa) e reconecta |
 
-As tarefas 6 e 7 pedem o que a Norte ainda não tem: o Executivo semanal (toda segunda) e a rotina Campanhas da manhã já estão no seed.
+As tarefas 6 e 7 pedem o que a Norte ainda não tem: o Executivo semanal (toda segunda) e o resumo da IA Campanhas da manhã já estão no seed.
 Texto de cada tarefa para ler em voz alta, o que observar e o caminho esperado: no kit.
 
 ## Registro

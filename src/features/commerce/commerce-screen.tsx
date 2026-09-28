@@ -1,4 +1,4 @@
-import { Plug } from "lucide-react"
+import { ChevronRight, Plug } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link, NavLink } from "react-router"
 
@@ -81,6 +81,14 @@ function CommerceNoStore() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <header>
+        {/* E-commerce saiu do menu (PD-065): é um dos Dashboards, com o caminho de volta no topo. */}
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
+          <Link to="/dashboards" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            Dashboards
+          </Link>
+          <ChevronRight aria-hidden className="size-3" />
+          <span aria-current="page" className="text-foreground">E-commerce</span>
+        </nav>
         <h1 className="font-heading text-3xl font-semibold tracking-tight">E-commerce</h1>
       </header>
       {/* Estado vazio é texto no canvas: sem ícone em quadrado nem tracejado, que é só para lacuna de dado (PD-046). */}
@@ -150,6 +158,13 @@ function CommerceExplorer() {
       <header className="flex flex-col gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <div className="flex flex-col gap-1">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
+              <Link to="/dashboards" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                Dashboards
+              </Link>
+              <ChevronRight aria-hidden className="size-3" />
+              <span aria-current="page" className="text-foreground">E-commerce</span>
+            </nav>
             <h1 className="font-heading text-3xl font-semibold tracking-tight">E-commerce</h1>
             <p className="text-sm text-muted-foreground">
               {fontes} · dados até {period.dataUntil}

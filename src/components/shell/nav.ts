@@ -1,13 +1,13 @@
 import {
   BarChart3,
-  Contact,
+  FolderOpen,
   GraduationCap,
   Handshake,
   Home,
+  Radar,
+  ScanSearch,
   Settings,
-  ShoppingBag,
   Waypoints,
-  Workflow,
   type LucideIcon,
 } from "lucide-react"
 
@@ -22,10 +22,10 @@ export type NavItem = {
 /** Item raiz com ícone; `children` = submenu do print (abre e fecha). */
 export type NavEntry = NavItem & { icon: LucideIcon; children?: undefined } | { id: string; title: string; icon: LucideIcon; children: NavItem[] }
 
-// Menu consolidado do PRD, igual ao print do usuário (PD-044 · information-architecture.md › Navegação):
-// menu e submenu como lá, na mesma ordem e com os mesmos nomes. Rótulos em pt-BR (PD-023) — "Dashboards"
-// e "Marketing OS" ficam como no print; as rotas seguem em inglês por serem identificador técnico.
-// Fora do menu: Desempenho (um dos Dashboards) e Achados (o "alertas e oportunidades" do Início).
+// Menu da revisão de 24/09 (PD-065 · information-architecture.md › Navegação), que substitui o print da PD-044:
+// item, submenu, ordem e nome só mudam com decisão. Rótulos em pt-BR (PD-023) — "Dashboards" e "Marketing OS"
+// ficam como no print; as rotas seguem em inglês por serem identificador técnico.
+// Fora do menu: Desempenho e E-commerce (dashboards), o Dashboard montado (/dashboards/:id) e Achados (Início).
 export const nav: NavEntry[] = [
   { title: "Início", to: "/", icon: Home, also: ["/intelligence"] },
   {
@@ -33,26 +33,17 @@ export const nav: NavEntry[] = [
     title: "Inteligência",
     icon: BarChart3,
     children: [
-      { title: "Dashboards", to: "/dashboards", also: ["/performance"] },
+      { title: "Dashboards", to: "/dashboards", also: ["/performance", "/commerce"] },
       { title: "Relatórios", to: "/reports" },
-      { title: "Programação", to: "/routines" },
       { title: "Metas", to: "/goals" },
     ],
   },
-  { title: "E-commerce", to: "/commerce", icon: ShoppingBag },
-  { title: "CRM", to: "/crm", icon: Contact, soon: true },
+  { title: "Análise competitiva", to: "/competitors", icon: ScanSearch, soon: true },
+  { title: "Monitor de GEO", to: "/geo", icon: Radar, soon: true },
   { title: "Marketing OS", to: "/agents", icon: Waypoints },
   { title: "Formações", to: "/learn", icon: GraduationCap },
-  {
-    id: "processos",
-    title: "Processos",
-    icon: Workflow,
-    children: [
-      { title: "Ferramentas", to: "/tools", soon: true },
-      { title: "Playbooks", to: "/playbooks" },
-    ],
-  },
-  { title: "Serviços", to: "/services", icon: Handshake, soon: true },
+  { title: "Processos", to: "/processes", icon: FolderOpen },
+  { title: "Serviços", to: "/services", icon: Handshake },
   {
     id: "administracao",
     title: "Administração",

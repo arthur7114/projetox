@@ -1,10 +1,13 @@
-import { FilePlus2, FileText } from "lucide-react"
+import { FilePlus2, FileText, Sparkles } from "lucide-react"
 import { Fragment, useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
+import type { DateRange } from "react-day-picker"
+import { ptBR } from "react-day-picker/locale"
 
 import { useGoals } from "@/app/use-goals"
 import { useReports } from "@/app/use-reports"
 import { useTriage } from "@/app/use-triage"
+import { CreditsNote } from "@/components/domain/credits-note"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { Panel } from "@/components/domain/panel"
 import { PeriodGap } from "@/components/domain/period-gap"
@@ -13,6 +16,7 @@ import { ScheduledList, ScheduledRow } from "@/components/domain/scheduled-row"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
+import { Calendar } from "@/components/ui/calendar"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -21,7 +25,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { ReportChart } from "@/features/reports/components/report-chart"
 import { SavedList, SavedRow } from "@/features/reports/components/saved-row"
-import { buildReport } from "@/features/reports/report-body"
+import { useResumosDaIa, whatsappValido } from "@/features/routines/use-resumos"
+import { buildReport, dashboardOf } from "@/features/reports/report-body"
 import { parseReportEntity } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
 import { findProduct } from "@/mocks/commerce"
@@ -41,7 +46,23 @@ const SECOES_PADRAO = ["Resumo executivo", "Indicadores vs meta", "O que mudou"]
 const BRANCO = { id: "branco", name: "Em branco", detail: "Você escolhe o escopo e as seções", scope: SCOPES[0], sections: [] as string[] }
 const MODELOS = [...REPORT_MODELS, BRANCO]
 
-type Draft = { name: string; scope: string; sections: string[]; schedule: string; recipients: string; entity?: ReportEntity }
+/** Período do passo 1 (PD-066). "Personalizado" abre o calendário e vira "Personalizado: 1–15 set". */
+const PERIODOS = ["Hoje", "Ontem", "Últimos 7 dias", "Mês atual", "Mês anterior", "Personalizado"]
+const PERIODO_PADRAO = "Mês atual"
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+const diaMes = (d: Date) => `${d.getDate()} ${MESES[d.getMonth()]}`
+/** "1–15 set" · "28 ago–3 set" · "5 set". */
+function intervalo(r?: DateRange): string | null {
+  if (!r?.from) return null
+  const to = r.to ?? r.from
+  if (to.getTime() === r.from.getTime()) return diaMes(r.from)
+  return r.from.getMonth() === to.getMonth() ? `${r.from.getDate()}–${diaMes(to)}` : `${diaMes(r.from)}–${diaMes(to)}`
+}
+/** Hoje no protótipo é 21 set de 2026; o dado vai até 19 set. */
+const HOJE = new Date(2026, 8, 21)
+const ULTIMO_DADO = new Date(2026, 8, 19)
+
+type Draft = { name: string; scope: string; sections: string[]; schedule: string; recipients: string; entity?: ReportEntity; period: string; range?: DateRange; whatsapp: string; dashboardId?: string }
 
 /** Data e hora sem cadeia de "·": "21 set · 08:00" → "21 set, 08:00"; "Toda segunda 08:00" → "Toda segunda, 08:00". */
 const quando = (s: string) => s.replace(/ · | (?=\d{1,2}:\d{2}$)/, ", ")
@@ -60,20 +81,25 @@ const por = (by: string) => (by === "agenda" ? "pela agenda" : `por ${by.replace
 const EMAIL = /\S+@\S+\.\S+/
 
 /**
- * Entrega que acompanha os destinatários (Q39 A): sem agenda eles são opcionais, e sem ninguém para receber o
- * relatório fica só no aplicativo. Ganhou destinatário, passa a ir também por e-mail.
+ * Entrega que acompanha os destinatários (Q39 A · PD-066): no aplicativo sempre, e por e-mail e por WhatsApp
+ * quando há para quem mandar. Sem ninguém, o relatório fica só no aplicativo.
  */
-function entregaDe(atual: string | undefined, recipients: string): string {
-  const email = EMAIL.test(recipients)
-  if (!atual) return email ? "No aplicativo · e-mail" : "No aplicativo"
-  if (email === /e-mail/i.test(atual)) return atual
-  return email ? `${atual} · e-mail` : atual.split(" · ").filter((p) => !/e-mail/i.test(p)).join(" · ") || "No aplicativo"
+function entregaDe(recipients: string, whatsapp: string): string {
+  return ["No aplicativo", EMAIL.test(recipients) && "e-mail", whatsappValido(whatsapp) && "WhatsApp"].filter(Boolean).join(" · ")
+}
+
+/** Ordem cronológica de "21 set · 07:30" (ago · set · out de 2026): o Histórico mistura relatórios e resumos da IA. */
+function ordemDaData(when: string): number {
+  const m = when.match(/(\d{1,2}) (ago|set|out)(?: · (\d{1,2}):(\d{2}))?/)
+  if (!m) return 0
+  const mes = { ago: 8, set: 9, out: 10 }[m[2] as "ago" | "set" | "out"]
+  return mes * 100_000 + Number(m[1]) * 2_000 + Number(m[3] ?? 23) * 60 + Number(m[4] ?? 59)
 }
 
 /** Nome da entidade de origem ("Prospecção | Coleção Primavera (campanha)"). */
 const entityLabel = (e?: ReportEntity) => (e?.kind === "campaign" ? `${findCampaign(e.id)?.name ?? e.id} (campanha)` : e?.kind === "product" ? `${findProduct(e.id)?.name ?? e.id} (produto)` : null)
-/** O que o relatório cobre: "Empresa, 1–30 set · 5 seções". */
-const cobre = (r: Pick<Report, "entity" | "scope" | "sections">) => `${entityLabel(r.entity) ?? escopo(r.scope)} · ${r.sections.length} ${r.sections.length === 1 ? "seção" : "seções"}`
+/** O que o relatório cobre: "Empresa, 1–30 set · 5 seções" ou "Dashboard Criativos · 1 seção". */
+const cobre = (r: Pick<Report, "entity" | "scope" | "sections" | "dashboardId">) => `${r.dashboardId ? `Dashboard ${dashboardOf(r.dashboardId)?.title ?? ""}` : (entityLabel(r.entity) ?? escopo(r.scope))} · ${r.sections.length} ${r.sections.length === 1 ? "seção" : "seções"}`
 
 /** Destinatários separados por vírgula; a linha quebra entre endereços, nunca no meio de um. */
 function Destinatarios({ value }: { value: string }) {
@@ -122,16 +148,19 @@ export function ReportsScreen() {
   const [duplicando, setDuplicando] = useState(false)
   // Os modelos só aparecem para o relatório novo sem contexto: vindo de uma campanha, produto, achado ou
   // execução de agente, o nome, o escopo e as seções já chegaram na URL (`reportLink`).
-  const [comModelos, setComModelos] = useState(() => !params.get("nome"))
+  const [comModelos, setComModelos] = useState(() => !params.get("nome") && !params.get("dashboard"))
   const [modelo, setModelo] = useState(BRANCO.id)
   const returnFocus = useRef<HTMLElement | null>(null)
   const novoRef = useRef<HTMLButtonElement>(null)
   const [view, setView] = useState<{ report: Report; run?: ReportRun } | null>(null)
   const [step, setStep] = useState(0)
-  const empty: Draft = { name: "", scope: SCOPES[0], sections: BRANCO.sections, schedule: AGENDAS[0], recipients: "" }
+  const empty: Draft = { name: "", scope: SCOPES[0], sections: BRANCO.sections, schedule: AGENDAS[0], recipients: "", period: PERIODO_PADRAO, whatsapp: "" }
   // Vindo de uma campanha, produto, achado ou execução de agente: nome, escopo e seções chegam na URL
   // (`reportLink`), então o passo 1 abre com o contexto em vez da lista vazia.
   const daOrigem = (): Draft => {
+    // Vindo de um dashboard ("Enviar como relatório" · PD-070): o nome e as peças dele; o resumo executivo vem junto.
+    const dash = dashboardOf(params.get("dashboard") ?? undefined)
+    if (dash) return { ...empty, name: dash.title, sections: ["Resumo executivo"], dashboardId: dash.id, period: "Últimos 7 dias", schedule: "Toda segunda 08:00" }
     const nome = params.get("nome")
     if (!nome) return empty
     const escopoUrl = params.get("escopo")
@@ -139,10 +168,13 @@ export function ReportsScreen() {
     return { ...empty, name: nome, scope: SCOPES.includes(escopoUrl ?? "") ? (escopoUrl as string) : empty.scope, sections: secoes.length ? secoes : SECOES_PADRAO, entity: parseReportEntity(params.get("entidade")) }
   }
   const [draft, setDraft] = useState(daOrigem)
+  // Resumos da IA (PD-066, antes Programação): linhas na lista de Agendados, execuções no Histórico.
+  const novoResumoRef = useRef<HTMLButtonElement>(null)
+  const resumos = useResumosDaIa(novoResumoRef)
   const agendados = reports.filter((r) => !isManualReport(r))
   const salvos = reports.filter(isManualReport)
   const contagem = (n: number, um: string, varios: string) => (n ? [`${n} ${n === 1 ? um : varios}`] : [])
-  useAskScreenContext("Relatórios", [...contagem(agendados.length, "relatório agendado", "relatórios agendados"), ...contagem(salvos.length, "relatório salvo", "relatórios salvos"), ...contagem(runs.length, "execução nos últimos 30 dias", "execuções nos últimos 30 dias")])
+  useAskScreenContext("Relatórios", [...contagem(agendados.length, "relatório agendado", "relatórios agendados"), ...contagem(resumos.count, "resumo da IA", "resumos da IA"), ...contagem(salvos.length, "relatório salvo", "relatórios salvos"), ...contagem(runs.length, "execução nos últimos 30 dias", "execuções nos últimos 30 dias"), ...resumos.askContext])
   // O relatório cita a fila viva, as decisões registradas e as metas de agora (Precisa de ação · Próximas ações).
   const { allItems, statusOf, decisionOf } = useTriage()
   const { goals } = useGoals()
@@ -156,9 +188,14 @@ export function ReportsScreen() {
 
   const manual = draft.schedule === REPORT_MANUAL
   const toggle = (s: string) => setDraft((d) => ({ ...d, sections: d.sections.includes(s) ? d.sections.filter((x) => x !== s) : [...d.sections, s] }))
-  // Sem agenda, os destinatários são opcionais: o e-mail só é conferido quando há algo escrito (Q39 A).
-  const destinatariosOk = manual && !draft.recipients.trim() ? true : EMAIL.test(draft.recipients)
-  const stepValid = step === 0 ? draft.name.trim().length > 0 : step === 1 ? draft.sections.length > 0 : destinatariosOk
+  // Sem agenda, os destinatários são opcionais; com agenda, é preciso alguém para receber, por e-mail ou WhatsApp.
+  // O que está escrito é conferido sempre (Q39 A · PD-066).
+  const emailOk = !draft.recipients.trim() || EMAIL.test(draft.recipients)
+  const whatsappOk = !draft.whatsapp.trim() || whatsappValido(draft.whatsapp)
+  const alguem = EMAIL.test(draft.recipients) || whatsappValido(draft.whatsapp)
+  const destinatariosOk = emailOk && whatsappOk && (manual || alguem)
+  const periodoOk = draft.period !== "Personalizado" || !!draft.range?.from
+  const stepValid = step === 0 ? draft.name.trim().length > 0 && periodoOk : step === 1 ? draft.sections.length > 0 : destinatariosOk
   const passos = [comModelos ? "Modelo e escopo" : "Escopo", "Seções", manual ? "Agenda e, se quiser, destinatários" : "Agenda e destinatários"]
   const openSetup = () => {
     returnFocus.current = novoRef.current
@@ -175,7 +212,7 @@ export function ReportsScreen() {
     setEditing(id)
     setDuplicando(!id)
     setComModelos(false)
-    setDraft({ name: id ? r.name : `${r.name} (cópia)`, scope: r.scope, sections: r.sections, schedule: r.schedule, recipients: r.recipients, entity: r.entity })
+    setDraft({ name: id ? r.name : `${r.name} (cópia)`, scope: r.scope, sections: r.sections, schedule: r.schedule, recipients: r.recipients, entity: r.entity, dashboardId: r.dashboardId, period: r.period?.startsWith("Personalizado") ? PERIODO_PADRAO : (r.period ?? PERIODO_PADRAO), whatsapp: r.whatsapp ?? "" })
     setStep(0)
     setSetup(true)
   }
@@ -186,7 +223,7 @@ export function ReportsScreen() {
     setModelo(m.id)
     setDraft((d) => {
       const intocado = !d.name.trim() || REPORT_MODELS.some((x) => x.name === d.name)
-      return { ...d, name: intocado ? (m.id === BRANCO.id ? "" : m.name) : d.name, scope: m.scope, sections: m.sections }
+      return { ...d, name: intocado ? (m.id === BRANCO.id ? "" : m.name) : d.name, scope: m.scope, sections: m.sections, period: ("period" in m && typeof m.period === "string" ? m.period : null) ?? PERIODO_PADRAO }
     })
   }
   // Fechar devolve o foco a quem abriu (botão "Novo relatório" ou o "⋯" da linha).
@@ -196,19 +233,21 @@ export function ReportsScreen() {
     requestAnimationFrame(() => (el && document.contains(el) ? el : novoRef.current)?.focus())
   }
   useEffect(() => {
-    if (params.get("novo") === "1" || params.get("nome")) setParams({}, { replace: true })
+    if (params.get("novo") === "1" || params.get("nome") || params.get("dashboard")) setParams({}, { replace: true })
   }, [params, setParams])
   const submit = () => {
     if (!stepValid) return
     if (step < 2) return setStep(step + 1)
-    const dados = { name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients.trim(), entity: draft.entity }
+    const periodo = draft.period === "Personalizado" ? `Personalizado: ${intervalo(draft.range)}` : draft.period
+    const dados = { name: draft.name.trim(), scope: draft.scope, sections: draft.sections, schedule: draft.schedule, recipients: draft.recipients.trim(), entity: draft.entity, period: periodo, whatsapp: draft.whatsapp.trim() || undefined, dashboardId: draft.dashboardId }
     if (editing) {
       const antes = reports.find((x) => x.id === editing)
       // A entrega só muda quando os destinatários mudam: editar o nome não mexe no formato do seed.
-      updateReport(editing, { ...dados, format: antes && antes.recipients.trim() === dados.recipients ? antes.format : entregaDe(antes?.format, dados.recipients) })
+      const mesmos = antes && antes.recipients.trim() === dados.recipients && (antes.whatsapp ?? "") === (dados.whatsapp ?? "")
+      updateReport(editing, { ...dados, format: mesmos && antes ? antes.format : entregaDe(dados.recipients, dados.whatsapp ?? "") })
     }
-    // Entrega no aplicativo e para os destinatários do passo 3, quando há; PDF não existe no produto.
-    else addReport({ ...dados, format: entregaDe(undefined, dados.recipients) })
+    // Entrega no aplicativo e para quem está no passo 3, por e-mail e WhatsApp; PDF não existe no produto.
+    else addReport({ ...dados, format: entregaDe(dados.recipients, dados.whatsapp ?? "") })
     closeSetup()
   }
   // "Gerar agora" num salvo gera e já abre o que foi gerado: sem agenda, é o único jeito de ver a execução nova.
@@ -245,17 +284,25 @@ export function ReportsScreen() {
           {/* As contagens ficam nos painéis, uma vez cada. */}
           <p className="text-sm text-muted-foreground">Dados até {period.dataUntil}</p>
         </div>
-        <Button ref={novoRef} size="sm" onClick={openSetup}>
-          <FilePlus2 data-icon="inline-start" />
-          Novo relatório
-        </Button>
-        <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novoRef} />
+        <div className="flex flex-wrap gap-2">
+          <Button ref={novoResumoRef} size="sm" variant="outline" onClick={(e) => resumos.openNew(e.currentTarget)}>
+            <Sparkles data-icon="inline-start" />
+            Novo resumo da IA
+          </Button>
+          <Button ref={novoRef} size="sm" onClick={openSetup}>
+            <FilePlus2 data-icon="inline-start" />
+            Novo relatório
+          </Button>
+        </div>
+        {lastChange ? <StatusNote message={lastChange} action={undo ? { label: "Desfazer", onClick: undo } : null} focusAfterAction={novoRef} /> : resumos.note}
       </header>
+
+      <CreditsNote falta={resumos.falta} />
 
       <PeriodGap />
 
       {/* Seção vazia não aparece (zero não aparece); sem relatório nenhum, o convite a criar o primeiro. */}
-      {reports.length === 0 && (
+      {reports.length === 0 && resumos.count === 0 && (
         <Card>
           <CardContent className="flex flex-col items-start gap-2 text-sm">
             <span className="font-medium">Nenhum relatório ainda.</span>
@@ -268,10 +315,11 @@ export function ReportsScreen() {
         </Card>
       )}
 
-      {agendados.length > 0 && (
-        <Panel title={`Agendados · ${agendados.length}`} titleId="agendados">
-          {/* Mesmo item agendado de Programação (`ScheduledRow`): nome e agenda, última e próxima, interruptor, ação. */}
-          <ScheduledList label="Relatórios agendados">
+      {agendados.length + resumos.count > 0 && (
+        <Panel title={`Agendados · ${agendados.length + resumos.count}`} titleId="agendados">
+          {/* Relatório e resumo da IA no mesmo item agendado (`ScheduledRow` · PD-066): nome e agenda, última e
+              próxima, interruptor, ação. O resumo leva "Resumo da IA" e o custo por execução. */}
+          <ScheduledList label="Relatórios e resumos da IA agendados">
             {agendados.map((r) => {
               const paused = isPaused(r.id)
               return (
@@ -283,7 +331,13 @@ export function ReportsScreen() {
                   description={cobre(r)}
                   schedule={
                     <>
-                      {quando(r.schedule)} · <Destinatarios value={r.recipients} />
+                      {/* Dois segmentos no máximo (PD-046): agenda e período, depois para quem vai. */}
+                      {quando(r.schedule)}
+                      {r.period && r.period !== PERIODO_PADRAO && <>, {r.period.replace(/^Personalizado: /, "").toLowerCase()}</>}
+                      {(r.recipients.trim() || r.whatsapp) && " · "}
+                      {r.recipients.trim() && <Destinatarios value={r.recipients} />}
+                      {r.recipients.trim() && r.whatsapp && ", "}
+                      {r.whatsapp && <>WhatsApp {r.whatsapp}</>}
                     </>
                   }
                   last={r.lastRun}
@@ -296,6 +350,7 @@ export function ReportsScreen() {
                 />
               )
             })}
+            {resumos.rows}
           </ScheduledList>
         </Panel>
       )}
@@ -319,34 +374,62 @@ export function ReportsScreen() {
         </Panel>
       )}
 
-      {runs.length > 0 && (
-        <Panel flat title={`Execuções recentes · ${runs.length}`} titleId="execucoes" meta="últimos 30 dias">
+      {runs.length + resumos.history.length > 0 && (
+        <Panel flat title={`Histórico · ${runs.length + resumos.history.length}`} titleId="execucoes" meta="últimos 30 dias">
           <ul className="divide-y divide-border/70">
-            {runs.map((run) => {
-              const r = reports.find((x) => x.id === run.reportId)
-              const entrega = formato(run.format)
-              return (
-                <li key={run.id} className="grid grid-cols-1 gap-1 py-2.5 text-sm first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_4.5rem] sm:items-center sm:gap-6">
-                  <span className="flex min-w-0 flex-col">
-                    <span className="font-medium">{r?.name ?? "Relatório excluído"}</span>
-                    <span className="text-xs text-muted-foreground">{run.note}</span>
-                  </span>
-                  <Field label="Quando">
-                    <span className="tabular-nums">{quando(run.when)}</span>
-                  </Field>
-                  <Field label="Formato">
-                    {entrega && <span className="block">{entrega}</span>}
-                    <span className="block">{por(run.by)}</span>
-                  </Field>
-                  {r && (
-                    <Button variant="ghost" size="xs" className="justify-self-start sm:justify-self-end" onClick={() => setView({ report: r, run })} aria-label={`Abrir ${r.name}, execução de ${quando(run.when)}`}>
+            {[
+              ...runs.map((run) => {
+                const r = reports.find((x) => x.id === run.reportId)
+                const entrega = formato(run.format)
+                return {
+                  id: run.id,
+                  when: run.when,
+                  node: (
+                    <li key={run.id} className="grid grid-cols-1 gap-1 py-2.5 text-sm first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_4.5rem] sm:items-center sm:gap-6">
+                      <span className="flex min-w-0 flex-col">
+                        <span className="font-medium">{r?.name ?? "Relatório excluído"}</span>
+                        <span className="text-xs text-muted-foreground">{run.note}</span>
+                      </span>
+                      <Field label="Quando">
+                        <span className="tabular-nums">{quando(run.when)}</span>
+                      </Field>
+                      <Field label="Formato">
+                        {entrega && <span className="block">{entrega}</span>}
+                        <span className="block">{por(run.by)}</span>
+                      </Field>
+                      {r && (
+                        <Button variant="ghost" size="xs" className="justify-self-start sm:justify-self-end" onClick={() => setView({ report: r, run })} aria-label={`Abrir ${r.name}, execução de ${quando(run.when)}`}>
+                          <FileText data-icon="inline-start" />
+                          Abrir
+                        </Button>
+                      )}
+                    </li>
+                  ),
+                }
+              }),
+              ...resumos.history.map((h) => ({
+                id: h.id,
+                when: h.when,
+                node: (
+                  <li key={h.id} className={cn("grid grid-cols-1 gap-1 rounded-lg py-2.5 text-sm transition-colors duration-1000 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_4.5rem] sm:items-center sm:gap-6", h.highlight && "bg-accent")}>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="font-medium">{h.title}</span>
+                      <span className="line-clamp-2 text-xs text-muted-foreground">{h.note}</span>
+                    </span>
+                    <Field label="Quando">
+                      <span className="tabular-nums">{quando(h.when)}</span>
+                    </Field>
+                    <Field label="Formato">Resumo da IA</Field>
+                    <Button variant="ghost" size="xs" className="justify-self-start sm:justify-self-end" onClick={h.open} aria-label={`Ver o resultado de ${h.title}, ${quando(h.when)}`}>
                       <FileText data-icon="inline-start" />
                       Abrir
                     </Button>
-                  )}
-                </li>
-              )
-            })}
+                  </li>
+                ),
+              })),
+            ]
+              .sort((a, b) => ordemDaData(b.when) - ordemDaData(a.when))
+              .map((x) => x.node)}
           </ul>
         </Panel>
       )}
@@ -404,6 +487,17 @@ export function ReportsScreen() {
                     Nome
                   </Label>
                   <Input id="rel-nome" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="Ex.: Executivo semanal" autoFocus={!comModelos} />
+                  {draft.dashboardId && (
+                    <>
+                      <span className="text-muted-foreground">Sobre</span>
+                      <span className="flex flex-wrap items-center gap-x-2 text-sm">
+                        Dashboard {dashboardOf(draft.dashboardId)?.title}
+                        <button type="button" className="text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground" onClick={() => setDraft({ ...draft, dashboardId: undefined })}>
+                          Usar a empresa toda
+                        </button>
+                      </span>
+                    </>
+                  )}
                   {draft.entity && (
                     <>
                       <span className="text-muted-foreground">Sobre</span>
@@ -420,17 +514,47 @@ export function ReportsScreen() {
                   </Label>
                   <Select value={draft.scope} onValueChange={(v) => setDraft({ ...draft, scope: String(v ?? "") })}>
                     <SelectTrigger id="rel-escopo" className="w-full">
-                      <SelectValue>{(v: string) => escopo(v)}</SelectValue>
+                      <SelectValue>{(v: string) => escopo(v).replace(/, 1–30 set$/, "")}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {SCOPES.map((s) => (
                         <SelectItem key={s} value={s}>
-                          {escopo(s)}
+                          {escopo(s).replace(/, 1–30 set$/, "")}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {/* Período (PD-066): o relatório diz de quando é; "Personalizado" abre o calendário. */}
+                  <Label htmlFor="rel-periodo" className="text-muted-foreground">
+                    Período
+                  </Label>
+                  <Select value={draft.period} onValueChange={(v) => setDraft({ ...draft, period: String(v ?? PERIODO_PADRAO) })}>
+                    <SelectTrigger id="rel-periodo" className="w-full">
+                      <SelectValue>{(v: string) => (v === "Personalizado" && intervalo(draft.range) ? `Personalizado: ${intervalo(draft.range)}` : v)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PERIODOS.map((p) => (
+                        <SelectItem key={p} value={p}>
+                          {p}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 </div>
+                {draft.period === "Personalizado" && (
+                  <div className="flex flex-col items-start gap-1">
+                    <span className="text-xs text-muted-foreground">{intervalo(draft.range) ? `De ${intervalo(draft.range)}. Dados até ${period.dataUntil}.` : "Escolha o primeiro e o último dia."}</span>
+                    <Calendar
+                      mode="range"
+                      locale={ptBR}
+                      defaultMonth={ULTIMO_DADO}
+                      selected={draft.range}
+                      onSelect={(range) => setDraft({ ...draft, range })}
+                      disabled={{ after: HOJE }}
+                      className="rounded-xl border"
+                    />
+                  </div>
+                )}
               </div>
             )}
             {step === 1 && (
@@ -491,11 +615,22 @@ export function ReportsScreen() {
                         Recebem por e-mail quando você gerar.
                       </span>
                     )}
+                    {!emailOk && <span className="text-xs text-destructive">Confira o e-mail.</span>}
+                  </div>
+                  <Label htmlFor="rel-whatsapp" className="self-start pt-2 text-muted-foreground">
+                    WhatsApp
+                  </Label>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <Input id="rel-whatsapp" type="tel" value={draft.whatsapp} onChange={(e) => setDraft({ ...draft, whatsapp: e.target.value })} placeholder="11 91234-5678" aria-describedby="rel-whatsapp-nota" aria-invalid={!whatsappOk} />
+                    <span id="rel-whatsapp-nota" className={cn("text-xs", whatsappOk ? "text-muted-foreground" : "text-destructive")}>
+                      {whatsappOk ? "Números com DDD, separados por vírgula. Opcional." : "Confira o número: DDD e telefone, como 11 91234-5678."}
+                    </span>
                   </div>
                 </div>
+                {!manual && !alguem && emailOk && whatsappOk && <p className="text-xs text-muted-foreground">Com agenda, informe um e-mail ou um WhatsApp para receber.</p>}
                 {/* O passo 3 pedia agenda sem mostrar o que foi escolhido nos passos 1 e 2. */}
                 <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">{draft.name || "Sem nome"}</span>, {entityLabel(draft.entity) ?? escopo(draft.scope)}. Seções: {lista(draft.sections) || "nenhuma"}.
+                  <span className="font-medium text-foreground">{draft.name || "Sem nome"}</span>, {entityLabel(draft.entity) ?? escopo(draft.scope).replace(/, 1–30 set$/, "")}, {draft.period === "Personalizado" ? intervalo(draft.range) : draft.period.toLowerCase()}. Seções: {lista(draft.sections) || "nenhuma"}.
                 </p>
               </div>
             )}
@@ -513,12 +648,14 @@ export function ReportsScreen() {
         </DialogContent>
       </Dialog>
 
+      {resumos.dialogs}
+
       <Dialog open={!!shown} onOpenChange={(v) => { if (!v) closeView() }}>
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>{shown?.report.name}</DialogTitle>
             <DialogDescription>
-              {shown?.run ? `Execução de ${dia(shown.run.when)}` : `Prévia com dados até ${period.dataUntil}`} · {entityLabel(shown?.report.entity) ?? escopo(shown?.report.scope ?? "")}
+              {shown?.run ? `Execução de ${dia(shown.run.when)}` : `Prévia com dados até ${period.dataUntil}`} · {entityLabel(shown?.report.entity) ?? escopo(shown?.report.scope ?? "").replace(/, 1–30 set$/, "")}, {(shown?.report.period ?? PERIODO_PADRAO).replace(/^Personalizado: /, "").toLowerCase()}
             </DialogDescription>
           </DialogHeader>
           <div className="flex max-h-[60vh] flex-col gap-4 overflow-y-auto text-sm" data-slot="report-view">

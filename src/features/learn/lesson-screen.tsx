@@ -18,7 +18,7 @@ import { CourseProgress } from "./components/course-progress"
 import { LessonList } from "./components/lesson-list"
 import { LessonPlayer } from "./components/lesson-player"
 import { MaterialMeta } from "./components/material-meta"
-import { courseHref, downloadPlaybook, downloadText, lessonHref, slug, useCourseState } from "./learn-lib"
+import { courseHref, downloadMaterial, downloadText, lessonHref, slug, useCourseState } from "./learn-lib"
 import { useClearLastChange } from "./use-clear-last-change"
 
 // 09.2 Aula (screen-contracts.md › 09.2 · PD-035): player, conteúdo da formação ao lado, sobre ·
@@ -159,7 +159,7 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
                         <MaterialMeta id={a.id} format={a.format} />
                       </span>
                       <span className="flex items-center gap-1">
-                        <Button variant="outline" size="xs" onClick={() => { downloadPlaybook(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>
+                        <Button variant="outline" size="xs" onClick={() => { downloadMaterial(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>
                           <Download data-icon="inline-start" />
                           {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
                         </Button>
