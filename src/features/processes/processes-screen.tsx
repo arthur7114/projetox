@@ -20,7 +20,7 @@ const semAcento = (s: string) =>
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
 
-// 10 Processos (screen-contracts.md › 09/10 · PD-068): galeria de documentos para baixar, no lugar de Playbooks e
+// 10 Processos (screen-contracts.md › 09/10 · PD-072): galeria de documentos para baixar, no lugar de Playbooks e
 // Ferramentas. Busca e categoria na URL (o voltar do navegador mantém o recorte); `?item=` destaca o documento
 // (é para onde levam /playbooks/:id e o "Para aprofundar"). O arquivo é de verdade, em `public/materiais/`, e o
 // "baixado" é da pessoa (PD-042).

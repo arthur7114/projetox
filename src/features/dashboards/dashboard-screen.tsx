@@ -18,9 +18,9 @@ import { period } from "@/mocks/seed"
 /** Hoje no protótipo é 21 set. */
 const HOJE = "21 set"
 
-// 16.1 Dashboard (screen-contracts.md › 16.1 · PD-066): um dashboard montado com as peças da biblioteca, predefinido ou
+// 16.1 Dashboard (screen-contracts.md › 16.1 · PD-070): um dashboard montado com as peças da biblioteca, predefinido ou
 // personalizado. Compartilhar gera o link só de leitura (16.3); Enviar como relatório leva a Relatórios com o dashboard
-// como escopo (PD-062); no personalizado, Pedir mudança volta à conversa com a IA (16.2).
+// como escopo (PD-066); no personalizado, Pedir mudança volta à conversa com a IA (16.2).
 export function DashboardScreen() {
   const { dashboardId } = useParams()
   const navigate = useNavigate()

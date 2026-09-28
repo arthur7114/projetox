@@ -44,7 +44,7 @@ function Preview({ spec, onSave, saved }: { spec: DashboardSpec; onSave: (s: Das
   )
 }
 
-// 16.2 Criar dashboard (screen-contracts.md › 16.2 · PD-066 · ADR-001): a pessoa descreve o dashboard em texto e a IA
+// 16.2 Criar dashboard (screen-contracts.md › 16.2 · PD-070 · ADR-001): a pessoa descreve o dashboard em texto e a IA
 // monta com as peças da biblioteca. Conversa sobre AI Elements pelo `ScriptedTransport`; gasta 5 créditos por prévia
 // entregue (a pergunta não gasta), e salvar não gasta. `?de=<id>` é o "Pedir mudança" de um personalizado.
 export function CreateDashboardScreen() {

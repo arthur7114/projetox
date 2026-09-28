@@ -2,7 +2,7 @@
 
 Formato: Necessidade → Entrada → Análise → Decisão → Ação → Verificação. Produto modular: nenhuma jornada é obrigatória; entrada direta em Formações · Processos · Dashboards · Marketing OS · Relatórios · Serviços.
 Cada jornada serve a um ou mais jobs (`jobs-to-be-done.md`). `⚠ Unn` = ponto de quebra registrado em `usability-review.md`.
-Status: alinhado à navegação PD-001..070 (menu da revisão · PD-061; conectar em 3 passos · PD-043) · reescrito na análise de usabilidade de 2026-09-22 (antes: Academy/Library, sem Rotinas, Integrações nem acompanhamento).
+Status: alinhado à navegação PD-001..070 (menu da revisão · PD-065; conectar em 3 passos · PD-043) · reescrito na análise de usabilidade de 2026-09-22 (antes: Academy/Library, sem Rotinas, Integrações nem acompanhamento).
 
 ## J1 — Rotina da manhã · T1 · PD-001 · PD-029
 
@@ -97,17 +97,17 @@ Pronto quando: o relatório de uma campanha fala só dela e mostra o que foi dec
 ## J7 — Delegar a vigilância · T8 · PD-027
 
 ```
-Inteligência › Relatórios › Novo resumo da IA  (instrução · quem escreve · frequência · entrega: aplicativo, e-mail, WhatsApp · PD-062)
+Inteligência › Relatórios › Novo resumo da IA  (instrução · quem escreve · frequência · entrega: aplicativo, e-mail, WhatsApp · PD-066)
  ↓ na frequência  |  Executar agora
 Histórico · 🔔  → Abrir → leitura entregue (mesmo motor do Perguntar à IA: dado · interpretação · fontes)
  ↓
 Achado citado · Explorer ("abrir no Explorador")
 ```
 Pronto quando: a entrega pode ser aberta e lida. ✓ (U10)
-Entrega "Notificação no aplicativo" acende o 🔔 e leva direto ao resultado (`/reports?resumo=` · PD-037 · PD-062).
+Entrega "Notificação no aplicativo" acende o 🔔 e leva direto ao resultado (`/reports?resumo=` · PD-037 · PD-066).
 Cada execução gasta o custo de quem executa; o diálogo mostra a conta do mês antes de criar (PD-057).
 
-## J8 — Aprender e aplicar · T11 · PD-007 · PD-035 · PD-061 · PD-068
+## J8 — Aprender e aplicar · T11 · PD-007 · PD-035 · PD-065 · PD-072
 
 ```
 Formações (cards por categoria)                          Processos (galeria · categoria · busca)
@@ -148,7 +148,7 @@ Pronto quando: trocar a empresa troca todos os números — e o que não existe 
 - O que a pessoa faz fica guardado neste navegador; "Restaurar dados de exemplo" volta ao seed (PD-036).
 - Tudo é da empresa ativa; Formações, materiais baixados e preferências são da pessoa (PD-042). O progresso de um playbook é da empresa (PD-050). Nenhuma tela mistura números de duas empresas.
 - Cada empresa fala o próprio resultado: conversões e CPA na Norte, leads e CPL na Clínica Aurora (PD-048).
-- O menu é o da revisão de 24/09 (PD-061). Tela fora do menu (Desempenho · E-commerce · Dashboard · Achados) mostra no topo o caminho de volta ao dono (Dashboards · Início).
+- O menu é o da revisão de 24/09 (PD-065). Tela fora do menu (Desempenho · E-commerce · Dashboard · Achados) mostra no topo o caminho de volta ao dono (Dashboards · Início).
 - Fonte conectada agora com conta nova fica em primeira sincronização: nenhuma tela mostra número dela até o histórico chegar (PD-043).
 
 ## J10 — Acompanhar o consumo de créditos · PRD § 37 (12) · PD-057

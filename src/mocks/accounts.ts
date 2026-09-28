@@ -42,7 +42,7 @@ export const ACCOUNTS: Record<string, AccountOption[]> = {
     { label: "Aurora Clareamento (aurora-clareamento.myshopify.com)", detail: "loja Shopify aberta em setembro, sem pedidos", empresa: "aurora" },
   ],
   nuvemshop: [{ label: "Norte Outlet (outlet.lojanorte.com.br)", detail: "loja Nuvemshop", empresa: "norte" }],
-  // CRM (PD-065): só a clínica tem histórico; a conta da Norte é nova e entra em primeira sincronização.
+  // CRM (PD-069): só a clínica tem histórico; a conta da Norte é nova e entra em primeira sincronização.
   rdcrm: [
     { label: "Clínica Aurora (RD Station CRM)", detail: "conta do RD Station CRM · 3 funis", empresa: "aurora", historico: true },
     { label: "Norte Vendas (RD Station CRM)", detail: "conta do RD Station CRM · criada em setembro", empresa: "norte" },

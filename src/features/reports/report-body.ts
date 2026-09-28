@@ -233,14 +233,14 @@ function productBody(pr: Product, report: Report, live: ReportLive | undefined):
  * em vez da fila real, "Próximas ações" era texto fixo e um relatório criado de uma campanha falava da
  * empresa inteira (análise de usabilidade · 2026-09-22). Seção não escolhida não aparece.
  */
-/** Dashboard de origem (PD-066): predefinido ou personalizado guardado neste navegador. */
+/** Dashboard de origem (PD-070): predefinido ou personalizado guardado neste navegador. */
 export function dashboardOf(id: string | undefined): DashboardSpec | undefined {
   if (!id) return undefined
   return builtInDashboards().find((d) => d.id === id) ?? loadState<DashboardSpec[]>("dashboards:personalizados", customSeed).find((d) => d.id === id)
 }
 
 export function buildReport(report: Report, live?: ReportLive): Block[] {
-  // Relatório enviado a partir de um dashboard (PD-062 · PD-066): as peças dele abrem o corpo, uma seção por peça, e as
+  // Relatório enviado a partir de um dashboard (PD-066 · PD-070): as peças dele abrem o corpo, uma seção por peça, e as
   // seções escolhidas vêm depois.
   const dash = dashboardOf(report.dashboardId)
   if (dash) {
@@ -266,7 +266,7 @@ export function buildReport(report: Report, live?: ReportLive): Block[] {
   const f = fila(live ? { ...live, items: live.items.filter(doDominio) } : undefined)
   const custoMeta = m.alvo("cpl", 45)
 
-  // Resumo do dia (PD-062): o relatório curto do WhatsApp, "investimento do dia + resultado". O dia é o último com
+  // Resumo do dia (PD-066): o relatório curto do WhatsApp, "investimento do dia + resultado". O dia é o último com
   // dado (19 set), tirado da série acumulada do Início: a diferença entre os dois últimos pontos.
   if (has("Resumo do dia")) {
     const [antes, ultimo] = trend.points.slice(-2)

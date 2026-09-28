@@ -26,7 +26,7 @@ type Dashboard = {
   /** Tipo do PRD (Marketing · Mídia paga · Geração de demanda · E-commerce). */
   title: string
   description: string
-  /** Para quem serve (PD-066). */
+  /** Para quem serve (PD-070). */
   forWhom: string
   sources: SourceId[]
   /** Onde abre: um dos exploradores, já na visão do assunto. */
@@ -103,7 +103,7 @@ function predefinidos(): Dashboard[] {
         { value: formatCommerce("orders", loja.orders), label: "pedidos" },
       ],
     })
-  // Predefinidos novos (PD-066), montados com as peças da biblioteca: abrem o Dashboard (16.1).
+  // Predefinidos novos (PD-070), montados com as peças da biblioteca: abrem o Dashboard (16.1).
   const numeros: Record<string, { value: string; label: string }[]> = {
     "meta-vs-google": PLATFORMS.map((p) => ({ value: formatMetric("spend", aggregate(campaigns.filter((c) => c.platform === p)).spend), label: p })),
     "pago-organico": [kpiLabel("sessions"), kpiLabel("followers")],
@@ -127,9 +127,9 @@ function kpiLabel(id: string) {
 
 const LINK = "rounded-sm font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 
-// Dashboards (PRD › 2.1 · PD-066 · contrato 16): central do submenu Inteligência. Os predefinidos dizem o que mostram e
+// Dashboards (PRD › 2.1 · PD-070 · contrato 16): central do submenu Inteligência. Os predefinidos dizem o que mostram e
 // para quem servem; os quatro de antes abrem os exploradores, os novos abrem o Dashboard (16.1). Personalizados são os
-// que a pessoa pediu à IA (16.2). O que precisa de conector que a empresa não tem fica na linha "Também" (PD-070).
+// que a pessoa pediu à IA (16.2). O que precisa de conector que a empresa não tem fica na linha "Também" (PD-074).
 export function DashboardsScreen() {
   const { connections } = useConnections()
   const { custom, remove, restore } = useDashboards()
@@ -246,7 +246,7 @@ export function DashboardsScreen() {
           )}
         </Panel>
 
-        {/* O que precisa de conector: uma linha, sem cartão próprio (PD-046 · PD-070). */}
+        {/* O que precisa de conector: uma linha, sem cartão próprio (PD-046 · PD-074). */}
         {(!activeCompany.hasStore || !crmFunnel) && (
           <p className="px-1 text-xs text-muted-foreground">
             Também:{" "}

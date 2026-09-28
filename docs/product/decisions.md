@@ -88,7 +88,7 @@ information-architecture.md (Performance) · journeys.md (J4) · screen-contract
 PRD ≠ decisão: PRD V1 = "somente dashboards pré-configurados, filtros básicos"; Dashboard Builder = V2. PD-003 fica entre os dois. Segue-se PD-003. (Conflito C1)
 
 
-> 2026-09-26 — PD-066: segue sem construtor livre; a IA monta dashboards a partir das peças prontas da biblioteca ("Criar dashboard" por prompt), e a pessoa muda o dashboard pedindo de novo.
+> 2026-09-26 — PD-070: segue sem construtor livre; a IA monta dashboards a partir das peças prontas da biblioteca ("Criar dashboard" por prompt), e a pessoa muda o dashboard pedindo de novo.
 ---
 
 ## PD-004 — Intelligence: Feed → Detail → Action
@@ -182,7 +182,7 @@ v1-scope.md (Reports, Academy, Library IN; secundários LATER) · information-ar
 Nota 2026-09-23 (PD-044): Serviços e Ferramentas entram no menu, como no print do usuário, marcadas "em breve" — a área em si segue sem tela na V1. Competitors segue fora.
 
 
-> 2026-09-26 — PD-061: Análise competitiva entra no menu como área em breve, com Monitor de GEO; Ferramentas sai do menu e vira categoria da galeria de Processos (PD-068); Serviços vira catálogo (PD-069).
+> 2026-09-26 — PD-065: Análise competitiva entra no menu como área em breve, com Monitor de GEO; Ferramentas sai do menu e vira categoria da galeria de Processos (PD-072); Serviços vira catálogo (PD-073).
 ---
 
 ## PD-008 — Intelligence: detecção determinística, interpretação e recomendação por IA
@@ -219,7 +219,7 @@ PRD: PRD V1 = só regras; proativo = V2. PD-008 mantém detecção por regra e a
 
 ## PD-009 — Commerce é módulo próprio na navegação
 
-Status: Superseded by PD-061 (2026-09-26: E-commerce sai do menu e vira o dashboard E-commerce, fora do menu)
+Status: Superseded by PD-065 (2026-09-26: E-commerce sai do menu e vira o dashboard E-commerce, fora do menu)
 Date: 2026-09-18
 
 Decision:
@@ -692,9 +692,9 @@ CLAUDE.md (§ Comunicação) · information-architecture.md · screen-contracts.
 PRODUCT.md · DESIGN.md · todas as telas implementadas
 
 
-> 2026-09-26 — PD-061: **GEO** entra na exceção de siglas (nome do mercado, Generative Engine Optimization), no item "Monitor de GEO". "MQL" também (PD-065): é o nome no RD Station e no HubSpot.
+> 2026-09-26 — PD-065: **GEO** entra na exceção de siglas (nome do mercado, Generative Engine Optimization), no item "Monitor de GEO". "MQL" também (PD-069): é o nome no RD Station e no HubSpot.
 
-> 2026-09-26 — PD-061: `g p` (Programação) sai; a paleta segue o menu novo.
+> 2026-09-26 — PD-065: `g p` (Programação) sai; a paleta segue o menu novo.
 ---
 
 ## PD-026 — Inteligência é um grupo de navegação: Achados · Metas · Relatórios · Rotinas
@@ -724,7 +724,7 @@ PRD: resolve C8 e C9 (v2).
 
 ## PD-027 — Rotinas: prompts agendados, sub-área de Inteligência
 
-Status: Superseded by PD-062 (2026-09-26: a rotina vira o tipo "resumo da IA" dentro de Relatórios)
+Status: Superseded by PD-066 (2026-09-26: a rotina vira o tipo "resumo da IA" dentro de Relatórios)
 Date: 2026-09-22
 
 Decision:
@@ -768,7 +768,7 @@ PRD: resolve C12 e C13 (v2).
 
 ## PD-029 — Início com visões predefinidas; a triagem é uma só
 
-Status: Superseded by PD-063 (2026-09-26: a pessoa escolhe as visões; Geração de demanda é a padrão)
+Status: Superseded by PD-067 (2026-09-26: a pessoa escolhe as visões; Geração de demanda é a padrão)
 Date: 2026-09-22
 
 Decision:
@@ -942,7 +942,7 @@ Revisão 2026-09-22 (decisão do usuário, A · B): **trilhas não voltam** — 
 > 2026-09-23 (PD-045 · PD-046) — o vídeo de exemplo é refeito com a marca The Growth: o antigo mostrava o logotipo Growth Co., o navy antigo, rótulos em caixa alta acima dos títulos e a linha "vídeo de demonstração do protótipo". Mesmos oito slides e tempos (18 min, sem áudio), webm 0,6 MB · mp4 1,1 MB.
 
 
-> 2026-09-26 — PD-068: os materiais das formações são os arquivos da galeria de Processos (DOCX · XLSX · PDF), não mais um `.md` gerado na hora.
+> 2026-09-26 — PD-072: os materiais das formações são os arquivos da galeria de Processos (DOCX · XLSX · PDF), não mais um `.md` gerado na hora.
 ---
 
 ## PD-036 — O protótipo guarda a sessão no navegador; "Restaurar dados de exemplo" volta ao seed
@@ -1003,7 +1003,7 @@ Impacts:
 > 2026-09-23 — PD-057: saldo baixo e créditos esgotados chegam ao sino (preferência "Saldo baixo ou créditos esgotados", nova em Configurações › Notificações). O saldo é da conta, então o aviso aparece nas duas empresas; fica no topo enquanto durar e leva a Configurações › Créditos de IA.
 
 
-> 2026-09-26 — PD-062: o resultado de um resumo da IA abre em Relatórios (`/reports?resumo=`).
+> 2026-09-26 — PD-066: o resultado de um resumo da IA abre em Relatórios (`/reports?resumo=`).
 ---
 
 ## PD-038 — Orçamento do seed: o estouro da conta é a história
@@ -1094,7 +1094,7 @@ mocks/* (seed por empresa: performance · commerce · intelligence · misc · se
 > 2026-09-23 — PD-048: a clínica fala leads e CPL; a Norte, conversões e CPA. O vocabulário vem de `activeCompany.vocab`.
 
 
-> 2026-09-26 — PD-063: sem loja, a visão E-commerce fica fora por padrão e aparece em Personalizar como "precisa de loja (adicional)"; Vendas passa a existir na clínica, com o CRM de exemplo (PD-065).
+> 2026-09-26 — PD-067: sem loja, a visão E-commerce fica fora por padrão e aparece em Personalizar como "precisa de loja (adicional)"; Vendas passa a existir na clínica, com o CRM de exemplo (PD-069).
 ---
 
 ## PD-041 — Seletor de empresa com resumo; sem tela de carteira
@@ -1185,7 +1185,7 @@ PRD: Demand Intelligence › 7 Integrações (conectadas · disponíveis · stat
 
 ## PD-044 — Menu consolidado do PRD, como no print
 
-Status: Superseded by PD-061 (2026-09-26: sem E-commerce, CRM e Programação; Análise competitiva e Monitor de GEO em breve; Processos sem submenu)
+Status: Superseded by PD-065 (2026-09-26: sem E-commerce, CRM e Programação; Análise competitiva e Monitor de GEO em breve; Processos sem submenu)
 Date: 2026-09-23
 
 Decision:
@@ -1323,7 +1323,7 @@ Impacts:
 screen-contracts.md (01 Decision log) · DESIGN.md (Goal Ring) · PD-046 (nota) · `goal-ring.tsx` · `home-dashboard.tsx` · `lib/projection.ts` · open-questions.md (Q34 fechada)
 
 
-> 2026-09-26 — PD-064: no celular, destaque → Insights → cartões → painel da visão → Em acompanhamento.
+> 2026-09-26 — PD-068: no celular, destaque → Insights → cartões → painel da visão → Em acompanhamento.
 ---
 
 ## PD-048 — Vocabulário de resultado por empresa: conversões e CPA quem vende, leads e CPL quem capta
@@ -1376,7 +1376,7 @@ screen-contracts.md (02 · 02.3 · 16) · PD-029 (nota) · `mocks/performance.ts
 
 ## PD-050 — Playbook é processo
 
-Status: Superseded by PD-068 (2026-09-26: Processos é uma galeria de documentos para baixar)
+Status: Superseded by PD-072 (2026-09-26: Processos é uma galeria de documentos para baixar)
 Date: 2026-09-23
 
 Decision:
@@ -1421,7 +1421,7 @@ PD-001 (nota) · screen-contracts.md (01 · 03) · C26 · open-questions.md (Q38
 > 2026-09-23 — Funil com histórico: a loja inteira compara com o período anterior da própria loja (GA4: sessões +6%, pedidos +9%, como o Início), e todo produto passa a ter histórico por etapa; um recorte soma o histórico dos produtos dele. Na loja nenhuma etapa cai 20%; em Vestuário, o pagamento cai 31% (o Vestido Midi Linho). Contratos 03 e 03.2.
 
 
-> 2026-09-26 — PD-063 · PD-064: a pessoa escolhe as visões (sem montar blocos); "Precisa de ação", "Oportunidades" e "O que mudou" viram um bloco de Insights. Sem blocos "recentes" segue.
+> 2026-09-26 — PD-067 · PD-068: a pessoa escolhe as visões (sem montar blocos); "Precisa de ação", "Oportunidades" e "O que mudou" viram um bloco de Insights. Sem blocos "recentes" segue.
 ---
 
 ## PD-052 — Relatório sem agenda, modelos e gráfico
@@ -1444,7 +1444,7 @@ Impacts:
 screen-contracts.md (08) · `features/reports/*` · `app/reports.tsx` · `mocks/misc.ts` · C28 · open-questions.md (Q39 fechada)
 
 
-> 2026-09-26 — PD-062: a agenda segue opcional; Relatórios passa a ter também o resumo da IA (a antiga rotina), entrega por WhatsApp, período com calendário e o modelo "Resumo do dia".
+> 2026-09-26 — PD-066: a agenda segue opcional; Relatórios passa a ter também o resumo da IA (a antiga rotina), entrega por WhatsApp, período com calendário e o modelo "Resumo do dia".
 ---
 
 ## PD-053 — Plano Performance, perfis Administrador e Membro, convites
@@ -1475,7 +1475,7 @@ PD-041 (nota) · PD-023 (nota) · screen-contracts.md (12) · `settings-screen.t
 > 2026-09-23 (PD-058) — apresentações, imagens e design saem de "Em breve" e entram no Performance, com o catálogo do PRD; o custo de cada agente segue a régua da PD-057.
 
 
-> 2026-09-26 — PD-070: a cobrança passa a ser por conector (E-commerce e CRM adicionais); a aba Plano segue com o Performance até haver preço dos planos novos.
+> 2026-09-26 — PD-074: a cobrança passa a ser por conector (E-commerce e CRM adicionais); a aba Plano segue com o Performance até haver preço dos planos novos.
 ---
 
 ## PD-054 — Metas do mês corrente, com projeção nas cumulativas
@@ -1500,7 +1500,7 @@ Impacts:
 PD-038 (nota) · screen-contracts.md (07 · 01) · `lib/projection.ts` · `goals-screen.tsx` · C24 · C27 · open-questions.md (Q41 e Q42 fechadas)
 
 
-> 2026-09-26 — PD-067: sem meta, Metas sugere o alvo pelo histórico ou pela referência do segmento; a projeção do mês vira a tendência de toda visão do Início (PD-063).
+> 2026-09-26 — PD-071: sem meta, Metas sugere o alvo pelo histórico ou pela referência do segmento; a projeção do mês vira a tendência de toda visão do Início (PD-067).
 ---
 
 ## PD-055 — Falha de integração: explicada em Integrações, simulada em Dados de exemplo
@@ -1547,7 +1547,7 @@ PD-012 (nota) · screen-contracts.md (05 · 06 · 06.1) · `ask-thread.tsx` · `
 > 2026-09-23 (PD-058 · ADR-001) — a avaliação passa para as conversas sobre AI Elements: no Perguntar à IA fica na própria mensagem (`ask-conversation.tsx`), no Marketing OS em cada entrega (`agent-chat-screen.tsx`, que substitui `agent-run-screen.tsx` e `app/runs.tsx`). Busca, favoritos e duplicar entram com o catálogo do PRD.
 
 
-> 2026-09-26 — PD-068: "Para aprofundar" aponta o documento da galeria de Processos ou a formação; o playbook com etapas saiu.
+> 2026-09-26 — PD-072: "Para aprofundar" aponta o documento da galeria de Processos ou a formação; o playbook com etapas saiu.
 ---
 
 ## PD-057 — Créditos de IA: saldo da conta, custo por execução, franquia e compra
@@ -1593,7 +1593,7 @@ PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · scree
 > 2026-09-24 — ADR-002 (Q49 A): o modelo padrão é o Claude Opus 5. A estimativa põe a resposta do Perguntar à IA em cerca de R$ 0,89 e a entrega de agente em cerca de R$ 2,42, então 1 crédito por resposta e os agentes de 3 créditos não cobririam o custo. Os custos ficam como estão até a medição com a API no ar, e a revisão acontece antes do lançamento, com o número medido.
 
 
-> 2026-09-26 — PD-066: criar dashboard por prompt custa 5 créditos por dashboard gerado; refazer gasta de novo. PD-062: o resumo da IA (antiga rotina) gasta como a rotina gastava.
+> 2026-09-26 — PD-070: criar dashboard por prompt custa 5 créditos por dashboard gerado; refazer gasta de novo. PD-066: o resumo da IA (antiga rotina) gasta como a rotina gastava.
 ---
 
 ## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente e ação só com confirmação
@@ -1694,10 +1694,10 @@ Impacts:
 ADR-002 · open-questions.md (Q48) · v1-scope.md (Connections) · CLAUDE.md · PRODUCT.md
 
 
-> 2026-09-26 — PD-065: o CRM de exemplo da Clínica Aurora não muda a ordem das fontes reais.
+> 2026-09-26 — PD-069: o CRM de exemplo da Clínica Aurora não muda a ordem das fontes reais.
 ---
 
-## PD-061 — Menu da revisão de 24/09: sem E-commerce, CRM e Programação; Análise competitiva e Monitor de GEO em breve
+## PD-065 — Menu da revisão de 24/09: sem E-commerce, CRM e Programação; Análise competitiva e Monitor de GEO em breve
 
 Status: Accepted
 Date: 2026-09-26
@@ -1705,24 +1705,24 @@ Substitui PD-044 (o menu) e PD-009 (Commerce como módulo do menu). Revê PD-007
 
 Decision:
 ```
-● Início                 /                visões escolhidas pela pessoa · Insights (PD-063 · PD-064)
+● Início                 /                visões escolhidas pela pessoa · Insights (PD-067 · PD-068)
 ● Inteligência           abre e fecha
-  ○ Dashboards           /dashboards      predefinidos · personalizados por prompt · compartilhar (PD-066)
-  ○ Relatórios           /reports         relatórios e resumos da IA, com a agenda (PD-062)
-  ○ Metas                /goals           com benchmark (PD-067)
+  ○ Dashboards           /dashboards      predefinidos · personalizados por prompt · compartilhar (PD-070)
+  ○ Relatórios           /reports         relatórios e resumos da IA, com a agenda (PD-066)
+  ○ Metas                /goals           com benchmark (PD-071)
 ● Análise competitiva    /competitors     em breve
 ● Monitor de GEO         /geo             em breve: onde a marca aparece nas respostas de IA
 ● Marketing OS           /agents
 ● Formações              /learn
-● Processos              /processes       galeria de documentos para baixar, sem submenu (PD-068)
-● Serviços               /services        catálogo com Solicitar (PD-069)
+● Processos              /processes       galeria de documentos para baixar, sem submenu (PD-072)
+● Serviços               /services        catálogo com Solicitar (PD-073)
 ● Administração          abre e fecha
-  ○ Integrações          /integrations    Mídia · E-commerce (adicional) · CRM (adicional) (PD-070)
+  ○ Integrações          /integrations    Mídia · E-commerce (adicional) · CRM (adicional) (PD-074)
   ○ Configurações        /settings
 ```
 - **E-commerce** vira o dashboard E-commerce: `/commerce` fica, fora do menu, com "Dashboards › E-commerce" no topo; acende Dashboards.
-- **CRM** vira conector (Integrações › CRM) e a visão e o dashboard Vendas (PD-065). `/crm` leva a Integrações › CRM.
-- **Programação** sai: `/routines` leva a Relatórios (PD-062). **Ferramentas** e **Playbooks** saem do submenu: `/tools`, `/playbooks` e `/playbooks/:id` levam à galeria de Processos.
+- **CRM** vira conector (Integrações › CRM) e a visão e o dashboard Vendas (PD-069). `/crm` leva a Integrações › CRM.
+- **Programação** sai: `/routines` leva a Relatórios (PD-066). **Ferramentas** e **Playbooks** saem do submenu: `/tools`, `/playbooks` e `/playbooks/:id` levam à galeria de Processos.
 - Área em breve (Análise competitiva · Monitor de GEO): o mesmo `SoonArea` (contrato 17). **GEO** entra na exceção de siglas do PD-023 (nome do mercado: Generative Engine Optimization).
 - Atalhos: `g p` sai (Programação); `g r` Relatórios, `g d` Dashboards, `g m` Metas seguem; a paleta segue o menu.
 
@@ -1736,7 +1736,7 @@ PRD: diverge do menu consolidado (C31).
 
 ---
 
-## PD-062 — Relatórios absorvem a Programação: relatório e resumo da IA na mesma lista e na mesma agenda
+## PD-066 — Relatórios absorvem a Programação: relatório e resumo da IA na mesma lista e na mesma agenda
 
 Status: Accepted
 Date: 2026-09-26
@@ -1753,7 +1753,7 @@ criar        "Novo relatório" (assistente de 3 passos) · "Novo resumo da IA" (
 entrega      No aplicativo · E-mail · WhatsApp (número com DDD); "Só no histórico" no resumo
 período      no passo 1: Hoje · Ontem · Últimos 7 dias · Mês atual · Mês anterior · Personalizado (calendário)
 modelo novo  "Resumo do dia": investimento do dia e resultado (conversões ou leads), curto, para WhatsApp
-dashboard    "Enviar como relatório" no dashboard abre o assistente com o nome, o escopo e as seções dele (PD-066)
+dashboard    "Enviar como relatório" no dashboard abre o assistente com o nome, o escopo e as seções dele (PD-070)
 rotas        /routines e ?leitura= levam a /reports (?resumo=); ?nova=1 abre o Novo resumo da IA
 ```
 Resumo da IA não altera campanha (PD-027 segue nisso).
@@ -1766,7 +1766,7 @@ PD-027 (Superseded) · PD-052 · PD-037 (o sino abre /reports?resumo=) · PD-057
 
 ---
 
-## PD-063 — Início: a pessoa escolhe as visões; Geração de demanda é a padrão; tendência e ritmo em toda visão
+## PD-067 — Início: a pessoa escolhe as visões; Geração de demanda é a padrão; tendência e ritmo em toda visão
 
 Status: Accepted
 Date: 2026-09-26
@@ -1779,16 +1779,16 @@ escolha       "Personalizar" no Início: quais visões aparecem e qual abre prim
               empresas onde a visão existe
 por padrão    Geração de demanda · Marketing · Vendas · E-commerce (só com loja)
 sem conector  a visão aparece em Personalizar com "precisa de CRM (adicional)" ou "precisa de loja (adicional)";
-              escolhida, a aba mostra o que ela lê e Conectar (PD-070). Vendas sem CRM: funil desenhado e "Conecte o CRM"
+              escolhida, a aba mostra o que ela lê e Conectar (PD-074). Vendas sem CRM: funil desenhado e "Conecte o CRM"
 primeira      a frase do topo é o ritmo contra o plano ("R$ 42.000 de R$ 45.000 no dia 19; no ritmo atual, R$ 66.300
 leitura       no fim do mês") e o destaque traz a projeção até o dia 30 (PD-054)
 
-Geração de    destaque: conversões ou leads (+ custo)   cartões: CPA/CPL · Taxa de conversão · Investimento · MQL (PD-065)
+Geração de    destaque: conversões ou leads (+ custo)   cartões: CPA/CPL · Taxa de conversão · Investimento · MQL (PD-069)
 demanda       painel "De onde vem": pago e orgânico, por plataforma e canal
 Marketing     destaque: sessões (+ visualizações de página)   cartões: Tempo médio de sessão · Seguidores (Instagram, pela
               conexão da Meta) · Impressões · CTR · Frequência · Investimento   painel: tráfego por canal
 Vendas        destaque: vendas do CRM (+ custo por venda)   cartões: Reuniões · Custo por reunião · Custo por venda · Taxa
-              de lead para venda   painel: funil Leads → MQL → Reuniões → Vendas (PD-065)
+              de lead para venda   painel: funil Leads → MQL → Reuniões → Vendas (PD-069)
 E-commerce    destaque: receita (+ investimento)   cartões: ROAS · Pedidos · Ticket médio · Taxa de conversão
               painel: 5 produtos que mais vendem e produtos com oportunidade
 ```
@@ -1802,7 +1802,7 @@ PD-029 (Superseded) · PD-040 · PD-051 · PD-047 (notas) · screen-contracts.md
 
 ---
 
-## PD-064 — Início: um bloco de Insights (Precisa de ação · Pode melhorar · Indo bem)
+## PD-068 — Início: um bloco de Insights (Precisa de ação · Pode melhorar · Indo bem)
 
 Status: Accepted
 Date: 2026-09-26
@@ -1830,7 +1830,7 @@ PD-051 · PD-047 (notas) · screen-contracts.md (01) · DESIGN.md · `home-dashb
 
 ---
 
-## PD-065 — MQL por critério da empresa; Vendas com CRM de exemplo na Clínica Aurora
+## PD-069 — MQL por critério da empresa; Vendas com CRM de exemplo na Clínica Aurora
 
 Status: Accepted
 Date: 2026-09-26
@@ -1847,8 +1847,8 @@ CRM           conector em Integrações › CRM (adicional): RD Station CRM · H
               Clínica Aurora: RD Station CRM conectado; funil de setembro 465 leads → 290 MQL → 140 avaliações
               agendadas (reuniões) → 38 tratamentos fechados (vendas); custo por reunião R$ 133 · por venda R$ 489
               Norte: sem CRM; conectar = primeira sincronização (PD-043), sem número
-onde aparece  Início › Vendas (PD-063) · Dashboards › Vendas (PD-066) · Metas (métricas do funil, benchmark do segmento
-              enquanto não há histórico · PD-067)
+onde aparece  Início › Vendas (PD-067) · Dashboards › Vendas (PD-070) · Metas (métricas do funil, benchmark do segmento
+              enquanto não há histórico · PD-071)
 não muda      a primeira fonte real segue Meta Ads (PD-060); o CRM real entra depois, com contrato próprio
 ```
 
@@ -1860,7 +1860,7 @@ v1-scope.md · PD-040 (nota) · screen-contracts.md (01 · 12 · 14 · 16 · 07)
 
 ---
 
-## PD-066 — Dashboards: mais predefinidos, criar por prompt, compartilhar por link, enviar como relatório
+## PD-070 — Dashboards: mais predefinidos, criar por prompt, compartilhar por link, enviar como relatório
 
 Status: Accepted
 Date: 2026-09-26
@@ -1878,7 +1878,7 @@ criar           "Criar dashboard": a pessoa descreve em texto, a IA escolhe as p
                 conversa em AI Elements sobre o ScriptedTransport (ADR-001), carregada ao abrir
 compartilhar    link só de leitura: página sem menu, com a marca, a empresa, o período e "dados até"; o link carrega o
                 dashboard; qualquer um com o link vê; parar de compartilhar invalida o link neste navegador
-relatório       "Enviar como relatório" em qualquer dashboard → Relatórios com o dashboard como escopo (PD-062)
+relatório       "Enviar como relatório" em qualquer dashboard → Relatórios com o dashboard como escopo (PD-066)
 fora            arrastar e soltar, editar peça por peça (pedir de novo à IA muda o dashboard) · convite por e-mail
 ```
 
@@ -1890,7 +1890,7 @@ PD-003 · PD-044 (notas) · PD-057 (custo novo) · C9 · v1-scope.md · screen-c
 
 ---
 
-## PD-067 — Metas com benchmark: do segmento enquanto não há histórico, do próprio histórico depois
+## PD-071 — Metas com benchmark: do segmento enquanto não há histórico, do próprio histórico depois
 
 Status: Accepted
 Date: 2026-09-26
@@ -1915,7 +1915,7 @@ PD-054 (nota) · PD-020 (no change) · screen-contracts.md (07) · `goals-screen
 
 ---
 
-## PD-068 — Processos é uma galeria de documentos para baixar
+## PD-072 — Processos é uma galeria de documentos para baixar
 
 Status: Accepted
 Date: 2026-09-26
@@ -1942,7 +1942,7 @@ PD-050 (Superseded) · PD-056 · PD-035 (notas) · screen-contracts.md (10 · 10
 
 ---
 
-## PD-069 — Serviços é um catálogo com Solicitar
+## PD-073 — Serviços é um catálogo com Solicitar
 
 Status: Accepted
 Date: 2026-09-26
@@ -1968,7 +1968,7 @@ PD-007 · PD-044 (notas) · screen-contracts.md (17 · nova 19 Serviços) · inf
 
 ---
 
-## PD-070 — Cobrança por conector: E-commerce e CRM são adicionais
+## PD-074 — Cobrança por conector: E-commerce e CRM são adicionais
 
 Status: Accepted
 Date: 2026-09-26
@@ -2053,12 +2053,12 @@ Marketing OS em conversa (2026-09-23, PD-058 · ADR-001).
 |---|---|---|---|
 | C30 | Cada agente tem "formulário orientado" antes da execução (§ 21) | PD-058: chat puro, o agente pergunta na conversa o que falta | **PD-058** (decisão do usuário, 2026-09-23); as entradas do agente aparecem no Hub (Entrada → Processo → Saída) e viram perguntas na conversa |
 
-Revisão do protótipo de 24/09 (Q50–Q66, respondidas em 2026-09-26 → PD-061..070).
+Revisão do protótipo de 24/09 (Q50–Q66, respondidas em 2026-09-26 → PD-069..074).
 
 | # | PRD Demand Intelligence diz | Decisão atual | Seguir |
 |---|---|---|---|
-| C31 | Menu consolidado com E-commerce, CRM, Programação e Processos › Ferramentas · Playbooks | PD-061: E-commerce e CRM viram conector e dashboard; Programação vai para Relatórios; Processos é galeria; Análise competitiva e Monitor de GEO em breve | PD-061 (decisão do usuário) |
-| C32 | CRM na V2 (§ 6 · § 15) | PD-065: CRM de exemplo na Clínica Aurora e visão Vendas; o CRM real entra depois de Meta Ads, Google Ads e GA4 | PD-065 no protótipo; PD-060 no produto |
-| C33 | Dashboard com IA e dashboards personalizados como recursos futuros (§ 19) | PD-066: criar por prompt, com peças prontas, e compartilhar por link | PD-066 |
-| C34 | Planos Estruturação · Crescimento · Performance, com limites por plano (§ 13 · § 29) | PD-070: cobrança por conector (E-commerce e CRM adicionais); aba Plano segue Performance até haver preço | PD-070 |
-| C35 | Playbook = processo com etapas, checklist e progresso (§ 14) | PD-068: galeria de documentos para baixar | PD-068 (C23 reaberto e resolvido assim) |
+| C31 | Menu consolidado com E-commerce, CRM, Programação e Processos › Ferramentas · Playbooks | PD-065: E-commerce e CRM viram conector e dashboard; Programação vai para Relatórios; Processos é galeria; Análise competitiva e Monitor de GEO em breve | PD-065 (decisão do usuário) |
+| C32 | CRM na V2 (§ 6 · § 15) | PD-069: CRM de exemplo na Clínica Aurora e visão Vendas; o CRM real entra depois de Meta Ads, Google Ads e GA4 | PD-069 no protótipo; PD-060 no produto |
+| C33 | Dashboard com IA e dashboards personalizados como recursos futuros (§ 19) | PD-070: criar por prompt, com peças prontas, e compartilhar por link | PD-070 |
+| C34 | Planos Estruturação · Crescimento · Performance, com limites por plano (§ 13 · § 29) | PD-074: cobrança por conector (E-commerce e CRM adicionais); aba Plano segue Performance até haver preço | PD-074 |
+| C35 | Playbook = processo com etapas, checklist e progresso (§ 14) | PD-072: galeria de documentos para baixar | PD-072 (C23 reaberto e resolvido assim) |

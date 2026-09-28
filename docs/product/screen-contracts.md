@@ -2,7 +2,7 @@
 
 Um contrato por tela do escopo IN, com proposta visual em ASCII (hierarquia · densidade · posição · prioridade · relação). Não valida microcopy, ícone, cor ou spacing.
 Criou / removeu tela ou mudou responsabilidade → atualizar aqui **e** `information-architecture.md`.
-Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19. Revisão de 24/09 (Q50–Q66 · PD-061..070) validada em 2026-09-26: 01 Início, 07 Metas, 08 Relatórios, 10 Processos, 16 Dashboards e as novas 16.1, 16.2, 16.3 e 19 Serviços; 10.1 e 13 absorvidas.
+Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19. Revisão de 24/09 (Q50–Q66 · PD-069..074) validada em 2026-09-26: 01 Início, 07 Metas, 08 Relatórios, 10 Processos, 16 Dashboards e as novas 16.1, 16.2, 16.3 e 19 Serviços; 10.1 e 13 absorvidas.
 Governança: decisão local de tela → `Decision log` no fim do contrato. `PD-NNN` só para decisão estrutural (ver `decisions.md`).
 
 ## Formato
@@ -30,13 +30,13 @@ Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 - Leitura de IA sempre `DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO` (só as camadas necessárias); compacto: `dado:` · `hipótese:`.
 - Relação Growth × Commerce só com tracking; sem tracking → "relação indisponível" + CTA (PD-019).
 - Agente é ação contextual na tela; o Hub (Marketing OS no menu) é secundário (PD-018).
-- Menu da PD-061 (revisão de 24/09): Início · Inteligência (Dashboards · Relatórios · Metas) · Análise competitiva · Monitor de GEO · Marketing OS · Formações · Processos · Serviços · Administração (Integrações · Configurações). Tela fora do menu mostra no topo o caminho de volta ao dono (Desempenho e E-commerce → Dashboards · Achados → Início).
+- Menu da PD-065 (revisão de 24/09): Início · Inteligência (Dashboards · Relatórios · Metas) · Análise competitiva · Monitor de GEO · Marketing OS · Formações · Processos · Serviços · Administração (Integrações · Configurações). Tela fora do menu mostra no topo o caminho de volta ao dono (Desempenho e E-commerce → Dashboards · Achados → Início).
 - Lacuna de fonte (PD-030) diz o estado da fonte — desconectada · com erro · autorização expirada · **em primeira sincronização** (PD-043) — e "Conectar X" abre o conectar dela (`/integrations?conectar=X`).
 
 ---
 
 > **Interface em pt-BR (PD-023).** Os títulos de seção aqui (`SCREEN 01 Home`) são identificador
-> do contrato e seguem estáveis; o que o usuário lê na tela usa o glossário de PD-023 e o menu da PD-061 (Início ·
+> do contrato e seguem estáveis; o que o usuário lê na tela usa o glossário de PD-023 e o menu da PD-065 (Início ·
 > Inteligência (Dashboards · Relatórios · Metas) · Análise competitiva · Monitor de GEO · Marketing OS · Formações · Processos · Serviços · Administração (Integrações · Configurações); fora do menu: Desempenho · E-commerce · Achados).
 
 ## SCREEN 01 Home · PD-001 · PD-011 · PD-014
@@ -107,7 +107,7 @@ celular: destaque → Precisa de ação → cartões → Em acompanhamento → O
 ```
 
 
-**Revisão 2026-09-26 (PD-063 · PD-064 · PD-065, Q52–Q56 · Q66).** Vale sobre o que está acima.
+**Revisão 2026-09-26 (PD-067 · PD-068 · PD-069, Q52–Q56 · Q66).** Vale sobre o que está acima.
 
 Purpose: em < 30 s: como estou contra o plano, para onde vou no ritmo atual, o que precisa de ação, o que pode melhorar, o que vai bem.
 User sees: 1 cabeçalho: título, **frase de ritmo** da visão ("Investimento: R$ 42.000 de R$ 45.000 no dia 19. No ritmo atual, R$ 66.300 no fim do mês.") e a contagem de ação · abas das visões escolhidas + Personalizar · 2 **destaque** navy da visão com a série do mês, a linha da meta e a **projeção pontilhada até o dia 30** · 3 **cartões** da visão (4, ou 6 no Marketing) · 4 **Insights** (Precisa de ação · Pode melhorar · Indo bem) · 5 **painel da visão** (De onde vem · Tráfego por canal · Funil de vendas · Produtos) · 6 Em acompanhamento.
@@ -343,7 +343,7 @@ Decision log
 filtro Vestuário → Pagamento 28,2% · −31% vs anterior (em destaque)
 ```
 
-- 2026-09-26 — **Fora do menu (PD-061)**: E-commerce vira o dashboard E-commerce. Breadcrumb "Dashboards › E-commerce" no topo e o item Dashboards acende. Sem loja, "Conectar loja" diz que a loja é adicional (PD-070). Degradê da área do gráfico sai (preenchimento chapado).
+- 2026-09-26 — **Fora do menu (PD-065)**: E-commerce vira o dashboard E-commerce. Breadcrumb "Dashboards › E-commerce" no topo e o item Dashboards acende. Sem loja, "Conectar loja" diz que a loja é adicional (PD-074). Degradê da área do gráfico sai (preenchimento chapado).
 
 ---
 
@@ -796,7 +796,7 @@ Decision log
 - 2026-09-23 — Limpeza de slop (PD-046): **régua da meta** no lugar da barra (valor ÷ alvo na mesma escala para toda métrica, traço no alvo; a barra antiga enchia por "progresso" e mostrava um orçamento 2,7× acima do previsto 37% cheio); subtítulo "5 de 10 no alvo · dados até 19 set"; "esperado hoje: R$ X" só nas cumulativas; "maior/menor é melhor" só no diálogo; Fonte "Meta Ads e Google Ads", "Nuvemshop desconectada · Conectar", "Nuvemshop sincronizando", "Sem fonte · Conectar"; regras sem "(PD-020)" e sem código em fonte mono (vai para o `title`); C6 alinhada, "Em espera até o rastreamento melhorar"; **empresa sem loja: as regras de e-commerce viram uma linha** ("Regras de e-commerce valem quando houver loja conectada.", PD-040); diálogo sem "Metas alimentam…", dica "Só o número. Aparece como R$ 42."; métrica "% de clientes novos" (o rótulo do cartão do Início); nota "Regra “nome” desligada." flutuando sob o cabeçalho, sem o buraco de 84px.
 - 2026-09-23 — **Metas do mês com projeção (Q41 B · Q42 B · PD-054) e vocabulário (PD-048)**: toda meta é do mês corrente; as métricas seguem a empresa (Norte: Conversões e CPA; Aurora: Leads e CPL), e `metricName()` resolve nome e rótulo de cartão ("CPL" → "CPA", "Investimento" → "Orçamento", "Sessões do site" → "Sessões") em editar, duplicar e `?metrica=`. **Projeção** nas cumulativas: linha "projeção R$ 66.300–68.800" sob Atual (no celular, linha própria), com a faixa entre o ritmo do mês e o dos últimos 7 dias (`lib/projection.ts`); nota sob a tabela "Projeção pelo ritmo do mês e dos últimos 7 dias. É uma estimativa."; o Perguntar à IA recebe as projeções. A régua lê valor ÷ alvo nas taxas e **projeção ÷ alvo nas cumulativas**, com "+R$ 21.300 na projeção" na distância (PD-047): o orçamento da Norte aparecia "−R$ 3.000", sobrando, ao lado de "acima do ritmo".
 
-- 2026-09-26 — **Benchmark (Q60 C · PD-067)**. Bloco **Sem meta · N** abaixo da tabela, com a chamada "Defina sua meta ou use o benchmark": uma linha por métrica de conversão ou custo do Início sem meta (taxa de conversão · CPA/CPL · CTR · CPM · ROAS · custo por reunião · custo por venda · taxa de lead para venda), com a sugestão, de onde ela vem e **Usar** (cria a meta com o valor) ou **Definir** (abre o diálogo). Sugestão **pelo seu histórico** quando a fonte tem o mês anterior fechado (agosto com 5% de melhora, no sentido da métrica); **referência do segmento** quando não tem (CRM conectado este mês, MQL novo): faixa e mediana do segmento (Vestuário · Odontologia), marcada "estimativa de mercado, base de ago 2026". No diálogo, escolhida a métrica, a sugestão aparece sob o alvo com Usar. Investimento, orçamento, receita e volume nunca recebem sugestão.
+- 2026-09-26 — **Benchmark (Q60 C · PD-071)**. Bloco **Sem meta · N** abaixo da tabela, com a chamada "Defina sua meta ou use o benchmark": uma linha por métrica de conversão ou custo do Início sem meta (taxa de conversão · CPA/CPL · CTR · CPM · ROAS · custo por reunião · custo por venda · taxa de lead para venda), com a sugestão, de onde ela vem e **Usar** (cria a meta com o valor) ou **Definir** (abre o diálogo). Sugestão **pelo seu histórico** quando a fonte tem o mês anterior fechado (agosto com 5% de melhora, no sentido da métrica); **referência do segmento** quando não tem (CRM conectado este mês, MQL novo): faixa e mediana do segmento (Vestuário · Odontologia), marcada "estimativa de mercado, base de ago 2026". No diálogo, escolhida a métrica, a sugestão aparece sob o alvo com Usar. Investimento, orçamento, receita e volume nunca recebem sugestão.
 
 ```
 Sem meta · 3                          Defina sua meta ou use o benchmark
@@ -855,7 +855,7 @@ passo 3: Agenda [Sem agenda (gerar quando quiser) ▾]   Destinatários (opciona
 ```
 - 2026-09-23 — Créditos de IA (PD-057): gerar relatório não gasta crédito. O corpo é montado do dado (`report-body.ts`), e Configurações › Créditos de IA › Quanto custa diz isso.
 
-- 2026-09-26 — **Relatórios absorvem a Programação (Q51 A · PD-062)**. Cabeçalho com **Novo relatório** e **Novo resumo da IA**. Lista: **Agendados** (relatórios e resumos da IA no mesmo `ScheduledRow`; o resumo leva "Resumo da IA" e o custo por execução), **Salvos**, **Histórico** (execuções dos dois; a do resumo abre o resultado em `?resumo=`). Resumo da IA = o diálogo da antiga rotina (nome · instrução · quem escreve · frequência · entrega · destinatários), com Gerar agora (antes "Executar agora") e os créditos da PD-057. **Entrega**: No aplicativo · E-mail · WhatsApp (números com DDD, validados). **Período** no passo 1: Hoje · Ontem · Últimos 7 dias · Mês atual · Mês anterior · Personalizado (calendário de intervalo), mostrado na linha e na visualização. Modelo novo **Resumo do dia** (investimento do dia e resultado, curto, WhatsApp). **Vindo de dashboard** (`?dashboard=`): passo 1 mostra "Sobre: Dashboard · {nome}", o corpo usa as peças dele como seções. `/routines` redireciona para cá; `?nova=1` abre o Novo resumo da IA.
+- 2026-09-26 — **Relatórios absorvem a Programação (Q51 A · PD-066)**. Cabeçalho com **Novo relatório** e **Novo resumo da IA**. Lista: **Agendados** (relatórios e resumos da IA no mesmo `ScheduledRow`; o resumo leva "Resumo da IA" e o custo por execução), **Salvos**, **Histórico** (execuções dos dois; a do resumo abre o resultado em `?resumo=`). Resumo da IA = o diálogo da antiga rotina (nome · instrução · quem escreve · frequência · entrega · destinatários), com Gerar agora (antes "Executar agora") e os créditos da PD-057. **Entrega**: No aplicativo · E-mail · WhatsApp (números com DDD, validados). **Período** no passo 1: Hoje · Ontem · Últimos 7 dias · Mês atual · Mês anterior · Personalizado (calendário de intervalo), mostrado na linha e na visualização. Modelo novo **Resumo do dia** (investimento do dia e resultado, curto, WhatsApp). **Vindo de dashboard** (`?dashboard=`): passo 1 mostra "Sobre: Dashboard · {nome}", o corpo usa as peças dele como seções. `/routines` redireciona para cá; `?nova=1` abre o Novo resumo da IA.
 
 ```
 ┌ Relatórios · Dados até 19 set ────────── [Novo resumo da IA] [Novo relatório] ┐
@@ -924,7 +924,7 @@ Decision log
 - 2026-09-23 — Limpeza de slop (PD-046 · PD-035): cartão **sem capa falsa** e sem nível ("Tráfego Pago · 8 aulas · 2h"); barra só em formação começada ("5 de 8 aulas"); sai o cartão "Progresso por categoria" — a contagem vai para as abas ("Tráfego Pago 5/19"), só com aula concluída; destaque navy sem os rótulos em caixa alta ("O que você vai aprender" como título normal); subtítulo sem zero ("16 de 50 aulas concluídas · 2 certificados"); busca vazia sem tracejado. Playbooks: subtítulo "2 de 6 baixados por você" (ou "6 playbooks"), sai a contagem inventada de downloads, "Da formação X". Professor único William Brito (PRD § 5.2).
 - 2026-09-23 — **Playbook é processo (Q37 A · PD-050)**: /playbooks deixa de ser lista de arquivos. Subtítulo "1 em andamento" ("· N concluído" quando houver; "6 playbooks" sem nenhum começado); filtro de categoria no cabeçalho (`?categoria=`), valendo para a página toda; **Em andamento**: cartão com título, "Conversão · iniciado em 15 set", "Próxima: 2. Isolar a queda", barra "4 de 12 itens" e Continuar (→ `#etapa-n`); **Todos os playbooks**: a linha inteira é o link (título, objetivo, "Planejamento · 6 etapas", duração, Abrir; concluído mostra "✓ Concluído em 21 set"). Os arquivos viram material das etapas: a nota de download diz "Material baixado: X"; em 09.1 a seção é "Materiais desta formação" e, em 09.1 e 09.2, cada arquivo aponta a etapa que o usa ("XLSX · Revisão do funil, etapa 3"). Seed: Revisão do funil em andamento nas duas empresas (Norte 4 de 12 desde 15 set; Aurora 5 de 12 desde 17 set).
 
-- 2026-09-26 — **Processos é galeria (Q61 A · Q62 A · PD-068)**. A página 10 deixa de ser Playbooks: `/processes`, título **Processos**, subtítulo "14 documentos · 3 baixados por você", busca (`?q=`), filtro por categoria (Todos · Playbooks · Modelos · Planilhas · Ferramentas · Cargos, `?categoria=`), grade de cartões: título, para que serve, categoria, formato e tamanho ("XLSX · 48 KB"), **Baixar** (arquivo de verdade em `public/materiais/`) e, quando há agente, "Aplicar com agente". Baixado mostra "✓ Baixado" com o formato e o tamanho, em emerald (da pessoa). `?item=` destaca e rola até o cartão (é para onde levam /playbooks/:id e o "Para aprofundar"). Em 09.1 e 09.2 os materiais da formação são os mesmos arquivos (sem `.md` gerado na hora).
+- 2026-09-26 — **Processos é galeria (Q61 A · Q62 A · PD-072)**. A página 10 deixa de ser Playbooks: `/processes`, título **Processos**, subtítulo "14 documentos · 3 baixados por você", busca (`?q=`), filtro por categoria (Todos · Playbooks · Modelos · Planilhas · Ferramentas · Cargos, `?categoria=`), grade de cartões: título, para que serve, categoria, formato e tamanho ("XLSX · 48 KB"), **Baixar** (arquivo de verdade em `public/materiais/`) e, quando há agente, "Aplicar com agente". Baixado mostra "✓ Baixado" com o formato e o tamanho, em emerald (da pessoa). `?item=` destaca e rola até o cartão (é para onde levam /playbooks/:id e o "Para aprofundar"). Em 09.1 e 09.2 os materiais da formação são os mesmos arquivos (sem `.md` gerado na hora).
 
 ```
 Processos                          [🔍 Buscar documento]
@@ -1073,7 +1073,7 @@ Relacionados: formação · agente
 Decision log
 - 2026-09-23 — Criada (Q37 A · PD-050). As etapas têm o mesmo número e a mesma ordem nas duas empresas, então `#etapa-n` aponta a mesma etapa em cada uma; na Clínica Aurora muda o texto e some o link de E-commerce. Revisão do funil relaciona a formação de página de destino na Norte e Diagnóstico de CPL alto na Aurora. Meta "{categoria} · {N etapas} em {duração}" (a forma com três "·" quebrava a regra de dois segmentos). Desmarcar o último item volta o playbook a "não iniciado", sem contagem zero. Recomeçar é ghost em andamento e outline depois de concluído. Checkbox com borda `muted-foreground/80` sobre o cartão (~3,5:1) e trilho da barra com borda slate, como em Formações. Sem busca, favoritos e histórico (6 playbooks).
 
-- 2026-09-26 — **Removida (PD-068)**. O playbook vira documento da galeria de Processos (objetivo, quando usar, etapas e checklist dentro do arquivo). `/playbooks/:id` leva a `/processes?item=<id>`. O progresso por empresa sai.
+- 2026-09-26 — **Removida (PD-072)**. O playbook vira documento da galeria de Processos (objetivo, quando usar, etapas e checklist dentro do arquivo). `/playbooks/:id` leva a `/processes?item=<id>`. O progresso por empresa sai.
 
 ---
 
@@ -1174,7 +1174,7 @@ Decision log
 ```
 - 2026-09-24 — Revisão integrada: em Créditos de IA › Quanto custa, os 21 agentes ficam nos três tipos do catálogo (Copilotos · Apresentações · Imagens e design), lado a lado a partir de `lg`; numa coluna só a lista passava de 450px.
 
-- 2026-09-26 — **Critério de MQL (PD-065)** em Contexto da empresa: "Lead qualificado (MQL)" com a origem (Formulário do site · CRM) e a regra em uma frase; Salvar. Clínica Aurora vem com "Formulário: escolheu o tratamento e a unidade"; Norte vem sem. Salvo um critério novo, o Início diz "conta a partir do próximo lead" em vez de um número.
+- 2026-09-26 — **Critério de MQL (PD-069)** em Contexto da empresa: "Lead qualificado (MQL)" com a origem (Formulário do site · CRM) e a regra em uma frase; Salvar. Clínica Aurora vem com "Formulário: escolheu o tratamento e a unidade"; Norte vem sem. Salvo um critério novo, o Início diz "conta a partir do próximo lead" em vez de um número.
 
 ---
 
@@ -1215,7 +1215,7 @@ Decision log
 - 2026-09-23 — Vocabulário (PD-048), Norte: "Compare CPA e ROAS…", notas "CPA da Prospecção | Coleção Primavera +21%…", placeholder com o custo da empresa. A pergunta interna da rotina de metas passa a "…meta de custo?", que vale nas duas empresas.
 - 2026-09-23 — **Créditos de IA (PD-057)**: a linha diz o custo ("Diária, 07:30 · Notificação no aplicativo · 1 crédito por execução"; "a cada hora", "por aviso"); o diálogo soma a conta do mês ("Cada execução gasta 1 crédito, cerca de 30 no mês." · "Confere o dado a cada hora e gasta 1 crédito só quando avisa."). Executar agora gasta o custo de quem executa; sem saldo não roda, e a nota sob o cabeçalho diz "Saldo insuficiente. “Produtos com queda no funil” custa 5 créditos e restam 3." com Comprar créditos.
 
-- 2026-09-26 — **Absorvida por 08 Relatórios (Q51 A · PD-062)**. A rotina vira o tipo "Resumo da IA" em Relatórios, com o mesmo diálogo, a mesma leitura e os mesmos créditos; `/routines` redireciona para `/reports` (`?leitura=` vira `?resumo=`, `?nova=1` segue). Programação sai do menu.
+- 2026-09-26 — **Absorvida por 08 Relatórios (Q51 A · PD-066)**. A rotina vira o tipo "Resumo da IA" em Relatórios, com o mesmo diálogo, a mesma leitura e os mesmos créditos; `/routines` redireciona para `/reports` (`?leitura=` vira `?resumo=`, `?nova=1` segue). Programação sai do menu.
 
 ---
 
@@ -1257,7 +1257,7 @@ Decision log
 - 2026-09-23 — Limpeza de slop (PD-046): resumo "4 de 5 conectadas" + uma exceção só ("N com problema" ou "N sincronizando"); sai a nota de rodapé; linhas numa grade comum (a desconectada não desloca as colunas), frescor e conta em duas linhas ("sincronizado há 12 min" / "Norte Meta (1123)"); "Conectar" e "Reconectar" primários; **empresa sem loja**: Shopify e Nuvemshop saem da contagem ("3 de 3 conectadas") e viram uma linha "Loja · nenhuma conectada" com o menu "Conectar loja" (→ o conectar em 3 passos da loja escolhida). Conectar: saem as duas notas "No protótipo…"; "The Growth pede à Meta acesso para ler:" e uma garantia só ("Nada é publicado, pausado ou alterado no Meta Ads"); "Escolha a conta de anúncios da Norte."; títulos "Meta Ads sincronizando" / "Trocar conta de Meta Ads"; resultado "X conectada. Dados até 19 set." / "Importando o histórico de X. Os números aparecem quando terminar."; sem conta livre, aviso em texto. Desconectar: "Os dados de X param de atualizar em todas as telas. Dá para reconectar depois.".
 - 2026-09-23 — **Falha explicada (Q43 B · PD-055)**: na linha em falha, a frase da falha toma o lugar do frescor. Autorização expirada: "A Meta Ads pediu nova autorização. Os dados param em 19 set." + Reconectar (conectar em 3 passos; com a conta de antes volta a Ativa: "Meta Ads reconectada: Norte Meta (1123)."). Erro: "A última sincronização falhou às 07:40. Nova tentativa às 08:10." + Tentar agora (volta a Ativa, "sincronizado agora"). O relógio do protótipo está parado em 21 set, 07:45, por isso as horas são fixas. O foco volta à linha; `?conectar=` abre o diálogo mesmo com a tela aberta (clique no sino). Reconectar e desconectar limpam a falha.
 
-- 2026-09-26 — **CRM e adicional (PD-065 · PD-070)**. Categorias Mídia · E-commerce · **CRM**; as de E-commerce e CRM levam "adicional" no cabeçalho do grupo e no filtro. CRM: RD Station CRM · HubSpot · Pipedrive, uma conta por empresa, o mesmo conectar em 3 passos (PD-043). Clínica Aurora com RD Station CRM ativo; Norte com as três desconectadas (conectar = sincronizando, sem número). `?categoria=crm` filtra; `/crm` leva aqui.
+- 2026-09-26 — **CRM e adicional (PD-069 · PD-074)**. Categorias Mídia · E-commerce · **CRM**; as de E-commerce e CRM levam "adicional" no cabeçalho do grupo e no filtro. CRM: RD Station CRM · HubSpot · Pipedrive, uma conta por empresa, o mesmo conectar em 3 passos (PD-043). Clínica Aurora com RD Station CRM ativo; Norte com as três desconectadas (conectar = sincronizando, sem número). `?categoria=crm` filtra; `/crm` leva aqui.
 
 ---
 
@@ -1339,7 +1339,7 @@ Decision log
 - 2026-09-23 — **Mídia paga (Q36 A · PD-049) e Dashboard com IA em breve (Q45 A)**: predefinido novo "Mídia paga" ("Impressões, cliques, CTR e CPM por campanha.", números 1,4% CTR e R$ 32 CPM, abre Desempenho (Mídia)); "Geração de demanda" com o vocabulário da empresa (Norte "840 conversões · R$ 50 CPA"; Aurora "465 leads · R$ 40 CPL"); a linha quieta vira "Também: Vendas (precisa de CRM), Personalizados e Dashboard com IA, em breve" (na empresa sem loja, "E-commerce, sem loja conectada (Conectar loja)" vem antes). O Perguntar à IA recebe Mídia paga e "Dashboard com IA: em breve".
 
 
-**Revisão 2026-09-26 (PD-066 · PD-070, Q57–Q59).** Vale sobre o que está acima.
+**Revisão 2026-09-26 (PD-070 · PD-074, Q57–Q59).** Vale sobre o que está acima.
 
 Purpose: a central dos dashboards: os prontos, com o que mostram e para quem servem; os que a pessoa pediu à IA; compartilhar e enviar como relatório.
 User sees: 1 cabeçalho (h1 · "Dados até 19 set" · **Criar dashboard**) · 2 **Predefinidos**: nome, o que mostra, "Para quem …", fontes, dois números, Abrir; os quatro de antes abrem os exploradores, os novos abrem 16.1 · 3 **Personalizados · N** (nome, o pedido que o criou, criado em, Abrir, ⋯ Compartilhar · Enviar como relatório · Excluir) ou, sem nenhum, a linha "Descreva o que quer ver e a IA monta. 5 créditos." com Criar dashboard · 4 linha "Também": o que precisa de conector ("Vendas precisa de CRM (adicional)", "E-commerce sem loja conectada (adicional)").
@@ -1400,13 +1400,13 @@ Enquanto isso
 Decision log
 - 2026-09-23 — Criada com o menu do print (PD-044 · PRD: "recursos ainda não lançados deverão ser identificados como Em breve"). Um componente de domínio (`SoonArea`) para as três; textos do PRD: CRM lê o CRM e não o substitui; Ferramentas = catálogo de ferramentas práticas (campos → resultado); Serviços = agência (execução e implantação) e consultoria (acompanhamento estratégico) do grupo The Growth (PD-045; antes "da Growth Co.") Cada área ganha contrato próprio antes de ser construída.
 - 2026-09-23 — Limpeza de slop (PD-046): sai o selo "Em breve" ao lado do título (a frase abre com "Em breve.") e sai a caixa tracejada com rótulos em caixa alta (O QUE VEM · HOJE, USE → títulos de seção **Planejado** · **Enquanto isso**, no canvas); tracejado fica só para lacuna de dado. Frases sem justificativa: CRM "Leads, oportunidades e vendas do seu CRM, por campanha e canal." (sai "não o substitui"), Ferramentas com os exemplos do PRD § 13 (calculadoras, diagnósticos, matrizes, modelos de planejamento), Serviços "Agência e consultoria do grupo The Growth…".
-- 2026-09-26 — **Menu da revisão (PD-061)**: as áreas em breve passam a ser **Análise competitiva** (`/competitors`: anúncios e presença dos concorrentes, comparação de investimento estimado e criativos) e **Monitor de GEO** (`/geo`: onde a marca aparece nas respostas de ChatGPT, Gemini, Perplexity e Google com IA, e o que é citado). CRM vira conector (`/crm` → Integrações › CRM), Ferramentas vira categoria de Processos, Serviços vira catálogo (contrato 19).
+- 2026-09-26 — **Menu da revisão (PD-065)**: as áreas em breve passam a ser **Análise competitiva** (`/competitors`: anúncios e presença dos concorrentes, comparação de investimento estimado e criativos) e **Monitor de GEO** (`/geo`: onde a marca aparece nas respostas de ChatGPT, Gemini, Perplexity e Google com IA, e o que é citado). CRM vira conector (`/crm` → Integrações › CRM), Ferramentas vira categoria de Processos, Serviços vira catálogo (contrato 19).
 
 ---
 
 ---
 
-## SCREEN 16.1 Dashboard · PD-066
+## SCREEN 16.1 Dashboard · PD-070
 
 Purpose: um dashboard montado com as peças da biblioteca (predefinido novo ou personalizado), com o dado da empresa e a fonte de cada peça.
 Entry: Dashboards (linha) · 16.2 (Salvar) · link de Personalizados.
@@ -1431,11 +1431,11 @@ Para quem decide para onde vai a próxima verba · Dados até 19 set
 ```
 
 Decision log
-- 2026-09-26 — Criada com a PD-066. Peças: `numeros` · `barras` · `serie` · `tabela` · `divisao` · `funil`, cada uma lendo `mocks/dashboards.ts` (que lê os mesmos seeds de Desempenho, E-commerce, Início e CRM: os números fecham). Sem arrastar nem editar peça: a mudança é pedida à IA.
+- 2026-09-26 — Criada com a PD-070. Peças: `numeros` · `barras` · `serie` · `tabela` · `divisao` · `funil`, cada uma lendo `mocks/dashboards.ts` (que lê os mesmos seeds de Desempenho, E-commerce, Início e CRM: os números fecham). Sem arrastar nem editar peça: a mudança é pedida à IA.
 
 ---
 
-## SCREEN 16.2 Criar dashboard · PD-066 · PD-057 · ADR-001
+## SCREEN 16.2 Criar dashboard · PD-070 · PD-057 · ADR-001
 
 Purpose: pedir um dashboard em texto e sair com ele pronto.
 Entry: Dashboards › Criar dashboard · 16.1 › Pedir mudança (`?de=<id>`).
@@ -1464,13 +1464,13 @@ Dashboards › Criar dashboard
 ```
 
 Decision log
-- 2026-09-26 — Criada com a PD-066. A conversa fala com a tela pelo `ScriptedTransport` (`lib/scripted-stream.ts`); o "modelo" é um roteiro que lê o pedido (métricas, dimensão, plataforma, período) e escolhe peças da biblioteca (`features/dashboards/runtime/compose.ts`). Gasta 5 créditos na entrega da prévia (a pergunta de esclarecimento não gasta); salvar não gasta de novo. Carrega sob demanda (rota `lazy`).
+- 2026-09-26 — Criada com a PD-070. A conversa fala com a tela pelo `ScriptedTransport` (`lib/scripted-stream.ts`); o "modelo" é um roteiro que lê o pedido (métricas, dimensão, plataforma, período) e escolhe peças da biblioteca (`features/dashboards/runtime/compose.ts`). Gasta 5 créditos na entrega da prévia (a pergunta de esclarecimento não gasta); salvar não gasta de novo. Carrega sob demanda (rota `lazy`).
 
 - 2026-09-26 — Regras do roteiro: plataforma pelo nome (Meta · Google); assunto por palavra (criativo · produto · orgânico ou canal · CRM, reunião ou venda); "vs", "comparar" ou "por plataforma" separam por plataforma; "série", "mês" ou "evolução" acrescentam a série do mês (sempre das duas plataformas, e o título diz isso). Barras de custo ordenam do menor ao maior; as de volume, do maior ao menor. Pedido sem nada reconhecível pergunta e sugere; pedido de CRM ou loja que a empresa não tem diz o que falta e leva a Integrações, sem gastar.
 
 ---
 
-## SCREEN 16.3 Dashboard compartilhado · PD-066
+## SCREEN 16.3 Dashboard compartilhado · PD-070
 
 Purpose: quem recebe o link vê o dashboard, só para ler.
 Entry: link `/compartilhado/:token`.
@@ -1479,11 +1479,11 @@ User sees: fora da shell: logotipo The Growth, nome do dashboard, empresa, perí
 States: link inválido ou compartilhamento encerrado → "Este link não está mais disponível."
 
 Decision log
-- 2026-09-26 — Criada com a PD-066. O link carrega o dashboard (empresa e peças, codificados no próprio endereço): abre em qualquer navegador sem backend. "Parar de compartilhar" marca o token como encerrado neste navegador; com o backend o encerramento vale para todos.
+- 2026-09-26 — Criada com a PD-070. O link carrega o dashboard (empresa e peças, codificados no próprio endereço): abre em qualquer navegador sem backend. "Parar de compartilhar" marca o token como encerrado neste navegador; com o backend o encerramento vale para todos.
 
 ---
 
-## SCREEN 19 Serviços · PD-069
+## SCREEN 19 Serviços · PD-073
 
 Purpose: ver os serviços do grupo The Growth e pedir um.
 Entry: menu · Formações e Processos ("Precisa de ajuda para aplicar?").
@@ -1506,7 +1506,7 @@ Implantação de CRM · 26 set · Em análise
 ```
 
 Decision log
-- 2026-09-26 — Criada com a PD-069; substitui a área em breve de Serviços (contrato 17). Oito serviços de exemplo (`mocks/services.ts`) até a lista definitiva; pedidos guardados por empresa (PD-036 · PD-042).
+- 2026-09-26 — Criada com a PD-073; substitui a área em breve de Serviços (contrato 17). Oito serviços de exemplo (`mocks/services.ts`) até a lista definitiva; pedidos guardados por empresa (PD-036 · PD-042).
 
 ---
 
@@ -1515,11 +1515,11 @@ Decision log
 Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + título, sem conteúdo) · sem marca = não iniciado
 
 ```
-01   Home — visões escolhidas pela pessoa (PD-063): ritmo, destaque com projeção, cartões e painel por visão; Insights (PD-064).  ✓ r1 ✓ implementada (alta fidelidade)
+01   Home — visões escolhidas pela pessoa (PD-067): ritmo, destaque com projeção, cartões e painel por visão; Insights (PD-068).  ✓ r1 ✓ implementada (alta fidelidade)
 02   Performance / Explorer (Desempenho = dashboard Marketing, fora do menu · PD-044) — única superfície: preset "Visão geral" → controles; expand inline; `?visao=` (aquisicao · midia); métricas de mídia (PD-049).       ✓ r1 ✓ implementada (alta fidelidade)
 02.2 Campaigns — campanhas cross-plataforma: status, gasto, resultado, Δ.
 02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1 ✓ implementada (alta fidelidade · variantes Meta/Google)
-03   Commerce (dashboard E-commerce, fora do menu · PD-061) — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2 ⧉ ✓ implementada (média fidelidade)
+03   Commerce (dashboard E-commerce, fora do menu · PD-065) — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2 ⧉ ✓ implementada (média fidelidade)
 03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem (se tracking), Ask, Agent.   ✓ r2 ⧉ ✓ implementada (média fidelidade)
 04   Intelligence Feed (Achados: fora do menu, "ver todos" do Início · PD-044) — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; filtros; resolvidos.   ✓ r2 ⧉ ✓ implementada (mockup)
 04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2 ⧉ ✓ implementada (alta fidelidade · Action Preview como camada)
@@ -1528,26 +1528,26 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 06   Marketing OS (PD-044 · PD-058) — catálogo do PRD (21 agentes) em cartões + agente selecionado (Entrada → Processo → Saída) · conversas recentes · créditos; invocação principal segue contextual (PD-018). ⧉ ✓ implementada (média fidelidade)
 06.1 Conversa com o agente — chat puro (AI Elements · ADR-001): pergunta o que falta → fontes → entrega → ação com confirmação → refinar / salvar / exportar / duplicar. ✓ implementada (média fidelidade · /agents/:agentId)
 07   Goals — metas do mês por empresa · conta · canal; régua; projeção nas cumulativas (PD-054); criar / editar. ⧉ ✓ implementada (baixa profundidade)
-08   Reports — relatórios e resumos da IA (PD-062), agendados e salvos, modelos, período, e-mail · WhatsApp · no aplicativo. ⧉ ✓ implementada (baixa profundidade · Setup/View como Dialog)
+08   Reports — relatórios e resumos da IA (PD-066), agendados e salvos, modelos, período, e-mail · WhatsApp · no aplicativo. ⧉ ✓ implementada (baixa profundidade · Setup/View como Dialog)
 08.1 Report Setup — escopo · seções · agenda · destinatários · marca.
 08.2 Report View — web · PDF · link · enviar · Ask AI "interprete".
 09   Formações (item do menu · PD-044) — catálogo em cards: busca, categorias, continuar, destaque, certificados, progresso por categoria. ⧉ (rota /learn) ✓ implementada (mock · PD-035)
 09.1 Formação — módulos, aulas, materiais, progresso, certificado. ✓ implementada (mock · /learn/:courseId · PD-035)
 09.2 Aula — player, sobre, materiais, anotações, próxima aula. ✓ implementada (mock · /learn/:courseId/:lessonId · PD-035)
 09.3 Validação do certificado — certificado válido ou não encontrado, fora da shell. ✓ implementada (mock · /certificados/:codigo · PD-035)
-10   Processos (PD-068) — galeria de documentos para baixar: busca, categoria, arquivos de verdade. ✓ implementada (/processes)
-10.1 Playbook — removida (PD-068); /playbooks/:id → /processes?item=
+10   Processos (PD-072) — galeria de documentos para baixar: busca, categoria, arquivos de verdade. ✓ implementada (/processes)
+10.1 Playbook — removida (PD-072); /playbooks/:id → /processes?item=
 11   Onboarding — company → contexto mínimo → conectar (Growth · Commerce) → metas; progressivo, pulável. ✓ implementada (baixa profundidade · /onboarding)
 12   Settings (menu: Administração › Configurações · PD-044) — espaço de trabalho e empresas, contexto, usuários e perfis com convites, notificações, IA externa, plano (PD-053), créditos de IA com consumo, histórico e compra (PD-057), dados de exemplo com simular falha (PD-055) e simular saldo. ⧉ ✓ implementada (baixa profundidade)
 12.1 Connections → virou SCREEN 14 · 12.2 Company Context · 12.3 Notifications · 12.4 External AI
-13   Rotinas — absorvida por 08 como "Resumo da IA" (PD-062); /routines → /reports
+13   Rotinas — absorvida por 08 como "Resumo da IA" (PD-066); /routines → /reports
 14   Integrações (menu: Administração › Integrações) — fontes de dado: status, conta, último sync, conectar em 3 passos com escolha de conta, trocar conta, desconectar, filtro por categoria (PD-043). ✓ implementada (baixa profundidade · /integrations)
 15   Notificações (sino no header) — achados, leituras de rotina, relatórios prontos, erro de integração (PD-037), saldo de créditos baixo ou esgotado (PD-057). ✓ implementada (popover · sem rota)
-16   Dashboards (menu: Inteligência › Dashboards) — predefinidos com "para quem", personalizados, criar, compartilhar (PD-066). ✓ implementada (/dashboards)
+16   Dashboards (menu: Inteligência › Dashboards) — predefinidos com "para quem", personalizados, criar, compartilhar (PD-070). ✓ implementada (/dashboards)
 16.1 Dashboard — peças da biblioteca · Compartilhar · Enviar como relatório. ✓ implementada (/dashboards/:dashboardId)
 16.2 Criar dashboard — conversa (AI Elements) → prévia → salvar, 5 créditos. ✓ implementada (/dashboards/novo)
 16.3 Dashboard compartilhado — fora da shell, só leitura. ✓ implementada (/compartilhado/:token)
-17   Áreas em breve (menu: Análise competitiva · Monitor de GEO · PD-061) — o que vem e o que usar hoje. ✓ implementada (em breve · /competitors · /geo)
-19   Serviços (PD-069) — catálogo de agência e consultoria com Solicitar e pedidos. ✓ implementada (/services)
+17   Áreas em breve (menu: Análise competitiva · Monitor de GEO · PD-065) — o que vem e o que usar hoje. ✓ implementada (em breve · /competitors · /geo)
+19   Serviços (PD-073) — catálogo de agência e consultoria com Solicitar e pedidos. ✓ implementada (/services)
 ──   Fora do menu: Desempenho (02) · E-commerce (03) · Achados (04) · Dashboard (16.1) · Criar dashboard (16.2) · Compartilhado (16.3).
 ```

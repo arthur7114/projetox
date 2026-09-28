@@ -102,13 +102,13 @@ export const TOOLS: Record<ToolId, ToolDef> = {
   "buscar-metodos": {
     label: "Formações e Processos",
     source: { title: "Processos", to: "/processes" },
-    // Processos é a galeria de documentos (PD-068): o agente lê os documentos que ele aplica.
+    // Processos é a galeria de documentos (PD-072): o agente lê os documentos que ele aplica.
     execute: ({ agent }) => ({ documentos: materials.filter((m) => m.agent === agent.id).map((m) => m.title), formacoes: courses.slice(0, 2).map((c) => c.title) }),
   },
   "consultar-crm": {
     label: "CRM",
     source: { title: "Integrações › CRM", to: "/integrations?categoria=crm" },
-    // CRM de exemplo (PD-065): a Clínica Aurora tem o funil do RD Station CRM; sem CRM, o agente diz que falta o conector.
+    // CRM de exemplo (PD-069): a Clínica Aurora tem o funil do RD Station CRM; sem CRM, o agente diz que falta o conector.
     execute: () =>
       crmFunnel
         ? { status: "RD Station CRM conectado", funil: `${crmFunnel.leads} leads, ${crmFunnel.mql} MQL, ${crmFunnel.reunioes} ${crmFunnel.nomes.reunioes.toLowerCase()}, ${crmFunnel.vendas} ${crmFunnel.nomes.vendas.toLowerCase()}` }

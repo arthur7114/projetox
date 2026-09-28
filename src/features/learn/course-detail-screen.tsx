@@ -87,7 +87,7 @@ function CourseDetail({ courseId }: { courseId: string }) {
             </Panel>
 
             {/* Sem material próprio a seção some, em vez de um vazio que repete o título. Os arquivos são os
-                documentos da galeria de Processos (PD-068). */}
+                documentos da galeria de Processos (PD-072). */}
             {playbooks.length > 0 && (
               <Panel flat title="Materiais desta formação" titleId="playbooks-formacao">
                 <ul className="divide-y divide-border/70">

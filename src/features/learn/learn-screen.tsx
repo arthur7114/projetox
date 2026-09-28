@@ -26,7 +26,7 @@ const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u
 const matches = (c: Course, q: string) => !q || [c.title, c.description, c.instructor, ...lessonsOf(c).map((x) => x.title)].some((t) => norm(t).includes(norm(q)))
 
 // 09 Formações (screen-contracts.md › 09/10 · PD-007 · PD-023 · PD-035 · PD-044): item próprio do menu, página
-// única de catálogo. Playbooks saiu para a galeria de Processos (/processes · PD-068); o link antigo `?aba=playbooks` vai para lá.
+// única de catálogo. Playbooks saiu para a galeria de Processos (/processes · PD-072); o link antigo `?aba=playbooks` vai para lá.
 export function LearnScreen() {
   const { doneOf, completedAtOf, lastChange } = useLearn()
   const [params] = useSearchParams()

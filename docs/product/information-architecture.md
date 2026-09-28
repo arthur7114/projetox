@@ -1,12 +1,12 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..070) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-061; Relatórios com resumo da IA · PD-062; Processos galeria · PD-068; Serviços catálogo · PD-069)
+Status: **navegação decidida** (PD-001..070) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-065; Relatórios com resumo da IA · PD-066; Processos galeria · PD-072; Serviços catálogo · PD-073)
 
 ## Regra
 
 Produto modular. Nenhuma jornada `Início → X → Y → Z` é obrigatória. Entrada direta válida em Formações · Processos · Dashboards · Marketing OS · Relatórios · Serviços.
-O menu é o da PD-061 (revisão de 24/09, substitui o print da PD-044): item, submenu, ordem e nome só mudam com decisão.
+O menu é o da PD-065 (revisão de 24/09, substitui o print da PD-044): item, submenu, ordem e nome só mudam com decisão.
 
 ## Contexto global
 
@@ -18,37 +18,37 @@ O que a pessoa faz no protótipo fica guardado neste navegador (PD-036), separad
 
 ## Navegação (decidida)
 
-Menu da revisão de 24/09 (PD-061, substitui o print da PD-044). ● item · ○ subitem; o pai de um submenu abre e fecha a lista (aberta por padrão).
+Menu da revisão de 24/09 (PD-065, substitui o print da PD-044). ● item · ○ subitem; o pai de um submenu abre e fecha a lista (aberta por padrão).
 
 ```
 APP                                                    [ Perguntar à IA ] · [🔔] em toda tela (PD-012 · PD-037)
 │
-● Início                      Command Center · visões escolhidas pela pessoa (Geração de demanda padrão · Marketing · Vendas · E-commerce) · Insights   PD-001 · PD-063 · PD-064
+● Início                      Command Center · visões escolhidas pela pessoa (Geração de demanda padrão · Marketing · Vendas · E-commerce) · Insights   PD-001 · PD-067 · PD-068
 │   └── Achados  (fora do menu) "alertas e oportunidades": Feed → Achado → Action Preview · Insights › Ver todos   PD-004 · PD-008
 │
 ● Inteligência                abre e fecha · "constrói, explora e analisa" (o Início resume e acompanha)
-│   ○ Dashboards              predefinidos · personalizados criados por prompt · compartilhar por link   PD-066 · PD-003
+│   ○ Dashboards              predefinidos · personalizados criados por prompt · compartilhar por link   PD-070 · PD-003
 │   │   ├── Marketing          → Desempenho · Visão geral   (Explorer: Meta · Google Ads · GA4)        PD-013 · PD-017
 │   │   │   └── Campaign Detail   drill inline: Ad Set (Meta) / Ad Group (Google) → Ads                PD-015
 │   │   ├── Geração de demanda → Desempenho · Aquisição
 │   │   ├── Mídia paga         → Desempenho · Mídia                                                    PD-049
-│   │   ├── E-commerce         → E-commerce (fora do menu; sem loja: conectar loja, adicional)          PD-061
+│   │   ├── E-commerce         → E-commerce (fora do menu; sem loja: conectar loja, adicional)          PD-065
 │   │   │   └── Product Detail
 │   │   ├── Meta Ads vs Google Ads · Pago vs orgânico · Campanhas que vendem/convertem · Criativos · Produtos que mais vendem · Vendas (CRM)
-│   │   │                      → Dashboard (/dashboards/:id), montado com as peças da biblioteca        PD-066
+│   │   │                      → Dashboard (/dashboards/:id), montado com as peças da biblioteca        PD-070
 │   │   ├── Personalizados     Criar dashboard (/dashboards/novo, prompt → prévia → salvar · 5 créditos) → /dashboards/:id
 │   │   └── Compartilhado      /compartilhado/:token, fora da shell, só leitura
-│   ○ Relatórios              relatórios e resumos da IA · agenda · e-mail, WhatsApp, no aplicativo       PD-062 · PD-052
-│   ○ Metas                   metas do mês · benchmark do segmento ou do histórico                        PD-054 · PD-067
+│   ○ Relatórios              relatórios e resumos da IA · agenda · e-mail, WhatsApp, no aplicativo       PD-066 · PD-052
+│   ○ Metas                   metas do mês · benchmark do segmento ou do histórico                        PD-054 · PD-071
 │
-● Análise competitiva         em breve                                                                   PD-061
-● Monitor de GEO              em breve: onde a marca aparece nas respostas de IA                         PD-061
+● Análise competitiva         em breve                                                                   PD-065
+● Monitor de GEO              em breve: onde a marca aparece nas respostas de IA                         PD-065
 ● Marketing OS                catálogo de agentes · invocação contextual segue a principal · conversa com o agente  PD-018 · PD-058
 ● Formações                   catálogo em cards · categorias · certificados › Formação › Aula           PD-035
-● Processos                   galeria de documentos para baixar (Playbooks · Modelos · Planilhas · Ferramentas · Cargos)   PD-068
-● Serviços                    catálogo (agência · consultoria) com Solicitar                             PD-069
+● Processos                   galeria de documentos para baixar (Playbooks · Modelos · Planilhas · Ferramentas · Cargos)   PD-072
+● Serviços                    catálogo (agência · consultoria) com Solicitar                             PD-073
 ● Administração               abre e fecha
-    ○ Integrações             Mídia · E-commerce (adicional) · CRM (adicional) · conectar em 3 passos    PD-043 · PD-070
+    ○ Integrações             Mídia · E-commerce (adicional) · CRM (adicional) · conectar em 3 passos    PD-043 · PD-074
     ○ Configurações           Espaço de trabalho & Empresas · Contexto (com o critério de MQL) · Usuários e perfis · Notificações · IA externa · Plano · Créditos de IA
                               └── Configuração inicial (/onboarding, fora do menu)
 
@@ -82,20 +82,20 @@ EM BREVE   Análise competitiva · Monitor de GEO
 
 | Módulo | Responde | Não faz |
 |---|---|---|
-| Início | "como estou contra o plano, para onde vou, onde olhar agora" — visões escolhidas pela pessoa (PD-063), Insights (PD-064) | análise profunda; montar blocos; blocos "recentes" (PD-051) |
+| Início | "como estou contra o plano, para onde vou, onde olhar agora" — visões escolhidas pela pessoa (PD-067), Insights (PD-068) | análise profunda; montar blocos; blocos "recentes" (PD-051) |
 | Achados (do Início) | "o que precisa de atenção, por quê, o que fazer" | ser lista genérica de notificações |
-| Inteligência › Dashboards | "que visão pronta existe, para quem serve, e qual eu preciso que não existe" — predefinidos, criados por prompt, compartilhados por link (PD-066) | construtor de arrastar e soltar (PD-003); ter dado próprio |
+| Inteligência › Dashboards | "que visão pronta existe, para quem serve, e qual eu preciso que não existe" — predefinidos, criados por prompt, compartilhados por link (PD-070) | construtor de arrastar e soltar (PD-003); ter dado próprio |
 | Desempenho (dashboard Marketing) | "quanto a mídia gastou e trouxe, onde, comparado a quê"; entrega (impressões · cliques · CTR · CPM · custo por clique) na visão Mídia (PD-049) | interpretar sozinho |
-| E-commerce (dashboard, fora do menu) | "quanto o e-commerce vendeu, quais produtos, quem compra, onde o funil da loja perde" (PD-051 · PD-061) | virar ERP / gestão de pedidos |
+| E-commerce (dashboard, fora do menu) | "quanto o e-commerce vendeu, quais produtos, quem compra, onde o funil da loja perde" (PD-051 · PD-065) | virar ERP / gestão de pedidos |
 | Perguntar à IA (transversal) | "explique · aprofunde · compare" no contexto da tela | ser destino de navegação |
 | Marketing OS | "produza / analise X para mim" | agir sozinho nas plataformas |
-| Metas | definir alvo do mês, com sugestão pelo histórico ou pelo segmento (PD-067), e ver a projeção das cumulativas (PD-054) | mostrar performance; período livre; benchmark de investimento |
-| Relatórios | empacotar e distribuir: relatório (números) ou resumo da IA, agendado ou salvo, por e-mail, WhatsApp ou no aplicativo (PD-052 · PD-062) | executar ações nas plataformas |
+| Metas | definir alvo do mês, com sugestão pelo histórico ou pelo segmento (PD-071), e ver a projeção das cumulativas (PD-054) | mostrar performance; período livre; benchmark de investimento |
+| Relatórios | empacotar e distribuir: relatório (números) ou resumo da IA, agendado ou salvo, por e-mail, WhatsApp ou no aplicativo (PD-052 · PD-066) | executar ações nas plataformas |
 | Formações | aprender (catálogo · formação · aula · certificado) | avaliar / recomendar formações por IA (V2) |
-| Processos | baixar documentos prontos: playbooks, modelos, planilhas, ferramentas, cargos (PD-068) | virar gestão de projeto; gerar arquivo na hora |
-| Serviços | ver e pedir serviços de agência e consultoria (PD-069) | preço e contratação online |
+| Processos | baixar documentos prontos: playbooks, modelos, planilhas, ferramentas, cargos (PD-072) | virar gestão de projeto; gerar arquivo na hora |
+| Serviços | ver e pedir serviços de agência e consultoria (PD-073) | preço e contratação online |
 | Análise competitiva · Monitor de GEO | em breve: dizer o que vem e o que usar hoje | fingir dado ou função |
-| Administração › Integrações | conectar (autorizar · escolher conta · sincronizar), acompanhar as fontes e entender a falha (PD-055); E-commerce e CRM marcados adicional (PD-070) | configurar a plataforma (Configurações) |
+| Administração › Integrações | conectar (autorizar · escolher conta · sincronizar), acompanhar as fontes e entender a falha (PD-055); E-commerce e CRM marcados adicional (PD-074) | configurar a plataforma (Configurações) |
 | Administração › Configurações | plataforma, empresas, contexto, pessoas e perfis (Administrador · Membro) com convites, notificações, plano Performance e add-ons (PD-053), créditos de IA: saldo da conta, consumo, histórico e compra (PD-057) | — |
 
 ## Hierarquia de entidades (experiência)
@@ -103,13 +103,13 @@ EM BREVE   Análise competitiva · Monitor de GEO
 ```
 Workspace (Espaço de trabalho: empresas do plano, até 3)
  ├─ Empresa  (contexto · metas · perfil da pessoa · vocabulário de resultado: conversões e CPA ou leads e CPL · PD-048)   tudo abaixo é da empresa ativa (PD-042)
- │   ├─ Integrações  Mídia (Meta · Google Ads · GA4) · E-commerce (Shopify · Nuvemshop, adicional) · CRM (RD Station CRM · HubSpot · Pipedrive, adicional · PD-065)
+ │   ├─ Integrações  Mídia (Meta · Google Ads · GA4) · E-commerce (Shopify · Nuvemshop, adicional) · CRM (RD Station CRM · HubSpot · Pipedrive, adicional · PD-069)
  │   │    └─ uma conta por fonte (conta de anúncios · propriedade · loja), escolhida ao conectar (PD-043)
  │   ├─ Campaigns › Ad Sets (Meta) / Ad Groups (Google) › Ads   ·   Products (com loja) · Página de destino (sem loja)
- │   ├─ Metas · critério de MQL (PD-065) · dashboards personalizados e links compartilhados (PD-066)
+ │   ├─ Metas · critério de MQL (PD-069) · dashboards personalizados e links compartilhados (PD-070)
  │   ├─ Inteligência items  (alerta · insight · oportunidade)
- │   ├─ Agent runs · Relatórios e resumos da IA · Ask threads · notificações do sino · pedidos de serviço (PD-069) · pessoas e convites (PD-053)
- └─ Pessoa   progresso em Formações · documentos baixados · preferências de notificação · visões escolhidas e visão lembrada do Início (PD-063) · submenus fechados · add-ons pedidos
+ │   ├─ Agent runs · Relatórios e resumos da IA · Ask threads · notificações do sino · pedidos de serviço (PD-073) · pessoas e convites (PD-053)
+ └─ Pessoa   progresso em Formações · documentos baixados · preferências de notificação · visões escolhidas e visão lembrada do Início (PD-067) · submenus fechados · add-ons pedidos
             o login de cada provedor é da pessoa: ao conectar, ela vê as contas das duas empresas e só escolhe as da empresa ativa
 ```
 
@@ -138,9 +138,9 @@ Achado Detail ──Status ▾ › Registrar decisão…──→ Acompanhamento
 Campaign · Product · Achado ──ação──→ Conversa com o agente (contexto pré-carregado)
 Achado Detail ──Agent──→ Conversa com o agente (?achado=) ──"Anexar ao achado"──→ Achado Detail (resultado no histórico → decidir)
 Metas ──→ Início (●) · Desempenho / E-commerce (linha de meta) · Inteligência (regras)
-Formações ──Formação──→ Aula ──materiais──→ documento da galeria de Processos (PD-068)
+Formações ──Formação──→ Aula ──materiais──→ documento da galeria de Processos (PD-072)
 Processos ──Baixar──→ arquivo (DOCX · XLSX · PDF)   ──Aplicar com agente──→ Conversa com o agente (?material=)
-Perguntar à IA ──"Para aprofundar"──→ documento de Processos · Formação (PD-056 · PD-068)
+Perguntar à IA ──"Para aprofundar"──→ documento de Processos · Formação (PD-056 · PD-072)
 Relatórios › resumo da IA ──execução──→ Histórico ──Ver resultado──→ leitura entregue (motor do Perguntar à IA) · 🔔 · e-mail · WhatsApp
 Campaign · Product · Achado ──"Relatório"──→ Relatórios (assistente com a entidade de origem: o corpo fala só dela)
 Relatórios ──→ Report View (Precisa de ação = fila viva · Próximas ações = decisões) ──→ Perguntar à IA "interprete" · Achado Detail (link)
@@ -203,7 +203,7 @@ Catálogo (PD-058 = PRD § 21; vai diminuir com a lista do colega do usuário, Q
 
 ```
 Shell        src/components/shell/app-shell.tsx      SidebarProvider › AppSidebar + SidebarInset › AppHeader + <Outlet/>
-Sidebar      src/components/shell/app-sidebar.tsx     navy da marca real (PD-045) · aberta: logotipo The Growth em negativo · rail: símbolo (brand-mark.tsx) · menu da PD-061 em nav.ts (`nav`): raiz + 2 submenus que abrem e fecham (Collapsible; fechados = preferência da pessoa `menu:recolhidos`); rail de ícones: o pai abre um menu ao lado; "em breve" no item; rotas fora do menu acendem o dono (`also`: /performance · /commerce · /dashboards/* → Dashboards · /intelligence → Início · /onboarding → Configurações); footer: bloco do usuário (mock `currentUser` com o papel na empresa ativa, sem menu)
+Sidebar      src/components/shell/app-sidebar.tsx     navy da marca real (PD-045) · aberta: logotipo The Growth em negativo · rail: símbolo (brand-mark.tsx) · menu da PD-065 em nav.ts (`nav`): raiz + 2 submenus que abrem e fecham (Collapsible; fechados = preferência da pessoa `menu:recolhidos`); rail de ícones: o pai abre um menu ao lado; "em breve" no item; rotas fora do menu acendem o dono (`also`: /performance · /commerce · /dashboards/* → Dashboards · /intelligence → Início · /onboarding → Configurações); footer: bloco do usuário (mock `currentUser` com o papel na empresa ativa, sem menu)
 Empresa      src/components/shell/company-menu.tsx    seletor com resumo (PD-041 · lib/company-summary.ts); empresas e empresa ativa em mocks/companies.ts; trocar = gravar e recarregar em `pathForSwitch` (PD-042)
 Header       src/components/shell/app-header.tsx      [SidebarTrigger] [Empresa ▾] [Período ▾] [Comparação ▾] … [🔔] [Perguntar à IA]; sino em notifications-menu.tsx (PD-037, dados em app/notifications.tsx); seleções vivem no AskContextProvider (header.*); abaixo de `md` a Comparação sai do header (segue visível nos chips do Perguntar à IA), Perguntar à IA nunca sai
 Perguntar à IA       src/components/shell/ask-panel.tsx       painel não-modal à direita (contextual) + Sheet largo (expanded); conversa em ask-thread.tsx; mock em src/mocks/ask.ts; não é rota · conversa sobre AI Elements: ask-conversation.tsx (carrega ao abrir) · runtime: features/ask-ai/runtime (ADR-001)
@@ -211,26 +211,26 @@ Perguntar à IA       src/components/shell/ask-panel.tsx       painel não-modal
 Router       src/app/router.tsx                       createBrowserRouter; layout route "/" = AppShell
 
 /                                   01  Início              features/home/home-screen.tsx
-/dashboards                         16  Dashboards          features/dashboards/dashboards-screen.tsx   (predefinidos com "para quem" · personalizados · PD-066)
+/dashboards                         16  Dashboards          features/dashboards/dashboards-screen.tsx   (predefinidos com "para quem" · personalizados · PD-070)
 /dashboards/novo                    16.2 Criar dashboard    features/dashboards/create-dashboard-screen.tsx   (AI Elements, carrega ao abrir · 5 créditos)
 /dashboards/:dashboardId            16.1 Dashboard          features/dashboards/dashboard-screen.tsx   (peças da biblioteca · Compartilhar · Enviar como relatório)
 /compartilhado/:token               16.3 Compartilhado      features/dashboards/shared-dashboard-screen.tsx   (fora da shell · só leitura)
 /performance                        02  Desempenho       features/performance/performance-screen.tsx   (Explorer implementado; fora do menu: dashboard Marketing; `?visao=` abre um preset: aquisicao · midia (PD-049))
 /performance/campaigns/:campaignId  02.3 Campaign Detail  features/performance/campaign-detail-screen.tsx   (implementada; Ad Sets/Ad Groups → Ads inline)
-/commerce                           03  E-commerce          features/commerce/commerce-screen.tsx   (fora do menu: dashboard E-commerce · PD-061; empresa sem loja: "nenhuma loja conectada" · PD-040)
+/commerce                           03  E-commerce          features/commerce/commerce-screen.tsx   (fora do menu: dashboard E-commerce · PD-065; empresa sem loja: "nenhuma loja conectada" · PD-040)
 /commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx   (implementada; funil GA4 + campanhas via tracking)
 /intelligence                       04  Achados           features/intelligence/intelligence-screen.tsx   (implementada; fora do menu: "ver todos" do Início, que deriva do mesmo seed)
 /intelligence/:insightId            04.1 Achado Detail   features/intelligence/insight-detail-screen.tsx   (implementada; Action Preview = Dialog)
 /agents                             06  Marketing OS       features/agents/agents-screen.tsx   (implementada; catálogo do PRD + agente selecionado · PD-058)
 /agents/:agentId                    06.1 Conversa         features/agents/agent-chat-screen.tsx   (implementada; AI Elements · ?conversa= · ?campaign= · ?product= · ?achado= fixam o contexto)
 /goals                              07  Metas             features/goals/goals-screen.tsx   (implementada, baixa profundidade)
-/reports                            08  Relatórios           features/reports/reports-screen.tsx   (relatórios e resumos da IA · PD-062; `?resumo=` abre o resultado; `?nova=1` abre o Novo resumo da IA; `/routines` redireciona)
+/reports                            08  Relatórios           features/reports/reports-screen.tsx   (relatórios e resumos da IA · PD-066; `?resumo=` abre o resultado; `?nova=1` abre o Novo resumo da IA; `/routines` redireciona)
 /learn                              09  Formações            features/learn/learn-screen.tsx   (implementada; catálogo · `?categoria=` · `?q=`; `?aba=playbooks` antigo redireciona para /processes)
 /learn/:courseId                    09.1 Formação           features/learn/course-detail-screen.tsx   (implementada; mock · PD-035)
 /learn/:courseId/:lessonId          09.2 Aula               features/learn/lesson-screen.tsx   (implementada; player mock · PD-035)
 /certificados/:codigo               09.3 Validação          features/learn/certificate-validation-screen.tsx   (implementada; fora da shell, página de quem recebe o link · PD-035)
-/processes                          10  Processos            features/processes/processes-screen.tsx   (galeria · `?categoria=` · `?q=` · `?item=` · PD-068; /playbooks, /playbooks/:id e /tools redirecionam)
-/services                           19  Serviços             features/services/services-screen.tsx   (catálogo com Solicitar · PD-069)
+/processes                          10  Processos            features/processes/processes-screen.tsx   (galeria · `?categoria=` · `?q=` · `?item=` · PD-072; /playbooks, /playbooks/:id e /tools redirecionam)
+/services                           19  Serviços             features/services/services-screen.tsx   (catálogo com Solicitar · PD-073)
 /competitors · /geo                 17  Áreas em breve       features/competitors · features/geo   (`components/domain/soon-area.tsx`; /crm redireciona a Integrações › CRM)
 /integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider; conectar em 3 passos `components/connect-dialog.tsx` · `?conectar=` · `?categoria=` · PD-043)
 /onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora do menu; 4 passos; conectar = o mesmo diálogo)

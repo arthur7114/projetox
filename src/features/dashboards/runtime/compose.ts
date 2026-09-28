@@ -1,4 +1,4 @@
-// O "modelo" do Criar dashboard (PD-066 · contrato 16.2): lê o pedido e escolhe peças da biblioteca. Com Mastra
+// O "modelo" do Criar dashboard (PD-070 · contrato 16.2): lê o pedido e escolhe peças da biblioteca. Com Mastra
 // (ADR-001) isto vira um agente com a ferramenta "montar dashboard" sobre a mesma biblioteca; a tela não muda, porque
 // só lê o stream de UIMessageChunk que sai daqui pelo `ScriptedTransport`.
 
@@ -121,7 +121,7 @@ export function compose(pedido: string): { kind: "dashboard"; spec: DashboardSpe
 
 const textoDe = (m: DashUIMessage | undefined) => (m?.parts ?? []).map((p) => (p.type === "text" ? p.text : "")).join(" ").trim()
 
-/** Roteiro de uma resposta. Gasta só quando entrega a prévia (PD-057 · PD-066); pergunta e aviso não gastam. */
+/** Roteiro de uma resposta. Gasta só quando entrega a prévia (PD-057 · PD-070); pergunta e aviso não gastam. */
 export function respondDashboard(messages: DashUIMessage[], env: ComposeEnv): Step[] {
   const pedido = textoDe([...messages].reverse().find((m) => m.role === "user"))
   const steps: Step[] = [{ chunk: { type: "start" }, delay: 0 }]

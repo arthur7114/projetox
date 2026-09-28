@@ -52,7 +52,7 @@ const custoLinha = (r: Pick<Routine, "agentId" | "schedule">) => `${creditos(cus
 export type ResumoHistorico = { id: string; when: string; title: string; note: string; open: () => void; highlight: boolean }
 
 /**
- * Resumos da IA dentro de Relatórios (PD-062 · contrato 08; antes 13 Programação · PD-027): a rotina virou um tipo
+ * Resumos da IA dentro de Relatórios (PD-066 · contrato 08; antes 13 Programação · PD-027): a rotina virou um tipo
  * de item agendado. O hook devolve as linhas (entram na mesma lista de Agendados), o histórico (entra no Histórico
  * de Relatórios), os diálogos (criar, editar, duplicar e ver o resultado) e as notas; o estado segue no
  * `RoutinesProvider`. `?nova=1` abre o Novo resumo da IA; `?resumo=` abre o resultado (link do sino · PD-037).

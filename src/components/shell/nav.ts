@@ -22,7 +22,7 @@ export type NavItem = {
 /** Item raiz com ícone; `children` = submenu do print (abre e fecha). */
 export type NavEntry = NavItem & { icon: LucideIcon; children?: undefined } | { id: string; title: string; icon: LucideIcon; children: NavItem[] }
 
-// Menu da revisão de 24/09 (PD-061 · information-architecture.md › Navegação), que substitui o print da PD-044:
+// Menu da revisão de 24/09 (PD-065 · information-architecture.md › Navegação), que substitui o print da PD-044:
 // item, submenu, ordem e nome só mudam com decisão. Rótulos em pt-BR (PD-023) — "Dashboards" e "Marketing OS"
 // ficam como no print; as rotas seguem em inglês por serem identificador técnico.
 // Fora do menu: Desempenho e E-commerce (dashboards), o Dashboard montado (/dashboards/:id) e Achados (Início).

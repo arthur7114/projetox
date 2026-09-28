@@ -2,7 +2,7 @@ import type { CompanyId } from "@/mocks/companies"
 import type { DashboardSpec } from "@/mocks/dashboards"
 
 /**
- * Link só de leitura (PD-066 · contrato 16.3): o endereço carrega a empresa e as peças do dashboard, então abre em
+ * Link só de leitura (PD-070 · contrato 16.3): o endereço carrega a empresa e as peças do dashboard, então abre em
  * qualquer navegador sem backend. Os números vêm do seed da empresa do link, não do que estiver aberto no navegador
  * de quem recebe (`mocks/companies.ts` lê a empresa do link na carga).
  */

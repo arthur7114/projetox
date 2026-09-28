@@ -22,7 +22,7 @@ export const FUNCIONALIDADES: { id: Funcionalidade; nome: string }[] = [
 
 /** Uma resposta do Perguntar à IA. */
 export const CUSTO_RESPOSTA = 1
-/** Um dashboard gerado por prompt (PD-066): a régua "análise" da PD-058. Refazer gasta de novo; salvar não gasta. */
+/** Um dashboard gerado por prompt (PD-070): a régua "análise" da PD-058. Refazer gasta de novo; salvar não gasta. */
 export const CUSTO_DASHBOARD = 5
 /**
  * Uma entrega de agente (a primeira, refazer ou ajustar): mais dado lido e mais texto escrito, mais caro. As perguntas

@@ -22,7 +22,7 @@ const PREFIX = "growthco:v4:"
 // guardava os rótulos antigos ("PDF · e-mail", "Norte Meta · 1123", "Set 01–30") e misturaria os dois; é apagado.
 // v3 (2026-09-23): a Norte passa a falar conversões e CPA (PD-048), os perfis viram Administrador e Membro e os
 // playbooks viram processo (PD-050). Metas "CPL" e pessoas "Proprietário" guardadas no v2 misturariam os dois.
-// v4 (2026-09-26): revisão de 24/09 (PD-061..070). Rotinas ganham WhatsApp, relatórios ganham período e o Resumo do dia,
+// v4 (2026-09-26): revisão de 24/09 (PD-069..074). Rotinas ganham WhatsApp, relatórios ganham período e o Resumo do dia,
 // os playbooks viram documentos e entram CRM, MQL, dashboards personalizados e pedidos de serviço.
 const OBSOLETOS = ["growthco:v1:", "growthco:v2:", "growthco:v3:"]
 
@@ -35,7 +35,7 @@ const keyOf = (key: string, scope: Scope, company: CompanyId = activeCompanyId) 
 // vez, na carga, para quem testava o protótipo não perder decisões, metas e conversas.
 // Toda chave de escopo "pessoa" precisa estar aqui: fora da lista, a migração a moveria para a Norte a cada carga.
 // `plano:` (pedidos de adicional) ficou de fora em PD-053 e se perdia ao recarregar; `creditos:` é o saldo (PD-057);
-// `agentes:favoritos` são os favoritos do Marketing OS (PD-058); `inicio:` são as visões escolhidas no Início (PD-063).
+// `agentes:favoritos` são os favoritos do Marketing OS (PD-058); `inicio:` são as visões escolhidas no Início (PD-067).
 const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/, /^menu:/, /^plano:/, /^creditos:/, /^agentes:favoritos$/, /^inicio:/]
 ;(function migrate() {
   try {

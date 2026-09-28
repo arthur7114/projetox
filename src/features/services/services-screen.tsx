@@ -22,7 +22,7 @@ const TIPOS: ServiceKind[] = ["Agência", "Consultoria"]
 /** Hoje no protótipo é 21 set. */
 const HOJE = "21 set"
 
-// 19 Serviços (screen-contracts.md › 19 · PD-069): catálogo do grupo The Growth com Solicitar. O pedido fica na tela,
+// 19 Serviços (screen-contracts.md › 19 · PD-073): catálogo do grupo The Growth com Solicitar. O pedido fica na tela,
 // da empresa ativa; a equipe responde fora da plataforma. Filtro por tipo na URL (`?tipo=`).
 export function ServicesScreen() {
   const [params, setParams] = useSearchParams()

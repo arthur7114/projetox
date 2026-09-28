@@ -8,7 +8,7 @@ import type { Connection } from "@/mocks/misc"
  */
 export type SourceId = "meta" | "google" | "ga4" | "shopify" | "nuvemshop" | "rdcrm" | "hubspot" | "pipedrive"
 
-/** Conectores de CRM (PD-065): um por empresa; o que depende de CRM lê o que estiver conectado. */
+/** Conectores de CRM (PD-069): um por empresa; o que depende de CRM lê o que estiver conectado. */
 export const CRM_SOURCES: SourceId[] = ["rdcrm", "hubspot", "pipedrive"]
 /** O CRM da empresa: o conectado (ativo, sincronizando ou em falha) ou, sem nenhum, `undefined`. */
 export const crmOf = (connections: Connection[]) => connections.find((c) => c.domain === "CRM" && c.status !== "Desconectada")
@@ -31,13 +31,13 @@ export const KPI_SOURCES: Record<string, SourceId[]> = {
   leads: MEDIA,
   ctr: MEDIA,
   cpm: MEDIA,
-  // Visão Marketing (PD-063): GA4 para o site; seguidores do Instagram pela conexão da Meta (Q66 A).
+  // Visão Marketing (PD-067): GA4 para o site; seguidores do Instagram pela conexão da Meta (Q66 A).
   pageviews: ["ga4"],
   sessionTime: ["ga4"],
   followers: ["meta"],
   impressions: MEDIA,
   frequency: ["meta"],
-  // MQL lido do formulário do site (GA4) e o funil do CRM de exemplo (PD-065).
+  // MQL lido do formulário do site (GA4) e o funil do CRM de exemplo (PD-069).
   mql: ["ga4"],
   reunioes: ["rdcrm"],
   vendas: ["rdcrm"],

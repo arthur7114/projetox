@@ -22,7 +22,7 @@ const CATEGORIAS = ["Todas", "Mídia", "E-commerce", "CRM"] as const
 type Categoria = (typeof CATEGORIAS)[number]
 /** `?categoria=` das chamadas "Conectar loja" e "Conectar CRM" (E-commerce sem loja · Vendas · Dashboards). */
 const CATEGORIA_URL: Record<string, Categoria> = { midia: "Mídia", ecommerce: "E-commerce", crm: "CRM" }
-/** E-commerce e CRM são conectores adicionais (PD-070): a linha diz isso ao lado da categoria. */
+/** E-commerce e CRM são conectores adicionais (PD-074): a linha diz isso ao lado da categoria. */
 const categoriaDe = (d: Connection["domain"]) => (d === "Mídia" ? d : `${d} · adicional`)
 
 // Uma grade só para a lista (subgrid): com a grade em cada linha, a fonte desconectada (um botão) deslocava as

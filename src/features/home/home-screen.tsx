@@ -16,14 +16,14 @@ import { crmFunnel } from "@/mocks/crm"
 import type { Goal } from "@/mocks/misc"
 import { changes, kpis, period, toAttentionItem, toOpportunity, trend } from "@/mocks/seed"
 
-/** Visões escolhidas pela pessoa e a que abre primeiro (PD-063). Da pessoa: vale nas duas empresas (PD-042). */
+/** Visões escolhidas pela pessoa e a que abre primeiro (PD-067). Da pessoa: vale nas duas empresas (PD-042). */
 export type HomePrefs = { escolhidas: HomeViewId[] | null; padrao: HomeViewId }
 const PREFS_PADRAO: HomePrefs = { escolhidas: null, padrao: DEFAULT_VIEW }
 
 const inteiro = (n: number) => Math.round(n).toLocaleString("pt-BR")
 
 /**
- * Primeira leitura da visão (PD-063, call de 24/09: "gastei 3 mil, era para ter gasto 15"): a cumulativa principal
+ * Primeira leitura da visão (PD-067, call de 24/09: "gastei 3 mil, era para ter gasto 15"): a cumulativa principal
  * contra o plano e onde ela fecha no ritmo atual, a mesma projeção de Metas (PD-054).
  */
 function ritmo(view: HomeView, goals: Goal[]): string {
@@ -41,7 +41,7 @@ function ritmo(view: HomeView, goals: Goal[]): string {
   return `${k.label}: ${valor}${alvo} no dia ${trend.points.length}. No ritmo atual, ${formatProjected(fim, unidade)} no fim do mês.`
 }
 
-// 01 Início (screen-contracts.md › 01 · PD-063 · PD-064): as visões que a pessoa escolheu, a leitura de ritmo contra o
+// 01 Início (screen-contracts.md › 01 · PD-067 · PD-068): as visões que a pessoa escolheu, a leitura de ritmo contra o
 // plano, o destaque com a projeção, os cartões e o painel da visão, e um bloco de Insights (Precisa de ação · Pode
 // melhorar · Indo bem). A triagem é uma só em todas as visões.
 export function HomeScreen() {
@@ -59,7 +59,7 @@ export function HomeScreen() {
   const view = visiveis.find((v) => v.id === viewId) ?? visiveis[0]
   const setView = (id: HomeViewId) => setParams(id === prefs.padrao ? {} : { visao: id }, { replace: true })
 
-  // Conector que falta para a visão (PD-070): CRM para Vendas, loja para E-commerce.
+  // Conector que falta para a visão (PD-074): CRM para Vendas, loja para E-commerce.
   const crm = crmOf(connections)
   const loja = connections.find((c) => c.domain === "E-commerce" && c.status !== "Desconectada")
   const missing: HomeData["missing"] =
@@ -80,7 +80,7 @@ export function HomeScreen() {
   const ordenados = [...actionItems].sort((a, b) => ordem[a.severity] - ordem[b.severity])
   const attention = { total: actionItems.length, items: ordenados.slice(0, 3).map(toAttentionItem) }
   const opportunities = openItems.filter((i) => i.group === "opportunity").map(toOpportunity)
-  // Uma leitura por assunto (PD-064): a que repete um achado aberto sai; a do CRM só com o CRM entregando dado.
+  // Uma leitura por assunto (PD-068): a que repete um achado aberto sai; a do CRM só com o CRM entregando dado.
   const abertos = new Set(actionItems.map((i) => i.id))
   const crmComDado = !!crm && crm.status === "Ativa" && !!crmFunnel
   const leituras = changes.filter((c) => (!c.item || !abertos.has(c.item)) && (!c.sources.includes("rdcrm") || crmComDado))

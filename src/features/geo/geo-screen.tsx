@@ -1,6 +1,6 @@
 import { SoonArea } from "@/components/domain/soon-area"
 
-// Monitor de GEO (PD-061): área em breve. GEO = Generative Engine Optimization, a sigla do mercado (exceção do
+// Monitor de GEO (PD-065): área em breve. GEO = Generative Engine Optimization, a sigla do mercado (exceção do
 // PD-023): onde a marca aparece quando alguém pergunta a uma IA.
 export function GeoScreen() {
   return (

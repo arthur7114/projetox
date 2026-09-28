@@ -2,7 +2,7 @@ import { Link } from "react-router"
 
 import { findMaterial, materialHref } from "@/mocks/materials"
 
-/** "XLSX, 7 KB · Processos": o formato, o tamanho e o documento na galeria de Processos (PD-068). */
+/** "XLSX, 7 KB · Processos": o formato, o tamanho e o documento na galeria de Processos (PD-072). */
 export function MaterialMeta({ id, format }: { id: string; format: string }) {
   const m = findMaterial(id)
   return (

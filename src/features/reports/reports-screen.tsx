@@ -46,7 +46,7 @@ const SECOES_PADRAO = ["Resumo executivo", "Indicadores vs meta", "O que mudou"]
 const BRANCO = { id: "branco", name: "Em branco", detail: "Você escolhe o escopo e as seções", scope: SCOPES[0], sections: [] as string[] }
 const MODELOS = [...REPORT_MODELS, BRANCO]
 
-/** Período do passo 1 (PD-062). "Personalizado" abre o calendário e vira "Personalizado: 1–15 set". */
+/** Período do passo 1 (PD-066). "Personalizado" abre o calendário e vira "Personalizado: 1–15 set". */
 const PERIODOS = ["Hoje", "Ontem", "Últimos 7 dias", "Mês atual", "Mês anterior", "Personalizado"]
 const PERIODO_PADRAO = "Mês atual"
 const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
@@ -81,7 +81,7 @@ const por = (by: string) => (by === "agenda" ? "pela agenda" : `por ${by.replace
 const EMAIL = /\S+@\S+\.\S+/
 
 /**
- * Entrega que acompanha os destinatários (Q39 A · PD-062): no aplicativo sempre, e por e-mail e por WhatsApp
+ * Entrega que acompanha os destinatários (Q39 A · PD-066): no aplicativo sempre, e por e-mail e por WhatsApp
  * quando há para quem mandar. Sem ninguém, o relatório fica só no aplicativo.
  */
 function entregaDe(recipients: string, whatsapp: string): string {
@@ -158,7 +158,7 @@ export function ReportsScreen() {
   // Vindo de uma campanha, produto, achado ou execução de agente: nome, escopo e seções chegam na URL
   // (`reportLink`), então o passo 1 abre com o contexto em vez da lista vazia.
   const daOrigem = (): Draft => {
-    // Vindo de um dashboard ("Enviar como relatório" · PD-066): o nome e as peças dele; o resumo executivo vem junto.
+    // Vindo de um dashboard ("Enviar como relatório" · PD-070): o nome e as peças dele; o resumo executivo vem junto.
     const dash = dashboardOf(params.get("dashboard") ?? undefined)
     if (dash) return { ...empty, name: dash.title, sections: ["Resumo executivo"], dashboardId: dash.id, period: "Últimos 7 dias", schedule: "Toda segunda 08:00" }
     const nome = params.get("nome")
@@ -168,7 +168,7 @@ export function ReportsScreen() {
     return { ...empty, name: nome, scope: SCOPES.includes(escopoUrl ?? "") ? (escopoUrl as string) : empty.scope, sections: secoes.length ? secoes : SECOES_PADRAO, entity: parseReportEntity(params.get("entidade")) }
   }
   const [draft, setDraft] = useState(daOrigem)
-  // Resumos da IA (PD-062, antes Programação): linhas na lista de Agendados, execuções no Histórico.
+  // Resumos da IA (PD-066, antes Programação): linhas na lista de Agendados, execuções no Histórico.
   const novoResumoRef = useRef<HTMLButtonElement>(null)
   const resumos = useResumosDaIa(novoResumoRef)
   const agendados = reports.filter((r) => !isManualReport(r))
@@ -189,7 +189,7 @@ export function ReportsScreen() {
   const manual = draft.schedule === REPORT_MANUAL
   const toggle = (s: string) => setDraft((d) => ({ ...d, sections: d.sections.includes(s) ? d.sections.filter((x) => x !== s) : [...d.sections, s] }))
   // Sem agenda, os destinatários são opcionais; com agenda, é preciso alguém para receber, por e-mail ou WhatsApp.
-  // O que está escrito é conferido sempre (Q39 A · PD-062).
+  // O que está escrito é conferido sempre (Q39 A · PD-066).
   const emailOk = !draft.recipients.trim() || EMAIL.test(draft.recipients)
   const whatsappOk = !draft.whatsapp.trim() || whatsappValido(draft.whatsapp)
   const alguem = EMAIL.test(draft.recipients) || whatsappValido(draft.whatsapp)
@@ -317,7 +317,7 @@ export function ReportsScreen() {
 
       {agendados.length + resumos.count > 0 && (
         <Panel title={`Agendados · ${agendados.length + resumos.count}`} titleId="agendados">
-          {/* Relatório e resumo da IA no mesmo item agendado (`ScheduledRow` · PD-062): nome e agenda, última e
+          {/* Relatório e resumo da IA no mesmo item agendado (`ScheduledRow` · PD-066): nome e agenda, última e
               próxima, interruptor, ação. O resumo leva "Resumo da IA" e o custo por execução. */}
           <ScheduledList label="Relatórios e resumos da IA agendados">
             {agendados.map((r) => {
@@ -524,7 +524,7 @@ export function ReportsScreen() {
                       ))}
                     </SelectContent>
                   </Select>
-                  {/* Período (PD-062): o relatório diz de quando é; "Personalizado" abre o calendário. */}
+                  {/* Período (PD-066): o relatório diz de quando é; "Personalizado" abre o calendário. */}
                   <Label htmlFor="rel-periodo" className="text-muted-foreground">
                     Período
                   </Label>

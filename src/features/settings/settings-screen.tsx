@@ -200,7 +200,7 @@ export function SettingsScreen() {
             <dd>{lista.format(companyContext.channels)}</dd>
             <dt className="text-muted-foreground">Ofertas</dt>
             <dd>{companyContext.offers}</dd>
-            {/* Critério de lead qualificado (PD-065): sem ele, o MQL não aparece no Início. */}
+            {/* Critério de lead qualificado (PD-069): sem ele, o MQL não aparece no Início. */}
             <dt className="text-muted-foreground">Lead qualificado (MQL)</dt>
             <dd>
               <MqlSection avisar={avisar} />

@@ -54,7 +54,7 @@ export function PlanSection({ team, avisar }: { team: TeamState; avisar: (texto:
                 <li>Dashboards criados por IA e compartilhados por link</li>
               </ul>
             </dd>
-            {/* Cobrança por conector (PD-070): E-commerce e CRM entram como adicionais. */}
+            {/* Cobrança por conector (PD-074): E-commerce e CRM entram como adicionais. */}
             <dt className="text-muted-foreground">Adicionais</dt>
             <dd>Conectores de E-commerce e de CRM</dd>
           </dl>

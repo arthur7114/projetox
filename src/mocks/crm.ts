@@ -1,4 +1,4 @@
-// CRM de exemplo e lead qualificado (PD-065). Só a Clínica Aurora tem CRM (RD Station CRM desde agosto): o funil de
+// CRM de exemplo e lead qualificado (PD-069). Só a Clínica Aurora tem CRM (RD Station CRM desde agosto): o funil de
 // setembro vai do lead que o site e a mídia trazem à avaliação agendada (a "reunião" da clínica) e ao tratamento
 // fechado (a venda). Os leads são os mesmos 465 do Início e de Desempenho; o custo é o mesmo investimento de mídia.
 // A Norte não tem CRM: conectar uma conta entra em primeira sincronização (PD-043), sem número.

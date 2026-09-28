@@ -1,4 +1,4 @@
-// Dashboards montados com peças (PD-066): os predefinidos novos (Meta Ads vs Google Ads · Pago vs orgânico · Campanhas
+// Dashboards montados com peças (PD-070): os predefinidos novos (Meta Ads vs Google Ads · Pago vs orgânico · Campanhas
 // que vendem ou convertem · Criativos · Produtos que mais vendem · Vendas), os que a pessoa pede à IA e a página
 // compartilhada. Cada peça lê os mesmos seeds de Desempenho, E-commerce, Início e CRM: os números fecham com as telas.
 // Não há arrastar nem editar peça (PD-003): a mudança é pedida de novo à IA.
@@ -65,7 +65,7 @@ export function rowsOf(d: Dimension, plataforma?: Platform): Row[] {
     )
   if (d === "produto") return products.map((p: Product) => ({ id: p.id, label: p.name, sub: p.category, to: `/commerce/products/${p.id}`, values: { revenueStore: p.revenue, orders: p.orders, sessions: p.sessions, cvrStore: (100 * p.orders) / (p.sessions || 1) } }))
   if (d === "canal") return canais.map((c) => ({ id: c.canal, label: c.canal, values: { sessions: c.sessoes } }))
-  // Leads por campanha que viraram reunião (CRM · PD-065): o custo por reunião usa o investimento da campanha.
+  // Leads por campanha que viraram reunião (CRM · PD-069): o custo por reunião usa o investimento da campanha.
   return (crmFunnel?.porCampanha ?? []).map((c) => {
     const camp = campaigns.find((x) => x.name === c.campanha)
     return { id: c.campanha, label: c.campanha, sub: camp?.platform, values: { leadsCrm: c.leads, reunioes: c.reunioes, taxaReuniao: (100 * c.reunioes) / (c.leads || 1), ...(camp && c.reunioes ? { custoReuniao: camp.spend / c.reunioes } : {}) } }
@@ -106,7 +106,7 @@ export type DashboardSpec = {
   title: string
   /** O que mostra, em uma frase (predefinido) ou o pedido que o criou (personalizado). */
   description: string
-  /** Para quem serve (PD-066): "Para quem …". */
+  /** Para quem serve (PD-070): "Para quem …". */
   forWhom?: string
   widgets: Widget[]
   /** Personalizado: o pedido em texto e quando foi criado. */
@@ -127,7 +127,7 @@ export function widgetRows(w: Extract<Widget, { kind: "barras" | "tabela" }>): R
 const MIDIA = "Meta Ads e Google Ads"
 const MIDIA_P = (p?: Platform) => p ?? MIDIA
 
-/** Predefinidos novos da empresa ativa (PD-066). Os quatro de antes abrem os exploradores e não estão aqui. */
+/** Predefinidos novos da empresa ativa (PD-070). Os quatro de antes abrem os exploradores e não estão aqui. */
 export function builtInDashboards(): DashboardSpec[] {
   const venda = activeCompany.hasStore
   const lista: DashboardSpec[] = [

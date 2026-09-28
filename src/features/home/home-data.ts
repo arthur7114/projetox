@@ -10,10 +10,10 @@ const RESULTADO_TITULO = vocab.resultado === "Leads" ? "Leads gerados" : vocab.r
 
 export type HomeViewId = "demanda" | "marketing" | "vendas" | "ecommerce"
 
-/** Painel da visão, ao lado dos Insights (PD-063). */
+/** Painel da visão, ao lado dos Insights (PD-067). */
 export type HomePanel = "origem" | "canais" | "funil" | "produtos"
 
-/** Visão do Início (PD-063): o que ocupa o destaque navy, os cartões e o painel. */
+/** Visão do Início (PD-067): o que ocupa o destaque navy, os cartões e o painel. */
 export type HomeView = {
   id: HomeViewId
   label: string
@@ -27,7 +27,7 @@ export type HomeView = {
   }
   cards: string[]
   panel: HomePanel
-  /** Conector de que a visão depende (PD-070): sem ele, a aba mostra o que a visão lê e Conectar. */
+  /** Conector de que a visão depende (PD-074): sem ele, a aba mostra o que a visão lê e Conectar. */
   precisa?: "loja" | "crm"
   /** O que a visão lê, dito quando falta o conector. */
   le?: string
@@ -48,7 +48,7 @@ export const HOME_VIEWS: HomeView[] = [
   { id: "ecommerce", label: "E-commerce", hero: { kpi: "revenue", secondary: "spend", series: "revenue", title: "Receita do e-commerce", icon: ShoppingBag }, cards: ["roas", "orders", "aov", "cvr"], panel: "produtos", precisa: "loja", le: "a sua loja: receita, pedidos, produtos que mais vendem e os que têm oportunidade" },
 ]
 
-/** Visões que entram por padrão (PD-063): todas, menos E-commerce na empresa sem loja (PD-040). */
+/** Visões que entram por padrão (PD-067): todas, menos E-commerce na empresa sem loja (PD-040). */
 export const DEFAULT_CHOSEN: HomeViewId[] = HOME_VIEWS.filter((v) => v.precisa !== "loja" || activeCompany.hasStore).map((v) => v.id)
 /** A visão que abre primeiro quando a pessoa não escolheu outra: Geração de demanda, em toda empresa (Q52 A). */
 export const DEFAULT_VIEW: HomeViewId = "demanda"
@@ -69,7 +69,7 @@ export type HomeData = {
   /** Decisões registradas em acompanhamento (PD-031): saem de "Precisa de ação", não somem da Home. */
   decided: DecidedItem[]
   opportunities: Opportunity[]
-  /** Leituras do mês, já sem as que repetem um achado aberto (PD-064). */
+  /** Leituras do mês, já sem as que repetem um achado aberto (PD-068). */
   changes: ChangeItem[]
   trend: { points: TrendPoint[] }
   dataUntil: string

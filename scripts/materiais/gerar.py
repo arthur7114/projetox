@@ -1,4 +1,4 @@
-"""Gera os documentos da galeria de Processos em public/materiais (PD-068).
+"""Gera os documentos da galeria de Processos em public/materiais (PD-072).
 
     pip install python-docx openpyxl reportlab
     python3 scripts/materiais/gerar.py

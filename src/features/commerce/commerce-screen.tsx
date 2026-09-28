@@ -80,7 +80,7 @@ function CommerceNoStore() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <header>
-        {/* E-commerce saiu do menu (PD-061): é um dos Dashboards, com o caminho de volta no topo. */}
+        {/* E-commerce saiu do menu (PD-065): é um dos Dashboards, com o caminho de volta no topo. */}
         <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
           <Link to="/dashboards" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
             Dashboards

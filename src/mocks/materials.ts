@@ -1,4 +1,4 @@
-// Galeria de Processos (PD-068): documentos para baixar, com a marca The Growth, em `public/materiais/`. Gerados por
+// Galeria de Processos (PD-072): documentos para baixar, com a marca The Growth, em `public/materiais/`. Gerados por
 // `scripts/materiais/gerar.py` e trocáveis pelos definitivos com o mesmo nome de arquivo. O conteúdo é o mesmo para
 // as duas empresas. Os ids `a1`…`a6` são os dos antigos materiais (a Formação e o `?material=` do agente seguem
 // apontando para eles) e os seis playbooks mantêm o id do playbook interativo (`/playbooks/:id` leva ao item).

@@ -2,7 +2,7 @@ import { usePersistentState } from "@/lib/persist"
 import { builtInDashboards, customSeed, type DashboardSpec } from "@/mocks/dashboards"
 
 /**
- * Dashboards personalizados e links compartilhados da empresa ativa (PD-066), guardados no navegador (PD-036 · PD-042).
+ * Dashboards personalizados e links compartilhados da empresa ativa (PD-070), guardados no navegador (PD-036 · PD-042).
  * `links`: id do dashboard → token do link ativo. `encerrados`: tokens de links que pararam de valer neste navegador.
  */
 export function useDashboards() {

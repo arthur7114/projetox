@@ -41,7 +41,7 @@ export const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)/g, "")
 
-/** Baixa o documento de verdade da galeria de Processos (PD-068): DOCX, XLSX ou PDF em `public/materiais/`. */
+/** Baixa o documento de verdade da galeria de Processos (PD-072): DOCX, XLSX ou PDF em `public/materiais/`. */
 export function downloadMaterial(m: Pick<Material, "file">) {
   const el = document.createElement("a")
   el.href = materialUrl(m)

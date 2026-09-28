@@ -10,7 +10,7 @@ import type { MqlCriterion } from "@/mocks/crm"
 const ORIGENS: MqlCriterion["origem"][] = ["Formulário do site", "CRM"]
 
 /**
- * Lead qualificado (MQL) da empresa (PD-065 · contrato 12): de onde vem e a regra em uma frase. Sem critério o MQL não
+ * Lead qualificado (MQL) da empresa (PD-069 · contrato 12): de onde vem e a regra em uma frase. Sem critério o MQL não
  * aparece no Início; com um critério novo, conta a partir do próximo lead (não há histórico para inventar).
  */
 export function MqlSection({ avisar }: { avisar: (m: string) => void }) {

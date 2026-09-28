@@ -27,7 +27,7 @@ import { ReportsScreen } from "@/features/reports/reports-screen"
 import { ServicesScreen } from "@/features/services/services-screen"
 import { SettingsScreen } from "@/features/settings/settings-screen"
 
-// Navegação decidida em docs/product/information-architecture.md (PD-001..070); o menu é o da PD-061.
+// Navegação decidida em docs/product/information-architecture.md (PD-001..070); o menu é o da PD-065.
 // Ask AI não é rota: vive na shell (src/components/shell/ask-panel.tsx).
 export const router = createBrowserRouter([
   {
@@ -52,17 +52,17 @@ export const router = createBrowserRouter([
       { path: "agents/:agentId", lazy: () => import("@/features/agents/agent-chat-screen").then((m) => ({ Component: m.AgentChatScreen })), HydrateFallback: () => null },
       { path: "goals", Component: GoalsScreen },
       { path: "reports", Component: ReportsScreen },
-      // Programação virou o resumo da IA de Relatórios (PD-062).
+      // Programação virou o resumo da IA de Relatórios (PD-066).
       { path: "routines", Component: RoutinesRedirect },
       { path: "learn", Component: LearnScreen },
       { path: "learn/:courseId", Component: CourseDetailScreen },
       { path: "learn/:courseId/:lessonId", Component: LessonScreen },
-      // Processos é a galeria de documentos (PD-068); Playbooks e Ferramentas viraram categorias dela.
+      // Processos é a galeria de documentos (PD-072); Playbooks e Ferramentas viraram categorias dela.
       { path: "processes", Component: ProcessesScreen },
       { path: "playbooks", Component: PlaybookRedirect },
       { path: "playbooks/:playbookId", Component: PlaybookRedirect },
       { path: "tools", Component: ToolsRedirect },
-      // CRM virou conector (PD-065 · PD-070); Análise competitiva e Monitor de GEO são as áreas em breve (PD-061).
+      // CRM virou conector (PD-069 · PD-074); Análise competitiva e Monitor de GEO são as áreas em breve (PD-065).
       { path: "crm", Component: CrmRedirect },
       { path: "competitors", Component: CompetitorsScreen },
       { path: "geo", Component: GeoScreen },
@@ -74,6 +74,6 @@ export const router = createBrowserRouter([
   },
   // Validação do certificado (09.3 · PD-035): fora da shell, é a página que abre quem recebe o link.
   { path: "/certificados/:codigo", Component: CertificateValidationScreen },
-  // Dashboard compartilhado (16.3 · PD-066): fora da shell, só leitura; o link carrega o dashboard.
+  // Dashboard compartilhado (16.3 · PD-070): fora da shell, só leitura; o link carrega o dashboard.
   { path: "/compartilhado/:token", Component: SharedDashboardScreen },
 ])

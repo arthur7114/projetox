@@ -152,7 +152,7 @@ const METRICS: Record<string, { kpi: string; unit: GoalUnit; higherIsBetter: boo
   "% de clientes novos": { kpi: "newCustomers", unit: "pct", higherIsBetter: true, cumulative: false, to: "/commerce", source: "Shopify" },
   CTR: { kpi: "ctr", unit: "pct", higherIsBetter: true, cumulative: false, to: "/performance", source: "Meta Ads · Google Ads" },
   CPM: { kpi: "cpm", unit: "brl", higherIsBetter: false, cumulative: false, to: "/performance", source: "Meta Ads · Google Ads" },
-  // MQL e funil do CRM (PD-065 · PD-067): só na empresa que tem critério e CRM; o nome é o do cartão do Início.
+  // MQL e funil do CRM (PD-069 · PD-071): só na empresa que tem critério e CRM; o nome é o do cartão do Início.
   ...(MQL_SEED[activeCompanyId] ? { MQL: { kpi: "mql", unit: "int" as GoalUnit, higherIsBetter: true, cumulative: true, to: "/dashboards/vendas", source: "Formulário do site" } } : {}),
   ...(crmFunnel
     ? Object.fromEntries(
@@ -261,7 +261,7 @@ export function GoalsScreen() {
   const targetNumber = Number(draft.target.replace(/\./g, "").replace(",", "."))
   const valid = !!draft.metric && !!draft.scope && Number.isFinite(targetNumber) && targetNumber > 0
 
-  // Métricas de conversão e custo da empresa sem meta de empresa (PD-067): o benchmark é o convite a definir.
+  // Métricas de conversão e custo da empresa sem meta de empresa (PD-071): o benchmark é o convite a definir.
   const semMeta = BENCHMARK_KPIS.flatMap((id) => {
     const k = kpis.find((x) => x.id === id)
     const nome = GOAL_METRICS.find((x) => GOAL_METRIC_DEFS[x].kpi === id)
@@ -432,7 +432,7 @@ export function GoalsScreen() {
       {comProjecao.length > 0 && <p className="text-xs text-muted-foreground">Projeção pelo ritmo do mês e dos últimos 7 dias. É uma estimativa.</p>}
       </div>
 
-      {/* Benchmark (Q60 C · PD-067): métrica de conversão ou custo do Início sem meta, com a sugestão e de onde ela vem. */}
+      {/* Benchmark (Q60 C · PD-071): métrica de conversão ou custo do Início sem meta, com a sugestão e de onde ela vem. */}
       {semMeta.length > 0 && (
         <Panel title={`Sem meta · ${semMeta.length}`} titleId="sem-meta" meta="Defina sua meta ou use o benchmark">
           <ul className="flex flex-col divide-y divide-border/70">

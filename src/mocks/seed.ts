@@ -40,7 +40,7 @@ export type EvidenceLayer = "dado" | "interpretacao" | "hipotese" | "recomendaca
 
 export type ChangeItem = {
   id: string
-  /** Grupo no bloco de Insights do Início (PD-064): o que vai bem ou o que pode melhorar. */
+  /** Grupo no bloco de Insights do Início (PD-068): o que vai bem ou o que pode melhorar. */
   tom: "bem" | "melhorar"
   /** Achado que diz a mesma coisa: com ele aberto em "Precisa de ação", a leitura não aparece duas vezes. */
   item?: string
@@ -61,7 +61,7 @@ export type Opportunity = {
   to: string
 }
 
-export type TrendPoint = { day: string; revenue: number; spend: number; leads: number; orders: number; /** Sessões do site (GA4), acumuladas. */ sessions: number; /** Vendas do CRM, acumuladas (só com CRM · PD-065). */ vendas: number }
+export type TrendPoint = { day: string; revenue: number; spend: number; leads: number; orders: number; /** Sessões do site (GA4), acumuladas. */ sessions: number; /** Vendas do CRM, acumuladas (só com CRM · PD-069). */ vendas: number }
 
 export const company = { id: activeCompanyId, name: activeCompany.name }
 
@@ -132,7 +132,7 @@ const KPIS: Record<CompanyId, () => Kpi[]> = {
   // CTR e CPM abrem a visão Mídia do Desempenho (Q36 A).
   { id: "ctr", domain: "growth", label: "CTR", value: "1,4%", delta: "0,0pp", deltaTone: "neutral", to: "/performance?visao=midia" },
   { id: "cpm", domain: "growth", label: "CPM", value: "R$ 32", delta: "+9%", deltaTone: "bad", to: "/performance?visao=midia" },
-  // Visão Marketing (PD-063), a leitura de marca: GA4 (visualizações, tempo), Instagram pela conexão da Meta (Q66 A) e a
+  // Visão Marketing (PD-067), a leitura de marca: GA4 (visualizações, tempo), Instagram pela conexão da Meta (Q66 A) e a
   // entrega da mídia. Impressões = investimento ÷ CPM × 1.000 (42.000 ÷ 32); Δ = investimento +8% com CPM +9%.
   { id: "pageviews", domain: "growth", label: "Visualizações de página", value: "212.000", delta: "+7%", deltaTone: "good", to: "/dashboards/pago-organico" },
   { id: "sessionTime", domain: "growth", label: "Tempo médio de sessão", value: "2min 14s", delta: "+5%", deltaTone: "good", to: "/dashboards/pago-organico" },
@@ -157,7 +157,7 @@ const KPIS: Record<CompanyId, () => Kpi[]> = {
     { id: "followers", domain: "growth", label: "Seguidores", value: "6.840", delta: "+3%", deltaTone: "good", to: "/dashboards/pago-organico" },
     { id: "impressions", domain: "growth", label: "Impressões", value: "775.000", delta: "+2%", deltaTone: "neutral", to: "/performance?visao=midia" },
     { id: "frequency", domain: "growth", label: "Frequência", value: "3,4", delta: "+0,6", deltaTone: "bad", to: "/performance?visao=midia" },
-    // Lead qualificado pelo formulário e funil do RD Station CRM (PD-065 · mocks/crm.ts): 290 de 465 leads; 140 avaliações
+    // Lead qualificado pelo formulário e funil do RD Station CRM (PD-069 · mocks/crm.ts): 290 de 465 leads; 140 avaliações
     // agendadas e 38 tratamentos fechados. Custo por etapa = investimento de mídia ÷ etapa (18.600 ÷ 140 · ÷ 38). Agosto:
     // 318 MQL, 158 avaliações, 41 fechados, investimento 17.714 (o Δ de +5%).
     { id: "mql", domain: "growth", label: "MQL", value: "290", delta: "−9%", deltaTone: "bad", to: "/dashboards/vendas" },
@@ -225,7 +225,7 @@ const CHANGES: Record<CompanyId, ChangeItem[]> = {
     { id: "ca2", tom: "melhorar", item: "aurora-cpl-implante", sources: ["meta", "ga4"], dado: "Envios do formulário −27% na página /implante-dentario", interpretacao: "Cliques e formulários iniciados seguem estáveis. O que caiu foi o envio, quase todo no celular.", recomendacao: "Testar o formulário no celular antes de mexer em anúncio ou orçamento." },
     { id: "ca3", tom: "bem", sources: ["google"], dado: "Leads +27% na Pesquisa | Implante Dentário", interpretacao: "Com CPL de R$ 33, é a campanha mais barata por lead, e o orçamento diário foi atingido em 6 dos últimos 7 dias.", recomendacao: "Levar para a Pesquisa | Implante Dentário parte da verba das campanhas da Meta Ads com CPL alto." },
     { id: "ca4", tom: "melhorar", sources: ["ga4"], dado: "Sessões do site −3%, taxa de conversão −0,2pp", interpretacao: "Menos visitas vindas de Alinhadores e menos envios em Implante explicam quase toda a queda de leads." },
-    // Do CRM (PD-065): o lead mais barato da Meta não é o que agenda. Custo por avaliação = investimento ÷ avaliações
+    // Do CRM (PD-069): o lead mais barato da Meta não é o que agenda. Custo por avaliação = investimento ÷ avaliações
     // da campanha (5.300 ÷ 12 · 4.100 ÷ 55), com os números de mocks/crm.ts.
     { id: "ca5", tom: "melhorar", sources: ["rdcrm"], dado: "13% dos leads de Leads | Alinhadores Invisíveis viraram avaliação", interpretacao: "Na Pesquisa | Implante Dentário são 44%. Cada avaliação custa R$ 442 em Alinhadores e R$ 75 na Pesquisa.", recomendacao: "Comparar as campanhas pelo custo por avaliação antes de mover verba, não só pelo CPL." },
   ],
@@ -280,7 +280,7 @@ const auroraTrend = (): { goal: number; points: TrendPoint[] } => {
 
 export const trend: { goal: number; points: TrendPoint[] } = activeCompanyId === "aurora" ? auroraTrend() : norteTrend()
 
-// Painéis por visão do Início (PD-063). De onde vem (Geração de demanda): o pago sai das campanhas de Desempenho; o
+// Painéis por visão do Início (PD-067). De onde vem (Geração de demanda): o pago sai das campanhas de Desempenho; o
 // orgânico é da loja (pedidos sem campanha: 1.240 − 840 = 400) na Norte. Na clínica o formulário só registra quem chega
 // por campanha, e os contatos por WhatsApp e ligação não viram evento no GA4 (achado aurora-whatsapp): o orgânico é
 // uma lacuna dita, não um zero.

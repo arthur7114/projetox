@@ -7,7 +7,7 @@ import { loadState } from "@/lib/persist"
 import { findCompany } from "@/mocks/companies"
 import { period } from "@/mocks/seed"
 
-// 16.3 Dashboard compartilhado (screen-contracts.md › 16.3 · PD-066): fora da shell, só leitura. A empresa e as peças
+// 16.3 Dashboard compartilhado (screen-contracts.md › 16.3 · PD-070): fora da shell, só leitura. A empresa e as peças
 // vêm do link; os números, do seed dessa empresa (a empresa ativa já é a do link: mocks/companies.ts).
 export function SharedDashboardScreen() {
   const { token } = useParams()

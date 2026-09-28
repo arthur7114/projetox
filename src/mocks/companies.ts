@@ -55,7 +55,7 @@ export const COMPANY_KEY = "growthco:v4:empresa"
 
 function stored(): CompanyId {
   try {
-    // Dashboard compartilhado (PD-066 · 16.3): a empresa vem do link, não da escolha guardada neste navegador.
+    // Dashboard compartilhado (PD-070 · 16.3): a empresa vem do link, não da escolha guardada neste navegador.
     const m = window.location.pathname.match(/^\/compartilhado\/([^/]+)/)
     if (m) {
       const json = new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))

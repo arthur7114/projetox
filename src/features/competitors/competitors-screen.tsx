@@ -1,6 +1,6 @@
 import { SoonArea } from "@/components/domain/soon-area"
 
-// Análise competitiva (PD-061): área em breve no lugar que era do E-commerce no menu. PRD: competitiva orgânica e
+// Análise competitiva (PD-065): área em breve no lugar que era do E-commerce no menu. PRD: competitiva orgânica e
 // bibliotecas de anúncios como capacidade futura; aqui fica o que vem e o que usar hoje.
 export function CompetitorsScreen() {
   return (

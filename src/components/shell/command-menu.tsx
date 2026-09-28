@@ -19,7 +19,7 @@ const isEditable = (t: EventTarget | null) => {
  * `g` + letra navega (g d = Dashboards). Nada dispara dentro de campo, diálogo ou menu.
  */
 
-// Destinos fora do menu (PD-061) continuam na paleta: Desempenho e E-commerce são Dashboards; Achados, o "ver
+// Destinos fora do menu (PD-065) continuam na paleta: Desempenho e E-commerce são Dashboards; Achados, o "ver
 // todos" do Início. Área "em breve" fica fora: a paleta é para ir aonde há o que fazer.
 const EXTRAS = [
   { title: "Desempenho", to: "/performance", icon: BarChart3, group: "Dashboards" },

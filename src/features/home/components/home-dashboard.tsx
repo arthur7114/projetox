@@ -142,7 +142,7 @@ function MetricCard({ k }: { k: Kpi }) {
 }
 
 
-/** Cartão de MQL sem número (PD-065): sem critério, diz onde definir; com critério novo, que conta daqui em diante. */
+/** Cartão de MQL sem número (PD-069): sem critério, diz onde definir; com critério novo, que conta daqui em diante. */
 function MqlCard() {
   const { criterio } = useMql()
   return (
@@ -169,7 +169,7 @@ function ViewCard({ id, kpis }: { id: string; kpis: Kpi[] }) {
   return <MetricCard k={k} />
 }
 
-/** Destaque navy da visão: número, secundário, meta e a série do mês com a projeção pontilhada até o dia 30 (PD-063). */
+/** Destaque navy da visão: número, secundário, meta e a série do mês com a projeção pontilhada até o dia 30 (PD-067). */
 function Hero({ d }: { d: HomeData }) {
   const { view } = d
   const { comparando, label: comparisonLabel } = useComparison()
@@ -300,7 +300,7 @@ function Hero({ d }: { d: HomeData }) {
 /** Funil desenhado sem número (lacuna de dado · PD-046: tracejado), para a visão cujo conector falta. */
 const FUNIL_VAZIO = ["Leads", "Leads qualificados", "Reuniões", "Vendas"]
 
-/** A visão escolhida sem o conector (PD-063 · PD-070): o que ela lê, e Conectar; sincronizando, esperar. */
+/** A visão escolhida sem o conector (PD-067 · PD-074): o que ela lê, e Conectar; sincronizando, esperar. */
 function MissingView({ view, missing }: { view: HomeView; missing: NonNullable<HomeData["missing"]> }) {
   const nome = missing.kind === "crm" ? "CRM" : "loja"
   return (
@@ -350,7 +350,7 @@ function Barra({ valor, total, label }: { valor: number; total: number; label: s
   )
 }
 
-/** Painel da visão, ao lado dos Insights (PD-063). */
+/** Painel da visão, ao lado dos Insights (PD-067). */
 function ViewPanel({ d }: { d: HomeData }) {
   if (d.missing) return null
   const { panel } = d.view
@@ -539,7 +539,7 @@ function Leitura({ c }: { c: HomeData["changes"][number] }) {
   )
 }
 
-/** Insights (PD-064): um cartão, três grupos. Grupo vazio não aparece; a contagem é a soma dos três. */
+/** Insights (PD-068): um cartão, três grupos. Grupo vazio não aparece; a contagem é a soma dos três. */
 function Insights({ d }: { d: HomeData }) {
   const { connections } = useConnections()
   const melhorar = d.changes.filter((c) => c.tom === "melhorar")
@@ -621,7 +621,7 @@ function Insights({ d }: { d: HomeData }) {
   )
 }
 
-/** Personalizar (PD-063): quais visões aparecem e qual abre primeiro. Visão sem o conector diz o que falta. */
+/** Personalizar (PD-067): quais visões aparecem e qual abre primeiro. Visão sem o conector diz o que falta. */
 function Personalize({ open, onOpenChange, prefs, onSave }: { open: boolean; onOpenChange: (v: boolean) => void; prefs: HomePrefs & { escolhidas: HomeViewId[] }; onSave: (p: HomePrefs) => void }) {
   const { connections } = useConnections()
   const [escolhidas, setEscolhidas] = useState<HomeViewId[]>(prefs.escolhidas)
@@ -697,7 +697,7 @@ function Personalize({ open, onOpenChange, prefs, onSave }: { open: boolean; onO
 }
 
 /**
- * Painel do Início (contrato 01 · PD-063 · PD-064). Canvas Cloud e cartões brancos elevados (versão "H"): o destaque navy
+ * Painel do Início (contrato 01 · PD-067 · PD-068). Canvas Cloud e cartões brancos elevados (versão "H"): o destaque navy
  * da visão com a projeção, os cartões com anel, e embaixo os Insights ao lado do painel da visão. O canvas vem do shell.
  */
 export function HomeDashboard({ d, onViewChange, prefs, onPrefsChange }: { d: HomeData; onViewChange: (id: HomeViewId) => void; prefs: HomePrefs & { escolhidas: HomeViewId[] }; onPrefsChange: (p: HomePrefs) => void }) {
@@ -735,7 +735,7 @@ export function HomeDashboard({ d, onViewChange, prefs, onPrefsChange }: { d: Ho
 
       <PeriodGap comparison />
 
-      {/* Ordem no celular (PD-064): destaque → Insights → cartões → painel da visão → Em acompanhamento. As faixas viram
+      {/* Ordem no celular (PD-068): destaque → Insights → cartões → painel da visão → Em acompanhamento. As faixas viram
           `contents` abaixo de `lg` para os blocos entrarem num grid só pela `order`; o DOM segue a ordem de `lg`. */}
       <div className="grid grid-cols-1 gap-4 lg:flex lg:flex-col lg:gap-6">
         <div className="contents lg:grid lg:grid-cols-12 lg:gap-4">

@@ -5,7 +5,7 @@ import type { Connection } from "@/mocks/misc"
  * Fontes que contam para a empresa ativa (Integrações e o cabeçalho de Configurações dizem o mesmo número).
  * Empresa sem loja (PD-040): Shopify e Nuvemshop nunca conectadas não são fonte fora do ar, são fonte que não
  * existe. Não entram na lista nem na contagem; Integrações mostra no lugar delas uma linha só, "Loja". O CRM
- * (PD-065) segue a mesma regra em toda empresa: um por empresa, então os não conectados saem da lista e, sem
+ * (PD-069) segue a mesma regra em toda empresa: um por empresa, então os não conectados saem da lista e, sem
  * nenhum, a linha "CRM" oferece conectar. Uma loja ou um CRM que a pessoa conecte passa a contar como qualquer fonte.
  */
 export function companySources(connections: Connection[]) {

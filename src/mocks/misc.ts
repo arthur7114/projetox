@@ -118,11 +118,11 @@ export type Report = {
   lastRun: string
   format: string
   entity?: ReportEntity
-  /** Período do relatório (PD-062): "Mês atual" quando não diz; "Personalizado: 1–15 set" com o calendário. */
+  /** Período do relatório (PD-066): "Mês atual" quando não diz; "Personalizado: 1–15 set" com o calendário. */
   period?: string
-  /** Números de WhatsApp com DDD, separados por vírgula (PD-062). */
+  /** Números de WhatsApp com DDD, separados por vírgula (PD-066). */
   whatsapp?: string
-  /** Relatório enviado a partir de um dashboard (PD-066): o corpo usa as peças dele. */
+  /** Relatório enviado a partir de um dashboard (PD-070): o corpo usa as peças dele. */
   dashboardId?: string
 }
 
@@ -149,7 +149,7 @@ const REPORTS: Record<CompanyId, Report[]> = {
   { id: "r3", name: "E-commerce · produtos", scope: "E-commerce · semanal", sections: ["Indicadores vs meta", "Produtos", "Funil"], schedule: "Toda sexta 18:00", recipients: "ecommerce@norte.com.br", lastRun: "18 set", format: "No aplicativo · e-mail" },
   // Salvo (Q39 A): gerado antes da reunião do mês, sem destinatário (a pauta é projetada na sala).
   { id: "r4", name: "Reunião mensal de resultados", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Indicadores vs meta", "O que mudou", "Campanhas", "Precisa de ação", "Próximas ações"], schedule: REPORT_MANUAL, recipients: "", lastRun: "2 set", format: "No aplicativo" },
-  // Resumo do dia (PD-062): o relatório curto que a call pediu, "investimento do dia + resultado", no WhatsApp.
+  // Resumo do dia (PD-066): o relatório curto que a call pediu, "investimento do dia + resultado", no WhatsApp.
   { id: "r5", name: "Resumo do dia", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo do dia"], schedule: "Diária 07:00", recipients: "", whatsapp: "11 99812-4455", lastRun: "21 set", format: "WhatsApp", period: "Ontem" },
   ],
   aurora: [
@@ -210,7 +210,7 @@ export const REPORT_MODELS: ReportModel[] = (
   .filter((m) => REPORT_SCOPES.includes(m.scope))
   .map((m) => ({ ...m, sections: m.sections.filter((s) => REPORT_SECTIONS.includes(s)) }))
 
-// Materiais para baixar = a galeria de Processos (PD-068): `mocks/materials.ts`. O nome antigo segue para a Formação e a Aula.
+// Materiais para baixar = a galeria de Processos (PD-072): `mocks/materials.ts`. O nome antigo segue para a Formação e a Aula.
 export { materials as assets } from "@/mocks/materials"
 export type { Material as Asset } from "@/mocks/materials"
 
@@ -226,7 +226,7 @@ const CONNECTIONS: Record<CompanyId, Connection[]> = {
     { id: "ga4", name: "GA4", domain: "Mídia", account: "norte.com.br (3 fluxos)", status: "Ativa", lastSync: "há 40 min" },
     { id: "shopify", name: "Shopify", domain: "E-commerce", account: "Loja Norte (lojanorte.myshopify.com)", status: "Ativa", lastSync: "há 5 min" },
     { id: "nuvemshop", name: "Nuvemshop", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
-    // CRM é conector adicional (PD-065 · PD-070): a Norte não tem; conectar uma conta entra em primeira sincronização.
+    // CRM é conector adicional (PD-069 · PD-074): a Norte não tem; conectar uma conta entra em primeira sincronização.
     { id: "rdcrm", name: "RD Station CRM", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
     { id: "hubspot", name: "HubSpot", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
     { id: "pipedrive", name: "Pipedrive", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
@@ -238,7 +238,7 @@ const CONNECTIONS: Record<CompanyId, Connection[]> = {
     { id: "ga4", name: "GA4", domain: "Mídia", account: "clinicaaurora.com.br (1 fluxo)", status: "Ativa", lastSync: "há 35 min" },
     { id: "shopify", name: "Shopify", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
     { id: "nuvemshop", name: "Nuvemshop", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
-    // A clínica usa o RD Station CRM desde agosto: avaliações agendadas e tratamentos fechados (PD-065).
+    // A clínica usa o RD Station CRM desde agosto: avaliações agendadas e tratamentos fechados (PD-069).
     { id: "rdcrm", name: "RD Station CRM", domain: "CRM", account: "Clínica Aurora (RD Station CRM)", status: "Ativa", lastSync: "há 20 min" },
     { id: "hubspot", name: "HubSpot", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
     { id: "pipedrive", name: "Pipedrive", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },

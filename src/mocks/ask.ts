@@ -175,7 +175,7 @@ function itemActions(i: IntelligenceItem): AnswerAction[] {
 // ---------------------------------------------------------------- para aprofundar (Q44 A)
 
 type Leitura = NonNullable<Answer["related"]>
-/** Playbooks da galeria de Processos (PD-068): documentos para baixar, com os ids dos antigos playbooks. */
+/** Playbooks da galeria de Processos (PD-072): documentos para baixar, com os ids dos antigos playbooks. */
 const PLAYBOOK = {
   estruturacao: { label: "Estruturação de mídia paga", to: "/processes?item=estruturacao-midia" },
   funil: { label: "Revisão do funil", to: "/processes?item=revisao-funil" },

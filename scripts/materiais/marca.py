@@ -1,4 +1,4 @@
-"""Marca The Growth nos documentos da galeria de Processos (PD-045 · PD-068).
+"""Marca The Growth nos documentos da galeria de Processos (PD-045 · PD-072).
 
 O PDF leva o logotipo vetorial, desenhado a partir dos mesmos contornos de `src/components/shell/brand-paths.ts`
 (nunca raster, nunca fonte parecida). DOCX e XLSX levam o nome em texto no cabeçalho: não recriam o logotipo.

@@ -1,4 +1,4 @@
-// Serviços do grupo The Growth (PD-069): catálogo de agência (execução e implantação) e consultoria (acompanhamento
+// Serviços do grupo The Growth (PD-073): catálogo de agência (execução e implantação) e consultoria (acompanhamento
 // estratégico), o que o PRD chama de direcionar para os serviços do grupo. Serviços de exemplo até a lista
 // definitiva; sem preço ("sob proposta"). Os pedidos são da empresa ativa (PD-042) e ficam no navegador (PD-036).
 

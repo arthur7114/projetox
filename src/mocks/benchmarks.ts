@@ -1,4 +1,4 @@
-// Benchmark de metas (PD-067 · Q60 C): sugestão pelo próprio histórico quando a fonte tem mês fechado; referência do
+// Benchmark de metas (PD-071 · Q60 C): sugestão pelo próprio histórico quando a fonte tem mês fechado; referência do
 // segmento quando não tem. Só métricas de conversão e custo: nunca investimento, orçamento, receita ou volume.
 // A referência do segmento é estimativa de mercado (base de agosto de 2026) e a tela diz isso.
 
