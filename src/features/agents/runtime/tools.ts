@@ -129,5 +129,15 @@ export const readTools = (agent: Agent) => agent.tools.filter((t) => !ACOES.incl
 export const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
 /** Rótulo no meio da frase: "Metas" → "metas"; nome próprio ("Meta Ads", "GA4", "CRM") fica. */
 export const emFrase = (s: string) => (/^(Meta|Google|GA4|Shopify|CRM)\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1))
-/** "Consultou contexto da empresa, campanhas do Meta Ads e do Google Ads e metas." */
-export const consultas = (labels: string[]) => lista.format(labels.map(emFrase))
+/**
+ * Rótulo com "e" próprio ("formações e Processos"): no fim da lista, o "e" da lista encostava no dele ("…do Google Ads
+ * e formações e Processos"). O que está entre parênteses e o par "do X e do Y" leem como um item só e não contam.
+ */
+const temE = (s: string) => / e /.test(s.replace(/\([^)]*\)/g, "").replace(/\b(do|da|dos|das|de) .+? e \1 /, ""))
+const emProsa = (itens: string[]): string => {
+  const fim = itens.slice(-2).reverse().find(temE)
+  if (itens.length < 2 || !fim) return lista.format(itens)
+  return `${emProsa(itens.filter((s) => s !== fim))}, além de ${fim}`
+}
+/** "Consultou contexto da empresa, campanhas do Meta Ads e do Google Ads e metas" · "…e funil do GA4, além de formações e Processos". */
+export const consultas = (labels: string[]) => emProsa(labels.map(emFrase))

@@ -366,7 +366,8 @@ Glossário em `docs/product/decisions.md` › PD-023.
 
 A interface fala como um analista que respeita o tempo de quem lê. Frase curta, sujeito + verbo, o
 número antes do adjetivo.
-- Sem travessão em frase; sem cadeia "·" com mais de dois segmentos; lista em prosa com vírgula e "e".
+- Sem travessão em frase; sem cadeia "·" com mais de dois segmentos; lista em prosa com vírgula e "e". Item que já
+  tem "e" próprio não encosta no "e" da lista: fecha com "além de" ("metas e funil do GA4, além de formações e Processos").
 - "dados até …" uma vez por tela; contagem uma vez; zero não aparece; o vazio não repete o título.
 - Sem metacomentário ("no protótipo", "entra com o backend", código de regra na frase): o que não
   existe some ou fica "Em breve". O único aviso de dado de exemplo mora em Configurações › Dados de exemplo.
