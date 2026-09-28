@@ -51,9 +51,20 @@ export const COMPANIES: Company[] = [
 ]
 
 /** Chave da empresa ativa. Tem o prefixo do protótipo, então "Restaurar dados de exemplo" volta à Norte. */
-export const COMPANY_KEY = "growthco:v3:empresa"
+export const COMPANY_KEY = "growthco:v4:empresa"
 
 function stored(): CompanyId {
+  try {
+    // Dashboard compartilhado (PD-070 · 16.3): a empresa vem do link, não da escolha guardada neste navegador.
+    const m = window.location.pathname.match(/^\/compartilhado\/([^/]+)/)
+    if (m) {
+      const json = new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)))
+      const c = (JSON.parse(json) as { c?: string }).c
+      if (COMPANIES.some((x) => x.id === c)) return c as CompanyId
+    }
+  } catch {
+    /* link inválido: a página diz isso; a empresa segue a guardada */
+  }
   try {
     const v = JSON.parse(localStorage.getItem(COMPANY_KEY) ?? "null")
     return COMPANIES.some((c) => c.id === v) ? (v as CompanyId) : "norte"
@@ -71,12 +82,12 @@ export const vocab: ResultVocab = activeCompany.vocab
 /**
  * Para onde a troca leva (PD-042): o mesmo módulo, porque a pergunta costuma ser a mesma nas duas
  * empresas; um detalhe (campanha · produto · achado) ou um item aberto pela URL volta à lista, porque não
- * existe na outra. Formações, Playbooks, Configurações e as áreas em breve não dependem da empresa e ficam
- * onde estavam.
+ * existe na outra (um dashboard personalizado também volta à lista). Formações, Processos, Configurações e as
+ * áreas em breve não dependem da empresa e ficam onde estavam.
  */
 export function pathForSwitch(pathname: string, search: string): string {
-  if (/^\/(learn|playbooks|settings|tools|crm|services)(\/|$)/.test(pathname)) return pathname + search
-  const modulo = pathname.match(/^\/(dashboards|performance|commerce|intelligence|goals|reports|routines|integrations|onboarding)/)
+  if (/^\/(learn|processes|settings|competitors|geo)(\/|$)/.test(pathname)) return pathname + search
+  const modulo = pathname.match(/^\/(dashboards|performance|commerce|intelligence|goals|reports|services|integrations|onboarding)/)
   if (modulo) return `/${modulo[1]}`
   const agente = pathname.match(/^\/agents(\/[\w-]+)?/)
   if (agente) return agente[0]

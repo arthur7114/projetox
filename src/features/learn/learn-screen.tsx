@@ -26,7 +26,7 @@ const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u
 const matches = (c: Course, q: string) => !q || [c.title, c.description, c.instructor, ...lessonsOf(c).map((x) => x.title)].some((t) => norm(t).includes(norm(q)))
 
 // 09 Formações (screen-contracts.md › 09/10 · PD-007 · PD-023 · PD-035 · PD-044): item próprio do menu, página
-// única de catálogo. Playbooks saiu para Processos (/playbooks); o link antigo `?aba=playbooks` vai para lá.
+// única de catálogo. Playbooks saiu para a galeria de Processos (/processes · PD-072); o link antigo `?aba=playbooks` vai para lá.
 export function LearnScreen() {
   const { doneOf, completedAtOf, lastChange } = useLearn()
   const [params] = useSearchParams()
@@ -42,7 +42,7 @@ export function LearnScreen() {
     ? [`${done} de ${total} aulas concluídas`, certs > 0 && `${certs} ${certs === 1 ? "certificado" : "certificados"}`].filter(Boolean).join(" · ")
     : `${courses.length} formações · ${total} aulas`
 
-  if (params.get("aba") === "playbooks") return <Navigate to="/playbooks" replace />
+  if (params.get("aba") === "playbooks") return <Navigate to="/processes?categoria=playbooks" replace />
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">

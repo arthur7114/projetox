@@ -15,6 +15,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { companySources } from "@/features/integrations/company-sources"
 import { CreditsSection } from "@/features/settings/credits-section"
 import { DL } from "@/features/settings/layout"
+import { MqlSection } from "@/features/settings/mql-section"
 import { PlanSection } from "@/features/settings/plan-section"
 import { SampleDataCard } from "@/features/settings/sample-data-card"
 import { TeamSection } from "@/features/settings/team-section"
@@ -200,6 +201,11 @@ export function SettingsScreen() {
             <dd>{lista.format(companyContext.channels)}</dd>
             <dt className="text-muted-foreground">Ofertas</dt>
             <dd>{companyContext.offers}</dd>
+            {/* Critério de lead qualificado (PD-069): sem ele, o MQL não aparece no Início. */}
+            <dt className="text-muted-foreground">Lead qualificado (MQL)</dt>
+            <dd>
+              <MqlSection avisar={avisar} />
+            </dd>
           </dl>
           <p className="mt-3 text-xs text-muted-foreground">Usado pelo Perguntar à IA, pelos achados e pelo Marketing OS.</p>
           </CardContent>
@@ -229,7 +235,7 @@ export function SettingsScreen() {
             ))}
           </ul>
           {/* PD-037: "no aplicativo" tem lugar — o sino do header; ligar e desligar aqui muda o que chega lá. */}
-          <p className="mt-3 text-xs text-muted-foreground">“No aplicativo” chega ao sino, no topo da tela. Cada rotina tem a própria entrega.</p>
+          <p className="mt-3 text-xs text-muted-foreground">“No aplicativo” chega ao sino, no topo da tela. Cada relatório e cada resumo da IA têm a própria entrega.</p>
           </CardContent>
           </Card>
         </TabsContent>

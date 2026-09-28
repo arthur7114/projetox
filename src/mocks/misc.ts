@@ -108,7 +108,23 @@ export const goalRules: GoalRule[] = [
 /** `entity` = relatório criado a partir de uma campanha ou produto: o corpo fala só dela. */
 export type ReportEntity = { kind: "campaign" | "product"; id: string }
 /** `schedule` = a agenda ("Toda segunda 08:00") ou `REPORT_MANUAL` (salvo, gerado quando a pessoa pede · Q39 A). */
-export type Report = { id: string; name: string; scope: string; sections: string[]; schedule: string; recipients: string; lastRun: string; format: string; entity?: ReportEntity }
+export type Report = {
+  id: string
+  name: string
+  scope: string
+  sections: string[]
+  schedule: string
+  recipients: string
+  lastRun: string
+  format: string
+  entity?: ReportEntity
+  /** Período do relatório (PD-066): "Mês atual" quando não diz; "Personalizado: 1–15 set" com o calendário. */
+  period?: string
+  /** Números de WhatsApp com DDD, separados por vírgula (PD-066). */
+  whatsapp?: string
+  /** Relatório enviado a partir de um dashboard (PD-070): o corpo usa as peças dele. */
+  dashboardId?: string
+}
 
 /**
  * Relatório sem agenda (Q39 A · PRD § 18 "gerar relatórios básicos manualmente"): fica em "Salvos" e roda no
@@ -133,12 +149,15 @@ const REPORTS: Record<CompanyId, Report[]> = {
   { id: "r3", name: "E-commerce · produtos", scope: "E-commerce · semanal", sections: ["Indicadores vs meta", "Produtos", "Funil"], schedule: "Toda sexta 18:00", recipients: "ecommerce@norte.com.br", lastRun: "18 set", format: "No aplicativo · e-mail" },
   // Salvo (Q39 A): gerado antes da reunião do mês, sem destinatário (a pauta é projetada na sala).
   { id: "r4", name: "Reunião mensal de resultados", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Indicadores vs meta", "O que mudou", "Campanhas", "Precisa de ação", "Próximas ações"], schedule: REPORT_MANUAL, recipients: "", lastRun: "2 set", format: "No aplicativo" },
+  // Resumo do dia (PD-066): o relatório curto que a call pediu, "investimento do dia + resultado", no WhatsApp.
+  { id: "r5", name: "Resumo do dia", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo do dia"], schedule: "Diária 07:00", recipients: "", whatsapp: "11 99812-4455", lastRun: "21 set", format: "WhatsApp", period: "Ontem" },
   ],
   aurora: [
     { id: "ra1", name: "Resumo semanal da clínica", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Indicadores vs meta", "Precisa de ação", "Próximas ações"], schedule: "Toda segunda 08:00", recipients: "helena@clinicaaurora.com.br", lastRun: "14 set", format: "E-mail" },
     { id: "ra2", name: "Mídia · leads por campanha", scope: "Mídia · mensal", sections: ["Indicadores vs meta", "Campanhas", "Recomendações"], schedule: "Dia 1 · 09:00", recipients: "marketing@clinicaaurora.com.br", lastRun: "1 set", format: "No aplicativo" },
     // Salvo (Q39 A): o fechamento que o Arthur gera para a Helena quando o mês termina.
     { id: "ra3", name: "Fechamento do mês para a Helena", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Indicadores vs meta", "O que mudou", "Campanhas", "Próximas ações"], schedule: REPORT_MANUAL, recipients: "helena@clinicaaurora.com.br", lastRun: "1 set", format: "No aplicativo · e-mail" },
+    { id: "ra4", name: "Leads do dia para a Helena", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo do dia"], schedule: "Diária 07:00", recipients: "", whatsapp: "11 97702-3311", lastRun: "21 set", format: "WhatsApp", period: "Ontem" },
   ],
 }
 export const reports: Report[] = REPORTS[activeCompanyId]
@@ -146,6 +165,7 @@ export const reports: Report[] = REPORTS[activeCompanyId]
 export type ReportRun = { id: string; reportId: string; when: string; format: string; by: string; note: string }
 const REPORT_RUNS: Record<CompanyId, ReportRun[]> = {
   norte: [
+  { id: "run8", reportId: "r5", when: "21 set · 07:00", format: "WhatsApp", by: "agenda", note: "19 set: R$\u00a01.982 investidos e 40 conversões, CPA R$\u00a050" },
   { id: "run1", reportId: "r3", when: "18 set · 18:00", format: "No aplicativo · e-mail", by: "agenda", note: "Vestido Midi Linho com conversão −40%" },
   { id: "run2", reportId: "r1", when: "14 set · 08:00", format: "E-mail", by: "agenda", note: "CPA acima da meta destacado em Precisa de ação" },
   { id: "run3", reportId: "r3", when: "11 set · 18:00", format: "No aplicativo · e-mail", by: "agenda", note: "Bolsa Tote Couro em alta: sessões +30%" },
@@ -156,6 +176,7 @@ const REPORT_RUNS: Record<CompanyId, ReportRun[]> = {
   { id: "run6", reportId: "r1", when: "28 ago · 14:12", format: "No aplicativo", by: "Arthur", note: "Gerado a partir do detalhe da Prospecção | Coleção Primavera" },
   ],
   aurora: [
+    { id: "runa5", reportId: "ra4", when: "21 set · 07:00", format: "WhatsApp", by: "agenda", note: "19 set: R$\u00a0932 investidos e 20 leads, CPL R$\u00a047" },
     { id: "runa1", reportId: "ra1", when: "14 set · 08:00", format: "E-mail", by: "agenda", note: "Leads no ritmo da meta; CPL da Meta Ads no limite" },
     { id: "runa2", reportId: "ra1", when: "7 set · 08:00", format: "E-mail", by: "agenda", note: "Leads +12% na semana; Alinhadores com o menor CPL da Meta Ads" },
     // O CPL da Pesquisa | Marca só voltou à meta em 4 set (resolvido em intelligence.ts).
@@ -166,18 +187,19 @@ const REPORT_RUNS: Record<CompanyId, ReportRun[]> = {
 export const reportRuns: ReportRun[] = REPORT_RUNS[activeCompanyId]
 
 /** Próxima ocorrência da agenda, já sabendo que hoje é 21 set (segunda) e o dado vai até 19 set. */
-export const NEXT_RUN: Record<string, string> = { r1: "21 set · 08:00", r2: "1 out · 09:00", r3: "25 set · 18:00", ra1: "21 set · 08:00", ra2: "1 out · 09:00" }
+export const NEXT_RUN: Record<string, string> = { r1: "21 set · 08:00", r2: "1 out · 09:00", r3: "25 set · 18:00", r5: "22 set · 07:00", ra1: "21 set · 08:00", ra2: "1 out · 09:00", ra4: "22 set · 07:00" }
 
 // Sem loja não há produto nem funil de compra para relatar (PD-040): as seções somem do assistente.
-export const REPORT_SECTIONS = ["Resumo executivo", "Indicadores vs meta", "O que mudou", "Precisa de ação", "Campanhas", "Produtos", "Funil", "Recomendações", "Próximas ações"].filter((x) => activeCompany.hasStore || (x !== "Produtos" && x !== "Funil"))
+export const REPORT_SECTIONS = ["Resumo do dia", "Resumo executivo", "Indicadores vs meta", "O que mudou", "Precisa de ação", "Campanhas", "Produtos", "Funil", "Recomendações", "Próximas ações"].filter((x) => activeCompany.hasStore || (x !== "Produtos" && x !== "Funil"))
 /** Escopos de relatório da empresa: E-commerce só com loja. */
 export const REPORT_SCOPES = ["Empresa · 1–30 set vs anterior", "Mídia · mensal", "E-commerce · semanal"].filter((x) => activeCompany.hasStore || !x.startsWith("E-commerce"))
 
 /** Modelo predefinido do passo 1 (PRD § 2.2 "Modelos predefinidos" · Q39 A): preenche nome, escopo e seções. */
-export type ReportModel = { id: string; name: string; /** O que o modelo traz, numa linha. */ detail: string; scope: string; sections: string[] }
+export type ReportModel = { id: string; name: string; /** O que o modelo traz, numa linha. */ detail: string; scope: string; sections: string[]; period?: string }
 /** Modelos da empresa: E-commerce da semana só com loja; seção que a empresa não tem sai do modelo. */
 export const REPORT_MODELS: ReportModel[] = (
   [
+    { id: "dia", name: "Resumo do dia", detail: `Investimento de ontem e ${activeCompany.vocab.resultados}, curto para o WhatsApp`, scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo do dia"], period: "Ontem" },
     { id: "executivo", name: "Executivo semanal", detail: "Resumo, indicadores e o que pede ação", scope: "Empresa · 1–30 set vs anterior", sections: ["Resumo executivo", "Indicadores vs meta", "O que mudou", "Precisa de ação", "Recomendações"] },
     { id: "midia", name: "Mídia paga do mês", detail: "Investimento, campanhas e o que mudou", scope: "Mídia · mensal", sections: ["Resumo executivo", "Indicadores vs meta", "Campanhas", "O que mudou", "Recomendações"] },
     { id: "metas", name: "Metas do mês", detail: "Cada meta, o ritmo e as próximas ações", scope: "Empresa · 1–30 set vs anterior", sections: ["Indicadores vs meta", "O que mudou", "Precisa de ação", "Próximas ações"] },
@@ -188,22 +210,15 @@ export const REPORT_MODELS: ReportModel[] = (
   .filter((m) => REPORT_SCOPES.includes(m.scope))
   .map((m) => ({ ...m, sections: m.sections.filter((s) => REPORT_SECTIONS.includes(s)) }))
 
-// Formações vivem em `src/mocks/learn.ts`; `relatedCourse` aponta para o id de lá.
-export type Asset = { id: string; title: string; category: string; format: string; downloads: number; relatedCourse?: string; agent?: string }
-export const assets: Asset[] = [
-  { id: "a1", title: "Plano de mídia mensal", category: "Planejamento", format: "XLSX", downloads: 312, relatedCourse: "c2", agent: "media-plan" },
-  { id: "a2", title: "Matriz de campanhas", category: "Planejamento", format: "XLSX", downloads: 204, relatedCourse: "c2", agent: "media-plan" },
-  { id: "a3", title: "Checagem de página de destino", category: "Conversão", format: "PDF", downloads: 528, relatedCourse: "c4", agent: "landing" },
-  { id: "a4", title: "Modelos de texto para anúncios", category: "Comunicação", format: "DOCX", downloads: 761, agent: "content" },
-  { id: "a5", title: "Convenção de UTM", category: "Rastreamento", format: "XLSX", downloads: 189, relatedCourse: "c5", agent: "tracking" },
-  { id: "a6", title: "Calendário comercial 2026", category: "Planejamento", format: "PDF", downloads: 402 },
-]
+// Materiais para baixar = a galeria de Processos (PD-072): `mocks/materials.ts`. O nome antigo segue para a Formação e a Aula.
+export { materials as assets } from "@/mocks/materials"
+export type { Material as Asset } from "@/mocks/materials"
 
 /**
  * Fonte conectada à empresa: uma conta por fonte (PD-043 · contas em `accounts.ts`). "Sincronizando" é a
  * primeira sincronização de uma conta nova: conectada, mas ainda sem dado (Q33 A).
  */
-export type Connection = { id: string; name: string; domain: "Mídia" | "E-commerce"; account: string; status: "Ativa" | "Sincronizando" | "Autorização expirada" | "Erro" | "Desconectada"; lastSync: string }
+export type Connection = { id: string; name: string; domain: "Mídia" | "E-commerce" | "CRM"; account: string; status: "Ativa" | "Sincronizando" | "Autorização expirada" | "Erro" | "Desconectada"; lastSync: string }
 const CONNECTIONS: Record<CompanyId, Connection[]> = {
   norte: [
     { id: "meta", name: "Meta Ads", domain: "Mídia", account: "Norte Meta (1123)", status: "Ativa", lastSync: "há 12 min" },
@@ -211,6 +226,10 @@ const CONNECTIONS: Record<CompanyId, Connection[]> = {
     { id: "ga4", name: "GA4", domain: "Mídia", account: "norte.com.br (3 fluxos)", status: "Ativa", lastSync: "há 40 min" },
     { id: "shopify", name: "Shopify", domain: "E-commerce", account: "Loja Norte (lojanorte.myshopify.com)", status: "Ativa", lastSync: "há 5 min" },
     { id: "nuvemshop", name: "Nuvemshop", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
+    // CRM é conector adicional (PD-069 · PD-074): a Norte não tem; conectar uma conta entra em primeira sincronização.
+    { id: "rdcrm", name: "RD Station CRM", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
+    { id: "hubspot", name: "HubSpot", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
+    { id: "pipedrive", name: "Pipedrive", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
   ],
   // Sem loja: Shopify e Nuvemshop nunca foram conectadas (não é fonte fora do ar, é fonte que não existe).
   aurora: [
@@ -219,6 +238,10 @@ const CONNECTIONS: Record<CompanyId, Connection[]> = {
     { id: "ga4", name: "GA4", domain: "Mídia", account: "clinicaaurora.com.br (1 fluxo)", status: "Ativa", lastSync: "há 35 min" },
     { id: "shopify", name: "Shopify", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
     { id: "nuvemshop", name: "Nuvemshop", domain: "E-commerce", account: "—", status: "Desconectada", lastSync: "—" },
+    // A clínica usa o RD Station CRM desde agosto: avaliações agendadas e tratamentos fechados (PD-069).
+    { id: "rdcrm", name: "RD Station CRM", domain: "CRM", account: "Clínica Aurora (RD Station CRM)", status: "Ativa", lastSync: "há 20 min" },
+    { id: "hubspot", name: "HubSpot", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
+    { id: "pipedrive", name: "Pipedrive", domain: "CRM", account: "—", status: "Desconectada", lastSync: "—" },
   ],
 }
 export const connections: Connection[] = CONNECTIONS[activeCompanyId]

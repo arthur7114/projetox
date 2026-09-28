@@ -27,11 +27,12 @@ const ENTRY_LINKS: Record<string, { label: string; to: string }> = {
   "Detalhe do achado": { label: "achados", to: "/intelligence" },
   Desempenho: { label: "Desempenho", to: "/performance" },
   Metas: { label: "Metas", to: "/goals" },
-  Playbooks: { label: "Playbooks", to: "/playbooks" },
+  Playbooks: { label: "Processos", to: "/processes" },
+  Processos: { label: "Processos", to: "/processes" },
   Integrações: { label: "Integrações", to: "/integrations" },
   Relatórios: { label: "Relatórios", to: "/reports" },
   "E-commerce": { label: "E-commerce", to: "/commerce" },
-  CRM: { label: "CRM", to: "/crm" },
+  CRM: { label: "CRM", to: "/integrations?categoria=crm" },
   Início: { label: "Início", to: "/" },
 }
 

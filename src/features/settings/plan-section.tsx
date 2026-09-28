@@ -52,14 +52,12 @@ export function PlanSection({ team, avisar }: { team: TeamState; avisar: (texto:
                 <li>Relatórios agendados e personalizados</li>
                 <li>Análise preditiva</li>
                 <li>Marketing OS com copilotos, apresentações, imagens e design</li>
+                <li>Dashboards criados por IA e compartilhados por link</li>
               </ul>
             </dd>
-            <dt className="text-muted-foreground">Em breve</dt>
-            <dd>
-              <ul className="flex flex-col gap-0.5">
-                <li>Dashboard com IA</li>
-              </ul>
-            </dd>
+            {/* Cobrança por conector (PD-074): E-commerce e CRM entram como adicionais. */}
+            <dt className="text-muted-foreground">Adicionais</dt>
+            <dd>Conectores de E-commerce e de CRM</dd>
           </dl>
         </CardContent>
       </Card>

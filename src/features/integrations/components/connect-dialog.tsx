@@ -23,6 +23,9 @@ const PROVEDOR: Record<string, Provedor> = {
   ga4: { nome: "Google", artigo: "o", onde: "no GA4", conta: "propriedade", le: ["propriedades e fluxos de dados do GA4", "sessões, eventos e conversões por página e origem"] },
   shopify: { nome: "Shopify", artigo: "a", onde: "na Shopify", conta: "loja", le: ["pedidos, produtos e clientes da loja", "receita, estoque e status de cada produto"] },
   nuvemshop: { nome: "Nuvemshop", artigo: "a", onde: "na Nuvemshop", conta: "loja", le: ["pedidos, produtos e clientes da loja", "receita, estoque e status de cada produto"] },
+  rdcrm: { nome: "RD Station", artigo: "a", onde: "no RD Station CRM", conta: "conta", le: ["contatos, negociações e etapas do funil", "origem de cada lead (UTM e formulário) e o valor fechado"] },
+  hubspot: { nome: "HubSpot", artigo: "a", onde: "no HubSpot", conta: "portal", le: ["contatos, negócios e etapas do funil", "origem de cada lead (UTM e formulário) e o valor fechado"] },
+  pipedrive: { nome: "Pipedrive", artigo: "o", onde: "no Pipedrive", conta: "empresa", le: ["pessoas, negócios e etapas do funil", "origem de cada lead e o valor fechado"] },
 }
 /** "a Meta" · "à Meta" (e "o Google" · "ao Google"). */
 const com = (p: Provedor) => `${p.artigo} ${p.nome}`

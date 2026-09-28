@@ -1,10 +1,14 @@
 import { createBrowserRouter } from "react-router"
 
+import { CrmRedirect, PlaybookRedirect, RoutinesRedirect, ToolsRedirect } from "@/app/redirects"
 import { AppShell } from "@/components/shell/app-shell"
 import { AgentsScreen } from "@/features/agents/agents-screen"
 import { CommerceScreen } from "@/features/commerce/commerce-screen"
-import { CrmScreen } from "@/features/crm/crm-screen"
+import { CompetitorsScreen } from "@/features/competitors/competitors-screen"
+import { DashboardScreen } from "@/features/dashboards/dashboard-screen"
 import { DashboardsScreen } from "@/features/dashboards/dashboards-screen"
+import { SharedDashboardScreen } from "@/features/dashboards/shared-dashboard-screen"
+import { GeoScreen } from "@/features/geo/geo-screen"
 import { ProductDetailScreen } from "@/features/commerce/product-detail-screen"
 import { GoalsScreen } from "@/features/goals/goals-screen"
 import { HomeScreen } from "@/features/home/home-screen"
@@ -18,15 +22,12 @@ import { LessonScreen } from "@/features/learn/lesson-screen"
 import { OnboardingScreen } from "@/features/onboarding/onboarding-screen"
 import { CampaignDetailScreen } from "@/features/performance/campaign-detail-screen"
 import { PerformanceScreen } from "@/features/performance/performance-screen"
-import { PlaybookDetailScreen } from "@/features/processes/playbook-detail-screen"
-import { PlaybooksScreen } from "@/features/processes/playbooks-screen"
-import { ToolsScreen } from "@/features/processes/tools-screen"
+import { ProcessesScreen } from "@/features/processes/processes-screen"
 import { ReportsScreen } from "@/features/reports/reports-screen"
-import { RoutinesScreen } from "@/features/routines/routines-screen"
 import { ServicesScreen } from "@/features/services/services-screen"
 import { SettingsScreen } from "@/features/settings/settings-screen"
 
-// Navegação decidida em docs/product/information-architecture.md (PD-001..044); o menu é o do print (PD-044).
+// Navegação decidida em docs/product/information-architecture.md (PD-001..070); o menu é o da PD-065.
 // Ask AI não é rota: vive na shell (src/components/shell/ask-panel.tsx).
 export const router = createBrowserRouter([
   {
@@ -35,6 +36,9 @@ export const router = createBrowserRouter([
     children: [
       { index: true, Component: HomeScreen },
       { path: "dashboards", Component: DashboardsScreen },
+      // Criar dashboard carrega sob demanda (AI Elements fora do bundle das telas · ADR-001).
+      { path: "dashboards/novo", lazy: () => import("@/features/dashboards/create-dashboard-screen").then((m) => ({ Component: m.CreateDashboardScreen })), HydrateFallback: () => null },
+      { path: "dashboards/:dashboardId", Component: DashboardScreen },
       { path: "performance", Component: PerformanceScreen },
       { path: "performance/campaigns/:campaignId", Component: CampaignDetailScreen },
       { path: "commerce", Component: CommerceScreen },
@@ -48,15 +52,20 @@ export const router = createBrowserRouter([
       { path: "agents/:agentId", lazy: () => import("@/features/agents/agent-chat-screen").then((m) => ({ Component: m.AgentChatScreen })), HydrateFallback: () => null },
       { path: "goals", Component: GoalsScreen },
       { path: "reports", Component: ReportsScreen },
-      { path: "routines", Component: RoutinesScreen },
+      // Programação virou o resumo da IA de Relatórios (PD-066).
+      { path: "routines", Component: RoutinesRedirect },
       { path: "learn", Component: LearnScreen },
       { path: "learn/:courseId", Component: CourseDetailScreen },
       { path: "learn/:courseId/:lessonId", Component: LessonScreen },
-      { path: "playbooks", Component: PlaybooksScreen },
-      // Playbook é processo (Q37 A · PD-050): o detalhe tem as etapas, com âncora `#etapa-N`.
-      { path: "playbooks/:playbookId", Component: PlaybookDetailScreen },
-      { path: "tools", Component: ToolsScreen },
-      { path: "crm", Component: CrmScreen },
+      // Processos é a galeria de documentos (PD-072); Playbooks e Ferramentas viraram categorias dela.
+      { path: "processes", Component: ProcessesScreen },
+      { path: "playbooks", Component: PlaybookRedirect },
+      { path: "playbooks/:playbookId", Component: PlaybookRedirect },
+      { path: "tools", Component: ToolsRedirect },
+      // CRM virou conector (PD-069 · PD-074); Análise competitiva e Monitor de GEO são as áreas em breve (PD-065).
+      { path: "crm", Component: CrmRedirect },
+      { path: "competitors", Component: CompetitorsScreen },
+      { path: "geo", Component: GeoScreen },
       { path: "services", Component: ServicesScreen },
       { path: "integrations", Component: IntegrationsScreen },
       { path: "settings", Component: SettingsScreen },
@@ -65,4 +74,6 @@ export const router = createBrowserRouter([
   },
   // Validação do certificado (09.3 · PD-035): fora da shell, é a página que abre quem recebe o link.
   { path: "/certificados/:codigo", Component: CertificateValidationScreen },
+  // Dashboard compartilhado (16.3 · PD-070): fora da shell, só leitura; o link carrega o dashboard.
+  { path: "/compartilhado/:token", Component: SharedDashboardScreen },
 ])

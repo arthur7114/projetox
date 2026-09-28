@@ -5,7 +5,6 @@ import { CreditsProvider } from "@/app/credits"
 import { GoalsProvider } from "@/app/goals"
 import { LearnProvider } from "@/app/learn"
 import { NotificationsProvider } from "@/app/notifications"
-import { PlaybooksProvider } from "@/app/playbooks"
 import { ReportsProvider } from "@/app/reports"
 import { RoutinesProvider } from "@/app/routines"
 import { AgentsProvider } from "@/app/agents"
@@ -21,7 +20,6 @@ export function Providers({ children }: { children: ReactNode }) {
         <CreditsProvider>
         <ConnectionsProvider>
           <LearnProvider>
-            <PlaybooksProvider>
             <GoalsProvider>
           <ReportsProvider>
             <RoutinesProvider>
@@ -33,7 +31,6 @@ export function Providers({ children }: { children: ReactNode }) {
             </RoutinesProvider>
           </ReportsProvider>
             </GoalsProvider>
-            </PlaybooksProvider>
           </LearnProvider>
         </ConnectionsProvider>
         </CreditsProvider>
