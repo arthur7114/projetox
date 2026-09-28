@@ -162,6 +162,40 @@ const NORTE: IntelligenceItem[] = [
     actions: { investigateTo: "/performance", adjust: { label: "Ajustar orçamento", kind: "budget", current: "R$ 400/dia (Busca | Marca e Genérico)", proposed: "R$ 480/dia", model: { currentDaily: 400, marginalRoas: 5.0 } } },
     history: [{ at: "12 set", text: "Detectado" }], occurrences30d: 1,
   },
+  // Auditoria da loja (Q70 A · PD-075): cada verificação com problema em E-commerce › Auditoria é um destes achados.
+  {
+    // Q4: link quebrado em área de destaque é média. O banner é o primeiro clique da página inicial.
+    id: "norte-banner-404", type: "alert", group: "action", severity: "medium", title: "Banner da página inicial leva a uma página que não existe",
+    entity: { kind: "store", name: "Loja Norte", to: "/commerce/auditoria" }, source: "Shopify", domain: "E-commerce", since: "há 4 dias", detectedAt: "15 set", status: "open",
+    summary: "Coleção Primavera aponta para uma coleção fora do ar",
+    detection: { ruleId: "Q4", rule: "Link da loja com erro em área de destaque", metric: "Cliques no banner com erro", current: "1.940", reference: "destino /collections/primavera-26, página não encontrada", window: "desde 15 set", account: "Loja Norte (lojanorte.myshopify.com)", series: [] },
+    evidence: { dado: "O banner principal leva a /collections/primavera-26, que responde página não encontrada. Foram 1.940 cliques desde 15 set.", interpretacao: "Quem clica no banner sai da loja sem ver a coleção. A coleção publicada está em /collections/primavera." },
+    recommendation: { text: "Apontar o banner Coleção Primavera para /collections/primavera.", basis: "1.940 cliques numa página que não existe" },
+    actions: { investigateTo: "/commerce/auditoria" },
+    history: [{ at: "15 set", text: "Detectado" }], occurrences30d: 1,
+  },
+  {
+    // C7: produto esgotado em destaque é média; só com visitas, sem destaque, fica para saber (Produtos › Estoque).
+    id: "norte-esgotado-vitrine", type: "alert", group: "action", severity: "medium", title: "Sandália Tira Fina esgotada segue em destaque",
+    entity: { kind: "product", name: "Sandália Tira Fina", to: "/commerce/products/mock-product-e" }, source: "Shopify · GA4", domain: "E-commerce", since: "há 8 dias", detectedAt: "11 set", status: "open",
+    summary: "780 visitas desde 11 set sem poder ir ao carrinho",
+    detection: { ruleId: "C7", rule: "Produto esgotado em destaque na vitrine", metric: "Visitas sem estoque", current: "780", reference: "esgotada desde 11 set · vitrine Mais vendidos", window: "desde 11 set", account: "Loja Norte (lojanorte.myshopify.com)", series: [] },
+    evidence: { dado: "Esgotada desde 11 set, a Sandália Tira Fina segue na vitrine Mais vendidos e recebeu 780 visitas desde então.", interpretacao: "O destaque leva gente a uma página em que não dá para comprar. É o carrinho −15% do funil do produto." },
+    recommendation: { text: "Tirar a Sandália Tira Fina da vitrine até a reposição e ligar o aviso de volta ao estoque.", basis: "780 visitas sem estoque vindas do destaque" },
+    actions: { investigateTo: "/commerce/produtos" },
+    history: [{ at: "11 set", text: "Detectado" }], occurrences30d: 1,
+  },
+  {
+    // Q3: rastreamento insuficiente é info e chama o agente de Rastreamento (detection-rules.md).
+    id: "norte-whatsapp-evento", type: "insight", group: "know", severity: "info", title: "Clique no WhatsApp sem evento no carrinho",
+    entity: { kind: "source", name: "Loja Norte", to: "/commerce/auditoria" }, source: "GA4", domain: "Dados", since: "há 19 dias", detectedAt: "1 set", status: "open",
+    summary: "Medido só nas páginas de produto",
+    detection: { ruleId: "Q3", rule: "Caminho de contato sem evento de conversão", metric: "Páginas com o botão medido", current: "1 de 3", reference: "página inicial, produto e carrinho", window: "30d", account: "lojanorte.com.br (1 fluxo)", series: [] },
+    evidence: { dado: "O GA4 registra 1.180 cliques no WhatsApp nas páginas de produto. No carrinho e na página inicial o botão não tem evento.", interpretacao: "Os cliques do carrinho, onde a dúvida sobre frete e troca aparece, ficam de fora do número." },
+    recommendation: { text: "Criar no GA4 o evento de clique no WhatsApp do carrinho e da página inicial.", basis: "1 de 3 páginas com o botão medido" },
+    actions: { investigateTo: "/commerce/auditoria", agent: { label: "Agente: Rastreamento", capability: "tracking" } },
+    history: [{ at: "1 set", text: "Detectado" }], occurrences30d: 1,
+  },
 ]
 
 // Clínica Aurora (PD-040). Duas altas com o mesmo sintoma — CPL subindo na Meta Ads — e causas opostas: em

@@ -47,10 +47,12 @@ Evidence          sempre: fonte · conta · período · métrica · valor vs ref
 | C4 | Product decline | Revenue ou Units do produto ≤ -30% 7d vs 7d | Δ · sessões · CVR · status / preço | média | Precisa de ação · rail Product |
 | C5 | High traffic, low CVR | produto com sessões ≥ 2× mediana e CVR ≤ 50% da média da loja | sessões · CVR vs média · funil · landing | oportunidade | Oportunidades · Home · rail Product |
 | C6 | Media promoting declining product | campanha ativa (spend ≥ mínimo) aponta para produto em C2 ou C4 · **requer tracking** (PD-019) | spend da campanha · Δ do produto · UTM / landing | alta | Precisa de ação · rail Campaign e Product |
+| C7 | Out-of-stock product in the spotlight | produto (ou tamanho) esgotado em vitrine ou banner da loja (PD-075) | desde quando · visitas sem estoque (GA4) · onde está em destaque | média · sem destaque, só visitas: aparece em E-commerce › Produtos, sem achado | Precisa de ação · Auditoria · rail Product |
 | **DATA QUALITY** | | | | | |
 | Q1 | Source stale | último sync > 24h (mídia · GA4) ou > 6h (loja) | fonte · último sync · telas afetadas | média | Para saber · badge nas telas · Connections |
 | Q2 | Sync / auth error | sync falhou ou autorização expirou | fonte · erro · desde quando | alta | Precisa de ação · Home · Connections |
-| Q3 | Insufficient tracking / data | histórico < 7d · UTMs ausentes em ≥ 50% do tráfego pago · GA4 sem eventos de e-commerce · caminho de contato sem evento de conversão (empresa de lead: formulário · WhatsApp · PD-040) | o que falta · quais regras ficam suprimidas | info | Para saber · CTA Agent Tracking · suprime C6 e funil |
+| Q3 | Insufficient tracking / data | histórico < 7d · UTMs ausentes em ≥ 50% do tráfego pago · GA4 sem eventos de e-commerce · caminho de contato sem evento de conversão (empresa de lead: formulário · WhatsApp · PD-040; loja: botão de WhatsApp sem evento em alguma página · PD-075) | o que falta · quais regras ficam suprimidas | info | Para saber · CTA Agent Tracking · suprime C6 e funil |
+| Q4 | Broken store link | link da loja em área de destaque (banner · vitrine) responde página não encontrada (PD-075) | link · destino · cliques desde a detecção | média | Precisa de ação · E-commerce › Auditoria |
 
 ## Fora da V1
 

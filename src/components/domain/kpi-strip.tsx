@@ -11,6 +11,8 @@ export type KpiItem = {
   deltaTone: KpiTone
   goal?: { label: string; status: GoalStatus; statusLabel?: string }
   to?: string
+  /** Sem meta possível em Metas (ex.: Cliques no WhatsApp): o cartão não oferece "Definir meta". */
+  semMeta?: boolean
 }
 
 // Faixa de KPIs compartilhada (Desempenho · E-commerce · detalhes), PD-017 — cada KPI é um cartão
@@ -46,7 +48,7 @@ export function KpiStrip({
             to={k.to}
             goalsTo={goalsTo === false ? false : `${goalsTo}${goalsTo.includes("?") ? "&" : "?"}metrica=${encodeURIComponent(k.label)}`}
             // Com nota (a meta é de outro escopo) ou sem dado ("—", filtro vazio), "Definir meta" em cada cartão só repetiria o vazio.
-            hideEmptyGoal={Boolean(note) || k.value === "—"}
+            hideEmptyGoal={Boolean(note) || k.value === "—" || k.semMeta}
           />
         ))}
       </div>

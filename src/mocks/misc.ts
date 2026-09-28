@@ -100,9 +100,11 @@ export const goalRules: GoalRule[] = [
   { id: "C4", name: "Produto em queda", family: "E-commerce", enabled: true },
   { id: "C5", name: "Muito tráfego, pouca conversão", family: "E-commerce", enabled: true },
   { id: "C6", name: "Campanha ativa em produto em queda", family: "E-commerce", enabled: true, suppressedBy: "Q3" },
+  { id: "C7", name: "Produto esgotado em destaque", family: "E-commerce", enabled: true },
   { id: "Q1", name: "Fonte desatualizada", family: "Qualidade", enabled: true },
   { id: "Q2", name: "Erro de sincronização ou autorização", family: "Qualidade", enabled: true },
   { id: "Q3", name: "Rastreamento ou histórico insuficiente", family: "Qualidade", enabled: true },
+  { id: "Q4", name: "Link da loja com erro", family: "Qualidade", enabled: true },
 ]
 
 /** `entity` = relatório criado a partir de uma campanha ou produto: o corpo fala só dela. */

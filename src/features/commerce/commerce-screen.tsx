@@ -1,19 +1,17 @@
-import { ChevronRight, Plug } from "lucide-react"
+import { Plug } from "lucide-react"
 import { useMemo, useState } from "react"
-import { Link, NavLink } from "react-router"
+import { Link } from "react-router"
 
 import { useConnections } from "@/app/use-connections"
 
-import { ExplorerControl, ExplorerSubNav, ExplorerSubNavPending, ExplorerToolbarShell } from "@/components/domain/explorer-controls"
-import { PeriodGap } from "@/components/domain/period-gap"
-import { SourceGap } from "@/components/domain/source-gap"
-import { SUBNAV_ACTIVE } from "@/components/domain/subnav"
+import { ExplorerControl, ExplorerToolbarShell } from "@/components/domain/explorer-controls"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenuCheckboxItem, DropdownMenuGroup, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { CommerceChart } from "@/features/commerce/components/commerce-chart"
+import { CommerceBreadcrumb, CommerceHeader } from "@/features/commerce/components/commerce-header"
 import { CommerceStrip } from "@/features/commerce/components/commerce-strip"
 import { COMMERCE_DIMENSION_LABEL, buildCommerceRows, type CommerceDimension } from "@/features/commerce/build-rows"
 import { ProductsTable } from "@/features/commerce/components/products-table"
@@ -32,6 +30,7 @@ import {
   products,
   store,
   storeFunnel,
+  storeWhatsapp,
   type Category,
   type CommerceMetric,
   type ProductStatus,
@@ -73,7 +72,7 @@ export function CommerceScreen() {
   return activeCompany.hasStore ? <CommerceExplorer /> : <CommerceNoStore />
 }
 
-function CommerceNoStore() {
+export function CommerceNoStore() {
   const { connections } = useConnections()
   // Conectar uma loja numa empresa que não tinha é a primeira sincronização, não dado pronto (Q33 A).
   const loja = connections.find((c) => c.domain === "E-commerce" && (c.status === "Sincronizando" || c.status === "Ativa"))
@@ -82,13 +81,7 @@ function CommerceNoStore() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
       <header>
         {/* E-commerce saiu do menu (PD-065): é um dos Dashboards, com o caminho de volta no topo. */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Link to="/dashboards" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            Dashboards
-          </Link>
-          <ChevronRight aria-hidden className="size-3" />
-          <span aria-current="page" className="text-foreground">E-commerce</span>
-        </nav>
+        <CommerceBreadcrumb />
         <h1 className="font-heading text-3xl font-semibold tracking-tight">E-commerce</h1>
       </header>
       {/* Estado vazio é texto no canvas: sem ícone em quadrado nem tracejado, que é só para lacuna de dado (PD-046). */}
@@ -155,30 +148,7 @@ function CommerceExplorer() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-5">
-      <header className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-          <div className="flex flex-col gap-1">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Link to="/dashboards" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-                Dashboards
-              </Link>
-              <ChevronRight aria-hidden className="size-3" />
-              <span aria-current="page" className="text-foreground">E-commerce</span>
-            </nav>
-            <h1 className="font-heading text-3xl font-semibold tracking-tight">E-commerce</h1>
-            <p className="text-sm text-muted-foreground">
-              {fontes} · dados até {period.dataUntil}
-            </p>
-          </div>
-          <ExplorerSubNav label="E-commerce">
-            <NavLink to="/commerce" end className={SUBNAV_ACTIVE}>
-              Explorador
-            </NavLink>
-            <ExplorerSubNavPending>Produtos</ExplorerSubNavPending>
-          </ExplorerSubNav>
-        </div>
-        <PeriodGap comparison />
-        <SourceGap sources={["shopify", "ga4"]} />
+      <CommerceHeader>
         <ExplorerToolbarShell
           presetControl={
             <PresetControl value={s.preset === "custom" ? "Personalizado" : PRESETS[s.preset].label}>
@@ -243,15 +213,30 @@ function CommerceExplorer() {
             </DropdownMenuRadioGroup>
           </ExplorerControl>
         </ExplorerToolbarShell>
-      </header>
+      </CommerceHeader>
 
       <div className="flex flex-col gap-3">
-        <CommerceStrip metrics={s.metrics} totals={totals} deltas={deltas} filtered={activeFilters > 0} />
+        {/* Cliques no WhatsApp (Q71 A): evento do GA4 da loja inteira, sem recorte por produto; com filtro, sai. */}
+        <CommerceStrip
+          metrics={s.metrics}
+          totals={totals}
+          deltas={deltas}
+          filtered={activeFilters > 0}
+          extra={storeWhatsapp && activeFilters === 0 ? [{ id: "whatsapp", label: "Cliques no WhatsApp", value: fmt.int(storeWhatsapp.cliques), delta: storeWhatsapp.delta, deltaTone: storeWhatsapp.tone, semMeta: true }] : undefined}
+        />
         {/* Números da loja inteira, que não reagem a filtro: nota da faixa, com o nome da loja. Recorrentes
             (100 − novos) saiu: repetia o mesmo número. */}
         {!isEmpty && (
           <p className="text-xs text-muted-foreground">
             {store.name}: {Math.round(store.newCustomers * 100)}% de clientes novos e {fmt.pct(store.refundRate)} de devolução.
+            {storeWhatsapp && storeWhatsapp.semEvento.length > 0 && (
+              <>
+                {" "}WhatsApp medido só nas {storeWhatsapp.medidoEm}.{" "}
+                <Link to="/commerce/auditoria" className="font-medium text-primary underline-offset-4 hover:underline">
+                  Ver auditoria
+                </Link>
+              </>
+            )}
           </p>
         )}
       </div>
