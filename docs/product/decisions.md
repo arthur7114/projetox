@@ -1572,6 +1572,8 @@ PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · scree
 
 > 2026-09-26 — PD-064: no Perguntar à IA também só a resposta com dado custa 1 crédito, cobrado quando ela chega (antes era no envio); "Não encontrei esse dado" não gasta.
 
+> 2026-09-28 — Marketing OS: a entrega é cobrada quando o documento chega, como a resposta do Perguntar à IA (PD-064). "Parar" depois dele mantém a entrega e cobra o custo do agente; parar antes não gasta. Antes a entrega parada saía de graça, porque o custo só vinha no fim da resposta.
+
 > 2026-09-24 — ADR-002 (Q49 A): o modelo padrão é o Claude Opus 5. A estimativa põe a resposta do Perguntar à IA em cerca de R$ 0,89 e a entrega de agente em cerca de R$ 2,42, então 1 crédito por resposta e os agentes de 3 créditos não cobririam o custo. Os custos ficam como estão até a medição com a API no ar, e a revisão acontece antes do lançamento, com o número medido.
 
 ---

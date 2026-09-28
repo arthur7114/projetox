@@ -47,14 +47,23 @@ type ToolPart = Extract<Part, { toolCallId: string }>
 const isTool = (p: Part): p is ToolPart => p.type.startsWith("tool-")
 /** Consulta de dado (a proposta de ação tem cartão próprio). */
 const isConsulta = (p: Part): p is ToolPart => isTool(p) && p.type !== "tool-propor-redistribuicao"
+const voltou = (p: ToolPart) => p.state === "output-available" || p.state === "output-error"
 /** O nome atual da ferramenta; conversa salva com o rótulo antigo também lê o novo. */
 const nomeDe = (p: ToolPart) => TOOLS[p.type.replace(/^tool-/, "") as ToolId]?.label ?? (p as { title?: string }).title ?? p.type.replace(/^tool-/, "")
 const textOf = (m: AgentUIMessage) => m.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim()
 const PROPOSTA = "tool-propor-redistribuicao"
 const LINK = "font-medium text-primary underline-offset-2 hover:underline"
 
-/** Útil / Não útil em cada entrega e em cada resposta com dado (PD-056 · PD-058): a pergunta do agente, o "De nada." e o aviso não se avaliam. */
-const avaliavel = (m: AgentUIMessage) => !!m.metadata?.credits || m.parts.some((p) => p.type === "data-deliverable" || p.type === "data-answer")
+/**
+ * O que a mensagem custou: o preço que fecha a resposta ou, se a pessoa parou depois do documento, o do próprio
+ * documento ("Parar" descarta o fim do stream, e a entrega que chegou saía de graça).
+ */
+function custoDe(m: AgentUIMessage) {
+  const doc = m.parts.find((p) => p.type === "data-deliverable")
+  return m.metadata?.credits ?? (doc?.type === "data-deliverable" ? doc.data.credits : undefined)
+}
+/** Útil / Não útil em cada entrega e em cada resposta das fontes (PD-056 · PD-058): a pergunta do agente, o "De nada." e o aviso não se avaliam. */
+const avaliavel = (m: AgentUIMessage) => !!custoDe(m) || m.parts.some((p) => p.type === "data-deliverable" || p.type === "data-answer")
 
 /** "Pensou por 1 s" com o plano de trabalho ao abrir. Lista em árvore, não o cérebro do registry: cérebro é símbolo óbvio de IA (DESIGN.md › Don't). */
 function PensouTrigger() {
@@ -144,7 +153,7 @@ function AgentChat() {
   useEffect(() => {
     transport.update({ balance: saldo.total, period: header.period, live })
   }, [transport, saldo.total, header.period, live])
-  const debited = useRef(new Set((existing?.messages ?? []).filter((m) => m.metadata?.credits).map((m) => m.id)))
+  const debited = useRef(new Set((existing?.messages ?? []).filter((m) => custoDe(m)).map((m) => m.id)))
 
   // A resposta à proposta é da tela, e não da aprovação do AI SDK: aquela só vale na última mensagem, e a proposta
   // parava de responder depois de qualquer pergunta (crítica 25/40 · P0).
@@ -153,7 +162,7 @@ function AgentChat() {
     messages: existing?.messages ?? [],
     transport,
     onFinish: ({ message }) => {
-      const c = message.metadata?.credits
+      const c = custoDe(message)
       if (agent && c && !debited.current.has(message.id)) {
         debited.current.add(message.id)
         // O histórico de Créditos de IA mostra agente e entidade, como as execuções do seed ("Analista de funil · Vestido Midi Linho");
@@ -185,7 +194,7 @@ function AgentChat() {
       query,
       updatedAt: new Date().toISOString(),
       messages: list,
-      credits: list.reduce((a, m) => a + (m.metadata?.credits ?? 0), 0),
+      credits: list.reduce((a, m) => a + (custoDe(m) ?? 0), 0),
       saved,
       feedback: existing?.feedback,
     })
@@ -403,8 +412,10 @@ function AgentChat() {
               <ConversationContent className="@container mx-auto w-full max-w-3xl gap-6 px-4 py-6">
                 {messages.map((m, mi) => {
                   // As consultas viram uma linha só, como no Perguntar à IA: "Consultou …", com o que cada uma trouxe ao abrir.
-                  const consultadas = m.parts.filter(isConsulta)
-                  const pendente = consultadas.find((p) => p.state !== "output-available" && p.state !== "output-error")
+                  // Parada no meio ("Parar"), a consulta que não voltou sai do registro em vez de seguir "Consultando…".
+                  const aoVivo = busy && m.id === lastAssistant?.id
+                  const consultadas = m.parts.filter(isConsulta).filter((p) => aoVivo || voltou(p))
+                  const pendente = consultadas.find((p) => !voltou(p))
                   return (
                     <Message key={m.id} from={m.role}>
                       <MessageContent className={cn(m.role === "assistant" && "w-full max-w-full")}>

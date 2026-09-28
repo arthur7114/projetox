@@ -374,3 +374,5 @@ número antes do adjetivo.
   pausado ou alterado").
 - IA: uma atribuição por bloco. Hipótese com "pode" + verbo ("pode afastar"), nunca causa afirmada.
 - Ação em caixa inicial maiúscula e com o verbo do destino (Investigar → achado · Abrir → entidade).
+- "R$" e o número não se separam na quebra de linha: espaço sem quebra (`\u00a0` no texto e no seed, `&nbsp;` no JSX;
+  o Intl de `lib/format.ts` já sai assim). O lint barra "R$" com espaço comum antes do número.

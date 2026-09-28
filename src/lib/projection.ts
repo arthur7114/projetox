@@ -80,7 +80,7 @@ const sufixo: Record<GoalUnit, string> = { brl: "", int: "", x: "x", pct: "%" }
 
 /** "R$ 66.300" · "734". */
 export function formatProjected(v: number, unit: GoalUnit): string {
-  return `${unit === "brl" ? "R$ " : ""}${numero(v, unit)}${sufixo[unit]}`
+  return `${unit === "brl" ? "R$\u00a0" : ""}${numero(v, unit)}${sufixo[unit]}`
 }
 
 /** A faixa quando há ("R$ 66.300–68.800" · "720–734"); sem faixa, ou com as duas pontas iguais, o valor. */
@@ -88,5 +88,5 @@ export function formatProjection(p: Projection, unit: GoalUnit): string {
   if (!p.range) return formatProjected(p.value, unit)
   const [lo, hi] = p.range.map((v) => numero(v, unit))
   if (lo === hi) return formatProjected(p.value, unit)
-  return `${unit === "brl" ? "R$ " : ""}${lo}–${hi}${sufixo[unit]}`
+  return `${unit === "brl" ? "R$\u00a0" : ""}${lo}–${hi}${sufixo[unit]}`
 }

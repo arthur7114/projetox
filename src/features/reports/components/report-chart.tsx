@@ -20,7 +20,7 @@ const TICKS = ["1 set", "10 set", "20 set", "30 set"]
 /** Meta em navy pontilhado, como no gráfico do Explorador (DESIGN.md › Chart Card). */
 const META = { stroke: "var(--chart-1)", dash: "2 4" }
 
-const valorDe = (serie: Spec["serie"], v: number) => (serie === "leads" ? Math.round(v).toLocaleString("pt-BR") : `R$ ${Math.round(v).toLocaleString("pt-BR")}`)
+const valorDe = (serie: Spec["serie"], v: number) => (serie === "leads" ? Math.round(v).toLocaleString("pt-BR") : `R$\u00a0${Math.round(v).toLocaleString("pt-BR")}`)
 
 function Chave({ meta, children }: { meta?: boolean; children: ReactNode }) {
   return (
