@@ -34,6 +34,12 @@ function streamReasoning(text: string): Step[] {
 
 const data = <K extends keyof AgentDataParts>(name: K, value: AgentDataParts[K], delay = 0): Step => dataStep<Chunk, AgentDataParts, K>(name, value, delay)
 
+/**
+ * Passos que chegam juntos, depois de uma pausa: "Parar" não separa a frase do que ela anuncia ("Pronto: …" da
+ * entrega, "Tenho uma proposta de ajuste:" da proposta, "escolha uma" da lista). Antes a frase ficava sozinha.
+ */
+const juntos = (pausa: number, ...partes: (Step | Step[])[]): Step[] => partes.flat().map((s, i) => ({ ...s, delay: i === 0 ? pausa : 0 }))
+
 /** Entidade citada na conversa: o nome da campanha (ou o tema dela) e o do produto. */
 function findEntity(texts: string[], kind: "campaign" | "product"): string | undefined {
   const names = kind === "campaign" ? campaigns.map((c) => c.name) : products.map((p) => p.name)
@@ -192,8 +198,11 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
   // 3 · Saudação ou pergunta sobre o agente: apresenta e sugere, sem gastar crédito.
   if (!gerar && saudacao(text)) {
     steps.push(
-      ...streamText(`Sou o **${agent.name}**. ${agent.description} Leio sozinho: ${agent.contexto}. Para começar, me diga ${lista.format(agent.entrada.map((e) => e.toLowerCase()))}, ou escolha uma sugestão.`),
-      data("suggestions", { items: agent.starters.map((s) => (podeGerar ? gerarItem(s) : pedir(s))) }),
+      ...juntos(
+        0,
+        streamText(`Sou o **${agent.name}**. ${agent.description} Leio sozinho: ${emFrase(agent.contexto)}. Para começar, me diga ${lista.format(agent.entrada.map((e) => e.toLowerCase()))}, ou escolha uma sugestão.`),
+        data("suggestions", { items: agent.starters.map((s) => (podeGerar ? gerarItem(s) : pedir(s))) })
+      ),
       ...end()
     )
     return steps
@@ -209,8 +218,11 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     }
     if (ehAjuste(text)) {
       steps.push(
-        ...streamText(`Entendi o ajuste: ${text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, "")}. Para aplicar, gero a entrega de novo com ele.`),
-        data("gerar", { rotulo: "Gerar de novo com o ajuste", credits: custo, ajuste: text }),
+        ...juntos(
+          0,
+          streamText(`Entendi o ajuste: ${text.charAt(0).toLowerCase() + text.slice(1).replace(/\.$/, "")}. Para aplicar, gero a entrega de novo com ele.`),
+          data("gerar", { rotulo: "Gerar de novo com o ajuste", credits: custo, ajuste: text })
+        ),
         ...end()
       )
       return steps
@@ -244,8 +256,11 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     const kind = entityInput?.entity === "product" ? "produto" : "campanha"
     const options = kind === "produto" ? [...products].sort((a, b) => b.sessions - a.sessions).map((p) => p.name) : [...campaigns].sort((a, b) => b.spend - a.spend).map((c) => c.name)
     steps.push(
-      ...streamText(kind === "produto" ? "Para isso preciso saber qual produto. Estes são os de maior tráfego no período: escolha um ou escreva o nome." : "Para isso preciso saber qual campanha. Estas são as de maior investimento no período: escolha uma ou escreva o nome."),
-      data("suggestions", { items: options.slice(0, 4).map(pedir) }),
+      ...juntos(
+        0,
+        streamText(kind === "produto" ? "Para isso preciso saber qual produto. Estes são os de maior tráfego no período: escolha um ou escreva o nome." : "Para isso preciso saber qual campanha. Estas são as de maior investimento no período: escolha uma ou escreva o nome."),
+        data("suggestions", { items: options.slice(0, 4).map(pedir) })
+      ),
       ...end()
     )
     return steps
@@ -258,8 +273,7 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
     const fazer = agent.processo.charAt(0).toLowerCase() + agent.processo.slice(1)
     const pergunta = /\?\s*$/.test(text) ? " Para só consultar um número, o Perguntar à IA responde por 1 crédito." : ""
     steps.push(
-      ...streamText(`Vou ${fazer}${alvo ? ` para ${alvo}` : ""}. Leio ${emFrase(agent.contexto)}.${pergunta}`),
-      data("gerar", { rotulo: rotuloGerar(agent), credits: custo }),
+      ...juntos(0, streamText(`Vou ${fazer}${alvo ? ` para ${alvo}` : ""}. Leio ${emFrase(agent.contexto)}.${pergunta}`), data("gerar", { rotulo: rotuloGerar(agent), credits: custo })),
       ...end()
     )
     return steps
@@ -315,17 +329,24 @@ export function respond(messages: AgentUIMessage[], env: RespondEnv): Step[] {
 
   const titulo = output.title ?? `${agent.shortName}${output.entity ? ` · ${output.entity}` : ""}`
   steps.push(
-    ...streamText(`${delivered ? (ajuste ? "Refeito com o ajuste" : "Nova versão") : "Pronto"}: **${titulo}**.`),
-    data("deliverable", { agentId: agent.id, output: { ...output, title: titulo }, credits: custo }, 200)
+    ...juntos(
+      200,
+      streamText(`${delivered ? (ajuste ? "Refeito com o ajuste" : "Nova versão") : "Pronto"}: **${titulo}**.`),
+      // O documento leva o próprio preço: parar depois dele mantém a entrega e cobra; parar antes não gasta.
+      data("deliverable", { agentId: agent.id, output: { ...output, title: titulo }, credits: custo })
+    )
   )
   for (const s of sourcesOf(agent)) steps.push({ chunk: { type: "source-url", sourceId: uid("s"), url: s.to, title: s.title }, delay: 0 })
 
   if (output.action && agent.tools.includes("propor-redistribuicao")) {
     const id = uid("call")
     steps.push(
-      ...streamText("Tenho uma proposta de ajuste:"),
-      { chunk: { type: "tool-input-available", toolCallId: id, toolName: "propor-redistribuicao", input: proposalInput(output.action, agent), title: TOOLS["propor-redistribuicao"].label }, delay: 300 },
-      { chunk: { type: "tool-approval-request", approvalId: uid("aprov"), toolCallId: id }, delay: 100 },
+      ...juntos(
+        300,
+        streamText("Tenho uma proposta de ajuste:"),
+        { chunk: { type: "tool-input-available", toolCallId: id, toolName: "propor-redistribuicao", input: proposalInput(output.action, agent), title: TOOLS["propor-redistribuicao"].label }, delay: 0 },
+        { chunk: { type: "tool-approval-request", approvalId: uid("aprov"), toolCallId: id }, delay: 0 }
+      ),
       // Perguntar antes de mover dinheiro é o caminho esperado: a proposta segue de pé enquanto a pessoa pergunta.
       data("suggestions", { items: followUps(agent, userTexts) }),
       { chunk: { type: "finish-step" }, delay: 0 },

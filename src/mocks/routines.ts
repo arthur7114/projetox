@@ -81,11 +81,11 @@ const ROUTINE_RUNS: Record<CompanyId, () => RoutineRun[]> = {
     { id: "rr2", routineId: "rt1", delivery: "Notificação no aplicativo", when: "20 set · 07:30", note: "Sem variação acima de 15%" },
     { id: "rr3", routineId: "rt3", delivery: "Só no histórico", when: "18 set · 18:00", note: "Vestido Midi Linho: conversão −40%, queda no pagamento; hipótese: frete acima do esperado", result: routineReading(routines[2]) },
     { id: "rr4", routineId: "rt2", delivery: "E-mail", when: "14 set · 08:00", note: "Receita +9% na semana. CPA acima da meta entre os achados que precisam de ação" },
-    { id: "rr5", routineId: "rt4", delivery: "Notificação no aplicativo", when: "12 set · 15:00", note: "Meta Ads acima do previsto do mês: R$ 15.200 de R$ 9.000. Rotina pausada depois do aviso." },
+    { id: "rr5", routineId: "rt4", delivery: "Notificação no aplicativo", when: "12 set · 15:00", note: "Meta Ads acima do previsto do mês: R$\u00a015.200 de R$\u00a09.000. Rotina pausada depois do aviso." },
   ],
   aurora: () => [
     { id: "rra1", routineId: "rta1", delivery: "Notificação no aplicativo", when: "21 set · 07:30", note: "CPL de Leads | Implante Dentário +40%; envios do formulário caíram no celular", result: routineReading(routines[0]) },
-    { id: "rra2", routineId: "rta1", delivery: "Notificação no aplicativo", when: "20 set · 07:30", note: "CPL de Leads | Alinhadores Invisíveis segue acima de R$ 60" },
+    { id: "rra2", routineId: "rta1", delivery: "Notificação no aplicativo", when: "20 set · 07:30", note: "CPL de Leads | Alinhadores Invisíveis segue acima de R$\u00a060" },
     { id: "rra3", routineId: "rta2", delivery: "E-mail", when: "14 set · 08:00", note: "Leads no ritmo da meta; CPL da Meta Ads no limite" },
   ],
 }

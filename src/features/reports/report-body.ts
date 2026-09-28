@@ -34,7 +34,7 @@ export type Block = { title: string; kind: "evidencia"; dado: string; interpreta
  */
 export type ReportLive = { items: IntelligenceItem[]; statusOf: (id: string) => ItemStatus; decisionOf: (id: string) => Decision | null; goals?: Goal[] }
 
-const brl = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`
+const brl = (n: number) => `R$\u00a0${Math.round(n).toLocaleString("pt-BR")}`
 const x = (n: number) => `${n.toFixed(1).replace(".", ",")}x`
 const pct = (n: number, d = 1) => `${n.toFixed(d).replace(".", ",")}%`
 // Empresa sem loja (PD-040): o corpo não cita receita nem ROAS, e a conversão é lead. As metas citadas

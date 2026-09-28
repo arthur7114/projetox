@@ -12,7 +12,7 @@ import type { IntelligenceItem } from "@/mocks/intelligence"
 const COST = /CPL|CPA|CPM|Investimento/i
 
 function format(value: number, sample: string): string {
-  if (sample.trim().startsWith("R$")) return `R$ ${Math.round(value).toLocaleString("pt-BR")}`
+  if (sample.trim().startsWith("R$")) return `R$\u00a0${Math.round(value).toLocaleString("pt-BR")}`
   if (/x$/.test(sample.trim())) return `${value.toFixed(1).replace(".", ",")}x`
   if (/%$/.test(sample.trim())) return `${Number.isInteger(value) ? value : value.toFixed(1).replace(".", ",")}%`
   return value.toLocaleString("pt-BR")

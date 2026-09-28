@@ -152,7 +152,7 @@ export function AgentsScreen() {
                   >
                     <AgentIcon icon={a.icon} className="size-8 rounded-lg" />
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-medium">{t.title}</span>
+                      <span className="line-clamp-2 text-sm font-medium">{t.title}</span>
                       <span className="truncate text-xs text-muted-foreground">
                         {a.name} · {whenOf(t)}
                       </span>

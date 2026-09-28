@@ -165,7 +165,7 @@ export const reports: Report[] = REPORTS[activeCompanyId]
 export type ReportRun = { id: string; reportId: string; when: string; format: string; by: string; note: string }
 const REPORT_RUNS: Record<CompanyId, ReportRun[]> = {
   norte: [
-  { id: "run8", reportId: "r5", when: "21 set · 07:00", format: "WhatsApp", by: "agenda", note: "19 set: R$ 1.982 investidos e 40 conversões, CPA R$ 50" },
+  { id: "run8", reportId: "r5", when: "21 set · 07:00", format: "WhatsApp", by: "agenda", note: "19 set: R$\u00a01.982 investidos e 40 conversões, CPA R$\u00a050" },
   { id: "run1", reportId: "r3", when: "18 set · 18:00", format: "No aplicativo · e-mail", by: "agenda", note: "Vestido Midi Linho com conversão −40%" },
   { id: "run2", reportId: "r1", when: "14 set · 08:00", format: "E-mail", by: "agenda", note: "CPA acima da meta destacado em Precisa de ação" },
   { id: "run3", reportId: "r3", when: "11 set · 18:00", format: "No aplicativo · e-mail", by: "agenda", note: "Bolsa Tote Couro em alta: sessões +30%" },
@@ -176,12 +176,12 @@ const REPORT_RUNS: Record<CompanyId, ReportRun[]> = {
   { id: "run6", reportId: "r1", when: "28 ago · 14:12", format: "No aplicativo", by: "Arthur", note: "Gerado a partir do detalhe da Prospecção | Coleção Primavera" },
   ],
   aurora: [
-    { id: "runa5", reportId: "ra4", when: "21 set · 07:00", format: "WhatsApp", by: "agenda", note: "19 set: R$ 932 investidos e 20 leads, CPL R$ 47" },
+    { id: "runa5", reportId: "ra4", when: "21 set · 07:00", format: "WhatsApp", by: "agenda", note: "19 set: R$\u00a0932 investidos e 20 leads, CPL R$\u00a047" },
     { id: "runa1", reportId: "ra1", when: "14 set · 08:00", format: "E-mail", by: "agenda", note: "Leads no ritmo da meta; CPL da Meta Ads no limite" },
     { id: "runa2", reportId: "ra1", when: "7 set · 08:00", format: "E-mail", by: "agenda", note: "Leads +12% na semana; Alinhadores com o menor CPL da Meta Ads" },
     // O CPL da Pesquisa | Marca só voltou à meta em 4 set (resolvido em intelligence.ts).
     { id: "runa4", reportId: "ra3", when: "1 set · 11:20", format: "No aplicativo · e-mail", by: "Arthur", note: "Agosto fechado com 702 leads; CPL da Pesquisa | Marca Clínica Aurora acima da meta" },
-    { id: "runa3", reportId: "ra2", when: "1 set · 09:00", format: "No aplicativo", by: "agenda", note: "Fechamento de agosto: 702 leads, CPL R$ 38" },
+    { id: "runa3", reportId: "ra2", when: "1 set · 09:00", format: "No aplicativo", by: "agenda", note: "Fechamento de agosto: 702 leads, CPL R$\u00a038" },
   ],
 }
 export const reportRuns: ReportRun[] = REPORT_RUNS[activeCompanyId]
@@ -249,8 +249,8 @@ export const connections: Connection[] = CONNECTIONS[activeCompanyId]
 // Clínica odontológica: o Código de Ética Odontológica restringe anunciar serviço gratuito, preço e forma de
 // pagamento. A oferta da Aurora é informação de serviço, porque os agentes a usam para escrever anúncios.
 const CONTEXT: Record<CompanyId, { name: string; segment: string; model: string; audience: string; objectives: string[]; channels: string[]; offers: string }> = {
-  norte: { name: "Norte", segment: "Vestuário · loja própria", model: "E-commerce próprio e marketplace", audience: "Mulheres 25–44, capitais", objectives: ["Crescer receita com ROAS ≥ 4,0x", "Reduzir o CPA para R$ 45", "Taxa de conversão do e-commerce ≥ 2,0%"], channels: ["Meta Ads", "Google Ads", "E-mail", "WhatsApp"], offers: "Frete grátis acima de R$ 200 · Coleção Primavera" },
-  aurora: { name: "Clínica Aurora", segment: "Odontologia · 3 unidades", model: "Captação de pacientes por formulário e WhatsApp", audience: "Adultos 30–65, zona oeste de São Paulo", objectives: ["720 leads por mês com CPL até R$ 42", "Taxa de conversão do site ≥ 3,5%", "Orçamento de R$ 30.000 por mês"], channels: ["Meta Ads", "Google Ads", "WhatsApp"], offers: "Avaliação inicial · horários à noite e aos sábados" },
+  norte: { name: "Norte", segment: "Vestuário · loja própria", model: "E-commerce próprio e marketplace", audience: "Mulheres 25–44, capitais", objectives: ["Crescer receita com ROAS ≥ 4,0x", "Reduzir o CPA para R$\u00a045", "Taxa de conversão do e-commerce ≥ 2,0%"], channels: ["Meta Ads", "Google Ads", "E-mail", "WhatsApp"], offers: "Frete grátis acima de R$\u00a0200 · Coleção Primavera" },
+  aurora: { name: "Clínica Aurora", segment: "Odontologia · 3 unidades", model: "Captação de pacientes por formulário e WhatsApp", audience: "Adultos 30–65, zona oeste de São Paulo", objectives: ["720 leads por mês com CPL até R$\u00a042", "Taxa de conversão do site ≥ 3,5%", "Orçamento de R$\u00a030.000 por mês"], channels: ["Meta Ads", "Google Ads", "WhatsApp"], offers: "Avaliação inicial · horários à noite e aos sábados" },
 }
 export const companyContext = CONTEXT[activeCompanyId]
 
