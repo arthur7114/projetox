@@ -23,7 +23,7 @@ type ToolDef = {
   execute: (ctx: ToolCtx) => Record<string, unknown>
 }
 
-const brl = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`
+const brl = (n: number) => `R$\u00a0${Math.round(n).toLocaleString("pt-BR")}`
 const x = (n: number) => `${n.toFixed(1).replace(".", ",")}x`
 const pct = (n: number) => `${n.toFixed(1).replace(".", ",")}%`
 const fmtGoal = (v: number | null, unit: string) => (v === null ? "sem dado" : unit === "brl" ? brl(v) : unit === "x" ? x(v) : unit === "pct" ? pct(v) : v.toLocaleString("pt-BR"))

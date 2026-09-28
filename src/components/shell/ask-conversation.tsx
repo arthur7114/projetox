@@ -160,7 +160,8 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
                   </MessageContent>
                 </Message>
               )
-            const tools = m.parts.filter(isTool)
+            // Parada no meio ("Parar"), a consulta que não voltou não entra no "Consultou".
+            const tools = m.parts.filter(isTool).filter((p) => p.state === "output-available")
             const answer = m.parts.find((p) => p.type === "data-answer")?.data
             const sources = m.parts.filter((p) => p.type === "source-url")
             const done = !(busy && m.id === tail?.id)

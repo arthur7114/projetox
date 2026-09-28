@@ -37,7 +37,7 @@ function decisaoDoAjuste(adjust: NonNullable<IntelligenceItem["actions"]["adjust
     const para = parseDaily(proposta)
     if (para !== null) {
       // O campo aceita "420" ou "R$ 420/dia": o registro sai sempre com a unidade.
-      const valor = `R$ ${para.toLocaleString("pt-BR")}/dia`
+      const valor = `R$\u00a0${para.toLocaleString("pt-BR")}/dia`
       if (de === null) return `Definir o orçamento de ${valor} em ${plataforma}`
       if (de === para) return `Manter o orçamento de ${adjust.current} em ${plataforma}`
       return `${para < de ? "Reduzir" : "Aumentar"} o orçamento de ${adjust.current} para ${valor} em ${plataforma}`
@@ -160,7 +160,7 @@ export function InsightDetailScreen() {
       {proposta && preview !== "agente" && !registrada && status !== "decided" && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-4 py-2.5 text-sm shadow-sm ring-1 ring-foreground/5" data-slot="agent-proposal-note">
           <span>
-            <span className="font-medium">Proposta do {proposta.agente} sem decisão:</span> mover R$ {Math.round(proposta.valor).toLocaleString("pt-BR")} de {proposta.de.plataforma} para {proposta.para.plataforma}.
+            <span className="font-medium">Proposta do {proposta.agente} sem decisão:</span> mover R$&nbsp;{Math.round(proposta.valor).toLocaleString("pt-BR")} de {proposta.de.plataforma} para {proposta.para.plataforma}.
           </span>
           <span className="flex flex-wrap items-center gap-2">
             <Button ref={revisarRef} size="xs" onClick={() => setPreview("agente")}>
@@ -333,7 +333,7 @@ export function InsightDetailScreen() {
           // Registrar não encerra o achado (PD-062): mover verba não muda o total do mês, então a decisão entra no
           // histórico e o achado segue aberto. Uma vez por proposta, pelo id dela.
           onConfirm={(valor) => {
-            const texto = `Decisão registrada: mover R$ ${Math.round(valor).toLocaleString("pt-BR")} no mês de ${proposta.de.plataforma} para ${proposta.para.plataforma}, proposta do ${proposta.agente}. O total do mês não muda, e o achado segue aberto.`
+            const texto = `Decisão registrada: mover R$\u00a0${Math.round(valor).toLocaleString("pt-BR")} no mês de ${proposta.de.plataforma} para ${proposta.para.plataforma}, proposta do ${proposta.agente}. O total do mês não muda, e o achado segue aberto.`
             if (proposta.id) {
               recordProposal(item, proposta.id, texto)
               setNotaProposta(true)

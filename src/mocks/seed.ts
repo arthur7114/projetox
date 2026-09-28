@@ -116,22 +116,22 @@ function kpiGoal(id: string): Kpi["goal"] {
 // Função por empresa: `kpiGoal` lê as metas da empresa ativa, então só a lista dela é montada.
 const KPIS: Record<CompanyId, () => Kpi[]> = {
   norte: () => [
-  { id: "revenue", domain: "commerce", label: "Receita", value: "R$ 180.000", delta: "+12%", deltaTone: "good", goal: kpiGoal("revenue"), to: "/commerce" },
+  { id: "revenue", domain: "commerce", label: "Receita", value: "R$\u00a0180.000", delta: "+12%", deltaTone: "good", goal: kpiGoal("revenue"), to: "/commerce" },
   { id: "orders", domain: "commerce", label: "Pedidos", value: "1.240", delta: "+9%", deltaTone: "good", to: "/commerce" },
   { id: "cvr", domain: "commerce", label: "Taxa de conversão", value: "2,1%", delta: "+0,1pp", deltaTone: "good", goal: kpiGoal("cvr"), to: "/commerce" },
-  { id: "spend", domain: "growth", label: "Investimento", value: "R$ 42.000", delta: "+8%", deltaTone: "neutral", goal: kpiGoal("spend"), to: "/performance" },
+  { id: "spend", domain: "growth", label: "Investimento", value: "R$\u00a042.000", delta: "+8%", deltaTone: "neutral", goal: kpiGoal("spend"), to: "/performance" },
   { id: "roas", domain: "growth", label: "ROAS", value: "4,3x", delta: "+6%", deltaTone: "good", goal: kpiGoal("roas"), to: "/performance" },
   // A Norte vende (Q35 A): o custo por resultado é o CPA e o resultado da mídia são conversões. Ids ficam `cpl` e `leads`.
-  { id: "cpl", domain: "growth", label: "CPA", value: "R$ 50", delta: "−3%", deltaTone: "good", goal: kpiGoal("cpl"), to: "/performance" },
+  { id: "cpl", domain: "growth", label: "CPA", value: "R$\u00a050", delta: "−3%", deltaTone: "good", goal: kpiGoal("cpl"), to: "/performance" },
   // KPIs das outras visões do Início (PD-029). Coerentes com os agregados: ticket = 180.000 / 1.240;
   // sessões = pedidos / 2,1%; conversões = investimento / CPA; novos clientes = store.newCustomers.
-  { id: "aov", domain: "commerce", label: "Ticket médio", value: "R$ 145", delta: "+3%", deltaTone: "good", to: "/commerce" },
+  { id: "aov", domain: "commerce", label: "Ticket médio", value: "R$\u00a0145", delta: "+3%", deltaTone: "good", to: "/commerce" },
   { id: "sessions", domain: "commerce", label: "Sessões", value: "59.000", delta: "+6%", deltaTone: "good", to: "/commerce" },
   { id: "newCustomers", domain: "commerce", label: "% de clientes novos", value: "68%", delta: "+2pp", deltaTone: "good", to: "/commerce" },
   { id: "leads", domain: "growth", label: "Conversões", value: "840", delta: "+11%", deltaTone: "good", to: "/performance" },
   // CTR e CPM abrem a visão Mídia do Desempenho (Q36 A).
   { id: "ctr", domain: "growth", label: "CTR", value: "1,4%", delta: "0,0pp", deltaTone: "neutral", to: "/performance?visao=midia" },
-  { id: "cpm", domain: "growth", label: "CPM", value: "R$ 32", delta: "+9%", deltaTone: "bad", to: "/performance?visao=midia" },
+  { id: "cpm", domain: "growth", label: "CPM", value: "R$\u00a032", delta: "+9%", deltaTone: "bad", to: "/performance?visao=midia" },
   // Visão Marketing (PD-067), a leitura de marca: GA4 (visualizações, tempo), Instagram pela conexão da Meta (Q66 A) e a
   // entrega da mídia. Impressões = investimento ÷ CPM × 1.000 (42.000 ÷ 32); Δ = investimento +8% com CPM +9%.
   { id: "pageviews", domain: "growth", label: "Visualizações de página", value: "212.000", delta: "+7%", deltaTone: "good", to: "/dashboards/pago-organico" },
@@ -144,11 +144,11 @@ const KPIS: Record<CompanyId, () => Kpi[]> = {
   // sessões do site no GA4 = 14.100 → taxa de conversão 465 / 14.100 = 3,3%. Os Δ fecham com Desempenho
   // (investimento +5% · leads −8% · CPL +14%).
   aurora: () => [
-    { id: "spend", domain: "growth", label: "Investimento", value: "R$ 18.600", delta: "+5%", deltaTone: "neutral", goal: kpiGoal("spend"), to: "/performance" },
+    { id: "spend", domain: "growth", label: "Investimento", value: "R$\u00a018.600", delta: "+5%", deltaTone: "neutral", goal: kpiGoal("spend"), to: "/performance" },
     { id: "leads", domain: "growth", label: "Leads", value: "465", delta: "−8%", deltaTone: "bad", goal: kpiGoal("leads"), to: "/performance" },
-    { id: "cpl", domain: "growth", label: "CPL", value: "R$ 40", delta: "+14%", deltaTone: "bad", goal: kpiGoal("cpl"), to: "/performance" },
+    { id: "cpl", domain: "growth", label: "CPL", value: "R$\u00a040", delta: "+14%", deltaTone: "bad", goal: kpiGoal("cpl"), to: "/performance" },
     { id: "ctr", domain: "growth", label: "CTR", value: "1,6%", delta: "−0,2pp", deltaTone: "bad", to: "/performance?visao=midia" },
-    { id: "cpm", domain: "growth", label: "CPM", value: "R$ 24", delta: "+3%", deltaTone: "bad", to: "/performance?visao=midia" },
+    { id: "cpm", domain: "growth", label: "CPM", value: "R$\u00a024", delta: "+3%", deltaTone: "bad", to: "/performance?visao=midia" },
     { id: "sessions", domain: "growth", label: "Sessões do site", value: "14.100", delta: "−3%", deltaTone: "bad", to: "/performance" },
     { id: "cvr", domain: "growth", label: "Taxa de conversão", value: "3,3%", delta: "−0,2pp", deltaTone: "bad", goal: kpiGoal("cvr"), to: "/performance" },
     // Impressões = 18.600 ÷ 24 × 1.000; Δ = investimento +5% com CPM +3%.
@@ -163,8 +163,8 @@ const KPIS: Record<CompanyId, () => Kpi[]> = {
     { id: "mql", domain: "growth", label: "MQL", value: "290", delta: "−9%", deltaTone: "bad", to: "/dashboards/vendas" },
     { id: "reunioes", domain: "growth", label: "Avaliações agendadas", value: "140", delta: "−11%", deltaTone: "bad", goal: kpiGoal("reunioes"), to: "/dashboards/vendas" },
     { id: "vendas", domain: "growth", label: "Tratamentos fechados", value: "38", delta: "−7%", deltaTone: "bad", goal: kpiGoal("vendas"), to: "/dashboards/vendas" },
-    { id: "custoReuniao", domain: "growth", label: "Custo por avaliação", value: "R$ 133", delta: "+19%", deltaTone: "bad", goal: kpiGoal("custoReuniao"), to: "/dashboards/vendas" },
-    { id: "custoVenda", domain: "growth", label: "Custo por tratamento", value: "R$ 489", delta: "+13%", deltaTone: "bad", goal: kpiGoal("custoVenda"), to: "/dashboards/vendas" },
+    { id: "custoReuniao", domain: "growth", label: "Custo por avaliação", value: "R$\u00a0133", delta: "+19%", deltaTone: "bad", goal: kpiGoal("custoReuniao"), to: "/dashboards/vendas" },
+    { id: "custoVenda", domain: "growth", label: "Custo por tratamento", value: "R$\u00a0489", delta: "+13%", deltaTone: "bad", goal: kpiGoal("custoVenda"), to: "/dashboards/vendas" },
     { id: "taxaLeadVenda", domain: "growth", label: "Lead para tratamento", value: "8,2%", delta: "+0,1pp", deltaTone: "good", goal: kpiGoal("taxaLeadVenda"), to: "/dashboards/vendas" },
   ],
 }
@@ -218,16 +218,16 @@ const CHANGES: Record<CompanyId, ChangeItem[]> = {
   { id: "c1", tom: "bem", sources: ["shopify", "google"], dado: "Receita +12%", interpretacao: "Busca | Marca e Genérico concentrou a maior parte do crescimento.", recomendacao: "Avaliar mover para a Busca | Marca e Genérico parte da verba da Meta Ads, sem aumentar o total." },
   { id: "c2", tom: "melhorar", item: "mock-cpl-campaign-x", sources: ["meta"], dado: "CPA +21% na Prospecção | Coleção Primavera", interpretacao: "O CPM subiu 18% com o CTR estável, e o clique ficou mais caro.", hipotese: "O público Lookalike 1% pode ter saturado (frequência 3,8) e encarecido o CPM." },
   { id: "c3", tom: "bem", sources: ["ga4", "shopify"], dado: "Sessões do e-commerce +6%, taxa de conversão +0,1pp", interpretacao: "Com mais sessões e conversão um pouco maior, os pedidos subiram 9%, e o ticket médio subiu 3%." },
-  { id: "c4", tom: "melhorar", item: "mock-budget-pacing", sources: ["meta", "google"], dado: "Investimento projetado em R$ 66.300 para um orçamento de R$ 45.000", interpretacao: "A Meta Ads já gastou R$ 24.000 de R$ 9.000 previstos. O Google Ads está em 79% do próprio ritmo, com ROAS 5,1x.", recomendacao: "Rever o orçamento do mês ou o orçamento diário da Meta Ads antes de mexer no Google Ads." },
+  { id: "c4", tom: "melhorar", item: "mock-budget-pacing", sources: ["meta", "google"], dado: "Investimento projetado em R$\u00a066.300 para um orçamento de R$\u00a045.000", interpretacao: "A Meta Ads já gastou R$\u00a024.000 de R$\u00a09.000 previstos. O Google Ads está em 79% do próprio ritmo, com ROAS 5,1x.", recomendacao: "Rever o orçamento do mês ou o orçamento diário da Meta Ads antes de mexer no Google Ads." },
   ],
   aurora: [
     { id: "ca1", tom: "melhorar", item: "aurora-cpl-alinhadores", sources: ["meta"], dado: "CPL +38% em Leads | Alinhadores Invisíveis", interpretacao: "O CTR caiu 28% com o CPM estável. Menos gente clica, e cada lead custa mais.", hipotese: "O vídeo no ar há 5 semanas no conjunto Interesse ortodontia 25–45 (frequência 4,6) pode ter cansado o público." },
     { id: "ca2", tom: "melhorar", item: "aurora-cpl-implante", sources: ["meta", "ga4"], dado: "Envios do formulário −27% na página /implante-dentario", interpretacao: "Cliques e formulários iniciados seguem estáveis. O que caiu foi o envio, quase todo no celular.", recomendacao: "Testar o formulário no celular antes de mexer em anúncio ou orçamento." },
-    { id: "ca3", tom: "bem", sources: ["google"], dado: "Leads +27% na Pesquisa | Implante Dentário", interpretacao: "Com CPL de R$ 33, é a campanha mais barata por lead, e o orçamento diário foi atingido em 6 dos últimos 7 dias.", recomendacao: "Levar para a Pesquisa | Implante Dentário parte da verba das campanhas da Meta Ads com CPL alto." },
+    { id: "ca3", tom: "bem", sources: ["google"], dado: "Leads +27% na Pesquisa | Implante Dentário", interpretacao: "Com CPL de R$\u00a033, é a campanha mais barata por lead, e o orçamento diário foi atingido em 6 dos últimos 7 dias.", recomendacao: "Levar para a Pesquisa | Implante Dentário parte da verba das campanhas da Meta Ads com CPL alto." },
     { id: "ca4", tom: "melhorar", sources: ["ga4"], dado: "Sessões do site −3%, taxa de conversão −0,2pp", interpretacao: "Menos visitas vindas de Alinhadores e menos envios em Implante explicam quase toda a queda de leads." },
     // Do CRM (PD-069): o lead mais barato da Meta não é o que agenda. Custo por avaliação = investimento ÷ avaliações
     // da campanha (5.300 ÷ 12 · 4.100 ÷ 55), com os números de mocks/crm.ts.
-    { id: "ca5", tom: "melhorar", sources: ["rdcrm"], dado: "13% dos leads de Leads | Alinhadores Invisíveis viraram avaliação", interpretacao: "Na Pesquisa | Implante Dentário são 44%. Cada avaliação custa R$ 442 em Alinhadores e R$ 75 na Pesquisa.", recomendacao: "Comparar as campanhas pelo custo por avaliação antes de mover verba, não só pelo CPL." },
+    { id: "ca5", tom: "melhorar", sources: ["rdcrm"], dado: "13% dos leads de Leads | Alinhadores Invisíveis viraram avaliação", interpretacao: "Na Pesquisa | Implante Dentário são 44%. Cada avaliação custa R$\u00a0442 em Alinhadores e R$\u00a075 na Pesquisa.", recomendacao: "Comparar as campanhas pelo custo por avaliação antes de mover verba, não só pelo CPL." },
   ],
 }
 export const changes: ChangeItem[] = CHANGES[activeCompanyId]

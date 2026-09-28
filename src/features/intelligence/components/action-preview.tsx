@@ -33,7 +33,7 @@ function PreviewBody({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Prévia: {adjust.label}</DialogTitle>
+        <DialogTitle className="pr-8">Prévia: {adjust.label}</DialogTitle>
         <DialogDescription>
           Registrar guarda a decisão no histórico do achado. Nada muda em <strong className="font-medium text-foreground">{source}</strong>.
         </DialogDescription>
@@ -145,7 +145,7 @@ export function ActionPreview({
   )
 }
 
-const brl = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`
+const brl = (n: number) => `R$\u00a0${Math.round(n).toLocaleString("pt-BR")}`
 
 /** A proposta do agente com quem a fez ("Proposta do Analista de mídia paga"), a conversa de onde veio e o id dela (PD-062). */
 export type AgentProposal = RedistributionModel & { agente: string; conversa?: string; agentId?: string; id?: string }
@@ -165,7 +165,7 @@ function RedistributionBody({ proposta, fechamento, onCancel, onConfirm }: { pro
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Prévia: Mover orçamento entre plataformas</DialogTitle>
+        <DialogTitle className="pr-8">Prévia: Mover orçamento entre plataformas</DialogTitle>
         <DialogDescription>
           Proposta do {proposta.agente}. Registrar guarda a decisão no histórico do achado. Nada muda em{" "}
           <strong className="font-medium text-foreground">

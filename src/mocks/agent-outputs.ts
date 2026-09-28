@@ -14,7 +14,7 @@ import { companyContext, goals, PERIOD_ELAPSED, type Goal, type GoalUnit } from 
 import { aggregate, campaigns, metricMeta, pageFunnelDiagnosis, PLATFORMS, TEMA_GERAL, type Campaign, type Totals } from "@/mocks/performance"
 
 // ---------------------------------------------------------------- formato pt-BR
-const brl = (n: number) => `R$ ${Math.round(n).toLocaleString("pt-BR")}`
+const brl = (n: number) => `R$\u00a0${Math.round(n).toLocaleString("pt-BR")}`
 const pct = (n: number, d = 1) => `${n.toFixed(d).replace(".", ",")}%`
 const xr = (n: number) => `${n.toFixed(1).replace(".", ",")}x`
 const int = (n: number) => Math.round(n).toLocaleString("pt-BR")
@@ -193,8 +193,8 @@ function offerReview(c: Campaign, period: string): RunOutput {
     },
     sections: [
       { title: "Pontos fortes", items: [`${upper(ofertas[0])}: benefício concreto e fácil de entender.`, `${int(c.conversions)} ${CONV} no período.`] },
-      { title: "Pontos de melhoria", items: semReceita ? ["Não diz quanto tempo leva nem o que a avaliação inclui.", "Sem prova social (avaliações, número de pacientes)."] : [`Frete grátis só acima de R$ 200: ${prod ? `o ${prod.name} (${brl(prod.price)}) não chega sozinho.` : "o ticket da peça pode não chegar."}`, "Troca e prazo de entrega fora do anúncio."] },
-      { title: "Sugestões de ajuste", items: semReceita ? [`"Avaliação inicial de ${temaDe(c)}: [duração], com [o que a avaliação inclui]."`, apoio ? `Repetir "${apoio}" no anúncio e na página.` : "Dizer no anúncio e na página quem atende e onde: [equipe e unidades]."] : ["Sugerir o combo que passa de R$ 200 na página do produto.", "Troca grátis na primeira compra, no título do anúncio."] },
+      { title: "Pontos de melhoria", items: semReceita ? ["Não diz quanto tempo leva nem o que a avaliação inclui.", "Sem prova social (avaliações, número de pacientes)."] : [`Frete grátis só acima de R$\u00a0200: ${prod ? `o ${prod.name} (${brl(prod.price)}) não chega sozinho.` : "o ticket da peça pode não chegar."}`, "Troca e prazo de entrega fora do anúncio."] },
+      { title: "Sugestões de ajuste", items: semReceita ? [`"Avaliação inicial de ${temaDe(c)}: [duração], com [o que a avaliação inclui]."`, apoio ? `Repetir "${apoio}" no anúncio e na página.` : "Dizer no anúncio e na página quem atende e onde: [equipe e unidades]."] : ["Sugerir o combo que passa de R$\u00a0200 na página do produto.", "Troca grátis na primeira compra, no título do anúncio."] },
     ],
     sources: `${prod ? `Contexto da empresa, ${c.platform} e Shopify` : `Contexto da empresa e ${c.platform}`} · ${period}`,
   }
@@ -247,7 +247,7 @@ function crm(period: string): RunOutput {
     sections: [
       { title: "Etapas do funil", items: etapas.map((e, i) => `${i + 1}. ${e}`) },
       { title: "Cadência", items: semReceita ? ["D0: WhatsApp em até 5 minutos e ligação se não houver resposta em 1h.", "D1: lembrete com horários disponíveis.", "D3: prova social (avaliação de paciente).", "D7: última tentativa, porta aberta.", "Véspera da avaliação: confirmação."] : ["D0: e-mail do carrinho em 1h.", "D1: WhatsApp com o frete da região.", "D3: prova social do produto.", "D7: sugestão de look; D30: recompra."] },
-      { title: "Mensagens", items: semReceita ? [`D0: "Oi, [nome]! Aqui é da ${activeCompany.name}. Vi seu interesse em ${tema}. Quer agendar sua avaliação?"`, `D1: "Temos horários amanhã à noite e no sábado. Algum fica bom?"`, `D7: "Se ainda tiver dúvida sobre ${tema}, é só responder aqui."`] : [`D0: "Oi, [nome]! Seu ${tema} ficou no carrinho. ${ofertas[0]}."`, `D3: "Quem levou o ${tema} avaliou assim: [avaliação]."`, `D30: "Chegou coisa nova que combina com seu último pedido."`] },
+      { title: "Mensagens", items: semReceita ? [`D0: “Oi, [nome]! Aqui é da ${activeCompany.name}. Vi seu interesse em ${tema}. Quer agendar sua avaliação?”`, `D1: “Temos horários amanhã à noite e no sábado. Algum fica bom?”`, `D7: “Se ainda tiver dúvida sobre ${tema}, é só responder aqui.”`] : [`D0: “Oi, [nome]! Seu ${tema} ficou no carrinho. ${ofertas[0]}.”`, `D3: “Quem levou o ${tema} avaliou assim: [avaliação].”`, `D30: “Chegou coisa nova que combina com seu último pedido.”`] },
       { title: "O que medir", items: semReceita ? ["Tempo até o primeiro contato.", "Taxa de agendamento e de comparecimento.", "Leads sem retorno em 7 dias."] : ["Recuperação de carrinho.", "Taxa de segunda compra em 60 dias.", "Descadastro por mensagem."] },
       ...(curso ? [{ title: "Para aprofundar", items: [`Formação: ${curso.title}.`] }] : []),
     ],

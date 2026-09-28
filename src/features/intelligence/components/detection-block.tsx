@@ -16,7 +16,7 @@ const META = { stroke: "var(--chart-1)", dash: "4 4" }
 /** Valor na unidade da métrica, lida do valor atual ("R$ 58" → R$ · "3,4x" → x · "1,7%" → %). */
 function comoAtual(v: number, atual: string): string {
   const s = atual.trim()
-  if (s.startsWith("R$")) return `R$ ${Math.round(v).toLocaleString("pt-BR")}`
+  if (s.startsWith("R$")) return `R$\u00a0${Math.round(v).toLocaleString("pt-BR")}`
   if (/x$/.test(s)) return `${v.toFixed(1).replace(".", ",")}x`
   if (/%$/.test(s)) return `${Number.isInteger(v) ? v : v.toFixed(1).replace(".", ",")}%`
   return v.toLocaleString("pt-BR")

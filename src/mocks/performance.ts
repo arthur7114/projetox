@@ -199,7 +199,7 @@ const NORTE_SEED: CampaignSeed[] = [
     attention: { id: "mock-cpl-campaign-x", label: "CPA +21% em 7 dias" }, childLabel: "Conjuntos de anúncios",
     children: (() => {
       const sets = explicit("campaign-x", [["Lookalike 1%", 5_000, 60, 10_500], ["Interesses moda", 4_000, 70, 13_200], ["Remarketing 30d", 3_000, 50, 11_100]])
-      sets[0].attention = { id: "mock-cpl-campaign-x", label: "CPA R$ 83 · frequência 3,8" }
+      sets[0].attention = { id: "mock-cpl-campaign-x", label: "CPA R$\u00a083 · frequência 3,8" }
       return sets
     })(),
     deltas: { spend: { delta: "+15%", tone: "neutral" }, conversions: { delta: "−5%", tone: "bad" }, cpl: { delta: "+21%", tone: "bad" }, roas: { delta: "−17%", tone: "bad" } },
@@ -245,7 +245,7 @@ const AURORA_SEED: CampaignSeed[] = [
     attention: { id: "aurora-cpl-alinhadores", label: "CPL +38% em 7 dias" }, childLabel: "Conjuntos de anúncios",
     children: (() => {
       const sets = explicit("aurora-alinhadores", [["Interesse ortodontia 25–45", 2_900, 41, 0], ["Semelhante a pacientes 1%", 1_500, 33, 0], ["Remarketing site 30d", 900, 22, 0]])
-      sets[0].attention = { id: "aurora-cpl-alinhadores", label: "CPL R$ 71 · frequência 4,6" }
+      sets[0].attention = { id: "aurora-cpl-alinhadores", label: "CPL R$\u00a071 · frequência 4,6" }
       return sets
     })(),
     deltas: { spend: { delta: "+6%", tone: "neutral" }, conversions: { delta: "−23%", tone: "bad" }, cpl: { delta: "+38%", tone: "bad" } },
