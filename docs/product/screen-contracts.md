@@ -2,7 +2,7 @@
 
 Um contrato por tela do escopo IN, com proposta visual em ASCII (hierarquia · densidade · posição · prioridade · relação). Não valida microcopy, ícone, cor ou spacing.
 Criou / removeu tela ou mudou responsabilidade → atualizar aqui **e** `information-architecture.md`.
-Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19. Revisão de 24/09 (Q50–Q66 · PD-065..074) validada em 2026-09-26: 01 Início, 07 Metas, 08 Relatórios, 10 Processos, 16 Dashboards e as novas 16.1, 16.2, 16.3 e 19 Serviços; 10.1 e 13 absorvidas. Conteúdo do E-commerce (Q67–Q71 · PD-075) validado em 2026-09-28: 03 com as abas Produtos, Clientes e Auditoria.
+Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19. Revisão de 24/09 (Q50–Q66 · PD-065..074) validada em 2026-09-26: 01 Início, 07 Metas, 08 Relatórios, 10 Processos, 16 Dashboards e as novas 16.1, 16.2, 16.3 e 19 Serviços; 10.1 e 13 absorvidas. Conteúdo do E-commerce (Q67–Q71 · PD-075) validado em 2026-09-28: 03 com as abas Produtos, Clientes e Auditoria. Contas (20 · 20.1 · 20.2 · 20.3, ADR-002 › fase 1): propostas em 2026-09-29, aguardando validação.
 Governança: decisão local de tela → `Decision log` no fim do contrato. `PD-NNN` só para decisão estrutural (ver `decisions.md`).
 
 ## Formato
@@ -1601,6 +1601,142 @@ Decision log
 
 ---
 
+## SCREEN 20 Entrar · PRD § 8 · ADR-002 · ✎ proposto 2026-09-29
+
+> **Contas (20 · 20.1 · 20.2 · 20.3): proposta, aguardando validação.** Nada disso é implementado antes do "ok" do
+> usuário (ADR-002 › Ordem de trabalho). O banco e a API que elas usam já existem: `supabase/migrations` e `server/`.
+
+Convenções das telas de conta:
+- Fora da shell, como 09.3 e 16.3: sem menu, sem seletor de empresa, sem Perguntar à IA. Logotipo The Growth (`brand-mark.tsx`) no topo; um cartão centrado com o formulário; rodapé com os links **Termos de uso** e **Política de privacidade**, as páginas publicadas no domínio do produto.
+- Rotas em português, como `/compartilhado` e `/certificados`: `/entrar` · `/criar-conta` · `/recuperar-senha` · `/nova-senha` · `/convite/:token`.
+- Login do Supabase Auth (ADR-002 · Q47 A). Senha com pelo menos 8 caracteres, com letra e número (`supabase/config.toml`). E-mail confirmado antes do primeiro acesso (PRD § 8).
+- Sem sessão, qualquer rota do app leva a `/entrar?voltar=<caminho>`; depois de entrar, volta para lá. Sessão vencida faz o mesmo.
+- A resposta nunca revela se um e-mail tem conta (entrar, criar conta e recuperar senha falam igual para os dois casos).
+- Depois de entrar: sem empresa → 11 Configuração inicial, cujo passo Empresa cria o espaço de trabalho e a primeira empresa (`POST /api/espacos`), com a pessoa como Administrador; com empresa → Início da última empresa ativa.
+- **Sair**: o cartão da pessoa no rodapé da barra lateral vira um menu com **Sair** (hoje não abre nada). Sair → `/entrar`.
+
+Purpose: entrar com e-mail e senha.
+Entry: link direto · rota do app sem sessão (`?voltar=`) · Sair · 20.3 (convite, `?convite=`) · link de confirmação do e-mail.
+Context: nenhum (fora da empresa).
+User sees: título "Entrar" · E-mail · Senha (com mostrar) e o link **Esqueci a senha** ao lado do rótulo · **Entrar** · "Não tem conta? Criar conta". Vindo de convite, uma linha acima do título: "Entre para aceitar o convite da Norte."
+Primary actions: entrar.
+Secondary actions: esqueci a senha → 20.2 · criar conta → 20.1.
+Output: sessão.
+Next: `voltar` · 20.3 (convite) · 11 Configuração inicial (sem empresa) · 01 Início.
+States: enviando (botão "Entrando…") · e-mail ou senha errados → "E-mail ou senha incorretos." (um texto só para os dois) · e-mail não confirmado → "Confirme o e-mail antes de entrar." + **Reenviar e-mail** · muitas tentativas → "Muitas tentativas. Tente de novo em alguns minutos." · sem conexão → "Não foi possível entrar agora. Tente de novo."
+
+```
+                    ▮▮▮ The Growth
+┌──────────────────────────────────────────────┐
+│ Entrar                                        │
+│                                               │
+│ E-mail                                        │
+│ [arthur@norte.com                          ]  │
+│ Senha                          Esqueci a senha│
+│ [••••••••                              👁 ]  │
+│                                               │
+│ [                 Entrar                   ]  │
+│                                               │
+│ Não tem conta? Criar conta                    │
+└──────────────────────────────────────────────┘
+          Termos de uso    Política de privacidade
+```
+
+Decision log
+- 2026-09-29 — Proposta (ADR-002 › fase 1). Aguardando validação.
+
+---
+
+## SCREEN 20.1 Criar conta · PRD § 8 · ✎ proposto 2026-09-29
+
+Purpose: criar a conta com nome, e-mail e senha, aceitando os termos.
+Entry: 20 Entrar · 20.3 (convite: e-mail já preenchido e travado) · link direto.
+Context: nenhum.
+User sees: título "Criar conta" · Nome · E-mail · Senha com a regra embaixo ("Pelo menos 8 caracteres, com letra e número.") · caixa "Li e aceito os Termos de uso e a Política de privacidade." com os dois links · **Criar conta** · "Já tem conta? Entrar". Depois de enviar, o mesmo cartão vira **Confirme seu e-mail**.
+Primary actions: criar conta · confirmar o e-mail (link no e-mail).
+Secondary actions: reenviar o e-mail (espera de 60 s entre envios) · "E-mail errado? Voltar" (volta ao formulário com os campos).
+Output: conta criada, com nome e aceite dos termos gravados na hora do cadastro (`pessoas.termos_aceitos_em` · `termos_versao`).
+Next: o link do e-mail abre a sessão → 20.3 (se veio de convite) · 11 Configuração inicial.
+States: campo vazio ou e-mail inválido (erro no campo, ao sair dele ou ao enviar) · senha fora da regra (a regra fica vermelha) · termos sem aceite (**Criar conta** diz "Aceite os termos para continuar." embaixo) · enviando · e-mail que já tem conta → o mesmo "Confirme seu e-mail", com "Já tem conta? Entrar" (não revela a conta) · link de confirmação vencido → 20 com "Este link não vale mais. Entre para receber outro."
+
+```
+┌──────────────────────────────────────────────┐        ┌──────────────────────────────────────────────┐
+│ Criar conta                                   │        │ Confirme seu e-mail                          │
+│                                               │        │                                               │
+│ Nome                                          │  ───►  │ Enviamos um link para arthur@norte.com.      │
+│ [Arthur Brito                              ]  │        │ Abra o link para ativar a conta.             │
+│ E-mail                                        │        │                                               │
+│ [arthur@norte.com                          ]  │        │ [Reenviar e-mail]                             │
+│ Senha                                         │        │ E-mail errado? Voltar                         │
+│ [••••••••                              👁 ]  │        └──────────────────────────────────────────────┘
+│ Pelo menos 8 caracteres, com letra e número.  │
+│ ☐ Li e aceito os Termos de uso e a Política   │
+│   de privacidade.                             │
+│ [               Criar conta                ]  │
+│ Já tem conta? Entrar                          │
+└──────────────────────────────────────────────┘
+```
+
+Decision log
+- 2026-09-29 — Proposta (ADR-002 › fase 1). Aguardando validação.
+
+---
+
+## SCREEN 20.2 Recuperar senha · PRD § 8 · ✎ proposto 2026-09-29
+
+Purpose: criar uma senha nova sem falar com o suporte.
+Entry: 20 Entrar › Esqueci a senha (o e-mail digitado vem junto).
+Context: nenhum.
+User sees: **Recuperar senha** (`/recuperar-senha`): E-mail · **Enviar link** · "Voltar para Entrar". Enviado: "Se houver conta com arthur@norte.com, o link chega em alguns minutos." + Reenviar (60 s). **Nova senha** (`/nova-senha`, aberta pelo link do e-mail): Nova senha com a regra · **Salvar senha**.
+Primary actions: pedir o link · salvar a senha nova.
+Output: senha trocada; a sessão fica aberta.
+Next: 01 Início, com a nota "Senha alterada." (ou 11, se a pessoa ainda não tem empresa).
+States: e-mail inválido · enviando · link vencido ou já usado → "Este link não vale mais." + **Enviar outro** · senha fora da regra.
+
+```
+┌──────────────────────────────────────────────┐        ┌──────────────────────────────────────────────┐
+│ Recuperar senha                               │        │ Nova senha                                    │
+│                                               │        │                                               │
+│ E-mail                                        │  e-mail│ Nova senha                                    │
+│ [arthur@norte.com                          ]  │  ───►  │ [••••••••                              👁 ]  │
+│                                               │        │ Pelo menos 8 caracteres, com letra e número.  │
+│ [              Enviar link                 ]  │        │ [              Salvar senha                ]  │
+│ Voltar para Entrar                            │        └──────────────────────────────────────────────┘
+└──────────────────────────────────────────────┘
+```
+
+Decision log
+- 2026-09-29 — Proposta (ADR-002 › fase 1). Aguardando validação. Trocar a senha com a sessão aberta, sair de todos os aparelhos e excluir a conta (PRD § 8) ficam para Configurações (12), num contrato à parte.
+
+---
+
+## SCREEN 20.3 Aceitar convite · PRD § 10 · PD-053 · ✎ proposto 2026-09-29
+
+Purpose: entrar na empresa para a qual a pessoa foi convidada, com o perfil do convite.
+Entry: link do e-mail de convite (`/convite/:token`), enviado por Configurações › Usuários e perfis (12).
+Context: o convite (empresa, quem convidou, perfil, e-mail), lido pelo token antes do login (`POST /api/convites/ver`).
+User sees: "Arthur Brito convidou você para a Norte como Membro." · "Convite para helena@norte.com" · as ações do caso: sem sessão, **Criar conta** (20.1 com o e-mail do convite) e **Entrar** (20 com `?convite=`); com sessão do mesmo e-mail, **Aceitar convite**.
+Primary actions: aceitar (`POST /api/convites/aceitar`).
+Output: a pessoa entra na empresa com o perfil do convite; a empresa passa a ser a ativa.
+Next: 01 Início da empresa do convite.
+States: sessão de outro e-mail → "Você entrou como arthur@norte.com. Este convite é para helena@norte.com." + **Sair e entrar com outro e-mail** · vencido (7 dias) → "Este convite venceu. Peça a Arthur Brito um convite novo." · cancelado, empresa arquivada ou link inválido → "Este convite não está mais disponível." · já aceito por esta pessoa → "Você já está na Norte." + **Abrir a Norte**.
+
+```
+┌──────────────────────────────────────────────┐
+│ Arthur Brito convidou você para a Norte       │
+│ como Membro.                                  │
+│ Convite para helena@norte.com                 │
+│                                               │
+│ sem sessão   [Criar conta]  [Entrar]          │
+│ com sessão   [Aceitar convite]                │
+└──────────────────────────────────────────────┘
+```
+
+Decision log
+- 2026-09-29 — Proposta (ADR-002 › fase 1). Aguardando validação. As regras já estão no banco: o convite vale 7 dias, só a conta do e-mail convidado, já confirmado, aceita; reenviar troca o link; aceitar de novo o mesmo convite segue para a empresa.
+
+---
+
 ## Inventário de telas
 
 Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + título, sem conteúdo) · sem marca = não iniciado
@@ -1640,5 +1776,10 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 16.3 Dashboard compartilhado — fora da shell, só leitura. ✓ implementada (/compartilhado/:token)
 17   Áreas em breve (menu: Análise competitiva · Monitor de GEO · PD-065) — o que vem e o que usar hoje. ✓ implementada (em breve · /competitors · /geo)
 19   Serviços (PD-073) — catálogo de agência e consultoria com Solicitar e pedidos. ✓ implementada (/services)
+20   Entrar — e-mail e senha; fora da shell (ADR-002). ✎ proposto 2026-09-29 (/entrar)
+20.1 Criar conta — nome, e-mail, senha e aceite dos termos → confirmar o e-mail. ✎ proposto 2026-09-29 (/criar-conta)
+20.2 Recuperar senha — link por e-mail → nova senha. ✎ proposto 2026-09-29 (/recuperar-senha · /nova-senha)
+20.3 Aceitar convite — empresa, quem convidou e perfil → criar conta, entrar ou aceitar. ✎ proposto 2026-09-29 (/convite/:token)
 ──   Fora do menu: Desempenho (02) · E-commerce (03) · Achados (04) · Dashboard (16.1) · Criar dashboard (16.2) · Compartilhado (16.3).
+──   Fora da shell: Validação do certificado (09.3) · Compartilhado (16.3) · Contas (20 · 20.1 · 20.2 · 20.3, propostas).
 ```

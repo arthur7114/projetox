@@ -237,6 +237,10 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider; conectar em 3 passos `components/connect-dialog.tsx` · `?conectar=` · `?categoria=` · PD-043)
 /onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora do menu; 4 passos; conectar = o mesmo diálogo)
 /settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; Administração › Configurações; tabs 12.2–12.4 + Plano Performance + Créditos de IA `?secao=creditos` `&comprar=1`; pessoas e convites; Dados de exemplo › Simular falha e Simular saldo · PD-053 · PD-055 · PD-057)
+/entrar · /criar-conta               20 · 20.1 Contas        propostas (ADR-002 › fase 1; fora da shell; sem sessão, toda rota do app vai a /entrar?voltar=)
+/recuperar-senha · /nova-senha      20.2 Recuperar senha    proposta
+/convite/:token                     20.3 Aceitar convite    proposta
+/api/*                              API                     server/ + api/index.ts (Vercel Function · ADR-002 › Notas de implementação)
 ```
 
 Sem rota: Perguntar à IA (shell) · Action Preview (camada sobre 04.1) · Campaigns 02.2 (sub-área; rota a definir com o contrato).
