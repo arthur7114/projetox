@@ -1332,6 +1332,7 @@ screen-contracts.md (01 Decision log) · DESIGN.md (Goal Ring) · PD-046 (nota) 
 
 
 > 2026-09-26 — PD-068: no celular, destaque → Insights → cartões → painel da visão → Em acompanhamento.
+> 2026-09-29 — PD-077: o anel sai dos cartões do Início; a leitura valor ÷ alvo, a projeção das cumulativas, a régua de Metas e a ordem no celular continuam.
 ---
 
 ## PD-048 — Vocabulário de resultado por empresa: conversões e CPA quem vende, leads e CPL quem capta
@@ -2176,6 +2177,27 @@ Decisão do usuário (2026-09-29): "tá com muito AI slop ainda, principalmente 
 
 Impacts:
 PD-021 (nota: estilo) · PD-024 (nota: forma) · PD-045 (nota: uso das cores) · PD-058 (nota: conversa e catálogo) · brand.md · screen-contracts.md (01 · 05 · 06 · 06.1) · information-architecture.md (no change) · journeys.md (no change) · DESIGN.md · `.impeccable/design.json` · PRODUCT.md · CLAUDE.md · `components.json` · `globals.css` · `src/components/ui/*` · `agent-chat-screen.tsx` · `agent-about.tsx` · `agents-screen.tsx` · `ask-conversation.tsx` · `app-header.tsx` · botões com ícone decorativo em `src/features/*`
+
+---
+
+## PD-077 — Início sem anel de meta nos cartões
+
+Status: Accepted
+Date: 2026-09-29
+Substitui a parte "ANEL (Início)" da PD-047. O resto da PD-047 segue (valor ÷ alvo, projeção nas cumulativas, régua de Metas, ordem no celular).
+
+Decision:
+```
+cartão de métrica   rótulo · valor · Δ · status (marca + rótulo na cor) · distância ao alvo, ou projeção nas cumulativas
+sai                 o anel à direita com a marca do status no centro
+fica                o ícone do cartão de destaque (sem ladrilho, PD-076)
+```
+
+Why:
+Decisão do usuário (2026-09-29), depois da troca para o Geist (PD-076): "B, tira o anel". Na rodada ele escolheu tirar só o anel (B), e não os dois (C). O status já estava dito duas vezes no cartão: na marca com o rótulo ("✕ acima do teto") e na distância ("+R$ 5 · meta R$ 45"). O anel era a terceira.
+
+Impacts:
+PD-047 (nota) · screen-contracts.md (01) · DESIGN.md (Metric Card · Goal Ruler) · `.impeccable/design.json` (no change) · `home-dashboard.tsx` · `goal-ring.tsx` (removido)
 
 ---
 

@@ -116,12 +116,14 @@ States: visão sem conector (CRM · loja): destaque vira "precisa de CRM (adicio
 
 ```
 ┌ Início ─────────────────────────────────────────────────────────────────────────────┐
-│ Investimento: R$ 42.000 de R$ 45.000 no dia 19. No ritmo atual, R$ 66.300 no fim do  │
-│ mês. 4 achados precisam de ação.                                                     │
-│ Geração de demanda · Marketing · Vendas · E-commerce          [Personalizar]         │
+│ Investimento: R$ 42.000 de R$ 45.000 no dia 19. No ritmo atual,       [Personalizar] │
+│ R$ 66.300 no fim do mês. 4 achados precisam de ação.                                 │
+│ 1–30 set · dados até 19 set                                                          │
+│ Geração de demanda   Marketing   Vendas   E-commerce                                 │
+│ ──────────────────────────────────────────────────────────────────────────────────── │
 ├──────────────────────────────┬──────────────────────────────────────────────────────┤
-│ ▓ Conversões          840    │ CPA R$ 50 ◯   Taxa de conv. 2,1% ◯                    │
-│ ▓ R$ 50 CPA · +11%           │ Investimento R$ 42.000 ◯   MQL · Defina o critério    │
+│ ▓ Conversões          840    │ CPA R$ 50 ✕ acima do teto   Taxa de conv. 2,1% ✓      │
+│ ▓ R$ 50 CPA · +11%           │ Investimento R$ 42.000 ✕   MQL · Defina o critério    │
 │ ▓ ~~~~~~~~~~~······ meta     │                                                      │
 │ ▓ no ritmo: 1.330 em 30 set  │                                                      │
 ├──────────────────────────────┴───────────────┬──────────────────────────────────────┤
@@ -146,6 +148,7 @@ Decision log
 
 - 2026-09-26 — Implementação da revisão. **Clínica Aurora, De onde vem**: todos os 465 leads chegam por campanha e o formulário não guarda a origem de quem chega sem UTM, então o orgânico aparece como lacuna dita ("Orgânico não medido: contatos por WhatsApp e ligação não viram evento no GA4" + Ver achado), não como zero. **Vendas sem CRM** não conta como fonte fora do ar na frase do topo (a frase segue o ritmo do investimento). A projeção do destaque usa a de Metas quando há meta cumulativa e o ritmo do mês quando não há. "Definir meta" só aparece em métrica que Metas aceita (as de marca não têm). Na Aurora os nomes das etapas vêm do CRM (avaliação, tratamento).
 - 2026-09-29 — **Geist (PD-076)**: anel de meta e ícone do destaque ficam (PD-047), mais quietos: anel de 44px com traço de 3px e a marca do status em 14px; o ícone do destaque sem o ladrilho. "Investigar" e as ações das linhas em texto secundário que acende no hover (o cobalto fica para link). "Personalizar" como botão outline, sem ícone. h1 em Sora 24px.
+- 2026-09-29 — **Sem anel (PD-077, decisão do usuário: "B, tira o anel")**: o anel sai dos cartões de métrica; o status fica na marca com o rótulo e na distância ou na projeção. O ícone do destaque continua, sem ladrilho.
 
 ---
 

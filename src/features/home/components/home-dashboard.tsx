@@ -18,12 +18,11 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { GoalRing } from "@/features/home/components/goal-ring"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import { useComparison } from "@/components/shell/use-comparison"
 import { GOALABLE, HOME_VIEWS, type HomeData, type HomeView, type HomeViewId } from "@/features/home/home-data"
 import type { HomePrefs } from "@/features/home/home-screen"
-import { effectiveTarget, formatGoalDistance, formatGoalValue, goalStatus, goalStatusLabel } from "@/lib/goal-status"
+import { effectiveTarget, formatGoalDistance, goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
 import { goalTargetLabel } from "@/lib/kpi-goal"
 import { useMql } from "@/lib/mql"
@@ -58,8 +57,7 @@ const STRETCH = "after:absolute after:inset-0 after:rounded-xl after:content-[''
 
 /**
  * Cartão de métrica com meta: rótulo, número grande, Δ, status + distância ao alvo (métrica de taxa) ou projeção
- * do mês (cumulativa), e o anel à direita com a marca do status no centro. O cartão inteiro é link para a visão
- * de origem.
+ * do mês (cumulativa). O cartão inteiro é link para a visão de origem.
  */
 function MetricCard({ k }: { k: Kpi }) {
   const { goals } = useGoals()
@@ -70,18 +68,11 @@ function MetricCard({ k }: { k: Kpi }) {
   // Mesma conta de Metas: o status vem do alvo no ponto do período (o ritmo, nas cumulativas).
   const status = g && g.current !== null ? goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter) : null
   const rotulo = status && g ? goalStatusLabel(status, g.higherIsBetter, g.cumulative) : null
-  // Cumulativa (Q34 B · Q42 B): anel e linha leem a projeção do mês. A distância ao alvo cheio dizia "−R$ 3.000"
+  // Cumulativa (Q34 B · Q42 B): a linha lê a projeção do mês. A distância ao alvo cheio dizia "−R$ 3.000"
   // ao lado de "acima do ritmo"; a projeção diz onde o mês fecha. Métrica de taxa segue com a distância.
   const projecao = g ? goalProjection(g) : null
-  const razao = g && g.current !== null && g.target ? (projecao ? projecao.value : g.current) / g.target : null
   const alvo = g ? goalTargetLabel(g) : null
   const leitura = !g || g.current === null ? null : projecao ? `projeção ${formatProjected(projecao.value, g.unit)}` : formatGoalDistance(g.current, g.target, g.unit)
-  const nomeAnel =
-    g && rotulo && leitura
-      ? projecao
-        ? `${k.label}: ${rotulo}, ${leitura} para ${g.metric === "Orçamento" ? "o orçamento" : "a meta"} de ${formatGoalValue(g.target, g.unit)}`
-        : `${k.label}: ${rotulo}, ${leitura} em relação à ${alvo}`
-      : ""
   // Fonte fora do ar (PD-030): o cartão vira chamada para conectar em vez de mostrar o último número como se fosse de hoje.
   if (faltam.length > 0) {
     return (
@@ -107,6 +98,7 @@ function MetricCard({ k }: { k: Kpi }) {
           <Link to={k.to} className={cn("text-sm text-muted-foreground", STRETCH)} aria-label={`${k.label} ${k.value}: ${abrir(k.to)}`}>
             {k.label}
           </Link>
+          {/* Sem o anel (decisão do usuário, 2026-09-29 · PD-077): o status fica na marca com o rótulo e na distância ao alvo. */}
           <div className="flex items-end justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1.5">
               <span className="font-display text-[28px] leading-none font-semibold whitespace-nowrap tabular-nums @max-xs:text-2xl @max-[15rem]:text-xl">{k.value}</span>
@@ -133,7 +125,6 @@ function MetricCard({ k }: { k: Kpi }) {
                 </span>
               ) : null}
             </div>
-            {status && razao !== null && <GoalRing ratio={razao} status={status} className="@max-xs:size-10" label={nomeAnel} />}
           </div>
         </CardContent>
       </Card>
