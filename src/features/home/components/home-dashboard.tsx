@@ -487,7 +487,7 @@ function AttentionRow({ i, dataUntil }: { i: HomeData["attention"]["items"][numb
   const fora = missingSources(connections, sourcesFromItem(i.source))
   return (
     <li>
-      <Link to={i.to} className="group grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-2 py-2.5 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+      <Link to={i.to} className="group grid grid-cols-[1.25rem_minmax(0,1fr)] items-center sm:grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-3 rounded-md px-2 py-2.5 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
         <SeverityMark severity={i.severity} className="h-5" />
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -505,7 +505,7 @@ function AttentionRow({ i, dataUntil }: { i: HomeData["attention"]["items"][numb
             </span>
           )}
         </span>
-        <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground">Investigar</span>
+        <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground max-sm:hidden">Investigar</span>
       </Link>
     </li>
   )
@@ -544,7 +544,7 @@ function Insights({ d }: { d: HomeData }) {
   const bem = d.changes.filter((c) => c.tom === "bem")
   const total = d.attention.total + d.opportunities.length + melhorar.length + bem.length
   const foraDoAr = missingSources(connections, [...new Set(d.changes.flatMap((c) => c.sources).filter((s) => s !== "rdcrm"))])
-  const h3 = "px-2 pb-1 text-xs font-medium text-muted-foreground"
+  const h3 = "pb-1 text-xs font-medium text-muted-foreground"
   return (
     <Card className="order-2 lg:order-none">
       <CardHeader className="border-b">
@@ -570,7 +570,7 @@ function Insights({ d }: { d: HomeData }) {
             </Link>
           </div>
           {d.attention.items.length === 0 ? (
-            <p className="px-2 text-sm text-muted-foreground">Tudo dentro do esperado.</p>
+            <p className="text-sm text-muted-foreground">Tudo dentro do esperado.</p>
           ) : (
             <ul className="-mx-2 flex flex-col divide-y divide-border/70">
               {d.attention.items.map((i) => (
@@ -592,7 +592,7 @@ function Insights({ d }: { d: HomeData }) {
                       <span className="text-sm font-semibold tracking-tight">{o.title}</span>
                       <span className="text-xs text-muted-foreground">dado: {o.evidence}</span>
                     </span>
-                    <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground">{o.actionLabel}</span>
+                    <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground max-sm:hidden">{o.actionLabel}</span>
                   </Link>
                 </li>
               ))}
@@ -704,30 +704,30 @@ export function HomeDashboard({ d, onViewChange, prefs, onPrefsChange }: { d: Ho
   const seis = view.cards.length > 4
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl font-semibold">Início</h1>
-          <p className="max-w-[68ch] text-sm text-muted-foreground">{d.summary}</p>
-        </div>
-        <div className="flex max-w-full flex-col items-start gap-2 sm:items-end">
-          <div className="flex max-w-full items-end gap-2">
-            {d.views.length > 1 && (
-              <ExplorerSubNav label="Visão do Início">
-                {d.views.map((v) => (
-                  <button key={v.id} type="button" onClick={() => onViewChange(v.id)} aria-pressed={v.id === view.id} className={v.id === view.id ? SUBNAV_ACTIVE : SUBNAV_ITEM}>
-                    {v.label}
-                  </button>
-                ))}
-              </ExplorerSubNav>
-            )}
-            <Button variant="outline" size="sm" onClick={() => setPersonalizar(true)}>
-              Personalizar
-            </Button>
+      {/* Geist (PD-076): título, resumo e a data numa coluna; Personalizar na borda direita do cabeçalho; as visões
+          numa faixa própria, na largura toda, que rola com esmaecimento no celular. */}
+      <header className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="font-display text-2xl font-semibold">Início</h1>
+            <p className="max-w-[68ch] text-sm text-muted-foreground">{d.summary}</p>
+            <p className="text-xs text-muted-foreground">
+              {period.label} · dados até {d.dataUntil}
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {period.label} · dados até {d.dataUntil}
-          </p>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPersonalizar(true)}>
+            Personalizar
+          </Button>
         </div>
+        {d.views.length > 1 && (
+          <ExplorerSubNav label="Visão do Início" className="w-full max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]">
+            {d.views.map((v) => (
+              <button key={v.id} type="button" onClick={() => onViewChange(v.id)} aria-pressed={v.id === view.id} className={v.id === view.id ? SUBNAV_ACTIVE : SUBNAV_ITEM}>
+                {v.label}
+              </button>
+            ))}
+          </ExplorerSubNav>
+        )}
       </header>
 
       <PeriodGap comparison />

@@ -133,7 +133,9 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
       </div>
 
       {/* A conversa é uma região viva: sem isso a resposta nunca é anunciada a quem usa leitor de tela. */}
-      <Conversation className="min-h-0" aria-live="polite" aria-label="Conversa">
+      {/* O StickToBottom reserva a calha da barra de rolagem nas duas bordas; no painel ela fica só à direita, para
+          "Sugestões" e as respostas alinharem com "Contexto" na borda esquerda. */}
+      <Conversation className="min-h-0 [&>div]:[scrollbar-gutter:stable]!" aria-live="polite" aria-label="Conversa">
         <ConversationContent className={cn("gap-5 px-4 py-4", wide && "mx-auto w-full max-w-3xl")}>
           {messages.length === 0 && (
             // Sugestões iniciais em linhas, como na conversa do agente (PD-076): a pílula larga saía cortada no painel de 360px.
@@ -241,7 +243,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
         {followUps.length > 0 && (
           <Suggestions aria-label="Próximas perguntas">
             {followUps.map((s) => (
-              <Suggestion key={s} suggestion={s} onClick={onSend} disabled={semSaldo} size="xs" className="px-2.5 font-normal">
+              <Suggestion key={s} suggestion={s} onClick={onSend} disabled={semSaldo} size="xs" className="rounded-md px-2.5 font-normal">
                 {inicial(s)}
               </Suggestion>
             ))}

@@ -8,7 +8,6 @@ import { planLocked, semFonte, sourceMissing } from "@/features/agents/agent-acc
 import { KIND_LABEL } from "@/mocks/agent-catalog"
 import type { Agent } from "@/mocks/agents"
 import { CUSTO_AGENTE, CUSTO_RESPOSTA, creditos } from "@/mocks/credits"
-import { cn } from "@/lib/utils"
 
 /** Uma etapa de Entrada → Processo → Saída: rótulo à esquerda, conteúdo à direita (Geist · PD-076), sem marcador desenhado. */
 function Step({ title, children }: { title: string; children: ReactNode }) {
@@ -38,21 +37,24 @@ export function AgentAbout({ agent, headingLevel = 2, compact = false, heading, 
           <H className="mb-1 text-base font-semibold">{heading}</H>
         ) : (
           <>
-            <H className={cn("font-display font-semibold", compact ? "text-xl" : "text-2xl")}>{agent.name}</H>
+            {/* Um degrau abaixo do h1 da tela (24px): o nome do agente não disputa com "Marketing OS". */}
+            <H className="font-display text-xl font-semibold">{agent.name}</H>
             {/* A categoria vai na linha de meta, nunca como eyebrow acima do título (PD-046). */}
             <span className="text-sm text-muted-foreground">
               {[...new Set([agent.kind === "copiloto" ? agent.area : KIND_LABEL[agent.kind], agent.category])].join(" · ")}
             </span>
+            <p className="text-sm">{agent.tagline}</p>
+            {/* O problema que o agente resolve, sob o nome e sem o molde "Resolve:" (PD-039 · nota PD-046). */}
+            <p className="text-sm text-muted-foreground">{agent.fixes}</p>
           </>
         )}
-        <p className="text-sm">{agent.tagline}</p>
-        {/* O problema que o agente resolve, sob o nome e sem o molde "Resolve:" (PD-039 · nota PD-046). */}
-        <p className="text-sm text-muted-foreground">{agent.fixes}</p>
       </div>
 
       {actions}
 
       <dl className="@container flex flex-col" aria-label="Como o agente trabalha">
+        {/* Na gaveta da conversa o que o agente faz já está sob o nome; aqui fica quando usar, com rótulo. */}
+        {heading && <Step title="Quando usar">{agent.fixes}</Step>}
         <Step title="Entrada">
           <ul className="flex list-disc flex-col gap-0.5 pl-4 text-foreground marker:text-muted-foreground">
             {agent.entrada.map((e) => (

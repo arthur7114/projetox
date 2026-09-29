@@ -47,7 +47,8 @@ export type DeliverableActions = {
  * diz o que é dado medido e o que é leitura da IA; depois as seções, os slides ou as peças. O título é h2 e as
  * seções h3 (a página tem o h1 do agente); a evidência fica numa medida de leitura, 65 caracteres.
  */
-export function Deliverable({ output, credits, actions }: { output: RunOutput; credits: number; actions: DeliverableActions }) {
+/** `fontes`: a linha "Fontes: …" só quando a mensagem não traz a lista "N fontes consultadas" logo abaixo (uma atribuição por bloco · PD-046). */
+export function Deliverable({ output, credits, actions, fontes = true }: { output: RunOutput; credits: number; actions: DeliverableActions; fontes?: boolean }) {
   return (
     <Artifact className="rounded-xl shadow-none">
       <ArtifactHeader className="flex-wrap gap-2 bg-muted/50">
@@ -119,7 +120,7 @@ export function Deliverable({ output, credits, actions }: { output: RunOutput; c
           <div className="grid grid-cols-1 gap-x-6 gap-y-4 @xl:grid-cols-2">
             {output.sections.map((s) => (
               <section key={s.title} className="flex min-w-0 flex-col gap-1.5">
-                <h3 className="text-xs font-medium text-muted-foreground">{s.title}</h3>
+                <h3 className="text-sm font-semibold text-foreground">{s.title}</h3>
                 <ul className="flex flex-col gap-1 text-sm leading-snug">
                   {s.items.map((it) => (
                     <li key={it} className="flex gap-2">
@@ -132,7 +133,7 @@ export function Deliverable({ output, credits, actions }: { output: RunOutput; c
             ))}
           </div>
         )}
-        <p className="text-xs text-muted-foreground">Fontes: {output.sources}</p>
+        {fontes && <p className="text-xs text-muted-foreground">Fontes: {output.sources}</p>}
       </ArtifactContent>
     </Artifact>
   )

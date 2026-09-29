@@ -427,11 +427,10 @@ function AgentChat() {
             <div className="flex flex-col items-center gap-2 text-center">
               <p className="font-display text-2xl font-semibold text-balance">{agent.name}</p>
               <p className="max-w-lg text-sm text-pretty text-muted-foreground">
-                {pinned.achado ? `Aberto a partir do achado "${pinned.achado.title}".` : `${agent.tagline} Leio sozinho: ${emFrase(agent.contexto)}.`}
+                {pinned.achado ? `Aberto a partir do achado "${pinned.achado.title}".` : `${agent.tagline} Lê sozinho: ${emFrase(agent.contexto)}.`}
               </p>
-              <p className="text-xs text-muted-foreground tabular-nums">
-                {agent.category} · {falta ? "precisa de loja conectada" : `${creditos(custo)} por entrega`}
-              </p>
+              {/* O preço fica no campo e em cada sugestão que gera (PD-061); na linha de meta ele era a terceira repetição. */}
+              <p className="text-xs text-muted-foreground">{falta ? `${agent.category} · precisa de loja conectada` : agent.category}</p>
             </div>
             {aviso}
             <CreditsNote compact falta={{ custo, oque: "Cada entrega" }} />
@@ -491,6 +490,7 @@ function AgentChat() {
                                 key={key}
                                 output={p.data.output}
                                 credits={p.data.credits}
+                                fontes={!m.parts.some((x) => x.type === "source-url")}
                                 actions={{
                                   saved,
                                   onSave: () => setSaved(true),
@@ -647,7 +647,7 @@ function AgentChat() {
                 {sugestoes.map((it) => {
                   const preco = precoDe(it)
                   return (
-                    <Suggestion key={it.text} suggestion={it.text} onClick={() => escolher(it)} disabled={semSaldoPara(it)} aria-label={preco ? `${it.text}, ${preco}` : it.text} className="h-auto min-h-8 max-w-full shrink rounded-full px-3 py-1 text-left font-normal whitespace-normal">
+                    <Suggestion key={it.text} suggestion={it.text} onClick={() => escolher(it)} disabled={semSaldoPara(it)} aria-label={preco ? `${it.text}, ${preco}` : it.text} className="h-auto min-h-8 max-w-full shrink rounded-md px-3 py-1 text-left font-normal whitespace-normal">
                       {it.text}
                       {preco && <span className="whitespace-nowrap text-muted-foreground tabular-nums">· {preco}</span>}
                     </Suggestion>
@@ -670,9 +670,7 @@ function AgentChat() {
         <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-md">
           <SheetHeader className="border-b p-5 pr-12">
             <SheetTitle className="text-base font-semibold">{agent.name}</SheetTitle>
-            <SheetDescription>
-              {agent.category} · {falta ? "precisa de loja conectada" : `${creditos(custo)} por entrega`}
-            </SheetDescription>
+            <SheetDescription>{agent.tagline}</SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-8 p-5">
             <AgentAbout agent={agent} headingLevel={2} compact heading="Como trabalha" />

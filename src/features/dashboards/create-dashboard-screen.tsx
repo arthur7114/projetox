@@ -1,5 +1,5 @@
 import { useChat } from "@ai-sdk/react"
-import { ChevronRight } from "lucide-react"
+import { ArrowUp, ChevronRight } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 
@@ -20,6 +20,7 @@ import { useDashboards } from "@/features/dashboards/use-dashboards"
 import { ScriptedTransport } from "@/lib/scripted-stream"
 import { CUSTO_DASHBOARD, creditos } from "@/mocks/credits"
 import type { DashboardSpec } from "@/mocks/dashboards"
+import { cn } from "@/lib/utils"
 
 /** Prévia com nome editável e Salvar (contrato 16.2). */
 function Preview({ spec, onSave, saved }: { spec: DashboardSpec; onSave: (s: DashboardSpec) => void; saved: boolean }) {
@@ -87,30 +88,66 @@ export function CreateDashboardScreen() {
   }
   const semSaldo = saldo.total < CUSTO_DASHBOARD
 
+  const vazia = messages.length === 0
+  const campo = (
+    <PromptInput onSubmit={({ text }) => send(text)} className="rounded-xl bg-background shadow-xs">
+      <PromptInputBody>
+        <PromptInputTextarea placeholder="Ex.: leads e CPL por campanha da Meta, com a série do mês" aria-label="Descreva o dashboard" className={cn(vazia && "min-h-24")} />
+      </PromptInputBody>
+      <PromptInputFooter className="px-3 pb-2.5">
+        <PromptInputTools>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            Cada dashboard gerado custa {creditos(CUSTO_DASHBOARD)}. Saldo: {saldo.total}.
+          </span>
+        </PromptInputTools>
+        <PromptInputSubmit status={status} disabled={semSaldo && !busy} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} className="rounded-full">
+          {busy ? undefined : <ArrowUp className="size-4" />}
+        </PromptInputSubmit>
+      </PromptInputFooter>
+    </PromptInput>
+  )
+  const titulo = de ? `Mudar ${de.title}` : "Criar dashboard"
+
   return (
-    <div className="mx-auto flex h-[calc(100dvh-7.5rem)] w-full max-w-5xl flex-col gap-3">
-      <header className="flex flex-col gap-1">
-        <nav aria-label="Caminho" className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Link to="/dashboards" className="hover:text-foreground hover:underline">
+    // Chat primeiro, como a conversa com o agente (PD-076): a conversa é a página, sem cartão em volta.
+    <div className="-m-6 -mb-8 flex h-[calc(100svh-3.5rem)] min-h-[32rem] flex-col bg-background">
+      <header className="flex h-12 shrink-0 items-center gap-1.5 border-b px-4 text-sm sm:px-6">
+        <nav aria-label="Caminho" className="shrink-0">
+          <Link to="/dashboards" className="rounded-sm text-muted-foreground hover:text-foreground">
             Dashboards
           </Link>
-          <ChevronRight aria-hidden className="size-3" />
-          <span aria-current="page" className="text-foreground">
-            {de ? `Pedir mudança: ${de.title}` : "Criar dashboard"}
-          </span>
         </nav>
-        <h1 className="font-display text-2xl font-semibold">{de ? `Mudar ${de.title}` : "Criar dashboard"}</h1>
+        <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+        <h1 aria-current="page" className="truncate font-medium">
+          {titulo}
+        </h1>
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-card">
-        <Conversation className="min-h-0">
-          <ConversationContent className="mx-auto w-full max-w-4xl gap-6 px-4 py-6">
-            {messages.length === 0 && (
-              <div className="flex flex-col gap-2 text-sm">
-                <p className="font-medium">{de ? `O pedido atual: “${de.prompt ?? de.description}”. O que muda?` : "Descreva o que quer ver. A IA monta com gráficos prontos e você salva em Personalizados."}</p>
-                <p className="text-muted-foreground">Diga as métricas, como separar (por campanha, plataforma, produto, anúncio) e, se quiser, uma plataforma.</p>
-              </div>
-            )}
+      {vazia ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-6 px-4 py-10">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <p className="font-display text-2xl font-semibold text-balance">{titulo}</p>
+              <p className="max-w-lg text-sm text-pretty text-muted-foreground">
+                {de ? `O pedido atual: “${de.prompt ?? de.description}”. O que muda?` : "Descreva o que quer ver. A IA monta com gráficos prontos e você salva em Personalizados."}
+              </p>
+              <p className="text-xs text-muted-foreground">Diga as métricas, como separar (por campanha, plataforma, produto, anúncio) e, se quiser, uma plataforma.</p>
+            </div>
+            <CreditsNote compact falta={{ custo: CUSTO_DASHBOARD, oque: "Cada dashboard gerado" }} />
+            {campo}
+            <div role="group" aria-label="Sugestões" className="flex flex-col">
+              {SUGESTOES.map((s) => (
+                <Suggestion key={s} suggestion={s} onClick={send} variant="ghost" className="h-auto min-h-10 w-full justify-start rounded-md px-3 py-2 text-left font-normal whitespace-normal">
+                  {s}
+                </Suggestion>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
+          <Conversation className="min-h-0">
+            <ConversationContent className="mx-auto w-full max-w-4xl gap-6 px-4 py-8">
             {messages.map((m) => (
               <Message key={m.id} from={m.role}>
                 <MessageContent className={m.role === "assistant" ? "w-full max-w-none" : undefined}>
@@ -132,7 +169,7 @@ export function CreateDashboardScreen() {
                       return (
                         <Suggestions key={i} aria-label="Sugestões">
                           {p.data.items.map((s) => (
-                            <Suggestion key={s} suggestion={s} onClick={send} />
+                            <Suggestion key={s} suggestion={s} onClick={send} className="rounded-md font-normal" />
                           ))}
                         </Suggestions>
                       )
@@ -143,33 +180,15 @@ export function CreateDashboardScreen() {
               </Message>
             ))}
             {status === "submitted" && <Shimmer className="text-sm">Escolhendo as peças…</Shimmer>}
-          </ConversationContent>
-          <ConversationScrollButton />
-        </Conversation>
-        <div className="flex flex-col gap-2 border-t p-3">
-          {messages.length === 0 && (
-            <Suggestions aria-label="Sugestões">
-              {SUGESTOES.map((s) => (
-                <Suggestion key={s} suggestion={s} onClick={send} />
-              ))}
-            </Suggestions>
-          )}
-          <CreditsNote compact falta={{ custo: CUSTO_DASHBOARD, oque: "Cada dashboard gerado" }} />
-          <PromptInput onSubmit={({ text }) => send(text)} className="rounded-xl bg-background">
-            <PromptInputBody>
-              <PromptInputTextarea placeholder="Ex.: leads e CPL por campanha da Meta, com a série do mês" aria-label="Descreva o dashboard" />
-            </PromptInputBody>
-            <PromptInputFooter>
-              <PromptInputTools>
-                <span className="px-2 text-xs text-muted-foreground">
-                  Cada dashboard gerado custa {creditos(CUSTO_DASHBOARD)}. Saldo: {saldo.total}.
-                </span>
-              </PromptInputTools>
-              <PromptInputSubmit status={status} disabled={semSaldo && !busy} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} />
-            </PromptInputFooter>
-          </PromptInput>
-        </div>
-      </div>
+            </ConversationContent>
+            <ConversationScrollButton aria-label="Ir para o fim da conversa" />
+          </Conversation>
+          <div className="mx-auto flex w-full max-w-4xl shrink-0 flex-col gap-2.5 px-4 pb-4">
+            <CreditsNote compact falta={{ custo: CUSTO_DASHBOARD, oque: "Cada dashboard gerado" }} />
+            {campo}
+          </div>
+        </>
+      )}
     </div>
   )
 }

@@ -54,12 +54,10 @@ const onLg = (cb: () => void) => {
 const useLg = () => useSyncExternalStore(onLg, () => window.matchMedia(LG).matches, () => true)
 
 /** Linha do catálogo (Geist · PD-076): nome, o que resolve e o custo, sem ladrilho de ícone. Selecionada = fundo muted. */
-const ROW = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 text-left outline-none transition-colors hover:bg-muted/60 @2xl:grid-cols-[14rem_minmax(0,1fr)_auto]"
+const ROW = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 text-left outline-none transition-colors hover:bg-muted/60 @2xl:grid-cols-[minmax(15rem,1.2fr)_minmax(0,1fr)_auto]"
 
-/** O miolo da linha: nome com as marcas (favorito, plano, fonte que falta), o que o agente resolve e o custo de uma entrega. */
+/** O miolo da linha: nome com as marcas (favorito, plano, fonte que falta), o problema que o agente resolve (o mesmo tipo de dado nas 21 linhas) e o custo de uma entrega. */
 function RowBody({ a, fav }: { a: Agent; fav: boolean }) {
-  // Nas apresentações e nas imagens a categoria repetia o tipo ("Apresentações"): a linha diz o problema que o agente resolve.
-  const sub = a.category === KIND_LABEL[a.kind] ? a.fixes : a.category
   const falta = semFonte(a)
   return (
     <>
@@ -72,7 +70,7 @@ function RowBody({ a, fav }: { a: Agent; fav: boolean }) {
       </span>
       {/* Sem a fonte, o agente não entrega nem cobra nesta empresa: a linha diz o que falta, não o preço (PD-057). */}
       <span className="col-start-2 row-start-1 text-right text-[13px] whitespace-nowrap text-muted-foreground tabular-nums @2xl:col-start-3">{falta ? "Precisa de loja" : creditos(CUSTO_AGENTE[a.id])}</span>
-      <span className="col-span-2 col-start-1 row-start-2 truncate text-[13px] text-muted-foreground @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">{sub}</span>
+      <span className="col-span-2 col-start-1 row-start-2 truncate text-[13px] text-muted-foreground @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">{a.fixes}</span>
     </>
   )
 }
