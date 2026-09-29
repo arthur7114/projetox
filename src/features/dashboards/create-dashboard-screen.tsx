@@ -137,8 +137,10 @@ export function CreateDashboardScreen() {
             {campo}
             <div role="group" aria-label="Sugestões" className="flex flex-col">
               {SUGESTOES.map((s) => (
-                <Suggestion key={s} suggestion={s} onClick={send} variant="ghost" className="h-auto min-h-10 w-full justify-start rounded-md px-3 py-2 text-left font-normal whitespace-normal">
-                  {s}
+                // Gesto com preço (PD-061): a sugestão gera e custa o mesmo que o envio; sem saldo, fica desligada.
+                <Suggestion key={s} suggestion={s} onClick={send} disabled={semSaldo} aria-label={`${s}, ${creditos(CUSTO_DASHBOARD)}`} variant="ghost" className="h-auto min-h-10 w-full justify-between gap-4 rounded-md px-3 py-2 text-left font-normal whitespace-normal">
+                  <span>{s}</span>
+                  <span className="shrink-0 text-muted-foreground tabular-nums">{creditos(CUSTO_DASHBOARD)}</span>
                 </Suggestion>
               ))}
             </div>
@@ -169,7 +171,10 @@ export function CreateDashboardScreen() {
                       return (
                         <Suggestions key={i} aria-label="Sugestões">
                           {p.data.items.map((s) => (
-                            <Suggestion key={s} suggestion={s} onClick={send} className="rounded-md font-normal" />
+                            <Suggestion key={s} suggestion={s} onClick={send} disabled={semSaldo} aria-label={`${s}, ${creditos(CUSTO_DASHBOARD)}`} className="h-auto min-h-8 max-w-full shrink rounded-md px-3 py-1 text-left font-normal whitespace-normal">
+                              {s}
+                              <span className="whitespace-nowrap text-muted-foreground tabular-nums">· {creditos(CUSTO_DASHBOARD)}</span>
+                            </Suggestion>
                           ))}
                         </Suggestions>
                       )
