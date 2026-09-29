@@ -359,7 +359,7 @@ function AgentChat() {
       <header className="relative flex shrink-0 flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-2">
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground max-sm:pr-20">
-            <Link to="/agents" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            <Link to="/agents" className="shrink-0 rounded-sm whitespace-nowrap outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
               Marketing OS
             </Link>
             <ChevronRight aria-hidden className="size-3" />
@@ -458,7 +458,8 @@ function AgentChat() {
                       <MessageContent className={cn(m.role === "assistant" && "w-full max-w-full")}>
                         {m.parts.map((p, i) => {
                           const key = `${m.id}-${i}`
-                          if (p.type === "text") return m.role === "user" ? <p key={key}>{p.text}</p> : <MessageResponse key={key} className="max-w-prose">{p.text}</MessageResponse>
+                          // Link ou código longo quebra onde precisar: sem isso, o balão da pessoa cortava o que passava da borda.
+                          if (p.type === "text") return m.role === "user" ? <p key={key} className="wrap-anywhere">{p.text}</p> : <MessageResponse key={key} className="max-w-prose">{p.text}</MessageResponse>
                           if (p.type === "reasoning")
                             return (
                               <Reasoning key={key} isStreaming={busy && m.id === lastAssistant?.id && i === m.parts.length - 1} defaultOpen={false}>
