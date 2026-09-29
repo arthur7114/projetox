@@ -1,6 +1,6 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from "react"
 
-import { activeCompanyId, COMPANIES, COMPANY_KEY, type CompanyId } from "@/mocks/companies"
+import { activeCompanyId, COMPANIES, COMPANY_KEY, CONTA_KEY, empresaReal, type CompanyId } from "@/mocks/companies"
 
 /**
  * Persistência do protótipo no navegador (PD-036). O que a pessoa faz — decisões, metas, relatórios,
@@ -29,14 +29,18 @@ const OBSOLETOS = ["growthco:v1:", "growthco:v2:", "growthco:v3:"]
 /** `empresa`: uma cópia por empresa · `pessoa`: uma só, a mesma nas duas empresas. */
 export type Scope = "empresa" | "pessoa"
 
-const keyOf = (key: string, scope: Scope, company: CompanyId = activeCompanyId) => (scope === "pessoa" ? PREFIX + key : `${PREFIX}${company}:${key}`)
+// Empresa real aberta (PD-078): o que é "da empresa" vai para uma chave dela, `real:<id>:`, e não se mistura com os
+// exemplos (os módulos do seed seguem lendo a Norte por baixo).
+const empresaDaChave = empresaReal ? `real:${empresaReal.id}` : activeCompanyId
+const keyOf = (key: string, scope: Scope, company?: CompanyId) => (scope === "pessoa" ? PREFIX + key : `${PREFIX}${company ?? empresaDaChave}:${key}`)
 
 // Antes da segunda empresa o estado não levava empresa: o que já estava guardado era da Norte. Move uma
 // vez, na carga, para quem testava o protótipo não perder decisões, metas e conversas.
 // Toda chave de escopo "pessoa" precisa estar aqui: fora da lista, a migração a moveria para a Norte a cada carga.
 // `plano:` (pedidos de adicional) ficou de fora em PD-053 e se perdia ao recarregar; `creditos:` é o saldo (PD-057);
 // `agentes:favoritos` são os favoritos do Marketing OS (PD-058); `inicio:` são as visões escolhidas no Início (PD-067).
-const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/, /^menu:/, /^plano:/, /^creditos:/, /^agentes:favoritos$/, /^inicio:/]
+// `real:` é o estado das empresas reais e `conta` a última /api/eu (PD-078): nenhum dos dois é da Norte.
+const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/, /^menu:/, /^plano:/, /^creditos:/, /^agentes:favoritos$/, /^inicio:/, /^real:/, /^conta$/]
 ;(function migrate() {
   try {
     Object.keys(localStorage)
@@ -75,11 +79,14 @@ export function saveState<T>(key: string, value: T, scope: Scope = "empresa") {
   }
 }
 
-/** Apaga tudo o que o protótipo guardou, das duas empresas e da pessoa (a visão lembrada do Início fica). */
+/**
+ * Apaga tudo o que o protótipo guardou, das duas empresas e da pessoa (a visão lembrada do Início fica). O que é de
+ * empresa real e a conta guardada ficam: "Restaurar dados de exemplo" só mexe nos exemplos (PD-078).
+ */
 export function clearState() {
   try {
     Object.keys(localStorage)
-      .filter((k) => k.startsWith(PREFIX))
+      .filter((k) => k.startsWith(PREFIX) && !k.startsWith(`${PREFIX}real:`) && k !== CONTA_KEY)
       .forEach((k) => localStorage.removeItem(k))
   } catch {
     /* nada a apagar */

@@ -11,7 +11,8 @@
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc -b",
     "preview": "vite preview",
-    "db:test": "scripts/db-test/run.sh"
+    "db:test": "scripts/db-test/run.sh",
+    "e2e": "scripts/e2e/rodar.sh"
   },
   "dependencies": {
     "@ai-sdk/react": "^4.0.115",
@@ -58,8 +59,12 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17",
+    "mailparser": "^3.9.31",
+    "pg": "^8.23.0",
+    "playwright-core": "^1.63.0",
     "prettier": "^3.9.6",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "smtp-server": "^3.19.15",
     "tsx": "^4.23.15",
     "typescript": "~6",
     "typescript-eslint": "^8",

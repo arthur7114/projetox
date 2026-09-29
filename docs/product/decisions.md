@@ -975,6 +975,8 @@ Impacts:
 
 > 2026-09-23 — PD-057: toda chave de escopo "pessoa" precisa estar em `PERSON_KEYS` (`lib/persist.ts`), senão a migração a move para a Norte a cada carga. Entraram `plano:` (os pedidos de adicional se perdiam) e `creditos:` (o histórico de créditos, que é da conta).
 
+
+> 2026-09-29 — PD-078: com login, o que é de uma empresa real fica guardado numa chave própria dela, separada dos exemplos; as empresas de exemplo seguem como hoje.
 ---
 
 ## PD-037 — Notificações no aplicativo: sino no header
@@ -1126,6 +1128,8 @@ shell/company-menu.tsx (novo) · app-header.tsx · app-sidebar.tsx (papel por em
 
 > 2026-09-23 — PD-053: os perfis passam a ser os do PRD, Administrador e Membro (o seletor e a barra lateral mostram "Administrador · Norte").
 
+
+> 2026-09-29 — PD-078: com login, o seletor lista as empresas da pessoa (do banco) e, embaixo, os exemplos Norte e Clínica Aurora, com "Exemplo" na linha.
 ---
 
 ## PD-042 — O que acompanha a troca de empresa
@@ -1480,6 +1484,8 @@ PD-041 (nota) · PD-023 (nota) · screen-contracts.md (12) · `settings-screen.t
 
 
 > 2026-09-26 — PD-074: a cobrança passa a ser por conector (E-commerce e CRM adicionais); a aba Plano segue com o Performance até haver preço dos planos novos.
+
+> 2026-09-29 — PD-076: o espaço de trabalho é gerenciado por quem o criou; o perfil segue por empresa.
 ---
 
 ## PD-054 — Metas do mês corrente, com projeção nas cumulativas
@@ -2135,6 +2141,87 @@ Call de 24/09, itens 24–29: funil por categoria, tabela de mais vendidos e aba
 
 Impacts:
 PD-051 (nota) · detection-rules.md (Q4 · C7 · Q3) · information-architecture.md · v1-scope.md · screen-contracts.md (03) · `commerce-screen.tsx` · `products-tab-screen.tsx` · `customers-tab-screen.tsx` · `audit-tab-screen.tsx` · `mocks/commerce.ts` · `mocks/intelligence.ts`
+
+---
+
+## PD-076 — Quem gerencia o espaço de trabalho é quem o criou
+
+Status: Accepted
+Date: 2026-09-29
+Completa PD-053 (perfis por empresa) e PD-057 (o saldo é do espaço).
+
+Decision:
+```
+gerencia        quem criou o espaço de trabalho: cria empresa (até o limite do plano; acima dele, o adicional),
+                e depois troca de plano e compra créditos
+Administrador   por empresa (PD-053): pessoas, convites, integrações e configurações daquela empresa
+Membro          usa o que a empresa tem
+um espaço       cada pessoa cria um espaço de trabalho, enquanto não há cobrança (PD-074); quem entra por
+                convite usa o espaço de quem convidou
+sem transferir  passar o espaço para outra pessoa fica fora da V1
+```
+
+Why:
+Q72 A (2026-09-29). O perfil é por empresa, mas o plano e o saldo são do espaço: alguém precisa responder pelos dois. Na agência, o cliente convidado como Administrador da própria empresa não cria empresa nem compra crédito na conta da agência. A regra mora numa função do banco só (`interno.gere_espaco`) e já estava assim, provisória, desde a fundação.
+
+Impacts:
+`supabase/migrations/*_fundacao.sql` (comentário) · ADR-002 (Notas de implementação) · screen-contracts.md (12) · `settings-screen.tsx` (Espaço de trabalho) · open-questions.md (Q72 fechada)
+
+---
+
+## PD-077 — Conta na V1: e-mail e senha, telas de conta fora da shell
+
+Status: Accepted
+Date: 2026-09-29
+
+Decision:
+```
+login          e-mail e senha pelo Supabase Auth (ADR-002 · Q47 A); sem Google nem outro provedor na V1   Q73 A
+telas          Entrar · Criar conta · Recuperar senha (com Nova senha) · Aceitar convite, fora da shell    20 a 20.3
+regras         e-mail confirmado antes do primeiro acesso; senha de 8+ caracteres com letra e número; a
+               resposta nunca revela se um e-mail tem conta; sem sessão, toda rota do app vai a
+               /entrar?voltar= e, depois de entrar, volta para lá
+e-mail         confirmação, senha nova e convite em português, com o domínio do produto (ADR-002 · Q74 A)
+sair           menu no cartão da pessoa, no rodapé da barra lateral
+fora da V1     trocar a senha com a sessão aberta, sair de todos os aparelhos e excluir a conta (PRD § 8):
+               Configurações, com contrato à parte
+```
+
+Why:
+Q73 A (2026-09-29): o PRD § 8 pede cadastro por nome, e-mail e senha, validação de e-mail, recuperação e aceite dos termos; o login com Google acrescenta configuração e revisão no Google sem ser pedido. Contratos 20 a 20.3 validados pelo usuário no mesmo dia ("Contratos ok").
+
+Impacts:
+screen-contracts.md (20 · 20.1 · 20.2 · 20.3 · convenções) · information-architecture.md (rotas fora da shell) · journeys.md · `supabase/config.toml` · `supabase/templates/*` · `src/features/conta/*` · `src/app/conta.tsx` · `app-sidebar.tsx` (Sair) · `router.tsx` · open-questions.md (Q73 fechada)
+
+---
+
+## PD-078 — Depois do login: as empresas de exemplo ao lado da empresa da pessoa
+
+Status: Accepted
+Date: 2026-09-29
+Completa PD-040 e PD-041 (as duas empresas do seed) e PD-036 (o que fica guardado no navegador).
+
+Decision:
+```
+seletor         Empresas do espaço de trabalho: as da pessoa, do banco, com o perfil em cada uma
+                Exemplos: Norte e Clínica Aurora, com "Exemplo" na linha e o resumo de hoje (PD-041)
+empresa real    sem fonte conectada, as telas de dado (Início, Dashboards, Desempenho, E-commerce, Achados,
+                Metas, Relatórios e Marketing OS) mostram a lacuna de fonte da empresa, com Abrir Integrações;
+                Perguntar à IA diz que não há dado para ler, sem gastar; o sino fica vazio
+                Integrações: Meta Ads, Google Ads e GA4 "Em breve" até a conexão de verdade (PD-060, fase 2)
+                Configurações: Espaço de trabalho, Usuários e perfis, Notificações e Plano; Contexto, IA externa,
+                Créditos de IA e Dados de exemplo saem até terem dado de verdade
+                Formações, Processos e Serviços: como hoje
+exemplo         como hoje: o seed e o que a pessoa faz, guardado neste navegador (PD-036 · PD-042)
+primeiro acesso a Configuração inicial é só o passo Empresa (nome, segmento, vendas ou leads) e leva à empresa
+sem Supabase    o preview sem as variáveis do banco segue como hoje: sem login, só com os exemplos
+```
+
+Why:
+Q75 A (2026-09-29). Quem entra vê o produto funcionando nos exemplos e a própria empresa sem número inventado: conta sem histórico nunca finge dado (PD-043). A empresa real fica honesta até a primeira sincronização da Meta Ads (fase 2 do ADR-002).
+
+Impacts:
+PD-041 (nota) · PD-036 (nota) · screen-contracts.md (convenções · 11 · 12 · 14) · information-architecture.md · `mocks/companies.ts` · `lib/persist.ts` · `company-menu.tsx` · `app-shell.tsx` · `app-sidebar.tsx` · `ask-panel.tsx` · `app/notifications.tsx` · `onboarding-screen.tsx` · `settings-screen.tsx` · `integrations-screen.tsx` · open-questions.md (Q75 fechada)
 
 ---
 

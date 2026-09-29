@@ -194,7 +194,9 @@
    os componentes trazem utilities que venceriam `base`. */
 [data-slot="input"],
 [data-slot="textarea"],
-[data-slot="select-trigger"] {
+[data-slot="select-trigger"],
+/* Campo com botão dentro (senha com mostrar · busca de Processos): o limite é o do grupo, não o do input interno. */
+[data-slot="input-group"] {
   border-color: var(--brand-slate);
 }
 [data-slot="switch"][data-unchecked] {

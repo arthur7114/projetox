@@ -1,11 +1,11 @@
-import { ChevronRight, type LucideIcon } from "lucide-react"
+import { ChevronRight, LogOut, type LucideIcon } from "lucide-react"
 import { useEffect } from "react"
 import { NavLink, useLocation } from "react-router"
 
 import { BrandSymbol, BrandWordmark } from "@/components/shell/brand-mark"
 import { isNavActive, nav, type NavItem } from "@/components/shell/nav"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import {
   Sidebar,
   SidebarContent,
@@ -22,8 +22,10 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { useConta } from "@/app/use-conta"
+import { PERFIL_LABEL } from "@/lib/conta/tipos"
 import { usePersistentState } from "@/lib/persist"
-import { activeCompany } from "@/mocks/companies"
+import { activeCompany, empresaReal } from "@/mocks/companies"
 import { currentUser } from "@/mocks/misc"
 
 /** Área que ainda não existe (PD-044): o nome acessível do item também diz "em breve". */
@@ -104,6 +106,55 @@ function GroupItem({ title, icon: Icon, items, open, onOpenChange }: { title: st
 // A mesma pessoa nas duas empresas, com o papel que tem na empresa ativa (PD-041).
 const me = { ...currentUser, role: activeCompany.role }
 
+/**
+ * Cartão da pessoa no rodapé. Com login (PD-077), o nome e o perfil são os da conta e o cartão abre o menu com Sair;
+ * numa empresa de exemplo o perfil é o do exemplo (PD-078). Sem banco, o cartão do protótipo, sem menu.
+ */
+function CartaoDaPessoa() {
+  const conta = useConta()
+  const dentro = conta.modo === "dentro" ? conta : null
+  const nome = dentro?.eu?.pessoa?.nome || dentro?.usuario.email || me.name
+  const perfil = empresaReal ? PERFIL_LABEL[empresaReal.perfil] : me.role
+  const empresa = empresaReal?.nome ?? activeCompany.name
+  const iniciais = nome.split(/[\s@.]+/).filter(Boolean).map((n) => n[0]?.toUpperCase()).slice(0, 2).join("")
+  const conteudo = (
+    <>
+      <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-xs font-semibold text-sidebar-primary-foreground">
+        {iniciais}
+      </span>
+      <span className="flex min-w-0 flex-col leading-tight">
+        <span className="truncate text-sm font-medium">{nome}</span>
+        <span className="truncate text-xs text-sidebar-foreground/70">{perfil} · {empresa}</span>
+      </span>
+    </>
+  )
+  if (!dentro) {
+    return (
+      <SidebarMenuButton size="lg" tooltip={`${nome} · ${perfil}`} className="group-data-[collapsible=icon]:p-0!" aria-label={`${nome}, ${perfil}`}>
+        {conteudo}
+      </SidebarMenuButton>
+    )
+  }
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<SidebarMenuButton size="lg" tooltip={`${nome} · ${perfil}`} className="group-data-[collapsible=icon]:p-0!" aria-label={`${nome}, ${perfil}. Menu da conta`} />}>{conteudo}</DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="start" className="w-[min(16rem,calc(100vw-1.5rem))]">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex flex-col gap-0.5">
+            <span className="truncate text-sm font-medium text-foreground">{nome}</span>
+            <span className="truncate text-xs font-normal">{dentro.usuario.email}</span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => void dentro.sair()}>
+          <LogOut aria-hidden />
+          Sair
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 export function AppSidebar() {
   const { pathname } = useLocation()
   const { isMobile, setOpenMobile } = useSidebar()
@@ -152,15 +203,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" tooltip={`${me.name} · ${me.role}`} className="group-data-[collapsible=icon]:p-0!" aria-label={`${me.name}, ${me.role}`}>
-              <span aria-hidden className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-xs font-semibold text-sidebar-primary-foreground">
-                {me.name.split(" ").map((n) => n[0]).slice(0, 2).join("")}
-              </span>
-              <span className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate text-sm font-medium">{me.name}</span>
-                <span className="truncate text-xs text-sidebar-foreground/70">{me.role} · {activeCompany.name}</span>
-              </span>
-            </SidebarMenuButton>
+            <CartaoDaPessoa />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

@@ -148,9 +148,59 @@ server/ · api/index.ts                             API: Hono + servidor do Mast
 - **API na mesma Vercel das telas**, com o adaptador `@mastra/hono`, e não com o `@mastra/deployer-vercel` que a Q46 citava: o deployer gera o `.vercel/output` do projeto inteiro e tomaria o lugar do app; para app existente, a doc do Mastra indica o adaptador. O preview por PR segue levando tela e API juntas, na mesma origem (sem CORS). Função em São Paulo (`gru1`, `vercel.json`). Conferido com `vercel build` local: função de 110 MB (limite de 250 MB).
 - **Login na API**: `@mastra/auth-supabase` confere o token da sessão; a autorização é a RLS, porque a API chama o banco com o token da própria pessoa, nunca com a chave secreta. Memória de conversa amarrada ao id de quem está logado (`mapUserToResourceId`). Rotas: `GET /api/saude` · `GET /api/eu` · `POST /api/espacos` · `POST /api/convites/ver` (sem login) · `POST /api/convites/aceitar`. O token do convite vai no corpo, fora dos logs de acesso.
 - **Sem as variáveis, a API fica fechada**: toda rota responde 503 e `/api/saude` diz o nome do que falta (`.env.example`). Nada do Mastra fica exposto sem login.
-- **Provisório, até decisão**: quem gerencia o espaço é quem o criou (Q72, numa função só: `interno.gere_espaco`); cada pessoa cria um espaço, porque ainda não há cobrança e cada espaço vem com a franquia; todo espaço novo começa no Performance (PD-053); convite vale 7 dias.
+- **Regras da fundação**: quem gerencia o espaço é quem o criou (PD-076, numa função só: `interno.gere_espaco`); cada pessoa cria um espaço, porque ainda não há cobrança e cada espaço vem com a franquia; todo espaço novo começa no Performance (PD-053); convite vale 7 dias.
 
 Falta para fechar a fase 1: validar os contratos 20 a 20.3 e responder Q72 a Q75; projeto do Supabase em São Paulo com as variáveis na Vercel; e-mail do produto (Q74), sem o qual o cadastro e o convite não chegam a quem é de fora; telas de conta; e trocar a pessoa e as empresas do seed pela `/api/eu`.
+
+### 2026-09-29 · Q74 A: e-mail do produto pelo Resend
+
+Respondida com Q72, Q73 e Q75 ("A em todas").
+
+```
+Supabase Auth ──SMTP do Resend──► confirmar e-mail · senha nova      modelos em português: supabase/templates/
+API ───────────API do Resend────► convite                            server/email.ts
+remetente      domínio do produto, verificado no Resend (o mesmo que publica termos e política)
+```
+
+- Os links do e-mail voltam para a origem de quem pediu (produção ou preview) e trazem o `token_hash`: a tela confirma com `verifyOtp`, então o link abre em qualquer aparelho e um leitor de e-mail que só visita o link não gasta o token.
+- Na Vercel: `RESEND_API_KEY` e `EMAIL_REMETENTE` (ex.: `The Growth <convites@dominio>`). No Supabase: SMTP próprio com o Resend (Authentication › SMTP), os dois modelos de `supabase/templates` e as URLs de retorno de produção e preview.
+- Sem `RESEND_API_KEY` a API não finge o envio: convidar responde `email_sem_configuracao` e o convite não é criado.
+- Alternativas avaliadas: Amazon SES em São Paulo (dados no Brasil, liberação mais demorada) e um provedor que a empresa já usasse. O e-mail só leva nome, e-mail e link; a transferência internacional já existe pelo modelo de IA e consta na política de privacidade.
+
+### 2026-09-29 · Fase 1, segunda parte: login, empresa real e equipe
+
+Depois de "Contratos ok, A em todas" (Q72 a Q75 · PD-076 · PD-077 · PD-078).
+
+```
+navegador   supabase-js só para o login (src/lib/conta) · sessão em app/conta.tsx · telas 20 a 20.3 (features/conta)
+            empresa real: COMPANY_KEY guarda o id do banco; a última /api/eu fica neste navegador para a carga
+            os módulos do seed seguem lendo a Norte por baixo, mas a shell não monta tela de dado: lacuna no lugar
+            o que é da empresa real fica em chaves `real:<id>:` (lib/persist.ts), longe dos exemplos
+API         + GET /api/empresas/:id/equipe · POST /api/empresas/:id/convites · POST /api/convites/:id/reenviar
+            · POST /api/convites/:id/cancelar · PATCH e DELETE /api/empresas/:id/membros/:pessoa
+            · POST /api/espacos/:id/empresas; e-mail do convite pelo Resend (server/email.ts)
+banco       + public.equipe(empresa): membros, convites (só Administrador) e vagas do espaço
+e-mail      supabase/templates: confirmar e senha nova em português, link com token_hash para a origem de quem pediu
+```
+
+- **Só duas variáveis vão para o navegador**, copiadas uma a uma no `vite.config.ts` (URL do Supabase e chave publicável), mais os endereços dos termos. Nunca um prefixo inteiro: a chave secreta não entra no bundle.
+- **Link do convite** usa `APP_URL` ou, na Vercel, o endereço do próprio deploy; nunca o `Host` da requisição, que um cabeçalho forjado trocaria por outro domínio.
+- **Teste de ponta a ponta** (`npm run e2e`, `scripts/e2e`): compila o Supabase Auth do código (uma vez, pelo proxy de módulos do Go), sobe Postgres, um gateway no lugar do Kong que repassa `/auth/v1` e atende `/rest/v1/rpc` com o papel e as claims do JWT (como o PostgREST, só para `rpc`, que é o que a API usa), um receptor de SMTP e um Resend de mentira; e percorre no Chromium: sem sessão vai a Entrar, erros de campo e de senha, criar conta, confirmar pelo e-mail, primeiro acesso, lacuna da empresa real, Perguntar à IA sem dado, seletor com os exemplos, convidar, convite repetido, vagas do plano, Sair, aceitar o convite com outra conta, Membro sem ações, recuperar senha, link usado e celular em 390 px. Passou inteiro em 2026-09-29.
+
+Para usar de verdade (depende do usuário):
+
+```
+Supabase   projeto em São Paulo · `npx supabase link` + `npx supabase db push` (as duas migrations)
+           Authentication: Site URL = domínio do produto; Redirect URLs = produção e
+           https://*-arthur7114s-projects.vercel.app/** (preview); SMTP próprio com o Resend;
+           modelos de supabase/templates (`npx supabase config push` ou colados no painel)
+Vercel     SUPABASE_URL · SUPABASE_PUBLISHABLE_KEY · RESEND_API_KEY · EMAIL_REMETENTE · URL_TERMOS · URL_PRIVACIDADE
+           (Production e Preview); a proteção de deploy (Vercel Authentication) está ligada em todos os *.vercel.app:
+           quem é de fora da equipe só abre o link do e-mail com o domínio do produto ou com a proteção ajustada
+Resend     domínio do produto verificado
+```
+
+Com isso a fase 1 fecha. A próxima é a fase 2: conectar a Meta Ads de verdade (PD-043 · PD-060).
 
 ## Fontes consultadas em 2026-09-24
 

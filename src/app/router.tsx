@@ -1,6 +1,7 @@
 import { createBrowserRouter } from "react-router"
 
 import { CrmRedirect, PlaybookRedirect, RoutinesRedirect, ToolsRedirect } from "@/app/redirects"
+import { soComLogin } from "@/app/so-com-login"
 import { AppShell } from "@/components/shell/app-shell"
 import { AgentsScreen } from "@/features/agents/agents-screen"
 import { AuditTabScreen } from "@/features/commerce/audit-tab-screen"
@@ -79,6 +80,14 @@ export const router = createBrowserRouter([
       { path: "onboarding", Component: OnboardingScreen },
     ],
   },
+  // Contas (20 · 20.1 · 20.2 · 20.3 · PD-077): fora da shell e carregadas sob demanda; sem banco neste deploy, levam ao
+  // Início (o protótipo não tem login · PD-078).
+  { path: "/entrar", lazy: () => import("@/features/conta/entrar-screen").then((m) => ({ Component: soComLogin(m.EntrarScreen) })), HydrateFallback: () => null },
+  { path: "/criar-conta", lazy: () => import("@/features/conta/criar-conta-screen").then((m) => ({ Component: soComLogin(m.CriarContaScreen) })), HydrateFallback: () => null },
+  { path: "/recuperar-senha", lazy: () => import("@/features/conta/recuperar-senha-screen").then((m) => ({ Component: soComLogin(m.RecuperarSenhaScreen) })), HydrateFallback: () => null },
+  { path: "/nova-senha", lazy: () => import("@/features/conta/recuperar-senha-screen").then((m) => ({ Component: soComLogin(m.NovaSenhaScreen) })), HydrateFallback: () => null },
+  { path: "/confirmar", lazy: () => import("@/features/conta/confirmar-screen").then((m) => ({ Component: soComLogin(m.ConfirmarScreen) })), HydrateFallback: () => null },
+  { path: "/convite/:token", lazy: () => import("@/features/conta/convite-screen").then((m) => ({ Component: soComLogin(m.ConviteScreen) })), HydrateFallback: () => null },
   // Validação do certificado (09.3 · PD-035): fora da shell, é a página que abre quem recebe o link.
   { path: "/certificados/:codigo", Component: CertificateValidationScreen },
   // Dashboard compartilhado (16.3 · PD-070): fora da shell, só leitura; o link carrega o dashboard.

@@ -10,17 +10,18 @@ import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
-import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { companySources } from "@/features/integrations/company-sources"
+import { ConfiguracoesDaEmpresaReal } from "@/features/settings/configuracoes-empresa-real"
 import { CreditsSection } from "@/features/settings/credits-section"
 import { DL } from "@/features/settings/layout"
 import { MqlSection } from "@/features/settings/mql-section"
+import { PreferenciasDeNotificacao } from "@/features/settings/notifications-prefs"
 import { PlanSection } from "@/features/settings/plan-section"
 import { SampleDataCard } from "@/features/settings/sample-data-card"
 import { TeamSection } from "@/features/settings/team-section"
 import { useTeam } from "@/features/settings/use-team"
-import { COMPANIES, activeCompanyId, switchCompany } from "@/mocks/companies"
+import { COMPANIES, activeCompanyId, empresaReal, switchCompany } from "@/mocks/companies"
 import { companyContext, currentUser, externalAI } from "@/mocks/misc"
 import { PLANO, mesmoEmail, perfilLabel, type Equipe } from "@/mocks/team"
 
@@ -64,8 +65,13 @@ function meuPerfil(equipe: Equipe): string | null {
 // 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-028 · PD-041): baixa profundidade, seções como abas.
 // Conexões saíram para /integrations (item primário da nav). "Gerenciar empresas" (seletor do header) cai
 // em Espaço de trabalho; contexto e pessoas são da empresa ativa; o plano é do espaço de trabalho (PD-053).
+/** Empresa real (PD-078): as seções do banco; nos exemplos, as de sempre. */
 export function SettingsScreen() {
-  const { connections, notifications, toggleNotification, lastChange, clearLastChange } = useConnections()
+  return empresaReal ? <ConfiguracoesDaEmpresaReal empresa={empresaReal} /> : <ConfiguracoesDeExemplo />
+}
+
+function ConfiguracoesDeExemplo() {
+  const { connections, toggleNotification, lastChange, clearLastChange } = useConnections()
   const [params, setParams] = useSearchParams()
   const tab = TABS.some(([v]) => v === params.get("secao")) ? (params.get("secao") as string) : "workspace"
   // Pessoas e plano (Q40 A): um estado só para as abas Usuários e perfis e Plano, que contam o mesmo limite.
@@ -217,27 +223,7 @@ export function SettingsScreen() {
         </TabsContent>
 
         <TabsContent value="notifications" className="pt-4">
-          <Card>
-          <CardContent>
-          <ul className="divide-y divide-border/70 text-sm">
-            {notifications.map((n) => (
-              <li key={n.label} className="grid grid-cols-1 gap-2 py-2.5 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center sm:gap-8">
-                <span>{n.label}</span>
-                <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                  no aplicativo
-                  <Switch aria-label={`${n.label} no aplicativo`} checked={n.inApp} onCheckedChange={() => alternar(n.label, "inApp")} />
-                </span>
-                <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                  e-mail
-                  <Switch aria-label={`${n.label} por e-mail`} checked={n.email} onCheckedChange={() => alternar(n.label, "email")} />
-                </span>
-              </li>
-            ))}
-          </ul>
-          {/* PD-037: "no aplicativo" tem lugar — o sino do header; ligar e desligar aqui muda o que chega lá. */}
-          <p className="mt-3 text-xs text-muted-foreground">“No aplicativo” chega ao sino, no topo da tela. Cada relatório e cada resumo da IA têm a própria entrega.</p>
-          </CardContent>
-          </Card>
+          <PreferenciasDeNotificacao alternar={alternar} />
         </TabsContent>
 
         <TabsContent value="external" className="pt-4 text-sm">

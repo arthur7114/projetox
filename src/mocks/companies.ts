@@ -5,6 +5,8 @@
 // A empresa ativa é lida uma vez, na carga. Trocar grava a escolha e recarrega a página (`switchCompany`):
 // o seed de cada módulo é constante durante a sessão, e nenhuma tela mistura números de duas empresas.
 
+import { empresasDe, type EmpresaDaPessoa, type Eu, type EspacoDaPessoa } from "@/lib/conta/tipos"
+
 export type CompanyId = "norte" | "aurora"
 
 /**
@@ -80,6 +82,40 @@ export const findCompany = (id: string) => COMPANIES.find((c) => c.id === id)
 export const vocab: ResultVocab = activeCompany.vocab
 
 /**
+ * Empresa real da pessoa (PD-078). Com login, COMPANY_KEY guarda o id da empresa do banco que está aberta; nome,
+ * segmento e perfil vêm da última `/api/eu`, guardada neste navegador (CONTA_KEY) para a carga não esperar a rede.
+ * Com uma empresa real aberta, os módulos de `src/mocks` seguem lendo o seed da Norte, mas a shell não monta tela de
+ * dado: a lacuna de fonte fica no lugar (`empresa-sem-fonte.tsx`), e nenhum número de exemplo passa por dela.
+ */
+export const CONTA_KEY = "growthco:v4:conta"
+export type EmpresaReal = EmpresaDaPessoa & { espaco: EspacoDaPessoa }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+export function contaGuardada(): Eu | null {
+  try {
+    return JSON.parse(localStorage.getItem(CONTA_KEY) ?? "null") as Eu | null
+  } catch {
+    return null
+  }
+}
+
+function storedReal(): EmpresaReal | null {
+  if (window.location.pathname.startsWith("/compartilhado/")) return null
+  try {
+    const id = JSON.parse(localStorage.getItem(COMPANY_KEY) ?? "null")
+    if (typeof id !== "string" || !UUID.test(id)) return null
+    return empresasDe(contaGuardada()).find((e) => e.id === id) ?? null
+  } catch {
+    return null
+  }
+}
+
+export const empresaReal: EmpresaReal | null = storedReal()
+/** Id da empresa aberta, real ou de exemplo: o valor do seletor. */
+export const empresaAbertaId: string = empresaReal?.id ?? activeCompanyId
+
+/**
  * Para onde a troca leva (PD-042): o mesmo módulo, porque a pergunta costuma ser a mesma nas duas
  * empresas; um detalhe (campanha · produto · achado) ou um item aberto pela URL volta à lista, porque não
  * existe na outra (um dashboard personalizado também volta à lista). Formações, Processos, Configurações e as
@@ -94,7 +130,8 @@ export function pathForSwitch(pathname: string, search: string): string {
   return "/"
 }
 
-export function switchCompany(id: CompanyId, to: string) {
+/** Troca para uma empresa de exemplo (`CompanyId`) ou real (id do banco · PD-078) e recarrega em `to`. */
+export function switchCompany(id: CompanyId | string, to: string) {
   try {
     localStorage.setItem(COMPANY_KEY, JSON.stringify(id))
   } catch {

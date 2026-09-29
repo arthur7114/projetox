@@ -2,7 +2,7 @@
 
 Um contrato por tela do escopo IN, com proposta visual em ASCII (hierarquia · densidade · posição · prioridade · relação). Não valida microcopy, ícone, cor ou spacing.
 Criou / removeu tela ou mudou responsabilidade → atualizar aqui **e** `information-architecture.md`.
-Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19. Revisão de 24/09 (Q50–Q66 · PD-065..074) validada em 2026-09-26: 01 Início, 07 Metas, 08 Relatórios, 10 Processos, 16 Dashboards e as novas 16.1, 16.2, 16.3 e 19 Serviços; 10.1 e 13 absorvidas. Conteúdo do E-commerce (Q67–Q71 · PD-075) validado em 2026-09-28: 03 com as abas Produtos, Clientes e Auditoria. Contas (20 · 20.1 · 20.2 · 20.3, ADR-002 › fase 1): propostas em 2026-09-29, aguardando validação.
+Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19. Revisão de 24/09 (Q50–Q66 · PD-065..074) validada em 2026-09-26: 01 Início, 07 Metas, 08 Relatórios, 10 Processos, 16 Dashboards e as novas 16.1, 16.2, 16.3 e 19 Serviços; 10.1 e 13 absorvidas. Conteúdo do E-commerce (Q67–Q71 · PD-075) validado em 2026-09-28: 03 com as abas Produtos, Clientes e Auditoria. Contas (20 · 20.1 · 20.2 · 20.3, ADR-002 › fase 1 · PD-077) validadas e implementadas em 2026-09-29; empresa real ao lado dos exemplos (PD-078) em 11, 12, 14, 05 e 15.
 Governança: decisão local de tela → `Decision log` no fim do contrato. `PD-NNN` só para decisão estrutural (ver `decisions.md`).
 
 ## Formato
@@ -31,6 +31,7 @@ Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 - Relação Growth × Commerce só com tracking; sem tracking → "relação indisponível" + CTA (PD-019).
 - Agente é ação contextual na tela; o Hub (Marketing OS no menu) é secundário (PD-018).
 - Menu da PD-065 (revisão de 24/09): Início · Inteligência (Dashboards · Relatórios · Metas) · Análise competitiva · Monitor de GEO · Marketing OS · Formações · Processos · Serviços · Administração (Integrações · Configurações). Tela fora do menu mostra no topo o caminho de volta ao dono (Desempenho e E-commerce → Dashboards · Achados → Início).
+- Com login (PD-077 · PD-078): `Empresa ▾` lista as empresas da pessoa (do banco, com o perfil) e, embaixo, **Exemplos** (Norte e Clínica Aurora, "Exemplo · segmento" e o resumo). Na empresa da pessoa sem fonte, as telas de dado mostram o título da tela e a lacuna de fonte da empresa ("A {empresa} ainda não tem fonte conectada." + Abrir Integrações) no lugar do conteúdo; Integrações, Configurações, Formações, Processos e Serviços abrem. Sem banco no deploy, nada muda: protótipo sem login.
 - Lacuna de fonte (PD-030) diz o estado da fonte — desconectada · com erro · autorização expirada · **em primeira sincronização** (PD-043) — e "Conectar X" abre o conectar dela (`/integrations?conectar=X`).
 
 ---
@@ -709,6 +710,8 @@ Decision log
 ```
 
 - 2026-09-26 — **Só a resposta com dado gasta (PD-064, resposta do usuário)**: o crédito sai quando a resposta chega, e só se ela traz dado (antes saía no envio). "Não encontrei esse dado" e a resposta interrompida antes do dado não gastam, e o histórico de Créditos de IA registra só a resposta cobrada. Sem saldo, a pergunta segue sem sair, porque a resposta pode ter dado.
+- 2026-09-29 — **Empresa real sem fonte (PD-078)**: o painel diz "Ainda não há dado da {empresa} para ler." e não gasta crédito (`ask-panel-sem-dado.tsx`).
+
 ---
 
 ## SCREEN 06 Marketing OS · PD-018 · PD-044 · PD-058
@@ -1188,6 +1191,7 @@ Decision log
 - 2026-09-23 — **Conectar = o diálogo de Integrações (PD-043 · Q31 A)**: o passo Conectar abre autorizar · escolher conta · sincronizar (deixa de só alternar o status). Fonte em primeira sincronização mostra "conectada · primeira sincronização" e conta como conectada no "N de 5". Fechar o diálogo leva o foco ao Avançar quando o botão da fonte some.
 - 2026-09-23 — Limpeza de slop (PD-046): título "Configuração inicial" (era "Vamos deixar o Início útil em 4 passos"); "Todos os passos podem ser pulados." (sai "Passo 1 de 4: Empresa.", que repetia a régua); canais com vírgula; "Receita do mês" · "Leads do mês" · "Orçamento do mês"; unidade dentro do campo ("R$" antes, "x" depois do ROAS, nada nas contagens — corrige "720 x"); "Já existe: o alvo será atualizado."; "sincronizando"; resumo sem zero; "Ficou pendente: Conectar e Metas. Retome em Configurações."; empresa sem loja: a mesma linha "Loja" e a mesma contagem de Integrações.
 - 2026-09-23 — Vocabulário (PD-048): na Norte as metas sugeridas são ROAS · CPA · Receita do mês, e o passo acha a meta "CPA" que já existe em vez de criar uma "CPL" nova; na Aurora seguem Leads · CPL · Orçamento.
+- 2026-09-29 — **Primeiro acesso (PD-078)**: com login e sem empresa, a Configuração inicial é só o passo Empresa (nome, segmento e "Como a empresa chama o resultado da mídia": Vendas ou Leads · PD-048) e **Criar empresa** cria o espaço de trabalho e a empresa (`POST /api/espacos`), com a pessoa como Administrador, e abre a empresa. Numa empresa real aberta, `/onboarding` leva a Configurações › Espaço de trabalho. Nos exemplos, os 4 passos de sempre.
 
 ---
 
@@ -1266,6 +1270,7 @@ Decision log
 - 2026-09-26 — Quanto custa, Perguntar à IA (PD-064): "1 crédito por resposta com dado; sem o dado nas fontes, não gasta".
 
 - 2026-09-26 — **Critério de MQL (PD-069)** em Contexto da empresa: "Lead qualificado (MQL)" com a origem (Formulário do site · CRM) e a regra em uma frase; Salvar. Clínica Aurora vem com "Formulário: escolheu o tratamento e a unidade"; Norte vem sem. Salvo um critério novo, o Início diz "conta a partir do próximo lead" em vez de um número.
+- 2026-09-29 — **Empresa real (PD-076 · PD-078)** (`configuracoes-empresa-real.tsx` · `equipe-real.tsx`): quatro abas. **Espaço de trabalho**: as empresas da pessoa no espaço, com perfil, Ativa ou "Trocar para"; "N de 3 empresas do plano."; **Adicionar empresa** só para quem criou o espaço (nome, segmento, Vendas ou Leads). **Usuários e perfis**: pessoas e convites do banco, com o mesmo desenho da equipe de exemplo; convidar manda o e-mail pelo Resend; sem e-mail configurado o convite não é criado ("O envio de e-mail não está ativo."); criado sem o e-mail sair, a linha fica pendente com "Use Reenviar"; convite vencido aparece como "convite vencido"; Membro vê a equipe sem ações. **Notificações** (as da pessoa, o mesmo componente dos exemplos). **Plano**: Performance com empresas, pessoas e créditos por mês. Cabeçalho: "Nenhuma fonte conectada" leva a Integrações. Contexto, IA externa, Créditos de IA e Dados de exemplo ficam só nos exemplos.
 
 ---
 
@@ -1349,6 +1354,7 @@ Decision log
 - 2026-09-23 — **Falha explicada (Q43 B · PD-055)**: na linha em falha, a frase da falha toma o lugar do frescor. Autorização expirada: "A Meta Ads pediu nova autorização. Os dados param em 19 set." + Reconectar (conectar em 3 passos; com a conta de antes volta a Ativa: "Meta Ads reconectada: Norte Meta (1123)."). Erro: "A última sincronização falhou às 07:40. Nova tentativa às 08:10." + Tentar agora (volta a Ativa, "sincronizado agora"). O relógio do protótipo está parado em 21 set, 07:45, por isso as horas são fixas. O foco volta à linha; `?conectar=` abre o diálogo mesmo com a tela aberta (clique no sino). Reconectar e desconectar limpam a falha.
 
 - 2026-09-26 — **CRM e adicional (PD-069 · PD-074)**. Categorias Mídia · E-commerce · **CRM**; as de E-commerce e CRM levam "adicional" no cabeçalho do grupo e no filtro. CRM: RD Station CRM · HubSpot · Pipedrive, uma conta por empresa, o mesmo conectar em 3 passos (PD-043). Clínica Aurora com RD Station CRM ativo; Norte com as três desconectadas (conectar = sincronizando, sem número). `?categoria=crm` filtra; `/crm` leva aqui.
+- 2026-09-29 — **Empresa real (PD-078)** (`integracoes-empresa-real.tsx`): "Nenhuma fonte conectada na {empresa}." e as fontes Meta Ads, Google Ads, GA4, Loja e CRM com o que trazem e "Em breve", até a conexão de verdade (PD-060, fase 2 do ADR-002).
 
 ---
 
@@ -1386,6 +1392,7 @@ Decision log
 - 2026-09-23 — Limpeza de slop (PD-046): sai o rótulo em caixa alta acima de cada título ("LEITURA DE ROTINA", "ACHADO · ALTA · DECIDIDO"), que repetia o ícone e o título; o tipo fica no ícone e no nome acessível ("Achado, alta, decidido: …") e a data sobe para a linha do título. "Leitura de rotina" → "Resultado de rotina". Rodapé "O que chega aqui: Configurações › Notificações e a entrega de cada rotina" → link "Ajustar notificações". Vazio: "Nenhuma notificação. Achados, rotinas e relatórios entregues no aplicativo aparecem aqui." Erro de integração: "Sem dado novo até reconectar."
 - 2026-09-23 — **Falha de integração (Q43 B · PD-055)**: fonte em falha vira notificação não lida, no topo, com a hora ("Meta Ads com autorização expirada" · "A Meta Ads pediu nova autorização. Os dados param em 19 set." → `/integrations?conectar=meta`; "Google Ads com erro de sincronização" · "A última sincronização falhou às 07:40. Nova tentativa às 08:10." → `/integrations`); cada nova falha chega não lida; segue a preferência "Erro de sincronização ou conexão". Só a autorização expirada abre o conectar; o erro abre a lista, onde está "Tentar agora".
 - 2026-09-23 — **Saldo de créditos (PD-057 · PRD § 31)**: "Saldo baixo de créditos de IA" ("Restam 40 de 300 créditos. A franquia renova em 1 out.") e "Créditos de IA esgotados" ("Perguntas, agentes e rotinas param até 1 out ou até uma compra.", ícone em destaque), com o ícone de moedas, levam a Configurações › Créditos de IA. Preferência "Saldo baixo ou créditos esgotados". O saldo é da conta: o aviso aparece nas duas empresas, fica no topo enquanto durar, e cair de novo depois de uma compra é outro aviso.
+- 2026-09-29 — **Empresa real sem fonte (PD-078)**: o sino fica vazio.
 
 ---
 
@@ -1601,10 +1608,9 @@ Decision log
 
 ---
 
-## SCREEN 20 Entrar · PRD § 8 · ADR-002 · ✎ proposto 2026-09-29
+## SCREEN 20 Entrar · PRD § 8 · ADR-002 · PD-077
 
-> **Contas (20 · 20.1 · 20.2 · 20.3): proposta, aguardando validação.** Nada disso é implementado antes do "ok" do
-> usuário (ADR-002 › Ordem de trabalho). O banco e a API que elas usam já existem: `supabase/migrations` e `server/`.
+> **Contas (20 · 20.1 · 20.2 · 20.3)**, validadas em 2026-09-29 (PD-077). Banco e API: `supabase/migrations` e `server/`.
 
 Convenções das telas de conta:
 - Fora da shell, como 09.3 e 16.3: sem menu, sem seletor de empresa, sem Perguntar à IA. Logotipo The Growth (`brand-mark.tsx`) no topo; um cartão centrado com o formulário; rodapé com os links **Termos de uso** e **Política de privacidade**, as páginas publicadas no domínio do produto.
@@ -1643,11 +1649,12 @@ States: enviando (botão "Entrando…") · e-mail ou senha errados → "E-mail o
 ```
 
 Decision log
-- 2026-09-29 — Proposta (ADR-002 › fase 1). Aguardando validação.
+- 2026-09-29 — Proposta (ADR-002 › fase 1); validada no mesmo dia.
+- 2026-09-29 — **Implementada** (`features/conta/*` · `app/conta.tsx` · `lib/conta/*`). Rotas carregam ao abrir; sem banco no deploy, levam ao Início (`app/so-com-login.tsx`). A shell (`app-shell.tsx`) espera o Supabase dizer se há sessão e, sem ela, vai a `/entrar?voltar=`; `voltar` só aceita caminho deste site. Os links do e-mail voltam à origem de quem pediu com o `token_hash`, e a tela confirma com `verifyOtp` (ADR-002 › Q74 A): `/confirmar` não tem tela própria, confirma e segue. "Esqueci a senha" e "Criar conta" levam o e-mail digitado. Reenviar espera 60 s entre envios. **Sair** no cartão do rodapé da barra lateral, com nome e e-mail da conta; o perfil é o da empresa aberta (o do exemplo, num exemplo).
 
 ---
 
-## SCREEN 20.1 Criar conta · PRD § 8 · ✎ proposto 2026-09-29
+## SCREEN 20.1 Criar conta · PRD § 8 · PD-077
 
 Purpose: criar a conta com nome, e-mail e senha, aceitando os termos.
 Entry: 20 Entrar · 20.3 (convite: e-mail já preenchido e travado) · link direto.
@@ -1678,11 +1685,12 @@ States: campo vazio ou e-mail inválido (erro no campo, ao sair dele ou ao envia
 ```
 
 Decision log
-- 2026-09-29 — Proposta (ADR-002 › fase 1). Aguardando validação.
+- 2026-09-29 — Proposta (ADR-002 › fase 1); validada no mesmo dia.
+- 2026-09-29 — **Implementada.** Campo vazio acusa no envio; valor errado (e-mail inválido, senha fora da regra), ao sair do campo. Assim o erro não empurra o botão no meio do primeiro clique. O foco abre no Nome. "Aceite os termos para continuar." fica acima do botão. Nome e versão dos termos vão nos metadados do cadastro e o banco grava a hora do aceite. Com convite, o e-mail vem dele, travado ("O convite é para este e-mail."), e a confirmação leva ao convite. Sem os endereços dos termos no deploy, o aceite aparece sem link.
 
 ---
 
-## SCREEN 20.2 Recuperar senha · PRD § 8 · ✎ proposto 2026-09-29
+## SCREEN 20.2 Recuperar senha · PRD § 8 · PD-077
 
 Purpose: criar uma senha nova sem falar com o suporte.
 Entry: 20 Entrar › Esqueci a senha (o e-mail digitado vem junto).
@@ -1706,11 +1714,12 @@ States: e-mail inválido · enviando · link vencido ou já usado → "Este link
 ```
 
 Decision log
-- 2026-09-29 — Proposta (ADR-002 › fase 1). Aguardando validação. Trocar a senha com a sessão aberta, sair de todos os aparelhos e excluir a conta (PRD § 8) ficam para Configurações (12), num contrato à parte.
+- 2026-09-29 — Proposta (ADR-002 › fase 1); validada no mesmo dia. Trocar a senha com a sessão aberta, sair de todos os aparelhos e excluir a conta (PRD § 8) ficam para Configurações (12), num contrato à parte.
+- 2026-09-29 — **Implementada.** "Senha alterada." aparece uma vez no topo do Início e some em 5 s (`?aviso=senha-alterada`, retirado da URL). Senha igual à atual: "A senha nova precisa ser diferente da atual." O link usado não vale de novo.
 
 ---
 
-## SCREEN 20.3 Aceitar convite · PRD § 10 · PD-053 · ✎ proposto 2026-09-29
+## SCREEN 20.3 Aceitar convite · PRD § 10 · PD-053 · PD-077
 
 Purpose: entrar na empresa para a qual a pessoa foi convidada, com o perfil do convite.
 Entry: link do e-mail de convite (`/convite/:token`), enviado por Configurações › Usuários e perfis (12).
@@ -1733,7 +1742,8 @@ States: sessão de outro e-mail → "Você entrou como arthur@norte.com. Este co
 ```
 
 Decision log
-- 2026-09-29 — Proposta (ADR-002 › fase 1). Aguardando validação. As regras já estão no banco: o convite vale 7 dias, só a conta do e-mail convidado, já confirmado, aceita; reenviar troca o link; aceitar de novo o mesmo convite segue para a empresa.
+- 2026-09-29 — Proposta (ADR-002 › fase 1); validada no mesmo dia. As regras já estão no banco: o convite vale 7 dias, só a conta do e-mail convidado, já confirmado, aceita; reenviar troca o link; aceitar de novo o mesmo convite segue para a empresa.
+- 2026-09-29 — **Implementada.** Sem nome de quem convidou: "Há um convite para você entrar na {empresa} como {perfil}." O perfil aparece pelo nome (Administrador ou Membro), sem flexão, porque a conta não diz o gênero. "Abrir a {empresa}" (já aceito) aceita de novo, o que só devolve a empresa para quem aceitou. O e-mail do convite sai pela API com o Resend (`server/email.ts`).
 
 ---
 
@@ -1776,10 +1786,10 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 16.3 Dashboard compartilhado — fora da shell, só leitura. ✓ implementada (/compartilhado/:token)
 17   Áreas em breve (menu: Análise competitiva · Monitor de GEO · PD-065) — o que vem e o que usar hoje. ✓ implementada (em breve · /competitors · /geo)
 19   Serviços (PD-073) — catálogo de agência e consultoria com Solicitar e pedidos. ✓ implementada (/services)
-20   Entrar — e-mail e senha; fora da shell (ADR-002). ✎ proposto 2026-09-29 (/entrar)
-20.1 Criar conta — nome, e-mail, senha e aceite dos termos → confirmar o e-mail. ✎ proposto 2026-09-29 (/criar-conta)
-20.2 Recuperar senha — link por e-mail → nova senha. ✎ proposto 2026-09-29 (/recuperar-senha · /nova-senha)
-20.3 Aceitar convite — empresa, quem convidou e perfil → criar conta, entrar ou aceitar. ✎ proposto 2026-09-29 (/convite/:token)
+20   Entrar — e-mail e senha; fora da shell (ADR-002). ✓ validado ✓ implementada 2026-09-29 (/entrar)
+20.1 Criar conta — nome, e-mail, senha e aceite dos termos → confirmar o e-mail. ✓ validado ✓ implementada 2026-09-29 (/criar-conta)
+20.2 Recuperar senha — link por e-mail → nova senha. ✓ validado ✓ implementada 2026-09-29 (/recuperar-senha · /nova-senha)
+20.3 Aceitar convite — empresa, quem convidou e perfil → criar conta, entrar ou aceitar. ✓ validado ✓ implementada 2026-09-29 (/convite/:token)
 ──   Fora do menu: Desempenho (02) · E-commerce (03) · Achados (04) · Dashboard (16.1) · Criar dashboard (16.2) · Compartilhado (16.3).
-──   Fora da shell: Validação do certificado (09.3) · Compartilhado (16.3) · Contas (20 · 20.1 · 20.2 · 20.3, propostas).
+──   Fora da shell: Validação do certificado (09.3) · Compartilhado (16.3) · Contas (20 · 20.1 · 20.2 · 20.3).
 ```

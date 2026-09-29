@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# Sobe o ambiente de ponta a ponta: Postgres + Supabase Auth (gotrue) + gateway (no lugar do Kong e do PostgREST) +
+# API (server/) + Vite. Usa as portas de desenvolvimento (5173, 4111): pare o `npm run dev` antes. Logs em $E2E_CACHE/logs.
+set -euo pipefail
+
+e2e="$(cd "$(dirname "$0")" && pwd)"
+raiz="$(cd "$e2e/../.." && pwd)"
+aqui="${E2E_CACHE:-/tmp/thegrowth-e2e}"
+mkdir -p "$aqui"
+bin="$(pg_config --bindir)"
+dados="$(mktemp -d /tmp/pg-e2e.XXXXXX)"
+echo "$dados" > "$aqui/pg.dir"
+logs="$aqui/logs"
+porta=54329
+export JWT_SECRET="segredo-de-teste-com-mais-de-32-caracteres-0123456789"
+
+rm -rf "$logs" "$aqui/correio.jsonl"
+mkdir -p "$logs"
+touch "$aqui/correio.jsonl"
+chown postgres "$dados"
+
+runuser -u postgres -- "$bin/initdb" -D "$dados/data" -U postgres --auth=trust --encoding=UTF8 --locale=C.UTF-8 >/dev/null
+runuser -u postgres -- "$bin/pg_ctl" -D "$dados/data" -l "$dados/pg.log" -w -o "-k $dados -c listen_addresses=127.0.0.1 -p $porta" start >/dev/null
+psql_() { "$bin/psql" -h 127.0.0.1 -p "$porta" -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 "$@"; }
+
+# Papéis e privilégios padrão que o Supabase já traz.
+psql_ <<'SQL'
+create role anon nologin noinherit;
+create role authenticated nologin noinherit;
+create role service_role nologin noinherit bypassrls;
+create schema auth;
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+SQL
+
+# Supabase Auth com o mesmo que o config.toml pede: e-mail confirmado, senha de 8 com letra e número, modelos em pt-BR.
+export GOTRUE_API_HOST=127.0.0.1 PORT=9999
+export API_EXTERNAL_URL=http://127.0.0.1:54321/auth/v1
+export GOTRUE_SITE_URL=http://localhost:5173
+export GOTRUE_URI_ALLOW_LIST="http://localhost:5173/**"
+export GOTRUE_JWT_SECRET="$JWT_SECRET" GOTRUE_JWT_EXP=3600 GOTRUE_JWT_AUD=authenticated GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated GOTRUE_JWT_ADMIN_ROLES=service_role
+export GOTRUE_DISABLE_SIGNUP=false GOTRUE_EXTERNAL_EMAIL_ENABLED=true GOTRUE_MAILER_AUTOCONFIRM=false
+export GOTRUE_SMTP_HOST=127.0.0.1 GOTRUE_SMTP_PORT=2525 GOTRUE_SMTP_ADMIN_EMAIL=nao-responda@thegrowth.teste GOTRUE_SMTP_SENDER_NAME="The Growth" GOTRUE_SMTP_MAX_FREQUENCY=1s
+export GOTRUE_MAILER_TEMPLATES_CONFIRMATION=http://127.0.0.1:54321/templates/confirmar.html
+export GOTRUE_MAILER_TEMPLATES_RECOVERY=http://127.0.0.1:54321/templates/senha-nova.html
+export GOTRUE_MAILER_SUBJECTS_CONFIRMATION="Confirme seu e-mail na The Growth"
+export GOTRUE_MAILER_SUBJECTS_RECOVERY="Crie uma senha nova na The Growth"
+export GOTRUE_PASSWORD_MIN_LENGTH=8
+export GOTRUE_PASSWORD_REQUIRED_CHARACTERS="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789"
+export GOTRUE_RATE_LIMIT_EMAIL_SENT=1000 GOTRUE_RATE_LIMIT_VERIFY=1000 GOTRUE_RATE_LIMIT_TOKEN_REFRESH=1000
+export GOTRUE_LOG_LEVEL=warn
+# Supabase Auth: migrations do próprio Auth (schema auth, auth.users, auth.uid()).
+export GOTRUE_DB_DRIVER=postgres
+export DATABASE_URL="postgres://postgres@127.0.0.1:$porta/postgres?sslmode=disable&search_path=auth"
+export GOTRUE_DB_MIGRATIONS_PATH="$aqui/auth-src/migrations"
+export GOTRUE_DB_NAMESPACE=auth
+"$aqui/gotrue" migrate > "$logs/gotrue-migrate.log" 2>&1
+
+psql_ <<'SQL'
+grant usage on schema auth to anon, authenticated, service_role;
+grant execute on all functions in schema auth to anon, authenticated, service_role;
+SQL
+
+for m in "$raiz"/supabase/migrations/*.sql; do psql_ -o /dev/null -f "$m"; done
+
+# Chave publicável de teste: um JWT com papel anon, como a antiga chave "anon".
+ANON_KEY=$(node -e '
+const { createHmac } = require("crypto")
+const b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url")
+const h = b({ alg: "HS256", typ: "JWT" }), p = b({ role: "anon", iss: "supabase", iat: 1700000000, exp: 2000000000 })
+console.log(`${h}.${p}.${createHmac("sha256", process.env.JWT_SECRET).update(`${h}.${p}`).digest("base64url")}`)')
+echo "$ANON_KEY" > "$aqui/anon.key"
+
+# Gateway (Kong local) e SMTP.
+PGHOST=127.0.0.1 PGPORT=$porta GOTRUE=http://127.0.0.1:9999 TEMPLATES="$raiz/supabase/templates" CORREIO="$aqui/correio.jsonl" \
+  nohup node "$e2e/gateway.mjs" > "$logs/gateway.log" 2>&1 &
+echo $! > "$aqui/gateway.pid"
+
+nohup "$aqui/gotrue" serve > "$logs/gotrue.log" 2>&1 &
+echo $! > "$aqui/gotrue.pid"
+
+# API e Vite com as variáveis que a Vercel teria.
+cd "$raiz"
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" RESEND_API_KEY=resend-de-teste RESEND_API_URL=http://127.0.0.1:54321/resend/emails \
+  EMAIL_REMETENTE="The Growth <convites@thegrowth.teste>" APP_URL=http://localhost:5173 \
+  nohup node --import tsx server/dev.ts > "$logs/api.log" 2>&1 &
+echo $! > "$aqui/api.pid"
+# O app é o build de produção (o que vai para a Vercel), servido pelo `vite preview` com o mesmo repasse de /api.
+# O servidor de desenvolvimento reempacota dependências no meio do roteiro e recarrega a página.
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" URL_TERMOS=https://thegrowth.teste/termos URL_PRIVACIDADE=https://thegrowth.teste/privacidade \
+  npx vite build --outDir "$aqui/dist" --emptyOutDir > "$logs/build.log" 2>&1
+nohup npx vite preview --outDir "$aqui/dist" --port 5173 --strictPort --host localhost > "$logs/vite.log" 2>&1 &
+echo $! > "$aqui/vite.pid"
+
+for i in $(seq 1 60); do
+  if curl -sf http://127.0.0.1:54321/auth/v1/health >/dev/null && curl -sf http://localhost:4111/api/saude >/dev/null && curl -sf http://localhost:5173/ >/dev/null; then
+    echo "pronto: app http://localhost:5173 · api :4111 · gateway :54321"
+    exit 0
+  fi
+  sleep 1
+done
+echo "não subiu; veja $logs" >&2
+exit 1

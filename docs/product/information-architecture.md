@@ -15,6 +15,7 @@ Toda tela opera sob `[Empresa ▾] [Período ▾]`. Conta / canal / loja são fi
 `Perguntar à IA` é ação global persistente no header de toda tela; abre painel contextual que pode expandir para conversa completa (PD-012). Não é item de navegação.
 `🔔 Notificações` (PD-037) fica ao lado, também em toda tela: recebe o que é entregue "no aplicativo" — achados (pelas preferências de Configurações), leituras de rotina, relatórios prontos, erro de integração, saldo de créditos de IA baixo ou esgotado (PD-057) — e leva ao item. Não é item de navegação nem destino.
 O que a pessoa faz no protótipo fica guardado neste navegador (PD-036), separado por empresa (PD-042); Configurações › Espaço de trabalho › "Restaurar dados de exemplo" volta ao seed das duas.
+Com login (PD-077 · PD-078): sem sessão, toda rota do app vai a `/entrar?voltar=`; o seletor lista as empresas da pessoa, do banco, e embaixo os **Exemplos** (Norte e Clínica Aurora). Na empresa da pessoa sem fonte, as telas de dado (Início, Dashboards, Desempenho, E-commerce, Achados, Metas, Relatórios, Marketing OS) dão lugar à lacuna de fonte, o Perguntar à IA diz que não há dado e o sino fica vazio; Integrações, Configurações, Formações, Processos e Serviços abrem. O espaço de trabalho é gerenciado por quem o criou (PD-076). Sem banco no deploy, o app é o protótipo de sempre, sem login.
 
 ## Navegação (decidida)
 
@@ -237,9 +238,10 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider; conectar em 3 passos `components/connect-dialog.tsx` · `?conectar=` · `?categoria=` · PD-043)
 /onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora do menu; 4 passos; conectar = o mesmo diálogo)
 /settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; Administração › Configurações; tabs 12.2–12.4 + Plano Performance + Créditos de IA `?secao=creditos` `&comprar=1`; pessoas e convites; Dados de exemplo › Simular falha e Simular saldo · PD-053 · PD-055 · PD-057)
-/entrar · /criar-conta               20 · 20.1 Contas        propostas (ADR-002 › fase 1; fora da shell; sem sessão, toda rota do app vai a /entrar?voltar=)
-/recuperar-senha · /nova-senha      20.2 Recuperar senha    proposta
-/convite/:token                     20.3 Aceitar convite    proposta
+/entrar · /criar-conta               20 · 20.1 Contas        features/conta/entrar-screen.tsx · criar-conta-screen.tsx   (fora da shell, carregam ao abrir; sem sessão, toda rota do app vai a /entrar?voltar= · PD-077)
+/recuperar-senha · /nova-senha      20.2 Recuperar senha    features/conta/recuperar-senha-screen.tsx   (/nova-senha abre pelo link do e-mail)
+/confirmar                          20.1 (link do e-mail)   features/conta/confirmar-screen.tsx   (sem tela própria: confirma o e-mail e segue para o convite ou a Configuração inicial)
+/convite/:token                     20.3 Aceitar convite    features/conta/convite-screen.tsx
 /api/*                              API                     server/ + api/index.ts (Vercel Function · ADR-002 › Notas de implementação)
 ```
 

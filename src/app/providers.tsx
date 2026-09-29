@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 
 import { ConnectionsProvider } from "@/app/connections"
+import { ContaProvider } from "@/app/conta"
 import { CreditsProvider } from "@/app/credits"
 import { GoalsProvider } from "@/app/goals"
 import { LearnProvider } from "@/app/learn"
@@ -15,6 +16,8 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider defaultTheme="light">
+      {/* Sessão e conta (PD-077): por fora de tudo, porque a shell decide pela sessão se abre ou leva a /entrar. */}
+      <ContaProvider>
       <TooltipProvider>
         {/* Créditos de IA (PD-057): por fora de tudo, porque o saldo é da conta e o sino (Notificações) o lê. */}
         <CreditsProvider>
@@ -35,6 +38,7 @@ export function Providers({ children }: { children: ReactNode }) {
         </ConnectionsProvider>
         </CreditsProvider>
       </TooltipProvider>
+      </ContaProvider>
     </ThemeProvider>
   )
 }

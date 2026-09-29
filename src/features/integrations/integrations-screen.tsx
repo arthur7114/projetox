@@ -14,7 +14,9 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { ConnectDialog, type ConnectMode } from "@/features/integrations/components/connect-dialog"
 import { companySources } from "@/features/integrations/company-sources"
+import { IntegracoesDaEmpresaReal } from "@/features/integrations/integracoes-empresa-real"
 import { failureLine } from "@/lib/sources"
+import { empresaReal } from "@/mocks/companies"
 import type { Connection } from "@/mocks/misc"
 import { period } from "@/mocks/seed"
 
@@ -38,7 +40,12 @@ const modoDe = (c: Connection): ConnectMode => (c.status === "Ativa" || c.status
 // 14 Integrações (screen-contracts.md › 14 · PD-028): central das fontes de dado, item primário da
 // nav. Antes vivia como aba de Configurações; o estado continua no `ConnectionsProvider`, que a
 // configuração inicial também usa.
+/** Empresa real (PD-078): as fontes em breve; nos exemplos, as conexões de sempre. */
 export function IntegrationsScreen() {
+  return empresaReal ? <IntegracoesDaEmpresaReal empresa={empresaReal} /> : <IntegracoesDeExemplo />
+}
+
+function IntegracoesDeExemplo() {
   const { connections, revoke, retry, failureOf, lastChange, clearLastChange } = useConnections()
   const [params, setParams] = useSearchParams()
   const [categoria, setCategoria] = useState<Categoria>(() => CATEGORIA_URL[params.get("categoria") ?? ""] ?? "Todas")
