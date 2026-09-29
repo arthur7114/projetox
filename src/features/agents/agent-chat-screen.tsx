@@ -1,6 +1,6 @@
 import { useChat } from "@ai-sdk/react"
 import { ChevronDown, ChevronRight, Copy, CopyPlus, ListTree, Lock, MessageSquarePlus, RefreshCcw, Star, Unplug } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { Confirmation, ConfirmationAccepted, ConfirmationAction, ConfirmationActions, ConfirmationRejected, ConfirmationRequest, ConfirmationTitle } from "@/components/ai-elements/confirmation"
@@ -64,6 +64,16 @@ function custoDe(m: AgentUIMessage) {
 }
 /** Útil / Não útil em cada entrega e em cada resposta das fontes (PD-056 · PD-058): a pergunta do agente, o "De nada." e o aviso não se avaliam. */
 const avaliavel = (m: AgentUIMessage) => !!custoDe(m) || m.parts.some((p) => p.type === "data-deliverable" || p.type === "data-answer")
+/** Tem o que copiar: parada antes do texto, a mensagem só tem o raciocínio, e o "Copiar" não copiava nada. */
+const temConteudo = (m: AgentUIMessage) => !!textOf(m) || m.parts.some((p) => p.type === "data-deliverable" || p.type === "data-answer")
+/** Celular (abaixo de `sm`): as sugestões rolam com a conversa em vez de ficar presas acima do campo (decisão do usuário, 2026-09-29). */
+const SM = "(min-width: 640px)"
+const onSm = (cb: () => void) => {
+  const mq = window.matchMedia(SM)
+  mq.addEventListener("change", cb)
+  return () => mq.removeEventListener("change", cb)
+}
+const useSm = () => useSyncExternalStore(onSm, () => window.matchMedia(SM).matches, () => true)
 
 /** "Pensou por 1 s" com o plano de trabalho ao abrir. Lista em árvore, não o cérebro do registry: cérebro é símbolo óbvio de IA (DESIGN.md › Don't). */
 function PensouTrigger() {
@@ -149,6 +159,7 @@ function AgentChat() {
 
   // Perguntas depois da entrega leem o mesmo estado vivo do Perguntar à IA (achados, metas, conexões).
   const live = useAskLive()
+  const sm = useSm()
   const [transport] = useState(() => new MockAgentTransport({ agent: agent!, pinned, period: header.period, balance: saldo.total, live }))
   useEffect(() => {
     transport.update({ balance: saldo.total, period: header.period, live })
@@ -161,7 +172,8 @@ function AgentChat() {
     id: threadId,
     messages: existing?.messages ?? [],
     transport,
-    onFinish: ({ message }) => {
+    onFinish: ({ message, isAbort }) => {
+      if (isAbort) marcarParada.current(message.id)
       const c = custoDe(message)
       if (agent && c && !debited.current.has(message.id)) {
         debited.current.add(message.id)
@@ -175,10 +187,16 @@ function AgentChat() {
     },
   })
 
+  // "Parar" corta o stream sem aviso: a mensagem fica marcada e a conversa diz o que houve (e se algo foi cobrado).
+  const marcarParada = useRef<(id: string) => void>(() => {})
+  useEffect(() => {
+    marcarParada.current = (id) => setMessages((list) => list.map((m) => (m.id === id ? { ...m, metadata: { ...m.metadata, parada: true } } : m)))
+  })
+
   const [saved, setSaved] = useState(!!existing?.saved)
   // A resposta a uma proposta muda uma mensagem antiga: a assinatura inclui o estado de cada proposta para regravar.
   const sigOf = (list: AgentUIMessage[], isSaved: boolean) =>
-    `${list.length}:${isSaved}:${list[list.length - 1]?.parts.length ?? 0}:${list.flatMap((m) => m.parts.flatMap((p) => (p.type === PROPOSTA && "state" in p ? [p.state] : []))).join(",")}`
+    `${list.length}:${isSaved}:${list[list.length - 1]?.parts.length ?? 0}:${list.filter((m) => m.metadata?.parada).length}:${list.flatMap((m) => m.parts.flatMap((p) => (p.type === PROPOSTA && "state" in p ? [p.state] : []))).join(",")}`
   // Abrir uma conversa salva não a regrava (senão ela pularia para o topo das recentes sem ninguém falar).
   const signature = useRef(existing ? sigOf(existing.messages, !!existing.saved) : "")
   const persist = (list: AgentUIMessage[]) => {
@@ -289,16 +307,34 @@ function AgentChat() {
   const entityInput = agent.inputs.find((i) => i.kind === "entity")
   const temEntidade = !entityInput || !!entityInput.optional || !!(entityInput.entity === "product" ? pinned.product : pinned.campaign)
   const iniciais: SuggestionItem[] = falta ? [] : agent.starters.map((s) => ({ text: s, acao: temEntidade ? "gerar" : "pedir" }))
-  const sugestoes: SuggestionItem[] = (lastAssistant?.parts.findLast((p) => p.type === "data-suggestions")?.data.items ?? (messages.length === 0 ? iniciais : [])).map((it) =>
+  const sugDe = (m?: AgentUIMessage) => m?.parts.findLast((p) => p.type === "data-suggestions")?.data.items
+  // Parada no meio, a resposta não chegou às sugestões: voltam as da resposta anterior (ou as iniciais), para pedir de novo.
+  const parada = !!lastAssistant?.metadata?.parada
+  const anteriores = () => [...messages].reverse().filter((m) => m.role === "assistant" && m !== lastAssistant).map(sugDe).find(Boolean)
+  const sugestoes: SuggestionItem[] = (sugDe(lastAssistant) ?? (parada ? (anteriores() ?? iniciais) : messages.length === 0 ? iniciais : [])).map((it) =>
     typeof it === "string" ? { text: it, acao: hasDelivery ? "perguntar" : "pedir" } : it
   )
   const precoDe = (it: SuggestionItem) => (it.acao === "gerar" ? creditos(custo) : it.acao === "perguntar" ? creditos(CUSTO_RESPOSTA) : null)
   const escolher = (it: SuggestionItem) => (it.acao === "gerar" ? gerarAgora(it.text, "sugestao", it.ajuste) : (manterFoco(), send(it.text)))
   // Gesto com preço que o saldo não cobre fica desligado, como o botão "Gerar": o motivo está na nota logo abaixo.
   const semSaldoPara = (it: SuggestionItem) => (it.acao === "gerar" ? saldo.total < custo : it.acao === "perguntar" ? saldo.total < CUSTO_RESPOSTA : false)
+  const sugestoesEl =
+    !busy && !locked && sugestoes.length > 0 ? (
+      <Suggestions role="group" aria-label="Sugestões" className="w-full flex-wrap">
+        {sugestoes.map((it) => {
+          const preco = precoDe(it)
+          return (
+            <Suggestion key={it.text} suggestion={it.text} onClick={() => escolher(it)} disabled={semSaldoPara(it)} aria-label={preco ? `${it.text}, ${preco}` : it.text} className="h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal">
+              {it.text}
+              {preco && <span className="whitespace-nowrap text-muted-foreground tabular-nums">· {preco}</span>}
+            </Suggestion>
+          )
+        })}
+      </Suggestions>
+    ) : null
   // Uma frase por mudança para o leitor de tela; o log da conversa não fala a cada pedaço do texto.
   const entregaNaUltima = lastAssistant?.parts.findLast((p) => p.type === "data-deliverable")
-  const frase = busy ? "O agente está respondendo." : lastAssistant ? (entregaNaUltima?.type === "data-deliverable" ? `Entrega pronta: ${entregaNaUltima.data.output.title ?? agent.name}.` : "Resposta pronta.") : ""
+  const frase = busy ? "O agente está respondendo." : lastAssistant ? (parada ? "Você parou a resposta." : entregaNaUltima?.type === "data-deliverable" ? `Entrega pronta: ${entregaNaUltima.data.output.title ?? agent.name}.` : "Resposta pronta.") : ""
 
   const reportTo = (o: RunOutput) => {
     const e = campaigns.find((c) => c.name === o.entity)
@@ -402,6 +438,7 @@ function AgentChat() {
                         : `Diga o que precisa; se faltar algo, eu pergunto. Leio sozinho: ${emFrase(agent.contexto)}.`}
                   </p>
                 )}
+                {!sm && sugestoesEl}
                 <div className="xl:hidden">
                   <AgentAbout agent={agent} compact heading="Como trabalha" />
                 </div>
@@ -561,9 +598,10 @@ function AgentChat() {
                             </SourcesContent>
                           </Sources>
                         )}
+                        {m.metadata?.parada && <p className="text-xs text-muted-foreground">Você parou a resposta.{custoDe(m) ? "" : " Nada foi cobrado."}</p>}
                       </MessageContent>
 
-                      {m.role === "assistant" && !(busy && m.id === lastAssistant?.id) && (
+                      {m.role === "assistant" && !(busy && m.id === lastAssistant?.id) && temConteudo(m) && (
                         <MessageActions>
                           <MessageAction tooltip="Copiar" label="Copiar resposta" onClick={() => navigator.clipboard?.writeText(textOf(m))}>
                             <Copy className="size-3.5" />
@@ -582,25 +620,14 @@ function AgentChat() {
                 })}
 
                 {status === "submitted" && <Shimmer className="text-sm">Lendo o contexto da empresa…</Shimmer>}
+                {!sm && sugestoesEl}
               </ConversationContent>
               <ConversationScrollButton aria-label="Ir para o fim da conversa" />
             </Conversation>
           )}
 
           <div className="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-3 px-4 pb-4">
-            {!busy && !locked && (
-              <Suggestions role="group" aria-label="Sugestões" className="w-full flex-wrap">
-                {sugestoes.map((it) => {
-                  const preco = precoDe(it)
-                  return (
-                    <Suggestion key={it.text} suggestion={it.text} onClick={() => escolher(it)} disabled={semSaldoPara(it)} aria-label={preco ? `${it.text}, ${preco}` : it.text} className="h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal">
-                      {it.text}
-                      {preco && <span className="whitespace-nowrap text-muted-foreground tabular-nums">· {preco}</span>}
-                    </Suggestion>
-                  )
-                })}
-              </Suggestions>
-            )}
+            {sm && sugestoesEl}
             {/* Saldo baixo, insuficiente para uma entrega ou esgotado (PD-057): a nota fica acima do campo. As perguntas do
                 agente não gastam, então o campo segue aberto; é a entrega que não sai sem saldo. */}
             <CreditsNote compact falta={{ custo, oque: "Cada entrega" }} />

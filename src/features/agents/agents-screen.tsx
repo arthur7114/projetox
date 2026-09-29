@@ -55,30 +55,35 @@ const onLg = (cb: () => void) => {
 }
 const useLg = () => useSyncExternalStore(onLg, () => window.matchMedia(LG).matches, () => true)
 
-const CARD = "flex h-full min-h-40 w-full flex-col justify-between gap-6 rounded-2xl border p-4 text-left outline-none transition-colors hover:border-primary/40"
+// No celular (abaixo de `sm`) o cartão vira linha: ladrilho ao lado, nome em uma ou duas linhas e o preço à direita
+// (decisão do usuário, 2026-09-29). Em duas colunas o nome tinha 114px, e 11 dos 21 quebravam em três linhas.
+const CARD =
+  "relative flex h-full min-h-40 w-full flex-col justify-between gap-6 rounded-2xl border p-4 text-left outline-none transition-colors hover:border-primary/40 max-sm:min-h-0 max-sm:flex-row max-sm:items-start max-sm:justify-start max-sm:gap-3 max-sm:rounded-xl max-sm:p-3"
 
 /** O miolo do cartão: ladrilho, marcas (favorito, plano, fonte que falta) e, no pé, nome, categoria e custo em linhas próprias. */
 function CardBody({ a, on, fav }: { a: Agent; on: boolean; fav: boolean }) {
   // Nas apresentações e nas imagens a categoria repetia o tipo ("Apresentações"): o cartão diz o problema que o agente resolve.
   const sub = a.category === KIND_LABEL[a.kind] ? a.fixes : a.category
   const falta = semFonte(a)
+  const marcas = fav || planLocked(a) || falta
   return (
     <>
-      <span className="flex items-start justify-between gap-2">
-        <AgentIcon icon={a.icon} active={on} />
-        <span className="flex items-center gap-1 text-muted-foreground">
+      <AgentIcon icon={a.icon} active={on} />
+      {marcas && (
+        <span className="absolute top-4 right-4 flex items-center gap-1 text-muted-foreground max-sm:top-3 max-sm:right-3">
           {fav && <Star aria-hidden className="size-3.5 fill-current text-primary" />}
           {planLocked(a) && <Lock aria-hidden className="size-3.5" />}
           {falta && <Unplug aria-hidden className="size-3.5 text-amber-700" />}
         </span>
-      </span>
-      <span className="flex flex-col gap-0.5">
+      )}
+      <span className={cn("flex min-w-0 flex-col gap-0.5 max-sm:flex-1", marcas && "max-sm:pr-6")}>
         <span className="font-heading text-[15px] leading-snug font-semibold tracking-tight text-balance">{a.name}</span>
-        {/* Categoria e custo de uma entrega (PRD § 10 · PD-057) em linhas próprias: no cartão estreito o "·" sobrava no fim da linha. */}
-        <span className="flex flex-col text-[13px] text-muted-foreground">
+        {/* Categoria e custo de uma entrega (PRD § 10 · PD-057) em linhas próprias: no cartão estreito o "·" sobrava no fim da
+            linha. Na linha do celular, lado a lado, com o preço à direita. */}
+        <span className="flex flex-col text-[13px] text-muted-foreground max-sm:flex-row max-sm:items-baseline max-sm:justify-between max-sm:gap-3">
           <span className="text-pretty">{sub}</span>
           {/* Sem a fonte, o agente não entrega nem cobra nesta empresa: o cartão diz o que falta, não o preço. */}
-          {falta ? <span>Precisa de loja conectada</span> : <span className="tabular-nums">{creditos(CUSTO_AGENTE[a.id])}</span>}
+          {falta ? <span className="max-sm:shrink-0">Precisa de loja conectada</span> : <span className="tabular-nums max-sm:shrink-0">{creditos(CUSTO_AGENTE[a.id])}</span>}
         </span>
         {(fav || planLocked(a)) && <span className="sr-only">{[fav && "Favorito", planLocked(a) && `Plano ${a.minPlan}`].filter(Boolean).join(". ")}.</span>}
       </span>
@@ -153,8 +158,10 @@ export function AgentsScreen() {
                     <AgentIcon icon={a.icon} className="size-8 rounded-lg" />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className="line-clamp-2 text-sm font-medium">{t.title}</span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {a.name} · {whenOf(t)}
+                      {/* O nome do agente corta, a data não: no celular "12 set, 11:05" virava "12 s…". */}
+                      <span className="flex min-w-0 gap-1 text-xs text-muted-foreground">
+                        <span className="truncate">{a.name}</span>
+                        <span className="shrink-0">· {whenOf(t)}</span>
                       </span>
                     </span>
                     <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground">Retomar</span>
@@ -213,8 +220,9 @@ export function AgentsScreen() {
         </div>
 
         {/* overflow-clip e não overflow-hidden: hidden faz do contêiner um contexto de rolagem, e o painel não grudava no topo. */}
-        <div className={cn("grid grid-cols-1 overflow-clip rounded-2xl border bg-card", selected && "lg:grid-cols-[minmax(0,1fr)_24rem]")}>
-          <div className="p-4 sm:p-5">
+        {/* No celular as linhas ficam direto na página: a moldura em volta fazia cartão dentro de cartão e tirava 32px do texto. */}
+        <div className={cn("grid grid-cols-1 overflow-clip rounded-2xl border bg-card max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent", selected && "lg:grid-cols-[minmax(0,1fr)_24rem]")}>
+          <div className="p-4 max-sm:p-0 sm:p-5">
             {list.length === 0 ? (
               <div className="flex flex-col items-start gap-2 py-10 text-sm text-muted-foreground">
                 Nenhum agente para esta busca.
@@ -245,7 +253,7 @@ export function AgentsScreen() {
                 </RadioGroup>
               ) : (
                 // Sem painel ao lado, o cartão é um link para a conversa, que mostra o mesmo "como trabalha".
-                <ul className="grid grid-cols-2 gap-3 md:grid-cols-3" aria-label={`${list.length} agentes`}>
+                <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 md:grid-cols-3" aria-label={`${list.length} agentes`}>
                   {list.map((a) => (
                     <li key={a.id}>
                       <Link to={`/agents/${a.id}`} className={cn(CARD, "bg-background focus-visible:ring-2 focus-visible:ring-ring")}>

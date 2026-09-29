@@ -1,7 +1,7 @@
 // Entregas dos agentes do catálogo do PRD (PD-058): copilotos, apresentações e peças. Mesma regra de
 // `runAgent`: **todo número vem do seed da empresa ativa** (campanhas · metas · loja · achados); o que é
-// projeção sai marcado como estimativa, e o que não tem fonte (CRM · cliente da proposta) vira modelo
-// com espaço para preencher, nunca número inventado. Só tipos vêm de `agents.ts` (ele importa este arquivo).
+// projeção sai marcado como estimativa, e o que não tem fonte (CRM não conectado · cliente da proposta) vira
+// modelo com espaço para preencher, nunca número inventado. Só tipos vêm de `agents.ts` (ele importa este arquivo).
 
 import { fmt } from "@/lib/format"
 import { goalStatus, goalStatusLabel } from "@/lib/goal-status"
@@ -9,6 +9,7 @@ import type { Agent, Piece, RunOutput, Slide } from "@/mocks/agents"
 import { activeCompany, vocab } from "@/mocks/companies"
 import { aggregateProducts, commerceMetricMeta, funnelDiagnosis, products, store, type Product } from "@/mocks/commerce"
 import { items, type IntelligenceItem } from "@/mocks/intelligence"
+import { crmFunnel } from "@/mocks/crm"
 import { courses } from "@/mocks/learn"
 import { companyContext, goals, PERIOD_ELAPSED, type Goal, type GoalUnit } from "@/mocks/misc"
 import { aggregate, campaigns, metricMeta, pageFunnelDiagnosis, PLATFORMS, TEMA_GERAL, type Campaign, type Totals } from "@/mocks/performance"
@@ -238,20 +239,31 @@ function crm(period: string): RunOutput {
   const curso = courses.find((c) => c.category === "Gestão de CRM")
   const etapas = semReceita ? ["Lead novo", "Primeiro contato", "Avaliação agendada", "Compareceu", "Tratamento fechado"] : ["Cadastro ou carrinho abandonado", "Primeira compra", "Segunda compra", "Cliente recorrente"]
   const tema = semReceita ? temaDe(principal) : products[0]?.name ?? "a peça"
+  // Com o CRM conectado (PD-069: a Clínica Aurora tem o RD Station CRM), a cadência parte do funil de verdade; antes a
+  // entrega dizia "Nenhum CRM conectado" também na Aurora. Sem CRM, segue o modelo sem número.
+  const f = crmFunnel
+  const taxa = (a: number, b: number) => (b ? Math.round((100 * a) / b) : 0)
+  const porCampanha = f ? f.porCampanha.filter((c) => c.leads >= 20).map((c) => ({ ...c, taxa: taxa(c.reunioes, c.leads) })).sort((a, b) => a.taxa - b.taxa) : []
+  const [pior, melhor] = [porCampanha[0], porCampanha[porCampanha.length - 1]]
   return {
-    title: "Cadência de acompanhamento (modelo)",
-    evidence: {
-      dado: `Nenhum CRM conectado: esta entrega é um modelo, sem números do funil de vendas. A mídia entregou ${int(totals.conversions)} ${CONV} no período; o acompanhamento de cada ${semReceita ? "lead" : "cliente"} depois disso não aparece nas fontes conectadas.`,
-      interpretacao: "Etapas e cadência são um ponto de partida para adaptar à rotina da equipe.",
-    },
+    title: f ? "Cadência de acompanhamento" : "Cadência de acompanhamento (modelo)",
+    evidence: f
+      ? {
+          dado: `No RD Station CRM, ${period}: ${int(f.leads)} leads, ${int(f.reunioes)} ${f.nomes.reunioes.toLowerCase()} (${taxa(f.reunioes, f.leads)}%) e ${int(f.vendas)} ${f.nomes.vendas.toLowerCase()}.`,
+          interpretacao: pior && melhor && pior !== melhor ? `O agendamento muda por campanha: ${pior.campanha} leva ${pior.taxa}% dos leads à ${f.nomes.reuniao}, e ${melhor.campanha}, ${melhor.taxa}%.` : "A cadência parte de quem ainda não agendou.",
+        }
+      : {
+          dado: `Nenhum CRM conectado: esta entrega é um modelo, sem números do funil de vendas. A mídia entregou ${int(totals.conversions)} ${CONV} no período; o acompanhamento de cada ${semReceita ? "lead" : "cliente"} depois disso não aparece nas fontes conectadas.`,
+          interpretacao: "Etapas e cadência são um ponto de partida para adaptar à rotina da equipe.",
+        },
     sections: [
       { title: "Etapas do funil", items: etapas.map((e, i) => `${i + 1}. ${e}`) },
       { title: "Cadência", items: semReceita ? ["D0: WhatsApp em até 5 minutos e ligação se não houver resposta em 1h.", "D1: lembrete com horários disponíveis.", "D3: prova social (avaliação de paciente).", "D7: última tentativa, porta aberta.", "Véspera da avaliação: confirmação."] : ["D0: e-mail do carrinho em 1h.", "D1: WhatsApp com o frete da região.", "D3: prova social do produto.", "D7: sugestão de look; D30: recompra."] },
       { title: "Mensagens", items: semReceita ? [`D0: “Oi, [nome]! Aqui é da ${activeCompany.name}. Vi seu interesse em ${tema}. Quer agendar sua avaliação?”`, `D1: “Temos horários amanhã à noite e no sábado. Algum fica bom?”`, `D7: “Se ainda tiver dúvida sobre ${tema}, é só responder aqui.”`] : [`D0: “Oi, [nome]! Seu ${tema} ficou no carrinho. ${ofertas[0]}.”`, `D3: “Quem levou o ${tema} avaliou assim: [avaliação].”`, `D30: “Chegou coisa nova que combina com seu último pedido.”`] },
-      { title: "O que medir", items: semReceita ? ["Tempo até o primeiro contato.", "Taxa de agendamento e de comparecimento.", "Leads sem retorno em 7 dias."] : ["Recuperação de carrinho.", "Taxa de segunda compra em 60 dias.", "Descadastro por mensagem."] },
+      { title: "O que medir", items: f ? ["Tempo até o primeiro contato.", `Agendamento: ${taxa(f.reunioes, f.leads)}% dos leads hoje (${int(f.reunioes)} de ${int(f.leads)}).`, "Leads sem retorno em 7 dias."] : semReceita ? ["Tempo até o primeiro contato.", "Taxa de agendamento e de comparecimento.", "Leads sem retorno em 7 dias."] : ["Recuperação de carrinho.", "Taxa de segunda compra em 60 dias.", "Descadastro por mensagem."] },
       ...(curso ? [{ title: "Para aprofundar", items: [`Formação: ${curso.title}.`] }] : []),
     ],
-    sources: `Contexto da empresa (modelo, sem CRM) · ${period}`,
+    sources: f ? `RD Station CRM e contexto da empresa · ${period}` : `Contexto da empresa (modelo, sem CRM) · ${period}`,
   }
 }
 

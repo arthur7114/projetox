@@ -55,6 +55,8 @@ export type AgentMessageMeta = {
   ajuste?: string
   /** A pergunta respondida, para o histórico de Créditos de IA. */
   pergunta?: string
+  /** A pessoa parou a resposta no meio ("Parar"): a conversa diz isso e diz se algo foi cobrado. */
+  parada?: true
 }
 
 export type AgentUIMessage = UIMessage<AgentMessageMeta, AgentDataParts>

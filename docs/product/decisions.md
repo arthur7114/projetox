@@ -1655,6 +1655,8 @@ PRD: segue § 21 (catálogo, busca, filtros, página individual, execução, sta
 
 
 > 2026-09-26 — Q64 A: o catálogo vai diminuir para "menos agentes, e melhores"; a lista vem do colega do usuário. Até lá os 21 ficam e só o visual muda.
+
+> 2026-09-29 — Honestidade do CRM (nota): "CRM em breve: o Gestor de CRM entrega modelo sem número" vale para a empresa sem CRM. Com o CRM conectado (PD-069, Clínica Aurora), a entrega lê o funil do RD Station, como o resto do produto: o que depende de CRM consulta a conexão da empresa.
 ---
 
 ## PD-059 — Preço do crédito de IA e dos pacotes
