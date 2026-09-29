@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, FilePlus2, MoreHorizontal, NotebookPen, Search, SlidersHorizontal, Sparkles, Target, Waypoints } from "lucide-react"
+import { Check, ChevronDown, ChevronRight, FilePlus2, MoreHorizontal, NotebookPen, Search, SlidersHorizontal, Target, Waypoints } from "lucide-react"
 import { useRef, useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router"
 
@@ -194,7 +194,6 @@ export function InsightDetailScreen() {
       <Card role="region" aria-labelledby="recommendation" className="gap-3 bg-brand-navy text-white ring-0">
         <CardContent className="flex flex-col gap-3">
         <h2 id="recommendation" className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-white/70">
-          <Sparkles aria-hidden className="size-4 text-brand-aqua" />
           Recomendação <span className="text-white/50">· IA, apoiada na evidência acima</span>
         </h2>
         {item.recommendation ? (
@@ -206,7 +205,6 @@ export function InsightDetailScreen() {
             de saturação/página → o agente; sem nenhum dos dois → Investigar. O resto vai para "Mais". */}
         <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Ações sobre o achado">
           <Button ref={primariaRef} size="sm" className="bg-white text-brand-navy hover:bg-white/90" onClick={primaria.onClick}>
-            <primaria.Icon data-icon="inline-start" />
             {primaria.label}
           </Button>
           <Button variant="outline" size="sm" className={NAVY_BTN} onClick={() => openAsk(true)}>

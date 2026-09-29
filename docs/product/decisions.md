@@ -2163,7 +2163,7 @@ cor          texto em tinta #0F1B2D · navy #023759 no primário, na sidebar e n
              hairline #E5E8EC · limite de campo #8A94A3 (3,07:1)
 tipo         Inter em tudo, títulos de seção em 600 · Sora só no h1 da tela (24px) e no valor de KPI, com o espaço
              entre palavras reposto (colava: "Precisadeação")
-forma        controle 6px · cartão 11px · diálogo 14px · pílula só em sugestão da conversa e status de exceção
+forma        controle 6px · cartão e diálogo 11px (o `rounded-xl` do Vega) · pílula só em status de exceção
 ícone        sem ladrilho de ícone em item de lista · sem ✨ em ação de IA · sem linha do tempo com ícone
 conversa     a conversa é a página: barra de 48px com o caminho e o nome (h1); vazia, o agente e o campo no centro e as
              sugestões em linhas com o preço à direita; com mensagens, coluna de 720px sem cartão e campo no pé;

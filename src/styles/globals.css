@@ -102,7 +102,7 @@
     --chart-3: var(--brand-aqua);
     --chart-4: #7dd3fc;
     --chart-5: var(--brand-cobalt);
-    --radius: 0.5rem;             /* controle 6px (md) · cartão 11px (xl) · diálogo 14px (2xl) */
+    --radius: 0.5rem;             /* controle 6px (md) · cartão e diálogo 11px (xl) */
     --sidebar: var(--brand-navy);
     --sidebar-foreground: #c7d2e3;
     --sidebar-primary: var(--brand-cobalt);
