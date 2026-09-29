@@ -254,6 +254,17 @@ otp_expiry = 3600
 # subject = "Your password has been changed"
 # content_path = "./supabase/templates/password_changed_notification.html"
 
+
+# Modelos em português (PD-023 · PD-077). O link volta para a origem de quem pediu (RedirectTo) com o token_hash, que a
+# tela confirma (ADR-002 › Q74 A). No projeto da Supabase, as URLs de retorno precisam aceitar produção e preview.
+[auth.email.template.confirmation]
+subject = "Confirme seu e-mail na The Growth"
+content_path = "./supabase/templates/confirmar.html"
+
+[auth.email.template.recovery]
+subject = "Crie uma senha nova na The Growth"
+content_path = "./supabase/templates/senha-nova.html"
+
 [auth.sms]
 # Allow/disallow new user signups via SMS to your project.
 enable_signup = false

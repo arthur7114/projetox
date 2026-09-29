@@ -38,6 +38,7 @@ const STATUS_DO_ERRO: Record<string, ContentfulStatusCode> = {
   nao_e_membro: 404,
   convite_encerrado: 410,
   convite_vencido: 410,
+  reenvio_recente: 429,
 }
 
 export type ErroDaApi = { status: ContentfulStatusCode; erro: string }

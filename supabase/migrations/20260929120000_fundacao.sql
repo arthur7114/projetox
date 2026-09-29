@@ -42,7 +42,7 @@ create table public.espacos (
   id uuid primary key default gen_random_uuid(),
   nome text not null check (length(btrim(nome)) between 1 and 80),
   plano_id text not null default 'performance' references public.planos (id),
-  -- Quem criou o espaço. Hoje é quem gerencia o espaço (interno.gere_espaco).
+  -- Quem criou o espaço e o gerencia (PD-076 · interno.gere_espaco).
   criado_por uuid references public.pessoas (id) on delete set null,
   criado_em timestamptz not null default now()
 );
@@ -186,8 +186,8 @@ as $$
   );
 $$;
 
--- Quem gerencia o espaço (cria empresa; depois, plano e compra de créditos). PROVISÓRIO: quem criou o espaço.
--- A regra muda só aqui (ver ADR-002 › Notas de implementação).
+-- Quem gerencia o espaço (cria empresa; depois, plano e compra de créditos): quem o criou (PD-076).
+-- A regra mora só aqui.
 create function interno.gere_espaco(p_espaco uuid) returns boolean
 language sql stable security definer set search_path = ''
 as $$
@@ -423,8 +423,8 @@ begin
 end;
 $$;
 
--- Reenviar gera outro token (o link antigo para de valer) e renova o prazo. Convite vencido não ocupava vaga,
--- então volta a conferir o limite.
+-- Reenviar gera outro token (o link antigo para de valer) e renova o prazo, no máximo uma vez por minuto. Convite
+-- vencido não ocupava vaga, então volta a conferir o limite.
 create function public.reenviar_convite(p_convite uuid)
 returns text
 language plpgsql volatile security definer set search_path = ''
@@ -440,6 +440,10 @@ begin
   end if;
   if v_convite.aceito_em is not null or v_convite.cancelado_em is not null then
     raise exception 'convite_encerrado';
+  end if;
+  -- Um reenvio por minuto: o botão não vira disparo de e-mail em série para a mesma pessoa.
+  if v_convite.enviado_em > now() - interval '1 minute' then
+    raise exception 'reenvio_recente';
   end if;
 
   select espaco_id into v_espaco from public.empresas where id = v_convite.empresa_id;

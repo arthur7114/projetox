@@ -248,7 +248,7 @@ reset role;
 
 -- ─── Convite vencido e reenviar ───────────────────────────────────────────────────────────────────────────────
 
-update public.convites set expira_em = now() - interval '1 minute' where email = 'carla@aurora.com';
+update public.convites set enviado_em = now() - interval '8 days', expira_em = now() - interval '1 day' where email = 'carla@aurora.com';
 
 set role authenticated;
 select teste.como('carla');
@@ -262,6 +262,8 @@ select teste.como('arthur');
 do $$
 begin
   perform teste.guarda('t_carla2', public.reenviar_convite((select id from public.convites where email = 'carla@aurora.com')));
+  perform teste.espera_erro(format($q$ select public.reenviar_convite(%L) $q$,
+    (select id from public.convites where email = 'carla@aurora.com')), 'reenvio_recente');
 end $$;
 
 select teste.como('carla');
@@ -333,5 +335,32 @@ begin
   perform teste.igual((select count(*) from interno.pessoas_no_plano(teste.valor('espaco')::uuid))::int, 5,
     'vagas: Arthur, Helena, Carla, Edu (pendente) e Sem Confirmar (pendente)');
 end $$;
+
+-- ─── Equipe (Configurações › Usuários e perfis) ──────────────────────────────────────────────────────────────
+
+set role authenticated;
+select teste.como('arthur');
+do $$
+declare v jsonb := public.equipe(teste.valor('aurora')::uuid);
+begin
+  perform teste.igual(jsonb_array_length(v -> 'membros'), 2, 'equipe da Aurora: Arthur e Carla');
+  perform teste.igual((v -> 'membros' -> 0 ->> 'voce')::boolean, true, 'a própria linha vem marcada');
+  perform teste.igual((v -> 'membros' -> 0 ->> 'emOutraEmpresa')::boolean, true, 'Arthur segue em outra empresa do espaço');
+  perform teste.igual(jsonb_array_length(v -> 'convites'), 2, 'Administrador vê os convites pendentes (Helena e Edu)');
+  perform teste.igual((v -> 'vagas' ->> 'pessoas')::int, 5, 'vagas: 5 pessoas no plano');
+  perform teste.igual((v -> 'vagas' ->> 'limitePessoas')::int, 5, 'limite do Performance');
+  perform teste.igual((v -> 'vagas' ->> 'empresas')::int, 3, 'vagas: 3 empresas');
+end $$;
+
+-- O e-mail da Carla mudou no teste anterior (carla.dias@aurora.com).
+select teste.como('carla.dias');
+do $$
+declare v jsonb := public.equipe(teste.valor('aurora')::uuid);
+begin
+  perform teste.igual(jsonb_array_length(v -> 'membros'), 2, 'Membro vê a equipe');
+  perform teste.igual(jsonb_array_length(v -> 'convites'), 0, 'Membro não vê convites');
+  perform teste.espera_erro(format($q$ select public.equipe(%L) $q$, teste.valor('norte')), 'sem_permissao');
+end $$;
+reset role;
 
 \echo 'fundação: todos os testes passaram'
