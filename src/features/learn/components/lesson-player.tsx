@@ -213,7 +213,6 @@ export function LessonPlayer({
           <div className="flex flex-wrap justify-center gap-2">
             {endAction}
             <Button size="sm" variant="ghost" className={ctl} onClick={toggle}>
-              <RotateCcw data-icon="inline-start" />
               Assistir de novo
             </Button>
           </div>

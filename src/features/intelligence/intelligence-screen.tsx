@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, Clock, MoreHorizontal, Undo2 } from "lucide-react"
+import { Check, ChevronDown, ChevronRight, Clock, MoreHorizontal } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
@@ -111,7 +111,7 @@ function Row({
       <span className="relative z-10 col-start-2 flex items-center gap-1 sm:col-start-3 sm:self-center">
         {/* A ação da linha, no mesmo botão ghost das outras listas. Leva ao mesmo lugar que o título, então
             fica fora do leitor de tela e do Tab para não anunciar dois links iguais por achado. */}
-        <Link to={`/intelligence/${item.id}`} tabIndex={-1} aria-hidden className={cn(buttonVariants({ variant: "ghost", size: "xs" }), "group-hover:bg-muted")}>
+        <Link to={`/intelligence/${item.id}`} tabIndex={-1} aria-hidden className={cn(buttonVariants({ variant: "ghost", size: "xs" }), "text-muted-foreground group-hover:bg-muted group-hover:text-foreground")}>
           Investigar
         </Link>
         {status === "open" || status === "decided" ? (
@@ -137,7 +137,6 @@ function Row({
         ) : (
           onUndo && (
             <Button variant="ghost" size="xs" className="text-muted-foreground" onClick={onUndo} aria-label={`Desfazer: ${item.title} volta para abertos`}>
-              <Undo2 data-icon="inline-start" />
               Desfazer
             </Button>
           )
@@ -215,7 +214,7 @@ export function IntelligenceScreen() {
             </span>
           </nav>
           <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-            <h1 className="font-heading text-3xl font-semibold tracking-tight">Achados</h1>
+            <h1 className="font-display text-2xl font-semibold">Achados</h1>
             {resumo.length > 0 && (
               <p className="text-sm text-muted-foreground tabular-nums" data-slot="summary">
                 {resumo.map((s, i) => (

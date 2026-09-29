@@ -1,11 +1,10 @@
-import { ArrowRight, Lock, Search, Star, Unplug } from "lucide-react"
+import { Lock, Search, Star, Unplug } from "lucide-react"
 import { useMemo, useState, useSyncExternalStore } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 
 import { useAgents } from "@/app/use-agents"
 import { useCredits } from "@/app/use-credits"
 import { CreditsNote } from "@/components/domain/credits-note"
-import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -14,7 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { planLocked, semFonte } from "@/features/agents/agent-access"
 import { AgentAbout } from "@/features/agents/components/agent-about"
-import { AgentIcon } from "@/features/agents/components/agent-icon"
 import { AREAS, KIND_LABEL, type AgentArea, type AgentKind } from "@/mocks/agent-catalog"
 import { agents, findAgent, type Agent } from "@/mocks/agents"
 import { CUSTO_AGENTE, creditos } from "@/mocks/credits"
@@ -55,33 +53,26 @@ const onLg = (cb: () => void) => {
 }
 const useLg = () => useSyncExternalStore(onLg, () => window.matchMedia(LG).matches, () => true)
 
-const CARD = "flex h-full min-h-40 w-full flex-col justify-between gap-6 rounded-2xl border p-4 text-left outline-none transition-colors hover:border-primary/40"
+/** Linha do catálogo (Geist · PD-076): nome, o que resolve e o custo, sem ladrilho de ícone. Selecionada = fundo muted. */
+const ROW = "grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 text-left outline-none transition-colors hover:bg-muted/60 @2xl:grid-cols-[14rem_minmax(0,1fr)_auto]"
 
-/** O miolo do cartão: ladrilho, marcas (favorito, plano, fonte que falta) e, no pé, nome, categoria e custo em linhas próprias. */
-function CardBody({ a, on, fav }: { a: Agent; on: boolean; fav: boolean }) {
-  // Nas apresentações e nas imagens a categoria repetia o tipo ("Apresentações"): o cartão diz o problema que o agente resolve.
+/** O miolo da linha: nome com as marcas (favorito, plano, fonte que falta), o que o agente resolve e o custo de uma entrega. */
+function RowBody({ a, fav }: { a: Agent; fav: boolean }) {
+  // Nas apresentações e nas imagens a categoria repetia o tipo ("Apresentações"): a linha diz o problema que o agente resolve.
   const sub = a.category === KIND_LABEL[a.kind] ? a.fixes : a.category
   const falta = semFonte(a)
   return (
     <>
-      <span className="flex items-start justify-between gap-2">
-        <AgentIcon icon={a.icon} active={on} />
-        <span className="flex items-center gap-1 text-muted-foreground">
-          {fav && <Star aria-hidden className="size-3.5 fill-current text-primary" />}
-          {planLocked(a) && <Lock aria-hidden className="size-3.5" />}
-          {falta && <Unplug aria-hidden className="size-3.5 text-amber-700" />}
-        </span>
-      </span>
-      <span className="flex flex-col gap-0.5">
-        <span className="font-heading text-[15px] leading-snug font-semibold tracking-tight text-balance">{a.name}</span>
-        {/* Categoria e custo de uma entrega (PRD § 10 · PD-057) em linhas próprias: no cartão estreito o "·" sobrava no fim da linha. */}
-        <span className="flex flex-col text-[13px] text-muted-foreground">
-          <span className="text-pretty">{sub}</span>
-          {/* Sem a fonte, o agente não entrega nem cobra nesta empresa: o cartão diz o que falta, não o preço. */}
-          {falta ? <span>Precisa de loja conectada</span> : <span className="tabular-nums">{creditos(CUSTO_AGENTE[a.id])}</span>}
-        </span>
+      <span className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5">
+        <span className="truncate text-sm font-medium">{a.name}</span>
+        {fav && <Star aria-hidden className="size-3 shrink-0 fill-current" />}
+        {planLocked(a) && <Lock aria-hidden className="size-3 shrink-0 text-muted-foreground" />}
+        {falta && <Unplug aria-hidden className="size-3 shrink-0 text-amber-700" />}
         {(fav || planLocked(a)) && <span className="sr-only">{[fav && "Favorito", planLocked(a) && `Plano ${a.minPlan}`].filter(Boolean).join(". ")}.</span>}
       </span>
+      {/* Sem a fonte, o agente não entrega nem cobra nesta empresa: a linha diz o que falta, não o preço (PD-057). */}
+      <span className="col-start-2 row-start-1 text-right text-[13px] whitespace-nowrap text-muted-foreground tabular-nums @2xl:col-start-3">{falta ? "Precisa de loja" : creditos(CUSTO_AGENTE[a.id])}</span>
+      <span className="col-span-2 col-start-1 row-start-2 truncate text-[13px] text-muted-foreground @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">{sub}</span>
     </>
   )
 }
@@ -126,11 +117,11 @@ export function AgentsScreen() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">Marketing OS</h1>
+        <h1 className="font-display text-2xl font-semibold">Marketing OS</h1>
         {/* Saldo de créditos no catálogo (PRD › Marketing OS "Saldo de créditos" · PD-057): leva ao consumo e à compra. */}
         <p className="text-sm text-muted-foreground">
           {agents.length} agentes ·{" "}
-          <Link to="/settings?secao=creditos" className="font-medium text-primary underline-offset-4 hover:underline">
+          <Link to="/settings?secao=creditos" className="font-medium text-link underline-offset-4 hover:underline">
             {creditos(saldo.total)} de IA
           </Link>
         </p>
@@ -139,62 +130,61 @@ export function AgentsScreen() {
       <CreditsNote />
 
       {recent.length > 0 && (
-        <Panel flat title={<>Conversas recentes · <span className="tabular-nums">{threads.length}</span></>} titleId="recentes">
-          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <section aria-labelledby="recentes" className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 id="recentes" className="text-base font-semibold">
+              Conversas recentes
+            </h2>
+            {threads.length > 4 && (
+              <Button variant="ghost" size="sm" className="-mr-2" onClick={() => setTodas(!todas)} aria-expanded={todas}>
+                {todas ? "Mostrar menos" : `Ver todas (${threads.length})`}
+              </Button>
+            )}
+          </div>
+          <ul className="divide-y overflow-hidden rounded-xl border bg-card">
             {recent.map((t) => {
               const a = findAgent(t.agentId)
               if (!a) return null
               return (
                 <li key={t.id}>
-                  <Link
-                    to={`/agents/${a.id}?conversa=${t.id}`}
-                    className="group flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5 outline-none hover:border-primary/40 focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <AgentIcon icon={a.icon} className="size-8 rounded-lg" />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="line-clamp-2 text-sm font-medium">{t.title}</span>
-                      <span className="truncate text-xs text-muted-foreground">
+                  <Link to={`/agents/${a.id}?conversa=${t.id}`} className="group flex items-center gap-4 px-4 py-3 outline-none hover:bg-muted/60 focus-visible:bg-muted/60">
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+                      <span className="truncate text-sm font-medium">{t.title}</span>
+                      <span className="truncate text-[13px] text-muted-foreground">
                         {a.name} · {whenOf(t)}
                       </span>
                     </span>
-                    <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground">Retomar</span>
+                    <span className="text-[13px] text-muted-foreground group-hover:text-foreground">Retomar</span>
                   </Link>
                 </li>
               )
             })}
           </ul>
-          {threads.length > 4 && (
-            <Button variant="ghost" size="sm" className="mt-1 self-start" onClick={() => setTodas(!todas)} aria-expanded={todas}>
-              {todas ? "Mostrar menos" : `Ver todas (${threads.length})`}
-            </Button>
-          )}
-        </Panel>
+        </section>
       )}
 
       <section aria-labelledby="catalogo" className="flex flex-col gap-3">
         <h2 id="catalogo" className="sr-only">
           Catálogo de agentes
         </h2>
+        {/* Os quatro tipos somam ~450px: abaixo disso a fileira rola na horizontal, em vez de estourar a página a 390px. */}
+        <Tabs value={kind} onValueChange={(v) => setKind(v as KindFilter)}>
+          <TabsList aria-label="Tipo de agente">
+            <TabsTrigger value="todos">Todos</TabsTrigger>
+            {(Object.keys(KIND_LABEL) as AgentKind[]).map((k) => (
+              <TabsTrigger key={k} value={k}>
+                {KIND_LABEL[k]}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-56 flex-1">
             <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar agente ou problema…" aria-label="Buscar agente" className="bg-background pl-8" />
           </div>
-          {/* Os quatro tipos somam ~450px: abaixo disso a fileira rola na horizontal, em vez de estourar a página a 390px. */}
-          <div className="max-w-full min-w-0 overflow-x-auto">
-            <Tabs value={kind} onValueChange={(v) => setKind(v as KindFilter)}>
-              <TabsList aria-label="Tipo de agente">
-                <TabsTrigger value="todos">Todos</TabsTrigger>
-                {(Object.keys(KIND_LABEL) as AgentKind[]).map((k) => (
-                  <TabsTrigger key={k} value={k}>
-                    {KIND_LABEL[k]}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </div>
           <Select value={area} onValueChange={(v) => setArea((v ?? "todas") as AreaFilter)}>
-            <SelectTrigger aria-label="Área" className="w-40 bg-background">
+            <SelectTrigger aria-label="Área" className="w-44 bg-background">
               <SelectValue>{(v: string) => (v === "todas" ? "Todas as áreas" : v)}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -206,60 +196,55 @@ export function AgentsScreen() {
               ))}
             </SelectContent>
           </Select>
-          <Button variant={onlyFav ? "secondary" : "outline"} size="sm" aria-pressed={onlyFav} onClick={() => setOnlyFav(!onlyFav)}>
+          <Button variant={onlyFav ? "secondary" : "outline"} aria-pressed={onlyFav} onClick={() => setOnlyFav(!onlyFav)}>
             <Star data-icon="inline-start" className={cn(onlyFav && "fill-current")} />
             Favoritos
           </Button>
         </div>
 
         {/* overflow-clip e não overflow-hidden: hidden faz do contêiner um contexto de rolagem, e o painel não grudava no topo. */}
-        <div className={cn("grid grid-cols-1 overflow-clip rounded-2xl border bg-card", selected && "lg:grid-cols-[minmax(0,1fr)_24rem]")}>
-          <div className="p-4 sm:p-5">
+        <div className={cn("grid grid-cols-1 overflow-clip rounded-xl border bg-card", selected && "lg:grid-cols-[minmax(0,1fr)_24rem]")}>
+          <div className="@container min-w-0">
             {list.length === 0 ? (
-              <div className="flex flex-col items-start gap-2 py-10 text-sm text-muted-foreground">
+              <div className="flex flex-col items-start gap-2 p-5 py-10 text-sm text-muted-foreground">
                 Nenhum agente para esta busca.
                 <Button variant="outline" size="sm" onClick={() => (setQ(""), setKind("todos"), setArea("todas"), setOnlyFav(false))}>
                   Limpar filtros
                 </Button>
               </div>
+            ) : lg && selected ? (
+              // Escolha de um entre vários, com o painel ao lado: grupo de rádio. As setas passam de agente em agente, Enter
+              // abre a conversa do escolhido e o Tab sai do grupo direto para "Conversar com o agente" (antes, 24 paradas).
+              <RadioGroup
+                value={selected.id}
+                onValueChange={(v) => pick(String(v))}
+                onKeyDown={(e) => e.key === "Enter" && navigate(`/agents/${selected.id}`)}
+                aria-label={`${list.length} agentes`}
+                className="flex flex-col gap-0 divide-y"
+              >
+                {list.map((a) => (
+                  <label key={a.id} className={cn(ROW, "relative cursor-pointer has-focus-visible:bg-muted has-focus-visible:ring-2 has-focus-visible:ring-ring has-focus-visible:ring-inset", a.id === selected.id && "bg-muted hover:bg-muted")}>
+                    <RadioGroupItem value={a.id} className="sr-only absolute" />
+                    <RowBody a={a} fav={favorites.includes(a.id)} />
+                  </label>
+                ))}
+              </RadioGroup>
             ) : (
-              lg && selected ? (
-                // Escolha de um entre vários, com o painel ao lado: grupo de rádio. As setas passam de agente em agente, Enter
-                // abre a conversa do escolhido e o Tab sai do grupo direto para "Conversar com o agente" (antes, 24 paradas).
-                <RadioGroup
-                  value={selected.id}
-                  onValueChange={(v) => pick(String(v))}
-                  onKeyDown={(e) => e.key === "Enter" && navigate(`/agents/${selected.id}`)}
-                  aria-label={`${list.length} agentes`}
-                  className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"
-                >
-                  {list.map((a) => {
-                    const on = a.id === selected.id
-                    return (
-                      <label key={a.id} className={cn(CARD, "relative cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-ring", on ? "border-primary/50 bg-primary/5" : "bg-background")}>
-                        <RadioGroupItem value={a.id} className="sr-only absolute" />
-                        <CardBody a={a} on={on} fav={favorites.includes(a.id)} />
-                      </label>
-                    )
-                  })}
-                </RadioGroup>
-              ) : (
-                // Sem painel ao lado, o cartão é um link para a conversa, que mostra o mesmo "como trabalha".
-                <ul className="grid grid-cols-2 gap-3 md:grid-cols-3" aria-label={`${list.length} agentes`}>
-                  {list.map((a) => (
-                    <li key={a.id}>
-                      <Link to={`/agents/${a.id}`} className={cn(CARD, "bg-background focus-visible:ring-2 focus-visible:ring-ring")}>
-                        <CardBody a={a} on={false} fav={favorites.includes(a.id)} />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )
+              // Sem painel ao lado, a linha é um link para a conversa, que mostra o mesmo "como trabalha".
+              <ul className="divide-y" aria-label={`${list.length} agentes`}>
+                {list.map((a) => (
+                  <li key={a.id}>
+                    <Link to={`/agents/${a.id}`} className={cn(ROW, "focus-visible:bg-muted")}>
+                      <RowBody a={a} fav={favorites.includes(a.id)} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 
           {selected && (
-            <aside aria-label={`Agente selecionado: ${selected.name}`} className="hidden border-l bg-background lg:block">
+            <aside aria-label={`Agente selecionado: ${selected.name}`} className="hidden border-l lg:block">
               <div className="sticky top-0 flex flex-col gap-6 p-6">
                 {/* A ação principal logo abaixo do que o agente resolve: antes ficava depois da linha do tempo, fora da primeira dobra. */}
                 <AgentAbout
@@ -268,10 +253,9 @@ export function AgentsScreen() {
                     <div className="flex flex-wrap gap-2">
                       <Link to={`/agents/${selected.id}`} className={cn(buttonVariants())}>
                         Conversar com o agente
-                        <ArrowRight data-icon="inline-end" />
                       </Link>
                       <Button variant="outline" size="icon" onClick={() => toggleFavorite(selected.id)} aria-pressed={fav} aria-label={fav ? "Tirar dos favoritos" : "Favoritar agente"}>
-                        <Star className={cn(fav && "fill-current text-primary")} />
+                        <Star className={cn(fav && "fill-current")} />
                       </Button>
                     </div>
                   }

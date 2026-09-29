@@ -1,12 +1,12 @@
 import { useChat } from "@ai-sdk/react"
-import { ChevronDown, ChevronRight, Copy, CopyPlus, ListTree, Lock, MessageSquarePlus, RefreshCcw, Star, Unplug } from "lucide-react"
+import { ArrowUp, ChevronDown, ChevronRight, Copy, CopyPlus, Info, ListTree, Lock, SquarePen, Star, Unplug } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { Confirmation, ConfirmationAccepted, ConfirmationAction, ConfirmationActions, ConfirmationRejected, ConfirmationRequest, ConfirmationTitle } from "@/components/ai-elements/confirmation"
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
 import { Message, MessageAction, MessageActions, MessageContent, MessageResponse } from "@/components/ai-elements/message"
-import { PromptInput, PromptInputBody, PromptInputFooter, PromptInputSubmit, PromptInputTextarea, PromptInputTools } from "@/components/ai-elements/prompt-input"
+import { PromptInput, PromptInputBody, PromptInputFooter, PromptInputHeader, PromptInputSubmit, PromptInputTextarea, PromptInputTools } from "@/components/ai-elements/prompt-input"
 import { Reasoning, ReasoningContent, ReasoningTrigger, useReasoning } from "@/components/ai-elements/reasoning"
 import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
@@ -21,9 +21,9 @@ import { useTriage } from "@/app/use-triage"
 import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { planLocked, semFonte } from "@/features/agents/agent-access"
 import { AgentAbout } from "@/features/agents/components/agent-about"
-import { AgentIcon } from "@/features/agents/components/agent-icon"
 import { Deliverable } from "@/features/agents/components/deliverable"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { TOOLS, consultas, emFrase } from "@/features/agents/runtime/tools"
@@ -52,7 +52,7 @@ const voltou = (p: ToolPart) => p.state === "output-available" || p.state === "o
 const nomeDe = (p: ToolPart) => TOOLS[p.type.replace(/^tool-/, "") as ToolId]?.label ?? (p as { title?: string }).title ?? p.type.replace(/^tool-/, "")
 const textOf = (m: AgentUIMessage) => m.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim()
 const PROPOSTA = "tool-propor-redistribuicao"
-const LINK = "font-medium text-primary underline-offset-2 hover:underline"
+const LINK = "font-medium text-link underline-offset-2 hover:underline"
 
 /**
  * O que a mensagem custou: o preço que fecha a resposta ou, se a pessoa parou depois do documento, o do próprio
@@ -176,6 +176,7 @@ function AgentChat() {
   })
 
   const [saved, setSaved] = useState(!!existing?.saved)
+  const [sobre, setSobre] = useState(false)
   // A resposta a uma proposta muda uma mensagem antiga: a assinatura inclui o estado de cada proposta para regravar.
   const sigOf = (list: AgentUIMessage[], isSaved: boolean) =>
     `${list.length}:${isSaved}:${list[list.length - 1]?.parts.length ?? 0}:${list.flatMap((m) => m.parts.flatMap((p) => (p.type === PROPOSTA && "state" in p ? [p.state] : []))).join(",")}`
@@ -213,7 +214,7 @@ function AgentChat() {
   if (!agent)
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">Agente não encontrado</h1>
+        <h1 className="font-display text-2xl font-semibold">Agente não encontrado</h1>
         <Link to="/agents" className="text-sm font-medium underline">
           Voltar ao Marketing OS
         </Link>
@@ -317,37 +318,89 @@ function AgentChat() {
     navigate(`/intelligence/${pinned.achado.id}`, { state: { anexado: agent.name } })
   }
 
+  // O que o envio faz, dito no próprio campo (PD-061): antes da entrega, depois dela e sem a fonte.
+  const dica = falta ? "Sem loja conectada, este agente não entrega nem cobra." : hasDelivery ? `Cada resposta com dado custa ${creditos(CUSTO_RESPOSTA)} e não refaz a entrega.` : `Pedir não gasta. A entrega custa ${creditos(custo)}.`
+  const vazia = messages.length === 0
+
+  const campo = (
+    <PromptInput onSubmit={({ text }) => send(text)} className="rounded-xl bg-background shadow-xs">
+      {ctxChips.length > 0 && (
+        <PromptInputHeader className="px-3 pt-2.5">
+          <span className="text-xs text-muted-foreground">Contexto fixado</span>
+          {ctxChips.map((c) => (
+            <span key={c} className="rounded-md bg-muted px-1.5 py-0.5 text-xs">
+              {c}
+            </span>
+          ))}
+        </PromptInputHeader>
+      )}
+      <PromptInputBody>
+        <PromptInputTextarea
+          ref={campoRef}
+          placeholder={locked ? `Disponível a partir do plano ${agent.minPlan}` : hasDelivery ? "Pergunte sobre a entrega…" : `Peça ao ${agent.name.charAt(0).toLowerCase()}${agent.name.slice(1)}…`}
+          disabled={locked}
+          autoFocus={focarCampo && !locked}
+          aria-label={`Mensagem para ${agent.name}`}
+          className={cn(vazia && "min-h-24")}
+        />
+      </PromptInputBody>
+      <PromptInputFooter className="px-3 pb-2.5">
+        <PromptInputTools>
+          <span className="text-xs text-muted-foreground tabular-nums">
+            {dica} Saldo: {saldo.total}.
+          </span>
+        </PromptInputTools>
+        <PromptInputSubmit status={status} disabled={locked} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} className="rounded-full">
+          {busy ? undefined : <ArrowUp className="size-4" />}
+        </PromptInputSubmit>
+      </PromptInputFooter>
+    </PromptInput>
+  )
+
+  // Aviso de fonte ou de plano, antes do campo: é o fato que decide se a conversa entrega.
+  const aviso = falta && !locked ? (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-sm">
+      <Unplug aria-hidden className="size-3.5 text-amber-700" />
+      {activeCompany.name} não tem loja conectada. Sem ela, este agente não entrega nem cobra.
+      <Link to="/integrations" className={LINK}>
+        Abrir Integrações
+      </Link>
+    </p>
+  ) : locked ? (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-sm">
+      <Lock aria-hidden className="size-3.5 text-amber-700" />
+      Este agente faz parte do plano {agent.minPlan}, e a conta está no {PLANO.nome}.
+    </p>
+  ) : null
+
   return (
-    <div className="mx-auto flex h-[calc(100svh-7rem)] min-h-[34rem] w-full max-w-6xl flex-col gap-4">
-      {/* No celular as ações viram ícones no canto de cima, e o cabeçalho não gasta uma linha só com elas. */}
-      <header className="relative flex shrink-0 flex-wrap items-end justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-2">
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground max-sm:pr-20">
-            <Link to="/agents" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+    // A conversa é a página (layout A · PD-076): ocupa o miolo inteiro, sem cartão em volta, e o nome do agente
+    // vive na barra de cima. "Como trabalha" sai da lateral e abre na gaveta "Sobre o agente".
+    <div className="-m-6 -mb-8 flex h-[calc(100svh-3.5rem)] min-h-[32rem] flex-col bg-background">
+      <header className="flex h-12 shrink-0 items-center justify-between gap-2 border-b px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-1.5 text-sm">
+          <nav aria-label="Breadcrumb" className="shrink-0">
+            <Link to="/agents" className="rounded-sm text-muted-foreground hover:text-foreground">
               Marketing OS
             </Link>
-            <ChevronRight aria-hidden className="size-3" />
-            <span aria-current="page" className="truncate text-foreground">
-              {agent.name}
-            </span>
           </nav>
-          <div className="flex items-center gap-3">
-            <AgentIcon icon={agent.icon} active />
-            <div className="flex min-w-0 flex-col">
-              <h1 className="font-heading text-2xl leading-tight font-semibold tracking-tight">{agent.name}</h1>
-              <span className="text-xs text-muted-foreground">
-                {agent.category} · {falta ? "precisa de loja conectada" : `${creditos(custo)} por entrega`}
-              </span>
-            </div>
-            <Button variant="ghost" size="icon-sm" onClick={() => toggleFavorite(agent.id)} aria-pressed={fav} aria-label={fav ? "Tirar dos favoritos" : "Favoritar agente"}>
-              <Star className={cn(fav && "fill-current text-primary")} />
-            </Button>
-          </div>
+          <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+          <h1 aria-current="page" className="truncate font-medium">
+            {agent.name}
+          </h1>
+          <Button variant="ghost" size="icon-xs" onClick={() => toggleFavorite(agent.id)} aria-pressed={fav} aria-label={fav ? "Tirar dos favoritos" : "Favoritar agente"} className="text-muted-foreground">
+            <Star className={cn(fav && "fill-current text-foreground")} />
+          </Button>
         </div>
-        <div className="flex flex-wrap items-center gap-2 max-sm:absolute max-sm:top-0 max-sm:right-0">
+        {/* No celular as três ações viram ícones, com o nome para leitor de tela. */}
+        <div className="flex shrink-0 items-center gap-1">
+          <Button variant="ghost" size="sm" onClick={() => setSobre(true)} className="max-sm:size-8 max-sm:p-0">
+            <Info aria-hidden className="sm:hidden" />
+            <span className="max-sm:sr-only">Sobre o agente</span>
+          </Button>
           {hasDelivery && (
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               className="max-sm:size-8 max-sm:p-0"
               onClick={() => {
@@ -355,61 +408,64 @@ function AgentChat() {
                 if (id) navigate(`/agents/${agent.id}?conversa=${id}`)
               }}
             >
-              <CopyPlus data-icon="inline-start" />
+              <CopyPlus aria-hidden className="sm:hidden" />
               <span className="max-sm:sr-only">Duplicar</span>
             </Button>
           )}
           <Link to={`/agents/${agent.id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-sm:size-8 max-sm:p-0")}>
-            <MessageSquarePlus data-icon="inline-start" />
+            <SquarePen aria-hidden className="sm:hidden" />
             <span className="max-sm:sr-only">Nova conversa</span>
           </Link>
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-        <section aria-label="Conversa" className="flex min-h-0 flex-col overflow-hidden rounded-2xl border bg-card">
-          {ctxChips.length > 0 && (
-            <div className="flex shrink-0 flex-wrap items-center gap-1.5 border-b px-4 py-2">
-              <span className="text-xs text-muted-foreground">Contexto fixado</span>
-              {ctxChips.map((c) => (
-                <span key={c} className="rounded-md border bg-background px-1.5 py-0.5 text-xs text-muted-foreground">
-                  {c}
-                </span>
-              ))}
+      {/* Conversa vazia fora do "grudar no fim" (StickToBottom): ela abre pelo começo, com o agente e o campo no
+          centro. A primeira mensagem monta a conversa, que daí em diante acompanha o fim. */}
+      {vazia ? (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-6 px-4 py-10">
+            <div className="flex flex-col items-center gap-2 text-center">
+              <p className="font-display text-2xl font-semibold text-balance">{agent.name}</p>
+              <p className="max-w-lg text-sm text-pretty text-muted-foreground">
+                {pinned.achado ? `Aberto a partir do achado "${pinned.achado.title}".` : `${agent.tagline} Leio sozinho: ${emFrase(agent.contexto)}.`}
+              </p>
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {agent.category} · {falta ? "precisa de loja conectada" : `${creditos(custo)} por entrega`}
+              </p>
             </div>
-          )}
-
-          {/* Conversa vazia fora do "grudar no fim" (StickToBottom): no celular ela abre pelo começo, com o que o agente
-              faz, e não rolada para baixo. A primeira mensagem monta a conversa, que daí em diante acompanha o fim. */}
-          {messages.length === 0 ? (
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
-                {/* O fato (sem loja, plano) ou o convite vem antes de "Como trabalha": no celular o aviso ficava abaixo da dobra. */}
-                {falta && !locked ? (
-                  <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-amber-300/70 bg-amber-50 px-3 py-2 text-sm">
-                    <Unplug aria-hidden className="size-3.5 text-amber-700" />
-                    {activeCompany.name} não tem loja conectada. Sem ela, este agente não entrega nem cobra.
-                    <Link to="/integrations" className={LINK}>
-                      Abrir Integrações
-                    </Link>
-                  </p>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {locked
-                      ? `Este agente faz parte do plano ${agent.minPlan}, e a conta está no ${PLANO.nome}.`
-                      : pinned.achado
-                        ? `Aberto a partir do achado "${pinned.achado.title}".`
-                        : `Diga o que precisa; se faltar algo, eu pergunto. Leio sozinho: ${emFrase(agent.contexto)}.`}
-                  </p>
-                )}
-                <div className="xl:hidden">
-                  <AgentAbout agent={agent} compact heading="Como trabalha" />
-                </div>
+            {aviso}
+            <CreditsNote compact falta={{ custo, oque: "Cada entrega" }} />
+            <p ref={statusRef} role="status" tabIndex={-1} className="sr-only">
+              {frase}
+            </p>
+            {campo}
+            {!locked && sugestoes.length > 0 && (
+              <div role="group" aria-label="Sugestões" className="flex flex-col">
+                {sugestoes.map((it) => {
+                  const preco = precoDe(it)
+                  return (
+                    <Suggestion
+                      key={it.text}
+                      suggestion={it.text}
+                      onClick={() => escolher(it)}
+                      disabled={semSaldoPara(it)}
+                      aria-label={preco ? `${it.text}, ${preco}` : it.text}
+                      variant="ghost"
+                      className="h-auto min-h-10 w-full justify-between gap-4 rounded-md border-b px-3 py-2 text-left font-normal whitespace-normal last:border-b-0"
+                    >
+                      <span>{it.text}</span>
+                      {preco && <span className="shrink-0 text-muted-foreground tabular-nums">{preco}</span>}
+                    </Suggestion>
+                  )
+                })}
               </div>
-            </div>
-          ) : (
-            <Conversation className="min-h-0" aria-live="off">
-              <ConversationContent className="@container mx-auto w-full max-w-3xl gap-6 px-4 py-6">
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
+          <Conversation className="min-h-0" aria-live="off">
+            <ConversationContent className="@container mx-auto w-full max-w-[45rem] gap-6 px-4 py-8">
                 {messages.map((m, mi) => {
                   // As consultas viram uma linha só, como no Perguntar à IA: "Consultou …", com o que cada uma trouxe ao abrir.
                   // Parada no meio ("Parar"), a consulta que não voltou sai do registro em vez de seguir "Consultando…".
@@ -417,7 +473,7 @@ function AgentChat() {
                   const consultadas = m.parts.filter(isConsulta).filter((p) => aoVivo || voltou(p))
                   const pendente = consultadas.find((p) => !voltou(p))
                   return (
-                    <Message key={m.id} from={m.role}>
+                    <Message key={m.id} from={m.role} className={cn(m.role === "assistant" && "max-w-full")}>
                       <MessageContent className={cn(m.role === "assistant" && "w-full max-w-full")}>
                         {m.parts.map((p, i) => {
                           const key = `${m.id}-${i}`
@@ -462,7 +518,7 @@ function AgentChat() {
                                 {p.data.tone === "warn" && (p.data.icone === "fonte" ? <Unplug aria-hidden className="size-3.5 text-amber-700" /> : <Lock aria-hidden className="size-3.5 text-amber-700" />)}
                                 {p.data.text}
                                 {p.data.to && (
-                                  <Link to={p.data.to} state={p.data.to.startsWith("/intelligence/") ? { previa: true } : undefined} className="font-medium text-primary underline-offset-2 hover:underline">
+                                  <Link to={p.data.to} state={p.data.to.startsWith("/intelligence/") ? { previa: true } : undefined} className="font-medium text-link underline-offset-2 hover:underline">
                                     {p.data.toLabel}
                                   </Link>
                                 )}
@@ -571,7 +627,6 @@ function AgentChat() {
                           {avaliavel(m) && <AnswerFeedback value={existing?.feedback?.[m.id]} onChange={(f) => setFeedback(threadId, m.id, f)} label="Avaliar este resultado" />}
                           {m.id === ultimaEntregaId && !busy && (
                             <Button variant="outline" size="xs" onClick={() => gerarAgora("Gerar de novo", "botao")} disabled={saldo.total < custo} className="ml-1 tabular-nums">
-                              <RefreshCcw data-icon="inline-start" />
                               Gerar de novo · {creditos(custo)}
                             </Button>
                           )}
@@ -582,18 +637,17 @@ function AgentChat() {
                 })}
 
                 {status === "submitted" && <Shimmer className="text-sm">Lendo o contexto da empresa…</Shimmer>}
-              </ConversationContent>
-              <ConversationScrollButton aria-label="Ir para o fim da conversa" />
-            </Conversation>
-          )}
+            </ConversationContent>
+            <ConversationScrollButton aria-label="Ir para o fim da conversa" />
+          </Conversation>
 
-          <div className="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-3 px-4 pb-4">
-            {!busy && !locked && (
+          <div className="mx-auto flex w-full max-w-[45rem] shrink-0 flex-col gap-2.5 px-4 pb-4">
+            {!busy && !locked && sugestoes.length > 0 && (
               <Suggestions role="group" aria-label="Sugestões" className="w-full flex-wrap">
                 {sugestoes.map((it) => {
                   const preco = precoDe(it)
                   return (
-                    <Suggestion key={it.text} suggestion={it.text} onClick={() => escolher(it)} disabled={semSaldoPara(it)} aria-label={preco ? `${it.text}, ${preco}` : it.text} className="h-auto min-h-7 max-w-full shrink py-1 text-left whitespace-normal">
+                    <Suggestion key={it.text} suggestion={it.text} onClick={() => escolher(it)} disabled={semSaldoPara(it)} aria-label={preco ? `${it.text}, ${preco}` : it.text} className="h-auto min-h-8 max-w-full shrink rounded-full px-3 py-1 text-left font-normal whitespace-normal">
                       {it.text}
                       {preco && <span className="whitespace-nowrap text-muted-foreground tabular-nums">· {preco}</span>}
                     </Suggestion>
@@ -607,45 +661,43 @@ function AgentChat() {
             <p ref={statusRef} role="status" tabIndex={-1} className="sr-only">
               {frase}
             </p>
-            <PromptInput onSubmit={({ text }) => send(text)} className="rounded-xl bg-background">
-              <PromptInputBody>
-                <PromptInputTextarea ref={campoRef} placeholder={locked ? `Disponível a partir do plano ${agent.minPlan}` : hasDelivery ? "Pergunte sobre a entrega…" : `Peça ao ${agent.name.charAt(0).toLowerCase()}${agent.name.slice(1)}…`} disabled={locked} autoFocus={focarCampo && !locked} aria-label={`Mensagem para ${agent.name}`} />
-              </PromptInputBody>
-              <PromptInputFooter>
-                <PromptInputTools>
-                  <span className="px-2 text-xs text-muted-foreground tabular-nums">
-                    {falta ? "Sem loja conectada, este agente não entrega nem cobra." : hasDelivery ? `Cada resposta com dado custa ${creditos(CUSTO_RESPOSTA)} e não refaz a entrega.` : `Pedir não gasta. A entrega custa ${creditos(custo)}.`} Saldo: {saldo.total}.
-                  </span>
-                </PromptInputTools>
-                <PromptInputSubmit status={status} disabled={locked} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} />
-              </PromptInputFooter>
-            </PromptInput>
+            {campo}
           </div>
-        </section>
+        </>
+      )}
 
-        <aside aria-label="Sobre o agente" className="hidden min-h-0 flex-col gap-6 overflow-y-auto rounded-2xl border bg-card p-5 xl:flex">
-          <AgentAbout agent={agent} headingLevel={2} compact heading="Como trabalha" />
-          {others.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <h3 className="text-xs font-medium text-muted-foreground">Conversas com este agente</h3>
-              <ul className="-mx-2 flex flex-col">
-                {others.map((t) => (
-                  <li key={t.id}>
-                    <Link to={`/agents/${agent.id}?conversa=${t.id}`} className="flex flex-col rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
-                      <span className="truncate">{t.title}</span>
-                      {/* Relógio do protótipo parado em 21 set: conversa da sessão é "agora", como no hub. */}
-                      <span className="text-xs text-muted-foreground">
-                        {t.when ?? "agora"}
-                        {t.saved ? " · salva" : ""}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </aside>
-      </div>
+      <Sheet open={sobre} onOpenChange={setSobre}>
+        <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-md">
+          <SheetHeader className="border-b p-5 pr-12">
+            <SheetTitle className="text-base font-semibold">{agent.name}</SheetTitle>
+            <SheetDescription>
+              {agent.category} · {falta ? "precisa de loja conectada" : `${creditos(custo)} por entrega`}
+            </SheetDescription>
+          </SheetHeader>
+          <div className="flex flex-col gap-8 p-5">
+            <AgentAbout agent={agent} headingLevel={2} compact heading="Como trabalha" />
+            {others.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <h2 className="text-sm font-semibold">Conversas com este agente</h2>
+                <ul className="-mx-2 flex flex-col">
+                  {others.map((t) => (
+                    <li key={t.id}>
+                      <Link to={`/agents/${agent.id}?conversa=${t.id}`} onClick={() => setSobre(false)} className="flex flex-col rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+                        <span className="truncate">{t.title}</span>
+                        {/* Relógio do protótipo parado em 21 set: conversa da sessão é "agora", como no hub. */}
+                        <span className="text-xs text-muted-foreground">
+                          {t.when ?? "agora"}
+                          {t.saved ? " · salva" : ""}
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   )
 }

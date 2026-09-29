@@ -145,6 +145,7 @@ Decision log
 - 2026-09-26 — **Revisão de 24/09**. Visões na ordem Geração de demanda (padrão em toda empresa) · Marketing · Vendas · E-commerce; a pessoa escolhe quais aparecem e qual abre primeiro (Personalizar, guardado da pessoa em `home:visoes`); por padrão as quatro, sem E-commerce na empresa sem loja. **Conteúdo por visão**: Demanda = resultado (+custo) · custo · taxa de conversão · investimento · MQL, painel De onde vem (pago × orgânico; Norte: 840 conversões de mídia e 400 pedidos orgânicos, que fecham com os 1.240 pedidos); Marketing = sessões (+visualizações de página) · tempo médio de sessão · seguidores (Instagram pela conexão da Meta) · impressões · CTR · frequência · investimento, painel Tráfego por canal; Vendas = vendas do CRM (+custo por venda) · reuniões · custo por reunião · custo por venda · taxa de lead para venda, painel Funil; E-commerce = receita (+investimento) · ROAS · pedidos · ticket médio · taxa de conversão, painel Produtos (5 que mais vendem e os com oportunidade). **Frase de ritmo** no lugar da frase executiva: a cumulativa principal da visão contra o plano e a projeção do mês (PD-054), mais a contagem de ação; o destaque desenha a projeção pontilhada até o dia 30. **Insights** substitui Precisa de ação, Oportunidades e O que mudou (cada leitura no grupo dela; a que repete achado aberto some). Cartão sem fonte (seguidores sem Instagram, MQL sem critério) diz o que falta e onde resolver, sem número. Degradê da área do destaque sai (preenchimento chapado a 18%).
 
 - 2026-09-26 — Implementação da revisão. **Clínica Aurora, De onde vem**: todos os 465 leads chegam por campanha e o formulário não guarda a origem de quem chega sem UTM, então o orgânico aparece como lacuna dita ("Orgânico não medido: contatos por WhatsApp e ligação não viram evento no GA4" + Ver achado), não como zero. **Vendas sem CRM** não conta como fonte fora do ar na frase do topo (a frase segue o ritmo do investimento). A projeção do destaque usa a de Metas quando há meta cumulativa e o ritmo do mês quando não há. "Definir meta" só aparece em métrica que Metas aceita (as de marca não têm). Na Aurora os nomes das etapas vêm do CRM (avaliação, tratamento).
+- 2026-09-29 — **Geist (PD-076)**: anel de meta e ícone do destaque ficam (PD-047), mais quietos: anel de 44px com traço de 3px e a marca do status em 14px; o ícone do destaque sem o ladrilho. "Investigar" e as ações das linhas em texto secundário que acende no hover (o cobalto fica para link). "Personalizar" como botão outline, sem ícone. h1 em Sora 24px.
 
 ---
 
@@ -709,25 +710,36 @@ Decision log
 ```
 
 - 2026-09-26 — **Só a resposta com dado gasta (PD-064, resposta do usuário)**: o crédito sai quando a resposta chega, e só se ela traz dado (antes saía no envio). "Não encontrei esse dado" e a resposta interrompida antes do dado não gastam, e o histórico de Créditos de IA registra só a resposta cobrada. Sem saldo, a pergunta segue sem sair, porque a resposta pode ter dado.
+- 2026-09-29 — **Geist (PD-076)**: sai o ✨ do título do painel, do botão do header e da paleta (o botão diz "Perguntar à IA" com a tecla "/", e "IA" quando estreito); sugestões iniciais em linhas ghost com inicial maiúscula (a pílula larga saía cortada no painel de 360px); próximas perguntas seguem na faixa; envio ↑ redondo; Expandir e Recolher sem ícone.
+
 ---
 
 ## SCREEN 06 Marketing OS · PD-018 · PD-044 · PD-058
 
 ```
-┌ Marketing OS · 21 agentes · 205 créditos de IA ──────────────────────────┐
-│ (nota de saldo baixo ou esgotado · PD-057)                               │
-│ Conversas recentes  [▣ 3 variações…  Analista de criativos · hoje  Retomar]│
-│ [Buscar agente ou problema…]  Todos·Copilotos·Apresentações·Imagens  Área▾ ☆│
-├──────────────────────────────────────────┬───────────────────────────────┤
-│ ▣ Planejador   ▣ Analista de  ▣ Analista │ Planejador de campanhas       │
-│   de campanhas   mídia paga ★   de funil │ Marketing · Planejamento      │
-│   Planejamento   Análise        Análise  │ Estrutura uma campanha…       │
-│   8 créditos     8 créditos     5 créd.  │ [Conversar com o agente →]  ☆ │
-│ ▣ …            ▣ …  🔒        ▣ …        │ ◉ Entrada  Objetivo·Orçamento │
-│                                          │ ◉ Processo  Estruturar…       │
-│                                          │ ◉ Saída  › Objetivo › Públicos│
-│                                          │ 8 créditos por entrega. Pedir…│
-└──────────────────────────────────────────┴───────────────────────────────┘
+Marketing OS
+21 agentes · 205 créditos de IA
+(nota de saldo baixo ou esgotado · PD-057)
+
+Conversas recentes                                            Ver todas (5)
+┌──────────────────────────────────────────────────────────────────────────┐
+│ 3 variações sugeridas para o Lookalike 1%  Analista de criativos · hoje   Retomar │
+│ Frete surpresa no pagamento…              Analista de funil · ontem      Retomar │
+└──────────────────────────────────────────────────────────────────────────┘
+Todos   Copilotos   Apresentações   Imagens e design
+──────────────────────────────────────────────────────────────────────────
+[⌕ Buscar agente ou problema…                    ] [Todas as áreas ▾] [☆ Favoritos]
+┌──────────────────────────────────────────────┬───────────────────────────┐
+│ Planejador de campanhas   Planejamento  8 créd.│ Planejador de campanhas   │
+│ Analista de mídia paga ★  Análise       8 créd.│ Marketing · Planejamento  │
+│ Analista de funil         Análise       5 créd.│ Estrutura uma campanha…   │
+│ Criador de diagnóstico…🔒 Diretoria…   12 créd.│ [Conversar com o agente] ☆│
+│ …                                              │ Entrada   • Objetivo …    │
+│                                                │           Lê sozinho: …   │
+│                                                │ Processo  Estruturar…     │
+│                                                │ Saída     1. Objetivo …   │
+└──────────────────────────────────────────────┴───────────────────────────┘
+celular: linha = nome + custo na primeira linha, o que resolve na segunda; toque abre a conversa
 ```
 
 Purpose: catálogo dos agentes do PRD e retomada das conversas; a entrada principal de um agente segue contextual (PD-018).
@@ -769,33 +781,50 @@ Decision log
 │ 12 cr. │ │ 8 cr.  │ │ 12 créditos  │ │ loja conect. │
 └────────┘ └────────┘ └──────────────┘ └──────────────┘
 ```
+- 2026-09-29 — **Geist (PD-076, decisão do usuário)**: a grade de cartões com ladrilho de ícone (a estrutura que a PD-046 proíbe) vira **lista mestre-detalhe**: nome com as marcas (★ · 🔒 · tomada), o que resolve e o custo à direita; selecionada = fundo muted. O rádio, as setas e o Enter continuam a partir de `lg`; abaixo disso a linha é link para a conversa. Conversas recentes numa lista com hairline (sem ícone por item), "Ver todas" ao lado do título. Tipos em abas sublinhadas acima da barra de busca, área e favoritos. `AgentAbout` sem linha do tempo de ícones: Entrada · Processo · Saída como lista de definição (entradas em lista, "Lê sozinho: …" em texto, saída numerada). "Conversar com o agente" sem seta.
+
 ---
 
 ## SCREEN 06.1 Conversa com o agente · PD-016 · PD-018 · PD-058 · ADR-001
 
 ```
-Marketing OS › Analista de mídia paga      ★                      Duplicar · Nova conversa
-┌ Contexto fixado: Campanha … · Origem: achado … ──────────┐ ┌ Como trabalha ───────────┐
-│                               Quero o plano de mídia do mês│ │ Entrada → Processo → Saída│
-│ Vou analisar a distribuição entre plataformas… Leio …     │ │ 8 créditos por entrega    │
-│ [Gerar plano · 8 créditos]  Saldo: 205.                   │ │ Conversas com este agente │
-│                                       Gerar plano (pessoa)│ │ · …                       │
-│ ◌ Pensou por 1 s ▾                                        │ └───────────────────────────┘
-│ ⌕ Consultou contexto da empresa, campanhas do… e metas ▾  │
-│ Pronto: **Plano de mídia**.                               │
-│ ┌ Entregável ─────── Salvar · Exportar · Relatório ┐       │
-│ │ DADO · INTERPRETAÇÃO · HIPÓTESE · seções/slides/peças │   │
-│ └───────────────────────────────────────────────────┘     │
-│ ┌ Mover R$ 4.200 de Meta Ads para Google Ads ┐            │
-│ │ Estimativa: +R$ 5.331–5.775 de receita…    │            │
-│ │ [Levar para a prévia] [Recusar]            │ 3 fontes ▾ │
-│ └────────────────────────────────────────────┘            │
-│ ⧉ 👍 👎  [↻ Gerar de novo · 8 créditos]                     │
-│ [Transformar em plano de 7 dias · 8 créditos] [O que é … · 1 crédito]
-│ (nota de saldo, quando baixo ou insuficiente · PD-057)    │
-│ [Pergunte sobre a entrega…                              ⏎]│
-│  Cada resposta com dado custa 1 crédito e não refaz a entrega. Saldo: 197.
-└───────────────────────────────────────────────────────────┘
+VAZIA
+Marketing OS › Analista de mídia paga ★                 Sobre o agente  [Nova conversa]
+──────────────────────────────────────────────────────────────────────────────
+                         Analista de mídia paga
+        Analisa a distribuição entre plataformas e propõe a redistribuição.
+                 Leio sozinho: campanhas, metas e ritmo de gasto.
+                        Análise · 8 créditos por entrega
+      (aviso de fonte ou plano · nota de saldo · PD-057)
+      ┌─────────────────────────────────────────────────────────────┐
+      │ Contexto fixado  Campanha: …  Origem: achado …               │
+      │ Peça ao analista de mídia paga…                              │
+      │ Pedir não gasta. A entrega custa 8 créditos. Saldo: 205. (↑) │
+      └─────────────────────────────────────────────────────────────┘
+      Onde estou desperdiçando orçamento?                 8 créditos
+      Redistribuir o orçamento do mês                     8 créditos
+      Comparar Meta Ads e Google Ads                      8 créditos
+
+COM MENSAGENS (coluna de 720px, sem cartão; campo no pé)
+Marketing OS › Analista de mídia paga ★       Sobre o agente  Duplicar  [Nova conversa]
+──────────────────────────────────────────────────────────────────────────────
+                                       Quero o plano de mídia do mês  (bolha)
+   Vou analisar a distribuição entre plataformas… Leio …
+   [Gerar plano · 8 créditos]  Saldo: 205.
+   ◌ Pensou por 1 s ▾      ⌕ Consultou contexto da empresa, campanhas… e metas ▾
+   ┌ Plano de mídia ─────────────────── Salvar · Exportar texto · Relatório ┐
+   │ DADO · INTERPRETAÇÃO · HIPÓTESE · seções/slides/peças                  │
+   └────────────────────────────────────────────────────────────────────────┘
+   ┌ Mover R$ 4.200 de Meta Ads para Google Ads ─────────────────┐
+   │ Estimativa: … [Levar para a prévia] [Recusar]              │
+   └─────────────────────────────────────────────────────────────┘
+   3 fontes consultadas ▾     ⧉ 👍 👎  [↻ Gerar de novo · 8 créditos]
+   (Transformar em plano de 7 dias · 8 créditos) (O que é dado… · 1 crédito)
+   ┌ Pergunte sobre a entrega…                                        (↑) ┐
+   └ Cada resposta com dado custa 1 crédito e não refaz a entrega. Saldo: 197.┘
+
+SOBRE O AGENTE (gaveta à direita)
+   nome · categoria · créditos por entrega │ Como trabalha: Entrada · Processo · Saída │ Conversas com este agente
 ```
 
 Purpose: conversar com um agente como com alguém do time: ele pergunta o que falta, consulta as fontes da empresa, entrega na conversa e propõe ação que só vale com confirmação.
@@ -849,6 +878,8 @@ proposta     pendente     [Levar para a prévia] [Recusar]      Aurora: [Abrir D
 - 2026-09-26 — **Foco e anúncios (P2 da crítica 25/40)**: a sugestão, "Gerar plano" e "Gerar de novo" somem enquanto o agente responde, e o foco caía no body; agora ele vai para o campo (no toque, para a frase de status, sem abrir o teclado). O log da conversa não fala a cada pedaço do texto (`aria-live="off"`): uma frase de status só leitor de tela diz "O agente está respondendo." e, no fim, "Entrega pronta: Plano de mídia." ou "Resposta pronta."; "Consultando …" deixa de ser uma segunda região de status. A proposta vira um grupo rotulado pela ação ("Mover R$ 4.200 de Meta Ads para Google Ads"), no lugar do `role="alert"` do Alert, que anunciava 299 caracteres de forma assertiva.
 - 2026-09-26 — **Polish (Impeccable, depois dos PRs #11 e #13)**: Útil / Não útil fica na entrega e na resposta das fontes, como no Perguntar à IA, e sai da cortesia ("De nada.") e da pergunta do agente; os botões da proposta alinham à esquerda, com o texto; o raciocínio abre com o ícone de lista (o cérebro do registry saiu). No celular, Duplicar e Nova conversa viram ícones na linha do breadcrumb, com o nome para leitor de tela, e a conversa vazia abre com o convite e o aviso da fonte antes de "Como trabalha" (na Aurora, "não tem loja conectada" ficava abaixo da dobra). Texto: minúscula depois dos dois-pontos ("Leio sozinho: campanhas, metas e ritmo de gasto."), o campo mantém a sigla ("Peça ao gestor de CRM…") e as mensagens do CRM usam aspas tipográficas. Na prévia, o título não passa sob o ✕ e "R$" não fica sozinho no fim da linha.
 - 2026-09-28 — **Parar no meio da resposta**: a frase que anuncia um bloco chega com ele ("Pronto: …" com o documento, "Tenho uma proposta de ajuste:" com a proposta, "escolha uma" com a lista, "Vou …" com o botão), e "Parar" não separa os dois; antes a frase ficava sozinha. A consulta que não voltou sai do registro em vez de seguir "Consultando…" para sempre (também no Perguntar à IA). O documento leva o próprio preço: parar depois dele mantém a entrega e cobra o custo do agente, parar antes não gasta (nota em decisions.md › PD-057).
+- 2026-09-29 — **Chat primeiro (PD-076, layout A escolhido pelo usuário)**: "entro numa tela de chat que o principal não é um chat". A conversa ocupa o miolo inteiro, sem cartão; barra de 48px com "Marketing OS › nome" (o nome é o h1) e ★, e à direita "Sobre o agente" (ghost), Duplicar (depois da entrega) e "Nova conversa" (outline); no celular os três viram ícones com o nome para leitor de tela. Vazia: nome em Sora 24px, o que faz e o que lê, a linha de meta, avisos, o campo e as sugestões em linhas com o preço à direita. Com mensagens: coluna de 720px, resposta na largura toda, campo no pé. "Como trabalha" e "Conversas com este agente" saem da lateral para a gaveta "Sobre o agente". Contexto fixado entra no cabeçalho do campo. Envio ↑ navy redondo. O entregável perde os ícones de Salvar · Exportar · Relatório (fica o ✓ de salvo).
+
 ---
 
 ## SCREEN 07 Goals · PRD · PD-020

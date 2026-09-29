@@ -1,4 +1,3 @@
-import { FilePlus2, FileText, Sparkles } from "lucide-react"
 import { Fragment, useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 import type { DateRange } from "react-day-picker"
@@ -280,17 +279,15 @@ export function ReportsScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">Relatórios</h1>
+          <h1 className="font-display text-2xl font-semibold">Relatórios</h1>
           {/* As contagens ficam nos painéis, uma vez cada. */}
           <p className="text-sm text-muted-foreground">Dados até {period.dataUntil}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button ref={novoResumoRef} size="sm" variant="outline" onClick={(e) => resumos.openNew(e.currentTarget)}>
-            <Sparkles data-icon="inline-start" />
             Novo resumo da IA
           </Button>
           <Button ref={novoRef} size="sm" onClick={openSetup}>
-            <FilePlus2 data-icon="inline-start" />
             Novo relatório
           </Button>
         </div>
@@ -308,7 +305,6 @@ export function ReportsScreen() {
             <span className="font-medium">Nenhum relatório ainda.</span>
             <span className="text-muted-foreground">Ex.: executivo semanal, reunião de resultados.</span>
             <Button variant="outline" size="sm" onClick={openSetup}>
-              <FilePlus2 data-icon="inline-start" />
               Criar o primeiro
             </Button>
           </CardContent>
@@ -399,7 +395,6 @@ export function ReportsScreen() {
                       </Field>
                       {r && (
                         <Button variant="ghost" size="xs" className="justify-self-start sm:justify-self-end" onClick={() => setView({ report: r, run })} aria-label={`Abrir ${r.name}, execução de ${quando(run.when)}`}>
-                          <FileText data-icon="inline-start" />
                           Abrir
                         </Button>
                       )}
@@ -421,7 +416,6 @@ export function ReportsScreen() {
                     </Field>
                     <Field label="Formato">Resumo da IA</Field>
                     <Button variant="ghost" size="xs" className="justify-self-start sm:justify-self-end" onClick={h.open} aria-label={`Ver o resultado de ${h.title}, ${quando(h.when)}`}>
-                      <FileText data-icon="inline-start" />
                       Abrir
                     </Button>
                   </li>
@@ -678,7 +672,7 @@ export function ReportsScreen() {
                       {b.kpis.map((k) => (
                         <div key={k.label} className="flex flex-col">
                           <span className="text-xs text-muted-foreground">{k.label}</span>
-                          <span className="font-heading text-lg font-semibold tracking-tight tabular-nums">{k.value}</span>
+                          <span className="font-display text-lg font-semibold tabular-nums">{k.value}</span>
                           <span className="text-xs text-muted-foreground">{k.note}</span>
                         </div>
                       ))}

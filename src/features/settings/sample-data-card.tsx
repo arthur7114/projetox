@@ -1,4 +1,3 @@
-import { RotateCcw } from "lucide-react"
 import { useState } from "react"
 
 import type { FailureKind } from "@/app/connections-context"
@@ -71,7 +70,6 @@ export function SampleDataCard({ avisar }: { avisar: (texto: string) => void }) 
               <p className="text-muted-foreground">O que você cria e altera fica salvo neste navegador. Restaurar volta aos dados de exemplo das duas empresas.</p>
             </div>
             <Button variant="outline" size="sm" onClick={() => setRestaurar(true)}>
-              <RotateCcw data-icon="inline-start" />
               Restaurar dados de exemplo
             </Button>
           </div>

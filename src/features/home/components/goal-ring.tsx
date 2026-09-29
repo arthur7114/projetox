@@ -29,15 +29,15 @@ export function GoalRing({ ratio, status, label, className }: { ratio: number; s
   const volta = Math.max(0, Math.min(ratio, 1))
   const excesso = Math.max(0, Math.min(ratio - 1, 1))
   return (
-    <span role="img" aria-label={label} className={cn("relative inline-flex size-14 shrink-0 items-center justify-center", className)}>
+    <span role="img" aria-label={label} className={cn("relative inline-flex size-11 shrink-0 items-center justify-center", className)}>
       {/* −90°: o traço começa às 12h. Pontas retas para o arco terminar onde o valor está, sem invadir o traço do alvo. */}
       <svg viewBox="0 0 48 48" className="size-full -rotate-90" aria-hidden>
-        <circle cx="24" cy="24" r={R} fill="none" className="stroke-border" strokeWidth="4" />
-        {volta > 0 && <circle cx="24" cy="24" r={R} fill="none" className={STROKE[status]} strokeWidth="4" strokeDasharray={`${C * volta} ${C}`} />}
-        {excesso > 0 && <circle cx="24" cy="24" r={R} fill="none" className={EXCESS[status]} strokeWidth="4" strokeDasharray={`${C * excesso} ${C}`} />}
+        <circle cx="24" cy="24" r={R} fill="none" className="stroke-border" strokeWidth="3" />
+        {volta > 0 && <circle cx="24" cy="24" r={R} fill="none" className={STROKE[status]} strokeWidth="3" strokeDasharray={`${C * volta} ${C}`} />}
+        {excesso > 0 && <circle cx="24" cy="24" r={R} fill="none" className={EXCESS[status]} strokeWidth="3" strokeDasharray={`${C * excesso} ${C}`} />}
         <line x1={24 + R - 3.5} y1="24" x2={24 + R + 3.5} y2="24" className="stroke-foreground/70" strokeWidth="1.5" />
       </svg>
-      <GoalMark status={status} className="absolute [&_svg]:size-5" />
+      <GoalMark status={status} className="absolute [&_svg]:size-3.5" />
     </span>
   )
 }

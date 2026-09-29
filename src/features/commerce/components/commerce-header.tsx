@@ -41,7 +41,7 @@ export function CommerceHeader({ children, sources = ["shopify", "ga4"] }: { chi
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
           <CommerceBreadcrumb />
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">E-commerce</h1>
+          <h1 className="font-display text-2xl font-semibold">E-commerce</h1>
           <p className="text-sm text-muted-foreground">
             {store.connections.join(" e ")} · dados até {period.dataUntil}
           </p>

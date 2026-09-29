@@ -1,5 +1,5 @@
 import { useChat } from "@ai-sdk/react"
-import { ChevronRight, Save } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 
@@ -36,7 +36,6 @@ function Preview({ spec, onSave, saved }: { spec: DashboardSpec; onSave: (s: Das
           <Input id={id} value={nome} onChange={(e) => setNome(e.target.value)} disabled={saved} />
         </div>
         <Button onClick={() => onSave({ ...spec, title: nome.trim() || spec.title })} disabled={saved}>
-          <Save data-icon="inline-start" />
           {saved ? "Salvo" : "Salvar dashboard"}
         </Button>
       </div>
@@ -100,7 +99,7 @@ export function CreateDashboardScreen() {
             {de ? `Pedir mudança: ${de.title}` : "Criar dashboard"}
           </span>
         </nav>
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">{de ? `Mudar ${de.title}` : "Criar dashboard"}</h1>
+        <h1 className="font-display text-2xl font-semibold">{de ? `Mudar ${de.title}` : "Criar dashboard"}</h1>
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border bg-card">
@@ -123,7 +122,7 @@ export function CreateDashboardScreen() {
                         <p key={i} className="text-sm">
                           {p.data.text}{" "}
                           {p.data.to && (
-                            <Link to={p.data.to} className="font-medium text-primary underline-offset-4 hover:underline">
+                            <Link to={p.data.to} className="font-medium text-link underline-offset-4 hover:underline">
                               {p.data.toLabel}
                             </Link>
                           )}

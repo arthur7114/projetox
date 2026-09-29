@@ -88,7 +88,7 @@ function SemEstoque() {
                   <span className="font-semibold">{fmt.int(g.visitas)}</span> <span className="text-muted-foreground">visitas sem poder ir ao carrinho</span>
                 </span>
                 {achado && (
-                  <Link to={`/intelligence/${achado.id}`} className="text-xs font-medium text-primary underline-offset-4 hover:underline">
+                  <Link to={`/intelligence/${achado.id}`} className="text-xs font-medium text-link underline-offset-4 hover:underline">
                     Ver achado
                   </Link>
                 )}

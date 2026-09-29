@@ -1,4 +1,4 @@
-import { Check, Undo2 } from "lucide-react"
+import { Check } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -39,7 +39,7 @@ export function StatusNote({ message, action, focusAfterAction, className }: { m
               requestAnimationFrame(() => focusAfterAction?.current?.focus())
             }}
           >
-            {action.icon ?? <Undo2 data-icon="inline-start" />}
+            {action.icon}
             {action.label}
           </Button>
         )}

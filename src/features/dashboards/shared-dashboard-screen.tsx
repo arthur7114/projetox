@@ -21,14 +21,14 @@ export function SharedDashboardScreen() {
           <BrandWordmark className="h-5 w-auto self-start" />
           {p && !encerrado && empresa ? (
             <div className="flex flex-col gap-1">
-              <h1 className="font-heading text-3xl font-semibold tracking-tight">{p.d.title}</h1>
+              <h1 className="font-display text-2xl font-semibold">{p.d.title}</h1>
               <p className="text-sm text-muted-foreground">
                 {empresa.name} · {period.label}, dados até {period.dataUntil}
               </p>
             </div>
           ) : (
             <div className="flex flex-col gap-1">
-              <h1 className="font-heading text-2xl font-semibold tracking-tight">Este link não está mais disponível.</h1>
+              <h1 className="font-display text-2xl font-semibold">Este link não está mais disponível.</h1>
               <p className="text-sm text-muted-foreground">Peça um link novo a quem compartilhou o dashboard.</p>
             </div>
           )}

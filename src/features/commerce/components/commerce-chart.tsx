@@ -87,7 +87,7 @@ export function CommerceChart({
               onClick={() => onMetric(m)}
               className={cn(
                 "rounded-md px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                m === metric ? "bg-accent font-medium text-primary" : "hover:bg-muted hover:text-foreground"
+                m === metric ? "bg-accent font-medium text-link" : "hover:bg-muted hover:text-foreground"
               )}
             >
               {commerceMetricMeta[m].label}

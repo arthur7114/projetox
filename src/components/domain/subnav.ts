@@ -8,4 +8,4 @@ import { cn } from "@/lib/utils"
 /** Item da sub-nav (inativo). */
 export const SUBNAV_ITEM = "relative -mb-px inline-flex shrink-0 snap-start items-center border-b-2 border-transparent px-0.5 pb-2 whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 /** Item ativo da sub-nav. */
-export const SUBNAV_ACTIVE = cn(SUBNAV_ITEM, "border-brand-cobalt font-medium text-foreground")
+export const SUBNAV_ACTIVE = cn(SUBNAV_ITEM, "border-foreground font-medium text-foreground")

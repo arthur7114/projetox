@@ -1,4 +1,4 @@
-import { CalendarClock, FileText } from "lucide-react"
+import { CalendarClock } from "lucide-react"
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { useSearchParams } from "react-router"
 
@@ -203,7 +203,7 @@ export function useResumosDaIa(novoRef: RefObject<HTMLButtonElement | null>) {
         undo
           ? { label: "Desfazer", onClick: undo }
           : highlight && runs.find((x) => x.id === highlight)
-            ? { label: "Ver resultado", icon: <FileText data-icon="inline-start" />, onClick: () => setAberta(runs.find((x) => x.id === highlight) ?? null) }
+            ? { label: "Ver resultado", onClick: () => setAberta(runs.find((x) => x.id === highlight) ?? null) }
             : null
       }
       focusAfterAction={undo ? novoRef : undefined}
