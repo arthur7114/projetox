@@ -130,6 +130,28 @@ Níveis de acesso ao Google Ads, por projeto: Test (só contas de teste) · Expl
 ```
 As telas de hoje não mudam: os mocks viram leituras da API, empresa por empresa, e o seed segue como dados de exemplo enquanto a conta não tem fonte conectada. Telas novas, só as de conta (cadastro, entrar, recuperar senha, aceitar convite): cada uma precisa de contrato validado em `screen-contracts.md` antes da fase 1.
 
+## Notas de implementação
+
+### 2026-09-29 · Fase 1, primeira parte: banco e API (sem tela)
+
+Pedido do usuário ("B, pode seguir"): contratos das telas de conta para validar e, em paralelo, banco e API.
+
+```
+supabase/migrations/20260929120000_fundacao.sql   espaços · empresas · pessoas · membros (perfil por empresa) · convites
+                                                   · planos · eventos, com RLS em todas as tabelas
+supabase/config.toml                               login: e-mail confirmado, senha de 8+ com letra e número
+scripts/db-test/                                   npm run db:test: Postgres local + stub do Supabase + testes
+server/ · api/index.ts                             API: Hono + servidor do Mastra, numa Vercel Function
+```
+
+- **Isolamento no banco.** Quem lê uma empresa é membro dela; convites e eventos, só o Administrador; o hash do token do convite ninguém lê. Membros e convites só mudam pelas funções do banco (`criar_espaco` · `criar_empresa` · `convidar` · `reenviar_convite` · `cancelar_convite` · `ver_convite` · `aceitar_convite` · `trocar_perfil` · `remover_membro` · `eu`), que conferem perfil e limite do plano e gravam o evento (PRD § 32). Os testes provam, entre outros: quem é de fora não vê nada; a Administradora da Norte não vê a equipe nem os eventos da Aurora, do mesmo espaço; 5 pessoas únicas no espaço com o convite pendente ocupando vaga (PD-053); convite só para a conta do e-mail convidado, já confirmado; reenviar anula o link antigo.
+- **API na mesma Vercel das telas**, com o adaptador `@mastra/hono`, e não com o `@mastra/deployer-vercel` que a Q46 citava: o deployer gera o `.vercel/output` do projeto inteiro e tomaria o lugar do app; para app existente, a doc do Mastra indica o adaptador. O preview por PR segue levando tela e API juntas, na mesma origem (sem CORS). Função em São Paulo (`gru1`, `vercel.json`). Conferido com `vercel build` local: função de 110 MB (limite de 250 MB).
+- **Login na API**: `@mastra/auth-supabase` confere o token da sessão; a autorização é a RLS, porque a API chama o banco com o token da própria pessoa, nunca com a chave secreta. Memória de conversa amarrada ao id de quem está logado (`mapUserToResourceId`). Rotas: `GET /api/saude` · `GET /api/eu` · `POST /api/espacos` · `POST /api/convites/ver` (sem login) · `POST /api/convites/aceitar`. O token do convite vai no corpo, fora dos logs de acesso.
+- **Sem as variáveis, a API fica fechada**: toda rota responde 503 e `/api/saude` diz o nome do que falta (`.env.example`). Nada do Mastra fica exposto sem login.
+- **Provisório, até decisão**: quem gerencia o espaço é quem o criou (Q72, numa função só: `interno.gere_espaco`); cada pessoa cria um espaço, porque ainda não há cobrança e cada espaço vem com a franquia; todo espaço novo começa no Performance (PD-053); convite vale 7 dias.
+
+Falta para fechar a fase 1: validar os contratos 20 a 20.3 e responder Q72 a Q75; projeto do Supabase em São Paulo com as variáveis na Vercel; e-mail do produto (Q74), sem o qual o cadastro e o convite não chegam a quem é de fora; telas de conta; e trocar a pessoa e as empresas do seed pela `/api/eu`.
+
 ## Fontes consultadas em 2026-09-24
 
 - Meta: [Marketing API Access Tier (antes Ads Management Standard Access)](https://developers.meta.com/blog/updates-to-ads-management-standard-access-feature/), 4 mai 2026.

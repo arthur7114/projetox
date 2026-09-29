@@ -20,6 +20,13 @@ export default defineConfig([
     },
   },
   {
+    // API (ADR-002): roda no Node, na Vercel e em `npm run dev:api`.
+    files: ['api/**/*.ts', 'server/**/*.ts'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
     // "R$" e o número não se separam na quebra de linha (DESIGN.md › Voz): espaço sem quebra, `\u00a0` no texto e
     // `&nbsp;` no JSX. O Intl de `lib/format.ts` já sai assim; a regra pega o que é montado à mão e o texto do seed.
     files: ['src/**/*.{ts,tsx}'],

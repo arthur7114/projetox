@@ -11,4 +11,10 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
+  // API local (`npm run dev:api`, ADR-002): mesma origem que na Vercel, sem CORS.
+  server: {
+    proxy: {
+      "/api": "http://localhost:4111",
+    },
+  },
 })
