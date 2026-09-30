@@ -9,8 +9,13 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    --font-heading: 'Sora Variable', 'Inter Variable', sans-serif;
+    /* Geist (PD-076): uma família de trabalho (Inter) para interface e títulos de seção; Sora só como voz de
+       display, no h1 da tela e nos valores de KPI (`font-display`). */
+    --font-heading: 'Inter Variable', sans-serif;
+    --font-display: 'Sora Variable', 'Inter Variable', sans-serif;
     --font-sans: 'Inter Variable', sans-serif;
+    --color-canvas: var(--canvas);
+    --color-link: var(--link);
     --color-brand-navy: var(--brand-navy);
     --color-brand-black: var(--brand-black);
     --color-brand-cobalt: var(--brand-cobalt);
@@ -68,31 +73,36 @@
     --brand-cloud: #f1f5f9;
     --brand-slate: #94a3b8;
 
+    /* Sistema de referência: Geist (Vercel), pelo estilo Vega do shadcn (PD-076). Neutros frios com um fio de
+       navy, tinta quase preta no texto, navy sólido no botão primário (a "tinta" do Geist é a cor da marca aqui)
+       e cobalto só como sinal: link, foco, seleção e série atual. Contrastes medidos sobre papel. */
+    --canvas: #f7f8fa;            /* fundo da área de trabalho; cartões em papel por cima (PD-024) */
     --background: #ffffff;
-    --foreground: var(--brand-navy);
+    --foreground: #0f1b2d;        /* tinta: 17,3:1 no papel, 16,3:1 no canvas */
     --card: #ffffff;
-    --card-foreground: var(--brand-navy);
+    --card-foreground: #0f1b2d;
     --popover: #ffffff;
-    --popover-foreground: var(--brand-navy);
-    --primary: var(--brand-cobalt);
+    --popover-foreground: #0f1b2d;
+    --primary: var(--brand-navy); /* botão primário: 12,4:1 com o branco */
     --primary-foreground: #ffffff;
-    --secondary: var(--brand-cloud);
-    --secondary-foreground: var(--brand-navy);
-    --muted: var(--brand-cloud);
-    --muted-foreground: #5b6b85;
-    --accent: #eaf1fb;
-    --accent-foreground: var(--brand-navy);
+    --secondary: #f1f3f5;
+    --secondary-foreground: #0f1b2d;
+    --muted: #f1f3f5;
+    --muted-foreground: #5b6472;  /* texto secundário: 6,0:1 no papel, 5,4:1 no muted */
+    --accent: #f1f3f5;
+    --accent-foreground: #0f1b2d;
     --destructive: #dc2626;
-    --border: #e2e8f0;
-    --input: #e2e8f0;
+    --border: #e5e8ec;            /* hairline decorativa */
+    --input: #8a94a3;             /* limite de campo: 3,07:1 (WCAG 1.4.11) */
     --ring: var(--brand-cobalt);
+    --link: #1d4ed8;              /* cobalto de texto: 6,7:1 */
     /* charts: 5 = série atual · 2 = anterior · 1 = meta/ênfase · 3/4 = séries extras */
     --chart-1: var(--brand-navy);
-    --chart-2: var(--muted-foreground); /* série anterior: slate media 2,56:1 sobre papel (critique 2026-09-22) */
+    --chart-2: var(--muted-foreground);
     --chart-3: var(--brand-aqua);
     --chart-4: #7dd3fc;
     --chart-5: var(--brand-cobalt);
-    --radius: 0.625rem;
+    --radius: 0.5rem;             /* controle 6px (md) · cartão e diálogo 11px (xl) */
     --sidebar: var(--brand-navy);
     --sidebar-foreground: #c7d2e3;
     --sidebar-primary: var(--brand-cobalt);
@@ -146,24 +156,32 @@
     @apply font-sans;
     scrollbar-color: var(--brand-slate) transparent;
     scrollbar-width: thin;
-    accent-color: var(--primary);
+    accent-color: var(--brand-cobalt);
   }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "cv11", "ss01";
   }
   h1, h2, h3 {
-    font-family: var(--font-heading);
     text-wrap: balance;
   }
   ::selection {
     background: color-mix(in oklab, var(--brand-cobalt) 18%, transparent);
-    color: var(--brand-navy);
+    color: var(--foreground);
   }
   a, button, input, textarea {
     caret-color: var(--brand-cobalt);
   }
 }
+
+/* Sora, voz de display (h1 da tela e valor de KPI · PD-076). O espaço do Sora mede 0,19em e, com tracking
+   negativo, as palavras colavam ("Precisadeação", "Comotrabalha"): tracking leve e espaço reposto. */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+  word-spacing: 0.08em;
+}
+
 /* Recharts: a superfície é focável (accessibility layer). Foco visível com o mesmo anel do app. */
 .recharts-surface:focus-visible {
   outline: 2px solid var(--ring);
@@ -171,61 +189,43 @@
   border-radius: calc(var(--radius) * 0.6);
 }
 
-/* Foco visível (WCAG 2.2 AA · 2.4.11). O anel do Rhea é cobalto a 30% sobre papel (~1,5:1), abaixo
-   do mínimo de 3:1 exigido para o indicador de foco. Reforço por outline sólido, sem editar
-   `components/ui/*` (CLAUDE.md) e sem mudar o desenho em repouso. Fora de @layer de propósito: os
-   componentes trazem a utility `outline-none`, que venceria qualquer regra dentro de `base`.
-   `:where()` mantém especificidade zero para não atrapalhar indicadores próprios de um componente. */
+/* Foco visível (WCAG 2.2 AA · 2.4.11). O anel do shadcn é cobalto a 50% sobre papel, abaixo do mínimo
+   de 3:1 exigido para o indicador de foco. Reforço por outline sólido, sem editar `components/ui/*`
+   (CLAUDE.md) e sem mudar o desenho em repouso. Fora de @layer de propósito: os componentes trazem a
+   utility `outline-none`, que venceria qualquer regra dentro de `base`. `:where()` mantém
+   especificidade zero para não atrapalhar indicadores próprios de um componente. */
 :where(a[href], button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 
-/* Sobre superfície navy (sidebar · hero do Início · destaque de Formações · recomendação do achado · player)
-   o anel cobalto some: 2,4:1 contra o navy da marca real. Lá o indicador é branco (`--sidebar-ring`). */
+/* Sobre superfície navy (sidebar · destaque do Início · destaque de Formações · recomendação do achado ·
+   player) o anel cobalto some: 2,4:1 contra o navy da marca real. Lá o indicador é branco. */
 :is([data-sidebar="sidebar"], .bg-brand-navy) :where(a[href], button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline-color: var(--sidebar-ring);
 }
 
-/* Limite de componente perceptível (WCAG 2.2 AA · 1.4.11: 3:1 para o limite e o estado).
-   Medido na critique 11/12: campo de formulário sem borda dava 1,11:1 contra o papel, o switch
-   desligado 1,21:1 e a borda do badge `outline` 1,23:1 — o estado normal ficava mais apagado que a
-   exceção. Correção por regra global, sem editar `components/ui` (CLAUDE.md), fora de @layer porque
-   os componentes trazem utilities que venceriam `base`. */
-[data-slot="input"],
-[data-slot="textarea"],
-[data-slot="select-trigger"] {
-  border-color: var(--brand-slate);
-}
-[data-slot="switch"][data-unchecked] {
-  border-color: var(--brand-slate);
-  background-color: color-mix(in oklab, var(--brand-slate) 35%, white);
-}
-[data-slot="badge"][data-variant="outline"],
-[data-slot="badge"].border {
-  border-color: var(--brand-slate);
-}
+/* Limite de componente perceptível (WCAG 2.2 AA · 1.4.11: 3:1). O Vega desenha campo e switch desligado
+   com `--input`, que aqui já é o cinza de 3,07:1 contra o papel. */
 
-/* Aba não selecionada é navegação primária e precisa de 4,5:1: o `text-foreground/60` do Rhea
-   media 4,25:1 sobre o trilho. */
+/* Aba não selecionada é navegação primária e precisa de 4,5:1. */
 [data-slot="tabs-trigger"][aria-selected="false"] {
   color: var(--muted-foreground);
 }
 
-/* A barra de abas do Rhea fixa 32px de altura; com 7 abas quebrando em três linhas o conteúdo do
-   painel imprimia por cima dela a 390px. */
+/* Com 7 abas quebrando em três linhas o conteúdo do painel imprimia por cima da barra a 390px. */
 [data-slot="tabs-list"]:has([data-slot="tabs-trigger"]) {
   height: auto;
   min-height: 2rem;
 }
 
-/* Abas sublinhadas (decisão do usuário, 2026-09-22; DESIGN.md › Tabs e sub-navs). A pílula branca
-   com item ativo navy incomodava. Agora: texto quieto, ativo em navy com sublinhado cobalto de 2px,
-   hairline sob a faixa toda. Mesmo desenho da sub-nav dos Explorers (`SUBNAV_ITEM` / `SUBNAV_ACTIVE`). */
+/* Abas sublinhadas (decisão do usuário, 2026-09-22; DESIGN.md › Tabs e sub-navs): texto quieto, ativo
+   em tinta com sublinhado de 2px, hairline sob a faixa toda. Mesmo desenho da sub-nav dos Explorers
+   (`SUBNAV_ITEM` / `SUBNAV_ACTIVE`). */
 [data-slot="tabs-list"] {
   width: 100%;
   justify-content: flex-start;
-  gap: 1rem;
+  gap: 1.25rem;
   padding: 0;
   background-color: transparent;
   border-radius: 0;
@@ -236,9 +236,10 @@
   flex: 0 0 auto;
   height: auto;
   margin-bottom: -1px;
-  padding: 0 0.125rem 0.5rem;
+  padding: 0 0.125rem 0.625rem;
+  border: 0;
   border-radius: 0.125rem;
-  font-weight: 400;
+  font-weight: 500;
   color: var(--muted-foreground);
   scroll-snap-align: start;
 }
@@ -248,12 +249,11 @@
 [data-slot="tabs-trigger"][aria-selected="true"],
 [data-slot="tabs-trigger"][data-active] {
   background-color: transparent;
-  font-weight: 500;
   color: var(--foreground);
   box-shadow: none;
 }
-/* Uma linha só no celular: quebrar linha afastava o sublinhado da hairline (90px com as 6 abas de
-   Configurações). A faixa rola na horizontal, com esmaecimento na borda e padding para o último item. */
+/* Uma linha só no celular: a faixa rola na horizontal, com esmaecimento na borda e padding para o
+   último item. */
 @media (max-width: 639px) {
   [data-slot="tabs-list"] {
     flex-wrap: nowrap;
@@ -264,37 +264,31 @@
     mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
   }
 }
-/* O sublinhado é o `after:` que o Rhea já desenha para a variante line; aqui ele vale para toda aba
-   ativa, em cobalto, colado na hairline. */
+/* O sublinhado é o `after:` que o shadcn já desenha para a variante line; aqui ele vale para toda aba
+   ativa, na cor da tinta (Geist), colado na hairline. */
+[data-slot="tabs-trigger"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  opacity: 0;
+  background-color: var(--foreground);
+}
 [data-slot="tabs-trigger"][aria-selected="true"]::after,
 [data-slot="tabs-trigger"][data-active]::after {
   opacity: 1;
-  bottom: -1px;
-  background-color: var(--brand-cobalt);
 }
 
-/* Raio dos cartões (PD-024, revisão 2026-09-21): 14px em vez dos 24px do Rhea. Controle continua
-   pílula; container é 10–14px (DESIGN.md › Shapes). Fora de @layer para vencer a utility do Card. */
-[data-slot="card"],
-[data-slot="card-header"],
-[data-slot="card-footer"] {
-  border-radius: var(--radius-xl);
-}
-
-/* Títulos falam em Sora: h1 da tela, títulos de seção e de cartão. */
-h1, h2, h3, [data-slot="card-title"] {
-  font-family: var(--font-heading);
-  letter-spacing: -0.02em;
-}
-
-/* Cabeçalho de tabela em navy médio, não em cinza: a coluna precisa ser lida antes do número. */
+/* Cabeçalho de tabela (Geist): 12px, peso médio, em texto secundário; o número da linha é o que se lê. */
 [data-slot="table-head"] {
-  color: var(--foreground);
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
 }
 
 /* Estados que precisam ser lidos (critique 2026-09-22). Desabilitado deixa de ser opacidade 50%
-   (branco sobre cobalto/50 = 2,14:1) e vira Cloud + ink-muted (4,85:1). Destrutivo é sólido:
-   vermelho a 10% com texto vermelho dava 4,1:1. */
+   (branco sobre navy/50 fica abaixo de 3:1) e vira muted + texto secundário (5,4:1). Destrutivo é
+   sólido: vermelho a 10% com texto vermelho dava 4,1:1. */
 [data-slot="button"]:disabled,
 [data-slot="button"][aria-disabled="true"] {
   opacity: 1;
@@ -311,19 +305,14 @@ h1, h2, h3, [data-slot="card-title"] {
   background-color: color-mix(in oklab, var(--destructive) 88%, black);
 }
 
-/* Alvo de toque do Switch (WCAG 2.5.8): o controle mede 32×20 e a área de toque medida dava 23px de
-   altura. O `::after` leva a 32px sem mexer no desenho (critique geral · 2026-09-22). */
-[data-slot="switch"] {
-  position: relative;
-}
-[data-slot="switch"]::after {
-  content: "";
-  position: absolute;
-  inset: -6px -4px;
+/* Campo dentro de grupo (composer do chat, busca, paleta): o controle não desenha o próprio outline, que
+   saía como um retângulo cobalto dentro do grupo. O grupo já mostra borda cobalto (5,2:1) com o anel. */
+[data-slot="input-group-control"]:focus-visible {
+  outline: none;
 }
 
-/* Paleta (Ctrl/Cmd+K): o campo vive dentro de uma pílula e o outline retangular dele desenhava um
-   retângulo dentro dela. O indicador passa para a pílula inteira (revisão de slop · 2026-09-23). */
+/* Paleta (Ctrl/Cmd+K): o campo vive dentro de um grupo, e o outline dele desenhava um retângulo dentro
+   do grupo. O indicador passa para o grupo inteiro. */
 [data-slot="command-input"]:focus-visible {
   outline: none;
 }

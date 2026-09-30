@@ -1,4 +1,4 @@
-import { Award, Check, Search, X } from "lucide-react"
+import { Check, Search, X } from "lucide-react"
 import { useState } from "react"
 import { Link, Navigate, useSearchParams } from "react-router"
 
@@ -47,7 +47,7 @@ export function LearnScreen() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="relative flex flex-col gap-1">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">Formações</h1>
+        <h1 className="font-display text-2xl font-semibold">Formações</h1>
         <p className="text-sm text-muted-foreground">{resumo}</p>
         <StatusNote message={lastChange} />
       </header>
@@ -205,7 +205,6 @@ function Catalog() {
                       </span>
                     </span>
                     <Button variant="outline" size="xs" onClick={() => setCert(c.id)} aria-label={`Ver certificado: ${c.title}`}>
-                      <Award data-icon="inline-start" />
                       Ver certificado
                     </Button>
                   </li>

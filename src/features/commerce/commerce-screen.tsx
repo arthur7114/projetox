@@ -1,4 +1,3 @@
-import { Plug } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link } from "react-router"
 
@@ -82,7 +81,7 @@ export function CommerceNoStore() {
       <header>
         {/* E-commerce saiu do menu (PD-065): é um dos Dashboards, com o caminho de volta no topo. */}
         <CommerceBreadcrumb />
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">E-commerce</h1>
+        <h1 className="font-display text-2xl font-semibold">E-commerce</h1>
       </header>
       {/* Estado vazio é texto no canvas: sem ícone em quadrado nem tracejado, que é só para lacuna de dado (PD-046). */}
       <section aria-labelledby="sem-loja" className="flex max-w-prose flex-col items-start gap-3">
@@ -102,7 +101,6 @@ export function CommerceNoStore() {
           </Link>
           {!loja && (
             <Link to="/integrations?categoria=ecommerce" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-              <Plug data-icon="inline-start" />
               Conectar loja
             </Link>
           )}
@@ -232,7 +230,7 @@ function CommerceExplorer() {
             {storeWhatsapp && storeWhatsapp.semEvento.length > 0 && (
               <>
                 {" "}WhatsApp medido só nas {storeWhatsapp.medidoEm}.{" "}
-                <Link to="/commerce/auditoria" className="font-medium text-primary underline-offset-4 hover:underline">
+                <Link to="/commerce/auditoria" className="font-medium text-link underline-offset-4 hover:underline">
                   Ver auditoria
                 </Link>
               </>

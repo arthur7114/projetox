@@ -37,7 +37,7 @@ function Corpo({ w, readOnly }: { w: Widget; readOnly?: boolean }) {
         {itens.map((i) => (
           <div key={i.label} className="flex flex-col gap-1">
             <dt className="text-xs text-muted-foreground">{i.label}</dt>
-            <dd className="font-heading text-2xl leading-none font-semibold tracking-tight tabular-nums">{i.value}</dd>
+            <dd className="font-display text-2xl leading-none font-semibold tabular-nums">{i.value}</dd>
             {i.delta && <dd className={cn("text-xs tabular-nums", tone[i.tone])}>{i.delta} vs período anterior</dd>}
           </div>
         ))}
@@ -110,7 +110,7 @@ function Corpo({ w, readOnly }: { w: Widget; readOnly?: boolean }) {
     const brl = w.serie === "spend" || w.serie === "revenue"
     return (
       <div className="flex flex-col gap-2">
-        <span className="font-heading text-2xl font-semibold tracking-tight tabular-nums">{brl ? fmt.brl(ultimo) : fmt.int(ultimo)}</span>
+        <span className="font-display text-2xl font-semibold tabular-nums">{brl ? fmt.brl(ultimo) : fmt.int(ultimo)}</span>
         <ChartContainer config={serieConfig} className="h-32 w-full">
           <AreaChart data={pts} margin={{ top: 4, right: 0, left: 0, bottom: 0 }} accessibilityLayer={false} title={`${w.nome} acumulado no mês`}>
             <XAxis dataKey="day" tickLine={false} axisLine={false} interval={5} fontSize={11} />

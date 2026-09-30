@@ -493,6 +493,8 @@ Mockup navegável rápido com primitives acessíveis e mantidas; Rhea/Base UI d�
 Impacts:
 v1-scope.md (nota de stack) · README.md (protótipo) · information-architecture.md (no change) · screen-contracts.md (no change) · journeys.md (no change)
 
+> 2026-09-29 — PD-076: o estilo Rhea sai; a referência passa a ser o Geist, pelo estilo Vega do shadcn. Base UI, Lucide e CSS variables seguem.
+
 ---
 
 ## PD-022 — Identidade visual: Growth Co.
@@ -554,6 +556,8 @@ DESIGN.md (Elevation · Shapes · Cards · Tabs · assinaturas) · CLAUDE.md (ra
 Decision logs de todos os contratos em `screen-contracts.md` (2026-09-21).
 
 Revisão 2026-09-22 (decisão do usuário): **abas e sub-navs deixam de ser pílula branca com item navy** e passam a abas sublinhadas (texto quieto, ativo navy com sublinhado cobalto, hairline sob a faixa) — em Configurações, Aprender, sub-navs dos Explorers, visões do Início e filtros de Integrações. Um desenho só: `globals.css` + `SUBNAV_ITEM`/`SUBNAV_ACTIVE`. DESIGN.md › Tabs e sub-navs atualizado.
+
+> 2026-09-29 — PD-076: canvas e cartões brancos continuam; o raio do cartão vai a 11px, os controles deixam de ser pílula (6px) e o sublinhado da aba ativa passa do cobalto para a tinta.
 
 ---
 
@@ -1256,6 +1260,8 @@ PD-022 (Superseded) · PD-023 (revisão da exceção de marca) · brand.md · CL
 
 PRD: resolve C7.
 
+> 2026-09-29 — PD-076: o navy passa a ser o botão primário (`--primary`) além da sidebar e do destaque; o texto da interface vai para a tinta #0F1B2D; o cobalto fica como sinal (link, foco, série atual). Sora só no h1 e no valor de KPI.
+
 ---
 
 ## PD-046 — Voz e composição da interface sem "AI slop"
@@ -1326,6 +1332,7 @@ screen-contracts.md (01 Decision log) · DESIGN.md (Goal Ring) · PD-046 (nota) 
 
 
 > 2026-09-26 — PD-068: no celular, destaque → Insights → cartões → painel da visão → Em acompanhamento.
+> 2026-09-29 — PD-077: o anel sai dos cartões do Início; a leitura valor ÷ alvo, a projeção das cumulativas, a régua de Metas e a ordem no celular continuam.
 ---
 
 ## PD-048 — Vocabulário de resultado por empresa: conversões e CPA quem vende, leads e CPL quem capta
@@ -1655,6 +1662,7 @@ PRD: segue § 21 (catálogo, busca, filtros, página individual, execução, sta
 
 
 > 2026-09-26 — Q64 A: o catálogo vai diminuir para "menos agentes, e melhores"; a lista vem do colega do usuário. Até lá os 21 ficam e só o visual muda.
+> 2026-09-29 — PD-076: o catálogo vira lista mestre-detalhe, sem ladrilho de ícone; a conversa ocupa a página, com "Como trabalha" na gaveta "Sobre o agente". Regras de conversa, custo e confirmação não mudam.
 ---
 
 ## PD-059 — Preço do crédito de IA e dos pacotes
@@ -2135,6 +2143,61 @@ Call de 24/09, itens 24–29: funil por categoria, tabela de mais vendidos e aba
 
 Impacts:
 PD-051 (nota) · detection-rules.md (Q4 · C7 · Q3) · information-architecture.md · v1-scope.md · screen-contracts.md (03) · `commerce-screen.tsx` · `products-tab-screen.tsx` · `customers-tab-screen.tsx` · `audit-tab-screen.tsx` · `mocks/commerce.ts` · `mocks/intelligence.ts`
+
+---
+
+## PD-076 — Design system de referência: Geist, pelo estilo Vega do shadcn
+
+Status: Accepted
+Date: 2026-09-29
+Substitui o estilo Rhea da PD-021. Revê a forma da PD-024 (controles deixam de ser pílula) e o uso das cores da PD-045 (o navy vira o primário; o texto vira tinta).
+
+Decision:
+```
+referência   Geist (Vercel), executado pelo estilo Vega do shadcn (`components.json` › base-vega); Base UI · Lucide ·
+             CSS variables seguem; `src/components/ui/*` regenerado pela CLI, sem sistema paralelo
+botão        32px (sm) nas telas · 36px (default) em formulário e diálogo · raio 6px
+             primário navy sólido · secundário outline (papel + hairline) · terciário ghost
+             sem ícone decorativo à esquerda; ícone só com estado ou função (✓ salvo · ★ · play · voltar · ⋯ · chevron)
+cor          texto em tinta #0F1B2D · navy #023759 no primário, na sidebar e no destaque · cobalto só como sinal:
+             link (#1D4ED8), foco, seleção e série atual · neutros frios: canvas #F7F8FA · muted #F1F3F5 ·
+             hairline #E5E8EC · limite de campo #8A94A3 (3,07:1)
+tipo         Inter em tudo, títulos de seção em 600 · Sora só no h1 da tela (24px) e no valor de KPI, com o espaço
+             entre palavras reposto (colava: "Precisadeação")
+forma        controle 6px · cartão e diálogo 11px (o `rounded-xl` do Vega) · pílula só em status de exceção
+ícone        sem ladrilho de ícone em item de lista · sem ✨ em ação de IA · sem linha do tempo com ícone
+conversa     a conversa é a página: barra de 48px com o caminho e o nome (h1); vazia, o agente e o campo no centro e as
+             sugestões em linhas com o preço à direita; com mensagens, coluna de 720px sem cartão e campo no pé;
+             "Como trabalha" numa gaveta ("Sobre o agente")
+catálogo     Marketing OS em lista mestre-detalhe (nome · o que resolve · custo) no lugar da grade de cartões com ícone
+```
+
+Why:
+Decisão do usuário (2026-09-29): "tá com muito AI slop ainda, principalmente nos ícones, nos botões feiosos e na hierarquia… entro numa tela de chat que o principal não é um chat… pega um design system bom por aí". Na rodada A/B/C escolheu Geist, a conversa com o chat primeiro (layout A), o primário navy e o escopo global. O Geist é a origem do shadcn e do AI Elements que o produto já usa: a troca sai pela CLI, sem design system paralelo. A revisão nas telas reais mostrou pílula de 28px em todo controle, ✨ em "Criar dashboard" e "Perguntar à IA", ladrilho de ícone nos 21 agentes, a conversa do agente num cartão vazio com "Como trabalha" do mesmo tamanho ao lado, e o Sora com tracking negativo colando as palavras dos títulos.
+
+Impacts:
+PD-021 (nota: estilo) · PD-024 (nota: forma) · PD-045 (nota: uso das cores) · PD-058 (nota: conversa e catálogo) · brand.md · screen-contracts.md (01 · 05 · 06 · 06.1) · information-architecture.md (no change) · journeys.md (no change) · DESIGN.md · `.impeccable/design.json` · PRODUCT.md · CLAUDE.md · `components.json` · `globals.css` · `src/components/ui/*` · `agent-chat-screen.tsx` · `agent-about.tsx` · `agents-screen.tsx` · `ask-conversation.tsx` · `app-header.tsx` · botões com ícone decorativo em `src/features/*`
+
+---
+
+## PD-077 — Início sem anel de meta nos cartões
+
+Status: Accepted
+Date: 2026-09-29
+Substitui a parte "ANEL (Início)" da PD-047. O resto da PD-047 segue (valor ÷ alvo, projeção nas cumulativas, régua de Metas, ordem no celular).
+
+Decision:
+```
+cartão de métrica   rótulo · valor · Δ · status (marca + rótulo na cor) · distância ao alvo, ou projeção nas cumulativas
+sai                 o anel à direita com a marca do status no centro
+fica                o ícone do cartão de destaque (sem ladrilho, PD-076)
+```
+
+Why:
+Decisão do usuário (2026-09-29), depois da troca para o Geist (PD-076): "B, tira o anel". Na rodada ele escolheu tirar só o anel (B), e não os dois (C). O status já estava dito duas vezes no cartão: na marca com o rótulo ("✕ acima do teto") e na distância ("+R$ 5 · meta R$ 45"). O anel era a terceira.
+
+Impacts:
+PD-047 (nota) · screen-contracts.md (01) · DESIGN.md (Metric Card · Goal Ruler) · `.impeccable/design.json` (no change) · `home-dashboard.tsx` · `goal-ring.tsx` (removido)
 
 ---
 

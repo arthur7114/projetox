@@ -1,4 +1,4 @@
-import { Award, Check, ChevronRight, Download, Lock, RotateCcw } from "lucide-react"
+import { Award, Check, ChevronRight, Lock } from "lucide-react"
 import { useState } from "react"
 import { Link, useParams } from "react-router"
 
@@ -30,7 +30,7 @@ export function CourseDetailScreen() {
   if (!c)
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">Formação não encontrada</h1>
+        <h1 className="font-display text-2xl font-semibold">Formação não encontrada</h1>
         <Link to="/learn" className="text-sm font-medium underline">
           Voltar para Formações
         </Link>
@@ -61,7 +61,7 @@ function CourseDetail({ courseId }: { courseId: string }) {
             {c.title}
           </span>
         </nav>
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">{c.title}</h1>
+        <h1 className="font-display text-2xl font-semibold">{c.title}</h1>
         <p className="max-w-[70ch] text-sm text-muted-foreground">{c.description}</p>
         <p className="text-sm">
           {c.category} · {c.level}, com {c.instructor}
@@ -100,7 +100,6 @@ function CourseDetail({ courseId }: { courseId: string }) {
                       </span>
                       <span className="flex items-center gap-1">
                         <Button variant="outline" size="xs" onClick={() => { downloadMaterial(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>
-                          <Download data-icon="inline-start" />
                           {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
                         </Button>
                         {a.agent && (
@@ -137,7 +136,6 @@ function CourseDetail({ courseId }: { courseId: string }) {
                 )}
                 {s.status === "concluida" ? (
                   <Button size="sm" variant="outline" onClick={() => restart(c.id)}>
-                    <RotateCcw data-icon="inline-start" />
                     Refazer formação
                   </Button>
                 ) : (

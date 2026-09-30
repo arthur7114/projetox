@@ -111,7 +111,7 @@ export function CreditsSection({ avisar }: { avisar: (texto: string) => void }) 
                 Saldo
               </h2>
               <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span className="font-heading text-3xl font-semibold tracking-tight tabular-nums">{int.format(saldo.total)}</span>
+                <span className="font-display text-3xl font-semibold tabular-nums">{int.format(saldo.total)}</span>
                 <span className="text-sm text-muted-foreground">de {int.format(saldo.entradas)} créditos</span>
                 {/* Pílula só na exceção (PD-046): saldo no limite ou acabado. */}
                 {(baixo || esgotado) && <span className={cn("text-xs font-medium", esgotado ? "text-destructive" : "text-amber-700")}>{esgotado ? "Esgotado" : "Saldo baixo"}</span>}

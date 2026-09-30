@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronRight, FilePlus2, MoreHorizontal, NotebookPen, RotateCcw, Search, SlidersHorizontal, Sparkles, Target, Waypoints } from "lucide-react"
+import { Check, ChevronDown, ChevronRight, FilePlus2, MoreHorizontal, NotebookPen, Search, SlidersHorizontal, Target, Waypoints } from "lucide-react"
 import { useRef, useState } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router"
 
@@ -78,7 +78,7 @@ export function InsightDetailScreen() {
   if (!item) {
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">Achado não encontrado</h1>
+        <h1 className="font-display text-2xl font-semibold">Achado não encontrado</h1>
         <p className="text-sm text-muted-foreground">
           Este achado não existe mais. <Link to="/intelligence" className="font-medium underline">Voltar aos Achados</Link>
         </p>
@@ -123,7 +123,7 @@ export function InsightDetailScreen() {
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             {/* Sem selos ao lado do título: o status está no "Status ▾" da recomendação e o tipo vai para a linha abaixo. */}
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <h1 className="font-heading text-3xl font-semibold tracking-tight">{item.title}</h1>
+              <h1 className="font-display text-2xl font-semibold">{item.title}</h1>
               {item.occurrences30d > 1 && <span className="text-xs text-muted-foreground">{item.occurrences30d}ª vez em 30 dias</span>}
             </div>
             <p className="text-sm text-muted-foreground">
@@ -148,7 +148,6 @@ export function InsightDetailScreen() {
           <span className="font-medium">Resultado de {anexado} anexado ao histórico.</span>
           {item.recommendation && (
             <Button size="xs" variant="outline" onClick={() => setDecidir(true)}>
-              <NotebookPen data-icon="inline-start" />
               Registrar decisão…
             </Button>
           )}
@@ -195,7 +194,6 @@ export function InsightDetailScreen() {
       <Card role="region" aria-labelledby="recommendation" className="gap-3 bg-brand-navy text-white ring-0">
         <CardContent className="flex flex-col gap-3">
         <h2 id="recommendation" className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-white/70">
-          <Sparkles aria-hidden className="size-4 text-brand-aqua" />
           Recomendação <span className="text-white/50">· IA, apoiada na evidência acima</span>
         </h2>
         {item.recommendation ? (
@@ -207,11 +205,9 @@ export function InsightDetailScreen() {
             de saturação/página → o agente; sem nenhum dos dois → Investigar. O resto vai para "Mais". */}
         <div className="flex flex-wrap items-center gap-2 pt-1" aria-label="Ações sobre o achado">
           <Button ref={primariaRef} size="sm" className="bg-white text-brand-navy hover:bg-white/90" onClick={primaria.onClick}>
-            <primaria.Icon data-icon="inline-start" />
             {primaria.label}
           </Button>
           <Button variant="outline" size="sm" className={NAVY_BTN} onClick={() => openAsk(true)}>
-            <Sparkles data-icon="inline-start" />
             Perguntar à IA
           </Button>
           {outras.length > 0 && (
@@ -282,7 +278,6 @@ export function InsightDetailScreen() {
               Resolver agora
             </Button>
             <Button size="sm" variant="ghost" onClick={() => record("Reaberto: decisão revista", "open")}>
-              <RotateCcw data-icon="inline-start" />
               Reabrir
             </Button>
           </div>

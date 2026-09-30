@@ -40,7 +40,7 @@ export function KpiCell({ label, value, delta, deltaTone, goal, to, goalsTo = "/
   const body = (
     <CardContent className="@container flex h-full flex-col gap-2">
       <span className="text-sm leading-tight text-muted-foreground">{label}</span>
-      <span className="font-heading text-[26px] leading-none font-semibold tracking-tight tabular-nums whitespace-nowrap @max-[11rem]:text-xl">{value}</span>
+      <span className="font-display text-2xl leading-none font-semibold tabular-nums whitespace-nowrap @max-[11rem]:text-xl">{value}</span>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         {delta && <span className={cn("font-medium tabular-nums", toneClass[deltaTone])}>{delta}</span>}
         {goal ? (

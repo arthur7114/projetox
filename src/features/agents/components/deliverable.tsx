@@ -1,4 +1,4 @@
-import { Check, CornerUpLeft, Download, FilePlus2, Save } from "lucide-react"
+import { Check } from "lucide-react"
 import { Link } from "react-router"
 
 import { Artifact, ArtifactActions, ArtifactContent, ArtifactDescription, ArtifactHeader } from "@/components/ai-elements/artifact"
@@ -47,12 +47,13 @@ export type DeliverableActions = {
  * diz o que é dado medido e o que é leitura da IA; depois as seções, os slides ou as peças. O título é h2 e as
  * seções h3 (a página tem o h1 do agente); a evidência fica numa medida de leitura, 65 caracteres.
  */
-export function Deliverable({ output, credits, actions }: { output: RunOutput; credits: number; actions: DeliverableActions }) {
+/** `fontes`: a linha "Fontes: …" só quando a mensagem não traz a lista "N fontes consultadas" logo abaixo (uma atribuição por bloco · PD-046). */
+export function Deliverable({ output, credits, actions, fontes = true }: { output: RunOutput; credits: number; actions: DeliverableActions; fontes?: boolean }) {
   return (
     <Artifact className="rounded-xl shadow-none">
-      <ArtifactHeader className="flex-wrap gap-2 bg-brand-cloud/60">
+      <ArtifactHeader className="flex-wrap gap-2 bg-muted/50">
         <div className="flex min-w-0 flex-col">
-          <h2 className="font-heading text-[15px] font-semibold tracking-tight text-foreground">{output.title}</h2>
+          <h2 className="text-[15px] font-semibold text-foreground">{output.title}</h2>
           <ArtifactDescription className="text-xs">
             Interpretação e hipótese por IA · {creditos(credits)}
           </ArtifactDescription>
@@ -60,20 +61,17 @@ export function Deliverable({ output, credits, actions }: { output: RunOutput; c
         <ArtifactActions className="flex-wrap gap-1.5">
           {actions.onBackToAchado && (
             <Button size="sm" onClick={actions.onBackToAchado}>
-              <CornerUpLeft data-icon="inline-start" />
               Anexar ao achado
             </Button>
           )}
           <Button size="sm" variant={actions.saved ? "secondary" : "outline"} onClick={actions.onSave} disabled={actions.saved}>
-            {actions.saved ? <Check data-icon="inline-start" /> : <Save data-icon="inline-start" />}
+            {actions.saved && <Check data-icon="inline-start" />}
             {actions.saved ? "Salvo" : "Salvar"}
           </Button>
           <Button size="sm" variant="outline" onClick={actions.onExport}>
-            <Download data-icon="inline-start" />
             Exportar texto
           </Button>
           <Link to={actions.reportTo} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
-            <FilePlus2 data-icon="inline-start" />
             Relatório
           </Link>
         </ArtifactActions>
@@ -92,7 +90,7 @@ export function Deliverable({ output, credits, actions }: { output: RunOutput; c
             {output.slides.map((s, i) => (
               <li key={s.title} className="flex min-h-40 min-w-0 flex-col gap-2 rounded-xl border bg-background p-4">
                 <span className="text-xs text-muted-foreground tabular-nums">Slide {i + 1}</span>
-                <h3 className="font-heading text-sm leading-tight font-semibold tracking-tight">{s.title}</h3>
+                <h3 className="text-sm leading-tight font-semibold">{s.title}</h3>
                 <ul className="flex flex-col gap-1 text-xs leading-snug text-foreground/80">
                   {s.bullets.map((b) => (
                     <li key={b} className="flex gap-1.5">
@@ -122,7 +120,7 @@ export function Deliverable({ output, credits, actions }: { output: RunOutput; c
           <div className="grid grid-cols-1 gap-x-6 gap-y-4 @xl:grid-cols-2">
             {output.sections.map((s) => (
               <section key={s.title} className="flex min-w-0 flex-col gap-1.5">
-                <h3 className="text-xs font-medium text-muted-foreground">{s.title}</h3>
+                <h3 className="text-sm font-semibold text-foreground">{s.title}</h3>
                 <ul className="flex flex-col gap-1 text-sm leading-snug">
                   {s.items.map((it) => (
                     <li key={it} className="flex gap-2">
@@ -135,7 +133,7 @@ export function Deliverable({ output, credits, actions }: { output: RunOutput; c
             ))}
           </div>
         )}
-        <p className="text-xs text-muted-foreground">Fontes: {output.sources}</p>
+        {fontes && <p className="text-xs text-muted-foreground">Fontes: {output.sources}</p>}
       </ArtifactContent>
     </Artifact>
   )

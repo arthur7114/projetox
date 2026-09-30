@@ -118,7 +118,7 @@ export function OnboardingScreen() {
     const resumoMetas = [criadas > 0 && `${criadas} ${criadas === 1 ? "criada" : "criadas"}`, ajustadas > 0 && `${ajustadas} ${ajustadas === 1 ? "ajustada" : "ajustadas"}`].filter(Boolean).join(" · ")
     return (
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">Pronto para começar</h1>
+        <h1 className="font-display text-2xl font-semibold">Pronto para começar</h1>
         <Card>
         <CardContent>
         <ul className="flex flex-col gap-2 divide-y divide-border/70 text-sm">
@@ -153,7 +153,7 @@ export function OnboardingScreen() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
       <header className="flex flex-col gap-2">
-        <h1 ref={tituloRef} tabIndex={-1} className="font-heading text-3xl font-semibold tracking-tight outline-none">
+        <h1 ref={tituloRef} tabIndex={-1} className="font-display text-2xl font-semibold outline-none">
           Configuração inicial
         </h1>
         {/* A régua de passos logo abaixo já diz em que passo a pessoa está. */}

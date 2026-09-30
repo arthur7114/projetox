@@ -65,7 +65,7 @@ export function PerformanceScreen() {
               <ChevronRight aria-hidden className="size-3" />
               <span aria-current="page" className="text-foreground">Desempenho</span>
             </nav>
-            <h1 className="font-heading text-3xl font-semibold tracking-tight">Desempenho</h1>
+            <h1 className="font-display text-2xl font-semibold">Desempenho</h1>
             <p className="text-sm text-muted-foreground">Meta Ads e Google Ads · dados até {period.dataUntil}</p>
           </div>
           <ExplorerSubNav label="Desempenho">

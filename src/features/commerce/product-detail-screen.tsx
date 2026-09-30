@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, FilePlus2, Sparkles, Waypoints } from "lucide-react"
+import { ChevronDown, ChevronRight } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
@@ -57,7 +57,7 @@ export function ProductDetailScreen() {
   if (!product || !totals) {
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">Produto não encontrado</h1>
+        <h1 className="font-display text-2xl font-semibold">Produto não encontrado</h1>
         <p className="text-sm text-muted-foreground">
           Este produto não existe mais.{" "}
           <Link to="/commerce" className="rounded-sm font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
@@ -85,7 +85,7 @@ export function ProductDetailScreen() {
           <span aria-current="page" className="text-foreground">{product.name}</span>
         </nav>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">{product.name}</h1>
+          <h1 className="font-display text-2xl font-semibold">{product.name}</h1>
           {/* "Ativo" é o normal e não ganha selo (PD-046): só esgotado e inativo. */}
           {product.status !== "Ativo" && <StatusBadge status={product.status} />}
         </div>
@@ -182,12 +182,10 @@ export function ProductDetailScreen() {
 
       <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Ações do produto">
         <Button variant="outline" size="sm" onClick={() => openAsk(true)}>
-          <Sparkles data-icon="inline-start" />
           Perguntar à IA sobre este produto
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-            <Waypoints data-icon="inline-start" />
             Agente
             <ChevronDown data-icon="inline-end" />
           </DropdownMenuTrigger>
@@ -202,7 +200,6 @@ export function ProductDetailScreen() {
           </DropdownMenuContent>
         </DropdownMenu>
         <Button variant="ghost" size="sm" onClick={() => navigate(reportLink({ name: `${product.name} · ${period.label}`, scope: "E-commerce · semanal", sections: ["Resumo executivo", "Indicadores vs meta", "Funil", "Precisa de ação", "Próximas ações"], entity: { kind: "product", id: product.id } }))}>
-          <FilePlus2 data-icon="inline-start" />
           Relatório
         </Button>
       </div>

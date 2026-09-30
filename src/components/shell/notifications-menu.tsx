@@ -1,4 +1,4 @@
-import { Bell, CalendarClock, CheckCheck, Coins, FileText, Plug, Sparkles } from "lucide-react"
+import { Activity, Bell, CalendarClock, Coins, FileText, Plug } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router"
 
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
-const ICON: Record<NotificationKind, typeof Bell> = { achado: Sparkles, rotina: CalendarClock, relatorio: FileText, conexao: Plug, creditos: Coins }
+const ICON: Record<NotificationKind, typeof Bell> = { achado: Activity, rotina: CalendarClock, relatorio: FileText, conexao: Plug, creditos: Coins }
 
 function Row({ n, onOpen }: { n: AppNotification; onOpen: () => void }) {
   const Icon = ICON[n.kind]
@@ -69,7 +69,6 @@ export function NotificationsMenu() {
           </div>
           {unread > 0 && (
             <Button variant="ghost" size="xs" onClick={markAllRead}>
-              <CheckCheck data-icon="inline-start" />
               Marcar todas como lidas
             </Button>
           )}

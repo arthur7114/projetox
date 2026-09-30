@@ -1,4 +1,4 @@
-import { ChevronRight, Copy, FileText, Link2, MessageSquarePlus } from "lucide-react"
+import { ChevronRight } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
@@ -40,7 +40,7 @@ export function DashboardScreen() {
   if (!d)
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-3">
-        <h1 className="font-heading text-2xl font-semibold tracking-tight">Dashboard não encontrado</h1>
+        <h1 className="font-display text-2xl font-semibold">Dashboard não encontrado</h1>
         <p className="text-sm text-muted-foreground">Ele não existe na {activeCompany.name} ou foi excluído.</p>
         <Link to="/dashboards" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
           Ver Dashboards
@@ -67,7 +67,7 @@ export function DashboardScreen() {
         </nav>
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="flex flex-col gap-1">
-            <h1 className="font-heading text-3xl font-semibold tracking-tight">{d.title}</h1>
+            <h1 className="font-display text-2xl font-semibold">{d.title}</h1>
             <p className="text-sm text-muted-foreground">
               {personalizado ? `Pedido: “${d.prompt ?? d.description}”` : d.forWhom} · Dados até {period.dataUntil}
             </p>
@@ -75,16 +75,13 @@ export function DashboardScreen() {
           <div className="flex flex-wrap gap-2">
             {personalizado && (
               <Link to={`/dashboards/novo?de=${d.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
-                <MessageSquarePlus data-icon="inline-start" />
                 Pedir mudança
               </Link>
             )}
             <Button size="sm" variant="outline" onClick={() => setCompartilhar(true)}>
-              <Link2 data-icon="inline-start" />
               {link ? "Compartilhado" : "Compartilhar"}
             </Button>
             <Button size="sm" onClick={() => navigate(`/reports?novo=1&dashboard=${encodeURIComponent(d.id)}`)}>
-              <FileText data-icon="inline-start" />
               Enviar como relatório
             </Button>
           </div>
@@ -111,11 +108,10 @@ export function DashboardScreen() {
                     setNota("Link copiado.")
                   }}
                 >
-                  <Copy data-icon="inline-start" />
                   Copiar
                 </Button>
               </div>
-              <a href={link} target="_blank" rel="noreferrer" className="w-fit text-xs font-medium text-primary underline-offset-4 hover:underline">
+              <a href={link} target="_blank" rel="noreferrer" className="w-fit text-xs font-medium text-link underline-offset-4 hover:underline">
                 Abrir como quem recebe
               </a>
             </div>
@@ -136,7 +132,6 @@ export function DashboardScreen() {
               </Button>
             ) : (
               <Button onClick={gerarLink}>
-                <Link2 data-icon="inline-start" />
                 Gerar link
               </Button>
             )}

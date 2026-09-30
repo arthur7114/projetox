@@ -1,4 +1,4 @@
-import { MoreHorizontal, Sparkles } from "lucide-react"
+import { MoreHorizontal } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router"
 
@@ -152,11 +152,10 @@ export function DashboardsScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">Dashboards</h1>
+          <h1 className="font-display text-2xl font-semibold">Dashboards</h1>
           <p className="text-sm text-muted-foreground">Dados até {period.dataUntil}</p>
         </div>
         <Link to="/dashboards/novo" ref={criarRef} className={cn(buttonVariants({ size: "sm" }))}>
-          <Sparkles data-icon="inline-start" />
           Criar dashboard
         </Link>
         <StatusNote message={nota?.texto ?? null} action={nota?.desfazer ? { label: "Desfazer", onClick: nota.desfazer } : null} focusAfterAction={criarRef} />
@@ -190,7 +189,7 @@ export function DashboardsScreen() {
                         </span>
                       ))}
                     </span>
-                    <span className="text-xs font-medium text-primary group-hover:underline">Abrir</span>
+                    <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground">Abrir</span>
                   </Link>
                 </li>
               )
