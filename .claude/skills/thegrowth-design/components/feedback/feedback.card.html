@@ -1,0 +1,23 @@
+<!-- @dsCard group="Components" viewport="700x400" name="Feedback" subtitle="Alert, Toast, Tooltip, Dialog" -->
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../../styles.css"><script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script src="../../_ds_bundle.js"></script>
+<style>body{margin:0;padding:20px;box-sizing:border-box}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:16px}.k{font:500 11px/1 var(--font-mono);color:var(--muted-foreground);width:72px;flex-shrink:0}</style></head><body><div id="root"></div>
+<script type="text/babel">
+const {Alert,Toast,Button,Tooltip,Dialog}=window.TheGrowthDesignSystem_3fd805;
+const I=({n})=><i data-lucide={n}></i>;
+function App(){return <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20}}>
+<div className="col" style={{gap:12}}>
+<Alert icon={<I n="info"/>} title="Dados atualizados">Os números de setembro já estão disponíveis.</Alert>
+<Alert variant="destructive" icon={<I n="circle-alert"/>} title="Falha na sincronização">Verifique a integração com o CRM.</Alert>
+<Toast icon={<I n="circle-check"/>} title="Proposta enviada" description="Hoje, 14:32" action={<Button size="sm" variant="outline">Desfazer</Button>} style={{width:'100%'}}/>
+<div className="row" style={{paddingTop:34}}><Tooltip open content="Exportar PDF"><Button size="icon" variant="outline" aria-label="Exportar"><I n="download"/></Button></Tooltip></div>
+</div>
+<div style={{position:'relative',height:360,borderRadius:'var(--radius-lg)',overflow:'hidden',background:'var(--muted)'}}>
+<Dialog open contained title="Excluir relatório?" description="Esta ação não pode ser desfeita." footer={<><Button variant="outline">Cancelar</Button><Button variant="destructive">Excluir</Button></>}/>
+</div></div>}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+setTimeout(()=>lucide.createIcons(),50);
+</script></body></html>

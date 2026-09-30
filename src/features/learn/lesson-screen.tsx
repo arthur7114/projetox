@@ -57,11 +57,11 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
   // Depois do fim: a próxima na ordem; na última, o certificado — ou a aula que ficou para trás.
   const pendente = s.next && s.next.id !== x.id ? s.next : null
   const end = pos.next
-    ? { title: `A seguir: ${pos.next.title}`, action: <Link to={lessonHref(c, pos.next)} className={cn(buttonVariants({ size: "sm" }), "bg-white text-brand-navy hover:bg-white/90")}><SkipForward data-icon="inline-start" />Próxima aula</Link> }
+    ? { title: `A seguir: ${pos.next.title}`, action: <Link to={lessonHref(c, pos.next)} className={cn(buttonVariants({ size: "sm" }), "bg-white text-brand-ocean hover:bg-white/90")}><SkipForward data-icon="inline-start" />Próxima aula</Link> }
     : s.completedAt
-      ? { title: "Formação concluída", action: <Button size="sm" className="bg-white text-brand-navy hover:bg-white/90" onClick={() => setCert(true)}>Ver certificado</Button> }
+      ? { title: "Formação concluída", action: <Button size="sm" className="bg-white text-brand-ocean hover:bg-white/90" onClick={() => setCert(true)}>Ver certificado</Button> }
       : pendente
-        ? { title: `Falta concluir: ${pendente.title}`, action: <Link to={lessonHref(c, pendente)} className={cn(buttonVariants({ size: "sm" }), "bg-white text-brand-navy hover:bg-white/90")}>Ir para a aula pendente</Link> }
+        ? { title: `Falta concluir: ${pendente.title}`, action: <Link to={lessonHref(c, pendente)} className={cn(buttonVariants({ size: "sm" }), "bg-white text-brand-ocean hover:bg-white/90")}>Ir para a aula pendente</Link> }
         : { title: "Última aula da formação", action: null }
 
   const slides = () => {

@@ -192,7 +192,7 @@ function Hero({ d }: { d: HomeData }) {
 
   if (heroFaltam.length > 0)
     return (
-      <Card className="h-full bg-brand-navy text-white ring-0 [--card-spacing:--spacing(6)]">
+      <Card className="h-full bg-brand-ocean text-white ring-0 [--card-spacing:--spacing(6)]">
         <CardContent className="flex h-full flex-col gap-5">
           <span className="flex items-center gap-2 text-sm font-medium text-white/70">
             {createElement(view.hero.icon, { "aria-hidden": true, className: "size-4 text-white/70" })}
@@ -215,7 +215,7 @@ function Hero({ d }: { d: HomeData }) {
 
   return (
     <div className="group relative h-full">
-      <Card className="h-full bg-brand-navy text-white ring-0 transition-shadow group-hover:shadow-md [--card-spacing:--spacing(6)]">
+      <Card className="h-full bg-brand-ocean text-white ring-0 transition-shadow group-hover:shadow-md [--card-spacing:--spacing(6)]">
         <CardContent className="flex h-full flex-col gap-5">
           <Link to={hero.to} className={cn("flex items-center gap-2 text-sm font-medium text-white/70", STRETCH, "focus-visible:after:ring-white")} aria-label={`${view.hero.title} ${hero.value}: ${abrir(hero.to)}`}>
             {createElement(view.hero.icon, { "aria-hidden": true, className: "size-4 text-white/70" })}
