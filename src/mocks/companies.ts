@@ -82,7 +82,7 @@ export const findCompany = (id: string) => COMPANIES.find((c) => c.id === id)
 export const vocab: ResultVocab = activeCompany.vocab
 
 /**
- * Empresa real da pessoa (PD-078). Com login, COMPANY_KEY guarda o id da empresa do banco que está aberta; nome,
+ * Empresa real da pessoa (PD-080). Com login, COMPANY_KEY guarda o id da empresa do banco que está aberta; nome,
  * segmento e perfil vêm da última `/api/eu`, guardada neste navegador (CONTA_KEY) para a carga não esperar a rede.
  * Com uma empresa real aberta, os módulos de `src/mocks` seguem lendo o seed da Norte, mas a shell não monta tela de
  * dado: a lacuna de fonte fica no lugar (`empresa-sem-fonte.tsx`), e nenhum número de exemplo passa por dela.
@@ -130,7 +130,7 @@ export function pathForSwitch(pathname: string, search: string): string {
   return "/"
 }
 
-/** Troca para uma empresa de exemplo (`CompanyId`) ou real (id do banco · PD-078) e recarrega em `to`. */
+/** Troca para uma empresa de exemplo (`CompanyId`) ou real (id do banco · PD-080) e recarrega em `to`. */
 export function switchCompany(id: CompanyId | string, to: string) {
   try {
     localStorage.setItem(COMPANY_KEY, JSON.stringify(id))

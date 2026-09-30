@@ -22,7 +22,7 @@ import { chamarApi } from "@/lib/conta/api"
 import { PERFIL_LABEL, VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
 import { switchCompany, type EmpresaReal } from "@/mocks/companies"
 
-// 12 Configurações numa empresa real (PD-078): Espaço de trabalho, Usuários e perfis, Notificações e Plano, do banco.
+// 12 Configurações numa empresa real (PD-080): Espaço de trabalho, Usuários e perfis, Notificações e Plano, do banco.
 // Contexto, IA externa, Créditos de IA e Dados de exemplo ficam nos exemplos até terem dado de verdade.
 
 const TABS = [
@@ -48,7 +48,7 @@ export function ConfiguracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }
     return () => clearTimeout(t)
   }, [note])
 
-  // As empresas do espaço aberto que a pessoa vê (as dela; quem criou o espaço está em todas · PD-076).
+  // As empresas do espaço aberto que a pessoa vê (as dela; quem criou o espaço está em todas · PD-078).
   const espaco = (conta.modo === "dentro" ? conta.eu?.espacos : undefined)?.find((e) => e.id === empresa.espaco.id) ?? empresa.espaco
   const vagas = equipe?.vagas
   const [criando, setCriando] = useState(0)
@@ -186,7 +186,7 @@ export function ConfiguracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }
   )
 }
 
-/** Empresa nova no espaço (PD-076: quem criou o espaço), com quem cria como Administrador. */
+/** Empresa nova no espaço (PD-078: quem criou o espaço), com quem cria como Administrador. */
 function NovaEmpresaDialog({ espacoId, onCriada, onClose }: { espacoId: string; onCriada: (nome: string) => void; onClose: () => void }) {
   const [nome, setNome] = useState("")
   const [segmento, setSegmento] = useState("")

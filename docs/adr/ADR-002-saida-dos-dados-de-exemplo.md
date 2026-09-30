@@ -148,7 +148,7 @@ server/ · api/index.ts                             API: Hono + servidor do Mast
 - **API na mesma Vercel das telas**, com o adaptador `@mastra/hono`, e não com o `@mastra/deployer-vercel` que a Q46 citava: o deployer gera o `.vercel/output` do projeto inteiro e tomaria o lugar do app; para app existente, a doc do Mastra indica o adaptador. O preview por PR segue levando tela e API juntas, na mesma origem (sem CORS). Função em São Paulo (`gru1`, `vercel.json`). Conferido com `vercel build` local: função de 110 MB (limite de 250 MB).
 - **Login na API**: `@mastra/auth-supabase` confere o token da sessão; a autorização é a RLS, porque a API chama o banco com o token da própria pessoa, nunca com a chave secreta. Memória de conversa amarrada ao id de quem está logado (`mapUserToResourceId`). Rotas: `GET /api/saude` · `GET /api/eu` · `POST /api/espacos` · `POST /api/convites/ver` (sem login) · `POST /api/convites/aceitar`. O token do convite vai no corpo, fora dos logs de acesso.
 - **Sem as variáveis, a API fica fechada**: toda rota responde 503 e `/api/saude` diz o nome do que falta (`.env.example`). Nada do Mastra fica exposto sem login.
-- **Regras da fundação**: quem gerencia o espaço é quem o criou (PD-076, numa função só: `interno.gere_espaco`); cada pessoa cria um espaço, porque ainda não há cobrança e cada espaço vem com a franquia; todo espaço novo começa no Performance (PD-053); convite vale 7 dias.
+- **Regras da fundação**: quem gerencia o espaço é quem o criou (PD-078, numa função só: `interno.gere_espaco`); cada pessoa cria um espaço, porque ainda não há cobrança e cada espaço vem com a franquia; todo espaço novo começa no Performance (PD-053); convite vale 7 dias.
 
 Falta para fechar a fase 1: validar os contratos 20 a 20.3 e responder Q72 a Q75; projeto do Supabase em São Paulo com as variáveis na Vercel; e-mail do produto (Q74), sem o qual o cadastro e o convite não chegam a quem é de fora; telas de conta; e trocar a pessoa e as empresas do seed pela `/api/eu`.
 
@@ -169,7 +169,7 @@ remetente      domínio do produto, verificado no Resend (o mesmo que publica te
 
 ### 2026-09-29 · Fase 1, segunda parte: login, empresa real e equipe
 
-Depois de "Contratos ok, A em todas" (Q72 a Q75 · PD-076 · PD-077 · PD-078).
+Depois de "Contratos ok, A em todas" (Q72 a Q75 · PD-078 · PD-079 · PD-080).
 
 ```
 navegador   supabase-js só para o login (src/lib/conta) · sessão em app/conta.tsx · telas 20 a 20.3 (features/conta)

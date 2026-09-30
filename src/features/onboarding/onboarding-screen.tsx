@@ -31,7 +31,7 @@ const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" 
 
 // 11 Onboarding (screen-contracts.md › 11 · PD-019 · PD-023): 4 passos progressivos e puláveis.
 /**
- * Configuração inicial (11). Com login (PD-078): quem ainda não tem empresa cria a primeira (`PrimeiroAcesso`); numa
+ * Configuração inicial (11). Com login (PD-080): quem ainda não tem empresa cria a primeira (`PrimeiroAcesso`); numa
  * empresa real aberta, criar outra fica em Configurações › Espaço de trabalho. Nas empresas de exemplo, os 4 passos
  * de sempre.
  */

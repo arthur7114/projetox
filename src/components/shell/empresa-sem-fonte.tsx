@@ -6,7 +6,7 @@ import { diaCurto, useConexoes, type Conexao } from "@/features/integrations/con
 import { cn } from "@/lib/utils"
 import type { EmpresaReal } from "@/mocks/companies"
 
-// Empresa real (PD-078): no lugar da tela de dado, a lacuna de fonte da empresa (PD-030), com o nome da tela para a
+// Empresa real (PD-080): no lugar da tela de dado, a lacuna de fonte da empresa (PD-030), com o nome da tela para a
 // pessoa saber onde está. A frase diz o estado da fonte: nenhuma, importando o histórico (PD-043), em falha
 // (PD-055) ou sincronizada, enquanto a tela ainda não lê o dado real. Nenhum número do seed passa por aqui.
 

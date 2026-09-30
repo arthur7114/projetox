@@ -12,7 +12,7 @@ import { supabase } from "@/lib/conta/cliente"
 import { emailValido, REGRA_DA_SENHA, senhaValida, VERSAO_DOS_TERMOS } from "@/lib/conta/links"
 import { cn } from "@/lib/utils"
 
-// 20.1 Criar conta (PD-077). Nome e aceite dos termos vão nos metadados do cadastro; o banco grava a hora do aceite
+// 20.1 Criar conta (PD-079). Nome e aceite dos termos vão nos metadados do cadastro; o banco grava a hora do aceite
 // (`interno.nova_pessoa`). Com convite, o e-mail vem dele e não muda. E-mail que já tem conta cai no mesmo
 // "Confirme seu e-mail": a tela não revela quem tem conta.
 

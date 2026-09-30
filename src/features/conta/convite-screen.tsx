@@ -11,7 +11,7 @@ import { abrirDepoisDeEntrar } from "@/lib/conta/destino"
 import { empresasDe, PERFIL_LABEL, type Eu } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
 
-// 20.3 Aceitar convite (PRD § 10 · PD-053 · PD-077). O convite é lido pelo token antes do login; aceitar é da conta
+// 20.3 Aceitar convite (PRD § 10 · PD-053 · PD-079). O convite é lido pelo token antes do login; aceitar é da conta
 // do e-mail convidado, já confirmado (o banco confere). Aceito, a empresa do convite passa a ser a aberta.
 
 const ERRO_AO_ACEITAR: Record<string, string> = {

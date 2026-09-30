@@ -67,8 +67,8 @@ function Frame() {
 }
 
 /**
- * Com banco neste deploy (PD-077), a shell só abre com sessão: sem ela, /entrar com o caminho de volta. Sem banco, o
- * protótipo de sempre (PD-078).
+ * Com banco neste deploy (PD-079), a shell só abre com sessão: sem ela, /entrar com o caminho de volta. Sem banco, o
+ * protótipo de sempre (PD-080).
  */
 export function AppShell() {
   const conta = useConta()

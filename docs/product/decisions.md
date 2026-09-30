@@ -976,7 +976,7 @@ Impacts:
 > 2026-09-23 — PD-057: toda chave de escopo "pessoa" precisa estar em `PERSON_KEYS` (`lib/persist.ts`), senão a migração a move para a Norte a cada carga. Entraram `plano:` (os pedidos de adicional se perdiam) e `creditos:` (o histórico de créditos, que é da conta).
 
 
-> 2026-09-29 — PD-078: com login, o que é de uma empresa real fica guardado numa chave própria dela, separada dos exemplos; as empresas de exemplo seguem como hoje.
+> 2026-09-29 — PD-080: com login, o que é de uma empresa real fica guardado numa chave própria dela, separada dos exemplos; as empresas de exemplo seguem como hoje.
 ---
 
 ## PD-037 — Notificações no aplicativo: sino no header
@@ -1129,7 +1129,7 @@ shell/company-menu.tsx (novo) · app-header.tsx · app-sidebar.tsx (papel por em
 > 2026-09-23 — PD-053: os perfis passam a ser os do PRD, Administrador e Membro (o seletor e a barra lateral mostram "Administrador · Norte").
 
 
-> 2026-09-29 — PD-078: com login, o seletor lista as empresas da pessoa (do banco) e, embaixo, os exemplos Norte e Clínica Aurora, com "Exemplo" na linha.
+> 2026-09-29 — PD-080: com login, o seletor lista as empresas da pessoa (do banco) e, embaixo, os exemplos Norte e Clínica Aurora, com "Exemplo" na linha.
 ---
 
 ## PD-042 — O que acompanha a troca de empresa
@@ -1485,7 +1485,7 @@ PD-041 (nota) · PD-023 (nota) · screen-contracts.md (12) · `settings-screen.t
 
 > 2026-09-26 — PD-074: a cobrança passa a ser por conector (E-commerce e CRM adicionais); a aba Plano segue com o Performance até haver preço dos planos novos.
 
-> 2026-09-29 — PD-076: o espaço de trabalho é gerenciado por quem o criou; o perfil segue por empresa.
+> 2026-09-29 — PD-078: o espaço de trabalho é gerenciado por quem o criou; o perfil segue por empresa.
 ---
 
 ## PD-054 — Metas do mês corrente, com projeção nas cumulativas
@@ -2145,7 +2145,7 @@ PD-051 (nota) · detection-rules.md (Q4 · C7 · Q3) · information-architecture
 
 ---
 
-## PD-076 — Quem gerencia o espaço de trabalho é quem o criou
+## PD-078 — Quem gerencia o espaço de trabalho é quem o criou
 
 Status: Accepted
 Date: 2026-09-29
@@ -2170,7 +2170,7 @@ Impacts:
 
 ---
 
-## PD-077 — Conta na V1: e-mail e senha, telas de conta fora da shell
+## PD-079 — Conta na V1: e-mail e senha, telas de conta fora da shell
 
 Status: Accepted
 Date: 2026-09-29
@@ -2196,7 +2196,7 @@ screen-contracts.md (20 · 20.1 · 20.2 · 20.3 · convenções) · information-
 
 ---
 
-## PD-078 — Depois do login: as empresas de exemplo ao lado da empresa da pessoa
+## PD-080 — Depois do login: as empresas de exemplo ao lado da empresa da pessoa
 
 Status: Accepted
 Date: 2026-09-29

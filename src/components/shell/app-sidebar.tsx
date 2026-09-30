@@ -107,8 +107,8 @@ function GroupItem({ title, icon: Icon, items, open, onOpenChange }: { title: st
 const me = { ...currentUser, role: activeCompany.role }
 
 /**
- * Cartão da pessoa no rodapé. Com login (PD-077), o nome e o perfil são os da conta e o cartão abre o menu com Sair;
- * numa empresa de exemplo o perfil é o do exemplo (PD-078). Sem banco, o cartão do protótipo, sem menu.
+ * Cartão da pessoa no rodapé. Com login (PD-079), o nome e o perfil são os da conta e o cartão abre o menu com Sair;
+ * numa empresa de exemplo o perfil é o do exemplo (PD-080). Sem banco, o cartão do protótipo, sem menu.
  */
 function CartaoDaPessoa() {
   const conta = useConta()

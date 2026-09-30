@@ -40,7 +40,7 @@ const modoDe = (c: Connection): ConnectMode => (c.status === "Ativa" || c.status
 // 14 Integrações (screen-contracts.md › 14 · PD-028): central das fontes de dado, item primário da
 // nav. Antes vivia como aba de Configurações; o estado continua no `ConnectionsProvider`, que a
 // configuração inicial também usa.
-/** Empresa real (PD-078): as fontes em breve; nos exemplos, as conexões de sempre. */
+/** Empresa real (PD-080): as fontes em breve; nos exemplos, as conexões de sempre. */
 export function IntegrationsScreen() {
   return empresaReal ? <IntegracoesDaEmpresaReal empresa={empresaReal} /> : <IntegracoesDeExemplo />
 }

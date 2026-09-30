@@ -1,6 +1,6 @@
 # CLAUDE.md — Plataforma de Growth (projetox)
 
-Fase atual: **protótipo navegável com dados de exemplo**, saindo para dado real (ADR-002). As telas contratadas estão implementadas, nas duas empresas do seed, e publicadas no preview da Vercel. As fases 1 (login, espaço de trabalho, empresa real e equipe) e 2 (Meta Ads conectando e sincronizando de verdade) estão implementadas e ligam quando o deploy tem as variáveis do banco e da Meta; sem elas, o app é o protótipo sem login (PD-078). Ver "Fase atual" no fim.
+Fase atual: **protótipo navegável com dados de exemplo**, saindo para dado real (ADR-002). As telas contratadas estão implementadas, nas duas empresas do seed, e publicadas no preview da Vercel. As fases 1 (login, espaço de trabalho, empresa real e equipe) e 2 (Meta Ads conectando e sincronizando de verdade) estão implementadas e ligam quando o deploy tem as variáveis do banco e da Meta; sem elas, o app é o protótipo sem login (PD-080). Ver "Fase atual" no fim.
 
 ## Fonte de verdade
 
@@ -139,7 +139,7 @@ Não decidido (usar default Rhea): dark mode · DataGrid · animação · state 
 Estrutura: `src/app` (router, providers) · `src/components/ui` (shadcn) · `src/components/ai-elements` (AI Elements) · `src/components/shell` · `src/features/<área>` · `src/lib` · `src/mocks` · `src/styles` · `server/` (API: Hono + Mastra) · `api/index.ts` (Vercel Function) · `supabase/` (migrations e config).
 Validar antes de concluir: `npm run typecheck && npm run lint && npm run build` + guard selftest; mexeu em `supabase/migrations`, também `npm run db:test`; mexeu em login, conta, empresa real, fontes ou API, também `npm run e2e` (`scripts/e2e`: Supabase Auth de verdade, API, uma Meta de mentira e o build no Chromium).
 Banco (ADR-002 › Notas de implementação): RLS em toda tabela; membros e convites só mudam por função do banco (confere perfil e limite, grava evento); a API chama o banco com o token de quem está logado e devolve código de erro (a tela escolhe o texto); a chave secreta só nas funções `fonte_*` (token da fonte e job), depois de a sessão dizer que a pessoa é Administrador; token de fonte só cifrado (`server/fontes/cofre.ts`).
-Empresa real (PD-078 · `mocks/companies.ts` › `empresaReal`): com uma aberta, os mocks seguem lendo a Norte por baixo e a shell põe a lacuna de fonte no lugar das telas de dado. Tela nova que não lê dado da empresa entra em `lib/conta/rotas.ts`; dado da empresa real vem da API, nunca de `src/mocks`. Só vão para o navegador as variáveis listadas uma a uma no `vite.config.ts`.
+Empresa real (PD-080 · `mocks/companies.ts` › `empresaReal`): com uma aberta, os mocks seguem lendo a Norte por baixo e a shell põe a lacuna de fonte no lugar das telas de dado. Tela nova que não lê dado da empresa entra em `lib/conta/rotas.ts`; dado da empresa real vem da API, nunca de `src/mocks`. Só vão para o navegador as variáveis listadas uma a uma no `vite.config.ts`.
 
 ## Ferramentas
 
@@ -149,5 +149,5 @@ Empresa real (PD-078 · `mocks/companies.ts` › `empresaReal`): com uma aberta,
 ## Fase atual — só o que foi contratado
 
 - Tela nova, ou mudança de responsabilidade de uma tela, só com contrato validado em `screen-contracts.md`, na ordem combinada com o usuário.
-- Backend e login decididos no ADR-002; fases 1 (telas 20 a 20.3 · PD-076 · PD-077 · PD-078) e 2 (Meta Ads de verdade, contrato 14) implementadas, falta a configuração do usuário (ADR-002 › Notas › "Para usar de verdade"). A próxima é a fase 3 (as telas da empresa real lendo o dado da Meta), só quando o usuário pedir e depois de Q78. State global, API layer e DataGrid seguem sem decisão. Gráfico pelo `chart` do shadcn (Recharts) e tabela pelo TanStack Table, como já está no código. Agentes: Mastra decidido no ADR-001, implementação só quando o usuário pedir.
+- Backend e login decididos no ADR-002; fases 1 (telas 20 a 20.3 · PD-078 · PD-079 · PD-080) e 2 (Meta Ads de verdade, contrato 14) implementadas, falta a configuração do usuário (ADR-002 › Notas › "Para usar de verdade"). A próxima é a fase 3 (as telas da empresa real lendo o dado da Meta), só quando o usuário pedir e depois de Q78. State global, API layer e DataGrid seguem sem decisão. Gráfico pelo `chart` do shadcn (Recharts) e tabela pelo TanStack Table, como já está no código. Agentes: Mastra decidido no ADR-001, implementação só quando o usuário pedir.
 - Ask AI não é rota primária; estado expanded ainda sem decisão de rota.

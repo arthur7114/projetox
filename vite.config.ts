@@ -5,7 +5,7 @@ import { defineConfig, loadEnv } from "vite"
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  // Login (ADR-002 · PD-077): o navegador recebe só a URL do Supabase, a chave publicável e os endereços dos termos,
+  // Login (ADR-002 · PD-079): o navegador recebe só a URL do Supabase, a chave publicável e os endereços dos termos,
   // copiados um a um das mesmas variáveis da API. Nunca um prefixo inteiro: a chave secreta não pode entrar no bundle.
   const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env }
   const publica = (v: string | undefined) => JSON.stringify(v?.trim() ?? "")

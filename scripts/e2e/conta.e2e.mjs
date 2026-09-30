@@ -1,5 +1,5 @@
-// Ponta a ponta no navegador contra o ambiente de subir.sh: contas (20 a 20.3 · PD-077), primeiro acesso (11), empresa
-// real ao lado dos exemplos (PD-078), pessoas e convites (12 · PD-053 · PD-076) e a Meta Ads de verdade contra uma Meta
+// Ponta a ponta no navegador contra o ambiente de subir.sh: contas (20 a 20.3 · PD-079), primeiro acesso (11), empresa
+// real ao lado dos exemplos (PD-080), pessoas e convites (12 · PD-053 · PD-078) e a Meta Ads de verdade contra uma Meta
 // de mentira (14 · PD-043 · PD-055 · PD-060). Fotos em $E2E_CACHE/fotos.
 import { readFileSync, mkdirSync } from "node:fs"
 import { chromium } from "playwright-core"
@@ -217,7 +217,7 @@ try {
   await a.goto(`${APP}/settings?secao=billing`)
   ok(await visivel(a.getByText("Pessoas: 2 de 5")), "Plano: pessoas 2 de 5")
   await a.goto(`${APP}/settings?secao=workspace`)
-  ok(await visivel(a.getByRole("button", { name: "Adicionar empresa" })), "quem criou o espaço vê Adicionar empresa (PD-076)")
+  ok(await visivel(a.getByRole("button", { name: "Adicionar empresa" })), "quem criou o espaço vê Adicionar empresa (PD-078)")
   await a.screenshot({ path: `${FOTOS}/12-espaco-real.png` })
 
   // ── 4b. Meta Ads de verdade (14 · PD-043 · PD-060) ─────────────────────────────────────────────────────────────

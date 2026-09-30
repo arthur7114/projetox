@@ -1,5 +1,5 @@
 // Formato de `GET /api/eu` (função `public.eu()` do banco): a pessoa, os espaços de trabalho e, em cada um, as
-// empresas em que ela está, com o perfil (PD-053). `gerencia` diz se ela criou o espaço (PD-076).
+// empresas em que ela está, com o perfil (PD-053). `gerencia` diz se ela criou o espaço (PD-078).
 
 export type Perfil = "administrador" | "membro"
 export type Vocabulario = "venda" | "lead"

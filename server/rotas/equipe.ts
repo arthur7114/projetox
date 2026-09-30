@@ -8,7 +8,7 @@ import { bancoDaPessoa, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { enviarConvite } from "../email.js"
 import type { AppDaApi } from "../tipos.js"
 
-// Empresas, pessoas e convites (Configurações › Espaço de trabalho, Usuários e perfis e Plano · PD-053 · PD-076).
+// Empresas, pessoas e convites (Configurações › Espaço de trabalho, Usuários e perfis e Plano · PD-053 · PD-078).
 // Perfil, limite do plano e isolamento ficam nas funções do banco; aqui, validação de entrada e o e-mail do convite.
 
 const Id = z.uuid()
@@ -116,7 +116,7 @@ export function rotasDaEquipe(app: AppDaApi, mastra: Mastra, ambiente: Ambiente)
     return c.json({ ok: true })
   })
 
-  // Empresa nova no espaço: só quem gerencia o espaço (PD-076), até o limite do plano.
+  // Empresa nova no espaço: só quem gerencia o espaço (PD-078), até o limite do plano.
   app.post("/api/espacos/:espaco/empresas", autenticado, async (c) => {
     const espaco = Id.safeParse(c.req.param("espaco"))
     const dados = NovaEmpresa.safeParse(await corpo(c))

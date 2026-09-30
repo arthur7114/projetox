@@ -11,7 +11,7 @@ import { chamarApi } from "@/lib/conta/api"
 import { abrirDepoisDeEntrar } from "@/lib/conta/destino"
 import { VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
 
-// Configuração inicial de quem acabou de criar a conta (11 · PD-078): só o passo Empresa. Cria o espaço de trabalho e
+// Configuração inicial de quem acabou de criar a conta (11 · PD-080): só o passo Empresa. Cria o espaço de trabalho e
 // a primeira empresa, com a pessoa como Administrador (`POST /api/espacos` · `criar_espaco`), e abre a empresa, que
 // mostra a lacuna de fonte até a primeira sincronização. Contexto, Conectar e Metas ficam para quando houver fonte.
 

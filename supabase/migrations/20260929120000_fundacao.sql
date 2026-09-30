@@ -42,7 +42,7 @@ create table public.espacos (
   id uuid primary key default gen_random_uuid(),
   nome text not null check (length(btrim(nome)) between 1 and 80),
   plano_id text not null default 'performance' references public.planos (id),
-  -- Quem criou o espaço e o gerencia (PD-076 · interno.gere_espaco).
+  -- Quem criou o espaço e o gerencia (PD-078 · interno.gere_espaco).
   criado_por uuid references public.pessoas (id) on delete set null,
   criado_em timestamptz not null default now()
 );
@@ -186,7 +186,7 @@ as $$
   );
 $$;
 
--- Quem gerencia o espaço (cria empresa; depois, plano e compra de créditos): quem o criou (PD-076).
+-- Quem gerencia o espaço (cria empresa; depois, plano e compra de créditos): quem o criou (PD-078).
 -- A regra mora só aqui.
 create function interno.gere_espaco(p_espaco uuid) returns boolean
 language sql stable security definer set search_path = ''

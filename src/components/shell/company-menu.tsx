@@ -34,12 +34,12 @@ export function CompanyMenu({ className }: { className?: string }) {
   const { pathname, search } = useLocation()
   const resumo = useMemo(() => {
     const out = {} as Record<CompanyId, CompanySummary>
-    // Com uma empresa real aberta a fila viva não é de exemplo nenhum (PD-078): os dois leem o que ficou guardado.
+    // Com uma empresa real aberta a fila viva não é de exemplo nenhum (PD-080): os dois leem o que ficou guardado.
     for (const c of COMPANIES) out[c.id] = c.id === activeCompanyId && !empresaReal ? summarize(allItems, statusOf, isRuleActive, goals) : storedSummary(c.id)
     return out
   }, [allItems, statusOf, isRuleActive, goals])
   const conta = useConta()
-  // Com login (PD-078): as empresas da pessoa, por espaço de trabalho, e os exemplos embaixo.
+  // Com login (PD-080): as empresas da pessoa, por espaço de trabalho, e os exemplos embaixo.
   const espacos = conta.modo === "dentro" ? (conta.eu?.espacos ?? (empresaReal ? [empresaReal.espaco] : [])) : null
   const nomeAberto = empresaReal?.nome ?? activeCompany.name
 

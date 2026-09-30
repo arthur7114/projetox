@@ -2,7 +2,7 @@ import { createContext } from "react"
 
 import type { Eu } from "@/lib/conta/tipos"
 
-// Conta e sessão (PD-077 · PD-078). `exemplo`: o deploy não tem banco e o app é o protótipo de sempre, sem login.
+// Conta e sessão (PD-079 · PD-080). `exemplo`: o deploy não tem banco e o app é o protótipo de sempre, sem login.
 // Com banco: `carregando` até o Supabase dizer se há sessão; `fora` leva a /entrar; `dentro` traz a pessoa, os
 // espaços e as empresas dela (`/api/eu`).
 export type ContaValue =

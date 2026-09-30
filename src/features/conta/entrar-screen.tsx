@@ -11,7 +11,7 @@ import { useConviteDaUrl } from "@/features/conta/use-convite"
 import { supabase } from "@/lib/conta/cliente"
 import { emailValido } from "@/lib/conta/links"
 
-// 20 Entrar (PD-077). Um texto só para e-mail ou senha errados: a tela não diz se o e-mail tem conta.
+// 20 Entrar (PD-079). Um texto só para e-mail ou senha errados: a tela não diz se o e-mail tem conta.
 const TEXTO: Partial<Record<ErroDeLogin, string>> = {
   credenciais: "E-mail ou senha incorretos.",
   "nao-confirmado": "Confirme o e-mail antes de entrar.",

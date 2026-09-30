@@ -16,7 +16,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider defaultTheme="light">
-      {/* Sessão e conta (PD-077): por fora de tudo, porque a shell decide pela sessão se abre ou leva a /entrar. */}
+      {/* Sessão e conta (PD-079): por fora de tudo, porque a shell decide pela sessão se abre ou leva a /entrar. */}
       <ContaProvider>
       <TooltipProvider>
         {/* Créditos de IA (PD-057): por fora de tudo, porque o saldo é da conta e o sino (Notificações) o lê. */}

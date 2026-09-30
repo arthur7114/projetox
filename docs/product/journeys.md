@@ -152,7 +152,7 @@ Pronto quando: trocar a empresa troca todos os números — e o que não existe 
 - Cada empresa fala o próprio resultado: conversões e CPA na Norte, leads e CPL na Clínica Aurora (PD-048).
 - O menu é o da revisão de 24/09 (PD-065). Tela fora do menu (Desempenho · E-commerce · Dashboard · Achados) mostra no topo o caminho de volta ao dono (Dashboards · Início).
 - Fonte conectada agora com conta nova fica em primeira sincronização: nenhuma tela mostra número dela até o histórico chegar (PD-043).
-- Com login (PD-077 · PD-078), a empresa da pessoa sem fonte mostra a lacuna de fonte no lugar das telas de dado; as empresas de exemplo seguem com o seed. Sem banco no deploy, o app é o protótipo sem login.
+- Com login (PD-079 · PD-080), a empresa da pessoa sem fonte mostra a lacuna de fonte no lugar das telas de dado; as empresas de exemplo seguem com o seed. Sem banco no deploy, o app é o protótipo sem login.
 
 ## J10 — Acompanhar o consumo de créditos · PRD § 37 (12) · PD-057
 
@@ -165,11 +165,11 @@ Comprar créditos (100 por R$ 50 · 300 por R$ 135 · 500 por R$ 200 · PD-059) 
 ```
 Pronto quando: quem administra sabe quanto sobra, quem gastou e quanto custa antes de executar.
 
-## J11 — Entrar, criar a empresa e trazer a equipe · PRD § 8 · § 10 · PD-076 · PD-077 · PD-078
+## J11 — Entrar, criar a empresa e trazer a equipe · PRD § 8 · § 10 · PD-078 · PD-079 · PD-080
 
 ```
 Criar conta (nome · e-mail · senha · termos) → "Confirme seu e-mail" → link do e-mail → Configuração inicial: Empresa
- ↓ cria o espaço de trabalho e a empresa, com a pessoa como Administrador (quem criou gerencia o espaço · PD-076)
+ ↓ cria o espaço de trabalho e a empresa, com a pessoa como Administrador (quem criou gerencia o espaço · PD-078)
 Início da empresa: lacuna de fonte até a primeira sincronização · Exemplos (Norte · Clínica Aurora) no seletor
  ↓ Configurações › Usuários e perfis › Convidar pessoa (e-mail + perfil, dentro do limite do plano)
 e-mail do convite → /convite/:token → Criar conta (e-mail do convite) ou Entrar → Aceitar convite → a empresa, com o perfil

@@ -1,7 +1,7 @@
 # Teste de ponta a ponta do login e da empresa real
 
 `npm run e2e` sobe o que a Vercel e o Supabase fariam e percorre o fluxo no Chromium (contas 20 a 20.3, primeiro
-acesso, empresa real ao lado dos exemplos, pessoas e convites · PD-076 · PD-077 · PD-078) e a Meta Ads de verdade
+acesso, empresa real ao lado dos exemplos, pessoas e convites · PD-078 · PD-079 · PD-080) e a Meta Ads de verdade
 contra uma Meta de mentira (14 · fase 2 do ADR-002).
 
 ```

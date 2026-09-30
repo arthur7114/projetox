@@ -4,7 +4,7 @@ import { useAskContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import type { EmpresaReal } from "@/mocks/companies"
 
-// Perguntar à IA numa empresa real sem fonte (PD-078): não há dado para ler, e nada é cobrado (PD-064).
+// Perguntar à IA numa empresa real sem fonte (PD-080): não há dado para ler, e nada é cobrado (PD-064).
 export function AskPanelSemDado({ empresa }: { empresa: EmpresaReal }) {
   const { open, setOpen } = useAskContext()
   if (!open) return null

@@ -9,8 +9,8 @@ import { empresasDe, type Eu } from "@/lib/conta/tipos"
 import { COMPANY_KEY, contaGuardada, empresaReal, switchCompany } from "@/mocks/companies"
 
 /**
- * Sessão do Supabase Auth e a conta da pessoa (PD-077). A última `/api/eu` fica guardada neste navegador para a
- * empresa real abrir na carga sem esperar a rede (`mocks/companies.ts` · PD-078); a cada sessão ela é lida de novo e,
+ * Sessão do Supabase Auth e a conta da pessoa (PD-079). A última `/api/eu` fica guardada neste navegador para a
+ * empresa real abrir na carga sem esperar a rede (`mocks/companies.ts` · PD-080); a cada sessão ela é lida de novo e,
  * se a empresa aberta saiu da conta (a pessoa foi removida), o app volta para outra.
  */
 export function ContaProvider({ children }: { children: ReactNode }) {

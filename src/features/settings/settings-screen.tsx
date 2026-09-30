@@ -65,7 +65,7 @@ function meuPerfil(equipe: Equipe): string | null {
 // 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-028 · PD-041): baixa profundidade, seções como abas.
 // Conexões saíram para /integrations (item primário da nav). "Gerenciar empresas" (seletor do header) cai
 // em Espaço de trabalho; contexto e pessoas são da empresa ativa; o plano é do espaço de trabalho (PD-053).
-/** Empresa real (PD-078): as seções do banco; nos exemplos, as de sempre. */
+/** Empresa real (PD-080): as seções do banco; nos exemplos, as de sempre. */
 export function SettingsScreen() {
   return empresaReal ? <ConfiguracoesDaEmpresaReal empresa={empresaReal} /> : <ConfiguracoesDeExemplo />
 }

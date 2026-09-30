@@ -13,7 +13,7 @@ import { diaCurto, haQuanto, quando, ROTULO_DO_ESTADO, useConexoes, type Conexao
 import { chamarApi } from "@/lib/conta/api"
 import type { EmpresaReal } from "@/mocks/companies"
 
-// Integrações numa empresa real (PD-078 · fase 2 do ADR-002): a Meta Ads conecta de verdade (PD-043 · PD-060), com os
+// Integrações numa empresa real (PD-080 · fase 2 do ADR-002): a Meta Ads conecta de verdade (PD-043 · PD-060), com os
 // estados e as falhas das conexões de exemplo (PD-055); as outras fontes seguem "Em breve". Sem o app da Meta
 // configurado neste deploy, a Meta também fica "Em breve". Conectar, trocar conta, tentar agora e desconectar são do
 // Administrador (PRD § 10); o Membro vê o estado.

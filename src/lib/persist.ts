@@ -29,7 +29,7 @@ const OBSOLETOS = ["growthco:v1:", "growthco:v2:", "growthco:v3:"]
 /** `empresa`: uma cópia por empresa · `pessoa`: uma só, a mesma nas duas empresas. */
 export type Scope = "empresa" | "pessoa"
 
-// Empresa real aberta (PD-078): o que é "da empresa" vai para uma chave dela, `real:<id>:`, e não se mistura com os
+// Empresa real aberta (PD-080): o que é "da empresa" vai para uma chave dela, `real:<id>:`, e não se mistura com os
 // exemplos (os módulos do seed seguem lendo a Norte por baixo).
 const empresaDaChave = empresaReal ? `real:${empresaReal.id}` : activeCompanyId
 const keyOf = (key: string, scope: Scope, company?: CompanyId) => (scope === "pessoa" ? PREFIX + key : `${PREFIX}${company ?? empresaDaChave}:${key}`)
@@ -39,7 +39,7 @@ const keyOf = (key: string, scope: Scope, company?: CompanyId) => (scope === "pe
 // Toda chave de escopo "pessoa" precisa estar aqui: fora da lista, a migração a moveria para a Norte a cada carga.
 // `plano:` (pedidos de adicional) ficou de fora em PD-053 e se perdia ao recarregar; `creditos:` é o saldo (PD-057);
 // `agentes:favoritos` são os favoritos do Marketing OS (PD-058); `inicio:` são as visões escolhidas no Início (PD-067).
-// `real:` é o estado das empresas reais e `conta` a última /api/eu (PD-078): nenhum dos dois é da Norte.
+// `real:` é o estado das empresas reais e `conta` a última /api/eu (PD-080): nenhum dos dois é da Norte.
 const PERSON_KEYS = [/^aprender:/, /^notificacoes:preferencias$/, /^menu:/, /^plano:/, /^creditos:/, /^agentes:favoritos$/, /^inicio:/, /^real:/, /^conta$/]
 ;(function migrate() {
   try {
@@ -81,7 +81,7 @@ export function saveState<T>(key: string, value: T, scope: Scope = "empresa") {
 
 /**
  * Apaga tudo o que o protótipo guardou, das duas empresas e da pessoa (a visão lembrada do Início fica). O que é de
- * empresa real e a conta guardada ficam: "Restaurar dados de exemplo" só mexe nos exemplos (PD-078).
+ * empresa real e a conta guardada ficam: "Restaurar dados de exemplo" só mexe nos exemplos (PD-080).
  */
 export function clearState() {
   try {

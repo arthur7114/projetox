@@ -1,4 +1,4 @@
--- Equipe da empresa para Configurações › Usuários e perfis e Plano (12 · PD-053 · PD-078).
+-- Equipe da empresa para Configurações › Usuários e perfis e Plano (12 · PD-053 · PD-080).
 --
 -- Quem é membro vê a equipe; convites pendentes, só o Administrador (como na RLS de convites). As vagas contam o
 -- espaço inteiro (e-mails únicos nas empresas não arquivadas, convite pendente incluído), então a conta é feita aqui,

@@ -7,7 +7,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "
 import { URL_PRIVACIDADE, URL_TERMOS } from "@/lib/conta/links"
 import { cn } from "@/lib/utils"
 
-// Telas de conta (20 · 20.1 · 20.2 · 20.3 · PD-077): fora da shell, como a validação do certificado (09.3) e o
+// Telas de conta (20 · 20.1 · 20.2 · 20.3 · PD-079): fora da shell, como a validação do certificado (09.3) e o
 // dashboard compartilhado (16.3). Logotipo no topo, um cartão centrado com o formulário e, no rodapé, os links dos
 // termos e da política.
 

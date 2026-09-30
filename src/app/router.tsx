@@ -80,8 +80,8 @@ export const router = createBrowserRouter([
       { path: "onboarding", Component: OnboardingScreen },
     ],
   },
-  // Contas (20 · 20.1 · 20.2 · 20.3 · PD-077): fora da shell e carregadas sob demanda; sem banco neste deploy, levam ao
-  // Início (o protótipo não tem login · PD-078).
+  // Contas (20 · 20.1 · 20.2 · 20.3 · PD-079): fora da shell e carregadas sob demanda; sem banco neste deploy, levam ao
+  // Início (o protótipo não tem login · PD-080).
   { path: "/entrar", lazy: () => import("@/features/conta/entrar-screen").then((m) => ({ Component: soComLogin(m.EntrarScreen) })), HydrateFallback: () => null },
   { path: "/criar-conta", lazy: () => import("@/features/conta/criar-conta-screen").then((m) => ({ Component: soComLogin(m.CriarContaScreen) })), HydrateFallback: () => null },
   { path: "/recuperar-senha", lazy: () => import("@/features/conta/recuperar-senha-screen").then((m) => ({ Component: soComLogin(m.RecuperarSenhaScreen) })), HydrateFallback: () => null },

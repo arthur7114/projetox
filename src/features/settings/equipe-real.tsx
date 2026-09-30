@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
 import type { EmpresaReal } from "@/mocks/companies"
 import { PERFIS } from "@/mocks/team"
 
-// Usuários e perfis de uma empresa real (12 · PD-053 · PD-078): o mesmo desenho da equipe de exemplo
+// Usuários e perfis de uma empresa real (12 · PD-053 · PD-080): o mesmo desenho da equipe de exemplo
 // (`team-section.tsx`), com as pessoas e os convites do banco (`GET /api/empresas/:id/equipe`). O banco confere
 // perfil e limite; a tela escolhe o texto de cada código de erro.
 
