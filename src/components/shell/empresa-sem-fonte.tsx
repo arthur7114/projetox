@@ -2,11 +2,13 @@ import { Plug } from "lucide-react"
 import { Link, useLocation } from "react-router"
 
 import { buttonVariants } from "@/components/ui/button"
+import { diaCurto, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { cn } from "@/lib/utils"
 import type { EmpresaReal } from "@/mocks/companies"
 
-// Empresa real sem fonte conectada (PD-078): no lugar da tela de dado, a lacuna de fonte da empresa (PD-030), com o
-// nome da tela para a pessoa saber onde está. Nenhum número do seed passa por aqui.
+// Empresa real (PD-078): no lugar da tela de dado, a lacuna de fonte da empresa (PD-030), com o nome da tela para a
+// pessoa saber onde está. A frase diz o estado da fonte: nenhuma, importando o histórico (PD-043), em falha
+// (PD-055) ou sincronizada, enquanto a tela ainda não lê o dado real. Nenhum número do seed passa por aqui.
 
 const TITULOS: [RegExp, string][] = [
   [/^\/dashboards/, "Dashboards"],
@@ -18,23 +20,46 @@ const TITULOS: [RegExp, string][] = [
   [/^\/agents/, "Marketing OS"],
 ]
 
+function frase(empresa: EmpresaReal, c: Conexao | undefined): { fato: string; resto: string; acao: string } {
+  const ate = diaCurto(c?.sincronizadaAte ?? null)
+  switch (c?.estado) {
+    case "primeira_sincronizacao":
+      return { fato: `A Meta Ads está importando o histórico da ${c.contaNome ?? "conta"}.`, resto: "Os números aparecem aqui quando terminar.", acao: "Abrir Integrações" }
+    case "ativa":
+      return { fato: `A Meta Ads está sincronizada até ${ate}.`, resto: "Esta tela passa a mostrar esses números em breve.", acao: "Abrir Integrações" }
+    case "erro":
+      return { fato: "A última sincronização da Meta Ads falhou.", resto: ate ? `Os dados param em ${ate}.` : "Os números aparecem aqui quando ela sincronizar.", acao: "Abrir Integrações" }
+    case "autorizacao_expirada":
+      return { fato: "A Meta Ads pediu nova autorização.", resto: ate ? `Os dados param em ${ate}.` : "Os números aparecem aqui depois de reconectar.", acao: "Reconectar Meta Ads" }
+    case "desconectada":
+      if (ate) return { fato: "A Meta Ads está desconectada.", resto: `Os dados param em ${ate}.`, acao: "Abrir Integrações" }
+  }
+  return { fato: `A ${empresa.nome} ainda não tem fonte conectada.`, resto: "Os números aparecem aqui depois da primeira sincronização.", acao: "Abrir Integrações" }
+}
+
 export function EmpresaSemFonte({ empresa }: { empresa: EmpresaReal }) {
   const { pathname } = useLocation()
+  const { dados } = useConexoes(empresa.id)
   const titulo = TITULOS.find(([r]) => r.test(pathname))?.[1] ?? "Início"
+  const meta = dados?.conexoes.find((c) => c.fonte === "meta_ads")
+  const f = frase(empresa, meta)
   return (
     <div className="flex flex-col gap-6">
       <h1 className="font-heading text-3xl font-semibold tracking-tight">{titulo}</h1>
-      <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-3 text-sm">
-        <span className="flex min-w-0 items-center gap-2">
-          <Plug aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-          <span>
-            <span className="font-medium">A {empresa.nome} ainda não tem fonte conectada.</span>{" "}
-            <span className="text-muted-foreground">Os números aparecem aqui depois da primeira sincronização.</span>
-          </span>
-        </span>
-        <Link to="/integrations" className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
-          Abrir Integrações
-        </Link>
+      <div role="status" className="flex min-h-12 flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-3 text-sm">
+        {dados && (
+          <>
+            <span className="flex min-w-0 items-center gap-2">
+              <Plug aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+              <span>
+                <span className="font-medium">{f.fato}</span> <span className="text-muted-foreground">{f.resto}</span>
+              </span>
+            </span>
+            <Link to="/integrations" className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
+              {f.acao}
+            </Link>
+          </>
+        )}
       </div>
     </div>
   )

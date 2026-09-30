@@ -1,5 +1,6 @@
 // Ponta a ponta no navegador contra o ambiente de subir.sh: contas (20 a 20.3 · PD-077), primeiro acesso (11), empresa
-// real ao lado dos exemplos (PD-078), pessoas e convites (12 · PD-053 · PD-076). Fotos em $E2E_CACHE/fotos.
+// real ao lado dos exemplos (PD-078), pessoas e convites (12 · PD-053 · PD-076) e a Meta Ads de verdade contra uma Meta
+// de mentira (14 · PD-043 · PD-055 · PD-060). Fotos em $E2E_CACHE/fotos.
 import { readFileSync, mkdirSync } from "node:fs"
 import { chromium } from "playwright-core"
 
@@ -32,6 +33,47 @@ const qtdEmails = (para) => emails().filter((m) => m.para?.toLowerCase() === par
 function linkDo(email) {
   const m = email.html.match(/href="([^"]+)"/)
   return m ? m[1].replace(/&amp;/g, "&") : null
+}
+
+// Meta de mentira, banco e job (scripts/e2e/meta-falsa.mjs · gateway.mjs).
+const GW = "http://127.0.0.1:54321"
+const API = "http://localhost:4111"
+const gw = (caminho, corpo) => fetch(`${GW}${caminho}`, corpo === undefined ? {} : { method: "POST", body: JSON.stringify(corpo) }).then((r) => r.json())
+async function job(segredo = readFileSync(`${AQUI}cron.secret`, "utf8").trim()) {
+  const r = await fetch(`${API}/api/tarefas/sincronizar`, { headers: segredo ? { authorization: `Bearer ${segredo}` } : {} })
+  return { status: r.status, corpo: await r.json() }
+}
+async function ate(fn, ms = 30000) {
+  const fim = Date.now() + ms
+  while (Date.now() < fim) {
+    if (await fn().catch(() => false)) return true
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  return false
+}
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+const hojeSP = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date())
+const somar = (dia, n) => {
+  const d = new Date(`${dia}T00:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+const ontem = somar(hojeSP, -1)
+const curto = (dia) => `${Number(dia.slice(8))} ${MESES[Number(dia.slice(5, 7)) - 1]}`
+const inicioEsperado = (() => {
+  const d = new Date(`${hojeSP}T00:00:00Z`)
+  d.setUTCMonth(d.getUTCMonth() - 13)
+  return d.toISOString().slice(0, 10)
+})()
+const dias = (de, a) => Math.round((Date.parse(a) - Date.parse(de)) / 86_400_000) + 1
+const linhaMeta = (p) => p.locator('[data-slot="connections"] li').filter({ hasText: "Meta Ads" })
+/** Recarrega Integrações até a linha da Meta dizer `texto`. */
+async function esperarMeta(p, texto, ms = 30000) {
+  return ate(async () => {
+    await p.reload()
+    await linhaMeta(p).getByText(/Ativa|Sincronizando|Erro|Autorização expirada|Desconectada/).first().waitFor({ timeout: 4000 })
+    return (await linhaMeta(p).textContent())?.includes(texto)
+  }, ms)
 }
 
 const browser = await chromium.launch({ executablePath: process.env.E2E_CHROMIUM ?? "/opt/pw-browsers/chromium" })
@@ -178,6 +220,90 @@ try {
   ok(await visivel(a.getByRole("button", { name: "Adicionar empresa" })), "quem criou o espaço vê Adicionar empresa (PD-076)")
   await a.screenshot({ path: `${FOTOS}/12-espaco-real.png` })
 
+  // ── 4b. Meta Ads de verdade (14 · PD-043 · PD-060) ─────────────────────────────────────────────────────────────
+  await a.goto(`${APP}/integrations`)
+  const meta = linhaMeta(a)
+  await meta.getByRole("button", { name: "Conectar Meta Ads" }).click()
+  ok(await visivel(a.getByRole("dialog").getByText("Nada é publicado, pausado ou alterado no Meta Ads.")), "conectar: Autorizar diz o que a The Growth lê")
+  await a.screenshot({ path: `${FOTOS}/14-meta-autorizar.png` })
+  await a.getByRole("dialog").getByRole("button", { name: "Continuar com a Meta" }).click()
+  await a.waitForURL(/\/meta\/dialog\//)
+  const pedido = (await gw("/meta/registro")).login.at(-1)
+  ok(pedido?.client_id === "app-de-teste" && pedido?.scope === "ads_read" && pedido?.redirect_uri === `${APP}/api/fontes/meta_ads/retorno`, `login da Meta pede ads_read e volta ao app (${pedido?.redirect_uri})`)
+  await a.getByRole("link", { name: "Cancelar" }).click()
+  await a.waitForURL(/\/integrations/)
+  ok(await visivel(a.getByRole("dialog").getByText("A autorização foi cancelada na Meta.")), "cancelar na Meta volta ao diálogo com o aviso")
+  await a.getByRole("dialog").getByRole("button", { name: "Continuar com a Meta" }).click()
+  await a.waitForURL(/\/meta\/dialog\//)
+  await a.getByRole("link", { name: "Permitir" }).click()
+  await a.waitForURL(/\/integrations/)
+  const dConta = a.getByRole("dialog")
+  await dConta.getByText("Escolha a conta de anúncios da Loja Teste.").waitFor()
+  ok(true, "permitir na Meta volta ao passo Escolher conta")
+  ok((await gw("/meta/registro")).trocas.at(-1)?.redirect_uri === `${APP}/api/fontes/meta_ads/retorno`, "o código troca com o mesmo endereço de retorno")
+  ok(await dConta.getByRole("radio", { name: /Loja Teste Antiga/ }).isDisabled(), "conta encerrada na Meta não se escolhe")
+  ok(await visivel(dConta.getByText("Conta encerrada na Meta.")), "e diz o porquê")
+  ok(await dConta.getByRole("radio", { name: /Loja Teste Principal/ }).isChecked(), "a primeira conta ativa vem marcada")
+  await a.screenshot({ path: `${FOTOS}/14-meta-conta.png` })
+  await dConta.getByRole("button", { name: "Conectar conta" }).click()
+  await dConta.getByText("Importando o histórico de", { exact: false }).waitFor()
+  ok(true, "conectar conta: passo Sincronizar")
+  await dConta.getByRole("button", { name: "Concluir" }).click()
+  ok(await ate(async () => (await meta.textContent())?.includes("Ativa"), 60000), "a primeira sincronização termina sozinha: Ativa")
+  await a.screenshot({ path: `${FOTOS}/14-meta-ativa.png` })
+  const janelas = (await gw("/meta/registro")).insights
+  ok(janelas[0]?.since === inicioEsperado && janelas.at(-1)?.until === ontem, `histórico de 13 meses até ontem (${janelas[0]?.since} a ${janelas.at(-1)?.until})`)
+  ok(janelas.length > 1 && janelas.every((j) => dias(j.since, j.until) <= 30 && j.level === "ad" && j.time_increment === "1"), `em janelas de até 30 dias, por anúncio e dia (${janelas.length})`)
+  const c1 = await gw("/teste/contagem")
+  ok(c1.dias.act_111 > 0 && c1.so_nome === 3, `métricas por dia e o nome da campanha arquivada (${JSON.stringify(c1)})`)
+  ok(c1.tokens_cifrados === 1, "o token da Meta fica cifrado no banco")
+  await a.goto(`${APP}/`)
+  ok(await visivel(a.getByText(`A Meta Ads está sincronizada até ${curto(ontem)}.`)), `Início: sincronizada até ${curto(ontem)}`)
+  await a.screenshot({ path: `${FOTOS}/01-empresa-real-meta.png` })
+
+  // Job diário: só com o CRON_SECRET; reimporta os últimos 28 dias.
+  ok((await job("")).status === 401 && (await job("errado")).status === 401, "job sem o CRON_SECRET: 401")
+  const nada = await job()
+  ok(nada.status === 200 && nada.corpo.conexoes === 0, "job sem conexão na hora não sincroniza")
+  await gw("/teste/vencer", {})
+  const antes = (await gw("/meta/registro")).insights.length
+  const diaria = await job()
+  const novas = (await gw("/meta/registro")).insights.slice(antes)
+  ok(diaria.corpo.conexoes === 1 && novas.length === 1 && novas[0].since === somar(ontem, -27) && novas[0].until === ontem, `job diário reimporta os últimos 28 dias (${JSON.stringify(novas)})`)
+
+  // Token revogado na Meta → Autorização expirada → Reconectar sem escolher conta de novo.
+  await gw("/meta/controle", { revogado: true })
+  await gw("/teste/vencer", {})
+  ok((await job()).corpo.falhas === 1, "token revogado: a rodada falha")
+  await a.goto(`${APP}/`)
+  ok(await visivel(a.getByText("A Meta Ads pediu nova autorização.")), "Início: a Meta Ads pediu nova autorização")
+  await a.getByRole("link", { name: "Reconectar Meta Ads" }).click()
+  await a.waitForURL(/\/integrations$/)
+  ok(await visivel(meta.getByText("Autorização expirada")), "Integrações: Autorização expirada")
+  ok(await visivel(meta.getByText(`A Meta Ads pediu nova autorização. Os dados param em ${curto(ontem)}.`)), "e até quando há dado")
+  await a.screenshot({ path: `${FOTOS}/14-meta-expirada.png` })
+  await gw("/meta/controle", { revogado: false })
+  await meta.getByRole("button", { name: "Reconectar Meta Ads" }).click()
+  await a.getByRole("dialog").getByRole("button", { name: "Continuar com a Meta" }).click()
+  await a.waitForURL(/\/meta\/dialog\//)
+  await a.getByRole("link", { name: "Permitir" }).click()
+  await a.waitForURL(/\/integrations/)
+  ok(await visivel(a.getByText("Meta Ads reconectada. A sincronização recomeça em instantes.")), "reconectar com a mesma conta volta sem escolher conta")
+  ok(!(await a.getByRole("dialog").isVisible()), "e sem diálogo aberto")
+  ok(await esperarMeta(a, "Ativa"), "reconectada: Ativa")
+
+  // Erro temporário da Meta → Erro com a nova tentativa → Tentar agora.
+  await gw("/meta/controle", { falhar: true })
+  await gw("/teste/vencer", {})
+  await job()
+  ok(await esperarMeta(a, "Erro", 10000), "erro da Meta: Erro")
+  ok(await visivel(meta.getByText(/A última sincronização falhou às \d\d:\d\d\. Nova tentativa (às|amanhã às) \d\d:\d\d\./)), "erro: quando falhou e quando tenta de novo")
+  await a.screenshot({ path: `${FOTOS}/14-meta-erro.png` })
+  await gw("/meta/controle", { falhar: false })
+  await meta.getByRole("button", { name: "Tentar agora a sincronização de Meta Ads" }).click()
+  ok(await visivel(a.getByText("Sincronização da Meta Ads pedida.")), "Tentar agora")
+  ok(await esperarMeta(a, "Ativa"), "Tentar agora sincroniza: Ativa")
+
   // Sair
   await a.getByRole("button", { name: /Menu da conta/ }).click()
   await a.getByRole("menuitem", { name: "Sair" }).click()
@@ -207,7 +333,7 @@ try {
   await h.waitForURL(/\/convite\//)
   await h.getByRole("button", { name: "Aceitar convite" }).click()
   await h.waitForURL(`${APP}/`)
-  await h.getByText("A Loja Teste ainda não tem fonte conectada.").waitFor()
+  await h.getByText(`A Meta Ads está sincronizada até ${curto(ontem)}.`).waitFor()
   ok(true, "aceitar entra na empresa do convite")
   ok(await visivel(h.getByText("Membro · Loja Teste")), "barra lateral: Membro · Loja Teste")
   await h.goto(`${APP}/settings?secao=users`)
@@ -217,6 +343,9 @@ try {
   await h.goto(`${APP}/settings?secao=workspace`)
   await h.getByText("de 3 empresas do plano.", { exact: false }).waitFor()
   ok(!(await h.getByRole("button", { name: "Adicionar empresa" }).isVisible()), "Membro não adiciona empresa")
+  await h.goto(`${APP}/integrations`)
+  ok(await visivel(linhaMeta(h).getByText("Ativa")), "Membro vê a Meta Ads Ativa")
+  ok(!(await linhaMeta(h).getByRole("button").count()), "e não conecta, troca nem desconecta")
   await ctxH.close()
 
   // ── 6. Recuperar senha (20.2) ────────────────────────────────────────────────────────────────────────────────────
@@ -250,6 +379,29 @@ try {
   await a.getByRole("button", { name: "Enviar link" }).click()
   await a.getByText("Se houver conta com fantasma@teste.com", { exact: false }).waitFor()
   ok(true, "recuperar sem conta: a mesma resposta")
+
+  // ── 6b. Trocar a conta da Meta e desconectar ─────────────────────────────────────────────────────────────────────
+  await a.goto(`${APP}/integrations`)
+  await meta.getByRole("button", { name: "Trocar conta de Meta Ads" }).click()
+  const dTroca = a.getByRole("dialog")
+  await dTroca.getByText("Escolha a conta de anúncios da Loja Teste.").waitFor()
+  ok(await dTroca.getByRole("button", { name: "Conta atual" }).isDisabled(), "trocar conta: a atual vem marcada e não se escolhe de novo")
+  await dTroca.getByRole("radio", { name: /Loja Teste Marketplace/ }).click()
+  await dTroca.getByRole("button", { name: "Trocar para esta conta" }).click()
+  await dTroca.getByText("Importando o histórico de", { exact: false }).waitFor()
+  await dTroca.getByRole("button", { name: "Concluir" }).click()
+  ok(await ate(async () => { const t = await meta.textContent(); return t?.includes("Ativa") && t?.includes("Loja Teste Marketplace") }, 60000), "a conta nova sincroniza")
+  const c2 = await gw("/teste/contagem")
+  ok(!c2.dias.act_111 && c2.dias.act_333 > 0, `os dados da conta anterior saem quando a nova termina (${JSON.stringify(c2.dias)})`)
+  await meta.getByRole("button", { name: "Desconectar Meta Ads" }).click()
+  ok(await visivel(a.getByRole("dialog").getByText("O que já foi importado fica", { exact: false })), "desconectar: a confirmação diz o que acontece")
+  await a.getByRole("dialog").getByRole("button", { name: "Desconectar" }).click()
+  ok(await visivel(a.getByText("Meta Ads desconectada.")), "desconectar")
+  ok(await visivel(meta.getByRole("button", { name: "Conectar Meta Ads" })), "a linha volta a Conectar")
+  const c3 = await gw("/teste/contagem")
+  ok(c3.dias.act_333 > 0 && c3.tokens_cifrados === 0, "desconectar apaga o token e mantém os dados")
+  await a.goto(`${APP}/`)
+  ok(await visivel(a.getByText("A Meta Ads está desconectada.")), "Início: desconectada, com o último dia")
 
   // ── 7. Celular (390) ─────────────────────────────────────────────────────────────────────────────────────────────
   const { ctx: ctxM, page: m } = await novaAba({ width: 390, height: 844 })

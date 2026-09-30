@@ -202,6 +202,65 @@ Resend     domínio do produto verificado
 
 Com isso a fase 1 fecha. A próxima é a fase 2: conectar a Meta Ads de verdade (PD-043 · PD-060).
 
+### 2026-09-30 · Links pelo domínio do produto
+
+Resposta do usuário ("Domínio do produto"): os links do e-mail (confirmar, senha nova, convite) e o retorno do login da Meta usam o domínio próprio da The Growth, ligado ao projeto na Vercel. A proteção de deploy do projeto é `all_except_custom_domains`: o domínio próprio abre para quem é de fora, e os `*.vercel.app` seguem só para a equipe.
+
+```
+Vercel     domínio próprio no projeto · APP_URL = https://<domínio> só em Production
+           (no preview, sem APP_URL, os links vão para o endereço da branch, protegido)
+Supabase   Site URL = https://<domínio>
+Meta       URI de redirecionamento exata (modo estrito): https://<domínio>/api/fontes/meta_ads/retorno
+```
+
+### 2026-09-30 · Fase 2: Meta Ads de verdade
+
+Pedido do usuário ("pode seguir para a fase 2"). Numa empresa real, a Meta Ads conecta nos mesmos 3 passos (PD-043), importa o histórico, sincroniza por dia e mostra as falhas da PD-055. As telas de dado seguem na lacuna, agora com o estado da fonte; ler o dado é a fase 3.
+
+```
+Integrações ─Conectar─► POST /api/empresas/:id/fontes/meta_ads/autorizar → { url } do login da Meta
+                        (configuração do Login para Empresas, META_CONFIG_ID; sem ela, o escopo ads_read)
+   ◄── GET /api/fontes/meta_ads/retorno?code&state      state assinado: empresa · pessoa · origem · 10 min
+       código → token de longa duração → cifrado (AES-256-GCM, CHAVE_DOS_TOKENS) → interno.tokens_das_fontes
+   ──► /integrations?conectar=meta_ads → ② GET …/contas (/me/adaccounts, com o motivo da conta que não se escolhe)
+   ──► POST …/conta { id }: nome, moeda e fuso vêm da Meta, não do navegador → primeira sincronização
+
+fila     fontes_a_sincronizar: conexões na hora, cada uma com prazo (dois jobs nunca pegam a mesma)
+job      GET /api/tarefas/sincronizar · Vercel Cron 09:00 UTC (06:00 de Brasília) · Authorization: Bearer CRON_SECRET
+carona   a tela lê GET …/conexoes; conexão na hora → a API roda a rodada dela depois de responder (waitUntil)
+         escolher conta, reconectar e Tentar agora puxam a rodada na hora
+rodada   primeira: 13 meses (Q76) até ontem, janelas de 30 dias, cada janela gravada; continua de onde parou
+         diária: os últimos 28 dias de novo (a Meta corrige o dado até 28 dias depois)
+banco    conexoes · sincronizacoes · midia_entidades (campanha, conjunto, anúncio) · midia_dias (anúncio × dia,
+         investimento, impressões, cliques, cliques no link, ações e valores por tipo em jsonb)
+```
+
+- **Chave secreta do Supabase só nas funções `fonte_*`** (token da fonte e job), e só depois de a sessão dizer que a pessoa é Administrador (`sou_admin`). O navegador nunca vê o token; quem lê o banco, mesmo com a chave secreta, vê só o texto cifrado. Conectar, escolher, trocar, tentar agora e desconectar conferem o perfil no banco; métricas e entidades têm RLS de leitura por quem é da empresa.
+- **Falhas (PD-055)**: token inválido ou sem permissão (códigos 190, 102, 10, 200 a 299) → Autorização expirada, a fonte para até Reconectar; com a conta de antes, reconectar volta a sincronizar sem o passo ②. Limite de uso (4, 17, 32, 613, 80000 a 80014) → nova tentativa em 15 min; outro erro → em 1 h. Dado demais numa chamada (100 · 1487534) ou tempo esgotado → janela de 7 dias, depois de 1.
+- **Até ontem, no fuso da conta**: o dia de hoje ainda muda, e "sincronizada até" diz um dia fechado.
+- **Nomes pelas métricas**: campanha arquivada não vem na lista de campanhas, mas o gasto dela vem nas métricas, com o nome (`fonte_gravar_nomes`, sem apagar status e orçamento da lista). Orçamento vem na menor unidade da moeda (sem centavos em JPY, CLP, COP e KRW).
+- **Desconectar** apaga o token e mantém o dado. Não revoga na Meta: `DELETE /me/permissions` derrubaria todos os tokens da pessoa neste app, inclusive os das outras empresas que ela conectou. Quem quiser tira o app no Meta (Configurações do negócio › Integrações).
+- **Trocar conta**: primeira sincronização da nova; quando termina, o dado da conta anterior sai.
+- **Vercel Hobby**: cron uma vez por dia, em algum minuto da hora marcada; função até 300 s (`vercel.json`). De hora em hora pede o Pro ou um agendador externo (Q77).
+- **Sem as variáveis da Meta** a linha fica "Em breve" (`disponiveis` vazio) e o job responde 503.
+- **Ações por tipo**: o banco guarda todos os tipos que a Meta devolve; qual vira "conversão" ou "lead" é Q78, e decidir não pede sincronizar de novo.
+- **Teste**: `npm run db:test` (fila, prazo, gravação, rodada parcial e completa, conta anterior, isolamento, falhas) e `npm run e2e` contra uma Meta de mentira (`scripts/e2e/meta-falsa.mjs`: login com Permitir e Cancelar, contas, campanhas em duas páginas, métricas por dia, token revogado e erro temporário). Passou inteiro em 2026-09-30: conectar, cancelar, conta encerrada, 13 meses em janelas de 30 dias, job com e sem o segredo, reimportar 28 dias, expirar, reconectar, erro, tentar agora, Membro sem botões, trocar conta e desconectar.
+
+Para usar de verdade (depende do usuário, além do da fase 1):
+
+```
+Meta       app do tipo Empresa em developers.facebook.com, com a Marketing API
+           Login da Meta para Empresas: uma configuração com ads_read → o id dela em META_CONFIG_ID
+           URI de redirecionamento: https://<domínio>/api/fontes/meta_ads/retorno (+ o da branch, para testar o preview)
+           até a revisão, só quem tem papel no app conecta; para clientes: ads_read com acesso avançado,
+           verificação da empresa e política de privacidade dizendo como apagar os dados
+Vercel     APP_URL (só Production) · SUPABASE_SECRET_KEY · CHAVE_DOS_TOKENS (32 bytes: `openssl rand -base64 32`)
+           · CRON_SECRET · META_APP_ID · META_APP_SECRET · META_CONFIG_ID
+Supabase   `npx supabase db push` (a migration das fontes)
+```
+
+A próxima é a fase 3: as telas da empresa real lendo este dado (Início, Desempenho, Metas, achados), depois de Q78.
+
 ## Fontes consultadas em 2026-09-24
 
 - Meta: [Marketing API Access Tier (antes Ads Management Standard Access)](https://developers.meta.com/blog/updates-to-ads-management-standard-access-feature/), 4 mai 2026.

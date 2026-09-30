@@ -1,13 +1,16 @@
 # Teste de ponta a ponta do login e da empresa real
 
 `npm run e2e` sobe o que a Vercel e o Supabase fariam e percorre o fluxo no Chromium (contas 20 a 20.3, primeiro
-acesso, empresa real ao lado dos exemplos, pessoas e convites · PD-076 · PD-077 · PD-078).
+acesso, empresa real ao lado dos exemplos, pessoas e convites · PD-076 · PD-077 · PD-078) e a Meta Ads de verdade
+contra uma Meta de mentira (14 · fase 2 do ADR-002).
 
 ```
 Postgres local ── migrations do Supabase Auth + supabase/migrations
 Supabase Auth ─── compilado do código (preparar-auth.sh, uma vez, ~5 min, precisa do Go)
 gateway.mjs ───── /auth/v1 → Auth · /rest/v1/rpc → função no Postgres com o papel e as claims do JWT (o PostgREST,
                   só para rpc, que é o que a API usa) · SMTP e um Resend de mentira gravam os e-mails
+meta-falsa.mjs ── login da Meta (Permitir · Cancelar) e a Graph API que a API lê; POST /meta/controle liga token
+                  revogado e erro temporário; /teste/vencer adianta a fila, como o dia seguinte
 API ───────────── server/ com as variáveis de produção
 app ───────────── o build de produção no `vite preview` (portas 5173 e 4111: pare o `npm run dev` antes)
 ```

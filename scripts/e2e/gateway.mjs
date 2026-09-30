@@ -3,6 +3,9 @@
 //   /rest/v1/rpc/:fn  → chamada da função no Postgres com o papel e as claims do JWT, como o PostgREST faz
 //   /templates/*.html → modelos de e-mail de supabase/templates (o gotrue busca por URL)
 //   /resend/emails    → imita a API do Resend e grava o e-mail
+//   /meta/dialog/*    → login da Meta de mentira (Permitir ou Cancelar)
+//   /meta/graph/*     → Graph API da Meta de mentira: token, contas, campanhas, conjuntos, anúncios e métricas
+//   /teste/*          → controle do roteiro: falhas da Meta, fila vencida, contagens do banco
 //   SMTP :2525        → recebe os e-mails do gotrue e grava
 // Todos os e-mails vão para correio.jsonl ({ para, assunto, html, texto }).
 import { createHmac, timingSafeEqual } from "node:crypto"
@@ -12,7 +15,11 @@ import { simpleParser } from "mailparser"
 import pg from "pg"
 import { SMTPServer } from "smtp-server"
 
+import { meta } from "./meta-falsa.mjs"
+
 const { JWT_SECRET, PGHOST, PGPORT, GOTRUE, TEMPLATES, CORREIO } = process.env
+// `date` como o PostgREST devolve ("2026-09-29"), não como Date do JavaScript.
+pg.types.setTypeParser(1082, (v) => v)
 const pool = new pg.Pool({ host: PGHOST, port: Number(PGPORT), user: "postgres", database: "postgres", max: 8 })
 
 const b64 = (s) => Buffer.from(s, "base64url")
@@ -55,18 +62,30 @@ async function rpc(req, res, fn) {
   const args = JSON.parse((await corpo(req)) || "{}")
   const cliente = await pool.connect()
   try {
-    const meta = await cliente.query("select p.proretset, p.prorettype = 'void'::regtype as void from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = $1", [fn])
-    if (meta.rowCount === 0) {
+    const info = await cliente.query(
+      `select p.proretset, p.prorettype = 'void'::regtype as void, p.proargnames as nomes,
+              array(select format_type(t, null) from unnest(p.proargtypes) t) as tipos
+       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = $1`,
+      [fn]
+    )
+    if (info.rowCount === 0) {
       res.writeHead(404, { ...CORS, "content-type": "application/json" })
       return res.end(JSON.stringify({ code: "PGRST202", message: `função ${fn} não encontrada`, details: null, hint: null }))
     }
     const nomes = Object.keys(args).filter((k) => /^[a-z_]+$/.test(k))
     const chamada = `public.${fn}(${nomes.map((n, i) => `${n} => $${i + 1}`).join(", ")})`
-    const valores = nomes.map((n) => (args[n] === null ? null : typeof args[n] === "object" ? JSON.stringify(args[n]) : String(args[n])))
+    // Como o PostgREST: lista vira array do Postgres quando o parâmetro é array, e JSON quando é jsonb.
+    const tipoDe = Object.fromEntries((info.rows[0].nomes ?? []).map((n, i) => [n, info.rows[0].tipos[i]]))
+    const valores = nomes.map((n) => {
+      const v = args[n]
+      if (v === null || v === undefined) return null
+      if (tipoDe[n]?.endsWith("[]")) return v
+      return typeof v === "object" ? JSON.stringify(v) : String(v)
+    })
     await cliente.query("begin")
     await cliente.query(`set local role ${papel}`)
     await cliente.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)])
-    const { proretset, void: vazio } = meta.rows[0]
+    const { proretset, void: vazio } = info.rows[0]
     const r = proretset ? await cliente.query(`select * from ${chamada}`, valores) : await cliente.query(`select ${chamada} as v`, valores)
     await cliente.query("commit")
     const dado = proretset ? r.rows : vazio ? null : r.rows[0]?.v ?? null
@@ -110,6 +129,29 @@ createServer(async (req, res) => {
     if (t) {
       res.writeHead(200, { "content-type": "text/html; charset=utf-8" })
       return res.end(readFileSync(`${TEMPLATES}/${t[1]}`))
+    }
+    if (url.pathname.startsWith("/meta/")) return meta(req, res, url, await corpo(req))
+    if (url.pathname === "/teste/vencer" && req.method === "POST") {
+      // Fila vencida: o job da próxima chamada pega a conexão (no lugar de esperar o dia seguinte). Antes, espera a
+      // rodada em andamento (prazo da fila nos próximos minutos) terminar, como o tempo passando de verdade.
+      for (let i = 0; i < 40; i++) {
+        const { rows } = await pool.query("select count(*)::int n from public.conexoes where proxima_sincronizacao_em between now() and now() + interval '6 minutes'")
+        if (!rows[0].n) break
+        await new Promise((r) => setTimeout(r, 500))
+      }
+      await pool.query("update public.conexoes set proxima_sincronizacao_em = now() where estado in ('primeira_sincronizacao', 'ativa', 'erro')")
+      res.writeHead(200, { "content-type": "application/json" })
+      return res.end("{}")
+    }
+    if (url.pathname === "/teste/contagem") {
+      const r = await pool.query(`select
+        (select coalesce(jsonb_object_agg(conta_id, n), '{}') from (select conta_id, count(*) n from public.midia_dias group by conta_id) d) as dias,
+        (select count(*) from public.midia_entidades)::int as entidades,
+        (select count(*) from public.midia_entidades where status is null)::int as so_nome,
+        (select min(dia)::text from public.midia_dias) as primeiro_dia,
+        (select count(*) from interno.tokens_das_fontes where cifrado like 'v1.%' and cifrado not like '%token-%')::int as tokens_cifrados`)
+      res.writeHead(200, { "content-type": "application/json" })
+      return res.end(JSON.stringify(r.rows[0]))
     }
     if (url.pathname === "/resend/emails" && req.method === "POST") {
       if (req.headers.authorization !== "Bearer resend-de-teste") {

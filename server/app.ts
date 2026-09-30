@@ -5,6 +5,7 @@ import { lerAmbiente } from "./ambiente.js"
 import { criarMastra } from "./mastra.js"
 import { rotasDaConta } from "./rotas/conta.js"
 import { rotasDaEquipe } from "./rotas/equipe.js"
+import { rotasDasFontes } from "./rotas/fontes.js"
 import type { AppDaApi } from "./tipos.js"
 
 // API da The Growth (ADR-002): Hono com o servidor do Mastra, tudo sob /api. Na Vercel roda como uma função
@@ -33,5 +34,6 @@ export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<Ap
 
   rotasDaConta(app, mastra, ambiente)
   rotasDaEquipe(app, mastra, ambiente)
+  rotasDasFontes(app, mastra, ambiente)
   return app
 }

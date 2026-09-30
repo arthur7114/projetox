@@ -5,12 +5,27 @@
 // do que falta. A chave é a publicável do Supabase (a antiga "anon" também serve); o que cada pessoa lê é a RLS que
 // decide, com o token da própria sessão. O e-mail (Resend · Q74 A) é opcional: sem ele, o convite não é criado.
 
+export type ConfigDaMeta = {
+  appId: string
+  appSecret: string
+  /** Configuração do Login da Meta para Empresas; sem ela, o login pede o escopo `ads_read`. */
+  configId?: string
+  versao: string
+  graphUrl: string
+  dialogUrl: string
+}
+
 export type Ambiente = {
   supabaseUrl: string
   supabaseChave: string
-  /** Endereço do app nos links do e-mail; sem ele, só em localhost vale a origem da requisição. */
+  /** Endereço do app nos links do e-mail e no retorno do login da fonte; sem ele, só em localhost vale a origem. */
   appUrl?: string
   email?: { chave: string; remetente: string; url: string }
+  /**
+   * Fontes de dado (fase 2). A chave secreta do Supabase só entra no token da fonte e no job, depois de conferir a
+   * pessoa pela sessão dela; `chaveDosTokens` cifra o token; `segredoDoJob` é o CRON_SECRET da Vercel.
+   */
+  fontes?: { chaveSecreta: string; chaveDosTokens: string; segredoDoJob?: string; meta?: ConfigDaMeta }
 }
 
 /** `ambiente` só vem quando nada falta. */
@@ -38,5 +53,24 @@ export function lerAmbiente(env: NodeJS.ProcessEnv = process.env): LeituraDoAmbi
   const chave = env.RESEND_API_KEY?.trim()
   const remetente = env.EMAIL_REMETENTE?.trim()
   const email = chave && remetente ? { chave, remetente, url: env.RESEND_API_URL?.trim() || "https://api.resend.com/emails" } : undefined
-  return { ambiente: { supabaseUrl, supabaseChave, appUrl: enderecoDoApp(env), email }, faltam: [] }
+  return { ambiente: { supabaseUrl, supabaseChave, appUrl: enderecoDoApp(env), email, fontes: lerFontes(env) }, faltam: [] }
+}
+
+function lerFontes(env: NodeJS.ProcessEnv): Ambiente["fontes"] {
+  const chaveSecreta = (env.SUPABASE_SECRET_KEY ?? env.SUPABASE_SERVICE_ROLE_KEY)?.trim()
+  const chaveDosTokens = env.CHAVE_DOS_TOKENS?.trim()
+  if (!chaveSecreta || !chaveDosTokens) return undefined
+  const appId = env.META_APP_ID?.trim()
+  const appSecret = env.META_APP_SECRET?.trim()
+  const meta = appId && appSecret
+    ? {
+        appId,
+        appSecret,
+        configId: env.META_CONFIG_ID?.trim() || undefined,
+        versao: env.META_API_VERSION?.trim() || "v26.0",
+        graphUrl: (env.META_GRAPH_URL?.trim() || "https://graph.facebook.com").replace(/\/+$/, ""),
+        dialogUrl: (env.META_DIALOG_URL?.trim() || "https://www.facebook.com").replace(/\/+$/, ""),
+      }
+    : undefined
+  return { chaveSecreta, chaveDosTokens, segredoDoJob: env.CRON_SECRET?.trim() || undefined, meta }
 }

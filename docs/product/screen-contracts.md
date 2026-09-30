@@ -31,7 +31,7 @@ Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 - Relação Growth × Commerce só com tracking; sem tracking → "relação indisponível" + CTA (PD-019).
 - Agente é ação contextual na tela; o Hub (Marketing OS no menu) é secundário (PD-018).
 - Menu da PD-065 (revisão de 24/09): Início · Inteligência (Dashboards · Relatórios · Metas) · Análise competitiva · Monitor de GEO · Marketing OS · Formações · Processos · Serviços · Administração (Integrações · Configurações). Tela fora do menu mostra no topo o caminho de volta ao dono (Desempenho e E-commerce → Dashboards · Achados → Início).
-- Com login (PD-077 · PD-078): `Empresa ▾` lista as empresas da pessoa (do banco, com o perfil) e, embaixo, **Exemplos** (Norte e Clínica Aurora, "Exemplo · segmento" e o resumo). Na empresa da pessoa sem fonte, as telas de dado mostram o título da tela e a lacuna de fonte da empresa ("A {empresa} ainda não tem fonte conectada." + Abrir Integrações) no lugar do conteúdo; Integrações, Configurações, Formações, Processos e Serviços abrem. Sem banco no deploy, nada muda: protótipo sem login.
+- Com login (PD-077 · PD-078): `Empresa ▾` lista as empresas da pessoa (do banco, com o perfil) e, embaixo, **Exemplos** (Norte e Clínica Aurora, "Exemplo · segmento" e o resumo). Na empresa da pessoa, as telas de dado mostram o título da tela e a lacuna de fonte da empresa no lugar do conteúdo, dizendo o estado da Meta Ads (fase 2): "A {empresa} ainda não tem fonte conectada." · "A Meta Ads está importando o histórico da {conta}." · "A Meta Ads está sincronizada até {dia}." · "A última sincronização da Meta Ads falhou." · "A Meta Ads pediu nova autorização." (com Reconectar Meta Ads) · "A Meta Ads está desconectada. Os dados param em {dia}.", sempre com o link para Integrações; Integrações, Configurações, Formações, Processos e Serviços abrem. Sem banco no deploy, nada muda: protótipo sem login.
 - Lacuna de fonte (PD-030) diz o estado da fonte — desconectada · com erro · autorização expirada · **em primeira sincronização** (PD-043) — e "Conectar X" abre o conectar dela (`/integrations?conectar=X`).
 
 ---
@@ -1355,6 +1355,18 @@ Decision log
 
 - 2026-09-26 — **CRM e adicional (PD-069 · PD-074)**. Categorias Mídia · E-commerce · **CRM**; as de E-commerce e CRM levam "adicional" no cabeçalho do grupo e no filtro. CRM: RD Station CRM · HubSpot · Pipedrive, uma conta por empresa, o mesmo conectar em 3 passos (PD-043). Clínica Aurora com RD Station CRM ativo; Norte com as três desconectadas (conectar = sincronizando, sem número). `?categoria=crm` filtra; `/crm` leva aqui.
 - 2026-09-29 — **Empresa real (PD-078)** (`integracoes-empresa-real.tsx`): "Nenhuma fonte conectada na {empresa}." e as fontes Meta Ads, Google Ads, GA4, Loja e CRM com o que trazem e "Em breve", até a conexão de verdade (PD-060, fase 2 do ADR-002).
+- 2026-09-30 — **Meta Ads de verdade na empresa real (fase 2 do ADR-002 · PD-043 · PD-055 · PD-060)** (`conectar-meta-dialog.tsx` · `conexoes-dados.ts`). Com o app da Meta configurado no deploy, a linha Meta Ads usa os estados dos exemplos; sem ele, segue "Em breve". Os outros quatro seguem "Em breve".
+
+```
+① Autorizar        "Continuar com a Meta" abre o login da Meta nesta aba; volta a /integrations?conectar=meta_ads
+                   Cancelar na Meta → o diálogo reabre no ① com "A autorização foi cancelada na Meta."
+② Escolher conta   contas de anúncios do login (a primeira ativa vem marcada) · conta parada na Meta aparece com
+                   o motivo ("Conta encerrada na Meta.") · conta de outra empresa do espaço: "Conta da X: conecte
+                   na empresa dela." · nenhuma conta: o diálogo explica e não conecta
+③ Sincronizar      "Importando o histórico de {conta}. Os números aparecem quando terminar." · a linha fica
+                   Sincronizando ("importando o histórico, já até 12 mar") e a tela lê de novo até ficar Ativa
+```
+  Estados na linha: Ativa ("sincronizado há 3 h" + conta) · Autorização expirada ("A Meta Ads pediu nova autorização. Os dados param em 28 set." + Reconectar) · Erro ("A última sincronização falhou às 06:10. Nova tentativa às 07:10." + Tentar agora) · Desconectada. Reconectar com a mesma conta volta direto para Integrações com "Meta Ads reconectada. A sincronização recomeça em instantes.", sem o passo ②. Desconectar: a confirmação de sempre ("… O que já foi importado fica, e dá para reconectar depois."); o token sai, o dado fica e não é revogado na Meta, porque isso derrubaria as outras empresas conectadas pelo mesmo login. Trocar conta: primeira sincronização da nova; o dado da conta anterior sai quando ela termina. Conectar, escolher, trocar, tentar agora e desconectar são do Administrador; o Membro vê o estado, sem botões.
 
 ---
 

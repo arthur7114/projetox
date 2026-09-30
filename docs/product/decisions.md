@@ -1713,6 +1713,7 @@ ADR-002 · open-questions.md (Q48) · v1-scope.md (Connections) · CLAUDE.md · 
 
 
 > 2026-09-26 — PD-069: o CRM de exemplo da Clínica Aurora não muda a ordem das fontes reais.
+> 2026-09-30 — Fase 2 do ADR-002: a Meta Ads conecta de verdade numa empresa real (os mesmos 3 passos da PD-043 e as falhas da PD-055), importa 13 meses e sincroniza uma vez por dia. As telas ainda não leem esse dado (fase 3). Histórico, frequência e o evento que vira resultado estão em Q76 a Q78.
 ---
 
 ## PD-065 — Menu da revisão de 24/09: sem E-commerce, CRM e Programação; Análise competitiva e Monitor de GEO em breve
@@ -2222,6 +2223,8 @@ Q75 A (2026-09-29). Quem entra vê o produto funcionando nos exemplos e a própr
 
 Impacts:
 PD-041 (nota) · PD-036 (nota) · screen-contracts.md (convenções · 11 · 12 · 14) · information-architecture.md · `mocks/companies.ts` · `lib/persist.ts` · `company-menu.tsx` · `app-shell.tsx` · `app-sidebar.tsx` · `ask-panel.tsx` · `app/notifications.tsx` · `onboarding-screen.tsx` · `settings-screen.tsx` · `integrations-screen.tsx` · open-questions.md (Q75 fechada)
+
+> 2026-09-30 — Fase 2: a Meta Ads sai de "Em breve" quando o deploy tem o app da Meta configurado. A lacuna das telas de dado passa a dizer o estado da fonte: nenhuma · importando o histórico da {conta} · sincronizada até {dia} · falhou · pediu nova autorização (com Reconectar Meta Ads) · desconectada, com o último dia. Google Ads, GA4, Loja e CRM seguem "Em breve".
 
 ---
 

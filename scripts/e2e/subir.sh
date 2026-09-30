@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Sobe o ambiente de ponta a ponta: Postgres + Supabase Auth (gotrue) + gateway (no lugar do Kong e do PostgREST) +
-# API (server/) + Vite. Usa as portas de desenvolvimento (5173, 4111): pare o `npm run dev` antes. Logs em $E2E_CACHE/logs.
+# Sobe o ambiente de ponta a ponta: Postgres + Supabase Auth (gotrue) + gateway (no lugar do Kong e do PostgREST, com
+# uma Meta de mentira) + API (server/) + Vite. Usa as portas de desenvolvimento (5173, 4111): pare o `npm run dev` antes. Logs em $E2E_CACHE/logs.
 set -euo pipefail
 
 e2e="$(cd "$(dirname "$0")" && pwd)"
@@ -72,6 +72,14 @@ const b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url")
 const h = b({ alg: "HS256", typ: "JWT" }), p = b({ role: "anon", iss: "supabase", iat: 1700000000, exp: 2000000000 })
 console.log(`${h}.${p}.${createHmac("sha256", process.env.JWT_SECRET).update(`${h}.${p}`).digest("base64url")}`)')
 echo "$ANON_KEY" > "$aqui/anon.key"
+# Chave secreta de teste (papel service_role): só o job e o token das fontes usam (fase 2).
+SERVICE_KEY=$(node -e '
+const { createHmac } = require("crypto")
+const b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url")
+const h = b({ alg: "HS256", typ: "JWT" }), p = b({ role: "service_role", iss: "supabase", iat: 1700000000, exp: 2000000000 })
+console.log(`${h}.${p}.${createHmac("sha256", process.env.JWT_SECRET).update(`${h}.${p}`).digest("base64url")}`)')
+CHAVE_DOS_TOKENS=$(node -e 'console.log(require("crypto").randomBytes(32).toString("base64"))')
+echo "segredo-do-job-de-teste" > "$aqui/cron.secret"
 
 # Gateway (Kong local) e SMTP.
 PGHOST=127.0.0.1 PGPORT=$porta GOTRUE=http://127.0.0.1:9999 TEMPLATES="$raiz/supabase/templates" CORREIO="$aqui/correio.jsonl" \
@@ -85,6 +93,8 @@ echo $! > "$aqui/gotrue.pid"
 cd "$raiz"
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" RESEND_API_KEY=resend-de-teste RESEND_API_URL=http://127.0.0.1:54321/resend/emails \
   EMAIL_REMETENTE="The Growth <convites@thegrowth.teste>" APP_URL=http://localhost:5173 \
+  SUPABASE_SECRET_KEY="$SERVICE_KEY" CHAVE_DOS_TOKENS="$CHAVE_DOS_TOKENS" CRON_SECRET="$(cat "$aqui/cron.secret")" \
+  META_APP_ID=app-de-teste META_APP_SECRET=segredo-da-meta META_GRAPH_URL=http://127.0.0.1:54321/meta/graph META_DIALOG_URL=http://127.0.0.1:54321/meta/dialog \
   nohup node --import tsx server/dev.ts > "$logs/api.log" 2>&1 &
 echo $! > "$aqui/api.pid"
 # O app é o build de produção (o que vai para a Vercel), servido pelo `vite preview` com o mesmo repasse de /api.

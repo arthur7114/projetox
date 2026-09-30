@@ -14,6 +14,16 @@ export function bancoDaPessoa(ambiente: Ambiente, token?: string): SupabaseClien
   })
 }
 
+/**
+ * Cliente com a chave secreta (papel `service_role`). Só para as funções do banco que o job e o token das fontes
+ * usam (`fonte_*`), e sempre depois de conferir a pessoa pela sessão dela quando há uma.
+ */
+export function bancoDoJob(ambiente: Ambiente, chaveSecreta: string): SupabaseClient {
+  return createClient(ambiente.supabaseUrl, chaveSecreta, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  })
+}
+
 export function tokenDaRequisicao(authorization: string | undefined): string | undefined {
   const m = authorization?.match(/^Bearer\s+(\S+)$/i)
   return m?.[1]
@@ -39,6 +49,9 @@ const STATUS_DO_ERRO: Record<string, ContentfulStatusCode> = {
   convite_encerrado: 410,
   convite_vencido: 410,
   reenvio_recente: 429,
+  sem_autorizacao: 409,
+  conta_em_uso: 409,
+  nao_conectada: 409,
 }
 
 export type ErroDaApi = { status: ContentfulStatusCode; erro: string }
