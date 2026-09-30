@@ -63,7 +63,7 @@ function LinksLegais() {
 export function TermosNaFrase() {
   const link = (url: string | null, texto: string) =>
     url ? (
-      <a href={url} target="_blank" rel="noreferrer" className="font-medium text-foreground underline underline-offset-2">
+      <a href={url} target="_blank" rel="noreferrer" className="font-medium text-link underline underline-offset-2">
         {texto}
       </a>
     ) : (

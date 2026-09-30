@@ -229,7 +229,7 @@ fila     fontes_a_sincronizar: conexões na hora, cada uma com prazo (dois jobs 
 job      GET /api/tarefas/sincronizar · Vercel Cron 09:00 UTC (06:00 de Brasília) · Authorization: Bearer CRON_SECRET
 carona   a tela lê GET …/conexoes; conexão na hora → a API roda a rodada dela depois de responder (waitUntil)
          escolher conta, reconectar e Tentar agora puxam a rodada na hora
-rodada   primeira: 13 meses (Q76) até ontem, janelas de 30 dias, cada janela gravada; continua de onde parou
+rodada   primeira: 13 meses (PD-081) até ontem, janelas de 30 dias, cada janela gravada; continua de onde parou
          diária: os últimos 28 dias de novo (a Meta corrige o dado até 28 dias depois)
 banco    conexoes · sincronizacoes · midia_entidades (campanha, conjunto, anúncio) · midia_dias (anúncio × dia,
          investimento, impressões, cliques, cliques no link, ações e valores por tipo em jsonb)
@@ -241,9 +241,9 @@ banco    conexoes · sincronizacoes · midia_entidades (campanha, conjunto, anú
 - **Nomes pelas métricas**: campanha arquivada não vem na lista de campanhas, mas o gasto dela vem nas métricas, com o nome (`fonte_gravar_nomes`, sem apagar status e orçamento da lista). Orçamento vem na menor unidade da moeda (sem centavos em JPY, CLP, COP e KRW).
 - **Desconectar** apaga o token e mantém o dado. Não revoga na Meta: `DELETE /me/permissions` derrubaria todos os tokens da pessoa neste app, inclusive os das outras empresas que ela conectou. Quem quiser tira o app no Meta (Configurações do negócio › Integrações).
 - **Trocar conta**: primeira sincronização da nova; quando termina, o dado da conta anterior sai.
-- **Vercel Hobby**: cron uma vez por dia, em algum minuto da hora marcada; função até 300 s (`vercel.json`). De hora em hora pede o Pro ou um agendador externo (Q77).
+- **Vercel Hobby**: cron uma vez por dia, em algum minuto da hora marcada; função até 300 s (`vercel.json`). Uma vez por dia é a PD-081; de hora em hora pediria o Pro ou um agendador externo.
 - **Sem as variáveis da Meta** a linha fica "Em breve" (`disponiveis` vazio) e o job responde 503.
-- **Ações por tipo**: o banco guarda todos os tipos que a Meta devolve; qual vira "conversão" ou "lead" é Q78, e decidir não pede sincronizar de novo.
+- **Ações por tipo**: o banco guarda todos os tipos que a Meta devolve; o resultado é o evento agrupado (`omni_purchase` para vendas, `lead` para leads · PD-081), e trocar não pede sincronizar de novo.
 - **Teste**: `npm run db:test` (fila, prazo, gravação, rodada parcial e completa, conta anterior, isolamento, falhas) e `npm run e2e` contra uma Meta de mentira (`scripts/e2e/meta-falsa.mjs`: login com Permitir e Cancelar, contas, campanhas em duas páginas, métricas por dia, token revogado e erro temporário). Passou inteiro em 2026-09-30: conectar, cancelar, conta encerrada, 13 meses em janelas de 30 dias, job com e sem o segredo, reimportar 28 dias, expirar, reconectar, erro, tentar agora, Membro sem botões, trocar conta e desconectar.
 
 Para usar de verdade (depende do usuário, além do da fase 1):
@@ -259,7 +259,7 @@ Vercel     APP_URL (só Production) · SUPABASE_SECRET_KEY · CHAVE_DOS_TOKENS (
 Supabase   `npx supabase db push` (a migration das fontes)
 ```
 
-A próxima é a fase 3: as telas da empresa real lendo este dado (Início, Desempenho, Metas, achados), depois de Q78.
+A próxima é a fase 3: as telas da empresa real lendo este dado (Início, Desempenho, Metas, achados), com o resultado da PD-081.
 
 ## Fontes consultadas em 2026-09-24
 

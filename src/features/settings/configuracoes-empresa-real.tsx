@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
@@ -14,6 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { useConexoes } from "@/features/integrations/conexoes-dados"
 import { EquipeReal } from "@/features/settings/equipe-real"
 import { useEquipeReal } from "@/features/settings/equipe-real-dados"
 import { DL } from "@/features/settings/layout"
@@ -53,6 +53,9 @@ export function ConfiguracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }
   const vagas = equipe?.vagas
   const [criando, setCriando] = useState(0)
   const adicionarRef = useRef<HTMLButtonElement>(null)
+  // Um fato só no subtítulo, como nos exemplos: as fontes da empresa (a Meta Ads de verdade · fase 2).
+  const { dados: fontes } = useConexoes(empresa.id)
+  const conectadas = fontes?.conexoes.filter((c) => c.estado !== "desconectada" && c.estado !== "autorizada").length ?? 0
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -60,8 +63,8 @@ export function ConfiguracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-semibold">Configurações</h1>
           <p className="text-sm text-muted-foreground">
-            <Link to="/integrations" className="font-medium text-primary underline-offset-4 hover:underline">
-              Nenhuma fonte conectada
+            <Link to="/integrations" className="font-medium text-link underline-offset-4 hover:underline">
+              {conectadas ? `${conectadas} de 5 fontes conectadas` : "Nenhuma fonte conectada"}
             </Link>
           </p>
         </div>
@@ -116,7 +119,6 @@ export function ConfiguracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }
                     )}
                     {espaco.gerencia && vagas && vagas.empresas < vagas.limiteEmpresas && (
                       <Button ref={adicionarRef} variant="outline" size="xs" onClick={() => setCriando((n) => n + 1)}>
-                        <Plus data-icon="inline-start" />
                         Adicionar empresa
                       </Button>
                     )}

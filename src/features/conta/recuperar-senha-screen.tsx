@@ -73,7 +73,7 @@ export function RecuperarSenhaScreen() {
           </Button>
         </form>
       )}
-      <Link to={`/entrar${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}`} className="text-sm font-medium hover:underline">
+      <Link to={`/entrar${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}`} className="text-sm font-medium text-link underline-offset-2 hover:underline">
         Voltar para Entrar
       </Link>
     </ContaLayout>
@@ -125,7 +125,7 @@ export function NovaSenhaScreen() {
     return (
       <ContaLayout titulo="Nova senha">
         <p className="text-sm">Este link não vale mais.</p>
-        <Link to="/recuperar-senha" className="text-sm font-medium hover:underline">
+        <Link to="/recuperar-senha" className="text-sm font-medium text-link underline-offset-2 hover:underline">
           Enviar outro
         </Link>
       </ContaLayout>

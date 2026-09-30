@@ -119,7 +119,7 @@ export function EntrarScreen() {
       </form>
       <p className="text-sm text-muted-foreground">
         Não tem conta?{" "}
-        <Link to={comParams("/criar-conta")} className="font-medium text-foreground hover:underline">
+        <Link to={comParams("/criar-conta")} className="font-medium text-link underline-offset-2 hover:underline">
           Criar conta
         </Link>
       </p>

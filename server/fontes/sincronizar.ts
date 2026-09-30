@@ -15,11 +15,11 @@ import { criarMeta, ErroDaFonte, somarDias, type Entidade, type LinhaDoDia } fro
 //
 // Ontem, e não hoje: o dia de hoje ainda muda, e "sincronizada até" diz um dia fechado. Datas no fuso da conta.
 
-/** Q76 (provisório): 13 meses cobrem "vs mesmo período do ano anterior" num período de 30 dias. */
+/** PD-081: 13 meses cobrem "vs mesmo período do ano anterior" num período de 30 dias. */
 export const HISTORICO_EM_MESES = 13
 const JANELA_EM_DIAS = 30
 const DIAS_QUE_AINDA_MUDAM = 28
-/** Hora do job diário (vercel.json › crons, em UTC; no plano Hobby ele roda em algum minuto dessa hora). */
+/** Hora do job diário, uma vez por dia (PD-081 · vercel.json › crons, em UTC; no plano Hobby ele roda em algum minuto dessa hora). */
 export const HORA_DO_JOB_UTC = 9
 
 type NaFila = {

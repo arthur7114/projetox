@@ -1360,6 +1360,8 @@ Q35 (A). O mesmo 840 era "Leads" no Início e "Conversões" em Desempenho, e a N
 Impacts:
 PD-023 (siglas) · PD-029 · PD-040 (notas) · seeds da Norte (`seed.ts` · `performance.ts` · `intelligence.ts` · `ask.ts` · `agents.ts` · `routines.ts` · `misc.ts`) · screen-contracts.md (01 · 02 · 04 · 07 · 08 · 13) · CLAUDE.md · PRODUCT.md · open-questions.md (Q35 fechada)
 
+> 2026-09-30 — PD-081: na Meta Ads de verdade, o resultado de quem vende são as compras de todos os canais (`omni_purchase`, com a receita no valor delas) e o de quem capta é `lead`.
+
 ---
 
 ## PD-049 — Desempenho com as métricas de mídia
@@ -1721,7 +1723,7 @@ ADR-002 · open-questions.md (Q48) · v1-scope.md (Connections) · CLAUDE.md · 
 
 
 > 2026-09-26 — PD-069: o CRM de exemplo da Clínica Aurora não muda a ordem das fontes reais.
-> 2026-09-30 — Fase 2 do ADR-002: a Meta Ads conecta de verdade numa empresa real (os mesmos 3 passos da PD-043 e as falhas da PD-055), importa 13 meses e sincroniza uma vez por dia. As telas ainda não leem esse dado (fase 3). Histórico, frequência e o evento que vira resultado estão em Q76 a Q78.
+> 2026-09-30 — Fase 2 do ADR-002: a Meta Ads conecta de verdade numa empresa real (os mesmos 3 passos da PD-043 e as falhas da PD-055). Histórico, frequência e o evento que vira resultado: PD-081. As telas ainda não leem esse dado (fase 3).
 ---
 
 ## PD-065 — Menu da revisão de 24/09: sem E-commerce, CRM e Programação; Análise competitiva e Monitor de GEO em breve
@@ -2289,6 +2291,31 @@ PD-041 (nota) · PD-036 (nota) · screen-contracts.md (convenções · 11 · 12 
 
 > 2026-09-30 — Fase 2: a Meta Ads sai de "Em breve" quando o deploy tem o app da Meta configurado. A lacuna das telas de dado passa a dizer o estado da fonte: nenhuma · importando o histórico da {conta} · sincronizada até {dia} · falhou · pediu nova autorização (com Reconectar Meta Ads) · desconectada, com o último dia. Google Ads, GA4, Loja e CRM seguem "Em breve".
 
+
+---
+
+## PD-081 — Meta Ads de verdade: 13 meses de histórico, sincronização diária e o resultado pelo evento agrupado
+
+Status: Accepted
+Date: 2026-09-30
+Completa PD-060 (Meta Ads primeiro) e PD-048 (vocabulário de resultado).
+
+Decision:
+```
+histórico    a primeira sincronização importa 13 meses até ontem: cobre "vs mesmo período do ano anterior"
+             num período de 30 dias
+frequência   uma vez por dia, às 06h de Brasília, reimportando os últimos 28 dias (a Meta ainda corrige o
+             dado nesse prazo) · Tentar agora quando falha · a primeira sincronização anda enquanto a tela está aberta
+resultado    empresa de vendas: compras de todos os canais (`omni_purchase`), e a receita é o valor dessas compras
+             empresa de leads: `lead` (formulário na Meta + site)
+             os tipos que a Meta já agrupa nunca se somam ao grupo: contaria duas vezes
+```
+
+Why:
+Q76 A · Q77 A · Q78 A (2026-09-30, "A em todas"). Treze meses dão a comparação anual que o seletor de período já oferece sem pesar a primeira sincronização (37 meses levariam cerca de 3 vezes mais, no limite de chamadas do nível inicial da Marketing API). Uma vez por dia cabe no plano atual da Vercel, sem custo; de hora em hora pede o Pro ou um agendador externo. O evento agrupado é o que o Gerenciador de Anúncios mostra como "Compras" e "Leads", então o número da The Growth bate com o que a pessoa vê na Meta. O banco guarda todos os tipos de ação por dia: trocar o evento depois não pede sincronizar de novo.
+
+Impacts:
+ADR-002 (Notas de implementação · fase 2) · open-questions.md (Q76 a Q78 fechadas) · PD-048 (nota) · PD-060 (nota) · `server/fontes/sincronizar.ts` (`HISTORICO_EM_MESES` · `HORA_DO_JOB_UTC`) · `vercel.json` (crons) · fase 3 (as telas da empresa real lendo as métricas)
 ---
 
 ## Conflitos PRD × decisões

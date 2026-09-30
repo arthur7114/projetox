@@ -1,4 +1,3 @@
-import { UserPlus } from "lucide-react"
 import { useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -108,7 +107,6 @@ export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: E
           </p>
           {admin && !noLimite && (
             <Button ref={convidarRef} size="sm" onClick={() => setConvidando((n) => n + 1)}>
-              <UserPlus data-icon="inline-start" />
               Convidar pessoa
             </Button>
           )}

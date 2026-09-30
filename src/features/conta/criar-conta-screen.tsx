@@ -96,13 +96,13 @@ export function CriarContaScreen() {
         <div className="flex flex-col gap-1 text-sm text-muted-foreground">
           <p>
             E-mail errado?{" "}
-            <button type="button" onClick={() => { setEnviadoPara(null); setReenviado(false); setErro(null) }} className="font-medium text-foreground hover:underline">
+            <button type="button" onClick={() => { setEnviadoPara(null); setReenviado(false); setErro(null) }} className="font-medium text-link underline-offset-2 hover:underline">
               Voltar
             </button>
           </p>
           <p>
             Já tem conta?{" "}
-            <Link to={entrarHref} className="font-medium text-foreground hover:underline">
+            <Link to={entrarHref} className="font-medium text-link underline-offset-2 hover:underline">
               Entrar
             </Link>
           </p>
@@ -152,7 +152,7 @@ export function CriarContaScreen() {
       </form>
       <p className="text-sm text-muted-foreground">
         Já tem conta?{" "}
-        <Link to={entrarHref} className="font-medium text-foreground hover:underline">
+        <Link to={entrarHref} className="font-medium text-link underline-offset-2 hover:underline">
           Entrar
         </Link>
       </p>
