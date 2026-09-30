@@ -23,13 +23,13 @@ export function ContaLayout({ titulo, antes, children }: { titulo: string; antes
   }, [titulo])
 
   return (
-    <main id="conteudo" className="flex min-h-svh flex-col items-center bg-muted/70 px-4 py-12">
+    <main id="conteudo" className="flex min-h-svh flex-col items-center bg-canvas px-4 py-12">
       <div className="flex w-full max-w-md flex-col gap-6">
         <BrandWordmark className="h-5 self-center" />
         <Card>
           <CardContent className="flex flex-col gap-5">
             {antes}
-            <h1 ref={tituloRef} tabIndex={-1} className="font-heading text-2xl font-semibold tracking-tight outline-none">
+            <h1 ref={tituloRef} tabIndex={-1} className="font-display text-2xl font-semibold outline-none">
               {titulo}
             </h1>
             {children}

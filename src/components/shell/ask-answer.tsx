@@ -24,12 +24,15 @@ export function ContextChips({ ctx, company, period, compact = false }: { ctx: A
   const escondidos = chips.length - CHIPS_VISIVEIS
   const visiveis = todos || escondidos <= 0 ? chips : chips.slice(0, CHIPS_VISIVEIS)
   return (
-    <ul className={cn("flex flex-wrap gap-1", compact && "gap-x-1 gap-y-1")} data-slot="ask-context" aria-label="Contexto da conversa">
-      {visiveis.map((c) => (
-        <li key={c} className="rounded-md border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground">{c}</li>
+    // Fechada, a lista é uma linha só: o último chip visível encolhe com reticências e o "+N" não cai sozinho na linha de baixo.
+    <ul className={cn("flex gap-1", todos ? "flex-wrap" : "min-w-0 flex-nowrap", compact && "gap-x-1 gap-y-1")} data-slot="ask-context" aria-label="Contexto da conversa">
+      {visiveis.map((c, i) => (
+        <li key={c} title={c} className={cn("rounded-md border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground", !todos && (i === visiveis.length - 1 ? "min-w-0 truncate" : "shrink-0"))}>
+          {c}
+        </li>
       ))}
       {escondidos > 0 && (
-        <li>
+        <li className="shrink-0">
           <button type="button" onClick={() => setTodos((v) => !v)} aria-expanded={todos} className="rounded-md px-1.5 py-0.5 text-[11px] font-medium text-foreground underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
             {todos ? "Mostrar menos" : `+${escondidos}`}
           </button>

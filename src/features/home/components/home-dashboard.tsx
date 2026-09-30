@@ -1,4 +1,4 @@
-import { Plug, SlidersHorizontal } from "lucide-react"
+import { Plug } from "lucide-react"
 import { createElement, useState } from "react"
 import { Area, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts"
 import { Link } from "react-router"
@@ -18,12 +18,11 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { GoalRing } from "@/features/home/components/goal-ring"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import { useComparison } from "@/components/shell/use-comparison"
 import { GOALABLE, HOME_VIEWS, type HomeData, type HomeView, type HomeViewId } from "@/features/home/home-data"
 import type { HomePrefs } from "@/features/home/home-screen"
-import { effectiveTarget, formatGoalDistance, formatGoalValue, goalStatus, goalStatusLabel } from "@/lib/goal-status"
+import { effectiveTarget, formatGoalDistance, goalStatus, goalStatusLabel } from "@/lib/goal-status"
 import { fmt } from "@/lib/format"
 import { goalTargetLabel } from "@/lib/kpi-goal"
 import { useMql } from "@/lib/mql"
@@ -58,8 +57,7 @@ const STRETCH = "after:absolute after:inset-0 after:rounded-xl after:content-[''
 
 /**
  * Cartão de métrica com meta: rótulo, número grande, Δ, status + distância ao alvo (métrica de taxa) ou projeção
- * do mês (cumulativa), e o anel à direita com a marca do status no centro. O cartão inteiro é link para a visão
- * de origem.
+ * do mês (cumulativa). O cartão inteiro é link para a visão de origem.
  */
 function MetricCard({ k }: { k: Kpi }) {
   const { goals } = useGoals()
@@ -70,18 +68,11 @@ function MetricCard({ k }: { k: Kpi }) {
   // Mesma conta de Metas: o status vem do alvo no ponto do período (o ritmo, nas cumulativas).
   const status = g && g.current !== null ? goalStatus(g.current, effectiveTarget(g.target, g.cumulative, PERIOD_ELAPSED), g.higherIsBetter) : null
   const rotulo = status && g ? goalStatusLabel(status, g.higherIsBetter, g.cumulative) : null
-  // Cumulativa (Q34 B · Q42 B): anel e linha leem a projeção do mês. A distância ao alvo cheio dizia "−R$ 3.000"
+  // Cumulativa (Q34 B · Q42 B): a linha lê a projeção do mês. A distância ao alvo cheio dizia "−R$ 3.000"
   // ao lado de "acima do ritmo"; a projeção diz onde o mês fecha. Métrica de taxa segue com a distância.
   const projecao = g ? goalProjection(g) : null
-  const razao = g && g.current !== null && g.target ? (projecao ? projecao.value : g.current) / g.target : null
   const alvo = g ? goalTargetLabel(g) : null
   const leitura = !g || g.current === null ? null : projecao ? `projeção ${formatProjected(projecao.value, g.unit)}` : formatGoalDistance(g.current, g.target, g.unit)
-  const nomeAnel =
-    g && rotulo && leitura
-      ? projecao
-        ? `${k.label}: ${rotulo}, ${leitura} para ${g.metric === "Orçamento" ? "o orçamento" : "a meta"} de ${formatGoalValue(g.target, g.unit)}`
-        : `${k.label}: ${rotulo}, ${leitura} em relação à ${alvo}`
-      : ""
   // Fonte fora do ar (PD-030): o cartão vira chamada para conectar em vez de mostrar o último número como se fosse de hoje.
   if (faltam.length > 0) {
     return (
@@ -93,7 +84,7 @@ function MetricCard({ k }: { k: Kpi }) {
             {gapTitle(faltam)}
           </span>
           <span className="text-xs text-muted-foreground">{gapDetail(faltam, period.dataUntil)}</span>
-          <Link to={connectHref(faltam)} className="mt-auto text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+          <Link to={connectHref(faltam)} className="mt-auto text-xs font-medium text-link underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
             {connectLabel(faltam)}
           </Link>
         </CardContent>
@@ -107,9 +98,10 @@ function MetricCard({ k }: { k: Kpi }) {
           <Link to={k.to} className={cn("text-sm text-muted-foreground", STRETCH)} aria-label={`${k.label} ${k.value}: ${abrir(k.to)}`}>
             {k.label}
           </Link>
+          {/* Sem o anel (decisão do usuário, 2026-09-29 · PD-077): o status fica na marca com o rótulo e na distância ao alvo. */}
           <div className="flex items-end justify-between gap-4">
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="font-heading text-[28px] leading-none font-semibold tracking-tight whitespace-nowrap tabular-nums @max-xs:text-2xl @max-[15rem]:text-xl">{k.value}</span>
+              <span className="font-display text-[28px] leading-none font-semibold whitespace-nowrap tabular-nums @max-xs:text-2xl @max-[15rem]:text-xl">{k.value}</span>
               {comparando && (
                 <span className="flex flex-wrap items-baseline gap-x-2 text-xs">
                   <span className={cn("font-medium tabular-nums", tone[k.deltaTone])}>{k.delta}</span>
@@ -127,13 +119,12 @@ function MetricCard({ k }: { k: Kpi }) {
                 </span>
               ) : GOALABLE.has(k.id) ? (
                 <span className="text-xs">
-                  <Link to={definirMeta(k.label)} className="relative z-10 font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+                  <Link to={definirMeta(k.label)} className="relative z-10 font-medium text-link underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                     Definir meta
                   </Link>
                 </span>
               ) : null}
             </div>
-            {status && razao !== null && <GoalRing ratio={razao} status={status} className="@max-xs:size-12" label={nomeAnel} />}
           </div>
         </CardContent>
       </Card>
@@ -151,7 +142,7 @@ function MqlCard() {
         <span className="text-sm text-muted-foreground">MQL</span>
         <span className="font-heading text-base leading-snug font-semibold tracking-tight">{criterio ? "Critério definido" : "Defina o que é um lead qualificado"}</span>
         <span className="text-xs text-muted-foreground">{criterio ? "Conta a partir do próximo lead." : "Pelo formulário do site ou pela etapa do CRM."}</span>
-        <Link to="/settings?secao=context" className="mt-auto text-xs font-medium text-primary underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+        <Link to="/settings?secao=context" className="mt-auto text-xs font-medium text-link underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
           {criterio ? "Ver critério" : "Definir MQL"}
         </Link>
       </CardContent>
@@ -204,7 +195,7 @@ function Hero({ d }: { d: HomeData }) {
       <Card className="h-full bg-brand-navy text-white ring-0 [--card-spacing:--spacing(6)]">
         <CardContent className="flex h-full flex-col gap-5">
           <span className="flex items-center gap-2 text-sm font-medium text-white/70">
-            <span className="inline-flex size-8 items-center justify-center rounded-xl bg-white/10 text-white">{createElement(view.hero.icon, { "aria-hidden": true, className: "size-4" })}</span>
+            {createElement(view.hero.icon, { "aria-hidden": true, className: "size-4 text-white/70" })}
             {view.hero.title}
           </span>
           <div className="flex flex-col gap-2">
@@ -216,7 +207,6 @@ function Hero({ d }: { d: HomeData }) {
             </span>
           </div>
           <Link to={connectHref(heroFaltam)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-auto w-fit border-white/30 bg-transparent text-white hover:bg-white/10 hover:text-white")}>
-            <Plug data-icon="inline-start" />
             {connectLabel(heroFaltam)}
           </Link>
         </CardContent>
@@ -228,12 +218,12 @@ function Hero({ d }: { d: HomeData }) {
       <Card className="h-full bg-brand-navy text-white ring-0 transition-shadow group-hover:shadow-md [--card-spacing:--spacing(6)]">
         <CardContent className="flex h-full flex-col gap-5">
           <Link to={hero.to} className={cn("flex items-center gap-2 text-sm font-medium text-white/70", STRETCH, "focus-visible:after:ring-white")} aria-label={`${view.hero.title} ${hero.value}: ${abrir(hero.to)}`}>
-            <span className="inline-flex size-8 items-center justify-center rounded-xl bg-white/10 text-white">{createElement(view.hero.icon, { "aria-hidden": true, className: "size-4" })}</span>
+            {createElement(view.hero.icon, { "aria-hidden": true, className: "size-4 text-white/70" })}
             {view.hero.title}
           </Link>
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="flex flex-col gap-2">
-              <span className="font-heading text-4xl leading-none font-semibold tracking-tight tabular-nums">{hero.value}</span>
+              <span className="font-display text-4xl leading-none font-semibold tabular-nums">{hero.value}</span>
               {comparando && (
                 <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
                   <span className={cn("font-medium tabular-nums", heroTone[hero.deltaTone])}>{hero.delta}</span>
@@ -319,7 +309,6 @@ function MissingView({ view, missing }: { view: HomeView; missing: NonNullable<H
           </span>
           {!missing.syncing && (
             <Link to={`/integrations?categoria=${missing.kind === "crm" ? "crm" : "ecommerce"}`} className={cn(buttonVariants({ size: "sm" }), "mt-1 w-fit")}>
-              <Plug data-icon="inline-start" />
               Conectar {nome}
             </Link>
           )}
@@ -489,7 +478,7 @@ function AttentionRow({ i, dataUntil }: { i: HomeData["attention"]["items"][numb
   const fora = missingSources(connections, sourcesFromItem(i.source))
   return (
     <li>
-      <Link to={i.to} className="group grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-3 rounded-xl px-2 py-2.5 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+      <Link to={i.to} className="group grid grid-cols-[1.25rem_minmax(0,1fr)] items-center sm:grid-cols-[1.25rem_minmax(0,1fr)_auto] gap-x-3 rounded-md px-2 py-2.5 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
         <SeverityMark severity={i.severity} className="h-5" />
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
@@ -507,7 +496,7 @@ function AttentionRow({ i, dataUntil }: { i: HomeData["attention"]["items"][numb
             </span>
           )}
         </span>
-        <span className="text-xs font-medium text-primary group-hover:underline">Investigar</span>
+        <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground max-sm:hidden">Investigar</span>
       </Link>
     </li>
   )
@@ -546,7 +535,7 @@ function Insights({ d }: { d: HomeData }) {
   const bem = d.changes.filter((c) => c.tom === "bem")
   const total = d.attention.total + d.opportunities.length + melhorar.length + bem.length
   const foraDoAr = missingSources(connections, [...new Set(d.changes.flatMap((c) => c.sources).filter((s) => s !== "rdcrm"))])
-  const h3 = "px-2 pb-1 text-xs font-medium text-muted-foreground"
+  const h3 = "pb-1 text-xs font-medium text-muted-foreground"
   return (
     <Card className="order-2 lg:order-none">
       <CardHeader className="border-b">
@@ -572,7 +561,7 @@ function Insights({ d }: { d: HomeData }) {
             </Link>
           </div>
           {d.attention.items.length === 0 ? (
-            <p className="px-2 text-sm text-muted-foreground">Tudo dentro do esperado.</p>
+            <p className="text-sm text-muted-foreground">Tudo dentro do esperado.</p>
           ) : (
             <ul className="-mx-2 flex flex-col divide-y divide-border/70">
               {d.attention.items.map((i) => (
@@ -589,12 +578,12 @@ function Insights({ d }: { d: HomeData }) {
             <ul className="-mx-2 flex flex-col divide-y divide-border/70">
               {d.opportunities.map((o) => (
                 <li key={o.id}>
-                  <Link to={o.to} className="group flex items-baseline justify-between gap-3 rounded-xl px-2 py-2.5 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                  <Link to={o.to} className="group flex items-baseline justify-between gap-3 rounded-md px-2 py-2.5 outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="text-sm font-semibold tracking-tight">{o.title}</span>
                       <span className="text-xs text-muted-foreground">dado: {o.evidence}</span>
                     </span>
-                    <span className="text-xs font-medium text-primary group-hover:underline">{o.actionLabel}</span>
+                    <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground max-sm:hidden">{o.actionLabel}</span>
                   </Link>
                 </li>
               ))}
@@ -706,31 +695,30 @@ export function HomeDashboard({ d, onViewChange, prefs, onPrefsChange }: { d: Ho
   const seis = view.cards.length > 4
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">Início</h1>
-          <p className="max-w-[68ch] text-sm text-muted-foreground">{d.summary}</p>
-        </div>
-        <div className="flex max-w-full flex-col items-start gap-2 sm:items-end">
-          <div className="flex max-w-full items-end gap-2">
-            {d.views.length > 1 && (
-              <ExplorerSubNav label="Visão do Início">
-                {d.views.map((v) => (
-                  <button key={v.id} type="button" onClick={() => onViewChange(v.id)} aria-pressed={v.id === view.id} className={v.id === view.id ? SUBNAV_ACTIVE : SUBNAV_ITEM}>
-                    {v.label}
-                  </button>
-                ))}
-              </ExplorerSubNav>
-            )}
-            <Button variant="ghost" size="sm" onClick={() => setPersonalizar(true)}>
-              <SlidersHorizontal data-icon="inline-start" />
-              Personalizar
-            </Button>
+      {/* Geist (PD-076): título, resumo e a data numa coluna; Personalizar na borda direita do cabeçalho; as visões
+          numa faixa própria, na largura toda, que rola com esmaecimento no celular. */}
+      <header className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="font-display text-2xl font-semibold">Início</h1>
+            <p className="max-w-[68ch] text-sm text-muted-foreground">{d.summary}</p>
+            <p className="text-xs text-muted-foreground">
+              {period.label} · dados até {d.dataUntil}
+            </p>
           </div>
-          <p className="text-xs text-muted-foreground">
-            {period.label} · dados até {d.dataUntil}
-          </p>
+          <Button variant="outline" size="sm" className="shrink-0" onClick={() => setPersonalizar(true)}>
+            Personalizar
+          </Button>
         </div>
+        {d.views.length > 1 && (
+          <ExplorerSubNav label="Visão do Início" className="w-full max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]">
+            {d.views.map((v) => (
+              <button key={v.id} type="button" onClick={() => onViewChange(v.id)} aria-pressed={v.id === view.id} className={v.id === view.id ? SUBNAV_ACTIVE : SUBNAV_ITEM}>
+                {v.label}
+              </button>
+            ))}
+          </ExplorerSubNav>
+        )}
       </header>
 
       <PeriodGap comparison />
@@ -777,7 +765,7 @@ export function HomeDashboard({ d, onViewChange, prefs, onPrefsChange }: { d: Ho
                           <span className="text-xs text-muted-foreground">{i.entity}</span>
                           <span className="text-xs text-muted-foreground">{i.criterion ?? "Decisão registrada"}</span>
                         </span>
-                        <span className="text-xs font-medium text-primary group-hover:underline">{i.followUp ? `Verificar em ${i.followUp}` : "Verificar"}</span>
+                        <span className="text-xs font-medium text-muted-foreground group-hover:text-foreground">{i.followUp ? `Verificar em ${i.followUp}` : "Verificar"}</span>
                       </Link>
                     </li>
                   ))}

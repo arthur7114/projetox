@@ -1,5 +1,5 @@
 import { useChat, type Chat } from "@ai-sdk/react"
-import { Copy, Plus } from "lucide-react"
+import { ArrowUp, Copy } from "lucide-react"
 import { useEffect } from "react"
 import { useNavigate } from "react-router"
 
@@ -26,6 +26,8 @@ import { CUSTO_RESPOSTA } from "@/mocks/credits"
 type Part = CopilotUIMessage["parts"][number]
 type ToolPart = Extract<Part, { toolCallId: string }>
 const isTool = (p: Part): p is ToolPart => p.type.startsWith("tool-")
+/** A sugestão aparece com inicial maiúscula (PD-046: ação em caixa inicial); o texto enviado é o do seed. */
+const inicial = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const titleOf = (p: ToolPart) => (p as { title?: string }).title ?? p.type.replace(/^tool-/, "")
 const stamp = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
 const describe = (c: AskScreenContext) => [c.scope, ...(c.details ?? []).slice(0, 1)].join(" · ")
@@ -108,7 +110,6 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
           <span className="text-xs font-medium text-muted-foreground">Contexto</span>
           {messages.length > 0 && (
             <Button type="button" variant="ghost" size="xs" onClick={onNewConversation}>
-              <Plus data-icon="inline-start" />
               Nova conversa
             </Button>
           )}
@@ -132,14 +133,21 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
       </div>
 
       {/* A conversa é uma região viva: sem isso a resposta nunca é anunciada a quem usa leitor de tela. */}
-      <Conversation className="min-h-0" aria-live="polite" aria-label="Conversa">
+      {/* O StickToBottom reserva a calha da barra de rolagem nas duas bordas; no painel ela fica só à direita, para
+          "Sugestões" e as respostas alinharem com "Contexto" na borda esquerda. */}
+      <Conversation className="min-h-0 [&>div]:[scrollbar-gutter:stable]!" aria-live="polite" aria-label="Conversa">
         <ConversationContent className={cn("gap-5 px-4 py-4", wide && "mx-auto w-full max-w-3xl")}>
           {messages.length === 0 && (
-            <div className="flex flex-col gap-2">
-              <span className="text-xs font-medium text-muted-foreground">Sugestões</span>
-              <div className="flex flex-wrap gap-1.5">
+            // Sugestões iniciais em linhas, como na conversa do agente (PD-076): a pílula larga saía cortada no painel de 360px.
+            <div role="group" aria-labelledby="ask-sugestoes" className="flex flex-col gap-1">
+              <span id="ask-sugestoes" className="text-xs font-medium text-muted-foreground">
+                Sugestões
+              </span>
+              <div className="-mx-2 flex flex-col">
                 {suggestionsFor(ctx).map((s) => (
-                  <Suggestion key={s} suggestion={s} onClick={onSend} disabled={semSaldo} className="h-auto min-h-7 px-3 py-1 text-left whitespace-normal" />
+                  <Suggestion key={s} suggestion={s} onClick={onSend} disabled={semSaldo} variant="ghost" className="h-auto min-h-9 w-full justify-start rounded-md px-2 py-1.5 text-left font-normal whitespace-normal">
+                    {inicial(s)}
+                  </Suggestion>
                 ))}
               </div>
             </div>
@@ -235,21 +243,25 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
         {followUps.length > 0 && (
           <Suggestions aria-label="Próximas perguntas">
             {followUps.map((s) => (
-              <Suggestion key={s} suggestion={s} onClick={onSend} disabled={semSaldo} size="xs" />
+              <Suggestion key={s} suggestion={s} onClick={onSend} disabled={semSaldo} size="xs" className="rounded-md px-2.5 font-normal">
+                {inicial(s)}
+              </Suggestion>
             ))}
           </Suggestions>
         )}
         {/* Saldo baixo ou esgotado (PD-057): uma nota só, acima do campo, em vez de uma a cada resposta. */}
         <CreditsNote compact />
-        <PromptInput onSubmit={({ text }) => onSend(text)} className="rounded-xl bg-background">
+        <PromptInput onSubmit={({ text }) => onSend(text)} className="rounded-xl bg-background shadow-xs">
           <PromptInputBody>
             <PromptInputTextarea id="ask-composer" aria-label="Pergunte sobre os dados desta tela" placeholder={`Pergunte sobre ${assunto(ctx)}…`} className="min-h-10 text-sm" />
           </PromptInputBody>
           <PromptInputFooter className="py-1">
             <PromptInputTools>
-              <span className="px-2 text-[11px] text-muted-foreground">Enter envia; Shift+Enter quebra a linha</span>
+              <span className="px-1 text-[11px] text-muted-foreground">Enter envia; Shift+Enter quebra a linha</span>
             </PromptInputTools>
-            <PromptInputSubmit status={status} disabled={semSaldo && !busy} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} />
+            <PromptInputSubmit status={status} disabled={semSaldo && !busy} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} className="rounded-full">
+              {busy ? undefined : <ArrowUp className="size-4" />}
+            </PromptInputSubmit>
           </PromptInputFooter>
         </PromptInput>
       </div>

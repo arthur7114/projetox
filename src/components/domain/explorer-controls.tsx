@@ -1,6 +1,6 @@
 import { SUBNAV_ITEM } from "@/components/domain/subnav"
 import { cn } from "@/lib/utils"
-import { ChevronDown, FilePlus2, RotateCcw } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import type { ReactNode } from "react"
 import { useNavigate } from "react-router"
 
@@ -46,7 +46,6 @@ export function ExplorerToolbarShell({
       {presetControl}
       {onBackToPreset && (
         <Button variant="secondary" size="xs" onClick={onBackToPreset} aria-label={backLabel ? `Voltar para ${backLabel}` : undefined}>
-          <RotateCcw data-icon="inline-start" />
           Voltar
         </Button>
       )}
@@ -54,7 +53,6 @@ export function ExplorerToolbarShell({
       {children}
       <div className="ml-auto">
         <Button variant="outline" size="sm" onClick={() => navigate("/reports")}>
-          <FilePlus2 data-icon="inline-start" />
           Relatório
         </Button>
       </div>

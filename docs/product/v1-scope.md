@@ -50,7 +50,7 @@ Nem todo IN precisa de PD. Coluna **Base**: `PRD` requisito claro · `PD-NNN` de
 | Multiempresa: seletor com resumo por empresa · estado da empresa separado · Aprender da pessoa | PRD v2 § 9 · PD-040 · PD-041 · PD-042 | protótipo com duas empresas (Norte · Clínica Aurora); criar, editar e arquivar empresa entram com o backend |
 | Empresa sem loja (lead): o que depende de receita ou loja sai da tela; funil da página de destino (GA4) no lugar de produtos | PD-040 · PD-048 | ROAS só com receita; resultado = leads e CPL (quem vende: conversões e CPA) |
 
-Stack do protótipo: React · TypeScript · Vite · React Router · shadcn/ui (Rhea · Base UI · Lucide · CSS variables) — PD-021.
+Stack do protótipo: React · TypeScript · Vite · React Router · shadcn/ui (Vega · Base UI · Lucide · CSS variables) — PD-021; referência visual Geist — PD-076.
 
 ## OUT (V1)
 

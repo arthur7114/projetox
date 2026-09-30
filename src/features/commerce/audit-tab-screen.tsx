@@ -72,7 +72,7 @@ function Verificacao({ c, tratado }: { c: AuditCheck; tratado?: string }) {
         </span>
       </span>
       {c.achado && (
-        <Link to={`/intelligence/${c.achado}`} className="col-start-2 self-center text-xs font-medium text-primary underline-offset-4 hover:underline sm:col-start-3">
+        <Link to={`/intelligence/${c.achado}`} className="col-start-2 self-center text-xs font-medium text-link underline-offset-4 hover:underline sm:col-start-3">
           Ver achado
         </Link>
       )}

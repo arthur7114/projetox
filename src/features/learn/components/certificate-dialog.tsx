@@ -1,4 +1,3 @@
-import { Download, Link2 } from "lucide-react"
 import { useState } from "react"
 
 import { BrandWordmark } from "@/components/shell/brand-mark"
@@ -73,11 +72,9 @@ export function CertificateDialog({ course: c, completedAt, open, onOpenChange }
         </p>
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={copiar}>
-            <Link2 data-icon="inline-start" />
             Copiar link de validação
           </Button>
           <Button size="sm" onClick={baixar}>
-            <Download data-icon="inline-start" />
             Baixar certificado
           </Button>
         </DialogFooter>

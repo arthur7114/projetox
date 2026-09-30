@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, Download, SkipForward } from "lucide-react"
+import { Check, ChevronLeft, ChevronRight, SkipForward } from "lucide-react"
 import { useState } from "react"
 import { Link, useParams } from "react-router"
 
@@ -31,7 +31,7 @@ export function LessonScreen() {
   if (!c || !pos?.lesson)
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">Aula não encontrada</h1>
+        <h1 className="font-display text-2xl font-semibold">Aula não encontrada</h1>
         <Link to={c ? courseHref(c) : "/learn"} className="text-sm font-medium underline">
           {c ? `Voltar para ${c.title}` : "Voltar para Formações"}
         </Link>
@@ -91,7 +91,7 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
 
             {/* A posição vem sob o título, curta: breadcrumb e lista ao lado já dizem formação e módulo. */}
             <header className="flex flex-col gap-1">
-              <h1 className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">{x.title}</h1>
+              <h1 className="font-display text-2xl font-semibold">{x.title}</h1>
               <p className="text-sm text-muted-foreground">
                 Aula {pos.number} de {pos.total} · {fmtClock(x.seconds)}
               </p>
@@ -148,7 +148,6 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
                       <span className="text-xs text-muted-foreground">Texto · aula {pos.number}</span>
                     </span>
                     <Button variant="outline" size="xs" onClick={slides} aria-label={`Baixar slides de ${x.title}`}>
-                      <Download data-icon="inline-start" />
                       Baixar
                     </Button>
                   </li>
@@ -160,7 +159,6 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
                       </span>
                       <span className="flex items-center gap-1">
                         <Button variant="outline" size="xs" onClick={() => { downloadMaterial(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>
-                          <Download data-icon="inline-start" />
                           {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
                         </Button>
                         {a.agent && (

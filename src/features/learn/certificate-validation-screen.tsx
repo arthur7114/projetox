@@ -28,7 +28,7 @@ export function CertificateValidationScreen() {
             <div className="flex items-start gap-3">
               {valido ? <CircleCheck aria-hidden className="mt-1 size-6 shrink-0 text-emerald-700" /> : <CircleX aria-hidden className="mt-1 size-6 shrink-0 text-destructive" />}
               <div className="flex flex-col gap-1">
-                <h1 className="font-heading text-2xl font-semibold tracking-tight">{valido ? "Certificado válido" : "Certificado não encontrado"}</h1>
+                <h1 className="font-display text-2xl font-semibold">{valido ? "Certificado válido" : "Certificado não encontrado"}</h1>
                 <p className="text-sm text-muted-foreground">
                   {valido ? "Emitido por The Growth ao fim de uma formação concluída." : `Nenhum certificado emitido com o código ${codigo}. Confira o link com quem enviou.`}
                 </p>

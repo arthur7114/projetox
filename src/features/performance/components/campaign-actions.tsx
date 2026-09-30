@@ -1,4 +1,4 @@
-import { ChevronDown, FilePlus2, Sparkles, Waypoints } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import { useNavigate } from "react-router"
 
 import { useAskContext } from "@/components/shell/ask-context"
@@ -22,12 +22,10 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
   return (
     <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Ações da campanha">
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <Sparkles data-icon="inline-start" />
         Perguntar à IA sobre esta campanha
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-          <Waypoints data-icon="inline-start" />
           Agente
           <ChevronDown data-icon="inline-end" />
         </DropdownMenuTrigger>
@@ -44,7 +42,6 @@ export function CampaignActions({ campaign }: { campaign: Campaign }) {
         </DropdownMenuContent>
       </DropdownMenu>
       <Button variant="ghost" size="sm" onClick={() => navigate(reportLink({ name: `${campaign.name} · ${period.label}`, scope: "Mídia · mensal", sections: ["Resumo executivo", "Indicadores vs meta", "Campanhas", "Precisa de ação", "Próximas ações"], entity: { kind: "campaign", id: campaign.id } }))}>
-        <FilePlus2 data-icon="inline-start" />
         Relatório
       </Button>
       {/* Ajustar orçamento e pausar partem do achado, com prévia (PD-034): aqui não há menu morto nem

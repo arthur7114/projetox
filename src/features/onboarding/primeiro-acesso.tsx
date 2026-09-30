@@ -52,7 +52,7 @@ export function PrimeiroAcesso() {
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
       <header className="flex flex-col gap-2">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">Configuração inicial</h1>
+        <h1 className="font-display text-2xl font-semibold">Configuração inicial</h1>
         <p className="text-sm text-muted-foreground">Comece pela empresa. As fontes vêm depois, em Integrações.</p>
       </header>
       <Card className="[--card-spacing:--spacing(6)]">

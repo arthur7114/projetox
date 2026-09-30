@@ -40,7 +40,7 @@ export function PlanSection({ team, avisar }: { team: TeamState; avisar: (texto:
                 </li>
                 <li>
                   Créditos de IA: {PLANO.creditosIA} por mês,{" "}
-                  <Link to="/settings?secao=creditos" className="rounded-sm font-medium text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                  <Link to="/settings?secao=creditos" className="rounded-sm font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
                     saldo {saldo.total}
                   </Link>
                 </li>

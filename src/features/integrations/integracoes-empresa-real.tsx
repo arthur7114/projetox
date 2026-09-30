@@ -99,7 +99,7 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="relative flex flex-col gap-1">
-        <h1 className="font-heading text-3xl font-semibold tracking-tight">Integrações</h1>
+        <h1 className="font-display text-2xl font-semibold">Integrações</h1>
         <p className="text-sm text-muted-foreground">{resumo}</p>
         <StatusNote message={nota} />
       </header>

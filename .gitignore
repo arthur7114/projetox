@@ -30,3 +30,6 @@ __pycache__/
 
 # Variáveis locais da API (ver .env.example)
 .env
+
+# Impeccable: capturas da revisão final (efêmeras)
+.impeccable/review/

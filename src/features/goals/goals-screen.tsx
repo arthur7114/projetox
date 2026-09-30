@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
@@ -303,13 +302,12 @@ export function GoalsScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">Metas</h1>
+          <h1 className="font-display text-2xl font-semibold">Metas</h1>
           <p className="text-sm text-muted-foreground tabular-nums">
             {resumo} · dados até {period.dataUntil}
           </p>
         </div>
         <Button ref={novaRef} size="sm" onClick={openCreate}>
-          <Plus data-icon="inline-start" />
           Nova meta
         </Button>
         {/* Criar, editar, excluir e ligar/desligar regra mudam a tela sem mexer no foco: o aviso é visível e falado. */}
@@ -567,7 +565,7 @@ export function GoalsScreen() {
                   <span>
                     Sugestão <span className="font-medium tabular-nums">{fmt(sugestaoDoDraft.valor, metricOf(draft.metric).unit)}</span>, {sugestaoDoDraft.nota}.
                   </span>
-                  <button type="button" className="font-medium text-primary underline-offset-4 hover:underline" onClick={() => setDraft({ ...draft, target: String(sugestaoDoDraft.valor).replace(".", ","), scope: draft.scope || "Empresa" })}>
+                  <button type="button" className="font-medium text-link underline-offset-4 hover:underline" onClick={() => setDraft({ ...draft, target: String(sugestaoDoDraft.valor).replace(".", ","), scope: draft.scope || "Empresa" })}>
                     Usar
                   </button>
                 </span>

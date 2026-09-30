@@ -20,7 +20,7 @@ export function CampaignHeader({ campaign }: { campaign: Campaign }) {
       </nav>
       <div className="flex flex-col gap-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">{campaign.name}</h1>
+          <h1 className="font-display text-2xl font-semibold">{campaign.name}</h1>
           {excecao && (
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <StatusBadge status={campaign.status} />

@@ -1,4 +1,3 @@
-import { Send } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 
@@ -69,7 +68,7 @@ export function ServicesScreen() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">Serviços</h1>
+          <h1 className="font-display text-2xl font-semibold">Serviços</h1>
           <p className="text-sm text-muted-foreground">Agência e consultoria do grupo The Growth</p>
         </div>
         <ExplorerSubNav label="Tipo de serviço">
@@ -166,7 +165,6 @@ export function ServicesScreen() {
               Cancelar
             </Button>
             <Button type="submit" form="form-servico">
-              <Send data-icon="inline-start" />
               Enviar pedido
             </Button>
           </DialogFooter>

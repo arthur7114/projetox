@@ -1,4 +1,4 @@
-import { BarChart3, CalendarClock, FilePlus2, LayoutDashboard, Plus, Radar, ShoppingBag, Sparkles } from "lucide-react"
+import { BarChart3, CalendarClock, FilePlus2, LayoutDashboard, MessageSquare, Plus, Radar, ShoppingBag } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
 
@@ -84,7 +84,7 @@ export function CommandMenu() {
           <CommandEmpty>Nada com esse nome.</CommandEmpty>
           <CommandGroup heading="Ações">
             <CommandItem onSelect={go(() => focusAsk(setAsk))}>
-              <Sparkles className="text-brand-cobalt" />
+              <MessageSquare />
               Perguntar à IA
               <CommandShortcut>/</CommandShortcut>
             </CommandItem>

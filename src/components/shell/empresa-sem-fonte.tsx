@@ -45,7 +45,7 @@ export function EmpresaSemFonte({ empresa }: { empresa: EmpresaReal }) {
   const f = frase(empresa, meta)
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-heading text-3xl font-semibold tracking-tight">{titulo}</h1>
+      <h1 className="font-display text-2xl font-semibold">{titulo}</h1>
       <div role="status" className="flex min-h-12 flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-3 text-sm">
         {dados && (
           <>

@@ -1,4 +1,4 @@
-import { ChevronDown, Sparkles } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 
 import { useAskContext } from "@/components/shell/ask-context"
 import { CompanyMenu } from "@/components/shell/company-menu"
@@ -72,10 +72,12 @@ export function AppHeader() {
         {/* Notificações no aplicativo (PD-037): o sino fica ao lado do Perguntar à IA e, como ele, nunca sai. */}
         <NotificationsMenu />
         <Button variant={open ? "secondary" : "outline"} size="sm" onClick={() => setOpen(!open)} aria-pressed={open} aria-label="Perguntar à IA" aria-keyshortcuts="/" title="Atalho: /">
-          <Sparkles data-icon="inline-start" className="text-brand-cobalt" />
-          {/* Em container estreito fica só o ícone: o rótulo em pt-BR é largo e empurrava a
-              página para 427px num viewport de 390. O nome acessível segue no aria-label. */}
-          <span className="@max-md:sr-only">Perguntar à IA</span>
+          {/* Sem ícone de brilho (PD-076): o rótulo diz o que é. Em container estreito fica "IA", porque o
+              rótulo inteiro empurrava a página para 427px num viewport de 390; o nome acessível segue no aria-label. */}
+          <span>
+            <span className="@max-md:hidden">Perguntar à </span>IA
+          </span>
+          <kbd aria-hidden className="ml-1 hidden rounded border bg-muted px-1 font-sans text-[11px] leading-4 text-muted-foreground @xl:inline">/</kbd>
         </Button>
       </div>
     </header>

@@ -29,20 +29,20 @@ símbolo no navy    quadrado branco a 10% · barras brancas      rail de ícones
 
 | Token             | Hex       | Origem            | Uso na plataforma                                           |
 |-------------------|-----------|-------------------|-------------------------------------------------------------|
-| The Growth Navy   | `#023759` | símbolo entregue  | sidebar · texto (`--foreground`) · cartões navy · meta/ênfase |
+| The Growth Navy   | `#023759` | símbolo entregue  | botão primário (`--primary`) · sidebar · cartões navy · meta/ênfase |
 | Preto do logotipo | `#000000` | logotipo entregue | só nas letras do logotipo (`--brand-black`)                 |
-| Cobalt Blue       | `#2563EB` | herdado (PD-022)  | `--primary` · foco sobre papel · série atual · ícone IA     |
+| Cobalt Blue       | `#2563EB` | herdado (PD-022)  | sinal: foco sobre papel · série atual · link (`--link` #1D4ED8) |
 | Aqua Teal         | `#06B6D4` | herdado           | série extra (`--chart-3`) · destaque pontual                |
 | Cloud             | `#F1F5F9` | herdado           | `--muted` / `--secondary` · superfícies de apoio            |
 | Slate Gray        | `#94A3B8` | herdado           | scrollbar · marcas terciárias (não texto)                   |
 
-Derivados (não são cores de marca, servem contraste): `--muted-foreground #5B6B85` · `--border #E2E8F0` · `--accent #EAF1FB`.
+Derivados (não são cores de marca, servem contraste · neutros do Geist, PD-076): tinta `--foreground #0F1B2D` · `--muted-foreground #5B6472` · `--canvas #F7F8FA` · `--muted #F1F3F5` · `--border #E5E8EC` · limite de campo `--input #8A94A3`.
 Semântica de dado fora da paleta: positivo `emerald` · risco `amber` · negativo `--destructive #DC2626`.
 Contraste do navy novo: 12,4:1 com branco. Foco: cobalto sobre papel; **branco sobre navy** (`--sidebar-ring`) — o cobalto dá 2,4:1 contra `#023759`.
 
 ## Tipografia
 
-- Interface (herdado): **Sora** — títulos (h1–h3) e valores de KPI (`font-heading`) · **Inter** — interface e textos (`font-sans`). Ambas via `@fontsource-variable/*`, sem CDN.
+- Interface (herdado, uso revisto na PD-076): **Sora** só no h1 da tela e nos valores de KPI (`font-display`) · **Inter** em todo o resto, títulos de seção inclusive (`font-sans` · `font-heading`). Ambas via `@fontsource-variable/*`, sem CDN.
 - O logotipo **não** é escrito com elas: é o vetor traçado do arquivo entregue.
 
 ## Sistema visual (herdado)

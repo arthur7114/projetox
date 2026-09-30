@@ -115,10 +115,10 @@ function ConfiguracoesDeExemplo() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
-          <h1 className="font-heading text-3xl font-semibold tracking-tight">Configurações</h1>
+          <h1 className="font-display text-2xl font-semibold">Configurações</h1>
           {/* Um fato só no subtítulo (PD-024): empresas, usuários e plano estão nas próprias abas. */}
           <p className="text-sm text-muted-foreground">
-            <Link to="/integrations" className="font-medium text-primary underline-offset-4 hover:underline">
+            <Link to="/integrations" className="font-medium text-link underline-offset-4 hover:underline">
               {conectadas} de {fontes.length} fontes conectadas
             </Link>
           </p>

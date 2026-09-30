@@ -55,7 +55,7 @@ function Frame() {
       <div className={cn("flex min-h-svh min-w-0 flex-1 flex-col transition-[padding] duration-200", open && !expanded && "lg:pr-[360px]")}>
         {/* O header fica fora do <main> para ser o landmark banner; SidebarInset é o único <main>. */}
         <AppHeader />
-        <SidebarInset id="conteudo" tabIndex={-1} className="min-w-0 bg-muted/70 p-6 pb-8 outline-none">
+        <SidebarInset id="conteudo" tabIndex={-1} className="min-w-0 bg-canvas p-6 pb-8 outline-none">
           <AvisoDaConta />
           {empresaReal && !abreSemFonte(pathname) ? <EmpresaSemFonte empresa={empresaReal} /> : <Outlet />}
         </SidebarInset>
