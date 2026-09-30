@@ -207,7 +207,7 @@
 }
 
 /* Limite de componente perceptível (WCAG 2.2 AA · 1.4.11: 3:1). O Vega desenha campo e switch desligado
-   com `--input`, que aqui já é o cinza de 3,07:1 contra o papel. */
+   com `--input`, que aqui é o cinza névoa de 3,28:1 contra o papel. */
 
 /* Aba não selecionada é navegação primária e precisa de 4,5:1. */
 [data-slot="tabs-trigger"][aria-selected="false"] {
