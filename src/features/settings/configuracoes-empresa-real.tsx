@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useConexoes } from "@/features/integrations/conexoes-dados"
+import { CreditosDaEmpresaReal } from "@/features/settings/creditos-empresa-real"
 import { EquipeReal } from "@/features/settings/equipe-real"
 import { useEquipeReal } from "@/features/settings/equipe-real-dados"
 import { DL } from "@/features/settings/layout"
@@ -22,14 +23,15 @@ import { chamarApi } from "@/lib/conta/api"
 import { PERFIL_LABEL, VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
 import { switchCompany, type EmpresaReal } from "@/mocks/companies"
 
-// 12 Configurações numa empresa real (PD-080): Espaço de trabalho, Usuários e perfis, Notificações e Plano, do banco.
-// Contexto, IA externa, Créditos de IA e Dados de exemplo ficam nos exemplos até terem dado de verdade.
+// 12 Configurações numa empresa real (PD-080): Espaço de trabalho, Usuários e perfis, Notificações, Plano e Créditos de IA
+// (fase 4 · PD-084), do banco. Contexto, IA externa e Dados de exemplo ficam nos exemplos até terem dado de verdade.
 
 const TABS = [
   ["workspace", "Espaço de trabalho"],
   ["users", "Usuários e perfis"],
   ["notifications", "Notificações"],
   ["billing", "Plano"],
+  ["creditos", "Créditos de IA"],
 ] as const
 
 export function ConfiguracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
@@ -165,6 +167,10 @@ export function ConfiguracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }
               </dl>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="creditos" className="pt-4">
+          <CreditosDaEmpresaReal empresa={empresa} avisar={avisar} />
         </TabsContent>
       </Tabs>
 

@@ -7,7 +7,7 @@ import { AppHeader } from "@/components/shell/app-header"
 import { AppSidebar } from "@/components/shell/app-sidebar"
 import { AskContextProvider, useAskContext } from "@/components/shell/ask-context"
 import { AskPanel } from "@/components/shell/ask-panel"
-import { AskPanelSemDado } from "@/components/shell/ask-panel-sem-dado"
+import { AskPanelDaEmpresaReal } from "@/components/shell/ask-panel-empresa-real"
 import { CommandMenu } from "@/components/shell/command-menu"
 import { EmpresaSemFonte } from "@/components/shell/empresa-sem-fonte"
 import { abreSemFonte } from "@/lib/conta/rotas"
@@ -60,7 +60,7 @@ function Frame() {
           {empresaReal && !abreSemFonte(pathname) ? <EmpresaSemFonte empresa={empresaReal} /> : <Outlet />}
         </SidebarInset>
       </div>
-      {empresaReal ? <AskPanelSemDado empresa={empresaReal} /> : <AskPanel company={header.company} period={header.period} />}
+      {empresaReal ? <AskPanelDaEmpresaReal empresa={empresaReal} /> : <AskPanel company={header.company} period={header.period} />}
       <CommandMenu />
     </SidebarProvider>
   )

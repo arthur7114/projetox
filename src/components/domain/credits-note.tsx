@@ -20,8 +20,11 @@ const comprarDaqui = () => {
  * (`falta`, o custo dela) ou baixo (até 60). Com saldo folgado não renderiza. Faixa sólida, como as notas da
  * plataforma: tracejado é só lacuna de dado (PD-046).
  */
-export function CreditsNote({ id, falta, compact = false, className }: { id?: string; falta?: { custo: number; oque: string } | null; compact?: boolean; className?: string }) {
-  const { saldo } = useCredits()
+export function CreditsNote({ id, falta, compact = false, className, real }: { id?: string; falta?: { custo: number; oque: string } | null; compact?: boolean; className?: string; real?: { saldo: number; renova: string } }) {
+  const doExemplo = useCredits().saldo
+  // Empresa real (PD-084): o saldo do espaço vem da API e a renovação é o dia 1 do mês que vem.
+  const saldo = real ? { total: real.saldo } : doExemplo
+  const renova = real?.renova ?? RENOVA_EM
   const esgotado = saldo.total <= 0
   const insuficiente = !!falta && saldo.total < falta.custo
   if (!esgotado && !insuficiente && saldo.total > SALDO_BAIXO) return null
@@ -31,7 +34,7 @@ export function CreditsNote({ id, falta, compact = false, className }: { id?: st
         <Coins aria-hidden className={cn("shrink-0 text-muted-foreground", compact ? "mt-px size-3.5" : "mt-0.5 size-4")} />
         {esgotado ? (
           <span>
-            <span className="font-medium">Créditos de IA esgotados.</span> <span className="text-muted-foreground">A franquia renova em {RENOVA_EM}.</span>
+            <span className="font-medium">Créditos de IA esgotados.</span> <span className="text-muted-foreground">A franquia renova em {renova}.</span>
           </span>
         ) : insuficiente ? (
           <span>
@@ -42,7 +45,7 @@ export function CreditsNote({ id, falta, compact = false, className }: { id?: st
           </span>
         ) : (
           <span>
-            <span className="font-medium">Saldo baixo: {creditos(saldo.total)} de IA.</span> <span className="text-muted-foreground">A franquia renova em {RENOVA_EM}.</span>
+            <span className="font-medium">Saldo baixo: {creditos(saldo.total)} de IA.</span> <span className="text-muted-foreground">A franquia renova em {renova}.</span>
           </span>
         )}
       </span>

@@ -11,6 +11,7 @@ import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../ba
 import { criarCofre, criarEstado, lerEstado } from "../fontes/cofre.js"
 import { criarMeta, ErroDaFonte } from "../fontes/meta.js"
 import { inicioDoHistorico, sincronizarFila } from "../fontes/sincronizar.js"
+import { escreverComIA } from "../ia/leituras.js"
 import type { AppDaApi } from "../tipos.js"
 
 // Fontes de dado da empresa real (fase 2 do ADR-002 · PD-043 · PD-060): a Meta Ads conecta de verdade. Conectar,
@@ -24,7 +25,7 @@ import type { AppDaApi } from "../tipos.js"
 //   POST   /api/empresas/:id/fontes/meta_ads/conta      { id } escolhe a conta e começa a primeira sincronização
 //   POST   /api/empresas/:id/fontes/meta_ads/sincronizar  Tentar agora
 //   DELETE /api/empresas/:id/fontes/meta_ads            desconectar (os dados ficam)
-//   GET    /api/tarefas/sincronizar                     job de hora em hora (Supabase Cron, com o CRON_SECRET)
+//   GET    /api/tarefas/sincronizar                     job de hora em hora (Supabase Cron, com o CRON_SECRET): rodadas e IA
 
 const FONTE = "meta_ads"
 const Id = z.uuid()
@@ -244,7 +245,13 @@ export function rotasDasFontes(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
     const recebido = Buffer.from(tokenDaRequisicao(c.req.header("Authorization")) ?? "")
     const esperado = Buffer.from(segredo)
     if (recebido.length !== esperado.length || !timingSafeEqual(recebido, esperado)) return c.json({ erro: "sem_sessao" }, 401)
-    const rodada = () => sincronizarFila(ambiente, { limite: 25, orcamentoMs: 240_000 })
+    // Primeiro as rodadas da Meta Ads (até 200 s); no que sobra dos 300 s da função, a leitura dos achados que abriram e
+    // os Insights do dia (PD-084).
+    const rodada = async () => {
+      const inicio = Date.now()
+      const r = await sincronizarFila(ambiente, { limite: 25, orcamentoMs: 200_000 })
+      return ambiente.ia && job ? { ...r, ...(await escreverComIA(ambiente.ia, job, inicio + 290_000)) } : r
+    }
     if (c.req.query("esperar") === "1") return c.json(await rodada())
     waitUntil(rodada().catch((e) => console.error("job:", e)))
     return c.json({ iniciado: true }, 202)

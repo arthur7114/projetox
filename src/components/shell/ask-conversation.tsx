@@ -1,6 +1,6 @@
 import { useChat, type Chat } from "@ai-sdk/react"
 import { ArrowUp, Copy } from "lucide-react"
-import { useEffect } from "react"
+import { useEffect, type ReactNode } from "react"
 import { useNavigate } from "react-router"
 
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
@@ -56,12 +56,14 @@ export type AskConversationProps = {
   onNavigate?: () => void
   wide?: boolean
   autoFocus?: boolean
+  /** Empresa real (fase 4 · PD-084): o saldo, a nota de créditos, as sugestões e o status vêm da API, não do seed. */
+  real?: { semSaldo: boolean; nota: ReactNode; sugestoes: string[]; passos: string[] }
 }
 
 // 05 Perguntar à IA sobre AI Elements (screen-contracts.md › 05 · PD-012 · ADR-001). O contrato segue igual:
 // contexto fixado na abertura, [Atualizar contexto] deixa rastro, status operacional (as consultas) em vez
 // de raciocínio, resposta no padrão de evidência com "Para aprofundar" e avaliação (PD-056), "não sei" honesto.
-export function AskConversation({ chat, company, period, onSend, onPersist, onNewConversation, onNavigate, wide = false, autoFocus = false }: AskConversationProps) {
+export function AskConversation({ chat, company, period, onSend, onPersist, onNewConversation, onNavigate, wide = false, autoFocus = false, real }: AskConversationProps) {
   const { messages, status, stop, setMessages } = useChat<CopilotUIMessage>({ chat })
   const { screen, pinned, repin } = useAskContext()
   const navigate = useNavigate()
@@ -70,7 +72,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
   const busy = status === "submitted" || status === "streaming"
   // A resposta com dado gasta um crédito (PD-057 · PD-064); sem saldo a pergunta não sai e a nota acima do campo leva à compra.
   const { podeGastar } = useCredits()
-  const semSaldo = !podeGastar(CUSTO_RESPOSTA)
+  const semSaldo = real ? real.semSaldo : !podeGastar(CUSTO_RESPOSTA)
 
   // Abrir o painel leva o foco ao campo (PD-025); ele volta ao campo quando a resposta chega, senão quem
   // clicou numa sugestão fica no body (a sugestão some).
@@ -97,7 +99,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
 
   const tail = messages[messages.length - 1]
   const streamingAnswer = busy && tail?.role === "assistant" ? tail : undefined
-  const steps = statusStepsFor(ctx)
+  const steps = real?.passos ?? statusStepsFor(ctx)
   const consultasFeitas = streamingAnswer ? streamingAnswer.parts.filter((p) => isTool(p) && p.state === "output-available").length : 0
   const statusLabel = busy && !streamingAnswer?.parts.some((p) => p.type === "data-answer") ? steps[Math.min(consultasFeitas, steps.length - 1)] : null
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant")
@@ -144,7 +146,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
                 Sugestões
               </span>
               <div className="-mx-2 flex flex-col">
-                {suggestionsFor(ctx).map((s) => (
+                {(real?.sugestoes ?? suggestionsFor(ctx)).map((s) => (
                   <Suggestion key={s} suggestion={s} onClick={onSend} disabled={semSaldo} variant="ghost" className="h-auto min-h-9 w-full justify-start rounded-md px-2 py-1.5 text-left font-normal whitespace-normal">
                     {inicial(s)}
                   </Suggestion>
@@ -250,7 +252,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
           </Suggestions>
         )}
         {/* Saldo baixo ou esgotado (PD-057): uma nota só, acima do campo, em vez de uma a cada resposta. */}
-        <CreditsNote compact />
+        {real ? real.nota : <CreditsNote compact />}
         <PromptInput onSubmit={({ text }) => onSend(text)} className="rounded-xl bg-background shadow-xs">
           <PromptInputBody>
             <PromptInputTextarea id="ask-composer" aria-label="Pergunte sobre os dados desta tela" placeholder={`Pergunte sobre ${assunto(ctx)}…`} className="min-h-10 text-sm" />

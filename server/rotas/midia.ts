@@ -25,10 +25,10 @@ const Periodo = z.object({
 })
 const Entidades = Periodo.extend({ nivel: z.enum(["campanha", "conjunto", "anuncio"]), pai: z.string().max(40).optional(), id: z.string().max(40).optional() })
 
-type LinhaDoBanco = { investimento: string | number; impressoes: string | number; cliques: string | number; cliques_no_link: string | number; resultado: string | number; valor: string | number }
+export type LinhaDoBanco = { investimento: string | number; impressoes: string | number; cliques: string | number; cliques_no_link: string | number; resultado: string | number; valor: string | number }
 export type Somas = { investimento: number; impressoes: number; cliques: number; cliquesNoLink: number; resultado: number; valor: number }
 
-const somas = (l: LinhaDoBanco): Somas => ({
+export const somas = (l: LinhaDoBanco): Somas => ({
   investimento: Number(l.investimento),
   impressoes: Number(l.impressoes),
   cliques: Number(l.cliques),
@@ -38,7 +38,7 @@ const somas = (l: LinhaDoBanco): Somas => ({
 })
 
 /** Dias entre duas datas, contando as duas. */
-const diasEntre = (de: string, ate: string) => Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000) + 1
+export const diasEntre = (de: string, ate: string) => Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 86_400_000) + 1
 
 /** Período de comparação (PD-033): o anterior do mesmo tamanho, ou as mesmas datas um ano antes. */
 export function periodoDeComparacao(de: string, ate: string, comparar: "anterior" | "ano" | "nenhum"): { de: string; ate: string } | null {

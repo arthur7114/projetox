@@ -32,6 +32,7 @@ Q47 A  login                  Supabase Auth; workspaces, convites e papéis (PD-
 Q48 A  primeira fonte real    Meta Ads; Google Ads + GA4 em seguida (a decisão de produto é a PD-060)
 Q49 A  modelo e custo         modelo padrão Claude Opus 5 (claude-opus-5); custos em créditos (PD-057) e
                               preço (PD-059) ficam como estão até medir com a API no ar; revisão antes do lançamento
+                              (2026-10-01, PD-084: Claude Opus 5.5 no lugar do Opus 5, mesma regra de medir antes)
 ```
 
 Implementação só quando o usuário pedir, na ordem de Consequências › Ordem de trabalho.
@@ -321,6 +322,40 @@ telas    Início · Desempenho · detalhe da campanha · Metas · Achados · det
 Para usar de verdade (além do das fases 1 e 2): `npx supabase db push` leva as migrations de metas e achados. Nada novo na Vercel.
 
 A próxima é a fase 4: a IA de verdade (Mastra, ADR-001) na interpretação dos achados, no "O que mudou" do Início e no Perguntar à IA da empresa real, só quando o usuário pedir.
+
+### 2026-10-01 · Fase 4: a IA de verdade na empresa real (PD-084)
+
+Pedido do usuário ("pode seguir para a fase 4"); Q84 a Q88 respondidas com "A em todas".
+
+```
+Perguntar à IA ── POST /api/empresas/:id/perguntar ── Copiloto (Mastra · Claude Opus 5.5)
+                     │ sessão da pessoa: contexto_da_pergunta (saldo) · ferramentas leem midia_* · metas · achados
+                     │ resposta com dado → cobrar_resposta (1 crédito do espaço) · gravar_conversa (de quem pergunta)
+                     └ chave secreta → ia_registrar_uso (interno.uso_da_ia)
+job de hora em hora ── rodadas da Meta Ads (até 200 s) ── escreverComIA (no que sobra dos 300 s)
+                     ├ ia_achados_para_ler → ia_contexto_do_achado → leitura (1 chamada) → ia_gravar_leitura
+                     └ ia_empresas_para_insights (depois da revisão) → ia_contexto_da_empresa → ia_gravar_insights
+Créditos ──────────── creditos_do_espaco · pedir_creditos → e-mail ao time → interno.lancar_recarga (SQL Editor)
+```
+
+- `supabase/migrations/*_ia.sql`: créditos (saldo calculado: franquia do mês, que não passa, mais recargas e ajustes, menos o que cada mês gastou além da franquia; um gasto por vez em cada espaço), pedidos de créditos (um pendente por espaço), conversas, leitura do achado, Insights e `interno.uso_da_ia` com a vista `interno.custo_da_ia` (o resumo da Q49 por mês, funcionalidade e modelo). As tabelas novas só se leem pelas funções; as `ia_*` são só da chave secreta, como as `fonte_*`.
+- Custo do modelo (US$ por milhão de tokens, Claude Opus 5.5): entrada 4, saída 20, leitura de cache 0,20, escrita de cache 5. A medição grava o uso de cada chamada (entrada sem cache, cache lido, cache escrito, saída) e o custo; nada muda em créditos antes de ler `interno.custo_da_ia` com uso real.
+- O job ganha a IA depois das rodadas: até 8 leituras e 5 Insights por chamada, sem começar uma chamada a menos de 60 s do fim dos 300 s da função.
+- Teste de banco: `fundacao_6_ia.test.sql`. Teste de ponta a ponta com uma Anthropic de mentira (`scripts/e2e/anthropic-falsa.mjs`): leitura e Insights pelo job, Perguntar à IA com o CPA lido da Meta Ads e a resposta sem dado, débito de 1 crédito só na com dado, medição, conversa retomada depois de recarregar, Créditos de IA e o pedido com e-mail ao time. Passou inteiro em 2026-10-01.
+
+Para usar de verdade (além do das fases 1 a 3):
+
+```
+Anthropic  conta no Claude Console com faturamento; uma chave de API
+Vercel     ANTHROPIC_API_KEY (a chave) · EMAIL_DOS_PEDIDOS (quem do time recebe o pedido de créditos)
+Supabase   `npx supabase db push` (a migration da IA)
+           lançar uma recarga paga, no SQL Editor: select interno.lancar_recarga('<id do pedido>');
+           medir o custo: select * from interno.custo_da_ia order by mes desc;
+```
+
+LGPD: o modelo roda fora do Brasil (transferência internacional, nota de Região acima): a política de privacidade precisa dizer isso antes do primeiro cliente.
+
+A seguir, só quando o usuário pedir: fase 4b (agentes do Marketing OS com dado real) ou fase 5 (Google Ads e GA4 · PD-060).
 
 ## Fontes consultadas em 2026-09-24
 

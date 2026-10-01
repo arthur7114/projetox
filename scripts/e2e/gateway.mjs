@@ -5,6 +5,7 @@
 //   /resend/emails    → imita a API do Resend e grava o e-mail
 //   /meta/dialog/*    → login da Meta de mentira (Permitir ou Cancelar)
 //   /meta/graph/*     → Graph API da Meta de mentira: token, contas, campanhas, conjuntos, anúncios e métricas
+//   /anthropic/v1/*   → Messages API de mentira (fase 4): Copiloto, leitura do achado e Insights
 //   /teste/*          → controle do roteiro: falhas da Meta, fila vencida, contagens do banco
 //   SMTP :2525        → recebe os e-mails do gotrue e grava
 // Todos os e-mails vão para correio.jsonl ({ para, assunto, html, texto }).
@@ -15,6 +16,7 @@ import { simpleParser } from "mailparser"
 import pg from "pg"
 import { SMTPServer } from "smtp-server"
 
+import { anthropic } from "./anthropic-falsa.mjs"
 import { meta } from "./meta-falsa.mjs"
 
 const { JWT_SECRET, PGHOST, PGPORT, GOTRUE, TEMPLATES, CORREIO } = process.env
@@ -133,6 +135,7 @@ createServer(async (req, res) => {
       return res.end(readFileSync(`${TEMPLATES}/${t[1]}`))
     }
     if (url.pathname.startsWith("/meta/")) return meta(req, res, url, await corpo(req))
+    if (url.pathname.startsWith("/anthropic/")) return anthropic(req, res, url, await corpo(req))
     if (url.pathname === "/teste/vencer" && req.method === "POST") {
       const corpoDoTeste = await corpo(req)
       // Fila vencida: o job da próxima chamada pega a conexão (no lugar de esperar o dia seguinte). Antes, espera a
@@ -160,6 +163,13 @@ createServer(async (req, res) => {
         (select count(*) from interno.tokens_das_fontes where cifrado like 'v1.%' and cifrado not like '%token-%')::int as tokens_cifrados`)
       res.writeHead(200, { "content-type": "application/json" })
       return res.end(JSON.stringify(r.rows[0]))
+    }
+    // Medição da IA (PD-084): execuções e créditos por funcionalidade.
+    if (url.pathname === "/teste/uso") {
+      const r = await pool.query(`select coalesce(jsonb_object_agg(funcionalidade, jsonb_build_object('n', n, 'creditos', c, 'custo', custo)), '{}') as uso
+        from (select funcionalidade, count(*)::int n, sum(creditos)::int c, sum(custo_usd)::float custo from interno.uso_da_ia group by 1) x`)
+      res.writeHead(200, { "content-type": "application/json" })
+      return res.end(JSON.stringify(r.rows[0].uso))
     }
     if (url.pathname === "/resend/emails" && req.method === "POST") {
       if (req.headers.authorization !== "Bearer resend-de-teste") {

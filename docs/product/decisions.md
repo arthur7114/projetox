@@ -1621,6 +1621,9 @@ PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · scree
 
 
 > 2026-09-26 — PD-070: criar dashboard por prompt custa 5 créditos por dashboard gerado; refazer gasta de novo. PD-066: o resumo da IA (antiga rotina) gasta como a rotina gastava.
+
+> 2026-10-01 — PD-084: na empresa real o saldo, a franquia e o histórico ficam no banco, do espaço de trabalho; o débito acontece no servidor; Comprar créditos vira pedido ao time da The Growth. A leitura do achado e os Insights rodam sozinhos e não gastam (como achado e relatório).
+
 ---
 
 ## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente e ação só com confirmação
@@ -1856,6 +1859,8 @@ Call de 24/09 (item 3): "é uma coisa só: insights, pontos de melhoria, onde vo
 
 Impacts:
 PD-051 · PD-047 (notas) · screen-contracts.md (01) · DESIGN.md · `home-dashboard.tsx` · `mocks/seed.ts` (`changes` com tom e achado correspondente)
+
+> 2026-10-01 — PD-084: na empresa real, Pode melhorar e Indo bem vêm da IA, uma vez por dia, com o dado da Meta Ads; Precisa de ação segue sendo os achados abertos.
 
 ---
 
@@ -2123,6 +2128,8 @@ Resposta do usuário (2026-09-26, "A") à pergunta que a PD-063 deixou: o Pergun
 Impacts:
 PD-057 (nota) · PD-063 (linha do Perguntar à IA Superseded) · screen-contracts.md (05 · 12) · PRODUCT.md · CLAUDE.md · `components/shell/ask-panel.tsx` (cobrança no fim da resposta) · `components/shell/ask-conversation.tsx` · `features/settings/credits-section.tsx`
 
+> 2026-10-01 — PD-084: na empresa real a cobrança é do servidor, quando a resposta com dado chega; a resposta interrompida antes dela não gasta.
+
 ---
 
 ## PD-075 — E-commerce ganha Produtos, Clientes e Auditoria
@@ -2380,6 +2387,40 @@ Q79 A · Q80 A · Q81 A · Q82 A · Q83 A, decididas por Claude a pedido do usu�
 
 Impacts:
 open-questions.md (Q79 a Q83 fechadas) · screen-contracts.md (01 · 02 · 02.3 · 04 · 04.1 · 07, Decision log) · information-architecture.md · detection-rules.md (implementação) · ADR-002 (Notas · fase 3) · CLAUDE.md · PRODUCT.md · `supabase/migrations/*_leitura.sql` · `supabase/migrations/*_metas_e_achados.sql` · `server/rotas/midia.ts` · `server/rotas/metas.ts` · `lib/conta/*` · `*-empresa-real.tsx` · `lib/conta/rotas.ts` · `scripts/e2e`
+
+---
+
+## PD-084 — Fase 4: a IA de verdade na empresa real (Perguntar à IA, leitura do achado, Insights e créditos)
+
+Status: Accepted
+Date: 2026-10-01
+Completa PD-083 (o que ficou para a fase 4), PD-057 e PD-064 (créditos), PD-068 (Insights) e ADR-001 (agentes no Mastra). Substitui, na Q49 do ADR-002, o Claude Opus 5 pelo Claude Opus 5.5.
+
+Decision:
+```
+escopo        Perguntar à IA com o dado da Meta Ads · leitura da IA no achado · Insights do Início · créditos no
+              servidor · medição do custo; os agentes do Marketing OS com dado real ficam para a fase 4b (pedem
+              entregável e aprovação, e vários leem GA4 e loja, que ainda não existem)
+modelo        Claude Opus 5.5 (`claude-opus-5-5`) em tudo; o custo em créditos só muda depois da medição (Q49 A)
+perguntar     agente copiloto-growth no Mastra, com ferramentas que leem o banco com a sessão da pessoa (mídia por
+              dia, campanhas, conjuntos e anúncios, metas, achados); a resposta no padrão de evidência que a tela
+              já desenha; 1 crédito por resposta com dado, cobrado no servidor quando ela chega (PD-064)
+sozinha       a IA que roda sem a pessoa pedir não gasta crédito da conta (como achado e relatório, PD-057):
+              uma leitura por achado de Precisa de ação quando ele abre, e os Insights uma vez por dia; o custo é
+              da The Growth e entra na medição
+créditos      saldo do espaço de trabalho no banco: franquia do plano (300 por mês, renova no dia 1, gasta
+              primeiro, não passa para o mês seguinte), recarga que passa, as regras da PD-057 (custo antes, sem
+              saldo não roda); Comprar créditos vira um pedido ao time da The Growth, que lança a recarga
+conversas     no banco, de quem perguntou, por empresa: só a pessoa vê e retoma, em qualquer aparelho
+medição       cada chamada ao modelo grava funcionalidade, modelo, tokens (entrada, cache, saída) e o custo em US$,
+              visível só para o time
+```
+
+Why:
+Q84 A · Q85 A · Q86 A · Q87 A · Q88 A (2026-10-01, "A em todas"). O Perguntar à IA, a leitura do achado e os Insights leem só a Meta Ads, que já tem dado; os agentes do Marketing OS precisam de entregável, aprovação e fontes que ainda não existem. O Opus 5.5 é a mesma linha do Opus 5, 20% mais barato. A IA que roda sozinha seguiria a regra de produto de não cobrar o que a pessoa não pediu. O pedido de créditos ao time evita escolher meio de pagamento antes do piloto. A conversa no banco acompanha a pessoa em qualquer aparelho, e de quem perguntou porque pode ter dúvida que a pessoa não quer mostrar à equipe.
+
+Impacts:
+open-questions.md (Q84 a Q88 fechadas) · ADR-001 (nota) · ADR-002 (Q49 · Notas · fase 4) · PD-057 · PD-064 · PD-068 (notas) · screen-contracts.md (01 · 04.1 · 05 · 12, Decision log) · information-architecture.md · CLAUDE.md · PRODUCT.md · `.env.example` · `supabase/migrations/*_ia.sql` · `server/ia/*` · `server/rotas/ia.ts` · `server/rotas/fontes.ts` (job) · `components/shell/ask-panel-empresa-real.tsx` · `features/intelligence/achado-empresa-real.tsx` · `features/home/inicio-empresa-real.tsx` · `features/settings/creditos-empresa-real.tsx` · `scripts/e2e`
 
 ---
 

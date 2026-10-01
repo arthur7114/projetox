@@ -2,9 +2,10 @@ import { ChevronLeft } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Link, useParams } from "react-router"
 
+import { EvidenceLine } from "@/components/domain/evidence-line"
 import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
 import { StatusNote } from "@/components/domain/status-note"
-import { useAskScreenContext } from "@/components/shell/ask-context"
+import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { EmpresaSemFonte } from "@/components/shell/empresa-sem-fonte"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -21,9 +22,9 @@ import { diaCurto, faixa } from "@/lib/conta/periodo"
 import { cn } from "@/lib/utils"
 import type { EmpresaReal } from "@/mocks/companies"
 
-// 04.1 Detalhe do achado na empresa real (fase 3 · Q80 A · PD-083): cabeçalho, DETECÇÃO (regra · valor vs referência
-// e limite · série dos 14 dias · conta · período), o dado e as ações (Investigar · Registrar decisão · Adiar 7 dias ·
-// Resolver), com o histórico. Interpretação, hipótese e recomendação chegam com a IA (fase 4).
+// 04.1 Detalhe do achado na empresa real (fase 3 · PD-083 · fase 4 · PD-084): cabeçalho, DETECÇÃO (regra · valor vs
+// referência e limite · série dos 14 dias · conta · período), o dado, a LEITURA DA IA (interpretação · hipótese ·
+// recomendação, escrita pelo job quando o achado de Precisa de ação abre · Q86 A) e as ações, com o histórico.
 
 const ESTADO: Record<Achado["estado"], string> = { aberto: "Aberto", visto: "Visto", adiado: "Adiado", decidido: "Em acompanhamento", resolvido: "Resolvido" }
 
@@ -44,7 +45,8 @@ function Detalhe({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
   const a = dados?.achados.find((x) => x.id === insightId)
   const moeda = conexao.moeda ?? "BRL"
 
-  useAskScreenContext("Achado", a ? [a.titulo, `dado: ${dadoDoAchado(a, empresa.vocabulario, moeda)}`] : [])
+  useAskScreenContext("Achado", a ? [a.titulo, `dado: ${dadoDoAchado(a, empresa.vocabulario, moeda)}`] : [], a ? { kind: "insight", id: a.id } : undefined)
+  const { setOpen } = useAskContext()
   useEffect(() => {
     if (!nota) return
     const t = window.setTimeout(() => setNota(null), 6000)
@@ -98,6 +100,25 @@ function Detalhe({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
       </header>
 
       <Deteccao a={a} empresa={empresa} moeda={moeda} />
+
+      {a.leitura && (
+        <Card role="region" aria-labelledby="leitura-da-ia">
+          <CardHeader>
+            <CardTitle id="leitura-da-ia">Leitura da IA</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <EvidenceLine layer="interpretacao">{a.leitura.interpretacao}</EvidenceLine>
+            <EvidenceLine layer="hipotese">{a.leitura.hipotese}</EvidenceLine>
+            <EvidenceLine layer="recomendacao">{a.leitura.recomendacao}</EvidenceLine>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+              {a.leituraEm && <span>Escrita em {diaCurto(a.leituraEm.slice(0, 10))}, com o dado da detecção.</span>}
+              <Button variant="ghost" size="xs" onClick={() => setOpen(true)}>
+                Perguntar sobre ele
+              </Button>
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {a.estado === "decidido" && a.decisao && (
         <Card>

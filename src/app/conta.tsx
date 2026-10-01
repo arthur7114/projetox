@@ -32,6 +32,8 @@ export function ContaProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const aplicar = useCallback((dados: Eu) => {
+    // Só uma conta lida por inteiro decide a troca: sem a pessoa ou a lista de espaços, nada muda.
+    if (!dados?.pessoa || !Array.isArray(dados.espacos)) return
     guardarConta(dados)
     setEu(dados)
     const aberta = empresaReal?.id

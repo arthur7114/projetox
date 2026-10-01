@@ -5,6 +5,7 @@ import { lerAmbiente } from "./ambiente.js"
 import { criarMastra } from "./mastra.js"
 import { rotasDaConta } from "./rotas/conta.js"
 import { rotasDaEquipe } from "./rotas/equipe.js"
+import { rotasDaIa } from "./rotas/ia.js"
 import { rotasDasFontes } from "./rotas/fontes.js"
 import { rotasDaMidia } from "./rotas/midia.js"
 import { rotasDasMetas } from "./rotas/metas.js"
@@ -39,5 +40,6 @@ export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<Ap
   rotasDasFontes(app, mastra, ambiente)
   rotasDaMidia(app, mastra, ambiente)
   rotasDasMetas(app, mastra, ambiente)
+  rotasDaIa(app, mastra, ambiente)
   return app
 }

@@ -169,6 +169,19 @@ Meta Ads · Loja Teste Principal · atualizada até 14:05 de hoje
 └────────────────────────────────────────┘ └─────────────────────────────────┘
 ```
   Cartões pelo vocabulário (PD-048): quem vende vê CPA · ROAS · Investimento · CTR; quem capta, CPL · CTR · Investimento · CPM. Com meta, o cartão diz o status e a distância (o rótulo de Metas); sem meta, "Definir meta" leva a Metas com a métrica escolhida. Fora do mês corrente o destaque mostra o número do período e, no rodapé, os dias que ele cobre ("24–30 set"), sem meta nem projeção. No dia 1 o período abre nos últimos 7 dias, porque "Este mês" ainda não tem dia fechado. Investimento não ganha cor no Δ: subir ou cair não é bom nem ruim por si (quem diz é o ritmo do orçamento, B1 · B2). Fonte sem dado: a lacuna; fonte em falha com dado: a faixa da fonte acima do conteúdo.
+- 2026-10-01 — **Insights com a IA (fase 4 · PD-084 · Q86 A · PD-068)** (`inicio-empresa-real.tsx`). Precisa de ação e Oportunidades viram um cartão **Insights**, como nos exemplos: Precisa de ação (os achados abertos, até 3, e Ver todos os achados), Pode melhorar (as oportunidades das regras e o que a IA leu no dia) e Indo bem (só a IA). A IA escreve uma vez por dia, depois da revisão da madrugada, sem gastar crédito; o item que fala de uma campanha leva a ela. "leitura por IA" só aparece quando a IA escreveu algo do cartão. Em acompanhamento fica ao lado; sem ele, Insights ocupa a largura.
+
+```
+┌ Insights · 5 ───────────────────────────────────────────── leitura por IA ┐ ┌ Em acompanhamento · 1 ┐
+│ Precisa de ação · 3                              Ver todos os achados     │ │ CPA +60% na Prospecção │
+│  ⚠ CPA +60% na Prospecção · dado: CPA R$ 160 vs R$ 100                    │ │ verificar em 8 out     │
+│ Pode melhorar · 1                                                         │ └────────────────────────┘
+│  Remarketing com o menor CPA          dado: CPA R$ 100 nos últimos 7 dias │
+│                                       recomendação: testar mais orçamento │
+│ Indo bem · 1                                                              │
+│  CTR estável                          dado: CTR parecido nas duas semanas │
+└───────────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
@@ -675,6 +688,16 @@ Histórico   1 out  Decisão: reduzir o orçamento da Prospecção, por Arthur B
             1 out  Detectado
 ```
   Investigar leva à campanha (detalhe), à conta (Desempenho) ou à fonte (Integrações). Registrar decisão: "O que foi decidido" e o critério da regra ("CPA de 7 dias ≤ R$ 120 (limite da regra) · hoje R$ 160"); o achado fica 7 dias em acompanhamento e, se a regra ainda disparar depois disso, volta a abrir (PD-062). Achado resolvido há mais de 30 dias: "Achado não encontrado" e Voltar aos Achados. Regras de meta (G) mostram o valor contra a meta; de orçamento (B), o gasto contra o esperado; de qualidade (Q), a fonte e desde quando.
+- 2026-10-01 — **Leitura da IA (fase 4 · PD-084 · Q86 A)**. Abaixo da Detecção, o bloco **Leitura da IA**: interpretação, hipótese e recomendação, escritas pelo job quando o achado de Precisa de ação abre (uma vez; não gasta crédito), lendo a série dos 14 dias e o detalhe um nível abaixo (conjuntos da campanha, ou campanhas da conta) para apontar quem puxa a variação. Rodapé: "Escrita em 1 out, com o dado da detecção." e Perguntar sobre ele (abre o Perguntar à IA com o achado no contexto). Sem leitura (achado de qualidade, IA desligada ou ainda não escrita), o bloco não aparece.
+
+```
+┌ Leitura da IA ───────────────────────────────────────────────────────────────┐
+│ INTERPRETAÇÃO   o investimento subiu e as compras ficaram parecidas          │
+│ HIPÓTESE        o conjunto Interesses pode estar pagando mais caro no leilão │
+│ RECOMENDAÇÃO    revisar o orçamento de Interesses e acompanhar o CPA 7 dias  │
+│ Escrita em 1 out, com o dado da detecção.   Perguntar sobre ele             │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
@@ -801,6 +824,17 @@ Decision log
 - 2026-09-26 — **Só a resposta com dado gasta (PD-064, resposta do usuário)**: o crédito sai quando a resposta chega, e só se ela traz dado (antes saía no envio). "Não encontrei esse dado" e a resposta interrompida antes do dado não gastam, e o histórico de Créditos de IA registra só a resposta cobrada. Sem saldo, a pergunta segue sem sair, porque a resposta pode ter dado.
 - 2026-09-29 — **Geist (PD-076)**: sai o ✨ do título do painel, do botão do header e da paleta (o botão diz "Perguntar à IA" com a tecla "/", e "IA" quando estreito); sugestões iniciais em linhas ghost com inicial maiúscula (a pílula larga saía cortada no painel de 360px); próximas perguntas seguem na faixa; envio ↑ redondo; Expandir e Recolher sem ícone.
 - 2026-09-29 — **Empresa real sem fonte (PD-080)**: o painel diz "Ainda não há dado da {empresa} para ler." e não gasta crédito (`ask-panel-sem-dado.tsx`).
+- 2026-10-01 — **Empresa real com a IA de verdade (fase 4 · PD-084 · ADR-001)** (`ask-panel-empresa-real.tsx` · `server/rotas/ia.ts` · `server/ia/copiloto.ts`). A mesma conversa (AI Elements), o mesmo contrato: contexto fixado na abertura, status operacional, padrão de evidência, Útil · Não útil, conversas no expandido. O Copiloto é um agente do Mastra no servidor (Claude Opus 5.5 · Q85 A) com quatro ferramentas que leem o banco com a sessão da pessoa (mídia por período com a comparação, campanhas, conjuntos e anúncios, metas do mês, achados abertos) e entrega a resposta pela ferramenta `responder`, que a API transforma na `data-answer` de sempre.
+
+```
+Você: por que o CPA subiu?
+Consultou Meta Ads e achados ▾          (o resumo de cada consulta; o modelo leu o dado inteiro)
+dado: CPA R$ 130 em 24–30 set vs 17–23 set, +30%.
+interpretação: o investimento subiu mais que o resultado.
+CPA R$ 130 · +30%                        fontes: Meta Ads · Loja Teste Principal · 24–30 set vs 17–23 set
+1 fonte consultada ▾  ⧉  👍 👎           Conferir em Desempenho
+```
+  Cobrança (PD-064): 1 crédito do espaço por resposta com dado, no servidor, quando a resposta chega; "fora das fontes" (vendas da loja, GA4, CRM) diz o que falta e não gasta; resposta interrompida não gasta. Sem saldo a pergunta não sai e a nota de créditos leva a Configurações › Créditos de IA. Conversas no banco, de quem perguntou, por empresa (Q88 A): o expandido lista as 30 mais recentes ("hoje, 14:05 · Desempenho") e retoma qualquer uma, em qualquer aparelho; trocar o contexto e o Útil gravam a conversa inteira. O histórico vai ao modelo em texto (pergunta e resposta), sem o raciocínio de outra resposta. Abrir, fechar ou expandir o painel não interrompe a resposta. Sem dado da Meta Ads, a nota de sempre; IA desligada no deploy: "O Perguntar à IA ainda não está disponível para a {empresa}.".
 
 ---
 
@@ -1408,6 +1442,7 @@ Decision log
 - 2026-09-26 — **Critério de MQL (PD-069)** em Contexto da empresa: "Lead qualificado (MQL)" com a origem (Formulário do site · CRM) e a regra em uma frase; Salvar. Clínica Aurora vem com "Formulário: escolheu o tratamento e a unidade"; Norte vem sem. Salvo um critério novo, o Início diz "conta a partir do próximo lead" em vez de um número.
 - 2026-09-29 — **Empresa real (PD-078 · PD-080)** (`configuracoes-empresa-real.tsx` · `equipe-real.tsx`): quatro abas. **Espaço de trabalho**: as empresas da pessoa no espaço, com perfil, Ativa ou "Trocar para"; "N de 3 empresas do plano."; **Adicionar empresa** só para quem criou o espaço (nome, segmento, Vendas ou Leads). **Usuários e perfis**: pessoas e convites do banco, com o mesmo desenho da equipe de exemplo; convidar manda o e-mail pelo Resend; sem e-mail configurado o convite não é criado ("O envio de e-mail não está ativo."); criado sem o e-mail sair, a linha fica pendente com "Use Reenviar"; convite vencido aparece como "convite vencido"; Membro vê a equipe sem ações. **Notificações** (as da pessoa, o mesmo componente dos exemplos). **Plano**: Performance com empresas, pessoas e créditos por mês. Cabeçalho: "Nenhuma fonte conectada" leva a Integrações. Contexto, IA externa, Créditos de IA e Dados de exemplo ficam só nos exemplos.
 - 2026-09-30 — **Empresa real no Geist (PD-076) e com a Meta Ads de verdade (fase 2)**: o cabeçalho conta as fontes da empresa ("1 de 5 fontes conectadas" ou "Nenhuma fonte conectada"), como nos exemplos; "Convidar pessoa" e "Adicionar empresa" sem ícone; título no h1 do Geist.
+- 2026-10-01 — **Créditos de IA na empresa real (fase 4 · PD-084 · Q87 A)** (`creditos-empresa-real.tsx` · `supabase/migrations/*_ia.sql`). A aba Créditos de IA entra nas Configurações da empresa real, lendo o banco: saldo do espaço, franquia do plano (gasta primeiro, renova no dia 1, o que sobra não passa), comprados, consumo do mês por funcionalidade, pessoa e empresa, histórico (franquia do mês, consumo, recargas com o valor) e Quanto custa. **Comprar créditos** é de quem gerencia o espaço (PD-078) e vira um pedido ao time da The Growth: o diálogo de pacotes de sempre (PD-059), "Pedir 100 créditos por R$ 50", a nota "Pedido de 100 créditos enviado. Os créditos entram no saldo quando o pagamento for confirmado." e a linha Pedido no saldo até a recarga ser lançada. Um pedido pendente por vez. `?comprar=1` abre o pedido, como nos exemplos.
 
 ---
 

@@ -95,6 +95,7 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" RESEND_
   EMAIL_REMETENTE="The Growth <convites@thegrowth.teste>" APP_URL=http://localhost:5173 \
   SUPABASE_SECRET_KEY="$SERVICE_KEY" CHAVE_DOS_TOKENS="$CHAVE_DOS_TOKENS" CRON_SECRET="$(cat "$aqui/cron.secret")" \
   META_APP_ID=app-de-teste META_APP_SECRET=segredo-da-meta META_GRAPH_URL=http://127.0.0.1:54321/meta/graph META_DIALOG_URL=http://127.0.0.1:54321/meta/dialog \
+  ANTHROPIC_API_KEY=chave-de-teste-da-anthropic ANTHROPIC_BASE_URL=http://127.0.0.1:54321/anthropic/v1 EMAIL_DOS_PEDIDOS=time@thegrowth.teste \
   nohup node --import tsx server/dev.ts > "$logs/api.log" 2>&1 &
 echo $! > "$aqui/api.pid"
 # O app é o build de produção (o que vai para a Vercel), servido pelo `vite preview` com o mesmo repasse de /api.

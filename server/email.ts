@@ -42,3 +42,23 @@ export function enviarConvite(ambiente: Ambiente, d: DadosDoConvite): Promise<bo
   const texto = `${frase}\n\nAbrir o convite: ${d.link}\n\nO convite vale por 7 dias e é para ${d.para}. Se não esperava por ele, ignore este e-mail.`
   return enviar(ambiente, { para: d.para, assunto, html, texto })
 }
+
+export type DadosDoPedido = { para: string; pedido: string; espaco: string; pacote: number; valor: number; pessoa: string | null }
+
+/** Aviso ao time da The Growth de um pedido de créditos (Q87 A); a recarga é lançada no banco (`interno.lancar_recarga`). */
+export function enviarPedidoDeCreditos(ambiente: Ambiente, d: DadosDoPedido): Promise<boolean> {
+  const valor = d.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+  const frase = `${d.pessoa ?? "Alguém"} pediu ${d.pacote} créditos (${valor}) para o espaço ${d.espaco}.`
+  const sql = `select interno.lancar_recarga('${d.pedido}');`
+  const html = `<!doctype html>
+<html lang="pt-BR"><body style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f1f2e">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
+    <p style="margin:0 0 24px;font-weight:600;color:#023759">The Growth</p>
+    <p style="margin:0 0 16px;font-size:16px;line-height:1.5">${escapar(frase)}</p>
+    <p style="margin:0;font-size:13px;line-height:1.5;color:#5b6b7a">Depois do pagamento, lance a recarga no SQL Editor do Supabase:</p>
+    <p style="margin:8px 0 0;font-family:monospace;font-size:13px">${escapar(sql)}</p>
+  </div>
+</body></html>`
+  const texto = `${frase}\n\nDepois do pagamento, lance a recarga no SQL Editor do Supabase:\n${sql}`
+  return enviar(ambiente, { para: d.para, assunto: `Pedido de ${d.pacote} créditos: ${d.espaco}`, html, texto })
+}

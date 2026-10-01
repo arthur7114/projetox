@@ -78,6 +78,7 @@ async function esperarMeta(p, texto, ms = 30000) {
   if (!deu) {
     passos.push(`  · esperava "${texto}" em ${p.url()} · empresa ${await p.evaluate(() => localStorage.getItem("growthco:v4:empresa"))} · ${(await linhaMeta(p).textContent().catch(() => ""))?.slice(0, 120)}`)
     passos.push(`  · trocas: ${await p.evaluate(() => localStorage.getItem("e2e:trocas"))}`)
+    passos.push(`  · /api/eu: ${await p.evaluate(() => localStorage.getItem("e2e:eu"))}`)
   }
   return deu
 }
@@ -96,6 +97,20 @@ async function novaAba(viewport = { width: 1280, height: 860 }) {
         gravar.call(this, "e2e:trocas", JSON.stringify(lista.slice(-6)))
       }
       return gravar.call(this, k, v)
+    }
+    // E as últimas respostas de /api/eu (a troca para outra empresa vem de uma delas · app/conta.tsx).
+    const buscar = window.fetch
+    window.fetch = async function (...args) {
+      const r = await buscar.apply(this, args)
+      const url = String(args[0] instanceof Request ? args[0].url : args[0])
+      if (url.endsWith("/api/eu")) {
+        r.clone().text().then((t) => {
+          const lista = JSON.parse(localStorage.getItem("e2e:eu") ?? "[]")
+          lista.push({ status: r.status, em: location.href, corpo: t.slice(0, 300) })
+          gravar.call(localStorage, "e2e:eu", JSON.stringify(lista.slice(-4)))
+        }, () => {})
+      }
+      return r
     }
   })
   const page = await ctx.newPage()
@@ -182,12 +197,14 @@ try {
   await a.goto(`${APP}/learn`)
   ok(await a.getByRole("heading", { name: "Formações", level: 1 }).isVisible(), "Formações abre na empresa real")
   await a.goto(`${APP}/integrations`)
-  ok(await visivel(a.getByText("Nenhuma fonte conectada na Loja Teste.")), "Integrações da empresa real: fontes em breve")
+  const semFonte = await visivel(a.getByText("Nenhuma fonte conectada na Loja Teste."))
+  ok(semFonte, "Integrações da empresa real: fontes em breve")
+  if (!semFonte) passos.push(`  · empresa ${await a.evaluate(() => localStorage.getItem("growthco:v4:empresa"))} · trocas: ${await a.evaluate(() => localStorage.getItem("e2e:trocas"))} · /api/eu: ${await a.evaluate(() => localStorage.getItem("e2e:eu"))}`)
   await a.screenshot({ path: `${FOTOS}/14-integracoes-real.png` })
 
   // Perguntar à IA sem dado
   await a.getByRole("button", { name: "Perguntar à IA" }).click()
-  ok(await a.getByText("Ainda não há dado da Loja Teste para ler.", { exact: false }).isVisible(), "Perguntar à IA sem dado na empresa real")
+  ok(await visivel(a.getByText("Ainda não há dado da Loja Teste para ler.", { exact: false })), "Perguntar à IA sem dado na empresa real")
   await a.getByRole("complementary", { name: "Perguntar à IA" }).getByRole("button", { name: "Fechar" }).click()
 
   // Seletor: empresa real + exemplos
@@ -277,11 +294,17 @@ try {
   ok(c1.tokens_cifrados === 1, "o token da Meta fica cifrado no banco")
   // ── 4c. As telas da empresa real lendo a Meta Ads (fase 3 · PD-083) ───────────────────────────────────────────
   // A Meta de mentira faz a Prospecção gastar 60% mais nos últimos 7 dias com as mesmas compras.
+  // A IA que roda sozinha (fase 4 · PD-084): o job, depois das rodadas, lê os achados que abriram e escreve os Insights.
+  const comIa = await job()
+  ok(comIa.corpo.leituras >= 3 && comIa.corpo.insights === 1, `job: a leitura dos achados de Precisa de ação e os Insights do dia (${JSON.stringify(comIa.corpo)})`)
   await a.goto(`${APP}/`)
   ok(await visivel(a.getByText(/Meta Ads · Loja Teste Principal · atualizada até \d\d:\d\d de hoje/)), "Início: a fonte atualizada até a hora de hoje (PD-082)")
   ok(await visivel(a.getByRole("heading", { name: "Precisa de ação" })), "Início real: Precisa de ação")
   ok(await visivel(a.getByRole("link", { name: "CPA +60% na Prospecção" })), "achado D2: CPA +60% na Prospecção")
   ok(await visivel(a.getByText(/Conversões: [\d.]+ (até o dia \d+\. No ritmo atual, [\d.]+ no fim do mês|nos últimos 7 dias)\./)), "Início real: a frase do ritmo (do mês, ou dos 7 dias no dia 1)")
+  ok(await visivel(a.getByText("leitura por IA")), "Início: Insights com a leitura da IA (PD-068 · PD-084)")
+  ok(await visivel(a.getByRole("link", { name: /com o menor CPA$/ })), "Pode melhorar: o que a IA leu, ligado à campanha")
+  ok(await visivel(a.getByText("CTR estável")), "Indo bem")
   await a.screenshot({ path: `${FOTOS}/01-empresa-real-meta.png`, fullPage: true })
 
   await a.goto(`${APP}/performance`)
@@ -325,6 +348,7 @@ try {
   await a.getByRole("link", { name: "CPA +60% na Prospecção" }).click()
   await a.getByRole("heading", { name: "CPA +60% na Prospecção", level: 1 }).waitFor()
   ok(await visivel(a.getByText("dado: CPA R$\u00a0", { exact: false })), "detalhe: o dado do achado")
+  ok(await visivel(a.getByRole("region", { name: "Leitura da IA" }).getByText(/O conjunto Interesses pode estar pagando mais caro/)), "detalhe: a leitura da IA, com o conjunto que puxa")
   await a.getByRole("button", { name: "Registrar decisão" }).click()
   await a.getByRole("dialog").getByLabel("O que foi decidido").fill("Reduzir o orçamento da Prospecção")
   await a.getByRole("dialog").getByRole("button", { name: "Registrar" }).click()
@@ -333,6 +357,46 @@ try {
   await a.goto(`${APP}/`)
   ok(await visivel(a.getByRole("region", { name: "Em acompanhamento" }).getByRole("link", { name: "CPA +60% na Prospecção" })), "Início: o decidido vai para Em acompanhamento")
 
+  // ── 4d. Perguntar à IA com o dado de verdade, créditos no servidor (fase 4 · PD-084) ──────────────────────────
+  await a.goto(`${APP}/performance`)
+  await a.getByRole("button", { name: "Perguntar à IA" }).click()
+  const painel = a.getByRole("complementary", { name: "Perguntar à IA" })
+  const campo = painel.getByRole("textbox", { name: "Pergunte sobre os dados desta tela" })
+  await campo.fill("por que o CPA subiu?")
+  await campo.press("Enter")
+  ok(await visivel(painel.getByText(/CPA R\$ [\d.,]+ em .+ vs .+/)), "Perguntar à IA: a resposta com o CPA lido da Meta Ads")
+  ok(await visivel(painel.getByText("Consultou Meta Ads e achados")), "e o que a IA consultou")
+  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.creditos === 1), "a resposta com dado gasta 1 crédito, no servidor (PD-064)")
+  await campo.fill("quais as vendas da loja?")
+  await campo.press("Enter")
+  ok(await visivel(painel.getByText("A loja não está conectada", { exact: false })), "fora das fontes: diz o que falta")
+  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.n === 2), "a resposta sem dado entra na medição")
+  const uso = await gw("/teste/uso")
+  ok(uso.perguntar.creditos === 1 && uso.leitura?.n >= 3 && uso.insights?.n === 1 && uso.perguntar.custo > 0, `e não gasta crédito; leitura e Insights medidos, sem crédito (${JSON.stringify(uso)})`)
+  const reg = await gw("/anthropic/registro")
+  ok(reg.length > 0 && reg.every((r) => r.modelo === "claude-opus-5-5" && r.esforco === "medium" && r.temperatura === null && r.escolha === "auto" && r.cache), "Claude Opus 5.5, esforço medium, cache e sem ferramenta forçada (Q85 A)")
+  ok(reg.some((r) => r.raciocinios.length > 0), "na mesma resposta, o raciocínio volta assinado")
+  const novaPergunta = reg.filter((r) => r.ferramentas.includes("responder")).at(-1)
+  ok(novaPergunta.raciocinios.length === 0 && novaPergunta.mensagens === 3, "a pergunta nova leva o histórico em texto, sem raciocínio de outra resposta")
+  await a.screenshot({ path: `${FOTOS}/05-perguntar-real.png` })
+  await a.reload()
+  await a.getByRole("button", { name: "Perguntar à IA" }).click()
+  await painel.getByRole("button", { name: "Expandir conversa" }).click()
+  await a.getByRole("dialog").getByRole("button", { name: /Por que o CPA subiu\?/ }).click()
+  ok(await visivel(a.getByRole("dialog").getByText(/CPA R\$ [\d.,]+ em .+ vs .+/)), "a conversa fica no banco e volta depois (Q88 A)")
+  await a.screenshot({ path: `${FOTOS}/05-perguntar-real-expandido.png` })
+  await a.keyboard.press("Escape")
+  await painel.getByRole("button", { name: "Fechar" }).click()
+
+  await a.goto(`${APP}/settings?secao=creditos`)
+  ok(await visivel(a.getByRole("region", { name: "Saldo" }).getByText("299", { exact: true })), "Créditos de IA: o saldo do espaço no banco (300 − 1)")
+  ok(await visivel(a.getByRole("region", { name: /Consumo em/ }).getByText("Perguntar à IA")), "consumo por funcionalidade")
+  await a.getByRole("button", { name: "Comprar créditos" }).click()
+  await a.getByRole("dialog").getByRole("button", { name: /^Pedir 100 créditos por R\$\s50$/ }).click()
+  ok(await visivel(a.getByText("Pedido de 100 créditos enviado.", { exact: false })), "Comprar créditos vira um pedido ao time (Q87 A)")
+  ok((await esperarEmail("time@thegrowth.teste", 0)).assunto.startsWith("Pedido de 100 créditos"), "o time recebe o pedido por e-mail")
+  await a.screenshot({ path: `${FOTOS}/12-creditos-real.png`, fullPage: true })
+
   // Job de hora em hora (PD-082): só com o CRON_SECRET; responde na hora e roda depois. A rodada de hora reimporta
   // os últimos 3 dias, até hoje; uma vez por dia ela vira revisão dos últimos 28.
   ok((await job("")).status === 401 && (await job("errado")).status === 401, "job sem o CRON_SECRET: 401")
@@ -340,11 +404,13 @@ try {
   ok(nada.status === 200 && nada.corpo.conexoes === 0, "job sem conexão na hora não sincroniza")
   const agendado = await job(undefined, false)
   ok(agendado.status === 202 && agendado.corpo.iniciado === true, "a chamada da agenda responde na hora (202)")
+  // A rodada que a agenda pediu segue em segundo plano (com a IA depois): termina antes de a fila vencer, senão ela pega a conexão.
+  await new Promise((r) => setTimeout(r, 3000))
   await gw("/teste/vencer", {})
   let antes = (await gw("/meta/registro")).insights.length
   const deHora = await job()
   let novas = (await gw("/meta/registro")).insights.slice(antes)
-  ok(deHora.corpo.conexoes === 1 && novas.length === 1 && novas[0].since === somar(hojeSP, -2) && novas[0].until === hojeSP, `rodada de hora reimporta os últimos 3 dias, até hoje (${JSON.stringify(novas)})`)
+  ok(deHora.corpo.conexoes === 1 && novas.length === 1 && novas[0].since === somar(hojeSP, -2) && novas[0].until === hojeSP, `rodada de hora reimporta os últimos 3 dias, até hoje (${deHora.corpo.conexoes} · ${JSON.stringify(novas)})`)
   await gw("/teste/vencer", { revisao: true })
   antes = (await gw("/meta/registro")).insights.length
   await job()

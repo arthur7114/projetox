@@ -2,20 +2,23 @@ import { Target } from "lucide-react"
 import { Area, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts"
 import { Link } from "react-router"
 
+import { EvidenceLine } from "@/components/domain/evidence-line"
 import { MetricaCard } from "@/components/domain/metrica-card"
 import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { EmpresaSemFonte, FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { emOrdem } from "@/features/intelligence/achado-texto"
 import { AchadoLinha } from "@/features/intelligence/components/achado-linha"
-import { useAchadosReais, useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
+import { useAchadosReais, useMetasReais, useMidia, type Achado, type IdDaMeta } from "@/lib/conta/dados"
+import { useInsights, type InsightsDaIa, type ItemDeInsight } from "@/lib/conta/ia"
 import { decorridoDoMes, deltaDe, formatar, lerMeta, metricas, somar, valorDe, type IdDaMetrica } from "@/lib/conta/metricas"
 import { diaCurto, faixa, noPeriodo } from "@/lib/conta/periodo"
+import type { Vocabulario } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
 import type { EmpresaReal } from "@/mocks/companies"
 
@@ -41,6 +44,7 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
   const { dados } = useMidia(empresa.id, periodo.de, periodo.ate, comparar)
   const { dados: metas } = useMetasReais(empresa.id)
   const { dados: achados } = useAchadosReais(empresa.id)
+  const { dados: insights } = useInsights(empresa.id)
   const defs = metricas(empresa.vocabulario)
   const moeda = conexao.moeda ?? "BRL"
   const comparando = comparar !== "nenhum"
@@ -112,48 +116,22 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
             })}
           </div>
 
-          <Panel title="Precisa de ação" titleId="precisa-de-acao" meta={acao.length ? String(acao.length) : undefined} className="lg:col-span-7">
-            {acao.length ? (
-              <>
-                <ul className="flex flex-col divide-y divide-border/70">
-                  {acao.slice(0, 3).map((a) => (
-                    <AchadoLinha key={a.id} a={a} vocabulario={empresa.vocabulario} moeda={moeda} />
-                  ))}
-                </ul>
-                <Link to="/intelligence" className="mt-3 inline-block text-sm font-medium text-link underline-offset-4 hover:underline">
-                  Ver todos os achados
-                </Link>
-              </>
-            ) : (
-              <p className="text-sm text-muted-foreground">Nada fora do esperado na Meta Ads.</p>
-            )}
-          </Panel>
-          <div className="flex flex-col gap-4 lg:col-span-5">
-            {acompanhando.length > 0 && (
-              <Panel title="Em acompanhamento" titleId="em-acompanhamento" meta={String(acompanhando.length)}>
-                <ul className="flex flex-col divide-y divide-border/70">
-                  {acompanhando.map((a) => (
-                    <li key={a.id} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0 text-sm">
-                      <Link to={`/intelligence/${a.id}`} className="w-fit font-medium underline-offset-4 hover:underline">
-                        {a.titulo}
-                      </Link>
-                      {a.decisao && <span className="text-xs text-muted-foreground">Verificar em {diaCurto(a.decisao.verificarEm)}</span>}
-                      {a.decisao?.criterio && <span className="text-xs text-muted-foreground">{a.decisao.criterio}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
-            )}
-            {oportunidades.length > 0 && (
-              <Panel title="Oportunidades" titleId="oportunidades" meta={String(oportunidades.length)}>
-                <ul className="flex flex-col divide-y divide-border/70">
-                  {oportunidades.slice(0, 2).map((a) => (
-                    <AchadoLinha key={a.id} a={a} vocabulario={empresa.vocabulario} moeda={moeda} />
-                  ))}
-                </ul>
-              </Panel>
-            )}
-          </div>
+          <Insights className={acompanhando.length > 0 ? "lg:col-span-7" : "lg:col-span-12"} acao={acao} oportunidades={oportunidades} ia={insights?.insights ?? null} vocabulario={empresa.vocabulario} moeda={moeda} />
+          {acompanhando.length > 0 && (
+            <Panel title="Em acompanhamento" titleId="em-acompanhamento" meta={String(acompanhando.length)} className="self-start lg:col-span-5">
+              <ul className="flex flex-col divide-y divide-border/70">
+                {acompanhando.map((a) => (
+                  <li key={a.id} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0 text-sm">
+                    <Link to={`/intelligence/${a.id}`} className="w-fit font-medium underline-offset-4 hover:underline">
+                      {a.titulo}
+                    </Link>
+                    {a.decisao && <span className="text-xs text-muted-foreground">Verificar em {diaCurto(a.decisao.verificarEm)}</span>}
+                    {a.decisao?.criterio && <span className="text-xs text-muted-foreground">{a.decisao.criterio}</span>}
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
         </div>
       )}
     </div>
@@ -263,5 +241,98 @@ function Destaque({
         </div>
       </CardContent>
     </Card>
+  )
+}
+
+/**
+ * Insights (PD-068 · PD-084): um cartão, três grupos. Precisa de ação são os achados abertos; Pode melhorar, as
+ * oportunidades das regras e o que a IA leu no dia; Indo bem, só a IA. Grupo vazio não aparece.
+ */
+function Insights({ acao, oportunidades, ia, vocabulario, moeda, className }: { acao: Achado[]; oportunidades: Achado[]; ia: InsightsDaIa | null; vocabulario: Vocabulario; moeda: string; className?: string }) {
+  const melhorar = ia?.itens.filter((i) => i.grupo === "melhorar") ?? []
+  const bem = ia?.itens.filter((i) => i.grupo === "bem") ?? []
+  const total = acao.length + oportunidades.length + melhorar.length + bem.length
+  const h3 = "pb-1 text-xs font-medium text-muted-foreground"
+  return (
+    <Card className={className}>
+      <CardHeader className="border-b">
+        <CardTitle className="text-base font-semibold">
+          Insights{total > 0 && <span className="tabular-nums"> · {total}</span>}
+        </CardTitle>
+        {/* Uma atribuição só (PD-046), e só quando a IA escreveu algo do cartão. */}
+        {ia && melhorar.length + bem.length > 0 && <CardAction className="self-center text-xs text-muted-foreground">leitura por IA</CardAction>}
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <section aria-labelledby="ins-acao">
+          <div className="flex items-baseline justify-between gap-3">
+            <h3 id="ins-acao" className={h3}>
+              Precisa de ação{acao.length > 0 && ` · ${acao.length}`}
+            </h3>
+            <Link to="/intelligence" className="text-xs font-medium text-link underline-offset-4 hover:underline">
+              Ver todos os achados
+            </Link>
+          </div>
+          {acao.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nada fora do esperado na Meta Ads.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-border/70">
+              {acao.slice(0, 3).map((a) => (
+                <AchadoLinha key={a.id} a={a} vocabulario={vocabulario} moeda={moeda} />
+              ))}
+            </ul>
+          )}
+        </section>
+        {oportunidades.length + melhorar.length > 0 && (
+          <section aria-labelledby="ins-melhorar">
+            <h3 id="ins-melhorar" className={h3}>
+              Pode melhorar · {oportunidades.length + melhorar.length}
+            </h3>
+            <ul className="flex flex-col divide-y divide-border/70">
+              {oportunidades.slice(0, 2).map((a) => (
+                <AchadoLinha key={a.id} a={a} vocabulario={vocabulario} moeda={moeda} />
+              ))}
+              {melhorar.map((i) => (
+                <LeituraDoDia key={i.titulo} i={i} />
+              ))}
+            </ul>
+          </section>
+        )}
+        {bem.length > 0 && (
+          <section aria-labelledby="ins-bem">
+            <h3 id="ins-bem" className={h3}>
+              Indo bem · {bem.length}
+            </h3>
+            <ul className="flex flex-col divide-y divide-border/70">
+              {bem.map((i) => (
+                <LeituraDoDia key={i.titulo} i={i} />
+              ))}
+            </ul>
+          </section>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+/** Um item que a IA escreveu: o título (que leva à campanha, se for de uma), o dado e a recomendação. */
+function LeituraDoDia({ i }: { i: ItemDeInsight }) {
+  return (
+    <li className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
+      {i.nivel === "campanha" && i.entidadeId ? (
+        <Link to={`/performance/campaigns/${encodeURIComponent(i.entidadeId)}`} className="w-fit text-sm font-medium underline-offset-4 hover:underline">
+          {i.titulo}
+        </Link>
+      ) : (
+        <span className="text-sm font-medium">{i.titulo}</span>
+      )}
+      <EvidenceLine layer="dado" compact>
+        {i.dado}
+      </EvidenceLine>
+      {i.recomendacao && (
+        <EvidenceLine layer="recomendacao" compact>
+          {i.recomendacao}
+        </EvidenceLine>
+      )}
+    </li>
   )
 }

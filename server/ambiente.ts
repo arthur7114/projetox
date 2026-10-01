@@ -15,6 +15,9 @@ export type ConfigDaMeta = {
   dialogUrl: string
 }
 
+/** IA de verdade (fase 4 · PD-084): a chave da Anthropic; `url` só no teste de ponta a ponta (a Anthropic de mentira). */
+export type ConfigDaIA = { chave: string; url?: string }
+
 export type Ambiente = {
   supabaseUrl: string
   supabaseChave: string
@@ -26,6 +29,10 @@ export type Ambiente = {
    * pessoa pela sessão dela; `chaveDosTokens` cifra o token; `segredoDoJob` é o CRON_SECRET, que o Supabase Cron manda ao chamar o job (PD-082).
    */
   fontes?: { chaveSecreta: string; chaveDosTokens: string; segredoDoJob?: string; meta?: ConfigDaMeta }
+  /** Liga com a chave da Anthropic e a chave secreta do Supabase (o uso da IA e o job gravam com ela). */
+  ia?: ConfigDaIA
+  /** Para onde vai o aviso de pedido de créditos (Q87 A); sem ele, o pedido fica só no banco. */
+  emailDosPedidos?: string
 }
 
 /** `ambiente` só vem quando nada falta. */
@@ -53,7 +60,13 @@ export function lerAmbiente(env: NodeJS.ProcessEnv = process.env): LeituraDoAmbi
   const chave = env.RESEND_API_KEY?.trim()
   const remetente = env.EMAIL_REMETENTE?.trim()
   const email = chave && remetente ? { chave, remetente, url: env.RESEND_API_URL?.trim() || "https://api.resend.com/emails" } : undefined
-  return { ambiente: { supabaseUrl, supabaseChave, appUrl: enderecoDoApp(env), email, fontes: lerFontes(env) }, faltam: [] }
+  const fontes = lerFontes(env)
+  const chaveDaIa = env.ANTHROPIC_API_KEY?.trim()
+  const ia = chaveDaIa && fontes ? { chave: chaveDaIa, url: env.ANTHROPIC_BASE_URL?.trim() || undefined } : undefined
+  return {
+    ambiente: { supabaseUrl, supabaseChave, appUrl: enderecoDoApp(env), email, fontes, ia, emailDosPedidos: env.EMAIL_DOS_PEDIDOS?.trim() || undefined },
+    faltam: [],
+  }
 }
 
 function lerFontes(env: NodeJS.ProcessEnv): Ambiente["fontes"] {

@@ -59,6 +59,9 @@ export type Achado = {
   abertoEm: string
   detectadoEm: string
   resolvidoEm: string | null
+  /** Leitura da IA (fase 4 · Q86 A): escrita pelo job quando o achado de Precisa de ação abre. */
+  leitura: { interpretacao: string; hipotese: string; recomendacao: string } | null
+  leituraEm: string | null
 }
 
 /** Leitura da API: `null` no caminho não pede nada (falta a empresa, o período ou a fonte). */

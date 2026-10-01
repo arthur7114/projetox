@@ -1,0 +1,334 @@
+import type { Mastra } from "@mastra/core"
+import { createAuthMiddleware } from "@mastra/hono"
+import { toAISdkStream } from "@mastra/ai-sdk"
+import { waitUntil } from "@vercel/functions"
+import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "ai"
+import type { Context } from "hono"
+import { z } from "zod"
+
+import type { Ambiente } from "../ambiente.js"
+import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
+import { enviarPedidoDeCreditos } from "../email.js"
+import { criarCopiloto, Resposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
+import { ESFORCO, registrarUso, somarUso, usoVazio } from "../ia/modelo.js"
+import { faixa } from "../ia/textos.js"
+import type { AppDaApi } from "../tipos.js"
+
+// A IA de verdade na empresa real (fase 4 · PD-084), com a sessão da pessoa:
+//
+//   GET  /api/empresas/:id/ia                 a IA está ligada? saldo e custo da resposta
+//   POST /api/empresas/:id/perguntar          Perguntar à IA: stream de UIMessage do AI SDK (contrato 05)
+//   GET  /api/empresas/:id/conversas          as conversas de quem pergunta (Q88 A)
+//   GET  /api/conversas/:id                   uma conversa, com as mensagens
+//   PUT  /api/empresas/:id/conversas/:id      grava o que a tela mudou sem o modelo (troca de contexto, Útil)
+//   GET  /api/empresas/:id/insights           Pode melhorar e Indo bem do Início (Q86 A)
+//   GET  /api/espacos/:id/creditos            Créditos de IA do espaço (Q87 A)
+//   POST /api/espacos/:id/creditos/pedido     Comprar créditos: o pedido ao time da The Growth
+//
+// A resposta com dado gasta 1 crédito no servidor quando chega (PD-064); a interrompida antes dela, não. Cada pergunta
+// grava o uso do modelo na medição (Q49 A), com a chave secreta.
+
+const Id = z.uuid()
+const IdDaConversa = z.string().min(8).max(64).regex(/^[\w-]+$/)
+const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+
+const ContextoDaTela = z.object({
+  scope: z.string().max(60),
+  details: z.array(z.string().max(200)).max(12).optional(),
+  entity: z.object({ kind: z.enum(["campaign", "product", "insight"]), id: z.string().max(64) }).optional(),
+})
+const Mensagem = z.object({ id: z.string().max(80), role: z.enum(["user", "assistant", "system"]), parts: z.array(z.any()).max(80), metadata: z.any().optional() }).passthrough()
+const Mensagens = z.array(Mensagem).max(120)
+const PedidoDePergunta = z.object({
+  id: IdDaConversa,
+  messages: Mensagens.min(1),
+  contexto: ContextoDaTela,
+  periodo: z.object({ rotulo: z.string().max(60), de: Dia, ate: Dia }),
+  comparar: z.enum(["anterior", "ano", "nenhum"]).default("anterior"),
+})
+const Gravacao = z.object({ titulo: z.string().max(120), contexto: ContextoDaTela, periodo: z.string().max(60), mensagens: Mensagens })
+const Pedido = z.object({ pacote: z.union([z.literal(100), z.literal(300), z.literal(500)]) })
+
+type Answer = {
+  note?: string
+  evidence: { dado?: string; interpretacao?: string; hipotese?: string; recomendacao?: string }
+  kpis?: { label: string; value: string; delta?: string }[]
+  table?: { columns: string[]; rows: string[][] }
+  sources: string
+  semDado?: true
+}
+type MensagemDoCopiloto = UIMessage<{ at?: string; feedback?: string }, { answer: Answer; suggestions: { items: string[] } }>
+
+type ContextoDaPergunta = {
+  pessoa: { id: string; nome: string } | null
+  espaco: string
+  empresa: { nome: string; segmento: string | null; vocabulario: "venda" | "lead" }
+  conta: { nome: string | null; moeda: string | null; estado: string; sincronizadaAte: string | null; atualizadaEm: string | null } | null
+  saldo: number
+  custo: number
+}
+
+const TITULOS: Record<string, string> = { consultar_midia: "Meta Ads", detalhar_midia: "Detalhe das campanhas", buscar_metas: "Metas", buscar_achados: "Achados" }
+
+/** Onde a pessoa confere a resposta: a entidade do contexto, ou a tela dele. */
+function ondeConferir(ctx: z.infer<typeof ContextoDaTela>): { url: string; title: string } {
+  if (ctx.entity?.kind === "campaign") return { url: `/performance/campaigns/${encodeURIComponent(ctx.entity.id)}`, title: "Conferir na campanha" }
+  if (ctx.entity?.kind === "insight") return { url: `/intelligence/${encodeURIComponent(ctx.entity.id)}`, title: "Conferir no achado" }
+  const telas: Record<string, [string, string]> = { Desempenho: ["/performance", "Desempenho"], Achados: ["/intelligence", "Achados"], Achado: ["/intelligence", "Achados"], Metas: ["/goals", "Metas"] }
+  const [url, nome] = telas[ctx.scope] ?? ["/", "Início"]
+  return { url, title: `Conferir em ${nome}` }
+}
+
+const textoDe = (m: z.infer<typeof Mensagem>) =>
+  (m.parts as { type?: string; text?: string }[]).map((p) => (p.type === "text" ? (p.text ?? "") : "")).join(" ").trim()
+
+/** A resposta anterior em texto (o histórico vai ao modelo só em texto: nada de raciocínio de outra chamada). */
+function respostaEmTexto(m: z.infer<typeof Mensagem>): string {
+  const a = (m.parts as { type?: string; data?: Answer }[]).find((p) => p.type === "data-answer")?.data
+  if (!a) return ""
+  return [a.note, a.evidence?.dado && `Dado: ${a.evidence.dado}`, a.evidence?.interpretacao && `Interpretação: ${a.evidence.interpretacao}`, a.evidence?.hipotese && `Hipótese: ${a.evidence.hipotese}`, a.evidence?.recomendacao && `Recomendação: ${a.evidence.recomendacao}`, a.sources && `Fontes: ${a.sources}`]
+    .filter(Boolean)
+    .join("\n")
+}
+
+function paraResposta(r: RespostaDoCopiloto, conta: string | null, lidos: Set<string>): Answer {
+  return {
+    ...(r.nota ? { note: r.nota } : {}),
+    evidence: { dado: r.dado, ...(r.interpretacao ? { interpretacao: r.interpretacao } : {}), ...(r.hipotese ? { hipotese: r.hipotese } : {}), ...(r.recomendacao ? { recomendacao: r.recomendacao } : {}) },
+    ...(r.kpis?.length ? { kpis: r.kpis.map((k) => ({ label: k.rotulo, value: k.valor, ...(k.variacao ? { delta: k.variacao } : {}) })) } : {}),
+    ...(r.tabela?.linhas.length ? { table: { columns: r.tabela.colunas, rows: r.tabela.linhas } } : {}),
+    sources: ["Meta Ads", conta, r.periodo || [...lidos][0]].filter(Boolean).join(" · "),
+    ...(r.semDado ? { semDado: true as const } : {}),
+  }
+}
+
+export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
+  const autenticado = createAuthMiddleware({ mastra })
+  const banco = (c: Context) => bancoDaPessoa(ambiente, tokenDaRequisicao(c.req.header("Authorization")))
+  const ia = ambiente.ia
+  const job = ambiente.fontes ? bancoDoJob(ambiente, ambiente.fontes.chaveSecreta) : null
+
+  const erro = (c: Context, e: Parameters<typeof erroDoBanco>[0]) => {
+    const x = erroDoBanco(e)
+    return c.json({ erro: x.erro }, x.status)
+  }
+
+  app.get("/api/empresas/:empresa/ia", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("contexto_da_pergunta", { p_empresa: empresa.data })
+    if (error) return erro(c, error)
+    const d = data as ContextoDaPergunta
+    return c.json({ ligada: !!ia, espaco: d.espaco, saldo: d.saldo, custo: d.custo })
+  })
+
+  app.post("/api/empresas/:empresa/perguntar", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    if (!ia || !job) return c.json({ erro: "ia_sem_configuracao" }, 503)
+    const corpo = await c.req.text()
+    if (corpo.length > 600_000) return c.json({ erro: "dados_invalidos" }, 413)
+    const pedido = PedidoDePergunta.safeParse(JSON.parse(corpo || "null"))
+    if (!pedido.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { id: conversa, messages, contexto, periodo, comparar } = pedido.data
+    const ultima = messages[messages.length - 1]
+    const pergunta = textoDe(ultima)
+    if (ultima.role !== "user" || !pergunta || pergunta.length > 2000) return c.json({ erro: "dados_invalidos" }, 400)
+
+    const db = banco(c)
+    const { data, error } = await db.rpc("contexto_da_pergunta", { p_empresa: empresa.data })
+    if (error) return erro(c, error)
+    const ctx = data as ContextoDaPergunta
+    if (!ctx.conta || ctx.conta.estado === "primeira_sincronizacao" || !ctx.conta.sincronizadaAte) return c.json({ erro: "sem_dado" }, 409)
+    if (ctx.saldo < ctx.custo) return c.json({ erro: "sem_saldo" }, 402)
+
+    const { agente, lidos } = criarCopiloto(ia, db, {
+      empresa: empresa.data,
+      nome: ctx.empresa.nome,
+      segmento: ctx.empresa.segmento,
+      vocabulario: ctx.empresa.vocabulario,
+      conta: ctx.conta,
+    })
+
+    // Histórico em texto, das últimas 12 trocas; a pergunta nova leva o contexto fixado da conversa.
+    type Turno = { role: "user"; content: string } | { role: "assistant"; content: string }
+    const historico: Turno[] = messages
+      .slice(0, -1)
+      .slice(-24)
+      .map((m): Turno | null => (m.role === "user" ? { role: "user", content: textoDe(m) } : m.role === "assistant" ? { role: "assistant", content: respostaEmTexto(m) } : null))
+      .filter((m): m is Turno => !!m && !!m.content)
+    const entidade = contexto.entity ? ` (${contexto.entity.kind === "campaign" ? "campanha" : contexto.entity.kind === "insight" ? "achado" : "entidade"} id ${contexto.entity.id})` : ""
+    const comparacao = comparar === "nenhum" ? "sem comparação" : comparar === "ano" ? "vs mesmo período do ano anterior" : "vs período anterior"
+    const novo = [
+      `Contexto da tela: ${[contexto.scope, ...(contexto.details ?? [])].join(" · ")}${entidade}.`,
+      `Período do topo: ${periodo.rotulo} (${periodo.de} a ${periodo.ate}, ${faixa(periodo.de, periodo.ate)}), ${comparacao}.`,
+      "",
+      `Pergunta: ${pergunta}`,
+    ].join("\n")
+
+    const uso = usoVazio()
+    const stream = await agente.stream([...historico, { role: "user" as const, content: novo }], {
+      maxSteps: 8,
+      providerOptions: ESFORCO,
+      modelSettings: { maxOutputTokens: 16000 },
+      abortSignal: c.req.raw.signal,
+      onStepFinish: (passo: { usage?: Parameters<typeof somarUso>[1] }) => somarUso(uso, passo.usage),
+      // Entregue a resposta, a conversa para (sem uma chamada a mais ao modelo).
+      stopWhen: (({ steps }: { steps: { toolCalls?: { toolName?: string; payload?: { toolName?: string } }[] }[] }) =>
+        steps.some((s) => (s.toolCalls ?? []).some((t) => (t.toolName ?? t.payload?.toolName) === "responder"))) as never,
+    })
+
+    const at = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
+    let creditos = 0
+    const ui = createUIMessageStream<MensagemDoCopiloto>({
+      originalMessages: messages as unknown as MensagemDoCopiloto[],
+      execute: async ({ writer }) => {
+        writer.write({ type: "start", messageMetadata: { at } })
+        let resposta: RespostaDoCopiloto | null = null
+        let texto = ""
+        let falhou = false
+        const daResposta = new Set<string>()
+        try {
+          for await (const parte of toAISdkStream(stream, { from: "agent", version: "v7", sendStart: false, sendFinish: false, sendReasoning: false })) {
+            const p = parte as { type: string; toolCallId?: string; toolName?: string; input?: unknown; output?: unknown; delta?: string; title?: string }
+            if (p.type.startsWith("text-") || p.type.startsWith("reasoning")) {
+              if (p.type === "text-delta") texto += p.delta ?? ""
+              continue
+            }
+            if (p.type === "error") {
+              falhou = true
+              continue
+            }
+            if (p.toolCallId && (p.toolName === "responder" || daResposta.has(p.toolCallId))) {
+              daResposta.add(p.toolCallId)
+              if (p.type === "tool-input-available") {
+                const r = Resposta.safeParse(p.input)
+                if (r.success) resposta = r.data
+              }
+              continue
+            }
+            // A tela mostra o resumo do que a ferramenta leu; o modelo recebeu o dado inteiro.
+            if (p.type === "tool-output-available" && p.output && typeof p.output === "object" && "resumo" in p.output) {
+              writer.write({ ...(parte as object), output: (p.output as { resumo: unknown }).resumo } as never)
+              continue
+            }
+            if ((p.type === "tool-input-start" || p.type === "tool-input-available") && p.toolName && !p.title) {
+              writer.write({ ...(parte as object), title: TITULOS[p.toolName] ?? p.toolName } as never)
+              continue
+            }
+            writer.write(parte as never)
+          }
+        } catch (e) {
+          if (!c.req.raw.signal.aborted) console.error("ia: perguntar", e)
+          falhou = true
+        }
+        if (c.req.raw.signal.aborted) return
+
+        const answer: Answer = resposta
+          ? paraResposta(resposta, ctx.conta?.nome ?? null, lidos)
+          : texto.trim() && !falhou
+            ? { evidence: { dado: texto.trim().slice(0, 700) }, sources: ["Meta Ads", ctx.conta?.nome].filter(Boolean).join(" · ") }
+            : { evidence: { dado: "Não consegui responder agora. Tente de novo em instantes." }, sources: "Meta Ads", semDado: true }
+        // Só a resposta com dado entregue pela IA gasta (PD-064); sem saldo na hora (outra pergunta levou), a resposta vai assim mesmo.
+        if (resposta && !resposta.semDado) {
+          const { error: e } = await db.rpc("cobrar_resposta", { p_empresa: empresa.data, p_titulo: pergunta })
+          if (e) console.error("ia: cobrar", e.message)
+          else creditos = 1
+        }
+        writer.write({ type: "data-answer", data: answer })
+        const onde = ondeConferir(contexto)
+        writer.write({ type: "source-url", sourceId: `s-${Date.now().toString(36)}`, url: onde.url, title: onde.title })
+        const sugestoes = (resposta?.sugestoes ?? []).filter((s) => s.trim().toLowerCase() !== pergunta.toLowerCase()).slice(0, 3)
+        if (sugestoes.length) writer.write({ type: "data-suggestions", data: { items: sugestoes } })
+        writer.write({ type: "finish", finishReason: "stop" })
+      },
+      onFinish: ({ messages: todas }) => {
+        const titulo = pergunta.charAt(0).toUpperCase() + pergunta.slice(1)
+        waitUntil(
+          Promise.all([
+            db
+              .rpc("gravar_conversa", {
+                p_conversa: conversa,
+                p_empresa: empresa.data,
+                p_titulo: titulo.length > 42 ? `${titulo.slice(0, 40)}…` : titulo,
+                p_contexto: contexto,
+                p_periodo: periodo.rotulo,
+                p_mensagens: todas,
+              })
+              .then(({ error: e }) => e && console.error("ia: conversa", e.message)),
+            registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "perguntar", uso, creditos }),
+          ]),
+        )
+      },
+    })
+    return createUIMessageStreamResponse({ stream: ui })
+  })
+
+  app.get("/api/empresas/:empresa/conversas", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("conversas_da_empresa", { p_empresa: empresa.data })
+    if (error) return erro(c, error)
+    return c.json({ conversas: data ?? [] })
+  })
+
+  app.get("/api/conversas/:conversa", autenticado, async (c) => {
+    const conversa = IdDaConversa.safeParse(c.req.param("conversa"))
+    if (!conversa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("conversa", { p_conversa: conversa.data })
+    if (error) return erro(c, error)
+    if (!data) return c.json({ erro: "nao_encontrado" }, 404)
+    return c.json(data)
+  })
+
+  app.put("/api/empresas/:empresa/conversas/:conversa", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const conversa = IdDaConversa.safeParse(c.req.param("conversa"))
+    if (!empresa.success || !conversa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const g = Gravacao.safeParse(await c.req.json().catch(() => null))
+    if (!g.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { error } = await banco(c).rpc("gravar_conversa", {
+      p_conversa: conversa.data,
+      p_empresa: empresa.data,
+      p_titulo: g.data.titulo,
+      p_contexto: g.data.contexto,
+      p_periodo: g.data.periodo,
+      p_mensagens: g.data.mensagens,
+    })
+    if (error) return erro(c, error)
+    return c.json({ ok: true })
+  })
+
+  app.get("/api/empresas/:empresa/insights", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("insights_da_empresa", { p_empresa: empresa.data })
+    if (error) return erro(c, error)
+    return c.json({ insights: data ?? null })
+  })
+
+  app.get("/api/espacos/:espaco/creditos", autenticado, async (c) => {
+    const espaco = Id.safeParse(c.req.param("espaco"))
+    if (!espaco.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("creditos_do_espaco", { p_espaco: espaco.data })
+    if (error) return erro(c, error)
+    return c.json(data)
+  })
+
+  app.post("/api/espacos/:espaco/creditos/pedido", autenticado, async (c) => {
+    const espaco = Id.safeParse(c.req.param("espaco"))
+    if (!espaco.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const p = Pedido.safeParse(await c.req.json().catch(() => null))
+    if (!p.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const { data, error } = await db.rpc("pedir_creditos", { p_espaco: espaco.data, p_pacote: p.data.pacote })
+    if (error) return erro(c, error)
+    // O aviso ao time é melhor esforço: o pedido já está no banco.
+    if (ambiente.emailDosPedidos) {
+      const { data: cr } = await db.rpc("creditos_do_espaco", { p_espaco: espaco.data })
+      const d = cr as { nome?: string; pedido?: { pessoa?: string; valor?: number } } | null
+      waitUntil(enviarPedidoDeCreditos(ambiente, { para: ambiente.emailDosPedidos, pedido: String(data), espaco: d?.nome ?? espaco.data, pacote: p.data.pacote, valor: Number(d?.pedido?.valor ?? 0), pessoa: d?.pedido?.pessoa ?? null }))
+    }
+    return c.json({ pedido: data })
+  })
+}
