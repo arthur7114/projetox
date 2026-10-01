@@ -89,6 +89,8 @@ async function rpc(req, res, fn) {
     const r = proretset ? await cliente.query(`select * from ${chamada}`, valores) : await cliente.query(`select ${chamada} as v`, valores)
     await cliente.query("commit")
     const dado = proretset ? r.rows : vazio ? null : r.rows[0]?.v ?? null
+    // Diagnóstico: a /api/eu de quem está logado sem nenhuma empresa faz o app voltar aos exemplos (conta.tsx).
+    if (fn === "eu" && papel === "authenticated" && !dado?.espacos?.some((e) => e.empresas.length > 0)) console.log("eu sem empresa", claims.sub, JSON.stringify(dado))
     res.writeHead(200, { ...CORS, "content-type": "application/json" })
     res.end(JSON.stringify(dado))
   } catch (e) {
