@@ -69,11 +69,14 @@ const dias = (de, a) => Math.round((Date.parse(a) - Date.parse(de)) / 86_400_000
 const linhaMeta = (p) => p.locator('[data-slot="connections"] li').filter({ hasText: "Meta Ads" })
 /** Recarrega Integrações até a linha da Meta dizer `texto`. */
 async function esperarMeta(p, texto, ms = 30000) {
-  return ate(async () => {
+  const deu = await ate(async () => {
     await p.reload()
     await linhaMeta(p).getByText(/Ativa|Sincronizando|Erro|Autorização expirada|Desconectada/).first().waitFor({ timeout: 4000 })
     return (await linhaMeta(p).textContent())?.includes(texto)
   }, ms)
+  // Sem o estado esperado, o que a tela mostrava: endereço, empresa aberta e a linha da Meta (para depurar).
+  if (!deu) passos.push(`  · esperava "${texto}" em ${p.url()} · empresa ${await p.evaluate(() => localStorage.getItem("growthco:v4:empresa"))} · ${(await linhaMeta(p).textContent().catch(() => ""))?.slice(0, 120)}`)
+  return deu
 }
 
 const browser = await chromium.launch({ executablePath: process.env.E2E_CHROMIUM ?? "/opt/pw-browsers/chromium" })
