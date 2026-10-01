@@ -53,6 +53,8 @@ const STATUS_DO_ERRO: Record<string, ContentfulStatusCode> = {
   conta_em_uso: 409,
   nao_conectada: 409,
   dados_invalidos: 400,
+  nao_encontrado: 404,
+  ja_aberto: 409,
 }
 
 export type ErroDaApi = { status: ContentfulStatusCode; erro: string }
