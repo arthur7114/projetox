@@ -38,7 +38,7 @@ export function AgentAbout({ agent, headingLevel = 2, compact = false, heading, 
         ) : (
           <>
             {/* Um degrau abaixo do h1 da tela (24px): o nome do agente não disputa com "Marketing OS". */}
-            <H className="font-display text-xl font-semibold">{agent.name}</H>
+            <H className="text-xl font-semibold">{agent.name}</H>
             {/* A categoria vai na linha de meta, nunca como eyebrow acima do título (PD-046). */}
             <span className="text-sm text-muted-foreground">
               {[...new Set([agent.kind === "copiloto" ? agent.area : KIND_LABEL[agent.kind], agent.category])].join(" · ")}

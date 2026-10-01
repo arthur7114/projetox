@@ -1261,6 +1261,7 @@ PD-022 (Superseded) · PD-023 (revisão da exceção de marca) · brand.md · CL
 PRD: resolve C7.
 
 > 2026-09-29 — PD-076: o navy passa a ser o botão primário (`--primary`) além da sidebar e do destaque; o texto da interface vai para a tinta #0F1B2D; o cobalto fica como sinal (link, foco, série atual). Sora só no h1 e no valor de KPI.
+> 2026-09-30 — PD-078: chega o design system da marca. O navy fica só no logotipo e no favicon; barra lateral e destaque vão para o oceano #060B18, o primário para o azul #2563EB, a fonte para Geist e Poppins.
 
 ---
 
@@ -2178,6 +2179,8 @@ Decisão do usuário (2026-09-29): "tá com muito AI slop ainda, principalmente 
 Impacts:
 PD-021 (nota: estilo) · PD-024 (nota: forma) · PD-045 (nota: uso das cores) · PD-058 (nota: conversa e catálogo) · brand.md · screen-contracts.md (01 · 05 · 06 · 06.1) · information-architecture.md (no change) · journeys.md (no change) · DESIGN.md · `.impeccable/design.json` · PRODUCT.md · CLAUDE.md · `components.json` · `globals.css` · `src/components/ui/*` · `agent-chat-screen.tsx` · `agent-about.tsx` · `agents-screen.tsx` · `ask-conversation.tsx` · `app-header.tsx` · botões com ícone decorativo em `src/features/*`
 
+
+> 2026-09-30 — PD-078: cor, fonte e raio passam a vir do design system da marca (modo claro, barra lateral no oceano, Geist e Poppins, raio 0,45rem). O resto desta decisão segue.
 ---
 
 ## PD-077 — Início sem anel de meta nos cartões
@@ -2198,6 +2201,37 @@ Decisão do usuário (2026-09-29), depois da troca para o Geist (PD-076): "B, ti
 
 Impacts:
 PD-047 (nota) · screen-contracts.md (01) · DESIGN.md (Metric Card · Goal Ruler) · `.impeccable/design.json` (no change) · `home-dashboard.tsx` · `goal-ring.tsx` (removido)
+
+---
+
+## PD-078 — Design system da marca: tokens do modo claro, barra lateral no oceano
+
+Status: Accepted
+Date: 2026-09-30
+Substitui na PD-076 o que era da Vercel: cor, fonte e raio. Fica o resto (Vega como estilo do shadcn, botões, ícone só com função, conversa ocupa a página, catálogo em lista). Revê a PD-045 no uso das cores: o navy do símbolo fica só no logotipo.
+
+Decision:
+```
+fonte        design system da marca The Growth, exportado do Claude Design pelo usuário
+             (`.claude/skills/thegrowth-design`, sem `uploads/`)
+modo         claro (o `.light` do pacote); a barra lateral e o cartão de destaque no oceano #060B18
+cor          texto oceano #060B18 · botão primário azul #2563EB · link e foco azul no papel, ciano #34D3EA no
+             oceano · neutros "névoa": canvas #F5F8FD, muted #EEF3FB, hairline #D6E0EE ·
+             limite de campo #7F8FAA (derivado, 3,28:1: o do pacote dá 1,5:1)
+gráfico      atual azul · anterior #6D7D99 · meta oceano · extras ciano #0EA5C6 e violeta #7C3AED
+tipo         Geist na interface e nos dados (números tabulares) · Poppins no h1 da tela e no valor de KPI;
+             saem Inter e Sora
+raio         0,45rem: controle 5,2px · cartão e diálogo 11,2px · cartão de marca 18px
+logotipo     o vetor da PD-045 segue (letras pretas, barras navy); os PNGs do pacote ficam para materiais
+fica fora    rótulo em caixa alta acima de título, tile de ícone com gradiente, vidro, brilho e grão
+do app       (PD-046 · PD-076): valem para slides, relatórios exportados, página de venda e posts
+```
+
+Why:
+Decisão do usuário (2026-09-30): trouxe o design system da marca, feito a partir da proposta real da The Growth, e escolheu "A · Tokens da marca, modo claro" com a barra lateral no oceano. É o manual que a PD-045 esperava para trocar o que era herdado (cobalto, aqua, cloud, slate, Sora/Inter). O modo escuro do pacote é o das apresentações; o próprio pacote pede o claro para tabelas densas, que é o dia a dia do app.
+
+Impacts:
+PD-045 (nota) · PD-076 (nota) · brand.md · CLAUDE.md · PRODUCT.md · DESIGN.md · `.impeccable/design.json` · screen-contracts.md (no change) · information-architecture.md (no change) · `globals.css` · `index.html` (theme-color) · `package.json` (Geist e Poppins no lugar de Inter e Sora) · `bg-brand-navy` → `bg-brand-ocean` em `src/features/*` · `.claude/skills/thegrowth-design`
 
 ---
 

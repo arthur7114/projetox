@@ -11,9 +11,9 @@ import { cn } from "@/lib/utils"
 
 const RATIO: Record<Piece["format"], string> = { "1:1": "aspect-square", "9:16": "aspect-[9/16]", "1,91:1": "aspect-[1.91/1]", "4:5": "aspect-[4/5]" }
 const TONE: Record<Piece["tone"], string> = {
-  navy: "bg-brand-navy text-white",
-  aqua: "bg-brand-aqua/15 text-brand-navy",
-  cloud: "bg-brand-cloud text-brand-navy",
+  navy: "bg-brand-ocean text-white",
+  aqua: "bg-brand-aqua/15 text-brand-ocean",
+  cloud: "bg-brand-cloud text-brand-ocean",
 }
 
 /** Composição para produzir: formato, título, apoio e chamada, na proporção real da peça. */
@@ -25,7 +25,7 @@ function PieceTile({ p }: { p: Piece }) {
         <div className="flex flex-col gap-1">
           <span className="font-heading text-sm leading-tight font-semibold text-balance">{p.headline}</span>
           <span className="text-[11px] leading-snug opacity-80">{p.sub}</span>
-          {p.cta && <span className={cn("mt-1 self-start rounded-full px-2 py-0.5 text-[11px] font-medium", p.tone === "navy" ? "bg-white text-brand-navy" : "bg-brand-navy text-white")}>{p.cta}</span>}
+          {p.cta && <span className={cn("mt-1 self-start rounded-full px-2 py-0.5 text-[11px] font-medium", p.tone === "navy" ? "bg-white text-brand-ocean" : "bg-brand-ocean text-white")}>{p.cta}</span>}
         </div>
       </div>
       <figcaption className="text-xs text-muted-foreground tabular-nums">{p.format}</figcaption>
@@ -94,7 +94,7 @@ export function Deliverable({ output, credits, actions, fontes = true }: { outpu
                 <ul className="flex flex-col gap-1 text-xs leading-snug text-foreground/80">
                   {s.bullets.map((b) => (
                     <li key={b} className="flex gap-1.5">
-                      <span aria-hidden className="mt-1.5 size-1 shrink-0 rounded-full bg-brand-navy/40" />
+                      <span aria-hidden className="mt-1.5 size-1 shrink-0 rounded-full bg-brand-ocean/40" />
                       {b}
                     </li>
                   ))}
@@ -124,7 +124,7 @@ export function Deliverable({ output, credits, actions, fontes = true }: { outpu
                 <ul className="flex flex-col gap-1 text-sm leading-snug">
                   {s.items.map((it) => (
                     <li key={it} className="flex gap-2">
-                      <span aria-hidden className="mt-[7px] size-1 shrink-0 rounded-full bg-brand-navy/40" />
+                      <span aria-hidden className="mt-[7px] size-1 shrink-0 rounded-full bg-brand-ocean/40" />
                       {it}
                     </li>
                   ))}

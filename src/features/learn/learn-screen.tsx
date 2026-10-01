@@ -227,7 +227,7 @@ function Catalog() {
 function Featured({ course: c }: { course: Course }) {
   const s = useCourseState(c)
   return (
-    <Card role="region" aria-label="Formação em destaque" className="bg-brand-navy text-white ring-0 [--card-spacing:--spacing(6)]">
+    <Card role="region" aria-label="Formação em destaque" className="bg-brand-ocean text-white ring-0 [--card-spacing:--spacing(6)]">
       <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="flex flex-col gap-3">
           <h2 className="font-heading text-2xl leading-tight font-semibold tracking-tight">{c.title}</h2>
@@ -237,7 +237,7 @@ function Featured({ course: c }: { course: Course }) {
           </p>
           {s.status === "em-andamento" && <CourseProgress done={s.done} total={s.total} label={c.title} tone="navy" />}
           <div className="mt-1 flex flex-wrap gap-2">
-            <Link to={s.cta.to} className={cn(buttonVariants({ size: "sm" }), "bg-white text-brand-navy hover:bg-white/90")}>
+            <Link to={s.cta.to} className={cn(buttonVariants({ size: "sm" }), "bg-white text-brand-ocean hover:bg-white/90")}>
               {s.status === "nao-iniciada" ? "Começar formação" : "Continuar formação"}
             </Link>
             <Link to={courseHref(c)} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "border border-white/20 bg-white/10 text-white hover:bg-white/15 hover:text-white")}>

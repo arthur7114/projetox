@@ -133,7 +133,7 @@ export function LessonPlayer({
       aria-keyshortcuts="Space K J L ArrowLeft ArrowRight C F"
       tabIndex={0}
       onKeyDown={onKey}
-      className={cn("group/player @container relative flex aspect-video w-full flex-col overflow-hidden rounded-xl bg-brand-navy text-white outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", fullscreen && "rounded-none")}
+      className={cn("group/player @container relative flex aspect-video w-full flex-col overflow-hidden rounded-xl bg-brand-ocean text-white outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", fullscreen && "rounded-none")}
     >
       <video
         ref={videoRef}
@@ -166,7 +166,7 @@ export function LessonPlayer({
         onCanPlay={() => setBuffering(false)}
         onEnded={finish}
         onError={() => setFailed(true)}
-        className="absolute inset-0 size-full cursor-pointer bg-brand-navy object-contain"
+        className="absolute inset-0 size-full cursor-pointer bg-brand-ocean object-contain"
       >
         {SAMPLE_VIDEO.map((v) => (
           <source key={v.src} src={v.src} type={v.type} />
@@ -176,7 +176,7 @@ export function LessonPlayer({
       {/* Quadro-título da aula antes do primeiro play (o vídeo de exemplo é o mesmo para todas): "Aula N",
           título e instrutor, sem rótulo em caixa alta acima (formação e módulo já estão no breadcrumb e na lista). */}
       {!started && (
-      <div aria-hidden onClick={toggle} className="absolute inset-0 flex cursor-pointer flex-col justify-start bg-brand-navy p-4 text-left @md:p-6 @2xl:p-10">
+      <div aria-hidden onClick={toggle} className="absolute inset-0 flex cursor-pointer flex-col justify-start bg-brand-ocean p-4 text-left @md:p-6 @2xl:p-10">
         <span className="flex max-w-[34ch] flex-col gap-1 @md:gap-2">
           <span className="text-xs text-white/60 @md:text-sm">Aula {number}</span>
           <span className="line-clamp-2 font-heading text-base leading-tight font-semibold tracking-tight @md:text-xl @2xl:text-3xl">{x.title}</span>
@@ -186,7 +186,7 @@ export function LessonPlayer({
       )}
 
       {failed && (
-        <p role="alert" className="absolute inset-x-0 top-1/2 z-10 mx-auto w-fit max-w-[80%] -translate-y-1/2 rounded-md bg-brand-navy/90 px-3 py-2 text-center text-sm">
+        <p role="alert" className="absolute inset-x-0 top-1/2 z-10 mx-auto w-fit max-w-[80%] -translate-y-1/2 rounded-md bg-brand-ocean/90 px-3 py-2 text-center text-sm">
           Não foi possível carregar o vídeo. Marque a aula como concluída abaixo.
         </p>
       )}
@@ -207,7 +207,7 @@ export function LessonPlayer({
       )}
 
       {ended && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-brand-navy/95 p-6 text-center">
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-brand-ocean/95 p-6 text-center">
           <p className="font-heading text-lg font-semibold tracking-tight">Aula concluída</p>
           <p className="text-sm text-white/75">{endTitle}</p>
           <div className="flex flex-wrap justify-center gap-2">
@@ -220,12 +220,12 @@ export function LessonPlayer({
       )}
 
       {captions && playing && (
-        <p aria-hidden className="pointer-events-none absolute inset-x-0 bottom-16 mx-auto w-fit max-w-[80%] rounded-md bg-brand-navy/85 px-3 py-1 text-center text-sm leading-snug max-@md:hidden @2xl:bottom-20 @2xl:text-base">
+        <p aria-hidden className="pointer-events-none absolute inset-x-0 bottom-16 mx-auto w-fit max-w-[80%] rounded-md bg-brand-ocean/85 px-3 py-1 text-center text-sm leading-snug max-@md:hidden @2xl:bottom-20 @2xl:text-base">
           {x.summary}
         </p>
       )}
 
-      <div className="relative z-20 mt-auto flex flex-col gap-1 bg-brand-navy/85 px-3 pt-2 pb-2 sm:px-4">
+      <div className="relative z-20 mt-auto flex flex-col gap-1 bg-brand-ocean/85 px-3 pt-2 pb-2 sm:px-4">
         <span id={labelId} className="sr-only">
           Posição na aula, em segundos
         </span>
