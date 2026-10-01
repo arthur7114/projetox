@@ -134,6 +134,7 @@ createServer(async (req, res) => {
     }
     if (url.pathname.startsWith("/meta/")) return meta(req, res, url, await corpo(req))
     if (url.pathname === "/teste/vencer" && req.method === "POST") {
+      const corpoDoTeste = await corpo(req)
       // Fila vencida: o job da próxima chamada pega a conexão (no lugar de esperar o dia seguinte). Antes, espera a
       // rodada em andamento (prazo da fila nos próximos minutos) terminar, como o tempo passando de verdade.
       for (let i = 0; i < 40; i++) {
@@ -141,7 +142,12 @@ createServer(async (req, res) => {
         if (!rows[0].n) break
         await new Promise((r) => setTimeout(r, 500))
       }
-      await pool.query("update public.conexoes set proxima_sincronizacao_em = now() where estado in ('primeira_sincronizacao', 'ativa', 'erro')")
+      // `{ revisao: true }`: e a última revisão de 28 dias ficou para trás (passou um dia).
+      const { revisao } = JSON.parse(corpoDoTeste || "{}")
+      await pool.query(
+        `update public.conexoes set proxima_sincronizacao_em = now()${revisao ? ", revisada_em = now() - interval '21 hours'" : ""}
+         where estado in ('primeira_sincronizacao', 'ativa', 'erro')`
+      )
       res.writeHead(200, { "content-type": "application/json" })
       return res.end("{}")
     }

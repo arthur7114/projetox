@@ -2,7 +2,8 @@ import { Plug } from "lucide-react"
 import { Link, useLocation } from "react-router"
 
 import { buttonVariants } from "@/components/ui/button"
-import { diaCurto, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
+import { diaCurto, hora, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
+import { hojeEmBrasilia } from "@/lib/conta/periodo"
 import { cn } from "@/lib/utils"
 import type { EmpresaReal } from "@/mocks/companies"
 
@@ -26,7 +27,12 @@ function frase(empresa: EmpresaReal, c: Conexao | undefined): { fato: string; re
     case "primeira_sincronizacao":
       return { fato: `A Meta Ads está importando o histórico da ${c.contaNome ?? "conta"}.`, resto: "Os números aparecem aqui quando terminar.", acao: "Abrir Integrações" }
     case "ativa":
-      return { fato: `A Meta Ads está sincronizada até ${ate}.`, resto: "Esta tela passa a mostrar esses números em breve.", acao: "Abrir Integrações" }
+      // De hora em hora (PD-082) o dia de hoje já entra, parcial: a frase diz até que horas.
+      return {
+        fato: c.sincronizadaAte === hojeEmBrasilia() && c.ultimaSincronizacaoEm ? `A Meta Ads está atualizada até ${hora(c.ultimaSincronizacaoEm)} de hoje.` : `A Meta Ads está sincronizada até ${ate}.`,
+        resto: "Esta tela passa a mostrar esses números em breve.",
+        acao: "Abrir Integrações",
+      }
     case "erro":
       return { fato: "A última sincronização da Meta Ads falhou.", resto: ate ? `Os dados param em ${ate}.` : "Os números aparecem aqui quando ela sincronizar.", acao: "Abrir Integrações" }
     case "autorizacao_expirada":

@@ -17,11 +17,5 @@
     "api/index.ts": {
       "maxDuration": 300
     }
-  },
-  "crons": [
-    {
-      "path": "/api/tarefas/sincronizar",
-      "schedule": "0 9 * * *"
-    }
-  ]
+  }
 }

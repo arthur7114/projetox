@@ -5,22 +5,28 @@ import { bancoDoJob } from "../banco.js"
 import { criarCofre } from "./cofre.js"
 import { criarMeta, ErroDaFonte, somarDias, type Entidade, type LinhaDoDia } from "./meta.js"
 
-// Sincronização das fontes (fase 2 do ADR-002). Uma rodada pega da fila as conexões na hora (`fontes_a_sincronizar`,
-// com prazo para dois jobs não pegarem a mesma) e importa em janelas de 30 dias:
+// Sincronização das fontes (fase 2 do ADR-002 · PD-082). O Supabase Cron chama o job a cada hora
+// (supabase/migrations/*_agenda.sql); cada chamada pega da fila as conexões na hora (`fontes_a_sincronizar`, com prazo
+// para duas chamadas não pegarem a mesma) e importa em janelas de 30 dias, sempre até hoje (o dia de hoje vai parcial
+// e se completa nas rodadas seguintes):
 //
-//   primeira sincronização   do início do histórico até ontem, janela a janela; cada janela já fica gravada, e a
-//                            próxima rodada continua de onde parou (o job diário, a tela de Integrações ou a lacuna
-//                            aberta puxam a rodada seguinte)
-//   diária                   os últimos 28 dias de novo: a Meta ainda corrige o dado até 28 dias depois
+//   primeira sincronização   do início do histórico até hoje, janela a janela; cada janela já fica gravada, e a
+//                            próxima rodada continua de onde parou (o job, a tela de Integrações ou a lacuna aberta
+//                            puxam a rodada seguinte)
+//   de hora                  os últimos 3 dias de novo: hoje, que ainda muda, e a atribuição tardia de ontem
+//   revisão, 1x por dia      os últimos 28 dias de novo: a Meta ainda corrige o dado até 28 dias depois
 //
-// Ontem, e não hoje: o dia de hoje ainda muda, e "sincronizada até" diz um dia fechado. Datas no fuso da conta.
+// Datas no fuso da conta.
 
 /** PD-081: 13 meses cobrem "vs mesmo período do ano anterior" num período de 30 dias. */
 export const HISTORICO_EM_MESES = 13
 const JANELA_EM_DIAS = 30
 const DIAS_QUE_AINDA_MUDAM = 28
-/** Hora do job diário, uma vez por dia (PD-081 · vercel.json › crons, em UTC; no plano Hobby ele roda em algum minuto dessa hora). */
-export const HORA_DO_JOB_UTC = 9
+const DIAS_DA_RODADA_DE_HORA = 3
+/** A revisão de 28 dias roda na primeira rodada depois de 20 h da anterior: uma vez por dia, sem horário fixo. */
+const HORAS_ENTRE_REVISOES = 20
+/** A próxima rodada fica para daqui a 50 min: a agenda chama no minuto 5 de cada hora e sempre a encontra na hora. */
+const MINUTOS_ATE_A_PROXIMA = 50
 
 type NaFila = {
   id: string
@@ -33,6 +39,7 @@ type NaFila = {
   historico_desde: string | null
   sincronizada_ate: string | null
   ultima_sincronizacao_em: string | null
+  revisada_em: string | null
   cifrado: string | null
   expira_em: string | null
 }
@@ -55,12 +62,16 @@ export function inicioDoHistorico(fuso: string | null, agora = new Date()): stri
   return d.toISOString().slice(0, 10)
 }
 
-/** A próxima hora do job diário depois de `agora`. */
-export function proximaRodadaDiaria(agora = new Date()): Date {
-  const d = new Date(agora)
-  d.setUTCHours(HORA_DO_JOB_UTC, 0, 0, 0)
-  if (d <= agora) d.setUTCDate(d.getUTCDate() + 1)
-  return d
+/** Quando a conexão volta para a fila depois de uma rodada completa. */
+export const proximaRodada = (agora = new Date()) => new Date(agora.getTime() + MINUTOS_ATE_A_PROXIMA * 60_000)
+
+type TipoDeRodada = "primeira" | "revisao" | "hora"
+
+/** Primeira sincronização; revisão quando a última passou de 20 h (ou nunca houve); senão, a de hora. */
+export function tipoDaRodada(c: Pick<NaFila, "estado" | "revisada_em">, agora = new Date()): TipoDeRodada {
+  if (c.estado === "primeira_sincronizacao") return "primeira"
+  if (!c.revisada_em || agora.getTime() - new Date(c.revisada_em).getTime() >= HORAS_ENTRE_REVISOES * 3_600_000) return "revisao"
+  return "hora"
 }
 
 const min = (a: string, b: string) => (a < b ? a : b)
@@ -104,7 +115,7 @@ export async function sincronizarFila(ambiente: Ambiente, opcoes: { empresa?: st
   for (const c of fila) {
     resumo.conexoes++
     if (c.fonte !== "meta_ads") continue
-    const tipo = c.estado === "primeira_sincronizacao" ? "primeira" : "diaria"
+    const tipo = tipoDaRodada(c)
     try {
       const r = await sincronizarMeta(banco, fontes.meta, cofre, c, fim)
       resumo.janelas += r.janelas
@@ -113,7 +124,7 @@ export async function sincronizarFila(ambiente: Ambiente, opcoes: { empresa?: st
       resumo.falhas++
       const erro = e instanceof ErroDaFonte ? e : null
       const expirada = erro?.tipo === "expirada" || erro?.tipo === "permissao"
-      // Limite de uso da Meta: volta em 15 min (a tela aberta puxa); outro erro: 1 h, e o job diário também tenta.
+      // Limite de uso da Meta: volta em 15 min (a tela aberta puxa); outro erro: na rodada da hora seguinte.
       const espera = erro?.tipo === "limite" ? 15 : 60
       console.error("sincronizar:", c.id, erro?.codigo ?? "", e instanceof Error ? e.message : e)
       await chamar(banco, "fonte_falhou", {
@@ -133,20 +144,21 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
   if (c.expira_em && new Date(c.expira_em).getTime() <= Date.now()) throw new ErroDaFonte("token vencido", "expirada")
   const token = cofre.decifrar(c.cifrado)
   const meta = criarMeta(cfg)
-  const primeira = c.estado === "primeira_sincronizacao"
-  const tipo = primeira ? "primeira" : "diaria"
-  const ontem = somarDias(hojeNoFuso(c.fuso), -1)
+  const tipo = tipoDaRodada(c)
+  const primeira = tipo === "primeira"
+  const hoje = hojeNoFuso(c.fuso)
   const desde = c.historico_desde ?? inicioDoHistorico(c.fuso)
 
-  // De onde esta rodada começa: na primeira, do dia seguinte ao último importado; na diária, 28 dias atrás (ou do
-  // último importado, se a conexão ficou parada mais tempo que isso).
-  const reimportar = somarDias(ontem, -(DIAS_QUE_AINDA_MUDAM - 1))
+  // De onde esta rodada começa: na primeira, do dia seguinte ao último importado; na de hora, 3 dias atrás, e na
+  // revisão, 28 (ou do último importado, se a conexão ficou parada mais tempo que isso).
+  const reimportar = somarDias(hoje, -((tipo === "revisao" ? DIAS_QUE_AINDA_MUDAM : DIAS_DA_RODADA_DE_HORA) - 1))
   let de = primeira
     ? (c.sincronizada_ate ? somarDias(c.sincronizada_ate, 1) : desde)
     : max(desde, c.sincronizada_ate ? min(somarDias(c.sincronizada_ate, 1), reimportar) : desde)
 
-  // Campanhas, conjuntos e anúncios: no começo da primeira sincronização e em toda diária.
-  if (!primeira || !c.sincronizada_ate) {
+  // Campanhas, conjuntos e anúncios: no começo da primeira sincronização e na revisão. Na de hora, o nome do que for
+  // novo vem nas métricas.
+  if (tipo === "revisao" || (primeira && !c.sincronizada_ate)) {
     const entidades = await meta.entidades(token, c.conta_id, c.moeda)
     await gravarEmLotes(banco, "fonte_gravar_entidades", c.id, c.conta_id, entidades)
   }
@@ -154,18 +166,18 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
   let janelas = 0
   let linhas = 0
   let tamanho = JANELA_EM_DIAS
-  // Nada entre o último dia importado e ontem: a rodada só fecha.
-  if (de > ontem) {
-    await chamar(banco, "fonte_concluir_rodada", { p_conexao: c.id, p_tipo: tipo, p_de: null, p_ate: c.sincronizada_ate ?? somarDias(desde, -1), p_linhas: 0, p_concluiu: true, p_proxima: proximaRodadaDiaria().toISOString() })
+  // Nada entre o último dia importado e hoje: a rodada só fecha.
+  if (de > hoje) {
+    await chamar(banco, "fonte_concluir_rodada", { p_conexao: c.id, p_tipo: tipo, p_de: null, p_ate: c.sincronizada_ate ?? somarDias(desde, -1), p_linhas: 0, p_concluiu: true, p_proxima: proximaRodada().toISOString() })
     return { janelas, linhas }
   }
-  while (de <= ontem) {
+  while (de <= hoje) {
     if (Date.now() > fim) {
       // Sem tempo: a conexão volta para a fila já, e a próxima rodada continua daqui.
       await chamar(banco, "fonte_concluir_rodada", { p_conexao: c.id, p_tipo: tipo, p_de: null, p_ate: somarDias(de, -1), p_linhas: 0, p_concluiu: false, p_proxima: new Date().toISOString() })
       return { janelas, linhas }
     }
-    const ate = min(somarDias(de, tamanho - 1), ontem)
+    const ate = min(somarDias(de, tamanho - 1), hoje)
     let dias: LinhaDoDia[]
     try {
       dias = await meta.dias(token, c.conta_id, de, ate)
@@ -179,7 +191,7 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
     }
     await gravarEmLotes(banco, "fonte_gravar_nomes", c.id, c.conta_id, nomesDasMetricas(dias))
     await gravarEmLotes(banco, "fonte_gravar_dias", c.id, c.conta_id, dias)
-    const acabou = ate >= ontem
+    const acabou = ate >= hoje
     await chamar(banco, "fonte_concluir_rodada", {
       p_conexao: c.id,
       p_tipo: tipo,
@@ -187,8 +199,8 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
       p_ate: ate,
       p_linhas: dias.length,
       p_concluiu: acabou,
-      // Entre janelas a conexão segue com esta rodada (o prazo da fila); a última marca a próxima diária.
-      p_proxima: acabou ? proximaRodadaDiaria().toISOString() : new Date(fim + 60_000).toISOString(),
+      // Entre janelas a conexão segue com esta rodada (o prazo da fila); a última marca a próxima.
+      p_proxima: acabou ? proximaRodada().toISOString() : new Date(fim + 60_000).toISOString(),
     })
     janelas++
     linhas += dias.length

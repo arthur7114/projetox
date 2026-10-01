@@ -39,8 +39,9 @@ function linkDo(email) {
 const GW = "http://127.0.0.1:54321"
 const API = "http://localhost:4111"
 const gw = (caminho, corpo) => fetch(`${GW}${caminho}`, corpo === undefined ? {} : { method: "POST", body: JSON.stringify(corpo) }).then((r) => r.json())
-async function job(segredo = readFileSync(`${AQUI}cron.secret`, "utf8").trim()) {
-  const r = await fetch(`${API}/api/tarefas/sincronizar`, { headers: segredo ? { authorization: `Bearer ${segredo}` } : {} })
+/** O job de hora em hora; `esperar` devolve o resumo da rodada (sem ele, o job responde 202 e roda depois). */
+async function job(segredo = readFileSync(`${AQUI}cron.secret`, "utf8").trim(), esperar = true) {
+  const r = await fetch(`${API}/api/tarefas/sincronizar${esperar ? "?esperar=1" : ""}`, { headers: segredo ? { authorization: `Bearer ${segredo}` } : {} })
   return { status: r.status, corpo: await r.json() }
 }
 async function ate(fn, ms = 30000) {
@@ -58,7 +59,6 @@ const somar = (dia, n) => {
   d.setUTCDate(d.getUTCDate() + n)
   return d.toISOString().slice(0, 10)
 }
-const ontem = somar(hojeSP, -1)
 const curto = (dia) => `${Number(dia.slice(8))} ${MESES[Number(dia.slice(5, 7)) - 1]}`
 const inicioEsperado = (() => {
   const d = new Date(`${hojeSP}T00:00:00Z`)
@@ -270,24 +270,32 @@ try {
   ok(await ate(async () => (await meta.textContent())?.includes("Ativa"), 60000), "a primeira sincronização termina sozinha: Ativa")
   await a.screenshot({ path: `${FOTOS}/14-meta-ativa.png` })
   const janelas = (await gw("/meta/registro")).insights
-  ok(janelas[0]?.since === inicioEsperado && janelas.at(-1)?.until === ontem, `histórico de 13 meses até ontem (${janelas[0]?.since} a ${janelas.at(-1)?.until})`)
+  ok(janelas[0]?.since === inicioEsperado && janelas.at(-1)?.until === hojeSP, `histórico de 13 meses até hoje (${janelas[0]?.since} a ${janelas.at(-1)?.until})`)
   ok(janelas.length > 1 && janelas.every((j) => dias(j.since, j.until) <= 30 && j.level === "ad" && j.time_increment === "1"), `em janelas de até 30 dias, por anúncio e dia (${janelas.length})`)
   const c1 = await gw("/teste/contagem")
   ok(c1.dias.act_111 > 0 && c1.so_nome === 3, `métricas por dia e o nome da campanha arquivada (${JSON.stringify(c1)})`)
   ok(c1.tokens_cifrados === 1, "o token da Meta fica cifrado no banco")
   await a.goto(`${APP}/`)
-  ok(await visivel(a.getByText(`A Meta Ads está sincronizada até ${curto(ontem)}.`)), `Início: sincronizada até ${curto(ontem)}`)
+  ok(await visivel(a.getByText(/A Meta Ads está atualizada até \d\d:\d\d de hoje\./)), "Início: atualizada até a hora de hoje (PD-082)")
   await a.screenshot({ path: `${FOTOS}/01-empresa-real-meta.png` })
 
-  // Job diário: só com o CRON_SECRET; reimporta os últimos 28 dias.
+  // Job de hora em hora (PD-082): só com o CRON_SECRET; responde na hora e roda depois. A rodada de hora reimporta
+  // os últimos 3 dias, até hoje; uma vez por dia ela vira revisão dos últimos 28.
   ok((await job("")).status === 401 && (await job("errado")).status === 401, "job sem o CRON_SECRET: 401")
   const nada = await job()
   ok(nada.status === 200 && nada.corpo.conexoes === 0, "job sem conexão na hora não sincroniza")
+  const agendado = await job(undefined, false)
+  ok(agendado.status === 202 && agendado.corpo.iniciado === true, "a chamada da agenda responde na hora (202)")
   await gw("/teste/vencer", {})
-  const antes = (await gw("/meta/registro")).insights.length
-  const diaria = await job()
-  const novas = (await gw("/meta/registro")).insights.slice(antes)
-  ok(diaria.corpo.conexoes === 1 && novas.length === 1 && novas[0].since === somar(ontem, -27) && novas[0].until === ontem, `job diário reimporta os últimos 28 dias (${JSON.stringify(novas)})`)
+  let antes = (await gw("/meta/registro")).insights.length
+  const deHora = await job()
+  let novas = (await gw("/meta/registro")).insights.slice(antes)
+  ok(deHora.corpo.conexoes === 1 && novas.length === 1 && novas[0].since === somar(hojeSP, -2) && novas[0].until === hojeSP, `rodada de hora reimporta os últimos 3 dias, até hoje (${JSON.stringify(novas)})`)
+  await gw("/teste/vencer", { revisao: true })
+  antes = (await gw("/meta/registro")).insights.length
+  await job()
+  novas = (await gw("/meta/registro")).insights.slice(antes)
+  ok(novas.length === 1 && novas[0].since === somar(hojeSP, -27) && novas[0].until === hojeSP, `uma vez por dia, a revisão reimporta os últimos 28 dias (${JSON.stringify(novas)})`)
 
   // Token revogado na Meta → Autorização expirada → Reconectar sem escolher conta de novo.
   await gw("/meta/controle", { revogado: true })
@@ -298,7 +306,7 @@ try {
   await a.getByRole("link", { name: "Reconectar Meta Ads" }).click()
   await a.waitForURL(/\/integrations$/)
   ok(await visivel(meta.getByText("Autorização expirada")), "Integrações: Autorização expirada")
-  ok(await visivel(meta.getByText(`A Meta Ads pediu nova autorização. Os dados param em ${curto(ontem)}.`)), "e até quando há dado")
+  ok(await visivel(meta.getByText(`A Meta Ads pediu nova autorização. Os dados param em ${curto(hojeSP)}.`)), "e até quando há dado")
   await a.screenshot({ path: `${FOTOS}/14-meta-expirada.png` })
   await gw("/meta/controle", { revogado: false })
   await meta.getByRole("button", { name: "Reconectar Meta Ads" }).click()
@@ -351,7 +359,7 @@ try {
   await h.waitForURL(/\/convite\//)
   await h.getByRole("button", { name: "Aceitar convite" }).click()
   await h.waitForURL(`${APP}/`)
-  await h.getByText(`A Meta Ads está sincronizada até ${curto(ontem)}.`).waitFor()
+  await h.getByText(/A Meta Ads está atualizada até \d\d:\d\d de hoje\./).waitFor()
   ok(true, "aceitar entra na empresa do convite")
   ok(await visivel(h.getByText("Membro · Loja Teste")), "barra lateral: Membro · Loja Teste")
   await h.goto(`${APP}/settings?secao=users`)

@@ -23,7 +23,7 @@ export type Ambiente = {
   email?: { chave: string; remetente: string; url: string }
   /**
    * Fontes de dado (fase 2). A chave secreta do Supabase só entra no token da fonte e no job, depois de conferir a
-   * pessoa pela sessão dela; `chaveDosTokens` cifra o token; `segredoDoJob` é o CRON_SECRET da Vercel.
+   * pessoa pela sessão dela; `chaveDosTokens` cifra o token; `segredoDoJob` é o CRON_SECRET, que o Supabase Cron manda ao chamar o job (PD-082).
    */
   fontes?: { chaveSecreta: string; chaveDosTokens: string; segredoDoJob?: string; meta?: ConfigDaMeta }
 }

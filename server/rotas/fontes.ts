@@ -24,7 +24,7 @@ import type { AppDaApi } from "../tipos.js"
 //   POST   /api/empresas/:id/fontes/meta_ads/conta      { id } escolhe a conta e começa a primeira sincronização
 //   POST   /api/empresas/:id/fontes/meta_ads/sincronizar  Tentar agora
 //   DELETE /api/empresas/:id/fontes/meta_ads            desconectar (os dados ficam)
-//   GET    /api/tarefas/sincronizar                     job diário (vercel.json › crons, com o CRON_SECRET)
+//   GET    /api/tarefas/sincronizar                     job de hora em hora (Supabase Cron, com o CRON_SECRET)
 
 const FONTE = "meta_ads"
 const Id = z.uuid()
@@ -235,14 +235,18 @@ export function rotasDasFontes(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
     return c.json({ ok: true })
   })
 
-  // Job diário (Vercel Cron): a Vercel manda `Authorization: Bearer <CRON_SECRET>`. Sem o segredo, não roda.
+  // Job de hora em hora (PD-082): o Supabase Cron chama com `Authorization: Bearer <CRON_SECRET>` (o segredo também
+  // fica no Vault do Supabase). Responde na hora e sincroniza depois (o pg_net não espera 4 minutos); `?esperar=1`
+  // devolve o resumo da rodada (teste e chamada manual). Sem o segredo, não roda.
   app.get("/api/tarefas/sincronizar", async (c) => {
     const segredo = fontes?.segredoDoJob
     if (!segredo || !meta) return c.json({ erro: "fonte_sem_configuracao" }, 503)
     const recebido = Buffer.from(tokenDaRequisicao(c.req.header("Authorization")) ?? "")
     const esperado = Buffer.from(segredo)
     if (recebido.length !== esperado.length || !timingSafeEqual(recebido, esperado)) return c.json({ erro: "sem_sessao" }, 401)
-    const resumo = await sincronizarFila(ambiente, { limite: 25, orcamentoMs: 240_000 })
-    return c.json(resumo)
+    const rodada = () => sincronizarFila(ambiente, { limite: 25, orcamentoMs: 240_000 })
+    if (c.req.query("esperar") === "1") return c.json(await rodada())
+    waitUntil(rodada().catch((e) => console.error("job:", e)))
+    return c.json({ iniciado: true }, 202)
   })
 }

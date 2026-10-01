@@ -10,7 +10,8 @@ Supabase Auth ─── compilado do código (preparar-auth.sh, uma vez, ~5 min,
 gateway.mjs ───── /auth/v1 → Auth · /rest/v1/rpc → função no Postgres com o papel e as claims do JWT (o PostgREST,
                   só para rpc, que é o que a API usa) · SMTP e um Resend de mentira gravam os e-mails
 meta-falsa.mjs ── login da Meta (Permitir · Cancelar) e a Graph API que a API lê; POST /meta/controle liga token
-                  revogado e erro temporário; /teste/vencer adianta a fila, como o dia seguinte
+                  revogado e erro temporário; /teste/vencer adianta a fila, como a hora seguinte
+                  ({ revisao: true } também vence a revisão de 28 dias)
 API ───────────── server/ com as variáveis de produção
 app ───────────── o build de produção no `vite preview` (portas 5173 e 4111: pare o `npm run dev` antes)
 ```

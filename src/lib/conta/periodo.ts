@@ -1,6 +1,7 @@
-// Período e comparação de verdade numa empresa real (fase 3 · PD-033 · PD-054 · PD-081). Os exemplos respondem por um
-// período só ("1–30 set"); aqui o Período ▾ do topo vira datas, sempre até ontem no horário de Brasília (o dia de hoje
-// ainda muda e a Meta Ads sincroniza até ontem).
+// Período e comparação de verdade numa empresa real (fase 3 · PD-033 · PD-054 · PD-081 · PD-082). Os exemplos
+// respondem por um período só ("1–30 set"); aqui o Período ▾ do topo vira datas, no horário de Brasília, como o
+// Gerenciador de Anúncios da Meta conta: "Este mês" inclui hoje (parcial, atualizado de hora em hora) e os "últimos N
+// dias" terminam ontem.
 
 export type IdDoPeriodo = "mes" | "7d" | "30d" | "mes_passado"
 export type PeriodoReal = { id: IdDoPeriodo; rotulo: string; de: string; ate: string }
@@ -29,17 +30,14 @@ export function faixa(de: string, ate: string): string {
   return `${diaCurto(de)}–${diaCurto(ate)}`
 }
 
-/**
- * As opções do Período ▾. "Este mês" vai do dia 1 até ontem; no dia 1 ainda não tem dia fechado e não aparece (a
- * primeira opção passa a ser o mês passado, que é a das metas do mês fechado).
- */
+/** As opções do Período ▾: este mês (do dia 1 até hoje), os últimos 7 e 30 dias (até ontem) e o mês passado. */
 export function periodosReais(hoje = hojeEmBrasilia()): PeriodoReal[] {
   const ontem = somarDias(hoje, -1)
   const inicioDoMes = `${hoje.slice(0, 8)}01`
   const fimDoMesPassado = somarDias(inicioDoMes, -1)
   const inicioDoMesPassado = `${fimDoMesPassado.slice(0, 8)}01`
   const lista: PeriodoReal[] = []
-  if (ontem >= inicioDoMes) lista.push({ id: "mes", rotulo: faixa(inicioDoMes, ontem), de: inicioDoMes, ate: ontem })
+  lista.push({ id: "mes", rotulo: faixa(inicioDoMes, hoje), de: inicioDoMes, ate: hoje })
   lista.push({ id: "7d", rotulo: "Últimos 7 dias", de: somarDias(ontem, -6), ate: ontem })
   lista.push({ id: "30d", rotulo: "Últimos 30 dias", de: somarDias(ontem, -29), ate: ontem })
   lista.push({ id: "mes_passado", rotulo: faixa(inicioDoMesPassado, fimDoMesPassado), de: inicioDoMesPassado, ate: fimDoMesPassado })

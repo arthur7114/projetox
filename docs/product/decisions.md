@@ -2296,7 +2296,7 @@ PD-041 (nota) · PD-036 (nota) · screen-contracts.md (convenções · 11 · 12 
 
 ## PD-081 — Meta Ads de verdade: 13 meses de histórico, sincronização diária e o resultado pelo evento agrupado
 
-Status: Accepted
+Status: Accepted · linha "frequência" Superseded by PD-082
 Date: 2026-09-30
 Completa PD-060 (Meta Ads primeiro) e PD-048 (vocabulário de resultado).
 
@@ -2316,6 +2316,37 @@ Q76 A · Q77 A · Q78 A (2026-09-30, "A em todas"). Treze meses dão a comparaç
 
 Impacts:
 ADR-002 (Notas de implementação · fase 2) · open-questions.md (Q76 a Q78 fechadas) · PD-048 (nota) · PD-060 (nota) · `server/fontes/sincronizar.ts` (`HISTORICO_EM_MESES` · `HORA_DO_JOB_UTC`) · `vercel.json` (crons) · fase 3 (as telas da empresa real lendo as métricas)
+
+> 2026-10-01 — PD-082: a sincronização passa a ser de hora em hora, pelo Supabase Cron, e o dia de hoje entra parcial (a primeira sincronização vai até hoje). Histórico de 13 meses e o evento que vira resultado não mudam.
+
+---
+
+## PD-082 — Pipeline no Supabase: sincronização de hora em hora, com o dia de hoje parcial
+
+Status: Accepted
+Date: 2026-10-01
+Substitui a linha "frequência" da PD-081.
+
+Decision:
+```
+banco        o Postgres do Supabase guarda o dado bruto (anúncio × dia, todos os tipos de ação) e as leituras das
+             telas são funções SQL sobre ele; sem lake, sem ELT de terceiros, sem n8n no pipeline
+agenda       o Supabase Cron (pg_cron + pg_net) chama o job da API no minuto 5 de cada hora; o endereço e o segredo
+             ficam no Vault do Supabase; sai o cron da Vercel
+rodada       de hora: os últimos 3 dias, até hoje (hoje parcial, atualizado a cada hora)
+             revisão: uma vez por dia, os últimos 28 dias (a Meta corrige o dado até 28 dias depois)
+             primeira: os 13 meses até hoje (PD-081), em janelas de 30 dias
+na tela      fonte em dia diz "atualizada até 14:05 de hoje"; "Este mês" vai até hoje e "últimos 7 e 30 dias"
+             terminam ontem, como no Gerenciador de Anúncios da Meta
+depois       mais fontes (Google Ads, GA4, loja) ou dezenas de contas: um orquestrador de tarefas (Inngest ou
+             Trigger.dev) sobre a mesma fila
+```
+
+Why:
+Decisão do usuário (2026-10-01): pipeline "A, de hora em hora", depois de descartar um lake (trabalho e custo) e um ELT pronto. O Supabase já guarda o dado bruto e a fila; o extrator da API já cuida do login de cada cliente, das janelas, da retomada e das falhas, com testes. O Supabase Cron tira o limite de uma chamada por dia do plano gratuito da Vercel sem custo extra. Com a rodada de hora, o dia de hoje passa a valer a pena: o investimento do dia aparece no mesmo dia.
+
+Impacts:
+PD-081 (nota · linha "frequência") · ADR-002 (Notas de implementação) · open-questions.md (Q77, nota) · screen-contracts.md (convenções · 14) · information-architecture.md · CLAUDE.md · PRODUCT.md · `supabase/migrations/*_hora_em_hora.sql` · `supabase/migrations/*_agenda.sql` · `server/fontes/sincronizar.ts` · `server/rotas/fontes.ts` · `vercel.json` · `lib/conta/periodo.ts` · `empresa-sem-fonte.tsx` · `.env.example` · `scripts/e2e`
 ---
 
 ## Conflitos PRD × decisões

@@ -226,7 +226,7 @@ Integrações ─Conectar─► POST /api/empresas/:id/fontes/meta_ads/autorizar
    ──► POST …/conta { id }: nome, moeda e fuso vêm da Meta, não do navegador → primeira sincronização
 
 fila     fontes_a_sincronizar: conexões na hora, cada uma com prazo (dois jobs nunca pegam a mesma)
-job      GET /api/tarefas/sincronizar · Vercel Cron 09:00 UTC (06:00 de Brasília) · Authorization: Bearer CRON_SECRET
+job      GET /api/tarefas/sincronizar · Authorization: Bearer CRON_SECRET (agenda: Supabase Cron, de hora em hora · PD-082)
 carona   a tela lê GET …/conexoes; conexão na hora → a API roda a rodada dela depois de responder (waitUntil)
          escolher conta, reconectar e Tentar agora puxam a rodada na hora
 rodada   primeira: 13 meses (PD-081) até ontem, janelas de 30 dias, cada janela gravada; continua de onde parou
@@ -241,7 +241,7 @@ banco    conexoes · sincronizacoes · midia_entidades (campanha, conjunto, anú
 - **Nomes pelas métricas**: campanha arquivada não vem na lista de campanhas, mas o gasto dela vem nas métricas, com o nome (`fonte_gravar_nomes`, sem apagar status e orçamento da lista). Orçamento vem na menor unidade da moeda (sem centavos em JPY, CLP, COP e KRW).
 - **Desconectar** apaga o token e mantém o dado. Não revoga na Meta: `DELETE /me/permissions` derrubaria todos os tokens da pessoa neste app, inclusive os das outras empresas que ela conectou. Quem quiser tira o app no Meta (Configurações do negócio › Integrações).
 - **Trocar conta**: primeira sincronização da nova; quando termina, o dado da conta anterior sai.
-- **Vercel Hobby**: cron uma vez por dia, em algum minuto da hora marcada; função até 300 s (`vercel.json`). Uma vez por dia é a PD-081; de hora em hora pediria o Pro ou um agendador externo.
+- **Vercel Hobby**: cron uma vez por dia, em algum minuto da hora marcada; função até 300 s (`vercel.json`). Substituído em 2026-10-01: a agenda passou ao Supabase Cron, de hora em hora (PD-082, nota abaixo).
 - **Sem as variáveis da Meta** a linha fica "Em breve" (`disponiveis` vazio) e o job responde 503.
 - **Ações por tipo**: o banco guarda todos os tipos que a Meta devolve; o resultado é o evento agrupado (`omni_purchase` para vendas, `lead` para leads · PD-081), e trocar não pede sincronizar de novo.
 - **Teste**: `npm run db:test` (fila, prazo, gravação, rodada parcial e completa, conta anterior, isolamento, falhas) e `npm run e2e` contra uma Meta de mentira (`scripts/e2e/meta-falsa.mjs`: login com Permitir e Cancelar, contas, campanhas em duas páginas, métricas por dia, token revogado e erro temporário). Passou inteiro em 2026-09-30: conectar, cancelar, conta encerrada, 13 meses em janelas de 30 dias, job com e sem o segredo, reimportar 28 dias, expirar, reconectar, erro, tentar agora, Membro sem botões, trocar conta e desconectar.
@@ -260,6 +260,43 @@ Supabase   `npx supabase db push` (a migration das fontes)
 ```
 
 A próxima é a fase 3: as telas da empresa real lendo este dado (Início, Desempenho, Metas, achados), com o resultado da PD-081.
+
+### 2026-10-01 · Pipeline no Supabase, de hora em hora (PD-082)
+
+Decisão do usuário ("A, de hora em hora"), depois de descartar um lake (trabalho e custo), um ELT pronto (Fivetran, Airbyte: feitos para a empresa ler os próprios dados, não o login de cada cliente) e o n8n no pipeline (os tokens e a chave secreta sairiam do servidor; fluxo sem teste).
+
+```
+Supabase Cron (pg_cron) ── minuto 5 de cada hora ──► pg_net GET <app_url>/api/tarefas/sincronizar   (Vault: app_url · cron_secret)
+                                                        │ responde 202 e roda depois (waitUntil, até 300 s)
+                                                        ▼
+                                fila fontes_a_sincronizar ──► rodada por conexão
+                                   primeira   13 meses até hoje, janelas de 30 dias
+                                   hora       últimos 3 dias até hoje (hoje parcial)
+                                   revisão    últimos 28 dias, uma vez por dia (20 h depois da anterior)
+                                                        ▼
+                                midia_dias (bruto) ──► midia_dias_da_empresa · midia_por_entidade ──► telas
+```
+
+- `supabase/migrations/*_hora_em_hora.sql`: `conexoes.revisada_em`, os tipos de rodada `hora` e `revisao`, a fila devolvendo a última revisão, e rodada que termina ou falha depois de desconectar não reativa a conexão (antes, uma rodada em andamento podia voltá-la a Ativa sem token).
+- `supabase/migrations/*_agenda.sql`: liga `pg_cron` e `pg_net` e agenda o job; fora do Supabase (testes locais) a agenda fica de fora com um aviso. Sem os dois segredos no Vault, a chamada não sai.
+- A rodada completa marca a próxima para 50 min depois: a agenda das HH:05 sempre a encontra na hora. A tela aberta continua puxando a primeira sincronização e o Tentar agora.
+- Sem `?esperar=1` o job responde 202 na hora, porque o pg_net não espera a rodada inteira; com ele, devolve o resumo (teste e chamada manual).
+- O cron da Vercel saiu do `vercel.json`.
+- O domínio do produto importa aqui também: a agenda chama o `app_url`, e só o domínio próprio fica fora da proteção de deploy da Vercel.
+- Teste de ponta a ponta: rodada de hora (3 dias até hoje), revisão (28 dias), chamada da agenda respondendo 202. Passou inteiro em 2026-10-01.
+
+Para usar de verdade (além do da fase 2):
+
+```
+Supabase   `npx supabase db push` (as migrations de leitura, hora em hora e agenda)
+           SQL Editor, uma vez:
+             select vault.create_secret('https://<domínio do produto>', 'app_url');
+             select vault.create_secret('<o mesmo CRON_SECRET da Vercel>', 'cron_secret');
+           conferir em Integrations › Cron o job "sincronizar-fontes" e o histórico das chamadas
+Vercel     CRON_SECRET (o mesmo do Vault)
+```
+
+Quando entrarem Google Ads, GA4 e loja, ou dezenas de contas: um orquestrador de tarefas (Inngest ou Trigger.dev) sobre a mesma fila, para passos com nova tentativa, limite por conta e rodadas maiores que 300 s.
 
 ## Fontes consultadas em 2026-09-24
 
