@@ -75,7 +75,10 @@ async function esperarMeta(p, texto, ms = 30000) {
     return (await linhaMeta(p).textContent())?.includes(texto)
   }, ms)
   // Sem o estado esperado, o que a tela mostrava: endereço, empresa aberta e a linha da Meta (para depurar).
-  if (!deu) passos.push(`  · esperava "${texto}" em ${p.url()} · empresa ${await p.evaluate(() => localStorage.getItem("growthco:v4:empresa"))} · ${(await linhaMeta(p).textContent().catch(() => ""))?.slice(0, 120)}`)
+  if (!deu) {
+    passos.push(`  · esperava "${texto}" em ${p.url()} · empresa ${await p.evaluate(() => localStorage.getItem("growthco:v4:empresa"))} · ${(await linhaMeta(p).textContent().catch(() => ""))?.slice(0, 120)}`)
+    passos.push(`  · trocas: ${await p.evaluate(() => localStorage.getItem("e2e:trocas"))}`)
+  }
   return deu
 }
 
@@ -83,6 +86,18 @@ const browser = await chromium.launch({ executablePath: process.env.E2E_CHROMIUM
 const errosDeConsole = []
 async function novaAba(viewport = { width: 1280, height: 860 }) {
   const ctx = await browser.newContext({ viewport, locale: "pt-BR" })
+  // Diagnóstico: toda troca da empresa aberta fica registrada com o endereço e a pilha de quem trocou.
+  await ctx.addInitScript(() => {
+    const gravar = Storage.prototype.setItem
+    Storage.prototype.setItem = function (k, v) {
+      if (k === "growthco:v4:empresa") {
+        const lista = JSON.parse(this.getItem("e2e:trocas") ?? "[]")
+        lista.push({ v, em: location.href, pilha: (new Error().stack ?? "").split("\n").slice(2, 7).join(" | ") })
+        gravar.call(this, "e2e:trocas", JSON.stringify(lista.slice(-6)))
+      }
+      return gravar.call(this, k, v)
+    }
+  })
   const page = await ctx.newPage()
   page.on("console", (m) => {
     if (m.type() === "error") errosDeConsole.push(m.text())

@@ -100,7 +100,7 @@ echo $! > "$aqui/api.pid"
 # O app é o build de produção (o que vai para a Vercel), servido pelo `vite preview` com o mesmo repasse de /api.
 # O servidor de desenvolvimento reempacota dependências no meio do roteiro e recarrega a página.
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" URL_TERMOS=https://thegrowth.teste/termos URL_PRIVACIDADE=https://thegrowth.teste/privacidade \
-  npx vite build --outDir "$aqui/dist" --emptyOutDir > "$logs/build.log" 2>&1
+  npx vite build --sourcemap --outDir "$aqui/dist" --emptyOutDir > "$logs/build.log" 2>&1
 nohup npx vite preview --outDir "$aqui/dist" --port 5173 --strictPort --host localhost > "$logs/vite.log" 2>&1 &
 echo $! > "$aqui/vite.pid"
 
