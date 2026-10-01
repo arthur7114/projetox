@@ -298,6 +298,30 @@ Vercel     CRON_SECRET (o mesmo do Vault)
 
 Quando entrarem Google Ads, GA4 e loja, ou dezenas de contas: um orquestrador de tarefas (Inngest ou Trigger.dev) sobre a mesma fila, para passos com nova tentativa, limite por conta e rodadas maiores que 300 s.
 
+### 2026-10-01 · Fase 3: as telas da empresa real leem a Meta Ads (PD-083)
+
+Q79 a Q83 decididas por Claude a pedido do usuário ("Pode decidir. Siga design patterns de mercado"): A em todas.
+
+```
+banco    midia_dias_da_empresa · midia_por_entidade (leitura, `*_leitura.sql`)
+         metas · regras_desligadas · achados + interno.detectar (`*_metas_e_achados.sql`)
+API      GET  /api/empresas/:id/midia?de&ate&comparar(anterior|ano|nenhum)[&campanha]
+         GET  /api/empresas/:id/midia/entidades?nivel(campanha|conjunto|anuncio)&de&ate&comparar[&pai|&id]
+         GET  /api/empresas/:id/metas · POST /api/empresas/:id/metas · DELETE /api/empresas/:id/metas/:metrica
+         PUT  /api/empresas/:id/regras/:regra · GET /api/empresas/:id/achados · POST /api/achados/:id/triagem
+telas    Início · Desempenho · detalhe da campanha · Metas · Achados · detalhe do achado (`*-empresa-real.tsx`)
+         Dashboards · E-commerce · Relatórios · Marketing OS seguem na lacuna de fonte
+```
+
+- As funções de leitura e de metas e achados rodam com a sessão da pessoa e conferem se ela é da empresa (`interno.e_membro`); a chave secreta não entra. Metas, regras e triagem: Administrador e Membro (Q81 A).
+- As regras rodam no banco ao fim de cada rodada (concluída ou com falha) e a cada meta salva ou excluída; não há job à parte. Números e volumes mínimos em `detection-rules.md` › Implementação.
+- A tela lê com um fetch simples por tela (`lib/conta/dados.ts`), sem biblioteca de cache.
+- Teste de banco: `fundacao_5_achados.test.sql` (metas, regras, cada regra disparando e fechando, triagem e permissão). Teste de ponta a ponta: Início, Desempenho até o anúncio, detalhe da campanha, meta criada pelo Membro ou Administrador virando achado G2, adiar e registrar decisão. Passou inteiro em 2026-10-01.
+
+Para usar de verdade (além do das fases 1 e 2): `npx supabase db push` leva as migrations de metas e achados. Nada novo na Vercel.
+
+A próxima é a fase 4: a IA de verdade (Mastra, ADR-001) na interpretação dos achados, no "O que mudou" do Início e no Perguntar à IA da empresa real, só quando o usuário pedir.
+
 ## Fontes consultadas em 2026-09-24
 
 - Meta: [Marketing API Access Tier (antes Ads Management Standard Access)](https://developers.meta.com/blog/updates-to-ads-management-standard-access-feature/), 4 mai 2026.

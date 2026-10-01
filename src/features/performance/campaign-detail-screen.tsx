@@ -11,8 +11,9 @@ import { LandingPanel } from "@/features/performance/components/landing-panel"
 import { LevelsTable } from "@/features/performance/components/levels-table"
 import { MetricStrip } from "@/features/performance/components/metric-strip"
 import { RelatedProducts } from "@/features/performance/components/related-products"
-import { activeCompany } from "@/mocks/companies"
+import { activeCompany, empresaReal } from "@/mocks/companies"
 import { METRICS, aggregate, campaignDeltas, dailySeries, deltasFromSeries, findCampaign, hasMetric, metricMeta, period, type MetricKey } from "@/mocks/performance"
+import { CampanhaDaEmpresaReal } from "@/features/performance/campanha-empresa-real"
 
 // CTR e CPM entram na faixa e no gráfico (Q36 A): é por eles que os achados de mídia explicam o custo
 // ("CPM +18% com o CTR estável" · "CTR −28% com o CPM estável"). Impressões, cliques e custo por clique ficam no
@@ -22,7 +23,7 @@ const CHART_METRICS: MetricKey[] = (["cpl", "spend", "conversions", "roas", "ctr
 
 // 02.3 Campaign Detail (screen-contracts.md › 02.3 · PD-003 · PD-015 · PD-016 · PD-018 · PD-019).
 // Continuação do Explorer: contexto forte → KPIs → 1 chart + rail de Intelligence → níveis inline → produtos → ações.
-export function CampaignDetailScreen() {
+function CampanhaDeExemplo() {
   const { campaignId } = useParams()
   const campaign = findCampaign(campaignId)
   const [metric, setMetric] = useState<MetricKey>("cpl")
@@ -74,4 +75,9 @@ export function CampaignDetailScreen() {
       <CampaignActions campaign={campaign} />
     </div>
   )
+}
+
+/** Na empresa real (fase 3 · PD-083), a versão que lê a Meta Ads de verdade; nos exemplos, a de sempre. */
+export function CampaignDetailScreen() {
+  return empresaReal ? <CampanhaDaEmpresaReal empresa={empresaReal} /> : <CampanhaDeExemplo />
 }

@@ -24,8 +24,9 @@ export const diasEntre = (de: string, ate: string) => Math.round((Date.parse(`${
 
 /** "2026-09-30" → "30 set". */
 export const diaCurto = (dia: string) => `${Number(dia.slice(8))} ${MESES[Number(dia.slice(5, 7)) - 1]}`
-/** "1–30 set" ou "25 ago–23 set". */
+/** "1–30 set" · "25 ago–23 set" · "1 out" (um dia só). */
 export function faixa(de: string, ate: string): string {
+  if (de === ate) return diaCurto(de)
   if (de.slice(0, 7) === ate.slice(0, 7)) return `${Number(de.slice(8))}–${diaCurto(ate)}`
   return `${diaCurto(de)}–${diaCurto(ate)}`
 }
@@ -44,10 +45,20 @@ export function periodosReais(hoje = hojeEmBrasilia()): PeriodoReal[] {
   return lista
 }
 
-/** O período escolhido no topo (pelo rótulo); fora da lista, o primeiro. */
-export function periodoReal(rotulo: string, hoje = hojeEmBrasilia()): PeriodoReal {
+/** O período dentro da frase: "nos últimos 7 dias" · "em 1–30 set". */
+export function noPeriodo(p: PeriodoReal): string {
+  return p.id === "7d" || p.id === "30d" ? `nos ${p.rotulo.toLowerCase()}` : `em ${p.rotulo}`
+}
+
+/** O período que abre: este mês; no dia 1, que ainda não tem dia fechado, os últimos 7 dias. */
+export function periodoPadrao(hoje = hojeEmBrasilia()): PeriodoReal {
   const lista = periodosReais(hoje)
-  return lista.find((p) => p.rotulo === rotulo) ?? lista[0]
+  return (hoje.endsWith("-01") ? lista.find((p) => p.id === "7d") : undefined) ?? lista[0]
+}
+
+/** O período escolhido no topo (pelo rótulo); fora da lista, o padrão. */
+export function periodoReal(rotulo: string, hoje = hojeEmBrasilia()): PeriodoReal {
+  return periodosReais(hoje).find((p) => p.rotulo === rotulo) ?? periodoPadrao(hoje)
 }
 
 /** A comparação do topo, como a API pede. */

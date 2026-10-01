@@ -1,0 +1,235 @@
+import { ChevronLeft } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Link, useParams } from "react-router"
+
+import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
+import { StatusNote } from "@/components/domain/status-note"
+import { useAskScreenContext } from "@/components/shell/ask-context"
+import { EmpresaSemFonte } from "@/components/shell/empresa-sem-fonte"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Textarea } from "@/components/ui/textarea"
+import { temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
+import { criterioDoAchado, dadoDoAchado, desde, destinoDoAchado, nomeDaRegra, ROTULO_DA_SEVERIDADE, ROTULO_DO_GRUPO } from "@/features/intelligence/achado-texto"
+import { SeverityMark } from "@/features/intelligence/components/severity-mark"
+import { triarAchado, useAchadosReais, useMidia, type Achado } from "@/lib/conta/dados"
+import { formatar, metricas, type IdDaMetrica } from "@/lib/conta/metricas"
+import { diaCurto, faixa } from "@/lib/conta/periodo"
+import { cn } from "@/lib/utils"
+import type { EmpresaReal } from "@/mocks/companies"
+
+// 04.1 Detalhe do achado na empresa real (fase 3 · Q80 A · PD-083): cabeçalho, DETECÇÃO (regra · valor vs referência
+// e limite · série dos 14 dias · conta · período), o dado e as ações (Investigar · Registrar decisão · Adiar 7 dias ·
+// Resolver), com o histórico. Interpretação, hipótese e recomendação chegam com a IA (fase 4).
+
+const ESTADO: Record<Achado["estado"], string> = { aberto: "Aberto", visto: "Visto", adiado: "Adiado", decidido: "Em acompanhamento", resolvido: "Resolvido" }
+
+export function AchadoDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
+  const { dados: fontes } = useConexoes(empresa.id)
+  const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
+  if (!fontes) return <Skeleton className="h-64 w-full" />
+  if (!temDado(conexao)) return <EmpresaSemFonte empresa={empresa} />
+  return <Detalhe empresa={empresa} conexao={conexao} />
+}
+
+function Detalhe({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }) {
+  const { insightId = "" } = useParams()
+  const { dados, recarregar } = useAchadosReais(empresa.id)
+  const [decidindo, setDecidindo] = useState(false)
+  const [texto, setTexto] = useState("")
+  const [nota, setNota] = useState<string | null>(null)
+  const a = dados?.achados.find((x) => x.id === insightId)
+  const moeda = conexao.moeda ?? "BRL"
+
+  useAskScreenContext("Achado", a ? [a.titulo, `dado: ${dadoDoAchado(a, empresa.vocabulario, moeda)}`] : [])
+  useEffect(() => {
+    if (!nota) return
+    const t = window.setTimeout(() => setNota(null), 6000)
+    return () => window.clearTimeout(t)
+  }, [nota])
+
+  if (dados && !a)
+    return (
+      <div className="flex flex-col items-start gap-4">
+        <h1 className="font-display text-2xl font-semibold">Achado não encontrado</h1>
+        <p className="text-sm text-muted-foreground">Ele pode ter sido resolvido há mais de 30 dias.</p>
+        <Link to="/intelligence" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+          Voltar aos Achados
+        </Link>
+      </div>
+    )
+  if (!a) return <Skeleton className="h-64 w-full" />
+
+  const criterio = criterioDoAchado(a, empresa.vocabulario, moeda)
+  const triar = async (acao: "adiar" | "resolver" | "reabrir" | "decidir") => {
+    const r = await triarAchado(a.id, acao, acao === "decidir" ? texto : undefined, acao === "decidir" ? (criterio ?? undefined) : undefined)
+    await recarregar()
+    if (!r.ok) return setNota(r.erro === "ja_aberto" ? "Este achado já voltou a abrir." : "Não foi possível agora. Tente de novo.")
+    setNota(acao === "adiar" ? "Achado adiado por 7 dias." : acao === "resolver" ? "Achado resolvido." : acao === "reabrir" ? "Achado reaberto." : "Decisão registrada. O achado fica em acompanhamento.")
+    if (acao === "decidir") {
+      setDecidindo(false)
+      setTexto("")
+    }
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+      <header className="relative flex flex-col gap-2">
+        <Link to="/intelligence" className="flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+          <ChevronLeft aria-hidden className="size-4" />
+          Achados
+        </Link>
+        <h1 className="flex items-start gap-2 font-display text-2xl font-semibold">
+          <SeverityMark severity={a.severidade} className="mt-1.5 size-5 shrink-0" />
+          {a.titulo}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {ROTULO_DA_SEVERIDADE[a.severidade]}, {ROTULO_DO_GRUPO[a.grupo].toLowerCase()} · {a.entidade}, Meta Ads, {desde(a)}
+        </p>
+        <p className="text-sm">
+          <span className="font-medium">{ESTADO[a.estado]}</span>
+          {a.estado === "adiado" && a.adiadoAte && <span className="text-muted-foreground"> até {diaCurto(a.adiadoAte)}</span>}
+          {a.ocorrencias > 1 && <span className="text-muted-foreground"> · {a.ocorrencias}ª vez em 30 dias</span>}
+        </p>
+        <StatusNote message={nota} />
+      </header>
+
+      <Deteccao a={a} empresa={empresa} moeda={moeda} />
+
+      {a.estado === "decidido" && a.decisao && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Em acompanhamento</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-2 text-sm">
+            {a.decisao.texto && <p>{a.decisao.texto}</p>}
+            {a.decisao.criterio && <p className="text-muted-foreground">{a.decisao.criterio}</p>}
+            <p className="text-muted-foreground">Verificar em {diaCurto(a.decisao.verificarEm)}</p>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex flex-wrap gap-2">
+        <Link to={destinoDoAchado(a)} className={cn(buttonVariants({ size: "sm" }))}>
+          Investigar
+        </Link>
+        {a.estado === "resolvido" ? (
+          <Button variant="outline" size="sm" onClick={() => void triar("reabrir")}>
+            Reabrir
+          </Button>
+        ) : (
+          <>
+            {a.estado !== "decidido" && (
+              <Button variant="outline" size="sm" onClick={() => setDecidindo(true)}>
+                Registrar decisão
+              </Button>
+            )}
+            {a.estado !== "adiado" && (
+              <Button variant="outline" size="sm" onClick={() => void triar("adiar")}>
+                Adiar 7 dias
+              </Button>
+            )}
+            <Button variant="ghost" size="sm" onClick={() => void triar("resolver")}>
+              Resolver
+            </Button>
+          </>
+        )}
+      </div>
+
+      <section aria-labelledby="historico" className="flex flex-col gap-2">
+        <h2 id="historico" className="text-base font-semibold">
+          Histórico
+        </h2>
+        <ol className="flex flex-col gap-1 text-sm">
+          {[...a.historico].reverse().map((h, i) => (
+            <li key={`${h.em}-${i}`} className="flex flex-wrap gap-x-2">
+              <span className="text-muted-foreground tabular-nums">{diaCurto(h.em.slice(0, 10))}</span>
+              <span>
+                {h.texto}
+                {h.pessoa ? `, por ${h.pessoa}` : ""}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <Dialog open={decidindo} onOpenChange={setDecidindo}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Registrar decisão</DialogTitle>
+            <DialogDescription>O achado sai de "Precisa de ação" e fica em acompanhamento por 7 dias.</DialogDescription>
+          </DialogHeader>
+          <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void triar("decidir") }}>
+            <Label htmlFor="decisao">O que foi decidido</Label>
+            <Textarea id="decisao" value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={300} placeholder="Ex.: reduzir o orçamento do conjunto que mais encareceu" />
+            {criterio && <p className="text-xs text-muted-foreground">Critério: {criterio}</p>}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={() => setDecidindo(false)}>
+                Cancelar
+              </Button>
+              <Button type="submit">Registrar</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}
+
+/** DETECÇÃO: a regra, o valor contra a referência e o limite, e a série que a regra leu. */
+function Deteccao({ a, empresa, moeda }: { a: Achado; empresa: EmpresaReal; moeda: string }) {
+  const e = a.evidencia
+  const janela = e.janela
+  const de = e.anterior?.de ?? janela?.de ?? null
+  const ate = janela?.ate ?? null
+  const { dados } = useMidia(empresa.id, de, ate, "nenhum", e.campanha ?? undefined)
+  const defs = metricas(empresa.vocabulario)
+  const def = defs[a.metrica as IdDaMetrica]
+  const u = e.unidade ?? "int"
+  const limite = typeof e.limite === "number" ? `${e.limite > 0 ? "+" : "−"}${Math.round(Math.abs(e.limite) * 100)}%` : null
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Detecção</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4 text-sm">
+        <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
+          <div className="flex flex-col">
+            <dt className="text-xs text-muted-foreground">Regra</dt>
+            <dd>{nomeDaRegra(a.regra)}</dd>
+          </div>
+          <div className="flex flex-col">
+            <dt className="text-xs text-muted-foreground">Fonte e conta</dt>
+            <dd>Meta Ads, {a.entidade}</dd>
+          </div>
+          {typeof e.atual === "number" && (
+            <div className="flex flex-col">
+              <dt className="text-xs text-muted-foreground">Valor</dt>
+              <dd className="tabular-nums">
+                {formatar(u, e.atual, moeda)}
+                {typeof e.referencia === "number" && <span className="text-muted-foreground"> vs {formatar(u, e.referencia, moeda)}{a.regra.startsWith("D") ? " antes" : " (meta)"}</span>}
+              </dd>
+            </div>
+          )}
+          {(limite || janela) && (
+            <div className="flex flex-col">
+              <dt className="text-xs text-muted-foreground">Período</dt>
+              <dd>
+                {janela ? faixa(janela.de, janela.ate) : "mês corrente"}
+                {e.anterior && <span className="text-muted-foreground"> vs {faixa(e.anterior.de, e.anterior.ate)}</span>}
+                {limite && <span className="text-muted-foreground"> · limite {limite}</span>}
+              </dd>
+            </div>
+          )}
+        </dl>
+        <p className="text-muted-foreground">dado: {dadoDoAchado(a, empresa.vocabulario, moeda)}</p>
+        {def && dados && dados.dias.length > 1 && (
+          <GraficoPorDia dias={dados.dias} diasComparacao={[]} metricas={[def]} moeda={moeda} comparando={false} rotuloDoPeriodo={de && ate ? faixa(de, ate) : ""} className="shadow-none ring-0" />
+        )}
+      </CardContent>
+    </Card>
+  )
+}

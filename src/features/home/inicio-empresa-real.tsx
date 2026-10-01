@@ -1,0 +1,267 @@
+import { Target } from "lucide-react"
+import { Area, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts"
+import { Link } from "react-router"
+
+import { MetricaCard } from "@/components/domain/metrica-card"
+import { Panel } from "@/components/domain/panel"
+import { useAskScreenContext } from "@/components/shell/ask-context"
+import { EmpresaSemFonte, FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
+import { usePeriodoReal } from "@/components/shell/use-periodo-real"
+import { Card, CardContent } from "@/components/ui/card"
+import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
+import { Skeleton } from "@/components/ui/skeleton"
+import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
+import { emOrdem } from "@/features/intelligence/achado-texto"
+import { AchadoLinha } from "@/features/intelligence/components/achado-linha"
+import { useAchadosReais, useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
+import { decorridoDoMes, deltaDe, formatar, lerMeta, metricas, somar, valorDe, type IdDaMetrica } from "@/lib/conta/metricas"
+import { diaCurto, faixa, noPeriodo } from "@/lib/conta/periodo"
+import { cn } from "@/lib/utils"
+import type { EmpresaReal } from "@/mocks/companies"
+
+// 01 Início na empresa real (fase 3 · Q79 A · PD-083): um painel só da mídia, sem as abas de visão até haver GA4, loja
+// ou CRM. A frase do ritmo, o destaque do resultado (com a meta e a projeção do mês quando o período é o mês), quatro
+// cartões e os achados (Precisa de ação · Em acompanhamento · Oportunidades). Sem "O que mudou" até a IA (Q80 A).
+
+const TOM = { good: "text-emerald-300", bad: "text-red-300", neutral: "text-white/80" } as const
+const grafico = { real: { label: "Acumulado", color: "var(--brand-aqua)" }, proj: { label: "No ritmo atual", color: "var(--brand-aqua)" } } satisfies ChartConfig
+
+export function InicioDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
+  const { dados: fontes } = useConexoes(empresa.id)
+  const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
+  if (!fontes) return <Skeleton className="h-64 w-full" />
+  if (!temDado(conexao)) return <EmpresaSemFonte empresa={empresa} />
+  return <Inicio empresa={empresa} conexao={conexao} />
+}
+
+const definirMeta = (rotulo: string) => `/goals?nova=1&metrica=${encodeURIComponent(rotulo)}`
+
+function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }) {
+  const { periodo, comparar, rotuloComparacao } = usePeriodoReal()
+  const { dados } = useMidia(empresa.id, periodo.de, periodo.ate, comparar)
+  const { dados: metas } = useMetasReais(empresa.id)
+  const { dados: achados } = useAchadosReais(empresa.id)
+  const defs = metricas(empresa.vocabulario)
+  const moeda = conexao.moeda ?? "BRL"
+  const comparando = comparar !== "nenhum"
+  const doMes = periodo.id === "mes"
+  const mes = decorridoDoMes()
+  const alvos = Object.fromEntries((metas?.metas ?? []).map((m) => [m.metrica, m.alvo])) as Partial<Record<IdDaMeta, number>>
+
+  const atual = somar(dados?.dias ?? [])
+  const anterior = comparando ? somar(dados?.diasComparacao ?? []) : null
+  const vivos = (achados?.achados ?? []).filter((a) => a.estado !== "resolvido" && a.estado !== "adiado")
+  const acao = emOrdem(vivos.filter((a) => a.grupo === "action" && a.estado !== "decidido"))
+  const acompanhando = vivos.filter((a) => a.estado === "decidido")
+  const oportunidades = emOrdem(vivos.filter((a) => a.grupo === "opportunity" && a.estado !== "decidido"))
+  const cartoes: IdDaMetrica[] = empresa.vocabulario === "venda" ? ["cpl", "roas", "spend", "ctr"] : ["cpl", "ctr", "spend", "cpm"]
+
+  const res = defs.leads
+  const resultado = valorDe("leads", atual) ?? 0
+  const projecao = doMes && mes.fracao > 0 ? resultado / mes.fracao : null
+  const alvo = alvos.leads
+  const contagem = acao.length === 0 ? "Nada precisa de ação." : `${acao.length} ${acao.length === 1 ? "achado precisa" : "achados precisam"} de ação.`
+  const ritmo = doMes
+    ? `${res.rotulo}: ${formatar("int", resultado)}${alvo ? ` de ${formatar("int", alvo)}` : ""} até o dia ${mes.dia}. No ritmo atual, ${formatar("int", projecao)} no fim do mês.`
+    : `${res.rotulo}: ${formatar("int", resultado)} ${noPeriodo(periodo)}.`
+
+  useAskScreenContext("Visão geral", [ritmo, ...cartoes.map((id) => `${defs[id].rotulo} ${formatar(defs[id].unidade, valorDe(id, atual), moeda)}`), ...acao.slice(0, 3).map((a) => `Precisa de ação: ${a.titulo}`)])
+
+  return (
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <header className="flex flex-col gap-1">
+        <h1 className="font-display text-2xl font-semibold">Início</h1>
+        {dados ? <p className="text-sm">{`${ritmo} ${contagem}`}</p> : <Skeleton className="h-4 w-80" />}
+        <p className="text-xs text-muted-foreground">
+          Meta Ads · {conexao.contaNome} · {frescorDaFonte(conexao)}
+        </p>
+      </header>
+      <FaixaDaFonte empresa={empresa} conexao={conexao} />
+
+      {!dados ? (
+        <Skeleton className="h-64 w-full" />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-12">
+          <Destaque
+            className="lg:col-span-6"
+            rotulo={res.rotulo}
+            valor={formatar("int", resultado)}
+            delta={anterior ? deltaDe(res, resultado, valorDe("leads", anterior)) : null}
+            comparacao={comparando ? rotuloComparacao : null}
+            secundario={{ rotulo: defs.cpl.rotulo, valor: formatar("brl", valorDe("cpl", atual), moeda), delta: anterior ? deltaDe(defs.cpl, valorDe("cpl", atual), valorDe("cpl", anterior)) : null }}
+            dias={dados.dias.map((d) => ({ dia: d.dia, valor: d.resultado }))}
+            mes={doMes ? { ...mes, alvo, projecao } : null}
+            faixaDoPeriodo={faixa(periodo.de, periodo.ate)}
+          />
+          <div className="grid grid-cols-2 gap-4 lg:col-span-6">
+            {cartoes.map((id) => {
+              const def = defs[id]
+              const v = valorDe(id, atual)
+              const a = alvos[id as IdDaMeta]
+              return (
+                <MetricaCard
+                  key={id}
+                  rotulo={def.meta && a ? def.meta : def.rotulo}
+                  valor={formatar(def.unidade, v, moeda)}
+                  comparacao={comparando ? rotuloComparacao : null}
+                  delta={anterior ? deltaDe(def, v, valorDe(id, anterior)) : null}
+                  meta={doMes && a !== undefined ? lerMeta(def, a, v, mes.fracao, moeda) : null}
+                  definirMeta={doMes && a === undefined ? definirMeta(def.rotulo) : null}
+                />
+              )
+            })}
+          </div>
+
+          <Panel title="Precisa de ação" titleId="precisa-de-acao" meta={acao.length ? String(acao.length) : undefined} className="lg:col-span-7">
+            {acao.length ? (
+              <>
+                <ul className="flex flex-col divide-y divide-border/70">
+                  {acao.slice(0, 3).map((a) => (
+                    <AchadoLinha key={a.id} a={a} vocabulario={empresa.vocabulario} moeda={moeda} />
+                  ))}
+                </ul>
+                <Link to="/intelligence" className="mt-3 inline-block text-sm font-medium text-link underline-offset-4 hover:underline">
+                  Ver todos os achados
+                </Link>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">Nada fora do esperado na Meta Ads.</p>
+            )}
+          </Panel>
+          <div className="flex flex-col gap-4 lg:col-span-5">
+            {acompanhando.length > 0 && (
+              <Panel title="Em acompanhamento" titleId="em-acompanhamento" meta={String(acompanhando.length)}>
+                <ul className="flex flex-col divide-y divide-border/70">
+                  {acompanhando.map((a) => (
+                    <li key={a.id} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0 text-sm">
+                      <Link to={`/intelligence/${a.id}`} className="w-fit font-medium underline-offset-4 hover:underline">
+                        {a.titulo}
+                      </Link>
+                      {a.decisao && <span className="text-xs text-muted-foreground">Verificar em {diaCurto(a.decisao.verificarEm)}</span>}
+                      {a.decisao?.criterio && <span className="text-xs text-muted-foreground">{a.decisao.criterio}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
+            {oportunidades.length > 0 && (
+              <Panel title="Oportunidades" titleId="oportunidades" meta={String(oportunidades.length)}>
+                <ul className="flex flex-col divide-y divide-border/70">
+                  {oportunidades.slice(0, 2).map((a) => (
+                    <AchadoLinha key={a.id} a={a} vocabulario={empresa.vocabulario} moeda={moeda} />
+                  ))}
+                </ul>
+              </Panel>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Destaque navy do resultado: número, custo ao lado, a meta pelo ritmo e a série acumulada com a projeção (PD-067). */
+function Destaque({
+  rotulo,
+  valor,
+  delta,
+  comparacao,
+  secundario,
+  dias,
+  mes,
+  faixaDoPeriodo,
+  className,
+}: {
+  rotulo: string
+  valor: string
+  delta: ReturnType<typeof deltaDe>
+  comparacao: string | null
+  secundario: { rotulo: string; valor: string; delta: ReturnType<typeof deltaDe> }
+  dias: { dia: string; valor: number }[]
+  mes: { dia: number; diasNoMes: number; fracao: number; alvo?: number; projecao: number | null } | null
+  /** Sem o mês corrente, o rodapé diz que dias o número cobre ("24–30 set"). */
+  faixaDoPeriodo: string
+  className?: string
+}) {
+  let soma = 0
+  const acumulado = dias.map((d) => ({ dia: d.dia, valor: (soma += d.valor) }))
+  const total = soma
+  const fim = mes?.projecao ?? null
+  const pontos = mes
+    ? Array.from({ length: mes.diasNoMes }, (_, i) => ({
+        dia: String(i + 1),
+        real: i < acumulado.length ? acumulado[i].valor : undefined,
+        proj: fim !== null && i >= acumulado.length - 1 ? total + ((fim - total) * (i - (acumulado.length - 1))) / Math.max(1, mes.diasNoMes - acumulado.length) : undefined,
+      }))
+    : acumulado.map((p) => ({ dia: p.dia, real: p.valor, proj: undefined }))
+  const teto = Math.max(mes?.alvo ?? 0, fim ?? 0, total) * 1.08 || 1
+  const atingido = mes?.alvo ? Math.round((total / mes.alvo) * 100) : null
+  const descricao = `${rotulo}: ${valor} no acumulado${atingido !== null && mes?.alvo ? `, ${atingido}% da meta de ${mes.alvo.toLocaleString("pt-BR")}` : ""}${fim !== null ? `; no ritmo atual, ${Math.round(fim).toLocaleString("pt-BR")} no fim do mês` : ""}.`
+
+  return (
+    <Card className={cn("bg-brand-navy text-white ring-0 [--card-spacing:--spacing(6)]", className)}>
+      <CardContent className="flex h-full flex-col gap-5">
+        <span className="flex items-center gap-2 text-sm font-medium text-white/70">
+          <Target aria-hidden className="size-4 text-white/70" />
+          {rotulo}
+        </span>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="flex flex-col gap-2">
+            <span className="font-display text-4xl leading-none font-semibold tabular-nums">{valor}</span>
+            {comparacao && delta && (
+              <span className="flex flex-wrap items-baseline gap-x-2 text-sm">
+                <span className={cn("font-medium tabular-nums", TOM[delta.tom])}>{delta.texto}</span>
+                <span className="text-white/60">{comparacao}</span>
+              </span>
+            )}
+          </div>
+          <div className="flex flex-col items-start gap-1 text-sm sm:items-end sm:text-right">
+            <span className="font-medium tabular-nums">
+              {secundario.valor} {secundario.rotulo}
+            </span>
+            {comparacao && secundario.delta && (
+              <span className="text-xs text-white/60">
+                <span className={cn("tabular-nums", TOM[secundario.delta.tom])}>{secundario.delta.texto}</span> {comparacao}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="mt-auto flex flex-col gap-1.5">
+          <div className="flex items-baseline justify-between gap-3 text-xs text-white/70">
+            {mes ? (
+              mes.alvo ? (
+                <span>
+                  <span className="text-white tabular-nums">{atingido}%</span> da meta de {mes.alvo.toLocaleString("pt-BR")} · <span className="whitespace-nowrap">dia {mes.dia} de {mes.diasNoMes}</span>
+                </span>
+              ) : (
+                <span>
+                  Dia {mes.dia} de {mes.diasNoMes} ·{" "}
+                  <Link to={definirMeta(rotulo)} className="font-medium text-white underline underline-offset-4 hover:text-white/80 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none">
+                    Definir meta
+                  </Link>
+                </span>
+              )
+            ) : (
+              <span>{faixaDoPeriodo}</span>
+            )}
+          </div>
+          <p className="sr-only">{descricao}</p>
+          <ChartContainer config={grafico} className="h-24 w-full [&_.recharts-surface]:overflow-visible">
+            <ComposedChart data={pontos} margin={{ top: 6, right: 0, left: 0, bottom: 0 }} title={`${rotulo} acumulado${fim !== null ? ", com a projeção do mês" : ""}`} desc={descricao} accessibilityLayer={false}>
+              <XAxis dataKey="dia" hide />
+              <YAxis hide domain={[0, teto]} />
+              {mes?.alvo && <ReferenceLine y={mes.alvo} stroke="rgb(255 255 255 / 0.35)" strokeDasharray="2 4" />}
+              <Area type="monotone" dataKey="real" stroke="var(--brand-aqua)" strokeWidth={2} fill="var(--brand-aqua)" fillOpacity={0.18} dot={false} activeDot={false} isAnimationActive={false} connectNulls={false} />
+              <Line type="linear" dataKey="proj" stroke="var(--brand-aqua)" strokeWidth={2} strokeDasharray="3 4" dot={false} activeDot={false} isAnimationActive={false} connectNulls={false} />
+            </ComposedChart>
+          </ChartContainer>
+          {fim !== null && (
+            <span className="text-xs text-white/70">
+              No ritmo atual, <span className="font-medium text-white tabular-nums">{Math.round(fim).toLocaleString("pt-BR")}</span> no fim do mês
+            </span>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { chamarApi } from "@/lib/conta/api"
+import { hojeEmBrasilia } from "@/lib/conta/periodo"
+import type { EmpresaReal } from "@/mocks/companies"
 
 // Fontes de uma empresa real (fase 2 · PD-043 · PD-060), lidas de `GET /api/empresas/:id/conexoes`. Enquanto uma
 // fonte importa o histórico, a tela lê de novo a cada poucos segundos; cada leitura também puxa a sincronização
@@ -103,4 +105,36 @@ export function quando(iso: string, agora = new Date()): string {
   if (mesmoDia(d, agora)) return `às ${hora(iso)}`
   if (mesmoDia(d, amanha)) return `amanhã às ${hora(iso)}`
   return `em ${d.getDate()} ${MESES[d.getMonth()]}`
+}
+
+/** A tela pode mostrar número: fonte ativa, em falha ou desconectada com dado já importado (PD-043: na primeira
+ *  sincronização, não; os números aparecem quando ela termina). */
+export function temDado(c: Conexao | undefined): c is Conexao {
+  if (!c || !c.sincronizadaAte) return false
+  return c.estado === "ativa" || c.estado === "erro" || c.estado === "autorizacao_expirada" || c.estado === "desconectada"
+}
+
+/** "atualizada até 14:05 de hoje" · "sincronizada até 29 set" (PD-082). */
+export function frescorDaFonte(c: Conexao): string {
+  if (c.sincronizadaAte === hojeEmBrasilia() && c.ultimaSincronizacaoEm) return `atualizada até ${hora(c.ultimaSincronizacaoEm)} de hoje`
+  return `sincronizada até ${diaCurto(c.sincronizadaAte)}`
+}
+
+/** A frase da lacuna de fonte (PD-030 · PD-080): o estado da Meta Ads, com o que fazer. */
+export function fraseDaFonte(empresa: EmpresaReal, c: Conexao | undefined): { fato: string; resto: string; acao: string } {
+  const ate = diaCurto(c?.sincronizadaAte ?? null)
+  switch (c?.estado) {
+    case "primeira_sincronizacao":
+      return { fato: `A Meta Ads está importando o histórico da ${c.contaNome ?? "conta"}.`, resto: "Os números aparecem aqui quando terminar.", acao: "Abrir Integrações" }
+    case "ativa":
+      // Só as telas que ainda não leem a Meta Ads (Dashboards · Relatórios · E-commerce · Marketing OS) chegam aqui.
+      return { fato: `A Meta Ads está ${frescorDaFonte(c)}.`, resto: "Esta tela passa a mostrar esses números em breve.", acao: "Abrir Integrações" }
+    case "erro":
+      return { fato: "A última sincronização da Meta Ads falhou.", resto: ate ? `Os dados param em ${ate}.` : "Os números aparecem aqui quando ela sincronizar.", acao: "Abrir Integrações" }
+    case "autorizacao_expirada":
+      return { fato: "A Meta Ads pediu nova autorização.", resto: ate ? `Os dados param em ${ate}.` : "Os números aparecem aqui depois de reconectar.", acao: "Reconectar Meta Ads" }
+    case "desconectada":
+      if (ate) return { fato: "A Meta Ads está desconectada.", resto: `Os dados param em ${ate}.`, acao: "Abrir Integrações" }
+  }
+  return { fato: `A ${empresa.nome} ainda não tem fonte conectada.`, resto: "Os números aparecem aqui depois da primeira sincronização.", acao: "Abrir Integrações" }
 }

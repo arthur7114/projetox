@@ -54,6 +54,26 @@ Evidence          sempre: fonte · conta · período · métrica · valor vs ref
 | Q3 | Insufficient tracking / data | histórico < 7d · UTMs ausentes em ≥ 50% do tráfego pago · GA4 sem eventos de e-commerce · caminho de contato sem evento de conversão (empresa de lead: formulário · WhatsApp · PD-040; loja: botão de WhatsApp sem evento em alguma página · PD-075) | o que falta · quais regras ficam suprimidas | info | Para saber · CTA Agent Tracking · suprime C6 e funil |
 | Q4 | Broken store link | link da loja em área de destaque (banner · vitrine) responde página não encontrada (PD-075) | link · destino · cliques desde a detecção | média | Precisa de ação · E-commerce › Auditoria |
 
+## Implementação na empresa real (fase 3 · PD-083 · 2026-10-01)
+
+`interno.detectar` (`supabase/migrations/*_metas_e_achados.sql`) roda no banco a cada sincronização concluída ou com falha e a cada meta salva ou excluída. Entram as regras que a Meta Ads sustenta (Q82 A); C1 a C7, Q4 e a parte de UTM e GA4 da Q3 esperam a loja e o GA4.
+
+```
+D1 · D3   resultado (Conversões ou Leads) 7d vs 7d: ±20%, alta ≤ −35% · ROAS (só quem vende) −20%
+          volume: investimento ≥ R$ 500 nos 7 dias e ≥ 10 resultados nos 7 anteriores
+D2        CPA ou CPL +20% (≥ 5 resultados nos dois períodos) · CPM +20% (≥ 1.000 impressões nos dois), alta ≥ +35%
+          D1 a D3 na conta e em cada campanha, com 14 dias fechados de dado
+B1 · B2   com meta de Orçamento e ≥ 3 dias fechados no mês: projeção ≥ +10% (alta ≥ +25%) · gasto < 80% do esperado
+G1 · G3   resultado, ROAS, CTR: com ≥ 30% do mês, abaixo do esperado em ≥ 10% (alta ≥ 20% ou < 7 dias para o fim)
+          · no ritmo ou acima (≥ 110% do esperado) = G3
+G2        CPA, CPL, CPM: os últimos 7 dias ≥ 15% acima do teto, alta ≥ 30%
+Q1 · Q2   sem sincronizar há mais de 24 h · última rodada falhou ou a autorização expirou
+Q3        conta com menos de 7 dias de dado · durante a primeira sincronização, só as regras Q rodam
+fecha     D: depois de 7 dias sem disparar · B, G e Q: assim que deixam de valer
+```
+
+Os números seguem provisórios (aviso no topo): calibrar com as primeiras contas reais.
+
 ## Fora da V1
 
 - anomalias estatísticas · sazonalidade · tendência multi-semana (PD-008)

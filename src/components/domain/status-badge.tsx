@@ -14,6 +14,10 @@ const DOT: Record<string, string> = {
   Desconectada: "bg-brand-slate",
   "Autorização expirada": "bg-destructive",
   Erro: "bg-destructive",
+  // Meta Ads de verdade (fase 3): os estados de campanha que a Meta devolve.
+  "Em análise": "bg-primary",
+  "Com problema": "bg-destructive",
+  Arquivada: "bg-brand-slate",
 }
 
 // O estado normal (Ativa · Ativo) é o esperado em quase toda linha: vira texto quieto, e a pílula fica

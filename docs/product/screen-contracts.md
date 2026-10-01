@@ -150,6 +150,25 @@ Decision log
 - 2026-09-26 — Implementação da revisão. **Clínica Aurora, De onde vem**: todos os 465 leads chegam por campanha e o formulário não guarda a origem de quem chega sem UTM, então o orgânico aparece como lacuna dita ("Orgânico não medido: contatos por WhatsApp e ligação não viram evento no GA4" + Ver achado), não como zero. **Vendas sem CRM** não conta como fonte fora do ar na frase do topo (a frase segue o ritmo do investimento). A projeção do destaque usa a de Metas quando há meta cumulativa e o ritmo do mês quando não há. "Definir meta" só aparece em métrica que Metas aceita (as de marca não têm). Na Aurora os nomes das etapas vêm do CRM (avaliação, tratamento).
 - 2026-09-29 — **Geist (PD-076)**: anel de meta e ícone do destaque ficam (PD-047), mais quietos: anel de 44px com traço de 3px e a marca do status em 14px; o ícone do destaque sem o ladrilho. "Investigar" e as ações das linhas em texto secundário que acende no hover (o cobalto fica para link). "Personalizar" como botão outline, sem ícone. h1 em Sora 24px.
 - 2026-09-29 — **Sem anel (PD-077, decisão do usuário: "B, tira o anel")**: o anel sai dos cartões de métrica; o status fica na marca com o rótulo e na distância ou na projeção. O ícone do destaque continua, sem ladrilho.
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q79 A · Q80 A)** (`inicio-empresa-real.tsx`). Um painel só da mídia: sem as abas de visão até haver GA4, loja ou CRM, sem "O que mudou" até a IA (fase 4).
+
+```
+Início
+Conversões: 310 de 400 até o dia 24. No ritmo atual, 400 no fim do mês. 2 achados precisam de ação.
+Meta Ads · Loja Teste Principal · atualizada até 14:05 de hoje
+┏━ Conversões ━━━━━━━━━━━━━━━━━━━━━━━━━━┓ ┌ CPA ──────────┐ ┌ ROAS ─────────┐
+┃ 310  +12% vs período anterior  R$ 39,70 CPA ┃ │ R$ 39,70  Δ   │ │ 3,2x  Δ       │
+┃ 78% da meta · dia 24 de 31            ┃ ├ Investimento ─┤ ├ CTR ──────────┤
+┃ ▁▂▃▅▆ acumulado  ┄┄ no ritmo atual    ┃ │ R$ 12.300     │ │ 1,4%          │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ └───────────────┘ └───────────────┘
+┌ Precisa de ação · 2 ───────────────────┐ ┌ Em acompanhamento · 1 ─────────┐
+│ ⚠ CPA +38% na Prospecção               │ │ CPA +38% na Prospecção          │
+│   Prospecção · desde 28 set            │ │ verificar em 5 out              │
+│   dado: CPA R$ 58 nos últimos 7 dias … │ ├ Oportunidades ─────────────────┤
+│ Ver todos os achados                   │ │ (B2 com ROAS na meta, D3)       │
+└────────────────────────────────────────┘ └─────────────────────────────────┘
+```
+  Cartões pelo vocabulário (PD-048): quem vende vê CPA · ROAS · Investimento · CTR; quem capta, CPL · CTR · Investimento · CPM. Com meta, o cartão diz o status e a distância (o rótulo de Metas); sem meta, "Definir meta" leva a Metas com a métrica escolhida. Fora do mês corrente o destaque mostra o número do período e, no rodapé, os dias que ele cobre ("24–30 set"), sem meta nem projeção. No dia 1 o período abre nos últimos 7 dias, porque "Este mês" ainda não tem dia fechado. Investimento não ganha cor no Δ: subir ou cair não é bom nem ruim por si (quem diz é o ritmo do orçamento, B1 · B2). Fonte sem dado: a lacuna; fonte em falha com dado: a faixa da fonte acima do conteúdo.
 
 ---
 
@@ -221,6 +240,23 @@ Decision log
 │ Total · 8 campanhas             R$ 42.000     1.312.500   1,4%  R$ 32 R$ 2,29   │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q83 A)** (`desempenho-empresa-real.tsx` · `components/midia-real.tsx`). Sem sub-nav, preset, dimensão e Plataforma: uma fonte só.
+
+```
+Desempenho                                                       Status: Todas ▾
+Meta Ads · Loja Teste Principal · atualizada até 14:05 de hoje
+┌ Investimento ┐ ┌ Conversões ┐ ┌ CPA ───────┐   vendas: + ROAS · CTR · CPM
+│ R$ 1.820 +30%│ │ 14  0%     │ │ R$ 130 +30%│   leads:  CPL · CTR · CPM · CPC
+└──────────────┘ └────────────┘ └────────────┘   Δ pela comparação do topo; com meta, o status
+[Investimento] [Conversões] [CPA] [ROAS]   ── atual · Últimos 7 dias  ┄ período anterior  ┈ meta
+Campanha              Status     Investimento ↓  Conversões  CPA      ROAS   CTR
+▾ Prospecção ⚠        Ativa      R$ 1.120        7           R$ 160   1,2x   1,8%
+  ▾ Interesses        Ativa      R$ 1.120        7           R$ 160   1,2x   1,8%
+      Vídeo 1         Ativa      R$ 1.120        7           R$ 160   1,2x   1,8%
+› Remarketing         (Pausada)  R$ 700          7           R$ 100   1,9x   1,8%
+Total · 2 campanhas              R$ 1.820        14          R$ 130   1,5x   1,8%
+```
+  Status: Todas · Ativas · Pausadas e encerradas. ⚠ = achado aberto da campanha, leva ao detalhe dele. Conjuntos e anúncios carregam ao abrir a linha. Só entram campanhas com investimento no período; sem nenhuma, "Nenhuma campanha com investimento nos últimos 7 dias.". Status em texto e pílula só fora de Ativa (PD-046). Cor do Δ: custo que sobe e resultado que cai em vermelho; investimento sem cor. Gráfico sem animação, como os demais.
 
 ---
 
@@ -282,6 +318,19 @@ Decision log
 - 2026-09-22 — **Página de destino no lugar de Produtos relacionados (PD-040)**: na empresa sem loja o painel mostra o funil da página no GA4 (sessões → formulário iniciado → lead enviado), etapa sobre a anterior e contra o período anterior, destaque a partir de −20% e o envio por dispositivo quando há. Sem funil: rastreamento insuficiente → "Melhorar rastreamento"; campanha de marca → a página inicial não é desta campanha. "Analisar a página" abre o agente com a campanha. O menu Agente ganha Texto (parte da oferta da campanha); níveis sem coluna de ROAS.
 - 2026-09-23 — Limpeza de slop (PD-046): subtítulo "Meta Ads · Orçamento R$ 500/dia"; selo ao lado do h1 só em Pausada ou Em aprendizado, com "desde 12 set"; `PeriodGap comparison`; painel lateral **"Achados"** (era "Inteligência") com evidência em prefixo, "Nenhum achado aberto nesta campanha.", "Verificar em 26 set" / "Adiado por 7 dias", sem zero na contagem; níveis sem o selo "ad" e sem "expandir para ver os anúncios", coluna CTR só com nível aberto; faixa de KPIs sem "Definir meta" em cada cartão quando a nota já diz "Sem metas próprias desta campanha" (bug do `hideEmptyGoal`); sai "Ajustar orçamento e pausar chegam com as ações conectadas" (o ajuste existe a partir do achado, PD-034); Página de destino e Produtos relacionados sem "Não é atribuição" ("Relacionados por página de destino (/…) e UTM."; funil "Taxa sobre a etapa anterior · maior queda: …"); id inválido "Esta campanha não existe mais. Voltar a Desempenho".
 - 2026-09-23 — **Mídia no detalhe (Q36 A · PD-049)**: faixa e gráfico ganham CTR e CPM; a tabela de conjuntos ganha CTR (em todo nível), CPM, **Alcance** e **Frequência** (Meta Ads; alcance também por anúncio). No Google Ads a célula mostra "—", com "O Google Ads não informa alcance nem frequência desta campanha." no `title` e em `sr-only`. O alcance da campanha não é a soma dos conjuntos (a mesma pessoa aparece em mais de um). Norte (PD-048): "CPA R$ 83 · frequência 3,8" no Lookalike 1%; coluna CPA.
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q83 A)** (`campanha-empresa-real.tsx`).
+
+```
+← Desempenho
+Prospecção
+Ativa  Objetivo: Vendas  Orçamento: R$ 150 por dia  Meta Ads · atualizada até 14:05 de hoje
+[Investimento] [Conversões] [CPA] [ROAS] [CTR] [CPM]   (cartões, Δ pela comparação do topo)
+┌ gráfico por dia da campanha ─────────────┐ ┌ Achados da campanha · 3 ──┐
+│                                           │ │ ⚠ CPA +60% na Prospecção  │
+└───────────────────────────────────────────┘ └───────────────────────────┘
+Conjunto          Status   Investimento ↓  Conversões  CPA   ROAS  CTR      (› abre os anúncios)
+```
+  Campanha que não está na conta: "Campanha não encontrada" e Voltar ao Desempenho. Sem achado, o painel diz "Nada fora do esperado nesta campanha.".
 
 ---
 
@@ -482,6 +531,22 @@ Decision log
 - 2026-09-23 — **Fora do menu (PD-044 · print do usuário)**: Achados é o "alertas e oportunidades" do Início no PRD; "Início" no topo leva de volta e acende no menu. A marca da linha diz o estado da fonte ("Meta Ads em primeira sincronização, sem dado novo desde 19 Set" · PD-043).
 - 2026-09-23 — Limpeza de slop (PD-046): breadcrumb "Início › Achados"; grupos com título de seção (Sora 16px) sem número e sem caixa alta; contagem uma vez no resumo ("4 precisam de ação · 2 oportunidades", sem zero); com filtro, "6 de 8" ao lado de "Limpar filtros"; sai a severidade em caixa alta da linha (a marca já diz); linha "{entidade} · há 7 dias" e a lacuna da fonte em linha própria ("Meta Ads desconectada desde 19 set" · "… sincronizando"); estado "Verificar em 26 set" · "Adiado por 7 dias" (era "acompanhar até"); a linha inteira é o link, "Investigar" em ghost + "⋯"; vazio sem tracejado ("Nenhum achado com esses filtros."); "Resolvidos" com chevron do Lucide (era ▸/▾); nota "“X” adiado por 7 dias." flutuando sob o cabeçalho.
 - 2026-09-23 — Vocabulário (PD-048): os achados da Norte falam CPA e conversões ("CPA +21%", resolvido "CPA acima da meta"); os da Aurora seguem em CPL e leads.
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q80 A · Q82 A)** (`achados-empresa-real.tsx` · `components/achado-linha.tsx`). Detecção e dado; interpretação e recomendação chegam com a IA (fase 4).
+
+```
+Achados                                                          Abertos ▾
+6 abertos · 3 altas
+┌ Precisa de ação · 6 ─────────────────────────────────────────────────────┐
+│ ⚠ CPA +60% na Prospecção                                               ⋯ │
+│   Prospecção · desde 1 out                                               │
+│   dado: CPA R$ 160 nos últimos 7 dias vs R$ 100 nos 7 anteriores         │
+├──────────────────────────────────────────────────────────────────────────┤
+│ ● ROAS −23% na conta                                                   ⋯ │
+└──────────────────────────────────────────────────────────────────────────┘
+Para saber · Oportunidades: o mesmo desenho
+⋯ → Adiar 7 dias · Resolver   (resolvido: Reabrir) · a nota tem Desfazer
+```
+  Filtro: Abertos (inclui os em acompanhamento) · Em acompanhamento · Adiados · Resolvidos nos últimos 30 dias. Ordem: severidade, depois o mais recente. Regra desligada em Metas tira os achados dela da lista. Nada aberto: "Nada fora do esperado na Meta Ads. As regras rodam a cada sincronização.". Uma linha por regra × entidade (campanha, conta ou fonte); a que volta a disparar em 30 dias conta a vez ("2ª vez em 30 dias").
 
 ---
 
@@ -591,6 +656,26 @@ Status: Aberto ▾     Histórico · hoje  Decisão registrada: mover R$ 4.200 �
 ```
 
 - 2026-09-26 — Foco na prévia do ajuste (P2 da crítica 25/40): aberta pela alternativa da conversa ("Ver o ajuste na prévia"), a prévia não tem gatilho na página, e Esc levava o foco ao body. Agora fechar devolve o foco a "Ajustar orçamento" (ou ao "Mais", quando o ajuste não é a primária), e registrar o leva ao "Desfazer" da nota, como na prévia da proposta do agente.
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q80 A)** (`achado-empresa-real.tsx`).
+
+```
+← Achados
+⚠ CPA +60% na Prospecção
+Alta, precisa de ação · Prospecção, Meta Ads, desde 1 out
+Aberto · 2ª vez em 30 dias
+┌ Detecção ────────────────────────────────────────────────────────────────┐
+│ Regra   Alta em métrica de custo        Fonte e conta  Meta Ads, Prospecção │
+│ Valor   R$ 160 vs R$ 100 antes          Período  24–30 set vs 17–23 set · limite +20% │
+│ dado: CPA R$ 160 nos últimos 7 dias vs R$ 100 nos 7 anteriores           │
+│ CPA por dia nos 14 dias que a regra leu                                   │
+└──────────────────────────────────────────────────────────────────────────┘
+┌ Em acompanhamento ┐  (depois de Registrar decisão: o texto, o critério e "Verificar em 8 out")
+[Investigar]  [Registrar decisão]  [Adiar 7 dias]  Resolver      (resolvido: Reabrir)
+Histórico   1 out  Decisão: reduzir o orçamento da Prospecção, por Arthur Brito
+            1 out  Detectado
+```
+  Investigar leva à campanha (detalhe), à conta (Desempenho) ou à fonte (Integrações). Registrar decisão: "O que foi decidido" e o critério da regra ("CPA de 7 dias ≤ R$ 120 (limite da regra) · hoje R$ 160"); o achado fica 7 dias em acompanhamento e, se a regra ainda disparar depois disso, volta a abrir (PD-062). Achado resolvido há mais de 30 dias: "Achado não encontrado" e Voltar aos Achados. Regras de meta (G) mostram o valor contra a meta; de orçamento (B), o gasto contra o esperado; de qualidade (Q), a fonte e desde quando.
+
 ---
 
 ## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016
@@ -930,6 +1015,24 @@ Custo por venda R$ 489     R$ 380–620, mediana R$ 450 · referência do segmen
 ```
 
 - 2026-09-26 — Implementação do benchmark: custo por avaliação, custo por tratamento e lead para tratamento usam a referência do segmento porque o funil de agosto ainda está fechando (avaliação do fim do mês vira tratamento em setembro); as demais métricas têm histórico. "Usar" cria a meta de empresa com o valor sugerido na hora; "Definir" abre o diálogo com a métrica e o escopo Empresa.
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q81 A · Q82 A)** (`metas-empresa-real.tsx`). As metas são do mês corrente; o período do topo não muda esta tela.
+
+```
+Metas                                                             [Nova meta]
+2 de 3 no alvo · Meta Ads atualizada até 14:05 de hoje
+Métrica      Alvo        Atual       Distância              Status            ⋯
+Orçamento    R$ 15.000   R$ 12.300   projeção R$ 15.900     acima do ritmo    ⋯  Editar · Excluir
+Conversões   400         310         projeção 400           no ritmo          ⋯
+CPA          R$ 45       R$ 39,70    −R$ 5,30               dentro do teto    ⋯
+┌ Sem meta · 1 ────────────────────────────────────────────────────────────────┐
+│ ROAS   3,2x em outubro, sugestão 3,4x pelo seu histórico (setembro)  [Usar] Definir │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌ Regras de detecção ──────────────────────────────────────────────────────────┐
+│ Queda em métrica de resultado   Variação  [on]   Alta em métrica de custo  Variação [on] │
+│ … as 11 regras que a Meta Ads sustenta (D · B · G · Q), em duas colunas      │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+  Métricas: Orçamento (o investimento do mês), o resultado (Conversões ou Leads), CPA ou CPL, ROAS (só quem vende), CTR e CPM. Nova meta: Métrica e Alvo; Usar cria com a sugestão; Definir abre o diálogo com a métrica. Sugestão pelo seu histórico (PD-071): o mês passado com 5% de melhora no sentido da métrica, e o orçamento igual. Administrador e Membro criam, editam, excluem e ligam ou desligam regras (Q81 A). Salvar ou excluir meta roda as regras na hora: a meta nova já pode abrir um achado G. Dia 1 sem dado: "sem dado ainda".
 
 ---
 

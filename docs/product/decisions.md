@@ -2349,6 +2349,40 @@ Impacts:
 PD-081 (nota · linha "frequência") · ADR-002 (Notas de implementação) · open-questions.md (Q77, nota) · screen-contracts.md (convenções · 14) · information-architecture.md · CLAUDE.md · PRODUCT.md · `supabase/migrations/*_hora_em_hora.sql` · `supabase/migrations/*_agenda.sql` · `server/fontes/sincronizar.ts` · `server/rotas/fontes.ts` · `vercel.json` · `lib/conta/periodo.ts` · `empresa-sem-fonte.tsx` · `.env.example` · `scripts/e2e`
 ---
 
+## PD-083 — Fase 3: Início, Desempenho, Metas e Achados da empresa real leem a Meta Ads
+
+Status: Accepted
+Date: 2026-10-01
+Completa PD-080 (empresa real), PD-081 (o resultado pelo evento agrupado) e PD-082 (dado de hora em hora).
+
+Decision:
+```
+Início       um painel só da mídia: frase do ritmo, destaque do resultado (meta e projeção no mês corrente),
+             4 cartões (vendas: CPA · ROAS · Investimento · CTR; leads: CPL · CTR · Investimento · CPM) e os
+             achados em Precisa de ação, Em acompanhamento e Oportunidades; sem as abas de visão até haver GA4,
+             loja ou CRM; sem "O que mudou"
+Desempenho   métricas, gráfico por dia, campanha → conjunto → anúncio, filtro por status e o detalhe da
+             campanha (métricas, gráfico, conjuntos, achados); sem preset e sem a dimensão Plataforma
+Metas        as do mês corrente: Orçamento, o resultado, CPA ou CPL, ROAS, CTR e CPM, com a sugestão pelo
+             histórico do mês passado; Administrador e Membro criam, editam e excluem metas e ligam ou desligam
+             regras (meta é uso do produto, não configuração da empresa)
+Achados      as regras que a Meta Ads sustenta: D1 · D2 · D3, B1 · B2, G1 · G2 · G3 e Q1 · Q2 · Q3, rodando no
+             banco a cada sincronização e a cada meta salva; o achado mostra a detecção e o dado
+             triagem: adiar 7 dias · resolver · reabrir · registrar decisão (7 dias em acompanhamento, PD-062)
+IA           interpretação, hipótese e recomendação no achado e "O que mudou" no Início ficam para a fase 4
+período      abre em "Este mês" (até hoje); no dia 1, que ainda não tem dia fechado, nos últimos 7 dias
+leitura      cada tela lê a API com um fetch simples (`lib/conta/dados.ts`); biblioteca de cache segue sem decisão
+lacuna       Dashboards, E-commerce, Relatórios e Marketing OS seguem na lacuna de fonte até a fase delas
+```
+
+Why:
+Q79 A · Q80 A · Q81 A · Q82 A · Q83 A, decididas por Claude a pedido do usuário ("Pode decidir. Siga design patterns de mercado", 2026-10-01). Com uma fonte só, abas de visão e a dimensão Plataforma seriam escolhas sem efeito, e as ferramentas de mídia (Gerenciador de Anúncios, Triple Whale, Northbeam) abrem num painel único com o detalhamento campanha → conjunto → anúncio. Texto pronto por regra sem IA parece explicação e não é: o padrão de mercado (alertas do Google Ads, Revealbot) mostra a regra, o valor contra o limite e a série, e deixa a causa para quem investiga. Metas e regras são uso diário do time; restringir ao Administrador travaria o Membro, que é quem opera a mídia. As regras de e-commerce (C1 a C7) e de rastreamento de UTM esperam a loja e o GA4.
+
+Impacts:
+open-questions.md (Q79 a Q83 fechadas) · screen-contracts.md (01 · 02 · 02.3 · 04 · 04.1 · 07, Decision log) · information-architecture.md · detection-rules.md (implementação) · ADR-002 (Notas · fase 3) · CLAUDE.md · PRODUCT.md · `supabase/migrations/*_leitura.sql` · `supabase/migrations/*_metas_e_achados.sql` · `server/rotas/midia.ts` · `server/rotas/metas.ts` · `lib/conta/*` · `*-empresa-real.tsx` · `lib/conta/rotas.ts` · `scripts/e2e`
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

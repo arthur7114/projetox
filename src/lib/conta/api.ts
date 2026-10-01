@@ -5,7 +5,7 @@ import { supabase } from "@/lib/conta/cliente"
 
 export type RespostaDaApi<T> = { ok: true; dados: T } | { ok: false; status: number; erro: string }
 
-export async function chamarApi<T>(caminho: string, init: { method?: "GET" | "POST" | "PATCH" | "DELETE"; corpo?: unknown } = {}): Promise<RespostaDaApi<T>> {
+export async function chamarApi<T>(caminho: string, init: { method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; corpo?: unknown } = {}): Promise<RespostaDaApi<T>> {
   const sessao = supabase ? (await supabase.auth.getSession()).data.session : null
   const headers: Record<string, string> = {}
   if (sessao) headers.Authorization = `Bearer ${sessao.access_token}`

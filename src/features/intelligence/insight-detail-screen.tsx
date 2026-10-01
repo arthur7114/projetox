@@ -23,6 +23,8 @@ import { campaigns } from "@/mocks/performance"
 import { TYPE_LABEL, findItem, platformOf, type IntelligenceItem, type ItemStatus } from "@/mocks/intelligence"
 import { reportLink } from "@/lib/report-link"
 import { sourcesFromItem } from "@/lib/sources"
+import { empresaReal } from "@/mocks/companies"
+import { AchadoDaEmpresaReal } from "@/features/intelligence/achado-empresa-real"
 
 const STATUS_LABEL: Record<ItemStatus, string> = { open: "Aberto", decided: "Decidido", seen: "Ignorado", snoozed: "Adiado", resolved: "Resolvido" }
 /** Confirmação da triagem, em frase (a decisão ganha a data de verificação). */
@@ -48,7 +50,7 @@ function decisaoDoAjuste(adjust: NonNullable<IntelligenceItem["actions"]["adjust
 
 // 04.1 Insight Detail (screen-contracts.md › 04.1 · PD-004 · PD-008 · PD-016).
 // Camadas separadas: DETECÇÃO (regra) → EVIDÊNCIA (DADO · INTERPRETAÇÃO · HIPÓTESE) → RECOMENDAÇÃO (IA) → ações → histórico.
-export function InsightDetailScreen() {
+function AchadoDeExemplo() {
   const { insightId } = useParams()
   const item = findItem(insightId)
   const navigate = useNavigate()
@@ -339,4 +341,9 @@ export function InsightDetailScreen() {
       {item.recommendation && <DecisionDialog item={item} followUp={FOLLOW_UP_DATE} open={decidir} onOpenChange={setDecidir} onConfirm={(t) => decide(item, t)} />}
     </div>
   )
+}
+
+/** Na empresa real (fase 3 · PD-083), a versão que lê a Meta Ads de verdade; nos exemplos, a de sempre. */
+export function InsightDetailScreen() {
+  return empresaReal ? <AchadoDaEmpresaReal empresa={empresaReal} /> : <AchadoDeExemplo />
 }
