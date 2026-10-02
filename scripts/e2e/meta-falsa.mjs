@@ -95,7 +95,16 @@ function graph(res, url) {
   }
   const listados = anuncios.filter((a) => CAMPANHAS[conta]?.some((c) => c.id === a.campanha))
   if (borda === "adsets") return json(res, 200, { data: listados.map((a) => ({ id: a.conjunto, name: a.nomes[1], campaign_id: a.campanha, effective_status: "ACTIVE" })) })
-  if (borda === "ads") return json(res, 200, { data: listados.map((a) => ({ id: a.anuncio, name: a.nomes[2], adset_id: a.conjunto, effective_status: "ACTIVE" })) })
+  // O criativo vem no formato de link (o título e o texto no `object_story_spec`), como os anúncios de hoje (PD-085).
+  if (borda === "ads") {
+    if (!(q.get("fields") ?? "").includes("creative{")) return erro(res, 100, "sem o criativo")
+    return json(res, 200, {
+      data: listados.map((a) => ({
+        id: a.anuncio, name: a.nomes[2], adset_id: a.conjunto, effective_status: "ACTIVE",
+        creative: { object_story_spec: { link_data: { name: `${a.nomes[0]}: coleção nova`, message: "Frete grátis acima de R$ 199.", call_to_action: { type: "SHOP_NOW" } } } },
+      })),
+    })
+  }
 
   // Insights por anúncio e dia: gasto só nos dias em que o anúncio rodou.
   const { since, until } = JSON.parse(q.get("time_range") ?? "{}")

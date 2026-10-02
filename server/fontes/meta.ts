@@ -20,7 +20,41 @@ export class ErroDaFonte extends Error {
 }
 
 export type ContaDeAnuncios = { id: string; nome: string; moeda: string; fuso: string; ativa: boolean; status: number }
-export type Entidade = { nivel: "campanha" | "conjunto" | "anuncio"; id: string; pai?: string; nome: string; status?: string; objetivo?: string; orcamentoDiario?: string }
+/** O texto do anúncio (PD-085): título, texto e a chamada, que os agentes de criativos leem. */
+export type Criativo = { titulo?: string; texto?: string; chamada?: string }
+export type Entidade = { nivel: "campanha" | "conjunto" | "anuncio"; id: string; pai?: string; nome: string; status?: string; objetivo?: string; orcamentoDiario?: string; criativo?: Criativo }
+
+type ChamadaDaMeta = { type?: string }
+type CriativoDaMeta = {
+  title?: string
+  body?: string
+  call_to_action_type?: string
+  object_story_spec?: {
+    link_data?: { name?: string; message?: string; call_to_action?: ChamadaDaMeta }
+    video_data?: { title?: string; message?: string; call_to_action?: ChamadaDaMeta }
+  }
+}
+
+/** A chamada do botão como aparece no Gerenciador de Anúncios em português. */
+const CHAMADAS: Record<string, string> = {
+  SHOP_NOW: "Comprar agora", LEARN_MORE: "Saiba mais", SIGN_UP: "Cadastre-se", CONTACT_US: "Fale conosco", SEND_MESSAGE: "Enviar mensagem",
+  WHATSAPP_MESSAGE: "Enviar mensagem pelo WhatsApp", BOOK_TRAVEL: "Reservar", GET_OFFER: "Obter oferta", GET_QUOTE: "Solicitar orçamento",
+  SUBSCRIBE: "Assinar", APPLY_NOW: "Inscreva-se", DOWNLOAD: "Baixar", ORDER_NOW: "Pedir agora", CALL_NOW: "Ligar agora", BUY_NOW: "Comprar",
+}
+
+/** Título, texto e chamada de um criativo (o formato antigo no topo; o de link e o de vídeo no `object_story_spec`). */
+export function criativoDe(c: CriativoDaMeta | undefined): Criativo | undefined {
+  if (!c) return undefined
+  const link = c.object_story_spec?.link_data
+  const video = c.object_story_spec?.video_data
+  const chamada = c.call_to_action_type ?? link?.call_to_action?.type ?? video?.call_to_action?.type
+  const out: Criativo = {
+    titulo: (c.title ?? link?.name ?? video?.title)?.slice(0, 200),
+    texto: (c.body ?? link?.message ?? video?.message)?.slice(0, 1000),
+    chamada: chamada ? (CHAMADAS[chamada] ?? chamada) : undefined,
+  }
+  return out.titulo || out.texto || out.chamada ? out : undefined
+}
 export type LinhaDoDia = {
   /** Nomes como a métrica traz: campanha arquivada não vem na lista de campanhas, mas o gasto dela vem aqui. */
   nomes: { campanha?: string; conjunto?: string; anuncio?: string }
@@ -135,12 +169,14 @@ export function criarMeta(cfg: ConfigDaMeta) {
       const [campanhas, conjuntos, anuncios] = await Promise.all([
         todas<{ id: string; name: string; effective_status?: string; objective?: string; daily_budget?: string }>(comToken(`/${conta}/campaigns`, token, { fields: "id,name,effective_status,objective,daily_budget", limit: "500" })),
         todas<{ id: string; name: string; campaign_id: string; effective_status?: string; daily_budget?: string }>(comToken(`/${conta}/adsets`, token, { fields: "id,name,campaign_id,effective_status,daily_budget", limit: "500" })),
-        todas<{ id: string; name: string; adset_id: string; effective_status?: string }>(comToken(`/${conta}/ads`, token, { fields: "id,name,adset_id,effective_status", limit: "500" })),
+        todas<{ id: string; name: string; adset_id: string; effective_status?: string; creative?: CriativoDaMeta }>(
+          comToken(`/${conta}/ads`, token, { fields: "id,name,adset_id,effective_status,creative{title,body,call_to_action_type,object_story_spec}", limit: "200" }),
+        ),
       ])
       return [
         ...campanhas.map((c): Entidade => ({ nivel: "campanha", id: c.id, nome: c.name, status: c.effective_status, objetivo: c.objective, orcamentoDiario: reais(c.daily_budget) })),
         ...conjuntos.map((c): Entidade => ({ nivel: "conjunto", id: c.id, pai: c.campaign_id, nome: c.name, status: c.effective_status, orcamentoDiario: reais(c.daily_budget) })),
-        ...anuncios.map((a): Entidade => ({ nivel: "anuncio", id: a.id, pai: a.adset_id, nome: a.name, status: a.effective_status })),
+        ...anuncios.map((a): Entidade => ({ nivel: "anuncio", id: a.id, pai: a.adset_id, nome: a.name, status: a.effective_status, criativo: criativoDe(a.creative) })),
       ]
     },
 

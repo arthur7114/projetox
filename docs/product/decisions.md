@@ -1674,6 +1674,9 @@ PRD: segue § 21 (catálogo, busca, filtros, página individual, execução, sta
 
 > 2026-09-26 — Q64 A: o catálogo vai diminuir para "menos agentes, e melhores"; a lista vem do colega do usuário. Até lá os 21 ficam e só o visual muda.
 > 2026-09-29 — PD-076: o catálogo vira lista mestre-detalhe, sem ladrilho de ícone; a conversa ocupa a página, com "Como trabalha" na gaveta "Sobre o agente". Regras de conversa, custo e confirmação não mudam.
+
+> 2026-10-02 — PD-085: na empresa real, 17 agentes rodam com o dado da Meta Ads no servidor; funil e rastreamento esperam o GA4, e-commerce a loja; a ação proposta vira decisão registrada no achado (a conexão só lê).
+
 ---
 
 ## PD-059 — Preço do crédito de IA e dos pacotes
@@ -2421,6 +2424,42 @@ Q84 A · Q85 A · Q86 A · Q87 A · Q88 A (2026-10-01, "A em todas"). O Pergunta
 
 Impacts:
 open-questions.md (Q84 a Q88 fechadas) · ADR-001 (nota) · ADR-002 (Q49 · Notas · fase 4) · PD-057 · PD-064 · PD-068 (notas) · screen-contracts.md (01 · 04.1 · 05 · 12, Decision log) · information-architecture.md · CLAUDE.md · PRODUCT.md · `.env.example` · `supabase/migrations/*_ia.sql` · `server/ia/*` · `server/rotas/ia.ts` · `server/rotas/fontes.ts` (job) · `components/shell/ask-panel-empresa-real.tsx` · `features/intelligence/achado-empresa-real.tsx` · `features/home/inicio-empresa-real.tsx` · `features/settings/creditos-empresa-real.tsx` · `scripts/e2e`
+
+> 2026-10-02 — PD-085: os agentes do Marketing OS entram (fase 4b), com a cobrança no servidor e o consumo como "Marketing OS".
+
+---
+
+## PD-085 — Fase 4b: os agentes do Marketing OS com dado real
+
+Status: Accepted
+Date: 2026-10-02
+Completa PD-058 (catálogo, conversa e ação só com confirmação), PD-061 e PD-063 (o que gasta na conversa) e PD-084 (a IA de verdade na empresa real).
+
+Decision:
+```
+agentes       os 17 que a Meta Ads sustenta rodam no servidor (Mastra · Claude Opus 5.5), um por conversa, com as
+              instruções do catálogo e ferramentas que leem o banco com a sessão da pessoa; Analista de funil e
+              Especialista em rastreamento: "precisa de GA4"; Analista de e-commerce: "precisa de loja"; Gestor de CRM
+              entrega o modelo sem número (CRM é adicional)
+anúncios      a sincronização da Meta Ads passa a trazer o texto de cada anúncio (título, texto e chamada), que os
+              agentes de criativos e de variações leem
+créditos      as regras de sempre, no servidor: pedir e a pergunta do agente não gastam; a entrega custa o do agente,
+              cobrada quando chega, só pelo gesto com o preço; depois dela, só a resposta com dado custa 1; o pedido
+              de ajuste vira "Gerar de novo com o ajuste" com o preço; consumo como "Marketing OS"
+ação          a proposta de mover orçamento fica; confirmar registra a decisão no achado de origem, ou no achado de
+              orçamento aberto, ou, sem nenhum, na própria conversa; nada é aplicado na Meta Ads (a conexão só lê)
+conversas     no banco, de quem conversou, por empresa (como a Q88); Salvar e Exportar texto ficam; Relatório espera os
+              Relatórios lerem dado real
+contexto      Configurações › Contexto da empresa na empresa real (segmento, site, descrição, público, ofertas,
+              canais, objetivos), editado pelo Administrador; os agentes leem e, sem ele, perguntam na conversa
+imagens       composições como hoje (formato, título, apoio, chamada), sem gerar imagem
+```
+
+Why:
+Q89 A · Q90 A · Q91 A · Q92 A · Q93 A (2026-10-02, "A em todas"). Os agentes são instruções sobre as mesmas ferramentas do Copiloto: ligar os 17 custa o mesmo que ligar 5, e a lista menor do colega (Q64 A) entra quando chegar, sem refazer a base. A conexão com a Meta Ads só tem leitura (`ads_read`), então a ação proposta vira decisão registrada, como na triagem dos achados. O contexto da empresa evita que cada conversa comece perguntando oferta e público. Gerar imagem pediria outro fornecedor e outro custo.
+
+Impacts:
+open-questions.md (Q89 a Q93 fechadas) · PD-058 · PD-084 (notas) · screen-contracts.md (06 · 06.1 · 12 · 14, Decision log) · information-architecture.md · ADR-001 · ADR-002 (Notas) · CLAUDE.md · PRODUCT.md · `supabase/migrations/*_agentes.sql` · `server/fontes/meta.ts` · `server/ia/agentes.ts` · `server/rotas/agentes.ts` · `features/agents/*-empresa-real.tsx` · `features/settings/contexto-empresa-real.tsx` · `lib/conta/rotas.ts` · `scripts/e2e`
 
 ---
 
