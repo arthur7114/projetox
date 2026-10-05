@@ -32,7 +32,7 @@ export type KpiCellProps = {
 
 /**
  * Célula de KPI compartilhada (Desempenho · E-commerce · detalhes), agora como cartão do painel:
- * rótulo quieto, valor Sora 26px, Δ, e a meta como marca + rótulo de status com o alvo ao lado. Em container estreito o valor cai para 20px para não invadir o cartão vizinho.
+ * rótulo quieto, valor Poppins 24px, Δ, e a meta como marca + rótulo de status com o alvo ao lado. Em container estreito o valor cai para 20px para não invadir o cartão vizinho.
  */
 export function KpiCell({ label, value, delta, deltaTone, goal, to, goalsTo = "/goals", hideEmptyGoal = false }: KpiCellProps) {
   const statusLabel = goal ? goal.statusLabel ?? fallbackLabel[goal.status] : "sem meta"

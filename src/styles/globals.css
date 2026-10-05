@@ -1,22 +1,25 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/sora";
+@import "@fontsource-variable/geist";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
 /* Markdown das respostas dos agentes (AI Elements › MessageResponse usa streamdown · ADR-001). */
 @source "../../node_modules/streamdown/dist/*.js";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    /* Geist (PD-076): uma família de trabalho (Inter) para interface e títulos de seção; Sora só como voz de
-       display, no h1 da tela e nos valores de KPI (`font-display`). */
-    --font-heading: 'Inter Variable', sans-serif;
-    --font-display: 'Sora Variable', 'Inter Variable', sans-serif;
-    --font-sans: 'Inter Variable', sans-serif;
+    /* Design system da marca (PD-086): Geist na interface e nos títulos de seção; Poppins como voz de display,
+       no h1 da tela e nos valores de KPI (`font-display`). Sem mono: dado usa Geist com números tabulares. */
+    --font-heading: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Poppins', 'Geist Variable', ui-sans-serif, sans-serif;
+    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
     --color-canvas: var(--canvas);
     --color-link: var(--link);
     --color-brand-navy: var(--brand-navy);
+    --color-brand-ocean: var(--brand-ocean);
     --color-brand-black: var(--brand-black);
     --color-brand-cobalt: var(--brand-cobalt);
     --color-brand-aqua: var(--brand-aqua);
@@ -53,65 +56,65 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
+    /* Raios do design system da marca (PD-086): controle 5,2px (md), cartão 11,2px (xl), cartão de marca 18px (2xl). */
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-xl: calc(var(--radius) + 4px);
+    --radius-2xl: 1.125rem;
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 :root {
-    /* The Growth — docs/product/brand.md (PD-045). Navy = o do símbolo entregue pelo usuário; preto = o das
-       letras do logotipo (só no logotipo). Cobalto · aqua · cloud · slate vêm da paleta anterior (PD-022) até
-       o manual da marca real dizer outra coisa. */
-    --brand-navy: #023759;
-    --brand-black: #000000;
-    --brand-cobalt: #2563eb;
-    --brand-aqua: #06b6d4;
-    --brand-cloud: #f1f5f9;
-    --brand-slate: #94a3b8;
+    /* The Growth: design system da marca (PD-086 · `.claude/skills/thegrowth-design/tokens/colors.css`), no modo
+       claro do pacote (`.light`), com a barra lateral e o cartão de destaque no oceano. O navy do símbolo
+       (PD-045) fica só no logotipo. */
+    --brand-navy: #023759;      /* só no logotipo e no favicon */
+    --brand-black: #000000;     /* letras do logotipo */
+    --brand-ocean: #060B18;     /* ocean-950: barra lateral, cartão de destaque, player */
+    --brand-ocean-800: #121C36;
+    --brand-cobalt: #2563EB;    /* blue-600: ação e série atual */
+    --brand-aqua: #34D3EA;      /* cyan-400: destaque sobre o oceano (série do cartão de destaque, foco no escuro) */
+    --brand-cloud: #EEF3FB;     /* mist-100 */
+    --brand-slate: #98A9C4;     /* mist-400: marcas terciárias, nunca texto no claro */
 
-    /* Sistema de referência: Geist (Vercel), pelo estilo Vega do shadcn (PD-076). Neutros frios com um fio de
-       navy, tinta quase preta no texto, navy sólido no botão primário (a "tinta" do Geist é a cor da marca aqui)
-       e cobalto só como sinal: link, foco, seleção e série atual. Contrastes medidos sobre papel. */
-    --canvas: #f7f8fa;            /* fundo da área de trabalho; cartões em papel por cima (PD-024) */
-    --background: #ffffff;
-    --foreground: #0f1b2d;        /* tinta: 17,3:1 no papel, 16,3:1 no canvas */
-    --card: #ffffff;
-    --card-foreground: #0f1b2d;
-    --popover: #ffffff;
-    --popover-foreground: #0f1b2d;
-    --primary: var(--brand-navy); /* botão primário: 12,4:1 com o branco */
-    --primary-foreground: #ffffff;
-    --secondary: #f1f3f5;
-    --secondary-foreground: #0f1b2d;
-    --muted: #f1f3f5;
-    --muted-foreground: #5b6472;  /* texto secundário: 6,0:1 no papel, 5,4:1 no muted */
-    --accent: #f1f3f5;
-    --accent-foreground: #0f1b2d;
-    --destructive: #dc2626;
-    --border: #e5e8ec;            /* hairline decorativa */
-    --input: #8a94a3;             /* limite de campo: 3,07:1 (WCAG 1.4.11) */
+    --canvas: #F5F8FD;          /* mist-50: fundo da área de trabalho; cartões em papel por cima (PD-024) */
+    --background: #FFFFFF;
+    --foreground: #060B18;      /* ocean-950: 19,7:1 no papel, 18,5:1 no canvas */
+    --card: #FFFFFF;
+    --card-foreground: #060B18;
+    --popover: #FFFFFF;
+    --popover-foreground: #060B18;
+    --primary: var(--brand-cobalt); /* botão primário azul da marca: 5,2:1 com o branco */
+    --primary-foreground: #FFFFFF;
+    --secondary: #EEF3FB;       /* mist-100 */
+    --secondary-foreground: #060B18;
+    --muted: #EEF3FB;
+    --muted-foreground: #55647F; /* mist-600: 6,0:1 no papel, 5,4:1 no muted */
+    --accent: #E6EDF6;          /* mist-150 */
+    --accent-foreground: #060B18;
+    --destructive: #DC2626;
+    --border: #D6E0EE;          /* mist-200: hairline */
+    --input: #7F8FAA;           /* derivado da névoa para o limite de campo: 3,28:1 (WCAG 1.4.11; o mist-250 do pacote dá 1,5:1) */
     --ring: var(--brand-cobalt);
-    --link: #1d4ed8;              /* cobalto de texto: 6,7:1 */
+    --link: #2563EB;            /* 5,2:1 no papel, 4,9:1 no canvas */
     /* charts: 5 = série atual · 2 = anterior · 1 = meta/ênfase · 3/4 = séries extras */
-    --chart-1: var(--brand-navy);
-    --chart-2: var(--muted-foreground);
-    --chart-3: var(--brand-aqua);
-    --chart-4: #7dd3fc;
+    --chart-1: var(--brand-ocean);
+    --chart-2: #6D7D99;         /* mist-500: 4,2:1, linha tracejada do período anterior */
+    --chart-3: #0EA5C6;         /* cyan-600 */
+    --chart-4: #7C3AED;         /* violet-600, uso pontual */
     --chart-5: var(--brand-cobalt);
-    --radius: 0.5rem;             /* controle 6px (md) · cartão e diálogo 11px (xl) */
-    --sidebar: var(--brand-navy);
-    --sidebar-foreground: #c7d2e3;
-    --sidebar-primary: var(--brand-cobalt);
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: rgb(255 255 255 / 0.08);
-    --sidebar-accent-foreground: #ffffff;
+    --radius: 0.45rem;
+    --sidebar: var(--brand-ocean);
+    --sidebar-foreground: #C9D5E6; /* mist-250: 13,2:1 no oceano */
+    --sidebar-primary: #3B82F6;
+    --sidebar-primary-foreground: #FFFFFF;
+    --sidebar-accent: var(--brand-ocean-800);
+    --sidebar-accent-foreground: #FFFFFF;
     --sidebar-border: rgb(255 255 255 / 0.1);
-    /* Foco sobre o navy: cobalto dava 2,4:1 contra #023759 (WCAG 2.4.11 pede 3:1); branco dá 12,4:1. */
-    --sidebar-ring: #ffffff;
+    /* Foco sobre o oceano: ciano da marca, 10,9:1 contra #060B18. */
+    --sidebar-ring: var(--brand-aqua);
 }
 
 .dark {
@@ -160,7 +163,7 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
   }
   h1, h2, h3 {
     text-wrap: balance;
@@ -174,12 +177,10 @@
   }
 }
 
-/* Sora, voz de display (h1 da tela e valor de KPI · PD-076). O espaço do Sora mede 0,19em e, com tracking
-   negativo, as palavras colavam ("Precisadeação", "Comotrabalha"): tracking leve e espaço reposto. */
+/* Poppins, voz de display (h1 da tela e valor de KPI · PD-086), com o tracking justo do pacote da marca. */
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: -0.015em;
-  word-spacing: 0.08em;
+  letter-spacing: -0.02em;
 }
 
 /* Recharts: a superfície é focável (accessibility layer). Foco visível com o mesmo anel do app. */
@@ -199,14 +200,14 @@
   outline-offset: 2px;
 }
 
-/* Sobre superfície navy (sidebar · destaque do Início · destaque de Formações · recomendação do achado ·
-   player) o anel cobalto some: 2,4:1 contra o navy da marca real. Lá o indicador é branco. */
-:is([data-sidebar="sidebar"], .bg-brand-navy) :where(a[href], button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+/* Sobre o oceano (sidebar · destaque do Início · destaque de Formações · recomendação do achado · player) o
+   anel azul dá pouco contraste. Lá o indicador é o ciano da marca (10,9:1). */
+:is([data-sidebar="sidebar"], .bg-brand-ocean) :where(a[href], button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline-color: var(--sidebar-ring);
 }
 
 /* Limite de componente perceptível (WCAG 2.2 AA · 1.4.11: 3:1). O Vega desenha campo e switch desligado
-   com `--input`, que aqui já é o cinza de 3,07:1 contra o papel. */
+   com `--input`, que aqui é o cinza névoa de 3,28:1 contra o papel. */
 
 /* Aba não selecionada é navegação primária e precisa de 4,5:1. */
 [data-slot="tabs-trigger"][aria-selected="false"] {

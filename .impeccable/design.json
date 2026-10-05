@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-29T17:23:10Z",
+  "generatedAt": "2026-09-30T18:08:59Z",
   "title": "Design System: The Growth",
   "extensions": {
     "colorMeta": {
       "the-growth-navy": {
         "role": "primary",
-        "displayName": "The Growth Navy",
+        "displayName": "The Growth Navy (só logotipo)",
         "canonical": "#023759",
         "tonalRamp": [
           "oklch(15% 0.079 244.4)",
@@ -17,21 +17,6 @@
           "oklch(65% 0.079 244.4)",
           "oklch(80% 0.079 244.4)",
           "oklch(95% 0.079 244.4)"
-        ]
-      },
-      "ink": {
-        "role": "primary",
-        "displayName": "Ink",
-        "canonical": "#0f1b2d",
-        "tonalRamp": [
-          "oklch(15% 0.04 258)",
-          "oklch(25% 0.04 258)",
-          "oklch(35% 0.04 258)",
-          "oklch(45% 0.04 258)",
-          "oklch(55% 0.04 258)",
-          "oklch(65% 0.04 258)",
-          "oklch(80% 0.04 258)",
-          "oklch(95% 0.04 258)"
         ]
       },
       "logo-black": {
@@ -49,85 +34,115 @@
           "oklch(95% 0 0)"
         ]
       },
-      "cobalt-signal": {
+      "ocean-ink": {
+        "role": "primary",
+        "displayName": "Ocean Ink (ocean-950)",
+        "canonical": "#060B18",
+        "tonalRamp": [
+          "#060B18",
+          "#0A1020",
+          "#0D1426",
+          "#121C36",
+          "#1A2A52",
+          "#1E3A8A",
+          "#C9D5E6",
+          "#F5F8FD"
+        ]
+      },
+      "ocean-raised": {
+        "role": "primary",
+        "displayName": "Ocean Raised (ocean-800)",
+        "canonical": "#121C36",
+        "tonalRamp": [
+          "#060B18",
+          "#0A1020",
+          "#0D1426",
+          "#121C36",
+          "#1A2A52",
+          "#1E3A8A",
+          "#C9D5E6",
+          "#F5F8FD"
+        ]
+      },
+      "brand-blue": {
+        "role": "primary",
+        "displayName": "Brand Blue (blue-600)",
+        "canonical": "#2563EB",
+        "tonalRamp": [
+          "oklch(15% 0.2 263)",
+          "oklch(25% 0.2 263)",
+          "oklch(35% 0.2 263)",
+          "oklch(45% 0.2 263)",
+          "oklch(55% 0.2 263)",
+          "oklch(65% 0.2 263)",
+          "oklch(80% 0.2 263)",
+          "oklch(95% 0.2 263)"
+        ]
+      },
+      "cyan-highlight": {
         "role": "secondary",
-        "displayName": "Cobalt Signal",
-        "canonical": "#2563eb",
+        "displayName": "Cyan Highlight (cyan-400)",
+        "canonical": "#34D3EA",
         "tonalRamp": [
-          "oklch(15% 0.21 262)",
-          "oklch(25% 0.21 262)",
-          "oklch(35% 0.21 262)",
-          "oklch(45% 0.21 262)",
-          "oklch(55% 0.21 262)",
-          "oklch(65% 0.21 262)",
-          "oklch(80% 0.21 262)",
-          "oklch(95% 0.21 262)"
+          "oklch(15% 0.13 208)",
+          "oklch(25% 0.13 208)",
+          "oklch(35% 0.13 208)",
+          "oklch(45% 0.13 208)",
+          "oklch(55% 0.13 208)",
+          "oklch(65% 0.13 208)",
+          "oklch(80% 0.13 208)",
+          "oklch(95% 0.13 208)"
         ]
       },
-      "link-cobalt": {
-        "role": "secondary",
-        "displayName": "Link Cobalt",
-        "canonical": "#1d4ed8",
-        "tonalRamp": [
-          "oklch(15% 0.21 264)",
-          "oklch(25% 0.21 264)",
-          "oklch(35% 0.21 264)",
-          "oklch(45% 0.21 264)",
-          "oklch(55% 0.21 264)",
-          "oklch(65% 0.21 264)",
-          "oklch(80% 0.21 264)",
-          "oklch(95% 0.21 264)"
-        ]
-      },
-      "aqua-teal": {
+      "cyan-deep": {
         "role": "tertiary",
-        "displayName": "Aqua Teal",
-        "canonical": "#06b6d4",
+        "displayName": "Cyan Deep (cyan-600)",
+        "canonical": "#0EA5C6",
         "tonalRamp": [
-          "oklch(15% 0.13 215)",
-          "oklch(25% 0.13 215)",
-          "oklch(35% 0.13 215)",
-          "oklch(45% 0.13 215)",
-          "oklch(55% 0.13 215)",
-          "oklch(65% 0.13 215)",
-          "oklch(80% 0.13 215)",
-          "oklch(95% 0.13 215)"
+          "oklch(15% 0.12 218)",
+          "oklch(25% 0.12 218)",
+          "oklch(35% 0.12 218)",
+          "oklch(45% 0.12 218)",
+          "oklch(55% 0.12 218)",
+          "oklch(65% 0.12 218)",
+          "oklch(80% 0.12 218)",
+          "oklch(95% 0.12 218)"
         ]
       },
-      "sky-soft": {
+      "violet-extra": {
         "role": "tertiary",
-        "displayName": "Sky Soft",
-        "canonical": "#7dd3fc",
+        "displayName": "Violet Extra (violet-600, pontual)",
+        "canonical": "#7C3AED",
         "tonalRamp": [
-          "oklch(15% 0.11 230)",
-          "oklch(25% 0.11 230)",
-          "oklch(35% 0.11 230)",
-          "oklch(45% 0.11 230)",
-          "oklch(55% 0.11 230)",
-          "oklch(65% 0.11 230)",
-          "oklch(80% 0.11 230)",
-          "oklch(95% 0.11 230)"
+          "oklch(15% 0.24 293)",
+          "oklch(25% 0.24 293)",
+          "oklch(35% 0.24 293)",
+          "oklch(45% 0.24 293)",
+          "oklch(55% 0.24 293)",
+          "oklch(65% 0.24 293)",
+          "oklch(80% 0.24 293)",
+          "oklch(95% 0.24 293)"
         ]
       },
       "canvas": {
         "role": "neutral",
-        "displayName": "Canvas",
-        "canonical": "#f7f8fa",
+        "displayName": "Canvas (mist-50)",
+        "canonical": "#F5F8FD",
         "tonalRamp": [
-          "oklch(15% 0.005 255)",
-          "oklch(25% 0.005 255)",
-          "oklch(35% 0.005 255)",
-          "oklch(45% 0.005 255)",
-          "oklch(55% 0.005 255)",
-          "oklch(65% 0.005 255)",
-          "oklch(80% 0.005 255)",
-          "oklch(95% 0.005 255)"
+          "#55647F",
+          "#6D7D99",
+          "#98A9C4",
+          "#C9D5E6",
+          "#D6E0EE",
+          "#E6EDF6",
+          "#EEF3FB",
+          "#F5F8FD"
         ]
       },
       "paper": {
         "role": "neutral",
         "displayName": "Paper",
-        "canonical": "#ffffff",
+        "canonical": "#FFFFFF",
         "tonalRamp": [
           "oklch(15% 0 0)",
           "oklch(25% 0 0)",
@@ -139,115 +154,130 @@
           "oklch(95% 0 0)"
         ]
       },
-      "muted-fill": {
+      "mist-fill": {
         "role": "neutral",
-        "displayName": "Muted Fill",
-        "canonical": "#f1f3f5",
+        "displayName": "Mist Fill (mist-100)",
+        "canonical": "#EEF3FB",
         "tonalRamp": [
-          "oklch(15% 0.005 250)",
-          "oklch(25% 0.005 250)",
-          "oklch(35% 0.005 250)",
-          "oklch(45% 0.005 250)",
-          "oklch(55% 0.005 250)",
-          "oklch(65% 0.005 250)",
-          "oklch(80% 0.005 250)",
-          "oklch(95% 0.005 250)"
+          "#55647F",
+          "#6D7D99",
+          "#98A9C4",
+          "#C9D5E6",
+          "#D6E0EE",
+          "#E6EDF6",
+          "#EEF3FB",
+          "#F5F8FD"
         ]
       },
-      "cloud": {
+      "mist-accent": {
         "role": "neutral",
-        "displayName": "Cloud",
-        "canonical": "#f1f5f9",
+        "displayName": "Mist Accent (mist-150)",
+        "canonical": "#E6EDF6",
         "tonalRamp": [
-          "oklch(15% 0.01 250)",
-          "oklch(25% 0.01 250)",
-          "oklch(35% 0.01 250)",
-          "oklch(45% 0.01 250)",
-          "oklch(55% 0.01 250)",
-          "oklch(65% 0.01 250)",
-          "oklch(80% 0.01 250)",
-          "oklch(95% 0.01 250)"
+          "#55647F",
+          "#6D7D99",
+          "#98A9C4",
+          "#C9D5E6",
+          "#D6E0EE",
+          "#E6EDF6",
+          "#EEF3FB",
+          "#F5F8FD"
         ]
       },
       "hairline": {
         "role": "neutral",
-        "displayName": "Hairline",
-        "canonical": "#e5e8ec",
+        "displayName": "Hairline (mist-200)",
+        "canonical": "#D6E0EE",
         "tonalRamp": [
-          "oklch(15% 0.008 255)",
-          "oklch(25% 0.008 255)",
-          "oklch(35% 0.008 255)",
-          "oklch(45% 0.008 255)",
-          "oklch(55% 0.008 255)",
-          "oklch(65% 0.008 255)",
-          "oklch(80% 0.008 255)",
-          "oklch(95% 0.008 255)"
+          "#55647F",
+          "#6D7D99",
+          "#98A9C4",
+          "#C9D5E6",
+          "#D6E0EE",
+          "#E6EDF6",
+          "#EEF3FB",
+          "#F5F8FD"
         ]
       },
       "field-boundary": {
         "role": "neutral",
-        "displayName": "Field Boundary",
-        "canonical": "#8a94a3",
+        "displayName": "Field Boundary (derivado, 3,28:1)",
+        "canonical": "#7F8FAA",
         "tonalRamp": [
-          "oklch(15% 0.02 257)",
-          "oklch(25% 0.02 257)",
-          "oklch(35% 0.02 257)",
-          "oklch(45% 0.02 257)",
-          "oklch(55% 0.02 257)",
-          "oklch(65% 0.02 257)",
-          "oklch(80% 0.02 257)",
-          "oklch(95% 0.02 257)"
+          "oklch(15% 0.04 262)",
+          "oklch(25% 0.04 262)",
+          "oklch(35% 0.04 262)",
+          "oklch(45% 0.04 262)",
+          "oklch(55% 0.04 262)",
+          "oklch(65% 0.04 262)",
+          "oklch(80% 0.04 262)",
+          "oklch(95% 0.04 262)"
         ]
       },
       "ink-muted": {
         "role": "neutral",
-        "displayName": "Ink Muted",
-        "canonical": "#5b6472",
+        "displayName": "Ink Muted (mist-600)",
+        "canonical": "#55647F",
         "tonalRamp": [
-          "oklch(15% 0.02 260)",
-          "oklch(25% 0.02 260)",
-          "oklch(35% 0.02 260)",
-          "oklch(45% 0.02 260)",
-          "oklch(55% 0.02 260)",
-          "oklch(65% 0.02 260)",
-          "oklch(80% 0.02 260)",
-          "oklch(95% 0.02 260)"
+          "#55647F",
+          "#6D7D99",
+          "#98A9C4",
+          "#C9D5E6",
+          "#D6E0EE",
+          "#E6EDF6",
+          "#EEF3FB",
+          "#F5F8FD"
+        ]
+      },
+      "mist-series": {
+        "role": "neutral",
+        "displayName": "Mist Series (mist-500)",
+        "canonical": "#6D7D99",
+        "tonalRamp": [
+          "#55647F",
+          "#6D7D99",
+          "#98A9C4",
+          "#C9D5E6",
+          "#D6E0EE",
+          "#E6EDF6",
+          "#EEF3FB",
+          "#F5F8FD"
         ]
       },
       "slate-quiet": {
         "role": "neutral",
-        "displayName": "Slate Quiet",
-        "canonical": "#94a3b8",
+        "displayName": "Slate Quiet (mist-400)",
+        "canonical": "#98A9C4",
         "tonalRamp": [
-          "oklch(15% 0.04 257)",
-          "oklch(25% 0.04 257)",
-          "oklch(35% 0.04 257)",
-          "oklch(45% 0.04 257)",
-          "oklch(55% 0.04 257)",
-          "oklch(65% 0.04 257)",
-          "oklch(80% 0.04 257)",
-          "oklch(95% 0.04 257)"
+          "#55647F",
+          "#6D7D99",
+          "#98A9C4",
+          "#C9D5E6",
+          "#D6E0EE",
+          "#E6EDF6",
+          "#EEF3FB",
+          "#F5F8FD"
         ]
       },
       "sidebar-text": {
         "role": "neutral",
-        "displayName": "Sidebar Text",
-        "canonical": "#c7d2e3",
+        "displayName": "Sidebar Text (mist-250)",
+        "canonical": "#C9D5E6",
         "tonalRamp": [
-          "oklch(15% 0.03 258)",
-          "oklch(25% 0.03 258)",
-          "oklch(35% 0.03 258)",
-          "oklch(45% 0.03 258)",
-          "oklch(55% 0.03 258)",
-          "oklch(65% 0.03 258)",
-          "oklch(80% 0.03 258)",
-          "oklch(95% 0.03 258)"
+          "#55647F",
+          "#6D7D99",
+          "#98A9C4",
+          "#C9D5E6",
+          "#D6E0EE",
+          "#E6EDF6",
+          "#EEF3FB",
+          "#F5F8FD"
         ]
       },
       "alert-red": {
         "role": "error",
         "displayName": "Alert Red",
-        "canonical": "#dc2626",
+        "canonical": "#DC2626",
         "tonalRamp": [
           "oklch(15% 0.22 27)",
           "oklch(25% 0.22 27)",
@@ -263,27 +293,31 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display / h1",
-        "purpose": "Título da tela e nome do agente na conversa vazia, Sora 24px. Um por tela. Tracking -0.015em e word-spacing +0.08em pela regra .font-display."
+        "purpose": "Título da tela e nome do agente na conversa vazia, Poppins 600 24px. Um por tela. Tracking -0.02em pela regra .font-display."
       },
       "kpi": {
         "displayName": "KPI",
-        "purpose": "Valores em faixas de KPI e widgets, Sora 24px tabular; 20px em container estreito, 28px no Metric Card, 30px no saldo de créditos."
+        "purpose": "Valores em faixas de KPI e widgets, Poppins 24px tabular; 20px em container estreito, 28px no Metric Card, 30px no saldo de créditos."
       },
       "kpi-hero": {
         "displayName": "KPI hero",
-        "purpose": "Valor do cartão navy de destaque do Início, Sora 36px."
+        "purpose": "Valor do cartão de destaque no oceano do Início, Poppins 36px."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Títulos de Panel, seção, cartão e gaveta, Inter 16px semibold. Nome do agente no painel do catálogo sobe a 20px."
+        "purpose": "Títulos de Panel, seção, cartão e gaveta, Geist 16px semibold. Nome do agente no painel do catálogo sobe a 20px."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Inter semibold 14px (seções do entregável, slides, notificações) e 15px (título do entregável e da ação proposta)."
+        "purpose": "Geist semibold 14px (seções do entregável, slides, notificações) e 15px (título do entregável e da ação proposta)."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Texto, tabelas e sugestões, Inter 14px. 13px na segunda linha do catálogo e na evidência compacta."
+        "purpose": "Texto, tabelas e sugestões, Geist 14px. 13px na segunda linha do catálogo e na evidência compacta."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Números em coluna ou faixa: Geist com tabular-nums e nowrap. A marca não tem mono."
       },
       "meta": {
         "displayName": "Meta",
@@ -315,12 +349,12 @@
       {
         "name": "focus-outline",
         "value": "outline: 2px solid var(--ring); outline-offset: 2px",
-        "purpose": "Todo focável sobre papel (cobalto, WCAG 2.4.11)."
+        "purpose": "Todo focável sobre papel (azul da marca, WCAG 2.4.11)."
       },
       {
-        "name": "focus-on-navy",
+        "name": "focus-on-ocean",
         "value": "outline-color: var(--sidebar-ring)",
-        "purpose": "Sidebar e superfícies bg-brand-navy: branco, 12,4:1."
+        "purpose": "Sidebar e superfícies bg-brand-ocean: ciano #34D3EA, 10,9:1."
       }
     ],
     "motion": [
@@ -378,6 +412,33 @@
         "name": "ask-panel",
         "value": "360px"
       }
+    ],
+    "radii": [
+      {
+        "name": "sm",
+        "value": "calc(var(--radius) - 4px) = 3.2px",
+        "purpose": "Menor degrau."
+      },
+      {
+        "name": "md",
+        "value": "calc(var(--radius) - 2px) = 5.2px",
+        "purpose": "Controles: botão, campo, select, sugestão, item de menu e de sidebar."
+      },
+      {
+        "name": "lg",
+        "value": "var(--radius) = 7.2px",
+        "purpose": "Abas e avisos."
+      },
+      {
+        "name": "xl",
+        "value": "calc(var(--radius) + 4px) = 11.2px",
+        "purpose": "Cartões, diálogos, composer, entregável, avisos de saldo."
+      },
+      {
+        "name": "2xl",
+        "value": "1.125rem = 18px",
+        "purpose": "Cartão de marca do pacote; no app, só a moldura da prévia do Criar dashboard."
+      }
     ]
   },
   "components": [
@@ -385,9 +446,9 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Ação primária, navy sólido de 32px e raio 6px, sem ícone decorativo; uma por bloco.",
+      "description": "Ação primária, azul da marca sólido de 32px e raio 5,2px, sem ícone decorativo; uma por bloco.",
       "html": "<button class=\"ds-btn-primary\">Conversar com o agente</button>",
-      "css": ".ds-btn-primary { font-family: 'Inter Variable', sans-serif; display:inline-flex; align-items:center; height:32px; padding:0 10px; border:1px solid transparent; border-radius:6px; background:var(--primary, #023759); color:var(--primary-foreground, #fff); font-size:14px; font-weight:500; cursor:pointer; transition: background-color .15s; } .ds-btn-primary:hover { background: color-mix(in oklab, #023759 80%, transparent); } .ds-btn-primary:focus-visible { outline:2px solid var(--ring, #2563eb); outline-offset:2px; } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:disabled { background:#f1f3f5; color:#5b6472; cursor:default; }"
+      "css": ".ds-btn-primary { font-family:'Geist Variable', ui-sans-serif, system-ui, sans-serif; display:inline-flex; align-items:center; height:32px; padding:0 10px; border:1px solid transparent; border-radius:5.2px; background:var(--primary, #2563EB); color:var(--primary-foreground, #FFFFFF); font-size:14px; font-weight:500; cursor:pointer; transition: background-color .15s; } .ds-btn-primary:hover { background: color-mix(in oklab, #2563EB 80%, transparent); } .ds-btn-primary:focus-visible { outline:2px solid var(--ring, #2563EB); outline-offset:2px; } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:disabled { background:#EEF3FB; color:#55647F; cursor:default; }"
     },
     {
       "name": "Outline Button",
@@ -395,7 +456,7 @@
       "refersTo": "button-outline",
       "description": "Ação secundária: papel, hairline e sombra de repouso; hover muted.",
       "html": "<button class=\"ds-btn-outline\">Nova conversa</button>",
-      "css": ".ds-btn-outline { font-family: 'Inter Variable', sans-serif; display:inline-flex; align-items:center; height:32px; padding:0 10px; border:1px solid var(--border, #e5e8ec); border-radius:6px; background:#fff; color:var(--foreground, #0f1b2d); font-size:14px; font-weight:500; box-shadow:0 1px 2px 0 rgb(0 0 0 / .05); cursor:pointer; transition: background-color .15s; } .ds-btn-outline:hover { background:var(--muted, #f1f3f5); } .ds-btn-outline:focus-visible { outline:2px solid var(--ring, #2563eb); outline-offset:2px; }"
+      "css": ".ds-btn-outline { font-family:'Geist Variable', ui-sans-serif, system-ui, sans-serif; display:inline-flex; align-items:center; height:32px; padding:0 10px; border:1px solid var(--border, #D6E0EE); border-radius:5.2px; background:#FFFFFF; color:var(--foreground, #060B18); font-size:14px; font-weight:500; box-shadow:0 1px 2px 0 rgb(0 0 0 / .05); cursor:pointer; transition: background-color .15s; } .ds-btn-outline:hover { background:var(--muted, #EEF3FB); } .ds-btn-outline:focus-visible { outline:2px solid var(--ring, #2563EB); outline-offset:2px; }"
     },
     {
       "name": "Ghost Button",
@@ -403,39 +464,47 @@
       "refersTo": "button-ghost",
       "description": "Ação terciária em tabela, cabeçalho e barra da conversa.",
       "html": "<button class=\"ds-btn-ghost\">Sobre o agente</button>",
-      "css": ".ds-btn-ghost { font-family: 'Inter Variable', sans-serif; display:inline-flex; align-items:center; height:32px; padding:0 10px; border:1px solid transparent; border-radius:6px; background:transparent; color:var(--foreground, #0f1b2d); font-size:14px; font-weight:500; cursor:pointer; transition: background-color .15s; } .ds-btn-ghost:hover { background:var(--muted, #f1f3f5); } .ds-btn-ghost:focus-visible { outline:2px solid var(--ring, #2563eb); outline-offset:2px; }"
+      "css": ".ds-btn-ghost { font-family:'Geist Variable', ui-sans-serif, system-ui, sans-serif; display:inline-flex; align-items:center; height:32px; padding:0 10px; border:1px solid transparent; border-radius:5.2px; background:transparent; color:var(--foreground, #060B18); font-size:14px; font-weight:500; cursor:pointer; transition: background-color .15s; } .ds-btn-ghost:hover { background:var(--muted, #EEF3FB); } .ds-btn-ghost:focus-visible { outline:2px solid var(--ring, #2563EB); outline-offset:2px; }"
     },
     {
       "name": "Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Campo de 36px, raio 6px, borda field-boundary de 3,07:1; foco cobalto.",
+      "description": "Campo de 36px, raio 5,2px, borda field-boundary de 3,28:1; foco azul.",
       "html": "<input class=\"ds-input\" placeholder=\"Buscar agente ou problema…\" />",
-      "css": ".ds-input { font-family: 'Inter Variable', sans-serif; height:36px; width:280px; padding:4px 10px; border:1px solid var(--input, #8a94a3); border-radius:6px; background:#fff; color:var(--foreground, #0f1b2d); font-size:14px; box-shadow:0 1px 2px 0 rgb(0 0 0 / .05); outline:none; transition: box-shadow .15s, border-color .15s; } .ds-input::placeholder { color:var(--muted-foreground, #5b6472); } .ds-input:focus-visible { border-color:var(--ring, #2563eb); box-shadow:0 0 0 3px color-mix(in oklab, #2563eb 50%, transparent); outline:2px solid var(--ring, #2563eb); outline-offset:2px; }"
+      "css": ".ds-input { font-family:'Geist Variable', ui-sans-serif, system-ui, sans-serif; height:36px; width:280px; padding:4px 10px; border:1px solid var(--input, #7F8FAA); border-radius:5.2px; background:#FFFFFF; color:var(--foreground, #060B18); font-size:14px; box-shadow:0 1px 2px 0 rgb(0 0 0 / .05); outline:none; transition: box-shadow .15s, border-color .15s; } .ds-input::placeholder { color:var(--muted-foreground, #55647F); } .ds-input:focus-visible { border-color:var(--ring, #2563EB); box-shadow:0 0 0 3px color-mix(in oklab, #2563EB 50%, transparent); outline:2px solid var(--ring, #2563EB); outline-offset:2px; }"
     },
     {
       "name": "Status Badge (exceção)",
       "kind": "chip",
       "refersTo": "badge-outline",
       "description": "Pílula outline com ponto, só para o status de exceção; o estado normal é texto quieto.",
-      "html": "<span class=\"ds-badge\"><span class=\"ds-badge-dot\"></span>Desconectada</span>",
-      "css": ".ds-badge { font-family: 'Inter Variable', sans-serif; display:inline-flex; align-items:center; gap:4px; height:20px; padding:2px 8px; border:1px solid var(--border, #e5e8ec); border-radius:21px; color:var(--foreground, #0f1b2d); font-size:12px; font-weight:500; white-space:nowrap; } .ds-badge-dot { width:6px; height:6px; border-radius:9999px; background:#94a3b8; }"
+      "html": "<span class=\"ds-badge\"><span class=\"ds-badge-dot\"></span>Sincronizando</span>",
+      "css": ".ds-badge { font-family:'Geist Variable', ui-sans-serif, system-ui, sans-serif; display:inline-flex; align-items:center; gap:4px; height:20px; padding:2px 8px; border:1px solid var(--border, #D6E0EE); border-radius:18.72px; color:var(--foreground, #060B18); font-size:12px; font-weight:500; white-space:nowrap; } .ds-badge-dot { width:6px; height:6px; border-radius:9999px; background:#2563EB; }"
     },
     {
       "name": "Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "Unidade de leitura: papel, raio 11px, sombra de repouso e anel de tinta a 10%; título Inter 16px semibold.",
-      "html": "<section class=\"ds-card\"><div class=\"ds-card-head\"><h2>Conversas recentes</h2><span>4 de 12</span></div><p>Plano de mídia de outubro · Analista de mídia paga</p></section>",
-      "css": ".ds-card { font-family: 'Inter Variable', sans-serif; width:360px; display:flex; flex-direction:column; gap:12px; padding:24px; border-radius:11px; background:#fff; color:#0f1b2d; box-shadow:0 1px 2px 0 rgb(0 0 0 / .05), 0 0 0 1px rgb(15 27 45 / .1); font-size:14px; } .ds-card-head { display:flex; justify-content:space-between; align-items:baseline; } .ds-card-head h2 { margin:0; font-size:16px; font-weight:600; } .ds-card-head span { font-size:12px; color:#5b6472; } .ds-card p { margin:0; }"
+      "description": "Unidade de leitura: papel, raio 11,2px, sombra de repouso e anel de tinta a 10%; título Geist 16px semibold.",
+      "html": "<section class=\"ds-card\"><div class=\"ds-card-head\"><h2>Conversas recentes</h2><span>4 de 12</span></div><p>Plano de mídia de outubro, Analista de mídia paga</p></section>",
+      "css": ".ds-card { font-family:'Geist Variable', ui-sans-serif, system-ui, sans-serif; width:360px; display:flex; flex-direction:column; gap:12px; padding:24px; border-radius:11.2px; background:#FFFFFF; color:#060B18; box-shadow:0 1px 2px 0 rgb(0 0 0 / .05), 0 0 0 1px rgb(6 11 24 / .1); font-size:14px; } .ds-card-head { display:flex; justify-content:space-between; align-items:baseline; } .ds-card-head h2 { margin:0; font-size:16px; font-weight:600; } .ds-card-head span { font-size:12px; color:#55647F; } .ds-card p { margin:0; }"
+    },
+    {
+      "name": "Highlight Card (oceano)",
+      "kind": "card",
+      "refersTo": "card-highlight",
+      "description": "Cartão de destaque do Início no oceano: rótulo white/70, valor Poppins 36px, série acumulada em ciano; foco ciano.",
+      "html": "<section class=\"ds-hero\"><span class=\"ds-hero-label\">Receita</span><span class=\"ds-hero-value\">R$ 180.400</span><span class=\"ds-hero-meta\">90% da meta de R$ 200.000, dia 19 de 30</span><span class=\"ds-hero-bar\"><span></span></span><button class=\"ds-hero-btn\">Ver Desempenho</button></section>",
+      "css": ".ds-hero { font-family:'Geist Variable', ui-sans-serif, system-ui, sans-serif; width:360px; display:flex; flex-direction:column; gap:8px; padding:24px; border-radius:11.2px; background:var(--brand-ocean, #060B18); color:#FFFFFF; } .ds-hero-label { font-size:14px; color:rgb(255 255 255 / .7); } .ds-hero-value { font-family:'Poppins','Geist Variable',sans-serif; font-size:36px; line-height:1; font-weight:600; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; } .ds-hero-meta { font-size:12px; color:rgb(255 255 255 / .7); } .ds-hero-bar { height:40px; border-bottom:2px solid #34D3EA; background:linear-gradient(to bottom, color-mix(in oklab, #34D3EA 45%, transparent), transparent); } .ds-hero-btn { align-self:flex-start; height:32px; padding:0 10px; border:0; border-radius:5.2px; background:#FFFFFF; color:#060B18; font:inherit; font-size:14px; font-weight:500; cursor:pointer; } .ds-hero-btn:focus-visible { outline:2px solid #34D3EA; outline-offset:2px; }"
     },
     {
       "name": "Sidebar Nav",
       "kind": "nav",
       "refersTo": "sidebar",
-      "description": "Sidebar navy de 256px com itens de 6px; ativo em branco sobre white/8; foco branco.",
+      "description": "Barra lateral no oceano de 256px com itens de 5,2px; ativo em branco sobre ocean-800; foco ciano.",
       "html": "<nav class=\"ds-side\"><a class=\"ds-side-item is-active\" href=\"#\">Início</a><a class=\"ds-side-item\" href=\"#\">Marketing OS</a><a class=\"ds-side-item\" href=\"#\">Formações</a></nav>",
-      "css": ".ds-side { font-family: 'Inter Variable', sans-serif; width:256px; display:flex; flex-direction:column; gap:2px; padding:8px; background:var(--sidebar, #023759); } .ds-side-item { display:flex; align-items:center; height:32px; padding:8px; border-radius:6px; color:#c7d2e3; font-size:14px; text-decoration:none; } .ds-side-item:hover, .ds-side-item.is-active { background:rgb(255 255 255 / .08); color:#fff; } .ds-side-item.is-active { font-weight:500; } .ds-side-item:focus-visible { outline:2px solid #fff; outline-offset:2px; }"
+      "css": ".ds-side { font-family:'Geist Variable', ui-sans-serif, system-ui, sans-serif; width:256px; display:flex; flex-direction:column; gap:2px; padding:8px; background:var(--sidebar, #060B18); } .ds-side-item { display:flex; align-items:center; height:32px; padding:8px; border-radius:5.2px; color:#C9D5E6; font-size:14px; text-decoration:none; } .ds-side-item:hover, .ds-side-item.is-active { background:#121C36; color:#FFFFFF; } .ds-side-item.is-active { font-weight:500; } .ds-side-item:focus-visible { outline:2px solid #34D3EA; outline-offset:2px; }"
     },
     {
       "name": "Tabs sublinhadas",
@@ -443,40 +512,40 @@
       "refersTo": "tabs",
       "description": "Abas e sub-navs: texto quieto, ativa em tinta com sublinhado de 2px em tinta sobre a hairline da faixa.",
       "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" aria-selected=\"true\">Todos</button><button class=\"ds-tab\" aria-selected=\"false\">Copilotos</button><button class=\"ds-tab\" aria-selected=\"false\">Apresentações</button></div>",
-      "css": ".ds-tabs { font-family: 'Inter Variable', sans-serif; display:flex; gap:20px; border-bottom:1px solid var(--border, #e5e8ec); } .ds-tab { position:relative; margin-bottom:-1px; padding:0 2px 10px; border:0; background:transparent; color:var(--muted-foreground, #5b6472); font-size:14px; font-weight:500; cursor:pointer; } .ds-tab:hover { color:#0f1b2d; } .ds-tab[aria-selected=\"true\"] { color:#0f1b2d; } .ds-tab[aria-selected=\"true\"]::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:#0f1b2d; } .ds-tab:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }"
+      "css": ".ds-tabs { font-family:'Geist Variable', ui-sans-serif, system-ui, sans-serif; display:flex; gap:20px; border-bottom:1px solid var(--border, #D6E0EE); } .ds-tab { position:relative; margin-bottom:-1px; padding:0 2px 10px; border:0; background:transparent; color:var(--muted-foreground, #55647F); font-size:14px; font-weight:500; cursor:pointer; } .ds-tab:hover { color:#060B18; } .ds-tab[aria-selected=\"true\"] { color:#060B18; } .ds-tab[aria-selected=\"true\"]::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:#060B18; } .ds-tab:focus-visible { outline:2px solid var(--ring, #2563EB); outline-offset:2px; }"
     },
     {
       "name": "Suggestion Rows + Composer",
       "kind": "custom",
       "refersTo": "suggestion-row",
-      "description": "Conversa vazia: campo de 11px com dica de custo e envio navy redondo, sugestões em linhas com o preço à direita.",
+      "description": "Conversa vazia: campo de 11,2px com dica de custo e envio azul redondo, sugestões em linhas com o preço à direita.",
       "html": "<div class=\"ds-chat\"><div class=\"ds-composer\"><textarea placeholder=\"Peça ao analista de mídia paga…\"></textarea><div class=\"ds-composer-foot\"><span>Pedir não gasta. A entrega custa 8 créditos. Saldo: 205.</span><button class=\"ds-send\" aria-label=\"Enviar\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/></svg></button></div></div><div class=\"ds-sugs\"><button class=\"ds-sug\"><span>Montar o plano de mídia de outubro</span><span class=\"ds-price\">8 créditos</span></button><button class=\"ds-sug\"><span>Comparar Meta Ads e Google Ads</span><span class=\"ds-price\">8 créditos</span></button></div></div>",
-      "css": ".ds-chat { font-family: 'Inter Variable', sans-serif; width:560px; display:flex; flex-direction:column; gap:24px; color:#0f1b2d; font-size:14px; } .ds-composer { border:1px solid var(--input, #8a94a3); border-radius:11px; background:#fff; box-shadow:0 1px 2px 0 rgb(0 0 0 / .05); } .ds-composer:focus-within { border-color:#2563eb; box-shadow:0 0 0 3px color-mix(in oklab, #2563eb 50%, transparent); } .ds-composer textarea { display:block; width:100%; min-height:96px; padding:12px; border:0; resize:none; background:transparent; font:inherit; outline:none; } .ds-composer-foot { display:flex; justify-content:space-between; align-items:center; padding:0 12px 10px; font-size:12px; color:#5b6472; } .ds-send { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border:0; border-radius:9999px; background:#023759; color:#fff; cursor:pointer; } .ds-send:focus-visible { outline:2px solid #2563eb; outline-offset:2px; } .ds-sugs { display:flex; flex-direction:column; } .ds-sug { display:flex; justify-content:space-between; gap:16px; min-height:40px; padding:8px 12px; border:0; border-bottom:1px solid #e5e8ec; border-radius:6px; background:transparent; color:#0f1b2d; font:inherit; text-align:left; cursor:pointer; } .ds-sug:last-child { border-bottom:0; } .ds-sug:hover { background:#f1f3f5; } .ds-sug:focus-visible { outline:2px solid #2563eb; outline-offset:2px; } .ds-price { color:#5b6472; font-variant-numeric:tabular-nums; flex-shrink:0; }"
+      "css": ".ds-chat { font-family:'Geist Variable', ui-sans-serif, system-ui, sans-serif; width:560px; display:flex; flex-direction:column; gap:24px; color:#060B18; font-size:14px; } .ds-composer { border:1px solid var(--input, #7F8FAA); border-radius:11.2px; background:#FFFFFF; box-shadow:0 1px 2px 0 rgb(0 0 0 / .05); } .ds-composer:focus-within { border-color:#2563EB; box-shadow:0 0 0 3px color-mix(in oklab, #2563EB 50%, transparent); } .ds-composer textarea { display:block; width:100%; min-height:96px; padding:12px; border:0; resize:none; background:transparent; font:inherit; outline:none; } .ds-composer-foot { display:flex; justify-content:space-between; align-items:center; padding:0 12px 10px; font-size:12px; color:#55647F; } .ds-send { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border:0; border-radius:9999px; background:#2563EB; color:#FFFFFF; cursor:pointer; } .ds-send:focus-visible { outline:2px solid var(--ring, #2563EB); outline-offset:2px; } .ds-sugs { display:flex; flex-direction:column; } .ds-sug { display:flex; justify-content:space-between; gap:16px; min-height:40px; padding:8px 12px; border:0; border-bottom:1px solid #D6E0EE; border-radius:5.2px; background:transparent; color:#060B18; font:inherit; text-align:left; cursor:pointer; } .ds-sug:last-child { border-bottom:0; } .ds-sug:hover { background:#EEF3FB; } .ds-sug:focus-visible { outline:2px solid var(--ring, #2563EB); outline-offset:2px; } .ds-price { color:#55647F; font-variant-numeric:tabular-nums; flex-shrink:0; }"
     },
     {
       "name": "KPI Cell",
       "kind": "custom",
       "refersTo": "kpi",
-      "description": "Cartão de KPI: rótulo muted, valor em Sora 24px tabular, Δ e status de meta com forma.",
+      "description": "Cartão de KPI: rótulo muted, valor em Poppins 24px tabular, Δ e status de meta com forma.",
       "html": "<div class=\"ds-kpi\"><span class=\"ds-kpi-label\">ROAS</span><span class=\"ds-kpi-value\">4,3x</span><span class=\"ds-kpi-meta\"><span class=\"ds-up\">+0,3x</span> <span class=\"ds-ok\">✓ no alvo</span> meta 4,0x</span></div>",
-      "css": ".ds-kpi { font-family: 'Inter Variable', sans-serif; width:200px; display:flex; flex-direction:column; gap:6px; padding:16px; border-radius:11px; background:#fff; box-shadow:0 1px 2px 0 rgb(0 0 0 / .05), 0 0 0 1px rgb(15 27 45 / .1); } .ds-kpi-label { font-size:14px; color:#5b6472; } .ds-kpi-value { font-family:'Sora Variable','Inter Variable',sans-serif; font-size:24px; line-height:1; font-weight:600; letter-spacing:-0.015em; word-spacing:0.08em; font-variant-numeric:tabular-nums; color:#0f1b2d; white-space:nowrap; } .ds-kpi-meta { font-size:12px; color:#5b6472; } .ds-up, .ds-ok { color:#047857; font-weight:500; }"
+      "css": ".ds-kpi { font-family:'Geist Variable', ui-sans-serif, system-ui, sans-serif; width:200px; display:flex; flex-direction:column; gap:6px; padding:16px; border-radius:11.2px; background:#FFFFFF; box-shadow:0 1px 2px 0 rgb(0 0 0 / .05), 0 0 0 1px rgb(6 11 24 / .1); } .ds-kpi-label { font-size:14px; color:#55647F; } .ds-kpi-value { font-family:'Poppins','Geist Variable',sans-serif; font-size:24px; line-height:1; font-weight:600; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; color:#060B18; white-space:nowrap; } .ds-kpi-meta { font-size:12px; color:#55647F; } .ds-up, .ds-ok { color:#047857; font-weight:500; }"
     }
   ],
   "narrative": {
     "northStar": "A Sala de Comando Tranquila",
-    "overview": "Um cockpit de decisão para quem gere growth todo dia, executado no rigor do Geist (a referência da Vercel, pelo estilo Vega do shadcn · PD-076). A sidebar navy ancora a sala; o trabalho acontece em cartões de papel sobre um canvas frio quase branco, com texto em tinta quase preta. O navy da marca (The Growth · PD-045) é também o botão primário: a ação mais importante da tela tem a cor da marca, e o cobalto fica reduzido a sinal (link, foco, seleção, série atual do gráfico). Nada pisca, nada grita. A densidade é analítica (tabelas, faixas de KPI, linhas de evidência), com controles de 32px, cantos de 6px e hairlines finas.\n\nA IA nunca é robô nem brilho. Ela aparece como texto estruturado (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO), como linha de gráfico, como conversa. Onde a pessoa conversa, a conversa é a página: barra de 48px, o agente e o campo no centro quando vazia, coluna de leitura com o campo no pé quando há mensagens. A tipografia é uma família de trabalho só (Inter); Sora entra como voz de display apenas no h1 da tela e nos valores de KPI.\n\nRejeições confirmadas: foguetes, robôs, neon, composição poluída, estética de agência (brand guideline) e o SaaS de template que a PD-076 tirou: pílula em todo controle, ✨ em ação de IA, ladrilho de ícone em cada item, conversa espremida num cartão.",
+    "overview": "Um cockpit de decisão para quem gere growth todo dia, vestido com o design system da própria marca (PD-086 · `.claude/skills/thegrowth-design`), no modo claro do pacote. A barra lateral no oceano ancora a sala; o trabalho acontece em cartões de papel sobre um canvas de névoa quase branco, com texto em tinta oceano. O azul da marca é a ação: o botão primário, a série atual do gráfico, o link e o foco no papel. Sobre o oceano quem sinaliza é o ciano. O navy do símbolo (PD-045) ficou só no logotipo e no favicon. Nada pisca, nada grita. A densidade é analítica (tabelas, faixas de KPI, linhas de evidência), com controles de 32px, cantos de 5,2px e hairlines finas. A estrutura de componentes do Vega (shadcn, PD-076) segue: o que mudou foi cor, fonte e raio.\n\nA IA nunca é robô nem brilho. Ela aparece como texto estruturado (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO), como linha de gráfico, como conversa. Onde a pessoa conversa, a conversa é a página: barra de 48px, o agente e o campo no centro quando vazia, coluna de leitura com o campo no pé quando há mensagens. A tipografia de trabalho é uma família só (Geist, também nos dados, com números tabulares); Poppins entra como voz de display apenas no h1 da tela e nos valores de KPI.\n\nO pacote da marca também traz recursos de material de marketing: rótulo em caixa alta acima de título, ladrilho de ícone com gradiente, vidro, brilho, grão, cartão de marca de 18px e o degradê violeta para magenta. Eles valem para slides, relatórios exportados, página de venda e posts, pela skill `thegrowth-design`, e não entram nas telas do app. Rejeições confirmadas: foguetes, robôs, neon, composição poluída, estética de agência (brand guideline) e o SaaS de template que a PD-076 tirou: pílula em todo controle, ✨ em ação de IA, ladrilho de ícone em cada item, conversa espremida num cartão.",
     "keyCharacteristics": [
-      "Tinta sobre papel e canvas frio; navy na sidebar, no primário e no cartão de destaque.",
-      "Cobalto só como sinal; semântica de dado (emerald, amber, red) fora da paleta de marca.",
-      "Controles de 6px, cartões de 11px com anel de 10%, pílula só no status de exceção.",
-      "Inter em tudo; Sora só no h1 (24px) e em número de KPI.",
+      "Tinta oceano sobre papel e canvas de névoa; oceano na barra lateral, no cartão de destaque e no player.",
+      "Azul da marca na ação primária e no sinal; ciano no foco e no destaque sobre o oceano; semântica de dado (emerald, amber, red) fora da paleta de marca.",
+      "Controles de 5,2px, cartões de 11,2px com anel de 10%, pílula só no status de exceção.",
+      "Geist em tudo; Poppins só no h1 (24px) e em número de KPI.",
       "Ícone só com função; botão sem ícone decorativo; nenhum ladrilho de ícone.",
       "Conversas ocupam a página inteira, sem cartão em volta."
     ],
     "rules": [
       {
         "name": "The Blue Is Signal Rule",
-        "body": "Cobalto só em foco, link, seleção e série atual. Se algo é cobalto e não é link, foco nem \"agora\", está errado. A ação primária é navy, não cobalto.",
+        "body": "Azul é ação e sinal no papel: botão primário, série atual, link e foco. Sobre o oceano quem sinaliza é o ciano, no foco e no destaque. Violeta só como série extra pontual numa tela do app. Se algo é azul e não é ação, link, foco nem \"agora\", está errado.",
         "section": "colors"
       },
       {
@@ -486,7 +555,7 @@
       },
       {
         "name": "The Slate Never Speaks Rule",
-        "body": "#94A3B8 não passa 4.5:1 sobre papel; use `ink-muted` para qualquer texto.",
+        "body": "O mist-400 fica abaixo de 4,5:1 sobre papel; use `ink-muted` para qualquer texto.",
         "section": "colors"
       },
       {
@@ -496,7 +565,7 @@
       },
       {
         "name": "The Two Voices Rule",
-        "body": "Sora é voz de display, não de título: h1 e número. Título de seção, de cartão e de diálogo é Inter semibold. Se um h2 está em Sora, está errado.",
+        "body": "Poppins é voz de display, não de título: h1 e número. Título de seção, de cartão e de diálogo é Geist semibold. Se um h2 está em Poppins, está errado.",
         "section": "typography"
       },
       {
@@ -511,11 +580,11 @@
       }
     ],
     "dos": [
-      "**Do** usar navy sólido para a ação primária, uma por bloco, e manter o cobalto só em foco, link, seleção e série atual.",
-      "**Do** manter controles em 32px (36px em formulário) com raio de 6px, e cartões em 11px.",
+      "**Do** usar o azul da marca sólido para a ação primária, uma por bloco, e fora dela só em foco, link, seleção e série atual; sobre o oceano o sinal é ciano.",
+      "**Do** manter controles em 32px (36px em formulário) com raio de 5,2px, e cartões em 11,2px.",
       "**Do** separar seções com 24–32px e agrupar internamente com 4–12px.",
       "**Do** escrever IA como evidência (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO) com uma atribuição de fonte por bloco.",
-      "**Do** usar Sora só no h1 da tela e em valor de KPI; Inter semibold em todo título de seção, cartão e diálogo.",
+      "**Do** usar Poppins só no h1 da tela e em valor de KPI; Geist semibold em todo título de seção, cartão e diálogo.",
       "**Do** tratar a conversa como a página: barra de 48px, agente e campo no centro quando vazia, coluna de 720px com o campo no pé.",
       "**Do** usar `tabular-nums` e `whitespace-nowrap` em qualquer número que fique em coluna ou faixa.",
       "**Do** manter contraste ≥ 4.5:1 (WCAG 2.2 AA): texto secundário em `ink-muted`, nunca em `slate-quiet`."
@@ -528,11 +597,11 @@
       "**Don't** usar pílula em botão, campo, aba ou sugestão; pílula é só o status de exceção.",
       "**Don't** aninhar cards nem emoldurar células; dentro do cartão a superfície é contínua.",
       "**Don't** usar azul para \"bom\" ou \"ruim\"; semântica de dado é emerald/amber/red.",
-      "**Don't** escrever hex em componentes; toda cor passa por `src/styles/globals.css`.",
+      "**Don't** escrever hex em componentes; toda cor passa por `src/styles/globals.css`. Navy só no logotipo e no favicon.",
       "**Don't** usar \"causa\" ou \"causa provável\"; a camada é HIPÓTESE.",
       "**Don't** seta \"→\" em link de texto, subtítulo explicando a tela, nem nome de exemplo (\"Campanha X\", \"Acme\") no seed.",
       "**Don't** deixar status só na cor: severidade e meta mudam de forma também, e sempre têm nome acessível (WCAG 1.4.1).",
-      "**Don't** (PD-046) rótulo pequeno em caixa alta acima de título (eyebrow), capa falsa em cartão, o mesmo ícone repetido em cada item de uma lista, grade de cartões iguais \"ícone em quadrado + título + texto\" como estrutura de página, caixa tracejada para vazio ou \"em breve\" (tracejado é lacuna de dado), selo ao lado do h1 repetindo o que outro controle já diz, desfoque atrás de diálogo, glifo no lugar de ícone (▸ ▾ + \"·\" como marcador)."
+      "**Don't** (PD-046) rótulo pequeno em caixa alta acima de título (eyebrow), capa falsa em cartão, o mesmo ícone repetido em cada item de uma lista, grade de cartões iguais \"ícone em quadrado + título + texto\" como estrutura de página, caixa tracejada para vazio ou \"em breve\" (tracejado é lacuna de dado), selo ao lado do h1 repetindo o que outro controle já diz, desfoque atrás de diálogo, glifo no lugar de ícone (▸ ▾ + \"·\" como marcador). Os recursos de marketing do pacote da marca (ladrilho de ícone com gradiente, vidro, brilho, grão, cartão de 18px, degradê violeta para magenta) ficam nos materiais de marca."
     ]
   }
 }

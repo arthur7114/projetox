@@ -1,79 +1,86 @@
 ---
 name: The Growth
-description: Command center de growth e loja no rigor do Geist, tinta sobre papel e cobalto só onde há sinal.
+description: Command center de growth e loja no design system da marca, tinta oceano sobre névoa clara e azul só onde há ação ou sinal.
 colors:
   the-growth-navy: "#023759"
-  ink: "#0f1b2d"
   logo-black: "#000000"
-  cobalt-signal: "#2563eb"
-  link-cobalt: "#1d4ed8"
-  aqua-teal: "#06b6d4"
-  sky-soft: "#7dd3fc"
-  canvas: "#f7f8fa"
-  paper: "#ffffff"
-  muted-fill: "#f1f3f5"
-  cloud: "#f1f5f9"
-  hairline: "#e5e8ec"
-  field-boundary: "#8a94a3"
-  ink-muted: "#5b6472"
-  slate-quiet: "#94a3b8"
-  sidebar-text: "#c7d2e3"
-  alert-red: "#dc2626"
+  ocean-ink: "#060B18"
+  ocean-raised: "#121C36"
+  brand-blue: "#2563EB"
+  cyan-highlight: "#34D3EA"
+  cyan-deep: "#0EA5C6"
+  violet-extra: "#7C3AED"
+  canvas: "#F5F8FD"
+  paper: "#FFFFFF"
+  mist-fill: "#EEF3FB"
+  mist-accent: "#E6EDF6"
+  hairline: "#D6E0EE"
+  field-boundary: "#7F8FAA"
+  ink-muted: "#55647F"
+  mist-series: "#6D7D99"
+  slate-quiet: "#98A9C4"
+  sidebar-text: "#C9D5E6"
+  alert-red: "#DC2626"
 typography:
   display:
-    fontFamily: "Sora Variable, Inter Variable, sans-serif"
+    fontFamily: "Poppins, Geist Variable, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 600
     lineHeight: 1.333
-    letterSpacing: "-0.015em"
+    letterSpacing: "-0.02em"
   kpi:
-    fontFamily: "Sora Variable, Inter Variable, sans-serif"
+    fontFamily: "Poppins, Geist Variable, sans-serif"
     fontSize: "1.5rem"
     fontWeight: 600
     lineHeight: 1
-    letterSpacing: "-0.015em"
+    letterSpacing: "-0.02em"
     fontFeature: "tnum"
   kpi-hero:
-    fontFamily: "Sora Variable, Inter Variable, sans-serif"
+    fontFamily: "Poppins, Geist Variable, sans-serif"
     fontSize: "2.25rem"
     fontWeight: 600
     lineHeight: 1
-    letterSpacing: "-0.015em"
+    letterSpacing: "-0.02em"
     fontFeature: "tnum"
   headline:
-    fontFamily: "Inter Variable, sans-serif"
+    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 600
     lineHeight: 1.5
   title:
-    fontFamily: "Inter Variable, sans-serif"
+    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
     lineHeight: 1.43
   body:
-    fontFamily: "Inter Variable, sans-serif"
+    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.43
-    fontFeature: "cv11, ss01"
+  data:
+    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: 1.43
+    fontFeature: "tnum"
   meta:
-    fontFamily: "Inter Variable, sans-serif"
+    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: 1.333
   label:
-    fontFamily: "Inter Variable, sans-serif"
+    fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.6875rem"
     fontWeight: 500
     lineHeight: 1.2
     letterSpacing: "0.05em"
 rounded:
-  sm: "5px"
-  md: "6px"
-  lg: "8px"
-  xl: "11px"
-  2xl: "14px"
-  pill: "21px"
+  sm: "3.2px"
+  md: "5.2px"
+  lg: "7.2px"
+  xl: "11.2px"
+  2xl: "18px"
+  pill: "18.72px"
   full: "9999px"
 spacing:
   xs: "4px"
@@ -84,76 +91,81 @@ spacing:
   2xl: "32px"
 components:
   button-primary:
-    backgroundColor: "{colors.the-growth-navy}"
+    backgroundColor: "{colors.brand-blue}"
     textColor: "{colors.paper}"
     rounded: "{rounded.md}"
     padding: "0 10px"
     height: "32px"
   button-primary-form:
-    backgroundColor: "{colors.the-growth-navy}"
+    backgroundColor: "{colors.brand-blue}"
     textColor: "{colors.paper}"
     rounded: "{rounded.md}"
     padding: "0 10px"
     height: "36px"
   button-outline:
     backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+    textColor: "{colors.ocean-ink}"
     rounded: "{rounded.md}"
     padding: "0 10px"
     height: "32px"
   button-ghost:
     backgroundColor: "transparent"
-    textColor: "{colors.ink}"
+    textColor: "{colors.ocean-ink}"
     rounded: "{rounded.md}"
     padding: "0 10px"
     height: "32px"
   button-disabled:
-    backgroundColor: "{colors.muted-fill}"
+    backgroundColor: "{colors.mist-fill}"
     textColor: "{colors.ink-muted}"
     rounded: "{rounded.md}"
   input:
     backgroundColor: "transparent"
-    textColor: "{colors.ink}"
+    textColor: "{colors.ocean-ink}"
     rounded: "{rounded.md}"
     padding: "4px 10px"
     height: "36px"
   badge-outline:
     backgroundColor: "transparent"
-    textColor: "{colors.ink}"
+    textColor: "{colors.ocean-ink}"
     rounded: "{rounded.pill}"
     padding: "2px 8px"
     height: "20px"
   card:
     backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+    textColor: "{colors.ocean-ink}"
     rounded: "{rounded.xl}"
     padding: "24px"
   card-sm:
     backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+    textColor: "{colors.ocean-ink}"
     rounded: "{rounded.xl}"
     padding: "16px"
+  card-highlight:
+    backgroundColor: "{colors.ocean-ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.xl}"
+    padding: "24px"
   suggestion-row:
     backgroundColor: "transparent"
-    textColor: "{colors.ink}"
+    textColor: "{colors.ocean-ink}"
     rounded: "{rounded.md}"
     padding: "8px 12px"
     height: "40px"
   chat-send:
-    backgroundColor: "{colors.the-growth-navy}"
+    backgroundColor: "{colors.brand-blue}"
     textColor: "{colors.paper}"
     rounded: "{rounded.full}"
     size: "32px"
   chat-top-bar:
     backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+    textColor: "{colors.ocean-ink}"
     height: "48px"
   sidebar:
-    backgroundColor: "{colors.the-growth-navy}"
+    backgroundColor: "{colors.ocean-ink}"
     textColor: "{colors.sidebar-text}"
     width: "256px"
   sidebar-item-active:
-    backgroundColor: "rgb(255 255 255 / 0.08)"
+    backgroundColor: "{colors.ocean-raised}"
     textColor: "{colors.paper}"
     rounded: "{rounded.md}"
     padding: "8px"
@@ -165,75 +177,76 @@ components:
 
 **Creative North Star: "A Sala de Comando Tranquila"**
 
-Um cockpit de decisão para quem gere growth todo dia, executado no rigor do Geist (a referência da Vercel, pelo estilo Vega do shadcn · PD-076). A sidebar navy ancora a sala; o trabalho acontece em cartões de papel sobre um canvas frio quase branco, com texto em tinta quase preta. O navy da marca (The Growth · PD-045) é também o botão primário: a ação mais importante da tela tem a cor da marca, e o cobalto fica reduzido a sinal (link, foco, seleção, série atual do gráfico). Nada pisca, nada grita. A densidade é analítica (tabelas, faixas de KPI, linhas de evidência), com controles de 32px, cantos de 6px e hairlines finas.
+Um cockpit de decisão para quem gere growth todo dia, vestido com o design system da própria marca (PD-086 · `.claude/skills/thegrowth-design`), no modo claro do pacote. A barra lateral no oceano ancora a sala; o trabalho acontece em cartões de papel sobre um canvas de névoa quase branco, com texto em tinta oceano. O azul da marca é a ação: o botão primário, a série atual do gráfico, o link e o foco no papel. Sobre o oceano quem sinaliza é o ciano. O navy do símbolo (PD-045) ficou só no logotipo e no favicon. Nada pisca, nada grita. A densidade é analítica (tabelas, faixas de KPI, linhas de evidência), com controles de 32px, cantos de 5,2px e hairlines finas. A estrutura de componentes do Vega (shadcn, PD-076) segue: o que mudou foi cor, fonte e raio.
 
-A IA nunca é robô nem brilho. Ela aparece como texto estruturado (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO), como linha de gráfico, como conversa. Onde a pessoa conversa, a conversa é a página: barra de 48px, o agente e o campo no centro quando vazia, coluna de leitura com o campo no pé quando há mensagens. A tipografia é uma família de trabalho só (Inter); Sora entra como voz de display apenas no h1 da tela e nos valores de KPI.
+A IA nunca é robô nem brilho. Ela aparece como texto estruturado (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO), como linha de gráfico, como conversa. Onde a pessoa conversa, a conversa é a página: barra de 48px, o agente e o campo no centro quando vazia, coluna de leitura com o campo no pé quando há mensagens. A tipografia de trabalho é uma família só (Geist, também nos dados, com números tabulares); Poppins entra como voz de display apenas no h1 da tela e nos valores de KPI.
 
-Rejeições confirmadas: foguetes, robôs, neon, composição poluída, estética de agência (brand guideline) e o SaaS de template que a PD-076 tirou: pílula em todo controle, ✨ em ação de IA, ladrilho de ícone em cada item, conversa espremida num cartão.
+O pacote da marca também traz recursos de material de marketing: rótulo em caixa alta acima de título, ladrilho de ícone com gradiente, vidro, brilho, grão, cartão de marca de 18px e o degradê violeta para magenta. Eles valem para slides, relatórios exportados, página de venda e posts, pela skill `thegrowth-design`, e não entram nas telas do app. Rejeições confirmadas: foguetes, robôs, neon, composição poluída, estética de agência (brand guideline) e o SaaS de template que a PD-076 tirou: pílula em todo controle, ✨ em ação de IA, ladrilho de ícone em cada item, conversa espremida num cartão.
 
 **Key Characteristics:**
-- Tinta sobre papel e canvas frio; navy na sidebar, no primário e no cartão de destaque.
-- Cobalto só como sinal; semântica de dado (emerald, amber, red) fora da paleta de marca.
-- Controles de 6px, cartões de 11px com anel de 10%, pílula só no status de exceção.
-- Inter em tudo; Sora só no h1 (24px) e em número de KPI.
+- Tinta oceano sobre papel e canvas de névoa; oceano na barra lateral, no cartão de destaque e no player.
+- Azul da marca na ação primária e no sinal; ciano no foco e no destaque sobre o oceano; semântica de dado (emerald, amber, red) fora da paleta de marca.
+- Controles de 5,2px, cartões de 11,2px com anel de 10%, pílula só no status de exceção.
+- Geist em tudo; Poppins só no h1 (24px) e em número de KPI.
 - Ícone só com função; botão sem ícone decorativo; nenhum ladrilho de ícone.
 - Conversas ocupam a página inteira, sem cartão em volta.
 
 ## Colors
 
-Tinta e neutros frios com um fio de navy; navy como cor de ação; cobalto raro por escolha.
+Névoa fria e tinta oceano, com o azul da marca como cor de ação e o ciano guardado para o escuro.
 
 ### Primary
-- **The Growth Navy** (o do símbolo da marca real · PD-045): botão primário (`--primary`), sidebar, cartões de destaque, envio da conversa, contagem de não lidas, série de meta nos gráficos. 12,4:1 com branco.
-- **Ink** (`--foreground`): todo texto de interface, títulos, sublinhado da aba ativa. 17,3:1 no papel.
-- **Preto do logotipo** (`--brand-black`): só nas letras do logotipo sobre papel. Nunca em texto de interface.
+- **Brand Blue** (blue-600 do pacote; `--primary`, `--ring`, `--link`, `--chart-5`, `brand-cobalt` no código): botão primário (5,2:1 com branco), envio da conversa, contagem e ponto de não lidas, ponto do status de exceção "agora" (Em aprendizado, Sincronizando), link de texto (`text-link`, 5,2:1 no papel e 4,9:1 no canvas), anel e outline de foco no papel, série atual dos gráficos, `accent-color`, cursor e seleção de texto (a 18%).
+- **Ocean Ink** (ocean-950; `--foreground`, `--sidebar`, `bg-brand-ocean`, `--chart-1`): todo texto de interface (19,7:1 no papel, 18,5:1 no canvas), sublinhado da aba ativa, barra lateral, cartões de destaque, palco do player e série de meta nos gráficos.
+- **Ocean Raised** (ocean-800; `--sidebar-accent`): item ativo e hover na barra lateral.
 
 ### Secondary
-- **Cobalt Signal** (`--ring`, `--chart-5`): anel e outline de foco, série "atual" dos gráficos, `accent-color`, cursor e seleção de texto (a 18%). Nunca fundo de botão.
-- **Link Cobalt** (`--link`, `text-link`): o cobalto de texto. Links em linha, seletor de métrica ativo, "Definir meta", saldo de créditos no subtítulo. 6,7:1.
+- **Cyan Highlight** (cyan-400; `brand-aqua`, `--sidebar-ring`): foco sobre o oceano (10,9:1), série acumulada do cartão de destaque, ✓ dos resultados e barra de progresso nos destaques de Formações, faixa do slider do player, tom de peça no entregável (a 15%). Nunca texto sobre papel.
 
 ### Tertiary
-- **Aqua Teal**: terceira série de gráfico, área do hero navy, ✓ dos resultados no destaque de Formações, tom de peça no entregável. Nunca como texto.
-- **Sky Soft**: quarta série de gráfico.
+- **Cyan Deep** (cyan-600; `--chart-3`) e **Violet Extra** (violet-600; `--chart-4`): séries extras de gráfico. Violeta é uso pontual. Nenhuma tela usa hoje as séries 3 e 4.
 
 ### Neutral
-- **Canvas** (`bg-canvas`): fundo da área de trabalho, aplicado pelo shell.
-- **Paper**: cartões, popovers, barras de conversa e o miolo das telas de chat.
-- **Muted Fill** (`--muted`, `--secondary`, `--accent`): hover de ghost e outline, botão desabilitado, item selecionado em lista, bolha da pessoa, cabeçalho de entregável (a 50%), aviso de saldo (a 60%).
-- **Cloud** (`--brand-cloud`): herdado da marca; aviso neutro na conversa e tom "cloud" das peças. Não é mais o fundo de campo.
-- **Hairline** (`--border`): bordas e divisores decorativos.
-- **Field Boundary** (`--input`): borda de campo, select, switch desligado. 3,07:1 (WCAG 1.4.11).
-- **Ink Muted** (`--muted-foreground`, `--chart-2`): texto secundário, rótulos, aba inativa, série do período anterior. 6,0:1 no papel.
-- **Slate Quiet** (`--brand-slate`): scrollbar e o tracejado das lacunas de dado. Nunca texto nem série.
+- **Canvas** (mist-50; `bg-canvas`): fundo da área de trabalho, aplicado pelo shell.
+- **Paper** (branco): cartões, popovers, barras de conversa e o miolo das telas de chat.
+- **Mist Fill** (mist-100; `--muted`, `--secondary`, `brand-cloud`): hover de ghost e outline, botão desabilitado, item selecionado em lista, bolha da pessoa, cabeçalho de entregável (a 50%), aviso de saldo (a 60%), tom "cloud" das peças.
+- **Mist Accent** (mist-150; `--accent`): linha recém-criada, avaliação marcada.
+- **Hairline** (mist-200; `--border`): bordas e divisores decorativos.
+- **Field Boundary** (`--input`): borda de campo, select, switch desligado. 3,28:1 (WCAG 1.4.11). Derivado da névoa: o mist-250 do pacote dá 1,5:1.
+- **Ink Muted** (mist-600; `--muted-foreground`): texto secundário, rótulos, aba inativa. 6,0:1 no papel, 5,4:1 no muted.
+- **Mist Series** (mist-500; `--chart-2`): série do período anterior, tracejada. 4,2:1. Não é cor de texto.
+- **Slate Quiet** (mist-400; `brand-slate`): scrollbar e o tracejado das lacunas de dado. Nunca texto nem série.
+- **Sidebar Text** (mist-250; `--sidebar-foreground`): texto da barra lateral, 13,2:1 no oceano.
 - **Alert Red** (`--destructive`): destrutivo sólido e "abaixo da meta".
+- **The Growth Navy** (`brand-navy`) e **preto do logotipo** (`brand-black`): só no logotipo e no favicon (PD-045). Nunca em superfície, texto de interface ou gráfico. A `theme-color` do navegador é o oceano.
 
 ### Named Rules
-**The Blue Is Signal Rule.** Cobalto só em foco, link, seleção e série atual. Se algo é cobalto e não é link, foco nem "agora", está errado. A ação primária é navy, não cobalto.
+**The Blue Is Signal Rule.** Azul é ação e sinal no papel: botão primário, série atual, link e foco. Sobre o oceano quem sinaliza é o ciano, no foco e no destaque. Violeta só como série extra pontual numa tela do app. Se algo é azul e não é ação, link, foco nem "agora", está errado.
 **The Data Semantics Rule.** Bom/risco/ruim = emerald-700 / amber-600 / red. (amber-500 dava 1,95:1 contra o trilho e foi corrigido na critique 07.) Azul nunca significa bom nem ruim.
-**The Slate Never Speaks Rule.** #94A3B8 não passa 4.5:1 sobre papel; use `ink-muted` para qualquer texto.
+**The Slate Never Speaks Rule.** O mist-400 fica abaixo de 4,5:1 sobre papel; use `ink-muted` para qualquer texto.
 
 ## Typography
 
-**Display Font:** Sora Variable (fallback Inter Variable, sans-serif), via `font-display`
-**Body Font:** Inter Variable (sans-serif), também em `font-heading`
-**Mono:** apenas para SKU, ids e paths (`font-mono`), nunca como costume.
+**Display Font:** Poppins 400/500/600 (fallback Geist Variable, sans-serif), via `font-display`
+**Body Font:** Geist Variable (ui-sans-serif, system-ui), também em `font-heading`
+**Dados:** Geist com `tabular-nums`; a marca não tem mono. `font-mono` fica só para SKU, ids e paths.
 
-**Character:** Inter neutra e densa carrega interface e títulos de seção; Sora geométrica aparece em dois lugares, o nome da tela e o número. A regra `.font-display` aplica tracking -0.015em e repõe o espaço entre palavras (+0.08em), porque com tracking negativo o Sora colava "Precisadeação". Features `cv11` e `ss01` no body. Ambas via fontsource, sem CDN.
+**Character:** Geist neutra e precisa carrega interface, títulos de seção e dados; Poppins geométrica aparece em dois lugares, o nome da tela e o número. A regra `.font-display` aplica o tracking justo do pacote (-0.02em). Ambas via fontsource (`@fontsource-variable/geist`, `@fontsource/poppins`), sem CDN.
 
 ### Hierarchy
-- **Display / h1** (Sora 600, 24px): título da tela e o nome do agente no centro da conversa vazia. Um por tela, sem subtítulo explicando a tela. Nas telas de chat o h1 é o nome na barra de 48px, em Inter 14px medium.
-- **KPI** (Sora 600, 24px, tabular, nowrap): faixas de KPI e widgets; 20px em container estreito; 28px no Metric Card do Início; 30px no saldo de créditos; 36px no hero.
-- **Headline** (Inter 600, 16px): títulos de Panel, seção e cartão (`Panel`, Conversas recentes, título da gaveta).
-- **Subhead** (Inter 600, 20px): nome do agente no painel do catálogo, um degrau abaixo do h1.
-- **Title** (Inter 600, 15px ou 14px): 15px no título do entregável e da ação proposta; 14px nas seções do entregável, nos slides e nos itens de notificação.
-- **Body** (Inter 400, 14px): texto, tabelas, sugestões. Medida máx. 60–75ch (`max-w-prose` no texto do agente).
-- **Secondary** (Inter 400, 13px): segunda linha do catálogo e das conversas recentes, evidência compacta.
-- **Meta** (Inter 400, 12px, `ink-muted`): datas, linha de meta, dica do campo, cabeçalho de tabela (500).
-- **Label** (Inter 500, 11px): chips de contexto, tecla "/" e, em caixa alta com tracking 0.05em, só o rótulo das camadas na grade de evidência de largura cheia. Nunca acima de um título (PD-046).
+- **Display / h1** (Poppins 600, 24px): título da tela e o nome do agente no centro da conversa vazia. Um por tela, sem subtítulo explicando a tela. Nas telas de chat o h1 é o nome na barra de 48px, em Geist 14px medium.
+- **KPI** (Poppins 600, 24px, tabular, nowrap): faixas de KPI e widgets; 20px em container estreito; 28px no Metric Card do Início; 30px no saldo de créditos; 36px no hero.
+- **Headline** (Geist 600, 16px): títulos de Panel, seção e cartão (`Panel`, Conversas recentes, título da gaveta).
+- **Subhead** (Geist 600, 20px): nome do agente no painel do catálogo, um degrau abaixo do h1.
+- **Title** (Geist 600, 15px ou 14px): 15px no título do entregável e da ação proposta; 14px nas seções do entregável, nos slides e nos itens de notificação.
+- **Body** (Geist 400, 14px): texto, tabelas, sugestões. Medida máx. 60–75ch (`max-w-prose` no texto do agente).
+- **Secondary** (Geist 400, 13px): segunda linha do catálogo e das conversas recentes, evidência compacta.
+- **Meta** (Geist 400, 12px, `ink-muted`): datas, linha de meta, dica do campo, cabeçalho de tabela (500).
+- **Label** (Geist 500, 11px): chips de contexto, tecla "/" e, em caixa alta com tracking 0.05em, só o rótulo das camadas na grade de evidência de largura cheia. Nunca acima de um título (PD-046).
 
 ### Named Rules
 **The Evidence Rule.** Toda leitura de IA separa as camadas (PD-016). Em largura cheia (detalhe do achado, resultado do agente) é um grid rótulo (6.5rem) + texto, rótulo uppercase 11px; em espaço compacto (Início, painéis laterais, Perguntar à IA, entregável) é prefixo em linha, "dado: …", em `ink-muted` 500. Sem parágrafos livres.
-**The Two Voices Rule.** Sora é voz de display, não de título: h1 e número. Título de seção, de cartão e de diálogo é Inter semibold. Se um h2 está em Sora, está errado.
+**The Two Voices Rule.** Poppins é voz de display, não de título: h1 e número. Título de seção, de cartão e de diálogo é Geist semibold. Se um h2 está em Poppins, está errado.
 
 ## Layout
 
@@ -245,7 +258,7 @@ Rhythm: seções separadas por `gap` de 24px; dentro de um bloco, 4–12px. Faix
 
 ## Elevation & Depth
 
-Um regime só (PD-024, revisto pela PD-076): canvas frio e **cartões de papel** com `shadow-xs` (0 1px 2px a 5%) e anel de 1px em tinta a 10%, raio 11px, como unidade de leitura: faixa de KPI, gráfico, tabela, lista, formulário, rail. **Navy** é o cartão de destaque (Receita no Início, Recomendação no achado, destaque de Formações). Dentro do cartão a superfície é contínua: linhas por hairline, sem moldura por célula, nunca cartão dentro de cartão. Botão outline, campo e composer da conversa levam o mesmo `shadow-xs`. Sombra real só em overlay: popover e select `shadow-md`, menu `shadow-lg`, painel do Perguntar à IA `shadow-xl`. Diálogo e gaveta escurecem o fundo sem desfoque.
+Um regime só (PD-024, revisto pela PD-076): canvas de névoa e **cartões de papel** com `shadow-xs` (0 1px 2px a 5%) e anel de 1px em tinta a 10%, raio 11,2px, como unidade de leitura: faixa de KPI, gráfico, tabela, lista, formulário, rail. O **oceano** é o cartão de destaque (Receita no Início, Recomendação no achado, destaque de Formações). Dentro do cartão a superfície é contínua: linhas por hairline, sem moldura por célula, nunca cartão dentro de cartão. Botão outline, campo e composer da conversa levam o mesmo `shadow-xs`. Sombra real só em overlay: popover e select `shadow-md`, menu `shadow-lg`, painel do Perguntar à IA `shadow-xl`. Diálogo e gaveta escurecem o fundo sem desfoque.
 
 ### Shadow Vocabulary
 - **Rest** (`box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05)`): cartão, botão outline, campo, composer.
@@ -258,61 +271,61 @@ Um regime só (PD-024, revisto pela PD-076): canvas frio e **cartões de papel**
 
 ## Shapes
 
-Forma Geist (`--radius` 8px): **controles em 6px** (botão, campo, select, sugestão, item de menu e de sidebar, linha clicável); abas e avisos em 8px; **cartões, diálogos, composer, entregável e avisos de saldo em 11px**; 14px só na moldura da prévia do Criar dashboard. Pílula (21px) só no badge de status de exceção; círculo só no envio da conversa, no switch e no ponto de não lida. Bordas de 1px em `hairline`, campo em `field-boundary`; nunca `border-left` colorido como decoração. Linhas de tabela sem raio.
+Forma do pacote da marca (`--radius` 0,45rem, 7,2px): **controles em 5,2px** (botão, campo, select, sugestão, item de menu e de sidebar, linha clicável); abas e avisos em 7,2px; **cartões, diálogos, composer, entregável e avisos de saldo em 11,2px**; 18px só na moldura da prévia do Criar dashboard (o cartão de marca de 18px do pacote não entra nas outras telas); 3,2px no menor degrau. Pílula (18,7px) só no badge de status de exceção; círculo só no envio da conversa, no switch e no ponto de não lida. Bordas de 1px em `hairline`, campo em `field-boundary`; nunca `border-left` colorido como decoração. Linhas de tabela sem raio.
 
 ## Components
 
 ### Buttons
-- **Shape:** 6px · altura 32px (`sm`) padrão nas telas, 36px (`default`) em formulário e diálogo, 24px (`xs`) em tabelas e linhas de ação.
-- **Primary:** Navy sólido com texto branco; hover a 80%; uma primária por bloco. **Desabilitado** = muted + `ink-muted` (regra global; a opacidade 50% ficava abaixo de 3:1). **Destrutivo** = vermelho sólido + branco, hover 88% com preto (o vermelho a 10% dava 4,1:1). Ocupado ("Gerando…") mantém a cor plena com spinner e `aria-busy`.
+- **Shape:** 5,2px · altura 32px (`sm`) padrão nas telas, 36px (`default`) em formulário e diálogo, 24px (`xs`) em tabelas e linhas de ação.
+- **Primary:** azul da marca sólido com texto branco (5,2:1); hover a 80%; uma primária por bloco. **Desabilitado** = muted + `ink-muted` (regra global; a opacidade 50% ficava abaixo de 3:1). **Destrutivo** = vermelho sólido + branco, hover 88% com preto (o vermelho a 10% dava 4,1:1). Ocupado ("Gerando…") mantém a cor plena com spinner e `aria-busy`.
 - **Outline:** papel, hairline e `shadow-xs`, hover muted: ações secundárias (Personalizar, Nova conversa, Exportar texto).
 - **Ghost:** transparente, hover muted: ações em tabela, cabeçalho e barra da conversa (Sobre o agente, Recolher, Expandir).
-- **Focus:** outline 2px cobalto sólido com `outline-offset` 2px (regra global fora de `@layer`), sobre o `ring-3` cobalto a 50% do Vega. **Sobre navy** (sidebar, `bg-brand-navy`) o outline é branco (`--sidebar-ring`, 12,4:1): o cobalto dá 2,4:1 contra o navy. **Active:** `translate-y-px`.
+- **Focus:** outline 2px azul sólido com `outline-offset` 2px (regra global fora de `@layer`), sobre o `ring-3` azul a 50% do Vega. **Sobre o oceano** (sidebar, `bg-brand-ocean`) o outline é ciano (`--sidebar-ring`, 10,9:1), porque o azul dá pouco contraste contra o oceano. **Active:** `translate-y-px`.
 - **Ícones:** sem ícone decorativo à esquerda do rótulo. Ícone só com estado ou função: ✓ de salvo, ★ de favorito, ▶ de executar, voltar, ⋯, chevron, ↑ de envio. Lucide 16px.
 - **Link com cara de botão:** `<Link className={cn(buttonVariants({ variant, size }))}>`, que continua link para o leitor de tela. Sempre dentro de `cn()`: sem o merge das classes o `outline` perde a borda. Nunca `Button` com `nativeButton={false}` e `render={<Link />}`: o Base UI põe `role="button"` no `<a>` e a navegação é anunciada como botão.
 
 ### Chips / Badges
 - **Style:** pílula de 20px, texto 12px médio; `outline` (hairline + tinta) para status e contexto; `secondary` (muted) para desligado ou neutro; `destructive` suave para erro.
-- **Context chips (Perguntar à IA · `ContextChips`):** 6px, hairline, papel, 11px `ink-muted`, `gap` 4px, sob o rótulo "Contexto" (12px). Fechados, **uma linha só**: o último chip visível trunca com reticências e o "+N" (botão de texto) nunca cai sozinho na linha de baixo; abertos, quebram linha e o botão vira "Mostrar menos".
-- **Contexto fixado (conversa do agente):** no cabeçalho do campo, "Contexto fixado" 12px muted + chips muted de 6px.
+- **Context chips (Perguntar à IA · `ContextChips`):** 5,2px, hairline, papel, 11px `ink-muted`, `gap` 4px, sob o rótulo "Contexto" (12px). Fechados, **uma linha só**: o último chip visível trunca com reticências e o "+N" (botão de texto) nunca cai sozinho na linha de baixo; abertos, quebram linha e o botão vira "Mostrar menos".
+- **Contexto fixado (conversa do agente):** no cabeçalho do campo, "Contexto fixado" 12px muted + chips muted de 5,2px.
 
 ### Cards / Containers
-- **Corner:** 11px (`rounded-xl`) em todo cartão.
-- **Background:** papel; destaque em Navy com texto branco e Δ em emerald-300.
+- **Corner:** 11,2px (`rounded-xl`) em todo cartão.
+- **Background:** papel; destaque no oceano com texto branco e Δ em emerald-300.
 - **Shadow / Border:** `shadow-xs` + anel tinta a 10%; ver Elevation.
 - **Padding:** 24px (`default`), 16px (`size="sm"`); itens de lista 10–12px vertical.
 
 ### Inputs / Fields
-- **Style:** 36px, raio 6px, fundo transparente, borda `field-boundary` (3,07:1), `shadow-xs`, placeholder `ink-muted`. Sobre canvas, `bg-background`.
-- **Focus:** borda cobalto + `ring-3` cobalto a 50%, com o outline 2px sólido de todo focável. **Dentro de grupo** (composer, busca, paleta) o controle não desenha outline próprio; o grupo mostra a borda e o anel (na paleta, o outline vai para o grupo inteiro).
+- **Style:** 36px, raio 5,2px, fundo transparente, borda `field-boundary` (3,28:1), `shadow-xs`, placeholder `ink-muted`. Sobre canvas, `bg-background`.
+- **Focus:** borda azul + `ring-3` azul a 50%, com o outline 2px sólido de todo focável. **Dentro de grupo** (composer, busca, paleta) o controle não desenha outline próprio; o grupo mostra a borda e o anel (na paleta, o outline vai para o grupo inteiro).
 - **Disabled:** 50% opacidade, sem pointer.
 
 ### Tables
 - **Style:** dentro de um cartão (`DataTable`): header 36px em `ink-muted` 12px medium sobre muted/40; linhas 36px divididas por hairline; números `tabular-nums` à direita; totais em tfoot sobre muted/50; primeira coluna fixa na rolagem horizontal.
 - **Celular (< `sm`):** a `DataTable` vira lista de duas linhas: nome + estado na primeira, métricas numa linha corrida na segunda (rótulo 12px `ink-muted` + valor 14px), total no rodapé. Nunca rolagem horizontal escondendo a coluna que motivou a visita.
-- **Status:** `StatusBadge`. O estado normal (Ativa, Ativo) é texto 14px `ink-muted`, sem pílula; a exceção é pílula outline com ponto: cobalto (Em aprendizado, Sincronizando), slate (Pausada, Desconectada), vermelho (Esgotado, Erro). O texto sempre acompanha.
+- **Status:** `StatusBadge`. O estado normal (Ativa, Ativo) é texto 14px `ink-muted`, sem pílula; a exceção é pílula outline com ponto: azul (Em aprendizado, Sincronizando), slate (Pausada, Desconectada), vermelho (Esgotado, Erro). O texto sempre acompanha.
 - **Interação:** linha expansível (chevron + `aria-label="Expandir …"`), ícone de sort só no hover ou ativo, ⚠ vermelho com tooltip para itens em alerta.
 
 ### Navigation
-- **Sidebar:** Navy, texto #C7D2E3, item de 6px; ativo = branco sobre `white/8`, hover idem; ícones Lucide 16px; recolhe para ícones com tooltip. Footer: só o bloco do usuário. **Menu da PD-065**, um `SidebarMenu` só: raiz com ícone (Início, Análise competitiva, Monitor de GEO, Marketing OS, Formações, Processos, Serviços) e dois pais de submenu com o mesmo desenho de item, **Inteligência** (Dashboards, Relatórios e Metas) e **Administração** (Integrações e Configurações). O pai é Collapsible com chevron à direita que gira 90° aberto; os filhos são `SidebarMenuSub` sem ícone, recuados com hairline à esquerda. Tudo aberto por padrão; fechado, o pai acende quando a pessoa está num filho. Item em breve leva "em breve" 11px à direita em `sidebar-foreground/70`. No rail de ícones o pai abre um DropdownMenu ao lado. Rota fora do menu acende o dono (Desempenho e E-commerce acendem Dashboards; Achados acende Início). No celular a folha fecha ao escolher.
+- **Sidebar:** oceano, texto `sidebar-text` (13,2:1), item de 5,2px; ativo = branco em peso 500 sobre ocean-800 (`--sidebar-accent`), hover idem; ícones Lucide 16px; recolhe para ícones com tooltip. Footer: só o bloco do usuário. **Menu da PD-065**, um `SidebarMenu` só: raiz com ícone (Início, Análise competitiva, Monitor de GEO, Marketing OS, Formações, Processos, Serviços) e dois pais de submenu com o mesmo desenho de item, **Inteligência** (Dashboards, Relatórios e Metas) e **Administração** (Integrações e Configurações). O pai é Collapsible com chevron à direita que gira 90° aberto; os filhos são `SidebarMenuSub` sem ícone, recuados com hairline à esquerda. Tudo aberto por padrão; fechado, o pai acende quando a pessoa está num filho. Item em breve leva "em breve" 11px à direita em `sidebar-foreground/70`. No rail de ícones o pai abre um DropdownMenu ao lado. Rota fora do menu acende o dono (Desempenho e E-commerce acendem Dashboards; Achados acende Início). No celular a folha fecha ao escolher.
 - **Caminho de volta** (tela fora do menu · PD-044): breadcrumb 12px `ink-muted`, `ChevronRight` 12px entre níveis, página atual em tinta com `aria-current`, ex.: "Dashboards › Desempenho". Nas telas de conversa o caminho vive na barra de 48px (14px).
-- **Header:** 56px, papel, hairline inferior, fora do `<main>` (landmark `banner`); Company ▾, Período ▾ e Comparação ▾ como botões ghost; separadores de 16px. **Perguntar à IA** à direita: outline `sm` só texto (secondary quando aberto, `aria-pressed`), com a tecla "/" num `kbd` 11px muted de 6px a partir de `@xl`; em container estreito o rótulo encolhe para "IA" e o nome acessível segue inteiro. `aria-keyshortcuts="/"`. À esquerda dele, o **sino** (PD-037): ghost `icon-sm`, contagem de não lidas em pílula Navy 16px (`9+` acima de nove), nome acessível "Notificações, N não lidas"; abre popover de 24rem com cabeçalho (título, "N não lidas" e "Marcar todas como lidas" em texto), lista de linhas-link de 11px de raio (ícone do tipo: Activity, CalendarClock, FileText, Plug, Coins; alta severidade em destructive; título 14px semibold com a data 12px à direita; detalhe 12px em duas linhas; ponto Navy = não lida) e rodapé "Ajustar notificações". Os dois nunca saem do header, nem a 390px.
+- **Header:** 56px, papel, hairline inferior, fora do `<main>` (landmark `banner`); Company ▾, Período ▾ e Comparação ▾ como botões ghost; separadores de 16px. **Perguntar à IA** à direita: outline `sm` só texto (secondary quando aberto, `aria-pressed`), com a tecla "/" num `kbd` 11px muted de canto pequeno a partir de `@xl`; em container estreito o rótulo encolhe para "IA" e o nome acessível segue inteiro. `aria-keyshortcuts="/"`. À esquerda dele, o **sino** (PD-037): ghost `icon-sm`, contagem de não lidas em pílula azul de 16px (`9+` acima de nove), nome acessível "Notificações, N não lidas"; abre popover de 24rem com cabeçalho (título, "N não lidas" e "Marcar todas como lidas" em texto), lista de linhas-link de 11,2px de raio (ícone do tipo: Activity, CalendarClock, FileText, Plug, Coins; alta severidade em destructive; título 14px semibold com a data 12px à direita; detalhe 12px em duas linhas; ponto azul = não lida) e rodapé "Ajustar notificações". Os dois nunca saem do header, nem a 390px.
 - **Seletor de empresa** (PD-041): DropdownMenu com o grupo "Empresas do espaço de trabalho", uma linha-rádio por empresa sem ícone: nome 14px medium, segmento 12px muted e o resumo 12px (em tinta quando há ação), check à direita na ativa; separador e "Gerenciar empresas". Largura `min(20rem, 100vw − 1.5rem)`; o gatilho trunca em 14rem. Abaixo de `md` os separadores do header saem para "Clínica Aurora" caber a 390px.
 - **Empresa sem loja** (PD-040): E-commerce vira um estado vazio sem moldura e sem ícone em quadrado (título 16px semibold, texto em `max-w-prose`, Ver Desempenho primário + Conectar loja outline); Integrações mostra "Loja · nenhuma conectada" com o menu "Conectar loja"; Dashboards põe o E-commerce na linha "Também". No detalhe da campanha, **Página de destino (GA4)** repete o funil em três etapas (hairline em cima, destructive na etapa destacada). Detecção sem série troca o mini gráfico por uma caixa tracejada de 112px com a frase do porquê.
 - **Teclado (PD-025):** "Pular para o conteúdo" é o primeiro focável. `Ctrl/Cmd+K` abre a paleta (`Command`, título "Ir para"; Perguntar à IA com MessageSquare, sem brilho); `/` foca a pergunta do Ask; `g` + letra navega. Nenhum atalho de uma tecla fora do acorde `g` e do `/` (PD-032). Letras (menu da PD-065): i Início, d Dashboards, r Relatórios, m Metas, e E-commerce, a Marketing OS, f Formações, b Processos, s Serviços, t Integrações, c Configurações e n Achados. Na paleta, o subitem mostra o pai em muted; área em breve não entra nem tem letra.
 - **Tabs e sub-navs:** **abas sublinhadas** (decisão do usuário, 2026-09-22): texto 14px medium `ink-muted`, hover tinta, ativa em tinta com **sublinhado de 2px em tinta** (PD-076; antes cobalto) colado numa hairline que corre sob a faixa toda; `gap` 20px, sem fundo, sem caixa. Regra global em `globals.css` para `[data-slot="tabs-list"]` e `[data-slot="tabs-trigger"]` e `SUBNAV_ITEM` / `SUBNAV_ACTIVE` para sub-navs dos Explorers, visões do Início e filtros de Integrações: um desenho só. **Uma linha só**: abaixo de `sm` a faixa rola na horizontal (`scroll-snap`, sem barra) com esmaecimento de 32px na borda direita.
 
 ### KPI Card (assinatura · faixas de Desempenho, E-commerce e detalhes)
-Cartão `size="sm"`: rótulo 14px `ink-muted` que quebra em vez de truncar; valor Sora 24px (20px em container < 176px); Δ 12px colorido + status (`GoalStatusPill`: Goal Mark + rótulo de `goalStatusLabel` na cor do status, sem fundo) + alvo em `ink-muted`. Sem ícone por métrica. Com `to`, o cartão inteiro é link e revela a seta no hover. A faixa é um grid 2 → 3 → N colunas por container query, `gap` 16px; em Desempenho, acima de 6 métricas, duas linhas equilibradas (9 = 5 + 4 · PD-049). **A meta vem de Metas** (`lib/kpi-goal.ts`), a mesma do Início, com leitura por ritmo nas métricas que acumulam: conta inteira usa as metas da empresa; uma plataforma, as dela; outro recorte ou campanha ganha nota única sob a faixa, sem "Definir meta" em cada cartão. Sem meta, o link é "Definir meta" (em `link`), só onde Metas oferece meta.
+Cartão `size="sm"`: rótulo 14px `ink-muted` que quebra em vez de truncar; valor Poppins 24px (20px em container < 176px); Δ 12px colorido + status (`GoalStatusPill`: Goal Mark + rótulo de `goalStatusLabel` na cor do status, sem fundo) + alvo em `ink-muted`. Sem ícone por métrica. Com `to`, o cartão inteiro é link e revela a seta no hover. A faixa é um grid 2 → 3 → N colunas por container query, `gap` 16px; em Desempenho, acima de 6 métricas, duas linhas equilibradas (9 = 5 + 4 · PD-049). **A meta vem de Metas** (`lib/kpi-goal.ts`), a mesma do Início, com leitura por ritmo nas métricas que acumulam: conta inteira usa as metas da empresa; uma plataforma, as dela; outro recorte ou campanha ganha nota única sob a faixa, sem "Definir meta" em cada cartão. Sem meta, o link é "Definir meta" (em `link`), só onde Metas oferece meta.
 
 ### Chart Card (assinatura · Explorers e detalhes)
-Cartão com a linha de controle (métricas como botões de texto de 6px; a selecionada em fundo muted com texto `link`, porque ela *é* a série atual) e o gráfico: série atual cobalto com área em gradiente 18%→0, série anterior `ink-muted` tracejada, meta navy pontilhada. Altura 240px; no detalhe (`h-full`) acompanha a altura do rail ao lado.
+Cartão com a linha de controle (métricas como botões de texto de 5,2px; a selecionada em fundo muted com texto `link`, porque ela *é* a série atual) e o gráfico: série atual azul com área em gradiente 18%→0, série anterior `mist-series` tracejada, meta oceano pontilhada. Altura 240px; no detalhe (`h-full`) acompanha a altura do rail ao lado.
 
 ### Metric Card (assinatura · Início)
-Cartão branco: rótulo 14px `ink-muted`; valor Sora 28px (24px em container < 320px); Δ 12px colorido + "vs período anterior"; linha de meta = status (Goal Mark + rótulo na cor) + **distância ao alvo com sinal e unidade** + alvo ("✓ no alvo, +0,3x, meta 4,0x"); nas métricas que acumulam, a distância dá lugar à **projeção** (PD-054). Sem anel (PD-077, decisão do usuário em 2026-09-29): o status é a marca com o rótulo na cor e a distância ou a projeção ao lado, em texto. Cartão inteiro é link; hover eleva para `shadow-md` e revela a seta. "Definir meta" em `link`.
+Cartão branco: rótulo 14px `ink-muted`; valor Poppins 28px (24px em container < 320px); Δ 12px colorido + "vs período anterior"; linha de meta = status (Goal Mark + rótulo na cor) + **distância ao alvo com sinal e unidade** + alvo ("✓ no alvo, +0,3x, meta 4,0x"); nas métricas que acumulam, a distância dá lugar à **projeção** (PD-054). Sem anel (PD-077, decisão do usuário em 2026-09-29): o status é a marca com o rótulo na cor e a distância ou a projeção ao lado, em texto. Cartão inteiro é link; hover eleva para `shadow-md` e revela a seta. "Definir meta" em `link`.
 
 ### Hero Card (assinatura · Início)
-Cartão Navy, `--card-spacing` 24px: ícone da métrica solto em `white/70` (sem ladrilho), rótulo `white/70`, valor Sora 36px, Δ com tom por direção (emerald-300, red-300 ou `white/80`), número secundário à direita, linha "90% da meta de R$ 200.000 · dia 19 de 30" e área acumulada em Aqua com gradiente 45%→0 e meta `white/35` tracejada, sem eixos. A métrica vem da visão do Início (PD-029); sem meta, a linha diz "Dia 19 de 30 · Definir meta" e a referência some. O gráfico não é focável (`accessibilityLayer={false}`): a descrição vive no `sr-only`.
+Cartão oceano, `--card-spacing` 24px: ícone da métrica solto em `white/70` (sem ladrilho), rótulo `white/70`, valor Poppins 36px, Δ com tom por direção (emerald-300, red-300 ou `white/80`), número secundário à direita, linha "90% da meta de R$ 200.000 · dia 19 de 30" e área acumulada em ciano (`brand-aqua`) com gradiente 45%→0 e meta `white/35` tracejada, sem eixos. A métrica vem da visão do Início (PD-029); sem meta, a linha diz "Dia 19 de 30 · Definir meta" e a referência some. O gráfico não é focável (`accessibilityLayer={false}`): a descrição vive no `sr-only`.
 
 ### Evidence Line (assinatura)
 Duas formas (PD-016 · PD-046). **Largura cheia** (detalhe do achado, resultado do agente): grid `6.5rem + 1fr`, rótulo uppercase 11px + texto 14px; a régua não encolhe. **`compact`** (Início, painéis laterais, Perguntar à IA, entregável): uma frase 13px com o prefixo em linha ("dado:", "hipótese:") em `ink-muted` 500. `strong` deixa o DADO em peso 500.
@@ -324,22 +337,22 @@ Marca de status de meta: `Check` emerald-600 (on-track), `Circle` cheio amber-60
 Régua de 96×6px (`bg-muted`, pílula): o traço vertical `foreground/70` marca o alvo a 2/3 do trilho e a barra mostra o valor **na mesma escala para toda métrica** (valor ÷ alvo · PD-047; nas cumulativas, **projeção ÷ alvo**), na cor do status; o que passa do alvo fica à direita do traço (até 1,5×). Ao lado, a distância com sinal e unidade. Nome acessível "R$ 24.000 de R$ 9.000".
 
 ### Recommendation Card (assinatura · detalhe do achado)
-Cartão Navy com título quieto em `white/70` ("Recomendação" + a atribuição em `white/50`), recomendação em Inter 18px semibold branco, sem repetir a evidência; **uma primária** derivada da regra (custo → ajuste; hipótese → agente; senão Investigar) em botão branco, "Perguntar à IA" em `white/10` com borda `white/20`, o resto em "⋯ Mais"; a triagem é o menu "Status: … ▾" à direita. É a única IA "falando" na tela e ganha o destaque navy do cartão da Receita.
+Cartão oceano com título quieto em `white/70` ("Recomendação" + a atribuição em `white/50`), recomendação em Geist 18px semibold branco, sem repetir a evidência; **uma primária** derivada da regra (custo → ajuste; hipótese → agente; senão Investigar) em botão branco, "Perguntar à IA" em `white/10` com borda `white/20`, o resto em "⋯ Mais"; a triagem é o menu "Status: … ▾" à direita. É a única IA "falando" na tela e ganha o destaque oceano do cartão da Receita.
 
 ### Status Note (assinatura · confirmação de ação)
-Mora **dentro do cabeçalho da tela** (`relative`) e flutua logo abaixo dele, à direita, sobre o conteúdo (`absolute top-full`, `shadow-md` + anel, 11px, papel). Não ocupa altura: aparecer e sumir não desloca a página. `role="status" aria-live="polite"` sempre montado. Com mensagem, entra por opacidade com ✓ emerald-700 e o texto da ação por 4 s; com "Desfazer" (ghost `xs`, sem ícone) fica 8 s; a ação pode ser outra quando não há o que desfazer ("Ver resultado"). O mesmo texto vai ao leitor de tela; sem toast. A linha que a ação criou ganha `bg-accent` que esmaece em 1 s.
+Mora **dentro do cabeçalho da tela** (`relative`) e flutua logo abaixo dele, à direita, sobre o conteúdo (`absolute top-full`, `shadow-md` + anel, 11,2px, papel). Não ocupa altura: aparecer e sumir não desloca a página. `role="status" aria-live="polite"` sempre montado. Com mensagem, entra por opacidade com ✓ emerald-700 e o texto da ação por 4 s; com "Desfazer" (ghost `xs`, sem ícone) fica 8 s; a ação pode ser outra quando não há o que desfazer ("Ver resultado"). O mesmo texto vai ao leitor de tela; sem toast. A linha que a ação criou ganha `bg-accent` que esmaece em 1 s.
 
 ### Source Gap (assinatura · fonte fora do ar · PD-030)
-Faixa tracejada de 11px (`border-dashed border-brand-slate/60`, fundo `card/60`, `role="status"`) com ícone Plug, "**Shopify desconectada.** Os dados abaixo param em 19 Set e não atualizam até reconectar." e botão outline `xs` "Conectar Shopify" → `/integrations?conectar=shopify` (PD-043). No Início, o cartão de meta dependente vira o mesmo tracejado e o hero navy troca número e gráfico por título, frase e botão outline branco. O título diz o estado (`lib/sources.ts › gapTitle`): desconectada, com erro de sincronização, com autorização expirada ou **sincronizando** (neste, "Importando o histórico da conta…" e o botão vira "Ver Integrações"). Com erro de sincronização a frase diz a próxima tentativa (PD-055). Nada renderiza com as fontes ativas. Tracejado = "falta algo aqui", nunca decoração.
+Faixa tracejada de 11,2px (`border-dashed border-brand-slate/60`, fundo `card/60`, `role="status"`) com ícone Plug, "**Shopify desconectada.** Os dados abaixo param em 19 Set e não atualizam até reconectar." e botão outline `xs` "Conectar Shopify" → `/integrations?conectar=shopify` (PD-043). No Início, o cartão de meta dependente vira o mesmo tracejado e o hero no oceano troca número e gráfico por título, frase e botão outline branco. O título diz o estado (`lib/sources.ts › gapTitle`): desconectada, com erro de sincronização, com autorização expirada ou **sincronizando** (neste, "Importando o histórico da conta…" e o botão vira "Ver Integrações"). Com erro de sincronização a frase diz a próxima tentativa (PD-055). Nada renderiza com as fontes ativas. Tracejado = "falta algo aqui", nunca decoração.
 
 ### Diálogo de conectar (assinatura · PD-043)
-Dialog `sm:max-w-lg`, 11px. Título "Conectar Meta Ads" (ou Reconectar, "Trocar conta de Meta Ads", e no fim "Meta Ads conectada" ou "Meta Ads sincronizando"); sob o título, os três passos em linha 12px: número tabular, atual em tinta medium, feito com ✓ (e "Concluído:" para leitor de tela). ① "The Growth pede à Meta acesso para ler:" + lista com marcador + **uma** garantia, "Nada é publicado, pausado ou alterado no Meta Ads"; primária "Continuar com a Meta". ② "Escolha a conta de anúncios da Norte." + RadioGroup num contêiner de 11px com linhas divididas: rádio, nome 14px medium e detalhe 12px muted; conta que não se escolhe tem o rádio desabilitado e o **motivo no lugar do detalhe**, sem opacidade no texto. ③ `role="status"`: ✓ emerald + "<conta> conectada. Dados até 19 set." ou "Importando o histórico de <conta>…"; primária "Concluir". O foco volta a quem abriu.
+Dialog `sm:max-w-lg`, 11,2px. Título "Conectar Meta Ads" (ou Reconectar, "Trocar conta de Meta Ads", e no fim "Meta Ads conectada" ou "Meta Ads sincronizando"); sob o título, os três passos em linha 12px: número tabular, atual em tinta medium, feito com ✓ (e "Concluído:" para leitor de tela). ① "The Growth pede à Meta acesso para ler:" + lista com marcador + **uma** garantia, "Nada é publicado, pausado ou alterado no Meta Ads"; primária "Continuar com a Meta". ② "Escolha a conta de anúncios da Norte." + RadioGroup num contêiner de 11,2px com linhas divididas: rádio, nome 14px medium e detalhe 12px muted; conta que não se escolhe tem o rádio desabilitado e o **motivo no lugar do detalhe**, sem opacidade no texto. ③ `role="status"`: ✓ emerald + "<conta> conectada. Dados até 19 set." ou "Importando o histórico de <conta>…"; primária "Concluir". O foco volta a quem abriu.
 
 ### Área em breve (assinatura · PD-044)
-`components/domain/soon-area.tsx`: h1 Sora 24px + uma frase em `max-w-prose` que abre com "**Em breve.**" em tinta medium (sem selo ao lado do h1); abaixo, no canvas (`max-w-3xl`, sem moldura), duas seções `Panel flat` com título Inter 16px semibold: **Planejado** (lista com marcador) e **Enquanto isso** (primeiro botão primário, o resto outline). Sem ilustração e sem número inventado.
+`components/domain/soon-area.tsx`: h1 Poppins 24px + uma frase em `max-w-prose` que abre com "**Em breve.**" em tinta medium (sem selo ao lado do h1); abaixo, no canvas (`max-w-3xl`, sem moldura), duas seções `Panel flat` com título Geist 16px semibold: **Planejado** (lista com marcador) e **Enquanto isso** (primeiro botão primário, o resto outline). Sem ilustração e sem número inventado.
 
 ### Linha de dashboard (assinatura · Dashboards · PD-044 · PD-046)
-Um `Panel` "Predefinidos" com uma linha por dashboard; **a linha inteira é o link** (hover muted/60, anel de foco inset): nome Inter 16px semibold + o que mostra 14px muted + fontes 12px muted (lacuna da fonte em destructive) e dois números do próprio dashboard em colunas de largura fixa (valor 14px semibold tabular + rótulo 12px muted) e "Abrir" 12px `ink-muted` que acende em tinta no hover. Sem ícone em quadrado, sem primária por linha. O que não abre fica numa linha 12px muted abaixo do painel ("Também: …"). "Criar dashboard" é outline só texto.
+Um `Panel` "Predefinidos" com uma linha por dashboard; **a linha inteira é o link** (hover muted/60, anel de foco inset): nome Geist 16px semibold + o que mostra 14px muted + fontes 12px muted (lacuna da fonte em destructive) e dois números do próprio dashboard em colunas de largura fixa (valor 14px semibold tabular + rótulo 12px muted) e "Abrir" 12px `ink-muted` que acende em tinta no hover. Sem ícone em quadrado, sem primária por linha. O que não abre fica numa linha 12px muted abaixo do painel ("Também: …"). "Criar dashboard" é outline só texto.
 
 ### Action Preview (assinatura · decisão · PD-034)
 Diálogo "Prévia: {ação}" de 4 linhas em grade `7rem + 1fr`: **Estado atual** (leitura), **Proposta** (campo), **Investimento** (aritmética exata, peso 500, tabular) e **Efeito estimado** (projeção com faixa + "estimativa da IA pelo histórico" em 12px `ink-muted`). As duas últimas recalculam a cada tecla. A frase de honestidade fica na descrição, **antes** do clique: "Registrar guarda a decisão no histórico do achado. Nada muda em Meta Ads." Nunca misturar medido e estimado na mesma linha.
@@ -358,19 +371,19 @@ Toda entidade que o usuário cria (meta, relatório, rotina) tem no fim da linha
 Cartão que é link e tem um link interno ("Definir meta"): o cartão é `relative`, o link principal ocupa o cartão por `after:absolute after:inset-0` e o interno fica em `relative z-10`. Nunca `<a>` dentro de `<a>`. O foco do principal desenha o anel no `after:`.
 
 ### Course Card (assinatura · Formações · PD-035)
-Cartão `size="sm"` **sem capa** (PD-046): título Inter 16px semibold (link estendido), descrição em 2 linhas, meta "Tráfego Pago · 8 aulas", "Próxima: …" quando em andamento, e rodapé com progresso **só em formação começada** (barra cobalto + "5 de 8 aulas") ou "✓ Concluída" com a data em emerald-700 e o botão **Continuar** (primário, só em andamento), Começar ou Rever (outline), sem ícone. O progresso por categoria vai nas abas ("Tráfego Pago 5/19"). O destaque do catálogo é o cartão Navy, sem rótulo em caixa alta: botão branco + "Ver conteúdo" em `white/10`, resultados com ✓ Aqua.
+Cartão `size="sm"` **sem capa** (PD-046): título Geist 16px semibold (link estendido), descrição em 2 linhas, meta "Tráfego Pago · 8 aulas", "Próxima: …" quando em andamento, e rodapé com progresso **só em formação começada** (barra azul + "5 de 8 aulas") ou "✓ Concluída" com a data em emerald-700 e o botão **Continuar** (primário, só em andamento), Começar ou Rever (outline), sem ícone. O progresso por categoria vai nas abas ("Tráfego Pago 5/19"). O destaque do catálogo é o cartão oceano, sem rótulo em caixa alta: botão branco + "Ver conteúdo" em `white/10`, resultados com ✓ ciano e progresso em ciano.
 
 ### Lesson Player (assinatura · Aula · PD-035)
-Palco 16:9 Navy de 11px com container query e `<video>` real ao fundo; antes do primeiro play, quadro-título no topo ("Aula N", título Inter semibold, instrutor), play central em `white/15` com anel `white/25`, legenda em faixa navy/85 e barra de controles sobre degradê navy: Slider com trilho `white/25` e faixa Aqua, botões ghost brancos (tocar, ±10 s, tempo tabular, velocidade, legenda, tela cheia). Fim = véu navy/95 com "Aula concluída" como título, "A seguir: …", o próximo passo em botão branco e "Assistir de novo". Abaixo de `@md` somem instrutor e legenda. O vídeo de exemplo leva a marca The Growth (PD-045): navy da marca, logotipo em negativo, sem rótulo em caixa alta. Focável (`role="group"`, `aria-roledescription="player de vídeo"`) com atalhos Espaço/K, J/L/←/→, C e F.
+Palco 16:9 oceano de 11,2px com container query e `<video>` real ao fundo; antes do primeiro play, quadro-título no topo ("Aula N", título Geist semibold, instrutor), play central em `white/15` com anel `white/25`, legenda em faixa oceano/85 e barra de controles em oceano/85: Slider com trilho `white/25` e faixa ciano, botões ghost brancos (tocar, ±10 s, tempo tabular, velocidade, legenda, tela cheia). Fim = véu oceano/95 com "Aula concluída" como título, "A seguir: …", o próximo passo em botão branco e "Assistir de novo". Abaixo de `@md` somem instrutor e legenda. O vídeo de exemplo leva a marca The Growth (PD-045): navy da marca, logotipo em negativo, sem rótulo em caixa alta. Focável (`role="group"`, `aria-roledescription="player de vídeo"`) com atalhos Espaço/K, J/L/←/→, C e F.
 
 ### Documento (assinatura · Processos · PD-072)
-Galeria (`/processes`) em grade de cartões `size="sm"` (1, 2 ou 3 colunas): título Inter 16px semibold, para que serve em 14px muted (2 linhas), linha de meta 12px "{categoria} · {FORMATO}", e embaixo **Baixar** (outline `sm` só texto; `<a download>` para `public/materiais/`) e, quando houver, "Aplicar com {agente}" ghost. Baixado: "✓ Baixado" com formato e tamanho em emerald-700. Filtro de categoria nas abas sublinhadas, busca à direita. Sem capa, sem ícone de formato em quadrado, sem pílula. `?item=` rola até o cartão e dá `ring-2 ring-primary` por 2 s.
+Galeria (`/processes`) em grade de cartões `size="sm"` (1, 2 ou 3 colunas): título Geist 16px semibold, para que serve em 14px muted (2 linhas), linha de meta 12px "{categoria} · {FORMATO}", e embaixo **Baixar** (outline `sm` só texto; `<a download>` para `public/materiais/`) e, quando houver, "Aplicar com {agente}" ghost. Baixado: "✓ Baixado" com formato e tamanho em emerald-700. Filtro de categoria nas abas sublinhadas, busca à direita. Sem capa, sem ícone de formato em quadrado, sem pílula. `?item=` rola até o cartão e dá `ring-2 ring-primary` por 2 s.
 
 ### Avaliação da resposta (assinatura · Perguntar à IA e Marketing OS · PD-056)
 Dois botões ghost `icon-xs` (ThumbsUp, ThumbsDown), nome acessível "Útil" e "Não útil", `aria-pressed`, num grupo "Avaliar esta resposta" (ou "este resultado") na linha das ações da mensagem. Marcado = `bg-accent` com o ícone em tinta; clicar de novo retira. Sem frase de agradecimento. Acima dela, quando o assunto casa com o catálogo, uma linha 12px "Para aprofundar: {título}" com o link, uma por resposta.
 
 ### Item salvo e gráfico do relatório (assinatura · Relatórios · PD-052)
-`SavedRow`: o relatório sem agenda na régua de colunas do `ScheduledRow`, sem interruptor e sem "Próxima": nome e o que cobre, "gerado em 2 set" ou "ainda não gerado", Gerar agora (ghost com ▶) e "⋯". Na visualização, "Indicadores vs meta" ganha `ReportChart`: área cobalto do acumulado até o dia do dado, meta pontilhada, eixo do mês inteiro só com rótulos de dia, sem eixo Y nem tooltip, `accessibilityLayer={false}` e descrição `sr-only`.
+`SavedRow`: o relatório sem agenda na régua de colunas do `ScheduledRow`, sem interruptor e sem "Próxima": nome e o que cobre, "gerado em 2 set" ou "ainda não gerado", Gerar agora (ghost com ▶) e "⋯". Na visualização, "Indicadores vs meta" ganha `ReportChart`: área azul do acumulado até o dia do dado, meta pontilhada, eixo do mês inteiro só com rótulos de dia, sem eixo Y nem tooltip, `accessibilityLayer={false}` e descrição `sr-only`.
 
 ### Funil da loja (assinatura · E-commerce · PD-051)
 `Panel` "Funil da loja" entre o gráfico e a tabela: quatro etapas em grade (2 colunas no celular, 4 a partir de `sm`), cada uma com rótulo 12px muted, valor tabular semibold e a taxa sobre a etapa anterior; hairline no topo de cada etapa, destructive na etapa destacada (a maior queda a partir de −20%). A meta do painel diz a régua. Some com o filtro vazio.
@@ -382,26 +395,26 @@ Uma lista em cartão: linha de contagem ("4 de 5 pessoas do plano, somando as du
 Na linha da fonte, a frase da falha toma o lugar do frescor, em tinta ("A Meta Ads pediu nova autorização. Os dados param em 19 set."), com a conta embaixo em muted; o `StatusBadge` da exceção; a ação que resolve é a primária da linha (Reconectar, Tentar agora). Em Configurações › Dados de exemplo, "Simular falha" é uma linha de dois `Select` e um botão outline, no cartão de Restaurar.
 
 ### Aviso de saldo (assinatura · créditos de IA · PD-057)
-`CreditsNote`: faixa sólida de 11px `bg-muted/60` com ícone de moedas muted, a frase em duas vozes (o fato em `font-medium`, o resto muted) e **Comprar créditos** outline `xs` à direita, que abre Configurações › Créditos de IA com a compra aberta. Três casos, nesta ordem: esgotado, insuficiente para a ação da tela ("Saldo insuficiente. Cada entrega custa 8 créditos e restam 3.") e baixo, até 60. Com saldo folgado não renderiza. `compact` (12px, `px-3 py-2`) no Perguntar à IA e acima do campo das conversas. Nunca tracejado. O custo sem aperto é uma linha muted 12px, sem faixa.
+`CreditsNote`: faixa sólida de 11,2px `bg-muted/60` com ícone de moedas muted, a frase em duas vozes (o fato em `font-medium`, o resto muted) e **Comprar créditos** outline `xs` à direita, que abre Configurações › Créditos de IA com a compra aberta. Três casos, nesta ordem: esgotado, insuficiente para a ação da tela ("Saldo insuficiente. Cada entrega custa 8 créditos e restam 3.") e baixo, até 60. Com saldo folgado não renderiza. `compact` (12px, `px-3 py-2`) no Perguntar à IA e acima do campo das conversas. Nunca tracejado. O custo sem aperto é uma linha muted 12px, sem faixa.
 
 ### Créditos de IA (assinatura · Configurações · PD-057)
-Quatro cartões: **Saldo** (rótulo 12px, número Sora 30px tabular, "de 300 créditos" muted, "Saldo baixo" amber ou "Esgotado" destructive só na exceção, Comprar créditos outline que vira primário na exceção, barra de 8px e a `DL` Franquia, Usados, Ajuste e Comprados); **Consumo** em três colunas (por funcionalidade, por pessoa, por empresa: nome e número tabular à direita, sem barra); **Histórico** em linhas (quando 12px muted, o que em até duas linhas, funcionalidade e quem em 12px, valor tabular à direita, entrada em `font-medium`, saída muted com sinal de menos tipográfico), 12 e "Mostrar todos"; **Quanto custa** em `DL`. Comprar: diálogo com os pacotes numa lista de rádio em cartão; o preço fica à direita (tabular), o valor por crédito e o saldo novo na nota de 12px, e o botão diz o total ("Comprar 100 créditos por R$ 50"). Real só na compra, na recarga do histórico e em Quanto custa (PD-059).
+Quatro cartões: **Saldo** (rótulo 12px, número Poppins 30px tabular, "de 300 créditos" muted, "Saldo baixo" amber ou "Esgotado" destructive só na exceção, Comprar créditos outline que vira primário na exceção, barra de 8px e a `DL` Franquia, Usados, Ajuste e Comprados); **Consumo** em três colunas (por funcionalidade, por pessoa, por empresa: nome e número tabular à direita, sem barra); **Histórico** em linhas (quando 12px muted, o que em até duas linhas, funcionalidade e quem em 12px, valor tabular à direita, entrada em `font-medium`, saída muted com sinal de menos tipográfico), 12 e "Mostrar todos"; **Quanto custa** em `DL`. Comprar: diálogo com os pacotes numa lista de rádio em cartão; o preço fica à direita (tabular), o valor por crédito e o saldo novo na nota de 12px, e o botão diz o total ("Comprar 100 créditos por R$ 50"). Real só na compra, na recarga do histórico e em Quanto custa (PD-059).
 
 ### Panel (assinatura · genérico)
-`components/domain/panel.tsx`: Card com cabeçalho opcional (título Inter 16px semibold em tinta à esquerda, meta 12px `ink-muted` à direita) e `CardContent`. `flat` mantém o título e tira o cartão: seções secundárias (Oportunidades, Regras, Execuções recentes, Histórico, Planejado e Enquanto isso) ficam no canvas para a página não virar pilha de caixas iguais. Com título vira `role="region"` nomeado.
+`components/domain/panel.tsx`: Card com cabeçalho opcional (título Geist 16px semibold em tinta à esquerda, meta 12px `ink-muted` à direita) e `CardContent`. `flat` mantém o título e tira o cartão: seções secundárias (Oportunidades, Regras, Execuções recentes, Histórico, Planejado e Enquanto isso) ficam no canvas para a página não virar pilha de caixas iguais. Com título vira `role="region"` nomeado.
 
 ### Marketing OS · catálogo e conversa (PD-058, PD-076 e ADR-001)
-**Catálogo** (`agents-screen.tsx`): h1 + subtítulo "21 agentes · 205 créditos de IA" (o saldo em `link`); `CreditsNote`; **Conversas recentes** numa lista de 11px com hairline entre linhas, sem ícone por item (título 14px medium, agente e quando em 13px muted, "Retomar" 13px que acende no hover) e "Ver todas (N)" ghost ao lado do título; tipos em abas sublinhadas acima da barra de busca (campo com lupa, Select de área e Favoritos outline com ★). **Lista mestre-detalhe** num contêiner de 11px com hairline (`overflow-clip`, para o painel `sticky` grudar): cada linha é uma grade de três colunas: nome (coluna de 15rem ou mais, 14px medium, com ★, 🔒 e tomada âmbar em 12px), o que resolve (13px muted, o mesmo tipo de dado nas 21 linhas) e custo à direita (13px tabular, "Precisa de loja" quando falta a fonte); hover muted/60, **selecionada = fundo muted**. A partir de `lg` a lista é um `RadioGroup` (setas escolhem, Enter abre, foco inset na linha) com o painel de 24rem à direita; abaixo, cada linha é link para a conversa. **Painel `AgentAbout`**: nome Inter 20px semibold, tipo e categoria na linha de meta, o que faz, o que resolve, logo abaixo "Conversar com o agente" (primária, sem seta) e ☆ outline `icon`; depois **Entrada, Processo e Saída como lista de definição** (rótulo 14px medium em coluna de 5,5rem, conteúdo 14px; entradas em lista com marcador, "Lê sozinho: …" em texto, saída numerada), sem marcadores desenhados nem fio; custo em 12px muted; badges outline só para plano e fonte que falta.
-**Conversa** (`agent-chat-screen.tsx`, chat primeiro): tela inteira em papel (ver Layout). Barra de 48px: "Marketing OS" muted › **nome como h1** (14px medium) e ★ ghost `icon-xs` à esquerda; "Sobre o agente" ghost, Duplicar ghost (depois da entrega) e "Nova conversa" outline à direita, que no celular viram ícones com nome para leitor de tela. **Vazia**: nome em Sora 24px, o que faz e o que lê em 14px muted (`max-w-lg`), a categoria em 12px, avisos, o campo e as **sugestões em linhas** (ghost de 6px, mínimo 40px, hairline entre elas, texto à esquerda e o preço muted tabular à direita; o nome acessível leva o preço). **Com mensagens**: coluna de 720px sem cartão; fala da pessoa em bolha muted à direita, a do agente sem bolha na largura toda, texto em `max-w-prose`; raciocínio recolhido; consultas = uma linha `Task` ("Consultou …"), com shimmer enquanto roda e erro em vermelho, aberta com chave → valor; **próximas sugestões como chips de 6px** (mínimo 32px, quebram linha, "· 8 créditos" muted) acima do campo. **Campo**: PromptInput de 11px com `shadow-xs`, dica 12px que diz o que o envio faz ("Pedir não gasta. A entrega custa 8 créditos." e, depois, "Cada resposta com dado custa 1 crédito e não refaz a entrega.") + "Saldo: N.", envio ↑ navy redondo de 32px. **Sobre o agente** = gaveta à direita (`sm:max-w-md`): nome 16px semibold, o que faz, "Como trabalha" com "Quando usar" como primeira linha, e "Conversas com este agente".
-**Entregável** = Artifact de 11px sem sombra, cabeçalho muted/50 com título h2 Inter 15px semibold, "Interpretação e hipótese por IA · N créditos" em 12px e ações `sm` (Anexar ao achado primária quando existe; Salvar e Exportar texto outline, com ✓ só no salvo; Relatório ghost); evidência compacta em `max-w-prose` antes das seções; **seções h3 em 14px semibold** em duas colunas a partir de `@xl`, itens 14px com ponto navy/40; slides como cartões de 11px com hairline numerados (título h3 14px semibold, itens 12px); peças como composições na proporção real (1:1, 4:5, 9:16, 1,91:1) em navy, aqua/15 ou cloud. **Atribuição única**: "Fontes: …" do entregável só quando a mensagem não traz "N fontes consultadas" logo abaixo (PD-046).
-**Ação proposta** = Confirmation de 11px em navy/5 com borda navy/30: a ação em Inter 15px semibold, o detalhe, a estimativa e "Nada muda nas plataformas…" em 12px; primária "Levar para a prévia" (sem achado, "Abrir Desempenho"), Recusar outline; grupo rotulado pela ação (`role="group"`). A resposta fica no cartão ("Levada para a prévia do achado. Abrir a prévia", "Você recusou. Nada mudou." com a alternativa, que recebe o foco); proposta sem resposta sob uma entrega mais nova vira "Substituída pela proposta da entrega mais nova." sem botões. Aviso de plano e de fonte em âmbar-50 de 8px, cadeado só para plano e tomada (`Unplug`) para fonte que falta. O log é `aria-live="off"`; uma frase só para leitor de tela diz "O agente está respondendo." e "Entrega pronta: …".
+**Catálogo** (`agents-screen.tsx`): h1 + subtítulo "21 agentes · 205 créditos de IA" (o saldo em `link`); `CreditsNote`; **Conversas recentes** numa lista de 11,2px com hairline entre linhas, sem ícone por item (título 14px medium, agente e quando em 13px muted, "Retomar" 13px que acende no hover) e "Ver todas (N)" ghost ao lado do título; tipos em abas sublinhadas acima da barra de busca (campo com lupa, Select de área e Favoritos outline com ★). **Lista mestre-detalhe** num contêiner de 11,2px com hairline (`overflow-clip`, para o painel `sticky` grudar): cada linha é uma grade de três colunas: nome (coluna de 15rem ou mais, 14px medium, com ★, 🔒 e tomada âmbar em 12px), o que resolve (13px muted, o mesmo tipo de dado nas 21 linhas) e custo à direita (13px tabular, "Precisa de loja" quando falta a fonte); hover muted/60, **selecionada = fundo muted**. A partir de `lg` a lista é um `RadioGroup` (setas escolhem, Enter abre, foco inset na linha) com o painel de 24rem à direita; abaixo, cada linha é link para a conversa. **Painel `AgentAbout`**: nome Geist 20px semibold, tipo e categoria na linha de meta, o que faz, o que resolve, logo abaixo "Conversar com o agente" (primária, sem seta) e ☆ outline `icon`; depois **Entrada, Processo e Saída como lista de definição** (rótulo 14px medium em coluna de 5,5rem, conteúdo 14px; entradas em lista com marcador, "Lê sozinho: …" em texto, saída numerada), sem marcadores desenhados nem fio; custo em 12px muted; badges outline só para plano e fonte que falta.
+**Conversa** (`agent-chat-screen.tsx`, chat primeiro): tela inteira em papel (ver Layout). Barra de 48px: "Marketing OS" muted › **nome como h1** (14px medium) e ★ ghost `icon-xs` à esquerda; "Sobre o agente" ghost, Duplicar ghost (depois da entrega) e "Nova conversa" outline à direita, que no celular viram ícones com nome para leitor de tela. **Vazia**: nome em Poppins 24px, o que faz e o que lê em 14px muted (`max-w-lg`), a categoria em 12px, avisos, o campo e as **sugestões em linhas** (ghost de 5,2px, mínimo 40px, hairline entre elas, texto à esquerda e o preço muted tabular à direita; o nome acessível leva o preço). **Com mensagens**: coluna de 720px sem cartão; fala da pessoa em bolha muted à direita, a do agente sem bolha na largura toda, texto em `max-w-prose`; raciocínio recolhido; consultas = uma linha `Task` ("Consultou …"), com shimmer enquanto roda e erro em vermelho, aberta com chave → valor; **próximas sugestões como chips de 5,2px** (mínimo 32px, quebram linha, "· 8 créditos" muted) acima do campo. **Campo**: PromptInput de 11,2px com `shadow-xs`, dica 12px que diz o que o envio faz ("Pedir não gasta. A entrega custa 8 créditos." e, depois, "Cada resposta com dado custa 1 crédito e não refaz a entrega.") + "Saldo: N.", envio ↑ azul redondo de 32px. **Sobre o agente** = gaveta à direita (`sm:max-w-md`): nome 16px semibold, o que faz, "Como trabalha" com "Quando usar" como primeira linha, e "Conversas com este agente".
+**Entregável** = Artifact de 11,2px sem sombra, cabeçalho muted/50 com título h2 Geist 15px semibold, "Interpretação e hipótese por IA · N créditos" em 12px e ações `sm` (Anexar ao achado primária quando existe; Salvar e Exportar texto outline, com ✓ só no salvo; Relatório ghost); evidência compacta em `max-w-prose` antes das seções; **seções h3 em 14px semibold** em duas colunas a partir de `@xl`, itens 14px com ponto oceano/40; slides como cartões de 11,2px com hairline numerados (título h3 14px semibold, itens 12px); peças como composições na proporção real (1:1, 4:5, 9:16, 1,91:1) em oceano, ciano/15 ou mist-100. **Atribuição única**: "Fontes: …" do entregável só quando a mensagem não traz "N fontes consultadas" logo abaixo (PD-046).
+**Ação proposta** = Confirmation de 11,2px em azul a 5% com borda azul a 30%: a ação em Geist 15px semibold, o detalhe, a estimativa e "Nada muda nas plataformas…" em 12px; primária "Levar para a prévia" (sem achado, "Abrir Desempenho"), Recusar outline; grupo rotulado pela ação (`role="group"`). A resposta fica no cartão ("Levada para a prévia do achado. Abrir a prévia", "Você recusou. Nada mudou." com a alternativa, que recebe o foco); proposta sem resposta sob uma entrega mais nova vira "Substituída pela proposta da entrega mais nova." sem botões. Aviso de plano e de fonte em âmbar-50 de 7,2px, cadeado só para plano e tomada (`Unplug`) para fonte que falta. O log é `aria-live="off"`; uma frase só para leitor de tela diz "O agente está respondendo." e "Entrega pronta: …".
 **Gesto com preço** (PD-061): o que gasta mostra o preço no controle. "Gerar plano · 8 créditos" primário com "Saldo: N." 12px muted ao lado (desabilitado sem saldo); sugestão com preço desligada quando o saldo não cobre; "Gerar de novo · 8 créditos" outline `xs` na linha de ações da última entrega. A resposta de dado usa `AnswerBlocks`, a mesma do Perguntar à IA.
 
 ### Perguntar à IA (painel, PD-012 e ADR-001)
-Painel fixo de 360px à direita (`shadow-xl`, borda hairline), barra de 48px com "Perguntar à IA" 14px semibold, "Expandir" ghost só texto e fechar; expandido, gaveta de até 1100px com "Recolher". Topo: rótulo "Contexto" + `ContextChips` numa linha e "Nova conversa" ghost `xs` só texto. Vazia: "Sugestões" 12px e **sugestões em linhas** ghost de 6px (mínimo 36px, inicial maiúscula, alinhadas com "Contexto" na borda esquerda); a pílula larga saía cortada. A calha da barra de rolagem fica só na borda do fim (`scrollbar-gutter: stable`), para o texto alinhar à esquerda. Resposta sem bolha com `AnswerBlocks`, registro "Consultou …" (Task 12px) e "1 fonte consultada ▾" com Copiar e Útil / Não útil. Próximas perguntas em chips `xs` de 6px acima do campo; `CreditsNote compact`; PromptInput de 11px com `shadow-xs`, dica "Enter envia; Shift+Enter quebra a linha" em 11px e envio ↑ redondo.
+Painel fixo de 360px à direita (`shadow-xl`, borda hairline), barra de 48px com "Perguntar à IA" 14px semibold, "Expandir" ghost só texto e fechar; expandido, gaveta de até 1100px com "Recolher". Topo: rótulo "Contexto" + `ContextChips` numa linha e "Nova conversa" ghost `xs` só texto. Vazia: "Sugestões" 12px e **sugestões em linhas** ghost de 5,2px (mínimo 36px, inicial maiúscula, alinhadas com "Contexto" na borda esquerda); a pílula larga saía cortada. A calha da barra de rolagem fica só na borda do fim (`scrollbar-gutter: stable`), para o texto alinhar à esquerda. Resposta sem bolha com `AnswerBlocks`, registro "Consultou …" (Task 12px) e "1 fonte consultada ▾" com Copiar e Útil / Não útil. Próximas perguntas em chips `xs` de 5,2px acima do campo; `CreditsNote compact`; PromptInput de 11,2px com `shadow-xs`, dica "Enter envia; Shift+Enter quebra a linha" em 11px e envio ↑ redondo.
 
 ### Criar dashboard (conversa, contrato 16.2 e PD-070)
-O mesmo desenho da conversa com o agente: tela inteira, barra de 48px com "Dashboards › Criar dashboard" (o título é o h1). Vazia: título em Sora 24px, o que a IA faz e como pedir, o campo com o custo e o envio ↑, e as sugestões em linhas abaixo dele. Com mensagens: coluna de 896px, campo no pé; a **prévia** é o único contêiner de 14px (muted/40 com hairline) com os widgets, o campo "Nome" e "Salvar dashboard" primário.
+O mesmo desenho da conversa com o agente: tela inteira, barra de 48px com "Dashboards › Criar dashboard" (o título é o h1). Vazia: título em Poppins 24px, o que a IA faz e como pedir, o campo com o custo e o envio ↑, e as sugestões em linhas abaixo dele. Com mensagens: coluna de 896px, campo no pé; a **prévia** é o único contêiner de 18px (muted/40 com hairline) com os widgets, o campo "Nome" e "Salvar dashboard" primário.
 
 ### Telas de conta (assinatura · 20 a 20.3 · PD-079)
 Fora da shell, como a validação do certificado: canvas `bg-muted/70`, logotipo de 20px centrado e um `Card` de `max-w-md` com o título h1 Sora 24px e o formulário em coluna (`gap-4`, rótulo `Label` sobre o campo). Senha em `InputGroup` com mostrar/esconder ghost `icon-xs` à direita; a regra da senha fica embaixo, 12px muted, e vira destructive fora da regra. Aceite dos termos: `Checkbox` com a frase e os links sublinhados. Uma primária de largura cheia; o link secundário ("Não tem conta? Criar conta") em 14px muted com o link em foreground. Erro: `role="alert"` 14px destructive logo acima do botão. O mesmo cartão troca de estado ("Criar conta" → "Confirme seu e-mail") e o foco vai para o título novo. Rodapé: Termos de uso e Política de privacidade em 12px muted.
@@ -410,16 +423,16 @@ Fora da shell, como a validação do certificado: canvas `bg-muted/70`, logotipo
 No lugar da tela de dado: o título da tela (h1 Sora 30px) e a lacuna de fonte da empresa, a mesma faixa tracejada do `SourceGap` (tomada muted, o fato em `font-medium`, o resto muted, **Abrir Integrações** outline `xs` à direita). Nada mais na página: sem cartão vazio, sem número. No seletor de empresa, os exemplos ficam num grupo "Exemplos" com "Exemplo · segmento" na linha, em texto, sem pílula.
 
 ### Brand Mark (assinatura · marca real The Growth · PD-045)
-`components/shell/brand-mark.tsx`, vetores em `brand-paths.ts` (medidos e traçados dos arquivos do usuário; nunca redesenhar nem trocar por fonte parecida). **Logotipo** (`BrandWordmark`): "The Growth" + três barras, proporção ≈ 8,1 : 1, altura manda (18px na sidebar, 20px no certificado); sobre papel letras `brand-black` e barras navy; `negative` sobre navy = tudo branco. **Símbolo** (`BrandSymbol`): quadrado de cantos 6,4% com as três barras brancas; `onLight` quadrado navy (favicon e ícone), `onNavy` quadrado `white/10` (rail de ícones). Sidebar aberta mostra só o logotipo; recolhida, só o símbolo. Sem tagline.
+`components/shell/brand-mark.tsx`, vetores em `brand-paths.ts` (medidos e traçados dos arquivos do usuário; nunca redesenhar nem trocar por fonte parecida). **Logotipo** (`BrandWordmark`): "The Growth" + três barras, proporção ≈ 8,1 : 1, altura manda (18px na sidebar, 20px no certificado); sobre papel letras `brand-black` e barras navy (o único lugar do navy, PD-045); `negative` sobre o oceano = tudo branco. **Símbolo** (`BrandSymbol`): quadrado de cantos 6,4% com as três barras brancas; `onLight` quadrado navy (favicon e ícone), `onNavy` quadrado `white/10` sobre o oceano (rail de ícones). Sidebar aberta mostra só o logotipo; recolhida, só o símbolo. Sem tagline.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** usar navy sólido para a ação primária, uma por bloco, e manter o cobalto só em foco, link, seleção e série atual.
-- **Do** manter controles em 32px (36px em formulário) com raio de 6px, e cartões em 11px.
+- **Do** usar o azul da marca sólido para a ação primária, uma por bloco, e fora dela só em foco, link, seleção e série atual; sobre o oceano o sinal é ciano.
+- **Do** manter controles em 32px (36px em formulário) com raio de 5,2px, e cartões em 11,2px.
 - **Do** separar seções com 24–32px e agrupar internamente com 4–12px.
 - **Do** escrever IA como evidência (DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO) com uma atribuição de fonte por bloco.
-- **Do** usar Sora só no h1 da tela e em valor de KPI; Inter semibold em todo título de seção, cartão e diálogo.
+- **Do** usar Poppins só no h1 da tela e em valor de KPI; Geist semibold em todo título de seção, cartão e diálogo.
 - **Do** tratar a conversa como a página: barra de 48px, agente e campo no centro quando vazia, coluna de 720px com o campo no pé.
 - **Do** usar `tabular-nums` e `whitespace-nowrap` em qualquer número que fique em coluna ou faixa.
 - **Do** manter contraste ≥ 4.5:1 (WCAG 2.2 AA): texto secundário em `ink-muted`, nunca em `slate-quiet`.
@@ -432,15 +445,15 @@ No lugar da tela de dado: o título da tela (h1 Sora 30px) e a lacuna de fonte d
 - **Don't** usar pílula em botão, campo, aba ou sugestão; pílula é só o status de exceção.
 - **Don't** aninhar cards nem emoldurar células; dentro do cartão a superfície é contínua.
 - **Don't** usar azul para "bom" ou "ruim"; semântica de dado é emerald/amber/red.
-- **Don't** escrever hex em componentes; toda cor passa por `src/styles/globals.css`.
+- **Don't** escrever hex em componentes; toda cor passa por `src/styles/globals.css`. Navy só no logotipo e no favicon.
 - **Don't** usar "causa" ou "causa provável"; a camada é HIPÓTESE.
 - **Don't** seta "→" em link de texto, subtítulo explicando a tela, nem nome de exemplo ("Campanha X", "Acme") no seed.
 - **Don't** deixar status só na cor: severidade e meta mudam de forma também, e sempre têm nome acessível (WCAG 1.4.1).
-- **Don't** (PD-046) rótulo pequeno em caixa alta acima de título (eyebrow), capa falsa em cartão, o mesmo ícone repetido em cada item de uma lista, grade de cartões iguais "ícone em quadrado + título + texto" como estrutura de página, caixa tracejada para vazio ou "em breve" (tracejado é lacuna de dado), selo ao lado do h1 repetindo o que outro controle já diz, desfoque atrás de diálogo, glifo no lugar de ícone (▸ ▾ + "·" como marcador).
+- **Don't** (PD-046) rótulo pequeno em caixa alta acima de título (eyebrow), capa falsa em cartão, o mesmo ícone repetido em cada item de uma lista, grade de cartões iguais "ícone em quadrado + título + texto" como estrutura de página, caixa tracejada para vazio ou "em breve" (tracejado é lacuna de dado), selo ao lado do h1 repetindo o que outro controle já diz, desfoque atrás de diálogo, glifo no lugar de ícone (▸ ▾ + "·" como marcador). Os recursos de marketing do pacote da marca (ladrilho de ícone com gradiente, vidro, brilho, grão, cartão de 18px, degradê violeta para magenta) ficam nos materiais de marca.
 
 ## Estado de componente (critique 11/12 · 2026-09-21)
 
-Limite de componente exige 3:1 (WCAG 1.4.11). No Rhea os defaults não alcançavam sobre papel (campo sem borda 1,11:1, switch desligado 1,21:1) e a correção era uma regra global com `--brand-slate`. No Vega o campo, o select e o switch desligado desenham o limite com `--input`, que agora é o próprio cinza de 3,07:1 (`field-boundary`): o reforço vive no token, sem editar `components/ui`. Aba inativa em `ink-muted` (navegação primária, 4,5:1); botão desabilitado em muted + `ink-muted`; destrutivo sólido.
+Limite de componente exige 3:1 (WCAG 1.4.11). No Rhea os defaults não alcançavam sobre papel (campo sem borda 1,11:1, switch desligado 1,21:1) e a correção era uma regra global com `--brand-slate`. No Vega o campo, o select e o switch desligado desenham o limite com `--input`, que é o cinza de névoa de 3,28:1 (`field-boundary`, derivado porque o mist-250 do pacote dá 1,5:1): o reforço vive no token, sem editar `components/ui`. Aba inativa em `ink-muted` (navegação primária, 4,5:1); botão desabilitado em muted + `ink-muted`; destrutivo sólido.
 
 ## Interface em português (PD-023)
 

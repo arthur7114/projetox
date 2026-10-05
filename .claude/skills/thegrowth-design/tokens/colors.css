@@ -1,0 +1,68 @@
+/* The Growth — paleta de marca (extraída das apresentações [TG]) + papéis semânticos no formato shadcn.
+   Padrão = DARK (oceano). Momentos claros: classe .light. .dark mantido como alias. */
+:root{
+/* Oceano — base escura */
+--ocean-950:#060B18;--ocean-900:#0A1020;--ocean-850:#0D1426;--ocean-800:#121C36;--ocean-700:#1A2A52;--ocean-600:#1E3A8A;
+/* Azul */
+--blue-600:#2563EB;--blue-500:#3B82F6;--blue-400:#60A5FA;
+/* Ciano / água */
+--cyan-400:#34D3EA;--cyan-500:#22D3EE;--cyan-600:#0EA5C6;--teal-300:#5EEAD4;
+/* Violeta / lilás */
+--violet-600:#7C3AED;--magenta-600:#C026D3;--violet-500:#A855F7;--lilac-400:#C084FC;--lilac-300:#C99BFF;--lilac-200:#E0C6FF;--lilac-100:#EADBFF;
+/* Rosa claro */
+--blush-300:#F9A8D4;--blush-200:#FBCFE8;--blush-100:#FDE7F3;
+/* Névoa — neutros frios */
+--mist-50:#F5F8FD;--mist-100:#EEF3FB;--mist-150:#E6EDF6;--mist-200:#D6E0EE;--mist-250:#C9D5E6;--mist-400:#98A9C4;--mist-500:#6D7D99;--mist-600:#55647F;
+--white:#FFFFFF;
+/* Fora da marca — só para erro/exclusão */
+--red-500:#EF4444;--red-600:#DC2626;
+
+/* Semânticos (dark padrão) */
+--background:var(--ocean-950);--foreground:var(--mist-100);
+--card:var(--ocean-850);--card-foreground:var(--mist-100);
+--popover:var(--ocean-850);--popover-foreground:var(--mist-100);
+--primary:var(--blue-600);--primary-foreground:var(--white);
+--secondary:var(--ocean-800);--secondary-foreground:var(--mist-100);
+--muted:var(--ocean-800);--muted-foreground:var(--mist-400);
+--accent:var(--ocean-800);--accent-foreground:var(--mist-100);
+--destructive:var(--red-500);
+--border:rgb(255 255 255 / 10%);--input:rgb(255 255 255 / 14%);--ring:var(--cyan-400);
+--chart-1:var(--cyan-400);--chart-2:var(--blue-500);--chart-3:var(--violet-600);--chart-4:var(--lilac-400);--chart-5:var(--blush-300);
+--sidebar:var(--ocean-900);--sidebar-foreground:var(--mist-100);--sidebar-primary:var(--blue-500);--sidebar-primary-foreground:var(--white);
+--sidebar-accent:var(--ocean-800);--sidebar-accent-foreground:var(--mist-100);--sidebar-border:rgb(255 255 255 / 10%);--sidebar-ring:var(--cyan-400);
+/* Marca */
+--eyebrow:var(--cyan-400);--emphasis:var(--white);--text-body:var(--mist-250);--text-muted:var(--mist-400);--text-faint:var(--mist-500);
+--number:var(--blue-500);--highlight:var(--cyan-400);
+--surface-page:var(--background);--surface-card:var(--card);--surface-raised:var(--ocean-800);
+--glass-bg:linear-gradient(180deg,rgb(255 255 255 / 12%),rgb(255 255 255 / 3%));--glass-border:rgb(255 255 255 / 14%);
+--tab-active-bg:var(--ocean-700);--switch-thumb:var(--mist-100);
+--overlay:rgb(3 6 14 / 70%);
+--brand-mark:var(--white);
+}
+.light{
+--background:var(--white);--foreground:var(--ocean-950);
+--card:var(--white);--card-foreground:var(--ocean-950);
+--popover:var(--white);--popover-foreground:var(--ocean-950);
+--primary:var(--blue-600);--primary-foreground:var(--white);
+--secondary:var(--mist-100);--secondary-foreground:var(--ocean-950);
+--muted:var(--mist-100);--muted-foreground:var(--mist-600);
+--accent:var(--mist-150);--accent-foreground:var(--ocean-950);
+--destructive:var(--red-600);
+--border:var(--mist-200);--input:var(--mist-250);--ring:var(--blue-600);
+--sidebar:var(--mist-50);--sidebar-foreground:var(--ocean-950);--sidebar-primary:var(--blue-600);--sidebar-primary-foreground:var(--white);
+--sidebar-accent:var(--mist-150);--sidebar-accent-foreground:var(--ocean-950);--sidebar-border:var(--mist-200);--sidebar-ring:var(--blue-600);
+--eyebrow:var(--blue-600);--emphasis:var(--ocean-950);--text-body:var(--ocean-700);--text-muted:var(--mist-600);--text-faint:var(--mist-500);
+--number:var(--blue-600);--highlight:var(--blue-600);
+--surface-raised:var(--mist-100);
+--glass-bg:linear-gradient(180deg,rgb(255 255 255 / 85%),rgb(255 255 255 / 55%));--glass-border:var(--mist-200);
+--tab-active-bg:var(--white);--switch-thumb:var(--white);
+--overlay:rgb(6 11 24 / 45%);
+--brand-mark:var(--ocean-950);
+}
+.dark{
+--background:var(--ocean-950);--foreground:var(--mist-100);--card:var(--ocean-850);--card-foreground:var(--mist-100);--popover:var(--ocean-850);--popover-foreground:var(--mist-100);
+--primary:var(--blue-600);--primary-foreground:var(--white);--secondary:var(--ocean-800);--secondary-foreground:var(--mist-100);--muted:var(--ocean-800);--muted-foreground:var(--mist-400);
+--accent:var(--ocean-800);--accent-foreground:var(--mist-100);--destructive:var(--red-500);--border:rgb(255 255 255 / 10%);--input:rgb(255 255 255 / 14%);--ring:var(--cyan-400);
+--eyebrow:var(--cyan-400);--emphasis:var(--white);--text-body:var(--mist-250);--text-muted:var(--mist-400);--number:var(--blue-500);--highlight:var(--cyan-400);
+--glass-bg:linear-gradient(180deg,rgb(255 255 255 / 12%),rgb(255 255 255 / 3%));--glass-border:rgb(255 255 255 / 14%);--tab-active-bg:var(--ocean-700);--switch-thumb:var(--mist-100);--brand-mark:var(--white);
+}

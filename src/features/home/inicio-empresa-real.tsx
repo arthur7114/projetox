@@ -177,7 +177,7 @@ function Destaque({
   const descricao = `${rotulo}: ${valor} no acumulado${atingido !== null && mes?.alvo ? `, ${atingido}% da meta de ${mes.alvo.toLocaleString("pt-BR")}` : ""}${fim !== null ? `; no ritmo atual, ${Math.round(fim).toLocaleString("pt-BR")} no fim do mês` : ""}.`
 
   return (
-    <Card className={cn("bg-brand-navy text-white ring-0 [--card-spacing:--spacing(6)]", className)}>
+    <Card className={cn("bg-brand-ocean text-white ring-0 [--card-spacing:--spacing(6)]", className)}>
       <CardContent className="flex h-full flex-col gap-5">
         <span className="flex items-center gap-2 text-sm font-medium text-white/70">
           <Target aria-hidden className="size-4 text-white/70" />
