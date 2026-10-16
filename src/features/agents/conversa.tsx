@@ -11,7 +11,7 @@ import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { Task, TaskContent, TaskItem, TaskTrigger } from "@/components/ai-elements/task"
-import { COMPRAR_CREDITOS, CreditsNote } from "@/components/domain/credits-note"
+import { COMPRAR_CREDITOS, CreditsNote, PECA_CREDITOS } from "@/components/domain/credits-note"
 import { ToolResult } from "@/components/domain/tool-result"
 import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -742,11 +742,14 @@ function ConversaAtiva({
                           </Button>
                           <span className="text-xs text-muted-foreground tabular-nums">
                             Saldo: {creditosEm(saldo)}.{" "}
-                            {saldo < p.data.custo && (
-                              <Link to={COMPRAR_CREDITOS} className={LINK}>
-                                Comprar créditos
-                              </Link>
-                            )}
+                            {saldo < p.data.custo &&
+                              (empresa.espaco.gerencia ? (
+                                <Link to={COMPRAR_CREDITOS} className={LINK}>
+                                  Comprar créditos
+                                </Link>
+                              ) : (
+                                PECA_CREDITOS
+                              ))}
                           </span>
                         </div>
                       ) : null

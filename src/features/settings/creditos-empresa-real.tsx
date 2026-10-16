@@ -120,6 +120,7 @@ export function CreditosDaEmpresaReal({ empresa, avisar }: { empresa: EmpresaRea
                 Comprar créditos
               </Button>
             )}
+            {!dados.gerencia && !dados.pedido && <p className="text-sm text-muted-foreground">Só quem gerencia o espaço pede créditos.</p>}
           </div>
           <Progress value={s.total} max={teto} aria-label="Saldo de créditos de IA" aria-valuetext={`${int.format(s.total)} créditos`} className={BAR} />
           <dl className={cn(DL, "text-sm")}>

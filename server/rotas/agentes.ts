@@ -382,7 +382,8 @@ function escreverTexto(es: Espelho, texto: string) {
   es.write({ type: "text-end", id })
 }
 
-const AVISO_DE_SALDO: PartesDoAgente["notice"] = { texto: "Saldo insuficiente.", to: "/settings?secao=creditos", rotulo: "Comprar créditos", icone: "saldo" }
+// "Ver", não "Comprar": o aviso vale para todos da empresa, e só quem gerencia o espaço pede créditos (PD-078).
+const AVISO_DE_SALDO: PartesDoAgente["notice"] = { texto: "Saldo insuficiente.", to: "/settings?secao=creditos", rotulo: "Ver créditos de IA", icone: "saldo" }
 const AVISO_DE_GRAVACAO: PartesDoAgente["notice"] = { texto: "Esta resposta não ficou guardada na conversa. Copie o que precisar antes de sair da página." }
 /** A conta do OpenRouter recusou (chave, saldo, modelo): o motivo e o caminho para Integrações › Inteligência artificial. */
 const avisoDaIa = (motivo: MotivoDoOpenRouter, naEntrega: boolean): PartesDoAgente["notice"] => ({

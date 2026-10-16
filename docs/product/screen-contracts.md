@@ -2086,6 +2086,13 @@ Não gastam       A leitura da IA nos achados, os Insights do Início, relatóri
 Crédito comprado R$ 0,50 no pacote de 100, R$ 0,45 no de 300, R$ 0,40 no de 500
 ```
 
+- 2026-10-16 — **Revisão: Comprar créditos só para quem gerencia o espaço, sem `voltar`** (`credits-note.tsx` · `creditos-empresa-real.tsx` · `conversa.tsx` · `server/rotas/agentes.ts`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: quem não gerencia o espaço não vê "Comprar créditos" nos avisos de saldo (Perguntar à IA, Marketing OS, Criar dashboard) nem no botão de gerar do agente: lê "Peça créditos a quem gerencia o espaço.", sem link. Em Créditos de IA, sem pedido pendente, lê "Só quem gerencia o espaço pede créditos." no lugar do botão. O aviso de saldo do agente leva a "Ver créditos de IA" (era "Comprar créditos", para todos). "Comprar créditos" abre `?secao=creditos&comprar=1` sem `?voltar=`: a compra é um pedido ao time (2026-10-01), não credita na hora, e a confirmação fica em Créditos de IA. Substitui "A compra volta à origem" (2026-09-24).
+  - Why: revisão de 2026-10-16. O Membro chegava a Créditos de IA por "Comprar créditos" e não achava botão nem quem compra; o `voltar` era montado e nunca lido.
+  - Impacts: 05 · 06.1 · 16.2 (a nota de saldo).
+
 ---
 
 ## SCREEN 13 Rotinas · PRD v2 · PD-027 · PD-044 (menu: Inteligência › Programação)

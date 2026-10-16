@@ -10,14 +10,14 @@ import { cn } from "@/lib/utils"
 const SALDO_BAIXO = 60
 const creditos = (n: number) => `${new Intl.NumberFormat("pt-BR").format(n)} ${Math.abs(n) === 1 ? "crédito" : "créditos"}`
 
-/** Abre Configurações › Créditos de IA com a compra aberta. */
+/**
+ * Abre Configurações › Créditos de IA com o pedido de compra aberto. Sem `voltar`: o pedido não credita na hora (o
+ * time da The Growth lança a recarga depois do pagamento), então a confirmação fica em Créditos de IA.
+ */
 export const COMPRAR_CREDITOS = "/settings?secao=creditos&comprar=1"
 
-/** A compra volta para onde a pessoa estava (a conversa com o agente já leva `?conversa=` na URL). */
-const comprarDaqui = () => {
-  const aqui = window.location.pathname + window.location.search
-  return window.location.pathname.startsWith("/settings") ? COMPRAR_CREDITOS : `${COMPRAR_CREDITOS}&voltar=${encodeURIComponent(aqui)}`
-}
+/** Quem não gerencia o espaço não compra (PD-078): lê a quem pedir, sem link para um diálogo que não abre para ela. */
+export const PECA_CREDITOS = "Peça créditos a quem gerencia o espaço."
 
 /**
  * Aviso de saldo nas telas que gastam crédito (PD-057 · PRD § 22): esgotado, insuficiente para a ação da tela
@@ -55,9 +55,13 @@ export function CreditsNote({ id, falta, compact = false, className, real }: { i
           </span>
         )}
       </span>
-      <Link to={comprarDaqui()} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
-        Comprar créditos
-      </Link>
+      {empresaAberta?.espaco.gerencia === false ? (
+        <span className="text-muted-foreground">{PECA_CREDITOS}</span>
+      ) : (
+        <Link to={COMPRAR_CREDITOS} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
+          Comprar créditos
+        </Link>
+      )}
     </div>
   )
 }
