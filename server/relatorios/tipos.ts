@@ -37,6 +37,15 @@ export type ContextoDaExecucao = {
   }
   /** Em nome de quem roda: quem clicou ou, na agenda, quem criou. */
   pessoa: { id: string; nome: string; email: string }
+  /**
+   * Para quem vai o e-mail desta execução: a lista (agenda e "Enviar agora"), só quem pediu (teste) ou ninguém ("Gerar
+   * agora" entrega no aplicativo). O banco já gravou o evento e contou no limite diário do espaço.
+   */
+  para: string[]
+  /** O espaço passou do limite diário de e-mails: a agenda entrega só no aplicativo. */
+  limite: boolean
+  /** Quem configurou o relatório: o rodapé do e-mail diz quem, e a resposta vai para ela. Nulo se a conta foi apagada. */
+  criador: { nome: string; email: string } | null
   empresa: { id: string; nome: string; segmento: string | null; vocabulario: Vocabulario; espaco: string }
   conta: { nome: string | null; moeda: string | null; estado: string; sincronizadaAte: string | null; atualizadaEm: string | null } | null
   periodo: { de: string; ate: string }
@@ -66,6 +75,8 @@ export type CorpoDoRelatorio = {
   periodo: PeriodoDoCorpo
   comparacao: PeriodoDoCorpo | null
   dadoAte: string | null
+  /** A moeda da conta da Meta Ads (os valores já vêm formatados nela; o gráfico também usa). */
+  moeda: string
   /** "A Meta Ads tem dado até 12 out." quando o período vai além. */
   aviso?: string
   fontes: string

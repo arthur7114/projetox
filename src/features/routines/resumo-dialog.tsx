@@ -89,7 +89,11 @@ export function ResumoDialog({
     setErro(null)
     const r = modo.tipo === "editar" ? await mudarRelatorio(empresa, modo.relatorio.id, campos) : await criarRelatorio(empresa, "resumo_ia", campos)
     setSalvando(false)
-    if (!r.ok) return setErro(textoDoErro(r.erro))
+    if (!r.ok) {
+      // E-mail recusado pelo servidor: o erro vai para baixo do campo, como o da tela.
+      if (r.erro === "email_invalido") return setErros({ emails: textoDoErro(r.erro) })
+      return setErro(textoDoErro(r.erro))
+    }
     onSalvo(r.dados.relatorio, modo.tipo !== "editar")
   }
 

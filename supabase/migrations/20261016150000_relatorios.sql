@@ -53,6 +53,8 @@ create table public.relatorio_execucoes (
   pessoa_id uuid references public.pessoas (id) on delete set null,
   -- Envio de teste: só para quem pediu.
   teste boolean not null default false,
+  -- Para quem o e-mail desta execução foi (vazio: só no aplicativo). Conta no limite diário do espaço.
+  para text[] not null default '{}',
   estado text not null default 'rodando' check (estado in ('rodando', 'ok', 'erro', 'sem_saldo')),
   periodo_de date not null,
   periodo_ate date not null,
@@ -206,6 +208,29 @@ as $$
   select p_relatorio.criado_por = (select auth.uid()) or interno.e_admin(p_relatorio.empresa_id)
 $$;
 
+/** Quem criou já não é da empresa: a agenda pausa e o Administrador que retoma ou edita passa a ser o dono. */
+create function interno.criador_saiu(p_relatorio public.relatorios) returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select p_relatorio.criado_por is null
+      or not exists (select 1 from public.membros m where m.empresa_id = p_relatorio.empresa_id and m.pessoa_id = p_relatorio.criado_por)
+$$;
+
+/** A mesma regra do `z.email()` da API e do navegador (src/lib/conta/relatorios.ts › EMAIL), em minúsculas. */
+create function interno.email_valido(p_email text) returns boolean
+language sql immutable set search_path = ''
+as $$
+  select coalesce(length(p_email) <= 254
+    and p_email ~ '^([a-z0-9_''+-]+\.)*[a-z0-9_''+-]*[a-z0-9_+-]@([a-z0-9][a-z0-9-]*\.)+[a-z]{2,}$', false)
+$$;
+
+/** E-mails de relatório por espaço em 24 horas (a agenda, o "Enviar agora" e o teste somados). */
+create function interno.limite_de_envios() returns integer
+language sql immutable set search_path = ''
+as $$
+  select 200
+$$;
+
 create function interno.relatorio_json(r public.relatorios) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -215,7 +240,7 @@ as $$
     'proximaEm', case when r.ativo and r.agenda is not null then r.proxima_em end, 'emails', to_jsonb(r.emails),
     'criadoPor', (select jsonb_build_object('id', p.id, 'nome', p.nome) from public.pessoas p where p.id = r.criado_por),
     'criadoEm', r.criado_em, 'atualizadoEm', r.atualizado_em,
-    'podeMudar', interno.pode_mudar_relatorio(r),
+    'podeMudar', interno.pode_mudar_relatorio(r), 'criadorSaiu', interno.criador_saiu(r),
     'ultima', (select jsonb_build_object('id', x.id, 'estado', x.estado, 'iniciadaEm', x.iniciada_em, 'concluidaEm', x.concluida_em,
                                          'nota', x.nota, 'por', x.por)
                from public.relatorio_execucoes x where x.relatorio_id = r.id and not x.teste
@@ -230,7 +255,7 @@ as $$
     'id', x.id, 'relatorio', x.relatorio_id, 'empresa', x.empresa_id, 'tipo', x.tipo, 'nome', x.nome, 'por', x.por,
     'pessoa', (select jsonb_build_object('id', p.id, 'nome', p.nome) from public.pessoas p where p.id = x.pessoa_id),
     'teste', x.teste, 'estado', x.estado, 'periodo', jsonb_build_object('de', x.periodo_de, 'ate', x.periodo_ate),
-    'dadoAte', x.dado_ate, 'nota', x.nota, 'creditos', x.creditos, 'entregas', x.entregas,
+    'dadoAte', x.dado_ate, 'nota', x.nota, 'creditos', x.creditos, 'para', to_jsonb(x.para), 'entregas', x.entregas,
     'iniciadaEm', x.iniciada_em, 'concluidaEm', x.concluida_em
   ) || case when p_com_corpo then jsonb_build_object('corpo', x.corpo) else '{}'::jsonb end
 $$;
@@ -239,7 +264,8 @@ $$;
 
 /**
  * Cria (`p_relatorio` nulo) ou edita um relatório ou resumo da IA. Qualquer pessoa da empresa cria; quem criou ou um
- * Administrador edita. A agenda dá a próxima execução; sem agenda, é um salvo.
+ * Administrador edita. A agenda dá a próxima execução; sem agenda, é um salvo. O Administrador que edita o de quem já
+ * saiu da empresa passa a ser o dono (a agenda roda e o resumo é cobrado em nome dele).
  */
 create function public.salvar_relatorio(
   p_empresa uuid, p_relatorio uuid, p_tipo text, p_nome text, p_escopo text, p_secoes text[], p_entidade jsonb,
@@ -258,6 +284,7 @@ declare
   v_periodo jsonb;
   v_instrucao text := nullif(btrim(coalesce(p_instrucao, '')), '');
   v_id uuid;
+  v_assume boolean := false;
 begin
   if not interno.e_membro(p_empresa) then
     raise exception 'sem_permissao' using errcode = '42501';
@@ -275,6 +302,7 @@ begin
     if r.tipo is distinct from p_tipo then
       raise exception 'dados_invalidos';
     end if;
+    v_assume := interno.criador_saiu(r);
   end if;
 
   if p_tipo is null or p_tipo not in ('relatorio', 'resumo_ia') or length(v_nome) not between 1 and 120
@@ -291,9 +319,11 @@ begin
   -- E-mails minúsculos, sem repetir, até 10.
   select coalesce(array_agg(distinct lower(btrim(e))), '{}') into v_emails
   from unnest(coalesce(p_emails, '{}')) e where btrim(e) <> '';
-  if cardinality(v_emails) > 10
-     or exists (select 1 from unnest(v_emails) e where length(e) > 254 or e !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$') then
+  if cardinality(v_emails) > 10 then
     raise exception 'dados_invalidos';
+  end if;
+  if exists (select 1 from unnest(v_emails) e where not interno.email_valido(e)) then
+    raise exception 'email_invalido';
   end if;
 
   if p_tipo = 'relatorio' then
@@ -326,24 +356,29 @@ begin
     update public.relatorios set
       nome = v_nome, escopo = case when p_tipo = 'relatorio' then p_escopo end, secoes = v_secoes, entidade = v_entidade,
       periodo = v_periodo, instrucao = v_instrucao, agenda = v_agenda, proxima_em = interno.proxima_execucao(v_agenda, now()),
-      emails = v_emails, atualizado_em = now()
+      emails = v_emails, atualizado_em = now(), criado_por = case when v_assume then (select auth.uid()) else criado_por end
     where id = p_relatorio
     returning id into v_id;
   end if;
   perform interno.registrar((select espaco_id from public.empresas where id = p_empresa), p_empresa,
     case when p_relatorio is null then 'relatorio.criado' else 'relatorio.editado' end,
-    jsonb_build_object('relatorio', v_id, 'tipo', p_tipo, 'nome', v_nome, 'agenda', v_agenda));
+    jsonb_build_object('relatorio', v_id, 'tipo', p_tipo, 'nome', v_nome, 'agenda', v_agenda, 'emails', to_jsonb(v_emails))
+      || case when v_assume then jsonb_build_object('assumiu', true, 'donoAnterior', r.criado_por) else '{}'::jsonb end);
   return v_id;
 end;
 $$;
 
-/** Liga ou pausa a agenda. Ao religar, a próxima execução conta de agora. */
+/**
+ * Liga ou pausa a agenda. Ao religar, a próxima execução conta de agora; o Administrador que religa a de quem saiu da
+ * empresa passa a ser o dono (senão a agenda pausaria de novo na próxima vez).
+ */
 create function public.pausar_relatorio(p_empresa uuid, p_relatorio uuid, p_ativo boolean)
 returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
   r public.relatorios;
+  v_assume boolean;
 begin
   if not interno.e_membro(p_empresa) then
     raise exception 'sem_permissao' using errcode = '42501';
@@ -358,10 +393,14 @@ begin
   if p_ativo is null then
     raise exception 'dados_invalidos';
   end if;
-  update public.relatorios set ativo = p_ativo, proxima_em = interno.proxima_execucao(agenda, now()), atualizado_em = now()
+  v_assume := p_ativo and interno.criador_saiu(r);
+  update public.relatorios set ativo = p_ativo, proxima_em = interno.proxima_execucao(agenda, now()), atualizado_em = now(),
+    criado_por = case when v_assume then (select auth.uid()) else criado_por end
   where id = p_relatorio;
   perform interno.registrar((select espaco_id from public.empresas where id = p_empresa), p_empresa,
-    case when p_ativo then 'relatorio.retomado' else 'relatorio.pausado' end, jsonb_build_object('relatorio', p_relatorio, 'nome', r.nome));
+    case when p_ativo then 'relatorio.retomado' else 'relatorio.pausado' end,
+    jsonb_build_object('relatorio', p_relatorio, 'nome', r.nome)
+      || case when v_assume then jsonb_build_object('assumiu', true, 'donoAnterior', r.criado_por) else '{}'::jsonb end);
 end;
 $$;
 
@@ -442,19 +481,38 @@ $$;
 /**
  * Os relatórios da agenda que venceram, para o job (`for update skip locked`: duas chamadas não pegam o mesmo). A
  * próxima vez já fica marcada aqui, então uma execução que cai não se repete sozinha; ela fica com erro no histórico.
- * Agenda de quem saiu da empresa (ou de empresa arquivada) pausa: ninguém é cobrado por ela.
+ * Agenda de quem saiu da empresa (ou de empresa arquivada) pausa: ninguém é cobrado por ela. A pausa de quem saiu grava
+ * evento e avisa os Administradores no sino: quem retoma passa a ser o dono (`pausar_relatorio`).
  */
 create function public.relatorios_a_rodar(p_limite integer default 1)
 returns table (id uuid, empresa_id uuid, tipo text)
 language plpgsql volatile security definer set search_path = ''
 as $$
 #variable_conflict use_column
+declare
+  v record;
 begin
-  update public.relatorios r set ativo = false, atualizado_em = now()
-  where r.ativo and r.agenda is not null and r.proxima_em <= now()
-    and (r.criado_por is null
-         or not exists (select 1 from public.membros m where m.empresa_id = r.empresa_id and m.pessoa_id = r.criado_por)
-         or exists (select 1 from public.empresas e where e.id = r.empresa_id and e.arquivada_em is not null));
+  for v in
+    update public.relatorios r set ativo = false, atualizado_em = now()
+    from public.empresas e
+    where e.id = r.empresa_id and r.ativo and r.agenda is not null and r.proxima_em <= now()
+      and (e.arquivada_em is not null
+           or r.criado_por is null
+           or not exists (select 1 from public.membros m where m.empresa_id = r.empresa_id and m.pessoa_id = r.criado_por))
+    returning r.id, r.empresa_id, r.tipo, r.nome, r.criado_por, e.espaco_id, e.arquivada_em is not null as arquivada
+  loop
+    insert into public.eventos (espaco_id, empresa_id, pessoa_id, tipo, dados)
+    values (v.espaco_id, v.empresa_id, null, 'relatorio.pausado',
+            jsonb_build_object('relatorio', v.id, 'nome', v.nome, 'motivo', case when v.arquivada then 'empresa_arquivada' else 'criador_saiu' end,
+                               'donoAnterior', v.criado_por));
+    if not v.arquivada then
+      perform interno.notificar_empresa(v.empresa_id, case when v.tipo = 'resumo_ia' then 'resumo' else 'relatorio' end,
+        'Agenda pausada: ' || v.nome,
+        'Quem criou saiu da empresa. Um Administrador pode retomar a agenda, que passa a ser dele.',
+        '/reports?aba=' || case when v.tipo = 'resumo_ia' then 'resumos' else 'agendados' end,
+        'pausa:' || v.id || ':' || (now() at time zone 'America/Sao_Paulo')::date, true);
+    end if;
+  end loop;
 
   -- A execução que não terminou em 15 minutos (a função da API caiu no meio) fica com erro.
   update public.relatorio_execucoes x set estado = 'erro', nota = 'A execução não terminou.', concluida_em = now()
@@ -478,11 +536,14 @@ $$;
 
 /**
  * Abre uma execução e devolve o que o servidor precisa para montar o corpo: o relatório, a empresa, a conta da Meta
- * Ads, o período do dia (Brasília) e o saldo. `p_pessoa` nulo = a agenda (roda em nome de quem criou); com a pessoa
- * (o "Gerar agora" e o envio de teste, depois de a API conferir a sessão), ela precisa ser da empresa e gera no máximo
- * uma vez por minuto o mesmo relatório.
+ * Ads, o período do dia (Brasília), o saldo e para quem vai o e-mail. `p_pessoa` nulo = a agenda (roda em nome de quem
+ * criou e envia para a lista); com a pessoa (o "Gerar agora", o "Enviar agora" e o envio de teste, depois de a API
+ * conferir a sessão), ela precisa ser da empresa e gera no máximo uma vez por minuto o mesmo relatório. O e-mail só sai
+ * com `p_enviar` (a lista) ou `p_teste` (só quem pediu): "Gerar agora" entrega no aplicativo. Cada envio grava evento
+ * com os destinatários e conta no limite diário do espaço; acima dele, a pessoa recebe `limite_de_envios` e a agenda
+ * entrega só no aplicativo (`limite` no contexto).
  */
-create function public.relatorio_iniciar(p_relatorio uuid, p_pessoa uuid default null, p_teste boolean default false)
+create function public.relatorio_iniciar(p_relatorio uuid, p_pessoa uuid default null, p_teste boolean default false, p_enviar boolean default false)
 returns jsonb
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -493,6 +554,10 @@ declare
   v_ate date;
   v_execucao uuid;
   v_espaco uuid;
+  v_teste boolean := coalesce(p_teste, false);
+  v_para text[];
+  v_enviados integer;
+  v_limite boolean := false;
 begin
   select * into r from public.relatorios where id = p_relatorio for update;
   if r.id is null then
@@ -502,30 +567,58 @@ begin
   if v_quem is null or not exists (select 1 from public.membros m where m.empresa_id = r.empresa_id and m.pessoa_id = v_quem) then
     raise exception 'sem_permissao' using errcode = '42501';
   end if;
-  if coalesce(p_teste, false) and p_pessoa is null then
+  if v_teste and (p_pessoa is null or coalesce(p_enviar, false)) then
     raise exception 'dados_invalidos';
   end if;
   if p_pessoa is not null and exists (select 1 from public.relatorio_execucoes x where x.relatorio_id = r.id and x.por = 'pessoa'
                                         and x.iniciada_em > now() - interval '1 minute') then
     raise exception 'reenvio_recente';
   end if;
+  select espaco_id into v_espaco from public.empresas where id = r.empresa_id;
+
+  v_para := case
+    when v_teste then array(select p.email from public.pessoas p where p.id = v_quem and p.email is not null)
+    when p_pessoa is null or coalesce(p_enviar, false) then r.emails
+    else '{}'::text[]
+  end;
+  if cardinality(v_para) > 0 then
+    select coalesce(sum(cardinality(x.para)), 0) into v_enviados
+    from public.relatorio_execucoes x join public.empresas e on e.id = x.empresa_id
+    where e.espaco_id = v_espaco and x.iniciada_em > now() - interval '1 day';
+    if v_enviados + cardinality(v_para) > interno.limite_de_envios() then
+      if p_pessoa is not null then
+        raise exception 'limite_de_envios';
+      end if;
+      v_limite := true;
+    end if;
+  end if;
+
   update public.relatorio_execucoes x set estado = 'erro', nota = 'A execução não terminou.', concluida_em = now()
   where x.relatorio_id = r.id and x.estado = 'rodando' and x.iniciada_em < now() - interval '15 minutes';
 
   select p.de, p.ate into v_de, v_ate from interno.periodo_do_relatorio(r.periodo, (now() at time zone 'America/Sao_Paulo')::date) p;
-  insert into public.relatorio_execucoes (relatorio_id, empresa_id, tipo, nome, por, pessoa_id, teste, periodo_de, periodo_ate)
+  insert into public.relatorio_execucoes (relatorio_id, empresa_id, tipo, nome, por, pessoa_id, teste, para, periodo_de, periodo_ate)
   values (r.id, r.empresa_id, r.tipo, r.nome, case when p_pessoa is null then 'agenda' else 'pessoa' end, p_pessoa,
-          coalesce(p_teste, false), v_de, v_ate)
+          v_teste, case when v_limite then '{}'::text[] else v_para end, v_de, v_ate)
   returning id into v_execucao;
 
-  select espaco_id into v_espaco from public.empresas where id = r.empresa_id;
+  -- A trilha de quem gerou e para quem o e-mail foi (a agenda grava sem pessoa).
+  insert into public.eventos (espaco_id, empresa_id, pessoa_id, tipo, dados)
+  values (v_espaco, r.empresa_id, p_pessoa, case when v_teste then 'relatorio.teste' else 'relatorio.gerado' end,
+          jsonb_build_object('relatorio', r.id, 'execucao', v_execucao, 'nome', r.nome, 'por', case when p_pessoa is null then 'agenda' else 'pessoa' end,
+                             'para', to_jsonb(case when v_limite then '{}'::text[] else v_para end))
+            || case when v_limite then jsonb_build_object('limite', true) else '{}'::jsonb end);
+
   return jsonb_build_object(
     'execucao', v_execucao,
     'porAgenda', p_pessoa is null,
-    'teste', coalesce(p_teste, false),
+    'teste', v_teste,
+    'para', to_jsonb(v_para),
+    'limite', v_limite,
     'relatorio', jsonb_build_object('id', r.id, 'tipo', r.tipo, 'nome', r.nome, 'escopo', r.escopo, 'secoes', to_jsonb(r.secoes),
                                     'entidade', r.entidade, 'periodo', r.periodo, 'instrucao', r.instrucao, 'emails', to_jsonb(r.emails)),
     'pessoa', (select jsonb_build_object('id', p.id, 'nome', p.nome, 'email', p.email) from public.pessoas p where p.id = v_quem),
+    'criador', (select jsonb_build_object('nome', p.nome, 'email', p.email) from public.pessoas p where p.id = r.criado_por),
     'empresa', (select jsonb_build_object('id', e.id, 'nome', e.nome, 'segmento', e.segmento, 'vocabulario', e.vocabulario, 'espaco', e.espaco_id)
                 from public.empresas e where e.id = r.empresa_id),
     'conta', (select jsonb_build_object('nome', c.conta_nome, 'moeda', c.moeda, 'estado', c.estado, 'sincronizadaAte', c.sincronizada_ate,
@@ -539,36 +632,56 @@ end;
 $$;
 
 /**
- * Fecha a execução com o retrato do corpo, os créditos e as entregas. A da agenda avisa quem criou, no sino (PD-093):
- * pronto, sem créditos ou com erro. A de quem clicou não avisa: a pessoa vê o resultado na tela.
+ * Fecha a execução com o retrato do corpo e as entregas e, no mesmo passo, debita o resumo (`p_cobrar`: o custo quando
+ * a resposta com dado chegou, PD-064). Débito e conclusão andam juntos: se a execução não fecha, ninguém paga; sem saldo
+ * na hora, a resposta já gerada é entregue sem débito. Cobra de quem clicou ou, na agenda, de quem criou. Devolve os
+ * créditos gastos. A da agenda avisa quem criou, no sino (PD-093): pronto, sem créditos ou com erro. A de quem clicou
+ * não avisa: a pessoa vê o resultado na tela.
  */
 create function public.relatorio_concluir(
-  p_execucao uuid, p_estado text, p_corpo jsonb, p_nota text, p_dado_ate date, p_creditos integer, p_entregas jsonb
+  p_execucao uuid, p_estado text, p_corpo jsonb, p_nota text, p_dado_ate date, p_cobrar integer, p_entregas jsonb
 )
-returns void
+returns integer
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
   x public.relatorio_execucoes;
   v_criador uuid;
   v_titulo text;
+  v_creditos integer := 0;
 begin
   if p_estado is null or p_estado not in ('ok', 'erro', 'sem_saldo')
+     or coalesce(p_cobrar, 0) not between 0 and 20
      or (p_corpo is not null and (jsonb_typeof(p_corpo) <> 'object' or octet_length(p_corpo::text) > 1000000))
      or (p_entregas is not null and jsonb_typeof(p_entregas) <> 'array') then
     raise exception 'dados_invalidos';
   end if;
   update public.relatorio_execucoes set
     estado = p_estado, corpo = p_corpo, nota = left(nullif(btrim(coalesce(p_nota, '')), ''), 300), dado_ate = p_dado_ate,
-    creditos = greatest(0, coalesce(p_creditos, 0)), entregas = coalesce(p_entregas, '[]'::jsonb), concluida_em = now()
+    creditos = 0, entregas = coalesce(p_entregas, '[]'::jsonb), concluida_em = now()
   where id = p_execucao and estado = 'rodando'
   returning * into x;
   if x.id is null then
     raise exception 'nao_encontrado';
   end if;
+  select criado_por into v_criador from public.relatorios where id = x.relatorio_id;
+
+  if p_estado = 'ok' and coalesce(p_cobrar, 0) > 0 then
+    begin
+      perform interno.gastar((select espaco_id from public.empresas where id = x.empresa_id), x.empresa_id, coalesce(x.pessoa_id, v_criador),
+                             'resumos', p_cobrar, 'Resumo da IA: ' || x.nome);
+      v_creditos := p_cobrar;
+    exception when raise_exception then
+      if sqlerrm <> 'sem_saldo' then
+        raise;
+      end if;
+    end;
+    if v_creditos > 0 then
+      update public.relatorio_execucoes set creditos = v_creditos where id = x.id;
+    end if;
+  end if;
 
   if x.por = 'agenda' then
-    select criado_por into v_criador from public.relatorios where id = x.relatorio_id;
     v_titulo := case
       when p_estado = 'ok' and x.tipo = 'resumo_ia' then 'Resumo da IA pronto: ' || x.nome
       when p_estado = 'ok' then 'Relatório pronto: ' || x.nome
@@ -581,6 +694,42 @@ begin
         '/reports?execucao=' || x.id, 'execucao:' || x.id);
     end if;
   end if;
+  return v_creditos;
+end;
+$$;
+
+/**
+ * "Sair da lista" do e-mail (o link leva um token que a API confere): tira o endereço da entrega do relatório, grava
+ * evento e avisa quem criou. Nulo quando o relatório não existe mais; `saiu` falso quando o endereço já não estava.
+ */
+create function public.relatorio_sair(p_relatorio uuid, p_email text)
+returns jsonb
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  r public.relatorios;
+  v_email text := lower(btrim(coalesce(p_email, '')));
+  v_empresa text;
+begin
+  select * into r from public.relatorios where id = p_relatorio for update;
+  if r.id is null then
+    return null;
+  end if;
+  select e.nome into v_empresa from public.empresas e where e.id = r.empresa_id;
+  if not (v_email = any(r.emails)) then
+    return jsonb_build_object('nome', r.nome, 'empresa', v_empresa, 'saiu', false);
+  end if;
+  update public.relatorios set emails = array_remove(emails, v_email), atualizado_em = now() where id = r.id;
+  insert into public.eventos (espaco_id, empresa_id, pessoa_id, tipo, dados)
+  values ((select espaco_id from public.empresas where id = r.empresa_id), r.empresa_id, null, 'relatorio.saiu_da_lista',
+          jsonb_build_object('relatorio', r.id, 'nome', r.nome, 'email', v_email));
+  if r.criado_por is not null then
+    perform interno.notificar_pessoa(r.criado_por, r.empresa_id, case when r.tipo = 'resumo_ia' then 'resumo' else 'relatorio' end,
+      v_email || ' saiu da lista de ' || r.nome, 'O endereço pediu, pelo link do e-mail, para não receber mais.',
+      '/reports?aba=' || case when r.tipo = 'resumo_ia' then 'resumos' when r.agenda is null then 'salvos' else 'agendados' end,
+      'saiu:' || r.id || ':' || v_email);
+  end if;
+  return jsonb_build_object('nome', r.nome, 'empresa', v_empresa, 'saiu', true);
 end;
 $$;
 
@@ -663,7 +812,8 @@ $$;
 
 revoke all on function
   interno.secoes_do_relatorio(), interno.agenda_valida(jsonb), interno.periodo_valido(jsonb), interno.periodo_do_relatorio(jsonb, date),
-  interno.proxima_execucao(jsonb, timestamptz), interno.pode_mudar_relatorio(public.relatorios), interno.relatorio_json(public.relatorios),
+  interno.proxima_execucao(jsonb, timestamptz), interno.pode_mudar_relatorio(public.relatorios), interno.criador_saiu(public.relatorios),
+  interno.email_valido(text), interno.limite_de_envios(), interno.relatorio_json(public.relatorios),
   interno.execucao_json(public.relatorio_execucoes, boolean)
 from public, anon, authenticated;
 
@@ -671,8 +821,8 @@ revoke all on function
   public.salvar_relatorio(uuid, uuid, text, text, text, text[], jsonb, jsonb, text, jsonb, text[]),
   public.pausar_relatorio(uuid, uuid, boolean), public.excluir_relatorio(uuid, uuid), public.relatorios_da_empresa(uuid),
   public.relatorio(uuid), public.execucoes_da_empresa(uuid, integer), public.relatorio_execucao(uuid),
-  public.relatorios_a_rodar(integer), public.relatorio_iniciar(uuid, uuid, boolean),
-  public.relatorio_concluir(uuid, text, jsonb, text, date, integer, jsonb),
+  public.relatorios_a_rodar(integer), public.relatorio_iniciar(uuid, uuid, boolean, boolean),
+  public.relatorio_concluir(uuid, text, jsonb, text, date, integer, jsonb), public.relatorio_sair(uuid, text),
   public.ia_midia_dias_da_empresa(uuid, uuid, date, date, text), public.ia_midia_por_entidade(uuid, uuid, date, date, text, text, text),
   public.ia_metas_da_empresa(uuid, uuid, date), public.ia_achados_da_empresa(uuid, uuid)
 from public, anon, authenticated;
@@ -684,8 +834,8 @@ grant execute on function
 to authenticated;
 
 grant execute on function
-  public.relatorios_a_rodar(integer), public.relatorio_iniciar(uuid, uuid, boolean),
-  public.relatorio_concluir(uuid, text, jsonb, text, date, integer, jsonb),
+  public.relatorios_a_rodar(integer), public.relatorio_iniciar(uuid, uuid, boolean, boolean),
+  public.relatorio_concluir(uuid, text, jsonb, text, date, integer, jsonb), public.relatorio_sair(uuid, text),
   public.ia_midia_dias_da_empresa(uuid, uuid, date, date, text), public.ia_midia_por_entidade(uuid, uuid, date, date, text, text, text),
   public.ia_metas_da_empresa(uuid, uuid, date), public.ia_achados_da_empresa(uuid, uuid)
 to service_role;

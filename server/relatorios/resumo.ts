@@ -38,7 +38,7 @@ export async function escreverResumo(ia: IaPronta, leitor: SupabaseClient, ctx: 
     vocabulario: ctx.empresa.vocabulario,
     conta: { nome: conta.nome, moeda: conta.moeda, atualizadaEm: conta.atualizadaEm, sincronizadaAte: conta.sincronizadaAte },
   })
-  const entrega = ctx.teste || ctx.relatorio.emails.length ? "no histórico de Relatórios e por e-mail" : "no histórico de Relatórios"
+  const entrega = ctx.para.length && !ctx.limite ? "no histórico de Relatórios e por e-mail" : "no histórico de Relatórios"
   const pedido = [
     `Contexto: Resumo da IA "${ctx.relatorio.nome}", pedido em Relatórios. Não há tela aberta: a resposta fica ${entrega}, para ler depois.`,
     `Período do resumo: ${faixa(de, ate)} (${de} a ${ate}), vs período anterior.`,

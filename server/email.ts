@@ -89,6 +89,12 @@ export type DadosDoRelatorio = {
   link?: string
   /** Envio de teste: só para quem pediu. */
   teste?: boolean
+  /**
+   * Quem pôs o endereço na lista e como sair dela (o rodapé de toda lista de e-mail): o nome de quem configurou, a
+   * empresa, o link "Sair da lista" (também no cabeçalho List-Unsubscribe) e o e-mail de quem configurou, que recebe a
+   * resposta. Ausente no teste, que vai só para quem pediu.
+   */
+  lista?: { quem: string | null; empresa: string; sair: string | null; responderPara: string | null }
 }
 
 const CINZA = "#5b6b7a"
@@ -138,13 +144,21 @@ export function enviarRelatorio(ambiente: Ambiente, d: DadosDoRelatorio): Promis
     ? `<p style="margin:24px 0 0"><a href="${escapar(d.link)}" style="display:inline-block;background:#023759;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">Abrir na The Growth</a></p>`
     : ""
   const fontes = d.fontes ? `<p style="margin:24px 0 0;font-size:12px;color:${CINZA}">Fontes: ${escapar(d.fontes)}</p>` : ""
+  const l = d.lista
+  const porque = l ? `Você recebe este e-mail porque ${l.quem ?? `a equipe da ${l.empresa}`} pôs ${d.para} na entrega de “${d.titulo}”, da ${l.empresa}.` : ""
+  const comoSair = l ? (l.sair ? "" : l.responderPara ? " Para sair da lista, responda a este e-mail." : " Para sair da lista, fale com quem configurou o envio.") : ""
+  const rodape = l
+    ? `<p style="margin:24px 0 0;padding:16px 0 0;border-top:1px solid ${BORDA};font-size:12px;line-height:1.5;color:${CINZA}">${escapar(porque + comoSair)}` +
+      (l.sair ? ` <a href="${escapar(l.sair)}" style="color:${CINZA}">Sair da lista</a>` : "") +
+      `</p>`
+    : ""
   const html = `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f1f2e">
   <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
     <p style="margin:0 0 24px;font-weight:600;color:#023759">The Growth</p>
     <h1 style="margin:0 0 4px;font-size:20px;line-height:1.3">${escapar(d.titulo)}</h1>
     <p style="margin:0 0 16px;font-size:14px;color:${CINZA}">${escapar(d.linha)}</p>
-    ${teste}${aviso}${d.secoes.map(secaoEmHtml).join("")}${fontes}${botao}
+    ${teste}${aviso}${d.secoes.map(secaoEmHtml).join("")}${fontes}${botao}${rodape}
   </div>
 </body></html>`
   const texto = [
@@ -155,8 +169,41 @@ export function enviarRelatorio(ambiente: Ambiente, d: DadosDoRelatorio): Promis
     ...d.secoes.map(secaoEmTexto),
     d.fontes ? `Fontes: ${d.fontes}` : "",
     d.link ? `Abrir na The Growth: ${d.link}` : "",
+    l ? `${porque}${comoSair}${l.sair ? ` Sair da lista: ${l.sair}` : ""}` : "",
   ]
     .filter(Boolean)
     .join("\n\n")
-  return enviar(ambiente, { para: d.para, assunto: d.assunto, html, texto })
+  return enviarParaALista(ambiente, {
+    para: d.para,
+    assunto: d.assunto,
+    html,
+    texto,
+    ...(l?.responderPara ? { responderPara: l.responderPara } : {}),
+    ...(l?.sair ? { sair: l.sair } : {}),
+  })
+}
+
+/** Como `enviar`, com a resposta para quem configurou e o "cancelar inscrição" do cliente de e-mail (RFC 8058). */
+async function enviarParaALista(ambiente: Ambiente, m: Mensagem & { responderPara?: string; sair?: string }): Promise<boolean> {
+  if (!ambiente.email) return false
+  try {
+    const r = await fetch(ambiente.email.url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${ambiente.email.chave}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: ambiente.email.remetente,
+        to: [m.para],
+        subject: m.assunto,
+        html: m.html,
+        text: m.texto,
+        ...(m.responderPara ? { reply_to: m.responderPara } : {}),
+        ...(m.sair ? { headers: { "List-Unsubscribe": `<${m.sair}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+      }),
+    })
+    if (!r.ok) console.error("email:", r.status, await r.text().catch(() => ""))
+    return r.ok
+  } catch (erro) {
+    console.error("email:", erro)
+    return false
+  }
 }

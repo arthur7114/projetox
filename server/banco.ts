@@ -57,6 +57,7 @@ const STATUS_DO_ERRO: Record<string, ContentfulStatusCode> = {
   ja_aberto: 409,
   sem_saldo: 402,
   pedido_pendente: 409,
+  limite_de_envios: 429,
 }
 
 export type ErroDaApi = { status: ContentfulStatusCode; erro: string }

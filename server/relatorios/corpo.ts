@@ -317,6 +317,7 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
     periodo: { de, ate, rotulo: faixa(de, ate) },
     comparacao: temComparacao ? { ...comp, rotulo: faixa(comp.de, comp.ate) } : null,
     dadoAte,
+    moeda,
     ...(dadoAte && dadoAte < ate ? { aviso: `A Meta Ads tem dado até ${diaCurto(dadoAte)}.` } : {}),
     fontes: ["Meta Ads", ctx.conta?.nome, faixa(de, ate)].filter(Boolean).join(" · "),
     blocos: SECOES.map((s) => blocos[s]).filter((b): b is Bloco => !!b),

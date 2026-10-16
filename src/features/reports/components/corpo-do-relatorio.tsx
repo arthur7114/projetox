@@ -44,7 +44,8 @@ export function CorpoDoRelatorioView({ corpo }: { corpo: CorpoDoRelatorio }) {
                   </div>
                 ))}
               </div>
-              {b.grafico && <ReportChart grafico={b.grafico} />}
+              {/* Na moeda da conta, como os indicadores (retrato antigo sem a moeda: reais). */}
+              {b.grafico && <ReportChart grafico={b.grafico} moeda={corpo.moeda} />}
             </>
           )}
           {b.tipo === "lista" && (

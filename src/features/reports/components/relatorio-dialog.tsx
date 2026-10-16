@@ -11,7 +11,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { CamposDaAgenda, CamposDaEntrega } from "@/features/reports/components/agenda-e-entrega"
 import { agendaDoRascunho, lerEntrega, rascunhoDaAgenda, rascunhoDaEntrega, type RascunhoDaAgenda, type RascunhoDaEntrega } from "@/features/reports/rascunho"
-import { useEntidades } from "@/lib/conta/dados"
+import { useApi, useEntidades } from "@/lib/conta/dados"
 import { vocab } from "@/lib/conta/empresa-aberta"
 import { faixa, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 import {
@@ -61,6 +61,11 @@ const BRANCO: Modelo = { id: "branco", nome: "Em branco", detalhe: "Você escolh
 const TODOS_OS_MODELOS = [...MODELOS, BRANCO]
 /** Quem chega com contexto e sem seções válidas na URL. */
 const SECOES_PADRAO: Secao[] = ["resumo_executivo", "indicadores_vs_meta", "o_que_mudou"]
+/**
+ * Vindo de um dashboard ("Enviar como relatório" · PD-070): o relatório leva o dado da Meta Ads nas seções mais perto do
+ * que o dashboard mostra, toda segunda às 8h (o dashboard vivo se compartilha pelo link dele, PD-091).
+ */
+const SECOES_DO_DASHBOARD: Secao[] = ["resumo_executivo", "indicadores_vs_meta", "o_que_mudou", "campanhas"]
 
 /** "AAAA-MM-DD" ↔ data local do calendário. */
 const paraData = (dia: string) => new Date(Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1, Number(dia.slice(8, 10)))
@@ -72,6 +77,8 @@ const lista = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, 
 function rascunhoDe(modo: ModoDoRelatorio): Rascunho {
   if (modo.tipo === "novo") {
     const o = modo.origem
+    if (o?.dashboard)
+      return { nome: o.nome, escopo: o.escopo, secoes: o.secoes.length ? o.secoes : SECOES_DO_DASHBOARD, campanha: null, periodo: "7d", faixa: undefined, agenda: { freq: "semanal", dia: 1, hora: "08:00" }, entrega: rascunhoDaEntrega([]) }
     if (o) return { nome: o.nome, escopo: o.escopo, secoes: o.secoes.length ? o.secoes : SECOES_PADRAO, campanha: o.campanha ? { id: o.campanha, nome: null } : null, periodo: "7d", faixa: undefined, agenda: rascunhoDaAgenda(null, true), entrega: rascunhoDaEntrega([]) }
     return { nome: "", escopo: BRANCO.escopo, secoes: BRANCO.secoes, campanha: null, periodo: BRANCO.periodo, faixa: undefined, agenda: BRANCO.agenda, entrega: rascunhoDaEntrega([]) }
   }
@@ -100,7 +107,19 @@ export function RelatorioDialog({ empresa, modo, emailLigado, onFechar, onSalvo 
   const [modelo, setModelo] = useState(BRANCO.id)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  /** O servidor recusou um e-mail (`email_invalido`): o erro vai para baixo do campo. */
+  const [erroDosEmails, setErroDosEmails] = useState<string | null>(null)
   const [tentou, setTentou] = useState(false)
+
+  // Vindo de um dashboard: o título vem da API de Dashboards e vira o nome enquanto a pessoa não escreveu outro.
+  const dashboard = modo.tipo === "novo" ? (modo.origem?.dashboard ?? null) : null
+  const { dados: doDashboard } = useApi<{ dashboard: { titulo: string } }>(dashboard ? `/api/empresas/${empresa}/dashboards/${encodeURIComponent(dashboard)}` : null)
+  const tituloDoDashboard = doDashboard?.dashboard?.titulo?.trim() || null
+  const [tituloAplicado, setTituloAplicado] = useState<string | null>(null)
+  if (tituloDoDashboard && tituloAplicado !== tituloDoDashboard) {
+    setTituloAplicado(tituloDoDashboard)
+    if (!rascunho.nome.trim()) setRascunho((r) => ({ ...r, nome: tituloDoDashboard.slice(0, 120) }))
+  }
 
   // O nome da campanha de origem vem da Meta Ads (13 meses de histórico cabem nos 400 dias da leitura).
   const hoje = hojeEmBrasilia()
@@ -159,9 +178,10 @@ export function RelatorioDialog({ empresa, modo, emailLigado, onFechar, onSalvo 
     }
     setSalvando(true)
     setErro(null)
+    setErroDosEmails(null)
     const r = modo.tipo === "editar" ? await mudarRelatorio(empresa, modo.relatorio.id, campos) : await criarRelatorio(empresa, "relatorio", campos)
     setSalvando(false)
-    if (!r.ok) return setErro(textoDoErro(r.erro))
+    if (!r.ok) return r.erro === "email_invalido" ? setErroDosEmails(textoDoErro(r.erro)) : setErro(textoDoErro(r.erro))
     onSalvo(r.dados.relatorio, modo.tipo !== "editar")
   }
 
@@ -222,6 +242,15 @@ export function RelatorioDialog({ empresa, modo, emailLigado, onFechar, onSalvo 
                   Nome
                 </Label>
                 <Input id="rel-nome" value={rascunho.nome} maxLength={120} onChange={(e) => mudar({ nome: e.target.value })} placeholder="Ex.: Executivo semanal" autoFocus={!comModelos} aria-invalid={(tentou && !rascunho.nome.trim()) || undefined} />
+                {dashboard && (
+                  <>
+                    <span className="self-start text-muted-foreground">A partir de</span>
+                    <span className="flex min-w-0 flex-col text-sm">
+                      <span className="truncate">{tituloDoDashboard ? `Dashboard ${tituloDoDashboard}` : "Um dashboard"}</span>
+                      <span className="text-xs text-muted-foreground">O relatório leva o dado da Meta Ads nas seções do passo 2; o dashboard vivo se compartilha pelo link dele.</span>
+                    </span>
+                  </>
+                )}
                 {rascunho.campanha && (
                   <>
                     <span className="text-muted-foreground">Sobre</span>
@@ -328,7 +357,17 @@ export function RelatorioDialog({ empresa, modo, emailLigado, onFechar, onSalvo 
               <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-3">
                 <CamposDaAgenda id="rel-agenda" valor={rascunho.agenda} onChange={(agenda) => mudar({ agenda })} semAgenda />
               </div>
-              <CamposDaEntrega id="rel-entrega" valor={rascunho.entrega} onChange={(entrega) => mudar({ entrega })} emailLigado={emailLigado} erro={tentou ? entrega.erro : null} semAgenda={!agenda} />
+              <CamposDaEntrega
+                id="rel-entrega"
+                valor={rascunho.entrega}
+                onChange={(entrega) => {
+                  setErroDosEmails(null)
+                  mudar({ entrega })
+                }}
+                emailLigado={emailLigado}
+                erro={(tentou ? entrega.erro : null) ?? erroDosEmails}
+                semAgenda={!agenda}
+              />
               {/* O passo 3 resume o que foi escolhido nos passos 1 e 2. */}
               <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
                 <span className="font-medium text-foreground">{rascunho.nome.trim() || "Sem nome"}</span>, {sobre}, {rotuloDoPeriodoEscolhido}. Seções: {lista(rascunho.secoes.map(rotuloDaSecao)) || "nenhuma"}.{" "}

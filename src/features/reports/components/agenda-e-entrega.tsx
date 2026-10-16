@@ -122,7 +122,7 @@ export function CamposDaEntrega({
   /** O deploy envia e-mail (Resend). Desligado, a lista fica guardada e a entrega é só no aplicativo. */
   emailLigado: boolean
   erro: string | null
-  /** Relatório sem agenda: o e-mail sai quando a pessoa gera. */
+  /** Relatório sem agenda: o e-mail só sai pelo "Enviar agora" (gerar fica no aplicativo). */
   semAgenda?: boolean
 }) {
   return (
@@ -160,7 +160,7 @@ export function CamposDaEntrega({
             <span id={`${id}-emails-nota`} className={cn("text-xs", erro ? "text-destructive" : "text-muted-foreground")}>
               {erro ??
                 (emailLigado
-                  ? `Até ${MAXIMO_DE_EMAILS}, separados por vírgula. ${semAgenda ? "Recebem quando você gerar." : "Cada pessoa recebe a sua cópia."}`
+                  ? `Até ${MAXIMO_DE_EMAILS}, separados por vírgula. ${semAgenda ? "Recebem quando você usar “Enviar agora”, no ⋯ da linha." : "Recebem a cada execução da agenda, cada um a sua cópia."}`
                   : "O envio por e-mail ainda não está ligado neste ambiente: a lista fica guardada e, até lá, o relatório fica no aplicativo.")}
             </span>
           </div>

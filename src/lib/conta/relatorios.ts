@@ -96,6 +96,8 @@ export type Relatorio = {
   atualizadoEm: string
   /** Quem criou ou um Administrador edita, pausa e exclui; os outros duplicam e geram. */
   podeMudar: boolean
+  /** Quem criou saiu da empresa: a agenda pausa, e o Administrador que retoma ou edita passa a ser o dono. */
+  criadorSaiu: boolean
   ultima: UltimaExecucao | null
 }
 
@@ -120,6 +122,8 @@ export type CorpoDoRelatorio = {
   periodo: PeriodoDoCorpo
   comparacao: PeriodoDoCorpo | null
   dadoAte: string | null
+  /** A moeda da conta da Meta Ads (o gráfico formata nela, como os indicadores). */
+  moeda?: string
   aviso?: string
   fontes: string
   blocos: Bloco[]
@@ -143,6 +147,8 @@ export type Execucao = {
   dadoAte: string | null
   nota: string | null
   creditos: number
+  /** Para quem o e-mail foi (vazio: só no aplicativo). */
+  para?: string[]
   entregas: Entrega[]
   iniciadaEm: string
   concluidaEm: string | null
@@ -176,14 +182,22 @@ export const criarRelatorio = (empresa: string, tipo: Relatorio["tipo"], campos:
 export const mudarRelatorio = (empresa: string, id: string, mudanca: Partial<CamposDoRelatorio> & { ativo?: boolean }) =>
   chamarApi<{ relatorio: Relatorio }>(`/api/empresas/${empresa}/relatorios/${id}`, { method: "PATCH", corpo: mudanca })
 export const excluirRelatorio = (empresa: string, id: string) => chamarApi<{ ok: true }>(`/api/empresas/${empresa}/relatorios/${id}`, { method: "DELETE" })
-/** "Gerar agora": roda na hora (alguns segundos; o resumo da IA, até um minuto) e entrega a quem está na lista. */
-export const gerarRelatorio = (id: string) => chamarApi<{ execucao: Execucao }>(`/api/relatorios/${id}/gerar`, { method: "POST" })
+/**
+ * "Gerar agora": roda na hora (alguns segundos; o resumo da IA, até um minuto) e entrega no aplicativo. `enviar`
+ * ("Enviar agora", depois de confirmar os destinatários) manda também por e-mail para a lista.
+ */
+export const gerarRelatorio = (id: string, enviar = false) =>
+  chamarApi<{ execucao: Execucao | null }>(`/api/relatorios/${id}/gerar`, { method: "POST", corpo: { enviar } })
 /** O mesmo, por e-mail só para quem pediu. */
-export const enviarTeste = (id: string) => chamarApi<{ execucao: Execucao }>(`/api/relatorios/${id}/teste`, { method: "POST" })
+export const enviarTeste = (id: string) => chamarApi<{ execucao: Execucao | null }>(`/api/relatorios/${id}/teste`, { method: "POST" })
 
 /** O texto de cada código de erro da API (a API responde o código; a tela escolhe o texto). */
 export const TEXTO_DO_ERRO: Record<string, string> = {
   dados_invalidos: "Confira os campos e tente de novo.",
+  email_invalido: "Confira os e-mails da entrega: um deles não é um endereço válido.",
+  sem_destinatarios: "Este item não tem e-mails na entrega. Edite e adicione quem recebe.",
+  limite_de_envios: "O espaço chegou ao limite de e-mails de relatório das últimas 24 horas. O envio volta a valer amanhã.",
+  sem_dado_no_periodo: "A Meta Ads ainda não tem dado do período deste item. Espere a sincronização ou mude o período.",
   sem_permissao: "Só quem criou ou um Administrador da empresa muda este item.",
   nao_encontrado: "Este item não existe mais. A lista foi atualizada.",
   reenvio_recente: "Gerado há menos de um minuto. Espere um pouco para gerar de novo.",
@@ -260,10 +274,16 @@ export function periodoDeHoje(p: Periodo, hoje = hojeEmBrasilia()): { de: string
   }
 }
 
+/**
+ * A regra de e-mail da API (`z.email()` do zod) e do banco (`interno.email_valido`): sem acento e sem "_" no domínio.
+ * A mesma nos três lados, para a tela nunca aceitar o que o servidor recusa.
+ */
+export const EMAIL = /^(?:[A-Za-z0-9_'+-]+\.)*[A-Za-z0-9_'+-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9-]*\.)+[A-Za-z]{2,}$/
+
 /** Endereços de e-mail digitados (vírgula, ponto e vírgula, espaço ou linha), sem repetir. */
 export function lerEmails(texto: string): { validos: string[]; invalidos: string[] } {
   const partes = [...new Set(texto.split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))]
-  const ok = (e: string) => e.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)
+  const ok = (e: string) => e.length <= 254 && EMAIL.test(e)
   return { validos: partes.filter(ok), invalidos: partes.filter((e) => !ok(e)) }
 }
 export const MAXIMO_DE_EMAILS = 10

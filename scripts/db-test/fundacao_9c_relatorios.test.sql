@@ -67,6 +67,8 @@ begin
   perform teste.igual(interno.periodo_valido('{"tipo": "personalizado", "de": "2026-10-01", "ate": "2026-10-10"}'), true, 'personalizado com as datas');
   perform teste.igual(interno.periodo_valido('{"tipo": "hoje"}'), false, 'hoje não é período de relatório (dia parcial)');
   perform teste.igual(interno.periodo_valido('{"de": "2026-10-01", "ate": "2026-10-10"}'), false, 'o período diz o tipo');
+  perform teste.igual(interno.email_valido('ana.b+relatorios@cliente.com.br'), true, 'e-mail com ponto e + vale');
+  perform teste.igual(interno.email_valido('.ana@cliente.com'), false, 'mas não começa com ponto');
 
   perform teste.igual((select p.de from interno.periodo_do_relatorio('{"tipo": "7d"}', '2026-10-16') p), '2026-10-09'::date, '7 dias: de');
   perform teste.igual((select p.ate from interno.periodo_do_relatorio('{"tipo": "7d"}', '2026-10-16') p), '2026-10-15'::date, '7 dias: até ontem');
@@ -130,7 +132,12 @@ begin
   perform teste.espera_erro(format($q$ select public.salvar_relatorio(%L, null, 'relatorio', '  ', 'empresa', array['campanhas'], null, '{"tipo": "7d"}', null, null, null) $q$,
     teste.valor('rel_empresa')), 'dados_invalidos');
   perform teste.espera_erro(format($q$ select public.salvar_relatorio(%L, null, 'relatorio', 'X', 'empresa', array['campanhas'], null, '{"tipo": "7d"}', null, null, array['nao-e-email']) $q$,
-    teste.valor('rel_empresa')), 'dados_invalidos');
+    teste.valor('rel_empresa')), 'email_invalido');
+  -- A mesma regra da API (`z.email()`) e do navegador: sem acento, sem "_" no domínio.
+  perform teste.espera_erro(format($q$ select public.salvar_relatorio(%L, null, 'relatorio', 'X', 'empresa', array['campanhas'], null, '{"tipo": "7d"}', null, null, array['joão@empresa.com.br']) $q$,
+    teste.valor('rel_empresa')), 'email_invalido');
+  perform teste.espera_erro(format($q$ select public.salvar_relatorio(%L, null, 'relatorio', 'X', 'empresa', array['campanhas'], null, '{"tipo": "7d"}', null, null, array['ana@empresa_x.com']) $q$,
+    teste.valor('rel_empresa')), 'email_invalido');
   perform teste.espera_erro(format($q$ select public.salvar_relatorio(%L, null, 'relatorio', 'X', 'empresa', array['campanhas'], null, '{"tipo": "7d"}', null, null,
     array(select 'p' || i || '@cliente.com' from generate_series(1, 11) i)) $q$, teste.valor('rel_empresa')), 'dados_invalidos');
   perform teste.espera_erro(format($q$ select public.salvar_relatorio(%L, null, 'relatorio', 'X', 'empresa', array['campanhas'], '{"nivel": "produto", "id": "p1"}', '{"tipo": "7d"}', null, null, null) $q$,
@@ -180,6 +187,9 @@ end $$;
 select teste.como('rel9c.dona');
 do $$
 begin
+  -- O relatório dos testes de envio: sem agenda, com dois e-mails.
+  perform teste.guarda('rel_envio', public.salvar_relatorio(teste.valor('rel_empresa')::uuid, null, 'relatorio', 'Para o cliente', 'empresa',
+    array['resumo_executivo'], null, '{"tipo": "7d"}', null, null, array['B@cliente.com', 'a@cliente.com'])::text);
   perform teste.igual((public.relatorio(teste.valor('rel_semanal')::uuid) ->> 'podeMudar')::boolean, true, 'Administradora muda');
   perform public.salvar_relatorio(teste.valor('rel_empresa')::uuid, teste.valor('rel_semanal')::uuid, 'relatorio', 'Executivo semanal',
     'empresa', array['resumo_executivo', 'indicadores_vs_meta', 'precisa_de_acao', 'campanhas', 'recomendacoes', 'proximas_acoes', 'o_que_mudou', 'resumo_do_dia'],
@@ -209,8 +219,10 @@ reset role;
 
 do $$
 begin
-  perform teste.igual((select count(*) from public.eventos where empresa_id = teste.valor('rel_empresa')::uuid and tipo = 'relatorio.criado')::int, 5,
+  perform teste.igual((select count(*) from public.eventos where empresa_id = teste.valor('rel_empresa')::uuid and tipo = 'relatorio.criado')::int, 6,
     'criar grava evento');
+  perform teste.igual((select dados -> 'emails' from public.eventos where tipo = 'relatorio.criado' and dados ->> 'relatorio' = teste.valor('rel_envio')),
+    '["a@cliente.com", "b@cliente.com"]'::jsonb, 'com os e-mails da entrega');
   perform teste.igual((select count(*) from public.eventos where empresa_id = teste.valor('rel_empresa')::uuid and tipo in ('relatorio.pausado', 'relatorio.retomado'))::int, 2,
     'pausar e religar também');
 end $$;
@@ -237,12 +249,46 @@ begin
   perform teste.igual(teste.valor('rel_resumo')::uuid = any(v_ids), true, 'o resumo também');
   perform teste.igual(teste.valor('rel_do_outro')::uuid = any(coalesce(v_ids, '{}')), false, 'o de quem saiu da empresa não roda');
   perform teste.igual((select ativo from public.relatorios where id = teste.valor('rel_do_outro')::uuid), false, 'e fica pausado');
+  perform teste.igual((select count(*) from public.eventos where tipo = 'relatorio.pausado' and dados ->> 'relatorio' = teste.valor('rel_do_outro')
+                       and dados ->> 'motivo' = 'criador_saiu' and pessoa_id is null)::int, 1, 'a pausa grava evento');
+  perform teste.igual((select count(*) from public.notificacoes where pessoa_id = teste.id('rel9c.dona') and chave like 'pausa:' || teste.valor('rel_do_outro') || ':%'
+                       and titulo = 'Agenda pausada: Do Outro' and link = '/reports?aba=resumos')::int, 1, 'e avisa a Administradora');
+  perform teste.igual((select count(*) from public.notificacoes where pessoa_id = teste.id('rel9c.membro') and chave like 'pausa:%'
+                       and empresa_id = teste.valor('rel_empresa')::uuid)::int, 0, 'Membro não recebe');
   perform teste.igual((select proxima_em > now() from public.relatorios where id = teste.valor('rel_semanal')::uuid), true,
     'a próxima vez já fica marcada');
   select array_agg(r.id) into v_ids from public.relatorios_a_rodar(50) r;
   perform teste.igual(teste.valor('rel_semanal')::uuid = any(coalesce(v_ids, '{}')), false, 'outra chamada não pega o mesmo');
   perform teste.igual((select count(*) from public.relatorio_execucoes where relatorio_id = teste.valor('rel_semanal')::uuid and estado = 'erro'
                        and nota = 'A execução não terminou.')::int, 1, 'a execução parada há 20 minutos fica com erro');
+end $$;
+
+-- A Administradora retoma a agenda de quem saiu: passa a ser a dona, e a agenda não pausa de novo.
+reset role;
+set role authenticated;
+select teste.como('rel9c.dona');
+do $$
+begin
+  perform teste.igual((public.relatorio(teste.valor('rel_do_outro')::uuid) ->> 'criadorSaiu')::boolean, true, 'a lista diz que quem criou saiu');
+  perform public.pausar_relatorio(teste.valor('rel_empresa')::uuid, teste.valor('rel_do_outro')::uuid, true);
+  perform teste.igual(public.relatorio(teste.valor('rel_do_outro')::uuid) -> 'criadoPor' ->> 'nome', 'Dona dos Relatórios', 'quem retoma vira a dona');
+  perform teste.igual((public.relatorio(teste.valor('rel_do_outro')::uuid) ->> 'criadorSaiu')::boolean, false, 'e a agenda volta a ter dono');
+end $$;
+reset role;
+do $$
+begin
+  perform teste.igual((select count(*) from public.eventos where tipo = 'relatorio.retomado' and dados ->> 'relatorio' = teste.valor('rel_do_outro')
+                       and (dados ->> 'assumiu')::boolean and dados ->> 'donoAnterior' = teste.id('rel9c.outro')::text)::int, 1, 'o evento diz quem era o dono');
+end $$;
+update public.relatorios set proxima_em = now() - interval '1 minute' where id = teste.valor('rel_do_outro')::uuid;
+set role service_role;
+select teste.como_job();
+do $$
+declare
+  v_ids uuid[];
+begin
+  select array_agg(r.id) into v_ids from public.relatorios_a_rodar(50) r;
+  perform teste.igual(teste.valor('rel_do_outro')::uuid = any(coalesce(v_ids, '{}')), true, 'retomada, a agenda roda');
 end $$;
 
 -- Rodar o semanal pela agenda: o contexto, a leitura como quem criou e o fim com o aviso.
@@ -263,6 +309,11 @@ begin
   perform teste.igual((v_ctx -> 'periodo' ->> 'ate')::date, v_hoje - 1, 'até ontem');
   perform teste.igual((v_ctx ->> 'custo')::int, 0, 'relatório não gasta crédito');
   perform teste.igual(jsonb_array_length(v_ctx -> 'relatorio' -> 'secoes'), 8, 'as seções do relatório');
+  perform teste.igual(v_ctx -> 'para', '["helena@cliente.com"]'::jsonb, 'a agenda envia para a lista');
+  perform teste.igual((v_ctx ->> 'limite')::boolean, false, 'dentro do limite do espaço');
+  perform teste.igual(v_ctx -> 'criador' ->> 'nome', 'Membro dos Relatórios', 'e diz quem configurou (o rodapé do e-mail)');
+  perform teste.igual((select count(*) from public.eventos where tipo = 'relatorio.gerado' and dados ->> 'execucao' = v_exec::text
+                       and dados ->> 'por' = 'agenda' and dados -> 'para' = '["helena@cliente.com"]'::jsonb)::int, 1, 'a trilha do envio da agenda');
 
   -- A leitura como quem criou: as mesmas funções da tela.
   perform teste.igual((select sum(d.resultado) from public.ia_midia_dias_da_empresa(teste.id('rel9c.membro'), teste.valor('rel_empresa')::uuid,
@@ -310,6 +361,42 @@ begin
   perform teste.espera_erro(format($q$ select public.relatorio_concluir(%L, 'ok', '[1]', null, null, 0, null) $q$, gen_random_uuid()), 'dados_invalidos');
 end $$;
 
+-- Com crédito: o débito vem junto com a conclusão, de quem criou; sem saldo na hora, entrega sem débito.
+reset role;
+insert into public.creditos (espaco_id, tipo, quantidade, titulo) values (teste.valor('rel_espaco')::uuid, 'ajuste', 1, 'Teste: 1 crédito');
+set role service_role;
+select teste.como_job();
+do $$
+declare
+  v_ctx jsonb;
+  v_exec uuid;
+begin
+  v_ctx := public.relatorio_iniciar(teste.valor('rel_resumo')::uuid, null, false);
+  v_exec := (v_ctx ->> 'execucao')::uuid;
+  perform teste.igual((v_ctx ->> 'saldo')::int, 1, 'com 1 crédito no espaço');
+  perform teste.igual(public.relatorio_concluir(v_exec, 'ok', '{"versao": 1, "tipo": "resumo_ia"}', 'Resposta', null, 1, '[]'), 1,
+    'a resposta com dado gasta 1 crédito');
+  perform teste.igual((select creditos from public.relatorio_execucoes where id = v_exec), 1, 'gravado na execução');
+  perform teste.igual((select c.pessoa_id from public.creditos c where c.espaco_id = teste.valor('rel_espaco')::uuid and c.tipo = 'consumo'
+                       order by c.id desc limit 1), teste.id('rel9c.membro'), 'cobrado de quem criou');
+  perform teste.igual((select c.funcionalidade from public.creditos c where c.espaco_id = teste.valor('rel_espaco')::uuid and c.tipo = 'consumo'
+                       order by c.id desc limit 1), 'resumos', 'como resumo');
+
+  v_ctx := public.relatorio_iniciar(teste.valor('rel_resumo')::uuid, null, false);
+  v_exec := (v_ctx ->> 'execucao')::uuid;
+  perform teste.igual(public.relatorio_concluir(v_exec, 'ok', '{"versao": 1, "tipo": "resumo_ia"}', 'Resposta', null, 1, '[]'), 0,
+    'sem saldo na hora, entrega sem débito');
+  perform teste.igual((select estado || ':' || creditos from public.relatorio_execucoes where id = v_exec), 'ok:0', 'e a execução fica pronta');
+  perform teste.espera_erro(format($q$ select public.relatorio_concluir(%L, 'ok', null, null, null, 21, null) $q$, gen_random_uuid()), 'dados_invalidos');
+end $$;
+reset role;
+do $$
+begin
+  perform teste.igual((select s.total from interno.saldo_do_espaco(teste.valor('rel_espaco')::uuid) s), 0, 'o saldo caiu só uma vez');
+end $$;
+set role service_role;
+select teste.como_job();
+
 -- "Gerar agora" e envio de teste (a API conferiu a sessão e manda quem é a pessoa).
 do $$
 declare
@@ -326,6 +413,94 @@ begin
   perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Teste', null, 0, '[]');
   perform teste.igual((select count(*) from public.notificacoes where chave = 'execucao:' || (v_ctx ->> 'execucao'))::int, 0,
     'quem clicou vê na tela: sem aviso no sino');
+  perform teste.igual((select para from public.relatorio_execucoes where id = (v_ctx ->> 'execucao')::uuid), array['rel9c.dona@relatorios.test'],
+    'o teste conta para quem foi');
+  perform teste.igual((select count(*) from public.eventos where tipo = 'relatorio.teste' and dados ->> 'execucao' = v_ctx ->> 'execucao'
+                       and pessoa_id = teste.id('rel9c.dona'))::int, 1, 'e grava o evento do teste');
+end $$;
+
+-- "Gerar agora" fica no aplicativo; "Enviar agora" manda para a lista, com a trilha de quem mandou e para quem.
+do $$
+declare
+  v_ctx jsonb;
+begin
+  v_ctx := public.relatorio_iniciar(teste.valor('rel_envio')::uuid, teste.id('rel9c.dona'), false, false);
+  perform teste.igual(v_ctx -> 'para', '[]'::jsonb, 'Gerar agora não manda e-mail');
+  perform teste.igual(v_ctx -> 'criador' ->> 'email', 'rel9c.dona@relatorios.test', 'o contexto diz quem configurou');
+  perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Gerado', null, 0, '[{"canal": "app", "estado": "ok"}]');
+  perform teste.igual((select dados -> 'para' from public.eventos where tipo = 'relatorio.gerado' and dados ->> 'execucao' = v_ctx ->> 'execucao'),
+    '[]'::jsonb, 'o evento sem destinatários');
+  perform teste.espera_erro(format($q$ select public.relatorio_iniciar(%L, %L, true, true) $q$, teste.valor('rel_envio'), teste.id('rel9c.dona')),
+    'dados_invalidos');
+end $$;
+reset role;
+-- O minuto entre duas execuções do mesmo relatório pela pessoa já passou.
+update public.relatorio_execucoes set iniciada_em = iniciada_em - interval '2 minutes' where relatorio_id = teste.valor('rel_envio')::uuid;
+set role service_role;
+select teste.como_job();
+do $$
+declare
+  v_ctx jsonb;
+begin
+  v_ctx := public.relatorio_iniciar(teste.valor('rel_envio')::uuid, teste.id('rel9c.membro'), false, true);
+  perform teste.igual(v_ctx -> 'para', '["a@cliente.com", "b@cliente.com"]'::jsonb, 'Enviar agora manda para a lista');
+  perform teste.igual((select para from public.relatorio_execucoes where id = (v_ctx ->> 'execucao')::uuid), array['a@cliente.com', 'b@cliente.com'],
+    'a execução guarda para quem foi');
+  perform teste.igual((select count(*) from public.eventos where tipo = 'relatorio.gerado' and dados ->> 'execucao' = v_ctx ->> 'execucao'
+                       and pessoa_id = teste.id('rel9c.membro') and dados -> 'para' = '["a@cliente.com", "b@cliente.com"]'::jsonb)::int, 1,
+    'o evento diz quem mandou e para quem');
+  perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Enviado', null, 0, '[]');
+end $$;
+
+-- O limite diário de e-mails do espaço: um lote antigo da agenda deixa o espaço no limite.
+reset role;
+update public.relatorio_execucoes set iniciada_em = iniciada_em - interval '2 minutes' where relatorio_id = teste.valor('rel_envio')::uuid;
+insert into public.relatorio_execucoes (relatorio_id, empresa_id, tipo, nome, por, para, estado, periodo_de, periodo_ate, iniciada_em)
+select teste.valor('rel_envio')::uuid, teste.valor('rel_empresa')::uuid, 'relatorio', 'Lote', 'agenda',
+       array(select 'lote' || i || '@cliente.com' from generate_series(1, interno.limite_de_envios() - (
+         select coalesce(sum(cardinality(x.para)), 0)::int from public.relatorio_execucoes x join public.empresas e on e.id = x.empresa_id
+         where e.espaco_id = teste.valor('rel_espaco')::uuid and x.iniciada_em > now() - interval '1 day')) i),
+       'ok', current_date, current_date, now() - interval '1 hour';
+set role service_role;
+select teste.como_job();
+do $$
+declare
+  v_ctx jsonb;
+begin
+  perform teste.espera_erro(format($q$ select public.relatorio_iniciar(%L, %L, false, true) $q$, teste.valor('rel_envio'), teste.id('rel9c.dona')),
+    'limite_de_envios');
+  v_ctx := public.relatorio_iniciar(teste.valor('rel_envio')::uuid, teste.id('rel9c.dona'), false, false);
+  perform teste.igual(v_ctx -> 'para', '[]'::jsonb, 'no limite, gerar no aplicativo segue valendo');
+  perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Gerado', null, 0, '[]');
+  v_ctx := public.relatorio_iniciar(teste.valor('rel_envio')::uuid, null, false);
+  perform teste.igual((v_ctx ->> 'limite')::boolean, true, 'a agenda no limite entrega só no aplicativo');
+  perform teste.igual(v_ctx -> 'para', '["a@cliente.com", "b@cliente.com"]'::jsonb, 'e diz para quem não foi');
+  perform teste.igual((select para from public.relatorio_execucoes where id = (v_ctx ->> 'execucao')::uuid), '{}'::text[], 'sem contar no limite');
+  perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Gerado', null, 0, '[]');
+end $$;
+reset role;
+delete from public.relatorio_execucoes where empresa_id = teste.valor('rel_empresa')::uuid and nome = 'Lote';
+
+-- "Sair da lista" pelo link do e-mail (a API confere o token): sai o endereço, fica o evento e o aviso a quem criou.
+set role service_role;
+select teste.como_job();
+do $$
+begin
+  perform teste.igual(public.relatorio_sair(teste.valor('rel_envio')::uuid, ' B@Cliente.com ') ->> 'saiu', 'true', 'o endereço sai da lista');
+  perform teste.igual((select emails from public.relatorios where id = teste.valor('rel_envio')::uuid), array['a@cliente.com'], 'e o outro fica');
+  perform teste.igual(public.relatorio_sair(teste.valor('rel_envio')::uuid, 'b@cliente.com') ->> 'saiu', 'false', 'sair de novo não muda nada');
+  perform teste.igual(public.relatorio_sair(gen_random_uuid(), 'b@cliente.com'), null::jsonb, 'relatório que não existe');
+  perform teste.igual((select count(*) from public.eventos where tipo = 'relatorio.saiu_da_lista' and dados ->> 'email' = 'b@cliente.com')::int, 1,
+    'a saída grava evento');
+  perform teste.igual((select count(*) from public.notificacoes where pessoa_id = teste.id('rel9c.dona') and chave = 'saiu:' || teste.valor('rel_envio') || ':b@cliente.com')::int,
+    1, 'e avisa quem criou');
+end $$;
+reset role;
+set role authenticated;
+select teste.como('rel9c.dona');
+do $$
+begin
+  perform teste.espera_erro(format($q$ select public.relatorio_sair(%L, 'a@cliente.com') $q$, teste.valor('rel_envio')), 'permission denied');
 end $$;
 reset role;
 
@@ -338,7 +513,7 @@ declare
   v_lista jsonb := public.execucoes_da_empresa(teste.valor('rel_empresa')::uuid, 50);
   v_x jsonb;
 begin
-  perform teste.igual(jsonb_array_length(v_lista), 4, 'o histórico da empresa');
+  perform teste.igual(jsonb_array_length(v_lista), 10, 'o histórico da empresa');
   perform teste.igual((select bool_or(x ? 'corpo') from jsonb_array_elements(v_lista) x), false, 'a lista vem sem o corpo');
   v_x := public.relatorio_execucao(teste.valor('rel_exec_agenda')::uuid);
   perform teste.igual(v_x ->> 'estado', 'ok', 'a execução');
