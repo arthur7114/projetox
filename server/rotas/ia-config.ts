@@ -7,7 +7,7 @@ import { z } from "zod"
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { criarCofre } from "../fontes/cofre.js"
-import { iaDoEspaco } from "../ia/configuracao.js"
+import { contextoDaChaveDaIa, iaDoEspaco } from "../ia/configuracao.js"
 import { MODELOS } from "../ia/modelo.js"
 import type { AppDaApi } from "../tipos.js"
 
@@ -146,7 +146,7 @@ export function rotasDaConfigDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambie
         console.error("openrouter: troca do código", r.status)
         return c.json({ erro: "login_vencido" }, 400)
       }
-      const { error } = await banco(c).rpc("guardar_chave_da_ia", { p_espaco: espaco.data, p_cifrado: cofre.cifrar(json.key), p_origem: "oauth" })
+      const { error } = await banco(c).rpc("guardar_chave_da_ia", { p_espaco: espaco.data, p_cifrado: cofre.cifrar(json.key, contextoDaChaveDaIa(espaco.data)), p_origem: "oauth" })
       if (error) {
         const e = erroDoBanco(error)
         return c.json({ erro: e.erro }, e.status)
@@ -175,7 +175,7 @@ export function rotasDaConfigDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambie
     } catch {
       return c.json({ erro: "ia_indisponivel" }, 502)
     }
-    const { error } = await banco(c).rpc("guardar_chave_da_ia", { p_espaco: espaco.data, p_cifrado: cofre.cifrar(p.data.chave), p_origem: "colada" })
+    const { error } = await banco(c).rpc("guardar_chave_da_ia", { p_espaco: espaco.data, p_cifrado: cofre.cifrar(p.data.chave, contextoDaChaveDaIa(espaco.data)), p_origem: "colada" })
     if (error) {
       const e = erroDoBanco(error)
       return c.json({ erro: e.erro }, e.status)

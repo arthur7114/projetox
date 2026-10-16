@@ -152,6 +152,51 @@ begin
 end $$;
 reset role;
 
+-- Teto de abuso (ADR-003 › Anexos): até 100 imagens por pessoa em 24 horas, em qualquer empresa.
+insert into public.anexos (empresa_id, pessoa_id, nome, tipo, dados)
+select teste.valor('norte')::uuid, teste.id('helena'), 'teto.png', 'image/png', '\x00'::bytea
+from generate_series(1, 100 - (select count(*) from public.anexos where pessoa_id = teste.id('helena') and criado_em > now() - interval '24 hours'));
+set role authenticated;
+select teste.como('helena');
+do $$
+begin
+  perform teste.espera_erro(format($q$ select public.guardar_anexo(%L, 'image/png', 'x.png', 'AAAA') $q$, teste.valor('norte')), 'limite_de_anexos');
+end $$;
+reset role;
+update public.anexos set criado_em = now() - interval '25 hours' where id = (select id from public.anexos where nome = 'teto.png' limit 1);
+set role authenticated;
+select teste.como('helena');
+do $$
+begin
+  perform teste.igual(public.guardar_anexo(teste.valor('norte')::uuid, 'image/png', 'teto.png', 'AAAA') is not null, true,
+    'o que passou de 24 horas não conta');
+  perform teste.espera_erro(format($q$ select public.guardar_anexo(%L, 'image/png', 'x.png', 'AAAA') $q$, teste.valor('norte')), 'limite_de_anexos');
+end $$;
+reset role;
+delete from public.anexos where nome = 'teto.png';
+
+-- E até 500 MB guardados por empresa (125 imagens de 4 MB, de ninguém, para não contar no teto da Carla).
+insert into public.anexos (empresa_id, pessoa_id, nome, tipo, dados)
+select teste.valor('aurora')::uuid, null, 'teto.png', 'image/png', b.dados
+from (select decode(repeat('00', 4194304), 'hex') as dados) b, generate_series(1, 125);
+set role authenticated;
+select teste.como('carla.dias');
+do $$
+begin
+  perform teste.espera_erro(format($q$ select public.guardar_anexo(%L, 'image/png', 'x.png', 'AAAA') $q$, teste.valor('aurora')), 'limite_de_anexos');
+end $$;
+reset role;
+delete from public.anexos where id = (select id from public.anexos where nome = 'teto.png' limit 1);
+set role authenticated;
+select teste.como('carla.dias');
+do $$
+begin
+  perform teste.igual(public.guardar_anexo(teste.valor('aurora')::uuid, 'image/png', 'teto.png', 'AAAA') is not null, true,
+    'abaixo de 500 MB a empresa volta a receber');
+end $$;
+reset role;
+delete from public.anexos where nome = 'teto.png';
+
 -- ─── Notificações: emitir ────────────────────────────────────────────────────────────────────────────────────
 
 do $$

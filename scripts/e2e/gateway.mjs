@@ -162,7 +162,7 @@ createServer(async (req, res) => {
         (select count(*) from public.midia_entidades where status is null)::int as so_nome,
         (select min(dia)::text from public.midia_dias) as primeiro_dia,
         (select count(*) from interno.tokens_das_fontes where cifrado like 'v1.%' and cifrado not like '%token-%')::int as tokens_cifrados,
-        (select count(*) from interno.chaves_da_ia where cifrado like 'v1.%' and cifrado not like '%sk-or-%')::int as chaves_da_ia_cifradas`)
+        (select count(*) from interno.chaves_da_ia where cifrado like 'v2.%' and cifrado not like '%sk-or-%')::int as chaves_da_ia_cifradas`)
       res.writeHead(200, { "content-type": "application/json" })
       return res.end(JSON.stringify(r.rows[0]))
     }

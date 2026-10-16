@@ -11,12 +11,20 @@ import type { IaPronta } from "./modelo.js"
 
 type Config = { espaco: string; modelo: string | null; cifrado: string | null } | null
 
+/**
+ * O contexto que prende o cifrado da chave ao espaço (AAD no cofre, formato v2): só abre no espaço em que foi guardado.
+ * Em minúsculas, como o banco devolve o uuid.
+ */
+export const contextoDaChaveDaIa = (espaco: string) => `ia:${espaco.toLowerCase()}`
+
 function montar(ambiente: Ambiente, cfg: Config): IaPronta | null {
   const modelo = cfg?.modelo ?? ambiente.ia.modeloPadrao
   const base = { modelo, ...(ambiente.ia.url !== "https://openrouter.ai/api/v1" ? { url: ambiente.ia.url } : {}), appUrl: ambiente.appUrl }
   if (cfg?.cifrado && ambiente.chaveDosTokens) {
     try {
-      return { ...base, chave: criarCofre(ambiente.chaveDosTokens).decifrar(cfg.cifrado), origem: "espaco" }
+      // Presa ao espaço de destino (`cfg.espaco` vem do banco): um cifrado copiado de outro espaço não abre aqui e cai
+      // na chave da plataforma.
+      return { ...base, chave: criarCofre(ambiente.chaveDosTokens).decifrar(cfg.cifrado, contextoDaChaveDaIa(cfg.espaco)), origem: "espaco" }
     } catch (e) {
       console.error("ia: chave do espaço ilegível", e)
     }
