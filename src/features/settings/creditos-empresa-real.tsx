@@ -8,21 +8,21 @@ import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Skeleton } from "@/components/ui/skeleton"
+import { CUSTOS, FUNCIONALIDADE, PACOTES, SALDO_BAIXO, creditos, precoPorCredito } from "@/features/settings/creditos"
 import { DL } from "@/features/settings/layout"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { pedirCreditos, renovaEm, useCreditosReais, type LancamentoReal } from "@/lib/conta/ia"
 import { diaCurto } from "@/lib/conta/periodo"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { creditos, PACOTES, precoPorCredito, SALDO_BAIXO } from "@/mocks/credits"
-import type { EmpresaReal } from "@/mocks/companies"
 
-// 12 Configurações › Créditos de IA na empresa real (fase 4 · PD-084 · Q87 A): o saldo do espaço no banco, a franquia do
-// plano, o consumo do mês, o histórico e quanto custa. Comprar créditos vira um pedido ao time da The Growth, que lança a
-// recarga depois do pagamento; quem pede é quem gerencia o espaço (PD-078).
+// 12 Configurações › Créditos de IA (fase 4 · PD-084 · Q87 A): o saldo do espaço no banco, a franquia do plano, o consumo
+// do mês por funcionalidade, pessoa e empresa, o histórico e quanto custa cada coisa que a IA escreve. Comprar créditos
+// vira um pedido ao time da The Growth, que lança a recarga depois do pagamento; quem pede é quem gerencia o espaço
+// (PD-078).
 
 const int = new Intl.NumberFormat("pt-BR")
 const BAR = "gap-0 [&_[data-slot=progress-track]]:h-2 [&_[data-slot=progress-track]]:border [&_[data-slot=progress-track]]:border-brand-slate/50 [&_[data-slot=progress-track]]:bg-background"
-const FUNCIONALIDADE: Record<string, string> = { perguntar: "Perguntar à IA" }
 const MES = new Date().toLocaleDateString("pt-BR", { month: "long", timeZone: "America/Sao_Paulo" })
 const valor = (n: number) => (n > 0 ? `+${int.format(n)}` : `−${int.format(-n)}`)
 const HISTORICO_INICIAL = 12
@@ -173,6 +173,14 @@ export function CreditosDaEmpresaReal({ empresa, avisar }: { empresa: EmpresaRea
           <dl className={cn(DL, "text-sm")}>
             <dt className="text-muted-foreground">Perguntar à IA</dt>
             <dd>{creditos(dados.custos.perguntar)} por resposta com dado; sem o dado nas fontes, não gasta</dd>
+            <dt className="text-muted-foreground">Marketing OS</dt>
+            <dd>
+              De {CUSTOS.agente.de} a {CUSTOS.agente.ate} créditos por entrega, conforme o agente; o catálogo mostra o custo antes de pedir. Pedir e responder às perguntas do agente não gastam; depois da entrega, cada resposta com dado custa {creditos(CUSTOS.resposta)}
+            </dd>
+            <dt className="text-muted-foreground">Dashboards</dt>
+            <dd>{creditos(CUSTOS.dashboard)} por dashboard criado por prompt, quando a prévia chega; salvar e compartilhar não gastam</dd>
+            <dt className="text-muted-foreground">Resumos da IA</dt>
+            <dd>{creditos(CUSTOS.resumo)} por execução agendada, de quem criou o resumo</dd>
             <dt className="text-muted-foreground">Não gastam</dt>
             <dd>A leitura da IA nos achados, os Insights do Início, relatórios, achados e metas</dd>
             <dt className="text-muted-foreground">Crédito comprado</dt>
@@ -203,7 +211,7 @@ function PedirCreditos({ espaco, onClose, onPedido }: { espaco: string; onClose:
   const p = PACOTES.find((x) => String(x.creditos) === pacote) ?? PACOTES[0]
   const enviar = async () => {
     setEnviando(true)
-    const r = await pedirCreditos(espaco, p.creditos as 100 | 300 | 500)
+    const r = await pedirCreditos(espaco, p.creditos)
     setEnviando(false)
     if (r.ok) return onPedido(p.creditos)
     setErro(r.erro === "pedido_pendente" ? "Já há um pedido aguardando o pagamento." : "Não foi possível enviar o pedido. Tente de novo.")

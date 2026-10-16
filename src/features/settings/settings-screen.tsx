@@ -1,132 +1,93 @@
-import { Check } from "lucide-react"
-import { useCallback, useEffect, useState } from "react"
-import { Link, useSearchParams } from "react-router"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Link, Navigate, useSearchParams } from "react-router"
 
-import { useConnections } from "@/app/use-connections"
-import { useCredits } from "@/app/use-credits"
+import { useConta } from "@/app/use-conta"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
 import { Card, CardContent } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { companySources } from "@/features/integrations/company-sources"
-import { ConfiguracoesDaEmpresaReal } from "@/features/settings/configuracoes-empresa-real"
-import { CreditsSection } from "@/features/settings/credits-section"
+import { useConexoes } from "@/features/integrations/conexoes-dados"
+import { ContextoDaEmpresa } from "@/features/settings/contexto-da-empresa"
+import { CreditosDaEmpresaReal } from "@/features/settings/creditos-empresa-real"
+import { EquipeReal } from "@/features/settings/equipe-real"
+import { useEquipeReal } from "@/features/settings/equipe-real-dados"
 import { DL } from "@/features/settings/layout"
-import { MqlSection } from "@/features/settings/mql-section"
-import { PreferenciasDeNotificacao } from "@/features/settings/notifications-prefs"
-import { PlanSection } from "@/features/settings/plan-section"
-import { SampleDataCard } from "@/features/settings/sample-data-card"
-import { TeamSection } from "@/features/settings/team-section"
-import { useTeam } from "@/features/settings/use-team"
-import { COMPANIES, activeCompanyId, empresaReal, switchCompany } from "@/mocks/companies"
-import { companyContext, currentUser, externalAI } from "@/mocks/misc"
-import { PLANO, mesmoEmail, perfilLabel, type Equipe } from "@/mocks/team"
+import { PreferenciasDeNotificacao } from "@/features/settings/preferencias-de-notificacao"
+import { chamarApi } from "@/lib/conta/api"
+import { CONFIGURAR_A_IA, nomeDoModelo, useIaDoEspaco } from "@/lib/conta/empresa"
+import { empresaAberta, switchCompany, type EmpresaReal } from "@/lib/conta/empresa-aberta"
+import { PERFIL_LABEL, VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
+import { cn } from "@/lib/utils"
+
+// 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-041 · PD-087): baixa profundidade, seções como abas, tudo do
+// banco. Espaço de trabalho (empresas, vagas, modelo de IA), Contexto da empresa (o que a IA lê sobre o negócio),
+// Usuários e perfis, Notificações (por pessoa · PD-093), Plano e Créditos de IA. Conexões ficam em Integrações.
 
 const TABS = [
   ["workspace", "Espaço de trabalho"],
   ["context", "Contexto da empresa"],
   ["users", "Usuários e perfis"],
   ["notifications", "Notificações"],
-  ["external", "IA externa"],
   ["billing", "Plano"],
   ["creditos", "Créditos de IA"],
 ] as const
 
-/** Lista em prosa: "Meta Ads, Google Ads, E-mail e WhatsApp". */
-const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
+const LINK = "font-medium text-link underline-offset-4 hover:underline"
 
-// O que cada consulta autorizada entrega, na língua da tela: o nome técnico da ferramenta (MCP) não é texto
-// de interface. Nome desconhecido aparece como veio.
-const CONSULTA: Record<string, string> = {
-  get_metrics: "métricas",
-  get_campaigns: "campanhas",
-  get_goals: "metas",
-  get_products: "produtos",
-  get_insights: "achados",
-}
-const consulta = (tool: string) => CONSULTA[tool] ?? tool
-const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+/** "Nenhuma fonte conectada" · "1 fonte conectada" · "2 fontes conectadas". */
+const fontesConectadas = (n: number) => (n === 0 ? "Nenhuma fonte conectada" : n === 1 ? "1 fonte conectada" : `${n} fontes conectadas`)
 
-/** "hoje 08:41 · Claude (get_insights)" ou "… · Claude · get_insights" → "hoje 08:41 · Claude consultou achados". */
-function ultimoAcesso(raw: string) {
-  const m = raw.match(/^(.+?) · (.+?)(?: · | \()(get_\w+)\)?$/)
-  return m ? `${m[1]} · ${m[2]} consultou ${consulta(m[3])}` : raw.replace(/get_\w+/g, consulta)
-}
-
-/** Perfil de quem está logado numa equipe ("Administrador"); `null` se não estiver nela. */
-function meuPerfil(equipe: Equipe): string | null {
-  const eu = equipe.pessoas.find((p) => mesmoEmail(p.email, currentUser.email))
-  return eu ? perfilLabel(eu.perfil, eu.feminino) : null
-}
-
-// 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-028 · PD-041): baixa profundidade, seções como abas.
-// Conexões saíram para /integrations (item primário da nav). "Gerenciar empresas" (seletor do header) cai
-// em Espaço de trabalho; contexto e pessoas são da empresa ativa; o plano é do espaço de trabalho (PD-053).
-/** Empresa real (PD-080): as seções do banco; nos exemplos, as de sempre. */
 export function SettingsScreen() {
-  return empresaReal ? <ConfiguracoesDaEmpresaReal empresa={empresaReal} /> : <ConfiguracoesDeExemplo />
+  // Sem empresa ainda, o lugar é a Configuração inicial.
+  return empresaAberta ? <Configuracoes empresa={empresaAberta} /> : <Navigate to="/onboarding" replace />
 }
 
-function ConfiguracoesDeExemplo() {
-  const { connections, toggleNotification, lastChange, clearLastChange } = useConnections()
+function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
+  const conta = useConta()
   const [params, setParams] = useSearchParams()
   const tab = TABS.some(([v]) => v === params.get("secao")) ? (params.get("secao") as string) : "workspace"
-  // Pessoas e plano (Q40 A): um estado só para as abas Usuários e perfis e Plano, que contam o mesmo limite.
-  const team = useTeam()
-  const vagas = `${team.noPlano} de ${PLANO.pessoas} pessoas no plano`
-  const { saldo } = useCredits()
-  const creditosCtx = `Créditos de IA: ${saldo.total} de ${saldo.entradas}, ${saldo.usados} usados no mês`
-  useAskScreenContext("Configurações", [`Seção: ${TABS.find((t) => t[0] === tab)?.[1] ?? tab}`, ...(tab === "users" || tab === "billing" ? [vagas] : []), ...(tab === "billing" || tab === "creditos" ? [creditosCtx] : [])])
+  const { equipe, recarregar } = useEquipeReal(empresa.id)
+  useAskScreenContext("Configurações", [`Seção: ${TABS.find((t) => t[0] === tab)?.[1] ?? tab}`])
 
-  // Confirmação das ações desta tela (pessoas, convites, pedidos). As do provider (notificações, simular falha)
-  // chegam por `lastChange`; a mais recente vence, porque cada lado limpa o outro ao avisar.
   const [note, setNote] = useState<{ texto: string; n: number } | null>(null)
-  const avisar = useCallback(
-    (texto: string) => {
-      clearLastChange()
-      setNote((cur) => ({ texto, n: (cur?.n ?? 0) + 1 }))
-    },
-    [clearLastChange]
-  )
+  const avisar = useCallback((texto: string) => setNote((cur) => ({ texto, n: (cur?.n ?? 0) + 1 })), [])
   useEffect(() => {
     if (!note) return
     const t = setTimeout(() => setNote(null), 4000)
     return () => clearTimeout(t)
   }, [note])
-  useEffect(() => {
-    if (!lastChange) return
-    const t = setTimeout(clearLastChange, 4000)
-    return () => clearTimeout(t)
-  }, [lastChange, clearLastChange])
-  const alternar = (label: string, canal: "inApp" | "email") => {
-    setNote(null)
-    toggleNotification(label, canal)
-  }
 
-  // A mesma contagem de Integrações: na empresa sem loja, as lojas nunca conectadas não contam (PD-040).
-  const { fontes, conectadas } = companySources(connections)
-  // Perfil em cada empresa, lido das equipes (o próprio perfil não se troca, mas a equipe é a fonte).
-  const perfilEm = (id: string) => meuPerfil(id === activeCompanyId ? team.equipe : (team.outras.find((o) => o.id === id)?.equipe ?? { pessoas: [], convites: [] }))
+  // As empresas do espaço aberto que a pessoa vê (as dela; quem criou o espaço está em todas · PD-078).
+  const espaco = (conta.modo === "dentro" ? conta.eu?.espacos : undefined)?.find((e) => e.id === empresa.espaco.id) ?? empresa.espaco
+  const vagas = equipe?.vagas
+  const [criando, setCriando] = useState(0)
+  const adicionarRef = useRef<HTMLButtonElement>(null)
+  // Um fato só no subtítulo: as fontes da empresa (a Meta Ads de verdade · fase 2; as outras estão "Em breve" · PD-095).
+  const { dados: fontes } = useConexoes(empresa.id)
+  const conectadas = fontes?.conexoes.filter((c) => c.estado !== "desconectada" && c.estado !== "autorizada").length ?? 0
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-semibold">Configurações</h1>
-          {/* Um fato só no subtítulo (PD-024): empresas, usuários e plano estão nas próprias abas. */}
           <p className="text-sm text-muted-foreground">
-            <Link to="/integrations" className="font-medium text-link underline-offset-4 hover:underline">
-              {conectadas} de {fontes.length} fontes conectadas
+            <Link to="/integrations" className={LINK}>
+              {fontes ? fontesConectadas(conectadas) : "Fontes em Integrações"}
             </Link>
           </p>
         </div>
-        <Link to="/onboarding" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
-          Refazer configuração inicial
+        <Link to="/onboarding?passos=1" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+          Comece por aqui
         </Link>
-        <StatusNote message={lastChange ?? note?.texto} />
+        <StatusNote message={note?.texto} />
       </header>
 
       <Tabs value={tab} onValueChange={(v) => setParams({ secao: String(v) }, { replace: true })}>
@@ -140,122 +101,232 @@ function ConfiguracoesDeExemplo() {
 
         <TabsContent value="workspace" className="pt-4 text-sm">
           <Card>
-          <CardContent>
-          <dl className={DL}>
-            <dt className="text-muted-foreground">Empresas</dt>
-            <dd>
-              {/* Cada empresa com o seu perfil nela (PD-053); trocar daqui é o mesmo que trocar no seletor do header
-                  (PD-041). Uma grade só (subgrid): o perfil fica na mesma coluna nas duas linhas, com selo ou botão ao lado. */}
-              <ul className="grid grid-cols-1 divide-y divide-border/70 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-x-6">
-                {COMPANIES.map((c) => (
-                  // O perfil é coluna própria: o segmento já tem "·" ("Vestuário · loja própria").
-                  <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-2 first:pt-0 last:pb-0 sm:col-span-3 sm:grid-cols-subgrid">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="font-medium">{c.name}</span>
-                      <span className="text-xs text-muted-foreground">{c.segment}</span>
-                    </span>
-                    <span className="text-xs text-muted-foreground max-sm:col-start-1 max-sm:row-start-2">
-                      <span className="sr-only">Seu perfil: </span>
-                      {perfilEm(c.id) ?? c.role}
-                    </span>
-                    {c.id === activeCompanyId ? (
-                      <Badge variant="secondary" className="justify-self-end font-normal max-sm:row-span-2">
-                        Ativa
-                      </Badge>
-                    ) : (
-                      <Button variant="outline" size="xs" className="justify-self-end max-sm:row-span-2" onClick={() => switchCompany(c.id, "/settings?secao=workspace")}>
-                        Trocar para {c.name}
+            <CardContent>
+              <dl className={DL}>
+                <dt className="text-muted-foreground">Espaço de trabalho</dt>
+                <dd className="font-medium">{espaco.nome}</dd>
+                <dt className="text-muted-foreground">Empresas</dt>
+                <dd>
+                  <ul className="grid grid-cols-1 divide-y divide-border/70 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-x-6">
+                    {espaco.empresas.map((e) => (
+                      <li key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 py-2 first:pt-0 last:pb-0 sm:col-span-3 sm:grid-cols-subgrid">
+                        <span className="flex min-w-0 flex-col">
+                          <span className="font-medium">{e.nome}</span>
+                          {e.segmento && <span className="text-xs text-muted-foreground">{e.segmento}</span>}
+                        </span>
+                        <span className="text-xs text-muted-foreground max-sm:col-start-1 max-sm:row-start-2">
+                          <span className="sr-only">Seu perfil: </span>
+                          {PERFIL_LABEL[e.perfil]}
+                        </span>
+                        {e.id === empresa.id ? (
+                          <Badge variant="secondary" className="justify-self-end font-normal max-sm:row-span-2">
+                            Ativa
+                          </Badge>
+                        ) : (
+                          <Button variant="outline" size="xs" className="justify-self-end max-sm:row-span-2" onClick={() => switchCompany(e.id, "/settings?secao=workspace")}>
+                            Trocar para {e.nome}
+                          </Button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    {vagas && (
+                      <p className="text-xs text-muted-foreground">
+                        {vagas.empresas} de {vagas.limiteEmpresas} empresas do plano.
+                      </p>
+                    )}
+                    {espaco.gerencia && vagas && vagas.empresas < vagas.limiteEmpresas && (
+                      <Button ref={adicionarRef} variant="outline" size="xs" onClick={() => setCriando((n) => n + 1)}>
+                        Adicionar empresa
                       </Button>
                     )}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-2 text-xs text-muted-foreground">
-                {COMPANIES.length} de {PLANO.empresas} empresas do plano.
-              </p>
-            </dd>
-            <dt className="text-muted-foreground">Fuso e moeda</dt>
-            <dd>Horário de Brasília · Real (R$)</dd>
-          </dl>
-          </CardContent>
+                  </div>
+                </dd>
+                <dt className="text-muted-foreground">Modelo de IA</dt>
+                <dd>
+                  <ModeloDeIa espaco={espaco.id} />
+                </dd>
+                <dt className="text-muted-foreground">Fuso e moeda</dt>
+                <dd>Horário de Brasília · Real (R$)</dd>
+              </dl>
+            </CardContent>
           </Card>
-          {/* PD-036 · PD-046: o único lugar da interface que diz que os dados são de exemplo; Simular falha (PD-055)
-              e Simular saldo (PD-057). */}
-          <SampleDataCard avisar={avisar} />
         </TabsContent>
 
-        <TabsContent value="context" className="pt-4 text-sm">
-          <Card>
-          <CardContent>
-          <dl className={DL}>
-            <dt className="text-muted-foreground">Segmento</dt>
-            <dd>{companyContext.segment}</dd>
-            <dt className="text-muted-foreground">Modelo</dt>
-            <dd>{companyContext.model}</dd>
-            <dt className="text-muted-foreground">Público</dt>
-            <dd>{companyContext.audience}</dd>
-            <dt className="text-muted-foreground">Objetivos</dt>
-            <dd>
-              {/* Um por linha: os objetivos têm números com vírgula ("ROAS ≥ 4,0x"), e a vírgula da lista se confundiria. */}
-              <ul className="flex flex-col gap-0.5">
-                {companyContext.objectives.map((o) => (
-                  <li key={o}>{o}</li>
-                ))}
-              </ul>
-            </dd>
-            <dt className="text-muted-foreground">Canais</dt>
-            <dd>{lista.format(companyContext.channels)}</dd>
-            <dt className="text-muted-foreground">Ofertas</dt>
-            <dd>{companyContext.offers}</dd>
-            {/* Critério de lead qualificado (PD-069): sem ele, o MQL não aparece no Início. */}
-            <dt className="text-muted-foreground">Lead qualificado (MQL)</dt>
-            <dd>
-              <MqlSection avisar={avisar} />
-            </dd>
-          </dl>
-          <p className="mt-3 text-xs text-muted-foreground">Usado pelo Perguntar à IA, pelos achados e pelo Marketing OS.</p>
-          </CardContent>
-          </Card>
+        <TabsContent value="context" className="pt-4">
+          <ContextoDaEmpresa empresa={empresa} avisar={avisar} />
         </TabsContent>
 
         <TabsContent value="users" className="pt-4">
-          <TeamSection team={team} avisar={avisar} />
+          <EquipeReal empresa={empresa} equipe={equipe} recarregar={recarregar} avisar={avisar} />
         </TabsContent>
 
         <TabsContent value="notifications" className="pt-4">
-          <PreferenciasDeNotificacao alternar={alternar} />
-        </TabsContent>
-
-        <TabsContent value="external" className="pt-4 text-sm">
-          <Card>
-          <CardContent>
-          <dl className={DL}>
-            <dt className="text-muted-foreground">Acesso externo</dt>
-            <dd className="inline-flex items-center gap-1.5">
-              <Check aria-hidden className="size-3.5 text-emerald-700" />
-              habilitado
-            </dd>
-            <dt className="text-muted-foreground">Clientes</dt>
-            <dd>{lista.format(externalAI.clients)}</dd>
-            <dt className="text-muted-foreground">Consultas autorizadas</dt>
-            <dd>{maiuscula(lista.format(externalAI.tools.map(consulta)))}</dd>
-            <dt className="text-muted-foreground">Último acesso</dt>
-            <dd>{ultimoAcesso(externalAI.lastAccess)}</dd>
-          </dl>
-          <p className="mt-3 text-xs text-muted-foreground">Credenciais das integrações nunca são expostas ao modelo externo.</p>
-          </CardContent>
-          </Card>
+          <PreferenciasDeNotificacao avisar={avisar} />
         </TabsContent>
 
         <TabsContent value="billing" className="pt-4 text-sm">
-          <PlanSection team={team} avisar={avisar} />
+          <Card>
+            <CardContent className="flex flex-col gap-3">
+              <dl className={DL}>
+                <dt className="text-muted-foreground">Plano</dt>
+                <dd className="font-medium">{espaco.plano.nome}</dd>
+                <dt className="text-muted-foreground">Limites</dt>
+                <dd>
+                  <ul className="flex flex-col gap-0.5">
+                    <li>Empresas: {vagas ? `${vagas.empresas} de ${vagas.limiteEmpresas}` : espaco.plano.empresas}</li>
+                    <li>Pessoas: {vagas ? `${vagas.pessoas} de ${vagas.limitePessoas}` : espaco.plano.pessoas}</li>
+                    <li>
+                      Créditos de IA: {espaco.plano.creditosMes} por mês.{" "}
+                      <Link to="/settings?secao=creditos" className={LINK}>
+                        Ver saldo
+                      </Link>
+                    </li>
+                  </ul>
+                </dd>
+              </dl>
+              <p className="text-xs text-muted-foreground">O plano é do espaço de trabalho e vale para todas as empresas dele.</p>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         <TabsContent value="creditos" className="pt-4">
-          <CreditsSection avisar={avisar} />
+          <CreditosDaEmpresaReal empresa={empresa} avisar={avisar} />
         </TabsContent>
       </Tabs>
 
+      {criando > 0 && (
+        <NovaEmpresaDialog
+          key={criando}
+          espacoId={espaco.id}
+          onCriada={async (nome) => {
+            setCriando(0)
+            if (conta.modo === "dentro") await conta.recarregar()
+            await recarregar()
+            avisar(`${nome} criada. Troque para ela no seletor de empresa.`)
+          }}
+          onClose={() => {
+            setCriando(0)
+            requestAnimationFrame(() => adicionarRef.current?.focus())
+          }}
+        />
+      )}
     </div>
+  )
+}
+
+/** Uma linha: o modelo que a IA do espaço usa e onde ajustar (Integrações › Inteligência artificial · PD-088). */
+function ModeloDeIa({ espaco }: { espaco: string }) {
+  const { dados, erro } = useIaDoEspaco(espaco)
+  if (!dados) return erro ? <span className="text-muted-foreground">Não foi possível ler agora.</span> : <Skeleton className="h-4 w-48" />
+  if (!dados.ligada) {
+    return (
+      <span>
+        <span className="font-medium">IA desligada.</span>{" "}
+        {dados.gerencia ? (
+          <Link to={CONFIGURAR_A_IA} className={LINK}>
+            Conectar o OpenRouter em Integrações
+          </Link>
+        ) : (
+          <span className="text-muted-foreground">Peça a quem gerencia o espaço para conectar o OpenRouter.</span>
+        )}
+      </span>
+    )
+  }
+  return (
+    <span>
+      {nomeDoModelo(dados)}.{" "}
+      <Link to={CONFIGURAR_A_IA} className={LINK}>
+        {dados.gerencia ? "Ajustar em Integrações" : "Ver em Integrações"}
+      </Link>
+    </span>
+  )
+}
+
+/** Empresa nova no espaço (PD-078: quem criou o espaço), com quem cria como Administrador. */
+function NovaEmpresaDialog({ espacoId, onCriada, onClose }: { espacoId: string; onCriada: (nome: string) => void; onClose: () => void }) {
+  const [nome, setNome] = useState("")
+  const [segmento, setSegmento] = useState("")
+  const [vocabulario, setVocabulario] = useState<Vocabulario>("venda")
+  const [erro, setErro] = useState<string | null>(null)
+  const [enviando, setEnviando] = useState(false)
+
+  const criar = async () => {
+    if (!nome.trim()) {
+      setErro("Digite o nome da empresa.")
+      return
+    }
+    setEnviando(true)
+    setErro(null)
+    const r = await chamarApi(`/api/espacos/${espacoId}/empresas`, { method: "POST", corpo: { nome: nome.trim(), segmento: segmento.trim() || undefined, vocabulario } })
+    if (r.ok) return onCriada(nome.trim())
+    setEnviando(false)
+    setErro(r.erro === "limite_empresas" ? "O plano chegou ao limite de empresas." : r.erro === "sem_permissao" ? "Só quem criou o espaço de trabalho adiciona empresa." : "Não foi possível criar a empresa agora. Tente de novo.")
+  }
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(v) => {
+        if (!v) onClose()
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Adicionar empresa</DialogTitle>
+          <DialogDescription>Você entra nela como Administrador.</DialogDescription>
+        </DialogHeader>
+        <form
+          id="form-nova-empresa"
+          noValidate
+          className="flex flex-col gap-4 text-sm"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void criar()
+          }}
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="nova-empresa-nome">Nome da empresa</Label>
+            <Input id="nova-empresa-nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={80} autoFocus aria-invalid={!!erro && !nome.trim()} aria-describedby={erro ? "nova-empresa-erro" : undefined} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="nova-empresa-segmento">Segmento</Label>
+            <Input id="nova-empresa-segmento" value={segmento} onChange={(e) => setSegmento(e.target.value)} maxLength={120} placeholder="Ex.: Vestuário" />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span id="nova-empresa-vocab" className="text-sm font-medium">
+              Como a empresa chama o resultado da mídia
+            </span>
+            <RadioGroup value={vocabulario} onValueChange={(v) => setVocabulario(v as Vocabulario)} aria-labelledby="nova-empresa-vocab" className="gap-0 divide-y divide-border/70 rounded-xl border">
+              {VOCABULARIOS.map((v) => (
+                <div key={v.id} className="flex items-start gap-3 px-4 py-3">
+                  <RadioGroupItem value={v.id} id={`nova-empresa-${v.id}`} aria-describedby={`nova-empresa-${v.id}-nota`} className="mt-0.5" />
+                  <span className="flex flex-col gap-0.5">
+                    <Label htmlFor={`nova-empresa-${v.id}`}>{v.titulo}</Label>
+                    <span id={`nova-empresa-${v.id}-nota`} className="text-xs text-muted-foreground">
+                      {v.nota}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </RadioGroup>
+          </div>
+          {erro && (
+            <p id="nova-empresa-erro" role="alert" className="text-sm text-destructive">
+              {erro}
+            </p>
+          )}
+        </form>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" form="form-nova-empresa" disabled={enviando}>
+            {enviando ? "Criando…" : "Criar empresa"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

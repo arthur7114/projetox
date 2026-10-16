@@ -11,9 +11,9 @@ import { chamarApi } from "@/lib/conta/api"
 import { abrirDepoisDeEntrar } from "@/lib/conta/destino"
 import { VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
 
-// Configuração inicial de quem acabou de criar a conta (11 · PD-080): só o passo Empresa. Cria o espaço de trabalho e
-// a primeira empresa, com a pessoa como Administrador (`POST /api/espacos` · `criar_espaco`), e abre a empresa, que
-// mostra a lacuna de fonte até a primeira sincronização. Contexto, Conectar e Metas ficam para quando houver fonte.
+// Configuração inicial de quem acabou de criar a conta (11 · PD-080 · PD-087): o passo Empresa. Cria o espaço de trabalho
+// e a primeira empresa, com a pessoa como Administrador (`POST /api/espacos` · `criar_espaco`), e abre a empresa em
+// Comece por aqui (`/onboarding?passos=1`): Meta Ads, IA, contexto, metas e equipe, cada um com o estado de verdade.
 
 const ERRO: Record<string, string> = {
   nome_obrigatorio: "Digite o nome da empresa.",
@@ -44,7 +44,7 @@ export function PrimeiroAcesso() {
       return
     }
     const eu = await conta.recarregar()
-    if (eu) abrirDepoisDeEntrar(eu, null, r.ok ? r.dados.empresa : undefined)
+    if (eu) abrirDepoisDeEntrar(eu, "/onboarding?passos=1", r.ok ? r.dados.empresa : undefined)
     else window.location.assign("/")
   }
 
@@ -53,7 +53,7 @@ export function PrimeiroAcesso() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-2xl font-semibold">Configuração inicial</h1>
-        <p className="text-sm text-muted-foreground">Comece pela empresa. As fontes vêm depois, em Integrações.</p>
+        <p className="text-sm text-muted-foreground">Comece pela empresa. Em seguida, uma lista curta mostra o que falta para usar de verdade.</p>
       </header>
       <Card className="[--card-spacing:--spacing(6)]">
         <CardContent>
