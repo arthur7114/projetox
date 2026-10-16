@@ -233,18 +233,28 @@ end $$;
 update public.relatorios set proxima_em = now() - interval '1 minute'
 where id in (teste.valor('rel_semanal')::uuid, teste.valor('rel_resumo')::uuid, teste.valor('rel_do_outro')::uuid);
 delete from public.membros where empresa_id = teste.valor('rel_empresa')::uuid and pessoa_id = teste.id('rel9c.outro');
--- Uma execução que ficou no meio há 20 minutos.
+-- Uma execução que ficou no meio há 20 minutos e um resumo da agenda parado com o crédito reservado.
 insert into public.relatorio_execucoes (relatorio_id, empresa_id, tipo, nome, por, periodo_de, periodo_ate, iniciada_em)
 values (teste.valor('rel_semanal')::uuid, teste.valor('rel_empresa')::uuid, 'relatorio', 'Executivo semanal', 'agenda', '2026-10-01', '2026-10-07',
         now() - interval '20 minutes');
+insert into public.creditos (espaco_id, tipo, quantidade, funcionalidade, titulo, empresa_id, pessoa_id)
+values (teste.valor('rel_espaco')::uuid, 'consumo', -1, 'resumos', 'Resumo da IA: Leads de ontem', teste.valor('rel_empresa')::uuid, teste.id('rel9c.membro'));
+select teste.guarda('rel_credito_parado', (select max(id)::text from public.creditos where espaco_id = teste.valor('rel_espaco')::uuid));
+insert into public.relatorio_execucoes (relatorio_id, empresa_id, tipo, nome, por, periodo_de, periodo_ate, iniciada_em, creditos, credito_id)
+values (teste.valor('rel_resumo')::uuid, teste.valor('rel_empresa')::uuid, 'resumo_ia', 'Leads de ontem', 'agenda', '2026-10-01', '2026-10-07',
+        now() - interval '20 minutes', 1, teste.valor('rel_credito_parado')::bigint);
+select teste.guarda('rel_exec_parada', (select id::text from public.relatorio_execucoes where credito_id = teste.valor('rel_credito_parado')::bigint));
 
 set role service_role;
 select teste.como_job();
 do $$
 declare
+  v_fila jsonb;
   v_ids uuid[];
+  v_ctx jsonb;
 begin
-  select array_agg(r.id) into v_ids from public.relatorios_a_rodar(50) r;
+  v_fila := public.relatorios_a_rodar(50);
+  select array_agg((c -> 'relatorio' ->> 'id')::uuid) into v_ids from jsonb_array_elements(v_fila) c where c ? 'relatorio';
   perform teste.igual(teste.valor('rel_semanal')::uuid = any(v_ids), true, 'o semanal venceu e vai rodar');
   perform teste.igual(teste.valor('rel_resumo')::uuid = any(v_ids), true, 'o resumo também');
   perform teste.igual(teste.valor('rel_do_outro')::uuid = any(coalesce(v_ids, '{}')), false, 'o de quem saiu da empresa não roda');
@@ -257,11 +267,84 @@ begin
                        and empresa_id = teste.valor('rel_empresa')::uuid)::int, 0, 'Membro não recebe');
   perform teste.igual((select proxima_em > now() from public.relatorios where id = teste.valor('rel_semanal')::uuid), true,
     'a próxima vez já fica marcada');
-  select array_agg(r.id) into v_ids from public.relatorios_a_rodar(50) r;
+
+  -- A fila já devolve a execução aberta: a vez não se perde entre marcar a próxima e abrir.
+  select c into v_ctx from jsonb_array_elements(v_fila) c where c -> 'relatorio' ->> 'id' = teste.valor('rel_semanal');
+  perform teste.guarda('rel_ctx_semanal', v_ctx::text);
+  perform teste.igual((select estado from public.relatorio_execucoes where id = (v_ctx ->> 'execucao')::uuid), 'rodando', 'com a execução aberta');
+  select c into v_ctx from jsonb_array_elements(v_fila) c where c -> 'relatorio' ->> 'id' = teste.valor('rel_resumo');
+  perform teste.guarda('rel_ctx_resumo', v_ctx::text);
+  perform teste.igual((v_ctx ->> 'reservado')::boolean, true, 'o resumo abre com o crédito reservado');
+  perform teste.igual((select creditos from public.relatorio_execucoes where id = (v_ctx ->> 'execucao')::uuid), 1, 'a reserva na execução');
+  perform teste.igual((select c.funcionalidade || ':' || c.quantidade from public.creditos c
+                       join public.relatorio_execucoes x on x.credito_id = c.id where x.id = (v_ctx ->> 'execucao')::uuid),
+    'resumos:-1', 'e no extrato do espaço');
+
+  select array_agg((c -> 'relatorio' ->> 'id')::uuid) into v_ids from jsonb_array_elements(public.relatorios_a_rodar(50)) c where c ? 'relatorio';
   perform teste.igual(teste.valor('rel_semanal')::uuid = any(coalesce(v_ids, '{}')), false, 'outra chamada não pega o mesmo');
   perform teste.igual((select count(*) from public.relatorio_execucoes where relatorio_id = teste.valor('rel_semanal')::uuid and estado = 'erro'
                        and nota = 'A execução não terminou.')::int, 1, 'a execução parada há 20 minutos fica com erro');
+  perform teste.igual((select estado || ':' || creditos || ':' || coalesce(credito_id::text, '-') from public.relatorio_execucoes
+                       where id = teste.valor('rel_exec_parada')::uuid), 'erro:0:-', 'o resumo parado também, sem crédito');
+  perform teste.igual((select count(*) from public.creditos where id = teste.valor('rel_credito_parado')::bigint)::int, 0, 'a reserva dele volta');
+  perform teste.igual((select count(*) from public.notificacoes where pessoa_id = teste.id('rel9c.membro')
+                       and chave = 'execucao:' || teste.valor('rel_exec_parada') and titulo = 'Não deu para gerar Leads de ontem')::int, 1,
+    'e quem criou é avisado');
 end $$;
+
+-- O resumo aberto pela fila termina sem a IA: a reserva volta ao espaço.
+reset role;
+do $$
+declare
+  v_ctx jsonb := teste.valor('rel_ctx_resumo')::jsonb;
+  v_antes integer := (select s.total from interno.saldo_do_espaco(teste.valor('rel_espaco')::uuid) s);
+begin
+  perform teste.igual(public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'erro', null, 'A IA não está configurada.', null, 0, '[]'), 0,
+    'sem resposta, nada gasto');
+  perform teste.igual((select s.total from interno.saldo_do_espaco(teste.valor('rel_espaco')::uuid) s), v_antes + 1, 'o crédito reservado volta');
+  perform teste.igual((select creditos || ':' || coalesce(credito_id::text, '-') from public.relatorio_execucoes where id = (v_ctx ->> 'execucao')::uuid),
+    '0:-', 'e a execução fica sem crédito');
+  perform teste.igual((select titulo from public.notificacoes where chave = 'execucao:' || (v_ctx ->> 'execucao')),
+    'Não deu para gerar Leads de ontem', 'o aviso do erro');
+end $$;
+
+-- A vez que não abre (a execução falha ao ser criada) fica no histórico com erro e avisa quem criou.
+reset role;
+create function teste.quebra_execucao() returns trigger language plpgsql as $$
+begin
+  if new.nome = 'Quebrado' and new.estado = 'rodando' then
+    raise exception 'quebrado de propósito';
+  end if;
+  return new;
+end $$;
+create trigger quebra_execucao before insert on public.relatorio_execucoes for each row execute function teste.quebra_execucao();
+set role authenticated;
+select teste.como('rel9c.membro');
+select teste.guarda('rel_quebrado', public.salvar_relatorio(teste.valor('rel_empresa')::uuid, null, 'relatorio', 'Quebrado', 'empresa',
+  array['campanhas'], null, '{"tipo": "7d"}', null, '{"freq": "diaria", "hora": "05:00"}', null)::text);
+reset role;
+update public.relatorios set proxima_em = now() - interval '1 minute' where id = teste.valor('rel_quebrado')::uuid;
+set role service_role;
+select teste.como_job();
+do $$
+declare
+  v_fila jsonb := public.relatorios_a_rodar(50);
+  v_item jsonb;
+begin
+  select c into v_item from jsonb_array_elements(v_fila) c where c ->> 'falhou' = teste.valor('rel_quebrado');
+  perform teste.igual(v_item is not null, true, 'a fila diz que não abriu');
+  perform teste.igual((select estado || ':' || nota from public.relatorio_execucoes where id = (v_item ->> 'execucao')::uuid),
+    'erro:Não deu para abrir a execução.', 'a vez fica no histórico com erro');
+  perform teste.igual((select proxima_em > now() from public.relatorios where id = teste.valor('rel_quebrado')::uuid), true, 'e a próxima segue a agenda');
+  perform teste.igual((select dados ->> 'erro' from public.eventos where tipo = 'relatorio.falhou' and dados ->> 'execucao' = v_item ->> 'execucao'),
+    'quebrado de propósito', 'o motivo no evento');
+  perform teste.igual((select count(*) from public.notificacoes where pessoa_id = teste.id('rel9c.membro') and chave = 'execucao:' || (v_item ->> 'execucao')
+                       and titulo = 'Não deu para gerar Quebrado')::int, 1, 'e avisa quem criou');
+end $$;
+reset role;
+drop trigger quebra_execucao on public.relatorio_execucoes;
+drop function teste.quebra_execucao();
+update public.relatorios set ativo = false where id = teste.valor('rel_quebrado')::uuid;
 
 -- A Administradora retoma a agenda de quem saiu: passa a ser a dona, e a agenda não pausa de novo.
 reset role;
@@ -285,10 +368,16 @@ set role service_role;
 select teste.como_job();
 do $$
 declare
-  v_ids uuid[];
+  v_ctx jsonb;
 begin
-  select array_agg(r.id) into v_ids from public.relatorios_a_rodar(50) r;
-  perform teste.igual(teste.valor('rel_do_outro')::uuid = any(coalesce(v_ids, '{}')), true, 'retomada, a agenda roda');
+  select c into v_ctx from jsonb_array_elements(public.relatorios_a_rodar(50)) c where c -> 'relatorio' ->> 'id' = teste.valor('rel_do_outro');
+  perform teste.igual(v_ctx is not null, true, 'retomada, a agenda roda');
+  perform teste.igual(v_ctx -> 'pessoa' ->> 'nome', 'Dona dos Relatórios', 'em nome da nova dona');
+  -- A IA respondeu sem dado (PD-064): a execução fica pronta e a reserva volta.
+  perform teste.igual(public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1, "tipo": "resumo_ia"}', 'Sem dado', null, 0, '[]'), 0,
+    'resposta sem dado não gasta');
+  perform teste.igual((select estado || ':' || creditos || ':' || coalesce(credito_id::text, '-') from public.relatorio_execucoes
+                       where id = (v_ctx ->> 'execucao')::uuid), 'ok:0:-', 'pronta, sem crédito');
 end $$;
 
 -- Rodar o semanal pela agenda: o contexto, a leitura como quem criou e o fim com o aviso.
@@ -298,7 +387,7 @@ declare
   v_exec uuid;
   v_hoje date := (now() at time zone 'America/Sao_Paulo')::date;
 begin
-  v_ctx := public.relatorio_iniciar(teste.valor('rel_semanal')::uuid, null, false);
+  v_ctx := teste.valor('rel_ctx_semanal')::jsonb;
   v_exec := (v_ctx ->> 'execucao')::uuid;
   perform teste.guarda('rel_exec_agenda', v_exec::text);
   perform teste.igual((v_ctx ->> 'porAgenda')::boolean, true, 'pela agenda');
@@ -350,8 +439,13 @@ declare
 begin
   v_ctx := public.relatorio_iniciar(teste.valor('rel_resumo')::uuid, null, false);
   perform teste.igual((v_ctx ->> 'custo')::int, 1, 'o resumo custa 1 crédito');
-  perform teste.igual((v_ctx ->> 'saldo')::int, 0, 'o espaço está sem saldo');
+  perform teste.igual((v_ctx ->> 'reservado')::boolean, false, 'sem saldo, a agenda abre sem reserva');
+  perform teste.igual((select creditos from public.relatorio_execucoes where id = (v_ctx ->> 'execucao')::uuid), 0, 'e sem crédito na execução');
   perform teste.igual(v_ctx -> 'relatorio' ->> 'instrucao', 'Quantos leads vieram ontem e quanto custaram?', 'com a instrução');
+  perform teste.espera_erro(format($q$ select public.relatorio_iniciar(%L, %L, false) $q$, teste.valor('rel_resumo'), teste.id('rel9c.membro')),
+    'sem_saldo');
+  perform teste.igual((select count(*) from public.relatorio_execucoes where relatorio_id = teste.valor('rel_resumo')::uuid and por = 'pessoa')::int, 0,
+    'quem clica sem saldo não abre execução');
   perform teste.espera_erro(format($q$ select public.ia_cobrar(%L, %L, 'resumos', 1, 'Resumo') $q$, teste.valor('rel_empresa'), teste.id('rel9c.membro')),
     'sem_saldo');
   perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'sem_saldo', null, 'Sem créditos de IA no espaço.', null, 0, '[]');
@@ -361,7 +455,8 @@ begin
   perform teste.espera_erro(format($q$ select public.relatorio_concluir(%L, 'ok', '[1]', null, null, 0, null) $q$, gen_random_uuid()), 'dados_invalidos');
 end $$;
 
--- Com crédito: o débito vem junto com a conclusão, de quem criou; sem saldo na hora, entrega sem débito.
+-- Com 1 crédito e duas execuções ao mesmo tempo: a primeira reserva, a segunda fica sem; o débito é confirmado na
+-- conclusão, de quem criou, e o saldo cai uma vez só.
 reset role;
 insert into public.creditos (espaco_id, tipo, quantidade, titulo) values (teste.valor('rel_espaco')::uuid, 'ajuste', 1, 'Teste: 1 crédito');
 set role service_role;
@@ -369,24 +464,23 @@ select teste.como_job();
 do $$
 declare
   v_ctx jsonb;
+  v_ctx2 jsonb;
   v_exec uuid;
 begin
   v_ctx := public.relatorio_iniciar(teste.valor('rel_resumo')::uuid, null, false);
   v_exec := (v_ctx ->> 'execucao')::uuid;
-  perform teste.igual((v_ctx ->> 'saldo')::int, 1, 'com 1 crédito no espaço');
+  perform teste.igual((v_ctx ->> 'reservado')::boolean, true, 'a primeira reserva o crédito');
+  v_ctx2 := public.relatorio_iniciar(teste.valor('rel_resumo')::uuid, null, false);
+  perform teste.igual((v_ctx2 ->> 'reservado')::boolean, false, 'a segunda, ao mesmo tempo, fica sem');
+  perform teste.igual(public.relatorio_concluir((v_ctx2 ->> 'execucao')::uuid, 'sem_saldo', null, 'Sem créditos de IA no espaço.', null, 0, '[]'), 0,
+    'e termina sem créditos, sem resposta de graça');
   perform teste.igual(public.relatorio_concluir(v_exec, 'ok', '{"versao": 1, "tipo": "resumo_ia"}', 'Resposta', null, 1, '[]'), 1,
     'a resposta com dado gasta 1 crédito');
   perform teste.igual((select creditos from public.relatorio_execucoes where id = v_exec), 1, 'gravado na execução');
-  perform teste.igual((select c.pessoa_id from public.creditos c where c.espaco_id = teste.valor('rel_espaco')::uuid and c.tipo = 'consumo'
-                       order by c.id desc limit 1), teste.id('rel9c.membro'), 'cobrado de quem criou');
-  perform teste.igual((select c.funcionalidade from public.creditos c where c.espaco_id = teste.valor('rel_espaco')::uuid and c.tipo = 'consumo'
-                       order by c.id desc limit 1), 'resumos', 'como resumo');
-
-  v_ctx := public.relatorio_iniciar(teste.valor('rel_resumo')::uuid, null, false);
-  v_exec := (v_ctx ->> 'execucao')::uuid;
-  perform teste.igual(public.relatorio_concluir(v_exec, 'ok', '{"versao": 1, "tipo": "resumo_ia"}', 'Resposta', null, 1, '[]'), 0,
-    'sem saldo na hora, entrega sem débito');
-  perform teste.igual((select estado || ':' || creditos from public.relatorio_execucoes where id = v_exec), 'ok:0', 'e a execução fica pronta');
+  perform teste.igual((select c.pessoa_id from public.creditos c join public.relatorio_execucoes x on x.credito_id = c.id where x.id = v_exec),
+    teste.id('rel9c.membro'), 'cobrado de quem criou');
+  perform teste.igual((select c.funcionalidade from public.creditos c join public.relatorio_execucoes x on x.credito_id = c.id where x.id = v_exec),
+    'resumos', 'como resumo');
   perform teste.espera_erro(format($q$ select public.relatorio_concluir(%L, 'ok', null, null, null, 21, null) $q$, gen_random_uuid()), 'dados_invalidos');
 end $$;
 reset role;
@@ -442,25 +536,33 @@ do $$
 declare
   v_ctx jsonb;
 begin
-  v_ctx := public.relatorio_iniciar(teste.valor('rel_envio')::uuid, teste.id('rel9c.membro'), false, true);
+  -- Mandar para a lista do cliente é de quem muda o relatório: o Membro não manda o da Dona.
+  perform teste.espera_erro(format($q$ select public.relatorio_iniciar(%L, %L, false, true) $q$, teste.valor('rel_envio'), teste.id('rel9c.membro')),
+    'sem_permissao');
+  v_ctx := public.relatorio_iniciar(teste.valor('rel_envio')::uuid, teste.id('rel9c.dona'), false, true);
   perform teste.igual(v_ctx -> 'para', '["a@cliente.com", "b@cliente.com"]'::jsonb, 'Enviar agora manda para a lista');
   perform teste.igual((select para from public.relatorio_execucoes where id = (v_ctx ->> 'execucao')::uuid), array['a@cliente.com', 'b@cliente.com'],
     'a execução guarda para quem foi');
   perform teste.igual((select count(*) from public.eventos where tipo = 'relatorio.gerado' and dados ->> 'execucao' = v_ctx ->> 'execucao'
-                       and pessoa_id = teste.id('rel9c.membro') and dados -> 'para' = '["a@cliente.com", "b@cliente.com"]'::jsonb)::int, 1,
+                       and pessoa_id = teste.id('rel9c.dona') and dados -> 'para' = '["a@cliente.com", "b@cliente.com"]'::jsonb)::int, 1,
     'o evento diz quem mandou e para quem');
   perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Enviado', null, 0, '[]');
 end $$;
 
--- O limite diário de e-mails do espaço: um lote antigo da agenda deixa o espaço no limite.
+-- O limite diário de e-mails do espaço: um lote antigo da agenda deixa o espaço no ponto em que o envio à mão para; a
+-- reserva da agenda segue livre para ela.
 reset role;
 update public.relatorio_execucoes set iniciada_em = iniciada_em - interval '2 minutes' where relatorio_id = teste.valor('rel_envio')::uuid;
-insert into public.relatorio_execucoes (relatorio_id, empresa_id, tipo, nome, por, para, estado, periodo_de, periodo_ate, iniciada_em)
-select teste.valor('rel_envio')::uuid, teste.valor('rel_empresa')::uuid, 'relatorio', 'Lote', 'agenda',
-       array(select 'lote' || i || '@cliente.com' from generate_series(1, interno.limite_de_envios() - (
-         select coalesce(sum(cardinality(x.para)), 0)::int from public.relatorio_execucoes x join public.empresas e on e.id = x.empresa_id
-         where e.espaco_id = teste.valor('rel_espaco')::uuid and x.iniciada_em > now() - interval '1 day')) i),
-       'ok', current_date, current_date, now() - interval '1 hour';
+create function teste.lote_de_envios(p_ate integer) returns void
+language sql as $$
+  insert into public.relatorio_execucoes (relatorio_id, empresa_id, tipo, nome, por, para, estado, periodo_de, periodo_ate, iniciada_em)
+  select teste.valor('rel_envio')::uuid, teste.valor('rel_empresa')::uuid, 'relatorio', 'Lote', 'agenda',
+         array(select 'lote' || i || '@cliente.com' from generate_series(1, p_ate - (
+           select coalesce(sum(cardinality(x.para)), 0)::int from public.relatorio_execucoes x join public.empresas e on e.id = x.empresa_id
+           where e.espaco_id = teste.valor('rel_espaco')::uuid and x.iniciada_em > now() - interval '1 day')) i),
+         'ok', current_date, current_date, now() - interval '1 hour'
+$$;
+select teste.lote_de_envios(interno.limite_de_envios() - interno.reserva_da_agenda());
 set role service_role;
 select teste.como_job();
 do $$
@@ -473,13 +575,37 @@ begin
   perform teste.igual(v_ctx -> 'para', '[]'::jsonb, 'no limite, gerar no aplicativo segue valendo');
   perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Gerado', null, 0, '[]');
   v_ctx := public.relatorio_iniciar(teste.valor('rel_envio')::uuid, null, false);
+  perform teste.igual((v_ctx ->> 'limite')::boolean, false, 'a agenda ainda tem a reserva dela');
+  perform teste.igual(v_ctx -> 'para', '["a@cliente.com", "b@cliente.com"]'::jsonb, 'e envia para a lista');
+  -- Um endereço não recebeu: quem criou sabe pelo aviso.
+  perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Gerado', null, 0,
+    '[{"canal": "app", "estado": "ok"}, {"canal": "email", "para": "a@cliente.com", "estado": "ok"},
+      {"canal": "email", "para": "b@cliente.com", "estado": "erro", "erro": "o envio falhou"}]');
+  perform teste.igual((select titulo || ' / ' || texto from public.notificacoes where chave = 'execucao:' || (v_ctx ->> 'execucao')),
+    'E-mail não saiu para todos: Para o cliente / O relatório está no aplicativo, mas o e-mail não saiu para 1 de 2 endereços. Veja a entrega no Histórico.',
+    'o aviso diz que o e-mail não saiu para todos');
+end $$;
+reset role;
+select teste.lote_de_envios(interno.limite_de_envios());
+set role service_role;
+select teste.como_job();
+do $$
+declare
+  v_ctx jsonb;
+begin
+  v_ctx := public.relatorio_iniciar(teste.valor('rel_envio')::uuid, null, false);
   perform teste.igual((v_ctx ->> 'limite')::boolean, true, 'a agenda no limite entrega só no aplicativo');
   perform teste.igual(v_ctx -> 'para', '["a@cliente.com", "b@cliente.com"]'::jsonb, 'e diz para quem não foi');
   perform teste.igual((select para from public.relatorio_execucoes where id = (v_ctx ->> 'execucao')::uuid), '{}'::text[], 'sem contar no limite');
-  perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Gerado', null, 0, '[]');
+  perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Gerado', null, 0,
+    '[{"canal": "app", "estado": "ok"}, {"canal": "email", "para": "a@cliente.com", "estado": "erro", "erro": "limite diário de e-mails do espaço"},
+      {"canal": "email", "para": "b@cliente.com", "estado": "erro", "erro": "limite diário de e-mails do espaço"}]');
+  perform teste.igual((select titulo from public.notificacoes where chave = 'execucao:' || (v_ctx ->> 'execucao')),
+    'E-mail não saiu: Para o cliente', 'o aviso diz que o e-mail não saiu');
 end $$;
 reset role;
 delete from public.relatorio_execucoes where empresa_id = teste.valor('rel_empresa')::uuid and nome = 'Lote';
+drop function teste.lote_de_envios(integer);
 
 -- "Sair da lista" pelo link do e-mail (a API confere o token): sai o endereço, fica o evento e o aviso a quem criou.
 set role service_role;
@@ -506,6 +632,7 @@ reset role;
 
 -- ─── O histórico (sessão da pessoa) ──────────────────────────────────────────────────────────────────────────
 
+select teste.guarda('rel_n_execucoes', (select count(*)::text from public.relatorio_execucoes where empresa_id = teste.valor('rel_empresa')::uuid));
 set role authenticated;
 select teste.como('rel9c.membro');
 do $$
@@ -513,7 +640,7 @@ declare
   v_lista jsonb := public.execucoes_da_empresa(teste.valor('rel_empresa')::uuid, 50);
   v_x jsonb;
 begin
-  perform teste.igual(jsonb_array_length(v_lista), 10, 'o histórico da empresa');
+  perform teste.igual(jsonb_array_length(v_lista), teste.valor('rel_n_execucoes')::int, 'o histórico da empresa, todas as execuções');
   perform teste.igual((select bool_or(x ? 'corpo') from jsonb_array_elements(v_lista) x), false, 'a lista vem sem o corpo');
   v_x := public.relatorio_execucao(teste.valor('rel_exec_agenda')::uuid);
   perform teste.igual(v_x ->> 'estado', 'ok', 'a execução');

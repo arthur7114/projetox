@@ -182,6 +182,7 @@ export function RelatorioDialog({ empresa, modo, emailLigado, onFechar, onSalvo 
     const r = modo.tipo === "editar" ? await mudarRelatorio(empresa, modo.relatorio.id, campos) : await criarRelatorio(empresa, "relatorio", campos)
     setSalvando(false)
     if (!r.ok) return r.erro === "email_invalido" ? setErroDosEmails(textoDoErro(r.erro)) : setErro(textoDoErro(r.erro))
+    if (!r.dados?.relatorio) return setErro(textoDoErro("erro_interno"))
     onSalvo(r.dados.relatorio, modo.tipo !== "editar")
   }
 

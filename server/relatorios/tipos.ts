@@ -49,8 +49,13 @@ export type ContextoDaExecucao = {
   empresa: { id: string; nome: string; segmento: string | null; vocabulario: Vocabulario; espaco: string }
   conta: { nome: string | null; moeda: string | null; estado: string; sincronizadaAte: string | null; atualizadaEm: string | null } | null
   periodo: { de: string; ate: string }
-  saldo: number
+  /** Créditos por execução: 1 no resumo da IA, 0 no relatório. */
   custo: number
+  /**
+   * O resumo reservou o crédito ao abrir (duas execuções não dividem o mesmo crédito): a conclusão confirma com a
+   * resposta com dado e devolve nos outros casos. Falso sem saldo (só na agenda; quem clica recebe `sem_saldo`).
+   */
+  reservado: boolean
 }
 
 export type Kpi = { rotulo: string; valor: string; nota?: string; variacao?: string; tom?: "bom" | "ruim" | "neutro" }

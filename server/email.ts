@@ -136,8 +136,11 @@ function secaoEmTexto(s: SecaoDoEmail): string {
   return partes.join("\n")
 }
 
-/** O relatório ou o resumo da IA por e-mail: HTML simples com a marca, o texto alternativo e o link para o aplicativo. */
-export function enviarRelatorio(ambiente: Ambiente, d: DadosDoRelatorio): Promise<boolean> {
+/** Um e-mail de relatório pronto para o provedor: a mensagem, a resposta para quem configurou e o "cancelar inscrição". */
+type MensagemDaLista = Mensagem & { responderPara?: string; sair?: string }
+
+/** O relatório ou o resumo da IA em e-mail: HTML simples com a marca, o texto alternativo e o link para o aplicativo. */
+function mensagemDoRelatorio(d: DadosDoRelatorio): MensagemDaLista {
   const teste = d.teste ? `<p style="margin:0 0 16px;font-size:13px;color:${CINZA}">Envio de teste: só você recebeu.</p>` : ""
   const aviso = d.aviso ? `<p style="margin:0 0 16px;font-size:13px;color:${CINZA}">${escapar(d.aviso)}</p>` : ""
   const botao = d.link
@@ -173,37 +176,77 @@ export function enviarRelatorio(ambiente: Ambiente, d: DadosDoRelatorio): Promis
   ]
     .filter(Boolean)
     .join("\n\n")
-  return enviarParaALista(ambiente, {
+  return {
     para: d.para,
     assunto: d.assunto,
     html,
     texto,
     ...(l?.responderPara ? { responderPara: l.responderPara } : {}),
     ...(l?.sair ? { sair: l.sair } : {}),
-  })
+  }
 }
 
-/** Como `enviar`, com a resposta para quem configurou e o "cancelar inscrição" do cliente de e-mail (RFC 8058). */
-async function enviarParaALista(ambiente: Ambiente, m: Mensagem & { responderPara?: string; sair?: string }): Promise<boolean> {
-  if (!ambiente.email) return false
-  try {
-    const r = await fetch(ambiente.email.url, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${ambiente.email.chave}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from: ambiente.email.remetente,
-        to: [m.para],
-        subject: m.assunto,
-        html: m.html,
-        text: m.texto,
-        ...(m.responderPara ? { reply_to: m.responderPara } : {}),
-        ...(m.sair ? { headers: { "List-Unsubscribe": `<${m.sair}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
-      }),
-    })
-    if (!r.ok) console.error("email:", r.status, await r.text().catch(() => ""))
-    return r.ok
-  } catch (erro) {
-    console.error("email:", erro)
-    return false
+// O limite padrão do Resend é de 2 chamadas por segundo por conta. Os relatórios saem num lote por execução
+// (`POST /emails/batch`, um e-mail por pessoa na mesma chamada), e as chamadas deste processo andam espaçadas (a agenda
+// roda três execuções ao mesmo tempo). 429 e 5xx tentam de novo no `retry-after`; a chave de idempotência da execução
+// garante que a nova tentativa não manda o mesmo lote duas vezes.
+const INTERVALO_DO_RESEND_MS = 600
+const TENTATIVAS = 4
+let proximaChamada = 0
+const esperar = (ms: number) => new Promise<void>((pronto) => setTimeout(pronto, ms))
+
+async function vezNoResend(): Promise<void> {
+  const agora = Date.now()
+  const minha = Math.max(agora, proximaChamada)
+  proximaChamada = minha + INTERVALO_DO_RESEND_MS
+  if (minha > agora) await esperar(minha - agora)
+}
+
+/** Quanto esperar antes de tentar de novo: o `retry-after` do provedor (até 10 s) ou 1, 2, 4 s. */
+function espera(r: Response | null, tentativa: number): number {
+  const pedido = Number(r?.headers.get("retry-after"))
+  return Math.min(10_000, Number.isFinite(pedido) && pedido > 0 ? pedido * 1000 : 1000 * 2 ** tentativa)
+}
+
+/**
+ * Os e-mails de uma execução de relatório num lote só (até 100 por chamada; a lista tem até 10), com nova tentativa no
+ * 429 e no 5xx. `chave` é a da execução (idempotência no Resend). Devolve se o lote saiu: o Resend aceita ou recusa o
+ * lote inteiro.
+ */
+export async function enviarRelatorios(ambiente: Ambiente, lote: DadosDoRelatorio[], chave: string): Promise<boolean> {
+  if (!ambiente.email || !lote.length) return false
+  const corpo = JSON.stringify(
+    lote.map(mensagemDoRelatorio).map((m) => ({
+      from: ambiente.email!.remetente,
+      to: [m.para],
+      subject: m.assunto,
+      html: m.html,
+      text: m.texto,
+      ...(m.responderPara ? { reply_to: m.responderPara } : {}),
+      ...(m.sair ? { headers: { "List-Unsubscribe": `<${m.sair}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
+    })),
+  )
+  const url = `${ambiente.email.url.replace(/\/+$/, "")}/batch`
+  for (let tentativa = 0; tentativa < TENTATIVAS; tentativa++) {
+    await vezNoResend()
+    let r: Response | null = null
+    try {
+      r = await fetch(url, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${ambiente.email.chave}`, "Content-Type": "application/json", "Idempotency-Key": chave },
+        body: corpo,
+      })
+      if (r.ok) return true
+      const texto = await r.text().catch(() => "")
+      if (r.status !== 429 && r.status < 500) {
+        console.error("email: lote", r.status, texto)
+        return false
+      }
+      console.error("email: lote", r.status, texto, `(tentativa ${tentativa + 1} de ${TENTATIVAS})`)
+    } catch (erro) {
+      console.error("email: lote", erro, `(tentativa ${tentativa + 1} de ${TENTATIVAS})`)
+    }
+    if (tentativa < TENTATIVAS - 1) await esperar(espera(r, tentativa))
   }
+  return false
 }

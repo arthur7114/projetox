@@ -64,7 +64,10 @@ create table public.relatorio_execucoes (
   corpo jsonb,
   -- Uma linha para o histórico e o aviso ("1–7 out: R$ 12.400 investidos, 310 leads").
   nota text check (nota is null or length(nota) <= 300),
+  -- O resumo reserva 1 crédito ao abrir (`credito_id`, o consumo no extrato); a conclusão confirma a reserva com a
+  -- resposta com dado (PD-064) e a devolve nos outros casos (apaga o consumo e zera aqui).
   creditos integer not null default 0 check (creditos >= 0),
+  credito_id bigint references public.creditos (id) on delete set null,
   -- [{canal: 'app' | 'email', para, estado: 'ok' | 'erro' | 'nao_configurado', erro}]
   entregas jsonb not null default '[]'::jsonb,
   iniciada_em timestamptz not null default now(),
@@ -229,6 +232,72 @@ create function interno.limite_de_envios() returns integer
 language sql immutable set search_path = ''
 as $$
   select 200
+$$;
+
+/**
+ * A parte do limite que só a agenda usa: o "Enviar agora" e o teste param antes dela, então ninguém esgota à mão a
+ * entrega agendada do espaço.
+ */
+create function interno.reserva_da_agenda() returns integer
+language sql immutable set search_path = ''
+as $$
+  select 50
+$$;
+
+/**
+ * Reserva o crédito do resumo da IA (como `interno.gastar`, um gasto por vez no espaço) e devolve o consumo gravado,
+ * para a conclusão confirmar ou devolver. Nulo sem saldo.
+ */
+create function interno.reservar_credito(p_espaco uuid, p_empresa uuid, p_pessoa uuid, p_titulo text)
+returns bigint
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  v_total integer;
+  v_id bigint;
+begin
+  perform 1 from public.espacos where id = p_espaco for update;
+  select s.total into v_total from interno.saldo_do_espaco(p_espaco) s;
+  if coalesce(v_total, 0) < 1 then
+    return null;
+  end if;
+  insert into public.creditos (espaco_id, tipo, quantidade, funcionalidade, titulo, empresa_id, pessoa_id)
+    values (p_espaco, 'consumo', -1, 'resumos', left(p_titulo, 200), p_empresa, p_pessoa)
+    returning id into v_id;
+  return v_id;
+end;
+$$;
+
+/**
+ * A execução que não terminou em 15 minutos (a função da API caiu no meio) fica com erro: o crédito reservado volta e
+ * quem criou a da agenda é avisado no sino. `p_relatorio` nulo: as de todos.
+ */
+create function interno.encerrar_paradas(p_relatorio uuid) returns void
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  x public.relatorio_execucoes;
+  v_criador uuid;
+begin
+  for x in
+    select * from public.relatorio_execucoes y
+    where y.estado = 'rodando' and y.iniciada_em < now() - interval '15 minutes' and (p_relatorio is null or y.relatorio_id = p_relatorio)
+    for update skip locked
+  loop
+    update public.relatorio_execucoes set estado = 'erro', nota = 'A execução não terminou.', concluida_em = now(), creditos = 0, credito_id = null
+    where id = x.id;
+    if x.credito_id is not null then
+      delete from public.creditos where id = x.credito_id;
+    end if;
+    if x.por = 'agenda' then
+      select criado_por into v_criador from public.relatorios where id = x.relatorio_id;
+      if v_criador is not null then
+        perform interno.notificar_pessoa(v_criador, x.empresa_id, case when x.tipo = 'resumo_ia' then 'resumo' else 'relatorio' end,
+          'Não deu para gerar ' || x.nome, 'A execução não terminou. A próxima segue a agenda.', '/reports?execucao=' || x.id, 'execucao:' || x.id);
+      end if;
+    end if;
+  end loop;
+end;
 $$;
 
 create function interno.relatorio_json(r public.relatorios) returns jsonb
@@ -479,18 +548,29 @@ $$;
 -- ─── Funções do servidor (chave secreta) ─────────────────────────────────────────────────────────────────────
 
 /**
- * Os relatórios da agenda que venceram, para o job (`for update skip locked`: duas chamadas não pegam o mesmo). A
- * próxima vez já fica marcada aqui, então uma execução que cai não se repete sozinha; ela fica com erro no histórico.
- * Agenda de quem saiu da empresa (ou de empresa arquivada) pausa: ninguém é cobrado por ela. A pausa de quem saiu grava
- * evento e avisa os Administradores no sino: quem retoma passa a ser o dono (`pausar_relatorio`).
+ * Os relatórios da agenda que venceram, para o job (`for update skip locked`: duas chamadas não pegam o mesmo), já com
+ * a execução aberta (`relatorio_iniciar`): devolve a lista dos contextos. A próxima vez fica marcada no mesmo passo que
+ * abre a execução, então nada vence sem deixar rastro: a que não abre fica com erro no histórico (`falhou` na lista) e
+ * a que cai no meio é encerrada com erro depois de 15 minutos; nos dois casos quem criou é avisado. Agenda de quem saiu
+ * da empresa (ou de empresa arquivada) pausa: ninguém é cobrado por ela. A pausa de quem saiu grava evento e avisa os
+ * Administradores no sino: quem retoma passa a ser o dono (`pausar_relatorio`).
  */
 create function public.relatorios_a_rodar(p_limite integer default 1)
-returns table (id uuid, empresa_id uuid, tipo text)
+returns jsonb
 language plpgsql volatile security definer set search_path = ''
 as $$
 #variable_conflict use_column
 declare
   v record;
+  v_rel public.relatorios;
+  v_ids uuid[];
+  v_id uuid;
+  v_ctx jsonb;
+  v_out jsonb := '[]'::jsonb;
+  v_de date;
+  v_ate date;
+  v_exec uuid;
+  v_erro text;
 begin
   for v in
     update public.relatorios r set ativo = false, atualizado_em = now()
@@ -514,11 +594,8 @@ begin
     end if;
   end loop;
 
-  -- A execução que não terminou em 15 minutos (a função da API caiu no meio) fica com erro.
-  update public.relatorio_execucoes x set estado = 'erro', nota = 'A execução não terminou.', concluida_em = now()
-  where x.estado = 'rodando' and x.iniciada_em < now() - interval '15 minutes';
+  perform interno.encerrar_paradas(null);
 
-  return query
   with prontos as (
     select r.id from public.relatorios r
     where r.ativo and r.agenda is not null and r.proxima_em <= now()
@@ -528,20 +605,59 @@ begin
   ), marcados as (
     update public.relatorios r set proxima_em = interno.proxima_execucao(r.agenda, now())
     from prontos where r.id = prontos.id
-    returning r.id, r.empresa_id, r.tipo
+    returning r.id
   )
-  select m.id, m.empresa_id, m.tipo from marcados m;
+  select coalesce(array_agg(m.id), '{}') into v_ids from marcados m;
+
+  foreach v_id in array v_ids loop
+    begin
+      v_ctx := public.relatorio_iniciar(v_id, null, false, true);
+    exception when others then
+      -- Não abriu: a vez desta agenda fica no histórico com erro, com o motivo no evento, e quem criou é avisado.
+      v_erro := left(sqlerrm, 200);
+      v_ctx := null;
+      v_de := null;
+      v_ate := null;
+      select * into v_rel from public.relatorios where id = v_id;
+      begin
+        select least(p.de, p.ate), greatest(p.de, p.ate) into v_de, v_ate
+        from interno.periodo_do_relatorio(v_rel.periodo, (now() at time zone 'America/Sao_Paulo')::date) p;
+      exception when others then
+        null;
+      end;
+      insert into public.relatorio_execucoes (relatorio_id, empresa_id, tipo, nome, por, estado, periodo_de, periodo_ate, nota, concluida_em)
+      values (v_rel.id, v_rel.empresa_id, v_rel.tipo, v_rel.nome, 'agenda', 'erro',
+              coalesce(v_de, (now() at time zone 'America/Sao_Paulo')::date - 1), coalesce(v_ate, (now() at time zone 'America/Sao_Paulo')::date - 1),
+              'Não deu para abrir a execução.', now())
+      returning id into v_exec;
+      insert into public.eventos (espaco_id, empresa_id, pessoa_id, tipo, dados)
+      values ((select espaco_id from public.empresas where id = v_rel.empresa_id), v_rel.empresa_id, null, 'relatorio.falhou',
+              jsonb_build_object('relatorio', v_rel.id, 'execucao', v_exec, 'nome', v_rel.nome, 'erro', v_erro));
+      if v_rel.criado_por is not null then
+        perform interno.notificar_pessoa(v_rel.criado_por, v_rel.empresa_id, case when v_rel.tipo = 'resumo_ia' then 'resumo' else 'relatorio' end,
+          'Não deu para gerar ' || v_rel.nome, 'Não deu para abrir a execução. A próxima segue a agenda.', '/reports?execucao=' || v_exec,
+          'execucao:' || v_exec);
+      end if;
+      v_out := v_out || jsonb_build_array(jsonb_build_object('falhou', v_id, 'execucao', v_exec));
+    end;
+    if v_ctx is not null then
+      v_out := v_out || jsonb_build_array(v_ctx);
+    end if;
+  end loop;
+  return v_out;
 end;
 $$;
 
 /**
  * Abre uma execução e devolve o que o servidor precisa para montar o corpo: o relatório, a empresa, a conta da Meta
- * Ads, o período do dia (Brasília), o saldo e para quem vai o e-mail. `p_pessoa` nulo = a agenda (roda em nome de quem
- * criou e envia para a lista); com a pessoa (o "Gerar agora", o "Enviar agora" e o envio de teste, depois de a API
- * conferir a sessão), ela precisa ser da empresa e gera no máximo uma vez por minuto o mesmo relatório. O e-mail só sai
- * com `p_enviar` (a lista) ou `p_teste` (só quem pediu): "Gerar agora" entrega no aplicativo. Cada envio grava evento
- * com os destinatários e conta no limite diário do espaço; acima dele, a pessoa recebe `limite_de_envios` e a agenda
- * entrega só no aplicativo (`limite` no contexto).
+ * Ads, o período do dia (Brasília), a reserva do crédito e para quem vai o e-mail. `p_pessoa` nulo = a agenda (roda em
+ * nome de quem criou e envia para a lista); com a pessoa (o "Gerar agora", o "Enviar agora" e o envio de teste, depois
+ * de a API conferir a sessão), ela precisa ser da empresa e gera no máximo uma vez por minuto o mesmo relatório. O
+ * e-mail só sai com `p_enviar` (a lista, só quem criou ou um Administrador, como mudar o relatório) ou `p_teste` (só
+ * quem pediu): "Gerar agora" entrega no aplicativo. Cada envio grava evento com os destinatários e conta no limite
+ * diário do espaço; o envio à mão para antes da reserva da agenda (`limite_de_envios`), e a agenda acima do limite
+ * entrega só no aplicativo (`limite` no contexto). O resumo da IA reserva o crédito aqui (`reservado`): sem saldo, quem
+ * clicou recebe `sem_saldo` e a agenda abre a execução sem reserva, que termina sem créditos.
  */
 create function public.relatorio_iniciar(p_relatorio uuid, p_pessoa uuid default null, p_teste boolean default false, p_enviar boolean default false)
 returns jsonb
@@ -558,6 +674,7 @@ declare
   v_para text[];
   v_enviados integer;
   v_limite boolean := false;
+  v_credito bigint;
 begin
   select * into r from public.relatorios where id = p_relatorio for update;
   if r.id is null then
@@ -569,6 +686,11 @@ begin
   end if;
   if v_teste and (p_pessoa is null or coalesce(p_enviar, false)) then
     raise exception 'dados_invalidos';
+  end if;
+  -- Mandar para a lista do cliente é de quem pode mudar o relatório (`interno.pode_mudar_relatorio`, aqui sem sessão).
+  if p_pessoa is not null and coalesce(p_enviar, false)
+     and r.criado_por is distinct from p_pessoa and not interno.e_admin_de(r.empresa_id, p_pessoa) then
+    raise exception 'sem_permissao' using errcode = '42501';
   end if;
   if p_pessoa is not null and exists (select 1 from public.relatorio_execucoes x where x.relatorio_id = r.id and x.por = 'pessoa'
                                         and x.iniciada_em > now() - interval '1 minute') then
@@ -585,21 +707,28 @@ begin
     select coalesce(sum(cardinality(x.para)), 0) into v_enviados
     from public.relatorio_execucoes x join public.empresas e on e.id = x.empresa_id
     where e.espaco_id = v_espaco and x.iniciada_em > now() - interval '1 day';
-    if v_enviados + cardinality(v_para) > interno.limite_de_envios() then
-      if p_pessoa is not null then
-        raise exception 'limite_de_envios';
-      end if;
-      v_limite := true;
+    if p_pessoa is not null and v_enviados + cardinality(v_para) > interno.limite_de_envios() - interno.reserva_da_agenda() then
+      raise exception 'limite_de_envios';
+    end if;
+    v_limite := v_enviados + cardinality(v_para) > interno.limite_de_envios();
+  end if;
+
+  perform interno.encerrar_paradas(r.id);
+
+  -- O resumo reserva o crédito ao abrir: duas execuções ao mesmo tempo não dividem o mesmo crédito.
+  if r.tipo = 'resumo_ia' then
+    v_credito := interno.reservar_credito(v_espaco, r.empresa_id, v_quem, 'Resumo da IA: ' || r.nome);
+    if v_credito is null and p_pessoa is not null then
+      raise exception 'sem_saldo';
     end if;
   end if;
 
-  update public.relatorio_execucoes x set estado = 'erro', nota = 'A execução não terminou.', concluida_em = now()
-  where x.relatorio_id = r.id and x.estado = 'rodando' and x.iniciada_em < now() - interval '15 minutes';
-
   select p.de, p.ate into v_de, v_ate from interno.periodo_do_relatorio(r.periodo, (now() at time zone 'America/Sao_Paulo')::date) p;
-  insert into public.relatorio_execucoes (relatorio_id, empresa_id, tipo, nome, por, pessoa_id, teste, para, periodo_de, periodo_ate)
+  insert into public.relatorio_execucoes (relatorio_id, empresa_id, tipo, nome, por, pessoa_id, teste, para, periodo_de, periodo_ate,
+                                          creditos, credito_id)
   values (r.id, r.empresa_id, r.tipo, r.nome, case when p_pessoa is null then 'agenda' else 'pessoa' end, p_pessoa,
-          v_teste, case when v_limite then '{}'::text[] else v_para end, v_de, v_ate)
+          v_teste, case when v_limite then '{}'::text[] else v_para end, v_de, v_ate,
+          case when v_credito is null then 0 else 1 end, v_credito)
   returning id into v_execucao;
 
   -- A trilha de quem gerou e para quem o e-mail foi (a agenda grava sem pessoa).
@@ -625,17 +754,17 @@ begin
                                         'atualizadaEm', c.ultima_sincronizacao_em)
               from public.conexoes c where c.empresa_id = r.empresa_id and c.fonte = 'meta_ads'),
     'periodo', jsonb_build_object('de', v_de, 'ate', v_ate),
-    'saldo', (select s.total from interno.saldo_do_espaco(v_espaco) s),
-    'custo', case when r.tipo = 'resumo_ia' then 1 else 0 end
+    'custo', case when r.tipo = 'resumo_ia' then 1 else 0 end,
+    'reservado', v_credito is not null
   );
 end;
 $$;
 
 /**
- * Fecha a execução com o retrato do corpo e as entregas e, no mesmo passo, debita o resumo (`p_cobrar`: o custo quando
- * a resposta com dado chegou, PD-064). Débito e conclusão andam juntos: se a execução não fecha, ninguém paga; sem saldo
- * na hora, a resposta já gerada é entregue sem débito. Cobra de quem clicou ou, na agenda, de quem criou. Devolve os
- * créditos gastos. A da agenda avisa quem criou, no sino (PD-093): pronto, sem créditos ou com erro. A de quem clicou
+ * Fecha a execução com o retrato do corpo e as entregas e, no mesmo passo, resolve o crédito reservado do resumo
+ * (`relatorio_iniciar`): `p_cobrar` > 0 (a resposta com dado chegou, PD-064) com a execução pronta confirma o débito
+ * (de quem clicou ou, na agenda, de quem criou); qualquer outro fim devolve a reserva. Devolve os créditos gastos. A da
+ * agenda avisa quem criou, no sino (PD-093): pronto, pronto sem o e-mail, sem créditos ou com erro. A de quem clicou
  * não avisa: a pessoa vê o resultado na tela.
  */
 create function public.relatorio_concluir(
@@ -648,7 +777,11 @@ declare
   x public.relatorio_execucoes;
   v_criador uuid;
   v_titulo text;
+  v_texto text;
   v_creditos integer := 0;
+  v_emails integer;
+  v_falhas integer;
+  v_oque text;
 begin
   if p_estado is null or p_estado not in ('ok', 'erro', 'sem_saldo')
      or coalesce(p_cobrar, 0) not between 0 and 20
@@ -658,7 +791,7 @@ begin
   end if;
   update public.relatorio_execucoes set
     estado = p_estado, corpo = p_corpo, nota = left(nullif(btrim(coalesce(p_nota, '')), ''), 300), dado_ate = p_dado_ate,
-    creditos = 0, entregas = coalesce(p_entregas, '[]'::jsonb), concluida_em = now()
+    entregas = coalesce(p_entregas, '[]'::jsonb), concluida_em = now()
   where id = p_execucao and estado = 'rodando'
   returning * into x;
   if x.id is null then
@@ -666,32 +799,39 @@ begin
   end if;
   select criado_por into v_criador from public.relatorios where id = x.relatorio_id;
 
-  if p_estado = 'ok' and coalesce(p_cobrar, 0) > 0 then
-    begin
-      perform interno.gastar((select espaco_id from public.empresas where id = x.empresa_id), x.empresa_id, coalesce(x.pessoa_id, v_criador),
-                             'resumos', p_cobrar, 'Resumo da IA: ' || x.nome);
-      v_creditos := p_cobrar;
-    exception when raise_exception then
-      if sqlerrm <> 'sem_saldo' then
-        raise;
-      end if;
-    end;
-    if v_creditos > 0 then
-      update public.relatorio_execucoes set creditos = v_creditos where id = x.id;
+  if x.credito_id is not null then
+    if p_estado = 'ok' and coalesce(p_cobrar, 0) > 0 then
+      v_creditos := x.creditos;
+    else
+      delete from public.creditos where id = x.credito_id;
+      update public.relatorio_execucoes set creditos = 0, credito_id = null where id = x.id;
     end if;
   end if;
 
   if x.por = 'agenda' then
+    -- O e-mail que não saiu (falha do provedor ou o limite do espaço); "não configurado" a tela já diz na linha.
+    select count(*) filter (where e ->> 'canal' = 'email'), count(*) filter (where e ->> 'canal' = 'email' and e ->> 'estado' = 'erro')
+    into v_emails, v_falhas
+    from jsonb_array_elements(coalesce(p_entregas, '[]'::jsonb)) e;
+    v_oque := case when x.tipo = 'resumo_ia' then 'O resumo' else 'O relatório' end;
     v_titulo := case
+      when p_estado = 'ok' and v_falhas > 0 and v_falhas = v_emails then 'E-mail não saiu: ' || x.nome
+      when p_estado = 'ok' and v_falhas > 0 then 'E-mail não saiu para todos: ' || x.nome
       when p_estado = 'ok' and x.tipo = 'resumo_ia' then 'Resumo da IA pronto: ' || x.nome
       when p_estado = 'ok' then 'Relatório pronto: ' || x.nome
       when p_estado = 'sem_saldo' then 'Resumo da IA sem créditos: ' || x.nome
       else 'Não deu para gerar ' || x.nome
     end;
+    v_texto := case
+      when p_estado = 'sem_saldo' then 'O espaço está sem créditos de IA. Compre créditos para a próxima execução.'
+      when p_estado = 'ok' and v_falhas > 0 and v_falhas = v_emails then v_oque || ' está no aplicativo, mas o e-mail não saiu para a lista. Veja a entrega no Histórico.'
+      when p_estado = 'ok' and v_falhas > 0 then
+        v_oque || ' está no aplicativo, mas o e-mail não saiu para ' || v_falhas || ' de ' || v_emails || ' endereços. Veja a entrega no Histórico.'
+      else x.nota
+    end;
     if v_criador is not null then
       perform interno.notificar_pessoa(v_criador, x.empresa_id, case when x.tipo = 'resumo_ia' then 'resumo' else 'relatorio' end, v_titulo,
-        case when p_estado = 'sem_saldo' then 'O espaço está sem créditos de IA. Compre créditos para a próxima execução.' else x.nota end,
-        '/reports?execucao=' || x.id, 'execucao:' || x.id);
+        v_texto, '/reports?execucao=' || x.id, 'execucao:' || x.id);
     end if;
   end if;
   return v_creditos;
@@ -813,8 +953,8 @@ $$;
 revoke all on function
   interno.secoes_do_relatorio(), interno.agenda_valida(jsonb), interno.periodo_valido(jsonb), interno.periodo_do_relatorio(jsonb, date),
   interno.proxima_execucao(jsonb, timestamptz), interno.pode_mudar_relatorio(public.relatorios), interno.criador_saiu(public.relatorios),
-  interno.email_valido(text), interno.limite_de_envios(), interno.relatorio_json(public.relatorios),
-  interno.execucao_json(public.relatorio_execucoes, boolean)
+  interno.email_valido(text), interno.limite_de_envios(), interno.reserva_da_agenda(), interno.reservar_credito(uuid, uuid, uuid, text),
+  interno.encerrar_paradas(uuid), interno.relatorio_json(public.relatorios), interno.execucao_json(public.relatorio_execucoes, boolean)
 from public, anon, authenticated;
 
 revoke all on function

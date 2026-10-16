@@ -419,7 +419,8 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
         onEditar={(de) => (resumo ? abrirResumo({ tipo: "editar", relatorio: r }, de) : abrirRelatorio({ tipo: "editar", relatorio: r }, de))}
         onDuplicar={(de) => (resumo ? abrirResumo({ tipo: "duplicar", relatorio: r }, de) : abrirRelatorio({ tipo: "duplicar", relatorio: r }, de))}
         // Enviar para a lista e o teste só com o e-mail ligado no ambiente; o teste vai só para quem pede (Reportei · DashThis).
-        onEnviar={emailLigado && n > 0 ? (de) => pedirEnvio(r, de) : undefined}
+        // Mandar para a lista do cliente é de quem muda o relatório (quem criou ou um Administrador), como no banco.
+        onEnviar={emailLigado && n > 0 && r.podeMudar ? (de) => pedirEnvio(r, de) : undefined}
         textoDoEnviar={`Enviar agora para ${n === 1 ? "1 e-mail" : `${n} e-mails`}${resumo ? ` (${creditos(custo)})` : ""}`}
         onTeste={emailLigado ? () => void teste(r) : undefined}
         textoDoTeste={`Enviar teste para mim${resumo ? ` (${creditos(custo)})` : ""}`}

@@ -140,7 +140,16 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
       kpis: [
         { rotulo: "Investimento", valor: fm("spend", doDia), nota: `no mês, ${fm("spend", mes)}` },
         { rotulo: defs.leads.rotulo, valor: fm("leads", doDia), nota: `no mês, ${fm("leads", mes)}` },
-        { rotulo: defs.cpl.rotulo, valor: fm("cpl", doDia), nota: custoMeta && !campanha ? `meta ${formatar("brl", custoMeta, moeda)}` : `no mês, ${fm("cpl", mes)}` },
+        {
+          rotulo: defs.cpl.rotulo,
+          valor: fm("cpl", doDia),
+          // Sem resultado no mês, o custo não existe: a nota some (nunca "no mês, —" · PD-046).
+          ...(custoMeta && !campanha
+            ? { nota: `meta ${formatar("brl", custoMeta, moeda)}` }
+            : valorDe("cpl", mes) !== null
+              ? { nota: `no mês, ${fm("cpl", mes)}` }
+              : {}),
+        },
       ],
     }
   }
@@ -148,11 +157,12 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
   if (tem("resumo_executivo")) {
     const dCusto = dComp("cpl")
     const dRoas = dComp("roas")
+    // O custo sem resultado e o ROAS sem investimento não existem: o termo sai da frase (nunca "CPL —" · PD-046).
     const partes = [
       `investimento ${fm("spend", total)}`,
       `${fm("leads", total)} ${resultado}`,
-      `${defs.cpl.rotulo} ${fm("cpl", total)}${dCusto ? ` (${dCusto.texto})` : ""}`,
-      ...(v === "venda" ? [`ROAS ${fm("roas", total)}${dRoas ? ` (${dRoas.texto})` : ""}`] : []),
+      ...(valorDe("cpl", total) !== null ? [`${defs.cpl.rotulo} ${fm("cpl", total)}${dCusto ? ` (${dCusto.texto})` : ""}`] : []),
+      ...(v === "venda" && valorDe("roas", total) !== null ? [`ROAS ${fm("roas", total)}${dRoas ? ` (${dRoas.texto})` : ""}`] : []),
     ]
     const dado = `${quem}${faixa(de, ate)}${temComparacao ? ` vs ${faixa(comp.de, comp.ate)}` : ""}: ${juntar(partes)}.`
 

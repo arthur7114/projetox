@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Ambiente } from "../ambiente.js"
-import { enviarRelatorio, type SecaoDoEmail } from "../email.js"
+import { enviarRelatorios, type DadosDoRelatorio, type SecaoDoEmail } from "../email.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
 import { registrarUso, type IaPronta, type Uso } from "../ia/modelo.js"
 import { diaCurto, faixa } from "../ia/textos.js"
@@ -12,9 +12,10 @@ import type { ContextoDaExecucao, Corpo, Entrega } from "./tipos.js"
 
 // Uma execução de relatório ou de resumo da IA, do contexto aberto (`relatorio_iniciar`) ao fim (`relatorio_concluir`):
 // monta o corpo, entrega no aplicativo (sempre: a execução gravada é a entrega) e por e-mail (Resend, quando
-// configurado) para quem o banco pôs em `para`, e grava o retrato. O resumo é debitado na própria conclusão, só com a
-// resposta com dado (PD-064): se a execução não fecha, ninguém paga. O mesmo caminho para a agenda e para quem clica;
-// muda quem lê e quem paga.
+// configurado) para quem o banco pôs em `para`, e grava o retrato. O crédito do resumo é reservado ao abrir e a
+// conclusão o confirma só com a resposta com dado (PD-064); qualquer outro fim o devolve, e a execução que cai no meio
+// também (o banco a encerra depois de 15 minutos). O mesmo caminho para a agenda e para quem clica; muda quem lê e quem
+// paga.
 
 export type OpcoesDaExecucao = {
   leitor: SupabaseClient
@@ -38,7 +39,7 @@ const NOTAS: Record<Motivo, string> = {
   erro_interno: "Não deu para gerar agora.",
 }
 
-/** Fecha a execução e devolve os créditos que o banco debitou (`p_cobrar` só no resumo com resposta com dado). */
+/** Fecha a execução e devolve os créditos gastos (`p_cobrar` confirma a reserva do resumo com resposta com dado). */
 async function concluir(
   job: SupabaseClient,
   ctx: ContextoDaExecucao,
@@ -89,8 +90,9 @@ function secoesDoEmail(corpo: Corpo): SecaoDoEmail[] {
 }
 
 /**
- * Por e-mail, um envio por pessoa (ninguém vê o endereço do outro), um de cada vez (limite do Resend), para quem o banco
- * pôs em `para`: a lista, só quem pediu o teste ou ninguém. Fora do teste, o rodapé diz quem configurou e como sair.
+ * Por e-mail, um por pessoa (ninguém vê o endereço do outro), num lote só por execução (limite do Resend), para quem o
+ * banco pôs em `para`: a lista, só quem pediu o teste ou ninguém. Fora do teste, o rodapé diz quem configurou e como
+ * sair. O lote sai ou não sai inteiro.
  */
 async function entregarPorEmail(ambiente: Ambiente, ctx: ContextoDaExecucao, corpo: Corpo): Promise<Entrega[]> {
   const para = ctx.para
@@ -108,15 +110,15 @@ async function entregarPorEmail(ambiente: Ambiente, ctx: ContextoDaExecucao, cor
     ...(ambiente.appUrl ? { link: `${ambiente.appUrl}/reports?execucao=${ctx.execucao}` } : {}),
     teste: ctx.teste,
   }
-  const entregas: Entrega[] = []
-  for (const p of para) {
-    const lista = ctx.teste
-      ? undefined
-      : { quem: ctx.criador?.nome ?? null, empresa: ctx.empresa.nome, sair: linkDeSaida(ambiente, ctx.relatorio.id, p), responderPara: ctx.criador?.email ?? null }
-    const ok = await enviarRelatorio(ambiente, { ...dados, para: p, ...(lista ? { lista } : {}) })
-    entregas.push(ok ? { canal: "email", para: p, estado: "ok" } : { canal: "email", para: p, estado: "erro", erro: "o envio falhou" })
-  }
-  return entregas
+  const lote: DadosDoRelatorio[] = para.map((p) => ({
+    ...dados,
+    para: p,
+    ...(ctx.teste
+      ? {}
+      : { lista: { quem: ctx.criador?.nome ?? null, empresa: ctx.empresa.nome, sair: linkDeSaida(ambiente, ctx.relatorio.id, p), responderPara: ctx.criador?.email ?? null } }),
+  }))
+  const ok = await enviarRelatorios(ambiente, lote, `relatorio:${ctx.execucao}`)
+  return para.map((p) => (ok ? { canal: "email", para: p, estado: "ok" } : { canal: "email", para: p, estado: "erro", erro: "o envio falhou" }))
 }
 
 export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: ContextoDaExecucao, op: OpcoesDaExecucao): Promise<Resultado> {
@@ -140,14 +142,15 @@ export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: Con
     let cobrar = 0
 
     if (ctx.relatorio.tipo === "resumo_ia") {
-      if (ctx.saldo < ctx.custo) return await parar("sem_saldo", "sem_saldo")
+      // O crédito foi reservado ao abrir (`relatorio_iniciar`); sem reserva, o espaço estava sem saldo.
+      if (!ctx.reservado) return await parar("sem_saldo", "sem_saldo")
       const ia = op.ia === undefined ? await iaDaEmpresa(ambiente, job, ctx.empresa.id) : op.ia
       if (!ia) return await parar("erro", "ia_sem_configuracao")
       const limite = Math.max(10_000, op.prazo - Date.now() - 15_000)
       const escrito = await escreverResumo(ia, op.leitor, ctx, AbortSignal.timeout(limite))
       usoDaIa = { modelo: ia.modelo, uso: escrito.uso }
       if (!escrito.answer) return await parar("erro", "ia_sem_resposta")
-      // Só a resposta com dado entregue pela IA gasta (PD-064, como no Perguntar à IA); o débito vem com a conclusão.
+      // Só a resposta com dado entregue pela IA gasta (PD-064, como no Perguntar à IA): a conclusão confirma a reserva.
       if (escrito.resposta && !escrito.resposta.semDado) cobrar = ctx.custo
       const periodo = { ...ctx.periodo, rotulo: faixa(ctx.periodo.de, ctx.periodo.ate) }
       corpo = {

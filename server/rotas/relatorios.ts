@@ -34,9 +34,10 @@ import type { AppDaApi } from "../tipos.js"
 //   POST   /api/relatorios/sair?r=&e=&t=                   a página pede a confirmação; o POST tira o endereço
 //
 // Rodar usa a chave secreta (`relatorio_iniciar` · `relatorio_concluir`), depois de a sessão dizer quem é a pessoa: o
-// corpo sai do servidor, nunca do navegador. O resumo gasta 1 crédito quando a resposta com dado chega (PD-064), no
-// mesmo passo que fecha a execução. Cada envio de e-mail grava evento com os destinatários e conta no limite diário
-// do espaço (`interno.limite_de_envios`).
+// corpo sai do servidor, nunca do navegador. O resumo reserva 1 crédito ao abrir e só o gasta quando a resposta com
+// dado chega (PD-064); qualquer outro fim o devolve. "Enviar agora" é de quem pode mudar o relatório (quem criou ou um
+// Administrador). Cada envio de e-mail grava evento com os destinatários e conta no limite diário do espaço
+// (`interno.limite_de_envios`, com uma parte reservada à agenda).
 
 const Id = z.uuid()
 const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -71,16 +72,16 @@ const Novo = Campos.partial({ escopo: true, secoes: true, entidade: true, instru
 })
 const Mudanca = Campos.partial().extend({ ativo: z.boolean().optional() })
 
-type Relatorio = z.infer<typeof Campos> & { id: string; empresa: string; tipo: "relatorio" | "resumo_ia"; ativo: boolean }
+type Relatorio = z.infer<typeof Campos> & { id: string; empresa: string; tipo: "relatorio" | "resumo_ia"; ativo: boolean; podeMudar: boolean }
 type ContextoDaPergunta = { saldo: number; conta: { estado: string; sincronizadaAte: string | null } | null }
 
-/** O código de cada motivo de uma execução que não terminou bem (a tela escolhe o texto). */
 /** Corpo que não passou na validação: o e-mail inválido tem código próprio, para a tela marcar o campo. */
 function invalido(c: Context, e: z.ZodError) {
   const doEmail = e.issues.some((i) => i.path[0] === "emails" && i.path.length === 2)
   return c.json({ erro: doEmail ? "email_invalido" : "dados_invalidos" }, 400)
 }
 
+/** O código de cada motivo de uma execução que não terminou bem (a tela escolhe o texto). */
 const STATUS_DO_MOTIVO: Record<Motivo, ContentfulStatusCode> = {
   sem_dado: 409,
   sem_dado_no_periodo: 409,
@@ -133,7 +134,10 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const db = banco(c)
     const { data: id, error } = await salvar(db, empresa.data, null, novo.data.tipo, novo.data)
     if (error) return erro(c, error)
-    const { data } = await db.rpc("relatorio", { p_relatorio: id })
+    // A tela recebe o relatório como ficou gravado; sem ele, um código de erro (nunca `relatorio: null`).
+    const { data, error: e2 } = await db.rpc("relatorio", { p_relatorio: id })
+    if (e2) return erro(c, e2)
+    if (!data) return c.json({ erro: "nao_encontrado" }, 404)
     return c.json({ relatorio: data }, 201)
   })
 
@@ -157,7 +161,8 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
       const { error } = await db.rpc("pausar_relatorio", { p_empresa: empresa.data, p_relatorio: relatorio.data, p_ativo: ativo })
       if (error) return erro(c, error)
     }
-    const { data } = await db.rpc("relatorio", { p_relatorio: relatorio.data })
+    const { data, error } = await db.rpc("relatorio", { p_relatorio: relatorio.data })
+    if (error) return erro(c, error)
     if (!data) return c.json({ erro: "nao_encontrado" }, 404)
     return c.json({ relatorio: data })
   })
@@ -192,7 +197,8 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
   /**
    * "Gerar agora", "Enviar agora" e o envio de teste: confere pela sessão, abre a execução com a chave secreta e roda
    * na hora. "Gerar agora" entrega no aplicativo; o e-mail para a lista só sai com `{ enviar: true }`, que a tela pede
-   * depois de confirmar os destinatários (gerar para ver não manda nada ao cliente).
+   * depois de confirmar os destinatários (gerar para ver não manda nada ao cliente), e só para quem pode mudar o
+   * relatório.
    */
   const gerar = async (c: Context, teste: boolean) => {
     const relatorio = Id.safeParse(c.req.param("relatorio"))
@@ -208,6 +214,8 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     if (error) return erro(c, error)
     const r = lido as Relatorio | null
     if (!r) return c.json({ erro: "nao_encontrado" }, 404)
+    // Mandar para a lista do cliente é de quem muda o relatório (o banco confere de novo em `relatorio_iniciar`).
+    if (enviar && !r.podeMudar) return c.json({ erro: "sem_permissao" }, 403)
     if (enviar && !r.emails.length) return c.json({ erro: "sem_destinatarios" }, 409)
     // Antes de abrir a execução, o que a tela consegue resolver: sem dado, sem saldo, sem IA.
     const { data: cx, error: e2 } = await db.rpc("contexto_da_pergunta", { p_empresa: r.empresa })

@@ -6,8 +6,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 
 /**
  * O "⋯" de um relatório ou resumo da IA (DESIGN.md › Row actions), com o que o banco permite: quem criou ou um
- * Administrador edita e exclui; qualquer pessoa da empresa duplica, envia agora para a lista (com confirmação: "Gerar
- * agora" não manda e-mail) e pede o envio de teste para o próprio e-mail. Excluir pede confirmação (o relatório sai do
+ * Administrador edita, envia agora para a lista (com confirmação: "Gerar agora" não manda e-mail) e exclui; qualquer
+ * pessoa da empresa duplica e pede o envio de teste para o próprio e-mail. Excluir pede confirmação (o relatório sai do
  * banco; só o histórico fica), ao contrário do padrão com "Desfazer".
  */
 export function AcoesDaLinha({
@@ -25,7 +25,7 @@ export function AcoesDaLinha({
   podeMudar: boolean
   onEditar: (de: HTMLElement | null) => void
   onDuplicar: (de: HTMLElement | null) => void
-  /** "Enviar agora para N e-mails": ausente sem destinatários ou sem o e-mail ligado no ambiente. */
+  /** "Enviar agora para N e-mails": ausente sem destinatários, sem o e-mail ligado no ambiente ou sem `podeMudar`. */
   onEnviar?: (de: HTMLElement | null) => void
   textoDoEnviar?: string
   /** Ausente quando o e-mail não está ligado no ambiente. */

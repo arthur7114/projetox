@@ -94,6 +94,7 @@ export function ResumoDialog({
       if (r.erro === "email_invalido") return setErros({ emails: textoDoErro(r.erro) })
       return setErro(textoDoErro(r.erro))
     }
+    if (!r.dados?.relatorio) return setErro(textoDoErro("erro_interno"))
     onSalvo(r.dados.relatorio, modo.tipo !== "editar")
   }
 

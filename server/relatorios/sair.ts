@@ -1,16 +1,28 @@
-import { createHmac, timingSafeEqual } from "node:crypto"
+import { createHmac, hkdfSync, timingSafeEqual } from "node:crypto"
 
 import type { Ambiente } from "../ambiente.js"
 
 // "Sair da lista" do e-mail de relatório (padrão de lista de e-mail: link no rodapé e o cabeçalho List-Unsubscribe).
-// O link leva o relatório, o endereço e um token (HMAC com a chave do servidor): ninguém tira da lista o endereço de
-// outra pessoa. Abrir o link mostra uma página que pede a confirmação (o leitor de links do provedor de e-mail abre
-// links sozinho); a saída é o POST, que é também o que o cliente de e-mail manda no "cancelar inscrição" (RFC 8058).
+// O link leva o relatório, o endereço e um token (HMAC com uma subchave só desta função, derivada da chave do servidor
+// por HKDF: a chave que cifra os tokens da Meta e do OpenRouter não assina nada aqui): ninguém tira da lista o
+// endereço de outra pessoa. Abrir o link mostra uma página que pede a confirmação (o leitor de links do provedor de
+// e-mail abre links sozinho); a saída é o POST, que é também o que o cliente de e-mail manda no "cancelar inscrição"
+// (RFC 8058).
 
 const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] ?? c)
 
+const subchaves = new Map<string, Buffer>()
+function subchave(chave: string): Buffer {
+  let k = subchaves.get(chave)
+  if (!k) {
+    k = Buffer.from(hkdfSync("sha256", chave, "", "relatorios:sair:v1", 32))
+    subchaves.set(chave, k)
+  }
+  return k
+}
+
 function tokenDeSaida(chave: string, relatorio: string, email: string): string {
-  return createHmac("sha256", chave).update(`relatorios:sair:${relatorio}:${email.toLowerCase()}`).digest("base64url")
+  return createHmac("sha256", subchave(chave)).update(`${relatorio}:${email.toLowerCase()}`).digest("base64url")
 }
 
 export function conferirTokenDeSaida(chave: string, relatorio: string, email: string, token: string): boolean {
