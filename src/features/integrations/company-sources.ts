@@ -1,3 +1,5 @@
+// A apagar junto com o ramo de exemplo de Configurações e do Onboarding (PD-087), os únicos que ainda importam este
+// arquivo. Integrações não usa mais.
 import { activeCompany } from "@/mocks/companies"
 import type { Connection } from "@/mocks/misc"
 

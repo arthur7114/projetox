@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sobe o ambiente de ponta a ponta: Postgres + Supabase Auth (gotrue) + gateway (no lugar do Kong e do PostgREST, com
-# uma Meta de mentira) + API (server/) + Vite. Usa as portas de desenvolvimento (5173, 4111): pare o `npm run dev` antes. Logs em $E2E_CACHE/logs.
+# uma Meta e um OpenRouter de mentira) + API (server/) + Vite. Usa as portas de desenvolvimento (5173, 4111): pare o `npm run dev` antes. Logs em $E2E_CACHE/logs.
 set -euo pipefail
 
 e2e="$(cd "$(dirname "$0")" && pwd)"
@@ -89,13 +89,16 @@ echo $! > "$aqui/gateway.pid"
 nohup "$aqui/gotrue" serve > "$logs/gotrue.log" 2>&1 &
 echo $! > "$aqui/gotrue.pid"
 
-# API e Vite com as variáveis que a Vercel teria.
+# API e Vite com as variáveis que a Vercel teria. OPENROUTER_API_KEY (a chave da plataforma) e IA_MODELO_PADRAO vazias,
+# mesmo que o terminal tenha: a IA liga quando quem gerencia o espaço conecta o OpenRouter em Integrações (PD-088), como
+# o roteiro faz, e o modelo é o padrão do código.
 cd "$raiz"
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" RESEND_API_KEY=resend-de-teste RESEND_API_URL=http://127.0.0.1:54321/resend/emails \
   EMAIL_REMETENTE="The Growth <convites@thegrowth.teste>" APP_URL=http://localhost:5173 \
   SUPABASE_SECRET_KEY="$SERVICE_KEY" CHAVE_DOS_TOKENS="$CHAVE_DOS_TOKENS" CRON_SECRET="$(cat "$aqui/cron.secret")" \
   META_APP_ID=app-de-teste META_APP_SECRET=segredo-da-meta META_GRAPH_URL=http://127.0.0.1:54321/meta/graph META_DIALOG_URL=http://127.0.0.1:54321/meta/dialog \
-  ANTHROPIC_API_KEY=chave-de-teste-da-anthropic ANTHROPIC_BASE_URL=http://127.0.0.1:54321/anthropic/v1 EMAIL_DOS_PEDIDOS=time@thegrowth.teste \
+  OPENROUTER_BASE_URL=http://127.0.0.1:54321/openrouter/api/v1 OPENROUTER_AUTH_URL=http://127.0.0.1:54321/openrouter/auth OPENROUTER_API_KEY= IA_MODELO_PADRAO= \
+  EMAIL_DOS_PEDIDOS=time@thegrowth.teste \
   nohup node --import tsx server/dev.ts > "$logs/api.log" 2>&1 &
 echo $! > "$aqui/api.pid"
 # O app é o build de produção (o que vai para a Vercel), servido pelo `vite preview` com o mesmo repasse de /api.

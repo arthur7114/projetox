@@ -1,14 +1,58 @@
 import type { AskScreenContext } from "@/components/shell/ask-context"
-import type { CopilotUIMessage } from "@/features/ask-ai/runtime/types"
 import { chamarApi } from "@/lib/conta/api"
 import { useApi } from "@/lib/conta/dados"
+import type { MensagemDaIa } from "@/lib/ia/mensagem"
 
 // A IA de verdade na empresa real (fase 4 · PD-084): o estado dela, as conversas do Perguntar à IA (de quem pergunta ·
 // Q88 A), os Insights do Início (Q86 A) e os Créditos de IA do espaço (Q87 A), lidos da API (server/rotas/ia.ts).
 
-/** `ligada`: o deploy tem a chave da Anthropic. O saldo é do espaço; `custo`, o da resposta com dado (PD-064). */
-export type EstadoDaIa = { ligada: boolean; espaco: string; saldo: number; custo: number }
+/**
+ * `ligada`: há chave do OpenRouter para o espaço (a dele ou a da plataforma · PD-088). O saldo é do espaço; `custo`, o
+ * da resposta com dado (PD-064). `modelo`: quem responde e se lê imagem (PD-089). `gerente`: o nome de quem gerencia o
+ * espaço, para quem não gerencia saber a quem pedir (opcional: a API pode não mandar).
+ */
+export type EstadoDaIa = {
+  ligada: boolean
+  espaco: string
+  saldo: number
+  custo: number
+  modelo: { id: string; nome: string; imagem: boolean } | null
+  gerente?: string | null
+}
 export const useIa = (empresa: string | null) => useApi<EstadoDaIa>(empresa ? `/api/empresas/${empresa}/ia` : null)
+
+/** Um modelo do catálogo curto (server/ia/modelo.ts › MODELOS). `imagem`: lê o print anexado (PD-089). */
+export type ModeloDaIa = { id: string; nome: string; fornecedor: string; imagem: boolean; nota: string }
+
+/**
+ * A IA do espaço em Integrações › Inteligência artificial (PD-088 · server/rotas/ia-config.ts). `origem`: de onde vem a
+ * chave que responde agora (nula: a IA está desligada). `chave`: a chave própria do espaço, quando há (como entrou,
+ * quando e por quem). `escolhido`: o modelo do espaço (nulo: o padrão da plataforma, `padrao`). `plataforma`: o deploy
+ * tem a chave da plataforma, a reserva. `podeConectar`: o servidor consegue guardar a chave do espaço.
+ */
+export type IaDoEspaco = {
+  ligada: boolean
+  origem: "espaco" | "plataforma" | null
+  modelo: string
+  escolhido: string | null
+  padrao: string
+  modelos: ModeloDaIa[]
+  gerencia: boolean
+  chave: { origem: "oauth" | "colada"; em: string; por: string | null } | null
+  plataforma: boolean
+  podeConectar: boolean
+}
+export const useIaDoEspaco = (espaco: string) => useApi<IaDoEspaco>(`/api/espacos/${espaco}/ia`)
+/** O nome do modelo ("GPT-6.1 Sol"); fora do catálogo, o id que o servidor mandou. */
+export const nomeDoModelo = (ia: Pick<IaDoEspaco, "modelos">, id: string) => ia.modelos.find((m) => m.id === id)?.nome ?? id
+/** O endereço do login no OpenRouter (OAuth com PKCE): a tela sai para lá e volta em `/integrations?ia=`. */
+export const conectarOpenRouter = (espaco: string) => chamarApi<{ url: string }>(`/api/espacos/${espaco}/ia/conectar`, { method: "POST" })
+/** Chave colada: o servidor confere no OpenRouter antes de guardar (`chave_invalida` · `ia_indisponivel`). */
+export const colarChaveDaIa = (espaco: string, chave: string) => chamarApi(`/api/espacos/${espaco}/ia/chave`, { method: "PUT", corpo: { chave } })
+/** Tira a chave do espaço: a IA volta à da plataforma, se houver. */
+export const desconectarIa = (espaco: string) => chamarApi(`/api/espacos/${espaco}/ia/chave`, { method: "DELETE" })
+/** `null` volta ao padrão da plataforma. */
+export const escolherModeloDaIa = (espaco: string, modelo: string | null) => chamarApi(`/api/espacos/${espaco}/ia/modelo`, { method: "PUT", corpo: { modelo } })
 
 export type ItemDeInsight = {
   grupo: "melhorar" | "bem"
@@ -24,8 +68,8 @@ export const useInsights = (empresa: string) => useApi<{ insights: InsightsDaIa 
 
 export type ConversaSalva = { id: string; titulo: string; contexto: AskScreenContext; periodo: string; criadaEm: string; atualizadaEm: string }
 export const listarConversas = (empresa: string) => chamarApi<{ conversas: ConversaSalva[] }>(`/api/empresas/${empresa}/conversas`)
-export const abrirConversa = (id: string) => chamarApi<ConversaSalva & { mensagens: CopilotUIMessage[] }>(`/api/conversas/${encodeURIComponent(id)}`)
-export const gravarConversa = (empresa: string, id: string, c: { titulo: string; contexto: AskScreenContext; periodo: string; mensagens: CopilotUIMessage[] }) =>
+export const abrirConversa = (id: string) => chamarApi<ConversaSalva & { mensagens: MensagemDaIa[] }>(`/api/conversas/${encodeURIComponent(id)}`)
+export const gravarConversa = (empresa: string, id: string, c: { titulo: string; contexto: AskScreenContext; periodo: string; mensagens: MensagemDaIa[] }) =>
   chamarApi(`/api/empresas/${empresa}/conversas/${encodeURIComponent(id)}`, { method: "PUT", corpo: c })
 
 export type LancamentoReal = {
