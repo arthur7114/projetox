@@ -68,6 +68,9 @@ export type Achado = {
 export function useApi<T>(caminho: string | null) {
   const [estado, setEstado] = useState<{ caminho: string | null; dados: T | null; erro: string | null }>({ caminho: null, dados: null, erro: null })
   const vivo = useRef(true)
+  // Só a resposta do último pedido vale: trocar o filtro rápido não deixa a resposta do pedido anterior chegar depois,
+  // gravar o caminho velho e prender a tela no carregamento.
+  const ultimo = useRef(0)
   useEffect(() => {
     vivo.current = true
     return () => {
@@ -76,8 +79,9 @@ export function useApi<T>(caminho: string | null) {
   }, [])
 
   const ler = useCallback(async (c: string) => {
+    const pedido = ++ultimo.current
     const r = await chamarApi<T>(c)
-    if (!vivo.current) return
+    if (!vivo.current || pedido !== ultimo.current) return
     setEstado((e) => (r.ok ? { caminho: c, dados: r.dados, erro: null } : { caminho: c, dados: e.caminho === c ? e.dados : null, erro: r.erro }))
   }, [])
 
@@ -97,8 +101,9 @@ export function useApi<T>(caminho: string | null) {
 const consulta = (p: Record<string, string | undefined | null>) =>
   new URLSearchParams(Object.entries(p).filter((e): e is [string, string] => Boolean(e[1]))).toString()
 
-export function useMidia(empresa: string, de: string | null, ate: string | null, comparar: Comparar, campanha?: string) {
-  return useApi<Midia>(de && ate ? `/api/empresas/${empresa}/midia?${consulta({ de, ate, comparar, campanha })}` : null)
+/** `status` troca os dias pelos das campanhas ativas ou das outras (o gráfico segue o filtro do Desempenho). */
+export function useMidia(empresa: string, de: string | null, ate: string | null, comparar: Comparar, campanha?: string, status?: "ativas" | "outras") {
+  return useApi<Midia>(de && ate ? `/api/empresas/${empresa}/midia?${consulta({ de, ate, comparar, campanha, status })}` : null)
 }
 
 export function useEntidades(empresa: string, nivel: "conjunto" | "anuncio" | "campanha", de: string, ate: string, comparar: Comparar, opcoes: { pai?: string; id?: string } = {}, ligado = true) {
@@ -106,6 +111,51 @@ export function useEntidades(empresa: string, nivel: "conjunto" | "anuncio" | "c
     ligado ? `/api/empresas/${empresa}/midia/entidades?${consulta({ nivel, de, ate, comparar, pai: opcoes.pai, id: opcoes.id })}` : null
   )
 }
+
+export type FilhosDaMidia = Record<string, LinhaDeMidia[] | "carregando" | "erro">
+const SEM_FILHOS: FilhosDaMidia = {}
+
+/**
+ * Os níveis de baixo da tabela de mídia, lidos só quando a linha abre (conjuntos de uma campanha, anúncios de um
+ * conjunto): `pedir` busca uma vez por período; mudar o período, a comparação ou a empresa começa de novo.
+ */
+export function useFilhosDaMidia(empresa: string, de: string, ate: string, comparar: Comparar) {
+  const chave = `${empresa}|${de}|${ate}|${comparar}`
+  const [estado, setEstado] = useState<{ chave: string; filhos: FilhosDaMidia }>({ chave, filhos: {} })
+  const filhos = estado.chave === chave ? estado.filhos : SEM_FILHOS
+  const pedidos = useRef<{ chave: string; feitos: Set<string> }>({ chave, feitos: new Set() })
+
+  const pedir = useCallback(
+    (nivel: "conjunto" | "anuncio", pai: string) => {
+      if (pedidos.current.chave !== chave) pedidos.current = { chave, feitos: new Set() }
+      const id = `${nivel}:${pai}`
+      if (pedidos.current.feitos.has(id)) return
+      pedidos.current.feitos.add(id)
+      const marcar = (v: LinhaDeMidia[] | "carregando" | "erro") =>
+        setEstado((e) => (e.chave === chave ? { chave, filhos: { ...e.filhos, [id]: v } } : { chave, filhos: { [id]: v } }))
+      marcar("carregando")
+      void chamarApi<{ linhas: LinhaDeMidia[] }>(`/api/empresas/${empresa}/midia/entidades?${consulta({ nivel, de, ate, comparar, pai })}`).then((r) => {
+        if (pedidos.current.chave !== chave) return
+        if (!r.ok) pedidos.current.feitos.delete(id)
+        marcar(r.ok ? r.dados.linhas : "erro")
+      })
+    },
+    [chave, empresa, de, ate, comparar]
+  )
+  return { filhos, pedir }
+}
+
+export type Criativo = { titulo: string | null; texto: string | null; chamada: string | null }
+export type AnuncioComCriativo = { id: string; nome: string; status: string | null; conjunto: string | null; criativo: Criativo | null; atual: Somas }
+
+/** Os anúncios do período com o texto do criativo, do maior investimento ao menor (até 20 · contrato 02.3). */
+export function useAnuncios(empresa: string, de: string, ate: string, campanha?: string) {
+  return useApi<{ anuncios: AnuncioComCriativo[] }>(`/api/empresas/${empresa}/midia/anuncios?${consulta({ de, ate, campanha })}`)
+}
+
+/** O contexto da empresa (Configurações › Contexto da empresa): o Início sem dado lê se público, ofertas e objetivos já foram contados. */
+export type ContextoDaEmpresa = { publico: string | null; ofertas: string | null; objetivos: string | null }
+export const useContextoDaEmpresa = (empresa: string) => useApi<ContextoDaEmpresa>(`/api/empresas/${empresa}/contexto`)
 
 export const useMetasReais = (empresa: string) => useApi<MetasDaEmpresa>(`/api/empresas/${empresa}/metas`)
 export const useAchadosReais = (empresa: string) => useApi<{ achados: Achado[] }>(`/api/empresas/${empresa}/achados`)

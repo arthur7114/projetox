@@ -37,3 +37,14 @@ const OBJETIVOS: Record<string, string> = {
 export const objetivoDaMeta = (o: string | null) => (o ? (OBJETIVOS[o] ?? "Outro") : null)
 
 export const NIVEL = { campanha: "campanha", conjunto: "conjunto", anuncio: "anúncio" } as const
+
+/**
+ * Os agentes do Marketing OS que partem de uma campanha ou de um achado de mídia (ids do catálogo · PD-085 · PD-090):
+ * o de mídia paga para orçamento, leilão e resultado; o de criativos quando o problema é o anúncio (CTR).
+ */
+export const AGENTES_DA_MIDIA = [
+  { id: "media-plan", nome: "Analista de mídia paga" },
+  { id: "creative", nome: "Analista de criativos" },
+] as const
+
+export type AgenteDaMidia = (typeof AGENTES_DA_MIDIA)[number]

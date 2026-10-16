@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils"
-import type { EvidenceLayer } from "@/mocks/seed"
+
+/** As camadas do padrão de evidência (PD-016). */
+export type EvidenceLayer = "dado" | "interpretacao" | "hipotese" | "recomendacao"
 
 const LABEL: Record<EvidenceLayer, string> = {
   dado: "Dado",

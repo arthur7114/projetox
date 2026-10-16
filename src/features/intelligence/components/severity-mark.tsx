@@ -1,7 +1,9 @@
 import { AlertTriangle, Circle, Info, Star } from "lucide-react"
 
 import { cn } from "@/lib/utils"
-import type { Severity } from "@/mocks/intelligence"
+
+/** As severidades dos achados (as do banco · `Achado.severidade`). */
+export type Severity = "high" | "medium" | "info" | "opportunity"
 
 const MARK: Record<Severity, { Icon: typeof AlertTriangle; label: string; className: string }> = {
   high: { Icon: AlertTriangle, label: "severidade alta", className: "size-4 text-destructive" },

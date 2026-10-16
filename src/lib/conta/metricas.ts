@@ -5,9 +5,10 @@ import type { Vocabulario } from "@/lib/conta/tipos"
 
 // Métricas da empresa real a partir das somas da API (fase 3 · PD-081 · PD-083): as mesmas fórmulas dos exemplos e
 // do Gerenciador de Anúncios. CPA ou CPL = investimento ÷ resultado · ROAS = valor ÷ investimento · CTR = cliques ÷
-// impressões · CPM = investimento ÷ impressões × 1.000.
+// impressões · CPM = investimento ÷ impressões × 1.000 · CPC = investimento ÷ cliques · taxa de conversão = resultado ÷
+// cliques no link. A receita atribuída é o valor das compras que a Meta Ads atribui aos anúncios (não é a da loja).
 
-export type IdDaMetrica = IdDaMeta | "impressions" | "cpc"
+export type IdDaMetrica = IdDaMeta | "impressions" | "clicks" | "linkClicks" | "cpc" | "taxa" | "receita"
 export type Unidade = "brl" | "int" | "x" | "pct"
 
 export type DefinicaoDaMetrica = { id: IdDaMetrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean; cumulativa: boolean; meta?: string }
@@ -23,7 +24,11 @@ export function metricas(vocabulario: Vocabulario): Record<IdDaMetrica, Definica
     ctr: { id: "ctr", rotulo: "CTR", unidade: "pct", maiorMelhor: true, cumulativa: false },
     cpm: { id: "cpm", rotulo: "CPM", unidade: "brl", maiorMelhor: false, cumulativa: false },
     impressions: { id: "impressions", rotulo: "Impressões", unidade: "int", maiorMelhor: true, cumulativa: true },
+    clicks: { id: "clicks", rotulo: "Cliques", unidade: "int", maiorMelhor: true, cumulativa: true },
+    linkClicks: { id: "linkClicks", rotulo: "Cliques no link", unidade: "int", maiorMelhor: true, cumulativa: true },
     cpc: { id: "cpc", rotulo: "CPC", unidade: "brl", maiorMelhor: false, cumulativa: false },
+    taxa: { id: "taxa", rotulo: "Taxa de conversão", unidade: "pct", maiorMelhor: true, cumulativa: false },
+    receita: { id: "receita", rotulo: "Receita atribuída", unidade: "brl", maiorMelhor: true, cumulativa: true },
   }
 }
 
@@ -60,6 +65,14 @@ export function valorDe(id: IdDaMetrica, s: Somas): number | null {
       return s.resultado
     case "impressions":
       return s.impressoes
+    case "clicks":
+      return s.cliques
+    case "linkClicks":
+      return s.cliquesNoLink
+    case "receita":
+      return s.valor
+    case "taxa":
+      return s.cliquesNoLink > 0 ? (s.resultado / s.cliquesNoLink) * 100 : null
     case "cpl":
       return s.resultado > 0 ? s.investimento / s.resultado : null
     case "roas":
