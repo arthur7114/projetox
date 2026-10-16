@@ -2,12 +2,13 @@
 //   /auth/v1/*        → Supabase Auth (gotrue) compilado do código
 //   /rest/v1/rpc/:fn  → chamada da função no Postgres com o papel e as claims do JWT, como o PostgREST faz
 //   /templates/*.html → modelos de e-mail de supabase/templates (o gotrue busca por URL)
-//   /resend/emails    → imita a API do Resend e grava o e-mail
+//   /resend/emails    → imita a API do Resend e grava o e-mail (/batch: o lote dos relatórios, um por pessoa)
 //   /meta/dialog/*    → login da Meta de mentira (Permitir ou Cancelar)
 //   /meta/graph/*     → Graph API da Meta de mentira: token, contas, campanhas, conjuntos, anúncios e métricas
 //   /openrouter/*     → OpenRouter de mentira (PD-088): login com PKCE, troca do código, conferência da chave colada e
 //                       Chat Completions (Copiloto, leitura do achado e Insights)
-//   /teste/*          → controle do roteiro: falhas da Meta, fila vencida, contagens do banco
+//   /teste/*          → controle do roteiro: falhas da Meta, fila vencida, o minuto entre dois "Gerar agora", contagens
+//                       do banco e a medição da IA
 //   SMTP :2525        → recebe os e-mails do gotrue e grava
 // Todos os e-mails vão para correio.jsonl ({ para, assunto, html, texto }).
 import { createHmac, timingSafeEqual } from "node:crypto"
@@ -166,6 +167,13 @@ createServer(async (req, res) => {
       res.writeHead(200, { "content-type": "application/json" })
       return res.end(JSON.stringify(r.rows[0]))
     }
+    // "Gerar agora" de uma pessoa vale uma vez por minuto em cada relatório (`relatorio_iniciar` › reenvio_recente): as
+    // execuções ficam um minuto mais velhas, como o tempo passando.
+    if (url.pathname === "/teste/passar-um-minuto" && req.method === "POST") {
+      await pool.query("update public.relatorio_execucoes set iniciada_em = iniciada_em - interval '61 seconds', concluida_em = concluida_em - interval '61 seconds'")
+      res.writeHead(200, { "content-type": "application/json" })
+      return res.end("{}")
+    }
     // Medição da IA (PD-084): execuções e créditos por funcionalidade.
     if (url.pathname === "/teste/uso") {
       const r = await pool.query(`select coalesce(jsonb_object_agg(funcionalidade, jsonb_build_object('n', n, 'creditos', c, 'custo', custo)), '{}') as uso
@@ -182,6 +190,18 @@ createServer(async (req, res) => {
       guardar({ via: "resend", de: e.from, para: e.to[0], assunto: e.subject, html: e.html, texto: e.text })
       res.writeHead(200, { "content-type": "application/json" })
       return res.end(JSON.stringify({ id: "teste" }))
+    }
+    // O lote dos relatórios (server/email.ts › enviarRelatorios): um e-mail por pessoa na mesma chamada, com a chave de
+    // idempotência da execução, como o Resend.
+    if (url.pathname === "/resend/emails/batch" && req.method === "POST") {
+      if (req.headers.authorization !== "Bearer resend-de-teste") {
+        res.writeHead(401)
+        return res.end("{}")
+      }
+      const lote = JSON.parse(await corpo(req))
+      for (const e of lote) guardar({ via: "resend-lote", de: e.from, para: e.to[0], assunto: e.subject, html: e.html, texto: e.text, sair: e.headers?.["List-Unsubscribe"] ?? null, chave: req.headers["idempotency-key"] ?? null })
+      res.writeHead(200, { "content-type": "application/json" })
+      return res.end(JSON.stringify({ data: lote.map((_, i) => ({ id: `teste-lote-${i}` })) }))
     }
     res.writeHead(404, CORS)
     res.end("{}")

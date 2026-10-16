@@ -1,8 +1,19 @@
 // OpenRouter de mentira para o teste de ponta a ponta (PD-088 · PD-089): o login com PKCE, a troca do código pela chave,
 // a conferência de uma chave colada e as Chat Completions em stream (SSE) e sem stream, com ferramentas, raciocínio e o
 // uso com custo e cache, como a API real. Responde pelo nome das ferramentas que a requisição oferece:
+//   `entregar` (agente, entrega)  1ª volta: consultar_midia + detalhar_midia (sem a Meta Ads, direto do print) · com
+//                                 propor_redistribuicao, a proposta de verba da campanha mais cara para a mais barata ·
+//                                 por fim: entregar, com o CPA lido e a tabela das campanhas (ou o que o print mostra)
+//   `pronto_para_entregar`        conversa com um agente do Marketing OS antes da entrega: lê as campanhas com
+//                                 detalhar_midia, diz o que vai entregar e mostra o botão; sem a Meta Ads, lê o print
+//                                 (sem print, pede o print, sem botão); depois da entrega, a pergunta segue como a do
+//                                 Copiloto (consultar_midia e responder)
 //   `responder` (Copiloto)        1ª volta: consultar_midia + buscar_achados (com imagem, só consultar_midia, para
-//                                 comparar o print com a Meta Ads) · 2ª: responder, com o CPA lido (e o que o print mostra)
+//                                 comparar o print com a Meta Ads) · 2ª: responder, com o CPA lido (e o que o print mostra);
+//                                 sem a Meta Ads conectada e com imagem, responde só pelo print, sem consultar nada
+//   `montar_dashboard`            Criar dashboard por prompt: os números do período e o custo por campanha (pedido de
+//                                 GA4 ou loja: falta_fonte · pedido vago: perguntar)
+//   `dar_titulo`                  o título da conversa com o agente
 //   `escrever_leitura`            a leitura do achado, citando o maior conjunto do detalhe
 //   `escrever_insights`           um Pode melhorar e um Indo bem
 //   outras (ou nenhuma)           uma resposta de texto curta
@@ -42,6 +53,118 @@ const lerJson = (s) => {
 const brl = (n) => `R$ ${Number(n ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}`
 const pct = (v) => (v === null || v === undefined ? "" : `${v > 0 ? "+" : "−"}${Math.abs(v)}%`)
 
+/** Os últimos 30 dias até ontem, em Brasília: o período que os agentes leem quando o pedido não diz outro. */
+function ultimos30() {
+  const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })
+  const dia = (n) => {
+    const d = new Date(`${hoje}T12:00:00Z`)
+    d.setUTCDate(d.getUTCDate() + n)
+    return d.toISOString().slice(0, 10)
+  }
+  return { de: dia(-30), ate: dia(-1) }
+}
+
+/** O que o print de teste mostra (a falsa não lê pixels: o roteiro manda sempre o mesmo print das campanhas). */
+const DO_PRINT = { investimento: "R$ 1.234", compras: 56, cpa: "R$ 22,04" }
+
+/** Os resultados das ferramentas desta volta: as mensagens `tool` depois da última do assistente. */
+function lidosDaVolta(mensagens) {
+  const desde = mensagens.findLastIndex((m) => m.role === "assistant")
+  return mensagens.slice(desde + 1).filter((m) => m.role === "tool").map((m) => lerJson(typeof m.content === "string" ? m.content : textoDo(m)))
+}
+
+/** Tudo o que as ferramentas leram desde a mensagem da pessoa (a entrega lê em mais de uma volta). */
+function lidosDesdeAPergunta(mensagens) {
+  const desde = mensagens.findLastIndex((m) => m.role === "user")
+  return mensagens.slice(desde + 1).filter((m) => m.role === "tool").map((m) => lerJson(typeof m.content === "string" ? m.content : textoDo(m)))
+}
+
+/** As campanhas que detalhar_midia leu, da mais cara (CPA) para a mais barata; só as que têm resultado. */
+function campanhasLidas(lidos) {
+  const linhas = lidos.find((x) => Array.isArray(x?.linhas))?.linhas ?? []
+  const custo = (l) => (l.atual?.cpa ?? l.atual?.cpl ?? null)
+  return linhas.filter((l) => custo(l) !== null).sort((a, b) => custo(b) - custo(a)).map((l) => ({ id: l.id, nome: l.nome, custo: custo(l), investimento: l.atual?.investimento ?? 0 }))
+}
+
+/**
+ * Um agente do Marketing OS (PD-085 · PD-090), pelo momento que as ferramentas dizem: `entregar` é a entrega (depois do
+ * botão com o preço); `pronto_para_entregar` sem `responder`, a conversa antes da entrega; com `responder`, depois dela.
+ */
+function decidirAgente(ferramentas, mensagens) {
+  const ultima = mensagens[mensagens.length - 1]
+  const pergunta = [...mensagens].reverse().find((m) => m.role === "user")
+  const imagens = imagensDo(pergunta).length
+  const comMidia = ferramentas.has("detalhar_midia")
+  const periodo = { ...ultimos30(), comparar: "anterior" }
+  const primeira = ultima?.role !== "tool"
+  const lidos = primeira ? [] : lidosDesdeAPergunta(mensagens)
+  const midia = lidos.find((x) => x?.total)
+  const custo = midia?.total?.cpa !== undefined ? "CPA" : "CPL"
+  const campanhas = campanhasLidas(lidos)
+
+  if (ferramentas.has("entregar")) {
+    // 1ª volta: os números da conta (sem a Meta Ads, a entrega sai do print). Com a proposta de verba disponível, ela
+    // vem antes da entrega (instrucoes.ts › entrega), uma vez.
+    if (primeira && comMidia) return { chamadas: [["consultar_midia", periodo], ["detalhar_midia", { nivel: "campanha", ...periodo }]] }
+    const jaPropos = mensagens.some((m) => m.role === "assistant" && (m.tool_calls ?? []).some((t) => t.function?.name === "propor_redistribuicao"))
+    if (ferramentas.has("propor_redistribuicao") && !jaPropos && campanhas.length >= 2) {
+      const [cara, barata] = [campanhas[0], campanhas[campanhas.length - 1]]
+      return { chamadas: [["propor_redistribuicao", { de: cara.id, para: barata.id, valorPorDia: 20, motivo: `${custo} de ${cara.nome} em ${brl(cara.custo)} contra ${brl(barata.custo)} de ${barata.nome} nos últimos 30 dias.`, estimativa: "Estimativa: de 2 a 4 resultados a mais por semana." }]] }
+    }
+    const ajuste = /ajuste: "([^"]+)"/.exec(textoDo(pergunta))?.[1]
+    const dado = comMidia
+      ? `${custo} ${brl(midia?.total?.[custo.toLowerCase()])} nos últimos 30 dias, ${pct(midia?.variacaoEmPct?.[custo.toLowerCase()]) || "sem comparação"} contra os 30 anteriores, com ${brl(midia?.total?.investimento)} investidos.`
+      : `No print: investimento de ${DO_PRINT.investimento}, ${DO_PRINT.compras} compras e CPA de ${DO_PRINT.cpa}.`
+    return { chamadas: [["entregar", {
+      titulo: comMidia ? "Plano de mídia dos próximos 30 dias" : "Plano de mídia a partir do print",
+      resumo: comMidia ? `Mover verba de ${campanhas[0]?.nome ?? "a campanha mais cara"} para ${campanhas.at(-1)?.nome ?? "a mais barata"} e acompanhar o ${custo} por 7 dias.` : "Manter o investimento e testar dois criativos novos na campanha do print.",
+      ...(ajuste ? { nota: `Ajuste pedido: ${ajuste}.` } : {}),
+      evidencia: { dado, interpretacao: "O custo por resultado subiu mais que o investimento.", recomendacao: "Redistribuir a verba para a campanha de menor custo por resultado." },
+      secoes: [
+        { titulo: "Campanhas", blocos: [comMidia
+          ? { tipo: "tabela", colunas: ["Campanha", "Investimento", custo], linhas: campanhas.map((x) => [x.nome, brl(x.investimento), brl(x.custo)]) }
+          : { tipo: "kpis", kpis: [{ rotulo: "Investimento", valor: DO_PRINT.investimento }, { rotulo: "Compras", valor: String(DO_PRINT.compras) }, { rotulo: "CPA", valor: DO_PRINT.cpa }] }] },
+        { titulo: "O que fazer", blocos: [{ tipo: "lista", itens: ["Mover R$ 20 por dia para a campanha de menor custo.", "Rever os criativos da campanha mais cara."], numerada: true }] },
+      ],
+      proximosPassos: ["Acompanhar o custo por resultado em 7 dias."],
+      sugestoes: { ajuste: "Deixar mais curto", perguntas: ["qual campanha puxou o custo?"] },
+    }]] }
+  }
+
+  if (!ferramentas.has("responder")) {
+    // Antes da entrega: lê as campanhas e mostra o botão; sem a Meta Ads, trabalha com o print (e pede, se não houver).
+    if (comMidia && primeira) return { chamadas: [["detalhar_midia", { nivel: "campanha", ...periodo }]] }
+    if (comMidia) {
+      const nomes = campanhas.map((x) => x.nome).join(" e ")
+      return { texto: `Li as campanhas dos últimos 30 dias: ${nomes}. Vou montar o plano com a redistribuição entre elas.`, chamadas: [["pronto_para_entregar", { resumo: `Plano de mídia com a redistribuição entre ${nomes}` }]] }
+    }
+    if (!imagens) return { texto: "Para analisar as campanhas sem a Meta Ads conectada, mande o print do Gerenciador de Anúncios com investimento, resultados e custo por resultado." }
+    return { texto: `No print: ${DO_PRINT.investimento} investidos, ${DO_PRINT.compras} compras e CPA de ${DO_PRINT.cpa}. Vou montar o plano a partir dele.`, chamadas: [["pronto_para_entregar", { resumo: "Plano de mídia a partir do print das campanhas" }]] }
+  }
+  return null
+}
+
+/** Criar dashboard por prompt (PD-091): monta, pergunta ou diz a fonte que falta. */
+function decidirDashboard(mensagens) {
+  const texto = textoDo([...mensagens].reverse().find((m) => m.role === "user"))
+  const pedido = /Pedido: ([\s\S]*)$/.exec(texto)?.[1]?.trim() ?? texto
+  if (/\b(GA4|loja|shopify)\b/i.test(pedido)) return { chamadas: [["falta_fonte", { fonte: /GA4/i.test(pedido) ? "ga4" : "loja", texto: "Esse pedido depende de dado que a Meta Ads não tem." }]] }
+  if (pedido.length < 12) return { chamadas: [["perguntar", { texto: "O que você quer acompanhar?", sugestoes: ["cpa por campanha", "investimento por dia"] }]] }
+  const mudar = /Dashboard atual \(para mudar\)/.test(texto)
+  const peca = (p) => ({ largura: 12, dimensao: null, ordem: null, limite: null, filtro_nome: null, filtro_status: null, ...p })
+  return { chamadas: [["montar_dashboard", {
+    titulo: "CPA por campanha",
+    descricao: "Investimento, conversões e CPA do período, com o CPA de cada campanha.",
+    resumo: mudar ? "Mantive o dashboard e acrescentei o CTR por campanha." : "Montei os totais do período e o CPA por campanha, do menor ao maior.",
+    pecas: [
+      peca({ tipo: "numeros", titulo: "Resumo do período", metricas: ["investimento", "resultados", "custo"] }),
+      peca({ tipo: "barras", titulo: "CPA por campanha, do menor ao maior", metricas: ["custo"], dimensao: "campanha", ordem: "asc", limite: 8 }),
+      ...(mudar ? [peca({ tipo: "barras", titulo: "CTR por campanha", metricas: ["ctr"], dimensao: "campanha", ordem: "desc", limite: 8 })] : []),
+    ],
+    sugestoes: ["só as campanhas ativas", "incluir o ctr por campanha"],
+  }]] }
+}
+
 /** O que responder: as chamadas de ferramenta (nome, entrada), ou um texto. */
 function decidir(c) {
   const ferramentas = new Set((c.tools ?? []).map((t) => t.function?.name))
@@ -49,6 +172,17 @@ function decidir(c) {
   const ultima = mensagens[mensagens.length - 1]
   // O contexto do job vem pronto depois da primeira linha em branco ("Empresa: …\n\n{json}").
   const contexto = () => lerJson(textoDo([...mensagens].reverse().find((m) => m.role === "user")).replace(/^[\s\S]*?\n\n/, "")) ?? {}
+  const sistema = mensagens.filter((m) => m.role === "system").map(textoDo).join("\n")
+
+  if (ferramentas.has("dar_titulo")) {
+    const primeira = /Primeira mensagem da pessoa: (.*)/.exec(textoDo([...mensagens].reverse().find((m) => m.role === "user")))?.[1] ?? ""
+    return { chamadas: [["dar_titulo", { titulo: /print/i.test(primeira) ? "Plano a partir do print das campanhas" : "Análise das campanhas da Meta" }]] }
+  }
+  if (ferramentas.has("montar_dashboard")) return decidirDashboard(mensagens)
+  if (ferramentas.has("entregar") || ferramentas.has("pronto_para_entregar")) {
+    const d = decidirAgente(ferramentas, mensagens)
+    if (d) return d
+  }
 
   if (ferramentas.has("escrever_leitura")) {
     const ctx = contexto()
@@ -73,29 +207,39 @@ function decidir(c) {
   if (ferramentas.has("responder")) {
     const pergunta = [...mensagens].reverse().find((m) => m.role === "user")
     const imagens = imagensDo(pergunta).length
+    const lidas = imagens === 1 ? "1 imagem lida" : `${imagens} imagens lidas`
     if (ultima?.role !== "tool") {
       const texto = textoDo(pergunta)
       if (/vendas da loja/i.test(texto)) {
         return { chamadas: [["responder", { dado: "A loja não está conectada: as vendas dela não chegam à The Growth. Conecte a loja em Integrações.", periodo: "", semDado: true, sugestoes: [] }]] }
       }
+      // Sem a Meta Ads conectada (copiloto.ts), a resposta sai do print, sem consultar a mídia (que viria vazia).
+      if (imagens && /Meta Ads ainda não está conectada/.test(sistema)) {
+        return { chamadas: [["responder", {
+          dado: `No print: investimento de ${DO_PRINT.investimento}, ${DO_PRINT.compras} compras e CPA de ${DO_PRINT.cpa} (${lidas}). A Meta Ads não está conectada: os números da conta entram quando ela estiver.`,
+          kpis: [{ rotulo: "CPA", valor: DO_PRINT.cpa }],
+          periodo: "do print",
+          semDado: false,
+          sugestoes: ["como conectar a meta ads?"],
+        }]] }
+      }
+      // O período vem no pedido (Perguntar à IA, resumo da IA); o agente não diz: os últimos 30 dias até ontem.
       const [, de, ate] = texto.match(/\((\d{4}-\d{2}-\d{2}) a (\d{4}-\d{2}-\d{2})/) ?? []
-      const midia = ["consultar_midia", { de, ate, comparar: "anterior" }]
-      return { chamadas: imagens ? [midia] : [midia, ["buscar_achados", {}]] }
+      const midia = ["consultar_midia", { ...(de ? { de, ate } : ultimos30()), comparar: "anterior" }]
+      return { chamadas: imagens || !ferramentas.has("buscar_achados") ? [midia] : [midia, ["buscar_achados", {}]] }
     }
-    // Os resultados das ferramentas desta volta: as mensagens `tool` depois da última do assistente.
-    const desde = mensagens.findLastIndex((m) => m.role === "assistant")
-    const lidos = mensagens.slice(desde + 1).filter((m) => m.role === "tool").map((m) => lerJson(typeof m.content === "string" ? m.content : textoDo(m)))
-    const midia = lidos.find((x) => x?.total)
+    const midia = lidosDaVolta(mensagens).find((x) => x?.total)
     const custo = midia?.total?.cpa !== undefined ? "cpa" : "cpl"
     const atual = midia?.total?.[custo]
     const variacao = midia?.variacaoEmPct?.[custo]
-    const periodo = midia?.resumo?.periodo ?? "período"
-    const lido = `${custo.toUpperCase()} ${brl(atual)} em ${periodo}${variacao !== null && variacao !== undefined ? `, ${pct(variacao)}` : ""}.`
+    // O resumo da consulta: "periodo" no Copiloto, "período" nos agentes (ferramentas.ts › EstiloDoResumo).
+    const periodo = midia?.resumo?.periodo ?? midia?.resumo?.["período"] ?? ""
+    const lido = `${custo.toUpperCase()} ${brl(atual)} em ${periodo || "período"}${variacao !== null && variacao !== undefined ? `, ${pct(variacao)}` : ""}.`
     return { chamadas: [["responder", {
-      dado: imagens ? `No print: investimento de R$ 1.234 e 56 compras (${imagens === 1 ? "1 imagem lida" : `${imagens} imagens lidas`}). Na Meta Ads, ${lido}` : lido,
+      dado: imagens ? `No print: investimento de R$ 1.234 e 56 compras (${lidas}). Na Meta Ads, ${lido}` : lido,
       interpretacao: "O investimento subiu mais que o resultado.",
       kpis: [{ rotulo: custo.toUpperCase(), valor: brl(atual), ...(variacao !== null && variacao !== undefined ? { variacao: pct(variacao) } : {}) }],
-      periodo: midia?.resumo?.periodo ?? "",
+      periodo,
       semDado: false,
       sugestoes: ["qual campanha puxou o custo?", "como está o mês?"],
     }]] }
