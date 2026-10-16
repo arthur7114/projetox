@@ -62,3 +62,101 @@ export function enviarPedidoDeCreditos(ambiente: Ambiente, d: DadosDoPedido): Pr
   const texto = `${frase}\n\nDepois do pagamento, lance a recarga no SQL Editor do Supabase:\n${sql}`
   return enviar(ambiente, { para: d.para, assunto: `Pedido de ${d.pacote} créditos: ${d.espaco}`, html, texto })
 }
+
+// ─── Relatórios e Resumos da IA (PD-092) ─────────────────────────────────────────────────────────────────────
+
+/** Uma seção do relatório no e-mail: indicadores, linhas de texto ou uma tabela curta. */
+export type SecaoDoEmail = {
+  titulo: string
+  subtitulo?: string
+  kpis?: { rotulo: string; valor: string; nota?: string }[]
+  linhas?: string[]
+  tabela?: { colunas: string[]; linhas: string[][] }
+}
+
+export type DadosDoRelatorio = {
+  para: string
+  assunto: string
+  /** "Executivo semanal". */
+  titulo: string
+  /** "Clínica Aurora, 9–15 out". */
+  linha: string
+  aviso?: string
+  secoes: SecaoDoEmail[]
+  /** "Meta Ads · Conta · 9–15 out". */
+  fontes?: string
+  /** Abrir na The Growth (a execução no aplicativo); sem o endereço do app, o e-mail vai sem o botão. */
+  link?: string
+  /** Envio de teste: só para quem pediu. */
+  teste?: boolean
+}
+
+const CINZA = "#5b6b7a"
+const BORDA = "#e3e8ee"
+
+function secaoEmHtml(s: SecaoDoEmail): string {
+  const sub = s.subtitulo ? `<p style="margin:0 0 8px;font-size:13px;color:${CINZA}">${escapar(s.subtitulo)}</p>` : ""
+  const kpis = s.kpis?.length
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 8px">${s.kpis
+        .map(
+          (k) => `<tr><td style="padding:8px 0;border-bottom:1px solid ${BORDA};font-size:14px">${escapar(k.rotulo)}` +
+            (k.nota ? `<div style="margin-top:2px;font-size:12px;color:${CINZA}">${escapar(k.nota)}</div>` : "") +
+            `</td><td style="padding:8px 0 8px 12px;border-bottom:1px solid ${BORDA};font-size:14px;font-weight:600;text-align:right;vertical-align:top;white-space:nowrap">${escapar(k.valor)}</td></tr>`,
+        )
+        .join("")}</table>`
+    : ""
+  const linhas = s.linhas?.length
+    ? `<ul style="margin:0 0 8px;padding:0 0 0 18px">${s.linhas.map((l) => `<li style="margin:0 0 6px;font-size:14px;line-height:1.5">${escapar(l)}</li>`).join("")}</ul>`
+    : ""
+  const tabela = s.tabela?.linhas.length
+    ? `<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 8px;font-size:12px">` +
+      `<tr>${s.tabela.colunas.map((c, i) => `<th style="padding:6px 4px;border-bottom:1px solid ${BORDA};text-align:${i ? "right" : "left"};color:${CINZA};font-weight:600">${escapar(c)}</th>`).join("")}</tr>` +
+      s.tabela.linhas
+        .map((l) => `<tr>${l.map((c, i) => `<td style="padding:6px 4px;border-bottom:1px solid ${BORDA};text-align:${i ? "right" : "left"}">${escapar(c)}</td>`).join("")}</tr>`)
+        .join("") +
+      `</table>`
+    : ""
+  return `<h2 style="margin:24px 0 8px;font-size:16px;line-height:1.3">${escapar(s.titulo)}</h2>${sub}${kpis}${linhas}${tabela}`
+}
+
+function secaoEmTexto(s: SecaoDoEmail): string {
+  const partes = [s.subtitulo ? `${s.titulo} (${s.subtitulo})` : s.titulo]
+  for (const k of s.kpis ?? []) partes.push(`- ${k.rotulo}: ${k.valor}${k.nota ? ` (${k.nota})` : ""}`)
+  for (const l of s.linhas ?? []) partes.push(`- ${l}`)
+  if (s.tabela?.linhas.length) {
+    partes.push(s.tabela.colunas.join(" | "))
+    for (const l of s.tabela.linhas) partes.push(l.join(" | "))
+  }
+  return partes.join("\n")
+}
+
+/** O relatório ou o resumo da IA por e-mail: HTML simples com a marca, o texto alternativo e o link para o aplicativo. */
+export function enviarRelatorio(ambiente: Ambiente, d: DadosDoRelatorio): Promise<boolean> {
+  const teste = d.teste ? `<p style="margin:0 0 16px;font-size:13px;color:${CINZA}">Envio de teste: só você recebeu.</p>` : ""
+  const aviso = d.aviso ? `<p style="margin:0 0 16px;font-size:13px;color:${CINZA}">${escapar(d.aviso)}</p>` : ""
+  const botao = d.link
+    ? `<p style="margin:24px 0 0"><a href="${escapar(d.link)}" style="display:inline-block;background:#023759;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">Abrir na The Growth</a></p>`
+    : ""
+  const fontes = d.fontes ? `<p style="margin:24px 0 0;font-size:12px;color:${CINZA}">Fontes: ${escapar(d.fontes)}</p>` : ""
+  const html = `<!doctype html>
+<html lang="pt-BR"><body style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f1f2e">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
+    <p style="margin:0 0 24px;font-weight:600;color:#023759">The Growth</p>
+    <h1 style="margin:0 0 4px;font-size:20px;line-height:1.3">${escapar(d.titulo)}</h1>
+    <p style="margin:0 0 16px;font-size:14px;color:${CINZA}">${escapar(d.linha)}</p>
+    ${teste}${aviso}${d.secoes.map(secaoEmHtml).join("")}${fontes}${botao}
+  </div>
+</body></html>`
+  const texto = [
+    d.titulo,
+    d.linha,
+    d.teste ? "Envio de teste: só você recebeu." : "",
+    d.aviso ?? "",
+    ...d.secoes.map(secaoEmTexto),
+    d.fontes ? `Fontes: ${d.fontes}` : "",
+    d.link ? `Abrir na The Growth: ${d.link}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+  return enviar(ambiente, { para: d.para, assunto: d.assunto, html, texto })
+}
