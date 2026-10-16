@@ -8,13 +8,14 @@ import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../ba
 import type { AppDaApi } from "../tipos.js"
 
 // Conteúdo (PD-094): Formações, certificados e o "baixado" de Processos, com a sessão da pessoa. O catálogo é escrito
-// pela equipe da The Growth (e-mails em EQUIPE_DA_PLATAFORMA): a API confere o e-mail confirmado da sessão e só então
-// chama as funções `conteudo_*` com a chave secreta. O catálogo começa vazio.
+// pela equipe da The Growth (EQUIPE_DA_PLATAFORMA: ids de pessoa ou e-mails): a API confere quem é pela sessão e só
+// então chama as funções `conteudo_*` com a chave secreta. O catálogo começa vazio.
 //
 //   GET    /api/formacoes                          catálogo publicado com o progresso (a equipe vê os rascunhos também)
 //   GET    /api/formacoes/:slug                    a formação: módulos, aulas com o vídeo, progresso, anotações e certificado
 //   PUT    /api/aulas/:id/posicao                  { segundos } onde a pessoa parou
-//   POST   /api/aulas/:id/concluir                 conclui a aula; a última emite o certificado
+//   POST   /api/aulas/:id/concluir                 conclui a aula; a última emite o certificado (sem nome no perfil: pedeNome)
+//   POST   /api/formacoes/:id/certificado          { nome? } emite o certificado devido (todas as aulas concluídas)
 //   PUT    /api/aulas/:id/anotacao                 { texto } anotação da pessoa (vazia apaga)
 //   GET    /api/certificados                       os certificados de quem pede
 //   GET    /api/certificados/:codigo               validação pública, sem login (nome, formação, carga, data, professor)
@@ -22,7 +23,7 @@ import type { AppDaApi } from "../tipos.js"
 //   POST   /api/materiais/:id/baixado              registra o download de um documento de Processos
 //   GET    /api/eu/equipe-da-plataforma            { equipe } a pessoa edita o conteúdo?
 //
-// Equipe da plataforma (Administração › Conteúdo):
+// Equipe da plataforma (Formações › Editar catálogo, /learn/editar):
 //   GET    /api/conteudo/formacoes                 todas, rascunhos também
 //   POST   /api/conteudo/formacoes                 nova formação (rascunho)
 //   GET    /api/conteudo/formacoes/:id             a formação com as aulas
@@ -44,6 +45,7 @@ const Codigo = z.string().trim().toUpperCase().regex(/^TG-[2-9A-HJ-NP-Z]{8}$/)
 
 const Posicao = z.object({ segundos: z.number().int().min(0).max(86400) })
 const Anotacao = z.object({ texto: z.string().max(10000) })
+const NomeNoCertificado = z.object({ nome: z.string().trim().min(1).max(120).optional() })
 
 const DadosDaFormacao = z.object({
   slug: Slug.optional(),
@@ -152,9 +154,15 @@ export function slugDe(texto: string): string {
     .replace(/-+$/, "")
 }
 
-/** E-mails da equipe da The Growth (EQUIPE_DA_PLATAFORMA, separados por vírgula). */
-export function lerEquipe(valor: string | undefined): Set<string> {
-  return new Set((valor ?? "").split(",").map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@")))
+/** Endereços que as rotas de Formações já usam (/learn/editar): uma formação com esse slug ficaria escondida. */
+export const SLUGS_RESERVADOS = new Set(["editar", "nova"])
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/** A equipe da The Growth (EQUIPE_DA_PLATAFORMA, separados por vírgula): ids de pessoa (o do Supabase Auth) e e-mails. */
+export function lerEquipe(valor: string | undefined): { ids: Set<string>; emails: Set<string> } {
+  const itens = (valor ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)
+  return { ids: new Set(itens.filter((i) => UUID.test(i))), emails: new Set(itens.filter((i) => i.includes("@"))) }
 }
 
 type Usuario = { id?: string; email?: string; email_confirmed_at?: string | null }
@@ -175,15 +183,38 @@ export function rotasDoConteudo(app: AppDaApi, mastra: Mastra, ambiente: Ambient
   /** A pessoa logada (o middleware do Mastra conferiu o token no Supabase e pôs o usuário no contexto). */
   const usuario = (c: Context): Usuario | undefined => c.get("requestContext")?.get("user") as Usuario | undefined
 
-  /** É da equipe da plataforma: e-mail confirmado na lista. */
-  const eDaEquipe = (c: Context): boolean => {
+  // O e-mail só identifica alguém quando o Supabase exige confirmar o e-mail no cadastro: sem isso, quem criasse a conta
+  // primeiro com um e-mail da lista ganharia a edição do catálogo. A API pergunta ao Supabase (`/auth/v1/settings`) e
+  // guarda a resposta por 10 min (1 min quando não conseguiu ler); sem a confirmação ligada, só os ids valem.
+  let confirmacao: { ate: number; exige: Promise<boolean> } | null = null
+  const exigeConfirmacao = (): Promise<boolean> => {
+    const agora = Date.now()
+    if (confirmacao && confirmacao.ate > agora) return confirmacao.exige
+    const lida = { ate: agora + 10 * 60_000, exige: Promise.resolve(false) }
+    lida.exige = fetch(`${ambiente.supabaseUrl}/auth/v1/settings`, { headers: { apikey: ambiente.supabaseChave }, signal: AbortSignal.timeout(5000) })
+      .then(async (r) => (r.ok ? ((await r.json()) as { mailer_autoconfirm?: unknown }) : null))
+      .then((s) => s?.mailer_autoconfirm === false)
+      .catch(() => false)
+      .then((exige) => {
+        if (!exige) lida.ate = agora + 60_000
+        return exige
+      })
+    confirmacao = lida
+    return lida.exige
+  }
+
+  /** É da equipe da plataforma: o id na lista ou, com a confirmação de e-mail ligada, o e-mail confirmado na lista. */
+  const eDaEquipe = async (c: Context): Promise<boolean> => {
     const u = usuario(c)
-    return !!u?.id && !!u.email && !!u.email_confirmed_at && equipe.has(u.email.toLowerCase())
+    if (!u?.id) return false
+    if (equipe.ids.has(u.id.toLowerCase())) return true
+    if (!u.email || !u.email_confirmed_at || !equipe.emails.has(u.email.toLowerCase())) return false
+    return exigeConfirmacao()
   }
 
   /** Só a equipe passa, e só com a chave secreta configurada. */
   const daEquipe = async (c: Context, next: Next) => {
-    if (!eDaEquipe(c)) return c.json({ erro: "sem_permissao" }, 403)
+    if (!(await eDaEquipe(c))) return c.json({ erro: "sem_permissao" }, 403)
     if (!job) return c.json({ erro: "conteudo_sem_configuracao" }, 503)
     await next()
   }
@@ -194,7 +225,8 @@ export function rotasDoConteudo(app: AppDaApi, mastra: Mastra, ambiente: Ambient
     const { data, error } = await banco(c).rpc("formacoes")
     if (error) return erro(c, error)
     let formacoes = (data ?? []) as ResumoDaFormacao[]
-    const daPlataforma = eDaEquipe(c)
+    // "Editar catálogo" só aparece quando a edição funciona: da equipe e com a chave secreta no deploy.
+    const daPlataforma = !!job && (await eDaEquipe(c))
     if (daPlataforma && job) {
       const r = await job.rpc("conteudo_catalogo")
       if (r.error) return erro(c, r.error)
@@ -211,7 +243,7 @@ export function rotasDoConteudo(app: AppDaApi, mastra: Mastra, ambiente: Ambient
     if (error) return erro(c, error)
     let formacao = data as FormacaoDoBanco | null
     // A equipe abre o rascunho para conferir antes de publicar (sem progresso: aula de rascunho não grava).
-    if (!formacao && eDaEquipe(c) && job) {
+    if (!formacao && job && (await eDaEquipe(c))) {
       const r = await job.rpc("conteudo_formacao", { p_id: null, p_slug: slug.data })
       if (r.error) return erro(c, r.error)
       formacao = r.data as FormacaoDoBanco | null
@@ -234,6 +266,17 @@ export function rotasDoConteudo(app: AppDaApi, mastra: Mastra, ambiente: Ambient
     const aula = Id.safeParse(c.req.param("aula"))
     if (!aula.success) return c.json({ erro: "nao_encontrado" }, 404)
     const { data, error } = await banco(c).rpc("concluir_aula", { p_aula: aula.data })
+    if (error) return erro(c, error)
+    return c.json(data)
+  })
+
+  // O certificado devido: a pessoa concluiu tudo sem nome no perfil, ou a equipe tirou a aula que faltava.
+  app.post("/api/formacoes/:formacao/certificado", autenticado, async (c) => {
+    const formacao = Id.safeParse(c.req.param("formacao"))
+    if (!formacao.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const n = NomeNoCertificado.safeParse((await c.req.json().catch(() => null)) ?? {})
+    if (!n.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { data, error } = await banco(c).rpc("emitir_certificado", { p_formacao: formacao.data, p_nome: n.data.nome ?? null })
     if (error) return erro(c, error)
     return c.json(data)
   })
@@ -284,7 +327,7 @@ export function rotasDoConteudo(app: AppDaApi, mastra: Mastra, ambiente: Ambient
 
   // ─── Equipe da plataforma ───────────────────────────────────────────────────────────────────────────────────
 
-  app.get("/api/eu/equipe-da-plataforma", autenticado, (c) => c.json({ equipe: eDaEquipe(c) && !!job }))
+  app.get("/api/eu/equipe-da-plataforma", autenticado, async (c) => c.json({ equipe: !!job && (await eDaEquipe(c)) }))
 
   app.get("/api/conteudo/formacoes", autenticado, daEquipe, async (c) => {
     const { data, error } = await job!.rpc("conteudo_catalogo")
@@ -306,6 +349,8 @@ export function rotasDoConteudo(app: AppDaApi, mastra: Mastra, ambiente: Ambient
     if (!d.success) return c.json({ erro: "dados_invalidos" }, 400)
     const slug = d.data.slug ?? slugDe(d.data.titulo)
     if (!slug) return c.json({ erro: "dados_invalidos" }, 400)
+    // Também quando o slug sai do título ("Editar"): a tela mostra o campo do endereço para escolher outro.
+    if (SLUGS_RESERVADOS.has(slug)) return c.json({ erro: "slug_reservado" }, 409)
     const { data, error } = await job!.rpc("conteudo_salvar_formacao", {
       p_id: id,
       p_slug: slug,

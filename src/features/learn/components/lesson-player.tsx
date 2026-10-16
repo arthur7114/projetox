@@ -72,7 +72,8 @@ function enderecoDoIframe(v: Video, inicio: number): string {
  * Player da aula (09.2 · PD-094). O vídeo vem da URL que a equipe cadastrou: YouTube, Vimeo e Panda Video tocam no
  * player do próprio provedor (iframe), com os controles dele; arquivo .mp4 ou .webm toca no `<video>` do navegador. A
  * posição vai para o banco a cada 10 s, ao pausar e ao sair, e a aula retoma dali. Chegar ao fim conclui a aula (quando
- * o provedor avisa); "Marcar como concluída", abaixo, faz o mesmo. Na prévia de rascunho nada é salvo.
+ * o provedor avisa); "Marcar como concluída", abaixo, faz o mesmo. Na prévia de rascunho nada é salvo. Sem vídeo, a
+ * aula diz isso (só na prévia: formação publicada não aceita aula sem vídeo).
  */
 export function LessonPlayer({ aula, numero, previa, fimTitulo, fimAcao, onFim }: { aula: Aula; numero: number; previa: boolean; fimTitulo: string; fimAcao: ReactNode; onFim: () => void }) {
   const v = aula.video
@@ -99,7 +100,8 @@ export function LessonPlayer({ aula, numero, previa, fimTitulo, fimAcao, onFim }
       posicoesDaSessao.set(aula.id, Math.floor(segundos))
       if (agora || Math.abs(segundos - ultimoSalvo.current) >= INTERVALO) {
         ultimoSalvo.current = segundos
-        void salvarPosicao(aula.id, segundos)
+        // Depois de salvar, relê o token da saída: a sessão pode ter sido renovada (o token vence em 1 h).
+        void salvarPosicao(aula.id, segundos).then(() => prepararSaida())
       }
     },
     [aula.id, previa]

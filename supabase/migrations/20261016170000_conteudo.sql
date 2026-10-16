@@ -16,7 +16,8 @@
 
 create table public.formacoes (
   id uuid primary key default gen_random_uuid(),
-  slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(slug) <= 80),
+  -- "editar" e "nova" são endereços do app (/learn/editar): uma formação com esse slug ficaria escondida.
+  slug text not null unique check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' and length(slug) <= 80 and slug not in ('editar', 'nova')),
   titulo text not null check (length(btrim(titulo)) between 1 and 120),
   descricao text not null default '' check (length(descricao) <= 2000),
   -- As 5 categorias do PRD (§ 4 Formações), na grafia da tela.
@@ -44,7 +45,8 @@ create table public.aulas (
   resumo text not null default '' check (length(resumo) <= 1000),
   -- Duração informada por quem edita (a carga do certificado é a soma).
   segundos integer not null default 0 check (segundos between 0 and 86400),
-  -- Endereço do vídeo; a API reconhece o provedor. Nulo = aula ainda sem vídeo (a formação não publica assim).
+  -- Endereço do vídeo; a API reconhece o provedor. Nulo = aula ainda sem vídeo (só em rascunho: a formação não publica
+  -- assim, e publicada não aceita aula sem vídeo).
   video_url text check (video_url is null or (video_url ~ '^https://\S+$' and length(video_url) <= 500)),
   ordem integer not null default 0,
   criada_em timestamptz not null default now(),
@@ -202,6 +204,58 @@ as $$
   from public.formacoes f where f.id = p_formacao;
 $$;
 
+/**
+ * Emite o certificado da pessoa quando a formação está publicada e todas as aulas foram concluídas. Devolve o código (o
+ * que já existia ou o novo) ou nulo enquanto falta aula. O nome é o do perfil, nunca o e-mail (a validação é pública):
+ * sem nome, levanta `nome_obrigatorio` e a tela pede o nome (public.emitir_certificado).
+ */
+create function interno.emitir_certificado(p_pessoa uuid, p_formacao uuid)
+returns text
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  v_f public.formacoes;
+  v_total integer;
+  v_feitas integer;
+  v_codigo text;
+  v_nome text;
+begin
+  -- Uma emissão por pessoa e formação de cada vez: duas abas concluindo as duas últimas aulas ao mesmo tempo contariam
+  -- N-1 cada uma e ninguém emitiria. Com a trava, a segunda conta depois de a primeira gravar.
+  perform pg_advisory_xact_lock(hashtextextended('certificado:' || p_pessoa || ':' || p_formacao, 0));
+  select codigo into v_codigo from public.certificados where pessoa_id = p_pessoa and formacao_id = p_formacao;
+  if v_codigo is not null then
+    return v_codigo;
+  end if;
+  select * into v_f from public.formacoes where id = p_formacao and publicada;
+  if v_f.id is null then
+    return null;
+  end if;
+  select count(*) into v_total from public.aulas where formacao_id = v_f.id;
+  select count(*) into v_feitas from public.aulas a join public.progresso_aulas p on p.aula_id = a.id
+    where a.formacao_id = v_f.id and p.pessoa_id = p_pessoa and p.concluida_em is not null;
+  if v_total = 0 or v_feitas < v_total then
+    return null;
+  end if;
+  select nullif(btrim(nome), '') into v_nome from public.pessoas where id = p_pessoa;
+  if v_nome is null then
+    raise exception 'nome_obrigatorio';
+  end if;
+  loop
+    begin
+      v_codigo := interno.codigo_de_certificado();
+      insert into public.certificados (codigo, pessoa_id, formacao_id, nome_na_emissao, titulo_na_emissao, professor_na_emissao, carga_seg)
+        values (v_codigo, p_pessoa, v_f.id, v_nome, v_f.titulo, v_f.professor,
+                (select coalesce(sum(segundos), 0) from public.aulas where formacao_id = v_f.id));
+      return v_codigo;
+    exception when unique_violation then
+      -- Código repetido (raríssimo): sorteia outro.
+      null;
+    end;
+  end loop;
+end;
+$$;
+
 -- ─── Formações: o que a pessoa faz (RPC com a sessão) ─────────────────────────────────────────────────────────
 
 /** O catálogo publicado, com o progresso de quem pede (ordem do catálogo, depois o título). */
@@ -249,7 +303,9 @@ $$;
 
 /**
  * Conclui a aula (ao fim do vídeo ou no "Marcar como concluída"). Quando é a última que faltava, emite o certificado
- * com o nome da pessoa, o título, o professor e a carga do dia. Devolve { concluidas, totalDeAulas, certificado }.
+ * com o nome da pessoa, o título, o professor e a carga do dia. Sem nome no perfil a aula fica concluída e `pedeNome`
+ * volta verdadeiro: a tela pede o nome e emite (public.emitir_certificado). Devolve
+ * { concluidas, totalDeAulas, certificado, pedeNome }.
  */
 create function public.concluir_aula(p_aula uuid)
 returns jsonb
@@ -258,11 +314,8 @@ as $$
 declare
   v_pessoa uuid := (select auth.uid());
   v_aula public.aulas;
-  v_f public.formacoes;
-  v_total integer;
-  v_feitas integer;
   v_codigo text;
-  v_nome text;
+  v_pede_nome boolean := false;
 begin
   if v_pessoa is null then
     raise exception 'sem_sessao' using errcode = '42501';
@@ -276,32 +329,55 @@ begin
   on conflict (pessoa_id, aula_id) do update
     set concluida_em = coalesce(public.progresso_aulas.concluida_em, now()), atualizado_em = now();
 
-  select * into v_f from public.formacoes where id = v_aula.formacao_id;
-  select count(*) into v_total from public.aulas where formacao_id = v_f.id;
-  select count(*) into v_feitas from public.aulas a join public.progresso_aulas p on p.aula_id = a.id
-    where a.formacao_id = v_f.id and p.pessoa_id = v_pessoa and p.concluida_em is not null;
+  begin
+    v_codigo := interno.emitir_certificado(v_pessoa, v_aula.formacao_id);
+  exception when raise_exception then
+    if sqlerrm <> 'nome_obrigatorio' then
+      raise;
+    end if;
+    v_pede_nome := true;
+  end;
 
-  select codigo into v_codigo from public.certificados where pessoa_id = v_pessoa and formacao_id = v_f.id;
-  if v_codigo is null and v_feitas = v_total then
-    select coalesce(nullif(btrim(nome), ''), email) into v_nome from public.pessoas where id = v_pessoa;
-    loop
-      begin
-        v_codigo := interno.codigo_de_certificado();
-        insert into public.certificados (codigo, pessoa_id, formacao_id, nome_na_emissao, titulo_na_emissao, professor_na_emissao, carga_seg)
-          values (v_codigo, v_pessoa, v_f.id, v_nome, v_f.titulo, v_f.professor,
-                  (select coalesce(sum(segundos), 0) from public.aulas where formacao_id = v_f.id));
-        exit;
-      exception when unique_violation then
-        -- Código repetido (raríssimo): sorteia outro. Certificado da mesma formação já emitido: fica o que existe.
-        select codigo into v_codigo from public.certificados where pessoa_id = v_pessoa and formacao_id = v_f.id;
-        exit when v_codigo is not null;
-      end;
-    end loop;
-  end if;
-
-  return jsonb_build_object('concluidas', v_feitas, 'totalDeAulas', v_total,
+  return jsonb_build_object(
+    'concluidas', (select count(*) from public.aulas a join public.progresso_aulas p on p.aula_id = a.id
+                   where a.formacao_id = v_aula.formacao_id and p.pessoa_id = v_pessoa and p.concluida_em is not null),
+    'totalDeAulas', (select count(*) from public.aulas where formacao_id = v_aula.formacao_id),
     'certificado', (select jsonb_build_object('codigo', c.codigo, 'emitidoEm', c.emitido_em)
-                    from public.certificados c where c.codigo = v_codigo));
+                    from public.certificados c where c.codigo = v_codigo),
+    'pedeNome', v_pede_nome);
+end;
+$$;
+
+/**
+ * Emite o certificado devido: depois de concluir a última aula sem nome no perfil (`pedeNome`), ou quando a equipe tirou
+ * a aula que faltava. `p_nome`, quando vem, vira o nome do perfil e o do certificado. Sem nome: `nome_obrigatorio`;
+ * com aula por concluir: `aulas_pendentes`. Devolve { codigo, emitidoEm }.
+ */
+create function public.emitir_certificado(p_formacao uuid, p_nome text default null)
+returns jsonb
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  v_pessoa uuid := (select auth.uid());
+  v_codigo text;
+begin
+  if v_pessoa is null then
+    raise exception 'sem_sessao' using errcode = '42501';
+  end if;
+  if not exists (select 1 from public.formacoes where id = p_formacao and publicada) then
+    raise exception 'nao_encontrado';
+  end if;
+  if p_nome is not null then
+    if length(btrim(p_nome)) not between 1 and 120 then
+      raise exception 'dados_invalidos';
+    end if;
+    update public.pessoas set nome = btrim(p_nome) where id = v_pessoa;
+  end if;
+  v_codigo := interno.emitir_certificado(v_pessoa, p_formacao);
+  if v_codigo is null then
+    raise exception 'aulas_pendentes';
+  end if;
+  return (select jsonb_build_object('codigo', c.codigo, 'emitidoEm', c.emitido_em) from public.certificados c where c.codigo = v_codigo);
 end;
 $$;
 
@@ -566,6 +642,11 @@ begin
   if exists (select 1 from public.aulas where formacao_id = v_formacao and slug = p_slug and id is distinct from p_id) then
     raise exception 'slug_em_uso';
   end if;
+  -- Formação publicada não ganha aula sem vídeo nem perde o vídeo de uma (o aluno veria uma aula vazia): volta a
+  -- rascunho antes.
+  if btrim(coalesce(p_video_url, '')) = '' and (select publicada from public.formacoes where id = v_formacao) then
+    raise exception 'aula_sem_video';
+  end if;
   begin
     if p_id is null then
       insert into public.aulas (formacao_id, modulo, slug, titulo, resumo, segundos, video_url, ordem)
@@ -648,13 +729,19 @@ begin
 end;
 $$;
 
-/** Apaga a aula. Uma formação publicada não fica sem aulas. */
+/**
+ * Apaga a aula. Uma formação publicada não fica sem aulas. Quem tinha concluído todas as outras ganha o certificado na
+ * hora, com o aviso no sino; quem não tem nome no perfil emite pela tela da formação ("Emitir certificado").
+ */
 create function public.conteudo_excluir_aula(p_aula uuid, p_por uuid)
 returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
   v_formacao uuid;
+  v_f public.formacoes;
+  v_pessoa uuid;
+  v_codigo text;
 begin
   select formacao_id into v_formacao from public.aulas where id = p_aula;
   if v_formacao is null then
@@ -665,7 +752,28 @@ begin
     raise exception 'formacao_sem_aulas';
   end if;
   delete from public.aulas where id = p_aula;
-  update public.formacoes set atualizada_em = now(), atualizada_por = p_por where id = v_formacao;
+  update public.formacoes set atualizada_em = now(), atualizada_por = p_por where id = v_formacao returning * into v_f;
+
+  if v_f.publicada then
+    for v_pessoa in
+      select distinct p.pessoa_id from public.progresso_aulas p join public.aulas a on a.id = p.aula_id
+      where a.formacao_id = v_formacao and p.concluida_em is not null
+        and not exists (select 1 from public.certificados c where c.pessoa_id = p.pessoa_id and c.formacao_id = v_formacao)
+    loop
+      begin
+        v_codigo := interno.emitir_certificado(v_pessoa, v_formacao);
+      exception when raise_exception then
+        if sqlerrm <> 'nome_obrigatorio' then
+          raise;
+        end if;
+        v_codigo := null;
+      end;
+      if v_codigo is not null then
+        perform interno.notificar_pessoa(v_pessoa, null, 'sistema', 'Certificado emitido',
+          'Você concluiu todas as aulas de ' || v_f.titulo || '.', '/learn/' || v_f.slug, 'certificado:' || v_codigo);
+      end if;
+    end loop;
+  end if;
 end;
 $$;
 
@@ -673,12 +781,12 @@ $$;
 
 revoke all on function
   interno.aula_publicada(uuid), interno.codigo_de_certificado(), interno.aulas_com_progresso(uuid, uuid),
-  interno.resumo_da_formacao(uuid, uuid), interno.andar_pedido_de_servico(uuid, text)
+  interno.resumo_da_formacao(uuid, uuid), interno.emitir_certificado(uuid, uuid), interno.andar_pedido_de_servico(uuid, text)
 from public, anon, authenticated;
 
 revoke all on function
   public.formacoes(), public.formacao(text), public.salvar_posicao(uuid, integer), public.concluir_aula(uuid),
-  public.salvar_anotacao(uuid, text), public.meus_certificados(), public.validar_certificado(text),
+  public.emitir_certificado(uuid, text), public.salvar_anotacao(uuid, text), public.meus_certificados(), public.validar_certificado(text),
   public.registrar_download(text), public.materiais_baixados(),
   public.pedir_servico(uuid, text, text, text), public.pedidos_de_servico_da_empresa(uuid),
   public.conteudo_catalogo(), public.conteudo_formacao(uuid, text),
@@ -690,7 +798,7 @@ from public, anon, authenticated;
 
 grant execute on function
   public.formacoes(), public.formacao(text), public.salvar_posicao(uuid, integer), public.concluir_aula(uuid),
-  public.salvar_anotacao(uuid, text), public.meus_certificados(), public.validar_certificado(text),
+  public.emitir_certificado(uuid, text), public.salvar_anotacao(uuid, text), public.meus_certificados(), public.validar_certificado(text),
   public.registrar_download(text), public.materiais_baixados(),
   public.pedir_servico(uuid, text, text, text), public.pedidos_de_servico_da_empresa(uuid)
 to authenticated;

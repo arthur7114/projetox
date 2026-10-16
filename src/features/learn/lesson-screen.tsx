@@ -19,20 +19,21 @@ import { CourseProgress } from "./components/course-progress"
 import { LessonList } from "./components/lesson-list"
 import { LessonPlayer } from "./components/lesson-player"
 import { MaterialList } from "./components/material-list"
-import { FaixaDeRascunho, NaoEncontrada } from "./course-detail-screen"
+import { FaixaDeRascunho, FalhaAoCarregar, NaoEncontrada } from "./course-detail-screen"
 import { aulasDe, enderecoDaAula, enderecoDaFormacao, posicaoDaAula } from "./learn-lib"
 import { useClearLastChange } from "./use-clear-last-change"
+import { useEmitirCertificado } from "./use-emitir-certificado"
 
 // 09.2 Aula (screen-contracts.md › 09.2 · PD-035 · PD-094): player do vídeo cadastrado, conteúdo da formação ao lado,
 // sobre · documentos · anotações. Chegar ao fim do vídeo conclui a aula; "Marcar como concluída" faz o mesmo. A última
-// aula que faltava emite o certificado, no banco.
+// aula que faltava emite o certificado, no banco; sem nome no perfil, a tela pede o nome antes (nunca sai com o e-mail).
 export function LessonScreen() {
   const { courseId = "", lessonId = "" } = useParams()
   const { dados: f, erro, recarregar } = useFormacao(courseId)
   const pos = f ? posicaoDaAula(f, lessonId) : null
   useAskScreenContext("Formações", f && pos?.aula ? [`Formação: ${f.titulo}`, `Aula ${pos.numero}: ${pos.aula.titulo}`] : [])
   if (!f) {
-    if (erro) return <NaoEncontrada />
+    if (erro) return erro === "nao_encontrado" ? <NaoEncontrada /> : <FalhaAoCarregar recarregar={recarregar} />
     return (
       <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 lg:grid-cols-12">
         <Skeleton className="aspect-video w-full rounded-xl lg:col-span-8" />
@@ -62,13 +63,26 @@ function AulaDaFormacao({ formacao: f, slug, recarregar }: { formacao: Formacao;
   const anotacao = x.anotacao ?? ""
   const anotacaoMudou = rascunho !== anotacao
 
+  const certificado = useEmitirCertificado(
+    f,
+    async () => {
+      avisar(`${f.titulo}: formação concluída. Certificado emitido.`)
+      await recarregar()
+    },
+    avisar
+  )
+
   const concluir = async () => {
     if (previa || feita || concluindo.current) return
     concluindo.current = true
     const r = await concluirAula(x.id)
     concluindo.current = false
     if (!r.ok) return avisar(textoDoErro(r.erro))
-    avisar(r.dados.certificado && !f.certificado ? `${f.titulo}: formação concluída. Certificado emitido.` : `Aula concluída · ${r.dados.concluidas} de ${r.dados.totalDeAulas}`)
+    if (r.dados.pedeNome) {
+      // A aula ficou concluída; falta o nome para o certificado sair.
+      avisar(`Aula concluída · ${r.dados.concluidas} de ${r.dados.totalDeAulas}`)
+      certificado.pedirNome()
+    } else avisar(r.dados.certificado && !f.certificado ? `${f.titulo}: formação concluída. Certificado emitido.` : `Aula concluída · ${r.dados.concluidas} de ${r.dados.totalDeAulas}`)
     await recarregar()
   }
 
@@ -91,7 +105,9 @@ function AulaDaFormacao({ formacao: f, slug, recarregar }: { formacao: Formacao;
       ? { titulo: "Formação concluída", acao: <Button size="sm" className="bg-white text-brand-ocean hover:bg-white/90" onClick={() => setCert(true)}>Ver certificado</Button> }
       : pendente
         ? { titulo: `Falta concluir: ${pendente.titulo}`, acao: <Link to={enderecoDaAula(f, pendente)} className={botaoNoEscuro}>Ir para a aula pendente</Link> }
-        : { titulo: "Última aula da formação", acao: null }
+        : certificado.devido
+          ? { titulo: "Formação concluída", acao: <Button size="sm" className="bg-white text-brand-ocean hover:bg-white/90" disabled={certificado.emitindo} onClick={() => void certificado.emitir()}>Emitir certificado</Button> }
+          : { titulo: "Última aula da formação", acao: null }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -127,10 +143,17 @@ function AulaDaFormacao({ formacao: f, slug, recarregar }: { formacao: Formacao;
 
             <div className="relative flex flex-wrap items-center gap-2">
               {feita ? (
-                <span className="inline-flex h-7 items-center gap-1.5 text-sm font-medium text-emerald-700">
-                  <Check aria-hidden className="size-4" />
-                  Aula concluída
-                </span>
+                <>
+                  <span className="inline-flex h-7 items-center gap-1.5 text-sm font-medium text-emerald-700">
+                    <Check aria-hidden className="size-4" />
+                    Aula concluída
+                  </span>
+                  {certificado.devido && (
+                    <Button size="sm" onClick={() => void certificado.emitir()} disabled={certificado.emitindo}>
+                      Emitir certificado
+                    </Button>
+                  )}
+                </>
               ) : (
                 !previa && (
                   <Button size="sm" variant="outline" onClick={() => void concluir()}>
@@ -221,6 +244,7 @@ function AulaDaFormacao({ formacao: f, slug, recarregar }: { formacao: Formacao;
       </div>
 
       {f.certificado && <CertificateDialog codigo={f.certificado.codigo} open={cert} onOpenChange={setCert} />}
+      {certificado.dialogo}
     </div>
   )
 }

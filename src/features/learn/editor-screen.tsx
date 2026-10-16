@@ -41,14 +41,15 @@ import {
 } from "@/lib/conta/conteudo"
 import { cn } from "@/lib/utils"
 
-// Edição do catálogo de Formações (PD-094): só a equipe da The Growth (e-mail confirmado em EQUIPE_DA_PLATAFORMA; a
-// API confere e chama o banco com a chave secreta). Formação nasce rascunho; publicar pede ao menos uma aula e vídeo em
-// todas. O vídeo é a URL do YouTube, do Vimeo, do Panda Video ou de um arquivo .mp4/.webm. Carrega sob demanda: quem
-// não é da equipe nunca baixa esta tela.
+// Edição do catálogo de Formações (PD-094): só a equipe da The Growth (EQUIPE_DA_PLATAFORMA; a API confere quem é e
+// chama o banco com a chave secreta). Formação nasce rascunho; publicar pede ao menos uma aula e vídeo em todas, e a
+// publicada não aceita aula sem vídeo. O vídeo é a URL do YouTube, do Vimeo, do Panda Video ou de um arquivo .mp4/.webm.
+// Excluir (formação ou aula) pede confirmação. Carrega sob demanda: quem não é da equipe nunca baixa esta tela.
 
 const PROVEDOR: Record<Video["provedor"], string> = { youtube: "YouTube", vimeo: "Vimeo", panda: "Panda Video", arquivo: "Arquivo de vídeo" }
-/** Endereços que as rotas de Formações já usam: uma formação com esse slug ficaria escondida. */
+/** Endereços que as rotas de Formações já usam: uma formação com esse slug ficaria escondida (o servidor também recusa). */
 const RESERVADOS = new Set(["editar", "nova"])
+const SEM_VIDEO_NA_PUBLICADA = "Numa formação publicada, toda aula precisa de vídeo. Para salvar sem vídeo, volte a formação a rascunho antes."
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 function Cabecalho({ trilha, titulo, children, nota }: { trilha: { para?: string; rotulo: string }[]; titulo: string; children?: ReactNode; nota?: string | null }) {
@@ -398,23 +399,32 @@ function Aulas({ formacao: f, recarregar, avisar }: { formacao: Formacao; recarr
   const aulas = f.modulos.flatMap((m) => m.aulas)
   const modulos = [...new Set(aulas.map((a) => a.modulo))]
   const [editando, setEditando] = useState<Aula | "nova" | null>(null)
+  const [apagando, setApagando] = useState<Aula | null>(null)
+  const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const semVideo = aulas.filter((a) => !a.videoUrl).length
 
+  // Um pedido de cada vez: a ordem nova sai da lista que está na tela, e a tela só muda depois de recarregar.
   const mover = async (i: number, para: number) => {
+    if (ocupado) return
     const ids = aulas.map((a) => a.id)
     ;[ids[i], ids[para]] = [ids[para], ids[i]]
     setErro(null)
+    setOcupado(true)
     const r = await ordenarAulas(f.id, ids)
-    if (!r.ok) return setErro(textoDoErro(r.erro))
-    await recarregar()
+    if (r.ok) await recarregar()
+    setOcupado(false)
+    if (!r.ok) setErro(textoDoErro(r.erro))
   }
 
   const apagar = async (a: Aula) => {
     setErro(null)
+    setOcupado(true)
     const r = await excluirAula(a.id)
+    if (r.ok) await recarregar()
+    setOcupado(false)
+    setApagando(null)
     if (!r.ok) return setErro(textoDoErro(r.erro))
-    await recarregar()
     avisar(`Aula excluída: ${a.titulo}`)
   }
 
@@ -449,10 +459,10 @@ function Aulas({ formacao: f, recarregar, avisar }: { formacao: Formacao; recarr
                     </span>
                   </span>
                   <span className="flex items-center gap-0.5">
-                    <Button variant="ghost" size="icon-xs" disabled={i === 0} onClick={() => void mover(i, i - 1)} aria-label={`Subir ${a.titulo}`}>
+                    <Button variant="ghost" size="icon-xs" disabled={ocupado || i === 0} onClick={() => void mover(i, i - 1)} aria-label={`Subir ${a.titulo}`}>
                       <ArrowUp />
                     </Button>
-                    <Button variant="ghost" size="icon-xs" disabled={i === aulas.length - 1} onClick={() => void mover(i, i + 1)} aria-label={`Descer ${a.titulo}`}>
+                    <Button variant="ghost" size="icon-xs" disabled={ocupado || i === aulas.length - 1} onClick={() => void mover(i, i + 1)} aria-label={`Descer ${a.titulo}`}>
                       <ArrowDown />
                     </Button>
                     <DropdownMenu>
@@ -463,7 +473,7 @@ function Aulas({ formacao: f, recarregar, avisar }: { formacao: Formacao; recarr
                         <DropdownMenuItem onClick={() => setEditando(a)}>Editar aula</DropdownMenuItem>
                         <DropdownMenuItem render={<Link to={`/learn/${f.slug}/${a.slug}`} />}>Ver como aluno</DropdownMenuItem>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive" onClick={() => void apagar(a)}>
+                        <DropdownMenuItem variant="destructive" onClick={() => setApagando(a)}>
                           Excluir aula
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -480,6 +490,25 @@ function Aulas({ formacao: f, recarregar, avisar }: { formacao: Formacao; recarr
           Nova aula
         </Button>
       </div>
+      <Dialog open={!!apagando} onOpenChange={(v) => !v && !ocupado && setApagando(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Excluir aula</DialogTitle>
+            <DialogDescription>
+              {apagando?.titulo} sai da formação, com o progresso e as anotações dos alunos nesta aula.
+              {f.publicada && " Quem tinha concluído todas as outras aulas recebe o certificado."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setApagando(null)} disabled={ocupado}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" onClick={() => apagando && void apagar(apagando)} disabled={ocupado}>
+              Excluir
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {editando && (
         <DialogoDaAula
           formacao={f}
@@ -519,12 +548,13 @@ function DialogoDaAula({ formacao: f, aula: a, modulos, onFechar, onSalvou }: { 
     const slug = c.slug.trim().toLowerCase()
     if (slug && !SLUG.test(slug)) return setErro("O endereço da aula usa só letras minúsculas sem acento, números e hífens.")
     const url = c.videoUrl.trim()
+    if (!url && f.publicada) return setErro(SEM_VIDEO_NA_PUBLICADA)
     if (url && !/^https:\/\//i.test(url)) return setErro("O link do vídeo começa com https://.")
     setSalvando(true)
     const dados = { modulo: c.modulo.trim(), slug: slug || undefined, titulo: c.titulo.trim(), resumo: c.resumo.trim(), segundos, videoUrl: url || null }
     const r = a ? await editarAula(a.id, dados) : await criarAula(f.id, dados)
     setSalvando(false)
-    if (!r.ok) return setErro(textoDoErro(r.erro))
+    if (!r.ok) return setErro(r.erro === "aula_sem_video" ? SEM_VIDEO_NA_PUBLICADA : textoDoErro(r.erro))
     await onSalvou(a ? "Aula salva" : `Aula criada${r.dados.video ? ` · vídeo do ${PROVEDOR[r.dados.video.provedor]}` : ""}`)
   }
 
@@ -561,7 +591,7 @@ function DialogoDaAula({ formacao: f, aula: a, modulos, onFechar, onSalvou }: { 
             <Label htmlFor="a-video">Link do vídeo</Label>
             <Input id="a-video" type="url" inputMode="url" value={c.videoUrl} maxLength={500} onChange={(e) => set("videoUrl", e.target.value)} placeholder="https://www.youtube.com/watch?v=…" aria-describedby="a-video-nota" />
             <span id="a-video-nota" className="text-xs text-muted-foreground">
-              YouTube (pode ser não listado), Vimeo, Panda Video ou um arquivo .mp4 ou .webm.
+              YouTube (pode ser não listado), Vimeo, Panda Video ou um arquivo .mp4 ou .webm.{f.publicada && " Obrigatório: a formação está publicada."}
             </span>
           </div>
           <div className="grid grid-cols-2 gap-3">

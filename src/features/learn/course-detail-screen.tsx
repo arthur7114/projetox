@@ -20,16 +20,18 @@ import { LessonList } from "./components/lesson-list"
 import { MaterialList } from "./components/material-list"
 import { aulasDe, enderecoDaAula, ROTULO_DO_ESTADO } from "./learn-lib"
 import { useClearLastChange } from "./use-clear-last-change"
+import { useEmitirCertificado } from "./use-emitir-certificado"
 
 // 09.1 Formação (screen-contracts.md › 09.1 · PD-035 · PD-094): módulos e aulas, progresso, certificado e os documentos
 // de Processos do tema. Continuar leva à próxima aula não concluída, não à primeira; `?continuar=1` (o "Começar" e o
 // "Continuar" do catálogo) vai direto para ela.
 export function CourseDetailScreen() {
   const { courseId = "" } = useParams()
-  const { dados: f, erro } = useFormacao(courseId)
+  const { dados: f, erro, recarregar } = useFormacao(courseId)
   useAskScreenContext("Formações", f ? [`Formação: ${f.titulo}`, f.categoria] : [])
   if (!f) {
-    if (erro) return <NaoEncontrada />
+    // Só o 404 é "não encontrada"; rede, sessão ou servidor caem na falha com "Tentar de novo".
+    if (erro) return erro === "nao_encontrado" ? <NaoEncontrada /> : <FalhaAoCarregar recarregar={recarregar} />
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-4">
         <Skeleton className="h-8 w-80" />
@@ -37,7 +39,28 @@ export function CourseDetailScreen() {
       </div>
     )
   }
-  return <Detalhe key={f.id} formacao={f} />
+  return <Detalhe key={f.id} formacao={f} recarregar={recarregar} />
+}
+
+export function FalhaAoCarregar({ recarregar }: { recarregar: () => Promise<void> }) {
+  const [tentando, setTentando] = useState(false)
+  return (
+    <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-2 text-sm">
+      <span>Não foi possível carregar a formação.</span>
+      <Button
+        variant="outline"
+        size="xs"
+        disabled={tentando}
+        onClick={async () => {
+          setTentando(true)
+          await recarregar()
+          setTentando(false)
+        }}
+      >
+        Tentar de novo
+      </Button>
+    </div>
+  )
 }
 
 export function NaoEncontrada({ titulo = "Formação não encontrada", voltar }: { titulo?: string; voltar?: { para: string; rotulo: string } }) {
@@ -67,9 +90,9 @@ export function FaixaDeRascunho({ formacao: f }: { formacao: Formacao }) {
   )
 }
 
-function Detalhe({ formacao: f }: { formacao: Formacao }) {
+function Detalhe({ formacao: f, recarregar }: { formacao: Formacao; recarregar: () => Promise<void> }) {
   const s = aulasDe(f)
-  const { lastChange } = useLearn()
+  const { lastChange, avisar } = useLearn()
   const [params] = useSearchParams()
   const [cert, setCert] = useState(false)
   const { dados: baixados, recarregar: recarregarBaixados } = useMateriaisBaixados()
@@ -78,6 +101,15 @@ function Detalhe({ formacao: f }: { formacao: Formacao }) {
   const primeira = s.aulas[0]
   const restantes = s.total - s.feitas
   const numeroDaProxima = s.proxima ? s.aulas.indexOf(s.proxima) + 1 : null
+
+  const certificado = useEmitirCertificado(
+    f,
+    async () => {
+      avisar(`${f.titulo}: certificado emitido.`)
+      await recarregar()
+    },
+    avisar
+  )
 
   // Vindo do "Começar" ou "Continuar" do catálogo: a aula que falta (ou a primeira, para rever).
   const continuar = params.get("continuar") === "1"
@@ -178,6 +210,14 @@ function Detalhe({ formacao: f }: { formacao: Formacao }) {
                         Ver certificado
                       </Button>
                     </>
+                  ) : certificado.devido ? (
+                    // Todas concluídas e sem certificado: o perfil não tinha nome, ou a aula que faltava saiu do catálogo.
+                    <>
+                      <p className="text-sm text-muted-foreground">Todas as aulas concluídas.</p>
+                      <Button size="sm" onClick={() => void certificado.emitir()} disabled={certificado.emitindo}>
+                        Emitir certificado
+                      </Button>
+                    </>
                   ) : (
                     <p className="text-sm text-muted-foreground">
                       {f.publicada ? `Liberado ao concluir as ${s.total} aulas. ${restantes === 1 ? "Falta 1." : `Faltam ${restantes}.`}` : "Sai quando a formação estiver publicada e todas as aulas forem concluídas."}
@@ -191,6 +231,7 @@ function Detalhe({ formacao: f }: { formacao: Formacao }) {
       </div>
 
       {f.certificado && <CertificateDialog codigo={f.certificado.codigo} open={cert} onOpenChange={setCert} />}
+      {certificado.dialogo}
     </div>
   )
 }

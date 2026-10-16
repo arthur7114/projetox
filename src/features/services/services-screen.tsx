@@ -68,10 +68,11 @@ export function ServicesScreen() {
       return
     }
     setEnviando(true)
-    const r = await pedirServico(empresa.id, { servico: aberto.id, titulo: aberto.nome, necessidade: necessidade.trim(), contato: contato.trim() || undefined })
+    const r = await pedirServico(empresa.id, { servico: aberto.id, necessidade: necessidade.trim(), contato: contato.trim() || undefined })
     setEnviando(false)
     if (!r.ok) return setErro(textoDoErro(r.erro))
-    setNota(`Pedido registrado. O andamento de ${aberto.nome.toLowerCase()} aparece em Seus pedidos.`)
+    // O nome do serviço vai como está no catálogo: sigla fica em maiúscula ("Implantação de CRM").
+    setNota(`Pedido registrado: ${aberto.nome}. O andamento aparece em Seus pedidos.`)
     fechar()
     await recarregar()
   }
@@ -166,8 +167,8 @@ export function ServicesScreen() {
       <Dialog open={!!aberto} onOpenChange={(v) => { if (!v) fechar() }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Solicitar {aberto?.nome.toLowerCase()}</DialogTitle>
-            <DialogDescription>Para a {empresa?.nome}. A equipe da The Growth responde com uma proposta pelo contato abaixo.</DialogDescription>
+            <DialogTitle>{aberto?.nome}</DialogTitle>
+            <DialogDescription>Pedido para a {empresa?.nome}. A equipe da The Growth responde com uma proposta pelo contato abaixo.</DialogDescription>
           </DialogHeader>
           <form
             id="form-servico"

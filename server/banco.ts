@@ -60,6 +60,7 @@ const STATUS_DO_ERRO: Record<string, ContentfulStatusCode> = {
   slug_em_uso: 409,
   formacao_sem_aulas: 409,
   aula_sem_video: 409,
+  aulas_pendentes: 409,
 }
 
 export type ErroDaApi = { status: ContentfulStatusCode; erro: string }

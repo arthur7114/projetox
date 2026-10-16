@@ -3,7 +3,7 @@ import { useState } from "react"
 import { ExplorerControl } from "@/components/domain/explorer-controls"
 import { Panel } from "@/components/domain/panel"
 import { FaixaBeta } from "@/components/domain/soon-area"
-import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
+import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu"
@@ -12,20 +12,14 @@ import { cn } from "@/lib/utils"
 import { alertas, anuncios, CONCORRENTES, FORMATOS, indicadoresDe, MARCAS, PLATAFORMAS, TEMAS, usoDoTema, VOCE, type Anuncio, type Marca } from "@/mocks/beta/concorrentes"
 
 const dias = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`
-const CONTEXTO = "Beta, dados de exemplo"
 
 // 17 Análise competitiva em Beta (PD-065 · PD-087, exceção): a área mostra como vai ser, com dados de exemplo
 // (`mocks/beta/concorrentes.ts`) e a faixa no topo dizendo isso. Marca fictícia ("Sua marca") e concorrentes "Marca
 // A/B/C": nada da empresa aberta. Os anúncios dos concorrentes, as mensagens e ofertas, a comparação com a sua marca e
-// os alertas, que levam ao Perguntar à IA.
+// os alertas. Dado de exemplo não vai para a IA de verdade: os alertas não têm "Perguntar à IA" (a resposta gastaria
+// crédito sobre marca fictícia) e o contexto da tela para o Perguntar à IA diz só que a área é de exemplo.
 export function CompetitorsScreen() {
-  const { pinContext, setOpen } = useAskContext()
-  useAskScreenContext("Análise competitiva", [CONTEXTO, `${CONCORRENTES.length} concorrentes de exemplo`, ...alertas.map((a) => a.texto)])
-
-  const perguntar = (texto: string) => {
-    pinContext({ scope: "Análise competitiva", details: [CONTEXTO, texto] })
-    setOpen(true)
-  }
+  useAskScreenContext("Análise competitiva", ["Área em Beta com dados de exemplo; nada nela é da empresa aberta"])
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -104,14 +98,9 @@ export function CompetitorsScreen() {
       <Panel title="Alertas" titleId="alertas">
         <ul className="divide-y divide-border/70">
           {alertas.map((a) => (
-            <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm first:pt-0 last:pb-0">
-              <span className="flex min-w-0 flex-col">
-                <span>{a.texto}</span>
-                <span className="text-xs text-muted-foreground">{a.quando}</span>
-              </span>
-              <Button variant="outline" size="xs" onClick={() => perguntar(a.texto)}>
-                Perguntar à IA
-              </Button>
+            <li key={a.id} className="flex flex-col gap-0.5 py-2.5 text-sm first:pt-0 last:pb-0">
+              <span>{a.texto}</span>
+              <span className="text-xs text-muted-foreground">{a.quando}</span>
             </li>
           ))}
         </ul>

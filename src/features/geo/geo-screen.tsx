@@ -15,13 +15,14 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 import { consultas, evolucao, IAS, MARCAS, posicao, recomendacoes, sitesCitados, trecho, VOCE, type Consulta, type Ia } from "@/mocks/beta/geo"
 
-const CONTEXTO = "Beta, dados de exemplo"
 const TODAS = "Todas as IAs"
 const pct = (v: number) => `${Math.round(v)}%`
 
 // 17 Monitor de GEO em Beta (PD-065 · PD-087, exceção): onde a marca aparece quando alguém pergunta a uma IA, com dados
 // de exemplo (`mocks/beta/geo.ts`) e a faixa no topo dizendo isso. Marca fictícia ("Sua marca"), concorrentes "Marca
-// A/B/C" e sites ".exemplo": nada da empresa aberta. GEO é a sigla do mercado (exceção da PD-023).
+// A/B/C" e sites ".exemplo": nada da empresa aberta. GEO é a sigla do mercado (exceção da PD-023). Dado de exemplo não
+// vai para a IA de verdade: a recomendação não segue para o Marketing OS (o agente leria uma marca fictícia e cobraria a
+// entrega); o painel aponta o Planejador de conteúdo, que trabalha com os dados da empresa.
 export function GeoScreen() {
   const respostas = consultas.flatMap((c) => IAS.map((ia) => c.resultados[ia]))
   const comVoce = respostas.filter((r) => posicao(r) !== null)
@@ -31,7 +32,7 @@ export function GeoScreen() {
   const suas = mencoes.filter((m) => m === VOCE).length
   const sites = sitesCitados()
   const presenca = (100 * comVoce.length) / respostas.length
-  useAskScreenContext("Monitor de GEO", [CONTEXTO, `Presença ${pct(presenca)} em ${respostas.length} respostas`, `${consultas.length} consultas em ${IAS.length} IAs`])
+  useAskScreenContext("Monitor de GEO", ["Área em Beta com dados de exemplo; nada nela é da empresa aberta"])
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -91,19 +92,24 @@ export function GeoScreen() {
         </Panel>
 
         <Panel title="Recomendações" titleId="recomendacoes">
-          <ol className="flex flex-col gap-4">
-            {recomendacoes.map((r, i) => (
-              <li key={r.id} className="flex flex-col gap-1 text-sm">
-                <span className="font-medium">
-                  <span className="text-muted-foreground tabular-nums">{i + 1}.</span> {r.titulo}
-                </span>
-                <span className="text-muted-foreground">{r.porque}</span>
-                <Link to="/agents/content-plan" className={cn(buttonVariants({ variant: "outline", size: "xs" }), "mt-1 self-start")}>
-                  Pedir ao Marketing OS
-                </Link>
-              </li>
-            ))}
-          </ol>
+          <div className="flex flex-col gap-5">
+            <ol className="flex flex-col gap-4">
+              {recomendacoes.map((r, i) => (
+                <li key={r.id} className="flex flex-col gap-1 text-sm">
+                  <span className="font-medium">
+                    <span className="text-muted-foreground tabular-nums">{i + 1}.</span> {r.titulo}
+                  </span>
+                  <span className="text-muted-foreground">{r.porque}</span>
+                </li>
+              ))}
+            </ol>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
+              Para uma pauta com os dados da sua empresa, use o Planejador de conteúdo.
+              <Link to="/agents/content-plan" className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
+                Abrir no Marketing OS
+              </Link>
+            </p>
+          </div>
         </Panel>
       </div>
     </div>

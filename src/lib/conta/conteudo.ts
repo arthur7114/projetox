@@ -76,18 +76,31 @@ export const usePedidosDeServico = (empresa: string | null) => useApi<{ pedidos:
 
 // ─── O que a pessoa faz ───────────────────────────────────────────────────────────────────────────────────────
 
+/** Conclui a aula; a última emite o certificado. `pedeNome`: tudo concluído, mas o perfil não tem nome (o certificado nunca sai com o e-mail). */
 export const concluirAula = (aula: string) =>
-  chamarApi<{ concluidas: number; totalDeAulas: number; certificado: { codigo: string; emitidoEm: string } | null }>(`/api/aulas/${aula}/concluir`, { method: "POST" })
+  chamarApi<{ concluidas: number; totalDeAulas: number; certificado: { codigo: string; emitidoEm: string } | null; pedeNome: boolean }>(`/api/aulas/${aula}/concluir`, { method: "POST" })
+/** Emite o certificado devido; `nome` vira o nome do perfil e o do certificado. */
+export const emitirCertificado = (formacao: string, nome?: string) =>
+  chamarApi<{ codigo: string; emitidoEm: string }>(`/api/formacoes/${formacao}/certificado`, { method: "POST", corpo: nome ? { nome } : {} })
 export const salvarAnotacao = (aula: string, texto: string) => chamarApi(`/api/aulas/${aula}/anotacao`, { method: "PUT", corpo: { texto } })
 export const salvarPosicao = (aula: string, segundos: number) => chamarApi(`/api/aulas/${aula}/posicao`, { method: "PUT", corpo: { segundos: Math.max(0, Math.floor(segundos)) } })
 
 /**
  * O token da sessão guardado para a saída da página: no `pagehide` não dá tempo de pedir a sessão ao Supabase, e o
- * `fetch` com `keepalive` precisa sair na hora. A aula chama `prepararSaida` ao abrir.
+ * `fetch` com `keepalive` precisa sair na hora. A aula chama `prepararSaida` ao abrir e a cada posição salva; a troca
+ * do token (ele vence em 1 h e o Supabase renova) chega pelo `onAuthStateChange`.
  */
 let tokenDaSaida: string | null = null
+let ouvindoSessao = false
 export async function prepararSaida() {
-  tokenDaSaida = supabase ? ((await supabase.auth.getSession()).data.session?.access_token ?? null) : null
+  if (!supabase) return
+  if (!ouvindoSessao) {
+    ouvindoSessao = true
+    supabase.auth.onAuthStateChange((_evento, sessao) => {
+      tokenDaSaida = sessao?.access_token ?? null
+    })
+  }
+  tokenDaSaida = (await supabase.auth.getSession()).data.session?.access_token ?? null
 }
 /** Guarda a posição quando a página fecha ou some (aba trocada, celular bloqueado). Melhor esforço. */
 export function salvarPosicaoAoSair(aula: string, segundos: number) {
@@ -106,7 +119,7 @@ export function salvarPosicaoAoSair(aula: string, segundos: number) {
 
 export const registrarDownload = (material: string) => chamarApi(`/api/materiais/${encodeURIComponent(material)}/baixado`, { method: "POST" })
 
-export const pedirServico = (empresa: string, p: { servico: string; titulo: string; necessidade: string; contato?: string }) =>
+export const pedirServico = (empresa: string, p: { servico: string; necessidade: string; contato?: string }) =>
   chamarApi<{ pedido: PedidoDeServico }>(`/api/empresas/${empresa}/servicos/pedidos`, { method: "POST", corpo: p })
 
 // ─── Edição do catálogo (equipe da plataforma) ────────────────────────────────────────────────────────────────
@@ -142,6 +155,12 @@ export function textoDoErro(erro: string): string {
   switch (erro) {
     case "slug_em_uso":
       return "Esse endereço já está em uso. Escolha outro."
+    case "slug_reservado":
+      return "Esse endereço é usado pelo app. Escolha outro no campo Endereço."
+    case "nome_obrigatorio":
+      return "Diga o seu nome para sair no certificado."
+    case "aulas_pendentes":
+      return "Ainda há aulas para concluir nesta formação."
     case "formacao_sem_aulas":
       return "A formação publicada precisa de ao menos uma aula."
     case "aula_sem_video":

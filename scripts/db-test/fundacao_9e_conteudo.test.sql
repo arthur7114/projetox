@@ -9,7 +9,8 @@ set client_min_messages = warning;
 insert into auth.users (email, raw_user_meta_data, email_confirmed_at) values
   ('ana.conteudo@teste-9e.com', '{"nome": "Ana Conteúdo", "termos_versao": "2026-09"}', now()),
   ('beto.conteudo@teste-9e.com', '{"nome": "", "termos_versao": "2026-09"}', now()),
-  ('caio.conteudo@teste-9e.com', '{"nome": "Caio Conteúdo", "termos_versao": "2026-09"}', now());
+  ('caio.conteudo@teste-9e.com', '{"nome": "Caio Conteúdo", "termos_versao": "2026-09"}', now()),
+  ('dora.conteudo@teste-9e.com', '{"nome": "", "termos_versao": "2026-09"}', now());
 
 -- Ana cria o espaço dela; Caio não é da empresa.
 set role authenticated;
@@ -48,6 +49,11 @@ begin
     'dados_invalidos');
   perform teste.espera_erro($q$ select public.conteudo_salvar_formacao(gen_random_uuid(), 'c9e-nada', 'Nada', '', 'Growth', 'Básico', 'William Brito', '{}', false, 0, null) $q$,
     'nao_encontrado');
+  -- "editar" e "nova" são endereços do app (/learn/editar): a formação ficaria escondida.
+  perform teste.espera_erro($q$ select public.conteudo_salvar_formacao(null, 'editar', 'Editar', '', 'Growth', 'Básico', 'William Brito', '{}', false, 0, null) $q$,
+    'dados_invalidos');
+  perform teste.espera_erro($q$ select public.conteudo_salvar_formacao(null, 'nova', 'Nova', '', 'Growth', 'Básico', 'William Brito', '{}', false, 0, null) $q$,
+    'dados_invalidos');
 
   -- Publicar pede aulas, e vídeo em todas.
   perform teste.espera_erro(format($q$ select public.conteudo_publicar(%L, true, null) $q$, v_f), 'formacao_sem_aulas');
@@ -68,6 +74,13 @@ begin
   perform public.conteudo_ordenar_aulas(v_f, array[teste.valor('c9e_a1'), teste.valor('c9e_a2')]::uuid[], null);
 
   perform public.conteudo_publicar(v_f, true, teste.id('ana.conteudo'));
+
+  -- Publicada, nenhuma aula fica sem vídeo: nem a nova, nem a que perderia o dela.
+  perform teste.espera_erro(format($q$ select public.conteudo_salvar_aula(null, %L, 'Começo', 'sem-video', 'Sem vídeo', '', 60, null, 3, null) $q$, v_f), 'aula_sem_video');
+  perform teste.espera_erro(format($q$ select public.conteudo_salvar_aula(%L, null, 'Começo', 'abertura', 'Abertura', '', 600, '  ', 1, null) $q$, teste.valor('c9e_a1')),
+    'aula_sem_video');
+  perform teste.igual((public.conteudo_formacao(v_f, null) ->> 'totalDeAulas')::integer, 2, 'nada mudou na publicada');
+  perform teste.igual(public.conteudo_formacao(v_f, null) -> 'aulas' -> 0 ->> 'videoUrl', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'o vídeo ficou');
 
   -- Um rascunho, que só a equipe vê.
   v_r := public.conteudo_salvar_formacao(null, 'c9e-rascunho', 'Rascunho do teste', '', 'Gestão de CRM', 'Avançado', 'William Brito', '{}', false, 2, null);
@@ -183,14 +196,37 @@ begin
   perform teste.igual(public.formacao('c9e-funil') -> 'aulas' -> 0 -> 'anotacao', 'null'::jsonb, 'texto vazio apaga a anotação');
 end $$;
 
--- Sem nome no perfil, o certificado sai com o e-mail.
+-- Sem nome no perfil, o certificado não sai com o e-mail (a validação é pública): a aula fica concluída, a tela pede o
+-- nome e emite.
 select teste.como('beto.conteudo');
 select public.concluir_aula(teste.valor('c9e_a1')::uuid);
-select public.concluir_aula(teste.valor('c9e_a2')::uuid);
+do $$
+declare
+  v jsonb;
+begin
+  perform teste.espera_erro(format($q$ select public.emitir_certificado(%L) $q$, teste.valor('c9e_f')), 'aulas_pendentes');
+  v := public.concluir_aula(teste.valor('c9e_a2')::uuid);
+  perform teste.igual((v ->> 'concluidas')::integer, 2, 'a última aula fica concluída');
+  perform teste.igual(v -> 'certificado', 'null'::jsonb, 'sem nome, o certificado não sai');
+  perform teste.igual((v ->> 'pedeNome')::boolean, true, 'e a tela pede o nome');
+  perform teste.igual(public.meus_certificados(), '[]'::jsonb, 'nada emitido com o e-mail');
+  perform teste.espera_erro(format($q$ select public.emitir_certificado(%L) $q$, teste.valor('c9e_f')), 'nome_obrigatorio');
+  perform teste.espera_erro(format($q$ select public.emitir_certificado(%L, '   ') $q$, teste.valor('c9e_f')), 'dados_invalidos');
+  perform teste.espera_erro($q$ select public.emitir_certificado(gen_random_uuid(), 'Beto') $q$, 'nao_encontrado');
+  v := public.emitir_certificado(teste.valor('c9e_f')::uuid, '  Beto Conteúdo ');
+  perform teste.igual(public.meus_certificados() -> 0 ->> 'nome', 'Beto Conteúdo', 'com o nome que a pessoa deu');
+  perform teste.igual(public.meus_certificados() -> 0 ->> 'codigo', v ->> 'codigo', 'o código devolvido');
+  perform teste.igual((select nome from public.pessoas where id = teste.id('beto.conteudo')), 'Beto Conteúdo', 'o nome fica no perfil');
+  perform teste.igual(public.emitir_certificado(teste.valor('c9e_f')::uuid) ->> 'codigo', v ->> 'codigo', 'emitir de novo devolve o mesmo');
+  perform teste.igual(((v ->> 'codigo') <> teste.valor('c9e_cert')), true, 'cada pessoa tem o próprio código');
+  perform teste.igual((public.concluir_aula(teste.valor('c9e_a2')::uuid) ->> 'pedeNome')::boolean, false, 'com certificado, não pede mais o nome');
+end $$;
+-- Quem não terminou a formação não emite.
+select teste.como('caio.conteudo');
 do $$
 begin
-  perform teste.igual(public.meus_certificados() -> 0 ->> 'nome', 'beto.conteudo@teste-9e.com', 'sem nome, o e-mail');
-  perform teste.igual(((public.meus_certificados() -> 0 ->> 'codigo') <> teste.valor('c9e_cert')), true, 'cada pessoa tem o próprio código');
+  perform teste.espera_erro(format($q$ select public.emitir_certificado(%L, 'Caio') $q$, teste.valor('c9e_f')), 'aulas_pendentes');
+  perform teste.igual((select nome from public.pessoas where id = teste.id('caio.conteudo')), 'Caio Conteúdo', 'e o nome não muda');
 end $$;
 reset role;
 
@@ -254,6 +290,54 @@ set role anon;
 do $$
 begin
   perform teste.igual(public.validar_certificado(teste.valor('c9e_cert')) ->> 'nome', 'Ana Conteúdo', 'apagar a formação não apaga o certificado');
+end $$;
+reset role;
+
+-- ─── A aula que faltava foi apagada: o certificado sai ───────────────────────────────────────────────────────
+
+set role service_role;
+select teste.como_job();
+do $$
+declare
+  v_f uuid;
+begin
+  v_f := public.conteudo_salvar_formacao(null, 'c9e-revisao', 'Revisão do teste', '', 'Growth', 'Básico', 'William Brito', '{}', false, 3, null);
+  perform teste.guarda('c9e_rev', v_f::text);
+  perform teste.guarda('c9e_rev1', public.conteudo_salvar_aula(null, v_f, 'Único', 'primeira', 'Primeira', '', 60, 'https://vimeo.com/76979871', 1, null)::text);
+  perform teste.guarda('c9e_rev2', public.conteudo_salvar_aula(null, v_f, 'Único', 'segunda', 'Segunda', '', 60, 'https://vimeo.com/76979872', 2, null)::text);
+  perform public.conteudo_publicar(v_f, true, null);
+end $$;
+reset role;
+
+set role authenticated;
+select teste.como('caio.conteudo');
+select public.concluir_aula(teste.valor('c9e_rev1')::uuid);
+select teste.como('dora.conteudo');
+select public.concluir_aula(teste.valor('c9e_rev1')::uuid);
+reset role;
+
+set role service_role;
+select teste.como_job();
+select public.conteudo_excluir_aula(teste.valor('c9e_rev2')::uuid, null);
+reset role;
+
+do $$
+begin
+  perform teste.igual((select count(*) from public.certificados where pessoa_id = teste.id('caio.conteudo') and formacao_id = teste.valor('c9e_rev')::uuid)::integer, 1,
+    'quem tinha concluído as outras ganha o certificado');
+  perform teste.igual((select count(*) from public.notificacoes where pessoa_id = teste.id('caio.conteudo') and chave like 'certificado:%'
+                       and link = '/learn/c9e-revisao')::integer, 1, 'com o aviso no sino');
+  perform teste.igual((select count(*) from public.certificados where pessoa_id = teste.id('dora.conteudo'))::integer, 0, 'sem nome, não sai com o e-mail');
+end $$;
+
+set role authenticated;
+select teste.como('dora.conteudo');
+do $$
+begin
+  perform teste.igual((public.formacao('c9e-revisao') ->> 'concluidas')::integer, 1, 'a formação aparece concluída');
+  perform teste.igual(public.formacao('c9e-revisao') -> 'certificado', 'null'::jsonb, 'ainda sem certificado');
+  perform teste.igual(public.emitir_certificado(teste.valor('c9e_rev')::uuid, 'Dora Conteúdo') ? 'codigo', true, 'a pessoa emite pela tela');
+  perform teste.igual(public.formacao('c9e-revisao') -> 'certificado' ? 'codigo', true, 'e a formação mostra o certificado');
 end $$;
 reset role;
 

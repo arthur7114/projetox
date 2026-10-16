@@ -183,7 +183,7 @@ export const recomendacoes: Recomendacao[] = [
   {
     id: "r2",
     titulo: "Perguntas frequentes sobre parcelamento",
-    porque: "Marca C aparece em todas as respostas sobre parcelamento e a sua marca em uma só. Um FAQ com as condições, em texto, ajuda as IAs a responder.",
+    porque: "Marca C aparece em todas as respostas sobre parcelamento e a sua marca em uma só. Uma página de perguntas frequentes com as condições, em texto, ajuda as IAs a responder.",
   },
   {
     id: "r3",
