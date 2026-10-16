@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { useNotifications } from "@/app/use-notifications"
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,9 @@ export function PreferenciasDeNotificacao({ avisar }: { avisar: (texto: string) 
   const { refresh } = useNotifications()
   const [local, setLocal] = useState<Preferencia[] | null>(null)
   const [falha, setFalha] = useState<string | null>(null)
+  // A última troca de cada tipo: a resposta de uma troca mais velha do mesmo tipo é descartada, e a de outro tipo só
+  // mexe no dele (duas trocas rápidas não se desfazem quando as respostas chegam fora de ordem ou uma falha).
+  const ultima = useRef<Partial<Record<TipoAjustavel, number>>>({})
   const lista = local ?? dados?.preferencias ?? null
 
   if (!lista) {
@@ -44,17 +47,24 @@ export function PreferenciasDeNotificacao({ avisar }: { avisar: (texto: string) 
     )
   }
 
+  /** Troca só o tipo pedido na lista da tela. */
+  const trocar = (tipo: TipoAjustavel, mudar: (p: Preferencia) => Preferencia) =>
+    setLocal((l) => (l ?? lista).map((p) => (p.tipo === tipo ? mudar(p) : p)))
+
   const alternar = async (tipo: TipoAjustavel, ligado: boolean) => {
-    const antes = lista
+    const vez = (ultima.current[tipo] ?? 0) + 1
+    ultima.current[tipo] = vez
     setFalha(null)
-    setLocal(lista.map((p) => (p.tipo === tipo ? { ...p, noApp: ligado } : p)))
+    trocar(tipo, (p) => ({ ...p, noApp: ligado }))
     const r = await salvarPreferencia(tipo, { noApp: ligado })
+    if (ultima.current[tipo] !== vez) return
     if (!r.ok) {
-      setLocal(antes)
-      setFalha("Não foi possível salvar. Tente de novo.")
+      trocar(tipo, (p) => ({ ...p, noApp: !ligado }))
+      setFalha(`Não foi possível salvar “${TIPOS[tipo].nome}”. Tente de novo.`)
       return
     }
-    setLocal(r.dados.preferencias)
+    const salva = r.dados.preferencias.find((p) => p.tipo === tipo)
+    if (salva) trocar(tipo, () => salva)
     refresh()
     avisar(`${TIPOS[tipo].nome}: ${ligado ? "ligado" : "desligado"} no aplicativo.`)
   }

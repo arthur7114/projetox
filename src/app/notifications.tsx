@@ -92,6 +92,10 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     gravar(null)
   }, [gravar])
 
-  const value = useMemo<NotificationsValue>(() => ({ items, unread, estado, refresh, markRead, markAllRead }), [items, unread, estado, refresh, markRead, markAllRead])
+  // Sem empresa ainda (Configuração inicial), nenhum aviso pode chegar: o sino abre vazio, sem esqueleto.
+  const value = useMemo<NotificationsValue>(
+    () => (ligado ? { items, unread, estado, refresh, markRead, markAllRead } : { items: [], unread: 0, estado: "pronto", refresh, markRead, markAllRead }),
+    [ligado, items, unread, estado, refresh, markRead, markAllRead]
+  )
   return <NotificationsContext.Provider value={value}>{children}</NotificationsContext.Provider>
 }

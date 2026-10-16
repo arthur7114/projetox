@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Skeleton } from "@/components/ui/skeleton"
-import { CUSTOS, FUNCIONALIDADE, PACOTES, SALDO_BAIXO, creditos, precoPorCredito } from "@/features/settings/creditos"
+import { CUSTOS, FUNCIONALIDADE, PACOTES, SALDO_BAIXO, creditos, precoPorCredito, useCustoDosAgentes } from "@/features/settings/creditos"
 import { DL } from "@/features/settings/layout"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { pedirCreditos, renovaEm, useCreditosReais, type LancamentoReal } from "@/lib/conta/ia"
@@ -38,6 +38,12 @@ function origem(l: LancamentoReal): string {
   return [FUNCIONALIDADE[l.funcionalidade ?? ""], l.empresa, l.pessoa].filter(Boolean).join(" · ")
 }
 
+/** "De 3 a 15 créditos por entrega, conforme o agente", do catálogo do servidor; sem ele, sem número. */
+function custoDaEntrega(a: { de: number; ate: number } | null): string {
+  if (!a) return "Cada agente tem o próprio custo por entrega"
+  return a.de === a.ate ? `${creditos(a.de)} por entrega` : `De ${a.de} a ${creditos(a.ate)} por entrega, conforme o agente`
+}
+
 function Consumo({ titulo, linhas }: { titulo: string; linhas: { nome: string; creditos: number }[] }) {
   const id = `consumo-${titulo.toLowerCase().replace(/\s+/g, "-")}`
   return (
@@ -62,13 +68,27 @@ function Consumo({ titulo, linhas }: { titulo: string; linhas: { nome: string; c
 }
 
 export function CreditosDaEmpresaReal({ empresa, avisar }: { empresa: EmpresaReal; avisar: (texto: string) => void }) {
-  const { dados, recarregar } = useCreditosReais(empresa.espaco.id)
+  const { dados, erro, recarregar } = useCreditosReais(empresa.espaco.id)
+  const agentes = useCustoDosAgentes()
   const [params, setParams] = useSearchParams()
   const [pedindo, setPedindo] = useState(params.get("comprar") === "1")
   const [todos, setTodos] = useState(false)
   const pedirRef = useRef<HTMLButtonElement>(null)
 
-  if (!dados) return <Skeleton className="h-64 w-full" />
+  if (!dados) {
+    return erro ? (
+      <Card>
+        <CardContent className="flex flex-col items-start gap-2 text-sm">
+          <p className="text-muted-foreground">Não foi possível carregar os créditos de IA.</p>
+          <Button variant="outline" size="xs" onClick={() => void recarregar()}>
+            Tentar de novo
+          </Button>
+        </CardContent>
+      </Card>
+    ) : (
+      <Skeleton aria-busy aria-label="Carregando os créditos de IA" className="h-64 w-full" />
+    )
+  }
   const s = dados.saldo
   const teto = Math.max(s.franquia + s.comprado, s.total, 1)
   const esgotado = s.total <= 0
@@ -175,7 +195,8 @@ export function CreditosDaEmpresaReal({ empresa, avisar }: { empresa: EmpresaRea
             <dd>{creditos(dados.custos.perguntar)} por resposta com dado; sem o dado nas fontes, não gasta</dd>
             <dt className="text-muted-foreground">Marketing OS</dt>
             <dd>
-              De {CUSTOS.agente.de} a {CUSTOS.agente.ate} créditos por entrega, conforme o agente; o catálogo mostra o custo antes de pedir. Pedir e responder às perguntas do agente não gastam; depois da entrega, cada resposta com dado custa {creditos(CUSTOS.resposta)}
+              {custoDaEntrega(agentes)}; o catálogo mostra o custo antes de pedir. Pedir e responder às perguntas do agente não gastam; depois da entrega, cada resposta com dado custa{" "}
+              {creditos(agentes?.resposta ?? CUSTOS.resposta)}
             </dd>
             <dt className="text-muted-foreground">Dashboards</dt>
             <dd>{creditos(CUSTOS.dashboard)} por dashboard criado por prompt, quando a prévia chega; salvar e compartilhar não gastam</dd>

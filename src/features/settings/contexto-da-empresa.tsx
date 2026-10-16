@@ -14,9 +14,10 @@ import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
 
-// 12 Configurações › Contexto da empresa (PD-093 · fase 4b): o que o Perguntar à IA e os agentes do Marketing OS leem
-// sobre o negócio antes de responder. O Administrador edita (nome, resultado da mídia e os campos do contexto, numa
-// gravação só); o Membro lê. O MQL precisa de CRM ou de formulário conectado, que ainda não existem (PD-095).
+// 12 Configurações › Contexto da empresa (PD-093 · fase 4b): o que os agentes do Marketing OS leem sobre o negócio antes
+// da entrega. O Perguntar à IA lê só o nome, o segmento e o resultado da mídia (`contexto_da_pergunta`). O Administrador
+// edita (nome, resultado da mídia e os campos do contexto, numa gravação só); o Membro lê. O MQL precisa de CRM ou de
+// formulário conectado, que ainda não existem (PD-095).
 
 type Rascunho = { nome: string; vocabulario: Vocabulario } & Record<CampoDoContexto, string>
 
@@ -25,6 +26,9 @@ const ERRO: Record<string, string> = {
   sem_permissao: "Só o Administrador edita o contexto da empresa.",
   dados_invalidos: "Confira os campos: algum passou do tamanho.",
 }
+
+/** Quem lê o quê: os agentes, o contexto inteiro; o Perguntar à IA, só o nome, o segmento e o resultado da mídia. */
+const QUEM_LE = "Os agentes do Marketing OS leem este contexto antes da entrega. O Perguntar à IA usa o nome, o segmento e o resultado da mídia."
 
 const rascunhoDe = (c: ContextoDaEmpresa): Rascunho => ({
   nome: c.nome,
@@ -96,7 +100,7 @@ function LerContexto({ contexto }: { contexto: ContextoDaEmpresa }) {
           ))}
           <Mql />
         </dl>
-        <p className="text-xs text-muted-foreground">O Perguntar à IA e os agentes do Marketing OS leem este contexto. Só o Administrador da empresa edita.</p>
+        <p className="text-xs text-muted-foreground">{QUEM_LE} Só o Administrador da empresa edita.</p>
       </CardContent>
     </Card>
   )
@@ -135,9 +139,11 @@ function EditarContexto({ empresa, contexto, avisar, aoSalvar }: { empresa: Empr
       window.location.reload()
       return
     }
-    setSalvando(false)
+    // O formulário segue em "Salvando…" até a releitura trazer o contexto novo (sem isso, "Salvar alterações" e
+    // "Descartar" voltavam ativos com o valor velho por um instante).
     avisar("Contexto da empresa salvo.")
     await aoSalvar()
+    setSalvando(false)
   }
 
   return (
@@ -210,7 +216,7 @@ function EditarContexto({ empresa, contexto, avisar, aoSalvar }: { empresa: Empr
                 Descartar
               </Button>
             )}
-            <p className="text-xs text-muted-foreground sm:ml-auto">O Perguntar à IA e os agentes do Marketing OS leem este contexto.</p>
+            <p className="max-w-md text-xs text-muted-foreground sm:ml-auto">{QUEM_LE}</p>
           </div>
         </form>
       </CardContent>

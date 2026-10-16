@@ -30,7 +30,7 @@ export function SemLoja() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
       <header className="flex flex-col gap-1">
         {/* E-commerce saiu do menu (PD-065): é um dos Dashboards, com o caminho de volta no topo. */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs text-muted-foreground">
+        <nav aria-label="Caminho" className="flex items-center gap-1 text-xs text-muted-foreground">
           <Link to="/dashboards" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
             Dashboards
           </Link>
@@ -73,7 +73,7 @@ export function SemLoja() {
             <Link to="/performance" className={cn(buttonVariants({ size: "sm" }))}>
               Ver Desempenho
             </Link>
-            <Link to="/integrations" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+            <Link to="/integrations?categoria=ecommerce" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
               Abrir Integrações
             </Link>
           </div>

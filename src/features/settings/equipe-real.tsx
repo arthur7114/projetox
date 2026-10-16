@@ -27,10 +27,10 @@ const dia = (iso: string) => {
   return `${d.getDate()} ${MESES[d.getMonth()]}`
 }
 const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
-/** O que cada perfil faz (PD-053). */
+/** O que cada perfil faz (PD-053); plano e créditos são de quem criou o espaço de trabalho (PD-078). */
 const PERFIS_REAIS: { id: Perfil; faz: string }[] = [
-  { id: "administrador", faz: "Gerencia assinatura, pessoas, integrações e configurações." },
-  { id: "membro", faz: "Acessa conteúdos e funcionalidades autorizadas." },
+  { id: "administrador", faz: "Gerencia pessoas, convites, integrações e configurações desta empresa." },
+  { id: "membro", faz: "Usa o que a empresa tem." },
 ]
 
 const ERRO_DO_CONVITE: Record<string, string> = {
@@ -180,7 +180,9 @@ export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: E
           ))}
         </ul>
 
-        <p className="max-w-prose text-xs text-muted-foreground">{PERFIS_REAIS.map((p) => `${PERFIL_LABEL[p.id]} ${minuscula(p.faz)}`).join(" ")}</p>
+        <p className="max-w-prose text-xs text-muted-foreground">
+          {PERFIS_REAIS.map((p) => `${PERFIL_LABEL[p.id]} ${minuscula(p.faz)}`).join(" ")} Plano e créditos de IA ficam com quem criou o espaço de trabalho.
+        </p>
       </CardContent>
 
       {convidando > 0 && (

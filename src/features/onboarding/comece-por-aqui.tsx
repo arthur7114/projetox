@@ -10,7 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useConexoes, type ConexoesDaEmpresa } from "@/features/integrations/conexoes-dados"
 import { useEquipeReal, type EquipeReal } from "@/features/settings/equipe-real-dados"
 import { useMetasReais, type MetasDaEmpresa } from "@/lib/conta/dados"
-import { CAMPOS, CONFIGURAR_A_IA, ESSENCIAIS, nomeDoModelo, useContextoDaEmpresa, useIaDoEspaco, type ContextoDaEmpresa, type IaDoEspaco } from "@/lib/conta/empresa"
+import { CAMPOS, CONFIGURAR_A_IA, ESSENCIAIS, contextoPreenchido, nomeDoModelo, useContextoDaEmpresa, useIaDoEspaco, type ContextoDaEmpresa, type IaDoEspaco } from "@/lib/conta/empresa"
 import { vocabDe, type EmpresaReal, type ResultVocab } from "@/lib/conta/empresa-aberta"
 import { cn } from "@/lib/utils"
 
@@ -60,6 +60,7 @@ function Linha({ p }: { p: Passo }) {
 }
 
 const PEDIR_ADMIN = "Peça a um Administrador da empresa."
+const MIDIA = "/integrations?categoria=midia"
 const SEM_LEITURA = "Não foi possível ler agora. Recarregue a página para tentar de novo."
 
 /** Um passo ainda sem leitura (`estado` nulo) ou que não pôde ser lido. */
@@ -71,10 +72,10 @@ function passoDaMeta(fontes: ConexoesDaEmpresa | null, erro: string | null, admi
   if (!fontes) return lendo(base.id, base.titulo, erro)
   const meta = fontes.conexoes.find((c) => c.fonte === "meta_ads")
   const conta = meta?.contaNome ?? "a conta de anúncios"
-  const abrir = (rotulo: string) => (admin ? { rotulo, para: "/integrations" } : null)
+  const abrir = (rotulo: string) => (admin ? { rotulo, para: MIDIA } : null)
   if (!meta || meta.estado === "desconectada") {
     if (!fontes.disponiveis.includes("meta_ads"))
-      return { ...base, estado: "falta", texto: "A conexão com a Meta Ads ainda não foi ativada neste ambiente. Integrações mostra quando estiver pronta.", acao: { rotulo: "Ver Integrações", para: "/integrations" } }
+      return { ...base, estado: "falta", texto: "A conexão com a Meta Ads ainda não foi ativada neste ambiente. Integrações mostra quando estiver pronta.", acao: { rotulo: "Ver Integrações", para: MIDIA } }
     return { ...base, estado: "falta", texto: "Autorize com a sua conta da Meta e escolha a conta de anúncios desta empresa.", acao: abrir("Conectar"), pedir: PEDIR_ADMIN }
   }
   switch (meta.estado) {
@@ -95,7 +96,7 @@ function passoDaMeta(fontes: ConexoesDaEmpresa | null, erro: string | null, admi
 function passoDaIa(ia: IaDoEspaco | null, erro: string | null): Passo {
   const base = { id: "ia", titulo: "Ligar a IA" }
   if (!ia) return lendo(base.id, base.titulo, erro)
-  if (ia.ligada) return { ...base, estado: "feito", texto: `Ligada com ${nomeDoModelo(ia)}.` }
+  if (ia.ligada) return { ...base, estado: "feito", texto: `Ligada com ${nomeDoModelo(ia, ia.modelo)}.` }
   return {
     ...base,
     estado: "falta",
@@ -105,17 +106,17 @@ function passoDaIa(ia: IaDoEspaco | null, erro: string | null): Passo {
   }
 }
 
-/** 3 · Contexto da empresa: o essencial para a IA falar do negócio (descrição, público e ofertas). */
+/** 3 · Contexto da empresa: público, ofertas e objetivos, o que os agentes leem antes da entrega (`contextoPreenchido`). */
 function passoDoContexto(contexto: ContextoDaEmpresa | null, erro: string | null, admin: boolean): Passo {
   const base = { id: "contexto", titulo: "Contar sobre a empresa" }
   if (!contexto) return lendo(base.id, base.titulo, erro)
-  const faltam = ESSENCIAIS.filter((f) => !contexto[f])
-  if (faltam.length === 0) return { ...base, estado: "feito", texto: "Descrição, público e ofertas preenchidos. A IA usa isso para responder sobre o negócio." }
+  if (contextoPreenchido(contexto)) return { ...base, estado: "feito", texto: "Público, ofertas e objetivos preenchidos. Os agentes do Marketing OS usam isso nas entregas." }
+  const faltam = ESSENCIAIS.filter((f) => !contexto[f]?.trim())
   const nomes = faltam.map((f) => CAMPOS.find((c) => c.id === f)?.rotulo.toLowerCase() ?? f)
   return {
     ...base,
     estado: faltam.length < ESSENCIAIS.length ? "andamento" : "falta",
-    texto: `Falta ${lista.format(nomes)}. A IA usa o contexto para responder sobre o negócio.`,
+    texto: `Falta${faltam.length > 1 ? "m" : ""} ${lista.format(nomes)}. Os agentes do Marketing OS usam o contexto nas entregas.`,
     acao: admin ? { rotulo: "Preencher", para: "/settings?secao=context" } : null,
     pedir: PEDIR_ADMIN,
   }

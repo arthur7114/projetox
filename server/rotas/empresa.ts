@@ -7,7 +7,7 @@ import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import type { AppDaApi } from "../tipos.js"
 
-// A empresa e o contexto dela (Configurações › Contexto da empresa): o que os agentes e a IA leem sobre o negócio.
+// A empresa e o contexto dela (Configurações › Contexto da empresa): o que os agentes do Marketing OS leem sobre o negócio.
 // Quem é da empresa lê; só o Administrador edita (o banco confere e grava o evento).
 //
 //   GET /api/empresas/:id/contexto     { nome, segmento, site, descricao, publico, ofertas, canais, objetivos,

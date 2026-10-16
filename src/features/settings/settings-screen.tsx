@@ -27,7 +27,7 @@ import { PERFIL_LABEL, VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
 
 // 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-041 · PD-087): baixa profundidade, seções como abas, tudo do
-// banco. Espaço de trabalho (empresas, vagas, modelo de IA), Contexto da empresa (o que a IA lê sobre o negócio),
+// banco. Espaço de trabalho (empresas, vagas, modelo de IA), Contexto da empresa (o que os agentes leem sobre o negócio),
 // Usuários e perfis, Notificações (por pessoa · PD-093), Plano e Créditos de IA. Conexões ficam em Integrações.
 
 const TABS = [
@@ -236,7 +236,7 @@ function ModeloDeIa({ espaco }: { espaco: string }) {
   }
   return (
     <span>
-      {nomeDoModelo(dados)}.{" "}
+      {nomeDoModelo(dados, dados.modelo)}.{" "}
       <Link to={CONFIGURAR_A_IA} className={LINK}>
         {dados.gerencia ? "Ajustar em Integrações" : "Ver em Integrações"}
       </Link>

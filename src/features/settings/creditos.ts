@@ -1,3 +1,5 @@
+import { useApi } from "@/lib/conta/dados"
+
 // Preço e custo dos créditos de IA, fora dos dados de exemplo. O débito é sempre no servidor (`cobrar_resposta`,
 // `cobrar`, `ia_cobrar`); aqui só o que a tela de Créditos de IA mostra antes de alguém gastar.
 
@@ -23,8 +25,6 @@ export const precoPorCredito = (p: Pacote) => p.preco / p.creditos
 export const CUSTOS = {
   /** Resposta com dado do Perguntar à IA e do agente depois da entrega. */
   resposta: 1,
-  /** Entrega de um agente do Marketing OS: de 3 (texto curto) a 15 (plano de marketing), pelo catálogo. */
-  agente: { de: 3, ate: 15 },
   /** Dashboard criado por prompt, cobrado quando a prévia chega. */
   dashboard: 5,
   /** Cada execução de um resumo da IA agendado, de quem criou. */
@@ -37,4 +37,16 @@ export const FUNCIONALIDADE: Record<string, string> = {
   "marketing-os": "Marketing OS",
   dashboards: "Dashboards",
   resumos: "Resumos da IA",
+}
+
+/**
+ * O custo de entrega dos agentes do Marketing OS, lido do catálogo do servidor (`GET /api/agentes` · PD-090): do mais
+ * barato ao mais caro e a resposta com dado depois da entrega. `null` enquanto lê ou se o catálogo não respondeu; a tela
+ * diz então que o catálogo mostra o custo, sem número.
+ */
+export function useCustoDosAgentes(): { de: number; ate: number; resposta: number } | null {
+  const { dados } = useApi<{ agentes?: { custo: number }[]; custoResposta?: number }>("/api/agentes")
+  const custos = (dados?.agentes ?? []).map((a) => a.custo).filter((n) => Number.isFinite(n) && n > 0)
+  if (custos.length === 0) return null
+  return { de: Math.min(...custos), ate: Math.max(...custos), resposta: dados?.custoResposta ?? CUSTOS.resposta }
 }
