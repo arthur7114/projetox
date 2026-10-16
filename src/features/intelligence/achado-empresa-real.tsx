@@ -20,7 +20,7 @@ import { triarAchado, useAchadosReais, useMidia, type Achado } from "@/lib/conta
 import { formatar, metricas, type IdDaMetrica } from "@/lib/conta/metricas"
 import { diaCurto, faixa } from "@/lib/conta/periodo"
 import { cn } from "@/lib/utils"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
 // 04.1 Detalhe do achado na empresa real (fase 3 · PD-083 · fase 4 · PD-084): cabeçalho, DETECÇÃO (regra · valor vs
 // referência e limite · série dos 14 dias · conta · período), o dado, a LEITURA DA IA (interpretação · hipótese ·

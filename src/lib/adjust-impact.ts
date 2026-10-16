@@ -1,4 +1,4 @@
-import { vocab } from "@/mocks/companies"
+import { vocab } from "@/lib/conta/empresa-aberta"
 
 /**
  * Impacto estimado de um ajuste, derivado do valor que a pessoa propõe (PD-034).

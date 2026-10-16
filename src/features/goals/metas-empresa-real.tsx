@@ -21,7 +21,7 @@ import { chamarApi } from "@/lib/conta/api"
 import { useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
 import { decorridoDoMes, formatar, lerMeta, metricas, metricasComMeta, REGRAS, somar, valorDe, type DefinicaoDaMetrica } from "@/lib/conta/metricas"
 import { hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
 // 07 Metas na empresa real (fase 3 · Q81 A · PD-054 · PD-083): metas do mês corrente sobre a Meta Ads, com o ritmo e a
 // projeção nas cumulativas, a sugestão pelo histórico do mês passado (PD-071) e as regras de detecção que a Meta Ads

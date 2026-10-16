@@ -17,7 +17,7 @@ import { objetivoDaMeta, statusDaMeta } from "@/features/performance/midia-real-
 import { useAchadosReais, useEntidades, useMidia } from "@/lib/conta/dados"
 import { formatar, metricas, metricasDaFaixa } from "@/lib/conta/metricas"
 import { cn } from "@/lib/utils"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
 // 02.3 Detalhe da campanha na empresa real (fase 3 · Q83 A · PD-083): cabeçalho (status · objetivo · orçamento por
 // dia), métricas da campanha, gráfico por dia, os achados dela e os conjuntos → anúncios.

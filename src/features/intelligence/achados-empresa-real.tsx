@@ -13,7 +13,7 @@ import { emOrdem, ROTULO_DO_GRUPO } from "@/features/intelligence/achado-texto"
 import { AchadoLinha } from "@/features/intelligence/components/achado-linha"
 import { triarAchado, useAchadosReais, type Achado } from "@/lib/conta/dados"
 import { diaCurto, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
 // 04 Achados na empresa real (fase 3 · Q80 A · Q82 A · PD-083): o que as regras encontraram na Meta Ads, por prioridade
 // (Precisa de ação · Para saber · Oportunidades), com a triagem (adiar 7 dias · resolver · reabrir). Detecção e dado;

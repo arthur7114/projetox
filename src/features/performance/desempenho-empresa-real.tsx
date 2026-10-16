@@ -14,7 +14,7 @@ import { statusDaMeta } from "@/features/performance/midia-real-textos"
 import { useAchadosReais, useEntidades, useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
 import { decorridoDoMes, formatar, metricas, metricasDaFaixa, somar, valorDe } from "@/lib/conta/metricas"
 import { noPeriodo } from "@/lib/conta/periodo"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
 // 02 Desempenho na empresa real (fase 3 · Q83 A · PD-083): a Meta Ads de verdade, no período e na comparação do topo.
 // Métricas, gráfico por dia, campanhas → conjuntos → anúncios e filtro por status. Sem preset nem dimensão Plataforma:

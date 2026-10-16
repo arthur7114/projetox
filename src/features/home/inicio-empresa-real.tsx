@@ -20,7 +20,7 @@ import { decorridoDoMes, deltaDe, formatar, lerMeta, metricas, somar, valorDe, t
 import { diaCurto, faixa, noPeriodo } from "@/lib/conta/periodo"
 import type { Vocabulario } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
 // 01 Início na empresa real (fase 3 · Q79 A · PD-083): um painel só da mídia, sem as abas de visão até haver GA4, loja
 // ou CRM. A frase do ritmo, o destaque do resultado (com a meta e a projeção do mês quando o período é o mês), quatro

@@ -1,5 +1,7 @@
 import { fmt } from "@/lib/format"
-import type { MetricKey } from "@/mocks/performance"
+
+/** As métricas do Explorador dos Dashboards. */
+export type MetricKey = "spend" | "conversions" | "cpl" | "roas" | "impressions" | "clicks" | "ctr" | "cpm" | "cpc"
 
 /** Custo por clique tem centavos ("R$ 2,29"): em reais inteiros, R$ 2 e R$ 2,49 pareceriam o mesmo. */
 const centavos = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2, maximumFractionDigits: 2 })

@@ -1,10 +1,12 @@
 import { Coins } from "lucide-react"
 import { Link } from "react-router"
 
-import { useCredits } from "@/app/use-credits"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { creditos, RENOVA_EM, SALDO_BAIXO } from "@/mocks/credits"
+
+/** Até quanto o saldo é "baixo" (PD-057). */
+const SALDO_BAIXO = 60
+const creditos = (n: number) => `${new Intl.NumberFormat("pt-BR").format(n)} ${Math.abs(n) === 1 ? "crédito" : "créditos"}`
 
 /** Abre Configurações › Créditos de IA com a compra aberta. */
 export const COMPRAR_CREDITOS = "/settings?secao=creditos&comprar=1"
@@ -18,13 +20,13 @@ const comprarDaqui = () => {
 /**
  * Aviso de saldo nas telas que gastam crédito (PD-057 · PRD § 22): esgotado, insuficiente para a ação da tela
  * (`falta`, o custo dela) ou baixo (até 60). Com saldo folgado não renderiza. Faixa sólida, como as notas da
- * plataforma: tracejado é só lacuna de dado (PD-046).
+ * plataforma: tracejado é só lacuna de dado (PD-046). O saldo é o do espaço, lido da API (`real` · PD-084 · PD-087):
+ * sem ele, nada aparece.
  */
 export function CreditsNote({ id, falta, compact = false, className, real }: { id?: string; falta?: { custo: number; oque: string } | null; compact?: boolean; className?: string; real?: { saldo: number; renova: string } }) {
-  const doExemplo = useCredits().saldo
-  // Empresa real (PD-084): o saldo do espaço vem da API e a renovação é o dia 1 do mês que vem.
-  const saldo = real ? { total: real.saldo } : doExemplo
-  const renova = real?.renova ?? RENOVA_EM
+  if (!real) return null
+  const saldo = { total: real.saldo }
+  const renova = real.renova
   const esgotado = saldo.total <= 0
   const insuficiente = !!falta && saldo.total < falta.custo
   if (!esgotado && !insuficiente && saldo.total > SALDO_BAIXO) return null
