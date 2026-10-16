@@ -22,25 +22,8 @@ import { PERIOD_ELAPSED, connections as seedConnections, goalRules, goals as see
 import { aggregate, campaignDeltas, campaigns, dailySeries, deltasFromSeries, findCampaign, pageFunnelDiagnosis, type Campaign } from "@/mocks/performance"
 import { changes, kpis, period as seedPeriod } from "@/mocks/seed"
 
-export type EvidenceBlock = { dado?: string; interpretacao?: string; hipotese?: string; recomendacao?: string }
-export type AnswerTable = { columns: string[]; rows: string[][] }
-export type AnswerAction = { label: string; to: string }
-export type Answer = {
-  /** Aviso acima da evidência (período sem dado, premissa que não se confirma). */
-  note?: string
-  evidence: EvidenceBlock
-  kpis?: { label: string; value: string; delta?: string }[]
-  table?: AnswerTable
-  actions?: AnswerAction[]
-  openInExplorer?: string
-  sources: string
-  /** "Para aprofundar" (Q44 A): o playbook ou a formação do assunto da resposta, um só. */
-  related?: { label: string; to: string }
-  /** A resposta não achou o dado nas fontes: no Marketing OS, depois da entrega, ela não gasta crédito (PD-063). */
-  semDado?: true
-}
-/** Avaliação de uma resposta ou de um resultado de agente (Q44 A). */
-export type Feedback = "util" | "nao-util"
+import type { Answer, AnswerAction, AnswerTable, Feedback } from "@/lib/ia/resposta"
+export type { Answer, AnswerAction, AnswerTable, EvidenceBlock, Feedback } from "@/lib/ia/resposta"
 /** Formato antigo da conversa (antes do AI Elements · ADR-001): lido uma vez e convertido em `CopilotUIMessage`. */
 export type LegacyMessage = { id: string; role: "user" | "assistant" | "system"; text?: string; answer?: Answer; at: string; feedback?: Feedback }
 

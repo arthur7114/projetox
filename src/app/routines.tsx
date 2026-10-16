@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react"
 
 import { RoutinesContext } from "@/app/routines-context"
-import type { Answer } from "@/mocks/ask"
+import type { Answer } from "@/lib/ia/resposta"
 import { noteOf, proximaDe } from "@/mocks/routines"
 import { routineRuns as seedRuns, routines as seedRoutines, type Routine, type RoutineRun } from "@/mocks/routines"
 import { usePersistentState } from "@/lib/persist"

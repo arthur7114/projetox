@@ -3,8 +3,9 @@ import { createTool } from "@mastra/core/tools"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
-import type { ConfigDaIA } from "../ambiente.js"
-import { comCache, criarModelo, ESFORCO, registrarUso, somarUso, usoVazio } from "./modelo.js"
+import type { Ambiente } from "../ambiente.js"
+import { cacheDaIa } from "./configuracao.js"
+import { comCache, criarModelo, OPCOES, registrarUso, somarUso, usoVazio, type IaPronta, type PassoDoModelo } from "./modelo.js"
 import { hojeEmBrasilia, VOZ } from "./textos.js"
 
 // A IA que roda sozinha (Q86 A · PD-084), no job de hora em hora, depois das rodadas da Meta Ads e com a chave secreta:
@@ -36,7 +37,7 @@ const Insights = z.object({
 type Execucao<T> = { saida: T | null; uso: ReturnType<typeof usoVazio> }
 
 /** Uma chamada ao modelo que entrega o resultado na ferramenta `nome` (com o schema dela). */
-async function escrever<T>(ia: ConfigDaIA, nome: string, descricao: string, schema: z.ZodType<T>, sistema: string, pedido: string): Promise<Execucao<T>> {
+export async function escrever<T>(ia: IaPronta, nome: string, descricao: string, schema: z.ZodType<T>, sistema: string, pedido: string): Promise<Execucao<T>> {
   const uso = usoVazio()
   const agente = new Agent({
     id: `ia-${nome}`,
@@ -48,10 +49,10 @@ async function escrever<T>(ia: ConfigDaIA, nome: string, descricao: string, sche
   let saida: T | null = null
   await agente.generate(pedido, {
     maxSteps: 2,
-    providerOptions: ESFORCO,
+    providerOptions: OPCOES,
     modelSettings: { maxOutputTokens: 8000 },
-    onStepFinish: (passo: { usage?: Parameters<typeof somarUso>[1]; toolCalls?: unknown[] }) => {
-      somarUso(uso, passo.usage)
+    onStepFinish: (passo: PassoDoModelo & { toolCalls?: unknown[] }) => {
+      somarUso(uso, passo)
       for (const t of passo.toolCalls ?? []) {
         const c = t as { toolName?: string; args?: unknown; input?: unknown; payload?: { toolName?: string; args?: unknown } }
         if ((c.toolName ?? c.payload?.toolName) !== nome) continue
@@ -89,20 +90,24 @@ function sistemaDosInsights(): string {
 }
 
 /** Leituras pendentes e Insights do dia, até o prazo. Devolve quantas leituras e quantos Insights foram escritos. */
-export async function escreverComIA(ia: ConfigDaIA, job: SupabaseClient, prazo: number): Promise<{ leituras: number; insights: number }> {
+export async function escreverComIA(ambiente: Ambiente, job: SupabaseClient, prazo: number): Promise<{ leituras: number; insights: number }> {
   const feito = { leituras: 0, insights: 0 }
   // Uma chamada leva de segundos a um minuto: não começa outra a menos de 60 s do prazo.
   const temTempo = () => Date.now() < prazo - 60_000
+  // A IA de cada empresa é a do espaço dela (chave e modelo · PD-088); sem chave, a empresa fica para a próxima rodada.
+  const iaDe = cacheDaIa(ambiente, job)
 
   const { data: fila } = await job.rpc("ia_achados_para_ler", { p_limite: 8 })
   for (const item of (fila ?? []) as { achado: string; empresa: string }[]) {
     if (!temTempo()) break
     try {
+      const ia = await iaDe(item.empresa)
+      if (!ia) continue
       const { data: ctx, error } = await job.rpc("ia_contexto_do_achado", { p_achado: item.achado })
       if (error || !ctx) continue
       const c = ctx as Contexto
       const r = await escrever(ia, "escrever_leitura", "Entrega a leitura do achado.", Leitura, sistemaDaLeitura(), `Empresa: ${c.empresa.nome}${c.empresa.segmento ? ` (${c.empresa.segmento})` : ""}. Hoje: ${hojeEmBrasilia()}.\n\n${JSON.stringify(ctx)}`)
-      await registrarUso(job, { empresa: item.empresa, pessoa: null, funcionalidade: "leitura", uso: r.uso, creditos: 0 })
+      await registrarUso(job, { empresa: item.empresa, pessoa: null, funcionalidade: "leitura", modelo: ia.modelo, uso: r.uso, creditos: 0 })
       if (!r.saida) continue
       const { error: e2 } = await job.rpc("ia_gravar_leitura", { p_achado: item.achado, p_leitura: r.saida })
       if (!e2) feito.leituras++
@@ -115,11 +120,13 @@ export async function escreverComIA(ia: ConfigDaIA, job: SupabaseClient, prazo: 
   for (const { empresa } of (empresas ?? []) as { empresa: string }[]) {
     if (!temTempo()) break
     try {
+      const ia = await iaDe(empresa)
+      if (!ia) continue
       const { data: ctx, error } = await job.rpc("ia_contexto_da_empresa", { p_empresa: empresa })
       if (error || !ctx) continue
       const c = ctx as Contexto & { ontem: string; semana: { campanhas: { id: string; nome: string }[] }; semanaAnterior: { campanhas: { id: string; nome: string }[] } }
       const r = await escrever(ia, "escrever_insights", "Entrega os Insights do Início.", Insights, sistemaDosInsights(), `Empresa: ${c.empresa.nome}${c.empresa.segmento ? ` (${c.empresa.segmento})` : ""}. Hoje: ${hojeEmBrasilia()}.\n\n${JSON.stringify(ctx)}`)
-      await registrarUso(job, { empresa, pessoa: null, funcionalidade: "insights", uso: r.uso, creditos: 0 })
+      await registrarUso(job, { empresa, pessoa: null, funcionalidade: "insights", modelo: ia.modelo, uso: r.uso, creditos: 0 })
       if (!r.saida) continue
       // O item que fala de uma campanha leva o nome dela, para a tela ligar ao detalhe.
       const nomes = new Map([...c.semana.campanhas, ...c.semanaAnterior.campanhas].map((x) => [x.id, x.nome]))

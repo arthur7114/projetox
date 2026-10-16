@@ -2,7 +2,7 @@ import type { UIMessage } from "ai"
 
 import type { RedistributionModel } from "@/lib/adjust-impact"
 import type { AgentId, RunOutput } from "@/mocks/agents"
-import type { Answer } from "@/mocks/ask"
+import type { Answer } from "@/lib/ia/resposta"
 
 /**
  * Entrada da ferramenta `propor-redistribuicao` (PD-058): a proposta que o cartão mostra e que a tela leva à prévia.

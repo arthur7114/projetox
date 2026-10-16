@@ -9,8 +9,10 @@ import { z } from "zod"
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { enviarPedidoDeCreditos } from "../email.js"
+import { comAnexos, temAnexo } from "../ia/anexos.js"
+import { iaDaEmpresa } from "../ia/configuracao.js"
 import { criarCopiloto, Resposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
-import { ESFORCO, registrarUso, somarUso, usoVazio } from "../ia/modelo.js"
+import { modeloDoCatalogo, OPCOES, registrarUso, somarUso, usoVazio, type PassoDoModelo } from "../ia/modelo.js"
 import { faixa } from "../ia/textos.js"
 import type { AppDaApi } from "../tipos.js"
 
@@ -105,7 +107,6 @@ function paraResposta(r: RespostaDoCopiloto, conta: string | null, lidos: Set<st
 export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
   const autenticado = createAuthMiddleware({ mastra })
   const banco = (c: Context) => bancoDaPessoa(ambiente, tokenDaRequisicao(c.req.header("Authorization")))
-  const ia = ambiente.ia
   const job = ambiente.fontes ? bancoDoJob(ambiente, ambiente.fontes.chaveSecreta) : null
 
   const erro = (c: Context, e: Parameters<typeof erroDoBanco>[0]) => {
@@ -119,20 +120,23 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     const { data, error } = await banco(c).rpc("contexto_da_pergunta", { p_empresa: empresa.data })
     if (error) return erro(c, error)
     const d = data as ContextoDaPergunta
-    return c.json({ ligada: !!ia, espaco: d.espaco, saldo: d.saldo, custo: d.custo })
+    const ia = await iaDaEmpresa(ambiente, job, empresa.data)
+    const modelo = ia ? modeloDoCatalogo(ia.modelo) : undefined
+    return c.json({ ligada: !!ia, espaco: d.espaco, saldo: d.saldo, custo: d.custo, modelo: ia ? { id: ia.modelo, nome: modelo?.nome ?? ia.modelo, imagem: modelo?.imagem ?? true } : null })
   })
 
   app.post("/api/empresas/:empresa/perguntar", autenticado, async (c) => {
     const empresa = Id.safeParse(c.req.param("empresa"))
     if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
-    if (!ia || !job) return c.json({ erro: "ia_sem_configuracao" }, 503)
     const corpo = await c.req.text()
     if (corpo.length > 600_000) return c.json({ erro: "dados_invalidos" }, 413)
     const pedido = PedidoDePergunta.safeParse(JSON.parse(corpo || "null"))
     if (!pedido.success) return c.json({ erro: "dados_invalidos" }, 400)
     const { id: conversa, messages, contexto, periodo, comparar } = pedido.data
     const ultima = messages[messages.length - 1]
-    const pergunta = textoDe(ultima)
+    const comImagem = temAnexo(ultima.parts)
+    // Só a imagem, sem texto, também vale: a pergunta vira "o que a imagem mostra".
+    const pergunta = textoDe(ultima) || (comImagem ? "Leia a imagem anexada e diga o que ela mostra sobre a mídia da empresa." : "")
     if (ultima.role !== "user" || !pergunta || pergunta.length > 2000) return c.json({ erro: "dados_invalidos" }, 400)
 
     const db = banco(c)
@@ -141,6 +145,8 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     const ctx = data as ContextoDaPergunta
     if (!ctx.conta || ctx.conta.estado === "primeira_sincronizacao" || !ctx.conta.sincronizadaAte) return c.json({ erro: "sem_dado" }, 409)
     if (ctx.saldo < ctx.custo) return c.json({ erro: "sem_saldo" }, 402)
+    const ia = await iaDaEmpresa(ambiente, job, empresa.data)
+    if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
 
     const { agente, lidos } = criarCopiloto(ia, db, {
       empresa: empresa.data,
@@ -167,12 +173,13 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     ].join("\n")
 
     const uso = usoVazio()
-    const stream = await agente.stream([...historico, { role: "user" as const, content: novo }], {
+    const conteudo = await comAnexos(db, novo, ultima.parts)
+    const stream = await agente.stream([...historico, { role: "user" as const, content: conteudo }] as never, {
       maxSteps: 8,
-      providerOptions: ESFORCO,
+      providerOptions: OPCOES,
       modelSettings: { maxOutputTokens: 16000 },
       abortSignal: c.req.raw.signal,
-      onStepFinish: (passo: { usage?: Parameters<typeof somarUso>[1] }) => somarUso(uso, passo.usage),
+      onStepFinish: (passo: PassoDoModelo) => somarUso(uso, passo),
       // Entregue a resposta, a conversa para (sem uma chamada a mais ao modelo).
       stopWhen: (({ steps }: { steps: { toolCalls?: { toolName?: string; payload?: { toolName?: string } }[] }[] }) =>
         steps.some((s) => (s.toolCalls ?? []).some((t) => (t.toolName ?? t.payload?.toolName) === "responder"))) as never,
@@ -256,7 +263,7 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
                 p_mensagens: todas,
               })
               .then(({ error: e }) => e && console.error("ia: conversa", e.message)),
-            registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "perguntar", uso, creditos }),
+            registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "perguntar", modelo: ia.modelo, uso, creditos }),
           ]),
         )
       },

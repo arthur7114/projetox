@@ -1,0 +1,143 @@
+-- Testes da IA pelo OpenRouter, dos anexos e dos créditos novos (supabase/migrations/*_openrouter_e_anexos.sql ·
+-- PD-088 · PD-089 · ADR-003). Continua o estado de fundacao_7_agentes.test.sql: o espaço da Norte e da Aurora, criado
+-- pelo Arthur (quem gerencia); Helena é Administradora da Norte sem gerenciar o espaço; Carla Dias é Membro da Aurora.
+
+\set ON_ERROR_STOP 1
+set client_min_messages = warning;
+
+-- ─── Modelo e chave da IA do espaço ──────────────────────────────────────────────────────────────────────────
+
+set role authenticated;
+select teste.como('arthur');
+do $$
+begin
+  perform teste.igual(public.ia_do_espaco(teste.valor('espaco')::uuid) -> 'modelo', 'null'::jsonb, 'sem escolha, o modelo é o padrão');
+  perform teste.igual((public.ia_do_espaco(teste.valor('espaco')::uuid) ->> 'gerencia')::boolean, true, 'quem criou o espaço gerencia a IA');
+  perform public.escolher_modelo_da_ia(teste.valor('espaco')::uuid, 'anthropic/claude-opus-5.5');
+  perform teste.igual(public.ia_do_espaco(teste.valor('espaco')::uuid) ->> 'modelo', 'anthropic/claude-opus-5.5', 'quem gerencia escolhe o modelo');
+  perform teste.espera_erro(format($q$ select public.escolher_modelo_da_ia(%L, 'nao é um modelo') $q$, teste.valor('espaco')), 'dados_invalidos');
+  perform public.escolher_modelo_da_ia(teste.valor('espaco')::uuid, null);
+  perform teste.igual(public.ia_do_espaco(teste.valor('espaco')::uuid) -> 'modelo', 'null'::jsonb, 'nulo volta ao padrão');
+  perform public.escolher_modelo_da_ia(teste.valor('espaco')::uuid, 'openai/gpt-6.1-sol');
+end $$;
+select teste.como('helena');
+do $$
+begin
+  perform teste.igual((public.ia_do_espaco(teste.valor('espaco')::uuid) ->> 'gerencia')::boolean, false, 'Administradora de empresa não gerencia o espaço');
+  perform teste.espera_erro(format($q$ select public.escolher_modelo_da_ia(%L, 'openai/gpt-6.1-sol') $q$, teste.valor('espaco')), 'sem_permissao');
+  perform teste.espera_erro(format($q$ select public.remover_chave_da_ia(%L) $q$, teste.valor('espaco')), 'sem_permissao');
+end $$;
+select teste.como('fora');
+do $$
+begin
+  perform teste.espera_erro(format($q$ select public.ia_do_espaco(%L) $q$, teste.valor('espaco')), 'sem_permissao');
+end $$;
+-- A chave só se grava com a chave secreta.
+select teste.como('arthur');
+do $$
+begin
+  perform teste.espera_erro(format($q$ select public.ia_guardar_chave(%L, %L, 'v1.aaaa.bbbb.cccccccccccc', 'colada') $q$, teste.valor('espaco'), teste.id('arthur')),
+    'permission denied');
+  perform teste.espera_erro(format($q$ select public.ia_config_da_empresa(%L) $q$, teste.valor('norte')), 'permission denied');
+end $$;
+reset role;
+
+set role service_role;
+select teste.como_job();
+do $$
+begin
+  perform teste.espera_erro(format($q$ select public.ia_guardar_chave(%L, %L, 'v1.aaaa.bbbb.cccccccccccc', 'colada') $q$, teste.valor('espaco'), teste.id('helena')),
+    'sem_permissao');
+  perform teste.espera_erro(format($q$ select public.ia_guardar_chave(%L, %L, 'curta', 'colada') $q$, teste.valor('espaco'), teste.id('arthur')),
+    'dados_invalidos');
+  perform public.ia_guardar_chave(teste.valor('espaco')::uuid, teste.id('arthur'), 'v1.aaaa.bbbb.cccccccccccc', 'oauth');
+  perform teste.igual(public.ia_config_da_empresa(teste.valor('norte')::uuid) ->> 'cifrado', 'v1.aaaa.bbbb.cccccccccccc', 'a API lê a chave cifrada');
+  perform teste.igual(public.ia_config_da_empresa(teste.valor('aurora')::uuid) ->> 'modelo', 'openai/gpt-6.1-sol', 'o modelo vale para as empresas do espaço');
+  perform teste.igual(public.ia_config_do_espaco(teste.valor('espaco')::uuid) ->> 'espaco', teste.valor('espaco'), 'pelo espaço também');
+end $$;
+reset role;
+
+set role authenticated;
+select teste.como('carla.dias');
+do $$
+begin
+  perform teste.igual(public.ia_do_espaco(teste.valor('espaco')::uuid) -> 'chave' ->> 'origem', 'oauth', 'quem é do espaço vê que há chave');
+  perform teste.igual(public.ia_do_espaco(teste.valor('espaco')::uuid) -> 'chave' ? 'cifrado', false, 'mas nunca a chave');
+end $$;
+select teste.como('arthur');
+select public.remover_chave_da_ia(teste.valor('espaco')::uuid);
+do $$
+begin
+  perform teste.igual(public.ia_do_espaco(teste.valor('espaco')::uuid) -> 'chave', 'null'::jsonb, 'desconectar apaga a chave');
+end $$;
+reset role;
+
+-- ─── Créditos de dashboards e resumos ────────────────────────────────────────────────────────────────────────
+
+set role authenticated;
+select teste.como('helena');
+do $$
+declare v_antes integer := (public.contexto_da_pergunta(teste.valor('norte')::uuid) ->> 'saldo')::integer;
+begin
+  perform teste.igual(public.cobrar(teste.valor('norte')::uuid, 'dashboards', 5, 'Dashboard: CPL por campanha'), v_antes - 5, 'o dashboard por prompt custa 5');
+  perform teste.igual((select x ->> 'funcionalidade' from jsonb_array_elements(public.creditos_do_espaco(teste.valor('espaco')::uuid) -> 'porFuncionalidade') x
+                       where x ->> 'funcionalidade' = 'dashboards'), 'dashboards', 'o consumo aparece como Dashboards');
+  perform teste.espera_erro(format($q$ select public.cobrar(%L, 'outra', 1, 'x') $q$, teste.valor('norte')), 'dados_invalidos');
+  perform teste.espera_erro(format($q$ select public.cobrar(%L, 'resumos', 0, 'x') $q$, teste.valor('norte')), 'dados_invalidos');
+end $$;
+select teste.como('fora');
+do $$
+begin
+  perform teste.espera_erro(format($q$ select public.cobrar(%L, 'dashboards', 5, 'x') $q$, teste.valor('norte')), 'sem_permissao');
+end $$;
+reset role;
+
+set role authenticated;
+select teste.como('carla.dias');
+select teste.guarda('saldo', public.contexto_da_pergunta(teste.valor('aurora')::uuid) ->> 'saldo');
+reset role;
+set role service_role;
+select teste.como_job();
+do $$
+begin
+  perform teste.igual(public.ia_cobrar(teste.valor('aurora')::uuid, teste.id('carla.dias'), 'resumos', 1, 'Resumo: leads de ontem'), teste.valor('saldo')::integer - 1,
+    'a agenda cobra o resumo de quem o criou');
+  perform public.ia_registrar_uso(teste.valor('norte')::uuid, null, 'dashboards', 'openai/gpt-6.1-sol', 1, 1000, 0, 0, 200, 0.004, 5);
+  perform public.ia_registrar_uso(teste.valor('aurora')::uuid, null, 'resumos', 'openai/gpt-6.1-sol', 1, 1000, 0, 0, 200, 0.004, 1);
+end $$;
+reset role;
+
+-- ─── Anexos ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+set role authenticated;
+select teste.como('helena');
+do $$
+declare v_id uuid;
+begin
+  v_id := public.guardar_anexo(teste.valor('norte')::uuid, 'image/png', 'print.png', encode('png de teste'::bytea, 'base64'));
+  perform teste.guarda('anexo', v_id::text);
+  perform teste.igual(convert_from(decode(public.anexo(v_id) ->> 'base64', 'base64'), 'UTF8'), 'png de teste', 'quem enviou lê o anexo');
+  perform teste.igual(public.anexo(v_id) ->> 'tipo', 'image/png', 'com o tipo');
+  perform teste.espera_erro(format($q$ select public.guardar_anexo(%L, 'application/pdf', 'x.pdf', 'AAAA') $q$, teste.valor('norte')), 'dados_invalidos');
+end $$;
+select teste.como('arthur');
+do $$
+begin
+  perform teste.igual(public.anexo(teste.valor('anexo')::uuid), null::jsonb, 'outra pessoa da empresa não lê o anexo de uma conversa');
+end $$;
+select teste.como('carla.dias');
+do $$
+begin
+  perform teste.espera_erro(format($q$ select public.guardar_anexo(%L, 'image/png', 'x.png', 'AAAA') $q$, teste.valor('norte')), 'sem_permissao');
+end $$;
+reset role;
+
+set role service_role;
+select teste.como_job();
+do $$
+begin
+  perform teste.igual(public.ia_anexo(teste.valor('anexo')::uuid) ->> 'tipo', 'image/png', 'o job lê o anexo com a chave secreta');
+end $$;
+reset role;
+
+\echo 'openrouter e anexos: todos os testes passaram'

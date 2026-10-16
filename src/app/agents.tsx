@@ -4,7 +4,7 @@ import { AgentsContext, type AgentThread, type AgentsValue } from "@/app/agents-
 import { seedThreads } from "@/features/agents/runtime/seed"
 import { usePersistentState } from "@/lib/persist"
 import type { AgentId } from "@/mocks/agents"
-import type { Feedback } from "@/mocks/ask"
+import type { Feedback } from "@/lib/ia/resposta"
 
 export function AgentsProvider({ children }: { children: ReactNode }) {
   const [threads, setThreads] = usePersistentState<AgentThread[]>("agentes:conversas", seedThreads)

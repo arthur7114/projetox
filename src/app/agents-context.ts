@@ -2,7 +2,7 @@ import { createContext } from "react"
 
 import type { AgentUIMessage } from "@/features/agents/runtime/types"
 import type { AgentId } from "@/mocks/agents"
-import type { Feedback } from "@/mocks/ask"
+import type { Feedback } from "@/lib/ia/resposta"
 
 // Marketing OS (PD-058): conversas com os agentes e favoritos. Conversas são da empresa e favoritos, da pessoa;
 // o saldo de créditos é o da conta, em `credits.tsx` (PD-057). Fase de mockup: persistido neste navegador

@@ -5,7 +5,6 @@
 // A empresa ativa é lida uma vez, na carga. Trocar grava a escolha e recarrega a página (`switchCompany`):
 // o seed de cada módulo é constante durante a sessão, e nenhuma tela mistura números de duas empresas.
 
-import { empresasDe, type EmpresaDaPessoa, type Eu, type EspacoDaPessoa } from "@/lib/conta/tipos"
 
 export type CompanyId = "norte" | "aurora"
 
@@ -53,7 +52,8 @@ export const COMPANIES: Company[] = [
 ]
 
 /** Chave da empresa ativa. Tem o prefixo do protótipo, então "Restaurar dados de exemplo" volta à Norte. */
-export const COMPANY_KEY = "growthco:v4:empresa"
+export { COMPANY_KEY } from "@/lib/conta/empresa-aberta"
+import { COMPANY_KEY } from "@/lib/conta/empresa-aberta"
 
 function stored(): CompanyId {
   try {
@@ -81,61 +81,11 @@ export const findCompany = (id: string) => COMPANIES.find((c) => c.id === id)
 /** Vocabulário de resultado da empresa ativa ("Conversões" e CPA na Norte · "Leads" e CPL na Aurora). */
 export const vocab: ResultVocab = activeCompany.vocab
 
-/**
- * Empresa real da pessoa (PD-080). Com login, COMPANY_KEY guarda o id da empresa do banco que está aberta; nome,
- * segmento e perfil vêm da última `/api/eu`, guardada neste navegador (CONTA_KEY) para a carga não esperar a rede.
- * Com uma empresa real aberta, os módulos de `src/mocks` seguem lendo o seed da Norte, mas a shell não monta tela de
- * dado: a lacuna de fonte fica no lugar (`empresa-sem-fonte.tsx`), e nenhum número de exemplo passa por dela.
- */
-export const CONTA_KEY = "growthco:v4:conta"
-export type EmpresaReal = EmpresaDaPessoa & { espaco: EspacoDaPessoa }
+// A empresa aberta é sempre a real (PD-087): o que era "empresa real" (PD-080) mora em `lib/conta/empresa-aberta.ts`.
+// Este módulo sobra só para as telas que ainda leem o seed por baixo; ele sai inteiro na limpeza dos mocks.
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
+export { CONTA_KEY, contaGuardada, pathForSwitch, switchCompany, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
-export function contaGuardada(): Eu | null {
-  try {
-    return JSON.parse(localStorage.getItem(CONTA_KEY) ?? "null") as Eu | null
-  } catch {
-    return null
-  }
-}
-
-function storedReal(): EmpresaReal | null {
-  if (window.location.pathname.startsWith("/compartilhado/")) return null
-  try {
-    const id = JSON.parse(localStorage.getItem(COMPANY_KEY) ?? "null")
-    if (typeof id !== "string" || !UUID.test(id)) return null
-    return empresasDe(contaGuardada()).find((e) => e.id === id) ?? null
-  } catch {
-    return null
-  }
-}
-
-export const empresaReal: EmpresaReal | null = storedReal()
-/** Id da empresa aberta, real ou de exemplo: o valor do seletor. */
-export const empresaAbertaId: string = empresaReal?.id ?? activeCompanyId
-
-/**
- * Para onde a troca leva (PD-042): o mesmo módulo, porque a pergunta costuma ser a mesma nas duas
- * empresas; um detalhe (campanha · produto · achado) ou um item aberto pela URL volta à lista, porque não
- * existe na outra (um dashboard personalizado também volta à lista). Formações, Processos, Configurações e as
- * áreas em breve não dependem da empresa e ficam onde estavam.
- */
-export function pathForSwitch(pathname: string, search: string): string {
-  if (/^\/(learn|processes|settings|competitors|geo)(\/|$)/.test(pathname)) return pathname + search
-  const modulo = pathname.match(/^\/(dashboards|performance|commerce|intelligence|goals|reports|services|integrations|onboarding)/)
-  if (modulo) return `/${modulo[1]}`
-  const agente = pathname.match(/^\/agents(\/[\w-]+)?/)
-  if (agente) return agente[0]
-  return "/"
-}
-
-/** Troca para uma empresa de exemplo (`CompanyId`) ou real (id do banco · PD-080) e recarrega em `to`. */
-export function switchCompany(id: CompanyId | string, to: string) {
-  try {
-    localStorage.setItem(COMPANY_KEY, JSON.stringify(id))
-  } catch {
-    /* sem armazenamento a troca não sobrevive à recarga: segue na empresa atual */
-  }
-  window.location.assign(to)
-}
+export const empresaReal = empresaAberta
+/** Id da empresa aberta: o valor do seletor. */
+export const empresaAbertaId: string = empresaAberta?.id ?? activeCompanyId

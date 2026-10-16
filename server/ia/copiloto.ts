@@ -3,9 +3,8 @@ import { createTool } from "@mastra/core/tools"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
-import type { ConfigDaIA } from "../ambiente.js"
 import { diasEntre, periodoDeComparacao, somas, type LinhaDoBanco } from "../rotas/midia.js"
-import { comCache, criarModelo } from "./modelo.js"
+import { comCache, criarModelo, type IaPronta } from "./modelo.js"
 import { comMetricas, faixa, hojeEmBrasilia, horaEDia, nomes, somar, variacoes, VOZ, type Vocabulario } from "./textos.js"
 
 // O Copiloto de Growth (Perguntar à IA · contrato 05 · ADR-001 · PD-084) no Mastra, com o dado de verdade da Meta Ads.
@@ -61,6 +60,7 @@ function instrucoes(p: Pergunta): string {
     "- Busque os números com as ferramentas antes de responder; para comparar, use a comparação da própria ferramenta.",
     "- A mensagem da pessoa traz o contexto da tela (tela, entidade, período). Sem período na pergunta, use o do contexto.",
     "- Termine sempre chamando a ferramenta responder, uma vez, com a resposta inteira. Não escreva a resposta fora dela.",
+    "- A pessoa pode anexar imagens (print do Gerenciador de Anúncios, de um relatório, de um criativo). Leia o que a imagem mostra e diga, em dado, que o número veio do print; quando der, compare com a Meta Ads do mesmo período e aponte a diferença.",
     "",
     "A resposta:",
     "- dado: os números que respondem, com o período e a comparação.",
@@ -72,7 +72,7 @@ function instrucoes(p: Pergunta): string {
 }
 
 /** Cria o agente desta pergunta e devolve, junto, os períodos que as ferramentas leram (para as fontes da resposta). */
-export function criarCopiloto(ia: ConfigDaIA, banco: SupabaseClient, p: Pergunta) {
+export function criarCopiloto(ia: IaPronta, banco: SupabaseClient, p: Pergunta) {
   const lidos = new Set<string>()
   const v = p.vocabulario
   const n = nomes(v)

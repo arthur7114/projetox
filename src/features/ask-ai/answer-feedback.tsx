@@ -2,7 +2,7 @@ import { ThumbsDown, ThumbsUp, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import type { Feedback } from "@/mocks/ask"
+import type { Feedback } from "@/lib/ia/resposta"
 
 const OPCOES: { value: Feedback; label: string; Icon: LucideIcon }[] = [
   { value: "util", label: "Útil", Icon: ThumbsUp },

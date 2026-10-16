@@ -3,6 +3,8 @@ import { Hono } from "hono"
 
 import { lerAmbiente } from "./ambiente.js"
 import { criarMastra } from "./mastra.js"
+import { rotasDosAnexos } from "./rotas/anexos.js"
+import { rotasDaConfigDaIa } from "./rotas/ia-config.js"
 import { rotasDaConta } from "./rotas/conta.js"
 import { rotasDaEquipe } from "./rotas/equipe.js"
 import { rotasDaIa } from "./rotas/ia.js"
@@ -41,5 +43,7 @@ export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<Ap
   rotasDaMidia(app, mastra, ambiente)
   rotasDasMetas(app, mastra, ambiente)
   rotasDaIa(app, mastra, ambiente)
+  rotasDaConfigDaIa(app, mastra, ambiente)
+  rotasDosAnexos(app, mastra, ambiente)
   return app
 }

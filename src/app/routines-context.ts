@@ -1,6 +1,6 @@
 import { createContext } from "react"
 
-import type { Answer } from "@/mocks/ask"
+import type { Answer } from "@/lib/ia/resposta"
 import type { Routine, RoutineRun } from "@/mocks/routines"
 
 // Rotinas (PD-027) e execuções. Vive acima das rotas: criar, editar, pausar e executar precisam
