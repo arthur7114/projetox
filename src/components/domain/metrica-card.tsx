@@ -41,7 +41,7 @@ export function MetricaCard({
           <Link
             to={para}
             aria-label={`${rotulo}: ${valor}. Abrir no Desempenho`}
-            className="w-fit text-sm text-muted-foreground outline-none after:absolute after:inset-0 after:rounded-[inherit] hover:text-foreground focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            className="w-fit text-sm text-muted-foreground outline-none after:absolute after:inset-0 after:rounded-[inherit] hover:text-foreground focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
           >
             {rotulo}
           </Link>

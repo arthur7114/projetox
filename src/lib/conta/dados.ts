@@ -109,6 +109,7 @@ export function useEntidades(empresa: string, nivel: "conjunto" | "anuncio" | "c
 }
 
 export type FilhosDaMidia = Record<string, LinhaDeMidia[] | "carregando" | "erro">
+const SEM_FILHOS: FilhosDaMidia = {}
 
 /**
  * Os níveis de baixo da tabela de mídia, lidos só quando a linha abre (conjuntos de uma campanha, anúncios de um
@@ -117,7 +118,7 @@ export type FilhosDaMidia = Record<string, LinhaDeMidia[] | "carregando" | "erro
 export function useFilhosDaMidia(empresa: string, de: string, ate: string, comparar: Comparar) {
   const chave = `${empresa}|${de}|${ate}|${comparar}`
   const [estado, setEstado] = useState<{ chave: string; filhos: FilhosDaMidia }>({ chave, filhos: {} })
-  const filhos = estado.chave === chave ? estado.filhos : {}
+  const filhos = estado.chave === chave ? estado.filhos : SEM_FILHOS
   const pedidos = useRef<{ chave: string; feitos: Set<string> }>({ chave, feitos: new Set() })
 
   const pedir = useCallback(

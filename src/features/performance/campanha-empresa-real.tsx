@@ -170,7 +170,7 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
         />
       )}
 
-      <Panel title="Anúncios e criativos" titleId="anuncios" meta={anuncios.dados?.anuncios.length ? `${anuncios.dados.anuncios.length} com investimento, do maior ao menor` : undefined}>
+      <Panel title="Anúncios e criativos" titleId="anuncios" meta={anuncios.dados?.anuncios.length ? (anuncios.dados.anuncios.length < 20 ? `${anuncios.dados.anuncios.length} com investimento, do maior ao menor` : "os 20 de maior investimento") : undefined}>
         {!anuncios.dados ? (
           <Skeleton className="h-32 w-full" />
         ) : anuncios.dados.anuncios.length === 0 ? (
