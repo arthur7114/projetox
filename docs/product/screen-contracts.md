@@ -1098,6 +1098,12 @@ IA desligada (quem gerencia)    Leitura falhou                Sem empresa
   - A linha de fontes sai do que a API viu ler: "Meta Ads · conta · período" só quando uma ferramenta leu a conta com dado, ", com print anexado" quando a pergunta trouxe imagem, "Print anexado · período" quando a resposta veio só do print, e "Contexto da conversa" quando nada foi lido.
   Why: revisão de 2026-10-16 (o custo do OpenRouter era gasto e nada era entregue; a pessoa repetia a pergunta sem saber que a causa era a conta do OpenRouter; "fontes: Meta Ads" aparecia sem a Meta Ads conectada).
   Impacts: 06.1, 16.2 e 08 (o mesmo motivo do OpenRouter) · `motivoDoOpenRouter` e `TEXTO_DO_OPENROUTER` em `server/ia/modelo.ts`.
+- 2026-10-16 — **Revisão: a nota sem Meta Ads separa importando e quem conecta** (`ask-panel-empresa-real.tsx` · `server/ia/copiloto.ts`)
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: a nota acima do campo sem dado da Meta Ads tem três casos. **Importando o histórico** (primeira sincronização): "A Meta Ads está importando o histórico da {conta}. Até terminar, a IA responde com o que você mandar, como o print do Gerenciador de Anúncios.", sem link. **Não conectada, Administrador**: o texto de sempre com "Conectar a Meta Ads". **Não conectada, Membro**: "A Meta Ads ainda não está conectada nesta empresa. A IA responde com o que você mandar, como o print do Gerenciador de Anúncios; peça ao Administrador da empresa para conectá-la em Integrações.", sem link. A resposta da IA segue o mesmo caso: importando, diz que os números entram quando a importação terminar. O contexto da tela vai cortado nos limites da API (escopo de 60 caracteres, 12 detalhes de 200), e a API corta em vez de recusar; a central de Dashboards junta numa linha os predefinidos que precisam de conector.
+  Why: revisão de 2026-10-16. Durante a importação a nota dizia "ainda não está conectada" e oferecia conectar (a J12 pede "importando o histórico", como o Marketing OS já fazia); o Membro era levado a Integrações, onde não há botão para ele. Na central de Dashboards, 13 detalhes faziam toda pergunta voltar "Encurte o texto", e encurtar não resolvia.
+  Impacts: `useAskScreenContext` (`ask-context.tsx`) · `ContextoDaTela` (`server/rotas/ia.ts`) · 16 (contexto da central).
 
 ---
 

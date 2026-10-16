@@ -174,7 +174,7 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     if (error) return erro(c, error)
     const ctx = data as ContextoDaPergunta
     // Sem a Meta Ads com dado, a pergunta segue (PD-089): a IA responde com o que a pessoa mandou (print, pergunta) e diz
-    // que a conta não está conectada; as ferramentas de mídia voltam vazias.
+    // que a conta não está conectada, ou que ainda importa o histórico; as ferramentas de mídia voltam vazias.
     const comDado = !!ctx.conta && ctx.conta.estado !== "primeira_sincronizacao" && !!ctx.conta.sincronizadaAte
     if (ctx.saldo < ctx.custo) return c.json({ erro: "sem_saldo" }, 402)
     const ia = await iaDaEmpresa(ambiente, banco(c), empresa.data)
@@ -188,6 +188,7 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
       segmento: ctx.empresa.segmento,
       vocabulario: ctx.empresa.vocabulario,
       conta: comDado ? ctx.conta : null,
+      importando: ctx.conta?.estado === "primeira_sincronizacao",
       contexto: (daEmpresa as Record<string, string | null> | null) ?? null,
     })
 
