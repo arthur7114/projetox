@@ -10,7 +10,6 @@ import { CustomersTabScreen } from "@/features/commerce/customers-tab-screen"
 import { CompetitorsScreen } from "@/features/competitors/competitors-screen"
 import { DashboardScreen } from "@/features/dashboards/dashboard-screen"
 import { DashboardsScreen } from "@/features/dashboards/dashboards-screen"
-import { SharedDashboardScreen } from "@/features/dashboards/shared-dashboard-screen"
 import { GeoScreen } from "@/features/geo/geo-screen"
 import { ProductDetailScreen } from "@/features/commerce/product-detail-screen"
 import { ProductsTabScreen } from "@/features/commerce/products-tab-screen"
@@ -90,6 +89,6 @@ export const router = createBrowserRouter([
   { path: "/convite/:token", lazy: () => import("@/features/conta/convite-screen").then((m) => ({ Component: soComLogin(m.ConviteScreen) })), HydrateFallback: () => null },
   // Validação do certificado (09.3 · PD-035): fora da shell, é a página que abre quem recebe o link.
   { path: "/certificados/:codigo", Component: CertificateValidationScreen },
-  // Dashboard compartilhado (16.3 · PD-070): fora da shell, só leitura; o link carrega o dashboard.
-  { path: "/compartilhado/:token", Component: SharedDashboardScreen },
+  // Dashboard compartilhado (16.3 · PD-091): fora da shell, sem login e só leitura; carrega sob demanda.
+  { path: "/compartilhado/:token", lazy: () => import("@/features/dashboards/shared-dashboard-screen").then((m) => ({ Component: m.SharedDashboardScreen })), HydrateFallback: () => null },
 ])

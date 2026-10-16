@@ -1,35 +1,74 @@
-import { ChevronRight } from "lucide-react"
+import { ChevronRight, MoreHorizontal, Plug } from "lucide-react"
 import { useEffect, useState } from "react"
-import { Link, useNavigate, useParams } from "react-router"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { cn } from "@/lib/utils"
+import { FaixaDaFonte, LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
+import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { WidgetGrid } from "@/features/dashboards/components/widget"
-import { encodeShare, shareUrl } from "@/features/dashboards/share"
-import { useDashboards } from "@/features/dashboards/use-dashboards"
-import { activeCompany, activeCompanyId } from "@/mocks/companies"
-import { summarize } from "@/mocks/dashboards"
-import { currentUser } from "@/mocks/misc"
-import { period } from "@/mocks/seed"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Skeleton } from "@/components/ui/skeleton"
+import { CompartilharDialog } from "@/features/dashboards/components/compartilhar-dialog"
+import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/components/dialogos"
+import { GradeDePecas } from "@/features/dashboards/components/pecas"
+import { nomesDasFontes, precisaDe, resumoDasPecas, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
+import { useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
+import { periodoDoLinkDe, useDadosDoDashboard, useDashboard, type DashboardDaEmpresa } from "@/lib/conta/dashboards"
+import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
+import { cn } from "@/lib/utils"
 
-/** Hoje no protótipo é 21 set. */
-const HOJE = "21 set"
+// 16.1 Dashboard (PD-070 · PD-091 · contrato 16.1): um predefinido ou um personalizado da empresa, com as peças
+// calculadas no servidor para o período e a comparação do topo. Compartilhar cria o link público (16.3); Pedir mudança
+// volta à conversa com a IA (16.2), e num predefinido sai um personalizado novo. Renomear e Excluir, só no personalizado.
+// O predefinido que depende de um conector que a empresa não tem diz qual e o que vai mostrar (PD-095).
 
-// 16.1 Dashboard (screen-contracts.md › 16.1 · PD-070): um dashboard montado com as peças da biblioteca, predefinido ou
-// personalizado. Compartilhar gera o link só de leitura (16.3); Enviar como relatório leva a Relatórios com o dashboard
-// como escopo (PD-066); no personalizado, Pedir mudança volta à conversa com a IA (16.2).
 export function DashboardScreen() {
-  const { dashboardId } = useParams()
+  return empresaAberta ? <Dashboard empresa={empresaAberta} /> : null
+}
+
+function Caminho({ titulo }: { titulo: string }) {
+  return (
+    <nav aria-label="Caminho" className="flex items-center gap-1 text-xs text-muted-foreground">
+      <Link to="/dashboards" className="hover:text-foreground hover:underline">
+        Dashboards
+      </Link>
+      <ChevronRight aria-hidden className="size-3" />
+      <span aria-current="page" className="truncate text-foreground">
+        {titulo}
+      </span>
+    </nav>
+  )
+}
+
+function Dashboard({ empresa }: { empresa: EmpresaReal }) {
+  const { dashboardId = "" } = useParams()
+  const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const { find, isCustom, linkOf, share, unshare } = useDashboards()
-  const d = find(dashboardId)
-  const [compartilhar, setCompartilhar] = useState(false)
+  const { periodo, comparar, rotuloComparacao } = usePeriodoReal()
+  const { dados: aberto, erro, carregando, recarregar } = useDashboard(empresa.id, dashboardId)
+  const { dados: fontes } = useConexoes(empresa.id)
+  const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
+  const d = aberto?.dashboard
+  const links = aberto?.links ?? []
+  const pronto = d?.estado === "pronto" && d.pecas.length > 0
+  const dados = useDadosDoDashboard(empresa.id, pronto ? d.pecas : null, periodo.de, periodo.ate, comparar)
+  const moeda = dados.dados?.moeda ?? aberto?.fonte.meta?.moeda ?? "BRL"
+  const [renomear, setRenomear] = useState<Alvo | null>(null)
+  const [excluir, setExcluir] = useState<Alvo | null>(null)
   const [nota, setNota] = useState<string | null>(null)
-  useAskScreenContext(d ? `Dashboard ${d.title}` : "Dashboards", d ? d.widgets.map((w) => summarize(w)).map((s) => `${s.title}: ${s.lines.slice(0, 3).join("; ")}`) : ["Dashboard não encontrado"])
+  const compartilhar = params.get("compartilhar") === "1" && pronto
+  const abrirCompartilhar = (o: boolean) =>
+    setParams(
+      (p) => {
+        if (o) p.set("compartilhar", "1")
+        else p.delete("compartilhar")
+        return p
+      },
+      { replace: true },
+    )
+
+  useAskScreenContext(d ? `Dashboard ${d.titulo}` : "Dashboards", d ? [`Período: ${periodo.rotulo}`, ...(pronto ? resumoDasPecas(d.pecas, dados.dados?.pecas ?? null, moeda) : [precisaDe(d.falta)])] : undefined)
 
   useEffect(() => {
     if (!nota) return
@@ -37,107 +76,143 @@ export function DashboardScreen() {
     return () => clearTimeout(t)
   }, [nota])
 
-  if (!d)
+  if (erro === "nao_encontrado" || erro === "sem_permissao")
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-3">
         <h1 className="font-display text-2xl font-semibold">Dashboard não encontrado</h1>
-        <p className="text-sm text-muted-foreground">Ele não existe na {activeCompany.name} ou foi excluído.</p>
+        <p className="text-sm text-muted-foreground">Ele não existe na {empresa.nome} ou foi excluído.</p>
         <Link to="/dashboards" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
           Ver Dashboards
         </Link>
       </div>
     )
 
-  const personalizado = isCustom(d.id)
-  const token = linkOf(d.id)
-  const link = token ? shareUrl(token) : null
-  const gerarLink = () => share(d.id, encodeShare({ c: activeCompanyId, d, by: currentUser.name, at: HOJE }))
+  if (!d)
+    return (
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6" aria-busy={carregando || undefined}>
+        <Caminho titulo="Dashboard" />
+        {erro ? (
+          <p role="alert" className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
+            {textoDoErro(erro, "Não foi possível abrir o dashboard agora.")}{" "}
+            <button type="button" className="font-medium text-link underline-offset-4 hover:underline" onClick={() => void recarregar()}>
+              Tentar de novo
+            </button>
+          </p>
+        ) : (
+          <>
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-64 w-full" />
+          </>
+        )}
+      </div>
+    )
+
+  const personalizado = d.tipo === "personalizado"
+  const dadoAte = textoDoDadoAte(dados.dados?.dadoAte ?? aberto?.dadoAte ?? null)
+  const alvo: Alvo = { id: d.id, titulo: d.titulo, links: links.length }
+  const linha1 = personalizado ? (d.pedido ? `Pedido: “${d.pedido}”` : d.descricao) : d.paraQuem
+  const linha2 = [nomesDasFontes(d.fontes.filter((f) => f.id === "meta_ads" || d.estado === "precisa")), pronto ? periodo.rotulo : null, pronto ? dadoAte : null].filter(Boolean).join(" · ")
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="relative flex flex-col gap-3">
-        <nav aria-label="Caminho" className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Link to="/dashboards" className="hover:text-foreground hover:underline">
-            Dashboards
-          </Link>
-          <ChevronRight aria-hidden className="size-3" />
-          <span aria-current="page" className="text-foreground">
-            {d.title}
-          </span>
-        </nav>
+        <Caminho titulo={d.titulo} />
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div className="flex flex-col gap-1">
-            <h1 className="font-display text-2xl font-semibold">{d.title}</h1>
-            <p className="text-sm text-muted-foreground">
-              {personalizado ? `Pedido: “${d.prompt ?? d.description}”` : d.forWhom} · Dados até {period.dataUntil}
-            </p>
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="font-display text-2xl font-semibold">{d.titulo}</h1>
+            {linha1 && <p className="text-sm text-muted-foreground">{linha1}</p>}
+            {linha2 && <p className="text-xs text-muted-foreground">{linha2}</p>}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {personalizado && (
-              <Link to={`/dashboards/novo?de=${d.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+          <div className="flex flex-wrap items-center gap-2">
+            {pronto && (
+              <Link to={`/dashboards/novo?de=${encodeURIComponent(d.id)}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
                 Pedir mudança
               </Link>
             )}
-            <Button size="sm" variant="outline" onClick={() => setCompartilhar(true)}>
-              {link ? "Compartilhado" : "Compartilhar"}
-            </Button>
-            <Button size="sm" onClick={() => navigate(`/reports?novo=1&dashboard=${encodeURIComponent(d.id)}`)}>
-              Enviar como relatório
-            </Button>
+            {pronto && (
+              <Button size="sm" variant="outline" onClick={() => abrirCompartilhar(true)}>
+                {links.length ? `Compartilhado · ${links.length}` : "Compartilhar"}
+              </Button>
+            )}
+            {personalizado && (
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Mais ações para ${d.titulo}`} />}>
+                  <MoreHorizontal />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setRenomear(alvo)}>Renomear</DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem variant="destructive" onClick={() => setExcluir(alvo)}>
+                    Excluir
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
         </div>
         <StatusNote message={nota} />
       </header>
 
-      <WidgetGrid widgets={d.widgets} />
+      <Corpo empresa={empresa} d={d} conexao={conexao} fontesLidas={!!fontes} />
 
-      <Dialog open={compartilhar} onOpenChange={setCompartilhar}>
-        <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Compartilhar {d.title}</DialogTitle>
-            <DialogDescription>Quem tiver o link vê o dashboard sem entrar na plataforma, só para ler: sem menu, sem ações.</DialogDescription>
-          </DialogHeader>
-          {link ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex gap-2">
-                <Input readOnly value={link} aria-label="Link do dashboard" onFocus={(e) => e.currentTarget.select()} />
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    void navigator.clipboard?.writeText(link).catch(() => undefined)
-                    setNota("Link copiado.")
-                  }}
-                >
-                  Copiar
-                </Button>
-              </div>
-              <a href={link} target="_blank" rel="noreferrer" className="w-fit text-xs font-medium text-link underline-offset-4 hover:underline">
-                Abrir como quem recebe
-              </a>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Os números são os da {activeCompany.name}, com dados até {period.dataUntil}.</p>
-          )}
-          <DialogFooter>
-            {link ? (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  unshare(d.id)
-                  setNota("Link encerrado. Quem tinha o link não vê mais o dashboard.")
-                  setCompartilhar(false)
-                }}
-              >
-                Parar de compartilhar
-              </Button>
-            ) : (
-              <Button onClick={gerarLink}>
-                Gerar link
-              </Button>
-            )}
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {pronto && conexao && <FaixaDaFonte empresa={empresa} conexao={conexao} />}
+      {pronto &&
+        (dados.erro ? (
+          <p role="alert" className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
+            {textoDoErro(dados.erro, "Não foi possível ler os números agora.")}
+          </p>
+        ) : (
+          <GradeDePecas pecas={d.pecas} dados={dados.dados?.pecas ?? null} moeda={moeda} comparacao={comparar === "nenhum" ? null : rotuloComparacao} carregando={dados.carregando} ate={dados.dados?.dadoAte?.dia ?? null} />
+        ))}
+
+      {pronto && (
+        <CompartilharDialog
+          key={d.id}
+          empresa={empresa.id}
+          dashboard={d.id}
+          titulo={d.titulo}
+          links={links}
+          periodoInicial={periodoDoLinkDe(periodo.id)}
+          open={compartilhar}
+          onOpenChange={abrirCompartilhar}
+          onMudou={() => void recarregar()}
+        />
+      )}
+      <RenomearDialog
+        empresa={empresa.id}
+        alvo={renomear}
+        onClose={() => setRenomear(null)}
+        onDone={(titulo) => {
+          setRenomear(null)
+          setNota(`Renomeado para “${titulo}”.`)
+          void recarregar()
+        }}
+      />
+      <ExcluirDialog empresa={empresa.id} alvo={excluir} onClose={() => setExcluir(null)} onDone={() => navigate("/dashboards", { replace: true })} />
+    </div>
+  )
+}
+
+/** Sem número: a Meta Ads importando ou ausente (a lacuna de sempre) ou um conector que ainda não existe (PD-095). */
+function Corpo({ empresa, d, conexao, fontesLidas }: { empresa: EmpresaReal; d: DashboardDaEmpresa; conexao: Conexao | undefined; fontesLidas: boolean }) {
+  if (d.estado === "pronto" && d.pecas.length) return null
+  if (d.estado === "sincronizando" || d.falta.some((f) => f.id === "meta_ads")) return fontesLidas ? <LacunaDaFonte empresa={empresa} conexao={conexao} /> : <Skeleton className="h-12 w-full" />
+  const falta = d.falta.filter((f) => f.id !== "meta_ads")
+  return (
+    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-3 text-sm">
+      <span className="flex min-w-0 items-start gap-2">
+        <Plug aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        <span className="flex flex-col gap-0.5">
+          <span className="font-medium">{precisaDe(falta)}. O conector chega em breve.</span>
+          {d.tipo === "predefinido" && d.mostra && <span className="text-muted-foreground">Quando conectar: {d.mostra}</span>}
+        </span>
+      </span>
+      {falta[0] && (
+        <Link to={falta[0].caminho} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
+          Ver em Integrações
+        </Link>
+      )}
     </div>
   )
 }
