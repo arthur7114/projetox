@@ -200,7 +200,7 @@ export const TEXTO_DO_ERRO: Record<string, string> = {
   sem_dado_no_periodo: "A Meta Ads ainda não tem dado do período deste item. Espere a sincronização ou mude o período.",
   sem_permissao: "Só quem criou ou um Administrador da empresa muda ou envia este item.",
   nao_encontrado: "Este item não existe mais. A lista foi atualizada.",
-  reenvio_recente: "Gerado há menos de um minuto. Espere um pouco para gerar de novo.",
+  reenvio_recente: "Você fez o mesmo há menos de um minuto. Espere um minuto para repetir.",
   sem_dado: "A Meta Ads ainda não tem dado nesta empresa: conecte a conta em Integrações ou espere a primeira sincronização.",
   sem_saldo: "Sem créditos de IA no espaço para o resumo.",
   ia_sem_configuracao: "A IA não está configurada: conecte o OpenRouter em Integrações.",

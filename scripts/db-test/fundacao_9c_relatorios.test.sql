@@ -503,7 +503,7 @@ begin
   perform teste.igual(v_ctx -> 'pessoa' ->> 'email', 'rel9c.dona@relatorios.test', 'o teste vai para quem pediu');
   perform teste.igual((v_ctx ->> 'teste')::boolean, true, 'marcado como teste');
   perform teste.igual(v_ctx -> 'relatorio' -> 'entidade' ->> 'id', 'c9', 'o relatório da campanha');
-  perform teste.espera_erro(format($q$ select public.relatorio_iniciar(%L, %L, false) $q$, teste.valor('rel_salvo'), teste.id('rel9c.membro')), 'reenvio_recente');
+  perform teste.espera_erro(format($q$ select public.relatorio_iniciar(%L, %L, true) $q$, teste.valor('rel_salvo'), teste.id('rel9c.dona')), 'reenvio_recente');
   perform public.relatorio_concluir((v_ctx ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Teste', null, 0, '[]');
   perform teste.igual((select count(*) from public.notificacoes where chave = 'execucao:' || (v_ctx ->> 'execucao'))::int, 0,
     'quem clicou vê na tela: sem aviso no sino');
@@ -643,6 +643,30 @@ begin
   perform teste.igual((select emails from public.relatorios where id = teste.valor('rel_envio')::uuid), array['a@cliente.com'], 'e só ele sai');
   perform teste.igual((select count(*) from public.notificacoes where pessoa_id = teste.id('rel9c.dona') and chave = 'saiu:' || teste.valor('rel_envio') || ':' || md5(v_email))::int,
     1, 'com o aviso a quem criou');
+end $$;
+reset role;
+
+-- ─── Um minuto entre ações iguais (20261016220000): gerar e logo enviar não espera ──────────────────────────────
+
+-- As execuções de antes deste item ficam com mais de um minuto (o relógio do teste não anda).
+update public.relatorio_execucoes set iniciada_em = iniciada_em - interval '2 minutes' where relatorio_id = teste.valor('rel_envio')::uuid;
+set role service_role;
+select teste.como_job();
+do $$
+declare
+  v_g jsonb;
+  v_e jsonb;
+begin
+  v_g := public.relatorio_iniciar(teste.valor('rel_envio')::uuid, teste.id('rel9c.dona'), false, false);
+  perform teste.espera_erro(format($q$ select public.relatorio_iniciar(%L, %L, false, false) $q$, teste.valor('rel_envio'), teste.id('rel9c.dona')),
+    'reenvio_recente');
+  v_e := public.relatorio_iniciar(teste.valor('rel_envio')::uuid, teste.id('rel9c.dona'), false, true);
+  perform teste.igual((select para from public.relatorio_execucoes where id = (v_e ->> 'execucao')::uuid), array['a@cliente.com'],
+    'enviar logo depois de gerar não espera');
+  perform teste.espera_erro(format($q$ select public.relatorio_iniciar(%L, %L, false, true) $q$, teste.valor('rel_envio'), teste.id('rel9c.dona')),
+    'reenvio_recente');
+  perform public.relatorio_concluir((v_g ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Gerado', null, 0, '[]');
+  perform public.relatorio_concluir((v_e ->> 'execucao')::uuid, 'ok', '{"versao": 1}', 'Enviado', null, 0, '[]');
 end $$;
 reset role;
 

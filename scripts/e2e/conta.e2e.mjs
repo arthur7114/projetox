@@ -719,8 +719,8 @@ try {
   ok(await visivel(dExec.getByText("No aplicativo, no Histórico de Relatórios.")) && !(await dExec.getByText("Por e-mail:").count()) && qtdEmails("cliente@teste.com") === antesDoCliente, "gerar para ver entrega só no aplicativo, sem e-mail ao cliente")
   await a.screenshot({ path: `${FOTOS}/08-relatorio-gerado.png`, fullPage: true })
   await dExec.getByRole("button", { name: "Fechar" }).last().click()
-  // Enviar agora: o e-mail sai num lote do Resend, um por pessoa (server/email.ts › enviarRelatorios). Logo depois do
-  // Gerar agora, o mesmo relatório espera um minuto (`relatorio_iniciar` › reenvio_recente).
+  // Enviar agora: o e-mail sai num lote do Resend, um por pessoa (server/email.ts › enviarRelatorios). Gerar para conferir
+  // e logo enviar não espera; a mesma ação de novo no mesmo minuto, sim (`relatorio_iniciar` › reenvio_recente).
   const enviarAgora = async () => {
     await agendados.getByRole("button", { name: "Mais ações: Executivo semanal" }).click()
     await a.getByRole("menuitem", { name: "Enviar agora para 1 e-mail" }).click()
@@ -728,14 +728,15 @@ try {
   await enviarAgora()
   ok(await visivel(a.getByRole("dialog").getByRole("list", { name: "Destinatários" }).getByText("cliente@teste.com")), "Enviar agora confirma os destinatários")
   await a.getByRole("dialog").getByRole("button", { name: "Enviar para 1 e-mail" }).click()
-  ok(await visivel(a.getByText("Gerado há menos de um minuto. Espere um pouco para gerar de novo.")) && qtdEmails("cliente@teste.com") === antesDoCliente, "menos de um minuto depois do Gerar agora: o aviso, e nenhum e-mail sai")
-  await a.getByRole("button", { name: "Fechar" }).first().click()
-  await gw("/teste/passar-um-minuto", {})
-  await enviarAgora()
-  await a.getByRole("dialog").getByRole("button", { name: "Enviar para 1 e-mail" }).click()
-  ok(await visivel(a.getByText("Enviado para 1 e-mail: Executivo semanal"), 30000), "Enviar agora: enviado")
+  ok(await visivel(a.getByText("Enviado para 1 e-mail: Executivo semanal"), 30000), "Enviar agora logo depois do Gerar agora: enviado, sem esperar")
   const doRelatorio = await esperarEmail("cliente@teste.com", antesDoCliente)
   ok(doRelatorio.via === "resend-lote" && doRelatorio.assunto.startsWith("Executivo semanal, Loja Teste, ") && !!doRelatorio.sair && !!doRelatorio.chave, `o e-mail sai pelo lote do Resend, com o link de sair da lista (${doRelatorio.via} · ${doRelatorio.assunto})`)
+  const depoisDoEnvio = qtdEmails("cliente@teste.com")
+  await enviarAgora()
+  await a.getByRole("dialog").getByRole("button", { name: "Enviar para 1 e-mail" }).click()
+  ok(await visivel(a.getByText("Você fez o mesmo há menos de um minuto. Espere um minuto para repetir.")) && qtdEmails("cliente@teste.com") === depoisDoEnvio, "Enviar de novo no mesmo minuto: o aviso, e nenhum e-mail sai")
+  await a.getByRole("button", { name: "Fechar" }).first().click()
+  await gw("/teste/passar-um-minuto", {})
   // Resumo da IA: a instrução vai ao Copiloto do servidor com o período; 1 crédito por execução com dado.
   const resumosAntes = (await gw("/teste/uso")).resumos ?? { n: 0, creditos: 0 }
   await a.getByRole("button", { name: "Novo resumo da IA" }).click()
@@ -972,7 +973,7 @@ try {
 }
 
 console.log(passos.join("\n"))
-// 410: o link revogado do dashboard; 429: o "Enviar agora" no mesmo minuto do "Gerar agora". Os dois de propósito, e
+// 410: o link revogado do dashboard; 429: o segundo "Enviar agora" no mesmo minuto. Os dois de propósito, e
 // conferidos; em outro endereço, contam como erro.
 const esperado = (t) =>
   /Failed to load resource: the server responded with a status of (400|401|403|404|409)\b/.test(t) ||
