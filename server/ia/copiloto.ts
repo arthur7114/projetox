@@ -39,6 +39,26 @@ export type Pergunta = {
   vocabulario: Vocabulario
   /** Nula quando a Meta Ads ainda não está conectada (ou na primeira sincronização). */
   conta: { nome: string | null; moeda: string | null; atualizadaEm: string | null; sincronizadaAte: string | null } | null
+  /** O contexto que o Administrador preencheu em Configurações (descrição, público, ofertas, canais, objetivos). */
+  contexto?: Partial<Record<"descricao" | "site" | "publico" | "ofertas" | "canais" | "objetivos", string | null>> | null
+}
+
+const CAMPOS_DO_CONTEXTO = [
+  ["descricao", "O que a empresa faz"],
+  ["site", "Site"],
+  ["publico", "Público"],
+  ["ofertas", "Ofertas"],
+  ["canais", "Canais"],
+  ["objetivos", "Objetivos"],
+] as const
+
+/** O contexto da empresa em linhas, para o agente usar nas recomendações (vazio quando nada foi preenchido). */
+function contextoEmTexto(p: Pergunta): string[] {
+  const linhas = CAMPOS_DO_CONTEXTO.flatMap(([campo, rotulo]) => {
+    const v = p.contexto?.[campo]?.trim()
+    return v ? [`- ${rotulo}: ${v}`] : []
+  })
+  return linhas.length ? ["", "Contexto da empresa (preenchido pela equipe; use nas recomendações, não como dado):", ...linhas] : []
 }
 
 const METAS: Record<string, (v: Vocabulario) => string> = {
@@ -58,6 +78,7 @@ function instrucoes(p: Pergunta): string {
       ? `A fonte conectada é a Meta Ads, conta ${p.conta.nome ?? "sem nome"}, em ${p.conta.moeda ?? "BRL"}. Hoje é ${hojeEmBrasilia()} em Brasília; o dado vai até ${horaEDia(p.conta.atualizadaEm) ?? "a última sincronização"} (o dia de hoje é parcial).`
       : `A Meta Ads ainda não está conectada nesta empresa (ou está na primeira sincronização): as ferramentas de mídia não têm dado. Hoje é ${hojeEmBrasilia()} em Brasília. Responda com o que a pessoa mandou (imagem, números citados, pergunta geral de mídia paga), diga em uma frase que os números da conta entram quando a Meta Ads estiver conectada em Integrações, e marque semDado só se não houver nada para ler.`,
     `O resultado desta empresa se chama ${n.Resultado} e o custo dele, ${n.Custo}.${p.vocabulario === "venda" ? " Receita e ROAS são das compras atribuídas à Meta." : ""}`,
+    ...contextoEmTexto(p),
     "",
     "Como trabalhar:",
     "- Busque os números com as ferramentas antes de responder; para comparar, use a comparação da própria ferramenta.",

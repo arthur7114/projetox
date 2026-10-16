@@ -122,7 +122,7 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
         <span className="flex min-w-0 flex-col text-xs">
           <span className={e.status === "Desconectada" ? "text-muted-foreground" : undefined}>{e.linha}</span>
           <span className="break-words text-muted-foreground">{e.detalhe}</span>
-          {dados.gerencia && !dados.podeConectar && <span className="text-muted-foreground">Para conectar a conta do espaço, falta configurar o servidor (chave secreta do Supabase e chave de cifrar).</span>}
+          {dados.gerencia && !dados.podeConectar && <span className="text-muted-foreground">Para conectar a conta do espaço, falta a chave de cifrar no servidor (CHAVE_DOS_TOKENS).</span>}
         </span>
         <span>
           <StatusBadge status={e.status} />

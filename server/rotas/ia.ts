@@ -153,12 +153,15 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     const ia = await iaDaEmpresa(ambiente, banco(c), empresa.data)
     if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
 
+    // O contexto que a equipe preencheu (Configurações › Contexto da empresa); sem ele, a pergunta segue.
+    const { data: daEmpresa } = await db.rpc("contexto_da_empresa", { p_empresa: empresa.data })
     const { agente, lidos } = criarCopiloto(ia, db, {
       empresa: empresa.data,
       nome: ctx.empresa.nome,
       segmento: ctx.empresa.segmento,
       vocabulario: ctx.empresa.vocabulario,
       conta: comDado ? ctx.conta : null,
+      contexto: (daEmpresa as Record<string, string | null> | null) ?? null,
     })
 
     // Histórico em texto, das últimas 12 trocas; a pergunta nova leva o contexto fixado da conversa.
