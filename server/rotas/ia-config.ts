@@ -5,7 +5,7 @@ import { createHash, randomBytes } from "node:crypto"
 import { z } from "zod"
 
 import type { Ambiente } from "../ambiente.js"
-import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
+import { bancoDaPessoa, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { criarCofre } from "../fontes/cofre.js"
 import { iaDoEspaco } from "../ia/configuracao.js"
 import { MODELOS } from "../ia/modelo.js"
@@ -16,16 +16,19 @@ import type { AppDaApi } from "../tipos.js"
 //   GET    /api/espacos/:id/ia                      ligada? de onde vem a chave, modelo, catálogo, quem gerencia
 //   PUT    /api/espacos/:id/ia/modelo               { modelo | null } (só quem gerencia o espaço)
 //   POST   /api/espacos/:id/ia/conectar             { url } do login no OpenRouter (OAuth com PKCE, sem app a cadastrar)
-//   GET    /api/ia/openrouter/retorno               volta do login: troca o código pela chave, cifra e guarda → /integrations
+//   GET    /api/ia/openrouter/retorno               volta do login no navegador → /integrations?ia=trocar&code&state
+//   POST   /api/espacos/:id/ia/trocar               { code, state } com a sessão: troca o código pela chave, cifra e guarda
 //   PUT    /api/espacos/:id/ia/chave                { chave } colada: conferida no OpenRouter antes de guardar
 //   DELETE /api/espacos/:id/ia/chave                desconecta a chave própria (volta à da plataforma, se houver)
 //
 // A chave nunca volta para o navegador. O estado do login leva o `code_verifier` cifrado (AES-256-GCM, CHAVE_DOS_TOKENS):
-// o OpenRouter devolve o `state` como recebeu, e só a API lê o que está dentro.
+// o OpenRouter devolve o `state` como recebeu, e só a API lê o que está dentro. Tudo roda com a sessão de quem gerencia
+// o espaço: a IA liga sem a chave secreta do banco (só CHAVE_DOS_TOKENS), antes de a Meta Ads estar configurada.
 
 const Id = z.uuid()
 const EscolhaDoModelo = z.object({ modelo: z.string().max(80).nullable() })
 const ChaveColada = z.object({ chave: z.string().trim().min(20).max(300) })
+const Troca = z.object({ code: z.string().min(4).max(500), state: z.string().min(10).max(2000) })
 
 type EstadoDaIa = { espaco: string; pessoa: string; verificador: string; origem: string; expira: number }
 type IaDoEspacoNoBanco = { modelo: string | null; gerencia: boolean; chave: { origem: string; em: string; por: string | null } | null }
@@ -33,8 +36,7 @@ type IaDoEspacoNoBanco = { modelo: string | null; gerencia: boolean; chave: { or
 export function rotasDaConfigDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
   const autenticado = createAuthMiddleware({ mastra })
   const banco = (c: Context) => bancoDaPessoa(ambiente, tokenDaRequisicao(c.req.header("Authorization")))
-  const job = ambiente.fontes ? bancoDoJob(ambiente, ambiente.fontes.chaveSecreta) : null
-  const cofre = ambiente.fontes ? criarCofre(ambiente.fontes.chaveDosTokens) : null
+  const cofre = ambiente.chaveDosTokens ? criarCofre(ambiente.chaveDosTokens) : null
   const pessoa = (c: Context): string | undefined => (c.get("requestContext")?.get("user") as { id?: string } | undefined)?.id
   const origem = (c: Context): string | null => {
     if (ambiente.appUrl) return ambiente.appUrl
@@ -57,7 +59,7 @@ export function rotasDaConfigDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambie
     if (!espaco.success) return c.json({ erro: "nao_encontrado" }, 404)
     const d = await doEspaco(c, espaco.data)
     if (d instanceof Response) return d
-    const pronta = await iaDoEspaco(ambiente, job, espaco.data)
+    const pronta = await iaDoEspaco(ambiente, banco(c), espaco.data)
     return c.json({
       ligada: !!pronta,
       origem: pronta?.origem ?? null,
@@ -68,8 +70,8 @@ export function rotasDaConfigDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambie
       gerencia: d.gerencia,
       chave: d.chave,
       plataforma: !!ambiente.ia.chavePadrao,
-      // Guardar a chave do espaço pede a chave secreta do banco e a de cifrar.
-      podeConectar: !!job && !!cofre,
+      // Guardar a chave do espaço pede a chave de cifrar (CHAVE_DOS_TOKENS) no servidor.
+      podeConectar: !!cofre,
     })
   })
 
@@ -89,7 +91,7 @@ export function rotasDaConfigDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambie
   app.post("/api/espacos/:espaco/ia/conectar", autenticado, async (c) => {
     const espaco = Id.safeParse(c.req.param("espaco"))
     if (!espaco.success) return c.json({ erro: "nao_encontrado" }, 404)
-    if (!job || !cofre) return c.json({ erro: "ia_sem_configuracao" }, 503)
+    if (!cofre) return c.json({ erro: "ia_sem_configuracao" }, 503)
     const d = await doEspaco(c, espaco.data)
     if (d instanceof Response) return d
     if (!d.gerencia) return c.json({ erro: "sem_permissao" }, 403)
@@ -109,54 +111,62 @@ export function rotasDaConfigDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambie
     return c.json({ url: `${ambiente.ia.urlDeLogin}?${p}` })
   })
 
-  // Volta do login no OpenRouter, no navegador (sem a sessão do app no cabeçalho): quem e qual espaço vêm do estado
-  // cifrado, e o banco confere de novo que a pessoa gerencia o espaço. O redirecionamento é relativo: mesmo endereço.
-  app.get("/api/ia/openrouter/retorno", async (c) => {
-    const para = (q: string) => c.redirect(`/integrations?ia=${q}`, 302)
-    if (!job || !cofre) return para("falhou")
+  // Volta do login no OpenRouter, no navegador (sem a sessão do app no cabeçalho): a API só devolve o código e o estado
+  // para a tela, que chama /trocar com a sessão. Nada é guardado aqui.
+  app.get("/api/ia/openrouter/retorno", (c) => {
+    const codigo = c.req.query("code")
+    const estado = c.req.query("state")
+    if (!codigo) return c.redirect("/integrations?categoria=ia&ia=negado", 302)
+    const p = new URLSearchParams({ categoria: "ia", ia: "trocar", code: codigo, state: estado ?? "" })
+    return c.redirect(`/integrations?${p}`, 302)
+  })
+
+  app.post("/api/espacos/:espaco/ia/trocar", autenticado, async (c) => {
+    const espaco = Id.safeParse(c.req.param("espaco"))
+    if (!espaco.success) return c.json({ erro: "nao_encontrado" }, 404)
+    if (!cofre) return c.json({ erro: "ia_sem_configuracao" }, 503)
+    const p = Troca.safeParse(await c.req.json().catch(() => null))
+    if (!p.success) return c.json({ erro: "dados_invalidos" }, 400)
     let estado: EstadoDaIa
     try {
-      estado = JSON.parse(cofre.decifrar(c.req.query("state") ?? "")) as EstadoDaIa
+      estado = JSON.parse(cofre.decifrar(p.data.state)) as EstadoDaIa
     } catch {
-      return para("falhou")
+      return c.json({ erro: "login_vencido" }, 400)
     }
-    if (!estado?.espaco || !estado.pessoa || !estado.verificador || estado.expira < Date.now()) return para("falhou")
-    const codigo = c.req.query("code")
-    if (!codigo) return para("negado")
+    // O login vale para quem o começou e para o espaço dele, por 10 minutos.
+    if (estado?.espaco !== espaco.data || estado.pessoa !== pessoa(c) || !estado.verificador || estado.expira < Date.now()) return c.json({ erro: "login_vencido" }, 400)
     try {
       const r = await fetch(`${ambiente.ia.url}/auth/keys`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: codigo, code_verifier: estado.verificador, code_challenge_method: "S256" }),
+        body: JSON.stringify({ code: p.data.code, code_verifier: estado.verificador, code_challenge_method: "S256" }),
       })
       const json = (await r.json().catch(() => null)) as { key?: string } | null
       if (!r.ok || !json?.key) {
         console.error("openrouter: troca do código", r.status)
-        return para("falhou")
+        return c.json({ erro: "login_vencido" }, 400)
       }
-      const { error } = await job.rpc("ia_guardar_chave", { p_espaco: estado.espaco, p_pessoa: estado.pessoa, p_cifrado: cofre.cifrar(json.key), p_origem: "oauth" })
+      const { error } = await banco(c).rpc("guardar_chave_da_ia", { p_espaco: espaco.data, p_cifrado: cofre.cifrar(json.key), p_origem: "oauth" })
       if (error) {
-        console.error("openrouter: guardar", error.message)
-        return para("falhou")
+        const e = erroDoBanco(error)
+        return c.json({ erro: e.erro }, e.status)
       }
-      return para("conectada")
+      return c.json({ ok: true })
     } catch (e) {
-      console.error("openrouter: retorno", e)
-      return para("falhou")
+      console.error("openrouter: troca", e)
+      return c.json({ erro: "ia_indisponivel" }, 502)
     }
   })
 
   app.put("/api/espacos/:espaco/ia/chave", autenticado, async (c) => {
     const espaco = Id.safeParse(c.req.param("espaco"))
     if (!espaco.success) return c.json({ erro: "nao_encontrado" }, 404)
-    if (!job || !cofre) return c.json({ erro: "ia_sem_configuracao" }, 503)
+    if (!cofre) return c.json({ erro: "ia_sem_configuracao" }, 503)
     const p = ChaveColada.safeParse(await c.req.json().catch(() => null))
     if (!p.success) return c.json({ erro: "dados_invalidos" }, 400)
     const d = await doEspaco(c, espaco.data)
     if (d instanceof Response) return d
     if (!d.gerencia) return c.json({ erro: "sem_permissao" }, 403)
-    const quem = pessoa(c)
-    if (!quem) return c.json({ erro: "sem_sessao" }, 401)
     // Confere a chave antes de guardar: o OpenRouter responde 401 a uma chave inválida ou revogada.
     try {
       const r = await fetch(`${ambiente.ia.url}/key`, { headers: { Authorization: `Bearer ${p.data.chave}` } })
@@ -165,7 +175,7 @@ export function rotasDaConfigDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambie
     } catch {
       return c.json({ erro: "ia_indisponivel" }, 502)
     }
-    const { error } = await job.rpc("ia_guardar_chave", { p_espaco: espaco.data, p_pessoa: quem, p_cifrado: cofre.cifrar(p.data.chave), p_origem: "colada" })
+    const { error } = await banco(c).rpc("guardar_chave_da_ia", { p_espaco: espaco.data, p_cifrado: cofre.cifrar(p.data.chave), p_origem: "colada" })
     if (error) {
       const e = erroDoBanco(error)
       return c.json({ erro: e.erro }, e.status)

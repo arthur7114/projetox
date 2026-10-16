@@ -37,7 +37,8 @@ export type Pergunta = {
   nome: string
   segmento: string | null
   vocabulario: Vocabulario
-  conta: { nome: string | null; moeda: string | null; atualizadaEm: string | null; sincronizadaAte: string | null }
+  /** Nula quando a Meta Ads ainda não está conectada (ou na primeira sincronização). */
+  conta: { nome: string | null; moeda: string | null; atualizadaEm: string | null; sincronizadaAte: string | null } | null
 }
 
 const METAS: Record<string, (v: Vocabulario) => string> = {
@@ -53,7 +54,9 @@ function instrucoes(p: Pergunta): string {
   const n = nomes(p.vocabulario)
   return [
     `Você é o Copiloto de Growth da The Growth (na tela, "Perguntar à IA"). Responde perguntas sobre a mídia paga da empresa ${p.nome}${p.segmento ? ` (${p.segmento})` : ""}.`,
-    `A fonte conectada é a Meta Ads, conta ${p.conta.nome ?? "sem nome"}, em ${p.conta.moeda ?? "BRL"}. Hoje é ${hojeEmBrasilia()} em Brasília; o dado vai até ${horaEDia(p.conta.atualizadaEm) ?? "a última sincronização"} (o dia de hoje é parcial).`,
+    p.conta
+      ? `A fonte conectada é a Meta Ads, conta ${p.conta.nome ?? "sem nome"}, em ${p.conta.moeda ?? "BRL"}. Hoje é ${hojeEmBrasilia()} em Brasília; o dado vai até ${horaEDia(p.conta.atualizadaEm) ?? "a última sincronização"} (o dia de hoje é parcial).`
+      : `A Meta Ads ainda não está conectada nesta empresa (ou está na primeira sincronização): as ferramentas de mídia não têm dado. Hoje é ${hojeEmBrasilia()} em Brasília. Responda com o que a pessoa mandou (imagem, números citados, pergunta geral de mídia paga), diga em uma frase que os números da conta entram quando a Meta Ads estiver conectada em Integrações, e marque semDado só se não houver nada para ler.`,
     `O resultado desta empresa se chama ${n.Resultado} e o custo dele, ${n.Custo}.${p.vocabulario === "venda" ? " Receita e ROAS são das compras atribuídas à Meta." : ""}`,
     "",
     "Como trabalhar:",

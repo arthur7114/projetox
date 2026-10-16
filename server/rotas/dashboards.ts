@@ -426,7 +426,7 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     if (!ctx.conta || ctx.conta.estado === "primeira_sincronizacao" || !ctx.conta.sincronizadaAte) return c.json({ erro: "sem_dado" }, 409)
     // Sem saldo para uma geração, a IA não roda (PD-070), nem para perguntar.
     if (ctx.saldo < CUSTO_DO_DASHBOARD) return c.json({ erro: "sem_saldo" }, 402)
-    const ia = await iaDaEmpresa(ambiente, job, empresa.data)
+    const ia = await iaDaEmpresa(ambiente, banco(c), empresa.data)
     if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
 
     // O dashboard de partida: a última prévia da conversa ou, em "Pedir mudança", o de origem.

@@ -31,6 +31,8 @@ select teste.como('fora');
 do $$
 begin
   perform teste.espera_erro(format($q$ select public.ia_do_espaco(%L) $q$, teste.valor('espaco')), 'sem_permissao');
+  perform teste.espera_erro(format($q$ select public.ia_config_da_empresa(%L) $q$, teste.valor('norte')), 'sem_permissao');
+  perform teste.espera_erro(format($q$ select public.ia_config_do_espaco(%L) $q$, teste.valor('espaco')), 'sem_permissao');
 end $$;
 -- A chave só se grava com a chave secreta.
 select teste.como('arthur');
@@ -38,7 +40,7 @@ do $$
 begin
   perform teste.espera_erro(format($q$ select public.ia_guardar_chave(%L, %L, 'v1.aaaa.bbbb.cccccccccccc', 'colada') $q$, teste.valor('espaco'), teste.id('arthur')),
     'permission denied');
-  perform teste.espera_erro(format($q$ select public.ia_config_da_empresa(%L) $q$, teste.valor('norte')), 'permission denied');
+  perform teste.igual(public.ia_config_da_empresa(teste.valor('norte')::uuid) ->> 'modelo', 'openai/gpt-6.1-sol', 'quem é da empresa lê a configuração da IA');
 end $$;
 reset role;
 
@@ -64,7 +66,17 @@ begin
   perform teste.igual(public.ia_do_espaco(teste.valor('espaco')::uuid) -> 'chave' ->> 'origem', 'oauth', 'quem é do espaço vê que há chave');
   perform teste.igual(public.ia_do_espaco(teste.valor('espaco')::uuid) -> 'chave' ? 'cifrado', false, 'mas nunca a chave');
 end $$;
+select teste.como('helena');
+do $$
+begin
+  perform teste.espera_erro(format($q$ select public.guardar_chave_da_ia(%L, 'v1.aaaa.bbbb.cccccccccccc', 'colada') $q$, teste.valor('espaco')), 'sem_permissao');
+end $$;
 select teste.como('arthur');
+select public.guardar_chave_da_ia(teste.valor('espaco')::uuid, 'v1.dddd.eeee.ffffffffffff', 'colada');
+do $$
+begin
+  perform teste.igual(public.ia_config_do_espaco(teste.valor('espaco')::uuid) ->> 'cifrado', 'v1.dddd.eeee.ffffffffffff', 'quem gerencia guarda a chave com a própria sessão');
+end $$;
 select public.remover_chave_da_ia(teste.valor('espaco')::uuid);
 do $$
 begin

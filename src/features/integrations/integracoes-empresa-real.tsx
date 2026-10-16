@@ -19,7 +19,7 @@ import { GrupoDaIa } from "@/features/integrations/ia-do-espaco"
 import { ACOES, GRADE, LINHA, MEDIDA } from "@/features/integrations/lista"
 import { chamarApi } from "@/lib/conta/api"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
-import { nomeDoModelo, useIaDoEspaco } from "@/lib/conta/ia"
+import { nomeDoModelo, trocarCodigoDaIa, useIaDoEspaco } from "@/lib/conta/ia"
 
 // 14 Integrações (PD-028 · PD-095): as fontes da empresa e a IA do espaço, em grupos. A Meta Ads conecta de verdade
 // (PD-043 · PD-060), com os estados e as falhas da PD-055; Google Ads, GA4, as lojas e os CRMs aparecem como "Em breve"
@@ -115,14 +115,29 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
     return () => window.clearTimeout(t)
   }, [nota])
 
-  // Volta do login no OpenRouter (`?ia=`): o aviso fica até a pessoa fechar.
+  // Volta do login no OpenRouter (`?ia=`): o aviso fica até a pessoa fechar. Com `ia=trocar`, a tela troca o código pela
+  // chave com a sessão (POST /ia/trocar) e mostra o resultado.
   const [retornoDaIa, setRetornoDaIa] = useState<RetornoDaIa | null>(() => retornoDaUrl(params.get("ia")))
   const aviso = retornoDaIa ? RETORNO_DA_IA[retornoDaIa] : null
+  const [troca] = useState(() => (params.get("ia") === "trocar" ? { code: params.get("code") ?? "", state: params.get("state") ?? "" } : null))
+  const recarregarIa = ia.recarregar
+  useEffect(() => {
+    if (!troca) return
+    let vivo = true
+    trocarCodigoDaIa(empresa.espaco.id, troca.code, troca.state).then((r) => {
+      if (!vivo) return
+      setRetornoDaIa(r.ok ? "conectada" : "falhou")
+      if (r.ok) void recarregarIa()
+    })
+    return () => {
+      vivo = false
+    }
+  }, [troca, empresa.espaco.id, recarregarIa])
 
   // Os parâmetros de volta saem da URL: recarregar a página não repete o aviso.
-  const voltou = params.has("conectada") || params.has("ia")
+  const voltou = params.has("conectada") || params.has("ia") || params.has("code")
   useEffect(() => {
-    if (voltou) setParams((p) => { const n = new URLSearchParams(p); n.delete("conectada"); n.delete("ia"); return n }, { replace: true })
+    if (voltou) setParams((p) => { const n = new URLSearchParams(p); n.delete("conectada"); n.delete("ia"); n.delete("code"); n.delete("state"); return n }, { replace: true })
   }, [voltou, setParams])
 
   const tentarAgora = async () => {

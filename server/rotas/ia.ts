@@ -120,7 +120,7 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     const { data, error } = await banco(c).rpc("contexto_da_pergunta", { p_empresa: empresa.data })
     if (error) return erro(c, error)
     const d = data as ContextoDaPergunta
-    const ia = await iaDaEmpresa(ambiente, job, empresa.data)
+    const ia = await iaDaEmpresa(ambiente, banco(c), empresa.data)
     const modelo = ia ? modeloDoCatalogo(ia.modelo) : undefined
     // Quem gerencia o espaço: a tela diz a quem pedir para ligar a IA (PD-088).
     const { data: doEspaco } = ia ? { data: null } : await banco(c).rpc("ia_do_espaco", { p_espaco: d.espaco })
@@ -146,9 +146,11 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     const { data, error } = await db.rpc("contexto_da_pergunta", { p_empresa: empresa.data })
     if (error) return erro(c, error)
     const ctx = data as ContextoDaPergunta
-    if (!ctx.conta || ctx.conta.estado === "primeira_sincronizacao" || !ctx.conta.sincronizadaAte) return c.json({ erro: "sem_dado" }, 409)
+    // Sem a Meta Ads com dado, a pergunta segue (PD-089): a IA responde com o que a pessoa mandou (print, pergunta) e diz
+    // que a conta não está conectada; as ferramentas de mídia voltam vazias.
+    const comDado = !!ctx.conta && ctx.conta.estado !== "primeira_sincronizacao" && !!ctx.conta.sincronizadaAte
     if (ctx.saldo < ctx.custo) return c.json({ erro: "sem_saldo" }, 402)
-    const ia = await iaDaEmpresa(ambiente, job, empresa.data)
+    const ia = await iaDaEmpresa(ambiente, banco(c), empresa.data)
     if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
 
     const { agente, lidos } = criarCopiloto(ia, db, {
@@ -156,7 +158,7 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
       nome: ctx.empresa.nome,
       segmento: ctx.empresa.segmento,
       vocabulario: ctx.empresa.vocabulario,
-      conta: ctx.conta,
+      conta: comDado ? ctx.conta : null,
     })
 
     // Histórico em texto, das últimas 12 trocas; a pergunta nova leva o contexto fixado da conversa.

@@ -34,6 +34,11 @@ export type Ambiente = {
   fontes?: { chaveSecreta: string; chaveDosTokens: string; segredoDoJob?: string; meta?: ConfigDaMeta }
   /** Sempre presente: a IA liga quando o espaço tem chave ou quando a plataforma tem (`chavePadrao`). */
   ia: ConfigDaIA
+  /**
+   * CHAVE_DOS_TOKENS sozinha (32 bytes em base64): cifra a chave do OpenRouter do espaço. Não depende da chave secreta do
+   * banco, então a IA liga antes de a Meta Ads estar configurada (PD-088).
+   */
+  chaveDosTokens?: string
   /** Para onde vai o aviso de pedido de créditos (Q87 A); sem ele, o pedido fica só no banco. */
   emailDosPedidos?: string
 }
@@ -71,7 +76,7 @@ export function lerAmbiente(env: NodeJS.ProcessEnv = process.env): LeituraDoAmbi
     modeloPadrao: env.IA_MODELO_PADRAO?.trim() || "openai/gpt-6.1-sol",
   }
   return {
-    ambiente: { supabaseUrl, supabaseChave, appUrl: enderecoDoApp(env), email, fontes, ia, emailDosPedidos: env.EMAIL_DOS_PEDIDOS?.trim() || undefined },
+    ambiente: { supabaseUrl, supabaseChave, appUrl: enderecoDoApp(env), email, fontes, ia, chaveDosTokens: env.CHAVE_DOS_TOKENS?.trim() || undefined, emailDosPedidos: env.EMAIL_DOS_PEDIDOS?.trim() || undefined },
     faltam: [],
   }
 }

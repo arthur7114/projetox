@@ -45,6 +45,9 @@ export type IaDoEspaco = {
 export const useIaDoEspaco = (espaco: string) => useApi<IaDoEspaco>(`/api/espacos/${espaco}/ia`)
 /** O nome do modelo ("GPT-6.1 Sol"); fora do catálogo, o id que o servidor mandou. */
 export const nomeDoModelo = (ia: Pick<IaDoEspaco, "modelos">, id: string) => ia.modelos.find((m) => m.id === id)?.nome ?? id
+/** Na volta do login no OpenRouter, a tela troca o código pela chave com a sessão (`login_vencido` se passou de 10 min). */
+export const trocarCodigoDaIa = (espaco: string, code: string, state: string) =>
+  chamarApi<{ ok: true }>(`/api/espacos/${espaco}/ia/trocar`, { method: "POST", corpo: { code, state } })
 /** O endereço do login no OpenRouter (OAuth com PKCE): a tela sai para lá e volta em `/integrations?ia=`. */
 export const conectarOpenRouter = (espaco: string) => chamarApi<{ url: string }>(`/api/espacos/${espaco}/ia/conectar`, { method: "POST" })
 /** Chave colada: o servidor confere no OpenRouter antes de guardar (`chave_invalida` · `ia_indisponivel`). */

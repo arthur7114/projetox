@@ -101,26 +101,58 @@ begin
 end;
 $$;
 
-/** Espaço, modelo e chave cifrada da IA de uma empresa (só a chave secreta: a API e o job). */
+/**
+ * Espaço, modelo e chave cifrada da IA de uma empresa: a API decifra com CHAVE_DOS_TOKENS, que só ela tem. Quem é da
+ * empresa chama com a própria sessão (a pergunta, o agente, o dashboard), e o job com a chave secreta (leitura e
+ * Insights). O texto cifrado não abre sem a chave da API: a IA liga sem depender da chave secreta do banco.
+ */
 create function public.ia_config_da_empresa(p_empresa uuid)
 returns jsonb
-language sql stable security definer set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $$
-  select jsonb_build_object('espaco', e.espaco_id, 'modelo', s.modelo_ia, 'cifrado', k.cifrado)
-  from public.empresas e
-  join public.espacos s on s.id = e.espaco_id
-  left join interno.chaves_da_ia k on k.espaco_id = s.id
-  where e.id = p_empresa;
+begin
+  if (select auth.jwt() ->> 'role') is distinct from 'service_role' and not interno.e_membro(p_empresa) then
+    raise exception 'sem_permissao' using errcode = '42501';
+  end if;
+  return (
+    select jsonb_build_object('espaco', e.espaco_id, 'modelo', s.modelo_ia, 'cifrado', k.cifrado)
+    from public.empresas e
+    join public.espacos s on s.id = e.espaco_id
+    left join interno.chaves_da_ia k on k.espaco_id = s.id
+    where e.id = p_empresa
+  );
+end;
 $$;
 
-/** O mesmo, pelo espaço (só a chave secreta). */
+/** O mesmo, pelo espaço (quem é do espaço, ou o job). */
 create function public.ia_config_do_espaco(p_espaco uuid)
 returns jsonb
-language sql stable security definer set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $$
-  select jsonb_build_object('espaco', s.id, 'modelo', s.modelo_ia, 'cifrado', k.cifrado)
-  from public.espacos s left join interno.chaves_da_ia k on k.espaco_id = s.id
-  where s.id = p_espaco;
+begin
+  if (select auth.jwt() ->> 'role') is distinct from 'service_role'
+     and not exists (select 1 from interno.espacos_da_pessoa() as x(id) where x.id = p_espaco) then
+    raise exception 'sem_permissao' using errcode = '42501';
+  end if;
+  return (
+    select jsonb_build_object('espaco', s.id, 'modelo', s.modelo_ia, 'cifrado', k.cifrado)
+    from public.espacos s left join interno.chaves_da_ia k on k.espaco_id = s.id
+    where s.id = p_espaco
+  );
+end;
+$$;
+
+/** Quem gerencia o espaço guarda a chave (já cifrada pela API) com a própria sessão. */
+create function public.guardar_chave_da_ia(p_espaco uuid, p_cifrado text, p_origem text)
+returns void
+language plpgsql volatile security definer set search_path = ''
+as $$
+begin
+  if not interno.gere_espaco(p_espaco) then
+    raise exception 'sem_permissao' using errcode = '42501';
+  end if;
+  perform public.ia_guardar_chave(p_espaco, (select auth.uid()), p_cifrado, p_origem);
+end;
 $$;
 
 -- ─── Créditos das funcionalidades novas (PD-057 · PD-070 · PD-066) ───────────────────────────────────────────
@@ -227,12 +259,14 @@ $$;
 revoke all on function
   public.ia_do_espaco(uuid), public.escolher_modelo_da_ia(uuid, text), public.remover_chave_da_ia(uuid),
   public.ia_guardar_chave(uuid, uuid, text, text), public.ia_config_da_empresa(uuid), public.ia_config_do_espaco(uuid),
+  public.guardar_chave_da_ia(uuid, text, text),
   public.cobrar(uuid, text, integer, text), public.ia_cobrar(uuid, uuid, text, integer, text),
   public.guardar_anexo(uuid, text, text, text), public.anexo(uuid), public.ia_anexo(uuid)
 from public, anon, authenticated;
 
 grant execute on function
   public.ia_do_espaco(uuid), public.escolher_modelo_da_ia(uuid, text), public.remover_chave_da_ia(uuid),
+  public.ia_config_da_empresa(uuid), public.ia_config_do_espaco(uuid), public.guardar_chave_da_ia(uuid, text, text),
   public.cobrar(uuid, text, integer, text), public.guardar_anexo(uuid, text, text, text), public.anexo(uuid)
 to authenticated;
 

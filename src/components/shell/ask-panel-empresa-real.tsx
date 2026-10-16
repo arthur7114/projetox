@@ -2,6 +2,7 @@ import type { Chat } from "@ai-sdk/react"
 import type { FileUIPart } from "ai"
 import { Plus, X } from "lucide-react"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
+import { Link } from "react-router"
 
 import { CreditsNote } from "@/components/domain/credits-note"
 import { useAskContext, type AskScreenContext } from "@/components/shell/ask-context"
@@ -91,15 +92,17 @@ function PainelAberto({ empresa }: { empresa: EmpresaReal }) {
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
   const semDado = !!fontes && !temDado(conexao)
   const desligada = !!ia && !ia.ligada
-  if (fontes && ia && !semDado && !desligada && !abriu) setAbriu(true)
-  if (abriu && ia) return <Painel empresa={empresa} ia={ia} lerSaldo={lerIa} />
-  if (semDado || desligada) return <AskPanelSemDado empresa={empresa} semDado={semDado} iaDesligada={desligada} gerente={ia?.gerente} />
+  // Sem a Meta Ads a conversa abre do mesmo jeito (PD-089): a IA responde com o que a pessoa mandar (print, pergunta) e
+  // diz que os números da conta entram quando a Meta estiver conectada. Só a IA desligada fecha o painel.
+  if (fontes && ia && !desligada && !abriu) setAbriu(true)
+  if (abriu && ia) return <Painel empresa={empresa} ia={ia} lerSaldo={lerIa} semMeta={semDado} />
+  if (desligada) return <AskPanelSemDado empresa={empresa} semDado={semDado} iaDesligada={desligada} gerente={ia?.gerente} />
   // A leitura não voltou (rede, API fora): diz isso e deixa tentar de novo, em vez do esqueleto sem fim.
   if (!tentando && ((!fontes && erroDasFontes) || (!ia && erroDaIa))) return <AskPanelSemDado empresa={empresa} falhou={tentarDeNovo} />
   return <AskPanelSemDado empresa={empresa} carregando />
 }
 
-function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaIa; lerSaldo: () => Promise<void> }) {
+function Painel({ empresa, ia, lerSaldo, semMeta }: { empresa: EmpresaReal; ia: EstadoDaIa; lerSaldo: () => Promise<void>; semMeta: boolean }) {
   const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin } = useAskContext()
   const { periodo, comparar } = usePeriodoReal()
   const ctx = pinned ?? screen
@@ -279,10 +282,17 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
         <div role="status" className="rounded-xl bg-muted/60 px-3 py-2">
           <IaDesligada empresa={empresa} gerente={ia.gerente} onNavigate={() => setOpen(false)} compacto />
         </div>
+      ) : aviso ? (
+        <p role="status" className="rounded-xl bg-muted/60 px-3 py-2 text-xs">
+          {aviso}
+        </p>
       ) : (
-        aviso && (
+        semMeta && (
           <p role="status" className="rounded-xl bg-muted/60 px-3 py-2 text-xs">
-            {aviso}
+            A Meta Ads ainda não está conectada nesta empresa. A IA responde com o que você mandar, como o print do Gerenciador de Anúncios, e passa a ler os números da conta quando ela estiver conectada.{" "}
+            <Link to="/integrations?categoria=midia" onClick={() => setOpen(false)} className="text-link underline-offset-2 hover:underline">
+              Conectar a Meta Ads
+            </Link>
           </p>
         )
       )}
