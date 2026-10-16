@@ -74,7 +74,7 @@ async function rpc(req, res, fn) {
       res.writeHead(404, { ...CORS, "content-type": "application/json" })
       return res.end(JSON.stringify({ code: "PGRST202", message: `função ${fn} não encontrada`, details: null, hint: null }))
     }
-    const nomes = Object.keys(args).filter((k) => /^[a-z_]+$/.test(k))
+    const nomes = Object.keys(args).filter((k) => /^[a-z_][a-z0-9_]*$/.test(k))
     const chamada = `public.${fn}(${nomes.map((n, i) => `${n} => $${i + 1}`).join(", ")})`
     // Como o PostgREST: lista vira array do Postgres quando o parâmetro é array, e JSON quando é jsonb.
     const tipoDe = Object.fromEntries((info.rows[0].nomes ?? []).map((n, i) => [n, info.rows[0].tipos[i]]))
