@@ -638,11 +638,14 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
     const { data: atual, error: e1 } = await db.rpc("conversa", { p_conversa: conversa.data })
     if (e1) return erro(c, e1)
     const x = atual as { titulo?: string; contexto?: unknown } | null
+    // Quem cria a conversa é a resposta do agente (com título e contexto). A tela que grava antes dela chega aqui sem a
+    // conversa no banco: recebe nao_encontrado e tenta de novo, em vez de criar uma "Conversa" sem título nem achado.
+    if (!x) return c.json({ erro: "nao_encontrado" }, 404)
     const { error } = await db.rpc("gravar_conversa", {
       p_conversa: conversa.data,
       p_empresa: empresa.data,
-      p_titulo: x?.titulo ?? "Conversa",
-      p_contexto: x?.contexto ?? { agente: g.data.agente },
+      p_titulo: x.titulo ?? "Conversa",
+      p_contexto: x.contexto ?? { agente: g.data.agente },
       p_periodo: "",
       p_mensagens: g.data.mensagens,
       p_agente: g.data.agente,

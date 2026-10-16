@@ -174,13 +174,12 @@ type EstadoDaSessao = {
   carregando: boolean
   erro: string | null
   contexto: ContextoFixado
-  salva: boolean
 }
 
 function inicial(alvo: string, conversa: string | null, params: URLSearchParams): EstadoDaSessao {
   return conversa
-    ? { alvo, id: conversa, chat: null, carregando: true, erro: null, contexto: {}, salva: false }
-    : { alvo, id: null, chat: null, carregando: false, erro: null, contexto: contextoDaUrl(params), salva: false }
+    ? { alvo, id: conversa, chat: null, carregando: true, erro: null, contexto: {} }
+    : { alvo, id: null, chat: null, carregando: false, erro: null, contexto: contextoDaUrl(params) }
 }
 
 function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela }) {
@@ -252,7 +251,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
         return
       }
       const ctx = paraServidor(d.contexto)
-      setS((x) => (x.id === id ? { ...x, carregando: false, chat: criarChat(d.agente as string, id, Array.isArray(d.mensagens) ? d.mensagens : [], ctx), contexto: ctx, salva: d.salva } : x))
+      setS((x) => (x.id === id ? { ...x, carregando: false, chat: criarChat(d.agente as string, id, Array.isArray(d.mensagens) ? d.mensagens : [], ctx), contexto: ctx } : x))
       if (d.agente !== agente.id) navigate(`/agents/${d.agente}?conversa=${encodeURIComponent(id)}`, { replace: true })
     })
     return () => {
@@ -367,8 +366,6 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
         chat={s.chat}
         agente={agente}
         mos={mos}
-        salva={s.salva}
-        onSalva={() => setS((x) => ({ ...x, salva: true }))}
         saldo={saldo}
         custoResposta={custoResposta}
         contexto={contexto}
@@ -503,6 +500,51 @@ function ImagemAnexada({ url, nome }: { url: string; nome?: string }) {
   )
 }
 
+type Gravacao = { empresa: string; conversa: string; agente: string; mensagens: MensagemDoAgente[] }
+
+/**
+ * A fila do que a tela grava sem o modelo (Útil, resposta à proposta, anexar ao achado). O servidor grava a conversa logo
+ * depois de a resposta terminar: a gravação da tela sai pelo menos 2,5 s depois do fim da resposta, uma de cada vez e sempre
+ * com a versão mais nova. Na conversa que o servidor ainda não gravou (nao_encontrado), tenta de novo algumas vezes.
+ */
+function criarFilaDeGravacao() {
+  let pendente: { g: Gravacao; onFalha: () => void } | null = null
+  let voando = false
+  let timer: number | null = null
+  let fimDaResposta = 0
+
+  function agendar(tentativa: number) {
+    if (voando || timer !== null) return
+    const espera = Math.max(0, fimDaResposta + 2500 - Date.now(), tentativa * 1500)
+    timer = window.setTimeout(() => {
+      timer = null
+      const atual = pendente
+      if (!atual) return
+      pendente = null
+      voando = true
+      void gravarConversaDoAgente(atual.g.empresa, atual.g.conversa, { agente: atual.g.agente, mensagens: atual.g.mensagens }).then((r) => {
+        voando = false
+        if (!r.ok && r.erro === "nao_encontrado" && tentativa < 4) {
+          pendente ??= atual
+          return agendar(tentativa + 1)
+        }
+        if (!r.ok) atual.onFalha()
+        if (pendente) agendar(0)
+      })
+    }, espera)
+  }
+
+  return {
+    marcarFimDaResposta: () => {
+      fimDaResposta = Date.now()
+    },
+    gravar: (g: Gravacao, onFalha: () => void) => {
+      pendente = { g, onFalha }
+      agendar(0)
+    },
+  }
+}
+
 // ─── A conversa com mensagens ────────────────────────────────────────────────────────────────────────────────────
 
 type PropsDoCampo = {
@@ -520,8 +562,6 @@ function ConversaAtiva({
   chat,
   agente,
   mos,
-  salva,
-  onSalva,
   saldo,
   custoResposta,
   contexto,
@@ -536,8 +576,6 @@ function ConversaAtiva({
   chat: Chat<MensagemDoAgente>
   agente: AgenteNaTela
   mos: ValorDoMarketingOs
-  salva: boolean
-  onSalva: () => void
   saldo: number
   custoResposta: number
   contexto: ContextoFixado
@@ -563,24 +601,24 @@ function ConversaAtiva({
   const temEntrega = indiceDaUltimaEntrega >= 0
   const indiceDaUltimaProposta = messages.findLastIndex((m) => m.parts.some((p) => p.type === "data-proposta"))
 
-  /** Grava o que a tela mudou sem o modelo (Útil, proposta, Salvar). Título e contexto ficam os da conversa. */
-  const gravar = (mensagens: MensagemDoAgente[], comSalva?: boolean) => {
-    void gravarConversaDoAgente(empresa.id, chat.id, { agente: agente.id, mensagens, ...(comSalva ? { salva: true } : {}) }).then((r) => {
-      if (!r.ok) onAviso({ texto: "Não foi possível gravar a mudança. Tente de novo." })
-    })
-  }
+  // O que a tela muda sem o modelo espera a gravação do servidor (ver `criarFilaDeGravacao`).
+  const [fila] = useState(criarFilaDeGravacao)
+  const estavaOcupado = useRef(false)
+  useEffect(() => {
+    const agora = status === "submitted" || status === "streaming"
+    if (estavaOcupado.current && !agora) fila.marcarFimDaResposta()
+    estavaOcupado.current = agora
+  }, [status, fila])
+
+  /** Grava o que a tela mudou sem o modelo. Título e contexto ficam os da conversa. */
+  const gravar = (mensagens: MensagemDoAgente[]) =>
+    fila.gravar({ empresa: empresa.id, conversa: chat.id, agente: agente.id, mensagens }, () => onAviso({ texto: "Não foi possível gravar a mudança. Tente de novo." }))
 
   const avaliar = (id: string, f: Feedback | undefined) => {
     if (busy) return
     const novas = messages.map((m) => (m.id === id ? { ...m, metadata: { ...m.metadata, feedback: f } } : m))
     setMessages(novas)
     gravar(novas)
-  }
-
-  const salvar = () => {
-    if (busy) return
-    onSalva()
-    gravar(messages, true)
   }
 
   const responderProposta = async (msgId: string, propostaId: string, aceita: boolean) => {
@@ -695,9 +733,7 @@ function ConversaAtiva({
                           marca={empresa.nome}
                           fontes={fontes.length === 0}
                           acoes={{
-                            salva,
-                            onSalvar: salvar,
-                            onExportar: () => baixarEntrega(p.data.entrega, agente.nome, agente.id),
+                            onExportar: () => baixarEntrega(p.data.entrega, agente.nome),
                             ...(contexto.achado
                               ? { achado: { ...contexto.achado, anexada: !!p.data.anexada, anexando: anexando === `${m.id}-${i}`, onAnexar: () => void anexar(m.id, i) } }
                               : {}),

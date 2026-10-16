@@ -30,12 +30,26 @@ export function entregaEmMarkdown(e: Entrega, agente: string): string {
     .join("\n")
 }
 
+/** O nome do arquivo vem do título da entrega, em português e sem acento: "plano-de-midia-de-outubro.md". */
+function nomeDoArquivo(titulo: string): string {
+  const nome = titulo
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/, "")
+  return `${nome || "entrega"}.md`
+}
+
 /** Baixa a entrega como arquivo Markdown. */
-export function baixarEntrega(e: Entrega, agente: string, nomeDoArquivo: string) {
+export function baixarEntrega(e: Entrega, agente: string) {
   const url = URL.createObjectURL(new Blob([entregaEmMarkdown(e, agente)], { type: "text/markdown" }))
   const a = document.createElement("a")
   a.href = url
-  a.download = `${nomeDoArquivo}.md`
+  a.download = nomeDoArquivo(e.titulo)
   a.click()
-  URL.revokeObjectURL(url)
+  // Firefox e Safari ainda leem a URL depois do clique: revogar na hora cancela o download.
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }

@@ -1,4 +1,3 @@
-import { Check } from "lucide-react"
 import { Link } from "react-router"
 
 import { Artifact, ArtifactActions, ArtifactContent, ArtifactDescription, ArtifactHeader } from "@/components/ai-elements/artifact"
@@ -84,9 +83,8 @@ function Bloco({ b }: { b: BlocoDaEntrega }) {
   )
 }
 
+/** Toda conversa fica guardada na barra (PD-090): a entrega não tem "Salvar"; quem quer destacar fixa a conversa. */
 export type AcoesDaEntrega = {
-  salva: boolean
-  onSalvar: () => void
   onExportar: () => void
   /** Aberta de um achado (contrato 06.1 · U6): anexar a entrega ao histórico dele, e o caminho de volta. */
   achado?: { id: string; titulo?: string; anexada: boolean; anexando: boolean; onAnexar: () => void }
@@ -108,10 +106,6 @@ export function Deliverable({ entrega, custo, marca, acoes, fontes = true }: { e
           <ArtifactDescription className="text-xs tabular-nums">Interpretação e hipótese por IA · {creditosEm(custo)}</ArtifactDescription>
         </div>
         <ArtifactActions className="flex-wrap gap-1.5">
-          <Button size="sm" variant={acoes.salva ? "secondary" : "outline"} onClick={acoes.onSalvar} disabled={acoes.salva}>
-            {acoes.salva && <Check data-icon="inline-start" />}
-            {acoes.salva ? "Salva" : "Salvar"}
-          </Button>
           <Button size="sm" variant="outline" onClick={acoes.onExportar}>
             Exportar texto
           </Button>

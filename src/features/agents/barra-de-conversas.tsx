@@ -1,7 +1,7 @@
 import { differenceInCalendarDays, formatDistanceStrict } from "date-fns"
 import { ptBR } from "date-fns/locale"
 import { MoreHorizontal, Pencil, Pin, PinOff, Search, SquarePen, Trash2 } from "lucide-react"
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { Link } from "react-router"
 
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -71,6 +71,8 @@ export function BarraDeConversas({
     return () => window.clearInterval(t)
   }, [])
 
+  // A barra pode estar duas vezes na página (coluna e Sheet do celular): os ids dos grupos vêm do useId.
+  const prefixo = useId()
   const [editando, setEditando] = useState<string | null>(null)
   const [excluindo, setExcluindo] = useState<ConversaNaLista | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -118,9 +120,9 @@ export function BarraDeConversas({
         ) : secoes.length === 0 ? (
           <p className="px-2 pt-2 text-xs text-muted-foreground">{busca.trim() ? "Nenhuma conversa encontrada." : "Nenhuma conversa ainda. Escolha um agente para começar."}</p>
         ) : (
-          secoes.map((s) => (
-            <section key={s.grupo} aria-labelledby={`grupo-${s.grupo}`} className="mt-3 first:mt-1">
-              <h2 id={`grupo-${s.grupo}`} className="px-2 pb-1 text-xs font-medium text-muted-foreground">
+          secoes.map((s, gi) => (
+            <section key={s.grupo} aria-labelledby={`${prefixo}-grupo-${gi}`} className="mt-3 first:mt-1">
+              <h2 id={`${prefixo}-grupo-${gi}`} className="px-2 pb-1 text-xs font-medium text-muted-foreground">
                 {s.grupo}
               </h2>
               <ul className="flex flex-col">
