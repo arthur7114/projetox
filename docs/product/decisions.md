@@ -1643,6 +1643,8 @@ PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · scree
 
 > 2026-10-16 — PD-091 · PD-092: os créditos de Dashboards e de Resumos da IA também passam ao saldo do banco: 5 por prévia de dashboard criada por prompt, debitados no servidor antes de ela aparecer (`cobrar`), e 1 por execução do resumo, cobrado quando a resposta com dado chega; na agenda, de quem criou o resumo (`ia_cobrar`). O preço não muda e é o mesmo em qualquer modelo (PD-088). Saem o seed de setembro, Simular saldo e o saldo de exemplo do navegador; Créditos de IA mostra o custo dos agentes pelo catálogo do servidor.
 
+> 2026-10-16 (revisão) — PD-092: corrige o "(`ia_cobrar`)" da nota acima. O resumo da IA não passa por `cobrar` nem por `ia_cobrar`: reserva 1 crédito ao abrir a execução (`relatorio_iniciar` › `interno.reservar_credito`, de quem clicou ou, na agenda, de quem criou), e `relatorio_concluir` confirma só com resposta com dado; qualquer outro fim (erro, sem resposta, sem dado) devolve. O preço não muda.
+
 ---
 
 ## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente e ação só com confirmação

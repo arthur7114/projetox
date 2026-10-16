@@ -1,7 +1,8 @@
 import { useApi } from "@/lib/conta/dados"
 
 // Preço e custo dos créditos de IA, fora dos dados de exemplo. O débito é sempre no servidor (`cobrar_resposta`,
-// `cobrar`, `ia_cobrar`); aqui só o que a tela de Créditos de IA mostra antes de alguém gastar.
+// `cobrar`, `cobrar_entrega` e, no resumo da IA, a reserva de `relatorio_iniciar` que `relatorio_concluir` confirma);
+// aqui só o que a tela de Créditos de IA mostra antes de alguém gastar.
 
 /** "1 crédito" · "5 créditos". */
 export const creditos = (n: number) => `${new Intl.NumberFormat("pt-BR").format(n)} ${Math.abs(n) === 1 ? "crédito" : "créditos"}`

@@ -194,7 +194,8 @@ Para usar de verdade (depende do usuário):
 Supabase   projeto em São Paulo · `npx supabase link` + `npx supabase db push` (as duas migrations)
            Authentication: Site URL = domínio do produto; Redirect URLs = produção e
            https://*-arthur7114s-projects.vercel.app/** (preview); SMTP próprio com o Resend;
-           modelos de supabase/templates (`npx supabase config push` ou colados no painel)
+           modelos de supabase/templates colados no painel (Authentication › Emails › Templates: "Confirm signup" e
+           "Reset password"; nunca `npx supabase config push`, que troca Site URL e Redirect URLs pelos de localhost)
 Vercel     SUPABASE_URL · SUPABASE_PUBLISHABLE_KEY · RESEND_API_KEY · EMAIL_REMETENTE · URL_TERMOS · URL_PRIVACIDADE
            (Production e Preview); a proteção de deploy (Vercel Authentication) está ligada em todos os *.vercel.app:
            quem é de fora da equipe só abre o link do e-mail com o domínio do produto ou com a proteção ajustada
@@ -365,8 +366,9 @@ O trabalho foi feito em frentes paralelas, cada uma numa branch, integradas na b
 
 ```
 fundação      IA pelo OpenRouter, com chave e modelo do espaço (ADR-003 · PD-088) · anexos de imagem (PD-089)
-              · créditos de dashboards e resumos (`cobrar`, `ia_cobrar`) · notificações (`public.notificacoes`,
-              `interno.notificar_*`) · empresa aberta sempre real (`lib/conta/empresa-aberta.ts`)
+              · créditos de dashboards (`cobrar`; o resumo da IA reserva o dele em `relatorio_iniciar`, na frente de
+              relatórios) · notificações (`public.notificacoes`, `interno.notificar_*`) · empresa aberta sempre real
+              (`lib/conta/empresa-aberta.ts`)
               → 20261016120000_openrouter_e_anexos.sql
 shell         login obrigatório; sem as variáveis do banco, "configuração pendente"; sem empresa, Configuração inicial;
               seletor só com as empresas da pessoa; navegador só com preferência (`growthco:v4:`); cada tela cuida da
@@ -406,8 +408,10 @@ Supabase   projeto em São Paulo · `npx supabase link` + `npx supabase db push`
              select vault.create_secret('<o mesmo CRON_SECRET da Vercel>', 'cron_secret');
            Authentication › URL Configuration: Site URL = https://<domínio do produto>; Redirect URLs = o domínio de
              produção (https://<domínio>/**) e os previews (https://*-arthur7114s-projects.vercel.app/**)
-           Authentication › Emails: SMTP próprio com o Resend e os modelos de supabase/templates (confirmar e-mail e
-             senha nova, em português; `npx supabase config push` ou colados no painel)
+           Authentication › Emails: SMTP próprio com o Resend e os modelos de supabase/templates, colados no painel em
+             Emails › Templates (assunto e HTML de confirmar.html em "Confirm signup" e de senha-nova.html em "Reset
+             password"; os assuntos estão em supabase/config.toml). Não usar `npx supabase config push`: ele manda o
+             [auth] inteiro do config.toml, troca Site URL e Redirect URLs pelos de localhost e religa "Confirm email"
            opcional, para testar sozinho: Authentication › Sign In / Providers › Email › desligar "Confirm email"
              (com ele desligado, EQUIPE_DA_PLATAFORMA só aceita id de pessoa, não e-mail)
            conferir em Integrations › Cron os jobs "sincronizar-fontes" e "relatorios"
