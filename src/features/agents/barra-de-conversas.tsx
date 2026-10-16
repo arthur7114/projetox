@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, formatDistanceStrict } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { MoreHorizontal, Pencil, Pin, PinOff, Search, SquarePen, Trash2 } from "lucide-react"
+import { MoreHorizontal, Pencil, Pin, PinOff, Search, Trash2 } from "lucide-react"
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { Link } from "react-router"
 
@@ -75,6 +75,7 @@ export function BarraDeConversas({
   const prefixo = useId()
   const [editando, setEditando] = useState<string | null>(null)
   const [excluindo, setExcluindo] = useState<ConversaNaLista | null>(null)
+  const [excluindoAgora, setExcluindoAgora] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
 
   const fixadas = (conversas ?? []).filter((c) => c.fixada)
@@ -82,8 +83,10 @@ export function BarraDeConversas({
   const secoes = [...(fixadas.length ? [{ grupo: "Fixadas", itens: fixadas }] : []), ...porGrupo]
 
   const confirmarExclusao = async () => {
-    if (!excluindo) return
+    if (!excluindo || excluindoAgora) return
+    setExcluindoAgora(true)
     const ok = await acoes.excluir(excluindo)
+    setExcluindoAgora(false)
     setAviso(ok ? null : "Não foi possível excluir a conversa. Tente de novo.")
     setExcluindo(null)
   }
@@ -92,7 +95,6 @@ export function BarraDeConversas({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-col gap-2 p-3 pb-2">
         <Link to="/agents" onClick={onNavegar} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "justify-start bg-background")}>
-          <SquarePen data-icon="inline-start" />
           Nova conversa
         </Link>
         <div className="relative">
@@ -155,18 +157,18 @@ export function BarraDeConversas({
         )}
       </nav>
 
-      <Dialog open={!!excluindo} onOpenChange={(v) => !v && setExcluindo(null)}>
+      <Dialog open={!!excluindo} onOpenChange={(v) => !v && !excluindoAgora && setExcluindo(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Excluir conversa?</DialogTitle>
             <DialogDescription>“{excluindo?.titulo}” e as imagens anexadas nela serão apagadas. Não dá para desfazer.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setExcluindo(null)}>
+            <Button variant="ghost" onClick={() => setExcluindo(null)} disabled={excluindoAgora}>
               Cancelar
             </Button>
-            <Button variant="destructive" onClick={() => void confirmarExclusao()}>
-              Excluir
+            <Button variant="destructive" onClick={() => void confirmarExclusao()} disabled={excluindoAgora}>
+              {excluindoAgora ? "Excluindo…" : "Excluir"}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -199,9 +201,12 @@ function Item({
   onNavegar?: () => void
 }) {
   const campo = useRef<HTMLInputElement>(null)
+  // Enter e a saída do campo (blur) salvam: o que vier primeiro vale, e o outro não manda o pedido de novo.
+  const salvo = useRef(false)
   // O menu devolve o foco ao botão quando fecha: o campo pega o foco depois disso.
   useEffect(() => {
     if (!editando) return
+    salvo.current = false
     const t = window.setTimeout(() => {
       campo.current?.focus()
       campo.current?.select()
@@ -211,6 +216,8 @@ function Item({
 
   const salvar = (e?: FormEvent) => {
     e?.preventDefault()
+    if (salvo.current) return
+    salvo.current = true
     const titulo = (campo.current?.value ?? "").replace(/\s+/g, " ").trim()
     if (titulo) onRenomear(titulo.slice(0, 120))
     else onEditar(false)
@@ -229,6 +236,7 @@ function Item({
             onKeyDown={(e) => {
               if (e.key === "Escape") {
                 e.preventDefault()
+                salvo.current = true
                 onEditar(false)
               }
             }}

@@ -15,8 +15,14 @@ import { instrucoesDoAgente, instrucoesDoMomento, type ContaDaMeta, type Empresa
 //   antes     leitura · oferecer_opcoes · pronto_para_entregar                          (não gasta)
 //   depois    leitura · oferecer_opcoes · pronto_para_entregar · responder · proposta   (só a resposta com dado gasta 1)
 //   entrega   leitura · entregar · proposta                                             (gasta o custo do agente)
+//
+// Sem a Meta Ads com dado, as ferramentas de mídia saem e o agente trabalha com o print e o que a pessoa contar. Depois da
+// entrega, sem saldo, saem as que leem número: a resposta com dado custa 1 e não há como cobrar.
 
 const MIDIA: FerramentaDeLeitura[] = ["consultar_midia", "detalhar_midia", "anuncios"]
+
+/** As leituras que trazem número (a resposta que usa uma delas é resposta com dado · PD-063). */
+export const LEITURAS_COM_DADO = new Set<string>(["consultar_midia", "detalhar_midia", "anuncios", "buscar_metas", "buscar_achados"])
 
 /** As ferramentas que encerram a vez do agente: a API lê a chamada e escreve a parte da tela. */
 export const FERRAMENTAS_DE_CONTROLE = new Set(["oferecer_opcoes", "pronto_para_entregar", "entregar", "responder", "propor_redistribuicao"])
@@ -37,7 +43,12 @@ export function criarAgente(ia: IaPronta, banco: SupabaseClient, cfg: ConfigDoAg
   const controle = ferramentasDaConversa()
 
   const tools: Record<string, unknown> = {}
-  for (const f of a.ferramentas) if (cfg.temMidia || !MIDIA.includes(f)) tools[f] = leitura[f]
+  const semSaldoDepois = momento.tipo === "depois" && !momento.comSaldo
+  for (const f of a.ferramentas) {
+    if (!cfg.temMidia && MIDIA.includes(f)) continue
+    if (semSaldoDepois && LEITURAS_COM_DADO.has(f)) continue
+    tools[f] = leitura[f]
+  }
   if (momento.tipo === "entrega") {
     tools.entregar = controle.entregar
   } else {
@@ -47,12 +58,12 @@ export function criarAgente(ia: IaPronta, banco: SupabaseClient, cfg: ConfigDoAg
   if (momento.tipo === "depois" && momento.comSaldo) {
     tools.responder = createTool({
       id: "responder",
-      description: "Responde a uma pergunta com dado, no padrão de evidência. Custa 1 crédito (com semDado, não gasta). Chame uma vez, no fim, depois de ler os números.",
+      description: "Responde a uma pergunta com dado (das ferramentas ou do print), no padrão de evidência. Custa 1 crédito (com semDado, não gasta). Chame uma vez, no fim, depois de ler os números.",
       inputSchema: Resposta,
       execute: async () => ({ ok: true }),
     })
   }
-  if (a.propoeVerba && cfg.temMidia && momento.tipo !== "antes") tools.propor_redistribuicao = proporRedistribuicao(banco, { empresa: empresa.id, vocabulario: empresa.vocabulario })
+  if (a.propoeVerba && cfg.temMidia && momento.tipo !== "antes" && !semSaldoDepois) tools.propor_redistribuicao = proporRedistribuicao(banco, { empresa: empresa.id, vocabulario: empresa.vocabulario })
 
   const agente = new Agent({
     id: `marketing-os-${a.id}`,

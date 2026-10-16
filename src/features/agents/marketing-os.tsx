@@ -163,8 +163,10 @@ function Moldura({ empresa }: { empresa: EmpresaReal }) {
   )
 
   return (
-    // A conversa é a página (PD-076): a moldura ocupa o miolo inteiro, sem cartão em volta.
-    <div className="-m-6 -mb-8 flex h-[calc(100svh-3.5rem)] min-h-[32rem] bg-background">
+    // A conversa é a página (PD-076): a moldura ocupa o miolo inteiro, sem cartão em volta. Com o aviso de uma vez da shell
+    // visível logo acima (uma linha e a margem), a moldura começa abaixo dele e encolhe o mesmo tanto: sem cobrir o aviso e
+    // sem segunda rolagem.
+    <div className="-m-6 -mb-8 flex h-[calc(100svh-3.5rem)] min-h-[32rem] bg-background [p:not(.sr-only)+&]:mt-0 [p:not(.sr-only)+&]:h-[calc(100svh-7.25rem)]">
       <aside aria-label="Conversas do Marketing OS" className="hidden w-[260px] shrink-0 flex-col border-r bg-canvas md:flex">
         {barra()}
       </aside>

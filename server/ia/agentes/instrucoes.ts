@@ -42,7 +42,7 @@ export function instrucoesDoAgente(a: AgenteDoCatalogo, e: EmpresaDoAgente, cont
     `- O resultado desta empresa se chama ${n.Resultado} e o custo dele, ${n.Custo}.${e.vocabulario === "venda" ? " Receita e ROAS são das compras atribuídas à Meta Ads." : ""}`,
     temMidia && conta
       ? `- Mídia: Meta Ads, conta ${conta.nome ?? "sem nome"}, em ${conta.moeda ?? "BRL"}, com dado até ${horaEDia(conta.atualizadaEm) ?? "a última sincronização"} (o dia de hoje é parcial).`
-      : "- Mídia: a Meta Ads não está conectada ou ainda não terminou a primeira sincronização. Não há número de mídia: trabalhe com o contexto da empresa e com o que a pessoa disser, e diga que o número falta.",
+      : `- Mídia: a Meta Ads não está conectada ou ainda não terminou a primeira sincronização, e as ferramentas de mídia não estão disponíveis. Trabalhe com o print anexado, com o contexto da empresa e com o que a pessoa disser; diga que os números da conta entram quando a Meta Ads estiver conectada em Integrações.${a.precisaDeMidia ? " Este trabalho depende das campanhas: sem print nem números na conversa, peça o print do Gerenciador de Anúncios (a lista de campanhas com investimento, resultados e custo por resultado) antes de oferecer a entrega." : ""}`,
     "- Não conectadas: Google Ads, GA4, loja e CRM (chegam em breve). Não há dado delas: não estime.",
     comContexto && "- O contexto da empresa (site, descrição, público, ofertas, canais, objetivos) vem da ferramenta contexto_da_empresa; o que estiver vazio, pergunte na conversa se for essencial.",
     "",
@@ -84,8 +84,8 @@ export function instrucoesDoMomento(a: AgenteDoCatalogo, v: Vocabulario, m: Mome
     linhas.push(
       `Momento: conversa depois da entrega "${m.entrega}" (ela está no histórico).`,
       m.comSaldo
-        ? "- Pergunta sobre a entrega ou sobre os números: leia com as ferramentas se precisar e responda chamando responder, no padrão de evidência. Essa resposta custa 1 crédito, cobrado quando chega. Quando as fontes não têm o dado, marque semDado: não gasta."
-        : "- O espaço está sem créditos: não chame responder. Para pergunta com número, diga em uma frase que a resposta com dado custa 1 crédito e o saldo acabou. O que não gasta segue normal.",
+        ? "- Pergunta sobre a entrega ou sobre os números: leia com as ferramentas se precisar e responda chamando responder, no padrão de evidência. Essa resposta custa 1 crédito, cobrado quando chega. Quando as fontes não têm o dado, marque semDado: não gasta. Leu número (das ferramentas ou do print) para responder: a resposta sai por responder, nunca em texto solto."
+        : "- O espaço está sem créditos: as ferramentas que leem número não estão disponíveis. Para pergunta com número, diga em uma frase que a resposta com dado custa 1 crédito e o saldo acabou, sem dar número. O que não gasta segue normal.",
       "- Agradecimento, confirmação ou conversa sem número: responda em texto curto, sem chamar responder (não gasta).",
       `- Pedido de ajuste ou de outra versão (mais curto, outro tom, só uma campanha): não refaça na conversa. Diga em uma frase como vai ajustar e chame pronto_para_entregar com o ajuste; a pessoa gera de novo pelo botão com o preço (${custo}).`,
       a.propoeVerba ? "- Se a pessoa pedir para mover verba entre campanhas, ou o dado sustentar isso, use propor_redistribuicao (a pessoa confirma na tela)." : "",

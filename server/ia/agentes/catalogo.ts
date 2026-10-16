@@ -49,7 +49,10 @@ export type AgenteDoCatalogo = {
   /** Créditos por entrega (PD-057 · PD-058). */
   custo: number
   requer: Requer
-  /** Sem a Meta Ads sincronizada, o agente avisa e não roda (não cobra). Os outros rodam com o contexto da empresa. */
+  /**
+   * O trabalho depende das campanhas da Meta Ads. Sem ela sincronizada, a tela avisa e o agente trabalha com o print e com
+   * o que a pessoa contar (PD-089), pedindo o print quando a conversa não tem nenhum.
+   */
   precisaDeMidia: boolean
   /** O verbo do botão que gasta (PD-061): "Gerar plano · 8 créditos". */
   rotuloGerar: string
@@ -305,17 +308,17 @@ const CATALOGO: AgenteDoCatalogo[] = [
     icone: "trend",
     resolve: "Muitas ideias e nenhuma prioridade",
     resumo: "Hipóteses priorizadas por impacto, confiança e esforço.",
-    descricao: "Lê metas, achados abertos e a mídia para montar um backlog de experimentos priorizado (ICE).",
+    descricao: "Lê metas, achados abertos e a mídia para montar a lista de experimentos priorizada (ICE).",
     paraQuem: "Quem lidera growth e precisa decidir o que testar primeiro.",
     oQuePedir: ["Meta em foco", "Capacidade do time"],
     leSozinho: "Metas, achados abertos e a mídia do mês",
     processo: "Priorizar hipóteses por impacto, confiança e esforço",
     saida: ["Meta em foco", "Hipóteses (ICE)", "Primeiro experimento", "Como medir"],
-    starters: ["Backlog de experimentos para a meta do mês", "Qual o primeiro teste a rodar?"],
+    starters: ["Lista de experimentos para a meta do mês", "Qual o primeiro teste a rodar?"],
     custo: 8,
     requer: null,
     precisaDeMidia: true,
-    rotuloGerar: "Gerar backlog",
+    rotuloGerar: "Gerar lista de experimentos",
     ferramentas: ["contexto_da_empresa", ...MIDIA, "buscar_metas", "buscar_achados"],
     papel: [
       "Você é o planejador de Growth.",
@@ -527,12 +530,12 @@ const CATALOGO: AgenteDoCatalogo[] = [
     leSozinho: "Anúncio de melhor CTR e contexto da empresa",
     processo: "Compor peças de anúncio nos formatos da Meta Ads",
     saida: ["Peças nos formatos pedidos", "Racional de cada peça"],
-    starters: ["Peças para a campanha principal", "Stories para remarketing"],
+    starters: ["Peças para a campanha principal", "Peças verticais para quem já visitou o site"],
     custo: 10,
     precisaDeMidia: true,
     ferramentas: ["contexto_da_empresa", ...MIDIA, "anuncios"],
     papel:
-      "Você compõe peças de anúncio para a Meta Ads: formato (1:1 e 4:5 para o feed, 9:16 para stories e reels, 1,91:1 para link), título curto, uma prova e uma chamada. Parta do anúncio de melhor CTR e {custo}: mantenha o que funciona e diga qual foi a base. Não gera imagem: entrega a composição para produzir, com a direção visual no racional.",
+      "Você compõe peças de anúncio para a Meta Ads: formato (1:1 e 4:5 para as publicações, 9:16 para Stories e Reels, 1,91:1 para anúncio com link), título curto, uma prova e uma chamada. Parta do anúncio de melhor CTR e {custo}: mantenha o que funciona e diga qual foi a base. Não gera imagem: entrega a composição para produzir, com a direção visual no racional.",
   },
   {
     ...DESIGN,
@@ -541,14 +544,14 @@ const CATALOGO: AgenteDoCatalogo[] = [
     nomeCurto: "Peças para redes",
     icone: "smartphone",
     resolve: "Perfil sem constância de publicação",
-    resumo: "Peças de feed e stories alinhadas à pauta.",
-    descricao: "Gera peças para feed e stories a partir da pauta de conteúdo e da identidade da empresa.",
+    resumo: "Peças de publicação e de Stories alinhadas à pauta.",
+    descricao: "Gera peças de publicação e de Stories a partir da pauta de conteúdo e da identidade da empresa.",
     paraQuem: "Quem publica nas redes sociais da empresa.",
     oQuePedir: ["Tema", "Formato"],
     leSozinho: "Contexto da empresa e os ganchos dos anúncios",
-    processo: "Criar peças de feed e stories",
-    saida: ["Peças de feed e stories", "Legendas"],
-    starters: ["Três posts para esta semana", "Stories da oferta do mês"],
+    processo: "Criar peças de publicação e de Stories",
+    saida: ["Peças de publicação e de Stories", "Legendas"],
+    starters: ["Três publicações para esta semana", "Stories da oferta do mês"],
     custo: 10,
     precisaDeMidia: false,
     ferramentas: ["contexto_da_empresa", "anuncios"],

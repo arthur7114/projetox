@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 
 const PROPORCAO: Record<FormatoDePeca, string> = { "1:1": "aspect-square", "9:16": "aspect-[9/16]", "1,91:1": "aspect-[1.91/1]", "4:5": "aspect-[4/5]" }
 /** As composições alternam os três fundos da marca, para a grade não parecer uma peça repetida. */
-const FUNDOS = ["bg-brand-ocean text-white", "bg-brand-aqua/15 text-brand-ocean", "bg-brand-cloud text-brand-ocean"]
+const FUNDOS = ["bg-brand-ocean text-primary-foreground", "bg-brand-aqua/15 text-brand-ocean", "bg-brand-cloud text-brand-ocean"]
 
 type Peca = NonNullable<Entrega["pecas"]>[number]
 
@@ -19,11 +19,11 @@ function ComposicaoDePeca({ p, i, marca }: { p: Peca; i: number; marca: string }
   return (
     <figure className="flex min-w-0 flex-col gap-1.5">
       <div className={cn("flex flex-col justify-between rounded-xl p-3", PROPORCAO[p.formato], FUNDOS[i % 3])}>
-        <span className="text-[11px] font-medium opacity-70">{marca}</span>
+        <span className="text-xs font-medium opacity-70">{marca}</span>
         <div className="flex flex-col gap-1">
           <span className="text-sm leading-tight font-semibold text-balance">{p.titulo}</span>
-          <span className="text-[11px] leading-snug opacity-80">{p.apoio}</span>
-          {p.chamada && <span className={cn("mt-1 self-start rounded-full px-2 py-0.5 text-[11px] font-medium", escuro ? "bg-white text-brand-ocean" : "bg-brand-ocean text-white")}>{p.chamada}</span>}
+          <span className="text-xs leading-snug opacity-80">{p.apoio}</span>
+          {p.chamada && <span className={cn("mt-1 self-start rounded-full px-2 py-0.5 text-xs font-medium", escuro ? "bg-background text-brand-ocean" : "bg-brand-ocean text-primary-foreground")}>{p.chamada}</span>}
         </div>
       </div>
       <figcaption className="text-xs text-muted-foreground tabular-nums">{p.formato}</figcaption>
@@ -46,7 +46,7 @@ function Bloco({ b }: { b: BlocoDaEntrega }) {
   if (b.tipo === "tabela")
     return (
       <div className="overflow-x-auto rounded-lg border">
-        <Table className="text-[13px]">
+        <Table className="text-sm">
           <TableHeader>
             <TableRow>
               {b.colunas.map((c) => (
@@ -102,7 +102,7 @@ export function Deliverable({ entrega, custo, marca, acoes, fontes = true }: { e
     <Artifact className="@container rounded-xl shadow-none">
       <ArtifactHeader className="flex-wrap gap-2 bg-muted/50">
         <div className="flex min-w-0 flex-col">
-          <h2 className="text-[15px] font-semibold text-foreground">{entrega.titulo}</h2>
+          <h2 className="text-base font-semibold text-foreground">{entrega.titulo}</h2>
           <ArtifactDescription className="text-xs tabular-nums">Interpretação e hipótese por IA · {creditosEm(custo)}</ArtifactDescription>
         </div>
         <ArtifactActions className="flex-wrap gap-1.5">

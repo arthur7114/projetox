@@ -16,8 +16,8 @@ export type TipoDeAgente = "copiloto" | "apresentacao" | "design"
 export type CategoriaDeAgente = "Copilotos" | "Apresentações" | "Imagens e design"
 export const CATEGORIAS: CategoriaDeAgente[] = ["Copilotos", "Apresentações", "Imagens e design"]
 
-/** O que falta para o agente rodar na empresa: a fonte de que depende (GA4, loja) ou a Meta Ads com dado. */
-export type FaltaDoAgente = "ga4" | "loja" | "midia"
+/** A fonte sem a qual o agente não roda na empresa: GA4 ou loja (sem a Meta Ads, ele trabalha com o print · PD-089). */
+export type FaltaDoAgente = "ga4" | "loja"
 
 export type AgenteNaTela = {
   id: string
@@ -46,6 +46,8 @@ export type AgenteNaTela = {
   precisaDeMidia: boolean
   disponivel?: boolean
   precisa?: FaltaDoAgente | null
+  /** Lê campanhas e a Meta Ads não tem dado nesta empresa: a tela avisa que ele trabalha com o print. */
+  semMidia?: boolean
   /** Sem CRM conectado, o Gestor de CRM entrega o modelo sem número (PD-090). */
   semNumero?: boolean
 }
@@ -55,8 +57,12 @@ export type CatalogoDeAgentes = {
   /** A resposta com dado depois da entrega (PD-063). */
   custoResposta: number
   saldo?: number
+  /** A Meta Ads da empresa: com dado, importando o histórico ou sem conexão. */
+  meta?: EstadoDaMeta
   midia?: { conta: string | null; atualizadaEm: string | null } | null
 }
+
+export type EstadoDaMeta = "com_dado" | "sincronizando" | "sem_conexao"
 
 export const useCatalogoDeAgentes = (empresa: string) => useApi<CatalogoDeAgentes>(`/api/agentes?empresa=${empresa}`)
 
@@ -163,22 +169,25 @@ export type ConversaAberta = {
 }
 export const abrirConversaDoAgente = (id: string) => chamarApi<ConversaAberta>(`/api/conversas/${encodeURIComponent(id)}`)
 
-/** Grava o que a tela mudou sem o modelo: Salvar, Útil, a resposta à proposta. Título e contexto ficam os da conversa. */
-export const gravarConversaDoAgente = (empresa: string, id: string, c: { agente: string; mensagens: MensagemDoAgente[]; salva?: boolean }) =>
-  chamarApi(`/api/empresas/${empresa}/agentes/conversas/${encodeURIComponent(id)}`, { method: "PUT", corpo: c })
+/** Útil ou Não útil numa resposta: muda só a avaliação da mensagem, no banco. */
+export const avaliarMensagem = (conversa: string, mensagem: string, feedback: Feedback | null) =>
+  chamarApi(`/api/conversas/${encodeURIComponent(conversa)}/mensagens/${encodeURIComponent(mensagem)}`, { method: "PATCH", corpo: { feedback } })
 
 export const renomearConversa = (id: string, titulo: string) => chamarApi(`/api/conversas/${encodeURIComponent(id)}`, { method: "PATCH", corpo: { titulo } })
 export const fixarConversa = (id: string, fixada: boolean) => chamarApi(`/api/conversas/${encodeURIComponent(id)}`, { method: "PATCH", corpo: { fixada } })
 export const excluirConversa = (id: string) => chamarApi(`/api/conversas/${encodeURIComponent(id)}`, { method: "DELETE" })
 
-export type ResultadoDaProposta = { destino: "achado"; achado: { id: string; titulo: string }; decidido: boolean } | { destino: "conversa" }
-/** Confirma a proposta de verba: decisão no achado (ou anotação, no de orçamento); sem achado aberto, fica na conversa. */
-export const confirmarProposta = (empresa: string, p: { agente: string; achado?: string; proposta: Pick<PropostaNaTela, "valorPorDia" | "motivo"> & { de: { nome: string }; para: { nome: string } } }) =>
-  chamarApi<ResultadoDaProposta>(`/api/empresas/${empresa}/agentes/propostas`, { method: "POST", corpo: p })
+export type ResultadoDaProposta = { destino: DestinoDaProposta; anotada: boolean; decidido: boolean }
+/**
+ * A resposta à proposta de verba, gravada no cartão pelo servidor: confirmar registra no achado (anotação, no de orçamento)
+ * ou, sem achado aberto, na conversa. Proposta já respondida (outra aba): `ja_registrada`.
+ */
+export const responderProposta = (empresa: string, r: { conversa: string; mensagem: string; proposta: string; aceita: boolean }) =>
+  chamarApi<ResultadoDaProposta>(`/api/empresas/${empresa}/agentes/propostas`, { method: "POST", corpo: r })
 
-/** Anexa a entrega ao histórico do achado de onde a conversa veio (contrato 06.1 · U6). */
-export const anexarEntregaAoAchado = (empresa: string, achado: string, e: { agente: string; titulo: string; resumo: string }) =>
-  chamarApi(`/api/empresas/${empresa}/agentes/achados/${achado}/entrega`, { method: "POST", corpo: { agente: e.agente, titulo: e.titulo.slice(0, 200), resumo: e.resumo.slice(0, 400) } })
+/** Anexa a entrega ao histórico do achado de onde a conversa veio (contrato 06.1 · U6); uma vez por entrega. */
+export const anexarEntregaAoAchado = (empresa: string, conversa: string, e: { mensagem: string; parte: number }) =>
+  chamarApi<{ achado: string; titulo: string }>(`/api/empresas/${empresa}/agentes/conversas/${encodeURIComponent(conversa)}/entregas`, { method: "POST", corpo: e })
 
 // ─── Contexto vindo da URL ───────────────────────────────────────────────────────────────────────────────────────
 

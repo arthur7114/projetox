@@ -27,6 +27,12 @@ const reaisNoResumo = (x: number | null | undefined) => (x === null || x === und
 
 export type EmpresaDaLeitura = { empresa: string; vocabulario: Vocabulario }
 
+/**
+ * O formato do `resumo` que a tela mostra. "agentes": chaves com acento e dinheiro em reais (Marketing OS). "copiloto": o
+ * resumo de sempre do Perguntar à IA, que esta extração não muda (as chaves e os números como estavam).
+ */
+export type EstiloDoResumo = "agentes" | "copiloto"
+
 const METAS: Record<string, (v: Vocabulario) => string> = {
   spend: () => "Orçamento do mês (investimento)",
   leads: (v) => nomes(v).Resultado,
@@ -52,9 +58,10 @@ async function entidades(banco: SupabaseClient, empresa: string, nivel: string, 
  * As ferramentas que leem a empresa. `lidos` junta os períodos que as ferramentas leram (as fontes da resposta).
  * O Copiloto usa as quatro primeiras; os agentes escolhem as suas no catálogo.
  */
-export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura, lidos: Set<string>) {
+export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura, lidos: Set<string>, estilo: EstiloDoResumo = "agentes") {
   const v = p.vocabulario
   const n = nomes(v)
+  const doCopiloto = estilo === "copiloto"
 
   const dias = async (de: string, ate: string, campanha?: string) => {
     const { data, error } = await banco.rpc("midia_dias_da_empresa", { p_empresa: p.empresa, p_de: de, p_ate: ate, p_campanha: campanha ?? null })
@@ -76,7 +83,9 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
       const rotulo = comp ? `${faixa(de, ate)} vs ${faixa(comp.de, comp.ate)}` : faixa(de, ate)
       lidos.add(rotulo)
       return {
-        resumo: { "período": rotulo, investimento: reaisNoResumo(total.investimento), [n.Resultado.toLowerCase()]: total[n.resultado] ?? 0, [n.Custo]: reaisNoResumo(total[n.custo]) },
+        resumo: doCopiloto
+          ? { periodo: rotulo, investimento: total.investimento, [n.resultado]: total[n.resultado], [n.custo]: total[n.custo] }
+          : { "período": rotulo, investimento: reaisNoResumo(total.investimento), [n.Resultado.toLowerCase()]: total[n.resultado] ?? 0, [n.Custo]: reaisNoResumo(total[n.custo]) },
         periodo: { de, ate },
         comparacao: comp,
         total,
@@ -111,7 +120,10 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
           anterior: comp ? comMetricas(b ? somas(b) : somar([]), v) : null,
         }
       })
-      return { resumo: { "período": rotulo, [nivel === "campanha" ? "campanhas" : nivel === "conjunto" ? "conjuntos" : "anúncios"]: linhas.length }, nivel, periodo: { de, ate }, comparacao: comp, linhas }
+      const resumo = doCopiloto
+        ? { periodo: rotulo, [nivel === "campanha" ? "campanhas" : nivel === "conjunto" ? "conjuntos" : "anuncios"]: linhas.length }
+        : { "período": rotulo, [nivel === "campanha" ? "campanhas" : nivel === "conjunto" ? "conjuntos" : "anúncios"]: linhas.length }
+      return { resumo, nivel, periodo: { de, ate }, comparacao: comp, linhas }
     },
   })
 
@@ -125,7 +137,8 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
       const { data, error } = await banco.rpc("metas_da_empresa", { p_empresa: p.empresa, p_mes: mes })
       if (error) throw new Error(error.message)
       const metas = ((data as { metas?: { metrica: string; alvo: number }[] } | null)?.metas ?? []).map((m) => ({ metrica: METAS[m.metrica]?.(v) ?? m.metrica, alvo: Number(m.alvo) }))
-      return { resumo: { "mês": `${mes.slice(5, 7)}/${mes.slice(0, 4)}`, metas: metas.length }, mes, metas }
+      const resumo = doCopiloto ? { mes: mes.slice(0, 7), metas: metas.length } : { "mês": `${mes.slice(5, 7)}/${mes.slice(0, 4)}`, metas: metas.length }
+      return { resumo, mes, metas }
     },
   })
 

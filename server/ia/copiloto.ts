@@ -62,8 +62,14 @@ function instrucoes(p: Pergunta): string {
 /** Cria o agente desta pergunta e devolve, junto, os períodos que as ferramentas leram (para as fontes da resposta). */
 export function criarCopiloto(ia: IaPronta, banco: SupabaseClient, p: Pergunta) {
   const lidos = new Set<string>()
-  // As mesmas ferramentas de leitura dos agentes do Marketing OS (server/ia/ferramentas.ts); o Copiloto usa quatro.
-  const { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados } = ferramentasDeLeitura(banco, { empresa: p.empresa, vocabulario: p.vocabulario }, lidos)
+  // As mesmas ferramentas de leitura dos agentes do Marketing OS (server/ia/ferramentas.ts); o Copiloto usa quatro, com o
+  // resumo de sempre na tela.
+  const { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados } = ferramentasDeLeitura(
+    banco,
+    { empresa: p.empresa, vocabulario: p.vocabulario },
+    lidos,
+    "copiloto",
+  )
 
   const responder = createTool({
     id: "responder",

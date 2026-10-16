@@ -1,6 +1,6 @@
 import { Chat, useChat } from "@ai-sdk/react"
 import { DefaultChatTransport, type FileUIPart } from "ai"
-import { ChevronDown, Coins, Copy, Unplug } from "lucide-react"
+import { ChevronDown, Copy } from "lucide-react"
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 
@@ -31,18 +31,19 @@ import { useMarketingOs, type ValorDoMarketingOs } from "@/features/agents/use-m
 import {
   abrirConversaDoAgente,
   anexarEntregaAoAchado,
+  avaliarMensagem,
   chipsDoContexto,
-  confirmarProposta,
   contextoDaUrl,
   creditosEm,
-  gravarConversaDoAgente,
   paramsDoContexto,
+  responderProposta,
   temContexto,
   urlDaConversa,
   useNomesDoContexto,
   type AgenteNaTela,
   type ContextoFixado,
-  type DestinoDaProposta,
+  type EstadoDaMeta,
+  type FaltaDoAgente,
   type MensagemDoAgente,
   type MetadadosDoAgente,
   type SugestaoDoAgente,
@@ -54,7 +55,8 @@ import type { Feedback } from "@/lib/ia/resposta"
 import { cn } from "@/lib/utils"
 
 // 06.1 Conversa com o agente (PD-085 · PD-090 · contrato 06.1): o agente roda no servidor (server/rotas/agentes.ts) e fala
-// com a tela pelo transporte padrão do AI SDK, com o token da sessão. Pedir e responder às perguntas dele não gastam; o
+// com a tela pelo transporte padrão do AI SDK, com o token da sessão. A tela manda só a mensagem nova: o histórico é o que o
+// servidor gravou, e o turno está gravado quando a resposta termina. Pedir e responder às perguntas dele não gastam; o
 // botão "Gerar … · N créditos" gera a entrega (cobrada no servidor quando chega); depois dela, só a resposta com dado custa
 // 1 crédito. `?conversa=` abre uma conversa da barra; `?campanha=` · `?achado=` · `?material=` fixam o contexto da nova.
 
@@ -80,11 +82,16 @@ const emFrase = (s: string) => (/^[A-Z]{2,}|^Meta/.test(s) ? s : s.charAt(0).toL
 
 const ERROS: Record<string, string> = {
   ia_sem_configuracao: "A IA do espaço não está conectada. Quem gerencia o espaço conecta em Integrações.",
-  dados_invalidos: "A mensagem não pôde ser enviada. Se anexou imagens, tente com menos.",
+  dados_invalidos: "A mensagem não pôde ser enviada. Confira o texto e as imagens e tente de novo.",
   nao_encontrado: "Esta conversa não existe mais ou é de outro agente.",
   sem_permissao: "Você não tem acesso a esta empresa.",
   sem_sessao: "A sessão expirou. Entre de novo para continuar.",
+  conversa_longa: "Esta conversa chegou ao tamanho máximo. Continue numa conversa nova com este agente; esta fica guardada na barra.",
 }
+/** Erros em que tentar de novo não adianta. */
+const SEM_REPETIR = new Set(["nao_encontrado", "sem_permissao", "conversa_longa", "dados_invalidos"])
+
+type AvisoDaConversa = { texto: string; repetir?: boolean; acao?: { to: string; rotulo: string } }
 function codigoDoErro(e: Error): string {
   return /"erro":"(\w+)"/.exec(e.message)?.[1] ?? (/fetch|network/i.test(e.message) ? "sem_conexao" : "erro")
 }
@@ -195,10 +202,22 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   // (no primeiro envio) segue a mesma, sem recarregar no meio da resposta.
   if (alvo !== s.alvo && !(conversaDaUrl && conversaDaUrl === s.id)) setS(inicial(alvo, conversaDaUrl, params))
 
-  const [aviso, setAviso] = useState<{ texto: string; repetir?: boolean } | null>(null)
+  const [aviso, setAviso] = useState<AvisoDaConversa | null>(null)
   const [sobre, setSobre] = useState(false)
   const [enviandoAnexos, setEnviandoAnexos] = useState(false)
   const campoRef = useRef<HTMLTextAreaElement>(null)
+  // A barra relê a lista depois da resposta (e de novo um pouco depois, para o título da IA que chega atrasado). Saindo da
+  // conversa, a releitura atrasada pendente para, e a resposta que terminar depois não agenda outra.
+  const releituras = useRef<{ vivo: boolean; timers: number[] }>({ vivo: true, timers: [] })
+  useEffect(() => {
+    const r = releituras.current
+    r.vivo = true
+    return () => {
+      r.vivo = false
+      r.timers.forEach((x) => window.clearTimeout(x))
+      r.timers = []
+    }
+  }, [])
 
   const contexto = useNomesDoContexto(empresa.id, s.contexto)
   const saldo = ia?.saldo ?? catalogo?.saldo ?? 0
@@ -214,24 +233,30 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
         messages: mensagens,
         transport: new DefaultChatTransport<MensagemDoAgente>({
           api: urlDaConversa(empresa.id, agenteId),
+          // Só a mensagem nova: o servidor conversa a partir do histórico gravado.
           prepareSendMessagesRequest: async ({ id: conversa, messages }) => ({
             headers: await cabecalhos(),
-            body: { id: conversa, messages, ...(temContexto(ctx) ? { contexto: paraServidor(ctx) } : {}) },
+            body: { id: conversa, message: messages[messages.length - 1], ...(temContexto(ctx) ? { contexto: paraServidor(ctx) } : {}) },
           }),
         }),
         // O título gerado pela IA chega junto com a primeira resposta e troca o provisório na barra.
         onData: (parte) => {
           if (parte.type === "data-titulo") anotarConversa({ id, titulo: parte.data.titulo })
         },
-        // O débito e a gravação são do servidor: aqui o saldo e a barra voltam a ser lidos (a gravação termina logo depois).
+        // O débito e a gravação são do servidor (o turno já está gravado quando a resposta termina): aqui o saldo e a barra
+        // voltam a ser lidos.
         onFinish: () => {
           void lerIa()
-          window.setTimeout(lerConversas, 1500)
-          window.setTimeout(lerConversas, 6000)
+          lerConversas()
+          if (releituras.current.vivo) releituras.current.timers.push(window.setTimeout(lerConversas, 5000))
         },
         onError: (e) => {
           const codigo = codigoDoErro(e)
-          setAviso({ texto: ERROS[codigo] ?? "Não foi possível responder agora. Nada foi cobrado.", repetir: codigo !== "nao_encontrado" && codigo !== "sem_permissao" })
+          setAviso({
+            texto: ERROS[codigo] ?? "Não foi possível responder agora. Nada foi cobrado.",
+            repetir: !SEM_REPETIR.has(codigo),
+            ...(codigo === "conversa_longa" ? { acao: { to: `/agents/${agenteId}`, rotulo: "Nova conversa" } } : {}),
+          })
           void lerIa()
         },
       }),
@@ -326,6 +351,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   const tirarChip = s.chat ? undefined : (k: ChipDoCampo["chave"]) => setS((x) => ({ ...x, contexto: { ...x.contexto, [k]: undefined } }))
 
   const avisoDeFalta = falta && <AvisoDeFalta falta={falta} />
+  const avisoSemMidia = !falta && agente.semMidia && <AvisoSemMidia meta={catalogo?.meta} />
   const dicaAntes = falta ? undefined : `Pedir não gasta. A entrega custa ${creditosEm(agente.custo)}.`
   const fav = favoritos.includes(agente.id)
   const campoComum = {
@@ -391,6 +417,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
             {agente.semNumero && <p className="text-xs text-muted-foreground">Sem CRM conectado, este agente entrega o modelo sem número.</p>}
           </div>
           {avisoDeFalta}
+          {avisoSemMidia}
           {iaDesligada && <AvisoDaIa empresa={empresa} />}
           {!falta && !iaDesligada && <CreditsNote compact falta={{ custo: agente.custo, oque: "Cada entrega" }} real={{ saldo, renova: renovaEm() }} />}
           {aviso && <Aviso aviso={aviso} />}
@@ -456,30 +483,46 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
 }
 
 /** Sem a fonte de que o agente depende (PD-090 · PD-095): o fato e o caminho, sem preço; o agente não roda nem cobra. */
-function AvisoDeFalta({ falta }: { falta: "ga4" | "loja" | "midia" }) {
+function AvisoDeFalta({ falta }: { falta: FaltaDoAgente }) {
   const t =
     falta === "ga4"
       ? { texto: "Este agente lê o funil do site no GA4, que ainda não está conectado (o conector chega em breve). Até lá, ele não roda nem cobra.", to: "/integrations?categoria=site" }
-      : falta === "loja"
-        ? { texto: "Este agente lê a loja (pedidos, receita e produtos), e nenhuma loja está conectada. Até lá, ele não roda nem cobra.", to: "/integrations?categoria=ecommerce" }
-        : { texto: "Este agente lê as campanhas da Meta Ads, que ainda não tem dado sincronizado nesta empresa. Até lá, ele não roda nem cobra.", to: "/integrations" }
+      : { texto: "Este agente lê a loja (pedidos, receita e produtos), e nenhuma loja está conectada. Até lá, ele não roda nem cobra.", to: "/integrations?categoria=ecommerce" }
   return (
-    <p className="flex flex-wrap items-start gap-x-2 gap-y-1 rounded-xl bg-muted/60 px-3 py-2.5 text-sm">
-      <Unplug aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1">
-        {t.texto}{" "}
-        <Link to={t.to} className={LINK}>
-          Abrir Integrações
-        </Link>
-      </span>
+    <p className="rounded-xl bg-muted/60 px-3 py-2.5 text-sm">
+      {t.texto}{" "}
+      <Link to={t.to} className={LINK}>
+        Abrir Integrações
+      </Link>
     </p>
   )
 }
 
-function Aviso({ aviso, onRepetir }: { aviso: { texto: string; repetir?: boolean }; onRepetir?: () => void }) {
+/** Sem a Meta Ads com dado (PD-089): o agente que lê campanhas trabalha com o print e com o que a pessoa contar. */
+function AvisoSemMidia({ meta }: { meta?: EstadoDaMeta }) {
+  return (
+    <p className="rounded-xl bg-muted/60 px-3 py-2.5 text-sm">
+      {meta === "sincronizando"
+        ? "A Meta Ads ainda está importando o histórico. Até lá, o agente trabalha com o print das campanhas que você anexar e com o que contar."
+        : "A Meta Ads não está conectada nesta empresa. O agente trabalha com o print das campanhas que você anexar e com o que contar; os números da conta entram quando ela estiver conectada."}{" "}
+      {meta !== "sincronizando" && (
+        <Link to="/integrations" className={LINK}>
+          Abrir Integrações
+        </Link>
+      )}
+    </p>
+  )
+}
+
+function Aviso({ aviso, onRepetir }: { aviso: AvisoDaConversa; onRepetir?: () => void }) {
   return (
     <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-muted/60 px-3 py-2 text-xs">
       {aviso.texto}
+      {aviso.acao && (
+        <Link to={aviso.acao.to} className={LINK}>
+          {aviso.acao.rotulo}
+        </Link>
+      )}
       {aviso.repetir && onRepetir && (
         <Button variant="outline" size="xs" onClick={onRepetir}>
           Tentar de novo
@@ -498,51 +541,6 @@ function ImagemAnexada({ url, nome }: { url: string; nome?: string }) {
       <img src={src} alt={nome || "Imagem anexada"} className="size-full object-cover" />
     </a>
   )
-}
-
-type Gravacao = { empresa: string; conversa: string; agente: string; mensagens: MensagemDoAgente[] }
-
-/**
- * A fila do que a tela grava sem o modelo (Útil, resposta à proposta, anexar ao achado). O servidor grava a conversa logo
- * depois de a resposta terminar: a gravação da tela sai pelo menos 2,5 s depois do fim da resposta, uma de cada vez e sempre
- * com a versão mais nova. Na conversa que o servidor ainda não gravou (nao_encontrado), tenta de novo algumas vezes.
- */
-function criarFilaDeGravacao() {
-  let pendente: { g: Gravacao; onFalha: () => void } | null = null
-  let voando = false
-  let timer: number | null = null
-  let fimDaResposta = 0
-
-  function agendar(tentativa: number) {
-    if (voando || timer !== null) return
-    const espera = Math.max(0, fimDaResposta + 2500 - Date.now(), tentativa * 1500)
-    timer = window.setTimeout(() => {
-      timer = null
-      const atual = pendente
-      if (!atual) return
-      pendente = null
-      voando = true
-      void gravarConversaDoAgente(atual.g.empresa, atual.g.conversa, { agente: atual.g.agente, mensagens: atual.g.mensagens }).then((r) => {
-        voando = false
-        if (!r.ok && r.erro === "nao_encontrado" && tentativa < 4) {
-          pendente ??= atual
-          return agendar(tentativa + 1)
-        }
-        if (!r.ok) atual.onFalha()
-        if (pendente) agendar(0)
-      })
-    }, espera)
-  }
-
-  return {
-    marcarFimDaResposta: () => {
-      fimDaResposta = Date.now()
-    },
-    gravar: (g: Gravacao, onFalha: () => void) => {
-      pendente = { g, onFalha }
-      agendar(0)
-    },
-  }
 }
 
 // ─── A conversa com mensagens ────────────────────────────────────────────────────────────────────────────────────
@@ -579,8 +577,8 @@ function ConversaAtiva({
   saldo: number
   custoResposta: number
   contexto: ContextoFixado
-  aviso: { texto: string; repetir?: boolean } | null
-  onAviso: (a: { texto: string; repetir?: boolean } | null) => void
+  aviso: AvisoDaConversa | null
+  onAviso: (a: AvisoDaConversa | null) => void
   avisoDeFalta: ReactNode
   iaDesligada: boolean
   enviandoAnexos: boolean
@@ -601,69 +599,64 @@ function ConversaAtiva({
   const temEntrega = indiceDaUltimaEntrega >= 0
   const indiceDaUltimaProposta = messages.findLastIndex((m) => m.parts.some((p) => p.type === "data-proposta"))
 
-  // O que a tela muda sem o modelo espera a gravação do servidor (ver `criarFilaDeGravacao`).
-  const [fila] = useState(criarFilaDeGravacao)
-  const estavaOcupado = useRef(false)
-  useEffect(() => {
-    const agora = status === "submitted" || status === "streaming"
-    if (estavaOcupado.current && !agora) fila.marcarFimDaResposta()
-    estavaOcupado.current = agora
-  }, [status, fila])
-
-  /** Grava o que a tela mudou sem o modelo. Título e contexto ficam os da conversa. */
-  const gravar = (mensagens: MensagemDoAgente[]) =>
-    fila.gravar({ empresa: empresa.id, conversa: chat.id, agente: agente.id, mensagens }, () => onAviso({ texto: "Não foi possível gravar a mudança. Tente de novo." }))
-
-  const avaliar = (id: string, f: Feedback | undefined) => {
-    if (busy) return
-    const novas = messages.map((m) => (m.id === id ? { ...m, metadata: { ...m.metadata, feedback: f } } : m))
-    setMessages(novas)
-    gravar(novas)
-  }
-
-  const responderProposta = async (msgId: string, propostaId: string, aceita: boolean) => {
-    const parte = messages.find((m) => m.id === msgId)?.parts.find((p) => p.type === "data-proposta" && p.data.id === propostaId)
-    if (!parte || parte.type !== "data-proposta" || busy) return
-    let destino: DestinoDaProposta = parte.data.destino
-    let anotada = false
-    if (aceita) {
-      setRespondendo(propostaId)
-      const p = parte.data
-      const r = await confirmarProposta(empresa.id, {
-        agente: agente.id,
-        ...(p.destino.tipo === "achado" ? { achado: p.destino.id } : contexto.achado ? { achado: contexto.achado.id } : {}),
-        proposta: { de: { nome: p.de.nome }, para: { nome: p.para.nome }, valorPorDia: p.valorPorDia, motivo: p.motivo.slice(0, 400) },
-      })
-      setRespondendo(null)
-      if (!r.ok) return onAviso({ texto: "Não foi possível registrar a decisão. Tente de novo." })
-      if (r.dados.destino === "achado") {
-        destino = { tipo: "achado", id: r.dados.achado.id, titulo: r.dados.achado.titulo }
-        anotada = !r.dados.decidido
-      } else destino = { tipo: "conversa" }
+  // O que a tela muda sem o modelo vai direto ao banco, só naquela parte da mensagem (o turno já está gravado quando a
+  // resposta termina): Útil, a resposta à proposta e a entrega anexada ao achado.
+  const [avaliando, setAvaliando] = useState(false)
+  const avaliar = async (id: string, f: Feedback | undefined) => {
+    if (busy || avaliando) return
+    const antes = messages.find((m) => m.id === id)?.metadata?.feedback
+    const trocar = (valor: Feedback | undefined) => setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, metadata: { ...m.metadata, feedback: valor } } : m)))
+    trocar(f)
+    setAvaliando(true)
+    const r = await avaliarMensagem(chat.id, id, f ?? null)
+    setAvaliando(false)
+    if (!r.ok) {
+      trocar(antes)
+      onAviso({ texto: "Não foi possível guardar a avaliação. Tente de novo." })
     }
-    const novas = messages.map((m) =>
-      m.id !== msgId
-        ? m
-        : {
-            ...m,
-            parts: m.parts.map((p): Parte => (p.type === "data-proposta" && p.data.id === propostaId ? { ...p, data: { ...p.data, estado: aceita ? "registrada" : "recusada", destino, ...(anotada ? { anotada: true } : {}) } } : p)),
-          },
-    )
-    setMessages(novas)
-    gravar(novas)
   }
 
-  /** A entrega vai para o histórico do achado de origem como nota (o estado dele não muda). */
+  /** Relê as mensagens gravadas (a proposta respondida em outra aba aparece como está). */
+  const reler = async () => {
+    const r = await abrirConversaDoAgente(chat.id)
+    if (r.ok && Array.isArray(r.dados.mensagens)) setMessages(r.dados.mensagens)
+  }
+
+  const responderAProposta = async (msgId: string, propostaId: string, aceita: boolean) => {
+    if (busy || respondendo) return
+    setRespondendo(propostaId)
+    const r = await responderProposta(empresa.id, { conversa: chat.id, mensagem: msgId, proposta: propostaId, aceita })
+    setRespondendo(null)
+    if (!r.ok) {
+      if (r.erro === "ja_registrada") {
+        onAviso({ texto: "Esta proposta já tinha resposta. A conversa mostra como ficou." })
+        return void reler()
+      }
+      return onAviso({ texto: aceita ? "Não foi possível registrar a decisão. Tente de novo." : "Não foi possível registrar a recusa. Tente de novo." })
+    }
+    const { destino, anotada } = r.dados
+    setMessages((ms) =>
+      ms.map((m) =>
+        m.id !== msgId
+          ? m
+          : {
+              ...m,
+              parts: m.parts.map((p): Parte => (p.type === "data-proposta" && p.data.id === propostaId ? { ...p, data: { ...p.data, estado: aceita ? "registrada" : "recusada", destino, ...(anotada ? { anotada: true } : {}) } } : p)),
+            },
+      ),
+    )
+  }
+
+  /** A entrega vai para o histórico do achado de origem como nota (o estado dele não muda), uma vez. */
   const anexar = async (msgId: string, indice: number) => {
     const parte = messages.find((m) => m.id === msgId)?.parts[indice]
-    if (!contexto.achado || !parte || parte.type !== "data-deliverable" || busy) return
+    if (!contexto.achado || !parte || parte.type !== "data-deliverable" || busy || anexando) return
     setAnexando(`${msgId}-${indice}`)
-    const r = await anexarEntregaAoAchado(empresa.id, contexto.achado.id, { agente: agente.id, titulo: parte.data.entrega.titulo, resumo: parte.data.entrega.resumo })
+    const r = await anexarEntregaAoAchado(empresa.id, chat.id, { mensagem: msgId, parte: indice })
     setAnexando(null)
-    if (!r.ok) return onAviso({ texto: r.erro === "nao_encontrado" ? "O achado de origem não está mais aberto." : "Não foi possível anexar ao achado. Tente de novo." })
-    const novas = messages.map((m) => (m.id !== msgId ? m : { ...m, parts: m.parts.map((x, j): Parte => (j === indice && x.type === "data-deliverable" ? { ...x, data: { ...x.data, anexada: true } } : x)) }))
-    setMessages(novas)
-    gravar(novas)
+    if (!r.ok && r.erro !== "ja_registrada")
+      return onAviso({ texto: r.erro === "nao_encontrado" ? "O achado de origem não está mais aberto." : "Não foi possível anexar ao achado. Tente de novo." })
+    setMessages((ms) => ms.map((m) => (m.id !== msgId ? m : { ...m, parts: m.parts.map((x, j): Parte => (j === indice && x.type === "data-deliverable" ? { ...x, data: { ...x.data, anexada: true } } : x)) })))
   }
 
   // O botão e a sugestão com preço geram; o resto só conversa (PD-061).
@@ -760,20 +753,17 @@ function ConversaAtiva({
                     if (p.type === "data-answer") return <AnswerBlocks key={key} a={p.data} showSources={fontes.length === 0} />
                     if (p.type === "data-notice")
                       return (
-                        <p key={key} className="flex flex-wrap items-start gap-x-2 gap-y-1 rounded-xl bg-muted/60 px-3 py-2 text-sm">
-                          {p.data.icone === "saldo" ? <Coins aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" /> : p.data.icone === "fonte" ? <Unplug aria-hidden className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" /> : null}
-                          <span className="min-w-0 flex-1">
-                            {p.data.texto}{" "}
-                            {p.data.to && (
-                              <Link to={p.data.to} className={LINK}>
-                                {p.data.rotulo ?? "Abrir"}
-                              </Link>
-                            )}
-                          </span>
+                        <p key={key} className="rounded-xl bg-muted/60 px-3 py-2 text-sm">
+                          {p.data.texto}{" "}
+                          {p.data.to && (
+                            <Link to={p.data.to} className={LINK}>
+                              {p.data.rotulo ?? "Abrir"}
+                            </Link>
+                          )}
                         </p>
                       )
                     if (p.type === "data-proposta")
-                      return <Proposta key={key} p={p.data} substituida={p.data.estado === "pendente" && mi < indiceDaUltimaProposta} ocupado={busy || respondendo === p.data.id} onResponder={(aceita) => void responderProposta(m.id, p.data.id, aceita)} />
+                      return <Proposta key={key} p={p.data} substituida={p.data.estado === "pendente" && mi < indiceDaUltimaProposta} ocupado={busy || respondendo === p.data.id} onResponder={(aceita) => void responderAProposta(m.id, p.data.id, aceita)} />
                     if (ehFerramenta(p)) {
                       // As consultas viram uma linha só: "Consultou …", com o que cada uma trouxe ao abrir. Parada no meio, a
                       // consulta que não voltou sai do registro em vez de seguir "Consultando…".
@@ -820,7 +810,7 @@ function ConversaAtiva({
                     <MessageAction tooltip="Copiar" label="Copiar resposta" onClick={() => void navigator.clipboard?.writeText(textoDaMensagem(m, agente.nome))}>
                       <Copy className="size-3.5" />
                     </MessageAction>
-                    {avaliavel && <AnswerFeedback value={m.metadata?.feedback} onChange={(f) => avaliar(m.id, f)} label="Avaliar este resultado" />}
+                    {avaliavel && <AnswerFeedback value={m.metadata?.feedback} onChange={(f) => void avaliar(m.id, f)} label="Avaliar este resultado" />}
                     {!entrega && (m.metadata?.creditos ?? 0) > 0 && <span className="px-1 text-xs text-muted-foreground tabular-nums">{creditosEm(m.metadata?.creditos ?? 0)}</span>}
                     {mi === indiceDaUltimaEntrega && !busy && (
                       <Button variant="outline" size="xs" onClick={() => gerar("Gerar de novo")} disabled={saldo < agente.custo || iaDesligada} className="ml-1 tabular-nums">

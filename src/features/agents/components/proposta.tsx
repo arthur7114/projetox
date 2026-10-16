@@ -18,7 +18,7 @@ export function Proposta({ p, substituida, ocupado, onResponder }: { p: Proposta
   return (
     <Confirmation approval={approval} state={estado} role="group" aria-labelledby={`proposta-${p.id}`} className="rounded-xl border-primary/30 bg-primary/5">
       <ConfirmationTitle className="flex flex-col gap-1">
-        <span id={`proposta-${p.id}`} className="text-[15px] font-semibold text-foreground">
+        <span id={`proposta-${p.id}`} className="text-base font-semibold text-foreground">
           Mover {reais(p.valorPorDia)} por dia de {p.de.nome} para {p.para.nome}
         </span>
         {p.motivo && <span className="text-sm">{p.motivo}</span>}

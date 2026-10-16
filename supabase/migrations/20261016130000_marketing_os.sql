@@ -2,8 +2,13 @@
 -- com eles ganham a barra lateral de conversas (padrão ChatGPT e Claude): renomear, fixar, excluir e buscar.
 --
 --   contexto     tudo o que a API precisa para rodar um agente numa chamada: pessoa, empresa e o contexto dela, a conta
---                da Meta Ads, as outras fontes conectadas, o saldo do espaço e a conversa pedida (nova, minha ou de outro)
---   conversas    `fixada` (fica no topo da barra); a lista ganha busca e o fixar; renomear, fixar e excluir só pela dona
+--                da Meta Ads, as outras fontes conectadas, o saldo do espaço e a conversa pedida (nova, minha ou de outro),
+--                com o histórico gravado (a API conversa a partir dele, não do que o navegador manda)
+--   conversas    `fixada` (fica no topo da barra); a lista ganha busca e o fixar; renomear, fixar e excluir só pela dona;
+--                o título da IA entra só no lugar do provisório
+--   mensagens    o que a tela muda sem o modelo (Útil, a resposta à proposta, anexar a entrega ao achado) muda só aquela
+--                parte da mensagem, com a conversa travada: a gravação de um turno novo não se perde e dois cliques não
+--                registram duas vezes
 --   achado       a proposta do agente de mover verba entre campanhas não muda o total do mês: no achado de orçamento ela
 --                entra só no histórico (PD-062), por `anotar_achado`; nos outros achados é decisão (`triar_achado`)
 
@@ -11,7 +16,8 @@
 
 /**
  * O contexto de uma conversa com um agente. `conversa`: estado 'nova' (o id está livre), 'minha' (desta pessoa e desta
- * empresa, com o agente e o título) ou 'outra' (o id é de outra conversa: a API recusa sem dizer de quem).
+ * empresa, com o agente, o título, as mensagens gravadas e o tamanho delas) ou 'outra' (o id é de outra conversa: a API
+ * recusa sem dizer de quem).
  */
 create function public.contexto_do_marketing_os(p_empresa uuid, p_conversa text default null)
 returns jsonb
@@ -45,7 +51,8 @@ begin
     'conversa', case
       when p_conversa is null or c.id is null then jsonb_build_object('estado', 'nova')
       when c.pessoa_id = (select auth.uid()) and c.empresa_id = p_empresa
-        then jsonb_build_object('estado', 'minha', 'agente', c.agente, 'titulo', c.titulo)
+        then jsonb_build_object('estado', 'minha', 'agente', c.agente, 'titulo', c.titulo, 'mensagens', c.mensagens,
+                                'quantas', jsonb_array_length(c.mensagens), 'tamanho', octet_length(c.mensagens::text))
       else jsonb_build_object('estado', 'outra')
     end
   );
@@ -116,22 +123,51 @@ begin
 end;
 $$;
 
-/** Renomear: só a dona. Não mexe na ordem da barra (a data é a da última mensagem). */
+/**
+ * Renomear: só a dona. Não mexe na ordem da barra (a data é a da última mensagem). O evento não leva o título (a
+ * conversa é de quem conversou; o evento quem lê é o Administrador).
+ */
 create function public.renomear_conversa(p_conversa text, p_titulo text)
 returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
 declare
   v_titulo text := btrim(regexp_replace(coalesce(p_titulo, ''), '\s+', ' ', 'g'));
+  v_empresa uuid;
+  v_agente text;
 begin
   if length(v_titulo) not between 1 and 120 then
     raise exception 'dados_invalidos';
   end if;
   update public.conversas set titulo = v_titulo
-  where id = p_conversa and pessoa_id = (select auth.uid()) and interno.e_membro(empresa_id);
-  if not found then
+  where id = p_conversa and pessoa_id = (select auth.uid()) and interno.e_membro(empresa_id)
+  returning empresa_id, agente into v_empresa, v_agente;
+  if v_empresa is null then
     raise exception 'nao_encontrado';
   end if;
+  perform interno.registrar((select espaco_id from public.empresas where id = v_empresa), v_empresa, 'conversa.renomeada',
+                            jsonb_build_object('agente', v_agente));
+end;
+$$;
+
+/**
+ * O título que a IA deu à conversa (PD-090), gravado só se ela ainda tem o provisório (a primeira mensagem resumida):
+ * não troca o nome que a pessoa deu. Devolve se trocou.
+ */
+create function public.titular_conversa(p_conversa text, p_titulo text, p_provisorio text)
+returns boolean
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  v_titulo text := left(btrim(regexp_replace(coalesce(p_titulo, ''), '\s+', ' ', 'g')), 120);
+begin
+  if v_titulo = '' then
+    raise exception 'dados_invalidos';
+  end if;
+  update public.conversas set titulo = v_titulo
+  where id = p_conversa and pessoa_id = (select auth.uid()) and interno.e_membro(empresa_id)
+    and titulo = left(coalesce(nullif(btrim(p_provisorio), ''), 'Conversa'), 120);
+  return found;
 end;
 $$;
 
@@ -140,15 +176,21 @@ create function public.fixar_conversa(p_conversa text, p_fixada boolean)
 returns void
 language plpgsql volatile security definer set search_path = ''
 as $$
+declare
+  v_empresa uuid;
+  v_agente text;
 begin
   if p_fixada is null then
     raise exception 'dados_invalidos';
   end if;
   update public.conversas set fixada = p_fixada
-  where id = p_conversa and pessoa_id = (select auth.uid()) and interno.e_membro(empresa_id);
-  if not found then
+  where id = p_conversa and pessoa_id = (select auth.uid()) and interno.e_membro(empresa_id)
+  returning empresa_id, agente into v_empresa, v_agente;
+  if v_empresa is null then
     raise exception 'nao_encontrado';
   end if;
+  perform interno.registrar((select espaco_id from public.empresas where id = v_empresa), v_empresa,
+                            case when p_fixada then 'conversa.fixada' else 'conversa.solta' end, jsonb_build_object('agente', v_agente));
 end;
 $$;
 
@@ -201,19 +243,229 @@ begin
     historico = historico || jsonb_build_array(jsonb_build_object('em', now(), 'texto', v_texto,
                   'pessoa', (select p.nome from public.pessoas p where p.id = (select auth.uid()))))
   where id = p_achado;
+  perform interno.registrar((select espaco_id from public.empresas where id = a.empresa_id), a.empresa_id, 'achado.anotado',
+                            jsonb_build_object('achado', a.id, 'regra', a.regra));
+end;
+$$;
+
+/**
+ * Grava um turno da conversa com o agente (a mensagem da pessoa e a resposta), acrescentado ao que está gravado: o que a
+ * tela mudou nas mensagens anteriores (Útil, a proposta, a entrega anexada) fica. Quando a pessoa tenta de novo (a
+ * mensagem dela já estava gravada), o turno novo entra no lugar daquela mensagem e do que veio depois. Cria a conversa no
+ * primeiro turno, com o título provisório e o contexto da abertura. Passou de 200 mensagens ou 2 MB: `conversa_longa`.
+ */
+create function public.gravar_turno(p_conversa text, p_empresa uuid, p_agente text, p_titulo text, p_contexto jsonb, p_mensagens jsonb)
+returns void
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  c public.conversas;
+  v_corte bigint;
+  v_todas jsonb;
+begin
+  if not interno.e_membro(p_empresa) then
+    raise exception 'sem_permissao' using errcode = '42501';
+  end if;
+  if jsonb_typeof(p_mensagens) is distinct from 'array' or jsonb_array_length(p_mensagens) not between 1 and 4 or p_agente is null
+     or length(p_conversa) not between 8 and 64 then
+    raise exception 'dados_invalidos';
+  end if;
+  select * into c from public.conversas where id = p_conversa for update;
+  if c.id is not null and (c.pessoa_id <> (select auth.uid()) or c.empresa_id <> p_empresa or c.agente is distinct from p_agente) then
+    raise exception 'nao_encontrado';
+  end if;
+  select min(m.i) into v_corte
+  from jsonb_array_elements(coalesce(c.mensagens, '[]'::jsonb)) with ordinality as m(x, i)
+  where exists (select 1 from jsonb_array_elements(p_mensagens) n where n ->> 'id' = m.x ->> 'id');
+  v_todas := coalesce((select jsonb_agg(m.x order by m.i)
+                       from jsonb_array_elements(coalesce(c.mensagens, '[]'::jsonb)) with ordinality as m(x, i)
+                       where v_corte is null or m.i < v_corte), '[]'::jsonb) || p_mensagens;
+  if jsonb_array_length(v_todas) > 200 or octet_length(v_todas::text) > 2000000 then
+    raise exception 'conversa_longa';
+  end if;
+  if c.id is null then
+    insert into public.conversas (id, empresa_id, pessoa_id, agente, titulo, contexto, periodo, mensagens)
+    values (p_conversa, p_empresa, (select auth.uid()), p_agente, left(coalesce(nullif(btrim(p_titulo), ''), 'Conversa'), 120),
+            coalesce(p_contexto, '{}'::jsonb), '', v_todas);
+  else
+    update public.conversas set mensagens = v_todas, atualizada_em = now() where id = c.id;
+  end if;
+exception
+  when unique_violation then raise exception 'nao_encontrado';
+  when check_violation then raise exception 'dados_invalidos';
+end;
+$$;
+
+-- ─── O que a tela muda numa mensagem, sem o modelo ───────────────────────────────────────────────────────────
+--
+-- Cada função trava a conversa (for update), acha a parte pela mensagem e muda só ela: o turno que o agente grava ao
+-- mesmo tempo espera a trava e acrescenta ao que está gravado, e o que já foi registrado não se repete.
+
+/** O índice (base 0) da mensagem com este id na conversa; nulo quando não está. */
+create function interno.indice_da_mensagem(p_mensagens jsonb, p_mensagem text)
+returns integer
+language sql immutable set search_path = ''
+as $$
+  select (m.i - 1)::integer from jsonb_array_elements(p_mensagens) with ordinality as m(x, i) where m.x ->> 'id' = p_mensagem limit 1;
+$$;
+
+/** Útil ou Não útil numa resposta do agente (Q44 A): só a dona; nulo tira a avaliação. */
+create function public.avaliar_mensagem(p_conversa text, p_mensagem text, p_feedback text)
+returns void
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  c public.conversas;
+  v_m integer;
+  v_meta jsonb;
+begin
+  if p_feedback is not null and p_feedback not in ('util', 'nao-util') then
+    raise exception 'dados_invalidos';
+  end if;
+  select * into c from public.conversas where id = p_conversa and pessoa_id = (select auth.uid()) for update;
+  if c.id is null or not interno.e_membro(c.empresa_id) then
+    raise exception 'nao_encontrado';
+  end if;
+  v_m := interno.indice_da_mensagem(c.mensagens, p_mensagem);
+  if v_m is null or c.mensagens -> v_m ->> 'role' <> 'assistant' then
+    raise exception 'nao_encontrado';
+  end if;
+  v_meta := case when jsonb_typeof(c.mensagens -> v_m -> 'metadata') = 'object' then c.mensagens -> v_m -> 'metadata' else '{}'::jsonb end;
+  update public.conversas
+  set mensagens = jsonb_set(mensagens, array[v_m::text, 'metadata'],
+                            case when p_feedback is null then v_meta - 'feedback' else v_meta || jsonb_build_object('feedback', p_feedback) end)
+  where id = c.id;
+end;
+$$;
+
+/**
+ * A resposta da pessoa à proposta de mover verba (PD-058 · PD-062 · PD-085), numa transação: confere que a proposta da
+ * conversa ainda está pendente (dois cliques não registram duas vezes), registra no achado do cartão (o de origem, ou o
+ * de orçamento aberto quando a proposta chegou) e grava a resposta no cartão. No achado de orçamento a proposta é anotada
+ * no histórico e ele segue aberto (PD-062); nos outros, é decisão pela triagem (PD-031). Sem achado aberto, a decisão
+ * fica na conversa. O texto e o critério vêm da API, montados da proposta gravada (não do que a tela mandou).
+ */
+create function public.decidir_proposta(p_conversa text, p_mensagem text, p_proposta text, p_aceita boolean, p_texto text, p_criterio text)
+returns jsonb
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  c public.conversas;
+  a public.achados;
+  v_m integer;
+  v_p integer;
+  v_dados jsonb;
+  v_alvo text;
+  v_destino jsonb;
+  v_anotada boolean := false;
+  v_decidido boolean := false;
+begin
+  if p_aceita is null then
+    raise exception 'dados_invalidos';
+  end if;
+  select * into c from public.conversas where id = p_conversa and pessoa_id = (select auth.uid()) for update;
+  if c.id is null or not interno.e_membro(c.empresa_id) then
+    raise exception 'nao_encontrado';
+  end if;
+  v_m := interno.indice_da_mensagem(c.mensagens, p_mensagem);
+  select (p.j - 1)::integer, p.y -> 'data' into v_p, v_dados
+  from jsonb_array_elements(case when jsonb_typeof(c.mensagens -> v_m -> 'parts') = 'array' then c.mensagens -> v_m -> 'parts' else '[]'::jsonb end)
+       with ordinality as p(y, j)
+  where p.y ->> 'type' = 'data-proposta' and p.y -> 'data' ->> 'id' = p_proposta
+  limit 1;
+  if v_p is null then
+    raise exception 'nao_encontrado';
+  end if;
+  if coalesce(v_dados ->> 'estado', 'pendente') <> 'pendente' then
+    raise exception 'ja_registrada';
+  end if;
+  v_destino := coalesce(v_dados -> 'destino', jsonb_build_object('tipo', 'conversa'));
+  if p_aceita then
+    v_alvo := coalesce(case when v_destino ->> 'tipo' = 'achado' then v_destino ->> 'id' end, c.contexto -> 'achado' ->> 'id');
+    if v_alvo ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      select * into a from public.achados where id = v_alvo::uuid and empresa_id = c.empresa_id and estado <> 'resolvido';
+    end if;
+    if a.id is not null then
+      if a.regra like 'B%' then
+        perform public.anotar_achado(a.id, p_texto);
+        v_anotada := true;
+      else
+        perform public.triar_achado(a.id, 'decidir', p_texto, p_criterio);
+        v_decidido := true;
+      end if;
+      v_destino := jsonb_build_object('tipo', 'achado', 'id', a.id, 'titulo', a.titulo);
+    else
+      v_destino := jsonb_build_object('tipo', 'conversa');
+    end if;
+  end if;
+  update public.conversas
+  set mensagens = jsonb_set(mensagens, array[v_m::text, 'parts', v_p::text, 'data'],
+                            v_dados || jsonb_build_object('estado', case when p_aceita then 'registrada' else 'recusada' end, 'destino', v_destino)
+                                    || case when v_anotada then jsonb_build_object('anotada', true) else '{}'::jsonb end)
+  where id = c.id;
+  perform interno.registrar((select espaco_id from public.empresas where id = c.empresa_id), c.empresa_id,
+                            case when p_aceita then 'proposta.registrada' else 'proposta.recusada' end,
+                            jsonb_build_object('agente', c.agente, 'achado', a.id));
+  return jsonb_build_object('destino', v_destino, 'anotada', v_anotada, 'decidido', v_decidido);
+end;
+$$;
+
+/**
+ * Anexa a entrega ao histórico do achado de onde a conversa veio (contrato 06.1 · U6), como nota (o estado do achado não
+ * muda), e marca a entrega como anexada: uma vez por entrega. O achado é o do contexto gravado na conversa, aberto.
+ */
+create function public.anexar_entrega_ao_achado(p_conversa text, p_mensagem text, p_parte integer, p_texto text)
+returns jsonb
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  c public.conversas;
+  a public.achados;
+  v_m integer;
+  v_dados jsonb;
+  v_alvo text;
+begin
+  select * into c from public.conversas where id = p_conversa and pessoa_id = (select auth.uid()) for update;
+  if c.id is null or not interno.e_membro(c.empresa_id) then
+    raise exception 'nao_encontrado';
+  end if;
+  v_m := interno.indice_da_mensagem(c.mensagens, p_mensagem);
+  v_dados := c.mensagens -> v_m -> 'parts' -> p_parte;
+  if v_m is null or p_parte is null or p_parte < 0 or v_dados ->> 'type' is distinct from 'data-deliverable' then
+    raise exception 'nao_encontrado';
+  end if;
+  if coalesce((v_dados -> 'data' ->> 'anexada')::boolean, false) then
+    raise exception 'ja_registrada';
+  end if;
+  v_alvo := c.contexto -> 'achado' ->> 'id';
+  if v_alvo ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    select * into a from public.achados where id = v_alvo::uuid and empresa_id = c.empresa_id and estado <> 'resolvido';
+  end if;
+  if a.id is null then
+    raise exception 'nao_encontrado';
+  end if;
+  perform public.anotar_achado(a.id, p_texto);
+  update public.conversas
+  set mensagens = jsonb_set(mensagens, array[v_m::text, 'parts', p_parte::text, 'data', 'anexada'], 'true'::jsonb)
+  where id = c.id;
+  return jsonb_build_object('achado', a.id, 'titulo', a.titulo);
 end;
 $$;
 
 -- ─── Quem chama o quê ────────────────────────────────────────────────────────────────────────────────────────
 
-revoke all on function interno.para_busca(text) from public, anon, authenticated;
+revoke all on function interno.para_busca(text), interno.indice_da_mensagem(jsonb, text) from public, anon, authenticated;
 
 revoke all on function
   public.contexto_do_marketing_os(uuid, text), public.conversas_com_agentes(uuid, text, integer), public.renomear_conversa(text, text),
-  public.fixar_conversa(text, boolean), public.excluir_conversa(text), public.anotar_achado(uuid, text)
+  public.titular_conversa(text, text, text), public.fixar_conversa(text, boolean), public.excluir_conversa(text),
+  public.gravar_turno(text, uuid, text, text, jsonb, jsonb), public.anotar_achado(uuid, text), public.avaliar_mensagem(text, text, text),
+  public.decidir_proposta(text, text, text, boolean, text, text), public.anexar_entrega_ao_achado(text, text, integer, text)
 from public, anon, authenticated;
 
 grant execute on function
   public.contexto_do_marketing_os(uuid, text), public.conversas_com_agentes(uuid, text, integer), public.renomear_conversa(text, text),
-  public.fixar_conversa(text, boolean), public.excluir_conversa(text), public.anotar_achado(uuid, text)
+  public.titular_conversa(text, text, text), public.fixar_conversa(text, boolean), public.excluir_conversa(text),
+  public.gravar_turno(text, uuid, text, text, jsonb, jsonb), public.anotar_achado(uuid, text), public.avaliar_mensagem(text, text, text),
+  public.decidir_proposta(text, text, text, boolean, text, text), public.anexar_entrega_ao_achado(text, text, integer, text)
 to authenticated;

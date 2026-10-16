@@ -15,15 +15,15 @@ import { cn } from "@/lib/utils"
 
 // 06 Nova conversa (PD-090): o catálogo de agentes é a tela de começar. Busca pelo nome ou pelo problema, filtro por
 // categoria e favoritos (deste navegador); cada cartão diz o que o agente faz, o custo da entrega e o que falta nesta
-// empresa (GA4, loja, Meta Ads). Escolher abre a conversa vazia com os starters e o campo pronto; o contexto que veio na
-// URL (campanha, achado, material) segue junto.
+// empresa (GA4, loja; sem a Meta Ads, o agente lê o print). Escolher abre a conversa vazia com os starters e o campo
+// pronto; o contexto que veio na URL (campanha, achado, material) segue junto.
 
 type Filtro = "todos" | CategoriaDeAgente
 
 /** Busca sem acento: "orcamento" acha "orçamento". */
 const sem = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
-const FALTA: Record<string, string> = { ga4: "Precisa de GA4", loja: "Precisa de loja", midia: "Precisa da Meta Ads" }
+const FALTA: Record<string, string> = { ga4: "Precisa de GA4", loja: "Precisa de loja" }
 
 export function NovaConversa() {
   const { empresa, catalogo, erroDoCatalogo, ia, favoritos, alternarFavorito } = useMarketingOs()
@@ -130,13 +130,13 @@ export function NovaConversa() {
 
 /** O cartão do agente: o link cobre o cartão inteiro e a estrela fica por cima, como botão próprio. */
 function Cartao({ a, para, favorito, onFavorito }: { a: AgenteNaTela; para: string; favorito: boolean; onFavorito: () => void }) {
-  const falta = a.precisa ? FALTA[a.precisa] : a.semNumero ? "Sem CRM: modelo sem número" : null
+  const falta = a.precisa ? FALTA[a.precisa] : a.semNumero ? "Sem CRM: modelo sem número" : a.semMidia ? "Sem Meta Ads: lê o print" : null
   return (
     <li className="group relative flex min-h-28 flex-col gap-1 rounded-xl border bg-card p-4 pr-10 transition-colors hover:border-foreground/20 has-focus-visible:ring-2 has-focus-visible:ring-ring">
       <Link to={para} className="text-sm font-semibold outline-none after:absolute after:inset-0 after:rounded-xl">
         {a.nome}
       </Link>
-      <p className="line-clamp-2 text-[13px] text-muted-foreground">{a.resumo}</p>
+      <p className="line-clamp-2 text-sm text-muted-foreground">{a.resumo}</p>
       <p className="mt-auto pt-1 text-xs text-muted-foreground tabular-nums">
         {creditosEm(a.custo)}
         {falta && <span className={cn(a.precisa && "text-foreground")}> · {falta}</span>}
