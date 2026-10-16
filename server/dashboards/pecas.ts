@@ -160,6 +160,18 @@ export function leiturasDe(pecas: Peca[]): Leitura[] {
   return [...porChave.values()]
 }
 
+/**
+ * As peças que o link pode mostrar: as que fazem uma das leituras dele. No personalizado são todas (o dashboard grava as
+ * leituras junto com as peças); no predefinido, sai a peça de leitura nova que entrou no código depois do link.
+ */
+export function pecasDoLink(pecas: Peca[], leituras: unknown): Peca[] {
+  if (!Array.isArray(leituras)) return []
+  const permitidas = new Set(
+    (leituras as Partial<Leitura>[]).map((l) => chaveDaLeitura({ nivel: l.nivel as Dimensao, nome: typeof l.nome === "string" && l.nome.trim() ? l.nome.trim() : null, ativas: l.ativas === true })),
+  )
+  return pecas.filter((p) => permitidas.has(chaveDaLeitura(leituraDa(p))))
+}
+
 /** Lê um spec gravado (banco ou link): só as peças válidas, higienizadas. */
 export function lerSpec(spec: unknown, v: Vocabulario): Peca[] {
   const pecas = (spec as { pecas?: unknown } | null)?.pecas

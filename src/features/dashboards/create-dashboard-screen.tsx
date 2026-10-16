@@ -47,8 +47,8 @@ import { cn } from "@/lib/utils"
 const CONECTAR_A_IA = "/integrations?categoria=ia"
 /** O envio não sai (resposta em andamento, sem saldo): o campo guarda o texto e as imagens, sem aviso. */
 const NAO_SAIU = new Error("nao_saiu")
-/** A IA lê as últimas trocas e a prévia atual: a conversa vai ao servidor só com elas (o limite lá é 60 mensagens). */
-const MENSAGENS_ENVIADAS = 24
+/** A IA lê as últimas 12 mensagens e a prévia atual: a conversa vai ao servidor só com elas (lá, até 100 KB). */
+const MENSAGENS_ENVIADAS = 14
 
 type EstadoComModelo = EstadoDaIa & { modelo?: { id: string; nome: string; imagem: boolean } | null }
 

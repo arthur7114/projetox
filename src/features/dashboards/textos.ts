@@ -1,6 +1,6 @@
 import { hora } from "@/features/integrations/conexoes-dados"
 import type { Coluna, DadoAte, DadosDaPeca, EstadoDoDashboard, Fonte, Peca } from "@/lib/conta/dashboards"
-import { formatar, type Delta } from "@/lib/conta/metricas"
+import { deltaDe, formatar, type Delta } from "@/lib/conta/metricas"
 import { diaCurto, hojeEmBrasilia, type Comparar } from "@/lib/conta/periodo"
 
 // Textos dos dashboards reais (PD-091 · PD-023 · PD-046): "dados até", Δ, fontes que faltam e os erros da API.
@@ -25,15 +25,13 @@ export const ROTULO_DA_COMPARACAO: Record<Comparar, string | null> = { anterior:
 
 const TOM_NEUTRO = new Set(["investimento", "impressoes", "cliques", "cliques_no_link"])
 
-/** Δ em % contra a comparação, com o tom pelo sentido da métrica; investimento e volume de entrega não têm tom. */
+/**
+ * Δ em % contra a comparação: o `deltaDe` das telas, com o tom pelo sentido da métrica. Investimento e volume de
+ * entrega (impressões, cliques) não têm tom: ele os trata como o investimento ("spend").
+ */
 export function variacao(c: Coluna, atual: number | null, anterior: number | null): Delta | null {
-  if (atual === null || anterior === null || anterior === 0) return null
-  const d = (atual / anterior - 1) * 100
-  const r = Math.round(d)
-  if (r === 0) return { texto: "0%", tom: "neutral" }
-  const texto = `${d > 0 ? "+" : "−"}${Math.abs(r)}%`
-  if (TOM_NEUTRO.has(c.metrica)) return { texto, tom: "neutral" }
-  return { texto, tom: (c.maiorMelhor ? d > 0 : d < 0) ? "good" : "bad" }
+  const neutra = TOM_NEUTRO.has(c.metrica)
+  return deltaDe({ id: neutra ? "spend" : "ctr", rotulo: c.rotulo, unidade: c.unidade, maiorMelhor: c.maiorMelhor, cumulativa: neutra }, atual, anterior)
 }
 
 /** "GA4" · "Google Ads e GA4" · "CRM, Meta Ads e Google Ads". */

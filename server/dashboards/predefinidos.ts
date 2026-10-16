@@ -5,6 +5,17 @@ import type { Metrica, Peca } from "./pecas.js"
 // que mostra, para quem serve e as fontes que exige; os que dependem de Google Ads, GA4, loja ou CRM aparecem com o
 // conector que falta e sem peça calculada (PD-095), até haver o conector. Criativos não tem frequência: a Meta Ads não
 // manda alcance na sincronização.
+//
+// O id é estável: a URL, os links públicos e a contagem de links usam ele, inclusive quando a empresa troca de
+// vocabulário ("campanhas" é Campanhas que vendem ou que convertem). O link de um predefinido guarda as leituras das
+// peças do dia em que foi criado (`links_de_dashboard.leituras`), e o banco só deixa o link ler essas. Mudou o nível ou o
+// filtro de uma peça (ou entrou peça com leitura nova): uma migration atualiza as leituras dos links ativos dele, com o
+// `leiturasDe(pecas)` novo:
+//
+//   update public.links_de_dashboard set leituras = '[{"nivel":"campanha","nome":null,"ativas":false}, …]'::jsonb
+//   where predefinido = '<id>' and revogado_em is null;
+//
+// Sem ela, os links antigos seguem abrindo, só sem as peças de leitura nova (a API tira do link o que ele não lê).
 
 export type Fonte = "meta_ads" | "google_ads" | "ga4" | "loja" | "crm"
 
@@ -12,9 +23,9 @@ export const NOME_DA_FONTE: Record<Fonte, string> = { meta_ads: "Meta Ads", goog
 
 /** Para onde a lacuna leva (Integrações, na categoria do conector). */
 export const CAMINHO_DA_FONTE: Record<Fonte, string> = {
-  meta_ads: "/integrations",
+  meta_ads: "/integrations?categoria=midia",
   google_ads: "/integrations?categoria=midia",
-  ga4: "/integrations",
+  ga4: "/integrations?categoria=site",
   loja: "/integrations?categoria=ecommerce",
   crm: "/integrations?categoria=crm",
 }
@@ -59,14 +70,17 @@ const tabela = (titulo: string, dimensao: Peca["dimensao"], metricas: Metrica[],
   limite,
 })
 
-/** Os predefinidos da empresa, no vocabulário dela (PD-048). E-commerce e Produtos só para quem vende. */
+/**
+ * Os predefinidos da empresa, no vocabulário dela (PD-048). E-commerce e Produtos aparecem para todas, com a loja que
+ * falta (PD-074 · PD-095: a loja é conector adicional, e a central diz isso em vez de esconder).
+ */
 export function predefinidos(v: Vocabulario): Predefinido[] {
   const venda = v === "venda"
   const R = venda ? "Conversões" : "Leads"
   const r = R.toLowerCase()
   const C = venda ? "CPA" : "CPL"
   const midia: Fonte[] = ["meta_ads", "google_ads"]
-  const lista: Predefinido[] = [
+  return [
     {
       id: "marketing",
       titulo: "Marketing",
@@ -114,7 +128,7 @@ export function predefinidos(v: Vocabulario): Predefinido[] {
     },
     venda
       ? {
-          id: "campanhas-vendem",
+          id: "campanhas",
           titulo: "Campanhas que vendem",
           descricao: "Receita atribuída, ROAS e conversões de cada campanha, da que mais vende à que menos vende.",
           paraQuem: "Para quem responde pela receita da mídia",
@@ -127,7 +141,7 @@ export function predefinidos(v: Vocabulario): Predefinido[] {
           ]),
         }
       : {
-          id: "campanhas-convertem",
+          id: "campanhas",
           titulo: "Campanhas que convertem",
           descricao: "Leads, CPL e CTR de cada campanha, da que mais converte à que menos converte.",
           paraQuem: "Para quem precisa encher a agenda",
@@ -175,44 +189,40 @@ export function predefinidos(v: Vocabulario): Predefinido[] {
       pecas: [],
       mostra: `Sessões por canal, ${r} pagos e orgânicos e as métricas do site.`,
     },
+    {
+      id: "ecommerce",
+      titulo: "E-commerce",
+      descricao: "Receita, pedidos, ticket médio e conversão por produto e canal.",
+      paraQuem: "Para quem cuida da loja",
+      fontes: ["loja", "ga4"],
+      exige: ["loja"],
+      numeros: [],
+      pecas: [],
+      mostra: "Receita, pedidos, ticket médio e taxa de conversão da loja, por produto e por canal.",
+    },
+    {
+      id: "produtos",
+      titulo: "Produtos que mais vendem",
+      descricao: "Receita, pedidos e conversão por produto, e o funil da loja.",
+      paraQuem: "Para quem cuida do sortimento e das vitrines",
+      fontes: ["loja", "ga4"],
+      exige: ["loja"],
+      numeros: [],
+      pecas: [],
+      mostra: "Receita e pedidos por produto, o funil da loja (sessões, carrinho, pagamento, pedidos) e a conversão de cada produto.",
+    },
+    {
+      id: "vendas",
+      titulo: "Vendas",
+      descricao: "Do lead à venda no CRM: leads qualificados, reuniões, vendas e o custo de cada etapa.",
+      paraQuem: "Para quem responde pela venda, não só pelo lead",
+      fontes: ["crm", "meta_ads", "google_ads"],
+      exige: ["crm"],
+      numeros: [],
+      pecas: [],
+      mostra: "O funil do CRM (lead, reunião, venda), o custo por reunião e por venda e a taxa de cada campanha.",
+    },
   ]
-  if (venda)
-    lista.push(
-      {
-        id: "ecommerce",
-        titulo: "E-commerce",
-        descricao: "Receita, pedidos, ticket médio e conversão por produto e canal.",
-        paraQuem: "Para quem cuida da loja",
-        fontes: ["loja", "ga4"],
-        exige: ["loja"],
-        numeros: [],
-        pecas: [],
-        mostra: "Receita, pedidos, ticket médio e taxa de conversão da loja, por produto e por canal.",
-      },
-      {
-        id: "produtos",
-        titulo: "Produtos que mais vendem",
-        descricao: "Receita, pedidos e conversão por produto, e o funil da loja.",
-        paraQuem: "Para quem cuida do sortimento e das vitrines",
-        fontes: ["loja", "ga4"],
-        exige: ["loja"],
-        numeros: [],
-        pecas: [],
-        mostra: "Receita e pedidos por produto, o funil da loja (sessões, carrinho, pagamento, pedidos) e a conversão de cada produto.",
-      },
-    )
-  lista.push({
-    id: "vendas",
-    titulo: "Vendas",
-    descricao: "Do lead à venda no CRM: leads qualificados, reuniões, vendas e o custo de cada etapa.",
-    paraQuem: "Para quem responde pela venda, não só pelo lead",
-    fontes: ["crm", "meta_ads", "google_ads"],
-    exige: ["crm"],
-    numeros: [],
-    pecas: [],
-    mostra: "O funil do CRM (lead, reunião, venda), o custo por reunião e por venda e a taxa de cada campanha.",
-  })
-  return lista
 }
 
 export const predefinidoPorId = (id: string, v: Vocabulario) => predefinidos(v).find((p) => p.id === id)

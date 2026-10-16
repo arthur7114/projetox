@@ -13,7 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/components/dialogos"
 import { creditos, diaDoInstante, fontesDaLinha, nomesDasFontes, precisaDe, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
-import { CUSTO_DO_DASHBOARD, useCentralDeDashboards, type DashboardSalvo, type PredefinidoNaLista } from "@/lib/conta/dashboards"
+import { CUSTO_DO_DASHBOARD, relatorioDoDashboard, useCentralDeDashboards, type DashboardSalvo, type PredefinidoNaLista } from "@/lib/conta/dashboards"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { formatar } from "@/lib/conta/metricas"
 import { cn } from "@/lib/utils"
@@ -118,6 +118,7 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
                     d={d}
                     onMudar={() => navigate(`/dashboards/novo?de=${d.id}`)}
                     onCompartilhar={() => navigate(`/dashboards/${d.id}?compartilhar=1`)}
+                    onRelatorio={() => navigate(relatorioDoDashboard(d.id))}
                     onRenomear={() => setRenomear({ id: d.id, titulo: d.titulo, links: d.links })}
                     onExcluir={() => setExcluir({ id: d.id, titulo: d.titulo, links: d.links })}
                   />
@@ -188,7 +189,21 @@ function LinhaDoPredefinido({ d, moeda }: { d: PredefinidoNaLista; moeda: string
   )
 }
 
-function LinhaDoSalvo({ d, onMudar, onCompartilhar, onRenomear, onExcluir }: { d: DashboardSalvo; onMudar: () => void; onCompartilhar: () => void; onRenomear: () => void; onExcluir: () => void }) {
+function LinhaDoSalvo({
+  d,
+  onMudar,
+  onCompartilhar,
+  onRelatorio,
+  onRenomear,
+  onExcluir,
+}: {
+  d: DashboardSalvo
+  onMudar: () => void
+  onCompartilhar: () => void
+  onRelatorio: () => void
+  onRenomear: () => void
+  onExcluir: () => void
+}) {
   // Quem criou e quando (contrato 16), e a última mudança se foi em outro dia.
   const criado = diaDoInstante(d.criadoEm)
   const atualizado = diaDoInstante(d.atualizadoEm)
@@ -215,6 +230,7 @@ function LinhaDoSalvo({ d, onMudar, onCompartilhar, onRenomear, onExcluir }: { d
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={onMudar}>Pedir mudança</DropdownMenuItem>
             <DropdownMenuItem onClick={onCompartilhar}>Compartilhar</DropdownMenuItem>
+            <DropdownMenuItem onClick={onRelatorio}>Enviar como relatório</DropdownMenuItem>
             <DropdownMenuItem onClick={onRenomear}>Renomear</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={onExcluir}>
