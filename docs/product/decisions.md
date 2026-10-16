@@ -1018,6 +1018,8 @@ Impacts:
 > 2026-09-26 — PD-066: o resultado de um resumo da IA abre em Relatórios (`/reports?resumo=`).
 
 > 2026-10-16 — PD-093: as notificações passam a ser geradas no banco, por pessoa, e a leitura também fica lá; as preferências são por pessoa e tipo, no banco, com o e-mail "Em breve".
+
+> 2026-10-16 (PD-093): o sino lê `public.notificacoes`; relatório e resumo abrem `/reports?execucao=<id>`, não mais `?resumo=`.
 ---
 
 ## PD-038 — Orçamento do seed: o estouro da conta é a história
@@ -1477,6 +1479,8 @@ screen-contracts.md (08) · `features/reports/*` · `app/reports.tsx` · `mocks/
 
 
 > 2026-09-26 — PD-066: a agenda segue opcional; Relatórios passa a ter também o resumo da IA (a antiga rotina), entrega por WhatsApp, período com calendário e o modelo "Resumo do dia".
+
+> 2026-10-16 (PD-092 · PD-095): o modelo "E-commerce da semana" sai enquanto não houver conector de loja; os outros modelos e as 8 seções que a Meta Ads sustenta ficam.
 ---
 
 ## PD-053 — Plano Performance, perfis Administrador e Membro, convites
@@ -1824,6 +1828,8 @@ PD-027 (Superseded) · PD-052 · PD-037 (o sino abre /reports?resumo=) · PD-057
 
 > 2026-10-16 — PD-092: relatório e resumo da IA rodam no servidor, com a agenda no banco (o Supabase Cron chama a API a cada 15 minutos) e o retrato de cada execução no histórico; a entrega é no aplicativo e por e-mail (Resend), quando configurado; o WhatsApp passa a "Em breve", sem provedor.
 
+
+> 2026-10-16 (PD-092, implementação): os resumos da IA ficam numa aba própria, "Resumos da IA", ao lado de Agendados, Salvos e Histórico (o resumo tem custo e quem escreve; misturado aos relatórios, a lista escondia isso). O período só tem dias fechados ("Hoje" sai: o dado do dia é parcial e o retrato do histórico ficaria errado). O resumo é escrito pelo Copiloto do Perguntar à IA; escolher um agente do Marketing OS fica para depois. `/routines` sem parâmetro abre a aba Resumos da IA.
 ---
 
 ## PD-067 — Início: a pessoa escolhe as visões; Geração de demanda é a padrão; tendência e ritmo em toda visão
@@ -2090,6 +2096,8 @@ Crítica de 2026-09-24 (`.impeccable/critique/2026-09-24T02-44-00Z__src-features
 Impacts:
 PD-058 (linha Créditos Superseded) · PD-057 (nota) · screen-contracts.md (06.1) · journeys.md (J5) · v1-scope.md · CLAUDE.md · PRODUCT.md · `mocks/credits.ts` · `features/agents/runtime/respond.ts` · `features/agents/agent-chat-screen.tsx`
 
+
+> 2026-10-16 (PD-090, implementação): as sugestões da conversa vazia não mostram preço e só mandam o pedido; o agente lê o dado e responde com o botão "Gerar plano · N créditos", que é o gesto com o preço (o princípio segue: só gasta o que mostra o preço). A proposta recusada volta ao modelo como "a pessoa recusou" no histórico da conversa, e o pedido seguinte traz outra divisão, não a mesma.
 ---
 
 ## PD-062 — Achado: decisão que não mexe no número da regra não encerra o achado
@@ -2504,6 +2512,8 @@ open-questions.md (Q89 a Q93 fechadas) · PD-058 · PD-084 (notas) · screen-con
 
 > 2026-10-16 — PD-090: os agentes rodam no servidor pelo OpenRouter, com o modelo do espaço (PD-088, no lugar do Claude Opus 5.5 fixo) e imagem na conversa (PD-089); as conversas ficam numa barra lateral (Nova conversa, busca, grupos por data, renomear, fixar, excluir, título gerado pela IA) e o catálogo vira a tela de Nova conversa. Créditos, ação registrada no achado e contexto da empresa não mudam.
 
+
+> 2026-10-16 (PD-090): "Salvar" sai da entrega (a conversa inteira já fica no banco, com a entrega); "Exportar texto" fica, com o nome da entrega no arquivo.
 ---
 
 ## PD-086 — Design system da marca: tokens do modo claro, barra lateral no oceano
@@ -2749,7 +2759,7 @@ avisos         uma notificação por pessoa, gerada no banco por quem sabe do fa
                  conexão com erro ou autorização expirada    Administradores
                  saldo baixo (até 60) ou esgotado            quem gerencia o espaço
                  convite aceito                              quem convidou e os Administradores
-                 relatório pronto · resumo da IA             quem recebe (PD-092)
+                 relatório pronto · resumo da IA             quem criou, só das execuções da agenda (PD-092)
                  certificado emitido · andamento do pedido   a pessoa (PD-094), como aviso do sistema
                  aviso do sistema                            chega sempre
 sino           os da empresa aberta e os do espaço, mais novos primeiro, até 30; lê ao abrir, a cada minuto com a aba
@@ -2765,6 +2775,8 @@ Decidida por Claude com a autorização do usuário ("tome todas as decisões, e
 Impacts:
 PD-037 · PD-055 (notas) · C37 · screen-contracts.md (convenção do header · 12 · 15) · `supabase/migrations/20261016120000_openrouter_e_anexos.sql` (`public.notificacoes`, `interno.notificar_*`) · `supabase/migrations/20261016160000_notificacoes_e_contexto.sql` · `server/rotas/notificacoes.ts` · `src/app/notifications.tsx` · `src/components/shell/notifications-menu.tsx` · `src/features/settings/*`
 
+
+> 2026-10-16 (implementação): o aviso de relatório pronto ou de resumo da IA vai para quem criou o item, e só das execuções da agenda: "Gerar agora" e "Enviar agora" acontecem com a pessoa na tela, e quem recebe por e-mail pode não ter conta. "Agenda pausada" (quem criou saiu da empresa) vai para os Administradores da empresa. O sino abre `/reports?execucao=<id>`.
 ---
 
 ## PD-094 — Conteúdo de verdade: Formações do banco, Processos e Serviços reais

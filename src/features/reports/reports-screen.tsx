@@ -571,7 +571,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
                 <span>
                   <span className="font-medium">A IA ainda não está ligada no espaço.</span> <span className="text-muted-foreground">Conecte o OpenRouter para os resumos rodarem.</span>
                 </span>
-                <Link to="/integrations" className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
+                <Link to="/integrations?categoria=ia" className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
                   Abrir Integrações
                 </Link>
               </div>

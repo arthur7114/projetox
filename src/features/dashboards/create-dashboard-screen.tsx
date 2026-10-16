@@ -290,9 +290,11 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
   const bloqueado = semSaldo || iaCaiu
   const leImagem = ia.modelo?.imagem !== false
   const vazia = messages.length === 0
-  // O pedido que criou o dashboard: o primeiro da conversa (só imagem, a frase que diz isso).
-  const primeiro = messages.find((m) => m.role === "user")
-  const pedido = primeiro ? textoDe(primeiro) || "Montado a partir de uma imagem" : ""
+  // O pedido que criou o dashboard: o da pessoa logo antes da primeira prévia (um pedido que falhou antes, como fonte
+  // que falta, não conta); sem prévia ainda, o primeiro da conversa. Só imagem: a frase que diz isso.
+  const primeiraPrevia = messages.findIndex((m) => m.role === "assistant" && m.parts.some((p) => p.type === "data-preview"))
+  const criador = primeiraPrevia < 0 ? messages.find((m) => m.role === "user") : messages.slice(0, primeiraPrevia).findLast((m) => m.role === "user")
+  const pedido = criador ? textoDe(criador) || "Montado a partir de uma imagem" : ""
   // Só a última prévia fica inteira (com o dado e Salvar); as anteriores viram uma linha.
   const ultimaPrevia = messages.flatMap((m) => m.parts.map((p, i) => ({ m: m.id, i, p }))).findLast((x) => x.p.type === "data-preview")
   const ultima = messages[messages.length - 1]

@@ -2392,6 +2392,12 @@ Resumos da IA    1 crédito por execução agendada, de quem criou o resumo
 Não gastam       A leitura da IA nos achados, os Insights do Início, relatórios, achados e metas
 Crédito comprado R$ 0,50 no pacote de 100, R$ 0,45 no de 300, R$ 0,40 no de 500
 ```
+- 2026-10-16 — **Créditos de IA: a reserva do resumo da IA (PD-092)**.
+  - Status: Aceito
+  - Date: 2026-10-16
+  - Decision: o resumo da IA reserva 1 crédito ao abrir a execução. Enquanto roda (até uns 2 minutos), a reserva aparece no Histórico e no consumo do mês como "Resumo da IA"; se a execução terminar sem resposta com dado, a reserva é devolvida e a linha some. O saldo mostrado já desconta a reserva.
+  - Why: duas execuções ao mesmo tempo não podem gastar o mesmo crédito (corrida de saldo); devolver em vez de cobrar no fim mantém a regra da PD-064 (só a resposta com dado custa).
+  - Impacts: 08.3 · `supabase/migrations/20261016150000_relatorios.sql` (`relatorio_iniciar` · `relatorio_concluir`) · `creditos-empresa-real.tsx`
 
 ---
 
