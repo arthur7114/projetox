@@ -1,0 +1,217 @@
+import type { UIMessage } from "ai"
+import { useCallback, useEffect, useState } from "react"
+
+import { chamarApi } from "@/lib/conta/api"
+import { useApi } from "@/lib/conta/dados"
+import type { Unidade } from "@/lib/conta/metricas"
+import type { Comparar, IdDoPeriodo } from "@/lib/conta/periodo"
+import type { Vocabulario } from "@/lib/conta/tipos"
+
+// Dashboards reais (PD-091 · PD-070 · contratos 16 a 16.3), lidos da API (server/rotas/dashboards.ts): os predefinidos
+// com o que falta e dois números, os personalizados da empresa, o dado das peças num período, o link público e o criar
+// por prompt (a conversa fala com `/dashboards/compor`). Os tipos espelham os do servidor (server/dashboards/*).
+
+export const CUSTO_DO_DASHBOARD = 5
+
+export type Metrica = "investimento" | "resultados" | "custo" | "receita" | "roas" | "ctr" | "cpm" | "cpc" | "impressoes" | "cliques" | "cliques_no_link"
+export type Dimensao = "campanha" | "conjunto" | "anuncio" | "dia"
+export type TipoDePeca = "numeros" | "barras" | "tabela" | "serie"
+
+export type Peca = {
+  id: string
+  tipo: TipoDePeca
+  titulo: string
+  largura: 4 | 6 | 12
+  metricas: Metrica[]
+  dimensao: Dimensao | null
+  ordem: "asc" | "desc" | null
+  limite: number | null
+  filtro?: { nomeContem?: string; status?: "ativas" | "todas" }
+}
+
+export const ROTULO_DA_DIMENSAO: Record<Dimensao, string> = { campanha: "Campanha", conjunto: "Conjunto", anuncio: "Anúncio", dia: "Dia" }
+
+export type IdDaFonte = "meta_ads" | "google_ads" | "ga4" | "loja" | "crm"
+export type Fonte = { id: IdDaFonte; nome: string; caminho: string }
+
+/** Abre com número, está importando a Meta Ads ou precisa de um conector que a empresa não tem (PD-095). */
+export type EstadoDoDashboard = "pronto" | "sincronizando" | "precisa"
+
+/** Até onde vai o dado: o dia da última sincronização e quando ela rodou. */
+export type DadoAte = { dia: string; em: string | null } | null
+
+export type MetaDaEmpresa = { estado: string; contaNome: string | null; moeda: string | null; sincronizadaAte: string | null; atualizadaEm: string | null }
+export type FonteDaEmpresa = { estado: "pronto" | "sincronizando" | "ausente"; meta: MetaDaEmpresa | null }
+
+export type NumeroDaLinha = { metrica: Metrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean; atual: number | null; anterior: number | null }
+
+export type PredefinidoNaLista = {
+  id: string
+  titulo: string
+  descricao: string
+  paraQuem: string
+  fontes: Fonte[]
+  estado: EstadoDoDashboard
+  falta: Fonte[]
+  /** Sem conector: o que ele vai mostrar quando houver. */
+  mostra?: string
+  links: number
+  numeros: NumeroDaLinha[]
+}
+
+export type DashboardSalvo = {
+  id: string
+  titulo: string
+  descricao: string | null
+  pedido: string | null
+  pecas: number
+  criadoEm: string
+  atualizadoEm: string
+  autor: string | null
+  links: number
+}
+
+export type CentralDeDashboards = {
+  empresa: { nome: string; vocabulario: Vocabulario }
+  fonte: FonteDaEmpresa
+  dadoAte: DadoAte
+  predefinidos: PredefinidoNaLista[]
+  salvos: DashboardSalvo[]
+}
+
+export const PERIODOS_DO_LINK = ["7d", "30d", "mes", "mes_anterior"] as const
+export type PeriodoDoLink = (typeof PERIODOS_DO_LINK)[number]
+export const ROTULO_DO_PERIODO_DO_LINK: Record<PeriodoDoLink, string> = { "7d": "Últimos 7 dias", "30d": "Últimos 30 dias", mes: "Este mês", mes_anterior: "Mês passado" }
+
+/** O período do link que corresponde ao do topo (o link abre no mesmo recorte que a pessoa olha). */
+export const periodoDoLinkDe = (p: IdDoPeriodo): PeriodoDoLink => (p === "mes_passado" ? "mes_anterior" : p)
+
+export type LinkAtivo = { id: string; periodo: PeriodoDoLink; por: string | null; em: string }
+
+type Comum = { id: string; titulo: string; descricao: string | null; fontes: Fonte[]; estado: EstadoDoDashboard; falta: Fonte[]; pecas: Peca[] }
+export type DashboardDaEmpresa =
+  | (Comum & { tipo: "predefinido"; paraQuem: string; mostra?: string })
+  | (Comum & { tipo: "personalizado"; pedido: string | null; autor: string | null; criadoEm: string; atualizadoEm: string })
+
+export type DashboardAberto = {
+  dashboard: DashboardDaEmpresa
+  empresa: { nome: string; vocabulario: Vocabulario }
+  fonte: FonteDaEmpresa
+  dadoAte: DadoAte
+  links: LinkAtivo[]
+}
+
+// ─── Dado das peças ────────────────────────────────────────────────────────────────────────────────────────────
+
+export type Coluna = { metrica: Metrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean }
+export type Valores = Partial<Record<Metrica, number | null>>
+export type LinhaDaPeca = { id: string; nome: string; status: string | null; atual: Valores; anterior: Valores | null }
+
+export type DadosDaPeca =
+  | { id: string; tipo: "numeros"; colunas: Coluna[]; atual: Valores; anterior: Valores | null }
+  | { id: string; tipo: "barras" | "tabela"; colunas: Coluna[]; linhas: LinhaDaPeca[]; total: number }
+  | { id: string; tipo: "serie"; colunas: Coluna[]; pontos: { dia: string; atual: Valores; anterior: Valores | null }[] }
+  | { id: string; tipo: TipoDePeca; erro: "sem_dado" }
+
+export type DadosDoDashboard = {
+  periodo: { de: string; ate: string }
+  comparacao: { de: string; ate: string } | null
+  dadoAte: DadoAte
+  moeda: string
+  pecas: DadosDaPeca[]
+}
+
+/** O que quem tem o link vê (16.3): o dashboard vivo no período móvel do link. */
+export type DashboardCompartilhado = {
+  titulo: string
+  descricao: string | null
+  paraQuem?: string
+  empresa: string
+  vocabulario: Vocabulario
+  periodo: { id: PeriodoDoLink; de: string; ate: string; rotulo: string }
+  comparacao: { de: string; ate: string }
+  dadoAte: DadoAte
+  moeda: string
+  fonte: { estado: FonteDaEmpresa["estado"] }
+  compartilhadoPor: string | null
+  em: string
+  pecas: Peca[]
+  dados: DadosDaPeca[]
+}
+
+// ─── Criar por prompt (16.2) ───────────────────────────────────────────────────────────────────────────────────
+
+/** O dashboard que a IA montou: o que a prévia mostra e o que Salvar grava. */
+export type DashboardGerado = { titulo: string; descricao: string; pecas: Peca[] }
+
+/**
+ * A mensagem da conversa de `/dashboards/compor`: a prévia (`de`: o personalizado que ela substitui), o aviso de fonte
+ * que falta (com o caminho de Integrações) e as sugestões; na metadata, a hora e os créditos cobrados no servidor.
+ */
+export type MensagemDoCompositor = UIMessage<
+  { at?: string; creditos?: number },
+  { preview: { spec: DashboardGerado; de: string | null }; notice: { texto: string; to?: string; rotulo?: string }; suggestions: { items: string[] } }
+>
+
+// ─── Leituras ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+const consulta = (p: Record<string, string>) => new URLSearchParams(p).toString()
+
+/** A central (16): os predefinidos com os dois números do período e os personalizados. */
+export function useCentralDeDashboards(empresa: string, de: string, ate: string, comparar: Comparar) {
+  return useApi<CentralDeDashboards>(`/api/empresas/${empresa}/dashboards?${consulta({ de, ate, comparar })}`)
+}
+
+/** Um dashboard (16.1): predefinido pelo id do catálogo ou personalizado pelo uuid, com os links ativos. */
+export function useDashboard(empresa: string, id: string | null) {
+  return useApi<DashboardAberto>(id ? `/api/empresas/${empresa}/dashboards/${encodeURIComponent(id)}` : null)
+}
+
+/** O dashboard do link público (16.3), sem login. */
+export const useDashboardCompartilhado = (token: string | null) => useApi<DashboardCompartilhado>(token ? `/api/compartilhado/${encodeURIComponent(token)}` : null)
+
+/**
+ * O dado das peças num período, calculado no servidor (`POST /dados`). Lê de novo quando as peças, o período ou a
+ * comparação mudam, e em `recarregar` (o "Tentar de novo" do erro); enquanto a resposta nova não chega, nada da anterior.
+ */
+export function useDadosDoDashboard(empresa: string, pecas: Peca[] | null, de: string, ate: string, comparar: Comparar) {
+  const [leitura, setLeitura] = useState(0)
+  const pedido = pecas?.length ? JSON.stringify({ pecas, de, ate, comparar }) : null
+  const chave = pedido ? `${leitura}|${pedido}` : null
+  const [estado, setEstado] = useState<{ chave: string | null; dados: DadosDoDashboard | null; erro: string | null }>({ chave: null, dados: null, erro: null })
+  useEffect(() => {
+    if (!chave || !pedido) return
+    let vivo = true
+    void chamarApi<DadosDoDashboard>(`/api/empresas/${empresa}/dashboards/dados`, { method: "POST", corpo: JSON.parse(pedido) as unknown }).then((r) => {
+      if (vivo) setEstado(r.ok ? { chave, dados: r.dados, erro: null } : { chave, dados: null, erro: r.erro })
+    })
+    return () => {
+      vivo = false
+    }
+  }, [empresa, chave, pedido])
+  const recarregar = useCallback(() => setLeitura((n) => n + 1), [])
+  const atual = estado.chave === chave
+  return { dados: atual ? estado.dados : null, erro: atual ? estado.erro : null, carregando: Boolean(chave) && !atual, recarregar }
+}
+
+// ─── Mudanças ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+export type NovoDashboard = { titulo: string; descricao?: string; pedido?: string; pecas: Peca[]; substitui?: string }
+
+/** Grava o que a IA montou; com `substitui`, a nova versão de um personalizado (o pedido original fica). */
+export const salvarDashboard = (empresa: string, d: NovoDashboard) => chamarApi<{ id: string }>(`/api/empresas/${empresa}/dashboards`, { method: "POST", corpo: d })
+
+export const renomearDashboard = (empresa: string, id: string, titulo: string) =>
+  chamarApi<{ ok: true }>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(id)}`, { method: "PATCH", corpo: { titulo } })
+
+export const excluirDashboard = (empresa: string, id: string) => chamarApi<{ ok: true }>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(id)}`, { method: "DELETE" })
+
+export type LinkCriado = { id: string; url: string; caminho: string; periodo: PeriodoDoLink; rotulo: string }
+
+/** Cria um link público; o endereço só aparece nesta resposta (o banco guarda o hash do token). */
+export const criarLink = (empresa: string, dashboard: string, periodo: PeriodoDoLink) =>
+  chamarApi<LinkCriado>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(dashboard)}/link`, { method: "POST", corpo: { periodo } })
+
+/** Para de compartilhar: um link (`link`) ou todos os do dashboard. Vale para todos na hora. */
+export const revogarLink = (empresa: string, dashboard: string, link?: string) =>
+  chamarApi<{ revogados: number }>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(dashboard)}/link${link ? `?link=${encodeURIComponent(link)}` : ""}`, { method: "DELETE" })

@@ -61,6 +61,9 @@ const STATUS_DO_ERRO: Record<string, ContentfulStatusCode> = {
   formacao_sem_aulas: 409,
   aula_sem_video: 409,
   aulas_pendentes: 409,
+  limite_dashboards: 409,
+  limite_links: 409,
+  link_encerrado: 410,
 }
 
 export type ErroDaApi = { status: ContentfulStatusCode; erro: string }
