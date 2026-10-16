@@ -44,11 +44,14 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
   const moeda = dados?.fonte.meta?.moeda ?? "BRL"
   const dadoAte = textoDoDadoAte(dados?.dadoAte ?? null)
 
+  // Os que precisam de conector vão numa linha só: um por predefinido passava dos 12 detalhes que a API aceita.
+  const precisam = (dados?.predefinidos ?? []).filter((d) => d.estado === "precisa")
   useAskScreenContext("Dashboards", [
     `Período: ${periodo.rotulo}`,
-    ...(dados?.predefinidos ?? []).map((d) =>
-      d.estado === "precisa" ? `${d.titulo}: ${precisaDe(d.falta).toLowerCase()}` : `${d.titulo}: ${d.numeros.map((n) => `${n.rotulo} ${formatar(n.unidade, n.atual, moeda)}`).join(", ") || d.descricao}`,
-    ),
+    ...(dados?.predefinidos ?? [])
+      .filter((d) => d.estado !== "precisa")
+      .map((d) => `${d.titulo}: ${d.numeros.map((n) => `${n.rotulo} ${formatar(n.unidade, n.atual, moeda)}`).join(", ") || d.descricao}`),
+    ...(precisam.length ? [`Precisam de conector: ${precisam.map((d) => d.titulo).join(", ")}`] : []),
     `Seus dashboards: ${dados?.salvos.length ?? 0}`,
     `Criar dashboard: ${creditos(CUSTO_DO_DASHBOARD)} por dashboard gerado`,
   ])

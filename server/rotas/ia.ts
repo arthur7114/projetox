@@ -45,9 +45,15 @@ const Id = z.uuid()
 const IdDaConversa = z.string().min(8).max(64).regex(/^[\w-]+$/)
 const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
+// O contexto da tela é cortado nos limites, não recusado: um título longo ou uma lista grande não derrubam a pergunta
+// nem a gravação da conversa. A tela já corta (`useAskScreenContext`); isto cobre a aba aberta com a versão anterior.
 const ContextoDaTela = z.object({
-  scope: z.string().max(60),
-  details: z.array(z.string().max(200)).max(12).optional(),
+  scope: z.string().max(500).transform((s) => s.slice(0, 60)),
+  details: z
+    .array(z.string().max(2000).transform((s) => s.slice(0, 200)))
+    .max(50)
+    .transform((a) => a.slice(0, 12))
+    .optional(),
   entity: z.object({ kind: z.enum(["campaign", "product", "insight"]), id: z.string().max(64) }).optional(),
 })
 const Mensagem = z.object({ id: z.string().max(80), role: z.enum(["user", "assistant", "system"]), parts: z.array(z.any()).max(80), metadata: z.any().optional() }).passthrough()
