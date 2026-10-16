@@ -112,7 +112,8 @@ export type PropostaNaTela = {
 }
 
 export type PartesDoAgente = {
-  deliverable: { agente: string; custo: number; entrega: Entrega }
+  /** `anexada`: a tela anexou a entrega ao histórico do achado de origem. */
+  deliverable: { agente: string; custo: number; entrega: Entrega; anexada?: boolean }
   gerar: { rotulo: string; custo: number; resumo: string; ajuste?: string }
   notice: { texto: string; to?: string; rotulo?: string; icone?: "fonte" | "saldo" }
   answer: Answer
@@ -175,6 +176,10 @@ export type ResultadoDaProposta = { destino: "achado"; achado: { id: string; tit
 /** Confirma a proposta de verba: decisão no achado (ou anotação, no de orçamento); sem achado aberto, fica na conversa. */
 export const confirmarProposta = (empresa: string, p: { agente: string; achado?: string; proposta: Pick<PropostaNaTela, "valorPorDia" | "motivo"> & { de: { nome: string }; para: { nome: string } } }) =>
   chamarApi<ResultadoDaProposta>(`/api/empresas/${empresa}/agentes/propostas`, { method: "POST", corpo: p })
+
+/** Anexa a entrega ao histórico do achado de onde a conversa veio (contrato 06.1 · U6). */
+export const anexarEntregaAoAchado = (empresa: string, achado: string, e: { agente: string; titulo: string; resumo: string }) =>
+  chamarApi(`/api/empresas/${empresa}/agentes/achados/${achado}/entrega`, { method: "POST", corpo: { agente: e.agente, titulo: e.titulo.slice(0, 200), resumo: e.resumo.slice(0, 400) } })
 
 // ─── Contexto vindo da URL ───────────────────────────────────────────────────────────────────────────────────────
 

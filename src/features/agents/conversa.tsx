@@ -30,6 +30,7 @@ import { baixarEntrega, entregaEmMarkdown } from "@/features/agents/exportar"
 import { useMarketingOs, type ValorDoMarketingOs } from "@/features/agents/use-marketing-os"
 import {
   abrirConversaDoAgente,
+  anexarEntregaAoAchado,
   chipsDoContexto,
   confirmarProposta,
   contextoDaUrl,
@@ -552,6 +553,7 @@ function ConversaAtiva({
   const navigate = useNavigate()
   const { messages, status, stop, setMessages, regenerate } = useChat<MensagemDoAgente>({ chat })
   const [respondendo, setRespondendo] = useState<string | null>(null)
+  const [anexando, setAnexando] = useState<string | null>(null)
   const statusRef = useRef<HTMLParagraphElement>(null)
 
   const busy = status === "submitted" || status === "streaming" || enviandoAnexos
@@ -609,6 +611,19 @@ function ConversaAtiva({
             parts: m.parts.map((p): Parte => (p.type === "data-proposta" && p.data.id === propostaId ? { ...p, data: { ...p.data, estado: aceita ? "registrada" : "recusada", destino, ...(anotada ? { anotada: true } : {}) } } : p)),
           },
     )
+    setMessages(novas)
+    gravar(novas)
+  }
+
+  /** A entrega vai para o histórico do achado de origem como nota (o estado dele não muda). */
+  const anexar = async (msgId: string, indice: number) => {
+    const parte = messages.find((m) => m.id === msgId)?.parts[indice]
+    if (!contexto.achado || !parte || parte.type !== "data-deliverable" || busy) return
+    setAnexando(`${msgId}-${indice}`)
+    const r = await anexarEntregaAoAchado(empresa.id, contexto.achado.id, { agente: agente.id, titulo: parte.data.entrega.titulo, resumo: parte.data.entrega.resumo })
+    setAnexando(null)
+    if (!r.ok) return onAviso({ texto: r.erro === "nao_encontrado" ? "O achado de origem não está mais aberto." : "Não foi possível anexar ao achado. Tente de novo." })
+    const novas = messages.map((m) => (m.id !== msgId ? m : { ...m, parts: m.parts.map((x, j): Parte => (j === indice && x.type === "data-deliverable" ? { ...x, data: { ...x.data, anexada: true } } : x)) }))
     setMessages(novas)
     gravar(novas)
   }
@@ -683,7 +698,9 @@ function ConversaAtiva({
                             salva,
                             onSalvar: salvar,
                             onExportar: () => baixarEntrega(p.data.entrega, agente.nome, agente.id),
-                            achado: contexto.achado,
+                            ...(contexto.achado
+                              ? { achado: { ...contexto.achado, anexada: !!p.data.anexada, anexando: anexando === `${m.id}-${i}`, onAnexar: () => void anexar(m.id, i) } }
+                              : {}),
                           }}
                         />
                       )

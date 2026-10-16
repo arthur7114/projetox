@@ -88,8 +88,8 @@ export type AcoesDaEntrega = {
   salva: boolean
   onSalvar: () => void
   onExportar: () => void
-  /** Aberta de um achado: o caminho de volta para ele. */
-  achado?: { id: string; titulo?: string }
+  /** Aberta de um achado (contrato 06.1 · U6): anexar a entrega ao histórico dele, e o caminho de volta. */
+  achado?: { id: string; titulo?: string; anexada: boolean; anexando: boolean; onAnexar: () => void }
 }
 
 /**
@@ -115,11 +115,16 @@ export function Deliverable({ entrega, custo, marca, acoes, fontes = true }: { e
           <Button size="sm" variant="outline" onClick={acoes.onExportar}>
             Exportar texto
           </Button>
-          {acoes.achado && (
-            <Link to={`/intelligence/${acoes.achado.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
-              Voltar ao achado
-            </Link>
-          )}
+          {acoes.achado &&
+            (acoes.achado.anexada ? (
+              <Link to={`/intelligence/${acoes.achado.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+                Ver no achado
+              </Link>
+            ) : (
+              <Button size="sm" variant="outline" onClick={acoes.achado.onAnexar} disabled={acoes.achado.anexando}>
+                Anexar ao achado
+              </Button>
+            ))}
         </ArtifactActions>
       </ArtifactHeader>
       <ArtifactContent className="flex flex-col gap-5">

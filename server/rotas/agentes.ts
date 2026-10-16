@@ -29,6 +29,7 @@ import type { AppDaApi } from "../tipos.js"
 //   GET    /api/empresas/:id/agentes/conversas[?busca=]     a barra lateral de conversas (as fixadas primeiro)
 //   PUT    /api/empresas/:id/agentes/conversas/:conversa    grava o que a tela mudou sem o modelo (Salvar, Útil, proposta)
 //   POST   /api/empresas/:id/agentes/propostas              confirma a proposta de verba: decisão no achado, ou na conversa
+//   POST   /api/empresas/:id/agentes/achados/:achado/entrega  anexa a entrega ao histórico do achado de onde a conversa veio
 //   PATCH  /api/conversas/:conversa                         renomear ou fixar (só a dona)
 //   DELETE /api/conversas/:conversa                         excluir (só a dona)
 //
@@ -55,6 +56,7 @@ const PedidoDeConversa = z.object({
   contexto: ContextoFixado.optional(),
 })
 const Gravacao = z.object({ agente: z.string().max(40), mensagens: Mensagens, salva: z.boolean().optional() })
+const EntregaNoAchado = z.object({ agente: z.string().max(40), titulo: z.string().min(1).max(200), resumo: z.string().max(400).default("") })
 const Mudanca = z.object({ titulo: z.string().max(200).optional(), fixada: z.boolean().optional() }).refine((m) => m.titulo !== undefined || m.fixada !== undefined)
 const Confirmacao = z.object({
   agente: z.string().max(40),
@@ -677,6 +679,24 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
     }
     // Sem achado aberto, a decisão fica na conversa (a tela grava o cartão como registrado).
     return c.json({ destino: "conversa" })
+  })
+
+  // Aberta de um achado (contrato 06.1 · U6): a entrega volta para o histórico dele, como nota; o estado não muda.
+  app.post("/api/empresas/:empresa/agentes/achados/:achado/entrega", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const achado = Id.safeParse(c.req.param("achado"))
+    if (!empresa.success || !achado.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const b = EntregaNoAchado.safeParse(await c.req.json().catch(() => null))
+    const a = b.success ? agenteDoCatalogo(b.data.agente) : undefined
+    if (!b.success || !a) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const { data: lista, error: e1 } = await db.rpc("achados_da_empresa", { p_empresa: empresa.data })
+    if (e1) return erro(c, e1)
+    if (!((lista ?? []) as { id: string }[]).some((x) => x.id === achado.data)) return c.json({ erro: "nao_encontrado" }, 404)
+    const texto = curto(`Entrega do ${a.nome}: ${b.data.titulo.trim()}.${b.data.resumo.trim() ? ` ${b.data.resumo.trim()}` : ""}`, 400)
+    const { error } = await db.rpc("anotar_achado", { p_achado: achado.data, p_texto: texto })
+    if (error) return erro(c, error)
+    return c.json({ ok: true })
   })
 
   app.patch("/api/conversas/:conversa", autenticado, async (c) => {
