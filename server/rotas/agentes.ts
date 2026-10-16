@@ -195,7 +195,10 @@ function respostaEmTexto(a: Answer): string {
  */
 function historico(ms: MensagemDoPedido[], ultimaEntrega: Entrega | undefined): { role: "user" | "assistant"; content: string }[] {
   const turnos: { role: "user" | "assistant"; content: string }[] = []
-  for (const m of ms.slice(-40)) {
+  const janela = ms.slice(-40)
+  // Conversa longa: a última entrega vai mesmo que tenha ficado antes da janela (a pergunta pode ser sobre ela).
+  if (ultimaEntrega && !entregasDe(janela).includes(ultimaEntrega)) turnos.push({ role: "assistant", content: entregaEmTexto(ultimaEntrega, true) })
+  for (const m of janela) {
     let conteudo = ""
     if (m.role === "user") {
       const imagens = anexosDe(m.parts).length
@@ -228,6 +231,8 @@ function historico(ms: MensagemDoPedido[], ultimaEntrega: Entrega | undefined): 
     if (anterior?.role === m.role) anterior.content += `\n\n${conteudo}`
     else turnos.push({ role: m.role as "user" | "assistant", content: conteudo })
   }
+  // A conversa vai ao modelo começando pela pessoa (alguns modelos recusam começar pelo assistente).
+  if (turnos[0]?.role === "assistant") turnos.unshift({ role: "user", content: "[Retomando a conversa.]" })
   return turnos
 }
 
