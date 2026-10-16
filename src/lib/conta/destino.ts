@@ -7,6 +7,9 @@ import { COMPANY_KEY, CONTA_KEY } from "@/lib/conta/empresa-aberta"
 
 const ROTAS_DE_CONTA = /^\/(entrar|criar-conta|recuperar-senha|nova-senha|confirmar|convite)(\/|\?|$)/
 
+/** As telas de conta (fora da shell): cada uma decide para onde vai depois de entrar (`abrirDepoisDeEntrar`). */
+export const ehTelaDeConta = (caminho: string) => ROTAS_DE_CONTA.test(caminho)
+
 /** Só caminho deste site ("/..."), nunca outro domínio ("//x.com") nem uma tela de conta. */
 export function voltarSeguro(v: string | null | undefined): string | null {
   if (!v || !v.startsWith("/") || v.startsWith("//") || v.startsWith("/\\") || ROTAS_DE_CONTA.test(v)) return null

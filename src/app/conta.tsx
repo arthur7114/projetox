@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { ContaContext, type ContaValue } from "@/app/conta-context"
 import { chamarApi } from "@/lib/conta/api"
 import { supabase } from "@/lib/conta/cliente"
-import { guardarConta } from "@/lib/conta/destino"
+import { ehTelaDeConta, guardarConta } from "@/lib/conta/destino"
 import { empresasDe, type Eu } from "@/lib/conta/tipos"
 import { COMPANY_KEY, contaGuardada, empresaAberta, switchCompany } from "@/lib/conta/empresa-aberta"
 
@@ -49,7 +49,8 @@ export function ContaProvider({ children }: { children: ReactNode }) {
         }
         window.location.assign("/onboarding")
       }
-    } else if (!aberta && minhas.length && !window.location.pathname.startsWith("/onboarding")) {
+    } else if (!aberta && minhas.length && !window.location.pathname.startsWith("/onboarding") && !ehTelaDeConta(window.location.pathname)) {
+      // Nas telas de conta, não: recarregar no meio da senha nova ou do convite gastaria o link de uso único de novo.
       switchCompany(minhas[0].id, window.location.pathname + window.location.search)
     }
   }, [])
