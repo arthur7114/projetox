@@ -239,3 +239,55 @@ grant execute on function
   public.ia_guardar_chave(uuid, uuid, text, text), public.ia_config_da_empresa(uuid), public.ia_config_do_espaco(uuid),
   public.ia_cobrar(uuid, uuid, text, integer, text), public.ia_anexo(uuid)
 to service_role;
+
+-- ─── Notificações (PD-093) ───────────────────────────────────────────────────────────────────────────────────
+
+-- O sino do header: um aviso por pessoa, gerado no banco por quem sabe do fato (achado, conexão, créditos, convite,
+-- relatório). A leitura, as preferências e o que gera cada tipo ficam na migration das notificações; aqui só a tabela e
+-- as funções de emitir, para qualquer área poder avisar.
+create table public.notificacoes (
+  id bigint generated always as identity primary key,
+  pessoa_id uuid not null references public.pessoas (id) on delete cascade,
+  empresa_id uuid references public.empresas (id) on delete cascade,
+  -- achado · conexao · creditos · convite · relatorio · resumo · sistema
+  tipo text not null check (tipo ~ '^[a-z_]{3,30}$'),
+  titulo text not null check (length(titulo) between 1 and 160),
+  texto text check (texto is null or length(texto) <= 400),
+  -- Caminho do app ("/intelligence/<id>"), nunca outro domínio.
+  link text check (link is null or (link ~ '^/' and link !~ '^//')),
+  -- Evita o mesmo aviso duas vezes (ex.: 'achado:<id>'); nulo = sempre avisa.
+  chave text check (chave is null or length(chave) <= 120),
+  criada_em timestamptz not null default now(),
+  lida_em timestamptz
+);
+create index notificacoes_da_pessoa on public.notificacoes (pessoa_id, criada_em desc);
+create unique index notificacoes_sem_repetir on public.notificacoes (pessoa_id, chave) where chave is not null;
+alter table public.notificacoes enable row level security;
+revoke all on public.notificacoes from public, anon, authenticated;
+
+/** Avisa uma pessoa. Com `p_chave`, o mesmo aviso não se repete. */
+create function interno.notificar_pessoa(p_pessoa uuid, p_empresa uuid, p_tipo text, p_titulo text, p_texto text, p_link text, p_chave text default null)
+returns void
+language sql volatile security definer set search_path = ''
+as $$
+  insert into public.notificacoes (pessoa_id, empresa_id, tipo, titulo, texto, link, chave)
+  values (p_pessoa, p_empresa, p_tipo, left(p_titulo, 160), left(p_texto, 400), p_link, p_chave)
+  on conflict (pessoa_id, chave) where chave is not null do nothing;
+$$;
+
+/** Avisa quem é da empresa (todos, ou só os Administradores com `p_so_admin`). */
+create function interno.notificar_empresa(p_empresa uuid, p_tipo text, p_titulo text, p_texto text, p_link text, p_chave text default null, p_so_admin boolean default false)
+returns void
+language sql volatile security definer set search_path = ''
+as $$
+  insert into public.notificacoes (pessoa_id, empresa_id, tipo, titulo, texto, link, chave)
+  select m.pessoa_id, p_empresa, p_tipo, left(p_titulo, 160), left(p_texto, 400), p_link, p_chave
+  from public.membros m
+  where m.empresa_id = p_empresa and (not p_so_admin or m.perfil = 'administrador')
+  on conflict (pessoa_id, chave) where chave is not null do nothing;
+$$;
+
+revoke all on function
+  interno.notificar_pessoa(uuid, uuid, text, text, text, text, text),
+  interno.notificar_empresa(uuid, text, text, text, text, text, boolean)
+from public, anon, authenticated;

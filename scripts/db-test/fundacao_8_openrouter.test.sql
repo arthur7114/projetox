@@ -140,4 +140,26 @@ begin
 end $$;
 reset role;
 
+-- ─── Notificações: emitir ────────────────────────────────────────────────────────────────────────────────────
+
+do $$
+begin
+  perform interno.notificar_empresa(teste.valor('norte')::uuid, 'sistema', 'Teste para a Norte', null, '/', 'teste:1');
+  perform interno.notificar_empresa(teste.valor('norte')::uuid, 'sistema', 'Teste para a Norte', null, '/', 'teste:1');
+  perform teste.igual((select count(*) from public.notificacoes where chave = 'teste:1')::integer,
+    (select count(*) from public.membros where empresa_id = teste.valor('norte')::uuid)::integer, 'um aviso por pessoa, sem repetir pela chave');
+  perform interno.notificar_empresa(teste.valor('norte')::uuid, 'sistema', 'Só Administradores', null, '/', 'teste:2', true);
+  perform teste.igual((select count(*) from public.notificacoes where chave = 'teste:2')::integer,
+    (select count(*) from public.membros where empresa_id = teste.valor('norte')::uuid and perfil = 'administrador')::integer, 'só Administradores');
+  perform teste.espera_erro($q$ select interno.notificar_pessoa(gen_random_uuid(), null, 'sistema', 'x', null, '//fora.com') $q$, 'violates');
+  delete from public.notificacoes where chave like 'teste:%';
+end $$;
+set role authenticated;
+select teste.como('arthur');
+do $$
+begin
+  perform teste.espera_erro($q$ select count(*) from public.notificacoes $q$, 'permission denied');
+end $$;
+reset role;
+
 \echo 'openrouter e anexos: todos os testes passaram'
