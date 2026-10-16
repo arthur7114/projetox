@@ -6,14 +6,16 @@ import { EvidenceLine } from "@/components/domain/evidence-line"
 import { MetricaCard } from "@/components/domain/metrica-card"
 import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { EmpresaSemFonte, FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
+import { FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
+import { ComecePorAqui } from "@/features/home/comece-por-aqui"
 import { emOrdem } from "@/features/intelligence/achado-texto"
 import { AchadoLinha } from "@/features/intelligence/components/achado-linha"
+import { desempenhoDaMetrica } from "@/features/performance/visoes"
 import { useAchadosReais, useMetasReais, useMidia, type Achado, type IdDaMeta } from "@/lib/conta/dados"
 import { useInsights, type InsightsDaIa, type ItemDeInsight } from "@/lib/conta/ia"
 import { decorridoDoMes, deltaDe, formatar, lerMeta, metricas, somar, valorDe, type IdDaMetrica } from "@/lib/conta/metricas"
@@ -22,9 +24,10 @@ import type { Vocabulario } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
-// 01 Início na empresa real (fase 3 · Q79 A · PD-083): um painel só da mídia, sem as abas de visão até haver GA4, loja
-// ou CRM. A frase do ritmo, o destaque do resultado (com a meta e a projeção do mês quando o período é o mês), quatro
-// cartões e os achados (Precisa de ação · Em acompanhamento · Oportunidades). Sem "O que mudou" até a IA (Q80 A).
+// 01 Início (Q79 A · PD-083 · PD-087): um painel só da mídia, sem as abas de visão até haver GA4, loja ou CRM. A frase
+// do ritmo, o destaque do resultado (com a meta e a projeção do mês quando o período é o mês; para quem vende, a receita
+// atribuída e o ROAS ao lado), quatro cartões que levam ao Desempenho na métrica e os Insights (achados e a leitura da
+// IA). Sem dado da Meta Ads, "Comece por aqui" com o estado real de cada passo.
 
 const TOM = { good: "text-emerald-300", bad: "text-red-300", neutral: "text-white/80" } as const
 const grafico = { real: { label: "Acumulado", color: "var(--brand-aqua)" }, proj: { label: "No ritmo atual", color: "var(--brand-aqua)" } } satisfies ChartConfig
@@ -33,7 +36,7 @@ export function InicioDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
   const { dados: fontes } = useConexoes(empresa.id)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
   if (!fontes) return <Skeleton className="h-64 w-full" />
-  if (!temDado(conexao)) return <EmpresaSemFonte empresa={empresa} />
+  if (!temDado(conexao)) return <ComecePorAqui empresa={empresa} conexao={conexao} />
   return <Inicio empresa={empresa} conexao={conexao} />
 }
 
@@ -92,7 +95,11 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
             valor={formatar("int", resultado)}
             delta={anterior ? deltaDe(res, resultado, valorDe("leads", anterior)) : null}
             comparacao={comparando ? rotuloComparacao : null}
-            secundario={{ rotulo: defs.cpl.rotulo, valor: formatar("brl", valorDe("cpl", atual), moeda), delta: anterior ? deltaDe(defs.cpl, valorDe("cpl", atual), valorDe("cpl", anterior)) : null }}
+            secundarios={(empresa.vocabulario === "venda" ? (["cpl", "receita", "roas"] as const) : (["cpl"] as const)).map((id) => ({
+              rotulo: id === "receita" ? "receita atribuída" : defs[id].rotulo,
+              valor: formatar(defs[id].unidade, valorDe(id, atual), moeda),
+              delta: anterior ? deltaDe(defs[id], valorDe(id, atual), valorDe(id, anterior)) : null,
+            }))}
             dias={dados.dias.map((d) => ({ dia: d.dia, valor: d.resultado }))}
             mes={doMes ? { ...mes, alvo, projecao } : null}
             faixaDoPeriodo={faixa(periodo.de, periodo.ate)}
@@ -111,6 +118,7 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
                   delta={anterior ? deltaDe(def, v, valorDe(id, anterior)) : null}
                   meta={doMes && a !== undefined ? lerMeta(def, a, v, mes.fracao, moeda) : null}
                   definirMeta={doMes && a === undefined ? definirMeta(def.rotulo) : null}
+                  para={desempenhoDaMetrica(id)}
                 />
               )
             })}
@@ -144,7 +152,7 @@ function Destaque({
   valor,
   delta,
   comparacao,
-  secundario,
+  secundarios,
   dias,
   mes,
   faixaDoPeriodo,
@@ -154,7 +162,8 @@ function Destaque({
   valor: string
   delta: ReturnType<typeof deltaDe>
   comparacao: string | null
-  secundario: { rotulo: string; valor: string; delta: ReturnType<typeof deltaDe> }
+  /** Ao lado do número: o custo por resultado e, para quem vende, a receita atribuída pela Meta Ads e o ROAS. */
+  secundarios: { rotulo: string; valor: string; delta: ReturnType<typeof deltaDe> }[]
   dias: { dia: string; valor: number }[]
   mes: { dia: number; diasNoMes: number; fracao: number; alvo?: number; projecao: number | null } | null
   /** Sem o mês corrente, o rodapé diz que dias o número cobre ("24–30 set"). */
@@ -193,15 +202,19 @@ function Destaque({
               </span>
             )}
           </div>
-          <div className="flex flex-col items-start gap-1 text-sm sm:items-end sm:text-right">
-            <span className="font-medium tabular-nums">
-              {secundario.valor} {secundario.rotulo}
-            </span>
-            {comparacao && secundario.delta && (
-              <span className="text-xs text-white/60">
-                <span className={cn("tabular-nums", TOM[secundario.delta.tom])}>{secundario.delta.texto}</span> {comparacao}
-              </span>
-            )}
+          <div className="flex flex-col items-start gap-1.5 text-sm sm:items-end sm:text-right">
+            {secundarios.map((s) => (
+              <p key={s.rotulo} className="flex flex-col sm:items-end">
+                <span className="font-medium tabular-nums">
+                  {s.valor} <span className="font-normal text-white/70">{s.rotulo}</span>
+                </span>
+                {comparacao && s.delta && (
+                  <span className="text-xs text-white/60">
+                    <span className={cn("tabular-nums", TOM[s.delta.tom])}>{s.delta.texto}</span> {comparacao}
+                  </span>
+                )}
+              </p>
+            ))}
           </div>
         </div>
         <div className="mt-auto flex flex-col gap-1.5">

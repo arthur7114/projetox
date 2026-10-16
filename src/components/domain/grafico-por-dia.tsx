@@ -4,7 +4,7 @@ import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis }
 import { Card, CardContent } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import type { DiaDeMidia } from "@/lib/conta/dados"
-import { formatar, valorDe, type DefinicaoDaMetrica } from "@/lib/conta/metricas"
+import { formatar, valorDe, type DefinicaoDaMetrica, type IdDaMetrica } from "@/lib/conta/metricas"
 import { diaCurto } from "@/lib/conta/periodo"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -57,6 +57,7 @@ export function GraficoPorDia({
   comparando,
   metas,
   rotuloDoPeriodo,
+  inicial,
   className,
 }: {
   dias: DiaDeMidia[]
@@ -67,9 +68,11 @@ export function GraficoPorDia({
   /** Alvo das metas de taxa (CPA · ROAS · CTR · CPM): a linha pontilhada. */
   metas?: Partial<Record<string, number>>
   rotuloDoPeriodo: string
+  /** A métrica em que o gráfico abre (o cartão do Início leva a ela); fora da lista, a primeira. */
+  inicial?: IdDaMetrica
   className?: string
 }) {
-  const [id, setId] = useState(metricas[0]?.id)
+  const [id, setId] = useState(inicial ?? metricas[0]?.id)
   const def = metricas.find((m) => m.id === id) ?? metricas[0]
   if (!def) return null
   const linhas: Linha[] = dias.map((d, i) => ({ dia: d.dia, atual: valorDe(def.id, d), anterior: diasComparacao[i] ? valorDe(def.id, diasComparacao[i]) : null }))

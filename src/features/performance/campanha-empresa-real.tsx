@@ -1,26 +1,31 @@
-import { ChevronLeft } from "lucide-react"
-import { Link, useParams } from "react-router"
+import { ChevronDown, ChevronRight } from "lucide-react"
+import { Link, useNavigate, useParams } from "react-router"
 
 import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
 import { Panel } from "@/components/domain/panel"
 import { StatusBadge } from "@/components/domain/status-badge"
-import { useAskScreenContext } from "@/components/shell/ask-context"
+import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { EmpresaSemFonte, FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { emOrdem } from "@/features/intelligence/achado-texto"
 import { AchadoLinha } from "@/features/intelligence/components/achado-linha"
 import { FaixaDeMetricas, TabelaDeMidia } from "@/features/performance/components/midia-real"
-import { objetivoDaMeta, statusDaMeta } from "@/features/performance/midia-real-textos"
-import { useAchadosReais, useEntidades, useMidia } from "@/lib/conta/dados"
-import { formatar, metricas, metricasDaFaixa } from "@/lib/conta/metricas"
-import { cn } from "@/lib/utils"
+import { AGENTES_DA_MIDIA, objetivoDaMeta, statusDaMeta } from "@/features/performance/midia-real-textos"
+import { useAchadosReais, useAnuncios, useEntidades, useFilhosDaMidia, useMidia, type AnuncioComCriativo } from "@/lib/conta/dados"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
+import { formatar, metricas, metricasDaFaixa, valorDe, type DefinicaoDaMetrica, type IdDaMetrica } from "@/lib/conta/metricas"
+import { noPeriodo } from "@/lib/conta/periodo"
+import type { Vocabulario } from "@/lib/conta/tipos"
+import { reportLink } from "@/lib/report-link"
+import { cn } from "@/lib/utils"
 
-// 02.3 Detalhe da campanha na empresa real (fase 3 · Q83 A · PD-083): cabeçalho (status · objetivo · orçamento por
-// dia), métricas da campanha, gráfico por dia, os achados dela e os conjuntos → anúncios.
+// 02.3 Detalhe da campanha (contrato 02.3 · PD-083 · PD-087): cabeçalho (status · objetivo · orçamento por dia) com as
+// ações (Perguntar à IA sobre ela · Pedir ao agente · Criar relatório), métricas, gráfico por dia, os achados dela, os
+// conjuntos → anúncios (os anúncios só quando o conjunto abre) e os anúncios com o texto do criativo.
 
 export function CampanhaDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
   const { dados: fontes } = useConexoes(empresa.id)
@@ -32,11 +37,14 @@ export function CampanhaDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
 
 function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }) {
   const { campaignId = "" } = useParams()
+  const navigate = useNavigate()
+  const { setOpen } = useAskContext()
   const { periodo, comparar, rotuloComparacao } = usePeriodoReal()
   const info = useEntidades(empresa.id, "campanha", periodo.de, periodo.ate, comparar, { id: campaignId })
   const { dados } = useMidia(empresa.id, periodo.de, periodo.ate, comparar, campaignId)
   const conjuntos = useEntidades(empresa.id, "conjunto", periodo.de, periodo.ate, comparar, { pai: campaignId })
-  const anuncios = useEntidades(empresa.id, "anuncio", periodo.de, periodo.ate, comparar)
+  const { filhos, pedir } = useFilhosDaMidia(empresa.id, periodo.de, periodo.ate, comparar)
+  const anuncios = useAnuncios(empresa.id, periodo.de, periodo.ate, campaignId)
   const { dados: achados } = useAchadosReais(empresa.id)
   const defs = metricas(empresa.vocabulario)
   const ids = metricasDaFaixa(empresa.vocabulario)
@@ -44,9 +52,12 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
   const comparando = comparar !== "nenhum"
   const c = info.dados?.linhas[0]
   const daCampanha = emOrdem((achados?.achados ?? []).filter((a) => a.nivel === "campanha" && a.entidadeId === campaignId && a.estado !== "resolvido"))
-  const idsDosConjuntos = new Set((conjuntos.dados?.linhas ?? []).map((s) => s.id))
 
-  useAskScreenContext("Campanha", c ? [`${c.nome} · Meta Ads · ${periodo.rotulo}`, ...daCampanha.map((a) => `Achado: ${a.titulo}`)] : [])
+  useAskScreenContext(
+    "Campanha",
+    c ? [`${c.nome} · Meta Ads · ${periodo.rotulo}`, ...ids.map((id) => `${defs[id].rotulo} ${formatar(defs[id].unidade, valorDe(id, c.atual), moeda)}`), ...daCampanha.map((a) => `Achado: ${a.titulo}`)] : [],
+    c ? { kind: "campaign", id: campaignId } : undefined
+  )
 
   if (info.dados && !c)
     return (
@@ -62,20 +73,56 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
 
   const status = statusDaMeta(c.status)
   const objetivo = objetivoDaMeta(c.objetivo)
+  const relatorio = reportLink({
+    name: `${c.nome} · ${periodo.rotulo}`,
+    scope: "Mídia · mensal",
+    sections: ["Resumo executivo", "Indicadores vs meta", "Campanhas", "Precisa de ação", "Próximas ações"],
+    entity: { kind: "campaign", id: campaignId },
+  })
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <header className="flex flex-col gap-2">
-        <Link to="/performance" className="flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-          <ChevronLeft aria-hidden className="size-4" />
-          Desempenho
-        </Link>
-        <h1 className="font-display text-2xl font-semibold break-words">{c.nome}</h1>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-          <StatusBadge status={status.rotulo} />
-          {objetivo && <span>Objetivo: {objetivo}</span>}
-          {c.orcamentoDiario !== null && <span>Orçamento: {formatar("brl", c.orcamentoDiario, moeda)} por dia</span>}
-          <span>Meta Ads · {frescorDaFonte(conexao)}</span>
-        </p>
+        <nav aria-label="Trilha" className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+          <Link to="/performance" className="shrink-0 rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            Desempenho
+          </Link>
+          <ChevronRight aria-hidden className="size-3 shrink-0" />
+          <span aria-current="page" className="truncate text-foreground">
+            {c.nome}
+          </span>
+        </nav>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className="flex min-w-0 flex-col gap-2">
+            <h1 className="font-display text-2xl font-semibold break-words">{c.nome}</h1>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              <StatusBadge status={status.rotulo} />
+              {objetivo && <span>Objetivo: {objetivo}</span>}
+              {c.orcamentoDiario !== null && <span>Orçamento: {formatar("brl", c.orcamentoDiario, moeda)} por dia</span>}
+              <span>Meta Ads · {frescorDaFonte(conexao)}</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Ações da campanha">
+            <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+              Perguntar à IA
+            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+                Pedir ao agente
+                <ChevronDown data-icon="inline-end" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {AGENTES_DA_MIDIA.map((a) => (
+                  <DropdownMenuItem key={a.id} onClick={() => navigate(`/agents/${a.id}?campanha=${encodeURIComponent(campaignId)}`)}>
+                    {a.nome}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Link to={relatorio} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+              Criar relatório
+            </Link>
+          </div>
+        </div>
       </header>
 
       <FaixaDaFonte empresa={empresa} conexao={conexao} />
@@ -87,7 +134,7 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
             className="lg:col-span-8"
             dias={dados.dias}
             diasComparacao={dados.diasComparacao}
-            metricas={(["spend", "leads", "cpl", empresa.vocabulario === "venda" ? "roas" : "ctr"] as const).map((id) => defs[id])}
+            metricas={ids.map((id) => defs[id])}
             moeda={moeda}
             comparando={comparando}
             rotuloDoPeriodo={periodo.rotulo}
@@ -110,9 +157,9 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
 
       {conjuntos.dados && conjuntos.dados.linhas.length > 0 && (
         <TabelaDeMidia
-          campanhas={conjuntos.dados.linhas}
-          conjuntos={[]}
-          anuncios={(anuncios.dados?.linhas ?? []).filter((a) => idsDosConjuntos.has(a.pai ?? ""))}
+          linhas={conjuntos.dados.linhas}
+          filhos={filhos}
+          pedir={pedir}
           achados={[]}
           ids={ids.filter((id) => id !== "cpm" && id !== "cpc")}
           defs={defs}
@@ -122,6 +169,52 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
           topo="conjunto"
         />
       )}
+
+      <Panel title="Anúncios e criativos" titleId="anuncios" meta={anuncios.dados?.anuncios.length ? `${anuncios.dados.anuncios.length} com investimento, do maior ao menor` : undefined}>
+        {!anuncios.dados ? (
+          <Skeleton className="h-32 w-full" />
+        ) : anuncios.dados.anuncios.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhum anúncio com investimento {noPeriodo(periodo)}.</p>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {anuncios.dados.anuncios.map((a) => (
+              <CartaoDoAnuncio key={a.id} a={a} defs={defs} vocabulario={empresa.vocabulario} moeda={moeda} />
+            ))}
+          </ul>
+        )}
+      </Panel>
     </div>
+  )
+}
+
+/** Um anúncio: nome e status, o texto do criativo (título · texto · chamada) e os números do período. */
+function CartaoDoAnuncio({ a, defs, vocabulario, moeda }: { a: AnuncioComCriativo; defs: Record<IdDaMetrica, DefinicaoDaMetrica>; vocabulario: Vocabulario; moeda: string }) {
+  const numeros: IdDaMetrica[] = vocabulario === "venda" ? ["spend", "leads", "cpl", "ctr", "roas"] : ["spend", "leads", "cpl", "ctr"]
+  return (
+    <li className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
+      <div className="flex items-start justify-between gap-2">
+        <span title={a.nome} className="min-w-0 truncate text-sm font-medium">
+          {a.nome}
+        </span>
+        <StatusBadge status={statusDaMeta(a.status).rotulo} />
+      </div>
+      {a.criativo ? (
+        <div className="flex flex-col gap-1 text-sm">
+          {a.criativo.titulo && <p className="font-medium">{a.criativo.titulo}</p>}
+          {a.criativo.texto && <p className="line-clamp-4 whitespace-pre-line text-foreground/80">{a.criativo.texto}</p>}
+          {a.criativo.chamada && <p className="text-xs text-muted-foreground">Chamada: {a.criativo.chamada}</p>}
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">A Meta Ads não mandou o texto deste anúncio.</p>
+      )}
+      <dl className="mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t pt-2 text-xs">
+        {numeros.map((id) => (
+          <div key={id} className="flex items-baseline gap-1">
+            <dt className="text-muted-foreground">{defs[id].rotulo}</dt>
+            <dd className="font-medium tabular-nums">{formatar(defs[id].unidade, valorDe(id, a.atual), moeda)}</dd>
+          </div>
+        ))}
+      </dl>
+    </li>
   )
 }

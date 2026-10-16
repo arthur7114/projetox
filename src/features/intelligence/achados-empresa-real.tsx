@@ -1,5 +1,6 @@
-import { ChevronDown, MoreHorizontal } from "lucide-react"
+import { ChevronDown, ChevronRight, MoreHorizontal } from "lucide-react"
 import { useEffect, useState } from "react"
+import { Link } from "react-router"
 
 import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
@@ -15,9 +16,9 @@ import { triarAchado, useAchadosReais, type Achado } from "@/lib/conta/dados"
 import { diaCurto, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
-// 04 Achados na empresa real (fase 3 · Q80 A · Q82 A · PD-083): o que as regras encontraram na Meta Ads, por prioridade
-// (Precisa de ação · Para saber · Oportunidades), com a triagem (adiar 7 dias · resolver · reabrir). Detecção e dado;
-// interpretação e recomendação chegam com a IA (fase 4).
+// 04 Achados (Q80 A · Q82 A · PD-083 · PD-087): o que as regras encontraram na Meta Ads, por prioridade (Precisa de ação ·
+// Para saber · Oportunidades), com a triagem (adiar 7 dias · resolver · reabrir). Detecção e dado na lista; a leitura da
+// IA fica no detalhe. Achados mora fora do menu, abaixo do Início: a trilha leva de volta.
 
 type Filtro = "abertos" | "acompanhamento" | "adiados" | "resolvidos"
 const FILTROS: Record<Filtro, string> = { abertos: "Abertos", acompanhamento: "Em acompanhamento", adiados: "Adiados", resolvidos: "Resolvidos nos últimos 30 dias" }
@@ -69,6 +70,15 @@ function Achados({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="relative flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
+          <nav aria-label="Trilha" className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Link to="/" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+              Início
+            </Link>
+            <ChevronRight aria-hidden className="size-3" />
+            <span aria-current="page" className="text-foreground">
+              Achados
+            </span>
+          </nav>
           <h1 className="font-display text-2xl font-semibold">Achados</h1>
           <p className="text-sm text-muted-foreground">{resumo}</p>
         </div>

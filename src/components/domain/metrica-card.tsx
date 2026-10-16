@@ -9,7 +9,8 @@ const TOM = { good: "text-emerald-700", bad: "text-destructive", neutral: "text-
 
 /**
  * Cartão de métrica da empresa real (fase 3 · PD-083), no desenho do Início e da faixa do Desempenho dos exemplos:
- * rótulo, número, Δ contra a comparação do topo e a meta lida pelo ritmo (PD-047 · PD-054), ou "Definir meta".
+ * rótulo, número, Δ contra a comparação do topo e a meta lida pelo ritmo (PD-047 · PD-054), ou "Definir meta". Com
+ * `para`, o cartão inteiro leva à tela de origem do número (o Desempenho aberto na métrica).
  */
 export function MetricaCard({
   rotulo,
@@ -18,6 +19,7 @@ export function MetricaCard({
   comparacao,
   meta,
   definirMeta,
+  para,
   className,
 }: {
   rotulo: string
@@ -28,12 +30,24 @@ export function MetricaCard({
   meta?: LeituraDaMeta | null
   /** Endereço de Metas para definir a meta desta métrica. */
   definirMeta?: string | null
+  /** Para onde o cartão leva: o link cobre o cartão; "Definir meta" fica por cima dele. */
+  para?: string | null
   className?: string
 }) {
   return (
-    <Card size="sm" className={cn("h-full", className)}>
+    <Card size="sm" className={cn("h-full", para && "relative transition-colors hover:bg-muted/40", className)}>
       <CardContent className="@container flex h-full flex-col gap-3">
-        <span className="text-sm text-muted-foreground">{rotulo}</span>
+        {para ? (
+          <Link
+            to={para}
+            aria-label={`${rotulo}: ${valor}. Abrir no Desempenho`}
+            className="w-fit text-sm text-muted-foreground outline-none after:absolute after:inset-0 after:rounded-[inherit] hover:text-foreground focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
+            {rotulo}
+          </Link>
+        ) : (
+          <span className="text-sm text-muted-foreground">{rotulo}</span>
+        )}
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="font-display text-[28px] leading-none font-semibold whitespace-nowrap tabular-nums @max-xs:text-2xl @max-[15rem]:text-xl">{valor}</span>
           {comparacao && delta && (
@@ -50,7 +64,7 @@ export function MetricaCard({
               </span>
             </span>
           ) : definirMeta ? (
-            <span className="text-xs">
+            <span className="relative z-10 w-fit text-xs">
               <Link to={definirMeta} className="font-medium text-link underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
                 Definir meta
               </Link>
