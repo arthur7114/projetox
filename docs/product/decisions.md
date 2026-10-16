@@ -949,11 +949,13 @@ Revisão 2026-09-22 (decisão do usuário, A · B): **trilhas não voltam** — 
 
 
 > 2026-09-26 — PD-072: os materiais das formações são os arquivos da galeria de Processos (DOCX · XLSX · PDF), não mais um `.md` gerado na hora.
+
+> 2026-10-16 — PD-094: as Formações vêm do banco e o catálogo começa vazio; a equipe da The Growth publica em Formações › Editar catálogo; o vídeo é por URL (YouTube, Vimeo, Panda Video ou arquivo .mp4/.webm) e o vídeo de exemplo sai; aulas concluídas, posição no vídeo, anotações e certificado são da pessoa, no banco; o certificado sai com o nome do perfil e é validado em `/certificados/:codigo`, sem login.
 ---
 
 ## PD-036 — O protótipo guarda a sessão no navegador; "Restaurar dados de exemplo" volta ao seed
 
-Status: Accepted
+Status: Superseded by PD-087 (o navegador guarda só preferência de interface)
 Date: 2026-09-22
 
 Decision:
@@ -981,6 +983,8 @@ Impacts:
 
 
 > 2026-09-29 — PD-080: com login, o que é de uma empresa real fica guardado numa chave própria dela, separada dos exemplos; as empresas de exemplo seguem como hoje.
+
+> 2026-10-16 — PD-087: o estado de negócio passa ao banco; o navegador guarda só preferência de interface (submenu fechado, visão escolhida, favoritos, rascunho), no prefixo `growthco:v4:`, por empresa ou da pessoa; as chaves v1 a v3 e as das empresas de exemplo são apagadas na carga; "Restaurar dados de exemplo" sai.
 ---
 
 ## PD-037 — Notificações no aplicativo: sino no header
@@ -1012,6 +1016,8 @@ Impacts:
 
 
 > 2026-09-26 — PD-066: o resultado de um resumo da IA abre em Relatórios (`/reports?resumo=`).
+
+> 2026-10-16 — PD-093: as notificações passam a ser geradas no banco, por pessoa, e a leitura também fica lá; as preferências são por pessoa e tipo, no banco, com o e-mail "Em breve".
 ---
 
 ## PD-038 — Orçamento do seed: o estouro da conta é a história
@@ -1037,6 +1043,8 @@ Impacts:
 mocks/intelligence.ts (B1 · B2 · `byPriority`) · mocks/misc.ts (g9 · g10) · mocks/seed.ts (O que mudou · frase executiva) · mocks/routines.ts (Alerta de orçamento) · lib/adjust-impact.ts (fechamento do mês) · action-preview.tsx · triage.tsx (ordem) · detection-block.tsx · screen-contracts.md (01 · 04 · 04.1 · 07) · journeys.md (J1 · J2) · usability-review.md (U14) · open-questions.md (Q27 fechada) · detection-rules.md (no change)
 
 > 2026-09-23 — PD-054: a projeção do investimento (R$ 66.300 para R$ 45.000) sai de `lib/projection.ts`, a mesma conta de Metas e dos cartões do Início.
+
+> 2026-10-16 — PD-087: o seed sai, e com ele esta história; a ordem da fila por severidade e recência segue nos achados reais.
 
 ---
 
@@ -1071,7 +1079,7 @@ open-questions.md (Q5 fechada) · information-architecture.md (Agentes) · scree
 
 ## PD-040 — Segunda empresa no protótipo: a Clínica Aurora vive de lead e não tem loja
 
-Status: Accepted
+Status: Superseded by PD-087 (as empresas de exemplo saem)
 Date: 2026-09-22
 
 Decision:
@@ -1103,11 +1111,13 @@ mocks/* (seed por empresa: performance · commerce · intelligence · misc · se
 
 
 > 2026-09-26 — PD-067: sem loja, a visão E-commerce fica fora por padrão e aparece em Personalizar como "precisa de loja (adicional)"; Vendas passa a existir na clínica, com o CRM de exemplo (PD-069).
+
+> 2026-10-16 — PD-087: Norte e Clínica Aurora saem. A regra que nasceu aqui fica para toda empresa real: o que não existe sai da tela em vez de aparecer como zero (PD-095), e o resultado segue o vocabulário da empresa (PD-048).
 ---
 
 ## PD-041 — Seletor de empresa com resumo; sem tela de carteira
 
-Status: Accepted
+Status: Accepted · o resumo na linha da empresa Superseded by PD-087
 Date: 2026-09-22
 
 Decision:
@@ -1134,11 +1144,13 @@ shell/company-menu.tsx (novo) · app-header.tsx · app-sidebar.tsx (papel por em
 
 
 > 2026-09-29 — PD-080: com login, o seletor lista as empresas da pessoa (do banco) e, embaixo, os exemplos Norte e Clínica Aurora, com "Exemplo" na linha.
+
+> 2026-10-16 — PD-087: o seletor lista só as empresas da pessoa, do banco, por espaço de trabalho, com segmento e perfil em cada linha; os exemplos saem e o resumo (precisa de ação, metas fora), que lia o seed, sai até haver leitura no servidor; "Gerenciar empresas" e sem tela de carteira seguem.
 ---
 
 ## PD-042 — O que acompanha a troca de empresa
 
-Status: Accepted
+Status: Accepted · linha "guardado" Superseded by PD-087
 Date: 2026-09-22
 
 Decision:
@@ -1158,6 +1170,8 @@ Q30 A (decisão do usuário, 2026-09-22). A pergunta costuma ser a mesma nas dua
 
 Impacts:
 mocks/companies.ts (novo · `pathForSwitch`) · lib/persist.ts (escopo empresa × pessoa, migração) · app/learn.tsx · app/connections.tsx · app/notifications.tsx · information-architecture.md (hierarquia de entidades) · journeys.md (regras transversais) · screen-contracts.md (12) · CLAUDE.md · open-questions.md (Q30 fechada) · PD-036 (nota)
+
+> 2026-10-16 — PD-087: as empresas de exemplo saem e a regra da troca vale para as empresas reais da pessoa (mesmo módulo, detalhe volta à lista, a página recarrega; `switchCompany` e `pathForSwitch` em `lib/conta/empresa-aberta.ts`). O que é da empresa e da pessoa fica no banco; o navegador guarda só preferência de interface (`growthco:v4:`). "Restaurar dados de exemplo" sai.
 
 ---
 
@@ -1525,7 +1539,7 @@ PD-038 (nota) · screen-contracts.md (07 · 01) · `lib/projection.ts` · `goals
 
 ## PD-055 — Falha de integração: explicada em Integrações, simulada em Dados de exemplo
 
-Status: Accepted
+Status: Accepted · linhas "simular" e "seed" Superseded by PD-087
 Date: 2026-09-23
 
 Decision:
@@ -1542,6 +1556,8 @@ Q43 (B). "Erro" e "Autorização expirada" existiam no tipo e nas lacunas (PD-03
 
 Impacts:
 PD-030 · PD-036 · PD-037 · PD-043 (notas) · screen-contracts.md (12 · 14 · 15) · `connections.tsx` · `integrations-screen.tsx` · `notifications.tsx` · `settings-screen.tsx` · open-questions.md (Q43 fechada)
+
+> 2026-10-16 — PD-087: Configurações › Dados de exemplo e Simular falha saem. A falha real da Meta Ads segue como na fase 2 (Integrações com Reconectar ou Tentar agora, lacuna com o estado da fonte) e o aviso no sino vem do banco, para os Administradores (PD-093).
 
 ---
 
@@ -1572,7 +1588,7 @@ PD-012 (nota) · screen-contracts.md (05 · 06 · 06.1) · `ask-thread.tsx` · `
 
 ## PD-057 — Créditos de IA: saldo da conta, custo por execução, franquia e compra
 
-Status: Accepted · "sem preço" da linha compra Superseded by PD-059
+Status: Accepted · "sem preço" da linha compra Superseded by PD-059 · linhas "simular" e "seed" Superseded by PD-087
 Date: 2026-09-23
 
 Decision:
@@ -1624,6 +1640,8 @@ PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · scree
 > 2026-09-26 — PD-070: criar dashboard por prompt custa 5 créditos por dashboard gerado; refazer gasta de novo. PD-066: o resumo da IA (antiga rotina) gasta como a rotina gastava.
 
 > 2026-10-01 — PD-084: na empresa real o saldo, a franquia e o histórico ficam no banco, do espaço de trabalho; o débito acontece no servidor; Comprar créditos vira pedido ao time da The Growth. A leitura do achado e os Insights rodam sozinhos e não gastam (como achado e relatório).
+
+> 2026-10-16 — PD-091 · PD-092: os créditos de Dashboards e de Resumos da IA também passam ao saldo do banco: 5 por prévia de dashboard criada por prompt, debitados no servidor antes de ela aparecer (`cobrar`), e 1 por execução do resumo, cobrado quando a resposta com dado chega; na agenda, de quem criou o resumo (`ia_cobrar`). O preço não muda e é o mesmo em qualquer modelo (PD-088). Saem o seed de setembro, Simular saldo e o saldo de exemplo do navegador; Créditos de IA mostra o custo dos agentes pelo catálogo do servidor.
 
 ---
 
@@ -1677,6 +1695,8 @@ PRD: segue § 21 (catálogo, busca, filtros, página individual, execução, sta
 > 2026-09-29 — PD-076: o catálogo vira lista mestre-detalhe, sem ladrilho de ícone; a conversa ocupa a página, com "Como trabalha" na gaveta "Sobre o agente". Regras de conversa, custo e confirmação não mudam.
 
 > 2026-10-02 — PD-085: na empresa real, 17 agentes rodam com o dado da Meta Ads no servidor; funil e rastreamento esperam o GA4, e-commerce a loja; a ação proposta vira decisão registrada no achado (a conexão só lê).
+
+> 2026-10-16 — PD-090: as conversas passam a uma barra lateral (Nova conversa, busca, grupos Hoje · Ontem · 7 dias · 30 dias · Antes, renomear, fixar, excluir, título gerado pela IA) e o catálogo vira a tela de Nova conversa; as conversas recentes do Hub vão para a barra; o catálogo vem do servidor (`GET /api/agentes`) e o roteiro do `ScriptedTransport` sai. Favoritos seguem, no navegador.
 
 ---
 
@@ -1770,6 +1790,8 @@ PD-044 · PD-009 (Superseded) · PD-007 · PD-023 · PD-025 (notas) · informati
 
 PRD: diverge do menu consolidado (C31).
 
+> 2026-10-16 — PD-087: Análise competitiva e Monitor de GEO saem de "em breve" e abrem em Beta, com dados de exemplo e a faixa "Beta · dados de exemplo para você conhecer a área."; o menu e a paleta mostram "beta" nos dois; o `SoonArea` sai. O resto do menu não muda.
+
 ---
 
 ## PD-066 — Relatórios absorvem a Programação: relatório e resumo da IA na mesma lista e na mesma agenda
@@ -1799,6 +1821,8 @@ Call de 24/09 (itens 15–17): "a programação em relatório tá redundante… 
 
 Impacts:
 PD-027 (Superseded) · PD-052 · PD-037 (o sino abre /reports?resumo=) · PD-057 (nota) · screen-contracts.md (08 · 13 · 15) · information-architecture.md · journeys.md · v1-scope.md · `features/reports/*` · `features/routines/*` · `app/routines.tsx` · `app/notifications.tsx` · `command-menu.tsx` · `mocks/misc.ts`
+
+> 2026-10-16 — PD-092: relatório e resumo da IA rodam no servidor, com a agenda no banco (o Supabase Cron chama a API a cada 15 minutos) e o retrato de cada execução no histórico; a entrega é no aplicativo e por e-mail (Resend), quando configurado; o WhatsApp passa a "Em breve", sem provedor.
 
 ---
 
@@ -1870,7 +1894,7 @@ PD-051 · PD-047 (notas) · screen-contracts.md (01) · DESIGN.md · `home-dashb
 
 ## PD-069 — MQL por critério da empresa; Vendas com CRM de exemplo na Clínica Aurora
 
-Status: Accepted
+Status: Accepted · o CRM de exemplo da Clínica Aurora Superseded by PD-087
 Date: 2026-09-26
 Revê v1-scope (CRM na V2) e PD-060 (a ordem das fontes reais não muda).
 
@@ -1896,11 +1920,13 @@ Call de 24/09 (itens 2 e 5): "se ele tiver algum critério de qualificação… 
 Impacts:
 v1-scope.md · PD-040 (nota) · screen-contracts.md (01 · 12 · 14 · 16 · 07) · information-architecture.md (hierarquia) · `mocks/accounts.ts` · `app/connections.tsx` · `lib/sources.ts` · `integrations-screen.tsx` · `settings-screen.tsx` (contexto) · `mocks/seed.ts` · `mocks/crm.ts`
 
+> 2026-10-16 — PD-095: sem CRM nem formulário conectados, o MQL aparece "Em breve" em Configurações › Contexto da empresa, sem número; a regra de só contar MQL com critério da empresa fica para quando houver fonte. O CRM de exemplo sai com a Clínica Aurora (PD-087); RD Station CRM, HubSpot e Pipedrive aparecem "Em breve" em Integrações.
+
 ---
 
 ## PD-070 — Dashboards: mais predefinidos, criar por prompt, compartilhar por link, enviar como relatório
 
-Status: Accepted
+Status: Accepted · linha "compartilhar" Superseded by PD-091
 Date: 2026-09-26
 Revê PD-003 (sem construtor livre segue; a IA monta com peças prontas) e a nota Q45 A do PD-044.
 
@@ -1926,11 +1952,13 @@ Call de 24/09 (itens 11–14): "é melhor deixar o cara dar um prompt em vez de 
 Impacts:
 PD-003 · PD-044 (notas) · PD-057 (custo novo) · C9 · v1-scope.md · screen-contracts.md (16 · novas 16.1 Dashboard · 16.2 Criar dashboard · 16.3 Dashboard compartilhado) · information-architecture.md · `features/dashboards/*` · `mocks/dashboards.ts` · `mocks/credits.ts` · `app/dashboards.tsx` · `router.tsx` · `mocks/companies.ts` (a página compartilhada lê a empresa do link)
 
+> 2026-10-16 — PD-091: os predefinidos são calculados da Meta Ads (os de outra fonte mostram o conector que falta, sem número); criar por prompt usa a IA do servidor, com imagem, e os 5 créditos são debitados antes de a prévia aparecer; os salvos ficam no banco, da empresa; o link passa a ter token revogável e mostra o dashboard vivo no período móvel escolhido, no lugar do link que carregava o dashboard e se invalidava só no navegador; o `ScriptedTransport` sai.
+
 ---
 
 ## PD-071 — Metas com benchmark: do segmento enquanto não há histórico, do próprio histórico depois
 
-Status: Accepted
+Status: Accepted · linha "sem histórico" (referência do segmento) Superseded by PD-087
 Date: 2026-09-26
 
 Decision:
@@ -1950,6 +1978,8 @@ Call de 24/09 (item 18): "o cara está começando agora e não sabe o que é bom
 
 Impacts:
 PD-054 (nota) · PD-020 (no change) · screen-contracts.md (07) · `goals-screen.tsx` · `mocks/benchmarks.ts`
+
+> 2026-10-16 — PD-087: a referência do segmento sai, porque era estimativa sem base de dado; a sugestão vem só do histórico (o mês passado, 5% melhor; orçamento igual) e, sem histórico, a métrica fica sem sugestão.
 
 ---
 
@@ -1978,6 +2008,8 @@ Call de 24/09 (item 21): "pra mim é só um canto que ele baixa as coisas"; "a i
 Impacts:
 PD-050 (Superseded) · PD-056 · PD-035 (notas) · screen-contracts.md (10 · 10.1 · 09.1 · 09.2 · 05) · information-architecture.md · v1-scope.md · jobs-to-be-done.md · `features/processes/*` · `app/playbooks.tsx` (sai) · `mocks/playbooks.ts` → `mocks/materials.ts` · `features/learn/*` · `mocks/ask.ts` · `features/agents/*` · `lib/persist.ts`
 
+> 2026-10-16 — PD-094: os documentos de `public/materiais` são conteúdo do produto, com o catálogo em `src/content/materiais.ts`; o "baixado" é da pessoa, no banco, e conta as vezes. Busca, categoria e `?item=` seguem na URL.
+
 ---
 
 ## PD-073 — Serviços é um catálogo com Solicitar
@@ -2003,6 +2035,8 @@ Call de 24/09 (item 22): "o serviço, a mesma coisa, vai ser um catálogo: o car
 
 Impacts:
 PD-007 · PD-044 (notas) · screen-contracts.md (17 · nova 19 Serviços) · information-architecture.md · v1-scope.md · `features/services/*` · `mocks/services.ts`
+
+> 2026-10-16 — PD-094: o catálogo sai dos mocks para `src/content/servicos.ts`; Solicitar grava o pedido da empresa no banco (um em análise por serviço), o servidor confere o serviço no catálogo e avisa o time por e-mail; "Seus pedidos" mostra o andamento (Em análise · Proposta enviada · Fechado · Cancelado), e cada mudança avisa quem pediu no sino.
 
 ---
 
@@ -2276,7 +2310,7 @@ screen-contracts.md (20 · 20.1 · 20.2 · 20.3 · convenções) · information-
 
 ## PD-080 — Depois do login: as empresas de exemplo ao lado da empresa da pessoa
 
-Status: Accepted
+Status: Superseded by PD-087
 Date: 2026-09-29
 Completa PD-040 e PD-041 (as duas empresas do seed) e PD-036 (o que fica guardado no navegador).
 
@@ -2303,6 +2337,8 @@ Impacts:
 PD-041 (nota) · PD-036 (nota) · screen-contracts.md (convenções · 11 · 12 · 14) · information-architecture.md · `mocks/companies.ts` · `lib/persist.ts` · `company-menu.tsx` · `app-shell.tsx` · `app-sidebar.tsx` · `ask-panel.tsx` · `app/notifications.tsx` · `onboarding-screen.tsx` · `settings-screen.tsx` · `integrations-screen.tsx` · open-questions.md (Q75 fechada)
 
 > 2026-09-30 — Fase 2: a Meta Ads sai de "Em breve" quando o deploy tem o app da Meta configurado. A lacuna das telas de dado passa a dizer o estado da fonte: nenhuma · importando o histórico da {conta} · sincronizada até {dia} · falhou · pediu nova autorização (com Reconectar Meta Ads) · desconectada, com o último dia. Google Ads, GA4, Loja e CRM seguem "Em breve".
+
+> 2026-10-16 — PD-087: os exemplos saem do seletor e do app; sem as variáveis do banco, o deploy diz que a configuração está pendente, em vez de abrir sem login; o primeiro acesso leva a Comece por aqui; Contexto da empresa, Créditos de IA e a IA do espaço voltam a Configurações e Integrações com dado do banco; cada tela de dado cuida da própria lacuna, com o estado da fonte que já tinha.
 
 
 ---
@@ -2398,7 +2434,7 @@ open-questions.md (Q79 a Q83 fechadas) · screen-contracts.md (01 · 02 · 02.3 
 
 ## PD-084 — Fase 4: a IA de verdade na empresa real (Perguntar à IA, leitura do achado, Insights e créditos)
 
-Status: Accepted
+Status: Accepted · linha "modelo" Superseded by PD-088
 Date: 2026-10-01
 Completa PD-083 (o que ficou para a fase 4), PD-057 e PD-064 (créditos), PD-068 (Insights) e ADR-001 (agentes no Mastra). Substitui, na Q49 do ADR-002, o Claude Opus 5 pelo Claude Opus 5.5.
 
@@ -2429,6 +2465,8 @@ Impacts:
 open-questions.md (Q84 a Q88 fechadas) · ADR-001 (nota) · ADR-002 (Q49 · Notas · fase 4) · PD-057 · PD-064 · PD-068 (notas) · screen-contracts.md (01 · 04.1 · 05 · 12, Decision log) · information-architecture.md · CLAUDE.md · PRODUCT.md · `.env.example` · `supabase/migrations/*_ia.sql` · `server/ia/*` · `server/rotas/ia.ts` · `server/rotas/fontes.ts` (job) · `components/shell/ask-panel-empresa-real.tsx` · `features/intelligence/achado-empresa-real.tsx` · `features/home/inicio-empresa-real.tsx` · `features/settings/creditos-empresa-real.tsx` · `scripts/e2e`
 
 > 2026-10-02 — PD-085: os agentes do Marketing OS entram (fase 4b), com a cobrança no servidor e o consumo como "Marketing OS".
+
+> 2026-10-16 — PD-088: a IA passa a vir pelo OpenRouter, com a chave e o modelo do espaço de trabalho (padrão GPT-6.1 Sol; Claude Opus 5.5 segue na lista); a medição grava o custo real que o OpenRouter devolve; a leitura do achado e os Insights usam a IA do espaço de cada empresa e esperam quando não há chave. Créditos, conversas e o que roda sozinho sem gastar não mudam.
 
 ---
 
@@ -2464,6 +2502,8 @@ Q89 A · Q90 A · Q91 A · Q92 A · Q93 A (2026-10-02, "A em todas"). Os agentes
 Impacts:
 open-questions.md (Q89 a Q93 fechadas) · PD-058 · PD-084 (notas) · screen-contracts.md (06 · 06.1 · 12 · 14, Decision log) · information-architecture.md · ADR-001 · ADR-002 (Notas) · CLAUDE.md · PRODUCT.md · `supabase/migrations/*_agentes.sql` · `server/fontes/meta.ts` · `server/ia/agentes.ts` · `server/rotas/agentes.ts` · `features/agents/*-empresa-real.tsx` · `features/settings/contexto-empresa-real.tsx` · `lib/conta/rotas.ts` · `scripts/e2e`
 
+> 2026-10-16 — PD-090: os agentes rodam no servidor pelo OpenRouter, com o modelo do espaço (PD-088, no lugar do Claude Opus 5.5 fixo) e imagem na conversa (PD-089); as conversas ficam numa barra lateral (Nova conversa, busca, grupos por data, renomear, fixar, excluir, título gerado pela IA) e o catálogo vira a tela de Nova conversa. Créditos, ação registrada no achado e contexto da empresa não mudam.
+
 ---
 
 ## PD-086 — Design system da marca: tokens do modo claro, barra lateral no oceano
@@ -2495,6 +2535,320 @@ Decisão do usuário (2026-09-30): trouxe o design system da marca, feito a part
 
 Impacts:
 PD-045 (nota) · PD-076 (nota) · brand.md · CLAUDE.md · PRODUCT.md · DESIGN.md · `.impeccable/design.json` · screen-contracts.md (no change) · information-architecture.md (no change) · `globals.css` · `index.html` (theme-color) · `package.json` (Geist e Poppins no lugar de Inter e Sora) · `bg-brand-navy` → `bg-brand-ocean` em `src/features/*` · `.claude/skills/thegrowth-design`
+
+---
+
+## PD-087 — Fim dos dados de exemplo: login obrigatório, estado no banco, Beta rotulado
+
+Status: Accepted
+Date: 2026-10-16
+Substitui PD-080 (exemplos ao lado da empresa real), PD-040 (a Clínica Aurora) e PD-036 (a sessão no navegador). Revê PD-041 e PD-042 (a troca vale para as empresas reais), PD-055 (a falha simulada sai) e PD-065 (Beta no lugar de "em breve").
+
+Decision:
+```
+regra          nenhuma tela mostra número, nome, pessoa, data ou item inventado: sem seed, sem `src/mocks/*` nas telas,
+               sem `ScriptedTransport`, sem roteiro por regex, sem navegador fingindo backend
+login          obrigatório: a shell só abre com sessão; sem empresa, vai à Configuração inicial; sem as variáveis do
+               banco no deploy, diz que a configuração está pendente (o protótipo sem login acabou)
+empresas       só as da pessoa, do banco, por espaço de trabalho, com segmento e perfil no seletor; Norte e Clínica
+               Aurora saem, e o que o navegador guardava delas é apagado na carga
+estado         o de negócio fica no banco: metas, achados e decisões, conversas, dashboards, relatórios, notificações,
+               progresso em Formações, créditos; o navegador guarda só preferência de interface (submenu fechado, visão
+               escolhida, favoritos, rascunho), no prefixo `growthco:v4:`
+sem fonte      cada tela diz o que falta, com o conector e o caminho ("Conecte o GA4 · Em breve"); nunca zero nem
+               exemplo (PD-095); a lista de telas liberadas na shell (`lib/conta/rotas.ts`) sai
+falha          leitura que falha diz "Não foi possível carregar X." com "Tentar de novo"; sem internet, "Sem conexão
+               com a internet." (`FalhaDeLeitura`)
+primeiro       criar a empresa leva a Comece por aqui (`/onboarding?passos=1`): Meta Ads, IA, contexto da empresa,
+acesso         metas e equipe, com o estado lido do banco; passo que o perfil não permite diz a quem pedir; o Início sem
+               dado mostra os passos que faltam no lugar da lacuna
+Beta           Análise competitiva e Monitor de GEO seguem com dados de exemplo (`src/mocks/beta/*`), com a faixa
+               "Beta · dados de exemplo para você conhecer a área." e "beta" no menu e na paleta; nenhuma ação manda
+               dado de exemplo à IA de verdade nem gasta crédito
+```
+
+Why:
+Decidida por Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite), sobre o pedido dele na mesma mensagem: "caçar tudo que tá mocado e desmocar. A única coisa que pode ficar mocada são as duas partes em beta" e "quero começar a usar amanhã". Exemplo ao lado de dado real confunde quem decide pelo número, e o estado no navegador não acompanha a pessoa em outro aparelho nem a equipe. Referência de mercado: ferramentas de dashboard como Databox e HubSpot abrem a conta nova vazia, com uma lista de primeiros passos, em vez de dado de demonstração misturado ao da empresa.
+
+Impacts:
+PD-036 · PD-040 · PD-080 (Superseded) · PD-038 · PD-041 · PD-042 · PD-055 · PD-065 · PD-071 (notas) · screen-contracts.md (convenções · 01 · 11 · 12 · 17 · inventário) · information-architecture.md · journeys.md · v1-scope.md · CLAUDE.md · PRODUCT.md · DESIGN.md · ADR-001 (nota) · ADR-002 (Notas · 2026-10-16) · `src/lib/persist.ts` · `src/lib/conta/empresa-aberta.ts` · `src/app/conta.tsx` · `src/app/router.tsx` · `src/components/shell/*` · `src/features/onboarding/comece-por-aqui.tsx` · `src/features/home/comece-por-aqui.tsx` · `src/components/domain/falha-de-leitura.tsx` · `src/mocks/beta/*` · `scripts/e2e`
+
+---
+
+## PD-088 — IA pelo OpenRouter: chave e modelo do espaço de trabalho
+
+Status: Accepted
+Date: 2026-10-16
+Substitui na PD-084 a linha "modelo" (Claude Opus 5.5 em tudo, pela Anthropic). Técnica: ADR-003. Revê ADR-002 › Q49 no fornecedor; "medir antes de mexer em créditos" continua.
+
+Decision:
+```
+fornecedor     OpenRouter: um provedor para todos os modelos, dentro do Agent do Mastra (ADR-003)
+chave          do espaço de trabalho: "Conectar com o OpenRouter" (login na conta do OpenRouter, sem app a cadastrar)
+               ou colar a chave, conferida antes de guardar; cifrada no banco, nunca volta à tela; a tela mostra de onde
+               vem, desde quando e quem conectou
+reserva        sem chave do espaço, a da plataforma (opcional no deploy); sem nenhuma, a IA fica desligada: quem
+               gerencia o espaço vê "Conectar o OpenRouter", os outros sabem a quem pedir; nada gasta crédito, e a
+               leitura do achado e os Insights daquela empresa esperam
+quem           quem gerencia o espaço (PD-078) conecta, troca, desconecta (com confirmação) e escolhe o modelo;
+               Administrador e Membro só veem
+modelo         escolhido pelo espaço numa lista curta, cada um com "lê imagem": GPT-6.1 Sol (padrão da plataforma) ·
+               Claude Opus 5.5 · Claude Sonnet 5.5 · Gemini 3.8 Flash · Claude Haiku 5.5; "Padrão da plataforma (X)"
+               acompanha o padrão quando ele mudar
+onde           Integrações › Inteligência artificial (linha OpenRouter e Modelo); Configurações › Espaço de trabalho
+               mostra o modelo e leva para lá; o rodapé do Perguntar à IA diz qual modelo responde
+vale para      Perguntar à IA, leitura do achado, Insights, agentes do Marketing OS, Criar dashboard e Resumos da IA
+custo          o real de cada chamada, devolvido pelo OpenRouter, gravado na medição (`interno.custo_da_ia`)
+créditos       o preço não muda (PD-057 · PD-059) e é o mesmo em qualquer modelo ("O custo em créditos é o mesmo em
+               qualquer modelo."); com a chave do espaço, o modelo é pago na conta do OpenRouter dele e o crédito segue
+               como hoje, até a medição dizer outra coisa (Q49)
+```
+
+Why:
+Decidida por Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite); o pedido era "conectar o OpenRouter" e começar a usar no dia seguinte. Um fornecedor só dá acesso aos modelos de OpenAI, Anthropic e Google com uma chave e uma fatura, e o OpenRouter devolve o custo de cada chamada, que a medição da Q49 precisava (antes era estimado pela tabela de preço). O login do OpenRouter (OAuth com PKCE) não pede app cadastrado, então ligar a IA é um clique. GPT-6.1 Sol fica de padrão pelo equilíbrio entre qualidade e preço: metade do Opus 5.5 por token, e lê imagem. Referência de mercado: o "traga a sua chave" das ferramentas de IA (Cursor, Cline), com o login que o próprio OpenRouter oferece para isso.
+
+Impacts:
+PD-084 (nota · linha "modelo") · PD-085 · PD-057 (notas) · ADR-003 (novo) · ADR-002 (Notas · 2026-10-16) · ADR-001 (nota) · screen-contracts.md (05 · 11 · 12 · 14) · information-architecture.md (Integrações › Inteligência artificial) · CLAUDE.md · PRODUCT.md · `.env.example` · `supabase/migrations/20261016120000_openrouter_e_anexos.sql` · `server/ia/modelo.ts` · `server/ia/configuracao.ts` · `server/rotas/ia-config.ts` · `server/rotas/ia.ts` · `src/features/integrations/ia-do-espaco.tsx` · `src/lib/conta/ia.ts` · `scripts/e2e/openrouter-falsa.mjs`
+
+---
+
+## PD-089 — Imagem nas conversas com a IA
+
+Status: Accepted
+Date: 2026-10-16
+
+Decision:
+```
+onde           Perguntar à IA, conversa do Marketing OS e Criar dashboard
+como           até 4 imagens por mensagem (PNG, JPG, WEBP, GIF), pelo clipe, colando ou soltando em qualquer ponto da
+               conversa; miniaturas com ✕ antes de enviar; a imagem aparece no histórico
+tamanho        o navegador reduz antes de enviar (lado maior até 1.600 px, JPEG), para caber e manter o número legível
+guarda         no banco, de quem enviou, por empresa (até 4 MB cada); a mensagem leva só a referência; só quem enviou vê
+               a imagem de novo; imagem que não abre diz "Imagem indisponível"
+IA             lê o print e diz quando o número veio dele ("No print: …"); com a Meta Ads conectada, compara com o dado
+               dela; número do print não vira dado da fonte
+custo          o mesmo da mensagem sem imagem (PD-057 · PD-064)
+modelo         o que não lê imagem desliga o clipe, com a dica do porquê (hoje todos os da lista leem)
+envio          um por vez: enquanto as imagens sobem, a conversa não aceita outro envio; se falha, o campo guarda o
+               texto e as imagens, e tentar de novo reaproveita as que já subiram
+```
+
+Why:
+Decidida por Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite), sobre o pedido "mandar um print das campanhas e ele ler". O print do Gerenciador de Anúncios é o jeito mais rápido de mostrar o que a pessoa está vendo, inclusive de uma conta que ainda não está conectada; dizer de onde veio cada número mantém o padrão de evidência (PD-016). Referência de mercado: ChatGPT e Claude.ai (clipe, colar e arrastar, miniatura antes de enviar, imagem no histórico).
+
+Impacts:
+ADR-003 · screen-contracts.md (05 · 06.1 · 16.2) · DESIGN.md (campo da conversa) · `public.anexos` · `server/rotas/anexos.ts` · `server/ia/anexos.ts` · `src/lib/conta/anexos.ts` · `src/components/shell/ask-conversation.tsx` · `src/features/agents/*` · `src/features/dashboards/create-dashboard-screen.tsx` · `scripts/e2e`
+
+---
+
+## PD-090 — Marketing OS de verdade: agentes no servidor e barra lateral de conversas
+
+Status: Accepted
+Date: 2026-10-16
+Completa PD-085 (os agentes com dado real) e PD-058 (catálogo e conversa). Usa PD-088 (modelo) e PD-089 (imagem).
+
+Decision:
+```
+agentes        os 17 da PD-085 rodam no servidor pelo OpenRouter, com o modelo do espaço, o contexto da empresa
+               (Configurações › Contexto da empresa) e ferramentas que leem o banco com a sessão da pessoa
+honestidade    Analista de funil e Especialista em rastreamento dizem "precisa de GA4"; Analista de e-commerce, "precisa
+               de loja"; Gestor de CRM entrega o modelo sem número (PD-095)
+histórico      barra lateral de conversas: Nova conversa, busca, grupos Hoje · Ontem · 7 dias · 30 dias · Antes;
+               renomear, fixar (fica no topo) e excluir, só pela dona; título gerado pela IA
+nova conversa  o catálogo de agentes é a tela de "Nova conversa": escolher o agente abre a conversa com ele
+chamadas       campanha, achado e documento de Processos abrem a conversa com o item no contexto (`?campanha=`,
+               `?achado=`, `?material=`)
+créditos       como na PD-085: pedir e a pergunta do agente não gastam; a entrega custa o do agente, cobrada quando
+               chega; depois dela, só a resposta com dado custa 1
+ação           a proposta de mover verba fica registrada no achado (decisão, ou histórico no de orçamento · PD-062);
+               nada é aplicado na Meta Ads (a conexão só lê)
+```
+
+Why:
+Decidida por Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite), sobre o pedido "conversar com o agente, pedir para analisar as campanhas e trazer o resultado". Com o histórico no banco, a lista de conversas cresce, e uma página de "recentes" no Hub não dá conta de achar, retomar e organizar. Referência de mercado: ChatGPT e Claude.ai (barra lateral com Nova conversa no topo, busca, grupos por data, renomear, fixar e excluir, título gerado pelo modelo; a escolha do assistente abre uma conversa nova).
+
+Impacts:
+PD-058 · PD-085 (notas) · ADR-001 (nota) · screen-contracts.md (06 · 06.1) · information-architecture.md (Marketing OS · rotas) · journeys.md (J5) · DESIGN.md · `supabase/migrations/20261016130000_marketing_os.sql` · `server/ia/agentes/*` · `server/ia/ferramentas.ts` · `server/rotas/agentes.ts` · `src/features/agents/*` · `src/lib/conta/agentes.ts` · `src/app/agents.tsx` (só os favoritos)
+
+---
+
+## PD-091 — Dashboards de verdade: predefinidos da Meta Ads, criar por prompt e link público vivo
+
+Status: Accepted
+Date: 2026-10-16
+Completa PD-070 (predefinidos, prompt e compartilhar). Revê PD-057 (o débito dos 5 créditos passa ao servidor).
+
+Decision:
+```
+predefinidos   calculados da Meta Ads no servidor, no período do topo: Marketing · Mídia paga · Geração de demanda ·
+               Campanhas que vendem (ou que convertem) · Criativos; os de outra fonte mostram o conector que falta e o
+               que vão mostrar, sem número: Meta Ads vs Google Ads · Pago vs orgânico · E-commerce e Produtos (só para
+               quem vende) · Vendas
+criar          conversa com a IA do servidor (texto e até 4 imagens) que monta com a biblioteca de peças sobre a Meta
+               Ads: números (até 4 métricas), barras, série por dia, tabela; até 8 peças; métricas no vocabulário da
+               empresa (PD-048); a IA pergunta quando o pedido é vago e diz a fonte que falta, sem pedir que a pessoa
+               conecte o que ainda não existe
+créditos       5 por prévia, debitados no servidor antes de ela aparecer (sem o débito, só o aviso e nada cobrado);
+               pergunta da IA, falta de fonte e salvar não gastam; sem saldo a IA não roda
+salvo          no banco, da empresa, visível para quem é dela: pedido, peças, quem criou e quando, última mudança e links
+               ativos; Pedir mudança grava nova versão (no predefinido, cria um personalizado); Renomear e Excluir (que
+               derruba os links); a conversa de criar não fica guardada
+compartilhar   link público com token (o banco guarda só o hash), revogável um a um ou todos; o endereço aparece uma
+               vez; mostra o dashboard vivo no período móvel escolhido (últimos 7 dias · últimos 30 dias · este mês ·
+               mês anterior) contra o período anterior, com "dados até"; sem login, sem menu, só leitura, sem o nome da
+               conta de anúncios; o link só lê o que as peças mostram
+limites        100 dashboards e 200 links ativos por empresa; a página do link abre sem cache, fora dos buscadores e com
+               limite de aberturas por IP
+```
+
+Why:
+Decidida por Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite), sobre o pedido "construir um dashboard". Cobrar antes de mostrar evita entregar a prévia e depois descobrir que o saldo acabou. O link vivo com período móvel é o que o cliente da agência abre toda semana sem pedir um link novo; o retrato do período fica com o Relatório (PD-092). Referências de mercado: HubSpot e Databox para o dashboard criado por prompt sobre peças prontas; Looker Studio e Databox para o link público que mostra o dado atual num período relativo e pode ser revogado.
+
+Impacts:
+PD-070 · PD-057 (notas) · C33 · screen-contracts.md (16 · 16.1 · 16.2 · 16.3) · information-architecture.md · v1-scope.md · `supabase/migrations/20261016140000_dashboards.sql` · `server/dashboards/*` · `server/ia/dashboards.ts` · `server/rotas/dashboards.ts` · `src/features/dashboards/*` · `src/lib/conta/dashboards.ts`
+
+---
+
+## PD-092 — Relatórios e Resumos da IA de verdade: retrato do dado, agenda no banco, e-mail
+
+Status: Accepted
+Date: 2026-10-16
+Completa PD-066 (relatório e resumo da IA na mesma lista e na mesma agenda). Revê PD-066 na entrega: WhatsApp passa a "Em breve".
+
+Decision:
+```
+relatório      gerado do dado no servidor e guardado como retrato de cada execução: o histórico mostra o que foi
+               entregue naquele dia, não o número de hoje
+agenda         no banco; o Supabase Cron chama a API a cada 15 minutos (com o mesmo segredo da sincronização) e ela
+               roda o que venceu, no fuso de Brasília
+entrega        no aplicativo sempre (Relatórios e o sino · PD-093); por e-mail, pelo Resend, quando o deploy tem o
+               e-mail configurado; WhatsApp aparece "Em breve" (sem provedor)
+resumo da IA   roda o Copiloto com o modelo do espaço (PD-088) e gasta 1 crédito por execução, quando a resposta com
+               dado chega; na agenda, cobra de quem criou o resumo
+não gasta      o relatório (montado do dado · PD-057)
+```
+
+Why:
+Decidida por Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite). O retrato é o que a pessoa enviou ao cliente: refazer o número no dia em que alguém abre o histórico desmentiria o e-mail. O WhatsApp pede um provedor da API oficial e modelos de mensagem aprovados; sem ele, "Em breve" é a regra da PD-087. Na agenda não há ninguém logado, e quem criou o resumo é quem pediu o gasto. Referência de mercado: Reportei e DashThis (relatório agendado por e-mail, histórico de envios, cada envio com o período dele).
+
+Impacts:
+PD-066 · PD-057 (notas) · screen-contracts.md (08 · 13 · 15) · information-architecture.md · `supabase/migrations/20261016150000_relatorios.sql` · `server/relatorios/*` · `server/rotas/relatorios.ts` · `server/email.ts` · `src/features/reports/*`
+
+---
+
+## PD-093 — Notificações de verdade: geradas no banco, por pessoa
+
+Status: Accepted
+Date: 2026-10-16
+Completa PD-037 (o sino) e PD-055 (o aviso de falha).
+
+Decision:
+```
+avisos         uma notificação por pessoa, gerada no banco por quem sabe do fato, sem repetir o mesmo aviso:
+                 achado novo em Precisa de ação              quem é da empresa
+                 conexão com erro ou autorização expirada    Administradores
+                 saldo baixo (até 60) ou esgotado            quem gerencia o espaço
+                 convite aceito                              quem convidou e os Administradores
+                 relatório pronto · resumo da IA             quem recebe (PD-092)
+                 certificado emitido · andamento do pedido   a pessoa (PD-094), como aviso do sistema
+                 aviso do sistema                            chega sempre
+sino           os da empresa aberta e os do espaço, mais novos primeiro, até 30; lê ao abrir, a cada minuto com a aba
+               visível e ao voltar à aba; clicar leva ao fato e marca como lida; "Marcar todas como lidas"; sem empresa,
+               abre vazio
+preferências   por pessoa e tipo, no banco: "No aplicativo" (ligado) tira o tipo do sino na hora; "Por e-mail" fica
+               "Em breve", com a escolha guardada para quando o envio existir
+```
+
+Why:
+Decidida por Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite). Os avisos eram derivados de mocks no cliente e a leitura ficava no navegador; com o fato no banco, o aviso nasce uma vez e acompanha a pessoa em qualquer aparelho. O e-mail das notificações pede modelo por tipo e descadastro, e relatórios e convites já mandam e-mail próprio. Referência de mercado: Linear e Notion (caixa de notificações por pessoa, preferência por tipo e canal, marcar como lida).
+
+Impacts:
+PD-037 · PD-055 (notas) · C37 · screen-contracts.md (convenção do header · 12 · 15) · `supabase/migrations/20261016120000_openrouter_e_anexos.sql` (`public.notificacoes`, `interno.notificar_*`) · `supabase/migrations/20261016160000_notificacoes_e_contexto.sql` · `server/rotas/notificacoes.ts` · `src/app/notifications.tsx` · `src/components/shell/notifications-menu.tsx` · `src/features/settings/*`
+
+---
+
+## PD-094 — Conteúdo de verdade: Formações do banco, Processos e Serviços reais
+
+Status: Accepted
+Date: 2026-10-16
+Revê PD-035 (Formações), PD-072 (Processos) e PD-073 (Serviços).
+
+Decision:
+```
+Formações      catálogo no banco, que começa vazio (sem curso inventado); a equipe da The Growth edita em Formações ›
+               Editar catálogo (`/learn/editar`, botão só para quem é da equipe): formação (título, descrição,
+               categoria, nível, professor, o que vai aprender, destaque, posição), aulas por módulo, publicar e voltar
+               a rascunho; publicar pede ao menos uma aula e vídeo em todas
+equipe         `EQUIPE_DA_PLATAFORMA` no deploy, por id de pessoa (por e-mail só com a confirmação de e-mail ligada)
+vídeo          por URL: YouTube, Vimeo, Panda Video ou arquivo .mp4/.webm, no player do provedor; retoma de onde parou
+da pessoa      progresso por aula, posição no vídeo, anotações e certificados, no banco
+certificado    emitido ao concluir todas as aulas de formação publicada, com o nome do perfil (pedido na hora se faltar,
+               nunca o e-mail); retrato do dia da emissão; código TG- com 8 caracteres; validação pública em
+               `/certificados/:codigo`, sem login (nome, formação, carga, data, professor)
+Processos      os documentos de `public/materiais` são conteúdo do produto (catálogo em `src/content/materiais.ts`);
+               "baixado" por pessoa, no banco
+Serviços       catálogo em `src/content/servicos.ts`, "Sob proposta"; Solicitar grava o pedido da empresa no banco (um em
+               análise por serviço) e avisa o time por e-mail; "Seus pedidos" mostra o andamento (Em análise · Proposta
+               enviada · Fechado · Cancelado), que o time muda no banco, com aviso no sino de quem pediu
+```
+
+Why:
+Decidida por Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite). Sem curso inventado (PD-087), o catálogo precisa de quem publique, e essa pessoa é da The Growth, não da empresa cliente: por isso a edição fica em Formações, para a equipe da plataforma, e não em Administração, que é da empresa (o briefing da noite dizia "Administração › Conteúdo"). Os documentos de Processos e o catálogo de Serviços já eram o material da The Growth: mudam de pasta, não de conteúdo. Referência de mercado: plataformas de curso (Hotmart, Teachable) com vídeo de provedor incorporado, e a validação do certificado por código num endereço público (Alura, Coursera).
+
+Impacts:
+PD-035 · PD-072 · PD-073 (notas) · C39 · screen-contracts.md (09/10 · 09.1 · 09.2 · 09.3 · novas 09.4 Editar catálogo e 09.5 Editar formação · 10 · 19 · inventário) · information-architecture.md (rotas) · journeys.md (J6) · `.env.example` · `supabase/migrations/20261016170000_conteudo.sql` · `server/rotas/conteudo.ts` · `server/rotas/servicos.ts` · `src/content/*` · `src/features/learn/*` · `src/features/processes/*` · `src/features/services/*` · `src/lib/conta/conteudo.ts` · `src/app/learn.tsx`
+
+---
+
+## PD-095 — Fontes sem conector: "Em breve" em Integrações e o conector que falta nas telas
+
+Status: Accepted
+Date: 2026-10-16
+Mantém a ordem da PD-060 e os adicionais da PD-074. Revê PD-069 (MQL e CRM sem exemplo).
+
+Decision:
+```
+Integrações    em grupos: Mídia (Meta Ads · Google Ads) · Análise do site (GA4) · E-commerce, adicional (Shopify ·
+               Nuvemshop) · CRM, adicional (RD Station CRM · HubSpot · Pipedrive) · Inteligência artificial
+               (OpenRouter); o que não tem conector aparece "Em breve", sem botão e sem número; filtro `?categoria=`
+               (midia · site · ecommerce · crm · ia)
+conecta hoje   Meta Ads (PD-043 · PD-081 · PD-082) e OpenRouter (PD-088)
+nas telas      o que depende de fonte sem conector diz qual falta e o que vai mostrar, com "Ver em Integrações":
+               E-commerce "Nenhuma loja conectada" (abas e detalhe do produto); predefinidos de Dashboards "Precisa de
+               GA4", "Precisa de Google Ads"; agentes de funil, rastreamento e e-commerce (PD-090); MQL "Em breve"
+               (precisa de CRM ou de formulário); o Início fica no painel da mídia (PD-083)
+nunca          zero, exemplo ou "Conectar" de um conector que não existe
+```
+
+Why:
+Decidida por Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite), dentro da regra da PD-087. Mostrar a fonte que falta diz o que a área vai fazer e não promete número. Referência de mercado: Supermetrics e Windsor.ai (catálogo de conectores por categoria, com o estado de cada um; conectar é autorizar e escolher a conta, como na PD-043).
+
+Impacts:
+PD-060 · PD-074 (no change) · PD-069 (nota) · C36 · screen-contracts.md (03 · 03.2 · 06 · 12 · 14 · 16) · information-architecture.md · v1-scope.md · `src/features/integrations/*` · `src/features/commerce/sem-loja.tsx` · `server/dashboards/predefinidos.ts` · `src/lib/mql.ts`
+
+---
+
+## PD-096 — Quem só olha: sem perfil novo; o link do dashboard atende
+
+Status: Accepted
+Date: 2026-10-16
+Mantém PD-053 (Administrador e Membro por empresa) e PD-078 (quem gerencia o espaço).
+
+Decision:
+```
+perfis         Administrador e Membro por empresa (PD-053); quem gerencia o espaço é quem o criou (PD-078); sem perfil
+               "Leitor" ou "Convidado só leitura" por enquanto
+quem só olha   recebe o link público do dashboard (PD-091) ou o relatório por e-mail (PD-092): vê o dado vivo ou o
+               retrato, sem conta, sem ocupar vaga do plano e sem ver conversas, metas ou configurações
+quando rever   pedido de alguém que precise de várias telas com login, sem poder mudar nada (o cliente da agência que
+               quer navegar pelo Desempenho, por exemplo)
+```
+
+Why:
+Decidida por Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite). Um perfil de leitura muda a regra de cada função que grava (hoje o Membro cria metas e faz triagem · PD-083), o convite e a contagem de vagas; o link cobre o caso mais comum, o dono ou o cliente da agência que quer ver o número. Referência de mercado: Notion e Linear têm convidado com acesso limitado como papel à parte; antes disso, o link público (Looker Studio, Databox) resolve quem só olha.
+
+Impacts:
+PD-053 (no change) · C38 · screen-contracts.md (12 · 16.3) · v1-scope.md
 
 ---
 
@@ -2569,3 +2923,12 @@ Revisão do protótipo de 24/09 (Q50–Q66, respondidas em 2026-09-26 → PD-065
 | C33 | Dashboard com IA e dashboards personalizados como recursos futuros (§ 19) | PD-070: criar por prompt, com peças prontas, e compartilhar por link | PD-070 |
 | C34 | Planos Estruturação · Crescimento · Performance, com limites por plano (§ 13 · § 29) | PD-074: cobrança por conector (E-commerce e CRM adicionais); aba Plano segue Performance até haver preço | PD-074 |
 | C35 | Playbook = processo com etapas, checklist e progresso (§ 14) | PD-072: galeria de documentos para baixar | PD-072 (C23 reaberto e resolvido assim) |
+
+Saída dos dados de exemplo (2026-10-16, PD-087 a PD-096, decididas por Claude com a autorização do usuário). O WhatsApp em Relatórios não entra aqui: vem da call de 24/09 (PD-066), não do PRD, e a mudança está na nota da PD-066.
+
+| # | PRD Demand Intelligence diz | Decisão atual | Seguir |
+|---|---|---|---|
+| C36 | Integrações de marketing da V1: Google Ads, Meta Ads e Google Analytics (§ 6 · § 15) | PD-095: só a Meta Ads conecta; Google Ads e GA4 aparecem "Em breve" em Integrações e nas telas que dependem deles | PD-095, na ordem da PD-060 |
+| C37 | Notificações com canais iniciais Plataforma e E-mail; eventos integração concluída, falha de integração, relatório disponível e relatório enviado (§ 31) | PD-093: só o sino entrega; o e-mail das notificações fica "Em breve", com a preferência guardada; o relatório tem e-mail próprio (PD-092); integração concluída não avisa (Integrações mostra o estado) | PD-093 |
+| C38 | Perfis iniciais Administrador e Membro (§ 10) | PD-096: sem perfil de leitura; quem só olha usa o link do dashboard ou o relatório por e-mail | compatível · resolvido |
+| C39 | Compartilhar ou validar o certificado na V2 (navegação › Formações › Certificados) | PD-094: validação pública por código em `/certificados/:codigo`, já na V1, sem dado pessoal além do nome | PD-094 |

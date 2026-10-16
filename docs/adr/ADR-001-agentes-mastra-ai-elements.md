@@ -74,3 +74,25 @@ Memória  sem a memória do Mastra: a conversa fica em public.conversas (de quem
 - A leitura do achado e os Insights (`server/ia/leituras.ts`) são agentes de uma ferramenta só, no job, com o contexto pronto do banco.
 - Os agentes do Marketing OS seguem no roteiro dos exemplos até a fase 4b.
 
+## Nota de implementação · 2026-10-16 · sem transporte simulado (PD-087 · PD-088 · PD-090 · ADR-003)
+
+Com o fim dos dados de exemplo (PD-087), o transporte simulado sai: toda conversa fala com o servidor, e os agentes rodam no `Agent` do Mastra com o provedor do OpenRouter.
+
+```
+Tela     AI Elements igual: Perguntar à IA · conversa do Marketing OS · Criar dashboard
+Fio      DefaultChatTransport → POST /api/empresas/:id/perguntar · /api/empresas/:id/agentes/:agente/conversar
+         · /api/empresas/:id/dashboards/compor   (stream de UIMessage, v7)
+Agente   new Agent({ id, instructions, tools, model: criarModelo(ia) }), um por pergunta ou conversa, fora do registro
+         do Mastra (como na fase 4); criarModelo = createOpenRouter(...)(modelo do espaço) (@openrouter/ai-sdk-provider)
+Catálogo os agentes do Marketing OS no servidor (`server/ia/agentes/*`), lidos pela tela em GET /api/agentes
+Tools    as do Copiloto, compartilhadas com os agentes (`server/ia/ferramentas.ts`), lendo o banco com a sessão
+Memória  public.conversas, de quem conversou; no Marketing OS, a barra lateral de conversas (PD-090)
+Imagem   parte `file` com `anexo:<id>`; o servidor manda os bytes ao modelo (ADR-003)
+Sai      ScriptedTransport (`src/lib/scripted-stream.ts`), os roteiros (`features/agents/runtime/*`,
+         `features/ask-ai/runtime/*`, `features/dashboards/runtime/*`) e `mocks/agent-catalog.ts` como fonte do catálogo
+```
+
+- O modelo e a chave vêm do espaço de trabalho (`iaDaEmpresa`), não mais do Claude Opus 5.5 fixo pela Anthropic (ADR-003). Sem IA configurada, a rota responde 503 `ia_sem_configuracao` e a tela leva a Integrações › Inteligência artificial.
+- A consequência prevista no início deste ADR se confirmou: os componentes da conversa (AI Elements) e o formato do stream ficaram; trocou o transporte, e o roteiro virou servidor. A tela do Marketing OS mudou pela barra de conversas (PD-090), não pela troca de transporte.
+- A resposta à proposta de ação continua sendo do cartão. Confirmar registra a decisão no achado (PD-085 · PD-090), e nada é aplicado na Meta Ads.
+
