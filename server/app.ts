@@ -6,11 +6,13 @@ import { criarMastra } from "./mastra.js"
 import { rotasDosAnexos } from "./rotas/anexos.js"
 import { rotasDaConfigDaIa } from "./rotas/ia-config.js"
 import { rotasDaConta } from "./rotas/conta.js"
+import { rotasDaEmpresa } from "./rotas/empresa.js"
 import { rotasDaEquipe } from "./rotas/equipe.js"
 import { rotasDaIa } from "./rotas/ia.js"
 import { rotasDasFontes } from "./rotas/fontes.js"
 import { rotasDaMidia } from "./rotas/midia.js"
 import { rotasDasMetas } from "./rotas/metas.js"
+import { rotasDasNotificacoes } from "./rotas/notificacoes.js"
 import type { AppDaApi } from "./tipos.js"
 
 // API da The Growth (ADR-002): Hono com o servidor do Mastra, tudo sob /api. Na Vercel roda como uma função
@@ -45,5 +47,7 @@ export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<Ap
   rotasDaIa(app, mastra, ambiente)
   rotasDaConfigDaIa(app, mastra, ambiente)
   rotasDosAnexos(app, mastra, ambiente)
+  rotasDasNotificacoes(app, mastra, ambiente)
+  rotasDaEmpresa(app, mastra, ambiente)
   return app
 }

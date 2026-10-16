@@ -10,15 +10,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import type { ConviteReal, EquipeReal as Equipe, MembroReal } from "@/features/settings/equipe-real-dados"
 import { chamarApi } from "@/lib/conta/api"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { emailValido } from "@/lib/conta/links"
 import { PERFIL_LABEL, type Perfil } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
-import type { EmpresaReal } from "@/mocks/companies"
-import { PERFIS } from "@/mocks/team"
 
-// Usuários e perfis de uma empresa real (12 · PD-053 · PD-080): o mesmo desenho da equipe de exemplo
-// (`team-section.tsx`), com as pessoas e os convites do banco (`GET /api/empresas/:id/equipe`). O banco confere
-// perfil e limite; a tela escolhe o texto de cada código de erro.
+// Usuários e perfis (12 · PD-053 · PD-080): as pessoas e os convites do banco (`GET /api/empresas/:id/equipe`). O banco
+// confere perfil e limite; a tela escolhe o texto de cada código de erro.
 
 const LIST = "grid grid-cols-1 divide-y divide-border/70 text-sm sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_auto_auto] sm:gap-x-6"
 const ROW = "grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 py-3 first:pt-0 last:pb-0 sm:col-span-4 sm:grid-cols-subgrid sm:gap-x-6"
@@ -29,7 +27,11 @@ const dia = (iso: string) => {
   return `${d.getDate()} ${MESES[d.getMonth()]}`
 }
 const minuscula = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
-const PERFIS_REAIS: { id: Perfil; faz: string }[] = PERFIS.map((p) => ({ id: p.id === "Administrador" ? "administrador" : "membro", faz: p.faz }))
+/** O que cada perfil faz (PD-053); plano e créditos são de quem criou o espaço de trabalho (PD-078). */
+const PERFIS_REAIS: { id: Perfil; faz: string }[] = [
+  { id: "administrador", faz: "Gerencia pessoas, convites, integrações e configurações desta empresa." },
+  { id: "membro", faz: "Usa o que a empresa tem." },
+]
 
 const ERRO_DO_CONVITE: Record<string, string> = {
   email_invalido: "Digite um e-mail válido, como nome@empresa.com.br.",
@@ -178,7 +180,9 @@ export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: E
           ))}
         </ul>
 
-        <p className="max-w-prose text-xs text-muted-foreground">{PERFIS.map((p) => `${p.id} ${minuscula(p.faz)}`).join(" ")}</p>
+        <p className="max-w-prose text-xs text-muted-foreground">
+          {PERFIS_REAIS.map((p) => `${PERFIL_LABEL[p.id]} ${minuscula(p.faz)}`).join(" ")} Plano e créditos de IA ficam com quem criou o espaço de trabalho.
+        </p>
       </CardContent>
 
       {convidando > 0 && (
