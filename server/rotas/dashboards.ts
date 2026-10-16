@@ -1,0 +1,491 @@
+import type { Mastra } from "@mastra/core"
+import { createAuthMiddleware } from "@mastra/hono"
+import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js"
+import { waitUntil } from "@vercel/functions"
+import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "ai"
+import type { Context } from "hono"
+import { z } from "zod"
+
+import type { Ambiente } from "../ambiente.js"
+import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
+import { calcularPecas, leitorDaPessoa, leitorDoLink, totais, type DadosDaPeca } from "../dashboards/dados.js"
+import { FORMATO_DO_TOKEN, hashDoToken, limitador, novoToken, PERIODOS_DO_LINK, ROTULO_DO_PERIODO, type PeriodoDoLink } from "../dashboards/links.js"
+import { higienizar, lerSpec, metricas, Peca, valorDe } from "../dashboards/pecas.js"
+import { CAMINHO_DA_FONTE, ID_DE_PREDEFINIDO, NOME_DA_FONTE, predefinidoPorId, predefinidos, type Fonte, type Predefinido } from "../dashboards/predefinidos.js"
+import { comAnexos, temAnexo } from "../ia/anexos.js"
+import { iaDaEmpresa } from "../ia/configuracao.js"
+import { comporDashboard, CUSTO_DO_DASHBOARD, historicoDaConversa, mensagemDoPedido, textoDaMensagem, ultimaPrevia, type DashboardGerado } from "../ia/dashboards.js"
+import { registrarUso } from "../ia/modelo.js"
+import { hojeEmBrasilia, type Vocabulario } from "../ia/textos.js"
+import type { AppDaApi } from "../tipos.js"
+import { somarDias } from "../fontes/meta.js"
+import { diasEntre, periodoDeComparacao } from "./midia.js"
+
+// Dashboards reais (PD-091 · PD-070 · contratos 16, 16.1, 16.2 e 16.3), com a sessão da pessoa:
+//
+//   GET    /api/empresas/:id/dashboards[?de&ate&comparar]   predefinidos (com o que falta e dois números) + personalizados
+//   GET    /api/empresas/:id/dashboards/:dash                um dashboard: predefinido (pelo id) ou personalizado (uuid)
+//   POST   /api/empresas/:id/dashboards                      salvar o que a IA montou (ou a nova versão: `substitui`)
+//   PATCH  /api/empresas/:id/dashboards/:uuid                renomear
+//   DELETE /api/empresas/:id/dashboards/:uuid                excluir (os links dele param de abrir)
+//   POST   /api/empresas/:id/dashboards/dados                o dado das peças num período, com a comparação
+//   POST   /api/empresas/:id/dashboards/compor               criar ou mudar por prompt: stream de UIMessage (16.2)
+//   POST   /api/empresas/:id/dashboards/:dash/link           compartilhar: { periodo } → { url } (o token só aparece aqui)
+//   DELETE /api/empresas/:id/dashboards/:dash/link[?link]    parar de compartilhar (um link ou todos do dashboard)
+//
+// E sem login, para quem tem o link (16.3):
+//
+//   GET    /api/compartilhado/:token                         o dashboard vivo, no período móvel do link
+//
+// A IA monta a prévia e cobra 5 créditos quando ela chega (PD-070); pergunta e falta de fonte não gastam.
+
+const Id = z.uuid()
+const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const Comparar = z.enum(["anterior", "ano", "nenhum"]).default("anterior")
+const ConsultaDaCentral = z.object({ de: Dia.optional(), ate: Dia.optional(), comparar: Comparar })
+const PedidoDeDados = z.object({ pecas: z.array(z.unknown()).min(1).max(12), de: Dia, ate: Dia, comparar: Comparar })
+const Salvar = z.object({
+  titulo: z.string().trim().min(1).max(80),
+  descricao: z.string().trim().max(300).optional(),
+  pedido: z.string().trim().max(2000).optional(),
+  pecas: z.array(z.unknown()).min(1).max(8),
+  substitui: z.uuid().optional(),
+})
+const Renomear = z.object({ titulo: z.string().trim().min(1).max(80) })
+const NovoLink = z.object({ periodo: z.enum(PERIODOS_DO_LINK).default("30d") })
+const Mensagem = z.object({ id: z.string().max(80), role: z.enum(["user", "assistant", "system"]), parts: z.array(z.any()).max(60), metadata: z.any().optional() }).passthrough()
+const Compor = z.object({ id: z.string().max(80).optional(), messages: z.array(Mensagem).min(1).max(60), de: z.string().max(40).optional() })
+
+type Meta = { estado: string; contaNome: string | null; moeda: string | null; sincronizadaAte: string | null; atualizadaEm: string | null }
+type Salvo = { id: string; titulo: string; descricao: string | null; pedido: string | null; pecas: number; criadoEm: string; atualizadoEm: string; autor: string | null; links: number; spec?: unknown }
+type Encontrado =
+  | { ok: false; error: PostgrestError | null }
+  | ({ ok: true; cx: Central; pecas: Peca[] } & ({ salvo: Salvo; predefinido?: undefined } | { salvo?: undefined; predefinido: Predefinido }))
+type Central = { empresa: { nome: string; vocabulario: Vocabulario }; meta: Meta | null; dashboards: Salvo[]; linksDosPredefinidos: Record<string, number> }
+
+type MensagemDoCompositor = UIMessage<
+  { at?: string; creditos?: number },
+  { preview: { spec: DashboardGerado; de: string | null }; notice: { texto: string; to?: string; rotulo?: string }; suggestions: { items: string[] } }
+>
+
+/** A Meta Ads tem número para mostrar (como `temDado` das telas): na primeira sincronização, ainda não (PD-043). */
+function estadoDaMeta(meta: Meta | null): "pronto" | "sincronizando" | "ausente" {
+  if (!meta) return "ausente"
+  if (meta.estado === "primeira_sincronizacao") return "sincronizando"
+  if (meta.sincronizadaAte && ["ativa", "erro", "autorizacao_expirada", "desconectada"].includes(meta.estado)) return "pronto"
+  return "ausente"
+}
+
+const fonte = (f: Fonte) => ({ id: f, nome: NOME_DA_FONTE[f], caminho: CAMINHO_DA_FONTE[f] })
+
+/** Abre com número, está importando a Meta ou precisa de um conector (e de qual). */
+function disponibilidade(exige: Fonte[], meta: Meta | null) {
+  const m = estadoDaMeta(meta)
+  // Só a Meta Ads tem conector (PD-095): as outras fontes sempre faltam.
+  const falta = exige.filter((f) => f !== "meta_ads" || m === "ausente")
+  const estado: "pronto" | "sincronizando" | "precisa" = falta.length ? "precisa" : exige.includes("meta_ads") && m === "sincronizando" ? "sincronizando" : "pronto"
+  return { estado, falta: falta.map(fonte) }
+}
+
+const dadoAte = (meta: Meta | null) => (meta?.sincronizadaAte ? { dia: meta.sincronizadaAte, em: meta.atualizadaEm } : null)
+const fonteDaEmpresa = (meta: Meta | null) => ({ estado: estadoDaMeta(meta), meta })
+
+function cabecalho(p: Predefinido, meta: Meta | null) {
+  return { id: p.id, titulo: p.titulo, descricao: p.descricao, paraQuem: p.paraQuem, fontes: p.fontes.map(fonte), ...disponibilidade(p.exige, meta), ...(p.mostra ? { mostra: p.mostra } : {}) }
+}
+
+/** As peças recebidas da tela: todas válidas, higienizadas para a empresa; `null` se alguma não vale. */
+function pecasDoPedido(brutas: unknown[], v: Vocabulario): Peca[] | null {
+  const lidas = brutas.map((p) => Peca.safeParse(p))
+  if (lidas.some((r) => !r.success)) return null
+  const pecas = higienizar(
+    lidas.map((r) => r.data as Peca),
+    v,
+  )
+  return pecas.length ? pecas : null
+}
+
+/** O corpo em JSON; `undefined` quando não é JSON. */
+function lerJson(corpo: string): unknown {
+  try {
+    return JSON.parse(corpo || "null")
+  } catch {
+    return undefined
+  }
+}
+
+/** IP de quem chama, para o limite do link público (o primeiro do X-Forwarded-For, que a Vercel preenche). */
+const ipDe = (c: Context) => c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || c.req.header("x-real-ip") || "local"
+
+export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
+  const autenticado = createAuthMiddleware({ mastra })
+  const publico = createAuthMiddleware({ mastra, requiresAuth: false })
+  const banco = (c: Context) => bancoDaPessoa(ambiente, tokenDaRequisicao(c.req.header("Authorization")))
+  const job = ambiente.fontes ? bancoDoJob(ambiente, ambiente.fontes.chaveSecreta) : null
+  const porIp = limitador(60, 60_000)
+
+  const erro = (c: Context, e: PostgrestError) => {
+    const x = erroDoBanco(e)
+    return c.json({ erro: x.erro }, x.status)
+  }
+
+  const central = async (db: SupabaseClient, empresa: string, dashboard?: string) => {
+    const { data, error } = await db.rpc("dashboards_da_empresa", { p_empresa: empresa, p_dashboard: dashboard ?? null })
+    return { central: data as Central | null, error }
+  }
+
+  /** O dashboard pelo id da URL: o predefinido do catálogo ou o personalizado do banco (com as peças). */
+  const dashboardDe = async (db: SupabaseClient, empresa: string, dash: string): Promise<Encontrado> => {
+    const salvo = Id.safeParse(dash).success
+    const { central: cx, error } = await central(db, empresa, salvo ? dash : undefined)
+    if (error || !cx) return { ok: false, error }
+    if (salvo) {
+      const s = cx.dashboards[0]
+      return s ? { ok: true, cx, salvo: s, pecas: lerSpec(s.spec, cx.empresa.vocabulario) } : { ok: false, error: null }
+    }
+    const p = predefinidoPorId(dash, cx.empresa.vocabulario)
+    return p ? { ok: true, cx, predefinido: p, pecas: p.pecas } : { ok: false, error: null }
+  }
+  const naoAchou = (c: Context, d: Extract<Encontrado, { ok: false }>) => (d.error ? erro(c, d.error) : c.json({ erro: "nao_encontrado" }, 404))
+
+  // ─── Central ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  app.get("/api/empresas/:empresa/dashboards", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const q = ConsultaDaCentral.safeParse(c.req.query())
+    if (!empresa.success || !q.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const { central: cx, error } = await central(db, empresa.data)
+    if (error) return erro(c, error)
+    if (!cx) return c.json({ erro: "nao_encontrado" }, 404)
+    const v = cx.empresa.vocabulario
+    const lista = predefinidos(v)
+
+    // Os dois números de cada predefinido (contrato 16), quando a tela manda o período e a Meta tem dado.
+    const { de, ate, comparar } = q.data
+    const soma =
+      de && ate && de <= ate && diasEntre(de, ate) <= 400 && estadoDaMeta(cx.meta) === "pronto"
+        ? await totais(leitorDaPessoa(db, empresa.data), { de, ate }, periodoDeComparacao(de, ate, comparar)).catch((e: unknown) => {
+            console.error("dashboards: totais", e)
+            return null
+          })
+        : null
+    const defs = metricas(v)
+    return c.json({
+      empresa: cx.empresa,
+      fonte: fonteDaEmpresa(cx.meta),
+      dadoAte: dadoAte(cx.meta),
+      predefinidos: lista.map((p) => {
+        const cab = cabecalho(p, cx.meta)
+        return {
+          ...cab,
+          links: cx.linksDosPredefinidos[p.id] ?? 0,
+          numeros:
+            soma && cab.estado === "pronto"
+              ? p.numeros.map((m) => ({ metrica: m, rotulo: defs[m].rotulo, unidade: defs[m].unidade, maiorMelhor: defs[m].maiorMelhor, atual: valorDe(m, soma.atual), anterior: soma.anterior ? valorDe(m, soma.anterior) : null }))
+              : [],
+        }
+      }),
+      salvos: cx.dashboards,
+    })
+  })
+
+  app.get("/api/empresas/:empresa/dashboards/:dash", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const dash = c.req.param("dash")
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const db = banco(c)
+    const d = await dashboardDe(db, empresa.data, dash)
+    if (!d.ok) return naoAchou(c, d)
+    const { data: links, error } = await db.rpc("links_do_dashboard", { p_empresa: empresa.data, p_dashboard: d.salvo ? dash : null, p_predefinido: d.salvo ? null : dash })
+    if (error) return erro(c, error)
+    const dashboard = d.salvo
+      ? {
+          id: d.salvo.id,
+          tipo: "personalizado" as const,
+          titulo: d.salvo.titulo,
+          descricao: d.salvo.descricao,
+          pedido: d.salvo.pedido,
+          autor: d.salvo.autor,
+          criadoEm: d.salvo.criadoEm,
+          atualizadoEm: d.salvo.atualizadoEm,
+          fontes: [fonte("meta_ads")],
+          ...disponibilidade(["meta_ads"], d.cx.meta),
+          pecas: d.pecas,
+        }
+      : { ...cabecalho(d.predefinido, d.cx.meta), tipo: "predefinido" as const, pecas: d.pecas }
+    return c.json({ dashboard, empresa: d.cx.empresa, fonte: fonteDaEmpresa(d.cx.meta), dadoAte: dadoAte(d.cx.meta), links: links ?? [] })
+  })
+
+  // ─── Salvar, renomear, excluir ──────────────────────────────────────────────────────────────────────────────
+
+  app.post("/api/empresas/:empresa/dashboards", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const s = Salvar.safeParse(await c.req.json().catch(() => null))
+    if (!s.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const { central: cx, error } = await central(db, empresa.data)
+    if (error) return erro(c, error)
+    if (!cx) return c.json({ erro: "nao_encontrado" }, 404)
+    const pecas = pecasDoPedido(s.data.pecas, cx.empresa.vocabulario)
+    if (!pecas) return c.json({ erro: "dados_invalidos" }, 400)
+    const { data, error: e2 } = await db.rpc("salvar_dashboard", {
+      p_empresa: empresa.data,
+      p_titulo: s.data.titulo,
+      p_descricao: s.data.descricao ?? null,
+      p_pedido: s.data.pedido ?? null,
+      p_spec: { versao: 1, pecas },
+      p_dashboard: s.data.substitui ?? null,
+    })
+    if (e2) return erro(c, e2)
+    return c.json({ id: data as string }, s.data.substitui ? 200 : 201)
+  })
+
+  app.patch("/api/empresas/:empresa/dashboards/:dash", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const dash = Id.safeParse(c.req.param("dash"))
+    if (!empresa.success || !dash.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const r = Renomear.safeParse(await c.req.json().catch(() => null))
+    if (!r.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    // O dashboard é da empresa da URL (o banco confere a pessoa; aqui, que a URL não mistura empresas).
+    const { central: cx, error } = await central(db, empresa.data, dash.data)
+    if (error) return erro(c, error)
+    if (!cx?.dashboards.length) return c.json({ erro: "nao_encontrado" }, 404)
+    const { error: e2 } = await db.rpc("renomear_dashboard", { p_dashboard: dash.data, p_titulo: r.data.titulo })
+    if (e2) return erro(c, e2)
+    return c.json({ ok: true })
+  })
+
+  app.delete("/api/empresas/:empresa/dashboards/:dash", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const dash = Id.safeParse(c.req.param("dash"))
+    if (!empresa.success || !dash.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const db = banco(c)
+    const { central: cx, error } = await central(db, empresa.data, dash.data)
+    if (error) return erro(c, error)
+    if (!cx?.dashboards.length) return c.json({ erro: "nao_encontrado" }, 404)
+    const { error: e2 } = await db.rpc("excluir_dashboard", { p_dashboard: dash.data })
+    if (e2) return erro(c, e2)
+    return c.json({ ok: true })
+  })
+
+  // ─── Dado das peças ─────────────────────────────────────────────────────────────────────────────────────────
+
+  app.post("/api/empresas/:empresa/dashboards/dados", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const corpo = await c.req.text()
+    if (corpo.length > 100_000) return c.json({ erro: "dados_invalidos" }, 413)
+    const json = lerJson(corpo)
+    if (json === undefined) return c.json({ erro: "dados_invalidos" }, 400)
+    const p = PedidoDeDados.safeParse(json)
+    if (!p.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { de, ate, comparar } = p.data
+    if (de > ate || diasEntre(de, ate) > 400 || ate > hojeEmBrasilia()) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const { central: cx, error } = await central(db, empresa.data)
+    if (error) return erro(c, error)
+    if (!cx) return c.json({ erro: "nao_encontrado" }, 404)
+    const pecas = pecasDoPedido(p.data.pecas, cx.empresa.vocabulario)
+    if (!pecas) return c.json({ erro: "dados_invalidos" }, 400)
+    if (estadoDaMeta(cx.meta) !== "pronto") return c.json({ erro: "sem_dado" }, 409)
+    const comp = periodoDeComparacao(de, ate, comparar)
+    const dados = await calcularPecas(pecas, leitorDaPessoa(db, empresa.data), cx.empresa.vocabulario, { de, ate }, comp)
+    return c.json({ periodo: { de, ate }, comparacao: comp, dadoAte: dadoAte(cx.meta), moeda: cx.meta?.moeda ?? "BRL", pecas: dados })
+  })
+
+  // ─── Compartilhar ───────────────────────────────────────────────────────────────────────────────────────────
+
+  app.post("/api/empresas/:empresa/dashboards/:dash/link", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const dash = c.req.param("dash")
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const corpo = NovoLink.safeParse(await c.req.json().catch(() => ({})))
+    if (!corpo.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const d = await dashboardDe(db, empresa.data, dash)
+    if (!d.ok) return naoAchou(c, d)
+    // Predefinido sem peça (precisa de conector) não tem o que mostrar no link.
+    if (!d.pecas.length) return c.json({ erro: "sem_dado" }, 409)
+    const token = novoToken()
+    const { error } = await db.rpc("criar_link", {
+      p_empresa: empresa.data,
+      p_dashboard: d.salvo ? dash : null,
+      p_predefinido: d.salvo ? null : dash,
+      p_periodo: corpo.data.periodo,
+      p_token_hash: hashDoToken(token),
+    })
+    if (error) return erro(c, error)
+    const caminho = `/compartilhado/${token}`
+    return c.json({ url: ambiente.appUrl ? `${ambiente.appUrl}${caminho}` : caminho, caminho, periodo: corpo.data.periodo, rotulo: ROTULO_DO_PERIODO[corpo.data.periodo] }, 201)
+  })
+
+  app.delete("/api/empresas/:empresa/dashboards/:dash/link", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const dash = c.req.param("dash")
+    const link = c.req.query("link")
+    if (!empresa.success || (link !== undefined && !Id.safeParse(link).success)) return c.json({ erro: "nao_encontrado" }, 404)
+    const salvo = Id.safeParse(dash).success
+    if (!salvo && !ID_DE_PREDEFINIDO.test(dash)) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("revogar_link", {
+      p_empresa: empresa.data,
+      p_dashboard: salvo ? dash : null,
+      p_predefinido: salvo ? null : dash,
+      p_link: link ?? null,
+    })
+    if (error) return erro(c, error)
+    return c.json({ revogados: Number(data ?? 0) })
+  })
+
+  app.get("/api/compartilhado/:token", publico, async (c) => {
+    c.header("X-Robots-Tag", "noindex, nofollow")
+    c.header("Referrer-Policy", "no-referrer")
+    c.header("Cache-Control", "no-store")
+    if (!porIp(ipDe(c))) return c.json({ erro: "muitos_pedidos" }, 429)
+    const token = c.req.param("token")
+    if (!FORMATO_DO_TOKEN.test(token)) return c.json({ erro: "nao_encontrado" }, 404)
+    const hash = hashDoToken(token)
+    // Sem sessão: o banco roda como anônimo e só as funções do link respondem.
+    const db = bancoDaPessoa(ambiente)
+    const { data, error } = await db.rpc("dashboard_publico", { p_token_hash: hash })
+    if (error) return erro(c, error)
+    type Publico = {
+      empresa: { nome: string; vocabulario: Vocabulario }
+      predefinido: string | null
+      dashboard: { id: string; titulo: string; descricao: string | null; spec: unknown } | null
+      periodo: { id: PeriodoDoLink; de: string; ate: string }
+      comparacao: { de: string; ate: string }
+      compartilhadoPor: string | null
+      em: string
+      meta: Meta | null
+    }
+    const l = data as Publico
+    const v = l.empresa.vocabulario
+    const pre = l.predefinido ? predefinidoPorId(l.predefinido, v) : undefined
+    if (l.predefinido && !pre?.pecas.length) return c.json({ erro: "nao_encontrado" }, 404)
+    const pecas = pre ? pre.pecas : lerSpec(l.dashboard?.spec, v)
+    // Hoje parcial: o "este mês" vai até hoje, mas a Meta só tem o dia até a última sincronização.
+    const ate = l.periodo.ate > hojeEmBrasilia() ? hojeEmBrasilia() : l.periodo.ate
+    let dados: DadosDaPeca[] = []
+    if (estadoDaMeta(l.meta) === "pronto" && pecas.length) dados = await calcularPecas(pecas, leitorDoLink(db, hash), v, { de: l.periodo.de, ate }, l.comparacao)
+    c.header("Cache-Control", "private, max-age=60")
+    return c.json({
+      titulo: pre?.titulo ?? l.dashboard?.titulo ?? "",
+      descricao: pre?.descricao ?? l.dashboard?.descricao ?? null,
+      ...(pre ? { paraQuem: pre.paraQuem } : {}),
+      empresa: l.empresa.nome,
+      vocabulario: v,
+      periodo: { ...l.periodo, rotulo: ROTULO_DO_PERIODO[l.periodo.id] },
+      comparacao: l.comparacao,
+      dadoAte: dadoAte(l.meta),
+      moeda: l.meta?.moeda ?? "BRL",
+      fonte: { estado: estadoDaMeta(l.meta) },
+      compartilhadoPor: l.compartilhadoPor,
+      em: l.em,
+      pecas,
+      dados,
+    })
+  })
+
+  // ─── Criar por prompt ───────────────────────────────────────────────────────────────────────────────────────
+
+  app.post("/api/empresas/:empresa/dashboards/compor", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const corpo = await c.req.text()
+    if (corpo.length > 400_000) return c.json({ erro: "dados_invalidos" }, 413)
+    const json = lerJson(corpo)
+    if (json === undefined) return c.json({ erro: "dados_invalidos" }, 400)
+    const pedido = Compor.safeParse(json)
+    if (!pedido.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { messages, de } = pedido.data
+    const ultima = messages[messages.length - 1]
+    const comImagem = temAnexo(ultima.parts)
+    const texto = textoDaMensagem(ultima) || (comImagem ? "Monte um dashboard como o da imagem anexada." : "")
+    if (ultima.role !== "user" || !texto || texto.length > 2000) return c.json({ erro: "dados_invalidos" }, 400)
+
+    const db = banco(c)
+    const { data, error } = await db.rpc("contexto_da_pergunta", { p_empresa: empresa.data })
+    if (error) return erro(c, error)
+    const ctx = data as {
+      pessoa: { id: string; nome: string } | null
+      empresa: { nome: string; segmento: string | null; vocabulario: Vocabulario }
+      conta: { nome: string | null; moeda: string | null; estado: string; sincronizadaAte: string | null; atualizadaEm: string | null } | null
+      saldo: number
+    }
+    if (!ctx.conta || ctx.conta.estado === "primeira_sincronizacao" || !ctx.conta.sincronizadaAte) return c.json({ erro: "sem_dado" }, 409)
+    // Sem saldo para uma geração, a IA não roda (PD-070), nem para perguntar.
+    if (ctx.saldo < CUSTO_DO_DASHBOARD) return c.json({ erro: "sem_saldo" }, 402)
+    const ia = await iaDaEmpresa(ambiente, job, empresa.data)
+    if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
+
+    // O dashboard de partida: a última prévia da conversa ou, em "Pedir mudança", o de origem.
+    let atual: DashboardGerado | null = ultimaPrevia(messages)
+    let origem: string | null = null
+    if (de) {
+      const d = await dashboardDe(db, empresa.data, de)
+      if (!d.ok) return naoAchou(c, d)
+      if (d.salvo) origem = d.salvo.id
+      const base = d.salvo ? { titulo: d.salvo.titulo, descricao: d.salvo.descricao ?? "" } : d.predefinido ? { titulo: d.predefinido.titulo, descricao: d.predefinido.descricao } : null
+      if (!atual && base && d.pecas.length) atual = { ...base, pecas: d.pecas }
+    }
+
+    // As campanhas dos últimos 30 dias, para o filtro por nome.
+    const ontem = somarDias(hojeEmBrasilia(), -1)
+    const { data: camps } = await db.rpc("midia_por_entidade", { p_empresa: empresa.data, p_de: somarDias(ontem, -29), p_ate: ontem, p_nivel: "campanha", p_pai: null, p_id: null })
+    const campanhas = ((camps ?? []) as { nome: string | null; id: string; status: string | null }[]).map((x) => ({ nome: x.nome ?? x.id, status: x.status }))
+
+    const contexto = { nome: ctx.empresa.nome, segmento: ctx.empresa.segmento, vocabulario: ctx.empresa.vocabulario, conta: ctx.conta, campanhas }
+    const conteudo = await comAnexos(db, mensagemDoPedido(contexto, atual, texto), ultima.parts)
+    const historico = historicoDaConversa(messages.slice(0, -1))
+
+    const at = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
+    let creditos = 0
+    let uso: Parameters<typeof registrarUso>[1]["uso"] | null = null
+    const ui = createUIMessageStream<MensagemDoCompositor>({
+      originalMessages: messages as unknown as MensagemDoCompositor[],
+      execute: async ({ writer }) => {
+        writer.write({ type: "start", messageMetadata: { at } })
+        const escrever = (t: string) => {
+          const id = `t-${Date.now().toString(36)}`
+          writer.write({ type: "text-start", id })
+          writer.write({ type: "text-delta", id, delta: t })
+          writer.write({ type: "text-end", id })
+        }
+        let r: Awaited<ReturnType<typeof comporDashboard>> | null = null
+        try {
+          r = await comporDashboard(ia, contexto, historico, conteudo, c.req.raw.signal)
+          uso = r.uso
+        } catch (e) {
+          if (!c.req.raw.signal.aborted) console.error("dashboards: compor", e)
+        }
+        if (c.req.raw.signal.aborted) return
+        const e = r?.entrega
+        if (e?.tipo === "montou") {
+          escrever(e.resumo)
+          writer.write({ type: "data-preview", data: { spec: e.dashboard, de: origem } })
+          // A prévia chegou: 5 créditos (PD-070). Sem saldo na hora (outra geração levou), a prévia vai assim mesmo.
+          const { error: ec } = await db.rpc("cobrar", { p_empresa: empresa.data, p_funcionalidade: "dashboards", p_quantidade: CUSTO_DO_DASHBOARD, p_titulo: `Dashboard: ${e.dashboard.titulo}` })
+          if (ec) console.error("dashboards: cobrar", ec.message)
+          else creditos = CUSTO_DO_DASHBOARD
+          if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
+        } else if (e?.tipo === "pergunta") {
+          escrever(e.texto)
+          if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
+        } else if (e?.tipo === "falta_fonte") {
+          const f = { google_ads: "Conectar Google Ads", ga4: "Conectar GA4", loja: "Conectar loja", crm: "Conectar CRM" }[e.fonte]
+          writer.write({ type: "data-notice", data: { texto: e.texto, to: CAMINHO_DA_FONTE[e.fonte], rotulo: f } })
+        } else {
+          writer.write({ type: "data-notice", data: { texto: "Não consegui montar agora. Tente de novo em instantes; nada foi cobrado." } })
+        }
+        writer.write({ type: "finish", finishReason: "stop", messageMetadata: { at, creditos } })
+      },
+      onFinish: () => {
+        if (uso) waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "dashboards", modelo: ia.modelo, uso, creditos }))
+      },
+    })
+    return createUIMessageStreamResponse({ stream: ui })
+  })
+}

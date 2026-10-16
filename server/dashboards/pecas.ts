@@ -1,0 +1,145 @@
+import { z } from "zod"
+
+import type { Somas, Vocabulario } from "../ia/textos.js"
+
+// As peças dos dashboards (PD-070 · PD-091): números, barras, tabela e série, sobre o que a Meta Ads tem. O spec é
+// o mesmo para os predefinidos (server/dashboards/predefinidos.ts), os que a IA monta (server/ia/dashboards.ts) e os
+// salvos no banco (`dashboards.spec`): a API valida e higieniza aqui antes de gravar ou calcular. Frequência e alcance
+// ficam de fora (a Meta Ads não manda alcance na sincronização); GA4, loja, CRM e Google Ads não têm conector (PD-095).
+
+export const METRICAS = ["investimento", "resultados", "custo", "receita", "roas", "ctr", "cpm", "cpc", "impressoes", "cliques", "cliques_no_link"] as const
+export type Metrica = (typeof METRICAS)[number]
+
+export const DIMENSOES = ["campanha", "conjunto", "anuncio", "dia"] as const
+export type Dimensao = (typeof DIMENSOES)[number]
+
+export const TIPOS = ["numeros", "barras", "tabela", "serie"] as const
+export type TipoDePeca = (typeof TIPOS)[number]
+
+export type Unidade = "brl" | "int" | "x" | "pct"
+export type DefinicaoDaMetrica = { id: Metrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean; descricao: string }
+
+/** As métricas no vocabulário da empresa (PD-048): Conversões e CPA para quem vende; Leads e CPL para quem capta. */
+export function metricas(v: Vocabulario): Record<Metrica, DefinicaoDaMetrica> {
+  const venda = v === "venda"
+  const resultado = venda ? "Conversões" : "Leads"
+  const custo = venda ? "CPA" : "CPL"
+  return {
+    investimento: { id: "investimento", rotulo: "Investimento", unidade: "brl", maiorMelhor: false, descricao: "valor gasto na mídia" },
+    resultados: { id: "resultados", rotulo: resultado, unidade: "int", maiorMelhor: true, descricao: venda ? "compras atribuídas à Meta" : "cadastros (leads) da Meta" },
+    custo: { id: "custo", rotulo: custo, unidade: "brl", maiorMelhor: false, descricao: `investimento dividido por ${resultado.toLowerCase()}` },
+    receita: { id: "receita", rotulo: "Receita atribuída", unidade: "brl", maiorMelhor: true, descricao: "valor das compras atribuídas à Meta" },
+    roas: { id: "roas", rotulo: "ROAS", unidade: "x", maiorMelhor: true, descricao: "receita atribuída dividida pelo investimento" },
+    ctr: { id: "ctr", rotulo: "CTR", unidade: "pct", maiorMelhor: true, descricao: "cliques divididos por impressões" },
+    cpm: { id: "cpm", rotulo: "CPM", unidade: "brl", maiorMelhor: false, descricao: "custo por mil impressões" },
+    cpc: { id: "cpc", rotulo: "CPC", unidade: "brl", maiorMelhor: false, descricao: "custo por clique" },
+    impressoes: { id: "impressoes", rotulo: "Impressões", unidade: "int", maiorMelhor: true, descricao: "vezes que os anúncios apareceram" },
+    cliques: { id: "cliques", rotulo: "Cliques", unidade: "int", maiorMelhor: true, descricao: "todos os cliques nos anúncios" },
+    cliques_no_link: { id: "cliques_no_link", rotulo: "Cliques no link", unidade: "int", maiorMelhor: true, descricao: "cliques que levaram ao site ou ao destino" },
+  }
+}
+
+/** Receita e ROAS só existem para quem vende (sem valor de compra não há ROAS). */
+export const metricasDaEmpresa = (v: Vocabulario): Metrica[] => METRICAS.filter((m) => v === "venda" || (m !== "receita" && m !== "roas"))
+
+export const ROTULO_DA_DIMENSAO: Record<Dimensao, string> = { campanha: "Campanha", conjunto: "Conjunto", anuncio: "Anúncio", dia: "Dia" }
+
+/** Custo ordena do menor ao maior; volume e taxa boa, do maior ao menor (contrato 16.2). */
+export const ordemPadrao = (m: Metrica): "asc" | "desc" => (m === "custo" || m === "cpm" || m === "cpc" ? "asc" : "desc")
+
+/** O valor da métrica nas somas; `null` quando a conta não fecha (CPA sem resultado, CTR sem impressão). */
+export function valorDe(m: Metrica, s: Somas): number | null {
+  switch (m) {
+    case "investimento":
+      return s.investimento
+    case "resultados":
+      return s.resultado
+    case "custo":
+      return s.resultado > 0 ? s.investimento / s.resultado : null
+    case "receita":
+      return s.valor
+    case "roas":
+      return s.investimento > 0 ? s.valor / s.investimento : null
+    case "ctr":
+      return s.impressoes > 0 ? (s.cliques / s.impressoes) * 100 : null
+    case "cpm":
+      return s.impressoes > 0 ? (s.investimento / s.impressoes) * 1000 : null
+    case "cpc":
+      return s.cliques > 0 ? s.investimento / s.cliques : null
+    case "impressoes":
+      return s.impressoes
+    case "cliques":
+      return s.cliques
+    case "cliques_no_link":
+      return s.cliquesNoLink
+  }
+}
+
+// ─── Spec ──────────────────────────────────────────────────────────────────────────────────────────────────────
+
+export const Filtro = z.object({
+  /** Só as linhas cujo nome contém o texto (sem diferenciar maiúscula e acento). Em números e série, o nome da campanha. */
+  nomeContem: z.string().trim().min(1).max(60).optional(),
+  /** "ativas": só o que está ativo agora na Meta Ads. */
+  status: z.enum(["ativas", "todas"]).optional(),
+})
+export type Filtro = z.infer<typeof Filtro>
+
+export const Peca = z.object({
+  id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+  tipo: z.enum(TIPOS),
+  titulo: z.string().trim().min(1).max(80),
+  largura: z.union([z.literal(4), z.literal(6), z.literal(12)]),
+  metricas: z.array(z.enum(METRICAS)).min(1).max(4),
+  dimensao: z.enum(DIMENSOES).nullable(),
+  ordem: z.enum(["asc", "desc"]).nullable(),
+  limite: z.number().int().min(1).max(20).nullable(),
+  filtro: Filtro.optional(),
+})
+export type Peca = z.infer<typeof Peca>
+
+export const Pecas = z.array(Peca).min(1).max(8)
+
+/** O que o banco guarda em `dashboards.spec`. */
+export type Spec = { versao: 1; pecas: Peca[] }
+
+/**
+ * Deixa as peças coerentes com o tipo e com a empresa: tira receita e ROAS de quem não vende, uma métrica nas barras,
+ * até duas na série (por dia), a dimensão e a ordem padrão onde faltam, ids únicos. Peça sem métrica sai.
+ */
+export function higienizar(pecas: Peca[], v: Vocabulario): Peca[] {
+  const permitidas = new Set(metricasDaEmpresa(v))
+  const ids = new Set<string>()
+  const out: Peca[] = []
+  for (const p of pecas) {
+    const ms = [...new Set(p.metricas)].filter((m) => permitidas.has(m))
+    if (!ms.length) continue
+    let id = p.id
+    for (let n = 2; ids.has(id); n++) id = `${p.id.slice(0, 36)}-${n}`
+    ids.add(id)
+    const filtro: Filtro = {}
+    if (p.filtro?.nomeContem) filtro.nomeContem = p.filtro.nomeContem
+    if (p.filtro?.status === "ativas") filtro.status = "ativas"
+    const base = { id, titulo: p.titulo, largura: p.largura, ...(Object.keys(filtro).length ? { filtro } : {}) }
+    if (p.tipo === "numeros") {
+      out.push({ ...base, tipo: "numeros", metricas: ms, dimensao: null, ordem: null, limite: null })
+    } else if (p.tipo === "serie") {
+      out.push({ ...base, tipo: "serie", metricas: ms.slice(0, 2), dimensao: "dia", ordem: null, limite: null })
+    } else {
+      const metricas = p.tipo === "barras" ? ms.slice(0, 1) : ms
+      const dimensao = p.dimensao ?? "campanha"
+      // Por dia, na ordem do calendário e o período inteiro.
+      if (dimensao === "dia") out.push({ ...base, tipo: p.tipo, metricas, dimensao, ordem: null, limite: null })
+      else out.push({ ...base, tipo: p.tipo, metricas, dimensao, ordem: p.ordem ?? ordemPadrao(metricas[0]), limite: p.limite ?? (p.tipo === "barras" ? 8 : 10) })
+    }
+  }
+  return out.slice(0, 8)
+}
+
+/** Lê um spec gravado (banco ou link): só as peças válidas, higienizadas. */
+export function lerSpec(spec: unknown, v: Vocabulario): Peca[] {
+  const pecas = (spec as { pecas?: unknown } | null)?.pecas
+  if (!Array.isArray(pecas)) return []
+  const validas = pecas.map((p) => Peca.safeParse(p)).filter((r) => r.success).map((r) => r.data)
+  return higienizar(validas, v)
+}

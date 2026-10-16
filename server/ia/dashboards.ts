@@ -1,0 +1,246 @@
+import { Agent } from "@mastra/core/agent"
+import { createTool } from "@mastra/core/tools"
+import { z } from "zod"
+
+import { DIMENSOES, higienizar, metricas, metricasDaEmpresa, Peca, ROTULO_DA_DIMENSAO, TIPOS, type Metrica } from "../dashboards/pecas.js"
+import type { ConteudoDoUsuario } from "./anexos.js"
+import { comCache, criarModelo, OPCOES, somarUso, usoVazio, type IaPronta, type PassoDoModelo, type Uso } from "./modelo.js"
+import { hojeEmBrasilia, horaEDia, nomes, VOZ, type Vocabulario } from "./textos.js"
+
+// Criar dashboard por prompt (PD-070 · PD-091 · contrato 16.2): a pessoa descreve o que quer ver e a IA escolhe as peças
+// da biblioteca (server/dashboards/pecas.ts) sobre a Meta Ads. Um agente por pedido, com três ferramentas que entregam
+// o resultado e encerram: `montar_dashboard` (a prévia, que custa 5 créditos quando chega), `perguntar` e `falta_fonte`
+// (não gastam). O catálogo de métricas vai no system prompt, no vocabulário da empresa (PD-048); o schema é plano (sem
+// união na raiz) para valer em todos os modelos do OpenRouter.
+
+export const CUSTO_DO_DASHBOARD = 5
+
+/** O dashboard que a IA montou: o que a prévia mostra e o que Salvar grava. */
+export type DashboardGerado = { titulo: string; descricao: string; pecas: Peca[] }
+
+export type Entrega =
+  | { tipo: "montou"; dashboard: DashboardGerado; resumo: string; sugestoes: string[] }
+  | { tipo: "pergunta"; texto: string; sugestoes: string[] }
+  | { tipo: "falta_fonte"; fonte: "google_ads" | "ga4" | "loja" | "crm"; texto: string }
+
+export type ContextoDoCompositor = {
+  nome: string
+  segmento: string | null
+  vocabulario: Vocabulario
+  conta: { nome: string | null; moeda: string | null; atualizadaEm: string | null }
+  /** As campanhas com dado nos últimos 30 dias (para o filtro por nome). */
+  campanhas: { nome: string; status: string | null }[]
+}
+
+export type Turno = { role: "user" | "assistant"; content: string }
+
+function instrucoes(c: ContextoDoCompositor): string {
+  const n = nomes(c.vocabulario)
+  const defs = metricas(c.vocabulario)
+  const venda = c.vocabulario === "venda"
+  return [
+    `Você monta dashboards da The Growth para a empresa ${c.nome}${c.segmento ? ` (${c.segmento})` : ""}. A pessoa descreve o que quer ver e você escolhe as peças da biblioteca.`,
+    `A fonte conectada é a Meta Ads, conta ${c.conta.nome ?? "sem nome"}, em ${c.conta.moeda ?? "BRL"}, com dado até ${horaEDia(c.conta.atualizadaEm) ?? "a última sincronização"}. Hoje é ${hojeEmBrasilia()} em Brasília.`,
+    "Não há conector de Google Ads, GA4 (site), loja (Shopify, Nuvemshop) nem CRM: o dashboard só usa a Meta Ads.",
+    `O resultado desta empresa se chama ${n.Resultado} e o custo dele, ${n.Custo}.${venda ? " Receita atribuída e ROAS são das compras atribuídas à Meta." : " Esta empresa capta leads: não há receita nem ROAS."}`,
+    "",
+    "Métricas (use o id):",
+    ...metricasDaEmpresa(c.vocabulario).map((m) => `- ${m}: ${defs[m].rotulo}, ${defs[m].descricao}`),
+    "",
+    "Peças:",
+    "- numeros: até 4 métricas; os totais do período com a variação. Sem dimensão.",
+    "- barras: 1 métrica por campanha, conjunto, anúncio ou dia.",
+    "- tabela: até 4 métricas por campanha, conjunto, anúncio ou dia; ordena pela primeira.",
+    "- serie: 1 ou 2 métricas por dia, ao longo do período.",
+    `Dimensões: ${DIMENSOES.map((d) => `${d} (${ROTULO_DA_DIMENSAO[d].toLowerCase()})`).join(", ")}.`,
+    "",
+    "Regras:",
+    "- De 1 a 6 peças. Números primeiro quando o pedido fala de totais. Largura 12 para números e tabelas; 6 para duas barras ou duas séries lado a lado; 12 para uma barra ou série sozinha.",
+    "- Ordem: custo (custo, cpm, cpc) do menor ao maior (asc); volume e taxas, do maior ao menor (desc). Limite: 8 nas barras, 10 nas tabelas, até 20.",
+    "- filtro_nome: só as linhas cujo nome contém o texto; em números e séries, o nome da campanha. Use quando a pessoa fala de um grupo de campanhas, com o trecho comum aos nomes da lista de campanhas.",
+    "- filtro_status: ativas quando a pessoa pede só o que está rodando agora.",
+    "- O dashboard não guarda período: quem abre escolhe (este mês, últimos 7 ou 30 dias, mês passado). Não crie peça para período.",
+    "- Frequência e alcance não existem nesta fonte: monte sem eles e diga isso no resumo.",
+    '- Títulos curtos que dizem o que a peça mostra, como "CPL por campanha, do menor ao maior".',
+    "",
+    "Como entregar (chame uma das ferramentas, uma vez):",
+    "- montar_dashboard: quando dá para montar com a Meta Ads, mesmo que parte do pedido fique de fora (diga o que ficou de fora no resumo).",
+    "- falta_fonte: quando o pedido inteiro depende de Google Ads, GA4, loja ou CRM. Não gasta crédito.",
+    "- perguntar: quando o pedido é vago demais para escolher métricas; traga 2 ou 3 pedidos prontos como sugestão. Não gasta crédito.",
+    "- Se a mensagem traz um dashboard atual, a pessoa pede mudança: parta dele e mude só o que ela pediu; mantenha o título, salvo se o assunto mudar.",
+    "- Se a pessoa anexar uma imagem (print de um dashboard ou relatório), use-a como referência do que montar, com as peças da biblioteca e o dado da Meta Ads.",
+    VOZ,
+  ].join("\n")
+}
+
+/** A mensagem do pedido: as campanhas (para o filtro), o dashboard atual (pedir mudança) e o texto da pessoa. */
+export function mensagemDoPedido(c: ContextoDoCompositor, atual: DashboardGerado | null, pedido: string): string {
+  const campanhas = c.campanhas.slice(0, 40).map((x) => `${x.nome}${x.status === "ACTIVE" ? " (ativa)" : ""}`)
+  return [
+    campanhas.length ? `Campanhas da Meta Ads com dado nos últimos 30 dias: ${campanhas.join("; ")}.` : "A Meta Ads não teve campanha com dado nos últimos 30 dias.",
+    // Sem o id das peças: é da API, não do modelo.
+    atual ? `Dashboard atual (para mudar): ${JSON.stringify(atual, (k, v: unknown) => (k === "id" ? undefined : v))}` : "",
+    "",
+    `Pedido: ${pedido}`,
+  ]
+    .filter((l, i) => l || i === 2)
+    .join("\n")
+}
+
+/** Monta, pergunta ou diz a fonte que falta. `entrega` nula: o modelo não chamou nenhuma ferramenta válida. */
+export async function comporDashboard(
+  ia: IaPronta,
+  c: ContextoDoCompositor,
+  historico: Turno[],
+  conteudo: ConteudoDoUsuario,
+  abortSignal?: AbortSignal,
+): Promise<{ entrega: Entrega | null; uso: Uso; texto: string }> {
+  const uso = usoVazio()
+  const permitidas = metricasDaEmpresa(c.vocabulario) as [Metrica, ...Metrica[]]
+  let entrega: Entrega | null = null
+
+  const PecaDaIa = z.object({
+    tipo: z.enum(TIPOS),
+    titulo: z.string().min(1).max(80),
+    largura: z.number().int().describe("4, 6 ou 12 (de 12 colunas)"),
+    metricas: z.array(z.enum(permitidas)).min(1).max(4),
+    dimensao: z.enum(DIMENSOES).nullable().describe("null em numeros; dia em serie"),
+    ordem: z.enum(["asc", "desc"]).nullable(),
+    limite: z.number().int().nullable(),
+    filtro_nome: z.string().max(60).nullable(),
+    filtro_status: z.enum(["ativas", "todas"]).nullable(),
+  })
+
+  const montar = createTool({
+    id: "montar_dashboard",
+    description: "Entrega o dashboard montado (a prévia que a pessoa vê e pode salvar). Chame uma vez.",
+    inputSchema: z.object({
+      titulo: z.string().min(1).max(60).describe("Nome do dashboard."),
+      descricao: z.string().min(1).max(160).describe("O que ele mostra, numa frase, para a lista de dashboards."),
+      resumo: z.string().min(1).max(500).describe("Para a pessoa: o que você entendeu, as peças que escolheu e o que ficou de fora."),
+      pecas: z.array(PecaDaIa).min(1).max(6),
+      sugestoes: z.array(z.string().max(80)).max(3).describe("Até 3 pedidos de mudança curtos, em minúsculas."),
+    }),
+    execute: async (d) => {
+      const brutas = d.pecas.map((p, i) => ({
+        id: `p${i + 1}`,
+        tipo: p.tipo,
+        titulo: p.titulo.trim(),
+        largura: p.largura <= 4 ? 4 : p.largura <= 6 ? 6 : 12,
+        metricas: p.metricas,
+        dimensao: p.dimensao,
+        ordem: p.ordem,
+        limite: p.limite === null ? null : Math.min(20, Math.max(1, p.limite)),
+        filtro: { ...(p.filtro_nome?.trim() ? { nomeContem: p.filtro_nome.trim() } : {}), ...(p.filtro_status === "ativas" ? { status: "ativas" as const } : {}) },
+      }))
+      const validas = brutas.map((p) => Peca.safeParse(p)).filter((r) => r.success).map((r) => r.data)
+      const pecas = higienizar(validas, c.vocabulario)
+      if (!pecas.length) return { erro: "Nenhuma peça válida: use as métricas e dimensões do catálogo." }
+      entrega = {
+        tipo: "montou",
+        dashboard: { titulo: d.titulo.trim(), descricao: d.descricao.trim(), pecas },
+        resumo: d.resumo.trim(),
+        sugestoes: d.sugestoes.map((s) => s.trim()).filter(Boolean).slice(0, 3),
+      }
+      return { ok: true, pecas: pecas.length }
+    },
+  })
+
+  const perguntar = createTool({
+    id: "perguntar",
+    description: "Pede à pessoa o que falta para montar, com pedidos prontos como sugestão. Não gasta crédito.",
+    inputSchema: z.object({
+      texto: z.string().min(1).max(400),
+      sugestoes: z.array(z.string().min(1).max(80)).min(1).max(3).describe("Pedidos prontos, como a pessoa escreveria."),
+    }),
+    execute: async (d) => {
+      entrega = { tipo: "pergunta", texto: d.texto.trim(), sugestoes: d.sugestoes.map((s) => s.trim()).filter(Boolean).slice(0, 3) }
+      return { ok: true }
+    },
+  })
+
+  const faltaFonte = createTool({
+    id: "falta_fonte",
+    description: "Diz que o pedido depende de uma fonte que a empresa não tem conectada. Não gasta crédito.",
+    inputSchema: z.object({
+      fonte: z.enum(["google_ads", "ga4", "loja", "crm"]),
+      texto: z.string().min(1).max(400).describe("O que o pedido precisa e por que a Meta Ads não tem."),
+    }),
+    execute: async (d) => {
+      entrega = { tipo: "falta_fonte", fonte: d.fonte, texto: d.texto.trim() }
+      return { ok: true }
+    },
+  })
+
+  const agente = new Agent({
+    id: "compositor-de-dashboards",
+    name: "Compositor de dashboards",
+    instructions: comCache(instrucoes(c)),
+    model: criarModelo(ia),
+    tools: { montar_dashboard: montar, perguntar, falta_fonte: faltaFonte },
+  })
+
+  const r = await agente.generate([...historico, { role: "user" as const, content: conteudo }] as never, {
+    // Uma volta a mais se a montagem voltar com erro de validação.
+    maxSteps: 3,
+    providerOptions: OPCOES,
+    modelSettings: { maxOutputTokens: 8000 },
+    abortSignal,
+    onStepFinish: (passo: PassoDoModelo) => somarUso(uso, passo),
+    // Entregue, não há mais o que fazer.
+    stopWhen: (() => entrega !== null) as never,
+  })
+  return { entrega, uso, texto: (r as { text?: string }).text ?? "" }
+}
+
+// ─── Histórico da conversa ────────────────────────────────────────────────────────────────────────────────────
+
+type Parte = { type?: string; text?: string; data?: unknown }
+type MensagemDaTela = { role: string; parts: unknown[] }
+
+export const textoDaMensagem = (m: MensagemDaTela) =>
+  (m.parts as Parte[])
+    .map((p) => (p.type === "text" ? (p.text ?? "") : ""))
+    .join(" ")
+    .trim()
+
+/** A última prévia da conversa (o dashboard que a pessoa vê agora). */
+export function ultimaPrevia(mensagens: MensagemDaTela[]): DashboardGerado | null {
+  for (let i = mensagens.length - 1; i >= 0; i--) {
+    const m = mensagens[i]
+    if (m.role !== "assistant") continue
+    const p = (m.parts as Parte[]).findLast((x) => x.type === "data-preview")
+    const spec = (p?.data as { spec?: { titulo?: unknown; descricao?: unknown; pecas?: unknown } } | undefined)?.spec
+    if (!spec || typeof spec.titulo !== "string" || !Array.isArray(spec.pecas)) continue
+    const pecas = spec.pecas.map((x) => Peca.safeParse(x)).filter((x) => x.success).map((x) => x.data)
+    if (pecas.length) return { titulo: spec.titulo.slice(0, 80), descricao: typeof spec.descricao === "string" ? spec.descricao.slice(0, 300) : "", pecas }
+  }
+  return null
+}
+
+/** O histórico em texto, das últimas trocas: o pedido da pessoa e o que a IA entregou (resumo, prévia ou aviso). */
+export function historicoDaConversa(mensagens: MensagemDaTela[]): Turno[] {
+  return mensagens
+    .slice(-12)
+    .map((m): Turno | null => {
+      if (m.role === "user") {
+        const t = textoDaMensagem(m)
+        return t ? { role: "user", content: t } : null
+      }
+      if (m.role !== "assistant") return null
+      const partes: string[] = []
+      for (const p of m.parts as Parte[]) {
+        if (p.type === "text" && p.text) partes.push(p.text)
+        if (p.type === "data-preview") {
+          const s = (p.data as { spec?: DashboardGerado } | undefined)?.spec
+          if (s?.pecas) partes.push(`Prévia entregue: "${s.titulo}" com ${s.pecas.map((x) => `${x.tipo} de ${x.metricas.join(", ")}${x.dimensao ? ` por ${x.dimensao}` : ""}`).join("; ")}.`)
+        }
+        if (p.type === "data-notice") {
+          const t = (p.data as { texto?: string } | undefined)?.texto
+          if (t) partes.push(t)
+        }
+      }
+      return partes.length ? { role: "assistant", content: partes.join("\n") } : null
+    })
+    .filter((t): t is Turno => !!t)
+}
