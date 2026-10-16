@@ -145,7 +145,8 @@ async function novaAba(viewport = { width: 1280, height: 860 }) {
   })
   const page = await ctx.newPage()
   page.on("console", (m) => {
-    if (m.type() === "error") errosDeConsole.push(m.text())
+    // Com o endereço do recurso que falhou: o 410 e o 429 esperados só valem nos seus endereços (fim do roteiro).
+    if (m.type() === "error") errosDeConsole.push(m.location()?.url ? `${m.text()} (${m.location().url})` : m.text())
   })
   page.on("pageerror", (e) => errosDeConsole.push(String(e)))
   return { ctx, page }
@@ -552,9 +553,13 @@ try {
   const barra = a.getByRole("complementary", { name: "Conversas do Marketing OS" })
   await a.getByRole("heading", { name: "Nova conversa", level: 1 }).waitFor()
   ok(await visivel(barra.getByRole("link", { name: /^Plano a partir do print das campanhas/ })), "Marketing OS: a conversa do print, de antes da Meta Ads, segue na barra")
+  const listaDeAgentes = a.getByRole("list", { name: /^\d+ agentes?$/ })
+  const quantosAgentes = async () => Number((await listaDeAgentes.getAttribute("aria-label"))?.match(/^\d+/)?.[0])
+  await listaDeAgentes.waitFor()
+  const todosOsAgentes = await quantosAgentes()
   await a.getByRole("searchbox", { name: "Buscar agente" }).fill("midia paga")
-  const cartaoDoAgente = a.getByRole("list", { name: /^\d+ agentes?$/ }).getByRole("listitem").filter({ hasText: "Analista de mídia paga" })
-  ok(await visivel(cartaoDoAgente) && /8 créditos/.test((await cartaoDoAgente.textContent()) ?? ""), "a busca sem acento acha o agente, com o custo da entrega no cartão")
+  const cartaoDoAgente = listaDeAgentes.getByRole("listitem").filter({ hasText: "Analista de mídia paga" })
+  ok(await ate(async () => (await quantosAgentes()) < todosOsAgentes, 5000) && await visivel(cartaoDoAgente) && /8 créditos/.test((await cartaoDoAgente.textContent()) ?? ""), `a busca sem acento filtra o catálogo e acha o agente, com o custo da entrega no cartão (${todosOsAgentes} → ${await quantosAgentes()})`)
   await cartaoDoAgente.getByRole("link", { name: "Analista de mídia paga" }).click()
   await a.waitForURL(/\/agents\/media-plan$/)
   ok(await visivel(a.getByText("Pedir não gasta. A entrega custa 8 créditos.")), "o agente abre dizendo que pedir não gasta e quanto custa a entrega")
@@ -706,15 +711,16 @@ try {
   ok(await visivel(a.getByText("Relatório criado: Executivo semanal")), "criar o relatório")
   const agendados = a.getByRole("list", { name: "Relatórios agendados" })
   ok(await visivel(agendados.getByText("Executivo semanal", { exact: true }).first()) && await visivel(agendados.getByText("cliente@teste.com")), "o relatório na aba Agendados, com para quem vai")
+  // Contado antes do Gerar agora: ele entrega só no aplicativo, nenhum e-mail ao cliente.
+  const antesDoCliente = qtdEmails("cliente@teste.com")
   await agendados.getByRole("button", { name: "Gerar agora: Executivo semanal" }).click()
   const dExec = a.getByRole("dialog")
   ok(await visivel(dExec.getByRole("heading", { name: "Executivo semanal" }), 30000) && await visivel(dExec.getByText(/^Gerado .+ · dados até .+$/)), "Gerar agora: o relatório gerado no servidor abre na hora")
-  ok(await visivel(dExec.getByText("No aplicativo, no Histórico de Relatórios.")) && !(await dExec.getByText("Por e-mail:").count()), "gerar para ver entrega só no aplicativo, sem e-mail ao cliente")
+  ok(await visivel(dExec.getByText("No aplicativo, no Histórico de Relatórios.")) && !(await dExec.getByText("Por e-mail:").count()) && qtdEmails("cliente@teste.com") === antesDoCliente, "gerar para ver entrega só no aplicativo, sem e-mail ao cliente")
   await a.screenshot({ path: `${FOTOS}/08-relatorio-gerado.png`, fullPage: true })
   await dExec.getByRole("button", { name: "Fechar" }).last().click()
   // Enviar agora: o e-mail sai num lote do Resend, um por pessoa (server/email.ts › enviarRelatorios). Logo depois do
   // Gerar agora, o mesmo relatório espera um minuto (`relatorio_iniciar` › reenvio_recente).
-  const antesDoCliente = qtdEmails("cliente@teste.com")
   const enviarAgora = async () => {
     await agendados.getByRole("button", { name: "Mais ações: Executivo semanal" }).click()
     await a.getByRole("menuitem", { name: "Enviar agora para 1 e-mail" }).click()
@@ -722,7 +728,7 @@ try {
   await enviarAgora()
   ok(await visivel(a.getByRole("dialog").getByRole("list", { name: "Destinatários" }).getByText("cliente@teste.com")), "Enviar agora confirma os destinatários")
   await a.getByRole("dialog").getByRole("button", { name: "Enviar para 1 e-mail" }).click()
-  ok(await visivel(a.getByText("Gerado há menos de um minuto. Espere um pouco para gerar de novo.")) && qtdEmails("cliente@teste.com") === antesDoCliente, "um minuto depois do Gerar agora: o aviso, e nenhum e-mail sai")
+  ok(await visivel(a.getByText("Gerado há menos de um minuto. Espere um pouco para gerar de novo.")) && qtdEmails("cliente@teste.com") === antesDoCliente, "menos de um minuto depois do Gerar agora: o aviso, e nenhum e-mail sai")
   await a.getByRole("button", { name: "Fechar" }).first().click()
   await gw("/teste/passar-um-minuto", {})
   await enviarAgora()
@@ -966,8 +972,13 @@ try {
 }
 
 console.log(passos.join("\n"))
-// 410: o link revogado do dashboard; 429: o segundo "Gerar agora" no mesmo minuto. Os dois de propósito, e conferidos.
-const relevantes = errosDeConsole.filter((t) => !/Failed to load resource: the server responded with a status of (400|401|403|404|409|410|429)/.test(t))
+// 410: o link revogado do dashboard; 429: o "Enviar agora" no mesmo minuto do "Gerar agora". Os dois de propósito, e
+// conferidos; em outro endereço, contam como erro.
+const esperado = (t) =>
+  /Failed to load resource: the server responded with a status of (400|401|403|404|409)\b/.test(t) ||
+  (/status of 410\b/.test(t) && /\/api\/compartilhado\//.test(t)) ||
+  (/status of 429\b/.test(t) && /\/api\/relatorios\/[\w-]+\/gerar\b/.test(t))
+const relevantes = errosDeConsole.filter((t) => !esperado(t))
 if (relevantes.length) console.log(`\nerros de console:\n${[...new Set(relevantes)].join("\n")}`)
 console.log(`\n${falhas.length ? `${falhas.length} falha(s)` : "tudo passou"}`)
 process.exit(falhas.length ? 1 : 0)

@@ -232,7 +232,7 @@ export function proporRedistribuicao(banco: SupabaseClient, p: EmpresaDaLeitura)
       para: z.string().max(40).describe("Id da campanha que ganha verba."),
       valorPorDia: z.number().positive().describe("Quanto mover, em reais por dia."),
       motivo: z.string().describe("Por que, com o dado (custo por resultado, ROAS, período). Até 300 caracteres."),
-      estimativa: z.string().optional().describe("Efeito estimado, marcado como estimativa e com faixa. Até 200 caracteres."),
+      estimativa: z.string().optional().describe("Efeito estimado, com faixa. A tela já mostra \"Estimativa:\" antes do texto: não repita o rótulo. Até 200 caracteres."),
     }),
     execute: async ({ de, para, valorPorDia, motivo, estimativa }) => {
       if (de === para) return { erro: "A campanha de origem e a de destino são a mesma." }
