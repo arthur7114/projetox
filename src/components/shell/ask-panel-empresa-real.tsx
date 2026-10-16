@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
-import { enviarAnexos, TEXTO_DO_ERRO_DE_ANEXO } from "@/lib/conta/anexos"
+import { enviarAnexo, MAXIMO_DE_ANEXOS, TEXTO_DO_ERRO_DE_ANEXO } from "@/lib/conta/anexos"
 import { supabase } from "@/lib/conta/cliente"
 import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { abrirConversa, gravarConversa, listarConversas, renovaEm, useIa, type ConversaSalva, type EstadoDaIa } from "@/lib/conta/ia"
@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils"
 // 05 Perguntar à IA (PD-084 · PD-088 · PD-089): a conversa (AI Elements) com o Copiloto no servidor (server/rotas/ia.ts),
 // pelo OpenRouter, com o modelo do espaço. As conversas ficam no banco, de quem pergunta (Q88 A); a resposta com dado
 // gasta 1 crédito do espaço, cobrado no servidor quando chega (PD-064). A pergunta pode levar imagens (até 4): a tela
-// envia antes (`enviarAnexos`) e a mensagem leva só a referência. Sem dado da Meta Ads ou sem a IA ligada, o painel diz
+// envia antes (`enviarAnexo`) e a mensagem leva só a referência. Sem dado da Meta Ads ou sem a IA ligada, o painel diz
 // o que falta.
 
 const AskConversation = lazy(() => import("@/components/shell/ask-conversation").then((m) => ({ default: m.AskConversation })))
@@ -40,6 +40,7 @@ const ERROS: Record<string, string> = {
 }
 
 const creditos = (n: number) => (n === 1 ? "1 crédito" : `${n} créditos`)
+const respondendo = (c: Chat<MensagemDaIa>) => c.status === "submitted" || c.status === "streaming"
 
 function Carregando() {
   return (
@@ -60,12 +61,19 @@ export function AskPanelDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
 }
 
 function PainelAberto({ empresa }: { empresa: EmpresaReal }) {
-  const { dados: fontes } = useConexoes(empresa.id)
-  const { dados: ia, recarregar } = useIa(empresa.id)
+  const { dados: fontes, erro: erroDasFontes, recarregar: lerFontes } = useConexoes(empresa.id)
+  const { dados: ia, erro: erroDaIa, recarregar: lerIa } = useIa(empresa.id)
   // Aberta a conversa, ela fica: se a IA cair no meio (a chave saiu), o aviso vai no lugar do campo e o que já foi
   // respondido continua à vista.
   const [abriu, setAbriu] = useState(false)
-  // A IA pode ser ligada em Integrações (nesta aba ou em outra): reabrir o painel ou voltar à janela relê o estado.
+  // A IA pode ser ligada e a Meta Ads conectada em Integrações (nesta aba ou em outra): reabrir o painel ou voltar à
+  // janela relê as duas.
+  const reler = useCallback(() => Promise.all([lerFontes(), lerIa()]), [lerFontes, lerIa])
+  const [tentando, setTentando] = useState(false)
+  const tentarDeNovo = () => {
+    setTentando(true)
+    void reler().finally(() => setTentando(false))
+  }
   const { open } = useAskContext()
   const primeiraLeitura = useRef(true)
   useEffect(() => {
@@ -73,19 +81,21 @@ function PainelAberto({ empresa }: { empresa: EmpresaReal }) {
       primeiraLeitura.current = false
       return
     }
-    if (open) void recarregar()
-  }, [open, recarregar])
+    if (open) void reler()
+  }, [open, reler])
   useEffect(() => {
-    const aoVoltar = () => void recarregar()
+    const aoVoltar = () => void reler()
     window.addEventListener("focus", aoVoltar)
     return () => window.removeEventListener("focus", aoVoltar)
-  }, [recarregar])
+  }, [reler])
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
   const semDado = !!fontes && !temDado(conexao)
   const desligada = !!ia && !ia.ligada
   if (fontes && ia && !semDado && !desligada && !abriu) setAbriu(true)
-  if (abriu && ia) return <Painel empresa={empresa} ia={ia} lerSaldo={recarregar} />
+  if (abriu && ia) return <Painel empresa={empresa} ia={ia} lerSaldo={lerIa} />
   if (semDado || desligada) return <AskPanelSemDado empresa={empresa} semDado={semDado} iaDesligada={desligada} gerente={ia?.gerente} />
+  // A leitura não voltou (rede, API fora): diz isso e deixa tentar de novo, em vez do esqueleto sem fim.
+  if (!tentando && ((!fontes && erroDasFontes) || (!ia && erroDaIa))) return <AskPanelSemDado empresa={empresa} falhou={tentarDeNovo} />
   return <AskPanelSemDado empresa={empresa} carregando />
 }
 
@@ -174,21 +184,65 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
   const bloqueado = semSaldo || desligada
   const leImagem = ia.modelo?.imagem !== false
 
-  /** A pergunta, com as imagens enviadas antes (PD-089). Falhou o envio: rejeita com o texto, e o campo guarda tudo. */
-  const send = async (texto: string, arquivos: FileUIPart[] = []) => {
+  // Um envio por vez: enquanto as imagens sobem (1 a 3 s), nenhuma sugestão sai e a conversa não troca. Sem isso, a
+  // sugestão e a pergunta com imagem iam juntas para o mesmo Chat (duas cobranças, mensagens misturadas), ou a pergunta
+  // caía numa conversa que já não estava na tela. As refs leem o valor de agora depois do `await`.
+  const [enviando, setEnviando] = useState(false)
+  const enviandoRef = useRef(false)
+  const chatRef = useRef(chat)
+  const bloqueadoRef = useRef(bloqueado)
+  useEffect(() => {
+    chatRef.current = chat
+    bloqueadoRef.current = bloqueado
+  }, [chat, bloqueado])
+  // As imagens que já subiram numa tentativa que falhou no meio (uma de três deu erro): tentar de novo reaproveita, sem
+  // gravar a mesma imagem duas vezes. A chave é o conteúdo (o data URL que o campo entrega).
+  const subidas = useRef(new Map<string, FileUIPart>())
+
+  const subirImagens = async (arquivos: FileUIPart[]): Promise<FileUIPart[]> => {
+    const imagens = arquivos.filter((f) => f.mediaType?.startsWith("image/")).slice(0, MAXIMO_DE_ANEXOS)
+    const resultados = await Promise.all(
+      imagens.map(async (f) => {
+        const ja = subidas.current.get(f.url)
+        if (ja) return { ok: true as const, parte: ja }
+        const r = await enviarAnexo(empresa.id, f)
+        if (r.ok) subidas.current.set(f.url, r.parte)
+        return r
+      }),
+    )
+    const falha = resultados.find((r) => !r.ok)
+    if (falha || !resultados.length) throw new Error(TEXTO_DO_ERRO_DE_ANEXO[falha?.erro ?? ""] ?? "Não foi possível enviar a imagem. Tente de novo.")
+    return resultados.flatMap((r) => (r.ok ? [r.parte] : []))
+  }
+
+  /**
+   * A pergunta, com as imagens enviadas antes (PD-089). Falhou o envio: rejeita com o texto. `false`: não saiu (outro
+   * envio subindo, resposta em andamento, sem saldo ou a conversa mudou); o campo guarda tudo nos dois casos.
+   */
+  const send = async (texto: string, arquivos: FileUIPart[] = []): Promise<boolean> => {
     const q = texto.trim()
-    if (!chat || chat.status === "submitted" || chat.status === "streaming" || bloqueado || (!q && !arquivos.length)) return
+    const atual = chat
+    if (!atual || enviandoRef.current || respondendo(atual) || bloqueado || (!q && !arquivos.length)) return false
     setAviso(null)
     setIaCaiu(false)
     let imagens: FileUIPart[] = []
     if (arquivos.length) {
-      const r = await enviarAnexos(empresa.id, arquivos)
-      if (r.erro || !r.partes.length) throw new Error(TEXTO_DO_ERRO_DE_ANEXO[r.erro ?? ""] ?? "Não foi possível enviar a imagem. Tente de novo.")
-      imagens = r.partes
+      enviandoRef.current = true
+      setEnviando(true)
+      try {
+        imagens = await subirImagens(arquivos)
+      } finally {
+        enviandoRef.current = false
+        setEnviando(false)
+      }
+      // Enquanto subia, a conversa pode ter mudado ou o saldo acabado: a pergunta não sai.
+      if (chatRef.current !== atual || respondendo(atual) || bloqueadoRef.current) return false
+      subidas.current.clear()
     }
     const at = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     // Não espera a resposta: o campo já fica livre e o status mostra as consultas.
-    void chat.sendMessage({ parts: [...imagens, ...(q ? [{ type: "text" as const, text: q }] : [])], metadata: { at } })
+    void atual.sendMessage({ parts: [...imagens, ...(q ? [{ type: "text" as const, text: q }] : [])], metadata: { at } })
+    return true
   }
   // Troca de contexto e Útil / Não útil: a tela muda as mensagens sem o modelo e grava a conversa inteira.
   const persist = (mensagens: MensagemDaIa[]) => {
@@ -199,16 +253,20 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
     void gravarConversa(empresa.id, chat.id, { titulo, contexto: ativa?.contexto ?? ctx, periodo: periodo.rotulo, mensagens }).then(() => lerConversas())
   }
   const nova = () => {
-    if (!libs) return
+    if (!libs || enviandoRef.current) return
+    subidas.current.clear()
     setAviso(null)
     setIaCaiu(false)
     setChat(novoChat(libs, crypto.randomUUID(), []))
     repin()
   }
   const abrir = async (id: string) => {
-    if (!libs) return
+    if (!libs || enviandoRef.current) return
     const r = await abrirConversa(id)
+    // Uma pergunta com imagem começou a subir enquanto a conversa carregava: fica a que está na tela.
+    if (enviandoRef.current) return
     if (!r.ok) return setAviso("Não foi possível abrir a conversa.")
+    subidas.current.clear()
     // A conversa carrega o próprio contexto: retomar não herda os chips da tela atual.
     pinContext(r.dados.contexto)
     setAviso(null)
@@ -244,6 +302,7 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
           company={empresa.nome}
           period={periodo.rotulo}
           onSend={send}
+          enviando={enviando}
           onPersist={persist}
           onNewConversation={nova}
           onNavigate={largo ? () => setOpen(false) : undefined}
@@ -280,12 +339,12 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
           <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)]">
             <aside className="hidden min-h-0 flex-col gap-1 overflow-y-auto border-r p-3 sm:flex" aria-label="Conversas">
               <span className="px-2 pb-1 text-xs font-medium text-muted-foreground">Conversas</span>
-              <button type="button" onClick={nova} className={cn("flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted", !ativa && "bg-muted font-medium")}>
+              <button type="button" onClick={nova} disabled={enviando} className={cn("flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:pointer-events-none disabled:opacity-50", !ativa && "bg-muted font-medium")}>
                 <Plus aria-hidden className="size-3.5" />
                 Nova conversa
               </button>
               {conversas.map((c) => (
-                <button key={c.id} type="button" onClick={() => void abrir(c.id)} aria-current={ativa?.id === c.id ? "true" : undefined} className={cn("flex flex-col rounded-md px-2 py-1.5 text-left hover:bg-muted", ativa?.id === c.id && "bg-muted")}>
+                <button key={c.id} type="button" onClick={() => void abrir(c.id)} disabled={enviando} aria-current={ativa?.id === c.id ? "true" : undefined} className={cn("flex flex-col rounded-md px-2 py-1.5 text-left hover:bg-muted disabled:pointer-events-none disabled:opacity-50", ativa?.id === c.id && "bg-muted")}>
                   <span className="truncate text-sm font-medium">{c.titulo}</span>
                   <span className="text-[11px] text-muted-foreground">
                     {quando(c.atualizadaEm)} · {c.contexto.scope}

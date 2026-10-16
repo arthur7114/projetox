@@ -16,7 +16,7 @@ import { ConectarMetaDialog, type AvisoDoRetorno, type PassoInicial } from "@/fe
 import { diaCurto, haQuanto, quando, ROTULO_DO_ESTADO, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { GrupoDeFontes, LinhaEmBreve } from "@/features/integrations/grupo-de-fontes"
 import { GrupoDaIa } from "@/features/integrations/ia-do-espaco"
-import { GRADE, LINHA } from "@/features/integrations/lista"
+import { ACOES, GRADE, LINHA, MEDIDA } from "@/features/integrations/lista"
 import { chamarApi } from "@/lib/conta/api"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { nomeDoModelo, useIaDoEspaco } from "@/lib/conta/ia"
@@ -173,7 +173,7 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
       </ExplorerSubNav>
 
       <Card>
-        <CardContent>
+        <CardContent className={MEDIDA}>
           <div className={GRADE} data-slot="connections">
             {mostra("midia") && (
               <GrupoDeFontes id="midia" titulo="Mídia" descricao="Campanhas, investimento e resultados dos anúncios.">
@@ -191,7 +191,7 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
                       </span>
                     )}
                     <span>{dados && <StatusBadge status={estado} />}</span>
-                    <span className="flex flex-wrap gap-1.5 justify-self-start sm:justify-self-end">
+                    <span className={ACOES}>
                       {dados && admin && (
                         <>
                           {(!meta || meta.estado === "desconectada") && (

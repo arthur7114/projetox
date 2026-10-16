@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { diaDoInstante } from "@/features/integrations/conexoes-dados"
 import { GrupoDeFontes } from "@/features/integrations/grupo-de-fontes"
-import { LINHA } from "@/features/integrations/lista"
+import { ACOES, LINHA } from "@/features/integrations/lista"
 import { colarChaveDaIa, conectarOpenRouter, desconectarIa, escolherModeloDaIa, nomeDoModelo, type IaDoEspaco } from "@/lib/conta/ia"
 import type { EspacoDaPessoa } from "@/lib/conta/tipos"
 
@@ -96,7 +96,7 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
         <li className={LINHA}>
           <span className="font-medium">OpenRouter</span>
           {erro ? (
-            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:col-span-3">
+            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground @3xl:col-span-3">
               Não foi possível ler a IA do espaço agora.
               <Button variant="ghost" size="xs" onClick={() => void recarregar()}>
                 Tentar de novo
@@ -127,7 +127,7 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
         <span>
           <StatusBadge status={e.status} />
         </span>
-        <span className="flex flex-wrap gap-1.5 justify-self-start sm:justify-self-end">
+        <span className={ACOES}>
           {!dados.gerencia && !propria && <span className="text-xs text-muted-foreground">Quem gerencia o espaço conecta</span>}
           {dados.gerencia && dados.podeConectar && !propria && (
             <>
@@ -152,14 +152,14 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
         </span>
 
         {/* O modelo vale para o espaço todo; quem não gerencia só vê qual é. */}
-        <div className="flex flex-col gap-1.5 sm:col-span-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-3">
+        <div className="flex flex-col gap-1.5 @3xl:col-span-4 @sm:flex-row @sm:flex-wrap @sm:items-center @sm:gap-x-3">
           {dados.gerencia ? (
             <>
               <Label htmlFor="modelo-da-ia" className="text-xs font-normal text-muted-foreground">
                 Modelo
               </Label>
               <Select value={valor} onValueChange={(v) => void escolher(String(v ?? PADRAO))} disabled={modeloPendente !== null}>
-                <SelectTrigger id="modelo-da-ia" size="sm" className="w-full sm:w-72">
+                <SelectTrigger id="modelo-da-ia" size="sm" className="w-full @sm:w-72">
                   <SelectValue>{valor === PADRAO ? `Padrão da plataforma (${nomeDoModelo(dados, dados.padrao)})` : nomeDoModelo(dados, valor)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>

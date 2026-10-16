@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 export function GrupoDeFontes({ id, titulo, descricao, adicional = false, children }: { id: string; titulo: string; descricao: string; adicional?: boolean; children: ReactNode }) {
   return (
     <section aria-labelledby={`grupo-${id}`} className={GRUPO} data-grupo={id}>
-      <div className="flex flex-col gap-0.5 sm:col-span-4">
+      <div className="flex flex-col gap-0.5 @3xl:col-span-4">
         <h2 id={`grupo-${id}`} className="text-sm font-semibold">
           {titulo}
           {adicional && <span className="font-normal text-muted-foreground"> · adicional</span>}
@@ -25,11 +25,11 @@ export function GrupoDeFontes({ id, titulo, descricao, adicional = false, childr
 export function LinhaEmBreve({ nome }: { nome: string }) {
   return (
     // No celular, o nome e o "Em breve" ficam na mesma linha.
-    <li className={cn(LINHA, "max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center")}>
+    <li className={cn(LINHA, "@max-3xl:grid-cols-[minmax(0,1fr)_auto] @max-3xl:items-center")}>
       <span className="font-medium">{nome}</span>
-      <span aria-hidden className="max-sm:hidden" />
-      <span aria-hidden className="max-sm:hidden" />
-      <span className="text-xs text-muted-foreground sm:justify-self-end">Em breve</span>
+      <span aria-hidden className="@max-3xl:hidden" />
+      <span aria-hidden className="@max-3xl:hidden" />
+      <span className="text-xs text-muted-foreground @3xl:justify-self-end">Em breve</span>
     </li>
   )
 }

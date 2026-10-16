@@ -1,8 +1,8 @@
 import { useChat, type Chat } from "@ai-sdk/react"
 import type { FileUIPart } from "ai"
-import { ArrowUp, Copy, ImageIcon, Paperclip, X } from "lucide-react"
+import { ArrowUp, ChevronDownIcon, Copy, ImageIcon, Paperclip, X } from "lucide-react"
 import { nanoid } from "nanoid"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
 import { useNavigate } from "react-router"
 
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
@@ -140,12 +140,47 @@ function BotaoDeAnexar({ leImagem, desligado }: { leImagem: boolean; desligado: 
   )
 }
 
+/**
+ * Soltar a imagem em qualquer ponto da conversa, não só no campo (PD-089): o alvo maior é a área das mensagens, e sem
+ * isso o navegador abria o arquivo no lugar do app. Vale só dentro do painel; o campo cuida do que cai nele mesmo.
+ * Subindo as imagens, o que cair é ignorado (o envio limpa o campo ao terminar).
+ */
+function SoltarNaConversa({ alvo, desligado }: { alvo: RefObject<HTMLElement | null>; desligado: boolean }) {
+  const { add } = usePromptInputAttachments()
+  useEffect(() => {
+    const el = alvo.current
+    if (!el) return
+    const comArquivo = (e: DragEvent) => e.dataTransfer?.types?.includes("Files") ?? false
+    const sobre = (e: DragEvent) => {
+      if (comArquivo(e)) e.preventDefault()
+    }
+    const soltar = (e: DragEvent) => {
+      // O campo já tratou (ele cancela o padrão): não anexa duas vezes.
+      if (!comArquivo(e) || e.defaultPrevented) return
+      e.preventDefault()
+      if (!desligado && e.dataTransfer?.files.length) add(e.dataTransfer.files)
+    }
+    el.addEventListener("dragover", sobre)
+    el.addEventListener("drop", soltar)
+    return () => {
+      el.removeEventListener("dragover", sobre)
+      el.removeEventListener("drop", soltar)
+    }
+  }, [alvo, add, desligado])
+  return null
+}
+
 export type AskConversationProps = {
   chat: Chat<MensagemDaIa>
   company: string
   period: string
-  /** Envia a pergunta. Com imagens, resolve depois de enviá-las e rejeita com o texto do erro (o campo guarda tudo). */
-  onSend: (texto: string, imagens?: FileUIPart[]) => Promise<void>
+  /**
+   * Envia a pergunta. Com imagens, resolve depois de enviá-las e rejeita com o texto do erro. `false`: não saiu (outro
+   * envio em andamento, sem saldo, a conversa mudou); nos dois casos o campo guarda o texto e as imagens.
+   */
+  onSend: (texto: string, imagens?: FileUIPart[]) => Promise<boolean>
+  /** As imagens da pergunta estão subindo: nada mais sai e a conversa não troca até terminar. */
+  enviando: boolean
   /** Grava a conversa quando a tela muda as mensagens sem o modelo (turno de contexto, avaliação). */
   onPersist: (messages: MensagemDaIa[]) => void
   onNewConversation: () => void
@@ -169,7 +204,7 @@ export type AskConversationProps = {
 // contexto fixado na abertura, [Atualizar contexto] deixa rastro, status operacional (as consultas) em vez
 // de raciocínio, resposta no padrão de evidência com "Para aprofundar" e avaliação (PD-056), "não sei" honesto.
 // A pergunta pode levar imagens (PD-089): colar, arrastar ou o clipe, até 4.
-export function AskConversation({ chat, company, period, onSend, onPersist, onNewConversation, onNavigate, wide = false, autoFocus = false, bloqueado, nota, sugestoes, leImagem, rodape }: AskConversationProps) {
+export function AskConversation({ chat, company, period, onSend, enviando, onPersist, onNewConversation, onNavigate, wide = false, autoFocus = false, bloqueado, nota, sugestoes, leImagem, rodape }: AskConversationProps) {
   const { messages, status, stop, setMessages } = useChat<MensagemDaIa>({ chat })
   const { screen, pinned, repin } = useAskContext()
   const navigate = useNavigate()
@@ -178,8 +213,8 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
   const busy = status === "submitted" || status === "streaming"
   // O campo é controlado: se as imagens não sobem, o texto fica para tentar de novo.
   const [rascunho, setRascunho] = useState("")
-  const [enviando, setEnviando] = useState(false)
   const [erroDoAnexo, setErroDoAnexo] = useState<string | null>(null)
+  const raiz = useRef<HTMLDivElement>(null)
 
   // Abrir o painel leva o foco ao campo (PD-025); ele volta ao campo quando a resposta chega, senão quem
   // clicou numa sugestão fica no body (a sugestão some).
@@ -194,15 +229,12 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
     if (busy || enviando || bloqueado) throw NAO_SAIU
     if (!text.trim() && files.length === 0) return
     setErroDoAnexo(null)
-    setEnviando(files.length > 0)
     try {
-      await onSend(text, files)
+      if (!(await onSend(text, files))) throw NAO_SAIU
       setRascunho("")
     } catch (e) {
       if (e !== NAO_SAIU) setErroDoAnexo(e instanceof Error && e.message ? e.message : ERRO_NO_ENVIO)
       throw e
-    } finally {
-      setEnviando(false)
     }
   }
 
@@ -229,12 +261,12 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
   const perguntar = (s: string) => void onSend(s).catch(() => undefined)
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div ref={raiz} className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-col gap-2 border-b px-4 py-3">
         <div className="flex min-h-6 items-center justify-between gap-2">
           <span className="text-xs font-medium text-muted-foreground">Contexto</span>
           {messages.length > 0 && (
-            <Button type="button" variant="ghost" size="xs" onClick={onNewConversation}>
+            <Button type="button" variant="ghost" size="xs" onClick={onNewConversation} disabled={enviando}>
               Nova conversa
             </Button>
           )}
@@ -249,7 +281,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
               <Button size="xs" variant="outline" onClick={updateContext}>
                 Atualizar contexto
               </Button>
-              <Button size="xs" variant="ghost" onClick={onNewConversation}>
+              <Button size="xs" variant="ghost" onClick={onNewConversation} disabled={enviando}>
                 Nova conversa
               </Button>
             </span>
@@ -270,7 +302,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
               </span>
               <div className="-mx-2 flex flex-col">
                 {sugestoes.map((s) => (
-                  <Suggestion key={s} suggestion={s} onClick={perguntar} disabled={bloqueado} variant="ghost" className="h-auto min-h-9 w-full justify-start rounded-md px-2 py-1.5 text-left font-normal whitespace-normal">
+                  <Suggestion key={s} suggestion={s} onClick={perguntar} disabled={bloqueado || enviando} variant="ghost" className="h-auto min-h-9 w-full justify-start rounded-md px-2 py-1.5 text-left font-normal whitespace-normal">
                     {inicial(s)}
                   </Suggestion>
                 ))}
@@ -332,7 +364,15 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
                     // A avaliação fecha a resposta na linha das fontes: quieta, à direita, sem frase própria (PD-056).
                     <div className="flex items-start justify-between gap-2">
                       <Sources className="mb-0 min-w-0 text-xs">
-                        <SourcesTrigger count={Math.max(1, sources.length)} className="pt-1 text-xs text-muted-foreground" />
+                        {/* Sem dado, nada foi consultado com sucesso: o link é só onde conferir. */}
+                        <SourcesTrigger count={Math.max(1, sources.length)} className="pt-1 text-xs text-muted-foreground">
+                          {answer.semDado ? (
+                            <>
+                              <span className="font-medium">Onde conferir</span>
+                              <ChevronDownIcon aria-hidden className="size-4" />
+                            </>
+                          ) : undefined}
+                        </SourcesTrigger>
                         <SourcesContent className="mt-2 gap-1">
                           <span className="text-[11px] text-muted-foreground">fontes: {answer.sources}</span>
                           {sources.map((s) => (
@@ -380,7 +420,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
         {followUps.length > 0 && (
           <Suggestions aria-label="Próximas perguntas">
             {followUps.map((s) => (
-              <Suggestion key={s} suggestion={s} onClick={perguntar} disabled={bloqueado} size="xs" className="rounded-md px-2.5 font-normal">
+              <Suggestion key={s} suggestion={s} onClick={perguntar} disabled={bloqueado || enviando} size="xs" className="rounded-md px-2.5 font-normal">
                 {inicial(s)}
               </Suggestion>
             ))}
@@ -402,6 +442,7 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
           onError={(e) => setErroDoAnexo(leImagem ? (TEXTO_DO_ERRO_DE_ANEXO[e.code] ?? e.message) : SEM_LEITURA_DE_IMAGEM)}
           className="rounded-xl bg-background shadow-xs"
         >
+          <SoltarNaConversa alvo={raiz} desligado={enviando} />
           <Miniaturas desligadas={enviando} />
           <PromptInputBody>
             <PromptInputTextarea
