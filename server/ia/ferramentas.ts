@@ -22,6 +22,9 @@ export const TITULOS: Record<string, string> = {
   anuncios: "Anúncios",
 }
 
+/** O resumo que a tela mostra da consulta (chave → valor, `ToolResult`): dinheiro já em reais. */
+const reaisNoResumo = (x: number | null | undefined) => (x === null || x === undefined ? "sem dado" : `R$\u00a0${x.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}`)
+
 export type EmpresaDaLeitura = { empresa: string; vocabulario: Vocabulario }
 
 const METAS: Record<string, (v: Vocabulario) => string> = {
@@ -73,7 +76,7 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
       const rotulo = comp ? `${faixa(de, ate)} vs ${faixa(comp.de, comp.ate)}` : faixa(de, ate)
       lidos.add(rotulo)
       return {
-        resumo: { periodo: rotulo, investimento: total.investimento, [n.resultado]: total[n.resultado], [n.custo]: total[n.custo] },
+        resumo: { "período": rotulo, investimento: reaisNoResumo(total.investimento), [n.Resultado.toLowerCase()]: total[n.resultado] ?? 0, [n.Custo]: reaisNoResumo(total[n.custo]) },
         periodo: { de, ate },
         comparacao: comp,
         total,
@@ -108,7 +111,7 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
           anterior: comp ? comMetricas(b ? somas(b) : somar([]), v) : null,
         }
       })
-      return { resumo: { periodo: rotulo, [nivel === "campanha" ? "campanhas" : nivel === "conjunto" ? "conjuntos" : "anuncios"]: linhas.length }, nivel, periodo: { de, ate }, comparacao: comp, linhas }
+      return { resumo: { "período": rotulo, [nivel === "campanha" ? "campanhas" : nivel === "conjunto" ? "conjuntos" : "anúncios"]: linhas.length }, nivel, periodo: { de, ate }, comparacao: comp, linhas }
     },
   })
 
@@ -122,7 +125,7 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
       const { data, error } = await banco.rpc("metas_da_empresa", { p_empresa: p.empresa, p_mes: mes })
       if (error) throw new Error(error.message)
       const metas = ((data as { metas?: { metrica: string; alvo: number }[] } | null)?.metas ?? []).map((m) => ({ metrica: METAS[m.metrica]?.(v) ?? m.metrica, alvo: Number(m.alvo) }))
-      return { resumo: { mes: mes.slice(0, 7), metas: metas.length }, mes, metas }
+      return { resumo: { "mês": `${mes.slice(5, 7)}/${mes.slice(0, 4)}`, metas: metas.length }, mes, metas }
     },
   })
 
@@ -155,7 +158,7 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
       const campos = ["segmento", "site", "descricao", "publico", "ofertas", "canais", "objetivos"] as const
       const preenchidos = campos.filter((k) => !!c[k]?.trim())
       return {
-        resumo: { preenchidos: preenchidos.length, de: campos.length },
+        resumo: { "campos preenchidos": `${preenchidos.length} de ${campos.length}` },
         nome: c.nome,
         ...Object.fromEntries(campos.map((k) => [k, c[k] ?? null])),
         faltam: campos.filter((k) => !preenchidos.includes(k)),
@@ -183,7 +186,7 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
       }))
       const rotulo = faixa(de, ate)
       lidos.add(rotulo)
-      return { resumo: { periodo: rotulo, anuncios: linhas.length, comTexto: linhas.filter((l) => l.criativo).length }, periodo: { de, ate }, anuncios: linhas }
+      return { resumo: { "período": rotulo, "anúncios": linhas.length, "com texto": linhas.filter((l) => l.criativo).length }, periodo: { de, ate }, anuncios: linhas }
     },
   })
 

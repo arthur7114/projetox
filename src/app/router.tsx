@@ -3,7 +3,6 @@ import { createBrowserRouter } from "react-router"
 import { CrmRedirect, PlaybookRedirect, RoutinesRedirect, ToolsRedirect } from "@/app/redirects"
 import { soComLogin } from "@/app/so-com-login"
 import { AppShell } from "@/components/shell/app-shell"
-import { AgentsScreen } from "@/features/agents/agents-screen"
 import { AuditTabScreen } from "@/features/commerce/audit-tab-screen"
 import { CommerceScreen } from "@/features/commerce/commerce-screen"
 import { CustomersTabScreen } from "@/features/commerce/customers-tab-screen"
@@ -53,11 +52,18 @@ export const router = createBrowserRouter([
       { path: "commerce/products/:productId", Component: ProductDetailScreen },
       { path: "intelligence", Component: IntelligenceScreen },
       { path: "intelligence/:insightId", Component: InsightDetailScreen },
-      { path: "agents", Component: AgentsScreen },
-      // A conversa carrega sob demanda: AI Elements traz markdown e realce de código (ADR-001).
-      // A conversa carrega sob demanda (AI Elements fora do bundle das telas). Aberta direto pelo endereço, a shell
-      // aparece e o miolo fica vazio o instante do carregamento; sem isto o roteador avisa no console a cada abertura.
-      { path: "agents/:agentId", lazy: () => import("@/features/agents/agent-chat-screen").then((m) => ({ Component: m.AgentChatScreen })), HydrateFallback: () => null },
+      // Marketing OS (PD-090): a moldura com a barra de conversas, o catálogo (Nova conversa) e a conversa com o agente.
+      // Tudo carrega sob demanda (AI Elements fora do bundle das telas · ADR-001); aberta direto pelo endereço, a shell
+      // aparece e o miolo fica vazio o instante do carregamento, e sem HydrateFallback o roteador avisa no console.
+      {
+        path: "agents",
+        lazy: () => import("@/features/agents/marketing-os").then((m) => ({ Component: m.MarketingOs })),
+        HydrateFallback: () => null,
+        children: [
+          { index: true, lazy: () => import("@/features/agents/catalogo").then((m) => ({ Component: m.NovaConversa })), HydrateFallback: () => null },
+          { path: ":agentId", lazy: () => import("@/features/agents/conversa").then((m) => ({ Component: m.ConversaComAgente })), HydrateFallback: () => null },
+        ],
+      },
       { path: "goals", Component: GoalsScreen },
       { path: "reports", Component: ReportsScreen },
       // Programação virou o resumo da IA de Relatórios (PD-066).

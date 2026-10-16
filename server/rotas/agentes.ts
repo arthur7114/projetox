@@ -25,6 +25,7 @@ import type { AppDaApi } from "../tipos.js"
 //
 //   GET    /api/agentes[?empresa=]                          o catálogo (sem as instruções) e, com a empresa, o que roda nela
 //   POST   /api/empresas/:id/agentes/:agente/conversar      a conversa com o agente: stream de UIMessage do AI SDK
+//                                                           (corpo: id, messages, gerar?, ajuste?, contexto {campanha, achado, material})
 //   GET    /api/empresas/:id/agentes/conversas[?busca=]     a barra lateral de conversas (as fixadas primeiro)
 //   PUT    /api/empresas/:id/agentes/conversas/:conversa    grava o que a tela mudou sem o modelo (Salvar, Útil, proposta)
 //   POST   /api/empresas/:id/agentes/propostas              confirma a proposta de verba: decisão no achado, ou na conversa
@@ -43,6 +44,8 @@ const Mensagens = z.array(Mensagem).max(180)
 const ContextoFixado = z.object({
   campanha: z.object({ id: z.string().max(40), nome: z.string().max(200).optional() }).optional(),
   achado: z.object({ id: z.uuid(), titulo: z.string().max(200).optional() }).optional(),
+  // Material de Processos ("Aplicar com o agente"): o agente segue o método do material.
+  material: z.object({ id: z.string().max(80).regex(/^[\w-]+$/), titulo: z.string().max(200).optional() }).optional(),
 })
 const PedidoDeConversa = z.object({
   id: IdDaConversa,
@@ -363,7 +366,7 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
     const nova = ctx.conversa.estado === "nova"
     const v = ctx.empresa.vocabulario
     const temMidia = temMidiaEm(ctx)
-    const contextoGravado = { agente: a.id, ...(contexto?.campanha ? { campanha: contexto.campanha } : {}), ...(contexto?.achado ? { achado: contexto.achado } : {}) }
+    const contextoGravado = { agente: a.id, ...(contexto?.campanha ? { campanha: contexto.campanha } : {}), ...(contexto?.achado ? { achado: contexto.achado } : {}), ...(contexto?.material ? { material: contexto.material } : {}) }
     const primeiroPedido = textoDe(messages.find((m) => m.role === "user") ?? ultima)
     const at = new Date().toISOString()
 
@@ -428,8 +431,12 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
       momento,
     })
 
-    // A mensagem nova leva o contexto fixado na abertura (campanha, achado) e o gesto (gerar, ajuste).
-    const fixado = [contexto?.campanha && `campanha ${contexto.campanha.nome ? `"${contexto.campanha.nome}" ` : ""}(id ${contexto.campanha.id})`, contexto?.achado && `achado ${contexto.achado.titulo ? `"${contexto.achado.titulo}" ` : ""}(id ${contexto.achado.id})`].filter(Boolean)
+    // A mensagem nova leva o contexto fixado na abertura (campanha, achado, material) e o gesto (gerar, ajuste).
+    const fixado = [
+      contexto?.campanha && `campanha ${contexto.campanha.nome ? `"${contexto.campanha.nome}" ` : ""}(id ${contexto.campanha.id})`,
+      contexto?.achado && `achado ${contexto.achado.titulo ? `"${contexto.achado.titulo}" ` : ""}(id ${contexto.achado.id})`,
+      contexto?.material && `material de Processos ${contexto.material.titulo ? `"${contexto.material.titulo}"` : `"${contexto.material.id.replaceAll("-", " ")}"`} (siga o método dele)`,
+    ].filter(Boolean)
     const linhas = [
       fixado.length ? `Contexto fixado na abertura: ${fixado.join("; ")}.` : "",
       gerar ? (ajuste ? `A pessoa tocou no botão para gerar de novo, com o ajuste: "${ajuste}".` : "A pessoa tocou no botão para gerar a entrega.") : "",

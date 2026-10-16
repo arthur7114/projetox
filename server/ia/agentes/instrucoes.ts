@@ -60,9 +60,9 @@ export function instrucoesDoAgente(a: AgenteDoCatalogo, e: EmpresaDoAgente, cont
 }
 
 const FORMATO: Record<AgenteDoCatalogo["formato"], string> = {
-  documento: "Formato: documento. secoes com blocos (texto, lista, tabela, kpis); sem slides e sem peças. Use tabela para comparar campanhas e kpis para os números principais.",
+  documento: "Formato: documento. secoes com blocos (texto, lista, tabela, kpis); sem slides e sem peças. Use tabela para comparar campanhas e kpis para os números principais. Os próximos passos vão só em proximosPassos, nunca numa seção.",
   apresentacao:
-    "Formato: apresentação. slides: de 5 a 10, um número por slide, o título do slide é a conclusão, de 2 a 4 tópicos e a fala do apresentador. secoes: 1 ou 2 curtas (premissas e próximos passos), com a tabela dos números se ajudar.",
+    "Formato: apresentação. slides: de 5 a 10, um número por slide, o título do slide é a conclusão, de 2 a 4 tópicos e a fala do apresentador. secoes: 1 ou 2 curtas (premissas e a tabela dos números, se ajudar). Os próximos passos vão só em proximosPassos, nunca numa seção.",
   pecas:
     "Formato: peças. pecas: de 3 a 6 composições (formato, título até 40 caracteres, apoio até 90, chamada). secoes: o racional de cada peça e a direção visual (cores, imagem, o que mostrar). Você não gera imagem: é a composição para produzir.",
 }
