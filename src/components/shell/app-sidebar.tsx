@@ -33,14 +33,20 @@ function Soon() {
   return <span className="ml-auto shrink-0 text-[11px] font-normal text-sidebar-foreground/70">em breve</span>
 }
 
+/** Área em Beta com dados de exemplo (PD-087): o rótulo fica no lugar do "em breve". */
+function Beta() {
+  return <span className="ml-auto shrink-0 text-[11px] font-normal text-sidebar-foreground/70">beta</span>
+}
+
 function RootItem({ item, icon: Icon }: { item: NavItem; icon: LucideIcon }) {
   const { pathname } = useLocation()
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton isActive={isNavActive(pathname, item)} tooltip={item.soon ? `${item.title} · em breve` : item.title} render={<NavLink to={item.to} end={item.to === "/"} />}>
+      <SidebarMenuButton isActive={isNavActive(pathname, item)} tooltip={item.soon ? `${item.title} · em breve` : item.beta ? `${item.title} · beta` : item.title} render={<NavLink to={item.to} end={item.to === "/"} />}>
         <Icon />
         <span>{item.title}</span>
         {item.soon && <Soon />}
+        {item.beta && <Beta />}
       </SidebarMenuButton>
     </SidebarMenuItem>
   )

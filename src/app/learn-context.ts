@@ -1,29 +1,12 @@
 import { createContext } from "react"
 
-// Progresso de formação, posição do player, anotações e materiais baixados (contratos 09 · 09.1 ·
-// 09.2). O progresso é por aula, não mais um contador: com o player, a aula concluída é a que foi
-// assistida até o fim ou marcada, e o catálogo, a formação e a aula leem o mesmo registro. O progresso
-// o documento baixado da galeria de Processos (PD-072) também é da pessoa.
-// Fase de mockup: persistido neste navegador (PD-036 · `lib/persist.ts`), sem backend.
+// Confirmações de Formações e Processos (contratos 09 · 09.1 · 09.2 · 10). O progresso, a posição, as anotações, os
+// certificados e os documentos baixados são da pessoa, no banco (PD-094 · `lib/conta/conteudo.ts`): aqui fica só a nota
+// da última ação, que sobrevive à troca de aula (concluir e seguir para a próxima mantém o "3 de 8" na tela).
 
 export type LearnValue = {
-  /** Aulas concluídas da formação, já considerando o que foi feito nesta sessão. */
-  doneOf: (courseId: string) => number
-  isDone: (courseId: string, lessonId: string) => boolean
-  complete: (courseId: string, lessonId: string) => void
-  /** Zera o progresso para refazer: "Rever" desabilitado não era ação, era um beco. */
-  restart: (courseId: string) => void
-  /** Data da conclusão (seed ou sessão); `null` enquanto faltar aula. */
-  completedAtOf: (courseId: string) => string | null
-  /** Onde o player parou na aula, em segundos. */
-  positionOf: (lessonId: string) => number
-  savePosition: (lessonId: string, seconds: number) => void
-  noteOf: (lessonId: string) => string
-  saveNote: (lessonId: string, text: string) => void
-  downloadedOf: (assetId: string) => boolean
-  markDownloaded: (assetId: string) => void
-  downloadsOf: (assetId: string) => number
   lastChange: string | null
+  avisar: (texto: string) => void
   clearLastChange: () => void
 }
 

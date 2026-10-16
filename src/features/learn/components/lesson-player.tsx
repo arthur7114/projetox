@@ -1,261 +1,251 @@
-import { Captions, CaptionsOff, Loader2, Maximize, Minimize, Pause, Play, RotateCcw, RotateCw } from "lucide-react"
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
-import { useLearn } from "@/app/use-learn"
 import { Button } from "@/components/ui/button"
-import { Slider } from "@/components/ui/slider"
-import { fmtClock, SAMPLE_VIDEO, type Course, type Lesson } from "@/mocks/learn"
+import { prepararSaida, salvarPosicao, salvarPosicaoAoSair, type Aula, type Video } from "@/lib/conta/conteudo"
 import { cn } from "@/lib/utils"
 
-const RATES = [1, 1.25, 1.5, 2]
+import { posicoesDaSessao } from "../learn-lib"
+
+/** De quanto em quanto tempo a posição vai para o banco enquanto a aula toca. */
+const INTERVALO = 10
+
+type Evento = { tipo: "tempo"; segundos: number } | { tipo: "fim" } | { tipo: "pronto" }
 
 /**
- * Player da aula (09.2 · PD-035 revisão). Toca um `<video>` de verdade: o mesmo vídeo de exemplo
- * (`SAMPLE_VIDEO`, 18 min) serve a todas as aulas do mock e termina na duração da aula, para o
- * relógio do player bater com a duração da lista. Antes do primeiro play aparece o quadro-título da
- * aula. Controles próprios sobre o vídeo: tocar/pausar, ±10 s, buscar, velocidade, legenda, tela
- * cheia, retomar de onde parou (posição no `LearnProvider`) e concluir ao chegar no fim.
+ * Os eventos que o player do provedor manda por `postMessage` (YouTube com `enablejsapi`, Vimeo e Panda Video). É
+ * melhoria progressiva: sem eles a aula toca igual e "Marcar como concluída" resolve.
  */
-export function LessonPlayer({
-  course: c,
-  lesson: x,
-  number,
-  endTitle,
-  endAction,
-  onEnded,
-}: {
-  course: Course
-  lesson: Lesson
-  number: number
-  /** O que vem depois do fim (próxima aula · certificado · aula pendente): decide a tela. */
-  endTitle: string
-  endAction: ReactNode
-  onEnded: () => void
-}) {
-  const { positionOf, savePosition } = useLearn()
-  const dur = x.seconds
-  const start = positionOf(x.id)
-  const [time, setTime] = useState(() => (start >= dur - 1 ? 0 : start))
-  const [playing, setPlaying] = useState(false)
-  const [ended, setEnded] = useState(false)
-  const [rate, setRate] = useState(1)
-  const [captions, setCaptions] = useState(false)
-  const [fullscreen, setFullscreen] = useState(false)
-  const [started, setStarted] = useState(start > 0 && start < dur - 1)
-  const [buffering, setBuffering] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const stageRef = useRef<HTMLDivElement>(null)
-  const videoRef = useRef<HTMLVideoElement>(null)
-  const timeRef = useRef(time)
-  const endedRef = useRef(onEnded)
-  const labelId = useId()
-
-  useEffect(() => {
-    endedRef.current = onEnded
-  }, [onEnded])
-
-  useEffect(() => {
-    if (videoRef.current) videoRef.current.playbackRate = rate
-  }, [rate])
-
-  // Sair da aula no meio guarda onde parou; voltar retoma dali.
-  useEffect(() => () => savePosition(x.id, timeRef.current >= dur ? 0 : Math.floor(timeRef.current)), [x.id, dur, savePosition])
-
-  useEffect(() => {
-    const onFs = () => setFullscreen(document.fullscreenElement === stageRef.current)
-    document.addEventListener("fullscreenchange", onFs)
-    return () => document.removeEventListener("fullscreenchange", onFs)
-  }, [])
-
-  // Fim da aula: a duração da aula, não a do arquivo (o vídeo de exemplo é o mesmo para todas).
-  const finish = () => {
-    if (ended) return
-    videoRef.current?.pause()
-    timeRef.current = dur
-    setTime(dur)
-    setPlaying(false)
-    setEnded(true)
-    savePosition(x.id, 0)
-    endedRef.current()
-  }
-  // Levar o cursor ao fim equivale a assistir até o fim, como o evento "ended" de um vídeo real.
-  const seek = (s: number) => {
-    const nt = Math.max(0, Math.min(dur, s))
-    if (nt >= dur) return finish()
-    if (videoRef.current) videoRef.current.currentTime = nt
-    timeRef.current = nt
-    setTime(nt)
-    setEnded(false)
-    setStarted(true)
-    savePosition(x.id, Math.floor(nt))
-  }
-  const toggle = () => {
-    const v = videoRef.current
-    if (!v || failed) return
-    if (ended || timeRef.current >= dur) {
-      seek(0)
-      void v.play().catch(() => setFailed(true))
-      return
+function lerEvento(provedor: Video["provedor"], bruto: unknown): Evento | null {
+  let d = bruto
+  if (typeof d === "string") {
+    try {
+      d = JSON.parse(d)
+    } catch {
+      return null
     }
-    if (v.paused) void v.play().catch(() => setFailed(true))
-    else v.pause()
   }
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) void document.exitFullscreen?.()
-    else void stageRef.current?.requestFullscreen?.()
+  if (!d || typeof d !== "object") return null
+  const x = d as Record<string, unknown>
+  if (provedor === "youtube") {
+    const info = x.info as Record<string, unknown> | number | undefined
+    if (x.event === "onReady") return { tipo: "pronto" }
+    if (x.event === "onStateChange" && info === 0) return { tipo: "fim" }
+    if (x.event === "infoDelivery" && info && typeof info === "object") {
+      if (info.playerState === 0) return { tipo: "fim" }
+      if (typeof info.currentTime === "number") return { tipo: "tempo", segundos: info.currentTime }
+    }
+    return null
   }
+  if (provedor === "vimeo") {
+    if (x.event === "ready") return { tipo: "pronto" }
+    if (x.event === "ended" || x.event === "finish") return { tipo: "fim" }
+    const dados = x.data as Record<string, unknown> | undefined
+    if ((x.event === "timeupdate" || x.event === "playProgress") && typeof dados?.seconds === "number") return { tipo: "tempo", segundos: dados.seconds }
+    return null
+  }
+  if (provedor === "panda") {
+    if (x.message === "panda_ended") return { tipo: "fim" }
+    if (x.message === "panda_timeupdate" && typeof x.currentTime === "number") return { tipo: "tempo", segundos: x.currentTime }
+  }
+  return null
+}
 
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const t = e.target as HTMLElement
-    if (t.closest("[data-slot=slider]")) return
-    const k = e.key.toLowerCase()
-    if ((k === " " || k === "k") && t.tagName !== "BUTTON" && t.tagName !== "A") {
-      e.preventDefault()
-      toggle()
-    } else if (k === "arrowleft" || k === "j") {
-      e.preventDefault()
-      seek(timeRef.current - 10)
-    } else if (k === "arrowright" || k === "l") {
-      e.preventDefault()
-      seek(timeRef.current + 10)
-    } else if (k === "c") setCaptions((v) => !v)
-    else if (k === "f") toggleFullscreen()
+/** O endereço do iframe, retomando de onde a pessoa parou quando o provedor aceita. */
+function enderecoDoIframe(v: Video, inicio: number): string {
+  const u = new URL(v.url)
+  if (v.provedor === "youtube") {
+    u.searchParams.set("rel", "0")
+    u.searchParams.set("enablejsapi", "1")
+    u.searchParams.set("origin", window.location.origin)
+    if (inicio > 0) u.searchParams.set("start", String(inicio))
+    return u.toString()
+  }
+  if (v.provedor === "vimeo") {
+    u.searchParams.set("dnt", "1")
+    u.searchParams.set("api", "1")
+    return inicio > 0 ? `${u.toString()}#t=${inicio}s` : u.toString()
+  }
+  return u.toString()
+}
+
+/**
+ * Player da aula (09.2 · PD-094). O vídeo vem da URL que a equipe cadastrou: YouTube, Vimeo e Panda Video tocam no
+ * player do próprio provedor (iframe), com os controles dele; arquivo .mp4 ou .webm toca no `<video>` do navegador. A
+ * posição vai para o banco a cada 10 s, ao pausar e ao sair, e a aula retoma dali. Chegar ao fim conclui a aula (quando
+ * o provedor avisa); "Marcar como concluída", abaixo, faz o mesmo. Na prévia de rascunho nada é salvo. Sem vídeo, a
+ * aula diz isso (só na prévia: formação publicada não aceita aula sem vídeo).
+ */
+export function LessonPlayer({ aula, numero, previa, fimTitulo, fimAcao, onFim }: { aula: Aula; numero: number; previa: boolean; fimTitulo: string; fimAcao: ReactNode; onFim: () => void }) {
+  const v = aula.video
+  const salvo = posicoesDaSessao.get(aula.id) ?? aula.posicaoSeg
+  // Perto do fim, recomeça: retomar nos últimos segundos só mostraria a tela final.
+  const [inicio] = useState(() => (aula.segundos > 0 && salvo >= aula.segundos - 5 ? 0 : Math.floor(salvo)))
+  const [fim, setFim] = useState(false)
+  const [falhou, setFalhou] = useState(false)
+  const [versao, setVersao] = useState(0)
+  const posicao = useRef(inicio)
+  const ultimoSalvo = useRef(inicio)
+  const terminou = useRef(false)
+  const frame = useRef<HTMLIFrameElement>(null)
+  const video = useRef<HTMLVideoElement>(null)
+  const onFimRef = useRef(onFim)
+  useEffect(() => {
+    onFimRef.current = onFim
+  }, [onFim])
+
+  const guardar = useCallback(
+    (segundos: number, agora = false) => {
+      posicao.current = segundos
+      if (previa) return
+      posicoesDaSessao.set(aula.id, Math.floor(segundos))
+      if (agora || Math.abs(segundos - ultimoSalvo.current) >= INTERVALO) {
+        ultimoSalvo.current = segundos
+        // Depois de salvar, relê o token da saída: a sessão pode ter sido renovada (o token vence em 1 h).
+        void salvarPosicao(aula.id, segundos).then(() => prepararSaida())
+      }
+    },
+    [aula.id, previa]
+  )
+
+  const chegouAoFim = useCallback(() => {
+    if (terminou.current) return
+    terminou.current = true
+    setFim(true)
+    guardar(0, true)
+    onFimRef.current()
+  }, [guardar])
+
+  // Sair da aula (outra rota, aba fechada, celular bloqueado) guarda onde parou.
+  useEffect(() => {
+    if (previa) return
+    void prepararSaida()
+    const sair = () => {
+      if (!terminou.current && posicao.current > 0) salvarPosicaoAoSair(aula.id, posicao.current)
+    }
+    const escondeu = () => {
+      if (document.visibilityState === "hidden") sair()
+    }
+    window.addEventListener("pagehide", sair)
+    document.addEventListener("visibilitychange", escondeu)
+    return () => {
+      window.removeEventListener("pagehide", sair)
+      document.removeEventListener("visibilitychange", escondeu)
+      if (!terminou.current && Math.floor(posicao.current) !== Math.floor(ultimoSalvo.current)) void salvarPosicao(aula.id, posicao.current)
+    }
+  }, [aula.id, previa])
+
+  // Eventos do player do provedor (iframe).
+  const provedor = v?.provedor
+  const url = v?.url
+  useEffect(() => {
+    if (!provedor || !url || provedor === "arquivo") return
+    const destino = new URL(url).origin
+    const enviar = (msg: unknown) => frame.current?.contentWindow?.postMessage(JSON.stringify(msg), destino)
+    const inscrever = () => {
+      if (provedor === "youtube") {
+        enviar({ event: "listening", id: 1, channel: "widget" })
+        enviar({ event: "command", func: "addEventListener", args: ["onStateChange"], id: 1, channel: "widget" })
+      } else if (provedor === "vimeo") {
+        enviar({ method: "addEventListener", value: "timeupdate" })
+        enviar({ method: "addEventListener", value: "ended" })
+      }
+    }
+    let respondeu = false
+    const onMensagem = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow) return
+      const ev = lerEvento(provedor, e.data)
+      if (!ev) return
+      respondeu = true
+      if (ev.tipo === "pronto") inscrever()
+      else if (ev.tipo === "fim") chegouAoFim()
+      // O player avisa 0 s antes de pular para o ponto de retomada: zero não é posição nova.
+      else if (ev.segundos >= 1) guardar(ev.segundos)
+    }
+    window.addEventListener("message", onMensagem)
+    // O script do player carrega depois do iframe: o YouTube só responde ao "listening" depois disso.
+    let tentativas = 0
+    const t = window.setInterval(() => {
+      if (respondeu || ++tentativas > 8) return window.clearInterval(t)
+      inscrever()
+    }, 1000)
+    return () => {
+      window.removeEventListener("message", onMensagem)
+      window.clearInterval(t)
+    }
+  }, [provedor, url, versao, guardar, chegouAoFim])
+
+  const assistirDeNovo = () => {
+    terminou.current = false
+    posicao.current = 0
+    setFim(false)
+    if (v?.provedor === "arquivo" && video.current) {
+      video.current.currentTime = 0
+      void video.current.play().catch(() => undefined)
+    } else setVersao((n) => n + 1)
   }
 
   const ctl = "text-white hover:bg-white/10 hover:text-white focus-visible:ring-white/40"
 
   return (
-    <div
-      ref={stageRef}
-      role="group"
-      aria-roledescription="player de vídeo"
-      aria-label={`Aula ${number}: ${x.title}`}
-      aria-keyshortcuts="Space K J L ArrowLeft ArrowRight C F"
-      tabIndex={0}
-      onKeyDown={onKey}
-      className={cn("group/player @container relative flex aspect-video w-full flex-col overflow-hidden rounded-xl bg-brand-ocean text-white outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", fullscreen && "rounded-none")}
-    >
-      <video
-        ref={videoRef}
-        aria-hidden
-        tabIndex={-1}
-        playsInline
-        preload="metadata"
-        onClick={toggle}
-        onLoadedMetadata={(e) => {
-          e.currentTarget.currentTime = timeRef.current
-          e.currentTarget.playbackRate = rate
-        }}
-        onTimeUpdate={(e) => {
-          const t = e.currentTarget.currentTime
-          if (t >= dur) return finish()
-          timeRef.current = t
-          setTime(t)
-        }}
-        onPlay={() => {
-          setPlaying(true)
-          setStarted(true)
-          setEnded(false)
-        }}
-        onPause={() => {
-          setPlaying(false)
-          if (timeRef.current < dur) savePosition(x.id, Math.floor(timeRef.current))
-        }}
-        onWaiting={() => setBuffering(true)}
-        onPlaying={() => setBuffering(false)}
-        onCanPlay={() => setBuffering(false)}
-        onEnded={finish}
-        onError={() => setFailed(true)}
-        className="absolute inset-0 size-full cursor-pointer bg-brand-ocean object-contain"
-      >
-        {SAMPLE_VIDEO.map((v) => (
-          <source key={v.src} src={v.src} type={v.type} />
-        ))}
-      </video>
-
-      {/* Quadro-título da aula antes do primeiro play (o vídeo de exemplo é o mesmo para todas): "Aula N",
-          título e instrutor, sem rótulo em caixa alta acima (formação e módulo já estão no breadcrumb e na lista). */}
-      {!started && (
-      <div aria-hidden onClick={toggle} className="absolute inset-0 flex cursor-pointer flex-col justify-start bg-brand-ocean p-4 text-left @md:p-6 @2xl:p-10">
-        <span className="flex max-w-[34ch] flex-col gap-1 @md:gap-2">
-          <span className="text-xs text-white/60 @md:text-sm">Aula {number}</span>
-          <span className="line-clamp-2 font-heading text-base leading-tight font-semibold tracking-tight @md:text-xl @2xl:text-3xl">{x.title}</span>
-          <span className="hidden text-sm text-white/60 @md:block">{c.instructor}</span>
-        </span>
-      </div>
+    <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-brand-ocean text-white">
+      {!v ? (
+        <div className="absolute inset-0 flex flex-col justify-end gap-1 p-6">
+          <span className="text-sm text-white/60">Aula {numero}</span>
+          <span className="font-heading text-xl leading-tight font-semibold tracking-tight">{aula.titulo}</span>
+          <span className="text-sm text-white/70">Esta aula ainda não tem vídeo.</span>
+        </div>
+      ) : v.provedor === "arquivo" ? (
+        <video
+          key={versao}
+          ref={video}
+          src={v.url}
+          controls
+          playsInline
+          preload="metadata"
+          aria-label={`Aula ${numero}: ${aula.titulo}`}
+          onLoadedMetadata={(e) => {
+            const d = e.currentTarget.duration
+            if (inicio > 0 && (!Number.isFinite(d) || inicio < d - 5)) e.currentTarget.currentTime = inicio
+          }}
+          onTimeUpdate={(e) => guardar(e.currentTarget.currentTime)}
+          onPause={(e) => {
+            if (!e.currentTarget.ended) guardar(e.currentTarget.currentTime, true)
+          }}
+          onEnded={chegouAoFim}
+          onError={() => setFalhou(true)}
+          className="absolute inset-0 size-full bg-brand-ocean object-contain"
+        />
+      ) : (
+        <iframe
+          key={versao}
+          ref={frame}
+          src={enderecoDoIframe(v, versao > 0 ? 0 : inicio)}
+          title={`Aula ${numero}: ${aula.titulo}`}
+          allow="autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write"
+          allowFullScreen
+          referrerPolicy="strict-origin-when-cross-origin"
+          className="absolute inset-0 size-full border-0"
+        />
       )}
 
-      {failed && (
+      {falhou && (
         <p role="alert" className="absolute inset-x-0 top-1/2 z-10 mx-auto w-fit max-w-[80%] -translate-y-1/2 rounded-md bg-brand-ocean/90 px-3 py-2 text-center text-sm">
-          Não foi possível carregar o vídeo. Marque a aula como concluída abaixo.
+          Não foi possível carregar o vídeo.{!previa && " Marque a aula como concluída abaixo."}
         </p>
       )}
 
-      {buffering && playing && !failed && (
-        <span role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <Loader2 aria-hidden className="size-8 animate-spin text-white/80" />
-          <span className="sr-only">Carregando vídeo</span>
-        </span>
-      )}
-
-      {!playing && !ended && !failed && (
-        <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <span className="flex size-12 items-center justify-center rounded-full @md:size-16 bg-white/15 ring-1 ring-white/25 backdrop-blur-sm transition-transform group-hover/player:scale-105">
-            <Play className="ml-1 size-5 fill-white @md:size-7" />
-          </span>
-        </span>
-      )}
-
-      {ended && (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-brand-ocean/95 p-6 text-center">
-          <p className="font-heading text-lg font-semibold tracking-tight">Aula concluída</p>
-          <p className="text-sm text-white/75">{endTitle}</p>
+      {fim && (
+        <div className={cn("absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-brand-ocean/95 p-6 text-center")}>
+          <p className="font-heading text-lg font-semibold tracking-tight">{previa ? "Fim da aula" : "Aula concluída"}</p>
+          <p className="text-sm text-white/75">{fimTitulo}</p>
           <div className="flex flex-wrap justify-center gap-2">
-            {endAction}
-            <Button size="sm" variant="ghost" className={ctl} onClick={toggle}>
+            {fimAcao}
+            <Button size="sm" variant="ghost" className={ctl} onClick={assistirDeNovo}>
               Assistir de novo
             </Button>
           </div>
         </div>
       )}
-
-      {captions && playing && (
-        <p aria-hidden className="pointer-events-none absolute inset-x-0 bottom-16 mx-auto w-fit max-w-[80%] rounded-md bg-brand-ocean/85 px-3 py-1 text-center text-sm leading-snug max-@md:hidden @2xl:bottom-20 @2xl:text-base">
-          {x.summary}
-        </p>
-      )}
-
-      <div className="relative z-20 mt-auto flex flex-col gap-1 bg-brand-ocean/85 px-3 pt-2 pb-2 sm:px-4">
-        <span id={labelId} className="sr-only">
-          Posição na aula, em segundos
-        </span>
-        <Slider value={[time]} min={0} max={dur} step={1} onValueChange={(v) => seek(Array.isArray(v) ? v[0] : v)} aria-labelledby={labelId} className="[&_[data-slot=slider-range]]:bg-brand-aqua [&_[data-slot=slider-track]]:bg-white/25" />
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon-sm" className={ctl} onClick={toggle} disabled={failed} aria-label={playing ? "Pausar" : ended ? "Assistir de novo" : "Reproduzir"}>
-            {playing ? <Pause className="fill-white" /> : <Play className="fill-white" />}
-          </Button>
-          <Button variant="ghost" size="icon-sm" className={ctl} onClick={() => seek(time - 10)} aria-label="Voltar 10 segundos">
-            <RotateCcw />
-          </Button>
-          <Button variant="ghost" size="icon-sm" className={ctl} onClick={() => seek(time + 10)} aria-label="Avançar 10 segundos">
-            <RotateCw />
-          </Button>
-          <span className="ml-1 text-xs whitespace-nowrap tabular-nums text-white/85" aria-live="off">
-            {fmtClock(time)} / {fmtClock(dur)}
-          </span>
-          <span className="ml-auto flex items-center gap-1">
-            <Button variant="ghost" size="xs" className={cn(ctl, "tabular-nums")} onClick={() => setRate((r) => RATES[(RATES.indexOf(r) + 1) % RATES.length])} aria-label={`Velocidade ${String(rate).replace(".", ",")}x. Trocar velocidade`}>
-              {String(rate).replace(".", ",")}x
-            </Button>
-            <Button variant="ghost" size="icon-sm" className={ctl} onClick={() => setCaptions((v) => !v)} aria-pressed={captions} aria-label="Legenda">
-              {captions ? <Captions /> : <CaptionsOff />}
-            </Button>
-            <Button variant="ghost" size="icon-sm" className={ctl} onClick={toggleFullscreen} aria-label={fullscreen ? "Sair da tela cheia" : "Tela cheia"}>
-              {fullscreen ? <Minimize /> : <Maximize />}
-            </Button>
-          </span>
-        </div>
-      </div>
     </div>
   )
 }
