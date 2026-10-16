@@ -65,6 +65,8 @@ const STATUS_DO_ERRO: Record<string, ContentfulStatusCode> = {
   limite_links: 409,
   link_encerrado: 410,
   limite_de_envios: 429,
+  conversa_longa: 409,
+  ja_registrada: 409,
 }
 
 export type ErroDaApi = { status: ContentfulStatusCode; erro: string }
