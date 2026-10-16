@@ -73,12 +73,12 @@ Achado · Campanha · documento de Processos               Marketing OS › Nova
  ↓ "Pedir ao <agente>" (?achado= · ?campanha= · ?material=)          ↓ escolhe o agente
 Conversa   pedido + até 4 imagens (grátis) → [o agente pergunta o que falta] → [Gerar … · N créditos] → raciocínio → fontes → entrega
  ↓
- ├─ Ação proposta → confirmar → decisão registrada no achado (a Meta Ads só tem leitura) | recusar → nada muda
+ ├─ Ação proposta → Registrar decisão → no achado (no de orçamento, anotada no histórico) ou na conversa | Recusar → nada muda
  ├─ Perguntar sobre a entrega (1 crédito na resposta com dado) · Gerar de novo (custo do agente)
- ├─ Exportar texto · Criar relatório · útil / não útil
+ ├─ Exportar texto · Anexar ao achado (quando veio de um) · útil / não útil
  └─ a conversa fica na barra (título gerado pela IA) → retomar depois (?conversa=) · renomear · fixar · excluir
 ```
-O custo aparece antes e no gesto ("Gerar plano · 8 créditos"); a entrega gasta, o pedido e a pergunta do agente não, e depois da entrega só a resposta com dado custa 1 crédito (PD-085 · PD-090). Sem saldo, a nota leva a pedir recarga. Agente que precisa de GA4 ou de loja diz isso e não cobra; o Gestor de CRM entrega o modelo sem número.
+O custo aparece antes e no gesto ("Gerar plano · 8 créditos"); a entrega gasta, o pedido e a pergunta do agente não, e depois da entrega só a resposta com dado custa 1 crédito (PD-085 · PD-090). Sem saldo, a nota leva a pedir recarga. Agente que precisa de GA4 ou de loja diz isso e não cobra; o Gestor de CRM entrega o modelo sem número; sem a Meta Ads, os agentes que leem campanhas trabalham com o print (PD-089). Nada é aplicado na Meta Ads: a conexão só lê.
 
 ## J6 — Prestar contas · T7 · PD-007 · PD-092
 
@@ -88,7 +88,8 @@ Relatórios › Novo relatório (empresa toda)                           ↓
                                                   Visualização: Resumo · Indicadores vs meta · Precisa de ação (fila real)
                                                                 · Próximas ações (decisões + critério + data)
  ↓
-Gerar agora (retrato no histórico) · agenda (frequência · e-mails) · Enviar teste para mim · Editar · Duplicar
+Gerar agora (só no aplicativo, retrato no histórico) · Enviar agora (confirma os e-mails; quem criou ou Administrador)
+agenda (frequência e e-mails), Enviar teste para mim, Editar ou Duplicar
  ↓ na agenda (a cada 15 min o banco confere o que vence)
 execução guardada como retrato → no aplicativo (🔔 relatório pronto) e por e-mail · WhatsApp "Em breve"
 ```
@@ -104,7 +105,7 @@ o Copiloto lê a Meta Ads → resultado no histórico · 🔔 · e-mail → Abri
 Achado citado · Desempenho
 ```
 Pronto quando: a entrega pode ser aberta e lida. ✓ (U10)
-Cada execução gasta 1 crédito do espaço, de quem criou o resumo; sem saldo, a execução não roda e o histórico diz por quê.
+Cada execução gasta 1 crédito do espaço só quando a resposta traz dado (reservado ao abrir, devolvido nos outros casos), em nome de quem criou na agenda e de quem pediu no Gerar agora. Sem saldo, a da agenda fica "Sem créditos" no histórico, e o Gerar agora é recusado com a nota de créditos. Na agenda, o aviso no sino vai para quem criou.
 
 ## J8 — Aprender e aplicar · T11 · PD-007 · PD-035 · PD-065 · PD-072 · PD-094
 
@@ -193,7 +194,7 @@ Quem faz: a pessoa que cria o espaço (gerencia o espaço e é Administrador da 
         │            → prévia com o dado real (5 créditos) → nome → [Salvar dashboard] → [Compartilhar]
         │            → link com período móvel ("Últimos 30 dias"), revogável → o cliente abre sem login (PD-091 · PD-096)
         ↓
-12 Relatório         Relatórios › Novo relatório → seções · frequência (ex.: toda segunda) · e-mails → Salvar
+12 Relatório         Relatórios › Novo relatório → seções · frequência (ex.: toda segunda) · e-mails → Criar relatório
                      → Enviar teste para mim → na data, a agenda gera o retrato e entrega no aplicativo e por e-mail (PD-092)
 ```
 

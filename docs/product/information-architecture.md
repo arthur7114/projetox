@@ -55,6 +55,7 @@ APP                                                    [ Perguntar à IA ] · [�
 │   │   ├── Personalizados     Criar dashboard (/dashboards/novo: conversa → prévia → Salvar · 5 créditos) → /dashboards/:id
 │   │   └── Compartilhado      /compartilhado/:token, fora da shell, sem login, só leitura, vivo         PD-091 · PD-096
 │   ○ Relatórios              relatórios (retrato) e resumos da IA · agenda · no aplicativo e e-mail · WhatsApp em breve   PD-066 · PD-092
+│   │   └── diálogos sobre a lista: Novo relatório (08.1), Execução (08.2), Novo resumo da IA (08.3) e Enviar agora (08.4)
 │   ○ Metas                   metas do mês · sugestão pelo mês passado · regras de detecção               PD-054 · PD-083
 │
 ● Análise competitiva   beta  dados de exemplo rotulados                                                  PD-065 · PD-087
@@ -67,12 +68,13 @@ APP                                                    [ Perguntar à IA ] · [�
 ● Administração               abre e fecha
     ○ Integrações             Mídia · Análise do site · E-commerce (adicional) · CRM (adicional) · Inteligência artificial
     │                         ?categoria=midia | site | ecommerce | crm | ia · sem conector: "Em breve"    PD-074 · PD-088 · PD-095
+    │   └── Inteligência artificial (14.1, ?categoria=ia)  OpenRouter do espaço: conectar ou colar a chave, e o modelo   PD-088
     ○ Configurações           Espaço de trabalho · Contexto da empresa · Usuários e perfis · Notificações · Plano · Créditos de IA
                               ├── Configuração inicial (/onboarding, fora do menu: criar a primeira empresa)
                               └── Comece por aqui (/onboarding?passos=1, fora do menu; botão em Configurações)
 
 fora da shell, sem login: /compartilhado/:token (dashboard) · /certificados/:codigo (validação)
-redirecionam: /routines → /reports · /crm → Integrações › CRM · /tools · /playbooks · /playbooks/:id → /processes
+redirecionam: /routines → /reports (`?leitura=` vira `?resumo=`, `?nova=1` abre o Novo resumo da IA) · /crm → Integrações › CRM · /tools · /playbooks · /playbooks/:id → /processes
 ```
 
 ## Padrões transversais
@@ -221,7 +223,7 @@ Padrão ChatGPT e Claude.ai: barra de conversas à esquerda, a conversa ocupa o 
 ┌ Conversas ─────────────┬──────────────────────────────────────────────────────────┐
 │ [Nova conversa]        │ /agents  (catálogo = Nova conversa)                       │
 │ [Buscar conversas    ] │ busca · Todos | Copilotos | Apresentações | Imagens · ☆   │
-│ Fixadas                │ cartões (nome · categoria · custo por entrega)            │
+│ Fixadas                │ cartões: nome, o que faz, custo e o que falta na empresa  │
 │  Plano de mídia nov  ⋯ │                                                           │
 │ Hoje                   │ /agents/:id?conversa=<id>                                 │
 │  Criativos da Prosp… ⋯ │ pedido (grátis) → [o agente pergunta o que falta]         │
@@ -230,12 +232,12 @@ Padrão ChatGPT e Claude.ai: barra de conversas à esquerda, a conversa ocupa o 
 │  ⋯ renomear · fixar ·  │ → ação proposta → confirmar → decisão no achado           │
 │    excluir             │ campo: texto + até 4 imagens (clipe · colar · arrastar)   │
 └────────────────────────┴──────────────────────────────────────────────────────────┘
-celular: a barra vira painel lateral aberto pelo botão "Conversas"
+celular: a barra vira painel lateral, aberto pelo botão "Abrir as conversas" do topo
 ```
 
-- Catálogo: os 17 agentes da PD-085, rodando no servidor pelo OpenRouter com o dado da Meta Ads e o contexto da empresa. Agente que precisa de fonte que não existe diz isso e não cobra: Analista de funil e Especialista em rastreamento ("precisa de GA4"), Analista de e-commerce ("precisa de loja"); o Gestor de CRM entrega o modelo sem número.
+- Catálogo: 21 agentes, rodando no servidor pelo OpenRouter com o dado da Meta Ads e o contexto da empresa; os 17 que a Meta Ads sustenta entregam com número (PD-085). Agente que precisa de fonte que não existe diz isso e não cobra: Analista de funil e Especialista em rastreamento ("Precisa de GA4"), Analista de e-commerce ("Precisa de loja"); o Gestor de CRM entrega o modelo sem número. Sem a Meta Ads, os agentes que leem campanhas trabalham com o print ("Sem Meta Ads: lê o print" · PD-089).
 - Chamada contextual (PD-018): `?campanha=` (Campanha › Pedir ao agente), `?achado=` (Achado › Pedir ao <agente>), `?material=` (Processos › Aplicar com agente). A conversa nasce com o contexto fixado.
-- Título da conversa gerado pela IA no primeiro envio; a conversa fica no banco, da empresa.
+- Título da conversa gerado pela IA no primeiro envio (troca o provisório só se a pessoa não renomeou); a conversa fica no banco, de quem conversou, na empresa. A tela manda só a mensagem nova, e o servidor grava o turno.
 - Créditos: pedir e a pergunta do agente não gastam; a entrega custa o do agente; depois dela, só a resposta com dado custa 1 (PD-085 · PD-090).
 
 ## Implementação (PD-021) — rota ↔ tela ↔ arquivo
@@ -266,7 +268,8 @@ Dados        src/lib/conta/*                          hooks e chamadas da API (c
 /agents                             06  Marketing OS        features/agents/marketing-os.tsx (moldura com a barra de conversas) › catalogo.tsx (Nova conversa)   (lazy · PD-090)
 /agents/:agentId                    06.1 Conversa           features/agents/conversa.tsx   (lazy; ?conversa= · ?campanha= · ?achado= · ?material=)
 /goals                              07  Metas               features/goals/goals-screen.tsx
-/reports                            08  Relatórios          features/reports/reports-screen.tsx   (`?execucao=` · `?resumo=` abrem o resultado; `?novo=1` · `?nova=1` abrem os diálogos)
+/reports                            08  Relatórios          features/reports/reports-screen.tsx   (`?aba=` agendados | salvos | resumos | historico; `?execucao=` e `?resumo=` abrem 08.2;
+                                                            `?novo=1` abre 08.1 e `?nova=1` abre 08.3 (features/routines/resumo-dialog.tsx))
 /learn                              09  Formações           features/learn/learn-screen.tsx   (`?categoria=` · `?q=`)
 /learn/:courseId                    09.1 Formação           features/learn/course-detail-screen.tsx
 /learn/:courseId/:lessonId          09.2 Aula               features/learn/lesson-screen.tsx   (player do provedor do vídeo)
@@ -277,6 +280,7 @@ Dados        src/lib/conta/*                          hooks e chamadas da API (c
 /competitors · /geo                 17  Áreas Beta          features/competitors · features/geo   (faixa Beta em components/domain/soon-area.tsx; exemplos em src/mocks/beta/*)
 /integrations                       14  Integrações         features/integrations/integrations-screen.tsx › integracoes-empresa-real.tsx   (`?categoria=` midia · site · ecommerce · crm · ia;
                                                             conectar-meta-dialog.tsx · ia-do-espaco.tsx; `?conectar=meta_ads` e `?ia=` na volta do login)
+/integrations?categoria=ia          14.1 Inteligência artificial   features/integrations/ia-do-espaco.tsx   (grupo de 14 com contrato próprio: OpenRouter do espaço e o modelo · PD-088)
 /onboarding                         11  Configuração inicial   features/onboarding/onboarding-screen.tsx › primeiro-acesso.tsx (sem empresa)
 /onboarding?passos=1                11  Comece por aqui     features/onboarding/comece-por-aqui.tsx   (5 passos com o estado do banco)
 /settings                           12  Configurações       features/settings/settings-screen.tsx   (`?secao=` workspace · context · users · notifications · billing · creditos; `&comprar=1`)

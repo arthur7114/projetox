@@ -1093,41 +1093,16 @@ IA desligada (quem gerencia)    Leitura falhou                Sem empresa
 
 ## SCREEN 06 Marketing OS · PD-018 · PD-044 · PD-058
 
-```
-Marketing OS
-21 agentes · 205 créditos de IA
-(nota de saldo baixo ou esgotado · PD-057)
-
-Conversas recentes                                            Ver todas (5)
-┌──────────────────────────────────────────────────────────────────────────┐
-│ 3 variações sugeridas para o Lookalike 1%  Analista de criativos · hoje   Retomar │
-│ Frete surpresa no pagamento…              Analista de funil · ontem      Retomar │
-└──────────────────────────────────────────────────────────────────────────┘
-Todos   Copilotos   Apresentações   Imagens e design
-──────────────────────────────────────────────────────────────────────────
-[⌕ Buscar agente ou problema…                    ] [Todas as áreas ▾] [☆ Favoritos]
-┌──────────────────────────────────────────────┬───────────────────────────┐
-│ Planejador de campanhas   Planejamento  8 créd.│ Planejador de campanhas   │
-│ Analista de mídia paga ★  Análise       8 créd.│ Marketing · Planejamento  │
-│ Analista de funil         Análise       5 créd.│ Estrutura uma campanha…   │
-│ Criador de diagnóstico…🔒 Diretoria…   12 créd.│ [Conversar com o agente] ☆│
-│ …                                              │ Entrada   • Objetivo …    │
-│                                                │           Lê sozinho: …   │
-│                                                │ Processo  Estruturar…     │
-│                                                │ Saída     1. Objetivo …   │
-└──────────────────────────────────────────────┴───────────────────────────┘
-celular: linha = nome + custo na primeira linha, o que resolve na segunda; toque abre a conversa
-```
-
-Purpose: catálogo dos agentes do PRD e retomada das conversas; a entrada principal de um agente segue contextual (PD-018).
-Entry: menu (Marketing OS) · "Voltar ao Marketing OS" da conversa · `?agente=` seleciona.
-Context: empresa (plano) · saldo de créditos da conta (PD-057). Perguntar à IA abre com "Marketing OS · N agentes · Saldo de créditos de IA · Selecionado".
-User sees: 1 título + "21 agentes · N créditos de IA" (leva a Configurações › Créditos de IA) + nota de saldo (PD-057) · 2 conversas recentes (até 4) · 3 busca · tipo (Todos · Copilotos · Apresentações · Imagens e design) · área · favoritos · 4 cartões (ícone próprio · nome · categoria · custo · ★ · 🔒 plano) · 5 agente selecionado: nome · categoria · o que faz · o que resolve · Conversar com o agente · Entrada (o que a pessoa informa + o que ele lê sozinho) → Processo → Saída · créditos por entrega (pedir não gasta; depois da entrega, 1 por pergunta) · plano / fonte que falta · Instruções e ferramentas · onde mais aparece.
-Primary actions: selecionar agente · Conversar com o agente · Retomar conversa.
-Secondary actions: buscar · filtrar · favoritar · abrir Créditos de IA (consumo e compra).
-Output: agente escolhido ou conversa retomada.
-Next: 06.1 Conversa.
-States: sem conversas (a seção some) · busca sem resultado (Limpar filtros) · agente bloqueado pelo plano (🔒 + "Plano Crescimento", quando o plano da conta for menor que o do agente; no Performance nada bloqueia) · fonte ausente ("Precisa de loja conectada" · "CRM em breve · entrega modelo") · saldo baixo, insuficiente ou esgotado (nota do PD-057 com Comprar créditos).
+Purpose: começar e retomar as conversas com os agentes. A barra guarda o que a pessoa conversou na empresa, e Nova conversa é o catálogo dos 21 agentes; a entrada principal de um agente segue contextual (PD-018), e o Marketing OS é onde a conversa fica.
+Entry: menu (Marketing OS); atalho `g a`; Nova conversa, na barra; "Trocar de agente", na conversa (06.1), que traz junto o contexto ainda não enviado (`?campanha=`, `?achado=`, `?material=`).
+Context: empresa aberta e a pessoa (as conversas são de quem conversou); saldo e IA do espaço (`useIa`); a Meta Ads e as outras fontes da empresa, pelo catálogo lido com a empresa. Perguntar à IA abre com "Marketing OS", "21 agentes" e "Saldo de créditos de IA: N".
+User sees: 1 **barra de conversas** à esquerda, de 260px (no celular, painel lateral aberto pelo botão "Abrir as conversas" do topo): Nova conversa, Buscar conversas, a seção Fixadas e as outras por data (Hoje, Ontem, Últimos 7 dias, Últimos 30 dias e Antes); cada item com o título, "{agente} · {há quanto tempo}" e ⋯ (Renomear, Fixar ou Desafixar, Excluir); a conversa aberta fica marcada. 2 topo de 48px com "Marketing OS" e "Saldo: N créditos", que leva a Configurações › Créditos de IA. 3 **Nova conversa**: h1, "Escolha o agente. Pedir e responder às perguntas dele não gastam; a entrega mostra o custo antes de gerar.", "A conversa leva" com o contexto que veio na URL, o aviso da IA desligada, a busca, as abas Todos, Copilotos, Apresentações e Imagens e design, o botão Favoritos e os cartões (nome, o que faz, o custo da entrega e o que falta na empresa, com a estrela).
+Primary actions: Nova conversa; escolher o agente (abre a 06.1 vazia, com o contexto); abrir uma conversa da barra (06.1 com `?conversa=`).
+Secondary actions: buscar conversas; renomear no lugar; fixar e desafixar; excluir (confirma); buscar agente pelo nome ou pelo problema; filtrar por categoria; favoritar.
+Output: conversa aberta, renomeada, fixada ou excluída; agente escolhido.
+Next: 06.1; 12 › Créditos de IA; 14.1 (IA desligada).
+States: barra carregando (esqueleto) ou sem leitura ("Não foi possível carregar as conversas."); nenhuma conversa ("Nenhuma conversa ainda. Escolha um agente para começar."); busca sem resultado ("Nenhuma conversa encontrada."); gesto da barra que falhou (nota no topo da lista: "Não foi possível renomear a conversa.", "Não foi possível fixar a conversa." ou "Não foi possível excluir a conversa. Tente de novo."); conversa nova que o servidor ainda não gravou (entra no topo da barra com o título provisório); catálogo carregando (esqueleto) ou com erro ("Não foi possível carregar os agentes. Recarregue a página."); busca de agente sem resultado ("Nenhum agente para esta busca." com Limpar filtros); Favoritos vazio ("Nenhum agente favorito ainda. Toque na estrela de um agente para guardar aqui."); IA desligada ("Os agentes ainda não estão disponíveis para a {empresa}.", com Conectar a IA para quem gerencia o espaço; os outros leem que quem gerencia conecta em Integrações); sem empresa aberta ("Abra uma empresa para conversar com os agentes." com Ir para o Início).
+Vigente desde 2026-10-16 (PD-090): a barra de conversas toma o lugar de Conversas recentes, e o catálogo vira a tela de Nova conversa, em cartões, sem o painel do agente ao lado (o "como trabalha" foi para "Sobre o agente", na 06.1). Nenhum agente bloqueia por plano.
 
 Decision log
 - 2026-09-19 — Taxonomia inicial = proposta da Q5 (Creative Analysis · Landing Page Analysis · Campaign & Media Planning · Copy & Communication · Tracking & UTM) **assumida até decisão**; trocar nomes não altera a estrutura. Lista em rows, não cards (PD-018: hub é secundário).
@@ -1160,59 +1135,86 @@ Decision log
 ```
 - 2026-09-29 — **Geist (PD-076, decisão do usuário)**: a grade de cartões com ladrilho de ícone (a estrutura que a PD-046 proíbe) vira **lista mestre-detalhe**: nome com as marcas (★ · 🔒 · tomada), o que resolve e o custo à direita; selecionada = fundo muted. O rádio, as setas e o Enter continuam a partir de `lg`; abaixo disso a linha é link para a conversa. Conversas recentes numa lista com hairline (sem ícone por item), "Ver todas" ao lado do título. Tipos em abas sublinhadas acima da barra de busca, área e favoritos. A coluna do meio diz, nas 21 linhas, o problema que o agente resolve (antes misturava categoria e problema); o nome tem coluna de 15rem ou mais e não trunca a 1440px. O nome no painel ao lado desce a 20px, um degrau abaixo do h1. `AgentAbout` sem linha do tempo de ícones: Entrada · Processo · Saída como lista de definição (entradas em lista, "Lê sozinho: …" em texto, saída numerada). "Conversar com o agente" sem seta.
 
+  Desenho de 29/09, que valeu até 16/10 (a versão vigente está no topo do contrato e no desenho de 2026-10-16 abaixo):
+
+```
+Marketing OS
+21 agentes · 205 créditos de IA
+(nota de saldo baixo ou esgotado · PD-057)
+
+Conversas recentes                                            Ver todas (5)
+┌──────────────────────────────────────────────────────────────────────────┐
+│ 3 variações sugeridas para o Lookalike 1%  Analista de criativos · hoje   Retomar │
+│ Frete surpresa no pagamento…              Analista de funil · ontem      Retomar │
+└──────────────────────────────────────────────────────────────────────────┘
+Todos   Copilotos   Apresentações   Imagens e design
+──────────────────────────────────────────────────────────────────────────
+[⌕ Buscar agente ou problema…                    ] [Todas as áreas ▾] [☆ Favoritos]
+┌──────────────────────────────────────────────┬───────────────────────────┐
+│ Planejador de campanhas   Planejamento  8 créd.│ Planejador de campanhas   │
+│ Analista de mídia paga ★  Análise       8 créd.│ Marketing · Planejamento  │
+│ Analista de funil         Análise       5 créd.│ Estrutura uma campanha…   │
+│ Criador de diagnóstico…🔒 Diretoria…   12 créd.│ [Conversar com o agente] ☆│
+│ …                                              │ Entrada   • Objetivo …    │
+│                                                │           Lê sozinho: …   │
+│                                                │ Processo  Estruturar…     │
+│                                                │ Saída     1. Objetivo …   │
+└──────────────────────────────────────────────┴───────────────────────────┘
+celular: linha = nome + custo na primeira linha, o que resolve na segunda; toque abre a conversa
+```
+
+- 2026-10-16 — **Moldura com a barra de conversas (PD-090)** (`marketing-os.tsx`, `barra-de-conversas.tsx`, `components/topo.tsx`, `lib/conta/agentes.ts`, `server/rotas/agentes.ts`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: o padrão do ChatGPT e do Claude. A moldura ocupa o miolo inteiro (a conversa é a página, PD-076): a barra de conversas à esquerda e, ao lado, a Nova conversa (`/agents`) ou a conversa (`/agents/:id`), as duas carregadas sob demanda. A barra lista as conversas da pessoa nesta empresa, até 200: as fixadas primeiro e as outras pela data da última mensagem (Hoje, Ontem, Últimos 7 dias, Últimos 30 dias e Antes); cada item diz o agente e o tempo relativo, que anda sozinho. A busca vai ao servidor um instante depois de a pessoa parar de digitar, sem acento, no título, nos textos e no título das entregas (`%` e `_` valem como letra). Renomear é no lugar: Enter ou sair do campo salva uma vez só, e Esc desiste. Excluir confirma ("“{título}” e as imagens anexadas nela serão apagadas. Não dá para desfazer.", com "Excluindo…" e os botões desligados) e, se era a conversa aberta, volta à Nova conversa. Só a dona renomeia, fixa e exclui, e cada gesto grava evento sem o título. A conversa nasce com o título provisório (a primeira mensagem, até 60 caracteres) e entra no topo da barra no primeiro envio; o título da IA, de 4 a 6 palavras, toma o lugar do provisório só se a pessoa não renomeou: chega junto da resposta quando fica pronto em até 4 segundos, senão a barra o vê na releitura. A barra relê a lista no fim de cada resposta e de novo 5 segundos depois; saindo da conversa, a releitura pendente para. No celular, a barra é um painel lateral aberto pelo botão "Abrir as conversas" do topo, e escolher uma conversa fecha o painel.
+  - Why: PD-090. Com as conversas no banco, a lista cresce, e Conversas recentes no Hub não dava conta de achar, retomar e organizar. Toda conversa fica guardada, então não existe "Salvar"; quem quer destacar, fixa.
+  - Impacts: 06.1 (a conversa ganha id no primeiro envio e entra na barra); `public.conversas_com_agentes`, `renomear_conversa`, `fixar_conversa`, `excluir_conversa` e `titular_conversa` (`supabase/migrations/20261016130000_marketing_os.sql`); eventos `conversa.renomeada`, `conversa.fixada`, `conversa.solta` e `conversa.excluida`; saem Conversas recentes e "Ver todas".
+
+```
+┌──────────────────────┬────────────────────────────────────────────────────────┐
+│ [Nova conversa]      │ Marketing OS                      Saldo: 120 créditos  │
+│ [Buscar conversas  ] ├────────────────────────────────────────────────────────┤
+│ Fixadas              │ Nova conversa                                          │
+│  Plano de outubro  ⋯ │ Escolha o agente. Pedir e responder às perguntas dele  │
+│  Analista… · 2 dias  │ não gastam; a entrega mostra o custo antes de gerar.   │
+│ Hoje                 │ A conversa leva [Achado: CPA +40% na Prospecção]       │
+│  Desperdício na BF ⋯ │ [Buscar agente ou problema                           ] │
+│  Analista… · agora   │ Todos | Copilotos | Apresentações | Imagens e design   │
+│ Ontem                │                                            [Favoritos] │
+│ Últimos 7 dias       │ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐     │
+│ Últimos 30 dias      │ │Analista de  ☆│ │Planejador de☆│ │Analista de  ☆│     │
+│ Antes                │ │mídia paga    │ │conteúdo      │ │funil         │     │
+│                      │ │o que faz     │ │o que faz     │ │o que faz     │     │
+│                      │ │8 créditos ·  │ │5 créditos    │ │5 créditos ·  │     │
+│                      │ │Sem Meta Ads: │ │              │ │Precisa de GA4│     │
+│                      │ │lê o print    │ │              │ │              │     │
+│                      │ └──────────────┘ └──────────────┘ └──────────────┘     │
+└──────────────────────┴────────────────────────────────────────────────────────┘
+⋯ do item: Renomear (no lugar), Fixar ou Desafixar, Excluir (confirma, com "Excluindo…")
+celular: a barra vira painel lateral, aberto pelo botão "Abrir as conversas" do topo
+```
+
+- 2026-10-16 — **Catálogo como Nova conversa, com o que falta na empresa (PD-090 · PD-095)** (`catalogo.tsx`, `src/app/agents.tsx`, `GET /api/agentes?empresa=`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: o catálogo é a tela de começar. Busca pelo nome ou pelo problema, sem acento; abas Todos, Copilotos, Apresentações e Imagens e design; o botão Favoritos mostra só os agentes com estrela, guardados por pessoa neste navegador. O cartão inteiro é o link, e a estrela fica por cima, como botão próprio. A linha de baixo diz o custo da entrega e o que falta na empresa: "Precisa de GA4" e "Precisa de loja" bloqueiam (em destaque); "Sem Meta Ads: lê o print" e "Sem CRM: modelo sem número" só avisam. O contexto que veio na URL aparece em "A conversa leva" e segue para a conversa do agente escolhido. Saem o painel do agente ao lado (Entrada, Processo e Saída foram para "Sobre o agente", na 06.1), o filtro de área, o cadeado de plano e o botão "Conversar com o agente".
+  - Why: PD-090 (escolher o assistente abre uma conversa nova) e PD-095 (dizer o que falta, sem prometer número). Pela PD-087, favorito é preferência de interface.
+  - Impacts: 06.1 (o mesmo aviso de fonte na conversa); `lib/conta/agentes.ts` (`precisa`, `semMidia`, `semNumero`); `src/app/agents.tsx` (só os favoritos).
+
 ---
 
 ## SCREEN 06.1 Conversa com o agente · PD-016 · PD-018 · PD-058 · ADR-001
 
-```
-VAZIA
-Marketing OS › Analista de mídia paga ★                 Sobre o agente  [Nova conversa]
-──────────────────────────────────────────────────────────────────────────────
-                         Analista de mídia paga
-        Analisa a distribuição entre plataformas e propõe a redistribuição.
-                 Leio sozinho: campanhas, metas e ritmo de gasto.
-                        Análise · 8 créditos por entrega
-      (aviso de fonte ou plano · nota de saldo · PD-057)
-      ┌─────────────────────────────────────────────────────────────┐
-      │ Contexto fixado  Campanha: …  Origem: achado …               │
-      │ Peça ao analista de mídia paga…                              │
-      │ Pedir não gasta. A entrega custa 8 créditos. Saldo: 205. (↑) │
-      └─────────────────────────────────────────────────────────────┘
-      Onde estou desperdiçando orçamento?                 8 créditos
-      Redistribuir o orçamento do mês                     8 créditos
-      Comparar Meta Ads e Google Ads                      8 créditos
-
-COM MENSAGENS (coluna de 720px, sem cartão; campo no pé)
-Marketing OS › Analista de mídia paga ★       Sobre o agente  Duplicar  [Nova conversa]
-──────────────────────────────────────────────────────────────────────────────
-                                       Quero o plano de mídia do mês  (bolha)
-   Vou analisar a distribuição entre plataformas… Leio …
-   [Gerar plano · 8 créditos]  Saldo: 205.
-   ◌ Pensou por 1 s ▾      ⌕ Consultou contexto da empresa, campanhas… e metas ▾
-   ┌ Plano de mídia ─────────────────── Salvar · Exportar texto · Relatório ┐
-   │ DADO · INTERPRETAÇÃO · HIPÓTESE · seções/slides/peças                  │
-   └────────────────────────────────────────────────────────────────────────┘
-   ┌ Mover R$ 4.200 de Meta Ads para Google Ads ─────────────────┐
-   │ Estimativa: … [Levar para a prévia] [Recusar]              │
-   └─────────────────────────────────────────────────────────────┘
-   3 fontes consultadas ▾     ⧉ 👍 👎  [↻ Gerar de novo · 8 créditos]
-   (Transformar em plano de 7 dias · 8 créditos) (O que é dado… · 1 crédito)
-   ┌ Pergunte sobre a entrega…                                        (↑) ┐
-   └ Cada resposta com dado custa 1 crédito e não refaz a entrega. Saldo: 197.┘
-
-SOBRE O AGENTE (gaveta à direita)
-   nome · categoria · créditos por entrega │ Como trabalha: Entrada · Processo · Saída │ Conversas com este agente
-```
-
-Purpose: conversar com um agente como com alguém do time: ele pergunta o que falta, consulta as fontes da empresa, entrega na conversa e propõe ação que só vale com confirmação.
-Entry: Hub (Conversar · Retomar) · chamada contextual (`?campaign=` · `?product=` · `?achado=` · `?material=`) · `?conversa=` retoma.
-Context: empresa · entidade · origem, fixados ao abrir (chips "Contexto fixado"). Perguntar à IA abre com "Agente: nome · contexto".
-User sees: 1 breadcrumb · nome · categoria · créditos por entrega · ★ · 2 contexto fixado · 3 conversa: mensagens · raciocínio (recolhido) · consultas numa linha ("Consultou …", abre com o que cada uma trouxe, sem JSON) · resposta · entregável (Artifact: evidência antes do conteúdo; seções · slides · peças ilustrativas) · ação proposta (Confirmation) · avisos (plano · saldo · fonte) · fontes consultadas · 4 sugestões · 5 campo de mensagem com custo e saldo · 6 (xl) como trabalha + conversas com ele.
-Primary actions: enviar mensagem · seguir sugestão · confirmar / recusar ação · Anexar ao achado (quando chamado de um).
-Secondary actions: Salvar · Exportar texto · Relatório · Duplicar · Nova conversa · copiar · útil / não útil · refazer · parar.
-Output: entregável salvo ou exportado · ação levada à prévia · resultado no histórico do achado.
-Next: prévia do achado · Relatórios · entidade · Hub.
-States: vazio (o agente se apresenta + sugestões) · pergunta de esclarecimento (sem crédito) · pensando · consultando · entregue · proposta aguardando resposta · levada para a prévia / registrada no achado / recusada, com a alternativa · substituída por uma entrega mais nova · bloqueado pelo plano (campo desabilitado) · sem fonte (não entrega, não cobra) · saldo insuficiente (não executa).
+Purpose: conversar com um agente como com alguém do time. Ele roda no servidor (PD-090), pergunta o que falta, lê a Meta Ads, as metas, os achados e o contexto da empresa (ou o print, sem a Meta Ads), entrega na conversa com o custo mostrado antes e propõe a ação que só vale com confirmação; a conversa fica guardada na barra.
+Entry: cartão da Nova conversa (06); item da barra (`?conversa=`); Campanha › Pedir ao agente (`?campanha=`); Achado › Pedir ao {agente} (`?achado=`); Processos e Formações › Aplicar com o agente (`?material=`); Monitor de GEO › Abrir no Marketing OS (Planejador de conteúdo).
+Context: empresa, agente e o contexto fixado na abertura (campanha, achado, material), gravado com a conversa; saldo e modelo do espaço (se ele lê imagem). Perguntar à IA abre com "Agente: {nome}" e os chips do contexto.
+User sees: 1 topo de 48px: o nome do agente como menu (o que ele faz, Sobre o agente, Favoritar agente ou Tirar dos favoritos, Nova conversa com este agente, Trocar de agente), "Entrega: N créditos" e o saldo. 2 conversa vazia: o nome, "Aberto a partir do achado “…”." quando veio de um, o que faz e "Lê sozinho: …", os avisos (fonte que falta, sem Meta Ads, IA desligada), a nota de créditos, o campo alto e as sugestões para começar. 3 com mensagens, numa coluna de 768px: a mensagem da pessoa com as imagens; "Consultou …", que abre com o que cada leitura trouxe; o texto do agente; o botão "Gerar … · N créditos" com o saldo; a entrega; a resposta com dado no padrão de evidência; a proposta de verba; os avisos; "N fontes consultadas"; as ações da mensagem (Copiar, Útil e Não útil, os créditos da resposta e, na última entrega, "Gerar de novo · N créditos"). 4 no pé: as sugestões com o preço, os avisos, a nota de créditos e o campo (contexto, clipe para até 4 imagens, enviar e Parar), com a dica do momento.
+Primary actions: pedir (não gasta); Gerar (o custo do agente); perguntar sobre a entrega (1 crédito na resposta com dado); Registrar decisão ou Recusar a proposta; Anexar ao achado (quando veio de um).
+Secondary actions: anexar imagem; seguir uma sugestão; Gerar de novo; Exportar texto; Copiar; Útil e Não útil; Parar; Sobre o agente (gaveta à direita); favoritar; Nova conversa com este agente; Trocar de agente.
+Output: entrega guardada na conversa; decisão registrada no achado ou na conversa; nota no histórico do achado; arquivo `.md` com o nome da entrega.
+Next: 04.1 (Ver no achado); Desempenho, Metas, Achados ou Contexto da empresa (as fontes "Conferir em …"); 12 › Créditos de IA; 14 (fonte que falta); 14.1 (IA desligada).
+States: carregando o agente ou a conversa (esqueleto); agente não encontrado (Escolher um agente); conversa não encontrada ("Ela pode ter sido excluída, ou é de outra pessoa." com Começar uma conversa nova) ou que não abriu ("Não foi possível abrir a conversa. Confira a conexão e tente de novo.", com o mesmo link); vazia; o agente pergunta (não gasta); lendo e consultando ("Lendo o contexto da empresa…", "Consultando {fonte}…", "Montando a entrega. Pode levar até um minuto."); entregue ("Pronto: {título}.", ou "Nova versão" e "Refeito com o ajuste" quando já havia entrega); proposta pendente, registrada, recusada ou substituída; sem GA4 ou loja (o aviso com Abrir Integrações, sem sugestões e com o campo desligado); sem a Meta Ads ou importando (trabalha com o print, com o aviso); IA desligada; sem saldo para a entrega (o botão e as sugestões de gerar desligados, a nota com Comprar créditos); saldo que acabou na hora ou cobrança que falhou ("Nada foi cobrado"); gravação que falhou; conversa longa (com Nova conversa); erro no envio ("Não foi possível responder agora. Nada foi cobrado." com Tentar de novo); modelo que não lê imagem (o clipe some; colar ou soltar imagem no campo recebe o aviso); mensagem acima de 4.000 caracteres ("Divida em duas.").
+Vigente desde 2026-10-16 (PD-090): o agente roda no servidor pelo OpenRouter, com o modelo do espaço, e o histórico é o do banco. Saem Salvar, Duplicar, Relatório e "Levar para a prévia" (a proposta vira Registrar decisão); "Conversas com este agente" sai da gaveta, porque a barra faz isso.
 
 Decision log
 - 2026-09-19 — Implementada (média fidelidade, mockup): outputs roteirizados por capacidade em `src/mocks/agents.ts`; output sempre abre com o padrão de evidência antes das seções; hipótese nunca como causa. Rota `/agents/:agentId` (nível abaixo do Hub); query `campaign` / `product` pré-preenche a entidade.
@@ -1256,6 +1258,162 @@ proposta     pendente     [Levar para a prévia] [Recusar]      Aurora: [Abrir D
 - 2026-09-26 — **Polish (Impeccable, depois dos PRs #11 e #13)**: Útil / Não útil fica na entrega e na resposta das fontes, como no Perguntar à IA, e sai da cortesia ("De nada.") e da pergunta do agente; os botões da proposta alinham à esquerda, com o texto; o raciocínio abre com o ícone de lista (o cérebro do registry saiu). No celular, Duplicar e Nova conversa viram ícones na linha do breadcrumb, com o nome para leitor de tela, e a conversa vazia abre com o convite e o aviso da fonte antes de "Como trabalha" (na Aurora, "não tem loja conectada" ficava abaixo da dobra). Texto: minúscula depois dos dois-pontos ("Leio sozinho: campanhas, metas e ritmo de gasto."), o campo mantém a sigla ("Peça ao gestor de CRM…") e as mensagens do CRM usam aspas tipográficas. Na prévia, o título não passa sob o ✕ e "R$" não fica sozinho no fim da linha.
 - 2026-09-28 — **Parar no meio da resposta**: a frase que anuncia um bloco chega com ele ("Pronto: …" com o documento, "Tenho uma proposta de ajuste:" com a proposta, "escolha uma" com a lista, "Vou …" com o botão), e "Parar" não separa os dois; antes a frase ficava sozinha. A consulta que não voltou sai do registro em vez de seguir "Consultando…" para sempre (também no Perguntar à IA). O documento leva o próprio preço: parar depois dele mantém a entrega e cobra o custo do agente, parar antes não gasta (nota em decisions.md › PD-057).
 - 2026-09-29 — **Chat primeiro (PD-076, layout A escolhido pelo usuário)**: "entro numa tela de chat que o principal não é um chat". A conversa ocupa o miolo inteiro, sem cartão; barra de 48px com "Marketing OS › nome" (o nome é o h1) e ★, e à direita "Sobre o agente" (ghost), Duplicar (depois da entrega) e "Nova conversa" (outline); no celular os três viram ícones com o nome para leitor de tela. Vazia: nome em Sora 24px, o que faz e o que lê, a linha de meta, avisos, o campo e as sugestões em linhas com o preço à direita. Com mensagens: coluna de 720px, resposta na largura toda, campo no pé. "Como trabalha" e "Conversas com este agente" saem da lateral para a gaveta "Sobre o agente". Contexto fixado entra no cabeçalho do campo. Envio ↑ navy redondo. O entregável perde os ícones de Salvar · Exportar · Relatório (fica o ✓ de salvo). Revisão final: a linha de meta da conversa vazia fica só com a categoria (o preço já está no campo e em cada sugestão que gera, PD-061); próximas sugestões com raio de 6px, a mesma forma do resto; títulos das seções do entregável em 14px semibold; "Fontes: …" do entregável só quando a mensagem não traz "N fontes consultadas"; na gaveta, a descrição é o que o agente faz e o problema entra como "Quando usar".
+
+  Desenho de 29/09, que valeu até 16/10 (a versão vigente está no topo do contrato e nos desenhos de 2026-10-16 abaixo):
+
+```
+VAZIA
+Marketing OS › Analista de mídia paga ★                 Sobre o agente  [Nova conversa]
+──────────────────────────────────────────────────────────────────────────────
+                         Analista de mídia paga
+        Analisa a distribuição entre plataformas e propõe a redistribuição.
+                 Leio sozinho: campanhas, metas e ritmo de gasto.
+                        Análise · 8 créditos por entrega
+      (aviso de fonte ou plano · nota de saldo · PD-057)
+      ┌─────────────────────────────────────────────────────────────┐
+      │ Contexto fixado  Campanha: …  Origem: achado …               │
+      │ Peça ao analista de mídia paga…                              │
+      │ Pedir não gasta. A entrega custa 8 créditos. Saldo: 205. (↑) │
+      └─────────────────────────────────────────────────────────────┘
+      Onde estou desperdiçando orçamento?                 8 créditos
+      Redistribuir o orçamento do mês                     8 créditos
+      Comparar Meta Ads e Google Ads                      8 créditos
+
+COM MENSAGENS (coluna de 720px, sem cartão; campo no pé)
+Marketing OS › Analista de mídia paga ★       Sobre o agente  Duplicar  [Nova conversa]
+──────────────────────────────────────────────────────────────────────────────
+                                       Quero o plano de mídia do mês  (bolha)
+   Vou analisar a distribuição entre plataformas… Leio …
+   [Gerar plano · 8 créditos]  Saldo: 205.
+   ◌ Pensou por 1 s ▾      ⌕ Consultou contexto da empresa, campanhas… e metas ▾
+   ┌ Plano de mídia ─────────────────── Salvar · Exportar texto · Relatório ┐
+   │ DADO · INTERPRETAÇÃO · HIPÓTESE · seções/slides/peças                  │
+   └────────────────────────────────────────────────────────────────────────┘
+   ┌ Mover R$ 4.200 de Meta Ads para Google Ads ─────────────────┐
+   │ Estimativa: … [Levar para a prévia] [Recusar]              │
+   └─────────────────────────────────────────────────────────────┘
+   3 fontes consultadas ▾     ⧉ 👍 👎  [↻ Gerar de novo · 8 créditos]
+   (Transformar em plano de 7 dias · 8 créditos) (O que é dado… · 1 crédito)
+   ┌ Pergunte sobre a entrega…                                        (↑) ┐
+   └ Cada resposta com dado custa 1 crédito e não refaz a entrega. Saldo: 197.┘
+
+SOBRE O AGENTE (gaveta à direita)
+   nome · categoria · créditos por entrega │ Como trabalha: Entrada · Processo · Saída │ Conversas com este agente
+```
+
+- 2026-10-16 — **A conversa na moldura, com o agente do servidor (PD-090)** (`conversa.tsx`, `components/campo.tsx`, `components/agent-about.tsx`, `server/rotas/agentes.ts`, `server/ia/agentes/*`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: a conversa ocupa a área ao lado da barra (06). O topo de 48px tem o nome do agente como menu (o que ele faz, Sobre o agente, Favoritar agente, Nova conversa com este agente, Trocar de agente), "Entrega: N créditos" e o saldo; Duplicar e Nova conversa saem do topo, porque a barra cuida das conversas. Vazia: o nome, de onde veio, o que faz e o que lê sozinho, os avisos, a nota de créditos, o campo alto e as sugestões para começar, que mandam o pedido sem preço: o agente responde (não gasta) e mostra o botão "Gerar … · N créditos" quando tem o que precisa. Com mensagens: coluna de 768px e campo no pé, com a dica do momento ("Pedir não gasta. A entrega custa N créditos." antes da entrega; "Cada resposta com dado custa 1 crédito e não refaz a entrega." depois). As sugestões que chegam com cada resposta dizem o preço ("· 8 créditos" para gerar, "· 1 crédito" para perguntar; pedir não mostra preço), e as de gerar ficam desligadas sem saldo. "Sobre o agente" é uma gaveta à direita com Quando usar, Para quem, Entrada (com "Lê sozinho"), Processo, Saída e Custo. No servidor, um `Agent` do Mastra por mensagem, com as ferramentas do momento (antes da entrega, a entrega, depois dela) e as leituras compartilhadas com o Copiloto; cada mensagem registra o uso do modelo na medição como "marketing-os".
+  - Why: PD-090 (os agentes no servidor, um por pedido) e PD-061 (o preço aparece no gesto que gasta, e só nele).
+  - Impacts: 06 (a moldura); `server/ia/agentes/agente.ts`, `instrucoes.ts`, `entrega.ts` e `catalogo.ts`; `server/ia/ferramentas.ts`; saem o roteiro de exemplo (`runtime/*`) e o `ScriptedTransport` da área.
+
+```
+VAZIA (antes do primeiro envio)
+┌──────────────────────┬────────────────────────────────────────────────────────┐
+│ (barra de conversas) │ Analista de mídia paga ▾    Entrega: 8 créditos  Saldo │
+│                      ├────────────────────────────────────────────────────────┤
+│                      │                 Analista de mídia paga                 │
+│                      │  Aberto a partir do achado “CPA +40% na Prospecção”.   │
+│                      │  {o que faz} Lê sozinho: campanhas, metas, achados…    │
+│                      │  (sem Meta Ads) A Meta Ads não está conectada nesta    │
+│                      │  empresa. O agente trabalha com o print… Abrir Integr. │
+│                      │  (nota de créditos, quando o saldo pede)               │
+│                      │  ┌ Contexto [Achado: CPA +40% ×]                     ┐ │
+│                      │  │ Peça ao analista de mídia paga…                   │ │
+│                      │  │ clipe                                         (↑) │ │
+│                      │  └ Pedir não gasta. A entrega custa 8 créditos.      ┘ │
+│                      │  Onde estou desperdiçando orçamento?                   │
+│                      │  Redistribuir o orçamento do mês                       │
+└──────────────────────┴────────────────────────────────────────────────────────┘
+sem GA4 ou loja: o aviso com Abrir Integrações, sem sugestões, campo desligado
+Sobre o agente (gaveta à direita): Quando usar, Para quem, Entrada, Processo, Saída e Custo
+
+COM MENSAGENS (coluna de 768px, campo no pé)
+┌──────────────────────┬────────────────────────────────────────────────────────┐
+│ (barra de conversas) │ Analista de mídia paga ▾    Entrega: 8 créditos  Saldo │
+│                      ├────────────────────────────────────────────────────────┤
+│                      │              [print.png] Analise minhas campanhas      │
+│                      │ Consultou Meta Ads e campanhas, conjuntos e anúncios ▸ │
+│                      │ Vou ler as 5 campanhas de maior investimento.          │
+│                      │ [Gerar plano · 8 créditos]  Saldo: 120 créditos.       │
+│                      │                                           Gerar plano  │
+│                      │ Pronto: Plano de outubro.                              │
+│                      │ ┌ Plano de outubro [Exportar texto][Anexar ao achado]──┐
+│                      │ │ Interpretação e hipótese por IA · 8 créditos        ││
+│                      │ │ dado, interpretação, hipótese e recomendação        ││
+│                      │ │ slides, peças ou seções; próximos passos            ││
+│                      │ └─────────────────────────────────────────────────────┘│
+│                      │ ┌ Mover R$ 300 por dia de A para B ───────────────────┐│
+│                      │ │ motivo   Estimativa: …                              ││
+│                      │ │ Nada muda na Meta Ads. Confirmar registra a decisão ││
+│                      │ │ no achado “…”; o ajuste do orçamento é feito no …   ││
+│                      │ │ [Registrar decisão] [Recusar]                       ││
+│                      │ └─────────────────────────────────────────────────────┘│
+│                      │ 2 fontes consultadas   Copiar  Útil  Não útil          │
+│                      │                           [Gerar de novo · 8 créditos] │
+│                      │ (Deixar em 5 slides · 8 créditos)                      │
+│                      │ (Por que o CPA subiu? · 1 crédito)                     │
+│                      │ ┌ Contexto [Achado: CPA +40%]                        ┐ │
+│                      │ │ Pergunte sobre a entrega ou peça um ajuste…        │ │
+│                      │ │ clipe                                          (↑) │ │
+│                      │ └ Cada resposta com dado custa 1 crédito e não refaz ┘ │
+│                      │   a entrega.                                           │
+└──────────────────────┴────────────────────────────────────────────────────────┘
+conversa longa: "Esta conversa chegou ao tamanho máximo. …" com Nova conversa, acima do campo
+```
+
+- 2026-10-16 — **Histórico no servidor (PD-090)** (`public.gravar_turno`, `public.contexto_do_marketing_os`, o transporte em `conversa.tsx`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: a tela manda só a mensagem nova (texto e as referências das imagens, até 200 KB); o servidor conversa a partir do histórico gravado e acrescenta o turno (a mensagem e a resposta) antes de o stream terminar; tentar de novo a mesma mensagem troca o fim da conversa. Ao modelo vão as últimas 40 mensagens, em texto, e a última entrega inteira mesmo que tenha ficado antes delas. Se a gravação falhar, a conversa avisa "Esta resposta não ficou guardada na conversa. Copie o que precisar antes de sair da página.". O banco guarda até 200 mensagens ou 2 MB por conversa; a API recusa com `conversa_longa` (antes de rodar o modelo e de cobrar) quando o turno faria a conversa passar de 198 mensagens, ou quando ela já passa de 1,7 MB, e a tela diz "Esta conversa chegou ao tamanho máximo. Continue numa conversa nova com este agente; esta fica guardada na barra." com Nova conversa. Duas abas na mesma conversa podem intercalar turnos; o banco serializa a gravação e nada se perde.
+  - Why: revisão da frente (itens 4, 5 e 6): o histórico mandado pelo navegador permitia burlar a cobrança, e regravar a conversa inteira podia apagar um turno.
+  - Impacts: sai o `PUT` que regravava a conversa e a fila de gravação da tela; código `conversa_longa` (409) em `server/banco.ts`.
+
+- 2026-10-16 — **Cobrança no servidor, uma vez por mensagem (PD-057 · PD-063)** (`server/rotas/agentes.ts`, `server/ia/agentes/agente.ts`, `instrucoes.ts`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: a entrega custa o do agente e só sai pelo gesto com o preço (o botão ou a sugestão de gerar); depois dela, a resposta com dado custa 1. Cada cobrança vale uma vez por mensagem, e a entrega e a resposta com dado só aparecem depois de cobradas. Sem saldo antes de gerar: "Esta entrega custa N créditos e restam M. Não executei nada."; saldo que acabou durante a entrega: "Esta entrega custa N créditos e o saldo do espaço acabou antes de ela ficar pronta. Nada foi cobrado."; os dois com o aviso "Saldo insuficiente." e Comprar créditos. Outra falha na cobrança: "Não consegui registrar a cobrança, então a entrega não saiu. Nada foi cobrado: tente de novo em instantes.". Na resposta com dado, o mesmo: "A resposta com dado custa 1 crédito e o saldo do espaço acabou. Nada foi cobrado." (com o aviso de saldo) ou "Não consegui registrar a cobrança, então a resposta não saiu. Nada foi cobrado: tente de novo em instantes.". Depois da entrega, a resposta que leu uma ferramenta com número e veio em texto solto (o modelo não seguiu a instrução) também custa 1, cobrada no fim, depois de o texto chegar: se essa cobrança falhar, a resposta fica sem cobrar; o botão de gerar, a pergunta do agente com opções e a proposta de verba não gastam. Sem saldo depois da entrega, o agente fica sem as leituras com número. A mensagem mostra os créditos que gastou, e a entrega diz o custo no cabeçalho.
+  - Why: PD-057, PD-063 e PD-085. Revisão da frente (itens 1, 3 e 4): duas chamadas na mesma mensagem cobravam duas vezes, uma falha na cobrança entregava de graça e a resposta com dado podia sair sem cobrança.
+  - Impacts: `public.cobrar_entrega` e `public.cobrar` (`marketing-os`); 12 › Créditos de IA (o consumo como "{agente}: {título}").
+
+- 2026-10-16 — **Imagem na conversa e o agente sem a Meta Ads (PD-089 · PD-090)** (`conversa.tsx` › `AvisoSemMidia`, `server/ia/anexos.ts`, `server/ia/agentes/instrucoes.ts`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: até 4 imagens por mensagem, pelo clipe, colando ou soltando, como no Perguntar à IA; sobem antes do envio, e a mensagem leva só a referência. Em toda mensagem vão ao modelo as imagens da mensagem nova e, depois delas, as mais recentes da conversa (até 4), inclusive no toque em Gerar; a linha de fontes diz "print anexado". Modelo que não lê imagem: "O modelo de IA escolhido pelo espaço não lê imagens. Envie o texto, ou troque o modelo em Integrações.". Sem a Meta Ads com dado, os agentes que leem campanhas conversam e entregam com o print e com o que a pessoa contar, pelo mesmo custo: as ferramentas de mídia saem, e a conversa vazia avisa "A Meta Ads não está conectada nesta empresa. O agente trabalha com o print das campanhas que você anexar e com o que contar; os números da conta entram quando ela estiver conectada." com Abrir Integrações (importando: "A Meta Ads ainda está importando o histórico. Até lá, o agente trabalha com o print das campanhas que você anexar e com o que contar."). Sem print nem números na conversa, o agente pede o print do Gerenciador de Anúncios antes de oferecer a entrega.
+  - Why: PD-089 e o caso de uso do usuário (mandar o print das campanhas e pedir a análise), o mesmo comportamento do Perguntar à IA (contrato 05). Revisão da frente (itens 2 e 7): o print não chegava ao modelo no passo pago, e os agentes de mídia ficavam travados sem a Meta Ads.
+  - Impacts: mais tokens por mensagem (até 4 imagens voltam ao modelo em cada uma); 06 (o cartão "Sem Meta Ads: lê o print").
+
+- 2026-10-16 — **Fonte que bloqueia: GA4 e loja; CRM não (PD-090 · PD-095)** (`conversa.tsx` › `AvisoDeFalta`, `server/rotas/agentes.ts`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: sem GA4 (Analista de funil, Especialista em rastreamento) ou sem loja (Analista de e-commerce), a conversa abre pelo fato: "Este agente lê o funil do site no GA4, que ainda não está conectado (o conector chega em breve). Até lá, ele não roda nem cobra." ou "Este agente lê a loja (pedidos, receita e produtos), e nenhuma loja está conectada. Até lá, ele não roda nem cobra.", com Abrir Integrações no grupo da fonte, sem sugestões e com o campo desligado; se uma mensagem chegar mesmo assim, o servidor responde sem o modelo e sem cobrar. CRM não bloqueia: sem ele, o Gestor de CRM entrega o modelo sem número, e a conversa vazia diz "Sem CRM conectado, este agente entrega o modelo sem número.".
+  - Why: PD-085, PD-090 e PD-095 (o conector que falta, nunca zero nem exemplo).
+  - Impacts: 06 (o cartão diz "Precisa de GA4", "Precisa de loja" ou "Sem CRM: modelo sem número"); 14 (`?categoria=site` e `?categoria=ecommerce`).
+
+- 2026-10-16 — **Proposta de verba registrada, nunca aplicada (PD-062 · PD-090)** (`components/proposta.tsx`, `public.decidir_proposta`, `POST /api/empresas/:id/agentes/propostas`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: só o Analista de mídia paga propõe, e só com a Meta Ads com dado, depois da primeira entrega ou junto dela (antes, e sem saldo depois da entrega, a ferramenta não está com ele). O cartão "Mover R$ {valor} por dia de {origem} para {destino}" traz o motivo, a estimativa e "Nada muda na Meta Ads. Confirmar registra a decisão no achado “{título}”; o ajuste do orçamento é feito no Gerenciador de Anúncios.", com Registrar decisão e Recusar. O achado é o de origem da conversa, se ainda aberto; sem ele, o achado de orçamento aberto (regra B), mesmo que a conversa não tenha vindo dele; sem nenhum dos dois, "… registra a decisão nesta conversa; …". A resposta fica gravada no cartão pelo banco, numa transação, e não se repete ("Esta proposta já tinha resposta. A conversa mostra como ficou."). No achado de orçamento (regra B), a proposta confirmada é anotada no histórico e o achado segue aberto; nos outros achados vira decisão, em acompanhamento; sem achado, fica na conversa. Uma proposta mais nova substitui a pendente. "Levar para a prévia" e a prévia do achado saem.
+  - Why: a conexão da Meta Ads só lê (PD-085). Pela PD-062, mover verba entre campanhas não muda o total do mês, então a decisão não resolve o achado de orçamento: ele fica aberto até o ritmo voltar. É um desvio justificado do pedido original, que falava em decidir; revisão da frente (itens 5 e 15).
+  - Impacts: 04.1 (o histórico do achado; a prévia não existe na tela real); eventos `proposta.registrada`, `proposta.recusada` e `achado.anotado`.
+
+```
+proposta  pendente     [Registrar decisão] [Recusar]
+          substituída  Substituída por uma proposta mais nova.                   (sem botões)
+          registrada   achado de orçamento: Proposta anotada no histórico do achado, que segue
+                         aberto até o orçamento voltar ao ritmo. Ver no achado
+                       outro achado: Decisão registrada no histórico do achado. Ver no achado
+                       sem achado: Decisão registrada nesta conversa. Nada mudou na Meta Ads.
+          recusada     Você recusou. Nada mudou.
+```
+
+- 2026-10-16 — **Entrega com Exportar texto e Anexar ao achado, sem Salvar (PD-090)** (`components/deliverable.tsx`, `exportar.ts`, `public.anexar_entrega_ao_achado`, `public.avaliar_mensagem`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: a entrega abre pela conclusão e pela evidência (dado, interpretação, hipótese e recomendação), com "Interpretação e hipótese por IA · N créditos" no cabeçalho, e depois slides, peças (composições na proporção real, não imagem gerada), seções e próximos passos. "Exportar texto" baixa um `.md` com o nome da entrega. Aberta de um achado, "Anexar ao achado" manda a entrega como nota ao histórico dele, uma vez só e sem mudar o estado, e o botão vira "Ver no achado" (achado fechado: "O achado de origem não está mais aberto."). Útil e Não útil ficam na entrega e na resposta com dado, gravados na própria mensagem. O que a tela muda sem o modelo (Útil, a proposta, a entrega no achado) muda só aquela parte da mensagem, no banco. Saem Salvar (toda conversa fica guardada; quem quer destacar, fixa), Duplicar e Relatório.
+  - Why: PD-090; U6 (a entrega volta ao achado de onde veio); revisão da frente (item 5): regravar a conversa para guardar um Útil podia apagar um turno.
+  - Impacts: 04.1 (a nota no histórico); `journeys.md` › J5.
 
 ---
 
@@ -1350,15 +1508,16 @@ sem fonte: lacuna da Meta Ads no topo · Atual vazio · "sem dado ainda" ·
 
 ## SCREEN 08 Reports · PRD · PD-007
 
-Purpose: empacotar e distribuir: lista de reports, agendamentos e criação guiada.
-Entry: nav · "+ Report" em Explorer / Commerce / Campaign / Product / Insight / Agent.
-Context: company · período. Ask AI abre com "Reports · N ativos".
-User sees: 1 lista (nome · escopo · seções · agenda · destinatários · última execução · formato) · 2 CTA Novo report.
-Primary actions: Novo report (Dialog em 3 passos: escopo → seções → agenda/destinatários) · abrir report (visualização web mock).
-Secondary actions: gerar agora · pausar agenda.
-Output: report criado / gerado (local).
-Next: Report View (mock inline) · Ask AI "interprete".
-States: sem reports · geração em andamento.
+Purpose: empacotar e entregar o dado da empresa. Relatórios montados no servidor com a Meta Ads, as metas e os achados, guardados como retrato de cada execução, e resumos da IA que seguem uma instrução; os dois com agenda no banco e entrega no aplicativo e por e-mail (PD-092).
+Entry: menu (Inteligência › Relatórios); atalho `g r`; paleta (Novo relatório e Novo resumo da IA); Campanha e Achado › Criar relatório (`?novo=1` com nome, escopo, seções e a campanha); sino (`?execucao=` para relatório e resumo; `?aba=` em "Agenda pausada" e na saída da lista); `?resumo=` também abre a execução (a tela usa no resumo, e o antigo `/routines?leitura=` chega assim); `/routines`, que redireciona.
+Context: empresa aberta; estado da Meta Ads; saldo e IA do espaço; se o envio por e-mail está ligado no ambiente. Perguntar à IA abre com "Relatórios", quantos agendados, salvos e resumos da IA há, e cada resumo ativo com a agenda.
+User sees: 1 cabeçalho: h1, "Meta Ads {frescor}", Novo resumo da IA (contorno) e Novo relatório. 2 a faixa da fonte, ou a lacuna quando a Meta Ads não tem dado. 3 abas **Agendados**, **Salvos**, **Resumos da IA** e **Histórico**, com a contagem; abre na primeira que tem item, e a escolhida vai na URL (`?aba=`). Agendados e Resumos da IA usam a linha agendada: o nome (abre a última execução), o que cobre ou a instrução, a agenda e para quem vai, Última e Próxima, Agenda ativa, Gerar agora e ⋯; o resumo diz "{agenda}, dados de {período} · {para quem}, 1 crédito por execução". Salvos: o nome, o que cobre, "gerado em {dia}" ou "ainda não gerado", Gerar agora e ⋯. Histórico: as execuções dos dois, a mais nova primeiro, com o estado só na exceção (Gerando, Erro, Sem créditos), a nota, quando, a entrega, por quem e Abrir. Na aba Resumos da IA, a nota de créditos e o aviso da IA desligada.
+Primary actions: Novo relatório (08.1); Novo resumo da IA (08.3); Gerar agora (entrega no aplicativo e abre o resultado, 08.2); abrir uma execução (08.2).
+Secondary actions: Agenda ativa (pausar e retomar); ⋯ com Editar, Duplicar, Enviar agora para N e-mails (08.4), Enviar teste para mim e Excluir (confirma; o Histórico fica).
+Output: relatório ou resumo no banco; execução gravada como retrato; e-mail enviado; agenda pausada ou retomada.
+Next: 08.2; 12 › Créditos de IA; 14 e 14.1 (a fonte e a IA).
+States: carregando (esqueleto); leitura falhou ("Não deu para carregar os relatórios." com Tentar de novo; no Histórico, "Não deu para carregar o histórico." com Tentar de novo); aba vazia (Agendados: "Nenhum relatório agendado." com Criar relatório; Salvos: "Nenhum relatório salvo."; Resumos da IA: "Nenhum resumo da IA." com Criar resumo da IA; Histórico: "Nada gerado ainda."); Meta Ads sem dado (a lacuna; dá para criar, e Gerar agora responde "A Meta Ads ainda não tem dado nesta empresa: conecte a conta em Integrações ou espere a primeira sincronização.", sem abrir execução); Meta Ads com dado que não chega ao período (Gerar agora abre a execução, que fica com erro no Histórico, e responde "A Meta Ads ainda não tem dado do período deste item. Espere a sincronização ou mude o período."); e-mail não ligado no ambiente (a linha diz "no aplicativo (e-mail não ligado)", e Enviar agora e o teste somem do ⋯); IA desligada (aviso na aba Resumos da IA, com Abrir Integrações); sem saldo para o resumo (a nota de créditos; Gerar agora, Enviar agora e o teste do resumo não rodam); gerando ("Gerando {nome}…"; com execução rodando, o Histórico relê a cada 8 segundos); quem criou saiu da empresa (selo "Quem criou saiu da empresa"; a agenda pausa); quem não criou e não é Administrador (sem Editar, Enviar agora e Excluir; Agenda ativa responde com o motivo); erro de uma ação (alerta com o texto do código e Fechar); sem empresa aberta ("Abra uma empresa para ver e criar relatórios.").
+Vigente desde 2026-10-16 (PD-087 · PD-092): tudo do banco e da API, sem relatório de exemplo. WhatsApp fica "Em breve", "Gerar agora" não manda e-mail, e excluir pede confirmação em vez de "Desfazer".
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): Report Setup e Report View como Dialogs sobre a lista (sem rotas 08.1/08.2 nesta fase). Seções pré-definidas do PRD; marca do cliente só como campo.
@@ -1409,6 +1568,174 @@ Novo relatório · passo 1 de 3: Modelo, escopo e período
 Período [Mês atual ▾]  → Personalizado: [calendário de intervalo]
 passo 3: Entrega ☐ No aplicativo ☐ E-mail ☐ WhatsApp  [+55 11 9…]
 ```
+
+- 2026-10-16 — **Relatórios do banco, em quatro abas; gerar não manda e-mail (PD-087 · PD-092)** (`reports-screen.tsx`, `components/acoes-da-linha.tsx`, `components/historico.tsx`, `lib/conta/relatorios.ts`, `server/rotas/relatorios.ts`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: a tela lê e muda tudo pela API; saem o corpo montado no navegador (`report-body.ts`), os providers de exemplo e o armazenamento da área no navegador. Quatro abas: Agendados, Salvos, Resumos da IA e Histórico. "Gerar agora" roda na hora, entrega só no aplicativo e abre o resultado; o e-mail para a lista sai por "Enviar agora", com a confirmação dos destinatários (08.4), e só para quem criou ou um Administrador. Qualquer pessoa da empresa gera, duplica e pede "Enviar teste para mim", que vai só para o e-mail dela. Editar, pausar e excluir são de quem criou ou de um Administrador. A agenda de quem saiu da empresa pausa sozinha, com o selo na linha e um aviso no sino para a empresa; o Administrador que retoma passa a ser o dono ("Agenda retomada: {nome}. Agora ela é sua"). Excluir confirma ("A agenda para e o item sai da lista. As execuções já geradas continuam no Histórico."; no Salvo, "O item sai da lista. …"). Quando é a pessoa que pede, o mesmo relatório gera no máximo uma vez por minuto ("Gerado há menos de um minuto. Espere um pouco para gerar de novo.").
+  - Why: PD-087 (fim dos dados de exemplo) e PD-092. Gerar para ver não pode mandar e-mail ao cliente, e a lista do cliente e a cota de e-mail do espaço são de quem responde pelo relatório. Reportei e DashThis separam gerar de enviar.
+  - Impacts: 08.1 a 08.4; 15 (os avisos do sino); `supabase/migrations/20261016150000_relatorios.sql` (tabelas `relatorios` e `relatorio_execucoes`, com RLS de leitura por membro); eventos `relatorio.criado`, `editado`, `pausado`, `retomado`, `excluido`, `gerado` e `teste`.
+
+```
+Relatórios                                       [Novo resumo da IA] [Novo relatório]
+Meta Ads atualizada até 14:05 de hoje
+(faixa da fonte; sem dado da Meta Ads, a lacuna da fonte)
+Agendados 3   Salvos 1   Resumos da IA 2   Histórico 14
+┌────────────────────────────────────────────────────────────────────────────────┐
+│ Executivo semanal                       Última    Próxima                      │
+│ Empresa, últimos 7 dias · 5 seções      hoje      seg, 08:00                   │
+│ Toda segunda, 08:00 · a@cliente.com, b@cliente.com   [● Agenda ativa]          │
+│ [Quem criou saiu da empresa] (selo, só quando é o caso)   [Gerar agora]  ⋯     │
+└────────────────────────────────────────────────────────────────────────────────┘
+⋯ Editar*, Duplicar, Enviar agora para 2 e-mails*, Enviar teste para mim, Excluir*
+  (* só quem criou ou um Administrador; os dois envios só com o e-mail ligado no ambiente)
+
+Resumos da IA   (nota de créditos)
+                A IA ainda não está ligada no espaço. Conecte o OpenRouter para os
+                resumos rodarem.                                 [Abrir Integrações]
+                Leads de ontem   “Quantos leads vieram ontem…”   [●] Gerar agora  ⋯
+                Diária, 07:30, dados de ontem · no aplicativo, 1 crédito por execução
+Histórico       Executivo semanal  [Erro]       hoje, 08:00   Não entregue      Abrir
+                A Meta Ads tem dado até 14 out, antes do…     pela agenda
+                Leads de ontem  Resumo da IA    ontem, 07:30  No aplicativo e   Abrir
+                                                              2 e-mails, por Ana
+```
+
+- 2026-10-16 — **08.1 Novo relatório: três passos, só com o que a Meta Ads sustenta (PD-092 · PD-095)** (`components/relatorio-dialog.tsx`, `components/agenda-e-entrega.tsx`, `rascunho.ts`, `lib/report-link.ts`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: o mesmo diálogo cria, edita ("Salvar") e duplica ("{nome} (cópia)", com "Criar cópia"). Passo 1, "Modelo, escopo e período" ("Escopo e período" quando vem com contexto, ao editar e ao duplicar): Começar de Resumo do dia, Executivo semanal, Mídia paga do mês, Metas do mês, Reunião de resultados ou Em branco (marcado); o modelo preenche nome (enquanto a pessoa não escreveu outro), escopo, seções, período e agenda (Reunião de resultados vem sem agenda). O modelo E-commerce da semana (PD-052) não está no diálogo: sem conector de loja, ele não tem dado (PD-095). Escopo Empresa ou Mídia paga; vindo de uma campanha, "Sobre: {campanha} (campanha)" com "Usar a empresa toda". Período só com dias fechados: Ontem, Últimos 7 dias, Mês atual (do dia 1 até ontem), Mês anterior ou Personalizado (calendário nos 13 meses que a Meta Ads guarda); "Hoje" sai. Embaixo, uma frase diz como o período anda a cada execução. Passo 2: as 8 seções que a Meta Ads sustenta (Resumo do dia, Resumo executivo, Indicadores vs meta, O que mudou, Precisa de ação, Campanhas, Recomendações e Próximas ações), cada uma com o que traz, e "Produtos e Funil entram quando houver loja conectada.". Passo 3: Agenda (Diária, Semanal com o dia, Mensal do dia 1 ao 28, ou "Sem agenda (gerar quando quiser)", que deixa o relatório em Salvos), a hora de meia em meia hora, em Brasília; Entrega: No aplicativo (sempre), Por e-mail (até 10 endereços, separados por vírgula; sem agenda, "Recebem quando você usar “Enviar agora”, no ⋯ da linha."; com o e-mail desligado no ambiente, a lista fica guardada e a nota diz que, até lá, o relatório fica no aplicativo) e WhatsApp "Em breve"; por fim, o resumo do que foi escolhido, com a primeira execução por extenso ("Próxima" ao editar; sem agenda, "Sem agenda: fica em Salvos e gera quando você pedir."). Campanha e Achado › Criar relatório abrem o passo 1 já preenchido: o nome (a campanha com o período, ou o título do achado), Mídia paga, as seções da origem, Últimos 7 dias e sem agenda; a campanha vai junto quando o achado é de campanha.
+  - Why: o corpo sai do servidor só com dado real, e a agenda roda no banco a cada 15 minutos (PD-092). Produtos e Funil pedem loja (PD-095). O período é relativo ao dia em que roda, como no Reportei e no DashThis.
+  - Impacts: 02.3 e 04.1 (Criar relatório); `server/relatorios/corpo.ts` (as seções, sempre na mesma ordem); o e-mail só é validado quando marcado, com a mesma regra na tela, na API e no banco.
+
+```
+┌ Novo relatório · passo 1 de 3 ──────────────────────────┐
+│ Modelo, escopo e período                                │
+│ Começar de                                              │
+│ ( ) Resumo do dia          Investimento de ontem e …    │
+│ ( ) Executivo semanal      Resumo, indicadores e o que… │
+│ ( ) Mídia paga do mês      ( ) Metas do mês             │
+│ ( ) Reunião de resultados                               │
+│ (•) Em branco              Você escolhe o escopo e …    │
+│ Nome     [Executivo semanal                ]            │
+│ Escopo   [Empresa ▾]                                    │
+│ Período  [Últimos 7 dias ▾]                             │
+│ Os 7 dias antes de cada execução, comparados com os 7   │
+│ anteriores.                                             │
+│                                 [Cancelar] [Avançar]    │
+└─────────────────────────────────────────────────────────┘
+passo 2  Seções incluídas: as 8 da Meta Ads, cada uma com o que traz
+         Produtos e Funil entram quando houver loja conectada.
+passo 3  Agenda   [Semanal ▾]   Quando [Toda segunda ▾] [às 08:00 ▾]
+         Entrega  [x] No aplicativo   Sempre: cada execução fica no Histórico desta tela.
+                  [ ] Por e-mail   [ana@empresa.com, bruno@empresa.com]
+                  [ ] WhatsApp   Em breve
+         Executivo semanal, a empresa toda, últimos 7 dias. Seções: …
+         Primeira execução segunda, 20 out, às 08:00.
+                                        [Voltar] [Criar relatório]
+vindo de uma campanha: Sobre  Prospecção BR (campanha)  Usar a empresa toda  (sem "Começar de")
+```
+
+- 2026-10-16 — **08.2 Execução: o retrato daquele dia (PD-092)** (`components/execucao-dialog.tsx`, `components/corpo-do-relatorio.tsx`, `components/report-chart.tsx`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: diálogo aberto pelo nome na linha, por Abrir no Histórico, por Gerar agora, pelo sino e pelo "Abrir na The Growth" do e-mail (`?execucao=`, nos dois tipos; a tela abre o resumo com `?resumo=`, que também vale; fechar limpa a URL). Mostra o retrato gravado, sem recalcular: "{sobre}, {período} vs {comparação}", "Gerado {quando} {por quem} · dados até {dia}" e as seções escolhidas (evidência, indicadores com o gráfico do mês e a meta, listas e tabelas); no resumo da IA, a instrução e a resposta no padrão de evidência. Enquanto roda, "Gerando agora. O resultado aparece aqui quando terminar." (relê a cada 4 segundos); com erro ou sem créditos, "Não gerado." com a nota. Embaixo, a entrega: "No aplicativo, no Histórico de Relatórios." e, por endereço, "enviado", "não saiu" ou "e-mail não ligado", e os créditos gastos. Não sai relatório de zeros nem resumo sobre nada: sem dado nenhum da Meta Ads, "Gerar agora" recusa antes de abrir a execução, e a da agenda fica com erro ("Sem dado da Meta Ads: conecte a conta em Integrações ou espere a primeira sincronização."); com dado que não chega ao período, a execução fica com erro pela agenda e também pelo "Gerar agora", com a nota "A Meta Ads tem dado até {dia}, antes do período ({período})."; com dado que para antes do fim do período, o retrato sai com o aviso "A Meta Ads tem dado até {dia}.". O resumo executivo omite o custo por resultado quando não há resultado e o ROAS quando não há investimento. Execução de relatório excluído continua abrindo, com o nome daquele dia.
+  - Why: o histórico diz o que eram os números no dia em que foram entregues (PD-092); refazer o número desmentiria o e-mail. Toma o lugar da antiga visualização do relatório.
+  - Impacts: 15 (os links do sino); o Histórico de 08.
+
+```
+┌ Executivo semanal ────────────────────────────────────────────┐
+│ Empresa, {período} vs {comparação}                            │
+│ Gerado hoje, 08:00 pela agenda · dados até 15 out             │
+│ Resumo executivo      dado: a frase do período                │
+│ Indicadores vs meta   indicadores e o acumulado com a meta    │
+│ Campanhas             tabela                                  │
+│ ───────────────────────────────────────────────────────────── │
+│ Entrega                                                       │
+│ No aplicativo, no Histórico de Relatórios.                    │
+│ Por e-mail: a@cliente.com (enviado), b@cliente.com (não       │
+│ saiu).                                                        │
+│ Gastou 1 crédito de IA.                      (só no resumo)   │
+│                                                     [Fechar]  │
+└───────────────────────────────────────────────────────────────┘
+rodando:       Gerando agora. O resultado aparece aqui quando terminar.
+erro:          Não gerado. {nota}
+sem créditos:  Não gerado: sem créditos de IA. {nota}
+resumo da IA:  Instrução: … e a resposta no padrão de evidência
+```
+
+- 2026-10-16 — **08.3 Novo resumo da IA: o Copiloto do servidor numa agenda (PD-064 · PD-092)** (`features/routines/resumo-dialog.tsx`, `server/relatorios/resumo.ts`, `server/relatorios/leitor.ts`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: o diálogo da antiga rotina (13), para criar, editar e duplicar: Nome, Instrução (até 1.000 caracteres), Dados de (Ontem, Últimos 7 dias, Mês atual ou Mês anterior), Agenda (diária, semanal ou mensal; o resumo sempre tem agenda) e Entrega, como no 08.1. Roda o Copiloto do servidor, pelo OpenRouter e com o modelo do espaço; a escolha de agente sai. Custa 1 crédito por execução, só quando a resposta traz dado (PD-064): o crédito é reservado ao abrir a execução, confirmado com a resposta com dado e devolvido em qualquer outro fim. Na agenda, a leitura é feita em nome de quem criou, e o crédito sai em nome dela; sem saldo, a execução fica "sem créditos" no Histórico. No "Gerar agora", no "Enviar agora" e no teste, em nome de quem pediu; sem saldo, a tela recusa antes de abrir a execução e mostra a nota de créditos. Antes de salvar: "Primeira execução {quando}. Cada execução gasta 1 crédito do espaço, cerca de N no mês. Sem resposta com dado, não gasta." e a nota de créditos.
+  - Why: PD-066 e PD-092. A reserva impede que duas execuções ao mesmo tempo usem o mesmo crédito.
+  - Impacts: 13 (absorvida); 12 › Créditos de IA (enquanto a execução roda, cerca de 2 minutos, a reserva aparece como consumo e some se for devolvida); `interno.reservar_credito`, `relatorio_iniciar` e `relatorio_concluir`.
+
+```
+┌ Novo resumo da IA ───────────────────────────────────────┐
+│ A IA segue a instrução com o dado da Meta Ads na         │
+│ frequência escolhida. Cada resposta fica no Histórico.   │
+│ Nome       [Leads de ontem                      ]        │
+│ Instrução  [Quantos leads vieram ontem e …      ]        │
+│ Dados de   [Ontem ▾]                                     │
+│ Agenda     [Diária ▾]   Quando [às 07:30 ▾]              │
+│ Entrega    (como no 08.1)                                │
+│ Primeira execução amanhã, às 07:30. Cada execução gasta  │
+│ 1 crédito do espaço, cerca de 30 no mês. Sem resposta    │
+│ com dado, não gasta.                                     │
+│ (nota de créditos)                                       │
+│                           [Cancelar] [Criar resumo]      │
+└──────────────────────────────────────────────────────────┘
+```
+
+- 2026-10-16 — **08.4 Enviar agora, com os destinatários à vista (PD-092)** (`reports-screen.tsx`, `POST /api/relatorios/:relatorio/gerar` com `enviar`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: "Enviar agora para N e-mails" fica no ⋯ só para quem pode mudar o relatório e com o e-mail ligado no ambiente; no resumo, o item diz o custo. A confirmação "Enviar “{nome}” agora?" diz "Gera agora, com o dado do período, e envia por e-mail. Cada pessoa recebe a sua cópia." (no resumo, "…; gasta 1 crédito se a resposta trouxer dado."), lista os endereços e tem Cancelar e "Enviar para N e-mails" ("Enviando…"). Depois: "Enviado para N e-mails: {nome}", ou o aviso "O e-mail não saiu. Confira o domínio de envio no Resend e tente de novo; o resultado está no Histórico." ou "Não saiu para {endereços}. Os outros receberam; o resultado está no Histórico.". Limite do espaço: 200 e-mails a cada 24 horas, com 50 reservados à agenda, então o envio à mão para nos 150 ("O espaço chegou ao limite de e-mails enviados à mão nas últimas 24 horas. A agenda segue entregando; o envio à mão volta em até um dia.").
+  - Why: mandar ao cliente pede confirmação explícita, e a reserva protege a entrega agendada de um excesso de envios à mão.
+  - Impacts: `interno.limite_de_envios` e `interno.reserva_da_agenda`; código `limite_de_envios` (429) em `server/banco.ts`.
+
+```
+┌ Enviar “Executivo semanal” agora? ───────────────────┐
+│ Gera agora, com o dado do período, e envia por       │
+│ e-mail. Cada pessoa recebe a sua cópia.              │
+│ ┌ a@cliente.com                                 ┐    │
+│ └ b@cliente.com                                 ┘    │
+│                   [Cancelar] [Enviar para 2 e-mails] │
+└──────────────────────────────────────────────────────┘
+```
+
+- 2026-10-16 — **E-mail do relatório e a página Sair da lista, fora do app (PD-092)** (`server/email.ts`, `server/relatorios/executar.ts`, `server/relatorios/sair.ts`, `GET` e `POST /api/relatorios/sair`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: um e-mail por pessoa, para ninguém ver o endereço do outro, num lote só por execução, com nova tentativa que não reenvia. O e-mail traz o corpo da execução, "Abrir na The Growth" e o rodapé "Você recebe este e-mail porque {quem configurou} pôs {endereço} na entrega de “{nome}”, da {empresa}." com o link "Sair da lista" (e o cabeçalho de saída com um clique); a resposta vai para quem configurou. A página de saída, com a marca, pede a confirmação ("Parar de receber este relatório por e-mail em {endereço}?" e o botão Sair da lista), porque o leitor de links do provedor de e-mail abre os links sozinho; confirmar tira o endereço, grava evento e avisa quem criou. Depois: "Você saiu da lista", "Pronto" (o relatório não existe mais) ou "Link inválido". O link é assinado com uma chave só para isso.
+  - Why: o limite do Resend e o padrão de lista de e-mail (RFC 8058).
+  - Impacts: o deploy precisa de `APP_URL`, `CHAVE_DOS_TOKENS`, `RESEND_API_KEY` e `EMAIL_REMETENTE` com domínio verificado; trocar `CHAVE_DOS_TOKENS` invalida os links já enviados; evento `relatorio.saiu_da_lista`.
+
+```
+The Growth
+Executivo semanal
+{empresa}, {período}          (aviso, quando a Meta Ads tem dado só até um dia antes)
+o corpo da execução, seção por seção
+[Abrir na The Growth]
+─────
+Você recebe este e-mail porque Ana pôs b@cliente.com na entrega de “Executivo semanal”,
+da Clínica X. Sair da lista
+
+┌ The Growth ───────────────────────────┐
+│ Sair da lista                         │
+│ Parar de receber este relatório por   │
+│ e-mail em b@cliente.com?              │
+│ [Sair da lista]                       │
+└───────────────────────────────────────┘  depois: "Você saiu da lista" ou "Link inválido"
+```
+
+- 2026-10-16 — **Agenda no banco: falhas e avisos (PD-092 · PD-093)** (`server/relatorios/agenda.ts`, `GET /api/tarefas/relatorios`, `relatorios_a_rodar`, `interno.encerrar_paradas`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: o Supabase Cron chama a API a cada 15 minutos, com o `CRON_SECRET`; a fila devolve as execuções já abertas, e a API roda até 3 de cada vez, até o prazo da função. A vez que não abre vira uma execução com erro no Histórico ("Não deu para abrir a execução."), com o evento `relatorio.falhou`, e a fila segue com as outras. A execução parada há mais de 15 minutos é encerrada com erro ("A execução não terminou."), devolve o crédito reservado e, se era da agenda, avisa quem criou. Os avisos da agenda vão a quem criou: pronto, "E-mail não saiu" ou "E-mail não saiu para todos", sem créditos e erro; o e-mail não configurado não gera aviso, porque a linha da tela já diz isso. Acima do limite diário de e-mails do espaço (08.4), a agenda entrega só no aplicativo, e o e-mail fica como "não saiu" (com o aviso "E-mail não saiu"). A agenda de empresa arquivada pausa sem aviso.
+  - Why: nenhuma vez da agenda se perde sem rastro, e quem criou fica sabendo quando a entrega ao cliente falhou.
+  - Impacts: 15 (os textos dos avisos); o pg_cron "relatorios" e o Vault com `app_url` e `cron_secret`.
 
 ---
 
@@ -2070,6 +2397,8 @@ Crédito comprado R$ 0,50 no pacote de 100, R$ 0,45 no de 300, R$ 0,40 no de 500
 
 ## SCREEN 13 Rotinas · PRD v2 · PD-027 · PD-044 (menu: Inteligência › Programação)
 
+> Absorvida por 08 Relatórios em 2026-09-26 (PD-066); desde 2026-10-16 o resumo da IA é o 08.3, rodando no servidor (PD-092). O texto abaixo é a história.
+
 Purpose: agendar leituras e entregas da IA sem que ninguém pergunte: uma instrução, uma frequência, uma forma de entrega.
 Entry: menu (Inteligência › Programação) · paleta "Nova rotina" (`?nova=1`) · `g p`.
 Context: company. Ask AI abre com "Rotinas · N ativas · próximas execuções".
@@ -2106,6 +2435,12 @@ Decision log
 - 2026-09-23 — **Créditos de IA (PD-057)**: a linha diz o custo ("Diária, 07:30 · Notificação no aplicativo · 1 crédito por execução"; "a cada hora", "por aviso"); o diálogo soma a conta do mês ("Cada execução gasta 1 crédito, cerca de 30 no mês." · "Confere o dado a cada hora e gasta 1 crédito só quando avisa."). Executar agora gasta o custo de quem executa; sem saldo não roda, e a nota sob o cabeçalho diz "Saldo insuficiente. “Produtos com queda no funil” custa 5 créditos e restam 3." com Comprar créditos.
 
 - 2026-09-26 — **Absorvida por 08 Relatórios (Q51 A · PD-066)**. A rotina vira o tipo "Resumo da IA" em Relatórios, com o mesmo diálogo, a mesma leitura e os mesmos créditos; `/routines` redireciona para `/reports` (`?leitura=` vira `?resumo=`, `?nova=1` segue). Programação sai do menu.
+- 2026-10-16 — **O resumo da IA de verdade e o endereço antigo (PD-092)** (`app/redirects.tsx` › `RoutinesRedirect`, `features/routines/resumo-dialog.tsx`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: `/routines` segue levando a `/reports`: `?leitura=` vira `?resumo=` (abre a execução, 08.2) e `?nova=1` abre o Novo resumo da IA (08.3). Sem parâmetro, cai na aba que abre primeiro (a primeira com item), não direto em Resumos da IA. Do diálogo da rotina ficam nome, instrução, frequência e entrega; "Quem executa" (Copiloto ou agente) sai, porque o resumo roda o Copiloto do servidor, e "Notificação no aplicativo" e "Só no histórico" viram a entrega no aplicativo, que é sempre, com o aviso no sino para quem criou.
+  - Why: PD-092. Link antigo, aviso guardado e favorito do navegador não caem numa tela vazia.
+  - Impacts: 08.3; 15 (os avisos do resumo).
 
 ---
 
@@ -2313,6 +2648,12 @@ Decision log
 vazio: "Nenhuma notificação por enquanto. Achados que precisam de ação, falhas de conexão,
         saldo de créditos e convites aceitos chegam aqui."
 ```
+- 2026-10-16 — **Avisos dos relatórios e dos resumos da IA (PD-092 · PD-093)** (`supabase/migrations/20261016150000_relatorios.sql` › `relatorio_concluir`, `relatorios_a_rodar`, `interno.encerrar_paradas`, `relatorio_sair`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: os tipos "Relatório pronto" e "Resumo da IA" chegam a quem criou o item, e só das execuções da agenda (Gerar agora, Enviar agora e o teste já mostram o resultado na tela): "Relatório pronto: {nome}" ou "Resumo da IA pronto: {nome}", com a nota da execução; "E-mail não saiu: {nome}" e "E-mail não saiu para todos: {nome}" ("O relatório está no aplicativo, mas o e-mail não saiu para N de M endereços. Veja a entrega no Histórico."); "Resumo da IA sem créditos: {nome}"; "Não deu para gerar {nome}", que vale também para a execução que não terminou e para a vez que não abriu. Fora da agenda: "{endereço} saiu da lista de {nome}", para quem criou, e "Agenda pausada: {nome}", para a empresa, quando quem criou sai dela ("Quem criou saiu da empresa. Um Administrador pode retomar a agenda, que passa a ser dele."). Clicar abre a execução (`/reports?execucao=`, também a do resumo) ou a aba do item (`/reports?aba=`). O e-mail não configurado não vira aviso.
+  - Why: PD-092 e PD-093. Quem recebe o e-mail é um endereço, não uma pessoa da empresa, então o aviso vai a quem responde pelo relatório.
+  - Impacts: 08 e 08.2 (o destino do clique); 12 › Notificações (os tipos relatório e resumo).
 
 ---
 
@@ -2846,12 +3187,14 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 04.1 Insight Detail — detecção · dado · leitura da IA · Investigar · Pedir ao agente · Registrar decisão · histórico; visto ao abrir (PD-087 · PD-090).        ✓ r2 ✓ implementada (dado real · 2026-10-16)
 04.2 Action Preview — camada (Dialog) sobre 04.1 nos exemplos; não existe na tela real: a Meta Ads só lê e a proposta do agente fica registrada no achado (PD-087 · PD-090).
 05   Ask AI (Perguntar à IA) — painel contextual em toda tela + expandido; chips de contexto; padrão de evidência; IA do espaço pelo OpenRouter (PD-088); até 4 imagens por pergunta (PD-089); abre sem a Meta Ads (responde com o print e avisa). ✎ r3 ✓ implementada (dado real · 2026-10-16)
-06   Marketing OS (PD-044 · PD-058) — catálogo do PRD (21 agentes) em cartões + agente selecionado (Entrada → Processo → Saída) · conversas recentes · créditos; invocação principal segue contextual (PD-018). ⧉ ✓ implementada (média fidelidade)
-06.1 Conversa com o agente — chat puro (AI Elements · ADR-001): pergunta o que falta → fontes → entrega → ação com confirmação → refinar / salvar / exportar / duplicar. ✓ implementada (média fidelidade · /agents/:agentId)
+06   Marketing OS (PD-044 · PD-090) — barra de conversas (Nova conversa, busca, Fixadas e grupos por data, renomear, fixar, excluir) e o catálogo dos 21 agentes como Nova conversa, com o que falta na empresa (PD-095); invocação principal segue contextual (PD-018). ✓ implementada (dado real · /agents · 2026-10-16)
+06.1 Conversa com o agente — o agente do servidor pelo OpenRouter (PD-088): pergunta o que falta, lê a Meta Ads ou o print, Gerar com o preço, entrega com Exportar texto e Anexar ao achado, proposta registrada no achado ou na conversa; histórico no banco (PD-090). ✓ implementada (dado real · /agents/:agentId · 2026-10-16)
 07   Goals — metas do mês sobre a Meta Ads; ritmo e projeção nas cumulativas (PD-054); sugestão pelo seu histórico (PD-071); regras de detecção; abre sem fonte (PD-087). ✓ implementada (dado real · 2026-10-16)
-08   Reports — relatórios e resumos da IA (PD-066), agendados e salvos, modelos, período, e-mail · WhatsApp · no aplicativo. ⧉ ✓ implementada (baixa profundidade · Setup/View como Dialog)
-08.1 Report Setup — escopo · seções · agenda · destinatários · marca.
-08.2 Report View — web · PDF · link · enviar · Ask AI "interprete".
+08   Reports (Relatórios) — relatórios (retrato de cada execução) e resumos da IA em Agendados, Salvos, Resumos da IA e Histórico; agenda no banco, entrega no aplicativo e por e-mail, WhatsApp "Em breve" (PD-066 · PD-092). ✓ implementada (dado real · /reports · 2026-10-16)
+08.1 Novo relatório (diálogo de 08) — modelo, escopo e período; as 8 seções da Meta Ads; agenda e entrega; também edita e duplica (PD-092). ✓ implementada (`?novo=1` · 2026-10-16)
+08.2 Execução (diálogo de 08, era a Report View) — o retrato gravado, com "dados até", a entrega por endereço e os créditos (PD-092). ✓ implementada (`?execucao=` e `?resumo=` · 2026-10-16)
+08.3 Novo resumo da IA (diálogo de 08, era a 13) — instrução, dados de, agenda e entrega; 1 crédito por execução com dado, reservado ao abrir (PD-064 · PD-092). ✓ implementada (`?nova=1` · 2026-10-16)
+08.4 Enviar agora (confirmação de 08) — os destinatários antes do envio; só quem criou ou um Administrador (PD-092). ✓ implementada (2026-10-16)
 09   Formações (item do menu · PD-044) — catálogo do banco, começa vazio; busca, categorias, continuar, destaque, certificados; Editar catálogo para a equipe (PD-094). ✓ implementada (dado real · /learn · 2026-10-16)
 09.1 Formação — módulos e aulas do banco, documentos para aplicar, progresso, certificado com o nome do perfil (PD-094). ✓ implementada (dado real · /learn/:courseId · 2026-10-16)
 09.2 Aula — player do provedor (YouTube · Vimeo · Panda · .mp4), posição e anotações no banco, próxima aula (PD-094). ✓ implementada (dado real · /learn/:courseId/:lessonId · 2026-10-16)
@@ -2864,7 +3207,7 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 11.1 Comece por aqui — 5 passos com o estado do banco: Meta Ads · IA · contexto · metas · equipe; a quem pedir quando o perfil não permite (PD-087). ✓ implementada (/onboarding?passos=1)
 12   Settings (menu: Administração › Configurações · PD-044) — espaço de trabalho e empresas com o modelo de IA (PD-088), contexto da empresa, usuários e perfis com convites (PD-053), notificações por pessoa (PD-093), plano, créditos de IA (PD-057); tudo do banco (PD-087). ✓ implementada
 12.1 Connections → virou SCREEN 14 · 12.2 Contexto da empresa e 12.3 Notificações são abas de 12 · 12.4 IA externa não existe na empresa real (PD-087)
-13   Rotinas — absorvida por 08 como "Resumo da IA" (PD-066); /routines → /reports
+13   Rotinas — absorvida por 08 como "Resumo da IA" (PD-066), hoje o 08.3 (PD-092); /routines → /reports (`?leitura=` vira `?resumo=`; `?nova=1` abre o 08.3)
 14   Integrações (menu: Administração › Integrações) — grupos Mídia · Análise do site · E-commerce · CRM · Inteligência artificial; Meta Ads conecta de verdade (3 passos, PD-043), o resto "Em breve" (PD-095); filtro `?categoria=`. ✓ implementada (dado real · /integrations · 2026-10-16)
 14.1 Inteligência artificial (grupo de 14) — OpenRouter do espaço: conectar pelo login ou colar a chave, trocar, desconectar, modelo da lista curta (PD-088). ✓ implementada (/integrations?categoria=ia · 2026-10-16)
 15   Notificações (sino no header) — avisos gerados no banco por pessoa: achado novo, falha de conexão, saldo de créditos, convite aceito, relatório pronto, resumo da IA, aviso do sistema (PD-093). ✓ implementada (popover · sem rota)
