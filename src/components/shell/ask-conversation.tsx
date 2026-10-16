@@ -1,32 +1,44 @@
 import { useChat, type Chat } from "@ai-sdk/react"
-import { ArrowUp, Copy } from "lucide-react"
-import { useEffect, type ReactNode } from "react"
+import type { FileUIPart } from "ai"
+import { ArrowUp, Copy, ImageIcon, Paperclip, X } from "lucide-react"
+import { nanoid } from "nanoid"
+import { useEffect, useState, type ReactNode } from "react"
 import { useNavigate } from "react-router"
 
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
-import { Message, MessageAction, MessageContent } from "@/components/ai-elements/message"
-import { PromptInput, PromptInputBody, PromptInputFooter, PromptInputSubmit, PromptInputTextarea, PromptInputTools } from "@/components/ai-elements/prompt-input"
+import { Message, MessageAction, MessageAttachment, MessageAttachments, MessageContent } from "@/components/ai-elements/message"
+import {
+  PromptInput,
+  PromptInputAttachments,
+  PromptInputBody,
+  PromptInputButton,
+  PromptInputFooter,
+  PromptInputHeader,
+  PromptInputSubmit,
+  PromptInputTextarea,
+  PromptInputTools,
+  usePromptInputAttachments,
+  type PromptInputMessage,
+} from "@/components/ai-elements/prompt-input"
 import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { Task, TaskContent, TaskItem, TaskTrigger } from "@/components/ai-elements/task"
-import { useCredits } from "@/app/use-credits"
-import { CreditsNote } from "@/components/domain/credits-note"
 import { ToolResult } from "@/components/domain/tool-result"
 import { AnswerBlocks, ContextChips } from "@/components/shell/ask-answer"
 import { sameContext, useAskContext, type AskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
-import type { CopilotUIMessage } from "@/features/ask-ai/runtime/types"
-import { uid } from "@/lib/scripted-stream"
+import { MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM, useUrlDoAnexo } from "@/lib/conta/anexos"
+import { imagensDaMensagem, textoDaMensagem, type MensagemDaIa } from "@/lib/ia/mensagem"
+import type { Answer, Feedback } from "@/lib/ia/resposta"
 import { cn } from "@/lib/utils"
-import { statusStepsFor, suggestionsFor, type Answer, type Feedback } from "@/mocks/ask"
-import { CUSTO_RESPOSTA } from "@/mocks/credits"
 
-type Part = CopilotUIMessage["parts"][number]
+type Part = MensagemDaIa["parts"][number]
 type ToolPart = Extract<Part, { toolCallId: string }>
 const isTool = (p: Part): p is ToolPart => p.type.startsWith("tool-")
-/** A sugestão aparece com inicial maiúscula (PD-046: ação em caixa inicial); o texto enviado é o do seed. */
+/** A sugestão aparece com inicial maiúscula (PD-046: ação em caixa inicial); o texto enviado é o mesmo. */
 const inicial = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const titleOf = (p: ToolPart) => (p as { title?: string }).title ?? p.type.replace(/^tool-/, "")
 const stamp = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
@@ -44,35 +56,130 @@ const answerText = (a: Answer) =>
     .filter(Boolean)
     .join("\n")
 
+/**
+ * O status operacional (contrato 05): o que a IA está fazendo agora, lido das consultas que chegam no stream. Antes da
+ * primeira consulta, a leitura da pergunta (ou da imagem); depois da última, a resposta sendo montada.
+ */
+function statusDaResposta(resposta: MensagemDaIa | undefined, comImagem: boolean): string {
+  const consultas = resposta?.parts.filter(isTool) ?? []
+  const aberta = consultas.find((p) => p.state === "input-streaming" || p.state === "input-available")
+  if (aberta) return `Consultando ${emFrase(titleOf(aberta))}…`
+  if (consultas.length) return "Preparando a resposta…"
+  return comImagem ? "Lendo a imagem…" : "Lendo a pergunta…"
+}
+
+const SEM_LEITURA_DE_IMAGEM = "O modelo que responde neste espaço não lê imagem."
+const ERRO_NO_ENVIO = "Não foi possível enviar a imagem. Tente de novo."
+/** O envio não sai (resposta em andamento, sem saldo): o campo guarda o texto e as imagens, sem aviso. */
+const NAO_SAIU = new Error("nao_saiu")
+
+/** Imagem anexada a uma pergunta (PD-089): a referência `anexo:<id>` vira a imagem buscada com a sessão. */
+function ImagemAnexada({ parte }: { parte: FileUIPart }) {
+  const url = useUrlDoAnexo(parte.url)
+  const nome = parte.filename || "Imagem anexada"
+  if (!url)
+    return (
+      <div role="img" aria-label={nome} className="flex size-20 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+        <ImageIcon aria-hidden className="size-4" />
+      </div>
+    )
+  return (
+    <a href={url} target="_blank" rel="noreferrer" aria-label={`Abrir ${nome}`} className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      <MessageAttachment data={{ ...parte, url }} className="size-20 border" />
+    </a>
+  )
+}
+
+/** As imagens escolhidas, antes de enviar: miniaturas com o botão de tirar sempre visível (toque e teclado). */
+function Miniaturas({ desligadas }: { desligadas: boolean }) {
+  const { files, remove } = usePromptInputAttachments()
+  if (!files.length) return null
+  return (
+    <PromptInputHeader className="px-3 pt-3">
+      <PromptInputAttachments className="gap-2 p-0" aria-label="Imagens anexadas">
+        {(f) => (
+          <div className="relative size-14 overflow-hidden rounded-md border bg-muted">
+            <img src={f.url} alt={f.filename || "Imagem anexada"} className="size-full object-cover" />
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon-xs"
+              disabled={desligadas}
+              onClick={() => remove(f.id)}
+              aria-label={`Tirar ${f.filename || "a imagem"}`}
+              className="absolute top-0.5 right-0.5 size-5 rounded-full bg-background/90 shadow-xs"
+            >
+              <X className="size-3" />
+            </Button>
+          </div>
+        )}
+      </PromptInputAttachments>
+    </PromptInputHeader>
+  )
+}
+
+/** O clipe: escolhe imagens (até 4). Com um modelo que não lê imagem, fica desligado e diz por quê. */
+function BotaoDeAnexar({ leImagem, desligado }: { leImagem: boolean; desligado: boolean }) {
+  const { openFileDialog } = usePromptInputAttachments()
+  const dica = leImagem ? `Anexar imagens (até ${MAXIMO_DE_ANEXOS}). Também dá para colar ou arrastar.` : SEM_LEITURA_DE_IMAGEM
+  const inativo = !leImagem || desligado
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            // `aria-disabled` e não `disabled`: o botão desligado continua focável e mostra a dica.
+            <PromptInputButton aria-label="Anexar imagem" aria-disabled={inativo || undefined} onClick={() => !inativo && openFileDialog()} className={cn(inativo && "cursor-not-allowed opacity-50")}>
+              <Paperclip className="size-4" />
+            </PromptInputButton>
+          }
+        />
+        <TooltipContent>{dica}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  )
+}
+
 export type AskConversationProps = {
-  chat: Chat<CopilotUIMessage>
+  chat: Chat<MensagemDaIa>
   company: string
   period: string
-  onSend: (text: string) => void
+  /** Envia a pergunta. Com imagens, resolve depois de enviá-las e rejeita com o texto do erro (o campo guarda tudo). */
+  onSend: (texto: string, imagens?: FileUIPart[]) => Promise<void>
   /** Grava a conversa quando a tela muda as mensagens sem o modelo (turno de contexto, avaliação). */
-  onPersist: (messages: CopilotUIMessage[]) => void
+  onPersist: (messages: MensagemDaIa[]) => void
   onNewConversation: () => void
   /** No expandido, abrir uma entidade citada fecha a conversa (a tela atrás não aparece). */
   onNavigate?: () => void
   wide?: boolean
   autoFocus?: boolean
-  /** Empresa real (fase 4 · PD-084): o saldo, a nota de créditos, as sugestões e o status vêm da API, não do seed. */
-  real?: { semSaldo: boolean; nota: ReactNode; sugestoes: string[]; passos: string[] }
+  /** Sem saldo para a resposta ou sem a IA ligada: a pergunta não sai (PD-057 · PD-088). */
+  bloqueado: boolean
+  /** Acima do campo: o aviso da última pergunta e a nota de créditos. */
+  nota: ReactNode
+  /** Sugestões da conversa vazia, por tela e no vocabulário da empresa. */
+  sugestoes: string[]
+  /** O modelo do espaço lê imagem (PD-089). */
+  leImagem: boolean
+  /** Abaixo do campo, discreto: o modelo que responde e o custo. */
+  rodape: string | null
 }
 
 // 05 Perguntar à IA sobre AI Elements (screen-contracts.md › 05 · PD-012 · ADR-001). O contrato segue igual:
 // contexto fixado na abertura, [Atualizar contexto] deixa rastro, status operacional (as consultas) em vez
 // de raciocínio, resposta no padrão de evidência com "Para aprofundar" e avaliação (PD-056), "não sei" honesto.
-export function AskConversation({ chat, company, period, onSend, onPersist, onNewConversation, onNavigate, wide = false, autoFocus = false, real }: AskConversationProps) {
-  const { messages, status, stop, setMessages } = useChat<CopilotUIMessage>({ chat })
+// A pergunta pode levar imagens (PD-089): colar, arrastar ou o clipe, até 4.
+export function AskConversation({ chat, company, period, onSend, onPersist, onNewConversation, onNavigate, wide = false, autoFocus = false, bloqueado, nota, sugestoes, leImagem, rodape }: AskConversationProps) {
+  const { messages, status, stop, setMessages } = useChat<MensagemDaIa>({ chat })
   const { screen, pinned, repin } = useAskContext()
   const navigate = useNavigate()
   const ctx = pinned ?? screen
   const stale = !sameContext(pinned, screen)
   const busy = status === "submitted" || status === "streaming"
-  // A resposta com dado gasta um crédito (PD-057 · PD-064); sem saldo a pergunta não sai e a nota acima do campo leva à compra.
-  const { podeGastar } = useCredits()
-  const semSaldo = real ? real.semSaldo : !podeGastar(CUSTO_RESPOSTA)
+  // O campo é controlado: se as imagens não sobem, o texto fica para tentar de novo.
+  const [rascunho, setRascunho] = useState("")
+  const [enviando, setEnviando] = useState(false)
+  const [erroDoAnexo, setErroDoAnexo] = useState<string | null>(null)
 
   // Abrir o painel leva o foco ao campo (PD-025); ele volta ao campo quando a resposta chega, senão quem
   // clicou numa sugestão fica no body (a sugestão some).
@@ -83,27 +190,43 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
     if (status === "ready" && document.activeElement === document.body) document.getElementById("ask-composer")?.focus()
   }, [status])
 
-  const trocarMensagens = (next: CopilotUIMessage[]) => {
+  const enviar = async ({ text, files }: PromptInputMessage) => {
+    if (busy || enviando || bloqueado) throw NAO_SAIU
+    if (!text.trim() && files.length === 0) return
+    setErroDoAnexo(null)
+    setEnviando(files.length > 0)
+    try {
+      await onSend(text, files)
+      setRascunho("")
+    } catch (e) {
+      if (e !== NAO_SAIU) setErroDoAnexo(e instanceof Error && e.message ? e.message : ERRO_NO_ENVIO)
+      throw e
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  const trocarMensagens = (next: MensagemDaIa[]) => {
     setMessages(next)
     onPersist(next)
   }
   const updateContext = () => {
     // Sem este turno, as respostas antigas ficariam sob chips de outra tela: o passado mudaria de assunto.
     if (messages.length > 0 && pinned) {
-      trocarMensagens([...messages, { id: uid("s"), role: "system", parts: [{ type: "text", text: `Contexto trocado para ${describe(screen)}. As respostas acima são sobre ${describe(pinned)}.` }], metadata: { at: stamp() } }])
+      trocarMensagens([...messages, { id: nanoid(), role: "system", parts: [{ type: "text", text: `Contexto trocado para ${describe(screen)}. As respostas acima são sobre ${describe(pinned)}.` }], metadata: { at: stamp() } }])
     }
     repin()
   }
-  /** Útil / Não útil fica na própria mensagem: a conversa salva (PD-036) guarda a avaliação junto (Q44 A). */
+  /** Útil / Não útil fica na própria mensagem: a conversa salva guarda a avaliação junto (Q44 A). */
   const avaliar = (id: string, feedback: Feedback | undefined) => trocarMensagens(messages.map((m) => (m.id === id ? { ...m, metadata: { ...m.metadata, feedback } } : m)))
 
   const tail = messages[messages.length - 1]
   const streamingAnswer = busy && tail?.role === "assistant" ? tail : undefined
-  const steps = real?.passos ?? statusStepsFor(ctx)
-  const consultasFeitas = streamingAnswer ? streamingAnswer.parts.filter((p) => isTool(p) && p.state === "output-available").length : 0
-  const statusLabel = busy && !streamingAnswer?.parts.some((p) => p.type === "data-answer") ? steps[Math.min(consultasFeitas, steps.length - 1)] : null
+  const ultimaPergunta = [...messages].reverse().find((m) => m.role === "user")
+  const statusLabel = busy && !streamingAnswer?.parts.some((p) => p.type === "data-answer") ? statusDaResposta(streamingAnswer, !!ultimaPergunta && imagensDaMensagem(ultimaPergunta).length > 0) : null
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant")
   const followUps = !busy ? (lastAssistant?.parts.findLast((p) => p.type === "data-suggestions")?.data.items ?? []) : []
+  const perguntar = (s: string) => void onSend(s).catch(() => undefined)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -146,8 +269,8 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
                 Sugestões
               </span>
               <div className="-mx-2 flex flex-col">
-                {(real?.sugestoes ?? suggestionsFor(ctx)).map((s) => (
-                  <Suggestion key={s} suggestion={s} onClick={onSend} disabled={semSaldo} variant="ghost" className="h-auto min-h-9 w-full justify-start rounded-md px-2 py-1.5 text-left font-normal whitespace-normal">
+                {sugestoes.map((s) => (
+                  <Suggestion key={s} suggestion={s} onClick={perguntar} disabled={bloqueado} variant="ghost" className="h-auto min-h-9 w-full justify-start rounded-md px-2 py-1.5 text-left font-normal whitespace-normal">
                     {inicial(s)}
                   </Suggestion>
                 ))}
@@ -159,17 +282,29 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
             if (m.role === "system")
               return (
                 <p key={m.id} className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-muted-foreground">
-                  {m.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ")}
+                  {textoDaMensagem(m)}
                 </p>
               )
-            if (m.role === "user")
+            if (m.role === "user") {
+              const texto = textoDaMensagem(m)
+              const imagens = imagensDaMensagem(m)
               return (
                 <Message key={m.id} from="user">
-                  <MessageContent>
-                    <p>{m.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ")}</p>
-                  </MessageContent>
+                  {imagens.length > 0 && (
+                    <MessageAttachments>
+                      {imagens.map((p, i) => (
+                        <ImagemAnexada key={`${p.url}-${i}`} parte={p} />
+                      ))}
+                    </MessageAttachments>
+                  )}
+                  {texto && (
+                    <MessageContent>
+                      <p>{texto}</p>
+                    </MessageContent>
+                  )}
                 </Message>
               )
+            }
             // Parada no meio ("Parar"), a consulta que não voltou não entra no "Consultou".
             const tools = m.parts.filter(isTool).filter((p) => p.state === "output-available")
             const answer = m.parts.find((p) => p.type === "data-answer")?.data
@@ -245,27 +380,57 @@ export function AskConversation({ chat, company, period, onSend, onPersist, onNe
         {followUps.length > 0 && (
           <Suggestions aria-label="Próximas perguntas">
             {followUps.map((s) => (
-              <Suggestion key={s} suggestion={s} onClick={onSend} disabled={semSaldo} size="xs" className="rounded-md px-2.5 font-normal">
+              <Suggestion key={s} suggestion={s} onClick={perguntar} disabled={bloqueado} size="xs" className="rounded-md px-2.5 font-normal">
                 {inicial(s)}
               </Suggestion>
             ))}
           </Suggestions>
         )}
-        {/* Saldo baixo ou esgotado (PD-057): uma nota só, acima do campo, em vez de uma a cada resposta. */}
-        {real ? real.nota : <CreditsNote compact />}
-        <PromptInput onSubmit={({ text }) => onSend(text)} className="rounded-xl bg-background shadow-xs">
+        {/* Saldo baixo ou esgotado (PD-057) e o aviso da última pergunta: uma nota só, acima do campo. */}
+        {nota}
+        {erroDoAnexo && (
+          <p role="alert" className="text-xs text-destructive">
+            {erroDoAnexo}
+          </p>
+        )}
+        <PromptInput
+          onSubmit={enviar}
+          accept={TIPOS_DE_IMAGEM}
+          multiple
+          maxFiles={leImagem ? MAXIMO_DE_ANEXOS : 0}
+          maxFileSize={TAMANHO_MAXIMO}
+          onError={(e) => setErroDoAnexo(leImagem ? (TEXTO_DO_ERRO_DE_ANEXO[e.code] ?? e.message) : SEM_LEITURA_DE_IMAGEM)}
+          className="rounded-xl bg-background shadow-xs"
+        >
+          <Miniaturas desligadas={enviando} />
           <PromptInputBody>
-            <PromptInputTextarea id="ask-composer" aria-label="Pergunte sobre os dados desta tela" placeholder={`Pergunte sobre ${assunto(ctx)}…`} className="min-h-10 text-sm" />
+            <PromptInputTextarea
+              id="ask-composer"
+              value={rascunho}
+              onChange={(e) => setRascunho(e.currentTarget.value)}
+              aria-label="Pergunte sobre os dados desta tela"
+              placeholder={`Pergunte sobre ${assunto(ctx)}…`}
+              className="min-h-10 text-sm"
+            />
           </PromptInputBody>
           <PromptInputFooter className="py-1">
             <PromptInputTools>
+              <BotaoDeAnexar leImagem={leImagem} desligado={enviando} />
               <span className="px-1 text-[11px] text-muted-foreground">Enter envia; Shift+Enter quebra a linha</span>
             </PromptInputTools>
-            <PromptInputSubmit status={status} disabled={semSaldo && !busy} onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined} aria-label={busy ? "Parar" : "Enviar"} className="rounded-full">
-              {busy ? undefined : <ArrowUp className="size-4" />}
+            {/* Subindo as imagens, o botão mostra o andamento; com a resposta em andamento, vira Parar. */}
+            <PromptInputSubmit
+              status={enviando ? "submitted" : status}
+              disabled={enviando || (bloqueado && !busy)}
+              onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined}
+              aria-label={enviando ? "Enviando as imagens" : busy ? "Parar" : "Enviar"}
+              className="rounded-full"
+            >
+              {busy || enviando ? undefined : <ArrowUp className="size-4" />}
             </PromptInputSubmit>
           </PromptInputFooter>
         </PromptInput>
+        {rodape && <p className="text-center text-[11px] text-muted-foreground">{rodape}</p>}
       </div>
     </div>
   )

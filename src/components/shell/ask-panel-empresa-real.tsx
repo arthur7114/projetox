@@ -1,25 +1,30 @@
 import type { Chat } from "@ai-sdk/react"
+import type { FileUIPart } from "ai"
 import { Plus, X } from "lucide-react"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 
 import { CreditsNote } from "@/components/domain/credits-note"
 import { useAskContext, type AskScreenContext } from "@/components/shell/ask-context"
-import { AskPanelSemDado } from "@/components/shell/ask-panel-sem-dado"
+import { AskPanelSemDado, IaDesligada } from "@/components/shell/ask-panel-sem-dado"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
-import type { CopilotUIMessage } from "@/features/ask-ai/runtime/types"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
+import { enviarAnexos, TEXTO_DO_ERRO_DE_ANEXO } from "@/lib/conta/anexos"
 import { supabase } from "@/lib/conta/cliente"
+import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { abrirConversa, gravarConversa, listarConversas, renovaEm, useIa, type ConversaSalva, type EstadoDaIa } from "@/lib/conta/ia"
 import { diaCurto, hojeEmBrasilia } from "@/lib/conta/periodo"
+import { textoDaMensagem, type MensagemDaIa } from "@/lib/ia/mensagem"
+import { sugestoesIniciais } from "@/lib/ia/sugestoes"
 import { cn } from "@/lib/utils"
-import type { EmpresaReal } from "@/mocks/companies"
 
-// 05 Perguntar à IA na empresa real (fase 4 · PD-084): a mesma conversa (AI Elements) e o mesmo contrato, com o
-// Copiloto de verdade no servidor (server/rotas/ia.ts). As conversas ficam no banco, de quem pergunta (Q88 A); a resposta
-// com dado gasta 1 crédito do espaço, cobrado no servidor quando chega (PD-064). Sem dado da Meta Ads, a nota de sempre.
+// 05 Perguntar à IA (PD-084 · PD-088 · PD-089): a conversa (AI Elements) com o Copiloto no servidor (server/rotas/ia.ts),
+// pelo OpenRouter, com o modelo do espaço. As conversas ficam no banco, de quem pergunta (Q88 A); a resposta com dado
+// gasta 1 crédito do espaço, cobrado no servidor quando chega (PD-064). A pergunta pode levar imagens (até 4): a tela
+// envia antes (`enviarAnexos`) e a mensagem leva só a referência. Sem dado da Meta Ads ou sem a IA ligada, o painel diz
+// o que falta.
 
 const AskConversation = lazy(() => import("@/components/shell/ask-conversation").then((m) => ({ default: m.AskConversation })))
 
@@ -27,22 +32,14 @@ type ChatClass = (typeof import("@ai-sdk/react"))["Chat"]
 type TransportClass = (typeof import("ai"))["DefaultChatTransport"]
 type Env = { ctx: AskScreenContext; periodo: { rotulo: string; de: string; ate: string }; comparar: string }
 
-const PASSOS = ["Consultando Meta Ads…", "Comparando períodos…", "Buscando metas e achados…", "Preparando análise…"]
-
-/** Sugestões do contexto, no vocabulário da empresa (PD-048). */
-function sugestoes(ctx: AskScreenContext, custo: string): string[] {
-  if (ctx.entity?.kind === "campaign") return [`por que o ${custo} mudou nesta campanha?`, "qual conjunto está pior?", "como foi a última semana?"]
-  if (ctx.entity?.kind === "insight") return ["explique esta detecção", "qual conjunto puxa o número?", "o que acontece se eu não agir?"]
-  if (ctx.scope === "Desempenho") return [`qual campanha tem o melhor ${custo}?`, "o que mudou nos últimos 7 dias?", "onde o investimento rende menos?"]
-  if (ctx.scope === "Metas") return ["vou bater as metas do mês?", `o que puxa o ${custo} para cima?`, "qual meta está mais longe?"]
-  return ["como está o mês até agora?", `qual campanha tem o melhor ${custo}?`, "o que mudou nos últimos 7 dias?"]
-}
-
+/** O que a API respondeu quando a pergunta não saiu (a tela escolhe o texto). `ia_sem_configuracao` tem estado próprio. */
 const ERROS: Record<string, string> = {
   sem_saldo: "Créditos de IA esgotados.",
   sem_dado: "A Meta Ads ainda não tem dado para ler.",
-  ia_sem_configuracao: "O Perguntar à IA não está disponível agora.",
+  dados_invalidos: "A pergunta não pôde ser lida. Encurte o texto e tente de novo.",
 }
+
+const creditos = (n: number) => (n === 1 ? "1 crédito" : `${n} créditos`)
 
 function Carregando() {
   return (
@@ -65,22 +62,43 @@ export function AskPanelDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
 function PainelAberto({ empresa }: { empresa: EmpresaReal }) {
   const { dados: fontes } = useConexoes(empresa.id)
   const { dados: ia, recarregar } = useIa(empresa.id)
+  // Aberta a conversa, ela fica: se a IA cair no meio (a chave saiu), o aviso vai no lugar do campo e o que já foi
+  // respondido continua à vista.
+  const [abriu, setAbriu] = useState(false)
+  // A IA pode ser ligada em Integrações (nesta aba ou em outra): reabrir o painel ou voltar à janela relê o estado.
+  const { open } = useAskContext()
+  const primeiraLeitura = useRef(true)
+  useEffect(() => {
+    if (primeiraLeitura.current) {
+      primeiraLeitura.current = false
+      return
+    }
+    if (open) void recarregar()
+  }, [open, recarregar])
+  useEffect(() => {
+    const aoVoltar = () => void recarregar()
+    window.addEventListener("focus", aoVoltar)
+    return () => window.removeEventListener("focus", aoVoltar)
+  }, [recarregar])
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
-  if (fontes && !temDado(conexao)) return <AskPanelSemDado empresa={empresa} />
-  if (ia && !ia.ligada) return <AskPanelSemDado empresa={empresa} texto={`O Perguntar à IA ainda não está disponível para a ${empresa.nome}.`} />
-  if (!fontes || !ia) return <AskPanelSemDado empresa={empresa} texto={null} />
-  return <Painel empresa={empresa} ia={ia} lerSaldo={recarregar} />
+  const semDado = !!fontes && !temDado(conexao)
+  const desligada = !!ia && !ia.ligada
+  if (fontes && ia && !semDado && !desligada && !abriu) setAbriu(true)
+  if (abriu && ia) return <Painel empresa={empresa} ia={ia} lerSaldo={recarregar} />
+  if (semDado || desligada) return <AskPanelSemDado empresa={empresa} semDado={semDado} iaDesligada={desligada} gerente={ia?.gerente} />
+  return <AskPanelSemDado empresa={empresa} carregando />
 }
 
 function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaIa; lerSaldo: () => Promise<void> }) {
   const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin } = useAskContext()
   const { periodo, comparar } = usePeriodoReal()
   const ctx = pinned ?? screen
-  const custo = empresa.vocabulario === "lead" ? "CPL" : "CPA"
   const [conversas, setConversas] = useState<ConversaSalva[]>([])
+  // O aviso da última pergunta: um texto, ou a IA desligada no meio da conversa (o 503 `ia_sem_configuracao`).
   const [aviso, setAviso] = useState<string | null>(null)
+  const [iaCaiu, setIaCaiu] = useState(false)
   const [libs, setLibs] = useState<{ Chat: ChatClass; Transport: TransportClass } | null>(null)
-  const [chat, setChat] = useState<Chat<CopilotUIMessage> | null>(null)
+  const [chat, setChat] = useState<Chat<MensagemDaIa> | null>(null)
   const ativa = chat ? conversas.find((c) => c.id === chat.id) : undefined
 
   // O que a próxima pergunta leva: o contexto fixado e o período do topo (as datas, não só o rótulo).
@@ -95,11 +113,11 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
   }, [empresa.id])
 
   const novoChat = useCallback(
-    (l: { Chat: ChatClass; Transport: TransportClass }, id: string, messages: CopilotUIMessage[]) =>
-      new l.Chat<CopilotUIMessage>({
+    (l: { Chat: ChatClass; Transport: TransportClass }, id: string, messages: MensagemDaIa[]) =>
+      new l.Chat<MensagemDaIa>({
         id,
         messages,
-        transport: new l.Transport<CopilotUIMessage>({
+        transport: new l.Transport<MensagemDaIa>({
           api: `/api/empresas/${empresa.id}/perguntar`,
           prepareSendMessagesRequest: async ({ id: conversa, messages: todas }) => {
             const token = supabase ? (await supabase.auth.getSession()).data.session?.access_token : undefined
@@ -117,8 +135,9 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
           void lerSaldo()
         },
         onError: (e) => {
-          const codigo = /"erro":"(\w+)"/.exec(e.message)?.[1]
-          setAviso(ERROS[codigo ?? ""] ?? "Não foi possível responder agora. Tente de novo.")
+          const codigo = /"erro":"(\w+)"/.exec(e.message)?.[1] ?? ""
+          if (codigo === "ia_sem_configuracao") setIaCaiu(true)
+          else setAviso(ERROS[codigo] ?? "Não foi possível responder agora. Tente de novo.")
           void lerSaldo()
         },
       }),
@@ -150,22 +169,39 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
   }, [open, chat])
 
   const semSaldo = ia.saldo < ia.custo
-  const send = (texto: string) => {
+  // A IA desligada no espaço bloqueia a pergunta; o 503 no meio da conversa dá o mesmo aviso até a próxima pergunta.
+  const desligada = !ia.ligada
+  const bloqueado = semSaldo || desligada
+  const leImagem = ia.modelo?.imagem !== false
+
+  /** A pergunta, com as imagens enviadas antes (PD-089). Falhou o envio: rejeita com o texto, e o campo guarda tudo. */
+  const send = async (texto: string, arquivos: FileUIPart[] = []) => {
     const q = texto.trim()
-    if (!chat || !q || chat.status === "submitted" || chat.status === "streaming" || semSaldo) return
+    if (!chat || chat.status === "submitted" || chat.status === "streaming" || bloqueado || (!q && !arquivos.length)) return
     setAviso(null)
-    chat.sendMessage({ text: q, metadata: { at: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) } })
+    setIaCaiu(false)
+    let imagens: FileUIPart[] = []
+    if (arquivos.length) {
+      const r = await enviarAnexos(empresa.id, arquivos)
+      if (r.erro || !r.partes.length) throw new Error(TEXTO_DO_ERRO_DE_ANEXO[r.erro ?? ""] ?? "Não foi possível enviar a imagem. Tente de novo.")
+      imagens = r.partes
+    }
+    const at = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    // Não espera a resposta: o campo já fica livre e o status mostra as consultas.
+    void chat.sendMessage({ parts: [...imagens, ...(q ? [{ type: "text" as const, text: q }] : [])], metadata: { at } })
   }
   // Troca de contexto e Útil / Não útil: a tela muda as mensagens sem o modelo e grava a conversa inteira.
-  const persist = (mensagens: CopilotUIMessage[]) => {
+  const persist = (mensagens: MensagemDaIa[]) => {
     if (!chat) return
-    const primeira = mensagens.find((m) => m.role === "user")?.parts.map((p) => (p.type === "text" ? p.text : "")).join(" ").trim()
-    const titulo = ativa?.titulo ?? (primeira ? primeira.charAt(0).toUpperCase() + primeira.slice(1, 42) : "Conversa")
+    const pergunta = mensagens.find((m) => m.role === "user")
+    const primeira = pergunta ? textoDaMensagem(pergunta) : ""
+    const titulo = ativa?.titulo ?? (primeira ? primeira.charAt(0).toUpperCase() + primeira.slice(1, 42) : pergunta ? "Imagem anexada" : "Conversa")
     void gravarConversa(empresa.id, chat.id, { titulo, contexto: ativa?.contexto ?? ctx, periodo: periodo.rotulo, mensagens }).then(() => lerConversas())
   }
   const nova = () => {
     if (!libs) return
     setAviso(null)
+    setIaCaiu(false)
     setChat(novoChat(libs, crypto.randomUUID(), []))
     repin()
   }
@@ -181,15 +217,23 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
 
   const nota = (
     <>
-      {aviso && (
-        <p role="status" className="rounded-xl bg-muted/60 px-3 py-2 text-xs">
-          {aviso}
-        </p>
+      {desligada || iaCaiu ? (
+        <div role="status" className="rounded-xl bg-muted/60 px-3 py-2">
+          <IaDesligada empresa={empresa} gerente={ia.gerente} onNavigate={() => setOpen(false)} compacto />
+        </div>
+      ) : (
+        aviso && (
+          <p role="status" className="rounded-xl bg-muted/60 px-3 py-2 text-xs">
+            {aviso}
+          </p>
+        )
       )}
       <CreditsNote compact real={{ saldo: ia.saldo, renova: renovaEm() }} />
     </>
   )
-  const real = { semSaldo, nota, sugestoes: sugestoes(ctx, custo), passos: PASSOS }
+  // O modelo que responde e o custo (PD-088 · PD-064), discreto abaixo do campo.
+  const rodape = ia.modelo && !desligada && !iaCaiu ? `${ia.modelo.nome} responde · ${creditos(ia.custo)} por resposta com dado` : null
+  const sugestoes = sugestoesIniciais(ctx, vocabDe(empresa.vocabulario))
 
   const conversa = (largo: boolean) =>
     chat ? (
@@ -205,7 +249,11 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
           onNavigate={largo ? () => setOpen(false) : undefined}
           wide={largo}
           autoFocus
-          real={real}
+          bloqueado={bloqueado}
+          nota={nota}
+          sugestoes={sugestoes}
+          leImagem={leImagem}
+          rodape={rodape}
         />
       </Suspense>
     ) : (
