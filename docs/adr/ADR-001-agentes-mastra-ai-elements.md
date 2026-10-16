@@ -52,3 +52,25 @@ Partes de dado próprias (`data-*`): no Marketing OS (`features/agents/runtime/t
 - **Rodar Mastra de verdade já no protótipo** (`mastra dev` na porta 4111 + chave de modelo). Recusada por agora: exige backend, chave e custo, e o PRD ainda não fechou créditos e consumo. O ADR deixa o caminho pronto.
 - **Componentes de chat do shadcn** (`message`, `bubble`, `message-scroller`). Eles suportam Base UI nativamente, mas não têm Tool · Reasoning · Confirmation · Artifact · Sources, que são o núcleo do Marketing OS. Seguimos no AI Elements e adaptamos os poucos pontos Radix (a issue vercel/ai-elements#383 acompanha a variante Base UI).
 - **LangGraph / OpenAI Agents SDK**. Recusadas pela decisão do usuário (Mastra) e porque o stack é TypeScript de ponta a ponta.
+
+## Nota de implementação · 2026-10-01 · fase 4 (PD-084)
+
+O Copiloto (Perguntar à IA) roda de verdade na empresa real; os exemplos seguem no `ScriptedTransport`.
+
+```
+Tela     AskConversation (AI Elements) igual · ask-panel-empresa-real.tsx
+Fio      DefaultChatTransport → POST /api/empresas/:id/perguntar (stream de UIMessage, v7)
+Agente   new Agent({ id: "copiloto-growth", instructions, model: anthropic("claude-opus-5-5"), tools }) por pergunta
+Tools    consultar_midia · detalhar_midia · buscar_metas · buscar_achados (leem o banco com a sessão da pessoa)
+         + responder (a resposta no padrão de evidência; a API a converte em data-answer)
+Stream   toAISdkStream(stream, { version: "v7" }) filtrado: sem texto solto nem raciocínio; a saída de cada consulta
+         chega à tela como o resumo dela
+Memória  sem a memória do Mastra: a conversa fica em public.conversas (de quem pergunta · Q88 A) e o histórico vai ao
+         modelo em texto, sem raciocínio de outra resposta (o raciocínio assinado só volta dentro da mesma resposta)
+```
+
+- O agente não fica registrado no servidor do Mastra: as rotas `/api/agents/*` dele não cobrariam crédito nem guardariam a conversa.
+- `stopWhen` para na ferramenta `responder` (sem uma chamada a mais ao modelo); esforço `medium` explícito; cache no system prompt; sem temperatura nem ferramenta forçada (o Opus 5.5 recusa as duas).
+- A leitura do achado e os Insights (`server/ia/leituras.ts`) são agentes de uma ferramenta só, no job, com o contexto pronto do banco.
+- Os agentes do Marketing OS seguem no roteiro dos exemplos até a fase 4b.
+

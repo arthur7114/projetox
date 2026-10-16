@@ -8,7 +8,7 @@ import { useRoutines } from "@/app/use-routines"
 import { useTriage } from "@/app/use-triage"
 import { usePersistentState } from "@/lib/persist"
 import { failureLine, gapTitle } from "@/lib/sources"
-import { activeCompanyId, type CompanyId } from "@/mocks/companies"
+import { activeCompanyId, empresaReal, type CompanyId } from "@/mocks/companies"
 import { FRANQUIA, RENOVA_EM } from "@/mocks/credits"
 import { dayValue } from "@/mocks/intelligence"
 import { reportRuns as seedReportRuns } from "@/mocks/misc"
@@ -59,6 +59,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   const items = useMemo(() => {
     const out: Omit<AppNotification, "unread">[] = []
+    // Empresa real sem fonte (PD-080): o sino fica vazio; nada do seed da Norte, que segue carregado por baixo.
+    if (empresaReal) return []
     // Achados: alta severidade e o resto têm preferências separadas (Configurações › Notificações).
     for (const i of allItems) {
       if (!inApp(i.severity === "high" ? "Alertas de alta severidade" : "Achados e oportunidades")) continue

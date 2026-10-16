@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="pt-BR">
+  <body style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f1f2e">
+    <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
+      <p style="margin:0 0 24px;font-weight:600;color:#023759">The Growth</p>
+      <p style="margin:0 0 16px;font-size:16px;line-height:1.5">Confirme o e-mail {{ .Email }} para ativar a sua conta.</p>
+      <!-- O link volta para a origem de quem se cadastrou (produção ou preview) e a tela confirma o token_hash
+           (ADR-002 › Q74 A). RedirectTo sempre traz "?", então o token entra com "&". -->
+      <p style="margin:0 0 24px"><a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email" style="display:inline-block;background:#023759;color:#ffffff;text-decoration:none;padding:10px 16px;border-radius:8px;font-weight:600">Confirmar e-mail</a></p>
+      <p style="margin:0;font-size:13px;line-height:1.5;color:#5b6b7a">Se não foi você que criou a conta, ignore este e-mail.</p>
+    </div>
+  </body>
+</html>

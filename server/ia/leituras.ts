@@ -1,0 +1,136 @@
+import { Agent } from "@mastra/core/agent"
+import { createTool } from "@mastra/core/tools"
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { z } from "zod"
+
+import type { ConfigDaIA } from "../ambiente.js"
+import { comCache, criarModelo, ESFORCO, registrarUso, somarUso, usoVazio } from "./modelo.js"
+import { hojeEmBrasilia, VOZ } from "./textos.js"
+
+// A IA que roda sozinha (Q86 A · PD-084), no job de hora em hora, depois das rodadas da Meta Ads e com a chave secreta:
+//   leitura   uma por achado de Precisa de ação quando ele abre: interpretação, hipótese e recomendação (contrato 04.1)
+//   insights  Pode melhorar e Indo bem do Início, uma vez por dia, depois da revisão (contrato 01 · PD-068)
+// Nenhuma das duas gasta crédito da conta; as duas entram na medição. O contexto vem pronto do banco (`ia_contexto_*`):
+// uma chamada ao modelo por execução, com a resposta numa ferramenta.
+
+const Leitura = z.object({
+  interpretacao: z.string().min(1).max(320).describe("O que os números mostram juntos, em 1 ou 2 frases."),
+  hipotese: z.string().min(1).max(320).describe("Uma explicação possível, dita como possível, nunca como causa."),
+  recomendacao: z.string().min(1).max(320).describe("Uma ação concreta e o que observar depois dela."),
+})
+
+const Insights = z.object({
+  itens: z
+    .array(
+      z.object({
+        grupo: z.enum(["melhorar", "bem"]).describe("melhorar: Pode melhorar · bem: Indo bem"),
+        titulo: z.string().min(1).max(80).describe('Curto, com o número: "Remarketing com CPA 37% menor".'),
+        dado: z.string().min(1).max(200).describe("Os números que sustentam, com o período."),
+        recomendacao: z.string().max(200).optional().describe("Só em Pode melhorar: o que fazer."),
+        campanha: z.string().max(40).optional().describe("O id da campanha de que o item fala, se falar de uma."),
+      }),
+    )
+    .max(4),
+})
+
+type Execucao<T> = { saida: T | null; uso: ReturnType<typeof usoVazio> }
+
+/** Uma chamada ao modelo que entrega o resultado na ferramenta `nome` (com o schema dela). */
+async function escrever<T>(ia: ConfigDaIA, nome: string, descricao: string, schema: z.ZodType<T>, sistema: string, pedido: string): Promise<Execucao<T>> {
+  const uso = usoVazio()
+  const agente = new Agent({
+    id: `ia-${nome}`,
+    name: nome,
+    instructions: comCache(sistema),
+    model: criarModelo(ia),
+    tools: { [nome]: createTool({ id: nome, description: descricao, inputSchema: schema, execute: async () => ({ ok: true }) }) },
+  })
+  let saida: T | null = null
+  await agente.generate(pedido, {
+    maxSteps: 2,
+    providerOptions: ESFORCO,
+    modelSettings: { maxOutputTokens: 8000 },
+    onStepFinish: (passo: { usage?: Parameters<typeof somarUso>[1]; toolCalls?: unknown[] }) => {
+      somarUso(uso, passo.usage)
+      for (const t of passo.toolCalls ?? []) {
+        const c = t as { toolName?: string; args?: unknown; input?: unknown; payload?: { toolName?: string; args?: unknown } }
+        if ((c.toolName ?? c.payload?.toolName) !== nome) continue
+        const lido = schema.safeParse(c.args ?? c.input ?? c.payload?.args)
+        if (lido.success) saida = lido.data
+      }
+    },
+    // Entregue a ferramenta, não há mais o que fazer.
+    stopWhen: (({ steps }: { steps: { toolCalls?: unknown[] }[] }) => steps.some((s) => (s.toolCalls ?? []).length > 0)) as never,
+  })
+  return { saida, uso }
+}
+
+type Contexto = Record<string, unknown> & { empresa: { nome: string; segmento: string | null; vocabulario: string } }
+
+function sistemaDaLeitura(): string {
+  return [
+    "Você escreve a leitura da IA de um achado da The Growth para quem opera a mídia paga da empresa.",
+    "O achado vem de uma regra determinística (variação de 7 dias, orçamento ou meta) sobre a Meta Ads. Você recebe o achado, a série por dia que a regra leu e o detalhe um nível abaixo (conjuntos da campanha, ou campanhas da conta) nas duas janelas.",
+    "Escreva três camadas: interpretação (o que os números mostram juntos), hipótese (o que pode explicar, apontando quem puxa a variação no detalhe) e recomendação (uma ação e o que observar depois).",
+    "Entregue chamando a ferramenta escrever_leitura uma vez.",
+    VOZ,
+  ].join("\n")
+}
+
+function sistemaDosInsights(): string {
+  return [
+    "Você escreve os Insights do Início da The Growth: o que pode melhorar e o que vai bem na mídia paga da empresa, lendo a Meta Ads.",
+    "Você recebe o mês até ontem, o mês passado, a semana contra a anterior (total e por campanha), as metas do mês e os achados abertos.",
+    "Até 2 itens por grupo, só quando o dado sustenta; nenhum é melhor que um item fraco. Não repita o que já é um achado aberto.",
+    "Pode melhorar traz o dado e a recomendação; Indo bem traz o dado.",
+    "Entregue chamando a ferramenta escrever_insights uma vez.",
+    VOZ,
+  ].join("\n")
+}
+
+/** Leituras pendentes e Insights do dia, até o prazo. Devolve quantas leituras e quantos Insights foram escritos. */
+export async function escreverComIA(ia: ConfigDaIA, job: SupabaseClient, prazo: number): Promise<{ leituras: number; insights: number }> {
+  const feito = { leituras: 0, insights: 0 }
+  // Uma chamada leva de segundos a um minuto: não começa outra a menos de 60 s do prazo.
+  const temTempo = () => Date.now() < prazo - 60_000
+
+  const { data: fila } = await job.rpc("ia_achados_para_ler", { p_limite: 8 })
+  for (const item of (fila ?? []) as { achado: string; empresa: string }[]) {
+    if (!temTempo()) break
+    try {
+      const { data: ctx, error } = await job.rpc("ia_contexto_do_achado", { p_achado: item.achado })
+      if (error || !ctx) continue
+      const c = ctx as Contexto
+      const r = await escrever(ia, "escrever_leitura", "Entrega a leitura do achado.", Leitura, sistemaDaLeitura(), `Empresa: ${c.empresa.nome}${c.empresa.segmento ? ` (${c.empresa.segmento})` : ""}. Hoje: ${hojeEmBrasilia()}.\n\n${JSON.stringify(ctx)}`)
+      await registrarUso(job, { empresa: item.empresa, pessoa: null, funcionalidade: "leitura", uso: r.uso, creditos: 0 })
+      if (!r.saida) continue
+      const { error: e2 } = await job.rpc("ia_gravar_leitura", { p_achado: item.achado, p_leitura: r.saida })
+      if (!e2) feito.leituras++
+    } catch (e) {
+      console.error("ia: leitura", item.achado, e)
+    }
+  }
+
+  const { data: empresas } = await job.rpc("ia_empresas_para_insights", { p_limite: 5 })
+  for (const { empresa } of (empresas ?? []) as { empresa: string }[]) {
+    if (!temTempo()) break
+    try {
+      const { data: ctx, error } = await job.rpc("ia_contexto_da_empresa", { p_empresa: empresa })
+      if (error || !ctx) continue
+      const c = ctx as Contexto & { ontem: string; semana: { campanhas: { id: string; nome: string }[] }; semanaAnterior: { campanhas: { id: string; nome: string }[] } }
+      const r = await escrever(ia, "escrever_insights", "Entrega os Insights do Início.", Insights, sistemaDosInsights(), `Empresa: ${c.empresa.nome}${c.empresa.segmento ? ` (${c.empresa.segmento})` : ""}. Hoje: ${hojeEmBrasilia()}.\n\n${JSON.stringify(ctx)}`)
+      await registrarUso(job, { empresa, pessoa: null, funcionalidade: "insights", uso: r.uso, creditos: 0 })
+      if (!r.saida) continue
+      // O item que fala de uma campanha leva o nome dela, para a tela ligar ao detalhe.
+      const nomes = new Map([...c.semana.campanhas, ...c.semanaAnterior.campanhas].map((x) => [x.id, x.nome]))
+      const itens = r.saida.itens.map(({ campanha, ...i }) =>
+        campanha && nomes.has(campanha) ? { ...i, nivel: "campanha", entidadeId: campanha, entidade: nomes.get(campanha) } : { ...i, nivel: "conta" },
+      )
+      const { error: e2 } = await job.rpc("ia_gravar_insights", { p_empresa: empresa, p_itens: itens, p_dado_ate: c.ontem })
+      if (!e2) feito.insights++
+    } catch (e) {
+      console.error("ia: insights", empresa, e)
+    }
+  }
+  return feito
+}

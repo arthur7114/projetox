@@ -15,6 +15,7 @@ Toda tela opera sob `[Empresa ▾] [Período ▾]`. Conta / canal / loja são fi
 `Perguntar à IA` é ação global persistente no header de toda tela; abre painel contextual que pode expandir para conversa completa (PD-012). Não é item de navegação.
 `🔔 Notificações` (PD-037) fica ao lado, também em toda tela: recebe o que é entregue "no aplicativo" — achados (pelas preferências de Configurações), leituras de rotina, relatórios prontos, erro de integração, saldo de créditos de IA baixo ou esgotado (PD-057) — e leva ao item. Não é item de navegação nem destino.
 O que a pessoa faz no protótipo fica guardado neste navegador (PD-036), separado por empresa (PD-042); Configurações › Espaço de trabalho › "Restaurar dados de exemplo" volta ao seed das duas.
+Com login (PD-079 · PD-080): sem sessão, toda rota do app vai a `/entrar?voltar=`; o seletor lista as empresas da pessoa, do banco, e embaixo os **Exemplos** (Norte e Clínica Aurora). Na empresa da pessoa, Início, Desempenho (com o detalhe da campanha), Metas e Achados (com o detalhe) leem a Meta Ads de verdade quando ela tem dado (fase 3 · PD-083): um painel só da mídia no Início, campanha → conjunto → anúncio no Desempenho, metas do mês e as regras de detecção rodando no banco; sem dado, ou nas telas que ainda não leem (Dashboards, E-commerce, Relatórios, Marketing OS), fica a lacuna de fonte, que diz o estado da Meta Ads (nenhuma, importando o histórico, atualizada até a hora de hoje · PD-082, em falha, pedindo nova autorização ou desconectada) e leva a Integrações, onde ela conecta (fase 2 do ADR-002). Com dado da Meta Ads, o Perguntar à IA responde de verdade (fase 4 · PD-084), com as conversas no banco, de quem pergunta; o achado de Precisa de ação ganha a leitura da IA e o Início, os Insights do dia; Configurações ganha Créditos de IA do espaço, com o pedido de recarga ao time. Sem dado, o Perguntar à IA diz que não há dado; o sino fica vazio. Integrações, Configurações, Formações, Processos e Serviços abrem. O espaço de trabalho é gerenciado por quem o criou (PD-078). Sem banco no deploy, o app é o protótipo de sempre, sem login.
 
 ## Navegação (decidida)
 
@@ -237,6 +238,11 @@ Router       src/app/router.tsx                       createBrowserRouter; layou
 /integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider; conectar em 3 passos `components/connect-dialog.tsx` · `?conectar=` · `?categoria=` · PD-043)
 /onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora do menu; 4 passos; conectar = o mesmo diálogo)
 /settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; Administração › Configurações; tabs 12.2–12.4 + Plano Performance + Créditos de IA `?secao=creditos` `&comprar=1`; pessoas e convites; Dados de exemplo › Simular falha e Simular saldo · PD-053 · PD-055 · PD-057)
+/entrar · /criar-conta               20 · 20.1 Contas        features/conta/entrar-screen.tsx · criar-conta-screen.tsx   (fora da shell, carregam ao abrir; sem sessão, toda rota do app vai a /entrar?voltar= · PD-079)
+/recuperar-senha · /nova-senha      20.2 Recuperar senha    features/conta/recuperar-senha-screen.tsx   (/nova-senha abre pelo link do e-mail)
+/confirmar                          20.1 (link do e-mail)   features/conta/confirmar-screen.tsx   (sem tela própria: confirma o e-mail e segue para o convite ou a Configuração inicial)
+/convite/:token                     20.3 Aceitar convite    features/conta/convite-screen.tsx
+/api/*                              API                     server/ + api/index.ts (Vercel Function · ADR-002 › Notas de implementação)
 ```
 
 Sem rota: Perguntar à IA (shell) · Action Preview (camada sobre 04.1) · Campaigns 02.2 (sub-área; rota a definir com o contrato).

@@ -1,0 +1,39 @@
+// Formato de `GET /api/eu` (função `public.eu()` do banco): a pessoa, os espaços de trabalho e, em cada um, as
+// empresas em que ela está, com o perfil (PD-053). `gerencia` diz se ela criou o espaço (PD-078).
+
+export type Perfil = "administrador" | "membro"
+export type Vocabulario = "venda" | "lead"
+
+export type EmpresaDaPessoa = {
+  id: string
+  nome: string
+  segmento: string | null
+  vocabulario: Vocabulario
+  perfil: Perfil
+}
+
+export type EspacoDaPessoa = {
+  id: string
+  nome: string
+  gerencia: boolean
+  plano: { id: string; nome: string; empresas: number; pessoas: number; creditosMes: number }
+  empresas: EmpresaDaPessoa[]
+}
+
+export type Eu = {
+  pessoa: { id: string; nome: string; email: string } | null
+  espacos: EspacoDaPessoa[]
+}
+
+export const PERFIL_LABEL: Record<Perfil, string> = { administrador: "Administrador", membro: "Membro" }
+
+/** Como a empresa chama o resultado da mídia (PD-048), na Configuração inicial e em Adicionar empresa. */
+export const VOCABULARIOS: { id: Vocabulario; titulo: string; nota: string }[] = [
+  { id: "venda", titulo: "Vendas", nota: "Conversões e CPA, para quem vende." },
+  { id: "lead", titulo: "Leads", nota: "Leads e CPL, para quem capta contato." },
+]
+
+/** Todas as empresas da pessoa, com o espaço de cada uma. */
+export function empresasDe(eu: Eu | null): (EmpresaDaPessoa & { espaco: EspacoDaPessoa })[] {
+  return (eu?.espacos ?? []).flatMap((espaco) => espaco.empresas.map((e) => ({ ...e, espaco })))
+}

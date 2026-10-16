@@ -1,0 +1,45 @@
+import { MastraServer } from "@mastra/hono"
+import { Hono } from "hono"
+
+import { lerAmbiente } from "./ambiente.js"
+import { criarMastra } from "./mastra.js"
+import { rotasDaConta } from "./rotas/conta.js"
+import { rotasDaEquipe } from "./rotas/equipe.js"
+import { rotasDaIa } from "./rotas/ia.js"
+import { rotasDasFontes } from "./rotas/fontes.js"
+import { rotasDaMidia } from "./rotas/midia.js"
+import { rotasDasMetas } from "./rotas/metas.js"
+import type { AppDaApi } from "./tipos.js"
+
+// API da The Growth (ADR-002): Hono com o servidor do Mastra, tudo sob /api. Na Vercel roda como uma função
+// (api/index.ts), no mesmo deploy das telas; localmente, `npm run dev:api` (server/dev.ts) e o Vite repassa /api.
+export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<AppDaApi> {
+  const app: AppDaApi = new Hono()
+  const { ambiente, faltam } = lerAmbiente(env)
+
+  // Antes do Mastra: responde mesmo sem configuração, e não expõe valor de variável, só o nome do que falta.
+  app.get("/api/saude", (c) => (ambiente ? c.json({ ok: true }) : c.json({ ok: false, faltam }, 503)))
+
+  app.notFound((c) => c.json({ erro: "nao_encontrado" }, 404))
+  app.onError((erro, c) => {
+    console.error("api:", erro)
+    return c.json({ erro: "erro_interno" }, 500)
+  })
+
+  if (!ambiente) {
+    app.all("/api/*", (c) => c.json({ erro: "api_sem_configuracao" }, 503))
+    return app
+  }
+
+  const mastra = criarMastra(ambiente)
+  const servidor = new MastraServer({ app, mastra, prefix: "/api" })
+  await servidor.init()
+
+  rotasDaConta(app, mastra, ambiente)
+  rotasDaEquipe(app, mastra, ambiente)
+  rotasDasFontes(app, mastra, ambiente)
+  rotasDaMidia(app, mastra, ambiente)
+  rotasDasMetas(app, mastra, ambiente)
+  rotasDaIa(app, mastra, ambiente)
+  return app
+}

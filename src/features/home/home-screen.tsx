@@ -11,10 +11,11 @@ import { goalTargetLabel } from "@/lib/kpi-goal"
 import { usePersistentState } from "@/lib/persist"
 import { formatProjected, goalProjection, projectLinear } from "@/lib/projection"
 import { KPI_SOURCES, crmOf, gapTitle, missingSources } from "@/lib/sources"
-import { activeCompany } from "@/mocks/companies"
+import { activeCompany, empresaReal } from "@/mocks/companies"
 import { crmFunnel } from "@/mocks/crm"
 import type { Goal } from "@/mocks/misc"
 import { changes, kpis, period, toAttentionItem, toOpportunity, trend } from "@/mocks/seed"
+import { InicioDaEmpresaReal } from "@/features/home/inicio-empresa-real"
 
 /** Visões escolhidas pela pessoa e a que abre primeiro (PD-067). Da pessoa: vale nas duas empresas (PD-042). */
 export type HomePrefs = { escolhidas: HomeViewId[] | null; padrao: HomeViewId }
@@ -44,7 +45,7 @@ function ritmo(view: HomeView, goals: Goal[]): string {
 // 01 Início (screen-contracts.md › 01 · PD-067 · PD-068): as visões que a pessoa escolheu, a leitura de ritmo contra o
 // plano, o destaque com a projeção, os cartões e o painel da visão, e um bloco de Insights (Precisa de ação · Pode
 // melhorar · Indo bem). A triagem é uma só em todas as visões.
-export function HomeScreen() {
+function InicioDeExemplo() {
   const { openItems, decidedItems, followUpOf, decisionOf } = useTriage()
   const { connections } = useConnections()
   const { goals } = useGoals()
@@ -103,4 +104,9 @@ export function HomeScreen() {
 
   const d: HomeData = { view, views: visiveis, kpis, attention, decided, opportunities, changes: leituras, trend: { points: trend.points }, dataUntil: period.dataUntil, summary, missing }
   return <HomeDashboard d={d} onViewChange={setView} prefs={{ ...prefs, escolhidas }} onPrefsChange={(p) => { setPrefs(p); setParams({}, { replace: true }) }} />
+}
+
+/** Na empresa real (fase 3 · PD-083), a versão que lê a Meta Ads de verdade; nos exemplos, a de sempre. */
+export function HomeScreen() {
+  return empresaReal ? <InicioDaEmpresaReal empresa={empresaReal} /> : <InicioDeExemplo />
 }

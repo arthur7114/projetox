@@ -18,10 +18,12 @@ import { MetricStrip } from "@/features/performance/components/metric-strip"
 import { DIMENSION_LABEL, PRESETS, PRESET_IDS, applyPreset, customize, type ExplorerState, type PresetId } from "@/features/performance/explorer-state"
 import { PLATFORMS, STATUSES, aggregate, campaigns, dailySeries, deltasFromSeries, metricMeta, period } from "@/mocks/performance"
 import { period as homePeriod } from "@/mocks/seed"
+import { empresaReal } from "@/mocks/companies"
+import { DesempenhoDaEmpresaReal } from "@/features/performance/desempenho-empresa-real"
 
 // 02 Performance / Explorer (screen-contracts.md › 02 · PD-003 · PD-013 · PD-017).
 // Uma superfície: preset "Visão geral" → controles → KPI strip → chart → tabela com drill inline.
-export function PerformanceScreen() {
+function DesempenhoDeExemplo() {
   // `?visao=` abre um preset (os Dashboards predefinidos chegam por aqui · PD-044).
   const [params] = useSearchParams()
   const [state, setState] = useState<ExplorerState>(() => applyPreset(PRESET_IDS.find((id) => id === params.get("visao")) ?? "visao-geral"))
@@ -100,4 +102,9 @@ export function PerformanceScreen() {
       )}
     </div>
   )
+}
+
+/** Na empresa real (fase 3 · PD-083), a versão que lê a Meta Ads de verdade; nos exemplos, a de sempre. */
+export function PerformanceScreen() {
+  return empresaReal ? <DesempenhoDaEmpresaReal empresa={empresaReal} /> : <DesempenhoDeExemplo />
 }

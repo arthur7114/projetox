@@ -1,14 +1,33 @@
 import path from "path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import { defineConfig, loadEnv } from "vite"
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
+export default defineConfig(({ mode }) => {
+  // Login (ADR-002 · PD-079): o navegador recebe só a URL do Supabase, a chave publicável e os endereços dos termos,
+  // copiados um a um das mesmas variáveis da API. Nunca um prefixo inteiro: a chave secreta não pode entrar no bundle.
+  const env = { ...loadEnv(mode, process.cwd(), ""), ...process.env }
+  const publica = (v: string | undefined) => JSON.stringify(v?.trim() ?? "")
+
+  return {
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
+      },
     },
-  },
+    define: {
+      "import.meta.env.VITE_SUPABASE_URL": publica(env.SUPABASE_URL),
+      "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": publica(env.SUPABASE_PUBLISHABLE_KEY ?? env.SUPABASE_ANON_KEY),
+      "import.meta.env.VITE_URL_TERMOS": publica(env.URL_TERMOS),
+      "import.meta.env.VITE_URL_PRIVACIDADE": publica(env.URL_PRIVACIDADE),
+    },
+    // API local (`npm run dev:api`, ADR-002): mesma origem que na Vercel, sem CORS.
+    server: {
+      proxy: {
+        "/api": "http://localhost:4111",
+      },
+    },
+  }
 })

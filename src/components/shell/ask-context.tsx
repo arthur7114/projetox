@@ -1,6 +1,8 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
+import { periodoPadrao } from "@/lib/conta/periodo"
+import { empresaReal } from "@/mocks/companies"
 import { company, period } from "@/mocks/seed"
 
 // Contexto que a tela atual entrega ao Ask AI (PD-012): escopo + detalhes.
@@ -40,7 +42,8 @@ export function AskContextProvider({ children }: { children: ReactNode }) {
   const [pinned, setPinned] = useState<AskScreenContext | null>(null)
   const [open, setOpenState] = useState(false)
   const [expanded, setExpanded] = useState(false)
-  const [header, setHeaderState] = useState<HeaderSelection>({ company: company.name, period: period.label, comparison: period.comparison })
+  // Empresa real (fase 3): o período começa no de verdade ("Este mês", até hoje; no dia 1, os últimos 7 dias).
+  const [header, setHeaderState] = useState<HeaderSelection>(() => ({ company: company.name, period: empresaReal ? periodoPadrao().rotulo : period.label, comparison: period.comparison }))
   const setHeader = useCallback((patch: Partial<HeaderSelection>) => setHeaderState((h) => ({ ...h, ...patch })), [])
   const setOpen = useCallback((v: boolean) => {
     setOpenState(v)

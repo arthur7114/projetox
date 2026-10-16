@@ -1,0 +1,55 @@
+import { empresasDe, type Eu } from "@/lib/conta/tipos"
+import { COMPANIES, COMPANY_KEY, CONTA_KEY } from "@/mocks/companies"
+
+// Para onde a pessoa vai depois de entrar (contrato 20): sem empresa, a Configuração inicial; com empresa, o
+// `voltar` (a tela onde a sessão acabou) ou o Início. A empresa aberta é gravada antes da recarga, porque cada
+// módulo lê a empresa uma vez, na carga (PD-042).
+
+const ROTAS_DE_CONTA = /^\/(entrar|criar-conta|recuperar-senha|nova-senha|confirmar|convite)(\/|\?|$)/
+
+/** Só caminho deste site ("/..."), nunca outro domínio ("//x.com") nem uma tela de conta. */
+export function voltarSeguro(v: string | null | undefined): string | null {
+  if (!v || !v.startsWith("/") || v.startsWith("//") || v.startsWith("/\\") || ROTAS_DE_CONTA.test(v)) return null
+  return v
+}
+
+export function guardarConta(eu: Eu | null) {
+  try {
+    if (eu) localStorage.setItem(CONTA_KEY, JSON.stringify(eu))
+    else localStorage.removeItem(CONTA_KEY)
+  } catch {
+    /* sem armazenamento a empresa real não sobrevive à recarga: o seletor volta aos exemplos */
+  }
+}
+
+function empresaGuardada(): unknown {
+  try {
+    return JSON.parse(localStorage.getItem(COMPANY_KEY) ?? "null")
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Grava a conta e a empresa e recarrega no destino. `empresa` força uma (o convite aceito); sem ela fica a que estava
+ * aberta, se ainda é da pessoa ou um exemplo que ela via quando a sessão acabou, e senão a primeira empresa dela.
+ */
+export function abrirDepoisDeEntrar(eu: Eu, voltar?: string | null, empresa?: string) {
+  guardarConta(eu)
+  const minhas = empresasDe(eu)
+  if (minhas.length === 0) {
+    window.location.assign("/onboarding")
+    return
+  }
+  const atual = empresaGuardada()
+  const destino = voltarSeguro(voltar)
+  const minha = minhas.some((e) => e.id === atual)
+  const exemploAberto = Boolean(destino) && COMPANIES.some((c) => c.id === atual)
+  const alvo = empresa ?? (minha || exemploAberto ? (atual as string) : minhas[0].id)
+  try {
+    localStorage.setItem(COMPANY_KEY, JSON.stringify(alvo))
+  } catch {
+    /* segue na empresa guardada */
+  }
+  window.location.assign(destino ?? "/")
+}

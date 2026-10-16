@@ -1,15 +1,46 @@
-import { Outlet } from "react-router"
+import { useEffect, useState } from "react"
+import { Navigate, Outlet, useLocation, useSearchParams } from "react-router"
+
+import { useConta } from "@/app/use-conta"
 
 import { AppHeader } from "@/components/shell/app-header"
 import { AppSidebar } from "@/components/shell/app-sidebar"
 import { AskContextProvider, useAskContext } from "@/components/shell/ask-context"
 import { AskPanel } from "@/components/shell/ask-panel"
+import { AskPanelDaEmpresaReal } from "@/components/shell/ask-panel-empresa-real"
 import { CommandMenu } from "@/components/shell/command-menu"
+import { EmpresaSemFonte } from "@/components/shell/empresa-sem-fonte"
+import { abreSemFonte } from "@/lib/conta/rotas"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
+import { empresaReal } from "@/mocks/companies"
+
+/** Aviso de uma vez, vindo de uma tela de conta (20.2: "Senha alterada."). Some sozinho e sai da URL. */
+function AvisoDaConta() {
+  const [params, setParams] = useSearchParams()
+  const [texto] = useState(() => (params.get("aviso") === "senha-alterada" ? "Senha alterada." : null))
+  useEffect(() => {
+    if (!params.has("aviso")) return
+    const semAviso = new URLSearchParams(params)
+    semAviso.delete("aviso")
+    setParams(semAviso, { replace: true })
+  }, [params, setParams])
+  const [visivel, setVisivel] = useState(Boolean(texto))
+  useEffect(() => {
+    if (!texto) return
+    const t = window.setTimeout(() => setVisivel(false), 5000)
+    return () => window.clearTimeout(t)
+  }, [texto])
+  return (
+    <p role="status" aria-live="polite" className={cn("text-sm", visivel ? "mb-4" : "sr-only")}>
+      {visivel ? texto : ""}
+    </p>
+  )
+}
 
 function Frame() {
   const { open, expanded, header } = useAskContext()
+  const { pathname } = useLocation()
   return (
     <SidebarProvider>
       {/* Primeiro focável da página (PD-025): antes dele o teclado passava por 15 paradas de
@@ -25,16 +56,25 @@ function Frame() {
         {/* O header fica fora do <main> para ser o landmark banner; SidebarInset é o único <main>. */}
         <AppHeader />
         <SidebarInset id="conteudo" tabIndex={-1} className="min-w-0 bg-canvas p-6 pb-8 outline-none">
-          <Outlet />
+          <AvisoDaConta />
+          {empresaReal && !abreSemFonte(pathname) ? <EmpresaSemFonte empresa={empresaReal} /> : <Outlet />}
         </SidebarInset>
       </div>
-      <AskPanel company={header.company} period={header.period} />
+      {empresaReal ? <AskPanelDaEmpresaReal empresa={empresaReal} /> : <AskPanel company={header.company} period={header.period} />}
       <CommandMenu />
     </SidebarProvider>
   )
 }
 
+/**
+ * Com banco neste deploy (PD-079), a shell só abre com sessão: sem ela, /entrar com o caminho de volta. Sem banco, o
+ * protótipo de sempre (PD-080).
+ */
 export function AppShell() {
+  const conta = useConta()
+  const { pathname, search } = useLocation()
+  if (conta.modo === "carregando") return null
+  if (conta.modo === "fora") return <Navigate to={`/entrar?voltar=${encodeURIComponent(pathname + search)}`} replace />
   return (
     <AskContextProvider>
       <Frame />

@@ -1,6 +1,6 @@
 # Brand — The Growth (PD-045)
 
-Fonte: símbolo e logotipo entregues pelo usuário em 2026-09-23 ("Aplica a marca real"). Paleta, tipografia e regras de uso vêm do design system da marca entregue em 2026-09-30 (PD-078 · `.claude/skills/thegrowth-design`). Os arquivos prevalecem em caso de dúvida.
+Fonte: símbolo e logotipo entregues pelo usuário em 2026-09-23 ("Aplica a marca real"). Paleta, tipografia e regras de uso vêm do design system da marca entregue em 2026-09-30 (PD-086 · `.claude/skills/thegrowth-design`). Os arquivos prevalecem em caso de dúvida.
 
 ## Nome e marca
 
@@ -25,7 +25,7 @@ símbolo            quadrado navy · barras brancas              favicon · íco
 símbolo no navy    quadrado branco a 10% · barras brancas      rail de ícones da sidebar
 ```
 
-## Paleta (PD-078)
+## Paleta (PD-086)
 
 Fonte: design system da marca exportado do Claude Design pelo usuário em 2026-09-30, em `.claude/skills/thegrowth-design` (`tokens/colors.css`). O app usa o modo claro do pacote (`.light`), com a barra lateral e o cartão de destaque no oceano.
 
@@ -46,7 +46,7 @@ Derivado para contraste: limite de campo `--input #7F8FAA` (3,28:1; o névoa 250
 Semântica de dado fora da paleta: positivo `emerald` · risco `amber` · negativo `--destructive #DC2626` (vermelho não é cor da marca).
 Contraste: texto 19,7:1 no papel · branco no azul 5,2:1 · texto da barra lateral 13,2:1 · foco ciano no oceano 10,9:1.
 
-## Tipografia (PD-078)
+## Tipografia (PD-086)
 
 - **Geist** na interface, nos títulos de seção e nos dados, com números tabulares (`font-sans` · `font-heading`, `@fontsource-variable/geist`). A marca não tem mono.
 - **Poppins** como voz de display: h1 da tela (24px 600) e valor de KPI (`font-display`, `@fontsource/poppins` 400 · 500 · 600).
@@ -78,4 +78,4 @@ DO                                   DON'T
 ## Histórico
 
 - 2026-09-21 · PD-022 — Growth Co. (Brand Guidelines v1.0, imagem do usuário): nome Growth Co., tagline "IA para crescer melhor.", Navy `#0A1F44`, o ponto cobalto como sistema. **Substituída por PD-045** em 2026-09-23; cobalto, aqua, cloud, slate, Sora/Inter e as regras de IA seguem como herança.
-- 2026-09-30 · PD-078 — design system da marca (Claude Design): oceano, azul, ciano, névoa, Geist e Poppins substituem o que era herdado da Growth Co.; o navy do símbolo fica só no logotipo.
+- 2026-09-30 · PD-086 — design system da marca (Claude Design): oceano, azul, ciano, névoa, Geist e Poppins substituem o que era herdado da Growth Co.; o navy do símbolo fica só no logotipo.

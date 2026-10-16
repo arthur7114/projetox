@@ -21,12 +21,13 @@ import { goalTargetLabel, kpiOfMetric } from "@/lib/kpi-goal"
 import { formatProjection, goalProjection, roundProjected, type Projection } from "@/lib/projection"
 import { connectHref, gapTitle, inFirstSync, missingSources, sourcesFromLabel } from "@/lib/sources"
 import { cn } from "@/lib/utils"
-import { activeCompany, vocab } from "@/mocks/companies"
+import { activeCompany, vocab, empresaReal } from "@/mocks/companies"
 import { PERIOD_ELAPSED, siteScope, type Goal, type GoalUnit } from "@/mocks/misc"
 import { kpiNumber, kpis, period } from "@/mocks/seed"
 import { sugestaoPara, BENCHMARK_KPIS, type Sugestao } from "@/mocks/benchmarks"
 import { crmFunnel, MQL_SEED } from "@/mocks/crm"
 import { activeCompanyId } from "@/mocks/companies"
+import { MetasDaEmpresaReal } from "@/features/goals/metas-empresa-real"
 
 const tone: Record<GoalStatus | "nodata", string> = {
   "on-track": "bg-emerald-600",
@@ -189,7 +190,7 @@ function metricName(m: string): string {
 
 // 07 Goals (screen-contracts.md › 07 · PD-014 · PD-020). Baixa profundidade, mock.
 // Todo "Atual" é derivado do mesmo seed que Home, Performance e Commerce consomem.
-export function GoalsScreen() {
+function MetasDeExemplo() {
   const { goals, addGoal, updateGoal, removeGoal, rules, toggleRule, isRuleActive, lastChange, undo, clearLastChange } = useGoals()
   const { connections } = useConnections()
   // Fonte fora do ar (PD-030): o "atual" é o último recebido; a coluna Fonte diz isso e leva a Integrações.
@@ -584,4 +585,9 @@ export function GoalsScreen() {
       </Dialog>
     </div>
   )
+}
+
+/** Na empresa real (fase 3 · PD-083), a versão que lê a Meta Ads de verdade; nos exemplos, a de sempre. */
+export function GoalsScreen() {
+  return empresaReal ? <MetasDaEmpresaReal empresa={empresaReal} /> : <MetasDeExemplo />
 }

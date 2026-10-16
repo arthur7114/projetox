@@ -28,6 +28,8 @@ import {
   type ItemType,
 } from "@/mocks/intelligence"
 import { period } from "@/mocks/seed"
+import { empresaReal } from "@/mocks/companies"
+import { AchadosDaEmpresaReal } from "@/features/intelligence/achados-empresa-real"
 
 // Derivado do seed: oferecer "Data" quando nenhum item é Data é prometer um resultado vazio.
 const DOMAINS: Domain[] = [...new Set(allSeed.map((i) => i.domain))]
@@ -147,7 +149,7 @@ function Row({
 }
 
 // 04 Achados (screen-contracts.md › 04 · PD-004 · PD-008 · PD-011). Agrupado por prioridade; tipo é filtro.
-export function IntelligenceScreen() {
+function AchadosDeExemplo() {
   // Filtros na URL: voltar do Insight Detail — a jornada que a tela existe para servir — mantém a visão.
   const [params, setParams] = useSearchParams()
   const domains = (params.get("dom")?.split(",").filter((d): d is Domain => DOMAINS.includes(d as Domain)) ?? DOMAINS)
@@ -336,4 +338,9 @@ export function IntelligenceScreen() {
       )}
     </div>
   )
+}
+
+/** Na empresa real (fase 3 · PD-083), a versão que lê a Meta Ads de verdade; nos exemplos, a de sempre. */
+export function IntelligenceScreen() {
+  return empresaReal ? <AchadosDaEmpresaReal empresa={empresaReal} /> : <AchadosDeExemplo />
 }

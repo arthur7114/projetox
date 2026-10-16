@@ -979,6 +979,8 @@ Impacts:
 
 > 2026-09-23 — PD-057: toda chave de escopo "pessoa" precisa estar em `PERSON_KEYS` (`lib/persist.ts`), senão a migração a move para a Norte a cada carga. Entraram `plano:` (os pedidos de adicional se perdiam) e `creditos:` (o histórico de créditos, que é da conta).
 
+
+> 2026-09-29 — PD-080: com login, o que é de uma empresa real fica guardado numa chave própria dela, separada dos exemplos; as empresas de exemplo seguem como hoje.
 ---
 
 ## PD-037 — Notificações no aplicativo: sino no header
@@ -1130,6 +1132,8 @@ shell/company-menu.tsx (novo) · app-header.tsx · app-sidebar.tsx (papel por em
 
 > 2026-09-23 — PD-053: os perfis passam a ser os do PRD, Administrador e Membro (o seletor e a barra lateral mostram "Administrador · Norte").
 
+
+> 2026-09-29 — PD-080: com login, o seletor lista as empresas da pessoa (do banco) e, embaixo, os exemplos Norte e Clínica Aurora, com "Exemplo" na linha.
 ---
 
 ## PD-042 — O que acompanha a troca de empresa
@@ -1261,7 +1265,7 @@ PD-022 (Superseded) · PD-023 (revisão da exceção de marca) · brand.md · CL
 PRD: resolve C7.
 
 > 2026-09-29 — PD-076: o navy passa a ser o botão primário (`--primary`) além da sidebar e do destaque; o texto da interface vai para a tinta #0F1B2D; o cobalto fica como sinal (link, foco, série atual). Sora só no h1 e no valor de KPI.
-> 2026-09-30 — PD-078: chega o design system da marca. O navy fica só no logotipo e no favicon; barra lateral e destaque vão para o oceano #060B18, o primário para o azul #2563EB, a fonte para Geist e Poppins.
+> 2026-09-30 — PD-086: chega o design system da marca. O navy fica só no logotipo e no favicon; barra lateral e destaque vão para o oceano #060B18, o primário para o azul #2563EB, a fonte para Geist e Poppins.
 
 ---
 
@@ -1356,6 +1360,8 @@ Q35 (A). O mesmo 840 era "Leads" no Início e "Conversões" em Desempenho, e a N
 
 Impacts:
 PD-023 (siglas) · PD-029 · PD-040 (notas) · seeds da Norte (`seed.ts` · `performance.ts` · `intelligence.ts` · `ask.ts` · `agents.ts` · `routines.ts` · `misc.ts`) · screen-contracts.md (01 · 02 · 04 · 07 · 08 · 13) · CLAUDE.md · PRODUCT.md · open-questions.md (Q35 fechada)
+
+> 2026-09-30 — PD-081: na Meta Ads de verdade, o resultado de quem vende são as compras de todos os canais (`omni_purchase`, com a receita no valor delas) e o de quem capta é `lead`.
 
 ---
 
@@ -1488,6 +1494,8 @@ PD-041 (nota) · PD-023 (nota) · screen-contracts.md (12) · `settings-screen.t
 
 
 > 2026-09-26 — PD-074: a cobrança passa a ser por conector (E-commerce e CRM adicionais); a aba Plano segue com o Performance até haver preço dos planos novos.
+
+> 2026-09-29 — PD-078: o espaço de trabalho é gerenciado por quem o criou; o perfil segue por empresa.
 ---
 
 ## PD-054 — Metas do mês corrente, com projeção nas cumulativas
@@ -1614,6 +1622,9 @@ PD-053 (nota) · PD-037 (nota) · PD-027 (nota) · PD-036 (nota) · C15 · scree
 
 
 > 2026-09-26 — PD-070: criar dashboard por prompt custa 5 créditos por dashboard gerado; refazer gasta de novo. PD-066: o resumo da IA (antiga rotina) gasta como a rotina gastava.
+
+> 2026-10-01 — PD-084: na empresa real o saldo, a franquia e o histórico ficam no banco, do espaço de trabalho; o débito acontece no servidor; Comprar créditos vira pedido ao time da The Growth. A leitura do achado e os Insights rodam sozinhos e não gastam (como achado e relatório).
+
 ---
 
 ## PD-058 — Marketing OS: catálogo do PRD, conversa com o agente e ação só com confirmação
@@ -1664,6 +1675,9 @@ PRD: segue § 21 (catálogo, busca, filtros, página individual, execução, sta
 
 > 2026-09-26 — Q64 A: o catálogo vai diminuir para "menos agentes, e melhores"; a lista vem do colega do usuário. Até lá os 21 ficam e só o visual muda.
 > 2026-09-29 — PD-076: o catálogo vira lista mestre-detalhe, sem ladrilho de ícone; a conversa ocupa a página, com "Como trabalha" na gaveta "Sobre o agente". Regras de conversa, custo e confirmação não mudam.
+
+> 2026-10-02 — PD-085: na empresa real, 17 agentes rodam com o dado da Meta Ads no servidor; funil e rastreamento esperam o GA4, e-commerce a loja; a ação proposta vira decisão registrada no achado (a conexão só lê).
+
 ---
 
 ## PD-059 — Preço do crédito de IA e dos pacotes
@@ -1716,6 +1730,7 @@ ADR-002 · open-questions.md (Q48) · v1-scope.md (Connections) · CLAUDE.md · 
 
 
 > 2026-09-26 — PD-069: o CRM de exemplo da Clínica Aurora não muda a ordem das fontes reais.
+> 2026-09-30 — Fase 2 do ADR-002: a Meta Ads conecta de verdade numa empresa real (os mesmos 3 passos da PD-043 e as falhas da PD-055). Histórico, frequência e o evento que vira resultado: PD-081. As telas ainda não leem esse dado (fase 3).
 ---
 
 ## PD-065 — Menu da revisão de 24/09: sem E-commerce, CRM e Programação; Análise competitiva e Monitor de GEO em breve
@@ -1848,6 +1863,8 @@ Call de 24/09 (item 3): "é uma coisa só: insights, pontos de melhoria, onde vo
 
 Impacts:
 PD-051 · PD-047 (notas) · screen-contracts.md (01) · DESIGN.md · `home-dashboard.tsx` · `mocks/seed.ts` (`changes` com tom e achado correspondente)
+
+> 2026-10-01 — PD-084: na empresa real, Pode melhorar e Indo bem vêm da IA, uma vez por dia, com o dado da Meta Ads; Precisa de ação segue sendo os achados abertos.
 
 ---
 
@@ -2115,6 +2132,8 @@ Resposta do usuário (2026-09-26, "A") à pergunta que a PD-063 deixou: o Pergun
 Impacts:
 PD-057 (nota) · PD-063 (linha do Perguntar à IA Superseded) · screen-contracts.md (05 · 12) · PRODUCT.md · CLAUDE.md · `components/shell/ask-panel.tsx` (cobrança no fim da resposta) · `components/shell/ask-conversation.tsx` · `features/settings/credits-section.tsx`
 
+> 2026-10-01 — PD-084: na empresa real a cobrança é do servidor, quando a resposta com dado chega; a resposta interrompida antes dela não gasta.
+
 ---
 
 ## PD-075 — E-commerce ganha Produtos, Clientes e Auditoria
@@ -2180,7 +2199,7 @@ Impacts:
 PD-021 (nota: estilo) · PD-024 (nota: forma) · PD-045 (nota: uso das cores) · PD-058 (nota: conversa e catálogo) · brand.md · screen-contracts.md (01 · 05 · 06 · 06.1) · information-architecture.md (no change) · journeys.md (no change) · DESIGN.md · `.impeccable/design.json` · PRODUCT.md · CLAUDE.md · `components.json` · `globals.css` · `src/components/ui/*` · `agent-chat-screen.tsx` · `agent-about.tsx` · `agents-screen.tsx` · `ask-conversation.tsx` · `app-header.tsx` · botões com ícone decorativo em `src/features/*`
 
 
-> 2026-09-30 — PD-078: cor, fonte e raio passam a vir do design system da marca (modo claro, barra lateral no oceano, Geist e Poppins, raio 0,45rem). O resto desta decisão segue.
+> 2026-09-30 — PD-086: cor, fonte e raio passam a vir do design system da marca (modo claro, barra lateral no oceano, Geist e Poppins, raio 0,45rem). O resto desta decisão segue.
 ---
 
 ## PD-077 — Início sem anel de meta nos cartões
@@ -2204,10 +2223,254 @@ PD-047 (nota) · screen-contracts.md (01) · DESIGN.md (Metric Card · Goal Rule
 
 ---
 
-## PD-078 — Design system da marca: tokens do modo claro, barra lateral no oceano
+## PD-078 — Quem gerencia o espaço de trabalho é quem o criou
+
+Status: Accepted
+Date: 2026-09-29
+Completa PD-053 (perfis por empresa) e PD-057 (o saldo é do espaço).
+
+Decision:
+```
+gerencia        quem criou o espaço de trabalho: cria empresa (até o limite do plano; acima dele, o adicional),
+                e depois troca de plano e compra créditos
+Administrador   por empresa (PD-053): pessoas, convites, integrações e configurações daquela empresa
+Membro          usa o que a empresa tem
+um espaço       cada pessoa cria um espaço de trabalho, enquanto não há cobrança (PD-074); quem entra por
+                convite usa o espaço de quem convidou
+sem transferir  passar o espaço para outra pessoa fica fora da V1
+```
+
+Why:
+Q72 A (2026-09-29). O perfil é por empresa, mas o plano e o saldo são do espaço: alguém precisa responder pelos dois. Na agência, o cliente convidado como Administrador da própria empresa não cria empresa nem compra crédito na conta da agência. A regra mora numa função do banco só (`interno.gere_espaco`) e já estava assim, provisória, desde a fundação.
+
+Impacts:
+`supabase/migrations/*_fundacao.sql` (comentário) · ADR-002 (Notas de implementação) · screen-contracts.md (12) · `settings-screen.tsx` (Espaço de trabalho) · open-questions.md (Q72 fechada)
+
+---
+
+## PD-079 — Conta na V1: e-mail e senha, telas de conta fora da shell
+
+Status: Accepted
+Date: 2026-09-29
+
+Decision:
+```
+login          e-mail e senha pelo Supabase Auth (ADR-002 · Q47 A); sem Google nem outro provedor na V1   Q73 A
+telas          Entrar · Criar conta · Recuperar senha (com Nova senha) · Aceitar convite, fora da shell    20 a 20.3
+regras         e-mail confirmado antes do primeiro acesso; senha de 8+ caracteres com letra e número; a
+               resposta nunca revela se um e-mail tem conta; sem sessão, toda rota do app vai a
+               /entrar?voltar= e, depois de entrar, volta para lá
+e-mail         confirmação, senha nova e convite em português, com o domínio do produto (ADR-002 · Q74 A)
+sair           menu no cartão da pessoa, no rodapé da barra lateral
+fora da V1     trocar a senha com a sessão aberta, sair de todos os aparelhos e excluir a conta (PRD § 8):
+               Configurações, com contrato à parte
+```
+
+Why:
+Q73 A (2026-09-29): o PRD § 8 pede cadastro por nome, e-mail e senha, validação de e-mail, recuperação e aceite dos termos; o login com Google acrescenta configuração e revisão no Google sem ser pedido. Contratos 20 a 20.3 validados pelo usuário no mesmo dia ("Contratos ok").
+
+Impacts:
+screen-contracts.md (20 · 20.1 · 20.2 · 20.3 · convenções) · information-architecture.md (rotas fora da shell) · journeys.md · `supabase/config.toml` · `supabase/templates/*` · `src/features/conta/*` · `src/app/conta.tsx` · `app-sidebar.tsx` (Sair) · `router.tsx` · open-questions.md (Q73 fechada)
+
+---
+
+## PD-080 — Depois do login: as empresas de exemplo ao lado da empresa da pessoa
+
+Status: Accepted
+Date: 2026-09-29
+Completa PD-040 e PD-041 (as duas empresas do seed) e PD-036 (o que fica guardado no navegador).
+
+Decision:
+```
+seletor         Empresas do espaço de trabalho: as da pessoa, do banco, com o perfil em cada uma
+                Exemplos: Norte e Clínica Aurora, com "Exemplo" na linha e o resumo de hoje (PD-041)
+empresa real    sem fonte conectada, as telas de dado (Início, Dashboards, Desempenho, E-commerce, Achados,
+                Metas, Relatórios e Marketing OS) mostram a lacuna de fonte da empresa, com Abrir Integrações;
+                Perguntar à IA diz que não há dado para ler, sem gastar; o sino fica vazio
+                Integrações: Meta Ads, Google Ads e GA4 "Em breve" até a conexão de verdade (PD-060, fase 2)
+                Configurações: Espaço de trabalho, Usuários e perfis, Notificações e Plano; Contexto, IA externa,
+                Créditos de IA e Dados de exemplo saem até terem dado de verdade
+                Formações, Processos e Serviços: como hoje
+exemplo         como hoje: o seed e o que a pessoa faz, guardado neste navegador (PD-036 · PD-042)
+primeiro acesso a Configuração inicial é só o passo Empresa (nome, segmento, vendas ou leads) e leva à empresa
+sem Supabase    o preview sem as variáveis do banco segue como hoje: sem login, só com os exemplos
+```
+
+Why:
+Q75 A (2026-09-29). Quem entra vê o produto funcionando nos exemplos e a própria empresa sem número inventado: conta sem histórico nunca finge dado (PD-043). A empresa real fica honesta até a primeira sincronização da Meta Ads (fase 2 do ADR-002).
+
+Impacts:
+PD-041 (nota) · PD-036 (nota) · screen-contracts.md (convenções · 11 · 12 · 14) · information-architecture.md · `mocks/companies.ts` · `lib/persist.ts` · `company-menu.tsx` · `app-shell.tsx` · `app-sidebar.tsx` · `ask-panel.tsx` · `app/notifications.tsx` · `onboarding-screen.tsx` · `settings-screen.tsx` · `integrations-screen.tsx` · open-questions.md (Q75 fechada)
+
+> 2026-09-30 — Fase 2: a Meta Ads sai de "Em breve" quando o deploy tem o app da Meta configurado. A lacuna das telas de dado passa a dizer o estado da fonte: nenhuma · importando o histórico da {conta} · sincronizada até {dia} · falhou · pediu nova autorização (com Reconectar Meta Ads) · desconectada, com o último dia. Google Ads, GA4, Loja e CRM seguem "Em breve".
+
+
+---
+
+## PD-081 — Meta Ads de verdade: 13 meses de histórico, sincronização diária e o resultado pelo evento agrupado
+
+Status: Accepted · linha "frequência" Superseded by PD-082
+Date: 2026-09-30
+Completa PD-060 (Meta Ads primeiro) e PD-048 (vocabulário de resultado).
+
+Decision:
+```
+histórico    a primeira sincronização importa 13 meses até ontem: cobre "vs mesmo período do ano anterior"
+             num período de 30 dias
+frequência   uma vez por dia, às 06h de Brasília, reimportando os últimos 28 dias (a Meta ainda corrige o
+             dado nesse prazo) · Tentar agora quando falha · a primeira sincronização anda enquanto a tela está aberta
+resultado    empresa de vendas: compras de todos os canais (`omni_purchase`), e a receita é o valor dessas compras
+             empresa de leads: `lead` (formulário na Meta + site)
+             os tipos que a Meta já agrupa nunca se somam ao grupo: contaria duas vezes
+```
+
+Why:
+Q76 A · Q77 A · Q78 A (2026-09-30, "A em todas"). Treze meses dão a comparação anual que o seletor de período já oferece sem pesar a primeira sincronização (37 meses levariam cerca de 3 vezes mais, no limite de chamadas do nível inicial da Marketing API). Uma vez por dia cabe no plano atual da Vercel, sem custo; de hora em hora pede o Pro ou um agendador externo. O evento agrupado é o que o Gerenciador de Anúncios mostra como "Compras" e "Leads", então o número da The Growth bate com o que a pessoa vê na Meta. O banco guarda todos os tipos de ação por dia: trocar o evento depois não pede sincronizar de novo.
+
+Impacts:
+ADR-002 (Notas de implementação · fase 2) · open-questions.md (Q76 a Q78 fechadas) · PD-048 (nota) · PD-060 (nota) · `server/fontes/sincronizar.ts` (`HISTORICO_EM_MESES` · `HORA_DO_JOB_UTC`) · `vercel.json` (crons) · fase 3 (as telas da empresa real lendo as métricas)
+
+> 2026-10-01 — PD-082: a sincronização passa a ser de hora em hora, pelo Supabase Cron, e o dia de hoje entra parcial (a primeira sincronização vai até hoje). Histórico de 13 meses e o evento que vira resultado não mudam.
+
+---
+
+## PD-082 — Pipeline no Supabase: sincronização de hora em hora, com o dia de hoje parcial
+
+Status: Accepted
+Date: 2026-10-01
+Substitui a linha "frequência" da PD-081.
+
+Decision:
+```
+banco        o Postgres do Supabase guarda o dado bruto (anúncio × dia, todos os tipos de ação) e as leituras das
+             telas são funções SQL sobre ele; sem lake, sem ELT de terceiros, sem n8n no pipeline
+agenda       o Supabase Cron (pg_cron + pg_net) chama o job da API no minuto 5 de cada hora; o endereço e o segredo
+             ficam no Vault do Supabase; sai o cron da Vercel
+rodada       de hora: os últimos 3 dias, até hoje (hoje parcial, atualizado a cada hora)
+             revisão: uma vez por dia, os últimos 28 dias (a Meta corrige o dado até 28 dias depois)
+             primeira: os 13 meses até hoje (PD-081), em janelas de 30 dias
+na tela      fonte em dia diz "atualizada até 14:05 de hoje"; "Este mês" vai até hoje e "últimos 7 e 30 dias"
+             terminam ontem, como no Gerenciador de Anúncios da Meta
+depois       mais fontes (Google Ads, GA4, loja) ou dezenas de contas: um orquestrador de tarefas (Inngest ou
+             Trigger.dev) sobre a mesma fila
+```
+
+Why:
+Decisão do usuário (2026-10-01): pipeline "A, de hora em hora", depois de descartar um lake (trabalho e custo) e um ELT pronto. O Supabase já guarda o dado bruto e a fila; o extrator da API já cuida do login de cada cliente, das janelas, da retomada e das falhas, com testes. O Supabase Cron tira o limite de uma chamada por dia do plano gratuito da Vercel sem custo extra. Com a rodada de hora, o dia de hoje passa a valer a pena: o investimento do dia aparece no mesmo dia.
+
+Impacts:
+PD-081 (nota · linha "frequência") · ADR-002 (Notas de implementação) · open-questions.md (Q77, nota) · screen-contracts.md (convenções · 14) · information-architecture.md · CLAUDE.md · PRODUCT.md · `supabase/migrations/*_hora_em_hora.sql` · `supabase/migrations/*_agenda.sql` · `server/fontes/sincronizar.ts` · `server/rotas/fontes.ts` · `vercel.json` · `lib/conta/periodo.ts` · `empresa-sem-fonte.tsx` · `.env.example` · `scripts/e2e`
+---
+
+## PD-083 — Fase 3: Início, Desempenho, Metas e Achados da empresa real leem a Meta Ads
+
+Status: Accepted
+Date: 2026-10-01
+Completa PD-080 (empresa real), PD-081 (o resultado pelo evento agrupado) e PD-082 (dado de hora em hora).
+
+Decision:
+```
+Início       um painel só da mídia: frase do ritmo, destaque do resultado (meta e projeção no mês corrente),
+             4 cartões (vendas: CPA · ROAS · Investimento · CTR; leads: CPL · CTR · Investimento · CPM) e os
+             achados em Precisa de ação, Em acompanhamento e Oportunidades; sem as abas de visão até haver GA4,
+             loja ou CRM; sem "O que mudou"
+Desempenho   métricas, gráfico por dia, campanha → conjunto → anúncio, filtro por status e o detalhe da
+             campanha (métricas, gráfico, conjuntos, achados); sem preset e sem a dimensão Plataforma
+Metas        as do mês corrente: Orçamento, o resultado, CPA ou CPL, ROAS, CTR e CPM, com a sugestão pelo
+             histórico do mês passado; Administrador e Membro criam, editam e excluem metas e ligam ou desligam
+             regras (meta é uso do produto, não configuração da empresa)
+Achados      as regras que a Meta Ads sustenta: D1 · D2 · D3, B1 · B2, G1 · G2 · G3 e Q1 · Q2 · Q3, rodando no
+             banco a cada sincronização e a cada meta salva; o achado mostra a detecção e o dado
+             triagem: adiar 7 dias · resolver · reabrir · registrar decisão (7 dias em acompanhamento, PD-062)
+IA           interpretação, hipótese e recomendação no achado e "O que mudou" no Início ficam para a fase 4
+período      abre em "Este mês" (até hoje); no dia 1, que ainda não tem dia fechado, nos últimos 7 dias
+leitura      cada tela lê a API com um fetch simples (`lib/conta/dados.ts`); biblioteca de cache segue sem decisão
+lacuna       Dashboards, E-commerce, Relatórios e Marketing OS seguem na lacuna de fonte até a fase delas
+```
+
+Why:
+Q79 A · Q80 A · Q81 A · Q82 A · Q83 A, decididas por Claude a pedido do usuário ("Pode decidir. Siga design patterns de mercado", 2026-10-01). Com uma fonte só, abas de visão e a dimensão Plataforma seriam escolhas sem efeito, e as ferramentas de mídia (Gerenciador de Anúncios, Triple Whale, Northbeam) abrem num painel único com o detalhamento campanha → conjunto → anúncio. Texto pronto por regra sem IA parece explicação e não é: o padrão de mercado (alertas do Google Ads, Revealbot) mostra a regra, o valor contra o limite e a série, e deixa a causa para quem investiga. Metas e regras são uso diário do time; restringir ao Administrador travaria o Membro, que é quem opera a mídia. As regras de e-commerce (C1 a C7) e de rastreamento de UTM esperam a loja e o GA4.
+
+Impacts:
+open-questions.md (Q79 a Q83 fechadas) · screen-contracts.md (01 · 02 · 02.3 · 04 · 04.1 · 07, Decision log) · information-architecture.md · detection-rules.md (implementação) · ADR-002 (Notas · fase 3) · CLAUDE.md · PRODUCT.md · `supabase/migrations/*_leitura.sql` · `supabase/migrations/*_metas_e_achados.sql` · `server/rotas/midia.ts` · `server/rotas/metas.ts` · `lib/conta/*` · `*-empresa-real.tsx` · `lib/conta/rotas.ts` · `scripts/e2e`
+
+---
+
+## PD-084 — Fase 4: a IA de verdade na empresa real (Perguntar à IA, leitura do achado, Insights e créditos)
+
+Status: Accepted
+Date: 2026-10-01
+Completa PD-083 (o que ficou para a fase 4), PD-057 e PD-064 (créditos), PD-068 (Insights) e ADR-001 (agentes no Mastra). Substitui, na Q49 do ADR-002, o Claude Opus 5 pelo Claude Opus 5.5.
+
+Decision:
+```
+escopo        Perguntar à IA com o dado da Meta Ads · leitura da IA no achado · Insights do Início · créditos no
+              servidor · medição do custo; os agentes do Marketing OS com dado real ficam para a fase 4b (pedem
+              entregável e aprovação, e vários leem GA4 e loja, que ainda não existem)
+modelo        Claude Opus 5.5 (`claude-opus-5-5`) em tudo; o custo em créditos só muda depois da medição (Q49 A)
+perguntar     agente copiloto-growth no Mastra, com ferramentas que leem o banco com a sessão da pessoa (mídia por
+              dia, campanhas, conjuntos e anúncios, metas, achados); a resposta no padrão de evidência que a tela
+              já desenha; 1 crédito por resposta com dado, cobrado no servidor quando ela chega (PD-064)
+sozinha       a IA que roda sem a pessoa pedir não gasta crédito da conta (como achado e relatório, PD-057):
+              uma leitura por achado de Precisa de ação quando ele abre, e os Insights uma vez por dia; o custo é
+              da The Growth e entra na medição
+créditos      saldo do espaço de trabalho no banco: franquia do plano (300 por mês, renova no dia 1, gasta
+              primeiro, não passa para o mês seguinte), recarga que passa, as regras da PD-057 (custo antes, sem
+              saldo não roda); Comprar créditos vira um pedido ao time da The Growth, que lança a recarga
+conversas     no banco, de quem perguntou, por empresa: só a pessoa vê e retoma, em qualquer aparelho
+medição       cada chamada ao modelo grava funcionalidade, modelo, tokens (entrada, cache, saída) e o custo em US$,
+              visível só para o time
+```
+
+Why:
+Q84 A · Q85 A · Q86 A · Q87 A · Q88 A (2026-10-01, "A em todas"). O Perguntar à IA, a leitura do achado e os Insights leem só a Meta Ads, que já tem dado; os agentes do Marketing OS precisam de entregável, aprovação e fontes que ainda não existem. O Opus 5.5 é a mesma linha do Opus 5, 20% mais barato. A IA que roda sozinha seguiria a regra de produto de não cobrar o que a pessoa não pediu. O pedido de créditos ao time evita escolher meio de pagamento antes do piloto. A conversa no banco acompanha a pessoa em qualquer aparelho, e de quem perguntou porque pode ter dúvida que a pessoa não quer mostrar à equipe.
+
+Impacts:
+open-questions.md (Q84 a Q88 fechadas) · ADR-001 (nota) · ADR-002 (Q49 · Notas · fase 4) · PD-057 · PD-064 · PD-068 (notas) · screen-contracts.md (01 · 04.1 · 05 · 12, Decision log) · information-architecture.md · CLAUDE.md · PRODUCT.md · `.env.example` · `supabase/migrations/*_ia.sql` · `server/ia/*` · `server/rotas/ia.ts` · `server/rotas/fontes.ts` (job) · `components/shell/ask-panel-empresa-real.tsx` · `features/intelligence/achado-empresa-real.tsx` · `features/home/inicio-empresa-real.tsx` · `features/settings/creditos-empresa-real.tsx` · `scripts/e2e`
+
+> 2026-10-02 — PD-085: os agentes do Marketing OS entram (fase 4b), com a cobrança no servidor e o consumo como "Marketing OS".
+
+---
+
+## PD-085 — Fase 4b: os agentes do Marketing OS com dado real
+
+Status: Accepted
+Date: 2026-10-02
+Completa PD-058 (catálogo, conversa e ação só com confirmação), PD-061 e PD-063 (o que gasta na conversa) e PD-084 (a IA de verdade na empresa real).
+
+Decision:
+```
+agentes       os 17 que a Meta Ads sustenta rodam no servidor (Mastra · Claude Opus 5.5), um por conversa, com as
+              instruções do catálogo e ferramentas que leem o banco com a sessão da pessoa; Analista de funil e
+              Especialista em rastreamento: "precisa de GA4"; Analista de e-commerce: "precisa de loja"; Gestor de CRM
+              entrega o modelo sem número (CRM é adicional)
+anúncios      a sincronização da Meta Ads passa a trazer o texto de cada anúncio (título, texto e chamada), que os
+              agentes de criativos e de variações leem
+créditos      as regras de sempre, no servidor: pedir e a pergunta do agente não gastam; a entrega custa o do agente,
+              cobrada quando chega, só pelo gesto com o preço; depois dela, só a resposta com dado custa 1; o pedido
+              de ajuste vira "Gerar de novo com o ajuste" com o preço; consumo como "Marketing OS"
+ação          a proposta de mover orçamento fica; confirmar registra a decisão no achado de origem, ou no achado de
+              orçamento aberto, ou, sem nenhum, na própria conversa; nada é aplicado na Meta Ads (a conexão só lê)
+conversas     no banco, de quem conversou, por empresa (como a Q88); Salvar e Exportar texto ficam; Relatório espera os
+              Relatórios lerem dado real
+contexto      Configurações › Contexto da empresa na empresa real (segmento, site, descrição, público, ofertas,
+              canais, objetivos), editado pelo Administrador; os agentes leem e, sem ele, perguntam na conversa
+imagens       composições como hoje (formato, título, apoio, chamada), sem gerar imagem
+```
+
+Why:
+Q89 A · Q90 A · Q91 A · Q92 A · Q93 A (2026-10-02, "A em todas"). Os agentes são instruções sobre as mesmas ferramentas do Copiloto: ligar os 17 custa o mesmo que ligar 5, e a lista menor do colega (Q64 A) entra quando chegar, sem refazer a base. A conexão com a Meta Ads só tem leitura (`ads_read`), então a ação proposta vira decisão registrada, como na triagem dos achados. O contexto da empresa evita que cada conversa comece perguntando oferta e público. Gerar imagem pediria outro fornecedor e outro custo.
+
+Impacts:
+open-questions.md (Q89 a Q93 fechadas) · PD-058 · PD-084 (notas) · screen-contracts.md (06 · 06.1 · 12 · 14, Decision log) · information-architecture.md · ADR-001 · ADR-002 (Notas) · CLAUDE.md · PRODUCT.md · `supabase/migrations/*_agentes.sql` · `server/fontes/meta.ts` · `server/ia/agentes.ts` · `server/rotas/agentes.ts` · `features/agents/*-empresa-real.tsx` · `features/settings/contexto-empresa-real.tsx` · `lib/conta/rotas.ts` · `scripts/e2e`
+
+---
+
+## PD-086 — Design system da marca: tokens do modo claro, barra lateral no oceano
 
 Status: Accepted
 Date: 2026-09-30
+Renumerada de PD-078 para PD-086 em 2026-10-05, no merge com a branch da Meta Ads, que já usava PD-078 a PD-085 (a PD-078 é "Quem gerencia o espaço de trabalho").
 Substitui na PD-076 o que era da Vercel: cor, fonte e raio. Fica o resto (Vega como estilo do shadcn, botões, ícone só com função, conversa ocupa a página, catálogo em lista). Revê a PD-045 no uso das cores: o navy do símbolo fica só no logotipo.
 
 Decision:

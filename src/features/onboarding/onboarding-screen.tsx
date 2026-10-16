@@ -1,8 +1,9 @@
 import { Check, ChevronDown } from "lucide-react"
 import { useRef, useState } from "react"
-import { useNavigate } from "react-router"
+import { Navigate, useNavigate } from "react-router"
 
 import { useConnections } from "@/app/use-connections"
+import { useConta } from "@/app/use-conta"
 import { useGoals } from "@/app/use-goals"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
@@ -13,8 +14,10 @@ import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/
 import { Label } from "@/components/ui/label"
 import { ConnectDialog } from "@/features/integrations/components/connect-dialog"
 import { companySources } from "@/features/integrations/company-sources"
+import { PrimeiroAcesso } from "@/features/onboarding/primeiro-acesso"
+import { empresasDe } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
-import { activeCompany, vocab } from "@/mocks/companies"
+import { activeCompany, empresaReal, vocab } from "@/mocks/companies"
 import { companyContext, type GoalUnit } from "@/mocks/misc"
 
 const STEPS = ["Empresa", "Contexto", "Conectar", "Metas"]
@@ -27,7 +30,22 @@ type MetaSugerida = { id: string; label: string; metrica: string; valor: string;
 const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
 
 // 11 Onboarding (screen-contracts.md › 11 · PD-019 · PD-023): 4 passos progressivos e puláveis.
+/**
+ * Configuração inicial (11). Com login (PD-080): quem ainda não tem empresa cria a primeira (`PrimeiroAcesso`); numa
+ * empresa real aberta, criar outra fica em Configurações › Espaço de trabalho. Nas empresas de exemplo, os 4 passos
+ * de sempre.
+ */
 export function OnboardingScreen() {
+  const conta = useConta()
+  if (conta.modo === "dentro") {
+    if (!conta.eu) return null
+    if (empresasDe(conta.eu).length === 0) return <PrimeiroAcesso />
+    if (empresaReal) return <Navigate to="/settings?secao=workspace" replace />
+  }
+  return <ConfiguracaoDeExemplo />
+}
+
+function ConfiguracaoDeExemplo() {
   const [step, setStep] = useState(0)
   const [pulados, setPulados] = useState<number[]>([])
   const navigate = useNavigate()

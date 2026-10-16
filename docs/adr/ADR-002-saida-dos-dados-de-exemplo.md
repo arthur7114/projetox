@@ -32,6 +32,7 @@ Q47 A  login                  Supabase Auth; workspaces, convites e papéis (PD-
 Q48 A  primeira fonte real    Meta Ads; Google Ads + GA4 em seguida (a decisão de produto é a PD-060)
 Q49 A  modelo e custo         modelo padrão Claude Opus 5 (claude-opus-5); custos em créditos (PD-057) e
                               preço (PD-059) ficam como estão até medir com a API no ar; revisão antes do lançamento
+                              (2026-10-01, PD-084: Claude Opus 5.5 no lugar do Opus 5, mesma regra de medir antes)
 ```
 
 Implementação só quando o usuário pedir, na ordem de Consequências › Ordem de trabalho.
@@ -129,6 +130,232 @@ Níveis de acesso ao Google Ads, por projeto: Test (só contas de teste) · Expl
 5 segunda fonte    Google Ads + GA4 (PD-060)
 ```
 As telas de hoje não mudam: os mocks viram leituras da API, empresa por empresa, e o seed segue como dados de exemplo enquanto a conta não tem fonte conectada. Telas novas, só as de conta (cadastro, entrar, recuperar senha, aceitar convite): cada uma precisa de contrato validado em `screen-contracts.md` antes da fase 1.
+
+## Notas de implementação
+
+### 2026-09-29 · Fase 1, primeira parte: banco e API (sem tela)
+
+Pedido do usuário ("B, pode seguir"): contratos das telas de conta para validar e, em paralelo, banco e API.
+
+```
+supabase/migrations/20260929120000_fundacao.sql   espaços · empresas · pessoas · membros (perfil por empresa) · convites
+                                                   · planos · eventos, com RLS em todas as tabelas
+supabase/config.toml                               login: e-mail confirmado, senha de 8+ com letra e número
+scripts/db-test/                                   npm run db:test: Postgres local + stub do Supabase + testes
+server/ · api/index.ts                             API: Hono + servidor do Mastra, numa Vercel Function
+```
+
+- **Isolamento no banco.** Quem lê uma empresa é membro dela; convites e eventos, só o Administrador; o hash do token do convite ninguém lê. Membros e convites só mudam pelas funções do banco (`criar_espaco` · `criar_empresa` · `convidar` · `reenviar_convite` · `cancelar_convite` · `ver_convite` · `aceitar_convite` · `trocar_perfil` · `remover_membro` · `eu`), que conferem perfil e limite do plano e gravam o evento (PRD § 32). Os testes provam, entre outros: quem é de fora não vê nada; a Administradora da Norte não vê a equipe nem os eventos da Aurora, do mesmo espaço; 5 pessoas únicas no espaço com o convite pendente ocupando vaga (PD-053); convite só para a conta do e-mail convidado, já confirmado; reenviar anula o link antigo.
+- **API na mesma Vercel das telas**, com o adaptador `@mastra/hono`, e não com o `@mastra/deployer-vercel` que a Q46 citava: o deployer gera o `.vercel/output` do projeto inteiro e tomaria o lugar do app; para app existente, a doc do Mastra indica o adaptador. O preview por PR segue levando tela e API juntas, na mesma origem (sem CORS). Função em São Paulo (`gru1`, `vercel.json`). Conferido com `vercel build` local: função de 110 MB (limite de 250 MB).
+- **Login na API**: `@mastra/auth-supabase` confere o token da sessão; a autorização é a RLS, porque a API chama o banco com o token da própria pessoa, nunca com a chave secreta. Memória de conversa amarrada ao id de quem está logado (`mapUserToResourceId`). Rotas: `GET /api/saude` · `GET /api/eu` · `POST /api/espacos` · `POST /api/convites/ver` (sem login) · `POST /api/convites/aceitar`. O token do convite vai no corpo, fora dos logs de acesso.
+- **Sem as variáveis, a API fica fechada**: toda rota responde 503 e `/api/saude` diz o nome do que falta (`.env.example`). Nada do Mastra fica exposto sem login.
+- **Regras da fundação**: quem gerencia o espaço é quem o criou (PD-078, numa função só: `interno.gere_espaco`); cada pessoa cria um espaço, porque ainda não há cobrança e cada espaço vem com a franquia; todo espaço novo começa no Performance (PD-053); convite vale 7 dias.
+
+Falta para fechar a fase 1: validar os contratos 20 a 20.3 e responder Q72 a Q75; projeto do Supabase em São Paulo com as variáveis na Vercel; e-mail do produto (Q74), sem o qual o cadastro e o convite não chegam a quem é de fora; telas de conta; e trocar a pessoa e as empresas do seed pela `/api/eu`.
+
+### 2026-09-29 · Q74 A: e-mail do produto pelo Resend
+
+Respondida com Q72, Q73 e Q75 ("A em todas").
+
+```
+Supabase Auth ──SMTP do Resend──► confirmar e-mail · senha nova      modelos em português: supabase/templates/
+API ───────────API do Resend────► convite                            server/email.ts
+remetente      domínio do produto, verificado no Resend (o mesmo que publica termos e política)
+```
+
+- Os links do e-mail voltam para a origem de quem pediu (produção ou preview) e trazem o `token_hash`: a tela confirma com `verifyOtp`, então o link abre em qualquer aparelho e um leitor de e-mail que só visita o link não gasta o token.
+- Na Vercel: `RESEND_API_KEY` e `EMAIL_REMETENTE` (ex.: `The Growth <convites@dominio>`). No Supabase: SMTP próprio com o Resend (Authentication › SMTP), os dois modelos de `supabase/templates` e as URLs de retorno de produção e preview.
+- Sem `RESEND_API_KEY` a API não finge o envio: convidar responde `email_sem_configuracao` e o convite não é criado.
+- Alternativas avaliadas: Amazon SES em São Paulo (dados no Brasil, liberação mais demorada) e um provedor que a empresa já usasse. O e-mail só leva nome, e-mail e link; a transferência internacional já existe pelo modelo de IA e consta na política de privacidade.
+
+### 2026-09-29 · Fase 1, segunda parte: login, empresa real e equipe
+
+Depois de "Contratos ok, A em todas" (Q72 a Q75 · PD-078 · PD-079 · PD-080).
+
+```
+navegador   supabase-js só para o login (src/lib/conta) · sessão em app/conta.tsx · telas 20 a 20.3 (features/conta)
+            empresa real: COMPANY_KEY guarda o id do banco; a última /api/eu fica neste navegador para a carga
+            os módulos do seed seguem lendo a Norte por baixo, mas a shell não monta tela de dado: lacuna no lugar
+            o que é da empresa real fica em chaves `real:<id>:` (lib/persist.ts), longe dos exemplos
+API         + GET /api/empresas/:id/equipe · POST /api/empresas/:id/convites · POST /api/convites/:id/reenviar
+            · POST /api/convites/:id/cancelar · PATCH e DELETE /api/empresas/:id/membros/:pessoa
+            · POST /api/espacos/:id/empresas; e-mail do convite pelo Resend (server/email.ts)
+banco       + public.equipe(empresa): membros, convites (só Administrador) e vagas do espaço
+e-mail      supabase/templates: confirmar e senha nova em português, link com token_hash para a origem de quem pediu
+```
+
+- **Só duas variáveis vão para o navegador**, copiadas uma a uma no `vite.config.ts` (URL do Supabase e chave publicável), mais os endereços dos termos. Nunca um prefixo inteiro: a chave secreta não entra no bundle.
+- **Link do convite** usa `APP_URL` ou, na Vercel, o endereço do próprio deploy; nunca o `Host` da requisição, que um cabeçalho forjado trocaria por outro domínio.
+- **Teste de ponta a ponta** (`npm run e2e`, `scripts/e2e`): compila o Supabase Auth do código (uma vez, pelo proxy de módulos do Go), sobe Postgres, um gateway no lugar do Kong que repassa `/auth/v1` e atende `/rest/v1/rpc` com o papel e as claims do JWT (como o PostgREST, só para `rpc`, que é o que a API usa), um receptor de SMTP e um Resend de mentira; e percorre no Chromium: sem sessão vai a Entrar, erros de campo e de senha, criar conta, confirmar pelo e-mail, primeiro acesso, lacuna da empresa real, Perguntar à IA sem dado, seletor com os exemplos, convidar, convite repetido, vagas do plano, Sair, aceitar o convite com outra conta, Membro sem ações, recuperar senha, link usado e celular em 390 px. Passou inteiro em 2026-09-29.
+
+Para usar de verdade (depende do usuário):
+
+```
+Supabase   projeto em São Paulo · `npx supabase link` + `npx supabase db push` (as duas migrations)
+           Authentication: Site URL = domínio do produto; Redirect URLs = produção e
+           https://*-arthur7114s-projects.vercel.app/** (preview); SMTP próprio com o Resend;
+           modelos de supabase/templates (`npx supabase config push` ou colados no painel)
+Vercel     SUPABASE_URL · SUPABASE_PUBLISHABLE_KEY · RESEND_API_KEY · EMAIL_REMETENTE · URL_TERMOS · URL_PRIVACIDADE
+           (Production e Preview); a proteção de deploy (Vercel Authentication) está ligada em todos os *.vercel.app:
+           quem é de fora da equipe só abre o link do e-mail com o domínio do produto ou com a proteção ajustada
+Resend     domínio do produto verificado
+```
+
+Com isso a fase 1 fecha. A próxima é a fase 2: conectar a Meta Ads de verdade (PD-043 · PD-060).
+
+### 2026-09-30 · Links pelo domínio do produto
+
+Resposta do usuário ("Domínio do produto"): os links do e-mail (confirmar, senha nova, convite) e o retorno do login da Meta usam o domínio próprio da The Growth, ligado ao projeto na Vercel. A proteção de deploy do projeto é `all_except_custom_domains`: o domínio próprio abre para quem é de fora, e os `*.vercel.app` seguem só para a equipe.
+
+```
+Vercel     domínio próprio no projeto · APP_URL = https://<domínio> só em Production
+           (no preview, sem APP_URL, os links vão para o endereço da branch, protegido)
+Supabase   Site URL = https://<domínio>
+Meta       URI de redirecionamento exata (modo estrito): https://<domínio>/api/fontes/meta_ads/retorno
+```
+
+### 2026-09-30 · Fase 2: Meta Ads de verdade
+
+Pedido do usuário ("pode seguir para a fase 2"). Numa empresa real, a Meta Ads conecta nos mesmos 3 passos (PD-043), importa o histórico, sincroniza por dia e mostra as falhas da PD-055. As telas de dado seguem na lacuna, agora com o estado da fonte; ler o dado é a fase 3.
+
+```
+Integrações ─Conectar─► POST /api/empresas/:id/fontes/meta_ads/autorizar → { url } do login da Meta
+                        (configuração do Login para Empresas, META_CONFIG_ID; sem ela, o escopo ads_read)
+   ◄── GET /api/fontes/meta_ads/retorno?code&state      state assinado: empresa · pessoa · origem · 10 min
+       código → token de longa duração → cifrado (AES-256-GCM, CHAVE_DOS_TOKENS) → interno.tokens_das_fontes
+   ──► /integrations?conectar=meta_ads → ② GET …/contas (/me/adaccounts, com o motivo da conta que não se escolhe)
+   ──► POST …/conta { id }: nome, moeda e fuso vêm da Meta, não do navegador → primeira sincronização
+
+fila     fontes_a_sincronizar: conexões na hora, cada uma com prazo (dois jobs nunca pegam a mesma)
+job      GET /api/tarefas/sincronizar · Authorization: Bearer CRON_SECRET (agenda: Supabase Cron, de hora em hora · PD-082)
+carona   a tela lê GET …/conexoes; conexão na hora → a API roda a rodada dela depois de responder (waitUntil)
+         escolher conta, reconectar e Tentar agora puxam a rodada na hora
+rodada   primeira: 13 meses (PD-081) até ontem, janelas de 30 dias, cada janela gravada; continua de onde parou
+         diária: os últimos 28 dias de novo (a Meta corrige o dado até 28 dias depois)
+banco    conexoes · sincronizacoes · midia_entidades (campanha, conjunto, anúncio) · midia_dias (anúncio × dia,
+         investimento, impressões, cliques, cliques no link, ações e valores por tipo em jsonb)
+```
+
+- **Chave secreta do Supabase só nas funções `fonte_*`** (token da fonte e job), e só depois de a sessão dizer que a pessoa é Administrador (`sou_admin`). O navegador nunca vê o token; quem lê o banco, mesmo com a chave secreta, vê só o texto cifrado. Conectar, escolher, trocar, tentar agora e desconectar conferem o perfil no banco; métricas e entidades têm RLS de leitura por quem é da empresa.
+- **Falhas (PD-055)**: token inválido ou sem permissão (códigos 190, 102, 10, 200 a 299) → Autorização expirada, a fonte para até Reconectar; com a conta de antes, reconectar volta a sincronizar sem o passo ②. Limite de uso (4, 17, 32, 613, 80000 a 80014) → nova tentativa em 15 min; outro erro → em 1 h. Dado demais numa chamada (100 · 1487534) ou tempo esgotado → janela de 7 dias, depois de 1.
+- **Até ontem, no fuso da conta**: o dia de hoje ainda muda, e "sincronizada até" diz um dia fechado.
+- **Nomes pelas métricas**: campanha arquivada não vem na lista de campanhas, mas o gasto dela vem nas métricas, com o nome (`fonte_gravar_nomes`, sem apagar status e orçamento da lista). Orçamento vem na menor unidade da moeda (sem centavos em JPY, CLP, COP e KRW).
+- **Desconectar** apaga o token e mantém o dado. Não revoga na Meta: `DELETE /me/permissions` derrubaria todos os tokens da pessoa neste app, inclusive os das outras empresas que ela conectou. Quem quiser tira o app no Meta (Configurações do negócio › Integrações).
+- **Trocar conta**: primeira sincronização da nova; quando termina, o dado da conta anterior sai.
+- **Vercel Hobby**: cron uma vez por dia, em algum minuto da hora marcada; função até 300 s (`vercel.json`). Substituído em 2026-10-01: a agenda passou ao Supabase Cron, de hora em hora (PD-082, nota abaixo).
+- **Sem as variáveis da Meta** a linha fica "Em breve" (`disponiveis` vazio) e o job responde 503.
+- **Ações por tipo**: o banco guarda todos os tipos que a Meta devolve; o resultado é o evento agrupado (`omni_purchase` para vendas, `lead` para leads · PD-081), e trocar não pede sincronizar de novo.
+- **Teste**: `npm run db:test` (fila, prazo, gravação, rodada parcial e completa, conta anterior, isolamento, falhas) e `npm run e2e` contra uma Meta de mentira (`scripts/e2e/meta-falsa.mjs`: login com Permitir e Cancelar, contas, campanhas em duas páginas, métricas por dia, token revogado e erro temporário). Passou inteiro em 2026-09-30: conectar, cancelar, conta encerrada, 13 meses em janelas de 30 dias, job com e sem o segredo, reimportar 28 dias, expirar, reconectar, erro, tentar agora, Membro sem botões, trocar conta e desconectar.
+
+Para usar de verdade (depende do usuário, além do da fase 1):
+
+```
+Meta       app do tipo Empresa em developers.facebook.com, com a Marketing API
+           Login da Meta para Empresas: uma configuração com ads_read → o id dela em META_CONFIG_ID
+           URI de redirecionamento: https://<domínio>/api/fontes/meta_ads/retorno (+ o da branch, para testar o preview)
+           até a revisão, só quem tem papel no app conecta; para clientes: ads_read com acesso avançado,
+           verificação da empresa e política de privacidade dizendo como apagar os dados
+Vercel     APP_URL (só Production) · SUPABASE_SECRET_KEY · CHAVE_DOS_TOKENS (32 bytes: `openssl rand -base64 32`)
+           · CRON_SECRET · META_APP_ID · META_APP_SECRET · META_CONFIG_ID
+Supabase   `npx supabase db push` (a migration das fontes)
+```
+
+A próxima é a fase 3: as telas da empresa real lendo este dado (Início, Desempenho, Metas, achados), com o resultado da PD-081.
+
+### 2026-10-01 · Pipeline no Supabase, de hora em hora (PD-082)
+
+Decisão do usuário ("A, de hora em hora"), depois de descartar um lake (trabalho e custo), um ELT pronto (Fivetran, Airbyte: feitos para a empresa ler os próprios dados, não o login de cada cliente) e o n8n no pipeline (os tokens e a chave secreta sairiam do servidor; fluxo sem teste).
+
+```
+Supabase Cron (pg_cron) ── minuto 5 de cada hora ──► pg_net GET <app_url>/api/tarefas/sincronizar   (Vault: app_url · cron_secret)
+                                                        │ responde 202 e roda depois (waitUntil, até 300 s)
+                                                        ▼
+                                fila fontes_a_sincronizar ──► rodada por conexão
+                                   primeira   13 meses até hoje, janelas de 30 dias
+                                   hora       últimos 3 dias até hoje (hoje parcial)
+                                   revisão    últimos 28 dias, uma vez por dia (20 h depois da anterior)
+                                                        ▼
+                                midia_dias (bruto) ──► midia_dias_da_empresa · midia_por_entidade ──► telas
+```
+
+- `supabase/migrations/*_hora_em_hora.sql`: `conexoes.revisada_em`, os tipos de rodada `hora` e `revisao`, a fila devolvendo a última revisão, e rodada que termina ou falha depois de desconectar não reativa a conexão (antes, uma rodada em andamento podia voltá-la a Ativa sem token).
+- `supabase/migrations/*_agenda.sql`: liga `pg_cron` e `pg_net` e agenda o job; fora do Supabase (testes locais) a agenda fica de fora com um aviso. Sem os dois segredos no Vault, a chamada não sai.
+- A rodada completa marca a próxima para 50 min depois: a agenda das HH:05 sempre a encontra na hora. A tela aberta continua puxando a primeira sincronização e o Tentar agora.
+- Sem `?esperar=1` o job responde 202 na hora, porque o pg_net não espera a rodada inteira; com ele, devolve o resumo (teste e chamada manual).
+- O cron da Vercel saiu do `vercel.json`.
+- O domínio do produto importa aqui também: a agenda chama o `app_url`, e só o domínio próprio fica fora da proteção de deploy da Vercel.
+- Teste de ponta a ponta: rodada de hora (3 dias até hoje), revisão (28 dias), chamada da agenda respondendo 202. Passou inteiro em 2026-10-01.
+
+Para usar de verdade (além do da fase 2):
+
+```
+Supabase   `npx supabase db push` (as migrations de leitura, hora em hora e agenda)
+           SQL Editor, uma vez:
+             select vault.create_secret('https://<domínio do produto>', 'app_url');
+             select vault.create_secret('<o mesmo CRON_SECRET da Vercel>', 'cron_secret');
+           conferir em Integrations › Cron o job "sincronizar-fontes" e o histórico das chamadas
+Vercel     CRON_SECRET (o mesmo do Vault)
+```
+
+Quando entrarem Google Ads, GA4 e loja, ou dezenas de contas: um orquestrador de tarefas (Inngest ou Trigger.dev) sobre a mesma fila, para passos com nova tentativa, limite por conta e rodadas maiores que 300 s.
+
+### 2026-10-01 · Fase 3: as telas da empresa real leem a Meta Ads (PD-083)
+
+Q79 a Q83 decididas por Claude a pedido do usuário ("Pode decidir. Siga design patterns de mercado"): A em todas.
+
+```
+banco    midia_dias_da_empresa · midia_por_entidade (leitura, `*_leitura.sql`)
+         metas · regras_desligadas · achados + interno.detectar (`*_metas_e_achados.sql`)
+API      GET  /api/empresas/:id/midia?de&ate&comparar(anterior|ano|nenhum)[&campanha]
+         GET  /api/empresas/:id/midia/entidades?nivel(campanha|conjunto|anuncio)&de&ate&comparar[&pai|&id]
+         GET  /api/empresas/:id/metas · POST /api/empresas/:id/metas · DELETE /api/empresas/:id/metas/:metrica
+         PUT  /api/empresas/:id/regras/:regra · GET /api/empresas/:id/achados · POST /api/achados/:id/triagem
+telas    Início · Desempenho · detalhe da campanha · Metas · Achados · detalhe do achado (`*-empresa-real.tsx`)
+         Dashboards · E-commerce · Relatórios · Marketing OS seguem na lacuna de fonte
+```
+
+- As funções de leitura e de metas e achados rodam com a sessão da pessoa e conferem se ela é da empresa (`interno.e_membro`); a chave secreta não entra. Metas, regras e triagem: Administrador e Membro (Q81 A).
+- As regras rodam no banco ao fim de cada rodada (concluída ou com falha) e a cada meta salva ou excluída; não há job à parte. Números e volumes mínimos em `detection-rules.md` › Implementação.
+- A tela lê com um fetch simples por tela (`lib/conta/dados.ts`), sem biblioteca de cache.
+- Teste de banco: `fundacao_5_achados.test.sql` (metas, regras, cada regra disparando e fechando, triagem e permissão). Teste de ponta a ponta: Início, Desempenho até o anúncio, detalhe da campanha, meta criada pelo Membro ou Administrador virando achado G2, adiar e registrar decisão. Passou inteiro em 2026-10-01.
+
+Para usar de verdade (além do das fases 1 e 2): `npx supabase db push` leva as migrations de metas e achados. Nada novo na Vercel.
+
+A próxima é a fase 4: a IA de verdade (Mastra, ADR-001) na interpretação dos achados, no "O que mudou" do Início e no Perguntar à IA da empresa real, só quando o usuário pedir.
+
+### 2026-10-01 · Fase 4: a IA de verdade na empresa real (PD-084)
+
+Pedido do usuário ("pode seguir para a fase 4"); Q84 a Q88 respondidas com "A em todas".
+
+```
+Perguntar à IA ── POST /api/empresas/:id/perguntar ── Copiloto (Mastra · Claude Opus 5.5)
+                     │ sessão da pessoa: contexto_da_pergunta (saldo) · ferramentas leem midia_* · metas · achados
+                     │ resposta com dado → cobrar_resposta (1 crédito do espaço) · gravar_conversa (de quem pergunta)
+                     └ chave secreta → ia_registrar_uso (interno.uso_da_ia)
+job de hora em hora ── rodadas da Meta Ads (até 200 s) ── escreverComIA (no que sobra dos 300 s)
+                     ├ ia_achados_para_ler → ia_contexto_do_achado → leitura (1 chamada) → ia_gravar_leitura
+                     └ ia_empresas_para_insights (depois da revisão) → ia_contexto_da_empresa → ia_gravar_insights
+Créditos ──────────── creditos_do_espaco · pedir_creditos → e-mail ao time → interno.lancar_recarga (SQL Editor)
+```
+
+- `supabase/migrations/*_ia.sql`: créditos (saldo calculado: franquia do mês, que não passa, mais recargas e ajustes, menos o que cada mês gastou além da franquia; um gasto por vez em cada espaço), pedidos de créditos (um pendente por espaço), conversas, leitura do achado, Insights e `interno.uso_da_ia` com a vista `interno.custo_da_ia` (o resumo da Q49 por mês, funcionalidade e modelo). As tabelas novas só se leem pelas funções; as `ia_*` são só da chave secreta, como as `fonte_*`.
+- Custo do modelo (US$ por milhão de tokens, Claude Opus 5.5): entrada 4, saída 20, leitura de cache 0,20, escrita de cache 5. A medição grava o uso de cada chamada (entrada sem cache, cache lido, cache escrito, saída) e o custo; nada muda em créditos antes de ler `interno.custo_da_ia` com uso real.
+- O job ganha a IA depois das rodadas: até 8 leituras e 5 Insights por chamada, sem começar uma chamada a menos de 60 s do fim dos 300 s da função.
+- Teste de banco: `fundacao_6_ia.test.sql`. Teste de ponta a ponta com uma Anthropic de mentira (`scripts/e2e/anthropic-falsa.mjs`): leitura e Insights pelo job, Perguntar à IA com o CPA lido da Meta Ads e a resposta sem dado, débito de 1 crédito só na com dado, medição, conversa retomada depois de recarregar, Créditos de IA e o pedido com e-mail ao time. Passou inteiro em 2026-10-01.
+
+Para usar de verdade (além do das fases 1 a 3):
+
+```
+Anthropic  conta no Claude Console com faturamento; uma chave de API
+Vercel     ANTHROPIC_API_KEY (a chave) · EMAIL_DOS_PEDIDOS (quem do time recebe o pedido de créditos)
+Supabase   `npx supabase db push` (a migration da IA)
+           lançar uma recarga paga, no SQL Editor: select interno.lancar_recarga('<id do pedido>');
+           medir o custo: select * from interno.custo_da_ia order by mes desc;
+```
+
+LGPD: o modelo roda fora do Brasil (transferência internacional, nota de Região acima): a política de privacidade precisa dizer isso antes do primeiro cliente.
+
+A seguir, só quando o usuário pedir: fase 4b (agentes do Marketing OS com dado real) ou fase 5 (Google Ads e GA4 · PD-060).
 
 ## Fontes consultadas em 2026-09-24
 

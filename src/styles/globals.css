@@ -11,7 +11,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-    /* Design system da marca (PD-078): Geist na interface e nos títulos de seção; Poppins como voz de display,
+    /* Design system da marca (PD-086): Geist na interface e nos títulos de seção; Poppins como voz de display,
        no h1 da tela e nos valores de KPI (`font-display`). Sem mono: dado usa Geist com números tabulares. */
     --font-heading: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
     --font-display: 'Poppins', 'Geist Variable', ui-sans-serif, sans-serif;
@@ -56,7 +56,7 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    /* Raios do design system da marca (PD-078): controle 5,2px (md), cartão 11,2px (xl), cartão de marca 18px (2xl). */
+    /* Raios do design system da marca (PD-086): controle 5,2px (md), cartão 11,2px (xl), cartão de marca 18px (2xl). */
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
@@ -67,7 +67,7 @@
 }
 
 :root {
-    /* The Growth: design system da marca (PD-078 · `.claude/skills/thegrowth-design/tokens/colors.css`), no modo
+    /* The Growth: design system da marca (PD-086 · `.claude/skills/thegrowth-design/tokens/colors.css`), no modo
        claro do pacote (`.light`), com a barra lateral e o cartão de destaque no oceano. O navy do símbolo
        (PD-045) fica só no logotipo. */
     --brand-navy: #023759;      /* só no logotipo e no favicon */
@@ -177,7 +177,7 @@
   }
 }
 
-/* Poppins, voz de display (h1 da tela e valor de KPI · PD-078), com o tracking justo do pacote da marca. */
+/* Poppins, voz de display (h1 da tela e valor de KPI · PD-086), com o tracking justo do pacote da marca. */
 .font-display {
   font-family: var(--font-display);
   letter-spacing: -0.02em;

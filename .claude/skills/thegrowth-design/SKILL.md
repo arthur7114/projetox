@@ -10,8 +10,8 @@ If the user invokes this skill without any other guidance, ask them what they wa
 
 ## No projetox
 
-- Fonte: pacote "TheGrowth Design System" exportado do Claude Design pelo usuário em 2026-09-30 (PD-078).
-- **Telas do app:** valem `CLAUDE.md`, `docs/product/decisions.md` (PD-046 · PD-076 · PD-078) e `DESIGN.md`. O app usa os tokens do modo claro (`.light`) e a barra lateral no oceano; rótulo em caixa alta acima de título, tile de ícone com gradiente, vidro, brilho e grão **não** entram nas telas.
+- Fonte: pacote "TheGrowth Design System" exportado do Claude Design pelo usuário em 2026-09-30 (PD-086).
+- **Telas do app:** valem `CLAUDE.md`, `docs/product/decisions.md` (PD-046 · PD-076 · PD-086) e `DESIGN.md`. O app usa os tokens do modo claro (`.light`) e a barra lateral no oceano; rótulo em caixa alta acima de título, tile de ícone com gradiente, vidro, brilho e grão **não** entram nas telas.
 - **Materiais de marca** (slides, relatórios exportados, página de venda, posts): este pacote vale inteiro, com o tom e os recursos do readme.
 - Logo: no app o vetor de `src/components/shell/brand-mark.tsx` (PD-045); os PNGs daqui servem só a materiais.
 - `uploads/` ficou fora do repositório (proposta de cliente e imagens duplicadas do moodboard).

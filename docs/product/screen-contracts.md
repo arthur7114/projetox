@@ -2,7 +2,7 @@
 
 Um contrato por tela do escopo IN, com proposta visual em ASCII (hierarquia · densidade · posição · prioridade · relação). Não valida microcopy, ícone, cor ou spacing.
 Criou / removeu tela ou mudou responsabilidade → atualizar aqui **e** `information-architecture.md`.
-Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19. Revisão de 24/09 (Q50–Q66 · PD-065..074) validada em 2026-09-26: 01 Início, 07 Metas, 08 Relatórios, 10 Processos, 16 Dashboards e as novas 16.1, 16.2, 16.3 e 19 Serviços; 10.1 e 13 absorvidas. Conteúdo do E-commerce (Q67–Q71 · PD-075) validado em 2026-09-28: 03 com as abas Produtos, Clientes e Auditoria.
+Status: rodadas 1–3 (01 · 02 · 02.3 · 03 · 03.2 · 04 · 04.1 · 05) validadas · 2026-09-19. Revisão de 24/09 (Q50–Q66 · PD-065..074) validada em 2026-09-26: 01 Início, 07 Metas, 08 Relatórios, 10 Processos, 16 Dashboards e as novas 16.1, 16.2, 16.3 e 19 Serviços; 10.1 e 13 absorvidas. Conteúdo do E-commerce (Q67–Q71 · PD-075) validado em 2026-09-28: 03 com as abas Produtos, Clientes e Auditoria. Contas (20 · 20.1 · 20.2 · 20.3, ADR-002 › fase 1 · PD-079) validadas e implementadas em 2026-09-29; empresa real ao lado dos exemplos (PD-080) em 11, 12, 14, 05 e 15.
 Governança: decisão local de tela → `Decision log` no fim do contrato. `PD-NNN` só para decisão estrutural (ver `decisions.md`).
 
 ## Formato
@@ -31,6 +31,7 @@ Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 - Relação Growth × Commerce só com tracking; sem tracking → "relação indisponível" + CTA (PD-019).
 - Agente é ação contextual na tela; o Hub (Marketing OS no menu) é secundário (PD-018).
 - Menu da PD-065 (revisão de 24/09): Início · Inteligência (Dashboards · Relatórios · Metas) · Análise competitiva · Monitor de GEO · Marketing OS · Formações · Processos · Serviços · Administração (Integrações · Configurações). Tela fora do menu mostra no topo o caminho de volta ao dono (Desempenho e E-commerce → Dashboards · Achados → Início).
+- Com login (PD-079 · PD-080): `Empresa ▾` lista as empresas da pessoa (do banco, com o perfil) e, embaixo, **Exemplos** (Norte e Clínica Aurora, "Exemplo · segmento" e o resumo). Na empresa da pessoa, as telas de dado mostram o título da tela e a lacuna de fonte da empresa no lugar do conteúdo, dizendo o estado da Meta Ads (fase 2): "A {empresa} ainda não tem fonte conectada." · "A Meta Ads está importando o histórico da {conta}." · "A Meta Ads está atualizada até {hora} de hoje." (de hora em hora · PD-082; com o dado parado em outro dia, "A Meta Ads está sincronizada até {dia}.") · "A última sincronização da Meta Ads falhou." · "A Meta Ads pediu nova autorização." (com Reconectar Meta Ads) · "A Meta Ads está desconectada. Os dados param em {dia}.", sempre com o link para Integrações; Integrações, Configurações, Formações, Processos e Serviços abrem. Sem banco no deploy, nada muda: protótipo sem login.
 - Lacuna de fonte (PD-030) diz o estado da fonte — desconectada · com erro · autorização expirada · **em primeira sincronização** (PD-043) — e "Conectar X" abre o conectar dela (`/integrations?conectar=X`).
 
 ---
@@ -149,6 +150,38 @@ Decision log
 - 2026-09-26 — Implementação da revisão. **Clínica Aurora, De onde vem**: todos os 465 leads chegam por campanha e o formulário não guarda a origem de quem chega sem UTM, então o orgânico aparece como lacuna dita ("Orgânico não medido: contatos por WhatsApp e ligação não viram evento no GA4" + Ver achado), não como zero. **Vendas sem CRM** não conta como fonte fora do ar na frase do topo (a frase segue o ritmo do investimento). A projeção do destaque usa a de Metas quando há meta cumulativa e o ritmo do mês quando não há. "Definir meta" só aparece em métrica que Metas aceita (as de marca não têm). Na Aurora os nomes das etapas vêm do CRM (avaliação, tratamento).
 - 2026-09-29 — **Geist (PD-076)**: anel de meta e ícone do destaque ficam (PD-047), mais quietos: anel de 44px com traço de 3px e a marca do status em 14px; o ícone do destaque sem o ladrilho. "Investigar" e as ações das linhas em texto secundário que acende no hover (o cobalto fica para link). "Personalizar" como botão outline, sem ícone. h1 em Sora 24px.
 - 2026-09-29 — **Sem anel (PD-077, decisão do usuário: "B, tira o anel")**: o anel sai dos cartões de métrica; o status fica na marca com o rótulo e na distância ou na projeção. O ícone do destaque continua, sem ladrilho.
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q79 A · Q80 A)** (`inicio-empresa-real.tsx`). Um painel só da mídia: sem as abas de visão até haver GA4, loja ou CRM, sem "O que mudou" até a IA (fase 4).
+
+```
+Início
+Conversões: 310 de 400 até o dia 24. No ritmo atual, 400 no fim do mês. 2 achados precisam de ação.
+Meta Ads · Loja Teste Principal · atualizada até 14:05 de hoje
+┏━ Conversões ━━━━━━━━━━━━━━━━━━━━━━━━━━┓ ┌ CPA ──────────┐ ┌ ROAS ─────────┐
+┃ 310  +12% vs período anterior  R$ 39,70 CPA ┃ │ R$ 39,70  Δ   │ │ 3,2x  Δ       │
+┃ 78% da meta · dia 24 de 31            ┃ ├ Investimento ─┤ ├ CTR ──────────┤
+┃ ▁▂▃▅▆ acumulado  ┄┄ no ritmo atual    ┃ │ R$ 12.300     │ │ 1,4%          │
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ └───────────────┘ └───────────────┘
+┌ Precisa de ação · 2 ───────────────────┐ ┌ Em acompanhamento · 1 ─────────┐
+│ ⚠ CPA +38% na Prospecção               │ │ CPA +38% na Prospecção          │
+│   Prospecção · desde 28 set            │ │ verificar em 5 out              │
+│   dado: CPA R$ 58 nos últimos 7 dias … │ ├ Oportunidades ─────────────────┤
+│ Ver todos os achados                   │ │ (B2 com ROAS na meta, D3)       │
+└────────────────────────────────────────┘ └─────────────────────────────────┘
+```
+  Cartões pelo vocabulário (PD-048): quem vende vê CPA · ROAS · Investimento · CTR; quem capta, CPL · CTR · Investimento · CPM. Com meta, o cartão diz o status e a distância (o rótulo de Metas); sem meta, "Definir meta" leva a Metas com a métrica escolhida. Fora do mês corrente o destaque mostra o número do período e, no rodapé, os dias que ele cobre ("24–30 set"), sem meta nem projeção. No dia 1 o período abre nos últimos 7 dias, porque "Este mês" ainda não tem dia fechado. Investimento não ganha cor no Δ: subir ou cair não é bom nem ruim por si (quem diz é o ritmo do orçamento, B1 · B2). Fonte sem dado: a lacuna; fonte em falha com dado: a faixa da fonte acima do conteúdo.
+- 2026-10-01 — **Insights com a IA (fase 4 · PD-084 · Q86 A · PD-068)** (`inicio-empresa-real.tsx`). Precisa de ação e Oportunidades viram um cartão **Insights**, como nos exemplos: Precisa de ação (os achados abertos, até 3, e Ver todos os achados), Pode melhorar (as oportunidades das regras e o que a IA leu no dia) e Indo bem (só a IA). A IA escreve uma vez por dia, depois da revisão da madrugada, sem gastar crédito; o item que fala de uma campanha leva a ela. "leitura por IA" só aparece quando a IA escreveu algo do cartão. Em acompanhamento fica ao lado; sem ele, Insights ocupa a largura.
+
+```
+┌ Insights · 5 ───────────────────────────────────────────── leitura por IA ┐ ┌ Em acompanhamento · 1 ┐
+│ Precisa de ação · 3                              Ver todos os achados     │ │ CPA +60% na Prospecção │
+│  ⚠ CPA +60% na Prospecção · dado: CPA R$ 160 vs R$ 100                    │ │ verificar em 8 out     │
+│ Pode melhorar · 1                                                         │ └────────────────────────┘
+│  Remarketing com o menor CPA          dado: CPA R$ 100 nos últimos 7 dias │
+│                                       recomendação: testar mais orçamento │
+│ Indo bem · 1                                                              │
+│  CTR estável                          dado: CTR parecido nas duas semanas │
+└───────────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
@@ -220,6 +253,23 @@ Decision log
 │ Total · 8 campanhas             R$ 42.000     1.312.500   1,4%  R$ 32 R$ 2,29   │
 └────────────────────────────────────────────────────────────────────────────────┘
 ```
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q83 A)** (`desempenho-empresa-real.tsx` · `components/midia-real.tsx`). Sem sub-nav, preset, dimensão e Plataforma: uma fonte só.
+
+```
+Desempenho                                                       Status: Todas ▾
+Meta Ads · Loja Teste Principal · atualizada até 14:05 de hoje
+┌ Investimento ┐ ┌ Conversões ┐ ┌ CPA ───────┐   vendas: + ROAS · CTR · CPM
+│ R$ 1.820 +30%│ │ 14  0%     │ │ R$ 130 +30%│   leads:  CPL · CTR · CPM · CPC
+└──────────────┘ └────────────┘ └────────────┘   Δ pela comparação do topo; com meta, o status
+[Investimento] [Conversões] [CPA] [ROAS]   ── atual · Últimos 7 dias  ┄ período anterior  ┈ meta
+Campanha              Status     Investimento ↓  Conversões  CPA      ROAS   CTR
+▾ Prospecção ⚠        Ativa      R$ 1.120        7           R$ 160   1,2x   1,8%
+  ▾ Interesses        Ativa      R$ 1.120        7           R$ 160   1,2x   1,8%
+      Vídeo 1         Ativa      R$ 1.120        7           R$ 160   1,2x   1,8%
+› Remarketing         (Pausada)  R$ 700          7           R$ 100   1,9x   1,8%
+Total · 2 campanhas              R$ 1.820        14          R$ 130   1,5x   1,8%
+```
+  Status: Todas · Ativas · Pausadas e encerradas. ⚠ = achado aberto da campanha, leva ao detalhe dele. Conjuntos e anúncios carregam ao abrir a linha. Só entram campanhas com investimento no período; sem nenhuma, "Nenhuma campanha com investimento nos últimos 7 dias.". Status em texto e pílula só fora de Ativa (PD-046). Cor do Δ: custo que sobe e resultado que cai em vermelho; investimento sem cor. Gráfico sem animação, como os demais.
 
 ---
 
@@ -281,6 +331,19 @@ Decision log
 - 2026-09-22 — **Página de destino no lugar de Produtos relacionados (PD-040)**: na empresa sem loja o painel mostra o funil da página no GA4 (sessões → formulário iniciado → lead enviado), etapa sobre a anterior e contra o período anterior, destaque a partir de −20% e o envio por dispositivo quando há. Sem funil: rastreamento insuficiente → "Melhorar rastreamento"; campanha de marca → a página inicial não é desta campanha. "Analisar a página" abre o agente com a campanha. O menu Agente ganha Texto (parte da oferta da campanha); níveis sem coluna de ROAS.
 - 2026-09-23 — Limpeza de slop (PD-046): subtítulo "Meta Ads · Orçamento R$ 500/dia"; selo ao lado do h1 só em Pausada ou Em aprendizado, com "desde 12 set"; `PeriodGap comparison`; painel lateral **"Achados"** (era "Inteligência") com evidência em prefixo, "Nenhum achado aberto nesta campanha.", "Verificar em 26 set" / "Adiado por 7 dias", sem zero na contagem; níveis sem o selo "ad" e sem "expandir para ver os anúncios", coluna CTR só com nível aberto; faixa de KPIs sem "Definir meta" em cada cartão quando a nota já diz "Sem metas próprias desta campanha" (bug do `hideEmptyGoal`); sai "Ajustar orçamento e pausar chegam com as ações conectadas" (o ajuste existe a partir do achado, PD-034); Página de destino e Produtos relacionados sem "Não é atribuição" ("Relacionados por página de destino (/…) e UTM."; funil "Taxa sobre a etapa anterior · maior queda: …"); id inválido "Esta campanha não existe mais. Voltar a Desempenho".
 - 2026-09-23 — **Mídia no detalhe (Q36 A · PD-049)**: faixa e gráfico ganham CTR e CPM; a tabela de conjuntos ganha CTR (em todo nível), CPM, **Alcance** e **Frequência** (Meta Ads; alcance também por anúncio). No Google Ads a célula mostra "—", com "O Google Ads não informa alcance nem frequência desta campanha." no `title` e em `sr-only`. O alcance da campanha não é a soma dos conjuntos (a mesma pessoa aparece em mais de um). Norte (PD-048): "CPA R$ 83 · frequência 3,8" no Lookalike 1%; coluna CPA.
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q83 A)** (`campanha-empresa-real.tsx`).
+
+```
+← Desempenho
+Prospecção
+Ativa  Objetivo: Vendas  Orçamento: R$ 150 por dia  Meta Ads · atualizada até 14:05 de hoje
+[Investimento] [Conversões] [CPA] [ROAS] [CTR] [CPM]   (cartões, Δ pela comparação do topo)
+┌ gráfico por dia da campanha ─────────────┐ ┌ Achados da campanha · 3 ──┐
+│                                           │ │ ⚠ CPA +60% na Prospecção  │
+└───────────────────────────────────────────┘ └───────────────────────────┘
+Conjunto          Status   Investimento ↓  Conversões  CPA   ROAS  CTR      (› abre os anúncios)
+```
+  Campanha que não está na conta: "Campanha não encontrada" e Voltar ao Desempenho. Sem achado, o painel diz "Nada fora do esperado nesta campanha.".
 
 ---
 
@@ -481,6 +544,22 @@ Decision log
 - 2026-09-23 — **Fora do menu (PD-044 · print do usuário)**: Achados é o "alertas e oportunidades" do Início no PRD; "Início" no topo leva de volta e acende no menu. A marca da linha diz o estado da fonte ("Meta Ads em primeira sincronização, sem dado novo desde 19 Set" · PD-043).
 - 2026-09-23 — Limpeza de slop (PD-046): breadcrumb "Início › Achados"; grupos com título de seção (Sora 16px) sem número e sem caixa alta; contagem uma vez no resumo ("4 precisam de ação · 2 oportunidades", sem zero); com filtro, "6 de 8" ao lado de "Limpar filtros"; sai a severidade em caixa alta da linha (a marca já diz); linha "{entidade} · há 7 dias" e a lacuna da fonte em linha própria ("Meta Ads desconectada desde 19 set" · "… sincronizando"); estado "Verificar em 26 set" · "Adiado por 7 dias" (era "acompanhar até"); a linha inteira é o link, "Investigar" em ghost + "⋯"; vazio sem tracejado ("Nenhum achado com esses filtros."); "Resolvidos" com chevron do Lucide (era ▸/▾); nota "“X” adiado por 7 dias." flutuando sob o cabeçalho.
 - 2026-09-23 — Vocabulário (PD-048): os achados da Norte falam CPA e conversões ("CPA +21%", resolvido "CPA acima da meta"); os da Aurora seguem em CPL e leads.
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q80 A · Q82 A)** (`achados-empresa-real.tsx` · `components/achado-linha.tsx`). Detecção e dado; interpretação e recomendação chegam com a IA (fase 4).
+
+```
+Achados                                                          Abertos ▾
+6 abertos · 3 altas
+┌ Precisa de ação · 6 ─────────────────────────────────────────────────────┐
+│ ⚠ CPA +60% na Prospecção                                               ⋯ │
+│   Prospecção · desde 1 out                                               │
+│   dado: CPA R$ 160 nos últimos 7 dias vs R$ 100 nos 7 anteriores         │
+├──────────────────────────────────────────────────────────────────────────┤
+│ ● ROAS −23% na conta                                                   ⋯ │
+└──────────────────────────────────────────────────────────────────────────┘
+Para saber · Oportunidades: o mesmo desenho
+⋯ → Adiar 7 dias · Resolver   (resolvido: Reabrir) · a nota tem Desfazer
+```
+  Filtro: Abertos (inclui os em acompanhamento) · Em acompanhamento · Adiados · Resolvidos nos últimos 30 dias. Ordem: severidade, depois o mais recente. Regra desligada em Metas tira os achados dela da lista. Nada aberto: "Nada fora do esperado na Meta Ads. As regras rodam a cada sincronização.". Uma linha por regra × entidade (campanha, conta ou fonte); a que volta a disparar em 30 dias conta a vez ("2ª vez em 30 dias").
 
 ---
 
@@ -590,6 +669,36 @@ Status: Aberto ▾     Histórico · hoje  Decisão registrada: mover R$ 4.200 �
 ```
 
 - 2026-09-26 — Foco na prévia do ajuste (P2 da crítica 25/40): aberta pela alternativa da conversa ("Ver o ajuste na prévia"), a prévia não tem gatilho na página, e Esc levava o foco ao body. Agora fechar devolve o foco a "Ajustar orçamento" (ou ao "Mais", quando o ajuste não é a primária), e registrar o leva ao "Desfazer" da nota, como na prévia da proposta do agente.
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q80 A)** (`achado-empresa-real.tsx`).
+
+```
+← Achados
+⚠ CPA +60% na Prospecção
+Alta, precisa de ação · Prospecção, Meta Ads, desde 1 out
+Aberto · 2ª vez em 30 dias
+┌ Detecção ────────────────────────────────────────────────────────────────┐
+│ Regra   Alta em métrica de custo        Fonte e conta  Meta Ads, Prospecção │
+│ Valor   R$ 160 vs R$ 100 antes          Período  24–30 set vs 17–23 set · limite +20% │
+│ dado: CPA R$ 160 nos últimos 7 dias vs R$ 100 nos 7 anteriores           │
+│ CPA por dia nos 14 dias que a regra leu                                   │
+└──────────────────────────────────────────────────────────────────────────┘
+┌ Em acompanhamento ┐  (depois de Registrar decisão: o texto, o critério e "Verificar em 8 out")
+[Investigar]  [Registrar decisão]  [Adiar 7 dias]  Resolver      (resolvido: Reabrir)
+Histórico   1 out  Decisão: reduzir o orçamento da Prospecção, por Arthur Brito
+            1 out  Detectado
+```
+  Investigar leva à campanha (detalhe), à conta (Desempenho) ou à fonte (Integrações). Registrar decisão: "O que foi decidido" e o critério da regra ("CPA de 7 dias ≤ R$ 120 (limite da regra) · hoje R$ 160"); o achado fica 7 dias em acompanhamento e, se a regra ainda disparar depois disso, volta a abrir (PD-062). Achado resolvido há mais de 30 dias: "Achado não encontrado" e Voltar aos Achados. Regras de meta (G) mostram o valor contra a meta; de orçamento (B), o gasto contra o esperado; de qualidade (Q), a fonte e desde quando.
+- 2026-10-01 — **Leitura da IA (fase 4 · PD-084 · Q86 A)**. Abaixo da Detecção, o bloco **Leitura da IA**: interpretação, hipótese e recomendação, escritas pelo job quando o achado de Precisa de ação abre (uma vez; não gasta crédito), lendo a série dos 14 dias e o detalhe um nível abaixo (conjuntos da campanha, ou campanhas da conta) para apontar quem puxa a variação. Rodapé: "Escrita em 1 out, com o dado da detecção." e Perguntar sobre ele (abre o Perguntar à IA com o achado no contexto). Sem leitura (achado de qualidade, IA desligada ou ainda não escrita), o bloco não aparece.
+
+```
+┌ Leitura da IA ───────────────────────────────────────────────────────────────┐
+│ INTERPRETAÇÃO   o investimento subiu e as compras ficaram parecidas          │
+│ HIPÓTESE        o conjunto Interesses pode estar pagando mais caro no leilão │
+│ RECOMENDAÇÃO    revisar o orçamento de Interesses e acompanhar o CPA 7 dias  │
+│ Escrita em 1 out, com o dado da detecção.   Perguntar sobre ele             │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
 ---
 
 ## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016
@@ -714,6 +823,18 @@ Decision log
 
 - 2026-09-26 — **Só a resposta com dado gasta (PD-064, resposta do usuário)**: o crédito sai quando a resposta chega, e só se ela traz dado (antes saía no envio). "Não encontrei esse dado" e a resposta interrompida antes do dado não gastam, e o histórico de Créditos de IA registra só a resposta cobrada. Sem saldo, a pergunta segue sem sair, porque a resposta pode ter dado.
 - 2026-09-29 — **Geist (PD-076)**: sai o ✨ do título do painel, do botão do header e da paleta (o botão diz "Perguntar à IA" com a tecla "/", e "IA" quando estreito); sugestões iniciais em linhas ghost com inicial maiúscula (a pílula larga saía cortada no painel de 360px); próximas perguntas seguem na faixa; envio ↑ redondo; Expandir e Recolher sem ícone.
+- 2026-09-29 — **Empresa real sem fonte (PD-080)**: o painel diz "Ainda não há dado da {empresa} para ler." e não gasta crédito (`ask-panel-sem-dado.tsx`).
+- 2026-10-01 — **Empresa real com a IA de verdade (fase 4 · PD-084 · ADR-001)** (`ask-panel-empresa-real.tsx` · `server/rotas/ia.ts` · `server/ia/copiloto.ts`). A mesma conversa (AI Elements), o mesmo contrato: contexto fixado na abertura, status operacional, padrão de evidência, Útil · Não útil, conversas no expandido. O Copiloto é um agente do Mastra no servidor (Claude Opus 5.5 · Q85 A) com quatro ferramentas que leem o banco com a sessão da pessoa (mídia por período com a comparação, campanhas, conjuntos e anúncios, metas do mês, achados abertos) e entrega a resposta pela ferramenta `responder`, que a API transforma na `data-answer` de sempre.
+
+```
+Você: por que o CPA subiu?
+Consultou Meta Ads e achados ▾          (o resumo de cada consulta; o modelo leu o dado inteiro)
+dado: CPA R$ 130 em 24–30 set vs 17–23 set, +30%.
+interpretação: o investimento subiu mais que o resultado.
+CPA R$ 130 · +30%                        fontes: Meta Ads · Loja Teste Principal · 24–30 set vs 17–23 set
+1 fonte consultada ▾  ⧉  👍 👎           Conferir em Desempenho
+```
+  Cobrança (PD-064): 1 crédito do espaço por resposta com dado, no servidor, quando a resposta chega; "fora das fontes" (vendas da loja, GA4, CRM) diz o que falta e não gasta; resposta interrompida não gasta. Sem saldo a pergunta não sai e a nota de créditos leva a Configurações › Créditos de IA. Conversas no banco, de quem perguntou, por empresa (Q88 A): o expandido lista as 30 mais recentes ("hoje, 14:05 · Desempenho") e retoma qualquer uma, em qualquer aparelho; trocar o contexto e o Útil gravam a conversa inteira. O histórico vai ao modelo em texto (pergunta e resposta), sem o raciocínio de outra resposta. Abrir, fechar ou expandir o painel não interrompe a resposta. Sem dado da Meta Ads, a nota de sempre; IA desligada no deploy: "O Perguntar à IA ainda não está disponível para a {empresa}.".
 
 ---
 
@@ -928,6 +1049,24 @@ Custo por venda R$ 489     R$ 380–620, mediana R$ 450 · referência do segmen
 ```
 
 - 2026-09-26 — Implementação do benchmark: custo por avaliação, custo por tratamento e lead para tratamento usam a referência do segmento porque o funil de agosto ainda está fechando (avaliação do fim do mês vira tratamento em setembro); as demais métricas têm histórico. "Usar" cria a meta de empresa com o valor sugerido na hora; "Definir" abre o diálogo com a métrica e o escopo Empresa.
+- 2026-10-01 — **Empresa real com a Meta Ads (fase 3 · PD-083 · Q81 A · Q82 A)** (`metas-empresa-real.tsx`). As metas são do mês corrente; o período do topo não muda esta tela.
+
+```
+Metas                                                             [Nova meta]
+2 de 3 no alvo · Meta Ads atualizada até 14:05 de hoje
+Métrica      Alvo        Atual       Distância              Status            ⋯
+Orçamento    R$ 15.000   R$ 12.300   projeção R$ 15.900     acima do ritmo    ⋯  Editar · Excluir
+Conversões   400         310         projeção 400           no ritmo          ⋯
+CPA          R$ 45       R$ 39,70    −R$ 5,30               dentro do teto    ⋯
+┌ Sem meta · 1 ────────────────────────────────────────────────────────────────┐
+│ ROAS   3,2x em outubro, sugestão 3,4x pelo seu histórico (setembro)  [Usar] Definir │
+└──────────────────────────────────────────────────────────────────────────────┘
+┌ Regras de detecção ──────────────────────────────────────────────────────────┐
+│ Queda em métrica de resultado   Variação  [on]   Alta em métrica de custo  Variação [on] │
+│ … as 11 regras que a Meta Ads sustenta (D · B · G · Q), em duas colunas      │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+  Métricas: Orçamento (o investimento do mês), o resultado (Conversões ou Leads), CPA ou CPL, ROAS (só quem vende), CTR e CPM. Nova meta: Métrica e Alvo; Usar cria com a sugestão; Definir abre o diálogo com a métrica. Sugestão pelo seu histórico (PD-071): o mês passado com 5% de melhora no sentido da métrica, e o orçamento igual. Administrador e Membro criam, editam, excluem e ligam ou desligam regras (Q81 A). Salvar ou excluir meta roda as regras na hora: a meta nova já pode abrir um achado G. Dia 1 sem dado: "sem dado ainda".
 
 ---
 
@@ -1222,6 +1361,7 @@ Decision log
 - 2026-09-23 — **Conectar = o diálogo de Integrações (PD-043 · Q31 A)**: o passo Conectar abre autorizar · escolher conta · sincronizar (deixa de só alternar o status). Fonte em primeira sincronização mostra "conectada · primeira sincronização" e conta como conectada no "N de 5". Fechar o diálogo leva o foco ao Avançar quando o botão da fonte some.
 - 2026-09-23 — Limpeza de slop (PD-046): título "Configuração inicial" (era "Vamos deixar o Início útil em 4 passos"); "Todos os passos podem ser pulados." (sai "Passo 1 de 4: Empresa.", que repetia a régua); canais com vírgula; "Receita do mês" · "Leads do mês" · "Orçamento do mês"; unidade dentro do campo ("R$" antes, "x" depois do ROAS, nada nas contagens — corrige "720 x"); "Já existe: o alvo será atualizado."; "sincronizando"; resumo sem zero; "Ficou pendente: Conectar e Metas. Retome em Configurações."; empresa sem loja: a mesma linha "Loja" e a mesma contagem de Integrações.
 - 2026-09-23 — Vocabulário (PD-048): na Norte as metas sugeridas são ROAS · CPA · Receita do mês, e o passo acha a meta "CPA" que já existe em vez de criar uma "CPL" nova; na Aurora seguem Leads · CPL · Orçamento.
+- 2026-09-29 — **Primeiro acesso (PD-080)**: com login e sem empresa, a Configuração inicial é só o passo Empresa (nome, segmento e "Como a empresa chama o resultado da mídia": Vendas ou Leads · PD-048) e **Criar empresa** cria o espaço de trabalho e a empresa (`POST /api/espacos`), com a pessoa como Administrador, e abre a empresa. Numa empresa real aberta, `/onboarding` leva a Configurações › Espaço de trabalho. Nos exemplos, os 4 passos de sempre.
 
 ---
 
@@ -1300,6 +1440,9 @@ Decision log
 - 2026-09-26 — Quanto custa, Perguntar à IA (PD-064): "1 crédito por resposta com dado; sem o dado nas fontes, não gasta".
 
 - 2026-09-26 — **Critério de MQL (PD-069)** em Contexto da empresa: "Lead qualificado (MQL)" com a origem (Formulário do site · CRM) e a regra em uma frase; Salvar. Clínica Aurora vem com "Formulário: escolheu o tratamento e a unidade"; Norte vem sem. Salvo um critério novo, o Início diz "conta a partir do próximo lead" em vez de um número.
+- 2026-09-29 — **Empresa real (PD-078 · PD-080)** (`configuracoes-empresa-real.tsx` · `equipe-real.tsx`): quatro abas. **Espaço de trabalho**: as empresas da pessoa no espaço, com perfil, Ativa ou "Trocar para"; "N de 3 empresas do plano."; **Adicionar empresa** só para quem criou o espaço (nome, segmento, Vendas ou Leads). **Usuários e perfis**: pessoas e convites do banco, com o mesmo desenho da equipe de exemplo; convidar manda o e-mail pelo Resend; sem e-mail configurado o convite não é criado ("O envio de e-mail não está ativo."); criado sem o e-mail sair, a linha fica pendente com "Use Reenviar"; convite vencido aparece como "convite vencido"; Membro vê a equipe sem ações. **Notificações** (as da pessoa, o mesmo componente dos exemplos). **Plano**: Performance com empresas, pessoas e créditos por mês. Cabeçalho: "Nenhuma fonte conectada" leva a Integrações. Contexto, IA externa, Créditos de IA e Dados de exemplo ficam só nos exemplos.
+- 2026-09-30 — **Empresa real no Geist (PD-076) e com a Meta Ads de verdade (fase 2)**: o cabeçalho conta as fontes da empresa ("1 de 5 fontes conectadas" ou "Nenhuma fonte conectada"), como nos exemplos; "Convidar pessoa" e "Adicionar empresa" sem ícone; título no h1 do Geist.
+- 2026-10-01 — **Créditos de IA na empresa real (fase 4 · PD-084 · Q87 A)** (`creditos-empresa-real.tsx` · `supabase/migrations/*_ia.sql`). A aba Créditos de IA entra nas Configurações da empresa real, lendo o banco: saldo do espaço, franquia do plano (gasta primeiro, renova no dia 1, o que sobra não passa), comprados, consumo do mês por funcionalidade, pessoa e empresa, histórico (franquia do mês, consumo, recargas com o valor) e Quanto custa. **Comprar créditos** é de quem gerencia o espaço (PD-078) e vira um pedido ao time da The Growth: o diálogo de pacotes de sempre (PD-059), "Pedir 100 créditos por R$ 50", a nota "Pedido de 100 créditos enviado. Os créditos entram no saldo quando o pagamento for confirmado." e a linha Pedido no saldo até a recarga ser lançada. Um pedido pendente por vez. `?comprar=1` abre o pedido, como nos exemplos.
 
 ---
 
@@ -1383,6 +1526,20 @@ Decision log
 - 2026-09-23 — **Falha explicada (Q43 B · PD-055)**: na linha em falha, a frase da falha toma o lugar do frescor. Autorização expirada: "A Meta Ads pediu nova autorização. Os dados param em 19 set." + Reconectar (conectar em 3 passos; com a conta de antes volta a Ativa: "Meta Ads reconectada: Norte Meta (1123)."). Erro: "A última sincronização falhou às 07:40. Nova tentativa às 08:10." + Tentar agora (volta a Ativa, "sincronizado agora"). O relógio do protótipo está parado em 21 set, 07:45, por isso as horas são fixas. O foco volta à linha; `?conectar=` abre o diálogo mesmo com a tela aberta (clique no sino). Reconectar e desconectar limpam a falha.
 
 - 2026-09-26 — **CRM e adicional (PD-069 · PD-074)**. Categorias Mídia · E-commerce · **CRM**; as de E-commerce e CRM levam "adicional" no cabeçalho do grupo e no filtro. CRM: RD Station CRM · HubSpot · Pipedrive, uma conta por empresa, o mesmo conectar em 3 passos (PD-043). Clínica Aurora com RD Station CRM ativo; Norte com as três desconectadas (conectar = sincronizando, sem número). `?categoria=crm` filtra; `/crm` leva aqui.
+- 2026-09-29 — **Empresa real (PD-080)** (`integracoes-empresa-real.tsx`): "Nenhuma fonte conectada na {empresa}." e as fontes Meta Ads, Google Ads, GA4, Loja e CRM com o que trazem e "Em breve", até a conexão de verdade (PD-060, fase 2 do ADR-002).
+- 2026-09-30 — **Meta Ads de verdade na empresa real (fase 2 do ADR-002 · PD-043 · PD-055 · PD-060)** (`conectar-meta-dialog.tsx` · `conexoes-dados.ts`). Com o app da Meta configurado no deploy, a linha Meta Ads usa os estados dos exemplos; sem ele, segue "Em breve". Os outros quatro seguem "Em breve".
+
+```
+① Autorizar        "Continuar com a Meta" abre o login da Meta nesta aba; volta a /integrations?conectar=meta_ads
+                   Cancelar na Meta → o diálogo reabre no ① com "A autorização foi cancelada na Meta."
+② Escolher conta   contas de anúncios do login (a primeira ativa vem marcada) · conta parada na Meta aparece com
+                   o motivo ("Conta encerrada na Meta.") · conta de outra empresa do espaço: "Conta da X: conecte
+                   na empresa dela." · nenhuma conta: o diálogo explica e não conecta
+③ Sincronizar      "Importando o histórico de {conta}. Os números aparecem quando terminar." · a linha fica
+                   Sincronizando ("importando o histórico, já até 12 mar") e a tela lê de novo até ficar Ativa
+```
+  Estados na linha: Ativa ("sincronizado há 3 h" + conta) · Autorização expirada ("A Meta Ads pediu nova autorização. Os dados param em 28 set." + Reconectar) · Erro ("A última sincronização falhou às 06:10. Nova tentativa às 07:10." + Tentar agora) · Desconectada. Reconectar com a mesma conta volta direto para Integrações com "Meta Ads reconectada. A sincronização recomeça em instantes.", sem o passo ②. Desconectar: a confirmação de sempre ("… O que já foi importado fica, e dá para reconectar depois."); o token sai, o dado fica e não é revogado na Meta, porque isso derrubaria as outras empresas conectadas pelo mesmo login. Trocar conta: primeira sincronização da nova; o dado da conta anterior sai quando ela termina. Conectar, escolher, trocar, tentar agora e desconectar são do Administrador; o Membro vê o estado, sem botões.
+- 2026-10-01 — **De hora em hora (PD-082)**: a linha Ativa diz "sincronizado há 12 min" ao longo do dia (a agenda roda a cada hora); "Os dados param em" passa a poder ser hoje. Nada muda nos botões.
 
 ---
 
@@ -1420,6 +1577,7 @@ Decision log
 - 2026-09-23 — Limpeza de slop (PD-046): sai o rótulo em caixa alta acima de cada título ("LEITURA DE ROTINA", "ACHADO · ALTA · DECIDIDO"), que repetia o ícone e o título; o tipo fica no ícone e no nome acessível ("Achado, alta, decidido: …") e a data sobe para a linha do título. "Leitura de rotina" → "Resultado de rotina". Rodapé "O que chega aqui: Configurações › Notificações e a entrega de cada rotina" → link "Ajustar notificações". Vazio: "Nenhuma notificação. Achados, rotinas e relatórios entregues no aplicativo aparecem aqui." Erro de integração: "Sem dado novo até reconectar."
 - 2026-09-23 — **Falha de integração (Q43 B · PD-055)**: fonte em falha vira notificação não lida, no topo, com a hora ("Meta Ads com autorização expirada" · "A Meta Ads pediu nova autorização. Os dados param em 19 set." → `/integrations?conectar=meta`; "Google Ads com erro de sincronização" · "A última sincronização falhou às 07:40. Nova tentativa às 08:10." → `/integrations`); cada nova falha chega não lida; segue a preferência "Erro de sincronização ou conexão". Só a autorização expirada abre o conectar; o erro abre a lista, onde está "Tentar agora".
 - 2026-09-23 — **Saldo de créditos (PD-057 · PRD § 31)**: "Saldo baixo de créditos de IA" ("Restam 40 de 300 créditos. A franquia renova em 1 out.") e "Créditos de IA esgotados" ("Perguntas, agentes e rotinas param até 1 out ou até uma compra.", ícone em destaque), com o ícone de moedas, levam a Configurações › Créditos de IA. Preferência "Saldo baixo ou créditos esgotados". O saldo é da conta: o aviso aparece nas duas empresas, fica no topo enquanto durar, e cair de novo depois de uma compra é outro aviso.
+- 2026-09-29 — **Empresa real sem fonte (PD-080)**: o sino fica vazio.
 
 ---
 
@@ -1636,6 +1794,145 @@ Decision log
 
 ---
 
+## SCREEN 20 Entrar · PRD § 8 · ADR-002 · PD-079
+
+> **Contas (20 · 20.1 · 20.2 · 20.3)**, validadas em 2026-09-29 (PD-079). Banco e API: `supabase/migrations` e `server/`.
+
+Convenções das telas de conta:
+- Fora da shell, como 09.3 e 16.3: sem menu, sem seletor de empresa, sem Perguntar à IA. Logotipo The Growth (`brand-mark.tsx`) no topo; um cartão centrado com o formulário; rodapé com os links **Termos de uso** e **Política de privacidade**, as páginas publicadas no domínio do produto.
+- Rotas em português, como `/compartilhado` e `/certificados`: `/entrar` · `/criar-conta` · `/recuperar-senha` · `/nova-senha` · `/convite/:token`.
+- Login do Supabase Auth (ADR-002 · Q47 A). Senha com pelo menos 8 caracteres, com letra e número (`supabase/config.toml`). E-mail confirmado antes do primeiro acesso (PRD § 8).
+- Sem sessão, qualquer rota do app leva a `/entrar?voltar=<caminho>`; depois de entrar, volta para lá. Sessão vencida faz o mesmo.
+- A resposta nunca revela se um e-mail tem conta (entrar, criar conta e recuperar senha falam igual para os dois casos).
+- Depois de entrar: sem empresa → 11 Configuração inicial, cujo passo Empresa cria o espaço de trabalho e a primeira empresa (`POST /api/espacos`), com a pessoa como Administrador; com empresa → Início da última empresa ativa.
+- **Sair**: o cartão da pessoa no rodapé da barra lateral vira um menu com **Sair** (hoje não abre nada). Sair → `/entrar`.
+
+Purpose: entrar com e-mail e senha.
+Entry: link direto · rota do app sem sessão (`?voltar=`) · Sair · 20.3 (convite, `?convite=`) · link de confirmação do e-mail.
+Context: nenhum (fora da empresa).
+User sees: título "Entrar" · E-mail · Senha (com mostrar) e o link **Esqueci a senha** ao lado do rótulo · **Entrar** · "Não tem conta? Criar conta". Vindo de convite, uma linha acima do título: "Entre para aceitar o convite da Norte."
+Primary actions: entrar.
+Secondary actions: esqueci a senha → 20.2 · criar conta → 20.1.
+Output: sessão.
+Next: `voltar` · 20.3 (convite) · 11 Configuração inicial (sem empresa) · 01 Início.
+States: enviando (botão "Entrando…") · e-mail ou senha errados → "E-mail ou senha incorretos." (um texto só para os dois) · e-mail não confirmado → "Confirme o e-mail antes de entrar." + **Reenviar e-mail** · muitas tentativas → "Muitas tentativas. Tente de novo em alguns minutos." · sem conexão → "Não foi possível entrar agora. Tente de novo."
+
+```
+                    ▮▮▮ The Growth
+┌──────────────────────────────────────────────┐
+│ Entrar                                        │
+│                                               │
+│ E-mail                                        │
+│ [arthur@norte.com                          ]  │
+│ Senha                          Esqueci a senha│
+│ [••••••••                              👁 ]  │
+│                                               │
+│ [                 Entrar                   ]  │
+│                                               │
+│ Não tem conta? Criar conta                    │
+└──────────────────────────────────────────────┘
+          Termos de uso    Política de privacidade
+```
+
+Decision log
+- 2026-09-29 — Proposta (ADR-002 › fase 1); validada no mesmo dia.
+- 2026-09-29 — **Implementada** (`features/conta/*` · `app/conta.tsx` · `lib/conta/*`). Rotas carregam ao abrir; sem banco no deploy, levam ao Início (`app/so-com-login.tsx`). A shell (`app-shell.tsx`) espera o Supabase dizer se há sessão e, sem ela, vai a `/entrar?voltar=`; `voltar` só aceita caminho deste site. Os links do e-mail voltam à origem de quem pediu com o `token_hash`, e a tela confirma com `verifyOtp` (ADR-002 › Q74 A): `/confirmar` não tem tela própria, confirma e segue. "Esqueci a senha" e "Criar conta" levam o e-mail digitado. Reenviar espera 60 s entre envios. **Sair** no cartão do rodapé da barra lateral, com nome e e-mail da conta; o perfil é o da empresa aberta (o do exemplo, num exemplo).
+
+---
+
+## SCREEN 20.1 Criar conta · PRD § 8 · PD-079
+
+Purpose: criar a conta com nome, e-mail e senha, aceitando os termos.
+Entry: 20 Entrar · 20.3 (convite: e-mail já preenchido e travado) · link direto.
+Context: nenhum.
+User sees: título "Criar conta" · Nome · E-mail · Senha com a regra embaixo ("Pelo menos 8 caracteres, com letra e número.") · caixa "Li e aceito os Termos de uso e a Política de privacidade." com os dois links · **Criar conta** · "Já tem conta? Entrar". Depois de enviar, o mesmo cartão vira **Confirme seu e-mail**.
+Primary actions: criar conta · confirmar o e-mail (link no e-mail).
+Secondary actions: reenviar o e-mail (espera de 60 s entre envios) · "E-mail errado? Voltar" (volta ao formulário com os campos).
+Output: conta criada, com nome e aceite dos termos gravados na hora do cadastro (`pessoas.termos_aceitos_em` · `termos_versao`).
+Next: o link do e-mail abre a sessão → 20.3 (se veio de convite) · 11 Configuração inicial.
+States: campo vazio ou e-mail inválido (erro no campo, ao sair dele ou ao enviar) · senha fora da regra (a regra fica vermelha) · termos sem aceite (**Criar conta** diz "Aceite os termos para continuar." embaixo) · enviando · e-mail que já tem conta → o mesmo "Confirme seu e-mail", com "Já tem conta? Entrar" (não revela a conta) · link de confirmação vencido → 20 com "Este link não vale mais. Entre para receber outro."
+
+```
+┌──────────────────────────────────────────────┐        ┌──────────────────────────────────────────────┐
+│ Criar conta                                   │        │ Confirme seu e-mail                          │
+│                                               │        │                                               │
+│ Nome                                          │  ───►  │ Enviamos um link para arthur@norte.com.      │
+│ [Arthur Brito                              ]  │        │ Abra o link para ativar a conta.             │
+│ E-mail                                        │        │                                               │
+│ [arthur@norte.com                          ]  │        │ [Reenviar e-mail]                             │
+│ Senha                                         │        │ E-mail errado? Voltar                         │
+│ [••••••••                              👁 ]  │        └──────────────────────────────────────────────┘
+│ Pelo menos 8 caracteres, com letra e número.  │
+│ ☐ Li e aceito os Termos de uso e a Política   │
+│   de privacidade.                             │
+│ [               Criar conta                ]  │
+│ Já tem conta? Entrar                          │
+└──────────────────────────────────────────────┘
+```
+
+Decision log
+- 2026-09-29 — Proposta (ADR-002 › fase 1); validada no mesmo dia.
+- 2026-09-29 — **Implementada.** Campo vazio acusa no envio; valor errado (e-mail inválido, senha fora da regra), ao sair do campo. Assim o erro não empurra o botão no meio do primeiro clique. O foco abre no Nome. "Aceite os termos para continuar." fica acima do botão. Nome e versão dos termos vão nos metadados do cadastro e o banco grava a hora do aceite. Com convite, o e-mail vem dele, travado ("O convite é para este e-mail."), e a confirmação leva ao convite. Sem os endereços dos termos no deploy, o aceite aparece sem link.
+
+---
+
+## SCREEN 20.2 Recuperar senha · PRD § 8 · PD-079
+
+Purpose: criar uma senha nova sem falar com o suporte.
+Entry: 20 Entrar › Esqueci a senha (o e-mail digitado vem junto).
+Context: nenhum.
+User sees: **Recuperar senha** (`/recuperar-senha`): E-mail · **Enviar link** · "Voltar para Entrar". Enviado: "Se houver conta com arthur@norte.com, o link chega em alguns minutos." + Reenviar (60 s). **Nova senha** (`/nova-senha`, aberta pelo link do e-mail): Nova senha com a regra · **Salvar senha**.
+Primary actions: pedir o link · salvar a senha nova.
+Output: senha trocada; a sessão fica aberta.
+Next: 01 Início, com a nota "Senha alterada." (ou 11, se a pessoa ainda não tem empresa).
+States: e-mail inválido · enviando · link vencido ou já usado → "Este link não vale mais." + **Enviar outro** · senha fora da regra.
+
+```
+┌──────────────────────────────────────────────┐        ┌──────────────────────────────────────────────┐
+│ Recuperar senha                               │        │ Nova senha                                    │
+│                                               │        │                                               │
+│ E-mail                                        │  e-mail│ Nova senha                                    │
+│ [arthur@norte.com                          ]  │  ───►  │ [••••••••                              👁 ]  │
+│                                               │        │ Pelo menos 8 caracteres, com letra e número.  │
+│ [              Enviar link                 ]  │        │ [              Salvar senha                ]  │
+│ Voltar para Entrar                            │        └──────────────────────────────────────────────┘
+└──────────────────────────────────────────────┘
+```
+
+Decision log
+- 2026-09-29 — Proposta (ADR-002 › fase 1); validada no mesmo dia. Trocar a senha com a sessão aberta, sair de todos os aparelhos e excluir a conta (PRD § 8) ficam para Configurações (12), num contrato à parte.
+- 2026-09-29 — **Implementada.** "Senha alterada." aparece uma vez no topo do Início e some em 5 s (`?aviso=senha-alterada`, retirado da URL). Senha igual à atual: "A senha nova precisa ser diferente da atual." O link usado não vale de novo.
+
+---
+
+## SCREEN 20.3 Aceitar convite · PRD § 10 · PD-053 · PD-079
+
+Purpose: entrar na empresa para a qual a pessoa foi convidada, com o perfil do convite.
+Entry: link do e-mail de convite (`/convite/:token`), enviado por Configurações › Usuários e perfis (12).
+Context: o convite (empresa, quem convidou, perfil, e-mail), lido pelo token antes do login (`POST /api/convites/ver`).
+User sees: "Arthur Brito convidou você para a Norte como Membro." · "Convite para helena@norte.com" · as ações do caso: sem sessão, **Criar conta** (20.1 com o e-mail do convite) e **Entrar** (20 com `?convite=`); com sessão do mesmo e-mail, **Aceitar convite**.
+Primary actions: aceitar (`POST /api/convites/aceitar`).
+Output: a pessoa entra na empresa com o perfil do convite; a empresa passa a ser a ativa.
+Next: 01 Início da empresa do convite.
+States: sessão de outro e-mail → "Você entrou como arthur@norte.com. Este convite é para helena@norte.com." + **Sair e entrar com outro e-mail** · vencido (7 dias) → "Este convite venceu. Peça a Arthur Brito um convite novo." · cancelado, empresa arquivada ou link inválido → "Este convite não está mais disponível." · já aceito por esta pessoa → "Você já está na Norte." + **Abrir a Norte**.
+
+```
+┌──────────────────────────────────────────────┐
+│ Arthur Brito convidou você para a Norte       │
+│ como Membro.                                  │
+│ Convite para helena@norte.com                 │
+│                                               │
+│ sem sessão   [Criar conta]  [Entrar]          │
+│ com sessão   [Aceitar convite]                │
+└──────────────────────────────────────────────┘
+```
+
+Decision log
+- 2026-09-29 — Proposta (ADR-002 › fase 1); validada no mesmo dia. As regras já estão no banco: o convite vale 7 dias, só a conta do e-mail convidado, já confirmado, aceita; reenviar troca o link; aceitar de novo o mesmo convite segue para a empresa.
+- 2026-09-29 — **Implementada.** Sem nome de quem convidou: "Há um convite para você entrar na {empresa} como {perfil}." O perfil aparece pelo nome (Administrador ou Membro), sem flexão, porque a conta não diz o gênero. "Abrir a {empresa}" (já aceito) aceita de novo, o que só devolve a empresa para quem aceitou. O e-mail do convite sai pela API com o Resend (`server/email.ts`).
+
+---
+
 ## Inventário de telas
 
 Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + título, sem conteúdo) · sem marca = não iniciado
@@ -1675,5 +1972,10 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 16.3 Dashboard compartilhado — fora da shell, só leitura. ✓ implementada (/compartilhado/:token)
 17   Áreas em breve (menu: Análise competitiva · Monitor de GEO · PD-065) — o que vem e o que usar hoje. ✓ implementada (em breve · /competitors · /geo)
 19   Serviços (PD-073) — catálogo de agência e consultoria com Solicitar e pedidos. ✓ implementada (/services)
+20   Entrar — e-mail e senha; fora da shell (ADR-002). ✓ validado ✓ implementada 2026-09-29 (/entrar)
+20.1 Criar conta — nome, e-mail, senha e aceite dos termos → confirmar o e-mail. ✓ validado ✓ implementada 2026-09-29 (/criar-conta)
+20.2 Recuperar senha — link por e-mail → nova senha. ✓ validado ✓ implementada 2026-09-29 (/recuperar-senha · /nova-senha)
+20.3 Aceitar convite — empresa, quem convidou e perfil → criar conta, entrar ou aceitar. ✓ validado ✓ implementada 2026-09-29 (/convite/:token)
 ──   Fora do menu: Desempenho (02) · E-commerce (03) · Achados (04) · Dashboard (16.1) · Criar dashboard (16.2) · Compartilhado (16.3).
+──   Fora da shell: Validação do certificado (09.3) · Compartilhado (16.3) · Contas (20 · 20.1 · 20.2 · 20.3).
 ```

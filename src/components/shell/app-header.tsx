@@ -12,10 +12,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { periodosReais } from "@/lib/conta/periodo"
+import { empresaReal } from "@/mocks/companies"
 
 // O seed responde por um período só (PD-033). Os outros continuam na lista — a plataforma os terá —
 // mas ficam marcados, e a tela mostra a faixa "sem dado" quando um deles é escolhido.
 const PERIODS = ["1–30 set", "Últimos 7 dias", "Últimos 30 dias", "1–31 ago"]
+// Na empresa real o Período ▾ é de verdade (fase 3 · lib/conta/periodo.ts): este mês, últimos 7 e 30 dias e o mês passado.
+const OPCOES_DE_PERIODO = empresaReal ? periodosReais().map((p) => p.rotulo) : PERIODS
 const COMPARISONS = ["vs período anterior", "vs mesmo período do ano anterior", "sem comparação"]
 
 function ContextSelect({
@@ -66,7 +70,7 @@ export function AppHeader() {
       <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border @max-md:hidden" />
       <CompanyMenu />
       <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border @max-md:hidden" />
-      <ContextSelect label="Período" value={header.period} options={PERIODS} onChange={(v) => setHeader({ period: v })} />
+      <ContextSelect label="Período" value={header.period} options={OPCOES_DE_PERIODO} onChange={(v) => setHeader({ period: v })} />
       <ContextSelect label="Comparação" value={header.comparison} options={COMPARISONS} onChange={(v) => setHeader({ comparison: v })} className="@max-xl:hidden" />
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {/* Notificações no aplicativo (PD-037): o sino fica ao lado do Perguntar à IA e, como ele, nunca sai. */}
