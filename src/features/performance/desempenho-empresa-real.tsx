@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight } from "lucide-react"
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
+import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { EmpresaSemFonte, FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
@@ -34,12 +35,13 @@ import { noPeriodo } from "@/lib/conta/periodo"
 // a linha abre. Sem dimensão Plataforma: a empresa tem uma fonte só.
 
 type FiltroDeStatus = "todas" | "ativas" | "outras"
-const FILTROS: Record<FiltroDeStatus, string> = { todas: "Todas", ativas: "Ativas", outras: "Pausadas e encerradas" }
+// "Não ativas": pausadas, em análise, com problema e encerradas (tudo o que a Meta Ads não está veiculando).
+const FILTROS: Record<FiltroDeStatus, string> = { todas: "Todas", ativas: "Ativas", outras: "Não ativas" }
 
 export function DesempenhoDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
-  const { dados: fontes } = useConexoes(empresa.id)
+  const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
-  if (!fontes) return <Carregando />
+  if (!fontes) return erro ? <TelaQueNaoCarregou titulo="Desempenho" oque="as fontes da empresa" tentar={recarregar} /> : <Carregando />
   if (!temDado(conexao)) return <EmpresaSemFonte empresa={empresa} />
   return <Desempenho empresa={empresa} conexao={conexao} />
 }
@@ -74,7 +76,7 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
   const [params, setParams] = useSearchParams()
   const visao = visaoDoEndereco(params.get("visao"))
   const [filtro, setFiltro] = useState<FiltroDeStatus>("todas")
-  const { dados } = useMidia(empresa.id, periodo.de, periodo.ate, comparar, undefined, filtro === "todas" ? undefined : filtro)
+  const { dados, erro, recarregar } = useMidia(empresa.id, periodo.de, periodo.ate, comparar, undefined, filtro === "todas" ? undefined : filtro)
   const { filhos, pedir } = useFilhosDaMidia(empresa.id, periodo.de, periodo.ate, comparar)
   const { dados: metas } = useMetasReais(empresa.id)
   const { dados: achados } = useAchadosReais(empresa.id)
@@ -175,7 +177,9 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
 
       <FaixaDaFonte empresa={empresa} conexao={conexao} />
 
-      {!dados ? (
+      {!dados && erro ? (
+        <FalhaDeLeitura oque="os números da Meta Ads" erro={erro} tentar={recarregar} />
+      ) : !dados ? (
         <>
           <Skeleton className="h-24 w-full" />
           <Skeleton className="h-64 w-full" />
@@ -186,7 +190,9 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
         <>
           <FaixaDeMetricas ids={daVisao.faixa} defs={defs} atual={atual} anterior={anterior} moeda={moeda} comparacao={comparando ? rotuloComparacao : null} metas={alvos} fracaoDoMes={comMeta ? decorridoDoMes().fracao : undefined} />
           {campanhas.length === 0 ? (
-            <p className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">Nenhuma campanha {filtro === "ativas" ? "ativa" : "pausada ou encerrada"} {noPeriodo(periodo)}.</p>
+            <p className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
+              {filtro === "ativas" ? `Nenhuma campanha ativa ${noPeriodo(periodo)}.` : `Todas as campanhas com investimento ${noPeriodo(periodo)} estão ativas.`}
+            </p>
           ) : (
             <>
               <GraficoPorDia

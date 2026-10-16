@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight, MoreHorizontal } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Link } from "react-router"
 
+import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -31,15 +32,15 @@ const NO_FILTRO: Record<Filtro, (a: Achado) => boolean> = {
 const GRUPOS = ["action", "know", "opportunity"] as const
 
 export function AchadosDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
-  const { dados: fontes } = useConexoes(empresa.id)
+  const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
-  if (!fontes) return <Skeleton className="h-64 w-full" />
+  if (!fontes) return erro ? <TelaQueNaoCarregou titulo="Achados" oque="as fontes da empresa" tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
   if (!temDado(conexao)) return <EmpresaSemFonte empresa={empresa} />
   return <Achados empresa={empresa} conexao={conexao} />
 }
 
 function Achados({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }) {
-  const { dados, recarregar } = useAchadosReais(empresa.id)
+  const { dados, erro, recarregar } = useAchadosReais(empresa.id)
   const [filtro, setFiltro] = useState<Filtro>("abertos")
   const [nota, setNota] = useState<{ texto: string; desfazer?: () => void } | null>(null)
   const moeda = conexao.moeda ?? "BRL"
@@ -102,7 +103,7 @@ function Achados({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
       <FaixaDaFonte empresa={empresa} conexao={conexao} />
 
       {!dados ? (
-        <Skeleton className="h-48 w-full" />
+        erro ? <FalhaDeLeitura oque="os achados" erro={erro} tentar={recarregar} /> : <Skeleton className="h-48 w-full" />
       ) : vistos.length === 0 ? (
         <p className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
           {filtro === "abertos" ? "Nada fora do esperado na Meta Ads. As regras rodam a cada sincronização." : `Nenhum achado em ${FILTROS[filtro].toLowerCase()}.`}

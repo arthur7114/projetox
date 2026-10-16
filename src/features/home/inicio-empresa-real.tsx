@@ -3,6 +3,7 @@ import { Area, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts
 import { Link } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
+import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { MetricaCard } from "@/components/domain/metrica-card"
 import { Panel } from "@/components/domain/panel"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -26,16 +27,17 @@ import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
 // 01 Início (Q79 A · PD-083 · PD-087): um painel só da mídia, sem as abas de visão até haver GA4, loja ou CRM. A frase
 // do ritmo, o destaque do resultado (com a meta e a projeção do mês quando o período é o mês; para quem vende, a receita
-// atribuída e o ROAS ao lado), quatro cartões que levam ao Desempenho na métrica e os Insights (achados e a leitura da
-// IA). Sem dado da Meta Ads, "Comece por aqui" com o estado real de cada passo.
+// atribuída ao lado), quatro cartões que levam ao Desempenho na métrica e os Insights (achados e a leitura da IA). Sem
+// dado da Meta Ads, "Comece por aqui" com o estado real de cada passo. Leitura que falha diz que falhou, com "Tentar de
+// novo".
 
 const TOM = { good: "text-emerald-300", bad: "text-red-300", neutral: "text-white/80" } as const
 const grafico = { real: { label: "Acumulado", color: "var(--brand-aqua)" }, proj: { label: "No ritmo atual", color: "var(--brand-aqua)" } } satisfies ChartConfig
 
 export function InicioDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
-  const { dados: fontes } = useConexoes(empresa.id)
+  const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
-  if (!fontes) return <Skeleton className="h-64 w-full" />
+  if (!fontes) return erro ? <TelaQueNaoCarregou titulo="Início" oque="as fontes da empresa" tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
   if (!temDado(conexao)) return <ComecePorAqui empresa={empresa} conexao={conexao} />
   return <Inicio empresa={empresa} conexao={conexao} />
 }
@@ -44,9 +46,10 @@ const definirMeta = (rotulo: string) => `/goals?nova=1&metrica=${encodeURICompon
 
 function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }) {
   const { periodo, comparar, rotuloComparacao } = usePeriodoReal()
-  const { dados } = useMidia(empresa.id, periodo.de, periodo.ate, comparar)
+  const { dados, erro, recarregar } = useMidia(empresa.id, periodo.de, periodo.ate, comparar)
   const { dados: metas } = useMetasReais(empresa.id)
-  const { dados: achados } = useAchadosReais(empresa.id)
+  const lidos = useAchadosReais(empresa.id)
+  const achados = lidos.dados
   const { dados: insights } = useInsights(empresa.id)
   const defs = metricas(empresa.vocabulario)
   const moeda = conexao.moeda ?? "BRL"
@@ -67,7 +70,8 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
   const resultado = valorDe("leads", atual) ?? 0
   const projecao = doMes && mes.fracao > 0 ? resultado / mes.fracao : null
   const alvo = alvos.leads
-  const contagem = acao.length === 0 ? "Nada precisa de ação." : `${acao.length} ${acao.length === 1 ? "achado precisa" : "achados precisam"} de ação.`
+  // Até os achados chegarem, a frase não diz que nada precisa de ação.
+  const contagem = !achados ? "" : acao.length === 0 ? "Nada precisa de ação." : `${acao.length} ${acao.length === 1 ? "achado precisa" : "achados precisam"} de ação.`
   const ritmo = doMes
     ? `${res.rotulo}: ${formatar("int", resultado)}${alvo ? ` de ${formatar("int", alvo)}` : ""} até o dia ${mes.dia}. No ritmo atual, ${formatar("int", projecao)} no fim do mês.`
     : `${res.rotulo}: ${formatar("int", resultado)} ${noPeriodo(periodo)}.`
@@ -78,7 +82,7 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="font-display text-2xl font-semibold">Início</h1>
-        {dados ? <p className="text-sm">{`${ritmo} ${contagem}`}</p> : <Skeleton className="h-4 w-80" />}
+        {dados ? <p className="text-sm">{contagem ? `${ritmo} ${contagem}` : ritmo}</p> : !erro && <Skeleton className="h-4 w-80" />}
         <p className="text-xs text-muted-foreground">
           Meta Ads · {conexao.contaNome} · {frescorDaFonte(conexao)}
         </p>
@@ -86,7 +90,7 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
       <FaixaDaFonte empresa={empresa} conexao={conexao} />
 
       {!dados ? (
-        <Skeleton className="h-64 w-full" />
+        erro ? <FalhaDeLeitura oque="os números da Meta Ads" erro={erro} tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
       ) : (
         <div className="grid gap-4 lg:grid-cols-12">
           <Destaque
@@ -95,13 +99,13 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
             valor={formatar("int", resultado)}
             delta={anterior ? deltaDe(res, resultado, valorDe("leads", anterior)) : null}
             comparacao={comparando ? rotuloComparacao : null}
-            secundarios={(empresa.vocabulario === "venda" ? (["cpl", "receita", "roas"] as const) : (["cpl"] as const)).map((id) => ({
+            secundarios={(empresa.vocabulario === "venda" ? (["cpl", "receita"] as const) : (["cpl"] as const)).map((id) => ({
               rotulo: id === "receita" ? "receita atribuída" : defs[id].rotulo,
               valor: formatar(defs[id].unidade, valorDe(id, atual), moeda),
               delta: anterior ? deltaDe(defs[id], valorDe(id, atual), valorDe(id, anterior)) : null,
             }))}
             dias={dados.dias.map((d) => ({ dia: d.dia, valor: d.resultado }))}
-            mes={doMes ? { ...mes, alvo, projecao } : null}
+            mes={doMes ? { ...mes, alvo, projecao, metasLidas: Boolean(metas) } : null}
             faixaDoPeriodo={faixa(periodo.de, periodo.ate)}
           />
           <div className="grid grid-cols-2 gap-4 lg:col-span-6">
@@ -117,14 +121,22 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
                   comparacao={comparando ? rotuloComparacao : null}
                   delta={anterior ? deltaDe(def, v, valorDe(id, anterior)) : null}
                   meta={doMes && a !== undefined ? lerMeta(def, a, v, mes.fracao, moeda) : null}
-                  definirMeta={doMes && a === undefined ? definirMeta(def.rotulo) : null}
+                  definirMeta={doMes && metas && a === undefined ? definirMeta(def.rotulo) : null}
                   para={desempenhoDaMetrica(id)}
                 />
               )
             })}
           </div>
 
-          <Insights className={acompanhando.length > 0 ? "lg:col-span-7" : "lg:col-span-12"} acao={acao} oportunidades={oportunidades} ia={insights?.insights ?? null} vocabulario={empresa.vocabulario} moeda={moeda} />
+          <Insights
+            className={acompanhando.length > 0 ? "lg:col-span-7" : "lg:col-span-12"}
+            acao={acao}
+            oportunidades={oportunidades}
+            ia={insights?.insights ?? null}
+            vocabulario={empresa.vocabulario}
+            moeda={moeda}
+            achados={achados ? "lidos" : lidos.erro ? { erro: lidos.erro, tentar: lidos.recarregar } : "carregando"}
+          />
           {acompanhando.length > 0 && (
             <Panel title="Em acompanhamento" titleId="em-acompanhamento" meta={String(acompanhando.length)} className="self-start lg:col-span-5">
               <ul className="flex flex-col divide-y divide-border/70">
@@ -162,10 +174,11 @@ function Destaque({
   valor: string
   delta: ReturnType<typeof deltaDe>
   comparacao: string | null
-  /** Ao lado do número: o custo por resultado e, para quem vende, a receita atribuída pela Meta Ads e o ROAS. */
+  /** Ao lado do número: o custo por resultado e, para quem vende, a receita atribuída pela Meta Ads (o ROAS tem cartão). */
   secundarios: { rotulo: string; valor: string; delta: ReturnType<typeof deltaDe> }[]
   dias: { dia: string; valor: number }[]
-  mes: { dia: number; diasNoMes: number; fracao: number; alvo?: number; projecao: number | null } | null
+  /** `metasLidas`: até as metas chegarem, nada de "Definir meta" para quem já tem a meta. */
+  mes: { dia: number; diasNoMes: number; fracao: number; alvo?: number; projecao: number | null; metasLidas: boolean } | null
   /** Sem o mês corrente, o rodapé diz que dias o número cobre ("24–30 set"). */
   faixaDoPeriodo: string
   className?: string
@@ -224,6 +237,10 @@ function Destaque({
                 <span>
                   <span className="text-white tabular-nums">{atingido}%</span> da meta de {mes.alvo.toLocaleString("pt-BR")} · <span className="whitespace-nowrap">dia {mes.dia} de {mes.diasNoMes}</span>
                 </span>
+              ) : !mes.metasLidas ? (
+                <span>
+                  Dia {mes.dia} de {mes.diasNoMes}
+                </span>
               ) : (
                 <span>
                   Dia {mes.dia} de {mes.diasNoMes} ·{" "}
@@ -261,7 +278,24 @@ function Destaque({
  * Insights (PD-068 · PD-084): um cartão, três grupos. Precisa de ação são os achados abertos; Pode melhorar, as
  * oportunidades das regras e o que a IA leu no dia; Indo bem, só a IA. Grupo vazio não aparece.
  */
-function Insights({ acao, oportunidades, ia, vocabulario, moeda, className }: { acao: Achado[]; oportunidades: Achado[]; ia: InsightsDaIa | null; vocabulario: Vocabulario; moeda: string; className?: string }) {
+function Insights({
+  acao,
+  oportunidades,
+  ia,
+  vocabulario,
+  moeda,
+  achados,
+  className,
+}: {
+  acao: Achado[]
+  oportunidades: Achado[]
+  ia: InsightsDaIa | null
+  vocabulario: Vocabulario
+  moeda: string
+  /** A leitura dos achados: enquanto não chega, ou se falha, "Precisa de ação" não diz que nada está fora do esperado. */
+  achados: "lidos" | "carregando" | { erro: string; tentar: () => unknown }
+  className?: string
+}) {
   const melhorar = ia?.itens.filter((i) => i.grupo === "melhorar") ?? []
   const bem = ia?.itens.filter((i) => i.grupo === "bem") ?? []
   const total = acao.length + oportunidades.length + melhorar.length + bem.length
@@ -285,7 +319,11 @@ function Insights({ acao, oportunidades, ia, vocabulario, moeda, className }: { 
               Ver todos os achados
             </Link>
           </div>
-          {acao.length === 0 ? (
+          {achados === "carregando" ? (
+            <Skeleton className="h-10 w-full" />
+          ) : achados !== "lidos" ? (
+            <FalhaDeLeitura oque="os achados" erro={achados.erro} tentar={achados.tentar} />
+          ) : acao.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nada fora do esperado na Meta Ads.</p>
           ) : (
             <ul className="flex flex-col divide-y divide-border/70">

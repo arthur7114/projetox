@@ -1,6 +1,6 @@
--- Testes da série por status (supabase/migrations/*_dados.sql). Continua o estado das suítes anteriores: a Norte tem a
--- conexão da Meta Ads; Carla Dias é só da Aurora. A suíte grava as próprias campanhas e dias (em datas longe das
--- outras suítes) e apaga tudo no fim.
+-- Testes da série por status e do "visto" da triagem (supabase/migrations/*_dados.sql). Continua o estado das suítes
+-- anteriores: a Norte tem a conexão da Meta Ads; Carla Dias é só da Aurora. A suíte grava as próprias campanhas, dias
+-- (em datas longe das outras suítes) e achados, e apaga tudo no fim.
 
 \set ON_ERROR_STOP 1
 set client_min_messages = warning;
@@ -50,6 +50,41 @@ begin
 end $$;
 reset role;
 
+-- "Visto" só muda achado aberto: o pedido que a tela manda ao abrir não desfaz um "Adiar" que chegou antes dele.
+insert into public.achados (empresa_id, regra, entidade_nivel, entidade_id, entidade_nome, metrica, grupo, severidade, titulo, evidencia)
+select teste.valor('norte')::uuid, 'D2', 'campanha', x.id, x.id, 'cpl', 'action', 'high', 'CPA +40% na ' || x.id, '{}'::jsonb
+from (values ('c9f_aberto'), ('c9f_adiado')) as x(id);
+
+set role authenticated;
+select teste.como('arthur');
+do $$
+declare
+  v_aberto uuid := (select id from public.achados where entidade_id = 'c9f_aberto');
+  v_adiado uuid := (select id from public.achados where entidade_id = 'c9f_adiado');
+begin
+  perform public.triar_achado(v_aberto, 'visto');
+  perform teste.igual((select estado from public.achados where id = v_aberto), 'visto', 'aberto vira visto');
+  perform public.triar_achado(v_aberto, 'visto');
+  perform teste.igual((select jsonb_array_length(historico) from public.achados where id = v_aberto), 1, 'visto de novo não repete o histórico');
+  perform public.triar_achado(v_adiado, 'adiar');
+  perform public.triar_achado(v_adiado, 'visto');
+  perform teste.igual((select estado from public.achados where id = v_adiado), 'adiado', 'visto depois de adiar: segue adiado');
+  perform teste.igual((select historico -> -1 ->> 'texto' from public.achados where id = v_adiado) like 'Adiado até %', true,
+    'o histórico termina no adiamento');
+  perform public.triar_achado(v_adiado, 'resolver');
+  perform public.triar_achado(v_adiado, 'visto');
+  perform teste.igual((select estado from public.achados where id = v_adiado), 'resolvido', 'visto depois de resolver: segue resolvido');
+  perform teste.espera_erro(format($q$ select public.triar_achado(%L, 'olhar') $q$, v_aberto), 'dados_invalidos');
+end $$;
+select teste.como('carla.dias');
+do $$
+begin
+  perform teste.espera_erro(format($q$ select public.triar_achado(%L, 'visto') $q$, (select id from public.achados where entidade_id = 'c9f_aberto')),
+    'nao_encontrado');
+end $$;
+reset role;
+
+delete from public.achados where empresa_id = teste.valor('norte')::uuid and entidade_id like 'c9f%';
 delete from public.midia_dias where conexao_id = teste.valor('conexao_norte')::uuid and campanha_id like 'c9f%';
 delete from public.midia_entidades where conexao_id = teste.valor('conexao_norte')::uuid and id_externo like 'c9f%';
 

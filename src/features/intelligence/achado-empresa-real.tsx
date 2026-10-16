@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
+import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
@@ -27,21 +28,22 @@ import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 // 04.1 Detalhe do achado (PD-083 · PD-084 · PD-087): cabeçalho, DETECÇÃO (regra · valor vs referência e limite · série
 // dos 14 dias · conta · período), o dado, a LEITURA DA IA (interpretação · hipótese · recomendação, escrita pelo job
 // quando o achado de Precisa de ação abre · Q86 A) e as ações (Investigar · Pedir ao agente · Registrar decisão ·
-// Adiar · Resolver · Criar relatório), com o histórico. Abrir um achado aberto o marca como visto.
+// Adiar · Resolver · Criar relatório), com o histórico. Abrir um achado aberto o marca como visto (o banco só aplica o
+// "visto" em achado aberto: não desfaz um "Adiar" que chegue antes dele).
 
 const ESTADO: Record<Achado["estado"], string> = { aberto: "Aberto", visto: "Visto", adiado: "Adiado", decidido: "Em acompanhamento", resolvido: "Resolvido" }
 
 export function AchadoDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
-  const { dados: fontes } = useConexoes(empresa.id)
+  const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
-  if (!fontes) return <Skeleton className="h-64 w-full" />
+  if (!fontes) return erro ? <TelaQueNaoCarregou titulo="Achado" oque="as fontes da empresa" tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
   if (!temDado(conexao)) return <EmpresaSemFonte empresa={empresa} />
   return <Detalhe empresa={empresa} conexao={conexao} />
 }
 
 function Detalhe({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }) {
   const { insightId = "" } = useParams()
-  const { dados, recarregar } = useAchadosReais(empresa.id)
+  const { dados, erro, recarregar } = useAchadosReais(empresa.id)
   const [decidindo, setDecidindo] = useState(false)
   const [texto, setTexto] = useState("")
   const [nota, setNota] = useState<string | null>(null)
@@ -76,7 +78,7 @@ function Detalhe({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
         </Link>
       </div>
     )
-  if (!a) return <Skeleton className="h-64 w-full" />
+  if (!a) return erro ? <TelaQueNaoCarregou titulo="Achado" oque="o achado" erro={erro} tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
 
   const criterio = criterioDoAchado(a, empresa.vocabulario, moeda)
   const agente = agenteDoAchado(a)

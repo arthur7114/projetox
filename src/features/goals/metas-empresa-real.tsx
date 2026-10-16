@@ -2,6 +2,7 @@ import { MoreHorizontal } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router"
 
+import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -54,8 +55,8 @@ function sugestao(def: DefinicaoDaMetrica, passado: number | null): number | nul
 }
 
 export function MetasDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
-  const { dados: fontes } = useConexoes(empresa.id)
-  if (!fontes) return <Skeleton className="h-64 w-full" />
+  const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
+  if (!fontes) return erro ? <TelaQueNaoCarregou titulo="Metas" oque="as fontes da empresa" tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
   return <Metas empresa={empresa} conexao={fontes.conexoes.find((c) => c.fonte === "meta_ads")} />
 }
 
@@ -64,8 +65,8 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
   const mes = decorridoDoMes()
   const inicioDoPassado = `${somarDias(mes.mes, -1).slice(0, 8)}01`
   const comDado = temDado(conexao)
-  const { dados: midia } = useMidia(empresa.id, comDado ? inicioDoPassado : null, hoje, "nenhum")
-  const { dados: metas, recarregar } = useMetasReais(empresa.id)
+  const { dados: midia, erro: erroDaMidia, recarregar: lerMidia } = useMidia(empresa.id, comDado ? inicioDoPassado : null, hoje, "nenhum")
+  const { dados: metas, erro: erroDasMetas, recarregar } = useMetasReais(empresa.id)
   const [params, setParams] = useSearchParams()
   const defs = metricas(empresa.vocabulario)
   const disponiveis = metricasComMeta(empresa.vocabulario)
@@ -148,7 +149,7 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-semibold">Metas</h1>
           <p className="text-sm text-muted-foreground">
-            {resumo ?? "Carregando"}
+            {resumo ?? (erroDasMetas ? "Metas do mês" : "Carregando")}
             {comDado && ` · Meta Ads ${frescorDaFonte(conexao)}`}
           </p>
         </div>
@@ -159,7 +160,11 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
       </header>
       {comDado ? <FaixaDaFonte empresa={empresa} conexao={conexao} /> : <LacunaDaFonte empresa={empresa} conexao={conexao} />}
 
-      {!metas || (comDado && !midia) ? (
+      {!metas && erroDasMetas ? (
+        <FalhaDeLeitura oque="as metas" erro={erroDasMetas} tentar={recarregar} />
+      ) : comDado && !midia && erroDaMidia ? (
+        <FalhaDeLeitura oque="os números da Meta Ads do mês" erro={erroDaMidia} tentar={lerMidia} />
+      ) : !metas || (comDado && !midia) ? (
         <Skeleton className="h-48 w-full" />
       ) : (
         <>

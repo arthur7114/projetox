@@ -2,6 +2,8 @@ import { Coins } from "lucide-react"
 import { Link } from "react-router"
 
 import { buttonVariants } from "@/components/ui/button"
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
+import { renovaEm, useIa } from "@/lib/conta/ia"
 import { cn } from "@/lib/utils"
 
 /** Até quanto o saldo é "baixo" (PD-057). */
@@ -20,13 +22,15 @@ const comprarDaqui = () => {
 /**
  * Aviso de saldo nas telas que gastam crédito (PD-057 · PRD § 22): esgotado, insuficiente para a ação da tela
  * (`falta`, o custo dela) ou baixo (até 60). Com saldo folgado não renderiza. Faixa sólida, como as notas da
- * plataforma: tracejado é só lacuna de dado (PD-046). O saldo é o do espaço, lido da API (`real` · PD-084 · PD-087):
- * sem ele, nada aparece.
+ * plataforma: tracejado é só lacuna de dado (PD-046). O saldo é o do espaço, da API (PD-084 · PD-087): a tela que já
+ * leu passa `real`; sem ele, o aviso lê o saldo da empresa aberta (nenhuma tela perde o aviso em silêncio).
  */
 export function CreditsNote({ id, falta, compact = false, className, real }: { id?: string; falta?: { custo: number; oque: string } | null; compact?: boolean; className?: string; real?: { saldo: number; renova: string } }) {
-  if (!real) return null
-  const saldo = { total: real.saldo }
-  const renova = real.renova
+  const lido = useIa(real ? null : (empresaAberta?.id ?? null))
+  const total = real?.saldo ?? lido.dados?.saldo
+  if (total === undefined) return null
+  const saldo = { total }
+  const renova = real?.renova ?? renovaEm()
   const esgotado = saldo.total <= 0
   const insuficiente = !!falta && saldo.total < falta.custo
   if (!esgotado && !insuficiente && saldo.total > SALDO_BAIXO) return null

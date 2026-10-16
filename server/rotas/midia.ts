@@ -15,9 +15,9 @@ import type { AppDaApi } from "../tipos.js"
 //   GET /api/empresas/:id/midia?de&ate&comparar[&campanha][&status]   dias do período e do de comparação + campanhas
 //   GET /api/empresas/:id/midia/entidades?nivel&de&ate&comparar[&pai][&id]   conjuntos e anúncios (ou uma entidade)
 //   GET /api/empresas/:id/midia/anuncios?de&ate[&campanha]      os anúncios com o texto do criativo (até 20)
-//   GET /api/empresas/:id/primeiros-passos                      o que o Início sem dado mostra em "Comece por aqui"
 //
 // `status` (ativas · outras) troca os dias pelos das campanhas daquele status: o gráfico do Desempenho segue o filtro.
+// Os dois filtros não andam juntos: `status` é da conta inteira e `campanha` é uma só (a combinação é recusada).
 
 const Id = z.uuid()
 const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -28,8 +28,25 @@ const Periodo = z.object({
   campanha: z.string().max(40).optional(),
   status: z.enum(["ativas", "outras"]).optional(),
 })
+const DaMidia = Periodo.refine((q) => !(q.status && q.campanha), { message: "status ou campanha, não os dois" })
 const Anuncios = Periodo.pick({ de: true, ate: true, campanha: true })
 const Entidades = Periodo.extend({ nivel: z.enum(["campanha", "conjunto", "anuncio"]), pai: z.string().max(40).optional(), id: z.string().max(40).optional() })
+
+/**
+ * A chamada do botão em português (PD-023). A sincronização já traduz as mais comuns (`CHAMADAS` em fontes/meta.ts); o
+ * código que chega cru (MESSAGE_PAGE, BOOK_NOW…) é traduzido aqui, e o que não tem tradução, ou é NO_BUTTON, não aparece.
+ */
+const CHAMADAS: Record<string, string> = {
+  APPLY_NOW: "Inscreva-se", BOOK_NOW: "Reservar agora", BOOK_TRAVEL: "Reservar", BUY_NOW: "Comprar", BUY_TICKETS: "Comprar ingressos",
+  CALL: "Ligar", CALL_NOW: "Ligar agora", CONTACT: "Entrar em contato", CONTACT_US: "Fale conosco", DONATE: "Doar", DONATE_NOW: "Doar agora",
+  DOWNLOAD: "Baixar", GET_DIRECTIONS: "Como chegar", GET_OFFER: "Obter oferta", GET_QUOTE: "Solicitar orçamento", GET_STARTED: "Começar",
+  INSTALL_APP: "Instalar agora", INSTALL_MOBILE_APP: "Instalar agora", LEARN_MORE: "Saiba mais", LISTEN_NOW: "Ouvir agora",
+  MESSAGE_PAGE: "Enviar mensagem", MOBILE_DOWNLOAD: "Baixar", OPEN_LINK: "Abrir link", ORDER_NOW: "Pedir agora", PLAY_GAME: "Jogar",
+  REQUEST_TIME: "Solicitar horário", SEE_MENU: "Ver cardápio", SEE_MORE: "Ver mais", SEND_MESSAGE: "Enviar mensagem", SHOP_NOW: "Comprar agora",
+  SIGN_UP: "Cadastre-se", SUBSCRIBE: "Assinar", USE_APP: "Usar o app", USE_MOBILE_APP: "Usar o app", WATCH_MORE: "Assistir mais",
+  WATCH_VIDEO: "Assistir ao vídeo", WHATSAPP_MESSAGE: "Enviar mensagem pelo WhatsApp",
+}
+export const chamadaLegivel = (c: string | null | undefined): string | null => (!c ? null : /^[A-Z_]+$/.test(c) ? (CHAMADAS[c] ?? null) : c)
 
 export type LinhaDoBanco = { investimento: string | number; impressoes: string | number; cliques: string | number; cliques_no_link: string | number; resultado: string | number; valor: string | number }
 export type Somas = { investimento: number; impressoes: number; cliques: number; cliquesNoLink: number; resultado: number; valor: number }
@@ -115,7 +132,7 @@ export function rotasDaMidia(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) 
   }
 
   app.get("/api/empresas/:empresa/midia", autenticado, async (c) => {
-    const p = ler(c, Periodo)
+    const p = ler(c, DaMidia)
     if (!p) return c.json({ erro: "dados_invalidos" }, 400)
     const { empresa, q } = p
     const comp = periodoDeComparacao(q.de, q.ate, q.comparar)
@@ -162,6 +179,10 @@ export function rotasDaMidia(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) 
       criativo: { titulo?: string; texto?: string; chamada?: string } | null
       cliquesNoLink: string | number
     }
+    const criativo = (x: Anuncio["criativo"]) => {
+      const out = { titulo: x?.titulo || null, texto: x?.texto || null, chamada: chamadaLegivel(x?.chamada) }
+      return out.titulo || out.texto || out.chamada ? out : null
+    }
     const { data, error } = await banco(c).rpc("anuncios_da_empresa", { p_empresa: empresa, p_de: q.de, p_ate: q.ate, p_campanha: q.campanha ?? null })
     if (error) return responderErro(c, error)
     const anuncios = ((data ?? []) as Anuncio[]).map((a) => ({
@@ -169,23 +190,9 @@ export function rotasDaMidia(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) 
       nome: a.nome,
       status: a.status,
       conjunto: a.conjunto,
-      criativo: a.criativo && (a.criativo.titulo || a.criativo.texto || a.criativo.chamada) ? { titulo: a.criativo.titulo ?? null, texto: a.criativo.texto ?? null, chamada: a.criativo.chamada ?? null } : null,
+      criativo: criativo(a.criativo),
       atual: somas({ ...a, cliques_no_link: a.cliquesNoLink }),
     }))
     return c.json({ anuncios })
-  })
-
-  /** O Início sem dado (PD-087): se o contexto da empresa já foi contado (público, ofertas, objetivos ou descrição). */
-  app.get("/api/empresas/:empresa/primeiros-passos", autenticado, async (c) => {
-    const empresa = Id.safeParse(c.req.param("empresa"))
-    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
-    const { data, error } = await banco(c).rpc("contexto_da_empresa", { p_empresa: empresa.data })
-    if (error) return responderErro(c, error)
-    const x = (data ?? {}) as Record<string, unknown>
-    const contexto = ["descricao", "publico", "ofertas", "objetivos"].some((k) => {
-      const v = x[k]
-      return typeof v === "string" && v.trim() !== ""
-    })
-    return c.json({ contexto })
   })
 }

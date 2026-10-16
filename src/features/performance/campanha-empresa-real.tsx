@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router"
 
+import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
 import { Panel } from "@/components/domain/panel"
 import { StatusBadge } from "@/components/domain/status-badge"
@@ -25,12 +26,13 @@ import { cn } from "@/lib/utils"
 
 // 02.3 Detalhe da campanha (contrato 02.3 · PD-083 · PD-087): cabeçalho (status · objetivo · orçamento por dia) com as
 // ações (Perguntar à IA sobre ela · Pedir ao agente · Criar relatório), métricas, gráfico por dia, os achados dela, os
-// conjuntos → anúncios (os anúncios só quando o conjunto abre) e os anúncios com o texto do criativo.
+// conjuntos → anúncios (os anúncios só quando o conjunto abre) e os anúncios com o texto do criativo. Cada leitura tem
+// carregando, vazio e falha (com "Tentar de novo"); id que a API recusa ou não acha é "Campanha não encontrada".
 
 export function CampanhaDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
-  const { dados: fontes } = useConexoes(empresa.id)
+  const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
-  if (!fontes) return <Skeleton className="h-64 w-full" />
+  if (!fontes) return erro ? <TelaQueNaoCarregou titulo="Campanha" oque="as fontes da empresa" tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
   if (!temDado(conexao)) return <EmpresaSemFonte empresa={empresa} />
   return <Campanha empresa={empresa} conexao={conexao} />
 }
@@ -41,11 +43,12 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
   const { setOpen } = useAskContext()
   const { periodo, comparar, rotuloComparacao } = usePeriodoReal()
   const info = useEntidades(empresa.id, "campanha", periodo.de, periodo.ate, comparar, { id: campaignId })
-  const { dados } = useMidia(empresa.id, periodo.de, periodo.ate, comparar, campaignId)
+  const serie = useMidia(empresa.id, periodo.de, periodo.ate, comparar, campaignId)
   const conjuntos = useEntidades(empresa.id, "conjunto", periodo.de, periodo.ate, comparar, { pai: campaignId })
   const { filhos, pedir } = useFilhosDaMidia(empresa.id, periodo.de, periodo.ate, comparar)
   const anuncios = useAnuncios(empresa.id, periodo.de, periodo.ate, campaignId)
-  const { dados: achados } = useAchadosReais(empresa.id)
+  const lidos = useAchadosReais(empresa.id)
+  const achados = lidos.dados
   const defs = metricas(empresa.vocabulario)
   const ids = metricasDaFaixa(empresa.vocabulario)
   const moeda = conexao.moeda ?? "BRL"
@@ -59,7 +62,9 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
     c ? { kind: "campaign", id: campaignId } : undefined
   )
 
-  if (info.dados && !c)
+  // A API recusa id fora do formato (dados_invalidos) e não acha o que não é da conta: as duas são "não encontrada".
+  const naoEncontrada = (info.dados && !c) || info.erro === "dados_invalidos" || info.erro === "nao_encontrado"
+  if (naoEncontrada)
     return (
       <div className="flex flex-col items-start gap-4">
         <h1 className="font-display text-2xl font-semibold">Campanha não encontrada</h1>
@@ -69,7 +74,7 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
         </Link>
       </div>
     )
-  if (!c) return <Skeleton className="h-64 w-full" />
+  if (!c) return info.erro ? <TelaQueNaoCarregou titulo="Campanha" oque="a campanha" erro={info.erro} tentar={info.recarregar} /> : <Skeleton className="h-64 w-full" />
 
   const status = statusDaMeta(c.status)
   const objetivo = objetivoDaMeta(c.objetivo)
@@ -129,21 +134,25 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
       <FaixaDeMetricas ids={ids} defs={defs} atual={c.atual} anterior={comparando ? c.anterior : null} moeda={moeda} comparacao={comparando ? rotuloComparacao : null} />
 
       <div className="grid gap-4 lg:grid-cols-12">
-        {dados ? (
+        {serie.dados ? (
           <GraficoPorDia
             className="lg:col-span-8"
-            dias={dados.dias}
-            diasComparacao={dados.diasComparacao}
+            dias={serie.dados.dias}
+            diasComparacao={serie.dados.diasComparacao}
             metricas={ids.map((id) => defs[id])}
             moeda={moeda}
             comparando={comparando}
             rotuloDoPeriodo={periodo.rotulo}
           />
+        ) : serie.erro ? (
+          <FalhaDeLeitura className="self-start lg:col-span-8" oque="a série por dia" erro={serie.erro} tentar={serie.recarregar} />
         ) : (
           <Skeleton className="h-72 lg:col-span-8" />
         )}
         <Panel title="Achados da campanha" titleId="achados-da-campanha" className="lg:col-span-4" meta={daCampanha.length ? String(daCampanha.length) : undefined}>
-          {daCampanha.length ? (
+          {!achados ? (
+            lidos.erro ? <FalhaDeLeitura oque="os achados" erro={lidos.erro} tentar={lidos.recarregar} /> : <Skeleton className="h-16 w-full" />
+          ) : daCampanha.length ? (
             <ul className="flex flex-col divide-y divide-border/70">
               {daCampanha.map((a) => (
                 <AchadoLinha key={a.id} a={a} vocabulario={empresa.vocabulario} moeda={moeda} />
@@ -155,7 +164,17 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
         </Panel>
       </div>
 
-      {conjuntos.dados && conjuntos.dados.linhas.length > 0 && (
+      {!conjuntos.dados ? (
+        conjuntos.erro ? (
+          <FalhaDeLeitura oque="os conjuntos de anúncios" erro={conjuntos.erro} tentar={conjuntos.recarregar} />
+        ) : (
+          <Skeleton className="h-40 w-full" />
+        )
+      ) : conjuntos.dados.linhas.length === 0 ? (
+        <Panel title="Conjuntos de anúncios" titleId="conjuntos">
+          <p className="text-sm text-muted-foreground">Nenhum conjunto com investimento {noPeriodo(periodo)}.</p>
+        </Panel>
+      ) : (
         <TabelaDeMidia
           linhas={conjuntos.dados.linhas}
           filhos={filhos}
@@ -172,7 +191,7 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
 
       <Panel title="Anúncios e criativos" titleId="anuncios" meta={anuncios.dados?.anuncios.length ? (anuncios.dados.anuncios.length < 20 ? `${anuncios.dados.anuncios.length} com investimento, do maior ao menor` : "os 20 de maior investimento") : undefined}>
         {!anuncios.dados ? (
-          <Skeleton className="h-32 w-full" />
+          anuncios.erro ? <FalhaDeLeitura oque="os anúncios" erro={anuncios.erro} tentar={anuncios.recarregar} /> : <Skeleton className="h-32 w-full" />
         ) : anuncios.dados.anuncios.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhum anúncio com investimento {noPeriodo(periodo)}.</p>
         ) : (

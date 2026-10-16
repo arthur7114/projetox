@@ -2,19 +2,22 @@ import { CircleCheck, Circle, LoaderCircle } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 
+import { useAskScreenContext } from "@/components/shell/ask-context"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { diaCurto, type Conexao } from "@/features/integrations/conexoes-dados"
-import { useMetasReais, usePrimeirosPassos } from "@/lib/conta/dados"
+import { useContextoDaEmpresa, useMetasReais, type ContextoDaEmpresa } from "@/lib/conta/dados"
 import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useIa } from "@/lib/conta/ia"
 import { diasEntre, hojeEmBrasilia } from "@/lib/conta/periodo"
 import { cn } from "@/lib/utils"
 
 // 01 Início sem dado da Meta Ads (PD-087): no lugar da lacuna seca, "Comece por aqui" com o estado real de cada passo
-// (conexão, IA, metas, contexto da empresa), lido da API. Com a Meta Ads importando o histórico, o progresso dele.
+// (conexão, IA, metas, contexto da empresa), lido da API. Com a Meta Ads importando o histórico, o progresso dele. O
+// passo que a pessoa não pode fazer pelo perfil (conectar a fonte e o contexto são do Administrador; a IA, de quem criou
+// o espaço) diz a quem pedir, sem botão.
 //
 //   ┌ Comece por aqui ──────────────────────── 1 de 4 feitos ┐
 //   │ ◌ Importando o histórico da Meta Ads                    │
@@ -23,11 +26,30 @@ import { cn } from "@/lib/utils"
 //   │ ○ Definir as metas do mês              [Definir metas]  │
 //   │ ○ Contar sobre a empresa                   [Preencher]  │
 //   └─────────────────────────────────────────────────────────┘
+//   (Membro)  ○ Conectar a Meta Ads       Peça ao Administrador
 
 type Estado = "feito" | "andando" | "falta"
-type Passo = { id: string; estado: Estado; titulo: string; texto: ReactNode; acao: { rotulo: string; para: string } | null; extra?: ReactNode }
+type Passo = {
+  id: string
+  estado: Estado
+  titulo: string
+  texto: ReactNode
+  acao: { rotulo: string; para: string } | null
+  extra?: ReactNode
+  /** Sem permissão pelo perfil: a quem pedir, no lugar do botão (e sem "Ajustar" depois de feito). */
+  pedir?: string
+  /** Onde ajustar o passo já feito. */
+  ajustar?: string
+}
 
 const ROTULO_DO_ESTADO: Record<Estado, string> = { feito: "Feito", andando: "Em andamento", falta: "Falta" }
+
+const PEDIR_AO_ADMIN = "Peça ao Administrador"
+const CONTEXTO = "/settings?secao=context"
+const IA = "/integrations?categoria=ia"
+
+/** Contexto contado: público, ofertas ou objetivos (a descrição da criação da empresa sozinha não conta). */
+const contextoContado = (c: ContextoDaEmpresa | null) => [c?.publico, c?.ofertas, c?.objetivos].some((v) => typeof v === "string" && v.trim() !== "")
 
 /** Quanto do histórico já chegou: dias importados ÷ dias do começo do histórico até hoje. */
 function progressoDaImportacao(c: Conexao): number | null {
@@ -40,6 +62,7 @@ function progressoDaImportacao(c: Conexao): number | null {
 
 function passoDaMeta(c: Conexao | undefined, empresa: EmpresaReal): Passo {
   const para = "/integrations?categoria=midia"
+  const admin = empresa.perfil === "administrador"
   switch (c?.estado) {
     case "primeira_sincronizacao": {
       const pct = progressoDaImportacao(c)
@@ -58,7 +81,8 @@ function passoDaMeta(c: Conexao | undefined, empresa: EmpresaReal): Passo {
         estado: "falta",
         titulo: "Escolher a conta de anúncios",
         texto: `A Meta Ads está autorizada. Falta escolher qual conta é da ${empresa.nome}.`,
-        acao: { rotulo: "Escolher a conta", para },
+        acao: admin ? { rotulo: "Escolher a conta", para } : null,
+        pedir: admin ? undefined : PEDIR_AO_ADMIN,
       }
     case "erro":
     case "autorizacao_expirada":
@@ -67,7 +91,8 @@ function passoDaMeta(c: Conexao | undefined, empresa: EmpresaReal): Passo {
         estado: "falta",
         titulo: "Reconectar a Meta Ads",
         texto: c.estado === "erro" ? "A primeira sincronização falhou. Em Integrações aparece o motivo." : "A Meta Ads pediu nova autorização antes de terminar a importação.",
-        acao: { rotulo: "Abrir Integrações", para },
+        acao: admin ? { rotulo: "Abrir Integrações", para } : null,
+        pedir: admin ? undefined : PEDIR_AO_ADMIN,
       }
   }
   return {
@@ -75,32 +100,56 @@ function passoDaMeta(c: Conexao | undefined, empresa: EmpresaReal): Passo {
     estado: "falta",
     titulo: "Conectar a Meta Ads",
     texto: "Início, Desempenho, Metas e Achados leem a conta de anúncios. A importação traz 13 meses de histórico.",
-    acao: { rotulo: "Conectar a Meta Ads", para },
+    acao: admin ? { rotulo: "Conectar a Meta Ads", para } : null,
+    pedir: admin ? undefined : PEDIR_AO_ADMIN,
   }
 }
 
 export function ComecePorAqui({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | undefined }) {
   const ia = useIa(empresa.id)
   const metas = useMetasReais(empresa.id)
-  const passos = usePrimeirosPassos(empresa.id)
+  const contexto = useContextoDaEmpresa(empresa.id)
   const v = vocabDe(empresa.vocabulario)
   const quantasMetas = metas.dados?.metas.length ?? 0
+  const admin = empresa.perfil === "administrador"
+  // A chave da IA é do espaço: quem conecta o OpenRouter é quem criou o espaço de trabalho (PD-088).
+  const gerencia = empresa.espaco.gerencia
 
   const lista: Passo[] = [
     passoDaMeta(conexao, empresa),
     ia.dados?.ligada
-      ? { id: "ia", estado: "feito", titulo: "IA ligada", texto: "Perguntar à IA, a leitura dos achados e os agentes do Marketing OS já respondem.", acao: null }
-      : { id: "ia", estado: "falta", titulo: "Ligar a IA", texto: "Conecte o OpenRouter para conversar com a IA, mandar prints e pedir aos agentes.", acao: { rotulo: "Ligar a IA", para: "/integrations?categoria=ia" } },
+      ? { id: "ia", estado: "feito", titulo: "IA ligada", texto: "Perguntar à IA, a leitura dos achados e os agentes do Marketing OS já respondem.", acao: null, ajustar: gerencia ? IA : undefined }
+      : {
+          id: "ia",
+          estado: "falta",
+          titulo: "Ligar a IA",
+          texto: "Conecte o OpenRouter para conversar com a IA, mandar prints e pedir aos agentes.",
+          acao: gerencia ? { rotulo: "Ligar a IA", para: IA } : null,
+          pedir: gerencia ? undefined : "Peça a quem criou o espaço",
+        },
     quantasMetas > 0
-      ? { id: "metas", estado: "feito", titulo: quantasMetas === 1 ? "1 meta no mês" : `${quantasMetas} metas no mês`, texto: "O Início lê o ritmo do mês contra elas.", acao: null }
+      ? { id: "metas", estado: "feito", titulo: quantasMetas === 1 ? "1 meta no mês" : `${quantasMetas} metas no mês`, texto: "O Início lê o ritmo do mês contra elas.", acao: null, ajustar: "/goals" }
       : { id: "metas", estado: "falta", titulo: "Definir as metas do mês", texto: `Orçamento, ${v.resultados} e ${v.custo}: o Início lê o ritmo do mês contra elas.`, acao: { rotulo: "Definir metas", para: "/goals" } },
-    passos.dados?.contexto
-      ? { id: "contexto", estado: "feito", titulo: "Contexto da empresa preenchido", texto: "A IA e os agentes usam o público, as ofertas e os objetivos nas respostas.", acao: null }
-      : { id: "contexto", estado: "falta", titulo: "Contar sobre a empresa", texto: "Público, ofertas e objetivos: a IA e os agentes usam nas respostas.", acao: { rotulo: "Preencher", para: "/settings?secao=contexto" } },
+    contextoContado(contexto.dados)
+      ? { id: "contexto", estado: "feito", titulo: "Contexto da empresa preenchido", texto: "A IA e os agentes usam o público, as ofertas e os objetivos nas respostas.", acao: null, ajustar: admin ? CONTEXTO : undefined }
+      : {
+          id: "contexto",
+          estado: "falta",
+          titulo: "Contar sobre a empresa",
+          texto: "Público, ofertas e objetivos: a IA e os agentes usam nas respostas.",
+          acao: admin ? { rotulo: "Preencher", para: CONTEXTO } : null,
+          pedir: admin ? undefined : PEDIR_AO_ADMIN,
+        },
   ]
   // Até as três leituras responderem, nada de "falta" que vira "feito" na frente da pessoa.
-  const pronto = [ia, metas, passos].every((l) => l.dados !== null || l.erro !== null)
+  const pronto = [ia, metas, contexto].every((l) => l.dados !== null || l.erro !== null)
   const feitos = lista.filter((p) => p.estado === "feito").length
+
+  // O Perguntar à IA lê esta tela, não a anterior.
+  useAskScreenContext(
+    "Início",
+    pronto ? [`${empresa.nome} sem dado da Meta Ads`, ...lista.map((p) => `${p.titulo}: ${ROTULO_DO_ESTADO[p.estado].toLowerCase()}`)] : [`${empresa.nome} sem dado da Meta Ads`]
+  )
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -135,9 +184,6 @@ export function ComecePorAqui({ empresa, conexao }: { empresa: EmpresaReal; cone
   )
 }
 
-/** Onde ajustar um passo já feito. */
-const AJUSTES: Record<string, string> = { ia: "/integrations?categoria=ia", metas: "/goals", contexto: "/settings?secao=contexto" }
-
 /** Os passos em ordem; o primeiro que falta tem o botão principal. */
 function ListaDePassos({ lista }: { lista: Passo[] }) {
   const primeiro = lista.find((p) => p.acao)?.id
@@ -153,8 +199,10 @@ function ListaDePassos({ lista }: { lista: Passo[] }) {
                 <Link to={p.acao.para} className={cn(buttonVariants({ variant: p.id === primeiro ? "default" : "outline", size: "sm" }))}>
                   {p.acao.rotulo}
                 </Link>
-              ) : p.estado === "feito" && AJUSTES[p.id] ? (
-                <Link to={AJUSTES[p.id]} className="text-xs font-medium text-link underline-offset-4 hover:underline">
+              ) : p.pedir ? (
+                <span className="text-xs text-muted-foreground">{p.pedir}</span>
+              ) : p.estado === "feito" && p.ajustar ? (
+                <Link to={p.ajustar} className="text-xs font-medium text-link underline-offset-4 hover:underline">
                   Ajustar
                 </Link>
               ) : null}

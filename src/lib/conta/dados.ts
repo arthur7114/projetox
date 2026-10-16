@@ -68,6 +68,9 @@ export type Achado = {
 export function useApi<T>(caminho: string | null) {
   const [estado, setEstado] = useState<{ caminho: string | null; dados: T | null; erro: string | null }>({ caminho: null, dados: null, erro: null })
   const vivo = useRef(true)
+  // Só a resposta do último pedido vale: trocar o filtro rápido não deixa a resposta do pedido anterior chegar depois,
+  // gravar o caminho velho e prender a tela no carregamento.
+  const ultimo = useRef(0)
   useEffect(() => {
     vivo.current = true
     return () => {
@@ -76,8 +79,9 @@ export function useApi<T>(caminho: string | null) {
   }, [])
 
   const ler = useCallback(async (c: string) => {
+    const pedido = ++ultimo.current
     const r = await chamarApi<T>(c)
-    if (!vivo.current) return
+    if (!vivo.current || pedido !== ultimo.current) return
     setEstado((e) => (r.ok ? { caminho: c, dados: r.dados, erro: null } : { caminho: c, dados: e.caminho === c ? e.dados : null, erro: r.erro }))
   }, [])
 
@@ -149,8 +153,9 @@ export function useAnuncios(empresa: string, de: string, ate: string, campanha?:
   return useApi<{ anuncios: AnuncioComCriativo[] }>(`/api/empresas/${empresa}/midia/anuncios?${consulta({ de, ate, campanha })}`)
 }
 
-/** O que o Início sem dado precisa saber além das conexões, da IA e das metas: se o contexto da empresa já foi contado. */
-export const usePrimeirosPassos = (empresa: string) => useApi<{ contexto: boolean }>(`/api/empresas/${empresa}/primeiros-passos`)
+/** O contexto da empresa (Configurações › Contexto da empresa): o Início sem dado lê se público, ofertas e objetivos já foram contados. */
+export type ContextoDaEmpresa = { publico: string | null; ofertas: string | null; objetivos: string | null }
+export const useContextoDaEmpresa = (empresa: string) => useApi<ContextoDaEmpresa>(`/api/empresas/${empresa}/contexto`)
 
 export const useMetasReais = (empresa: string) => useApi<MetasDaEmpresa>(`/api/empresas/${empresa}/metas`)
 export const useAchadosReais = (empresa: string) => useApi<{ achados: Achado[] }>(`/api/empresas/${empresa}/achados`)
