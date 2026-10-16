@@ -64,6 +64,7 @@ const STATUS_DO_ERRO: Record<string, ContentfulStatusCode> = {
   limite_dashboards: 409,
   limite_links: 409,
   link_encerrado: 410,
+  limite_de_envios: 429,
 }
 
 export type ErroDaApi = { status: ContentfulStatusCode; erro: string }

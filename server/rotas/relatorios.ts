@@ -1,0 +1,300 @@
+import { timingSafeEqual } from "node:crypto"
+
+import type { Mastra } from "@mastra/core"
+import { createAuthMiddleware } from "@mastra/hono"
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { waitUntil } from "@vercel/functions"
+import type { Context } from "hono"
+import type { ContentfulStatusCode } from "hono/utils/http-status"
+import { z } from "zod"
+
+import type { Ambiente } from "../ambiente.js"
+import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
+import { iaDaEmpresa } from "../ia/configuracao.js"
+import type { IaPronta } from "../ia/modelo.js"
+import { rodarAgenda } from "../relatorios/agenda.js"
+import { executar, type Motivo } from "../relatorios/executar.js"
+import { caminhoDeSaida, conferirTokenDeSaida, paginaDeSaida } from "../relatorios/sair.js"
+import { SECOES, type ContextoDaExecucao } from "../relatorios/tipos.js"
+import type { AppDaApi } from "../tipos.js"
+
+// Relatórios e Resumos da IA da empresa real (PD-092 · PD-066 · contrato 08), com a sessão da pessoa:
+//
+//   GET    /api/empresas/:id/relatorios                    os relatórios e resumos, com a última execução
+//   POST   /api/empresas/:id/relatorios                    cria (relatório ou resumo da IA)
+//   PATCH  /api/empresas/:id/relatorios/:relatorio         edita os campos enviados; { ativo } pausa ou religa a agenda
+//   DELETE /api/empresas/:id/relatorios/:relatorio         exclui (o histórico fica)
+//   GET    /api/empresas/:id/relatorios/execucoes          o histórico, sem o corpo
+//   GET    /api/relatorios/execucoes/:execucao             uma execução, com o retrato do corpo
+//   POST   /api/relatorios/:relatorio/gerar                "Gerar agora": roda na hora e entrega no aplicativo;
+//                                                          { enviar: true } ("Enviar agora") manda também para a lista
+//   POST   /api/relatorios/:relatorio/teste                o mesmo, por e-mail só para quem pediu
+//   GET    /api/tarefas/relatorios                         a agenda (Supabase Cron, com o CRON_SECRET), a cada 15 minutos
+//   GET    /api/relatorios/sair?r=&e=&t=                   "Sair da lista" do e-mail (sem login, com o token do link):
+//   POST   /api/relatorios/sair?r=&e=&t=                   a página pede a confirmação; o POST tira o endereço
+//
+// Rodar usa a chave secreta (`relatorio_iniciar` · `relatorio_concluir`), depois de a sessão dizer quem é a pessoa: o
+// corpo sai do servidor, nunca do navegador. O resumo reserva 1 crédito ao abrir e só o gasta quando a resposta com
+// dado chega (PD-064); qualquer outro fim o devolve. "Enviar agora" é de quem pode mudar o relatório (quem criou ou um
+// Administrador). Cada envio de e-mail grava evento com os destinatários e conta no limite diário do espaço
+// (`interno.limite_de_envios`, com uma parte reservada à agenda).
+
+const Id = z.uuid()
+const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const Hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+
+const Periodo = z.union([
+  z.object({ tipo: z.enum(["ontem", "7d", "mes_atual", "mes_anterior"]) }),
+  z.object({ tipo: z.literal("personalizado"), de: Dia, ate: Dia }),
+])
+const Agenda = z
+  .union([
+    z.object({ freq: z.literal("diaria"), hora: Hora }),
+    z.object({ freq: z.literal("semanal"), dia: z.number().int().min(1).max(7), hora: Hora }),
+    z.object({ freq: z.literal("mensal"), dia: z.number().int().min(1).max(28), hora: Hora }),
+  ])
+  .nullable()
+const Entidade = z.object({ nivel: z.literal("campanha"), id: z.string().min(1).max(40), nome: z.string().max(200).optional() }).nullable()
+
+const Campos = z.object({
+  nome: z.string().trim().min(1).max(120),
+  escopo: z.enum(["empresa", "midia"]).nullable(),
+  secoes: z.array(z.enum(SECOES)).max(SECOES.length),
+  entidade: Entidade,
+  periodo: Periodo,
+  instrucao: z.string().trim().max(1000).nullable(),
+  agenda: Agenda,
+  // A regra do `z.email()` é a mesma do navegador (src/lib/conta/relatorios.ts › EMAIL) e do banco (`interno.email_valido`).
+  emails: z.array(z.string().trim().toLowerCase().max(254).pipe(z.email())).max(10),
+})
+const Novo = Campos.partial({ escopo: true, secoes: true, entidade: true, instrucao: true, agenda: true, emails: true, periodo: true }).extend({
+  tipo: z.enum(["relatorio", "resumo_ia"]),
+})
+const Mudanca = Campos.partial().extend({ ativo: z.boolean().optional() })
+
+type Relatorio = z.infer<typeof Campos> & { id: string; empresa: string; tipo: "relatorio" | "resumo_ia"; ativo: boolean; podeMudar: boolean }
+type ContextoDaPergunta = { saldo: number; conta: { estado: string; sincronizadaAte: string | null } | null }
+
+/** Corpo que não passou na validação: o e-mail inválido tem código próprio, para a tela marcar o campo. */
+function invalido(c: Context, e: z.ZodError) {
+  const doEmail = e.issues.some((i) => i.path[0] === "emails" && i.path.length === 2)
+  return c.json({ erro: doEmail ? "email_invalido" : "dados_invalidos" }, 400)
+}
+
+/** O código de cada motivo de uma execução que não terminou bem (a tela escolhe o texto). */
+const STATUS_DO_MOTIVO: Record<Motivo, ContentfulStatusCode> = {
+  sem_dado: 409,
+  sem_dado_no_periodo: 409,
+  sem_saldo: 402,
+  ia_sem_configuracao: 503,
+  ia_sem_resposta: 502,
+  erro_interno: 500,
+}
+
+export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
+  const autenticado = createAuthMiddleware({ mastra })
+  const banco = (c: Context) => bancoDaPessoa(ambiente, tokenDaRequisicao(c.req.header("Authorization")))
+  const job = ambiente.fontes ? bancoDoJob(ambiente, ambiente.fontes.chaveSecreta) : null
+  const pessoa = (c: Context): string | undefined => (c.get("requestContext")?.get("user") as { id?: string } | undefined)?.id
+
+  const erro = (c: Context, e: Parameters<typeof erroDoBanco>[0]) => {
+    const x = erroDoBanco(e)
+    return c.json({ erro: x.erro }, x.status)
+  }
+
+  const salvar = (db: SupabaseClient, empresa: string, relatorio: string | null, tipo: string, d: Partial<z.infer<typeof Campos>>) =>
+    db.rpc("salvar_relatorio", {
+      p_empresa: empresa,
+      p_relatorio: relatorio,
+      p_tipo: tipo,
+      p_nome: d.nome,
+      p_escopo: d.escopo ?? null,
+      p_secoes: d.secoes ?? [],
+      p_entidade: d.entidade ?? null,
+      p_periodo: d.periodo ?? { tipo: "7d" },
+      p_instrucao: d.instrucao ?? null,
+      p_agenda: d.agenda ?? null,
+      p_emails: d.emails ?? [],
+    })
+
+  app.get("/api/empresas/:empresa/relatorios", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("relatorios_da_empresa", { p_empresa: empresa.data })
+    if (error) return erro(c, error)
+    // A tela diz antes se o e-mail sai e quanto custa o resumo (PD-057).
+    return c.json({ relatorios: data ?? [], email: !!ambiente.email, custoDoResumo: 1 })
+  })
+
+  app.post("/api/empresas/:empresa/relatorios", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const novo = Novo.safeParse(await c.req.json().catch(() => null))
+    if (!novo.success) return invalido(c, novo.error)
+    const db = banco(c)
+    const { data: id, error } = await salvar(db, empresa.data, null, novo.data.tipo, novo.data)
+    if (error) return erro(c, error)
+    // A tela recebe o relatório como ficou gravado; sem ele, um código de erro (nunca `relatorio: null`).
+    const { data, error: e2 } = await db.rpc("relatorio", { p_relatorio: id })
+    if (e2) return erro(c, e2)
+    if (!data) return c.json({ erro: "nao_encontrado" }, 404)
+    return c.json({ relatorio: data }, 201)
+  })
+
+  app.patch("/api/empresas/:empresa/relatorios/:relatorio", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!empresa.success || !relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const mudanca = Mudanca.safeParse(await c.req.json().catch(() => null))
+    if (!mudanca.success) return invalido(c, mudanca.error)
+    const { ativo, ...campos } = mudanca.data
+    const db = banco(c)
+    if (Object.keys(campos).length) {
+      const { data: atual, error } = await db.rpc("relatorio", { p_relatorio: relatorio.data })
+      if (error) return erro(c, error)
+      const r = atual as Relatorio | null
+      if (!r || r.empresa !== empresa.data) return c.json({ erro: "nao_encontrado" }, 404)
+      const { error: e2 } = await salvar(db, empresa.data, r.id, r.tipo, { ...r, ...campos })
+      if (e2) return erro(c, e2)
+    }
+    if (ativo !== undefined) {
+      const { error } = await db.rpc("pausar_relatorio", { p_empresa: empresa.data, p_relatorio: relatorio.data, p_ativo: ativo })
+      if (error) return erro(c, error)
+    }
+    const { data, error } = await db.rpc("relatorio", { p_relatorio: relatorio.data })
+    if (error) return erro(c, error)
+    if (!data) return c.json({ erro: "nao_encontrado" }, 404)
+    return c.json({ relatorio: data })
+  })
+
+  app.delete("/api/empresas/:empresa/relatorios/:relatorio", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!empresa.success || !relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { error } = await banco(c).rpc("excluir_relatorio", { p_empresa: empresa.data, p_relatorio: relatorio.data })
+    if (error) return erro(c, error)
+    return c.json({ ok: true })
+  })
+
+  app.get("/api/empresas/:empresa/relatorios/execucoes", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const limite = z.coerce.number().int().min(1).max(200).catch(50).parse(c.req.query("limite") ?? 50)
+    const { data, error } = await banco(c).rpc("execucoes_da_empresa", { p_empresa: empresa.data, p_limite: limite })
+    if (error) return erro(c, error)
+    return c.json({ execucoes: data ?? [] })
+  })
+
+  app.get("/api/relatorios/execucoes/:execucao", autenticado, async (c) => {
+    const execucao = Id.safeParse(c.req.param("execucao"))
+    if (!execucao.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("relatorio_execucao", { p_execucao: execucao.data })
+    if (error) return erro(c, error)
+    if (!data) return c.json({ erro: "nao_encontrado" }, 404)
+    return c.json({ execucao: data })
+  })
+
+  /**
+   * "Gerar agora", "Enviar agora" e o envio de teste: confere pela sessão, abre a execução com a chave secreta e roda
+   * na hora. "Gerar agora" entrega no aplicativo; o e-mail para a lista só sai com `{ enviar: true }`, que a tela pede
+   * depois de confirmar os destinatários (gerar para ver não manda nada ao cliente), e só para quem pode mudar o
+   * relatório.
+   */
+  const gerar = async (c: Context, teste: boolean) => {
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const quem = pessoa(c)
+    if (!quem) return c.json({ erro: "sem_sessao" }, 401)
+    if (!job) return c.json({ erro: "relatorios_sem_configuracao" }, 503)
+    const enviar = !teste && ((await c.req.json().catch(() => null)) as { enviar?: unknown } | null)?.enviar === true
+    if ((teste || enviar) && !ambiente.email) return c.json({ erro: "email_sem_configuracao" }, 503)
+    const db = banco(c)
+
+    const { data: lido, error } = await db.rpc("relatorio", { p_relatorio: relatorio.data })
+    if (error) return erro(c, error)
+    const r = lido as Relatorio | null
+    if (!r) return c.json({ erro: "nao_encontrado" }, 404)
+    // Mandar para a lista do cliente é de quem muda o relatório (o banco confere de novo em `relatorio_iniciar`).
+    if (enviar && !r.podeMudar) return c.json({ erro: "sem_permissao" }, 403)
+    if (enviar && !r.emails.length) return c.json({ erro: "sem_destinatarios" }, 409)
+    // Antes de abrir a execução, o que a tela consegue resolver: sem dado, sem saldo, sem IA.
+    const { data: cx, error: e2 } = await db.rpc("contexto_da_pergunta", { p_empresa: r.empresa })
+    if (e2) return erro(c, e2)
+    const contexto = cx as ContextoDaPergunta
+    if (!contexto.conta?.sincronizadaAte || contexto.conta.estado === "primeira_sincronizacao") return c.json({ erro: "sem_dado" }, 409)
+    let ia: IaPronta | null | undefined
+    if (r.tipo === "resumo_ia") {
+      if (contexto.saldo < 1) return c.json({ erro: "sem_saldo" }, 402)
+      ia = await iaDaEmpresa(ambiente, job, r.empresa)
+      if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
+    }
+
+    const { data: aberto, error: e3 } = await job.rpc("relatorio_iniciar", { p_relatorio: r.id, p_pessoa: quem, p_teste: teste, p_enviar: enviar })
+    if (e3) return erro(c, e3)
+    const ctx = aberto as ContextoDaExecucao
+    const resultado = await executar(ambiente, job, ctx, { leitor: db, prazo: Date.now() + 240_000, ia })
+    // A execução gravada (nula só se a leitura falhar; a tela recarrega o Histórico).
+    const { data: execucao } = await db.rpc("relatorio_execucao", { p_execucao: resultado.execucao })
+    if (resultado.estado === "ok") return c.json({ execucao: execucao ?? null })
+    const motivo = resultado.motivo ?? "erro_interno"
+    return c.json({ erro: motivo, execucao: execucao ?? null }, STATUS_DO_MOTIVO[motivo])
+  }
+
+  app.post("/api/relatorios/:relatorio/gerar", autenticado, (c) => gerar(c, false))
+  app.post("/api/relatorios/:relatorio/teste", autenticado, (c) => gerar(c, true))
+
+  // "Sair da lista" (sem login: quem recebe o e-mail não tem conta). O token do link diz que o endereço é o dele.
+  const Saida = z.object({ r: Id, e: z.string().trim().toLowerCase().max(254).pipe(z.email()), t: z.string().min(20).max(100) })
+  const lerSaida = (c: Context) => {
+    const q = Saida.safeParse(c.req.query())
+    const chave = ambiente.chaveDosTokens
+    if (!q.success || !chave || !conferirTokenDeSaida(chave, q.data.r, q.data.e, q.data.t)) return null
+    return q.data
+  }
+  const pagina = (c: Context, status: ContentfulStatusCode, p: Parameters<typeof paginaDeSaida>[0]) => {
+    c.header("Cache-Control", "no-store")
+    c.header("Referrer-Policy", "no-referrer")
+    c.header("X-Robots-Tag", "noindex")
+    c.header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'")
+    return c.html(paginaDeSaida(p), status)
+  }
+  const LINK_INVALIDO = { titulo: "Link inválido", texto: "Este link de saída não vale. Peça a quem configurou o relatório para tirar o seu endereço da lista." }
+
+  app.get("/api/relatorios/sair", (c) => {
+    const s = lerSaida(c)
+    if (!s) return pagina(c, 400, LINK_INVALIDO)
+    return pagina(c, 200, { titulo: "Sair da lista", texto: `Parar de receber este relatório por e-mail em ${s.e}?`, acao: caminhoDeSaida(ambiente, s.r, s.e) ?? "" })
+  })
+
+  app.post("/api/relatorios/sair", async (c) => {
+    const s = lerSaida(c)
+    if (!s || !job) return pagina(c, 400, LINK_INVALIDO)
+    const { data, error } = await job.rpc("relatorio_sair", { p_relatorio: s.r, p_email: s.e })
+    if (error) {
+      console.error("relatorios: sair", error.message)
+      return pagina(c, 500, { titulo: "Não deu agora", texto: "Não deu para tirar o endereço da lista. Tente de novo em instantes." })
+    }
+    const x = data as { nome: string; empresa: string; saiu: boolean } | null
+    if (!x) return pagina(c, 200, { titulo: "Pronto", texto: "Este relatório não existe mais: nenhum e-mail dele vai chegar." })
+    return pagina(c, 200, {
+      titulo: x.saiu ? "Você saiu da lista" : "Pronto",
+      texto: x.saiu
+        ? `${s.e} não recebe mais “${x.nome}”, da ${x.empresa}. Quem configurou o envio foi avisado.`
+        : `${s.e} já não estava na lista de “${x.nome}”, da ${x.empresa}.`,
+    })
+  })
+
+  // A agenda (PD-092): o Supabase Cron chama com `Authorization: Bearer <CRON_SECRET>` a cada 15 minutos. Responde na
+  // hora e roda depois (o pg_net não espera); `?esperar=1` devolve o resumo da rodada (teste e chamada manual).
+  app.get("/api/tarefas/relatorios", async (c) => {
+    const segredo = ambiente.fontes?.segredoDoJob
+    if (!segredo || !job) return c.json({ erro: "relatorios_sem_configuracao" }, 503)
+    const recebido = Buffer.from(tokenDaRequisicao(c.req.header("Authorization")) ?? "")
+    const esperado = Buffer.from(segredo)
+    if (recebido.length !== esperado.length || !timingSafeEqual(recebido, esperado)) return c.json({ erro: "sem_sessao" }, 401)
+    const rodada = () => rodarAgenda(ambiente, job, Date.now() + 290_000)
+    if (c.req.query("esperar") === "1") return c.json(await rodada())
+    waitUntil(rodada().catch((e) => console.error("relatorios: agenda", e)))
+    return c.json({ iniciado: true }, 202)
+  })
+}

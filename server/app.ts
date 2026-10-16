@@ -16,6 +16,7 @@ import { rotasDaMidia } from "./rotas/midia.js"
 import { rotasDasMetas } from "./rotas/metas.js"
 import { rotasDasNotificacoes } from "./rotas/notificacoes.js"
 import { rotasDosServicos } from "./rotas/servicos.js"
+import { rotasDosRelatorios } from "./rotas/relatorios.js"
 import type { AppDaApi } from "./tipos.js"
 
 // API da The Growth (ADR-002): Hono com o servidor do Mastra, tudo sob /api. Na Vercel roda como uma função
@@ -55,5 +56,6 @@ export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<Ap
   rotasDoConteudo(app, mastra, ambiente, env)
   rotasDosServicos(app, mastra, ambiente)
   rotasDosDashboards(app, mastra, ambiente)
+  rotasDosRelatorios(app, mastra, ambiente)
   return app
 }
