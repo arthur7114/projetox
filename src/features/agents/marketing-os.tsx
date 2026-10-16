@@ -5,8 +5,9 @@ import { useAgents } from "@/app/use-agents"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { BarraDeConversas, type AcoesDaBarra } from "@/features/agents/barra-de-conversas"
 import type { ValorDoMarketingOs } from "@/features/agents/use-marketing-os"
-import { excluirConversa, fixarConversa, listarConversasDosAgentes, renomearConversa, useCatalogoDeAgentes, useIaDoAgente, type ConversaNaLista } from "@/lib/conta/agentes"
+import { excluirConversa, fixarConversa, listarConversasDosAgentes, renomearConversa, useCatalogoDeAgentes, type ConversaNaLista, type EstadoDaIaDoAgente } from "@/lib/conta/agentes"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
+import { useIa } from "@/lib/conta/ia"
 
 // 06 Marketing OS (PD-090 · contratos 06 e 06.1): a moldura das duas telas, no padrão do ChatGPT e do Claude. À esquerda,
 // a barra de conversas (no celular, um Sheet aberto pelo botão "Conversas" do topo); à direita, a área da conversa, que é
@@ -35,7 +36,9 @@ export function MarketingOs() {
 
 function Moldura({ empresa }: { empresa: EmpresaReal }) {
   const { dados: catalogo, erro: erroDoCatalogo } = useCatalogoDeAgentes(empresa.id)
-  const { dados: ia, recarregar: lerIa } = useIaDoAgente(empresa.id)
+  // O saldo do espaço e se a IA está ligada (PD-084 · PD-088); a API manda junto o modelo, que diz se ele lê imagem.
+  const { dados, recarregar: lerIa } = useIa(empresa.id)
+  const ia = dados as EstadoDaIaDoAgente | null
   const { favorites, toggleFavorite } = useAgents()
   const [params] = useSearchParams()
   const navigate = useNavigate()

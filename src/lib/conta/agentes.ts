@@ -60,9 +60,8 @@ export type CatalogoDeAgentes = {
 
 export const useCatalogoDeAgentes = (empresa: string) => useApi<CatalogoDeAgentes>(`/api/agentes?empresa=${empresa}`)
 
-/** O estado da IA da empresa, com o modelo escolhido pelo espaço (PD-088): `imagem` diz se ele lê print. */
+/** O estado da IA da empresa (`useIa`), com o modelo escolhido pelo espaço (PD-088): `imagem` diz se ele lê print. */
 export type EstadoDaIaDoAgente = EstadoDaIa & { modelo?: { id: string; nome: string; imagem: boolean } | null }
-export const useIaDoAgente = (empresa: string) => useApi<EstadoDaIaDoAgente>(`/api/empresas/${empresa}/ia`)
 
 export const creditosEm = (n: number) => `${n} ${n === 1 ? "crédito" : "créditos"}`
 
