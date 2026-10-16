@@ -4,15 +4,16 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { ContaContext, type ContaValue } from "@/app/conta-context"
 import { chamarApi } from "@/lib/conta/api"
 import { supabase } from "@/lib/conta/cliente"
-import { guardarConta } from "@/lib/conta/destino"
+import { esquecerConta, guardarConta, ROTAS_DE_CONTA } from "@/lib/conta/destino"
 import { empresasDe, type Eu } from "@/lib/conta/tipos"
-import { COMPANY_KEY, contaGuardada, empresaAberta, switchCompany } from "@/lib/conta/empresa-aberta"
+import { COMPANY_KEY, contaGuardada, empresaAberta, ROTA_PUBLICA, switchCompany } from "@/lib/conta/empresa-aberta"
 
 /**
  * Sessão do Supabase Auth e a conta da pessoa (PD-079 · PD-087). A última `/api/eu` fica guardada neste navegador para
  * a empresa abrir na carga sem esperar a rede (`lib/conta/empresa-aberta.ts`); a cada sessão ela é lida de novo. Se a
  * empresa aberta saiu da conta (a pessoa foi removida), o app abre outra; se a carga não tinha conta guardada (outro
- * navegador, dados limpos), abre a primeira empresa da pessoa no mesmo endereço.
+ * navegador, dados limpos), abre a primeira empresa da pessoa no mesmo endereço. Nas telas de conta e nas páginas
+ * públicas a conta só fica guardada: nada troca de empresa nem recarrega ali.
  */
 export function ContaProvider({ children }: { children: ReactNode }) {
   // `undefined`: o Supabase ainda não respondeu se há sessão.
@@ -37,6 +38,11 @@ export function ContaProvider({ children }: { children: ReactNode }) {
     if (!dados?.pessoa || !Array.isArray(dados.espacos)) return
     guardarConta(dados)
     setEu(dados)
+    // Fora da shell, só guardar. A página pública não abre empresa: trocar recarregaria a página sem fim, porque a carga
+    // nova também não tem empresa aberta. A tela de conta leva ao destino quando termina (`abrirDepoisDeEntrar`):
+    // recarregar no meio gastaria de novo o link do e-mail, que só vale uma vez, ou tiraria o convidado do convite.
+    const caminho = window.location.pathname
+    if (ROTA_PUBLICA.test(caminho) || ROTAS_DE_CONTA.test(caminho)) return
     const aberta = empresaAberta?.id
     const minhas = empresasDe(dados)
     if (aberta && !minhas.some((e) => e.id === aberta)) {
@@ -49,7 +55,7 @@ export function ContaProvider({ children }: { children: ReactNode }) {
         }
         window.location.assign("/onboarding")
       }
-    } else if (!aberta && minhas.length && !window.location.pathname.startsWith("/onboarding")) {
+    } else if (!aberta && minhas.length && !caminho.startsWith("/onboarding")) {
       switchCompany(minhas[0].id, window.location.pathname + window.location.search)
     }
   }, [])
@@ -75,12 +81,7 @@ export function ContaProvider({ children }: { children: ReactNode }) {
 
   const sair = useCallback(async () => {
     await supabase?.auth.signOut()
-    guardarConta(null)
-    try {
-      localStorage.removeItem(COMPANY_KEY)
-    } catch {
-      /* nada a limpar */
-    }
+    esquecerConta()
     window.location.assign("/entrar")
   }, [])
 

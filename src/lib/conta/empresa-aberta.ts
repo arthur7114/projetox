@@ -35,6 +35,9 @@ export type EmpresaReal = EmpresaDaPessoa & { espaco: EspacoDaPessoa }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/** As páginas públicas (dashboard compartilhado, certificado): não abrem empresa, nem com a pessoa logada. */
+export const ROTA_PUBLICA = /^\/(compartilhado|certificados)\//
+
 export function contaGuardada(): Eu | null {
   try {
     return JSON.parse(localStorage.getItem(CONTA_KEY) ?? "null") as Eu | null
@@ -44,8 +47,7 @@ export function contaGuardada(): Eu | null {
 }
 
 function lerEmpresaAberta(): EmpresaReal | null {
-  // As páginas públicas (dashboard compartilhado, certificado) não abrem empresa.
-  if (/^\/(compartilhado|certificados)\//.test(window.location.pathname)) return null
+  if (ROTA_PUBLICA.test(window.location.pathname)) return null
   const minhas = empresasDe(contaGuardada())
   try {
     const id = JSON.parse(localStorage.getItem(COMPANY_KEY) ?? "null")
