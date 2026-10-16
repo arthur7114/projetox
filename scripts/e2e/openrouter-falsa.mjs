@@ -19,6 +19,8 @@
 //   outras (ou nenhuma)           uma resposta de texto curta
 // Pergunta sobre a loja ("vendas da loja") responde sem dado, sem consultar nada. Só chama o modelo quem tem uma chave
 // que esta falsa emitiu (login) ou conferiu (colada); chave com "invalida" no texto é recusada, como uma revogada.
+// Nos modelos `openai/*`, o opcional que a resposta não usa vai null, como o GPT faz pelo Mastra (os opcionais chegam
+// como obrigatórios que aceitam null); nos outros, a chave fica de fora.
 //   GET  /openrouter/auth                  a página de login: Permitir ou Cancelar, de volta ao callback_url
 //   POST /openrouter/api/v1/auth/keys      troca o código pela chave, conferindo o code_verifier (S256)
 //   GET  /openrouter/api/v1/key            200 para chave válida, 401 para inválida
@@ -164,6 +166,9 @@ function decidirDashboard(mensagens) {
     sugestoes: ["só as campanhas ativas", "incluir o ctr por campanha"],
   }]] }
 }
+/** O opcional que a entrada não usa, null nos modelos da OpenAI (ver o topo). */
+const comNulos = (c, x, opcionais) => (String(c.model ?? "").startsWith("openai/") ? { ...Object.fromEntries(opcionais.map((k) => [k, null])), ...x } : x)
+const OPCIONAIS_DA_RESPOSTA = ["nota", "interpretacao", "hipotese", "recomendacao", "kpis", "tabela"]
 
 /** O que responder: as chamadas de ferramenta (nome, entrada), ou um texto. */
 function decidir(c) {
@@ -200,7 +205,7 @@ function decidir(c) {
     const barata = [...campanhas].filter((x) => x.resultado > 0).sort((a, b) => a.investimento / a.resultado - b.investimento / b.resultado)[0]
     const itens = []
     if (barata) itens.push({ grupo: "melhorar", titulo: `${barata.nome} com o menor CPA`, dado: `CPA ${brl(barata.investimento / barata.resultado)} nos últimos 7 dias`, recomendacao: `Testar mais orçamento em ${barata.nome}.`, campanha: barata.id })
-    itens.push({ grupo: "bem", titulo: "CTR estável", dado: "CTR parecido nas duas semanas, com mais investimento" })
+    itens.push(comNulos(c, { grupo: "bem", titulo: "CTR estável", dado: "CTR parecido nas duas semanas, com mais investimento" }, ["recomendacao", "campanha"]))
     return { chamadas: [["escrever_insights", { itens }]] }
   }
 
@@ -211,17 +216,17 @@ function decidir(c) {
     if (ultima?.role !== "tool") {
       const texto = textoDo(pergunta)
       if (/vendas da loja/i.test(texto)) {
-        return { chamadas: [["responder", { dado: "A loja não está conectada: as vendas dela não chegam à The Growth. Conecte a loja em Integrações.", periodo: "", semDado: true, sugestoes: [] }]] }
+        return { chamadas: [["responder", comNulos(c, { dado: "A loja não está conectada: as vendas dela não chegam à The Growth. Conecte a loja em Integrações.", periodo: "", semDado: true, sugestoes: [] }, OPCIONAIS_DA_RESPOSTA)]] }
       }
       // Sem a Meta Ads conectada (copiloto.ts), a resposta sai do print, sem consultar a mídia (que viria vazia).
       if (imagens && /Meta Ads ainda não está conectada/.test(sistema)) {
-        return { chamadas: [["responder", {
+        return { chamadas: [["responder", comNulos(c, {
           dado: `No print: investimento de ${DO_PRINT.investimento}, ${DO_PRINT.compras} compras e CPA de ${DO_PRINT.cpa} (${lidas}). A Meta Ads não está conectada: os números da conta entram quando ela estiver.`,
           kpis: [{ rotulo: "CPA", valor: DO_PRINT.cpa }],
           periodo: "do print",
           semDado: false,
           sugestoes: ["como conectar a meta ads?"],
-        }]] }
+        }, OPCIONAIS_DA_RESPOSTA)]] }
       }
       // O período vem no pedido (Perguntar à IA, resumo da IA); o agente não diz: os últimos 30 dias até ontem.
       const [, de, ate] = texto.match(/\((\d{4}-\d{2}-\d{2}) a (\d{4}-\d{2}-\d{2})/) ?? []
@@ -235,14 +240,14 @@ function decidir(c) {
     // O resumo da consulta: "periodo" no Copiloto, "período" nos agentes (ferramentas.ts › EstiloDoResumo).
     const periodo = midia?.resumo?.periodo ?? midia?.resumo?.["período"] ?? ""
     const lido = `${custo.toUpperCase()} ${brl(atual)} em ${periodo || "período"}${variacao !== null && variacao !== undefined ? `, ${pct(variacao)}` : ""}.`
-    return { chamadas: [["responder", {
+    return { chamadas: [["responder", comNulos(c, {
       dado: imagens ? `No print: investimento de R$ 1.234 e 56 compras (${lidas}). Na Meta Ads, ${lido}` : lido,
       interpretacao: "O investimento subiu mais que o resultado.",
-      kpis: [{ rotulo: custo.toUpperCase(), valor: brl(atual), ...(variacao !== null && variacao !== undefined ? { variacao: pct(variacao) } : {}) }],
+      kpis: [comNulos(c, { rotulo: custo.toUpperCase(), valor: brl(atual), ...(variacao !== null && variacao !== undefined ? { variacao: pct(variacao) } : {}) }, ["variacao"])],
       periodo,
       semDado: false,
       sugestoes: ["qual campanha puxou o custo?", "como está o mês?"],
-    }]] }
+    }, OPCIONAIS_DA_RESPOSTA)]] }
   }
   return { texto: "Resposta de teste do OpenRouter de mentira." }
 }

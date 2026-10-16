@@ -14,10 +14,22 @@ import { entregaEmTexto, normalizarEntrega, sugestoesDaEntrega, type Entrega } f
 import type { Momento } from "../ia/agentes/instrucoes.js"
 import { anexosDe, comAnexos, REF_DO_ANEXO } from "../ia/anexos.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
-import { Resposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
+import { lerResposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
 import { TITULOS, type PropostaDeVerba } from "../ia/ferramentas.js"
 import { escrever } from "../ia/leituras.js"
-import { OPCOES, registrarUso, somarUso, usoVazio, type IaPronta, type PassoDoModelo, type Uso } from "../ia/modelo.js"
+import {
+  motivoDoOpenRouter,
+  ONDE_RESOLVER_A_IA,
+  OPCOES,
+  registrarUso,
+  somarUso,
+  TEXTO_DO_OPENROUTER,
+  usoVazio,
+  type IaPronta,
+  type MotivoDoOpenRouter,
+  type PassoDoModelo,
+  type Uso,
+} from "../ia/modelo.js"
 import { nomes, VOZ, type Vocabulario } from "../ia/textos.js"
 import type { AppDaApi } from "../tipos.js"
 
@@ -370,8 +382,15 @@ function escreverTexto(es: Espelho, texto: string) {
   es.write({ type: "text-end", id })
 }
 
-const AVISO_DE_SALDO: PartesDoAgente["notice"] = { texto: "Saldo insuficiente.", to: "/settings?secao=creditos", rotulo: "Comprar créditos", icone: "saldo" }
+// "Ver", não "Comprar": o aviso vale para todos da empresa, e só quem gerencia o espaço pede créditos (PD-078).
+const AVISO_DE_SALDO: PartesDoAgente["notice"] = { texto: "Saldo insuficiente.", to: "/settings?secao=creditos", rotulo: "Ver créditos de IA", icone: "saldo" }
 const AVISO_DE_GRAVACAO: PartesDoAgente["notice"] = { texto: "Esta resposta não ficou guardada na conversa. Copie o que precisar antes de sair da página." }
+/** A conta do OpenRouter recusou (chave, saldo, modelo): o motivo e o caminho para Integrações › Inteligência artificial. */
+const avisoDaIa = (motivo: MotivoDoOpenRouter, naEntrega: boolean): PartesDoAgente["notice"] => ({
+  texto: naEntrega ? `${TEXTO_DO_OPENROUTER[motivo]} Nada foi cobrado.` : TEXTO_DO_OPENROUTER[motivo],
+  to: ONDE_RESOLVER_A_IA,
+  rotulo: "Abrir Integrações",
+})
 
 /** Onde a pessoa confere o que o agente leu. */
 function fontesParaConferir(usadas: Set<string>): { url: string; title: string }[] {
@@ -587,6 +606,7 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
         let opcoes = false
         let recusa: "sem_saldo" | "falha" | null = null
         let falhou = false
+        let motivo: MotivoDoOpenRouter | null = null
         let proposta: PropostaNaTela | null = null
         let propostaNaTela = false
         const fontes = () => linhaDeFontes(usadas, ctx.conta?.nome ?? null, lidos, comPrint)
@@ -624,6 +644,7 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
             }
             if (p.type === "error") {
               falhou = true
+              motivo ??= motivoDoOpenRouter(p)
               continue
             }
             if (p.toolCallId && ((p.toolName && FERRAMENTAS_DE_CONTROLE.has(p.toolName)) || controle.has(p.toolCallId))) {
@@ -677,11 +698,11 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
                   }
                 } else if (p.toolName === "responder") {
                   if (respondeu) continue
-                  const r = Resposta.safeParse(p.input)
-                  if (!r.success) continue
+                  const r = lerResposta(p.input)
+                  if (!r) continue
                   respondeu = true
                   // Só a resposta com dado gasta (PD-063): 1 crédito, quando chega; sem cobrança, ela não sai.
-                  if (!r.data.semDado) {
+                  if (!r.semDado) {
                     const { error: e } = await db.rpc("cobrar", { p_empresa: empresa.data, p_funcionalidade: "marketing-os", p_quantidade: 1, p_titulo: `${a.nome}: “${curto(texto || "pergunta", 160)}”` })
                     if (e) {
                       semCobranca(e, "A resposta com dado custa 1 crédito")
@@ -689,9 +710,9 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
                     }
                     creditos += 1
                   }
-                  es.write({ type: "data-answer", data: paraResposta(r.data, fontes()) })
+                  es.write({ type: "data-answer", data: paraResposta(r, fontes()) })
                   naTela = true
-                  const sugestoes = r.data.sugestoes.filter((q) => q.trim().toLowerCase() !== texto.toLowerCase()).slice(0, 3)
+                  const sugestoes = r.sugestoes.filter((q) => q.trim().toLowerCase() !== texto.toLowerCase()).slice(0, 3)
                   if (sugestoes.length) es.write({ type: "data-suggestions", data: { items: sugestoes.map((q) => ({ text: q, acao: "perguntar" as const })) } })
                 }
                 continue
@@ -722,6 +743,7 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
         } catch (e) {
           if (!c.req.raw.signal.aborted) console.error("agentes: conversar", e)
           falhou = true
+          motivo ??= motivoDoOpenRouter(e)
         }
 
         // A pessoa parou: o que já chegou (e a entrega já cobrada) fica gravado.
@@ -739,9 +761,11 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
             es.write({ type: "data-notice", data: AVISO_DE_SALDO })
           } else if (recusa === "falha") {
             escreverTexto(es, "Não consegui registrar a cobrança, então a entrega não saiu. Nada foi cobrado: tente de novo em instantes.")
-          } else escreverTexto(es, "Não consegui montar a entrega agora. Nada foi cobrado: tente de novo em instantes.")
+          } else if (motivo) es.write({ type: "data-notice", data: avisoDaIa(motivo, true) })
+          else escreverTexto(es, "Não consegui montar a entrega agora. Nada foi cobrado: tente de novo em instantes.")
         } else if (!naTela) {
-          escreverTexto(es, falhou ? "Não consegui responder agora. Tente de novo em instantes." : "Não entendi o pedido. Pode dizer de outro jeito?")
+          if (motivo) es.write({ type: "data-notice", data: avisoDaIa(motivo, false) })
+          else escreverTexto(es, falhou ? "Não consegui responder agora. Tente de novo em instantes." : "Não entendi o pedido. Pode dizer de outro jeito?")
         }
 
         // Resposta com número em texto solto, depois da entrega, sem `responder` (o modelo não seguiu a instrução): leu dado

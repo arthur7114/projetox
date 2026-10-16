@@ -11,8 +11,19 @@ import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../ba
 import { enviarPedidoDeCreditos } from "../email.js"
 import { comAnexos, temAnexo } from "../ia/anexos.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
-import { criarCopiloto, Resposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
-import { modeloDoCatalogo, OPCOES, registrarUso, somarUso, usoVazio, type PassoDoModelo } from "../ia/modelo.js"
+import { criarCopiloto, lerResposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
+import {
+  modeloDoCatalogo,
+  motivoDoOpenRouter,
+  ONDE_RESOLVER_A_IA,
+  OPCOES,
+  registrarUso,
+  somarUso,
+  TEXTO_DO_OPENROUTER,
+  usoVazio,
+  type MotivoDoOpenRouter,
+  type PassoDoModelo,
+} from "../ia/modelo.js"
 import { faixa } from "../ia/textos.js"
 import type { AppDaApi } from "../tipos.js"
 
@@ -34,9 +45,15 @@ const Id = z.uuid()
 const IdDaConversa = z.string().min(8).max(64).regex(/^[\w-]+$/)
 const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 
+// O contexto da tela é cortado nos limites, não recusado: um título longo ou uma lista grande não derrubam a pergunta
+// nem a gravação da conversa. A tela já corta (`useAskScreenContext`); isto cobre a aba aberta com a versão anterior.
 const ContextoDaTela = z.object({
-  scope: z.string().max(60),
-  details: z.array(z.string().max(200)).max(12).optional(),
+  scope: z.string().max(500).transform((s) => s.slice(0, 60)),
+  details: z
+    .array(z.string().max(2000).transform((s) => s.slice(0, 200)))
+    .max(50)
+    .transform((a) => a.slice(0, 12))
+    .optional(),
   entity: z.object({ kind: z.enum(["campaign", "product", "insight"]), id: z.string().max(64) }).optional(),
 })
 const Mensagem = z.object({ id: z.string().max(80), role: z.enum(["user", "assistant", "system"]), parts: z.array(z.any()).max(80), metadata: z.any().optional() }).passthrough()
@@ -93,13 +110,23 @@ function respostaEmTexto(m: z.infer<typeof Mensagem>): string {
     .join("\n")
 }
 
-function paraResposta(r: RespostaDoCopiloto, conta: string | null, lidos: Set<string>): Answer {
+/**
+ * A linha de fontes pelo que a API viu ler, não pelo que o modelo disse: a Meta Ads só quando uma ferramenta leu a conta
+ * com dado (`leuAConta`); o print, quando a pergunta trouxe imagem. Como `linhaDeFontes` do Marketing OS.
+ */
+function fontesDaResposta(leuAConta: boolean, conta: string | null, lidos: Set<string>, comImagem: boolean, periodo?: string): string {
+  const base = leuAConta ? ["Meta Ads", conta, periodo || [...lidos][0]].filter(Boolean).join(" · ") : ""
+  if (base && comImagem) return `${base}, com print anexado`
+  return base || (comImagem ? ["Print anexado", periodo].filter(Boolean).join(" · ") : "Contexto da conversa")
+}
+
+function paraResposta(r: RespostaDoCopiloto, fontes: string): Answer {
   return {
     ...(r.nota ? { note: r.nota } : {}),
     evidence: { dado: r.dado, ...(r.interpretacao ? { interpretacao: r.interpretacao } : {}), ...(r.hipotese ? { hipotese: r.hipotese } : {}), ...(r.recomendacao ? { recomendacao: r.recomendacao } : {}) },
     ...(r.kpis?.length ? { kpis: r.kpis.map((k) => ({ label: k.rotulo, value: k.valor, ...(k.variacao ? { delta: k.variacao } : {}) })) } : {}),
     ...(r.tabela?.linhas.length ? { table: { columns: r.tabela.colunas, rows: r.tabela.linhas } } : {}),
-    sources: ["Meta Ads", conta, r.periodo || [...lidos][0]].filter(Boolean).join(" · "),
+    sources: fontes,
     ...(r.semDado ? { semDado: true as const } : {}),
   }
 }
@@ -147,7 +174,7 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     if (error) return erro(c, error)
     const ctx = data as ContextoDaPergunta
     // Sem a Meta Ads com dado, a pergunta segue (PD-089): a IA responde com o que a pessoa mandou (print, pergunta) e diz
-    // que a conta não está conectada; as ferramentas de mídia voltam vazias.
+    // que a conta não está conectada, ou que ainda importa o histórico; as ferramentas de mídia voltam vazias.
     const comDado = !!ctx.conta && ctx.conta.estado !== "primeira_sincronizacao" && !!ctx.conta.sincronizadaAte
     if (ctx.saldo < ctx.custo) return c.json({ erro: "sem_saldo" }, 402)
     const ia = await iaDaEmpresa(ambiente, banco(c), empresa.data)
@@ -161,6 +188,7 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
       segmento: ctx.empresa.segmento,
       vocabulario: ctx.empresa.vocabulario,
       conta: comDado ? ctx.conta : null,
+      importando: ctx.conta?.estado === "primeira_sincronizacao",
       contexto: (daEmpresa as Record<string, string | null> | null) ?? null,
     })
 
@@ -202,7 +230,11 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
         let resposta: RespostaDoCopiloto | null = null
         let texto = ""
         let falhou = false
+        // A conta do OpenRouter recusou (chave, saldo, modelo): a resposta diz o que fazer em vez de "tente de novo".
+        let motivo: MotivoDoOpenRouter | null = null
         const daResposta = new Set<string>()
+        // As ferramentas de leitura que rodaram (para as fontes da resposta).
+        const usadas = new Set<string>()
         try {
           for await (const parte of toAISdkStream(stream, { from: "agent", version: "v7", sendStart: false, sendFinish: false, sendReasoning: false })) {
             const p = parte as { type: string; toolCallId?: string; toolName?: string; input?: unknown; output?: unknown; delta?: string; title?: string }
@@ -212,16 +244,18 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
             }
             if (p.type === "error") {
               falhou = true
+              motivo ??= motivoDoOpenRouter(p)
               continue
             }
             if (p.toolCallId && (p.toolName === "responder" || daResposta.has(p.toolCallId))) {
               daResposta.add(p.toolCallId)
               if (p.type === "tool-input-available") {
-                const r = Resposta.safeParse(p.input)
-                if (r.success) resposta = r.data
+                const r = lerResposta(p.input)
+                if (r) resposta = r
               }
               continue
             }
+            if (p.toolName) usadas.add(p.toolName)
             // A tela mostra o resumo do que a ferramenta leu; o modelo recebeu o dado inteiro.
             if (p.type === "tool-output-available" && p.output && typeof p.output === "object" && "resumo" in p.output) {
               writer.write({ ...(parte as object), output: (p.output as { resumo: unknown }).resumo } as never)
@@ -236,14 +270,17 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
         } catch (e) {
           if (!c.req.raw.signal.aborted) console.error("ia: perguntar", e)
           falhou = true
+          motivo ??= motivoDoOpenRouter(e)
         }
         if (c.req.raw.signal.aborted) return
 
+        const leuAConta = comDado && usadas.size > 0
+        const conta = ctx.conta?.nome ?? null
         const answer: Answer = resposta
-          ? paraResposta(resposta, ctx.conta?.nome ?? null, lidos)
+          ? paraResposta(resposta, fontesDaResposta(leuAConta, conta, lidos, comImagem, resposta.periodo))
           : texto.trim() && !falhou
-            ? { evidence: { dado: texto.trim().slice(0, 700) }, sources: ["Meta Ads", ctx.conta?.nome].filter(Boolean).join(" · ") }
-            : { evidence: { dado: "Não consegui responder agora. Tente de novo em instantes." }, sources: "Meta Ads", semDado: true }
+            ? { evidence: { dado: texto.trim().slice(0, 700) }, sources: fontesDaResposta(leuAConta, conta, lidos, comImagem) }
+            : { evidence: { dado: motivo ? TEXTO_DO_OPENROUTER[motivo] : "Não consegui responder agora. Tente de novo em instantes." }, sources: "Contexto da conversa", semDado: true }
         // Só a resposta com dado entregue pela IA gasta (PD-064); sem saldo na hora (outra pergunta levou), a resposta vai assim mesmo.
         if (resposta && !resposta.semDado) {
           const { error: e } = await db.rpc("cobrar_resposta", { p_empresa: empresa.data, p_titulo: pergunta })
@@ -251,7 +288,8 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
           else creditos = 1
         }
         writer.write({ type: "data-answer", data: answer })
-        const onde = ondeConferir(contexto)
+        // Sem resposta por causa da conta do OpenRouter, o link leva aonde se resolve.
+        const onde = !resposta && motivo ? { url: ONDE_RESOLVER_A_IA, title: "Abrir Integrações" } : ondeConferir(contexto)
         writer.write({ type: "source-url", sourceId: `s-${Date.now().toString(36)}`, url: onde.url, title: onde.title })
         const sugestoes = (resposta?.sugestoes ?? []).filter((s) => s.trim().toLowerCase() !== pergunta.toLowerCase()).slice(0, 3)
         if (sugestoes.length) writer.write({ type: "data-suggestions", data: { items: sugestoes } })

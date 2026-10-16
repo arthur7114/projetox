@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Ambiente } from "../ambiente.js"
 import { criarCofre } from "../fontes/cofre.js"
-import type { IaPronta } from "./modelo.js"
+import { modeloDoCatalogo, type IaPronta } from "./modelo.js"
 
 // Qual IA responde a uma empresa ou espaço (PD-088 · ADR-003): a chave do espaço, cifrada no banco
 // (`interno.chaves_da_ia`; o banco entrega o texto cifrado a quem é da empresa ou ao job, e só a API decifra, com
@@ -11,12 +11,21 @@ import type { IaPronta } from "./modelo.js"
 
 type Config = { espaco: string; modelo: string | null; cifrado: string | null } | null
 
+/**
+ * O contexto que prende o cifrado da chave ao espaço (AAD no cofre, formato v2): só abre no espaço em que foi guardado.
+ * Em minúsculas, como o banco devolve o uuid.
+ */
+export const contextoDaChaveDaIa = (espaco: string) => `ia:${espaco.toLowerCase()}`
+
 function montar(ambiente: Ambiente, cfg: Config): IaPronta | null {
-  const modelo = cfg?.modelo ?? ambiente.ia.modeloPadrao
+  // Só modelo do catálogo (ADR-003): um gravado fora dele (direto pela função do banco) vale como o padrão.
+  const modelo = cfg?.modelo && modeloDoCatalogo(cfg.modelo) ? cfg.modelo : ambiente.ia.modeloPadrao
   const base = { modelo, ...(ambiente.ia.url !== "https://openrouter.ai/api/v1" ? { url: ambiente.ia.url } : {}), appUrl: ambiente.appUrl }
   if (cfg?.cifrado && ambiente.chaveDosTokens) {
     try {
-      return { ...base, chave: criarCofre(ambiente.chaveDosTokens).decifrar(cfg.cifrado), origem: "espaco" }
+      // Presa ao espaço de destino (`cfg.espaco` vem do banco): um cifrado copiado de outro espaço não abre aqui e cai
+      // na chave da plataforma.
+      return { ...base, chave: criarCofre(ambiente.chaveDosTokens).decifrar(cfg.cifrado, contextoDaChaveDaIa(cfg.espaco)), origem: "espaco" }
     } catch (e) {
       console.error("ia: chave do espaço ilegível", e)
     }

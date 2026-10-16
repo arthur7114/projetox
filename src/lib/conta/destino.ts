@@ -5,7 +5,8 @@ import { COMPANY_KEY, CONTA_KEY } from "@/lib/conta/empresa-aberta"
 // `voltar` (a tela onde a sessão acabou) ou o Início. A empresa aberta é gravada antes da recarga, porque cada
 // módulo lê a empresa uma vez, na carga (PD-042).
 
-const ROTAS_DE_CONTA = /^\/(entrar|criar-conta|recuperar-senha|nova-senha|confirmar|convite)(\/|\?|$)/
+/** As telas de conta (Entrar, Criar conta, Recuperar e Nova senha, Confirmar, Convite): fora da shell. */
+export const ROTAS_DE_CONTA = /^\/(entrar|criar-conta|recuperar-senha|nova-senha|confirmar|convite)(\/|\?|$)/
 
 /** As telas de conta (fora da shell): cada uma decide para onde vai depois de entrar (`abrirDepoisDeEntrar`). */
 export const ehTelaDeConta = (caminho: string) => ROTAS_DE_CONTA.test(caminho)
@@ -22,6 +23,16 @@ export function guardarConta(eu: Eu | null) {
     else localStorage.removeItem(CONTA_KEY)
   } catch {
     /* sem armazenamento a conta não sobrevive à recarga: a shell lê /api/eu de novo */
+  }
+}
+
+/** Esquece a conta e a empresa guardadas neste navegador: são de quem saiu, não de quem vai entrar. */
+export function esquecerConta() {
+  guardarConta(null)
+  try {
+    localStorage.removeItem(COMPANY_KEY)
+  } catch {
+    /* nada a limpar */
   }
 }
 

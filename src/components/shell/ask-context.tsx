@@ -59,15 +59,24 @@ export function useAskContext() {
   return ctx
 }
 
-/** A tela declara o que o Ask AI deve saber sobre ela. `details` é comparado por valor. */
+/** Os limites do contexto na API (`ContextoDaTela` em server/rotas/ia.ts): passar deles recusava a pergunta inteira. */
+const MAXIMO = { escopo: 60, detalhes: 12, detalhe: 200 }
+const cortar = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
+
+/**
+ * A tela declara o que o Ask AI deve saber sobre ela. `details` é comparado por valor. O contexto é cortado nos limites
+ * da API (escopo de 60 caracteres, 12 detalhes de 200), para um título longo ou uma lista grande não derrubarem a
+ * pergunta nem a gravação da conversa.
+ */
 export function useAskScreenContext(scope: string, details?: string[], entity?: AskEntity) {
   const { setScreen } = useAskContext()
-  const key = details?.join("\u0000") ?? ""
+  const escopo = cortar(scope, MAXIMO.escopo)
+  const key = details?.slice(0, MAXIMO.detalhes).map((d) => cortar(d, MAXIMO.detalhe)).join("\u0000") ?? ""
   const kind = entity?.kind
   const id = entity?.id
   useEffect(() => {
-    setScreen({ scope, details: key ? key.split("\u0000") : undefined, entity: kind && id ? { kind, id } : undefined })
-  }, [scope, key, kind, id, setScreen])
+    setScreen({ scope: escopo, details: key ? key.split("\u0000") : undefined, entity: kind && id ? { kind, id } : undefined })
+  }, [escopo, key, kind, id, setScreen])
 }
 
 export const sameContext = (a: AskScreenContext | null, b: AskScreenContext) =>

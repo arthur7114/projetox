@@ -38,11 +38,15 @@ function nomeNaFrase(def: DefinicaoDaMetrica) {
   return r === r.toUpperCase() ? r : r.toLowerCase()
 }
 
-/** "1.500,50" ou "1500.5" → 1500.5. */
+/**
+ * O alvo digitado, como se escreve em pt-BR: vírgula é decimal e ponto antes de grupos de 3 dígitos é milhar.
+ * "10.000" → 10000 · "1.500,50" → 1500.5 · "2,5" → 2.5. Ponto em outra posição segue decimal: "2.5" → 2.5.
+ */
 function numero(texto: string): number | null {
   const t = texto.trim().replace(/[R$\sx%]/g, "")
   if (!t) return null
-  const n = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t)
+  const milhar = /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)
+  const n = Number(milhar || t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t)
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
@@ -70,16 +74,23 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
   const [params, setParams] = useSearchParams()
   const defs = metricas(empresa.vocabulario)
   const disponiveis = metricasComMeta(empresa.vocabulario)
-  // "Definir meta" do Início chega com `?nova=1&metrica=CPA`: o diálogo abre com a métrica (se já houver meta dela,
-  // salvar atualiza a que existe).
-  const [dialogo, setDialogo] = useState<{ metrica: IdDaMeta | ""; alvo: string; editando: boolean } | null>(() => {
-    if (params.get("nova") !== "1") return null
-    const rotulo = params.get("metrica")
-    const id = disponiveis.find((d) => defs[d].rotulo === rotulo || defs[d].meta === rotulo)
-    return { metrica: id ?? "", alvo: "", editando: false }
-  })
+  const [dialogo, setDialogo] = useState<{ metrica: IdDaMeta | ""; alvo: string; editando: boolean } | null>(null)
   const [nota, setNota] = useState<{ texto: string; desfazer?: () => void } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  // "Definir meta" do Início chega com `?nova=1&metrica=CPA`, e "Nova meta" da paleta com `?nova=1`: o diálogo abre com
+  // a métrica (se já houver meta dela, salvar atualiza a que existe). A chegada é lida a cada mudança da URL, não só na
+  // montagem: pela paleta (⌘K) com Metas já aberta, o diálogo também abre. A URL é limpa em seguida (efeito abaixo).
+  const chegada = params.get("nova") === "1" ? `metrica=${params.get("metrica") ?? ""}` : null
+  const [chegadaLida, setChegadaLida] = useState<string | null>(null)
+  if (chegada !== chegadaLida) {
+    setChegadaLida(chegada)
+    if (chegada) {
+      const rotulo = params.get("metrica")
+      const id = disponiveis.find((d) => defs[d].rotulo === rotulo || defs[d].meta === rotulo)
+      setDialogo({ metrica: id ?? "", alvo: "", editando: false })
+      setErro(null)
+    }
+  }
   const moeda = conexao?.moeda ?? "BRL"
 
   const doMes = somar((midia?.dias ?? []).filter((d) => d.dia >= mes.mes))

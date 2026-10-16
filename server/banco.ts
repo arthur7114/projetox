@@ -65,6 +65,7 @@ const STATUS_DO_ERRO: Record<string, ContentfulStatusCode> = {
   limite_links: 409,
   link_encerrado: 410,
   limite_de_envios: 429,
+  limite_de_anexos: 429,
   conversa_longa: 409,
   ja_registrada: 409,
 }

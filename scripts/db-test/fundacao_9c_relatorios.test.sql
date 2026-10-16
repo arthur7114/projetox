@@ -618,7 +618,7 @@ begin
   perform teste.igual(public.relatorio_sair(gen_random_uuid(), 'b@cliente.com'), null::jsonb, 'relatório que não existe');
   perform teste.igual((select count(*) from public.eventos where tipo = 'relatorio.saiu_da_lista' and dados ->> 'email' = 'b@cliente.com')::int, 1,
     'a saída grava evento');
-  perform teste.igual((select count(*) from public.notificacoes where pessoa_id = teste.id('rel9c.dona') and chave = 'saiu:' || teste.valor('rel_envio') || ':b@cliente.com')::int,
+  perform teste.igual((select count(*) from public.notificacoes where pessoa_id = teste.id('rel9c.dona') and chave = 'saiu:' || teste.valor('rel_envio') || ':' || md5('b@cliente.com'))::int,
     1, 'e avisa quem criou');
 end $$;
 reset role;
@@ -627,6 +627,22 @@ select teste.como('rel9c.dona');
 do $$
 begin
   perform teste.espera_erro(format($q$ select public.relatorio_sair(%L, 'a@cliente.com') $q$, teste.valor('rel_envio')), 'permission denied');
+end $$;
+reset role;
+
+-- E-mail longo (o salvar aceita até 254): a chave do aviso leva o md5 do endereço e não passa de 120 caracteres.
+update public.relatorios set emails = array_append(emails, 'relatorios.semanais.marketing@clinica-odontologica-sorriso-perfeito-centro.com.br')
+where id = teste.valor('rel_envio')::uuid;
+set role service_role;
+select teste.como_job();
+do $$
+declare
+  v_email text := 'relatorios.semanais.marketing@clinica-odontologica-sorriso-perfeito-centro.com.br';
+begin
+  perform teste.igual(public.relatorio_sair(teste.valor('rel_envio')::uuid, v_email) ->> 'saiu', 'true', 'e-mail longo também sai da lista');
+  perform teste.igual((select emails from public.relatorios where id = teste.valor('rel_envio')::uuid), array['a@cliente.com'], 'e só ele sai');
+  perform teste.igual((select count(*) from public.notificacoes where pessoa_id = teste.id('rel9c.dona') and chave = 'saiu:' || teste.valor('rel_envio') || ':' || md5(v_email))::int,
+    1, 'com o aviso a quem criou');
 end $$;
 reset role;
 

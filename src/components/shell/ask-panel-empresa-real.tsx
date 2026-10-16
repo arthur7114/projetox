@@ -12,7 +12,7 @@ import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
-import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
+import { temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { enviarAnexo, MAXIMO_DE_ANEXOS, TEXTO_DO_ERRO_DE_ANEXO } from "@/lib/conta/anexos"
 import { supabase } from "@/lib/conta/cliente"
 import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
@@ -96,14 +96,14 @@ function PainelAberto({ empresa }: { empresa: EmpresaReal }) {
   // Sem a Meta Ads a conversa abre do mesmo jeito (PD-089): a IA responde com o que a pessoa mandar (print, pergunta) e
   // diz que os números da conta entram quando a Meta estiver conectada. Só a IA desligada fecha o painel.
   if (fontes && ia && !desligada && !abriu) setAbriu(true)
-  if (abriu && ia) return <Painel empresa={empresa} ia={ia} lerSaldo={lerIa} semMeta={semDado} />
+  if (abriu && ia) return <Painel empresa={empresa} ia={ia} lerSaldo={lerIa} semMeta={semDado} conexao={conexao} />
   if (desligada) return <AskPanelSemDado empresa={empresa} semDado={semDado} iaDesligada={desligada} gerente={ia?.gerente} />
   // A leitura não voltou (rede, API fora): diz isso e deixa tentar de novo, em vez do esqueleto sem fim.
   if (!tentando && ((!fontes && erroDasFontes) || (!ia && erroDaIa))) return <AskPanelSemDado empresa={empresa} falhou={tentarDeNovo} />
   return <AskPanelSemDado empresa={empresa} carregando />
 }
 
-function Painel({ empresa, ia, lerSaldo, semMeta }: { empresa: EmpresaReal; ia: EstadoDaIa; lerSaldo: () => Promise<void>; semMeta: boolean }) {
+function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaReal; ia: EstadoDaIa; lerSaldo: () => Promise<void>; semMeta: boolean; conexao: Conexao | undefined }) {
   const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin } = useAskContext()
   const { periodo, comparar } = usePeriodoReal()
   const ctx = pinned ?? screen
@@ -288,12 +288,22 @@ function Painel({ empresa, ia, lerSaldo, semMeta }: { empresa: EmpresaReal; ia: 
           {aviso}
         </p>
       ) : (
+        // Sem dado da Meta Ads: importando o histórico (sem ação), ou não conectada (quem conecta é o Administrador; o
+        // Membro não tem o botão em Integrações, então lê a quem pedir).
         semMeta && (
           <p role="status" className="rounded-xl bg-muted/60 px-3 py-2 text-xs">
-            A Meta Ads ainda não está conectada nesta empresa. A IA responde com o que você mandar, como o print do Gerenciador de Anúncios, e passa a ler os números da conta quando ela estiver conectada.{" "}
-            <Link to="/integrations?categoria=midia" onClick={() => setOpen(false)} className="text-link underline-offset-2 hover:underline">
-              Conectar a Meta Ads
-            </Link>
+            {conexao?.estado === "primeira_sincronizacao" ? (
+              `A Meta Ads está importando o histórico da ${conexao.contaNome ?? "conta"}. Até terminar, a IA responde com o que você mandar, como o print do Gerenciador de Anúncios.`
+            ) : empresa.perfil === "administrador" ? (
+              <>
+                A Meta Ads ainda não está conectada nesta empresa. A IA responde com o que você mandar, como o print do Gerenciador de Anúncios, e passa a ler os números da conta quando ela estiver conectada.{" "}
+                <Link to="/integrations?categoria=midia" onClick={() => setOpen(false)} className="text-link underline-offset-2 hover:underline">
+                  Conectar a Meta Ads
+                </Link>
+              </>
+            ) : (
+              "A Meta Ads ainda não está conectada nesta empresa. A IA responde com o que você mandar, como o print do Gerenciador de Anúncios; peça ao Administrador da empresa para conectá-la em Integrações."
+            )}
           </p>
         )
       )}

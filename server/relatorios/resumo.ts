@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { criarCopiloto, Resposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
+import { criarCopiloto, lerResposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
 import { OPCOES, somarUso, usoVazio, type IaPronta, type PassoDoModelo, type Uso } from "../ia/modelo.js"
 import { faixa } from "../ia/textos.js"
 import type { Answer, ContextoDaExecucao } from "./tipos.js"
@@ -58,8 +58,8 @@ export async function escreverResumo(ia: IaPronta, leitor: SupabaseClient, ctx: 
       for (const t of passo.toolCalls ?? []) {
         const c = t as { toolName?: string; args?: unknown; input?: unknown; payload?: { toolName?: string; args?: unknown } }
         if ((c.toolName ?? c.payload?.toolName) !== "responder") continue
-        const lido = Resposta.safeParse(c.args ?? c.input ?? c.payload?.args)
-        if (lido.success) resposta = lido.data
+        const lido = lerResposta(c.args ?? c.input ?? c.payload?.args)
+        if (lido) resposta = lido
       }
     },
     // Entregue a resposta, para (sem uma chamada a mais ao modelo).

@@ -66,6 +66,7 @@ export async function enviarAnexos(empresa: string, files: FileUIPart[]): Promis
 export const TEXTO_DO_ERRO_DE_ANEXO: Record<string, string> = {
   anexo_grande: "A imagem passa de 15 MB. Envie um print menor.",
   anexo_ilegivel: "Não deu para ler a imagem. Tente PNG ou JPG.",
+  limite_de_anexos: "O limite de imagens foi atingido. Envie a mensagem sem imagem.",
   max_files: `Até ${MAXIMO_DE_ANEXOS} imagens por mensagem.`,
   max_file_size: "A imagem passa de 15 MB. Envie um print menor.",
   accept: "Só imagens (PNG, JPG, WEBP ou GIF).",

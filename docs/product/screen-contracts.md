@@ -922,7 +922,7 @@ Primary actions: perguntar · seguir sugestão · abrir entidade citada (Campaig
 Secondary actions: editar chips (registrado) · [Atualizar contexto] · nova conversa · "abrir no Explorer" · copiar / salvar resposta · mostrar fontes · feedback útil / não · retomar thread.
 Output: resposta com **só as camadas necessárias** de DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO + blocos (KPIs · tabela · gráfico · comparação · links · ações) + fontes (fonte · conta · período).
 Next: entidade citada · Conversa com o agente · Action Preview · Explorer / Commerce com a visão · Insight Detail.
-States: sem contexto (global: sugere perguntas da company) · **contexto desatualizado** (tela atrás mudou: banner "Contexto: Campanha X · tela atual: Campanha Y → [Atualizar contexto] · nova conversa") · dados insuficientes (DADO parcial + aviso) · fonte stale / desconectada (aviso na resposta) · fora dos dados disponíveis (diz o que não sabe; nunca inventa métrica) · **status operacional** ("Consultando Meta Ads…" · "Comparando períodos…" · "Buscando metas…" · "Preparando análise…"; nunca raciocínio interno como conteúdo) · tracking insuficiente (relação indisponível + CTA) · erro · **desde 2026-10-16** (PD-087 · PD-088 · PD-089): sem a Meta Ads conectada (responde com o print e a pergunta e avisa) · IA desligada no espaço (Conectar o OpenRouter ou a quem pedir) · leitura do painel falhou (Tentar de novo) · sem empresa (Criar empresa) · imagens subindo (um envio por vez).
+States: sem contexto (global: sugere perguntas da company) · **contexto desatualizado** (tela atrás mudou: banner "Contexto: Campanha X · tela atual: Campanha Y → [Atualizar contexto] · nova conversa") · dados insuficientes (DADO parcial + aviso) · fonte stale / desconectada (aviso na resposta) · fora dos dados disponíveis (diz o que não sabe; nunca inventa métrica) · **status operacional** ("Consultando Meta Ads…" · "Comparando períodos…" · "Buscando metas…" · "Preparando análise…"; nunca raciocínio interno como conteúdo) · tracking insuficiente (relação indisponível + CTA) · erro · **desde 2026-10-16** (PD-087 · PD-088 · PD-089): sem a Meta Ads conectada (responde com o print e a pergunta e avisa) · IA desligada no espaço (Conectar o OpenRouter ou a quem pedir) · leitura do painel falhou (Tentar de novo) · sem empresa (Criar empresa) · imagens subindo (um envio por vez) · a conta do OpenRouter recusou (chave, saldo, modelo: o motivo e Abrir Integrações).
 
 Regras: nunca inventar métrica · sempre fonte · conta · período · hipótese nunca como causa · resposta que é uma visão oferece "abrir no Explorer" · thread preserva contexto inicial, mensagens, mudanças explícitas de contexto e entidades / fontes / períodos usados.
 
@@ -1089,6 +1089,22 @@ IA desligada (quem gerencia)    Leitura falhou                Sem empresa
 └───────────────────────────┘   └───────────────────────────┘   └───────────────────────────┘
 ```
 
+- 2026-10-16 — **Revisão: a resposta que chega, o motivo do OpenRouter e as fontes lidas** (`server/ia/copiloto.ts` · `server/rotas/ia.ts` · `server/ia/modelo.ts`)
+  Status: Implementado
+  Date: 2026-10-16
+  Decision:
+  - A resposta do `responder` é lida por `lerResposta`, que aceita null nos opcionais e corta no limite ("…" no texto; KPIs, sugestões, colunas e linhas além do limite saem). Antes, com o GPT-6.1 Sol (o padrão), quase toda resposta virava "Não consegui responder agora.", e um nome de campanha com mais de 40 caracteres na tabela derrubava a resposta em qualquer modelo.
+  - Quando o OpenRouter recusa a chamada pela conta, a resposta diz o motivo no lugar de "Tente de novo em instantes." e o link de baixo vira "Abrir Integrações" (→ Integrações › Inteligência artificial): chave recusada ("O OpenRouter recusou a chave da IA. Quem gerencia o espaço conecta de novo em Integrações › Inteligência artificial."), conta sem crédito ("A conta do OpenRouter está sem crédito. Quem gerencia o espaço põe saldo no OpenRouter ou troca a chave em Integrações › Inteligência artificial.") e modelo indisponível ("O modelo escolhido não está disponível no OpenRouter agora. Quem gerencia o espaço troca o modelo em Integrações › Inteligência artificial."). Nada é cobrado.
+  - A linha de fontes sai do que a API viu ler: "Meta Ads · conta · período" só quando uma ferramenta leu a conta com dado, ", com print anexado" quando a pergunta trouxe imagem, "Print anexado · período" quando a resposta veio só do print, e "Contexto da conversa" quando nada foi lido.
+  Why: revisão de 2026-10-16 (o custo do OpenRouter era gasto e nada era entregue; a pessoa repetia a pergunta sem saber que a causa era a conta do OpenRouter; "fontes: Meta Ads" aparecia sem a Meta Ads conectada).
+  Impacts: 06.1, 16.2 e 08 (o mesmo motivo do OpenRouter) · `motivoDoOpenRouter` e `TEXTO_DO_OPENROUTER` em `server/ia/modelo.ts`.
+- 2026-10-16 — **Revisão: a nota sem Meta Ads separa importando e quem conecta** (`ask-panel-empresa-real.tsx` · `server/ia/copiloto.ts`)
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: a nota acima do campo sem dado da Meta Ads tem três casos. **Importando o histórico** (primeira sincronização): "A Meta Ads está importando o histórico da {conta}. Até terminar, a IA responde com o que você mandar, como o print do Gerenciador de Anúncios.", sem link. **Não conectada, Administrador**: o texto de sempre com "Conectar a Meta Ads". **Não conectada, Membro**: "A Meta Ads ainda não está conectada nesta empresa. A IA responde com o que você mandar, como o print do Gerenciador de Anúncios; peça ao Administrador da empresa para conectá-la em Integrações.", sem link. A resposta da IA segue o mesmo caso: importando, diz que os números entram quando a importação terminar. O contexto da tela vai cortado nos limites da API (escopo de 60 caracteres, 12 detalhes de 200), e a API corta em vez de recusar; a central de Dashboards junta numa linha os predefinidos que precisam de conector.
+  Why: revisão de 2026-10-16. Durante a importação a nota dizia "ainda não está conectada" e oferecia conectar (a J12 pede "importando o histórico", como o Marketing OS já fazia); o Membro era levado a Integrações, onde não há botão para ele. Na central de Dashboards, 13 detalhes faziam toda pergunta voltar "Encurte o texto", e encurtar não resolvia.
+  Impacts: `useAskScreenContext` (`ask-context.tsx`) · `ContextoDaTela` (`server/rotas/ia.ts`) · 16 (contexto da central).
+
 ---
 
 ## SCREEN 06 Marketing OS · PD-018 · PD-044 · PD-058
@@ -1215,6 +1231,55 @@ Output: entrega guardada na conversa; decisão registrada no achado ou na conver
 Next: 04.1 (Ver no achado); Desempenho, Metas, Achados ou Contexto da empresa (as fontes "Conferir em …"); 12 › Créditos de IA; 14 (fonte que falta); 14.1 (IA desligada).
 States: carregando o agente ou a conversa (esqueleto); agente não encontrado (Escolher um agente); conversa não encontrada ("Ela pode ter sido excluída, ou é de outra pessoa." com Começar uma conversa nova) ou que não abriu ("Não foi possível abrir a conversa. Confira a conexão e tente de novo.", com o mesmo link); vazia; o agente pergunta (não gasta); lendo e consultando ("Lendo o contexto da empresa…", "Consultando {fonte}…", "Montando a entrega. Pode levar até um minuto."); entregue ("Pronto: {título}.", ou "Nova versão" e "Refeito com o ajuste" quando já havia entrega); proposta pendente, registrada, recusada ou substituída; sem GA4 ou loja (o aviso com Abrir Integrações, sem sugestões e com o campo desligado); sem a Meta Ads ou importando (trabalha com o print, com o aviso); IA desligada; sem saldo para a entrega (o botão e as sugestões de gerar desligados, a nota com Comprar créditos); saldo que acabou na hora ou cobrança que falhou ("Nada foi cobrado"); gravação que falhou; conversa longa (com Nova conversa); erro no envio ("Não foi possível responder agora. Nada foi cobrado." com Tentar de novo); modelo que não lê imagem (o clipe some; colar ou soltar imagem no campo recebe o aviso); mensagem acima de 4.000 caracteres ("Divida em duas.").
 Vigente desde 2026-10-16 (PD-090): o agente roda no servidor pelo OpenRouter, com o modelo do espaço, e o histórico é o do banco. Saem Salvar, Duplicar, Relatório e "Levar para a prévia" (a proposta vira Registrar decisão); "Conversas com este agente" sai da gaveta, porque a barra faz isso.
+```
+VAZIA
+Marketing OS › Analista de mídia paga ★                 Sobre o agente  [Nova conversa]
+──────────────────────────────────────────────────────────────────────────────
+                         Analista de mídia paga
+        Analisa a distribuição entre plataformas e propõe a redistribuição.
+                 Leio sozinho: campanhas, metas e ritmo de gasto.
+                        Análise · 8 créditos por entrega
+      (aviso de fonte ou plano · nota de saldo · PD-057)
+      ┌─────────────────────────────────────────────────────────────┐
+      │ Contexto fixado  Campanha: …  Origem: achado …               │
+      │ Peça ao analista de mídia paga…                              │
+      │ Pedir não gasta. A entrega custa 8 créditos. Saldo: 205. (↑) │
+      └─────────────────────────────────────────────────────────────┘
+      Onde estou desperdiçando orçamento?                 8 créditos
+      Redistribuir o orçamento do mês                     8 créditos
+      Comparar Meta Ads e Google Ads                      8 créditos
+
+COM MENSAGENS (coluna de 720px, sem cartão; campo no pé)
+Marketing OS › Analista de mídia paga ★       Sobre o agente  Duplicar  [Nova conversa]
+──────────────────────────────────────────────────────────────────────────────
+                                       Quero o plano de mídia do mês  (bolha)
+   Vou analisar a distribuição entre plataformas… Leio …
+   [Gerar plano · 8 créditos]  Saldo: 205.
+   ◌ Pensou por 1 s ▾      ⌕ Consultou contexto da empresa, campanhas… e metas ▾
+   ┌ Plano de mídia ─────────────────── Salvar · Exportar texto · Relatório ┐
+   │ DADO · INTERPRETAÇÃO · HIPÓTESE · seções/slides/peças                  │
+   └────────────────────────────────────────────────────────────────────────┘
+   ┌ Mover R$ 4.200 de Meta Ads para Google Ads ─────────────────┐
+   │ Estimativa: … [Levar para a prévia] [Recusar]              │
+   └─────────────────────────────────────────────────────────────┘
+   3 fontes consultadas ▾     ⧉ 👍 👎  [↻ Gerar de novo · 8 créditos]
+   (Transformar em plano de 7 dias · 8 créditos) (O que é dado… · 1 crédito)
+   ┌ Pergunte sobre a entrega…                                        (↑) ┐
+   └ Cada resposta com dado custa 1 crédito e não refaz a entrega. Saldo: 197.┘
+
+SOBRE O AGENTE (gaveta à direita)
+   nome · categoria · créditos por entrega │ Como trabalha: Entrada · Processo · Saída │ Conversas com este agente
+```
+
+Purpose: conversar com um agente como com alguém do time: ele pergunta o que falta, consulta as fontes da empresa, entrega na conversa e propõe ação que só vale com confirmação.
+Entry: Hub (Conversar · Retomar) · chamada contextual (`?campaign=` · `?product=` · `?achado=` · `?material=`) · `?conversa=` retoma.
+Context: empresa · entidade · origem, fixados ao abrir (chips "Contexto fixado"). Perguntar à IA abre com "Agente: nome · contexto".
+User sees: 1 breadcrumb · nome · categoria · créditos por entrega · ★ · 2 contexto fixado · 3 conversa: mensagens · raciocínio (recolhido) · consultas numa linha ("Consultou …", abre com o que cada uma trouxe, sem JSON) · resposta · entregável (Artifact: evidência antes do conteúdo; seções · slides · peças ilustrativas) · ação proposta (Confirmation) · avisos (plano · saldo · fonte) · fontes consultadas · 4 sugestões · 5 campo de mensagem com custo e saldo · 6 (xl) como trabalha + conversas com ele.
+Primary actions: enviar mensagem · seguir sugestão · confirmar / recusar ação · Anexar ao achado (quando chamado de um).
+Secondary actions: Salvar · Exportar texto · Relatório · Duplicar · Nova conversa · copiar · útil / não útil · refazer · parar.
+Output: entregável salvo ou exportado · ação levada à prévia · resultado no histórico do achado.
+Next: prévia do achado · Relatórios · entidade · Hub.
+States: vazio (o agente se apresenta + sugestões) · pergunta de esclarecimento (sem crédito) · pensando · consultando · entregue · proposta aguardando resposta · levada para a prévia / registrada no achado / recusada, com a alternativa · substituída por uma entrega mais nova · bloqueado pelo plano (campo desabilitado) · sem fonte (não entrega, não cobra) · saldo insuficiente (não executa) · a conta do OpenRouter recusou (chave, saldo, modelo: aviso com o motivo e Abrir Integrações, não cobra).
 
 Decision log
 - 2026-09-19 — Implementada (média fidelidade, mockup): outputs roteirizados por capacidade em `src/mocks/agents.ts`; output sempre abre com o padrão de evidência antes das seções; hipótese nunca como causa. Rota `/agents/:agentId` (nível abaixo do Hub); query `campaign` / `product` pré-preenche a entidade.
@@ -1414,6 +1479,7 @@ proposta  pendente     [Registrar decisão] [Recusar]
   - Decision: a entrega abre pela conclusão e pela evidência (dado, interpretação, hipótese e recomendação), com "Interpretação e hipótese por IA · N créditos" no cabeçalho, e depois slides, peças (composições na proporção real, não imagem gerada), seções e próximos passos. "Exportar texto" baixa um `.md` com o nome da entrega. Aberta de um achado, "Anexar ao achado" manda a entrega como nota ao histórico dele, uma vez só e sem mudar o estado, e o botão vira "Ver no achado" (achado fechado: "O achado de origem não está mais aberto."). Útil e Não útil ficam na entrega e na resposta com dado, gravados na própria mensagem. O que a tela muda sem o modelo (Útil, a proposta, a entrega no achado) muda só aquela parte da mensagem, no banco. Saem Salvar (toda conversa fica guardada; quem quer destacar, fixa), Duplicar e Relatório.
   - Why: PD-090; U6 (a entrega volta ao achado de onde veio); revisão da frente (item 5): regravar a conversa para guardar um Útil podia apagar um turno.
   - Impacts: 04.1 (a nota no histórico); `journeys.md` › J5.
+- 2026-10-16 — **Revisão: a resposta depois da entrega e o motivo do OpenRouter** (`server/rotas/agentes.ts`): a resposta com dado passa por `lerResposta`, como no 05 (antes, com o GPT-6.1 Sol, sumia e aparecia "Não entendi o pedido."). Quando o OpenRouter recusa a chamada pela conta (chave, saldo, modelo), a conversa mostra o aviso com o motivo do 05 e "Abrir Integrações" (→ Integrações › Inteligência artificial) no lugar de "Não consegui responder agora." ou "Não consegui montar a entrega agora."; na entrega, com "Nada foi cobrado.".
 
 ---
 
@@ -1518,6 +1584,15 @@ Output: relatório ou resumo no banco; execução gravada como retrato; e-mail e
 Next: 08.2; 12 › Créditos de IA; 14 e 14.1 (a fonte e a IA).
 States: carregando (esqueleto); leitura falhou ("Não deu para carregar os relatórios." com Tentar de novo; no Histórico, "Não deu para carregar o histórico." com Tentar de novo); aba vazia (Agendados: "Nenhum relatório agendado." com Criar relatório; Salvos: "Nenhum relatório salvo."; Resumos da IA: "Nenhum resumo da IA." com Criar resumo da IA; Histórico: "Nada gerado ainda."); Meta Ads sem dado (a lacuna; dá para criar, e Gerar agora responde "A Meta Ads ainda não tem dado nesta empresa: conecte a conta em Integrações ou espere a primeira sincronização.", sem abrir execução); Meta Ads com dado que não chega ao período (Gerar agora abre a execução, que fica com erro no Histórico, e responde "A Meta Ads ainda não tem dado do período deste item. Espere a sincronização ou mude o período."); e-mail não ligado no ambiente (a linha diz "no aplicativo (e-mail não ligado)", e Enviar agora e o teste somem do ⋯); IA desligada (aviso na aba Resumos da IA, com Abrir Integrações); sem saldo para o resumo (a nota de créditos; Gerar agora, Enviar agora e o teste do resumo não rodam); gerando ("Gerando {nome}…"; com execução rodando, o Histórico relê a cada 8 segundos); quem criou saiu da empresa (selo "Quem criou saiu da empresa"; a agenda pausa); quem não criou e não é Administrador (sem Editar, Enviar agora e Excluir; Agenda ativa responde com o motivo); erro de uma ação (alerta com o texto do código e Fechar); sem empresa aberta ("Abra uma empresa para ver e criar relatórios.").
 Vigente desde 2026-10-16 (PD-087 · PD-092): tudo do banco e da API, sem relatório de exemplo. WhatsApp fica "Em breve", "Gerar agora" não manda e-mail, e excluir pede confirmação em vez de "Desfazer".
+Purpose: empacotar e distribuir: lista de reports, agendamentos e criação guiada.
+Entry: nav · "+ Report" em Explorer / Commerce / Campaign / Product / Insight / Agent.
+Context: company · período. Ask AI abre com "Reports · N ativos".
+User sees: 1 lista (nome · escopo · seções · agenda · destinatários · última execução · formato) · 2 CTA Novo report.
+Primary actions: Novo report (Dialog em 3 passos: escopo → seções → agenda/destinatários) · abrir report (visualização web mock).
+Secondary actions: gerar agora · pausar agenda.
+Output: report criado / gerado (local).
+Next: Report View (mock inline) · Ask AI "interprete".
+States: sem reports · geração em andamento · resumo da IA recusado pela conta do OpenRouter (chave, saldo, modelo: o motivo no aviso e na execução).
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): Report Setup e Report View como Dialogs sobre a lista (sem rotas 08.1/08.2 nesta fase). Seções pré-definidas do PRD; marca do cliente só como campo.
@@ -1736,6 +1811,7 @@ da Clínica X. Sair da lista
   - Decision: o Supabase Cron chama a API a cada 15 minutos, com o `CRON_SECRET`; a fila devolve as execuções já abertas, e a API roda até 3 de cada vez, até o prazo da função. A vez que não abre vira uma execução com erro no Histórico ("Não deu para abrir a execução."), com o evento `relatorio.falhou`, e a fila segue com as outras. A execução parada há mais de 15 minutos é encerrada com erro ("A execução não terminou."), devolve o crédito reservado e, se era da agenda, avisa quem criou. Os avisos da agenda vão a quem criou: pronto, "E-mail não saiu" ou "E-mail não saiu para todos", sem créditos e erro; o e-mail não configurado não gera aviso, porque a linha da tela já diz isso. Acima do limite diário de e-mails do espaço (08.4), a agenda entrega só no aplicativo, e o e-mail fica como "não saiu" (com o aviso "E-mail não saiu"). A agenda de empresa arquivada pausa sem aviso.
   - Why: nenhuma vez da agenda se perde sem rastro, e quem criou fica sabendo quando a entrega ao cliente falhou.
   - Impacts: 15 (os textos dos avisos); o pg_cron "relatorios" e o Vault com `app_url` e `cron_secret`.
+- 2026-10-16 — **Revisão: o Resumo da IA e o OpenRouter** (`server/relatorios/resumo.ts` · `executar.ts`): a resposta passa por `lerResposta`, como no 05 (antes, com o GPT-6.1 Sol, virava `ia_sem_resposta`). Quando o OpenRouter recusa a chamada pela conta, a execução termina com `ia_chave_recusada`, `ia_sem_saldo_openrouter` ou `ia_modelo_indisponivel` (502), e o aviso e a nota da execução dizem o motivo do 05 no lugar de "Não deu para gerar agora."; o crédito reservado volta.
 
 ---
 
@@ -2399,6 +2475,13 @@ Crédito comprado R$ 0,50 no pacote de 100, R$ 0,45 no de 300, R$ 0,40 no de 500
   - Why: duas execuções ao mesmo tempo não podem gastar o mesmo crédito (corrida de saldo); devolver em vez de cobrar no fim mantém a regra da PD-064 (só a resposta com dado custa).
   - Impacts: 08.3 · `supabase/migrations/20261016150000_relatorios.sql` (`relatorio_iniciar` · `relatorio_concluir`) · `creditos-empresa-real.tsx`
 
+- 2026-10-16 — **Revisão: Comprar créditos só para quem gerencia o espaço, sem `voltar`** (`credits-note.tsx` · `creditos-empresa-real.tsx` · `conversa.tsx` · `server/rotas/agentes.ts`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: quem não gerencia o espaço não vê "Comprar créditos" nos avisos de saldo (Perguntar à IA, Marketing OS, Criar dashboard) nem no botão de gerar do agente: lê "Peça créditos a quem gerencia o espaço.", sem link. Em Créditos de IA, sem pedido pendente, lê "Só quem gerencia o espaço pede créditos." no lugar do botão. O aviso de saldo do agente leva a "Ver créditos de IA" (era "Comprar créditos", para todos). "Comprar créditos" abre `?secao=creditos&comprar=1` sem `?voltar=`: a compra é um pedido ao time (2026-10-01), não credita na hora, e a confirmação fica em Créditos de IA. Substitui "A compra volta à origem" (2026-09-24).
+  - Why: revisão de 2026-10-16. O Membro chegava a Créditos de IA por "Comprar créditos" e não achava botão nem quem compra; o `voltar` era montado e nunca lido.
+  - Impacts: 05 · 06.1 · 16.2 (a nota de saldo).
+
 ---
 
 ## SCREEN 13 Rotinas · PRD v2 · PD-027 · PD-044 (menu: Inteligência › Programação)
@@ -2911,7 +2994,7 @@ User sees: barra de 48px "Dashboards › Criar dashboard" · conversa que ocupa 
 Primary actions: pedir · salvar.
 Secondary actions: anexar imagem (até 4) · pedir de novo (gasta de novo) · seguir uma sugestão.
 Output: dashboard salvo em Seus dashboards (nova versão, no Pedir mudança de um personalizado) → 16.1.
-States: carregando · Meta Ads sem dado ("A IA monta o dashboard com o dado da Meta Ads; ela precisa ter dado antes." e a lacuna) · IA desligada (quem gerencia: "Conecte o OpenRouter para a IA montar dashboards." com Conectar o OpenRouter; os outros, a quem pedir) · falha ao ler a IA ou as fontes ("Não foi possível abrir a criação de dashboards agora." com Tentar de novo) · dashboard de origem que não abre (Ver Dashboards) · a IA pergunta (pedido vago, não gasta) · falta fonte ("… O conector de GA4 chega em breve; nada foi cobrado." com Ver em Integrações) · sem saldo (a IA não roda, nem para perguntar; sugestões desligadas) · saldo acabou na hora (aviso, sem prévia, nada cobrado) · conversa longa ("A conversa ficou longa. Salve o dashboard que gostou e comece outra.").
+States: carregando · Meta Ads sem dado ("A IA monta o dashboard com o dado da Meta Ads; ela precisa ter dado antes." e a lacuna) · IA desligada (quem gerencia: "Conecte o OpenRouter para a IA montar dashboards." com Conectar o OpenRouter; os outros, a quem pedir) · falha ao ler a IA ou as fontes ("Não foi possível abrir a criação de dashboards agora." com Tentar de novo) · dashboard de origem que não abre (Ver Dashboards) · a IA pergunta (pedido vago, não gasta) · falta fonte ("… O conector de GA4 chega em breve; nada foi cobrado." com Ver em Integrações) · sem saldo (a IA não roda, nem para perguntar; sugestões desligadas) · saldo acabou na hora (aviso, sem prévia, nada cobrado) · a conta do OpenRouter recusou (chave, saldo, modelo: aviso com o motivo e Abrir Integrações, nada cobrado) · conversa longa ("A conversa ficou longa. Salve o dashboard que gostou e comece outra.").
 
 ```
 Dashboards › Criar dashboard            (barra de 48px; a conversa é a página)
@@ -2955,6 +3038,8 @@ Decision log
   - Antes da conversa, a tela confere a IA e a Meta Ads: sem dado da Meta, a lacuna; IA desligada, Conectar o OpenRouter ou a quem pedir; falha ao ler as duas, Tentar de novo.
   Why: PD-091 (criar por prompt com dado real), PD-089 (o print como pedido), PD-095 (nunca "Conectar" de um conector que não existe) e PD-057 (o débito passa ao servidor). Cobrar antes de mostrar evita entregar a prévia e descobrir depois que o saldo acabou; a revisão mostrou que a tela ficava carregando para sempre se a IA ou as fontes não respondiam.
   Impacts: `create-dashboard-screen.tsx` · `components/previa.tsx` · `server/ia/dashboards.ts` · `server/dashboards/pecas.ts` · `POST /api/empresas/:id/dashboards/compor` · `public.cobrar` (`dashboards`) · `lib/conta/dashboards.ts`; saem `runtime/compose.ts` e o `ScriptedTransport` da área.
+
+- 2026-10-16 — **Revisão: o motivo do OpenRouter** (`server/rotas/dashboards.ts`): quando o OpenRouter recusa a chamada pela conta (chave, saldo, modelo), o aviso diz o motivo do 05, com "Nada foi cobrado." e "Abrir Integrações" (→ Integrações › Inteligência artificial), no lugar de "Não consegui montar agora.".
 
 ---
 

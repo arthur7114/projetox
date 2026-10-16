@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Ambiente } from "../ambiente.js"
 import { enviarRelatorios, type DadosDoRelatorio, type SecaoDoEmail } from "../email.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
-import { registrarUso, type IaPronta, type Uso } from "../ia/modelo.js"
+import { motivoDoOpenRouter, registrarUso, TEXTO_DO_OPENROUTER, type IaPronta, type MotivoDoOpenRouter, type Uso } from "../ia/modelo.js"
 import { diaCurto, faixa } from "../ia/textos.js"
 import { montarCorpo } from "./corpo.js"
 import { escreverResumo } from "./resumo.js"
@@ -26,7 +26,7 @@ export type OpcoesDaExecucao = {
 }
 
 /** Por que não deu: a rota escolhe o código HTTP; a tela, o texto. */
-export type Motivo = "sem_dado" | "sem_dado_no_periodo" | "sem_saldo" | "ia_sem_configuracao" | "ia_sem_resposta" | "erro_interno"
+export type Motivo = "sem_dado" | "sem_dado_no_periodo" | "sem_saldo" | "ia_sem_configuracao" | "ia_sem_resposta" | MotivoDoOpenRouter | "erro_interno"
 
 export type Resultado = { execucao: string; estado: "ok" | "erro" | "sem_saldo"; motivo?: Motivo }
 
@@ -36,6 +36,7 @@ const NOTAS: Record<Motivo, string> = {
   sem_saldo: "Sem créditos de IA no espaço.",
   ia_sem_configuracao: "A IA não está configurada: conecte o OpenRouter em Integrações.",
   ia_sem_resposta: "A IA não respondeu desta vez.",
+  ...TEXTO_DO_OPENROUTER,
   erro_interno: "Não deu para gerar agora.",
 }
 
@@ -176,12 +177,14 @@ export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: Con
     return { execucao: ctx.execucao, estado: "ok" }
   } catch (e) {
     console.error("relatorios: execução", ctx.execucao, e)
+    // A conta do OpenRouter recusou o resumo (chave, saldo, modelo): o motivo diz o que fazer; o resto é falha nossa.
+    const motivo: Motivo = motivoDoOpenRouter(e) ?? "erro_interno"
     try {
-      return await parar("erro", "erro_interno")
+      return await parar("erro", motivo)
     } catch (x) {
       // O banco não fechou a execução: ela fica "rodando" e a agenda a marca com erro depois de 15 minutos.
       console.error("relatorios: concluir", ctx.execucao, x)
-      return { execucao: ctx.execucao, estado: "erro", motivo: "erro_interno" }
+      return { execucao: ctx.execucao, estado: "erro", motivo }
     }
   } finally {
     if (usoDaIa) {
