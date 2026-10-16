@@ -22,16 +22,27 @@ States             empty · loading · partial · error · …
 
 Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 - Header de toda tela: `Company ▾ · Período ▾ · vs período anterior ▾ · [🔔] · [Ask AI]` (sino: PD-037 · SCREEN 15).
-- `Empresa ▾` (PD-041): uma linha por empresa com segmento e resumo ("N precisam de ação · M metas fora", a mesma conta do Início e de Metas) + "Gerenciar empresas" → 12 Configurações. Trocar recarrega no mesmo módulo; detalhe volta à lista (PD-042). Abaixo de `md` os separadores do header saem.
-- Toda tela lê a empresa ativa. Empresa sem loja (PD-040): o que depende de receita ou loja sai da tela (ROAS · E-commerce · Vendas) em vez de aparecer como zero, e E-commerce diz "nenhuma loja conectada".
-- O que a pessoa faz fica guardado neste navegador (PD-036), por empresa (PD-042); "Restaurar dados de exemplo" em 12 Configurações.
+- `Empresa ▾` (PD-041 · PD-087): as empresas da pessoa, do banco, agrupadas por espaço de trabalho (o nome do espaço vira título do grupo quando há mais de um), cada linha com segmento e perfil ("Clínica · Administrador"); sem nenhuma, "Criar a sua empresa"; embaixo, "Gerenciar empresas" → 12 Configurações › Espaço de trabalho. Sem empresas de exemplo e sem o resumo por empresa ("N precisam de ação · M metas fora" lia o seed; volta quando houver leitura no servidor). Trocar recarrega no mesmo módulo; detalhe volta à lista (PD-042). Abaixo de `md` os separadores do header saem.
+- Toda tela lê a empresa aberta (`lib/conta/empresa-aberta.ts`). O que depende de fonte sem conector (Google Ads, GA4, loja, CRM) diz qual falta e o que vai mostrar, com "Ver em Integrações", em vez de zero ou exemplo (PD-095); E-commerce diz "Nenhuma loja conectada"; receita e ROAS só para quem vende (PD-048).
+- O estado de negócio fica no banco e acompanha a pessoa em qualquer aparelho (PD-087): metas, achados, conversas, dashboards, relatórios, progresso em Formações, créditos. O navegador guarda só preferência de interface (submenu fechado, visão escolhida, favoritos, rascunho), no prefixo `growthco:v4:`. "Restaurar dados de exemplo" saiu.
 - **Conversions** = quantidade · **CVR** = percentual. Nunca "Conv".
 - Meta Ads → **Ad Set** · Google Ads → **Ad Group**.
 - Leitura de IA sempre `DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO` (só as camadas necessárias); compacto: `dado:` · `hipótese:`.
 - Relação Growth × Commerce só com tracking; sem tracking → "relação indisponível" + CTA (PD-019).
 - Agente é ação contextual na tela; o Hub (Marketing OS no menu) é secundário (PD-018).
 - Menu da PD-065 (revisão de 24/09): Início · Inteligência (Dashboards · Relatórios · Metas) · Análise competitiva · Monitor de GEO · Marketing OS · Formações · Processos · Serviços · Administração (Integrações · Configurações). Tela fora do menu mostra no topo o caminho de volta ao dono (Desempenho e E-commerce → Dashboards · Achados → Início).
-- Com login (PD-079 · PD-080): `Empresa ▾` lista as empresas da pessoa (do banco, com o perfil) e, embaixo, **Exemplos** (Norte e Clínica Aurora, "Exemplo · segmento" e o resumo). Na empresa da pessoa, as telas de dado mostram o título da tela e a lacuna de fonte da empresa no lugar do conteúdo, dizendo o estado da Meta Ads (fase 2): "A {empresa} ainda não tem fonte conectada." · "A Meta Ads está importando o histórico da {conta}." · "A Meta Ads está atualizada até {hora} de hoje." (de hora em hora · PD-082; com o dado parado em outro dia, "A Meta Ads está sincronizada até {dia}.") · "A última sincronização da Meta Ads falhou." · "A Meta Ads pediu nova autorização." (com Reconectar Meta Ads) · "A Meta Ads está desconectada. Os dados param em {dia}.", sempre com o link para Integrações; Integrações, Configurações, Formações, Processos e Serviços abrem. Sem banco no deploy, nada muda: protótipo sem login.
+- ~~Com login (PD-079 · PD-080): `Empresa ▾` com **Exemplos** embaixo e a lacuna de fonte da shell no lugar das telas de dado; sem banco no deploy, protótipo sem login.~~ → substituída pela PD-087 (2026-10-16), na linha abaixo.
+- **Shell com login obrigatório (PD-079 · PD-087 · `app-shell.tsx`)**. A shell só abre com sessão; sem ela, `/entrar?voltar=<caminho>`. Com sessão e sem empresa, só `/onboarding` abre (Configuração inicial, depois Comece por aqui). Deploy sem as variáveis do banco: a página **Configuração pendente** no lugar do app, sem menu nem login ("Este endereço da The Growth ainda não tem o banco ligado. Quem cuida do deploy precisa definir SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY e publicar de novo."); o protótipo sem login acabou. **Sem a lacuna genérica**: a shell não troca mais a tela de dado pela lacuna de fonte; cada tela cuida da própria, com a `LacunaDaFonte` (tracejada, `empresa-sem-fonte.tsx`) e o estado da Meta Ads: "A {empresa} ainda não tem fonte conectada." · "A Meta Ads está importando o histórico da {conta}." · "A última sincronização da Meta Ads falhou." · "A Meta Ads pediu nova autorização." (com Reconectar Meta Ads) · "A Meta Ads está desconectada. Os dados param em {dia}.", sempre com o caminho para Integrações. **Perguntar à IA** abre em toda tela com empresa, inclusive sem a Meta Ads conectada (responde com o print e a pergunta e avisa que os números da conta entram ao conectar · contrato 05); sem empresa, diz para criar a primeira.
+
+```
+sem variáveis do banco        sem sessão                 sessão, sem empresa        sessão e empresa
+┌─────────────────────────┐   /entrar?voltar=/goals      /onboarding (só ela)       shell: menu · header · tela
+│ Configuração pendente   │   (20 Entrar)                Configuração inicial       a tela cuida da lacuna dela
+│ Este endereço da The    │                              → Comece por aqui          Perguntar à IA em toda tela
+│ Growth ainda não tem o  │
+│ banco ligado. …         │
+└─────────────────────────┘
+```
 - Lacuna de fonte (PD-030) diz o estado da fonte — desconectada · com erro · autorização expirada · **em primeira sincronização** (PD-043) — e "Conectar X" abre o conectar dela (`/integrations?conectar=X`).
 
 ---
@@ -42,15 +53,16 @@ Convenções (PD-012 · PD-014 · PD-015 · PD-016):
 
 ## SCREEN 01 Home · PD-001 · PD-011 · PD-014
 
-Purpose: em < 30 s: como estou vs metas, o que precisa de atenção, o que mudou, onde há oportunidade.
-Entry: login · logo · nav.
-Context: company · período · comparação. Ask AI abre com "visão geral da company" + Indicadores vs meta + itens em atenção.
-User sees: 1 **Receita do e-commerce** em cartão de destaque (navy): valor, Δ, pedidos, área acumulada do mês com linha de meta, % atingido e dia do período · 2 quatro **cartões de meta** (ROAS · CPL · Taxa de conversão · Investimento): ícone, valor, Δ, pílula de status e anel de progresso · 3 **Precisa de ação** (top 3 de Inteligência, do mais grave ao menos grave, pílula de severidade) · 4 **Oportunidades** (top 2) · 5 **O que mudou** (IA, padrão de evidência). Tudo em cartões brancos sobre canvas Cloud.
-Primary actions: item → Insight Detail · KPI → Commerce / Performance · Ask AI.
-Secondary actions: company · período · comparação · trend Growth / Commerce · "ver todos" → Intelligence · KPI sem meta → Goals.
-Output: direção — onde olhar agora.
-Next: Insight Detail · Intelligence · Commerce · Performance · Goals.
-States: sem conexão (CTA conectar) · sync ("dados até dd/mm") · só Growth ou só Commerce (grupo colapsa em CTA) · sem metas (sem ●) · < 7 dias (sem Δ) · nada em atenção ("dentro do esperado"; bloco encolhe) · erro de fonte (badge na conexão).
+Purpose: em < 30 s: como a mídia está contra o plano do mês, para onde vai no ritmo atual e o que precisa de ação; sem dado da Meta Ads, o que falta para começar.
+Entry: login (abre a empresa aberta) · logo · menu Início · trilha dos Achados.
+Context: empresa aberta · período · comparação. Perguntar à IA abre com a frase do ritmo, os quatro cartões e até 3 achados de Precisa de ação; sem dado, com os passos de Comece por aqui e o estado de cada um.
+User sees: 1 cabeçalho: título, **frase do ritmo** do resultado com a contagem de ação, "Meta Ads · {conta} · {frescor}" · 2 **destaque** (oceano) do resultado: número e Δ, o custo por resultado ao lado e, para quem vende, a receita atribuída; meta e dia do mês, série acumulada com a projeção pontilhada · 3 **quatro cartões** (quem vende: CPA · ROAS · Investimento · CTR; quem capta: CPL · CTR · Investimento · CPM), cada um leva ao Desempenho na visão e no gráfico da métrica · 4 **Insights** (Precisa de ação · Pode melhorar · Indo bem) · 5 Em acompanhamento. Sem dado da Meta Ads: **Comece por aqui** no lugar de tudo isso.
+Primary actions: cartão → 02 Desempenho na métrica · achado → 04.1 · Ver todos os achados → 04 · passo de Comece por aqui → o lugar que o resolve.
+Secondary actions: Definir meta (→ 07 com a métrica) · período · comparação · Perguntar à IA · item da IA sobre uma campanha → 02.3.
+Output: direção (onde olhar agora) ou o próximo passo para ter dado.
+Next: 02 · 02.3 · 04 · 04.1 · 07 · 14 Integrações · 12 › Contexto da empresa.
+States: sem dado da Meta Ads (Comece por aqui; importando, com o progresso) · fonte em falha com dado (faixa da fonte acima do conteúdo) · carregando (a frase e Precisa de ação não afirmam nada antes de os achados chegarem) · falha de leitura ("Não foi possível carregar os números da Meta Ads." + Tentar de novo) · fora do mês corrente (sem meta nem projeção; rodapé com os dias) · sem meta (Definir meta, só depois de as metas chegarem) · nada precisa de ação ("Nada fora do esperado na Meta Ads.") · sem Em acompanhamento (Insights na largura toda).
+Vigente desde 2026-10-16 (PD-087): só a empresa da pessoa e só a Meta Ads. As visões, o Personalizar e os painéis por visão da revisão de 26/09 voltam quando houver GA4, loja ou CRM (Q79 A · PD-095).
 
 Decision log
 - 2026-09-19 — Implementada (alta fidelidade, seed Acme). Trend à esquerda (7/12) e What changed à direita (5/12). Trend = Revenue × Spend **acumulados** no mês, um eixo (R$), linha de meta de revenue; toggle Growth / Commerce adiado. Needs attention é o único bloco com container (borda); demais seções usam tipografia + separadores. Header ganha Período ▾ e comparação ▾ (visuais, sem persistência).
@@ -108,7 +120,7 @@ celular: destaque → Precisa de ação → cartões → Em acompanhamento → O
 ```
 
 
-**Revisão 2026-09-26 (PD-067 · PD-068 · PD-069, Q52–Q56 · Q66).** Vale sobre o que está acima.
+**Revisão 2026-09-26 (PD-067 · PD-068 · PD-069, Q52–Q56 · Q66).** Valeu sobre o desenho de 19/09 até 2026-10-16; a versão vigente está no topo do contrato (PD-087).
 
 Purpose: em < 30 s: como estou contra o plano, para onde vou no ritmo atual, o que precisa de ação, o que pode melhorar, o que vai bem.
 User sees: 1 cabeçalho: título, **frase de ritmo** da visão ("Investimento: R$ 42.000 de R$ 45.000 no dia 19. No ritmo atual, R$ 66.300 no fim do mês.") e a contagem de ação · abas das visões escolhidas + Personalizar · 2 **destaque** navy da visão com a série do mês, a linha da meta e a **projeção pontilhada até o dia 30** · 3 **cartões** da visão (4, ou 6 no Marketing) · 4 **Insights** (Precisa de ação · Pode melhorar · Indo bem) · 5 **painel da visão** (De onde vem · Tráfego por canal · Funil de vendas · Produtos) · 6 Em acompanhamento.
@@ -183,19 +195,74 @@ Meta Ads · Loja Teste Principal · atualizada até 14:05 de hoje
 └───────────────────────────────────────────────────────────────────────────┘
 ```
 
+- 2026-10-16 — **Só dado real (PD-087)** (`home-screen.tsx` · `inicio-empresa-real.tsx` · `metrica-card.tsx` · `falha-de-leitura.tsx`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: a rota só abre a empresa aberta, lendo a Meta Ads; o ramo de exemplo (visões, painéis por visão, seed) saiu do código. Um painel só da mídia: frase do ritmo, destaque do resultado, quatro cartões, Insights e Em acompanhamento. No destaque, o resultado com o custo por resultado ao lado e, para quem vende, a receita atribuída pela Meta Ads; o ROAS fica só no cartão, que traz a meta dele. Cada cartão é link para o Desempenho na visão e no gráfico da métrica (`/performance?visao=…&metrica=…`). A frase e Precisa de ação não dizem "Nada precisa de ação" antes de os achados chegarem, e "Definir meta" só aparece depois que as metas chegam. Leitura que falha diz "Não foi possível carregar os números da Meta Ads." (no bloco, "os achados") com Tentar de novo; sem internet, "Sem conexão com a internet." (`FalhaDeLeitura`).
+  - Why: PD-087 (nenhuma tela com número inventado). Na revisão da frente, o ROAS aparecia duas vezes (destaque e cartão) e uma leitura que falhava deixava a tela carregando para sempre.
+  - Impacts: `visoes.ts` (`desempenhoDaMetrica`) · 02 (chega com `?visao=&metrica=`) · 07 (Definir meta) · `FalhaDeLeitura` vale também em 02, 02.3, 04, 04.1 e 07.
+
+```
+Início
+Conversões: 182 de 250 até o dia 16. No ritmo atual, 352 no fim do mês. 2 achados precisam de ação.
+Meta Ads · Loja X · atualizada até 14:05 de hoje
+┏━ ◎ Conversões (oceano) ━━━━━━━━━━━━━━━━━━━━┓ ┌ CPA ─────────┐ ┌ ROAS ────────┐
+┃ 182  +12% vs período anterior   R$ 48 CPA  ┃ │ R$ 48  Δ     │ │ 3,1x  Δ      │
+┃                     R$ 9.120 receita atrib.┃ │ meta e status│ │ Definir meta │
+┃ 73% da meta de 250 · dia 16 de 31          ┃ ├ Investimento ┤ ├ CTR ─────────┤
+┃ ▁▂▃▅▆▇ acumulado  ┄┄┄ no ritmo atual       ┃ │ R$ 8.700     │ │ 1,4%         │
+┃ No ritmo atual, 352 no fim do mês          ┃ └──────────────┘ └──────────────┘
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛  cartão → /performance?visao=…&metrica=…
+┌ Insights · 5 ────────────────────────── leitura por IA ┐ ┌ Em acompanhamento · 1 ┐
+│ Precisa de ação · 2               Ver todos os achados │ │ CPA +40% na Prospecção │
+│  ⚠ CPA +40% na Prospecção BR · dado: …                 │ │ Verificar em 23 out    │
+│ Pode melhorar · 2                                      │ └────────────────────────┘
+│ Indo bem · 1                                           │
+└────────────────────────────────────────────────────────┘
+quem capta: destaque Leads com CPL; cartões CPL · CTR · Investimento · CPM
+falha:  ┌ Não foi possível carregar os números da Meta Ads.        [Tentar de novo] ┐
+```
+
+- 2026-10-16 — **Comece por aqui no lugar da lacuna (PD-087)** (`home/comece-por-aqui.tsx` · `lib/conta/empresa.ts` › `contextoPreenchido`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: sem dado da Meta Ads, o Início mostra **Comece por aqui** com quatro passos e o estado real de cada um, lido da API: Meta Ads (Conectar a Meta Ads · Escolher a conta de anúncios · Reconectar · Importando o histórico, com a barra do que já chegou), IA (Ligar a IA, ou "IA ligada" com Ajustar), metas do mês e contexto da empresa. O cabeçalho diz "A {empresa} ainda não tem dado de mídia. Quatro passos para começar." ou, importando, "A {empresa} está quase pronta: a Meta Ads está importando o histórico.". O primeiro passo com ação tem o botão principal; os outros, contorno. Passo que o perfil não permite diz a quem pedir, sem botão ("Peça ao Administrador" para a Meta Ads e o contexto; "Peça a quem criou o espaço" para a IA), e "Ajustar" só aparece para quem pode. O contexto conta como feito com público, ofertas e objetivos preenchidos (o mesmo critério do 11.1); Preencher e Ajustar abrem `/settings?secao=context`. Até as três leituras responderem, a lista fica em esqueleto. O Perguntar à IA recebe o estado de cada passo.
+  - Why: PD-087. As funções `fonte_*` e `salvar_empresa` só aceitam o Administrador, e a chave da IA é de quem gerencia o espaço (PD-078 · PD-088).
+  - Impacts: 11.1 (a lista completa, com a equipe) · 12 › Contexto da empresa · 14 e 14.1 (`?categoria=midia` · `?categoria=ia`) · 07.
+
+```
+Início
+A Loja X ainda não tem dado de mídia. Quatro passos para começar.
+┌ Comece por aqui ───────────────────────────────────── 1 de 4 feitos ┐
+│ ○ Conectar a Meta Ads                          [Conectar a Meta Ads] │
+│   Início, Desempenho, Metas e Achados leem a conta de anúncios.      │
+│   A importação traz 13 meses de histórico.                           │
+│ ✓ IA ligada                                                 Ajustar  │
+│ ○ Definir as metas do mês                            (Definir metas) │
+│ ○ Contar sobre a empresa                                 (Preencher) │
+└──────────────────────────────────────────────────────────────────────┘
+[ ] botão principal · ( ) contorno
+importando:  ◌ Importando o histórico da Meta Ads
+               Loja X Ads: já até 12 mar. Os números aparecem aqui quando terminar.
+               ▓▓▓▓▓▓░░░░
+Membro:      ○ Conectar a Meta Ads                     Peça ao Administrador
+             ○ Ligar a IA                         Peça a quem criou o espaço
+```
+
 ---
 
 ## SCREEN 02 Performance / Explorer · PD-003 · PD-013
 
-Purpose: responder "quanto, onde, comparado a quê" sobre mídia + analytics; preset "Visão geral" → visão personalizada na mesma superfície.
-Entry: nav · Home KPI Growth · Insight "Investigate" (chega filtrado) · Ask AI.
-Context: company · período · comparação · fontes Growth · estado da visão (preset ou controles). Ask AI abre com a visão atual (métricas · dimensão · filtros).
-User sees: 1 sub-nav Explorer · Campaigns · 2 controles (preset · métricas · dimensão · filtros · viz) · 3 KPI strip das métricas escolhidas vs meta · 4 chart · 5 tabela por dimensão ordenável, ⚠ de Intelligence, totais, expand inline.
-Primary actions: alterar controles (sai do preset) · ordenar · expand ↓ Campaign → Ad Set / Ad Group → Ads · linha → Campaign Detail.
-Secondary actions: voltar ao preset · comparação · viz · Ask AI · + Report · salvar visão (UNCERTAIN).
-Output: visão respondida · campanha escolhida.
-Next: Campaign Detail · Insight Detail (⚠) · Reports.
-States: sem conexão Growth · sync parcial ("fonte X até dd/mm") · dimensão sem dados · filtro vazio · métrica indisponível na fonte ("—" + fonte) · muitas linhas (top 50 + "resto") · preset alterado (chip "personalizado · voltar").
+Purpose: responder "quanto, onde, comparado a quê" sobre a Meta Ads da empresa: três visões da mesma conta, o gráfico por dia e a tabela campanha → conjunto → anúncio.
+Entry: cartões do Início (`?visao=&metrica=`) · Investigar de achado da conta · trilha do detalhe da campanha · E-commerce sem loja (Ver Desempenho) · paleta (Dashboards › Desempenho) · Perguntar à IA. Fora do menu: acende Dashboards, e a trilha "Dashboards › Desempenho" leva de volta (PD-044).
+Context: empresa · período · comparação · visão · filtro de status. Perguntar à IA abre com a conta, o período, a visão, o filtro e os números da faixa.
+User sees: 1 trilha, título, "Meta Ads · {conta} · {frescor}" · 2 visões **Visão geral · Mídia · Aquisição** + Status ▾ + Colunas ▾ · 3 faixa com as métricas da visão (Δ pela comparação do topo; meta só no mês corrente e com Todas) · 4 gráfico por dia (alterna entre as métricas da faixa; segue o filtro de status) · 5 tabela de campanhas com status, ⚠ do achado aberto e as colunas escolhidas; abrir a linha lê os conjuntos e, deles, os anúncios; rodapé com o total.
+Primary actions: trocar a visão · filtrar o status · escolher colunas · ordenar · abrir a linha · campanha → 02.3 · ⚠ → 04.1.
+Secondary actions: período · comparação · métrica do gráfico · Perguntar à IA.
+Output: pergunta respondida · campanha escolhida.
+Next: 02.3 · 04.1 · 16 Dashboards.
+States: sem dado da Meta Ads (título e a lacuna da fonte com o estado e o caminho para Integrações) · fonte em falha com dado (faixa da fonte) · carregando · falha ("Não foi possível carregar os números da Meta Ads." + Tentar de novo) · nenhuma campanha com investimento no período · filtro vazio ("Nenhuma campanha ativa …" · "Todas as campanhas com investimento … estão ativas.") · linha abrindo ("Carregando conjuntos de anúncios…") ou falhando ("… Feche e abra a linha de novo.") · fora do mês ou com filtro (sem meta na faixa).
+Vigente desde 2026-10-16 (PD-087): uma fonte só, a Meta Ads, sem preset, dimensão nem Plataforma; Google Ads e GA4 aparecem como o conector que falta (PD-095).
 
 Decision log
 - 2026-09-19 — Implementada (alta fidelidade, seed Acme; 8 campanhas fecham com os KPIs). Tabela = shadcn Table + TanStack Table **v8** (API que a doc do shadcn usa; v9 muda a API). Sorting em Spend · Conversions · CPL · ROAS; indicador só na coluna ordenada / hover. Colunas numéricas = métricas selecionadas (Metrics faz o papel de column visibility). Filtros (Platform · Status · Attention) em DropdownMenu com checkbox; tabela, KPIs, chart e contexto do Ask AI reagem.
@@ -271,19 +338,46 @@ Total · 2 campanhas              R$ 1.820        14          R$ 130   1,5x   1,
 ```
   Status: Todas · Ativas · Pausadas e encerradas. ⚠ = achado aberto da campanha, leva ao detalhe dele. Conjuntos e anúncios carregam ao abrir a linha. Só entram campanhas com investimento no período; sem nenhuma, "Nenhuma campanha com investimento nos últimos 7 dias.". Status em texto e pílula só fora de Ativa (PD-046). Cor do Δ: custo que sobe e resultado que cai em vermelho; investimento sem cor. Gráfico sem animação, como os demais.
 
+- 2026-10-16 — **Visões, colunas e só dado real (PD-087)** (`performance-screen.tsx` · `desempenho-empresa-real.tsx` · `visoes.ts` · `components/midia-real.tsx` · `public.midia_dias_por_status`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: a rota só abre a empresa aberta; o explorador de exemplo (presets, dimensão, plataformas, seed) saiu do código. Três visões por `?visao=`, cada uma com faixa, gráfico e colunas próprias: **Visão geral** (Investimento · resultado · custo por resultado · ROAS para quem vende ou custo por clique para quem capta · CTR · CPM; gráfico em Investimento), **Mídia** (Investimento · Impressões · Cliques · CTR · CPM · custo por clique; gráfico em CPM) e **Aquisição** (Investimento · Cliques no link · resultado · Taxa de conversão · custo por resultado · Receita atribuída para quem vende; gráfico no resultado). `?metrica=` abre o gráfico na métrica (os cartões do Início chegam assim); trocar de visão tira a métrica da URL. **Colunas ▾** vale para a visão aberta, sem salvar; trocar de visão volta às colunas dela. **Status**: Todas · Ativas · Não ativas (pausadas, em análise, com problema e arquivadas); a faixa e o gráfico seguem o filtro (série por status no banco). Conjuntos e anúncios só são lidos quando a linha abre. Meta na faixa e no gráfico só no mês corrente com Todas (toda meta é do mês e da conta · PD-054). Trilha Dashboards › Desempenho. Falha com Tentar de novo.
+  - Why: contrato 02 e PD-044 (as visões eram presets do exemplo). Ler conjuntos e anúncios de toda campanha na carga eram 8 leituras por visita; com o filtro ligado, o gráfico mostrava a conta inteira.
+  - Impacts: 01 (cartão → `?visao=&metrica=`) · `GET /api/empresas/:id/midia?status=` (recusa `status` e `campanha` juntos) · `metricas.ts` (cliques, cliques no link, taxa de conversão e receita atribuída).
+
+```
+Dashboards › Desempenho
+Desempenho
+Meta Ads · Loja X · atualizada até 14:05 de hoje
+[Visão geral] (Mídia) (Aquisição)                          (Status: Todas ▾) (Colunas ▾)
+┌ Investimento ┐┌ Conversões ┐┌ CPA ──────┐┌ ROAS ─┐┌ CTR ─┐┌ CPM ──┐
+│ R$ 8.700 +9% ││ 182 +12%   ││ R$ 48 −3% ││ 3,1x  ││ 1,4% ││ R$ 31 │   meta: só no mês e com Todas
+└──────────────┘└────────────┘└───────────┘└───────┘└──────┘└───────┘
+┌ Por dia: [Investimento] Conversões CPA ROAS CTR CPM   ── atual  ┄ anterior  ┈ meta ┐
+Campanha                  Status      Investimento ↓  Conversões  CPA     ROAS   CTR
+▾ Prospecção BR ⚠         Ativa       R$ 5.100        96          R$ 53   2,8x   1,5%
+    ▾ Interesses 25–45    Ativa       R$ 3.200        61          R$ 52   2,9x   1,6%
+        Vídeo 15s A       Ativa       R$ 1.900        38          R$ 50   3,0x   1,7%
+    › Lookalike 1%        Pausada     …   (abrir: "Carregando anúncios…")
+› Remarketing             Pausada     R$ 3.600        86          R$ 42   3,5x   1,3%
+Total · 2 campanhas                   R$ 8.700        182         R$ 48   3,1x   1,4%
+Status ▾: Todas · Ativas · Não ativas      Colunas ▾: as da visão, com caixa de marcar
+```
+
 ---
 
 ## SCREEN 02.3 Campaign Detail · PD-003 · PD-015 · PD-016
 
-Purpose: entender uma campanha — resultado vs meta, tendência, onde dentro dela está o problema — e agir.
-Entry: tabela do Explorer / Campaigns · Home / Insight · Ask AI.
-Context: company · período · comparação · campanha (plataforma · objetivo · budget · landing). Ask AI abre com a campanha + período + insights ativos.
-User sees: 1 cabeçalho (breadcrumb · plataforma · status · objetivo · budget · landing) · 2 KPI strip vs meta e Δ · 3 chart da métrica selecionada vs meta · 4 Intelligence da campanha (padrão compacto de evidência) · 5 níveis inline Ad Set / Ad Group → Ads, ordenáveis, com ⚠ · 6 produtos relacionados (UTM / landing; sem atribuição proprietária) · 7 ações.
-Primary actions: expand Ad Set / Ad Group → Ads · insight → Detail · Ask AI · Agent (Creative · Landing).
-Secondary actions: métrica do chart · comparação · meta da campanha → Goals · + Report · ação assistida (pausar · budget) → Action Preview quando a API permitir.
-Output: diagnóstico localizado + ação.
-Next: Insight Detail · Conversa com o agente · Action Preview · Product Detail · Explorer.
-States: pausada / encerrada (badge, período limitado) · sem meta · tracking insuficiente (bloco 6 → "relação indisponível" + CTA Agent Tracking) · sync parcial · plataforma sem nível intermediário · ação indisponível (API) · id inválido ("Campanha não encontrada" + voltar ao Explorer).
+Purpose: entender uma campanha da Meta Ads (resultado, tendência, onde dentro dela está o problema, que anúncio roda) e agir: perguntar à IA, pedir ao agente ou levar para um relatório.
+Entry: tabela do Desempenho · Investigar de achado de campanha · item da IA sobre uma campanha no Início · tabela de um dashboard · Perguntar à IA.
+Context: empresa · período · comparação · campanha. Perguntar à IA abre com a campanha como entidade (`campaign`), os números da faixa e os achados dela.
+User sees: 1 trilha Desempenho › {campanha}, título, status, objetivo, orçamento por dia, fonte e frescor, e as ações · 2 faixa com as 6 métricas da empresa (Δ pela comparação; sem meta, porque a meta é da conta) · 3 gráfico por dia (8/12) e **Achados da campanha** (4/12) · 4 **Conjuntos de anúncios** (abrir → anúncios) · 5 **Anúncios e criativos**: até 20, do maior investimento ao menor, com nome, status, título, texto, chamada e os números.
+Primary actions: Perguntar à IA (abre o painel com a campanha) · Pedir ao agente ▾ (Analista de mídia paga · Analista de criativos → `/agents/<id>?campanha=<id>`) · Criar relatório (→ 08 com a campanha) · achado → 04.1 · abrir conjunto.
+Secondary actions: período · comparação · métrica do gráfico.
+Output: diagnóstico localizado, pedido ao agente ou relatório.
+Next: 04.1 · 06.1 Conversa com o agente · 08 Relatórios · 02.
+States: id recusado ou fora da conta ("Campanha não encontrada. Ela pode ser de outra conta ou ter saído da Meta Ads." + Voltar ao Desempenho) · sem dado da Meta Ads (lacuna) · carregando, vazio e falha em cada bloco (série, achados, conjuntos, anúncios), com Tentar de novo · sem achado ("Nada fora do esperado nesta campanha.") · sem conjunto ou anúncio com investimento no período · anúncio sem texto ("A Meta Ads não mandou o texto deste anúncio.").
+Vigente desde 2026-10-16 (PD-087 · PD-090): só leitura da Meta Ads; pausar e mudar orçamento não existem (a conexão só lê); página de destino e produtos relacionados voltam com GA4 e loja (PD-095).
 
 Decision log
 - 2026-09-19 — Implementada (alta fidelidade) sobre o seed de Performance (mesmos números do Explorer; Campanha X com Ad Sets explícitos do contrato). Sem toolbar do Explorer: contexto forte → KPI strip (Δ próprios da campanha) → 1 chart (métrica por tabs, default CPL; atual · anterior · meta) + rail de Intelligence (8/4) → tabela Ad Sets / Ad Groups → Ads → produtos relacionados → ações.
@@ -345,19 +439,48 @@ Conjunto          Status   Investimento ↓  Conversões  CPA   ROAS  CTR      (
 ```
   Campanha que não está na conta: "Campanha não encontrada" e Voltar ao Desempenho. Sem achado, o painel diz "Nada fora do esperado nesta campanha.".
 
+- 2026-10-16 — **Ações, criativos e só dado real (PD-087 · PD-090)** (`campaign-detail-screen.tsx` · `campanha-empresa-real.tsx` · `midia-real-textos.ts` › `AGENTES_DA_MIDIA` · `server/rotas/midia.ts` › `/midia/anuncios` e `chamadaLegivel`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: a rota só abre a campanha da empresa aberta; o detalhe de exemplo (ações assistidas, produtos relacionados, página de destino, seed) saiu do código. Cabeçalho com status, objetivo, orçamento por dia e frescor. Ações: **Perguntar à IA** com a campanha no contexto; **Pedir ao agente ▾** (Analista de mídia paga ou Analista de criativos, para `/agents/<id>?campanha=<id>`); **Criar relatório**. Faixa de métricas, gráfico por dia e Achados da campanha; conjuntos com os anúncios ao abrir. Bloco novo **Anúncios e criativos**: até 20 anúncios com investimento, do maior ao menor, com título, texto e a chamada em português (cerca de 40 chamadas da Meta traduzidas; a que não tem tradução não aparece). Cada bloco tem carregando, vazio e falha. Id que a API recusa ou não acha é "Campanha não encontrada".
+  - Why: contrato 02.3 e o pedido do dono ("pedir para analisar as campanhas e trazer o resultado"): da campanha ao agente, com ela no contexto (PD-090). PD-023: a chamada da Meta em código cru não vai à tela.
+  - Impacts: 06.1 (lê `?campanha=` e manda `contexto.campanha` ao servidor) · 08 (relatório com a campanha) · `GET /api/empresas/:id/midia/anuncios`.
+
+```
+Desempenho › Prospecção BR
+Prospecção BR                       (Perguntar à IA) (Pedir ao agente ▾) Criar relatório
+Ativa  Objetivo: Vendas  Orçamento: R$ 200 por dia  Meta Ads · atualizada até 14:05 de hoje
+┌ Investimento ┐┌ Conversões ┐┌ CPA ┐┌ ROAS ┐┌ CTR ┐┌ CPM ┐      Δ pela comparação do topo
+┌ Por dia (8/12) ────────────────────────────┐ ┌ Achados da campanha · 1 (4/12) ┐
+│ alterna entre as métricas da faixa         │ │ ⚠ CPA +40% na Prospecção BR     │
+└────────────────────────────────────────────┘ └─────────────────────────────────┘
+Conjunto              Status   Investimento ↓  Conversões  CPA    ROAS   CTR    (› abre os anúncios)
+vazio: "Nenhum conjunto com investimento nos últimos 7 dias."
+┌ Anúncios e criativos ─────────────────── 12 com investimento, do maior ao menor ┐
+│ ┌ Vídeo 15s A      Ativa ┐ ┌ Carrossel B     Pausada ┐ ┌ …                       │
+│ │ Título                 │ │ Título                  │                           │
+│ │ Texto do anúncio, até  │ │ Texto…                  │                           │
+│ │ 4 linhas…              │ │                         │                           │
+│ │ Chamada: Comprar agora │ │ Chamada: Saiba mais     │                           │
+│ │ Invest. Conv. CPA CTR ROAS                        │                           │
+└──────────────────────────────────────────────────────────────────────────────────┘
+Pedir ao agente ▾ → Analista de mídia paga · Analista de criativos
+```
+
 ---
 
 ## SCREEN 03 Commerce · PD-006 · PD-009 · PD-075
 
-Purpose: responder "quanto a loja vendeu, o que vendeu, quem comprou, comparado a quê, e o que na loja atrapalha a venda"; preset "Visão geral" → visão personalizada (Q12).
-Entry: Dashboards › E-commerce · Home KPI Commerce · Insight "Investigate" · Ask AI.
-Context: company · período · comparação · lojas (Shopify · Nuvemshop) · GA4. Ask AI abre com a aba e a visão atuais.
-User sees: 1 abas Visão geral · Produtos · Clientes · Auditoria (PD-075) · Visão geral: 2 controles (preset · métricas · dimensão Product / Category / Channel / Customer type · filtros · viz) · 3 KPI strip vs meta + Cliques no WhatsApp · 4 chart Revenue × Orders · 5 Funil da loja com a linha por categoria · 6 tabela por dimensão com Δ, ⚠ e expand. Produtos: sem estoque com visita + mais vendidos | mais abandonados. Clientes: base, novos, recompra, tempo entre compras, crescimento e grupos RFV. Auditoria: verificações Ok · Problema · Não medido.
-Primary actions: alterar controles · ordenar · linha → Product Detail · problema da auditoria → Achado.
-Secondary actions: preset · comparação · viz · Ask AI · + Report.
-Output: visão respondida · produto escolhido · problema da loja levado a Achados.
-Next: Product Detail · Insight Detail · Reports.
-States: sem loja conectada (todas as abas) · sync parcial por loja · sem GA4 (Sessions / CVR "—") · dimensão sem dados · devoluções indisponíveis na fonte ("—") · WhatsApp sem evento em alguma página ("medido só nas …" + Ver auditoria) · verificação que a fonte não expõe (Não medido) · achado da auditoria já tratado em Achados (a verificação diz o estado).
+Purpose: sem conector de loja, dizer com honestidade que não há loja conectada, o que a área vai mostrar com uma loja e onde estão os números de hoje; com loja, responder "quanto a loja vendeu, o que vendeu, quem comprou e o que na loja atrapalha a venda" (o desenho de 28/09, no Decision log).
+Entry: paleta (Dashboards › E-commerce) · predefinido E-commerce em Dashboards (mostra o conector que falta) · endereços `/commerce/*`.
+Context: empresa. Perguntar à IA abre com "Loja: nenhuma conectada" e "Shopify e Nuvemshop: em breve".
+User sees (sem loja, em todas as abas e no detalhe do produto): 1 trilha Dashboards › E-commerce, título e "**Nenhuma loja conectada.** Com uma loja conectada, receita, pedidos e produtos da {empresa} aparecem aqui, ao lado da mídia. As conversões (ou Os leads) da {empresa} estão em Desempenho." · 2 **Com a loja conectada**: uma linha por aba (Visão geral · Produtos · Clientes · Auditoria) · 3 **Lojas**: Shopify e Nuvemshop, "Em breve" · 4 **Enquanto isso**: Ver Desempenho · Abrir Integrações (`?categoria=ecommerce`).
+Primary actions: Ver Desempenho · Abrir Integrações.
+Secondary actions: Perguntar à IA.
+Output: a pessoa sabe o que falta e onde estão os números de hoje.
+Next: 02 · 14.
+States: sem loja (o único estado até haver conector · PD-095). Com loja (contrato de 28/09): sync parcial por loja · sem GA4 · devoluções indisponíveis na fonte · verificação não medida · achado da auditoria já tratado.
+Vigente desde 2026-10-16 (PD-087 · PD-095): nenhuma loja tem conector; o explorador e as abas com número voltam quando Shopify ou Nuvemshop conectarem.
 
 Decision log
 - 2026-09-19 — reutiliza a mecânica do Explorer de Performance (preset → métricas + dimensão + filtros → viz → tabela → drill-down); só domínio e métricas mudam. (PD-017)
@@ -436,9 +559,36 @@ Produtos                                   Auditoria da Loja Norte   3 com probl
 [Mais vendidos] Mais abandonados           ✓ Botão de WhatsApp · Eventos de compra · Pixel da Meta
 ```
 
+- 2026-10-16 — **E-commerce sem loja (PD-087 · PD-095)** (`commerce-screen.tsx` e as três abas · `sem-loja.tsx`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: nenhuma loja tem conector, então `/commerce`, `/commerce/produtos`, `/commerce/clientes`, `/commerce/auditoria` e o detalhe do produto mostram o mesmo estado: "Nenhuma loja conectada.", o que a área vai mostrar com loja (uma linha por aba), Shopify e Nuvemshop "Em breve", Ver Desempenho e Abrir Integrações (`?categoria=ecommerce`). Trilha Dashboards › E-commerce. Texto no canvas, sem moldura, sem ícone em quadrado e sem tracejado (não é a lacuna de uma fonte que existe · PD-046). Os componentes que liam `mocks/commerce` saíram; o desenho com loja (acima) fica como contrato para quando houver conector. A tela é dela mesma: a shell não a troca pela lacuna da Meta Ads.
+  - Why: PD-095 e PD-087; E-commerce mostrava receita, pedidos e clientes de exemplo.
+  - Impacts: 03.2 (mesmo estado) · 16 (predefinido E-commerce com o conector que falta) · 14 (categoria E-commerce "Em breve").
+
+```
+Dashboards › E-commerce
+E-commerce
+Nenhuma loja conectada. Com uma loja conectada, receita, pedidos e produtos da Loja X
+aparecem aqui, ao lado da mídia. As conversões da Loja X estão em Desempenho.
+
+Com a loja conectada
+ • Visão geral: receita, pedidos, ticket médio e conversão por dia, por produto, categoria ou canal.
+ • Produtos: o que mais vende, o que parou de vender e o que esgotou ainda recebendo visita.
+ • Clientes: a base com compra, a recompra e quem parou de comprar.
+ • Auditoria: vitrine, eventos de compra e pixel da Meta conferidos; cada problema vira um achado.
+Lojas
+ Shopify ................................................ Em breve
+ Nuvemshop .............................................. Em breve
+Enquanto isso
+ [Ver Desempenho] (Abrir Integrações)
+```
+
 ---
 
 ## SCREEN 03.2 Product Detail · PD-006 · PD-009 · PD-016
+
+Vigente desde 2026-10-16 (PD-087 · PD-095): sem conector de loja, `/commerce/products/:id` mostra o mesmo estado do 03 ("Nenhuma loja conectada"); o contrato abaixo vale quando houver loja.
 
 Purpose: entender um produto — venda × tráfego × mídia que o promove — e agir.
 Entry: tabela de Commerce · Home / Insight · Campaign Detail (produtos relacionados) · Ask AI.
@@ -488,19 +638,27 @@ Decision log
 - 2026-09-23 — Limpeza de slop (PD-046): o Δ de receita vem do seed e **é o mesmo da tabela do E-commerce** (o detalhe calculava da série e dava −21% contra −35%); a série de um produto sozinho não leva mais a calibração da loja, e a linha do período anterior bate com o Δ; subtítulo "R$ 149 · SKU VES-MIDI-LIN"; selo só em Esgotado ou Inativo; `PeriodGap comparison`; "Taxa de conversão 1,7%, abaixo da média do e-commerce (2,1%). Sem meta própria."; "Campanhas que levam a este produto" sem "Não é atribuição"; funil "Taxa sobre a etapa anterior · maior queda: Pagamento −45%"; id inválido "Este produto não existe mais."; painel "Achados" com evidência em prefixo.
 - 2026-09-23 — **Funil com histórico**: todo produto tem o período anterior por etapa, então o funil mostra "vs anterior" em todos (antes só no Vestido Midi Linho e na Bolsa Tote Couro) e o destaque só aparece onde a queda passa de 20% (Vestido: pagamento −45%; Bolsa: carrinho −20%). Sandália Tira Fina, esgotada no meio do mês: carrinho −15%, sem destaque. Os demais mudam menos de 20% por etapa, porque nenhum tem achado de funil aberto.
 
+- 2026-10-16 — **Sem loja, o mesmo estado do 03 (PD-087 · PD-095)** (`product-detail-screen.tsx` · `sem-loja.tsx`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: sem conector de loja não há produto para abrir: o detalhe mostra "Nenhuma loja conectada", o que a área vai mostrar, as lojas "Em breve", Ver Desempenho e Abrir Integrações. O detalhe de exemplo (funil, campanhas que levam ao produto, seed) saiu do código; o desenho acima vale quando houver loja.
+  - Why: PD-095 e PD-087.
+  - Impacts: 03 · 02.3 (sem produtos relacionados).
+
 ---
 
 ## SCREEN 04 Intelligence Feed · PD-004 · PD-008 · PD-044 (Achados: fora do menu, "ver todos" do Início)
 
-Purpose: lista priorizada de tudo que precisa de atenção, o que vale saber e onde há oportunidade; histórico e status.
-Entry: Home "Ver todos" (Precisa de ação) · notificação · paleta (`g n`) · e-mail. No menu acende Início (PD-044).
-Context: company · período · filtros ativos. Ask AI abre com o conjunto filtrado ("resuma o que está aberto").
-User sees: 1 resumo (abertos · alta · oportunidades · resolvidos) · 2 filtros (domínio · tipo · severidade · status · fonte) · 3 grupos por prioridade (Q13): Precisa de ação · Para saber · Oportunidades · 4 item: tipo · título · entidade · fonte · desde · `dado:` compacto · status.
-Primary actions: item → Insight Detail · resolver · snooze.
-Secondary actions: filtrar · ordenar (severidade · recência) · marcar visto · Ask AI · ver resolvidos.
-Output: item escolhido · fila triada.
-Next: Insight Detail.
-States: vazio ("nada precisa de atenção") · sem metas / regras (CTA Goals) · só resolvidos · sync parcial · loading.
+Purpose: lista priorizada do que as regras encontraram na Meta Ads (precisa de ação, para saber, oportunidades), com a triagem e o que foi resolvido nos últimos 30 dias.
+Entry: Início (Ver todos os achados) · sino (achado novo em Precisa de ação) · trilha do 04.1 · paleta. No menu acende Início (PD-044).
+Context: empresa · filtro. Perguntar à IA abre com "N abertos" e os 5 primeiros títulos.
+User sees: 1 trilha Início › Achados, título, resumo ("N abertos · M altas"; nada aberto, "Nada precisa de atenção.") e o filtro · 2 grupos **Precisa de ação · Para saber · Oportunidades** (grupo vazio não aparece) · 3 linha: marca de severidade, título (link), "{entidade} · desde {dia}", `dado:`, nota (em acompanhamento e a data · adiado até · Nª vez em 30 dias) e "⋯".
+Primary actions: linha → 04.1 · "⋯" Adiar 7 dias · Resolver · Reabrir (no resolvido), com Desfazer.
+Secondary actions: filtro (Abertos · Em acompanhamento · Adiados · Resolvidos nos últimos 30 dias) · Perguntar à IA.
+Output: achado escolhido · fila triada, no banco.
+Next: 04.1.
+States: sem dado da Meta Ads (lacuna da fonte) · fonte em falha com dado (faixa) · carregando · falha ("Não foi possível carregar os achados." + Tentar de novo) · nada aberto ("Nada fora do esperado na Meta Ads. As regras rodam a cada sincronização.") · filtro vazio ("Nenhum achado em {filtro}.") · triagem que falha ("Não foi possível agora. Tente de novo." · "Este achado já voltou a abrir.").
+Vigente desde 2026-10-16 (PD-087): só os achados da empresa aberta, gerados no banco (`interno.detectar`); domínio, tipo e fonte saem dos filtros (uma fonte só).
 
 Decision log
 - 2026-09-19 — organização principal por prioridade (PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES); alert / insight / opportunity são badge e filtro, não agrupamento. Regras em `detection-rules.md`.
@@ -561,19 +719,41 @@ Para saber · Oportunidades: o mesmo desenho
 ```
   Filtro: Abertos (inclui os em acompanhamento) · Em acompanhamento · Adiados · Resolvidos nos últimos 30 dias. Ordem: severidade, depois o mais recente. Regra desligada em Metas tira os achados dela da lista. Nada aberto: "Nada fora do esperado na Meta Ads. As regras rodam a cada sincronização.". Uma linha por regra × entidade (campanha, conta ou fonte); a que volta a disparar em 30 dias conta a vez ("2ª vez em 30 dias").
 
+- 2026-10-16 — **Só dado real e a trilha (PD-087)** (`intelligence-screen.tsx` · `achados-empresa-real.tsx` · `components/achado-linha.tsx`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: a rota só abre os achados da empresa aberta; o feed de exemplo (seed e a fila de triagem no navegador) saiu do código. Trilha Início › Achados no topo. Filtro Abertos (inclui os em acompanhamento) · Em acompanhamento · Adiados · Resolvidos nos últimos 30 dias. Grupos Precisa de ação · Para saber · Oportunidades, por severidade e depois o mais recente; grupo vazio não aparece. Triagem pelo "⋯" (Adiar 7 dias · Resolver · Reabrir), com a nota "Adiado até {dia}." e Desfazer por 8 s. Falha com Tentar de novo.
+  - Why: Achados mora fora do menu, abaixo do Início (PD-044), e a tela real não tinha o caminho de volta; PD-087.
+  - Impacts: 01 (Ver todos os achados) · 04.1 · 15 (achado novo leva ao detalhe).
+
+```
+Início › Achados
+Achados                                                        (Abertos ▾)
+3 abertos · 1 alta
+┌ Precisa de ação · 2 ──────────────────────────────────────────────────┐
+│ ⚠ CPA +40% na Prospecção BR                                         ⋯ │
+│   Prospecção BR · desde 14 out                                        │
+│   dado: CPA R$ 70 nos últimos 7 dias vs R$ 50 nos 7 anteriores        │
+│   2ª vez em 30 dias                                                   │
+└───────────────────────────────────────────────────────────────────────┘
+┌ Para saber · 1 ┐        (Oportunidades: some quando vazio)
+⋯ → Adiar 7 dias · Resolver   (resolvido: Reabrir)   nota "Adiado até 23 out."  Desfazer
+```
+
 ---
 
 ## SCREEN 04.1 Insight Detail · PD-004 · PD-008 · PD-016
 
-Purpose: explicar um item em camadas separadas (detecção → evidência → recomendação) e levar à ação com a evidência à vista.
-Entry: Feed · Home · Campaign / Product Detail · link em report · e-mail.
-Context: company · item (tipo · entidade · fonte · conta · período da detecção). Ask AI abre com o insight + evidências.
-User sees: 1 cabeçalho (tipo · título · entidade · fonte · desde · status) · 2 DETECÇÃO (regra · valor vs limite · mini chart · fonte · conta · período) · 3 EVIDÊNCIA: DADO · INTERPRETAÇÃO · HIPÓTESE · 4 RECOMENDAÇÃO (IA, com evidência citada) · 5 ações · 6 histórico do item (ocorrências · ações anteriores).
-Primary actions: Investigate (→ Explorer / Commerce filtrado) · Ask AI · Agent · Ajustar → Action Preview (camada).
-Secondary actions: ignorar · snooze · resolver · ajustar regra / meta → Goals · + Report.
-Output: ação executada ou decisão registrada (status).
-Next: Explorer · Commerce · Conversa com o agente · Action Preview · Feed.
-States: dado insuficiente para interpretação (só DETECÇÃO) · fonte com erro · ação indisponível (API) · já resolvido / snoozed · recorrente (badge "3ª vez em 30d").
+Purpose: explicar um achado em camadas (detecção, dado, leitura da IA) e levar à ação com a evidência à vista: investigar, pedir ao agente, registrar a decisão ou triar.
+Entry: 04 · Insights do Início · Achados da campanha (02.3) · ⚠ do Desempenho · sino · relatório.
+Context: empresa · achado (regra · entidade · conta · período da detecção). Perguntar à IA abre com o achado como entidade (`insight`), o título e o dado.
+User sees: 1 trilha Início › Achados › {título}, marca e título, "{Severidade}, {grupo} · {entidade}, Meta Ads, desde {dia}", o estado (Aberto · Visto · Adiado até · Em acompanhamento · Resolvido) e "Nª vez em 30 dias" · 2 **Detecção**: regra, fonte e conta, valor contra a referência (antes ou meta), período e limite, `dado:` e a série por dia que a regra leu · 3 **Leitura da IA**: interpretação, hipótese, recomendação, "Escrita em {dia}, com o dado da detecção." e Perguntar sobre ele · 4 **Em acompanhamento** (decidido: o texto, o critério, "Verificar em") · 5 ações · 6 **Histórico** (o que aconteceu e quem fez).
+Primary actions: Investigar (campanha → 02.3 · conta → 02 · fonte → 14) · Pedir ao {agente} (→ `/agents/<id>?achado=<id>`) · Registrar decisão (diálogo: o que foi decidido e o critério; 7 dias em acompanhamento).
+Secondary actions: Adiar 7 dias · Resolver · Reabrir · "⋯": Criar relatório e Ajustar a meta (regras G e B) ou Ver as regras de detecção (→ 07).
+Output: decisão ou status registrados no banco, com histórico. Nada é aplicado na Meta Ads: a conexão só lê (PD-090).
+Next: 02.3 · 02 · 14 · 06.1 · 08 · 07 · 04.
+States: abrir achado aberto o marca como Visto · achado não encontrado ("Ele pode ter sido resolvido há mais de 30 dias." + Voltar aos Achados) · sem dado da Meta Ads (lacuna) · carregando · falha (Tentar de novo) · sem leitura da IA (o bloco não aparece) · achado de fonte ou de qualidade (sem agente) · decidido (sem Registrar decisão) · adiado (sem Adiar) · resolvido (só Reabrir) · recorrente ("2ª vez em 30 dias").
+Vigente desde 2026-10-16 (PD-087 · PD-090): a prévia de ajuste e a proposta do agente na prévia (04.2) não existem na tela real; a proposta do agente fica registrada no achado.
 
 Decision log
 - 2026-09-19 — Action Preview é camada contextual sobre o Detail (estado atual → mudança → confirmar → registro), sem rota própria; a evidência permanece visível ao confirmar. Sem tela 04.2.
@@ -699,6 +879,34 @@ Histórico   1 out  Decisão: reduzir o orçamento da Prospecção, por Arthur B
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
+- 2026-10-16 — **Visto ao abrir, Pedir ao agente e só dado real (PD-087 · PD-090)** (`insight-detail-screen.tsx` · `achado-empresa-real.tsx` · `achado-texto.ts` › `agenteDoAchado` · `public.triar_achado`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: a rota só abre o achado da empresa aberta; o detalhe de exemplo (prévia de ajuste, proposta do agente, fila no navegador) saiu do código. Abrir um achado aberto o marca como **Visto** uma vez (o histórico registra "Marcado como visto" e quem viu); o banco só aplica o visto em achado aberto, então ele não desfaz um Adiar ou Resolver que chegue antes. Ações: Investigar; **Pedir ao {agente}** (regra do CTR vai ao Analista de criativos; custo, resultado e ritmo, ao Analista de mídia paga; achado de fonte ou de qualidade não tem agente); Registrar decisão; Adiar 7 dias; Resolver (resolvido: Reabrir). No "⋯": **Criar relatório** e "Ajustar a meta" (regras G e B) ou "Ver as regras de detecção". Trilha Início › Achados › título. Falha com Tentar de novo.
+  - Why: revisão da frente (o visto chegando depois do Adiar reabria o achado); PD-031 (a triagem); PD-090 (o agente parte do achado, com ele no contexto).
+  - Impacts: 06.1 (lê `?achado=` e manda `contexto.achado` ao servidor) · 08 (relatório com a entidade) · `triar_achado` (quem redefinir a função mantém a regra do visto).
+
+```
+Início › Achados › CPA +40% na Prospecção BR
+⚠ CPA +40% na Prospecção BR
+Alta, precisa de ação · Prospecção BR, Meta Ads, desde 14 out
+Visto · 2ª vez em 30 dias
+┌ Detecção ─────────────────────────────────────────────────────────────────┐
+│ Regra   Alta em métrica de custo      Fonte e conta  Meta Ads, Prospecção BR│
+│ Valor   R$ 70 vs R$ 50 antes          Período  8–14 out vs 1–7 out · limite +20% │
+│ dado: CPA R$ 70 nos últimos 7 dias vs R$ 50 nos 7 anteriores              │
+│ ▁▂▃▅▆▇ CPA por dia nos dias que a regra leu                               │
+└───────────────────────────────────────────────────────────────────────────┘
+┌ Leitura da IA ────────────────────────────────────────────────────────────┐
+│ INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO                                    │
+│ Escrita em 14 out, com o dado da detecção.   Perguntar sobre ele          │
+└───────────────────────────────────────────────────────────────────────────┘
+[Investigar] (Pedir ao Analista de mídia paga) (Registrar decisão) (Adiar 7 dias) Resolver  ⋯
+                                         ⋯ → Criar relatório · Ajustar a meta (G e B) ou Ver as regras de detecção
+Histórico   15 out  Marcado como visto, por {pessoa}
+            14 out  Detectado
+```
+
 ---
 
 ## SCREEN 05 Ask AI · PD-002 · PD-012 · PD-016
@@ -714,7 +922,7 @@ Primary actions: perguntar · seguir sugestão · abrir entidade citada (Campaig
 Secondary actions: editar chips (registrado) · [Atualizar contexto] · nova conversa · "abrir no Explorer" · copiar / salvar resposta · mostrar fontes · feedback útil / não · retomar thread.
 Output: resposta com **só as camadas necessárias** de DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO + blocos (KPIs · tabela · gráfico · comparação · links · ações) + fontes (fonte · conta · período).
 Next: entidade citada · Conversa com o agente · Action Preview · Explorer / Commerce com a visão · Insight Detail.
-States: sem contexto (global: sugere perguntas da company) · **contexto desatualizado** (tela atrás mudou: banner "Contexto: Campanha X · tela atual: Campanha Y → [Atualizar contexto] · nova conversa") · dados insuficientes (DADO parcial + aviso) · fonte stale / desconectada (aviso na resposta) · fora dos dados disponíveis (diz o que não sabe; nunca inventa métrica) · **status operacional** ("Consultando Meta Ads…" · "Comparando períodos…" · "Buscando metas…" · "Preparando análise…"; nunca raciocínio interno como conteúdo) · tracking insuficiente (relação indisponível + CTA) · erro.
+States: sem contexto (global: sugere perguntas da company) · **contexto desatualizado** (tela atrás mudou: banner "Contexto: Campanha X · tela atual: Campanha Y → [Atualizar contexto] · nova conversa") · dados insuficientes (DADO parcial + aviso) · fonte stale / desconectada (aviso na resposta) · fora dos dados disponíveis (diz o que não sabe; nunca inventa métrica) · **status operacional** ("Consultando Meta Ads…" · "Comparando períodos…" · "Buscando metas…" · "Preparando análise…"; nunca raciocínio interno como conteúdo) · tracking insuficiente (relação indisponível + CTA) · erro · **desde 2026-10-16** (PD-087 · PD-088 · PD-089): sem a Meta Ads conectada (responde com o print e a pergunta e avisa) · IA desligada no espaço (Conectar o OpenRouter ou a quem pedir) · leitura do painel falhou (Tentar de novo) · sem empresa (Criar empresa) · imagens subindo (um envio por vez).
 
 Regras: nunca inventar métrica · sempre fonte · conta · período · hipótese nunca como causa · resposta que é uma visão oferece "abrir no Explorer" · thread preserva contexto inicial, mensagens, mudanças explícitas de contexto e entidades / fontes / períodos usados.
 
@@ -835,6 +1043,51 @@ CPA R$ 130 · +30%                        fontes: Meta Ads · Loja Teste Princip
 1 fonte consultada ▾  ⧉  👍 👎           Conferir em Desempenho
 ```
   Cobrança (PD-064): 1 crédito do espaço por resposta com dado, no servidor, quando a resposta chega; "fora das fontes" (vendas da loja, GA4, CRM) diz o que falta e não gasta; resposta interrompida não gasta. Sem saldo a pergunta não sai e a nota de créditos leva a Configurações › Créditos de IA. Conversas no banco, de quem perguntou, por empresa (Q88 A): o expandido lista as 30 mais recentes ("hoje, 14:05 · Desempenho") e retoma qualquer uma, em qualquer aparelho; trocar o contexto e o Útil gravam a conversa inteira. O histórico vai ao modelo em texto (pergunta e resposta), sem o raciocínio de outra resposta. Abrir, fechar ou expandir o painel não interrompe a resposta. Sem dado da Meta Ads, a nota de sempre; IA desligada no deploy: "O Perguntar à IA ainda não está disponível para a {empresa}.".
+- 2026-10-16 — **Só dado real, imagem na pergunta e a IA do espaço (PD-087 · PD-088 · PD-089)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision:
+  - Um painel só, o real (`ask-panel-empresa-real.tsx`). Saem o painel de exemplo (`ask-panel.tsx`), o roteiro por regex (`features/ask-ai/runtime/*`) e o `ScriptedTransport`. Saldo, custo e modelo vêm de `useIa`; as sugestões são por tela, sem número, no vocabulário da empresa (`lib/ia/sugestoes.ts`); o status é lido das consultas que chegam ("Consultando Meta Ads…", "Lendo a imagem…", "Preparando a resposta…").
+  - Abaixo do campo, discreto: "{modelo} responde · 1 crédito por resposta com dado". Resposta sem dado mostra "Onde conferir" no lugar de "1 fonte consultada".
+  - **Imagem (PD-089)**: até 4 por pergunta, pelo clipe, colando ou soltando em qualquer ponto da conversa (fora do painel o navegador segue o padrão), com miniaturas que dá para tirar. Sobem para o banco e a mensagem leva só a referência; o histórico mostra a imagem, ou "Imagem indisponível" quando ela não abre. Modelo que não lê imagem desliga o clipe com a dica "O modelo que responde neste espaço não lê imagem.". Pergunta só com imagem ganha o título "Imagem anexada".
+  - **Um envio por vez**: enquanto as imagens sobem, sugestões, próximas perguntas, Nova conversa e a lista de conversas ficam desligadas; depois do upload o envio confere de novo a conversa, a resposta em andamento e o saldo. Se não sai, o campo guarda texto e imagens, e tentar de novo reaproveita as que já subiram.
+  - **Sem a Meta Ads conectada** (ou na primeira sincronização), a conversa abre do mesmo jeito: a IA lê o print e a pergunta e diz em uma frase que os números da conta entram ao conectar. Nota acima do campo: "A Meta Ads ainda não está conectada nesta empresa. A IA responde com o que você mandar, como o print do Gerenciador de Anúncios, e passa a ler os números da conta quando ela estiver conectada." com o link "Conectar a Meta Ads" (Integrações › Mídia). Substitui "Ainda não há dado da {empresa} para ler." (2026-09-29).
+  - **IA desligada** (sem chave do espaço nem da plataforma · PD-088): quem gerencia o espaço vê "Conecte o OpenRouter para a IA responder." com Conectar o OpenRouter (→ Integrações › Inteligência artificial); os outros leem "A IA ainda não foi ligada neste espaço. Peça a {nome de quem gerencia} para conectar o OpenRouter.". O 503 `ia_sem_configuracao` no meio da conversa mostra o mesmo aviso, compacto. Substitui "O Perguntar à IA ainda não está disponível para a {empresa}.".
+  - **Leitura do painel falhou** (`/conexoes` ou `/ia`): "Não foi possível abrir a conversa agora." com Tentar de novo, que relê as duas; reabrir o painel e voltar à janela também releem. **Sem empresa** (`AskPanelSemEmpresa`): "A IA responde sobre os dados de uma empresa. Crie a primeira empresa do espaço para perguntar." com Criar empresa (some em /onboarding).
+  - **Painel e expandido são a mesma conversa montada**: ela é desenhada uma vez e muda de lugar entre os dois, então expandir, recolher e fechar não perdem o rascunho, as imagens escolhidas, o envio em andamento nem o erro dele. O expandido tem um X só (fecha o painel) e Recolher, e abre com o foco no campo.
+  Why: PD-087 (nada inventado), PD-088 (a IA é a do espaço, pelo OpenRouter) e PD-089 (o print das campanhas é o jeito mais rápido de mostrar o que a pessoa vê, inclusive de uma conta ainda não conectada). A revisão mostrou que dois envios ao mesmo tempo cobravam duas vezes ou mandavam a pergunta para uma conversa fora da tela, que o navegador abria o arquivo solto fora do campo, que uma falha da API deixava o esqueleto para sempre, que o que a pessoa ainda não tinha enviado sumia ao mudar de tamanho e que o segundo X do expandido só recolhia.
+  Impacts: `ask-panel-empresa-real.tsx` · `ask-conversation.tsx` · `ask-panel-sem-dado.tsx` · `app-shell.tsx` (só a troca do painel) · `lib/ia/*` · `lib/conta/ia.ts` · `lib/conta/anexos.ts` · `server/rotas/ia.ts` · `server/ia/copiloto.ts`; saem `ask-panel.tsx` e `features/ask-ai/runtime/*`.
+
+```
+┌ Perguntar à IA                      Expandir  ✕ ┐
+│ Contexto                          Nova conversa │
+│ [Loja Teste] [Desempenho] [1–16 out] +2         │
+├─────────────────────────────────────────────────┤
+│                   ┌ [img] campanhas.png      ┐  │
+│                   └ o que este print diz?    ┘  │
+│ Consultou Meta Ads ▾                            │
+│ dado: No print, investimento R$ 1.234 …         │
+│ Na Meta Ads, CPA R$ … no mesmo período.         │
+│ 1 fonte consultada ▾                 ⧉  👍  👎  │
+├─────────────────────────────────────────────────┤
+│ (sem Meta) A Meta Ads ainda não está conectada… │
+│            Conectar a Meta Ads                  │
+│ [Qual conjunto…?] [Comparar com…]               │
+│ ┌ [mini][mini] ✕                             ┐  │
+│ │ Pergunte sobre Desempenho…                 │  │
+│ │ 📎 Enter envia; Shift+Enter quebra    (↑)  │  │
+│ └────────────────────────────────────────────┘  │
+│   GPT-6.1 Sol responde · 1 crédito por resposta │
+│   com dado                                      │
+└─────────────────────────────────────────────────┘
+
+IA desligada (quem gerencia)    Leitura falhou                Sem empresa
+┌ Perguntar à IA          ✕ ┐   ┌ Perguntar à IA          ✕ ┐   ┌ Perguntar à IA          ✕ ┐
+│ Conecte o OpenRouter para │   │ Não foi possível abrir a  │   │ A IA responde sobre os    │
+│ a IA responder.           │   │ conversa agora.           │   │ dados de uma empresa. …   │
+│ [Conectar o OpenRouter]   │   │ [Tentar de novo]          │   │ [Criar empresa]           │
+└───────────────────────────┘   └───────────────────────────┘   └───────────────────────────┘
+```
 
 ---
 
@@ -1008,15 +1261,16 @@ proposta     pendente     [Levar para a prévia] [Recusar]      Aurora: [Abrir D
 
 ## SCREEN 07 Goals · PRD · PD-020
 
-Purpose: definir e acompanhar metas por company · conta · canal · período; ligar/desligar regras de detecção.
-Entry: nav · Home (KPI sem meta) · Campaign / Product ("meta para…").
-Context: company · período. Ask AI abre com "Goals · N metas · M fora da meta".
-User sees: 1 resumo (N metas · no alvo · em risco · abaixo) · 2 lista de metas (métrica · escopo · alvo · atual · progresso · status · fonte) · 3 regras de detecção com on/off (produto controla thresholds — PD-020).
-Primary actions: nova meta (Dialog: métrica · escopo · alvo · período) · editar inline · ligar/desligar regra.
-Secondary actions: abrir métrica no Explorer / Commerce.
-Output: meta criada / regra alterada (local).
-Next: Performance · Commerce · Intelligence.
-States: sem metas (CTA) · meta sem dado da fonte.
+Purpose: definir e acompanhar as metas do mês da empresa sobre a Meta Ads, e ligar ou desligar as regras de detecção.
+Entry: menu (Inteligência › Metas) · Início (Definir meta, `?nova=1&metrica=`) · Comece por aqui (Definir metas) · 04.1 (Ajustar a meta · Ver as regras de detecção).
+Context: empresa · mês corrente (o período do topo não muda esta tela). Perguntar à IA abre com "N metas em {mês}" e o status de cada uma.
+User sees: 1 título, resumo ("N de M no alvo" ou "Nenhuma meta em {mês}") com o frescor da Meta Ads, e Nova meta · 2 faixa da fonte (com dado) ou lacuna da fonte (sem dado) · 3 tabela Métrica · Alvo · Atual · Distância · Status · ⋯, com a nota da projeção nas cumulativas · 4 **Sem meta · N**: o atual do mês e a sugestão pelo seu histórico, com Usar e Definir · 5 **Regras de detecção** (as 11 que a Meta Ads sustenta), com interruptor.
+Primary actions: Nova meta (diálogo: Métrica e Alvo) · Editar · Excluir (com Desfazer) · Usar a sugestão · ligar ou desligar regra.
+Secondary actions: Definir (o diálogo com a métrica e a sugestão preenchidas) · Perguntar à IA.
+Output: meta e regra no banco; salvar ou excluir meta roda as regras na hora.
+Next: 01 · 04.
+States: sem dado da fonte (a tela abre: lacuna, atual vazio e "sem dado ainda", sem sugestão) · carregando · falha das metas ou dos números da Meta Ads (Tentar de novo) · toda métrica com meta (Nova meta desabilitado) · dia 1 sem dado.
+Vigente desde 2026-10-16 (PD-087): sem benchmark de segmento (era inventado; da PD-071 fica só a sugestão pelo histórico) e sem as métricas de site, loja e CRM até haver conector (PD-095).
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): progresso em barra fina + %, status como ponto colorido, regras listadas por id da `detection-rules.md`; thresholds não editáveis (PD-020).
@@ -1067,6 +1321,30 @@ CPA          R$ 45       R$ 39,70    −R$ 5,30               dentro do teto    
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
   Métricas: Orçamento (o investimento do mês), o resultado (Conversões ou Leads), CPA ou CPL, ROAS (só quem vende), CTR e CPM. Nova meta: Métrica e Alvo; Usar cria com a sugestão; Definir abre o diálogo com a métrica. Sugestão pelo seu histórico (PD-071): o mês passado com 5% de melhora no sentido da métrica, e o orçamento igual. Administrador e Membro criam, editam, excluem e ligam ou desligam regras (Q81 A). Salvar ou excluir meta roda as regras na hora: a meta nova já pode abrir um achado G. Dia 1 sem dado: "sem dado ainda".
+
+- 2026-10-16 — **Sem benchmark inventado e aberta sem fonte (PD-087)** (`goals-screen.tsx` · `metas-empresa-real.tsx`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: a rota só abre as metas da empresa aberta; as metas de exemplo e o benchmark do segmento saíram do código. Métricas: Orçamento, o resultado (Conversões ou Leads), CPA ou CPL, ROAS (só quem vende), CTR e CPM. **Sem meta** sugere pelo seu histórico: o mês passado com 5% de melhora no sentido da métrica, e o orçamento igual; sem o mês passado, sem sugestão. Sem dado da Meta Ads a tela abre do mesmo jeito, porque definir a meta é um dos primeiros passos: a lacuna da fonte no topo, a tabela sem atual ("sem dado ainda") e a linha "A sugestão pelo seu histórico aparece depois da primeira sincronização.". Falha das metas ou dos números da Meta Ads com Tentar de novo.
+  - Why: PD-087: o benchmark do segmento era um número inventado e não há base real; Comece por aqui manda definir metas antes de a Meta Ads terminar a importação.
+  - Impacts: PD-071 (fica a sugestão pelo histórico) · 01 · 11.1 · 04.1 (Ajustar a meta).
+
+```
+Metas                                                                 [Nova meta]
+2 de 3 no alvo · Meta Ads atualizada até 14:05 de hoje
+Métrica      Alvo        Atual       Distância              Status            ⋯
+Orçamento    R$ 15.000   R$ 8.700    projeção R$ 16.900     acima do ritmo    ⋯  Editar · Excluir
+Conversões   400         182         projeção 352           no ritmo          ⋯
+CPA          R$ 50       R$ 48       −R$ 2                  dentro do teto    ⋯
+Projeção: o que acumulou até agora, esticado para o mês (16 de 31 dias). É estimativa, não garantia.
+┌ Sem meta · 3 ───────────────────────────────────────────────────────────────────────┐
+│ ROAS   3,1x em outubro, sugestão 3,3x pelo seu histórico (setembro)   (Usar) Definir │
+│ CTR    1,4% em outubro, sugestão 1,5% pelo seu histórico (setembro)   (Usar) Definir │
+└─────────────────────────────────────────────────────────────────────────────────────┘
+┌ Regras de detecção: as 11 da Meta Ads, em duas colunas, com interruptor ┐
+sem fonte: lacuna da Meta Ads no topo · Atual vazio · "sem dado ainda" ·
+           "A sugestão pelo seu histórico aparece depois da primeira sincronização."
+```
 
 ---
 
@@ -1200,37 +1478,119 @@ Todos · Playbooks · Modelos · Planilhas · Ferramentas · Cargos
 
 - 2026-09-26 — Implementação: 18 documentos em 5 categorias, gerados por `scripts/materiais/gerar.py` (o conteúdo dos seis playbooks veio do playbook interativo, em `scripts/materiais/playbooks.json`). O PDF leva o logotipo vetorial (os mesmos contornos de `brand-paths.ts`); DOCX e XLSX levam o nome da marca em texto no cabeçalho. Exemplos de depoimento nos modelos ficam entre colchetes, para preencher com dado real.
 
+**Revisão 2026-10-16 (PD-087 · PD-094): Formações do banco, Processos com o "baixado" no banco.** Vale sobre o que está acima.
+
+**09 Formações** (`/learn`)
+Purpose: aprender com as formações publicadas pela equipe da The Growth, com o progresso e os certificados da pessoa.
+Entry: menu (Formações) · paleta · breadcrumb de 09.1 e 09.2 · sino (certificado emitido).
+Context: pessoa (progresso e certificados, no banco). Perguntar à IA abre com "Formações", a formação em andamento (ou "Nenhuma formação em andamento"), quantas estão publicadas e as aulas concluídas.
+User sees: 1 cabeçalho: h1 e o resumo sem zero ("5 de 12 aulas concluídas · 1 certificado"; sem aula concluída, "3 formações · 12 aulas"; catálogo vazio, nada) e, só para a equipe da The Growth, **Editar catálogo** (09.4) · 2 busca e categorias (só as que têm formação) · 3 Continuar de onde parou · Destaque no oceano (escolhido pela equipe: Começar formação ou Continuar formação, O que você vai aprender) · Explorar formações · 4 Concluídas e certificados (Ver certificado).
+Primary actions: abrir formação (cartão) · começar ou continuar (→ aula).
+Secondary actions: buscar (`?q=`) · categoria (`?categoria=`) · ver certificado · Editar catálogo (equipe).
+Output: formação ou aula aberta.
+Next: 09.1 · 09.2 · 09.4 (equipe).
+States: carregando (esqueleto) · **catálogo vazio** ("Nenhuma formação publicada ainda." e "As formações da The Growth aparecem aqui quando forem publicadas, com o seu progresso e o certificado de cada uma."; para a equipe, Criar a primeira formação → 09.5) · busca sem resultado · falha ("Não foi possível carregar as formações." com Tentar de novo) · equipe vê também os rascunhos, com "· rascunho" no cartão.
+
+**10 Processos** (`/processes`)
+Purpose: baixar os documentos da The Growth (playbooks, modelos, planilhas, ferramentas, cargos) e aplicá-los com um agente.
+Entry: menu (Processos) · "Documentos para aplicar" de 09.1 e 09.2 · `/playbooks/:id` (→ `?item=`).
+Context: pessoa (o "baixado" é dela, no banco). Perguntar à IA abre com "Processos", o resumo e a contagem por categoria.
+User sees: h1 · "{N} documentos · {M} baixados por você" (sem baixado, só "{N} documentos") · busca · Todos · Playbooks · Modelos · Planilhas · Ferramentas · Cargos · grade de cartões: título, para que serve, "{categoria} · {formato}, {tamanho}" ou "✓ Baixado · {formato}, {tamanho}", **Baixar** (ou Baixar de novo) e, quando há agente, Aplicar com agente.
+Primary actions: baixar (arquivo de `public/materiais/`; registra o "baixado" e conta as vezes).
+Secondary actions: buscar (`?q=`) · categoria (`?categoria=`) · aplicar com agente (`/agents/<agente>?material=<id>`).
+Output: arquivo baixado · nota "Documento baixado: {título}".
+States: busca sem resultado · `?item=` rola até o documento e o destaca.
+
+```
+Formações                                              [Editar catálogo]*
+5 de 12 aulas concluídas · 1 certificado
+[Buscar formação ×]  Todas · Tráfego Pago · Growth …
+Continuar de onde parou   ┌ cartão ┐ ┌ cartão ┐
+┌ Destaque (oceano) ──────────────────────────────────┐
+│ Título · categoria         [Começar formação] [Ver]  │
+│ O que você vai aprender  ✓ … ✓ …                     │
+└──────────────────────────────────────────────────────┘
+Explorar formações  ┌cartão┐ ┌cartão┐ ┌cartão · rascunho*┐
+Concluídas e certificados   Título · 16 out   [Ver certificado]
+vazio: Nenhuma formação publicada ainda.
+       As formações da The Growth aparecem aqui quando forem publicadas…
+       [Criar a primeira formação]*
+* só para a equipe da The Growth
+
+Processos                                   [Buscar documento]
+18 documentos · 3 baixados por você
+Todos · Playbooks · Modelos · Planilhas · Ferramentas · Cargos
+┌ Revisão do funil ─────────┐┌ 150 ferramentas de marketing ┐
+│ Achar a etapa que perde…  ││ Por categoria, uso e preço   │
+│ ✓ Baixado · PDF, 180 KB   ││ Ferramentas · XLSX, 40 KB    │
+│ [Baixar de novo] Aplicar… ││ [Baixar]                     │
+└───────────────────────────┘└──────────────────────────────┘
+```
+
+Decision log
+- 2026-10-16 — **09 Formações do banco, começando vazio (PD-087 · PD-094)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: o catálogo publicado vem do banco (`/api/formacoes`), com o progresso da pessoa, e começa vazio: nada de formação inventada (sai o seed de `mocks/learn.ts` da tela, o `SAMPLE_VIDEO` e `public/media/*`). Mantém busca, categorias, Continuar de onde parou, destaque editorial, Explorar formações e Concluídas e certificados (`/api/certificados`). Quem é da equipe da The Growth vê também os rascunhos e o botão Editar catálogo, que só aparece com a chave secreta configurada no deploy. Falha de carga mostra Tentar de novo. O `LearnProvider` fica só com a nota da última ação.
+  Why: PD-087 (sem curso inventado) e PD-094 (o catálogo é da The Growth, editado pela equipe dela). O subtítulo não mostra zero (PD-046).
+  Impacts: `learn-screen.tsx` · `components/course-card.tsx` · `lib/conta/conteudo.ts` · `server/rotas/conteudo.ts` · `supabase/migrations/20261016170000_conteudo.sql` · `app/learn.tsx`.
+- 2026-10-16 — **10 Processos com o "baixado" no banco (PD-094)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: os documentos de `public/materiais/` são conteúdo do produto, com o catálogo em `src/content/materiais.ts` (sai `mocks/misc`). O "baixado" é da pessoa, no banco (`registrar_download`, `materiais_baixados`), e conta as vezes; o subtítulo diz quantos ela baixou. Busca, categoria e `?item=` seguem na URL.
+  Why: PD-072 e PD-094: o material já era da The Growth; muda de pasta, não de conteúdo. O "baixado" no navegador não acompanhava a pessoa em outro aparelho (PD-087).
+  Impacts: `processes-screen.tsx` · `src/content/materiais.ts` · `/api/materiais/*` · `components/material-list.tsx` (09.1 e 09.2).
+
 ---
 
 ## SCREEN 09.1 Formação · PD-035
 
 Purpose: ver o que a formação cobre e seguir de onde parou.
-Entry: card do catálogo · breadcrumb da aula · link de playbook ("formação: …").
-Context: company · usuário. Ask AI abre com "Formação: <nome> · <categoria>".
-User sees: breadcrumb · categoria · título · descrição · aulas · duração · nível · instrutor · Conteúdo (módulos → aulas com estado concluída / próxima / a fazer, duração, resumo) · O que você vai aprender · Playbooks desta formação · rail: Seu progresso (barra, próxima aula, Começar/Continuar formação) · Certificado (bloqueado com "faltam N aulas" ou Ver certificado).
-Primary actions: começar/continuar formação (→ próxima aula não concluída).
-Secondary actions: abrir qualquer aula · refazer formação (concluída) · ver certificado · baixar playbook · aplicar com Agentes.
-Output: aula aberta · certificado (Dialog: visualizar · baixar · copiar link de validação).
-Next: 09.2 Aula · Conversa com o agente.
-States: não iniciada · em andamento · concluída · sem playbook próprio · formação não encontrada.
+Entry: cartão do catálogo · breadcrumb da aula · Ver como aluno (09.4 · 09.5, equipe).
+Context: pessoa (progresso e certificado, no banco). Ask AI abre com "Formação: <nome> · <categoria>".
+User sees: breadcrumb "Formações › {título}" · h1 · descrição · "{categoria} · {nível}, com {professor}" · faixa de rascunho (só a equipe chega: "Rascunho. Só a equipe da The Growth vê esta formação; na prévia, progresso e anotações não são salvos.") · **Conteúdo** ("8 aulas · 1h10"; módulos → aulas com estado concluída / próxima / a fazer, duração) ou "Esta formação ainda não tem aulas." · O que você vai aprender · **Documentos para aplicar** (os documentos de Processos do tema, com Baixar e o "baixado" da pessoa; some quando não há) · cartão **Seu progresso** (estado, barra só em formação começada, "Próxima aula · 6 de 8", Começar formação · Continuar formação · Rever as aulas) com o **Certificado** embaixo (bloqueado: "Liberado ao concluir as 8 aulas. Faltam 3."; devido: "Todas as aulas concluídas." com Emitir certificado; emitido: "Emitido em {data}." com Ver certificado).
+Primary actions: começar ou continuar formação (→ próxima aula não concluída).
+Secondary actions: abrir qualquer aula · rever as aulas (concluída) · emitir certificado · ver certificado · baixar documento.
+Output: aula aberta · certificado (diálogo: o certificado, "Copiar link de validação", "Imprimir ou salvar em PDF" → 09.3 com `?imprimir=1`).
+Next: 09.2 Aula · 09.3 Validação.
+States: não iniciada · em andamento · concluída · certificado devido (todas concluídas, sem certificado: a pessoa não tinha nome no perfil, ou a aula que faltava foi apagada) · sem nome no perfil (diálogo "Seu nome no certificado") · rascunho (só a equipe) · formação não encontrada (404) · falha ("Não foi possível carregar a formação." com Tentar de novo).
 
 ```
 Formações › Estrutura de campanhas na Meta Ads
 Estrutura de campanhas na Meta Ads
+Para quem gerencia a verba e quer…
 Tráfego Pago · Intermediário, com William Brito
-┌ Conteúdo · 8 aulas · 2h ────────┐ ┌ Seu progresso ────────────┐
-│ Módulo 1 · Fundamentos          │ │ ▓▓▓▓▓░░ 5 de 8 aulas      │
-│ ✓ 1. Objetivos…         14:00   │ │ Próxima · 6 de 8          │
-│ ▶ 6. Fase de aprendizado próxima│ │ [Continuar]               │
-│ ○ 7. Aumentar a verba…   16:20  │ │ 🔒 Certificado: liberado  │
-└─────────────────────────────────┘ │ ao concluir as 8. Faltam 3│
-O que você vai aprender · Playbooks  └───────────────────────────┘
+┌ Conteúdo  8 aulas · 1h10 ───────┐ ┌ Seu progresso    em andamento ┐
+│ Módulo 1 · Fundamentos          │ │ ▓▓▓▓▓░░ 5 de 8 aulas           │
+│ ✓ 1. Objetivos…         12:30   │ │ Próxima aula · 6 de 8          │
+│ ▶ 6. Fase de aprendizado próxima│ │ Fase de aprendizado            │
+│ ○ 7. Aumentar a verba…   9:20   │ │ [Continuar formação]           │
+├ O que você vai aprender ────────┤ │ ────────────────────────────── │
+│ ✓ …   ✓ …                       │ │ 🔒 Certificado                 │
+├ Documentos para aplicar ────────┤ │ Liberado ao concluir as 8      │
+│ Revisão do funil  [Baixar]      │ │ aulas. Faltam 3.               │
+│ ✓ Baixado · PDF, 180 KB         │ │ (devido: Todas as aulas        │
+└─────────────────────────────────┘ │  concluídas. [Emitir certif.]) │
+                                    └────────────────────────────────┘
+┌ Seu nome no certificado ─────────────────────────── ✕ ┐
+│ Você concluiu todas as aulas de {formação}. O         │
+│ certificado sai com o nome que você escrever, e ele   │
+│ fica também no seu perfil.                            │
+│ Nome completo [                              ]        │
+│                      [Cancelar] [Emitir certificado]  │
+└───────────────────────────────────────────────────────┘
 ```
 
 Decision log
 - 2026-09-22 — Criada (PD-035). Numeração contínua de aulas na formação (a 6ª é "6.", não "3." do módulo 2). Estado da aula por forma e texto (✓ · ▶ · ○ + "próxima"), não só cor.
 - 2026-09-23 — **Certificado com a marca real (PD-045)**: o cartão do certificado leva o logotipo The Growth como entregue (letras pretas, barras navy); o arquivo baixado diz "Certificado de conclusão · The Growth" e o código de validação passa a ter o prefixo TG.
 - 2026-09-23 — Limpeza de slop (PD-046): a categoria sai de cima do h1 (meta "Tráfego Pago · Intermediário, com William Brito"); "8 aulas · 2h" na meta do Conteúdo; "Playbooks desta formação" some quando vazio; progresso e certificado num cartão só ("Liberado ao concluir as 8 aulas. Faltam 5."); certificado no nome da pessoa logada (era o primeiro usuário da empresa ativa: na Aurora saía "Helena Prado"), sem o rótulo "CERTIFICADO DE CONCLUSÃO" e sem a frase do PDF.
+- 2026-10-16 — **Formação do banco, certificado com o nome do perfil (PD-087 · PD-094)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: módulos e aulas vêm do banco (`/api/formacoes/:slug`), com o progresso da pessoa. "Materiais desta formação" vira **Documentos para aplicar**: os documentos de Processos do tema, com o "baixado" da pessoa. O certificado é emitido no banco ao concluir todas as aulas de formação publicada, com o nome do perfil, nunca o e-mail; sem nome, a tela pede "Seu nome no certificado", que grava o nome no perfil e emite. Quando a formação está publicada, todas as aulas estão concluídas e não há certificado (a pessoa fechou o diálogo do nome, ou a aula que faltava foi apagada), o cartão mostra **Emitir certificado**. O diálogo do certificado copia o link de validação e abre a página dele para imprimir ou salvar em PDF. Só `nao_encontrado` mostra "Formação não encontrada"; qualquer outro erro mostra "Não foi possível carregar a formação." com Tentar de novo. Rascunho aparece com a faixa, só para a equipe.
+  Why: PD-094 (progresso e certificado da pessoa, no banco; validação pública sem dado pessoal além do nome). A revisão mostrou que o certificado podia sair com o e-mail e que qualquer falha de rede virava "não encontrada".
+  Impacts: `course-detail-screen.tsx` · `use-emitir-certificado.tsx` · `components/nome-no-certificado.tsx` · `components/certificate-dialog.tsx` · `components/material-list.tsx` · `POST /api/formacoes/:id/certificado` · `emitir_certificado`.
 
 ---
 
@@ -1238,66 +1598,170 @@ Decision log
 
 Purpose: assistir a aula e seguir para a próxima sem sair do contexto da formação.
 Entry: Começar/Continuar (catálogo ou formação) · lista de aulas · "Próxima aula".
-Context: company · usuário. Ask AI abre com "Formação: <nome> · Aula N: <título>".
-User sees: breadcrumb (Aprender › formação › Aula N) · player · "Aula N de M · Módulo · duração" · título · Marcar como concluída / Aula concluída · Anterior · Próxima aula · abas Sobre a aula · Materiais (slides + playbooks da formação) · Anotações · rail: formação com progresso e lista de aulas (atual destacada).
-Player (`<video>` real com controles próprios · PD-035 revisão): vídeo de exemplo único para todas as aulas, cortado na duração da aula · quadro-título navy antes do primeiro play · tocar/pausar · ±10 s · busca · velocidade 1–2x · legenda (começa desligada) · tela cheia · teclado (Espaço/K · J/L/← → · C · F) · retoma de onde parou (posição por aula guardada no navegador · PD-036).
+Context: pessoa (progresso, posição no vídeo e anotação, no banco). Ask AI abre com "Formação: <nome> · Aula N: <título>".
+User sees: breadcrumb (Formações › formação › Aula N) · player do provedor · título · "Aula N de M · duração" · Marcar como concluída ou ✓ Aula concluída (com Emitir certificado quando devido) · Anterior · Próxima aula · abas Sobre a aula · Documentos (os de Processos do tema; some quando não há) · Anotações · rail: formação com progresso e lista de aulas (atual destacada).
+Player (PD-094): o do provedor do vídeo, por URL (iframe do YouTube, do Vimeo ou do Panda Video) ou `<video>` para arquivo .mp4 e .webm; retoma de onde parou e guarda a posição a cada 10 s, ao pausar e ao sair da página; o fim do vídeo conclui a aula quando o provedor avisa. Sem vídeo: "Esta aula ainda não tem vídeo.". Sai o vídeo de exemplo único e os controles próprios.
 Primary actions: reproduzir · próxima aula.
-Secondary actions: marcar como concluída · anterior · baixar slides/playbook · aplicar com Agentes · salvar anotação.
+Secondary actions: marcar como concluída · anterior · baixar documento · salvar anotação · emitir certificado.
 Output: aula concluída (fim do vídeo ou marcação) · progresso atualizado em todas as telas · anotação salva.
 Next: próxima aula · aula pendente · certificado (última aula com formação completa) · 09.1.
-States: parada · tocando · carregando (spinner) · vídeo indisponível (aviso; marcar como concluída continua) · fim (A seguir: … · Falta concluir: … · Formação concluída → Ver certificado) · concluída · anotação não salva · aula não encontrada.
+States: tocando · sem vídeo · fim (A seguir: … com Próxima aula · Falta concluir: … com Ir para a aula pendente · Formação concluída com Emitir certificado ou Ver certificado) · concluída · última aula sem nome no perfil (diálogo "Seu nome no certificado") · prévia de rascunho (equipe: "Fim da aula", nada é salvo) · aula não encontrada · falha (Tentar de novo).
 
 ```
-Aprender › Estrutura de campanhas… › Aula 6
-┌──────────── player ─────────────┐ ┌ Estrutura de campanhas… ┐
-│ Aula 6                           │ │ ▓▓▓▓▓░░ 5 de 8 aulas     │
-│                                  │ │ ✓ 5. Criativos…          │
-│ Fase de aprendizado     ( ▶ )    │ │ ▶ 6. Fase de aprendizado │
-│ ━━━━○────  ▶ ⟲ ⟳ 4:12/14:50 1x ⛶│ │ ○ 7. Escalar…            │
-└──────────────────────────────────┘ └──────────────────────────┘
+Formações › Estrutura de campanhas… › Aula 6
+┌ player do provedor (oceano) ─────┐ ┌ Estrutura de campanhas… ┐
+│                                  │ │ ▓▓▓▓▓░░ 5 de 8 aulas     │
+│        vídeo (YouTube, Vimeo,    │ │ ✓ 5. Criativos…          │
+│        Panda ou .mp4)            │ │ ▶ 6. Fase de aprendizado │
+│ fim: Aula concluída              │ │ ○ 7. Escalar…            │
+│ A seguir: … [Próxima aula]       │ └──────────────────────────┘
+└──────────────────────────────────┘
 Fase de aprendizado: o que não mexer
-Aula 6 de 8 · 14:50
+Aula 6 de 8 · 12:30
 [✓ Marcar como concluída]           ‹ Anterior  [Próxima aula ›]
-Sobre a aula · Materiais · Anotações
+ ou ✓ Aula concluída  [Emitir certificado]
+Sobre a aula · Documentos · Anotações
 ```
 
 Decision log
 - 2026-09-22 — Criada (PD-035). Levar o cursor ao fim equivale a assistir até o fim (conclui a aula), como o evento "ended" de um vídeo real. "Próxima aula" vira primária só com a aula concluída. Abaixo de `@md` o quadro-título esconde categoria, instrutor e legenda: a 390px o título caía sobre o botão de play.
 - 2026-09-22 — **Vídeo de verdade (PD-035 revisão, decisão do usuário B)**: o relógio simulado sai e o player toca `public/media/aula-exemplo.webm` (mp4 como alternativa). O vídeo tem a faixa de baixo livre para a barra de controles; por isso a legenda começa desligada (cobria o slide). O fim é a duração da aula, não a do arquivo.
 - 2026-09-23 — Limpeza de slop (PD-046 · PD-045): "Aula 6 de 8 · 14:50" vai para baixo do título; "Com William Brito"; "Texto · aula 6" (o arquivo é texto, não PDF); o quadro-título do player perde "CATEGORIA · MÓDULO" e sobe para o topo; no véu de fim, "Aula concluída" é o título; "Não foi possível carregar o vídeo."; **vídeo de exemplo refeito com a marca The Growth** (o antigo mostrava o logotipo Growth Co., o navy antigo, rótulos em caixa alta e a linha "vídeo de demonstração do protótipo"): os mesmos oito slides e tempos, 18 min, webm 0,6 MB · mp4 1,1 MB.
+- 2026-10-16 — **Vídeo do provedor, progresso no banco (PD-087 · PD-094)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: o player é o do provedor (iframe do YouTube, do Vimeo ou do Panda Video) ou `<video>` para .mp4 e .webm; saem o vídeo de exemplo (`public/media/*`) e os controles próprios. Retoma de onde parou e guarda a posição no banco a cada 10 s, ao pausar e ao sair, com o token renovado quando o Supabase renova a sessão. O fim do vídeo ou "Marcar como concluída" conclui a aula. Na última aula sem nome no perfil, a aula conclui do mesmo jeito e o diálogo "Seu nome no certificado" abre; se a pessoa fechar, fica Emitir certificado ao lado de "Aula concluída" e no fim do player. Aba "Materiais" vira **Documentos**. Anotações no banco. Na prévia de rascunho nada é salvo.
+  Why: PD-094 (vídeo por URL, progresso e anotação da pessoa no banco). Concluir sem esperar o nome evita a aula voltar a "não concluída" quando a pessoa cancela; o token renovado evita perder a posição numa aula longa.
+  Impacts: `lesson-screen.tsx` · `components/lesson-player.tsx` · `PUT /api/aulas/:aula/posicao` · `POST /api/aulas/:aula/concluir` · `PUT /api/aulas/:aula/anotacao`.
 ---
 
 ## SCREEN 09.3 Validação do certificado · PD-035
 
 Não é tela da shell: é a página que abre quem recebe o link de validação (sem sidebar nem header).
 
-Purpose: confirmar que um certificado foi emitido e para qual formação.
-Entry: link copiado no certificado (09.1 · diálogo "Copiar link de validação") · `/certificados/<código>`.
-Context: o código da URL · o progresso de Formações (PD-036).
-User sees: logotipo The Growth · cartão com ✓ **Certificado válido** (concluída por · formação · categoria e nível · carga · data · professor · código) ou ✕ **Certificado não encontrado** (código sem formação concluída) · "Ir para Formações".
+Purpose: confirmar que um certificado foi emitido e para qual formação; é também o certificado para imprimir ou salvar em PDF.
+Entry: link copiado no certificado (09.1 · diálogo "Copiar link de validação") · "Imprimir ou salvar em PDF" do diálogo (`?imprimir=1`, a impressão abre sozinha) · `/certificados/<código>`.
+Context: o código da URL, conferido no banco sem login (`validar_certificado`, a única função aberta a quem não entrou).
+User sees: cartão ✓ **Certificado válido** ("Emitido pela The Growth para {nome} em {data}, ao fim da formação {formação}.") com Copiar link e Imprimir ou salvar em PDF · o certificado em papel: logotipo The Growth, "Certificado de conclusão", "Certificamos que {NOME} concluiu a formação {título}, com carga de {carga}, em {data}.", professor e código · "Ir para Formações". Mostra o retrato do dia da emissão: nome, formação, carga, data e professor; nunca o e-mail.
 Primary actions: nenhuma (leitura).
-Secondary actions: ir para Formações.
-Output: confirmação.
-Next: 09/10 Formações.
-States: válido · não encontrado (código inexistente ou formação ainda em curso).
+Secondary actions: copiar link · imprimir ou salvar em PDF · ir para Formações.
+Output: confirmação · PDF pelo navegador.
+Next: 09 Formações.
+States: válido · não encontrado ("Certificado não encontrado" e "Nenhum certificado emitido com o código {código}. Confira o link com quem enviou.") · falha ("Não foi possível validar agora" e "Confira a internet e abra o link de novo.") · carregando (esqueleto).
 
 ```
-The Growth
-┌──────────────────────────────────────────────┐
-│ ✓ Certificado válido                         │
-│   Emitido por The Growth ao fim de uma       │
-│   formação concluída.                        │
-│ Concluída por   Arthur Brito                 │
-│ Formação        Diagnóstico de CPL alto      │
-│ Carga           2h · concluída em 12 set     │
-│ Professor       William Brito                │
-│ Código          TG-C1-…                      │
-└──────────────────────────────────────────────┘
+                                                 (fora da shell, sem login)
+┌──────────────────────────────────────────────────────────────────────┐
+│ ✓ Certificado válido               [Copiar link] [Imprimir ou salvar │
+│   Emitido pela The Growth para Ana Souza          em PDF]            │
+│   em 16 out 2026, ao fim da formação Estrutura de campanhas…         │
+└──────────────────────────────────────────────────────────────────────┘
+┌ papel (A4 deitado) ──────────────────────────────────────────────────┐
+│ ▮▮▮ The Growth                                                        │
+│ Certificado de conclusão                                              │
+│ Certificamos que                                                      │
+│ ANA SOUZA                                                             │
+│ concluiu a formação Estrutura de campanhas na Meta Ads, com carga de  │
+│ 1h10, em 16 out 2026.                                                 │
+│ Professor  William Brito            Código  TG-7K2M9QXA               │
+└──────────────────────────────────────────────────────────────────────┘
 [Ir para Formações]
 ```
 
 Decision log
 - 2026-09-23 — Criada no cruzamento com o PRD (Formações › certificados: "compartilhar/validar"): o diálogo do certificado copiava um link para uma rota que não existia. Rota fora da shell, porque é a página de quem recebe o link; valida contra o progresso guardado (PD-036), o mesmo que libera o certificado.
+- 2026-10-16 — **Validação no banco, retrato do dia da emissão (PD-094)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: `/certificados/:codigo` abre fora da shell e sem login e confere o código no banco (`GET /api/certificados/:codigo` › `validar_certificado`). Mostra o retrato do dia da emissão (nome, formação, carga, data, professor, código): mudar o título ou apagar a formação não altera o que já saiu. A mesma página é o certificado para imprimir ou salvar em PDF pelo navegador ("Copiar link" e "Imprimir ou salvar em PDF"; com `?imprimir=1` a impressão abre sozinha). O código é TG- com 8 caracteres aleatórios (sai o código do mock). Código inexistente: "Certificado não encontrado"; falha de rede: "Não foi possível validar agora".
+  Why: PD-035 e PD-094 (validação pública sem dado pessoal além do nome · C39). O código aleatório não deixa adivinhar o certificado de outra pessoa.
+  Impacts: `certificate-validation-screen.tsx` · `components/certificate-dialog.tsx` · `server/rotas/conteudo.ts` · `validar_certificado` · `codigo_de_certificado`.
+---
+
+## SCREEN 09.4 Formações › Editar catálogo · PD-094
+
+Só para a equipe da The Growth (`EQUIPE_DA_PLATAFORMA` no deploy, por id de pessoa; por e-mail só com a confirmação de e-mail do Supabase ligada). Rota `/learn/editar`, carregada sob demanda; quem não é da equipe lê "Só a equipe da The Growth edita o catálogo de Formações.".
+
+Purpose: ver todas as formações do catálogo, publicadas e rascunhos, e abrir uma para editar ou criar outra.
+Entry: Formações › Editar catálogo (botão só para a equipe, com a chave secreta no deploy) · Formações vazia › Criar a primeira formação (→ 09.5).
+Context: plataforma (o catálogo é um só para todos os clientes). Perguntar à IA segue o da shell.
+User sees: breadcrumb "Formações › Editar catálogo" · h1 · **Nova formação** · resumo ("2 formações, 1 publicada"; vazio: "Nenhuma formação ainda. O catálogo aparece para os clientes quando a primeira for publicada.") · tabela: Formação (link, "destaque" quando é) · Categoria · Aulas · Estado (Publicada · Rascunho) · Atualizada · Ver como aluno.
+Primary actions: abrir uma formação (→ 09.5) · Nova formação (→ 09.5 vazia).
+Secondary actions: Ver como aluno (→ 09.1, com a faixa de rascunho quando é).
+Output: navegação.
+Next: 09.5 · 09.1.
+States: vazio · carregando · sem acesso (`sem_permissao`) · falha.
+
+```
+Formações › Editar catálogo
+Editar catálogo                                          [Nova formação]
+2 formações, 1 publicada
+┌──────────────────────────────────────────────────────────────────────┐
+│ Formação                    Categoria     Aulas  Estado     Atualizada │
+│ Estrutura de campanhas …    Tráfego Pago      8  Publicada  16 out     │
+│   destaque                                             Ver como aluno  │
+│ Diagnóstico de CPL alto     Tráfego Pago      0  Rascunho   16 out     │
+│                                                        Ver como aluno  │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+Decision log
+- 2026-10-16 — **Criada (PD-094)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: a edição do catálogo fica em Formações, não em Administração: o catálogo é da The Growth, e Administração é da empresa cliente. A tela lista tudo (publicadas e rascunhos) com Nova formação; cada linha abre 09.5. A equipe é conferida no servidor em toda chamada (`/api/conteudo/*`, só com a chave secreta); por e-mail, só quando o Supabase exige confirmação de e-mail (a API confere e guarda a resposta por 10 min), e na dúvida recusa.
+  Why: PD-094 (sem curso inventado, o catálogo precisa de quem publique). O e-mail sem confirmação deixaria qualquer pessoa criar conta com o e-mail da equipe.
+  Impacts: `editor-screen.tsx` (`EditorDoCatalogo`) · `server/rotas/conteudo.ts` (`daEquipe`, `/api/eu/equipe-da-plataforma`) · `.env.example` (`EQUIPE_DA_PLATAFORMA`) · `app/router.tsx` (rota lazy).
+
+---
+
+## SCREEN 09.5 Formações › Editar formação · PD-094
+
+Só para a equipe da The Growth, como 09.4. Rotas `/learn/editar/:id` e `/learn/editar/nova`.
+
+Purpose: escrever uma formação, montar as aulas e publicá-la.
+Entry: 09.4 (linha da formação · Nova formação) · Formações vazia › Criar a primeira formação.
+Context: a formação (rascunho ou publicada).
+User sees: breadcrumb "Formações › Editar catálogo › {título}" · h1 · estado (Publicada · Rascunho) · Ver como aluno · **Publicar** ou **Voltar a rascunho** · ⋯ Excluir formação · formulário: Título · Descrição · Categoria · Nível · Professor · Endereço · O que você vai aprender (um por linha, até 12) · Destaque no catálogo · Posição no catálogo · Salvar alterações (nova: Criar formação, com "Ela nasce rascunho: as aulas vêm depois.") · **Aulas** ("8 aulas · 1h10 · 1 sem vídeo"; sem aulas: "Publicar pede ao menos uma aula, com vídeo"): número, título (abre a edição), "{módulo} · {duração} · {provedor}" ou "sem vídeo" em vermelho, subir e descer, ⋯ Editar aula · Ver como aluno · Excluir · Nova aula.
+Primary actions: salvar · publicar ou voltar a rascunho · nova aula · editar aula (diálogo: Módulo · Título · Link do vídeo · Duração · Endereço · Resumo).
+Secondary actions: subir e descer aula (um pedido por vez; a lista muda depois de recarregar) · ver como aluno · excluir aula (confirmação) · excluir formação (confirmação).
+Output: formação e aulas no banco; notas "Formação salva" · "Formação publicada: já aparece no catálogo." · "Formação voltou a rascunho." · "Aula criada · vídeo do YouTube" · "Aula excluída: {título}".
+Next: 09.1 (Ver como aluno) · 09.4.
+States: nova (só o formulário) · rascunho · publicada · erro de validação no campo ("Dê um título à formação." · "O endereço usa só letras minúsculas sem acento, números e hífens, e não pode ser “editar” nem “nova”." · "O link do vídeo começa com https://." · "Escreva a duração como 12:30 (minutos e segundos) ou 1:05:00.") · publicar sem aula ou com aula sem vídeo (recusado) · aula sem vídeo em formação publicada ("Numa formação publicada, toda aula precisa de vídeo. Para salvar sem vídeo, volte a formação a rascunho antes.") · endereço em uso · sem acesso.
+
+```
+Formações › Editar catálogo › Estrutura de campanhas na Meta Ads
+Estrutura de campanhas …     Publicada  Ver como aluno  [Voltar a rascunho] [⋯]
+┌ Título [                                    ]                         ┐
+│ Descrição [                                 ]                         │
+│ Categoria [Tráfego Pago ▾]   Nível [Intermediário ▾]                  │
+│ Professor [William Brito ]   Endereço [estrutura-de-campanhas]        │
+│ O que você vai aprender (um por linha, até 12)                        │
+│ (○ ) Destaque no catálogo    Posição no catálogo [1]                  │
+│                                              [Salvar alterações]      │
+└───────────────────────────────────────────────────────────────────────┘
+Aulas                                      8 aulas · 1h10 · 1 sem vídeo
+┌───────────────────────────────────────────────────────────────────────┐
+│ 1. Objetivos de campanha   Fundamentos · 12:30 · YouTube    [↑][↓][⋯] │
+│ 2. Públicos                Fundamentos · 9:40 · sem vídeo   [↑][↓][⋯] │
+└───────────────────────────────────────────────────────────────────────┘
+[Nova aula]          ⋯ = Editar aula · Ver como aluno · Excluir
+
+┌ Excluir aula ───────────────────────────────────────────────────── ✕ ┐
+│ {aula} sai da formação, com o progresso e as anotações dos alunos     │
+│ nesta aula. Quem tinha concluído todas as outras aulas recebe o       │
+│ certificado.                                  [Cancelar] [Excluir]    │
+└───────────────────────────────────────────────────────────────────────┘
+```
+
+Decision log
+- 2026-10-16 — **Criada (PD-094)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: uma página por formação: formulário em cima, aulas embaixo. Vídeo por URL (YouTube, Vimeo, Panda Video, ou arquivo .mp4 e .webm), reconhecido pelo servidor. Formação nova nasce rascunho. Publicar pede ao menos uma aula e vídeo em todas; numa formação publicada, criar ou editar aula sem vídeo é recusado (`aula_sem_video`), com a explicação de voltar a rascunho antes. Os endereços "editar" e "nova" são reservados (servidor e banco). Excluir aula e formação pedem confirmação. Apagar a aula que faltava numa formação publicada emite o certificado de quem já tinha concluído todas as outras, com aviso no sino; quem não tem nome no perfil usa o Emitir certificado de 09.1. Excluir a formação apaga aulas e progresso, e os certificados já emitidos continuam válidos (retrato do dia).
+  Why: PD-094. A revisão mostrou que a aula sem vídeo entrava numa formação publicada, que excluir não confirmava, que apagar a aula pendente deixava o certificado devido sem sair e que os botões de ordem aceitavam dois cliques seguidos.
+  Impacts: `editor-screen.tsx` (`EditorDaFormacao`) · `/api/conteudo/formacoes/*` · `/api/conteudo/aulas/*` · `conteudo_salvar_formacao` · `conteudo_salvar_aula` · `conteudo_ordenar_aulas` · `conteudo_publicar` · `conteudo_excluir_formacao` · `conteudo_excluir_aula` · `interno.emitir_certificado`.
+
 ---
 
 ## SCREEN 10.1 Playbook · PRD § 14 · PD-050
@@ -1340,15 +1804,16 @@ Decision log
 
 ## SCREEN 11 Onboarding · PRD · PD-019
 
-Purpose: primeiro valor em 4 passos progressivos e puláveis: Company → Contexto → Conectar → Metas → Home populada.
-Entry: primeiro acesso · Settings "refazer onboarding".
-Context: workspace. Ask AI indisponível até conectar (estado).
-User sees: stepper de 4 passos · formulário curto por passo · resumo do que já está pronto.
-Primary actions: avançar · pular passo · conectar fonte (mock) · concluir → Home.
-Secondary actions: voltar.
-Output: company com contexto mínimo + conexões + metas.
-Next: Home.
-States: sem conexão · só Growth ou só Commerce · sem meta. Sem etapa de tracking (PD-019).
+Purpose: levar quem acabou de criar a conta à primeira empresa e, dela, à lista do que falta para usar de verdade (11.1).
+Entry: login sem empresa (a shell só abre `/onboarding`) · Configurações sem empresa · `/onboarding` com empresa leva a 12 › Espaço de trabalho; `/onboarding?passos=1` é a 11.1.
+Context: conta, sem empresa. Perguntar à IA abre com "Configuração inicial".
+User sees: título "Configuração inicial", "Comece pela empresa. Em seguida, uma lista curta mostra o que falta para usar de verdade." e o formulário: Nome da empresa, Segmento, "Como a empresa chama o resultado da mídia" (Vendas ou Leads · PD-048) e Criar empresa.
+Primary actions: Criar empresa (`POST /api/espacos`: espaço de trabalho e empresa, com a pessoa como Administrador) → 11.1.
+Secondary actions: nenhuma.
+Output: espaço de trabalho e empresa no banco.
+Next: 11.1 Comece por aqui.
+States: nome vazio ("Digite o nome da empresa.") · criando ("Criando…") · erro ("Não foi possível criar a empresa agora. Tente de novo.") · já tem espaço (outra aba criou: segue para ele).
+Vigente desde 2026-10-16 (PD-087): os 4 passos de exemplo (contexto, conectar, metas) saíram; cada um virou um passo de verdade na 11.1.
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): rota `/onboarding` fora da nav; estado local por passo; "Conectar" só alterna status.
@@ -1363,19 +1828,97 @@ Decision log
 - 2026-09-23 — Vocabulário (PD-048): na Norte as metas sugeridas são ROAS · CPA · Receita do mês, e o passo acha a meta "CPA" que já existe em vez de criar uma "CPL" nova; na Aurora seguem Leads · CPL · Orçamento.
 - 2026-09-29 — **Primeiro acesso (PD-080)**: com login e sem empresa, a Configuração inicial é só o passo Empresa (nome, segmento e "Como a empresa chama o resultado da mídia": Vendas ou Leads · PD-048) e **Criar empresa** cria o espaço de trabalho e a empresa (`POST /api/espacos`), com a pessoa como Administrador, e abre a empresa. Numa empresa real aberta, `/onboarding` leva a Configurações › Espaço de trabalho. Nos exemplos, os 4 passos de sempre.
 
+- 2026-10-16 — **Primeiro acesso leva a Comece por aqui (PD-087)** (`onboarding-screen.tsx` · `primeiro-acesso.tsx`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: sem empresa, a Configuração inicial é só o passo Empresa; Criar empresa abre a empresa nova em `/onboarding?passos=1` (11.1). O onboarding de exemplo em 4 passos saiu do código. Com empresa, `/onboarding` sem `?passos=1` leva a Configurações › Espaço de trabalho.
+  - Why: PD-087. O dono quer usar no dia seguinte, e a lacuna seca da shell não dizia o que falta.
+  - Impacts: 11.1 (nova) · 12 (botão Comece por aqui) · e2e da conta (espera Comece por aqui depois de Criar empresa).
+
+---
+
+## SCREEN 11.1 Comece por aqui · PD-087 · PD-088 · PD-078
+
+Purpose: depois de criar a empresa, mostrar o que falta para usar de verdade, cada passo com o estado lido do banco, sem bloquear nada.
+Entry: Criar empresa (11) · Configurações (botão Comece por aqui) · `/onboarding?passos=1`.
+Context: empresa aberta (ou a primeira da pessoa). Perguntar à IA abre com cada passo e o estado dele.
+User sees: 1 título "Comece por aqui", "O que falta para usar a {empresa} de verdade. N de 5 feitos." (tudo feito: "Tudo pronto na {empresa}.") e a barra · 2 cartão com os 5 passos, cada um com a marca do estado, o título, uma frase e a ação ou a quem pedir · 3 Ir para o Início e "A lista volta pelo botão Comece por aqui, em Configurações.".
+Primary actions: a ação de cada passo: Conectar (→ 14 `?categoria=midia`) · Conectar o OpenRouter (→ 14.1, `?categoria=ia`) · Preencher (→ 12 › Contexto da empresa) · Definir metas (→ 07) · Convidar (→ 12 › Usuários e perfis).
+Secondary actions: Ir para o Início.
+Output: navegação ao lugar que resolve o passo.
+Next: 14 · 14.1 · 12 · 07 · 01.
+States: lendo (esqueleto por passo) · passo que não pôde ser lido ("Não foi possível ler agora. Recarregue a página para tentar de novo.") · sem permissão (a quem pedir, sem botão) · tudo feito (Ir para o Início vira o botão principal).
+
+```
+Comece por aqui
+O que falta para usar a Loja X de verdade. 1 de 5 feitos.
+▓▓░░░░░░░░
+┌──────────────────────────────────────────────────────────────────┐
+│ ○ Conectar a Meta Ads                                  (Conectar) │
+│   Autorize com a sua conta da Meta e escolha a conta de anúncios  │
+│   desta empresa.                                                  │
+│ ✓ Ligar a IA                                                      │
+│   Ligada com GPT-6.1 Sol.                                         │
+│ ◌ Contar sobre a empresa                              (Preencher) │
+│   Faltam ofertas e objetivos. Os agentes do Marketing OS usam o   │
+│   contexto nas entregas.                                          │
+│ ○ Definir as metas do mês                         (Definir metas) │
+│   Orçamento, conversões e CPA do mês: os achados comparam o ritmo │
+│   com elas.                                                       │
+│ ○ Convidar alguém                                      (Convidar) │
+│   Chame quem opera a mídia ou acompanha os resultados com você.   │
+└──────────────────────────────────────────────────────────────────┘
+(Ir para o Início)   A lista volta pelo botão Comece por aqui, em Configurações.
+
+○ A fazer · ◌ Em andamento · ⊘ Precisa de atenção (botão principal: [Reconectar] · [Ver o erro]) · ✓ Feito
+Membro: no lugar do botão, "Peça a um Administrador da empresa."; IA: "Peça a quem gerencia o espaço de trabalho."
+```
+
+```
+passo                    estado e frase                                                     ação
+1 Conectar a Meta Ads    A fazer: autorizar e escolher a conta                              Conectar
+                         sem as chaves da Meta no deploy: "A conexão com a Meta Ads ainda   Ver Integrações
+                         não foi ativada neste ambiente. Integrações mostra quando estiver pronta."
+                         Em andamento: autorizada, falta a conta                            Escolher conta
+                         Em andamento: "Importando o histórico de {conta}. …"               nenhuma
+                         Precisa de atenção: a sincronização falhou                         Ver o erro
+                         Precisa de atenção: a autorização expirou                          Reconectar
+                         Feito: "{conta} conectada e sincronizando de hora em hora."
+2 Ligar a IA             A fazer: "Conecte o OpenRouter para o Perguntar à IA e os agentes  Conectar o OpenRouter
+                         do Marketing OS responderem."
+                         Feito: "Ligada com {modelo}." (chave do espaço ou da plataforma · PD-088)
+3 Contar sobre a empresa A fazer (nada) ou Em andamento (parte): "Falta(m) … Os agentes do   Preencher
+                         Marketing OS usam o contexto nas entregas."
+                         Feito: público, ofertas e objetivos preenchidos
+4 Definir as metas       A fazer: "Orçamento, {resultados} e {custo} do mês: os achados      Definir metas
+  do mês                 comparam o ritmo com elas."   Feito: "N metas definidas para este mês."
+5 Convidar alguém        A fazer: "Chame quem opera a mídia ou acompanha os resultados …"    Convidar
+                         Em andamento: "Convite enviado para {e-mail}. Aguardando o aceite." Ver convites
+                         Feito: "N pessoas na equipe da {empresa}."
+```
+
+Decision log
+- 2026-10-16 — **Criada (PD-087)** (`onboarding/comece-por-aqui.tsx` · `lib/conta/empresa.ts` › `contextoPreenchido` · `GET /api/empresas/:id/contexto`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: tela nova em `/onboarding?passos=1`, dentro da shell. Cinco passos na ordem Meta Ads, IA, contexto, metas e equipe, com o estado lido do banco (nada marcado à mão) em quatro estados: Feito, Em andamento, Precisa de atenção, A fazer. A lista não bloqueia: cada linha leva ao lugar que resolve o passo, ou diz a quem pedir quando o perfil não permite (Meta Ads, contexto e convite são do Administrador; a IA é de quem gerencia o espaço · PD-078). O botão principal fica só no passo que precisa de atenção, e o resto em contorno; com tudo feito, Ir para o Início vira o principal. O contexto conta como feito com público, ofertas e objetivos preenchidos (o mesmo critério do Comece por aqui do Início). A equipe conta como feita com outra pessoa na empresa; convite pendente é Em andamento. A lista volta pelo botão Comece por aqui, em Configurações.
+  - Why: PD-087. O dono quer usar no dia seguinte, e a lacuna seca não dizia o que falta. Referência de mercado: a lista de primeiros passos da conta nova em Databox e HubSpot.
+  - Impacts: 11 · 01 (a lista curta do Início, sem a equipe) · 12 · 14 · 07 · e2e da conta.
+
 ---
 
 ## SCREEN 12 Settings · PRD
 
-Purpose: operar a plataforma: workspace & companies · connections · company context · users & roles · notifications · external AI · billing · créditos de IA (PD-057).
-Entry: menu (Administração › Configurações · PD-044) · "Gerenciar empresas" no seletor · `g c`.
-Context: workspace · company. Ask AI abre com "Settings · seção".
-User sees: tabs por seção; Connections com status · conta · último sync · ações; Company Context editável; Users com roles; Notifications por canal; External AI (tools autorizadas · clientes · último acesso); Billing foundation (plano · limites).
-Primary actions: conectar / reconectar / revogar · editar contexto · convidar usuário · alternar notificação · autorizar tool.
-Secondary actions: refazer onboarding.
-Output: configuração alterada (local).
-Next: Home · Onboarding.
-States: conexão com erro / autorização expirada · plano no limite.
+Purpose: operar o espaço de trabalho e a empresa aberta: empresas e vagas, o modelo de IA, o contexto do negócio, a equipe e os perfis, as notificações da pessoa, o plano e os créditos de IA.
+Entry: menu (Administração › Configurações · PD-044) · "Gerenciar empresas" no seletor · `g c` · links com `?secao=` (workspace · context · users · notifications · billing · creditos) do Início, da 11.1, do sino e dos avisos de saldo (`?secao=creditos&comprar=1`).
+Context: espaço de trabalho · empresa aberta. Perguntar à IA abre com "Seção: {aba}".
+User sees: título, o link das fontes ("1 fonte conectada" · "Nenhuma fonte conectada" → 14) e o botão Comece por aqui (→ 11.1) · abas **Espaço de trabalho · Contexto da empresa · Usuários e perfis · Notificações · Plano · Créditos de IA**.
+Primary actions: adicionar empresa (quem criou o espaço) · trocar de empresa · editar o contexto (Administrador) · convidar, reenviar, cancelar, trocar perfil e remover (Administrador) · ligar e desligar notificação no aplicativo · pedir créditos (quem gerencia o espaço).
+Secondary actions: Comece por aqui · ajustar o modelo de IA em Integrações · Ver saldo.
+Output: configuração no banco.
+Next: 14 · 11.1 · 01.
+States: sem empresa (vai a 11) · leitura que falha em cada aba ("Não foi possível carregar …" + Tentar de novo) · Membro (lê, sem ações) · IA desligada (a linha Modelo de IA diz onde ligar ou a quem pedir) · plano no limite (sem Adicionar empresa).
+Vigente desde 2026-10-16 (PD-087): tudo do banco; saíram Dados de exemplo (restaurar, simular falha, simular saldo) e as abas de exemplo; IA externa (consultas autorizadas) não existe na empresa real.
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): 12.1–12.4 e Billing como tabs de uma rota `/settings` (sem sub-rotas nesta fase).
@@ -1444,6 +1987,85 @@ Decision log
 - 2026-09-30 — **Empresa real no Geist (PD-076) e com a Meta Ads de verdade (fase 2)**: o cabeçalho conta as fontes da empresa ("1 de 5 fontes conectadas" ou "Nenhuma fonte conectada"), como nos exemplos; "Convidar pessoa" e "Adicionar empresa" sem ícone; título no h1 do Geist.
 - 2026-10-01 — **Créditos de IA na empresa real (fase 4 · PD-084 · Q87 A)** (`creditos-empresa-real.tsx` · `supabase/migrations/*_ia.sql`). A aba Créditos de IA entra nas Configurações da empresa real, lendo o banco: saldo do espaço, franquia do plano (gasta primeiro, renova no dia 1, o que sobra não passa), comprados, consumo do mês por funcionalidade, pessoa e empresa, histórico (franquia do mês, consumo, recargas com o valor) e Quanto custa. **Comprar créditos** é de quem gerencia o espaço (PD-078) e vira um pedido ao time da The Growth: o diálogo de pacotes de sempre (PD-059), "Pedir 100 créditos por R$ 50", a nota "Pedido de 100 créditos enviado. Os créditos entram no saldo quando o pagamento for confirmado." e a linha Pedido no saldo até a recarga ser lançada. Um pedido pendente por vez. `?comprar=1` abre o pedido, como nos exemplos.
 
+- 2026-10-16 — **Abas do banco, sem dados de exemplo (PD-087 · PD-088)** (`settings-screen.tsx` · `equipe-real.tsx`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: seis abas, todas lendo o banco: Espaço de trabalho · Contexto da empresa · Usuários e perfis · Notificações · Plano · Créditos de IA. Saíram "Dados de exemplo" (restaurar, simular falha, simular saldo) e as versões de exemplo da equipe, do plano e dos créditos. Espaço de trabalho ganha a linha **Modelo de IA**, que só lê ("{modelo}. Ajustar em Integrações"; quem não gerencia o espaço, "Ver em Integrações"; IA desligada, "Conectar o OpenRouter em Integrações" ou "Peça a quem gerencia o espaço para conectar o OpenRouter.") e leva a Integrações › Inteligência artificial. Plano só lê (empresas, pessoas e créditos por mês, com Ver saldo). Usuários e perfis descreve os perfis: "Administrador gerencia pessoas, convites, integrações e configurações desta empresa. Membro usa o que a empresa tem. Plano e créditos de IA ficam com quem criou o espaço de trabalho." (PD-078). Cabeçalho com o botão **Comece por aqui** (→ 11.1). Sem empresa, a rota leva à Configuração inicial.
+  - Why: PD-087 e PD-088: o modelo é escolhido em Integrações, e Configurações mostra qual responde.
+  - Impacts: 11.1 · 14.1 Integrações › Inteligência artificial · 15 (Ajustar notificações).
+
+```
+Configurações                                                   (Comece por aqui)
+1 fonte conectada
+[Espaço de trabalho] Contexto da empresa  Usuários e perfis  Notificações  Plano  Créditos de IA
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Espaço de trabalho   Loja X                                              │
+│ Empresas             Loja X          Administrador               [Ativa] │
+│                      Vestuário                                           │
+│                      1 de 3 empresas do plano.   (Adicionar empresa)     │
+│ Modelo de IA         GPT-6.1 Sol. Ajustar em Integrações                 │
+│ Fuso e moeda         Horário de Brasília · Real (R$)                     │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+- 2026-10-16 — **Contexto da empresa (PD-087 · PD-090 · PD-095)** (`contexto-da-empresa.tsx` · `lib/conta/empresa.ts` · `public.salvar_empresa` · `GET` e `PUT /api/empresas/:id/contexto`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: o Administrador edita numa gravação só: Nome, Resultado da mídia (Vendas ou Leads), Segmento, Site, Descrição, Público, Ofertas, Canais e Objetivos; o Membro lê ("Não preenchido" no campo vazio) com "Só o Administrador da empresa edita.". Campo apagado grava vazio. Trocar o nome ou o resultado da mídia recarrega a página na mesma seção (o seletor e o CPA ou CPL de todas as telas leem na carga), e trocar o resultado refaz os achados. **Lead qualificado (MQL)** fica "Em breve. Precisa de CRM ou de formulário conectado para separar o lead pronto para conversar." (PD-095). O rodapé diz quem lê: "Os agentes do Marketing OS leem este contexto antes da entrega. O Perguntar à IA usa o nome, o segmento e o resultado da mídia.". Salvar e Descartar só voltam ativos depois da releitura. Falha com Tentar de novo.
+  - Why: as colunas da fase 4b existiam sem tela nem rota, e os agentes da PD-090 dependem delas; o critério de MQL de exemplo (PD-069) saiu com a PD-087.
+  - Impacts: 01 e 11.1 (passo Contar sobre a empresa: público, ofertas e objetivos) · 06.1 (os agentes leem o contexto) · `salvar_empresa` (só o Administrador; evento `empresa.editada`).
+
+```
+┌ Contexto da empresa ──────────────────────────────────────────────────┐
+│ Nome                [Loja X                    ]                      │
+│ Resultado da mídia  (•) Vendas   ( ) Leads                            │
+│                     nota do vocabulário; trocar refaz os achados      │
+│ Segmento [……]   Site [……]                                             │
+│ Descrição [……………………]   Público [……………………]                           │
+│ Ofertas   [……………………]   Canais  [……]   Objetivos [……………………]           │
+│ Lead qualificado (MQL)  Em breve. Precisa de CRM ou de formulário …   │
+│ ───────────────────────────────────────────────────────────────────── │
+│ [Salvar alterações] (Descartar)   Os agentes do Marketing OS leem     │
+│                                   este contexto antes da entrega. …   │
+└───────────────────────────────────────────────────────────────────────┘
+Membro: os mesmos campos em leitura, "Não preenchido" no vazio
+```
+
+- 2026-10-16 — **Notificações por pessoa, no banco (PD-093)** (`preferencias-de-notificacao.tsx` · `lib/conta/notificacoes.ts` · `public.preferencias_de_notificacao` · `public.salvar_preferencia`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: uma linha por tipo, com quando chega: Achados que precisam de ação · Falha de conexão (chega aos Administradores) · Créditos de IA (saldo baixo ou esgotado; chega a quem gerencia o espaço) · Convite aceito · Relatório pronto · Resumo da IA. "No aplicativo" vem ligado e, desligado, tira o tipo do sino na hora. "Por e-mail" aparece desligado com "Em breve" (`ENVIO_POR_EMAIL = false`), e a escolha fica guardada para quando o envio existir. Rodapé: "“No aplicativo” chega ao sino, no topo da tela, e vale só para você. Avisos do sistema chegam sempre. Relatórios e resumos da IA têm a própria entrega, escolhida em cada um.". Trocas rápidas não se desfazem: a resposta velha é descartada e a falha reverte só o tipo que falhou. Falha da leitura com Tentar de novo.
+  - Why: PD-093. O e-mail das notificações ficou para depois (pede modelo por tipo e descadastro).
+  - Impacts: 15 · os tipos relatorio e resumo vêm de 08 (PD-092).
+
+```
+                                         No aplicativo    Por e-mail
+                                                          Em breve
+Achados que precisam de ação                 [●]           [ ] desabilitado
+  Quando um achado novo entra em Precisa de ação.
+Falha de conexão                             [●]           [ ]
+  Quando uma fonte falha ou pede nova autorização. Chega aos Administradores.
+Créditos de IA · Convite aceito · Relatório pronto · Resumo da IA   (mesmo desenho)
+“No aplicativo” chega ao sino, no topo da tela, e vale só para você. Avisos do sistema chegam sempre. …
+```
+
+- 2026-10-16 — **Créditos de IA: o custo vem do servidor (PD-087 · PD-090 · PD-091 · PD-092)** (`creditos-empresa-real.tsx` · `creditos.ts` › `useCustoDosAgentes`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: Quanto custa lista Perguntar à IA (1 por resposta com dado; sem o dado nas fontes, não gasta), Marketing OS ("De {menor} a {maior} créditos por entrega, conforme o agente", lido do catálogo do servidor em `GET /api/agentes`; sem o catálogo, "Cada agente tem o próprio custo por entrega", sem número; pedir e responder às perguntas do agente não gastam; depois da entrega, cada resposta com dado custa 1), Dashboards (5 por dashboard criado por prompt, quando a prévia chega; salvar e compartilhar não gastam), Resumos da IA (1 por execução agendada, de quem criou o resumo), Não gastam (a leitura da IA nos achados, os Insights do Início, relatórios, achados e metas) e Crédito comprado. O consumo traduz todas as funcionalidades. A leitura que falha mostra "Não foi possível carregar os créditos de IA." com Tentar de novo. Comprar segue como pedido ao time (2026-10-01).
+  - Why: PD-057 com o débito no servidor; número de custo só do servidor (PD-087), em vez de um custo de agente fixo na tela.
+  - Impacts: 06 (o catálogo mostra o custo antes de pedir) · 16.2 · 08.
+
+```
+Quanto custa
+Perguntar à IA   1 crédito por resposta com dado; sem o dado nas fontes, não gasta
+Marketing OS     De 3 a 15 créditos por entrega, conforme o agente; o catálogo mostra o custo antes de pedir. …
+Dashboards       5 créditos por dashboard criado por prompt, quando a prévia chega; salvar e compartilhar não gastam
+Resumos da IA    1 crédito por execução agendada, de quem criou o resumo
+Não gastam       A leitura da IA nos achados, os Insights do Início, relatórios, achados e metas
+Crédito comprado R$ 0,50 no pacote de 100, R$ 0,45 no de 300, R$ 0,40 no de 500
+```
+
 ---
 
 ## SCREEN 13 Rotinas · PRD v2 · PD-027 · PD-044 (menu: Inteligência › Programação)
@@ -1489,29 +2111,32 @@ Decision log
 
 ## SCREEN 14 Integrações · PRD v2 · PD-006 · PD-019 · PD-043 · PD-044 (menu: Administração › Integrações)
 
-Purpose: conectar, acompanhar e desconectar as fontes de dado (Mídia: Meta Ads · Google Ads · GA4; E-commerce: Shopify · Nuvemshop), uma conta por fonte na empresa.
-Entry: menu (Administração › Integrações) · Configurações (cabeçalho) · "Conectar X" de telas com lacuna (`?conectar=<fonte>` abre o diálogo) · "Conectar loja" (`?categoria=ecommerce`) · sino (erro de integração) · Onboarding passo 3 (mesmo diálogo).
-Context: empresa. Ask AI abre com "Integrações · N de M conectadas · status e conta por fonte".
-User sees: 1 cabeçalho (conectadas de N, contando a primeira sincronização · com problema · em primeira sincronização · desconectadas, ou "todas em dia") + filtro Todas · Mídia · E-commerce · 2 lista em cartão: fonte + categoria · frescor e conta ("sincronizado há 12 min · Norte Meta · 1123" · "primeira sincronização em andamento · …" · "nenhuma conta selecionada") · `StatusBadge` · ações · 3 nota: sem a fonte, as telas apontam para cá.
-Primary actions: conectar / reconectar (diálogo em 3 passos) · trocar conta (mesmo diálogo, passo 2) · desconectar (com confirmação dizendo o que para de atualizar).
-Secondary actions: filtrar por categoria.
-Output: fonte com conta escolhida e status (`ConnectionsProvider`, compartilhado com Onboarding e com as lacunas das telas).
-Next: tela de origem do CTA · Metas (metas por fonte).
-States: desconectada (sem conta) · autorização expirada / erro (Reconectar) · **Sincronizando = primeira sincronização** (conta nova, sem dado ainda; no protótipo não termina) · nenhuma conta da empresa no login (diálogo explica e não conecta).
+> Revisto em 2026-10-16 (PD-087 · PD-088 · PD-095): só a empresa real, em grupos, com a IA do espaço (14.1). O texto abaixo vale; o Decision log guarda a história.
+
+Purpose: conectar, acompanhar e desconectar as fontes de dado da empresa e a IA do espaço, em grupos: **Mídia** (Meta Ads · Google Ads) · **Análise do site** (GA4) · **E-commerce**, adicional (Shopify · Nuvemshop) · **CRM**, adicional (RD Station CRM · HubSpot · Pipedrive) · **Inteligência artificial** (OpenRouter, contrato 14.1). Hoje conectam a Meta Ads e o OpenRouter; o resto aparece "Em breve" (PD-095). Uma conta por fonte na empresa.
+Entry: menu (Administração › Integrações) · "Abrir Integrações" e "Ver em Integrações" das telas com lacuna · `?categoria=` das chamadas de outras telas (midia · site · ecommerce · crm · ia: "Conectar a Meta Ads" do Perguntar à IA, "Conectar o OpenRouter", Comece por aqui, Configurações › Espaço de trabalho › Modelo) · volta do login da Meta (`?conectar=meta_ads`, reabre o diálogo) e do OpenRouter (`?ia=`) · sino (falha de conexão).
+Context: empresa (fontes) e espaço de trabalho (IA). Perguntar à IA abre com "Integrações", as fontes conectadas pelo nome, o estado e a conta da Meta Ads e o modelo da IA (ou "IA desligada").
+User sees: 1 cabeçalho: h1 e o resumo com as fontes conectadas pelo nome ("Meta Ads conectada na {empresa}." · "Nenhuma fonte conectada na {empresa}."), sem "N de M" · 2 filtro Todas · Mídia · Análise do site · E-commerce · CRM · Inteligência artificial · 3 um cartão com os grupos: título, "adicional" quando é, o que traz; linha da fonte = nome · frescor e conta · `StatusBadge` · ações; "Em breve" sem botão e sem número · 4 aviso da volta do login no OpenRouter, até fechar.
+Primary actions: conectar a Meta Ads (diálogo em 3 passos, PD-043) · escolher conta · trocar conta · reconectar · tentar agora · desconectar (com confirmação) · a IA do espaço (14.1).
+Secondary actions: filtrar por categoria (`?categoria=`, na URL).
+Output: conexão da Meta Ads no banco (`conexoes`) · chave e modelo da IA do espaço (14.1).
+Next: tela de origem do CTA · Início (primeira sincronização).
+States: Meta Ads desconectada ("nenhuma conta selecionada") · autorizada ("falta escolher a conta de anúncios", Escolher conta) · primeira sincronização ("importando o histórico, já até 12 mar") · ativa ("sincronizado há 12 min" + conta) · autorização expirada (Reconectar) · erro (Tentar agora) · deploy sem o app da Meta (Meta Ads "Em breve") · leitura falhou ("Não foi possível ler as fontes agora.") · Membro (vê o estado, sem botões) · cartão estreito, com o Perguntar à IA aberto (cada fonte vira bloco) · sem empresa ("As fontes de dado se conectam por empresa." e "Crie a primeira empresa para conectar a Meta Ads e ligar a IA." com Criar empresa → /onboarding).
 
 ```
 ┌ Conectar Meta Ads ──────────────────────────────── ✕ ┐
 │ ✓ Autorizar   2 Escolher conta   3 Sincronizar        │
-│ Contas que o seu login enxerga. A Norte usa uma conta │
-│ de anúncios por fonte: a escolhida alimenta as telas. │
-│ (•) Norte Meta · 1123        conta de anúncios · BRL  │
-│ ( ) Norte Outlet · 7781      conta de anúncios · BRL  │
-│ (–) Aurora Meta · 5520       Conta da Clínica Aurora: │
+│ Contas que o seu login enxerga. A {empresa} usa uma   │
+│ conta de anúncios por fonte: a escolhida alimenta as  │
+│ telas.                                                │
+│ (•) Loja Teste · 1123        conta de anúncios · BRL  │
+│ ( ) Loja Outlet · 7781       conta de anúncios · BRL  │
+│ (–) Clínica X · 5520         Conta da Clínica X:      │
 │                              conecte na empresa dela. │
 │                          [Voltar]  [Conectar conta]   │
 └───────────────────────────────────────────────────────┘
-① Autorizar: o que The Growth lê (só leitura) · "Continuar com a Meta" (simulado)
-③ Sincronizar: conta com histórico → "está ativa, dados até 19 Set" · conta nova → "Importando o histórico… as telas dizem primeira sincronização em andamento"
+① Autorizar: o que The Growth lê (só leitura) · "Continuar com a Meta" (login da Meta de verdade, fase 2; detalhe no Decision log de 2026-09-30)
+③ Sincronizar: "Importando o histórico de {conta}. Os números aparecem quando terminar." · a linha fica em primeira sincronização até a importação terminar
 ```
 
 Decision log
@@ -1540,6 +2165,93 @@ Decision log
 ```
   Estados na linha: Ativa ("sincronizado há 3 h" + conta) · Autorização expirada ("A Meta Ads pediu nova autorização. Os dados param em 28 set." + Reconectar) · Erro ("A última sincronização falhou às 06:10. Nova tentativa às 07:10." + Tentar agora) · Desconectada. Reconectar com a mesma conta volta direto para Integrações com "Meta Ads reconectada. A sincronização recomeça em instantes.", sem o passo ②. Desconectar: a confirmação de sempre ("… O que já foi importado fica, e dá para reconectar depois."); o token sai, o dado fica e não é revogado na Meta, porque isso derrubaria as outras empresas conectadas pelo mesmo login. Trocar conta: primeira sincronização da nova; o dado da conta anterior sai quando ela termina. Conectar, escolher, trocar, tentar agora e desconectar são do Administrador; o Membro vê o estado, sem botões.
 - 2026-10-01 — **De hora em hora (PD-082)**: a linha Ativa diz "sincronizado há 12 min" ao longo do dia (a agenda roda a cada hora); "Os dados param em" passa a poder ser hoje. Nada muda nos botões.
+- 2026-10-16 — **Só a empresa real, em grupos, com "Em breve" e a IA do espaço (PD-087 · PD-088 · PD-095)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision:
+  - Só a empresa aberta, sempre real (`integrations-screen.tsx` › `integracoes-empresa-real.tsx`). Saem o diálogo de conexão de exemplo (`components/connect-dialog.tsx`) e as contas do seed (`company-sources.ts`, `mocks/accounts.ts`).
+  - Grupos Mídia · Análise do site · E-commerce (adicional) · CRM (adicional) · Inteligência artificial (`grupo-de-fontes.tsx`). Google Ads, GA4, Shopify, Nuvemshop, RD Station CRM, HubSpot e Pipedrive aparecem "Em breve", sem botão e sem número (PD-095); num deploy sem o app da Meta, a Meta Ads também.
+  - O resumo cita as fontes conectadas pelo nome; nada de "N de 5" fixo. Na primeira sincronização a fonte já conta como conectada (Q33 A).
+  - Filtro `?categoria=` (midia · site · ecommerce · crm · ia), na URL, para as chamadas de outras telas caírem no grupo certo.
+  - A Meta Ads segue como na fase 2 (diálogo em 3 passos, falhas da PD-055, Administrador conecta, Membro vê).
+  - A grade responde à largura do cartão (container query de 48rem, `lista.ts`), não à da janela: coluna do estado com mínimo de 10rem, ações até 16rem e, passando disso, os botões quebram linha; abaixo de 48rem cada fonte vira bloco.
+  - Sem empresa aberta, a tela deixa de abrir em branco: título, "As fontes de dado se conectam por empresa." e um cartão com "Crie a primeira empresa para conectar a Meta Ads e ligar a IA." e Criar empresa.
+  - A volta do login no OpenRouter (`?ia=`) abre o grupo Inteligência artificial (`categoria=ia`), para o aviso falar do que está à vista.
+  Why: PD-087 (sem conta, conexão ou estado de exemplo), PD-095 (dizer o que falta sem prometer número) e PD-088 (a IA entra como uma fonte do espaço). Com o Perguntar à IA aberto, a grade por largura da janela espremia a coluna do estado e o selo ficava por cima do texto; em "Todas", o aviso da volta do login falava de um grupo fora da vista.
+  Impacts: `integrations-screen.tsx` · `integracoes-empresa-real.tsx` · `grupo-de-fontes.tsx` · `lista.ts` · `ia-do-espaco.tsx` (14.1) · `conectar-meta-dialog.tsx` · `conexoes-dados.ts`; saem `components/connect-dialog.tsx` e `company-sources.ts`.
+
+```
+Integrações
+Meta Ads conectada na Loja Teste.
+Todas · Mídia · Análise do site · E-commerce · CRM · Inteligência artificial
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Mídia  Campanhas, investimento e resultados dos anúncios.                │
+│ Meta Ads     sincronizado há 12 min     ● Ativa   [Trocar conta]         │
+│              Conta X                              [Desconectar]          │
+│ Google Ads                                                     Em breve  │
+│ Análise do site  Sessões, funil do site e conversões.                    │
+│ GA4                                                            Em breve  │
+│ E-commerce · adicional  Pedidos, receita e produtos da loja.             │
+│ Shopify                                                        Em breve  │
+│ Nuvemshop                                                      Em breve  │
+│ CRM · adicional  Leads, reuniões e vendas por campanha.                  │
+│ RD Station CRM · HubSpot · Pipedrive                    Em breve (cada)  │
+│ Inteligência artificial  (contrato 14.1)                                 │
+│ OpenRouter   Conectado com a conta do espaço  ● Ativa  [Trocar chave]    │
+│              Desde 16 out · por Arthur Brito           [Desconectar]     │
+│ Modelo [Padrão da plataforma (GPT-6.1 Sol) ▾]                            │
+│ O custo em créditos é o mesmo em qualquer modelo.                        │
+└──────────────────────────────────────────────────────────────────────────┘
+Cartão estreito (Perguntar à IA aberto): cada fonte vira bloco
+  Meta Ads / nenhuma conta selecionada / ● Desconectada / [Conectar]
+```
+
+---
+
+## SCREEN 14.1 Integrações › Inteligência artificial · PD-088
+
+Não é rota própria: é o grupo "Inteligência artificial" de 14 (`?categoria=ia`), com contrato próprio porque a responsabilidade é outra (a IA do espaço, não uma fonte de dado da empresa).
+
+Purpose: ligar a IA do espaço de trabalho pelo OpenRouter e escolher o modelo que responde em todas as empresas dele.
+Entry: Integrações (filtro Inteligência artificial) · "Conectar o OpenRouter" do Perguntar à IA e do Criar dashboard com a IA desligada · Comece por aqui (passo IA) · Configurações › Espaço de trabalho (Modelo) · volta do login no OpenRouter (`?ia=trocar&code=…` e o aviso `?ia=`).
+Context: espaço de trabalho (a chave e o modelo valem para todas as empresas dele). Perguntar à IA recebe "IA: {modelo}" ou "IA desligada".
+User sees: título do grupo e "Responde no Perguntar à IA, no Marketing OS e nos Dashboards, em todas as empresas do espaço {espaço}." · linha **OpenRouter**: de onde vem a chave ("Conectado com a conta do espaço" com "Desde {dia} · por {pessoa}" ou "Chave colada em {dia} · por {pessoa}" · "Usando a chave da plataforma" com "A IA responde pela conta da The Growth." · "Não conectado" com "A IA não responde até o OpenRouter ser conectado." · "A chave do espaço não pôde ser lida" como Erro) · `StatusBadge` · ações · linha **Modelo**: Select com "Padrão da plataforma ({modelo})" e a lista curta (GPT-6.1 Sol · Claude Opus 5.5 · Claude Sonnet 5.5 · Gemini 3.8 Flash · Claude Haiku 5.5), cada um com fornecedor, "lê imagem" ou "não lê imagem" e uma nota · "O custo em créditos é o mesmo em qualquer modelo." (ou, num modelo sem leitura de imagem, "Este modelo não lê imagem: o Perguntar à IA não aceita print.").
+Primary actions: Conectar com o OpenRouter (login com PKCE na conta do OpenRouter; volta para cá) · Colar chave (diálogo com campo de senha; o servidor confere antes de guardar, cifrada, e ela nunca volta à tela) · escolher o modelo.
+Secondary actions: Trocar chave · Desconectar (com confirmação: "A IA volta a responder pela chave da plataforma, em todas as empresas do espaço." ou "A IA para de responder em todas as empresas do espaço até uma nova conexão.").
+Output: chave do espaço (cifrada, no banco) e modelo escolhido; avisos "Chave do OpenRouter salva. A IA do espaço passa a usar essa conta." · "A IA do espaço passa a responder com {modelo}." · "OpenRouter desconectado do espaço.".
+Next: a tela que chamou (Perguntar à IA, Criar dashboard, Comece por aqui) já com a IA ligada.
+States: só a plataforma (Ativa, pela chave da The Growth) · nenhuma chave (Desconectada; a IA fica desligada) · chave ilegível (Erro) · volta do login: "OpenRouter conectado" · "Conexão com o OpenRouter cancelada" · "Não foi possível conectar o OpenRouter" (Alert até fechar) · chave colada recusada ("O OpenRouter não aceitou esta chave. Confira e cole de novo.") · servidor sem a chave de cifrar (quem gerencia lê que falta configurar o servidor; sem botões de conectar) · leitura falhou ("Não foi possível ler a IA do espaço agora." com Tentar de novo) · Administrador e Membro que não gerenciam o espaço: só veem ("Quem gerencia o espaço conecta"; "Modelo: {nome} (padrão da plataforma)").
+
+```
+Inteligência artificial
+Responde no Perguntar à IA, no Marketing OS e nos Dashboards, em todas as empresas do espaço Agência X.
+┌──────────────────────────────────────────────────────────────────────────┐
+│ OpenRouter   Não conectado                       ○ Desconectada          │
+│              A IA não responde até o OpenRouter  [Conectar com o         │
+│              ser conectado.                       OpenRouter] [Colar chave]│
+│ Modelo [Padrão da plataforma (GPT-6.1 Sol) ▾]                            │
+│        ┌ Padrão da plataforma · GPT-6.1 Sol                ┐             │
+│        │ Claude Opus 5.5 · Anthropic · lê imagem · nota     │             │
+│        │ Claude Sonnet 5.5 · … · Gemini 3.8 Flash · …       │             │
+│        └ Claude Haiku 5.5 · Anthropic · lê imagem · nota    ┘             │
+│ O custo em créditos é o mesmo em qualquer modelo.                        │
+└──────────────────────────────────────────────────────────────────────────┘
+┌ Colar chave do OpenRouter ─────────────────────── ✕ ┐
+│ Crie uma chave em openrouter.ai/keys e cole aqui.    │
+│ Ela fica guardada cifrada e vale para todas as       │
+│ empresas do espaço.                                  │
+│ Chave [••••••••••••••••••••]                         │
+│                          [Cancelar] [Salvar chave]   │
+└──────────────────────────────────────────────────────┘
+```
+
+Decision log
+- 2026-10-16 — **Criada (PD-088)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: a IA entra em Integrações como uma fonte do espaço, no mesmo desenho de linha (nome, estado, selo, ações), com o Modelo embaixo. Quem gerencia o espaço (PD-078) conecta pelo login no OpenRouter ou cola a chave, troca, desconecta com confirmação e escolhe o modelo; Administrador e Membro só veem. A chave é cifrada pela API e guardada e lida com a sessão de quem é do espaço; a volta do login passa pela tela, que troca o código pela chave com a sessão (`?ia=trocar`). "Padrão da plataforma (X)" acompanha o padrão quando ele mudar. O modelo escolhido aparece na hora, enquanto o servidor grava.
+  Why: PD-088 (um fornecedor para todos os modelos; ligar a IA é um clique, sem app a cadastrar). A chave é do espaço, não da empresa, por isso a linha diz "em todas as empresas do espaço".
+  Impacts: `ia-do-espaco.tsx` · `integracoes-empresa-real.tsx` · `lib/conta/ia.ts` (`useIaDoEspaco`, `conectarOpenRouter`, `colarChaveDaIa`, `trocarCodigoDaIa`, `desconectarIa`, `escolherModeloDaIa`, `nomeDoModelo`) · `server/rotas/ia-config.ts` · `server/ia/configuracao.ts` · 05 e 16.2 (chamadas com a IA desligada) · 11 Comece por aqui (passo IA) · 12 (Espaço de trabalho › Modelo).
 
 ---
 
@@ -1547,15 +2259,16 @@ Decision log
 
 Não é rota: popover do header, como o Perguntar à IA não é rota.
 
-Purpose: receber o que é entregue "no aplicativo" sem a pessoa procurar, e levar ao item.
-Entry: 🔔 no header de toda tela (contagem de não lidas).
-Context: empresa · preferências de Configurações › Notificações · entrega de cada rotina.
-User sees: cabeçalho (Notificações · N não lidas · Marcar todas como lidas) · lista do mais recente ao mais antigo: ícone do tipo (achado · resultado de rotina · relatório pronto · integração; alta severidade em vermelho) · título com a data à direita ("hoje, 07:30") · detalhe em 2 linhas · ponto de não lida · rodapé "Ajustar notificações".
-Primary actions: abrir item (marca como lida) → achado · leitura (`/routines?leitura=`) · execução (`/reports?execucao=`) · Integrações.
-Secondary actions: marcar todas como lidas · ir às preferências.
-Output: item aberto · contagem zerada.
-Next: 04.1 · 13 · 08 · 14 · 12.
-States: nada por ler ("Tudo lido") · vazio (preferências desligadas) · fonte com erro (item de Integração).
+Purpose: receber os avisos que o banco gera para a pessoa, sem procurar, e ir ao fato.
+Entry: sino no header de toda tela (contagem de não lidas, "9+" acima de 9).
+Context: pessoa · empresa aberta (e os avisos sem empresa, do espaço) · preferências de Configurações › Notificações.
+User sees: cabeçalho (Notificações · "N não lidas" ou "Tudo lido" · Marcar todas como lidas) · lista, mais nova primeiro, até 30: ícone do tipo, título com o ponto de não lida, quando ("há 12 min" · "hoje, 07:30" · "ontem, 07:30" · "12 out"), texto em até 2 linhas · rodapé Ajustar notificações.
+Primary actions: abrir o aviso (marca como lido e leva ao fato: achado → 04.1 · conexão → 14 · créditos → 12 › Créditos de IA · convite → 12 › Usuários e perfis · relatório e resumo → 08 · certificado → 09 · pedido de serviço → 19).
+Secondary actions: Marcar todas como lidas · Ajustar notificações (→ 12 › Notificações).
+Output: aviso lido · contagem menor.
+Next: 04.1 · 14 · 12 · 08 · 09 · 19.
+States: carregando (esqueleto, só na primeira leitura) · falha ("Não foi possível carregar as notificações." + Tentar de novo) · vazio ("Nenhuma notificação por enquanto. Achados que precisam de ação, falhas de conexão, saldo de créditos e convites aceitos chegam aqui.") · sem empresa (abre vazio, sem esqueleto) · tudo lido · aviso sem destino (clicar só marca como lido).
+Vigente desde 2026-10-16 (PD-093): avisos gerados no banco, por pessoa; o sino não deriva nada do navegador. O desenho abaixo é o de 22/09.
 
 ```
                                            [🔔 3] [Perguntar à IA]
@@ -1578,6 +2291,28 @@ Decision log
 - 2026-09-23 — **Falha de integração (Q43 B · PD-055)**: fonte em falha vira notificação não lida, no topo, com a hora ("Meta Ads com autorização expirada" · "A Meta Ads pediu nova autorização. Os dados param em 19 set." → `/integrations?conectar=meta`; "Google Ads com erro de sincronização" · "A última sincronização falhou às 07:40. Nova tentativa às 08:10." → `/integrations`); cada nova falha chega não lida; segue a preferência "Erro de sincronização ou conexão". Só a autorização expirada abre o conectar; o erro abre a lista, onde está "Tentar agora".
 - 2026-09-23 — **Saldo de créditos (PD-057 · PRD § 31)**: "Saldo baixo de créditos de IA" ("Restam 40 de 300 créditos. A franquia renova em 1 out.") e "Créditos de IA esgotados" ("Perguntas, agentes e rotinas param até 1 out ou até uma compra.", ícone em destaque), com o ícone de moedas, levam a Configurações › Créditos de IA. Preferência "Saldo baixo ou créditos esgotados". O saldo é da conta: o aviso aparece nas duas empresas, fica no topo enquanto durar, e cair de novo depois de uma compra é outro aviso.
 - 2026-09-29 — **Empresa real sem fonte (PD-080)**: o sino fica vazio.
+
+- 2026-10-16 — **Avisos do banco, por pessoa (PD-093)** (`notifications-menu.tsx` · `app/notifications.tsx` · `lib/conta/notificacoes.ts` · `public.notificacoes_da_pessoa` · `public.contar_nao_lidas` · `public.marcar_notificacoes_lidas`)
+  - Status: Accepted
+  - Date: 2026-10-16
+  - Decision: o sino mostra os avisos que o banco gerou para a pessoa, da empresa aberta e os sem empresa, mais novos primeiro, até 30, sem os tipos que ela desligou no aplicativo. Tipos, cada um com o seu ícone: achado novo em Precisa de ação · conexão com erro ou autorização expirada (ícone em vermelho enquanto não lido) · saldo de créditos baixo (até 60) ou esgotado · convite aceito · relatório pronto · resumo da IA · aviso do sistema (certificado emitido, andamento do pedido de serviço · PD-094). Lê ao abrir, a cada minuto com a aba visível e ao voltar à aba. Clicar leva ao lugar do fato e marca como lido; "Marcar todas como lidas". O ícone e o nome acessível dizem o tipo. Com erro, Tentar de novo. Sem empresa (primeiro acesso), abre vazio, sem esqueleto. "Lida" fica no banco, não no navegador.
+  - Why: PD-093; os avisos eram derivados de mocks no cliente e a leitura ficava no navegador.
+  - Impacts: 12 › Notificações · 04.1 · 14 · 12 › Créditos de IA · 12 › Usuários e perfis · 08 · 09 · 19.
+
+```
+                                              [sino 3] (Perguntar à IA)
+                    ┌ Notificações                  Marcar todas como lidas ┐
+                    │ 3 não lidas                                            │
+                    │ ∿ CPA +40% na Prospecção BR ●               há 12 min │  achado
+                    │   Entrou em Precisa de ação.                           │
+                    │ ⏚ A Meta Ads pediu nova autorização ●     hoje, 07:30 │  conexão (ícone vermelho)
+                    │ ¤ Saldo baixo de créditos de IA          ontem, 18:02 │  créditos
+                    ├────────────────────────────────────────────────────────┤
+                    │ Ajustar notificações                                   │
+                    └────────────────────────────────────────────────────────┘
+vazio: "Nenhuma notificação por enquanto. Achados que precisam de ação, falhas de conexão,
+        saldo de créditos e convites aceitos chegam aqui."
+```
 
 ---
 
@@ -1654,36 +2389,108 @@ Também: Vendas precisa de CRM (adicional) · Conectar CRM
 Decision log
 - 2026-09-26 — **Revisão de 24/09**. Cada predefinido ganha "Para quem …" ao lado das fontes. Predefinidos novos, montados com as peças da biblioteca (`features/dashboards/widgets`, dados de `mocks/dashboards.ts`): **Meta Ads vs Google Ads** · **Pago vs orgânico** · **Campanhas que vendem** (Norte, por receita atribuída) ou **Campanhas que convertem** (Aurora, por leads) · **Criativos** · **Produtos que mais vendem** (com loja) · **Vendas** (com CRM: Clínica Aurora). **Personalizados** da empresa, criados em 16.2; o seed tem um por empresa, para a lista não nascer vazia na demonstração. Sai "Personalizados e Dashboard com IA, em breve".
 
----
+**Revisão 2026-10-16 (PD-087 · PD-091 · PD-095 · PD-096).** Vale sobre o que está acima.
 
-## SCREEN 17 Áreas em breve · CRM · Ferramentas · Serviços · PRD Demand Intelligence · PD-044
+Purpose: a central dos dashboards da empresa: os predefinidos, calculados da Meta Ads, e os que alguém da empresa pediu à IA, salvos no banco.
+Entry: menu (Inteligência › Dashboards) · paleta · breadcrumb de 16.1 e 16.2.
+Context: empresa · período do topo. Perguntar à IA abre com o período, cada predefinido com os dois números (ou "precisa de {fonte}"), "Seus dashboards: N" e "Criar dashboard: 5 créditos por dashboard gerado".
+User sees: 1 cabeçalho: h1, "{período} · Dados até {hora} de hoje" e **Criar dashboard** · 2 a lacuna da Meta Ads (`LacunaDaFonte`) quando ela não tem dado ou está em falha; a lista continua embaixo · 3 **Predefinidos**: a linha inteira é o link: nome, o que mostra, "Para quem … · {fontes}", e dois números do período do topo (com número, a linha cita só "Meta Ads"), ou "Precisa de {fonte}" sem número, ou "Importando a Meta Ads" · 4 **Seus dashboards · N**: nome, o pedido entre aspas, "3 peças, compartilhado · criado por {pessoa} em {dia}, atualizado em {dia}", Abrir e ⋯ (Pedir mudança · Compartilhar · Renomear · Excluir); sem nenhum, "Descreva o que quer ver e a IA monta com o dado da Meta Ads. 5 créditos por dashboard gerado." com Criar dashboard.
+Primary actions: abrir um dashboard (16.1) · criar dashboard (16.2).
+Secondary actions: Pedir mudança (16.2 `?de=`) · Compartilhar (16.1 com o diálogo aberto) · Renomear · Excluir (confirma e avisa que os links param de abrir).
+Output: navegação · nome trocado · dashboard excluído.
+Next: 16.1 · 16.2.
+States: carregando (esqueleto) · Meta Ads sem dado ou em falha (lacuna acima da lista) · predefinido que precisa de conector ("Precisa de Google Ads", "Precisa de GA4", "Precisa de loja", "Precisa de CRM") · Meta Ads importando · nenhum salvo · falha ("Não foi possível ler os dashboards agora." com Tentar de novo).
 
-Purpose: itens do menu do print cuja área ainda não existe; dizer o que vem (pelo PRD) e levar ao que resolve hoje, sem fingir dado nem função.
-Entry: menu (CRM · Processos › Ferramentas · Serviços, marcados "em breve") · Dashboards › Vendas ("Ver CRM").
-Context: empresa. Ask AI abre com "<área> · Em breve".
-User sees: 1 título + uma frase que abre com "Em breve." e diz o que a área faz · 2 **Planejado** (lista curta do PRD) · 3 **Enquanto isso** (1–2 botões para telas que existem). Direto no canvas, sem moldura (PD-046).
-Primary actions: ir ao caminho útil de hoje.
-Output: navegação.
-Next: CRM → Desempenho (leads por campanha) · Formações (Gestão de CRM) · Ferramentas → Playbooks · Marketing OS · Serviços → Formações · Playbooks.
-States: um só (em breve). Sem atalho `g` e fora da paleta.
+Predefinidos (PD-091): **com número**, da Meta Ads: Marketing · Mídia paga · Geração de demanda · Campanhas que vendem (quem vende) ou Campanhas que convertem (quem gera lead) · Criativos. **Com o conector que falta**, sem número: Meta Ads vs Google Ads (Google Ads) · Pago vs orgânico (GA4 e Google Ads) · E-commerce e Produtos que mais vendem (loja e GA4; só para quem vende) · Vendas (CRM e Google Ads).
 
 ```
-CRM
-Em breve. Leads, oportunidades e vendas do seu CRM, por campanha e canal.
+Dashboards                                                  [Criar dashboard]
+Últimos 30 dias · Dados até 14:05 de hoje
+(lacuna da Meta Ads, quando ela não tem dado ou está em falha)
+Predefinidos
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Marketing                                   R$ 12,4 mil   3,2x     Abrir │
+│ Investimento, resultado e custo por…        Investimento  ROAS           │
+│ Para quem acompanha a verba da mídia · Meta Ads                          │
+├──────────────────────────────────────────────────────────────────────────┤
+│ Meta Ads vs Google Ads                      Precisa de Google Ads  Abrir │
+│ As duas plataformas lado a lado…                                         │
+│ Para quem decide para onde vai a próxima verba · Meta Ads e Google Ads   │
+└──────────────────────────────────────────────────────────────────────────┘
+Seus dashboards · 2
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Implantes por campanha                                          Abrir  ⋯ │
+│ “leads e CPL das campanhas de implante”                                  │
+│ 3 peças, compartilhado · criado por Helena em 14 out, atualizado em 16 out│
+└──────────────────────────────────────────────────────────────────────────┘
+⋯ = Pedir mudança · Compartilhar · Renomear · Excluir
+```
 
-Planejado
-• Integração com RD Station CRM, HubSpot e Pipedrive
-• Leads, oportunidades e vendas por campanha e canal
-• Dashboard de Vendas e metas de vendas com dado do CRM
+- 2026-10-16 — **Central lida da API, predefinidos da Meta Ads, salvos no banco (PD-087 · PD-091 · PD-095 · PD-096)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision:
+  - A central é lida da API (`GET /api/empresas/:id/dashboards`, no período e na comparação do topo). Saem `mocks/dashboards.ts`, o seed de personalizados e o localStorage (`use-dashboards.ts`).
+  - Os predefinidos mostram dois números calculados da Meta Ads no servidor; os que dependem de Google Ads, GA4, loja ou CRM mostram "Precisa de {fonte}", sem número (PD-095). A linha cita só "Meta Ads" quando tem número, e as fontes que vai mostrar quando precisa de conector (`fontesDaLinha`, a mesma regra em 16 e 16.1). Os predefinidos não abrem mais os exploradores: todos abrem 16.1.
+  - **Seus dashboards** vêm do banco, visíveis para toda a empresa, com o pedido, o número de peças, os links ativos, quem criou e quando e a última mudança (no máximo dois "·", PD-046).
+  - Ações por linha: Pedir mudança, Compartilhar, Renomear e Excluir. Excluir confirma e avisa que os links param de abrir. "Enviar como relatório" sai das ações.
+  - Sem dado da Meta Ads, a lacuna fica acima da lista, sem esconder os predefinidos e os salvos.
+  Why: PD-087 (nada de exemplo), PD-091 (dashboards de verdade), PD-095 (dizer o que falta) e PD-096 (o link atende quem só olha). A revisão mostrou que a lista sugeria Google Ads nos números de um dashboard que só lê a Meta Ads e que quem criou sumia da linha.
+  Impacts: `dashboards-screen.tsx` · `textos.ts` · `components/dialogos.tsx` · `lib/conta/dashboards.ts` · `server/rotas/dashboards.ts` · `server/dashboards/predefinidos.ts` · `supabase/migrations/20261016140000_dashboards.sql`.
 
-Enquanto isso
-[Ver leads por campanha] [Formações de Gestão de CRM]
+---
+
+## SCREEN 17 Áreas em Beta · Análise competitiva · Monitor de GEO · PD-065 · PD-087 (até 16/10: Áreas em breve · PD-044)
+
+> Responsabilidade mudou em 2026-10-16 (PD-087, exceção): as duas áreas deixam de ser "em breve" e abrem em **Beta**, com dados de exemplo rotulados, para a pessoa conhecer o que vem. São as únicas telas do produto com dado de exemplo. O desenho "em breve" (Planejado · Enquanto isso) ficou na história do Decision log.
+
+Purpose: mostrar como a área vai ser, com dados de exemplo rotulados, sem misturar exemplo com o dado da empresa nem gastar crédito.
+Entry: menu (Análise competitiva · Monitor de GEO, com "beta" no lugar do "em breve") · paleta (com "beta").
+Context: nenhum dado da empresa. Perguntar à IA abre com "Área em Beta com dados de exemplo; nada nela é da empresa aberta"; os números e alertas de exemplo não vão para a IA.
+User sees: h1 e subtítulo · **faixa Beta** no topo, antes de qualquer número ("Beta · dados de exemplo para você conhecer a área." e "O monitoramento da sua marca ainda não está ligado.") · o conteúdo da área com "Sua marca" e as fictícias "Marca A", "Marca B" e "Marca C":
+- **Análise competitiva** (`/competitors`): "Sua marca e 3 concorrentes · Meta Ads e Google Ads" · Por concorrente (anúncios ativos, novos em 7 dias, no ar há, formato que mais usa) · Biblioteca de anúncios (filtros Marca, Plataforma, Formato) · Mensagens e ofertas · Você e os concorrentes · Alertas (texto e quando, sem botão).
+- **Monitor de GEO** (`/geo`): "{N} consultas em {M} IAs · Sua marca e 3 concorrentes" · Presença · Posição média · Participação · Fontes citadas · Consultas monitoradas e a resposta de cada IA · Evolução · Fontes que as IAs citam · Recomendações, com "Para uma pauta com os dados da sua empresa, use o Planejador de conteúdo." e Abrir no Marketing OS.
+Primary actions: explorar o exemplo (filtros, abas, consulta).
+Secondary actions: Abrir no Marketing OS (Monitor de GEO → Planejador de conteúdo, com os dados da empresa, não os de exemplo).
+Output: navegação.
+Next: 06 Marketing OS (Planejador de conteúdo).
+States: um só (Beta, exemplo fixo em `src/mocks/beta/*`).
+
+```
+Análise competitiva
+Sua marca e 3 concorrentes · Meta Ads e Google Ads
+┌──────────────────────────────────────────────────────────────────────┐
+│ Beta · dados de exemplo para você conhecer a área.  O monitoramento  │
+│ da sua marca ainda não está ligado.                                  │
+└──────────────────────────────────────────────────────────────────────┘
+Por concorrente   ┌ Marca A ─────┐ ┌ Marca B ─────┐ ┌ Marca C ─────┐
+                  │ ativos · novos│ │ …            │ │ …            │
+Biblioteca de anúncios   Marca ▾  Plataforma ▾  Formato ▾   ┌anúncio┐ …
+Mensagens e ofertas (tabela)          Você e os concorrentes (tabela)
+Alertas   texto · quando              (sem Perguntar à IA)
+
+Monitor de GEO
+6 consultas em 4 IAs · Sua marca e 3 concorrentes
+[faixa Beta]
+Presença     Posição média     Participação     Fontes citadas
+Consultas monitoradas × IAs          │ Resposta (abas por IA)
+Evolução (gráfico)
+Fontes que as IAs citam              │ Recomendações  1. …  2. …  3. …
+                                     │ Para uma pauta com os dados da sua
+                                     │ empresa, use o Planejador de conteúdo.
+                                     │ [Abrir no Marketing OS]
 ```
 
 Decision log
 - 2026-09-23 — Criada com o menu do print (PD-044 · PRD: "recursos ainda não lançados deverão ser identificados como Em breve"). Um componente de domínio (`SoonArea`) para as três; textos do PRD: CRM lê o CRM e não o substitui; Ferramentas = catálogo de ferramentas práticas (campos → resultado); Serviços = agência (execução e implantação) e consultoria (acompanhamento estratégico) do grupo The Growth (PD-045; antes "da Growth Co.") Cada área ganha contrato próprio antes de ser construída.
 - 2026-09-23 — Limpeza de slop (PD-046): sai o selo "Em breve" ao lado do título (a frase abre com "Em breve.") e sai a caixa tracejada com rótulos em caixa alta (O QUE VEM · HOJE, USE → títulos de seção **Planejado** · **Enquanto isso**, no canvas); tracejado fica só para lacuna de dado. Frases sem justificativa: CRM "Leads, oportunidades e vendas do seu CRM, por campanha e canal." (sai "não o substitui"), Ferramentas com os exemplos do PRD § 13 (calculadoras, diagnósticos, matrizes, modelos de planejamento), Serviços "Agência e consultoria do grupo The Growth…".
 - 2026-09-26 — **Menu da revisão (PD-065)**: as áreas em breve passam a ser **Análise competitiva** (`/competitors`: anúncios e presença dos concorrentes, comparação de investimento estimado e criativos) e **Monitor de GEO** (`/geo`: onde a marca aparece nas respostas de ChatGPT, Gemini, Perplexity e Google com IA, e o que é citado). CRM vira conector (`/crm` → Integrações › CRM), Ferramentas vira categoria de Processos, Serviços vira catálogo (contrato 19).
+- 2026-10-16 — **Análise competitiva e Monitor de GEO em Beta, com dados de exemplo rotulados (PD-087, exceção)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: as duas áreas saem de "em breve" e mostram como vão ser, com "Sua marca" e concorrentes fictícios "Marca A", "Marca B" e "Marca C" (`src/mocks/beta/concorrentes.ts` e `geo.ts`, os únicos mocks que ficam). A faixa "Beta · dados de exemplo para você conhecer a área." fica no topo (`FaixaBeta`), antes de qualquer número; o menu e a paleta dizem "beta". Nenhuma ação manda dado de exemplo para a IA de verdade: os alertas não têm Perguntar à IA, a recomendação de GEO não vai a um agente (o painel aponta o Planejador de conteúdo, com "Abrir no Marketing OS") e o contexto do Perguntar à IA diz só que a área é de exemplo. O `SoonArea` sai; `soon-area.tsx` guarda só a `FaixaBeta`.
+  Why: PD-087 (a única exceção ao fim dos dados de exemplo). Mandar o exemplo à IA gastaria crédito e misturaria marca fictícia com o dado da empresa.
+  Impacts: `competitors-screen.tsx` · `geo-screen.tsx` · `components/domain/soon-area.tsx` · `src/mocks/beta/*` · `shell/nav.ts` · `shell/app-sidebar.tsx` · `shell/command-menu.tsx`.
 
 ---
 
@@ -1691,59 +2498,98 @@ Decision log
 
 ## SCREEN 16.1 Dashboard · PD-070
 
-Purpose: um dashboard montado com as peças da biblioteca (predefinido novo ou personalizado), com o dado da empresa e a fonte de cada peça.
-Entry: Dashboards (linha) · 16.2 (Salvar) · link de Personalizados.
-Context: empresa · período do seed. Ask AI abre com o nome do dashboard e o resumo de cada peça.
-User sees: 1 breadcrumb "Dashboards › {nome}" · título, para quem serve (predefinido) ou o pedido que o criou (personalizado), "Dados até 19 set" · ações **Compartilhar** · **Enviar como relatório** · (personalizado) **Pedir mudança** (volta a 16.2 com o pedido) · 2 peças em grade de 12 colunas: números (até 4), barras por dimensão, série do mês, tabela, divisão (pago × orgânico), funil; cada peça com título e a fonte embaixo.
-Primary actions: ler · compartilhar · enviar como relatório.
-Secondary actions: pedir mudança · excluir (personalizado, com desfazer na lista).
-Output: link de compartilhamento · relatório.
-Next: 16.3 · 08 Relatórios · 02 Desempenho (da peça de campanha) · 03 E-commerce (da peça de produto).
-States: fonte fora do ar (faixa da lacuna, PD-030) · peça que precisa de conector ausente (tracejado, "precisa de CRM") · dashboard de outra empresa pela URL → "Dashboard não encontrado".
+Purpose: um dashboard montado com as peças da biblioteca (predefinido ou personalizado), com o dado da empresa e a fonte de cada peça.
+Entry: Dashboards (linha · ⋯ Compartilhar abre com `?compartilhar=1`) · 16.2 (Salvar).
+Context: empresa · período e comparação do topo (o dashboard não guarda período). Perguntar à IA abre com "Dashboard {nome}", o período e o resumo de cada peça (ou "Precisa de {fonte}").
+User sees: 1 breadcrumb "Dashboards › {nome}" · h1 · "Para quem …" (predefinido) ou "Pedido: “…”" (personalizado) · "{fontes} · {período} · dados até {hora}" · ações **Pedir mudança** · **Compartilhar** (ou "Compartilhado · N") · ⋯ Renomear e Excluir (só no personalizado) · 2 peças calculadas no servidor: números (até 4 métricas, com o Δ da comparação do topo), barras, série por dia, tabela ordenável; cada uma com título e, embaixo, a fonte e o filtro ("Meta Ads · campanhas com “implante” no nome").
+Primary actions: ler · compartilhar (link público com período móvel, 16.3).
+Secondary actions: pedir mudança (→ 16.2 `?de=`) · renomear · excluir (personalizado).
+Output: link de compartilhamento · nova versão ou novo personalizado (pela 16.2).
+Next: 16.3 · 16.2.
+States: carregando · erro do dado ("Não foi possível ler os números agora." com Tentar de novo) · Meta Ads sem dado ou importando (`LacunaDaFonte` no lugar das peças) · fonte em falha com dado (faixa da fonte acima das peças) · predefinido que precisa de conector (faixa tracejada com o conector que falta e o que vai mostrar, Ver em Integrações) · outra empresa ou excluído ("Dashboard não encontrado").
 
 ```
-Dashboards › Meta Ads vs Google Ads
-Meta Ads vs Google Ads                           [Compartilhar] [Enviar como relatório]
-Para quem decide para onde vai a próxima verba · Dados até 19 set
-┌ Investimento ─┐┌ Conversões ──┐┌ CPA ─────────┐┌ ROAS ────────┐
-│ Meta  24.000  ││ Meta  400    ││ Meta  R$ 60  ││ Meta  3,6x   │
-│ Google 18.000 ││ Google 440   ││ Google R$ 41 ││ Google 5,1x  │
-└───────────────┘└──────────────┘└──────────────┘└──────────────┘
-┌ Investimento por campanha (barras) ────────┐┌ Tabela: campanhas ──────────────┐
-└ Meta Ads e Google Ads ──────────────────────┘└─────────────────────────────────┘
+Dashboards › Marketing
+Marketing                         [Pedir mudança] [Compartilhado · 1]  [⋯]*
+Para quem acompanha a verba da mídia        (personalizado: Pedido: “…”)
+Meta Ads · Últimos 30 dias · dados até 14:05 de hoje
+┌ Resumo do período ───────────────────────────────────────────────────┐
+│ Investimento   Conversões   CPA       ROAS                            │
+│ R$ 12,4 mil    310          R$ 40     3,2x                            │
+│ +8%            −3%          +11%      −6%        vs período anterior  │
+└ Meta Ads ─────────────────────────────────────────────────────────────┘
+┌ Investimento por dia (série) ──────┐┌ Conversões por dia (série) ──────┐
+└ Meta Ads ──────────────────────────┘└ Meta Ads ─────────────────────────┘
+┌ Campanhas (tabela ordenável) ─────────────────────────────────────────┐
+└ Meta Ads · campanhas com “implante” no nome ──────────────────────────┘
+* ⋯ só no personalizado: Renomear · Excluir
+Erro do dado:   Não foi possível ler os números agora. Tentar de novo
+Sem conector:   ┆ Precisa de GA4. O conector chega em breve.   [Ver em Integrações] ┆
+                ┆ Quando conectar: sessões por canal, …                              ┆
+
+┌ Compartilhar Marketing ─────────────────────────────────── ✕ ┐
+│ Quem tiver o link vê o dashboard sem entrar na plataforma,    │
+│ só para ler. Os números acompanham cada sincronização.        │
+│ Período do link [Últimos 30 dias ▾]            [Criar link]   │
+│ [https://…/compartilhado/…                  ] [Copiar]        │
+│ Links ativos · 2                                              │
+│ Últimos 30 dias · criado por Helena em 14 out     [Revogar]   │
+│                                   [Revogar todos] [Fechar]    │
+└───────────────────────────────────────────────────────────────┘
 ```
 
 Decision log
 - 2026-09-26 — Criada com a PD-070. Peças: `numeros` · `barras` · `serie` · `tabela` · `divisao` · `funil`, cada uma lendo `mocks/dashboards.ts` (que lê os mesmos seeds de Desempenho, E-commerce, Início e CRM: os números fecham). Sem arrastar nem editar peça: a mudança é pedida à IA.
+- 2026-10-16 — **Peças calculadas no servidor, link público com período móvel (PD-087 · PD-091 · PD-095 · PD-096)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision:
+  - O dashboard abre no período e na comparação do topo e não guarda período. Saem `mocks/dashboards.ts`, `widget.tsx` e o compartilhar do navegador (`share.ts`).
+  - **Peças** (`components/pecas.tsx`): números (até 4 métricas, com Δ contra a comparação do topo), barras, série por dia (o `chart` do shadcn) e tabela ordenável (TanStack). Saem `divisao` e `funil`. Calculadas no servidor (`POST /dashboards/dados`), com o rodapé da fonte e do filtro ("Meta Ads · campanhas com “implante” no nome"). Erro do dado: "Não foi possível ler os números agora." com Tentar de novo.
+  - Cabeçalho: breadcrumb, h1, "Para quem …" (predefinido) ou "Pedido: “…”" (personalizado), e "{fontes} · {período} · dados até {hora}". Ações: **Pedir mudança** (→ 16.2 `?de=`; no personalizado sai uma nova versão, no predefinido sai um personalizado novo) · **Compartilhar** (vira "Compartilhado · N" com links ativos) · ⋯ Renomear e Excluir, só no personalizado. "Enviar como relatório" sai.
+  - **Compartilhar** (diálogo): "Quem tiver o link vê o dashboard sem entrar na plataforma, só para ler. Os números acompanham cada sincronização da Meta Ads."; Período do link (últimos 7 dias · últimos 30 dias · este mês · mês anterior) e Criar link; o endereço aparece uma vez, com Copiar; Links ativos com o período, quem criou e quando, Revogar um a um e Revogar todos. `?compartilhar=1` abre o diálogo (é o Compartilhar da lista).
+  - **Predefinido sem conector**: faixa tracejada "Precisa de {fonte}. O conector chega em breve." com "Quando conectar: {o que vai mostrar}" e Ver em Integrações, sem peça. Sem dado da Meta Ads, ou importando: a `LacunaDaFonte`. Com dado e a fonte em falha: a faixa da fonte acima das peças.
+  - Dashboard de outra empresa ou excluído: "Dashboard não encontrado" e "Ele não existe na {empresa} ou foi excluído." com Ver Dashboards.
+  Why: PD-091 (dashboards de verdade e o link vivo que o cliente da agência abre toda semana), PD-095 (dizer o conector que falta, sem "Conectar" de um conector que não existe) e PD-096 (o link atende quem só olha). A revisão mostrou que números e série discordavam com filtro e que o erro do dado não deixava tentar de novo.
+  Impacts: `dashboard-screen.tsx` · `components/pecas.tsx` · `components/compartilhar-dialog.tsx` · `components/dialogos.tsx` · `textos.ts` · `lib/conta/dashboards.ts` · `server/dashboards/*` · `POST /api/empresas/:id/dashboards/dados` · `POST` e `DELETE /api/empresas/:id/dashboards/:dash/link`.
 
 ---
 
 ## SCREEN 16.2 Criar dashboard · PD-070 · PD-057 · ADR-001
 
-Purpose: pedir um dashboard em texto e sair com ele pronto.
-Entry: Dashboards › Criar dashboard · 16.1 › Pedir mudança (`?de=<id>`).
-Context: empresa · fontes conectadas · saldo de créditos.
-User sees: breadcrumb "Dashboards › Criar dashboard" · conversa (AI Elements): sugestões de pedido ("Leads e CPL por campanha da Meta", "Produtos que mais vendem e a receita do mês", "Criativos com CTR baixo") · a IA diz o que entendeu, as peças que escolheu e as fontes, e mostra a **prévia** do dashboard na conversa · nome editável · **Salvar dashboard** · campo "Cada dashboard gerado custa 5 créditos. Saldo: N."
+Purpose: pedir um dashboard em texto (ou com o print de um) e sair com ele pronto, com o dado real da Meta Ads.
+Entry: Dashboards › Criar dashboard · Seus dashboards › Pedir mudança · 16.1 › Pedir mudança (`?de=<id>`).
+Context: empresa · conexão da Meta Ads · IA do espaço (14.1) · saldo de créditos. Perguntar à IA abre com "Criar dashboard", "Pedido em texto ou print; a IA monta com as peças da biblioteca sobre a Meta Ads", o custo e, em Pedir mudança, o dashboard de origem.
+User sees: barra de 48px "Dashboards › Criar dashboard" · conversa que ocupa a página (AI Elements, com a IA do servidor): vazia, h1 "Criar dashboard" (ou "Mudar {nome}"), "Descreva o que quer ver. A IA monta com o dado da Meta Ads e você salva em Seus dashboards." (em Pedir mudança, o pedido atual e "O que muda?"), o campo com clipe e envio ↑, a nota de créditos ("Cada dashboard gerado custa 5 créditos. Saldo: N.") e as sugestões no vocabulário da empresa, cada uma com "5 créditos" · com mensagens: o pedido (com as imagens), a resposta da IA (o que montou e o que ficou de fora), a **prévia** com o dado do período ("Prévia com o dado de {período}"), Nome editável e **Salvar dashboard** ("Salvar alterações" em Pedir mudança de um personalizado), "5 créditos usados" e novas sugestões.
 Primary actions: pedir · salvar.
-Secondary actions: pedir de novo (gasta de novo) · descartar.
-Output: dashboard salvo em Personalizados → 16.1.
-States: sem saldo (a IA não monta; nota com Comprar créditos) · pedido sem peça possível ("não tenho dado de CRM nesta empresa: conecte o CRM") · pedido vazio.
+Secondary actions: anexar imagem (até 4) · pedir de novo (gasta de novo) · seguir uma sugestão.
+Output: dashboard salvo em Seus dashboards (nova versão, no Pedir mudança de um personalizado) → 16.1.
+States: carregando · Meta Ads sem dado ("A IA monta o dashboard com o dado da Meta Ads; ela precisa ter dado antes." e a lacuna) · IA desligada (quem gerencia: "Conecte o OpenRouter para a IA montar dashboards." com Conectar o OpenRouter; os outros, a quem pedir) · falha ao ler a IA ou as fontes ("Não foi possível abrir a criação de dashboards agora." com Tentar de novo) · dashboard de origem que não abre (Ver Dashboards) · a IA pergunta (pedido vago, não gasta) · falta fonte ("… O conector de GA4 chega em breve; nada foi cobrado." com Ver em Integrações) · sem saldo (a IA não roda, nem para perguntar; sugestões desligadas) · saldo acabou na hora (aviso, sem prévia, nada cobrado) · conversa longa ("A conversa ficou longa. Salve o dashboard que gostou e comece outra.").
 
 ```
-Dashboards › Criar dashboard
-┌──────────────────────────────────────────────────────────────┐
-│ [Leads e CPL por campanha da Meta] [Criativos com CTR baixo]  │
-│ você: quero ver leads e CPL por campanha da meta e a série    │
-│ IA:  Montei com 3 peças, só Meta Ads:                         │
-│      • números: leads, CPL, investimento                      │
-│      • barras: leads por campanha                             │
-│      • série: leads no mês                                    │
-│      ┌ prévia ──────────────────────────────────────────┐    │
-│      └──────────────────────────────────────────────────┘    │
-│      Nome [Leads da Meta por campanha]   [Salvar dashboard]   │
-│ [Descreva o dashboard…                              ] Enviar  │
-│ Cada dashboard gerado custa 5 créditos. Saldo: 205.           │
-└──────────────────────────────────────────────────────────────┘
+Dashboards › Criar dashboard            (barra de 48px; a conversa é a página)
+┌──────────────────────────────────────────────────────────────────────┐
+│                          Criar dashboard                              │
+│   Descreva o que quer ver. A IA monta com o dado da Meta Ads e você   │
+│   salva em Seus dashboards.                                           │
+│ ┌──────────────────────────────────────────────────────────────────┐ │
+│ │ Ex.: conversões e CPA por campanha, com a evolução por dia       │ │
+│ │ 📎                                                           (↑) │ │
+│ └──────────────────────────────────────────────────────────────────┘ │
+│ Cada dashboard gerado custa 5 créditos. Saldo: 42.                    │
+│  Conversões e CPA por campanha, com a evolução por dia    5 créditos │
+│  Anúncios com o CTR mais baixo e quanto investem          5 créditos │
+└──────────────────────────────────────────────────────────────────────┘
+Depois do pedido:
+│ (pessoa) leads e CPL das campanhas de implante   [print]              │
+│ (IA) o que montou e o que ficou de fora                               │
+│ ┌ Prévia com o dado de Últimos 30 dias ───────────────────────────┐  │
+│ │ [peças com dado real]                                            │  │
+│ │ Nome [Implantes por campanha          ]   [Salvar dashboard]    │  │
+│ └──────────────────────────────────────────────────────────────────┘  │
+│ 5 créditos usados   [sugestão · 5 créditos] [sugestão · 5 créditos]  │
+Estados: sem Meta → lacuna · IA desligada → Conectar o OpenRouter (ou a quem pedir)
+         falha ao ler a IA ou as fontes → Tentar de novo · saldo acabou na hora → aviso, sem prévia
 ```
 
 Decision log
@@ -1751,46 +2597,92 @@ Decision log
 
 - 2026-09-26 — Regras do roteiro: plataforma pelo nome (Meta · Google); assunto por palavra (criativo · produto · orgânico ou canal · CRM, reunião ou venda); "vs", "comparar" ou "por plataforma" separam por plataforma; "série", "mês" ou "evolução" acrescentam a série do mês (sempre das duas plataformas, e o título diz isso). Barras de custo ordenam do menor ao maior; as de volume, do maior ao menor. Pedido sem nada reconhecível pergunta e sugere; pedido de CRM ou loja que a empresa não tem diz o que falta e leva a Integrações, sem gastar.
 - 2026-09-29 — **Chat primeiro (PD-076)**: o mesmo desenho da conversa com o agente. A conversa ocupa a página, sem cartão; barra de 48px com "Dashboards › Criar dashboard" (o título é o h1). Vazia: título em Sora 24px, o que a IA faz e como pedir, o campo com o custo e o envio ↑, e as sugestões em linhas abaixo dele. Com mensagens: coluna de 896px (a prévia do dashboard precisa da largura) e campo no pé. As sugestões mostram o preço de uma geração à direita e ficam desligadas sem saldo (PD-061), nas duas posições.
+- 2026-10-16 — **A IA do servidor monta com a Meta Ads, cobra antes da prévia (PD-087 · PD-089 · PD-091 · PD-095)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision:
+  - Sai o roteiro (`ScriptedTransport`, `runtime/compose.ts`). A conversa fala com a IA do servidor pelo OpenRouter, com o modelo do espaço (`POST /dashboards/compor`, em stream), com texto e até 4 imagens (PD-089: o print de um dashboard ou relatório).
+  - A IA monta com a biblioteca de peças sobre a Meta Ads (ferramenta `montar_dashboard`): números (até 4 métricas), barras (1 métrica), série por dia (até 2 métricas), tabela (até 4 métricas); até 6 peças por pedido (o dashboard aceita até 8); métricas no vocabulário da empresa (PD-048), receita e ROAS só para quem vende, sem frequência nem alcance. Pergunta quando o pedido é vago (`perguntar`) e diz a fonte que falta (`falta_fonte`), sem pedir que a pessoa conecte o que ainda não existe ("… chega em breve; nada foi cobrado.", com Ver em Integrações).
+  - **Créditos**: cada prévia custa 5, debitados no servidor antes de ela aparecer; sem o débito (saldo acabou, erro do banco), só o aviso, sem prévia e sem cobrança. Pergunta da IA, falta de fonte e salvar não gastam. Sem saldo para uma geração, a IA não roda, nem para perguntar.
+  - A prévia vem com o dado real do período do topo e o nome editável. A conversa não é guardada no banco; só o dashboard salvo fica. A tela manda as últimas 24 mensagens (mais a da última prévia, se ficou para trás); acima de 60 mensagens ou 400 KB, o servidor responde `conversa_longa`.
+  - Antes da conversa, a tela confere a IA e a Meta Ads: sem dado da Meta, a lacuna; IA desligada, Conectar o OpenRouter ou a quem pedir; falha ao ler as duas, Tentar de novo.
+  Why: PD-091 (criar por prompt com dado real), PD-089 (o print como pedido), PD-095 (nunca "Conectar" de um conector que não existe) e PD-057 (o débito passa ao servidor). Cobrar antes de mostrar evita entregar a prévia e descobrir depois que o saldo acabou; a revisão mostrou que a tela ficava carregando para sempre se a IA ou as fontes não respondiam.
+  Impacts: `create-dashboard-screen.tsx` · `components/previa.tsx` · `server/ia/dashboards.ts` · `server/dashboards/pecas.ts` · `POST /api/empresas/:id/dashboards/compor` · `public.cobrar` (`dashboards`) · `lib/conta/dashboards.ts`; saem `runtime/compose.ts` e o `ScriptedTransport` da área.
 
 ---
 
 ## SCREEN 16.3 Dashboard compartilhado · PD-070
 
-Purpose: quem recebe o link vê o dashboard, só para ler.
-Entry: link `/compartilhado/:token`.
-Context: a empresa e o dashboard vêm do link.
-User sees: fora da shell: logotipo The Growth, nome do dashboard, empresa, período e "dados até", as mesmas peças de 16.1, sem ações; rodapé "Compartilhado por {pessoa} em {data}".
-States: link inválido ou compartilhamento encerrado → "Este link não está mais disponível."
+Purpose: quem recebe o link vê o dashboard vivo, só para ler, sem conta (PD-096: é assim que atende quem só olha).
+Entry: link `/compartilhado/:token`, criado em 16.1 › Compartilhar.
+Context: a empresa, o dashboard e o período móvel vêm do link; nada da shell (sem menu, sem seletor de empresa, sem Perguntar à IA, sem login).
+User sees: logotipo The Growth · h1 com o nome do dashboard · "{empresa} · {período do link} ({de} a {até})" · "Meta Ads, dados até {dia}" · as mesmas peças de 16.1, só leitura, com o Δ contra o período anterior · rodapé "Compartilhado por {pessoa} em {data}. Só leitura.". Não mostra o nome da conta de anúncios.
+Primary actions: nenhuma (leitura).
+Output: nenhum.
+States: carregando · link revogado, inválido ou de empresa arquivada (a mesma mensagem: "Este link não está mais disponível." e "Peça um link novo a quem compartilhou o dashboard.") · muitas aberturas seguidas ("Muitas aberturas seguidas." e "Tente de novo em um minuto.") · falha ("Não foi possível abrir agora." e "Tente de novo em instantes.") · sem dado da Meta Ads ainda ("Os números da Meta Ads ainda não chegaram. Volte mais tarde.").
+
+```
+                                                (fora da shell, sem login)
+┌──────────────────────────────────────────────────────────────────────┐
+│ ▮▮▮ The Growth                                                        │
+│ Marketing                                                             │
+│ Loja Teste · Últimos 30 dias (16 set a 15 out)                        │
+│ Meta Ads, dados até 15 out                                            │
+├──────────────────────────────────────────────────────────────────────┤
+│ [peças de 16.1, só leitura, Δ vs período anterior]                    │
+├──────────────────────────────────────────────────────────────────────┤
+│ Compartilhado por Helena em 14 out. Só leitura.                       │
+└──────────────────────────────────────────────────────────────────────┘
+Revogado ou inválido:  Este link não está mais disponível.
+                       Peça um link novo a quem compartilhou o dashboard.
+```
 
 Decision log
 - 2026-09-26 — Criada com a PD-070. O link carrega o dashboard (empresa e peças, codificados no próprio endereço): abre em qualquer navegador sem backend. "Parar de compartilhar" marca o token como encerrado neste navegador; com o backend o encerramento vale para todos.
+- 2026-10-16 — **Link público vivo, com período móvel e token revogável (PD-091 · PD-096)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision:
+  - O link deixa de carregar o dashboard no endereço: leva um token, e o banco guarda só o hash dele (`links_de_dashboard`), com o período móvel (últimos 7 dias · últimos 30 dias · este mês · mês anterior), quem criou e quando foi revogado. Um dashboard pode ter vários links, cada um com seu período; excluir o dashboard derruba os links.
+  - A página (`GET /api/compartilhado/:token`, sem login, carregada sob demanda) mostra o dashboard **vivo**: as peças de agora, no período móvel do link, contra o período anterior, com "dados até". O dashboard em si não guarda período; a comparação do link é sempre o período anterior.
+  - **O link só lê o que as peças mostram**: cada peça faz uma "leitura" (nível e filtro); números e série leem por dia, com o filtro sobre a campanha; barras e tabela leem no próprio nível, com o filtro sobre a própria linha. O banco recusa qualquer leitura fora delas (`dashboard_publico_midia`), dentro da janela do período e da comparação. O link de predefinido guarda as leituras do momento em que foi criado.
+  - Sem o nome da conta de anúncios. Revogado, inválido ou de empresa arquivada: a mesma mensagem. Sem cache (`no-store`, revogar vale na hora também para quem já abriu), fora dos buscadores (`noindex`) e com limite de 60 aberturas por minuto por IP.
+  Why: PD-091 (o link vivo é o que o cliente da agência abre toda semana sem pedir outro; o retrato do período fica com o Relatório, PD-092) e PD-096 (quem só olha não precisa de conta nem ocupa vaga). A revisão mostrou que o link lia mais do que o dashboard mostrava e expunha o nome da conta.
+  Impacts: `shared-dashboard-screen.tsx` · `server/rotas/dashboards.ts` · `server/dashboards/links.ts` · `dashboard_publico` · `dashboard_publico_midia` · `interno.link_valido` · `interno.janela_do_link` · `links_de_dashboard`.
 
 ---
 
 ## SCREEN 19 Serviços · PD-073
 
-Purpose: ver os serviços do grupo The Growth e pedir um.
-Entry: menu · Formações e Processos ("Precisa de ajuda para aplicar?").
-Context: empresa (os pedidos são da empresa).
-User sees: título · subtítulo "Agência e consultoria do grupo The Growth" · filtro Todos · Agência · Consultoria · cartões: nome, o que entrega (3 itens), prazo e formato, "sob proposta", Solicitar · **Seus pedidos · N** (serviço, data, "Em análise").
-Primary actions: Solicitar (diálogo: o que precisa · melhor contato · Enviar).
-Output: pedido registrado; nota "Pedido enviado. A equipe responde em até 1 dia útil."
-States: sem pedidos (a seção some) · filtro sem item (não acontece com o catálogo atual).
+Purpose: ver os serviços do grupo The Growth e pedir um para a empresa aberta.
+Entry: menu · paleta · sino (andamento do pedido).
+Context: empresa (os pedidos são dela, no banco). Perguntar à IA abre com "Serviços", quantos há e cada pedido com o andamento.
+User sees: título · "Agência e consultoria do grupo The Growth" · filtro Todos · Agência · Consultoria (`?tipo=`) · cartões do catálogo (`src/content/servicos.ts`): nome, o que entrega (3 itens), tipo e formato, "Sob proposta" e **Solicitar** (ou "Pedido em análise" quando a empresa já tem um em análise para ele) · **Seus pedidos · N** com o nome da empresa: serviço, "{pessoa}: {o que precisa}", data e andamento (Em análise · Proposta enviada · Fechado · Cancelado).
+Primary actions: Solicitar (diálogo com o nome do serviço como está no catálogo e "Pedido para a {empresa}. A equipe da The Growth responde com uma proposta pelo contato abaixo.": O que você precisa · Melhor contato · Enviar pedido).
+Output: pedido no banco e e-mail ao time da The Growth; nota "Pedido registrado: {serviço}. O andamento aparece em Seus pedidos."
+States: sem pedidos (a seção some) · já em análise (Solicitar vira "Pedido em análise") · sem "o que precisa" ("Conte em uma frase o que você precisa.") · falha ("Não foi possível carregar os pedidos da {empresa}." com Tentar de novo) · sem empresa ("Abra uma empresa para pedir um serviço: o pedido fica no nome dela.").
 
 ```
 Serviços                                     Todos · Agência · Consultoria
 Agência e consultoria do grupo The Growth
-┌ Implantação de rastreamento ┐┌ Auditoria de contas de mídia ┐┌ Gestão de mídia paga ┐
-│ GA4, pixel e UTMs no ar      ││ …                            ││ …                    │
-│ Agência · projeto · 2 semanas││                              ││                      │
-│ Sob proposta     [Solicitar] ││                              ││                      │
+┌ Implantação de CRM ──────────┐┌ Auditoria de contas de mídia ┐┌ Gestão de mídia paga ┐
+│ • … • … • …                  ││ …                            ││ …                    │
+│ Agência · projeto de 4 semanas││                              ││                      │
+│ Sob proposta     [Solicitar] ││ Sob proposta  Pedido em análise│ Sob proposta [Solicitar]│
 └──────────────────────────────┘└──────────────────────────────┘└──────────────────────┘
-Seus pedidos · 1
-Implantação de CRM · 26 set · Em análise
+Seus pedidos · 2                                                     Loja Teste
+Auditoria de contas de mídia   Helena: o CPA subiu e…    14 out   Em análise
+Implantação de CRM             Arthur: implantar o RD…   2 out    Proposta enviada
 ```
 
 Decision log
 - 2026-09-26 — Criada com a PD-073; substitui a área em breve de Serviços (contrato 17). Oito serviços de exemplo (`mocks/services.ts`) até a lista definitiva; pedidos guardados por empresa (PD-036 · PD-042).
+- 2026-10-16 — **Catálogo do produto, pedidos no banco com aviso ao time (PD-087 · PD-094)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: o catálogo passa a `src/content/servicos.ts` (conteúdo do produto, "Sob proposta"; sai `mocks/services.ts`). "Solicitar" grava o pedido da empresa aberta no banco, um em análise por serviço (`pedir_servico`), e avisa o time da The Growth por e-mail (Resend, quando configurado; sem ele o pedido fica só no banco). O servidor confere o id do serviço no catálogo e tira dele o nome que vai no e-mail; o diálogo mostra o nome como está no catálogo. "Seus pedidos" mostra quem pediu, o que precisa, a data e o andamento; o time muda o andamento no banco (`interno.andar_pedido_de_servico`), e cada mudança avisa quem pediu no sino. A nota do envio passa a "Pedido registrado: {serviço}. O andamento aparece em Seus pedidos.".
+  Why: PD-094 (o catálogo já era da The Growth; o pedido precisa chegar a alguém) e PD-087 (pedido no navegador não chegava a ninguém). A revisão mostrou que o nome do serviço no e-mail vinha da tela, sem conferência.
+  Impacts: `services-screen.tsx` · `src/content/servicos.ts` · `server/rotas/servicos.ts` · `server/email.ts` (`enviarPedidoDeServico`) · `pedir_servico` · `pedidos_de_servico_da_empresa` · `interno.andar_pedido_de_servico` · `.env.example` (`EMAIL_DOS_PEDIDOS`).
 
 ---
 
@@ -1837,6 +2729,12 @@ States: enviando (botão "Entrando…") · e-mail ou senha errados → "E-mail o
 Decision log
 - 2026-09-29 — Proposta (ADR-002 › fase 1); validada no mesmo dia.
 - 2026-09-29 — **Implementada** (`features/conta/*` · `app/conta.tsx` · `lib/conta/*`). Rotas carregam ao abrir; sem banco no deploy, levam ao Início (`app/so-com-login.tsx`). A shell (`app-shell.tsx`) espera o Supabase dizer se há sessão e, sem ela, vai a `/entrar?voltar=`; `voltar` só aceita caminho deste site. Os links do e-mail voltam à origem de quem pediu com o `token_hash`, e a tela confirma com `verifyOtp` (ADR-002 › Q74 A): `/confirmar` não tem tela própria, confirma e segue. "Esqueci a senha" e "Criar conta" levam o e-mail digitado. Reenviar espera 60 s entre envios. **Sair** no cartão do rodapé da barra lateral, com nome e e-mail da conta; o perfil é o da empresa aberta (o do exemplo, num exemplo).
+- 2026-10-16 — **Login obrigatório (PD-087)**
+  Status: Implementado
+  Date: 2026-10-16
+  Decision: o protótipo sem login acaba. As rotas de conta abrem sempre (sai `app/so-com-login.tsx`, que as levava ao Início sem banco); qualquer rota da shell sem sessão vai a `/entrar?voltar=`, e um deploy sem as variáveis do banco mostra **Configuração pendente** no lugar do app (Convenções, "Shell com login obrigatório"). Depois de entrar, sem empresa, só `/onboarding` abre. O cartão da pessoa mostra o perfil da empresa aberta, que é sempre real.
+  Why: PD-087 (sem empresas de exemplo, não há o que mostrar sem conta).
+  Impacts: `app/router.tsx` · `app/conta.tsx` · `app/conta-context.ts` · `components/shell/app-shell.tsx`; sai `app/so-com-login.tsx`.
 
 ---
 
@@ -1938,44 +2836,48 @@ Decision log
 Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + título, sem conteúdo) · sem marca = não iniciado
 
 ```
-01   Home — visões escolhidas pela pessoa (PD-067): ritmo, destaque com projeção, cartões e painel por visão; Insights (PD-068).  ✓ r1 ✓ implementada (alta fidelidade)
-02   Performance / Explorer (Desempenho = dashboard Marketing, fora do menu · PD-044) — única superfície: preset "Visão geral" → controles; expand inline; `?visao=` (aquisicao · midia); métricas de mídia (PD-049).       ✓ r1 ✓ implementada (alta fidelidade)
+01   Home — Início da Meta Ads (PD-083 · PD-087): ritmo, destaque com projeção, quatro cartões que levam ao Desempenho, Insights (PD-068 · PD-084); sem dado, Comece por aqui. As visões da PD-067 voltam com GA4, loja ou CRM.  ✓ r1 ✓ implementada (dado real · 2026-10-16)
+02   Performance / Explorer (Desempenho, fora do menu · PD-044) — Meta Ads em três visões (Visão geral · Mídia · Aquisição, `?visao=` e `?metrica=`), status, colunas, campanha → conjunto → anúncio lidos ao abrir (PD-087).  ✓ r1 ✓ implementada (dado real · 2026-10-16)
 02.2 Campaigns — campanhas cross-plataforma: status, gasto, resultado, Δ.
-02.3 Campaign Detail — KPIs, tendência, insights, Ad Set / Ad Group → Ads inline, produtos relacionados. ✓ r1 ✓ implementada (alta fidelidade · variantes Meta/Google)
-03   Commerce (dashboard E-commerce, fora do menu · PD-065) — mesma mecânica do Explorer (PD-017); Revenue · Orders · AOV · CVR; Product / Category / Channel.   ✓ r2 ⧉ ✓ implementada (média fidelidade)
-03.2 Product Detail — venda × tráfego × mídia, funil GA4, campanhas que promovem (se tracking), Ask, Agent.   ✓ r2 ⧉ ✓ implementada (média fidelidade)
-04   Intelligence Feed (Achados: fora do menu, "ver todos" do Início · PD-044) — PRECISA DE AÇÃO · PARA SABER · OPORTUNIDADES; filtros; resolvidos.   ✓ r2 ⧉ ✓ implementada (mockup)
-04.1 Insight Detail — DETECÇÃO · DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO · ações · histórico.        ✓ r2 ⧉ ✓ implementada (alta fidelidade · Action Preview como camada)
-04.2 Action Preview — camada (Dialog) sobre 04.1: estado atual → proposta → impacto → confirmar → registro. ✓ implementada como mock
-05   Ask AI — side panel contextual em toda tela + estado expanded; chips de contexto; padrão de evidência.  ✎ r3 ⧉ Sheet placeholder (Ask AI · Context — · input) ✓ implementada (mockup · painel não-modal + expanded)
+02.3 Campaign Detail — faixa, gráfico, achados, conjuntos → anúncios, anúncios e criativos; Perguntar à IA · Pedir ao agente · Criar relatório (PD-087 · PD-090). ✓ r1 ✓ implementada (dado real · 2026-10-16)
+03   Commerce (dashboard E-commerce, fora do menu · PD-065) — sem conector de loja, "Nenhuma loja conectada" em todas as abas (PD-095); com loja, o explorador e as abas da PD-075.   ✓ r2 ✓ implementada (estado sem loja · 2026-10-16)
+03.2 Product Detail — sem loja, o mesmo estado do 03 (PD-095); com loja: venda × tráfego × mídia, funil GA4, campanhas que levam ao produto.   ✓ r2 ✓ implementada (estado sem loja · 2026-10-16)
+04   Intelligence Feed (Achados: fora do menu, "ver todos" do Início · PD-044) — Precisa de ação · Para saber · Oportunidades; filtro por estado; triagem no banco (PD-087).   ✓ r2 ✓ implementada (dado real · 2026-10-16)
+04.1 Insight Detail — detecção · dado · leitura da IA · Investigar · Pedir ao agente · Registrar decisão · histórico; visto ao abrir (PD-087 · PD-090).        ✓ r2 ✓ implementada (dado real · 2026-10-16)
+04.2 Action Preview — camada (Dialog) sobre 04.1 nos exemplos; não existe na tela real: a Meta Ads só lê e a proposta do agente fica registrada no achado (PD-087 · PD-090).
+05   Ask AI (Perguntar à IA) — painel contextual em toda tela + expandido; chips de contexto; padrão de evidência; IA do espaço pelo OpenRouter (PD-088); até 4 imagens por pergunta (PD-089); abre sem a Meta Ads (responde com o print e avisa). ✎ r3 ✓ implementada (dado real · 2026-10-16)
 06   Marketing OS (PD-044 · PD-058) — catálogo do PRD (21 agentes) em cartões + agente selecionado (Entrada → Processo → Saída) · conversas recentes · créditos; invocação principal segue contextual (PD-018). ⧉ ✓ implementada (média fidelidade)
 06.1 Conversa com o agente — chat puro (AI Elements · ADR-001): pergunta o que falta → fontes → entrega → ação com confirmação → refinar / salvar / exportar / duplicar. ✓ implementada (média fidelidade · /agents/:agentId)
-07   Goals — metas do mês por empresa · conta · canal; régua; projeção nas cumulativas (PD-054); criar / editar. ⧉ ✓ implementada (baixa profundidade)
+07   Goals — metas do mês sobre a Meta Ads; ritmo e projeção nas cumulativas (PD-054); sugestão pelo seu histórico (PD-071); regras de detecção; abre sem fonte (PD-087). ✓ implementada (dado real · 2026-10-16)
 08   Reports — relatórios e resumos da IA (PD-066), agendados e salvos, modelos, período, e-mail · WhatsApp · no aplicativo. ⧉ ✓ implementada (baixa profundidade · Setup/View como Dialog)
 08.1 Report Setup — escopo · seções · agenda · destinatários · marca.
 08.2 Report View — web · PDF · link · enviar · Ask AI "interprete".
-09   Formações (item do menu · PD-044) — catálogo em cards: busca, categorias, continuar, destaque, certificados, progresso por categoria. ⧉ (rota /learn) ✓ implementada (mock · PD-035)
-09.1 Formação — módulos, aulas, materiais, progresso, certificado. ✓ implementada (mock · /learn/:courseId · PD-035)
-09.2 Aula — player, sobre, materiais, anotações, próxima aula. ✓ implementada (mock · /learn/:courseId/:lessonId · PD-035)
-09.3 Validação do certificado — certificado válido ou não encontrado, fora da shell. ✓ implementada (mock · /certificados/:codigo · PD-035)
-10   Processos (PD-072) — galeria de documentos para baixar: busca, categoria, arquivos de verdade. ✓ implementada (/processes)
+09   Formações (item do menu · PD-044) — catálogo do banco, começa vazio; busca, categorias, continuar, destaque, certificados; Editar catálogo para a equipe (PD-094). ✓ implementada (dado real · /learn · 2026-10-16)
+09.1 Formação — módulos e aulas do banco, documentos para aplicar, progresso, certificado com o nome do perfil (PD-094). ✓ implementada (dado real · /learn/:courseId · 2026-10-16)
+09.2 Aula — player do provedor (YouTube · Vimeo · Panda · .mp4), posição e anotações no banco, próxima aula (PD-094). ✓ implementada (dado real · /learn/:courseId/:lessonId · 2026-10-16)
+09.3 Validação do certificado — retrato do dia da emissão, válido ou não encontrado, imprimir ou salvar em PDF; fora da shell, sem login (PD-094). ✓ implementada (dado real · /certificados/:codigo · 2026-10-16)
+09.4 Editar catálogo — só a equipe da The Growth: formações publicadas e rascunhos, Nova formação (PD-094). ✓ implementada (/learn/editar · 2026-10-16)
+09.5 Editar formação — formulário, aulas por módulo com vídeo por URL, publicar ou voltar a rascunho, excluir (PD-094). ✓ implementada (/learn/editar/:id · /learn/editar/nova · 2026-10-16)
+10   Processos (PD-072) — galeria de documentos para baixar: busca, categoria, arquivos de verdade; catálogo em `src/content/`, "baixado" da pessoa no banco (PD-094). ✓ implementada (/processes · 2026-10-16)
 10.1 Playbook — removida (PD-072); /playbooks/:id → /processes?item=
-11   Onboarding — company → contexto mínimo → conectar (Growth · Commerce) → metas; progressivo, pulável. ✓ implementada (baixa profundidade · /onboarding)
-12   Settings (menu: Administração › Configurações · PD-044) — espaço de trabalho e empresas, contexto, usuários e perfis com convites, notificações, IA externa, plano (PD-053), créditos de IA com consumo, histórico e compra (PD-057), dados de exemplo com simular falha (PD-055) e simular saldo. ⧉ ✓ implementada (baixa profundidade)
-12.1 Connections → virou SCREEN 14 · 12.2 Company Context · 12.3 Notifications · 12.4 External AI
+11   Onboarding (Configuração inicial) — primeiro acesso: criar a empresa (espaço de trabalho e empresa no banco) → 11.1 (PD-087). ✓ implementada (/onboarding)
+11.1 Comece por aqui — 5 passos com o estado do banco: Meta Ads · IA · contexto · metas · equipe; a quem pedir quando o perfil não permite (PD-087). ✓ implementada (/onboarding?passos=1)
+12   Settings (menu: Administração › Configurações · PD-044) — espaço de trabalho e empresas com o modelo de IA (PD-088), contexto da empresa, usuários e perfis com convites (PD-053), notificações por pessoa (PD-093), plano, créditos de IA (PD-057); tudo do banco (PD-087). ✓ implementada
+12.1 Connections → virou SCREEN 14 · 12.2 Contexto da empresa e 12.3 Notificações são abas de 12 · 12.4 IA externa não existe na empresa real (PD-087)
 13   Rotinas — absorvida por 08 como "Resumo da IA" (PD-066); /routines → /reports
-14   Integrações (menu: Administração › Integrações) — fontes de dado: status, conta, último sync, conectar em 3 passos com escolha de conta, trocar conta, desconectar, filtro por categoria (PD-043). ✓ implementada (baixa profundidade · /integrations)
-15   Notificações (sino no header) — achados, leituras de rotina, relatórios prontos, erro de integração (PD-037), saldo de créditos baixo ou esgotado (PD-057). ✓ implementada (popover · sem rota)
-16   Dashboards (menu: Inteligência › Dashboards) — predefinidos com "para quem", personalizados, criar, compartilhar (PD-070). ✓ implementada (/dashboards)
-16.1 Dashboard — peças da biblioteca · Compartilhar · Enviar como relatório. ✓ implementada (/dashboards/:dashboardId)
-16.2 Criar dashboard — conversa (AI Elements) → prévia → salvar, 5 créditos. ✓ implementada (/dashboards/novo)
-16.3 Dashboard compartilhado — fora da shell, só leitura. ✓ implementada (/compartilhado/:token)
-17   Áreas em breve (menu: Análise competitiva · Monitor de GEO · PD-065) — o que vem e o que usar hoje. ✓ implementada (em breve · /competitors · /geo)
-19   Serviços (PD-073) — catálogo de agência e consultoria com Solicitar e pedidos. ✓ implementada (/services)
+14   Integrações (menu: Administração › Integrações) — grupos Mídia · Análise do site · E-commerce · CRM · Inteligência artificial; Meta Ads conecta de verdade (3 passos, PD-043), o resto "Em breve" (PD-095); filtro `?categoria=`. ✓ implementada (dado real · /integrations · 2026-10-16)
+14.1 Inteligência artificial (grupo de 14) — OpenRouter do espaço: conectar pelo login ou colar a chave, trocar, desconectar, modelo da lista curta (PD-088). ✓ implementada (/integrations?categoria=ia · 2026-10-16)
+15   Notificações (sino no header) — avisos gerados no banco por pessoa: achado novo, falha de conexão, saldo de créditos, convite aceito, relatório pronto, resumo da IA, aviso do sistema (PD-093). ✓ implementada (popover · sem rota)
+16   Dashboards (menu: Inteligência › Dashboards) — predefinidos calculados da Meta Ads (ou "Precisa de {fonte}"), Seus dashboards no banco, criar, compartilhar (PD-070 · PD-091). ✓ implementada (dado real · /dashboards · 2026-10-16)
+16.1 Dashboard — peças calculadas no servidor · Pedir mudança · Compartilhar por link com período móvel · Renomear · Excluir (PD-091). ✓ implementada (dado real · /dashboards/:dashboardId · 2026-10-16)
+16.2 Criar dashboard — conversa com a IA do servidor (texto e imagem) → prévia com dado real → salvar; 5 créditos, cobrados antes da prévia (PD-091). ✓ implementada (/dashboards/novo · 2026-10-16)
+16.3 Dashboard compartilhado — fora da shell, sem login, só leitura; dashboard vivo no período móvel do link, token revogável (PD-091 · PD-096). ✓ implementada (/compartilhado/:token · 2026-10-16)
+17   Áreas em Beta (menu: Análise competitiva · Monitor de GEO, com "beta" · PD-065 · PD-087) — dados de exemplo rotulados, faixa Beta, nada vai para a IA. ✓ implementada (Beta · /competitors · /geo · 2026-10-16)
+19   Serviços (PD-073) — catálogo de agência e consultoria em `src/content/` com Solicitar; pedidos da empresa no banco, e-mail ao time e andamento no sino (PD-094). ✓ implementada (dado real · /services · 2026-10-16)
 20   Entrar — e-mail e senha; fora da shell (ADR-002). ✓ validado ✓ implementada 2026-09-29 (/entrar)
 20.1 Criar conta — nome, e-mail, senha e aceite dos termos → confirmar o e-mail. ✓ validado ✓ implementada 2026-09-29 (/criar-conta)
 20.2 Recuperar senha — link por e-mail → nova senha. ✓ validado ✓ implementada 2026-09-29 (/recuperar-senha · /nova-senha)
 20.3 Aceitar convite — empresa, quem convidou e perfil → criar conta, entrar ou aceitar. ✓ validado ✓ implementada 2026-09-29 (/convite/:token)
 ──   Fora do menu: Desempenho (02) · E-commerce (03) · Achados (04) · Dashboard (16.1) · Criar dashboard (16.2) · Compartilhado (16.3).
-──   Fora da shell: Validação do certificado (09.3) · Compartilhado (16.3) · Contas (20 · 20.1 · 20.2 · 20.3).
+──   Fora da shell: Validação do certificado (09.3) · Compartilhado (16.3) · Contas (20 · 20.1 · 20.2 · 20.3) · Configuração pendente (deploy sem as variáveis do banco · PD-087, nas Convenções).
 ```
