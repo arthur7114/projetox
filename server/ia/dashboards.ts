@@ -164,7 +164,7 @@ export async function comporDashboard(
     description: "Diz que o pedido depende de uma fonte que a empresa não tem conectada. Não gasta crédito.",
     inputSchema: z.object({
       fonte: z.enum(["google_ads", "ga4", "loja", "crm"]),
-      texto: z.string().min(1).max(400).describe("O que o pedido precisa e por que a Meta Ads não tem."),
+      texto: z.string().min(1).max(400).describe("O que o pedido precisa e por que a Meta Ads não tem. Não peça para conectar: o conector dessa fonte ainda não existe."),
     }),
     execute: async (d) => {
       entrega = { tipo: "falta_fonte", fonte: d.fonte, texto: d.texto.trim() }

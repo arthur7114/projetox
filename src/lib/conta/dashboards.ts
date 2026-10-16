@@ -1,5 +1,5 @@
 import type { UIMessage } from "ai"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { chamarApi } from "@/lib/conta/api"
 import { useApi } from "@/lib/conta/dados"
@@ -172,23 +172,26 @@ export const useDashboardCompartilhado = (token: string | null) => useApi<Dashbo
 
 /**
  * O dado das peças num período, calculado no servidor (`POST /dados`). Lê de novo quando as peças, o período ou a
- * comparação mudam; enquanto a resposta nova não chega, nada da anterior.
+ * comparação mudam, e em `recarregar` (o "Tentar de novo" do erro); enquanto a resposta nova não chega, nada da anterior.
  */
 export function useDadosDoDashboard(empresa: string, pecas: Peca[] | null, de: string, ate: string, comparar: Comparar) {
-  const chave = pecas?.length ? JSON.stringify({ pecas, de, ate, comparar }) : null
+  const [leitura, setLeitura] = useState(0)
+  const pedido = pecas?.length ? JSON.stringify({ pecas, de, ate, comparar }) : null
+  const chave = pedido ? `${leitura}|${pedido}` : null
   const [estado, setEstado] = useState<{ chave: string | null; dados: DadosDoDashboard | null; erro: string | null }>({ chave: null, dados: null, erro: null })
   useEffect(() => {
-    if (!chave) return
+    if (!chave || !pedido) return
     let vivo = true
-    void chamarApi<DadosDoDashboard>(`/api/empresas/${empresa}/dashboards/dados`, { method: "POST", corpo: JSON.parse(chave) as unknown }).then((r) => {
+    void chamarApi<DadosDoDashboard>(`/api/empresas/${empresa}/dashboards/dados`, { method: "POST", corpo: JSON.parse(pedido) as unknown }).then((r) => {
       if (vivo) setEstado(r.ok ? { chave, dados: r.dados, erro: null } : { chave, dados: null, erro: r.erro })
     })
     return () => {
       vivo = false
     }
-  }, [empresa, chave])
+  }, [empresa, chave, pedido])
+  const recarregar = useCallback(() => setLeitura((n) => n + 1), [])
   const atual = estado.chave === chave
-  return { dados: atual ? estado.dados : null, erro: atual ? estado.erro : null, carregando: Boolean(chave) && !atual }
+  return { dados: atual ? estado.dados : null, erro: atual ? estado.erro : null, carregando: Boolean(chave) && !atual, recarregar }
 }
 
 // ─── Mudanças ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -203,7 +206,7 @@ export const renomearDashboard = (empresa: string, id: string, titulo: string) =
 
 export const excluirDashboard = (empresa: string, id: string) => chamarApi<{ ok: true }>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(id)}`, { method: "DELETE" })
 
-export type LinkCriado = { url: string; caminho: string; periodo: PeriodoDoLink; rotulo: string }
+export type LinkCriado = { id: string; url: string; caminho: string; periodo: PeriodoDoLink; rotulo: string }
 
 /** Cria um link público; o endereço só aparece nesta resposta (o banco guarda o hash do token). */
 export const criarLink = (empresa: string, dashboard: string, periodo: PeriodoDoLink) =>

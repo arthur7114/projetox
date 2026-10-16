@@ -10,7 +10,7 @@ import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { calcularPecas, leitorDaPessoa, leitorDoLink, totais, type DadosDaPeca } from "../dashboards/dados.js"
 import { FORMATO_DO_TOKEN, hashDoToken, limitador, novoToken, PERIODOS_DO_LINK, ROTULO_DO_PERIODO, type PeriodoDoLink } from "../dashboards/links.js"
-import { higienizar, lerSpec, metricas, Peca, valorDe } from "../dashboards/pecas.js"
+import { higienizar, leiturasDe, lerSpec, metricas, Peca, valorDe } from "../dashboards/pecas.js"
 import { CAMINHO_DA_FONTE, ID_DE_PREDEFINIDO, NOME_DA_FONTE, predefinidoPorId, predefinidos, type Fonte, type Predefinido } from "../dashboards/predefinidos.js"
 import { comAnexos, temAnexo } from "../ia/anexos.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
@@ -37,7 +37,8 @@ import { diasEntre, periodoDeComparacao } from "./midia.js"
 //
 //   GET    /api/compartilhado/:token                         o dashboard vivo, no período móvel do link
 //
-// A IA monta a prévia e cobra 5 créditos quando ela chega (PD-070); pergunta e falta de fonte não gastam.
+// A IA monta a prévia e cobra 5 créditos quando ela chega (PD-070): o débito vem antes de a prévia ir para a tela, e
+// sem ele (o saldo acabou noutra geração) a prévia não vai. Pergunta e falta de fonte não gastam.
 
 const Id = z.uuid()
 const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -54,9 +55,11 @@ const Salvar = z.object({
 const Renomear = z.object({ titulo: z.string().trim().min(1).max(80) })
 const NovoLink = z.object({ periodo: z.enum(PERIODOS_DO_LINK).default("30d") })
 const Mensagem = z.object({ id: z.string().max(80), role: z.enum(["user", "assistant", "system"]), parts: z.array(z.any()).max(60), metadata: z.any().optional() }).passthrough()
-const Compor = z.object({ id: z.string().max(80).optional(), messages: z.array(Mensagem).min(1).max(60), de: z.string().max(40).optional() })
+/** A tela manda só as últimas trocas (e a última prévia); acima disso, a conversa ficou longa demais. */
+const MAXIMO_DE_MENSAGENS = 60
+const Compor = z.object({ id: z.string().max(80).optional(), messages: z.array(Mensagem).min(1), de: z.string().max(40).optional() })
 
-type Meta = { estado: string; contaNome: string | null; moeda: string | null; sincronizadaAte: string | null; atualizadaEm: string | null }
+type Meta = { estado: string; contaNome?: string | null; moeda: string | null; sincronizadaAte: string | null; atualizadaEm: string | null }
 type Salvo = { id: string; titulo: string; descricao: string | null; pedido: string | null; pecas: number; criadoEm: string; atualizadoEm: string; autor: string | null; links: number; spec?: unknown }
 type Encontrado =
   | { ok: false; error: PostgrestError | null }
@@ -236,6 +239,8 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
       p_descricao: s.data.descricao ?? null,
       p_pedido: s.data.pedido ?? null,
       p_spec: { versao: 1, pecas },
+      // O que o link deste dashboard pode ler da mídia (as leituras das peças · PD-091).
+      p_leituras: leiturasDe(pecas),
       p_dashboard: s.data.substitui ?? null,
     })
     if (e2) return erro(c, e2)
@@ -310,16 +315,18 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     // Predefinido sem peça (precisa de conector) não tem o que mostrar no link.
     if (!d.pecas.length) return c.json({ erro: "sem_dado" }, 409)
     const token = novoToken()
-    const { error } = await db.rpc("criar_link", {
+    const { data: id, error } = await db.rpc("criar_link", {
       p_empresa: empresa.data,
       p_dashboard: d.salvo ? dash : null,
       p_predefinido: d.salvo ? null : dash,
       p_periodo: corpo.data.periodo,
       p_token_hash: hashDoToken(token),
+      // O predefinido mora no código: o link guarda as leituras das peças dele (o personalizado usa as do dashboard).
+      p_leituras: d.salvo ? null : leiturasDe(d.pecas),
     })
     if (error) return erro(c, error)
     const caminho = `/compartilhado/${token}`
-    return c.json({ url: ambiente.appUrl ? `${ambiente.appUrl}${caminho}` : caminho, caminho, periodo: corpo.data.periodo, rotulo: ROTULO_DO_PERIODO[corpo.data.periodo] }, 201)
+    return c.json({ id: id as string, url: ambiente.appUrl ? `${ambiente.appUrl}${caminho}` : caminho, caminho, periodo: corpo.data.periodo, rotulo: ROTULO_DO_PERIODO[corpo.data.periodo] }, 201)
   })
 
   app.delete("/api/empresas/:empresa/dashboards/:dash/link", autenticado, async (c) => {
@@ -370,7 +377,7 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const ate = l.periodo.ate > hojeEmBrasilia() ? hojeEmBrasilia() : l.periodo.ate
     let dados: DadosDaPeca[] = []
     if (estadoDaMeta(l.meta) === "pronto" && pecas.length) dados = await calcularPecas(pecas, leitorDoLink(db, hash), v, { de: l.periodo.de, ate }, l.comparacao)
-    c.header("Cache-Control", "private, max-age=60")
+    // Sem cache (no-store, acima): revogar vale na hora, também para quem já abriu.
     return c.json({
       titulo: pre?.titulo ?? l.dashboard?.titulo ?? "",
       descricao: pre?.descricao ?? l.dashboard?.descricao ?? null,
@@ -395,12 +402,13 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const empresa = Id.safeParse(c.req.param("empresa"))
     if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
     const corpo = await c.req.text()
-    if (corpo.length > 400_000) return c.json({ erro: "dados_invalidos" }, 413)
+    if (corpo.length > 400_000) return c.json({ erro: "conversa_longa" }, 413)
     const json = lerJson(corpo)
     if (json === undefined) return c.json({ erro: "dados_invalidos" }, 400)
     const pedido = Compor.safeParse(json)
     if (!pedido.success) return c.json({ erro: "dados_invalidos" }, 400)
     const { messages, de } = pedido.data
+    if (messages.length > MAXIMO_DE_MENSAGENS) return c.json({ erro: "conversa_longa" }, 413)
     const ultima = messages[messages.length - 1]
     const comImagem = temAnexo(ultima.parts)
     const texto = textoDaMensagem(ultima) || (comImagem ? "Monte um dashboard como o da imagem anexada." : "")
@@ -464,19 +472,32 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
         if (c.req.raw.signal.aborted) return
         const e = r?.entrega
         if (e?.tipo === "montou") {
-          escrever(e.resumo)
-          writer.write({ type: "data-preview", data: { spec: e.dashboard, de: origem } })
-          // A prévia chegou: 5 créditos (PD-070). Sem saldo na hora (outra geração levou), a prévia vai assim mesmo.
+          // A prévia saiu: 5 créditos (PD-070), debitados antes de ela ir para a tela. Sem o débito (o saldo acabou noutra
+          // geração em paralelo, ou o banco falhou), a prévia não vai e nada é cobrado.
           const { error: ec } = await db.rpc("cobrar", { p_empresa: empresa.data, p_funcionalidade: "dashboards", p_quantidade: CUSTO_DO_DASHBOARD, p_titulo: `Dashboard: ${e.dashboard.titulo}` })
-          if (ec) console.error("dashboards: cobrar", ec.message)
-          else creditos = CUSTO_DO_DASHBOARD
-          if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
+          if (ec) {
+            if (ec.message !== "sem_saldo") console.error("dashboards: cobrar", ec.message)
+            writer.write({
+              type: "data-notice",
+              data: {
+                texto:
+                  ec.message === "sem_saldo"
+                    ? `O saldo do espaço acabou antes de a prévia sair, então ela não foi entregue e nada foi cobrado. Cada dashboard gerado custa ${CUSTO_DO_DASHBOARD} créditos.`
+                    : "Não consegui registrar o custo agora, então a prévia não saiu. Tente de novo em instantes; nada foi cobrado.",
+              },
+            })
+          } else {
+            creditos = CUSTO_DO_DASHBOARD
+            escrever(e.resumo)
+            writer.write({ type: "data-preview", data: { spec: e.dashboard, de: origem } })
+            if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
+          }
         } else if (e?.tipo === "pergunta") {
           escrever(e.texto)
           if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
         } else if (e?.tipo === "falta_fonte") {
-          const f = { google_ads: "Conectar Google Ads", ga4: "Conectar GA4", loja: "Conectar loja", crm: "Conectar CRM" }[e.fonte]
-          writer.write({ type: "data-notice", data: { texto: e.texto, to: CAMINHO_DA_FONTE[e.fonte], rotulo: f } })
+          // A fonte ainda não tem conector (PD-095): a lacuna diz isso e leva a Integrações, onde ela aparece como Em breve.
+          writer.write({ type: "data-notice", data: { texto: `${e.texto} O conector de ${NOME_DA_FONTE[e.fonte]} chega em breve; nada foi cobrado.`, to: CAMINHO_DA_FONTE[e.fonte], rotulo: "Ver em Integrações" } })
         } else {
           writer.write({ type: "data-notice", data: { texto: "Não consegui montar agora. Tente de novo em instantes; nada foi cobrado." } })
         }

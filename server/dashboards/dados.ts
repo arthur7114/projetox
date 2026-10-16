@@ -3,71 +3,61 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { somarDias } from "../fontes/meta.js"
 import { somar, type Somas, type Vocabulario } from "../ia/textos.js"
 import { diasEntre, somas, type LinhaDoBanco } from "../rotas/midia.js"
-import { metricas as definicoes, valorDe, type Filtro, type Metrica, type Peca, type Unidade } from "./pecas.js"
+import { chaveDaLeitura, leituraDa, metricas as definicoes, valorDe, type Leitura, type Metrica, type Peca, type Unidade } from "./pecas.js"
 
-// O dado de cada peça (PD-091), calculado no servidor das mesmas somas das telas: a pessoa logada lê por
-// `midia_dias_da_empresa` e `midia_por_entidade` (o banco confere se ela é da empresa); quem tem o link lê por
-// `dashboard_publico_midia` (só a empresa do link, só na janela do período). As fórmulas são as de `valorDe` (as do
-// Gerenciador de Anúncios), e cada número vem com o do período de comparação para o Δ.
+// O dado de cada peça (PD-091), calculado no servidor das mesmas somas das telas. Cada peça faz uma leitura (o nível e
+// o filtro · `leituraDa`), e o banco aplica o filtro: a pessoa logada lê por `midia_do_dashboard` (o banco confere se
+// ela é da empresa); quem tem o link, por `dashboard_publico_midia` (só a empresa do link, só na janela do período e só
+// nas leituras das peças). Números e série saem da mesma leitura por dia, então somam sempre as mesmas campanhas. As
+// fórmulas são as de `valorDe` (as do Gerenciador de Anúncios), e cada número vem com o do período de comparação para o Δ.
 
-export type Nivel = "campanha" | "conjunto" | "anuncio"
 export type LinhaDeMidia = { id: string; nome: string; status: string | null; somas: Somas }
-export type DiaDeMidia = { dia: string; somas: Somas }
 
-/** De onde vêm as somas. `campanha` em `dias`: uma campanha só. */
-export type Leitor = {
-  dias(de: string, ate: string, campanha?: string): Promise<DiaDeMidia[]>
-  entidades(nivel: Nivel, de: string, ate: string): Promise<LinhaDeMidia[]>
-}
+/** De onde vêm as somas: uma leitura numa janela. No nível "dia", `id` é o dia. */
+export type Leitor = { ler(l: Leitura, de: string, ate: string): Promise<LinhaDeMidia[]> }
 
 export type Janela = { de: string; ate: string }
 
-const linha = (l: LinhaDoBanco & { id: string; nome: string | null; status: string | null }): LinhaDeMidia => ({ id: l.id, nome: l.nome ?? l.id, status: l.status, somas: somas(l) })
+type LinhaLida = LinhaDoBanco & { id: string; nome: string | null; status: string | null }
+const linha = (l: LinhaLida): LinhaDeMidia => ({ id: l.id, nome: l.nome ?? l.id, status: l.status, somas: somas(l) })
+
+const parametros = (l: Leitura, de: string, ate: string) => ({ p_nivel: l.nivel, p_de: de, p_ate: ate, p_nome: l.nome, p_ativas: l.ativas })
 
 /** A leitura das telas, com a sessão da pessoa. */
 export function leitorDaPessoa(db: SupabaseClient, empresa: string): Leitor {
   return comMemoria({
-    dias: async (de, ate, campanha) => {
-      const { data, error } = await db.rpc("midia_dias_da_empresa", { p_empresa: empresa, p_de: de, p_ate: ate, p_campanha: campanha ?? null })
+    ler: async (l, de, ate) => {
+      const { data, error } = await db.rpc("midia_do_dashboard", { p_empresa: empresa, ...parametros(l, de, ate) })
       if (error) throw error
-      return ((data ?? []) as (LinhaDoBanco & { dia: string })[]).map((l) => ({ dia: l.dia, somas: somas(l) }))
-    },
-    entidades: async (nivel, de, ate) => {
-      const { data, error } = await db.rpc("midia_por_entidade", { p_empresa: empresa, p_de: de, p_ate: ate, p_nivel: nivel, p_pai: null, p_id: null })
-      if (error) throw error
-      return ((data ?? []) as (LinhaDoBanco & { id: string; nome: string | null; status: string | null })[]).map(linha)
+      return ((data ?? []) as LinhaLida[]).map(linha)
     },
   })
 }
 
-/** A leitura de quem tem o link (anônimo): o hash do token vai em cada chamada, e o banco limita empresa e janela. */
+/** A leitura de quem tem o link (anônimo): o hash do token vai em cada chamada, e o banco limita empresa, janela e leitura. */
 export function leitorDoLink(db: SupabaseClient, tokenHash: string): Leitor {
-  type Linha = LinhaDoBanco & { id: string; nome: string | null; status: string | null }
-  const ler = async (nivel: Nivel | "dia", de: string, ate: string, campanha?: string) => {
-    const { data, error } = await db.rpc("dashboard_publico_midia", { p_token_hash: tokenHash, p_nivel: nivel, p_de: de, p_ate: ate, p_campanha: campanha ?? null })
-    if (error) throw error
-    return (data ?? []) as Linha[]
-  }
   return comMemoria({
-    dias: async (de, ate, campanha) => (await ler("dia", de, ate, campanha)).map((l) => ({ dia: l.id, somas: somas(l) })),
-    entidades: async (nivel, de, ate) => (await ler(nivel, de, ate)).map(linha),
+    ler: async (l, de, ate) => {
+      const { data, error } = await db.rpc("dashboard_publico_midia", { p_token_hash: tokenHash, ...parametros(l, de, ate) })
+      if (error) throw error
+      return ((data ?? []) as LinhaLida[]).map(linha)
+    },
   })
 }
 
-/** Várias peças leem a mesma coisa: cada leitura sai uma vez por requisição. */
+/** Várias peças fazem a mesma leitura: cada uma sai uma vez por requisição. */
 function comMemoria(l: Leitor): Leitor {
-  const cache = new Map<string, Promise<unknown>>()
-  const uma = <T>(chave: string, f: () => Promise<T>): Promise<T> => {
-    let p = cache.get(chave) as Promise<T> | undefined
-    if (!p) {
-      p = f()
-      cache.set(chave, p)
-    }
-    return p
-  }
+  const cache = new Map<string, Promise<LinhaDeMidia[]>>()
   return {
-    dias: (de, ate, campanha) => uma(`d|${de}|${ate}|${campanha ?? ""}`, () => l.dias(de, ate, campanha)),
-    entidades: (nivel, de, ate) => uma(`e|${nivel}|${de}|${ate}`, () => l.entidades(nivel, de, ate)),
+    ler: (leitura, de, ate) => {
+      const chave = `${chaveDaLeitura(leitura)}|${de}|${ate}`
+      let p = cache.get(chave)
+      if (!p) {
+        p = l.ler(leitura, de, ate)
+        cache.set(chave, p)
+      }
+      return p
+    },
   }
 }
 
@@ -87,31 +77,12 @@ const VAZIO: Somas = { investimento: 0, impressoes: 0, cliques: 0, cliquesNoLink
 const r4 = (n: number | null) => (n === null || !Number.isFinite(n) ? null : Math.round(n * 10_000) / 10_000)
 const valores = (ms: Metrica[], s: Somas): Valores => Object.fromEntries(ms.map((m) => [m, r4(valorDe(m, s))]))
 
-/** Sem acento e em minúsculas, para "contém" ("implante" acha "Implantes Dentários"). */
-const normal = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
-
-function passa(f: Filtro | undefined, l: { nome: string; status: string | null }): boolean {
-  if (!f) return true
-  if (f.status === "ativas" && l.status !== "ACTIVE") return false
-  if (f.nomeContem && !normal(l.nome).includes(normal(f.nomeContem))) return false
-  return true
-}
-
 /** Linha sem nada no período (nem investimento, nem impressão, nem resultado) não entra nas peças. */
 const temAlgo = (s: Somas) => s.investimento > 0 || s.impressoes > 0 || s.resultado > 0 || s.valor > 0
 
-/** Os dias da janela, com zero onde a conta não teve dado; com filtro, a soma das campanhas que passam (até 20). */
-async function diasDa(leitor: Leitor, j: Janela, filtro: Filtro | undefined): Promise<DiaDeMidia[]> {
-  let lidos: DiaDeMidia[]
-  if (!filtro) lidos = await leitor.dias(j.de, j.ate)
-  else {
-    const campanhas = (await leitor.entidades("campanha", j.de, j.ate)).filter((c) => temAlgo(c.somas) && passa(filtro, c)).slice(0, 20)
-    const porCampanha = await Promise.all(campanhas.map((c) => leitor.dias(j.de, j.ate, c.id)))
-    const soma = new Map<string, Somas>()
-    for (const d of porCampanha.flat()) soma.set(d.dia, somar([soma.get(d.dia) ?? VAZIO, d.somas]))
-    lidos = [...soma].map(([dia, s]) => ({ dia, somas: s }))
-  }
-  const porDia = new Map(lidos.map((d) => [d.dia, d.somas]))
+/** Os dias da janela (a leitura por dia, já filtrada no banco), com zero onde a conta não teve dado. */
+async function diasDa(leitor: Leitor, j: Janela, l: Leitura): Promise<{ dia: string; somas: Somas }[]> {
+  const porDia = new Map((await leitor.ler(l, j.de, j.ate)).map((d) => [d.id, d.somas]))
   const n = Math.min(diasEntre(j.de, j.ate), 400)
   return Array.from({ length: n }, (_, i) => {
     const dia = somarDias(j.de, i)
@@ -119,37 +90,36 @@ async function diasDa(leitor: Leitor, j: Janela, filtro: Filtro | undefined): Pr
   })
 }
 
-/** O total da janela: a soma dos dias; com filtro, a das campanhas que passam. */
-async function totalDa(leitor: Leitor, j: Janela, filtro: Filtro | undefined): Promise<Somas> {
-  if (!filtro) return somar((await leitor.dias(j.de, j.ate)).map((d) => d.somas))
-  return somar((await leitor.entidades("campanha", j.de, j.ate)).filter((c) => passa(filtro, c)).map((c) => c.somas))
+/** O total da janela: a soma dos dias da leitura (as mesmas campanhas da série). */
+async function totalDa(leitor: Leitor, j: Janela, l: Leitura): Promise<Somas> {
+  return somar((await leitor.ler(l, j.de, j.ate)).map((d) => d.somas))
 }
 
 async function calcular(p: Peca, leitor: Leitor, colunas: Coluna[], atual: Janela, anterior: Janela | null): Promise<DadosDaPeca> {
   const ms = p.metricas
+  const l = leituraDa(p)
   if (p.tipo === "numeros") {
-    const [a, b] = await Promise.all([totalDa(leitor, atual, p.filtro), anterior ? totalDa(leitor, anterior, p.filtro) : Promise.resolve(null)])
+    const [a, b] = await Promise.all([totalDa(leitor, atual, l), anterior ? totalDa(leitor, anterior, l) : Promise.resolve(null)])
     return { id: p.id, tipo: "numeros", colunas, atual: valores(ms, a), anterior: b ? valores(ms, b) : null }
   }
 
-  if (p.tipo === "serie" || p.dimensao === "dia") {
-    const [a, b] = await Promise.all([diasDa(leitor, atual, p.filtro), anterior ? diasDa(leitor, anterior, p.filtro) : Promise.resolve(null)])
+  if (p.tipo === "serie" || l.nivel === "dia") {
+    const [a, b] = await Promise.all([diasDa(leitor, atual, l), anterior ? diasDa(leitor, anterior, l) : Promise.resolve(null)])
     // O anterior alinhado pela posição do dia na janela (1º dia com 1º dia).
     const pontos = a.map((d, i) => ({ dia: d.dia, atual: valores(ms, d.somas), anterior: b?.[i] ? valores(ms, b[i].somas) : null }))
     if (p.tipo === "serie") return { id: p.id, tipo: "serie", colunas, pontos }
     return { id: p.id, tipo: p.tipo, colunas, linhas: pontos.map((x) => ({ id: x.dia, nome: x.dia, status: null, atual: x.atual, anterior: x.anterior })), total: pontos.length }
   }
 
-  const nivel = p.dimensao ?? "campanha"
-  const [a, b] = await Promise.all([leitor.entidades(nivel, atual.de, atual.ate), anterior ? leitor.entidades(nivel, anterior.de, anterior.ate) : Promise.resolve(null)])
-  const antes = new Map((b ?? []).map((l) => [l.id, l.somas]))
+  const [a, b] = await Promise.all([leitor.ler(l, atual.de, atual.ate), anterior ? leitor.ler(l, anterior.de, anterior.ate) : Promise.resolve(null)])
+  const antes = new Map((b ?? []).map((x) => [x.id, x.somas]))
   const ordem = p.ordem ?? "desc"
   const chave = ms[0]
   const linhas = a
-    .filter((l) => temAlgo(l.somas) && passa(p.filtro, l))
-    .map((l) => ({ id: l.id, nome: l.nome, status: l.status, atual: valores(ms, l.somas), anterior: b ? valores(ms, antes.get(l.id) ?? VAZIO) : null }))
+    .filter((x) => temAlgo(x.somas))
+    .map((x) => ({ id: x.id, nome: x.nome, status: x.status, atual: valores(ms, x.somas), anterior: b ? valores(ms, antes.get(x.id) ?? VAZIO) : null }))
     // Barras sem o valor da métrica (CPA sem resultado) não têm o que desenhar; na tabela, vão para o fim.
-    .filter((l) => p.tipo === "tabela" || l.atual[chave] !== null)
+    .filter((x) => p.tipo === "tabela" || x.atual[chave] !== null)
   linhas.sort((x, y) => {
     const vx = x.atual[chave] ?? null
     const vy = y.atual[chave] ?? null
@@ -175,8 +145,9 @@ export async function calcularPecas(pecas: Peca[], leitor: Leitor, v: Vocabulari
   )
 }
 
-/** Os totais da janela e da de comparação (os dois números da linha de cada predefinido). */
+/** Os totais da janela e da de comparação (os dois números da linha de cada predefinido), sem filtro. */
 export async function totais(leitor: Leitor, atual: Janela, anterior: Janela | null): Promise<{ atual: Somas; anterior: Somas | null }> {
-  const [a, b] = await Promise.all([totalDa(leitor, atual, undefined), anterior ? totalDa(leitor, anterior, undefined) : Promise.resolve(null)])
+  const l: Leitura = { nivel: "dia", nome: null, ativas: false }
+  const [a, b] = await Promise.all([totalDa(leitor, atual, l), anterior ? totalDa(leitor, anterior, l) : Promise.resolve(null)])
   return { atual: a, anterior: b }
 }

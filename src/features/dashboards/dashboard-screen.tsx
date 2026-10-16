@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CompartilharDialog } from "@/features/dashboards/components/compartilhar-dialog"
 import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/components/dialogos"
 import { GradeDePecas } from "@/features/dashboards/components/pecas"
-import { nomesDasFontes, precisaDe, resumoDasPecas, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
+import { fontesDaLinha, nomesDasFontes, precisaDe, resumoDasPecas, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { periodoDoLinkDe, useDadosDoDashboard, useDashboard, type DashboardDaEmpresa } from "@/lib/conta/dashboards"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
@@ -112,7 +112,7 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
   const dadoAte = textoDoDadoAte(dados.dados?.dadoAte ?? aberto?.dadoAte ?? null)
   const alvo: Alvo = { id: d.id, titulo: d.titulo, links: links.length }
   const linha1 = personalizado ? (d.pedido ? `Pedido: “${d.pedido}”` : d.descricao) : d.paraQuem
-  const linha2 = [nomesDasFontes(d.fontes.filter((f) => f.id === "meta_ads" || d.estado === "precisa")), pronto ? periodo.rotulo : null, pronto ? dadoAte : null].filter(Boolean).join(" · ")
+  const linha2 = [nomesDasFontes(fontesDaLinha(d)), pronto ? periodo.rotulo : null, pronto ? dadoAte : null].filter(Boolean).join(" · ")
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -160,7 +160,10 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
       {pronto &&
         (dados.erro ? (
           <p role="alert" className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
-            {textoDoErro(dados.erro, "Não foi possível ler os números agora.")}
+            {textoDoErro(dados.erro, "Não foi possível ler os números agora.")}{" "}
+            <button type="button" className="font-medium text-link underline-offset-4 hover:underline" onClick={dados.recarregar}>
+              Tentar de novo
+            </button>
           </p>
         ) : (
           <GradeDePecas pecas={d.pecas} dados={dados.dados?.pecas ?? null} moeda={moeda} comparacao={comparar === "nenhum" ? null : rotuloComparacao} carregando={dados.carregando} ate={dados.dados?.dadoAte?.dia ?? null} />

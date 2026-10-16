@@ -136,6 +136,30 @@ export function higienizar(pecas: Peca[], v: Vocabulario): Peca[] {
   return out.slice(0, 8)
 }
 
+/**
+ * O que uma peça lê da mídia (PD-091): números e série leem por dia, com o filtro sobre a campanha; barras e tabela, no
+ * nível delas (dia, campanha, conjunto ou anúncio), com o filtro sobre a própria linha. O banco aplica o filtro
+ * (`interno.midia_do_dashboard`) e o link só abre as leituras das peças do dashboard (`dashboard_publico_midia`).
+ */
+export type Leitura = { nivel: Dimensao; nome: string | null; ativas: boolean }
+
+export function leituraDa(p: Peca): Leitura {
+  const nivel: Dimensao = p.tipo === "numeros" || p.tipo === "serie" ? "dia" : (p.dimensao ?? "campanha")
+  return { nivel, nome: p.filtro?.nomeContem ?? null, ativas: p.filtro?.status === "ativas" }
+}
+
+export const chaveDaLeitura = (l: Leitura) => `${l.nivel}|${l.ativas ? 1 : 0}|${l.nome ?? ""}`
+
+/** As leituras distintas das peças: o que o banco grava no dashboard (ou no link do predefinido). */
+export function leiturasDe(pecas: Peca[]): Leitura[] {
+  const porChave = new Map<string, Leitura>()
+  for (const p of pecas) {
+    const l = leituraDa(p)
+    porChave.set(chaveDaLeitura(l), l)
+  }
+  return [...porChave.values()]
+}
+
 /** Lê um spec gravado (banco ou link): só as peças válidas, higienizadas. */
 export function lerSpec(spec: unknown, v: Vocabulario): Peca[] {
   const pecas = (spec as { pecas?: unknown } | null)?.pecas

@@ -11,7 +11,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/components/dialogos"
-import { creditos, diaDoInstante, nomesDasFontes, precisaDe, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
+import { creditos, diaDoInstante, fontesDaLinha, nomesDasFontes, precisaDe, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
 import { CUSTO_DO_DASHBOARD, useCentralDeDashboards, type DashboardSalvo, type PredefinidoNaLista } from "@/lib/conta/dashboards"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
@@ -165,7 +165,7 @@ function LinhaDoPredefinido({ d, moeda }: { d: PredefinidoNaLista; moeda: string
           <span className="font-heading text-base font-semibold tracking-tight">{d.titulo}</span>
           <span className="text-sm text-muted-foreground">{d.descricao}</span>
           <span className="text-xs text-muted-foreground">
-            {d.paraQuem} · {nomesDasFontes(d.fontes)}
+            {d.paraQuem} · {nomesDasFontes(fontesDaLinha(d))}
           </span>
         </span>
         {d.estado === "precisa" ? (
@@ -189,16 +189,19 @@ function LinhaDoPredefinido({ d, moeda }: { d: PredefinidoNaLista; moeda: string
 }
 
 function LinhaDoSalvo({ d, onMudar, onCompartilhar, onRenomear, onExcluir }: { d: DashboardSalvo; onMudar: () => void; onCompartilhar: () => void; onRenomear: () => void; onExcluir: () => void }) {
-  const mudou = d.atualizadoEm.slice(0, 10) !== d.criadoEm.slice(0, 10)
-  const quando = mudou ? `atualizado em ${diaDoInstante(d.atualizadoEm)}` : `criado ${d.autor ? `por ${d.autor} ` : ""}em ${diaDoInstante(d.criadoEm)}`
+  // Quem criou e quando (contrato 16), e a última mudança se foi em outro dia.
+  const criado = diaDoInstante(d.criadoEm)
+  const atualizado = diaDoInstante(d.atualizadoEm)
+  const quando = `criado ${d.autor ? `por ${d.autor} ` : ""}em ${criado}${atualizado !== criado ? `, atualizado em ${atualizado}` : ""}`
+  const links = d.links > 0 ? `, ${d.links === 1 ? "compartilhado" : `${d.links} links ativos`}` : ""
   return (
     <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-xl px-3 py-3 hover:bg-muted/60">
       <Link to={`/dashboards/${d.id}`} className="flex min-w-0 flex-col gap-0.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <span className="font-heading text-base font-semibold tracking-tight">{d.titulo}</span>
         {(d.pedido || d.descricao) && <span className="truncate text-sm text-muted-foreground">{d.pedido ? `“${d.pedido}”` : d.descricao}</span>}
         <span className="text-xs text-muted-foreground">
-          {d.pecas} {d.pecas === 1 ? "peça" : "peças"} · {quando}
-          {d.links > 0 && ` · ${d.links === 1 ? "compartilhado" : `${d.links} links ativos`}`}
+          {d.pecas} {d.pecas === 1 ? "peça" : "peças"}
+          {links} · {quando}
         </span>
       </Link>
       <span className="flex items-center gap-1">

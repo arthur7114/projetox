@@ -47,6 +47,8 @@ import { cn } from "@/lib/utils"
 const CONECTAR_A_IA = "/integrations?categoria=ia"
 /** O envio não sai (resposta em andamento, sem saldo): o campo guarda o texto e as imagens, sem aviso. */
 const NAO_SAIU = new Error("nao_saiu")
+/** A IA lê as últimas trocas e a prévia atual: a conversa vai ao servidor só com elas (o limite lá é 60 mensagens). */
+const MENSAGENS_ENVIADAS = 24
 
 type EstadoComModelo = EstadoDaIa & { modelo?: { id: string; nome: string; imagem: boolean } | null }
 
@@ -99,8 +101,8 @@ function IaDesligada({ empresa }: { empresa: EmpresaReal }) {
 function Criar({ empresa }: { empresa: EmpresaReal }) {
   const [params] = useSearchParams()
   const de = params.get("de")
-  const { dados: ia, recarregar: lerIa } = useIa(empresa.id)
-  const { dados: fontes } = useConexoes(empresa.id)
+  const { dados: ia, erro: erroDaIa, recarregar: lerIa } = useIa(empresa.id)
+  const { dados: fontes, erro: erroDasFontes, recarregar: lerFontes } = useConexoes(empresa.id)
   const origem = useDashboard(empresa.id, de)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
   const titulo = de ? (origem.dados ? `Mudar ${origem.dados.dashboard.titulo}` : "Pedir mudança") : "Criar dashboard"
@@ -110,6 +112,20 @@ function Criar({ empresa }: { empresa: EmpresaReal }) {
     ...(origem.dados ? [`Mudança em: ${origem.dados.dashboard.titulo}`] : []),
   ])
 
+  // Sem o estado da IA ou das fontes não dá para saber se a conversa abre: a falha diz isso e oferece ler de novo.
+  if ((!ia && erroDaIa) || (!fontes && erroDasFontes))
+    return (
+      <Pagina titulo={titulo}>
+        <Aviso>
+          <p role="alert" className="text-sm">
+            {textoDoErro(erroDaIa === "sem_conexao" ? "sem_conexao" : null, "Não foi possível abrir a criação de dashboards agora.")}{" "}
+            <button type="button" className="font-medium text-link underline-offset-4 hover:underline" onClick={() => void Promise.all([lerIa(), lerFontes()])}>
+              Tentar de novo
+            </button>
+          </p>
+        </Aviso>
+      </Pagina>
+    )
   if (!ia || !fontes || (de && !origem.dados && !origem.erro))
     return (
       <Pagina titulo={titulo}>
@@ -249,7 +265,11 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
           const token = supabase ? (await supabase.auth.getSession()).data.session?.access_token : undefined
           const headers: Record<string, string> = {}
           if (token) headers.Authorization = `Bearer ${token}`
-          return { headers, body: { id, messages, ...(de ? { de } : {}) } }
+          // As últimas trocas e, se ficou para trás, a mensagem com a prévia atual (a IA parte dela para mudar).
+          const ultimas = messages.slice(-MENSAGENS_ENVIADAS)
+          const comPrevia = messages.findLast((m) => m.parts.some((p) => p.type === "data-preview"))
+          const enviadas = comPrevia && !ultimas.includes(comPrevia) ? [comPrevia, ...ultimas] : ultimas
+          return { headers, body: { id, messages: enviadas, ...(de ? { de } : {}) } }
         },
       }),
   )

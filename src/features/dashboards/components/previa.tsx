@@ -40,7 +40,10 @@ export function Previa({ empresa, spec, substitui, pedido, onSalvo }: { empresa:
       </p>
       {dados.erro ? (
         <p role="alert" className="rounded-xl bg-card px-4 py-6 text-sm text-muted-foreground">
-          {textoDoErro(dados.erro, "Não foi possível ler os números da prévia agora.")}
+          {textoDoErro(dados.erro, "Não foi possível ler os números da prévia agora.")}{" "}
+          <button type="button" className="font-medium text-link underline-offset-4 hover:underline" onClick={dados.recarregar}>
+            Tentar de novo
+          </button>
         </p>
       ) : (
         <GradeDePecas pecas={spec.pecas} dados={dados.dados?.pecas ?? null} moeda={dados.dados?.moeda ?? "BRL"} comparacao={comparar === "nenhum" ? null : rotuloComparacao} carregando={dados.carregando} ate={dados.dados?.dadoAte?.dia ?? null} somenteLeitura />

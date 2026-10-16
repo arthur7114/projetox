@@ -6,9 +6,14 @@
 --                        mostra uma vez e grava o hash); o período é móvel ("últimos 30 dias" anda com o calendário);
 --                        revogar vale para todos
 --   dashboard_publico*   o que o link mostra a quem não tem login (anon): o dashboard vivo, a empresa, o período, quem
---                        compartilhou e a mídia somada só da empresa do link e só na janela do período (e na de comparação)
+--                        compartilhou e a mídia somada só da empresa do link, só na janela do período (e na de comparação)
+--                        e só nas leituras que as peças fazem (nível e filtro), nunca a conta inteira
+--   midia_do_dashboard   a mesma soma para a pessoa logada: o filtro por nome e status mora aqui, igual para os dois
 --
--- Os predefinidos (PD-070) moram no código (server/dashboards/predefinidos.ts): aqui, só o id deles no link.
+-- Leitura: o que uma peça lê da mídia, `{nivel, nome, ativas}`. Números e série leem por dia, com o filtro sobre a
+-- campanha; barras e tabela, no nível delas, com o filtro sobre a própria linha. A API calcula a lista das peças
+-- (server/dashboards/pecas.ts › leiturasDe) e grava no dashboard (personalizado) ou no link (predefinido).
+-- Os predefinidos (PD-070) moram no código (server/dashboards/predefinidos.ts): aqui, só o id e as leituras no link.
 -- Erros: códigos que a API traduz (sem_permissao · nao_encontrado · dados_invalidos · limite_dashboards · limite_links ·
 -- link_encerrado).
 
@@ -24,6 +29,8 @@ create table public.dashboards (
   pedido text check (pedido is null or length(pedido) <= 2000),
   -- {versao, pecas: [...]}: as peças da biblioteca, validadas na API (server/dashboards/pecas.ts).
   spec jsonb not null,
+  -- As leituras das peças: o que o link deste dashboard pode ler da mídia.
+  leituras jsonb not null,
   criado_por uuid references public.pessoas (id) on delete set null,
   criado_em timestamptz not null default now(),
   atualizado_em timestamptz not null default now()
@@ -40,10 +47,13 @@ create table public.links_de_dashboard (
   predefinido text check (predefinido is null or predefinido ~ '^[a-z][a-z0-9-]{1,39}$'),
   -- Período móvel, contado em Brasília como o Período ▾ das telas (src/lib/conta/periodo.ts).
   periodo text not null check (periodo in ('7d', '30d', 'mes', 'mes_anterior')),
+  -- Só no predefinido: as leituras das peças dele quando o link foi criado (o personalizado usa as do dashboard).
+  leituras jsonb,
   criado_por uuid references public.pessoas (id) on delete set null,
   criado_em timestamptz not null default now(),
   revogado_em timestamptz,
-  check ((dashboard_id is null) <> (predefinido is null))
+  check ((dashboard_id is null) <> (predefinido is null)),
+  check ((predefinido is null) = (leituras is null))
 );
 create index links_de_dashboard_ativos on public.links_de_dashboard (empresa_id, dashboard_id, predefinido) where revogado_em is null;
 
@@ -69,6 +79,86 @@ as $$
 $$;
 
 alter table public.dashboards add constraint dashboards_spec_valido check (interno.spec_valido(spec));
+
+/** As leituras: lista de 1 a 16 `{nivel: dia|campanha|conjunto|anuncio, nome: texto de 1 a 60 ou null, ativas: booleano}`. */
+create function interno.leituras_validas(p jsonb) returns boolean
+language sql immutable set search_path = ''
+as $$
+  select coalesce(
+    case when jsonb_typeof(p) = 'array' then
+      jsonb_array_length(p) between 1 and 16
+      and not exists (
+        select 1 from jsonb_array_elements(p) l
+        where jsonb_typeof(l) is distinct from 'object'
+           or coalesce(l ->> 'nivel', '') not in ('dia', 'campanha', 'conjunto', 'anuncio')
+           or coalesce(jsonb_typeof(l -> 'nome'), 'null') not in ('string', 'null')
+           or coalesce(length(btrim(l ->> 'nome')) not between 1 and 60, false)
+           or jsonb_typeof(l -> 'ativas') is distinct from 'boolean')
+    else false end,
+    false);
+$$;
+
+alter table public.dashboards add constraint dashboards_leituras_validas check (interno.leituras_validas(leituras));
+alter table public.links_de_dashboard add constraint links_de_dashboard_leituras_validas check (leituras is null or interno.leituras_validas(leituras));
+
+/** Para o filtro por nome: sem acento e em minúsculas ("Implantes" acha "IMPLÂNTES"). */
+create function interno.sem_acento(p text) returns text
+language sql immutable set search_path = ''
+as $$
+  select lower(translate(p, 'ÁÀÂÃÄÅáàâãäåÉÈÊËéèêëÍÌÎÏíìîïÓÒÔÕÖóòôõöÚÙÛÜúùûüÇçÑñÝýÿ', 'AAAAAAaaaaaaEEEEeeeeIIIIiiiiOOOOOoooooUUUUuuuuCcNnYyy'));
+$$;
+
+/**
+ * A mídia de uma leitura (PD-091), a mesma soma das telas (`midia_dias_da_empresa` · `midia_por_entidade`): por dia,
+ * campanha, conjunto ou anúncio, no período. O filtro (`p_nome` contido no nome, sem acento nem caixa; `p_ativas`, só o
+ * que está ativo na Meta Ads) lê a campanha no nível "dia" e a própria linha nos outros. Sem conferir a sessão: só para
+ * `midia_do_dashboard` e `dashboard_publico_midia`, que conferem quem pede.
+ */
+create function interno.midia_do_dashboard(p_empresa uuid, p_de date, p_ate date, p_nivel text, p_nome text, p_ativas boolean)
+returns table (
+  id text, nome text, status text, investimento numeric, impressoes bigint, cliques bigint, cliques_no_link bigint, resultado numeric, valor numeric
+)
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  v_acao text;
+  v_conexao uuid;
+  v_conta text;
+  v_nome text := interno.sem_acento(nullif(btrim(p_nome), ''));
+  v_ativas boolean := coalesce(p_ativas, false);
+  -- De quem o filtro lê nome e status.
+  v_alvo text := case p_nivel when 'dia' then 'campanha' else p_nivel end;
+begin
+  select interno.acao_do_resultado(e.vocabulario) into v_acao from public.empresas e where e.id = p_empresa;
+  select c.id, c.conta_id into v_conexao, v_conta from public.conexoes c where c.empresa_id = p_empresa and c.fonte = 'meta_ads';
+  return query
+    with base as (
+      select case p_nivel when 'dia' then d.dia::text when 'campanha' then d.campanha_id when 'conjunto' then d.conjunto_id else d.anuncio_id end as chave,
+             case v_alvo when 'campanha' then d.campanha_id when 'conjunto' then d.conjunto_id else d.anuncio_id end as alvo,
+             d.investimento as inv, d.impressoes as imp, d.cliques as cli, d.cliques_no_link as lnk,
+             coalesce((d.acoes ->> v_acao)::numeric, 0) as res, coalesce((d.valores ->> 'omni_purchase')::numeric, 0) as val
+      from public.midia_dias d
+      where d.conexao_id = v_conexao and d.conta_id = v_conta and d.dia between p_de and p_ate
+    ), aceitos as (
+      -- Sem nome cadastrado, o filtro lê o id (como a tela mostra); sem status, não está ativa.
+      select a.alvo
+      from (select distinct b.alvo from base b) a
+      left join public.midia_entidades e on e.conexao_id = v_conexao and e.nivel = v_alvo and e.id_externo = a.alvo
+      where (v_nome is null or strpos(interno.sem_acento(coalesce(e.nome, a.alvo)), v_nome) > 0)
+        and (not v_ativas or e.status = 'ACTIVE')
+    ), somas as (
+      select b.chave, sum(b.inv) as inv, sum(b.imp)::bigint as imp, sum(b.cli)::bigint as cli, sum(b.lnk)::bigint as lnk,
+             sum(b.res) as res, sum(b.val) as val
+      from base b
+      where (v_nome is null and not v_ativas) or b.alvo in (select x.alvo from aceitos x)
+      group by b.chave
+    )
+    select s.chave, coalesce(e.nome, s.chave), e.status, s.inv, s.imp, s.cli, s.lnk, s.res, s.val
+    from somas s
+    left join public.midia_entidades e on p_nivel <> 'dia' and e.conexao_id = v_conexao and e.nivel = p_nivel and e.id_externo = s.chave
+    order by case when p_nivel = 'dia' then s.chave end, s.inv desc, s.chave;
+end;
+$$;
 
 /**
  * A janela do período móvel do link, em Brasília: "7d" e "30d" terminam ontem; "mes" vai do dia 1 até hoje (parcial);
@@ -165,7 +255,9 @@ $$;
  * Salva o dashboard que a IA montou (Salvar dashboard · contrato 16.2): sem `p_dashboard`, um novo; com ele, a nova versão
  * de um personalizado ("Pedir mudança"), que mantém o pedido que o criou. Quem é da empresa salva.
  */
-create function public.salvar_dashboard(p_empresa uuid, p_titulo text, p_descricao text, p_pedido text, p_spec jsonb, p_dashboard uuid default null)
+create function public.salvar_dashboard(
+  p_empresa uuid, p_titulo text, p_descricao text, p_pedido text, p_spec jsonb, p_leituras jsonb, p_dashboard uuid default null
+)
 returns uuid
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -177,7 +269,7 @@ begin
     raise exception 'sem_permissao' using errcode = '42501';
   end if;
   if coalesce(length(btrim(p_titulo)), 0) not between 1 and 80 or coalesce(length(p_descricao), 0) > 300
-     or coalesce(length(p_pedido), 0) > 2000 or not interno.spec_valido(p_spec) then
+     or coalesce(length(p_pedido), 0) > 2000 or not interno.spec_valido(p_spec) or not interno.leituras_validas(p_leituras) then
     raise exception 'dados_invalidos';
   end if;
   select espaco_id into v_espaco from public.empresas where id = p_empresa;
@@ -185,13 +277,13 @@ begin
     if (select count(*) from public.dashboards where empresa_id = p_empresa) >= 100 then
       raise exception 'limite_dashboards';
     end if;
-    insert into public.dashboards (empresa_id, titulo, descricao, pedido, spec, criado_por)
-      values (p_empresa, btrim(p_titulo), nullif(btrim(p_descricao), ''), nullif(btrim(p_pedido), ''), p_spec, (select auth.uid()))
+    insert into public.dashboards (empresa_id, titulo, descricao, pedido, spec, leituras, criado_por)
+      values (p_empresa, btrim(p_titulo), nullif(btrim(p_descricao), ''), nullif(btrim(p_pedido), ''), p_spec, p_leituras, (select auth.uid()))
       returning id into v_id;
     perform interno.registrar(v_espaco, p_empresa, 'dashboard.criado', jsonb_build_object('dashboard', v_id, 'titulo', btrim(p_titulo)));
   else
     update public.dashboards
-      set titulo = btrim(p_titulo), descricao = nullif(btrim(p_descricao), ''), spec = p_spec, atualizado_em = now()
+      set titulo = btrim(p_titulo), descricao = nullif(btrim(p_descricao), ''), spec = p_spec, leituras = p_leituras, atualizado_em = now()
       where id = p_dashboard and empresa_id = p_empresa
       returning id into v_id;
     if v_id is null then
@@ -250,19 +342,22 @@ $$;
 
 /**
  * Compartilhar (contrato 16.3): grava o hash do token que a API gerou, para um personalizado (`p_dashboard`) ou um
- * predefinido (`p_predefinido`, o id do catálogo), com o período móvel. Não devolve nada: o token só existe na resposta
- * da API. Quem é da empresa compartilha (PD-096).
+ * predefinido (`p_predefinido`, o id do catálogo, com as leituras das peças dele em `p_leituras`), com o período móvel.
+ * Devolve o id do link (o token só existe na resposta da API). Quem é da empresa compartilha (PD-096).
  */
-create function public.criar_link(p_empresa uuid, p_dashboard uuid, p_predefinido text, p_periodo text, p_token_hash bytea)
-returns void
+create function public.criar_link(p_empresa uuid, p_dashboard uuid, p_predefinido text, p_periodo text, p_token_hash bytea, p_leituras jsonb default null)
+returns uuid
 language plpgsql volatile security definer set search_path = ''
 as $$
+declare
+  v_id uuid;
 begin
   if not interno.e_membro(p_empresa) then
     raise exception 'sem_permissao' using errcode = '42501';
   end if;
   if (p_dashboard is null) = (p_predefinido is null) or p_periodo is null or p_periodo not in ('7d', '30d', 'mes', 'mes_anterior')
-     or coalesce(octet_length(p_token_hash), 0) <> 32 or (p_predefinido is not null and p_predefinido !~ '^[a-z][a-z0-9-]{1,39}$') then
+     or coalesce(octet_length(p_token_hash), 0) <> 32 or (p_predefinido is not null and p_predefinido !~ '^[a-z][a-z0-9-]{1,39}$')
+     or (p_predefinido is not null and not interno.leituras_validas(p_leituras)) then
     raise exception 'dados_invalidos';
   end if;
   if p_dashboard is not null and not exists (select 1 from public.dashboards d where d.id = p_dashboard and d.empresa_id = p_empresa) then
@@ -271,10 +366,12 @@ begin
   if (select count(*) from public.links_de_dashboard l where l.empresa_id = p_empresa and l.revogado_em is null) >= 200 then
     raise exception 'limite_links';
   end if;
-  insert into public.links_de_dashboard (token_hash, empresa_id, dashboard_id, predefinido, periodo, criado_por)
-    values (p_token_hash, p_empresa, p_dashboard, p_predefinido, p_periodo, (select auth.uid()));
+  insert into public.links_de_dashboard (token_hash, empresa_id, dashboard_id, predefinido, periodo, leituras, criado_por)
+    values (p_token_hash, p_empresa, p_dashboard, p_predefinido, p_periodo, case when p_predefinido is not null then p_leituras end, (select auth.uid()))
+    returning id into v_id;
   perform interno.registrar((select espaco_id from public.empresas where id = p_empresa), p_empresa, 'dashboard.link_criado',
-                            jsonb_build_object('dashboard', p_dashboard, 'predefinido', p_predefinido, 'periodo', p_periodo));
+                            jsonb_build_object('dashboard', p_dashboard, 'predefinido', p_predefinido, 'periodo', p_periodo, 'link', v_id));
+  return v_id;
 end;
 $$;
 
@@ -328,7 +425,7 @@ $$;
 
 /**
  * O dashboard do link: a empresa, o personalizado (com as peças) ou o id do predefinido, o período móvel resolvido hoje
- * com a janela de comparação, quem compartilhou e quando, e o estado da Meta Ads (o "dados até").
+ * com a janela de comparação, quem compartilhou e quando, e o estado da Meta Ads (o "dados até", sem o nome da conta).
  */
 create function public.dashboard_publico(p_token_hash bytea)
 returns jsonb
@@ -349,16 +446,17 @@ begin
     'comparacao', jsonb_build_object('de', j.anterior_de, 'ate', j.anterior_ate),
     'compartilhadoPor', (select p.nome from public.pessoas p where p.id = v.criado_por),
     'em', v.criado_em,
-    'meta', interno.meta_da_empresa(v.empresa_id)
+    'meta', interno.meta_da_empresa(v.empresa_id) - 'contaNome'
   );
 end;
 $$;
 
 /**
- * A mídia que as peças do link leem: a mesma soma das telas (`interno.midia_agrupada`), por dia, campanha, conjunto ou
- * anúncio, só da empresa do link e só dentro da janela do período e da de comparação. `id` é o dia no nível "dia".
+ * A mídia que as peças do link leem (`interno.midia_do_dashboard`): só da empresa do link, só dentro da janela do período
+ * e da de comparação, e só numa leitura que as peças fazem (o mesmo nível e o mesmo filtro); outra é `sem_permissao`.
+ * `id` é o dia no nível "dia".
  */
-create function public.dashboard_publico_midia(p_token_hash bytea, p_nivel text, p_de date, p_ate date, p_campanha text default null)
+create function public.dashboard_publico_midia(p_token_hash bytea, p_nivel text, p_de date, p_ate date, p_nome text default null, p_ativas boolean default false)
 returns table (
   id text, nome text, status text, investimento numeric, impressoes bigint, cliques bigint, cliques_no_link bigint, resultado numeric, valor numeric
 )
@@ -367,6 +465,7 @@ as $$
 declare
   v public.links_de_dashboard;
   j record;
+  v_leituras jsonb;
 begin
   v := interno.link_valido(p_token_hash);
   select * into j from interno.janela_do_link(v.periodo);
@@ -374,32 +473,58 @@ begin
      or p_de > p_ate or p_de < j.anterior_de or p_ate > j.ate then
     raise exception 'dados_invalidos';
   end if;
-  return query
-    select x ->> 'id', x ->> 'nome', x ->> 'status', (x ->> 'investimento')::numeric, (x ->> 'impressoes')::bigint,
-           (x ->> 'cliques')::bigint, (x ->> 'cliquesNoLink')::bigint, (x ->> 'resultado')::numeric, (x ->> 'valor')::numeric
-    from jsonb_array_elements(interno.midia_agrupada(v.empresa_id, p_de, p_ate, p_nivel, null, p_campanha, 5000)) x;
+  v_leituras := coalesce((select d.leituras from public.dashboards d where d.id = v.dashboard_id), v.leituras);
+  if not exists (
+    select 1 from jsonb_array_elements(coalesce(v_leituras, '[]'::jsonb)) l
+    where l ->> 'nivel' = p_nivel and nullif(btrim(l ->> 'nome'), '') is not distinct from nullif(btrim(p_nome), '')
+      and (l ->> 'ativas')::boolean = coalesce(p_ativas, false)
+  ) then
+    raise exception 'sem_permissao' using errcode = '42501';
+  end if;
+  return query select * from interno.midia_do_dashboard(v.empresa_id, p_de, p_ate, p_nivel, p_nome, p_ativas);
+end;
+$$;
+
+/** A mesma leitura para a pessoa logada (a tela do dashboard e a prévia): quem é da empresa lê qualquer uma. */
+create function public.midia_do_dashboard(p_empresa uuid, p_nivel text, p_de date, p_ate date, p_nome text default null, p_ativas boolean default false)
+returns table (
+  id text, nome text, status text, investimento numeric, impressoes bigint, cliques bigint, cliques_no_link bigint, resultado numeric, valor numeric
+)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not interno.e_membro(p_empresa) then
+    raise exception 'sem_permissao' using errcode = '42501';
+  end if;
+  if p_nivel is null or p_nivel not in ('dia', 'campanha', 'conjunto', 'anuncio') or p_de is null or p_ate is null or p_de > p_ate
+     or p_ate - p_de > 800 or coalesce(length(p_nome), 0) > 60 then
+    raise exception 'dados_invalidos';
+  end if;
+  return query select * from interno.midia_do_dashboard(p_empresa, p_de, p_ate, p_nivel, p_nome, p_ativas);
 end;
 $$;
 
 -- ─── Quem chama o quê ─────────────────────────────────────────────────────────────────────────────────────────
 
 revoke all on function
-  interno.spec_valido(jsonb), interno.janela_do_link(text, date), interno.link_valido(bytea), interno.meta_da_empresa(uuid)
+  interno.spec_valido(jsonb), interno.leituras_validas(jsonb), interno.sem_acento(text),
+  interno.midia_do_dashboard(uuid, date, date, text, text, boolean),
+  interno.janela_do_link(text, date), interno.link_valido(bytea), interno.meta_da_empresa(uuid)
 from public, anon, authenticated;
 
 revoke all on function
-  public.dashboards_da_empresa(uuid, uuid), public.salvar_dashboard(uuid, text, text, text, jsonb, uuid),
+  public.dashboards_da_empresa(uuid, uuid), public.salvar_dashboard(uuid, text, text, text, jsonb, jsonb, uuid),
   public.renomear_dashboard(uuid, text), public.excluir_dashboard(uuid),
-  public.criar_link(uuid, uuid, text, text, bytea), public.revogar_link(uuid, uuid, text, uuid),
-  public.links_do_dashboard(uuid, uuid, text),
-  public.dashboard_publico(bytea), public.dashboard_publico_midia(bytea, text, date, date, text)
+  public.criar_link(uuid, uuid, text, text, bytea, jsonb), public.revogar_link(uuid, uuid, text, uuid),
+  public.links_do_dashboard(uuid, uuid, text), public.midia_do_dashboard(uuid, text, date, date, text, boolean),
+  public.dashboard_publico(bytea), public.dashboard_publico_midia(bytea, text, date, date, text, boolean)
 from public, anon, authenticated;
 
 grant execute on function
-  public.dashboards_da_empresa(uuid, uuid), public.salvar_dashboard(uuid, text, text, text, jsonb, uuid),
+  public.dashboards_da_empresa(uuid, uuid), public.salvar_dashboard(uuid, text, text, text, jsonb, jsonb, uuid),
   public.renomear_dashboard(uuid, text), public.excluir_dashboard(uuid),
-  public.criar_link(uuid, uuid, text, text, bytea), public.revogar_link(uuid, uuid, text, uuid),
-  public.links_do_dashboard(uuid, uuid, text)
+  public.criar_link(uuid, uuid, text, text, bytea, jsonb), public.revogar_link(uuid, uuid, text, uuid),
+  public.links_do_dashboard(uuid, uuid, text), public.midia_do_dashboard(uuid, text, date, date, text, boolean)
 to authenticated;
 
-grant execute on function public.dashboard_publico(bytea), public.dashboard_publico_midia(bytea, text, date, date, text) to anon, authenticated;
+grant execute on function public.dashboard_publico(bytea), public.dashboard_publico_midia(bytea, text, date, date, text, boolean) to anon, authenticated;

@@ -67,8 +67,8 @@ export function CompartilharDialog({
     const r = await revogarLink(empresa, dashboard, link)
     setEnviando(null)
     if (!r.ok && r.erro !== "nao_encontrado") return setErro(textoDoErro(r.erro))
-    // O link que acabou de ser criado é o mais recente: revogado, o endereço some do diálogo.
-    if (criado && (!link || links[0]?.id === link)) setCriado(null)
+    // Revogado o link que acabou de ser criado (ou todos), o endereço some do diálogo.
+    if (criado && (!link || link === criado.id)) setCriado(null)
     onMudou()
   }
 
