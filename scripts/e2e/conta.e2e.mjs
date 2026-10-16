@@ -1,7 +1,9 @@
-// Ponta a ponta no navegador contra o ambiente de subir.sh: contas (20 a 20.3 · PD-079), primeiro acesso (11) direto na
-// empresa da pessoa, sem exemplos (PD-087), pessoas e convites (12 · PD-053 · PD-078), a IA do espaço pelo OpenRouter
-// contra um OpenRouter de mentira (14 · PD-088), a Meta Ads de verdade contra uma Meta de mentira (14 · PD-043 · PD-055 ·
-// PD-060) e o Perguntar à IA com imagem (05 · PD-089). Fotos em $E2E_CACHE/fotos.
+// Ponta a ponta no navegador contra o ambiente de subir.sh: contas (20 a 20.3 · PD-079), primeiro acesso e Comece por
+// aqui (11 · PD-087), pessoas e convites (12 · PD-053 · PD-078), a IA do espaço pelo OpenRouter contra um OpenRouter de
+// mentira (14 · PD-088), a Meta Ads de verdade contra uma Meta de mentira (14 · PD-043 · PD-055 · PD-060), o Perguntar à
+// IA com imagem, com e sem a Meta Ads (05 · PD-089), o Marketing OS (06 · 06.1 · PD-090), os Dashboards por prompt e por
+// link (16 · PD-091 · PD-096), Relatórios e Resumos da IA (08 · PD-092), o sino (PD-093) e a área Beta. O que cada parte
+// confere está em README.md. Fotos em $E2E_CACHE/fotos.
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs"
 import { deflateSync, crc32 } from "node:zlib"
 import { chromium } from "playwright-core"
@@ -18,7 +20,7 @@ function ok(cond, regra) {
   if (!cond) falhas.push(regra)
 }
 
-const visivel = (l) => l.waitFor({ state: "visible", timeout: 8000 }).then(() => true, () => false)
+const visivel = (l, ms = 8000) => l.waitFor({ state: "visible", timeout: ms }).then(() => true, () => false)
 
 function emails() {
   return readFileSync(`${AQUI}correio.jsonl`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
@@ -143,7 +145,8 @@ async function novaAba(viewport = { width: 1280, height: 860 }) {
   })
   const page = await ctx.newPage()
   page.on("console", (m) => {
-    if (m.type() === "error") errosDeConsole.push(m.text())
+    // Com o endereço do recurso que falhou: o 410 e o 429 esperados só valem nos seus endereços (fim do roteiro).
+    if (m.type() === "error") errosDeConsole.push(m.location()?.url ? `${m.text()} (${m.location().url})` : m.text())
   })
   page.on("pageerror", (e) => errosDeConsole.push(String(e)))
   return { ctx, page }
@@ -212,9 +215,24 @@ try {
   await a.getByLabel("Nome da empresa").fill("Loja Teste")
   await a.getByLabel("Segmento").fill("Vestuário")
   await a.getByRole("button", { name: "Criar empresa" }).click()
+  // Criar a empresa abre Comece por aqui (11 · PD-087): cada passo com o estado lido do banco, nada feito ainda.
+  await a.waitForURL(/\/onboarding\?passos=1$/)
+  await a.getByRole("heading", { name: "Comece por aqui", level: 1 }).waitFor()
+  ok(true, "criar a empresa leva a Comece por aqui (/onboarding?passos=1)")
+  ok(await visivel(a.getByText("O que falta para usar a Loja Teste de verdade.", { exact: false })) && await visivel(a.getByText("0 de 5 feitos.")), "Comece por aqui: 0 de 5 feitos")
+  const passosIniciais = ["Conectar a Meta Ads", "Ligar a IA", "Contar sobre a empresa", "Definir as metas do mês", "Convidar alguém"]
+  const linhasDosPassos = await a.locator("main ul li").allTextContents()
+  ok(passosIniciais.every((t, i) => linhasDosPassos[i]?.includes(`${t}, A fazer`)), `os 5 passos em ordem, todos A fazer (${linhasDosPassos.map((l) => l.slice(0, 40)).join(" | ")})`)
+  ok(await visivel(a.getByRole("link", { name: "Conectar", exact: true })) && await visivel(a.getByRole("link", { name: "Conectar o OpenRouter" })) && await visivel(a.getByRole("link", { name: "Definir metas" })), "cada passo leva ao lugar onde se resolve")
+  await a.screenshot({ path: `${FOTOS}/11-comece-por-aqui.png`, fullPage: true })
+  await a.getByRole("link", { name: "Ir para o Início" }).click()
   await a.waitForURL(`${APP}/`)
-  await a.getByText("A Loja Teste ainda não tem fonte conectada.").waitFor()
-  ok(true, "empresa real: Início mostra a lacuna de fonte")
+  // Início sem dado da Meta Ads: no lugar da lacuna seca, os passos (PD-087).
+  await a.getByText("A Loja Teste ainda não tem dado de mídia. Quatro passos para começar.").waitFor()
+  ok(true, "Início sem dado: a frase e os passos para começar")
+  const cartao = a.locator("main").getByText("Comece por aqui", { exact: true })
+  ok(await visivel(cartao) && await visivel(a.getByText("0 de 4 feitos")), "Início: o cartão Comece por aqui, 0 de 4 feitos")
+  ok(await visivel(a.getByRole("link", { name: "Conectar a Meta Ads" })) && await visivel(a.getByRole("link", { name: "Ligar a IA" })) && await visivel(a.getByRole("link", { name: "Definir metas" })) && await visivel(a.getByRole("link", { name: "Preencher" })), "Início: Meta Ads, IA, metas e contexto com o botão de cada um")
   ok(!(await a.getByText("Receita").first().isVisible().catch(() => false)), "empresa real: nenhum número do seed no Início")
   await a.screenshot({ path: `${FOTOS}/01-empresa-real.png` })
 
@@ -276,10 +294,37 @@ try {
   ok(await visivel(ia.getByText("Padrão da plataforma (GPT-6.1 Sol)")), "modelo: o padrão da plataforma")
   ok((await gw("/teste/contagem")).chaves_da_ia_cifradas === 1, "a chave do OpenRouter fica cifrada no banco")
   await a.screenshot({ path: `${FOTOS}/14-ia-conectada.png` })
-  // Com a IA ligada, o painel só diz o que falta: o dado
+  // Com a IA ligada e sem a Meta Ads, a conversa abre do mesmo jeito (PD-089): a IA responde pelo print das campanhas.
   await a.getByRole("button", { name: "Perguntar à IA" }).click()
-  ok(await visivel(painelSemDado.getByText("Ainda não há dado da Loja Teste para ler.", { exact: false })) && !(await painelSemDado.getByText("Conecte o OpenRouter").isVisible()), "com a IA ligada, o painel diz só que falta o dado")
+  ok(await visivel(painelSemDado.getByText("A Meta Ads ainda não está conectada nesta empresa. A IA responde com o que você mandar", { exact: false })) && !(await painelSemDado.getByText("Conecte o OpenRouter").isVisible()), "com a IA ligada e sem a Meta Ads, a conversa abre e diz que a IA lê o print")
+  writeFileSync(`${FOTOS}/campanhas.png`, png(320, 180))
+  const campoSemMeta = painelSemDado.getByRole("textbox", { name: "Pergunte sobre os dados desta tela" })
+  await painelSemDado.locator('input[type="file"]').setInputFiles(`${FOTOS}/campanhas.png`)
+  await painelSemDado.getByRole("button", { name: "Tirar campanhas.png" }).waitFor()
+  await campoSemMeta.fill("o que este print das campanhas mostra?")
+  await campoSemMeta.press("Enter")
+  ok(await visivel(painelSemDado.getByText(/No print: investimento de R\$ 1\.234, 56 compras e CPA de R\$ 22,04 \(1 imagem lida\)\. A Meta Ads não está conectada/), 20000), "sem a Meta Ads: a IA lê o print das campanhas e responde")
+  const peloPrint = (await openrouter()).chamadas.filter((r) => r.ferramentas.includes("responder")).at(-1)
+  ok(peloPrint?.imagens === 1 && peloPrint?.imagensComDado === 1, `o print vai ao modelo como imagem (${JSON.stringify(peloPrint && [peloPrint.imagens, peloPrint.imagensComDado])})`)
+  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.creditos === 1), "a resposta lida do print é resposta com dado: 1 crédito (PD-064)")
+  await a.screenshot({ path: `${FOTOS}/05-perguntar-print-sem-meta.png` })
   await painelSemDado.getByRole("button", { name: "Fechar" }).click()
+  // O agente de mídia do Marketing OS sem a Meta Ads (PD-089): trabalha com o print das campanhas. Pedir não gasta.
+  await a.goto(`${APP}/agents`)
+  const cartaoSemMeta = a.getByRole("list", { name: /^\d+ agentes?$/ }).getByRole("listitem").filter({ hasText: "Analista de mídia paga" })
+  ok(await visivel(cartaoSemMeta.getByText("Sem Meta Ads: lê o print", { exact: false })), "Marketing OS sem a Meta Ads: o cartão do agente de mídia diz que ele lê o print")
+  await cartaoSemMeta.getByRole("link", { name: "Analista de mídia paga" }).click()
+  ok(await visivel(a.getByText("A Meta Ads não está conectada nesta empresa. O agente trabalha com o print das campanhas", { exact: false })), "a conversa avisa que o agente trabalha com o print")
+  const campoSemMetaNoAgente = a.getByRole("textbox", { name: "Mensagem para Analista de mídia paga" })
+  await campoSemMetaNoAgente.fill("analise as campanhas deste print")
+  await a.locator('main input[type="file"]').setInputFiles(`${FOTOS}/campanhas.png`)
+  await a.getByRole("button", { name: "Tirar campanhas.png" }).waitFor()
+  await campoSemMetaNoAgente.press("Enter")
+  ok(await visivel(a.getByText("No print: R$ 1.234 investidos, 56 compras e CPA de R$ 22,04. Vou montar o plano a partir dele."), 20000), "o agente lê o print das campanhas e diz o que vai entregar")
+  ok(await visivel(a.getByRole("button", { name: "Gerar plano · 8 créditos" })), "e mostra o botão com o preço")
+  const agenteSemMeta = (await openrouter()).chamadas.filter((r) => r.ferramentas.includes("pronto_para_entregar")).at(-1)
+  ok(!!agenteSemMeta && !agenteSemMeta.ferramentas.includes("consultar_midia") && agenteSemMeta.imagens === 1 && agenteSemMeta.imagensComDado === 1, `sem a Meta Ads, o agente recebe a imagem e não tem as ferramentas de mídia (${JSON.stringify(agenteSemMeta?.ferramentas)})`)
+  await a.screenshot({ path: `${FOTOS}/06.1-agente-sem-meta.png` })
 
   // ── 4. Configurações da empresa real: convidar ──────────────────────────────────────────────────────────────────
   await a.goto(`${APP}/settings?secao=users`)
@@ -398,6 +443,11 @@ try {
   ok(await visivel(a.getByText("Meta de CPA criada: R$\u00a010,00.")), "Membro ou Administrador cria a meta (Q81 A)")
   ok(await visivel(a.getByRole("table", { name: /Metas de/ }).getByText("R$\u00a010,00")), "a meta na tabela, com o alvo")
   await a.screenshot({ path: `${FOTOS}/07-metas-real.png`, fullPage: true })
+  // Comece por aqui lê o estado de verdade de cada passo: Meta Ads, IA e metas feitas; o convite aguarda o aceite.
+  await a.goto(`${APP}/onboarding?passos=1`)
+  ok(await visivel(a.getByText("3 de 5 feitos.")), "Comece por aqui depois de conectar: 3 de 5 feitos")
+  ok(await visivel(a.getByText("Conectar a Meta Ads, Feito")) && await visivel(a.getByText("Ligar a IA, Feito")) && await visivel(a.getByText("Definir as metas do mês, Feito")), "Meta Ads, IA e metas marcadas como feitas, sem nada à mão")
+  ok(await visivel(a.getByText("Convite enviado para helena@teste.com. Aguardando o aceite.")), "o convite pendente fica Em andamento")
 
   await a.goto(`${APP}/intelligence`)
   ok(await visivel(a.getByRole("link", { name: /^CPA \+\d+% acima da meta$/ })), "a meta nova vira achado G2 na hora")
@@ -419,7 +469,10 @@ try {
   ok(await visivel(a.getByRole("region", { name: "Em acompanhamento" }).getByRole("link", { name: "CPA +60% na Prospecção" })), "Início: o decidido vai para Em acompanhamento")
 
   // ── 4d. Perguntar à IA com o dado de verdade, créditos no servidor (fase 4 · PD-084 · PD-088 · PD-089) ─────────
-  // O espaço escolhe o modelo (PD-088): vale para a próxima pergunta, em todas as empresas do espaço.
+  // O espaço escolhe o modelo (PD-088): vale para a próxima pergunta, em todas as empresas do espaço. O que já foi
+  // perguntado antes (o print sem a Meta Ads) fica de fora das contas desta parte.
+  const chamadasAntes = (await openrouter()).chamadas.length
+  const perguntasAntes = (await gw("/teste/uso")).perguntar ?? { n: 0, creditos: 0 }
   await a.goto(`${APP}/integrations?categoria=ia`)
   await ia.getByRole("combobox", { name: "Modelo" }).click()
   await a.getByRole("option", { name: /^Claude Opus 5\.5/ }).click()
@@ -436,14 +489,14 @@ try {
   await campo.press("Enter")
   ok(await visivel(painel.getByText(/CPA R\$ [\d.,]+ em .+ vs .+/)), "Perguntar à IA: a resposta com o CPA lido da Meta Ads")
   ok(await visivel(painel.getByText("Consultou Meta Ads e achados")), "e o que a IA consultou")
-  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.creditos === 1), "a resposta com dado gasta 1 crédito, no servidor (PD-064)")
+  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.creditos === perguntasAntes.creditos + 1), "a resposta com dado gasta 1 crédito, no servidor (PD-064)")
   await campo.fill("quais as vendas da loja?")
   await campo.press("Enter")
   ok(await visivel(painel.getByText("A loja não está conectada", { exact: false })), "fora das fontes: diz o que falta")
-  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.n === 2), "a resposta sem dado entra na medição")
+  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.n === perguntasAntes.n + 2), "a resposta sem dado entra na medição")
   const uso = await gw("/teste/uso")
-  ok(uso.perguntar.creditos === 1 && uso.leitura?.n >= 3 && uso.insights?.n === 1 && uso.perguntar.custo > 0, `e não gasta crédito; leitura e Insights medidos, sem crédito, com o custo do OpenRouter (${JSON.stringify(uso)})`)
-  const reg = (await openrouter()).chamadas.filter((r) => r.ferramentas.includes("responder"))
+  ok(uso.perguntar.creditos === perguntasAntes.creditos + 1 && uso.leitura?.n >= 3 && uso.insights?.n === 1 && uso.perguntar.custo > 0, `e não gasta crédito; leitura e Insights medidos, sem crédito, com o custo do OpenRouter (${JSON.stringify(uso)})`)
+  const reg = (await openrouter()).chamadas.slice(chamadasAntes).filter((r) => r.ferramentas.includes("responder"))
   ok(reg.length > 0 && reg.every((r) => r.modelo === "anthropic/claude-opus-5.5" && r.chave === chaveDoEspaco && r.stream && r.usoIncluido && r.temperatura === null && [null, "auto"].includes(r.escolha) && r.cache), `o modelo do espaço, com a chave do espaço, em stream, com cache e sem ferramenta forçada (${JSON.stringify(reg.map((r) => [r.modelo, r.escolha, r.cache]))})`)
   ok(reg.some((r) => r.raciocinios.some((x) => x?.startsWith("assinatura-"))), "na mesma resposta, o raciocínio volta assinado")
   const novaPergunta = reg.at(-1)
@@ -451,16 +504,15 @@ try {
   await a.screenshot({ path: `${FOTOS}/05-perguntar-real.png` })
 
   // Uma pergunta com o print das campanhas (PD-089): a imagem vai ao modelo e fica no histórico.
-  writeFileSync(`${FOTOS}/campanhas.png`, png(320, 180))
   await painel.locator('input[type="file"]').setInputFiles(`${FOTOS}/campanhas.png`)
   ok(await visivel(painel.getByRole("button", { name: "Tirar campanhas.png" })), "a imagem escolhida aparece em miniatura")
   await campo.fill("o que este print mostra?")
   await campo.press("Enter")
   ok(await visivel(painel.getByText(/No print: investimento de R\$ 1\.234 e 56 compras \(1 imagem lida\)\. Na Meta Ads, CPA R\$/), 20000), "a resposta lê o print e compara com a Meta Ads")
-  const comImagem = (await openrouter()).chamadas.filter((r) => r.ferramentas.includes("responder") && r.imagens > 0)
+  const comImagem = (await openrouter()).chamadas.slice(chamadasAntes).filter((r) => r.ferramentas.includes("responder") && r.imagens > 0)
   ok(comImagem.length > 0 && comImagem.every((r) => r.imagens === 1 && r.imagensComDado === 1), `o modelo recebe a imagem (image_url com o dado) (${JSON.stringify(comImagem.map((r) => [r.imagens, r.imagensComDado]))})`)
   ok(await visivel(painel.getByRole("link", { name: "Abrir campanhas.png" })), "a imagem fica na pergunta, no histórico")
-  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.creditos === 2), "a resposta com o print gasta 1 crédito, como qualquer resposta com dado")
+  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.creditos === perguntasAntes.creditos + 2), "a resposta com o print gasta 1 crédito, como qualquer resposta com dado")
   await a.screenshot({ path: `${FOTOS}/05-perguntar-imagem.png` })
   await a.reload()
   await a.getByRole("button", { name: "Perguntar à IA" }).click()
@@ -484,13 +536,255 @@ try {
   await painel.getByRole("button", { name: "Fechar" }).click()
 
   await a.goto(`${APP}/settings?secao=creditos`)
-  ok(await visivel(a.getByRole("region", { name: "Saldo" }).getByText("298", { exact: true })), "Créditos de IA: o saldo do espaço no banco (300 − 2)")
+  ok(await visivel(a.getByRole("region", { name: "Saldo" }).getByText("297", { exact: true })), "Créditos de IA: o saldo do espaço no banco (300 − 3: o print sem a Meta Ads e as duas respostas com dado)")
   ok(await visivel(a.getByRole("region", { name: /Consumo em/ }).getByText("Perguntar à IA")), "consumo por funcionalidade")
   await a.getByRole("button", { name: "Comprar créditos" }).click()
   await a.getByRole("dialog").getByRole("button", { name: /^Pedir 100 créditos por R\$\s50$/ }).click()
   ok(await visivel(a.getByText("Pedido de 100 créditos enviado.", { exact: false })), "Comprar créditos vira um pedido ao time (Q87 A)")
   ok((await esperarEmail("time@thegrowth.teste", 0)).assunto.startsWith("Pedido de 100 créditos"), "o time recebe o pedido por e-mail")
   await a.screenshot({ path: `${FOTOS}/12-creditos-real.png`, fullPage: true })
+
+  // ── 4e. Marketing OS (06 · 06.1 · PD-085 · PD-090): pedir a um agente de mídia que analise as campanhas ─────────
+  // A conversa começa pelo catálogo (a "Nova conversa" da barra), o agente lê a Meta Ads e mostra o botão com o preço;
+  // só a entrega gasta, cobrada no servidor quando chega. A conversa fica no banco e volta ao recarregar.
+  const usoDoAgente = async () => (await gw("/teste/uso"))["marketing-os"] ?? { n: 0, creditos: 0 }
+  const chamadasDoAgente = (await openrouter()).chamadas.length
+  await a.goto(`${APP}/agents`)
+  const barra = a.getByRole("complementary", { name: "Conversas do Marketing OS" })
+  await a.getByRole("heading", { name: "Nova conversa", level: 1 }).waitFor()
+  ok(await visivel(barra.getByRole("link", { name: /^Plano a partir do print das campanhas/ })), "Marketing OS: a conversa do print, de antes da Meta Ads, segue na barra")
+  const listaDeAgentes = a.getByRole("list", { name: /^\d+ agentes?$/ })
+  const quantosAgentes = async () => Number((await listaDeAgentes.getAttribute("aria-label"))?.match(/^\d+/)?.[0])
+  await listaDeAgentes.waitFor()
+  const todosOsAgentes = await quantosAgentes()
+  await a.getByRole("searchbox", { name: "Buscar agente" }).fill("midia paga")
+  const cartaoDoAgente = listaDeAgentes.getByRole("listitem").filter({ hasText: "Analista de mídia paga" })
+  ok(await ate(async () => (await quantosAgentes()) < todosOsAgentes, 5000) && await visivel(cartaoDoAgente) && /8 créditos/.test((await cartaoDoAgente.textContent()) ?? ""), `a busca sem acento filtra o catálogo e acha o agente, com o custo da entrega no cartão (${todosOsAgentes} → ${await quantosAgentes()})`)
+  await cartaoDoAgente.getByRole("link", { name: "Analista de mídia paga" }).click()
+  await a.waitForURL(/\/agents\/media-plan$/)
+  ok(await visivel(a.getByText("Pedir não gasta. A entrega custa 8 créditos.")), "o agente abre dizendo que pedir não gasta e quanto custa a entrega")
+  const campoDoAgente = a.getByRole("textbox", { name: "Mensagem para Analista de mídia paga" })
+  await campoDoAgente.fill("analise as minhas campanhas e diga onde pôr a verba")
+  await campoDoAgente.press("Enter")
+  await a.waitForURL(/\/agents\/media-plan\?conversa=[\w-]+$/)
+  ok(await visivel(a.getByText(/^Li as campanhas dos últimos 30 dias: (Prospecção e Remarketing|Remarketing e Prospecção)\./), 20000), "o agente lê as campanhas da Meta Ads e diz o que vai entregar")
+  ok(await visivel(a.getByRole("button", { name: "Consultou campanhas, conjuntos e anúncios" })), "e o que consultou")
+  const gerarPlano = a.getByRole("button", { name: "Gerar plano · 8 créditos" })
+  ok(await visivel(gerarPlano), "o botão com o preço aparece só quando o agente tem o que precisa (PD-061)")
+  ok(await ate(async () => (await usoDoAgente()).n >= 1) && (await usoDoAgente()).creditos === 0, "pedir e conversar não gastam crédito (medido, sem crédito)")
+  ok(await ate(async () => barra.getByRole("link", { name: /^Análise das campanhas da Meta/ }).isVisible(), 15000), "a conversa entra na barra com o título que a IA deu")
+  await a.screenshot({ path: `${FOTOS}/06.1-agente-pedido.png` })
+  await gerarPlano.click()
+  const entregaDoAgente = a.getByRole("heading", { name: "Plano de mídia dos próximos 30 dias", level: 2 })
+  ok(await visivel(entregaDoAgente, 30000), "Gerar: a entrega chega na conversa, com o OpenRouter de mentira")
+  ok(await visivel(a.getByText("Pronto: Plano de mídia dos próximos 30 dias.")), "com a frase de pronto")
+  const tabelaDaEntrega = a.getByRole("table").filter({ hasText: "Campanha" }).last()
+  ok(await visivel(tabelaDaEntrega.getByRole("cell", { name: "Prospecção" })) && await visivel(tabelaDaEntrega.getByRole("cell", { name: "Remarketing" })), "a entrega traz as campanhas que o agente leu da Meta Ads")
+  ok(await ate(async () => (await usoDoAgente()).creditos === 8), `a entrega cobra o custo do agente: 8 créditos, no servidor (${JSON.stringify(await usoDoAgente())})`)
+  const doAgente = (await openrouter()).chamadas.slice(chamadasDoAgente)
+  const naEntrega = doAgente.filter((r) => r.ferramentas.includes("entregar"))
+  ok(naEntrega.length >= 2 && naEntrega.every((r) => r.modelo === "anthropic/claude-opus-5.5" && r.chave === chaveDoEspaco && r.stream && r.cache) && !doAgente.some((r) => r.ferramentas.includes("entregar") && r.ferramentas.includes("pronto_para_entregar")), `a entrega roda com o modelo e a chave do espaço, só com a ferramenta de entregar (${JSON.stringify(naEntrega.map((r) => r.ferramentas.join(",")))})`)
+  const proposta = a.getByRole("group", { name: /^Mover R\$\s20 por dia de Prospecção para Remarketing$/ })
+  ok(await visivel(proposta), "a proposta de verba vem com a entrega: da campanha de CPA mais alto para a de mais baixo")
+  ok(await visivel(proposta.getByText("Estimativa: de 2 a 4 resultados a mais por semana.", { exact: true })), "a estimativa marcada uma vez só (o modelo escreve \"Estimativa:\" e a tela também)")
+  await proposta.getByRole("button", { name: "Registrar decisão" }).click()
+  ok(await visivel(proposta.getByText(/Decisão registrada|Proposta anotada/)), "registrar a decisão da proposta (nada muda na Meta Ads)")
+  await a.screenshot({ path: `${FOTOS}/06.1-agente-entrega.png`, fullPage: true })
+  const conversaDoAgente = new URL(a.url()).searchParams.get("conversa")
+  await a.reload()
+  ok(await visivel(entregaDoAgente, 15000) && new URL(a.url()).searchParams.get("conversa") === conversaDoAgente, "a conversa fica gravada no banco e volta ao recarregar a página")
+  ok(await visivel(a.getByText("analise as minhas campanhas e diga onde pôr a verba", { exact: true })) && await visivel(proposta.getByText(/Decisão registrada|Proposta anotada/)), "com o pedido, a entrega e a resposta à proposta")
+  ok(await visivel(a.getByText("Cada resposta com dado custa 1 crédito e não refaz a entrega.")), "depois da entrega, o campo diz que a resposta com dado custa 1")
+  // Depois da entrega, um print das campanhas: o agente lê a imagem e compara com a Meta Ads (1 crédito, resposta com dado).
+  await a.locator('main input[type="file"]').setInputFiles(`${FOTOS}/campanhas.png`)
+  await a.getByRole("button", { name: "Tirar campanhas.png" }).waitFor()
+  await campoDoAgente.fill("e o que este print das campanhas mostra?")
+  await campoDoAgente.press("Enter")
+  ok(await visivel(a.getByText(/No print: investimento de R\$ 1\.234 e 56 compras \(1 imagem lida\)\. Na Meta Ads, CPA R\$ [\d.,]+ em .+/), 20000), "anexar o print: o agente lê a imagem e compara com a Meta Ads")
+  ok(await visivel(a.getByRole("img", { name: /campanhas\.png/ }).first()), "a imagem fica na mensagem da conversa")
+  const comPrint = (await openrouter()).chamadas.slice(chamadasDoAgente).filter((r) => r.ferramentas.includes("responder") && r.ferramentas.includes("pronto_para_entregar"))
+  ok(comPrint.length > 0 && comPrint.every((r) => r.imagens === 1 && r.imagensComDado === 1), `o agente recebe a imagem (${JSON.stringify(comPrint.map((r) => [r.imagens, r.imagensComDado]))})`)
+  ok(await ate(async () => (await usoDoAgente()).creditos === 9), "a resposta com dado depois da entrega custa 1 crédito (PD-063)")
+  await a.screenshot({ path: `${FOTOS}/06.1-agente-print.png`, fullPage: true })
+  // A barra: renomear (no lugar), fixar e excluir, gravados no banco.
+  await barra.getByRole("button", { name: /^Ações da conversa Análise das campanhas da Meta/ }).click()
+  await a.getByRole("menuitem", { name: "Renomear" }).click()
+  const novoNome = barra.getByRole("textbox", { name: "Novo nome da conversa" })
+  await novoNome.fill("Plano de mídia de teste")
+  await novoNome.press("Enter")
+  ok(await visivel(barra.getByRole("link", { name: /^Plano de mídia de teste/ })), "renomear a conversa na barra")
+  await barra.getByRole("button", { name: "Ações da conversa Plano de mídia de teste" }).click()
+  await a.getByRole("menuitem", { name: "Fixar" }).click()
+  ok(await visivel(barra.getByRole("heading", { name: "Fixadas" })), "fixar: a conversa vai para Fixadas")
+  await a.reload()
+  ok(await visivel(barra.getByRole("region", { name: "Fixadas" }).getByRole("link", { name: /^Plano de mídia de teste/ })), "o nome e a fixação ficam gravados")
+  await barra.getByRole("link", { name: "Nova conversa" }).click()
+  await a.waitForURL(/\/agents$/)
+  ok(await visivel(a.getByRole("heading", { name: "Nova conversa", level: 1 })) && await visivel(barra.getByRole("link", { name: /^Plano de mídia de teste/ })), "Nova conversa pela barra volta ao catálogo, e a conversa segue na barra")
+  await barra.getByRole("button", { name: "Ações da conversa Plano de mídia de teste" }).click()
+  await a.getByRole("menuitem", { name: "Excluir" }).click()
+  ok(await visivel(a.getByRole("dialog").getByText("“Plano de mídia de teste” e as imagens anexadas nela serão apagadas. Não dá para desfazer.")), "excluir pede confirmação")
+  await a.getByRole("dialog").getByRole("button", { name: "Excluir" }).click()
+  ok(await ate(async () => !(await barra.getByRole("link", { name: /^Plano de mídia de teste/ }).count())) && await visivel(barra.getByRole("link", { name: /^Plano a partir do print das campanhas/ })), "excluir tira só aquela conversa da barra")
+  await a.reload()
+  ok(await visivel(barra.getByRole("link", { name: /^Plano a partir do print das campanhas/ })) && !(await barra.getByRole("link", { name: /^Plano de mídia de teste/ }).count()), "e do banco")
+
+  // ── 4f. Dashboards (16 · 16.1 · 16.2 · 16.3 · PD-091 · PD-096) ─────────────────────────────────────────────────
+  await a.goto(`${APP}/dashboards`)
+  const predefinidos = a.getByRole("region", { name: "Predefinidos" })
+  const linhaMarketing = predefinidos.getByRole("link").filter({ hasText: "Para quem acompanha a verba da mídia" })
+  ok(await visivel(linhaMarketing) && /R\$/.test((await linhaMarketing.textContent()) ?? ""), "Dashboards: o predefinido Marketing com os números da Meta Ads")
+  ok(await visivel(predefinidos.getByText(/^Precisa de Google Ads/).first()), "o predefinido que depende de outra fonte diz o conector que falta, sem número (PD-095)")
+  ok(await visivel(a.getByRole("region", { name: "Seus dashboards" }).getByText("Descreva o que quer ver e a IA monta com o dado da Meta Ads.", { exact: false })), "Seus dashboards vazio: criar por prompt, com o custo")
+  await linhaMarketing.click()
+  await a.waitForURL(/\/dashboards\/marketing$/)
+  ok(await visivel(a.getByRole("heading", { name: "Marketing", level: 1 })), "abrir o predefinido")
+  ok(await visivel(a.getByRole("table", { name: "Campanhas" }).getByText("Prospecção").first(), 15000), "as peças calculadas no servidor com o dado da Meta Ads")
+  await a.screenshot({ path: `${FOTOS}/16.1-predefinido.png`, fullPage: true })
+  // Criar por prompt: a prévia custa 5 créditos quando chega (PD-091); salvar não gasta.
+  const chamadasDoDashboard = (await openrouter()).chamadas.length
+  await a.goto(`${APP}/dashboards/novo`)
+  const pedidoDoDashboard = a.getByRole("textbox", { name: "Descreva o dashboard" })
+  await pedidoDoDashboard.fill("CPA por campanha e o investimento do período")
+  await pedidoDoDashboard.press("Enter")
+  ok(await visivel(a.getByText("Montei os totais do período e o CPA por campanha, do menor ao maior."), 20000), "Criar dashboard: a IA monta pelo pedido")
+  const previa = a.getByRole("list", { name: "CPA por campanha, do menor ao maior" })
+  ok(await visivel(previa.getByText("Prospecção"), 15000) && await visivel(previa.getByText("Remarketing")), "a prévia desenhada com o dado real")
+  ok(await visivel(a.getByText("5 créditos usados")), "a prévia diz o que custou")
+  ok(await ate(async () => (await gw("/teste/uso")).dashboards?.creditos === 5), "e o servidor cobra 5 créditos quando a prévia chega")
+  const doCompositor = (await openrouter()).chamadas.slice(chamadasDoDashboard).filter((r) => r.ferramentas.includes("montar_dashboard"))
+  ok(doCompositor.length === 1 && doCompositor[0].modelo === "anthropic/claude-opus-5.5" && doCompositor[0].chave === chaveDoEspaco, `uma chamada ao modelo do espaço (${JSON.stringify(doCompositor.map((r) => [r.modelo, r.ferramentas]))})`)
+  await a.screenshot({ path: `${FOTOS}/16.2-previa.png`, fullPage: true })
+  await a.getByRole("button", { name: "Salvar dashboard" }).click()
+  await a.waitForURL(/\/dashboards\/[0-9a-f-]{36}$/)
+  ok(await visivel(a.getByRole("heading", { name: "CPA por campanha", level: 1 })) && await visivel(a.getByText("Pedido: “CPA por campanha e o investimento do período”")), "salvar abre o dashboard novo, com o pedido")
+  ok((await gw("/teste/uso")).dashboards?.creditos === 5, "salvar não gasta crédito")
+  // Compartilhar: o link público abre sem login e para de abrir ao revogar (16.3).
+  await a.getByRole("button", { name: "Compartilhar" }).click()
+  const dLink = a.getByRole("dialog")
+  await dLink.getByRole("button", { name: "Criar link" }).click()
+  const campoDoLink = dLink.getByRole("textbox", { name: "Link do dashboard" })
+  await campoDoLink.waitFor()
+  const linkPublico = await campoDoLink.inputValue()
+  ok(linkPublico.startsWith(`${APP}/compartilhado/`), `criar o link público (${linkPublico.replace(/[\w-]{20,}$/, "…")})`)
+  ok(await visivel(dLink.getByText("Links ativos · 1")), "o link entra nos ativos")
+  await a.screenshot({ path: `${FOTOS}/16.1-compartilhar.png` })
+  const { ctx: ctxLink, page: quemRecebe } = await novaAba()
+  await quemRecebe.goto(linkPublico)
+  ok(await visivel(quemRecebe.getByRole("heading", { name: "CPA por campanha", level: 1 }), 15000) && await visivel(quemRecebe.getByText(/^Loja Teste · /)), "o link abre sem login: o dashboard e a empresa")
+  ok(await visivel(quemRecebe.getByRole("list", { name: "CPA por campanha, do menor ao maior" }).getByText("Prospecção")), "com os números vivos da Meta Ads")
+  ok(await visivel(quemRecebe.getByText(/^Compartilhado por Arthur Brito em .+\. Só leitura\.$/)) && !(await quemRecebe.getByRole("button", { name: "Perguntar à IA" }).count()), "só leitura, fora da shell")
+  ok(!/\/entrar/.test(quemRecebe.url()), "sem pedir login")
+  await quemRecebe.screenshot({ path: `${FOTOS}/16.3-compartilhado.png`, fullPage: true })
+  await dLink.getByRole("button", { name: /^Revogar o link de/ }).click()
+  ok(await visivel(dLink.getByText("Nenhum link ativo. Quem tinha um link antigo não vê mais o dashboard.")), "revogar o link")
+  await quemRecebe.reload()
+  ok(await visivel(quemRecebe.getByRole("heading", { name: "Este link não está mais disponível." })), "o link revogado diz que encerrou")
+  await quemRecebe.screenshot({ path: `${FOTOS}/16.3-revogado.png` })
+  await ctxLink.close()
+  await dLink.getByRole("button", { name: "Fechar" }).last().click()
+  // Pedido que depende de uma fonte sem conector: a IA diz qual falta e nada é cobrado (PD-095).
+  await a.goto(`${APP}/dashboards/novo`)
+  await pedidoDoDashboard.fill("vendas da loja por produto")
+  await pedidoDoDashboard.press("Enter")
+  ok(await visivel(a.getByText("O conector de loja chega em breve; nada foi cobrado.", { exact: false }), 20000) && await visivel(a.getByRole("link", { name: "Ver em Integrações" })), "pedido que depende da loja: diz o conector que falta e leva a Integrações")
+  ok(await ate(async () => (await gw("/teste/uso")).dashboards?.n === 2) && (await gw("/teste/uso")).dashboards?.creditos === 5, "e não gasta crédito (medido, sem crédito)")
+
+  // ── 4g. Relatórios e Resumos da IA (08 · PD-066 · PD-092) ──────────────────────────────────────────────────────
+  await a.goto(`${APP}/reports`)
+  await a.getByRole("heading", { name: "Relatórios", level: 1 }).waitFor()
+  await a.getByRole("button", { name: "Novo relatório" }).click()
+  const dRel = a.getByRole("dialog")
+  ok(await visivel(dRel.getByRole("heading", { name: "Novo relatório · passo 1 de 3" })), "Novo relatório: três passos")
+  await dRel.getByRole("radio", { name: "Executivo semanal" }).click()
+  ok((await dRel.getByLabel("Nome").inputValue()) === "Executivo semanal", "o modelo preenche o nome")
+  await dRel.getByRole("button", { name: "Avançar" }).click()
+  await dRel.getByRole("heading", { name: "Novo relatório · passo 2 de 3" }).waitFor()
+  ok(await visivel(dRel.getByText("Seções incluídas · 5 escolhidas")), "passo 2: as seções do modelo")
+  await dRel.getByRole("button", { name: "Avançar" }).click()
+  await dRel.getByRole("heading", { name: "Novo relatório · passo 3 de 3" }).waitFor()
+  await dRel.getByRole("checkbox", { name: "Por e-mail" }).click()
+  await dRel.getByRole("textbox", { name: "Destinatários" }).fill("cliente@teste.com")
+  ok(await visivel(dRel.getByText(/^Executivo semanal, a empresa toda, últimos 7 dias\. Seções: .+\. Primeira execução .+\.$/)), "passo 3: o resumo do que foi escolhido e a primeira execução")
+  await a.screenshot({ path: `${FOTOS}/08-novo-relatorio.png` })
+  await dRel.getByRole("button", { name: "Criar relatório" }).click()
+  ok(await visivel(a.getByText("Relatório criado: Executivo semanal")), "criar o relatório")
+  const agendados = a.getByRole("list", { name: "Relatórios agendados" })
+  ok(await visivel(agendados.getByText("Executivo semanal", { exact: true }).first()) && await visivel(agendados.getByText("cliente@teste.com")), "o relatório na aba Agendados, com para quem vai")
+  // Contado antes do Gerar agora: ele entrega só no aplicativo, nenhum e-mail ao cliente.
+  const antesDoCliente = qtdEmails("cliente@teste.com")
+  await agendados.getByRole("button", { name: "Gerar agora: Executivo semanal" }).click()
+  const dExec = a.getByRole("dialog")
+  ok(await visivel(dExec.getByRole("heading", { name: "Executivo semanal" }), 30000) && await visivel(dExec.getByText(/^Gerado .+ · dados até .+$/)), "Gerar agora: o relatório gerado no servidor abre na hora")
+  ok(await visivel(dExec.getByText("No aplicativo, no Histórico de Relatórios.")) && !(await dExec.getByText("Por e-mail:").count()) && qtdEmails("cliente@teste.com") === antesDoCliente, "gerar para ver entrega só no aplicativo, sem e-mail ao cliente")
+  await a.screenshot({ path: `${FOTOS}/08-relatorio-gerado.png`, fullPage: true })
+  await dExec.getByRole("button", { name: "Fechar" }).last().click()
+  // Enviar agora: o e-mail sai num lote do Resend, um por pessoa (server/email.ts › enviarRelatorios). Logo depois do
+  // Gerar agora, o mesmo relatório espera um minuto (`relatorio_iniciar` › reenvio_recente).
+  const enviarAgora = async () => {
+    await agendados.getByRole("button", { name: "Mais ações: Executivo semanal" }).click()
+    await a.getByRole("menuitem", { name: "Enviar agora para 1 e-mail" }).click()
+  }
+  await enviarAgora()
+  ok(await visivel(a.getByRole("dialog").getByRole("list", { name: "Destinatários" }).getByText("cliente@teste.com")), "Enviar agora confirma os destinatários")
+  await a.getByRole("dialog").getByRole("button", { name: "Enviar para 1 e-mail" }).click()
+  ok(await visivel(a.getByText("Gerado há menos de um minuto. Espere um pouco para gerar de novo.")) && qtdEmails("cliente@teste.com") === antesDoCliente, "menos de um minuto depois do Gerar agora: o aviso, e nenhum e-mail sai")
+  await a.getByRole("button", { name: "Fechar" }).first().click()
+  await gw("/teste/passar-um-minuto", {})
+  await enviarAgora()
+  await a.getByRole("dialog").getByRole("button", { name: "Enviar para 1 e-mail" }).click()
+  ok(await visivel(a.getByText("Enviado para 1 e-mail: Executivo semanal"), 30000), "Enviar agora: enviado")
+  const doRelatorio = await esperarEmail("cliente@teste.com", antesDoCliente)
+  ok(doRelatorio.via === "resend-lote" && doRelatorio.assunto.startsWith("Executivo semanal, Loja Teste, ") && !!doRelatorio.sair && !!doRelatorio.chave, `o e-mail sai pelo lote do Resend, com o link de sair da lista (${doRelatorio.via} · ${doRelatorio.assunto})`)
+  // Resumo da IA: a instrução vai ao Copiloto do servidor com o período; 1 crédito por execução com dado.
+  const resumosAntes = (await gw("/teste/uso")).resumos ?? { n: 0, creditos: 0 }
+  await a.getByRole("button", { name: "Novo resumo da IA" }).click()
+  const dRes = a.getByRole("dialog")
+  await dRes.getByLabel("Nome").fill("Campanhas da semana")
+  await dRes.getByLabel("Instrução").fill("Compare o CPA de cada campanha com a semana anterior")
+  ok(await visivel(dRes.getByText(/Cada execução gasta 1 crédito do espaço/)), "o custo do resumo antes de criar")
+  await dRes.getByRole("button", { name: "Criar resumo" }).click()
+  ok(await visivel(a.getByText("Resumo da IA criado: Campanhas da semana")), "criar o resumo da IA")
+  const resumos = a.getByRole("list", { name: "Resumos da IA" })
+  await resumos.getByRole("button", { name: "Gerar agora: Campanhas da semana" }).click()
+  const dResumo = a.getByRole("dialog")
+  ok(await visivel(dResumo.getByText("Instrução: Compare o CPA de cada campanha com a semana anterior"), 30000) && await visivel(dResumo.getByText(/CPA R\$ [\d.,]+ em .+/).first()), "Gerar agora: a resposta da IA com o dado da Meta Ads")
+  ok(await visivel(dResumo.getByText("Gastou 1 crédito de IA.")), "a execução diz o que gastou")
+  ok(await ate(async () => (await gw("/teste/uso")).resumos?.creditos === resumosAntes.creditos + 1), "o resumo gasta 1 crédito, no servidor (PD-092)")
+  await a.screenshot({ path: `${FOTOS}/08-resumo-gerado.png`, fullPage: true })
+  await dResumo.getByRole("button", { name: "Fechar" }).last().click()
+  await a.getByRole("tab", { name: /^Histórico/ }).click()
+  const historico = a.getByRole("list", { name: "Execuções de relatórios e resumos da IA" })
+  ok(await visivel(historico.getByText("Campanhas da semana")) && (await historico.getByRole("listitem").filter({ hasText: "Executivo semanal" }).count()) === 2, "o Histórico guarda as execuções: o relatório gerado, o enviado e o resumo")
+  await a.screenshot({ path: `${FOTOS}/08-historico.png`, fullPage: true })
+  await a.goto(`${APP}/settings?secao=creditos`)
+  ok(await visivel(a.getByRole("region", { name: "Saldo" }).getByText("282", { exact: true })), "o saldo do espaço depois de tudo: 297 − 8 da entrega − 1 da resposta do agente − 5 do dashboard − 1 do resumo")
+
+  // ── 4h. Sino (PD-093): os achados novos de Precisa de ação avisam quem é da empresa ────────────────────────────
+  await a.goto(`${APP}/`)
+  const sino = a.getByRole("button", { name: /^Notificações, \d+ não lidas?$/ })
+  ok(await visivel(sino), "o sino mostra as não lidas")
+  const naoLidasAntes = Number((await sino.getAttribute("aria-label"))?.match(/\d+/)?.[0])
+  await sino.click()
+  const avisos = a.getByRole("list", { name: "Notificações recentes" })
+  const avisoDoAchado = avisos.getByRole("link", { name: /CPA \+60% na Prospecção/ }).first()
+  ok(await visivel(avisoDoAchado), "o achado novo de Precisa de ação chega no sino")
+  await a.screenshot({ path: `${FOTOS}/sino.png` })
+  await avisoDoAchado.click()
+  await a.waitForURL(/\/intelligence\/[0-9a-f-]{36}$/)
+  ok(await visivel(a.getByRole("heading", { name: "CPA +60% na Prospecção", level: 1 })), "o aviso leva ao achado")
+  ok(await ate(async () => (await a.getByRole("button", { name: /^Notificações/ }).getAttribute("aria-label")) === (naoLidasAntes - 1 ? `Notificações, ${naoLidasAntes - 1} ${naoLidasAntes - 1 === 1 ? "não lida" : "não lidas"}` : "Notificações"), 10000), "e fica lido")
+  if (naoLidasAntes > 1) {
+    await a.getByRole("button", { name: /^Notificações/ }).click()
+    await a.getByRole("button", { name: "Marcar todas como lidas" }).click()
+    ok(await ate(async () => (await a.getByRole("button", { name: /^Notificações/ }).getAttribute("aria-label")) === "Notificações", 10000), "Marcar todas como lidas")
+    await a.keyboard.press("Escape")
+  }
+
+  // ── 4i. Beta (PD-065 · PD-087): só Análise competitiva e Monitor de GEO mostram dado de exemplo, rotulado ─────
+  await a.goto(`${APP}/competitors`)
+  ok(await visivel(a.getByRole("heading", { name: "Análise competitiva", level: 1 })) && await visivel(a.getByRole("note").getByText("Beta · dados de exemplo para você conhecer a área.")), "Análise competitiva: a faixa Beta · dados de exemplo")
+  await a.screenshot({ path: `${FOTOS}/17-beta.png` })
 
   // Job de hora em hora (PD-082): só com o CRON_SECRET; responde na hora e roda depois. A rodada de hora reimporta
   // os últimos 3 dias, até hoje; uma vez por dia ela vira revisão dos últimos 28.
@@ -678,7 +972,13 @@ try {
 }
 
 console.log(passos.join("\n"))
-const relevantes = errosDeConsole.filter((t) => !/Failed to load resource: the server responded with a status of (400|401|403|404|409)/.test(t))
+// 410: o link revogado do dashboard; 429: o "Enviar agora" no mesmo minuto do "Gerar agora". Os dois de propósito, e
+// conferidos; em outro endereço, contam como erro.
+const esperado = (t) =>
+  /Failed to load resource: the server responded with a status of (400|401|403|404|409)\b/.test(t) ||
+  (/status of 410\b/.test(t) && /\/api\/compartilhado\//.test(t)) ||
+  (/status of 429\b/.test(t) && /\/api\/relatorios\/[\w-]+\/gerar\b/.test(t))
+const relevantes = errosDeConsole.filter((t) => !esperado(t))
 if (relevantes.length) console.log(`\nerros de console:\n${[...new Set(relevantes)].join("\n")}`)
 console.log(`\n${falhas.length ? `${falhas.length} falha(s)` : "tudo passou"}`)
 process.exit(falhas.length ? 1 : 0)
