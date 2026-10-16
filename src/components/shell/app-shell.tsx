@@ -10,6 +10,7 @@ import { AskPanelDaEmpresaReal } from "@/components/shell/ask-panel-empresa-real
 import { AskPanelSemEmpresa } from "@/components/shell/ask-panel-sem-dado"
 import { CommandMenu } from "@/components/shell/command-menu"
 import { EmpresaSemFonte } from "@/components/shell/empresa-sem-fonte"
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
 import { abreSemFonte } from "@/lib/conta/rotas"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { cn } from "@/lib/utils"
@@ -60,7 +61,7 @@ function Frame() {
           {empresaReal && !abreSemFonte(pathname) ? <EmpresaSemFonte empresa={empresaReal} /> : <Outlet />}
         </SidebarInset>
       </div>
-      {empresaReal ? <AskPanelDaEmpresaReal empresa={empresaReal} /> : <AskPanelSemEmpresa />}
+      {empresaAberta ? <AskPanelDaEmpresaReal empresa={empresaAberta} /> : <AskPanelSemEmpresa />}
       <CommandMenu />
     </SidebarProvider>
   )

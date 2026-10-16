@@ -14,7 +14,7 @@ gateway.mjs ───── /auth/v1 → Auth · /rest/v1/rpc → função no Po
 meta-falsa.mjs ── login da Meta (Permitir · Cancelar) e a Graph API que a API lê; POST /meta/controle liga token
                   revogado e erro temporário; /teste/vencer adianta a fila, como a hora seguinte
                   ({ revisao: true } também vence a revisão de 28 dias)
-openrouter-falsa.mjs  o login do OpenRouter (Permitir · Cancelar, PKCE S256), a troca do código pela chave, a
+openrouter-falsa.mjs  o login do OpenRouter (Permitir; Cancelar volta sem `state`, como o real; PKCE S256), a troca do código pela chave, a
                   conferência da chave colada ("invalida" é recusada) e as Chat Completions em SSE (raciocínio,
                   ferramentas, uso com custo e cache): o Copiloto consulta a mídia e responde com o CPA lido (e o que o
                   print mostra); leitura e Insights pelas ferramentas deles; GET /openrouter/registro devolve o que a API

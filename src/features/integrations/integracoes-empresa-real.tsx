@@ -67,7 +67,8 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
   const { dados, erro, recarregar } = useConexoes(empresa.id)
   const ia = useIaDoEspaco(empresa.espaco.id)
   const [params, setParams] = useSearchParams()
-  const categoria = categoriaDaUrl(params.get("categoria"))
+  // A volta do login no OpenRouter (`?ia=`) abre o grupo da IA, que é de quem o aviso fala; em "Todas" ele ficava no fim.
+  const categoria = params.has("ia") && !params.has("categoria") ? "ia" : categoriaDaUrl(params.get("categoria"))
   const mostra = (c: Categoria) => categoria === "todas" || categoria === c
   const admin = empresa.perfil === "administrador"
   const meta = dados?.conexoes.find((c) => c.fonte === "meta_ads")
@@ -119,10 +120,20 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
   const [retornoDaIa, setRetornoDaIa] = useState<RetornoDaIa | null>(() => retornoDaUrl(params.get("ia")))
   const aviso = retornoDaIa ? RETORNO_DA_IA[retornoDaIa] : null
 
-  // Os parâmetros de volta saem da URL: recarregar a página não repete o aviso.
+  // Os parâmetros de volta saem da URL: recarregar a página não repete o aviso. A do OpenRouter vira `categoria=ia`.
   const voltou = params.has("conectada") || params.has("ia")
   useEffect(() => {
-    if (voltou) setParams((p) => { const n = new URLSearchParams(p); n.delete("conectada"); n.delete("ia"); return n }, { replace: true })
+    if (!voltou) return
+    setParams(
+      (p) => {
+        const n = new URLSearchParams(p)
+        if (n.has("ia") && !n.has("categoria")) n.set("categoria", "ia")
+        n.delete("conectada")
+        n.delete("ia")
+        return n
+      },
+      { replace: true }
+    )
   }, [voltou, setParams])
 
   const tentarAgora = async () => {

@@ -157,11 +157,13 @@ export function openrouter(req, res, url, corpo) {
     registro.logins.push({ callback_url: p.callback_url, code_challenge_method: p.code_challenge_method, key_label: p.key_label, temEstado: !!p.state, temDesafio: !!p.code_challenge })
     const code = `codigo-${++seq}`
     codigos.set(code, p.code_challenge)
-    const volta = (q) => `${p.callback_url}?${new URLSearchParams({ ...q, state: p.state ?? "" })}`
+    // Como o OpenRouter: o `state` volta só com a autorização; quem nega volta sem `code` e sem `state`.
+    const permitir = `${p.callback_url}?${new URLSearchParams({ code, ...(p.state ? { state: p.state } : {}) })}`
+    const cancelar = p.callback_url
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" })
     return res.end(`<!doctype html><meta charset="utf-8"><title>OpenRouter</title><h1>Autorizar ${html(p.key_label)}</h1>
 <p>${html(p.key_label)} quer criar uma chave na sua conta do OpenRouter.</p>
-<a href="${html(volta({ code }))}">Permitir</a> <a href="${html(volta({}))}">Cancelar</a>`)
+<a href="${html(permitir)}">Permitir</a> <a href="${html(cancelar)}">Cancelar</a>`)
   }
 
   if (caminho === "/api/v1/auth/keys" && req.method === "POST") {

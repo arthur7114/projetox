@@ -2,6 +2,7 @@ import type { Chat } from "@ai-sdk/react"
 import type { FileUIPart } from "ai"
 import { Plus, X } from "lucide-react"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 
 import { CreditsNote } from "@/components/domain/credits-note"
 import { useAskContext, type AskScreenContext } from "@/components/shell/ask-context"
@@ -293,6 +294,25 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
   const rodape = ia.modelo && !desligada && !iaCaiu ? `${ia.modelo.nome} responde · ${creditos(ia.custo)} por resposta com dado` : null
   const sugestoes = sugestoesIniciais(ctx, vocabDe(empresa.vocabulario))
 
+  // A conversa é desenhada uma vez só, num nó próprio que muda de lugar entre o painel e a gaveta expandida (e sai da
+  // página com o painel fechado). Sem isso, expandir, recolher ou fechar montava a conversa de novo e perdia o rascunho,
+  // as imagens escolhidas e o erro de um envio que ainda subia.
+  const [no] = useState(() => {
+    const d = document.createElement("div")
+    d.className = "flex min-h-0 flex-1 flex-col"
+    return d
+  })
+  const composer = useCallback(() => no.querySelector<HTMLElement>("#ask-composer"), [no])
+  const hospedar = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (!el || no.parentElement === el) return
+      el.appendChild(no)
+      // Abrir, expandir ou recolher leva o foco ao campo (PD-025), como na primeira abertura.
+      requestAnimationFrame(() => composer()?.focus())
+    },
+    [no, composer],
+  )
+
   const conversa = (largo: boolean) =>
     chat ? (
       <Suspense fallback={<Carregando />}>
@@ -319,61 +339,69 @@ function Painel({ empresa, ia, lerSaldo }: { empresa: EmpresaReal; ia: EstadoDaI
       <Carregando />
     )
 
-  if (!open) return null
-  if (expanded) {
-    return (
-      <Sheet open onOpenChange={(v) => !v && setExpanded(false)}>
-        <SheetContent side="right" className="gap-0 data-[side=right]:w-[min(1100px,94vw)] data-[side=right]:sm:max-w-none" aria-describedby={undefined}>
-          <div className="flex items-center justify-between border-b px-4 py-3">
-            <SheetTitle className="text-sm font-semibold">Perguntar à IA</SheetTitle>
-            <SheetDescription className="sr-only">Conversa completa com a IA.</SheetDescription>
-            <div className="flex items-center gap-1">
-              <Button variant="ghost" size="sm" onClick={() => setExpanded(false)} aria-label="Recolher conversa">
-                Recolher
-              </Button>
-              <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar">
-                <X />
-              </Button>
-            </div>
-          </div>
-          <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)]">
-            <aside className="hidden min-h-0 flex-col gap-1 overflow-y-auto border-r p-3 sm:flex" aria-label="Conversas">
-              <span className="px-2 pb-1 text-xs font-medium text-muted-foreground">Conversas</span>
-              <button type="button" onClick={nova} disabled={enviando} className={cn("flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:pointer-events-none disabled:opacity-50", !ativa && "bg-muted font-medium")}>
-                <Plus aria-hidden className="size-3.5" />
-                Nova conversa
-              </button>
-              {conversas.map((c) => (
-                <button key={c.id} type="button" onClick={() => void abrir(c.id)} disabled={enviando} aria-current={ativa?.id === c.id ? "true" : undefined} className={cn("flex flex-col rounded-md px-2 py-1.5 text-left hover:bg-muted disabled:pointer-events-none disabled:opacity-50", ativa?.id === c.id && "bg-muted")}>
-                  <span className="truncate text-sm font-medium">{c.titulo}</span>
-                  <span className="text-[11px] text-muted-foreground">
-                    {quando(c.atualizadaEm)} · {c.contexto.scope}
-                  </span>
-                </button>
-              ))}
-            </aside>
-            <div className="flex min-h-0 flex-col">{conversa(true)}</div>
-          </div>
-        </SheetContent>
-      </Sheet>
-    )
-  }
-
+  // O portal fica sempre na mesma posição: trocar entre o painel e a gaveta não desmonta a conversa.
   return (
-    <aside className="fixed inset-y-0 right-0 z-30 flex w-full flex-col border-l bg-popover text-popover-foreground shadow-xl sm:max-w-[360px]" role="complementary" aria-label="Perguntar à IA" data-slot="ask-panel">
-      <div className="flex h-12 shrink-0 items-center justify-between border-b px-4">
-        <span className="text-sm font-semibold">Perguntar à IA</span>
-        <div className="flex items-center gap-1">
-          <Button variant="ghost" size="sm" onClick={() => setExpanded(true)} aria-label="Expandir conversa">
-            Expandir
-          </Button>
-          <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar">
-            <X />
-          </Button>
-        </div>
-      </div>
-      {conversa(false)}
-    </aside>
+    <>
+      {createPortal(conversa(expanded), no)}
+      {open &&
+        (expanded ? (
+          <Sheet open onOpenChange={(v) => !v && setExpanded(false)}>
+            <SheetContent
+              side="right"
+              showCloseButton={false}
+              initialFocus={() => composer() ?? true}
+              className="gap-0 data-[side=right]:w-[min(1100px,94vw)] data-[side=right]:sm:max-w-none"
+              aria-describedby={undefined}
+            >
+              <div className="flex items-center justify-between border-b px-4 py-3">
+                <SheetTitle className="text-sm font-semibold">Perguntar à IA</SheetTitle>
+                <SheetDescription className="sr-only">Conversa completa com a IA.</SheetDescription>
+                <div className="flex items-center gap-1">
+                  <Button variant="ghost" size="sm" onClick={() => setExpanded(false)} aria-label="Recolher conversa">
+                    Recolher
+                  </Button>
+                  <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar">
+                    <X />
+                  </Button>
+                </div>
+              </div>
+              <div className="grid min-h-0 flex-1 grid-cols-1 sm:grid-cols-[220px_minmax(0,1fr)]">
+                <aside className="hidden min-h-0 flex-col gap-1 overflow-y-auto border-r p-3 sm:flex" aria-label="Conversas">
+                  <span className="px-2 pb-1 text-xs font-medium text-muted-foreground">Conversas</span>
+                  <button type="button" onClick={nova} disabled={enviando} className={cn("flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted disabled:pointer-events-none disabled:opacity-50", !ativa && "bg-muted font-medium")}>
+                    <Plus aria-hidden className="size-3.5" />
+                    Nova conversa
+                  </button>
+                  {conversas.map((c) => (
+                    <button key={c.id} type="button" onClick={() => void abrir(c.id)} disabled={enviando} aria-current={ativa?.id === c.id ? "true" : undefined} className={cn("flex flex-col rounded-md px-2 py-1.5 text-left hover:bg-muted disabled:pointer-events-none disabled:opacity-50", ativa?.id === c.id && "bg-muted")}>
+                      <span className="truncate text-sm font-medium">{c.titulo}</span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {quando(c.atualizadaEm)} · {c.contexto.scope}
+                      </span>
+                    </button>
+                  ))}
+                </aside>
+                <div ref={hospedar} className="flex min-h-0 flex-col" />
+              </div>
+            </SheetContent>
+          </Sheet>
+        ) : (
+          <aside className="fixed inset-y-0 right-0 z-30 flex w-full flex-col border-l bg-popover text-popover-foreground shadow-xl sm:max-w-[360px]" role="complementary" aria-label="Perguntar à IA" data-slot="ask-panel">
+            <div className="flex h-12 shrink-0 items-center justify-between border-b px-4">
+              <span className="text-sm font-semibold">Perguntar à IA</span>
+              <div className="flex items-center gap-1">
+                <Button variant="ghost" size="sm" onClick={() => setExpanded(true)} aria-label="Expandir conversa">
+                  Expandir
+                </Button>
+                <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar">
+                  <X />
+                </Button>
+              </div>
+            </div>
+            <div ref={hospedar} className="flex min-h-0 flex-1 flex-col" />
+          </aside>
+        ))}
+    </>
   )
 }
 
