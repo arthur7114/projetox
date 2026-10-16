@@ -1,7 +1,9 @@
-// Ponta a ponta no navegador contra o ambiente de subir.sh: contas (20 a 20.3 · PD-079), primeiro acesso (11), empresa
-// real ao lado dos exemplos (PD-080), pessoas e convites (12 · PD-053 · PD-078) e a Meta Ads de verdade contra uma Meta
-// de mentira (14 · PD-043 · PD-055 · PD-060). Fotos em $E2E_CACHE/fotos.
-import { readFileSync, mkdirSync } from "node:fs"
+// Ponta a ponta no navegador contra o ambiente de subir.sh: contas (20 a 20.3 · PD-079), primeiro acesso (11) direto na
+// empresa da pessoa, sem exemplos (PD-087), pessoas e convites (12 · PD-053 · PD-078), a IA do espaço pelo OpenRouter
+// contra um OpenRouter de mentira (14 · PD-088), a Meta Ads de verdade contra uma Meta de mentira (14 · PD-043 · PD-055 ·
+// PD-060) e o Perguntar à IA com imagem (05 · PD-089). Fotos em $E2E_CACHE/fotos.
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs"
+import { deflateSync, crc32 } from "node:zlib"
 import { chromium } from "playwright-core"
 
 const APP = "http://localhost:5173"
@@ -67,6 +69,32 @@ const inicioEsperado = (() => {
 })()
 const dias = (de, a) => Math.round((Date.parse(a) - Date.parse(de)) / 86_400_000) + 1
 const linhaMeta = (p) => p.locator('[data-slot="connections"] li').filter({ hasText: "Meta Ads" })
+const linhaIa = (p) => p.locator('li[data-fonte="openrouter"]')
+/** O que a API pediu ao OpenRouter de mentira (logins, trocas do código e chamadas ao modelo). */
+const openrouter = () => gw("/openrouter/registro")
+
+/** Um PNG pequeno de verdade (o navegador reduz a imagem antes de enviar, então precisa abrir): faixas de cor. */
+function png(largura, altura) {
+  const pedaco = (tipo, dado) => {
+    const t = Buffer.from(tipo, "ascii")
+    const tam = Buffer.alloc(4)
+    tam.writeUInt32BE(dado.length)
+    const crc = Buffer.alloc(4)
+    crc.writeUInt32BE(crc32(Buffer.concat([t, dado])))
+    return Buffer.concat([tam, t, dado, crc])
+  }
+  const cab = Buffer.alloc(13)
+  cab.writeUInt32BE(largura, 0)
+  cab.writeUInt32BE(altura, 4)
+  cab.set([8, 2, 0, 0, 0], 8)
+  const linhas = []
+  for (let y = 0; y < altura; y++) {
+    const linha = Buffer.alloc(1 + largura * 3)
+    for (let x = 0; x < largura; x++) linha.set(y < altura / 2 ? [37, 99, 235] : [240, 244, 248], 1 + x * 3)
+    linhas.push(linha)
+  }
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pedaco("IHDR", cab), pedaco("IDAT", deflateSync(Buffer.concat(linhas))), pedaco("IEND", Buffer.alloc(0))])
+}
 /** Recarrega Integrações até a linha da Meta dizer `texto`. */
 async function esperarMeta(p, texto, ms = 30000) {
   const deu = await ate(async () => {
@@ -198,30 +226,58 @@ try {
   ok(await a.getByRole("heading", { name: "Formações", level: 1 }).isVisible(), "Formações abre na empresa real")
   await a.goto(`${APP}/integrations`)
   const semFonte = await visivel(a.getByText("Nenhuma fonte conectada na Loja Teste."))
-  ok(semFonte, "Integrações da empresa real: fontes em breve")
+  ok(semFonte, "Integrações da empresa real: nenhuma fonte conectada")
   if (!semFonte) passos.push(`  · empresa ${await a.evaluate(() => localStorage.getItem("growthco:v4:empresa"))} · trocas: ${await a.evaluate(() => localStorage.getItem("e2e:trocas"))} · /api/eu: ${await a.evaluate(() => localStorage.getItem("e2e:eu"))}`)
+  ok((await a.locator('[data-slot="connections"] li').filter({ hasText: /Em breve$/ }).count()) === 7, "fontes sem conector: Google Ads, GA4, lojas e CRMs em breve (PD-095)")
   await a.screenshot({ path: `${FOTOS}/14-integracoes-real.png` })
 
-  // Perguntar à IA sem dado
+  // Perguntar à IA sem dado e sem a IA ligada (PD-088): quem gerencia o espaço vai conectar o OpenRouter.
   await a.getByRole("button", { name: "Perguntar à IA" }).click()
-  ok(await visivel(a.getByText("Ainda não há dado da Loja Teste para ler.", { exact: false })), "Perguntar à IA sem dado na empresa real")
-  await a.getByRole("complementary", { name: "Perguntar à IA" }).getByRole("button", { name: "Fechar" }).click()
+  const painelSemDado = a.getByRole("complementary", { name: "Perguntar à IA" })
+  ok(await visivel(painelSemDado.getByText("Ainda não há dado da Loja Teste para ler.", { exact: false })), "Perguntar à IA sem dado na empresa real")
+  ok(await visivel(painelSemDado.getByText("Conecte o OpenRouter para a IA responder.")), "e sem a IA ligada: quem gerencia conecta o OpenRouter")
+  await a.screenshot({ path: `${FOTOS}/05-ia-desligada.png` })
+  await painelSemDado.getByRole("link", { name: "Conectar o OpenRouter" }).click()
+  await a.waitForURL(/\/integrations\?categoria=ia$/)
+  ok(!(await painelSemDado.isVisible()), "o botão leva a Integrações › Inteligência artificial e fecha o painel")
 
-  // Seletor: empresa real + exemplos
-  await a.getByRole("button", { name: /Empresa: Loja Teste/ }).click()
-  ok(await visivel(a.getByText("Exemplos")), "seletor tem o grupo Exemplos")
-  ok(await visivel(a.getByText(/Exemplo · Vestuário/)), "Norte marcada como exemplo")
-  await a.screenshot({ path: `${FOTOS}/pd078-seletor.png` })
-  await a.getByRole("menuitemradio", { name: /Norte/ }).click()
-  await a.waitForLoadState("load")
-  await a.getByRole("button", { name: /Empresa: Norte/ }).waitFor()
-  await a.goto(`${APP}/`)
-  ok(!(await a.getByText("ainda não tem fonte conectada").isVisible().catch(() => false)), "no exemplo Norte, o Início de sempre (sem lacuna)")
-  await a.screenshot({ path: `${FOTOS}/01-exemplo-norte.png` })
-  // Volta para a empresa real
-  await a.getByRole("button", { name: /Empresa: Norte/ }).click()
-  await a.getByRole("menuitemradio", { name: /Loja Teste/ }).click()
-  await a.getByRole("button", { name: /Empresa: Loja Teste/ }).waitFor()
+  // ── 3b. A IA do espaço pelo OpenRouter (14 · PD-088) ────────────────────────────────────────────────────────────
+  const ia = linhaIa(a)
+  ok(await visivel(ia.getByText("Não conectado")), "OpenRouter: Não conectado")
+  ok(!(await linhaMeta(a).isVisible()), "o filtro da categoria mostra só a IA")
+  // Chave colada que o OpenRouter recusa
+  await ia.getByRole("button", { name: "Colar chave" }).click()
+  const dChave = a.getByRole("dialog")
+  await dChave.getByLabel("Chave").fill("sk-or-v1-invalida-0123456789abcdef")
+  await dChave.getByRole("button", { name: "Salvar chave" }).click()
+  ok(await visivel(dChave.getByText("O OpenRouter não aceitou esta chave. Confira e cole de novo.")), "colar chave inválida: o OpenRouter não aceitou")
+  await a.screenshot({ path: `${FOTOS}/14-ia-chave-invalida.png` })
+  await dChave.getByRole("button", { name: "Cancelar" }).click()
+  // Conectar com o OpenRouter: cancelar no login volta sem mudar nada
+  await ia.getByRole("button", { name: "Conectar com o OpenRouter" }).click()
+  await a.waitForURL(/\/openrouter\/auth\?/)
+  const login = (await openrouter()).logins.at(-1)
+  ok(login?.callback_url === `${APP}/api/ia/openrouter/retorno` && login?.code_challenge_method === "S256" && login?.temDesafio && login?.temEstado && login?.key_label === "The Growth", `login no OpenRouter com PKCE (S256) e volta ao app (${JSON.stringify(login)})`)
+  await a.getByRole("link", { name: "Cancelar" }).click()
+  await a.waitForURL(/\/integrations/)
+  ok(await visivel(a.getByText("Conexão com o OpenRouter cancelada")), "cancelar no OpenRouter: o aviso, e nada muda")
+  ok(await visivel(ia.getByText("Não conectado")), "e a IA segue não conectada")
+  // Permitir: o código vira a chave do espaço, cifrada no banco
+  await ia.getByRole("button", { name: "Conectar com o OpenRouter" }).click()
+  await a.waitForURL(/\/openrouter\/auth\?/)
+  await a.getByRole("link", { name: "Permitir" }).click()
+  await a.waitForURL(/\/integrations/)
+  ok(await visivel(a.getByText("OpenRouter conectado")), "permitir no OpenRouter: OpenRouter conectado")
+  ok((await openrouter()).trocas.at(-1)?.pkce === true, "o código troca pela chave com o code_verifier certo")
+  ok(!a.url().includes("ia="), "o retorno sai do endereço (recarregar não repete o aviso)")
+  ok(await visivel(ia.getByText("Conectado com a conta do espaço")) && await visivel(ia.getByText(/^Desde \d+ \w+ · por Arthur Brito$/)), "a linha: conectado com a conta do espaço, desde quando e por quem")
+  ok(await visivel(ia.getByText("Padrão da plataforma (GPT-6.1 Sol)")), "modelo: o padrão da plataforma")
+  ok((await gw("/teste/contagem")).chaves_da_ia_cifradas === 1, "a chave do OpenRouter fica cifrada no banco")
+  await a.screenshot({ path: `${FOTOS}/14-ia-conectada.png` })
+  // Com a IA ligada, o painel só diz o que falta: o dado
+  await a.getByRole("button", { name: "Perguntar à IA" }).click()
+  ok(await visivel(painelSemDado.getByText("Ainda não há dado da Loja Teste para ler.", { exact: false })) && !(await painelSemDado.getByText("Conecte o OpenRouter").isVisible()), "com a IA ligada, o painel diz só que falta o dado")
+  await painelSemDado.getByRole("button", { name: "Fechar" }).click()
 
   // ── 4. Configurações da empresa real: convidar ──────────────────────────────────────────────────────────────────
   await a.goto(`${APP}/settings?secao=users`)
@@ -297,6 +353,9 @@ try {
   // A IA que roda sozinha (fase 4 · PD-084): o job, depois das rodadas, lê os achados que abriram e escreve os Insights.
   const comIa = await job()
   ok(comIa.corpo.leituras >= 3 && comIa.corpo.insights === 1, `job: a leitura dos achados de Precisa de ação e os Insights do dia (${JSON.stringify(comIa.corpo)})`)
+  const doJob = (await openrouter()).chamadas.filter((r) => r.ferramentas.includes("escrever_leitura") || r.ferramentas.includes("escrever_insights"))
+  const chaveDoEspaco = doJob[0]?.chave
+  ok(doJob.length >= 4 && doJob.every((r) => r.modelo === "openai/gpt-6.1-sol" && r.chave === chaveDoEspaco && r.usoIncluido && r.titulo === "The Growth") && chaveDoEspaco?.startsWith("sk-or-v1-espaco-"), `a IA do job usa a chave do espaço e o modelo padrão, pedindo o custo (${JSON.stringify(doJob.map((r) => [r.modelo, r.usoIncluido]))})`)
   await a.goto(`${APP}/`)
   ok(await visivel(a.getByText(/Meta Ads · Loja Teste Principal · atualizada até \d\d:\d\d de hoje/)), "Início: a fonte atualizada até a hora de hoje (PD-082)")
   ok(await visivel(a.getByRole("heading", { name: "Precisa de ação" })), "Início real: Precisa de ação")
@@ -357,10 +416,19 @@ try {
   await a.goto(`${APP}/`)
   ok(await visivel(a.getByRole("region", { name: "Em acompanhamento" }).getByRole("link", { name: "CPA +60% na Prospecção" })), "Início: o decidido vai para Em acompanhamento")
 
-  // ── 4d. Perguntar à IA com o dado de verdade, créditos no servidor (fase 4 · PD-084) ──────────────────────────
+  // ── 4d. Perguntar à IA com o dado de verdade, créditos no servidor (fase 4 · PD-084 · PD-088 · PD-089) ─────────
+  // O espaço escolhe o modelo (PD-088): vale para a próxima pergunta, em todas as empresas do espaço.
+  await a.goto(`${APP}/integrations?categoria=ia`)
+  await ia.getByRole("combobox", { name: "Modelo" }).click()
+  await a.getByRole("option", { name: /^Claude Opus 5\.5/ }).click()
+  ok(await visivel(a.getByText("A IA do espaço passa a responder com Claude Opus 5.5.")), "trocar o modelo do espaço para Claude Opus 5.5")
+  await a.reload()
+  ok(await visivel(ia.getByRole("combobox", { name: "Modelo" }).getByText("Claude Opus 5.5", { exact: true })), "o modelo escolhido fica salvo")
+  await a.screenshot({ path: `${FOTOS}/14-ia-modelo.png` })
   await a.goto(`${APP}/performance`)
   await a.getByRole("button", { name: "Perguntar à IA" }).click()
   const painel = a.getByRole("complementary", { name: "Perguntar à IA" })
+  ok(await visivel(painel.getByText("Claude Opus 5.5 responde · 1 crédito por resposta com dado")), "o rodapé diz o modelo que responde e o custo")
   const campo = painel.getByRole("textbox", { name: "Pergunte sobre os dados desta tela" })
   await campo.fill("por que o CPA subiu?")
   await campo.press("Enter")
@@ -372,24 +440,38 @@ try {
   ok(await visivel(painel.getByText("A loja não está conectada", { exact: false })), "fora das fontes: diz o que falta")
   ok(await ate(async () => (await gw("/teste/uso")).perguntar?.n === 2), "a resposta sem dado entra na medição")
   const uso = await gw("/teste/uso")
-  ok(uso.perguntar.creditos === 1 && uso.leitura?.n >= 3 && uso.insights?.n === 1 && uso.perguntar.custo > 0, `e não gasta crédito; leitura e Insights medidos, sem crédito (${JSON.stringify(uso)})`)
-  const reg = await gw("/anthropic/registro")
-  ok(reg.length > 0 && reg.every((r) => r.modelo === "claude-opus-5-5" && r.esforco === "medium" && r.temperatura === null && r.escolha === "auto" && r.cache), "Claude Opus 5.5, esforço medium, cache e sem ferramenta forçada (Q85 A)")
-  ok(reg.some((r) => r.raciocinios.length > 0), "na mesma resposta, o raciocínio volta assinado")
-  const novaPergunta = reg.filter((r) => r.ferramentas.includes("responder")).at(-1)
-  ok(novaPergunta.raciocinios.length === 0 && novaPergunta.mensagens === 3, "a pergunta nova leva o histórico em texto, sem raciocínio de outra resposta")
+  ok(uso.perguntar.creditos === 1 && uso.leitura?.n >= 3 && uso.insights?.n === 1 && uso.perguntar.custo > 0, `e não gasta crédito; leitura e Insights medidos, sem crédito, com o custo do OpenRouter (${JSON.stringify(uso)})`)
+  const reg = (await openrouter()).chamadas.filter((r) => r.ferramentas.includes("responder"))
+  ok(reg.length > 0 && reg.every((r) => r.modelo === "anthropic/claude-opus-5.5" && r.chave === chaveDoEspaco && r.stream && r.usoIncluido && r.temperatura === null && [null, "auto"].includes(r.escolha) && r.cache), `o modelo do espaço, com a chave do espaço, em stream, com cache e sem ferramenta forçada (${JSON.stringify(reg.map((r) => [r.modelo, r.escolha, r.cache]))})`)
+  ok(reg.some((r) => r.raciocinios.some((x) => x?.startsWith("assinatura-"))), "na mesma resposta, o raciocínio volta assinado")
+  const novaPergunta = reg.at(-1)
+  ok(novaPergunta.raciocinios.length === 0 && novaPergunta.papeis.join(" ") === "system user assistant user", `a pergunta nova leva o histórico em texto, sem raciocínio de outra resposta (${novaPergunta.papeis.join(" ")})`)
   await a.screenshot({ path: `${FOTOS}/05-perguntar-real.png` })
+
+  // Uma pergunta com o print das campanhas (PD-089): a imagem vai ao modelo e fica no histórico.
+  writeFileSync(`${FOTOS}/campanhas.png`, png(320, 180))
+  await painel.locator('input[type="file"]').setInputFiles(`${FOTOS}/campanhas.png`)
+  ok(await visivel(painel.getByRole("button", { name: "Tirar campanhas.png" })), "a imagem escolhida aparece em miniatura")
+  await campo.fill("o que este print mostra?")
+  await campo.press("Enter")
+  ok(await visivel(painel.getByText(/No print: investimento de R\$ 1\.234 e 56 compras \(1 imagem lida\)\. Na Meta Ads, CPA R\$/), 20000), "a resposta lê o print e compara com a Meta Ads")
+  const comImagem = (await openrouter()).chamadas.filter((r) => r.ferramentas.includes("responder") && r.imagens > 0)
+  ok(comImagem.length > 0 && comImagem.every((r) => r.imagens === 1 && r.imagensComDado === 1), `o modelo recebe a imagem (image_url com o dado) (${JSON.stringify(comImagem.map((r) => [r.imagens, r.imagensComDado]))})`)
+  ok(await visivel(painel.getByRole("link", { name: "Abrir campanhas.png" })), "a imagem fica na pergunta, no histórico")
+  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.creditos === 2), "a resposta com o print gasta 1 crédito, como qualquer resposta com dado")
+  await a.screenshot({ path: `${FOTOS}/05-perguntar-imagem.png` })
   await a.reload()
   await a.getByRole("button", { name: "Perguntar à IA" }).click()
   await painel.getByRole("button", { name: "Expandir conversa" }).click()
   await a.getByRole("dialog").getByRole("button", { name: /Por que o CPA subiu\?/ }).click()
-  ok(await visivel(a.getByRole("dialog").getByText(/CPA R\$ [\d.,]+ em .+ vs .+/)), "a conversa fica no banco e volta depois (Q88 A)")
+  ok(await visivel(a.getByRole("dialog").getByText(/CPA R\$ [\d.,]+ em .+ vs .+/).first()), "a conversa fica no banco e volta depois (Q88 A)")
+  ok(await visivel(a.getByRole("dialog").getByRole("link", { name: "Abrir campanhas.png" })), "e a imagem volta com ela")
   await a.screenshot({ path: `${FOTOS}/05-perguntar-real-expandido.png` })
   await a.keyboard.press("Escape")
   await painel.getByRole("button", { name: "Fechar" }).click()
 
   await a.goto(`${APP}/settings?secao=creditos`)
-  ok(await visivel(a.getByRole("region", { name: "Saldo" }).getByText("299", { exact: true })), "Créditos de IA: o saldo do espaço no banco (300 − 1)")
+  ok(await visivel(a.getByRole("region", { name: "Saldo" }).getByText("298", { exact: true })), "Créditos de IA: o saldo do espaço no banco (300 − 2)")
   ok(await visivel(a.getByRole("region", { name: /Consumo em/ }).getByText("Perguntar à IA")), "consumo por funcionalidade")
   await a.getByRole("button", { name: "Comprar créditos" }).click()
   await a.getByRole("dialog").getByRole("button", { name: /^Pedir 100 créditos por R\$\s50$/ }).click()
@@ -492,6 +574,8 @@ try {
   await h.goto(`${APP}/integrations`)
   ok(await visivel(linhaMeta(h).getByText("Ativa")), "Membro vê a Meta Ads Ativa")
   ok(!(await linhaMeta(h).getByRole("button").count()), "e não conecta, troca nem desconecta")
+  ok(await visivel(linhaIa(h).getByText("Conectado com a conta do espaço")) && await visivel(linhaIa(h).getByText("Claude Opus 5.5", { exact: true })), "Membro vê a IA do espaço e o modelo")
+  ok(!(await linhaIa(h).getByRole("button").count()) && !(await linhaIa(h).getByRole("combobox").count()), "e não conecta, desconecta nem troca o modelo")
   await ctxH.close()
 
   // ── 6. Recuperar senha (20.2) ────────────────────────────────────────────────────────────────────────────────────
@@ -525,6 +609,19 @@ try {
   await a.getByRole("button", { name: "Enviar link" }).click()
   await a.getByText("Se houver conta com fantasma@teste.com", { exact: false }).waitFor()
   ok(true, "recuperar sem conta: a mesma resposta")
+
+  // ── 6a. Desconectar o OpenRouter: sem a chave da plataforma, a IA para no espaço todo (PD-088) ──────────────────
+  await a.goto(`${APP}/integrations?categoria=ia`)
+  await ia.getByRole("button", { name: "Desconectar o OpenRouter" }).click()
+  ok(await visivel(a.getByRole("dialog").getByText("A IA para de responder em todas as empresas do espaço até uma nova conexão.")), "desconectar o OpenRouter: a confirmação diz o que acontece")
+  await a.getByRole("dialog").getByRole("button", { name: "Desconectar" }).click()
+  ok(await visivel(a.getByText("OpenRouter desconectado do espaço.")) && await visivel(ia.getByText("Não conectado")), "desconectado: Não conectado")
+  ok((await gw("/teste/contagem")).chaves_da_ia_cifradas === 0, "a chave do espaço sai do banco")
+  await a.goto(`${APP}/performance`)
+  await a.getByRole("button", { name: "Perguntar à IA" }).click()
+  ok(await visivel(painel.getByText("Conecte o OpenRouter para a IA responder.")) && !(await painel.getByRole("textbox").count()), "Perguntar à IA com dado e sem a IA: conectar, sem campo de pergunta")
+  await a.screenshot({ path: `${FOTOS}/05-ia-desconectada.png` })
+  await painel.getByRole("button", { name: "Fechar" }).click()
 
   // ── 6b. Trocar a conta da Meta e desconectar ─────────────────────────────────────────────────────────────────────
   await a.goto(`${APP}/integrations`)
