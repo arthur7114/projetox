@@ -252,7 +252,8 @@ export function proporRedistribuicao(banco: SupabaseClient, p: EmpresaDaLeitura)
         para: { id: b.id, nome: b.nome, orcamentoDiario: orcamento(b) },
         valorPorDia: valor,
         motivo: motivo.trim().slice(0, 300),
-        estimativa: estimativa?.trim().slice(0, 200) || null,
+        // A tela já diz "Estimativa:" antes do texto; o modelo, pedido para marcar como estimativa, costuma escrever também.
+        estimativa: estimativa?.trim().replace(/^estimativa\s*[:–—-]\s*/i, "").slice(0, 200) || null,
       }
       return { ok: true, resumo: { de: a.nome, para: b.nome, valorPorDia: valor }, proposta, aviso: "A pessoa confirma ou recusa na tela. Não repita a proposta no texto." }
     },
