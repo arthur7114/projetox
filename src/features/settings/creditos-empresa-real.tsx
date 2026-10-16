@@ -8,21 +8,21 @@ import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Skeleton } from "@/components/ui/skeleton"
+import { CUSTOS, FUNCIONALIDADE, PACOTES, SALDO_BAIXO, creditos, precoPorCredito, useCustoDosAgentes } from "@/features/settings/creditos"
 import { DL } from "@/features/settings/layout"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { pedirCreditos, renovaEm, useCreditosReais, type LancamentoReal } from "@/lib/conta/ia"
 import { diaCurto } from "@/lib/conta/periodo"
 import { fmt } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import { creditos, PACOTES, precoPorCredito, SALDO_BAIXO } from "@/mocks/credits"
-import type { EmpresaReal } from "@/mocks/companies"
 
-// 12 Configurações › Créditos de IA na empresa real (fase 4 · PD-084 · Q87 A): o saldo do espaço no banco, a franquia do
-// plano, o consumo do mês, o histórico e quanto custa. Comprar créditos vira um pedido ao time da The Growth, que lança a
-// recarga depois do pagamento; quem pede é quem gerencia o espaço (PD-078).
+// 12 Configurações › Créditos de IA (fase 4 · PD-084 · Q87 A): o saldo do espaço no banco, a franquia do plano, o consumo
+// do mês por funcionalidade, pessoa e empresa, o histórico e quanto custa cada coisa que a IA escreve. Comprar créditos
+// vira um pedido ao time da The Growth, que lança a recarga depois do pagamento; quem pede é quem gerencia o espaço
+// (PD-078).
 
 const int = new Intl.NumberFormat("pt-BR")
 const BAR = "gap-0 [&_[data-slot=progress-track]]:h-2 [&_[data-slot=progress-track]]:border [&_[data-slot=progress-track]]:border-brand-slate/50 [&_[data-slot=progress-track]]:bg-background"
-const FUNCIONALIDADE: Record<string, string> = { perguntar: "Perguntar à IA" }
 const MES = new Date().toLocaleDateString("pt-BR", { month: "long", timeZone: "America/Sao_Paulo" })
 const valor = (n: number) => (n > 0 ? `+${int.format(n)}` : `−${int.format(-n)}`)
 const HISTORICO_INICIAL = 12
@@ -36,6 +36,12 @@ function origem(l: LancamentoReal): string {
   if (l.tipo === "recarga") return [l.pessoa, l.valor !== null && l.valor !== undefined ? fmt.brl(l.valor) : null].filter(Boolean).join(" · ")
   if (l.tipo === "ajuste") return "Ajuste"
   return [FUNCIONALIDADE[l.funcionalidade ?? ""], l.empresa, l.pessoa].filter(Boolean).join(" · ")
+}
+
+/** "De 3 a 15 créditos por entrega, conforme o agente", do catálogo do servidor; sem ele, sem número. */
+function custoDaEntrega(a: { de: number; ate: number } | null): string {
+  if (!a) return "Cada agente tem o próprio custo por entrega"
+  return a.de === a.ate ? `${creditos(a.de)} por entrega` : `De ${a.de} a ${creditos(a.ate)} por entrega, conforme o agente`
 }
 
 function Consumo({ titulo, linhas }: { titulo: string; linhas: { nome: string; creditos: number }[] }) {
@@ -62,13 +68,27 @@ function Consumo({ titulo, linhas }: { titulo: string; linhas: { nome: string; c
 }
 
 export function CreditosDaEmpresaReal({ empresa, avisar }: { empresa: EmpresaReal; avisar: (texto: string) => void }) {
-  const { dados, recarregar } = useCreditosReais(empresa.espaco.id)
+  const { dados, erro, recarregar } = useCreditosReais(empresa.espaco.id)
+  const agentes = useCustoDosAgentes()
   const [params, setParams] = useSearchParams()
   const [pedindo, setPedindo] = useState(params.get("comprar") === "1")
   const [todos, setTodos] = useState(false)
   const pedirRef = useRef<HTMLButtonElement>(null)
 
-  if (!dados) return <Skeleton className="h-64 w-full" />
+  if (!dados) {
+    return erro ? (
+      <Card>
+        <CardContent className="flex flex-col items-start gap-2 text-sm">
+          <p className="text-muted-foreground">Não foi possível carregar os créditos de IA.</p>
+          <Button variant="outline" size="xs" onClick={() => void recarregar()}>
+            Tentar de novo
+          </Button>
+        </CardContent>
+      </Card>
+    ) : (
+      <Skeleton aria-busy aria-label="Carregando os créditos de IA" className="h-64 w-full" />
+    )
+  }
   const s = dados.saldo
   const teto = Math.max(s.franquia + s.comprado, s.total, 1)
   const esgotado = s.total <= 0
@@ -100,6 +120,7 @@ export function CreditosDaEmpresaReal({ empresa, avisar }: { empresa: EmpresaRea
                 Comprar créditos
               </Button>
             )}
+            {!dados.gerencia && !dados.pedido && <p className="text-sm text-muted-foreground">Só quem gerencia o espaço pede créditos.</p>}
           </div>
           <Progress value={s.total} max={teto} aria-label="Saldo de créditos de IA" aria-valuetext={`${int.format(s.total)} créditos`} className={BAR} />
           <dl className={cn(DL, "text-sm")}>
@@ -173,6 +194,15 @@ export function CreditosDaEmpresaReal({ empresa, avisar }: { empresa: EmpresaRea
           <dl className={cn(DL, "text-sm")}>
             <dt className="text-muted-foreground">Perguntar à IA</dt>
             <dd>{creditos(dados.custos.perguntar)} por resposta com dado; sem o dado nas fontes, não gasta</dd>
+            <dt className="text-muted-foreground">Marketing OS</dt>
+            <dd>
+              {custoDaEntrega(agentes)}; o catálogo mostra o custo antes de pedir. Pedir e responder às perguntas do agente não gastam; depois da entrega, cada resposta com dado custa{" "}
+              {creditos(agentes?.resposta ?? CUSTOS.resposta)}
+            </dd>
+            <dt className="text-muted-foreground">Dashboards</dt>
+            <dd>{creditos(CUSTOS.dashboard)} por dashboard criado por prompt, quando a prévia chega; salvar e compartilhar não gastam</dd>
+            <dt className="text-muted-foreground">Resumos da IA</dt>
+            <dd>{creditos(CUSTOS.resumo)} por execução agendada, de quem criou o resumo</dd>
             <dt className="text-muted-foreground">Não gastam</dt>
             <dd>A leitura da IA nos achados, os Insights do Início, relatórios, achados e metas</dd>
             <dt className="text-muted-foreground">Crédito comprado</dt>
@@ -203,7 +233,7 @@ function PedirCreditos({ espaco, onClose, onPedido }: { espaco: string; onClose:
   const p = PACOTES.find((x) => String(x.creditos) === pacote) ?? PACOTES[0]
   const enviar = async () => {
     setEnviando(true)
-    const r = await pedirCreditos(espaco, p.creditos as 100 | 300 | 500)
+    const r = await pedirCreditos(espaco, p.creditos)
     setEnviando(false)
     if (r.ok) return onPedido(p.creditos)
     setErro(r.erro === "pedido_pendente" ? "Já há um pedido aguardando o pagamento." : "Não foi possível enviar o pedido. Tente de novo.")

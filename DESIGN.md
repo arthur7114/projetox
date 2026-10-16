@@ -458,7 +458,7 @@ Limite de componente exige 3:1 (WCAG 1.4.11). No Rhea os defaults não alcançav
 ## Interface em português (PD-023)
 
 Todo texto visível em pt-BR, incluindo o que só aparece em aba fechada, diálogo e leitor de tela,
-e incluindo os seeds de `src/mocks`, que são a origem da maior parte da microcópia da aplicação.
+e incluindo os dados de exemplo das áreas Beta (`src/mocks/beta`) e o conteúdo de `src/content`.
 Exceção: marca de terceiro, a marca The Growth (PD-045), sigla de mercado (ROAS · CPL · CPA · CPM · CTR · UTM · SKU) e os
 dois nomes de menu do print, "Dashboards" e "Marketing OS" (PD-044).
 Glossário em `docs/product/decisions.md` › PD-023.

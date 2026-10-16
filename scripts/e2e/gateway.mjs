@@ -2,11 +2,13 @@
 //   /auth/v1/*        → Supabase Auth (gotrue) compilado do código
 //   /rest/v1/rpc/:fn  → chamada da função no Postgres com o papel e as claims do JWT, como o PostgREST faz
 //   /templates/*.html → modelos de e-mail de supabase/templates (o gotrue busca por URL)
-//   /resend/emails    → imita a API do Resend e grava o e-mail
+//   /resend/emails    → imita a API do Resend e grava o e-mail (/batch: o lote dos relatórios, um por pessoa)
 //   /meta/dialog/*    → login da Meta de mentira (Permitir ou Cancelar)
 //   /meta/graph/*     → Graph API da Meta de mentira: token, contas, campanhas, conjuntos, anúncios e métricas
-//   /anthropic/v1/*   → Messages API de mentira (fase 4): Copiloto, leitura do achado e Insights
-//   /teste/*          → controle do roteiro: falhas da Meta, fila vencida, contagens do banco
+//   /openrouter/*     → OpenRouter de mentira (PD-088): login com PKCE, troca do código, conferência da chave colada e
+//                       Chat Completions (Copiloto, leitura do achado e Insights)
+//   /teste/*          → controle do roteiro: falhas da Meta, fila vencida, o minuto entre dois "Gerar agora", contagens
+//                       do banco e a medição da IA
 //   SMTP :2525        → recebe os e-mails do gotrue e grava
 // Todos os e-mails vão para correio.jsonl ({ para, assunto, html, texto }).
 import { createHmac, timingSafeEqual } from "node:crypto"
@@ -16,8 +18,8 @@ import { simpleParser } from "mailparser"
 import pg from "pg"
 import { SMTPServer } from "smtp-server"
 
-import { anthropic } from "./anthropic-falsa.mjs"
 import { meta } from "./meta-falsa.mjs"
+import { openrouter } from "./openrouter-falsa.mjs"
 
 const { JWT_SECRET, PGHOST, PGPORT, GOTRUE, TEMPLATES, CORREIO } = process.env
 // `date` como o PostgREST devolve ("2026-09-29"), não como Date do JavaScript.
@@ -74,7 +76,7 @@ async function rpc(req, res, fn) {
       res.writeHead(404, { ...CORS, "content-type": "application/json" })
       return res.end(JSON.stringify({ code: "PGRST202", message: `função ${fn} não encontrada`, details: null, hint: null }))
     }
-    const nomes = Object.keys(args).filter((k) => /^[a-z_]+$/.test(k))
+    const nomes = Object.keys(args).filter((k) => /^[a-z_][a-z0-9_]*$/.test(k))
     const chamada = `public.${fn}(${nomes.map((n, i) => `${n} => $${i + 1}`).join(", ")})`
     // Como o PostgREST: lista vira array do Postgres quando o parâmetro é array, e JSON quando é jsonb.
     const tipoDe = Object.fromEntries((info.rows[0].nomes ?? []).map((n, i) => [n, info.rows[0].tipos[i]]))
@@ -91,7 +93,7 @@ async function rpc(req, res, fn) {
     const r = proretset ? await cliente.query(`select * from ${chamada}`, valores) : await cliente.query(`select ${chamada} as v`, valores)
     await cliente.query("commit")
     const dado = proretset ? r.rows : vazio ? null : r.rows[0]?.v ?? null
-    // Diagnóstico: a /api/eu de quem está logado sem nenhuma empresa faz o app voltar aos exemplos (conta.tsx).
+    // Diagnóstico: a /api/eu de quem está logado sem nenhuma empresa leva o app à Configuração inicial (PD-087).
     if (fn === "eu" && papel === "authenticated" && !dado?.espacos?.some((e) => e.empresas.length > 0)) console.log("eu sem empresa", claims.sub, JSON.stringify(dado))
     res.writeHead(200, { ...CORS, "content-type": "application/json" })
     res.end(JSON.stringify(dado))
@@ -135,7 +137,7 @@ createServer(async (req, res) => {
       return res.end(readFileSync(`${TEMPLATES}/${t[1]}`))
     }
     if (url.pathname.startsWith("/meta/")) return meta(req, res, url, await corpo(req))
-    if (url.pathname.startsWith("/anthropic/")) return anthropic(req, res, url, await corpo(req))
+    if (url.pathname.startsWith("/openrouter/")) return openrouter(req, res, url, await corpo(req))
     if (url.pathname === "/teste/vencer" && req.method === "POST") {
       const corpoDoTeste = await corpo(req)
       // Fila vencida: o job da próxima chamada pega a conexão (no lugar de esperar o dia seguinte). Antes, espera a
@@ -160,9 +162,17 @@ createServer(async (req, res) => {
         (select count(*) from public.midia_entidades)::int as entidades,
         (select count(*) from public.midia_entidades where status is null)::int as so_nome,
         (select min(dia)::text from public.midia_dias) as primeiro_dia,
-        (select count(*) from interno.tokens_das_fontes where cifrado like 'v1.%' and cifrado not like '%token-%')::int as tokens_cifrados`)
+        (select count(*) from interno.tokens_das_fontes where cifrado like 'v1.%' and cifrado not like '%token-%')::int as tokens_cifrados,
+        (select count(*) from interno.chaves_da_ia where cifrado like 'v2.%' and cifrado not like '%sk-or-%')::int as chaves_da_ia_cifradas`)
       res.writeHead(200, { "content-type": "application/json" })
       return res.end(JSON.stringify(r.rows[0]))
+    }
+    // "Gerar agora" de uma pessoa vale uma vez por minuto em cada relatório (`relatorio_iniciar` › reenvio_recente): as
+    // execuções ficam um minuto mais velhas, como o tempo passando.
+    if (url.pathname === "/teste/passar-um-minuto" && req.method === "POST") {
+      await pool.query("update public.relatorio_execucoes set iniciada_em = iniciada_em - interval '61 seconds', concluida_em = concluida_em - interval '61 seconds'")
+      res.writeHead(200, { "content-type": "application/json" })
+      return res.end("{}")
     }
     // Medição da IA (PD-084): execuções e créditos por funcionalidade.
     if (url.pathname === "/teste/uso") {
@@ -180,6 +190,18 @@ createServer(async (req, res) => {
       guardar({ via: "resend", de: e.from, para: e.to[0], assunto: e.subject, html: e.html, texto: e.text })
       res.writeHead(200, { "content-type": "application/json" })
       return res.end(JSON.stringify({ id: "teste" }))
+    }
+    // O lote dos relatórios (server/email.ts › enviarRelatorios): um e-mail por pessoa na mesma chamada, com a chave de
+    // idempotência da execução, como o Resend.
+    if (url.pathname === "/resend/emails/batch" && req.method === "POST") {
+      if (req.headers.authorization !== "Bearer resend-de-teste") {
+        res.writeHead(401)
+        return res.end("{}")
+      }
+      const lote = JSON.parse(await corpo(req))
+      for (const e of lote) guardar({ via: "resend-lote", de: e.from, para: e.to[0], assunto: e.subject, html: e.html, texto: e.text, sair: e.headers?.["List-Unsubscribe"] ?? null, chave: req.headers["idempotency-key"] ?? null })
+      res.writeHead(200, { "content-type": "application/json" })
+      return res.end(JSON.stringify({ data: lote.map((_, i) => ({ id: `teste-lote-${i}` })) }))
     }
     res.writeHead(404, CORS)
     res.end("{}")

@@ -2,10 +2,11 @@ import { MoreHorizontal } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useSearchParams } from "react-router"
 
+import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { EmpresaSemFonte, FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
+import { FaixaDaFonte, LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -21,11 +22,12 @@ import { chamarApi } from "@/lib/conta/api"
 import { useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
 import { decorridoDoMes, formatar, lerMeta, metricas, metricasComMeta, REGRAS, somar, valorDe, type DefinicaoDaMetrica } from "@/lib/conta/metricas"
 import { hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
-// 07 Metas na empresa real (fase 3 · Q81 A · PD-054 · PD-083): metas do mês corrente sobre a Meta Ads, com o ritmo e a
-// projeção nas cumulativas, a sugestão pelo histórico do mês passado (PD-071) e as regras de detecção que a Meta Ads
-// sustenta (Q82 A), ligáveis por quem é da empresa. O atual vem da API, do dia 1 até hoje.
+// 07 Metas (Q81 A · PD-054 · PD-083 · PD-087): metas do mês corrente sobre a Meta Ads, com o ritmo e a projeção nas
+// cumulativas, a sugestão pelo histórico do mês passado (PD-071, sem benchmark de segmento: não há base real) e as
+// regras de detecção que a Meta Ads sustenta (Q82 A), ligáveis por quem é da empresa. O atual vem da API, do dia 1 até
+// hoje. Sem dado da fonte a tela abre do mesmo jeito (definir a meta é um dos primeiros passos): sem atual nem sugestão.
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 const nomeDoMes = (dia: string) => MESES[Number(dia.slice(5, 7)) - 1]
@@ -36,11 +38,15 @@ function nomeNaFrase(def: DefinicaoDaMetrica) {
   return r === r.toUpperCase() ? r : r.toLowerCase()
 }
 
-/** "1.500,50" ou "1500.5" → 1500.5. */
+/**
+ * O alvo digitado, como se escreve em pt-BR: vírgula é decimal e ponto antes de grupos de 3 dígitos é milhar.
+ * "10.000" → 10000 · "1.500,50" → 1500.5 · "2,5" → 2.5. Ponto em outra posição segue decimal: "2.5" → 2.5.
+ */
 function numero(texto: string): number | null {
   const t = texto.trim().replace(/[R$\sx%]/g, "")
   if (!t) return null
-  const n = Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t)
+  const milhar = /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)
+  const n = Number(milhar || t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t)
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
@@ -53,39 +59,47 @@ function sugestao(def: DefinicaoDaMetrica, passado: number | null): number | nul
 }
 
 export function MetasDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
-  const { dados: fontes } = useConexoes(empresa.id)
-  const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
-  if (!fontes) return <Skeleton className="h-64 w-full" />
-  if (!temDado(conexao)) return <EmpresaSemFonte empresa={empresa} />
-  return <Metas empresa={empresa} conexao={conexao} />
+  const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
+  if (!fontes) return erro ? <TelaQueNaoCarregou titulo="Metas" oque="as fontes da empresa" tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
+  return <Metas empresa={empresa} conexao={fontes.conexoes.find((c) => c.fonte === "meta_ads")} />
 }
 
-function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }) {
+function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | undefined }) {
   const hoje = hojeEmBrasilia()
   const mes = decorridoDoMes()
   const inicioDoPassado = `${somarDias(mes.mes, -1).slice(0, 8)}01`
-  const { dados: midia } = useMidia(empresa.id, inicioDoPassado, hoje, "nenhum")
-  const { dados: metas, recarregar } = useMetasReais(empresa.id)
+  const comDado = temDado(conexao)
+  const { dados: midia, erro: erroDaMidia, recarregar: lerMidia } = useMidia(empresa.id, comDado ? inicioDoPassado : null, hoje, "nenhum")
+  const { dados: metas, erro: erroDasMetas, recarregar } = useMetasReais(empresa.id)
   const [params, setParams] = useSearchParams()
   const defs = metricas(empresa.vocabulario)
   const disponiveis = metricasComMeta(empresa.vocabulario)
-  // "Definir meta" do Início chega com `?nova=1&metrica=CPA`: o diálogo abre com a métrica (se já houver meta dela,
-  // salvar atualiza a que existe).
-  const [dialogo, setDialogo] = useState<{ metrica: IdDaMeta | ""; alvo: string; editando: boolean } | null>(() => {
-    if (params.get("nova") !== "1") return null
-    const rotulo = params.get("metrica")
-    const id = disponiveis.find((d) => defs[d].rotulo === rotulo || defs[d].meta === rotulo)
-    return { metrica: id ?? "", alvo: "", editando: false }
-  })
+  const [dialogo, setDialogo] = useState<{ metrica: IdDaMeta | ""; alvo: string; editando: boolean } | null>(null)
   const [nota, setNota] = useState<{ texto: string; desfazer?: () => void } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
-  const moeda = conexao.moeda ?? "BRL"
+  // "Definir meta" do Início chega com `?nova=1&metrica=CPA`, e "Nova meta" da paleta com `?nova=1`: o diálogo abre com
+  // a métrica (se já houver meta dela, salvar atualiza a que existe). A chegada é lida a cada mudança da URL, não só na
+  // montagem: pela paleta (⌘K) com Metas já aberta, o diálogo também abre. A URL é limpa em seguida (efeito abaixo).
+  const chegada = params.get("nova") === "1" ? `metrica=${params.get("metrica") ?? ""}` : null
+  const [chegadaLida, setChegadaLida] = useState<string | null>(null)
+  if (chegada !== chegadaLida) {
+    setChegadaLida(chegada)
+    if (chegada) {
+      const rotulo = params.get("metrica")
+      const id = disponiveis.find((d) => defs[d].rotulo === rotulo || defs[d].meta === rotulo)
+      setDialogo({ metrica: id ?? "", alvo: "", editando: false })
+      setErro(null)
+    }
+  }
+  const moeda = conexao?.moeda ?? "BRL"
 
   const doMes = somar((midia?.dias ?? []).filter((d) => d.dia >= mes.mes))
   const doPassado = somar((midia?.dias ?? []).filter((d) => d.dia < mes.mes))
   const lista = (metas?.metas ?? []).filter((m) => disponiveis.includes(m.metrica))
   const semMeta = disponiveis.filter((id) => !lista.some((m) => m.metrica === id))
-  const leituras = lista.map((m) => ({ m, def: defs[m.metrica], atual: valorDe(m.metrica, doMes), leitura: lerMeta(defs[m.metrica], m.alvo, valorDe(m.metrica, doMes), mes.fracao, moeda) }))
+  // Sem dado da fonte, nada de "R$ 0": o atual fica vazio e a meta, sem leitura.
+  const atualDe = (id: IdDaMeta) => (comDado ? valorDe(id, doMes) : null)
+  const leituras = lista.map((m) => ({ m, def: defs[m.metrica], atual: atualDe(m.metrica), leitura: lerMeta(defs[m.metrica], m.alvo, atualDe(m.metrica), mes.fracao, moeda) }))
   const noAlvo = leituras.filter((l) => l.leitura?.status === "on-track").length
   const desligadas = new Set(metas?.regrasDesligadas ?? [])
 
@@ -146,7 +160,8 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao })
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-2xl font-semibold">Metas</h1>
           <p className="text-sm text-muted-foreground">
-            {resumo ?? "Carregando"} · Meta Ads {frescorDaFonte(conexao)}
+            {resumo ?? (erroDasMetas ? "Metas do mês" : "Carregando")}
+            {comDado && ` · Meta Ads ${frescorDaFonte(conexao)}`}
           </p>
         </div>
         <Button size="sm" onClick={() => setDialogo({ metrica: semMeta[0] ?? "", alvo: "", editando: false })} disabled={!metas || semMeta.length === 0}>
@@ -154,9 +169,13 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao })
         </Button>
         <StatusNote message={nota?.texto} action={nota?.desfazer ? { label: "Desfazer", onClick: nota.desfazer } : null} />
       </header>
-      <FaixaDaFonte empresa={empresa} conexao={conexao} />
+      {comDado ? <FaixaDaFonte empresa={empresa} conexao={conexao} /> : <LacunaDaFonte empresa={empresa} conexao={conexao} />}
 
-      {!metas || !midia ? (
+      {!metas && erroDasMetas ? (
+        <FalhaDeLeitura oque="as metas" erro={erroDasMetas} tentar={recarregar} />
+      ) : comDado && !midia && erroDaMidia ? (
+        <FalhaDeLeitura oque="os números da Meta Ads do mês" erro={erroDaMidia} tentar={lerMidia} />
+      ) : !metas || (comDado && !midia) ? (
         <Skeleton className="h-48 w-full" />
       ) : (
         <>
@@ -215,14 +234,20 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao })
                 <ul className="flex flex-col divide-y divide-border/70 text-sm">
                   {semMeta.map((id) => {
                     const def = defs[id]
-                    const s = sugestao(def, valorDe(id, doPassado))
+                    const s = comDado ? sugestao(def, valorDe(id, doPassado)) : null
                     return (
                       <li key={id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
                         <span className="flex min-w-0 flex-col">
                           <span className="font-medium">{def.meta ?? def.rotulo}</span>
                           <span className="text-xs text-muted-foreground">
-                            {formatar(def.unidade, valorDe(id, doMes), moeda)} em {nomeDoMes(mes.mes)}
-                            {s !== null && `, sugestão ${formatar(def.unidade, s, moeda)} pelo seu histórico (${nomeDoMes(inicioDoPassado)})`}
+                            {comDado ? (
+                              <>
+                                {formatar(def.unidade, valorDe(id, doMes), moeda)} em {nomeDoMes(mes.mes)}
+                                {s !== null && `, sugestão ${formatar(def.unidade, s, moeda)} pelo seu histórico (${nomeDoMes(inicioDoPassado)})`}
+                              </>
+                            ) : (
+                              "A sugestão pelo seu histórico aparece depois da primeira sincronização."
+                            )}
                           </span>
                         </span>
                         <span className="flex gap-1.5">

@@ -1,16 +1,14 @@
 import { Link } from "react-router"
 
-import { findMaterial, materialHref } from "@/mocks/materials"
+import { enderecoNaGaleria, tamanho, type Material } from "@/content/materiais"
 
 /** "XLSX, 7 KB · Processos": o formato, o tamanho e o documento na galeria de Processos (PD-072). */
-export function MaterialMeta({ id, format }: { id: string; format: string }) {
-  const m = findMaterial(id)
+export function MaterialMeta({ material: m }: { material: Material }) {
   return (
     <span className="text-xs text-muted-foreground">
-      {format}
-      {m && `, ${m.size}`}
+      {m.formato}, {tamanho(m.bytes)}
       {" · "}
-      <Link to={materialHref(id)} className="rounded-sm underline decoration-dotted underline-offset-2 outline-none hover:text-foreground hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring">
+      <Link to={enderecoNaGaleria(m.id)} className="rounded-sm underline decoration-dotted underline-offset-2 outline-none hover:text-foreground hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring">
         Processos
       </Link>
     </span>

@@ -3,12 +3,21 @@ import { Hono } from "hono"
 
 import { lerAmbiente } from "./ambiente.js"
 import { criarMastra } from "./mastra.js"
+import { rotasDosAgentes } from "./rotas/agentes.js"
+import { rotasDosAnexos } from "./rotas/anexos.js"
+import { rotasDaConfigDaIa } from "./rotas/ia-config.js"
 import { rotasDaConta } from "./rotas/conta.js"
+import { rotasDaEmpresa } from "./rotas/empresa.js"
+import { rotasDoConteudo } from "./rotas/conteudo.js"
+import { rotasDosDashboards } from "./rotas/dashboards.js"
 import { rotasDaEquipe } from "./rotas/equipe.js"
 import { rotasDaIa } from "./rotas/ia.js"
 import { rotasDasFontes } from "./rotas/fontes.js"
 import { rotasDaMidia } from "./rotas/midia.js"
 import { rotasDasMetas } from "./rotas/metas.js"
+import { rotasDasNotificacoes } from "./rotas/notificacoes.js"
+import { rotasDosServicos } from "./rotas/servicos.js"
+import { rotasDosRelatorios } from "./rotas/relatorios.js"
 import type { AppDaApi } from "./tipos.js"
 
 // API da The Growth (ADR-002): Hono com o servidor do Mastra, tudo sob /api. Na Vercel roda como uma função
@@ -41,5 +50,14 @@ export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<Ap
   rotasDaMidia(app, mastra, ambiente)
   rotasDasMetas(app, mastra, ambiente)
   rotasDaIa(app, mastra, ambiente)
+  rotasDaConfigDaIa(app, mastra, ambiente)
+  rotasDosAnexos(app, mastra, ambiente)
+  rotasDasNotificacoes(app, mastra, ambiente)
+  rotasDaEmpresa(app, mastra, ambiente)
+  rotasDoConteudo(app, mastra, ambiente, env)
+  rotasDosServicos(app, mastra, ambiente)
+  rotasDosDashboards(app, mastra, ambiente)
+  rotasDosRelatorios(app, mastra, ambiente)
+  rotasDosAgentes(app, mastra, ambiente)
   return app
 }

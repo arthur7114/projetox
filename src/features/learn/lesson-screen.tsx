@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, ChevronRight, SkipForward } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { Link, useParams } from "react-router"
 
 import { useLearn } from "@/app/use-learn"
@@ -7,66 +7,107 @@ import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
-import { findCourse, fmtClock, lessonPosition } from "@/mocks/learn"
-import { assets } from "@/mocks/misc"
+import { materiaisDoTema } from "@/content/materiais"
+import { concluirAula, relogio, salvarAnotacao, textoDoErro, useFormacao, useMateriaisBaixados, type Formacao } from "@/lib/conta/conteudo"
+import { cn } from "@/lib/utils"
 
 import { CertificateDialog } from "./components/certificate-dialog"
 import { CourseProgress } from "./components/course-progress"
 import { LessonList } from "./components/lesson-list"
 import { LessonPlayer } from "./components/lesson-player"
-import { MaterialMeta } from "./components/material-meta"
-import { courseHref, downloadMaterial, downloadText, lessonHref, slug, useCourseState } from "./learn-lib"
+import { MaterialList } from "./components/material-list"
+import { FaixaDeRascunho, FalhaAoCarregar, NaoEncontrada } from "./course-detail-screen"
+import { aulasDe, enderecoDaAula, enderecoDaFormacao, posicaoDaAula } from "./learn-lib"
 import { useClearLastChange } from "./use-clear-last-change"
+import { useEmitirCertificado } from "./use-emitir-certificado"
 
-// 09.2 Aula (screen-contracts.md › 09.2 · PD-035): player, conteúdo da formação ao lado, sobre ·
-// materiais · anotações. Chegar ao fim do vídeo conclui a aula; "Marcar como concluída" faz o mesmo.
+// 09.2 Aula (screen-contracts.md › 09.2 · PD-035 · PD-094): player do vídeo cadastrado, conteúdo da formação ao lado,
+// sobre · documentos · anotações. Chegar ao fim do vídeo conclui a aula; "Marcar como concluída" faz o mesmo. A última
+// aula que faltava emite o certificado, no banco; sem nome no perfil, a tela pede o nome antes (nunca sai com o e-mail).
 export function LessonScreen() {
-  const { courseId, lessonId } = useParams()
-  const c = findCourse(courseId)
-  const pos = c && lessonId ? lessonPosition(c, lessonId) : null
-  useAskScreenContext("Formações", c && pos?.lesson ? [`Formação: ${c.title}`, `Aula ${pos.number}: ${pos.lesson.title}`] : ["Aula não encontrada"])
-  if (!c || !pos?.lesson)
+  const { courseId = "", lessonId = "" } = useParams()
+  const { dados: f, erro, recarregar } = useFormacao(courseId)
+  const pos = f ? posicaoDaAula(f, lessonId) : null
+  useAskScreenContext("Formações", f && pos?.aula ? [`Formação: ${f.titulo}`, `Aula ${pos.numero}: ${pos.aula.titulo}`] : [])
+  if (!f) {
+    if (erro) return erro === "nao_encontrado" ? <NaoEncontrada /> : <FalhaAoCarregar recarregar={recarregar} />
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
-        <h1 className="font-display text-2xl font-semibold">Aula não encontrada</h1>
-        <Link to={c ? courseHref(c) : "/learn"} className="text-sm font-medium underline">
-          {c ? `Voltar para ${c.title}` : "Voltar para Formações"}
-        </Link>
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-6 lg:grid-cols-12">
+        <Skeleton className="aspect-video w-full rounded-xl lg:col-span-8" />
+        <Skeleton className="h-64 w-full rounded-xl lg:col-span-4" />
       </div>
     )
+  }
+  if (!pos?.aula) return <NaoEncontrada titulo="Aula não encontrada" voltar={{ para: enderecoDaFormacao(f), rotulo: `Voltar para ${f.titulo}` }} />
   // Remonta por aula: player, rascunho da anotação e aba voltam ao início.
-  return <LessonView key={pos.lesson.id} courseId={c.id} lessonId={pos.lesson.id} />
+  return <AulaDaFormacao key={pos.aula.id} formacao={f} slug={lessonId} recarregar={recarregar} />
 }
 
-function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string }) {
-  const c = findCourse(courseId)!
-  const pos = lessonPosition(c, lessonId)
-  const x = pos.lesson
-  const s = useCourseState(c)
-  const { isDone, complete, lastChange, noteOf, saveNote, markDownloaded, downloadedOf } = useLearn()
+function AulaDaFormacao({ formacao: f, slug, recarregar }: { formacao: Formacao; slug: string; recarregar: () => Promise<void> }) {
+  const pos = posicaoDaAula(f, slug)
+  const x = pos.aula!
+  const s = aulasDe(f)
+  const previa = !f.publicada
+  const { lastChange, avisar } = useLearn()
   const [cert, setCert] = useState(false)
-  const [draft, setDraft] = useState(() => noteOf(x.id))
+  const [rascunho, setRascunho] = useState(() => x.anotacao ?? "")
+  const [salvando, setSalvando] = useState(false)
+  const concluindo = useRef(false)
+  const { dados: baixados, recarregar: recarregarBaixados } = useMateriaisBaixados()
   useClearLastChange()
-  const done = isDone(c.id, x.id)
-  const playbooks = assets.filter((a) => a.relatedCourse === c.id)
-  const noteDirty = draft !== noteOf(x.id)
+  const feita = !!x.concluidaEm
+  const materiais = materiaisDoTema(f.categoria)
+  const anotacao = x.anotacao ?? ""
+  const anotacaoMudou = rascunho !== anotacao
 
-  // Depois do fim: a próxima na ordem; na última, o certificado — ou a aula que ficou para trás.
-  const pendente = s.next && s.next.id !== x.id ? s.next : null
-  const end = pos.next
-    ? { title: `A seguir: ${pos.next.title}`, action: <Link to={lessonHref(c, pos.next)} className={cn(buttonVariants({ size: "sm" }), "bg-white text-brand-ocean hover:bg-white/90")}><SkipForward data-icon="inline-start" />Próxima aula</Link> }
-    : s.completedAt
-      ? { title: "Formação concluída", action: <Button size="sm" className="bg-white text-brand-ocean hover:bg-white/90" onClick={() => setCert(true)}>Ver certificado</Button> }
-      : pendente
-        ? { title: `Falta concluir: ${pendente.title}`, action: <Link to={lessonHref(c, pendente)} className={cn(buttonVariants({ size: "sm" }), "bg-white text-brand-ocean hover:bg-white/90")}>Ir para a aula pendente</Link> }
-        : { title: "Última aula da formação", action: null }
+  const certificado = useEmitirCertificado(
+    f,
+    async () => {
+      avisar(`${f.titulo}: formação concluída. Certificado emitido.`)
+      await recarregar()
+    },
+    avisar
+  )
 
-  const slides = () => {
-    downloadText(`slides-${slug(x.title)}.md`, [`# ${x.title}`, "", `${c.title} · aula ${pos.number} de ${pos.total}`, "", x.summary])
+  const concluir = async () => {
+    if (previa || feita || concluindo.current) return
+    concluindo.current = true
+    const r = await concluirAula(x.id)
+    concluindo.current = false
+    if (!r.ok) return avisar(textoDoErro(r.erro))
+    if (r.dados.pedeNome) {
+      // A aula ficou concluída; falta o nome para o certificado sair.
+      avisar(`Aula concluída · ${r.dados.concluidas} de ${r.dados.totalDeAulas}`)
+      certificado.pedirNome()
+    } else avisar(r.dados.certificado && !f.certificado ? `${f.titulo}: formação concluída. Certificado emitido.` : `Aula concluída · ${r.dados.concluidas} de ${r.dados.totalDeAulas}`)
+    await recarregar()
   }
+
+  const salvarNota = async () => {
+    setSalvando(true)
+    const r = await salvarAnotacao(x.id, rascunho)
+    setSalvando(false)
+    if (!r.ok) return avisar(textoDoErro(r.erro))
+    if (!rascunho.trim()) setRascunho("")
+    avisar(rascunho.trim() ? "Anotação salva" : "Anotação apagada")
+    await recarregar()
+  }
+
+  // Depois do fim: a próxima na ordem; na última, o certificado, ou a aula que ficou para trás.
+  const pendente = s.proxima && s.proxima.id !== x.id ? s.proxima : null
+  const botaoNoEscuro = cn(buttonVariants({ size: "sm" }), "bg-white text-brand-ocean hover:bg-white/90")
+  const fim = pos.seguinte
+    ? { titulo: `A seguir: ${pos.seguinte.titulo}`, acao: <Link to={enderecoDaAula(f, pos.seguinte)} className={botaoNoEscuro}><SkipForward data-icon="inline-start" />Próxima aula</Link> }
+    : f.certificado
+      ? { titulo: "Formação concluída", acao: <Button size="sm" className="bg-white text-brand-ocean hover:bg-white/90" onClick={() => setCert(true)}>Ver certificado</Button> }
+      : pendente
+        ? { titulo: `Falta concluir: ${pendente.titulo}`, acao: <Link to={enderecoDaAula(f, pendente)} className={botaoNoEscuro}>Ir para a aula pendente</Link> }
+        : certificado.devido
+          ? { titulo: "Formação concluída", acao: <Button size="sm" className="bg-white text-brand-ocean hover:bg-white/90" disabled={certificado.emitindo} onClick={() => void certificado.emitir()}>Emitir certificado</Button> }
+          : { titulo: "Última aula da formação", acao: null }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
@@ -75,54 +116,66 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
           Formações
         </Link>
         <ChevronRight aria-hidden className="size-3 shrink-0" />
-        <Link to={courseHref(c)} className="truncate rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-          {c.title}
+        <Link to={enderecoDaFormacao(f)} className="truncate rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+          {f.titulo}
         </Link>
         <ChevronRight aria-hidden className="size-3 shrink-0" />
         <span aria-current="page" className="shrink-0 text-foreground">
-          Aula {pos.number}
+          Aula {pos.numero}
         </span>
       </nav>
+
+      <FaixaDeRascunho formacao={f} />
 
       <div className="@container">
         <div className="grid grid-cols-1 gap-6 @4xl:grid-cols-12">
           <div className="flex min-w-0 flex-col gap-4 @4xl:col-span-8">
-            <LessonPlayer course={c} lesson={x} number={pos.number} endTitle={end.title} endAction={end.action} onEnded={() => complete(c.id, x.id)} />
+            <LessonPlayer aula={x} numero={pos.numero} previa={previa} fimTitulo={fim.titulo} fimAcao={fim.acao} onFim={() => void concluir()} />
 
             {/* A posição vem sob o título, curta: breadcrumb e lista ao lado já dizem formação e módulo. */}
             <header className="flex flex-col gap-1">
-              <h1 className="font-display text-2xl font-semibold">{x.title}</h1>
+              <h1 className="font-display text-2xl font-semibold">{x.titulo}</h1>
               <p className="text-sm text-muted-foreground">
-                Aula {pos.number} de {pos.total} · {fmtClock(x.seconds)}
+                Aula {pos.numero} de {pos.total}
+                {x.segundos > 0 && ` · ${relogio(x.segundos)}`}
               </p>
             </header>
 
             <div className="relative flex flex-wrap items-center gap-2">
-              {done ? (
-                <span className="inline-flex h-7 items-center gap-1.5 text-sm font-medium text-emerald-700">
-                  <Check aria-hidden className="size-4" />
-                  Aula concluída
-                </span>
+              {feita ? (
+                <>
+                  <span className="inline-flex h-7 items-center gap-1.5 text-sm font-medium text-emerald-700">
+                    <Check aria-hidden className="size-4" />
+                    Aula concluída
+                  </span>
+                  {certificado.devido && (
+                    <Button size="sm" onClick={() => void certificado.emitir()} disabled={certificado.emitindo}>
+                      Emitir certificado
+                    </Button>
+                  )}
+                </>
               ) : (
-                <Button size="sm" variant="outline" onClick={() => complete(c.id, x.id)}>
-                  <Check data-icon="inline-start" />
-                  Marcar como concluída
-                </Button>
+                !previa && (
+                  <Button size="sm" variant="outline" onClick={() => void concluir()}>
+                    <Check data-icon="inline-start" />
+                    Marcar como concluída
+                  </Button>
+                )
               )}
               <span className="ml-auto flex items-center gap-2">
-                {pos.prev && (
-                  <Link to={lessonHref(c, pos.prev)} aria-label={`Aula anterior: ${pos.prev.title}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+                {pos.anterior && (
+                  <Link to={enderecoDaAula(f, pos.anterior)} aria-label={`Aula anterior: ${pos.anterior.titulo}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
                     <ChevronLeft data-icon="inline-start" />
                     Anterior
                   </Link>
                 )}
-                {pos.next ? (
-                  <Link to={lessonHref(c, pos.next)} aria-label={`Próxima aula: ${pos.next.title}`} className={cn(buttonVariants({ variant: done ? "default" : "outline", size: "sm" }))}>
+                {pos.seguinte ? (
+                  <Link to={enderecoDaAula(f, pos.seguinte)} aria-label={`Próxima aula: ${pos.seguinte.titulo}`} className={cn(buttonVariants({ variant: feita ? "default" : "outline", size: "sm" }))}>
                     Próxima aula
                     <ChevronRight data-icon="inline-end" />
                   </Link>
                 ) : (
-                  <Link to={courseHref(c)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+                  <Link to={enderecoDaFormacao(f)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
                     Voltar à formação
                   </Link>
                 )}
@@ -133,63 +186,41 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
             <Tabs defaultValue="sobre">
               <TabsList>
                 <TabsTrigger value="sobre">Sobre a aula</TabsTrigger>
-                <TabsTrigger value="materiais">Materiais</TabsTrigger>
-                <TabsTrigger value="anotacoes">Anotações{noteOf(x.id).trim() ? " · 1" : ""}</TabsTrigger>
+                {materiais.length > 0 && <TabsTrigger value="documentos">Documentos</TabsTrigger>}
+                <TabsTrigger value="anotacoes">Anotações{anotacao.trim() ? " · 1" : ""}</TabsTrigger>
               </TabsList>
               <TabsContent value="sobre" className="flex flex-col gap-3 pt-4 text-sm">
-                <p className="max-w-[70ch]">{x.summary}</p>
-                <p className="text-muted-foreground">Com {c.instructor}</p>
+                {x.resumo && <p className="max-w-[70ch]">{x.resumo}</p>}
+                <p className="text-muted-foreground">Com {f.professor}</p>
               </TabsContent>
-              <TabsContent value="materiais" className="pt-4">
-                <ul className="divide-y divide-border/70 text-sm">
-                  <li className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="font-medium">Slides da aula</span>
-                      <span className="text-xs text-muted-foreground">Texto · aula {pos.number}</span>
-                    </span>
-                    <Button variant="outline" size="xs" onClick={slides} aria-label={`Baixar slides de ${x.title}`}>
-                      Baixar
-                    </Button>
-                  </li>
-                  {playbooks.map((a) => (
-                    <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-                      <span className="flex min-w-0 flex-col">
-                        <span className="font-medium">{a.title}</span>
-                        <MaterialMeta id={a.id} format={a.format} />
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Button variant="outline" size="xs" onClick={() => { downloadMaterial(a); markDownloaded(a.id) }} aria-label={`Baixar ${a.title}`}>
-                          {downloadedOf(a.id) ? "Baixar de novo" : "Baixar"}
-                        </Button>
-                        {a.agent && (
-                          <Link to={`/agents/${a.agent}?material=${a.id}`} aria-label={`Aplicar ${a.title} com um agente do Marketing OS`} className={cn(buttonVariants({ variant: "ghost", size: "xs" }))}>
-                            Aplicar com agente
-                          </Link>
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </TabsContent>
+              {materiais.length > 0 && (
+                <TabsContent value="documentos" className="pt-4">
+                  <MaterialList materiais={materiais} baixados={new Set((baixados?.baixados ?? []).map((b) => b.material))} onBaixado={() => void recarregarBaixados()} />
+                </TabsContent>
+              )}
               <TabsContent value="anotacoes" className="pt-4">
-                <form
-                  className="flex flex-col gap-2"
-                  onSubmit={(e) => {
-                    e.preventDefault()
-                    saveNote(x.id, draft)
-                  }}
-                >
-                  <label htmlFor="nota" className="text-sm text-muted-foreground">
-                    Suas anotações desta aula. Só você vê.
-                  </label>
-                  <Textarea id="nota" value={draft} onChange={(e) => setDraft(e.target.value)} rows={4} placeholder="Ex.: testar orçamento maior na campanha de inverno" />
-                  <div className="flex items-center gap-3">
-                    <Button type="submit" size="sm" disabled={!noteDirty}>
-                      Salvar anotação
-                    </Button>
-                    {noteDirty && <span className="text-xs text-muted-foreground">alterações não salvas</span>}
-                  </div>
-                </form>
+                {previa ? (
+                  <p className="text-sm text-muted-foreground">Na prévia de rascunho as anotações não são salvas.</p>
+                ) : (
+                  <form
+                    className="flex flex-col gap-2"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      void salvarNota()
+                    }}
+                  >
+                    <label htmlFor="nota" className="text-sm text-muted-foreground">
+                      Suas anotações desta aula. Só você vê.
+                    </label>
+                    <Textarea id="nota" value={rascunho} onChange={(e) => setRascunho(e.target.value)} rows={4} maxLength={10000} placeholder="Ex.: testar orçamento maior na campanha de inverno" />
+                    <div className="flex items-center gap-3">
+                      <Button type="submit" size="sm" disabled={!anotacaoMudou || salvando}>
+                        Salvar anotação
+                      </Button>
+                      {anotacaoMudou && <span className="text-xs text-muted-foreground">alterações não salvas</span>}
+                    </div>
+                  </form>
+                )}
               </TabsContent>
             </Tabs>
           </div>
@@ -197,22 +228,23 @@ function LessonView({ courseId, lessonId }: { courseId: string; lessonId: string
           <aside className="min-w-0 @4xl:col-span-4" aria-labelledby="conteudo-formacao">
             <Panel
               title={
-                <Link to={courseHref(c)} id="conteudo-formacao" className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-                  {c.title}
+                <Link to={enderecoDaFormacao(f)} id="conteudo-formacao" className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                  {f.titulo}
                 </Link>
               }
               className="@4xl:sticky @4xl:top-4"
             >
               <div className="flex flex-col gap-4">
-                {s.done > 0 && <CourseProgress done={s.done} total={s.total} label={c.title} className="w-full" barClassName="w-full" />}
-                <LessonList course={c} currentId={x.id} nextId={s.next?.id} compact />
+                {s.feitas > 0 && <CourseProgress done={s.feitas} total={s.total} label={f.titulo} className="w-full" barClassName="w-full" />}
+                <LessonList formacao={f} atual={x.slug} proxima={s.proxima?.id} compacta />
               </div>
             </Panel>
           </aside>
         </div>
       </div>
 
-      {s.completedAt && <CertificateDialog course={c} completedAt={s.completedAt} open={cert} onOpenChange={setCert} />}
+      {f.certificado && <CertificateDialog codigo={f.certificado.codigo} open={cert} onOpenChange={setCert} />}
+      {certificado.dialogo}
     </div>
   )
 }

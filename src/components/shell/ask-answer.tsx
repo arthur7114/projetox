@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { cn } from "@/lib/utils"
-import type { Answer, Feedback } from "@/mocks/ask"
+import type { Answer, Feedback } from "@/lib/ia/resposta"
 
 // Blocos de domínio da resposta da IA (PD-016), fora do chat: usados pela conversa do Perguntar à IA
 // (`ask-conversation.tsx`, sobre AI Elements) e pelo resultado entregue por um resumo da IA (Relatórios · PD-066).

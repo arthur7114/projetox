@@ -16,6 +16,8 @@ export type NavItem = {
   to: string
   /** Área que ainda não existe no produto: a página diz o que vem e o que usar hoje (PD-044). */
   soon?: boolean
+  /** Área em Beta com dados de exemplo (PD-087, exceção): o menu e a paleta dizem "beta". */
+  beta?: boolean
   /** Rotas fora do menu que pertencem a este item (acendem ele na sidebar). */
   also?: string[]
 }
@@ -38,8 +40,8 @@ export const nav: NavEntry[] = [
       { title: "Metas", to: "/goals" },
     ],
   },
-  { title: "Análise competitiva", to: "/competitors", icon: ScanSearch, soon: true },
-  { title: "Monitor de GEO", to: "/geo", icon: Radar, soon: true },
+  { title: "Análise competitiva", to: "/competitors", icon: ScanSearch, beta: true },
+  { title: "Monitor de GEO", to: "/geo", icon: Radar, beta: true },
   { title: "Marketing OS", to: "/agents", icon: Waypoints },
   { title: "Formações", to: "/learn", icon: GraduationCap },
   { title: "Processos", to: "/processes", icon: FolderOpen },
@@ -64,5 +66,5 @@ export function isNavActive(pathname: string, item: NavItem): boolean {
 /** Destinos do menu em ordem, com o grupo de cada subitem (paleta Ctrl/Cmd+K). */
 export type NavDestination = NavItem & { icon: LucideIcon; group?: string }
 export const navDestinations: NavDestination[] = nav.flatMap((e): NavDestination[] =>
-  e.children ? e.children.map((c) => ({ ...c, icon: e.icon, group: e.title })) : [{ title: e.title, to: e.to, soon: e.soon, also: e.also, icon: e.icon }]
+  e.children ? e.children.map((c) => ({ ...c, icon: e.icon, group: e.title })) : [{ title: e.title, to: e.to, soon: e.soon, beta: e.beta, also: e.also, icon: e.icon }]
 )

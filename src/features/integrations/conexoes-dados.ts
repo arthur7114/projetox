@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 import { chamarApi } from "@/lib/conta/api"
 import { hojeEmBrasilia } from "@/lib/conta/periodo"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
 // Fontes de uma empresa real (fase 2 · PD-043 · PD-060), lidas de `GET /api/empresas/:id/conexoes`. Enquanto uma
 // fonte importa o histórico, a tela lê de novo a cada poucos segundos; cada leitura também puxa a sincronização
@@ -80,6 +80,12 @@ export function diaCurto(data: string | null): string {
   if (!data) return ""
   const [, m, d] = data.split("-").map(Number)
   return `${d} ${MESES[(m ?? 1) - 1]}`
+}
+
+/** Dia de um instante, no fuso de quem vê: "16 out" (com o ano, se não for o deste ano: "16 out 2025"). */
+export function diaDoInstante(iso: string, agora = new Date()): string {
+  const d = new Date(iso)
+  return `${d.getDate()} ${MESES[d.getMonth()]}${d.getFullYear() !== agora.getFullYear() ? ` ${d.getFullYear()}` : ""}`
 }
 
 /** Hora de um instante, no fuso de quem vê: "07:40". */

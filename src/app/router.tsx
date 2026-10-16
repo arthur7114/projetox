@@ -1,16 +1,13 @@
 import { createBrowserRouter } from "react-router"
 
 import { CrmRedirect, PlaybookRedirect, RoutinesRedirect, ToolsRedirect } from "@/app/redirects"
-import { soComLogin } from "@/app/so-com-login"
 import { AppShell } from "@/components/shell/app-shell"
-import { AgentsScreen } from "@/features/agents/agents-screen"
 import { AuditTabScreen } from "@/features/commerce/audit-tab-screen"
 import { CommerceScreen } from "@/features/commerce/commerce-screen"
 import { CustomersTabScreen } from "@/features/commerce/customers-tab-screen"
 import { CompetitorsScreen } from "@/features/competitors/competitors-screen"
 import { DashboardScreen } from "@/features/dashboards/dashboard-screen"
 import { DashboardsScreen } from "@/features/dashboards/dashboards-screen"
-import { SharedDashboardScreen } from "@/features/dashboards/shared-dashboard-screen"
 import { GeoScreen } from "@/features/geo/geo-screen"
 import { ProductDetailScreen } from "@/features/commerce/product-detail-screen"
 import { ProductsTabScreen } from "@/features/commerce/products-tab-screen"
@@ -53,16 +50,26 @@ export const router = createBrowserRouter([
       { path: "commerce/products/:productId", Component: ProductDetailScreen },
       { path: "intelligence", Component: IntelligenceScreen },
       { path: "intelligence/:insightId", Component: InsightDetailScreen },
-      { path: "agents", Component: AgentsScreen },
-      // A conversa carrega sob demanda: AI Elements traz markdown e realce de código (ADR-001).
-      // A conversa carrega sob demanda (AI Elements fora do bundle das telas). Aberta direto pelo endereço, a shell
-      // aparece e o miolo fica vazio o instante do carregamento; sem isto o roteador avisa no console a cada abertura.
-      { path: "agents/:agentId", lazy: () => import("@/features/agents/agent-chat-screen").then((m) => ({ Component: m.AgentChatScreen })), HydrateFallback: () => null },
+      // Marketing OS (PD-090): a moldura com a barra de conversas, o catálogo (Nova conversa) e a conversa com o agente.
+      // Tudo carrega sob demanda (AI Elements fora do bundle das telas · ADR-001); aberta direto pelo endereço, a shell
+      // aparece e o miolo fica vazio o instante do carregamento, e sem HydrateFallback o roteador avisa no console.
+      {
+        path: "agents",
+        lazy: () => import("@/features/agents/marketing-os").then((m) => ({ Component: m.MarketingOs })),
+        HydrateFallback: () => null,
+        children: [
+          { index: true, lazy: () => import("@/features/agents/catalogo").then((m) => ({ Component: m.NovaConversa })), HydrateFallback: () => null },
+          { path: ":agentId", lazy: () => import("@/features/agents/conversa").then((m) => ({ Component: m.ConversaComAgente })), HydrateFallback: () => null },
+        ],
+      },
       { path: "goals", Component: GoalsScreen },
       { path: "reports", Component: ReportsScreen },
       // Programação virou o resumo da IA de Relatórios (PD-066).
       { path: "routines", Component: RoutinesRedirect },
       { path: "learn", Component: LearnScreen },
+      // Edição do catálogo (PD-094): só a equipe da The Growth; carrega sob demanda, fora do bundle de quem estuda.
+      { path: "learn/editar", lazy: () => import("@/features/learn/editor-screen").then((m) => ({ Component: m.EditorDoCatalogo })), HydrateFallback: () => null },
+      { path: "learn/editar/:formacaoId", lazy: () => import("@/features/learn/editor-screen").then((m) => ({ Component: m.EditorDaFormacao })), HydrateFallback: () => null },
       { path: "learn/:courseId", Component: CourseDetailScreen },
       { path: "learn/:courseId/:lessonId", Component: LessonScreen },
       // Processos é a galeria de documentos (PD-072); Playbooks e Ferramentas viraram categorias dela.
@@ -82,14 +89,15 @@ export const router = createBrowserRouter([
   },
   // Contas (20 · 20.1 · 20.2 · 20.3 · PD-079): fora da shell e carregadas sob demanda; sem banco neste deploy, levam ao
   // Início (o protótipo não tem login · PD-080).
-  { path: "/entrar", lazy: () => import("@/features/conta/entrar-screen").then((m) => ({ Component: soComLogin(m.EntrarScreen) })), HydrateFallback: () => null },
-  { path: "/criar-conta", lazy: () => import("@/features/conta/criar-conta-screen").then((m) => ({ Component: soComLogin(m.CriarContaScreen) })), HydrateFallback: () => null },
-  { path: "/recuperar-senha", lazy: () => import("@/features/conta/recuperar-senha-screen").then((m) => ({ Component: soComLogin(m.RecuperarSenhaScreen) })), HydrateFallback: () => null },
-  { path: "/nova-senha", lazy: () => import("@/features/conta/recuperar-senha-screen").then((m) => ({ Component: soComLogin(m.NovaSenhaScreen) })), HydrateFallback: () => null },
-  { path: "/confirmar", lazy: () => import("@/features/conta/confirmar-screen").then((m) => ({ Component: soComLogin(m.ConfirmarScreen) })), HydrateFallback: () => null },
-  { path: "/convite/:token", lazy: () => import("@/features/conta/convite-screen").then((m) => ({ Component: soComLogin(m.ConviteScreen) })), HydrateFallback: () => null },
-  // Validação do certificado (09.3 · PD-035): fora da shell, é a página que abre quem recebe o link.
+  { path: "/entrar", lazy: () => import("@/features/conta/entrar-screen").then((m) => ({ Component: m.EntrarScreen })), HydrateFallback: () => null },
+  { path: "/criar-conta", lazy: () => import("@/features/conta/criar-conta-screen").then((m) => ({ Component: m.CriarContaScreen })), HydrateFallback: () => null },
+  { path: "/recuperar-senha", lazy: () => import("@/features/conta/recuperar-senha-screen").then((m) => ({ Component: m.RecuperarSenhaScreen })), HydrateFallback: () => null },
+  { path: "/nova-senha", lazy: () => import("@/features/conta/recuperar-senha-screen").then((m) => ({ Component: m.NovaSenhaScreen })), HydrateFallback: () => null },
+  { path: "/confirmar", lazy: () => import("@/features/conta/confirmar-screen").then((m) => ({ Component: m.ConfirmarScreen })), HydrateFallback: () => null },
+  { path: "/convite/:token", lazy: () => import("@/features/conta/convite-screen").then((m) => ({ Component: m.ConviteScreen })), HydrateFallback: () => null },
+  // Validação do certificado (09.3 · PD-035 · PD-094): fora da shell e sem login, é a página que abre quem recebe o link
+  // e a do certificado para imprimir ou salvar em PDF.
   { path: "/certificados/:codigo", Component: CertificateValidationScreen },
-  // Dashboard compartilhado (16.3 · PD-070): fora da shell, só leitura; o link carrega o dashboard.
-  { path: "/compartilhado/:token", Component: SharedDashboardScreen },
+  // Dashboard compartilhado (16.3 · PD-091): fora da shell, sem login e só leitura; carrega sob demanda.
+  { path: "/compartilhado/:token", lazy: () => import("@/features/dashboards/shared-dashboard-screen").then((m) => ({ Component: m.SharedDashboardScreen })), HydrateFallback: () => null },
 ])

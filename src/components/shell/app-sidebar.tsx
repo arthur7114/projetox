@@ -25,22 +25,27 @@ import {
 import { useConta } from "@/app/use-conta"
 import { PERFIL_LABEL } from "@/lib/conta/tipos"
 import { usePersistentState } from "@/lib/persist"
-import { activeCompany, empresaReal } from "@/mocks/companies"
-import { currentUser } from "@/mocks/misc"
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
 
 /** Área que ainda não existe (PD-044): o nome acessível do item também diz "em breve". */
 function Soon() {
   return <span className="ml-auto shrink-0 text-[11px] font-normal text-sidebar-foreground/70">em breve</span>
 }
 
+/** Área em Beta com dados de exemplo (PD-087): o rótulo fica no lugar do "em breve". */
+function Beta() {
+  return <span className="ml-auto shrink-0 text-[11px] font-normal text-sidebar-foreground/70">beta</span>
+}
+
 function RootItem({ item, icon: Icon }: { item: NavItem; icon: LucideIcon }) {
   const { pathname } = useLocation()
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton isActive={isNavActive(pathname, item)} tooltip={item.soon ? `${item.title} · em breve` : item.title} render={<NavLink to={item.to} end={item.to === "/"} />}>
+      <SidebarMenuButton isActive={isNavActive(pathname, item)} tooltip={item.soon ? `${item.title} · em breve` : item.beta ? `${item.title} · beta` : item.title} render={<NavLink to={item.to} end={item.to === "/"} />}>
         <Icon />
         <span>{item.title}</span>
         {item.soon && <Soon />}
+        {item.beta && <Beta />}
       </SidebarMenuButton>
     </SidebarMenuItem>
   )
@@ -103,19 +108,15 @@ function GroupItem({ title, icon: Icon, items, open, onOpenChange }: { title: st
   )
 }
 
-// A mesma pessoa nas duas empresas, com o papel que tem na empresa ativa (PD-041).
-const me = { ...currentUser, role: activeCompany.role }
-
 /**
- * Cartão da pessoa no rodapé. Com login (PD-079), o nome e o perfil são os da conta e o cartão abre o menu com Sair;
- * numa empresa de exemplo o perfil é o do exemplo (PD-080). Sem banco, o cartão do protótipo, sem menu.
+ * Cartão da pessoa no rodapé (PD-079 · PD-087): o nome e o perfil na empresa aberta, e o menu com Sair.
  */
 function CartaoDaPessoa() {
   const conta = useConta()
   const dentro = conta.modo === "dentro" ? conta : null
-  const nome = dentro?.eu?.pessoa?.nome || dentro?.usuario.email || me.name
-  const perfil = empresaReal ? PERFIL_LABEL[empresaReal.perfil] : me.role
-  const empresa = empresaReal?.nome ?? activeCompany.name
+  const nome = dentro?.eu?.pessoa?.nome || dentro?.usuario.email || ""
+  const perfil = empresaAberta ? PERFIL_LABEL[empresaAberta.perfil] : "Sem empresa"
+  const empresa = empresaAberta?.nome ?? "Configuração inicial"
   const iniciais = nome.split(/[\s@.]+/).filter(Boolean).map((n) => n[0]?.toUpperCase()).slice(0, 2).join("")
   const conteudo = (
     <>

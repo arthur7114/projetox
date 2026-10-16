@@ -1,8 +1,9 @@
-import { ChevronLeft } from "lucide-react"
-import { useEffect, useState } from "react"
-import { Link, useParams } from "react-router"
+import { ChevronRight, MoreHorizontal } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
+import { Link, useNavigate, useParams } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
+import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
@@ -10,40 +11,54 @@ import { EmpresaSemFonte } from "@/components/shell/empresa-sem-fonte"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
-import { criterioDoAchado, dadoDoAchado, desde, destinoDoAchado, nomeDaRegra, ROTULO_DA_SEVERIDADE, ROTULO_DO_GRUPO } from "@/features/intelligence/achado-texto"
+import { agenteDoAchado, criterioDoAchado, dadoDoAchado, desde, destinoDoAchado, nomeDaRegra, ROTULO_DA_SEVERIDADE, ROTULO_DO_GRUPO } from "@/features/intelligence/achado-texto"
 import { SeverityMark } from "@/features/intelligence/components/severity-mark"
 import { triarAchado, useAchadosReais, useMidia, type Achado } from "@/lib/conta/dados"
 import { formatar, metricas, type IdDaMetrica } from "@/lib/conta/metricas"
 import { diaCurto, faixa } from "@/lib/conta/periodo"
+import { reportLink } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
-// 04.1 Detalhe do achado na empresa real (fase 3 · PD-083 · fase 4 · PD-084): cabeçalho, DETECÇÃO (regra · valor vs
-// referência e limite · série dos 14 dias · conta · período), o dado, a LEITURA DA IA (interpretação · hipótese ·
-// recomendação, escrita pelo job quando o achado de Precisa de ação abre · Q86 A) e as ações, com o histórico.
+// 04.1 Detalhe do achado (PD-083 · PD-084 · PD-087): cabeçalho, DETECÇÃO (regra · valor vs referência e limite · série
+// dos 14 dias · conta · período), o dado, a LEITURA DA IA (interpretação · hipótese · recomendação, escrita pelo job
+// quando o achado de Precisa de ação abre · Q86 A) e as ações (Investigar · Pedir ao agente · Registrar decisão ·
+// Adiar · Resolver · Criar relatório), com o histórico. Abrir um achado aberto o marca como visto (o banco só aplica o
+// "visto" em achado aberto: não desfaz um "Adiar" que chegue antes dele).
 
 const ESTADO: Record<Achado["estado"], string> = { aberto: "Aberto", visto: "Visto", adiado: "Adiado", decidido: "Em acompanhamento", resolvido: "Resolvido" }
 
 export function AchadoDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
-  const { dados: fontes } = useConexoes(empresa.id)
+  const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
-  if (!fontes) return <Skeleton className="h-64 w-full" />
+  if (!fontes) return erro ? <TelaQueNaoCarregou titulo="Achado" oque="as fontes da empresa" tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
   if (!temDado(conexao)) return <EmpresaSemFonte empresa={empresa} />
   return <Detalhe empresa={empresa} conexao={conexao} />
 }
 
 function Detalhe({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }) {
   const { insightId = "" } = useParams()
-  const { dados, recarregar } = useAchadosReais(empresa.id)
+  const { dados, erro, recarregar } = useAchadosReais(empresa.id)
   const [decidindo, setDecidindo] = useState(false)
   const [texto, setTexto] = useState("")
   const [nota, setNota] = useState<string | null>(null)
   const a = dados?.achados.find((x) => x.id === insightId)
   const moeda = conexao.moeda ?? "BRL"
+  const navigate = useNavigate()
+
+  // Aberto e lido: vira "visto" uma vez (o histórico registra quem viu); os outros estados ficam como estão.
+  const marcado = useRef<string | null>(null)
+  const aberto = a?.estado === "aberto" ? a.id : null
+  useEffect(() => {
+    if (!aberto || marcado.current === aberto) return
+    marcado.current = aberto
+    void triarAchado(aberto, "visto").then((r) => (r.ok ? recarregar() : undefined))
+  }, [aberto, recarregar])
 
   useAskScreenContext("Achado", a ? [a.titulo, `dado: ${dadoDoAchado(a, empresa.vocabulario, moeda)}`] : [], a ? { kind: "insight", id: a.id } : undefined)
   const { setOpen } = useAskContext()
@@ -63,9 +78,16 @@ function Detalhe({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
         </Link>
       </div>
     )
-  if (!a) return <Skeleton className="h-64 w-full" />
+  if (!a) return erro ? <TelaQueNaoCarregou titulo="Achado" oque="o achado" erro={erro} tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
 
   const criterio = criterioDoAchado(a, empresa.vocabulario, moeda)
+  const agente = agenteDoAchado(a)
+  const relatorio = reportLink({
+    name: a.titulo,
+    scope: "Mídia · mensal",
+    sections: ["Resumo executivo", "Indicadores vs meta", "Precisa de ação", "Próximas ações"],
+    entity: a.nivel === "campanha" ? { kind: "campaign", id: a.entidadeId } : undefined,
+  })
   const triar = async (acao: "adiar" | "resolver" | "reabrir" | "decidir") => {
     const r = await triarAchado(a.id, acao, acao === "decidir" ? texto : undefined, acao === "decidir" ? (criterio ?? undefined) : undefined)
     await recarregar()
@@ -80,10 +102,19 @@ function Detalhe({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <header className="relative flex flex-col gap-2">
-        <Link to="/intelligence" className="flex w-fit items-center gap-1 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-          <ChevronLeft aria-hidden className="size-4" />
-          Achados
-        </Link>
+        <nav aria-label="Trilha" className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+          <Link to="/" className="shrink-0 rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            Início
+          </Link>
+          <ChevronRight aria-hidden className="size-3 shrink-0" />
+          <Link to="/intelligence" className="shrink-0 rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+            Achados
+          </Link>
+          <ChevronRight aria-hidden className="size-3 shrink-0" />
+          <span aria-current="page" className="truncate text-foreground">
+            {a.titulo}
+          </span>
+        </nav>
         <h1 className="flex items-start gap-2 font-display text-2xl font-semibold">
           <SeverityMark severity={a.severidade} className="mt-1.5 size-5 shrink-0" />
           {a.titulo}
@@ -133,10 +164,15 @@ function Detalhe({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
         </Card>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" role="toolbar" aria-label="Ações do achado">
         <Link to={destinoDoAchado(a)} className={cn(buttonVariants({ size: "sm" }))}>
           Investigar
         </Link>
+        {agente && a.estado !== "resolvido" && (
+          <Link to={`/agents/${agente.id}?achado=${encodeURIComponent(a.id)}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+            Pedir ao {agente.nome}
+          </Link>
+        )}
         {a.estado === "resolvido" ? (
           <Button variant="outline" size="sm" onClick={() => void triar("reabrir")}>
             Reabrir
@@ -158,6 +194,16 @@ function Detalhe({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
             </Button>
           </>
         )}
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Mais ações" />}>
+            <MoreHorizontal />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => navigate(relatorio)}>Criar relatório</DropdownMenuItem>
+            {/* As regras de meta e de orçamento leem as metas do mês; as de variação, o limite da regra (ligar ou desligar). */}
+            <DropdownMenuItem onClick={() => navigate("/goals")}>{a.regra.startsWith("G") || a.regra.startsWith("B") ? "Ajustar a meta" : "Ver as regras de detecção"}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <section aria-labelledby="historico" className="flex flex-col gap-2">

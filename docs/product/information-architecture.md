@@ -1,250 +1,297 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..075) · 2026-09-28 (abas do E-commerce · PD-075) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-065; Relatórios com resumo da IA · PD-066; Processos galeria · PD-072; Serviços catálogo · PD-073)
+Status: **navegação decidida** (PD-001..096) · 2026-10-16 (reforma: fim dos dados de exemplo e login obrigatório · PD-087; rotas novas: link público do dashboard, validação do certificado, edição das Formações, Comece por aqui, barra de conversas do Marketing OS, categorias de Integrações · PD-088 a PD-096) · 2026-09-28 (abas do E-commerce · PD-075) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-065; Relatórios com resumo da IA · PD-066; Processos galeria · PD-072; Serviços catálogo · PD-073)
+
+As mudanças de 16/10 foram decididas pelo Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite), seguindo padrões de mercado: ChatGPT e Claude.ai (histórico de conversa em barra lateral), HubSpot e Databox (dashboard por prompt), Looker Studio e Databox (link público vivo), Reportei e DashThis (relatório agendado), Supermetrics e Windsor (catálogo de conectores por categoria), Notion e Linear (poucos papéis, quem só olha entra por link).
 
 ## Regra
 
 Produto modular. Nenhuma jornada `Início → X → Y → Z` é obrigatória. Entrada direta válida em Formações · Processos · Dashboards · Marketing OS · Relatórios · Serviços.
-O menu é o da PD-065 (revisão de 24/09, substitui o print da PD-044): item, submenu, ordem e nome só mudam com decisão.
+O menu é o da PD-065 (revisão de 24/09, substitui o print da PD-044): item, submenu, ordem e nome só mudam com decisão. A reforma de 16/10 não mudou o menu: só marcou Análise competitiva e Monitor de GEO como Beta.
+Tudo o que a tela mostra é real (PD-087): vem do banco, da Meta Ads ou do OpenRouter. Onde a fonte não existe, a tela diz qual conector falta e não mostra zero nem exemplo (PD-095). Exceção: as duas áreas Beta, com dados de exemplo rotulados.
 
 ## Contexto global
 
-Toda tela opera sob `[Empresa ▾] [Período ▾]`. Conta / canal / loja são filtros locais.
-`[Empresa ▾]` (PD-041) troca de empresa e mostra, por empresa, quanto precisa de ação e quantas metas estão fora — a mesma conta do Início e de Metas; "Gerenciar empresas" leva a Configurações › Espaço de trabalho. No protótipo são duas: Norte (loja própria) e Clínica Aurora (lead, sem loja · PD-040). Trocar fica no mesmo módulo; um detalhe (campanha · produto · achado) volta à lista (PD-042).
-`Perguntar à IA` é ação global persistente no header de toda tela; abre painel contextual que pode expandir para conversa completa (PD-012). Não é item de navegação.
-`🔔 Notificações` (PD-037) fica ao lado, também em toda tela: recebe o que é entregue "no aplicativo" — achados (pelas preferências de Configurações), leituras de rotina, relatórios prontos, erro de integração, saldo de créditos de IA baixo ou esgotado (PD-057) — e leva ao item. Não é item de navegação nem destino.
-O que a pessoa faz no protótipo fica guardado neste navegador (PD-036), separado por empresa (PD-042); Configurações › Espaço de trabalho › "Restaurar dados de exemplo" volta ao seed das duas.
-Com login (PD-079 · PD-080): sem sessão, toda rota do app vai a `/entrar?voltar=`; o seletor lista as empresas da pessoa, do banco, e embaixo os **Exemplos** (Norte e Clínica Aurora). Na empresa da pessoa, Início, Desempenho (com o detalhe da campanha), Metas e Achados (com o detalhe) leem a Meta Ads de verdade quando ela tem dado (fase 3 · PD-083): um painel só da mídia no Início, campanha → conjunto → anúncio no Desempenho, metas do mês e as regras de detecção rodando no banco; sem dado, ou nas telas que ainda não leem (Dashboards, E-commerce, Relatórios, Marketing OS), fica a lacuna de fonte, que diz o estado da Meta Ads (nenhuma, importando o histórico, atualizada até a hora de hoje · PD-082, em falha, pedindo nova autorização ou desconectada) e leva a Integrações, onde ela conecta (fase 2 do ADR-002). Com dado da Meta Ads, o Perguntar à IA responde de verdade (fase 4 · PD-084), com as conversas no banco, de quem pergunta; o achado de Precisa de ação ganha a leitura da IA e o Início, os Insights do dia; Configurações ganha Créditos de IA do espaço, com o pedido de recarga ao time. Sem dado, o Perguntar à IA diz que não há dado; o sino fica vazio. Integrações, Configurações, Formações, Processos e Serviços abrem. O espaço de trabalho é gerenciado por quem o criou (PD-078). Sem banco no deploy, o app é o protótipo de sempre, sem login.
+Toda tela da shell opera sob `[Empresa ▾] [Período ▾]`. Conta / canal / loja são filtros locais.
+
+```
+sem sessão ───────────────→ /entrar?voltar=<onde estava>                       (PD-079)
+sessão, sem empresa ──────→ /onboarding: criar a primeira → Comece por aqui    (PD-087)
+sessão, com empresa ──────→ a tela pedida, com a empresa aberta
+deploy sem as variáveis ──→ "Configuração pendente" (diz o que falta definir)
+links públicos ───────────→ /compartilhado/:token · /certificados/:codigo, fora da shell e sem login
+```
+
+- `[Empresa ▾]` (PD-041) lista só as empresas da pessoa, do banco, com o resumo de cada uma (quanto precisa de ação, quantas metas estão fora). "Gerenciar empresas" leva a Configurações › Espaço de trabalho, onde se cria outra (até 3 do plano). Trocar recarrega no mesmo módulo; um detalhe (campanha · produto · achado) volta à lista (PD-042).
+- `Perguntar à IA` é ação global persistente no header de toda tela; abre painel contextual que pode expandir para conversa completa (PD-012). Não é item de navegação. Responde pelo OpenRouter com o modelo do espaço (PD-088) e aceita imagens (PD-089).
+- `🔔 Notificações` (PD-037 · PD-093) fica ao lado, em toda tela: avisos do banco, por pessoa, da empresa aberta e do espaço (achado novo em Precisa de ação, falha de conexão, saldo baixo ou esgotado, convite aceito, relatório pronto, resumo da IA, certificado, andamento de pedido de serviço). Leva ao item e marca como lida. Não é item de navegação nem destino.
+- Cada tela cuida da própria lacuna de fonte e da própria falha de leitura ("Não foi possível carregar X." com "Tentar de novo"). A lacuna genérica que a shell punha no lugar das telas de dado saiu (PD-087).
+- O navegador guarda só preferência de interface (submenu fechado, visão escolhida, favoritos de agentes, rascunho · PD-087). Saíram o estado das empresas de exemplo, "Restaurar dados de exemplo" e as simulações de falha e de saldo.
 
 ## Navegação (decidida)
 
 Menu da revisão de 24/09 (PD-065, substitui o print da PD-044). ● item · ○ subitem; o pai de um submenu abre e fecha a lista (aberta por padrão).
 
 ```
-APP                                                    [ Perguntar à IA ] · [🔔] em toda tela (PD-012 · PD-037)
+APP                                                    [ Perguntar à IA ] · [🔔] em toda tela (PD-012 · PD-037 · PD-093)
 │
-● Início                      Command Center · visões escolhidas pela pessoa (Geração de demanda padrão · Marketing · Vendas · E-commerce) · Insights   PD-001 · PD-067 · PD-068
-│   └── Achados  (fora do menu) "alertas e oportunidades": Feed → Achado → Action Preview · Insights › Ver todos   PD-004 · PD-008
+● Início                      painel da Meta Ads (ritmo · destaque · 4 cartões) · Insights · Precisa de ação   PD-001 · PD-068 · PD-083
+│   │                         sem dado: Comece por aqui (a mesma lista do /onboarding?passos=1)
+│   └── Achados  (fora do menu) "alertas e oportunidades": Feed → Achado → decisão registrada · Insights › Ver todos   PD-004 · PD-008
 │
 ● Inteligência                abre e fecha · "constrói, explora e analisa" (o Início resume e acompanha)
-│   ○ Dashboards              predefinidos · personalizados criados por prompt · compartilhar por link   PD-070 · PD-003
-│   │   ├── Marketing          → Desempenho · Visão geral   (Explorer: Meta · Google Ads · GA4)        PD-013 · PD-017
-│   │   │   └── Campaign Detail   drill inline: Ad Set (Meta) / Ad Group (Google) → Ads                PD-015
+│   ○ Dashboards              predefinidos da Meta Ads · personalizados por prompt · link público          PD-070 · PD-091
+│   │   ├── Marketing          → Desempenho · Visão geral (Meta Ads)                                     PD-013 · PD-083
+│   │   │   └── Detalhe da campanha   conjunto → anúncios inline · anúncios e criativos                  PD-015
 │   │   ├── Geração de demanda → Desempenho · Aquisição
-│   │   ├── Mídia paga         → Desempenho · Mídia                                                    PD-049
-│   │   ├── E-commerce         → E-commerce (fora do menu; sem loja: conectar loja, adicional)          PD-065
-│   │   │                        abas Visão geral · Produtos · Clientes · Auditoria                     PD-075
-│   │   │   └── Product Detail
-│   │   ├── Meta Ads vs Google Ads · Pago vs orgânico · Campanhas que vendem/convertem · Criativos · Produtos que mais vendem · Vendas (CRM)
-│   │   │                      → Dashboard (/dashboards/:id), montado com as peças da biblioteca        PD-070
-│   │   ├── Personalizados     Criar dashboard (/dashboards/novo, prompt → prévia → salvar · 5 créditos) → /dashboards/:id
-│   │   └── Compartilhado      /compartilhado/:token, fora da shell, só leitura
-│   ○ Relatórios              relatórios e resumos da IA · agenda · e-mail, WhatsApp, no aplicativo       PD-066 · PD-052
-│   ○ Metas                   metas do mês · benchmark do segmento ou do histórico                        PD-054 · PD-071
+│   │   ├── Mídia paga         → Desempenho · Mídia                                                       PD-049
+│   │   ├── E-commerce         → E-commerce (fora do menu): "Nenhuma loja conectada" até haver conector   PD-065 · PD-095
+│   │   │                        abas Visão geral · Produtos · Clientes · Auditoria                        PD-075
+│   │   │   └── Detalhe do produto
+│   │   ├── Campanhas que vendem/convertem · Criativos   → Dashboard (/dashboards/:id), com número       PD-091
+│   │   ├── Meta Ads vs Google Ads · Pago vs orgânico · Produtos que mais vendem · Vendas
+│   │   │                      → Dashboard, com o conector que falta e sem número                         PD-095
+│   │   ├── Personalizados     Criar dashboard (/dashboards/novo: conversa → prévia → Salvar · 5 créditos) → /dashboards/:id
+│   │   └── Compartilhado      /compartilhado/:token, fora da shell, sem login, só leitura, vivo         PD-091 · PD-096
+│   ○ Relatórios              relatórios (retrato) e resumos da IA · agenda · no aplicativo e e-mail · WhatsApp em breve   PD-066 · PD-092
+│   │   └── diálogos sobre a lista: Novo relatório (08.1), Execução (08.2), Novo resumo da IA (08.3) e Enviar agora (08.4)
+│   ○ Metas                   metas do mês · sugestão pelo mês passado · regras de detecção               PD-054 · PD-083
 │
-● Análise competitiva         em breve                                                                   PD-065
-● Monitor de GEO              em breve: onde a marca aparece nas respostas de IA                         PD-065
-● Marketing OS                catálogo de agentes · invocação contextual segue a principal · conversa com o agente  PD-018 · PD-058
-● Formações                   catálogo em cards · categorias · certificados › Formação › Aula           PD-035
-● Processos                   galeria de documentos para baixar (Playbooks · Modelos · Planilhas · Ferramentas · Cargos)   PD-072
-● Serviços                    catálogo (agência · consultoria) com Solicitar                             PD-073
+● Análise competitiva   beta  dados de exemplo rotulados                                                  PD-065 · PD-087
+● Monitor de GEO        beta  dados de exemplo rotulados: onde a marca aparece nas respostas de IA        PD-065 · PD-087
+● Marketing OS                barra de conversas · catálogo de agentes (= Nova conversa) · conversa com o agente   PD-058 · PD-090
+● Formações                   catálogo do banco · Formação › Aula · certificado                           PD-035 · PD-094
+│   └── Editar catálogo  (só a equipe da The Growth) /learn/editar › /learn/editar/:id                     PD-094
+● Processos                   galeria de documentos para baixar (Playbooks · Modelos · Planilhas · Ferramentas · Cargos)   PD-072 · PD-094
+● Serviços                    catálogo (agência · consultoria) com Solicitar · Seus pedidos               PD-073 · PD-094
 ● Administração               abre e fecha
-    ○ Integrações             Mídia · E-commerce (adicional) · CRM (adicional) · conectar em 3 passos    PD-043 · PD-074
-    ○ Configurações           Espaço de trabalho & Empresas · Contexto (com o critério de MQL) · Usuários e perfis · Notificações · IA externa · Plano · Créditos de IA
-                              └── Configuração inicial (/onboarding, fora do menu)
+    ○ Integrações             Mídia · Análise do site · E-commerce (adicional) · CRM (adicional) · Inteligência artificial
+    │                         ?categoria=midia | site | ecommerce | crm | ia · sem conector: "Em breve"    PD-074 · PD-088 · PD-095
+    │   └── Inteligência artificial (14.1, ?categoria=ia)  OpenRouter do espaço: conectar ou colar a chave, e o modelo   PD-088
+    ○ Configurações           Espaço de trabalho · Contexto da empresa · Usuários e perfis · Notificações · Plano · Créditos de IA
+                              ├── Configuração inicial (/onboarding, fora do menu: criar a primeira empresa)
+                              └── Comece por aqui (/onboarding?passos=1, fora do menu; botão em Configurações)
 
-redirecionam: /routines → /reports · /crm → Integrações › CRM · /tools · /playbooks · /playbooks/:id → /processes
+fora da shell, sem login: /compartilhado/:token (dashboard) · /certificados/:codigo (validação)
+redirecionam: /routines → /reports (`?leitura=` vira `?resumo=`, `?nova=1` abre o Novo resumo da IA) · /crm → Integrações › CRM · /tools · /playbooks · /playbooks/:id → /processes
 ```
 
 ## Padrões transversais
 
 ```
-Explorer      preset → métricas + dimensão + filtros → viz → tabela → drill-down   Desempenho · E-commerce   PD-017
-Perguntar à IA        [Perguntar à IA] → side panel (contexto pinned) → expandir · threads       toda tela                PD-012
-Evidência     DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO                   Inteligência · Perguntar à IA    PD-016
-Agente        ação contextual (Campaign · Product · Achado)                    Hub = secundário         PD-018
-Tracking      disponível → relação Mídia × E-commerce · insuficiente → CTA       02.3 · 03.2              PD-019
+Lacuna de fonte   a tela diz o conector que falta e o que vai mostrar; "Em breve" quando ele não existe   toda tela de dado    PD-095
+Falha de leitura  "Não foi possível carregar X." · [Tentar de novo]                                       toda tela que lê     (FalhaDeLeitura)
+Explorer          visão → métricas + filtros → gráfico → tabela → drill-down                              Desempenho          PD-017
+Perguntar à IA    [Perguntar à IA] → painel (contexto fixado) → expandir · conversas da pessoa · imagens  toda tela           PD-012 · PD-089
+Conversa          barra de conversas · Nova conversa · busca · grupos por data · renomear · fixar · excluir   Marketing OS     PD-090
+Evidência         DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO                                          Inteligência · IA   PD-016
+Agente            ação contextual: Campanha · Achado · documento de Processos → /agents/:id?…             Marketing OS        PD-018
+Custo de IA       o custo aparece antes, o débito é no servidor, sem saldo não roda                       telas que gastam    PD-057
+Beta              faixa "Beta · dados de exemplo" no topo; nada vai para a IA                             2 áreas             PD-087
 ```
 
 ## Agrupamentos
 
 ```
-VER        Início (+ Achados) · Inteligência › Dashboards (Desempenho · E-commerce · Dashboard · personalizados)
+VER        Início (+ Achados) · Inteligência › Dashboards (Desempenho · E-commerce · Dashboard · personalizados · link público)
 ENTENDER   Achados  (+ Perguntar à IA transversal)
-AGIR       Marketing OS · Inteligência › Relatórios (relatórios e resumos da IA) · Action Preview
+AGIR       Marketing OS · Inteligência › Relatórios (relatórios e resumos da IA) · decisão registrada no achado
 DIRIGIR    Inteligência › Metas
 APRENDER   Formações · Processos (galeria)
 CONTRATAR  Serviços
-OPERAR     Administração › Integrações · Configurações
-EM BREVE   Análise competitiva · Monitor de GEO
+OPERAR     Administração › Integrações · Configurações · Comece por aqui
+BETA       Análise competitiva · Monitor de GEO (dados de exemplo)
 ```
 
 ## Módulos e responsabilidades
 
 | Módulo | Responde | Não faz |
 |---|---|---|
-| Início | "como estou contra o plano, para onde vou, onde olhar agora" — visões escolhidas pela pessoa (PD-067), Insights (PD-068) | análise profunda; montar blocos; blocos "recentes" (PD-051) |
-| Achados (do Início) | "o que precisa de atenção, por quê, o que fazer" | ser lista genérica de notificações |
-| Inteligência › Dashboards | "que visão pronta existe, para quem serve, e qual eu preciso que não existe" — predefinidos, criados por prompt, compartilhados por link (PD-070) | construtor de arrastar e soltar (PD-003); ter dado próprio |
-| Desempenho (dashboard Marketing) | "quanto a mídia gastou e trouxe, onde, comparado a quê"; entrega (impressões · cliques · CTR · CPM · custo por clique) na visão Mídia (PD-049) | interpretar sozinho |
-| E-commerce (dashboard, fora do menu) | "quanto o e-commerce vendeu, quais produtos, quem compra, onde o funil da loja perde" (PD-051 · PD-065); abas Produtos (vendidos · abandonados · sem estoque), Clientes (base e RFV) e Auditoria da loja (PD-075) | virar ERP / gestão de pedidos |
-| Perguntar à IA (transversal) | "explique · aprofunde · compare" no contexto da tela | ser destino de navegação |
-| Marketing OS | "produza / analise X para mim" | agir sozinho nas plataformas |
-| Metas | definir alvo do mês, com sugestão pelo histórico ou pelo segmento (PD-071), e ver a projeção das cumulativas (PD-054) | mostrar performance; período livre; benchmark de investimento |
-| Relatórios | empacotar e distribuir: relatório (números) ou resumo da IA, agendado ou salvo, por e-mail, WhatsApp ou no aplicativo (PD-052 · PD-066) | executar ações nas plataformas |
-| Formações | aprender (catálogo · formação · aula · certificado) | avaliar / recomendar formações por IA (V2) |
+| Início | "como estou contra o plano, para onde vou, onde olhar agora": painel da Meta Ads, Insights, Precisa de ação (PD-083); sem dado, o que falta para começar | análise profunda; montar blocos; visões que dependem de GA4, loja ou CRM (voltam com os conectores) |
+| Comece por aqui | "o que falta para usar esta empresa de verdade": Meta Ads, IA, contexto, metas e equipe, com o estado de cada passo | bloquear o uso; configurar no lugar da tela dona do passo |
+| Achados (do Início) | "o que precisa de atenção, por quê, o que fazer" | ser lista genérica de notificações; aplicar mudança na Meta Ads |
+| Inteligência › Dashboards | "que visão pronta existe, para quem serve, e qual eu preciso que não existe": predefinidos da Meta Ads, criados por prompt, compartilhados por link (PD-091) | construtor de arrastar e soltar (PD-003); número de fonte não conectada |
+| Desempenho (dashboard Marketing) | "quanto a mídia gastou e trouxe, onde, comparado a quê": Visão geral, Mídia e Aquisição | interpretar sozinho |
+| E-commerce (dashboard, fora do menu) | hoje: dizer que nenhuma loja está conectada e o que a área vai mostrar (PD-095) | virar ERP; mostrar número sem loja |
+| Perguntar à IA (transversal) | "explique · aprofunde · compare" no contexto da tela, também sobre um print | ser destino de navegação |
+| Marketing OS | "produza / analise X para mim", com o dado da empresa; retomar conversas pela barra (PD-090) | agir sozinho nas plataformas |
+| Metas | definir o alvo do mês, com sugestão pelo mês passado, e ver a projeção das cumulativas (PD-054) | mostrar performance; período livre; benchmark de segmento inventado |
+| Relatórios | empacotar e distribuir: relatório (números, guardado como retrato) ou resumo da IA, agendado ou na hora, no aplicativo e por e-mail (PD-092) | executar ações nas plataformas; WhatsApp (em breve) |
+| Formações | aprender (catálogo · formação · aula · certificado); a equipe da The Growth edita o catálogo (PD-094) | avaliar / recomendar formações por IA (V2) |
 | Processos | baixar documentos prontos: playbooks, modelos, planilhas, ferramentas, cargos (PD-072) | virar gestão de projeto; gerar arquivo na hora |
-| Serviços | ver e pedir serviços de agência e consultoria (PD-073) | preço e contratação online |
-| Análise competitiva · Monitor de GEO | em breve: dizer o que vem e o que usar hoje | fingir dado ou função |
-| Administração › Integrações | conectar (autorizar · escolher conta · sincronizar), acompanhar as fontes e entender a falha (PD-055); E-commerce e CRM marcados adicional (PD-074) | configurar a plataforma (Configurações) |
-| Administração › Configurações | plataforma, empresas, contexto, pessoas e perfis (Administrador · Membro) com convites, notificações, plano Performance e add-ons (PD-053), créditos de IA: saldo da conta, consumo, histórico e compra (PD-057) | — |
+| Serviços | ver e pedir serviços de agência e consultoria; acompanhar o pedido (PD-073 · PD-094) | preço e contratação online |
+| Análise competitiva · Monitor de GEO | Beta: mostrar como a área vai ser, com exemplos rotulados (PD-087) | passar dado de exemplo para a IA; gastar crédito |
+| Administração › Integrações | conectar e acompanhar as fontes (Meta Ads) e a IA do espaço (OpenRouter, modelo); dizer o que vem em breve (PD-088 · PD-095) | configurar a plataforma (Configurações) |
+| Administração › Configurações | espaço e empresas, contexto da empresa, pessoas e perfis (Administrador · Membro) com convites, notificações, plano Performance, créditos de IA do espaço (saldo, consumo, histórico, recarga) | escolher o modelo de IA (Integrações) |
 
 ## Hierarquia de entidades (experiência)
 
 ```
-Workspace (Espaço de trabalho: empresas do plano, até 3)
- ├─ Empresa  (contexto · metas · perfil da pessoa · vocabulário de resultado: conversões e CPA ou leads e CPL · PD-048)   tudo abaixo é da empresa ativa (PD-042)
- │   ├─ Integrações  Mídia (Meta · Google Ads · GA4) · E-commerce (Shopify · Nuvemshop, adicional) · CRM (RD Station CRM · HubSpot · Pipedrive, adicional · PD-069)
- │   │    └─ uma conta por fonte (conta de anúncios · propriedade · loja), escolhida ao conectar (PD-043)
- │   ├─ Campaigns › Ad Sets (Meta) / Ad Groups (Google) › Ads   ·   Products (com loja) · Página de destino (sem loja)
- │   ├─ Metas · critério de MQL (PD-069) · dashboards personalizados e links compartilhados (PD-070)
- │   ├─ Inteligência items  (alerta · insight · oportunidade)
- │   ├─ Agent runs · Relatórios e resumos da IA · Ask threads · notificações do sino · pedidos de serviço (PD-073) · pessoas e convites (PD-053)
- └─ Pessoa   progresso em Formações · documentos baixados · preferências de notificação · visões escolhidas e visão lembrada do Início (PD-067) · submenus fechados · add-ons pedidos
-            o login de cada provedor é da pessoa: ao conectar, ela vê as contas das duas empresas e só escolhe as da empresa ativa
+Espaço de trabalho  (de quem criou · PD-078; empresas do plano, até 3)
+ │  IA do espaço: chave do OpenRouter (cifrada) e modelo escolhido (PD-088) · créditos de IA do espaço (PD-057 · PD-084)
+ ├─ Empresa  (contexto · vocabulário: conversões e CPA ou leads e CPL · PD-048)   tudo abaixo é da empresa aberta (PD-042)
+ │   ├─ Integrações  Meta Ads (uma conta, escolhida ao conectar · PD-043) · Google Ads · GA4 · loja · CRM ("Em breve" · PD-095)
+ │   ├─ Campanhas › Conjuntos › Anúncios (Meta Ads)
+ │   ├─ Metas e regras de detecção · Achados (alerta · insight · oportunidade) com decisões
+ │   ├─ Dashboards personalizados e links compartilhados (PD-091) · Relatórios, agendas e execuções · Resumos da IA (PD-092)
+ │   ├─ Conversas com os agentes (PD-090) · pedidos de serviço (PD-094) · pessoas e convites (PD-053)
+ └─ Pessoa   conversas do Perguntar à IA · imagens enviadas (PD-089) · notificações e preferências (PD-093)
+             progresso, anotações e certificados em Formações · documentos baixados (PD-094) · preferências de interface
+             o login da Meta é da pessoa: ao conectar, ela vê as contas a que tem acesso e escolhe a da empresa aberta
 ```
 
 ## Relações entre telas
 
 ```
-Início ──KPI Mídia──→ Desempenho (CTR · CPM → visão Mídia)        Início ──KPI E-commerce──→ E-commerce
-Início ──Insights › Ver todos──→ Achados ──→ Achado Detail ──Evidence──→ Desempenho | E-commerce (filtrado) ──→ Ask
-Dashboards ──Marketing──→ Desempenho · Visão geral   ──Geração de demanda──→ Desempenho · Aquisição (?visao=)   ──Mídia paga──→ Desempenho · Mídia   ──E-commerce──→ E-commerce | sem loja: Integrações (?categoria=ecommerce)
-Dashboards ──predefinido novo · personalizado──→ Dashboard /dashboards/:id ──Compartilhar──→ /compartilhado/:token   ──Enviar como relatório──→ Relatórios (assistente com o dashboard)
-Dashboards ──Criar dashboard──→ /dashboards/novo (prompt → prévia → Salvar, 5 créditos) ──→ Dashboard
-Início ──Personalizar──→ escolha das visões · visão sem conector ──Conectar──→ Integrações ?categoria=crm | ecommerce
-Início › Geração de demanda ──MQL sem critério──→ Configurações › Contexto   Metas ──Sem meta › Usar──→ meta com a sugestão (histórico ou segmento)
-Desempenho · E-commerce ──breadcrumb "Dashboards › …"──→ Dashboards        Achados ──breadcrumb "Início › Achados"──→ Início
-Lacuna de fonte (Início · faixas · Metas) ──"Conectar X"──→ Integrações ?conectar=X (diálogo: autorizar · escolher conta · sincronizar · PD-043)
-Configuração inicial ──Conectar──→ o mesmo diálogo        🔔 erro de integração ──→ reconectar a fonte ou tentar de novo (PD-055)
-Configurações › Dados de exemplo ──Simular falha──→ a fonte fica com autorização expirada ou erro em toda a plataforma
-Configurações › Dados de exemplo ──Simular saldo──→ créditos baixos ou esgotados: notas nas telas que gastam e aviso no 🔔 (PD-057)
-Perguntar à IA · agente · rotina · Marketing OS ──nota de saldo › Comprar créditos──→ Configurações › Créditos de IA ?comprar=1   |   Marketing OS e Plano ──saldo──→ Créditos de IA
-Análise competitiva · Monitor de GEO (em breve) ──"Enquanto isso"──→ Desempenho · Marketing OS · Formações
-Serviços ──Solicitar──→ pedido registrado na tela (da empresa)
-Desempenho ──→ Campaign Detail ──→ Ask "esta campanha" · Agent · Product(s) promovido(s) | sem loja: Página de destino (GA4) ──→ Agent Página de destino (PD-040)
-E-commerce ──→ Product Detail ──→ tráfego (GA4) · mídia (campanhas) · Ask · Agent (landing / criativo)
-E-commerce › Auditoria ──problema──→ Achado Detail        E-commerce › Produtos ──sem estoque──→ Achado (C7) · Product Detail
-Achado Detail ──Recommendation──→ Action Preview (camada) ──confirmar──→ decisão (texto · critério · data) ──→ Acompanhamento   |  Agent · Report · snooze
-Achado Detail ──Status ▾ › Registrar decisão…──→ Acompanhamento (qualquer achado com recomendação · PD-031 ampliada)
-Campaign · Product · Achado ──ação──→ Conversa com o agente (contexto pré-carregado)
-Achado Detail ──Agent──→ Conversa com o agente (?achado=) ──"Anexar ao achado"──→ Achado Detail (resultado no histórico → decidir)
-Metas ──→ Início (●) · Desempenho / E-commerce (linha de meta) · Inteligência (regras)
-Formações ──Formação──→ Aula ──materiais──→ documento da galeria de Processos (PD-072)
-Processos ──Baixar──→ arquivo (DOCX · XLSX · PDF)   ──Aplicar com agente──→ Conversa com o agente (?material=)
-Perguntar à IA ──"Para aprofundar"──→ documento de Processos · Formação (PD-056 · PD-072)
-Relatórios › resumo da IA ──execução──→ Histórico ──Ver resultado──→ leitura entregue (motor do Perguntar à IA) · 🔔 · e-mail · WhatsApp
-Campaign · Product · Achado ──"Relatório"──→ Relatórios (assistente com a entidade de origem: o corpo fala só dela)
-Relatórios ──→ Report View (Precisa de ação = fila viva · Próximas ações = decisões) ──→ Perguntar à IA "interprete" · Achado Detail (link)
+Criar conta → /onboarding (criar a primeira empresa) → /onboarding?passos=1 Comece por aqui
+Comece por aqui ──Meta Ads──→ Integrações ?categoria=midia   ──IA──→ Integrações ?categoria=ia   ──contexto──→ Configurações ?secao=context
+                ──metas──→ Metas   ──equipe──→ Configurações ?secao=users   ──Ir para o Início──→ Início
+Início ──cartão──→ Desempenho ?visao=…&metrica=…        Início sem dado ──→ Comece por aqui (no próprio Início)
+Início ──Insights › Ver todos──→ Achados ──→ Achado ──Investigar──→ Desempenho | Detalhe da campanha ──→ Perguntar à IA
+Achado ──Pedir ao <agente>──→ /agents/:id?achado=<id>       Campanha ──Pedir ao agente──→ /agents/:id?campanha=<id>
+Achado · Campanha ──Criar relatório──→ Relatórios (com a entidade de origem)
+Achado ──Registrar decisão──→ Acompanhamento (critério · data) ──na data──→ Resolvido | volta a Precisa de ação
+Dashboards ──Marketing──→ Desempenho · Visão geral   ──Geração de demanda──→ Desempenho · Aquisição   ──Mídia paga──→ Desempenho · Mídia
+Dashboards ──E-commerce──→ E-commerce (Nenhuma loja conectada) ──Abrir Integrações──→ Integrações ?categoria=ecommerce
+Dashboards ──predefinido · personalizado──→ /dashboards/:id ──Compartilhar──→ link /compartilhado/:token (período móvel, revogável)
+Dashboards ──Criar dashboard──→ /dashboards/novo (conversa → prévia → Salvar, 5 créditos) ──→ /dashboards/:id
+Dashboard ──Pedir mudança──→ /dashboards/novo com o de origem (personalizado: nova versão; predefinido: personalizado novo)
+Dashboard sem conector ──Ver em Integrações──→ Integrações ?categoria=… ("Em breve")
+Desempenho · E-commerce ──caminho "Dashboards › …"──→ Dashboards        Achados ──caminho "Início › Achados"──→ Início
+Integrações ──Conectar a Meta Ads──→ login da Meta ──volta──→ escolher a conta ──→ importar (primeira sincronização)
+Integrações ──Conectar com o OpenRouter──→ login no OpenRouter (PKCE) ──volta──→ IA ligada · modelo ▾   | colar a chave
+Telas de IA sem chave ──Conectar o OpenRouter──→ Integrações ?categoria=ia   (quem não gerencia: "peça a <nome>")
+🔔 ──→ achado · Integrações (falha) · Créditos de IA · Configurações › Usuários · /reports?execucao= · /reports?resumo= · Serviços
+Telas que gastam ──nota de saldo › pedir recarga──→ Configurações ?secao=creditos&comprar=1
+Marketing OS ──Nova conversa──→ catálogo ──agente──→ /agents/:id ──primeiro envio──→ conversa na barra (?conversa=<id>)
+Marketing OS barra ──conversa──→ /agents/:id?conversa=<id>   (renomear · fixar · excluir no ⋯)
+Processos ──Baixar──→ arquivo (DOCX · XLSX · PDF)   ──Aplicar com agente──→ /agents/:id?material=<id>
+Formações ──Formação──→ Aula ──documentos──→ Processos   ──todas as aulas──→ certificado ──Copiar link──→ /certificados/:codigo
+Formações ──Editar catálogo (equipe)──→ /learn/editar ──→ /learn/editar/:id (aulas, publicar, ver como aluno)
+Serviços ──Solicitar──→ pedido da empresa no banco + e-mail ao time ──andamento──→ 🔔 · Seus pedidos
+Relatórios ──Novo relatório | Novo resumo da IA──→ agenda e entrega ──execução──→ histórico · 🔔 · e-mail
+Monitor de GEO (Beta) ──Abrir no Marketing OS──→ Planejador de conteúdo (com os dados da empresa, não os de exemplo)
+Configurações ──Comece por aqui──→ /onboarding?passos=1   Configurações › Espaço de trabalho ──Modelo de IA──→ Integrações ?categoria=ia
 Qualquer tela ──[Perguntar à IA]──→ painel contextual ──→ conversa completa
-Qualquer tela ──[🔔]──→ achado · resultado de resumo da IA (/reports?resumo=) · relatório pronto (/reports?execucao=) · Integrações
 ```
 
 ## Inteligência — camadas (PD-008) e padrão de evidência (PD-016)
 
 ```
-DETECÇÃO       regra · meta · limite · variação %        determinística
+DETECÇÃO       regra · meta · limite · variação %        determinística, no banco (interno.detectar)
 INTERPRETAÇÃO  o que significa, hipótese provável         IA
 RECOMENDAÇÃO   o que fazer, com evidência                 IA apoiada por evidência
-AÇÃO           Agent · ajuste (preview) · Report · Ask · ignorar / snooze
+AÇÃO           Agente · decisão registrada · Relatório · Perguntar · adiar / resolver
 
 Evidência (Inteligência e Perguntar à IA):  DADO → INTERPRETAÇÃO → HIPÓTESE → RECOMENDAÇÃO. Hipótese nunca vira causa.
+A Meta Ads só tem leitura: nada é aplicado na conta; a ação proposta vira decisão registrada no achado.
 ```
 
-## Perguntar à IA — capacidade transversal (PD-002 · PD-012)
+## Perguntar à IA — capacidade transversal (PD-002 · PD-012 · PD-084 · PD-088 · PD-089)
 
 ```
 qualquer tela
     ↓
 [ Perguntar à IA ]            header, sempre visível
     ↓
-painel contextual     CONTEXT PINNED: contexto da tela no momento da abertura
+painel contextual     CONTEXTO FIXADO: contexto da tela no momento da abertura
     ↓                 tela atrás muda → contexto NÃO troca sozinho → [Atualizar contexto] ou nova conversa
-expandir → conversa completa · threads salvas por company (contexto inicial · mensagens · mudanças explícitas de contexto · entidades / fontes / períodos)
+pergunta (+ até 4 imagens) → Copiloto no servidor (OpenRouter, modelo do espaço) consulta a Meta Ads com a sessão da pessoa
+    ↓
+resposta com dado (1 crédito) | sem dado ("Onde conferir", não gasta)
+expandir → conversa completa · conversas no banco, da pessoa, por empresa
+estados: IA desligada → Conectar o OpenRouter (ou a quem pedir) · API fora → Tentar de novo · sem empresa → Criar empresa
 ```
 
 | Tela | Contexto que acompanha |
 |---|---|
-| Início | company · período · Indicadores vs meta |
-| Desempenho / Explorer | visão atual: métricas · dimensão · filtros |
-| Campaign Detail | Campaign X · período · insights ativos |
-| E-commerce / Product Detail | Product Y · venda × tráfego × mídia |
-| Achado Detail | insight + evidências |
-| Report View | report · período |
+| Início | empresa · período · indicadores vs meta |
+| Desempenho | visão atual: métricas · filtros |
+| Detalhe da campanha | campanha · período · achados ativos |
+| Achado | achado + evidências |
+| Dashboard · Relatórios | o que está aberto · período |
+| Áreas Beta | só que a área tem dados de exemplo (os números de exemplo não vão para a IA) |
 
-Resposta sempre no padrão de evidência (PD-016): DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO, com fonte · conta · período.
-A tela declara também **a entidade** (campanha · produto · achado): a resposta sai do seed dela e da fila viva, não de um roteiro fixo — perguntar pela Bolsa Tote Couro não pode devolver o funil do Vestido Midi Linho (usability-review U1). Pergunta com premissa falsa é corrigida antes da resposta.
+Resposta sempre no padrão de evidência (PD-016), com fonte · conta · período. A tela declara **a entidade** (campanha · achado) e a resposta consulta o dado dela na Meta Ads. Quando o número vem do print, a IA diz isso e compara com a Meta Ads (PD-089). Pergunta com premissa falsa é corrigida antes da resposta.
 
-## Marketing OS (agentes) — organização (PD-058 · PD-044 · ADR-001)
+## Marketing OS (agentes) — organização (PD-058 · PD-085 · PD-090 · ADR-001)
+
+Padrão ChatGPT e Claude.ai: barra de conversas à esquerda, a conversa ocupa o resto; "Nova conversa" abre o catálogo de agentes.
 
 ```
-Hub /agents
-├─ Conversas recentes (retomar)            "21 agentes · N créditos de IA" → Configurações › Créditos de IA (PD-057)
-├─ busca · Todos | Copilotos | Apresentações | Imagens e design · área ▾ · ☆ Favoritos
-└─ cartões (ícone · nome · categoria e custo)  │  agente selecionado: Entrada → Processo → Saída · custo · plano
-                                        │  "Conversar com o agente"   (abaixo de lg o cartão abre a conversa)
-Conversa /agents/:id  (?conversa= retoma · ?campaign= ?product= ?achado= ?material= fixam o contexto)
-pedido (grátis) → [pergunta o que falta] → [Gerar … · N créditos] → raciocínio → fontes → entrega (evidência primeiro)
-      → ação proposta ⟶ confirmar → prévia do achado com a proposta do agente  |  recusar → nada muda
-      → pergunta (1 crédito, sem refazer) · Gerar de novo (N) · salvar · exportar · relatório · anexar ao achado · duplicar · útil / não útil
+┌ Conversas ─────────────┬──────────────────────────────────────────────────────────┐
+│ [Nova conversa]        │ /agents  (catálogo = Nova conversa)                       │
+│ [Buscar conversas    ] │ busca · Todos | Copilotos | Apresentações | Imagens · ☆   │
+│ Fixadas                │ cartões: nome, o que faz, custo e o que falta na empresa  │
+│  Plano de mídia nov  ⋯ │                                                           │
+│ Hoje                   │ /agents/:id?conversa=<id>                                 │
+│  Criativos da Prosp… ⋯ │ pedido (grátis) → [o agente pergunta o que falta]         │
+│ Ontem · 7 dias ·       │ → [Gerar … · N créditos] → raciocínio → fontes → entrega  │
+│ 30 dias · Antes        │ → pergunta sobre a entrega (1 crédito com dado)           │
+│  ⋯ renomear · fixar ·  │ → ação proposta → confirmar → decisão no achado           │
+│    excluir             │ campo: texto + até 4 imagens (clipe · colar · arrastar)   │
+└────────────────────────┴──────────────────────────────────────────────────────────┘
+celular: a barra vira painel lateral, aberto pelo botão "Abrir as conversas" do topo
 ```
 
-Catálogo (PD-058 = PRD § 21; vai diminuir com a lista do colega do usuário, Q64 A): 12 copilotos · 5 apresentações · 4 de imagens e design, nas áreas Marketing · Vendas · Growth · CRM · E-commerce. As cinco capacidades da PD-039 seguem com os mesmos ids e são as chamadas contextuais (PD-018): campanha → Criativo · Página de destino (sem loja: + Texto) · produto → Página de destino · Texto · achado → a do achado · documento de Processos → a do material. Apresentações e imagens pedem plano Crescimento; sem a fonte (loja, CRM) o agente diz isso e não cobra. Créditos: os da conta (PD-057); na conversa só a entrega gasta.
+- Catálogo: 21 agentes, rodando no servidor pelo OpenRouter com o dado da Meta Ads e o contexto da empresa; os 17 que a Meta Ads sustenta entregam com número (PD-085). Agente que precisa de fonte que não existe diz isso e não cobra: Analista de funil e Especialista em rastreamento ("Precisa de GA4"), Analista de e-commerce ("Precisa de loja"); o Gestor de CRM entrega o modelo sem número. Sem a Meta Ads, os agentes que leem campanhas trabalham com o print ("Sem Meta Ads: lê o print" · PD-089).
+- Chamada contextual (PD-018): `?campanha=` (Campanha › Pedir ao agente), `?achado=` (Achado › Pedir ao <agente>), `?material=` (Processos › Aplicar com agente). A conversa nasce com o contexto fixado.
+- Título da conversa gerado pela IA no primeiro envio (troca o provisório só se a pessoa não renomeou); a conversa fica no banco, de quem conversou, na empresa. A tela manda só a mensagem nova, e o servidor grava o turno.
+- Créditos: pedir e a pergunta do agente não gastam; a entrega custa o do agente; depois dela, só a resposta com dado custa 1 (PD-085 · PD-090).
 
 ## Implementação (PD-021) — rota ↔ tela ↔ arquivo
 
 ```
-Shell        src/components/shell/app-shell.tsx      SidebarProvider › AppSidebar + SidebarInset › AppHeader + <Outlet/>
-Sidebar      src/components/shell/app-sidebar.tsx     navy da marca real (PD-045) · aberta: logotipo The Growth em negativo · rail: símbolo (brand-mark.tsx) · menu da PD-065 em nav.ts (`nav`): raiz + 2 submenus que abrem e fecham (Collapsible; fechados = preferência da pessoa `menu:recolhidos`); rail de ícones: o pai abre um menu ao lado; "em breve" no item; rotas fora do menu acendem o dono (`also`: /performance · /commerce · /dashboards/* → Dashboards · /intelligence → Início · /onboarding → Configurações); footer: bloco do usuário (mock `currentUser` com o papel na empresa ativa, sem menu)
-Empresa      src/components/shell/company-menu.tsx    seletor com resumo (PD-041 · lib/company-summary.ts); empresas e empresa ativa em mocks/companies.ts; trocar = gravar e recarregar em `pathForSwitch` (PD-042)
-Header       src/components/shell/app-header.tsx      [SidebarTrigger] [Empresa ▾] [Período ▾] [Comparação ▾] … [🔔] [Perguntar à IA]; sino em notifications-menu.tsx (PD-037, dados em app/notifications.tsx); seleções vivem no AskContextProvider (header.*); abaixo de `md` a Comparação sai do header (segue visível nos chips do Perguntar à IA), Perguntar à IA nunca sai
-Perguntar à IA       src/components/shell/ask-panel.tsx       painel não-modal à direita (contextual) + Sheet largo (expanded); conversa em ask-thread.tsx; mock em src/mocks/ask.ts; não é rota · conversa sobre AI Elements: ask-conversation.tsx (carrega ao abrir) · runtime: features/ask-ai/runtime (ADR-001)
-             src/components/shell/ask-context.tsx     contexto da tela (escopo + detalhes + entidade) via useAskScreenContext; estado open compartilhado (botões "Perguntar à IA sobre…" nas telas); company/período/comparação selecionados no header (visuais, sem persistência) alimentam os chips do Ask
+Shell        src/components/shell/app-shell.tsx      só com sessão (sem ela, /entrar); sem empresa, /onboarding; sem banco, "Configuração pendente"
+                                                     SidebarProvider › AppSidebar + AppHeader + <Outlet/>; cada tela cuida da própria lacuna
+Sidebar      src/components/shell/app-sidebar.tsx     oceano (PD-086) · menu da PD-065 em nav.ts (`nav`, `beta` nos dois itens Beta); submenus fechados = preferência
+                                                     `menu:recolhidos`; rotas fora do menu acendem o dono (`also`); rodapé: a pessoa logada, o perfil na empresa e Sair
+Empresa      src/components/shell/company-menu.tsx    empresas da pessoa (useConta); empresa aberta em lib/conta/empresa-aberta.ts; trocar = gravar e recarregar em `pathForSwitch`
+Header       src/components/shell/app-header.tsx      [SidebarTrigger] [Empresa ▾] [Período ▾] [Comparação ▾] … [🔔] [Perguntar à IA]; sino em notifications-menu.tsx (app/notifications.tsx, do banco)
+Perguntar à IA  src/components/shell/ask-panel-empresa-real.tsx   painel não-modal + expandido; conversa em ask-conversation.tsx (carrega ao abrir); sem empresa: ask-panel-sem-dado.tsx
+             src/components/shell/ask-context.tsx     contexto da tela (escopo + detalhes + entidade) via useAskScreenContext
 Router       src/app/router.tsx                       createBrowserRouter; layout route "/" = AppShell
+Dados        src/lib/conta/*                          hooks e chamadas da API (chamarApi, fetch simples); src/lib/ia/* tipos da resposta e sugestões
 
-/                                   01  Início              features/home/home-screen.tsx
-/dashboards                         16  Dashboards          features/dashboards/dashboards-screen.tsx   (predefinidos com "para quem" · personalizados · PD-070)
-/dashboards/novo                    16.2 Criar dashboard    features/dashboards/create-dashboard-screen.tsx   (AI Elements, carrega ao abrir · 5 créditos)
-/dashboards/:dashboardId            16.1 Dashboard          features/dashboards/dashboard-screen.tsx   (peças da biblioteca · Compartilhar · Enviar como relatório)
-/compartilhado/:token               16.3 Compartilhado      features/dashboards/shared-dashboard-screen.tsx   (fora da shell · só leitura)
-/performance                        02  Desempenho       features/performance/performance-screen.tsx   (Explorer implementado; fora do menu: dashboard Marketing; `?visao=` abre um preset: aquisicao · midia (PD-049))
-/performance/campaigns/:campaignId  02.3 Campaign Detail  features/performance/campaign-detail-screen.tsx   (implementada; Ad Sets/Ad Groups → Ads inline)
-/commerce                           03  E-commerce          features/commerce/commerce-screen.tsx   (fora do menu: dashboard E-commerce · PD-065; empresa sem loja: "nenhuma loja conectada" · PD-040)
-/commerce/products/:productId       03.2 Product Detail   features/commerce/product-detail-screen.tsx   (implementada; funil GA4 + campanhas via tracking)
-/intelligence                       04  Achados           features/intelligence/intelligence-screen.tsx   (implementada; fora do menu: "ver todos" do Início, que deriva do mesmo seed)
-/intelligence/:insightId            04.1 Achado Detail   features/intelligence/insight-detail-screen.tsx   (implementada; Action Preview = Dialog)
-/agents                             06  Marketing OS       features/agents/agents-screen.tsx   (implementada; catálogo do PRD + agente selecionado · PD-058)
-/agents/:agentId                    06.1 Conversa         features/agents/agent-chat-screen.tsx   (implementada; AI Elements · ?conversa= · ?campaign= · ?product= · ?achado= fixam o contexto)
-/goals                              07  Metas             features/goals/goals-screen.tsx   (implementada, baixa profundidade)
-/reports                            08  Relatórios           features/reports/reports-screen.tsx   (relatórios e resumos da IA · PD-066; `?resumo=` abre o resultado; `?nova=1` abre o Novo resumo da IA; `/routines` redireciona)
-/learn                              09  Formações            features/learn/learn-screen.tsx   (implementada; catálogo · `?categoria=` · `?q=`; `?aba=playbooks` antigo redireciona para /processes)
-/learn/:courseId                    09.1 Formação           features/learn/course-detail-screen.tsx   (implementada; mock · PD-035)
-/learn/:courseId/:lessonId          09.2 Aula               features/learn/lesson-screen.tsx   (implementada; player mock · PD-035)
-/certificados/:codigo               09.3 Validação          features/learn/certificate-validation-screen.tsx   (implementada; fora da shell, página de quem recebe o link · PD-035)
-/processes                          10  Processos            features/processes/processes-screen.tsx   (galeria · `?categoria=` · `?q=` · `?item=` · PD-072; /playbooks, /playbooks/:id e /tools redirecionam)
-/services                           19  Serviços             features/services/services-screen.tsx   (catálogo com Solicitar · PD-073)
-/competitors · /geo                 17  Áreas em breve       features/competitors · features/geo   (`components/domain/soon-area.tsx`; /crm redireciona a Integrações › CRM)
-/integrations                       14  Integrações          features/integrations/integrations-screen.tsx   (implementada; ConnectionsProvider; conectar em 3 passos `components/connect-dialog.tsx` · `?conectar=` · `?categoria=` · PD-043)
-/onboarding                         11  Onboarding        features/onboarding/onboarding-screen.tsx   (fora do menu; 4 passos; conectar = o mesmo diálogo)
-/settings                           12  Configurações          features/settings/settings-screen.tsx   (implementada; Administração › Configurações; tabs 12.2–12.4 + Plano Performance + Créditos de IA `?secao=creditos` `&comprar=1`; pessoas e convites; Dados de exemplo › Simular falha e Simular saldo · PD-053 · PD-055 · PD-057)
-/entrar · /criar-conta               20 · 20.1 Contas        features/conta/entrar-screen.tsx · criar-conta-screen.tsx   (fora da shell, carregam ao abrir; sem sessão, toda rota do app vai a /entrar?voltar= · PD-079)
-/recuperar-senha · /nova-senha      20.2 Recuperar senha    features/conta/recuperar-senha-screen.tsx   (/nova-senha abre pelo link do e-mail)
-/confirmar                          20.1 (link do e-mail)   features/conta/confirmar-screen.tsx   (sem tela própria: confirma o e-mail e segue para o convite ou a Configuração inicial)
+/                                   01  Início              features/home/home-screen.tsx › inicio-empresa-real.tsx · comece-por-aqui.tsx (sem dado)
+/dashboards                         16  Dashboards          features/dashboards/dashboards-screen.tsx   (predefinidos · personalizados · PD-091)
+/dashboards/novo                    16.2 Criar dashboard    features/dashboards/create-dashboard-screen.tsx   (lazy; AI Elements; 5 créditos)
+/dashboards/:dashboardId            16.1 Dashboard          features/dashboards/dashboard-screen.tsx   (predefinido por slug ou personalizado por id · Compartilhar)
+/compartilhado/:token               16.3 Compartilhado      features/dashboards/shared-dashboard-screen.tsx   (lazy; fora da shell, sem login, só leitura)
+/performance                        02  Desempenho          features/performance/performance-screen.tsx   (`?visao=` geral · midia · aquisicao · `?metrica=`)
+/performance/campaigns/:campaignId  02.3 Campanha           features/performance/campaign-detail-screen.tsx   (conjuntos → anúncios · anúncios e criativos)
+/commerce (+ /produtos · /clientes · /auditoria)  03  E-commerce   features/commerce/*   (sem loja: sem-loja.tsx em todas as abas · PD-095)
+/commerce/products/:productId       03.2 Produto            features/commerce/product-detail-screen.tsx   (sem loja: sem-loja.tsx)
+/intelligence                       04  Achados             features/intelligence/intelligence-screen.tsx   (fora do menu)
+/intelligence/:insightId            04.1 Achado             features/intelligence/insight-detail-screen.tsx
+/agents                             06  Marketing OS        features/agents/marketing-os.tsx (moldura com a barra de conversas) › catalogo.tsx (Nova conversa)   (lazy · PD-090)
+/agents/:agentId                    06.1 Conversa           features/agents/conversa.tsx   (lazy; ?conversa= · ?campanha= · ?achado= · ?material=)
+/goals                              07  Metas               features/goals/goals-screen.tsx
+/reports                            08  Relatórios          features/reports/reports-screen.tsx   (`?aba=` agendados | salvos | resumos | historico; `?execucao=` e `?resumo=` abrem 08.2;
+                                                            `?novo=1` abre 08.1 e `?nova=1` abre 08.3 (features/routines/resumo-dialog.tsx))
+/learn                              09  Formações           features/learn/learn-screen.tsx   (`?categoria=` · `?q=`)
+/learn/:courseId                    09.1 Formação           features/learn/course-detail-screen.tsx
+/learn/:courseId/:lessonId          09.2 Aula               features/learn/lesson-screen.tsx   (player do provedor do vídeo)
+/certificados/:codigo               09.3 Validação          features/learn/certificate-validation-screen.tsx   (fora da shell, sem login)
+/learn/editar · /learn/editar/:id   09.4 · 09.5 Editar      features/learn/editor-screen.tsx   (lazy; só a equipe da The Growth · PD-094)
+/processes                          10  Processos           features/processes/processes-screen.tsx   (`?categoria=` · `?q=` · `?item=`; catálogo em src/content/materiais.ts)
+/services                           19  Serviços            features/services/services-screen.tsx   (catálogo em src/content/servicos.ts)
+/competitors · /geo                 17  Áreas Beta          features/competitors · features/geo   (faixa Beta em components/domain/soon-area.tsx; exemplos em src/mocks/beta/*)
+/integrations                       14  Integrações         features/integrations/integrations-screen.tsx › integracoes-empresa-real.tsx   (`?categoria=` midia · site · ecommerce · crm · ia;
+                                                            conectar-meta-dialog.tsx · ia-do-espaco.tsx; `?conectar=meta_ads` e `?ia=` na volta do login)
+/integrations?categoria=ia          14.1 Inteligência artificial   features/integrations/ia-do-espaco.tsx   (grupo de 14 com contrato próprio: OpenRouter do espaço e o modelo · PD-088)
+/onboarding                         11  Configuração inicial   features/onboarding/onboarding-screen.tsx › primeiro-acesso.tsx (sem empresa)
+/onboarding?passos=1                11  Comece por aqui     features/onboarding/comece-por-aqui.tsx   (5 passos com o estado do banco)
+/settings                           12  Configurações       features/settings/settings-screen.tsx   (`?secao=` workspace · context · users · notifications · billing · creditos; `&comprar=1`)
+/entrar · /criar-conta              20 · 20.1 Contas        features/conta/entrar-screen.tsx · criar-conta-screen.tsx   (fora da shell, lazy; sem sessão, toda rota vai a /entrar?voltar=)
+/recuperar-senha · /nova-senha      20.2 Recuperar senha    features/conta/recuperar-senha-screen.tsx
+/confirmar                          20.1 (link do e-mail)   features/conta/confirmar-screen.tsx
 /convite/:token                     20.3 Aceitar convite    features/conta/convite-screen.tsx
 /api/*                              API                     server/ + api/index.ts (Vercel Function · ADR-002 › Notas de implementação)
 ```
 
-Sem rota: Perguntar à IA (shell) · Action Preview (camada sobre 04.1) · Campaigns 02.2 (sub-área; rota a definir com o contrato).
+Sem rota: Perguntar à IA (shell) · prévia da decisão (camada sobre 04.1).
+Saiu na reforma de 16/10 (PD-087): a lacuna genérica da shell no lugar das telas de dado, as empresas de exemplo no seletor, Configurações › Dados de exemplo (Restaurar, Simular falha, Simular saldo), o onboarding de exemplo e o diálogo de conexão de exemplo para Google Ads, GA4, lojas e CRMs.
 
-> Rótulos de navegação em pt-BR desde PD-023. As rotas (`/performance`, `/goals`) seguem em inglês por serem identificador técnico.
+> Rótulos de navegação em pt-BR desde PD-023. As rotas (`/performance`, `/goals`) seguem em inglês por serem identificador técnico; as novas da reforma (`/compartilhado`, `/certificados`, `/learn/editar`) já nasceram em português.

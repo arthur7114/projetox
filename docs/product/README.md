@@ -51,13 +51,15 @@ PRD nunca sobrescreve decisão. Conflito → `decisions.md` › Conflitos, e seg
 - Escopo: requisito claro do PRD entra como `PRD`; decisões confirmam, alteram, removem ou adiam. Nem todo IN precisa de PD; hipótese sem decisão é `⚠ UNCERTAIN`.
 - Guard automático (`PostToolUse` + `Stop`) cobra a consistência: `scripts/product-doc-guard/README.md`.
 
-## Protótipo (nível de prototipação, não release)
+## Estado do produto
 
-Estamos construindo um **mockup navegável para validação**. V1 do produto ≠ primeira release de engenharia.
-Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui Vega sobre Base UI, com o Geist como referência (PD-076). Conversas com agentes: AI SDK + AI Elements; backend de agentes = Mastra (`docs/adr/ADR-001`); backend geral, login, primeira fonte real e modelo de IA no `docs/adr/ADR-002`. Código em `src/` (features por área; shell em `src/components/shell`).
+Desde 2026-10-16 (PD-087) o app é **produto real com login**, sem dados de exemplo: toda tela lê o banco, a Meta Ads e o OpenRouter. Só Análise competitiva e Monitor de GEO, em Beta, mostram dados de exemplo rotulados. As decisões dessa reforma (PD-087 a PD-096) foram tomadas pelo Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite) e esperam a revisão dele.
+Stack (PD-021): React · TypeScript · Vite · React Router · shadcn/ui Vega sobre Base UI, com o Geist como referência (PD-076). Conversas: AI SDK + AI Elements; agentes no servidor com o Mastra (`docs/adr/ADR-001`); backend, login e primeira fonte real no `docs/adr/ADR-002`; IA pelo OpenRouter no `docs/adr/ADR-003`. Código em `src/` (features por área; shell em `src/components/shell`) e `server/` (API).
 
 ```
-ALTA FIDELIDADE     Home · Performance · Campaign Detail · Intelligence Feed · Insight Detail · Ask AI
-MÉDIA FIDELIDADE    Commerce · Product Detail · Agents
-BAIXA PROFUNDIDADE  Goals · Reports · Learn · Settings
+REAL, COM DADO     Início · Desempenho · Campanha · Achados · Achado · Metas · Perguntar à IA · Marketing OS
+                   Dashboards (predefinidos, por prompt, link público) · Relatórios e Resumos da IA · Notificações
+REAL, SEM DADO     E-commerce ("Nenhuma loja conectada") · fontes "Em breve" em Integrações (Google Ads · GA4 · lojas · CRMs)
+REAL, CONTEÚDO     Formações (catálogo do banco, começa vazio) · Processos · Serviços · Configurações · Comece por aqui
+BETA (EXEMPLO)     Análise competitiva · Monitor de GEO
 ```

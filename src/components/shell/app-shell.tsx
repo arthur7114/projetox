@@ -6,14 +6,24 @@ import { useConta } from "@/app/use-conta"
 import { AppHeader } from "@/components/shell/app-header"
 import { AppSidebar } from "@/components/shell/app-sidebar"
 import { AskContextProvider, useAskContext } from "@/components/shell/ask-context"
-import { AskPanel } from "@/components/shell/ask-panel"
 import { AskPanelDaEmpresaReal } from "@/components/shell/ask-panel-empresa-real"
+import { AskPanelSemEmpresa } from "@/components/shell/ask-panel-sem-dado"
 import { CommandMenu } from "@/components/shell/command-menu"
-import { EmpresaSemFonte } from "@/components/shell/empresa-sem-fonte"
-import { abreSemFonte } from "@/lib/conta/rotas"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
 import { cn } from "@/lib/utils"
-import { empresaReal } from "@/mocks/companies"
+
+/** Deploy sem as variáveis do banco: não há login nem dado; diz o que falta em vez de abrir um app vazio. */
+function ConfiguracaoPendente() {
+  return (
+    <main className="mx-auto flex min-h-svh max-w-lg flex-col justify-center gap-3 p-6">
+      <h1 className="font-display text-2xl">Configuração pendente</h1>
+      <p className="text-sm text-muted-foreground">
+        Este endereço da The Growth ainda não tem o banco ligado. Quem cuida do deploy precisa definir SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY e publicar de novo.
+      </p>
+    </main>
+  )
+}
 
 /** Aviso de uma vez, vindo de uma tela de conta (20.2: "Senha alterada."). Some sozinho e sai da URL. */
 function AvisoDaConta() {
@@ -39,8 +49,7 @@ function AvisoDaConta() {
 }
 
 function Frame() {
-  const { open, expanded, header } = useAskContext()
-  const { pathname } = useLocation()
+  const { open, expanded } = useAskContext()
   return (
     <SidebarProvider>
       {/* Primeiro focável da página (PD-025): antes dele o teclado passava por 15 paradas de
@@ -57,24 +66,28 @@ function Frame() {
         <AppHeader />
         <SidebarInset id="conteudo" tabIndex={-1} className="min-w-0 bg-canvas p-6 pb-8 outline-none">
           <AvisoDaConta />
-          {empresaReal && !abreSemFonte(pathname) ? <EmpresaSemFonte empresa={empresaReal} /> : <Outlet />}
+          {/* Cada tela cuida da própria lacuna de fonte (PD-087 · PD-095): a shell não troca tela por aviso. */}
+          <Outlet />
         </SidebarInset>
       </div>
-      {empresaReal ? <AskPanelDaEmpresaReal empresa={empresaReal} /> : <AskPanel company={header.company} period={header.period} />}
+      {empresaAberta ? <AskPanelDaEmpresaReal empresa={empresaAberta} /> : <AskPanelSemEmpresa />}
       <CommandMenu />
     </SidebarProvider>
   )
 }
 
 /**
- * Com banco neste deploy (PD-079), a shell só abre com sessão: sem ela, /entrar com o caminho de volta. Sem banco, o
- * protótipo de sempre (PD-080).
+ * A shell só abre com sessão (PD-079 · PD-087): sem ela, /entrar com o caminho de volta. Com sessão e sem nenhuma
+ * empresa, a Configuração inicial (/onboarding é a única tela da shell que abre sem empresa).
  */
 export function AppShell() {
   const conta = useConta()
   const { pathname, search } = useLocation()
+  if (conta.modo === "sem_configuracao") return <ConfiguracaoPendente />
   if (conta.modo === "carregando") return null
   if (conta.modo === "fora") return <Navigate to={`/entrar?voltar=${encodeURIComponent(pathname + search)}`} replace />
+  const semEmpresa = conta.eu !== null && conta.eu.espacos.every((e) => e.empresas.length === 0)
+  if (semEmpresa && !pathname.startsWith("/onboarding")) return <Navigate to="/onboarding" replace />
   return (
     <AskContextProvider>
       <Frame />

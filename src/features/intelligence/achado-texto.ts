@@ -1,4 +1,5 @@
 import { haQuanto } from "@/features/integrations/conexoes-dados"
+import { AGENTES_DA_MIDIA, type AgenteDaMidia } from "@/features/performance/midia-real-textos"
 import type { Achado } from "@/lib/conta/dados"
 import { formatar, metricas, REGRAS, type IdDaMetrica, type Unidade } from "@/lib/conta/metricas"
 import { diaCurto } from "@/lib/conta/periodo"
@@ -87,3 +88,14 @@ export function criterioDoAchado(a: Achado, vocabulario: Vocabulario, moeda: str
 
 /** Para onde "Investigar" leva: a campanha do achado ou o Desempenho da conta. */
 export const destinoDoAchado = (a: Achado) => (a.nivel === "campanha" ? `/performance/campaigns/${encodeURIComponent(a.entidadeId)}` : a.nivel === "fonte" ? "/integrations" : "/performance")
+
+/**
+ * O agente do Marketing OS que parte do achado (PD-085 · PD-090): o de criativos quando a regra mediu o CTR (o anúncio
+ * cansou), o de mídia paga para custo, resultado e ritmo do orçamento. Achado de fonte (Q1 a Q3) não tem agente: o
+ * caminho é Integrações.
+ */
+export function agenteDoAchado(a: Achado): AgenteDaMidia | null {
+  if (a.regra.startsWith("Q") || a.nivel === "fonte") return null
+  return AGENTES_DA_MIDIA.find((x) => x.id === (a.metrica === "ctr" ? "creative" : "media-plan")) ?? null
+}
+

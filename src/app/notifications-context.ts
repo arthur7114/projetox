@@ -1,35 +1,17 @@
 import { createContext } from "react"
 
-import type { Severity } from "@/mocks/intelligence"
+import type { Notificacao } from "@/lib/conta/notificacoes"
 
-// Notificações no aplicativo (PD-037): o que chega ao sino do header. Não é um estado novo do produto,
-// é uma leitura dos que já existem — achados (pelas preferências de Configurações), leituras de rotina
-// entregues no aplicativo, relatórios prontos, falha de integração (PD-055) e saldo de créditos de IA baixo ou
-// esgotado (PD-057). Só "lida" é guardado (PD-036).
-
-export type NotificationKind = "achado" | "rotina" | "relatorio" | "conexao" | "creditos"
-
-export type AppNotification = {
-  /** `achado:<id>` · `rotina:<execução>` · `relatorio:<execução>` · `conexao:<fonte>:<status>:<falha>` · `creditos:<limite>:<lançamento>` */
-  id: string
-  kind: NotificationKind
-  /** O tipo para o leitor de tela ("Achado, alta, decidido" · "Resultado de rotina" · "Falha de integração"). */
-  label: string
-  title: string
-  detail: string
-  /** Como a data aparece ("hoje, 07:30" · "ontem, 07:30" · "17 set" · "agora"). */
-  when: string
-  /** Chave de ordenação (mais recente primeiro). */
-  sort: number
-  to: string
-  unread: boolean
-  severity?: Severity
-}
+// Notificações no aplicativo (PD-037 · PD-093): o que chega ao sino do header. Cada aviso é gerado no banco quando o fato
+// acontece e é da pessoa; "lida" também fica no banco, então vale em qualquer navegador.
 
 export type NotificationsValue = {
-  items: AppNotification[]
+  items: Notificacao[]
   unread: number
-  markRead: (id: string) => void
+  /** `carregando` até a primeira leitura; `erro` só quando nenhuma leitura deu certo ainda. */
+  estado: "carregando" | "pronto" | "erro"
+  refresh: () => void
+  markRead: (id: number) => void
   markAllRead: () => void
 }
 

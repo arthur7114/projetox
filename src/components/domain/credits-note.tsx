@@ -1,30 +1,36 @@
 import { Coins } from "lucide-react"
 import { Link } from "react-router"
 
-import { useCredits } from "@/app/use-credits"
 import { buttonVariants } from "@/components/ui/button"
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
+import { renovaEm, useIa } from "@/lib/conta/ia"
 import { cn } from "@/lib/utils"
-import { creditos, RENOVA_EM, SALDO_BAIXO } from "@/mocks/credits"
 
-/** Abre Configurações › Créditos de IA com a compra aberta. */
+/** Até quanto o saldo é "baixo" (PD-057). */
+const SALDO_BAIXO = 60
+const creditos = (n: number) => `${new Intl.NumberFormat("pt-BR").format(n)} ${Math.abs(n) === 1 ? "crédito" : "créditos"}`
+
+/**
+ * Abre Configurações › Créditos de IA com o pedido de compra aberto. Sem `voltar`: o pedido não credita na hora (o
+ * time da The Growth lança a recarga depois do pagamento), então a confirmação fica em Créditos de IA.
+ */
 export const COMPRAR_CREDITOS = "/settings?secao=creditos&comprar=1"
 
-/** A compra volta para onde a pessoa estava (a conversa com o agente já leva `?conversa=` na URL). */
-const comprarDaqui = () => {
-  const aqui = window.location.pathname + window.location.search
-  return window.location.pathname.startsWith("/settings") ? COMPRAR_CREDITOS : `${COMPRAR_CREDITOS}&voltar=${encodeURIComponent(aqui)}`
-}
+/** Quem não gerencia o espaço não compra (PD-078): lê a quem pedir, sem link para um diálogo que não abre para ela. */
+export const PECA_CREDITOS = "Peça créditos a quem gerencia o espaço."
 
 /**
  * Aviso de saldo nas telas que gastam crédito (PD-057 · PRD § 22): esgotado, insuficiente para a ação da tela
  * (`falta`, o custo dela) ou baixo (até 60). Com saldo folgado não renderiza. Faixa sólida, como as notas da
- * plataforma: tracejado é só lacuna de dado (PD-046).
+ * plataforma: tracejado é só lacuna de dado (PD-046). O saldo é o do espaço, da API (PD-084 · PD-087): a tela que já
+ * leu passa `real`; sem ele, o aviso lê o saldo da empresa aberta (nenhuma tela perde o aviso em silêncio).
  */
 export function CreditsNote({ id, falta, compact = false, className, real }: { id?: string; falta?: { custo: number; oque: string } | null; compact?: boolean; className?: string; real?: { saldo: number; renova: string } }) {
-  const doExemplo = useCredits().saldo
-  // Empresa real (PD-084): o saldo do espaço vem da API e a renovação é o dia 1 do mês que vem.
-  const saldo = real ? { total: real.saldo } : doExemplo
-  const renova = real?.renova ?? RENOVA_EM
+  const lido = useIa(real ? null : (empresaAberta?.id ?? null))
+  const total = real?.saldo ?? lido.dados?.saldo
+  if (total === undefined) return null
+  const saldo = { total }
+  const renova = real?.renova ?? renovaEm()
   const esgotado = saldo.total <= 0
   const insuficiente = !!falta && saldo.total < falta.custo
   if (!esgotado && !insuficiente && saldo.total > SALDO_BAIXO) return null
@@ -49,9 +55,13 @@ export function CreditsNote({ id, falta, compact = false, className, real }: { i
           </span>
         )}
       </span>
-      <Link to={comprarDaqui()} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
-        Comprar créditos
-      </Link>
+      {empresaAberta?.espaco.gerencia === false ? (
+        <span className="text-muted-foreground">{PECA_CREDITOS}</span>
+      ) : (
+        <Link to={COMPRAR_CREDITOS} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
+          Comprar créditos
+        </Link>
+      )}
     </div>
   )
 }

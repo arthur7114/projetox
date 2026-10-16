@@ -194,7 +194,8 @@ Para usar de verdade (depende do usuário):
 Supabase   projeto em São Paulo · `npx supabase link` + `npx supabase db push` (as duas migrations)
            Authentication: Site URL = domínio do produto; Redirect URLs = produção e
            https://*-arthur7114s-projects.vercel.app/** (preview); SMTP próprio com o Resend;
-           modelos de supabase/templates (`npx supabase config push` ou colados no painel)
+           modelos de supabase/templates colados no painel (Authentication › Emails › Templates: "Confirm signup" e
+           "Reset password"; nunca `npx supabase config push`, que troca Site URL e Redirect URLs pelos de localhost)
 Vercel     SUPABASE_URL · SUPABASE_PUBLISHABLE_KEY · RESEND_API_KEY · EMAIL_REMETENTE · URL_TERMOS · URL_PRIVACIDADE
            (Production e Preview); a proteção de deploy (Vercel Authentication) está ligada em todos os *.vercel.app:
            quem é de fora da equipe só abre o link do e-mail com o domínio do produto ou com a proteção ajustada
@@ -356,6 +357,90 @@ Supabase   `npx supabase db push` (a migration da IA)
 LGPD: o modelo roda fora do Brasil (transferência internacional, nota de Região acima): a política de privacidade precisa dizer isso antes do primeiro cliente.
 
 A seguir, só quando o usuário pedir: fase 4b (agentes do Marketing OS com dado real) ou fase 5 (Google Ads e GA4 · PD-060).
+
+### 2026-10-16 · Saída completa dos dados de exemplo
+
+Pedido do usuário na noite de 2026-10-15: "caçar tudo que tá mocado e desmocar", com Análise competitiva e Monitor de GEO como as únicas áreas que ficam com exemplo, para começar a usar no dia seguinte (conectar o OpenRouter e a Meta, conversar com o agente, mandar um print, analisar as campanhas, construir um dashboard). As decisões são de Claude, com a autorização dele ("tome todas as decisões, eu só reviso"): PD-087 a PD-096. A Q49 muda de fornecedor e de modelo padrão pelo ADR-003 (OpenRouter, GPT-6.1 Sol); "medir antes de mexer em créditos" continua.
+
+O trabalho foi feito em frentes paralelas, cada uma numa branch, integradas na branch da noite:
+
+```
+fundação      IA pelo OpenRouter, com chave e modelo do espaço (ADR-003 · PD-088) · anexos de imagem (PD-089)
+              · créditos de dashboards (`cobrar`; o resumo da IA reserva o dele em `relatorio_iniciar`, na frente de
+              relatórios) · notificações (`public.notificacoes`, `interno.notificar_*`) · empresa aberta sempre real
+              (`lib/conta/empresa-aberta.ts`)
+              → 20261016120000_openrouter_e_anexos.sql
+shell         login obrigatório; sem as variáveis do banco, "configuração pendente"; sem empresa, Configuração inicial;
+              seletor só com as empresas da pessoa; navegador só com preferência (`growthco:v4:`); cada tela cuida da
+              própria lacuna (sai `lib/conta/rotas.ts`) (PD-087)
+Perguntar     só real, até 4 imagens, estados de IA desligada, API fora e sem empresa · Integrações em grupos, com
+à IA          "Em breve" e o OpenRouter (conectar, colar, trocar, desconectar, modelo) (PD-088 · PD-089 · PD-095)
+              · e2e com o OpenRouter de mentira
+dados         Início, Desempenho (três visões), Campanha (criativos, Pedir ao agente), Metas (sem benchmark inventado),
+              Achados; falha com "Tentar de novo"; `midia_dias_por_status`; "visto" só em achado aberto
+              → 20261016180000_dados.sql
+admin         Configurações só do banco (Contexto da empresa, Notificações, Créditos de IA) · sino do banco · Comece por
+              aqui no primeiro acesso · E-commerce "Nenhuma loja conectada" (PD-087 · PD-093 · PD-095)
+              → 20261016160000_notificacoes_e_contexto.sql
+conteúdo      Formações, aulas, progresso, anotações e certificado no banco · Editar catálogo para a equipe da
+              plataforma · validação pública do certificado · Processos e Serviços reais · Beta nas duas áreas
+              (PD-094 · PD-087) → 20261016170000_conteudo.sql
+dashboards    predefinidos da Meta Ads · criar por prompt (5 créditos) · salvos no banco · link público com token,
+              vivo, no período móvel (PD-091) → 20261016140000_dashboards.sql
+Marketing OS  agentes no servidor pelo OpenRouter · barra lateral de conversas (PD-090)
+              → 20261016130000_marketing_os.sql
+relatórios    relatório e resumo da IA do servidor · agenda no banco a cada 15 min · e-mail pelo Resend (PD-092)
+              → 20261016150000_relatorios.sql
+```
+
+- **Testes de banco:** uma suíte por frente, continuando o estado da anterior (`fundacao_8_openrouter` e `fundacao_9a` a `fundacao_9f`).
+- **Teste de ponta a ponta:** `npm run e2e` troca a Anthropic de mentira por um OpenRouter de mentira (ADR-003). Sai o que verificava os exemplos; entram conectar o OpenRouter (cancelar, permitir, chave inválida, chave cifrada), trocar o modelo, pergunta com print, Membro só vendo e IA desligada.
+- **Agenda:** os relatórios usam o mesmo `app_url` e `cron_secret` do Vault da sincronização (`relatorios`, a cada 15 min, ao lado de `sincronizar-fontes`, de hora em hora).
+- **Conteúdo:** a edição das Formações é da equipe da The Growth, identificada no deploy por `EQUIPE_DA_PLATAFORMA`. A API confere quem é pela sessão e grava com a chave secreta.
+
+#### Para usar de verdade (consolidado; substitui as listas das fases 1 a 4)
+
+```
+Supabase   projeto em São Paulo · `npx supabase link` + `npx supabase db push` (todas as migrations; as de 2026-10-16:
+           openrouter_e_anexos · marketing_os · dashboards · relatorios · notificacoes_e_contexto · conteudo · dados)
+           SQL Editor, uma vez (a agenda da sincronização e a dos relatórios leem os dois):
+             select vault.create_secret('https://<domínio do produto>', 'app_url');
+             select vault.create_secret('<o mesmo CRON_SECRET da Vercel>', 'cron_secret');
+           Authentication › URL Configuration: Site URL = https://<domínio do produto>; Redirect URLs = o domínio de
+             produção (https://<domínio>/**) e os previews (https://*-arthur7114s-projects.vercel.app/**)
+           Authentication › Emails: SMTP próprio com o Resend e os modelos de supabase/templates, colados no painel em
+             Emails › Templates (assunto e HTML de confirmar.html em "Confirm signup" e de senha-nova.html em "Reset
+             password"; os assuntos estão em supabase/config.toml). Não usar `npx supabase config push`: ele manda o
+             [auth] inteiro do config.toml, troca Site URL e Redirect URLs pelos de localhost e religa "Confirm email"
+           opcional, para testar sozinho: Authentication › Sign In / Providers › Email › desligar "Confirm email"
+             (com ele desligado, EQUIPE_DA_PLATAFORMA só aceita id de pessoa, não e-mail)
+           conferir em Integrations › Cron os jobs "sincronizar-fontes" e "relatorios"
+           depois: medir o custo com `select * from interno.custo_da_ia order by mes desc;` e lançar recarga paga com
+             `select interno.lancar_recarga('<id do pedido>');`
+Vercel     Production e Preview:
+             SUPABASE_URL · SUPABASE_PUBLISHABLE_KEY · SUPABASE_SECRET_KEY
+             CHAVE_DOS_TOKENS (32 bytes: `openssl rand -base64 32`; nunca trocar depois de conectar)
+             CRON_SECRET (o mesmo do Vault)
+             META_APP_ID · META_APP_SECRET · META_CONFIG_ID
+             EQUIPE_DA_PLATAFORMA (ids de pessoa separados por vírgula, de Authentication › Users › User UID: quem
+               edita as Formações)
+           só Production: APP_URL = https://<domínio do produto>
+           opcionais: RESEND_API_KEY + EMAIL_REMETENTE (sem eles, convite, relatório por e-mail e aviso de pedido não
+             saem) · EMAIL_DOS_PEDIDOS (quem do time recebe pedido de créditos e de serviço) · OPENROUTER_API_KEY (a
+             chave da plataforma, reserva de quem não conectou) · IA_MODELO_PADRAO (padrão openai/gpt-6.1-sol) ·
+             URL_TERMOS · URL_PRIVACIDADE
+           pode sair: ANTHROPIC_API_KEY (não é mais lida)
+Meta       app do tipo Empresa (Business) em developers.facebook.com, com a Marketing API
+           Login da Meta para Empresas: uma configuração com ads_read → o id dela em META_CONFIG_ID
+           URI de redirecionamento (modo estrito): <APP_URL>/api/fontes/meta_ads/retorno (+ o da branch, para o preview)
+           até a revisão do app, só quem tem papel no app conecta; para clientes: ads_read com acesso avançado,
+           verificação da empresa e política de privacidade dizendo como apagar os dados
+OpenRouter nada a cadastrar: em Integrações › Inteligência artificial, quem criou o espaço clica "Conectar com o
+           OpenRouter", entra na conta do OpenRouter e permite (ou cola uma chave); depois escolhe o modelo
+Resend     domínio do produto verificado
+```
+
+LGPD: a nota de Região vale também para o OpenRouter, que fica entre a API e o fornecedor do modelo (ADR-003).
 
 ## Fontes consultadas em 2026-09-24
 

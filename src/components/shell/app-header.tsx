@@ -13,13 +13,9 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { periodosReais } from "@/lib/conta/periodo"
-import { empresaReal } from "@/mocks/companies"
 
-// O seed responde por um período só (PD-033). Os outros continuam na lista — a plataforma os terá —
-// mas ficam marcados, e a tela mostra a faixa "sem dado" quando um deles é escolhido.
-const PERIODS = ["1–30 set", "Últimos 7 dias", "Últimos 30 dias", "1–31 ago"]
-// Na empresa real o Período ▾ é de verdade (fase 3 · lib/conta/periodo.ts): este mês, últimos 7 e 30 dias e o mês passado.
-const OPCOES_DE_PERIODO = empresaReal ? periodosReais().map((p) => p.rotulo) : PERIODS
+// O Período ▾ é de verdade (fase 3 · lib/conta/periodo.ts): este mês, últimos 7 e 30 dias e o mês passado.
+const OPCOES_DE_PERIODO = periodosReais().map((p) => p.rotulo)
 const COMPARISONS = ["vs período anterior", "vs mesmo período do ano anterior", "sem comparação"]
 
 function ContextSelect({

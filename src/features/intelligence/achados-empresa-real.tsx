@@ -1,6 +1,8 @@
-import { ChevronDown, MoreHorizontal } from "lucide-react"
+import { ChevronDown, ChevronRight, MoreHorizontal } from "lucide-react"
 import { useEffect, useState } from "react"
+import { Link } from "react-router"
 
+import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -13,11 +15,11 @@ import { emOrdem, ROTULO_DO_GRUPO } from "@/features/intelligence/achado-texto"
 import { AchadoLinha } from "@/features/intelligence/components/achado-linha"
 import { triarAchado, useAchadosReais, type Achado } from "@/lib/conta/dados"
 import { diaCurto, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
-// 04 Achados na empresa real (fase 3 · Q80 A · Q82 A · PD-083): o que as regras encontraram na Meta Ads, por prioridade
-// (Precisa de ação · Para saber · Oportunidades), com a triagem (adiar 7 dias · resolver · reabrir). Detecção e dado;
-// interpretação e recomendação chegam com a IA (fase 4).
+// 04 Achados (Q80 A · Q82 A · PD-083 · PD-087): o que as regras encontraram na Meta Ads, por prioridade (Precisa de ação ·
+// Para saber · Oportunidades), com a triagem (adiar 7 dias · resolver · reabrir). Detecção e dado na lista; a leitura da
+// IA fica no detalhe. Achados mora fora do menu, abaixo do Início: a trilha leva de volta.
 
 type Filtro = "abertos" | "acompanhamento" | "adiados" | "resolvidos"
 const FILTROS: Record<Filtro, string> = { abertos: "Abertos", acompanhamento: "Em acompanhamento", adiados: "Adiados", resolvidos: "Resolvidos nos últimos 30 dias" }
@@ -30,15 +32,15 @@ const NO_FILTRO: Record<Filtro, (a: Achado) => boolean> = {
 const GRUPOS = ["action", "know", "opportunity"] as const
 
 export function AchadosDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
-  const { dados: fontes } = useConexoes(empresa.id)
+  const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
-  if (!fontes) return <Skeleton className="h-64 w-full" />
+  if (!fontes) return erro ? <TelaQueNaoCarregou titulo="Achados" oque="as fontes da empresa" tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
   if (!temDado(conexao)) return <EmpresaSemFonte empresa={empresa} />
   return <Achados empresa={empresa} conexao={conexao} />
 }
 
 function Achados({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }) {
-  const { dados, recarregar } = useAchadosReais(empresa.id)
+  const { dados, erro, recarregar } = useAchadosReais(empresa.id)
   const [filtro, setFiltro] = useState<Filtro>("abertos")
   const [nota, setNota] = useState<{ texto: string; desfazer?: () => void } | null>(null)
   const moeda = conexao.moeda ?? "BRL"
@@ -69,6 +71,15 @@ function Achados({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <header className="relative flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
+          <nav aria-label="Trilha" className="flex items-center gap-1 text-xs text-muted-foreground">
+            <Link to="/" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+              Início
+            </Link>
+            <ChevronRight aria-hidden className="size-3" />
+            <span aria-current="page" className="text-foreground">
+              Achados
+            </span>
+          </nav>
           <h1 className="font-display text-2xl font-semibold">Achados</h1>
           <p className="text-sm text-muted-foreground">{resumo}</p>
         </div>
@@ -92,7 +103,7 @@ function Achados({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao 
       <FaixaDaFonte empresa={empresa} conexao={conexao} />
 
       {!dados ? (
-        <Skeleton className="h-48 w-full" />
+        erro ? <FalhaDeLeitura oque="os achados" erro={erro} tentar={recarregar} /> : <Skeleton className="h-48 w-full" />
       ) : vistos.length === 0 ? (
         <p className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
           {filtro === "abertos" ? "Nada fora do esperado na Meta Ads. As regras rodam a cada sincronização." : `Nenhum achado em ${FILTROS[filtro].toLowerCase()}.`}

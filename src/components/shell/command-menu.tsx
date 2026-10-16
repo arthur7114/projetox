@@ -20,7 +20,8 @@ const isEditable = (t: EventTarget | null) => {
  */
 
 // Destinos fora do menu (PD-065) continuam na paleta: Desempenho e E-commerce são Dashboards; Achados, o "ver
-// todos" do Início. Área "em breve" fica fora: a paleta é para ir aonde há o que fazer.
+// todos" do Início. Área "em breve" fica fora: a paleta é para ir aonde há o que fazer; as áreas em Beta entram, com o
+// rótulo (PD-087).
 const EXTRAS = [
   { title: "Desempenho", to: "/performance", icon: BarChart3, group: "Dashboards" },
   { title: "E-commerce", to: "/commerce", icon: ShoppingBag, group: "Dashboards" },
@@ -112,6 +113,7 @@ export function CommandMenu() {
                 <n.icon />
                 {n.title}
                 {n.group && <span className="text-xs text-muted-foreground">{n.group}</span>}
+                {"beta" in n && n.beta && <span className="text-xs text-muted-foreground">beta</span>}
                 {GO_KEYS[n.to] && <CommandShortcut>G {GO_KEYS[n.to].toUpperCase()}</CommandShortcut>}
               </CommandItem>
             ))}

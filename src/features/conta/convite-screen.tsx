@@ -7,7 +7,7 @@ import { ContaLayout, MensagemDeErro } from "@/features/conta/conta-layout"
 import { useConviteDaUrl } from "@/features/conta/use-convite"
 import { chamarApi } from "@/lib/conta/api"
 import { supabase } from "@/lib/conta/cliente"
-import { abrirDepoisDeEntrar } from "@/lib/conta/destino"
+import { abrirDepoisDeEntrar, esquecerConta } from "@/lib/conta/destino"
 import { empresasDe, PERFIL_LABEL, type Eu } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
 
@@ -97,6 +97,9 @@ export function ConviteScreen() {
 
   async function trocarDeConta() {
     await supabase?.auth.signOut()
+    // Como Sair: a conta e a empresa guardadas são de quem saiu. Sem isso, o convidado chegava ao convite com a empresa
+    // de quem saiu aberta e era levado à Configuração inicial antes de aceitar.
+    esquecerConta()
     window.location.assign(comToken("/entrar", { email: convite?.email ?? "" }))
   }
 

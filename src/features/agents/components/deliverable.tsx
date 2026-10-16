@@ -1,139 +1,202 @@
-import { Check } from "lucide-react"
 import { Link } from "react-router"
 
 import { Artifact, ArtifactActions, ArtifactContent, ArtifactDescription, ArtifactHeader } from "@/components/ai-elements/artifact"
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { Button, buttonVariants } from "@/components/ui/button"
-import type { Piece, RunOutput } from "@/mocks/agents"
-import { activeCompany } from "@/mocks/companies"
-import { creditos } from "@/mocks/credits"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { creditosEm, type BlocoDaEntrega, type Entrega, type FormatoDePeca } from "@/lib/conta/agentes"
 import { cn } from "@/lib/utils"
 
-const RATIO: Record<Piece["format"], string> = { "1:1": "aspect-square", "9:16": "aspect-[9/16]", "1,91:1": "aspect-[1.91/1]", "4:5": "aspect-[4/5]" }
-const TONE: Record<Piece["tone"], string> = {
-  navy: "bg-brand-ocean text-white",
-  aqua: "bg-brand-aqua/15 text-brand-ocean",
-  cloud: "bg-brand-cloud text-brand-ocean",
-}
+const PROPORCAO: Record<FormatoDePeca, string> = { "1:1": "aspect-square", "9:16": "aspect-[9/16]", "1,91:1": "aspect-[1.91/1]", "4:5": "aspect-[4/5]" }
+/** As composições alternam os três fundos da marca, para a grade não parecer uma peça repetida. */
+const FUNDOS = ["bg-brand-ocean text-primary-foreground", "bg-brand-aqua/15 text-brand-ocean", "bg-brand-cloud text-brand-ocean"]
 
-/** Composição para produzir: formato, título, apoio e chamada, na proporção real da peça. */
-function PieceTile({ p }: { p: Piece }) {
+type Peca = NonNullable<Entrega["pecas"]>[number]
+
+/** Composição para produzir: formato, título, apoio e chamada, na proporção real da peça (não é imagem gerada). */
+function ComposicaoDePeca({ p, i, marca }: { p: Peca; i: number; marca: string }) {
+  const escuro = i % 3 === 0
   return (
     <figure className="flex min-w-0 flex-col gap-1.5">
-      <div className={cn("flex flex-col justify-between rounded-xl p-3", RATIO[p.format], TONE[p.tone])}>
-        <span className="text-[11px] font-medium tracking-wide uppercase opacity-70">{activeCompany.name}</span>
+      <div className={cn("flex flex-col justify-between rounded-xl p-3", PROPORCAO[p.formato], FUNDOS[i % 3])}>
+        <span className="text-xs font-medium opacity-70">{marca}</span>
         <div className="flex flex-col gap-1">
-          <span className="font-heading text-sm leading-tight font-semibold text-balance">{p.headline}</span>
-          <span className="text-[11px] leading-snug opacity-80">{p.sub}</span>
-          {p.cta && <span className={cn("mt-1 self-start rounded-full px-2 py-0.5 text-[11px] font-medium", p.tone === "navy" ? "bg-white text-brand-ocean" : "bg-brand-ocean text-white")}>{p.cta}</span>}
+          <span className="text-sm leading-tight font-semibold text-balance">{p.titulo}</span>
+          <span className="text-xs leading-snug opacity-80">{p.apoio}</span>
+          {p.chamada && <span className={cn("mt-1 self-start rounded-full px-2 py-0.5 text-xs font-medium", escuro ? "bg-background text-brand-ocean" : "bg-brand-ocean text-primary-foreground")}>{p.chamada}</span>}
         </div>
       </div>
-      <figcaption className="text-xs text-muted-foreground tabular-nums">{p.format}</figcaption>
+      <figcaption className="text-xs text-muted-foreground tabular-nums">{p.formato}</figcaption>
     </figure>
   )
 }
 
-export type DeliverableActions = {
-  saved: boolean
-  onSave: () => void
-  onExport: () => void
-  reportTo: string
-  /** Chamado de um achado: o resultado volta para o histórico dele (contrato 06.1 · U6). */
-  onBackToAchado?: () => void
+function Bloco({ b }: { b: BlocoDaEntrega }) {
+  if (b.tipo === "texto") return <p className="max-w-prose text-sm leading-relaxed">{b.texto}</p>
+  if (b.tipo === "lista") {
+    const Lista = b.numerada ? "ol" : "ul"
+    return (
+      <Lista className={cn("flex max-w-prose flex-col gap-1 pl-5 text-sm leading-snug marker:text-muted-foreground", b.numerada ? "list-decimal" : "list-disc")}>
+        {b.itens.map((it, i) => (
+          <li key={`${i}-${it}`}>{it}</li>
+        ))}
+      </Lista>
+    )
+  }
+  if (b.tipo === "tabela")
+    return (
+      <div className="overflow-x-auto rounded-lg border">
+        <Table className="text-sm">
+          <TableHeader>
+            <TableRow>
+              {b.colunas.map((c) => (
+                <TableHead key={c} className="h-8 whitespace-nowrap">
+                  {c}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {b.linhas.map((l, i) => (
+              <TableRow key={i}>
+                {l.map((cel, j) => (
+                  <TableCell key={j} className="py-1.5 tabular-nums">
+                    {cel}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    )
+  return (
+    <dl className="grid grid-cols-2 gap-3 @xl:grid-cols-4">
+      {b.kpis.map((k) => (
+        <div key={k.rotulo} className="flex min-w-0 flex-col gap-0.5 rounded-lg border bg-background px-3 py-2">
+          <dt className="truncate text-xs text-muted-foreground">{k.rotulo}</dt>
+          <dd className="font-display text-lg font-semibold tabular-nums">{k.valor}</dd>
+          {k.variacao && <dd className="text-xs text-muted-foreground tabular-nums">{k.variacao}</dd>}
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+/** Toda conversa fica guardada na barra (PD-090): a entrega não tem "Salvar"; quem quer destacar fixa a conversa. */
+export type AcoesDaEntrega = {
+  onExportar: () => void
+  /** Aberta de um achado (contrato 06.1 · U6): anexar a entrega ao histórico dele, e o caminho de volta. */
+  achado?: { id: string; titulo?: string; anexada: boolean; anexando: boolean; onAnexar: () => void }
 }
 
 /**
- * O entregável na conversa, sobre o Artifact do AI Elements. Abre sempre pela evidência (PD-016) e
- * diz o que é dado medido e o que é leitura da IA; depois as seções, os slides ou as peças. O título é h2 e as
- * seções h3 (a página tem o h1 do agente); a evidência fica numa medida de leitura, 65 caracteres.
+ * A entrega na conversa, sobre o Artifact do AI Elements (PD-058). Abre pela conclusão e pela evidência (PD-016), dizendo
+ * o que é dado medido e o que é leitura da IA; depois slides, peças, as seções e os próximos passos. O título é h2 e as
+ * seções h3 (a página tem o h1 do agente).
  */
-/** `fontes`: a linha "Fontes: …" só quando a mensagem não traz a lista "N fontes consultadas" logo abaixo (uma atribuição por bloco · PD-046). */
-export function Deliverable({ output, credits, actions, fontes = true }: { output: RunOutput; credits: number; actions: DeliverableActions; fontes?: boolean }) {
+export function Deliverable({ entrega, custo, marca, acoes, fontes = true }: { entrega: Entrega; custo: number; marca: string; acoes: AcoesDaEntrega; fontes?: boolean }) {
+  // O modelo às vezes repete os próximos passos numa seção com o mesmo nome: a lista aparece uma vez só.
+  const secaoDePassos = entrega.secoes.some((s) => /^pr[oó]ximos passos$/i.test(s.titulo.trim()))
   return (
-    <Artifact className="rounded-xl shadow-none">
+    <Artifact className="@container rounded-xl shadow-none">
       <ArtifactHeader className="flex-wrap gap-2 bg-muted/50">
         <div className="flex min-w-0 flex-col">
-          <h2 className="text-[15px] font-semibold text-foreground">{output.title}</h2>
-          <ArtifactDescription className="text-xs">
-            Interpretação e hipótese por IA · {creditos(credits)}
-          </ArtifactDescription>
+          <h2 className="text-base font-semibold text-foreground">{entrega.titulo}</h2>
+          <ArtifactDescription className="text-xs tabular-nums">Interpretação e hipótese por IA · {creditosEm(custo)}</ArtifactDescription>
         </div>
         <ArtifactActions className="flex-wrap gap-1.5">
-          {actions.onBackToAchado && (
-            <Button size="sm" onClick={actions.onBackToAchado}>
-              Anexar ao achado
-            </Button>
-          )}
-          <Button size="sm" variant={actions.saved ? "secondary" : "outline"} onClick={actions.onSave} disabled={actions.saved}>
-            {actions.saved && <Check data-icon="inline-start" />}
-            {actions.saved ? "Salvo" : "Salvar"}
-          </Button>
-          <Button size="sm" variant="outline" onClick={actions.onExport}>
+          <Button size="sm" variant="outline" onClick={acoes.onExportar}>
             Exportar texto
           </Button>
-          <Link to={actions.reportTo} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
-            Relatório
-          </Link>
+          {acoes.achado &&
+            (acoes.achado.anexada ? (
+              <Link to={`/intelligence/${acoes.achado.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+                Ver no achado
+              </Link>
+            ) : (
+              <Button size="sm" variant="outline" onClick={acoes.achado.onAnexar} disabled={acoes.achado.anexando}>
+                Anexar ao achado
+              </Button>
+            ))}
         </ArtifactActions>
       </ArtifactHeader>
       <ArtifactContent className="flex flex-col gap-5">
-        <div className="flex max-w-prose flex-col gap-1.5">
-          <EvidenceLine layer="dado" compact strong>{output.evidence.dado}</EvidenceLine>
-          {output.evidence.interpretacao && <EvidenceLine layer="interpretacao" compact>{output.evidence.interpretacao}</EvidenceLine>}
-          {output.evidence.hipotese && <EvidenceLine layer="hipotese" compact>{output.evidence.hipotese}</EvidenceLine>}
+        <div className="flex max-w-prose flex-col gap-2">
+          {entrega.resumo && <p className="text-sm font-medium text-pretty">{entrega.resumo}</p>}
+          {entrega.nota && <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs">{entrega.nota}</p>}
+          <div className="flex flex-col gap-1.5">
+            <EvidenceLine layer="dado" compact strong>
+              {entrega.evidencia.dado}
+            </EvidenceLine>
+            {entrega.evidencia.interpretacao && (
+              <EvidenceLine layer="interpretacao" compact>
+                {entrega.evidencia.interpretacao}
+              </EvidenceLine>
+            )}
+            {entrega.evidencia.hipotese && (
+              <EvidenceLine layer="hipotese" compact>
+                {entrega.evidencia.hipotese}
+              </EvidenceLine>
+            )}
+            {entrega.evidencia.recomendacao && (
+              <EvidenceLine layer="recomendacao" compact>
+                {entrega.evidencia.recomendacao}
+              </EvidenceLine>
+            )}
+          </div>
         </div>
 
-        {output.ajuste && <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs">Ajuste pedido: {output.ajuste}</p>}
+        {entrega.ajuste && <p className="self-start rounded-md bg-muted/60 px-2.5 py-1.5 text-xs">Ajuste pedido: {entrega.ajuste}</p>}
 
-        {output.slides && output.slides.length > 0 && (
+        {entrega.slides && entrega.slides.length > 0 && (
           <ol className="grid grid-cols-1 gap-3 @xl:grid-cols-2" aria-label="Slides">
-            {output.slides.map((s, i) => (
-              <li key={s.title} className="flex min-h-40 min-w-0 flex-col gap-2 rounded-xl border bg-background p-4">
+            {entrega.slides.map((s, i) => (
+              <li key={`${i}-${s.titulo}`} className="flex min-h-40 min-w-0 flex-col gap-2 rounded-xl border bg-background p-4">
                 <span className="text-xs text-muted-foreground tabular-nums">Slide {i + 1}</span>
-                <h3 className="text-sm leading-tight font-semibold">{s.title}</h3>
-                <ul className="flex flex-col gap-1 text-xs leading-snug text-foreground/80">
-                  {s.bullets.map((b) => (
-                    <li key={b} className="flex gap-1.5">
-                      <span aria-hidden className="mt-1.5 size-1 shrink-0 rounded-full bg-brand-ocean/40" />
-                      {b}
-                    </li>
+                <h3 className="text-sm leading-tight font-semibold">{s.titulo}</h3>
+                <ul className="flex list-disc flex-col gap-1 pl-4 text-xs leading-snug text-foreground/80 marker:text-muted-foreground">
+                  {s.topicos.map((t) => (
+                    <li key={t}>{t}</li>
                   ))}
                 </ul>
-                {s.note && <span className="mt-auto text-xs text-muted-foreground">Fala: {s.note}</span>}
+                {s.fala && <span className="mt-auto text-xs text-muted-foreground">Fala: {s.fala}</span>}
               </li>
             ))}
           </ol>
         )}
 
-        {output.pieces && output.pieces.length > 0 && (
+        {entrega.pecas && entrega.pecas.length > 0 && (
           <div className="flex flex-col gap-2">
             <div className="grid grid-cols-2 items-end gap-3 @xl:grid-cols-4">
-              {output.pieces.map((p) => (
-                <PieceTile key={`${p.format}-${p.headline}`} p={p} />
+              {entrega.pecas.map((p, i) => (
+                <ComposicaoDePeca key={`${i}-${p.titulo}`} p={p} i={i} marca={marca} />
               ))}
             </div>
             <p className="text-xs text-muted-foreground">Composições para produzir: título, apoio, chamada e formato.</p>
           </div>
         )}
 
-        {output.sections.length > 0 && (
-          <div className="grid grid-cols-1 gap-x-6 gap-y-4 @xl:grid-cols-2">
-            {output.sections.map((s) => (
-              <section key={s.title} className="flex min-w-0 flex-col gap-1.5">
-                <h3 className="text-sm font-semibold text-foreground">{s.title}</h3>
-                <ul className="flex flex-col gap-1 text-sm leading-snug">
-                  {s.items.map((it) => (
-                    <li key={it} className="flex gap-2">
-                      <span aria-hidden className="mt-[7px] size-1 shrink-0 rounded-full bg-brand-ocean/40" />
-                      {it}
-                    </li>
-                  ))}
-                </ul>
-              </section>
+        {entrega.secoes.map((s) => (
+          <section key={s.titulo} className="flex min-w-0 flex-col gap-2">
+            <h3 className="text-sm font-semibold text-foreground">{s.titulo}</h3>
+            {s.blocos.map((b, i) => (
+              <Bloco key={i} b={b} />
             ))}
-          </div>
+          </section>
+        ))}
+
+        {entrega.proximosPassos.length > 0 && !secaoDePassos && (
+          <section className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold text-foreground">Próximos passos</h3>
+            <ol className="flex max-w-prose list-decimal flex-col gap-1 pl-5 text-sm leading-snug marker:text-muted-foreground">
+              {entrega.proximosPassos.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ol>
+          </section>
         )}
-        {fontes && <p className="text-xs text-muted-foreground">Fontes: {output.sources}</p>}
+        {fontes && <p className="text-xs text-muted-foreground">Fontes: {entrega.fontes}</p>}
       </ArtifactContent>
     </Artifact>
   )

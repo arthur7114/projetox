@@ -1,0 +1,367 @@
+// OpenRouter de mentira para o teste de ponta a ponta (PD-088 · PD-089): o login com PKCE, a troca do código pela chave,
+// a conferência de uma chave colada e as Chat Completions em stream (SSE) e sem stream, com ferramentas, raciocínio e o
+// uso com custo e cache, como a API real. Responde pelo nome das ferramentas que a requisição oferece:
+//   `entregar` (agente, entrega)  1ª volta: consultar_midia + detalhar_midia (sem a Meta Ads, direto do print) · com
+//                                 propor_redistribuicao, a proposta de verba da campanha mais cara para a mais barata ·
+//                                 por fim: entregar, com o CPA lido e a tabela das campanhas (ou o que o print mostra)
+//   `pronto_para_entregar`        conversa com um agente do Marketing OS antes da entrega: lê as campanhas com
+//                                 detalhar_midia, diz o que vai entregar e mostra o botão; sem a Meta Ads, lê o print
+//                                 (sem print, pede o print, sem botão); depois da entrega, a pergunta segue como a do
+//                                 Copiloto (consultar_midia e responder)
+//   `responder` (Copiloto)        1ª volta: consultar_midia + buscar_achados (com imagem, só consultar_midia, para
+//                                 comparar o print com a Meta Ads) · 2ª: responder, com o CPA lido (e o que o print mostra);
+//                                 sem a Meta Ads conectada e com imagem, responde só pelo print, sem consultar nada
+//   `montar_dashboard`            Criar dashboard por prompt: os números do período e o custo por campanha (pedido de
+//                                 GA4 ou loja: falta_fonte · pedido vago: perguntar)
+//   `dar_titulo`                  o título da conversa com o agente
+//   `escrever_leitura`            a leitura do achado, citando o maior conjunto do detalhe
+//   `escrever_insights`           um Pode melhorar e um Indo bem
+//   outras (ou nenhuma)           uma resposta de texto curta
+// Pergunta sobre a loja ("vendas da loja") responde sem dado, sem consultar nada. Só chama o modelo quem tem uma chave
+// que esta falsa emitiu (login) ou conferiu (colada); chave com "invalida" no texto é recusada, como uma revogada.
+// Nos modelos `openai/*`, o opcional que a resposta não usa vai null, como o GPT faz pelo Mastra (os opcionais chegam
+// como obrigatórios que aceitam null); nos outros, a chave fica de fora.
+//   GET  /openrouter/auth                  a página de login: Permitir ou Cancelar, de volta ao callback_url
+//   POST /openrouter/api/v1/auth/keys      troca o código pela chave, conferindo o code_verifier (S256)
+//   GET  /openrouter/api/v1/key            200 para chave válida, 401 para inválida
+//   POST /openrouter/api/v1/chat/completions
+//   GET  /openrouter/registro              o que a API pediu (logins, trocas, chamadas), para o roteiro conferir
+import { createHash } from "node:crypto"
+
+const registro = { logins: [], trocas: [], chamadas: [] }
+/** code → code_challenge do login que o emitiu. */
+const codigos = new Map()
+/** Chaves que respondem: as do login e as coladas que passaram pela conferência. */
+const chaves = new Set()
+let seq = 0
+
+const json = (res, status, corpo) => {
+  res.writeHead(status, { "content-type": "application/json" })
+  res.end(JSON.stringify(corpo))
+}
+const html = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+const chaveDe = (req) => (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "")
+
+const partes = (m) => (Array.isArray(m?.content) ? m.content : [])
+const textoDo = (m) => (typeof m?.content === "string" ? m.content : partes(m).filter((p) => p.type === "text").map((p) => p.text).join("\n"))
+const imagensDo = (m) => partes(m).filter((p) => p.type === "image_url")
+const lerJson = (s) => {
+  try {
+    return JSON.parse(s)
+  } catch {
+    return null
+  }
+}
+const brl = (n) => `R$ ${Number(n ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}`
+const pct = (v) => (v === null || v === undefined ? "" : `${v > 0 ? "+" : "−"}${Math.abs(v)}%`)
+
+/** Os últimos 30 dias até ontem, em Brasília: o período que os agentes leem quando o pedido não diz outro. */
+function ultimos30() {
+  const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })
+  const dia = (n) => {
+    const d = new Date(`${hoje}T12:00:00Z`)
+    d.setUTCDate(d.getUTCDate() + n)
+    return d.toISOString().slice(0, 10)
+  }
+  return { de: dia(-30), ate: dia(-1) }
+}
+
+/** O que o print de teste mostra (a falsa não lê pixels: o roteiro manda sempre o mesmo print das campanhas). */
+const DO_PRINT = { investimento: "R$ 1.234", compras: 56, cpa: "R$ 22,04" }
+
+/** Os resultados das ferramentas desta volta: as mensagens `tool` depois da última do assistente. */
+function lidosDaVolta(mensagens) {
+  const desde = mensagens.findLastIndex((m) => m.role === "assistant")
+  return mensagens.slice(desde + 1).filter((m) => m.role === "tool").map((m) => lerJson(typeof m.content === "string" ? m.content : textoDo(m)))
+}
+
+/** Tudo o que as ferramentas leram desde a mensagem da pessoa (a entrega lê em mais de uma volta). */
+function lidosDesdeAPergunta(mensagens) {
+  const desde = mensagens.findLastIndex((m) => m.role === "user")
+  return mensagens.slice(desde + 1).filter((m) => m.role === "tool").map((m) => lerJson(typeof m.content === "string" ? m.content : textoDo(m)))
+}
+
+/** As campanhas que detalhar_midia leu, da mais cara (CPA) para a mais barata; só as que têm resultado. */
+function campanhasLidas(lidos) {
+  const linhas = lidos.find((x) => Array.isArray(x?.linhas))?.linhas ?? []
+  const custo = (l) => (l.atual?.cpa ?? l.atual?.cpl ?? null)
+  return linhas.filter((l) => custo(l) !== null).sort((a, b) => custo(b) - custo(a)).map((l) => ({ id: l.id, nome: l.nome, custo: custo(l), investimento: l.atual?.investimento ?? 0 }))
+}
+
+/**
+ * Um agente do Marketing OS (PD-085 · PD-090), pelo momento que as ferramentas dizem: `entregar` é a entrega (depois do
+ * botão com o preço); `pronto_para_entregar` sem `responder`, a conversa antes da entrega; com `responder`, depois dela.
+ */
+function decidirAgente(ferramentas, mensagens) {
+  const ultima = mensagens[mensagens.length - 1]
+  const pergunta = [...mensagens].reverse().find((m) => m.role === "user")
+  const imagens = imagensDo(pergunta).length
+  const comMidia = ferramentas.has("detalhar_midia")
+  const periodo = { ...ultimos30(), comparar: "anterior" }
+  const primeira = ultima?.role !== "tool"
+  const lidos = primeira ? [] : lidosDesdeAPergunta(mensagens)
+  const midia = lidos.find((x) => x?.total)
+  const custo = midia?.total?.cpa !== undefined ? "CPA" : "CPL"
+  const campanhas = campanhasLidas(lidos)
+
+  if (ferramentas.has("entregar")) {
+    // 1ª volta: os números da conta (sem a Meta Ads, a entrega sai do print). Com a proposta de verba disponível, ela
+    // vem antes da entrega (instrucoes.ts › entrega), uma vez.
+    if (primeira && comMidia) return { chamadas: [["consultar_midia", periodo], ["detalhar_midia", { nivel: "campanha", ...periodo }]] }
+    const jaPropos = mensagens.some((m) => m.role === "assistant" && (m.tool_calls ?? []).some((t) => t.function?.name === "propor_redistribuicao"))
+    if (ferramentas.has("propor_redistribuicao") && !jaPropos && campanhas.length >= 2) {
+      const [cara, barata] = [campanhas[0], campanhas[campanhas.length - 1]]
+      return { chamadas: [["propor_redistribuicao", { de: cara.id, para: barata.id, valorPorDia: 20, motivo: `${custo} de ${cara.nome} em ${brl(cara.custo)} contra ${brl(barata.custo)} de ${barata.nome} nos últimos 30 dias.`, estimativa: "Estimativa: de 2 a 4 resultados a mais por semana." }]] }
+    }
+    const ajuste = /ajuste: "([^"]+)"/.exec(textoDo(pergunta))?.[1]
+    const dado = comMidia
+      ? `${custo} ${brl(midia?.total?.[custo.toLowerCase()])} nos últimos 30 dias, ${pct(midia?.variacaoEmPct?.[custo.toLowerCase()]) || "sem comparação"} contra os 30 anteriores, com ${brl(midia?.total?.investimento)} investidos.`
+      : `No print: investimento de ${DO_PRINT.investimento}, ${DO_PRINT.compras} compras e CPA de ${DO_PRINT.cpa}.`
+    return { chamadas: [["entregar", {
+      titulo: comMidia ? "Plano de mídia dos próximos 30 dias" : "Plano de mídia a partir do print",
+      resumo: comMidia ? `Mover verba de ${campanhas[0]?.nome ?? "a campanha mais cara"} para ${campanhas.at(-1)?.nome ?? "a mais barata"} e acompanhar o ${custo} por 7 dias.` : "Manter o investimento e testar dois criativos novos na campanha do print.",
+      ...(ajuste ? { nota: `Ajuste pedido: ${ajuste}.` } : {}),
+      evidencia: { dado, interpretacao: "O custo por resultado subiu mais que o investimento.", recomendacao: "Redistribuir a verba para a campanha de menor custo por resultado." },
+      secoes: [
+        { titulo: "Campanhas", blocos: [comMidia
+          ? { tipo: "tabela", colunas: ["Campanha", "Investimento", custo], linhas: campanhas.map((x) => [x.nome, brl(x.investimento), brl(x.custo)]) }
+          : { tipo: "kpis", kpis: [{ rotulo: "Investimento", valor: DO_PRINT.investimento }, { rotulo: "Compras", valor: String(DO_PRINT.compras) }, { rotulo: "CPA", valor: DO_PRINT.cpa }] }] },
+        { titulo: "O que fazer", blocos: [{ tipo: "lista", itens: ["Mover R$ 20 por dia para a campanha de menor custo.", "Rever os criativos da campanha mais cara."], numerada: true }] },
+      ],
+      proximosPassos: ["Acompanhar o custo por resultado em 7 dias."],
+      sugestoes: { ajuste: "Deixar mais curto", perguntas: ["qual campanha puxou o custo?"] },
+    }]] }
+  }
+
+  if (!ferramentas.has("responder")) {
+    // Antes da entrega: lê as campanhas e mostra o botão; sem a Meta Ads, trabalha com o print (e pede, se não houver).
+    if (comMidia && primeira) return { chamadas: [["detalhar_midia", { nivel: "campanha", ...periodo }]] }
+    if (comMidia) {
+      const nomes = campanhas.map((x) => x.nome).join(" e ")
+      return { texto: `Li as campanhas dos últimos 30 dias: ${nomes}. Vou montar o plano com a redistribuição entre elas.`, chamadas: [["pronto_para_entregar", { resumo: `Plano de mídia com a redistribuição entre ${nomes}` }]] }
+    }
+    if (!imagens) return { texto: "Para analisar as campanhas sem a Meta Ads conectada, mande o print do Gerenciador de Anúncios com investimento, resultados e custo por resultado." }
+    return { texto: `No print: ${DO_PRINT.investimento} investidos, ${DO_PRINT.compras} compras e CPA de ${DO_PRINT.cpa}. Vou montar o plano a partir dele.`, chamadas: [["pronto_para_entregar", { resumo: "Plano de mídia a partir do print das campanhas" }]] }
+  }
+  return null
+}
+
+/** Criar dashboard por prompt (PD-091): monta, pergunta ou diz a fonte que falta. */
+function decidirDashboard(mensagens) {
+  const texto = textoDo([...mensagens].reverse().find((m) => m.role === "user"))
+  const pedido = /Pedido: ([\s\S]*)$/.exec(texto)?.[1]?.trim() ?? texto
+  if (/\b(GA4|loja|shopify)\b/i.test(pedido)) return { chamadas: [["falta_fonte", { fonte: /GA4/i.test(pedido) ? "ga4" : "loja", texto: "Esse pedido depende de dado que a Meta Ads não tem." }]] }
+  if (pedido.length < 12) return { chamadas: [["perguntar", { texto: "O que você quer acompanhar?", sugestoes: ["cpa por campanha", "investimento por dia"] }]] }
+  const mudar = /Dashboard atual \(para mudar\)/.test(texto)
+  const peca = (p) => ({ largura: 12, dimensao: null, ordem: null, limite: null, filtro_nome: null, filtro_status: null, ...p })
+  return { chamadas: [["montar_dashboard", {
+    titulo: "CPA por campanha",
+    descricao: "Investimento, conversões e CPA do período, com o CPA de cada campanha.",
+    resumo: mudar ? "Mantive o dashboard e acrescentei o CTR por campanha." : "Montei os totais do período e o CPA por campanha, do menor ao maior.",
+    pecas: [
+      peca({ tipo: "numeros", titulo: "Resumo do período", metricas: ["investimento", "resultados", "custo"] }),
+      peca({ tipo: "barras", titulo: "CPA por campanha, do menor ao maior", metricas: ["custo"], dimensao: "campanha", ordem: "asc", limite: 8 }),
+      ...(mudar ? [peca({ tipo: "barras", titulo: "CTR por campanha", metricas: ["ctr"], dimensao: "campanha", ordem: "desc", limite: 8 })] : []),
+    ],
+    sugestoes: ["só as campanhas ativas", "incluir o ctr por campanha"],
+  }]] }
+}
+/** O opcional que a entrada não usa, null nos modelos da OpenAI (ver o topo). */
+const comNulos = (c, x, opcionais) => (String(c.model ?? "").startsWith("openai/") ? { ...Object.fromEntries(opcionais.map((k) => [k, null])), ...x } : x)
+const OPCIONAIS_DA_RESPOSTA = ["nota", "interpretacao", "hipotese", "recomendacao", "kpis", "tabela"]
+
+/** O que responder: as chamadas de ferramenta (nome, entrada), ou um texto. */
+function decidir(c) {
+  const ferramentas = new Set((c.tools ?? []).map((t) => t.function?.name))
+  const mensagens = c.messages ?? []
+  const ultima = mensagens[mensagens.length - 1]
+  // O contexto do job vem pronto depois da primeira linha em branco ("Empresa: …\n\n{json}").
+  const contexto = () => lerJson(textoDo([...mensagens].reverse().find((m) => m.role === "user")).replace(/^[\s\S]*?\n\n/, "")) ?? {}
+  const sistema = mensagens.filter((m) => m.role === "system").map(textoDo).join("\n")
+
+  if (ferramentas.has("dar_titulo")) {
+    const primeira = /Primeira mensagem da pessoa: (.*)/.exec(textoDo([...mensagens].reverse().find((m) => m.role === "user")))?.[1] ?? ""
+    return { chamadas: [["dar_titulo", { titulo: /print/i.test(primeira) ? "Plano a partir do print das campanhas" : "Análise das campanhas da Meta" }]] }
+  }
+  if (ferramentas.has("montar_dashboard")) return decidirDashboard(mensagens)
+  if (ferramentas.has("entregar") || ferramentas.has("pronto_para_entregar")) {
+    const d = decidirAgente(ferramentas, mensagens)
+    if (d) return d
+  }
+
+  if (ferramentas.has("escrever_leitura")) {
+    const ctx = contexto()
+    const maior = ctx.detalhe?.atual?.[0]?.nome ?? ctx.achado?.entidade
+    return { chamadas: [["escrever_leitura", {
+      interpretacao: `${ctx.achado?.titulo}: o investimento subiu e as compras ficaram parecidas.`,
+      hipotese: `O conjunto ${maior} pode estar pagando mais caro no leilão.`,
+      recomendacao: `Revisar o orçamento de ${maior} e acompanhar o CPA dos próximos 7 dias.`,
+    }]] }
+  }
+
+  if (ferramentas.has("escrever_insights")) {
+    const ctx = contexto()
+    const campanhas = ctx.semana?.campanhas ?? []
+    const barata = [...campanhas].filter((x) => x.resultado > 0).sort((a, b) => a.investimento / a.resultado - b.investimento / b.resultado)[0]
+    const itens = []
+    if (barata) itens.push({ grupo: "melhorar", titulo: `${barata.nome} com o menor CPA`, dado: `CPA ${brl(barata.investimento / barata.resultado)} nos últimos 7 dias`, recomendacao: `Testar mais orçamento em ${barata.nome}.`, campanha: barata.id })
+    itens.push(comNulos(c, { grupo: "bem", titulo: "CTR estável", dado: "CTR parecido nas duas semanas, com mais investimento" }, ["recomendacao", "campanha"]))
+    return { chamadas: [["escrever_insights", { itens }]] }
+  }
+
+  if (ferramentas.has("responder")) {
+    const pergunta = [...mensagens].reverse().find((m) => m.role === "user")
+    const imagens = imagensDo(pergunta).length
+    const lidas = imagens === 1 ? "1 imagem lida" : `${imagens} imagens lidas`
+    if (ultima?.role !== "tool") {
+      const texto = textoDo(pergunta)
+      if (/vendas da loja/i.test(texto)) {
+        return { chamadas: [["responder", comNulos(c, { dado: "A loja não está conectada: as vendas dela não chegam à The Growth. Conecte a loja em Integrações.", periodo: "", semDado: true, sugestoes: [] }, OPCIONAIS_DA_RESPOSTA)]] }
+      }
+      // Sem a Meta Ads conectada (copiloto.ts), a resposta sai do print, sem consultar a mídia (que viria vazia).
+      if (imagens && /Meta Ads ainda não está conectada/.test(sistema)) {
+        return { chamadas: [["responder", comNulos(c, {
+          dado: `No print: investimento de ${DO_PRINT.investimento}, ${DO_PRINT.compras} compras e CPA de ${DO_PRINT.cpa} (${lidas}). A Meta Ads não está conectada: os números da conta entram quando ela estiver.`,
+          kpis: [{ rotulo: "CPA", valor: DO_PRINT.cpa }],
+          periodo: "do print",
+          semDado: false,
+          sugestoes: ["como conectar a meta ads?"],
+        }, OPCIONAIS_DA_RESPOSTA)]] }
+      }
+      // O período vem no pedido (Perguntar à IA, resumo da IA); o agente não diz: os últimos 30 dias até ontem.
+      const [, de, ate] = texto.match(/\((\d{4}-\d{2}-\d{2}) a (\d{4}-\d{2}-\d{2})/) ?? []
+      const midia = ["consultar_midia", { ...(de ? { de, ate } : ultimos30()), comparar: "anterior" }]
+      return { chamadas: imagens || !ferramentas.has("buscar_achados") ? [midia] : [midia, ["buscar_achados", {}]] }
+    }
+    const midia = lidosDaVolta(mensagens).find((x) => x?.total)
+    const custo = midia?.total?.cpa !== undefined ? "cpa" : "cpl"
+    const atual = midia?.total?.[custo]
+    const variacao = midia?.variacaoEmPct?.[custo]
+    // O resumo da consulta: "periodo" no Copiloto, "período" nos agentes (ferramentas.ts › EstiloDoResumo).
+    const periodo = midia?.resumo?.periodo ?? midia?.resumo?.["período"] ?? ""
+    const lido = `${custo.toUpperCase()} ${brl(atual)} em ${periodo || "período"}${variacao !== null && variacao !== undefined ? `, ${pct(variacao)}` : ""}.`
+    return { chamadas: [["responder", comNulos(c, {
+      dado: imagens ? `No print: investimento de R$ 1.234 e 56 compras (${lidas}). Na Meta Ads, ${lido}` : lido,
+      interpretacao: "O investimento subiu mais que o resultado.",
+      kpis: [comNulos(c, { rotulo: custo.toUpperCase(), valor: brl(atual), ...(variacao !== null && variacao !== undefined ? { variacao: pct(variacao) } : {}) }, ["variacao"])],
+      periodo,
+      semDado: false,
+      sugestoes: ["qual campanha puxou o custo?", "como está o mês?"],
+    }, OPCIONAIS_DA_RESPOSTA)]] }
+  }
+  return { texto: "Resposta de teste do OpenRouter de mentira." }
+}
+
+/** Raciocínio como o OpenRouter devolve: assinado nos modelos da Anthropic, cifrado nos outros. */
+const raciocinioDe = (modelo, id) =>
+  modelo.startsWith("anthropic/")
+    ? [{ type: "reasoning.text", text: "Lendo os números antes de responder.", signature: `assinatura-${id}`, format: "anthropic-claude-v1", index: 0 }]
+    : [{ type: "reasoning.encrypted", data: `cifrado-${id}`, format: "openai-responses-v1", index: 0 }]
+
+function usoDe(c) {
+  // A partir da segunda chamada da mesma conversa, o começo do prompt vem do cache.
+  const cache = (c.messages ?? []).length > 2 ? 900 : 0
+  return { prompt_tokens: 1200, completion_tokens: 180, total_tokens: 1380, prompt_tokens_details: { cached_tokens: cache }, completion_tokens_details: { reasoning_tokens: 40 }, cost: 0.0042 }
+}
+
+function responderEmJson(res, c, id, d) {
+  const chamadas = (d.chamadas ?? []).map(([name, input], i) => ({ id: `call_${seq}_${i}`, type: "function", function: { name, arguments: JSON.stringify(input) } }))
+  json(res, 200, {
+    id,
+    provider: "Teste",
+    model: c.model,
+    object: "chat.completion",
+    created: Math.floor(Date.now() / 1000),
+    choices: [{ index: 0, message: { role: "assistant", content: d.texto ?? null, ...(chamadas.length ? { tool_calls: chamadas } : {}), reasoning_details: raciocinioDe(c.model, id) }, finish_reason: chamadas.length ? "tool_calls" : "stop" }],
+    usage: usoDe(c),
+  })
+}
+
+function responderEmStream(res, c, id, d) {
+  res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" })
+  const base = { id, provider: "Teste", model: c.model, object: "chat.completion.chunk", created: Math.floor(Date.now() / 1000) }
+  const pedaco = (choices, extra = {}) => res.write(`data: ${JSON.stringify({ ...base, choices, ...extra })}\n\n`)
+  const delta = (dd, finish_reason = null) => pedaco([{ index: 0, delta: dd, finish_reason }])
+  res.write(": OPENROUTER PROCESSING\n\n")
+  delta({ role: "assistant", content: "", reasoning_details: raciocinioDe(c.model, id) })
+  if (d.texto) for (let i = 0; i < d.texto.length; i += 16) delta({ content: d.texto.slice(i, i + 16) })
+  ;(d.chamadas ?? []).forEach(([name, input], index) => {
+    // Primeiro o nome e o id; depois os argumentos em pedaços, como a API real.
+    delta({ tool_calls: [{ index, id: `call_${seq}_${index}`, type: "function", function: { name, arguments: "" } }] })
+    const s = JSON.stringify(input)
+    for (let i = 0; i < s.length; i += 40) delta({ tool_calls: [{ index, function: { arguments: s.slice(i, i + 40) } }] })
+  })
+  delta({}, d.chamadas?.length ? "tool_calls" : "stop")
+  pedaco([], { usage: usoDe(c) })
+  res.write("data: [DONE]\n\n")
+  res.end()
+}
+
+export function openrouter(req, res, url, corpo) {
+  const caminho = url.pathname.replace(/^\/openrouter/, "")
+  if (caminho === "/registro") return json(res, 200, registro)
+
+  if (caminho === "/auth" && req.method === "GET") {
+    const p = Object.fromEntries(url.searchParams)
+    registro.logins.push({ callback_url: p.callback_url, code_challenge_method: p.code_challenge_method, key_label: p.key_label, temEstado: !!p.state, temDesafio: !!p.code_challenge })
+    const code = `codigo-${++seq}`
+    codigos.set(code, p.code_challenge)
+    // Como o OpenRouter: o `state` volta só com a autorização; quem nega volta sem `code` e sem `state`.
+    const permitir = `${p.callback_url}?${new URLSearchParams({ code, ...(p.state ? { state: p.state } : {}) })}`
+    const cancelar = p.callback_url
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" })
+    return res.end(`<!doctype html><meta charset="utf-8"><title>OpenRouter</title><h1>Autorizar ${html(p.key_label)}</h1>
+<p>${html(p.key_label)} quer criar uma chave na sua conta do OpenRouter.</p>
+<a href="${html(permitir)}">Permitir</a> <a href="${html(cancelar)}">Cancelar</a>`)
+  }
+
+  if (caminho === "/api/v1/auth/keys" && req.method === "POST") {
+    const p = lerJson(corpo || "{}") ?? {}
+    const desafio = codigos.get(p.code)
+    const calculado = createHash("sha256").update(p.code_verifier ?? "").digest("base64url")
+    const pkce = !!desafio && desafio === calculado && p.code_challenge_method === "S256"
+    registro.trocas.push({ code: p.code, pkce })
+    if (!pkce) return json(res, 403, { error: { message: "Invalid code or code_verifier", code: 403 } })
+    codigos.delete(p.code)
+    const key = `sk-or-v1-espaco-${seq}-0123456789abcdef`
+    chaves.add(key)
+    return json(res, 200, { key, user_id: "usuario-de-teste" })
+  }
+
+  if (caminho === "/api/v1/key" && req.method === "GET") {
+    const k = chaveDe(req)
+    if (!k || k.includes("invalida")) return json(res, 401, { error: { message: "No auth credentials found", code: 401 } })
+    chaves.add(k)
+    return json(res, 200, { data: { label: "The Growth", usage: 0, limit: null, is_free_tier: false } })
+  }
+
+  if (caminho === "/api/v1/chat/completions" && req.method === "POST") {
+    const k = chaveDe(req)
+    if (!chaves.has(k)) return json(res, 401, { error: { message: "No auth credentials found", code: 401 } })
+    const c = lerJson(corpo || "{}") ?? {}
+    const mensagens = c.messages ?? []
+    const pergunta = [...mensagens].reverse().find((m) => m.role === "user")
+    const imagens = imagensDo(pergunta)
+    registro.chamadas.push({
+      modelo: c.model,
+      chave: k,
+      titulo: req.headers["x-title"] ?? null,
+      origem: req.headers["http-referer"] ?? null,
+      stream: !!c.stream,
+      ferramentas: (c.tools ?? []).map((t) => t.function?.name),
+      escolha: c.tool_choice ?? null,
+      temperatura: c.temperature ?? null,
+      usoIncluido: c.usage?.include === true,
+      cache: JSON.stringify(mensagens.filter((m) => m.role === "system")).includes("cache_control"),
+      papeis: mensagens.map((m) => m.role),
+      // O raciocínio que volta numa mensagem do assistente (da volta anterior da mesma resposta).
+      raciocinios: mensagens.filter((m) => m.role === "assistant").flatMap((m) => m.reasoning_details ?? []).map((r) => r.signature ?? r.data ?? null),
+      imagens: imagens.length,
+      imagensComDado: imagens.filter((p) => /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]{40,}/.test(p.image_url?.url ?? "")).length,
+    })
+    const id = `gen-${++seq}`
+    const d = decidir(c)
+    return c.stream ? responderEmStream(res, c, id, d) : responderEmJson(res, c, id, d)
+  }
+  return json(res, 404, { error: { message: "Not Found", code: 404 } })
+}

@@ -1,0 +1,77 @@
+import { Agent } from "@mastra/core/agent"
+import { createTool } from "@mastra/core/tools"
+import type { SupabaseClient } from "@supabase/supabase-js"
+
+import { EsquemaDaResposta } from "../copiloto.js"
+import { ferramentasDeLeitura, proporRedistribuicao, type FerramentaDeLeitura } from "../ferramentas.js"
+import { comCache, criarModelo, type IaPronta } from "../modelo.js"
+import type { AgenteDoCatalogo } from "./catalogo.js"
+import { ferramentasDaConversa } from "./entrega.js"
+import { instrucoesDoAgente, instrucoesDoMomento, type ContaDaMeta, type EmpresaDoAgente, type Momento } from "./instrucoes.js"
+
+// Um agente do Marketing OS no Mastra (ADR-001 · PD-085): um por mensagem, fora do registro do servidor, com as
+// ferramentas que leem o banco com a sessão de quem conversa. O que ele tem depende do momento:
+//
+//   antes     leitura · oferecer_opcoes · pronto_para_entregar                          (não gasta)
+//   depois    leitura · oferecer_opcoes · pronto_para_entregar · responder · proposta   (só a resposta com dado gasta 1)
+//   entrega   leitura · entregar · proposta                                             (gasta o custo do agente)
+//
+// Sem a Meta Ads com dado, as ferramentas de mídia saem e o agente trabalha com o print e o que a pessoa contar. Depois da
+// entrega, sem saldo, saem as que leem número: a resposta com dado custa 1 e não há como cobrar.
+
+const MIDIA: FerramentaDeLeitura[] = ["consultar_midia", "detalhar_midia", "anuncios"]
+
+/** As leituras que trazem número (a resposta que usa uma delas é resposta com dado · PD-063). */
+export const LEITURAS_COM_DADO = new Set<string>(["consultar_midia", "detalhar_midia", "anuncios", "buscar_metas", "buscar_achados"])
+
+/** As ferramentas que encerram a vez do agente: a API lê a chamada e escreve a parte da tela. */
+export const FERRAMENTAS_DE_CONTROLE = new Set(["oferecer_opcoes", "pronto_para_entregar", "entregar", "responder", "propor_redistribuicao"])
+
+export type ConfigDoAgente = {
+  agente: AgenteDoCatalogo
+  empresa: { id: string } & EmpresaDoAgente
+  conta: ContaDaMeta
+  /** A Meta Ads tem dado sincronizado: sem ele, as ferramentas de mídia saem. */
+  temMidia: boolean
+  momento: Momento
+}
+
+export function criarAgente(ia: IaPronta, banco: SupabaseClient, cfg: ConfigDoAgente) {
+  const { agente: a, empresa, momento } = cfg
+  const lidos = new Set<string>()
+  const leitura = ferramentasDeLeitura(banco, { empresa: empresa.id, vocabulario: empresa.vocabulario }, lidos)
+  const controle = ferramentasDaConversa()
+
+  const tools: Record<string, unknown> = {}
+  const semSaldoDepois = momento.tipo === "depois" && !momento.comSaldo
+  for (const f of a.ferramentas) {
+    if (!cfg.temMidia && MIDIA.includes(f)) continue
+    if (semSaldoDepois && LEITURAS_COM_DADO.has(f)) continue
+    tools[f] = leitura[f]
+  }
+  if (momento.tipo === "entrega") {
+    tools.entregar = controle.entregar
+  } else {
+    tools.oferecer_opcoes = controle.oferecer_opcoes
+    tools.pronto_para_entregar = controle.pronto_para_entregar
+  }
+  if (momento.tipo === "depois" && momento.comSaldo) {
+    tools.responder = createTool({
+      id: "responder",
+      description: "Responde a uma pergunta com dado (das ferramentas ou do print), no padrão de evidência. Custa 1 crédito (com semDado, não gasta). Chame uma vez, no fim, depois de ler os números.",
+      inputSchema: EsquemaDaResposta,
+      execute: async () => ({ ok: true }),
+    })
+  }
+  if (a.propoeVerba && cfg.temMidia && momento.tipo !== "antes" && !semSaldoDepois) tools.propor_redistribuicao = proporRedistribuicao(banco, { empresa: empresa.id, vocabulario: empresa.vocabulario })
+
+  const agente = new Agent({
+    id: `marketing-os-${a.id}`,
+    name: a.nome,
+    // A parte estável primeiro (o cache dos modelos da Anthropic aproveita); o momento depois.
+    instructions: [comCache(instrucoesDoAgente(a, empresa, cfg.conta, cfg.temMidia)), { role: "system" as const, content: instrucoesDoMomento(a, empresa.vocabulario, momento) }],
+    model: criarModelo(ia),
+    tools: tools as never,
+  })
+  return { agente, lidos }
+}

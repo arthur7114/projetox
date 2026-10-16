@@ -250,7 +250,7 @@ export function rotasDasFontes(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
     const rodada = async () => {
       const inicio = Date.now()
       const r = await sincronizarFila(ambiente, { limite: 25, orcamentoMs: 200_000 })
-      return ambiente.ia && job ? { ...r, ...(await escreverComIA(ambiente.ia, job, inicio + 290_000)) } : r
+      return job ? { ...r, ...(await escreverComIA(ambiente, job, inicio + 290_000)) } : r
     }
     if (c.req.query("esperar") === "1") return c.json(await rodada())
     waitUntil(rodada().catch((e) => console.error("job:", e)))
