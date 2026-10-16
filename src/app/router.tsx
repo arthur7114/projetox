@@ -63,6 +63,9 @@ export const router = createBrowserRouter([
       // Programação virou o resumo da IA de Relatórios (PD-066).
       { path: "routines", Component: RoutinesRedirect },
       { path: "learn", Component: LearnScreen },
+      // Edição do catálogo (PD-094): só a equipe da The Growth; carrega sob demanda, fora do bundle de quem estuda.
+      { path: "learn/editar", lazy: () => import("@/features/learn/editor-screen").then((m) => ({ Component: m.EditorDoCatalogo })), HydrateFallback: () => null },
+      { path: "learn/editar/:formacaoId", lazy: () => import("@/features/learn/editor-screen").then((m) => ({ Component: m.EditorDaFormacao })), HydrateFallback: () => null },
       { path: "learn/:courseId", Component: CourseDetailScreen },
       { path: "learn/:courseId/:lessonId", Component: LessonScreen },
       // Processos é a galeria de documentos (PD-072); Playbooks e Ferramentas viraram categorias dela.
@@ -88,7 +91,8 @@ export const router = createBrowserRouter([
   { path: "/nova-senha", lazy: () => import("@/features/conta/recuperar-senha-screen").then((m) => ({ Component: soComLogin(m.NovaSenhaScreen) })), HydrateFallback: () => null },
   { path: "/confirmar", lazy: () => import("@/features/conta/confirmar-screen").then((m) => ({ Component: soComLogin(m.ConfirmarScreen) })), HydrateFallback: () => null },
   { path: "/convite/:token", lazy: () => import("@/features/conta/convite-screen").then((m) => ({ Component: soComLogin(m.ConviteScreen) })), HydrateFallback: () => null },
-  // Validação do certificado (09.3 · PD-035): fora da shell, é a página que abre quem recebe o link.
+  // Validação do certificado (09.3 · PD-035 · PD-094): fora da shell e sem login, é a página que abre quem recebe o link
+  // e a do certificado para imprimir ou salvar em PDF.
   { path: "/certificados/:codigo", Component: CertificateValidationScreen },
   // Dashboard compartilhado (16.3 · PD-070): fora da shell, só leitura; o link carrega o dashboard.
   { path: "/compartilhado/:token", Component: SharedDashboardScreen },
