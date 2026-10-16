@@ -55,7 +55,9 @@ function frescor(c: Conexao | undefined): { linha: string; conta: string | null 
   if (!c || c.estado === "desconectada" || c.estado === "autorizada") return { linha: c?.estado === "autorizada" ? "falta escolher a conta de anúncios" : "nenhuma conta selecionada", conta: null }
   const conta = c.contaNome
   if (c.estado === "primeira_sincronizacao") return { linha: c.sincronizadaAte ? `importando o histórico, já até ${diaCurto(c.sincronizadaAte)}` : "importando o histórico", conta }
-  if (c.estado === "autorizacao_expirada") return { linha: `A Meta Ads pediu nova autorização. Os dados param em ${diaCurto(c.sincronizadaAte)}.`, conta }
+  // Expirada antes da primeira janela gravar, não há data: "Os dados param em ." saía vazio.
+  if (c.estado === "autorizacao_expirada")
+    return { linha: c.sincronizadaAte ? `A Meta Ads pediu nova autorização. Os dados param em ${diaCurto(c.sincronizadaAte)}.` : "A Meta Ads pediu nova autorização. Reconecte para continuar a importação do histórico.", conta }
   if (c.estado === "erro") {
     const falhou = c.falha ? `A última sincronização falhou ${quando(c.falha.em)}.` : "A última sincronização falhou."
     return { linha: c.falha?.novaTentativa ? `${falhou} Nova tentativa ${quando(c.falha.novaTentativa)}.` : falhou, conta }
