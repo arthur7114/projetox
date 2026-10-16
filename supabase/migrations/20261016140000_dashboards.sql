@@ -424,8 +424,9 @@ $$;
 -- ─── Para quem tem o link (sem login) ─────────────────────────────────────────────────────────────────────────
 
 /**
- * O dashboard do link: a empresa, o personalizado (com as peças) ou o id do predefinido, o período móvel resolvido hoje
- * com a janela de comparação, quem compartilhou e quando, e o estado da Meta Ads (o "dados até", sem o nome da conta).
+ * O dashboard do link: a empresa, o personalizado (com as peças) ou o id do predefinido, as leituras que o link pode
+ * fazer (a API mostra só as peças delas), o período móvel resolvido hoje com a janela de comparação, quem compartilhou e
+ * quando, e o estado da Meta Ads (o "dados até", sem o nome da conta).
  */
 create function public.dashboard_publico(p_token_hash bytea)
 returns jsonb
@@ -442,6 +443,7 @@ begin
     'predefinido', v.predefinido,
     'dashboard', (select jsonb_build_object('id', d.id, 'titulo', d.titulo, 'descricao', d.descricao, 'spec', d.spec)
                   from public.dashboards d where d.id = v.dashboard_id),
+    'leituras', coalesce((select d.leituras from public.dashboards d where d.id = v.dashboard_id), v.leituras),
     'periodo', jsonb_build_object('id', v.periodo, 'de', j.de, 'ate', j.ate),
     'comparacao', jsonb_build_object('de', j.anterior_de, 'ate', j.anterior_ate),
     'compartilhadoPor', (select p.nome from public.pessoas p where p.id = v.criado_por),

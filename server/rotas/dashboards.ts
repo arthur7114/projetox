@@ -10,12 +10,12 @@ import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { calcularPecas, leitorDaPessoa, leitorDoLink, totais, type DadosDaPeca } from "../dashboards/dados.js"
 import { FORMATO_DO_TOKEN, hashDoToken, limitador, novoToken, PERIODOS_DO_LINK, ROTULO_DO_PERIODO, type PeriodoDoLink } from "../dashboards/links.js"
-import { higienizar, leiturasDe, lerSpec, metricas, Peca, valorDe } from "../dashboards/pecas.js"
+import { higienizar, leiturasDe, lerSpec, metricas, Peca, pecasDoLink, valorDe } from "../dashboards/pecas.js"
 import { CAMINHO_DA_FONTE, ID_DE_PREDEFINIDO, NOME_DA_FONTE, predefinidoPorId, predefinidos, type Fonte, type Predefinido } from "../dashboards/predefinidos.js"
 import { comAnexos, temAnexo } from "../ia/anexos.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
-import { comporDashboard, CUSTO_DO_DASHBOARD, historicoDaConversa, mensagemDoPedido, textoDaMensagem, ultimaPrevia, type DashboardGerado } from "../ia/dashboards.js"
-import { registrarUso } from "../ia/modelo.js"
+import { comporDashboard, CUSTO_DO_DASHBOARD, historicoDaConversa, mensagemDoPedido, TAMANHO_DO_PEDIDO, textoDaMensagem, ultimaPrevia, type DashboardGerado } from "../ia/dashboards.js"
+import { registrarUso, usoVazio } from "../ia/modelo.js"
 import { hojeEmBrasilia, type Vocabulario } from "../ia/textos.js"
 import type { AppDaApi } from "../tipos.js"
 import { somarDias } from "../fontes/meta.js"
@@ -38,7 +38,7 @@ import { diasEntre, periodoDeComparacao } from "./midia.js"
 //   GET    /api/compartilhado/:token                         o dashboard vivo, no período móvel do link
 //
 // A IA monta a prévia e cobra 5 créditos quando ela chega (PD-070): o débito vem antes de a prévia ir para a tela, e
-// sem ele (o saldo acabou noutra geração) a prévia não vai. Pergunta e falta de fonte não gastam.
+// sem ele (o saldo acabou noutra geração) a prévia não vai. Pergunta, falta de fonte e resposta em texto não gastam.
 
 const Id = z.uuid()
 const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -362,6 +362,7 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
       empresa: { nome: string; vocabulario: Vocabulario }
       predefinido: string | null
       dashboard: { id: string; titulo: string; descricao: string | null; spec: unknown } | null
+      leituras: unknown
       periodo: { id: PeriodoDoLink; de: string; ate: string }
       comparacao: { de: string; ate: string }
       compartilhadoPor: string | null
@@ -372,7 +373,10 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const v = l.empresa.vocabulario
     const pre = l.predefinido ? predefinidoPorId(l.predefinido, v) : undefined
     if (l.predefinido && !pre?.pecas.length) return c.json({ erro: "nao_encontrado" }, 404)
-    const pecas = pre ? pre.pecas : lerSpec(l.dashboard?.spec, v)
+    const todas = pre ? pre.pecas : lerSpec(l.dashboard?.spec, v)
+    // Só as peças das leituras do link: no predefinido que mudou no código, a peça nova fica de fora (predefinidos.ts).
+    const pecas = pecasDoLink(todas, l.leituras)
+    if (pecas.length < todas.length) console.warn("dashboards: link com leituras antigas", l.predefinido ?? l.dashboard?.id)
     // Hoje parcial: o "este mês" vai até hoje, mas a Meta só tem o dia até a última sincronização.
     const ate = l.periodo.ate > hojeEmBrasilia() ? hojeEmBrasilia() : l.periodo.ate
     let dados: DadosDaPeca[] = []
@@ -401,8 +405,9 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
   app.post("/api/empresas/:empresa/dashboards/compor", autenticado, async (c) => {
     const empresa = Id.safeParse(c.req.param("empresa"))
     if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    // A tela manda as últimas trocas e a última prévia (dezenas de KB); acima disso, não é a conversa da tela.
     const corpo = await c.req.text()
-    if (corpo.length > 400_000) return c.json({ erro: "conversa_longa" }, 413)
+    if (corpo.length > 100_000) return c.json({ erro: "conversa_longa" }, 413)
     const json = lerJson(corpo)
     if (json === undefined) return c.json({ erro: "dados_invalidos" }, 400)
     const pedido = Compor.safeParse(json)
@@ -412,7 +417,7 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const ultima = messages[messages.length - 1]
     const comImagem = temAnexo(ultima.parts)
     const texto = textoDaMensagem(ultima) || (comImagem ? "Monte um dashboard como o da imagem anexada." : "")
-    if (ultima.role !== "user" || !texto || texto.length > 2000) return c.json({ erro: "dados_invalidos" }, 400)
+    if (ultima.role !== "user" || !texto || texto.length > TAMANHO_DO_PEDIDO) return c.json({ erro: "dados_invalidos" }, 400)
 
     const db = banco(c)
     const { data, error } = await db.rpc("contexto_da_pergunta", { p_empresa: empresa.data })
@@ -430,7 +435,7 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
 
     // O dashboard de partida: a última prévia da conversa ou, em "Pedir mudança", o de origem.
-    let atual: DashboardGerado | null = ultimaPrevia(messages)
+    let atual: DashboardGerado | null = ultimaPrevia(messages, ctx.empresa.vocabulario)
     let origem: string | null = null
     if (de) {
       const d = await dashboardDe(db, empresa.data, de)
@@ -447,64 +452,69 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
 
     const contexto = { nome: ctx.empresa.nome, segmento: ctx.empresa.segmento, vocabulario: ctx.empresa.vocabulario, conta: ctx.conta, campanhas }
     const conteudo = await comAnexos(db, mensagemDoPedido(contexto, atual, texto), ultima.parts)
-    const historico = historicoDaConversa(messages.slice(0, -1))
+    const historico = historicoDaConversa(messages.slice(0, -1), ctx.empresa.vocabulario)
 
     const at = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
     let creditos = 0
-    let uso: Parameters<typeof registrarUso>[1]["uso"] | null = null
+    // O uso soma a cada chamada ao modelo e é registrado sempre, também quando a geração falha no meio ou a pessoa para
+    // (PD-084 · como em server/rotas/ia.ts).
+    const uso = usoVazio()
     const ui = createUIMessageStream<MensagemDoCompositor>({
       originalMessages: messages as unknown as MensagemDoCompositor[],
       execute: async ({ writer }) => {
-        writer.write({ type: "start", messageMetadata: { at } })
-        const escrever = (t: string) => {
-          const id = `t-${Date.now().toString(36)}`
-          writer.write({ type: "text-start", id })
-          writer.write({ type: "text-delta", id, delta: t })
-          writer.write({ type: "text-end", id })
-        }
-        let r: Awaited<ReturnType<typeof comporDashboard>> | null = null
         try {
-          r = await comporDashboard(ia, contexto, historico, conteudo, c.req.raw.signal)
-          uso = r.uso
-        } catch (e) {
-          if (!c.req.raw.signal.aborted) console.error("dashboards: compor", e)
-        }
-        if (c.req.raw.signal.aborted) return
-        const e = r?.entrega
-        if (e?.tipo === "montou") {
-          // A prévia saiu: 5 créditos (PD-070), debitados antes de ela ir para a tela. Sem o débito (o saldo acabou noutra
-          // geração em paralelo, ou o banco falhou), a prévia não vai e nada é cobrado.
-          const { error: ec } = await db.rpc("cobrar", { p_empresa: empresa.data, p_funcionalidade: "dashboards", p_quantidade: CUSTO_DO_DASHBOARD, p_titulo: `Dashboard: ${e.dashboard.titulo}` })
-          if (ec) {
-            if (ec.message !== "sem_saldo") console.error("dashboards: cobrar", ec.message)
-            writer.write({
-              type: "data-notice",
-              data: {
-                texto:
-                  ec.message === "sem_saldo"
-                    ? `O saldo do espaço acabou antes de a prévia sair, então ela não foi entregue e nada foi cobrado. Cada dashboard gerado custa ${CUSTO_DO_DASHBOARD} créditos.`
-                    : "Não consegui registrar o custo agora, então a prévia não saiu. Tente de novo em instantes; nada foi cobrado.",
-              },
-            })
-          } else {
-            creditos = CUSTO_DO_DASHBOARD
-            escrever(e.resumo)
-            writer.write({ type: "data-preview", data: { spec: e.dashboard, de: origem } })
-            if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
+          writer.write({ type: "start", messageMetadata: { at } })
+          const escrever = (t: string) => {
+            const id = `t-${Date.now().toString(36)}`
+            writer.write({ type: "text-start", id })
+            writer.write({ type: "text-delta", id, delta: t })
+            writer.write({ type: "text-end", id })
           }
-        } else if (e?.tipo === "pergunta") {
-          escrever(e.texto)
-          if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
-        } else if (e?.tipo === "falta_fonte") {
-          // A fonte ainda não tem conector (PD-095): a lacuna diz isso e leva a Integrações, onde ela aparece como Em breve.
-          writer.write({ type: "data-notice", data: { texto: `${e.texto} O conector de ${NOME_DA_FONTE[e.fonte]} chega em breve; nada foi cobrado.`, to: CAMINHO_DA_FONTE[e.fonte], rotulo: "Ver em Integrações" } })
-        } else {
-          writer.write({ type: "data-notice", data: { texto: "Não consegui montar agora. Tente de novo em instantes; nada foi cobrado." } })
+          let r: Awaited<ReturnType<typeof comporDashboard>> | null = null
+          try {
+            r = await comporDashboard(ia, contexto, historico, conteudo, uso, c.req.raw.signal)
+          } catch (e) {
+            if (!c.req.raw.signal.aborted) console.error("dashboards: compor", e)
+          }
+          if (c.req.raw.signal.aborted) return
+          const e = r?.entrega
+          if (e?.tipo === "montou") {
+            // A prévia saiu: 5 créditos (PD-070), debitados antes de ela ir para a tela. Sem o débito (o saldo acabou noutra
+            // geração em paralelo, ou o banco falhou), a prévia não vai e nada é cobrado.
+            const { error: ec } = await db.rpc("cobrar", { p_empresa: empresa.data, p_funcionalidade: "dashboards", p_quantidade: CUSTO_DO_DASHBOARD, p_titulo: `Dashboard: ${e.dashboard.titulo}` })
+            if (ec) {
+              if (ec.message !== "sem_saldo") console.error("dashboards: cobrar", ec.message)
+              writer.write({
+                type: "data-notice",
+                data: {
+                  texto:
+                    ec.message === "sem_saldo"
+                      ? `O saldo do espaço acabou antes de a prévia sair, então ela não foi entregue e nada foi cobrado. Cada dashboard gerado custa ${CUSTO_DO_DASHBOARD} créditos.`
+                      : "Não consegui registrar o custo agora, então a prévia não saiu. Tente de novo em instantes; nada foi cobrado.",
+                },
+              })
+            } else {
+              creditos = CUSTO_DO_DASHBOARD
+              escrever(e.resumo)
+              writer.write({ type: "data-preview", data: { spec: e.dashboard, de: origem } })
+              if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
+            }
+          } else if (e?.tipo === "pergunta") {
+            escrever(e.texto)
+            if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
+          } else if (e?.tipo === "falta_fonte") {
+            // A fonte ainda não tem conector (PD-095): a lacuna diz isso e leva a Integrações, onde ela aparece como Em breve.
+            writer.write({ type: "data-notice", data: { texto: `${e.texto} O conector de ${NOME_DA_FONTE[e.fonte]} chega em breve; nada foi cobrado.`, to: CAMINHO_DA_FONTE[e.fonte], rotulo: "Ver em Integrações" } })
+          } else if (r?.texto) {
+            // O modelo respondeu em texto, sem chamar ferramenta: vai como pergunta (não gasta).
+            escrever(r.texto.length > 1500 ? `${r.texto.slice(0, 1500)}…` : r.texto)
+          } else {
+            writer.write({ type: "data-notice", data: { texto: "Não consegui montar agora. Tente de novo em instantes; nada foi cobrado." } })
+          }
+          writer.write({ type: "finish", finishReason: "stop", messageMetadata: { at, creditos } })
+        } finally {
+          waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "dashboards", modelo: ia.modelo, uso, creditos }))
         }
-        writer.write({ type: "finish", finishReason: "stop", messageMetadata: { at, creditos } })
-      },
-      onFinish: () => {
-        if (uso) waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "dashboards", modelo: ia.modelo, uso, creditos }))
       },
     })
     return createUIMessageStreamResponse({ stream: ui })

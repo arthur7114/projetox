@@ -4,7 +4,7 @@ import { z } from "zod"
 
 import { DIMENSOES, higienizar, metricas, metricasDaEmpresa, Peca, ROTULO_DA_DIMENSAO, TIPOS, type Metrica } from "../dashboards/pecas.js"
 import type { ConteudoDoUsuario } from "./anexos.js"
-import { comCache, criarModelo, OPCOES, somarUso, usoVazio, type IaPronta, type PassoDoModelo, type Uso } from "./modelo.js"
+import { comCache, criarModelo, OPCOES, somarUso, type IaPronta, type PassoDoModelo, type Uso } from "./modelo.js"
 import { hojeEmBrasilia, horaEDia, nomes, VOZ, type Vocabulario } from "./textos.js"
 
 // Criar dashboard por prompt (PD-070 · PD-091 · contrato 16.2): a pessoa descreve o que quer ver e a IA escolhe as peças
@@ -87,15 +87,19 @@ export function mensagemDoPedido(c: ContextoDoCompositor, atual: DashboardGerado
     .join("\n")
 }
 
-/** Monta, pergunta ou diz a fonte que falta. `entrega` nula: o modelo não chamou nenhuma ferramenta válida. */
+/**
+ * Monta, pergunta ou diz a fonte que falta. `entrega` nula: o modelo não chamou nenhuma ferramenta válida (o `texto`
+ * dele, se houver, vai como pergunta). O uso de cada chamada soma em `uso`, que é da rota: ela registra mesmo quando a
+ * geração falha no meio ou é parada (PD-084).
+ */
 export async function comporDashboard(
   ia: IaPronta,
   c: ContextoDoCompositor,
   historico: Turno[],
   conteudo: ConteudoDoUsuario,
+  uso: Uso,
   abortSignal?: AbortSignal,
-): Promise<{ entrega: Entrega | null; uso: Uso; texto: string }> {
-  const uso = usoVazio()
+): Promise<{ entrega: Entrega | null; texto: string }> {
   const permitidas = metricasDaEmpresa(c.vocabulario) as [Metrica, ...Metrica[]]
   let entrega: Entrega | null = null
 
@@ -190,57 +194,74 @@ export async function comporDashboard(
     // Entregue, não há mais o que fazer.
     stopWhen: (() => entrega !== null) as never,
   })
-  return { entrega, uso, texto: (r as { text?: string }).text ?? "" }
+  return { entrega, texto: ((r as { text?: string }).text ?? "").trim() }
 }
 
 // ─── Histórico da conversa ────────────────────────────────────────────────────────────────────────────────────
+// O que vem da tela não é confiável: cada turno é cortado no tamanho do pedido (2000) e as peças passam pela mesma
+// validação do salvar, para a conversa não mandar ao modelo mais do que um pedido manda.
+
+/** O tamanho de um pedido (a rota recusa acima disso); cada turno do histórico é cortado nele. */
+export const TAMANHO_DO_PEDIDO = 2000
 
 type Parte = { type?: string; text?: string; data?: unknown }
 type MensagemDaTela = { role: string; parts: unknown[] }
 
 export const textoDaMensagem = (m: MensagemDaTela) =>
   (m.parts as Parte[])
-    .map((p) => (p.type === "text" ? (p.text ?? "") : ""))
+    .map((p) => (p.type === "text" && typeof p.text === "string" ? p.text : ""))
     .join(" ")
     .trim()
 
+/** As peças de uma prévia como a tela mandou: só as válidas, higienizadas para a empresa (no máximo 8). */
+function pecasDaPrevia(spec: { pecas?: unknown } | undefined, v: Vocabulario): Peca[] {
+  if (!Array.isArray(spec?.pecas)) return []
+  const validas = spec.pecas.map((x) => Peca.safeParse(x)).filter((x) => x.success).map((x) => x.data)
+  return higienizar(validas, v)
+}
+
+type SpecDaTela = { titulo?: unknown; descricao?: unknown; pecas?: unknown }
+const specDe = (p: Parte | undefined) => (p?.data as { spec?: SpecDaTela } | undefined)?.spec
+
 /** A última prévia da conversa (o dashboard que a pessoa vê agora). */
-export function ultimaPrevia(mensagens: MensagemDaTela[]): DashboardGerado | null {
+export function ultimaPrevia(mensagens: MensagemDaTela[], v: Vocabulario): DashboardGerado | null {
   for (let i = mensagens.length - 1; i >= 0; i--) {
     const m = mensagens[i]
     if (m.role !== "assistant") continue
-    const p = (m.parts as Parte[]).findLast((x) => x.type === "data-preview")
-    const spec = (p?.data as { spec?: { titulo?: unknown; descricao?: unknown; pecas?: unknown } } | undefined)?.spec
-    if (!spec || typeof spec.titulo !== "string" || !Array.isArray(spec.pecas)) continue
-    const pecas = spec.pecas.map((x) => Peca.safeParse(x)).filter((x) => x.success).map((x) => x.data)
+    const spec = specDe((m.parts as Parte[]).findLast((x) => x.type === "data-preview"))
+    if (!spec || typeof spec.titulo !== "string") continue
+    const pecas = pecasDaPrevia(spec, v)
     if (pecas.length) return { titulo: spec.titulo.slice(0, 80), descricao: typeof spec.descricao === "string" ? spec.descricao.slice(0, 300) : "", pecas }
   }
   return null
 }
 
 /** O histórico em texto, das últimas trocas: o pedido da pessoa e o que a IA entregou (resumo, prévia ou aviso). */
-export function historicoDaConversa(mensagens: MensagemDaTela[]): Turno[] {
+export function historicoDaConversa(mensagens: MensagemDaTela[], v: Vocabulario): Turno[] {
+  const corte = (t: string) => (t.length > TAMANHO_DO_PEDIDO ? `${t.slice(0, TAMANHO_DO_PEDIDO)}…` : t)
   return mensagens
     .slice(-12)
     .map((m): Turno | null => {
       if (m.role === "user") {
         const t = textoDaMensagem(m)
-        return t ? { role: "user", content: t } : null
+        return t ? { role: "user", content: corte(t) } : null
       }
       if (m.role !== "assistant") return null
       const partes: string[] = []
       for (const p of m.parts as Parte[]) {
-        if (p.type === "text" && p.text) partes.push(p.text)
+        if (p.type === "text" && typeof p.text === "string" && p.text) partes.push(p.text)
         if (p.type === "data-preview") {
-          const s = (p.data as { spec?: DashboardGerado } | undefined)?.spec
-          if (s?.pecas) partes.push(`Prévia entregue: "${s.titulo}" com ${s.pecas.map((x) => `${x.tipo} de ${x.metricas.join(", ")}${x.dimensao ? ` por ${x.dimensao}` : ""}`).join("; ")}.`)
+          const s = specDe(p)
+          const pecas = pecasDaPrevia(s, v)
+          if (pecas.length)
+            partes.push(`Prévia entregue: "${typeof s?.titulo === "string" ? s.titulo.slice(0, 80) : ""}" com ${pecas.map((x) => `${x.tipo} de ${x.metricas.join(", ")}${x.dimensao ? ` por ${x.dimensao}` : ""}`).join("; ")}.`)
         }
         if (p.type === "data-notice") {
-          const t = (p.data as { texto?: string } | undefined)?.texto
-          if (t) partes.push(t)
+          const t = (p.data as { texto?: unknown } | undefined)?.texto
+          if (typeof t === "string" && t) partes.push(t)
         }
       }
-      return partes.length ? { role: "assistant", content: partes.join("\n") } : null
+      return partes.length ? { role: "assistant", content: corte(partes.join("\n")) } : null
     })
     .filter((t): t is Turno => !!t)
 }

@@ -265,6 +265,7 @@ begin
   perform teste.guarda('dash_anuncios', (select count(*) || ' ' || coalesce(sum(cliques), 0) from public.midia_do_dashboard(teste.valor('norte')::uuid, 'anuncio', j.de, j.ate)));
   perform teste.guarda('dash_helena', (select nome from public.pessoas where id = teste.id('helena')));
   perform teste.guarda('dash_nome_norte', (select nome from public.empresas where id = teste.valor('norte')::uuid));
+  perform teste.guarda('dash_leituras', (select leituras::text from public.dashboards where id = teste.valor('dash_norte')::uuid));
 end $$;
 reset role;
 
@@ -291,6 +292,7 @@ begin
   perform teste.igual(v -> 'predefinido', 'null'::jsonb, 'personalizado não é predefinido');
   perform teste.igual((v -> 'meta' ->> 'estado') is not null, true, 'com o estado da Meta Ads ("dados até")');
   perform teste.igual(coalesce((v -> 'meta') ? 'contaNome', false), false, 'sem o nome da conta de anúncios');
+  perform teste.igual(v -> 'leituras', teste.valor('dash_leituras')::jsonb, 'as leituras que o link pode fazer são as do dashboard de agora');
 
   -- Só as leituras das peças de agora: números de implantes (por dia, com o filtro) e a tabela por anúncio.
   perform teste.igual((select count(*) || ' ' || coalesce(sum(investimento), 0) from public.dashboard_publico_midia(h, 'dia', j.de, j.ate, 'implantes 9b')),
@@ -314,6 +316,7 @@ begin
   perform teste.igual(v ->> 'predefinido', 'criativos', 'o link do predefinido diz qual é');
   perform teste.igual(v -> 'periodo' ->> 'id', '7d', 'com o período dele');
   perform teste.igual(v -> 'dashboard', 'null'::jsonb, 'sem dashboard salvo');
+  perform teste.igual(jsonb_array_length(v -> 'leituras'), 2, 'com as leituras guardadas no link (a API mostra só as peças delas)');
   perform teste.igual((select count(*) >= 1 from public.dashboard_publico_midia(p, 'dia', teste.valor('dash7_de')::date, teste.valor('dash7_ate')::date)), true,
     'o predefinido lê por dia');
   perform teste.igual((select count(*) >= 1 from public.dashboard_publico_midia(p, 'anuncio', teste.valor('dash7_de')::date, teste.valor('dash7_ate')::date)), true,

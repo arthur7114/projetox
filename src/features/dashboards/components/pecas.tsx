@@ -1,13 +1,12 @@
-import { flexRender, getCoreRowModel, getSortedRowModel, useReactTable, type ColumnDef, type SortingState } from "@tanstack/react-table"
+import { getCoreRowModel, getSortedRowModel, useReactTable, type ColumnDef, type SortingState } from "@tanstack/react-table"
 import { useMemo, useState } from "react"
 import { Link } from "react-router"
 import { Area, Bar, BarChart, CartesianGrid, ComposedChart, Line, XAxis, YAxis } from "recharts"
 
-import { SortHeader } from "@/components/domain/data-table"
+import { DataTable, SortHeader } from "@/components/domain/data-table"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { rodapeDaPeca, variacao } from "@/features/dashboards/textos"
 import { ROTULO_DA_DIMENSAO, type Coluna, type DadosDaPeca, type LinhaDaPeca, type Peca } from "@/lib/conta/dashboards"
 import { formatar, type Unidade } from "@/lib/conta/metricas"
@@ -225,7 +224,16 @@ function BarrasPorDia({ peca, d, cx }: { peca: Peca; d: Extract<DadosDaPeca, { t
   )
 }
 
-/** Tabela ordenável (TanStack): a primeira métrica decide a ordem de chegada, e cada coluna reordena. */
+/**
+ * A tabela das telas (`DataTable`) dentro do cartão da peça: sem a moldura dela (o cartão já é a da peça), de borda a
+ * borda, com o nome e os números alinhados ao título. No celular, cada linha vira o nome e as métricas embaixo.
+ */
+const EMBUTIDA = cn(
+  "-mx-(--card-spacing) [&>[data-slot=card]]:rounded-none [&>[data-slot=card]]:bg-transparent [&>[data-slot=card]]:shadow-none [&>[data-slot=card]]:ring-0",
+  "[&_li]:px-(--card-spacing) [&_td:first-child]:pl-(--card-spacing) [&_td:last-child]:pr-(--card-spacing) [&_th:first-child]:pl-(--card-spacing) [&_th:last-child]:pr-(--card-spacing)",
+)
+
+/** Tabela ordenável (TanStack, no `DataTable`): a primeira métrica decide a ordem de chegada, e cada coluna reordena. */
 function Tabela({ peca, d, cx }: { peca: Peca; d: Extract<DadosDaPeca, { tipo: "barras" | "tabela" }>; cx: Contexto }) {
   const [ordem, setOrdem] = useState<SortingState>([])
   const colunas = useMemo<ColumnDef<LinhaDaPeca>[]>(() => {
@@ -267,40 +275,10 @@ function Tabela({ peca, d, cx }: { peca: Peca; d: Extract<DadosDaPeca, { tipo: "
     getSortedRowModel: getSortedRowModel(),
   })
   if (!linhas.length) return <Vazio peca={peca} />
+  const ids = d.colunas.map((c) => c.metrica)
   return (
-    <div className="-mx-(--card-spacing) overflow-x-auto">
-      <Table className="text-sm" aria-label={peca.titulo}>
-        <TableHeader className="bg-muted/40">
-          {tabela.getHeaderGroups().map((g) => (
-            <TableRow key={g.id} className="hover:bg-transparent">
-              {g.headers.map((h) => {
-                const s = h.column.getIsSorted()
-                return (
-                  <TableHead
-                    key={h.id}
-                    scope="col"
-                    aria-sort={h.column.id === "nome" ? undefined : s === "asc" ? "ascending" : s === "desc" ? "descending" : "none"}
-                    className={cn("h-9 text-xs", h.column.id === "nome" ? "sticky left-0 z-10 bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))] pl-(--card-spacing)" : "text-right last:pr-(--card-spacing)")}
-                  >
-                    {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
-                  </TableHead>
-                )
-              })}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {tabela.getRowModel().rows.map((r) => (
-            <TableRow key={r.id} className="group/row">
-              {r.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id} className={cn("py-1.5", cell.column.id === "nome" ? "sticky left-0 z-10 bg-card pl-(--card-spacing) group-hover/row:bg-muted" : "last:pr-(--card-spacing)")}>
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+    <div className={EMBUTIDA}>
+      <DataTable table={tabela} label={peca.titulo} firstColumnId="nome" numericColumnIds={ids} sortableColumnIds={ids} />
     </div>
   )
 }

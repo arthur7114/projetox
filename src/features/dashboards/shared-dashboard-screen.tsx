@@ -67,7 +67,11 @@ export function SharedDashboardScreen() {
         </header>
 
         {dados && semDado && <p className="rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-3 text-sm text-muted-foreground">Os números da Meta Ads ainda não chegaram. Volte mais tarde.</p>}
-        {dados && !semDado && <GradeDePecas pecas={dados.pecas} dados={dados.dados} moeda={dados.moeda} comparacao={ROTULO_DA_COMPARACAO.anterior} carregando={false} ate={dados.dadoAte?.dia ?? null} somenteLeitura />}
+        {/* O dashboard ficou sem peça que a empresa leia, ou mudou depois do link: diz isso em vez de abrir em branco. */}
+        {dados && !semDado && !dados.pecas.length && (
+          <p className="rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-3 text-sm text-muted-foreground">Este dashboard não tem peças para mostrar agora. Peça um link novo a quem compartilhou.</p>
+        )}
+        {dados && !semDado && dados.pecas.length > 0 && <GradeDePecas pecas={dados.pecas} dados={dados.dados} moeda={dados.moeda} comparacao={ROTULO_DA_COMPARACAO.anterior} carregando={false} ate={dados.dadoAte?.dia ?? null} somenteLeitura />}
         {!dados && carregando && <Skeleton className="h-64 w-full" />}
 
         {dados && (

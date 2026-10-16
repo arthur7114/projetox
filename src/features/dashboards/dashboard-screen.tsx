@@ -14,14 +14,15 @@ import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/
 import { GradeDePecas } from "@/features/dashboards/components/pecas"
 import { fontesDaLinha, nomesDasFontes, precisaDe, resumoDasPecas, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
-import { periodoDoLinkDe, useDadosDoDashboard, useDashboard, type DashboardDaEmpresa } from "@/lib/conta/dashboards"
+import { periodoDoLinkDe, relatorioDoDashboard, useDadosDoDashboard, useDashboard, type DashboardDaEmpresa } from "@/lib/conta/dashboards"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { cn } from "@/lib/utils"
 
 // 16.1 Dashboard (PD-070 · PD-091 · contrato 16.1): um predefinido ou um personalizado da empresa, com as peças
-// calculadas no servidor para o período e a comparação do topo. Compartilhar cria o link público (16.3); Pedir mudança
-// volta à conversa com a IA (16.2), e num predefinido sai um personalizado novo. Renomear e Excluir, só no personalizado.
-// O predefinido que depende de um conector que a empresa não tem diz qual e o que vai mostrar (PD-095).
+// calculadas no servidor para o período e a comparação do topo. Compartilhar cria o link público (16.3); Enviar como
+// relatório abre o Novo relatório com o dashboard de origem (PD-092); Pedir mudança volta à conversa com a IA (16.2), e
+// num predefinido sai um personalizado novo. Renomear e Excluir, só no personalizado. O predefinido que depende de um
+// conector que a empresa não tem diz qual e o que vai mostrar (PD-095).
 
 export function DashboardScreen() {
   return empresaAberta ? <Dashboard empresa={empresaAberta} /> : null
@@ -47,7 +48,7 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
   const navigate = useNavigate()
   const { periodo, comparar, rotuloComparacao } = usePeriodoReal()
   const { dados: aberto, erro, carregando, recarregar } = useDashboard(empresa.id, dashboardId)
-  const { dados: fontes } = useConexoes(empresa.id)
+  const { dados: fontes, erro: erroDasFontes, recarregar: lerFontes } = useConexoes(empresa.id)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
   const d = aberto?.dashboard
   const links = aberto?.links ?? []
@@ -68,7 +69,10 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
       { replace: true },
     )
 
-  useAskScreenContext(d ? `Dashboard ${d.titulo}` : "Dashboards", d ? [`Período: ${periodo.rotulo}`, ...(pronto ? resumoDasPecas(d.pecas, dados.dados?.pecas ?? null, moeda) : [precisaDe(d.falta)])] : undefined)
+  useAskScreenContext(
+    d ? `Dashboard ${d.titulo}` : "Dashboards",
+    d ? [`Período: ${periodo.rotulo}`, ...(pronto ? resumoDasPecas(d.pecas, dados.dados?.pecas ?? null, moeda) : d.falta.length ? [precisaDe(d.falta)] : [])] : undefined,
+  )
 
   useEffect(() => {
     if (!nota) return
@@ -131,6 +135,11 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
               </Link>
             )}
             {pronto && (
+              <Link to={relatorioDoDashboard(d.id)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+                Enviar como relatório
+              </Link>
+            )}
+            {pronto && (
               <Button size="sm" variant="outline" onClick={() => abrirCompartilhar(true)}>
                 {links.length ? `Compartilhado · ${links.length}` : "Compartilhar"}
               </Button>
@@ -154,7 +163,7 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
         <StatusNote message={nota} />
       </header>
 
-      <Corpo empresa={empresa} d={d} conexao={conexao} fontesLidas={!!fontes} />
+      <Corpo empresa={empresa} d={d} conexao={conexao} fontes={fontes ? "lidas" : erroDasFontes ? "erro" : "lendo"} lerFontes={() => void lerFontes()} />
 
       {pronto && conexao && <FaixaDaFonte empresa={empresa} conexao={conexao} />}
       {pronto &&
@@ -197,13 +206,38 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
   )
 }
 
-/** Sem número: a Meta Ads importando ou ausente (a lacuna de sempre) ou um conector que ainda não existe (PD-095). */
-function Corpo({ empresa, d, conexao, fontesLidas }: { empresa: EmpresaReal; d: DashboardDaEmpresa; conexao: Conexao | undefined; fontesLidas: boolean }) {
+const AVISO = "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-3 text-sm"
+
+/**
+ * Sem número: a Meta Ads importando ou ausente (a lacuna de sempre), um conector que ainda não existe (PD-095) ou um
+ * personalizado que ficou sem peça que a empresa leia (só receita e ROAS, e a empresa passou a captar leads).
+ */
+function Corpo({ empresa, d, conexao, fontes, lerFontes }: { empresa: EmpresaReal; d: DashboardDaEmpresa; conexao: Conexao | undefined; fontes: "lidas" | "lendo" | "erro"; lerFontes: () => void }) {
   if (d.estado === "pronto" && d.pecas.length) return null
-  if (d.estado === "sincronizando" || d.falta.some((f) => f.id === "meta_ads")) return fontesLidas ? <LacunaDaFonte empresa={empresa} conexao={conexao} /> : <Skeleton className="h-12 w-full" />
+  if (d.estado === "sincronizando" || d.falta.some((f) => f.id === "meta_ads")) {
+    if (fontes === "lidas") return <LacunaDaFonte empresa={empresa} conexao={conexao} />
+    if (fontes === "lendo") return <Skeleton className="h-12 w-full" />
+    return (
+      <p role="alert" className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
+        Não foi possível ler o estado da Meta Ads agora.{" "}
+        <button type="button" className="font-medium text-link underline-offset-4 hover:underline" onClick={lerFontes}>
+          Tentar de novo
+        </button>
+      </p>
+    )
+  }
   const falta = d.falta.filter((f) => f.id !== "meta_ads")
+  if (!falta.length)
+    return (
+      <div role="status" className={AVISO}>
+        <span className="text-muted-foreground">Nenhuma peça deste dashboard vale para a {empresa.nome} agora. Peça à IA para montar de novo.</span>
+        <Link to={`/dashboards/novo?de=${encodeURIComponent(d.id)}`} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
+          Pedir mudança
+        </Link>
+      </div>
+    )
   return (
-    <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-3 text-sm">
+    <div role="status" className={AVISO}>
       <span className="flex min-w-0 items-start gap-2">
         <Plug aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <span className="flex flex-col gap-0.5">
@@ -211,11 +245,9 @@ function Corpo({ empresa, d, conexao, fontesLidas }: { empresa: EmpresaReal; d: 
           {d.tipo === "predefinido" && d.mostra && <span className="text-muted-foreground">Quando conectar: {d.mostra}</span>}
         </span>
       </span>
-      {falta[0] && (
-        <Link to={falta[0].caminho} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
-          Ver em Integrações
-        </Link>
-      )}
+      <Link to={falta[0].caminho} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
+        Ver em Integrações
+      </Link>
     </div>
   )
 }

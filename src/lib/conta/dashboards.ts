@@ -88,6 +88,12 @@ export const periodoDoLinkDe = (p: IdDoPeriodo): PeriodoDoLink => (p === "mes_pa
 
 export type LinkAtivo = { id: string; periodo: PeriodoDoLink; por: string | null; em: string }
 
+/**
+ * "Enviar como relatório" (contratos 16 e 16.1 · PD-092): o Novo relatório abre com o dashboard de origem, no escopo de
+ * mídia (Relatórios lê `?dashboard=` e preenche nome e seções).
+ */
+export const relatorioDoDashboard = (id: string) => `/reports?${new URLSearchParams({ novo: "1", escopo: "midia", dashboard: id }).toString()}`
+
 type Comum = { id: string; titulo: string; descricao: string | null; fontes: Fonte[]; estado: EstadoDoDashboard; falta: Fonte[]; pecas: Peca[] }
 export type DashboardDaEmpresa =
   | (Comum & { tipo: "predefinido"; paraQuem: string; mostra?: string })
