@@ -16,6 +16,9 @@ begin
   perform public.escolher_modelo_da_ia(teste.valor('espaco')::uuid, 'anthropic/claude-opus-5.5');
   perform teste.igual(public.ia_do_espaco(teste.valor('espaco')::uuid) ->> 'modelo', 'anthropic/claude-opus-5.5', 'quem gerencia escolhe o modelo');
   perform teste.espera_erro(format($q$ select public.escolher_modelo_da_ia(%L, 'nao é um modelo') $q$, teste.valor('espaco')), 'dados_invalidos');
+  -- Só o catálogo (revisão de 2026-10-16): um modelo do OpenRouter fora dele, caro, não passa pela função direto.
+  perform teste.espera_erro(format($q$ select public.escolher_modelo_da_ia(%L, 'openai/o1-pro') $q$, teste.valor('espaco')), 'dados_invalidos');
+  perform teste.igual(public.ia_do_espaco(teste.valor('espaco')::uuid) ->> 'modelo', 'anthropic/claude-opus-5.5', 'modelo fora do catálogo não muda a escolha');
   perform public.escolher_modelo_da_ia(teste.valor('espaco')::uuid, null);
   perform teste.igual(public.ia_do_espaco(teste.valor('espaco')::uuid) -> 'modelo', 'null'::jsonb, 'nulo volta ao padrão');
   perform public.escolher_modelo_da_ia(teste.valor('espaco')::uuid, 'openai/gpt-6.1-sol');

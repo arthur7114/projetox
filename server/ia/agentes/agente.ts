@@ -2,7 +2,7 @@ import { Agent } from "@mastra/core/agent"
 import { createTool } from "@mastra/core/tools"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { Resposta } from "../copiloto.js"
+import { EsquemaDaResposta } from "../copiloto.js"
 import { ferramentasDeLeitura, proporRedistribuicao, type FerramentaDeLeitura } from "../ferramentas.js"
 import { comCache, criarModelo, type IaPronta } from "../modelo.js"
 import type { AgenteDoCatalogo } from "./catalogo.js"
@@ -59,7 +59,7 @@ export function criarAgente(ia: IaPronta, banco: SupabaseClient, cfg: ConfigDoAg
     tools.responder = createTool({
       id: "responder",
       description: "Responde a uma pergunta com dado (das ferramentas ou do print), no padrão de evidência. Custa 1 crédito (com semDado, não gasta). Chame uma vez, no fim, depois de ler os números.",
-      inputSchema: Resposta,
+      inputSchema: EsquemaDaResposta,
       execute: async () => ({ ok: true }),
     })
   }

@@ -8,6 +8,8 @@
 //   outras (ou nenhuma)           uma resposta de texto curta
 // Pergunta sobre a loja ("vendas da loja") responde sem dado, sem consultar nada. Só chama o modelo quem tem uma chave
 // que esta falsa emitiu (login) ou conferiu (colada); chave com "invalida" no texto é recusada, como uma revogada.
+// Nos modelos `openai/*`, o opcional que a resposta não usa vai null, como o GPT faz pelo Mastra (os opcionais chegam
+// como obrigatórios que aceitam null); nos outros, a chave fica de fora.
 //   GET  /openrouter/auth                  a página de login: Permitir ou Cancelar, de volta ao callback_url
 //   POST /openrouter/api/v1/auth/keys      troca o código pela chave, conferindo o code_verifier (S256)
 //   GET  /openrouter/api/v1/key            200 para chave válida, 401 para inválida
@@ -42,6 +44,10 @@ const lerJson = (s) => {
 const brl = (n) => `R$ ${Number(n ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}`
 const pct = (v) => (v === null || v === undefined ? "" : `${v > 0 ? "+" : "−"}${Math.abs(v)}%`)
 
+/** O opcional que a entrada não usa, null nos modelos da OpenAI (ver o topo). */
+const comNulos = (c, x, opcionais) => (String(c.model ?? "").startsWith("openai/") ? { ...Object.fromEntries(opcionais.map((k) => [k, null])), ...x } : x)
+const OPCIONAIS_DA_RESPOSTA = ["nota", "interpretacao", "hipotese", "recomendacao", "kpis", "tabela"]
+
 /** O que responder: as chamadas de ferramenta (nome, entrada), ou um texto. */
 function decidir(c) {
   const ferramentas = new Set((c.tools ?? []).map((t) => t.function?.name))
@@ -66,7 +72,7 @@ function decidir(c) {
     const barata = [...campanhas].filter((x) => x.resultado > 0).sort((a, b) => a.investimento / a.resultado - b.investimento / b.resultado)[0]
     const itens = []
     if (barata) itens.push({ grupo: "melhorar", titulo: `${barata.nome} com o menor CPA`, dado: `CPA ${brl(barata.investimento / barata.resultado)} nos últimos 7 dias`, recomendacao: `Testar mais orçamento em ${barata.nome}.`, campanha: barata.id })
-    itens.push({ grupo: "bem", titulo: "CTR estável", dado: "CTR parecido nas duas semanas, com mais investimento" })
+    itens.push(comNulos(c, { grupo: "bem", titulo: "CTR estável", dado: "CTR parecido nas duas semanas, com mais investimento" }, ["recomendacao", "campanha"]))
     return { chamadas: [["escrever_insights", { itens }]] }
   }
 
@@ -76,7 +82,7 @@ function decidir(c) {
     if (ultima?.role !== "tool") {
       const texto = textoDo(pergunta)
       if (/vendas da loja/i.test(texto)) {
-        return { chamadas: [["responder", { dado: "A loja não está conectada: as vendas dela não chegam à The Growth. Conecte a loja em Integrações.", periodo: "", semDado: true, sugestoes: [] }]] }
+        return { chamadas: [["responder", comNulos(c, { dado: "A loja não está conectada: as vendas dela não chegam à The Growth. Conecte a loja em Integrações.", periodo: "", semDado: true, sugestoes: [] }, OPCIONAIS_DA_RESPOSTA)]] }
       }
       const [, de, ate] = texto.match(/\((\d{4}-\d{2}-\d{2}) a (\d{4}-\d{2}-\d{2})/) ?? []
       const midia = ["consultar_midia", { de, ate, comparar: "anterior" }]
@@ -91,14 +97,14 @@ function decidir(c) {
     const variacao = midia?.variacaoEmPct?.[custo]
     const periodo = midia?.resumo?.periodo ?? "período"
     const lido = `${custo.toUpperCase()} ${brl(atual)} em ${periodo}${variacao !== null && variacao !== undefined ? `, ${pct(variacao)}` : ""}.`
-    return { chamadas: [["responder", {
+    return { chamadas: [["responder", comNulos(c, {
       dado: imagens ? `No print: investimento de R$ 1.234 e 56 compras (${imagens === 1 ? "1 imagem lida" : `${imagens} imagens lidas`}). Na Meta Ads, ${lido}` : lido,
       interpretacao: "O investimento subiu mais que o resultado.",
-      kpis: [{ rotulo: custo.toUpperCase(), valor: brl(atual), ...(variacao !== null && variacao !== undefined ? { variacao: pct(variacao) } : {}) }],
+      kpis: [comNulos(c, { rotulo: custo.toUpperCase(), valor: brl(atual), ...(variacao !== null && variacao !== undefined ? { variacao: pct(variacao) } : {}) }, ["variacao"])],
       periodo: midia?.resumo?.periodo ?? "",
       semDado: false,
       sugestoes: ["qual campanha puxou o custo?", "como está o mês?"],
-    }]] }
+    }, OPCIONAIS_DA_RESPOSTA)]] }
   }
   return { texto: "Resposta de teste do OpenRouter de mentira." }
 }

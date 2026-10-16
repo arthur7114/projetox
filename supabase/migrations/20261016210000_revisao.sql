@@ -5,6 +5,8 @@
 --              o disco do banco com imagens de 4 MB, pela API ou direto pelo PostgREST
 --   sair       a chave do aviso de "Sair da lista" leva o md5 do e-mail: com o e-mail inteiro, um endereço com mais de
 --              78 caracteres estourava `notificacoes.chave` (até 120) e a saída voltava atrás
+--   modelo     `escolher_modelo_da_ia` aceita só o catálogo (ADR-003): pela função direto, com a sessão, um espaço
+--              gravava qualquer modelo do OpenRouter, e ele rodava na chave da plataforma
 
 -- ─── Anexos: teto de abuso (ADR-003 › Anexos) ────────────────────────────────────────────────────────────────
 
@@ -78,5 +80,29 @@ begin
       'saiu:' || r.id || ':' || md5(v_email));
   end if;
   return jsonb_build_object('nome', r.nome, 'empresa', v_empresa, 'saiu', true);
+end;
+$$;
+
+-- ─── Modelo da IA: só o catálogo (ADR-003) ───────────────────────────────────────────────────────────────────
+
+/**
+ * O mesmo de antes, com o catálogo no lugar do formato: só os modelos de `MODELOS` (server/ia/modelo.ts), ou nulo para
+ * o padrão da plataforma. A lista muda junto com o catálogo, numa migration nova. A API confere antes; aqui fecha o
+ * caminho direto pelo PostgREST, com a sessão de quem gerencia o espaço.
+ */
+create or replace function public.escolher_modelo_da_ia(p_espaco uuid, p_modelo text)
+returns void
+language plpgsql volatile security definer set search_path = ''
+as $$
+begin
+  if not interno.gere_espaco(p_espaco) then
+    raise exception 'sem_permissao' using errcode = '42501';
+  end if;
+  if p_modelo is not null and p_modelo not in ('openai/gpt-6.1-sol', 'anthropic/claude-opus-5.5', 'anthropic/claude-sonnet-5.5',
+                                               'google/gemini-3.8-flash', 'anthropic/claude-haiku-5.5') then
+    raise exception 'dados_invalidos';
+  end if;
+  update public.espacos set modelo_ia = p_modelo where id = p_espaco;
+  perform interno.registrar(p_espaco, null, 'ia.modelo', jsonb_build_object('modelo', p_modelo));
 end;
 $$;

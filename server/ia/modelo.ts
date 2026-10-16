@@ -25,10 +25,50 @@ export const MODELOS: ModeloDaIa[] = [
   { id: "anthropic/claude-haiku-5.5", nome: "Claude Haiku 5.5", fornecedor: "Anthropic", imagem: true, preco: { entrada: 0.1, saida: 0.5 }, nota: "O mais barato, para perguntas simples" },
 ]
 
+// A mesma lista está em `public.escolher_modelo_da_ia` (supabase/migrations/20261016210000_revisao.sql): mudou aqui, muda
+// lá, numa migration nova.
+
 /** Modelo padrão da plataforma (IA_MODELO_PADRAO muda sem deploy de código). */
 export const MODELO_PADRAO = "openai/gpt-6.1-sol"
 
 export const modeloDoCatalogo = (id: string): ModeloDaIa | undefined => MODELOS.find((m) => m.id === id)
+
+/** Por que o OpenRouter recusou a chamada, quando a causa está na conta (não é falha passageira). */
+export type MotivoDoOpenRouter = "ia_chave_recusada" | "ia_sem_saldo_openrouter" | "ia_modelo_indisponivel"
+
+/** O que dizer em cada motivo: quem gerencia o espaço resolve em Integrações › Inteligência artificial. */
+export const TEXTO_DO_OPENROUTER: Record<MotivoDoOpenRouter, string> = {
+  ia_chave_recusada: "O OpenRouter recusou a chave da IA. Quem gerencia o espaço conecta de novo em Integrações › Inteligência artificial.",
+  ia_sem_saldo_openrouter: "A conta do OpenRouter está sem crédito. Quem gerencia o espaço põe saldo no OpenRouter ou troca a chave em Integrações › Inteligência artificial.",
+  ia_modelo_indisponivel: "O modelo escolhido não está disponível no OpenRouter agora. Quem gerencia o espaço troca o modelo em Integrações › Inteligência artificial.",
+}
+
+/** Onde resolver: o grupo Inteligência artificial de Integrações (contrato 14.1). */
+export const ONDE_RESOLVER_A_IA = "/integrations?categoria=ia"
+
+/**
+ * O motivo de um erro do OpenRouter, pelo código HTTP: do erro lançado (`APICallError.statusCode`, ou o da causa) ou do
+ * chunk `error` do stream, que traz o erro em texto (JSON). 401 é a chave (revogada, inválida); 402, a conta sem saldo;
+ * 404, ou 400 sobre o modelo, o modelo fora do ar no OpenRouter. Nulo para o resto (rede, 403 da moderação, 429, 5xx):
+ * segue o "tente de novo".
+ */
+export function motivoDoOpenRouter(e: unknown): MotivoDoOpenRouter | null {
+  let erro: unknown = e
+  const texto = (e as { errorText?: unknown } | null)?.errorText
+  if (typeof texto === "string") {
+    try {
+      erro = JSON.parse(texto)
+    } catch {
+      return null
+    }
+  }
+  const x = (erro && typeof erro === "object" ? erro : {}) as { statusCode?: unknown; message?: unknown; cause?: { statusCode?: unknown } | null }
+  const status = Number(x.statusCode ?? x.cause?.statusCode)
+  if (status === 401) return "ia_chave_recusada"
+  if (status === 402) return "ia_sem_saldo_openrouter"
+  if (status === 404 || (status === 400 && /not a valid model|model\b.*\b(not found|does not exist|unavailable)/i.test(String(x.message ?? "")))) return "ia_modelo_indisponivel"
+  return null
+}
 
 /** A IA que vai responder: chave, modelo e de onde veio a chave. */
 export type IaPronta = {

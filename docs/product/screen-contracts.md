@@ -922,7 +922,7 @@ Primary actions: perguntar · seguir sugestão · abrir entidade citada (Campaig
 Secondary actions: editar chips (registrado) · [Atualizar contexto] · nova conversa · "abrir no Explorer" · copiar / salvar resposta · mostrar fontes · feedback útil / não · retomar thread.
 Output: resposta com **só as camadas necessárias** de DADO · INTERPRETAÇÃO · HIPÓTESE · RECOMENDAÇÃO + blocos (KPIs · tabela · gráfico · comparação · links · ações) + fontes (fonte · conta · período).
 Next: entidade citada · Conversa com o agente · Action Preview · Explorer / Commerce com a visão · Insight Detail.
-States: sem contexto (global: sugere perguntas da company) · **contexto desatualizado** (tela atrás mudou: banner "Contexto: Campanha X · tela atual: Campanha Y → [Atualizar contexto] · nova conversa") · dados insuficientes (DADO parcial + aviso) · fonte stale / desconectada (aviso na resposta) · fora dos dados disponíveis (diz o que não sabe; nunca inventa métrica) · **status operacional** ("Consultando Meta Ads…" · "Comparando períodos…" · "Buscando metas…" · "Preparando análise…"; nunca raciocínio interno como conteúdo) · tracking insuficiente (relação indisponível + CTA) · erro · **desde 2026-10-16** (PD-087 · PD-088 · PD-089): sem a Meta Ads conectada (responde com o print e a pergunta e avisa) · IA desligada no espaço (Conectar o OpenRouter ou a quem pedir) · leitura do painel falhou (Tentar de novo) · sem empresa (Criar empresa) · imagens subindo (um envio por vez).
+States: sem contexto (global: sugere perguntas da company) · **contexto desatualizado** (tela atrás mudou: banner "Contexto: Campanha X · tela atual: Campanha Y → [Atualizar contexto] · nova conversa") · dados insuficientes (DADO parcial + aviso) · fonte stale / desconectada (aviso na resposta) · fora dos dados disponíveis (diz o que não sabe; nunca inventa métrica) · **status operacional** ("Consultando Meta Ads…" · "Comparando períodos…" · "Buscando metas…" · "Preparando análise…"; nunca raciocínio interno como conteúdo) · tracking insuficiente (relação indisponível + CTA) · erro · **desde 2026-10-16** (PD-087 · PD-088 · PD-089): sem a Meta Ads conectada (responde com o print e a pergunta e avisa) · IA desligada no espaço (Conectar o OpenRouter ou a quem pedir) · leitura do painel falhou (Tentar de novo) · sem empresa (Criar empresa) · imagens subindo (um envio por vez) · a conta do OpenRouter recusou (chave, saldo, modelo: o motivo e Abrir Integrações).
 
 Regras: nunca inventar métrica · sempre fonte · conta · período · hipótese nunca como causa · resposta que é uma visão oferece "abrir no Explorer" · thread preserva contexto inicial, mensagens, mudanças explícitas de contexto e entidades / fontes / períodos usados.
 
@@ -1089,6 +1089,16 @@ IA desligada (quem gerencia)    Leitura falhou                Sem empresa
 └───────────────────────────┘   └───────────────────────────┘   └───────────────────────────┘
 ```
 
+- 2026-10-16 — **Revisão: a resposta que chega, o motivo do OpenRouter e as fontes lidas** (`server/ia/copiloto.ts` · `server/rotas/ia.ts` · `server/ia/modelo.ts`)
+  Status: Implementado
+  Date: 2026-10-16
+  Decision:
+  - A resposta do `responder` é lida por `lerResposta`, que aceita null nos opcionais e corta no limite ("…" no texto; KPIs, sugestões, colunas e linhas além do limite saem). Antes, com o GPT-6.1 Sol (o padrão), quase toda resposta virava "Não consegui responder agora.", e um nome de campanha com mais de 40 caracteres na tabela derrubava a resposta em qualquer modelo.
+  - Quando o OpenRouter recusa a chamada pela conta, a resposta diz o motivo no lugar de "Tente de novo em instantes." e o link de baixo vira "Abrir Integrações" (→ Integrações › Inteligência artificial): chave recusada ("O OpenRouter recusou a chave da IA. Quem gerencia o espaço conecta de novo em Integrações › Inteligência artificial."), conta sem crédito ("A conta do OpenRouter está sem crédito. Quem gerencia o espaço põe saldo no OpenRouter ou troca a chave em Integrações › Inteligência artificial.") e modelo indisponível ("O modelo escolhido não está disponível no OpenRouter agora. Quem gerencia o espaço troca o modelo em Integrações › Inteligência artificial."). Nada é cobrado.
+  - A linha de fontes sai do que a API viu ler: "Meta Ads · conta · período" só quando uma ferramenta leu a conta com dado, ", com print anexado" quando a pergunta trouxe imagem, "Print anexado · período" quando a resposta veio só do print, e "Contexto da conversa" quando nada foi lido.
+  Why: revisão de 2026-10-16 (o custo do OpenRouter era gasto e nada era entregue; a pessoa repetia a pergunta sem saber que a causa era a conta do OpenRouter; "fontes: Meta Ads" aparecia sem a Meta Ads conectada).
+  Impacts: 06.1, 16.2 e 08 (o mesmo motivo do OpenRouter) · `motivoDoOpenRouter` e `TEXTO_DO_OPENROUTER` em `server/ia/modelo.ts`.
+
 ---
 
 ## SCREEN 06 Marketing OS · PD-018 · PD-044 · PD-058
@@ -1212,7 +1222,7 @@ Primary actions: enviar mensagem · seguir sugestão · confirmar / recusar aç�
 Secondary actions: Salvar · Exportar texto · Relatório · Duplicar · Nova conversa · copiar · útil / não útil · refazer · parar.
 Output: entregável salvo ou exportado · ação levada à prévia · resultado no histórico do achado.
 Next: prévia do achado · Relatórios · entidade · Hub.
-States: vazio (o agente se apresenta + sugestões) · pergunta de esclarecimento (sem crédito) · pensando · consultando · entregue · proposta aguardando resposta · levada para a prévia / registrada no achado / recusada, com a alternativa · substituída por uma entrega mais nova · bloqueado pelo plano (campo desabilitado) · sem fonte (não entrega, não cobra) · saldo insuficiente (não executa).
+States: vazio (o agente se apresenta + sugestões) · pergunta de esclarecimento (sem crédito) · pensando · consultando · entregue · proposta aguardando resposta · levada para a prévia / registrada no achado / recusada, com a alternativa · substituída por uma entrega mais nova · bloqueado pelo plano (campo desabilitado) · sem fonte (não entrega, não cobra) · saldo insuficiente (não executa) · a conta do OpenRouter recusou (chave, saldo, modelo: aviso com o motivo e Abrir Integrações, não cobra).
 
 Decision log
 - 2026-09-19 — Implementada (média fidelidade, mockup): outputs roteirizados por capacidade em `src/mocks/agents.ts`; output sempre abre com o padrão de evidência antes das seções; hipótese nunca como causa. Rota `/agents/:agentId` (nível abaixo do Hub); query `campaign` / `product` pré-preenche a entidade.
@@ -1256,6 +1266,8 @@ proposta     pendente     [Levar para a prévia] [Recusar]      Aurora: [Abrir D
 - 2026-09-26 — **Polish (Impeccable, depois dos PRs #11 e #13)**: Útil / Não útil fica na entrega e na resposta das fontes, como no Perguntar à IA, e sai da cortesia ("De nada.") e da pergunta do agente; os botões da proposta alinham à esquerda, com o texto; o raciocínio abre com o ícone de lista (o cérebro do registry saiu). No celular, Duplicar e Nova conversa viram ícones na linha do breadcrumb, com o nome para leitor de tela, e a conversa vazia abre com o convite e o aviso da fonte antes de "Como trabalha" (na Aurora, "não tem loja conectada" ficava abaixo da dobra). Texto: minúscula depois dos dois-pontos ("Leio sozinho: campanhas, metas e ritmo de gasto."), o campo mantém a sigla ("Peça ao gestor de CRM…") e as mensagens do CRM usam aspas tipográficas. Na prévia, o título não passa sob o ✕ e "R$" não fica sozinho no fim da linha.
 - 2026-09-28 — **Parar no meio da resposta**: a frase que anuncia um bloco chega com ele ("Pronto: …" com o documento, "Tenho uma proposta de ajuste:" com a proposta, "escolha uma" com a lista, "Vou …" com o botão), e "Parar" não separa os dois; antes a frase ficava sozinha. A consulta que não voltou sai do registro em vez de seguir "Consultando…" para sempre (também no Perguntar à IA). O documento leva o próprio preço: parar depois dele mantém a entrega e cobra o custo do agente, parar antes não gasta (nota em decisions.md › PD-057).
 - 2026-09-29 — **Chat primeiro (PD-076, layout A escolhido pelo usuário)**: "entro numa tela de chat que o principal não é um chat". A conversa ocupa o miolo inteiro, sem cartão; barra de 48px com "Marketing OS › nome" (o nome é o h1) e ★, e à direita "Sobre o agente" (ghost), Duplicar (depois da entrega) e "Nova conversa" (outline); no celular os três viram ícones com o nome para leitor de tela. Vazia: nome em Sora 24px, o que faz e o que lê, a linha de meta, avisos, o campo e as sugestões em linhas com o preço à direita. Com mensagens: coluna de 720px, resposta na largura toda, campo no pé. "Como trabalha" e "Conversas com este agente" saem da lateral para a gaveta "Sobre o agente". Contexto fixado entra no cabeçalho do campo. Envio ↑ navy redondo. O entregável perde os ícones de Salvar · Exportar · Relatório (fica o ✓ de salvo). Revisão final: a linha de meta da conversa vazia fica só com a categoria (o preço já está no campo e em cada sugestão que gera, PD-061); próximas sugestões com raio de 6px, a mesma forma do resto; títulos das seções do entregável em 14px semibold; "Fontes: …" do entregável só quando a mensagem não traz "N fontes consultadas"; na gaveta, a descrição é o que o agente faz e o problema entra como "Quando usar".
+
+- 2026-10-16 — **Revisão: a resposta depois da entrega e o motivo do OpenRouter** (`server/rotas/agentes.ts`): a resposta com dado passa por `lerResposta`, como no 05 (antes, com o GPT-6.1 Sol, sumia e aparecia "Não entendi o pedido."). Quando o OpenRouter recusa a chamada pela conta (chave, saldo, modelo), a conversa mostra o aviso com o motivo do 05 e "Abrir Integrações" (→ Integrações › Inteligência artificial) no lugar de "Não consegui responder agora." ou "Não consegui montar a entrega agora."; na entrega, com "Nada foi cobrado.".
 
 ---
 
@@ -1358,7 +1370,7 @@ Primary actions: Novo report (Dialog em 3 passos: escopo → seções → agenda
 Secondary actions: gerar agora · pausar agenda.
 Output: report criado / gerado (local).
 Next: Report View (mock inline) · Ask AI "interprete".
-States: sem reports · geração em andamento.
+States: sem reports · geração em andamento · resumo da IA recusado pela conta do OpenRouter (chave, saldo, modelo: o motivo no aviso e na execução).
 
 Decision log
 - 2026-09-19 — Baixa profundidade (mock): Report Setup e Report View como Dialogs sobre a lista (sem rotas 08.1/08.2 nesta fase). Seções pré-definidas do PRD; marca do cliente só como campo.
@@ -1409,6 +1421,8 @@ Novo relatório · passo 1 de 3: Modelo, escopo e período
 Período [Mês atual ▾]  → Personalizado: [calendário de intervalo]
 passo 3: Entrega ☐ No aplicativo ☐ E-mail ☐ WhatsApp  [+55 11 9…]
 ```
+
+- 2026-10-16 — **Revisão: o Resumo da IA e o OpenRouter** (`server/relatorios/resumo.ts` · `executar.ts`): a resposta passa por `lerResposta`, como no 05 (antes, com o GPT-6.1 Sol, virava `ia_sem_resposta`). Quando o OpenRouter recusa a chamada pela conta, a execução termina com `ia_chave_recusada`, `ia_sem_saldo_openrouter` ou `ia_modelo_indisponivel` (502), e o aviso e a nota da execução dizem o motivo do 05 no lugar de "Não deu para gerar agora."; o crédito reservado volta.
 
 ---
 
@@ -2564,7 +2578,7 @@ User sees: barra de 48px "Dashboards › Criar dashboard" · conversa que ocupa 
 Primary actions: pedir · salvar.
 Secondary actions: anexar imagem (até 4) · pedir de novo (gasta de novo) · seguir uma sugestão.
 Output: dashboard salvo em Seus dashboards (nova versão, no Pedir mudança de um personalizado) → 16.1.
-States: carregando · Meta Ads sem dado ("A IA monta o dashboard com o dado da Meta Ads; ela precisa ter dado antes." e a lacuna) · IA desligada (quem gerencia: "Conecte o OpenRouter para a IA montar dashboards." com Conectar o OpenRouter; os outros, a quem pedir) · falha ao ler a IA ou as fontes ("Não foi possível abrir a criação de dashboards agora." com Tentar de novo) · dashboard de origem que não abre (Ver Dashboards) · a IA pergunta (pedido vago, não gasta) · falta fonte ("… O conector de GA4 chega em breve; nada foi cobrado." com Ver em Integrações) · sem saldo (a IA não roda, nem para perguntar; sugestões desligadas) · saldo acabou na hora (aviso, sem prévia, nada cobrado) · conversa longa ("A conversa ficou longa. Salve o dashboard que gostou e comece outra.").
+States: carregando · Meta Ads sem dado ("A IA monta o dashboard com o dado da Meta Ads; ela precisa ter dado antes." e a lacuna) · IA desligada (quem gerencia: "Conecte o OpenRouter para a IA montar dashboards." com Conectar o OpenRouter; os outros, a quem pedir) · falha ao ler a IA ou as fontes ("Não foi possível abrir a criação de dashboards agora." com Tentar de novo) · dashboard de origem que não abre (Ver Dashboards) · a IA pergunta (pedido vago, não gasta) · falta fonte ("… O conector de GA4 chega em breve; nada foi cobrado." com Ver em Integrações) · sem saldo (a IA não roda, nem para perguntar; sugestões desligadas) · saldo acabou na hora (aviso, sem prévia, nada cobrado) · a conta do OpenRouter recusou (chave, saldo, modelo: aviso com o motivo e Abrir Integrações, nada cobrado) · conversa longa ("A conversa ficou longa. Salve o dashboard que gostou e comece outra.").
 
 ```
 Dashboards › Criar dashboard            (barra de 48px; a conversa é a página)
@@ -2608,6 +2622,8 @@ Decision log
   - Antes da conversa, a tela confere a IA e a Meta Ads: sem dado da Meta, a lacuna; IA desligada, Conectar o OpenRouter ou a quem pedir; falha ao ler as duas, Tentar de novo.
   Why: PD-091 (criar por prompt com dado real), PD-089 (o print como pedido), PD-095 (nunca "Conectar" de um conector que não existe) e PD-057 (o débito passa ao servidor). Cobrar antes de mostrar evita entregar a prévia e descobrir depois que o saldo acabou; a revisão mostrou que a tela ficava carregando para sempre se a IA ou as fontes não respondiam.
   Impacts: `create-dashboard-screen.tsx` · `components/previa.tsx` · `server/ia/dashboards.ts` · `server/dashboards/pecas.ts` · `POST /api/empresas/:id/dashboards/compor` · `public.cobrar` (`dashboards`) · `lib/conta/dashboards.ts`; saem `runtime/compose.ts` e o `ScriptedTransport` da área.
+
+- 2026-10-16 — **Revisão: o motivo do OpenRouter** (`server/rotas/dashboards.ts`): quando o OpenRouter recusa a chamada pela conta (chave, saldo, modelo), o aviso diz o motivo do 05, com "Nada foi cobrado." e "Abrir Integrações" (→ Integrações › Inteligência artificial), no lugar de "Não consegui montar agora.".
 
 ---
 

@@ -88,6 +88,9 @@ const STATUS_DO_MOTIVO: Record<Motivo, ContentfulStatusCode> = {
   sem_saldo: 402,
   ia_sem_configuracao: 503,
   ia_sem_resposta: 502,
+  ia_chave_recusada: 502,
+  ia_sem_saldo_openrouter: 502,
+  ia_modelo_indisponivel: 502,
   erro_interno: 500,
 }
 

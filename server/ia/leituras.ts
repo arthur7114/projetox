@@ -39,27 +39,32 @@ type Execucao<T> = { saida: T | null; uso: ReturnType<typeof usoVazio> }
 /** Uma chamada ao modelo que entrega o resultado na ferramenta `nome` (com o schema dela). */
 export async function escrever<T>(ia: IaPronta, nome: string, descricao: string, schema: z.ZodType<T>, sistema: string, pedido: string): Promise<Execucao<T>> {
   const uso = usoVazio()
+  let saida: T | null = null
+  // A saída vem do `execute`, que recebe a entrada já validada e limpa pelo Mastra: com o modelo da OpenAI, o opcional
+  // que o modelo não usa chega null na chamada crua do passo (o item de Indo bem sem recomendação, o da conta sem
+  // campanha), e o schema recusava.
+  const ferramenta = createTool({
+    id: nome,
+    description: descricao,
+    inputSchema: schema,
+    execute: async (entrada) => {
+      const lido = schema.safeParse(entrada)
+      if (lido.success) saida = lido.data
+      return { ok: true }
+    },
+  })
   const agente = new Agent({
     id: `ia-${nome}`,
     name: nome,
     instructions: comCache(sistema),
     model: criarModelo(ia),
-    tools: { [nome]: createTool({ id: nome, description: descricao, inputSchema: schema, execute: async () => ({ ok: true }) }) },
+    tools: { [nome]: ferramenta },
   })
-  let saida: T | null = null
   await agente.generate(pedido, {
     maxSteps: 2,
     providerOptions: OPCOES,
     modelSettings: { maxOutputTokens: 8000 },
-    onStepFinish: (passo: PassoDoModelo & { toolCalls?: unknown[] }) => {
-      somarUso(uso, passo)
-      for (const t of passo.toolCalls ?? []) {
-        const c = t as { toolName?: string; args?: unknown; input?: unknown; payload?: { toolName?: string; args?: unknown } }
-        if ((c.toolName ?? c.payload?.toolName) !== nome) continue
-        const lido = schema.safeParse(c.args ?? c.input ?? c.payload?.args)
-        if (lido.success) saida = lido.data
-      }
-    },
+    onStepFinish: (passo: PassoDoModelo) => somarUso(uso, passo),
     // Entregue a ferramenta, não há mais o que fazer.
     stopWhen: (({ steps }: { steps: { toolCalls?: unknown[] }[] }) => steps.some((s) => (s.toolCalls ?? []).length > 0)) as never,
   })

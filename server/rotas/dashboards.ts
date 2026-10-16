@@ -15,7 +15,7 @@ import { CAMINHO_DA_FONTE, ID_DE_PREDEFINIDO, NOME_DA_FONTE, predefinidoPorId, p
 import { comAnexos, temAnexo } from "../ia/anexos.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
 import { comporDashboard, CUSTO_DO_DASHBOARD, historicoDaConversa, mensagemDoPedido, TAMANHO_DO_PEDIDO, textoDaMensagem, ultimaPrevia, type DashboardGerado } from "../ia/dashboards.js"
-import { registrarUso, usoVazio } from "../ia/modelo.js"
+import { motivoDoOpenRouter, ONDE_RESOLVER_A_IA, registrarUso, TEXTO_DO_OPENROUTER, usoVazio, type MotivoDoOpenRouter } from "../ia/modelo.js"
 import { hojeEmBrasilia, type Vocabulario } from "../ia/textos.js"
 import type { AppDaApi } from "../tipos.js"
 import { somarDias } from "../fontes/meta.js"
@@ -471,10 +471,13 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
             writer.write({ type: "text-end", id })
           }
           let r: Awaited<ReturnType<typeof comporDashboard>> | null = null
+          // A conta do OpenRouter recusou (chave, saldo, modelo): o aviso diz o que fazer em vez de "tente de novo".
+          let motivo: MotivoDoOpenRouter | null = null
           try {
             r = await comporDashboard(ia, contexto, historico, conteudo, uso, c.req.raw.signal)
           } catch (e) {
             if (!c.req.raw.signal.aborted) console.error("dashboards: compor", e)
+            motivo = motivoDoOpenRouter(e)
           }
           if (c.req.raw.signal.aborted) return
           const e = r?.entrega
@@ -508,6 +511,8 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
           } else if (r?.texto) {
             // O modelo respondeu em texto, sem chamar ferramenta: vai como pergunta (não gasta).
             escrever(r.texto.length > 1500 ? `${r.texto.slice(0, 1500)}…` : r.texto)
+          } else if (motivo) {
+            writer.write({ type: "data-notice", data: { texto: `${TEXTO_DO_OPENROUTER[motivo]} Nada foi cobrado.`, to: ONDE_RESOLVER_A_IA, rotulo: "Abrir Integrações" } })
           } else {
             writer.write({ type: "data-notice", data: { texto: "Não consegui montar agora. Tente de novo em instantes; nada foi cobrado." } })
           }
