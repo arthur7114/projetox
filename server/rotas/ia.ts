@@ -122,7 +122,10 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     const d = data as ContextoDaPergunta
     const ia = await iaDaEmpresa(ambiente, job, empresa.data)
     const modelo = ia ? modeloDoCatalogo(ia.modelo) : undefined
-    return c.json({ ligada: !!ia, espaco: d.espaco, saldo: d.saldo, custo: d.custo, modelo: ia ? { id: ia.modelo, nome: modelo?.nome ?? ia.modelo, imagem: modelo?.imagem ?? true } : null })
+    // Quem gerencia o espaço: a tela diz a quem pedir para ligar a IA (PD-088).
+    const { data: doEspaco } = ia ? { data: null } : await banco(c).rpc("ia_do_espaco", { p_espaco: d.espaco })
+    const gerente = (doEspaco as { gerente?: string | null } | null)?.gerente ?? null
+    return c.json({ ligada: !!ia, espaco: d.espaco, saldo: d.saldo, custo: d.custo, modelo: ia ? { id: ia.modelo, nome: modelo?.nome ?? ia.modelo, imagem: modelo?.imagem ?? true } : null, gerente })
   })
 
   app.post("/api/empresas/:empresa/perguntar", autenticado, async (c) => {
@@ -250,7 +253,8 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
         writer.write({ type: "finish", finishReason: "stop" })
       },
       onFinish: ({ messages: todas }) => {
-        const titulo = pergunta.charAt(0).toUpperCase() + pergunta.slice(1)
+        const escrita = textoDe(ultima)
+        const titulo = escrita ? escrita.charAt(0).toUpperCase() + escrita.slice(1) : "Imagem anexada"
         waitUntil(
           Promise.all([
             db

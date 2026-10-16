@@ -30,7 +30,7 @@ import { sameContext, useAskContext, type AskScreenContext } from "@/components/
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
-import { MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM, useUrlDoAnexo } from "@/lib/conta/anexos"
+import { MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM, useAnexo } from "@/lib/conta/anexos"
 import { imagensDaMensagem, textoDaMensagem, type MensagemDaIa } from "@/lib/ia/mensagem"
 import type { Answer, Feedback } from "@/lib/ia/resposta"
 import { cn } from "@/lib/utils"
@@ -75,12 +75,13 @@ const NAO_SAIU = new Error("nao_saiu")
 
 /** Imagem anexada a uma pergunta (PD-089): a referência `anexo:<id>` vira a imagem buscada com a sessão. */
 function ImagemAnexada({ parte }: { parte: FileUIPart }) {
-  const url = useUrlDoAnexo(parte.url)
+  const { url, falhou } = useAnexo(parte.url)
   const nome = parte.filename || "Imagem anexada"
   if (!url)
     return (
-      <div role="img" aria-label={nome} className="flex size-20 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+      <div role="img" aria-label={falhou ? `${nome} indisponível` : nome} title={falhou ? "Imagem indisponível" : undefined} className="flex size-20 flex-col items-center justify-center gap-1 rounded-lg bg-muted px-1 text-center text-[11px] leading-tight text-muted-foreground">
         <ImageIcon aria-hidden className="size-4" />
+        {falhou && <span>Imagem indisponível</span>}
       </div>
     )
   return (

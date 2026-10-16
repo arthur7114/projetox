@@ -1,11 +1,12 @@
 import { CalendarClock } from "lucide-react"
 
-import { PERIODS_WITH_DATA, useAskContext } from "@/components/shell/ask-context"
+import { useAskContext } from "@/components/shell/ask-context"
 import { useComparison } from "@/components/shell/use-comparison"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { period } from "@/mocks/seed"
 
+const PERIODS_WITH_DATA = [period.label]
 const GAP = "flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-2.5 text-sm"
 
 /**

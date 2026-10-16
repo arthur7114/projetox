@@ -39,19 +39,8 @@ export const ESSENCIAIS = ["publico", "ofertas", "objetivos"] as const satisfies
 export const contextoPreenchido = (c: Partial<Record<(typeof ESSENCIAIS)[number], string | null>> | null) =>
   !!c && ESSENCIAIS.every((f) => (c[f] ?? "").trim() !== "")
 
-/**
- * A IA do espaço da empresa (PD-088 · `GET /api/espacos/:id/ia`): se está ligada (chave do espaço ou da plataforma) e o
- * modelo escolhido. Configurar é em Integrações › Inteligência artificial; Configurações e Comece por aqui só leem.
- */
-export type IaDoEspaco = {
-  ligada: boolean
-  modelo: string
-  modelos: { id: string; nome: string; fornecedor: string }[]
-  gerencia: boolean
-}
-export const useIaDoEspaco = (espaco: string) => useApi<IaDoEspaco>(`/api/espacos/${espaco}/ia`)
-/** O nome do modelo ("GPT-6.1 Sol"); fora do catálogo, o id que o servidor mandou. */
-export const nomeDoModelo = (ia: Pick<IaDoEspaco, "modelos">, id: string) => ia.modelos.find((m) => m.id === id)?.nome ?? id
+// A IA do espaço (PD-088): o tipo e a leitura moram em lib/conta/ia.ts; Configurações e Comece por aqui só leem.
+export { nomeDoModelo, useIaDoEspaco, type IaDoEspaco } from "@/lib/conta/ia"
 
 /** Onde quem gerencia o espaço conecta o OpenRouter e escolhe o modelo. */
 export const CONFIGURAR_A_IA = "/integrations?categoria=ia"

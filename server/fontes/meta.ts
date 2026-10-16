@@ -1,4 +1,5 @@
 import type { ConfigDaMeta } from "../ambiente.js"
+import { chamadaLegivel } from "./chamadas.js"
 
 // Cliente da Graph API da Meta para a Meta Ads (ADR-002 › fase 2 · PD-060): login, contas de anúncios, campanhas,
 // conjuntos e anúncios, e métricas por anúncio e dia (Insights). Só leitura: `ads_read`, e nada aqui publica, pausa
@@ -35,13 +36,6 @@ type CriativoDaMeta = {
   }
 }
 
-/** A chamada do botão como aparece no Gerenciador de Anúncios em português. */
-const CHAMADAS: Record<string, string> = {
-  SHOP_NOW: "Comprar agora", LEARN_MORE: "Saiba mais", SIGN_UP: "Cadastre-se", CONTACT_US: "Fale conosco", SEND_MESSAGE: "Enviar mensagem",
-  WHATSAPP_MESSAGE: "Enviar mensagem pelo WhatsApp", BOOK_TRAVEL: "Reservar", GET_OFFER: "Obter oferta", GET_QUOTE: "Solicitar orçamento",
-  SUBSCRIBE: "Assinar", APPLY_NOW: "Inscreva-se", DOWNLOAD: "Baixar", ORDER_NOW: "Pedir agora", CALL_NOW: "Ligar agora", BUY_NOW: "Comprar",
-}
-
 /** Título, texto e chamada de um criativo (o formato antigo no topo; o de link e o de vídeo no `object_story_spec`). */
 export function criativoDe(c: CriativoDaMeta | undefined): Criativo | undefined {
   if (!c) return undefined
@@ -51,7 +45,7 @@ export function criativoDe(c: CriativoDaMeta | undefined): Criativo | undefined 
   const out: Criativo = {
     titulo: (c.title ?? link?.name ?? video?.title)?.slice(0, 200),
     texto: (c.body ?? link?.message ?? video?.message)?.slice(0, 1000),
-    chamada: chamada ? (CHAMADAS[chamada] ?? chamada) : undefined,
+    chamada: chamadaLegivel(chamada) ?? undefined,
   }
   return out.titulo || out.texto || out.chamada ? out : undefined
 }

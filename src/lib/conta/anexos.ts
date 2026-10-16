@@ -71,6 +71,8 @@ export const TEXTO_DO_ERRO_DE_ANEXO: Record<string, string> = {
   accept: "Só imagens (PNG, JPG, WEBP ou GIF).",
 }
 
+// Uma busca por anexo, compartilhada entre as mensagens que mostram a mesma imagem. Falha não fica no cache: a próxima
+// montagem tenta de novo.
 const urls = new Map<string, Promise<string | null>>()
 
 async function baixar(id: string): Promise<string | null> {
@@ -84,8 +86,8 @@ async function baixar(id: string): Promise<string | null> {
   }
 }
 
-/** Endereço para mostrar a parte `file`: a referência `anexo:<id>` vira um blob buscado com a sessão. */
-export function useUrlDoAnexo(url: string | undefined): string | null {
+/** A imagem da parte `file`: a referência `anexo:<id>` vira um blob buscado com a sessão; `falhou` quando não veio. */
+export function useAnexo(url: string | undefined): { url: string | null; falhou: boolean } {
   const id = url?.startsWith("anexo:") ? url.slice(6) : null
   const [resolvida, setResolvida] = useState<{ id: string; url: string | null } | null>(null)
   useEffect(() => {
@@ -97,13 +99,20 @@ export function useUrlDoAnexo(url: string | undefined): string | null {
       urls.set(id, p)
     }
     p.then((u) => {
+      if (!u) urls.delete(id)
       if (vivo) setResolvida({ id, url: u })
     })
     return () => {
       vivo = false
     }
   }, [id])
-  if (!url) return null
-  if (!id) return url
-  return resolvida?.id === id ? resolvida.url : null
+  if (!url) return { url: null, falhou: false }
+  if (!id) return { url, falhou: false }
+  if (resolvida?.id !== id) return { url: null, falhou: false }
+  return { url: resolvida.url, falhou: resolvida.url === null }
+}
+
+/** Endereço para mostrar a parte `file` (nulo enquanto carrega ou quando falhou). */
+export function useUrlDoAnexo(url: string | undefined): string | null {
+  return useAnexo(url).url
 }

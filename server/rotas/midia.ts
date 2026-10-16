@@ -6,6 +6,7 @@ import { z } from "zod"
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { somarDias } from "../fontes/meta.js"
+import { chamadaLegivel } from "../fontes/chamadas.js"
 import type { AppDaApi } from "../tipos.js"
 
 // Métricas da Meta Ads para as telas da empresa real (fase 3 do ADR-002 · PD-081), lidas com a sessão da pessoa (o
@@ -32,21 +33,6 @@ const DaMidia = Periodo.refine((q) => !(q.status && q.campanha), { message: "sta
 const Anuncios = Periodo.pick({ de: true, ate: true, campanha: true })
 const Entidades = Periodo.extend({ nivel: z.enum(["campanha", "conjunto", "anuncio"]), pai: z.string().max(40).optional(), id: z.string().max(40).optional() })
 
-/**
- * A chamada do botão em português (PD-023). A sincronização já traduz as mais comuns (`CHAMADAS` em fontes/meta.ts); o
- * código que chega cru (MESSAGE_PAGE, BOOK_NOW…) é traduzido aqui, e o que não tem tradução, ou é NO_BUTTON, não aparece.
- */
-const CHAMADAS: Record<string, string> = {
-  APPLY_NOW: "Inscreva-se", BOOK_NOW: "Reservar agora", BOOK_TRAVEL: "Reservar", BUY_NOW: "Comprar", BUY_TICKETS: "Comprar ingressos",
-  CALL: "Ligar", CALL_NOW: "Ligar agora", CONTACT: "Entrar em contato", CONTACT_US: "Fale conosco", DONATE: "Doar", DONATE_NOW: "Doar agora",
-  DOWNLOAD: "Baixar", GET_DIRECTIONS: "Como chegar", GET_OFFER: "Obter oferta", GET_QUOTE: "Solicitar orçamento", GET_STARTED: "Começar",
-  INSTALL_APP: "Instalar agora", INSTALL_MOBILE_APP: "Instalar agora", LEARN_MORE: "Saiba mais", LISTEN_NOW: "Ouvir agora",
-  MESSAGE_PAGE: "Enviar mensagem", MOBILE_DOWNLOAD: "Baixar", OPEN_LINK: "Abrir link", ORDER_NOW: "Pedir agora", PLAY_GAME: "Jogar",
-  REQUEST_TIME: "Solicitar horário", SEE_MENU: "Ver cardápio", SEE_MORE: "Ver mais", SEND_MESSAGE: "Enviar mensagem", SHOP_NOW: "Comprar agora",
-  SIGN_UP: "Cadastre-se", SUBSCRIBE: "Assinar", USE_APP: "Usar o app", USE_MOBILE_APP: "Usar o app", WATCH_MORE: "Assistir mais",
-  WATCH_VIDEO: "Assistir ao vídeo", WHATSAPP_MESSAGE: "Enviar mensagem pelo WhatsApp",
-}
-export const chamadaLegivel = (c: string | null | undefined): string | null => (!c ? null : /^[A-Z_]+$/.test(c) ? (CHAMADAS[c] ?? null) : c)
 
 export type LinhaDoBanco = { investimento: string | number; impressoes: string | number; cliques: string | number; cliques_no_link: string | number; resultado: string | number; valor: string | number }
 export type Somas = { investimento: number; impressoes: number; cliques: number; cliquesNoLink: number; resultado: number; valor: number }

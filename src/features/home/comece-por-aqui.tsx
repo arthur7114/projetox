@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
 import { Skeleton } from "@/components/ui/skeleton"
 import { diaCurto, type Conexao } from "@/features/integrations/conexoes-dados"
-import { useContextoDaEmpresa, useMetasReais, type ContextoDaEmpresa } from "@/lib/conta/dados"
+import { useMetasReais } from "@/lib/conta/dados"
+import { contextoPreenchido, useContextoDaEmpresa } from "@/lib/conta/empresa"
 import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useIa } from "@/lib/conta/ia"
 import { diasEntre, hojeEmBrasilia } from "@/lib/conta/periodo"
@@ -49,7 +50,6 @@ const CONTEXTO = "/settings?secao=context"
 const IA = "/integrations?categoria=ia"
 
 /** Contexto contado: público, ofertas ou objetivos (a descrição da criação da empresa sozinha não conta). */
-const contextoContado = (c: ContextoDaEmpresa | null) => [c?.publico, c?.ofertas, c?.objetivos].some((v) => typeof v === "string" && v.trim() !== "")
 
 /** Quanto do histórico já chegou: dias importados ÷ dias do começo do histórico até hoje. */
 function progressoDaImportacao(c: Conexao): number | null {
@@ -130,7 +130,7 @@ export function ComecePorAqui({ empresa, conexao }: { empresa: EmpresaReal; cone
     quantasMetas > 0
       ? { id: "metas", estado: "feito", titulo: quantasMetas === 1 ? "1 meta no mês" : `${quantasMetas} metas no mês`, texto: "O Início lê o ritmo do mês contra elas.", acao: null, ajustar: "/goals" }
       : { id: "metas", estado: "falta", titulo: "Definir as metas do mês", texto: `Orçamento, ${v.resultados} e ${v.custo}: o Início lê o ritmo do mês contra elas.`, acao: { rotulo: "Definir metas", para: "/goals" } },
-    contextoContado(contexto.dados)
+    contextoPreenchido(contexto.dados)
       ? { id: "contexto", estado: "feito", titulo: "Contexto da empresa preenchido", texto: "A IA e os agentes usam o público, as ofertas e os objetivos nas respostas.", acao: null, ajustar: admin ? CONTEXTO : undefined }
       : {
           id: "contexto",

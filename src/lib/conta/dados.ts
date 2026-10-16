@@ -154,8 +154,6 @@ export function useAnuncios(empresa: string, de: string, ate: string, campanha?:
 }
 
 /** O contexto da empresa (Configurações › Contexto da empresa): o Início sem dado lê se público, ofertas e objetivos já foram contados. */
-export type ContextoDaEmpresa = { publico: string | null; ofertas: string | null; objetivos: string | null }
-export const useContextoDaEmpresa = (empresa: string) => useApi<ContextoDaEmpresa>(`/api/empresas/${empresa}/contexto`)
 
 export const useMetasReais = (empresa: string) => useApi<MetasDaEmpresa>(`/api/empresas/${empresa}/metas`)
 export const useAchadosReais = (empresa: string) => useApi<{ achados: Achado[] }>(`/api/empresas/${empresa}/achados`)

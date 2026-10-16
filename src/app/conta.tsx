@@ -6,12 +6,13 @@ import { chamarApi } from "@/lib/conta/api"
 import { supabase } from "@/lib/conta/cliente"
 import { guardarConta } from "@/lib/conta/destino"
 import { empresasDe, type Eu } from "@/lib/conta/tipos"
-import { COMPANY_KEY, contaGuardada, empresaReal, switchCompany } from "@/mocks/companies"
+import { COMPANY_KEY, contaGuardada, empresaAberta, switchCompany } from "@/lib/conta/empresa-aberta"
 
 /**
- * Sessão do Supabase Auth e a conta da pessoa (PD-079). A última `/api/eu` fica guardada neste navegador para a
- * empresa real abrir na carga sem esperar a rede (`mocks/companies.ts` · PD-080); a cada sessão ela é lida de novo e,
- * se a empresa aberta saiu da conta (a pessoa foi removida), o app volta para outra.
+ * Sessão do Supabase Auth e a conta da pessoa (PD-079 · PD-087). A última `/api/eu` fica guardada neste navegador para
+ * a empresa abrir na carga sem esperar a rede (`lib/conta/empresa-aberta.ts`); a cada sessão ela é lida de novo. Se a
+ * empresa aberta saiu da conta (a pessoa foi removida), o app abre outra; se a carga não tinha conta guardada (outro
+ * navegador, dados limpos), abre a primeira empresa da pessoa no mesmo endereço.
  */
 export function ContaProvider({ children }: { children: ReactNode }) {
   // `undefined`: o Supabase ainda não respondeu se há sessão.
@@ -36,9 +37,20 @@ export function ContaProvider({ children }: { children: ReactNode }) {
     if (!dados?.pessoa || !Array.isArray(dados.espacos)) return
     guardarConta(dados)
     setEu(dados)
-    const aberta = empresaReal?.id
-    if (aberta && !empresasDe(dados).some((e) => e.id === aberta)) {
-      switchCompany(empresasDe(dados)[0]?.id ?? "norte", "/")
+    const aberta = empresaAberta?.id
+    const minhas = empresasDe(dados)
+    if (aberta && !minhas.some((e) => e.id === aberta)) {
+      if (minhas.length) switchCompany(minhas[0].id, "/")
+      else {
+        try {
+          localStorage.removeItem(COMPANY_KEY)
+        } catch {
+          /* nada a limpar */
+        }
+        window.location.assign("/onboarding")
+      }
+    } else if (!aberta && minhas.length && !window.location.pathname.startsWith("/onboarding")) {
+      switchCompany(minhas[0].id, window.location.pathname + window.location.search)
     }
   }, [])
 
@@ -65,7 +77,7 @@ export function ContaProvider({ children }: { children: ReactNode }) {
     await supabase?.auth.signOut()
     guardarConta(null)
     try {
-      if (empresaReal) localStorage.removeItem(COMPANY_KEY)
+      localStorage.removeItem(COMPANY_KEY)
     } catch {
       /* nada a limpar */
     }
@@ -73,7 +85,7 @@ export function ContaProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const valor = useMemo<ContaValue>(() => {
-    if (!supabase) return { modo: "exemplo" }
+    if (!supabase) return { modo: "sem_configuracao" }
     if (sessao === undefined) return { modo: "carregando" }
     if (sessao === null) return { modo: "fora" }
     // A conta guardada pode ser de outra pessoa que usou este navegador: só vale a da sessão.

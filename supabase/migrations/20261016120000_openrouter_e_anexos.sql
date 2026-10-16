@@ -36,6 +36,7 @@ begin
     select jsonb_build_object(
       'modelo', s.modelo_ia,
       'gerencia', s.criado_por = (select auth.uid()),
+      'gerente', (select p.nome from public.pessoas p where p.id = s.criado_por),
       'chave', (select jsonb_build_object('origem', k.origem, 'em', k.conectada_em, 'por', p.nome)
                 from interno.chaves_da_ia k left join public.pessoas p on p.id = k.conectada_por
                 where k.espaco_id = s.id)

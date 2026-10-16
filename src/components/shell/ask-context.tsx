@@ -1,22 +1,16 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
 import { periodoPadrao } from "@/lib/conta/periodo"
-import { empresaReal } from "@/mocks/companies"
-import { company, period } from "@/mocks/seed"
 
 // Contexto que a tela atual entrega ao Ask AI (PD-012): escopo + detalhes.
 // Company e período vêm do header; a tela só descreve a própria visão.
-// `entity` diz de quem a tela fala (campanha · produto · achado): a resposta é montada a partir do
-// seed dessa entidade. Antes o Ask lia só o texto dos chips e respondia sobre a Prospecção | Coleção
-// Primavera em qualquer campanha (análise de usabilidade · 2026-09-22).
+// `entity` diz de quem a tela fala (campanha · produto · achado): o servidor lê o dado dessa entidade.
 export type AskEntity = { kind: "campaign" | "product" | "insight"; id: string }
 export type AskScreenContext = { scope: string; details?: string[]; entity?: AskEntity }
 /** Seleções globais do header (Company · Período · Comparação). Visuais, sem persistência. */
 export type HeaderSelection = { company: string; period: string; comparison: string }
-
-/** Períodos que o seed consegue responder (PD-033): fora deles, a tela diz que não há dado. */
-export const PERIODS_WITH_DATA = [period.label]
 
 type Ctx = {
   /** Contexto vivo da tela atual. */
@@ -42,8 +36,8 @@ export function AskContextProvider({ children }: { children: ReactNode }) {
   const [pinned, setPinned] = useState<AskScreenContext | null>(null)
   const [open, setOpenState] = useState(false)
   const [expanded, setExpanded] = useState(false)
-  // Empresa real (fase 3): o período começa no de verdade ("Este mês", até hoje; no dia 1, os últimos 7 dias).
-  const [header, setHeaderState] = useState<HeaderSelection>(() => ({ company: company.name, period: empresaReal ? periodoPadrao().rotulo : period.label, comparison: period.comparison }))
+  // O período começa no de verdade ("Este mês", até hoje; no dia 1, os últimos 7 dias).
+  const [header, setHeaderState] = useState<HeaderSelection>(() => ({ company: empresaAberta?.nome ?? "", period: periodoPadrao().rotulo, comparison: "vs período anterior" }))
   const setHeader = useCallback((patch: Partial<HeaderSelection>) => setHeaderState((h) => ({ ...h, ...patch })), [])
   const setOpen = useCallback((v: boolean) => {
     setOpenState(v)

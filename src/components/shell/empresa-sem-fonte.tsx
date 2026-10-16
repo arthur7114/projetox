@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router"
 import { buttonVariants } from "@/components/ui/button"
 import { fraseDaFonte, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { cn } from "@/lib/utils"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
 // Empresa real (PD-080): no lugar da tela de dado, a lacuna de fonte da empresa (PD-030), com o nome da tela para a
 // pessoa saber onde está. A frase diz o estado da fonte: nenhuma, importando o histórico (PD-043) ou desconectada sem
