@@ -1,3 +1,5 @@
+// A apagar junto com o ramo de exemplo de Configurações e do Onboarding (PD-087), os únicos que ainda importam este
+// arquivo. Integrações não usa mais.
 import { Check } from "lucide-react"
 import { useState } from "react"
 

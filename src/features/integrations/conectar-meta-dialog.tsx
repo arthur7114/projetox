@@ -9,11 +9,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import type { ContaDaFonte } from "@/features/integrations/conexoes-dados"
 import { chamarApi } from "@/lib/conta/api"
 import { cn } from "@/lib/utils"
-import type { EmpresaReal } from "@/mocks/companies"
+import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
-// Conectar a Meta Ads de verdade (PD-043 · PD-060): os mesmos três passos do conectar dos exemplos
-// (`components/connect-dialog.tsx`). Autorizar abre o login da Meta nesta aba e volta para Integrações; o diálogo
-// reabre no passo da conta. Trocar conta começa no segundo passo, com a autorização que já existe.
+// Conectar a Meta Ads (PD-043 · PD-060), em três passos: autorizar, escolher conta e sincronizar. Autorizar abre o
+// login da Meta nesta aba e volta para Integrações; o diálogo reabre no passo da conta. Trocar conta começa no segundo
+// passo, com a autorização que já existe.
 
 const PASSOS = ["Autorizar", "Escolher conta", "Sincronizar"] as const
 const LE = ["contas de anúncios, campanhas, conjuntos e anúncios", "investimento, resultados e custos por dia"]

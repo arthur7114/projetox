@@ -21,6 +21,39 @@ export type EstadoDaIa = {
 }
 export const useIa = (empresa: string | null) => useApi<EstadoDaIa>(empresa ? `/api/empresas/${empresa}/ia` : null)
 
+/** Um modelo do catálogo curto (server/ia/modelo.ts › MODELOS). `imagem`: lê o print anexado (PD-089). */
+export type ModeloDaIa = { id: string; nome: string; fornecedor: string; imagem: boolean; nota: string }
+
+/**
+ * A IA do espaço em Integrações › Inteligência artificial (PD-088 · server/rotas/ia-config.ts). `origem`: de onde vem a
+ * chave que responde agora (nula: a IA está desligada). `chave`: a chave própria do espaço, quando há (como entrou,
+ * quando e por quem). `escolhido`: o modelo do espaço (nulo: o padrão da plataforma, `padrao`). `plataforma`: o deploy
+ * tem a chave da plataforma, a reserva. `podeConectar`: o servidor consegue guardar a chave do espaço.
+ */
+export type IaDoEspaco = {
+  ligada: boolean
+  origem: "espaco" | "plataforma" | null
+  modelo: string
+  escolhido: string | null
+  padrao: string
+  modelos: ModeloDaIa[]
+  gerencia: boolean
+  chave: { origem: "oauth" | "colada"; em: string; por: string | null } | null
+  plataforma: boolean
+  podeConectar: boolean
+}
+export const useIaDoEspaco = (espaco: string) => useApi<IaDoEspaco>(`/api/espacos/${espaco}/ia`)
+/** O nome do modelo ("GPT-6.1 Sol"); fora do catálogo, o id que o servidor mandou. */
+export const nomeDoModelo = (ia: Pick<IaDoEspaco, "modelos">, id: string) => ia.modelos.find((m) => m.id === id)?.nome ?? id
+/** O endereço do login no OpenRouter (OAuth com PKCE): a tela sai para lá e volta em `/integrations?ia=`. */
+export const conectarOpenRouter = (espaco: string) => chamarApi<{ url: string }>(`/api/espacos/${espaco}/ia/conectar`, { method: "POST" })
+/** Chave colada: o servidor confere no OpenRouter antes de guardar (`chave_invalida` · `ia_indisponivel`). */
+export const colarChaveDaIa = (espaco: string, chave: string) => chamarApi(`/api/espacos/${espaco}/ia/chave`, { method: "PUT", corpo: { chave } })
+/** Tira a chave do espaço: a IA volta à da plataforma, se houver. */
+export const desconectarIa = (espaco: string) => chamarApi(`/api/espacos/${espaco}/ia/chave`, { method: "DELETE" })
+/** `null` volta ao padrão da plataforma. */
+export const escolherModeloDaIa = (espaco: string, modelo: string | null) => chamarApi(`/api/espacos/${espaco}/ia/modelo`, { method: "PUT", corpo: { modelo } })
+
 export type ItemDeInsight = {
   grupo: "melhorar" | "bem"
   titulo: string
