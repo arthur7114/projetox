@@ -1,6 +1,6 @@
 # Próxima rodada
 
-Quando o Arthur disser **"comece"** (ou "continua", "segue"), é daqui que se parte. Este arquivo é o estado do trabalho
+Quando o Arthur pedir para continuar, de qualquer jeito ("comece", "bora", "segue", "o que falta?") ou abrindo a conversa sem tarefa definida, é daqui que se parte. Este arquivo é o estado do trabalho
 entre máquinas: leia inteiro, faça na ordem, e atualize no fim (o que ficou feito sai, o que sobrou fica).
 
 Escrito em 2026-10-19, na máquina antiga, ao pausar.
