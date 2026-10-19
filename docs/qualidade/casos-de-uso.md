@@ -71,7 +71,7 @@ Personas: **G** gestor(a) de growth · **D** dono(a) ou diretoria · **A** agên
 | UC | Caso de uso | Telas | Estado | Cobertura | Lacunas |
 |---|---|---|---|---|---|
 | UC-25 | Ver a decisão em Em acompanhamento, com critério e "verificar em" | 01 · 04 · 04.1 | ✓ | e2e | |
-| UC-26 | Na data de verificação, saber se funcionou: o achado volta a Precisa de ação ou é resolvido conforme o critério | 01 · 04 · 15 | ◐ `verificarEm` só é mostrado: nenhuma função relê o achado na data. Se a regra para de disparar ele se resolve; se continua, fica em acompanhamento para sempre, sem aviso, e o critério escrito nunca é conferido | nunca | L-010 |
+| UC-26 | Na data de verificação, saber se funcionou: o achado volta a Precisa de ação ou é resolvido conforme o critério | 01 · 04 · 15 | ✓ `interno.verificar_decisoes` roda depois da detecção: regra parou de disparar → resolvido; ainda dispara → volta a Precisa de ação com aviso no sino. O critério escrito é para a pessoa; quem confere é a regra | db-test 2026-10-19 | L-010 (resolvida) |
 
 ### T6 Produzir o que falta
 

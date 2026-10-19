@@ -116,6 +116,32 @@ export function rotasDaEquipe(app: AppDaApi, mastra: Mastra, ambiente: Ambiente)
     return c.json({ ok: true })
   })
 
+  // Sair da empresa (PD-102): qualquer pessoa, menos o último Administrador dela.
+  app.post("/api/empresas/:empresa/sair", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { error } = await banco(c).rpc("sair_da_empresa", { p_empresa: empresa.data })
+    if (error) {
+      const e = erroDoBanco(error)
+      return c.json({ erro: e.erro }, e.status)
+    }
+    return c.json({ ok: true })
+  })
+
+  // Arquivar e desarquivar (PD-102): só quem gerencia o espaço; o banco confere, guarda 30 dias e libera a vaga.
+  for (const [rota, funcao] of [["arquivar", "arquivar_empresa"], ["desarquivar", "desarquivar_empresa"]] as const) {
+    app.post(`/api/empresas/:empresa/${rota}`, autenticado, async (c) => {
+      const empresa = Id.safeParse(c.req.param("empresa"))
+      if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+      const { error } = await banco(c).rpc(funcao, { p_empresa: empresa.data })
+      if (error) {
+        const e = erroDoBanco(error)
+        return c.json({ erro: e.erro }, e.status)
+      }
+      return c.json({ ok: true })
+    })
+  }
+
   // Empresa nova no espaço: só quem gerencia o espaço (PD-078), até o limite do plano.
   app.post("/api/espacos/:espaco/empresas", autenticado, async (c) => {
     const espaco = Id.safeParse(c.req.param("espaco"))

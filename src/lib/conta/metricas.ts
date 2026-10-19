@@ -125,6 +125,17 @@ export function deltaDe(def: DefinicaoDaMetrica, atual: number | null, anterior:
   return { texto: `${d > 0 ? "+" : "−"}${Math.abs(r)}%`, tom: melhor ? "good" : "bad" }
 }
 
+/**
+ * Por que não há Δ quando a comparação está ligada (L-006): sem base, a frase diz em vez de a comparação sumir.
+ * "Resultado" serve aos três vocabulários (venda, lead, conversa). Com Δ, ou sem comparação, devolve null.
+ */
+export function semBaseDaComparacao(def: DefinicaoDaMetrica, atual: number | null, anterior: number | null, comparacao: string | null): string | null {
+  if (!comparacao || deltaDe(def, atual, anterior)) return null
+  const quando = comparacao.includes("ano anterior") ? "no mesmo período do ano anterior" : "no período anterior"
+  if (atual === null) return "sem resultado neste período"
+  return `${def.id === "spend" ? "sem investimento" : "sem resultado"} ${quando}`
+}
+
 /** Quanto do mês já passou, em Brasília, contando as horas de hoje (o dia corrente entra parcial · PD-082). */
 export function decorridoDoMes(agora = new Date()): { fracao: number; dia: number; diasNoMes: number; mes: string } {
   const hoje = hojeEmBrasilia(agora)
@@ -132,6 +143,17 @@ export function decorridoDoMes(agora = new Date()): { fracao: number; dia: numbe
   const diasNoMes = new Date(Date.UTC(ano, mes, 0)).getUTCDate()
   const horas = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", hourCycle: "h23" }).format(agora))
   return { fracao: Math.min(1, (dia - 1 + horas / 24) / diasNoMes), dia, diasNoMes, mes: `${hoje.slice(0, 8)}01` }
+}
+
+/**
+ * O mês pelos dias fechados, até ontem (L-008): a Meta Ads atribui com atraso e a sincronização é de hora em hora, então
+ * o dia de hoje entra parcial e não conta para o ritmo nem para a projeção (como em `interno.detectar`).
+ */
+export function fechadosDoMes(agora = new Date()): { fracao: number; fechados: number; dia: number; diasNoMes: number; mes: string; hoje: string } {
+  const hoje = hojeEmBrasilia(agora)
+  const [ano, mes, dia] = hoje.split("-").map(Number)
+  const diasNoMes = new Date(Date.UTC(ano, mes, 0)).getUTCDate()
+  return { fracao: (dia - 1) / diasNoMes, fechados: dia - 1, dia, diasNoMes, mes: `${hoje.slice(0, 8)}01`, hoje }
 }
 
 export type LeituraDaMeta = {

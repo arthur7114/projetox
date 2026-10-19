@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { statusDaMeta } from "@/features/performance/midia-real-textos"
 import type { Achado, FilhosDaMidia, IdDaMeta, LinhaDeMidia, Somas } from "@/lib/conta/dados"
-import { deltaDe, formatar, lerMeta, somar, VAZIO, valorDe, type DefinicaoDaMetrica, type IdDaMetrica } from "@/lib/conta/metricas"
+import { deltaDe, formatar, lerMeta, semBaseDaComparacao, somar, VAZIO, valorDe, type DefinicaoDaMetrica, type IdDaMetrica } from "@/lib/conta/metricas"
 import { cn } from "@/lib/utils"
 
 // Peças do Desempenho e do detalhe da campanha na empresa real (fase 3 · contratos 02 e 02.3 · Q83 A).
@@ -53,6 +53,7 @@ export function FaixaDeMetricas({
               valor={formatar(def.unidade, v, moeda)}
               comparacao={comparacao}
               delta={anterior ? deltaDe(def, v, valorDe(id, anterior)) : null}
+              semBase={anterior ? semBaseDaComparacao(def, v, valorDe(id, anterior), comparacao) : null}
               meta={alvo !== undefined && fracaoDoMes !== undefined ? lerMeta(def, alvo, v, fracaoDoMes, moeda) : null}
             />
           )

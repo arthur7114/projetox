@@ -2,6 +2,8 @@
 
 Fase atual: **produto real com login, sem dados de exemplo** (PD-087, reforma de 2026-10-16). Não há mais protótipo nem empresas de exemplo (Norte e Clínica Aurora saíram): toda tela lê o banco pela API, com a empresa da pessoa. Implementado: login, espaço de trabalho, empresas e equipe (fase 1); Meta Ads de verdade (fase 2); Início, Desempenho, Metas e Achados (fase 3); a IA pelo OpenRouter no Perguntar à IA, na leitura do achado e nos Insights, com a chave do espaço e imagens na conversa (PD-088 · PD-089 · ADR-003); Marketing OS com os agentes no servidor (PD-090); Dashboards com criar por prompt e link público (PD-091); Relatórios e Resumos da IA com agenda e e-mail (PD-092); notificações (PD-093); Formações, Processos e Serviços do banco (PD-094). Só Análise competitiva e Monitor de GEO, em Beta, mostram dados de exemplo, rotulados. Sem as variáveis do banco no deploy, o app mostra "Configuração pendente". Ver "Fase atual" no fim.
 
+**"Comece" (ou "continua"):** o trabalho em andamento entre máquinas está em `docs/qualidade/proxima-rodada.md`. Leia e siga antes de qualquer outra coisa.
+
 ## Fonte de verdade
 
 ```

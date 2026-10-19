@@ -1,5 +1,6 @@
 import { useRef, useState } from "react"
 
+import { useConta } from "@/app/use-conta"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -43,7 +44,9 @@ const ERRO_DO_CONVITE: Record<string, string> = {
 
 export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: EmpresaReal; equipe: Equipe | null; recarregar: () => Promise<void>; avisar: (texto: string) => void }) {
   const [convidando, setConvidando] = useState(0)
+  const conta = useConta()
   const [removendo, setRemovendo] = useState<MembroReal | null>(null)
+  const [saindo, setSaindo] = useState(false)
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const convidarRef = useRef<HTMLButtonElement>(null)
@@ -100,6 +103,24 @@ export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: E
     )
   }
 
+  const ultimoAdmin = admin && membros.filter((m) => m.perfil === "administrador").length === 1
+  const sair = async () => {
+    setSaindo(false)
+    setOcupado("sair")
+    setErro(null)
+    const r = await chamarApi(`/api/empresas/${empresa.id}/sair`, { method: "POST" })
+    if (!r.ok) {
+      await recarregar()
+      setOcupado(null)
+      setErro(r.erro === "ultimo_administrador" ? "Você é a única pessoa que administra. Promova outra pessoa a Administradora antes de sair." : "Não foi possível sair agora. Tente de novo.")
+      return
+    }
+    // A conta recarregada já não traz a empresa: se era a aberta, o app abre outra (ContaProvider.aplicar).
+    if (conta.modo === "dentro") await conta.recarregar()
+    setOcupado(null)
+    avisar(`Você saiu da ${empresa.nome}.`)
+  }
+
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 text-sm">
@@ -146,6 +167,11 @@ export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: E
                 </Select>
               )}
               <span className="justify-self-start sm:justify-self-end">
+                {m.voce && (
+                  <Button variant="ghost" size="xs" disabled={ultimoAdmin || ocupado === "sair"} aria-describedby={ultimoAdmin ? "sair-aviso" : undefined} onClick={() => setSaindo(true)}>
+                    Sair da empresa
+                  </Button>
+                )}
                 {admin && !m.voce && (
                   <Button
                     variant="ghost"
@@ -180,6 +206,11 @@ export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: E
           ))}
         </ul>
 
+        {ultimoAdmin && (
+          <p id="sair-aviso" className="max-w-prose text-xs text-muted-foreground">
+            Você é a única pessoa que administra a {empresa.nome}. Para sair, promova outra pessoa a Administradora antes.
+          </p>
+        )}
         <p className="max-w-prose text-xs text-muted-foreground">
           {PERFIS_REAIS.map((p) => `${PERFIL_LABEL[p.id]} ${minuscula(p.faz)}`).join(" ")} Plano e créditos de IA ficam com quem criou o espaço de trabalho.
         </p>
@@ -203,6 +234,26 @@ export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: E
           }}
         />
       )}
+
+      <Dialog open={saindo} onOpenChange={(v) => !v && setSaindo(false)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Sair da {empresa.nome}?</DialogTitle>
+            <DialogDescription>
+              Você deixa de acessar a {empresa.nome}
+              {admin ? ". Para voltar, um Administrador precisa convidar você de novo." : ", e para voltar um Administrador precisa convidar você de novo."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setSaindo(false)}>
+              Cancelar
+            </Button>
+            <Button variant="destructive" onClick={() => void sair()}>
+              Sair da empresa
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!removendo} onOpenChange={(v) => { if (!v) fecharRemocao() }}>
         <DialogContent className="sm:max-w-md">

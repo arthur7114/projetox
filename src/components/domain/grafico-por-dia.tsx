@@ -79,8 +79,13 @@ export function GraficoPorDia({
   const meta = !def.cumulativa ? metas?.[def.id] : undefined
   const razao = !def.cumulativa
   const ultimo = linhas[linhas.length - 1]
+  // Razão com menos de 2 dias calculáveis não forma linha (L-005): diz por quê, sem eixo inventado.
+  const comValor = linhas.filter((l) => l.atual !== null).length
+  const semLinha = razao && comValor < 2
   const titulo = `${def.rotulo} por dia: atual${comparando ? ", período anterior" : ""}${meta !== undefined ? " e meta" : ""}`
-  const descricao = ultimo
+  const descricao = semLinha
+    ? `${def.rotulo} por dia não tem dias suficientes para formar uma linha: ${comValor} de ${linhas.length} dias com dado.`
+    : ultimo
     ? `${def.rotulo} em ${diaCurto(ultimo.dia)}: ${formatar(def.unidade, ultimo.atual, moeda)} (atual)${comparando ? ` vs ${formatar(def.unidade, ultimo.anterior, moeda)} (período anterior)` : ""}.`
     : "Sem dados para o período."
   const dominio: [number | ((min: number) => number), number | ((max: number) => number)] = razao ? [(min) => Math.max(0, min * 0.9), (max) => max * 1.08] : [0, (max) => max * 1.15]
@@ -123,6 +128,11 @@ export function GraficoPorDia({
           )}
         </div>
         <p className="sr-only">{descricao}</p>
+        {semLinha ? (
+          <p className="flex min-h-60 flex-1 items-center justify-center rounded-lg border border-dashed px-4 text-center text-sm text-muted-foreground">
+            Poucos dias com resultado para calcular {def.rotulo} por dia ({comValor} de {linhas.length}). Veja o valor do período nos cartões acima.
+          </p>
+        ) : (
         <ChartContainer config={config} className={cn("aspect-auto min-h-60 w-full flex-1", FOCO)}>
           <ComposedChart data={linhas} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title={titulo} desc={descricao}>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
@@ -135,6 +145,7 @@ export function GraficoPorDia({
             {comparando && <Line type="monotone" dataKey="anterior" stroke="var(--color-anterior)" strokeWidth={2} strokeDasharray="4 3" dot={false} activeDot={{ r: 3 }} connectNulls={false} isAnimationActive={false} />}
           </ComposedChart>
         </ChartContainer>
+        )}
       </CardContent>
     </Card>
   )

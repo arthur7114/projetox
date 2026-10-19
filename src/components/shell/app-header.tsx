@@ -12,11 +12,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SidebarTrigger } from "@/components/ui/sidebar"
-import { periodosReais } from "@/lib/conta/periodo"
+import { periodosReais, ROTULOS_DE_COMPARACAO } from "@/lib/conta/periodo"
 
 // O Período ▾ é de verdade (fase 3 · lib/conta/periodo.ts): este mês, últimos 7 e 30 dias e o mês passado.
 const OPCOES_DE_PERIODO = periodosReais().map((p) => p.rotulo)
-const COMPARISONS = ["vs período anterior", "vs mesmo período do ano anterior", "sem comparação"]
+const COMPARISONS = ROTULOS_DE_COMPARACAO
 
 function ContextSelect({
   value,

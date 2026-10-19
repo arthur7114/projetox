@@ -2,14 +2,16 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { empresaAberta } from "@/lib/conta/empresa-aberta"
-import { periodoPadrao } from "@/lib/conta/periodo"
+import { useLocation, useNavigate } from "react-router"
+
+import { idDaComparacaoNaUrl, idDoPeriodoNaUrl, periodoPadrao, rotuloDaComparacaoNaUrl, rotuloDoPeriodoNaUrl } from "@/lib/conta/periodo"
 
 // Contexto que a tela atual entrega ao Ask AI (PD-012): escopo + detalhes.
 // Company e período vêm do header; a tela só descreve a própria visão.
 // `entity` diz de quem a tela fala (campanha · produto · achado): o servidor lê o dado dessa entidade.
 export type AskEntity = { kind: "campaign" | "product" | "insight"; id: string }
 export type AskScreenContext = { scope: string; details?: string[]; entity?: AskEntity }
-/** Seleções globais do header (Company · Período · Comparação). Visuais, sem persistência. */
+/** Seleções globais do header (Company · Período · Comparação). Período e comparação vão na URL (L-009). */
 export type HeaderSelection = { company: string; period: string; comparison: string }
 
 type Ctx = {
@@ -37,7 +39,27 @@ export function AskContextProvider({ children }: { children: ReactNode }) {
   const [open, setOpenState] = useState(false)
   const [expanded, setExpanded] = useState(false)
   // O período começa no de verdade ("Este mês", até hoje; no dia 1, os últimos 7 dias).
-  const [header, setHeaderState] = useState<HeaderSelection>(() => ({ company: empresaAberta?.nome ?? "", period: periodoPadrao().rotulo, comparison: "vs período anterior" }))
+  // Se o endereço já traz `?periodo=` e `?comparar=` (link mandado, recarga), valem eles.
+  const [header, setHeaderState] = useState<HeaderSelection>(() => {
+    const q = new URLSearchParams(window.location.search)
+    return {
+      company: empresaAberta?.nome ?? "",
+      period: rotuloDoPeriodoNaUrl(q.get("periodo")) ?? periodoPadrao().rotulo,
+      comparison: rotuloDaComparacaoNaUrl(q.get("comparar")) ?? "vs período anterior",
+    }
+  })
+  // O endereço acompanha a escolha em toda tela: ao trocar de página ou de período, grava os dois (sem empilhar histórico).
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => {
+    const q = new URLSearchParams(search)
+    const periodo = idDoPeriodoNaUrl(header.period)
+    const comparar = idDaComparacaoNaUrl(header.comparison)
+    if (q.get("periodo") === periodo && q.get("comparar") === comparar) return
+    q.set("periodo", periodo)
+    q.set("comparar", comparar)
+    navigate({ pathname, search: `?${q.toString()}` }, { replace: true })
+  }, [header.period, header.comparison, pathname, search, navigate])
   const setHeader = useCallback((patch: Partial<HeaderSelection>) => setHeaderState((h) => ({ ...h, ...patch })), [])
   const setOpen = useCallback((v: boolean) => {
     setOpenState(v)

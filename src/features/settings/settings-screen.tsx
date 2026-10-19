@@ -16,10 +16,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useConexoes } from "@/features/integrations/conexoes-dados"
 import { ContextoDaEmpresa } from "@/features/settings/contexto-da-empresa"
 import { CreditosDaEmpresaReal } from "@/features/settings/creditos-empresa-real"
+import { ArquivarEmpresaDialog, EmpresasArquivadas } from "@/features/settings/empresas-arquivadas"
 import { EquipeReal } from "@/features/settings/equipe-real"
 import { useEquipeReal } from "@/features/settings/equipe-real-dados"
 import { DL } from "@/features/settings/layout"
 import { PreferenciasDeNotificacao } from "@/features/settings/preferencias-de-notificacao"
+import { SuaConta } from "@/features/settings/sua-conta"
 import { chamarApi } from "@/lib/conta/api"
 import { CONFIGURAR_A_IA, nomeDoModelo, useIaDoEspaco } from "@/lib/conta/empresa"
 import { empresaAberta, switchCompany, type EmpresaReal } from "@/lib/conta/empresa-aberta"
@@ -35,6 +37,7 @@ const TABS = [
   ["context", "Contexto da empresa"],
   ["users", "Usuários e perfis"],
   ["notifications", "Notificações"],
+  ["account", "Sua conta"],
   ["billing", "Plano"],
   ["creditos", "Créditos de IA"],
 ] as const
@@ -68,6 +71,7 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
   const espaco = (conta.modo === "dentro" ? conta.eu?.espacos : undefined)?.find((e) => e.id === empresa.espaco.id) ?? empresa.espaco
   const vagas = equipe?.vagas
   const [criando, setCriando] = useState(0)
+  const [arquivando, setArquivando] = useState<{ id: string; nome: string } | null>(null)
   const adicionarRef = useRef<HTMLButtonElement>(null)
   // Um fato só no subtítulo: as fontes da empresa (a Meta Ads de verdade · fase 2; as outras estão "Em breve" · PD-095).
   const { dados: fontes } = useConexoes(empresa.id)
@@ -118,15 +122,22 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
                           <span className="sr-only">Seu perfil: </span>
                           {PERFIL_LABEL[e.perfil]}
                         </span>
-                        {e.id === empresa.id ? (
-                          <Badge variant="secondary" className="justify-self-end font-normal max-sm:row-span-2">
-                            Ativa
-                          </Badge>
-                        ) : (
-                          <Button variant="outline" size="xs" className="justify-self-end max-sm:row-span-2" onClick={() => switchCompany(e.id, "/settings?secao=workspace")}>
-                            Trocar para {e.nome}
-                          </Button>
-                        )}
+                        <span className="flex flex-wrap items-center gap-1.5 justify-self-end max-sm:row-span-2">
+                          {e.id === empresa.id ? (
+                            <Badge variant="secondary" className="font-normal">
+                              Ativa
+                            </Badge>
+                          ) : (
+                            <Button variant="outline" size="xs" onClick={() => switchCompany(e.id, "/settings?secao=workspace")}>
+                              Trocar para {e.nome}
+                            </Button>
+                          )}
+                          {espaco.gerencia && espaco.empresas.length > 1 && (
+                            <Button variant="ghost" size="xs" onClick={() => setArquivando({ id: e.id, nome: e.nome })} aria-label={`Arquivar ${e.nome}`}>
+                              Arquivar
+                            </Button>
+                          )}
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -142,6 +153,7 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
                       </Button>
                     )}
                   </div>
+                  <EmpresasArquivadas espaco={espaco} avisar={avisar} depois={async () => void (conta.modo === "dentro" && (await conta.recarregar()))} />
                 </dd>
                 <dt className="text-muted-foreground">Modelo de IA</dt>
                 <dd>
@@ -164,6 +176,10 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
 
         <TabsContent value="notifications" className="pt-4">
           <PreferenciasDeNotificacao avisar={avisar} />
+        </TabsContent>
+
+        <TabsContent value="account" className="pt-4">
+          <SuaConta avisar={avisar} />
         </TabsContent>
 
         <TabsContent value="billing" className="pt-4 text-sm">
@@ -195,6 +211,21 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
           <CreditosDaEmpresaReal empresa={empresa} avisar={avisar} />
         </TabsContent>
       </Tabs>
+
+      {arquivando && (
+        <ArquivarEmpresaDialog
+          empresa={arquivando}
+          onArquivada={async () => {
+            const nome = arquivando.nome
+            setArquivando(null)
+            // Se era a empresa aberta, a conta recarregada leva a outra (ContaProvider.aplicar).
+            if (conta.modo === "dentro") await conta.recarregar()
+            await recarregar()
+            avisar(`${nome} arquivada. Os dados ficam 30 dias.`)
+          }}
+          onClose={() => setArquivando(null)}
+        />
+      )}
 
       {criando > 0 && (
         <NovaEmpresaDialog

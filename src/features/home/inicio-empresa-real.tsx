@@ -1,5 +1,5 @@
 import { Target } from "lucide-react"
-import { Area, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts"
+import { Area, ComposedChart, Line, ReferenceArea, XAxis, YAxis } from "recharts"
 import { Link } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
@@ -19,7 +19,7 @@ import { AchadoLinha } from "@/features/intelligence/components/achado-linha"
 import { desempenhoDaMetrica } from "@/features/performance/visoes"
 import { useAchadosReais, useMetasReais, useMidia, type Achado, type IdDaMeta } from "@/lib/conta/dados"
 import { useInsights, type InsightsDaIa, type ItemDeInsight } from "@/lib/conta/ia"
-import { decorridoDoMes, deltaDe, formatar, lerMeta, metricas, somar, valorDe, type IdDaMetrica } from "@/lib/conta/metricas"
+import { deltaDe, fechadosDoMes, formatar, lerMeta, metricas, semBaseDaComparacao, somar, valorDe, type IdDaMetrica } from "@/lib/conta/metricas"
 import { diaCurto, faixa, noPeriodo } from "@/lib/conta/periodo"
 import type { Vocabulario } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
@@ -32,7 +32,7 @@ import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 // novo".
 
 const TOM = { good: "text-emerald-300", bad: "text-red-300", neutral: "text-white/80" } as const
-const grafico = { real: { label: "Acumulado", color: "var(--brand-aqua)" }, proj: { label: "No ritmo atual", color: "var(--brand-aqua)" } } satisfies ChartConfig
+const grafico = { real: { label: "Acumulado", color: "var(--brand-aqua)" }, proj: { label: "No ritmo dos dias fechados", color: "var(--brand-aqua)" }, meta: { label: "Meta por dia", color: "var(--brand-aqua)" } } satisfies ChartConfig
 
 export function InicioDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
   const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
@@ -55,10 +55,12 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
   const moeda = conexao.moeda ?? "BRL"
   const comparando = comparar !== "nenhum"
   const doMes = periodo.id === "mes"
-  const mes = decorridoDoMes()
+  const mes = fechadosDoMes()
   const alvos = Object.fromEntries((metas?.metas ?? []).map((m) => [m.metrica, m.alvo])) as Partial<Record<IdDaMeta, number>>
 
   const atual = somar(dados?.dias ?? [])
+  // Ritmo e projeção do mês: só os dias fechados (até ontem · L-008).
+  const atualFechado = somar((dados?.dias ?? []).filter((d) => d.dia < mes.hoje))
   const anterior = comparando ? somar(dados?.diasComparacao ?? []) : null
   const vivos = (achados?.achados ?? []).filter((a) => a.estado !== "resolvido" && a.estado !== "adiado")
   const acao = emOrdem(vivos.filter((a) => a.grupo === "action" && a.estado !== "decidido"))
@@ -68,12 +70,13 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
 
   const res = defs.leads
   const resultado = valorDe("leads", atual) ?? 0
-  const projecao = doMes && mes.fracao > 0 ? resultado / mes.fracao : null
+  const resultadoFechado = valorDe("leads", atualFechado) ?? 0
+  const projecao = doMes && mes.fracao > 0 ? resultadoFechado / mes.fracao : null
   const alvo = alvos.leads
   // Até os achados chegarem, a frase não diz que nada precisa de ação.
   const contagem = !achados ? "" : acao.length === 0 ? "Nada precisa de ação." : `${acao.length} ${acao.length === 1 ? "achado precisa" : "achados precisam"} de ação.`
   const ritmo = doMes
-    ? `${res.rotulo}: ${formatar("int", resultado)}${alvo ? ` de ${formatar("int", alvo)}` : ""} até o dia ${mes.dia}. No ritmo atual, ${formatar("int", projecao)} no fim do mês.`
+    ? `${res.rotulo}: ${formatar("int", resultado)}${alvo ? ` de ${formatar("int", alvo)}` : ""} até o dia ${mes.dia}.${projecao !== null ? ` No ritmo dos dias fechados, ${formatar("int", projecao)} no fim do mês.` : ""}`
     : `${res.rotulo}: ${formatar("int", resultado)} ${noPeriodo(periodo)}.`
 
   useAskScreenContext("Visão geral", [ritmo, ...cartoes.map((id) => `${defs[id].rotulo} ${formatar(defs[id].unidade, valorDe(id, atual), moeda)}`), ...acao.slice(0, 3).map((a) => `Precisa de ação: ${a.titulo}`)])
@@ -98,11 +101,13 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
             rotulo={res.rotulo}
             valor={formatar("int", resultado)}
             delta={anterior ? deltaDe(res, resultado, valorDe("leads", anterior)) : null}
+            semBase={anterior ? semBaseDaComparacao(res, resultado, valorDe("leads", anterior), rotuloComparacao) : null}
             comparacao={comparando ? rotuloComparacao : null}
             secundarios={(empresa.vocabulario === "venda" ? (["cpl", "receita"] as const) : (["cpl"] as const)).map((id) => ({
               rotulo: id === "receita" ? "receita atribuída" : defs[id].rotulo,
               valor: formatar(defs[id].unidade, valorDe(id, atual), moeda),
               delta: anterior ? deltaDe(defs[id], valorDe(id, atual), valorDe(id, anterior)) : null,
+              semBase: anterior ? semBaseDaComparacao(defs[id], valorDe(id, atual), valorDe(id, anterior), rotuloComparacao) : null,
             }))}
             dias={dados.dias.map((d) => ({ dia: d.dia, valor: d.resultado }))}
             mes={doMes ? { ...mes, alvo, projecao, metasLidas: Boolean(metas) } : null}
@@ -120,7 +125,8 @@ function Inicio({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }
                   valor={formatar(def.unidade, v, moeda)}
                   comparacao={comparando ? rotuloComparacao : null}
                   delta={anterior ? deltaDe(def, v, valorDe(id, anterior)) : null}
-                  meta={doMes && a !== undefined ? lerMeta(def, a, v, mes.fracao, moeda) : null}
+                  semBase={anterior ? semBaseDaComparacao(def, v, valorDe(id, anterior), rotuloComparacao) : null}
+                  meta={doMes && a !== undefined ? lerMeta(def, a, def.cumulativa ? valorDe(id, atualFechado) : v, mes.fracao, moeda) : null}
                   definirMeta={doMes && metas && a === undefined ? definirMeta(def.rotulo) : null}
                   para={desempenhoDaMetrica(id)}
                 />
@@ -163,6 +169,7 @@ function Destaque({
   rotulo,
   valor,
   delta,
+  semBase,
   comparacao,
   secundarios,
   dias,
@@ -173,12 +180,14 @@ function Destaque({
   rotulo: string
   valor: string
   delta: ReturnType<typeof deltaDe>
+  /** Por que não há Δ ("sem resultado no período anterior"). */
+  semBase: string | null
   comparacao: string | null
   /** Ao lado do número: o custo por resultado e, para quem vende, a receita atribuída pela Meta Ads (o ROAS tem cartão). */
-  secundarios: { rotulo: string; valor: string; delta: ReturnType<typeof deltaDe> }[]
+  secundarios: { rotulo: string; valor: string; delta: ReturnType<typeof deltaDe>; semBase?: string | null }[]
   dias: { dia: string; valor: number }[]
   /** `metasLidas`: até as metas chegarem, nada de "Definir meta" para quem já tem a meta. */
-  mes: { dia: number; diasNoMes: number; fracao: number; alvo?: number; projecao: number | null; metasLidas: boolean } | null
+  mes: { dia: number; fechados: number; diasNoMes: number; fracao: number; alvo?: number; projecao: number | null; metasLidas: boolean } | null
   /** Sem o mês corrente, o rodapé diz que dias o número cobre ("24–30 set"). */
   faixaDoPeriodo: string
   className?: string
@@ -194,9 +203,11 @@ function Destaque({
         proj: fim !== null && i >= acumulado.length - 1 ? total + ((fim - total) * (i - (acumulado.length - 1))) / Math.max(1, mes.diasNoMes - acumulado.length) : undefined,
       }))
     : acumulado.map((p) => ({ dia: p.dia, real: p.valor, proj: undefined }))
+  // A meta repartida por dia é a linha de referência: o acumulado esperado em cada dia do mês.
+  const comMeta = mes?.alvo ? pontos.map((p, i) => ({ ...p, meta: (mes.alvo! * (i + 1)) / mes.diasNoMes })) : pontos
   const teto = Math.max(mes?.alvo ?? 0, fim ?? 0, total) * 1.08 || 1
   const atingido = mes?.alvo ? Math.round((total / mes.alvo) * 100) : null
-  const descricao = `${rotulo}: ${valor} no acumulado${atingido !== null && mes?.alvo ? `, ${atingido}% da meta de ${mes.alvo.toLocaleString("pt-BR")}` : ""}${fim !== null ? `; no ritmo atual, ${Math.round(fim).toLocaleString("pt-BR")} no fim do mês` : ""}.`
+  const descricao = `${rotulo}: ${valor} no acumulado${atingido !== null && mes?.alvo ? `, ${atingido}% da meta de ${mes.alvo.toLocaleString("pt-BR")}` : ""}${fim !== null ? `; no ritmo dos dias fechados, ${Math.round(fim).toLocaleString("pt-BR")} no fim do mês` : ""}.`
 
   return (
     <Card className={cn("bg-brand-ocean text-white ring-0 [--card-spacing:--spacing(6)]", className)}>
@@ -214,6 +225,7 @@ function Destaque({
                 <span className="text-white/60">{comparacao}</span>
               </span>
             )}
+            {comparacao && !delta && semBase && <span className="text-sm text-white/60">{semBase}</span>}
           </div>
           <div className="flex flex-col items-start gap-1.5 text-sm sm:items-end sm:text-right">
             {secundarios.map((s) => (
@@ -226,6 +238,7 @@ function Destaque({
                     <span className={cn("tabular-nums", TOM[s.delta.tom])}>{s.delta.texto}</span> {comparacao}
                   </span>
                 )}
+                {comparacao && !s.delta && s.semBase && <span className="text-xs text-white/60">{s.semBase}</span>}
               </p>
             ))}
           </div>
@@ -255,19 +268,21 @@ function Destaque({
           </div>
           <p className="sr-only">{descricao}</p>
           <ChartContainer config={grafico} className="h-24 w-full [&_.recharts-surface]:overflow-visible">
-            <ComposedChart data={pontos} margin={{ top: 6, right: 0, left: 0, bottom: 0 }} title={`${rotulo} acumulado${fim !== null ? ", com a projeção do mês" : ""}`} desc={descricao} accessibilityLayer={false}>
+            <ComposedChart data={comMeta} margin={{ top: 6, right: 0, left: 0, bottom: 0 }} title={`${rotulo} acumulado${fim !== null ? ", com a projeção do mês" : ""}`} desc={descricao} accessibilityLayer={false}>
               <XAxis dataKey="dia" hide />
               <YAxis hide domain={[0, teto]} />
-              {mes?.alvo && <ReferenceLine y={mes.alvo} stroke="rgb(255 255 255 / 0.35)" strokeDasharray="2 4" />}
+              {mes && mes.dia > 1 && <ReferenceArea x1={String(mes.dia - 1)} x2={String(mes.dia)} fill="white" fillOpacity={0.1} stroke="none" ifOverflow="visible" />}
+              {mes?.alvo && <Line type="linear" dataKey="meta" stroke="rgb(255 255 255 / 0.4)" strokeWidth={1} strokeDasharray="2 4" dot={false} activeDot={false} isAnimationActive={false} />}
               <Area type="monotone" dataKey="real" stroke="var(--brand-aqua)" strokeWidth={2} fill="var(--brand-aqua)" fillOpacity={0.18} dot={false} activeDot={false} isAnimationActive={false} connectNulls={false} />
               <Line type="linear" dataKey="proj" stroke="var(--brand-aqua)" strokeWidth={2} strokeDasharray="3 4" dot={false} activeDot={false} isAnimationActive={false} connectNulls={false} />
             </ComposedChart>
           </ChartContainer>
           {fim !== null && (
             <span className="text-xs text-white/70">
-              No ritmo atual, <span className="font-medium text-white tabular-nums">{Math.round(fim).toLocaleString("pt-BR")}</span> no fim do mês
+              No ritmo dos dias fechados, <span className="font-medium text-white tabular-nums">{Math.round(fim).toLocaleString("pt-BR")}</span> no fim do mês
             </span>
           )}
+          {mes && mes.dia > 1 && <span className="text-xs text-white/60">Hoje e ontem ainda chegando: a Meta Ads atribui com atraso.</span>}
         </div>
       </CardContent>
     </Card>

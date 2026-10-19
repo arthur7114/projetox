@@ -71,7 +71,7 @@ Esperado   O endereço diz a métrica que a tela mostra e a visão, como o contr
 Evidência  Clique no cartão CPA do Início em 19/10.
 
 ## L-008 · Projeção do mês ignora o atraso da Meta Ads e a hora da última sincronização
-Status aberta (decidido no contrato 01, 2026-10-19: só dias fechados, hoje e ontem "ainda chegando", meta por dia no gráfico) · P1 · pesquisar-mercado · 2026-10-19
+Status resolvida (2026-10-19: Início projeta só pelos dias fechados, hoje e ontem "ainda chegando", meta por dia no gráfico · `fechadosDoMes` em `metricas.ts`; Metas e Desempenho ainda usam `decorridoDoMes`) · P1 · pesquisar-mercado · 2026-10-19
 Onde       01 Início (ritmo e projeção do mês) · /
 Regra      R-08 · R-01 · referencias/inicio-de-midia-paga.md
 Visto      A projeção usa `decorridoDoMes` (`src/lib/conta/metricas.ts`, usado em `inicio-empresa-real.tsx`), que conta o tempo até agora; a Meta Ads atribui conversões com atraso e a última sincronização pode ser de horas atrás. Os dias recentes entram como se estivessem fechados.
@@ -87,7 +87,7 @@ Esperado   O período (e a comparação) vai na URL, ou ao menos sobrevive ao re
 Evidência  Jornada J1 em produção, 19/10 às 18h30.
 
 ## L-010 · Decisão em acompanhamento nunca é verificada na data
-Status aberta · P1 · mapear-casos-de-uso · 2026-10-19
+Status resolvida (PD-098: `interno.verificar_decisoes`, chamada em `fonte_concluir_rodada` depois da detecção · migration `20261019140000_verificar_decisoes.sql` · teste `fundacao_9i_verificacao.test.sql`) · P1 · mapear-casos-de-uso · 2026-10-19
 Onde       04.1 Achado · 04 Achados · 01 Início › Em acompanhamento
 Regra      T5 (jobs-to-be-done) · J2 · PD-031
 Visto      `triar_achado` grava `decisao.verificarEm` = hoje+7, mas nenhuma função lê esse campo. `interno.detectar` só resolve quando a regra para de disparar; enquanto ela dispara, o achado fica `decidido` sem prazo, e o critério escrito nunca é comparado.
