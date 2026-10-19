@@ -94,3 +94,4 @@ sobe para a seção certa acima com um id novo.
 - **2026-10-19** O Arthur alterna entre muitas sessões: relatório de rodada em prosa curta, resultado primeiro, sem bloco com rótulos.
 - **2026-10-19** Bater número entre telas não basta: Início, Desempenho e Metas concordavam (1 conversão) e as três estavam erradas para uma conta de WhatsApp (L-002). Virou o passo 3 da `auditar-tela`.
 - **2026-10-19** No Chrome do Arthur, clique em item de menu às vezes não pega (pela coordenada ou pela ref): depois de clicar, confira o rótulo do botão ou a tela antes de concluir que a ação "não funciona". A janela também não encolhe para 390 px.
+- **2026-10-19** Trocar o resultado da conta mudou os números na hora, mas os Insights da IA continuaram falando do resultado antigo: depois de mudar o que uma métrica conta, confira também o texto que a IA já escreveu (Insights, leitura do achado, resumos).

@@ -18,12 +18,12 @@ Esperado   o que deveria acontecer
 Evidência  URL, passos para repetir, print (docs/qualidade/evidencias/L-NNN.jpg, se houver)
 ```
 
-Próximo id: L-022.
+Próximo id: L-024.
 
 ## Abertas
 
 ## L-002 · Conta de mensagens aparece com 1 conversão: o resultado só conta compra ou lead
-Status em correção (PD-097) · P0 · auditar-tela · 2026-10-19
+Status resolvida (PD-097, conferida em produção 19/10: 129 conversas e custo por conversa R$ 7,71 no Início, Desempenho, campanha e Metas) · P0 · auditar-tela · 2026-10-19
 Onde       01 Início e 02 Desempenho · / e /performance · 1440 px · Fronte (Meta Ads Grand Design)
 Regra      R-01 · R-06 · PD-081 (o evento que vira resultado) · `interno.acao_do_resultado`
 Visto      Em 1–19 out a conta teve 129 conversas iniciadas (`onsite_conversion.messaging_conversation_started_7d`) e 4.306 cliques no link, mas o Início diz "Conversões: 1" e CPA R$ 995. A campanha principal é "GD | WhatsApp | Cobertas". O resultado vem de `interno.acao_do_resultado`: `lead` para quem capta, `omni_purchase` para o resto.
@@ -31,7 +31,7 @@ Esperado   O resultado é o que a conta otimiza. Conta de WhatsApp ou Direct (co
 Evidência  Consulta em `midia_dias` (soma de `acoes` por chave, 1–19 out). Início em 19/10 às 18h. Jornada J1 (19/10): a campanha principal (`/performance/campaigns/6858009159905`) tem "Objetivo: Engajamento" e 7 anúncios com "Enviar mensagem pelo WhatsApp"; Achados diz "Nada fora do esperado" com CPA de R$ 995, porque as regras de resultado não têm o que medir.
 
 ## L-003 · ROAS 0,0x e "R$ 0 receita atribuída" em conta sem compra com valor
-Status em correção (PD-097, para conta de conversa ou lead; conta de venda sem valor de compra segue aberta) · P1 · auditar-tela · 2026-10-19
+Status aberta (PD-097 resolveu para conta de conversa ou lead, sem ROAS na Fronte desde 19/10; falta conta de venda sem valor de compra) · P1 · auditar-tela · 2026-10-19
 Onde       01 Início (destaque e cartão ROAS) e 02 Desempenho (cartão, tabela) · Fronte
 Regra      R-03 (lacuna em vez de zero) · R-06
 Visto      A conta não registra compra com valor (nenhum `omni_purchase` com valor no período); a tela mostra "0,0x" e "R$ 0 receita atribuída" como se fosse resultado ruim.
@@ -47,7 +47,7 @@ Esperado   Algo útil em até 2 s. Próximo passo: medir as chamadas de `/api` n
 Evidência  https://projetox-phi.vercel.app/ e /performance, 19/10 às 18h.
 
 ## L-005 · Gráfico de CPA vazio, com eixo de 49 a 58 que não tem relação com o dado
-Status aberta · P2 · auditar-tela · 2026-10-19
+Status resolvida (2026-10-19) · P2 · auditar-tela · 2026-10-19
 Onde       02 Desempenho › gráfico, métrica CPA · /performance?metrica=cpl
 Regra      R-21 · R-63
 Visto      Com 1 conversão no mês, o gráfico de CPA por dia não desenha nada, o eixo vai de 49 a 58 (o CPA é R$ 995) e o texto acessível diz "CPA em 19 out: — (atual) vs — (período anterior)".
@@ -55,7 +55,7 @@ Esperado   Gráfico sem ponto diz por quê ("Sem conversão na maior parte dos d
 Evidência  /performance?metrica=cpl em 19/10.
 
 ## L-006 · Conversões e CPA sem comparação, sem dizer por quê
-Status aberta · P2 · auditar-tela · 2026-10-19
+Status resolvida (2026-10-19) · P2 · auditar-tela · 2026-10-19
 Onde       01 Início (destaque, cartão CPA) e 02 Desempenho (cartões Conversões, CPA, ROAS)
 Regra      R-08
 Visto      Investimento, CTR e CPM mostram "vs período anterior"; Conversões, CPA e ROAS não mostram nada, provavelmente porque o período anterior não tem conversão.
@@ -63,7 +63,7 @@ Esperado   Quando não dá para comparar, dizer ("sem conversão no período ant
 Evidência  / e /performance em 19/10.
 
 ## L-007 · Cartão de CPA abre o Desempenho com `metrica=cpl` e sem a visão
-Status aberta · P3 · auditar-tela · 2026-10-19
+Status resolvida (2026-10-19) · P3 · auditar-tela · 2026-10-19
 Onde       01 Início › cartão CPA → 02 Desempenho
 Regra      R-14 · contrato 01 (cartão → `/performance?visao=…&metrica=…`)
 Visto      O link vai para `/performance?metrica=cpl` numa empresa que vende (CPA) e sem `visao`. Pode ser só o nome interno da métrica de custo por resultado.
@@ -79,7 +79,7 @@ Esperado   Projetar pelo tempo até a última sincronização, ou só pelos dias
 Evidência  Leitura do código e do cartão de referência, 19/10.
 
 ## L-009 · Período escolhido some ao recarregar ou mandar o link
-Status aberta · P1 · jornada-e2e · 2026-10-19
+Status resolvida (2026-10-19) · P1 · jornada-e2e · 2026-10-19
 Onde       Topo (Período ▾), todas as telas · /performance, /intelligence · 1440 px · Fronte
 Regra      R-14
 Visto      Em Achados, escolhi "Últimos 30 dias"; ao abrir /performance pelo endereço, voltou para "1–19 out". Trocar o período em /performance atualiza a tela, mas a URL continua `/performance`, sem o período.
@@ -181,6 +181,22 @@ Regra      fonte de verdade (doc viva)
 Visto      `server/ia/agentes/catalogo.ts` declara 21 agentes, mas o `v1-scope` e a PD-085 falam em 17.
 Esperado   Doc e código com o mesmo número.
 Evidência  `grep -c 'id: "' server/ia/agentes/catalogo.ts` = 21.
+
+## L-022 · Campanha que otimiza outra coisa mostra custo por resultado da conta
+Status aberta · P2 · auditar-tela · 2026-10-19
+Onde       02 Desempenho › tabela de campanhas · /performance · Fronte
+Regra      R-01 · PD-097
+Visto      "GD | Instagram | Visitas ao perfil" otimiza visitas ao perfil e aparece com 1 conversa e Custo por conversa R$ 230, como se fosse uma campanha ruim de conversa.
+Esperado   Campanha cujo objetivo não é o resultado da conta mostra "—" no custo por resultado e o resultado dela (o que ela otimiza) numa nota, como a coluna Resultados do Gerenciador de Anúncios.
+Evidência  /performance em 19/10, depois da PD-097.
+
+## L-023 · O roteiro e2e não roda nesta máquina (precisa do Go)
+Status aberta · P2 · Claude · 2026-10-19
+Onde       scripts/e2e/rodar.sh
+Regra      CLAUDE.md › Validar antes de concluir
+Visto      `npm run e2e` para com "precisa do Go (go.dev/dl)". A PD-097 subiu validada por typecheck, lint, build, db:test e auditoria em produção, sem o e2e.
+Esperado   Instalar o Go (brew install go) ou rodar o e2e no CI a cada push.
+Evidência  Saída do comando em 19/10.
 
 ## Resolvidas
 
