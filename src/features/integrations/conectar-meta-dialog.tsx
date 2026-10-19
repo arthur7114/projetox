@@ -130,7 +130,7 @@ export function ConectarMetaDialog({ empresa, passo, trocar, contaAtual, aviso, 
             ) : (
               <>
                 <p className="text-muted-foreground">Escolha a conta de anúncios da {empresa.nome}.</p>
-                <RadioGroup value={conta} onValueChange={(v) => setConta(String(v))} aria-label="Escolher conta de anúncios" className="gap-0 divide-y divide-border/70 rounded-xl border">
+                <RadioGroup value={conta} onValueChange={(v) => setConta(String(v))} aria-label="Escolher conta de anúncios" className="max-h-[min(24rem,50dvh)] gap-0 divide-y divide-border/70 overflow-y-auto overscroll-contain rounded-xl border">
                   {contas.map((c, i) => {
                     const id = `conta-meta-${i}`
                     return (
