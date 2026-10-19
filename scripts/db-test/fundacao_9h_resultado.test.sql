@@ -20,7 +20,10 @@ begin
 
   perform teste.igual(interno.acao_do_resultado('conversa'), 'onsite_conversion.messaging_conversation_started_7d', 'conversa conta conversas iniciadas');
   perform teste.igual(interno.vocabulario_da_conta(v_cx), 'conversa', 'a conta otimiza conversas (pelo investimento)');
+  update public.conexoes set revisada_em = now() - interval '2 days' where id = v_cx;
   perform teste.igual(interno.ajustar_vocabulario(teste.valor('norte')::uuid), true, 'no automático, ajusta');
+  perform teste.igual((select revisada_em > now() - interval '1 minute' from public.conexoes where id = v_cx), true,
+    'e pede Insights novos (a conexão conta como revisada agora)');
   perform teste.igual((select vocabulario from public.empresas where id = teste.valor('norte')::uuid), 'conversa', 'e a empresa passa a contar conversas');
   perform teste.igual((select count(*) from public.eventos where empresa_id = teste.valor('norte')::uuid and tipo = 'empresa.resultado_automatico')::int, 1,
     'com o evento');
