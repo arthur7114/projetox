@@ -7,7 +7,7 @@ import { empresasDe, type EmpresaDaPessoa, type EspacoDaPessoa, type Eu, type Vo
 
 /** Como a empresa chama o resultado da mídia e o custo dele (Q35 A · PD-048). */
 export type ResultVocab = {
-  /** Rótulo da métrica: "Conversões" · "Leads". */
+  /** Rótulo da métrica: "Conversões" · "Leads" · "Conversas" (PD-097). */
   resultado: string
   /** No meio da frase: "conversões" · "leads". */
   resultados: string
@@ -24,7 +24,9 @@ export type ResultVocab = {
 const VENDA: ResultVocab = { resultado: "Conversões", resultados: "conversões", resultadoSingular: "conversão", feminino: true, custo: "CPA", custoExtenso: "custo por aquisição" }
 const LEAD: ResultVocab = { resultado: "Leads", resultados: "leads", resultadoSingular: "lead", feminino: false, custo: "CPL", custoExtenso: "custo por lead" }
 
-export const vocabDe = (v: Vocabulario): ResultVocab => (v === "lead" ? LEAD : VENDA)
+const CONVERSA: ResultVocab = { resultado: "Conversas", resultados: "conversas", resultadoSingular: "conversa", feminino: true, custo: "Custo por conversa", custoExtenso: "custo por conversa" }
+
+export const vocabDe = (v: Vocabulario): ResultVocab => (v === "lead" ? LEAD : v === "conversa" ? CONVERSA : VENDA)
 
 /** Chave da empresa aberta (o id do banco). */
 export const COMPANY_KEY = "growthco:v4:empresa"

@@ -8,10 +8,11 @@ import type { Vocabulario } from "@/lib/conta/tipos"
 
 export type CampoDoContexto = "segmento" | "site" | "descricao" | "publico" | "ofertas" | "canais" | "objetivos"
 
-export type ContextoDaEmpresa = { nome: string; vocabulario: Vocabulario; administrador: boolean } & Record<CampoDoContexto, string | null>
+/** `vocabularioAutomatico`: o resultado segue o que as campanhas otimizam (PD-097) até o Administrador escolher à mão. */
+export type ContextoDaEmpresa = { nome: string; vocabulario: Vocabulario; vocabularioAutomatico: boolean; administrador: boolean } & Record<CampoDoContexto, string | null>
 
 /** Edição: campo ausente mantém o valor; texto vazio apaga. */
-export type EdicaoDaEmpresa = Partial<{ nome: string; vocabulario: Vocabulario } & Record<CampoDoContexto, string | null>>
+export type EdicaoDaEmpresa = Partial<{ nome: string; vocabulario: Vocabulario | "automatico" } & Record<CampoDoContexto, string | null>>
 
 export const useContextoDaEmpresa = (empresa: string) => useApi<ContextoDaEmpresa>(`/api/empresas/${empresa}/contexto`)
 

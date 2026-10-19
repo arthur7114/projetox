@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import type { Somas, Vocabulario } from "../ia/textos.js"
+import { nomes, type Somas, type Vocabulario } from "../ia/textos.js"
 
 // As peças dos dashboards (PD-070 · PD-091): números, barras, tabela e série, sobre o que a Meta Ads tem. O spec é
 // o mesmo para os predefinidos (server/dashboards/predefinidos.ts), os que a IA monta (server/ia/dashboards.ts) e os
@@ -22,11 +22,10 @@ export type DefinicaoDaMetrica = { id: Metrica; rotulo: string; unidade: Unidade
 /** As métricas no vocabulário da empresa (PD-048): Conversões e CPA para quem vende; Leads e CPL para quem capta. */
 export function metricas(v: Vocabulario): Record<Metrica, DefinicaoDaMetrica> {
   const venda = v === "venda"
-  const resultado = venda ? "Conversões" : "Leads"
-  const custo = venda ? "CPA" : "CPL"
+  const { Resultado: resultado, Custo: custo } = nomes(v)
   return {
     investimento: { id: "investimento", rotulo: "Investimento", unidade: "brl", maiorMelhor: false, descricao: "valor gasto na mídia" },
-    resultados: { id: "resultados", rotulo: resultado, unidade: "int", maiorMelhor: true, descricao: venda ? "compras atribuídas à Meta" : "cadastros (leads) da Meta" },
+    resultados: { id: "resultados", rotulo: resultado, unidade: "int", maiorMelhor: true, descricao: venda ? "compras atribuídas à Meta" : v === "conversa" ? "conversas por mensagem iniciadas pelos anúncios" : "cadastros (leads) da Meta" },
     custo: { id: "custo", rotulo: custo, unidade: "brl", maiorMelhor: false, descricao: `investimento dividido por ${resultado.toLowerCase()}` },
     receita: { id: "receita", rotulo: "Receita atribuída", unidade: "brl", maiorMelhor: true, descricao: "valor das compras atribuídas à Meta" },
     roas: { id: "roas", rotulo: "ROAS", unidade: "x", maiorMelhor: true, descricao: "receita atribuída dividida pelo investimento" },

@@ -609,11 +609,11 @@ export function comVocabulario(texto: string, v: Vocabulario | null): string {
   const n = v ? nomes(v) : null
   return texto
     .replaceAll("{custo}", n?.Custo ?? "custo por resultado")
-    .replaceAll("{resultados}", v === "lead" ? "leads" : v === "venda" ? "conversões" : "resultados")
-    .replaceAll("{Resultados}", v === "lead" ? "Leads" : v === "venda" ? "Conversões" : "Resultados")
-    .replaceAll("{resultado}", v === "lead" ? "lead" : v === "venda" ? "venda" : "resultado")
-    .replaceAll("{lead}", v === "venda" ? "cliente" : "lead")
-    .replaceAll("{meta}", v === "lead" ? "leads" : v === "venda" ? "receita" : "resultado")
+    .replaceAll("{resultados}", v === "lead" ? "leads" : v === "venda" ? "conversões" : v === "conversa" ? "conversas" : "resultados")
+    .replaceAll("{Resultados}", v === "lead" ? "Leads" : v === "venda" ? "Conversões" : v === "conversa" ? "Conversas" : "Resultados")
+    .replaceAll("{resultado}", v === "lead" ? "lead" : v === "venda" ? "venda" : v === "conversa" ? "conversa" : "resultado")
+    .replaceAll("{lead}", v === "venda" ? "cliente" : v === "conversa" ? "contato" : "lead")
+    .replaceAll("{meta}", v === "lead" ? "leads" : v === "venda" ? "receita" : v === "conversa" ? "conversas" : "resultado")
     .replaceAll("{roas}", v === "venda" ? " e ROAS" : "")
 }
 

@@ -14,7 +14,7 @@ import type { AppDaApi } from "../tipos.js"
 const Id = z.uuid()
 const Perfil = z.enum(["administrador", "membro"])
 const NovoConvite = z.object({ email: z.string().trim().max(254), perfil: Perfil.default("membro") })
-const NovaEmpresa = z.object({ nome: z.string().trim().min(1).max(80), segmento: z.string().trim().max(120).optional(), vocabulario: z.enum(["venda", "lead"]).default("venda") })
+const NovaEmpresa = z.object({ nome: z.string().trim().min(1).max(80), segmento: z.string().trim().max(120).optional(), vocabulario: z.enum(["venda", "lead", "conversa"]).default("venda") })
 const TrocaDePerfil = z.object({ perfil: Perfil })
 
 type ConviteVisto = { empresa: string; convidado_por: string | null; perfil: "administrador" | "membro"; email: string }

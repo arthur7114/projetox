@@ -19,7 +19,8 @@ import { cn } from "@/lib/utils"
 // edita (nome, resultado da mídia e os campos do contexto, numa gravação só); o Membro lê. O MQL precisa de CRM ou de
 // formulário conectado, que ainda não existem (PD-095).
 
-type Rascunho = { nome: string; vocabulario: Vocabulario } & Record<CampoDoContexto, string>
+type Escolha = Vocabulario | "automatico"
+type Rascunho = { nome: string; vocabulario: Escolha } & Record<CampoDoContexto, string>
 
 const ERRO: Record<string, string> = {
   nome_obrigatorio: "Digite o nome da empresa.",
@@ -30,9 +31,18 @@ const ERRO: Record<string, string> = {
 /** Quem lê o quê: os agentes, o contexto inteiro; o Perguntar à IA, só o nome, o segmento e o resultado da mídia. */
 const QUEM_LE = "Os agentes do Marketing OS leem este contexto antes da entrega. O Perguntar à IA usa o nome, o segmento e o resultado da mídia."
 
+const escolhaDe = (c: ContextoDaEmpresa): Escolha => (c.vocabularioAutomatico ? "automatico" : c.vocabulario)
+const tituloDe = (v: Vocabulario) => VOCABULARIOS.find((x) => x.id === v)?.titulo ?? v
+
+/** O resultado da mídia por escrito (PD-097): no automático, o que a conta otimiza agora. */
+function notaDoResultado(escolha: Escolha, atual: Vocabulario): string {
+  if (escolha === "automatico") return `Segue o que as campanhas otimizam na Meta Ads, pelo investimento dos últimos 30 dias. Agora: ${tituloDe(atual)}.`
+  return VOCABULARIOS.find((v) => v.id === escolha)?.nota ?? ""
+}
+
 const rascunhoDe = (c: ContextoDaEmpresa): Rascunho => ({
   nome: c.nome,
-  vocabulario: c.vocabulario,
+  vocabulario: escolhaDe(c),
   ...(Object.fromEntries(CAMPOS.map((f) => [f.id, c[f.id] ?? ""])) as Record<CampoDoContexto, string>),
 })
 
@@ -40,7 +50,7 @@ const rascunhoDe = (c: ContextoDaEmpresa): Rascunho => ({
 function edicaoDe(c: ContextoDaEmpresa, r: Rascunho): EdicaoDaEmpresa {
   const e: EdicaoDaEmpresa = {}
   if (r.nome.trim() !== c.nome) e.nome = r.nome.trim()
-  if (r.vocabulario !== c.vocabulario) e.vocabulario = r.vocabulario
+  if (r.vocabulario !== escolhaDe(c)) e.vocabulario = r.vocabulario
   for (const f of CAMPOS) if (r[f.id].trim() !== (c[f.id] ?? "")) e[f.id] = r[f.id].trim() || null
   return e
 }
@@ -83,7 +93,6 @@ export function ContextoDaEmpresa({ empresa, avisar }: { empresa: EmpresaReal; a
 }
 
 function LerContexto({ contexto }: { contexto: ContextoDaEmpresa }) {
-  const vocab = VOCABULARIOS.find((v) => v.id === contexto.vocabulario)
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 text-sm">
@@ -91,7 +100,7 @@ function LerContexto({ contexto }: { contexto: ContextoDaEmpresa }) {
           <dt className="text-muted-foreground">Nome</dt>
           <dd className="font-medium">{contexto.nome}</dd>
           <dt className="text-muted-foreground">Resultado da mídia</dt>
-          <dd>{vocab ? `${vocab.titulo}. ${vocab.nota}` : contexto.vocabulario}</dd>
+          <dd>{contexto.vocabularioAutomatico ? notaDoResultado("automatico", contexto.vocabulario) : `${tituloDe(contexto.vocabulario)}. ${notaDoResultado(contexto.vocabulario, contexto.vocabulario)}`}</dd>
           {CAMPOS.map((f) => (
             <div key={f.id} className="contents">
               <dt className="text-muted-foreground">{f.rotulo}</dt>
@@ -160,8 +169,8 @@ function EditarContexto({ empresa, contexto, avisar, aoSalvar }: { empresa: Empr
               Resultado da mídia
             </span>
             <div className="flex flex-col gap-1.5">
-              <RadioGroup value={r.vocabulario} onValueChange={(v) => setR((x) => ({ ...x, vocabulario: v as Vocabulario }))} aria-labelledby="ctx-vocab" className="flex flex-wrap gap-x-6 gap-y-2 pt-2">
-                {VOCABULARIOS.map((v) => (
+              <RadioGroup value={r.vocabulario} onValueChange={(v) => setR((x) => ({ ...x, vocabulario: v as Escolha }))} aria-labelledby="ctx-vocab" className="flex flex-wrap gap-x-6 gap-y-2 pt-2">
+                {[{ id: "automatico" as const, titulo: "Automático", nota: notaDoResultado("automatico", contexto.vocabulario) }, ...VOCABULARIOS].map((v) => (
                   <span key={v.id} className="flex items-center gap-2">
                     <RadioGroupItem value={v.id} id={`ctx-${v.id}`} aria-describedby={`ctx-${v.id}-nota`} />
                     <Label htmlFor={`ctx-${v.id}`} className="font-normal">
@@ -173,7 +182,7 @@ function EditarContexto({ empresa, contexto, avisar, aoSalvar }: { empresa: Empr
                   </span>
                 ))}
               </RadioGroup>
-              <span className="text-xs text-muted-foreground">{VOCABULARIOS.find((v) => v.id === r.vocabulario)?.nota} Trocar refaz os achados com o novo nome.</span>
+              <span className="text-xs text-muted-foreground">{notaDoResultado(r.vocabulario, contexto.vocabulario)} Trocar refaz os achados com o novo nome.</span>
             </div>
 
             {CAMPOS.map((f) => (

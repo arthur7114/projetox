@@ -13,7 +13,7 @@ import type { AppDaApi } from "../tipos.js"
 const PrimeiroAcesso = z.object({
   nomeEmpresa: z.string().trim().min(1).max(80),
   segmento: z.string().trim().max(120).optional(),
-  vocabulario: z.enum(["venda", "lead"]).default("venda"),
+  vocabulario: z.enum(["venda", "lead", "conversa"]).default("venda"),
 })
 
 const Convite = z.object({ token: z.string().min(16).max(128) })

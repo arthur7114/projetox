@@ -79,6 +79,12 @@ export function tipoDoErro(codigo?: number): TipoDeFalha {
 
 // Ações que a Meta repete de formas diferentes (a mesma compra em `purchase`, `omni_purchase` e
 // `offsite_conversion.fb_pixel_purchase`): guardamos todas e a leitura escolhe uma, pelo vocabulário da empresa.
+function objetivoDoConjunto(c: { optimization_goal?: string; promoted_object?: { custom_event_type?: string } }): string | undefined {
+  if (!c.optimization_goal) return undefined
+  const evento = c.promoted_object?.custom_event_type
+  return evento ? `${c.optimization_goal}:${evento}` : c.optimization_goal
+}
+
 function porTipo(lista?: { action_type: string; value: string }[]): Record<string, number> {
   const out: Record<string, number> = {}
   for (const a of lista ?? []) out[a.action_type] = Number(a.value) || 0
@@ -162,14 +168,18 @@ export function criarMeta(cfg: ConfigDaMeta) {
       const reais = (v?: string) => (v ? String(Number(v) / divisor) : undefined)
       const [campanhas, conjuntos, anuncios] = await Promise.all([
         todas<{ id: string; name: string; effective_status?: string; objective?: string; daily_budget?: string }>(comToken(`/${conta}/campaigns`, token, { fields: "id,name,effective_status,objective,daily_budget", limit: "500" })),
-        todas<{ id: string; name: string; campaign_id: string; effective_status?: string; daily_budget?: string }>(comToken(`/${conta}/adsets`, token, { fields: "id,name,campaign_id,effective_status,daily_budget", limit: "500" })),
+        todas<{ id: string; name: string; campaign_id: string; effective_status?: string; daily_budget?: string; optimization_goal?: string; promoted_object?: { custom_event_type?: string } }>(
+          comToken(`/${conta}/adsets`, token, { fields: "id,name,campaign_id,effective_status,daily_budget,optimization_goal,promoted_object", limit: "500" }),
+        ),
         todas<{ id: string; name: string; adset_id: string; effective_status?: string; creative?: CriativoDaMeta }>(
           comToken(`/${conta}/ads`, token, { fields: "id,name,adset_id,effective_status,creative{title,body,call_to_action_type,object_story_spec}", limit: "200" }),
         ),
       ])
       return [
         ...campanhas.map((c): Entidade => ({ nivel: "campanha", id: c.id, nome: c.name, status: c.effective_status, objetivo: c.objective, orcamentoDiario: reais(c.daily_budget) })),
-        ...conjuntos.map((c): Entidade => ({ nivel: "conjunto", id: c.id, pai: c.campaign_id, nome: c.name, status: c.effective_status, orcamentoDiario: reais(c.daily_budget) })),
+        // No conjunto, o objetivo é a meta de otimização, com o evento do pixel quando há ("OFFSITE_CONVERSIONS:PURCHASE"):
+        // é o que decide o resultado da conta (PD-097 · `interno.vocabulario_da_conta`).
+        ...conjuntos.map((c): Entidade => ({ nivel: "conjunto", id: c.id, pai: c.campaign_id, nome: c.name, status: c.effective_status, objetivo: objetivoDoConjunto(c), orcamentoDiario: reais(c.daily_budget) })),
         ...anuncios.map((a): Entidade => ({ nivel: "anuncio", id: a.id, pai: a.adset_id, nome: a.name, status: a.effective_status, criativo: criativoDe(a.creative) })),
       ]
     },

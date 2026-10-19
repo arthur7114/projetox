@@ -94,7 +94,7 @@ function graph(res, url) {
     return json(res, 200, { data: q.get("after") ? todas.slice(1) : todas, paging: {} })
   }
   const listados = anuncios.filter((a) => CAMPANHAS[conta]?.some((c) => c.id === a.campanha))
-  if (borda === "adsets") return json(res, 200, { data: listados.map((a) => ({ id: a.conjunto, name: a.nomes[1], campaign_id: a.campanha, effective_status: "ACTIVE" })) })
+  if (borda === "adsets") return json(res, 200, { data: listados.map((a) => ({ id: a.conjunto, name: a.nomes[1], campaign_id: a.campanha, effective_status: "ACTIVE", optimization_goal: "OFFSITE_CONVERSIONS", promoted_object: { custom_event_type: "PURCHASE" } })) })
   // O criativo vem no formato de link (o título e o texto no `object_story_spec`), como os anúncios de hoje (PD-085).
   if (borda === "ads") {
     if (!(q.get("fields") ?? "").includes("creative{")) return erro(res, 100, "sem o criativo")

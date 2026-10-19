@@ -35,8 +35,11 @@ pesquisar-mercado ──► referencias/ ──┐                │
 
 ## Regras do sistema
 
-- **Achar não é decidir.** Lacuna que pede decisão de produto (tela nova, mudar jornada, escopo) vira `NEED DECISION`
-  para o Arthur, nunca correção silenciosa (CLAUDE.md › Decisões).
+- **Claude decide, registra e passa no próprio crivo.** Lacuna que pede decisão de produto não volta ao Arthur como
+  pergunta: Claude decide pela persona, pelos casos de uso, pelas referências e pela régua, registra a PD com o porquê
+  ("Decidida por Claude"), implementa e audita o resultado com estas skills. O Arthur revisa depois. Só pergunta o que é
+  irreversível ou sai do produto (dinheiro, publicar, mandar mensagem, segredo). Decisão do Arthur, 2026-10-19: "tu tem
+  que tomar a decisão por conta própria e depois tem que passar no seu crivo".
 - **Produção é só leitura.** Em `projetox-phi.vercel.app`, com a sessão do Arthur no Chrome: olhar, navegar, filtrar.
   Nada que grave, gaste crédito, mande e-mail, conecte ou exclua sem ele pedir. Para testar escrita, o ambiente local
   do `npm run e2e` (contas de teste, Meta e OpenRouter de mentira).

@@ -1,5 +1,5 @@
 import { somarDias } from "../fontes/meta.js"
-import type { Somas, Vocabulario } from "../ia/textos.js"
+import { nomes, type Somas, type Vocabulario } from "../ia/textos.js"
 import { periodoDeComparacao } from "../rotas/midia.js"
 import type { TipoDoPeriodo } from "./tipos.js"
 
@@ -44,11 +44,10 @@ export type Definicao = { id: IdDaMetrica; rotulo: string; unidade: Unidade; mai
 
 /** As métricas no vocabulário da empresa (PD-048): conversões e CPA para quem vende, leads e CPL para quem capta. */
 export function metricas(v: Vocabulario): Record<IdDaMetrica, Definicao> {
-  const venda = v === "venda"
   return {
     spend: { id: "spend", rotulo: "Investimento", unidade: "brl", maiorMelhor: false, cumulativa: true },
-    leads: { id: "leads", rotulo: venda ? "Conversões" : "Leads", unidade: "int", maiorMelhor: true, cumulativa: true },
-    cpl: { id: "cpl", rotulo: venda ? "CPA" : "CPL", unidade: "brl", maiorMelhor: false, cumulativa: false },
+    leads: { id: "leads", rotulo: nomes(v).Resultado, unidade: "int", maiorMelhor: true, cumulativa: true },
+    cpl: { id: "cpl", rotulo: nomes(v).Custo, unidade: "brl", maiorMelhor: false, cumulativa: false },
     roas: { id: "roas", rotulo: "ROAS", unidade: "x", maiorMelhor: true, cumulativa: false },
     ctr: { id: "ctr", rotulo: "CTR", unidade: "pct", maiorMelhor: true, cumulativa: false },
     cpm: { id: "cpm", rotulo: "CPM", unidade: "brl", maiorMelhor: false, cumulativa: false },

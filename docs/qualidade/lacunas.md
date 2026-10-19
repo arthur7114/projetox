@@ -4,7 +4,7 @@ Tudo o que falta ou está errado, num lugar só. As skills de `docs/qualidade/RE
 Antes de abrir uma lacuna, procure se ela já existe (por tela e por regra) e some a evidência nela.
 
 Gravidade: P0 quebra a confiança ou o job · P1 o job termina com esforço ou beco · P2 realismo e acabamento · P3 detalhe.
-Status: aberta · em correção · resolvida · decidir (precisa do Arthur: vira `NEED DECISION`) · não é lacuna (com o motivo).
+Status: aberta · em correção · resolvida · decidir (pede decisão de produto: Claude decide, registra a PD e a lacuna volta a aberta ou resolvida) · não é lacuna (com o motivo).
 
 Formato:
 
@@ -23,7 +23,7 @@ Próximo id: L-022.
 ## Abertas
 
 ## L-002 · Conta de mensagens aparece com 1 conversão: o resultado só conta compra ou lead
-Status decidir · P0 · auditar-tela · 2026-10-19
+Status em correção (PD-097) · P0 · auditar-tela · 2026-10-19
 Onde       01 Início e 02 Desempenho · / e /performance · 1440 px · Fronte (Meta Ads Grand Design)
 Regra      R-01 · R-06 · PD-081 (o evento que vira resultado) · `interno.acao_do_resultado`
 Visto      Em 1–19 out a conta teve 129 conversas iniciadas (`onsite_conversion.messaging_conversation_started_7d`) e 4.306 cliques no link, mas o Início diz "Conversões: 1" e CPA R$ 995. A campanha principal é "GD | WhatsApp | Cobertas". O resultado vem de `interno.acao_do_resultado`: `lead` para quem capta, `omni_purchase` para o resto.
@@ -31,7 +31,7 @@ Esperado   O resultado é o que a conta otimiza. Conta de WhatsApp ou Direct (co
 Evidência  Consulta em `midia_dias` (soma de `acoes` por chave, 1–19 out). Início em 19/10 às 18h. Jornada J1 (19/10): a campanha principal (`/performance/campaigns/6858009159905`) tem "Objetivo: Engajamento" e 7 anúncios com "Enviar mensagem pelo WhatsApp"; Achados diz "Nada fora do esperado" com CPA de R$ 995, porque as regras de resultado não têm o que medir.
 
 ## L-003 · ROAS 0,0x e "R$ 0 receita atribuída" em conta sem compra com valor
-Status aberta · P1 · auditar-tela · 2026-10-19
+Status em correção (PD-097, para conta de conversa ou lead; conta de venda sem valor de compra segue aberta) · P1 · auditar-tela · 2026-10-19
 Onde       01 Início (destaque e cartão ROAS) e 02 Desempenho (cartão, tabela) · Fronte
 Regra      R-03 (lacuna em vez de zero) · R-06
 Visto      A conta não registra compra com valor (nenhum `omni_purchase` com valor no período); a tela mostra "0,0x" e "R$ 0 receita atribuída" como se fosse resultado ruim.
@@ -71,7 +71,7 @@ Esperado   O endereço diz a métrica que a tela mostra e a visão, como o contr
 Evidência  Clique no cartão CPA do Início em 19/10.
 
 ## L-008 · Projeção do mês ignora o atraso da Meta Ads e a hora da última sincronização
-Status aberta · P1 · pesquisar-mercado · 2026-10-19
+Status aberta (decidido no contrato 01, 2026-10-19: só dias fechados, hoje e ontem "ainda chegando", meta por dia no gráfico) · P1 · pesquisar-mercado · 2026-10-19
 Onde       01 Início (ritmo e projeção do mês) · /
 Regra      R-08 · R-01 · referencias/inicio-de-midia-paga.md
 Visto      A projeção usa `decorridoDoMes` (`src/lib/conta/metricas.ts`, usado em `inicio-empresa-real.tsx`), que conta o tempo até agora; a Meta Ads atribui conversões com atraso e a última sincronização pode ser de horas atrás. Os dias recentes entram como se estivessem fechados.
@@ -95,7 +95,7 @@ Esperado   Na data, o achado sai de acompanhamento: resolvido se ficou dentro do
 Evidência  `supabase/migrations/20261001150000_metas_e_achados.sql:497-540` e `:330-335`; o grep de `verificarEm` em `src/` só mostra o dia. UC-26.
 
 ## L-011 · Prévia de impacto saiu da tela real, mas o job T4 diz que existe
-Status decidir · P1 · mapear-casos-de-uso · 2026-10-19
+Status resolvida (PD-098: sem prévia na V1; a verificação na data é a L-010) · P1 · mapear-casos-de-uso · 2026-10-19
 Onde       04.1 Achado · /intelligence/:id
 Regra      T4 · PD-034 · PD-038
 Visto      O contrato 04.1 diz que a prévia não existe na tela real desde 16/10 (PD-087 · PD-090), e `achado-empresa-real.tsx` não tem prévia. Mesmo assim, `jobs-to-be-done.md` › T4 continua com ✓.
@@ -103,7 +103,7 @@ Esperado   Ou a prévia volta, calculada do dado real, ou uma PD tira a prévia 
 Evidência  `docs/product/screen-contracts.md:756`. UC-20.
 
 ## L-012 · Conta sem trocar senha, trocar e-mail, sair de todos os aparelhos e excluir
-Status decidir · P1 · mapear-casos-de-uso · 2026-10-19
+Status aberta (PD-099 decidiu; falta implementar) · P1 · mapear-casos-de-uso · 2026-10-19
 Onde       12 Configurações
 Regra      PRD § 8 · § 32 (LGPD) · PD-079
 Visto      O único `auth.updateUser` do código é o da Nova senha pelo link. Trocar e-mail, sair de todos os aparelhos e excluir a conta não existem.
@@ -119,7 +119,7 @@ Esperado   Páginas publicadas e as variáveis conferidas em produção. A Meta 
 Evidência  `src/lib/conta/links.ts`; `src/features/conta/conta-layout.tsx:63`; `.env.example:24-25`. UC-104.
 
 ## L-014 · Sem contratar plano nem pedir empresa ou pessoa adicional
-Status decidir · P1 · mapear-casos-de-uso · 2026-10-19
+Status aberta (PD-100 decidiu; falta o Solicitar adicional) · P1 · mapear-casos-de-uso · 2026-10-19
 Onde       12 › Plano · Espaço de trabalho · Usuários e perfis
 Regra      PRD § 11 · § 37 itens 2 e 16 · PD-053 · PD-074
 Visto      O plano é só leitura. No limite, Adicionar empresa some e Usuários diz "No limite do plano", sem Solicitar.
@@ -127,7 +127,7 @@ Esperado   Decidir a cobrança da V1 ou, no mínimo, ter um "Solicitar adicional
 Evidência  `src/features/settings/settings-screen.tsx:133-140, 169-192`; `equipe-real.tsx:115`. UC-100 e UC-125.
 
 ## L-015 · Operação interna só pelo SQL Editor
-Status decidir · P2 · mapear-casos-de-uso · 2026-10-19
+Status aberta (PD-101 decidiu; falta o roteiro docs/operacao.md) · P2 · mapear-casos-de-uso · 2026-10-19
 Onde       nenhuma tela (recarga, andamento de serviço, painel)
 Regra      PRD § 30 · PD-084 · PD-094
 Visto      A recarga entra por `interno.lancar_recarga` e o andamento do serviço por `interno.andar_pedido_de_servico`. A equipe não tem tela para isso.
@@ -135,7 +135,7 @@ Esperado   Decidir se a V1 tem um painel mínimo para a equipe: recarga, pedidos
 Evidência  `supabase/migrations/20261001160000_ia.sql:100-115`; `20261016170000_conteudo.sql:531`. UC-86, UC-129 e UC-130.
 
 ## L-016 · Sem arquivar empresa nem sair de uma empresa
-Status decidir · P2 · mapear-casos-de-uso · 2026-10-19
+Status aberta (PD-102 decidiu; falta implementar) · P2 · mapear-casos-de-uso · 2026-10-19
 Onde       12 › Espaço de trabalho · Usuários e perfis
 Regra      PRD § 9 · PD-053
 Visto      Não há função nem botão para arquivar ou excluir uma empresa, nem para a pessoa sair de uma empresa. Só um Administrador consegue remover alguém.

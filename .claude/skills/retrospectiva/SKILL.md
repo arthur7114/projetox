@@ -27,8 +27,8 @@ Para cada coisa, pergunte qual das três é:
 - **Falso positivo.** A skill acusou o que não é problema → ajuste a regra (mais precisa) ou registre a exceção na
   régua, com o motivo do Arthur.
 
-Uma correção que contradiz uma decisão registrada não muda a régua sozinha: vira `NEED DECISION` para o Arthur, e a
-decisão vai para `decisions.md` antes.
+Uma correção que contradiz uma decisão registrada não muda a régua sozinha: Claude decide de novo e registra a PD nova
+em `decisions.md` antes de mudar a régua.
 
 ## Cuidar do tamanho
 

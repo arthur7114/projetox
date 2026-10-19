@@ -24,10 +24,15 @@ export function horaEDia(instante: string | null | undefined): string | null {
   return `${hora} de ${diaCurto(d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }))}`
 }
 
-export type Vocabulario = "venda" | "lead"
+export type Vocabulario = "venda" | "lead" | "conversa"
 
 /** Como a empresa chama o resultado e o custo dele (PD-048). */
-export const nomes = (v: Vocabulario) => (v === "lead" ? { resultado: "leads", custo: "cpl", Resultado: "Leads", Custo: "CPL" } : { resultado: "conversoes", custo: "cpa", Resultado: "Conversões", Custo: "CPA" })
+export const nomes = (v: Vocabulario) =>
+  v === "lead"
+    ? { resultado: "leads", custo: "cpl", Resultado: "Leads", Custo: "CPL" }
+    : v === "conversa"
+      ? { resultado: "conversas", custo: "custo_por_conversa", Resultado: "Conversas", Custo: "Custo por conversa" }
+      : { resultado: "conversoes", custo: "cpa", Resultado: "Conversões", Custo: "CPA" }
 
 /** Métricas da IA (as mesmas fórmulas das telas): o custo por resultado, ROAS, CTR, CPM e CPC, com 2 casas. */
 export type Somas = { investimento: number; impressoes: number; cliques: number; cliquesNoLink: number; resultado: number; valor: number }

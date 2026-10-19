@@ -2,7 +2,7 @@
 // empresas em que ela está, com o perfil (PD-053). `gerencia` diz se ela criou o espaço (PD-078).
 
 export type Perfil = "administrador" | "membro"
-export type Vocabulario = "venda" | "lead"
+export type Vocabulario = "venda" | "lead" | "conversa"
 
 export type EmpresaDaPessoa = {
   id: string
@@ -31,6 +31,7 @@ export const PERFIL_LABEL: Record<Perfil, string> = { administrador: "Administra
 export const VOCABULARIOS: { id: Vocabulario; titulo: string; nota: string }[] = [
   { id: "venda", titulo: "Vendas", nota: "Conversões e CPA, para quem vende." },
   { id: "lead", titulo: "Leads", nota: "Leads e CPL, para quem capta contato." },
+  { id: "conversa", titulo: "Conversas", nota: "Conversas iniciadas e custo por conversa, para quem atende pelo WhatsApp ou Direct." },
 ]
 
 /** Todas as empresas da pessoa, com o espaço de cada uma. */

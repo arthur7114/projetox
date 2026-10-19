@@ -22,7 +22,7 @@ const Edicao = z
   .object({
     // Vazio: o banco responde nome_obrigatorio.
     nome: z.string().trim().max(80).optional(),
-    vocabulario: z.enum(["venda", "lead"]).optional(),
+    vocabulario: z.enum(["venda", "lead", "conversa", "automatico"]).optional(),
     segmento: texto(120),
     site: texto(200),
     descricao: texto(2000),

@@ -682,6 +682,7 @@ Ficam como estão, por não serem tradução e sim nome próprio:
 - marcas de terceiros: Meta Ads · Google Ads · GA4 · Shopify · Nuvemshop · WhatsApp
 - a marca do produto: The Growth (PD-045)
 - siglas que são o nome da coisa no mercado brasileiro de mídia: ROAS · CPL · CPA · CPM · CTR · UTM · SKU (CPA desde 2026-09-23, PD-048)
+- custo do resultado de quem conversa: "Custo por conversa", por extenso, sem sigla (PD-097; "CPC" já é custo por clique)
 
 Rotas (`/performance`, `/goals`) seguem em inglês: são identificador técnico, não interface, e
 trocá-las quebraria links já publicados. Reavaliar só se o usuário pedir URL em português.
@@ -2863,6 +2864,143 @@ Decidida por Claude com a autorização do usuário ("tome todas as decisões, e
 
 Impacts:
 PD-053 (no change) · C38 · screen-contracts.md (12 · 16.3) · v1-scope.md
+
+---
+
+## PD-097 — O resultado é o que a conta otimiza: conversas como terceiro resultado, escolhido sozinho
+
+Status: Accepted
+Date: 2026-10-19
+Amplia PD-048 (vocabulário por empresa) e PD-081 (o evento que vira resultado). Resolve L-002 e, para conta de mensagens, L-003.
+
+Decision:
+```
+resultados     venda (Conversões · CPA · compras de todos os canais), lead (Leads · CPL) e, novo, conversa
+               (Conversas · Custo por conversa · conversas iniciadas por mensagem: WhatsApp, Direct, Messenger)
+automático     por padrão, a empresa segue o que as campanhas otimizam, pesado pelo investimento dos últimos 30 dias:
+               a meta de otimização do conjunto (CONVERSATIONS → conversa; LEAD_GENERATION → lead; pixel de compra →
+               venda) e, sem ela, o objetivo da campanha com o evento que ela mais gera. Recalcula no fim de cada
+               sincronização; trocar refaz os achados com o nome novo e grava o evento
+à mão          o Administrador escolhe em Configurações › Contexto da empresa (Automático · Vendas · Leads · Conversas);
+               escolher à mão desliga o automático, e "Automático" religa
+receita e ROAS só para venda, como antes: conta de conversa ou lead não mostra ROAS
+```
+
+Why:
+Decidida por Claude ("tem que mostrar o resultado relevante pra aquela conta", Arthur, 2026-10-19). A primeira conta real (Grand Design) anuncia para o WhatsApp: 129 conversas no mês e 1 compra, e a tela dizia "1 conversão, CPA R$ 995", com Achados calado. O Gerenciador de Anúncios resolve com a coluna "Resultados", que segue a meta de otimização de cada conjunto; somar eventos diferentes na conta inteira não faz sentido, então a conta fica com um resultado só, o de maior investimento. Pequena empresa no Brasil vende muito por conversa, e pedir para a pessoa saber o nome do evento seria jogar o problema nela.
+
+Impacts:
+PD-048 · PD-081 · `interno.acao_do_resultado` · `interno.vocabulario_da_conta` · screen-contracts.md (11 · 12) · L-002 · L-003 · glossário (PD-023: "Custo por conversa")
+
+---
+
+## PD-098 — Sem prévia de impacto na V1; a decisão registrada é verificada na data
+
+Status: Accepted
+Date: 2026-10-19
+Supersedes a prévia de PD-034 e PD-038 na tela real (já fora desde PD-087). Resolve L-011; pede L-010.
+
+Decision:
+```
+prévia         não volta na V1: calcular o efeito de um orçamento novo pede modelo de previsão que não temos
+               e um número inventado quebra a confiança (R-01)
+no lugar       a decisão do achado guarda o critério e a data; na data, a regra relê a janela e o achado sai
+               de acompanhamento (resolvido se dentro do critério; de volta a Precisa de ação, com o sino, se fora)
+T4             jobs-to-be-done.md › T4 passa a dizer isso
+```
+
+Why:
+Decidida por Claude. O gestor (persona G) quer saber se funcionou, não um palpite antes; a verificação na data é o que fecha o ciclo da J2 e hoje não existe (L-010). Ferramentas de mercado que mostram previsão (o "resultados estimados" da própria Meta) têm o dado do leilão; nós não.
+
+Impacts:
+PD-034 · PD-038 · jobs-to-be-done.md (T4) · L-010 · L-011
+
+---
+
+## PD-099 — Conta da pessoa: trocar senha e e-mail, sair de todos os aparelhos, excluir a conta
+
+Status: Accepted
+Date: 2026-10-19
+Fecha o "contrato à parte" da PD-079. Resolve a decisão de L-012 (a implementação segue aberta).
+
+Decision:
+```
+Configurações › Sua conta   trocar a senha (pede a atual), trocar o e-mail (confirmação no novo endereço),
+                            sair de todos os aparelhos, excluir a conta
+excluir                     confirma digitando o e-mail; apaga a pessoa e os dados pessoais; o espaço de trabalho
+                            que só ela administra precisa de outro Administrador antes, ou é excluído junto, com aviso
+quando                      antes de abrir para o primeiro cliente pagante
+```
+
+Why:
+Decidida por Claude. Excluir a conta é direito do titular na LGPD (art. 18) e a Meta pede o caminho de exclusão no app; trocar senha e e-mail logado é o mínimo de qualquer SaaS (Linear, Notion, RD Station). Tudo existe no Supabase Auth.
+
+Impacts:
+PD-079 · screen-contracts.md (12) · L-012
+
+---
+
+## PD-100 — Plano: sem cobrança automática na V1; "Solicitar adicional" no limite
+
+Status: Accepted
+Date: 2026-10-19
+Resolve a decisão de L-014 (a implementação segue aberta).
+
+Decision:
+```
+cobrança       fora da V1: contrato e boleto ou Pix fora do produto, como os créditos (PD-057)
+no limite      onde hoje o botão some (Adicionar empresa, Convidar), aparece "Solicitar adicional", que manda o pedido
+               ao time por e-mail, igual ao pedido de créditos, e avisa a pessoa no sino quando for liberado
+```
+
+Why:
+Decidida por Claude. Os primeiros clientes chegam pela venda consultiva da Escale, não por cadastro sozinho; cobrança
+no cartão é trabalho grande para poucos contratos. Mas beco sem saída no limite é P1 (R-1x da régua): o pedido resolve.
+
+Impacts:
+PD-053 · PD-057 · PD-074 · screen-contracts.md (12) · L-014
+
+---
+
+## PD-101 — Operação interna pelo SQL Editor, com roteiro escrito, até 10 clientes
+
+Status: Accepted
+Date: 2026-10-19
+Resolve L-015.
+
+Decision:
+```
+V1            recarga de créditos, andamento de serviço e falha de integração seguem pelo SQL Editor do Supabase,
+              com um roteiro em docs/operacao.md (o comando, quem pode, o que conferir depois)
+rever         com 10 espaços pagantes ou quando alguém fora do time técnico precisar operar
+```
+
+Why:
+Decidida por Claude. Um painel é uma segunda aplicação para manter; com poucos clientes o custo não se paga, e as funções do banco já conferem e registram tudo.
+
+Impacts:
+L-015 · docs/operacao.md (novo)
+
+---
+
+## PD-102 — Sair de uma empresa e arquivar empresa
+
+Status: Accepted
+Date: 2026-10-19
+Ajusta PD-053 ("remover, não a si mesmo"). Resolve a decisão de L-016 (a implementação segue aberta).
+
+Decision:
+```
+sair          qualquer pessoa sai de uma empresa em Configurações, menos o último Administrador dela
+arquivar      quem gerencia o espaço (PD-078) arquiva uma empresa: some do seletor, a sincronização para, os dados
+              ficam 30 dias e voltam com Desarquivar; depois disso são apagados. Arquivar libera a vaga do plano
+```
+
+Why:
+Decidida por Claude. Agência (persona A) perde cliente e precisa liberar a vaga; arquivar com prazo evita a exclusão por engano, como no Google Ads (conta cancelada pode ser reativada).
+
+Impacts:
+PD-053 · PD-078 · screen-contracts.md (12) · L-016
 
 ---
 

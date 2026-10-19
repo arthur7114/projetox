@@ -1,6 +1,7 @@
 import { effectiveTarget, formatGoalDistance, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
 import type { IdDaMeta, Somas } from "@/lib/conta/dados"
 import { hojeEmBrasilia } from "@/lib/conta/periodo"
+import { vocabDe } from "@/lib/conta/empresa-aberta"
 import type { Vocabulario } from "@/lib/conta/tipos"
 
 // Métricas da empresa real a partir das somas da API (fase 3 · PD-081 · PD-083): as mesmas fórmulas dos exemplos e
@@ -15,11 +16,10 @@ export type DefinicaoDaMetrica = { id: IdDaMetrica; rotulo: string; unidade: Uni
 
 /** As métricas no vocabulário da empresa (PD-048): conversões e CPA para quem vende, leads e CPL para quem capta. */
 export function metricas(vocabulario: Vocabulario): Record<IdDaMetrica, DefinicaoDaMetrica> {
-  const venda = vocabulario === "venda"
   return {
     spend: { id: "spend", rotulo: "Investimento", unidade: "brl", maiorMelhor: false, cumulativa: true, meta: "Orçamento" },
-    leads: { id: "leads", rotulo: venda ? "Conversões" : "Leads", unidade: "int", maiorMelhor: true, cumulativa: true },
-    cpl: { id: "cpl", rotulo: venda ? "CPA" : "CPL", unidade: "brl", maiorMelhor: false, cumulativa: false },
+    leads: { id: "leads", rotulo: vocabDe(vocabulario).resultado, unidade: "int", maiorMelhor: true, cumulativa: true },
+    cpl: { id: "cpl", rotulo: vocabDe(vocabulario).custo, unidade: "brl", maiorMelhor: false, cumulativa: false },
     roas: { id: "roas", rotulo: "ROAS", unidade: "x", maiorMelhor: true, cumulativa: false },
     ctr: { id: "ctr", rotulo: "CTR", unidade: "pct", maiorMelhor: true, cumulativa: false },
     cpm: { id: "cpm", rotulo: "CPM", unidade: "brl", maiorMelhor: false, cumulativa: false },

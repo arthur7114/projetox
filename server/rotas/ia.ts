@@ -24,7 +24,7 @@ import {
   type MotivoDoOpenRouter,
   type PassoDoModelo,
 } from "../ia/modelo.js"
-import { faixa } from "../ia/textos.js"
+import { faixa, type Vocabulario } from "../ia/textos.js"
 import type { AppDaApi } from "../tipos.js"
 
 // A IA de verdade na empresa real (fase 4 · PD-084), com a sessão da pessoa:
@@ -81,7 +81,7 @@ type MensagemDoCopiloto = UIMessage<{ at?: string; feedback?: string }, { answer
 type ContextoDaPergunta = {
   pessoa: { id: string; nome: string } | null
   espaco: string
-  empresa: { nome: string; segmento: string | null; vocabulario: "venda" | "lead" }
+  empresa: { nome: string; segmento: string | null; vocabulario: Vocabulario }
   conta: { nome: string | null; moeda: string | null; estado: string; sincronizadaAte: string | null; atualizadaEm: string | null } | null
   saldo: number
   custo: number

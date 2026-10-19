@@ -1,4 +1,4 @@
-import type { Vocabulario } from "../ia/textos.js"
+import { nomes, type Vocabulario } from "../ia/textos.js"
 import type { Metrica, Peca } from "./pecas.js"
 
 // Os dashboards predefinidos (PD-070 · PD-091), montados com as peças da biblioteca sobre a Meta Ads. Cada um diz o
@@ -76,9 +76,8 @@ const tabela = (titulo: string, dimensao: Peca["dimensao"], metricas: Metrica[],
  */
 export function predefinidos(v: Vocabulario): Predefinido[] {
   const venda = v === "venda"
-  const R = venda ? "Conversões" : "Leads"
+  const { Resultado: R, Custo: C } = nomes(v)
   const r = R.toLowerCase()
-  const C = venda ? "CPA" : "CPL"
   const midia: Fonte[] = ["meta_ads", "google_ads"]
   return [
     {
