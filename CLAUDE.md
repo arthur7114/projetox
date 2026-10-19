@@ -50,19 +50,7 @@ Decisão visual ambígua → validar em ASCII com o usuário **antes** de implem
 
 ## Resposta após alterações
 
-```
-FEITO
-✓ X
-✓ Y
-
-DECISÃO
-→ Z
-
-ABERTO
-? A ou B?
-```
-
-Sem relatórios enormes de alterações. Omitir seções vazias.
+Português normal e curto, sem bloco FEITO/DECISÃO/ABERTO nem seções com rótulo. O usuário alterna entre muitas sessões: comece pelo resultado em uma frase, depois só o que ele precisa fazer ou decidir (lista curta, se houver). A resposta se entende sozinha, sem depender do resto da conversa.
 
 ## Decisões e documentação viva
 
