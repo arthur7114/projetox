@@ -9,6 +9,8 @@ import { AskContextProvider, useAskContext } from "@/components/shell/ask-contex
 import { AskPanelDaEmpresaReal } from "@/components/shell/ask-panel-empresa-real"
 import { AskPanelSemEmpresa } from "@/components/shell/ask-panel-sem-dado"
 import { CommandMenu } from "@/components/shell/command-menu"
+import { FalhaDeLeitura } from "@/components/domain/falha-de-leitura"
+import { Button } from "@/components/ui/button"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { empresaAberta } from "@/lib/conta/empresa-aberta"
 import { cn } from "@/lib/utils"
@@ -21,6 +23,22 @@ function ConfiguracaoPendente() {
       <p className="text-sm text-muted-foreground">
         Este endereço da The Growth ainda não tem o banco ligado. Quem cuida do deploy precisa definir SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY e publicar de novo.
       </p>
+    </main>
+  )
+}
+
+/**
+ * Com sessão, a conta (`/api/eu`) não carregou e não há conta guardada neste navegador: no lugar de uma shell vazia, a
+ * falha com "Tentar de novo" e a saída para entrar com outra conta.
+ */
+function ContaQueNaoCarregou({ erro, tentar, sair }: { erro: string; tentar: () => unknown; sair: () => unknown }) {
+  return (
+    <main className="mx-auto flex min-h-svh w-full max-w-lg flex-col justify-center gap-4 p-6">
+      <h1 className="font-display text-2xl">Não foi possível abrir sua conta</h1>
+      <FalhaDeLeitura oque="sua conta" erro={erro} tentar={tentar} />
+      <Button variant="ghost" size="sm" className="self-start" onClick={() => void sair()}>
+        Sair
+      </Button>
     </main>
   )
 }
@@ -86,6 +104,11 @@ export function AppShell() {
   if (conta.modo === "sem_configuracao") return <ConfiguracaoPendente />
   if (conta.modo === "carregando") return null
   if (conta.modo === "fora") return <Navigate to={`/entrar?voltar=${encodeURIComponent(pathname + search)}`} replace />
+  // Sem a conta lida nem guardada não há empresa para abrir: espera a primeira /api/eu, e se ela falhar, diz.
+  if (!conta.eu && !empresaAberta) {
+    if (conta.falhou) return <ContaQueNaoCarregou erro={conta.falhou} tentar={conta.recarregar} sair={conta.sair} />
+    return null
+  }
   const semEmpresa = conta.eu !== null && conta.eu.espacos.every((e) => e.empresas.length === 0)
   if (semEmpresa && !pathname.startsWith("/onboarding")) return <Navigate to="/onboarding" replace />
   return (

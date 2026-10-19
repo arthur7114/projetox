@@ -14,6 +14,8 @@ export type ContaValue =
       usuario: { id: string; email: string }
       /** Última `/api/eu`; `null` enquanto a primeira não volta. */
       eu: Eu | null
+      /** Código do erro da última `/api/eu` que falhou (`sem_conexao`, `erro_interno`…); `null` quando leu ou está lendo. */
+      falhou: string | null
       recarregar: () => Promise<Eu | null>
       sair: () => Promise<void>
     }
