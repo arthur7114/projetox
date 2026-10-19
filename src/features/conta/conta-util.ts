@@ -2,7 +2,7 @@ import type { AuthError } from "@supabase/supabase-js"
 import { useEffect, useState } from "react"
 
 import { chamarApi } from "@/lib/conta/api"
-import { abrirDepoisDeEntrar } from "@/lib/conta/destino"
+import { abrirDepoisDeEntrar, voltarSeguro } from "@/lib/conta/destino"
 import type { Eu } from "@/lib/conta/tipos"
 
 // Ajudas das telas de conta (20 a 20.3): erro do login, espera do reenviar, links do e-mail e o destino depois
@@ -42,14 +42,21 @@ export function linkDeConfirmacao(convite?: string | null) {
   return `${window.location.origin}/confirmar?de=cadastro${convite ? `&convite=${encodeURIComponent(convite)}` : ""}`
 }
 
-/** Depois da sessão aberta: o convite, se veio de um, ou o destino de sempre (contrato 20 › Next). */
+/**
+ * Depois da sessão aberta: o convite, se veio de um, ou o destino de sempre (contrato 20 › Next). Se a conta não
+ * carregar (`/api/eu` falhou), segue assim mesmo: a sessão já vale, e a shell diz que a conta não abriu, com "Tentar
+ * de novo", sem pedir a senha outra vez.
+ */
 export async function seguirComSessao(voltar: string | null, convite: string | null): Promise<boolean> {
   if (convite) {
     window.location.assign(`/convite/${encodeURIComponent(convite)}`)
     return true
   }
   const r = await chamarApi<Eu>("/api/eu")
-  if (!r.ok) return false
+  if (!r.ok) {
+    window.location.assign(voltarSeguro(voltar) ?? "/")
+    return true
+  }
   abrirDepoisDeEntrar(r.dados, voltar)
   return true
 }

@@ -19,6 +19,8 @@ export function ContaProvider({ children }: { children: ReactNode }) {
   // `undefined`: o Supabase ainda não respondeu se há sessão.
   const [sessao, setSessao] = useState<Session | null | undefined>(undefined)
   const [eu, setEu] = useState<Eu | null>(() => (supabase ? contaGuardada() : null))
+  // A última leitura de /api/eu que falhou: sem conta guardada, a shell mostra a falha em vez de abrir vazia.
+  const [falhou, setFalhou] = useState<string | null>(null)
 
   useEffect(() => {
     if (!supabase) return
@@ -62,7 +64,11 @@ export function ContaProvider({ children }: { children: ReactNode }) {
 
   const recarregar = useCallback(async () => {
     const r = await chamarApi<Eu>("/api/eu")
-    if (!r.ok) return null
+    if (!r.ok) {
+      setFalhou(r.erro)
+      return null
+    }
+    setFalhou(null)
     aplicar(r.dados)
     return r.dados
   }, [aplicar])
@@ -72,7 +78,9 @@ export function ContaProvider({ children }: { children: ReactNode }) {
     if (!usuarioId) return
     let vivo = true
     chamarApi<Eu>("/api/eu").then((r) => {
-      if (vivo && r.ok) aplicar(r.dados)
+      if (!vivo) return
+      setFalhou(r.ok ? null : r.erro)
+      if (r.ok) aplicar(r.dados)
     })
     return () => {
       vivo = false
@@ -91,8 +99,8 @@ export function ContaProvider({ children }: { children: ReactNode }) {
     if (sessao === null) return { modo: "fora" }
     // A conta guardada pode ser de outra pessoa que usou este navegador: só vale a da sessão.
     const minha = eu?.pessoa?.id === sessao.user.id ? eu : null
-    return { modo: "dentro", usuario: { id: sessao.user.id, email: sessao.user.email ?? "" }, eu: minha, recarregar, sair }
-  }, [sessao, eu, recarregar, sair])
+    return { modo: "dentro", usuario: { id: sessao.user.id, email: sessao.user.email ?? "" }, eu: minha, falhou, recarregar, sair }
+  }, [sessao, eu, falhou, recarregar, sair])
 
   return <ContaContext.Provider value={valor}>{children}</ContaContext.Provider>
 }
