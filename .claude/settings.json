@@ -9,7 +9,11 @@
       "mcp__Supabase",
       "mcp__Vercel",
       "mcp__github",
-      "mcp__claude-code-remote"
+      "mcp__claude-code-remote",
+      "mcp__af436e87-facf-4df2-a388-eddf5c6ec83b",
+      "mcp__b4ff1ec2-a288-4913-9e3d-c70283320d30",
+      "mcp__supabase",
+      "mcp__vercel"
     ]
   },
   "hooks": {
