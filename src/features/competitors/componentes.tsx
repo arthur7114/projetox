@@ -1,16 +1,15 @@
 import { useState, type FormEvent, type ReactNode } from "react"
 import { NavLink } from "react-router"
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 
 import { ExplorerSubNav } from "@/components/domain/explorer-controls"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { MiniLinha } from "@/components/widgets/mini-linha"
 import { ABAS_DO_MERCADO } from "@/features/competitors/abas"
-import { mesCurto, numero, textoDoErroDoMercado, type Intencao, type Posicoes } from "@/lib/conta/mercado"
+import { mesCurto, numero, textoDoErroDoMercado, type Intencao } from "@/lib/conta/mercado"
 import { cn } from "@/lib/utils"
 
 // Peças comuns das telas de Mercado › Concorrentes (PD-110 · PD-113): o cabeçalho com as abas (Concorrentes, Anúncios e
@@ -156,42 +155,13 @@ export function Dificuldade({ valor }: { valor: number | null }) {
   )
 }
 
-/** Buscas dos últimos 12 meses em barrinhas (a coluna "Tendência" das ideias de palavras). */
+/** Buscas dos últimos 12 meses numa minilinha (a coluna "Tendência" das ideias de palavras). */
 export function MiniTendencia({ serie }: { serie: { mes: string; volume: number }[] }) {
-  if (!serie.length) return <span className="text-muted-foreground">—</span>
-  const max = Math.max(...serie.map((s) => s.volume), 1)
+  if (serie.length < 2) return <span className="text-muted-foreground">—</span>
   return (
-    <span className="inline-flex h-5 items-end gap-px" role="img" aria-label={`Buscas de ${mesCurto(serie[0].mes)} a ${mesCurto(serie.at(-1)!.mes)}: de ${numero(serie[0].volume)} a ${numero(serie.at(-1)!.volume)}`}>
-      {serie.map((s) => (
-        <span key={s.mes} className="w-1 rounded-[1px] bg-chart-5/70" style={{ height: `${Math.max(8, (s.volume / max) * 100)}%` }} />
-      ))}
+    <span className="inline-block w-16" role="img" aria-label={`Buscas de ${mesCurto(serie[0].mes)} a ${mesCurto(serie.at(-1)!.mes)}: de ${numero(serie[0].volume)} a ${numero(serie.at(-1)!.volume)}`}>
+      <MiniLinha valores={serie.map((s) => s.volume)} className="h-5" />
     </span>
-  )
-}
-
-const FAIXAS = {
-  p1_3: { label: "1–3", color: "var(--color-emerald-700)" },
-  p4_10: { label: "4–10", color: "var(--chart-5)" },
-  p11_50: { label: "11–50", color: "var(--color-amber-600)" },
-  p51_100: { label: "51–100", color: "var(--chart-2)" },
-} satisfies ChartConfig
-
-/** Palavras-chave por faixa de posição, mês a mês (o "Ranking de palavras-chave SEO" do Ubersuggest). */
-export function GraficoDeFaixas({ meses, className }: { meses: { mes: string; posicoes: Posicoes }[]; className?: string }) {
-  const dados = meses.map((m) => ({ mes: mesCurto(m.mes), ...m.posicoes }))
-  return (
-    <ChartContainer config={FAIXAS} className={cn("aspect-auto h-56 w-full", className)}>
-      <BarChart data={dados} margin={{ left: 4, right: 4, top: 8 }}>
-        <CartesianGrid vertical={false} />
-        <XAxis dataKey="mes" tickLine={false} axisLine={false} tickMargin={8} />
-        <YAxis tickLine={false} axisLine={false} width={40} tickFormatter={(v: number) => numero(v)} />
-        <ChartTooltip content={<ChartTooltipContent />} />
-        <ChartLegend content={<ChartLegendContent />} />
-        {(Object.keys(FAIXAS) as (keyof typeof FAIXAS)[]).map((k, i, a) => (
-          <Bar key={k} dataKey={k} stackId="faixas" fill={`var(--color-${k})`} radius={i === a.length - 1 ? [3, 3, 0, 0] : 0} />
-        ))}
-      </BarChart>
-    </ChartContainer>
   )
 }
 

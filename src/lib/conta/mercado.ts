@@ -185,6 +185,8 @@ export type PalavraAcompanhada = {
 export type PalavraSugerida = { palavra: string; volume: number | null; posicao: number | null; origem: string }
 
 export type Gravidade = "critico" | "aviso" | "aviso_leve"
+/** Carregamento em segundos (LCP), interatividade em ms, estabilidade (CLS). */
+export type Velocidade = { nota: number | null; carregamento: number | null; interatividade: number | null; estabilidade: number | null }
 export type Auditoria = {
   id: string
   dominio: string
@@ -192,8 +194,10 @@ export type Auditoria = {
   resumo: {
     nota: number | null
     paginas: number
+    status: { validas: number; redirecionadas: number; quebradas: number; bloqueadas: number }
+    /** Todos os problemas conhecidos; `quantas` 0 = verificação aprovada. */
     problemas: { id: string; rotulo: string; gravidade: Gravidade; como: string; quantas: number }[]
-    velocidade: { celular: number | null; computador: number | null }
+    velocidade: { celular: Velocidade | null; computador: Velocidade | null }
     sitemap: boolean | null
     robots: boolean | null
     https: boolean | null

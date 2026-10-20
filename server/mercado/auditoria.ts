@@ -38,11 +38,17 @@ export const PROBLEMAS: Record<string, { rotulo: string; gravidade: Gravidade; c
   large_page_size: { rotulo: "Páginas pesadas", gravidade: "aviso_leve", como: "Reduza o tamanho do HTML e das imagens." },
 }
 
+/** A velocidade como o Ubersuggest mostra: a nota e as três medidas (carregamento em s, interatividade em ms, estabilidade). */
+export type Velocidade = { nota: number | null; carregamento: number | null; interatividade: number | null; estabilidade: number | null }
+
 export type ResumoDaAuditoria = {
   nota: number | null
   paginas: number
+  /** Validadas · com redirecionamento · quebradas · bloqueadas (não indexáveis). */
+  status: { validas: number; redirecionadas: number; quebradas: number; bloqueadas: number }
+  /** Todos os problemas conhecidos; `quantas` 0 = verificação aprovada. */
   problemas: { id: string; rotulo: string; gravidade: Gravidade; como: string; quantas: number }[]
-  velocidade: { celular: number | null; computador: number | null }
+  velocidade: { celular: Velocidade | null; computador: Velocidade | null }
   sitemap: boolean | null
   robots: boolean | null
   https: boolean | null
@@ -67,7 +73,6 @@ export async function lerAuditoria(m: Mercado, quem: Quem, tarefa: string, domin
   const dc = obj(di.checks)
   const problemas = Object.entries(PROBLEMAS)
     .map(([id, p]) => ({ id, ...p, quantas: num(checks[id]) ?? 0 }))
-    .filter((p) => p.quantas > 0)
     .sort((a, b) => ["critico", "aviso", "aviso_leve"].indexOf(a.gravidade) - ["critico", "aviso", "aviso_leve"].indexOf(b.gravidade) || b.quantas - a.quantas)
   const [pags, celular, computador] = await Promise.all([
     m.seoSemCache("on_page/pages", [{ id: tarefa, limit: 100, filters: [["resource_type", "=", "html"]], order_by: ["onpage_score,asc"] }], quem),
@@ -89,6 +94,13 @@ export async function lerAuditoria(m: Mercado, quem: Quem, tarefa: string, domin
     resumo: {
       nota: num(pm.onpage_score) === null ? null : Math.round(num(pm.onpage_score)!),
       paginas: num(obj(s.crawl_status).pages_crawled) ?? 0,
+      status: (() => {
+        const total = num(obj(s.crawl_status).pages_crawled) ?? 0
+        const redirecionadas = num(checks.is_redirect) ?? 0
+        const quebradas = (num(checks.is_broken) ?? 0) + (num(checks.is_5xx_code) ?? 0)
+        const bloqueadas = num(pm.non_indexable) ?? 0
+        return { validas: Math.max(0, total - redirecionadas - quebradas - bloqueadas), redirecionadas, quebradas, bloqueadas }
+      })(),
       problemas,
       velocidade: { celular, computador },
       sitemap: typeof dc.sitemap === "boolean" ? dc.sitemap : null,
@@ -99,12 +111,21 @@ export async function lerAuditoria(m: Mercado, quem: Quem, tarefa: string, domin
   }
 }
 
-/** A nota de velocidade do Lighthouse (0–100) da página inicial. */
-async function velocidade(m: Mercado, quem: Quem, dominio: string, celular: boolean): Promise<number | null> {
+/** A velocidade da página inicial pelo Lighthouse: a nota (0–100) e as três medidas do Ubersuggest. */
+async function velocidade(m: Mercado, quem: Quem, dominio: string, celular: boolean): Promise<Velocidade | null> {
   try {
     const r = await m.seo("on_page/lighthouse/live/json", { url: `https://${dominio}/`, for_mobile: celular, categories: ["performance"] }, 7, quem)
-    const nota = num(obj(obj(obj(r[0]).categories).performance).score)
-    return nota === null ? null : Math.round(nota * 100)
+    const l = obj(r[0])
+    const nota = num(obj(obj(l.categories).performance).score)
+    const medida = (id: string) => num(obj(obj(l.audits)[id]).numericValue)
+    const lcp = medida("largest-contentful-paint")
+    const cls = medida("cumulative-layout-shift")
+    return {
+      nota: nota === null ? null : Math.round(nota * 100),
+      carregamento: lcp === null ? null : Math.round(lcp / 10) / 100,
+      interatividade: medida("interaction-to-next-paint") ?? medida("total-blocking-time"),
+      estabilidade: cls === null ? null : Math.round(cls * 100) / 100,
+    }
   } catch {
     return null
   }
