@@ -273,7 +273,12 @@ function CascataDaMeta({
 }) {
   const { setHeader } = useAskContext()
   const titulo = `Meta de ${rotulo.toLowerCase()} de ${nomeDoMes(mes.mes)}`
-  if (doMes && !metasLidas) return <WidgetPendente titulo={titulo} estado="carregando" altura="h-56" />
+  if (doMes && !metasLidas)
+    return (
+      <div className={cn("grid min-w-0", className)}>
+        <WidgetPendente titulo={titulo} estado="carregando" altura="h-56" />
+      </div>
+    )
   if (!doMes || !alvo) {
     const esteMes = periodosReais().find((p) => p.id === "mes")
     return (
@@ -347,7 +352,7 @@ const doAchado = (a: Achado, tom: Tom, vocabulario: Vocabulario, moeda: string):
 
 const daLeitura = (i: ItemDeInsight, tom: Tom): ItemDoInsight => ({
   titulo: cortar(i.titulo, 160),
-  texto: cortar([i.dado, i.recomendacao].filter(Boolean).join(" "), 400),
+  texto: cortar(i.recomendacao ? `${/[.!?…]$/.test(i.dado) ? i.dado : `${i.dado}.`} ${i.recomendacao}` : i.dado, 400),
   tom,
   ...destinoDaLeitura(i),
 })

@@ -451,7 +451,7 @@ try {
   await a.screenshot({ path: `${FOTOS}/01-empresa-real-meta.png`, fullPage: true })
   await respostaDoInicio.getByRole("button", { name: "Ver a conversa inteira" }).click()
   const inteira = a.getByRole("dialog")
-  ok(await visivel(inteira.getByText("como está o mês?")) && await visivel(inteira.getByText(/CPA R\$ [\d.,]+ em .+ vs .+/).first()), "Ver a conversa inteira: o painel expandido continua a mesma conversa")
+  ok(await visivel(inteira.getByText("como está o mês?", { exact: true })) && await visivel(inteira.getByText(/CPA R\$ [\d.,]+ em .+ vs .+/).first()), "Ver a conversa inteira: o painel expandido continua a mesma conversa")
   await a.screenshot({ path: `${FOTOS}/01-inicio-conversa-inteira.png` })
   await inteira.getByRole("button", { name: "Fechar" }).click()
   ok(!(await respostaDoInicio.count()), "e a caixa do Início recomeça")
