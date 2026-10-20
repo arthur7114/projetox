@@ -173,7 +173,7 @@ export function Ranking({ w, cx }: Props<"ranking">) {
   )
 }
 
-function Selo({ tom, texto }: { tom: Tom; texto: string }) {
+export function Selo({ tom, texto }: { tom: Tom; texto: string }) {
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full bg-background/95 px-1.5 py-0.5 text-[11px] font-medium shadow-xs", TOM_TEXTO[tom])}>
       <span aria-hidden className={cn("size-1.5 rounded-full", TOM_FUNDO[tom])} />
@@ -196,27 +196,30 @@ function Metricas({ metricas, cx, colunas = 2 }: { metricas: MetricaDoCartao[]; 
 }
 
 /**
- * O cartão de um criativo: miniatura com o selo, nome, detalhe, métricas e a minilinha dos últimos dias. Sem o campo
- * `miniatura` (um público, uma campanha · PD-151), o cartão não tem imagem e o selo abre o corpo.
+ * O cartão de um criativo: miniatura com o selo (e o aviso, como "Saturando" · PD-153), nome, detalhe, métricas e a
+ * minilinha dos últimos dias. Sem o campo `miniatura` (um público, uma campanha · PD-151), o cartão não tem imagem e os
+ * selos abrem o corpo.
  */
-function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: ContextoDoWidget; grande?: boolean }) {
+export function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: ContextoDoWidget; grande?: boolean }) {
   const semImagem = c.miniatura === undefined
+  const selos = (c.selo || c.alerta) && (
+    <>
+      {c.selo && <Selo tom={c.selo.tom} texto={c.selo.texto} />}
+      {c.alerta && <Selo tom={c.alerta.tom} texto={c.alerta.texto} />}
+    </>
+  )
   const corpo = (
     <>
       {!semImagem && (
         <div className="relative">
           <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} className="aspect-square w-full" />
-          {c.selo && (
-            <span className="absolute top-1.5 left-1.5">
-              <Selo tom={c.selo.tom} texto={c.selo.texto} />
-            </span>
-          )}
+          {selos && <span className="absolute top-1.5 left-1.5 flex flex-col items-start gap-1">{selos}</span>}
         </div>
       )}
       <div className="flex min-w-0 flex-col gap-2 p-2.5">
-        {semImagem && c.selo && (
-          <span className="self-start">
-            <Selo tom={c.selo.tom} texto={c.selo.texto} />
+        {semImagem && selos && (
+          <span className="flex flex-col items-start gap-1">
+            {selos}
           </span>
         )}
         <div className="flex min-w-0 flex-col">

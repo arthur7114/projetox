@@ -22,6 +22,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { FaixaDeMetricas, TabelaDeMidia } from "@/features/performance/components/midia-real"
+import { MelhoresCriativos } from "@/features/performance/criativos/melhores-criativos"
 import { statusDaMeta } from "@/features/performance/midia-real-textos"
 import { colunasDisponiveis, metricasDaVisao, VISOES, visaoDoEndereco, type IdDaVisao } from "@/features/performance/visoes"
 import { useAchadosReais, useFilhosDaMidia, useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
@@ -31,8 +32,9 @@ import { noPeriodo } from "@/lib/conta/periodo"
 
 // 02 Desempenho (contrato 02 · PD-083 · PD-087): a Meta Ads de verdade, no período e na comparação do topo. Três
 // visões (Visão geral · Mídia · Aquisição, por `?visao=`), métricas, gráfico por dia (segue o filtro de status), e a
-// tabela campanhas → conjuntos → anúncios com as colunas que a pessoa escolher. Conjuntos e anúncios só são lidos quando
-// a linha abre. Sem dimensão Plataforma: a empresa tem uma fonte só.
+// tabela campanhas → conjuntos → anúncios com as colunas que a pessoa escolher (o anúncio abre o detalhe do criativo ·
+// PD-154) e os melhores criativos da conta no histórico (PD-154). Conjuntos e anúncios só são lidos quando a linha abre.
+// Sem dimensão Plataforma: a empresa tem uma fonte só.
 
 type FiltroDeStatus = "todas" | "ativas" | "outras"
 // "Não ativas": pausadas, em análise, com problema e encerradas (tudo o que a Meta Ads não está veiculando).
@@ -217,6 +219,7 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
                 rotulo={`Campanhas da Meta Ads em ${periodo.rotulo}`}
                 primeiraColuna="Campanha"
               />
+              <MelhoresCriativos empresa={empresa.id} ate={periodo.ate} moeda={moeda} />
             </>
           )}
         </>

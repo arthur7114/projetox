@@ -24,6 +24,8 @@ export const COR_DESCE = "var(--destructive)"
 export const TOM_TEXTO: Record<Tom, string> = { bom: "text-emerald-700", atencao: "text-amber-700", ruim: "text-destructive", neutro: "text-muted-foreground" }
 export const TOM_FUNDO: Record<Tom, string> = { bom: "bg-emerald-600", atencao: "bg-amber-500", ruim: "bg-destructive", neutro: "bg-muted-foreground/50" }
 export const TOM_BORDA: Record<Tom, string> = { bom: "border-l-emerald-600", atencao: "border-l-amber-500", ruim: "border-l-destructive", neutro: "border-l-border" }
+/** A cor de cada tom num gráfico (o ponto da matriz de criativos). */
+export const COR_DO_TOM: Record<Tom, string> = { bom: "var(--color-emerald-600)", atencao: "var(--color-amber-500)", ruim: "var(--destructive)", neutro: "var(--muted-foreground)" }
 export const TOM_NOME: Record<Tom, string> = { bom: "Indo bem", atencao: "Pode melhorar", ruim: "Precisa de ação", neutro: "Sem conclusão" }
 
 /** O anel de foco dos gráficos do Recharts (a superfície recebe foco pelo teclado). */

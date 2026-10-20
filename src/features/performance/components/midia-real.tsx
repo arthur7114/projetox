@@ -73,6 +73,8 @@ type Linha = {
   atual: Somas
   anterior: Somas | null
   achado?: { id: string; titulo: string }
+  /** A campanha da linha (no anúncio, leva ao detalhe do criativo na página da campanha · PD-154). */
+  campanha?: string
   filhos?: Linha[]
 }
 
@@ -100,8 +102,9 @@ const aviso = (pai: string, nome: string): Linha => ({ id: `x:${pai}`, nome, niv
  * Enquanto carregam, uma linha de aviso no lugar deles.
  */
 function arvore(topo: LinhaDeMidia[], nivel: Nivel, filhos: FilhosDaMidia, marcas: Map<string, { id: string; titulo: string }>): Linha[] {
-  const montar = (l: LinhaDeMidia, n: Nivel): Linha => {
+  const montar = (l: LinhaDeMidia, n: Nivel, campanhaDoPai?: string): Linha => {
     const id = `${PREFIXO[n]}:${l.id}`
+    const campanha = n === "campanha" ? l.id : n === "conjunto" ? (l.pai ?? campanhaDoPai) : campanhaDoPai
     const nivelDoFilho = NIVEL_DO_FILHO[n]
     const f = nivelDoFilho ? filhos[`${nivelDoFilho}:${l.id}`] : undefined
     const sub =
@@ -113,8 +116,8 @@ function arvore(topo: LinhaDeMidia[], nivel: Nivel, filhos: FilhosDaMidia, marca
             ? [aviso(id, `Não foi possível carregar os ${ROTULO_DOS_FILHOS[n]}. Feche e abra a linha de novo.`)]
             : f.length === 0
               ? [aviso(id, NENHUM[nivelDoFilho])]
-              : f.map((x) => montar(x, nivelDoFilho))
-    return { id, nome: l.nome, nivel: n, status: l.status, atual: l.atual, anterior: l.anterior, achado: n === "campanha" ? marcas.get(l.id) : undefined, filhos: sub }
+              : f.map((x) => montar(x, nivelDoFilho, campanha))
+    return { id, nome: l.nome, nivel: n, status: l.status, atual: l.atual, anterior: l.anterior, achado: n === "campanha" ? marcas.get(l.id) : undefined, campanha, filhos: sub }
   }
   return topo.map((l) => montar(l, nivel))
 }
@@ -135,6 +138,8 @@ export function TabelaDeMidia({
   rotulo,
   primeiraColuna,
   topo = "campanha",
+  expanded: expandedControlado,
+  onExpandedChange,
 }: {
   linhas: LinhaDeMidia[]
   filhos: FilhosDaMidia
@@ -147,11 +152,20 @@ export function TabelaDeMidia({
   primeiraColuna: string
   /** "conjunto" no detalhe da campanha: as linhas são os conjuntos dela, e os anúncios vão por baixo. */
   topo?: "campanha" | "conjunto"
+  /** As linhas abertas, quando a tela precisa saber (o conjunto aberto filtra os criativos · PD-154). */
+  expanded?: ExpandedState
+  onExpandedChange?: (e: ExpandedState) => void
 }) {
   const marcas = useMemo(() => achadosPorCampanha(achados), [achados])
   const dados = useMemo(() => arvore(linhas, topo, filhos, marcas), [linhas, topo, filhos, marcas])
   const [sorting, setSorting] = useState<SortingState>([{ id: "spend", desc: true }])
-  const [expanded, setExpanded] = useState<ExpandedState>({})
+  const [expandedLocal, setExpandedLocal] = useState<ExpandedState>({})
+  const expanded = expandedControlado ?? expandedLocal
+  const setExpanded = (up: ExpandedState | ((e: ExpandedState) => ExpandedState)) => {
+    const novo = typeof up === "function" ? up(expanded) : up
+    if (onExpandedChange) onExpandedChange(novo)
+    else setExpandedLocal(novo)
+  }
 
   // Linha aberta (também depois de trocar o período): pede os filhos dela; `pedir` não repete o que já leu.
   useEffect(() => {
@@ -195,6 +209,14 @@ export function TabelaDeMidia({
             )}
             {r.nivel === "campanha" ? (
               <Link to={`/performance/campaigns/${encodeURIComponent(r.id.slice(2))}`} title={r.nome} className="-my-1 max-w-[40ch] truncate rounded-sm py-1 font-medium outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                {r.nome}
+              </Link>
+            ) : r.nivel === "anuncio" && r.campanha ? (
+              <Link
+                to={`/performance/campaigns/${encodeURIComponent(r.campanha)}?criativo=${encodeURIComponent(r.id.slice(2))}`}
+                title={`Abrir o criativo ${r.nome}`}
+                className="-my-1 max-w-[40ch] truncate rounded-sm py-1 text-foreground/80 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+              >
                 {r.nome}
               </Link>
             ) : (

@@ -25,7 +25,54 @@ export type ContaDeAnuncios = { id: string; nome: string; moeda: string; fuso: s
 export type Criativo = { titulo?: string; texto?: string; chamada?: string }
 /** A imagem do criativo na Meta (PD-107): o endereço expira, por isso a sincronização copia para o Storage. */
 export type ImagemDoCriativo = { criativo: string; origem: string; formato: "imagem" | "video" | "carrossel" }
-export type Entidade = { nivel: "campanha" | "conjunto" | "anuncio"; id: string; pai?: string; nome: string; status?: string; objetivo?: string; orcamentoDiario?: string; criativo?: Criativo; imagem?: ImagemDoCriativo }
+export type Entidade = { nivel: "campanha" | "conjunto" | "anuncio"; id: string; pai?: string; nome: string; status?: string; objetivo?: string; orcamentoDiario?: string; criativo?: Criativo; imagem?: ImagemDoCriativo; publico?: PublicoDoConjunto }
+
+/**
+ * O público de um conjunto (PD-154), do `targeting` da Meta: idade, gênero, locais, os públicos personalizados (incluídos
+ * e excluídos), os interesses e comportamentos e se o público Advantage+ está ligado. É o que permite contar em quantos
+ * conjuntos cada público está ("XX/total") e quanto do investimento ele leva.
+ */
+export type PublicoDoConjunto = {
+  idadeMin: number | null
+  idadeMax: number | null
+  generos: ("female" | "male")[]
+  locais: string[]
+  audiencias: { id: string; nome: string }[]
+  excluidas: { id: string; nome: string }[]
+  interesses: { id: string; nome: string }[]
+  advantage: boolean
+}
+
+type Item = { id?: string | number; name?: string }
+type TargetingDaMeta = {
+  age_min?: number
+  age_max?: number
+  genders?: number[]
+  geo_locations?: { countries?: string[]; regions?: Item[]; cities?: Item[]; location_types?: string[] }
+  custom_audiences?: Item[]
+  excluded_custom_audiences?: Item[]
+  flexible_spec?: { interests?: Item[]; behaviors?: Item[] }[]
+  interests?: Item[]
+  behaviors?: Item[]
+  targeting_automation?: { advantage_audience?: number }
+}
+
+export function publicoDe(t: TargetingDaMeta | undefined): PublicoDoConjunto | undefined {
+  if (!t) return undefined
+  const itens = (xs: Item[] | undefined) => (xs ?? []).filter((x) => x.id !== undefined).map((x) => ({ id: String(x.id), nome: String(x.name ?? x.id).slice(0, 200) })).slice(0, 50)
+  const unicos = (xs: { id: string; nome: string }[]) => [...new Map(xs.map((x) => [x.id, x])).values()]
+  const geo = t.geo_locations
+  return {
+    idadeMin: t.age_min ?? null,
+    idadeMax: t.age_max ?? null,
+    generos: (t.genders ?? []).map((g) => (g === 1 ? "male" : "female") as "female" | "male"),
+    locais: [...(geo?.countries ?? []), ...itens(geo?.regions).map((x) => x.nome), ...itens(geo?.cities).map((x) => x.nome)].slice(0, 30),
+    audiencias: itens(t.custom_audiences),
+    excluidas: itens(t.excluded_custom_audiences),
+    interesses: unicos([...itens(t.interests), ...itens(t.behaviors), ...(t.flexible_spec ?? []).flatMap((f) => [...itens(f.interests), ...itens(f.behaviors)])]).slice(0, 50),
+    advantage: t.targeting_automation?.advantage_audience === 1,
+  }
+}
 
 type ChamadaDaMeta = { type?: string }
 type CriativoDaMeta = {
@@ -189,8 +236,8 @@ export function criarMeta(cfg: ConfigDaMeta) {
       const reais = (v?: string) => (v ? String(Number(v) / divisor) : undefined)
       const [campanhas, conjuntos, anuncios] = await Promise.all([
         todas<{ id: string; name: string; effective_status?: string; objective?: string; daily_budget?: string }>(comToken(`/${conta}/campaigns`, token, { fields: "id,name,effective_status,objective,daily_budget", limit: "500" })),
-        todas<{ id: string; name: string; campaign_id: string; effective_status?: string; daily_budget?: string; optimization_goal?: string; promoted_object?: { custom_event_type?: string } }>(
-          comToken(`/${conta}/adsets`, token, { fields: "id,name,campaign_id,effective_status,daily_budget,optimization_goal,promoted_object", limit: "500" }),
+        todas<{ id: string; name: string; campaign_id: string; effective_status?: string; daily_budget?: string; optimization_goal?: string; promoted_object?: { custom_event_type?: string }; targeting?: TargetingDaMeta }>(
+          comToken(`/${conta}/adsets`, token, { fields: "id,name,campaign_id,effective_status,daily_budget,optimization_goal,promoted_object,targeting", limit: "500" }),
         ),
         todas<{ id: string; name: string; adset_id: string; effective_status?: string; creative?: CriativoDaMeta }>(
           // Com a imagem cheia, o vídeo e a miniatura da Meta, a última opção (64 px) quando não há outra (PD-107).
@@ -201,7 +248,7 @@ export function criarMeta(cfg: ConfigDaMeta) {
         ...campanhas.map((c): Entidade => ({ nivel: "campanha", id: c.id, nome: c.name, status: c.effective_status, objetivo: c.objective, orcamentoDiario: reais(c.daily_budget) })),
         // No conjunto, o objetivo é a meta de otimização, com o evento do pixel quando há ("OFFSITE_CONVERSIONS:PURCHASE"):
         // é o que decide o resultado da conta (PD-097 · `interno.vocabulario_da_conta`).
-        ...conjuntos.map((c): Entidade => ({ nivel: "conjunto", id: c.id, pai: c.campaign_id, nome: c.name, status: c.effective_status, objetivo: objetivoDoConjunto(c), orcamentoDiario: reais(c.daily_budget) })),
+        ...conjuntos.map((c): Entidade => ({ nivel: "conjunto", id: c.id, pai: c.campaign_id, nome: c.name, status: c.effective_status, objetivo: objetivoDoConjunto(c), orcamentoDiario: reais(c.daily_budget), publico: publicoDe(c.targeting) })),
         ...anuncios.map((a): Entidade => ({ nivel: "anuncio", id: a.id, pai: a.adset_id, nome: a.name, status: a.effective_status, criativo: criativoDe(a.creative), imagem: imagemDe(a.creative) })),
       ]
     },
@@ -235,12 +282,12 @@ export function criarMeta(cfg: ConfigDaMeta) {
         inline_link_clicks?: string
         actions?: { action_type: string; value: string }[]
         action_values?: { action_type: string; value: string }[]
-      }>(
+      } & DoVideo>(
         comToken(`/${conta}/insights`, token, {
           level: "ad",
           time_increment: "1",
           time_range: JSON.stringify({ since: de, until: ate }),
-          fields: "campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,impressions,clicks,inline_link_clicks,actions,action_values",
+          fields: `campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,impressions,clicks,inline_link_clicks,actions,action_values,${CAMPOS_DO_ALCANCE_E_VIDEO}`,
           limit: "500",
         })
       )
@@ -254,11 +301,77 @@ export function criarMeta(cfg: ConfigDaMeta) {
         impressoes: l.impressions ?? "0",
         cliques: l.clicks ?? "0",
         cliquesNoLink: l.inline_link_clicks ?? "0",
-        acoes: porTipo(l.actions),
+        acoes: { ...porTipo(l.actions), ...alcanceEVideo(l) },
         valores: porTipo(l.action_values),
       }))
     },
+
+    /**
+     * Idade e gênero por anúncio e dia (PD-154), de `de` a `ate`: investimento, impressões, cliques e as ações. A
+     * sincronização pede só os últimos 30 dias de cada rodada (o recorte multiplica as linhas).
+     */
+    async publico(token: string, conta: string, de: string, ate: string): Promise<LinhaDoPublico[]> {
+      const linhas = await todas<{
+        campaign_id: string
+        adset_id: string
+        ad_id: string
+        date_start: string
+        age?: string
+        gender?: string
+        spend?: string
+        impressions?: string
+        clicks?: string
+        actions?: { action_type: string; value: string }[]
+      }>(
+        comToken(`/${conta}/insights`, token, {
+          level: "ad",
+          time_increment: "1",
+          breakdowns: "age,gender",
+          time_range: JSON.stringify({ since: de, until: ate }),
+          fields: "campaign_id,adset_id,ad_id,spend,impressions,clicks,actions",
+          limit: "500",
+        })
+      )
+      return linhas
+        .filter((l) => l.age)
+        .map((l) => ({
+          campanha: l.campaign_id,
+          conjunto: l.adset_id,
+          anuncio: l.ad_id,
+          dia: l.date_start,
+          idade: l.age ?? "",
+          genero: l.gender ?? "unknown",
+          investimento: l.spend ?? "0",
+          impressoes: l.impressions ?? "0",
+          cliques: l.clicks ?? "0",
+          acoes: porTipo(l.actions),
+        }))
+    },
   }
+}
+
+export type LinhaDoPublico = { campanha: string; conjunto: string; anuncio: string; dia: string; idade: string; genero: string; investimento: string; impressoes: string; cliques: string; acoes: Record<string, number> }
+
+// O alcance e as retenções do vídeo (PD-154) vão nas ações cruas, com chaves próprias: `reach` (alcance do dia),
+// `video_p25` a `video_p100` (quem assistiu até 25, 50, 75 e 100%) e `video_thruplay`. O alcance de dias diferentes não
+// soma de verdade (a mesma pessoa conta em cada dia): a frequência que sai dele é a média por dia.
+const CAMPOS_DO_ALCANCE_E_VIDEO = "reach,video_p25_watched_actions,video_p50_watched_actions,video_p75_watched_actions,video_p100_watched_actions,video_thruplay_watched_actions"
+type ListaDaMeta = { action_type: string; value: string }[]
+type DoVideo = { reach?: string; video_p25_watched_actions?: ListaDaMeta; video_p50_watched_actions?: ListaDaMeta; video_p75_watched_actions?: ListaDaMeta; video_p100_watched_actions?: ListaDaMeta; video_thruplay_watched_actions?: ListaDaMeta }
+
+function alcanceEVideo(l: DoVideo): Record<string, number> {
+  const out: Record<string, number> = {}
+  const total = (x?: ListaDaMeta) => (x ?? []).reduce((t, a) => t + (Number(a.value) || 0), 0)
+  if (l.reach && Number(l.reach) > 0) out.reach = Number(l.reach)
+  const video: [string, ListaDaMeta | undefined][] = [
+    ["video_p25", l.video_p25_watched_actions],
+    ["video_p50", l.video_p50_watched_actions],
+    ["video_p75", l.video_p75_watched_actions],
+    ["video_p100", l.video_p100_watched_actions],
+    ["video_thruplay", l.video_thruplay_watched_actions],
+  ]
+  for (const [k, x] of video) if (x?.length) out[k] = total(x)
+  return out
 }
 
 export type ClienteDaMeta = ReturnType<typeof criarMeta>

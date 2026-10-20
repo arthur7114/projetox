@@ -65,6 +65,8 @@ export const Criativo = z.object({
   /** Campanha ou conjunto, numa linha. */
   detalhe: z.string().max(200).optional(),
   selo: Selo.optional(),
+  /** Um segundo aviso sobre a prévia ("Saturando" · PD-153). */
+  alerta: Selo.optional(),
   metricas: z.array(MetricaDoCartao).max(6),
   /** Os últimos dias da métrica principal (7, no desenho do William). */
   sparkline: z.array(Num).max(31).optional(),
@@ -153,16 +155,33 @@ const DADOS = {
   dispersao: z.object({
     eixoX: z.object({ rotulo: Texto(40), unidade: Unidade.optional() }),
     eixoY: z.object({ rotulo: Texto(40), unidade: Unidade.optional() }),
-    pontos: z.array(z.object({ rotulo: Texto(200), x: z.number().finite(), y: z.number().finite(), tamanho: z.number().finite().min(0).optional() })).min(1).max(60),
+    pontos: z
+      .array(
+        z.object({
+          rotulo: Texto(200),
+          x: z.number().finite(),
+          y: z.number().finite(),
+          tamanho: z.number().finite().min(0).optional(),
+          /** A cor do ponto pela avaliação (a matriz de criativos · PD-152); sem ela, a cor da série. */
+          tom: Tom.optional(),
+        }),
+      )
+      .min(1)
+      .max(60),
+    /** O nome de cada cor, quando os pontos têm `tom` ("Acima da média"...). */
+    legenda: z.object({ bom: Texto(40).optional(), atencao: Texto(40).optional(), ruim: Texto(40).optional(), neutro: Texto(40).optional() }).optional(),
   }),
   /** Ranking: posição, nome (com a miniatura, quando há), valor e variação. */
   ranking: z.object({
     melhor: Melhor.optional(),
     itens: z.array(z.object({ rotulo: Texto(200), valor: Num, anterior: Num.optional(), detalhe: z.string().max(200).optional(), miniatura: Miniatura.optional(), link: Link.optional() })).min(1).max(20),
   }),
-  /** Tabela ordenável; com `miniatura` na linha, a primeira coluna mostra a imagem do criativo. */
+  /**
+   * Tabela ordenável; com `miniatura` na linha, a primeira coluna mostra a imagem do criativo. Coluna "selo": a célula é
+   * "<tom>:<texto>" ("bom:Acima da média") e aparece como a tag colorida (a avaliação dos criativos · PD-152).
+   */
   tabela: z.object({
-    colunas: z.array(z.object({ id: z.string().regex(/^[\w-]{1,40}$/), rotulo: Texto(40), unidade: z.union([Unidade, z.literal("texto")]).optional() })).min(1).max(8),
+    colunas: z.array(z.object({ id: z.string().regex(/^[\w-]{1,40}$/), rotulo: Texto(40), unidade: z.union([Unidade, z.literal("texto"), z.literal("selo")]).optional() })).min(1).max(14),
     linhas: z.array(z.object({ id: z.string().max(80).optional(), miniatura: Miniatura.optional(), link: Link.optional(), celulas: z.record(z.string(), z.union([z.string().max(300), z.number().finite(), z.null()])) })).max(100),
   }),
   /** Grade de criativos: miniatura, selo, métricas e sparkline de 7 dias. */

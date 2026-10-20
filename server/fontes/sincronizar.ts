@@ -27,6 +27,8 @@ export const HISTORICO_EM_MESES = 13
 const JANELA_EM_DIAS = 30
 const DIAS_QUE_AINDA_MUDAM = 28
 const DIAS_DA_RODADA_DE_HORA = 3
+/** Idade e gênero por anúncio e dia (PD-154): só os últimos 30 dias de cada rodada, porque o recorte multiplica as linhas. */
+const DIAS_DO_PUBLICO = 30
 /** A revisão de 28 dias roda na primeira rodada depois de 20 h da anterior: uma vez por dia, sem horário fixo. */
 const HORAS_ENTRE_REVISOES = 20
 /** A próxima rodada fica para daqui a 50 min: a agenda chama no minuto 5 de cada hora e sempre a encontra na hora. */
@@ -208,6 +210,12 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
   if (tipo === "revisao" || (primeira && !c.sincronizada_ate)) {
     const entidades = await meta.entidades(token, c.conta_id, c.moeda)
     await gravarEmLotes(banco, "fonte_gravar_entidades", c.id, c.conta_id, entidades)
+    // O público de cada conjunto (PD-154): sem a função no banco ainda, a rodada segue.
+    const publicos = entidades.filter((e) => e.nivel === "conjunto" && e.publico).map((e) => ({ id: e.id, publico: e.publico }))
+    if (publicos.length)
+      await gravarEmLotes(banco, "fonte_gravar_publicos_dos_conjuntos", c.id, c.conta_id, publicos).catch((e) =>
+        console.error("sincronizar: públicos dos conjuntos", c.id, e instanceof Error ? e.message : e),
+      )
     // As miniaturas, com uma fatia do tempo da rodada: a importação dos dias vem antes de tudo.
     await copiarMiniaturas(banco, meta, c.id, entidades, Math.min(fim - 5_000, Date.now() + TEMPO_DAS_MINIATURAS_MS)).catch((e) =>
       console.error("sincronizar: miniaturas", c.id, e instanceof Error ? e.message : e),
@@ -242,6 +250,14 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
     }
     await gravarEmLotes(banco, "fonte_gravar_nomes", c.id, c.conta_id, nomesDasMetricas(dias))
     await gravarEmLotes(banco, "fonte_gravar_dias", c.id, c.conta_id, dias)
+    // Idade e gênero (PD-154), só dos últimos 30 dias: falha aqui não derruba a rodada.
+    const desdePublico = somarDias(hoje, -(DIAS_DO_PUBLICO - 1))
+    if (ate >= desdePublico) {
+      await meta
+        .publico(token, c.conta_id, max(de, desdePublico), ate)
+        .then((p) => gravarEmLotes(banco, "fonte_gravar_publico", c.id, c.conta_id, p))
+        .catch((e) => console.error("sincronizar: idade e gênero", c.id, e instanceof Error ? e.message : e))
+    }
     const acabou = ate >= hoje
     await chamar(banco, "fonte_concluir_rodada", {
       p_conexao: c.id,

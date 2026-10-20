@@ -3,13 +3,15 @@ import { useMemo, useState } from "react"
 import { Link } from "react-router"
 
 import { formatar, rotuloDaCategoria } from "@shared/widgets/calculos"
-import type { WidgetDo } from "@shared/widgets/esquema"
+import type { Tom, WidgetDo } from "@shared/widgets/esquema"
+import { Selo } from "@/components/widgets/cartoes"
 import { DataTable, SortHeader } from "@/components/domain/data-table"
 import { Miniatura } from "@/components/widgets/miniatura"
 import type { ContextoDoWidget } from "@/components/widgets/estilo"
 import { cn } from "@/lib/utils"
 
 type Linha = WidgetDo<"tabela">["dados"]["linhas"][number]
+const TONS = new Set(["bom", "atencao", "ruim", "neutro"])
 
 /**
  * A tabela das telas (`DataTable`, TanStack) dentro do cartão do widget: sem a moldura dela, de borda a borda. A primeira
@@ -48,7 +50,7 @@ export function Tabela({ w, cx }: { w: WidgetDo<"tabela">; cx: ContextoDoWidget 
       },
     }
     const numeros: ColumnDef<Linha>[] = resto.map((c) => {
-      const numerica = c.unidade !== "texto"
+      const numerica = c.unidade !== "texto" && c.unidade !== "selo"
       return {
         id: c.id,
         accessorFn: (l) => {
@@ -63,6 +65,10 @@ export function Tabela({ w, cx }: { w: WidgetDo<"tabela">; cx: ContextoDoWidget 
         ),
         cell: ({ row }) => {
           const v = row.original.celulas[c.id]
+          if (c.unidade === "selo") {
+            const [tom, ...resto] = typeof v === "string" ? v.split(":") : []
+            return TONS.has(tom) && resto.length ? <Selo tom={tom as Tom} texto={resto.join(":")} /> : <span className="text-muted-foreground">—</span>
+          }
           return <span className={cn("block", numerica && "text-right tabular-nums")}>{typeof v === "number" && c.unidade !== "texto" ? formatar(c.unidade, v, cx.moeda) : texto(v)}</span>
         },
       }
@@ -81,7 +87,7 @@ export function Tabela({ w, cx }: { w: WidgetDo<"tabela">; cx: ContextoDoWidget 
     getSortedRowModel: getSortedRowModel(),
   })
   if (!w.dados.linhas.length) return <p className="py-6 text-center text-sm text-muted-foreground">Nenhuma linha no período.</p>
-  const numericas = resto.filter((c) => c.unidade !== "texto").map((c) => c.id)
+  const numericas = resto.filter((c) => c.unidade !== "texto" && c.unidade !== "selo").map((c) => c.id)
   return (
     <div className={EMBUTIDA}>
       <DataTable table={tabela} label={w.titulo} firstColumnId={primeira.id} numericColumnIds={numericas} sortableColumnIds={resto.map((c) => c.id)} />

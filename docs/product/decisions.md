@@ -3761,6 +3761,163 @@ Impacts:
 
 ---
 
+## PD-152 — Criativos da campanha: cartões, lista e matriz
+
+Status: Accepted
+Date: 2026-10-20
+Amplia a PD-107 (a miniatura) no bloco Anúncios e criativos do detalhe da campanha (contrato 02.3). Reunião de 19/10 (`notas/b-v3.md`) e requisitos do William de 20/10 (`requisitos-william-midia.md` › Dashboards de Criativos, 01).
+
+Decision:
+```
+três visões  trocadas por ícone no canto do bloco, a escolhida guardada por pessoa neste navegador (PD-087):
+             Cartões (sintética: prévia, avaliação em tag, "Saturando" quando satura, "No ar desde 12 out · R$ 32 por
+             dia", 4 números de destaque e a minilinha de 7 dias) · Lista (analítica: miniatura, avaliação e saturação
+             em tag e todos os números do tipo da campanha, ordenável) · Matriz (dispersão com a avaliação em cor e os
+             eixos à escolha: CTR × Investimento, CTR × Resultado, Resultado × Investimento)
+números      pelo tipo da campanha, como o William listou: performance (cliques, CTR, CPC, frequência, investimento,
+             investimento por dia, % do investimento do conjunto, resultado, custo por resultado) · visitas (alcance e
+             os mesmos) · videoview (alcance, 25, 50, 75 e 100% do vídeo em quantidade e em % do alcance, cliques, CTR,
+             CPC, frequência, investimento e investimento por dia). Frequência é a média por dia (impressões ÷ alcance
+             somado dia a dia: a Meta não soma alcance de dias diferentes)
+resultado    pela meta de otimização do conjunto que mais investiu na campanha: cadastro, registro, conversa,
+             carrinho, inclusão de pagamento, compra, trial, visita ao perfil, visita à página, seguidor, ThruPlay ou
+             clique; sem objetivo reconhecido, o vocabulário da conta (PD-097). Mapa em shared/criativos/resultado.ts
+peças        CartaoDoCriativo, Tabela com miniatura e Dispersao da biblioteca de widgets (PD-104); a biblioteca ganha
+             a cor por ponto na dispersão (com legenda), o segundo aviso no cartão do criativo e a coluna "selo" na
+             tabela (até 14 colunas)
+clique       cartão, linha e nome levam ao detalhe do criativo (PD-154)
+```
+
+Why:
+Decidida por Claude a partir do combinado na reunião ("um iconezinho de cards e lista") e do documento do William, que pediu a matriz e os números por tipo de campanha.
+
+Impacts:
+screen-contracts.md (02.3) · `src/features/performance/criativos/criativos-da-campanha.tsx` · `shared/criativos/resultado.ts` · `server/criativos/leitura.ts` · `shared/widgets/esquema.ts` · `src/components/widgets/{cartoes,graficos,tabela,estilo}.tsx`
+
+---
+
+## PD-153 — Avaliação e saturação do criativo, com as regras num lugar só
+
+Status: Accepted
+Date: 2026-10-20
+Do documento do William de 20/10 ("abaixo, na média, acima, sem avaliação"; "destacar criativos que estão saturados"). Substitui a regra que a grade de criativos do chat tinha dentro de `server/ia/widgets.ts`.
+
+Decision:
+```
+avaliação    Acima da média (verde) · Na média (amarelo) · Abaixo da média (vermelho) · Sem avaliação (cinza, com
+             "Ainda não tenho conclusões sobre isso: …"); tag no cartão e na lista, cor na matriz
+sem          menos de 3 dias no ar (desde o primeiro dia com investimento) · menos de R$ 20 ou de 5% do investimento da
+avaliação    campanha no período · sem resultado e menos que um custo por resultado médio dela · menos de 2 criativos
+             avaliáveis · campanha sem resultado no período
+comparação   dentro da campanha, no custo por resultado do objetivo dela (PD-152): até 85% da média é acima, a partir
+             de 120% é abaixo, entre os dois na média; investimento suficiente sem resultado é abaixo
+saturação    "Saturando": a última semana contra a anterior, com 1.000 impressões ou mais nas duas, CTR 20% menor com a
+             frequência por dia 10% maior, ou frequência acima de 3 por dia com o CTR caindo
+onde mora    shared/criativos/selo.ts (REGRAS, avaliarCriativos, saturacao): a campanha, o detalhe, o histórico dos
+             melhores, a grade do chat e a ferramenta `anuncios` dos agentes usam as mesmas funções
+```
+
+Why:
+Decidida por Claude. O documento traz os rótulos, não os limites: 3 dias, R$ 20, 5%, 85%, 120% e a regra da saturação são o ponto de partida comum em gestão de tráfego, para o William ajustar trocando REGRAS.
+
+Impacts:
+`shared/criativos/selo.ts` · `server/criativos/leitura.ts` · `server/rotas/criativos.ts` · `server/ia/widgets.ts` · `server/ia/ferramentas.ts`
+
+---
+
+## PD-154 — Filtro pelo conjunto, detalhe, gráficos e histórico dos criativos; alcance, vídeo e idade na sincronização
+
+Status: Accepted
+Date: 2026-10-20
+Corrige o defeito 4 da reunião de 19/10 (abrir o conjunto não filtrava os criativos). Requisitos do William › 02 a 06. Contratos 02 e 02.3. Amplia a PD-081 (o que a sincronização da Meta traz).
+
+Decision:
+```
+filtro       abrir um conjunto na tabela de conjuntos filtra os criativos ("Só os criativos de <conjunto>: 2 de 7." +
+             Mostrar todos); vários abertos, a união
+detalhe      folha à direita, por ?criativo=<id> na página da campanha (voltar e Esc fecham): prévia, avaliação e
+             saturação com o porquê, no ar desde, texto, os números do tipo da campanha, investimento e resultado por
+             dia, os últimos 7 dias, idade e gênero, a análise da IA (PD-155) e "Perguntar à IA sobre este criativo"
+gráficos     abaixo do bloco: resultado por criativo, investimento por criativo e idade × gênero do investimento e do
+             resultado da campanha
+histórico    "Melhores criativos da conta" no Desempenho (02): os acima da média da própria campanha nos 13 meses
+             importados, do menor custo relativo ao maior, até 8
+entradas     cartão, lista e matriz · nome do anúncio na tabela do Desempenho e na de conjuntos · a grade do chat
+sincronização  1 alcance por anúncio e dia nas ações cruas (`acoes.reach`, sem coluna nova): a frequência é a média
+             por dia (impressões ÷ alcance somado) · 2 o público de cada conjunto, do `targeting` da Meta (idade,
+             gênero, locais, públicos personalizados incluídos e excluídos, interesses e comportamentos, Advantage+) em
+             midia_entidades.publico, e publicos_da_empresa conta em quantos conjuntos cada público está, do total, e
+             quanto do investimento leva · 3 idade × gênero por anúncio e dia, dos últimos 30 dias de cada rodada
+             (public.midia_publico_dias) · 4 retenção de vídeo (`acoes.video_p25` a `video_p100` e `video_thruplay`)
+             · 5 visitas ao perfil e seguidores já vêm nas ações cruas que a Meta manda (as chaves em
+             shared/criativos/resultado.ts). O histórico de antes chega na revisão diária (28 dias); falha no recorte
+             de idade ou no público não derruba a rodada. Fica de fora o tamanho estimado do público (a estimativa da
+             Meta é uma chamada por conjunto)
+API e banco  GET /api/empresas/:empresa/criativos (· /melhores · /publico · /:anuncio); criativos_da_empresa,
+             criativo_da_empresa, publico_dos_criativos e publicos_da_empresa (migration aditiva
+             20261020180000_criativos)
+```
+
+Why:
+Decidida por Claude, dos pedidos do William na reunião e no documento. Folha em vez de rota porque a PD-015 não cria rota abaixo da campanha. As chaves das ações de visita ao perfil e de seguidor são as conhecidas da Meta; conferir na primeira conta real com esse objetivo.
+
+Impacts:
+screen-contracts.md (02 · 02.3) · `src/features/performance/criativos/*` · `src/features/performance/components/midia-real.tsx` · `src/features/performance/desempenho-empresa-real.tsx` · `src/lib/conta/criativos.ts` · `server/rotas/criativos.ts` · `server/fontes/meta.ts` · `server/fontes/sincronizar.ts`
+
+---
+
+## PD-155 — Análise do criativo pela IA da pessoa, sob demanda e guardada
+
+Status: Accepted
+Date: 2026-10-20
+Como a "Análise com Odin" do VK Metrics (`notas/b-v3.md` › 1c) e o "Ao clicar em um criativo" do William. Segue a PD-129 (dossiê), a PD-130 (a IA da pessoa) e a PD-131 (sem crédito).
+
+Decision:
+```
+o quê        dor ou oferta principal, ângulos de copy, formato, gancho, elementos, chamada para ação, gatilhos, a
+             comunicação frente ao cliente ideal do dossiê (PD-129), um resumo e a transcrição do vídeo
+entrada      o texto do anúncio, o formato, a miniatura (a imagem vai ao modelo) e o dossiê; o vídeo só quando a IA do
+             espaço assiste vídeo (Gemini pelo OpenRouter) e a Meta entrega o arquivo (até 3 min); se o vídeo falhar,
+             refaz só com imagem e texto, e a tela diz por que não há transcrição
+quando       "Analisar com IA" no detalhe; "Refazer" substitui; criativo trocado depois mostra o aviso
+onde fica    public.analises_de_criativos (uma por anúncio), por salvar_analise_do_criativo; evento criativo.analisado
+custo        registrarUso como "criativos", com a origem da chave; nada de custo ou crédito na tela
+```
+
+Why:
+Decidida por Claude. Sob demanda e guardada para não gastar a IA da pessoa em todo anúncio a cada sincronização. Os modelos da OpenAI e da Anthropic pelas chaves diretas não recebem vídeo: a transcrição depende do Gemini.
+
+Impacts:
+screen-contracts.md (02.3) · `supabase/migrations/20261020180000_criativos.sql` · `scripts/db-test/fundacao_9j_criativos.test.sql` · `server/criativos/analise.ts` · `server/criativos/video.ts` · `src/features/performance/criativos/detalhe-do-criativo.tsx`
+
+---
+
+## PD-156 — O que os criativos dizem: interesse, intenção, o que parar e testar; criativos no chat
+
+Status: Accepted
+Date: 2026-10-20
+Requisitos do William › Insights. Completa a ferramenta `mostrar_widget` da PD-105 no tipo grade_criativos.
+
+Decision:
+```
+interesse e  cada criativo avaliado num quadrante pelo CTR (interesse) e por quem clica e vira resultado (intenção)
+intenção     contra as médias da campanha, com o que fazer em cada um; em videoview não se aplica
+parar        os abaixo da média e os saturando, com o porquê (regra, sem IA)
+testar       "Sugerir testes com IA": a IA da pessoa lê os criativos, os conjuntos e o dossiê e sugere tipos novos de
+             criativo e cruzamentos de público × criativo (e o que mais pararia); guardada por campanha em
+             public.leituras_de_criativos (salvar_leitura_dos_criativos), medida como "criativos"
+chat         Perguntar à IA e agentes (que desenham widgets desde a PD-141): grade_criativos com o mesmo cartão
+             (CartaoDoCriativo da biblioteca), a avaliação, a minilinha dos 7 dias e o link ao detalhe; a ferramenta
+             `anuncios` dos agentes diz a avaliação, a saturação e desde quando está no ar
+fora         Dashboards de Públicos, variação por dia e funil ficam com a frente Inteligência; o recorte por MQL
+             espera o conceito de lead qualificado
+```
+
+Why:
+Decidida por Claude. O que parar sai da regra (sem gastar IA); o que testar precisa de leitura e fica sob demanda.
+
+Impacts:
+`src/features/performance/criativos/leitura-dos-criativos.tsx` · `server/criativos/sugestoes.ts` · `server/rotas/criativos.ts` · `server/ia/widgets.ts` · `server/ia/ferramentas.ts`
 ## PD-140 — Agentes com arte própria: exceção à regra do ladrilho de ícone
 
 Status: Accepted

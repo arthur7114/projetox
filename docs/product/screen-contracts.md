@@ -296,7 +296,7 @@ celular: conversa → números (2 colunas) → cascata → Em acompanhamento →
 Purpose: responder "quanto, onde, comparado a quê" sobre a Meta Ads da empresa: três visões da mesma conta, o gráfico por dia e a tabela campanha → conjunto → anúncio.
 Entry: cartões do Início (`?visao=&metrica=`) · Investigar de achado da conta · trilha do detalhe da campanha · E-commerce sem loja (Ver Desempenho) · paleta (Dashboards › Desempenho) · Perguntar à IA. Fora do menu: acende Dashboards, e a trilha "Dashboards › Desempenho" leva de volta (PD-044).
 Context: empresa · período · comparação · visão · filtro de status. Perguntar à IA abre com a conta, o período, a visão, o filtro e os números da faixa.
-User sees: 1 trilha, título, "Meta Ads · {conta} · {frescor}" · 2 visões **Visão geral · Mídia · Aquisição** + Status ▾ + Colunas ▾ · 3 faixa com as métricas da visão (Δ pela comparação do topo; meta só no mês corrente e com Todas) · 4 gráfico por dia (alterna entre as métricas da faixa; segue o filtro de status) · 5 tabela de campanhas com status, ⚠ do achado aberto e as colunas escolhidas; abrir a linha lê os conjuntos e, deles, os anúncios; rodapé com o total.
+User sees: 1 trilha, título, "Meta Ads · {conta} · {frescor}" · 2 visões **Visão geral · Mídia · Aquisição** + Status ▾ + Colunas ▾ · 3 faixa com as métricas da visão (Δ pela comparação do topo; meta só no mês corrente e com Todas) · 4 gráfico por dia (alterna entre as métricas da faixa; segue o filtro de status) · 5 tabela de campanhas com status, ⚠ do achado aberto e as colunas escolhidas; abrir a linha lê os conjuntos e, deles, os anúncios (o anúncio abre o detalhe do criativo); rodapé com o total · 6 **Melhores criativos da conta** (o histórico dos acima da média da própria campanha · PD-154).
 Primary actions: trocar a visão · filtrar o status · escolher colunas · ordenar · abrir a linha · campanha → 02.3 · ⚠ → 04.1.
 Secondary actions: período · comparação · métrica do gráfico · Perguntar à IA.
 Output: pergunta respondida · campanha escolhida.
@@ -405,14 +405,21 @@ Status ▾: Todas · Ativas · Não ativas      Colunas ▾: as da visão, com c
 ```
 
 ---
+- 2026-10-20 — **Anúncio leva ao detalhe do criativo; melhores criativos da conta (PD-154)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: na tabela de campanhas, o nome do anúncio (campanha → conjunto → anúncio) vira link para o detalhe do criativo na página da campanha (`/performance/campaigns/<campanha>?criativo=<anúncio>`). Abaixo da tabela, **Melhores criativos da conta**: até 8 cartões dos criativos acima da média da própria campanha nos 13 meses importados, do menor custo relativo ao maior, cada um levando ao detalhe; sem nenhum, "Ainda não há criativo acima da média da campanha no histórico da conta.".
+  Why: pedido do William (19/10) de chegar ao criativo de onde a pessoa estiver, e o "histórico de melhores criativos, consolidado da conta" do documento dele de 20/10.
+  Impacts: `components/midia-real.tsx` (`TabelaDeMidia`) · `criativos/melhores-criativos.tsx` · `GET /api/empresas/:empresa/criativos/melhores` · 02.3.
+
 
 ## SCREEN 02.3 Campaign Detail · PD-003 · PD-015 · PD-016
 
 Purpose: entender uma campanha da Meta Ads (resultado, tendência, onde dentro dela está o problema, que anúncio roda) e agir: perguntar à IA, pedir ao agente ou levar para um relatório.
 Entry: tabela do Desempenho · Investigar de achado de campanha · item da IA sobre uma campanha no Início · tabela de um dashboard · Perguntar à IA.
 Context: empresa · período · comparação · campanha. Perguntar à IA abre com a campanha como entidade (`campaign`), os números da faixa e os achados dela.
-User sees: 1 trilha Desempenho › {campanha}, título, status, objetivo, orçamento por dia, fonte e frescor, e as ações · 2 faixa com as 6 métricas da empresa (Δ pela comparação; sem meta, porque a meta é da conta) · 3 gráfico por dia (8/12) e **Achados da campanha** (4/12) · 4 **Conjuntos de anúncios** (abrir → anúncios) · 5 **Anúncios e criativos**: até 20, do maior investimento ao menor, com nome, status, título, texto, chamada e os números.
-Primary actions: Perguntar à IA (abre o painel com a campanha) · Pedir ao agente ▾ (Analista de mídia paga · Analista de criativos → `/agents/<id>?campanha=<id>`) · Criar relatório (→ 08 com a campanha) · achado → 04.1 · abrir conjunto.
+User sees: 1 trilha Desempenho › {campanha}, título, status, objetivo, orçamento por dia, fonte e frescor, e as ações · 2 faixa com as 6 métricas da empresa (Δ pela comparação; sem meta, porque a meta é da conta) · 3 gráfico por dia (8/12) e **Achados da campanha** (4/12) · 4 **Conjuntos de anúncios** (abrir → anúncios) · 5 **Anúncios e criativos**: até 50, do maior investimento ao menor, em Cartões, Lista ou Matriz, com a avaliação e a saturação, filtrados pelo conjunto aberto · 6 gráficos por criativo e por idade e gênero · 7 **O que os criativos dizem** (interesse × intenção, para parar, o que testar); o criativo abre o detalhe em folha (`?criativo=<id>`) com a análise da IA (PD-152 a PD-156).
+Primary actions: Perguntar à IA (abre o painel com a campanha) · Pedir ao agente ▾ (Analista de mídia paga · Analista de criativos → `/agents/<id>?campanha=<id>`) · Criar relatório (→ 08 com a campanha) · achado → 04.1 · abrir conjunto (filtra os criativos) · Cartões, Lista ou Matriz · abrir o criativo · Analisar com IA · Sugerir testes com IA.
 Secondary actions: período · comparação · métrica do gráfico.
 Output: diagnóstico localizado, pedido ao agente ou relatório.
 Next: 04.1 · 06.1 Conversa com o agente · 08 Relatórios · 02.
@@ -512,6 +519,53 @@ Pedir ao agente ▾ → Analista de mídia paga · Analista de criativos
   Decision: o cartão de Anúncios e criativos ganha a miniatura do criativo (a imagem, o quadro do vídeo com a marca de vídeo, ou a primeira do carrossel), copiada para o Storage na sincronização; sem cópia, o quadro neutro com o ícone. O selo, a lista, o filtro por conjunto e o detalhe do criativo são da frente Criativos.
   Why: defeito 2 da reunião de 19/10 ("o cartão é só texto").
   Impacts: `campanha-empresa-real.tsx` · `server/rotas/midia.ts` · `server/fontes/sincronizar.ts`.
+
+
+---
+- 2026-10-20 — **Criativos: cartões, lista e matriz, avaliação e saturação, filtro pelo conjunto, gráficos, o que os criativos dizem, detalhe e análise da IA (PD-152 a PD-156)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: o bloco Anúncios e criativos passa a ler `GET /api/empresas/:empresa/criativos` (números montados no servidor pelo tipo da campanha e o resultado pelo objetivo dela) e ganha três visões trocadas por ícone: **Cartões** (o padrão: prévia, avaliação em tag, "Saturando", "No ar desde · investimento por dia", 4 números e a minilinha de 7 dias), **Lista** (todos os números, ordenável, avaliação e saturação em tag) e **Matriz** (dispersão com a avaliação em cor e os eixos CTR × Investimento, CTR × Resultado ou Resultado × Investimento). O conjunto aberto na tabela de conjuntos filtra ("Só os criativos de …" + Mostrar todos). Abaixo: **gráficos** de resultado e de investimento por criativo e de idade × gênero, e **O que os criativos dizem** (interesse × intenção, Para parar e O que testar, este pela IA da pessoa, sob demanda e guardado). Cartão, linha e nome do anúncio na tabela de conjuntos abrem o **detalhe do criativo** numa folha à direita (`?criativo=<id>`): prévia, avaliação e saturação com o porquê, no ar desde, texto, números do tipo da campanha, investimento e resultado por dia, os últimos 7 dias, idade e gênero, **Análise do criativo** (dor ou oferta, ângulo, formato, gancho, elementos, CTA, gatilhos, frente ao cliente ideal, resumo e transcrição) e "Perguntar à IA sobre este criativo". Nenhum custo ou crédito à vista.
+  Why: reunião de 19/10 (William: prévia, melhor e pior de cara, cartões e lista, filtrar pelo conjunto, detalhe com vigência e por dia, a "Análise com Odin") e o documento de requisitos dele de 20/10 (matriz, avaliação em quatro níveis, saturação, números por tipo de campanha, insights, gráficos, idade e gênero).
+  Impacts: `campanha-empresa-real.tsx` · `features/performance/criativos/*` · `components/midia-real.tsx` (linhas abertas controladas) · `server/rotas/criativos.ts` · `server/criativos/*` · migration `20261020180000_criativos`.
+  States novos: nenhum criativo do conjunto ("Nenhum anúncio deste conjunto teve investimento no período.") · matriz sem os dois eixos ("Nenhum criativo com … no período.") · idade e gênero ainda não sincronizados ("A Meta Ads ainda não mandou idade e gênero deste período …") · interesse e intenção sem dois criativos avaliados, ou em campanha de vídeo · detalhe carregando, falha com Tentar de novo e "Este anúncio não está na conta da Meta Ads ou não teve dado no período." · IA rodando ("Analisando o criativo…", "Lendo os criativos de …"), sem IA (o texto e o link para Integrações › Inteligência artificial), análise desatualizada (criativo trocado) · vídeo sem transcrição (o modelo não assiste vídeo, ou a Meta não entregou o vídeo).
+
+```
+┌ Anúncios e criativos   7 com investimento · resultado: conversas         [▦][≡][⋰] ┐
+│ Só os criativos de Fortaleza 40 km: 3 de 7.  ✕ Mostrar todos                         │
+│ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐                                 │
+│ │● Acima   │ │● Na média│ │● Abaixo  │ │● Sem     │   tags sobre a prévia           │
+│ │● Saturando│ │  [prévia]│ │  [prévia]│ │ avaliação│                                │
+│ │ Vídeo V2 │ │ Carrossel│ │ Foto 3   │ │ Teste V3 │                                 │
+│ │ No ar desde 12 out · R$ 32 por dia                                                 │
+│ │ Investimento  Conversas  Custo por conversa  CTR   ~~~ 7 dias                      │
+└──────────────────────────────────────────────────────────────────────────────────────┘
+Lista: Criativo | Avaliação | Saturação | Cliques | CTR | CPC | Frequência por dia | Investimento | Investimento por dia | % do investimento do conjunto | Conversas | Custo por conversa
+Matriz: Eixos [CTR × Investimento ▾]  · pontos coloridos pela avaliação, com legenda
+┌ Conversas por criativo ┐ ┌ Investimento por criativo ┐
+┌ Idade e gênero: investimento ┐ ┌ Idade e gênero: conversas ┐
+┌ O que os criativos dizem ───────────────────────────────────────────────┐
+│ Chamam atenção e convertem │ Chamam atenção, convertem pouco             │
+│ Chamam pouca atenção, mas convertem │ Nem chamam atenção nem convertem    │
+│ Para parar: Foto 3 (custo 40% acima da média) · Vídeo V1 (saturando)     │
+│ O que testar  (Sugerir testes com IA) → tipos novos · público × criativo │
+└──────────────────────────────────────────────────────────────────────────┘
+
+folha ?criativo=<id>
+┌ Vídeo V2                                                      ✕ ┐
+│ Ativa  Conjunto: Fortaleza 40 km                                 │
+│ [prévia]  ● Acima da média  Custo por conversa 25% abaixo…       │
+│           ● Saturando  CTR 22% menor na última semana…           │
+│           No ar desde 12 out · título · texto · Chamada          │
+│ Números do período (os do tipo da campanha)                      │
+│ [Investimento e conversas por dia]  [Os últimos 7 dias ~~~]      │
+│ [Idade: investimento e resultado]  Gênero                        │
+│ Análise do criativo                                   Refazer    │
+│ Dor ou oferta · Ângulo · Formato · Gancho · Elementos · CTA ·    │
+│ Gatilhos · Frente ao cliente ideal · Resumo | Transcrição        │
+│ (Perguntar à IA sobre este criativo)                             │
+└──────────────────────────────────────────────────────────────────┘
+```
 
 
 ---
