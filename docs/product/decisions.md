@@ -2019,6 +2019,8 @@ PD-050 (Superseded) · PD-056 · PD-035 (notas) · screen-contracts.md (10 · 10
 
 > 2026-10-16 — PD-094: os documentos de `public/materiais` são conteúdo do produto, com o catálogo em `src/content/materiais.ts`; o "baixado" é da pessoa, no banco, e conta as vezes. Busca, categoria e `?item=` seguem na URL.
 
+> 2026-10-20 — PD-157: cada documento vira um POP de 5 a 8 páginas; saem o calendário comercial e o modelo de relatório mensal; a descrição de cargos vira um documento por cargo.
+
 ---
 
 ## PD-073 — Serviços é um catálogo com Solicitar
@@ -3001,6 +3003,38 @@ Decidida por Claude. Agência (persona A) perde cliente e precisa liberar a vaga
 
 Impacts:
 PD-053 · PD-078 · screen-contracts.md (12) · L-016
+
+---
+
+## PD-157 — Documentos de Conhecimento são POPs, um por cargo
+
+Status: Accepted
+Date: 2026-10-20
+Revê PD-072 (a lista de documentos da galeria). Decidida por Claude, a partir da reunião de 19/10 (Arthur e William).
+
+Decision:
+```
+cada documento   um POP que responde a uma pergunta prática, de 5 a 8 páginas, com a mesma estrutura:
+                 para que serve e em que momento da empresa usar · passo a passo · exemplo preenchido ·
+                 checklist · erros comuns · como fazer na The Growth
+formatos         PDF com a identidade da marca (Poppins e Geist embutidas) · DOCX em Arial, para preencher ·
+                 XLSX com aba de instruções, exemplo preenchido e fórmulas explicadas
+saem             Calendário comercial 2026 · Modelo de relatório mensal (a plataforma já faz em Relatórios)
+cargos           um documento por cargo (8), e o Modelo de organograma diz qual time usar em cada momento da
+                 empresa e aponta para eles
+nomes            Matriz de campanhas → Mapa de campanhas do funil · Calculadora de metas → Calculadora de
+                 investimento pela meta
+rodapé           "The Growth · Conhecimento · <documento>", com o rótulo numa constante só (`AREA` em marca.py)
+```
+
+Why:
+Reunião de 19/10: os documentos "começa bem, aí é só isso", "só tá feio"; "dá pra fazer de cinco páginas e valorizar
+o conteúdo"; "em vez de ele ter oito cargos, um cargo de cada coisa"; "calculadora de metas, matriz de campanhas, nem
+sei o que é isso"; o calendário "não faz sentido"; o relatório "já tem na plataforma". O DOCX em Inter fazia o Pages
+avisar fonte não instalada.
+
+Impacts:
+PD-072 · screen-contracts.md (10, Decision log) · `src/content/materiais.ts` · `public/materiais/*` · `scripts/materiais/*` (README com o padrão)
 
 ---
 

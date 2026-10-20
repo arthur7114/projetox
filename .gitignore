@@ -27,6 +27,8 @@ dist-ssr
 
 # Python (scripts/materiais)
 __pycache__/
+# Fontes e logotipo convertidos na hora pelo gerador de materiais
+scripts/materiais/.fontes/
 
 # Variáveis locais da API (ver .env.example)
 .env

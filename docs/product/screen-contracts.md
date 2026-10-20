@@ -1944,6 +1944,12 @@ Decision log
   Decision: os documentos de `public/materiais/` são conteúdo do produto, com o catálogo em `src/content/materiais.ts` (sai `mocks/misc`). O "baixado" é da pessoa, no banco (`registrar_download`, `materiais_baixados`), e conta as vezes; o subtítulo diz quantos ela baixou. Busca, categoria e `?item=` seguem na URL.
   Why: PD-072 e PD-094: o material já era da The Growth; muda de pasta, não de conteúdo. O "baixado" no navegador não acompanhava a pessoa em outro aparelho (PD-087).
   Impacts: `processes-screen.tsx` · `src/content/materiais.ts` · `/api/materiais/*` · `components/material-list.tsx` (09.1 e 09.2).
+- 2026-10-20 — **10 Os documentos viram POPs, um por cargo (PD-157)**
+  Status: Implementado nos arquivos; a tela não muda nesta entrega (o nome Conhecimento e o fim do "Ver Serviços" são da frente Fundação)
+  Date: 2026-10-20
+  Decision: 23 documentos em vez de 18. Cada um responde a uma pergunta prática, com a mesma estrutura (em que momento da empresa usar, passo a passo, exemplo preenchido, checklist, erros comuns, como fazer na The Growth). Saem o Calendário comercial 2026 e o Modelo de relatório mensal; a Descrição de cargos vira 8 documentos (`cargo-*`), apontados pelo Modelo de organograma; Matriz de campanhas vira Mapa de campanhas do funil e Calculadora de metas vira Calculadora de investimento pela meta. A descrição do cartão passa a ser a pergunta que o documento responde. Estruturação de mídia paga aplica com o Analista de mídia paga (o Especialista em rastreamento depende do GA4).
+  Why: reunião de 19/10 (PD-157).
+  Impacts: `src/content/materiais.ts` · `public/materiais/*` · `scripts/materiais/*`.
 
 ---
 
