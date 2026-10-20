@@ -165,7 +165,7 @@ export function NovaConversa() {
                 className="text-foreground [&_[data-slot=input-group]]:shadow-lg [&_[data-slot=input-group]]:shadow-black/20"
               />
 
-              <div role="status" className="min-h-5 text-center text-sm">
+              <div role="status" className="-my-2 min-h-5 text-center text-sm">
                 {procurando ? (
                   <Shimmer as="span" duration={1.6} className="[--color-muted-foreground:var(--brand-cloud)]">
                     Procurando o agente certo…
@@ -309,7 +309,7 @@ function FaltaDoCartao({ a, alternativa }: { a: AgenteNaTela; alternativa?: Agen
     const f = FONTE_QUE_FALTA[a.precisa]
     return (
       <p className="relative z-10 text-xs text-foreground">
-        Falta {a.precisa === "ga4" ? "o GA4" : "uma loja"} conectada.{" "}
+        Falta conectar {a.precisa === "ga4" ? "o GA4" : "uma loja"}.{" "}
         <Link to={f.to} className="font-medium text-link underline-offset-2 hover:underline">
           Conectar
         </Link>

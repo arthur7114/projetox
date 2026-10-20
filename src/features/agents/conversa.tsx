@@ -79,7 +79,8 @@ const NOMES: Record<string, string> = {
   mostrar_widget: "Gráfico",
 }
 
-const ehFerramenta = (p: Parte): p is ParteDeFerramenta => "toolCallId" in p
+/** As consultas da linha "Consultou …": o widget (mostrar_widget) não entra, porque aparece desenhado na mensagem. */
+const ehFerramenta = (p: Parte): p is ParteDeFerramenta => "toolCallId" in p && (p.type === "dynamic-tool" ? p.toolName : p.type.slice(5)) !== "mostrar_widget"
 const voltou = (p: ParteDeFerramenta) => p.state === "output-available" || p.state === "output-error"
 const nomeDe = (p: ParteDeFerramenta) => p.title ?? NOMES[p.type === "dynamic-tool" ? p.toolName : p.type.slice(5)] ?? "Consulta"
 const emFrase = (s: string) => (/^[A-Z]{2,}|^Meta/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1))
@@ -195,7 +196,7 @@ function inicial(alvo: string, conversa: string | null, params: URLSearchParams)
 }
 
 function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela }) {
-  const { empresa, ia, catalogo, anotarConversa, lerConversas, lerIa, favoritos, alternarFavorito } = mos
+  const { empresa, ia, catalogo, dossie, anotarConversa, lerConversas, lerIa, favoritos, alternarFavorito } = mos
   const [params] = useSearchParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -225,8 +226,10 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   }, [])
 
   const contexto = useNomesDoContexto(empresa.id, s.contexto)
-  const saldo = ia?.saldo ?? catalogo?.saldo ?? 0
-  const custoResposta = catalogo?.custoResposta ?? 1
+  const abertura = (location.state ?? null) as EstadoDaAbertura | null
+  // A conversa que a primeira tela encaminhou: a linha "A The Growth chamou…" fica no topo enquanto a sessão dura.
+  const [encaminhado, setEncaminhado] = useState(false)
+  const enviouAbertura = useRef<string | null>(null)
   const aceitaImagem = ia?.modelo?.imagem !== false
   const iaDesligada = !!ia && !ia.ligada
   const falta = agente.precisa ?? null
@@ -314,6 +317,27 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
     else void chat.sendMessage({ files: arquivos, metadata })
   }
 
+  // O pedido que a primeira tela encaminhou (PD-141) sai sozinho, uma vez, quando a IA está pronta. Sem a fonte, ou com a
+  // IA desligada, fica no campo e a tela diz o que falta.
+  useEffect(() => {
+    const pedido = abertura?.pedido?.trim()
+    if (!pedido || enviouAbertura.current === location.key || s.chat || s.carregando || !ia) return
+    if (falta || iaDesligada) {
+      enviouAbertura.current = location.key
+      if (campoRef.current && !campoRef.current.value) campoRef.current.value = pedido
+      return
+    }
+    // Fora do corpo do efeito (e cancelável): no modo estrito o efeito roda duas vezes, e o pedido sai uma só.
+    const t = window.setTimeout(() => {
+      enviouAbertura.current = location.key
+      setEncaminhado(!!abertura?.encaminhado)
+      mandar(pedido.slice(0, 4000), [])
+    }, 0)
+    return () => window.clearTimeout(t)
+    // `mandar` muda a cada render; só a abertura conta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [abertura, location.key, s.chat, s.carregando, ia, falta, iaDesligada])
+
   /** O envio do campo: sobe as imagens primeiro (a mensagem leva só a referência · PD-089). Falhou: texto e imagens ficam. */
   const enviar = async ({ text, files }: PromptInputMessage) => {
     const devolver = () => {
@@ -355,9 +379,10 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   // Antes do primeiro envio, o contexto que veio da URL ainda pode sair.
   const tirarChip = s.chat ? undefined : (k: ChipDoCampo["chave"]) => setS((x) => ({ ...x, contexto: { ...x.contexto, [k]: undefined } }))
 
-  const avisoDeFalta = falta && <AvisoDeFalta falta={falta} />
+  const alternativa = agente.alternativa ? mos.agenteDe(agente.alternativa) : undefined
+  const sufixoDoContexto = temContexto(contexto) ? `?${paramsDoContexto(contexto)}` : ""
+  const avisoDeFalta = falta && <AvisoDeFalta falta={falta} alternativa={alternativa} para={alternativa ? `/agents/${alternativa.id}${sufixoDoContexto}` : undefined} />
   const avisoSemMidia = !falta && agente.semMidia && <AvisoSemMidia meta={catalogo?.meta} />
-  const dicaAntes = falta ? undefined : `Pedir não gasta. A entrega custa ${creditosEm(agente.custo)}.`
   const fav = favoritos.includes(agente.id)
   const campoComum = {
     campoRef,
@@ -397,9 +422,8 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
         chat={s.chat}
         agente={agente}
         mos={mos}
-        saldo={saldo}
-        custoResposta={custoResposta}
         contexto={contexto}
+        encaminhado={encaminhado}
         aviso={aviso}
         onAviso={setAviso}
         avisoDeFalta={avisoDeFalta}
@@ -412,21 +436,29 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   else
     corpo = (
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-5 px-4 py-10">
-          <div className="flex flex-col items-center gap-2 text-center">
-            <p className="text-xl font-semibold text-balance">{agente.nome}</p>
-            <p className="max-w-lg text-sm text-pretty text-muted-foreground">
-              {contexto.achado?.titulo ? `Aberto a partir do achado "${contexto.achado.titulo}". ` : ""}
-              {agente.resumo} Lê sozinho: {agente.leSozinho.charAt(0).toLowerCase() + agente.leSozinho.slice(1)}.
-            </p>
-            {agente.semNumero && <p className="text-xs text-muted-foreground">Sem CRM conectado, este agente entrega o modelo sem número.</p>}
+        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-5 px-4 py-8">
+          {/* A abertura do agente (PD-140): a arte dele, o nome, a entrega e o que ele lê, com o dossiê a um clique. */}
+          <div className="overflow-hidden rounded-2xl border bg-card">
+            <ArteDoAgente agente={agente.id} apagada={!!falta} className="aspect-[320/110] w-full" />
+            <div className="flex flex-col gap-2 p-5">
+              <p className="font-display text-xl font-medium text-balance">{agente.nome}</p>
+              <p className="text-sm text-pretty">
+                <span className="text-muted-foreground">Entrega: </span>
+                {agente.entrega}.
+              </p>
+              <p className="text-sm text-pretty text-muted-foreground">
+                {contexto.achado?.titulo ? `Aberto a partir do achado "${contexto.achado.titulo}". ` : ""}
+                Lê sozinho: {agente.leSozinho.charAt(0).toLowerCase() + agente.leSozinho.slice(1)}.
+              </p>
+              <ContextoDaEmpresa nome={empresa.nome} atualizadoEm={dossie?.atualizadoEm ?? null} />
+              {agente.semNumero && <p className="text-xs text-muted-foreground">Sem CRM conectado, este agente entrega o modelo sem número.</p>}
+            </div>
           </div>
           {avisoDeFalta}
           {avisoSemMidia}
           {iaDesligada && <AvisoDaIa empresa={empresa} />}
-          {!falta && !iaDesligada && <CreditsNote compact falta={{ custo: agente.custo, oque: "Cada entrega" }} real={{ saldo, renova: renovaEm() }} />}
           {aviso && <Aviso aviso={aviso} />}
-          <Campo {...campoComum} placeholder={`Peça ao ${agente.nome.charAt(0).toLowerCase()}${agente.nome.slice(1)}…`} dica={iaDesligada ? undefined : dicaAntes} status={enviandoAnexos ? "submitted" : "ready"} ocupado={enviandoAnexos} onParar={() => undefined} autoFocus={window.matchMedia("(pointer: fine)").matches} alto />
+          <Campo {...campoComum} placeholder={`Peça ao ${agente.nome.charAt(0).toLowerCase()}${agente.nome.slice(1)}…`} status={enviandoAnexos ? "submitted" : "ready"} ocupado={enviandoAnexos} onParar={() => undefined} autoFocus={window.matchMedia("(pointer: fine)").matches} alto />
           {!falta && !iaDesligada && agente.starters.length > 0 && (
             <div role="group" aria-label="Sugestões para começar" className="flex flex-col">
               {agente.starters.map((t) => (
@@ -447,7 +479,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
 
   return (
     <>
-      <Topo direita={<span className="max-sm:hidden">Entrega: {creditosEm(agente.custo)}</span>}>
+      <Topo>
         <h1 className="min-w-0">
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" size="sm" className="max-w-full gap-1 px-2 font-medium" />}>
@@ -479,7 +511,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
             <SheetDescription>{agente.descricao}</SheetDescription>
           </SheetHeader>
           <div className="p-5">
-            <AgentAbout agente={agente} custoResposta={custoResposta} />
+            <AgentAbout agente={agente} empresa={empresa.nome} atualizadoEm={dossie?.atualizadoEm ?? null} />
           </div>
         </SheetContent>
       </Sheet>
@@ -487,19 +519,44 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   )
 }
 
-/** Sem a fonte de que o agente depende (PD-090 · PD-095 · PD-127): o fato e o caminho; o agente não roda até conectar. */
-function AvisoDeFalta({ falta }: { falta: FaltaDoAgente }) {
-  const t =
-    falta === "ga4"
-      ? { texto: "Este agente lê o funil do site no GA4, que ainda não está conectado nesta empresa. Conecte o GA4 em Integrações para ele rodar.", to: "/integrations?categoria=site" }
-      : { texto: "Este agente lê a loja (pedidos, receita e produtos), e nenhuma loja está conectada. Conecte a Nuvemshop em Integrações para ele rodar.", to: "/integrations?categoria=ecommerce" }
+/** O dossiê que todo agente lê (PD-129 · PD-144): quando foi atualizado e o link para ele. */
+function ContextoDaEmpresa({ nome, atualizadoEm }: { nome: string; atualizadoEm: string | null }) {
   return (
-    <p className="rounded-xl bg-muted/60 px-3 py-2.5 text-sm">
-      {t.texto}{" "}
-      <Link to={t.to} className={LINK}>
-        Abrir Integrações
+    <p className="text-xs text-muted-foreground">
+      {atualizadoEm ? `Lê o dossiê da ${nome}, atualizado em ${diaEMes(atualizadoEm.slice(0, 10))}. ` : `A ${nome} ainda não tem dossiê; com ele, o agente conhece o negócio. `}
+      <Link to="/settings?secao=context" className={LINK}>
+        {atualizadoEm ? "Ver o dossiê" : "Montar o dossiê"}
       </Link>
     </p>
+  )
+}
+
+/**
+ * Sem a fonte de que o agente depende (PD-090 · PD-095 · PD-127 · PD-142): o fato, o caminho para conectar e, quando há,
+ * o agente que faz o trabalho parecido sem ela, levando o mesmo contexto.
+ */
+function AvisoDeFalta({ falta, alternativa, para }: { falta: FaltaDoAgente; alternativa?: AgenteNaTela; para?: string }) {
+  const texto =
+    falta === "ga4"
+      ? "Este agente lê o funil do site no GA4, que ainda não está conectado nesta empresa. Conecte o GA4 em Integrações para ele rodar."
+      : "Este agente lê a loja (pedidos, receita e produtos), e nenhuma loja está conectada. Conecte a Nuvemshop em Integrações para ele rodar."
+  return (
+    <div role="status" className="flex flex-col gap-2 rounded-xl bg-muted/60 px-3 py-2.5 text-sm">
+      <p>
+        {texto}{" "}
+        <Link to={FONTE_QUE_FALTA[falta].to} className={LINK}>
+          Abrir Integrações
+        </Link>
+      </p>
+      {alternativa && para && (
+        <p className="text-muted-foreground">
+          Até lá, o {alternativa.nome.charAt(0).toLowerCase() + alternativa.nome.slice(1)} faz o trabalho parecido com a Meta Ads.{" "}
+          <Link to={para} className={LINK}>
+            Fazer com o {alternativa.nome.charAt(0).toLowerCase() + alternativa.nome.slice(1)}
+          </Link>
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -565,9 +622,8 @@ function ConversaAtiva({
   chat,
   agente,
   mos,
-  saldo,
-  custoResposta,
   contexto,
+  encaminhado,
   aviso,
   onAviso,
   avisoDeFalta,
@@ -579,9 +635,8 @@ function ConversaAtiva({
   chat: Chat<MensagemDoAgente>
   agente: AgenteNaTela
   mos: ValorDoMarketingOs
-  saldo: number
-  custoResposta: number
   contexto: ContextoFixado
+  encaminhado: boolean
   aviso: AvisoDaConversa | null
   onAviso: (a: AvisoDaConversa | null) => void
   avisoDeFalta: ReactNode
@@ -683,18 +738,21 @@ function ConversaAtiva({
   }
 
   const sugestoes: SugestaoDoAgente[] = busy ? [] : (ultimaDoAgente?.parts.findLast((p) => p.type === "data-suggestions")?.data.items ?? [])
-  const precoDe = (it: SugestaoDoAgente) => (it.acao === "gerar" ? creditosEm(agente.custo) : it.acao === "perguntar" ? creditosEm(custoResposta) : null)
 
   const gerandoAgora = busy && ultimaDaPessoa?.metadata?.gerar === true && !(ultimaDoAgente && messages.indexOf(ultimaDoAgente) > messages.indexOf(ultimaDaPessoa) && ultimaDoAgente.parts.some((p) => p.type === "data-deliverable"))
   const entregaNaUltima = ultimaDoAgente?.parts.findLast((p) => p.type === "data-deliverable")
   const frase = busy ? (gerandoAgora ? "O agente está montando a entrega." : "O agente está respondendo.") : ultimaDoAgente ? (entregaNaUltima?.type === "data-deliverable" ? `Entrega pronta: ${entregaNaUltima.data.entrega.titulo}.` : "Resposta pronta.") : ""
-  const dica = temEntrega ? `Cada resposta com dado custa ${creditosEm(custoResposta)} e não refaz a entrega.` : `Pedir não gasta. A entrega custa ${creditosEm(agente.custo)}.`
   const ultimaEhDaPessoa = messages[messages.length - 1]?.role === "user"
 
   return (
     <>
       <Conversation className="min-h-0" aria-live="off">
         <ConversationContent className="@container mx-auto w-full max-w-3xl gap-6 px-4 py-8">
+          {encaminhado && (
+            <p className="flex items-center gap-2 text-xs text-muted-foreground">
+              <ArteDoAgente agente={agente.id} className="h-6 w-10 rounded-sm" />A The Growth chamou o {agente.nome.charAt(0).toLowerCase() + agente.nome.slice(1)} para este pedido.
+            </p>
+          )}
           {messages.map((m, mi) => {
             const aoVivo = busy && m.id === ultimaDoAgente?.id && mi === messages.length - 1
             const consultas = m.parts.filter(ehFerramenta).filter((p) => aoVivo || voltou(p))
@@ -727,7 +785,6 @@ function ConversaAtiva({
                         <Deliverable
                           key={key}
                           entrega={p.data.entrega}
-                          custo={p.data.custo}
                           marca={empresa.nome}
                           fontes={fontes.length === 0}
                           acoes={{
@@ -749,6 +806,9 @@ function ConversaAtiva({
                         </div>
                       ) : null
                     if (p.type === "data-answer") return <AnswerBlocks key={key} a={p.data} showSources={fontes.length === 0} />
+                    // O gráfico ou os criativos com miniatura (PD-104 · PD-141): o mesmo renderizador do Perguntar à IA.
+                    if (p.type === "data-widget")
+                      return <WidgetCartao key={key} w={p.data} cx={{ moeda: p.data.moeda ?? "BRL", somenteLeitura: false, compacto: false }} className="gap-3 py-3 [--card-spacing:--spacing(3)]" />
                     if (p.type === "data-notice")
                       return (
                         <p key={key} className="rounded-xl bg-muted/60 px-3 py-2 text-sm">
@@ -809,10 +869,9 @@ function ConversaAtiva({
                       <Copy className="size-3.5" />
                     </MessageAction>
                     {avaliavel && <AnswerFeedback value={m.metadata?.feedback} onChange={(f) => void avaliar(m.id, f)} label="Avaliar este resultado" />}
-                    {!entrega && (m.metadata?.creditos ?? 0) > 0 && <span className="px-1 text-xs text-muted-foreground tabular-nums">{creditosEm(m.metadata?.creditos ?? 0)}</span>}
                     {mi === indiceDaUltimaEntrega && !busy && (
                       <Button variant="outline" size="xs" onClick={() => gerar("Gerar de novo")} disabled={iaDesligada} className="ml-1 tabular-nums">
-                        Gerar de novo · {creditosEm(agente.custo)}
+                        Gerar de novo
                       </Button>
                     )}
                   </MessageActions>
@@ -830,35 +889,28 @@ function ConversaAtiva({
       <div className="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-2.5 px-4 pb-4">
         {sugestoes.length > 0 && !iaDesligada && (
           <Suggestions role="group" aria-label="Sugestões" className="w-full flex-wrap">
-            {sugestoes.map((it) => {
-              const preco = precoDe(it)
-              return (
-                <Suggestion
-                  key={it.text}
-                  suggestion={it.text}
-                  onClick={() => escolher(it)}
-                  disabled={it.acao === "gerar" && iaDesligada}
-                  aria-label={preco ? `${it.text}, ${preco}` : it.text}
-                  className="h-auto min-h-8 max-w-full shrink rounded-md px-3 py-1 text-left font-normal whitespace-normal"
-                >
-                  {it.text}
-                  {preco && <span className="whitespace-nowrap text-muted-foreground tabular-nums">· {preco}</span>}
-                </Suggestion>
-              )
-            })}
+            {sugestoes.map((it) => (
+              <Suggestion
+                key={it.text}
+                suggestion={it.text}
+                onClick={() => escolher(it)}
+                disabled={it.acao === "gerar" && iaDesligada}
+                className="h-auto min-h-8 max-w-full shrink rounded-md px-3 py-1 text-left font-normal whitespace-normal"
+              >
+                {it.text}
+              </Suggestion>
+            ))}
           </Suggestions>
         )}
         {avisoDeFalta}
         {iaDesligada && <AvisoDaIa empresa={empresa} />}
         {aviso && <Aviso aviso={aviso} onRepetir={ultimaEhDaPessoa && !busy ? () => (onAviso(null), void regenerate()) : undefined} />}
-        {!iaDesligada && <CreditsNote compact falta={{ custo: temEntrega ? custoResposta : agente.custo, oque: temEntrega ? "Cada resposta com dado" : "Cada entrega" }} real={{ saldo, renova: renovaEm() }} />}
         <p ref={statusRef} role="status" tabIndex={-1} className="sr-only">
           {frase}
         </p>
         <Campo
           {...campo}
           placeholder={temEntrega ? "Pergunte sobre a entrega ou peça um ajuste…" : `Responda ou peça ao ${agente.nome.charAt(0).toLowerCase()}${agente.nome.slice(1)}…`}
-          dica={campo.desligado ? undefined : dica}
           status={enviandoAnexos ? "submitted" : status}
           ocupado={busy}
           onParar={() => void stop()}

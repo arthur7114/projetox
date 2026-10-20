@@ -71,12 +71,11 @@ export type CatalogoDeAgentes = {
 
 export type EstadoDaMeta = "com_dado" | "sincronizando" | "sem_conexao"
 
-export const useCatalogoDeAgentes = (empresa: string) => useApi<CatalogoDeAgentes>(`/api/agentes?empresa=${empresa}`)
+export const useCatalogoDeAgentes = (empresa: string | null | undefined) => useApi<CatalogoDeAgentes>(empresa ? `/api/agentes?empresa=${empresa}` : null)
 
 /** O estado da IA da empresa (`useIa`), com o modelo escolhido pelo espaço (PD-088): `imagem` diz se ele lê print. */
 export type EstadoDaIaDoAgente = EstadoDaIa & { modelo?: { id: string; nome: string; imagem: boolean } | null }
 
-export const creditosEm = (n: number) => `${n} ${n === 1 ? "crédito" : "créditos"}`
 
 // ─── A entrega ───────────────────────────────────────────────────────────────────────────────────────────────────
 

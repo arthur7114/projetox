@@ -250,15 +250,19 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
   useEffect(() => {
     if (!pergunta || !libs || !chat || bloqueado || enviandoRef.current || respondendo(chat)) return
     const q = pergunta.trim().slice(0, 4000)
-    perguntar(null)
-    if (!q) return
-    const alvo = chat.messages.length ? novoChat(libs, crypto.randomUUID(), []) : chat
-    if (alvo !== chat) setChat(alvo)
-    repin()
-    setAviso(null)
-    setIaCaiu(false)
-    const at = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-    void alvo.sendMessage({ parts: [{ type: "text", text: q }], metadata: { at } })
+    // Fora do corpo do efeito (e cancelável): no modo estrito o efeito roda duas vezes, e a pergunta sai uma só.
+    const t = window.setTimeout(() => {
+      perguntar(null)
+      if (!q) return
+      const alvo = chat.messages.length ? novoChat(libs, crypto.randomUUID(), []) : chat
+      if (alvo !== chat) setChat(alvo)
+      repin()
+      setAviso(null)
+      setIaCaiu(false)
+      const at = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+      void alvo.sendMessage({ parts: [{ type: "text", text: q }], metadata: { at } })
+    }, 0)
+    return () => window.clearTimeout(t)
     // `repin` muda a cada tela; só a pergunta nova conta.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pergunta, libs, chat, bloqueado, novoChat, perguntar])
