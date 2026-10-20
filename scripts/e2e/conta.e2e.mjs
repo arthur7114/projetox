@@ -115,6 +115,7 @@ async function esperarMeta(p, texto, ms = 30000) {
 
 const browser = await chromium.launch({ executablePath: process.env.E2E_CHROMIUM ?? "/opt/pw-browsers/chromium" })
 const errosDeConsole = []
+const pendentes = new Map()
 async function novaAba(viewport = { width: 1280, height: 860 }) {
   const ctx = await browser.newContext({ viewport, locale: "pt-BR" })
   // Diagnóstico: toda troca da empresa aberta fica registrada com o endereço e a pilha de quem trocou.
@@ -149,6 +150,10 @@ async function novaAba(viewport = { width: 1280, height: 860 }) {
     if (m.type() === "error") errosDeConsole.push(m.location()?.url ? `${m.text()} (${m.location().url})` : m.text())
   })
   page.on("pageerror", (e) => errosDeConsole.push(String(e)))
+  // Diagnóstico: as chamadas à API que ainda não responderam, para o fim do roteiro quando ele para.
+  page.on("request", (r) => r.url().includes("/api/") && pendentes.set(r, Date.now()))
+  page.on("requestfinished", (r) => pendentes.delete(r))
+  page.on("requestfailed", (r) => pendentes.delete(r))
   return { ctx, page }
 }
 
@@ -1017,6 +1022,11 @@ try {
 } catch (e) {
   falhas.push(`erro: ${e.message}`)
   passos.push(`✗ parou: ${e.message.split("\n")[0]}`)
+  for (const [nome, url] of [["app", APP], ["api", `${API}/api/saude`]]) {
+    const vivo = await fetch(url, { signal: AbortSignal.timeout(3000) }).then((r) => `responde ${r.status}`, (e) => `não responde (${e.cause?.code ?? e.name})`)
+    passos.push(`  · ${nome} ${vivo}`)
+  }
+  for (const [r, desde] of pendentes) passos.push(`  · sem resposta há ${Math.round((Date.now() - desde) / 1000)}s: ${r.method()} ${r.url()}`)
 } finally {
   await browser.close()
 }
