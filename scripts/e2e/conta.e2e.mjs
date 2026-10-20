@@ -241,12 +241,13 @@ try {
   ok(!(await a.getByText("Receita").first().isVisible().catch(() => false)), "empresa real: nenhum número do seed no Início")
   await a.screenshot({ path: `${FOTOS}/01-empresa-real.png` })
 
-  // Outras telas de dado também dão lacuna; Formações abre
+  // Outras telas de dado também dão lacuna; Formações ficou oculta e leva ao Início (PD-103)
   await a.goto(`${APP}/goals`)
   await a.getByText("A Loja Teste ainda não tem fonte conectada.").waitFor()
   ok(await a.getByRole("heading", { name: "Metas" }).isVisible(), "Metas da empresa real: título + lacuna")
   await a.goto(`${APP}/learn`)
-  ok(await a.getByRole("heading", { name: "Formações", level: 1 }).isVisible(), "Formações abre na empresa real")
+  await a.waitForURL(`${APP}/`)
+  ok(!(await a.getByRole("link", { name: "Formações" }).count()), "Formações oculta: /learn leva ao Início e o menu não tem o item (PD-103)")
   await a.goto(`${APP}/integrations`)
   const semFonte = await visivel(a.getByText("Nenhuma fonte conectada na Loja Teste."))
   ok(semFonte, "Integrações da empresa real: nenhuma fonte conectada")
@@ -311,7 +312,7 @@ try {
   ok(await visivel(painelSemDado.getByText(/No print: investimento de R\$ 1\.234, 56 compras e CPA de R\$ 22,04 \(1 imagem lida\)\. A Meta Ads não está conectada/), 20000), "sem a Meta Ads: a IA lê o print das campanhas e responde")
   const peloPrint = (await openrouter()).chamadas.filter((r) => r.ferramentas.includes("responder")).at(-1)
   ok(peloPrint?.imagens === 1 && peloPrint?.imagensComDado === 1, `o print vai ao modelo como imagem (${JSON.stringify(peloPrint && [peloPrint.imagens, peloPrint.imagensComDado])})`)
-  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.creditos === 1), "a resposta lida do print é resposta com dado: 1 crédito (PD-064)")
+  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.n >= 1) && (await gw("/teste/uso")).perguntar?.creditos === 0, "a resposta lida do print é medida, sem crédito (créditos fora do produto · PD-106)")
   await a.screenshot({ path: `${FOTOS}/05-perguntar-print-sem-meta.png` })
   await painelSemDado.getByRole("button", { name: "Fechar" }).click()
   // O agente de mídia do Marketing OS sem a Meta Ads (PD-089): trabalha com o print das campanhas. Pedir não gasta.
@@ -488,19 +489,19 @@ try {
   await a.goto(`${APP}/performance`)
   await a.getByRole("button", { name: "Perguntar à IA" }).click()
   const painel = a.getByRole("complementary", { name: "Perguntar à IA" })
-  ok(await visivel(painel.getByText("Claude Opus 5.5 responde · 1 crédito por resposta com dado")), "o rodapé diz o modelo que responde e o custo")
+  ok(await visivel(painel.getByText("Claude Opus 5.5 responde", { exact: true })), "o rodapé diz o modelo que responde, sem custo (PD-106)")
   const campo = painel.getByRole("textbox", { name: "Pergunte sobre os dados desta tela" })
   await campo.fill("por que o CPA subiu?")
   await campo.press("Enter")
   ok(await visivel(painel.getByText(/CPA R\$ [\d.,]+ em .+ vs .+/)), "Perguntar à IA: a resposta com o CPA lido da Meta Ads")
   ok(await visivel(painel.getByText("Consultou Meta Ads e achados")), "e o que a IA consultou")
-  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.creditos === perguntasAntes.creditos + 1), "a resposta com dado gasta 1 crédito, no servidor (PD-064)")
+  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.n === perguntasAntes.n + 1) && (await gw("/teste/uso")).perguntar?.creditos === perguntasAntes.creditos, "a resposta com dado é medida e não cobra (PD-106)")
   await campo.fill("quais as vendas da loja?")
   await campo.press("Enter")
   ok(await visivel(painel.getByText("A loja não está conectada", { exact: false })), "fora das fontes: diz o que falta")
   ok(await ate(async () => (await gw("/teste/uso")).perguntar?.n === perguntasAntes.n + 2), "a resposta sem dado entra na medição")
   const uso = await gw("/teste/uso")
-  ok(uso.perguntar.creditos === perguntasAntes.creditos + 1 && uso.leitura?.n >= 3 && uso.insights?.n === 1 && uso.perguntar.custo > 0, `e não gasta crédito; leitura e Insights medidos, sem crédito, com o custo do OpenRouter (${JSON.stringify(uso)})`)
+  ok(uso.perguntar.creditos === perguntasAntes.creditos && uso.leitura?.n >= 3 && uso.insights?.n === 1 && uso.perguntar.custo > 0, `e não gasta crédito; leitura e Insights medidos, sem crédito, com o custo do OpenRouter (${JSON.stringify(uso)})`)
   const reg = (await openrouter()).chamadas.slice(chamadasAntes).filter((r) => r.ferramentas.includes("responder"))
   ok(reg.length > 0 && reg.every((r) => r.modelo === "anthropic/claude-opus-5.5" && r.chave === chaveDoEspaco && r.stream && r.usoIncluido && r.temperatura === null && [null, "auto"].includes(r.escolha) && r.cache), `o modelo do espaço, com a chave do espaço, em stream, com cache e sem ferramenta forçada (${JSON.stringify(reg.map((r) => [r.modelo, r.escolha, r.cache]))})`)
   ok(reg.some((r) => r.raciocinios.some((x) => x?.startsWith("assinatura-"))), "na mesma resposta, o raciocínio volta assinado")
@@ -517,7 +518,7 @@ try {
   const comImagem = (await openrouter()).chamadas.slice(chamadasAntes).filter((r) => r.ferramentas.includes("responder") && r.imagens > 0)
   ok(comImagem.length > 0 && comImagem.every((r) => r.imagens === 1 && r.imagensComDado === 1), `o modelo recebe a imagem (image_url com o dado) (${JSON.stringify(comImagem.map((r) => [r.imagens, r.imagensComDado]))})`)
   ok(await visivel(painel.getByRole("link", { name: "Abrir campanhas.png" })), "a imagem fica na pergunta, no histórico")
-  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.creditos === perguntasAntes.creditos + 2), "a resposta com o print gasta 1 crédito, como qualquer resposta com dado")
+  ok(await ate(async () => (await gw("/teste/uso")).perguntar?.n === perguntasAntes.n + 3) && (await gw("/teste/uso")).perguntar?.creditos === perguntasAntes.creditos, "a resposta com o print é medida, sem crédito")
   await a.screenshot({ path: `${FOTOS}/05-perguntar-imagem.png` })
   await a.reload()
   await a.getByRole("button", { name: "Perguntar à IA" }).click()
@@ -541,7 +542,7 @@ try {
   await painel.getByRole("button", { name: "Fechar" }).click()
 
   await a.goto(`${APP}/settings?secao=creditos`)
-  ok(await visivel(a.getByRole("region", { name: "Saldo" }).getByText("297", { exact: true })), "Créditos de IA: o saldo do espaço no banco (300 − 3: o print sem a Meta Ads e as duas respostas com dado)")
+  ok(await visivel(a.getByRole("region", { name: "Saldo" }).getByText("300", { exact: true })), "Créditos de IA: o Perguntar à IA não gasta mais o saldo do espaço (PD-106)")
   ok(await visivel(a.getByRole("region", { name: /Consumo em/ }).getByText("Perguntar à IA")), "consumo por funcionalidade")
   await a.getByRole("button", { name: "Comprar créditos" }).click()
   await a.getByRole("dialog").getByRole("button", { name: /^Pedir 100 créditos por R\$\s50$/ }).click()
@@ -555,7 +556,7 @@ try {
   const usoDoAgente = async () => (await gw("/teste/uso"))["marketing-os"] ?? { n: 0, creditos: 0 }
   const chamadasDoAgente = (await openrouter()).chamadas.length
   await a.goto(`${APP}/agents`)
-  const barra = a.getByRole("complementary", { name: "Conversas do Marketing OS" })
+  const barra = a.getByRole("complementary", { name: "Conversas com os agentes" })
   await a.getByRole("heading", { name: "Nova conversa", level: 1 }).waitFor()
   ok(await visivel(barra.getByRole("link", { name: /^Plano a partir do print das campanhas/ })), "Marketing OS: a conversa do print, de antes da Meta Ads, segue na barra")
   const listaDeAgentes = a.getByRole("list", { name: /^\d+ agentes?$/ })
@@ -655,15 +656,14 @@ try {
   ok(await visivel(a.getByText("Montei os totais do período e o CPA por campanha, do menor ao maior."), 20000), "Criar dashboard: a IA monta pelo pedido")
   const previa = a.getByRole("list", { name: "CPA por campanha, do menor ao maior" })
   ok(await visivel(previa.getByText("Prospecção"), 15000) && await visivel(previa.getByText("Remarketing")), "a prévia desenhada com o dado real")
-  ok(await visivel(a.getByText("5 créditos usados")), "a prévia diz o que custou")
-  ok(await ate(async () => (await gw("/teste/uso")).dashboards?.creditos === 5), "e o servidor cobra 5 créditos quando a prévia chega")
+  ok(await ate(async () => (await gw("/teste/uso")).dashboards?.n >= 1) && (await gw("/teste/uso")).dashboards?.creditos === 0, "a prévia é medida e não cobra (PD-106)")
   const doCompositor = (await openrouter()).chamadas.slice(chamadasDoDashboard).filter((r) => r.ferramentas.includes("montar_dashboard"))
   ok(doCompositor.length === 1 && doCompositor[0].modelo === "anthropic/claude-opus-5.5" && doCompositor[0].chave === chaveDoEspaco, `uma chamada ao modelo do espaço (${JSON.stringify(doCompositor.map((r) => [r.modelo, r.ferramentas]))})`)
   await a.screenshot({ path: `${FOTOS}/16.2-previa.png`, fullPage: true })
   await a.getByRole("button", { name: "Salvar dashboard" }).click()
   await a.waitForURL(/\/dashboards\/[0-9a-f-]{36}$/)
   ok(await visivel(a.getByRole("heading", { name: "CPA por campanha", level: 1 })) && await visivel(a.getByText("Pedido: “CPA por campanha e o investimento do período”")), "salvar abre o dashboard novo, com o pedido")
-  ok((await gw("/teste/uso")).dashboards?.creditos === 5, "salvar não gasta crédito")
+  ok((await gw("/teste/uso")).dashboards?.creditos === 0, "salvar não gasta crédito")
   // Compartilhar: o link público abre sem login e para de abrir ao revogar (16.3).
   await a.getByRole("button", { name: "Compartilhar" }).click()
   const dLink = a.getByRole("dialog")
@@ -693,7 +693,7 @@ try {
   await pedidoDoDashboard.fill("vendas da loja por produto")
   await pedidoDoDashboard.press("Enter")
   ok(await visivel(a.getByText("O conector de loja chega em breve; nada foi cobrado.", { exact: false }), 20000) && await visivel(a.getByRole("link", { name: "Ver em Integrações" })), "pedido que depende da loja: diz o conector que falta e leva a Integrações")
-  ok(await ate(async () => (await gw("/teste/uso")).dashboards?.n === 2) && (await gw("/teste/uso")).dashboards?.creditos === 5, "e não gasta crédito (medido, sem crédito)")
+  ok(await ate(async () => (await gw("/teste/uso")).dashboards?.n === 2) && (await gw("/teste/uso")).dashboards?.creditos === 0, "e não gasta crédito (medido, sem crédito)")
 
   // ── 4g. Relatórios e Resumos da IA (08 · PD-066 · PD-092) ──────────────────────────────────────────────────────
   await a.goto(`${APP}/reports`)
@@ -764,7 +764,7 @@ try {
   ok(await visivel(historico.getByText("Campanhas da semana")) && (await historico.getByRole("listitem").filter({ hasText: "Executivo semanal" }).count()) === 2, "o Histórico guarda as execuções: o relatório gerado, o enviado e o resumo")
   await a.screenshot({ path: `${FOTOS}/08-historico.png`, fullPage: true })
   await a.goto(`${APP}/settings?secao=creditos`)
-  ok(await visivel(a.getByRole("region", { name: "Saldo" }).getByText("282", { exact: true })), "o saldo do espaço depois de tudo: 297 − 8 da entrega − 1 da resposta do agente − 5 do dashboard − 1 do resumo")
+  ok(await visivel(a.getByRole("region", { name: "Saldo" }).getByText("290", { exact: true })), "o saldo do espaço depois de tudo: 300 − 8 da entrega − 1 da resposta do agente − 1 do resumo (Perguntar à IA e dashboards não gastam · PD-106)")
 
   // ── 4h. Sino (PD-093): os achados novos de Precisa de ação avisam quem é da empresa ────────────────────────────
   await a.goto(`${APP}/`)
@@ -787,9 +787,9 @@ try {
     await a.keyboard.press("Escape")
   }
 
-  // ── 4i. Beta (PD-065 · PD-087): só Análise competitiva e Monitor de GEO mostram dado de exemplo, rotulado ─────
+  // ── 4i. Beta (PD-087 · PD-103): só Concorrentes e Monitor de GEO mostram dado de exemplo, rotulado ─────────────
   await a.goto(`${APP}/competitors`)
-  ok(await visivel(a.getByRole("heading", { name: "Análise competitiva", level: 1 })) && await visivel(a.getByRole("note").getByText("Beta · dados de exemplo para você conhecer a área.")), "Análise competitiva: a faixa Beta · dados de exemplo")
+  ok(await visivel(a.getByRole("heading", { name: "Concorrentes", level: 1 })) && await visivel(a.getByRole("note").getByText("Beta · dados de exemplo para você conhecer a área.")), "Concorrentes: a faixa Beta · dados de exemplo")
   await a.screenshot({ path: `${FOTOS}/17-beta.png` })
 
   // Job de hora em hora (PD-082): só com o CRON_SECRET; responde na hora e roda depois. A rodada de hora reimporta
