@@ -1,5 +1,14 @@
 #!/usr/bin/env bash
 . "$(dirname "$0")/comum.sh"
+# O ambiente de outro e2e em andamento (a trava do rodar.sh) não é derrubado.
+dono="$(cat "$aqui/trava/dono" 2>/dev/null || true)"
+if [ -n "$dono" ] && [ "$dono" != "${E2E_DONO:-}" ] && kill -0 "$dono" 2>/dev/null; then
+  echo "o ambiente é do e2e em andamento (processo $dono): nada derrubado" >&2
+  exit 1
+fi
+# Chamado pelo rodar.sh: só o ambiente que o subir.sh desta rodada levantou (se ele parou antes, por porta ocupada,
+# o ambiente é de outro).
+if [ -n "${E2E_DONO:-}" ] && [ "$(cat "$aqui/ambiente.dono" 2>/dev/null)" != "$E2E_DONO" ]; then echo "nada desta rodada para derrubar"; exit 0; fi
 # Cada processo com os descendentes: o `npx vite preview` deixa o `vite preview` como filho, que seguraria a porta 5173
 # (e a próxima rodada serviria o build antigo).
 matar() {
@@ -17,4 +26,5 @@ for p in vite api gotrue gateway; do
   rm -f "$aqui/$p.pid" "$aqui/$p.porta"
 done
 if [ -f "$aqui/pg.dir" ]; then d="$(cat "$aqui/pg.dir")"; ${como[@]+"${como[@]}"} "$(pg_config --bindir)/pg_ctl" -D "$d/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$d" "$aqui/pg.dir"; fi
+rm -f "$aqui/ambiente.dono"
 echo parado
