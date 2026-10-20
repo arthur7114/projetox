@@ -55,10 +55,10 @@ function ContextSelect({
 // A Comparação sai por **container query**, não por viewport: a largura útil depende da sidebar e do
 // painel do Ask AI, então a 768px (onde a sidebar vira rail de 256px) a régua de viewport mostrava um
 // controle que não cabia e a página inteira rolava 39px na horizontal (critique 07 · 2026-09-21).
-// Ask AI nunca sai da tela. Abaixo de `md` os separadores saem: com "Clínica Aurora" no seletor (PD-041) o
+// Ask AI só sai na tela que tem a própria caixa de conversa (o Início · PD-135). Abaixo de `md` os separadores saem: com "Clínica Aurora" no seletor (PD-041) o
 // header passava 28px da tela a 390px.
 export function AppHeader() {
-  const { open, setOpen, header, setHeader } = useAskContext()
+  const { open, setOpen, header, setHeader, conversaNaTela } = useAskContext()
 
   return (
     <header className="@container flex h-14 min-w-0 shrink-0 items-center gap-2 border-b bg-background px-4">
@@ -71,6 +71,8 @@ export function AppHeader() {
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {/* Notificações no aplicativo (PD-037): o sino fica ao lado do Perguntar à IA e, como ele, nunca sai. */}
         <NotificationsMenu />
+        {/* Na tela com a própria caixa de conversa (o Início · PD-135) o botão sai: seria a mesma conversa duas vezes. */}
+        {!conversaNaTela && (
         <Button variant={open ? "secondary" : "outline"} size="sm" onClick={() => setOpen(!open)} aria-pressed={open} aria-label="Perguntar à IA" aria-keyshortcuts="/" title="Atalho: /">
           {/* Sem ícone de brilho (PD-076): o rótulo diz o que é. Em container estreito fica "IA", porque o
               rótulo inteiro empurrava a página para 427px num viewport de 390; o nome acessível segue no aria-label. */}
@@ -79,6 +81,7 @@ export function AppHeader() {
           </span>
           <kbd aria-hidden className="ml-1 hidden rounded border bg-muted px-1 font-sans text-[11px] leading-4 text-muted-foreground @xl:inline">/</kbd>
         </Button>
+        )}
       </div>
     </header>
   )
