@@ -19,8 +19,15 @@ case "$(uname -s)" in
     ;;
 esac
 export E2E_CACHE="$aqui"
+# O que o subir.sh levantou (PIDs ou portas, a pasta do Postgres, o dono), para o parar.sh. Numa subpasta: a versão
+# antiga dos scripts, ainda em outras worktrees, gravava esses arquivos na raiz do cache e sobrescrevia os de outro e2e.
+estado="$aqui/ambiente"
 # O app e a API do roteiro: por padrão as portas de desenvolvimento; outras se o `npm run dev` estiver de pé nelas.
 export E2E_PORTA_WEB="${E2E_PORTA_WEB:-5173}" E2E_PORTA_API="${E2E_PORTA_API:-4111}"
+# A porta tem alguém escutando (em 127.0.0.1 ou ::1)?
+ocupada() {
+  ! node -e 'const p=+process.argv[1],n=require("net");let f=2;for(const h of["127.0.0.1","::1"])n.connect(p,h).once("connect",()=>process.exit(1)).once("error",()=>--f||process.exit(0))' "$1"
+}
 # initdb não roda como root: no container, o cluster fica com o usuário postgres.
 como=()
 if [ "$(id -u)" = "0" ]; then como=(runuser -u postgres --); fi

@@ -80,14 +80,27 @@ Cache, logs, e-mails (`correio.jsonl`) e fotos das telas ficam em `$E2E_CACHE` (
 Chromium em `$E2E_CHROMIUM` (padrão `/opt/pw-browsers/chromium`). `subir.sh` e `parar.sh` sobem e derrubam o
 ambiente sem rodar o roteiro, para testar à mão.
 
-Portas: Postgres 54329, Supabase Auth 9999, gateway 54321 e SMTP 2525 fixas, então um e2e por máquina de cada vez; o
-app e a API em `E2E_PORTA_WEB` e `E2E_PORTA_API` (padrão 5173 e 4111, as do `npm run dev`). Com alguma ocupada,
-`subir.sh` para antes de começar e diz qual.
+Portas: Postgres 54329, Supabase Auth 9999, gateway 54321 e SMTP 2525 fixas; o app e a API em `E2E_PORTA_WEB` e
+`E2E_PORTA_API` (padrão 5173 e 4111, as do `npm run dev`). Um e2e por máquina de cada vez: o `rodar.sh` pega a trava
+`$E2E_CACHE/trava` e, se outro e2e estiver rodando (ou as portas fixas ocupadas), espera até 30 min em vez de falhar. O
+`parar.sh` da rodada só derruba o ambiente que o `subir.sh` dela levantou, nunca o de outra worktree.
+
+**Node 24**, o da produção (Vercel), também no Mac e no Linux: o `rodar.sh` recusa outro. No Node 22 (undici 6),
+quando o coletor de lixo recolhe o clone do Request que o Mastra lê antes das rotas (`c.req.raw.clone().json()`), o
+corpo do original se perde e a API responde 500 "Body is unusable" num POST qualquer: o roteiro caía ao acaso em
+Relatórios, Comprar créditos, Agentes ou Dashboards. Com `gc()` forçado: 597 de 600 POSTs falham no Node 22.17, nenhum no
+24. Vale também para o `npm run dev:api` local.
+
+Diagnóstico: `lento.mjs` entra com `--import` no gateway, na API e no `vite preview` e registra a requisição que passa de
+3 s (no log de cada um) e cada acesso (`logs/<processo>-acessos.log`). Quando o roteiro para, diz se o app e a API ainda
+respondem e quais chamadas à API ficaram sem resposta.
 
 ## Windows (Git Bash ou PowerShell, sem administrador)
 
 Uma vez por máquina, em `C:\Users\kbrit\tools\`, só dos sites oficiais e sem instalador:
 
+- `node24`: o zip do Node 24 para `win-x64` do nodejs.org/dist/latest-v24.x (conferir o SHASUMS256), a pasta de dentro
+  do zip;
 - `postgres17`: o zip de binários do Postgres 17 da EnterpriseDB (enterprisedb.com/download-postgresql-binaries), a
   pasta `pgsql` do zip;
 - `go`: o zip do Go para `windows-amd64` do go.dev/dl.
@@ -98,7 +111,7 @@ compila o Supabase Auth (`gotrue.exe`, uns 5 min) em `%TEMP%\thegrowth-e2e`.
 Antes do `npm run e2e`, no mesmo terminal (Git Bash):
 
 ```bash
-export PATH="/c/Users/kbrit/tools/postgres17/bin:/c/Users/kbrit/tools/go/bin:$PATH"
+export PATH="/c/Users/kbrit/tools/node24:/c/Users/kbrit/tools/postgres17/bin:/c/Users/kbrit/tools/go/bin:$PATH"
 export npm_config_script_shell="C:/Program Files/Git/bin/bash.exe"
 export E2E_PORTA_WEB=5299 E2E_PORTA_API=4299
 ```
@@ -106,7 +119,7 @@ export E2E_PORTA_WEB=5299 E2E_PORTA_API=4299
 No PowerShell:
 
 ```powershell
-$env:PATH = "C:\Users\kbrit\tools\postgres17\bin;C:\Users\kbrit\tools\go\bin;$env:PATH"
+$env:PATH = "C:\Users\kbrit\tools\node24;C:\Users\kbrit\tools\postgres17\bin;C:\Users\kbrit\tools\go\bin;$env:PATH"
 $env:npm_config_script_shell = "C:/Program Files/Git/bin/bash.exe"
 $env:E2E_PORTA_WEB = "5299"; $env:E2E_PORTA_API = "4299"
 ```

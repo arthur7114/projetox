@@ -16,19 +16,20 @@ banco escuta só no socket da pasta temporária, sem TCP. Como root (container),
 
 Uma vez por máquina: o Postgres 17 portátil, do zip oficial de binários da EnterpriseDB
 (enterprisedb.com/download-postgresql-binaries), descompactado em `C:\Users\kbrit\tools\postgres17` (a pasta `pgsql` do
-zip, sem `pgAdmin 4` e `StackBuilder`).
+zip, sem `pgAdmin 4` e `StackBuilder`). O `node24` e o `go` das linhas abaixo são do e2e (`scripts/e2e/README.md`): as
+mesmas linhas servem para os dois.
 
 Antes do `npm run db:test`, no mesmo terminal:
 
 ```bash
-export PATH="/c/Users/kbrit/tools/postgres17/bin:/c/Users/kbrit/tools/go/bin:$PATH"
+export PATH="/c/Users/kbrit/tools/node24:/c/Users/kbrit/tools/postgres17/bin:/c/Users/kbrit/tools/go/bin:$PATH"
 export npm_config_script_shell="C:/Program Files/Git/bin/bash.exe"
 ```
 
 No PowerShell:
 
 ```powershell
-$env:PATH = "C:\Users\kbrit\tools\postgres17\bin;C:\Users\kbrit\tools\go\bin;$env:PATH"
+$env:PATH = "C:\Users\kbrit\tools\node24;C:\Users\kbrit\tools\postgres17\bin;C:\Users\kbrit\tools\go\bin;$env:PATH"
 $env:npm_config_script_shell = "C:/Program Files/Git/bin/bash.exe"
 ```
 
