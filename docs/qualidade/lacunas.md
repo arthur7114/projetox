@@ -190,15 +190,15 @@ Visto      "GD | Instagram | Visitas ao perfil" otimiza visitas ao perfil e apar
 Esperado   Campanha cujo objetivo não é o resultado da conta mostra "—" no custo por resultado e o resultado dela (o que ela otimiza) numa nota, como a coluna Resultados do Gerenciador de Anúncios.
 Evidência  /performance em 19/10, depois da PD-097.
 
+## Resolvidas
+
 ## L-023 · O roteiro e2e não roda nesta máquina (precisa do Go)
-Status aberta · P2 · Claude · 2026-10-19
+Status resolvida · P2 · Claude · 2026-10-19
 Onde       scripts/e2e/rodar.sh
 Regra      CLAUDE.md › Validar antes de concluir
 Visto      `npm run e2e` para com "precisa do Go (go.dev/dl)". A PD-097 subiu validada por typecheck, lint, build, db:test e auditoria em produção, sem o e2e.
 Esperado   Instalar o Go (brew install go) ou rodar o e2e no CI a cada push.
-Evidência  Saída do comando em 19/10.
-
-## Resolvidas
+Evidência  Saída do comando em 19/10. Resolvida em 20/10 (frente Ferramentas): Go e Postgres 17 portáteis em C:Userskbrit	ools e os scripts de `scripts/db-test` e `scripts/e2e` rodando no Windows (README de cada pasta); `npm run e2e` com "tudo passou".
 
 ## L-001 · Lista de contas da Meta empurra o botão para fora do diálogo
 Status resolvida · P0 · Arthur · 2026-10-19
