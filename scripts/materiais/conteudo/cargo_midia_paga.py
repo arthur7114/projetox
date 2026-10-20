@@ -35,17 +35,17 @@ DOC = {
         {
             "eyebrow": "O cargo",
             "titulo": "O que faz no dia a dia",
-            "intro": "Metade do trabalho é dentro das plataformas. A outra metade é conversa: pedir criativo, alinhar a oferta com o comercial e explicar o número para quem não opera.",
+            "intro": "Metade do trabalho é dentro das plataformas; a outra metade é conversa com criação e comercial.",
             "blocos": [
                 {
                     "tipo": "colunas",
                     "colunas": [
                         {"titulo": "Responsabilidades", "itens": [
-                            "Estruturar campanhas na Meta Ads e no Google Ads, com nomes e UTMs no padrão.",
-                            "Ler a conta todo dia: investimento, CPM, CTR, custo por resultado e ritmo do orçamento.",
-                            "Distribuir a verba entre campanhas com regra combinada, sem mexer no susto.",
-                            "Pedir criativo novo antes do cansaço, com briefing e o dado do que já funciona.",
-                            "Testar público, criativo e oferta, um de cada vez, e cuidar da medição (pixel e API de Conversões).",
+                            "Montar as campanhas da Meta Ads e do Google Ads, com nomes e UTMs no padrão.",
+                            "Ler a conta todo dia, do CPM ao custo por resultado.",
+                            "Mover verba por regra, nunca no susto.",
+                            "Pedir criativo novo antes do cansaço.",
+                            "Testar público, criativo e oferta, e cuidar do pixel e da API de Conversões.",
                         ]},
                         {"titulo": "Entregas da semana e do mês", "itens": [
                             "Leitura semanal com uma decisão para cada campanha fora da meta.",
@@ -120,7 +120,7 @@ DOC = {
         },
     ],
     "passos_titulo": "Como contratar e fazer dar certo",
-    "passos_intro": "Da vaga ao fim do terceiro mês. O processo leva de quatro a seis semanas; o teste prático é a etapa que mais separa candidatos.",
+    "passos_intro": "Da vaga ao fim do terceiro mês, em quatro a seis semanas de processo. O teste prático é a etapa que mais separa candidatos.",
     "fluxo": ["Escrever a vaga", "Triar", "Entrevistar", "Teste prático", "Primeiros 90 dias"],
     "passos": [
         {
@@ -148,22 +148,21 @@ DOC = {
             "titulo": "Entrevistar",
             "oque": "Cinco perguntas que mostram como a pessoa pensa. Dê nota de 1 a 5 logo depois de cada resposta.",
             "como": [
-                "**\"O CPL subiu 40% nesta semana. O que você olha, e em que ordem?\"** Quer ouvir uma sequência: CPM (leilão, data comercial), CTR (criativo cansado), conversão da página e medição (pixel parou). Desconfie de \"trocaria o público\" de cara.",
-                "**\"Me conte uma campanha que deu errado.\"** Quer um caso real, com número, a hipótese errada e o que mudou depois.",
-                "**\"Você tem R$ 20 mil e três campanhas. Como divide?\"** Quer ouvir custo histórico de cada uma, a meta, uma verba de teste e quando vai rever.",
-                "**\"Como você pede um criativo ao designer?\"** Quer ouvir objetivo, público, o gancho que já funciona, formatos e prazo.",
-                "**\"Como você sabe que uma venda veio do anúncio?\"** Quer ouvir UTM, pixel e API de Conversões, e que plataforma, GA4 e loja contam diferente.",
+                "**\"O CPL subiu 40% nesta semana. O que você olha, e em que ordem?\"** Espere ouvir uma sequência: CPM (leilão, data comercial), CTR (criativo cansado), conversão da página e medição (pixel parou). Desconfie de \"trocaria o público\" de cara.",
+                "**\"Me conte uma campanha que deu errado.\"** Espere um caso real, com número, a hipótese errada e o que mudou depois.",
+                "**\"Você tem R$ 20 mil e três campanhas. Como divide?\"** Espere ouvir custo histórico de cada uma, a meta, uma verba de teste e quando vai rever.",
+                "**\"Como você pede um criativo ao designer?\"** Espere ouvir objetivo, público, o gancho que já funciona, formatos e prazo.",
+                "**\"Como você sabe que uma venda veio do anúncio?\"** Espere ouvir UTM, pixel e API de Conversões, e que plataforma, GA4 e loja contam diferente.",
             ],
         },
         {
             "titulo": "Teste prático",
-            "oque": "Duas a três horas, com dados de exemplo ou da sua conta sem os nomes. Pague o teste quando passar de duas horas.",
+            "oque": "Duas a três horas, com dados de exemplo ou da sua conta sem os nomes. Pague o teste quando passar de duas horas, e nunca peça para mexer na sua conta real.",
             "como": [
-                "Mande 8 campanhas com 60 dias por semana: investimento, impressões, cliques, resultados e custo.",
+                "Mande uma planilha com 8 campanhas e 60 dias de dados, semana a semana: investimento, impressões, cliques, resultados e custo.",
                 "Peça o diagnóstico em cinco linhas, a divisão de R$ 30 mil para o mês seguinte e dois testes, com hipótese e prazo.",
                 "Avalie de 1 a 5: leitura (achou o que pesa?), decisão (a verba segue o dado?) e clareza (o gerente entende em cinco minutos?).",
             ],
-            "atencao": "Nunca peça para mexer na sua conta real nem para criar campanha de graça para o seu negócio.",
         },
         {
             "titulo": "Primeiros 90 dias",
@@ -198,7 +197,7 @@ DOC = {
             }
         ],
         "numeros": [("R$ 34", "CPL no dia 90 (era R$ 48)"), ("353", "leads por mês com os mesmos R$ 12 mil (eram 250)"), ("6", "vídeos novos por mês (era 1 por trimestre)")],
-        "desfecho": "A Vitta contratou a Juliana. No primeiro mês ela não mexeu na verba: achou o pixel contando o mesmo lead duas vezes e trocou o formulário instantâneo por um com pergunta de filtro (o CPL subiu na primeira semana, como ela avisou). Com seis vídeos por mês gravados na própria clínica, o CPL chegou a R$ 34 no dia 90. O contrato com a agência terminou no quarto mês.",
+        "desfecho": "A Vitta contratou a Juliana. No primeiro mês ela não mexeu na verba: achou o pixel contando o mesmo lead duas vezes e trocou o formulário instantâneo por um com pergunta de filtro (o CPL subiu na primeira semana, como ela avisou). Com seis vídeos por mês gravados na clínica, o CPL chegou a R$ 34 no dia 90, e o contrato com a agência terminou no quarto mês.",
     },
     "checklist_titulo": "Antes, durante e depois da contratação",
     "checklist": [
@@ -246,8 +245,8 @@ DOC = {
     "plataforma": [
         {"onde": "Inteligência › Dashboards", "oque": "O Desempenho mostra cada campanha com investimento, resultado, custo e ROAS. A leitura diária começa aqui, sem exportar planilha."},
         {"onde": "Agentes", "oque": "O Analista de mídia paga propõe para onde mover a verba; o Analista de criativos diz que anúncio está cansando; o Planejador de campanhas estrutura a campanha nova."},
-        {"onde": "Metas e Relatórios", "oque": "Em Inteligência, a meta de custo do mês com o ritmo, e o relatório semanal que chega por e-mail na véspera da reunião, pronto para comentar."},
+        {"onde": "Inteligência › Metas", "oque": "A meta de custo do mês com o ritmo. O relatório semanal, em Relatórios, chega por e-mail na véspera da reunião."},
     ],
-    "plataforma_fecho": "Com a Meta Ads conectada em Administração › Integrações, quem chega encontra o histórico da conta já lido, sem depender da agência para mandar planilha.",
-    "relacionados": ["organograma", "cargo-gerente-marketing", "cargo-growth", "cargo-designer", "planejamento-campanhas", "estruturacao-midia"],
+    "plataforma_fecho": "Com a Meta Ads conectada em Administração › Integrações, quem chega encontra o histórico da conta já lido.",
+    "relacionados": ["organograma", "cargo-gerente-marketing", "cargo-designer", "planejamento-campanhas", "estruturacao-midia"],
 }

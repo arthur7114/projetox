@@ -721,7 +721,7 @@ def corpo_padrao(p: dict, titulos=None):
     if p.get("momento"):
         h += [Spacer(1, 6), KeepTogether(secao(n, t["momento"], p["momento"]["titulo"], p["momento"].get("texto")) + [Spacer(1, 4), estagios(p["momento"]["estagios"])])]
         if p["momento"].get("sinais"):
-            h += [Spacer(1, 8), KeepTogether([P("Sinais de que chegou a hora", "h3"), Spacer(1, 2), lista(p["momento"]["sinais"], marca="seta")])]
+            h += [Spacer(1, 8), KeepTogether([P(p["momento"].get("sinais_titulo") or ("Sinais de que você precisa de alguém assim" if p["tipo"] == "Cargo" else "Sinais de que chegou a hora"), "h3"), Spacer(1, 2), lista(p["momento"]["sinais"], marca="seta")])]
         n += 1
     extra, n = secoes(p.get("secoes_antes_passos", []), n)
     h += extra
