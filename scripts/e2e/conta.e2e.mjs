@@ -2,7 +2,7 @@
 // aqui (11 · PD-087), pessoas e convites (12 · PD-053 · PD-078), a IA do espaço pelo OpenRouter contra um OpenRouter de
 // mentira (14 · PD-088), a Meta Ads de verdade contra uma Meta de mentira (14 · PD-043 · PD-055 · PD-060), o Perguntar à
 // IA com imagem, com e sem a Meta Ads (05 · PD-089), o Marketing OS (06 · 06.1 · PD-090), os Dashboards por prompt e por
-// link (16 · PD-091 · PD-096), Relatórios e Resumos da IA (08 · PD-092), o sino (PD-093) e a área Beta. O que cada parte
+// link (16 · PD-091 · PD-096), Relatórios e Resumos da IA (08 · PD-092), o sino (PD-093) e o Mercado (PD-110). O que cada parte
 // confere está em README.md. Fotos em $E2E_CACHE/fotos.
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs"
 import { deflateSync, crc32 } from "node:zlib"
@@ -782,10 +782,59 @@ try {
     await a.keyboard.press("Escape")
   }
 
-  // ── 4i. Beta (PD-065 · PD-087): só Análise competitiva e Monitor de GEO mostram dado de exemplo, rotulado ─────
+  // ── 4i. Mercado (PD-110 a PD-116): Concorrentes de verdade, sem fornecedor no e2e (DataForSEO e SearchAPI ficam de
+  // fora): o projeto pelo site anda até a etapa 4 com "Configuração pendente" no lugar dos números, sem dado de exemplo.
+  await a.setViewportSize({ width: 1440, height: 900 })
   await a.goto(`${APP}/competitors`)
-  ok(await visivel(a.getByRole("heading", { name: "Análise competitiva", level: 1 })) && await visivel(a.getByRole("note").getByText("Beta · dados de exemplo para você conhecer a área.")), "Análise competitiva: a faixa Beta · dados de exemplo")
-  await a.screenshot({ path: `${FOTOS}/17-beta.png` })
+  ok(await visivel(a.getByRole("heading", { name: "Concorrentes", level: 1 })) && await visivel(a.getByText("Comece pelo site da empresa")), "Concorrentes sem projeto: comece pelo site")
+  ok((await a.getByText("Beta · dados de exemplo").count()) === 0, "Concorrentes sem a faixa Beta")
+  await a.screenshot({ path: `${FOTOS}/17-concorrentes-comeco-1440.png`, fullPage: true })
+  await a.getByLabel("Endereço do site").fill("https://www.norte-e2e.com.br/loja")
+  await a.getByRole("button", { name: "Começar", exact: true }).click()
+  await a.getByRole("button", { name: "Começar a análise" }).click()
+  ok(await visivel(a.getByRole("heading", { name: "Resumo do seu negócio" }), 30000), "projeto: etapa 1, o resumo do negócio")
+  await a.screenshot({ path: `${FOTOS}/17-projeto-etapa1-1440.png`, fullPage: true })
+  await a.getByRole("button", { name: /^(Salvar e continuar|Continuar)$/ }).click()
+  ok(await visivel(a.getByRole("heading", { name: "Concorrentes", level: 1 })) && await visivel(a.getByText("Configuração pendente").first()), "projeto: etapa 2 sem a DataForSEO diz Configuração pendente")
+  await a.getByLabel("Endereço de um concorrente").fill("concorrente-e2e.com.br")
+  await a.getByLabel("Endereço de um concorrente").press("Enter")
+  ok(await visivel(a.getByText("1/10 concorrentes selecionados")), "projeto: concorrente digitado entra marcado")
+  await a.screenshot({ path: `${FOTOS}/17-projeto-etapa2-1440.png`, fullPage: true })
+  await a.getByRole("button", { name: "Continuar" }).click()
+  ok(await visivel(a.getByRole("heading", { name: "Prompts de IA para rastrear" })), "projeto: etapa 3 leva ao Monitor de GEO")
+  await a.getByRole("button", { name: "Continuar" }).click()
+  ok(await visivel(a.getByRole("heading", { name: "Palavras-chave para acompanhar" })), "projeto: etapa 4, as palavras-chave")
+  await a.getByLabel("Palavra-chave", { exact: true }).fill("Camiseta Básica")
+  await a.getByLabel("Palavra-chave", { exact: true }).press("Enter")
+  await a.screenshot({ path: `${FOTOS}/17-projeto-etapa4-1440.png`, fullPage: true })
+  await a.getByRole("button", { name: "Concluir" }).click()
+  ok(await visivel(a.getByRole("link", { name: "Concorrente E2e" })) && await visivel(a.getByRole("link", { name: "Posições (1)" })), "Concorrentes: o concorrente e a palavra do projeto")
+  ok(await visivel(a.getByText("norte-e2e.com.br no Google")), "Concorrentes: o site do projeto, com o domínio limpo")
+  await a.screenshot({ path: `${FOTOS}/17-concorrentes-1440.png`, fullPage: true })
+  await a.getByRole("link", { name: "Concorrente E2e" }).click()
+  ok(await visivel(a.getByRole("heading", { name: "Concorrente E2e", level: 1 })) && await visivel(a.getByText("Sem páginas confirmadas")), "Concorrente: o detalhe, sem páginas que anunciam")
+  await a.screenshot({ path: `${FOTOS}/17-concorrente-1440.png`, fullPage: true })
+  for (const [rota, titulo] of [["anuncios", "Anúncios dos concorrentes"], ["trafego", "Tráfego"], ["palavras", "Palavras-chave"], ["backlinks", "Backlinks"], ["posicoes", "Posições"], ["auditoria", "Auditoria do site"]]) {
+    await a.goto(`${APP}/competitors/${rota}`)
+    ok(await visivel(a.getByRole("heading", { name: titulo, level: 1 })), `Mercado: ${titulo} abre`)
+    await a.screenshot({ path: `${FOTOS}/17-${rota}-1440.png`, fullPage: true })
+  }
+  ok(await visivel(a.getByRole("button", { name: "Auditar o site" })), "Auditoria do site: começar")
+  await a.goto(`${APP}/trends`)
+  ok(await visivel(a.getByRole("heading", { name: "Tendências", level: 1 })), "Tendências abre")
+  await a.getByLabel("Adicionar termo").fill("moda praia")
+  await a.getByLabel("Adicionar termo").press("Enter")
+  ok(await visivel(a.getByText("moda praia").first()) && await visivel(a.getByText("Configuração pendente").first(), 15000), "Tendências: o termo entra e o gráfico diz Configuração pendente")
+  await a.screenshot({ path: `${FOTOS}/18-tendencias-1440.png`, fullPage: true })
+  await a.setViewportSize({ width: 390, height: 844 })
+  for (const rota of ["competitors", "competitors/anuncios", "competitors/trafego", "competitors/posicoes", "trends"]) {
+    await a.goto(`${APP}/${rota}`)
+    await a.waitForTimeout(1500)
+    const larg = await a.evaluate(() => document.documentElement.scrollWidth)
+    ok(larg <= 390, `/${rota} no celular sem rolagem lateral (${larg}px)`)
+    await a.screenshot({ path: `${FOTOS}/17-${rota.replace(/\//g, "-")}-390.png`, fullPage: true })
+  }
+  await a.setViewportSize({ width: 1280, height: 860 })
 
   // Job de hora em hora (PD-082): só com o CRON_SECRET; responde na hora e roda depois. A rodada de hora reimporta
   // os últimos 3 dias, até hoje; uma vez por dia ela vira revisão dos últimos 28.

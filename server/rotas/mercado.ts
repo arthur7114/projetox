@@ -140,10 +140,10 @@ export function rotasDoMercado(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
   const doConcorrente = async (c: Context) => {
     const id = Id.safeParse(c.req.param("concorrente"))
     if (!id.success) return c.json({ erro: "nao_encontrado" }, 404)
-    const { data } = await banco(c).from("concorrentes").select("id, empresa_id, dominio, nome").eq("id", id.data).maybeSingle()
-    if (!data) return c.json({ erro: "nao_encontrado" }, 404)
-    const d = data as { id: string; empresa_id: string; dominio: string; nome: string }
-    return { id: d.id, empresa: d.empresa_id, dominio: d.dominio, nome: d.nome, quem: { empresa: d.empresa_id, pessoa: pessoa(c) } as Quem }
+    const r = await rpc(c, "concorrente_do_mercado", { p_concorrente: id.data })
+    if (r instanceof Response) return r
+    const d = r.dados as { id: string; empresa: string; dominio: string; nome: string; empresaNome: string; segmento: string | null }
+    return { ...d, quem: { empresa: d.empresa, pessoa: pessoa(c) } as Quem }
   }
 
   // ─── Projeto e concorrentes ───────────────────────────────────────────────────────────────────────────────
@@ -212,9 +212,8 @@ export function rotasDoMercado(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
     if (!m.job) return c.json({ erro: "mercado_sem_configuracao" }, 503)
     const ia = await iaDaEmpresa(ambiente, banco(c), k.empresa)
     if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
-    const { data: emp } = await banco(c).from("empresas").select("nome, segmento").eq("id", k.empresa).maybeSingle()
     try {
-      const dossie = await escreverDossie(m, ia, k.quem, k, { nome: (emp as { nome?: string } | null)?.nome ?? "", segmento: (emp as { segmento?: string | null } | null)?.segmento ?? null })
+      const dossie = await escreverDossie(m, ia, k.quem, k, { nome: k.empresaNome, segmento: k.segmento })
       if (!dossie) return c.json({ erro: "sem_material" }, 422)
       await m.job.rpc("mercado_gravar_dossie", { p_concorrente: k.id, p_dossie: dossie })
       return c.json({ dossie })
@@ -473,12 +472,12 @@ export function rotasDoMercado(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
   app.post("/api/mercado/acompanhamentos/:acompanhamento/verificar", autenticado, async (c) => {
     const id = Id.safeParse(c.req.param("acompanhamento"))
     if (!id.success) return c.json({ erro: "nao_encontrado" }, 404)
-    const { data } = await banco(c).from("mercado_acompanhamentos").select("id, empresa_id, tipo, alvo, assinatura, verificado_em").eq("id", id.data).maybeSingle()
-    if (!data) return c.json({ erro: "nao_encontrado" }, 404)
-    const a = data as { id: string; empresa_id: string; tipo: "blog" | "site" | "perfil" | "noticia"; alvo: string; assinatura: string | null; verificado_em: string | null }
+    const r = await rpc(c, "acompanhamento_do_mercado", { p_acompanhamento: id.data })
+    if (r instanceof Response) return r
+    const a = r.dados as { id: string; empresa: string; tipo: "blog" | "site" | "perfil" | "noticia"; alvo: string; assinatura: string | null; verificadoEm: string | null }
     if (!m.job) return c.json({ erro: "mercado_sem_configuracao" }, 503)
-    if (a.verificado_em && Date.now() - new Date(a.verificado_em).getTime() < 10 * 60_000) return c.json({ erro: "limite_de_envios" }, 429)
-    await verificarAcompanhamento(m, { empresa: a.empresa_id, pessoa: pessoa(c) }, { id: a.id, empresa: a.empresa_id, tipo: a.tipo, alvo: a.alvo, assinatura: a.assinatura })
+    if (a.verificadoEm && Date.now() - new Date(a.verificadoEm).getTime() < 10 * 60_000) return c.json({ erro: "limite_de_envios" }, 429)
+    await verificarAcompanhamento(m, { empresa: a.empresa, pessoa: pessoa(c) }, { id: a.id, empresa: a.empresa, tipo: a.tipo, alvo: a.alvo, assinatura: a.assinatura })
     return c.json({ ok: true })
   })
 

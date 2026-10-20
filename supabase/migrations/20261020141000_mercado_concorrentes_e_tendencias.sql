@@ -447,6 +447,37 @@ begin
 end;
 $$;
 
+/** O concorrente para a API (antes de uma consulta paga ou do dossiê), com o nome e o segmento da empresa. */
+create function public.concorrente_do_mercado(p_concorrente uuid) returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare v jsonb;
+begin
+  select jsonb_build_object('id', c.id, 'empresa', c.empresa_id, 'dominio', c.dominio, 'nome', c.nome, 'empresaNome', e.nome, 'segmento', e.segmento)
+    into v from public.concorrentes c join public.empresas e on e.id = c.empresa_id where c.id = p_concorrente;
+  if v is null then
+    raise exception 'nao_encontrado';
+  end if;
+  perform interno.mercado_membro((v ->> 'empresa')::uuid);
+  return v;
+end;
+$$;
+
+/** O acompanhamento para o "ler agora" da API. */
+create function public.acompanhamento_do_mercado(p_acompanhamento uuid) returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare v public.mercado_acompanhamentos;
+begin
+  select * into v from public.mercado_acompanhamentos where id = p_acompanhamento;
+  if v.id is null then
+    raise exception 'nao_encontrado';
+  end if;
+  perform interno.mercado_membro(v.empresa_id);
+  return jsonb_build_object('id', v.id, 'empresa', v.empresa_id, 'tipo', v.tipo, 'alvo', v.alvo, 'assinatura', v.assinatura, 'verificadoEm', v.verificado_em);
+end;
+$$;
+
 -- ─── Mudanças da pessoa ──────────────────────────────────────────────────────────────────────────────────────
 
 /** Cria o projeto pelo site (ou troca o site) e anda a etapa. Etapa nula: mantém. */
@@ -1014,6 +1045,7 @@ revoke all on function
   public.salvar_palavras(uuid, text[]), public.remover_palavra(uuid),
   public.salvar_termo(uuid, text), public.remover_termo(uuid),
   public.salvar_acompanhamento(uuid, text, text, uuid, text), public.remover_acompanhamento(uuid),
+  public.concorrente_do_mercado(uuid), public.acompanhamento_do_mercado(uuid),
   public.mercado_cache_ler(text), public.mercado_cache_gravar(text, text, text, jsonb, numeric, interval),
   public.mercado_registrar_uso(uuid, text, text, numeric, boolean, uuid, uuid), public.mercado_pode_gastar(uuid),
   public.mercado_contexto(uuid), public.mercado_acesso(uuid), public.mercado_anunciantes_a_coletar(integer),
@@ -1039,7 +1071,7 @@ grant execute on function
   public.salvar_palavras(uuid, text[]), public.remover_palavra(uuid),
   public.salvar_termo(uuid, text), public.remover_termo(uuid),
   public.salvar_acompanhamento(uuid, text, text, uuid, text), public.remover_acompanhamento(uuid),
-  public.mercado_acesso(uuid)
+  public.mercado_acesso(uuid), public.concorrente_do_mercado(uuid), public.acompanhamento_do_mercado(uuid)
 to authenticated;
 
 grant execute on function

@@ -52,6 +52,7 @@ begin
   perform teste.igual((v -> 'concorrentes' -> 0 -> 'anuncios' ->> 'ativos')::int, 0, 'sem anúncio ainda');
 
   perform public.renomear_concorrente((select id from public.concorrentes where dominio = 'b.com'), 'Marca B');
+  perform teste.igual(public.concorrente_do_mercado((select id from public.concorrentes where dominio = 'b.com')) ->> 'empresaNome', 'Norte', 'o concorrente para a API, com a empresa');
   perform teste.espera_erro(format($q$ select public.renomear_concorrente(%L, ' ') $q$, (select id from public.concorrentes where dominio = 'b.com')), 'nome_obrigatorio');
 
   -- Trocar o site: o novo site sai da lista de concorrentes.
@@ -171,6 +172,7 @@ select teste.como('fora');
 do $$
 begin
   perform teste.espera_erro(format($q$ select public.anuncios_dos_concorrentes(%L) $q$, teste.valor('norte')), 'sem_permissao');
+  perform teste.espera_erro(format($q$ select public.concorrente_do_mercado(%L) $q$, (select id from public.concorrentes limit 1)), 'nao_encontrado');
 end $$;
 
 -- ─── Palavras, termos e acompanhamentos ──────────────────────────────────────────────────────────────────────
