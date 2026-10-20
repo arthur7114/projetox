@@ -10,8 +10,8 @@ DOC = {
     "meta": [("Responde a", "Coordenador de conteúdo ou gerente de marketing"), ("Entra no time", "Momento 2 · Crescendo"), ("É medido por", "CTR, conversão das páginas e prazo")],
     "resumo": "O redator escreve o que faz a pessoa parar de rolar a tela, entender a oferta e agir. Na mídia paga, o texto é metade do anúncio e quase toda a página: quem escreve bem baixa o custo por resultado sem pôr um real a mais de verba.",
     "porque": [
-        "Você tem alguém assim? A campanha está pronta e o anúncio sai com o texto do mês passado, porque ninguém teve tempo de escrever outro. O analista de mídia escreve entre um ajuste e outro e a página repete a descrição do fornecedor. O CTR cai e a culpa vai para o algoritmo.",
-        "Com um redator, cada campanha ganha de três a cinco ângulos para testar e a página responde às dúvidas que o comercial ouve todo dia. Ele não é quem \"escreve bonito\": é quem pesquisa o que o cliente fala, vira isso em gancho e mede qual frase vendeu. Com a IA, o trabalho virou escolher, cortar e garantir que nada prometa o que a empresa não entrega.",
+        "A campanha está pronta e o anúncio sai com o texto do mês passado, porque ninguém teve tempo de escrever outro. O analista de mídia escreve entre um ajuste e outro, a página repete a descrição do fornecedor e o e-mail da promoção é a mesma frase do Instagram. O CTR cai e a culpa vai para o algoritmo.",
+        "Com um redator, cada campanha ganha de três a cinco ângulos para testar e a página responde às dúvidas que o comercial ouve todo dia. Ele não é quem \"escreve bonito\": é quem pesquisa o que o cliente fala, vira isso em gancho e mede qual frase vendeu. Com a IA, o trabalho virou escolher, cortar e garantir que nada prometa o que a empresa não entrega. Você tem alguém assim, ou o texto fica com quem sobrou na semana?",
     ],
     "momento": {
         "titulo": "Quando este cargo entra no time",
@@ -43,10 +43,10 @@ DOC = {
                             "titulo": "Responsabilidades",
                             "itens": [
                                 "Escrever variações de anúncio por ângulo: dor, ganho, prova, urgência e objeção.",
-                                "Escrever páginas de destino a partir do briefing, junto com o designer.",
-                                "Escrever as réguas de e-mail e as mensagens de WhatsApp com o analista de CRM.",
+                                "Escrever páginas de destino com o designer.",
+                                "Escrever e-mails e WhatsApp com o CRM.",
                                 "Roteirizar vídeos curtos: gancho nos 3 primeiros segundos, prova e chamada.",
-                                "Manter o guia de voz da marca e o banco de ganchos que já funcionaram.",
+                                "Manter o guia de voz e o banco de ganchos.",
                                 "Revisar todo texto gerado por IA antes de publicar: fato, preço, prazo e tom.",
                             ],
                         },
@@ -66,8 +66,8 @@ DOC = {
                     "titulo": "Uma semana típica",
                     "cabecalho": ["Dia", "O que faz"],
                     "linhas": [
-                        ["Segunda", "Lê com a mídia os anúncios da semana anterior: quais ganchos subiram o CTR e quais cansaram. Recebe os briefings."],
-                        ["Terça", "Pesquisa: avaliações, comentários, gravações de venda e anúncios dos concorrentes. Anota as frases do cliente."],
+                        ["Segunda", "Lê com a mídia os anúncios da semana: quais ganchos subiram o CTR e quais cansaram."],
+                        ["Terça", "Pesquisa: avaliações, comentários, gravações de venda e anúncios dos concorrentes."],
                         ["Quarta", "Escreve as variações e os roteiros. Usa a IA para abrir caminhos e reescreve à mão o que vai ao ar."],
                         ["Quinta", "Página de destino ou régua de e-mail, com o designer e o CRM. Revisão com o coordenador."],
                         ["Sexta", "Ajustes, entrega com o nome no padrão do time e atualização do banco de ganchos."],
@@ -86,11 +86,11 @@ DOC = {
                     "cabecalho": ["Indicador", "O que mostra", "Sinal de alerta"],
                     "linhas": [
                         ["CTR dos anúncios que escreveu", "Se o texto faz a pessoa parar e clicar.", "Abaixo da média da conta por três semanas seguidas."],
-                        ["Taxa de vitória dos testes", "Quantas variações novas batem o anúncio atual. De 1 em 5 a 1 em 3 é saudável.", "Nenhuma vencedora no mês, ou variações tão parecidas que o teste não ensina nada."],
-                        ["Conversão das páginas que escreveu", "Se a página responde às dúvidas e leva à ação.", "A conversão caiu depois da reescrita e ninguém comparou antes e depois."],
-                        ["Prazo e retrabalho", "Se as entregas chegam a tempo e passam na revisão.", "Mais de uma rodada de ajuste por peça, toda semana."],
+                        ["Taxa de vitória dos testes", "Quantas variações novas batem o anúncio atual. De 1 em 5 a 1 em 3 é saudável.", "Nenhuma vencedora no mês, ou variações parecidas demais."],
+                        ["Conversão das páginas que escreveu", "Se a página responde às dúvidas e leva à ação.", "Caiu depois da reescrita e ninguém comparou."],
+                        ["Prazo e retrabalho", "Se as entregas chegam a tempo e passam na revisão.", "Mais de uma rodada de ajuste por peça."],
                     ],
-                    "larguras": [2.6, 3.6, 3.6],
+                    "larguras": [2.4, 3.8, 3.6],
                 },
                 {
                     "tipo": "nota",
@@ -119,7 +119,7 @@ DOC = {
                 {
                     "tipo": "colunas",
                     "colunas": [
-                        {"titulo": "Competências técnicas", "itens": ["Escrita clara, curta e sem erro.", "Pesquisa de público e de objeções.", "Estruturas de texto persuasivo.", "Regras e limites de cada canal.", "Leitura de CTR e de teste A/B."]},
+                        {"titulo": "Competências técnicas", "itens": ["Escrita clara e sem erro.", "Pesquisa de objeções.", "Estruturas persuasivas.", "Limites de cada canal.", "Leitura de CTR e teste A/B."]},
                         {"titulo": "Comportamento", "itens": ["Aceita corte sem apego.", "Pergunta antes de escrever.", "Curiosidade pelo cliente.", "Avisa cedo quando o prazo não fecha."]},
                         {"titulo": "Ferramentas", "itens": ["Google Docs ou Notion.", "ChatGPT, Claude ou Gemini.", "Biblioteca de Anúncios da Meta.", "RD Station ou HubSpot.", "Reclame Aqui e LanguageTool."]},
                     ],
@@ -134,11 +134,11 @@ DOC = {
             "titulo": "Escrever a vaga",
             "oque": "A vaga diz qual texto a pessoa vai escrever, para qual canal e como o trabalho vai ser medido. \"Redator criativo apaixonado por palavras\" atrai quem quer escrever crônica, não anúncio.",
             "como": [
-                "Diga os canais e o volume: por exemplo, anúncios da Meta Ads e do Google Ads, duas páginas por mês e a régua de e-mail.",
-                "Diga como o trabalho é medido (CTR, conversão da página, prazo), para atrair quem gosta de número.",
+                "Diga canais e volume: Meta Ads, Google Ads, duas páginas por mês e a régua de e-mail.",
+                "Diga como o trabalho é medido (CTR, conversão, prazo): atrai quem gosta de número.",
                 "Não junte anúncio, SEO, roteiro, UX e marca na mesma vaga: escolha o foco.",
             ],
-            "pronto": "a vaga cabe numa tela e alguém de fora entende o que a pessoa vai escrever na primeira semana.",
+            "pronto": "a vaga cabe numa tela e diz o que a pessoa escreve na primeira semana.",
         },
         {
             "titulo": "Triar currículo e portfólio",
@@ -158,18 +158,20 @@ DOC = {
                 "**\"Como você usa IA no seu trabalho?\"** Uso com critério: gerar opções e variar ganchos, e o que nunca sai sem revisão (preço, prazo, promessa).",
                 "**\"Escreva agora três títulos de até 40 caracteres para este produto.\"** Com um produto real da empresa: ângulos diferentes, velocidade e respeito ao limite.",
                 "**\"A mídia diz que o seu texto está ruim porque o CTR caiu. O que você responde?\"** Curiosidade pelos números (caiu em qual público, desde quando?), não defesa do texto.",
+                "**\"Onde você descobre o que o cliente fala?\"** Fontes concretas: avaliações, Reclame Aqui, comentários dos anúncios, gravações de venda, conversa com o atendimento. Quem só cita \"pesquisa de persona\" escreve para um cliente imaginado.",
             ],
         },
         {
             "titulo": "Aplicar o teste prático",
-            "oque": "Duas a três horas, com um produto real e um briefing curto. Pague o teste ou mantenha curto, e nunca use o texto do candidato sem pagar.",
+            "oque": "Duas a três horas, com um produto real. Pague o teste ou mantenha curto, e nunca use o texto do candidato sem pagar.",
             "como": [
                 "Entregue o briefing: produto, público, oferta, três avaliações reais de clientes e o anúncio atual com o CTR dele.",
                 "Peça cinco textos de anúncio para a Meta Ads com ângulos diferentes (título até 40 caracteres, texto principal até 125) e a primeira dobra da página: título, subtítulo, três provas e a chamada.",
-                "Peça qual variação testaria primeiro e por quê. Dê notas de 1 a 5 em clareza, ângulos, voz do cliente, limites e raciocínio.",
+                "Peça qual variação testaria primeiro e por quê. Dê de 1 a 5 em clareza, ângulos, voz do cliente, limites e raciocínio.",
             ],
             "pronto": "você sabe qual texto dos finalistas subiria amanhã sem mexer.",
-            "atencao": "Texto impecável com cara de IA genérica (\"descubra\", \"transforme\", \"eleve\") não é bom sinal. Peça para a pessoa explicar as escolhas.",
+            "dica": "Mande o mesmo briefing a todos os finalistas e leia os testes sem o nome de quem fez. A nota mede o texto, não a simpatia da entrevista.",
+            "atencao": "Texto impecável com cara de IA genérica não é bom sinal: peça para explicar as escolhas.",
         },
         {
             "titulo": "Planejar os primeiros 90 dias",
@@ -217,6 +219,7 @@ DOC = {
         {"erro": "Contratar redator para escrever tudo", "porque": "Anúncio, blog, roteiro, site e institucional pedem ritmos diferentes. A pessoa vira fila de pedidos.", "faca": "Escolha o foco: performance (anúncio, página, e-mail) ou marca e conteúdo. O resto vai para freelancer por projeto."},
         {"erro": "Cobrar venda de quem não controla a oferta", "porque": "Se o preço ou a oferta não convencem, nenhum texto resolve, e o redator leva a culpa.", "faca": "Cobre CTR, taxa de vitória dos testes e conversão da página. Venda é meta do gerente de marketing."},
         {"erro": "Achar que a IA dispensa o redator", "porque": "A IA escreve rápido e parecido com todo mundo, e às vezes inventa preço, prazo ou promessa.", "faca": "Use a IA para multiplicar o redator: ele pede as opções, escolhe, corta e confere cada fato."},
+        {"erro": "Pedir texto sem briefing", "porque": "Sem público, oferta e objetivo, o redator chuta, e a primeira versão vira três rodadas de ajuste.", "faca": "Peça pelo Briefing de campanha: objetivo, público, oferta, prova e prazo. Cinco minutos de briefing poupam um dia de retrabalho."},
         {"erro": "Escolher o texto pelo gosto do dono", "porque": "O texto de que o dono gosta nem sempre é o que o cliente clica, e o redator para de arriscar.", "faca": "Combine que o teste decide: duas variações no ar, o número escolhe."},
     ],
     "secoes_fim": [
@@ -230,7 +233,7 @@ DOC = {
                     "tipo": "copiar",
                     "titulo": "Redator(a) de performance",
                     "linhas": [
-                        "**Sobre nós:** [o que a empresa faz, para quem e um número que mostre o momento, por exemplo: investimos R$ 40 mil por mês em mídia e queremos dobrar as vendas pelo site em 12 meses].",
+                        "**Sobre nós:** [o que a empresa faz, para quem e um número do momento, por exemplo: investimos R$ 40 mil por mês em mídia e queremos dobrar as vendas pelo site].",
                         "",
                         "**O desafio:** hoje os nossos anúncios rodam com poucas variações e a página de [produto] converte abaixo do que poderia. Você vai transformar o que o cliente fala em texto que vende.",
                         "",
@@ -253,9 +256,9 @@ DOC = {
     "plataforma": [
         {"onde": "Agentes", "oque": "O Redator de anúncios e mensagens escreve de 3 a 5 variações a partir dos anúncios que mais convertem. O redator revisa, corta e escolhe o que vai ao ar."},
         {"onde": "Agentes", "oque": "O Analista de criativos aponta o anúncio que está cansando e o Gerador de variações criativas propõe variações do vencedor, uma variável por vez."},
-        {"onde": "Inteligência › Dashboards", "oque": "O dashboard Desempenho mostra CTR e custo por anúncio. É onde o redator lê, toda segunda, o que ganhou."},
-        {"onde": "Conhecimento", "oque": "Os Modelos de texto para anúncios e o Briefing de campanha, para padronizar pedido e entrega."},
+        {"onde": "Inteligência › Dashboards", "oque": "O dashboard Criativos lista os anúncios por CTR, custo e CPM: os que seguram e os que cansaram. É onde o redator lê, toda segunda, o que ganhou."},
+        {"onde": "Mercado › Concorrentes", "oque": "Os anúncios ativos dos concorrentes mostram os ganchos que o seu público já está vendo, para o redator fugir do igual."},
     ],
-    "plataforma_fecho": "Com a Meta Ads conectada em Administração › Integrações, o texto de cada anúncio aparece ao lado do CTR e do custo, sem depender de print.",
+    "plataforma_fecho": "Com a Meta Ads conectada em Administração › Integrações, tudo isso usa os anúncios reais da conta.",
     "relacionados": ["organograma", "cargo-designer", "cargo-social-media", "cargo-midia-paga", "a4", "briefing"],
 }

@@ -177,7 +177,7 @@ DOC = {
                 {"tipo": "tabela", "cabecalho": ["Área", "Responde por", "Cargos", "Documento"], "larguras": [1.4, 2.2, 2.2, 2.2], "linhas": [
                     ["Aquisição", "Venda nova dentro do CPA máximo", "3 mídia paga · 1 growth e SEO", "Analista de mídia paga · Analista de growth (CRO)"],
                     ["Retenção e CRM", "Receita da base e recompra", "2 CRM", "Analista de CRM"],
-                    ["Marca e conteúdo", "Criativo, redes e voz da marca", "Designer · vídeo · redator · social media", "Designer de marketing · Redator · Social media"],
+                    ["Marca e conteúdo", "Criativo, redes e voz da marca", "Designer, vídeo, redator e social media", "Designer de marketing, Redator e Social media"],
                     ["Dados", "Número confiável e painéis", "1 analista de dados", "Analista de dados de marketing"],
                 ]},
                 {"tipo": "nota", "titulo": "O cargo que costuma faltar", "texto": "No momento 3, quase todo time tem mídia e criação de sobra e ninguém cuidando do dado. Sem o analista de dados, cada área mede de um jeito e a reunião de resultados vira discussão sobre qual número está certo.", "tom": "atencao"},
