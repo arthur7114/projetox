@@ -3056,7 +3056,7 @@ Why:
 Pedido do William (19/10): "um grande dossiê já preenchido", como o resumo do negócio do Ubersuggest, e a opção de conversar ("ele vai perguntando"), sem perguntar os canais. Mercado e GEO precisam do mesmo resumo para sugerir concorrentes e prompts, então ele vira um contrato com um dono só. Os campos que já existiam ficam nas colunas de sempre: os agentes de antes continuam lendo sem mudança.
 
 Impacts:
-screen-contracts.md (12 › Contexto da empresa) · PD-093 (nota) · `supabase/migrations/20261020140000_ia-config-mcp_dossie_e_ia_da_pessoa.sql` · `server/ia/dossie.ts` · `server/ia/site.ts` · `server/rotas/dossie.ts` · `server/ia/copiloto.ts` · `server/ia/agentes/agente.ts` · `src/features/settings/contexto-da-empresa.tsx` · `src/features/settings/conversa-do-dossie.tsx` · `src/lib/conta/dossie.ts` · `src/lib/conta/empresa.ts`
+screen-contracts.md (12 › Contexto da empresa) · PD-093 (nota) · `supabase/migrations/20261020140100_ia-config-mcp_dossie_e_ia_da_pessoa.sql` · `server/ia/dossie.ts` · `server/ia/site.ts` · `server/rotas/dossie.ts` · `server/ia/copiloto.ts` · `server/ia/agentes/agente.ts` · `src/features/settings/contexto-da-empresa.tsx` · `src/features/settings/conversa-do-dossie.tsx` · `src/lib/conta/dossie.ts` · `src/lib/conta/empresa.ts`
 
 ## PD-130 — A IA da pessoa: chave da Anthropic, da OpenAI ou do OpenRouter
 
