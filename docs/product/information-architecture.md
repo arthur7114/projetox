@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..096 · PD-103 a PD-108 · PD-122 a PD-132) · 2026-10-20 (menu do The Growth OS, widgets e caixa de conversa única · PD-103 a PD-108; Integrações em cartões e as fontes novas · PD-122 a PD-127; IA da pessoa, dossiê e conector MCP · PD-128 a PD-132) · 2026-10-16 (reforma: fim dos dados de exemplo e login obrigatório · PD-087; rotas novas: link público do dashboard, validação do certificado, edição das Formações, Comece por aqui, barra de conversas do Marketing OS, categorias de Integrações · PD-088 a PD-096) · 2026-09-28 (abas do E-commerce · PD-075) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-065; Relatórios com resumo da IA · PD-066; Processos galeria · PD-072; Serviços catálogo · PD-073)
+Status: **navegação decidida** (PD-001..096 · PD-103 a PD-108 · PD-122 a PD-132 · PD-140 a PD-144) · 2026-10-20 (Agentes começa pela conversa · PD-140 a PD-144; menu do The Growth OS, widgets e caixa de conversa única · PD-103 a PD-108; Integrações em cartões e as fontes novas · PD-122 a PD-127; IA da pessoa, dossiê e conector MCP · PD-128 a PD-132) · 2026-10-16 (reforma: fim dos dados de exemplo e login obrigatório · PD-087; rotas novas: link público do dashboard, validação do certificado, edição das Formações, Comece por aqui, barra de conversas do Marketing OS, categorias de Integrações · PD-088 a PD-096) · 2026-09-28 (abas do E-commerce · PD-075) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-065; Relatórios com resumo da IA · PD-066; Processos galeria · PD-072; Serviços catálogo · PD-073)
 
 As mudanças de 16/10 foram decididas pelo Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite), seguindo padrões de mercado: ChatGPT e Claude.ai (histórico de conversa em barra lateral), HubSpot e Databox (dashboard por prompt), Looker Studio e Databox (link público vivo), Reportei e DashThis (relatório agendado), Supermetrics e Windsor (catálogo de conectores por categoria), Notion e Linear (poucos papéis, quem só olha entra por link).
 
@@ -40,7 +40,7 @@ APP                                                    [ Perguntar à IA ] · [�
 │   │                         sem dado: Comece por aqui (a mesma lista do /onboarding?passos=1)
 │   └── Achados  (fora do menu) "alertas e oportunidades": Feed → Achado → decisão registrada · Insights › Ver todos   PD-004 · PD-008
 │
-● Agentes                     era Marketing OS · barra de conversas · catálogo de agentes (= Nova conversa) · conversa com o agente   PD-058 · PD-090 · PD-103
+● Agentes                     era Marketing OS · barra de conversas · o pedido no centro e os cartões (= Nova conversa) · conversa com o agente   PD-058 · PD-090 · PD-103 · PD-141
 │
 ● Inteligência                abre e fecha · "constrói, explora e analisa" (o Início resume e acompanha)
 │   ○ Dashboards              predefinidos da Meta Ads · personalizados por prompt · link público          PD-070 · PD-091
@@ -178,9 +178,11 @@ Integrações ──Conectar com o OpenRouter──→ login no OpenRouter (PKCE
 Telas de IA sem chave ──Conectar o OpenRouter──→ Integrações ?categoria=ia   (quem não gerencia: "peça a <nome>")
 🔔 ──→ achado · Integrações (falha) · Créditos de IA · Configurações › Usuários · /reports?execucao= · /reports?resumo= · Serviços
 Integrações ?categoria=ia ──Claude e ChatGPT──→ /conectar-ia (21)   app da IA ──login──→ /autorizar-ia (21.1) ──Permitir──→ app da IA
-Marketing OS ──Nova conversa──→ catálogo ──agente──→ /agents/:id ──primeiro envio──→ conversa na barra (?conversa=<id>)
-Marketing OS barra ──conversa──→ /agents/:id?conversa=<id>   (renomear · fixar · excluir no ⋯)
-Processos ──Baixar──→ arquivo (DOCX · XLSX · PDF)   ──Aplicar com agente──→ /agents/:id?material=<id>
+Agentes ──pedido no centro──→ a IA escolhe ──→ /agents/:id com o pedido enviado   (pergunta de número ──→ Perguntar à IA ao lado · PD-141)
+Agentes ──Nova conversa──→ /agents ──cartão ou exemplo──→ /agents/:id ──primeiro envio──→ conversa na barra (?conversa=<id>)
+Agentes ──Contexto da empresa · Ver o dossiê──→ /settings?secao=context   (PD-144)
+Agentes barra ──conversa──→ /agents/:id?conversa=<id>   (renomear · fixar · excluir no ⋯)
+Processos ──Baixar──→ arquivo (DOCX · XLSX · PDF)   ──Aplicar com agente──→ /agents/:id?material=<id> (o agente que roda · PD-142)   ──Precisa do GA4──→ Integrações
 Formações ──Formação──→ Aula ──documentos──→ Processos   ──todas as aulas──→ certificado ──Copiar link──→ /certificados/:codigo
 Formações ──Editar catálogo (equipe)──→ /learn/editar ──→ /learn/editar/:id (aulas, publicar, ver como aluno)
 Serviços ──Solicitar──→ pedido da empresa no banco + e-mail ao time ──andamento──→ 🔔 · Seus pedidos
@@ -230,20 +232,20 @@ estados: IA desligada → Conectar o OpenRouter (ou a quem pedir) · API fora �
 
 Resposta sempre no padrão de evidência (PD-016), com fonte · conta · período. A tela declara **a entidade** (campanha · achado) e a resposta consulta o dado dela na Meta Ads. Quando o número vem do print, a IA diz isso e compara com a Meta Ads (PD-089). Pergunta com premissa falsa é corrigida antes da resposta.
 
-## Agentes (era Marketing OS) — organização (PD-058 · PD-085 · PD-090 · ADR-001)
+## Agentes (era Marketing OS) — organização (PD-058 · PD-085 · PD-090 · PD-140 a PD-144 · ADR-001)
 
-Padrão ChatGPT e Claude.ai: barra de conversas à esquerda, a conversa ocupa o resto; "Nova conversa" abre o catálogo de agentes.
+Padrão ChatGPT e Claude.ai: barra de conversas à esquerda, a conversa ocupa o resto; "Nova conversa" abre a primeira tela: o pedido no centro (a IA chama o agente certo ou o copiloto) e os cartões dos agentes embaixo.
 
 ```
 ┌ Conversas ─────────────┬──────────────────────────────────────────────────────────┐
-│ [Nova conversa]        │ /agents  (catálogo = Nova conversa)                       │
+│ [Nova conversa]        │ /agents  O que vamos resolver hoje? [pedido 🎙 ↑]         │
 │ [Buscar conversas    ] │ busca · Todos | Copilotos | Apresentações | Imagens · ☆   │
-│ Fixadas                │ cartões: nome, o que faz, custo e o que falta na empresa  │
+│ Fixadas                │ cartões: arte, nome, entrega, exemplo e o que falta       │
 │  Plano de mídia nov  ⋯ │                                                           │
 │ Hoje                   │ /agents/:id?conversa=<id>                                 │
-│  Criativos da Prosp… ⋯ │ pedido (grátis) → [o agente pergunta o que falta]         │
-│ Ontem · 7 dias ·       │ → [Gerar … · N créditos] → raciocínio → fontes → entrega  │
-│ 30 dias · Antes        │ → pergunta sobre a entrega (1 crédito com dado)           │
+│  Criativos da Prosp… ⋯ │ pedido → [o agente pergunta o que falta] → widgets        │
+│ Ontem · 7 dias ·       │ → [Gerar …] → raciocínio → fontes → entrega               │
+│ 30 dias · Antes        │ → pergunta sobre a entrega                                │
 │  ⋯ renomear · fixar ·  │ → ação proposta → confirmar → decisão no achado           │
 │    excluir             │ campo: texto + até 4 imagens (clipe · colar · arrastar)   │
 └────────────────────────┴──────────────────────────────────────────────────────────┘
@@ -253,7 +255,8 @@ celular: a barra vira painel lateral, aberto pelo botão "Abrir as conversas" do
 - Catálogo: 21 agentes, rodando no servidor pelo OpenRouter com o dado da Meta Ads e o contexto da empresa; os 17 que a Meta Ads sustenta entregam com número (PD-085). Agente que precisa de fonte que não existe diz isso e não cobra: Analista de funil e Especialista em rastreamento ("Precisa de GA4"), Analista de e-commerce ("Precisa de loja"); o Gestor de CRM entrega o modelo sem número. Sem a Meta Ads, os agentes que leem campanhas trabalham com o print ("Sem Meta Ads: lê o print" · PD-089).
 - Chamada contextual (PD-018): `?campanha=` (Campanha › Pedir ao agente), `?achado=` (Achado › Pedir ao <agente>), `?material=` (Processos › Aplicar com agente). A conversa nasce com o contexto fixado.
 - Título da conversa gerado pela IA no primeiro envio (troca o provisório só se a pessoa não renomeou); a conversa fica no banco, de quem conversou, na empresa. A tela manda só a mensagem nova, e o servidor grava o turno.
-- Créditos: pedir e a pergunta do agente não gastam; a entrega custa o do agente; depois dela, só a resposta com dado custa 1 (PD-085 · PD-090).
+- Créditos saíram do produto (PD-131): nenhuma tela de Agentes mostra custo ou saldo.
+- "Aplicar com agente" nunca leva a agente que não roda: sem a fonte, vai ao que faz o trabalho parecido (Analista de funil → Planejador de Growth) ou diz o que falta (PD-142).
 
 ## Implementação (PD-021) — rota ↔ tela ↔ arquivo
 

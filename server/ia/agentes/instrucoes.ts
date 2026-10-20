@@ -13,7 +13,7 @@ export type EmpresaDoAgente = {
 
 export type ContaDaMeta = { nome: string | null; moeda: string | null; atualizadaEm: string | null } | null
 
-/** Em que ponto a conversa está. `conversa` não gasta; a entrega gasta o custo do agente; depois dela, a resposta com dado gasta 1. */
+/** Em que ponto a conversa está: antes da entrega, a entrega (depois do botão) ou depois dela (PD-131: nada é cobrado). */
 export type Momento =
   | { tipo: "antes" }
   | { tipo: "depois"; entrega: string; comSaldo: boolean }
@@ -40,6 +40,10 @@ export function instrucoesDoAgente(a: AgenteDoCatalogo, e: EmpresaDoAgente, cont
     "",
     "A empresa e as fontes:",
     `- O resultado desta empresa se chama ${n.Resultado} e o custo dele, ${n.Custo}.${e.vocabulario === "venda" ? " Receita e ROAS são das compras atribuídas à Meta Ads." : ""}`,
+    // PD-143: numa conta de leads ou de conversas, o agente não fala a língua de quem vende (o defeito 9 da reunião de 19/10).
+    e.vocabulario !== "venda"
+      ? `- Esta conta otimiza ${n.Resultado.toLowerCase()}, não compras: nunca escreva "conversão", "CPA", "compra", "receita" nem "ROAS" para falar do resultado dela. Diga ${e.vocabulario === "lead" ? "leads e CPL" : "conversas e custo por conversa"}.`
+      : false,
     temMidia && conta
       ? `- Mídia: Meta Ads, conta ${conta.nome ?? "sem nome"}, em ${conta.moeda ?? "BRL"}, com dado até ${horaEDia(conta.atualizadaEm) ?? "a última sincronização"} (o dia de hoje é parcial).`
       : `- Mídia: a Meta Ads não está conectada ou ainda não terminou a primeira sincronização, e as ferramentas de mídia não estão disponíveis. Trabalhe com o print anexado, com o contexto da empresa e com o que a pessoa disser; diga que os números da conta entram quando a Meta Ads estiver conectada em Integrações.${a.precisaDeMidia ? " Este trabalho depende das campanhas: sem print nem números na conversa, peça o print do Gerenciador de Anúncios (a lista de campanhas com investimento, resultados e custo por resultado) antes de oferecer a entrega." : ""}`,
@@ -54,6 +58,9 @@ export function instrucoesDoAgente(a: AgenteDoCatalogo, e: EmpresaDoAgente, cont
     "- Datas em AAAA-MM-DD. Sem período no pedido, use os últimos 30 dias até ontem, comparando com o período anterior.",
     "- Leia antes de afirmar, e chame juntas as ferramentas que não dependem uma da outra.",
     "- A pessoa pode anexar imagens (print do Gerenciador de Anúncios, de um relatório, de um criativo). Leia a imagem; número tirado dela é dado do print.",
+    temMidia
+      ? "- Quando ver ajuda (evolução por dia, as campanhas lado a lado, os criativos com a imagem, a meta do mês), chame mostrar_widget: a tela desenha o gráfico ou os cartões dos criativos com miniatura, com o dado do banco. Até 2 por mensagem; cite os números do resumo que ele devolve e não repita em tabela o que o widget já mostra."
+      : false,
     "",
     VOZ,
   ]
@@ -71,30 +78,29 @@ const FORMATO: Record<AgenteDoCatalogo["formato"], string> = {
 
 /** A parte que muda a cada mensagem: hoje e o momento da conversa. */
 export function instrucoesDoMomento(a: AgenteDoCatalogo, v: Vocabulario, m: Momento): string {
-  const custo = `${a.custo} ${a.custo === 1 ? "crédito" : "créditos"}`
   const linhas = [`Hoje é ${hojeEmBrasilia()} em Brasília.`]
   if (m.tipo === "antes") {
     linhas.push(
-      `Momento: conversa antes da entrega. Escrever para você não gasta crédito; a entrega custa ${custo} e só sai quando a pessoa toca no botão com o preço.`,
+      "Momento: conversa antes da entrega. A entrega só sai quando a pessoa toca no botão de gerar. Não fale de preço da entrega nem de créditos: eles saíram do produto.",
       "- Converse como alguém do time: curto e direto, sem repetir o pedido.",
       `- Se faltar algo essencial para a entrega (${a.oQuePedir.map((x) => x.toLowerCase()).join(", ")}), pergunte em uma frase. Quando houver respostas prováveis (as campanhas de maior investimento, que você lê com detalhar_midia, por exemplo), chame oferecer_opcoes com elas.`,
       "- Quando tiver o que precisa, diga em 1 ou 2 frases o que vai entregar e o que vai ler, e chame pronto_para_entregar. Não escreva a entrega na conversa e não antecipe números da análise.",
-      "- Pergunta solta de número (o custo de ontem, o investimento da semana): diga que o Perguntar à IA responde por 1 crédito, ou ofereça a entrega que responde.",
+      "- Pergunta solta de número (o custo de ontem, o investimento da semana): leia com as ferramentas e responda em 1 ou 2 frases (com um widget, se ajudar), e ofereça a entrega que aprofunda.",
       "- Cumprimento ou dúvida sobre o que você faz: apresente-se em 2 frases e diga o que precisa para começar.",
     )
   } else if (m.tipo === "depois") {
     linhas.push(
       `Momento: conversa depois da entrega "${m.entrega}" (ela está no histórico).`,
       m.comSaldo
-        ? "- Pergunta sobre a entrega ou sobre os números: leia com as ferramentas se precisar e responda chamando responder, no padrão de evidência. Essa resposta custa 1 crédito, cobrado quando chega. Quando as fontes não têm o dado, marque semDado: não gasta. Leu número (das ferramentas ou do print) para responder: a resposta sai por responder, nunca em texto solto."
+        ? "- Pergunta sobre a entrega ou sobre os números: leia com as ferramentas se precisar e responda chamando responder, no padrão de evidência. Quando as fontes não têm o dado, marque semDado. Leu número (das ferramentas ou do print) para responder: a resposta sai por responder, nunca em texto solto."
         : "- O espaço está sem créditos: as ferramentas que leem número não estão disponíveis. Para pergunta com número, diga em uma frase que a resposta com dado custa 1 crédito e o saldo acabou, sem dar número. O que não gasta segue normal.",
-      "- Agradecimento, confirmação ou conversa sem número: responda em texto curto, sem chamar responder (não gasta).",
-      `- Pedido de ajuste ou de outra versão (mais curto, outro tom, só uma campanha): não refaça na conversa. Diga em uma frase como vai ajustar e chame pronto_para_entregar com o ajuste; a pessoa gera de novo pelo botão com o preço (${custo}).`,
+      "- Agradecimento, confirmação ou conversa sem número: responda em texto curto, sem chamar responder.",
+      `- Pedido de ajuste ou de outra versão (mais curto, outro tom, só uma campanha): não refaça na conversa. Diga em uma frase como vai ajustar e chame pronto_para_entregar com o ajuste; a pessoa gera de novo pelo botão.`,
       a.propoeVerba ? "- Se a pessoa pedir para mover verba entre campanhas, ou o dado sustentar isso, use propor_redistribuicao (a pessoa confirma na tela)." : "",
     )
   } else {
     linhas.push(
-      `Momento: entrega. A pessoa tocou no botão com o preço (${custo}).${m.ajuste ? ` Ajuste pedido: "${m.ajuste}".` : ""}${m.novaVersao ? " É uma nova versão: mantenha o que estava certo na entrega anterior e aplique o pedido." : ""}`,
+      `Momento: entrega. A pessoa tocou no botão de gerar.${m.ajuste ? ` Ajuste pedido: "${m.ajuste}".` : ""}${m.novaVersao ? " É uma nova versão: mantenha o que estava certo na entrega anterior e aplique o pedido." : ""}`,
       "- Leia o que precisa com as ferramentas e termine chamando entregar uma vez, com a entrega inteira. Não escreva texto fora das ferramentas e não faça perguntas: se faltar algo, assuma o mais provável (a campanha de maior investimento, os últimos 30 dias até ontem) e diga a premissa em nota.",
       `- A entrega abre pela evidência e segue nas seções: ${a.saida.join(", ")}.`,
       FORMATO[a.formato],

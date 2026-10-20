@@ -4,7 +4,7 @@ import { Artifact, ArtifactActions, ArtifactContent, ArtifactDescription, Artifa
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { creditosEm, type BlocoDaEntrega, type Entrega, type FormatoDePeca } from "@/lib/conta/agentes"
+import { type BlocoDaEntrega, type Entrega, type FormatoDePeca } from "@/lib/conta/agentes"
 import { cn } from "@/lib/utils"
 
 const PROPORCAO: Record<FormatoDePeca, string> = { "1:1": "aspect-square", "9:16": "aspect-[9/16]", "1,91:1": "aspect-[1.91/1]", "4:5": "aspect-[4/5]" }
@@ -95,7 +95,7 @@ export type AcoesDaEntrega = {
  * o que é dado medido e o que é leitura da IA; depois slides, peças, as seções e os próximos passos. O título é h2 e as
  * seções h3 (a página tem o h1 do agente).
  */
-export function Deliverable({ entrega, custo, marca, acoes, fontes = true }: { entrega: Entrega; custo: number; marca: string; acoes: AcoesDaEntrega; fontes?: boolean }) {
+export function Deliverable({ entrega, marca, acoes, fontes = true }: { entrega: Entrega; marca: string; acoes: AcoesDaEntrega; fontes?: boolean }) {
   // O modelo às vezes repete os próximos passos numa seção com o mesmo nome: a lista aparece uma vez só.
   const secaoDePassos = entrega.secoes.some((s) => /^pr[oó]ximos passos$/i.test(s.titulo.trim()))
   return (
@@ -103,7 +103,7 @@ export function Deliverable({ entrega, custo, marca, acoes, fontes = true }: { e
       <ArtifactHeader className="flex-wrap gap-2 bg-muted/50">
         <div className="flex min-w-0 flex-col">
           <h2 className="text-base font-semibold text-foreground">{entrega.titulo}</h2>
-          <ArtifactDescription className="text-xs tabular-nums">Interpretação e hipótese por IA · {creditosEm(custo)}</ArtifactDescription>
+          <ArtifactDescription className="text-xs">Interpretação e hipótese por IA</ArtifactDescription>
         </div>
         <ArtifactActions className="flex-wrap gap-1.5">
           <Button size="sm" variant="outline" onClick={acoes.onExportar}>

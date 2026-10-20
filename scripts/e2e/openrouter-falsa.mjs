@@ -14,6 +14,7 @@
 //   `montar_dashboard`            Criar dashboard por prompt: os números do período e o custo por campanha (pedido de
 //                                 GA4 ou loja: falta_fonte · pedido vago: perguntar)
 //   `dar_titulo`                  o título da conversa com o agente
+//   `encaminhar_pedido`           a porta de entrada dos agentes: verba e campanhas → media-plan; "quanto…" → copiloto
 //   `escrever_leitura`            a leitura do achado, citando o maior conjunto do detalhe
 //   `escrever_insights`           um Pode melhorar e um Indo bem
 //   `analisar_criativo`           a análise do criativo, com o título do anúncio no resumo
@@ -137,7 +138,11 @@ function decidirAgente(ferramentas, mensagens) {
 
   if (!ferramentas.has("responder")) {
     // Antes da entrega: lê as campanhas e mostra o botão; sem a Meta Ads, trabalha com o print (e pede, se não houver).
-    if (comMidia && primeira) return { chamadas: [["detalhar_midia", { nivel: "campanha", ...periodo }]] }
+    // Com a biblioteca de widgets (PD-141), os criativos do período em cartões, junto da leitura das campanhas.
+    if (comMidia && primeira) {
+      const { de, ate } = ultimos30()
+      return { chamadas: [["detalhar_midia", { nivel: "campanha", ...periodo }], ...(ferramentas.has("mostrar_widget") ? [["mostrar_widget", { tipo: "grade_criativos", titulo: "Os criativos do período", de, ate }]] : [])] }
+    }
     if (comMidia) {
       const nomes = campanhas.map((x) => x.nome).join(" e ")
       return { texto: `Li as campanhas dos últimos 30 dias: ${nomes}. Vou montar o plano com a redistribuição entre elas.`, chamadas: [["pronto_para_entregar", { resumo: `Plano de mídia com a redistribuição entre ${nomes}` }]] }
@@ -186,6 +191,12 @@ function decidir(c) {
     return { chamadas: [["dar_titulo", { titulo: /print/i.test(primeira) ? "Plano a partir do print das campanhas" : "Análise das campanhas da Meta" }]] }
   }
   if (ferramentas.has("montar_dashboard")) return decidirDashboard(mensagens)
+  if (ferramentas.has("encaminhar_pedido")) {
+    // A porta de entrada dos agentes (PD-141): verba e campanhas ao analista de mídia; pergunta de número ao copiloto.
+    const pedido = /Pedido: ([\s\S]*)$/.exec(textoDo([...mensagens].reverse().find((m) => m.role === "user")))?.[1] ?? ""
+    const destino = /^quanto|^como (foi|est)/i.test(pedido.trim()) ? "copiloto" : /verba|or[cç]amento|campanhas/i.test(pedido) ? "media-plan" : "copiloto"
+    return { chamadas: [["encaminhar_pedido", { destino, motivo: "Pelo pedido." }]] }
+  }
   if (ferramentas.has("entregar") || ferramentas.has("pronto_para_entregar")) {
     const d = decidirAgente(ferramentas, mensagens)
     if (d) return d

@@ -211,7 +211,7 @@ export function entregaEmTexto(e: Entrega, inteira: boolean): string {
 export function ferramentasDaConversa() {
   const oferecer_opcoes = createTool({
     id: "oferecer_opcoes",
-    description: "Depois de perguntar algo com respostas prováveis (qual campanha, qual objetivo), oferece de 2 a 5 opções curtas para a pessoa tocar. Não gasta crédito.",
+    description: "Depois de perguntar algo com respostas prováveis (qual campanha, qual objetivo), oferece de 2 a 5 opções curtas para a pessoa tocar.",
     inputSchema: z.object({ opcoes: z.array(z.string()).describe("De 2 a 5 opções, até 60 caracteres cada, como a pessoa escreveria.") }),
     execute: async () => ({ ok: true }),
   })

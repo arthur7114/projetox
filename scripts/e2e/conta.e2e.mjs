@@ -331,7 +331,7 @@ try {
   // O agente de mídia do Marketing OS sem a Meta Ads (PD-089): trabalha com o print das campanhas. Pedir não gasta.
   await a.goto(`${APP}/agents`)
   const cartaoSemMeta = a.getByRole("list", { name: /^\d+ agentes?$/ }).getByRole("listitem").filter({ hasText: "Analista de mídia paga" })
-  ok(await visivel(cartaoSemMeta.getByText("Sem Meta Ads: lê o print", { exact: false })), "Marketing OS sem a Meta Ads: o cartão do agente de mídia diz que ele lê o print")
+  ok(await visivel(cartaoSemMeta.getByText("Sem a Meta Ads conectada, trabalha com o print das campanhas.")), "Agentes sem a Meta Ads: o cartão do agente de mídia diz que ele trabalha com o print")
   await cartaoSemMeta.getByRole("link", { name: "Analista de mídia paga" }).click()
   ok(await visivel(a.getByText("A Meta Ads não está conectada nesta empresa. O agente trabalha com o print das campanhas", { exact: false })), "a conversa avisa que o agente trabalha com o print")
   const campoSemMetaNoAgente = a.getByRole("textbox", { name: "Mensagem para Analista de mídia paga" })
@@ -652,30 +652,48 @@ try {
   ok(await visivel(a.getByRole("button", { name: "Trocar conta da Meta" })) && await visivel(a.getByText("Sistemas integrados")), "Sistemas integrados lista a Meta Ads e oferece Trocar conta da Meta (PD-128)")
   await a.screenshot({ path: `${FOTOS}/12-espaco-sistemas.png`, fullPage: true })
 
-  // ── 4e. Marketing OS (06 · 06.1 · PD-085 · PD-090): pedir a um agente de mídia que analise as campanhas ─────────
-  // A conversa começa pelo catálogo (a "Nova conversa" da barra), o agente lê a Meta Ads e mostra o botão com o preço;
-  // só a entrega gasta, cobrada no servidor quando chega. A conversa fica no banco e volta ao recarregar.
+  // ── 4e. Agentes (06 · 06.1 · PD-090 · PD-140 a PD-144): o pedido no centro, os cartões e a conversa ─────────────
+  // A primeira tela é conversa: o pedido vai à API, que escolhe o agente que roda na empresa (ou o copiloto), e a conversa
+  // abre com o pedido já enviado. Os cartões têm arte, a entrega e um exemplo, sem preço; o que não roda diz o que falta.
+  // O agente lê a Meta Ads, mostra os criativos em cartões (widget) e o botão de gerar. A conversa fica no banco.
   const usoDoAgente = async () => (await gw("/teste/uso"))["marketing-os"] ?? { n: 0, creditos: 0 }
   const chamadasDoAgente = (await openrouter()).chamadas.length
   await a.goto(`${APP}/agents`)
   const barra = a.getByRole("complementary", { name: "Conversas com os agentes" })
-  await a.getByRole("heading", { name: "Nova conversa", level: 1 }).waitFor()
-  ok(await visivel(barra.getByRole("link", { name: /^Plano a partir do print das campanhas/ })), "Marketing OS: a conversa do print, de antes da Meta Ads, segue na barra")
+  await a.getByRole("heading", { name: "O que vamos resolver hoje?" }).waitFor()
+  ok(await visivel(barra.getByRole("link", { name: /^Plano a partir do print das campanhas/ })), "Agentes: a conversa do print, de antes da Meta Ads, segue na barra")
   const listaDeAgentes = a.getByRole("list", { name: /^\d+ agentes?$/ })
   const quantosAgentes = async () => Number((await listaDeAgentes.getAttribute("aria-label"))?.match(/^\d+/)?.[0])
   await listaDeAgentes.waitFor()
   const todosOsAgentes = await quantosAgentes()
+  const textoDosCartoes = (await listaDeAgentes.textContent()) ?? ""
+  ok(todosOsAgentes === 21 && (textoDosCartoes.match(/Entrega:/g) ?? []).length === 21 && !/crédito/.test(textoDosCartoes), `os 21 cartões dizem a entrega, sem preço (PD-140 · PD-131 · ${todosOsAgentes})`)
+  ok((await listaDeAgentes.locator("svg[aria-hidden]").count()) >= 21, "cada cartão tem a arte do agente (PD-140)")
+  const cartaoDoFunil = listaDeAgentes.getByRole("listitem").filter({ hasText: "Analista de funil" })
+  ok(await visivel(cartaoDoFunil.getByText("Falta conectar o GA4.", { exact: false })) && await visivel(cartaoDoFunil.getByText(/o planejador de Growth faz o trabalho parecido/)), "o agente que não roda diz o que falta e quem faz o trabalho parecido (PD-142)")
+  ok(await visivel(a.getByRole("link", { name: /^(Ver|Montar) o dossiê$/ }).first()) && await visivel(a.getByRole("link", { name: /^Contexto da .+: o dossiê que os agentes leem$/ })), "o dossiê da empresa fica a um clique (PD-144)")
+  await a.screenshot({ path: `${FOTOS}/06-agentes.png`, fullPage: true })
+  await listaDeAgentes.screenshot({ path: `${FOTOS}/06-agentes-cartoes.png` })
+  // No celular (390 px): o pedido e os cartões numa coluna, sem rolagem lateral.
+  const larguraDosAgentes = a.viewportSize()
+  await a.setViewportSize({ width: 390, height: 844 })
+  await a.getByRole("heading", { name: "O que vamos resolver hoje?" }).scrollIntoViewIfNeeded()
+  ok(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "Agentes no celular: sem rolagem lateral")
+  await a.screenshot({ path: `${FOTOS}/06-agentes-celular.png` })
+  if (larguraDosAgentes) await a.setViewportSize(larguraDosAgentes)
   await a.getByRole("searchbox", { name: "Buscar agente" }).fill("midia paga")
   const cartaoDoAgente = listaDeAgentes.getByRole("listitem").filter({ hasText: "Analista de mídia paga" })
-  ok(await ate(async () => (await quantosAgentes()) < todosOsAgentes, 5000) && await visivel(cartaoDoAgente) && /8 créditos/.test((await cartaoDoAgente.textContent()) ?? ""), `a busca sem acento filtra o catálogo e acha o agente, com o custo da entrega no cartão (${todosOsAgentes} → ${await quantosAgentes()})`)
-  await cartaoDoAgente.getByRole("link", { name: "Analista de mídia paga" }).click()
-  await a.waitForURL(/\/agents\/media-plan$/)
-  ok(await visivel(a.getByText("Pedir não gasta. A entrega custa 8 créditos.")), "o agente abre dizendo que pedir não gasta e quanto custa a entrega")
+  ok(await ate(async () => (await quantosAgentes()) < todosOsAgentes, 5000) && await visivel(cartaoDoAgente.getByText(/^Entrega:/)), `a busca sem acento filtra o catálogo e acha o agente, com a entrega no cartão (${todosOsAgentes} → ${await quantosAgentes()})`)
+  await a.getByRole("searchbox", { name: "Buscar agente" }).fill("")
+  const pedidoAosAgentes = a.getByRole("textbox", { name: "Pedido para os agentes" })
+  await pedidoAosAgentes.fill("analise as minhas campanhas e diga onde pôr a verba")
+  await pedidoAosAgentes.press("Enter")
+  await a.waitForURL(/\/agents\/media-plan\?conversa=[\w-]+$/, { timeout: 20000 })
+  ok((await openrouter()).chamadas.slice(chamadasDoAgente).some((r) => r.ferramentas.includes("encaminhar_pedido")), "o pedido do centro vai à IA, que escolhe o agente (PD-141)")
+  ok(await visivel(a.getByText("A The Growth chamou o analista de mídia paga para este pedido.")), "a conversa abre no agente certo, com o pedido já enviado")
   const campoDoAgente = a.getByRole("textbox", { name: "Mensagem para Analista de mídia paga" })
-  await campoDoAgente.fill("analise as minhas campanhas e diga onde pôr a verba")
-  await campoDoAgente.press("Enter")
-  await a.waitForURL(/\/agents\/media-plan\?conversa=[\w-]+$/)
   ok(await visivel(a.getByText(/^Li as campanhas dos últimos 30 dias: (Prospecção e Remarketing|Remarketing e Prospecção)\./), 20000), "o agente lê as campanhas da Meta Ads e diz o que vai entregar")
+  ok(await visivel(a.getByText("Os criativos do período", { exact: true })), "a resposta traz os criativos em cartões com miniatura, pela biblioteca de widgets (PD-141)")
   ok(await visivel(a.getByRole("button", { name: "Consultou campanhas, conjuntos e anúncios" })), "e o que consultou")
   const gerarPlano = a.getByRole("button", { name: "Gerar plano", exact: true })
   ok(await visivel(gerarPlano), "o botão de gerar aparece só quando o agente tem o que precisa (PD-061), sem preço (PD-131)")
@@ -702,7 +720,7 @@ try {
   await a.reload()
   ok(await visivel(entregaDoAgente, 15000) && new URL(a.url()).searchParams.get("conversa") === conversaDoAgente, "a conversa fica gravada no banco e volta ao recarregar a página")
   ok(await visivel(a.getByText("analise as minhas campanhas e diga onde pôr a verba", { exact: true })) && await visivel(proposta.getByText(/Decisão registrada|Proposta anotada/)), "com o pedido, a entrega e a resposta à proposta")
-  ok(await visivel(a.getByText("Cada resposta com dado custa 1 crédito e não refaz a entrega.")), "depois da entrega, o campo diz que a resposta com dado custa 1")
+  ok(!(await a.getByText(/crédito/).count()), "a conversa não mostra custo nem saldo (PD-131)")
   // Depois da entrega, um print das campanhas: o agente lê a imagem e compara com a Meta Ads (1 crédito, resposta com dado).
   await a.locator('main input[type="file"]').setInputFiles(`${FOTOS}/campanhas.png`)
   await a.getByRole("button", { name: "Tirar campanhas.png" }).waitFor()
@@ -728,7 +746,23 @@ try {
   ok(await visivel(barra.getByRole("region", { name: "Fixadas" }).getByRole("link", { name: /^Plano de mídia de teste/ })), "o nome e a fixação ficam gravados")
   await barra.getByRole("link", { name: "Nova conversa" }).click()
   await a.waitForURL(/\/agents$/)
-  ok(await visivel(a.getByRole("heading", { name: "Nova conversa", level: 1 })) && await visivel(barra.getByRole("link", { name: /^Plano de mídia de teste/ })), "Nova conversa pela barra volta ao catálogo, e a conversa segue na barra")
+  ok(await visivel(a.getByRole("heading", { name: "O que vamos resolver hoje?" })) && await visivel(barra.getByRole("link", { name: /^Plano de mídia de teste/ })), "Nova conversa pela barra volta à primeira tela, e a conversa segue na barra")
+  // Pergunta de número vai ao copiloto: o Perguntar à IA abre com a pergunta (PD-141).
+  await a.getByRole("textbox", { name: "Pedido para os agentes" }).fill("quanto gastei nos últimos 30 dias?")
+  await a.getByRole("textbox", { name: "Pedido para os agentes" }).press("Enter")
+  const painelDoCopiloto = a.getByRole("complementary", { name: "Perguntar à IA" })
+  ok(await visivel(painelDoCopiloto.getByText("quanto gastei nos últimos 30 dias?", { exact: true }), 20000) && new URL(a.url()).pathname === "/agents", "pergunta de número vai ao Perguntar à IA, que abre ao lado com a pergunta")
+  await painelDoCopiloto.getByRole("button", { name: "Fechar" }).click()
+  // "Aplicar com agente" nunca leva a agente que não roda (PD-142): o funil sem GA4 vai ao Planejador de Growth, e o
+  // rastreamento, sem alternativa, diz o que falta.
+  await a.goto(`${APP}/processes`)
+  ok(await visivel(a.getByRole("link", { name: "Aplicar Revisão do funil com o Planejador de Growth" })), "Conhecimento: a revisão do funil, sem GA4, aplica com o Planejador de Growth")
+  ok(await visivel(a.getByRole("link", { name: /^Aplicar Convenção de UTM: o Especialista em rastreamento precisa do GA4/ })), "e a convenção de UTM diz que precisa do GA4")
+  await a.getByRole("link", { name: "Aplicar Revisão do funil com o Planejador de Growth" }).click()
+  await a.waitForURL(/\/agents\/growth-plan\?material=revisao-funil$/)
+  ok(await visivel(a.getByText("Material: Revisão do funil")), "o agente abre com o documento no contexto, pelo nome")
+  await a.goto(`${APP}/agents`)
+  await a.getByRole("heading", { name: "O que vamos resolver hoje?" }).waitFor()
   await barra.getByRole("button", { name: "Ações da conversa Plano de mídia de teste" }).click()
   await a.getByRole("menuitem", { name: "Excluir" }).click()
   ok(await visivel(a.getByRole("dialog").getByText("“Plano de mídia de teste” e as imagens anexadas nela serão apagadas. Não dá para desfazer.")), "excluir pede confirmação")

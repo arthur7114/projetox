@@ -1,9 +1,11 @@
 import { Link } from "react-router"
 
 import { useLearn } from "@/app/use-learn"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { AplicarComAgente } from "@/components/domain/aplicar-com-agente"
+import { Button } from "@/components/ui/button"
 import type { Material } from "@/content/materiais"
-import { cn } from "@/lib/utils"
+import { useCatalogoDeAgentes } from "@/lib/conta/agentes"
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
 
 import { baixarMaterial } from "../learn-lib"
 import { MaterialMeta } from "./material-meta"
@@ -18,6 +20,7 @@ const LIMITE = 4
 export function MaterialList({ materiais: todos, baixados, onBaixado }: { materiais: Material[]; baixados: Set<string>; onBaixado: () => void }) {
   const materiais = todos.slice(0, LIMITE)
   const { avisar } = useLearn()
+  const { dados: catalogo } = useCatalogoDeAgentes(empresaAberta?.id)
   const baixar = async (m: Material) => {
     const r = await baixarMaterial(m)
     if (r.ok) onBaixado()
@@ -35,11 +38,7 @@ export function MaterialList({ materiais: todos, baixados, onBaixado }: { materi
             <Button variant="outline" size="xs" onClick={() => void baixar(m)} aria-label={`Baixar ${m.titulo}`}>
               {baixados.has(m.id) ? "Baixar de novo" : "Baixar"}
             </Button>
-            {m.agente && (
-              <Link to={`/agents/${m.agente.id}?material=${m.id}`} aria-label={`Aplicar ${m.titulo} com o ${m.agente.nome}`} className={cn(buttonVariants({ variant: "ghost", size: "xs" }))}>
-                Aplicar com agente
-              </Link>
-            )}
+            {m.agente && <AplicarComAgente material={m} agente={m.agente} catalogo={catalogo} tamanho="xs" />}
           </span>
         </li>
       ))}

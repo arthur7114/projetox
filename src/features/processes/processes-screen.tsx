@@ -1,17 +1,20 @@
 import { Check, Search, X } from "lucide-react"
 import { useEffect, useRef } from "react"
-import { Link, useSearchParams } from "react-router"
+import { useSearchParams } from "react-router"
 
 import { useLearn } from "@/app/use-learn"
 import { ExplorerSubNav } from "@/components/domain/explorer-controls"
 import { StatusNote } from "@/components/domain/status-note"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
+import { AplicarComAgente } from "@/components/domain/aplicar-com-agente"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import { CATEGORIAS_DE_MATERIAL, enderecoDoArquivo, materiais, tamanho, type Material } from "@/content/materiais"
+import { useCatalogoDeAgentes, type CatalogoDeAgentes } from "@/lib/conta/agentes"
 import { contem, registrarDownload, useMateriaisBaixados } from "@/lib/conta/conteudo"
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
 import { cn } from "@/lib/utils"
 
 // 10 Processos (screen-contracts.md › 10 · PD-072 · PD-094): galeria de documentos para baixar, conteúdo do produto
@@ -21,6 +24,8 @@ import { cn } from "@/lib/utils"
 export function ProcessesScreen() {
   const { lastChange, avisar, clearLastChange } = useLearn()
   const { dados, recarregar } = useMateriaisBaixados()
+  // O catálogo da empresa diz se o agente do documento roda nela (PD-142).
+  const { dados: catalogo } = useCatalogoDeAgentes(empresaAberta?.id)
   const [params, setParams] = useSearchParams()
   const q = params.get("q") ?? ""
   const categoria = CATEGORIAS_DE_MATERIAL.find((c) => c.id === params.get("categoria")) ?? null
@@ -106,7 +111,7 @@ export function ProcessesScreen() {
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {lista.map((m) => (
             <li key={m.id}>
-              <Documento m={m} destaque={m.id === item} baixado={baixados.has(m.id)} onBaixar={() => void baixou(m)} />
+              <Documento m={m} destaque={m.id === item} baixado={baixados.has(m.id)} onBaixar={() => void baixou(m)} catalogo={catalogo} />
             </li>
           ))}
         </ul>
@@ -117,7 +122,7 @@ export function ProcessesScreen() {
 }
 
 /** Cartão do documento (DESIGN.md › Documento): título, para que serve, meta e Baixar, que é um link de download. */
-function Documento({ m, destaque, baixado, onBaixar }: { m: Material; destaque: boolean; baixado: boolean; onBaixar: () => void }) {
+function Documento({ m, destaque, baixado, onBaixar, catalogo }: { m: Material; destaque: boolean; baixado: boolean; onBaixar: () => void; catalogo: CatalogoDeAgentes | null }) {
   const ref = useRef<HTMLDivElement>(null)
   // `?item=` rola até o documento e o destaca: é o destino de /playbooks/:id e do "Para aprofundar".
   useEffect(() => {
@@ -142,11 +147,7 @@ function Documento({ m, destaque, baixado, onBaixar }: { m: Material; destaque: 
           <a href={enderecoDoArquivo(m)} download={m.arquivo} onClick={onBaixar} aria-label={`Baixar ${m.titulo}, ${m.formato}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
             {baixado ? "Baixar de novo" : "Baixar"}
           </a>
-          {m.agente && (
-            <Link to={`/agents/${m.agente.id}?material=${m.id}`} aria-label={`Aplicar ${m.titulo} com o ${m.agente.nome}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
-              Aplicar com agente
-            </Link>
-          )}
+          {m.agente && <AplicarComAgente material={m} agente={m.agente} catalogo={catalogo} />}
         </div>
       </div>
     </Card>
