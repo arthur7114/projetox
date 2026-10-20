@@ -26,7 +26,7 @@ import { somas, type LinhaDoBanco } from "./midia.js"
 //   DELETE /api/empresas/:id/metas/:metrica
 //   POST   /api/empresas/:id/metas/conversar      metas por conversa: stream com a pergunta da IA ou as metas propostas
 //                                                 (data-propostas), que a pessoa aceita uma a uma ou todas (PD-150)
-//   PUT    /api/empresas/:id/regras/:regra        { ligada } (as regras saíram da tela · PD-151: só o "Voltar ao padrão")
+//   PUT    /api/empresas/:id/regras/:regra        { ligada } (as regras saíram da tela · PD-150: só o "Voltar ao padrão")
 //   GET    /api/empresas/:id/achados
 //   POST   /api/achados/:id/triagem               { acao, texto?, criterio? }
 

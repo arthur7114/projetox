@@ -11,6 +11,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/components/dialogos"
+import { TaxonomiaDialog } from "@/features/dashboards/components/taxonomia-dialog"
 import { recomendar } from "@/features/dashboards/recomendar"
 import { diaDoInstante, fontesDaLinha, nomesDasFontes, precisaDe, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
@@ -48,6 +49,7 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
   const [excluir, setExcluir] = useState<Alvo | null>(null)
   const [pedido, setPedido] = useState("")
   const [tema, setTema] = useState<TemaDoModelo | "todos">("todos")
+  const [taxonomia, setTaxonomia] = useState(false)
   const favoritos = useFavoritos("dashboards")
   const moeda = dados?.fonte.meta?.moeda ?? "BRL"
   const dadoAte = textoDoDadoAte(dados?.dadoAte ?? null)
@@ -98,9 +100,16 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
           <h1 className="font-display text-2xl font-semibold">Dashboards</h1>
           <p className="text-sm text-muted-foreground">{dadoAte ? `${periodo.rotulo} · ${maiuscula(dadoAte)}` : periodo.rotulo}</p>
         </div>
-        <Link to="/dashboards/novo" ref={criarRef} className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
-          Criar dashboard
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {temDado(conexao) && (
+            <Button size="sm" variant="ghost" onClick={() => setTaxonomia(true)}>
+              Taxonomia das campanhas
+            </Button>
+          )}
+          <Link to="/dashboards/novo" ref={criarRef} className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
+            Criar dashboard
+          </Link>
+        </div>
         <StatusNote message={nota} />
       </header>
 
@@ -241,6 +250,16 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
         </div>
       )}
 
+      <TaxonomiaDialog
+        empresa={empresa.id}
+        open={taxonomia}
+        onOpenChange={setTaxonomia}
+        onSalvo={(n) => {
+          setTaxonomia(false)
+          setNota(`Taxonomia salva: ${n} ${n === 1 ? "campanha" : "campanhas"}.`)
+          void recarregar()
+        }}
+      />
       <RenomearDialog
         empresa={empresa.id}
         alvo={renomear}

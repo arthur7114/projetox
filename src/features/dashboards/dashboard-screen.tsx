@@ -1,5 +1,5 @@
 import { ChevronRight, MoreHorizontal, Plug, Star } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { StatusNote } from "@/components/domain/status-note"
@@ -14,7 +14,9 @@ import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/
 import { GradeDePecas } from "@/features/dashboards/components/pecas"
 import { fontesDaLinha, nomesDasFontes, precisaDe, resumoDasPecas, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
-import { periodoDoLinkDe, relatorioDoDashboard, useDadosDoDashboard, useDashboard, type DashboardDaEmpresa } from "@/lib/conta/dashboards"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { fonteDaPeca, periodoDoLinkDe, relatorioDoDashboard, TIPOS_DE_CAMPANHA, useDadosDoDashboard, useDashboard, type DashboardDaEmpresa, type Peca, type TipoDeCampanha } from "@/lib/conta/dashboards"
+import { faixa, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useFavoritos } from "@/lib/favoritos"
 import { cn } from "@/lib/utils"
@@ -54,7 +56,19 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
   const d = aberto?.dashboard
   const links = aberto?.links ?? []
   const pronto = d?.estado === "pronto" && d.pecas.length > 0
-  const dados = useDadosDoDashboard(empresa.id, pronto ? d.pecas : null, periodo.de, periodo.ate, comparar)
+  // A visão desta tela (requisitos do William, página 6 · PD-151): só um tipo de campanha (a tag da taxonomia ou o
+  // objetivo) e a janela curta dos últimos 3 ou 7 dias, sem mexer no período do topo nem no dashboard salvo.
+  const [tipo, setTipo] = useState<TipoDeCampanha | "todos">("todos")
+  const [janela, setJanela] = useState<"topo" | "3d" | "7d">("topo")
+  const ontem = somarDias(hojeEmBrasilia(), -1)
+  const janelaDe = janela === "topo" ? periodo.de : somarDias(ontem, janela === "3d" ? -2 : -6)
+  const janelaAte = janela === "topo" ? periodo.ate : ontem
+  const temMidia = !!d?.pecas.some((p) => fonteDaPeca(p) === "Meta Ads")
+  const pecasDaVisao = useMemo(
+    () => (d && tipo !== "todos" ? d.pecas.map((p): Peca => (fonteDaPeca(p) === "Meta Ads" ? { ...p, filtro: { ...p.filtro, tipo } } : p)) : (d?.pecas ?? [])),
+    [d, tipo],
+  )
+  const dados = useDadosDoDashboard(empresa.id, pronto ? pecasDaVisao : null, janelaDe, janelaAte, comparar)
   const moeda = dados.dados?.moeda ?? aberto?.fonte.meta?.moeda ?? "BRL"
   const [renomear, setRenomear] = useState<Alvo | null>(null)
   const [excluir, setExcluir] = useState<Alvo | null>(null)
@@ -178,6 +192,38 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
       <Corpo empresa={empresa} d={d} conexao={conexao} fontes={fontes ? "lidas" : erroDasFontes ? "erro" : "lendo"} lerFontes={() => void lerFontes()} />
 
       {pronto && conexao && <FaixaDaFonte empresa={empresa} conexao={conexao} />}
+      {pronto && temMidia && (
+        <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label="Visão do dashboard">
+          <Select value={tipo} onValueChange={(v) => setTipo((v ?? "todos") as TipoDeCampanha | "todos")}>
+            <SelectTrigger size="sm" aria-label="Tipo de campanha" className="min-w-48">
+              <SelectValue>{(v: string) => (v === "todos" ? "Todos os tipos de campanha" : (TIPOS_DE_CAMPANHA.find((t) => t.id === v)?.rotulo ?? v))}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">Todos os tipos de campanha</SelectItem>
+              {TIPOS_DE_CAMPANHA.map((t) => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.rotulo}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={janela} onValueChange={(v) => setJanela((v ?? "topo") as "topo" | "3d" | "7d")}>
+            <SelectTrigger size="sm" aria-label="Janela" className="min-w-44">
+              <SelectValue>{(v: string) => (v === "3d" ? "Últimos 3 dias" : v === "7d" ? "Últimos 7 dias" : periodo.rotulo)}</SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="topo">{periodo.rotulo}</SelectItem>
+              <SelectItem value="3d">Últimos 3 dias</SelectItem>
+              <SelectItem value="7d">Últimos 7 dias</SelectItem>
+            </SelectContent>
+          </Select>
+          {(tipo !== "todos" || janela !== "topo") && (
+            <span className="text-xs text-muted-foreground">
+              {[tipo !== "todos" ? `Só ${TIPOS_DE_CAMPANHA.find((t) => t.id === tipo)?.rotulo.toLowerCase()}` : null, janela !== "topo" ? faixa(janelaDe, janelaAte) : null].filter(Boolean).join(", ")}
+            </span>
+          )}
+        </div>
+      )}
       {pronto &&
         (dados.erro ? (
           <p role="alert" className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
@@ -187,7 +233,7 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
             </button>
           </p>
         ) : (
-          <GradeDePecas pecas={d.pecas} dados={dados.dados?.pecas ?? null} moeda={moeda} comparacao={comparar === "nenhum" ? null : rotuloComparacao} carregando={dados.carregando} ate={dados.dados?.dadoAte?.dia ?? null} />
+          <GradeDePecas pecas={pecasDaVisao} dados={dados.dados?.pecas ?? null} moeda={moeda} comparacao={comparar === "nenhum" ? null : rotuloComparacao} carregando={dados.carregando} ate={dados.dados?.dadoAte?.dia ?? null} />
         ))}
 
       {pronto && (

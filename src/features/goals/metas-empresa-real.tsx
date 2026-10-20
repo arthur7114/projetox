@@ -30,7 +30,7 @@ import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 // conversa: a pessoa diz o que quer alcançar (ou pede sugestão) e aceita as metas que a IA propõe. Depois, o visual
 // (a cascata da meta principal, o progresso de cada meta e a variação por dia contra a meta), a tabela com o ritmo e a
 // projeção, e a sugestão pelo histórico do mês passado (PD-071), com "Aceitar todas". As regras de detecção saíram da
-// tela (PD-151): a detecção segue rodando no banco com o padrão, e a regra que alguém desligou antes pode voltar ao
+// tela (PD-150): a detecção segue rodando no banco com o padrão, e a regra que alguém desligou antes pode voltar ao
 // padrão por aqui. Sem dado da fonte a tela abre do mesmo jeito (definir a meta é um dos primeiros passos).
 
 /** A conversa (AI Elements) carrega sob demanda: a tela abre sem ela. */
@@ -156,7 +156,7 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
     setNota(r.ok ? { texto: `Meta de ${nomeNaFrase(def)} excluída.`, desfazer: () => void salvar(metrica, alvo).then(() => setNota(null)) } : { texto: "Não foi possível excluir agora." })
   }
 
-  // As regras saíram da tela (PD-151); a que alguém desligou antes volta ao padrão (ligada) por aqui.
+  // As regras saíram da tela (PD-150); a que alguém desligou antes volta ao padrão (ligada) por aqui.
   const voltarAoPadrao = async () => {
     const ok = await Promise.all([...desligadas].map((regra) => chamarApi(`/api/empresas/${empresa.id}/regras/${regra}`, { method: "PUT", corpo: { ligada: true } }).then((r) => r.ok)))
     await recarregar()

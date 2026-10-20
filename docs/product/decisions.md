@@ -466,6 +466,9 @@ detection-rules.md (banner provisional, seção de propriedade) · screen-contra
 
 ---
 
+
+> 2026-10-20 — PD-150: o liga e desliga das regras sai da tela de Metas; a detecção segue rodando no banco com o padrão, e a regra desligada antes volta ao padrão por "Voltar ao padrão".
+
 ## PD-021 — Stack de frontend e fundação de UI
 
 Status: Accepted
@@ -2734,6 +2737,9 @@ PD-070 · PD-057 (notas) · C33 · screen-contracts.md (16 · 16.1 · 16.2 · 16
 
 ---
 
+
+> 2026-10-20 — PD-145 · PD-146 · PD-151: a central começa pela conversa, com favoritos e a galeria de 28 modelos (29 para quem vende); o link abre com a leitura do período e pode ter o chat com a IA do dono; o funil por etapa, o tipo de campanha e a taxonomia entram nas peças.
+
 ## PD-092 — Relatórios e Resumos da IA de verdade: retrato do dado, agenda no banco, e-mail
 
 Status: Accepted
@@ -2760,6 +2766,9 @@ Impacts:
 PD-066 · PD-057 (notas) · screen-contracts.md (08 · 13 · 15) · information-architecture.md · `supabase/migrations/20261016150000_relatorios.sql` · `server/relatorios/*` · `server/rotas/relatorios.ts` · `server/email.ts` · `src/features/reports/*`
 
 ---
+
+
+> 2026-10-20 — PD-147 · PD-148 · PD-149: criar conversando, para quem lê; o retrato com widgets; a linha abre a última versão, com as versões à vista; relatório só por e-mail.
 
 ## PD-093 — Notificações de verdade: geradas no banco, por pessoa
 
@@ -3980,6 +3989,214 @@ Uma tela de acompanhamento aberta o dia inteiro não pode ficar uma sincronizaç
 
 Impacts:
 screen-contracts.md (01) · `features/home/inicio-empresa-real.tsx` (`useRelerAoVoltar`)
+
+## PD-145 — Dashboards começa pela conversa, com favoritos e uma galeria de modelos prontos
+
+Status: Accepted
+Date: 2026-10-20
+Amplia a PD-070 e a PD-091 (a central e o criar por prompt) e a PD-104 (as peças ganham o visual). Reunião de 19/10 (README › Dashboards; notas/c-v4-00-11.md e e-v4-23-34.md).
+
+Decision:
+```
+topo          "O que você quer saber?" com a caixa única (PD-105) na própria lista; enquanto a pessoa escreve, os
+              "Prontos que respondem" (até 3 modelos, pelo título, para quem e as perguntas de cada um, sem IA);
+              enviar abre a conversa de Criar dashboard (16.2) já com o pedido
+ao lado       Favoritos: a estrela em cada modelo, em cada dashboard salvo e no topo do dashboard (16.1); guardados no
+              navegador por empresa (preferência de interface · PD-087), como os agentes favoritos; Relatórios também
+galeria       "Modelos prontos · N" em cartões, por tema (Visão geral · Resultado · Funil · Mídia paga · Públicos ·
+              Criativos · Site e busca · Loja · Vendas), com os dois números do período ou o conector que falta
+modelos       de 11 para 28, 29 para quem vende (Visão geral, Para a diretoria, Antes e depois, Custo e eficiência, Retorno da mídia, Para
+              onde vai a verba, Funil da mídia, Dia a dia, Entrega e leilão, Tráfego para o site, Só o que está rodando,
+              Anúncios que trazem resultado, Conjuntos, os três funis, Variação por dia e Públicos, além dos de antes)
+visual        a peça ganha `visual` opcional, que muda só o desenho (o cálculo e a leitura do link são os do tipo):
+              rosca e ranking (barras por entidade), combinado e área (série), funil e antes e depois (números),
+              dispersão, cartões e avaliação (tabela por entidade) e dias da semana (barras por dia); a IA que monta
+              dashboards também escolhe o visual
+```
+- O "Criar dashboard" segue como página (a conversa ocupa a página · PD-076); a lista é a porta de entrada.
+
+Why:
+William: "o chat teria que estar aqui", "o cara vai escrevendo e vê se já tem um dashboard", "o que você quer saber? Temos esses três modelos", "favoritar", "tem poucos componentes". Decidida por Claude: a recomendação roda no navegador (instantânea, sem custo de IA) e favorito é preferência de interface, não dado de negócio.
+
+Impacts:
+contratos 16 e 16.1 · `features/dashboards/dashboards-screen.tsx` · `features/dashboards/recomendar.ts` · `lib/favoritos.ts` · `server/dashboards/predefinidos.ts` · `server/dashboards/pecas.ts` (`VISUAIS`) · `features/dashboards/widgets-das-pecas.ts` · `server/ia/dashboards.ts`
+
+---
+
+## PD-146 — Link público com a leitura do período e "Compartilhar com acesso à IA"
+
+Status: Accepted
+Date: 2026-10-20
+Amplia a PD-091 e a PD-096 (o link para quem só olha). Reunião de 19/10 (README › Dashboards; notas/c-v4-00-11.md, f-v4-34-fim.md).
+
+Decision:
+```
+leitura       o link abre com "Leitura do período": até três frases e três destaques, montados no servidor do mesmo
+              dado das peças (os totais, o que mais mudou contra o período anterior, quem puxou o resultado, o melhor
+              dia), sem IA: sempre igual ao que o dashboard mostra e sem custo para quem compartilhou
+acesso à IA   no Compartilhar, "Compartilhar com acesso à IA" com o limite de perguntas do link (10, 20, 50 ou 100);
+              quem recebe vê "Pergunte sobre este dashboard" com a caixa única e quantas perguntas restam
+quem paga     a IA do dono do link (a do espaço: chave da Anthropic, da OpenAI, do OpenRouter ou a reserva · PD-130 ·
+              PD-131); a API lê a chave com a chave secreta depois de o banco aceitar a pergunta pelo token
+limite        o banco conta cada pergunta antes de a IA responder (`dashboard_publico_perguntar`, anon, pelo token) e
+              para no limite (`limite_do_link`); mais 10 perguntas por minuto por IP; revogar encerra o chat junto
+o que a IA vê só o dado do dashboard no período do link, em texto; responde só com ele, sem outro período, outra
+              fonte nem dado da conta; a medição registra o uso como "link-publico"
+```
+
+Why:
+William: "o ideal seria que viesse já uma análisezinha", "um chatzinho para o cara conversar com a IA e entender"; o Arthur propôs "Compartilhar com acesso à IA". Decidida por Claude (README › Decisão que tomo): a IA do dono, com limite por link; a leitura curta sem IA, para nunca dizer um número diferente do gráfico.
+
+Impacts:
+contratos 16.1 e 16.3 · migration `20261020160000_inteligencia_link_com_ia_e_leitor.sql` · `server/dashboards/leitura.ts` · `server/ia/link-publico.ts` · `server/rotas/dashboards.ts` · `features/dashboards/components/compartilhar-dialog.tsx` · `features/dashboards/shared-dashboard-screen.tsx`
+
+---
+
+## PD-147 — Relatório criado conversando, para quem lê; modelos prontos e "Do zero" honesto
+
+Status: Accepted
+Date: 2026-10-20
+Amplia a PD-092 e a PD-066 (relatórios e resumos da IA). Reunião de 19/10 (README › Relatórios; defeito 6; notas/c-v4-00-11.md, f-v4-34-fim.md).
+
+Decision:
+```
+conversa      "Criar conversando" no topo de Relatórios, com a caixa única: a IA do espaço pergunta, uma coisa por vez,
+              para quem é, a frequência, as informações-chave e o que transmitir, e entrega o rascunho (nome, para
+              quem, o que transmite, foco, seções, período e agenda); a pessoa cria pelo botão do rascunho (com os
+              e-mails de quem recebe) ou ajusta no diálogo de três passos; a IA nunca grava
+para quem     o relatório tem leitor (`relatorios_leitor`: público, objetivo e foco geral, diretoria, mídia ou
+              criativos), também no diálogo ("Para quem", "O que transmitir", "Olhar para"); com leitor, a execução
+              abre o retrato com "Para {quem}", a leitura que a IA do espaço escreve para aquele leitor com os números
+              do retrato; com o foco em criativos, entra o bloco dos anúncios com a miniatura; sem IA, sai sem a
+              leitura (o resto não depende dela)
+modelos       Resumo do dia, Executivo semanal, Para a diretoria, Resultados do mês para o cliente, Mídia paga do mês,
+              Criativos da semana, Metas do mês e Reunião de resultados; a conversa mostra os que respondem ao que a
+              pessoa procura; cada um preenche também para quem é
+do zero       "Em branco" vira "Do zero": começa sem seção e sai só com as escolhidas no passo 2 (o "Em branco" saía
+              com as do padrão)
+```
+
+Why:
+William: "Pra quem é esse relatório? Qual é a frequência? Quais são as informações chaves? O que você quer transmitir?"; Arthur: "direcione a análise desse relatório", "para o diretor, para o analista de criativos"; "Em vez de ser em branco, fazer conversando com a IA". Decidida por Claude: a conversa só monta o rascunho (quem decide e cria é a pessoa) e a leitura dirigida é um bloco do retrato, gravado como os outros.
+
+Impacts:
+contrato 08 · migration `20261020160000_inteligencia_link_com_ia_e_leitor.sql` · `server/ia/relatorios.ts` · `server/relatorios/leitura.ts` · `server/relatorios/executar.ts` · `server/rotas/relatorios.ts` · `features/reports/criar-conversando.tsx` · `features/reports/modelos.ts` · `components/conversa/conversa-na-tela.tsx`
+
+---
+
+## PD-148 — Relatório visual, aberto pela última versão, com as versões à vista
+
+Status: Accepted
+Date: 2026-10-20
+Amplia a PD-092 e a PD-104. Reunião de 19/10 (README › Relatórios; defeitos 7 e 8).
+
+Decision:
+```
+visual        cada bloco do retrato leva widgets da biblioteca: os números do período com a variação e a minilinha
+              (Resumo executivo), a cascata e o progresso da meta (Indicadores vs meta), cada número antes e depois e o
+              resultado por dia contra o período anterior tracejado (O que mudou) e o ranking das campanhas com a
+              variação; o e-mail fica com o texto dos blocos
+sem meta      sem meta, o indicador diz o mês passado ("sem meta · setembro: R$ 900"); o retrato grava quantas metas
+              usou, e o retrato de antes das metas do mês avisa isso, com "Gerar de novo"
+abrir         a linha abre a última versão ("Abrir" e o nome); "Gerar agora" vai para o ⋯ (ou fica na linha enquanto
+              não há versão); gerar de novo no mesmo minuto abre a versão que acabou de sair, sem o aviso de espera
+versões       cada execução é uma versão: a linha diz quantas há, e a execução aberta tem o seletor "Versões · N"
+avisos        o aviso de erro some em 10 s e ao trocar de aba (o de limite ficava preso na tela)
+por           execução de quem não tem nome no cadastro diz "por alguém da equipe" (o "por" saía sem nome)
+créditos      sai o resto dos créditos de Relatórios e do Novo resumo da IA (CreditsNote, "1 crédito por execução" · PD-131)
+```
+
+Why:
+William: "deveria ter mais artefatos", "Ele compara, ó. Só não é nada visual", "Não faz sentido eu ter que gerar pra ver de novo", "deveria ter versionamentos"; os defeitos 7 e 8 da reunião. Decidida por Claude: o widget vai gravado no retrato (abrir uma versão antiga mostra os gráficos daquele dia) e o "sem meta" passa a dizer algo.
+
+Impacts:
+contrato 08 · `server/relatorios/corpo.ts` · `server/relatorios/tipos.ts` · `features/reports/components/corpo-do-relatorio.tsx` · `features/reports/components/execucao-dialog.tsx` · `features/reports/reports-screen.tsx` · `features/reports/textos.ts` · `features/routines/resumo-dialog.tsx`
+
+---
+
+## PD-149 — Relatório vai por e-mail; dashboard se compartilha por link
+
+Status: Accepted
+Date: 2026-10-20
+Confirma a PD-092 (e-mail) e a PD-091 (link). Reunião de 19/10 (README › Relatórios › Decisão da reunião; notas/f-v4-34-fim.md).
+
+Decision:
+- O relatório é uma foto de um período: vai por e-mail (e fica no Histórico do app), sem link público. O WhatsApp "Em breve" sai da entrega de Relatórios e do Novo resumo da IA.
+- O dashboard está sempre aberto e se compartilha por link (PD-146). A experiência de criar é a mesma (conversa e modelos prontos).
+
+Why:
+William: "O relatório é uma foto, né? Então ele não compartilha, ele só vai no e-mail." Decidida na reunião.
+
+Impacts:
+contrato 08 · `features/reports/components/agenda-e-entrega.tsx`
+
+---
+
+## PD-150 — Metas por conversa, aceitando as recomendações, e visuais; as regras de detecção saem da tela
+
+Status: Accepted
+Date: 2026-10-20
+Revê a PD-020 (o liga e desliga das regras na tela) e amplia a PD-083 e a PD-071 (a sugestão pelo histórico). Reunião de 19/10 (README › Metas; defeito 14; notas/e-v4-23-34.md, f-v4-34-fim.md; transcrição d-v4-11-23 11:49–12:51).
+
+Decision:
+```
+conversa      "Definir conversando" no topo de Metas, com a caixa única: a pessoa diz o que quer ("300 resultados com
+              R$ 3.000") ou pede sugestão, e a IA do espaço propõe as metas, coerentes entre si, com o porquê de cada
+              uma (o mês corrente, o passado e a sugestão pelo histórico vão no pedido); cada meta se aceita com um
+              clique, ou todas; a IA nunca grava
+sugestões     "Sem meta" ganha "Aceitar as N sugestões" (o mês passado com 5% de melhora; o orçamento igual)
+visual        a cascata da meta principal (o resultado; sem meta dele, o orçamento), o progresso de cada meta com o
+              ritmo do mês e a variação por dia contra a meta (requisitos do William, página 6): o acumulado contra a
+              linha reta nas de volume (investimento contra o orçamento, resultado contra a meta) e o valor de cada
+              dia contra o alvo nas de custo e taxa
+regras        o cartão Regras de detecção sai da tela; a detecção segue rodando no banco com o padrão (as 11 ligadas);
+              a regra que alguém desligou antes aparece numa linha com "Voltar ao padrão" (religa todas)
+```
+
+Why:
+William: "Seria legal se fosse conversacional", "Ele recomenda. Aí sim", "não tem nada visual"; Arthur e William: as regras "pra esse primeiro momento tá sobrando". Decidida por Claude (README › Decisão que tomo): as regras saem da tela e a detecção continua no banco; o "Voltar ao padrão" resolve a regra desligada na demonstração (defeito 14) sem migration que apague dado.
+
+Impacts:
+contrato 07 · PD-020 · `server/ia/metas.ts` · `server/rotas/metas.ts` · `features/goals/metas-empresa-real.tsx` · `features/goals/metas-por-conversa.tsx` · `features/goals/visual-das-metas.ts`
+
+---
+
+## PD-151 — Requisitos de mídia do William: funil por etapa, tipo de campanha, taxonomia, públicos e variação por dia
+
+Status: Accepted
+Date: 2026-10-20
+Amplia a PD-145 com o documento do William de 20/10 (`docs/reunioes/2026-10-19/requisitos-william-midia.md`, páginas 4 a 8). As páginas 1 a 3 (criativos) são da frente Criativos; as 9 a 11 (Google Ads) esperam o conector (PD-095).
+
+Decision:
+```
+funil         as etapas que a Meta manda nas ações de cada dia viram métricas: page views (CPV), produto visto,
+              carrinho, checkout, inclusão de pagamento, compra, lead (CPL) e conversa (custo por conversa), com o custo
+              de cada etapa; modelos "Funil de captação de leads", "Funil de conversas" e "Funil do e-commerce" (a
+              passagem entre etapas no widget funil); o funil começa nas impressões (CPM)
+tipo          cada campanha tem um tipo (leads, vendas, mensagens, tráfego, engajamento, reconhecimento, app, outro): a
+              tag da taxonomia ou, sem ela, o do objetivo da Meta; a peça filtra por tipo, e o dashboard (16.1) tem o
+              filtro "Tipo de campanha" e a janela "Últimos 3 dias" e "Últimos 7 dias", sem mexer no período do topo
+taxonomia     "Taxonomia das campanhas" em Dashboards: a IA propõe um nome no mesmo padrão e a tag do tipo de cada
+              campanha; a pessoa confere, ajusta e salva (`campanhas_taxonomia`); os dashboards e o link mostram o nome
+              normalizado na leitura por campanha (as outras telas seguem com o nome da Meta)
+públicos      o público é o conjunto de anúncios: modelo "Públicos" com cartões (a avaliação e a % da verba), a
+              dispersão investimento × resultado, a rosca da verba, o ranking e a tabela de avaliação; avaliação pelo
+              custo do resultado contra a média dos outros (até 15% de diferença é "na média"; menos de 5% da verba
+              fica "sem avaliação")
+variação      modelo "Variação por dia": investimento, resultado e custo por dia e a média de cada dia da semana (o
+              padrão dos melhores e dos piores dias); contra a meta, no visual de Metas (PD-150)
+leitura       `midia_do_dashboard_v2` (sessão) e `dashboard_publico_midia_v2` (link): o filtro por tipo, a soma de cada
+              ação e o nome normalizado; as de antes seguem iguais
+```
+- Fica de fora até a sincronização da Meta trazer (combinar com a coordenação e a frente Criativos): alcance e frequência; o público de cada conjunto ("em quantos conjuntos o público está XX/total") e a correlação com o tamanho do público; gênero e idade; retenção de vídeo (25 a 100%); visitas ao perfil e seguidores. MQL (CMQL) espera o CRM com o lead qualificado.
+
+Why:
+Documento do William de 20/10, repassado pela coordenação como escopo da frente. Decidida por Claude a forma: tudo o que a sincronização já guarda (as ações, o objetivo, o conjunto) vira métrica, filtro e modelo; o que ela não traz fica dito, sem número inventado (PD-087).
+
+Impacts:
+contratos 16 e 16.1 · migration `20261020170000_inteligencia_funil_tipo_e_taxonomia.sql` · `server/dashboards/pecas.ts` · `server/dashboards/dados.ts` · `server/dashboards/predefinidos.ts` · `server/ia/taxonomia.ts` · `server/rotas/dashboards.ts` · `features/dashboards/components/taxonomia-dialog.tsx` · `features/dashboards/dashboard-screen.tsx` · `features/dashboards/widgets-das-pecas.ts`
+
+---
 
 ## Conflitos PRD × decisões
 
