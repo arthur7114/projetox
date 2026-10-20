@@ -394,3 +394,17 @@ export function lerCsvDeDominios(texto: string): { dominio: string; nome: string
     })
     .filter((x): x is { dominio: string; nome: string | null } => !!x && !vistos.has(x.dominio) && Boolean(vistos.add(x.dominio)))
 }
+
+/** O anúncio na biblioteca pública de origem (para conferir, ver o vídeo, as variações). */
+export function linkDaBiblioteca(a: Pick<Anuncio, "idExterno" | "pagina">): string {
+  if (a.pagina.plataforma === "meta") return `https://www.facebook.com/ads/library/?id=${encodeURIComponent(a.idExterno)}`
+  if (a.pagina.plataforma === "google") return `https://adstransparency.google.com/advertiser/${encodeURIComponent(a.pagina.idExterno)}/creative/${encodeURIComponent(a.idExterno)}?region=BR`
+  return `https://www.linkedin.com/ad-library/detail/${encodeURIComponent(a.idExterno)}`
+}
+
+/** A página do anunciante na biblioteca de origem. */
+export function linkDaPagina(p: Pick<PaginaQueAnuncia, "plataforma" | "idExterno">): string {
+  if (p.plataforma === "meta") return `https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&search_type=page&view_all_page_id=${encodeURIComponent(p.idExterno)}`
+  if (p.plataforma === "google") return `https://adstransparency.google.com/advertiser/${encodeURIComponent(p.idExterno)}?region=BR`
+  return `https://www.linkedin.com/ad-library/search?accountOwner=${encodeURIComponent(p.idExterno)}&countries=BR`
+}
