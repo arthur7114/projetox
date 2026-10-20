@@ -9,7 +9,10 @@ import { z } from "zod"
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { calcularPecas, leitorDaPessoa, leitorDoLink, totais, type DadosDaPeca } from "../dashboards/dados.js"
+import { dashboardEmTexto, leituraDoDashboard } from "../dashboards/leitura.js"
 import { FORMATO_DO_TOKEN, hashDoToken, limitador, novoToken, PERIODOS_DO_LINK, ROTULO_DO_PERIODO, type PeriodoDoLink } from "../dashboards/links.js"
+import { responderNoLink, TAMANHO_DA_PERGUNTA } from "../ia/link-publico.js"
+import { faixa } from "../ia/textos.js"
 import { ehPecaDeFonte, higienizar, leiturasDe, lerSpec, metricas, Peca, pecasDoLink, valorDe, type Metrica } from "../dashboards/pecas.js"
 import { ehMetricaDeFonte, familiaDa, leitorDeFontes, numerosDeFonte, type Familia, type MetricaDeFonte } from "../dashboards/fontes.js"
 import { CAMINHO_DA_FONTE, CONEXOES_DA_FONTE, ID_DE_PREDEFINIDO, NOME_DA_FONTE, predefinidoPorId, predefinidos, type Fonte, type Predefinido } from "../dashboards/predefinidos.js"
@@ -31,12 +34,16 @@ import { diasEntre, periodoDeComparacao } from "./midia.js"
 //   DELETE /api/empresas/:id/dashboards/:uuid                excluir (os links dele param de abrir)
 //   POST   /api/empresas/:id/dashboards/dados                o dado das peças num período, com a comparação
 //   POST   /api/empresas/:id/dashboards/compor               criar ou mudar por prompt: stream de UIMessage (16.2)
-//   POST   /api/empresas/:id/dashboards/:dash/link           compartilhar: { periodo } → { url } (o token só aparece aqui)
+//   POST   /api/empresas/:id/dashboards/:dash/link           compartilhar: { periodo, comIa?, limite? } → { url } (o token
+//                                                            só aparece aqui; com acesso à IA, o limite de perguntas)
 //   DELETE /api/empresas/:id/dashboards/:dash/link[?link]    parar de compartilhar (um link ou todos do dashboard)
 //
 // E sem login, para quem tem o link (16.3):
 //
-//   GET    /api/compartilhado/:token                         o dashboard vivo, no período móvel do link
+//   GET    /api/compartilhado/:token                         o dashboard vivo, no período móvel do link, com a leitura
+//                                                            curta do período e se o link tem IA (PD-146)
+//   POST   /api/compartilhado/:token/perguntar               { pergunta, historico? } → { resposta, restantes }: a IA do
+//                                                            dono do link responde sobre o dashboard, até o limite
 //
 // A IA monta a prévia pela chave do espaço (PD-130). Os créditos saíram do produto (PD-131): nada é debitado, e o uso
 // fica na medição.
@@ -54,7 +61,16 @@ const Salvar = z.object({
   substitui: z.uuid().optional(),
 })
 const Renomear = z.object({ titulo: z.string().trim().min(1).max(80) })
-const NovoLink = z.object({ periodo: z.enum(PERIODOS_DO_LINK).default("30d") })
+const NovoLink = z.object({
+  periodo: z.enum(PERIODOS_DO_LINK).default("30d"),
+  /** "Compartilhar com acesso à IA" (PD-146): o chat de quem recebe usa a IA do espaço, até `limite` perguntas no link. */
+  comIa: z.boolean().default(false),
+  limite: z.number().int().min(1).max(200).default(20),
+})
+const Pergunta = z.object({
+  pergunta: z.string().trim().min(2).max(TAMANHO_DA_PERGUNTA),
+  historico: z.array(z.object({ role: z.enum(["user", "assistant"]), texto: z.string().max(4000) })).max(12).default([]),
+})
 const Mensagem = z.object({ id: z.string().max(80), role: z.enum(["user", "assistant", "system"]), parts: z.array(z.any()).max(60), metadata: z.any().optional() }).passthrough()
 /** A tela manda só as últimas trocas (e a última prévia); acima disso, a conversa ficou longa demais. */
 const MAXIMO_DE_MENSAGENS = 60
@@ -124,7 +140,17 @@ const dadoAte = (meta: Meta | null) => (meta?.sincronizadaAte ? { dia: meta.sinc
 const fonteDaEmpresa = (meta: Meta | null) => ({ estado: estadoDaMeta(meta), meta })
 
 function cabecalho(p: Predefinido, meta: Meta | null, conexoes: ConexaoDaEmpresa[]) {
-  return { id: p.id, titulo: p.titulo, descricao: p.descricao, paraQuem: p.paraQuem, fontes: p.fontes.map(fonte), ...disponibilidade(p.exige, meta, conexoes), ...(p.mostra ? { mostra: p.mostra } : {}) }
+  return {
+    id: p.id,
+    titulo: p.titulo,
+    descricao: p.descricao,
+    paraQuem: p.paraQuem,
+    tema: p.tema,
+    perguntas: p.perguntas,
+    fontes: p.fontes.map(fonte),
+    ...disponibilidade(p.exige, meta, conexoes),
+    ...(p.mostra ? { mostra: p.mostra } : {}),
+  }
 }
 
 /** As peças recebidas da tela: todas válidas, higienizadas para a empresa; `null` se alguma não vale. */
@@ -244,7 +270,10 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const db = banco(c)
     const [d, conexoes] = await Promise.all([dashboardDe(db, empresa.data, dash), conexoesDe(db, empresa.data)])
     if (!d.ok) return naoAchou(c, d)
-    const { data: links, error } = await db.rpc("links_do_dashboard", { p_empresa: empresa.data, p_dashboard: d.salvo ? dash : null, p_predefinido: d.salvo ? null : dash })
+    // Os links com o estado da IA (PD-146); num banco sem a função nova, os de antes, sem IA.
+    const args = { p_empresa: empresa.data, p_dashboard: d.salvo ? dash : null, p_predefinido: d.salvo ? null : dash }
+    let { data: links, error } = await db.rpc("links_ativos_do_dashboard", args)
+    if (error?.code === "PGRST202") ({ data: links, error } = await db.rpc("links_do_dashboard", args))
     if (error) return erro(c, error)
     const dashboard = d.salvo
       ? {
@@ -373,8 +402,24 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
       p_leituras: d.salvo ? null : leiturasDe(d.pecas),
     })
     if (error) return erro(c, error)
+    // Com acesso à IA (PD-146): o link nasce e a IA dele é ligada, com o limite de perguntas.
+    if (corpo.data.comIa) {
+      const { error: e2 } = await db.rpc("link_com_ia", { p_empresa: empresa.data, p_link: id, p_limite: corpo.data.limite })
+      if (e2) return erro(c, e2)
+    }
     const caminho = `/compartilhado/${token}`
-    return c.json({ id: id as string, url: ambiente.appUrl ? `${ambiente.appUrl}${caminho}` : caminho, caminho, periodo: corpo.data.periodo, rotulo: ROTULO_DO_PERIODO[corpo.data.periodo] }, 201)
+    return c.json(
+      {
+        id: id as string,
+        url: ambiente.appUrl ? `${ambiente.appUrl}${caminho}` : caminho,
+        caminho,
+        periodo: corpo.data.periodo,
+        rotulo: ROTULO_DO_PERIODO[corpo.data.periodo],
+        comIa: corpo.data.comIa,
+        limite: corpo.data.comIa ? corpo.data.limite : 0,
+      },
+      201,
+    )
   })
 
   app.delete("/api/empresas/:empresa/dashboards/:dash/link", autenticado, async (c) => {
@@ -394,33 +439,29 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     return c.json({ revogados: Number(data ?? 0) })
   })
 
-  app.get("/api/compartilhado/:token", publico, async (c) => {
-    c.header("X-Robots-Tag", "noindex, nofollow")
-    c.header("Referrer-Policy", "no-referrer")
-    c.header("Cache-Control", "no-store")
-    if (!porIp(ipDe(c))) return c.json({ erro: "muitos_pedidos" }, 429)
-    const token = c.req.param("token")
-    if (!FORMATO_DO_TOKEN.test(token)) return c.json({ erro: "nao_encontrado" }, 404)
-    const hash = hashDoToken(token)
-    // Sem sessão: o banco roda como anônimo e só as funções do link respondem.
-    const db = bancoDaPessoa(ambiente)
+  type Publico = {
+    empresa: { nome: string; vocabulario: Vocabulario }
+    predefinido: string | null
+    dashboard: { id: string; titulo: string; descricao: string | null; spec: unknown } | null
+    leituras: unknown
+    periodo: { id: PeriodoDoLink; de: string; ate: string }
+    comparacao: { de: string; ate: string }
+    compartilhadoPor: string | null
+    em: string
+    meta: Meta | null
+  }
+
+  /**
+   * O dashboard do link, como quem recebe vê: o vivo, no período móvel, com o dado das peças. Sem sessão: o banco roda
+   * como anônimo e só as funções do link respondem (o hash do token vai em cada leitura).
+   */
+  const abrirLink = async (db: SupabaseClient, hash: string): Promise<{ ok: false; error: PostgrestError | null } | { ok: true; l: Publico; pre: Predefinido | undefined; pecas: Peca[]; dados: DadosDaPeca[] }> => {
     const { data, error } = await db.rpc("dashboard_publico", { p_token_hash: hash })
-    if (error) return erro(c, error)
-    type Publico = {
-      empresa: { nome: string; vocabulario: Vocabulario }
-      predefinido: string | null
-      dashboard: { id: string; titulo: string; descricao: string | null; spec: unknown } | null
-      leituras: unknown
-      periodo: { id: PeriodoDoLink; de: string; ate: string }
-      comparacao: { de: string; ate: string }
-      compartilhadoPor: string | null
-      em: string
-      meta: Meta | null
-    }
+    if (error) return { ok: false, error }
     const l = data as Publico
     const v = l.empresa.vocabulario
     const pre = l.predefinido ? predefinidoPorId(l.predefinido, v) : undefined
-    if (l.predefinido && !pre?.pecas.length) return c.json({ erro: "nao_encontrado" }, 404)
+    if (l.predefinido && !pre?.pecas.length) return { ok: false, error: null }
     const todas = pre ? pre.pecas : lerSpec(l.dashboard?.spec, v)
     // Só as peças das leituras do link: no predefinido que mudou no código, a peça nova fica de fora (predefinidos.ts).
     const pecas = pecasDoLink(todas, l.leituras)
@@ -429,23 +470,102 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const ate = l.periodo.ate > hojeEmBrasilia() ? hojeEmBrasilia() : l.periodo.ate
     let dados: DadosDaPeca[] = []
     if (estadoDaMeta(l.meta) === "pronto" && pecas.length) dados = await calcularPecas(pecas, leitorDoLink(db, hash), v, { de: l.periodo.de, ate }, l.comparacao)
+    return { ok: true, l, pre, pecas, dados }
+  }
+
+  const cabecalhosDoLink = (c: Context) => {
+    c.header("X-Robots-Tag", "noindex, nofollow")
+    c.header("Referrer-Policy", "no-referrer")
+    c.header("Cache-Control", "no-store")
+  }
+
+  app.get("/api/compartilhado/:token", publico, async (c) => {
+    cabecalhosDoLink(c)
+    if (!porIp(ipDe(c))) return c.json({ erro: "muitos_pedidos" }, 429)
+    const token = c.req.param("token")
+    if (!FORMATO_DO_TOKEN.test(token)) return c.json({ erro: "nao_encontrado" }, 404)
+    const hash = hashDoToken(token)
+    const db = bancoDaPessoa(ambiente)
+    const [aberto, ia] = await Promise.all([abrirLink(db, hash), db.rpc("dashboard_publico_ia", { p_token_hash: hash })])
+    if (!aberto.ok) return aberto.error ? erro(c, aberto.error) : c.json({ erro: "nao_encontrado" }, 404)
+    const { l, pre, pecas, dados } = aberto
+    const moeda = l.meta?.moeda ?? "BRL"
+    // A IA do link (PD-146): num banco sem a função, o link abre sem chat.
+    if (ia.error && ia.error.code !== "PGRST202") console.error("dashboards: ia do link", ia.error.message)
+    const comIa = (ia.data as { comIa?: boolean; restantes?: number } | null) ?? null
     // Sem cache (no-store, acima): revogar vale na hora, também para quem já abriu.
     return c.json({
       titulo: pre?.titulo ?? l.dashboard?.titulo ?? "",
       descricao: pre?.descricao ?? l.dashboard?.descricao ?? null,
       ...(pre ? { paraQuem: pre.paraQuem } : {}),
       empresa: l.empresa.nome,
-      vocabulario: v,
+      vocabulario: l.empresa.vocabulario,
       periodo: { ...l.periodo, rotulo: ROTULO_DO_PERIODO[l.periodo.id] },
       comparacao: l.comparacao,
       dadoAte: dadoAte(l.meta),
-      moeda: l.meta?.moeda ?? "BRL",
+      moeda,
       fonte: { estado: estadoDaMeta(l.meta) },
       compartilhadoPor: l.compartilhadoPor,
       em: l.em,
       pecas,
       dados,
+      // A análise curta do período (PD-146), montada do mesmo dado das peças, sem IA.
+      leitura: leituraDoDashboard(pecas, dados, moeda),
+      ia: { ligada: comIa?.comIa === true, restantes: comIa?.restantes ?? 0 },
     })
+  })
+
+  // O chat de quem recebe (PD-146): cada pergunta é contada no banco antes de a IA do dono do link responder, e a IA
+  // recebe só o dado do dashboard no período do link. Até 10 perguntas por minuto por IP, além do limite do link.
+  const perguntasPorIp = limitador(10, 60_000)
+  app.post("/api/compartilhado/:token/perguntar", publico, async (c) => {
+    cabecalhosDoLink(c)
+    if (!perguntasPorIp(ipDe(c))) return c.json({ erro: "muitos_pedidos" }, 429)
+    const token = c.req.param("token")
+    if (!FORMATO_DO_TOKEN.test(token)) return c.json({ erro: "nao_encontrado" }, 404)
+    const p = Pergunta.safeParse(await c.req.json().catch(() => null))
+    if (!p.success) return c.json({ erro: "dados_invalidos" }, 400)
+    if (!job) return c.json({ erro: "ia_sem_configuracao" }, 503)
+    const hash = hashDoToken(token)
+    const db = bancoDaPessoa(ambiente)
+    const aberto = await abrirLink(db, hash)
+    if (!aberto.ok) return aberto.error ? erro(c, aberto.error) : c.json({ erro: "nao_encontrado" }, 404)
+    const { l, pre, pecas, dados } = aberto
+    const { data: conta, error } = await db.rpc("dashboard_publico_perguntar", { p_token_hash: hash })
+    if (error) return erro(c, error)
+    const { empresa, restantes } = conta as { empresa: string; restantes: number }
+    // A IA do espaço da empresa do link, lida com a chave secreta (quem pergunta não tem sessão).
+    const { ia, motivo } = await estadoDaIaDaEmpresa(ambiente, job, empresa)
+    if (!ia) return c.json({ erro: motivo ?? "ia_sem_configuracao", restantes }, motivo === "ia_limite_da_reserva" ? 429 : 503)
+    const moeda = l.meta?.moeda ?? "BRL"
+    const leitura = leituraDoDashboard(pecas, dados, moeda)
+    const uso = usoVazio()
+    try {
+      const resposta = await responderNoLink(
+        ia,
+        {
+          empresa: l.empresa.nome,
+          titulo: pre?.titulo ?? l.dashboard?.titulo ?? "Dashboard",
+          periodo: `${ROTULO_DO_PERIODO[l.periodo.id].toLowerCase()} (${faixa(l.periodo.de, l.periodo.ate)})`,
+          comparacao: `o período anterior (${faixa(l.comparacao.de, l.comparacao.ate)})`,
+          vocabulario: l.empresa.vocabulario,
+          dado: dashboardEmTexto(pecas, dados, moeda),
+          leitura: leitura?.texto ?? null,
+        },
+        p.data.historico.map((t) => ({ role: t.role, content: t.texto })),
+        p.data.pergunta,
+        uso,
+        c.req.raw.signal,
+      )
+      if (!resposta) return c.json({ erro: "ia_sem_resposta", restantes }, 502)
+      return c.json({ resposta: resposta.length > 2500 ? `${resposta.slice(0, 2500)}…` : resposta, restantes })
+    } catch (e) {
+      if (!c.req.raw.signal.aborted) console.error("dashboards: pergunta do link", e)
+      const m = motivoDoOpenRouter(e)
+      return c.json({ erro: m ?? "ia_sem_resposta", restantes }, 502)
+    } finally {
+      waitUntil(registrarUso(job, { empresa, pessoa: null, funcionalidade: "link-publico", modelo: ia.modelo, uso, origem: ia.origem }))
+    }
   })
 
   // ─── Criar por prompt ───────────────────────────────────────────────────────────────────────────────────────

@@ -10,22 +10,27 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { CamposDaAgenda, CamposDaEntrega } from "@/features/reports/components/agenda-e-entrega"
+import { DO_ZERO, MODELOS_DE_RELATORIO, modeloPorId, type ModeloDeRelatorio } from "@/features/reports/modelos"
 import { agendaDoRascunho, lerEntrega, rascunhoDaAgenda, rascunhoDaEntrega, type RascunhoDaAgenda, type RascunhoDaEntrega } from "@/features/reports/rascunho"
 import { useApi, useEntidades } from "@/lib/conta/dados"
-import { vocab } from "@/lib/conta/empresa-aberta"
 import { faixa, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 import {
   criarRelatorio,
   ESCOPOS,
+  FOCOS,
   mudarRelatorio,
   PERIODOS,
   proximaPorExtenso,
   rotuloDaSecao,
   rotuloDoEscopo,
+  salvarLeitor,
   SECOES,
   textoDoErro,
+  type Agenda,
   type CamposDoRelatorio,
   type Escopo,
+  type Foco,
+  type Leitor,
   type Periodo,
   type Relatorio,
   type Secao,
@@ -34,7 +39,13 @@ import {
 import type { OrigemDoRelatorio } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
 
-export type ModoDoRelatorio = { tipo: "novo"; origem: OrigemDoRelatorio | null } | { tipo: "editar"; relatorio: Relatorio } | { tipo: "duplicar"; relatorio: Relatorio }
+/** O rascunho que a conversa com a IA montou (PD-147), para ajustar antes de criar. */
+export type RascunhoDaConversa = { nome: string; publico: string; foco: Foco; objetivo: string; escopo: Escopo; secoes: Secao[]; periodo: Exclude<TipoDoPeriodo, "personalizado">; agenda: Agenda | null }
+
+export type ModoDoRelatorio =
+  | { tipo: "novo"; origem: OrigemDoRelatorio | null; modelo?: string; rascunho?: RascunhoDaConversa }
+  | { tipo: "editar"; relatorio: Relatorio }
+  | { tipo: "duplicar"; relatorio: Relatorio }
 
 type Rascunho = {
   nome: string
@@ -46,19 +57,14 @@ type Rascunho = {
   faixa: DateRange | undefined
   agenda: RascunhoDaAgenda
   entrega: RascunhoDaEntrega
+  /** Para quem é (PD-147): vazio no geral. */
+  publico: string
+  objetivo: string
+  foco: Foco
 }
 
-/** Modelos do passo 1 (PRD § 2.2 · Q39 A): preenchem nome, escopo, seções, período e agenda; tudo segue editável. */
-type Modelo = { id: string; nome: string; detalhe: string; escopo: Escopo; secoes: Secao[]; periodo: TipoDoPeriodo; agenda: RascunhoDaAgenda }
-const MODELOS: Modelo[] = [
-  { id: "dia", nome: "Resumo do dia", detalhe: `Investimento de ontem e ${vocab.resultados}, curto`, escopo: "empresa", secoes: ["resumo_do_dia"], periodo: "ontem", agenda: { freq: "diaria", dia: 1, hora: "07:00" } },
-  { id: "executivo", nome: "Executivo semanal", detalhe: "Resumo, indicadores e o que pede ação", escopo: "empresa", secoes: ["resumo_executivo", "indicadores_vs_meta", "o_que_mudou", "precisa_de_acao", "recomendacoes"], periodo: "7d", agenda: { freq: "semanal", dia: 1, hora: "08:00" } },
-  { id: "midia", nome: "Mídia paga do mês", detalhe: "Investimento, campanhas e o que mudou", escopo: "midia", secoes: ["resumo_executivo", "indicadores_vs_meta", "campanhas", "o_que_mudou", "recomendacoes"], periodo: "mes_atual", agenda: { freq: "mensal", dia: 1, hora: "09:00" } },
-  { id: "metas", nome: "Metas do mês", detalhe: "Cada meta, o ritmo e as próximas ações", escopo: "empresa", secoes: ["indicadores_vs_meta", "o_que_mudou", "precisa_de_acao", "proximas_acoes"], periodo: "mes_atual", agenda: { freq: "semanal", dia: 1, hora: "08:00" } },
-  { id: "reuniao", nome: "Reunião de resultados", detalhe: "Resumo, campanhas, decisões e próximas ações", escopo: "empresa", secoes: ["resumo_executivo", "indicadores_vs_meta", "o_que_mudou", "campanhas", "precisa_de_acao", "proximas_acoes"], periodo: "mes_anterior", agenda: { freq: "nenhuma", dia: 1, hora: "08:00" } },
-]
-const BRANCO: Modelo = { id: "branco", nome: "Em branco", detalhe: "Você escolhe o escopo e as seções", escopo: "empresa", secoes: [], periodo: "7d", agenda: { freq: "semanal", dia: 1, hora: "08:00" } }
-const TODOS_OS_MODELOS = [...MODELOS, BRANCO]
+const TODOS_OS_MODELOS: ModeloDeRelatorio[] = [...MODELOS_DE_RELATORIO, DO_ZERO]
+
 /** Quem chega com contexto e sem seções válidas na URL. */
 const SECOES_PADRAO: Secao[] = ["resumo_executivo", "indicadores_vs_meta", "o_que_mudou"]
 /**
@@ -74,13 +80,31 @@ const faixaDoCalendario = (r: DateRange | undefined) => (r?.from ? faixa(paraDia
 /** ["a", "b", "c"] → "a, b e c". */
 const lista = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`)
 
-function rascunhoDe(modo: ModoDoRelatorio): Rascunho {
+const doModelo = (m: ModeloDeRelatorio): Rascunho => ({
+  nome: m.id === DO_ZERO.id ? "" : m.titulo,
+  escopo: m.escopo,
+  secoes: m.secoes,
+  campanha: null,
+  periodo: m.periodo,
+  faixa: undefined,
+  agenda: m.agenda,
+  entrega: rascunhoDaEntrega([]),
+  publico: m.publico,
+  objetivo: m.objetivo,
+  foco: m.foco,
+})
+
+function rascunhoDe(modo: ModoDoRelatorio, leitor: Leitor | null): Rascunho {
+  const semLeitor = { publico: "", objetivo: "", foco: "geral" as Foco }
   if (modo.tipo === "novo") {
     const o = modo.origem
+    const c = modo.rascunho
+    if (c)
+      return { nome: c.nome, escopo: c.escopo, secoes: c.secoes, campanha: null, periodo: c.periodo, faixa: undefined, agenda: rascunhoDaAgenda(c.agenda, true), entrega: rascunhoDaEntrega([]), publico: c.publico, objetivo: c.objetivo, foco: c.foco }
     if (o?.dashboard)
-      return { nome: o.nome, escopo: o.escopo, secoes: o.secoes.length ? o.secoes : SECOES_DO_DASHBOARD, campanha: null, periodo: "7d", faixa: undefined, agenda: { freq: "semanal", dia: 1, hora: "08:00" }, entrega: rascunhoDaEntrega([]) }
-    if (o) return { nome: o.nome, escopo: o.escopo, secoes: o.secoes.length ? o.secoes : SECOES_PADRAO, campanha: o.campanha ? { id: o.campanha, nome: null } : null, periodo: "7d", faixa: undefined, agenda: rascunhoDaAgenda(null, true), entrega: rascunhoDaEntrega([]) }
-    return { nome: "", escopo: BRANCO.escopo, secoes: BRANCO.secoes, campanha: null, periodo: BRANCO.periodo, faixa: undefined, agenda: BRANCO.agenda, entrega: rascunhoDaEntrega([]) }
+      return { nome: o.nome, escopo: o.escopo, secoes: o.secoes.length ? o.secoes : SECOES_DO_DASHBOARD, campanha: null, periodo: "7d", faixa: undefined, agenda: { freq: "semanal", dia: 1, hora: "08:00" }, entrega: rascunhoDaEntrega([]), ...semLeitor }
+    if (o) return { nome: o.nome, escopo: o.escopo, secoes: o.secoes.length ? o.secoes : SECOES_PADRAO, campanha: o.campanha ? { id: o.campanha, nome: null } : null, periodo: "7d", faixa: undefined, agenda: rascunhoDaAgenda(null, true), entrega: rascunhoDaEntrega([]), ...semLeitor }
+    return doModelo(modeloPorId(modo.modelo ?? "") ?? DO_ZERO)
   }
   const r = modo.relatorio
   const p = r.periodo
@@ -93,6 +117,9 @@ function rascunhoDe(modo: ModoDoRelatorio): Rascunho {
     faixa: p.tipo === "personalizado" ? { from: paraData(p.de), to: paraData(p.ate) } : undefined,
     agenda: rascunhoDaAgenda(r.agenda, true),
     entrega: rascunhoDaEntrega(r.emails),
+    publico: leitor?.publico ?? "",
+    objetivo: leitor?.objetivo ?? "",
+    foco: leitor?.foco ?? "geral",
   }
 }
 
@@ -100,11 +127,26 @@ function rascunhoDe(modo: ModoDoRelatorio): Rascunho {
  * Novo relatório, editar e duplicar (contrato 08 · PD-092): três passos, modelo e período, seções, agenda e entrega.
  * Salvar grava no banco; a primeira execução sai pela agenda, ou quando a pessoa pede (sem agenda = Salvos).
  */
-export function RelatorioDialog({ empresa, modo, emailLigado, onFechar, onSalvo }: { empresa: string; modo: ModoDoRelatorio; emailLigado: boolean; onFechar: () => void; onSalvo: (r: Relatorio, criado: boolean) => void }) {
-  const [rascunho, setRascunho] = useState(() => rascunhoDe(modo))
+export function RelatorioDialog({
+  empresa,
+  modo,
+  emailLigado,
+  leitor = null,
+  onFechar,
+  onSalvo,
+}: {
+  empresa: string
+  modo: ModoDoRelatorio
+  emailLigado: boolean
+  /** Para quem é o relatório que se edita ou duplica (PD-147). */
+  leitor?: Leitor | null
+  onFechar: () => void
+  onSalvo: (r: Relatorio, criado: boolean) => void
+}) {
+  const [rascunho, setRascunho] = useState(() => rascunhoDe(modo, leitor))
   const [passo, setPasso] = useState(0)
-  const comModelos = modo.tipo === "novo" && !modo.origem
-  const [modelo, setModelo] = useState(BRANCO.id)
+  const comModelos = modo.tipo === "novo" && !modo.origem && !modo.rascunho
+  const [modelo, setModelo] = useState(modo.tipo === "novo" ? (modeloPorId(modo.modelo ?? "")?.id ?? DO_ZERO.id) : DO_ZERO.id)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   /** O servidor recusou um e-mail (`email_invalido`): o erro vai para baixo do campo. */
@@ -134,9 +176,18 @@ export function RelatorioDialog({ empresa, modo, emailLigado, onFechar, onSalvo 
     if (!m) return
     setModelo(m.id)
     setRascunho((r) => {
-      // O nome só troca enquanto a pessoa não escreveu outro.
-      const intocado = !r.nome.trim() || TODOS_OS_MODELOS.some((x) => x.nome === r.nome)
-      return { ...r, nome: intocado ? (m.id === BRANCO.id ? "" : m.nome) : r.nome, escopo: m.escopo, secoes: m.secoes, periodo: m.periodo, agenda: m.agenda }
+      // O nome e o leitor só trocam enquanto a pessoa não escreveu outro.
+      const intocado = !r.nome.trim() || TODOS_OS_MODELOS.some((x) => x.titulo === r.nome)
+      const leitorIntocado = !r.publico.trim() || TODOS_OS_MODELOS.some((x) => x.publico === r.publico)
+      return {
+        ...r,
+        nome: intocado ? (m.id === DO_ZERO.id ? "" : m.titulo) : r.nome,
+        escopo: m.escopo,
+        secoes: m.secoes,
+        periodo: m.periodo,
+        agenda: m.agenda,
+        ...(leitorIntocado ? { publico: m.publico, objetivo: m.objetivo, foco: m.foco } : {}),
+      }
     })
   }
   const alternar = (s: Secao) => mudar({ secoes: rascunho.secoes.includes(s) ? rascunho.secoes.filter((x) => x !== s) : [...rascunho.secoes, s] })
@@ -180,9 +231,21 @@ export function RelatorioDialog({ empresa, modo, emailLigado, onFechar, onSalvo 
     setErro(null)
     setErroDosEmails(null)
     const r = modo.tipo === "editar" ? await mudarRelatorio(empresa, modo.relatorio.id, campos) : await criarRelatorio(empresa, "relatorio", campos)
+    if (!r.ok) {
+      setSalvando(false)
+      return r.erro === "email_invalido" ? setErroDosEmails(textoDoErro(r.erro)) : setErro(textoDoErro(r.erro))
+    }
+    if (!r.dados?.relatorio) {
+      setSalvando(false)
+      return setErro(textoDoErro("erro_interno"))
+    }
+    // Para quem é (PD-147): grava com o relatório; público vazio tira o que havia.
+    const publico = rascunho.publico.trim()
+    if (publico || leitor) {
+      const l = await salvarLeitor(empresa, r.dados.relatorio.id, { publico, objetivo: rascunho.objetivo.trim() || null, foco: publico ? rascunho.foco : "geral" })
+      if (!l.ok) console.error("relatórios: leitor", l.erro)
+    }
     setSalvando(false)
-    if (!r.ok) return r.erro === "email_invalido" ? setErroDosEmails(textoDoErro(r.erro)) : setErro(textoDoErro(r.erro))
-    if (!r.dados?.relatorio) return setErro(textoDoErro("erro_interno"))
     onSalvo(r.dados.relatorio, modo.tipo !== "editar")
   }
 
@@ -226,10 +289,10 @@ export function RelatorioDialog({ empresa, modo, emailLigado, onFechar, onSalvo 
                           <RadioGroupItem value={m.id} id={id} aria-describedby={`${id}-nota`} className="mt-0.5" />
                           <span className="flex min-w-0 flex-col">
                             <Label htmlFor={id} className="leading-snug">
-                              {m.nome}
+                              {m.titulo}
                             </Label>
                             <span id={`${id}-nota`} className="text-xs text-muted-foreground">
-                              {m.detalhe}
+                              {m.descricao}
                             </span>
                           </span>
                         </div>
@@ -261,6 +324,37 @@ export function RelatorioDialog({ empresa, modo, emailLigado, onFechar, onSalvo 
                         Usar a empresa toda
                       </button>
                     </span>
+                  </>
+                )}
+                <Label htmlFor="rel-publico" className="text-muted-foreground">
+                  Para quem
+                </Label>
+                <Input id="rel-publico" value={rascunho.publico} maxLength={80} onChange={(e) => mudar({ publico: e.target.value })} placeholder="Ex.: Diretoria, analista de criativos" aria-describedby="rel-publico-nota" />
+                <span aria-hidden />
+                <span id="rel-publico-nota" className="-mt-2 text-xs text-muted-foreground">
+                  {rascunho.publico.trim() ? "A IA abre o relatório com a leitura para quem lê." : "Opcional: com quem lê, a IA dirige a leitura a essa pessoa."}
+                </span>
+                {rascunho.publico.trim() && (
+                  <>
+                    <Label htmlFor="rel-objetivo" className="text-muted-foreground">
+                      O que transmitir
+                    </Label>
+                    <Input id="rel-objetivo" value={rascunho.objetivo} maxLength={400} onChange={(e) => mudar({ objetivo: e.target.value })} placeholder="Ex.: se o mês fecha na meta" />
+                    <Label htmlFor="rel-foco" className="text-muted-foreground">
+                      Olhar para
+                    </Label>
+                    <Select value={rascunho.foco} onValueChange={(v) => mudar({ foco: (v ?? "geral") as Foco })}>
+                      <SelectTrigger id="rel-foco" className="w-full">
+                        <SelectValue>{(v: string) => FOCOS.find((f) => f.id === v)?.rotulo ?? v}</SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {FOCOS.map((f) => (
+                          <SelectItem key={f.id} value={f.id}>
+                            {f.rotulo}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </>
                 )}
                 <Label htmlFor="rel-escopo" className="text-muted-foreground">
@@ -371,7 +465,8 @@ export function RelatorioDialog({ empresa, modo, emailLigado, onFechar, onSalvo 
               />
               {/* O passo 3 resume o que foi escolhido nos passos 1 e 2. */}
               <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-                <span className="font-medium text-foreground">{rascunho.nome.trim() || "Sem nome"}</span>, {sobre}, {rotuloDoPeriodoEscolhido}. Seções: {lista(rascunho.secoes.map(rotuloDaSecao)) || "nenhuma"}.{" "}
+                <span className="font-medium text-foreground">{rascunho.nome.trim() || "Sem nome"}</span>, {sobre}, {rotuloDoPeriodoEscolhido}
+                {rascunho.publico.trim() ? `, para ${rascunho.publico.trim()}` : ""}. Seções: {lista(rascunho.secoes.map(rotuloDaSecao)) || "nenhuma"}.{" "}
                 {primeira ? `${modo.tipo === "editar" ? "Próxima" : "Primeira"} execução ${primeira}.` : "Sem agenda: fica em Salvos e gera quando você pedir."}
               </p>
             </div>

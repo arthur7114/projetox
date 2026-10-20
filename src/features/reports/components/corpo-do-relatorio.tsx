@@ -1,5 +1,6 @@
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { WidgetCartao } from "@/components/widgets/widget"
 import { ReportChart } from "@/features/reports/components/report-chart"
 import type { CorpoDoRelatorio, Kpi } from "@/lib/conta/relatorios"
 import { cn } from "@/lib/utils"
@@ -8,12 +9,21 @@ const TOM: Record<NonNullable<Kpi["tom"]>, string> = { bom: "text-emerald-700", 
 
 /**
  * O corpo do relatório como ficou gravado na execução (PD-092): cada seção escolhida é um bloco (evidência, indicadores
- * com o gráfico do mês, lista ou tabela), na ordem fixa das seções. A tela não recalcula nada: abrir uma execução
- * antiga mostra os números daquele dia.
+ * com o gráfico do mês, lista ou tabela), na ordem fixa das seções, com os gráficos de cada bloco na biblioteca de
+ * widgets (PD-148: os números com a variação, a meta em cascata e progresso, a comparação com o período anterior). Com
+ * leitor (PD-147), a leitura para quem lê abre o relatório. A tela não recalcula nada: abrir uma execução antiga
+ * mostra os números daquele dia.
  */
 export function CorpoDoRelatorioView({ corpo }: { corpo: CorpoDoRelatorio }) {
+  const cx = { moeda: corpo.moeda ?? "BRL", somenteLeitura: false, compacto: true }
   return (
     <div className="flex flex-col gap-5" data-slot="report-view">
+      {corpo.leitor && (
+        <p className="text-xs text-muted-foreground">
+          Para {corpo.leitor.publico}
+          {corpo.leitor.objetivo ? `: ${corpo.leitor.objetivo}` : ""}
+        </p>
+      )}
       {corpo.aviso && <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-foreground/80">{corpo.aviso}</p>}
       {corpo.blocos.map((b) => (
         <section key={b.secao} aria-labelledby={`bloco-${b.secao}`} className="flex flex-col gap-2">
@@ -23,6 +33,29 @@ export function CorpoDoRelatorioView({ corpo }: { corpo: CorpoDoRelatorio }) {
             </h3>
             {b.tipo === "kpis" && b.subtitulo && <span className="text-xs text-muted-foreground">{b.subtitulo}</span>}
           </div>
+          {b.tipo === "leitura" && (
+            <div className="flex flex-col gap-2 rounded-lg bg-muted/60 px-3 py-2.5">
+              <p className="text-sm text-pretty">{b.texto}</p>
+              {b.destaques.length > 0 && (
+                <ul className="flex flex-col gap-1 text-xs text-foreground/85">
+                  {b.destaques.map((d) => (
+                    <li key={d} className="flex gap-2">
+                      <span aria-hidden className="mt-1.5 size-1 shrink-0 rounded-full bg-muted-foreground" />
+                      {d}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <span className="text-[11px] text-muted-foreground">leitura da IA para quem lê</span>
+            </div>
+          )}
+          {b.widgets && b.widgets.length > 0 && (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {b.widgets.map((w, i) => (
+                <WidgetCartao key={`${w.tipo}-${i}`} w={w} cx={cx} className={cn((b.widgets!.length === 1 || w.tipo === "numeros" || w.tipo === "linha" || w.tipo === "grade_criativos") && "sm:col-span-2")} />
+              ))}
+            </div>
+          )}
           {b.tipo === "evidencia" && (
             <div className="flex flex-col gap-1.5">
               <EvidenceLine layer="dado" strong>

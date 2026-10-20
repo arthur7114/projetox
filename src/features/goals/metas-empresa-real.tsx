@@ -1,6 +1,6 @@
 import { MoreHorizontal } from "lucide-react"
-import { useEffect, useState } from "react"
-import { useSearchParams } from "react-router"
+import { lazy, Suspense, useEffect, useState } from "react"
+import { Link, useSearchParams } from "react-router"
 
 import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
@@ -15,19 +15,26 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Switch } from "@/components/ui/switch"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { GradeDeWidgets } from "@/components/widgets/widget"
+import { widgetsDasMetas } from "@/features/goals/visual-das-metas"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { chamarApi } from "@/lib/conta/api"
 import { useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
+import { useIa } from "@/lib/conta/ia"
 import { decorridoDoMes, formatar, lerMeta, metricas, metricasComMeta, REGRAS, somar, valorDe, type DefinicaoDaMetrica } from "@/lib/conta/metricas"
 import { hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
-// 07 Metas (Q81 A · PD-054 · PD-083 · PD-087): metas do mês corrente sobre a Meta Ads, com o ritmo e a projeção nas
-// cumulativas, a sugestão pelo histórico do mês passado (PD-071, sem benchmark de segmento: não há base real) e as
-// regras de detecção que a Meta Ads sustenta (Q82 A), ligáveis por quem é da empresa. O atual vem da API, do dia 1 até
-// hoje. Sem dado da fonte a tela abre do mesmo jeito (definir a meta é um dos primeiros passos): sem atual nem sugestão.
+// 07 Metas (Q81 A · PD-054 · PD-083 · PD-087 · PD-150 · PD-151): metas do mês corrente sobre a Meta Ads. No topo, a
+// conversa: a pessoa diz o que quer alcançar (ou pede sugestão) e aceita as metas que a IA propõe. Depois, o visual
+// (a cascata da meta principal, o progresso de cada meta e a variação por dia contra a meta), a tabela com o ritmo e a
+// projeção, e a sugestão pelo histórico do mês passado (PD-071), com "Aceitar todas". As regras de detecção saíram da
+// tela (PD-151): a detecção segue rodando no banco com o padrão, e a regra que alguém desligou antes pode voltar ao
+// padrão por aqui. Sem dado da fonte a tela abre do mesmo jeito (definir a meta é um dos primeiros passos).
+
+/** A conversa (AI Elements) carrega sob demanda: a tela abre sem ela. */
+const MetasPorConversa = lazy(() => import("@/features/goals/metas-por-conversa"))
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 const nomeDoMes = (dia: string) => MESES[Number(dia.slice(5, 7)) - 1]
@@ -71,6 +78,8 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
   const comDado = temDado(conexao)
   const { dados: midia, erro: erroDaMidia, recarregar: lerMidia } = useMidia(empresa.id, comDado ? inicioDoPassado : null, hoje, "nenhum")
   const { dados: metas, erro: erroDasMetas, recarregar } = useMetasReais(empresa.id)
+  const ia = useIa(empresa.id)
+  const [avisoDaIa, setAvisoDaIa] = useState<string | null>(null)
   const [params, setParams] = useSearchParams()
   const defs = metricas(empresa.vocabulario)
   const disponiveis = metricasComMeta(empresa.vocabulario)
@@ -147,10 +156,23 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
     setNota(r.ok ? { texto: `Meta de ${nomeNaFrase(def)} excluída.`, desfazer: () => void salvar(metrica, alvo).then(() => setNota(null)) } : { texto: "Não foi possível excluir agora." })
   }
 
-  const ligar = async (regra: string, ligada: boolean) => {
-    await chamarApi(`/api/empresas/${empresa.id}/regras/${regra}`, { method: "PUT", corpo: { ligada } })
+  // As regras saíram da tela (PD-151); a que alguém desligou antes volta ao padrão (ligada) por aqui.
+  const voltarAoPadrao = async () => {
+    const ok = await Promise.all([...desligadas].map((regra) => chamarApi(`/api/empresas/${empresa.id}/regras/${regra}`, { method: "PUT", corpo: { ligada: true } }).then((r) => r.ok)))
     await recarregar()
+    setNota({ texto: ok.every(Boolean) ? "A detecção voltou ao padrão: todas as regras ligadas." : "Não foi possível religar todas agora." })
   }
+
+  /** Grava as metas aceitas (da conversa ou das sugestões), uma a uma; a lista lê de novo no fim. */
+  const aceitar = async (ms: { metrica: IdDaMeta; alvo: number }[]) => {
+    const rs = await Promise.all(ms.map((m) => chamarApi(`/api/empresas/${empresa.id}/metas`, { method: "POST", corpo: m })))
+    await recarregar()
+    const ok = rs.every((r) => r.ok)
+    if (ok) setNota({ texto: ms.length === 1 ? `Meta de ${nomeNaFrase(defs[ms[0].metrica])} criada: ${formatar(defs[ms[0].metrica].unidade, ms[0].alvo, moeda)}.` : `${ms.length} metas criadas.` })
+    return ok
+  }
+  const sugestoes = comDado ? semMeta.map((id) => ({ metrica: id, alvo: sugestao(defs[id], valorDe(id, doPassado)) })).filter((x): x is { metrica: IdDaMeta; alvo: number } => x.alvo !== null) : []
+  const visuais = comDado && metas ? widgetsDasMetas(lista.map((m) => ({ metrica: m.metrica, alvo: m.alvo })), defs, doMes, midia?.dias ?? [], mes, moeda) : []
 
   const resumo = !metas ? null : lista.length === 0 ? `Nenhuma meta em ${nomeDoMes(mes.mes)}` : `${noAlvo} de ${lista.length} no alvo`
 
@@ -171,6 +193,47 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
       </header>
       {comDado ? <FaixaDaFonte empresa={empresa} conexao={conexao} /> : <LacunaDaFonte empresa={empresa} conexao={conexao} />}
 
+      <section aria-labelledby="metas-conversa" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+        <h2 id="metas-conversa" className="font-heading text-base font-semibold tracking-tight">
+          Definir conversando
+        </h2>
+        {ia.dados && !ia.dados.ligada ? (
+          <p className="text-sm">
+            <span className="font-medium">A IA ainda não está ligada no espaço.</span> Use as sugestões pelo histórico abaixo ou{" "}
+            <Link to="/integrations?categoria=ia" className="font-medium text-link underline-offset-4 hover:underline">
+              ligue a IA em Integrações
+            </Link>
+            .
+          </p>
+        ) : (
+          <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+            <MetasPorConversa
+              empresa={empresa.id}
+              defs={defs}
+              moeda={moeda}
+              disponiveis={disponiveis}
+              onAceitar={aceitar}
+              onErro={(codigo) =>
+                setAvisoDaIa(
+                  !codigo
+                    ? null
+                    : codigo === "ia_sem_configuracao"
+                      ? "A IA não está ligada neste espaço: ligue em Integrações › Inteligência artificial."
+                      : codigo === "ia_limite_da_reserva"
+                        ? "A reserva de IA da plataforma acabou no mês: conecte a chave do espaço em Integrações."
+                        : "Não foi possível conversar agora. Tente de novo.",
+                )
+              }
+            />
+          </Suspense>
+        )}
+        {avisoDaIa && (
+          <p role="alert" className="text-xs text-destructive">
+            {avisoDaIa}
+          </p>
+        )}
+      </section>
+
       {!metas && erroDasMetas ? (
         <FalhaDeLeitura oque="as metas" erro={erroDasMetas} tentar={recarregar} />
       ) : comDado && !midia && erroDaMidia ? (
@@ -179,6 +242,7 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
         <Skeleton className="h-48 w-full" />
       ) : (
         <>
+          {visuais.length > 0 && <GradeDeWidgets widgets={visuais} cx={{ moeda, somenteLeitura: false, compacto: false }} />}
           {lista.length > 0 && (
             <Card className="gap-0 py-0">
               <Table aria-label={`Metas de ${nomeDoMes(mes.mes)}`}>
@@ -225,10 +289,15 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
 
           {semMeta.length > 0 && (
             <Card>
-              <CardHeader>
+              <CardHeader className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle>
                   Sem meta · {semMeta.length}
                 </CardTitle>
+                {sugestoes.length > 1 && (
+                  <Button size="xs" variant="outline" onClick={() => void aceitar(sugestoes)}>
+                    Aceitar as {sugestoes.length} sugestões
+                  </Button>
+                )}
               </CardHeader>
               <CardContent>
                 <ul className="flex flex-col divide-y divide-border/70 text-sm">
@@ -268,24 +337,16 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
             </Card>
           )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Regras de detecção</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
-                {REGRAS.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between gap-3">
-                    <Label htmlFor={`regra-${r.id}`} className="flex min-w-0 flex-col items-start gap-0 font-normal">
-                      <span>{r.nome}</span>
-                      <span className="text-xs text-muted-foreground">{r.familia}</span>
-                    </Label>
-                    <Switch id={`regra-${r.id}`} checked={!desligadas.has(r.id)} onCheckedChange={(v) => void ligar(r.id, Boolean(v))} />
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+          {desligadas.size > 0 && (
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              {desligadas.size === 1
+                ? `A regra de detecção “${REGRAS.find((r) => desligadas.has(r.id))?.nome ?? "uma regra"}” foi desligada antes nesta empresa.`
+                : `${desligadas.size} regras de detecção foram desligadas antes nesta empresa.`}
+              <Button variant="link" size="xs" className="h-auto p-0" onClick={() => void voltarAoPadrao()}>
+                Voltar ao padrão
+              </Button>
+            </p>
+          )}
         </>
       )}
 

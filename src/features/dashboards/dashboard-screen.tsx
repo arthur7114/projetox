@@ -1,4 +1,4 @@
-import { ChevronRight, MoreHorizontal, Plug } from "lucide-react"
+import { ChevronRight, MoreHorizontal, Plug, Star } from "lucide-react"
 import { useEffect, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
@@ -16,6 +16,7 @@ import { fontesDaLinha, nomesDasFontes, precisaDe, resumoDasPecas, textoDoDadoAt
 import { useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { periodoDoLinkDe, relatorioDoDashboard, useDadosDoDashboard, useDashboard, type DashboardDaEmpresa } from "@/lib/conta/dashboards"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
+import { useFavoritos } from "@/lib/favoritos"
 import { cn } from "@/lib/utils"
 
 // 16.1 Dashboard (PD-070 · PD-091 · contrato 16.1): um predefinido ou um personalizado da empresa, com as peças
@@ -58,6 +59,7 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
   const [renomear, setRenomear] = useState<Alvo | null>(null)
   const [excluir, setExcluir] = useState<Alvo | null>(null)
   const [nota, setNota] = useState<string | null>(null)
+  const favoritos = useFavoritos("dashboards")
   const compartilhar = params.get("compartilhar") === "1" && pronto
   const abrirCompartilhar = (o: boolean) =>
     setParams(
@@ -129,6 +131,16 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
             {linha2 && <p className="text-xs text-muted-foreground">{linha2}</p>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => favoritos.alternar(d.id)}
+              aria-pressed={favoritos.eFavorito(d.id)}
+              aria-label={favoritos.eFavorito(d.id) ? `Tirar ${d.titulo} dos favoritos` : `Favoritar ${d.titulo}`}
+              className="text-muted-foreground"
+            >
+              <Star className={cn(favoritos.eFavorito(d.id) && "fill-current text-foreground")} />
+            </Button>
             {pronto && (
               <Link to={`/dashboards/novo?de=${encodeURIComponent(d.id)}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
                 Pedir mudança

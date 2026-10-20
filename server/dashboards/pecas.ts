@@ -19,6 +19,18 @@ export type Dimensao = (typeof DIMENSOES)[number]
 export const TIPOS = ["numeros", "barras", "tabela", "serie"] as const
 export type TipoDePeca = (typeof TIPOS)[number]
 
+/**
+ * Como a peça aparece, além do desenho padrão do tipo (PD-145): o cálculo e a leitura são os do tipo, só muda o widget.
+ *   rosca, ranking     barras por campanha, conjunto ou anúncio: a participação no total ou a posição com a variação
+ *   combinado, area    série por dia: barras da 1ª métrica com a linha da 2ª, ou a área com o período anterior
+ *   funil, antes_depois  números: impressões → cliques → cliques no link → resultado, ou cada número antes e depois
+ */
+export const VISUAIS = ["rosca", "ranking", "combinado", "area", "funil", "antes_depois"] as const
+export type Visual = (typeof VISUAIS)[number]
+const VISUAL_DO_TIPO: Record<Visual, TipoDePeca> = { rosca: "barras", ranking: "barras", combinado: "serie", area: "serie", funil: "numeros", antes_depois: "numeros" }
+/** As métricas do funil, na ordem das etapas. */
+export const ETAPAS_DO_FUNIL: Metrica[] = ["impressoes", "cliques", "cliques_no_link", "resultados"]
+
 export type Unidade = "brl" | "int" | "x" | "pct" | "dec"
 export type DefinicaoDaMetrica = { id: Metrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean; descricao: string }
 
@@ -100,8 +112,23 @@ export const Peca = z.object({
   ordem: z.enum(["asc", "desc"]).nullable(),
   limite: z.number().int().min(1).max(20).nullable(),
   filtro: Filtro.optional(),
+  /** O desenho além do padrão do tipo (opcional: o spec gravado antes segue valendo). */
+  visual: z.enum(VISUAIS).optional(),
 })
 export type Peca = z.infer<typeof Peca>
+
+/**
+ * O visual que vale para a peça já higienizada: só no tipo dele, a rosca e o ranking por entidade (não por dia), o
+ * combinado com duas métricas e a rosca só em métrica de volume (a participação de uma taxa não soma).
+ */
+function visualQueVale(p: Pick<Peca, "tipo" | "dimensao" | "metricas" | "visual">): Visual | undefined {
+  const x = p.visual
+  if (!x || VISUAL_DO_TIPO[x] !== p.tipo) return undefined
+  if ((x === "rosca" || x === "ranking") && (!p.dimensao || p.dimensao === "dia")) return undefined
+  if (x === "rosca" && !["investimento", "resultados", "receita", "impressoes", "cliques", "cliques_no_link"].includes(p.metricas[0])) return undefined
+  if (x === "combinado" && p.metricas.length < 2) return undefined
+  return x
+}
 
 export const Pecas = z.array(Peca).min(1).max(8)
 
@@ -122,7 +149,8 @@ export function higienizar(pecas: Peca[], v: Vocabulario): Peca[] {
       if (h) out.push(h)
       continue
     }
-    const ms = [...new Set(p.metricas)].filter((m) => permitidas.has(m))
+    // O funil tem as etapas fixas, na ordem (as métricas pedidas não valem nele).
+    const ms = p.tipo === "numeros" && p.visual === "funil" ? ETAPAS_DO_FUNIL : [...new Set(p.metricas)].filter((m) => permitidas.has(m))
     if (!ms.length) continue
     let id = p.id
     for (let n = 2; ids.has(id); n++) id = `${p.id.slice(0, 36)}-${n}`
@@ -131,17 +159,20 @@ export function higienizar(pecas: Peca[], v: Vocabulario): Peca[] {
     if (p.filtro?.nomeContem) filtro.nomeContem = p.filtro.nomeContem
     if (p.filtro?.status === "ativas") filtro.status = "ativas"
     const base = { id, titulo: p.titulo, largura: p.largura, ...(Object.keys(filtro).length ? { filtro } : {}) }
+    let h: Peca
     if (p.tipo === "numeros") {
-      out.push({ ...base, tipo: "numeros", metricas: ms, dimensao: null, ordem: null, limite: null })
+      h = { ...base, tipo: "numeros", metricas: ms, dimensao: null, ordem: null, limite: null }
     } else if (p.tipo === "serie") {
-      out.push({ ...base, tipo: "serie", metricas: ms.slice(0, 2), dimensao: "dia", ordem: null, limite: null })
+      h = { ...base, tipo: "serie", metricas: ms.slice(0, 2), dimensao: "dia", ordem: null, limite: null }
     } else {
       const metricas = p.tipo === "barras" ? ms.slice(0, 1) : ms
       const dimensao = p.dimensao && !ehDimensaoDeFonte(p.dimensao) ? p.dimensao : "campanha"
       // Por dia, na ordem do calendário e o período inteiro.
-      if (dimensao === "dia") out.push({ ...base, tipo: p.tipo, metricas, dimensao, ordem: null, limite: null })
-      else out.push({ ...base, tipo: p.tipo, metricas, dimensao, ordem: p.ordem ?? ordemPadrao(metricas[0] as Metrica), limite: p.limite ?? (p.tipo === "barras" ? 8 : 10) })
+      if (dimensao === "dia") h = { ...base, tipo: p.tipo, metricas, dimensao, ordem: null, limite: null }
+      else h = { ...base, tipo: p.tipo, metricas, dimensao, ordem: p.ordem ?? ordemPadrao(metricas[0] as Metrica), limite: p.limite ?? (p.tipo === "barras" ? 8 : 10) }
     }
+    const visual = visualQueVale({ ...h, visual: p.visual })
+    out.push(visual ? { ...h, visual } : h)
   }
   return out.slice(0, 8)
 }
@@ -163,13 +194,18 @@ function higienizarDeFonte(p: Peca, ids: Set<string>): Peca | null {
   for (let n = 2; ids.has(id); n++) id = `${p.id.slice(0, 36)}-${n}`
   ids.add(id)
   const base = { id, titulo: p.titulo, largura: p.largura }
-  if (p.tipo === "numeros") return { ...base, tipo: "numeros", metricas: mesmas, dimensao: null, ordem: null, limite: null }
-  if (p.tipo === "serie") return { ...base, tipo: "serie", metricas: mesmas.slice(0, 2), dimensao: "dia", ordem: null, limite: null }
+  // Nas fontes novas, só os visuais que não dependem de uma métrica da mídia (o funil é o da Meta Ads).
+  const comVisual = (h: Peca): Peca => {
+    const visual = p.visual === "funil" ? undefined : visualQueVale({ ...h, visual: p.visual })
+    return visual ? { ...h, visual } : h
+  }
+  if (p.tipo === "numeros") return comVisual({ ...base, tipo: "numeros", metricas: mesmas, dimensao: null, ordem: null, limite: null })
+  if (p.tipo === "serie") return comVisual({ ...base, tipo: "serie", metricas: mesmas.slice(0, 2), dimensao: "dia", ordem: null, limite: null })
   const daFamilia = Object.keys(FAMILIAS[familia].dimensoes) as DimensaoDeFonte[]
   const dimensao = p.dimensao === "dia" ? "dia" : ehDimensaoDeFonte(p.dimensao) && daFamilia.includes(p.dimensao) ? p.dimensao : daFamilia[0]
   const metricas = p.tipo === "barras" ? mesmas.slice(0, 1) : mesmas
   if (dimensao === "dia") return { ...base, tipo: p.tipo, metricas, dimensao, ordem: null, limite: null }
-  return { ...base, tipo: p.tipo, metricas, dimensao, ordem: p.ordem, limite: p.limite ?? (p.tipo === "barras" ? 8 : 10) }
+  return comVisual({ ...base, tipo: p.tipo, metricas, dimensao, ordem: p.ordem, limite: p.limite ?? (p.tipo === "barras" ? 8 : 10) })
 }
 
 export function leituraDa(p: Peca): Leitura {

@@ -5,13 +5,18 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { diaDoInstante, textoDoErro } from "@/features/dashboards/textos"
-import { criarLink, PERIODOS_DO_LINK, revogarLink, ROTULO_DO_PERIODO_DO_LINK, type LinkAtivo, type LinkCriado, type PeriodoDoLink } from "@/lib/conta/dashboards"
+import { criarLink, LIMITE_DE_PERGUNTAS, PERIODOS_DO_LINK, revogarLink, ROTULO_DO_PERIODO_DO_LINK, type LinkAtivo, type LinkCriado, type PeriodoDoLink } from "@/lib/conta/dashboards"
 import { enderecoDoApp } from "@/lib/endereco-do-app"
 
 // Compartilhar (contrato 16.1 › 16.3 · PD-091 · PD-096): um link público, só leitura, que mostra o dashboard vivo no
 // período móvel escolhido. O banco guarda só o hash do token, então o endereço aparece uma vez, aqui; para ter outro, a
-// pessoa cria outro link. Cada link tem o seu período e se revoga sozinho; revogar vale para todos na hora.
+// pessoa cria outro link. Cada link tem o seu período e se revoga sozinho; revogar vale para todos na hora. Com
+// "Compartilhar com acesso à IA" (PD-146), quem recebe conversa sobre o dashboard com a IA do espaço, até o limite de
+// perguntas do link; a página do link já abre com a leitura curta do período.
+
+const LIMITES = [10, 20, 50, 100]
 
 export function CompartilharDialog({
   empresa,
@@ -38,6 +43,8 @@ export function CompartilharDialog({
   const [enviando, setEnviando] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const [comIa, setComIa] = useState(false)
+  const [limite, setLimite] = useState(LIMITE_DE_PERGUNTAS)
 
   const fechar = (o: boolean) => {
     if (!o) {
@@ -46,6 +53,8 @@ export function CompartilharDialog({
       setErro(null)
       setCopiado(false)
       setPeriodo(periodoInicial)
+      setComIa(false)
+      setLimite(LIMITE_DE_PERGUNTAS)
     }
     onOpenChange(o)
   }
@@ -54,7 +63,7 @@ export function CompartilharDialog({
     setEnviando("criar")
     setErro(null)
     setCopiado(false)
-    const r = await criarLink(empresa, dashboard, periodo)
+    const r = await criarLink(empresa, dashboard, periodo, comIa ? { limite } : undefined)
     setEnviando(null)
     if (!r.ok) return setErro(textoDoErro(r.erro))
     // A API manda o endereço oficial (PD-103); sem ele (local), o caminho com o endereço do app, nunca o domínio velho.
@@ -110,7 +119,36 @@ export function CompartilharDialog({
               {enviando === "criar" ? "Criando…" : "Criar link"}
             </Button>
           </div>
-          <p className="-mt-2 text-xs text-muted-foreground">O período é móvel: quem abre o link vê sempre os dias mais recentes.</p>
+          <p className="-mt-2 text-xs text-muted-foreground">O período é móvel: quem abre o link vê sempre os dias mais recentes, com uma leitura curta do resultado.</p>
+
+          <div className="flex flex-col gap-2 rounded-xl border px-3 py-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="link-com-ia" className="flex min-w-0 flex-col items-start gap-0.5 font-normal">
+                <span className="font-medium">Compartilhar com acesso à IA</span>
+                <span className="text-xs text-muted-foreground">Quem recebe pergunta sobre o dashboard. Responde a IA deste espaço, só com o que o dashboard mostra.</span>
+              </Label>
+              <Switch id="link-com-ia" checked={comIa} onCheckedChange={(v) => setComIa(Boolean(v))} />
+            </div>
+            {comIa && (
+              <div className="flex items-center gap-2 text-sm">
+                <Label htmlFor="limite-do-link" className="font-normal text-muted-foreground">
+                  Limite do link
+                </Label>
+                <Select value={String(limite)} onValueChange={(v) => setLimite(Number(v) || LIMITE_DE_PERGUNTAS)}>
+                  <SelectTrigger id="limite-do-link" size="sm" className="w-40">
+                    <SelectValue>{`${limite} perguntas`}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {LIMITES.map((n) => (
+                      <SelectItem key={n} value={String(n)}>
+                        {n} perguntas
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
 
           {criado && (
             <div className="flex flex-col gap-2 rounded-xl bg-muted/60 p-3">
@@ -144,7 +182,10 @@ export function CompartilharDialog({
                 {links.map((l) => (
                   <li key={l.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                     <span className="flex min-w-0 flex-col">
-                      <span>{ROTULO_DO_PERIODO_DO_LINK[l.periodo]}</span>
+                      <span>
+                        {ROTULO_DO_PERIODO_DO_LINK[l.periodo]}
+                        {l.comIa ? `, com IA (${l.feitas ?? 0} de ${l.limite ?? 0} perguntas)` : ""}
+                      </span>
                       <span className="truncate text-xs text-muted-foreground">
                         Criado {l.por ? `por ${l.por} ` : ""}em {diaDoInstante(l.em)}
                       </span>

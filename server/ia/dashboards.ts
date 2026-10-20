@@ -2,7 +2,7 @@ import { Agent } from "@mastra/core/agent"
 import { createTool } from "@mastra/core/tools"
 import { z } from "zod"
 
-import { DIMENSOES, higienizar, metricas, metricasDaEmpresa, Peca, ROTULO_DA_DIMENSAO, TIPOS, type Metrica } from "../dashboards/pecas.js"
+import { DIMENSOES, higienizar, metricas, metricasDaEmpresa, Peca, ROTULO_DA_DIMENSAO, TIPOS, VISUAIS, type Metrica } from "../dashboards/pecas.js"
 import type { ConteudoDoUsuario } from "./anexos.js"
 import { comCache, criarModelo, OPCOES, somarUso, type IaPronta, type PassoDoModelo, type Uso } from "./modelo.js"
 import { hojeEmBrasilia, horaEDia, nomes, VOZ, type Vocabulario } from "./textos.js"
@@ -52,6 +52,13 @@ function instrucoes(c: ContextoDoCompositor): string {
     "- barras: 1 métrica por campanha, conjunto, anúncio ou dia.",
     "- tabela: até 4 métricas por campanha, conjunto, anúncio ou dia; ordena pela primeira.",
     "- serie: 1 ou 2 métricas por dia, ao longo do período.",
+    "Visual (opcional, muda só o desenho; null no padrão):",
+    "- rosca: barras por campanha, conjunto ou anúncio de uma métrica de volume (investimento, resultados, receita, cliques): a participação de cada um no total.",
+    "- ranking: barras por campanha, conjunto ou anúncio, com a posição e a variação contra o período anterior.",
+    "- combinado: serie com 2 métricas: barras da primeira e linha da segunda (investimento e resultados por dia).",
+    "- area: serie com 1 métrica, em área, com o período anterior tracejado.",
+    "- funil: numeros com o funil impressões → cliques → cliques no link → resultados (as métricas ficam essas).",
+    "- antes_depois: numeros com cada métrica no período anterior e no atual, lado a lado.",
     `Dimensões: ${DIMENSOES.map((d) => `${d} (${ROTULO_DA_DIMENSAO[d].toLowerCase()})`).join(", ")}.`,
     "",
     "Regras:",
@@ -113,6 +120,7 @@ export async function comporDashboard(
     limite: z.number().int().nullable(),
     filtro_nome: z.string().max(60).nullable(),
     filtro_status: z.enum(["ativas", "todas"]).nullable(),
+    visual: z.enum(VISUAIS).nullable().describe("null no desenho padrão do tipo"),
   })
 
   const montar = createTool({
@@ -136,6 +144,7 @@ export async function comporDashboard(
         ordem: p.ordem,
         limite: p.limite === null ? null : Math.min(20, Math.max(1, p.limite)),
         filtro: { ...(p.filtro_nome?.trim() ? { nomeContem: p.filtro_nome.trim() } : {}), ...(p.filtro_status === "ativas" ? { status: "ativas" as const } : {}) },
+        ...(p.visual ? { visual: p.visual } : {}),
       }))
       const validas = brutas.map((p) => Peca.safeParse(p)).filter((r) => r.success).map((r) => r.data)
       const pecas = higienizar(validas, c.vocabulario)

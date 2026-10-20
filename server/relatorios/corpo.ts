@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
+import { lerWidget, type Melhor, type Widget } from "../../shared/widgets/esquema.js"
+import { miniaturasDe } from "../fontes/miniaturas.js"
+import { somarDias } from "../fontes/meta.js"
 import { diaCurto, faixa, somar, type Somas } from "../ia/textos.js"
 import { somas, type LinhaDoBanco } from "../rotas/midia.js"
 import {
@@ -19,7 +22,7 @@ import {
   variacao,
   type IdDaMetrica,
 } from "./formato.js"
-import { SECOES, type Bloco, type ContextoDaExecucao, type CorpoDoRelatorio, type Grafico, type Kpi, type Secao } from "./tipos.js"
+import { SECOES, type Bloco, type ContextoDaExecucao, type CorpoDoRelatorio, type Grafico, type Kpi, type Leitor, type Secao } from "./tipos.js"
 
 // O corpo do relatório, montado no servidor do dado da Meta Ads, das metas e dos achados (PD-092 · contrato 08). Cada
 // seção escolhida vira um bloco (evidência · indicadores · lista · tabela), na ordem fixa das seções; seção sem fonte
@@ -69,7 +72,16 @@ async function lerAchados(leitor: SupabaseClient, empresa: string): Promise<Acha
 
 const vazio = (titulo: string, secao: Secao, texto: string): Bloco => ({ tipo: "lista", secao, titulo, itens: [texto], vazio: true })
 
-export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecucao): Promise<{ corpo: CorpoDoRelatorio; nota: string; dadoAte: string | null }> {
+/** Só os widgets que passam no schema da biblioteca (um gráfico ruim nunca derruba o retrato). */
+const validos = (ws: unknown[]): Widget[] => ws.map(lerWidget).filter((w): w is Widget => w !== null)
+
+/**
+ * O corpo do relatório. `paraQuem` (PD-147) muda o que entra: com o foco em criativos, o bloco dos anúncios com a
+ * miniatura. Os gráficos (PD-148) vão em cada bloco como widgets da biblioteca: os números com a variação e a minilinha,
+ * o progresso e a cascata da meta, a comparação com o período anterior em antes e depois e na linha por dia, e o ranking
+ * das campanhas. O e-mail fica com o texto dos blocos.
+ */
+export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecucao, paraQuem: Leitor | null = null): Promise<{ corpo: CorpoDoRelatorio; nota: string; dadoAte: string | null }> {
   const r = ctx.relatorio
   const empresa = ctx.empresa.id
   const v = ctx.empresa.vocabulario
@@ -90,10 +102,14 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
   const precisaFilhos = tem("campanhas") || tem("o_que_mudou")
   const precisaMetas = tem("indicadores_vs_meta") || tem("resumo_executivo") || tem("resumo_do_dia")
   const precisaAchados = tem("precisa_de_acao") || tem("recomendacoes") || tem("proximas_acoes") || tem("resumo_executivo")
+  const comCriativos = paraQuem?.foco === "criativos"
+  // O mês passado, para dizer algo onde não há meta ("sem meta · mês passado R$ 900").
+  const mesPassadoDe = inicioDoMes(somarDias(mesDe, -1))
+  const mesPassadoAte = somarDias(mesDe, -1)
   const nivelDosFilhos = campanha ? "conjunto" : "campanha"
   const sem = <T,>(): Promise<T[]> => Promise.resolve([])
 
-  const [dias, diasAntes, doMesLido, filhos, filhosAntes, metas, achados, cabecalho] = await Promise.all([
+  const [dias, diasAntes, doMesLido, filhos, filhosAntes, metas, achados, cabecalho, mesPassadoLido, anuncios] = await Promise.all([
     lerDias(leitor, empresa, de, ate, campanha),
     lerDias(leitor, empresa, comp.de, comp.ate, campanha),
     precisaMes && de !== mesDe ? lerDias(leitor, empresa, mesDe, ate, campanha) : sem<Dia>(),
@@ -102,7 +118,10 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
     precisaMetas ? lerMetas(leitor, empresa, mesDe) : Promise.resolve(new Map<IdDaMetrica, number>()),
     precisaAchados ? lerAchados(leitor, empresa) : sem<Achado>(),
     campanha ? lerEntidades(leitor, empresa, "campanha", de, ate, null, campanha) : sem<Entidade>(),
+    tem("indicadores_vs_meta") && !campanha ? lerDias(leitor, empresa, mesPassadoDe, mesPassadoAte, null).catch(() => [] as Dia[]) : sem<Dia>(),
+    comCriativos ? lerEntidades(leitor, empresa, "anuncio", de, ate, null).catch(() => [] as Entidade[]) : sem<Entidade>(),
   ])
+  const mesPassado = somar(mesPassadoLido)
   const doMes = precisaMes && de === mesDe ? dias : doMesLido
   const nomeDaCampanha = campanha ? (cabecalho[0]?.nome ?? r.entidade?.nome ?? campanha) : null
   const quem = nomeDaCampanha ? `${nomeDaCampanha}, ` : ""
@@ -114,6 +133,16 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
   const fimDoMes = dadoAte && dadoAte >= mesDe ? dadoAte : ate
   const fracao = Math.min(1, Number(fimDoMes.slice(8, 10)) / diasNoMes(ate))
   const dComp = (id: IdDaMetrica) => variacao(defs[id], valorDe(id, total), valorDe(id, antes))
+
+  // Os gráficos (PD-148), na biblioteca de widgets: a mesma casca (moeda, fonte e período) e o sentido de cada métrica.
+  const casca = { moeda, fonte: "Meta Ads", periodo: { rotulo: faixa(de, ate), de, ate } }
+  const comparacao = temComparacao ? { comparacao: { rotulo: `vs ${faixa(comp.de, comp.ate)}` } } : {}
+  const melhorDe = (id: IdDaMetrica): Melhor => (id === "spend" ? "neutro" : defs[id].maiorMelhor ? "maior" : "menor")
+  const vw = (id: IdDaMetrica, s: Somas) => {
+    const x = valorDe(id, s)
+    return x === null || !Number.isFinite(x) ? null : Math.round(x * 10_000) / 10_000
+  }
+  const principais: IdDaMetrica[] = v === "venda" ? ["spend", "leads", "cpl", "roas"] : ["spend", "leads", "cpl", "ctr"]
 
   const doEscopo = achados.filter((a) => !campanha || a.entidadeId === campanha)
   const acao = doEscopo
@@ -183,6 +212,24 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
     const principal = acao.find((a) => a.leitura?.recomendacao)
     const decidido = decididos[0]
     blocos.resumo_executivo = {
+      widgets: validos([
+        {
+          ...casca,
+          ...comparacao,
+          tipo: "numeros",
+          titulo: "O período em números",
+          dados: {
+            itens: principais.map((id) => ({
+              rotulo: defs[id].rotulo,
+              valor: vw(id, total),
+              unidade: defs[id].unidade,
+              melhor: melhorDe(id),
+              ...(temComparacao ? { anterior: vw(id, antes) } : {}),
+              ...(dias.length >= 2 && dias.length <= 92 ? { sparkline: dias.map((d) => vw(id, d)) } : {}),
+            })),
+          },
+        },
+      ]),
       tipo: "evidencia",
       secao: "resumo_executivo",
       titulo: "Resumo executivo",
@@ -206,7 +253,8 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
         return {
           rotulo: defs[id].rotulo,
           valor: formatar(defs[id].unidade, valor, moeda),
-          nota: l ? [l.alvo, l.rotulo, l.projecao].filter(Boolean).join(", ") : "sem meta",
+          // Sem meta, o mês passado como referência (o relatório sem meta "não dizia nada").
+          nota: l ? [l.alvo, l.rotulo, l.projecao].filter(Boolean).join(", ") : mesPassadoLido.length && valorDe(id, mesPassado) !== null ? `sem meta · ${nomeDoMes(mesPassadoDe)}: ${formatar(defs[id].unidade, valorDe(id, mesPassado), moeda)}` : "sem meta",
           ...(l ? { tom: l.status === "on-track" ? ("bom" as const) : l.status === "below" ? ("ruim" as const) : ("neutro" as const) } : {}),
         }
       })
@@ -223,7 +271,35 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
         diasNoMes: diasNoMes(ate),
       }
       const mesNome = nomeDoMes(ate)
+      const comMeta = ids.filter((id) => metas.has(id))
+      const diaDoMes = Number(fimDoMes.slice(8, 10))
+      const alvoPrincipal = metas.get(principal)
       blocos.indicadores_vs_meta = {
+        widgets: validos([
+          ...(alvoPrincipal
+            ? [
+                {
+                  ...casca,
+                  periodo: { rotulo: `${mesNome} até ${diaCurto(fimDoMes)}`, de: mesDe, ate: fimDoMes },
+                  tipo: "cascata_meta",
+                  titulo: `${principal === "spend" ? "Orçamento" : defs.leads.rotulo} do mês: cascata da meta`,
+                  unidade: defs[principal].unidade,
+                  dados: { atual: valorDe(principal, mes) ?? 0, meta: alvoPrincipal, diaDoMes: Math.max(1, diaDoMes), diasNoMes: diasNoMes(ate), melhor: principal === "spend" ? "neutro" : "maior" },
+                },
+              ]
+            : []),
+          ...(comMeta.length
+            ? [
+                {
+                  ...casca,
+                  periodo: { rotulo: `${mesNome} até ${diaCurto(fimDoMes)}`, de: mesDe, ate: fimDoMes },
+                  tipo: "progresso_meta",
+                  titulo: "Cada meta do mês",
+                  dados: { itens: comMeta.map((id) => ({ rotulo: defs[id].rotulo, atual: vw(id, mes), meta: metas.get(id)!, unidade: defs[id].unidade, melhor: melhorDe(id), ...(defs[id].cumulativa ? { ritmo: fracao } : {}) })) },
+                },
+              ]
+            : []),
+        ]),
         tipo: "kpis",
         secao: "indicadores_vs_meta",
         titulo: "Indicadores vs meta",
@@ -269,7 +345,29 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
         .map((p) => ({ ...p, razao: p.atual.resultado / p.antes.resultado }))
         .sort((a, b) => a.razao - b.razao)[0]
       if (queda && queda.razao <= 0.9) itens.push(`Maior queda de ${resultado}: ${queda.nome}, de ${fm("leads", queda.antes)} para ${fm("leads", queda.atual)}.`)
-      blocos.o_que_mudou = { tipo: "lista", secao: "o_que_mudou", titulo: "O que mudou", itens }
+      // A comparação com o período anterior em gráfico (PD-148): cada número antes e depois, e o resultado dia a dia
+      // com o período anterior tracejado (alinhado pela posição do dia).
+      blocos.o_que_mudou = {
+        widgets: validos([
+          { ...casca, ...comparacao, tipo: "antes_depois", titulo: `Antes (${faixa(comp.de, comp.ate)}) e agora`, dados: { itens: ids.map((id) => ({ rotulo: defs[id].rotulo, antes: vw(id, antes), depois: vw(id, total), unidade: defs[id].unidade, melhor: melhorDe(id) })) } },
+          ...(dias.length >= 2
+            ? [
+                {
+                  ...casca,
+                  ...comparacao,
+                  tipo: "linha",
+                  titulo: `${defs.leads.rotulo} por dia, contra o período anterior`,
+                  unidade: "int",
+                  dados: { categorias: dias.map((d) => d.dia), series: [{ rotulo: defs.leads.rotulo, valores: dias.map((d) => d.resultado) }], anterior: dias.map((_, i) => diasAntes[i]?.resultado ?? null) },
+                },
+              ]
+            : []),
+        ]),
+        tipo: "lista",
+        secao: "o_que_mudou",
+        titulo: "O que mudou",
+        itens,
+      }
     }
   }
 
@@ -284,8 +382,23 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
     const titulo = campanha ? "Conjuntos de anúncios" : "Campanhas"
     const porId = new Map(filhosAntes.map((l) => [l.id, somas(l)]))
     const linhas = filhos.filter((l) => Number(l.investimento) > 0 || Number(l.impressoes) > 0).slice(0, 10)
+    const comResultado = linhas.filter((l) => Number(l.resultado) > 0).slice(0, 8)
     blocos.campanhas = linhas.length
       ? {
+          widgets: validos(
+            comResultado.length
+              ? [
+                  {
+                    ...casca,
+                    ...comparacao,
+                    tipo: "ranking",
+                    titulo: `${defs.leads.rotulo} por ${campanha ? "conjunto" : "campanha"}`,
+                    unidade: "int",
+                    dados: { melhor: "maior", itens: comResultado.map((l) => ({ rotulo: l.nome.slice(0, 200), valor: Number(l.resultado), ...(temComparacao ? { anterior: porId.get(l.id)?.resultado ?? 0 } : {}) })) },
+                  },
+                ]
+              : [],
+          ),
           tipo: "tabela",
           secao: "campanhas",
           titulo,
@@ -317,6 +430,36 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
       : vazio("Próximas ações", "proximas_acoes", "Nenhuma decisão em acompanhamento.")
   }
 
+  // Foco em criativos (PD-147): os anúncios que mais trouxeram resultado, com a miniatura quando a sessão lê (na agenda,
+  // sem a miniatura).
+  let blocoDeCriativos: Bloco | null = null
+  if (comCriativos) {
+    const comDado = anuncios.filter((a) => Number(a.investimento) > 0 || Number(a.resultado) > 0)
+    const top = [...comDado].sort((a, b) => Number(b.resultado) - Number(a.resultado) || Number(b.investimento) - Number(a.investimento)).slice(0, 6)
+    const fotos = top.length ? await miniaturasDe(leitor, empresa, top.map((a) => a.id)).catch(() => ({}) as Awaited<ReturnType<typeof miniaturasDe>>) : {}
+    const metricasDo = (s: Somas) => (["leads", "cpl", "ctr", "spend"] as IdDaMetrica[]).map((id) => ({ rotulo: defs[id].rotulo, valor: vw(id, s), unidade: defs[id].unidade }))
+    blocoDeCriativos = top.length
+      ? {
+          widgets: validos([
+            {
+              ...casca,
+              tipo: "grade_criativos",
+              titulo: `Anúncios que mais trouxeram ${resultado}`,
+              dados: { criativos: top.map((a, i) => ({ id: a.id, nome: (a.nome || a.id).slice(0, 200), miniatura: fotos[a.id]?.url ?? null, ...(fotos[a.id]?.formato ? { formato: fotos[a.id]!.formato! } : {}), ...(i === 0 && Number(a.resultado) > 0 ? { selo: { tom: "bom" as const, texto: "Mais resultado" } } : {}), metricas: metricasDo(somas(a)) })) },
+            },
+          ]),
+          tipo: "tabela",
+          secao: "criativos",
+          titulo: "Criativos",
+          colunas: ["Anúncio", defs.leads.rotulo, defs.cpl.rotulo, "CTR", "Investimento"],
+          linhas: top.map((a) => {
+            const s = somas(a)
+            return [a.nome || a.id, fm("leads", s), fm("cpl", s), fm("ctr", s), fm("spend", s)]
+          }),
+        }
+      : { tipo: "lista", secao: "criativos", titulo: "Criativos", itens: ["Nenhum anúncio com investimento no período."], vazio: true }
+  }
+
   const nota = `${quem}${faixa(de, ate)}: ${fm("spend", total)} investidos, ${fm("leads", total)} ${resultado}${total.resultado > 0 ? `, ${defs.cpl.rotulo} ${fm("cpl", total)}` : ""}`
   const corpo: CorpoDoRelatorio = {
     versao: 1,
@@ -330,7 +473,9 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
     moeda,
     ...(dadoAte && dadoAte < ate ? { aviso: `A Meta Ads tem dado até ${diaCurto(dadoAte)}.` } : {}),
     fontes: ["Meta Ads", ctx.conta?.nome, faixa(de, ate)].filter(Boolean).join(" · "),
-    blocos: SECOES.map((s) => blocos[s]).filter((b): b is Bloco => !!b),
+    blocos: [...SECOES.map((s) => blocos[s]).filter((b): b is Bloco => !!b), ...(blocoDeCriativos ? [blocoDeCriativos] : [])],
+    ...(paraQuem ? { leitor: paraQuem } : {}),
+    ...(precisaMetas && !campanha ? { metas: { mes: mesDe, quantas: metas.size } } : {}),
   }
   return { corpo, nota: nota.slice(0, 300), dadoAte }
 }

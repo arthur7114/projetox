@@ -1,31 +1,18 @@
 import { useChat } from "@ai-sdk/react"
 import { DefaultChatTransport, type FileUIPart } from "ai"
-import { ArrowUp, ChevronRight, ImageIcon, Paperclip, X } from "lucide-react"
-import { useState, type ReactNode } from "react"
-import { Link, useNavigate, useSearchParams } from "react-router"
+import { ChevronRight, ImageIcon } from "lucide-react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router"
 
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
 import { Message, MessageAttachment, MessageAttachments, MessageContent, MessageResponse } from "@/components/ai-elements/message"
-import {
-  PromptInput,
-  PromptInputAttachments,
-  PromptInputBody,
-  PromptInputButton,
-  PromptInputFooter,
-  PromptInputHeader,
-  PromptInputSubmit,
-  PromptInputTextarea,
-  PromptInputTools,
-  usePromptInputAttachments,
-  type PromptInputMessage,
-} from "@/components/ai-elements/prompt-input"
 import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
+import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Previa } from "@/features/dashboards/components/previa"
 import { textoDoErro } from "@/features/dashboards/textos"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
@@ -186,47 +173,7 @@ function ImagemAnexada({ parte }: { parte: FileUIPart }) {
   )
 }
 
-/** As imagens escolhidas, antes de enviar: miniaturas com o botão de tirar. */
-function Miniaturas({ desligadas }: { desligadas: boolean }) {
-  const { files, remove } = usePromptInputAttachments()
-  if (!files.length) return null
-  return (
-    <PromptInputHeader className="px-3 pt-3">
-      <PromptInputAttachments className="gap-2 p-0" aria-label="Imagens anexadas">
-        {(f) => (
-          <div className="relative size-14 overflow-hidden rounded-md border bg-muted">
-            <img src={f.url} alt={f.filename || "Imagem anexada"} className="size-full object-cover" />
-            <Button type="button" variant="secondary" size="icon-xs" disabled={desligadas} onClick={() => remove(f.id)} aria-label={`Tirar ${f.filename || "a imagem"}`} className="absolute top-0.5 right-0.5 size-5 rounded-full bg-background/90 shadow-xs">
-              <X className="size-3" />
-            </Button>
-          </div>
-        )}
-      </PromptInputAttachments>
-    </PromptInputHeader>
-  )
-}
-
 const SEM_LEITURA_DE_IMAGEM = "O modelo da IA neste espaço não lê imagem."
-
-/** O clipe: escolhe imagens (até 4). Com um modelo que não lê imagem, fica desligado e diz por quê. */
-function BotaoDeAnexar({ leImagem, desligado }: { leImagem: boolean; desligado: boolean }) {
-  const { openFileDialog } = usePromptInputAttachments()
-  const inativo = !leImagem || desligado
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <PromptInputButton aria-label="Anexar imagem" aria-disabled={inativo || undefined} onClick={() => !inativo && openFileDialog()} className={cn(inativo && "cursor-not-allowed opacity-50")}>
-              <Paperclip className="size-4" />
-            </PromptInputButton>
-          }
-        />
-        <TooltipContent>{leImagem ? "Anexe o print de um dashboard ou relatório. Também dá para colar ou arrastar." : SEM_LEITURA_DE_IMAGEM}</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  )
-}
 
 /** Pedidos prontos, no vocabulário da empresa (PD-048). */
 function sugestoes(empresa: EmpresaReal): string[] {
@@ -316,7 +263,7 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
     const at = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     void sendMessage({ parts: [...imagens, ...(q ? [{ type: "text" as const, text: q }] : [])], metadata: { at } })
   }
-  const aoEnviar = async ({ text, files }: PromptInputMessage) => {
+  const aoEnviar = async ({ text, files }: MensagemDaCaixa) => {
     setErroDoAnexo(null)
     try {
       await enviar(text, files)
@@ -348,42 +295,41 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
     </>
   )
 
+  // A caixa única (PD-105): o campo, o microfone, as imagens (clipe, colar, arrastar).
   const campo = (
-    <PromptInput
-      onSubmit={aoEnviar}
-      accept={TIPOS_DE_IMAGEM}
-      multiple
-      maxFiles={leImagem ? MAXIMO_DE_ANEXOS : 0}
-      maxFileSize={TAMANHO_MAXIMO}
-      onError={(e) => setErroDoAnexo(leImagem ? (TEXTO_DO_ERRO_DE_ANEXO[e.code] ?? e.message) : SEM_LEITURA_DE_IMAGEM)}
-      className="rounded-xl bg-background shadow-xs"
-    >
-      <Miniaturas desligadas={enviando} />
-      <PromptInputBody>
-        <PromptInputTextarea
-          value={rascunho}
-          onChange={(e) => setRascunho(e.currentTarget.value)}
-          placeholder={`Ex.: ${sugestoes(empresa)[0].charAt(0).toLowerCase()}${sugestoes(empresa)[0].slice(1)}`}
-          aria-label="Descreva o dashboard"
-          className={cn(vazia && "min-h-24")}
-        />
-      </PromptInputBody>
-      <PromptInputFooter className="px-3 pb-2.5">
-        <PromptInputTools>
-          <BotaoDeAnexar leImagem={leImagem} desligado={enviando || bloqueado} />
-        </PromptInputTools>
-        <PromptInputSubmit
-          status={enviando ? "submitted" : status}
-          disabled={enviando || (bloqueado && !busy)}
-          onClick={busy ? (e) => (e.preventDefault(), stop()) : undefined}
-          aria-label={enviando ? "Enviando as imagens" : busy ? "Parar" : "Enviar"}
-          className="rounded-full"
-        >
-          {busy || enviando ? undefined : <ArrowUp className="size-4" />}
-        </PromptInputSubmit>
-      </PromptInputFooter>
-    </PromptInput>
+    <CaixaDeConversa
+      id="pedido-do-dashboard"
+      valor={rascunho}
+      onValor={setRascunho}
+      onEnviar={aoEnviar}
+      status={status}
+      onParar={stop}
+      enviando={enviando}
+      bloqueado={bloqueado}
+      placeholder={`Ex.: ${sugestoes(empresa)[0].charAt(0).toLowerCase()}${sugestoes(empresa)[0].slice(1)}`}
+      rotulo="Descreva o dashboard"
+      grande={vazia}
+      anexos={{
+        aceita: TIPOS_DE_IMAGEM,
+        maximo: MAXIMO_DE_ANEXOS,
+        tamanho: TAMANHO_MAXIMO,
+        leImagem,
+        semLeitura: SEM_LEITURA_DE_IMAGEM,
+        onErro: (codigo, mensagem) => setErroDoAnexo(leImagem ? (TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem) : SEM_LEITURA_DE_IMAGEM),
+      }}
+    />
   )
+
+  // Vindo da lista (16 · PD-145): o pedido escrito lá sai sozinho, uma vez.
+  const location = useLocation()
+  const pedidoDaLista = (location.state as { pedido?: unknown } | null)?.pedido
+  const pedidoEnviado = useRef(false)
+  useEffect(() => {
+    if (pedidoEnviado.current || typeof pedidoDaLista !== "string" || !pedidoDaLista.trim() || de) return
+    pedidoEnviado.current = true
+    void enviar(pedidoDaLista).catch(() => undefined)
+    navigate(".", { replace: true, state: null })
+  })
 
   if (vazia)
     return (
