@@ -146,7 +146,17 @@ export function useFilhosDaMidia(empresa: string, de: string, ate: string, compa
 }
 
 export type Criativo = { titulo: string | null; texto: string | null; chamada: string | null }
-export type AnuncioComCriativo = { id: string; nome: string; status: string | null; conjunto: string | null; criativo: Criativo | null; atual: Somas }
+export type AnuncioComCriativo = {
+  id: string
+  nome: string
+  status: string | null
+  conjunto: string | null
+  criativo: Criativo | null
+  /** A prévia do criativo copiada para o Storage (PD-107); nula sem imagem ou antes da primeira cópia. */
+  miniatura?: string | null
+  formato?: "imagem" | "video" | "carrossel" | null
+  atual: Somas
+}
 
 /** Os anúncios do período com o texto do criativo, do maior investimento ao menor (até 20 · contrato 02.3). */
 export function useAnuncios(empresa: string, de: string, ate: string, campanha?: string) {

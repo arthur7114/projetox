@@ -6,6 +6,7 @@ import { lerWidget, type Melhor, type Widget } from "../../shared/widgets/esquem
 import { resumoDoWidget } from "../../shared/widgets/resumo.js"
 import { METRICAS, metricas as definicoes, metricasDaEmpresa, valorDe, type Metrica } from "../dashboards/pecas.js"
 import { somarDias } from "../fontes/meta.js"
+import { miniaturasDe } from "../fontes/miniaturas.js"
 import { diasEntre, periodoDeComparacao, somas, type LinhaDoBanco } from "../rotas/midia.js"
 import { faixa, hojeEmBrasilia, somar, type Somas, type Vocabulario } from "./textos.js"
 
@@ -221,7 +222,9 @@ export async function montarWidget(banco: SupabaseClient, p: EmpresaDoWidget, pe
   if (tipo === "grade_criativos") {
     const { data, error } = await banco.rpc("anuncios_da_empresa", { p_empresa: p.empresa, p_de: de, p_ate: ate, p_campanha: pedido.campanha ?? null })
     if (error) throw new Error(error.message)
-    const anuncios = ((data ?? []) as Anuncio[]).map((a) => ({ ...a, s: { investimento: Number(a.investimento), impressoes: Number(a.impressoes), cliques: Number(a.cliques), cliquesNoLink: Number(a.cliquesNoLink), resultado: Number(a.resultado), valor: Number(a.valor) } }))
+    const lidos = (data ?? []) as Anuncio[]
+    const miniaturas = await miniaturasDe(banco, p.empresa, lidos.map((a) => a.id))
+    const anuncios = lidos.map((a) => ({ ...a, miniatura: miniaturas[a.id]?.url ?? null, formato: miniaturas[a.id]?.formato ?? null, s: { investimento: Number(a.investimento), impressoes: Number(a.impressoes), cliques: Number(a.cliques), cliquesNoLink: Number(a.cliquesNoLink), resultado: Number(a.resultado), valor: Number(a.valor) } }))
     if (!anuncios.length) return { erro: "Nenhum anúncio com dado no período." }
     const m = metricas[0] === "investimento" && !pedido.metricas?.length ? "custo" : metricas[0]
     const ordem = pedido.ordem ?? (defs[m].maiorMelhor || NEUTRAS.has(m) ? "desc" : "asc")

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
 import { diasEntre, periodoDeComparacao, somas, type LinhaDoBanco } from "../rotas/midia.js"
+import { miniaturasDe } from "../fontes/miniaturas.js"
 import { comMetricas, faixa, hojeEmBrasilia, nomes, somar, variacoes, type Vocabulario } from "./textos.js"
 
 // Ferramentas de leitura da IA (ADR-001 · PD-084 · PD-085), as mesmas para o Copiloto (Perguntar à IA) e para os agentes
@@ -182,15 +183,18 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
   const anuncios = createTool({
     id: "anuncios",
     title: TITULOS.anuncios,
-    description: `Os anúncios da Meta Ads de um período (até 20, do maior investimento para o menor), com o texto do criativo (título, texto e chamada) e as métricas (investimento, ${n.resultado}, ${n.custo}, CTR). Uma campanha só com "campanha" (o id). A imagem e o vídeo do anúncio não vêm.`,
+    description: `Os anúncios da Meta Ads de um período (até 20, do maior investimento para o menor), com o texto do criativo (título, texto e chamada) e as métricas (investimento, ${n.resultado}, ${n.custo}, CTR). Uma campanha só com "campanha" (o id). A imagem do criativo não vem para você; "temMiniatura" diz se a tela tem a prévia para mostrar (mostrar_widget com grade_criativos).`,
     inputSchema: z.object({ de: Dia, ate: Dia, campanha: z.string().max(40).optional() }),
     execute: async ({ de, ate, campanha }) => {
       if (!periodoValido(de, ate)) return PERIODO_INVALIDO
       const { data, error } = await banco.rpc("anuncios_da_empresa", { p_empresa: p.empresa, p_de: de, p_ate: ate, p_campanha: campanha ?? null })
       if (error) throw new Error(error.message)
       type Anuncio = { id: string; nome: string; status: string | null; conjunto: string | null; criativo: { titulo?: string; texto?: string; chamada?: string } | null; investimento: number; impressoes: number; cliques: number; cliquesNoLink: number; resultado: number; valor: number }
-      const linhas = ((data ?? []) as Anuncio[]).map((a) => ({
+      const lidas = (data ?? []) as Anuncio[]
+      const miniaturas = await miniaturasDe(banco, p.empresa, lidas.map((a) => a.id))
+      const linhas = lidas.map((a) => ({
         id: a.id,
+        temMiniatura: !!miniaturas[a.id],
         nome: a.nome,
         status: a.status,
         conjunto: a.conjunto,

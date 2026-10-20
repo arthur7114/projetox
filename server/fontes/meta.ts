@@ -23,16 +23,23 @@ export class ErroDaFonte extends Error {
 export type ContaDeAnuncios = { id: string; nome: string; moeda: string; fuso: string; ativa: boolean; status: number }
 /** O texto do anúncio (PD-085): título, texto e a chamada, que os agentes de criativos leem. */
 export type Criativo = { titulo?: string; texto?: string; chamada?: string }
-export type Entidade = { nivel: "campanha" | "conjunto" | "anuncio"; id: string; pai?: string; nome: string; status?: string; objetivo?: string; orcamentoDiario?: string; criativo?: Criativo }
+/** A imagem do criativo na Meta (PD-107): o endereço expira, por isso a sincronização copia para o Storage. */
+export type ImagemDoCriativo = { criativo: string; origem: string; formato: "imagem" | "video" | "carrossel" }
+export type Entidade = { nivel: "campanha" | "conjunto" | "anuncio"; id: string; pai?: string; nome: string; status?: string; objetivo?: string; orcamentoDiario?: string; criativo?: Criativo; imagem?: ImagemDoCriativo }
 
 type ChamadaDaMeta = { type?: string }
 type CriativoDaMeta = {
+  id?: string
+  image_url?: string
+  thumbnail_url?: string
+  video_id?: string
   title?: string
   body?: string
   call_to_action_type?: string
   object_story_spec?: {
-    link_data?: { name?: string; message?: string; call_to_action?: ChamadaDaMeta }
-    video_data?: { title?: string; message?: string; call_to_action?: ChamadaDaMeta }
+    link_data?: { name?: string; message?: string; call_to_action?: ChamadaDaMeta; picture?: string; child_attachments?: { picture?: string; image_url?: string }[] }
+    video_data?: { title?: string; message?: string; call_to_action?: ChamadaDaMeta; image_url?: string }
+    photo_data?: { url?: string }
   }
 }
 
@@ -49,6 +56,20 @@ export function criativoDe(c: CriativoDaMeta | undefined): Criativo | undefined 
   }
   return out.titulo || out.texto || out.chamada ? out : undefined
 }
+/**
+ * A melhor imagem do criativo e o formato: a imagem cheia do anúncio de imagem, o quadro do vídeo, a primeira do
+ * carrossel, a do link; por último a miniatura que a Meta gera. Sem nenhuma, nada (o cartão mostra o quadro neutro).
+ */
+export function imagemDe(c: CriativoDaMeta | undefined): ImagemDoCriativo | undefined {
+  if (!c?.id) return undefined
+  const spec = c.object_story_spec
+  const filhos = spec?.link_data?.child_attachments ?? []
+  const formato: ImagemDoCriativo["formato"] = c.video_id || spec?.video_data ? "video" : filhos.length > 1 ? "carrossel" : "imagem"
+  const origem = c.image_url ?? spec?.video_data?.image_url ?? filhos[0]?.picture ?? filhos[0]?.image_url ?? spec?.link_data?.picture ?? spec?.photo_data?.url ?? c.thumbnail_url
+  if (!origem || !/^https:\/\//.test(origem)) return undefined
+  return { criativo: c.id, origem, formato }
+}
+
 export type LinhaDoDia = {
   /** Nomes como a métrica traz: campanha arquivada não vem na lista de campanhas, mas o gasto dela vem aqui. */
   nomes: { campanha?: string; conjunto?: string; anuncio?: string }
@@ -172,7 +193,8 @@ export function criarMeta(cfg: ConfigDaMeta) {
           comToken(`/${conta}/adsets`, token, { fields: "id,name,campaign_id,effective_status,daily_budget,optimization_goal,promoted_object", limit: "500" }),
         ),
         todas<{ id: string; name: string; adset_id: string; effective_status?: string; creative?: CriativoDaMeta }>(
-          comToken(`/${conta}/ads`, token, { fields: "id,name,adset_id,effective_status,creative{title,body,call_to_action_type,object_story_spec}", limit: "200" }),
+          // Com a imagem cheia, o vídeo e a miniatura da Meta, a última opção (64 px) quando não há outra (PD-107).
+          comToken(`/${conta}/ads`, token, { fields: "id,name,adset_id,effective_status,creative{id,title,body,call_to_action_type,object_story_spec,image_url,thumbnail_url,video_id}", limit: "200" }),
         ),
       ])
       return [
@@ -180,8 +202,21 @@ export function criarMeta(cfg: ConfigDaMeta) {
         // No conjunto, o objetivo é a meta de otimização, com o evento do pixel quando há ("OFFSITE_CONVERSIONS:PURCHASE"):
         // é o que decide o resultado da conta (PD-097 · `interno.vocabulario_da_conta`).
         ...conjuntos.map((c): Entidade => ({ nivel: "conjunto", id: c.id, pai: c.campaign_id, nome: c.name, status: c.effective_status, objetivo: objetivoDoConjunto(c), orcamentoDiario: reais(c.daily_budget) })),
-        ...anuncios.map((a): Entidade => ({ nivel: "anuncio", id: a.id, pai: a.adset_id, nome: a.name, status: a.effective_status, criativo: criativoDe(a.creative) })),
+        ...anuncios.map((a): Entidade => ({ nivel: "anuncio", id: a.id, pai: a.adset_id, nome: a.name, status: a.effective_status, criativo: criativoDe(a.creative), imagem: imagemDe(a.creative) })),
       ]
+    },
+
+    /** Baixa a imagem de um criativo (o endereço que a Meta deu, que expira): os bytes e o tipo, até 2 MB. */
+    async baixarImagem(origem: string): Promise<{ bytes: ArrayBuffer; tipo: string } | null> {
+      try {
+        const r = await fetch(origem, { signal: AbortSignal.timeout(8000) })
+        const tipo = (r.headers.get("content-type") ?? "").split(";")[0].trim()
+        if (!r.ok || !/^image\/(jpeg|png|webp|gif)$/.test(tipo)) return null
+        const bytes = await r.arrayBuffer()
+        return bytes.byteLength > 0 && bytes.byteLength <= 2 * 1024 * 1024 ? { bytes, tipo } : null
+      } catch {
+        return null
+      }
     },
 
     /** Métricas por anúncio e dia, de `de` a `ate` (datas no fuso da conta, como a Meta devolve). */
