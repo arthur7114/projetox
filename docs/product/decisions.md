@@ -1898,6 +1898,7 @@ Impacts:
 PD-051 · PD-047 (notas) · screen-contracts.md (01) · DESIGN.md · `home-dashboard.tsx` · `mocks/seed.ts` (`changes` com tom e achado correspondente)
 
 > 2026-10-01 — PD-084: na empresa real, Pode melhorar e Indo bem vêm da IA, uma vez por dia, com o dado da Meta Ads; Precisa de ação segue sendo os achados abertos.
+> 2026-10-20 — PD-136: os três grupos viram colunas com cor (vermelho, amarelo, verde) e cada item, um cartão clicável com destino, inclusive o da conta inteira.
 
 ---
 
@@ -2442,6 +2443,8 @@ Q79 A · Q80 A · Q81 A · Q82 A · Q83 A, decididas por Claude a pedido do usu�
 
 Impacts:
 open-questions.md (Q79 a Q83 fechadas) · screen-contracts.md (01 · 02 · 02.3 · 04 · 04.1 · 07, Decision log) · information-architecture.md · detection-rules.md (implementação) · ADR-002 (Notas · fase 3) · CLAUDE.md · PRODUCT.md · `supabase/migrations/*_leitura.sql` · `supabase/migrations/*_metas_e_achados.sql` · `server/rotas/midia.ts` · `server/rotas/metas.ts` · `lib/conta/*` · `*-empresa-real.tsx` · `lib/conta/rotas.ts` · `scripts/e2e`
+
+> 2026-10-20 — PD-135 · PD-136 · PD-137: no Início, o destaque do resultado sai para a conversa no topo; os quatro cartões viram cinco números grandes (com o resultado) e o ritmo do mês vai para a cascata da meta.
 
 ---
 
@@ -3741,6 +3744,102 @@ Impacts:
 `server/geo/metricas.ts` · `features/geo/geo-screen.tsx`
 
 ---
+
+## PD-135 — Início abre com a conversa; o botão Perguntar à IA sai do topo nele
+
+Status: Accepted
+Date: 2026-10-20
+Revê a PD-083 (o destaque do resultado sai do Início) e a PD-012 só no Início (o botão do topo). Reunião de 19/10 (README › Início; notas/c-v4-00-11.md).
+
+Decision:
+```
+topo          título, frase do ritmo, fonte · a caixa de conversa única (PD-105), grande, com as sugestões e o
+              microfone, no lugar do cartão escuro do resultado
+pergunta      vai ao Copiloto do Perguntar à IA (a mesma rota e a mesma conversa gravada no banco), com o contexto
+              "Visão geral" do Início e o período do topo; sem custo nem saldo à vista (PD-131)
+resposta      abre ali mesmo, embaixo da caixa: a pergunta, a linha do que a IA consulta, a resposta no padrão de
+              evidência e os widgets (PD-104); só a última troca fica à vista
+conversa      "Ver a conversa inteira" abre o Perguntar à IA expandido com a mesma conversa (id e mensagens), para
+              continuar; a caixa do Início recomeça
+topo do app   no Início com dado o botão Perguntar à IA sai (redundante com a caixa); o atalho "/" leva à caixa da
+              página; nas outras telas, e no Início sem dado (Comece por aqui), o botão fica
+IA desligada  no lugar da caixa, o que falta (Conectar o OpenRouter, ou a quem pedir)
+```
+
+Why:
+William, 19/10: "deveria ter um chat aqui no início logo", do título até onde terminava o cartão escuro; o Arthur notou o botão "sobrando" na barra de cima. Decidida por Claude: a resposta abre no Início e leva à conversa inteira (o painel já tem histórico, troca de contexto e anexos; repetir isso no Início dobraria o código), e o botão só sai onde a caixa está.
+
+Impacts:
+screen-contracts.md (01 · 05) · information-architecture.md (Início) · `features/home/conversa-do-inicio.tsx` · `components/shell/ask-context.tsx` (`conversaNaTela`, `continuarConversa`) · `app-header.tsx` · `ask-panel-empresa-real.tsx` · `shortcuts.ts` (`focusAsk`) · `scripts/e2e/conta.e2e.mjs`
+
+## PD-136 — Início: números grandes com meta e minilinha; Insights em cartões por cor, todos com destino
+
+Status: Accepted
+Date: 2026-10-20
+Revê a PD-068 (o desenho dos Insights) e a PD-083 (os quatro cartões). Reunião de 19/10 (README › Início; defeitos 5 e 13; notas/b-v3.md).
+
+Decision:
+```
+números       cinco, pelo widget numero da biblioteca (PD-104): o resultado, o custo dele e três de mídia (quem vende:
+              Conversões · CPA · ROAS · Investimento · CTR; quem capta ou conversa: resultado · custo · CTR ·
+              Investimento · CPM); cada um com a variação contra a comparação do topo, a meta do mês numa linha
+              própria e a minilinha dos dias do período; o cartão leva ao Desempenho na métrica; sem meta, "Definir meta"
+meta          escrita com o alvo, nunca junto da variação: "55% da meta de 242" (resultado) · "dentro do teto de R$ 8,00"
+              (custo) · "54% do orçamento de R$ 2.000" (investimento)
+Insights      três grupos em colunas, cada um com a cor dele: Precisa de ação (vermelho, os achados abertos, até 3, e
+              Ver todos os achados) · Pode melhorar (amarelo: oportunidades das regras e a IA) · Indo bem (verde, a IA);
+              cada item é um cartão inteiro clicável (widget insights) com o título, o dado e a ação
+destino       achado → o achado (04.1) · item da IA sobre uma campanha → a campanha (02.3) · item da IA da conta inteira
+              ("CPA do mês 14% menor") → o Desempenho na métrica de que fala (a IA diz a métrica; item antigo, pelo
+              texto; sem métrica, o Desempenho geral)
+```
+
+Why:
+William, 19/10: os Insights "não parece algo que eu vou clicar", grupos mal separados, "alguma coisa verde, alguma coisa amarela [...] ou vermelho"; o "CPA do mês" não abria nada (defeito 5). O cartão de CTR com "−20% vs período anterior · abaixo da meta" parecia dizer 20% abaixo da meta (defeito 13). Decidida por Claude: o destino do item da conta inteira (o Desempenho na métrica, onde a pessoa acompanha o número) e o quinto número (o resultado, que era o destaque).
+
+Impacts:
+PD-068 (nota) · PD-083 (nota) · screen-contracts.md (01) · `shared/widgets/esquema.ts` (insights › `rotulos`) · `components/widgets/cartoes.tsx` (a linha da meta) · `server/ia/leituras.ts` (Insights › `metrica`, sem migration: o item é jsonb) · `lib/conta/ia.ts` · `scripts/e2e/openrouter-falsa.mjs`
+
+## PD-137 — Cascata da meta no Início
+
+Status: Accepted
+Date: 2026-10-20
+Reunião de 19/10: o "widgetzinho" do Início é a cascata da meta (README › Início; notas/c-v4-00-11.md).
+
+Decision:
+```
+onde          embaixo dos números grandes; com Em acompanhamento ao lado (7/12 · 5/12), senão a largura toda
+o quê         widget cascata_meta (PD-104) do resultado: Atual → Meta → o que falta hoje → Tendência → Previsão
+tendência     a mesma projeção da frase do topo ("No ritmo atual, 218 no fim do mês"), para os dois números baterem
+sem meta      o que a cascata mostra e "Definir meta" (Metas com a métrica)
+fora do mês   "A cascata acompanha o mês corrente." e "Ver este mês" (troca o Período do topo)
+```
+
+Why:
+Arthur, 19/10: o widget de meta em cascata do exemplo do William no Sheets; o README decidiu que é ele o "widgetzinho" do Início. O cartão escuro saiu para a conversa (PD-135) e levava o ritmo do mês: a cascata guarda essa leitura.
+
+Impacts:
+screen-contracts.md (01) · `features/home/inicio-empresa-real.tsx` · `shared/widgets/calculos.ts` (no change)
+
+## PD-138 — O Início relê os números ao voltar à aba e a cada 5 minutos
+
+Status: Accepted
+Date: 2026-10-20
+Defeito 12 da reunião de 19/10: Investimento de R$ 1.006 no Início do domínio novo e R$ 1.007 nos Dashboards.
+
+Decision:
+```
+relê          as fontes, a mídia, as metas, os achados e os Insights ao voltar à aba (foco ou visibilidade) e a cada
+              5 minutos com a aba à vista; no máximo uma vez a cada 15 s; sem esqueleto (o número troca no lugar)
+causa         as duas telas somam a mesma tabela do mesmo banco; o Início estava aberto desde antes da sincronização da
+              hora (o "atualizada até" também era outro) e só lia os números ao abrir
+```
+
+Why:
+Uma tela de acompanhamento aberta o dia inteiro não pode ficar uma sincronização atrás das outras. Decidida por Claude.
+
+Impacts:
+screen-contracts.md (01) · `features/home/inicio-empresa-real.tsx` (`useRelerAoVoltar`)
 
 ## Conflitos PRD × decisões
 

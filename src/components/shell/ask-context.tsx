@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import { empresaAberta } from "@/lib/conta/empresa-aberta"
 import { periodoPadrao } from "@/lib/conta/periodo"
+import type { MensagemDaIa } from "@/lib/ia/mensagem"
 
 // Contexto que a tela atual entrega ao Ask AI (PD-012): escopo + detalhes.
 // Company e período vêm do header; a tela só descreve a própria visão.
@@ -11,6 +12,8 @@ export type AskEntity = { kind: "campaign" | "product" | "insight"; id: string }
 export type AskScreenContext = { scope: string; details?: string[]; entity?: AskEntity }
 /** Seleções globais do header (Company · Período · Comparação). Visuais, sem persistência. */
 export type HeaderSelection = { company: string; period: string; comparison: string }
+/** Uma conversa começada fora do painel (a caixa do Início · PD-135), que o painel abre expandido para continuar. */
+export type ConversaPedida = { id: string; mensagens: MensagemDaIa[]; contexto: AskScreenContext }
 
 type Ctx = {
   /** Contexto vivo da tela atual. */
@@ -27,6 +30,14 @@ type Ctx = {
   setExpanded: (v: boolean) => void
   header: HeaderSelection
   setHeader: (patch: Partial<HeaderSelection>) => void
+  /** A tela tem a própria caixa de conversa (o Início · PD-135): o botão Perguntar à IA do topo sai, por redundante. */
+  conversaNaTela: boolean
+  setConversaNaTela: (v: boolean) => void
+  /** A conversa que o painel deve abrir (expandido), com as mensagens que a tela já tem. */
+  conversaPedida: ConversaPedida | null
+  continuarConversa: (c: ConversaPedida) => void
+  /** O painel abriu a conversa pedida. */
+  atenderConversa: () => void
 }
 
 const AskContext = createContext<Ctx | undefined>(undefined)
@@ -44,12 +55,24 @@ export function AskContextProvider({ children }: { children: ReactNode }) {
     if (v) setPinned((p) => p ?? screen)
     if (!v) setExpanded(false)
   }, [screen])
+  const [conversaNaTela, setConversaNaTela] = useState(false)
+  const [conversaPedida, setConversaPedida] = useState<ConversaPedida | null>(null)
+  const continuarConversa = useCallback((c: ConversaPedida) => {
+    setConversaPedida(c)
+    setPinned(c.contexto)
+    setOpenState(true)
+    setExpanded(true)
+  }, [])
+  const atenderConversa = useCallback(() => setConversaPedida(null), [])
   const repin = useCallback(() => setPinned(screen), [screen])
   const pinContext = useCallback((c: AskScreenContext) => {
     setScreen(c)
     setPinned(c)
   }, [])
-  const value = useMemo(() => ({ screen, setScreen, pinned, repin, pinContext, open, setOpen, expanded, setExpanded, header, setHeader }), [screen, pinned, repin, pinContext, open, setOpen, expanded, header, setHeader])
+  const value = useMemo(
+    () => ({ screen, setScreen, pinned, repin, pinContext, open, setOpen, expanded, setExpanded, header, setHeader, conversaNaTela, setConversaNaTela, conversaPedida, continuarConversa, atenderConversa }),
+    [screen, pinned, repin, pinContext, open, setOpen, expanded, header, setHeader, conversaNaTela, conversaPedida, continuarConversa, atenderConversa],
+  )
   return <AskContext.Provider value={value}>{children}</AskContext.Provider>
 }
 
