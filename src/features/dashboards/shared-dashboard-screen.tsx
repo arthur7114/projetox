@@ -96,7 +96,7 @@ export function SharedDashboardScreen() {
             </CardContent>
           </Card>
         )}
-        {dados && !semDado && dados.ia?.ligada && <PerguntarNoLink token={token} restantes={dados.ia.restantes} titulo={dados.titulo} />}
+        {dados && !semDado && dados.ia?.ligada && <PerguntarNoLink token={token} restantes={dados.ia.restantes} />}
         {dados && !semDado && dados.pecas.length > 0 && <GradeDePecas pecas={dados.pecas} dados={dados.dados} moeda={dados.moeda} comparacao={ROTULO_DA_COMPARACAO.anterior} carregando={false} ate={dados.dadoAte?.dia ?? null} somenteLeitura />}
         {!dados && carregando && <Skeleton className="h-64 w-full" />}
 
@@ -122,7 +122,7 @@ const ERRO_DA_PERGUNTA: Record<string, string> = {
 }
 
 /** O chat de quem recebe (PD-146): pergunta e resposta, com quantas perguntas restam no link. */
-function PerguntarNoLink({ token, restantes: inicial, titulo }: { token: string; restantes: number; titulo: string }) {
+function PerguntarNoLink({ token, restantes: inicial }: { token: string; restantes: number }) {
   const [trocas, setTrocas] = useState<Troca[]>([])
   const [texto, setTexto] = useState("")
   const [restantes, setRestantes] = useState(inicial)
@@ -177,7 +177,7 @@ function PerguntarNoLink({ token, restantes: inicial, titulo }: { token: string;
           onEnviar={(m) => perguntar(m.text)}
           status={enviando ? "submitted" : "ready"}
           bloqueado={acabou}
-          placeholder={acabou ? "As perguntas deste link acabaram." : `Ex.: o que mais mudou em ${titulo.toLowerCase()}?`}
+          placeholder={acabou ? "As perguntas deste link acabaram." : "Ex.: o que mais pesou no resultado?"}
           rotulo="Pergunte sobre este dashboard"
           sugestoes={trocas.length || acabou ? [] : ["o que mais mudou no período?", "qual campanha puxou o resultado?"]}
           onSugestao={(s) => void perguntar(s)}

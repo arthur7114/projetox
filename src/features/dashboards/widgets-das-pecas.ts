@@ -210,7 +210,6 @@ export function widgetDaPeca(peca: Peca, dados: DadosDaPeca, cx: ContextoDaPeca)
             return {
               id: l.id.slice(0, 80),
               nome: l.nome.slice(0, 200),
-              miniatura: null,
               ...(a ? { selo: { tom: a.avaliacao.tom, texto: a.avaliacao.texto } } : {}),
               detalhe: [a?.parte !== null && a?.parte !== undefined ? `${String(pct(a.parte)).replace(".", ",")}% da verba` : null, tipo].filter(Boolean).join(" · ") || undefined,
               metricas: dados.colunas.slice(0, 6).map((x) => ({ rotulo: x.rotulo, valor: l.atual[x.metrica] ?? null, unidade: unidadeDoWidget(x.unidade) })),

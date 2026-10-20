@@ -189,7 +189,7 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
                 Modelos prontos{modelos.length ? ` · ${modelos.length}` : ""}
               </h2>
               {temas.length > 1 && (
-                <Tabs value={tema} onValueChange={(v) => setTema(v as TemaDoModelo | "todos")}>
+                <Tabs value={tema} onValueChange={(v) => setTema(v as TemaDoModelo | "todos")} className="max-w-full min-w-0">
                   <TabsList aria-label="Temas" className="max-w-full justify-start overflow-x-auto">
                     <TabsTrigger value="todos">Todos</TabsTrigger>
                     {temas.map((t) => (

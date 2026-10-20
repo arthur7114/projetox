@@ -195,19 +195,30 @@ function Metricas({ metricas, cx, colunas = 2 }: { metricas: MetricaDoCartao[]; 
   )
 }
 
-/** O cartão de um criativo: miniatura com o selo, nome, detalhe, métricas e a minilinha dos últimos dias. */
+/**
+ * O cartão de um criativo: miniatura com o selo, nome, detalhe, métricas e a minilinha dos últimos dias. Sem o campo
+ * `miniatura` (um público, uma campanha · PD-151), o cartão não tem imagem e o selo abre o corpo.
+ */
 function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: ContextoDoWidget; grande?: boolean }) {
+  const semImagem = c.miniatura === undefined
   const corpo = (
     <>
-      <div className="relative">
-        <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} className="aspect-square w-full" />
-        {c.selo && (
-          <span className="absolute top-1.5 left-1.5">
+      {!semImagem && (
+        <div className="relative">
+          <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} className="aspect-square w-full" />
+          {c.selo && (
+            <span className="absolute top-1.5 left-1.5">
+              <Selo tom={c.selo.tom} texto={c.selo.texto} />
+            </span>
+          )}
+        </div>
+      )}
+      <div className="flex min-w-0 flex-col gap-2 p-2.5">
+        {semImagem && c.selo && (
+          <span className="self-start">
             <Selo tom={c.selo.tom} texto={c.selo.texto} />
           </span>
         )}
-      </div>
-      <div className="flex min-w-0 flex-col gap-2 p-2.5">
         <div className="flex min-w-0 flex-col">
           <span className={cn("truncate font-medium", grande ? "text-sm" : "text-[13px]")} title={c.nome}>
             {c.nome}

@@ -77,7 +77,7 @@ export function ScheduledRow({
   onActiveChange: () => void
   /** "Agenda ativa" · "Ativa". */
   activeLabel: string
-  action: { label: string; onClick: () => void }
+  action: { label: string; onClick: () => void; /** "Abrir" a última versão: sem o ícone de executar. */ semIcone?: boolean }
   /** O "⋯" da linha (`RowActions`). */
   menu: ReactNode
 }) {
@@ -111,7 +111,7 @@ export function ScheduledRow({
         </span>
         <span className="flex items-center gap-1">
           <Button variant="ghost" size="xs" onClick={action.onClick} aria-label={`${action.label}: ${subject}`}>
-            <Play data-icon="inline-start" />
+            {action.semIcone ? null : <Play data-icon="inline-start" />}
             {action.label}
           </Button>
           {menu}

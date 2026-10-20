@@ -474,7 +474,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   }
   // A ação da linha: abrir a última versão, sem gerar de novo (defeito 7); sem nenhuma ainda, gerar.
   const acao = (r: Relatorio) =>
-    r.ultima && r.ultima.estado !== "rodando" ? { label: "Abrir", onClick: () => abrirUltima(r) } : { label: gerando === r.id ? "Gerando…" : "Gerar agora", onClick: () => void gerar(r) }
+    r.ultima && r.ultima.estado !== "rodando" ? { label: "Abrir", onClick: () => abrirUltima(r), semIcone: true } : { label: gerando === r.id ? "Gerando…" : "Gerar agora", onClick: () => void gerar(r) }
   const titulo = (r: Relatorio) => (
     <span className="flex min-w-0 items-center gap-0.5">
       {r.ultima ? <NomeQueAbre nome={r.nome} onAbrir={() => abrirUltima(r)} /> : r.nome}

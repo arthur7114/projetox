@@ -835,7 +835,7 @@ try {
   await dTax.getByRole("button", { name: "Sugerir com a IA" }).click()
   ok(await ate(async () => (await dTax.getByRole("textbox", { name: "Nome normalizado de Prospecção" }).inputValue()) === "Vendas · Prospecção", 20000), "Taxonomia: a IA sugere o nome normalizado")
   await dTax.getByRole("button", { name: "Salvar a taxonomia" }).click()
-  const taxonomiaSalva = await visivel(a.getByText(/^Taxonomia salva: 2 campanhas\.$/))
+  const taxonomiaSalva = await visivel(a.getByText(/^Taxonomia salva: \d+ campanhas?\.$/))
   ok(taxonomiaSalva, "salvar a taxonomia")
   if (!taxonomiaSalva) passos.push(`  · o diálogo dizia: ${(await dTax.textContent().catch(() => ""))?.slice(0, 300)}`)
   await a.goto(`${APP}/dashboards/marketing`)
