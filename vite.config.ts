@@ -23,10 +23,11 @@ export default defineConfig(({ mode }) => {
       "import.meta.env.VITE_URL_TERMOS": publica(env.URL_TERMOS),
       "import.meta.env.VITE_URL_PRIVACIDADE": publica(env.URL_PRIVACIDADE),
     },
-    // API local (`npm run dev:api`, ADR-002): mesma origem que na Vercel, sem CORS.
+    // API local (`npm run dev:api`, ADR-002): mesma origem que na Vercel, sem CORS. A porta segue a PORTA_API, para
+    // várias cópias do projeto rodarem lado a lado.
     server: {
       proxy: {
-        "/api": "http://localhost:4111",
+        "/api": `http://localhost:${env.PORTA_API?.trim() || 4111}`,
       },
     },
   }
