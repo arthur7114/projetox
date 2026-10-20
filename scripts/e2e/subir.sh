@@ -95,7 +95,9 @@ const { createHmac } = require("crypto")
 const b = (o) => Buffer.from(JSON.stringify(o)).toString("base64url")
 const h = b({ alg: "HS256", typ: "JWT" }), p = b({ role: "service_role", iss: "supabase", iat: 1700000000, exp: 2000000000 })
 console.log(`${h}.${p}.${createHmac("sha256", process.env.JWT_SECRET).update(`${h}.${p}`).digest("base64url")}`)')
-CHAVE_DOS_TOKENS=$(node -e 'console.log(require("crypto").randomBytes(32).toString("base64"))')
+# Sem "/" nem "+" (o decodificador de base64 do Node aceita os dois alfabetos): no Windows, o Git Bash trata um valor que
+# começa com "/" como caminho e o converte ao passar para o Node.
+CHAVE_DOS_TOKENS=$(node -e 'console.log(require("crypto").randomBytes(32).toString("base64url"))')
 echo "segredo-do-job-de-teste" > "$aqui/cron.secret"
 
 # Gateway (Kong local) e SMTP.
