@@ -1,0 +1,160 @@
+from conteudo.comum import BRISA, BRISA_CONTEXTO, momentos
+
+DOC = {
+    "id": "planejamento-campanhas",
+    "arquivo": "playbook-planejamento-campanhas.pdf",
+    "tipo": "Playbook",
+    "area": "Planejamento",
+    "titulo": "Planejamento de campanhas",
+    "pergunta": "Como fechar o plano de mídia do mês antes de a verba nova entrar?",
+    "meta": [("Tempo", "Uma semana, na virada do mês"), ("Para quem", "Quem decide a verba e quem opera a mídia"), ("No fim você tem", "Meta, verba e pedido de criativo de cada campanha")],
+    "resumo": "Planejar o mês é decidir, antes de gastar, quanto cada campanha pode custar e quanto precisa trazer. Quem pula essa etapa descobre no dia 25 que a verba acabou ou que a meta ficou longe, e aí já não dá para corrigir.",
+    "porque": [
+        "A maior parte das contas de anúncio não perde dinheiro por um erro grande, e sim por uma sequência de decisões pequenas tomadas no susto: aumentar a verba de uma campanha porque o dia foi bom, pausar outra porque a semana foi ruim, subir um criativo às pressas para a data comercial que ninguém lembrou.",
+        "Este playbook troca o susto por um ritual curto. Em seis etapas você lê o mês que passou, define a meta do próximo, marca as datas que pedem verba extra, distribui o orçamento, pede os criativos e deixa o acompanhamento agendado. No fim da semana o time sabe o que fazer até o último dia do mês.",
+    ],
+    "fluxo": ["Ler o mês que terminou", "Definir as metas", "Marcar as datas", "Distribuir a verba", "Pedir os criativos", "Agendar o acompanhamento"],
+    "momento": {
+        "titulo": "Vale para qualquer tamanho, muda a profundidade",
+        "texto": "O ritual é o mesmo para quem investe R$ 3 mil ou R$ 300 mil por mês. O que muda é quanta gente participa e quanto detalhe cabe em cada etapa.",
+        "estagios": momentos(
+            {
+                "comecando": "Faça em uma tarde, sozinho: uma meta, duas ou três campanhas e a verba dividida pela planilha.",
+                "crescendo": "É aqui que o plano mais rende: várias campanhas disputando a mesma verba e um time que precisa saber o que vem.",
+                "estruturado": "Cada frente faz o seu plano com este roteiro e a gerência junta tudo numa reunião de fechamento.",
+            },
+            destaque=("crescendo",),
+        ),
+        "sinais": [
+            "A verba do mês acaba antes do dia 30, ou sobra dinheiro sem motivo.",
+            "Ninguém sabe dizer qual é o custo por venda (ou por lead) que ainda dá lucro.",
+            "O criativo da data comercial é pedido na semana da data.",
+            "As decisões de verba são tomadas olhando só o resultado de ontem.",
+        ],
+    },
+    "passos_titulo": "Seis etapas, em uma semana",
+    "passos_intro": "Faça na ordem. Cada etapa usa o que a anterior produziu, e a etapa só termina quando o item \"Pronto quando\" estiver de pé.",
+    "passos": [
+        {
+            "titulo": "Ler o mês que terminou",
+            "oque": "Antes de pensar no mês novo, olhe cada campanha do mês anterior contra a meta dela. A pergunta não é \"foi bem ou mal\", e sim \"o que eu faço com ela no mês que vem\".",
+            "como": [
+                "Liste as campanhas com investimento, resultado, custo por resultado e, para quem vende, ROAS.",
+                "Marque em vermelho as que ficaram acima do custo máximo e em verde as que ficaram abaixo com volume.",
+                "Para cada uma, escreva uma decisão: manter, aumentar, reduzir, trocar o criativo ou encerrar.",
+            ],
+            "pronto": "toda campanha tem uma decisão escrita ao lado, com o motivo em uma frase.",
+            "dica": "Olhe o mês inteiro, não a última semana. Uma semana ruim no fim do mês puxa a leitura para baixo e leva a cortar campanha boa.",
+            "plataforma": "Inteligência › Dashboards › Desempenho, na visão por campanha, com o período do mês passado.",
+        },
+        {
+            "titulo": "Definir as metas do mês",
+            "oque": "Parta do que a empresa precisa vender, não do que sobrou de verba. A meta de receita (ou de leads) vira número de vendas, que vira investimento, custo máximo por venda e ROAS mínimo.",
+            "como": [
+                "Pegue a meta de receita do mês com a diretoria ou o dono.",
+                "Use a Calculadora de investimento pela meta para chegar a vendas, investimento, CPA máximo e ROAS mínimo.",
+                "Confira se o CPA máximo é parecido com o que as campanhas já entregam. Se for muito menor, a meta precisa de outra alavanca (preço, conversão do site, base).",
+            ],
+            "pronto": "você tem quatro números escritos: receita, investimento, CPA máximo e ROAS mínimo (ou leads, investimento e CPL máximo).",
+            "atencao": "Meta que só fecha com um CPA que a conta nunca alcançou não é meta, é desejo. Diga isso na reunião antes de o mês começar, não no fechamento.",
+            "plataforma": "Inteligência › Metas: cadastre as metas conversando com a IA ou aceitando as recomendações. O Início avisa quando uma delas sai do ritmo.",
+        },
+        {
+            "titulo": "Marcar as datas que pedem verba",
+            "oque": "Todo mês tem datas que mudam o comportamento de compra: datas comerciais, lançamentos, pagamento de salário, eventos do setor. Elas pedem campanha própria ou verba maior em uma semana específica.",
+            "como": [
+                "Liste as datas comerciais do mês que fazem sentido para o seu público (Dia das Mães, Black Friday, volta às aulas).",
+                "Some os eventos próprios: lançamento de coleção, promoção, evento, reabertura de agenda.",
+                "Defina quais semanas recebem mais verba e quanto a mais, em porcentagem.",
+            ],
+            "pronto": "as semanas fortes do mês estão marcadas, com a verba extra e a campanha que vai receber.",
+            "dica": "O criativo de uma data forte precisa estar pronto duas a três semanas antes. Marque a data de entrega do criativo, não só a data da campanha.",
+        },
+        {
+            "titulo": "Distribuir a verba",
+            "oque": "Divida o investimento do mês por plataforma e por campanha, dando mais para quem entrega abaixo do custo máximo e separando uma parte para teste.",
+            "como": [
+                "Comece pelas campanhas que já provaram resultado e dê a elas a maior parte (60% a 70%).",
+                "Reserve de 10% a 20% para teste: público novo, criativo novo, canal novo.",
+                "Para cada campanha, calcule o resultado esperado: verba dividida pelo custo por resultado alvo.",
+                "Some o resultado esperado de todas e compare com a meta. Se não fecha, volte à etapa 2.",
+            ],
+            "pronto": "a soma das verbas bate com o investimento aprovado e a soma dos resultados esperados bate com a meta.",
+            "plataforma": "a planilha Plano de mídia mensal faz as contas; o agente Analista de mídia paga, em Agentes, propõe a distribuição a partir do histórico da conta.",
+        },
+        {
+            "titulo": "Pedir os criativos",
+            "oque": "Com o público e a oferta de cada campanha definidos, peça as peças de uma vez, com prazo. Criativo pedido sem briefing volta errado e atrasa a campanha.",
+            "como": [
+                "Preencha um briefing por campanha nova (público, oferta, mensagem, formatos, prazo).",
+                "Para as campanhas que continuam, peça renovação dos anúncios que estão há mais de quatro semanas no ar.",
+                "Confirme que o anúncio e a página prometem a mesma coisa, com o mesmo preço.",
+            ],
+            "pronto": "cada campanha tem o briefing entregue e a data de entrega das peças combinada.",
+            "plataforma": "o Briefing de campanha, em Conhecimento, e os agentes Redator de anúncios e mensagens e Redator de briefing de design, em Agentes.",
+        },
+        {
+            "titulo": "Agendar o acompanhamento",
+            "oque": "O plano só vale se alguém olhar o ritmo toda semana. Deixe agendado agora quem lê, quando lê e o que dispara uma correção.",
+            "como": [
+                "Marque a leitura semanal do ritmo do orçamento (gasto até hoje contra o previsto).",
+                "Combine a regra de correção: por exemplo, CPA 20% acima do máximo por sete dias seguidos pede ação.",
+                "Programe o relatório da semana para chegar na véspera da reunião de resultados.",
+            ],
+            "pronto": "existe um dia fixo de leitura na agenda e um relatório que chega sozinho.",
+            "plataforma": "Inteligência › Relatórios: crie o relatório semanal conversando com a IA e escolha o envio por e-mail.",
+        },
+    ],
+    "exemplo": {
+        "titulo": "O plano de novembro da Loja Brisa",
+        "empresa": BRISA,
+        "contexto": BRISA_CONTEXTO,
+        "historia": [
+            "Em outubro a Brisa investiu R$ 28.400 e vendeu R$ 96 mil pela mídia, um ROAS de 3,4. A campanha de remarketing foi a melhor (ROAS 6,1); a de público frio na Meta ficou abaixo do mínimo (ROAS 2,1) porque o mesmo vídeo rodava havia sete semanas.",
+            "Para novembro, a sócia pediu R$ 150 mil em vendas pela mídia, puxadas pela Black Friday. Na calculadora, com margem de 45% e metade dela disponível para mídia, o ROAS mínimo deu 4,4 e o investimento máximo, R$ 34 mil. A Brisa decidiu investir R$ 34 mil, com 40% da verba concentrada na semana da Black Friday.",
+        ],
+        "tabelas": [
+            {
+                "titulo": "Verba de novembro por campanha",
+                "cabecalho": ["Campanha", "Decisão de outubro", "Verba (R$)", "ROAS alvo", "Venda esperada (R$)"],
+                "linhas": [
+                    ["Meta · Remarketing 30 dias", "Aumentar", "7.000", "6,0", "42.000"],
+                    ["Meta · Público frio, vídeo novo", "Trocar criativo", "9.000", "3,0", "27.000"],
+                    ["Google · Pesquisa de marca", "Manter", "3.000", "9,0", "27.000"],
+                    ["Google · Performance Max", "Manter", "10.000", "3,8", "38.000"],
+                    ["Teste · Público semelhante a compradores", "Novo", "5.000", "2,5", "12.500"],
+                    ["Total", "", "34.000", "4,3", "146.500"],
+                ],
+                "larguras": [3.2, 2, 1.4, 1.2, 1.8],
+                "numericas": (2, 3, 4),
+                "total": True,
+                "nota": "A soma ficou R$ 3.500 abaixo da meta. A Brisa aceitou a diferença em vez de forçar um ROAS que a conta nunca entregou e combinou rever na segunda semana.",
+            }
+        ],
+        "numeros": [("R$ 34 mil", "investimento aprovado"), ("4,4", "ROAS mínimo para não ter prejuízo"), ("40%", "da verba na semana da Black Friday")],
+        "desfecho": "Os criativos da Black Friday foram pedidos em 20 de outubro, com o briefing preenchido. Na segunda semana, a leitura mostrou o público frio acima do custo e a verba de teste rendendo melhor: R$ 2 mil mudaram de lugar, uma decisão que o plano já previa.",
+    },
+    "checklist_intro": "Use no fim da semana de planejamento. Item em branco é tarefa para antes do dia 1.",
+    "checklist": [
+        {"titulo": "Leitura do mês anterior", "itens": ["Toda campanha comparada com a meta dela", "Uma decisão escrita para cada campanha", "Criativos com mais de quatro semanas listados"]},
+        {"titulo": "Metas", "itens": ["Receita ou leads do mês definidos com a diretoria", "Investimento, CPA máximo e ROAS mínimo calculados", "Metas cadastradas onde o time acompanha"]},
+        {"titulo": "Datas e verba", "itens": ["Datas fortes do mês marcadas", "Verba por campanha somando o aprovado", "Verba de teste separada (10% a 20%)", "Resultado esperado somando a meta"]},
+        {"titulo": "Criativo e acompanhamento", "itens": ["Briefing entregue para cada campanha nova", "Datas de entrega das peças combinadas", "Leitura semanal na agenda", "Relatório semanal agendado"]},
+    ],
+    "erros": [
+        {"erro": "Começar pela verba que sobrou", "porque": "O plano vira divisão de dinheiro, sem ligação com o que a empresa precisa vender.", "faca": "Comece pela meta de receita ou de leads e chegue à verba pela calculadora."},
+        {"erro": "Pôr toda a verba no que funcionou no mês passado", "porque": "O criativo cansa, o público satura e o mês seguinte começa sem alternativa.", "faca": "Separe de 10% a 20% para teste todo mês, mesmo quando tudo vai bem."},
+        {"erro": "Planejar a data comercial na semana da data", "porque": "Criativo feito às pressas, campanha sem aprendizado e verba gasta no leilão mais caro do ano.", "faca": "Marque a entrega do criativo duas a três semanas antes e suba a campanha com antecedência."},
+        {"erro": "Mudar o plano todo dia", "porque": "A plataforma reinicia o aprendizado a cada edição grande e o custo sobe.", "faca": "Corrija na leitura semanal, com regra combinada, e mova no máximo 20% da verba de uma campanha por vez."},
+        {"erro": "Plano que só o gestor de mídia entende", "porque": "Quem cria, quem vende e quem aprova não sabe o que esperar do mês.", "faca": "Feche o plano numa página: meta, verba por campanha, datas fortes e o que cada pessoa entrega."},
+    ],
+    "plataforma": [
+        {"onde": "Inteligência › Dashboards", "oque": "O dashboard Desempenho mostra o mês por campanha, com investimento, resultado, custo e ROAS. É a etapa 1 sem planilha."},
+        {"onde": "Inteligência › Metas", "oque": "Cadastre as metas do mês conversando com a IA ou aceitando as recomendações. O Início mostra o ritmo e avisa quando uma meta sai do caminho."},
+        {"onde": "Agentes", "oque": "O Planejador de campanhas monta a estrutura de uma campanha nova; o Analista de mídia paga propõe a distribuição da verba a partir do histórico da conta."},
+        {"onde": "Inteligência › Relatórios", "oque": "Crie o relatório semanal com o ritmo do orçamento e as metas, e receba por e-mail na véspera da reunião."},
+        {"onde": "Conhecimento", "oque": "A Calculadora de investimento pela meta, o Plano de mídia mensal e o Briefing de campanha são as ferramentas das etapas 2, 4 e 5."},
+    ],
+    "plataforma_fecho": "Com a Meta Ads conectada em Administração › Integrações, os números do mês passado e o ritmo do mês atual aparecem sozinhos, sem exportar planilha.",
+    "relacionados": ["calculadora", "a1", "briefing", "analise-performance", "reuniao-resultados"],
+}

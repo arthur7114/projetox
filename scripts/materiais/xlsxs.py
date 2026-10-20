@@ -486,10 +486,11 @@ def ferramentas():
     wb.save(SAIDA / "150-ferramentas-de-marketing.xlsx")
 
 
-def gerar():
-    plano_midia()
-    matriz_campanhas()
-    convencao_utm()
-    calendario()
-    calculadora()
-    ferramentas()
+def tarefas():
+    return [
+        ("a1", "plano-de-midia-mensal.xlsx", plano_midia),
+        ("a2", "matriz-de-campanhas.xlsx", matriz_campanhas),
+        ("a5", "convencao-de-utm.xlsx", convencao_utm),
+        ("calculadora", "calculadora-de-metas.xlsx", calculadora),
+        ("ferramentas", "150-ferramentas-de-marketing.xlsx", ferramentas),
+    ]
