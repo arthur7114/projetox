@@ -4,7 +4,7 @@ import { isIP } from "node:net"
 import { z } from "zod"
 
 import { escrever } from "../ia/leituras.js"
-import type { IaPronta } from "../ia/modelo.js"
+import type { IaPronta, Uso } from "../ia/modelo.js"
 import { VOZ } from "../ia/textos.js"
 
 // Perguntas sugeridas (PD-118), como a etapa "Prompts IA para rastrear" do Ubersuggest: a IA do espaço lê o dossiê da
@@ -99,7 +99,7 @@ const limpar = (s: string, n: number) => s.replace(/\s+/g, " ").trim().slice(0, 
 export async function sugerirPerguntas(
   ia: IaPronta,
   r: { empresa: string; contexto: Record<string, unknown>; site: string | null; concorrentes: string[]; tema?: string; evitar: string[] },
-): Promise<TemaSugerido[]> {
+): Promise<{ temas: TemaSugerido[]; uso: Uso }> {
   const pedido = [
     `Empresa: ${r.empresa}`,
     `O que sabemos dela: ${JSON.stringify(r.contexto)}`,
@@ -112,7 +112,7 @@ export async function sugerirPerguntas(
     .join("\n\n")
   const e = await escrever(ia, "sugerir_perguntas", "Entrega os temas e as perguntas sugeridas.", Sugestao, sistema(), pedido)
   const vistas = new Set(r.evitar.map((x) => x.toLowerCase().trim()))
-  return (e.saida?.temas ?? [])
+  const temas = (e.saida?.temas ?? [])
     .map((t) => ({
       nome: limpar(r.tema ?? t.nome, 80),
       perguntas: t.perguntas
@@ -122,4 +122,5 @@ export async function sugerirPerguntas(
     }))
     .filter((t) => t.nome && t.perguntas.length)
     .slice(0, r.tema ? 1 : 6)
+  return { temas, uso: e.uso }
 }

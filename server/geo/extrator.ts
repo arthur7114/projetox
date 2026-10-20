@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import { escrever } from "../ia/leituras.js"
-import { custoEmUsd, type IaPronta } from "../ia/modelo.js"
+import { custoEmUsd, usoVazio, type IaPronta, type Uso } from "../ia/modelo.js"
 import { VOZ } from "../ia/textos.js"
 
 // Extração das marcas de uma resposta (PD-120), em duas camadas:
@@ -94,7 +94,7 @@ const cortar = (s: string | null | undefined, n: number) => {
   return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t
 }
 
-export type Extraida = { mencoes: Mencao[]; extrator: string; custoUsd: number }
+export type Extraida = { mencoes: Mencao[]; extrator: string; custoUsd: number; uso: Uso }
 
 /**
  * As menções de uma resposta: a camada 1 sempre e, com IA, a camada 2 por cima. A IA confirma ou acrescenta as marcas
@@ -105,7 +105,7 @@ export async function extrair(
   r: { pergunta: string; texto: string; marcas: MarcaAcompanhada[]; marcasDoApp?: string[] },
 ): Promise<Extraida> {
   const certas = acharPorApelido(r.texto, r.marcas)
-  if (!ia) return { mencoes: certas, extrator: EXTRATOR_SEM_IA, custoUsd: 0 }
+  if (!ia) return { mencoes: certas, extrator: EXTRATOR_SEM_IA, custoUsd: 0, uso: usoVazio() }
 
   const acompanhadas = r.marcas.map((m) => ({ nome: m.nome, apelidos: m.apelidos, tipo: m.tipo === "propria" ? "a empresa" : "concorrente" }))
   const pedido = [
@@ -119,7 +119,7 @@ export async function extrair(
     .join("\n\n")
   const e = await escrever(ia, "extrair_marcas", "Entrega as marcas citadas na resposta.", Extracao, sistema(), pedido)
   const custoUsd = custoEmUsd(e.uso, ia.modelo)
-  if (!e.saida) return { mencoes: certas, extrator: EXTRATOR_SEM_IA, custoUsd }
+  if (!e.saida) return { mencoes: certas, extrator: EXTRATOR_SEM_IA, custoUsd, uso: e.uso }
 
   // Cada nome e apelido normalizado → a marca acompanhada.
   const porNome = new Map<string, MarcaAcompanhada>()
@@ -134,5 +134,5 @@ export async function extrair(
     if (m) porMarca.set(m.id, { ...mencao, trecho: porMarca.get(m.id)?.trecho ?? mencao.trecho })
     else if (!outras.has(normalizar(nome))) outras.set(normalizar(nome), mencao)
   }
-  return { mencoes: [...porMarca.values(), ...outras.values()], extrator: EXTRATOR, custoUsd }
+  return { mencoes: [...porMarca.values(), ...outras.values()], extrator: EXTRATOR, custoUsd, uso: e.uso }
 }

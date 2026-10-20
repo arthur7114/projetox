@@ -59,7 +59,8 @@ APP                                                    [ Perguntar à IA ] · [�
 │   ○ Metas                   metas do mês · sugestão pelo mês passado · regras de detecção               PD-054 · PD-083
 │
 ● Análise competitiva   beta  dados de exemplo rotulados                                                  PD-065 · PD-087
-● Monitor de GEO        beta  dados de exemplo rotulados: onde a marca aparece nas respostas de IA        PD-065 · PD-087
+● Monitor de GEO/AEO          onde a marca aparece nas respostas de IA, com dado real (DataForSEO)    PD-117
+    └ /geo/perguntas            perguntas por tema, marcas, IAs e agenda (fora do menu)                  PD-118
 ● Marketing OS                barra de conversas · catálogo de agentes (= Nova conversa) · conversa com o agente   PD-058 · PD-090
 ● Formações                   catálogo do banco · Formação › Aula · certificado                           PD-035 · PD-094
 │   └── Editar catálogo  (só a equipe da The Growth) /learn/editar › /learn/editar/:id                     PD-094
@@ -101,7 +102,7 @@ DIRIGIR    Inteligência › Metas
 APRENDER   Formações · Processos (galeria)
 CONTRATAR  Serviços
 OPERAR     Administração › Integrações · Configurações · Comece por aqui
-BETA       Análise competitiva · Monitor de GEO (dados de exemplo)
+BETA       Análise competitiva (dados de exemplo) · o Monitor de GEO/AEO saiu do Beta em 20/10 (PD-117)
 ```
 
 ## Módulos e responsabilidades
@@ -121,7 +122,8 @@ BETA       Análise competitiva · Monitor de GEO (dados de exemplo)
 | Formações | aprender (catálogo · formação · aula · certificado); a equipe da The Growth edita o catálogo (PD-094) | avaliar / recomendar formações por IA (V2) |
 | Processos | baixar documentos prontos: playbooks, modelos, planilhas, ferramentas, cargos (PD-072) | virar gestão de projeto; gerar arquivo na hora |
 | Serviços | ver e pedir serviços de agência e consultoria; acompanhar o pedido (PD-073 · PD-094) | preço e contratação online |
-| Análise competitiva · Monitor de GEO | Beta: mostrar como a área vai ser, com exemplos rotulados (PD-087) | passar dado de exemplo para a IA; gastar crédito |
+| Monitor de GEO/AEO (17.2 · 17.3) | medir a presença da marca nas respostas do ChatGPT, do Gemini e do Google com IA; perguntas, marcas, IAs e agenda (PD-117 a PD-121) | posição média (PD-121); mostrar custo |
+| Análise competitiva | Beta: mostrar como a área vai ser, com exemplos rotulados (PD-087) | passar dado de exemplo para a IA; gastar crédito |
 | Administração › Integrações | conectar e acompanhar as fontes (Meta Ads) e a IA do espaço (OpenRouter, modelo); dizer o que vem em breve (PD-088 · PD-095) | configurar a plataforma (Configurações) |
 | Administração › Configurações | espaço e empresas, contexto da empresa, pessoas e perfis (Administrador · Membro) com convites, notificações, plano Performance, créditos de IA do espaço (saldo, consumo, histórico, recarga) | escolher o modelo de IA (Integrações) |
 
@@ -171,7 +173,7 @@ Formações ──Formação──→ Aula ──documentos──→ Processos  
 Formações ──Editar catálogo (equipe)──→ /learn/editar ──→ /learn/editar/:id (aulas, publicar, ver como aluno)
 Serviços ──Solicitar──→ pedido da empresa no banco + e-mail ao time ──andamento──→ 🔔 · Seus pedidos
 Relatórios ──Novo relatório | Novo resumo da IA──→ agenda e entrega ──execução──→ histórico · 🔔 · e-mail
-Monitor de GEO (Beta) ──Abrir no Marketing OS──→ Planejador de conteúdo (com os dados da empresa, não os de exemplo)
+Monitor de GEO/AEO ──Abrir o Planejador de conteúdo──→ Planejador de conteúdo · Monitor de GEO/AEO ⇄ Perguntas e marcas
 Configurações ──Comece por aqui──→ /onboarding?passos=1   Configurações › Espaço de trabalho ──Modelo de IA──→ Integrações ?categoria=ia
 Qualquer tela ──[Perguntar à IA]──→ painel contextual ──→ conversa completa
 ```

@@ -2923,7 +2923,105 @@ Decision log
   Why: PD-087 (a única exceção ao fim dos dados de exemplo). Mandar o exemplo à IA gastaria crédito e misturaria marca fictícia com o dado da empresa.
   Impacts: `competitors-screen.tsx` · `geo-screen.tsx` · `components/domain/soon-area.tsx` · `src/mocks/beta/*` · `shell/nav.ts` · `shell/app-sidebar.tsx` · `shell/command-menu.tsx`.
 
+- 2026-10-20 — **Monitor de GEO sai do Beta (PD-117)**: ganha os contratos 17.2 (painel) e 17.3 (perguntas e marcas), com dado real. Este contrato fica só com a Análise competitiva até a frente Mercado.
 ---
+
+---
+
+## SCREEN 17.2 Monitor de GEO/AEO · PD-117 · PD-119 · PD-121
+
+> Criada em 2026-10-20 (PD-117): o Monitor de GEO sai do Beta (contrato 17) e passa a ler as respostas reais das IAs. Decidida por Claude, com a reunião de 19/10 ("é o que vira o jogo"; "não existe posição média").
+
+Purpose: mostrar onde a marca da empresa aparece quando alguém pergunta ao ChatGPT, ao Gemini e ao Google com IA, frente aos concorrentes, e o que fazer para aparecer mais.
+Entry: menu (Monitor de GEO/AEO, sem "beta") · paleta · etapa 3 do projeto do Mercado.
+Context: a empresa aberta; Perguntar à IA recebe a presença, a participação e a presença por IA da última coleta.
+User sees: h1 "Monitor de GEO/AEO" e a linha "{N} perguntas em {M} IAs · coleta de {data} · próxima {dia}"; Perguntas e marcas (outline) e Rodar agora (primário, com o motivo quando está bloqueado); o aviso da coleta (Configuração pendente · Coletando, com progresso · a última falhou); o painel da última coleta, com os gráficos pela biblioteca de widgets (PD-104):
+- **Como sua marca aparece** (`numeros`): Presença, Participação, Fontes citadas, Seu site como fonte; a variação da presença em pontos percentuais no subtítulo.
+- **Presença por IA** e **Quem aparece** (`barras_horizontais`, %): a sua marca "(você)", os concorrentes e as outras marcas que aparecem em duas respostas ou mais, com "Acompanhar outra marca".
+- **Evolução da presença** (`linha`): uma linha por IA, por coleta; com uma coleta só, "A linha aparece a partir da segunda coleta."
+- **Por pergunta**: em cada IA, Aparece ✓ · Não aparece – · Sem IA · Falhou, e quem aparece; a célula abre a resposta numa gaveta (marcas citadas, recomendada, tom negativo, o texto com a marca destacada e as fontes). Agrupada por tema; no celular, lista.
+- **Fontes que as IAs citam** (`tabela`): site, de quem é (seu site, concorrente), respostas e a página mais citada.
+- **Recomendações**: da IA na coleta (ou pelas regras do monitor, quando a IA não escreveu), com "Abrir o Planejador de conteúdo".
+Sem posição média em lugar nenhum (PD-121).
+Primary actions: Rodar agora (uma vez a cada 24 h; nunca com coleta aberta).
+Secondary actions: Perguntas e marcas (17.3) · abrir a resposta · Abrir o Planejador de conteúdo.
+Output: pedido de coleta (`geo_pedir_rodada`).
+Next: 17.3 Perguntas e marcas · 06 Agentes (Planejador de conteúdo).
+States: carregando · falha ("Tentar de novo") · Configuração pendente (sem DataForSEO: monta perguntas, não coleta, nenhum número de exemplo) · sem perguntas ("Comece pelas perguntas" → 17.3) · sem coleta ("a primeira sai {segunda}") · coletando (progresso, até 1 hora) · com painel · coleta sem resposta.
+
+```
+Monitor de GEO/AEO                              [Perguntas e marcas] [Rodar agora]
+25 perguntas em 4 IAs · coleta de 19 out · próxima segunda, 26 out
+┌ Coletando as respostas das IAs ───────── 34 de 100 respostas ┐ (só com coleta aberta)
+┌ Como sua marca aparece · Presença +4 p.p. vs coleta anterior ─────────────────┐
+│ Presença 32%   Participação 18%   Fontes citadas 34   Seu site como fonte 3   │
+└───────────────────────────────────────────────────────────────────────────────┘
+┌ Presença por IA ───────────┐ ┌ Quem aparece ────────────────────────────┐
+│ ChatGPT         ████ 40%   │ │ Norte (você)         ███ 32%            │
+│ Gemini          ██   20%   │ │ Rival                █████ 48%          │
+│ Visão geral…    ███  30%   │ │ Loja X · não acomp.  ██ 16%             │
+└────────────────────────────┘ └──────────────────────────────────────────┘
+┌ Evolução da presença (linha por IA, por coleta) ──────────────────────────────┐
+┌ Por pergunta ───────────────────────────────────────────────────────────────┐
+│ Pergunta            ChatGPT   Gemini   Visão geral   Modo IA   Quem aparece │
+│ Qual a melhor…      ✓ Aparece – Não     Sem IA       ✓         Rival, X     │
+└─────────────────────────────────────────────── célula → gaveta da resposta ┘
+┌ Fontes que as IAs citam (tabela) ──────────┐ ┌ Recomendações ───────────┐
+└────────────────────────────────────────────┘ └──────────────────────────┘
+```
+
+Decision log
+- 2026-10-20 — **Criada (PD-117 · PD-119 · PD-121)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: dados reais da DataForSEO, uma coleta semanal e o Rodar agora; métricas sem posição média; gráficos pela biblioteca de widgets; a variação da presença em pontos percentuais (a da biblioteca é relativa). Sem custo na tela (créditos saíram do produto).
+  Why: reunião de 19/10 e plano da frente GEO.
+  Impacts: `features/geo/geo-screen.tsx` · `features/geo/widgets.ts` · `lib/conta/geo.ts` · `server/rotas/geo.ts` · `server/geo/*`.
+
+---
+
+## SCREEN 17.3 Perguntas e marcas do Monitor de GEO/AEO · PD-118 · PD-120
+
+> Criada em 2026-10-20 (PD-118), copiando a etapa "Prompts IA para rastrear" do Ubersuggest (notas/f-v4-34-fim.md).
+
+Purpose: escolher o que o monitor pergunta às IAs, quais marcas ele procura nas respostas e onde e quando ele pergunta.
+Entry: Monitor de GEO/AEO › Perguntas e marcas · "Comece pelas perguntas" · etapa 3 do projeto do Mercado.
+Context: a empresa aberta; o dossiê da empresa (contrato da frente IA, Configurações e MCP) e o site alimentam as sugestões.
+User sees: trilha "Monitor de GEO/AEO › Perguntas e marcas", h1 e "O que o monitor pergunta às IAs toda semana, no Brasil e em português."
+- **Perguntas**: "{usadas} de {limite} ligadas no espaço de trabalho" (vermelho quando passa); Sugerir temas e perguntas (primário, IA do espaço) · Importar CSV (uma por linha, ou tema e pergunta). À esquerda os **Temas** (salvos, com quantas ligadas; sugeridos, marcados "sugerido"; Sem tema; campo Novo tema, que já pede 5 sugestões). À direita as perguntas do tema: campo "Escreva uma pergunta como o cliente faria", as salvas com o interruptor ligar/desligar e ⋯ (mover de tema, tirar do tema, excluir) e as **Sugestões da IA** com caixa e "Marcar todas"; ⋯ do tema: Renomear, Excluir o tema e as perguntas dele. Com sugestão marcada, a barra "N sugestões marcadas · Desmarcar · Adicionar N"; acima do limite, o alerta "Limite de perguntas excedido" e Adicionar desabilitado.
+- **Marcas acompanhadas** (`#marcas`): a sua marca (nome, outros jeitos de escrever, domínios) e até 10 concorrentes, com Editar, Tirar e Adicionar concorrente (diálogo).
+- **IAs e agenda**: ChatGPT · Gemini · Visão geral do Google · Modo IA do Google (pelo menos uma) e "Coletar toda segunda-feira às 8h".
+Primary actions: adicionar perguntas (sugeridas, próprias, CSV).
+Secondary actions: ligar e desligar · mover · excluir · renomear e excluir tema · marcas · IAs e agenda.
+Output: perguntas, temas, marcas e o monitor no banco (`geo_*`).
+Next: 17.2.
+States: carregando · falha · sem tema ("Peça à IA ou crie o primeiro") · sugerindo (esqueleto) · sem IA (sugestões desabilitadas, com o caminho de Integrações) · limite excedido.
+
+```
+Monitor de GEO/AEO › Perguntas e marcas
+Perguntas e marcas
+┌ Perguntas ─────────────────────────────── 12 de 25 ligadas no espaço de trabalho ┐
+│ [Sugerir mais temas] [Importar CSV]                                               │
+│ Temas              │ Perguntas de "Lojas"            [Sugerir 5 perguntas] [⋯]    │
+│ > Lojas  3 ligadas │ [Escreva uma pergunta como o cliente faria ] [Adicionar]     │
+│   Troca  sugerido  │ (●) Qual a melhor loja de roupas em Porto Alegre?   ⋯       │
+│   Sem tema         │ Sugestões da IA                         [ ] Marcar todas    │
+│ [Novo tema][Adic.] │ [x] Onde comprar casaco com frete grátis?                   │
+│                    │          2 sugestões marcadas [Desmarcar] [Adicionar 2]     │
+└───────────────────────────────────────────────────────────────────────────────────┘
+┌ Marcas acompanhadas ─ 2 de 10 concorrentes ┐   ┌ IAs e agenda ───────────────────┐
+│ Norte  sua marca · norte.com.br   Editar   │   │ [x] ChatGPT [x] Gemini [x] …    │
+│ Rival  rival.com.br       Editar  Tirar    │   │ (●) Coletar toda segunda às 8h  │
+└────────────────────────────────────────────┘   └─────────────────────────────────┘
+```
+
+Decision log
+- 2026-10-20 — **Criada (PD-118 · PD-120)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: limite de 25 perguntas ligadas por espaço (`planos.geo_perguntas`), lote recusado inteiro quando passa; até 20 temas e 10 concorrentes por empresa; perguntas sem citar a marca da empresa; a marca nasce com o nome e o site da empresa.
+  Why: o desenho do Ubersuggest mostrado na reunião e o custo de ≈ US$ 1 por espaço por mês.
+  Impacts: `features/geo/perguntas-screen.tsx` · `server/geo/sugestoes.ts` · `supabase/migrations/20261020150300_geo_monitor.sql`.
 
 ---
 
@@ -3307,6 +3405,8 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 16.1 Dashboard — peças calculadas no servidor · Pedir mudança · Compartilhar por link com período móvel · Renomear · Excluir (PD-091). ✓ implementada (dado real · /dashboards/:dashboardId · 2026-10-16)
 16.2 Criar dashboard — conversa com a IA do servidor (texto e imagem) → prévia com dado real → salvar; 5 créditos, cobrados antes da prévia (PD-091). ✓ implementada (/dashboards/novo · 2026-10-16)
 16.3 Dashboard compartilhado — fora da shell, sem login, só leitura; dashboard vivo no período móvel do link, token revogável (PD-091 · PD-096). ✓ implementada (/compartilhado/:token · 2026-10-16)
+17.2 Monitor de GEO/AEO (`/geo` · PD-117) — presença, participação, fontes, evolução por IA, por pergunta e recomendações, com dado real da DataForSEO. ✓ implementada (2026-10-20)
+17.3 Perguntas e marcas do Monitor de GEO/AEO (`/geo/perguntas` · PD-118) — temas, sugestões da IA, CSV, limite, marcas, IAs e agenda. ✓ implementada (2026-10-20)
 17   Áreas em Beta (menu: Análise competitiva · Monitor de GEO, com "beta" · PD-065 · PD-087) — dados de exemplo rotulados, faixa Beta, nada vai para a IA. ✓ implementada (Beta · /competitors · /geo · 2026-10-16)
 19   Serviços (PD-073) — catálogo de agência e consultoria em `src/content/` com Solicitar; pedidos da empresa no banco, e-mail ao time e andamento no sino (PD-094). ✓ implementada (dado real · /services · 2026-10-16)
 20   Entrar — e-mail e senha; fora da shell (ADR-002). ✓ validado ✓ implementada 2026-09-29 (/entrar)

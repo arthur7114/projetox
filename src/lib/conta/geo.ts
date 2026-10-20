@@ -137,7 +137,7 @@ export function textoDoErro(erro: string): string {
  * primeira é o tema e a segunda a pergunta, quando a primeira é curta. Linha de cabeçalho ("tema", "pergunta") sai.
  */
 export function lerCsv(conteudo: string): { texto: string; tema: string | null }[] {
-  const linhas = conteudo.replace(/^﻿/, "").split(/\r?\n/)
+  const linhas = (conteudo.charCodeAt(0) === 0xfeff ? conteudo.slice(1) : conteudo).split(/\r?\n/)
   const vistas = new Set<string>()
   const saida: { texto: string; tema: string | null }[] = []
   for (const bruta of linhas) {

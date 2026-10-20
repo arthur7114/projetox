@@ -8,7 +8,7 @@ import { bancoDoJob } from "../banco.js"
 import { criarDataForSeo, ErroDaDataForSeo, type DataForSeo } from "../dataforseo/cliente.js"
 import { cacheDaIa } from "../ia/configuracao.js"
 import { escrever } from "../ia/leituras.js"
-import { custoEmUsd, type IaPronta } from "../ia/modelo.js"
+import { custoEmUsd, registrarUso, type Funcionalidade, type IaPronta } from "../ia/modelo.js"
 import { VOZ } from "../ia/textos.js"
 import { extrair, type MarcaAcompanhada } from "./extrator.js"
 import { montarPainel, type MarcaDoMonitor, type PerguntaDoMonitor, type RodadaGuardada } from "./metricas.js"
@@ -27,6 +27,12 @@ import { DEFINICAO, tarefaDe, type Motor } from "./motores.js"
 // IA ficam na rodada (`custo_coleta_usd`, `custo_ia_usd`); a tela não mostra custo.
 
 export const BUCKET = "geo-respostas"
+
+/**
+ * Os nomes da medição da IA (interno.uso_da_ia). A frente IA, Configurações e MCP solta o check da coluna para qualquer
+ * nome no formato ^[a-z][a-z-]{2,30}$; até o merge, o banco recusa e `registrarUso` só registra o erro no log.
+ */
+export const GEO = { extracao: "geo-extracao", recomendacoes: "geo-recomendacoes", sugestoes: "geo-sugestoes" } as unknown as Record<"extracao" | "recomendacoes" | "sugestoes", Funcionalidade>
 
 type Pronto = { job: SupabaseClient; dfs: DataForSeo; segredo: string }
 
@@ -188,6 +194,7 @@ export async function extrairRecebidas(ambiente: Ambiente, job: SupabaseClient, 
         const { error: e2 } = await job.rpc("geo_gravar_extracao", { p_resposta: x.resposta, p_extrator: e.extrator, p_mencoes: e.mencoes, p_custo_ia: Number(e.custoUsd.toFixed(6)) })
         if (e2) console.error("geo: gravar extração", e2.message)
         else feitas++
+        if (ia) await registrarUso(job, { empresa: x.empresa, pessoa: null, funcionalidade: GEO.extracao, modelo: ia.modelo, uso: e.uso, creditos: 0 })
       } catch (erro) {
         console.error("geo: extração", x.resposta, erro)
       }
@@ -254,6 +261,7 @@ export async function recomendar(ambiente: Ambiente, job: SupabaseClient, prazo:
         const r = await escrever(ia, "escrever_recomendacoes", "Entrega as recomendações do Monitor de GEO/AEO.", Recomendacoes, sistemaDasRecomendacoes(),
           `Empresa: ${c.empresa.nome}${c.empresa.segmento ? ` (${c.empresa.segmento})` : ""}. A marca dela no monitor: ${c.marcas.find((m) => m.tipo === "propria")?.nome ?? c.empresa.nome}.\n\n${JSON.stringify(resumo)}`)
         custo = custoEmUsd(r.uso, ia.modelo)
+        await registrarUso(job, { empresa, pessoa: null, funcionalidade: GEO.recomendacoes, modelo: ia.modelo, uso: r.uso, creditos: 0 })
         itens = r.saida?.itens.map((i) => ({ titulo: cortar(i.titulo, 80), porque: cortar(i.porque, 200), acao: cortar(i.acao, 200) })).filter((i) => i.titulo && i.acao).slice(0, 5) ?? null
         if (itens && !itens.length) itens = null
       }

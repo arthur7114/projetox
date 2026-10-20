@@ -9,12 +9,12 @@ import { z } from "zod"
 
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, erroDoBanco, tokenDaRequisicao } from "../banco.js"
-import { aoRetornar, coletaPronta, conferir, enviar, rodarGeo } from "../geo/coleta.js"
+import { aoRetornar, coletaPronta, conferir, enviar, GEO, rodarGeo } from "../geo/coleta.js"
 import { montarPainel, type MarcaDoMonitor, type PerguntaDoMonitor, type RodadaGuardada } from "../geo/metricas.js"
 import { MOTORES } from "../geo/motores.js"
 import { sugerirPerguntas, textoDoSite } from "../geo/sugestoes.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
-import { motivoDoOpenRouter } from "../ia/modelo.js"
+import { motivoDoOpenRouter, registrarUso } from "../ia/modelo.js"
 import type { AppDaApi } from "../tipos.js"
 
 // Monitor de GEO/AEO (PD-117 a PD-121 · contratos 17.2 e 17.3), com a sessão da pessoa (qualquer membro da empresa):
@@ -122,7 +122,7 @@ export function rotasDoGeo(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     const propria = cfg.marcas.find((m) => m.tipo === "propria")
     const site = (typeof contexto.dominio === "string" && contexto.dominio) || (typeof contexto.site === "string" && contexto.site) || propria?.dominios[0] || null
     try {
-      const temas = await sugerirPerguntas(ia, {
+      const { temas, uso } = await sugerirPerguntas(ia, {
         empresa: propria?.nome ?? String(contexto.marca ?? contexto.nome ?? ""),
         contexto: semAdmin,
         site: await textoDoSite(site),
@@ -130,6 +130,8 @@ export function rotasDoGeo(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
         tema: pedido.data.tema,
         evitar: cfg.perguntas.map((q) => q.texto),
       })
+      const quem = (c.get("requestContext")?.get("user") as { id?: string } | undefined)?.id ?? null
+      await registrarUso(coleta?.job ?? null, { empresa: empresa.data, pessoa: quem, funcionalidade: GEO.sugestoes, modelo: ia.modelo, uso, creditos: 0 })
       return c.json({ temas })
     } catch (e) {
       const motivo = motivoDoOpenRouter(e)

@@ -3016,7 +3016,7 @@ Why:
 Decidida por Claude, a partir da reunião de 19/10 (README e plano da frente GEO) e da pesquisa `pesquisas/geo.md`. "É o que vira o jogo" (William); "tem que ser monitor de GEO barra AEO" (Arthur). Supera a PD-087 só para esta área.
 
 Impacts:
-`shell/nav.ts` · `features/geo/*` · `server/rotas/geo.ts` · screen-contracts.md (17.2 · 17.3, a escrever)
+`shell/nav.ts` · `features/geo/*` · `server/rotas/geo.ts` · screen-contracts.md (17.2 · 17.3) · information-architecture.md
 
 ---
 

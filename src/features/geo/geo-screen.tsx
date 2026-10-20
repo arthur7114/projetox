@@ -1,7 +1,6 @@
 import { Check, ExternalLink, Minus } from "lucide-react"
 import { Fragment, useMemo, useState } from "react"
 import { Link } from "react-router"
-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 
 import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { Panel } from "@/components/domain/panel"
@@ -9,10 +8,10 @@ import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
 import { Progress } from "@/components/ui/progress"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
+import { WidgetCartao, WidgetPendente } from "@/components/widgets/widget"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import {
@@ -25,12 +24,11 @@ import {
   textoDoErro,
   useMonitorDeGeo,
   useRespostaDoGeo,
-  variacao,
   type EstadoNaPergunta,
   type MonitorDeGeo,
-  type Motor,
   type Painel,
 } from "@/lib/conta/geo"
+import { widgetsDoPainel } from "@/features/geo/widgets"
 import { cn } from "@/lib/utils"
 
 // 17.2 Monitor de GEO/AEO (PD-117 a PD-121): onde a marca aparece quando alguém pergunta ao ChatGPT, ao Gemini e ao
@@ -44,7 +42,6 @@ export function GeoScreen() {
 }
 
 const TITULO = "Monitor de GEO/AEO"
-const TOM: Record<"good" | "bad" | "neutral", string> = { good: "text-emerald-700", bad: "text-destructive", neutral: "text-muted-foreground" }
 
 function MonitorDaEmpresa({ empresa }: { empresa: EmpresaReal }) {
   const { dados, erro, carregando, recarregar } = useMonitorDeGeo(empresa.id)
@@ -74,16 +71,7 @@ function MonitorDaEmpresa({ empresa }: { empresa: EmpresaReal }) {
         <SemColeta dados={dados} />
       ) : (
         <>
-          <Destaques painel={p} />
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-            <QuemAparece painel={p} className="xl:col-span-5" />
-            <Evolucao painel={p} className="xl:col-span-7" />
-          </div>
-          <Perguntas painel={p} abrir={setAberta} />
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-            <Fontes painel={p} className="xl:col-span-7" />
-            <Recomendacoes painel={p} className="xl:col-span-5" />
-          </div>
+          <PainelDoGeo painel={p} abrir={setAberta} />
         </>
       )}
       <Resposta id={aberta} fechar={() => setAberta(null)} propria={dados.marcas.find((m) => m.tipo === "propria")?.id ?? null} />
@@ -231,154 +219,36 @@ function SemColeta({ dados }: { dados: MonitorDeGeo }) {
   )
 }
 
-/** Presença em destaque (oceano) com a barra por IA, e ao lado participação e fontes. */
-function Destaques({ painel: p }: { painel: Painel }) {
-  const delta = variacao(p.presenca.valor, p.presenca.anterior)
-  const deltaP = variacao(p.participacao.valor, p.participacao.anterior)
+/** O painel da última coleta: os gráficos pela biblioteca de widgets, a tabela por pergunta e as recomendações. */
+function PainelDoGeo({ painel: p, abrir }: { painel: Painel; abrir: (id: string) => void }) {
+  const w = useMemo(() => widgetsDoPainel(p), [p])
   return (
-    <section aria-label="Indicadores" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <Card className="bg-brand-ocean text-white ring-0 lg:col-span-7">
-        <CardContent className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <div className="flex flex-col gap-1">
-              <span className="text-sm text-white/70">Presença nas respostas</span>
-              <span className="font-display text-4xl leading-none font-semibold tabular-nums">{porcento(p.presenca.valor)}</span>
-              <span className="text-xs text-white/80">
-                {delta && <span className={cn("font-medium", delta.tom === "good" ? "text-emerald-300" : delta.tom === "bad" ? "text-red-300" : "")}>{delta.texto} · </span>}
-                sua marca aparece em {Math.round(((p.presenca.valor ?? 0) * p.presenca.base) / 100)} de {p.presenca.base} respostas
-              </span>
-            </div>
-          </div>
-          <ul className="flex flex-col gap-2.5" aria-label="Presença por IA">
-            {p.porMotor.map((m) => {
-              const d = variacao(m.presenca.valor, m.anterior)
-              return (
-                <li key={m.motor} className="grid grid-cols-[minmax(7rem,10rem)_1fr_auto] items-center gap-3 text-sm">
-                  <span className="truncate text-white/80">{NOME_DO_MOTOR[m.motor]}</span>
-                  <span className="h-2 rounded-full bg-white/10" aria-hidden>
-                    <span className="block h-2 rounded-full bg-brand-aqua" style={{ width: `${m.presenca.valor ?? 0}%` }} />
-                  </span>
-                  <span className="w-28 text-right tabular-nums">
-                    {m.presenca.base ? porcento(m.presenca.valor) : "sem IA"}
-                    {d && d.tom !== "neutral" && <span className={cn("ml-1.5 text-xs", d.tom === "good" ? "text-emerald-300" : "text-red-300")}>{d.texto.split(" ")[0]}</span>}
-                  </span>
-                </li>
-              )
-            })}
-          </ul>
-        </CardContent>
-      </Card>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
-        <Card size="sm">
-          <CardContent className="flex flex-col gap-2">
-            <span className="text-sm text-muted-foreground">Participação</span>
-            <span className="font-display text-2xl leading-none font-semibold tabular-nums">{porcento(p.participacao.valor)}</span>
-            <span className="text-xs text-muted-foreground">
-              {deltaP && deltaP.tom !== "neutral" && <span className={cn("font-medium", TOM[deltaP.tom])}>{deltaP.texto} · </span>}
-              das aparições entre você e os concorrentes
-            </span>
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardContent className="flex flex-col gap-2">
-            <span className="text-sm text-muted-foreground">Fontes citadas</span>
-            <span className="font-display text-2xl leading-none font-semibold tabular-nums">{p.fontes.dominios}</span>
-            <span className="text-xs text-muted-foreground">
-              sites · seu site é fonte em {p.fontes.respostasComVoce} {p.fontes.respostasComVoce === 1 ? "resposta" : "respostas"}
-            </span>
-          </CardContent>
-        </Card>
-      </div>
-      {p.respostas.semIa > 0 && (
-        <p className="text-xs text-muted-foreground lg:col-span-12">
-          Em {p.respostas.semIa} {p.respostas.semIa === 1 ? "pergunta" : "perguntas"} o Google não mostrou resposta de IA: elas ficam fora da presença.
-        </p>
-      )}
-    </section>
-  )
-}
-
-/** Quem aparece nas respostas: a sua marca, os concorrentes e as outras marcas mais citadas, em barras. */
-function QuemAparece({ painel: p, className }: { painel: Painel; className?: string }) {
-  const maior = Math.max(1, ...p.marcas.map((m) => m.presenca))
-  return (
-    <Panel title="Quem aparece" titleId="quem-aparece" meta="% das respostas" className={className}>
-      <ul className="flex flex-col gap-3">
-        {p.marcas.map((m) => (
-          <li key={m.id ?? m.nome} className="flex flex-col gap-1 text-sm">
-            <div className="flex items-baseline justify-between gap-3">
-              <span className={cn("truncate", m.tipo === "propria" && "font-medium")}>
-                {m.nome}
-                <span className="ml-2 text-xs text-muted-foreground">{m.tipo === "propria" ? "você" : m.tipo === "concorrente" ? "concorrente" : "outra marca"}</span>
-              </span>
-              <span className="shrink-0 tabular-nums">{porcento(m.presenca)}</span>
-            </div>
-            <span className="h-1.5 rounded-full bg-muted" aria-hidden>
-              <span className={cn("block h-1.5 rounded-full", m.tipo === "propria" ? "bg-primary" : m.tipo === "concorrente" ? "bg-chart-1" : "bg-chart-2")} style={{ width: `${(100 * m.presenca) / maior}%` }} />
-            </span>
-          </li>
-        ))}
-      </ul>
-      {p.marcas.some((m) => m.tipo === "outra") && (
-        <p className="mt-4 text-xs text-muted-foreground">
-          Outra marca aparece sempre?{" "}
-          <Link to="/geo/perguntas#marcas" className="text-link underline-offset-2 hover:underline">
-            Acompanhe como concorrente
-          </Link>
-          .
-        </p>
-      )}
-    </Panel>
-  )
-}
-
-const TODAS = "todas"
-const config = { presenca: { label: "Presença", color: "var(--chart-5)" } } satisfies ChartConfig
-
-/** A presença por coleta, uma IA por vez ou todas juntas (uma série, escolhida pelos botões, como em Desempenho). */
-function Evolucao({ painel: p, className }: { painel: Painel; className?: string }) {
-  const [ia, setIa] = useState<Motor | typeof TODAS>(TODAS)
-  const motores = MOTORES.filter((m) => p.porMotor.some((x) => x.motor === m))
-  const pontos = p.evolucao.map((e) => ({ em: dataCurta(e.em), presenca: ia === TODAS ? e.todas : (e.porMotor[ia] ?? null) }))
-  const rotulo = ia === TODAS ? "todas as IAs" : NOME_DO_MOTOR[ia]
-  const descricao = pontos.length > 1 ? `Presença em ${rotulo}: ${porcento(pontos[0].presenca)} em ${pontos[0].em}, ${porcento(pontos.at(-1)!.presenca)} em ${pontos.at(-1)!.em}.` : `Uma coleta até agora: ${porcento(pontos[0]?.presenca ?? null)} em ${rotulo}.`
-  return (
-    <Card role="region" aria-labelledby="evolucao" className={cn("min-w-0 gap-3", className)}>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-          <h2 id="evolucao" className="font-heading text-base font-semibold tracking-tight">
-            Evolução da presença
-          </h2>
-          <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground" role="group" aria-label="IA do gráfico">
-            {[TODAS, ...motores].map((x) => (
-              <button
-                key={x}
-                type="button"
-                aria-pressed={x === ia}
-                onClick={() => setIa(x as Motor | typeof TODAS)}
-                className={cn("rounded-md px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring", x === ia ? "bg-accent font-medium text-link" : "hover:bg-muted hover:text-foreground")}
-              >
-                {x === TODAS ? "Todas as IAs" : NOME_DO_MOTOR[x as Motor]}
-              </button>
-            ))}
-          </div>
+    <>
+      <WidgetCartao w={w.numeros} />
+      {(w.porIa || w.quem) && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          {w.porIa && <WidgetCartao w={w.porIa} />}
+          {w.quem && (
+            <WidgetCartao
+              w={w.quem}
+              extra={
+                p.marcas.some((m) => m.tipo === "outra") ? (
+                  <Link to="/geo/perguntas#marcas" className="text-link underline-offset-2 hover:underline">
+                    Acompanhar outra marca
+                  </Link>
+                ) : undefined
+              }
+            />
+          )}
         </div>
-        <p className="text-sm text-muted-foreground">{descricao}</p>
-        {pontos.length > 1 ? (
-          <ChartContainer config={config} className="aspect-auto h-56 w-full">
-            <LineChart data={pontos} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title={`Presença por coleta, ${rotulo}`} desc={descricao}>
-              <CartesianGrid vertical={false} strokeDasharray="3 3" />
-              <XAxis dataKey="em" tickLine={false} axisLine={false} tickMargin={8} />
-              <YAxis tickLine={false} axisLine={false} width={40} domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={(v: number) => `${v}%`} />
-              <ChartTooltip cursor={{ strokeDasharray: "3 3" }} formatter={(v) => [porcento(Number(v)), "Presença"]} />
-              <Line type="monotone" dataKey="presenca" stroke="var(--color-presenca)" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />
-            </LineChart>
-          </ChartContainer>
-        ) : (
-          <p className="rounded-lg border border-dashed border-brand-slate px-4 py-8 text-center text-sm text-muted-foreground">A linha aparece a partir da segunda coleta.</p>
-        )}
-      </CardContent>
-    </Card>
+      )}
+      {w.evolucao ? <WidgetCartao w={w.evolucao} /> : <WidgetPendente titulo="Evolução da presença" estado="vazio" rodape="A linha aparece a partir da segunda coleta." altura="h-24" />}
+      <Perguntas painel={p} abrir={abrir} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {w.fontes ? <WidgetCartao w={{ ...w.fontes, largura: 8 }} /> : <WidgetPendente titulo="Fontes que as IAs citam" estado="vazio" rodape="Nenhuma resposta desta coleta citou fonte." largura={8} altura="h-24" />}
+        <Recomendacoes painel={p} className="lg:col-span-4" />
+      </div>
+    </>
   )
 }
 
@@ -490,53 +360,6 @@ function Perguntas({ painel: p, abrir }: { painel: Painel; abrir: (id: string) =
           </li>
         ))}
       </ul>
-    </Panel>
-  )
-}
-
-/** Os sites que as IAs citam como fonte, de quem são e as páginas mais citadas de cada um. */
-function Fontes({ painel: p, className }: { painel: Painel; className?: string }) {
-  const [aberto, setAberto] = useState<string | null>(null)
-  const maior = Math.max(1, ...p.dominios.map((d) => d.respostas))
-  return (
-    <Panel title="Fontes que as IAs citam" titleId="fontes" meta={`${p.fontes.respostasComFonte} respostas com fonte`} className={className}>
-      {p.dominios.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nenhuma resposta desta coleta citou fonte.</p>
-      ) : (
-        <ul className="flex flex-col divide-y">
-          {p.dominios.slice(0, 12).map((d) => (
-            <li key={d.dominio} className="flex flex-col gap-1.5 py-2.5 text-sm first:pt-0">
-              <button type="button" onClick={() => setAberto(aberto === d.dominio ? null : d.dominio)} aria-expanded={aberto === d.dominio} className="flex flex-col gap-1.5 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="min-w-0 truncate font-medium">
-                    {d.dominio}
-                    {d.marca && <span className={cn("ml-2 text-xs font-normal", d.marca.tipo === "propria" ? "text-emerald-700" : "text-muted-foreground")}>{d.marca.tipo === "propria" ? "seu site" : d.marca.nome}</span>}
-                  </span>
-                  <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                    {d.respostas} {d.respostas === 1 ? "resposta" : "respostas"}
-                  </span>
-                </span>
-                <span className="h-1 rounded-full bg-muted" aria-hidden>
-                  <span className={cn("block h-1 rounded-full", d.marca?.tipo === "propria" ? "bg-emerald-600" : "bg-chart-1")} style={{ width: `${(100 * d.respostas) / maior}%` }} />
-                </span>
-              </button>
-              {aberto === d.dominio && (
-                <ul className="flex flex-col gap-1 pl-3 text-xs">
-                  {d.paginas.map((pg) => (
-                    <li key={pg.url} className="flex items-baseline justify-between gap-3">
-                      <a href={pg.url} target="_blank" rel="noreferrer noopener" className="inline-flex min-w-0 items-center gap-1 text-link hover:underline">
-                        <span className="truncate">{pg.titulo ?? pg.url.replace(/^https?:\/\//, "")}</span>
-                        <ExternalLink aria-hidden className="size-3 shrink-0" />
-                      </a>
-                      <span className="shrink-0 text-muted-foreground tabular-nums">{pg.respostas}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
     </Panel>
   )
 }
