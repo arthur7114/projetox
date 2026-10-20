@@ -1,6 +1,6 @@
 import { Chat, useChat } from "@ai-sdk/react"
 import { DefaultChatTransport } from "ai"
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 
 import { Shimmer } from "@/components/ai-elements/shimmer"
 import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
@@ -122,7 +122,7 @@ function Conversa({
   chat: Chat<MensagemDaIa>
   /** O que cada pergunta leva além das mensagens: o contexto da tela e o período do topo. */
   corpo: Record<string, unknown>
-  /** A IA ainda não foi lida: a pergunta espera. */
+  /** A IA ainda não foi lida: a pergunta fica na fila e sai quando ela chega. */
   bloqueado: boolean
   aviso: string | null
   limparAviso: () => void
@@ -132,17 +132,36 @@ function Conversa({
 }) {
   const { messages, status, stop } = useChat<MensagemDaIa>({ chat })
   const [rascunho, setRascunho] = useState("")
+  // A pergunta feita antes de o estado da IA chegar (a caixa carrega sob demanda e lê `/ia` por último): sai assim que
+  // ele chega. Antes, o Enter com o botão Enviar desligado não fazia nada e a pergunta se perdia sem aviso.
+  const [naFila, setNaFila] = useState<string | null>(null)
   const ocupada = status === "submitted" || status === "streaming"
 
   const perguntar = (texto: string): boolean => {
     const q = texto.trim()
-    if (!q || ocupada || bloqueado) return false
+    if (!q || ocupada || naFila) return false
     limparAviso()
+    if (bloqueado) {
+      setNaFila(q)
+      return true
+    }
     const at = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
     // Não espera a resposta: o campo já fica livre e a linha de status mostra as consultas.
     void chat.sendMessage({ parts: [{ type: "text", text: q }], metadata: { at } }, { body: corpo })
     return true
   }
+  useEffect(() => {
+    if (bloqueado || !naFila) return
+    // Fora do corpo do efeito (e cancelável): no modo estrito o efeito roda duas vezes, e a pergunta sai uma só.
+    const t = window.setTimeout(() => {
+      setNaFila(null)
+      const at = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+      void chat.sendMessage({ parts: [{ type: "text", text: naFila }], metadata: { at } }, { body: corpo })
+    }, 0)
+    return () => window.clearTimeout(t)
+    // `corpo` é um objeto novo a cada render; só a chegada do estado da IA (ou a pergunta na fila) conta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bloqueado, naFila, chat])
   const enviar = ({ text }: MensagemDaCaixa) => {
     if (!text.trim()) return
     if (!perguntar(text)) throw NAO_SAIU
@@ -165,9 +184,8 @@ function Conversa({
         valor={rascunho}
         onValor={setRascunho}
         onEnviar={enviar}
-        status={status}
-        onParar={stop}
-        bloqueado={bloqueado}
+        status={naFila ? "submitted" : status}
+        onParar={naFila ? () => setNaFila(null) : stop}
         rotulo="Pergunte sobre a sua conta"
         placeholder="Pergunte sobre a sua conta…"
         sugestoes={pergunta ? proximas : sugestoes}
@@ -182,7 +200,19 @@ function Conversa({
         rodape={rodape}
         grande
       />
-      {pergunta && (
+      {naFila && (
+        <section aria-label="Resposta da IA" aria-live="polite" className="flex flex-col gap-3 rounded-xl border bg-card p-4" data-slot="resposta-do-inicio">
+          <p className="text-sm text-muted-foreground">
+            Você perguntou: <span className="text-foreground">{naFila}</span>
+          </p>
+          <p role="status" className="text-xs">
+            <Shimmer as="span" duration={1.5}>
+              Lendo a pergunta…
+            </Shimmer>
+          </p>
+        </section>
+      )}
+      {!naFila && pergunta && (
         <section aria-label="Resposta da IA" aria-live="polite" className="flex flex-col gap-3 rounded-xl border bg-card p-4" data-slot="resposta-do-inicio">
           <p className="text-sm text-muted-foreground">
             Você perguntou: <span className="text-foreground">{textoDaMensagem(pergunta)}</span>
