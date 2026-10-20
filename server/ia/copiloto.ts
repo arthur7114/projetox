@@ -3,6 +3,8 @@ import { createTool } from "@mastra/core/tools"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
+import type { Mercado } from "../mercado/consulta.js"
+import { ferramentasDoMercado } from "../mercado/ferramentas.js"
 import { ferramentasDeLeitura } from "./ferramentas.js"
 import { comCache, criarModelo, type IaPronta } from "./modelo.js"
 import { hojeEmBrasilia, horaEDia, nomes, VOZ, type Vocabulario } from "./textos.js"
@@ -156,13 +158,14 @@ function instrucoes(p: Pergunta): string {
     "- dado: os números que respondem, com o período e a comparação.",
     "- interpretacao, hipotese e recomendacao: só as camadas que a pergunta pede.",
     "- nota: quando o dado contradiz a premissa da pergunta, diga isso primeiro.",
-    "- Fora do que a Meta Ads tem (vendas da loja, GA4, CRM, orgânico, concorrentes), diga o que falta e onde conectar, em dado, e marque semDado.",
+    "- Concorrentes, os anúncios deles e o SEO (orgânico, do site da empresa ou de um concorrente) vêm das ferramentas concorrentes, anuncios_dos_concorrentes e seo_de_dominio (Mercado). Sem concorrente cadastrado, diga que dá para cadastrar em Mercado › Concorrentes.",
+    "- Fora do que essas fontes têm (vendas da loja, GA4, CRM), diga o que falta e onde conectar, em dado, e marque semDado.",
     VOZ,
   ].join("\n")
 }
 
 /** Cria o agente desta pergunta e devolve, junto, os períodos que as ferramentas leram (para as fontes da resposta). */
-export function criarCopiloto(ia: IaPronta, banco: SupabaseClient, p: Pergunta) {
+export function criarCopiloto(ia: IaPronta, banco: SupabaseClient, p: Pergunta, mercado: Mercado | null = null) {
   const lidos = new Set<string>()
   // As mesmas ferramentas de leitura dos agentes do Marketing OS (server/ia/ferramentas.ts); o Copiloto usa quatro, com o
   // resumo de sempre na tela.
@@ -185,7 +188,7 @@ export function criarCopiloto(ia: IaPronta, banco: SupabaseClient, p: Pergunta) 
     name: "Copiloto de Growth",
     instructions: comCache(instrucoes(p)),
     model: criarModelo(ia),
-    tools: { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados, responder },
+    tools: { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados, ...ferramentasDoMercado(banco, mercado, { empresa: p.empresa }), responder },
   })
   return { agente, lidos }
 }

@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { EsquemaDaResposta } from "../copiloto.js"
 import { ferramentasDeLeitura, proporRedistribuicao, type FerramentaDeLeitura } from "../ferramentas.js"
+import type { Mercado } from "../../mercado/consulta.js"
+import { AGENTES_COM_MERCADO, ferramentasDoMercado } from "../../mercado/ferramentas.js"
 import { comCache, criarModelo, type IaPronta } from "../modelo.js"
 import type { AgenteDoCatalogo } from "./catalogo.js"
 import { ferramentasDaConversa } from "./entrega.js"
@@ -22,7 +24,7 @@ import { instrucoesDoAgente, instrucoesDoMomento, type ContaDaMeta, type Empresa
 const MIDIA: FerramentaDeLeitura[] = ["consultar_midia", "detalhar_midia", "anuncios"]
 
 /** As leituras que trazem número (a resposta que usa uma delas é resposta com dado · PD-063). */
-export const LEITURAS_COM_DADO = new Set<string>(["consultar_midia", "detalhar_midia", "anuncios", "buscar_metas", "buscar_achados"])
+export const LEITURAS_COM_DADO = new Set<string>(["consultar_midia", "detalhar_midia", "anuncios", "buscar_metas", "buscar_achados", "anuncios_dos_concorrentes", "seo_de_dominio"])
 
 /** As ferramentas que encerram a vez do agente: a API lê a chamada e escreve a parte da tela. */
 export const FERRAMENTAS_DE_CONTROLE = new Set(["oferecer_opcoes", "pronto_para_entregar", "entregar", "responder", "propor_redistribuicao"])
@@ -34,6 +36,8 @@ export type ConfigDoAgente = {
   /** A Meta Ads tem dado sincronizado: sem ele, as ferramentas de mídia saem. */
   temMidia: boolean
   momento: Momento
+  /** Concorrentes, anúncios e SEO (PD-116), para os agentes de `AGENTES_COM_MERCADO`. */
+  mercado?: Mercado | null
 }
 
 export function criarAgente(ia: IaPronta, banco: SupabaseClient, cfg: ConfigDoAgente) {
@@ -48,6 +52,10 @@ export function criarAgente(ia: IaPronta, banco: SupabaseClient, cfg: ConfigDoAg
     if (!cfg.temMidia && MIDIA.includes(f)) continue
     if (semSaldoDepois && LEITURAS_COM_DADO.has(f)) continue
     tools[f] = leitura[f]
+  }
+  if (AGENTES_COM_MERCADO.has(a.id)) {
+    const mercado = ferramentasDoMercado(banco, cfg.mercado ?? null, { empresa: empresa.id })
+    for (const [nome, f] of Object.entries(mercado)) if (!(semSaldoDepois && LEITURAS_COM_DADO.has(nome))) tools[nome] = f
   }
   if (momento.tipo === "entrega") {
     tools.entregar = controle.entregar

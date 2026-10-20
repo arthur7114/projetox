@@ -15,6 +15,7 @@ import { rotasDaIa } from "./rotas/ia.js"
 import { rotasDasFontes } from "./rotas/fontes.js"
 import { rotasDaMidia } from "./rotas/midia.js"
 import { rotasDasMetas } from "./rotas/metas.js"
+import { rotasDoMercado } from "./rotas/mercado.js"
 import { rotasDasNotificacoes } from "./rotas/notificacoes.js"
 import { rotasDosServicos } from "./rotas/servicos.js"
 import { rotasDosRelatorios } from "./rotas/relatorios.js"
@@ -59,5 +60,6 @@ export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<Ap
   rotasDosDashboards(app, mastra, ambiente)
   rotasDosRelatorios(app, mastra, ambiente)
   rotasDosAgentes(app, mastra, ambiente)
+  rotasDoMercado(app, mastra, ambiente)
   return app
 }
