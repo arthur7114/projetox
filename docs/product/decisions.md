@@ -3006,7 +3006,7 @@ PD-053 · PD-078 · screen-contracts.md (12) · L-016
 
 ## PD-110 — Mercado › Concorrentes de verdade: projeto pelo site, como o Ubersuggest
 
-Status: Accepted (servidor e banco implementados; telas pendentes)
+Status: Accepted
 Date: 2026-10-20
 Supersedes a exceção Beta da PD-087 para a Análise competitiva (o Monitor de GEO é da frente GEO).
 
@@ -3024,7 +3024,7 @@ Why:
 Decidida por Claude, pelo pedido do Arthur ("copiar o Ubersuggest 100%") e pela reunião de 19/10. Sem exemplo: sem fornecedor, "Configuração pendente".
 
 Impacts:
-`supabase/migrations/20261020141000_mercado_concorrentes_e_tendencias.sql` · `server/rotas/mercado.ts` · `server/mercado/*` · contrato 17 (a atualizar com as telas)
+`supabase/migrations/20261020141000_mercado_concorrentes_e_tendencias.sql` · `server/rotas/mercado.ts` · `server/mercado/*` · `features/competitors/*` · contratos 17M e 17.1 a 17.4
 
 ---
 
@@ -3074,7 +3074,7 @@ Impacts:
 
 ## PD-113 — Orgânico: as telas do Ubersuggest pela DataForSEO
 
-Status: Accepted (leituras implementadas; telas pendentes)
+Status: Accepted
 Date: 2026-10-20
 
 Decision:
@@ -3096,7 +3096,7 @@ Impacts:
 
 ## PD-114 — Tendências na própria tela (/trends)
 
-Status: Accepted (servidor implementado; tela pendente)
+Status: Accepted
 Date: 2026-10-20
 
 Decision:
