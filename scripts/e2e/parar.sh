@@ -25,6 +25,11 @@ for p in vite api gotrue gateway; do
   fi
   rm -f "$aqui/$p.pid" "$aqui/$p.porta"
 done
-if [ -f "$aqui/pg.dir" ]; then d="$(cat "$aqui/pg.dir")"; ${como[@]+"${como[@]}"} "$(pg_config --bindir)/pg_ctl" -D "$d/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$d" "$aqui/pg.dir"; fi
+if [ -f "$aqui/pg.dir" ]; then
+  d="$(cat "$aqui/pg.dir")"
+  b="$(cat "$aqui/pg.bin" 2>/dev/null || pg_config --bindir)"
+  ${como[@]+"${como[@]}"} "$b/pg_ctl" -D "$d/data" -m immediate stop >/dev/null 2>&1 || true
+  rm -rf "$d" "$aqui/pg.dir" "$aqui/pg.bin"
+fi
 rm -f "$aqui/ambiente.dono"
 echo parado

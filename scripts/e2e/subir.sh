@@ -9,6 +9,16 @@ e2e="$(cd "$(dirname "$0")" && pwd)"
 raiz="$(cd "$e2e/../.." && pwd)"
 . "$e2e/comum.sh"
 mkdir -p "$aqui"
+# Antes de tocar em qualquer arquivo do cache: com outro e2e de pé, nada dele é sobrescrito.
+porta=54329
+web=$E2E_PORTA_WEB api=$E2E_PORTA_API
+# Porta ocupada (o `npm run dev` ou outro e2e) derrubaria o roteiro no meio: para antes, dizendo qual.
+for p in $porta 9999 54321 2525 $web $api; do
+  ! ocupada "$p" ||
+    { echo "porta $p ocupada: pare o que está nela (outro e2e, npm run dev) ou use E2E_PORTA_WEB e E2E_PORTA_API" >&2; exit 1; }
+done
+# De quem é o ambiente: o parar.sh do rodar.sh só derruba o que o próprio subir.sh dele levantou.
+echo "${E2E_DONO:-manual}" > "$aqui/ambiente.dono"
 bin="$(pg_config --bindir)"
 dados="$(mktemp -d /tmp/pg-e2e.XXXXXX)"
 # Unix: também o socket na pasta do cluster. Windows: só TCP, caminhos C:/… e locale C (o C.UTF-8 não existe lá).
@@ -19,16 +29,9 @@ if [ -n "$windows" ]; then
   socket= locale=C
 fi
 echo "$dados" > "$aqui/pg.dir"
+# O parar.sh acha o pg_ctl por aqui, mesmo num terminal sem o Postgres no PATH.
+echo "$bin" > "$aqui/pg.bin"
 logs="$aqui/logs"
-porta=54329
-web=$E2E_PORTA_WEB api=$E2E_PORTA_API
-# Porta ocupada (o `npm run dev` ou outro e2e) derrubaria o roteiro no meio: para antes, dizendo qual.
-for p in $porta 9999 54321 2525 $web $api; do
-  node -e 'const p=+process.argv[1],n=require("net");let f=2;for(const h of["127.0.0.1","::1"])n.connect(p,h).once("connect",()=>process.exit(1)).once("error",()=>--f||process.exit(0))' "$p" ||
-    { echo "porta $p ocupada: pare o que está nela (outro e2e, npm run dev) ou use E2E_PORTA_WEB e E2E_PORTA_API" >&2; exit 1; }
-done
-# De quem é o ambiente: o parar.sh do rodar.sh só derruba o que o próprio subir.sh dele levantou.
-echo "${E2E_DONO:-manual}" > "$aqui/ambiente.dono"
 export JWT_SECRET="segredo-de-teste-com-mais-de-32-caracteres-0123456789"
 
 rm -rf "$logs" "$aqui/correio.jsonl"
