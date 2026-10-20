@@ -84,6 +84,8 @@ export const router = createBrowserRouter([
       { path: "services", Component: ServicesScreen },
       { path: "integrations", Component: IntegrationsScreen },
       { path: "settings", Component: SettingsScreen },
+      // 21 Conecte a The Growth à sua IA (PD-132): sob demanda.
+      { path: "conectar-ia", lazy: () => import("@/features/conectar-ia/conectar-ia-screen").then((m) => ({ Component: m.ConectarIaScreen })), HydrateFallback: () => null },
       { path: "onboarding", Component: OnboardingScreen },
     ],
   },
@@ -94,6 +96,8 @@ export const router = createBrowserRouter([
   { path: "/recuperar-senha", lazy: () => import("@/features/conta/recuperar-senha-screen").then((m) => ({ Component: m.RecuperarSenhaScreen })), HydrateFallback: () => null },
   { path: "/nova-senha", lazy: () => import("@/features/conta/recuperar-senha-screen").then((m) => ({ Component: m.NovaSenhaScreen })), HydrateFallback: () => null },
   { path: "/confirmar", lazy: () => import("@/features/conta/confirmar-screen").then((m) => ({ Component: m.ConfirmarScreen })), HydrateFallback: () => null },
+  // 21.1 Autorizar a IA (PD-132): o consentimento do OAuth do conector MCP, fora da shell.
+  { path: "/autorizar-ia", lazy: () => import("@/features/conectar-ia/autorizar-screen").then((m) => ({ Component: m.AutorizarIaScreen })), HydrateFallback: () => null },
   { path: "/convite/:token", lazy: () => import("@/features/conta/convite-screen").then((m) => ({ Component: m.ConviteScreen })), HydrateFallback: () => null },
   // Validação do certificado (09.3 · PD-035 · PD-094): fora da shell e sem login, é a página que abre quem recebe o link
   // e a do certificado para imprimir ou salvar em PDF.

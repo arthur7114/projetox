@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react"
+import { Link } from "react-router"
 
 import { StatusBadge } from "@/components/domain/status-badge"
 import { Button } from "@/components/ui/button"
@@ -10,48 +11,77 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { diaDoInstante } from "@/features/integrations/conexoes-dados"
 import { GrupoDeFontes } from "@/features/integrations/grupo-de-fontes"
 import { ACOES, LINHA } from "@/features/integrations/lista"
-import { colarChaveDaIa, conectarOpenRouter, desconectarIa, escolherModeloDaIa, nomeDoModelo, type IaDoEspaco } from "@/lib/conta/ia"
+import {
+  colarChaveDaIa,
+  colarChaveDireta,
+  conectarOpenRouter,
+  desconectarChaveDireta,
+  desconectarIa,
+  escolherModeloDaIa,
+  nomeDoModelo,
+  type IaDoEspaco,
+  type ProvedorDireto,
+} from "@/lib/conta/ia"
 import type { EspacoDaPessoa } from "@/lib/conta/tipos"
 
-// Integrações › Inteligência artificial (PD-088): o OpenRouter do espaço, como uma fonte (PD-043). A chave é do espaço
-// e vale para todas as empresas dele: entra pelo login no OpenRouter ou colada. Sem ela, a IA usa a chave da plataforma,
-// quando o deploy tem; sem nenhuma, a IA fica desligada. O modelo sai de uma lista curta, e o custo em créditos é o
-// mesmo em qualquer um (PD-057). Conectar, colar, desconectar e trocar o modelo são de quem gerencia o espaço.
+// Integrações › Inteligência artificial (PD-088 · PD-130 · PD-131): a IA do espaço roda pela chave da própria pessoa. Três
+// jeitos, como fontes (PD-043): a chave da Anthropic (modelos Claude), a da OpenAI (modelos GPT) e o OpenRouter (todos os
+// modelos da lista, pelo login ou pela chave colada). Sem nenhuma, a IA usa a reserva da The Growth até um limite por mês.
+// Valem para todas as empresas do espaço. Conectar, colar, desconectar e trocar o modelo são de quem gerencia o espaço.
+// A última linha leva ao conector MCP, para usar a The Growth dentro do Claude ou do ChatGPT (PD-132).
 
 /** Valor do Select para "Padrão da plataforma" (no servidor, `modelo: null`). */
 const PADRAO = "padrao"
 
-const ERRO_DA_CHAVE: Record<string, string> = {
-  chave_invalida: "O OpenRouter não aceitou esta chave. Confira e cole de novo.",
-  ia_indisponivel: "O OpenRouter não respondeu agora. Tente de novo em instantes.",
-  dados_invalidos: "A chave parece incompleta. Copie de novo no OpenRouter.",
-  sem_permissao: "Só quem gerencia o espaço conecta a IA.",
-  ia_sem_configuracao: "O servidor ainda não está configurado para guardar a chave do espaço.",
+type Provedor = "openrouter" | ProvedorDireto
+
+const SOBRE: Record<Provedor, { nome: string; onde: string; url: string; modelos: string }> = {
+  anthropic: { nome: "Anthropic", onde: "console.anthropic.com", url: "https://console.anthropic.com/settings/keys", modelos: "Modelos Claude" },
+  openai: { nome: "OpenAI", onde: "platform.openai.com", url: "https://platform.openai.com/api-keys", modelos: "Modelos GPT" },
+  openrouter: { nome: "OpenRouter", onde: "openrouter.ai/keys", url: "https://openrouter.ai/keys", modelos: "Todos os modelos da lista" },
 }
+
+const erroDaChave = (p: Provedor, erro: string) =>
+  ({
+    chave_invalida: `A ${SOBRE[p].nome} não aceitou esta chave. Confira e cole de novo.`,
+    ia_indisponivel: `A ${SOBRE[p].nome} não respondeu agora. Tente de novo em instantes.`,
+    dados_invalidos: `A chave parece incompleta. Copie de novo em ${SOBRE[p].onde}.`,
+    sem_permissao: "Só quem gerencia o espaço conecta a IA.",
+    ia_sem_configuracao: "O servidor ainda não está configurado para guardar a chave do espaço.",
+  })[erro] ?? "Não foi possível salvar a chave agora. Tente de novo."
+
+const dolares = (n: number) => `US$${String.fromCharCode(160)}${n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 type Estado = { linha: string; detalhe: string; status: "Ativa" | "Erro" | "Desconectada" }
 
-/** O que a linha diz no lugar do frescor de uma fonte: de onde vem a chave que responde agora. */
-function estadoDe(d: IaDoEspaco): Estado {
-  if (d.chave && d.origem === "espaco") {
+/** A linha do OpenRouter: a conta do espaço, a chave ilegível ou nada. */
+function estadoDoOpenRouter(d: IaDoEspaco): Estado {
+  if (d.chave) {
     const dia = diaDoInstante(d.chave.em)
-    const quem = d.chave.por ? ` · por ${d.chave.por}` : ""
-    return { linha: "Conectado com a conta do espaço", detalhe: d.chave.origem === "colada" ? `Chave colada em ${dia}${quem}` : `Desde ${dia}${quem}`, status: "Ativa" }
+    const quem = d.chave.por ? `, por ${d.chave.por}` : ""
+    const como = d.chave.origem === "colada" ? `Chave colada em ${dia}${quem}` : `Desde ${dia}${quem}`
+    // Guardada mas sem responder: ou a chave direta do modelo responde antes, ou o servidor não consegue ler a chave.
+    if (d.origem === "espaco") return { linha: "Conectado com a conta do espaço", detalhe: como, status: "Ativa" }
+    if (d.origem === "anthropic" || d.origem === "openai") return { linha: "Conectado", detalhe: `${como}. Agora responde a chave da ${SOBRE[d.origem].nome}.`, status: "Ativa" }
+    return { linha: "A chave do espaço não pôde ser lida", detalhe: "Conecte de novo.", status: "Erro" }
   }
-  // Chave guardada que o servidor não consegue ler (a chave de cifrar mudou, por exemplo).
-  if (d.chave)
-    return {
-      linha: "A chave do espaço não pôde ser lida",
-      detalhe: d.origem === "plataforma" ? "Enquanto isso, a IA usa a chave da plataforma. Conecte de novo." : "A IA não responde até uma nova conexão.",
-      status: "Erro",
-    }
-  if (d.origem === "plataforma") return { linha: "Usando a chave da plataforma", detalhe: "A IA responde pela conta da The Growth.", status: "Ativa" }
-  return { linha: "Não conectado", detalhe: "A IA não responde até o OpenRouter ser conectado.", status: "Desconectada" }
+  return { linha: "Não conectado", detalhe: SOBRE.openrouter.modelos, status: "Desconectada" }
+}
+
+/** Quem paga agora, em uma frase (o rodapé do grupo). */
+function quemPaga(d: IaDoEspaco): string {
+  const modelo = nomeDoModelo(d, d.modelo)
+  if (d.origem === "anthropic" || d.origem === "openai") return `Responde agora: ${modelo}, pela chave da ${SOBRE[d.origem].nome} do espaço.`
+  if (d.origem === "espaco") return `Responde agora: ${modelo}, pelo OpenRouter do espaço.`
+  if (d.origem === "plataforma")
+    return `Responde agora: ${modelo}, pela reserva da The Growth (${dolares(d.reserva.usadoUsd)} de ${dolares(d.reserva.limiteUsd)} usados este mês). Conecte a sua chave para não depender dela.`
+  if (d.motivo === "ia_limite_da_reserva") return `A reserva da The Growth acabou este mês (${dolares(d.reserva.limiteUsd)}). Conecte a sua chave para a IA voltar a responder.`
+  return "A IA não responde até uma chave ser conectada."
 }
 
 export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco: EspacoDaPessoa; dados: IaDoEspaco | null; erro: string | null; recarregar: () => Promise<void>; avisar: (texto: string) => void }) {
-  const [colando, setColando] = useState(false)
-  const [desconectando, setDesconectando] = useState(false)
+  const [colando, setColando] = useState<Provedor | null>(null)
+  const [desconectando, setDesconectando] = useState<Provedor | null>(null)
   const [abrindo, setAbrindo] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   // O modelo escolhido aparece na hora, enquanto o servidor grava.
@@ -68,13 +98,13 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
     avisar(r.erro === "ia_sem_configuracao" ? "O servidor ainda não está configurado para conectar o OpenRouter." : "Não foi possível abrir o login do OpenRouter agora. Tente de novo.")
   }
 
-  const desconectar = async () => {
-    setDesconectando(false)
+  const desconectar = async (p: Provedor) => {
+    setDesconectando(null)
     setOcupado(true)
-    const r = await desconectarIa(espaco.id)
+    const r = p === "openrouter" ? await desconectarIa(espaco.id) : await desconectarChaveDireta(espaco.id, p)
     await recarregar()
     setOcupado(false)
-    avisar(r.ok ? "OpenRouter desconectado do espaço." : "Não foi possível desconectar agora. Tente de novo.")
+    avisar(r.ok ? `${SOBRE[p].nome} desconectado do espaço.` : "Não foi possível desconectar agora. Tente de novo.")
   }
 
   const escolher = async (valor: string) => {
@@ -88,13 +118,13 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
     avisar(r.ok ? `A IA do espaço passa a responder com ${nomeDoModelo(dados, modelo ?? dados.padrao)}.` : "Não foi possível trocar o modelo agora. Tente de novo.")
   }
 
-  const descricao = `Responde no Perguntar à IA, no Marketing OS e nos Dashboards, em todas as empresas do espaço ${espaco.nome}.`
+  const descricao = `A IA roda pela sua chave, em todas as empresas do espaço ${espaco.nome}: Perguntar à IA, Agentes, Dashboards, Relatórios e o dossiê da empresa.`
 
   if (!dados)
     return (
       <GrupoDeFontes id="ia" titulo="Inteligência artificial" descricao={descricao}>
         <li className={LINHA}>
-          <span className="font-medium">OpenRouter</span>
+          <span className="font-medium">Sua IA</span>
           {erro ? (
             <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground @3xl:col-span-3">
               Não foi possível ler a IA do espaço agora.
@@ -109,118 +139,159 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
       </GrupoDeFontes>
     )
 
-  const e = estadoDe(dados)
-  const propria = Boolean(dados.chave && dados.origem === "espaco")
+  const or = estadoDoOpenRouter(dados)
   const valor = modeloPendente ?? dados.escolhido ?? PADRAO
   const idDoValor = valor === PADRAO ? dados.padrao : valor
   const semImagem = dados.modelos.find((m) => m.id === idDoValor)?.imagem === false
+  const podeMexer = dados.gerencia && dados.podeConectar
 
   return (
     <GrupoDeFontes id="ia" titulo="Inteligência artificial" descricao={descricao}>
+      {(["anthropic", "openai"] as const).map((p) => {
+        const guardada = dados.diretas.find((k) => k.provedor === p)
+        const respondendo = dados.origem === p
+        return (
+          <li key={p} className={LINHA} data-fonte={p}>
+            <span className="font-medium">{SOBRE[p].nome}</span>
+            <span className="flex min-w-0 flex-col text-xs">
+              <span className={guardada ? undefined : "text-muted-foreground"}>{guardada ? (respondendo ? "Respondendo agora" : "Chave guardada") : "Não conectado"}</span>
+              <span className="break-words text-muted-foreground">
+                {guardada ? `Chave terminada em ${guardada.final ?? "…"}, colada em ${diaDoInstante(guardada.em)}${guardada.por ? `, por ${guardada.por}` : ""}` : SOBRE[p].modelos}
+              </span>
+            </span>
+            <span>
+              <StatusBadge status={guardada ? "Ativa" : "Desconectada"} />
+            </span>
+            <span className={ACOES}>
+              {!dados.gerencia && !guardada && <span className="text-xs text-muted-foreground">Quem gerencia o espaço conecta</span>}
+              {podeMexer && (
+                <Button size="xs" variant={guardada || dados.ligada ? "ghost" : "default"} onClick={() => setColando(p)}>
+                  {guardada ? "Trocar chave" : "Colar chave"}
+                </Button>
+              )}
+              {dados.gerencia && guardada && (
+                <Button size="xs" variant="outline" onClick={() => setDesconectando(p)} disabled={ocupado} aria-label={`Desconectar a ${SOBRE[p].nome}`}>
+                  Desconectar
+                </Button>
+              )}
+            </span>
+          </li>
+        )
+      })}
+
       <li className={LINHA} data-fonte="openrouter">
         <span className="font-medium">OpenRouter</span>
         <span className="flex min-w-0 flex-col text-xs">
-          <span className={e.status === "Desconectada" ? "text-muted-foreground" : undefined}>{e.linha}</span>
-          <span className="break-words text-muted-foreground">{e.detalhe}</span>
-          {dados.gerencia && !dados.podeConectar && <span className="text-muted-foreground">Para conectar a conta do espaço, falta a chave de cifrar no servidor (CHAVE_DOS_TOKENS).</span>}
+          <span className={or.status === "Desconectada" ? "text-muted-foreground" : undefined}>{or.linha}</span>
+          <span className="break-words text-muted-foreground">{or.detalhe}</span>
         </span>
         <span>
-          <StatusBadge status={e.status} />
+          <StatusBadge status={or.status} />
         </span>
         <span className={ACOES}>
-          {!dados.gerencia && !propria && <span className="text-xs text-muted-foreground">Quem gerencia o espaço conecta</span>}
-          {dados.gerencia && dados.podeConectar && !propria && (
+          {!dados.gerencia && !dados.chave && <span className="text-xs text-muted-foreground">Quem gerencia o espaço conecta</span>}
+          {podeMexer && !dados.chave && (
             <>
-              <Button size="xs" variant={dados.ligada ? "outline" : "default"} onClick={() => void conectar()} disabled={abrindo}>
+              <Button size="xs" variant="outline" onClick={() => void conectar()} disabled={abrindo}>
                 {abrindo ? "Abrindo o OpenRouter…" : "Conectar com o OpenRouter"}
               </Button>
-              <Button size="xs" variant="ghost" onClick={() => setColando(true)}>
+              <Button size="xs" variant="ghost" onClick={() => setColando("openrouter")}>
                 Colar chave
               </Button>
             </>
           )}
-          {dados.gerencia && dados.podeConectar && propria && (
-            <Button size="xs" variant="ghost" onClick={() => setColando(true)}>
+          {podeMexer && dados.chave && (
+            <Button size="xs" variant="ghost" onClick={() => setColando("openrouter")}>
               Trocar chave
             </Button>
           )}
           {dados.gerencia && dados.chave && (
-            <Button size="xs" variant="outline" onClick={() => setDesconectando(true)} disabled={ocupado} aria-label="Desconectar o OpenRouter">
+            <Button size="xs" variant="outline" onClick={() => setDesconectando("openrouter")} disabled={ocupado} aria-label="Desconectar o OpenRouter">
               Desconectar
             </Button>
           )}
         </span>
+      </li>
 
-        {/* O modelo vale para o espaço todo; quem não gerencia só vê qual é. */}
-        <div className="flex flex-col gap-1.5 @3xl:col-span-4 @sm:flex-row @sm:flex-wrap @sm:items-center @sm:gap-x-3">
+      {/* O modelo vale para o espaço todo; quem não gerencia só vê qual é. */}
+      <li className={LINHA} data-fonte="modelo">
+        <span className="font-medium">Modelo</span>
+        <div className="flex min-w-0 flex-col gap-1.5 @3xl:col-span-3">
           {dados.gerencia ? (
-            <>
-              <Label htmlFor="modelo-da-ia" className="text-xs font-normal text-muted-foreground">
-                Modelo
-              </Label>
-              <Select value={valor} onValueChange={(v) => void escolher(String(v ?? PADRAO))} disabled={modeloPendente !== null}>
-                <SelectTrigger id="modelo-da-ia" size="sm" className="w-full @sm:w-72">
-                  <SelectValue>{valor === PADRAO ? `Padrão da plataforma (${nomeDoModelo(dados, dados.padrao)})` : nomeDoModelo(dados, valor)}</SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={PADRAO}>
+            <Select value={valor} onValueChange={(v) => void escolher(String(v ?? PADRAO))} disabled={modeloPendente !== null}>
+              <SelectTrigger id="modelo-da-ia" size="sm" className="w-full @sm:w-72" aria-label="Modelo da IA">
+                <SelectValue>{valor === PADRAO ? `Padrão da plataforma (${nomeDoModelo(dados, dados.padrao)})` : nomeDoModelo(dados, valor)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={PADRAO}>
+                  <span className="flex flex-col whitespace-normal">
+                    <span>Padrão da plataforma</span>
+                    <span className="text-xs text-muted-foreground">{nomeDoModelo(dados, dados.padrao)}</span>
+                  </span>
+                </SelectItem>
+                {dados.modelos.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
                     <span className="flex flex-col whitespace-normal">
-                      <span>Padrão da plataforma</span>
-                      <span className="text-xs text-muted-foreground">{nomeDoModelo(dados, dados.padrao)}</span>
+                      <span>{m.nome}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {m.provedor ? `Chave da ${SOBRE[m.provedor].nome} ou OpenRouter` : "Só pelo OpenRouter"} · {m.imagem ? "lê imagem" : "não lê imagem"}
+                      </span>
+                      <span className="text-xs text-muted-foreground">{m.nota}</span>
                     </span>
                   </SelectItem>
-                  {dados.modelos.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>
-                      <span className="flex flex-col whitespace-normal">
-                        <span>{m.nome}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {m.fornecedor} · {m.imagem ? "lê imagem" : "não lê imagem"}
-                        </span>
-                        <span className="text-xs text-muted-foreground">{m.nota}</span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </>
+                ))}
+              </SelectContent>
+            </Select>
           ) : (
             <span className="text-xs text-muted-foreground">
               Modelo: <span className="text-foreground">{nomeDoModelo(dados, dados.modelo)}</span>
               {!dados.escolhido && " (padrão da plataforma)"}
             </span>
           )}
-          <span className="text-xs text-muted-foreground">{semImagem ? "Este modelo não lê imagem: o Perguntar à IA não aceita print." : "O custo em créditos é o mesmo em qualquer modelo."}</span>
+          <span className="text-xs text-muted-foreground">
+            {quemPaga(dados)}
+            {semImagem && " Este modelo não lê imagem: o Perguntar à IA não aceita print."}
+          </span>
+          {dados.gerencia && !dados.podeConectar && <span className="text-xs text-muted-foreground">Para guardar a chave do espaço, falta a chave de cifrar no servidor (CHAVE_DOS_TOKENS).</span>}
         </div>
+      </li>
+
+      <li className={LINHA} data-fonte="conector">
+        <span className="font-medium">Claude e ChatGPT</span>
+        <span className="text-xs text-muted-foreground @3xl:col-span-2">Use a sua assinatura do Claude ou do ChatGPT para perguntar sobre os dados da The Growth, pelo conector.</span>
+        <span className={ACOES}>
+          <Link to="/conectar-ia" className="text-xs font-medium text-link underline-offset-4 hover:underline">
+            Ver como conectar
+          </Link>
+        </span>
       </li>
 
       {colando && (
         <ColarChaveDialog
           espaco={espaco.id}
-          trocar={propria}
-          onClose={() => setColando(false)}
+          provedor={colando}
+          trocar={colando === "openrouter" ? !!dados.chave : dados.diretas.some((k) => k.provedor === colando)}
+          onClose={() => setColando(null)}
           onSalva={() => {
-            setColando(false)
+            const p = colando
+            setColando(null)
             void recarregar()
-            avisar("Chave do OpenRouter salva. A IA do espaço passa a usar essa conta.")
+            avisar(`Chave da ${SOBRE[p].nome} salva.`)
           }}
         />
       )}
 
-      <Dialog open={desconectando} onOpenChange={setDesconectando}>
+      <Dialog open={desconectando !== null} onOpenChange={(v) => !v && setDesconectando(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Desconectar o OpenRouter?</DialogTitle>
-            <DialogDescription>
-              {dados.plataforma
-                ? "A IA volta a responder pela chave da plataforma, em todas as empresas do espaço."
-                : "A IA para de responder em todas as empresas do espaço até uma nova conexão."}
-            </DialogDescription>
+            <DialogTitle>Desconectar a {desconectando ? SOBRE[desconectando].nome : ""}?</DialogTitle>
+            <DialogDescription>A IA passa a usar outra chave do espaço, se houver; sem nenhuma, a reserva da The Growth, até o limite do mês.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDesconectando(false)}>
+            <Button variant="ghost" onClick={() => setDesconectando(null)}>
               Cancelar
             </Button>
-            <Button variant="destructive" onClick={() => void desconectar()}>
+            <Button variant="destructive" onClick={() => desconectando && void desconectar(desconectando)}>
               Desconectar
             </Button>
           </DialogFooter>
@@ -230,11 +301,13 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
   )
 }
 
-/** Colar uma chave criada no OpenRouter: o servidor confere antes de guardar, cifrada; ela não volta para o navegador. */
-function ColarChaveDialog({ espaco, trocar, onClose, onSalva }: { espaco: string; trocar: boolean; onClose: () => void; onSalva: () => void }) {
+/** Colar uma chave criada no fornecedor: o servidor confere antes de guardar, cifrada; ela não volta para o navegador. */
+function ColarChaveDialog({ espaco, provedor, trocar, onClose, onSalva }: { espaco: string; provedor: Provedor; trocar: boolean; onClose: () => void; onSalva: () => void }) {
   const [chave, setChave] = useState("")
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
+  const sobre = SOBRE[provedor]
+  const id = `chave-${provedor}`
 
   const salvar = async (ev: FormEvent) => {
     ev.preventDefault()
@@ -242,10 +315,10 @@ function ColarChaveDialog({ espaco, trocar, onClose, onSalva }: { espaco: string
     if (!valor || salvando) return
     setSalvando(true)
     setErro(null)
-    const r = await colarChaveDaIa(espaco, valor)
+    const r = provedor === "openrouter" ? await colarChaveDaIa(espaco, valor) : await colarChaveDireta(espaco, provedor, valor)
     setSalvando(false)
     if (!r.ok) {
-      setErro(ERRO_DA_CHAVE[r.erro] ?? "Não foi possível salvar a chave agora. Tente de novo.")
+      setErro(erroDaChave(provedor, r.erro))
       return
     }
     onSalva()
@@ -256,19 +329,19 @@ function ColarChaveDialog({ espaco, trocar, onClose, onSalva }: { espaco: string
       <DialogContent className="sm:max-w-md">
         <form onSubmit={(ev) => void salvar(ev)} className="contents">
           <DialogHeader>
-            <DialogTitle>{trocar ? "Trocar a chave do OpenRouter" : "Colar chave do OpenRouter"}</DialogTitle>
+            <DialogTitle>{trocar ? `Trocar a chave da ${sobre.nome}` : `Colar chave da ${sobre.nome}`}</DialogTitle>
             <DialogDescription>
               Crie uma chave em{" "}
-              <a href="https://openrouter.ai/keys" target="_blank" rel="noreferrer" className="text-link">
-                openrouter.ai/keys
+              <a href={sobre.url} target="_blank" rel="noreferrer" className="text-link">
+                {sobre.onde}
               </a>{" "}
-              e cole aqui. Ela fica guardada cifrada e vale para todas as empresas do espaço.
+              e cole aqui. Ela fica guardada cifrada, vale para todas as empresas do espaço e o uso é cobrado na sua conta da {sobre.nome}.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">
-            <Label htmlFor="chave-do-openrouter">Chave</Label>
+            <Label htmlFor={id}>Chave</Label>
             <Input
-              id="chave-do-openrouter"
+              id={id}
               type="password"
               autoComplete="off"
               spellCheck={false}
@@ -276,10 +349,10 @@ function ColarChaveDialog({ espaco, trocar, onClose, onSalva }: { espaco: string
               value={chave}
               onChange={(ev) => setChave(ev.target.value)}
               aria-invalid={erro ? true : undefined}
-              aria-describedby={erro ? "chave-do-openrouter-erro" : undefined}
+              aria-describedby={erro ? `${id}-erro` : undefined}
             />
             {erro && (
-              <p id="chave-do-openrouter-erro" role="alert" className="text-sm text-destructive">
+              <p id={`${id}-erro`} role="alert" className="text-sm text-destructive">
                 {erro}
               </p>
             )}

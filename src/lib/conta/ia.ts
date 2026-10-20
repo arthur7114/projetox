@@ -13,6 +13,8 @@ import type { MensagemDaIa } from "@/lib/ia/mensagem"
  */
 export type EstadoDaIa = {
   ligada: boolean
+  /** Por que está desligada: sem chave nenhuma, ou a reserva da plataforma acabou no mês (PD-131). */
+  motivo?: "ia_sem_configuracao" | "ia_limite_da_reserva" | null
   espaco: string
   saldo: number
   custo: number
@@ -21,8 +23,12 @@ export type EstadoDaIa = {
 }
 export const useIa = (empresa: string | null) => useApi<EstadoDaIa>(empresa ? `/api/empresas/${empresa}/ia` : null)
 
-/** Um modelo do catálogo curto (server/ia/modelo.ts › MODELOS). `imagem`: lê o print anexado (PD-089). */
-export type ModeloDaIa = { id: string; nome: string; fornecedor: string; imagem: boolean; nota: string }
+/** Um modelo do catálogo curto (server/ia/modelo.ts › MODELOS). `imagem`: lê o print anexado (PD-089). `provedor`: roda
+ *  pela chave direta desse fornecedor, quando o espaço tem (PD-130). */
+export type ModeloDaIa = { id: string; nome: string; fornecedor: string; imagem: boolean; nota: string; provedor: ProvedorDireto | null }
+
+/** Fornecedores com chave direta no espaço (PD-130). */
+export type ProvedorDireto = "anthropic" | "openai"
 
 /**
  * A IA do espaço em Integrações › Inteligência artificial (PD-088 · server/rotas/ia-config.ts). `origem`: de onde vem a
@@ -32,13 +38,20 @@ export type ModeloDaIa = { id: string; nome: string; fornecedor: string; imagem:
  */
 export type IaDoEspaco = {
   ligada: boolean
-  origem: "espaco" | "plataforma" | null
+  /** Quem paga agora: o OpenRouter do espaço, a chave direta da Anthropic ou da OpenAI, ou a reserva da plataforma. */
+  origem: "espaco" | ProvedorDireto | "plataforma" | null
+  motivo: "ia_sem_configuracao" | "ia_limite_da_reserva" | null
+  /** O modelo que responde agora (com só uma chave direta, o do fornecedor dela). */
   modelo: string
   escolhido: string | null
   padrao: string
   modelos: ModeloDaIa[]
   gerencia: boolean
   chave: { origem: "oauth" | "colada"; em: string; por: string | null } | null
+  /** As chaves diretas guardadas (nunca a chave: o final dela, quando e por quem). */
+  diretas: { provedor: ProvedorDireto; final: string | null; em: string; por: string | null }[]
+  /** O que a reserva da plataforma pagou no mês para o espaço, e o limite (dólar). */
+  reserva: { usadoUsd: number; limiteUsd: number; existe: boolean }
   plataforma: boolean
   podeConectar: boolean
 }
@@ -54,6 +67,9 @@ export const conectarOpenRouter = (espaco: string) => chamarApi<{ url: string }>
 export const colarChaveDaIa = (espaco: string, chave: string) => chamarApi(`/api/espacos/${espaco}/ia/chave`, { method: "PUT", corpo: { chave } })
 /** Tira a chave do espaço: a IA volta à da plataforma, se houver. */
 export const desconectarIa = (espaco: string) => chamarApi(`/api/espacos/${espaco}/ia/chave`, { method: "DELETE" })
+/** Chave direta da Anthropic ou da OpenAI: o servidor confere no fornecedor antes de guardar. */
+export const colarChaveDireta = (espaco: string, provedor: ProvedorDireto, chave: string) => chamarApi(`/api/espacos/${espaco}/ia/chave/${provedor}`, { method: "PUT", corpo: { chave } })
+export const desconectarChaveDireta = (espaco: string, provedor: ProvedorDireto) => chamarApi(`/api/espacos/${espaco}/ia/chave/${provedor}`, { method: "DELETE" })
 /** `null` volta ao padrão da plataforma. */
 export const escolherModeloDaIa = (espaco: string, modelo: string | null) => chamarApi(`/api/espacos/${espaco}/ia/modelo`, { method: "PUT", corpo: { modelo } })
 

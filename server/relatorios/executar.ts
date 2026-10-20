@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Ambiente } from "../ambiente.js"
 import { enviarRelatorios, type DadosDoRelatorio, type SecaoDoEmail } from "../email.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
-import { motivoDoOpenRouter, registrarUso, TEXTO_DO_OPENROUTER, type IaPronta, type MotivoDoOpenRouter, type Uso } from "../ia/modelo.js"
+import { motivoDoOpenRouter, registrarUso, TEXTO_DO_OPENROUTER, type IaPronta, type MotivoDoOpenRouter, type OrigemDaIa, type Uso } from "../ia/modelo.js"
 import { diaCurto, faixa } from "../ia/textos.js"
 import { montarCorpo } from "./corpo.js"
 import { escreverResumo } from "./resumo.js"
@@ -128,8 +128,7 @@ export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: Con
     return { execucao: ctx.execucao, estado, motivo }
   }
   // O uso da IA é medido sempre que ela rodou (Q86 A), com o crédito que a execução de fato gastou.
-  let usoDaIa: { modelo: string; uso: Uso } | null = null
-  let creditos = 0
+  let usoDaIa: { modelo: string; uso: Uso; origem: OrigemDaIa } | null = null
   try {
     const sincronizada = ctx.conta?.sincronizadaAte
     if (!sincronizada || ctx.conta?.estado === "primeira_sincronizacao") return await parar("erro", "sem_dado")
@@ -140,19 +139,15 @@ export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: Con
     let corpo: Corpo
     let nota: string
     let dadoAte: string | null = null
-    let cobrar = 0
-
     if (ctx.relatorio.tipo === "resumo_ia") {
-      // O crédito foi reservado ao abrir (`relatorio_iniciar`); sem reserva, o espaço estava sem saldo.
-      if (!ctx.reservado) return await parar("sem_saldo", "sem_saldo")
+      // Os créditos saíram do produto (PD-131): o resumo roda sem saldo. A agenda ainda reserva 1 crédito ao abrir, quando
+      // há (`relatorio_iniciar`), e a conclusão sem cobrar devolve a reserva.
       const ia = op.ia === undefined ? await iaDaEmpresa(ambiente, job, ctx.empresa.id) : op.ia
       if (!ia) return await parar("erro", "ia_sem_configuracao")
       const limite = Math.max(10_000, op.prazo - Date.now() - 15_000)
       const escrito = await escreverResumo(ia, op.leitor, ctx, AbortSignal.timeout(limite))
-      usoDaIa = { modelo: ia.modelo, uso: escrito.uso }
+      usoDaIa = { modelo: ia.modelo, uso: escrito.uso, origem: ia.origem }
       if (!escrito.answer) return await parar("erro", "ia_sem_resposta")
-      // Só a resposta com dado entregue pela IA gasta (PD-064, como no Perguntar à IA): a conclusão confirma a reserva.
-      if (escrito.resposta && !escrito.resposta.semDado) cobrar = ctx.custo
       const periodo = { ...ctx.periodo, rotulo: faixa(ctx.periodo.de, ctx.periodo.ate) }
       corpo = {
         versao: 1,
@@ -173,7 +168,7 @@ export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: Con
     }
 
     const entregas: Entrega[] = [{ canal: "app", estado: "ok" }, ...(await entregarPorEmail(ambiente, ctx, corpo))]
-    creditos = await concluir(job, ctx, "ok", { corpo, nota: nota.length > 300 ? `${nota.slice(0, 299)}…` : nota, dadoAte, cobrar, entregas })
+    await concluir(job, ctx, "ok", { corpo, nota: nota.length > 300 ? `${nota.slice(0, 299)}…` : nota, dadoAte, cobrar: 0, entregas })
     return { execucao: ctx.execucao, estado: "ok" }
   } catch (e) {
     console.error("relatorios: execução", ctx.execucao, e)
@@ -188,8 +183,8 @@ export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: Con
     }
   } finally {
     if (usoDaIa) {
-      const { modelo, uso } = usoDaIa
-      await registrarUso(job, { empresa: ctx.empresa.id, pessoa: ctx.pessoa.id, funcionalidade: "resumos", modelo, uso, creditos }).catch((e: unknown) =>
+      const { modelo, uso, origem } = usoDaIa
+      await registrarUso(job, { empresa: ctx.empresa.id, pessoa: ctx.pessoa.id, funcionalidade: "resumos", modelo, uso, origem }).catch((e: unknown) =>
         console.error("relatorios: uso da IA", e),
       )
     }

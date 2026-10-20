@@ -182,7 +182,8 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, chat])
 
-  const semSaldo = ia.saldo < ia.custo
+  // Os créditos saíram do produto (PD-131): só a IA desligada bloqueia.
+  const semSaldo = false
   // A IA desligada no espaço bloqueia a pergunta; o 503 no meio da conversa dá o mesmo aviso até a próxima pergunta.
   const desligada = !ia.ligada
   const bloqueado = semSaldo || desligada

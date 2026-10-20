@@ -114,6 +114,8 @@ export type Pergunta = {
   importando?: boolean
   /** O contexto que o Administrador preencheu em Configurações (descrição, público, ofertas, canais, objetivos). */
   contexto?: Partial<Record<"descricao" | "site" | "publico" | "ofertas" | "canais" | "objetivos", string | null>> | null
+  /** O dossiê da empresa em texto (`dossieEmTexto` · PD-129): quando vem, toma o lugar do contexto acima. */
+  dossie?: string
 }
 
 const CAMPOS_DO_CONTEXTO = [
@@ -127,6 +129,7 @@ const CAMPOS_DO_CONTEXTO = [
 
 /** O contexto da empresa em linhas, para o agente usar nas recomendações (vazio quando nada foi preenchido). */
 function contextoEmTexto(p: Pergunta): string[] {
+  if (p.dossie) return ["", p.dossie, "Use o dossiê nas recomendações, não como dado da mídia."]
   const linhas = CAMPOS_DO_CONTEXTO.flatMap(([campo, rotulo]) => {
     const v = p.contexto?.[campo]?.trim()
     return v ? [`- ${rotulo}: ${v}`] : []

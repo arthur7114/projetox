@@ -10,7 +10,7 @@ import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { enviarPedidoDeCreditos } from "../email.js"
 import { comAnexos, temAnexo } from "../ia/anexos.js"
-import { iaDaEmpresa } from "../ia/configuracao.js"
+import { estadoDaIaDaEmpresa } from "../ia/configuracao.js"
 import { criarCopiloto, lerResposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
 import {
   modeloDoCatalogo,
@@ -24,6 +24,7 @@ import {
   type MotivoDoOpenRouter,
   type PassoDoModelo,
 } from "../ia/modelo.js"
+import { dossieEmTexto, lerDossie } from "../ia/dossie.js"
 import { faixa, type Vocabulario } from "../ia/textos.js"
 import type { AppDaApi } from "../tipos.js"
 
@@ -38,8 +39,8 @@ import type { AppDaApi } from "../tipos.js"
 //   GET  /api/espacos/:id/creditos            Créditos de IA do espaço (Q87 A)
 //   POST /api/espacos/:id/creditos/pedido     Comprar créditos: o pedido ao time da The Growth
 //
-// A resposta com dado gasta 1 crédito no servidor quando chega (PD-064); a interrompida antes dela, não. Cada pergunta
-// grava o uso do modelo na medição (Q49 A), com a chave secreta.
+// Os créditos saíram do produto (PD-131): nada é cobrado nem bloqueado por saldo, e `custo` vai zero para a tela que ainda
+// compara saldo e custo. Cada pergunta grava o uso do modelo na medição (Q49 A), com a chave secreta e a origem da chave.
 
 const Id = z.uuid()
 const IdDaConversa = z.string().min(8).max(64).regex(/^[\w-]+$/)
@@ -147,12 +148,12 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     const { data, error } = await banco(c).rpc("contexto_da_pergunta", { p_empresa: empresa.data })
     if (error) return erro(c, error)
     const d = data as ContextoDaPergunta
-    const ia = await iaDaEmpresa(ambiente, banco(c), empresa.data)
+    const { ia, motivo } = await estadoDaIaDaEmpresa(ambiente, banco(c), empresa.data)
     const modelo = ia ? modeloDoCatalogo(ia.modelo) : undefined
     // Quem gerencia o espaço: a tela diz a quem pedir para ligar a IA (PD-088).
     const { data: doEspaco } = ia ? { data: null } : await banco(c).rpc("ia_do_espaco", { p_espaco: d.espaco })
     const gerente = (doEspaco as { gerente?: string | null } | null)?.gerente ?? null
-    return c.json({ ligada: !!ia, espaco: d.espaco, saldo: d.saldo, custo: d.custo, modelo: ia ? { id: ia.modelo, nome: modelo?.nome ?? ia.modelo, imagem: modelo?.imagem ?? true } : null, gerente })
+    return c.json({ ligada: !!ia, motivo, espaco: d.espaco, saldo: d.saldo, custo: 0, modelo: ia ? { id: ia.modelo, nome: modelo?.nome ?? ia.modelo, imagem: modelo?.imagem ?? true } : null, gerente })
   })
 
   app.post("/api/empresas/:empresa/perguntar", autenticado, async (c) => {
@@ -176,12 +177,11 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     // Sem a Meta Ads com dado, a pergunta segue (PD-089): a IA responde com o que a pessoa mandou (print, pergunta) e diz
     // que a conta não está conectada, ou que ainda importa o histórico; as ferramentas de mídia voltam vazias.
     const comDado = !!ctx.conta && ctx.conta.estado !== "primeira_sincronizacao" && !!ctx.conta.sincronizadaAte
-    if (ctx.saldo < ctx.custo) return c.json({ erro: "sem_saldo" }, 402)
-    const ia = await iaDaEmpresa(ambiente, banco(c), empresa.data)
-    if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
+    const { ia, motivo: semIa } = await estadoDaIaDaEmpresa(ambiente, banco(c), empresa.data)
+    if (!ia) return c.json({ erro: semIa ?? "ia_sem_configuracao" }, semIa === "ia_limite_da_reserva" ? 429 : 503)
 
     // O contexto que a equipe preencheu (Configurações › Contexto da empresa); sem ele, a pergunta segue.
-    const { data: daEmpresa } = await db.rpc("contexto_da_empresa", { p_empresa: empresa.data })
+    const [{ data: daEmpresa }, dossie] = await Promise.all([db.rpc("contexto_da_empresa", { p_empresa: empresa.data }), lerDossie(db, empresa.data)])
     const { agente, lidos } = criarCopiloto(ia, db, {
       empresa: empresa.data,
       nome: ctx.empresa.nome,
@@ -190,6 +190,7 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
       conta: comDado ? ctx.conta : null,
       importando: ctx.conta?.estado === "primeira_sincronizacao",
       contexto: (daEmpresa as Record<string, string | null> | null) ?? null,
+      dossie: dossieEmTexto(dossie) || undefined,
     })
 
     // Histórico em texto, das últimas 12 trocas; a pergunta nova leva o contexto fixado da conversa.
@@ -222,7 +223,6 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     })
 
     const at = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
-    let creditos = 0
     const ui = createUIMessageStream<MensagemDoCopiloto>({
       originalMessages: messages as unknown as MensagemDoCopiloto[],
       execute: async ({ writer }) => {
@@ -281,12 +281,6 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
           : texto.trim() && !falhou
             ? { evidence: { dado: texto.trim().slice(0, 700) }, sources: fontesDaResposta(leuAConta, conta, lidos, comImagem) }
             : { evidence: { dado: motivo ? TEXTO_DO_OPENROUTER[motivo] : "Não consegui responder agora. Tente de novo em instantes." }, sources: "Contexto da conversa", semDado: true }
-        // Só a resposta com dado entregue pela IA gasta (PD-064); sem saldo na hora (outra pergunta levou), a resposta vai assim mesmo.
-        if (resposta && !resposta.semDado) {
-          const { error: e } = await db.rpc("cobrar_resposta", { p_empresa: empresa.data, p_titulo: pergunta })
-          if (e) console.error("ia: cobrar", e.message)
-          else creditos = 1
-        }
         writer.write({ type: "data-answer", data: answer })
         // Sem resposta por causa da conta do OpenRouter, o link leva aonde se resolve.
         const onde = !resposta && motivo ? { url: ONDE_RESOLVER_A_IA, title: "Abrir Integrações" } : ondeConferir(contexto)
@@ -310,7 +304,7 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
                 p_mensagens: todas,
               })
               .then(({ error: e }) => e && console.error("ia: conversa", e.message)),
-            registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "perguntar", modelo: ia.modelo, uso, creditos }),
+            registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "perguntar", modelo: ia.modelo, uso, origem: ia.origem }),
           ]),
         )
       },

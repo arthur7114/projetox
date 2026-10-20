@@ -11,7 +11,7 @@ import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { Task, TaskContent, TaskItem, TaskTrigger } from "@/components/ai-elements/task"
-import { COMPRAR_CREDITOS, CreditsNote, PECA_CREDITOS } from "@/components/domain/credits-note"
+import { CreditsNote } from "@/components/domain/credits-note"
 import { ToolResult } from "@/components/domain/tool-result"
 import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -737,20 +737,10 @@ function ConversaAtiva({
                       // O botão só vale na última resposta: um pedido antigo não gera de novo por engano.
                       return m.id === ultimaDoAgente?.id && !busy ? (
                         <div key={key} className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                          <Button onClick={() => gerar(p.data.rotulo, p.data.ajuste)} disabled={saldo < p.data.custo || iaDesligada} className="tabular-nums">
-                            {p.data.rotulo} · {creditosEm(p.data.custo)}
+                          {/* Os créditos saíram do produto (PD-131): o botão não mostra custo nem saldo. */}
+                          <Button onClick={() => gerar(p.data.rotulo, p.data.ajuste)} disabled={iaDesligada}>
+                            {p.data.rotulo}
                           </Button>
-                          <span className="text-xs text-muted-foreground tabular-nums">
-                            Saldo: {creditosEm(saldo)}.{" "}
-                            {saldo < p.data.custo &&
-                              (empresa.espaco.gerencia ? (
-                                <Link to={COMPRAR_CREDITOS} className={LINK}>
-                                  Comprar créditos
-                                </Link>
-                              ) : (
-                                PECA_CREDITOS
-                              ))}
-                          </span>
                         </div>
                       ) : null
                     if (p.type === "data-answer") return <AnswerBlocks key={key} a={p.data} showSources={fontes.length === 0} />
@@ -816,7 +806,7 @@ function ConversaAtiva({
                     {avaliavel && <AnswerFeedback value={m.metadata?.feedback} onChange={(f) => void avaliar(m.id, f)} label="Avaliar este resultado" />}
                     {!entrega && (m.metadata?.creditos ?? 0) > 0 && <span className="px-1 text-xs text-muted-foreground tabular-nums">{creditosEm(m.metadata?.creditos ?? 0)}</span>}
                     {mi === indiceDaUltimaEntrega && !busy && (
-                      <Button variant="outline" size="xs" onClick={() => gerar("Gerar de novo")} disabled={saldo < agente.custo || iaDesligada} className="ml-1 tabular-nums">
+                      <Button variant="outline" size="xs" onClick={() => gerar("Gerar de novo")} disabled={iaDesligada} className="ml-1 tabular-nums">
                         Gerar de novo · {creditosEm(agente.custo)}
                       </Button>
                     )}
@@ -842,7 +832,7 @@ function ConversaAtiva({
                   key={it.text}
                   suggestion={it.text}
                   onClick={() => escolher(it)}
-                  disabled={it.acao === "gerar" && saldo < agente.custo}
+                  disabled={it.acao === "gerar" && iaDesligada}
                   aria-label={preco ? `${it.text}, ${preco}` : it.text}
                   className="h-auto min-h-8 max-w-full shrink rounded-md px-3 py-1 text-left font-normal whitespace-normal"
                 >

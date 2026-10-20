@@ -286,7 +286,8 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
   })
 
   const busy = status === "submitted" || status === "streaming"
-  const semSaldo = ia.saldo < CUSTO_DO_DASHBOARD
+  // Os créditos saíram do produto (PD-131): só a IA desligada bloqueia.
+  const semSaldo = false
   const bloqueado = semSaldo || iaCaiu
   const leImagem = ia.modelo?.imagem !== false
   const vazia = messages.length === 0

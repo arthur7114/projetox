@@ -10,7 +10,7 @@ import { z } from "zod"
 
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
-import { iaDaEmpresa } from "../ia/configuracao.js"
+import { estadoDaIaDaEmpresa } from "../ia/configuracao.js"
 import type { IaPronta } from "../ia/modelo.js"
 import { rodarAgenda } from "../relatorios/agenda.js"
 import { executar, type Motivo } from "../relatorios/executar.js"
@@ -227,12 +227,14 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     if (!contexto.conta?.sincronizadaAte || contexto.conta.estado === "primeira_sincronizacao") return c.json({ erro: "sem_dado" }, 409)
     let ia: IaPronta | null | undefined
     if (r.tipo === "resumo_ia") {
-      if (contexto.saldo < 1) return c.json({ erro: "sem_saldo" }, 402)
-      ia = await iaDaEmpresa(ambiente, job, r.empresa)
-      if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
+      // Os créditos saíram do produto (PD-131): sem olhar saldo. Sem IA (sem chave, ou a reserva acabou), não roda.
+      const estado = await estadoDaIaDaEmpresa(ambiente, job, r.empresa)
+      ia = estado.ia
+      if (!ia) return c.json({ erro: estado.motivo ?? "ia_sem_configuracao" }, estado.motivo === "ia_limite_da_reserva" ? 429 : 503)
     }
 
-    const { data: aberto, error: e3 } = await job.rpc("relatorio_iniciar", { p_relatorio: r.id, p_pessoa: quem, p_teste: teste, p_enviar: enviar })
+    // `relatorio_abrir`: as mesmas conferências do `relatorio_iniciar`, sem reservar crédito (PD-131).
+    const { data: aberto, error: e3 } = await job.rpc("relatorio_abrir", { p_relatorio: r.id, p_pessoa: quem, p_teste: teste, p_enviar: enviar })
     if (e3) return erro(c, e3)
     const ctx = aberto as ContextoDaExecucao
     const resultado = await executar(ambiente, job, ctx, { leitor: db, prazo: Date.now() + 240_000, ia })
