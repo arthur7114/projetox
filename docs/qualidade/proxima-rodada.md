@@ -20,8 +20,8 @@ npm install
 
 ## Antes de tudo, nesta máquina
 
-- O `npm run e2e` precisa do Go (`brew install go`): instale se faltar (L-023).
-- O `npm run db:test` precisa do Postgres no PATH (`brew install postgresql@16`); o script já ajusta o locale do macOS.
+- O `npm run e2e` precisa do Go: no Mac, `brew install go`; no Windows, o portátil e as variáveis de `scripts/e2e/README.md` › Windows.
+- O `npm run db:test` precisa do Postgres 17 no PATH: no Mac, `brew install postgresql@17` (o script ajusta o locale); no Windows, `scripts/db-test/README.md`.
 - Leia o CLAUDE.md. Vale a regra de 2026-10-19: Claude decide o produto, registra a PD e audita sozinho; o Arthur revisa.
 
 ## O que fazer, na ordem

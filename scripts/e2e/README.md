@@ -73,9 +73,48 @@ openrouter-falsa.mjs  o login do OpenRouter (Permitir; Cancelar volta sem `state
                   (montar, perguntar ou a fonte que falta), a leitura dos achados e os Insights. GET
                   /openrouter/registro devolve o que a API pediu (modelo, chave, ferramentas, imagens, cache)
 API ───────────── server/ com as variáveis de produção
-app ───────────── o build de produção no `vite preview` (portas 5173 e 4111: pare o `npm run dev` antes)
+app ───────────── o build de produção no `vite preview` (portas $E2E_PORTA_WEB e $E2E_PORTA_API, padrão 5173 e 4111)
 ```
 
 Cache, logs, e-mails (`correio.jsonl`) e fotos das telas ficam em `$E2E_CACHE` (padrão `/tmp/thegrowth-e2e`).
 Chromium em `$E2E_CHROMIUM` (padrão `/opt/pw-browsers/chromium`). `subir.sh` e `parar.sh` sobem e derrubam o
 ambiente sem rodar o roteiro, para testar à mão.
+
+Portas: Postgres 54329, Supabase Auth 9999, gateway 54321 e SMTP 2525 fixas, então um e2e por máquina de cada vez; o
+app e a API em `E2E_PORTA_WEB` e `E2E_PORTA_API` (padrão 5173 e 4111, as do `npm run dev`). Com alguma ocupada,
+`subir.sh` para antes de começar e diz qual.
+
+## Windows (Git Bash ou PowerShell, sem administrador)
+
+Uma vez por máquina, em `C:\Users\kbrit\tools\`, só dos sites oficiais e sem instalador:
+
+- `postgres17`: o zip de binários do Postgres 17 da EnterpriseDB (enterprisedb.com/download-postgresql-binaries), a
+  pasta `pgsql` do zip;
+- `go`: o zip do Go para `windows-amd64` do go.dev/dl.
+
+O navegador é o Chrome da máquina (ou o Edge, se não houver Chrome); `E2E_CHROMIUM` troca. O primeiro `npm run e2e`
+compila o Supabase Auth (`gotrue.exe`, uns 5 min) em `%TEMP%\thegrowth-e2e`.
+
+Antes do `npm run e2e`, no mesmo terminal (Git Bash):
+
+```bash
+export PATH="/c/Users/kbrit/tools/postgres17/bin:/c/Users/kbrit/tools/go/bin:$PATH"
+export npm_config_script_shell="C:/Program Files/Git/bin/bash.exe"
+export E2E_PORTA_WEB=5299 E2E_PORTA_API=4299
+```
+
+No PowerShell:
+
+```powershell
+$env:PATH = "C:\Users\kbrit\tools\postgres17\bin;C:\Users\kbrit\tools\go\bin;$env:PATH"
+$env:npm_config_script_shell = "C:/Program Files/Git/bin/bash.exe"
+$env:E2E_PORTA_WEB = "5299"; $env:E2E_PORTA_API = "4299"
+```
+
+- `npm_config_script_shell`: sem ela, o npm roda o script no `cmd.exe`, e o `bash` de lá é o atalho do WSL.
+- `E2E_PORTA_*`: a coordenação deixa o `npm run dev` em 5173 e 4111. Qualquer par livre serve.
+- O que muda no Windows (`comum.sh`): caminhos `C:/…` para os programas nativos, Postgres só em TCP e com locale `C`,
+  o gotrue compilado sem `SO_REUSEPORT` (o Windows não tem) e o `parar.sh` derruba quem escuta nas portas do ambiente
+  (`netstat` e `taskkill`), porque o PID do Git Bash não é o do processo nativo.
+- Os `.sh` precisam de LF (`.gitattributes` na raiz). Erro `$'\r': command not found` é um `.sh` com CRLF de um
+  checkout antigo: apague o arquivo e rode `git checkout -- scripts/`.

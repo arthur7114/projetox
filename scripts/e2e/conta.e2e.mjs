@@ -8,7 +8,7 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs"
 import { deflateSync, crc32 } from "node:zlib"
 import { chromium } from "playwright-core"
 
-const APP = "http://localhost:5173"
+const APP = `http://localhost:${process.env.E2E_PORTA_WEB ?? 5173}`
 const AQUI = `${process.env.E2E_CACHE ?? "/tmp/thegrowth-e2e"}/`
 const FOTOS = `${AQUI}fotos`
 mkdirSync(FOTOS, { recursive: true })
@@ -41,7 +41,7 @@ function linkDo(email) {
 
 // Meta de mentira, banco e job (scripts/e2e/meta-falsa.mjs · gateway.mjs).
 const GW = "http://127.0.0.1:54321"
-const API = "http://localhost:4111"
+const API = `http://localhost:${process.env.E2E_PORTA_API ?? 4111}`
 const gw = (caminho, corpo) => fetch(`${GW}${caminho}`, corpo === undefined ? {} : { method: "POST", body: JSON.stringify(corpo) }).then((r) => r.json())
 /** O job de hora em hora; `esperar` devolve o resumo da rodada (sem ele, o job responde 202 e roda depois). */
 async function job(segredo = readFileSync(`${AQUI}cron.secret`, "utf8").trim(), esperar = true) {
