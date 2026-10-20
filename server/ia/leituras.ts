@@ -25,6 +25,9 @@ const Leitura = z.object({
   recomendacao: z.string().describe("Uma ação concreta e o que observar depois dela. Até 320 caracteres."),
 })
 
+/** As métricas a que um item dos Insights pode levar (o Desempenho aberto nela · PD-136), nos ids da tela. */
+const METRICAS_DO_INSIGHT = ["leads", "cpl", "ctr", "cpm", "cpc", "spend", "roas"] as const
+
 const Insights = z.object({
   itens: z
     .array(
@@ -34,6 +37,10 @@ const Insights = z.object({
         dado: z.string().describe("Os números que sustentam, com o período. Até 200 caracteres."),
         recomendacao: z.string().optional().describe("Só em Pode melhorar: o que fazer. Até 200 caracteres."),
         campanha: z.string().optional().describe("O id da campanha de que o item fala, se falar de uma."),
+        metrica: z
+          .enum(METRICAS_DO_INSIGHT)
+          .optional()
+          .describe("A métrica principal de que o item fala: leads (o resultado: conversões, leads ou conversas), cpl (o custo por resultado), ctr, cpm, cpc, spend (investimento) ou roas."),
       }),
     )
     .describe("Até 4 itens."),
@@ -56,7 +63,7 @@ function lerInsights(r: z.infer<typeof Insights>) {
     .map((i) => {
       const recomendacao = cortar(i.recomendacao, 200)
       const campanha = i.campanha?.trim()
-      return { grupo: i.grupo, titulo: cortar(i.titulo, 80), dado: cortar(i.dado, 200), ...(recomendacao ? { recomendacao } : {}), ...(campanha ? { campanha } : {}) }
+      return { grupo: i.grupo, titulo: cortar(i.titulo, 80), dado: cortar(i.dado, 200), ...(recomendacao ? { recomendacao } : {}), ...(campanha ? { campanha } : {}), ...(i.metrica ? { metrica: i.metrica } : {}) }
     })
     .filter((i) => i.titulo && i.dado)
     .slice(0, 4)
@@ -116,7 +123,7 @@ function sistemaDosInsights(): string {
     "Você escreve os Insights do Início da The Growth: o que pode melhorar e o que vai bem na mídia paga da empresa, lendo a Meta Ads.",
     "Você recebe o mês até ontem, o mês passado, a semana contra a anterior (total e por campanha), as metas do mês e os achados abertos.",
     "Até 2 itens por grupo, só quando o dado sustenta; nenhum é melhor que um item fraco. Não repita o que já é um achado aberto.",
-    "Pode melhorar traz o dado e a recomendação; Indo bem traz o dado.",
+    "Pode melhorar traz o dado e a recomendação; Indo bem traz o dado. Diga a métrica principal de cada item: o Início leva a ela.",
     "Entregue chamando a ferramenta escrever_insights uma vez.",
     VOZ,
   ].join("\n")

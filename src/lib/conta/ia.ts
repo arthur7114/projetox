@@ -81,6 +81,8 @@ export type ItemDeInsight = {
   nivel: "conta" | "campanha"
   entidadeId?: string
   entidade?: string
+  /** A métrica de que o item fala (desde 20/10 · PD-136): o item da conta inteira leva ao Desempenho nela. */
+  metrica?: "leads" | "cpl" | "ctr" | "cpm" | "cpc" | "spend" | "roas"
 }
 export type InsightsDaIa = { itens: ItemDeInsight[]; dadoAte: string; sincronizadaEm: string | null; geradoEm: string }
 export const useInsights = (empresa: string) => useApi<{ insights: InsightsDaIa | null }>(`/api/empresas/${empresa}/insights`)
