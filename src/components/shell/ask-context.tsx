@@ -30,6 +30,12 @@ type Ctx = {
   setExpanded: (v: boolean) => void
   header: HeaderSelection
   setHeader: (patch: Partial<HeaderSelection>) => void
+  /**
+   * Abre o painel e faz a pergunta numa conversa nova (a primeira tela de Agentes manda ao copiloto a pergunta de número ·
+   * PD-141). O painel lê `pergunta` quando fica pronto e chama `perguntar` com nulo depois de enviar.
+   */
+  pergunta: string | null
+  perguntar: (texto: string | null) => void
   /** A tela tem a própria caixa de conversa (o Início · PD-135): o botão Perguntar à IA do topo sai, por redundante. */
   conversaNaTela: boolean
   setConversaNaTela: (v: boolean) => void
@@ -47,6 +53,7 @@ export function AskContextProvider({ children }: { children: ReactNode }) {
   const [pinned, setPinned] = useState<AskScreenContext | null>(null)
   const [open, setOpenState] = useState(false)
   const [expanded, setExpanded] = useState(false)
+  const [pergunta, setPergunta] = useState<string | null>(null)
   // O período começa no de verdade ("Este mês", até hoje; no dia 1, os últimos 7 dias).
   const [header, setHeaderState] = useState<HeaderSelection>(() => ({ company: empresaAberta?.nome ?? "", period: periodoPadrao().rotulo, comparison: "vs período anterior" }))
   const setHeader = useCallback((patch: Partial<HeaderSelection>) => setHeaderState((h) => ({ ...h, ...patch })), [])
@@ -69,9 +76,16 @@ export function AskContextProvider({ children }: { children: ReactNode }) {
     setScreen(c)
     setPinned(c)
   }, [])
+  const perguntar = useCallback(
+    (texto: string | null) => {
+      setPergunta(texto)
+      if (texto) setOpen(true)
+    },
+    [setOpen],
+  )
   const value = useMemo(
-    () => ({ screen, setScreen, pinned, repin, pinContext, open, setOpen, expanded, setExpanded, header, setHeader, conversaNaTela, setConversaNaTela, conversaPedida, continuarConversa, atenderConversa }),
-    [screen, pinned, repin, pinContext, open, setOpen, expanded, header, setHeader, conversaNaTela, conversaPedida, continuarConversa, atenderConversa],
+    () => ({ screen, setScreen, pinned, repin, pinContext, open, setOpen, expanded, setExpanded, header, setHeader, conversaNaTela, setConversaNaTela, conversaPedida, continuarConversa, atenderConversa, pergunta, perguntar }),
+    [screen, pinned, repin, pinContext, open, setOpen, expanded, header, setHeader, conversaNaTela, conversaPedida, continuarConversa, atenderConversa, pergunta, perguntar],
   )
   return <AskContext.Provider value={value}>{children}</AskContext.Provider>
 }

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react"
+import { Link } from "react-router"
 
-import { creditosEm, type AgenteNaTela } from "@/lib/conta/agentes"
+import type { AgenteNaTela } from "@/lib/conta/agentes"
+import { diaEMes } from "@/lib/conta/mercado"
 
 /** Uma etapa de Entrada → Processo → Saída: rótulo à esquerda, conteúdo à direita (Geist · PD-076), sem marcador desenhado. */
 function Etapa({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -13,10 +15,11 @@ function Etapa({ titulo, children }: { titulo: string; children: ReactNode }) {
 }
 
 /**
- * O agente por dentro (PD-058 · PRD § 21): quando usar, Entrada → Processo → Saída e o custo. Entrada mostra o que a pessoa
+ * O agente por dentro (PD-058 · PRD § 21): quando usar, Entrada → Processo → Saída e o contexto que ele lê (o dossiê ·
+ * PD-144), sem custo (PD-131). Entrada mostra o que a pessoa
  * informa e o que o agente lê sozinho da empresa. O texto vem do catálogo do servidor, no vocabulário da empresa (PD-048).
  */
-export function AgentAbout({ agente, custoResposta }: { agente: AgenteNaTela; custoResposta: number }) {
+export function AgentAbout({ agente, empresa, atualizadoEm }: { agente: AgenteNaTela; empresa: string; atualizadoEm: string | null }) {
   return (
     <dl className="@container flex flex-col" aria-label="Como o agente trabalha">
       <Etapa titulo="Quando usar">{agente.resolve}</Etapa>
@@ -37,8 +40,14 @@ export function AgentAbout({ agente, custoResposta }: { agente: AgenteNaTela; cu
           ))}
         </ul>
       </Etapa>
-      <Etapa titulo="Custo">
-        <span className="text-foreground tabular-nums">Entrega: {creditosEm(agente.custo)}.</span> Pedir e responder às perguntas do agente não gastam. Depois da entrega, cada resposta com dado custa {creditosEm(custoResposta)}.
+      <Etapa titulo="Entrega">
+        <span className="text-foreground">{agente.entrega}.</span>
+      </Etapa>
+      <Etapa titulo="Contexto">
+        {atualizadoEm ? `O dossiê da ${empresa}, atualizado em ${diaEMes(atualizadoEm.slice(0, 10))}.` : `A ${empresa} ainda não tem dossiê.`}{" "}
+        <Link to="/settings?secao=context" className="font-medium text-link underline-offset-2 hover:underline">
+          {atualizadoEm ? "Ver o dossiê" : "Montar o dossiê"}
+        </Link>
       </Etapa>
     </dl>
   )

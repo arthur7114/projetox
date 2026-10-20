@@ -1326,6 +1326,8 @@ DESIGN.md (Voz · Don't · Evidence · Status Note · Área em breve · Cartão 
 
 > 2026-09-23 — Q34 respondida (PD-047): o anel e o ícone ficam, com o anel lendo valor ÷ alvo em toda métrica; no celular, "Precisa de ação" sobe para logo depois do destaque.
 
+> 2026-10-20 — PD-140: na área Agentes, os cartões e a abertura da conversa têm arte própria por agente; a regra de ícone segue no resto do produto.
+
 ---
 
 ## PD-047 — Leitura de meta: valor ÷ alvo em toda métrica, excesso marcado; "Precisa de ação" logo depois do destaque no celular
@@ -2248,6 +2250,9 @@ PD-021 (nota: estilo) · PD-024 (nota: forma) · PD-045 (nota: uso das cores) ·
 
 
 > 2026-09-30 — PD-086: cor, fonte e raio passam a vir do design system da marca (modo claro, barra lateral no oceano, Geist e Poppins, raio 0,45rem). O resto desta decisão segue.
+
+> 2026-10-20 — PD-140 e PD-141: a primeira tela de Agentes volta a ser grade de cartões, com arte própria por agente e o pedido no centro; a lista mestre-detalhe sai.
+
 ---
 
 ## PD-077 — Início sem anel de meta nos cartões
@@ -2689,6 +2694,8 @@ Impacts:
 PD-058 · PD-085 (notas) · ADR-001 (nota) · screen-contracts.md (06 · 06.1) · information-architecture.md (Marketing OS · rotas) · journeys.md (J5) · DESIGN.md · `supabase/migrations/20261016130000_marketing_os.sql` · `server/ia/agentes/*` · `server/ia/ferramentas.ts` · `server/rotas/agentes.ts` · `src/features/agents/*` · `src/lib/conta/agentes.ts` · `src/app/agents.tsx` (só os favoritos)
 
 ---
+
+> 2026-10-20 — PD-141: a primeira tela de Agentes é o pedido no centro, encaminhado ao agente certo ou ao copiloto; os cartões ficam embaixo.
 
 ## PD-091 — Dashboards de verdade: predefinidos da Meta Ads, criar por prompt e link público vivo
 
@@ -3742,6 +3749,139 @@ Decidida por Claude, a partir da reunião de 19/10 (README e plano da frente GEO
 
 Impacts:
 `server/geo/metricas.ts` · `features/geo/geo-screen.tsx`
+
+---
+
+## PD-140 — Agentes com arte própria: exceção à regra do ladrilho de ícone
+
+Status: Accepted
+Date: 2026-10-20
+Revê a PD-046 (linha "ícone") e a PD-076 (linhas "ícone" e "catálogo") só na área Agentes. Pedido explícito da reunião de 19/10 ("mais bonitos, interessantes, atrativos"; "pro cara entrar e falar, meu Deus, eu estou entrando em Nárnia").
+
+Decision:
+```
+onde          os cartões dos agentes na primeira tela de Agentes (/agents) e a abertura da conversa vazia (06.1); em
+              nenhum outro lugar: item de lista, menu, tabela e as outras telas seguem sem ladrilho de ícone
+arte          uma composição por agente em SVG (src/features/agents/components/arte.tsx): o que ele entrega desenhado
+              (a rota do plano, o funil, os criativos em leque, as linhas do texto, a régua do briefing), sobre o
+              oceano com brilho azul e ciano e a trama de pontos; só tokens da marca (oceano, azul, ciano, névoa e o
+              violeta pontual), nada de hex solto; decorativa (aria-hidden), o nome vem em texto ao lado
+brilho        o oceano com brilho, que a PD-086 deixa para materiais, entra também no pedido do topo de /agents
+cartão        a arte em cima; o nome e a categoria; "Entrega:" com o trabalho concreto; um exemplo de pedido que abre o
+              agente com ele já enviado; o que falta na empresa (GA4, loja) ou o modo diferente (sem Meta Ads, lê o
+              print; sem CRM, modelo sem número); a estrela de favorito; sem preço (PD-131)
+movimento     entrada em cascata curta e a arte que sobe 4px no passar do mouse, só com prefers-reduced-motion livre
+```
+
+Why:
+Decidida por Claude a partir do pedido explícito. A PD-076 trocou a grade com ladrilho por uma lista mestre-detalhe porque o ladrilho repetia o mesmo ícone genérico em 21 itens e não dizia nada. A arte daqui é outra coisa: cada agente tem um desenho próprio que mostra a entrega, e a tela deixa de ser uma lista de nomes para ser uma vitrine do que dá para pedir. A exceção fica presa a Agentes para o resto do produto não voltar ao slop.
+
+Impacts:
+PD-046 (nota) · PD-076 (nota) · PD-058 (catálogo) · DESIGN.md · screen-contracts.md (06 · 06.1) · `src/features/agents/catalogo.tsx` · `src/features/agents/components/arte.tsx` · `server/ia/agentes/catalogo.ts` (`entrega`)
+
+---
+
+## PD-141 — Agentes começa pela conversa: o pedido no centro, encaminhado ao agente certo ou ao copiloto
+
+Status: Accepted
+Date: 2026-10-20
+Muda a primeira tela do contrato 06 (era o catálogo "Nova conversa", PD-090). Usa a caixa única (PD-105) e a biblioteca de widgets (PD-104).
+
+Decision:
+```
+primeira tela  /agents abre com "O que vamos resolver hoje?" sobre o oceano, a caixa única grande (com microfone), quatro
+               pedidos para começar (os exemplos dos agentes mais pedidos que rodam na empresa), a linha do dossiê e,
+               embaixo, "Ou escolha o agente" com busca, abas, favoritos e os cartões (PD-140)
+encaminhar     POST /api/empresas/:id/agentes/encaminhar { texto }: a IA do espaço escolhe, entre os agentes que rodam
+               na empresa, o que entrega o pedido; pergunta de número ("quanto gastei", "como foi a semana") vai ao
+               copiloto; sem resposta do modelo, a escolha sai pelas palavras do pedido (nome, problema, entrega e
+               exemplos do agente); a chamada entra na medição como marketing-os, sem cobrança
+agente         a conversa abre em /agents/:id com o pedido no estado da navegação (não na URL), enviado sozinho uma vez,
+               com a linha "A The Growth chamou o … para este pedido."
+copiloto       o Perguntar à IA abre ao lado com a pergunta numa conversa nova (useAskContext › perguntar)
+widgets        os agentes têm a ferramenta mostrar_widget quando a Meta Ads tem dado: gráfico ou os criativos em
+               cartões com miniatura, montados no servidor com o dado do banco, na parte data-widget, com o mesmo
+               renderizador do Perguntar à IA; no histórico do modelo, o widget vira o resumo em texto
+```
+
+Why:
+Pedido da reunião ("a primeira tela já é conversa: chat no centro, cartões dos agentes embaixo"). Decidida por Claude a forma: quem escolhe o agente é a IA, porque a pessoa descreve o problema e não sabe o nome do agente; pergunta de número não vira conversa com agente porque o copiloto responde na hora, com o gráfico. O pedido não vai na URL para não ficar no histórico do navegador nem em log.
+
+Impacts:
+PD-090 (nota) · PD-105 · PD-104 · contrato 06 e 06.1 · `server/rotas/agentes.ts` · `server/ia/agentes/agente.ts` · `src/features/agents/*` · `src/components/shell/ask-context.tsx` · `src/components/shell/ask-panel-empresa-real.tsx` · `scripts/e2e`
+
+---
+
+## PD-142 — "Aplicar com agente" só leva a agente que roda
+
+Status: Accepted
+Date: 2026-10-20
+Corrige o defeito 10 da reunião de 19/10 (o "Aplicar com agente" de Processos abriu o Analista de funil, que não roda sem GA4).
+
+Decision:
+```
+regra          o botão de um documento de Conhecimento abre o agente do documento quando ele roda na empresa; sem a
+               fonte de que ele depende (GA4, loja), abre o agente que faz o trabalho parecido (catálogo do servidor ›
+               alternativa); sem nenhum, vira "Precisa do GA4" ou "Precisa de loja" e leva a Integrações
+alternativas   Analista de funil → Planejador de Growth (os experimentos sobre a Meta Ads); Especialista em
+               rastreamento e Analista de e-commerce ficam sem alternativa e dizem o que falta
+conversa       aberta direto num agente sem a fonte, a conversa diz o que falta, o caminho para conectar e "Fazer com o
+               …", que leva à alternativa com o mesmo contexto
+contexto       o chip do material diz o nome do documento desde o primeiro instante ("Material: Revisão do funil")
+```
+
+Why:
+Decidida por Claude. Levar a uma tela que só diz "não roda" é um beco. A alternativa só existe quando o trabalho é de fato parecido: o rastreamento e a loja não têm substituto honesto, e aí a tela diz o que falta.
+
+Impacts:
+contrato 06.1 · contrato 10 (Conhecimento) · `src/components/domain/aplicar-com-agente.tsx` · `src/features/processes/processes-screen.tsx` · `src/features/learn/components/material-list.tsx` · `server/ia/agentes/catalogo.ts` · `src/lib/conta/agentes.ts`
+
+---
+
+## PD-143 — Os agentes falam o vocabulário da conta
+
+Status: Accepted
+Date: 2026-10-20
+Aplica a PD-048 e a PD-097 às instruções dos agentes. Corrige o defeito 9 da reunião de 19/10 (o Planejador falou em 1 conversão e CPA de R$ 1.649 numa conta de conversas, 133 a R$ 7,57).
+
+Decision:
+```
+regra          numa conta de leads ou de conversas, as instruções de todo agente proíbem "conversão", "CPA", "compra",
+               "receita" e "ROAS" para o resultado: leads e CPL, ou conversas e custo por conversa
+planejador     o objetivo de campanha proposto é o que casa com o que a conta otimiza: Vendas (compra), Cadastros
+               (lead) ou Engajamento com mensagens (conversas no WhatsApp, Messenger ou Direct); a projeção usa o custo
+               histórico do mesmo resultado
+créditos       as instruções não falam mais de crédito nem de preço (PD-131)
+```
+
+Why:
+O vocabulário já vinha da conta desde a PD-097, mas o papel do Planejador falava de "objetivo" sem dizer qual, e o modelo voltava ao padrão de quem vende. A conversa vista na reunião provavelmente era anterior à troca automática do vocabulário (o mesmo período de 90 dias com 1 compra), mas a regra explícita fecha o caminho para o modelo cair nisso de novo. Decidida por Claude.
+
+Impacts:
+PD-048 · PD-097 · `server/ia/agentes/instrucoes.ts` · `server/ia/agentes/catalogo.ts` (`{objetivo}`)
+
+---
+
+## PD-144 — O contexto da empresa a um clique do agente
+
+Status: Accepted
+Date: 2026-10-20
+Usa o dossiê da PD-129. Pedido da reunião ("Onde é que a pessoa bota o contexto da empresa aqui?").
+
+Decision:
+```
+topo           a barra de cima de Agentes troca o saldo (PD-131) por "Contexto da empresa", que leva a Configurações ›
+               Contexto da empresa
+primeira tela  "Os agentes leem o dossiê da {empresa}, atualizado em {dia}. Ver o dossiê" (ou "ainda não tem dossiê…
+               Montar o dossiê")
+conversa       a abertura do agente diz que ele lê o dossiê, com a data e o link; "Sobre o agente" ganha a linha Contexto
+```
+
+Why:
+Decidida por Claude. O William não achou onde o contexto ficava; o dossiê é o que todo agente lê, então o caminho para ele mora onde o agente está.
+
+Impacts:
+contrato 06 e 06.1 · `src/features/agents/components/topo.tsx` · `src/features/agents/components/agent-about.tsx` · `src/features/agents/marketing-os.tsx`
 
 ---
 

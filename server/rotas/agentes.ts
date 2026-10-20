@@ -34,6 +34,8 @@ import {
   type Uso,
 } from "../ia/modelo.js"
 import { nomes, VOZ, type Vocabulario } from "../ia/textos.js"
+import { lerWidget, type Widget } from "../../shared/widgets/esquema.js"
+import { resumoDoWidget } from "../../shared/widgets/resumo.js"
 import type { AppDaApi } from "../tipos.js"
 
 // O Marketing OS de verdade (PD-085 · PD-090 · contratos 06 e 06.1), com a sessão da pessoa:
@@ -75,6 +77,7 @@ const PedidoDeConversa = z.object({
   ajuste: z.string().max(400).optional(),
   contexto: ContextoFixado.optional(),
 })
+const PedidoDeEncaminhar = z.object({ texto: z.string().min(1).max(4000) })
 const Avaliacao = z.object({ feedback: z.enum(["util", "nao-util"]).nullable() })
 const RespostaAProposta = z.object({ conversa: IdDaConversa, mensagem: IdDaMensagem, proposta: z.string().min(1).max(80), aceita: z.boolean() })
 const EntregaNoAchado = z.object({ mensagem: IdDaMensagem, parte: z.number().int().min(0).max(40) })
@@ -124,6 +127,8 @@ export type PartesDoAgente = {
   proposta: PropostaNaTela
   /** O título gerado para a conversa nova (transiente: a barra lateral troca o provisório por ele). */
   titulo: { titulo: string }
+  /** Gráfico ou cartões de criativo da biblioteca (PD-104 · PD-141), montados no servidor com o dado do banco. */
+  widget: Widget
 }
 export type MetadadosDoAgente = { at?: string; creditos?: number; gerar?: boolean; ajuste?: string; feedback?: string }
 type MensagemDoAgente = UIMessage<MetadadosDoAgente, PartesDoAgente>
@@ -169,6 +174,7 @@ function paraTela(a: AgenteDoCatalogo, v: Vocabulario | null, ctx?: Pick<Context
     icone: a.icone,
     resolve: t(a.resolve),
     resumo: t(a.resumo),
+    entrega: t(a.entrega),
     descricao: t(a.descricao),
     paraQuem: t(a.paraQuem),
     oQuePedir: a.oQuePedir.map(t),
@@ -188,6 +194,8 @@ function paraTela(a: AgenteDoCatalogo, v: Vocabulario | null, ctx?: Pick<Context
           semMidia: a.precisaDeMidia && !temMidiaEm(ctx),
           // Sem CRM conectado, o Gestor de CRM entrega o modelo sem número (PD-085).
           semNumero: a.requer === "crm" && !temFonte(ctx, "crm"),
+          // Quem faz o trabalho parecido sem a fonte que falta (PD-142): só se ele roda nesta empresa.
+          alternativa: falta && a.alternativa && !faltaPara(agenteDoCatalogo(a.alternativa) as AgenteDoCatalogo, ctx) ? a.alternativa : null,
         }
       : {}),
   }
@@ -276,6 +284,10 @@ function historico(ms: MensagemGravada[], ultimaEntrega: Entrega | undefined): {
             return `[Propôs mover R$ ${x.valorPorDia} por dia de ${x.de?.nome} para ${x.para?.nome}: ${estado}.]`
           }
           if (p.type === "data-notice") return `[Aviso: ${(p.data as PartesDoAgente["notice"]).texto}]`
+          if (p.type === "data-widget") {
+            const w = lerWidget(p.data)
+            return w ? `[Mostrou: ${resumoDoWidget(w)}]` : ""
+          }
           return ""
         })
         .filter(Boolean)
@@ -325,6 +337,59 @@ async function gerarTitulo(ia: IaPronta, a: AgenteDoCatalogo, pedido: string): P
   )
   const t = r.saida?.titulo.replace(/["“”.]+/g, "").replace(/\s+/g, " ").trim()
   return { titulo: t ? curto(primeiraMaiuscula(t), 80) : null, uso: r.uso }
+}
+
+/** Sem acento e em minúsculas, para comparar palavras. */
+const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+const palavras = (s: string) => new Set(semAcento(s).split(/[^a-z0-9]+/).filter((w) => w.length > 3))
+
+/** Pergunta de número sobre a conta: vai ao copiloto (o Perguntar à IA responde com o dado e o gráfico). */
+const PERGUNTA_DE_NUMERO = /^(quanto|quantos|quantas|como (foi|esta|estao|anda|andam)|qual (foi|e|o|a)|quais (foram|sao)|o que mudou|por que)\b/
+
+/**
+ * A escolha pelas palavras (quando o modelo não responde): o agente cujo nome, problema, entrega e exemplos mais se
+ * parecem com o pedido; pergunta de número, ou pedido sem nenhum agente parecido, vai ao copiloto.
+ */
+export function porPalavras(texto: string, candidatos: readonly AgenteDoCatalogo[], v: Vocabulario | null): string {
+  const t = semAcento(texto.trim())
+  const doPedido = palavras(t)
+  let melhor: { id: string; pontos: number } = { id: "copiloto", pontos: 0 }
+  for (const a of candidatos) {
+    const doAgente = palavras(comVocabulario([a.nome, a.nomeCurto, a.resolve, a.resumo, a.entrega, ...a.starters, ...a.saida].join(" "), v))
+    let pontos = 0
+    for (const w of doPedido) if (doAgente.has(w) || [...doAgente].some((x) => x.length > 5 && (x.startsWith(w) || w.startsWith(x)))) pontos += 1
+    if (pontos > melhor.pontos) melhor = { id: a.id, pontos }
+  }
+  if (PERGUNTA_DE_NUMERO.test(t) && melhor.pontos < 3) return "copiloto"
+  return melhor.pontos >= 2 ? melhor.id : "copiloto"
+}
+
+/** A escolha pela IA: um agente que roda nesta empresa, ou o copiloto. */
+async function encaminhar(ia: IaPronta, texto: string, candidatos: readonly AgenteDoCatalogo[], v: Vocabulario): Promise<{ destino: string | null; uso: Uso } | null> {
+  if (!candidatos.length) return null
+  const ids = candidatos.map((a) => a.id) as [string, ...string[]]
+  const Escolha = z.object({
+    destino: z.enum([...ids, "copiloto"] as [string, ...string[]]).describe("O id do agente que resolve o pedido, ou copiloto."),
+    motivo: z.string().describe("Em uma frase curta, por que esse destino."),
+  })
+  const lista = candidatos.map((a) => `- ${a.id}: ${a.nome}. ${comVocabulario(a.resolve, v)}. Entrega: ${comVocabulario(a.entrega, v)}.`).join("\n")
+  const r = await escrever(
+    ia,
+    "encaminhar_pedido",
+    "Escolhe quem resolve o pedido.",
+    Escolha,
+    [
+      "Você é a porta de entrada dos agentes da The Growth: lê o pedido da pessoa e escolhe quem resolve.",
+      "Pedido de trabalho (um plano, uma análise com recomendação, textos, peças, um relatório, uma apresentação, um briefing) vai ao agente cuja entrega resolve o pedido.",
+      "Pergunta de número sobre a conta (quanto gastou, como foi a semana, qual campanha teve o menor custo) vai ao copiloto, que responde na hora com o dado.",
+      "Na dúvida entre dois agentes, o que entrega exatamente o que a pessoa pediu. Pedido que nenhum agente resolve vai ao copiloto.",
+      "",
+      "Agentes que rodam nesta empresa:",
+      lista,
+    ].join("\n"),
+    `Pedido: ${curto(texto, 1500)}`,
+  )
+  return { destino: r.saida?.destino ?? null, uso: r.uso }
 }
 
 /** O corpo em JSON; inválido vira nulo (e o zod recusa). */
@@ -405,7 +470,7 @@ function fontesParaConferir(usadas: Set<string>): { url: string; title: string }
 
 /** A linha de fontes da entrega e da resposta, pelo que a API viu ler (não pelo que o modelo disse). */
 function linhaDeFontes(usadas: Set<string>, conta: string | null, lidos: Set<string>, comPrint: boolean): string {
-  const midia = usadas.has("consultar_midia") || usadas.has("detalhar_midia") || usadas.has("anuncios")
+  const midia = usadas.has("consultar_midia") || usadas.has("detalhar_midia") || usadas.has("anuncios") || usadas.has("mostrar_widget")
   const extras = [usadas.has("buscar_metas") && "metas", usadas.has("buscar_achados") && "achados", usadas.has("contexto_da_empresa") && "contexto da empresa", comPrint && "print anexado"].filter(Boolean) as string[]
   const base = midia ? ["Meta Ads", conta, [...lidos][0]].filter(Boolean).join(" · ") : ""
   const resto = extras.length > 1 ? `${extras.slice(0, -1).join(", ")} e ${extras[extras.length - 1]}` : (extras[0] ?? "")
@@ -442,6 +507,30 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
       meta: estadoDaMidia(ctx),
       midia: temMidiaEm(ctx) ? { conta: ctx.conta?.nome ?? null, atualizadaEm: ctx.conta?.atualizadaEm ?? null } : null,
     })
+  })
+
+  // O pedido da primeira tela de Agentes (PD-141): a IA escolhe o agente que roda nesta empresa, ou o copiloto (o
+  // Perguntar à IA) para pergunta de número. Sem o modelo responder, a escolha sai pelas palavras do pedido.
+  app.post("/api/empresas/:empresa/agentes/encaminhar", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const pedido = PedidoDeEncaminhar.safeParse(lerJson(await c.req.text()))
+    if (!pedido.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const texto = pedido.data.texto.trim()
+    const db = banco(c)
+    const { data, error } = await db.rpc("contexto_do_marketing_os", { p_empresa: empresa.data })
+    if (error) return erro(c, error)
+    const ctx = data as ContextoDoMarketingOs
+    const { ia, motivo } = await estadoDaIaDaEmpresa(ambiente, db, empresa.data)
+    if (!ia) return c.json({ erro: motivo ?? "ia_sem_configuracao" }, motivo === "ia_limite_da_reserva" ? 429 : 503)
+    const candidatos = AGENTES.filter((a) => !faltaPara(a, ctx))
+    const escolha = await encaminhar(ia, texto, candidatos, ctx.empresa.vocabulario).catch((e) => {
+      console.error("agentes: encaminhar", e instanceof Error ? e.message : e)
+      return null
+    })
+    if (escolha) waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "marketing-os", modelo: ia.modelo, uso: escolha.uso, origem: ia.origem, creditos: 0 }))
+    const destino = escolha?.destino ?? porPalavras(texto, candidatos, ctx.empresa.vocabulario)
+    return c.json(destino === "copiloto" ? { destino: "copiloto" } : { destino: "agente", agente: destino })
   })
 
   app.post("/api/empresas/:empresa/agentes/:agente/conversar", autenticado, async (c) => {
@@ -702,6 +791,17 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
               continue
             }
             if (p.toolName) usadas.add(p.toolName)
+            // O widget montado no servidor (PD-141) vai para a tela como parte própria, logo depois da consulta.
+            if (p.type === "tool-output-available" && p.output && typeof p.output === "object" && "widget" in p.output) {
+              const w = lerWidget((p.output as { widget: unknown }).widget)
+              es.write({ ...(parte as object), output: (p.output as { resumo?: unknown }).resumo ?? {} } as Pedaco)
+              if (w) {
+                usadas.add("mostrar_widget")
+                es.write({ type: "data-widget", id: `w-${p.toolCallId}`, data: w })
+                naTela = true
+              }
+              continue
+            }
             // A tela mostra o resumo do que a ferramenta leu; o modelo recebeu o dado inteiro.
             if (p.type === "tool-output-available" && p.output && typeof p.output === "object" && "resumo" in p.output) {
               es.write({ ...(parte as object), output: (p.output as { resumo: unknown }).resumo } as Pedaco)
