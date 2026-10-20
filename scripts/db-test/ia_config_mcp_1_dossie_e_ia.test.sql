@@ -127,3 +127,5 @@ begin
   perform teste.espera_erro(format($q$ select public.ia_medir_uso(%L, null, 'geo', 'x/y', 'cartao', 1, 0, 0, 0, 0, 0) $q$, teste.valor('norte')), 'uso_da_ia_origem_check');
 end $$;
 reset role;
+
+\echo 'ia, configurações e mcp: todos os testes passaram'

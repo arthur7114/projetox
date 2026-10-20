@@ -59,7 +59,7 @@ const json = (x: unknown) => ({ content: [{ type: "text" as const, text: JSON.st
 const erro = (texto: string) => ({ content: [{ type: "text" as const, text: texto }], isError: true })
 
 /** As ferramentas, com o banco na sessão de quem conectou. Cada uma confere a empresa antes de ler. */
-function criarServidor(db: SupabaseClient): McpServer {
+export function criarServidor(db: SupabaseClient): McpServer {
   const servidor = new McpServer({ name: "the-growth-os", title: "The Growth OS", version: "1.0.0" }, { instructions: INSTRUCOES })
   let empresas: Promise<EmpresaDaPessoa[]> | null = null
   const lista = () => (empresas ??= empresasDaPessoa(db))

@@ -2313,15 +2313,15 @@ Decision log
 
 ## SCREEN 12 Settings · PRD
 
-Purpose: operar o espaço de trabalho e a empresa aberta: empresas e vagas, o modelo de IA, o contexto do negócio, a equipe e os perfis, as notificações da pessoa, o plano e os créditos de IA.
-Entry: menu (Administração › Configurações · PD-044) · "Gerenciar empresas" no seletor · `g c` · links com `?secao=` (workspace · context · users · notifications · billing · creditos) do Início, da 11.1, do sino e dos avisos de saldo (`?secao=creditos&comprar=1`).
+Purpose: operar o espaço de trabalho e a empresa aberta: empresas e vagas, o modelo de IA, os sistemas integrados, o dossiê da empresa, a equipe e os perfis e as notificações da pessoa (PD-128 · PD-129).
+Entry: menu (Administração › Configurações · PD-044) · "Gerenciar empresas" no seletor · `g c` · links com `?secao=` (workspace · context · users · notifications) do Início, da 11.1 e do sino; `billing` e `creditos`, de links antigos, caem em Espaço de trabalho (PD-128).
 Context: espaço de trabalho · empresa aberta. Perguntar à IA abre com "Seção: {aba}".
-User sees: título, o link das fontes ("1 fonte conectada" · "Nenhuma fonte conectada" → 14) e o botão Comece por aqui (→ 11.1) · abas **Espaço de trabalho · Contexto da empresa · Usuários e perfis · Notificações · Plano · Créditos de IA**.
-Primary actions: adicionar empresa (quem criou o espaço) · trocar de empresa · editar o contexto (Administrador) · convidar, reenviar, cancelar, trocar perfil e remover (Administrador) · ligar e desligar notificação no aplicativo · pedir créditos (quem gerencia o espaço).
-Secondary actions: Comece por aqui · ajustar o modelo de IA em Integrações · Ver saldo.
+User sees: título, o link das fontes ("1 fonte conectada" · "Nenhuma fonte conectada" → 14) e o botão Comece por aqui (→ 11.1) · abas **Espaço de trabalho · Contexto da empresa · Usuários e perfis · Notificações**. Espaço de trabalho termina no cartão **Sistemas integrados** (fontes conectadas, conta, estado, Abrir Integrações, Trocar conta da Meta). Contexto da empresa é o dossiê: cartão **Preencher com a IA** (site + Preencher pelo site · Conversar com a IA) e o formulário (nome, resultado da mídia, tipo de negócio, marca, site, segmento, onde vende, sobre, produtos, vantagem, clientes-alvo, objetivos, tópicos).
+Primary actions: adicionar empresa (quem criou o espaço) · trocar de empresa · preencher o dossiê pelo site ou conversando e salvar (Administrador) · trocar conta da Meta (Administrador) · convidar, reenviar, cancelar, trocar perfil e remover (Administrador) · ligar e desligar notificação no aplicativo.
+Secondary actions: Comece por aqui · ajustar o modelo de IA em Integrações · Usar no Claude ou no ChatGPT (→ 21) · Abrir Integrações.
 Output: configuração no banco.
-Next: 14 · 11.1 · 01.
-States: sem empresa (vai a 11) · leitura que falha em cada aba ("Não foi possível carregar …" + Tentar de novo) · Membro (lê, sem ações) · IA desligada (a linha Modelo de IA diz onde ligar ou a quem pedir) · plano no limite (sem Adicionar empresa).
+Next: 14 · 14.1 · 21 · 11.1 · 01.
+States: sem empresa (vai a 11) · dossiê: lendo o site ("Lendo o site…"), site que não abre ("Não consegui abrir o site…"), IA desligada ou reserva acabada (o texto leva a Integrações › Inteligência artificial), conversa ("Preparando a primeira pergunta…" · "Anotando no dossiê…"), dossiê indisponível no servidor (só nome e resultado da mídia) · nenhum sistema conectado ("Nenhum sistema conectado na {empresa}…") · leitura que falha em cada aba ("Não foi possível carregar …" + Tentar de novo) · Membro (lê, sem ações) · IA desligada (a linha Modelo de IA diz onde ligar ou a quem pedir) · plano no limite (sem Adicionar empresa).
 Vigente desde 2026-10-16 (PD-087): tudo do banco; saíram Dados de exemplo (restaurar, simular falha, simular saldo) e as abas de exemplo; IA externa (consultas autorizadas) não existe na empresa real.
 
 Decision log
@@ -2484,6 +2484,10 @@ Crédito comprado R$ 0,50 no pacote de 100, R$ 0,45 no de 300, R$ 0,40 no de 500
   - Impacts: 05 · 06.1 · 16.2 (a nota de saldo).
 
 ---
+- 2026-10-20 — **PD-128 · PD-129 · PD-131** (frente IA, Configurações e MCP, reunião de 19/10).
+  - Decision: saem as abas Plano e Créditos de IA; ficam Espaço de trabalho, Contexto da empresa, Usuários e perfis e Notificações. Espaço de trabalho ganha o cartão Sistemas integrados (lista das fontes conectadas, Abrir Integrações e o atalho Trocar conta da Meta, que abre o diálogo de Integrações no passo da conta) e o link "Usar no Claude ou no ChatGPT" na linha Modelo de IA. Contexto da empresa vira o dossiê: a IA preenche pelo site ou conversando (a conversa carrega sob demanda), o formulário é o modo guiado, nada salva antes de "Salvar alterações"; sai Canais; a linha "Lead qualificado (MQL) · Em breve" sai da tela (fica para quando houver CRM).
+  - Why: decisão da reunião ("tira esses dois", "não precisa perguntar os canais", "seria legal se ele pudesse conversar"); o Arthur procurou a troca de conta da Meta aqui.
+  - Impacts: PD-128 · PD-129 · PD-131 · 11.1 (os nomes dos campos do passo Contexto) · 14.1 · 21.
 
 ## SCREEN 13 Rotinas · PRD v2 · PD-027 · PD-044 (menu: Inteligência › Programação)
 
@@ -2636,6 +2640,22 @@ Cartão estreito (Perguntar à IA aberto): cada fonte vira bloco
 ## SCREEN 14.1 Integrações › Inteligência artificial · PD-088
 
 Não é rota própria: é o grupo "Inteligência artificial" de 14 (`?categoria=ia`), com contrato próprio porque a responsabilidade é outra (a IA do espaço, não uma fonte de dado da empresa).
+
+**Vigente desde 2026-10-20 (PD-130 · PD-131 · PD-132)**, por cima do que segue abaixo: o grupo diz "A IA roda pela sua chave, em todas as empresas do espaço {espaço}: Perguntar à IA, Agentes, Dashboards, Relatórios e o dossiê da empresa." e tem cinco linhas: **Anthropic** e **OpenAI** ("Não conectado" com "Modelos Claude" ou "Modelos GPT"; "Chave guardada" ou "Respondendo agora" com "Chave terminada em {final}, colada em {dia}, por {pessoa}"; Colar chave · Trocar chave · Desconectar), **OpenRouter** (como antes, sem "Usando a chave da plataforma"), **Modelo** (o Select, cada modelo com "Chave da {fornecedor} ou OpenRouter" ou "Só pelo OpenRouter", e a frase de quem paga: "Responde agora: {modelo}, pela chave da {fornecedor} do espaço." · "…, pelo OpenRouter do espaço." · "…, pela reserva da The Growth (US$ x de US$ 3 usados este mês). Conecte a sua chave para não depender dela." · "A reserva da The Growth acabou este mês…" · "A IA não responde até uma chave ser conectada.") e **Claude e ChatGPT** ("Ver como conectar" → 21). Sai "O custo em créditos é o mesmo em qualquer modelo.". Desconectar qualquer chave: "A IA passa a usar outra chave do espaço, se houver; sem nenhuma, a reserva da The Growth, até o limite do mês."
+
+```
+Inteligência artificial
+A IA roda pela sua chave, em todas as empresas do espaço Agência X: …
+┌──────────────────────────────────────────────────────────────────────────┐
+│ Anthropic   Respondendo agora                    Ativa   [Trocar chave] │
+│             Chave terminada em wXyZ, colada…              [Desconectar] │
+│ OpenAI      Não conectado · Modelos GPT          ○ Desconectada [Colar] │
+│ OpenRouter  Não conectado · Todos os modelos     ○ [Conectar] [Colar]   │
+│ Modelo      [Claude Sonnet 5.5 ▾]                                        │
+│             Responde agora: Claude Sonnet 5.5, pela chave da Anthropic. │
+│ Claude e ChatGPT  Use a sua assinatura…            Ver como conectar →   │
+└──────────────────────────────────────────────────────────────────────────┘
+```
 
 Purpose: ligar a IA do espaço de trabalho pelo OpenRouter e escolher o modelo que responde em todas as empresas dele.
 Entry: Integrações (filtro Inteligência artificial) · "Conectar o OpenRouter" do Perguntar à IA e do Criar dashboard com a IA desligada · Comece por aqui (passo IA) · Configurações › Espaço de trabalho (Modelo) · volta do login no OpenRouter (`?ia=trocar&code=…` e o aviso `?ia=`).
@@ -3264,6 +3284,48 @@ Decision log
 
 ---
 
+## SCREEN 21 Conecte a The Growth à sua IA · PD-132
+
+Purpose: ligar o conector MCP da The Growth OS no Claude, no ChatGPT, no Codex ou no Claude Code da pessoa, para ela perguntar sobre os dados com a assinatura dela.
+Entry: Integrações › Inteligência artificial (linha Claude e ChatGPT) · Configurações › Espaço de trabalho (Modelo de IA › Usar no Claude ou no ChatGPT). Fora do menu (`/conectar-ia`).
+Context: a pessoa (o conector vê as empresas dela). Perguntar à IA recebe "Conecte a sua IA".
+User sees: título "Conecte a The Growth à sua IA" e a frase do que é · cartão **Endereço do conector** (`{origem}/api/mcp` + Copiar) · abas **Claude · ChatGPT · Codex · Claude Code** com o passo a passo (Claude e ChatGPT em passos; Codex e Claude Code com os comandos e Copiar) · **O que a IA consegue ler** (Empresas, Dossiê, Resumo do período, Campanhas, Criativos, Achados e metas; "Só leitura…") · **Apps de IA conectados** (quando há: nome, desde quando, Desconectar).
+Primary actions: copiar o endereço · seguir o passo a passo no app da IA.
+Secondary actions: copiar os comandos · desconectar um app · ir a Integrações › Inteligência artificial (a IA dentro da The Growth).
+Output: nenhum aqui; a conexão acontece no app da IA e no consentimento (21.1).
+Next: o app da IA → 21.1 → o app da IA.
+States: sem servidor OAuth ligado no projeto (a lista de apps conectados não aparece; o resto da página segue) · desconectando ("Desconectando…").
+
+```
+Conecte a The Growth à sua IA
+Pergunte sobre a mídia, as metas e os achados… com a sua assinatura.
+┌ Endereço do conector ─────────────────────────────┐
+│ https://os.thegrowthco.com.br/api/mcp    [Copiar] │
+└───────────────────────────────────────────────────┘
+[Claude] [ChatGPT] [Codex] [Claude Code]
+1. Configurações › Conectores › Adicionar conector personalizado
+2. Nome The Growth OS · endereço acima   3. Conectar, entrar, Permitir
+O que a IA consegue ler · Apps de IA conectados [Desconectar]
+```
+
+Decision log
+- 2026-10-20 — Criada (PD-132). Marca dos fornecedores só em texto ("funciona com o Claude"), sem logotipo, pelos termos. O passo a passo do ChatGPT diz que os nomes dos menus mudam com as versões.
+
+## SCREEN 21.1 Autorizar a IA · PD-132
+
+Purpose: a pessoa permite ou recusa que o app da IA leia a The Growth OS com a conta dela (consentimento do servidor OAuth do Supabase Auth).
+Entry: o app da IA, depois do login, com `?authorization_id=` (o caminho `/autorizar-ia` fica configurado no Supabase). Fora da shell; sem sessão, vai a 20 (`/entrar?voltar=…`) e volta.
+Context: a pessoa logada.
+User sees: título "Autorizar acesso" · "{app} quer ler os dados da The Growth OS com a sua conta ({e-mail})." · três itens (o que vê; só lê; até quando vale) · endereço do app, quando ele informa.
+Primary actions: Permitir (volta ao app da IA com o código).
+Secondary actions: Recusar (volta ao app com acesso negado).
+Output: a autorização no Supabase Auth.
+Next: o app da IA.
+States: abrindo ("Abrindo o pedido…") · pedido vencido ou inexistente · já autorizado antes (vai direto ao app) · sem `authorization_id` · login não configurado · falha ao concluir ("Não foi possível concluir agora. Tente de novo.").
+
+Decision log
+- 2026-10-20 — Criada (PD-132).
+
 ## Inventário de telas
 
 Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + título, sem conteúdo) · sem marca = não iniciado
@@ -3297,11 +3359,11 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 10.1 Playbook — removida (PD-072); /playbooks/:id → /processes?item=
 11   Onboarding (Configuração inicial) — primeiro acesso: criar a empresa (espaço de trabalho e empresa no banco) → 11.1 (PD-087). ✓ implementada (/onboarding)
 11.1 Comece por aqui — 5 passos com o estado do banco: Meta Ads · IA · contexto · metas · equipe; a quem pedir quando o perfil não permite (PD-087). ✓ implementada (/onboarding?passos=1)
-12   Settings (menu: Administração › Configurações · PD-044) — espaço de trabalho e empresas com o modelo de IA (PD-088), contexto da empresa, usuários e perfis com convites (PD-053), notificações por pessoa (PD-093), plano, créditos de IA (PD-057); tudo do banco (PD-087). ✓ implementada
+12   Settings (menu: Administração › Configurações · PD-044) — espaço de trabalho e empresas com o modelo de IA e os sistemas integrados (PD-128), o dossiê da empresa pelo site ou conversando (PD-129), usuários e perfis com convites (PD-053), notificações por pessoa (PD-093); sem Plano e Créditos (PD-128 · PD-131); tudo do banco (PD-087). ✓ implementada
 12.1 Connections → virou SCREEN 14 · 12.2 Contexto da empresa e 12.3 Notificações são abas de 12 · 12.4 IA externa não existe na empresa real (PD-087)
 13   Rotinas — absorvida por 08 como "Resumo da IA" (PD-066), hoje o 08.3 (PD-092); /routines → /reports (`?leitura=` vira `?resumo=`; `?nova=1` abre o 08.3)
 14   Integrações (menu: Administração › Integrações) — grupos Mídia · Análise do site · E-commerce · CRM · Inteligência artificial; Meta Ads conecta de verdade (3 passos, PD-043), o resto "Em breve" (PD-095); filtro `?categoria=`. ✓ implementada (dado real · /integrations · 2026-10-16)
-14.1 Inteligência artificial (grupo de 14) — OpenRouter do espaço: conectar pelo login ou colar a chave, trocar, desconectar, modelo da lista curta (PD-088). ✓ implementada (/integrations?categoria=ia · 2026-10-16)
+14.1 Inteligência artificial (grupo de 14) — a chave do espaço: Anthropic, OpenAI ou OpenRouter (PD-130), modelo da lista curta, quem paga agora e a reserva da plataforma (PD-131), link para 21. ✓ implementada (/integrations?categoria=ia · 2026-10-20)
 15   Notificações (sino no header) — avisos gerados no banco por pessoa: achado novo, falha de conexão, saldo de créditos, convite aceito, relatório pronto, resumo da IA, aviso do sistema (PD-093). ✓ implementada (popover · sem rota)
 16   Dashboards (menu: Inteligência › Dashboards) — predefinidos calculados da Meta Ads (ou "Precisa de {fonte}"), Seus dashboards no banco, criar, compartilhar (PD-070 · PD-091). ✓ implementada (dado real · /dashboards · 2026-10-16)
 16.1 Dashboard — peças calculadas no servidor · Pedir mudança · Compartilhar por link com período móvel · Renomear · Excluir (PD-091). ✓ implementada (dado real · /dashboards/:dashboardId · 2026-10-16)
@@ -3313,6 +3375,8 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 20.1 Criar conta — nome, e-mail, senha e aceite dos termos → confirmar o e-mail. ✓ validado ✓ implementada 2026-09-29 (/criar-conta)
 20.2 Recuperar senha — link por e-mail → nova senha. ✓ validado ✓ implementada 2026-09-29 (/recuperar-senha · /nova-senha)
 20.3 Aceitar convite — empresa, quem convidou e perfil → criar conta, entrar ou aceitar. ✓ validado ✓ implementada 2026-09-29 (/convite/:token)
-──   Fora do menu: Desempenho (02) · E-commerce (03) · Achados (04) · Dashboard (16.1) · Criar dashboard (16.2) · Compartilhado (16.3).
-──   Fora da shell: Validação do certificado (09.3) · Compartilhado (16.3) · Contas (20 · 20.1 · 20.2 · 20.3) · Configuração pendente (deploy sem as variáveis do banco · PD-087, nas Convenções).
+21   Conecte a The Growth à sua IA — endereço do conector MCP, passo a passo para Claude, ChatGPT, Codex e Claude Code, apps conectados (PD-132). ✓ implementada (/conectar-ia · 2026-10-20)
+21.1 Autorizar a IA — consentimento do OAuth do conector, fora da shell (PD-132). ✓ implementada (/autorizar-ia · 2026-10-20)
+──   Fora do menu: Desempenho (02) · E-commerce (03) · Achados (04) · Dashboard (16.1) · Criar dashboard (16.2) · Compartilhado (16.3) · Conecte a sua IA (21).
+──   Fora da shell: Validação do certificado (09.3) · Compartilhado (16.3) · Contas (20 · 20.1 · 20.2 · 20.3) · Autorizar a IA (21.1) · Configuração pendente (deploy sem as variáveis do banco · PD-087, nas Convenções).
 ```

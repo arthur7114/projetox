@@ -68,8 +68,9 @@ APP                                                    [ Perguntar à IA ] · [�
 ● Administração               abre e fecha
     ○ Integrações             Mídia · Análise do site · E-commerce (adicional) · CRM (adicional) · Inteligência artificial
     │                         ?categoria=midia | site | ecommerce | crm | ia · sem conector: "Em breve"    PD-074 · PD-088 · PD-095
-    │   └── Inteligência artificial (14.1, ?categoria=ia)  OpenRouter do espaço: conectar ou colar a chave, e o modelo   PD-088
-    ○ Configurações           Espaço de trabalho · Contexto da empresa · Usuários e perfis · Notificações · Plano · Créditos de IA
+    │   └── Inteligência artificial (14.1, ?categoria=ia)  chave da Anthropic, da OpenAI ou do OpenRouter, e o modelo   PD-088 · PD-130
+    │       └── Conecte a sua IA (21, /conectar-ia, fora do menu): o conector MCP para o Claude e o ChatGPT   PD-132
+    ○ Configurações           Espaço de trabalho (com Sistemas integrados) · Contexto da empresa (o dossiê) · Usuários e perfis · Notificações   PD-128 · PD-129
                               ├── Configuração inicial (/onboarding, fora do menu: criar a primeira empresa)
                               └── Comece por aqui (/onboarding?passos=1, fora do menu; botão em Configurações)
 
@@ -122,8 +123,8 @@ BETA       Análise competitiva · Monitor de GEO (dados de exemplo)
 | Processos | baixar documentos prontos: playbooks, modelos, planilhas, ferramentas, cargos (PD-072) | virar gestão de projeto; gerar arquivo na hora |
 | Serviços | ver e pedir serviços de agência e consultoria; acompanhar o pedido (PD-073 · PD-094) | preço e contratação online |
 | Análise competitiva · Monitor de GEO | Beta: mostrar como a área vai ser, com exemplos rotulados (PD-087) | passar dado de exemplo para a IA; gastar crédito |
-| Administração › Integrações | conectar e acompanhar as fontes (Meta Ads) e a IA do espaço (OpenRouter, modelo); dizer o que vem em breve (PD-088 · PD-095) | configurar a plataforma (Configurações) |
-| Administração › Configurações | espaço e empresas, contexto da empresa, pessoas e perfis (Administrador · Membro) com convites, notificações, plano Performance, créditos de IA do espaço (saldo, consumo, histórico, recarga) | escolher o modelo de IA (Integrações) |
+| Administração › Integrações | conectar e acompanhar as fontes (Meta Ads) e a IA do espaço (chave da Anthropic, da OpenAI ou do OpenRouter, modelo, conector para o Claude e o ChatGPT); dizer o que vem em breve (PD-088 · PD-095 · PD-130 · PD-132) | configurar a plataforma (Configurações) |
+| Administração › Configurações | espaço e empresas, sistemas integrados (lista e Trocar conta da Meta), o dossiê da empresa, pessoas e perfis (Administrador · Membro) com convites, notificações (PD-128 · PD-129) | escolher o modelo de IA (Integrações); plano e créditos (saíram · PD-131) |
 
 ## Hierarquia de entidades (experiência)
 
@@ -163,7 +164,7 @@ Integrações ──Conectar a Meta Ads──→ login da Meta ──volta──
 Integrações ──Conectar com o OpenRouter──→ login no OpenRouter (PKCE) ──volta──→ IA ligada · modelo ▾   | colar a chave
 Telas de IA sem chave ──Conectar o OpenRouter──→ Integrações ?categoria=ia   (quem não gerencia: "peça a <nome>")
 🔔 ──→ achado · Integrações (falha) · Créditos de IA · Configurações › Usuários · /reports?execucao= · /reports?resumo= · Serviços
-Telas que gastam ──nota de saldo › pedir recarga──→ Configurações ?secao=creditos&comprar=1
+Integrações ?categoria=ia ──Claude e ChatGPT──→ /conectar-ia (21)   app da IA ──login──→ /autorizar-ia (21.1) ──Permitir──→ app da IA
 Marketing OS ──Nova conversa──→ catálogo ──agente──→ /agents/:id ──primeiro envio──→ conversa na barra (?conversa=<id>)
 Marketing OS barra ──conversa──→ /agents/:id?conversa=<id>   (renomear · fixar · excluir no ⋯)
 Processos ──Baixar──→ arquivo (DOCX · XLSX · PDF)   ──Aplicar com agente──→ /agents/:id?material=<id>
@@ -283,12 +284,15 @@ Dados        src/lib/conta/*                          hooks e chamadas da API (c
 /integrations?categoria=ia          14.1 Inteligência artificial   features/integrations/ia-do-espaco.tsx   (grupo de 14 com contrato próprio: OpenRouter do espaço e o modelo · PD-088)
 /onboarding                         11  Configuração inicial   features/onboarding/onboarding-screen.tsx › primeiro-acesso.tsx (sem empresa)
 /onboarding?passos=1                11  Comece por aqui     features/onboarding/comece-por-aqui.tsx   (5 passos com o estado do banco)
-/settings                           12  Configurações       features/settings/settings-screen.tsx   (`?secao=` workspace · context · users · notifications · billing · creditos; `&comprar=1`)
+/settings                           12  Configurações       features/settings/settings-screen.tsx   (`?secao=` workspace · context · users · notifications; contexto-da-empresa.tsx · conversa-do-dossie.tsx (lazy) · sistemas-integrados.tsx)
+/conectar-ia                        21  Conecte a sua IA    features/conectar-ia/conectar-ia-screen.tsx   (lazy, fora do menu · PD-132)
+/autorizar-ia                       21.1 Autorizar a IA     features/conectar-ia/autorizar-screen.tsx   (fora da shell, lazy; consentimento do OAuth do Supabase Auth)
 /entrar · /criar-conta              20 · 20.1 Contas        features/conta/entrar-screen.tsx · criar-conta-screen.tsx   (fora da shell, lazy; sem sessão, toda rota vai a /entrar?voltar=)
 /recuperar-senha · /nova-senha      20.2 Recuperar senha    features/conta/recuperar-senha-screen.tsx
 /confirmar                          20.1 (link do e-mail)   features/conta/confirmar-screen.tsx
 /convite/:token                     20.3 Aceitar convite    features/conta/convite-screen.tsx
-/api/*                              API                     server/ + api/index.ts (Vercel Function · ADR-002 › Notas de implementação)
+/api/*                              API                     server/ + api/index.ts (Vercel Function · ADR-002 › Notas de implementação); /api/mcp é o conector MCP (PD-132)
+/.well-known/oauth-*                API                     metadados do OAuth do conector (server/rotas/mcp.ts; vercel.json manda para a função)
 ```
 
 Sem rota: Perguntar à IA (shell) · prévia da decisão (camada sobre 04.1).

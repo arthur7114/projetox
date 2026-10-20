@@ -12,7 +12,8 @@
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "db:test": "scripts/db-test/run.sh",
-    "e2e": "scripts/e2e/rodar.sh"
+    "e2e": "scripts/e2e/rodar.sh",
+    "mcp:test": "node --import tsx scripts/mcp-teste.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.84",

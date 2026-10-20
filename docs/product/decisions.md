@@ -1593,7 +1593,7 @@ PD-012 (nota) · screen-contracts.md (05 · 06 · 06.1) · `ask-thread.tsx` · `
 
 ## PD-057 — Créditos de IA: saldo da conta, custo por execução, franquia e compra
 
-Status: Accepted · "sem preço" da linha compra Superseded by PD-059 · linhas "simular" e "seed" Superseded by PD-087
+Status: Superseded by PD-131 (2026-10-20: créditos saem do produto) · antes: "sem preço" da linha compra Superseded by PD-059 · linhas "simular" e "seed" Superseded by PD-087
 Date: 2026-09-23
 
 Decision:
@@ -2590,7 +2590,7 @@ PD-036 · PD-040 · PD-080 (Superseded) · PD-038 · PD-041 · PD-042 · PD-055 
 
 ## PD-088 — IA pelo OpenRouter: chave e modelo do espaço de trabalho
 
-Status: Accepted
+Status: Accepted · linhas "fornecedor" e "chave" revistas pela PD-130 (chaves diretas da Anthropic e da OpenAI) · linhas "reserva" e "créditos" Superseded by PD-131
 Date: 2026-10-16
 Substitui na PD-084 a linha "modelo" (Claude Opus 5.5 em tudo, pela Anthropic). Técnica: ADR-003. Revê ADR-002 › Q49 no fornecedor; "medir antes de mexer em créditos" continua.
 
@@ -3002,6 +3002,137 @@ Decidida por Claude. Agência (persona A) perde cliente e precisa liberar a vaga
 Impacts:
 PD-053 · PD-078 · screen-contracts.md (12) · L-016
 
+## PD-128 — Configurações sem Plano e Créditos; Sistemas integrados e "Trocar conta da Meta"
+
+Status: Accepted
+Date: 2026-10-20
+Decidida pelo Arthur e pelo William na reunião de 19/10 ("tira esses dois"); o desenho do canto é do Claude. Revê o contrato 12.
+
+Decision:
+```
+abas          Espaço de trabalho · Contexto da empresa · Usuários e perfis · Notificações (saem Plano e Créditos de IA;
+              /settings?secao=billing|creditos cai em Espaço de trabalho)
+espaço        empresas, vagas, modelo de IA (com "Usar no Claude ou no ChatGPT" → /conectar-ia), fuso e moeda
+sistemas      cartão "Sistemas integrados" em Espaço de trabalho: cada fonte conectada da empresa, a conta e o estado;
+integrados    "Abrir Integrações"; conectar, tentar de novo e desconectar seguem em Integrações
+trocar conta  botão "Trocar conta da Meta" (Administrador, com a Meta conectada) abre o mesmo diálogo de Integrações
+```
+
+Why:
+O William vende a plataforma junto com o serviço e a pessoa usa a própria IA (PD-131): plano e saldo deixaram de ser assunto da tela. Na reunião, o Arthur procurou a troca da conta da Meta primeiro em Configurações; o atalho evita a ida a Integrações para a tarefa mais comum.
+
+Impacts:
+screen-contracts.md (12) · information-architecture.md (Configurações) · `src/features/settings/settings-screen.tsx` · `src/features/settings/sistemas-integrados.tsx` · `creditos-empresa-real.tsx` e `creditos.ts` removidos
+
+## PD-129 — O dossiê da empresa: gerado pela IA a partir do site, editável, contexto de toda a IA
+
+Status: Accepted
+Date: 2026-10-20
+Substitui o Contexto da empresa da PD-093 (os campos de hoje entram no dossiê, menos Canais). Contrato entre frentes do plano de 20/10.
+
+Decision:
+```
+campos        marca · domínio · site · tipo de negócio (loja virtual, serviços, software por assinatura, negócio local,
+              cursos e infoprodutos, indústria ou venda para empresas, outro) · segmento · idioma · onde vende · sobre ·
+              principais produtos ou recursos · tópicos (até 15) · vantagem competitiva · clientes-alvo · objetivos;
+              sem Canais; nome e resultado da mídia (PD-097) seguem na mesma tela
+preencher     "Preencher pelo site": a API lê a página inicial e até duas internas (sobre, produtos, serviços, planos), só
+              na internet pública, e a IA preenche o formulário; "Conversar com a IA": uma pergunta por vez, cada resposta
+              preenche o formulário; o formulário é o modo guiado. Nada é salvo antes de "Salvar alterações"
+quem          o Administrador edita e salva; o Membro lê; qualquer pessoa da empresa pode pedir a geração (não salva)
+contrato      GET/PUT /api/empresas/:empresa/dossie · POST …/dossie/gerar { site } · POST …/dossie/conversa;
+              no servidor, lerDossie(db, empresa) e dossieEmTexto(d) (server/ia/dossie.ts)
+quem lê       o Perguntar à IA e todos os agentes recebem o dossiê no system prompt; o Mercado e o Monitor de GEO leem pelo
+              contrato; o conector MCP tem a ferramenta dossie_da_empresa
+custo         a IA do espaço (PD-130), medida como "dossie", sem crédito (PD-131)
+```
+
+Why:
+Pedido do William (19/10): "um grande dossiê já preenchido", como o resumo do negócio do Ubersuggest, e a opção de conversar ("ele vai perguntando"), sem perguntar os canais. Mercado e GEO precisam do mesmo resumo para sugerir concorrentes e prompts, então ele vira um contrato com um dono só. Os campos que já existiam ficam nas colunas de sempre: os agentes de antes continuam lendo sem mudança.
+
+Impacts:
+screen-contracts.md (12 › Contexto da empresa) · PD-093 (nota) · `supabase/migrations/20261020140000_ia-config-mcp_dossie_e_ia_da_pessoa.sql` · `server/ia/dossie.ts` · `server/ia/site.ts` · `server/rotas/dossie.ts` · `server/ia/copiloto.ts` · `server/ia/agentes/agente.ts` · `src/features/settings/contexto-da-empresa.tsx` · `src/features/settings/conversa-do-dossie.tsx` · `src/lib/conta/dossie.ts` · `src/lib/conta/empresa.ts`
+
+## PD-130 — A IA da pessoa: chave da Anthropic, da OpenAI ou do OpenRouter
+
+Status: Accepted
+Date: 2026-10-20
+Revê a PD-088 nas linhas "fornecedor" e "chave" (o OpenRouter deixa de ser o único). Técnica: ADR-003 (nota).
+
+Decision:
+```
+chaves        três, por espaço, todas cifradas no cofre (CHAVE_DOS_TOKENS, presas ao espaço e ao fornecedor): a da
+              Anthropic (modelos Claude), a da OpenAI (modelos GPT) e a do OpenRouter (todos os da lista, por login ou
+              colada). A chave direta é conferida no fornecedor antes de guardar; a tela mostra só o final dela
+quem responde 1. a chave direta do fornecedor do modelo escolhido; 2. o OpenRouter do espaço; 3. a outra chave direta, com o
+              modelo daquele fornecedor (Claude Sonnet 5.5 ou GPT-6.1 Sol); 4. a reserva da plataforma (PD-131)
+modelo        a mesma lista curta; cada modelo diz se roda pela chave direta ou só pelo OpenRouter (Gemini)
+onde          Integrações › Inteligência artificial: linhas Anthropic, OpenAI, OpenRouter, Modelo (com "Responde agora: …,
+              pela chave …") e Claude e ChatGPT (o conector, PD-132)
+assinatura    a assinatura do Claude ou do ChatGPT não entra na plataforma: os termos proíbem guardar o login dela
+              (pesquisa de 20/10); ela é usada pelo conector MCP, no app da própria IA (PD-132)
+```
+
+Why:
+Reunião de 19/10: "cada pessoa conecta a própria IA" e a The Growth não paga IA. A pesquisa dos termos (clis.md) mostrou que chave de API é o caminho permitido nos dois fornecedores; quem tem o Claude Max ganha crédito de API por mês e usa pela chave. O OpenRouter fica para quem quer um fornecedor só.
+
+Impacts:
+PD-088 (nota) · ADR-003 (nota) · screen-contracts.md (14.1) · `server/ia/modelo.ts` · `server/ia/configuracao.ts` · `server/rotas/ia-config.ts` · `src/features/integrations/ia-do-espaco.tsx` · `src/lib/conta/ia.ts` · migration da PD-129
+
+## PD-131 — Créditos de IA saem do produto; a reserva da plataforma tem limite
+
+Status: Accepted
+Date: 2026-10-20
+Supersede a PD-057 (créditos, franquia, compra) e, na PD-088, as linhas "reserva" e "créditos". Mantém a medição (Q49 · PD-084). Decisão do Arthur na revisão do plano (20/10).
+
+Decision:
+```
+créditos      saem: nenhuma tela mostra saldo, custo em créditos ou "Comprar créditos"; o servidor não bloqueia nem
+              debita (Perguntar à IA, Agentes, Dashboards, Resumos da IA, dossiê); as tabelas de crédito ficam no banco,
+              sem uso
+medição       todo uso segue em interno.uso_da_ia, agora com a origem da chave (espaco · anthropic · openai ·
+              plataforma); a área é um nome livre no formato ^[a-z][a-z-]{2,30}$ (dossie, geo, mercado…)
+reserva       sem chave nenhuma, a IA usa OPENROUTER_API_KEY até US$ 3 por espaço no mês (LIMITE_DA_RESERVA_USD em
+              server/ia/modelo.ts), somando tudo, inclusive a leitura do achado e os Insights; passou disso, a IA responde
+              ia_limite_da_reserva e a tela leva a Integrações › Inteligência artificial
+relatórios    "Gerar agora" abre a execução por relatorio_abrir, sem reserva; a agenda segue em relatorio_iniciar e a
+              reserva, quando há saldo, volta na conclusão
+```
+
+Why:
+"A IA roda na chave da pessoa; sem chave, usa a da plataforma com limite de uso" (Arthur, 20/10). Crédito sem venda de crédito vira só um bloqueio. A reserva deixa o produto funcionar no primeiro dia (Comece por aqui, dossiê pelo site) sem a The Growth pagar a IA de ninguém além de um teto conhecido: US$ 3 por espaço cobre umas 100 perguntas no modelo padrão. Decidida por Claude: o valor do teto.
+
+Impacts:
+PD-057 (Superseded) · PD-088 (nota) · PD-064 · PD-085 · PD-090 · PD-091 · PD-092 (o preço de cada uma deixa de valer) · CLAUDE.md (créditos) · screen-contracts.md (05 · 06.1 · 08 · 12 · 16.2: avisos de custo, cada frente tira os seus) · `server/rotas/ia.ts` · `server/rotas/agentes.ts` · `server/rotas/dashboards.ts` · `server/rotas/relatorios.ts` · `server/relatorios/executar.ts` · `src/components/domain/credits-note.tsx` · migration da PD-129
+
+## PD-132 — Conector MCP: a The Growth dentro do Claude e do ChatGPT da pessoa
+
+Status: Accepted
+Date: 2026-10-20
+Novo. Telas 21 e 21.1.
+
+Decision:
+```
+servidor      MCP remoto em /api/mcp (HTTP streamable, sem sessão, respostas em JSON), na mesma função da Vercel
+login         OAuth 2.1 do próprio Supabase Auth (servidor OAuth do projeto: PKCE e registro dinâmico de cliente); a API
+              publica /.well-known/oauth-protected-resource (aponta para <SUPABASE_URL>/auth/v1) e repassa os metadados
+              do Supabase em /.well-known/oauth-authorization-server; a tela de consentimento é /autorizar-ia
+token         uma sessão da pessoa criada para o app da IA (com client_id): as ferramentas leem o banco com ela e a RLS
+              decide, como nas telas; as outras rotas da API recusam esse token (só o MCP o aceita)
+ferramentas   só leitura: listar_empresas · dossie_da_empresa · resumo_do_periodo · campanhas · criativos · achados ·
+              metas; concorrentes, anúncios e GEO entram quando as frentes Mercado e GEO publicarem os dados
+tela          /conectar-ia "Conecte a The Growth à sua IA": endereço do conector, passo a passo para Claude, ChatGPT, Codex
+              e Claude Code, o que a IA lê e os apps conectados (desconectar); entra por Integrações › Inteligência
+              artificial e por Configurações › Espaço de trabalho; fora do menu
+marca         "funciona com o Claude e o ChatGPT" em texto; sem logotipo nem nome deles no nome do produto (termos)
+```
+
+Why:
+É o que o VK Metrics faz ("Conecte a VK Metrics à sua IA") e o único jeito de a pessoa usar a assinatura dela sem a The Growth guardar o login, que os termos proíbem (pesquisa de 20/10). Não gasta computação nem IA da The Growth. O Supabase Auth já é o login (ADR-002) e tem servidor OAuth 2.1 com registro dinâmico, então não há um segundo sistema de login para manter. Escrita pelo conector fica para depois: ler já atende a pergunta do dia a dia. Limite conhecido: o token é uma sessão da pessoa no Supabase; a API o recusa fora do /api/mcp, mas o PostgREST direto ainda aceitaria escrita pelas funções do banco (próximo passo: as funções que gravam recusarem token com client_id).
+
+Impacts:
+screen-contracts.md (21 · 21.1) · information-architecture.md (rotas fora do menu) · ADR-002 (nota: servidor OAuth ligado no projeto) · `server/rotas/mcp.ts` · `server/app.ts` · `vercel.json` · `vite.config.ts` · `src/features/conectar-ia/*` · `src/app/router.tsx` · `scripts/mcp-teste.ts`
+
 ---
 
 ## Conflitos PRD × decisões
@@ -3084,3 +3215,9 @@ Saída dos dados de exemplo (2026-10-16, PD-087 a PD-096, decididas por Claude c
 | C37 | Notificações com canais iniciais Plataforma e E-mail; eventos integração concluída, falha de integração, relatório disponível e relatório enviado (§ 31) | PD-093: só o sino entrega; o e-mail das notificações fica "Em breve", com a preferência guardada; o relatório tem e-mail próprio (PD-092); integração concluída não avisa (Integrações mostra o estado) | PD-093 |
 | C38 | Perfis iniciais Administrador e Membro (§ 10) | PD-096: sem perfil de leitura; quem só olha usa o link do dashboard ou o relatório por e-mail | compatível · resolvido |
 | C39 | Compartilhar ou validar o certificado na V2 (navegação › Formações › Certificados) | PD-094: validação pública por código em `/certificados/:codigo`, já na V1, sem dado pessoal além do nome | PD-094 |
+
+Frente IA, Configurações e MCP (2026-10-20, PD-128 a PD-132).
+
+| # | PRD Demand Intelligence diz | Decisão atual | Seguir |
+|---|---|---|---|
+| C40 | Créditos de IA por plano e créditos adicionais (§ 13) | PD-131: créditos saem; a IA roda pela chave da pessoa, com a reserva da plataforma limitada | PD-131 (decisão do usuário, 2026-10-20) |
