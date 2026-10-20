@@ -81,6 +81,16 @@ OpenRouter ──► openai/gpt-6.1-sol (padrão) · anthropic/claude-opus-5.5 �
 - O `@mastra/core` aceita `openrouter/<id>` como texto. Na leitura do código da 1.71, porém, com `url` (o caso do teste) o roteador passa a um provedor genérico compatível com a OpenAI, e as opções do OpenRouter (`usage.include`, cache da Anthropic, raciocínio) e o custo em `providerMetadata.openrouter` deixam de ser garantidos.
 - O provedor oficial tipa as opções e o custo e se comporta igual em produção e no teste: só muda o `baseURL`.
 
+## Nota de 2026-10-20 (PD-130 · PD-131 · PD-132)
+
+O OpenRouter deixa de ser o único caminho: o espaço também cola a chave da Anthropic ou da OpenAI, e a API chama o
+fornecedor direto (`@ai-sdk/anthropic` · `@ai-sdk/openai`) quando o modelo escolhido é dele (`direto` em `MODELOS`). A
+ordem e a reserva da plataforma (com limite por espaço no mês, medido em `interno.uso_da_ia.origem`) estão em
+`server/ia/configuracao.ts`. Os créditos saíram do produto; a medição segue, com o custo estimado pela tabela quando a
+chave é direta (só o OpenRouter devolve o custo real). A assinatura do Claude ou do ChatGPT da pessoa não entra na
+plataforma: ela usa a The Growth no app da própria IA, pelo conector MCP (`server/rotas/mcp.ts`), com o OAuth 2.1 do
+Supabase Auth.
+
 ## Consequências
 
 - `@ai-sdk/anthropic` sai do `package.json` e `ANTHROPIC_API_KEY` deixa de ser lida (pode sair da Vercel).

@@ -8,6 +8,8 @@ import { rotasDosAnexos } from "./rotas/anexos.js"
 import { rotasDaConfigDaIa } from "./rotas/ia-config.js"
 import { rotasDaConta } from "./rotas/conta.js"
 import { rotasDaEmpresa } from "./rotas/empresa.js"
+import { rotasDoDossie } from "./rotas/dossie.js"
+import { rotasDoMcp, tokenDeConector } from "./rotas/mcp.js"
 import { rotasDoConteudo } from "./rotas/conteudo.js"
 import { rotasDosDashboards } from "./rotas/dashboards.js"
 import { rotasDaEquipe } from "./rotas/equipe.js"
@@ -41,6 +43,13 @@ export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<Ap
     return app
   }
 
+  // O token do conector MCP (uma sessão criada pelo servidor OAuth do Supabase Auth para o Claude ou o ChatGPT da pessoa)
+  // só lê pelo /api/mcp: nas outras rotas, que gravam, ele não vale (PD-132).
+  app.use("/api/*", async (c, next) => {
+    if (c.req.path !== "/api/mcp" && tokenDeConector(c.req.header("Authorization"))) return c.json({ erro: "sem_permissao" }, 403)
+    await next()
+  })
+
   const mastra = criarMastra(ambiente)
   const servidor = new MastraServer({ app, mastra, prefix: "/api" })
   await servidor.init()
@@ -57,6 +66,8 @@ export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<Ap
   rotasDosAnexos(app, mastra, ambiente)
   rotasDasNotificacoes(app, mastra, ambiente)
   rotasDaEmpresa(app, mastra, ambiente)
+  rotasDoDossie(app, mastra, ambiente)
+  rotasDoMcp(app, ambiente)
   rotasDoConteudo(app, mastra, ambiente, env)
   rotasDosServicos(app, mastra, ambiente)
   rotasDosDashboards(app, mastra, ambiente)

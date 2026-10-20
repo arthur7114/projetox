@@ -140,7 +140,7 @@ export async function escreverComIA(ambiente: Ambiente, job: SupabaseClient, pra
       if (error || !ctx) continue
       const c = ctx as Contexto
       const r = await escrever(ia, "escrever_leitura", "Entrega a leitura do achado.", Leitura, sistemaDaLeitura(), `Empresa: ${c.empresa.nome}${c.empresa.segmento ? ` (${c.empresa.segmento})` : ""}. Hoje: ${hojeEmBrasilia()}.\n\n${JSON.stringify(ctx)}`)
-      await registrarUso(job, { empresa: item.empresa, pessoa: null, funcionalidade: "leitura", modelo: ia.modelo, uso: r.uso, creditos: 0 })
+      await registrarUso(job, { empresa: item.empresa, pessoa: null, funcionalidade: "leitura", modelo: ia.modelo, uso: r.uso, origem: ia.origem })
       const leitura = r.saida && lerLeitura(r.saida)
       if (!leitura) continue
       const { error: e2 } = await job.rpc("ia_gravar_leitura", { p_achado: item.achado, p_leitura: leitura })
@@ -160,7 +160,7 @@ export async function escreverComIA(ambiente: Ambiente, job: SupabaseClient, pra
       if (error || !ctx) continue
       const c = ctx as Contexto & { ontem: string; semana: { campanhas: { id: string; nome: string }[] }; semanaAnterior: { campanhas: { id: string; nome: string }[] } }
       const r = await escrever(ia, "escrever_insights", "Entrega os Insights do Início.", Insights, sistemaDosInsights(), `Empresa: ${c.empresa.nome}${c.empresa.segmento ? ` (${c.empresa.segmento})` : ""}. Hoje: ${hojeEmBrasilia()}.\n\n${JSON.stringify(ctx)}`)
-      await registrarUso(job, { empresa, pessoa: null, funcionalidade: "insights", modelo: ia.modelo, uso: r.uso, creditos: 0 })
+      await registrarUso(job, { empresa, pessoa: null, funcionalidade: "insights", modelo: ia.modelo, uso: r.uso, origem: ia.origem })
       if (!r.saida) continue
       const lidos = lerInsights(r.saida)
       // Todos os itens vieram sem título ou dado: a rodada seguinte tenta de novo, em vez de gravar uma lista vazia.

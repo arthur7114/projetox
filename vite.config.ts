@@ -30,6 +30,9 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         "/api": `http://localhost:${env.PORTA_API?.trim() || 4111}`,
+        // Metadados do OAuth do conector MCP (PD-132): na Vercel, o vercel.json manda para a mesma função.
+        "/.well-known/oauth-protected-resource": `http://localhost:${env.PORTA_API?.trim() || 4111}`,
+        "/.well-known/oauth-authorization-server": `http://localhost:${env.PORTA_API?.trim() || 4111}`,
       },
     },
   }

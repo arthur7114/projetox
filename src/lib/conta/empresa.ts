@@ -19,14 +19,16 @@ export const useContextoDaEmpresa = (empresa: string) => useApi<ContextoDaEmpres
 export const salvarContexto = (empresa: string, edicao: EdicaoDaEmpresa) =>
   chamarApi<ContextoDaEmpresa>(`/api/empresas/${empresa}/contexto`, { method: "PUT", corpo: edicao })
 
-/** Os campos do contexto, na ordem da tela, com o limite da API (server/rotas/empresa.ts). */
+/**
+ * Os campos do contexto que já existiam, com os nomes do dossiê (PD-129), para Comece por aqui dizer o que falta. A tela
+ * de Configurações edita pelo dossiê (lib/conta/dossie.ts). Canais saiu (reunião de 19/10).
+ */
 export const CAMPOS: { id: CampoDoContexto; rotulo: string; max: number; longo: boolean; exemplo: string }[] = [
   { id: "segmento", rotulo: "Segmento", max: 120, longo: false, exemplo: "Ex.: Moda feminina" },
   { id: "site", rotulo: "Site", max: 200, longo: false, exemplo: "Ex.: www.suaempresa.com.br" },
-  { id: "descricao", rotulo: "Descrição", max: 2000, longo: true, exemplo: "O que a empresa faz, para quem e o que a diferencia." },
-  { id: "publico", rotulo: "Público", max: 1000, longo: true, exemplo: "Quem compra: perfil, região, faixa de renda, momento de compra." },
-  { id: "ofertas", rotulo: "Ofertas", max: 2000, longo: true, exemplo: "Produtos ou serviços principais, preço e condições." },
-  { id: "canais", rotulo: "Canais", max: 500, longo: false, exemplo: "Ex.: Meta Ads, Google Ads, WhatsApp, loja física" },
+  { id: "descricao", rotulo: "Sobre o negócio", max: 2000, longo: true, exemplo: "O que a empresa faz, para quem e o que a diferencia." },
+  { id: "publico", rotulo: "Clientes-alvo", max: 1000, longo: true, exemplo: "Quem compra: perfil, região, faixa de renda, momento de compra." },
+  { id: "ofertas", rotulo: "Principais produtos ou recursos", max: 2000, longo: true, exemplo: "Produtos ou serviços principais, preço e condições." },
   { id: "objetivos", rotulo: "Objetivos", max: 1000, longo: true, exemplo: "O que a mídia precisa entregar neste trimestre." },
 ]
 
@@ -43,5 +45,5 @@ export const contextoPreenchido = (c: Partial<Record<(typeof ESSENCIAIS)[number]
 // A IA do espaço (PD-088): o tipo e a leitura moram em lib/conta/ia.ts; Configurações e Comece por aqui só leem.
 export { nomeDoModelo, useIaDoEspaco, type IaDoEspaco } from "@/lib/conta/ia"
 
-/** Onde quem gerencia o espaço conecta o OpenRouter e escolhe o modelo. */
+/** Onde quem gerencia o espaço conecta a chave da IA (Anthropic, OpenAI ou OpenRouter) e escolhe o modelo. */
 export const CONFIGURAR_A_IA = "/integrations?categoria=ia"

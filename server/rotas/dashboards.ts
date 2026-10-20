@@ -14,8 +14,8 @@ import { ehPecaDeFonte, higienizar, leiturasDe, lerSpec, metricas, Peca, pecasDo
 import { ehMetricaDeFonte, familiaDa, leitorDeFontes, numerosDeFonte, type Familia, type MetricaDeFonte } from "../dashboards/fontes.js"
 import { CAMINHO_DA_FONTE, CONEXOES_DA_FONTE, ID_DE_PREDEFINIDO, NOME_DA_FONTE, predefinidoPorId, predefinidos, type Fonte, type Predefinido } from "../dashboards/predefinidos.js"
 import { comAnexos, temAnexo } from "../ia/anexos.js"
-import { iaDaEmpresa } from "../ia/configuracao.js"
-import { comporDashboard, CUSTO_DO_DASHBOARD, historicoDaConversa, mensagemDoPedido, TAMANHO_DO_PEDIDO, textoDaMensagem, ultimaPrevia, type DashboardGerado } from "../ia/dashboards.js"
+import { estadoDaIaDaEmpresa } from "../ia/configuracao.js"
+import { comporDashboard, historicoDaConversa, mensagemDoPedido, TAMANHO_DO_PEDIDO, textoDaMensagem, ultimaPrevia, type DashboardGerado } from "../ia/dashboards.js"
 import { motivoDoOpenRouter, ONDE_RESOLVER_A_IA, registrarUso, TEXTO_DO_OPENROUTER, usoVazio, type MotivoDoOpenRouter } from "../ia/modelo.js"
 import { hojeEmBrasilia, type Vocabulario } from "../ia/textos.js"
 import type { AppDaApi } from "../tipos.js"
@@ -38,8 +38,8 @@ import { diasEntre, periodoDeComparacao } from "./midia.js"
 //
 //   GET    /api/compartilhado/:token                         o dashboard vivo, no período móvel do link
 //
-// A IA monta a prévia e cobra 5 créditos quando ela chega (PD-070): o débito vem antes de a prévia ir para a tela, e
-// sem ele (o saldo acabou noutra geração) a prévia não vai. Pergunta, falta de fonte e resposta em texto não gastam.
+// A IA monta a prévia pela chave do espaço (PD-130). Os créditos saíram do produto (PD-131): nada é debitado, e o uso
+// fica na medição.
 
 const Id = z.uuid()
 const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -477,10 +477,9 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
       saldo: number
     }
     if (!ctx.conta || ctx.conta.estado === "primeira_sincronizacao" || !ctx.conta.sincronizadaAte) return c.json({ erro: "sem_dado" }, 409)
-    // Sem saldo para uma geração, a IA não roda (PD-070), nem para perguntar.
-    if (ctx.saldo < CUSTO_DO_DASHBOARD) return c.json({ erro: "sem_saldo" }, 402)
-    const ia = await iaDaEmpresa(ambiente, banco(c), empresa.data)
-    if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
+    // Créditos saíram do produto (PD-131): a geração não olha saldo. Sem IA (sem chave, ou a reserva acabou), não roda.
+    const { ia, motivo: semIa } = await estadoDaIaDaEmpresa(ambiente, banco(c), empresa.data)
+    if (!ia) return c.json({ erro: semIa ?? "ia_sem_configuracao" }, semIa === "ia_limite_da_reserva" ? 429 : 503)
 
     // O dashboard de partida: a última prévia da conversa ou, em "Pedir mudança", o de origem.
     let atual: DashboardGerado | null = ultimaPrevia(messages, ctx.empresa.vocabulario)
@@ -503,7 +502,6 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const historico = historicoDaConversa(messages.slice(0, -1), ctx.empresa.vocabulario)
 
     const at = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
-    let creditos = 0
     // O uso soma a cada chamada ao modelo e é registrado sempre, também quando a geração falha no meio ou a pessoa para
     // (PD-084 · como em server/rotas/ia.ts).
     const uso = usoVazio()
@@ -530,26 +528,10 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
           if (c.req.raw.signal.aborted) return
           const e = r?.entrega
           if (e?.tipo === "montou") {
-            // A prévia saiu: 5 créditos (PD-070), debitados antes de ela ir para a tela. Sem o débito (o saldo acabou noutra
-            // geração em paralelo, ou o banco falhou), a prévia não vai e nada é cobrado.
-            const { error: ec } = await db.rpc("cobrar", { p_empresa: empresa.data, p_funcionalidade: "dashboards", p_quantidade: CUSTO_DO_DASHBOARD, p_titulo: `Dashboard: ${e.dashboard.titulo}` })
-            if (ec) {
-              if (ec.message !== "sem_saldo") console.error("dashboards: cobrar", ec.message)
-              writer.write({
-                type: "data-notice",
-                data: {
-                  texto:
-                    ec.message === "sem_saldo"
-                      ? `O saldo do espaço acabou antes de a prévia sair, então ela não foi entregue e nada foi cobrado. Cada dashboard gerado custa ${CUSTO_DO_DASHBOARD} créditos.`
-                      : "Não consegui registrar o custo agora, então a prévia não saiu. Tente de novo em instantes; nada foi cobrado.",
-                },
-              })
-            } else {
-              creditos = CUSTO_DO_DASHBOARD
-              escrever(e.resumo)
-              writer.write({ type: "data-preview", data: { spec: e.dashboard, de: origem } })
-              if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
-            }
+            // A prévia saiu (os créditos saíram do produto · PD-131: nada é debitado).
+            escrever(e.resumo)
+            writer.write({ type: "data-preview", data: { spec: e.dashboard, de: origem } })
+            if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
           } else if (e?.tipo === "pergunta") {
             escrever(e.texto)
             if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
@@ -559,20 +541,20 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
             writer.write({
               type: "data-notice",
               data: pronto
-                ? { texto: `${e.texto} Por pedido, o dashboard ainda lê só a Meta Ads; o pronto "${pronto.titulo}" mostra ${NOME_DA_FONTE[e.fonte]}. Nada foi cobrado.`, to: `/dashboards/${pronto.id}`, rotulo: `Abrir ${pronto.titulo}` }
-                : { texto: `${e.texto} O conector de ${NOME_DA_FONTE[e.fonte]} chega em breve; nada foi cobrado.`, to: CAMINHO_DA_FONTE[e.fonte], rotulo: "Ver em Integrações" },
+                ? { texto: `${e.texto} Por pedido, o dashboard ainda lê só a Meta Ads; o pronto "${pronto.titulo}" mostra ${NOME_DA_FONTE[e.fonte]}.`, to: `/dashboards/${pronto.id}`, rotulo: `Abrir ${pronto.titulo}` }
+                : { texto: `${e.texto} O conector de ${NOME_DA_FONTE[e.fonte]} chega em breve.`, to: CAMINHO_DA_FONTE[e.fonte], rotulo: "Ver em Integrações" },
             })
           } else if (r?.texto) {
             // O modelo respondeu em texto, sem chamar ferramenta: vai como pergunta (não gasta).
             escrever(r.texto.length > 1500 ? `${r.texto.slice(0, 1500)}…` : r.texto)
           } else if (motivo) {
-            writer.write({ type: "data-notice", data: { texto: `${TEXTO_DO_OPENROUTER[motivo]} Nada foi cobrado.`, to: ONDE_RESOLVER_A_IA, rotulo: "Abrir Integrações" } })
+            writer.write({ type: "data-notice", data: { texto: TEXTO_DO_OPENROUTER[motivo], to: ONDE_RESOLVER_A_IA, rotulo: "Abrir Integrações" } })
           } else {
-            writer.write({ type: "data-notice", data: { texto: "Não consegui montar agora. Tente de novo em instantes; nada foi cobrado." } })
+            writer.write({ type: "data-notice", data: { texto: "Não consegui montar agora. Tente de novo em instantes." } })
           }
-          writer.write({ type: "finish", finishReason: "stop", messageMetadata: { at, creditos } })
+          writer.write({ type: "finish", finishReason: "stop", messageMetadata: { at, creditos: 0 } })
         } finally {
-          waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "dashboards", modelo: ia.modelo, uso, creditos }))
+          waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "dashboards", modelo: ia.modelo, uso, origem: ia.origem }))
         }
       },
     })

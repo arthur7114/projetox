@@ -9,11 +9,12 @@ import { z } from "zod"
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { AGENTES, agenteDoCatalogo, comVocabulario, FONTES_DE, ONDE_CONECTAR, type AgenteDoCatalogo } from "../ia/agentes/catalogo.js"
-import { criarAgente, FERRAMENTAS_DE_CONTROLE, LEITURAS_COM_DADO } from "../ia/agentes/agente.js"
+import { criarAgente, FERRAMENTAS_DE_CONTROLE } from "../ia/agentes/agente.js"
 import { entregaEmTexto, normalizarEntrega, sugestoesDaEntrega, type Entrega } from "../ia/agentes/entrega.js"
 import type { Momento } from "../ia/agentes/instrucoes.js"
 import { anexosDe, comAnexos, REF_DO_ANEXO } from "../ia/anexos.js"
-import { iaDaEmpresa } from "../ia/configuracao.js"
+import { estadoDaIaDaEmpresa } from "../ia/configuracao.js"
+import { dossieEmTexto, lerDossie } from "../ia/dossie.js"
 import { lerResposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
 import { TITULOS, type PropostaDeVerba } from "../ia/ferramentas.js"
 import { escrever } from "../ia/leituras.js"
@@ -301,7 +302,6 @@ function paraResposta(r: RespostaDoCopiloto, fontes: string): Answer {
 }
 
 const brl = (n: number) => `R$ ${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}`
-const creditosEm = (n: number) => `${n} ${n === 1 ? "crédito" : "créditos"}`
 const curto = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s)
 const primeiraMaiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -383,11 +383,10 @@ function escreverTexto(es: Espelho, texto: string) {
 }
 
 // "Ver", não "Comprar": o aviso vale para todos da empresa, e só quem gerencia o espaço pede créditos (PD-078).
-const AVISO_DE_SALDO: PartesDoAgente["notice"] = { texto: "Saldo insuficiente.", to: "/settings?secao=creditos", rotulo: "Ver créditos de IA", icone: "saldo" }
 const AVISO_DE_GRAVACAO: PartesDoAgente["notice"] = { texto: "Esta resposta não ficou guardada na conversa. Copie o que precisar antes de sair da página." }
 /** A conta do OpenRouter recusou (chave, saldo, modelo): o motivo e o caminho para Integrações › Inteligência artificial. */
-const avisoDaIa = (motivo: MotivoDoOpenRouter, naEntrega: boolean): PartesDoAgente["notice"] => ({
-  texto: naEntrega ? `${TEXTO_DO_OPENROUTER[motivo]} Nada foi cobrado.` : TEXTO_DO_OPENROUTER[motivo],
+const avisoDaIa = (motivo: MotivoDoOpenRouter): PartesDoAgente["notice"] => ({
+  texto: TEXTO_DO_OPENROUTER[motivo],
   to: ONDE_RESOLVER_A_IA,
   rotulo: "Abrir Integrações",
 })
@@ -510,26 +509,25 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
     if (falta) {
       const frase =
         falta === "ga4"
-          ? `Este agente lê o funil do site no GA4, e ${ctx.empresa.nome} ainda não tem o GA4 conectado. Sem ele não há número para analisar, e esta resposta não consome crédito.`
-          : `Este agente lê a loja (pedidos, receita e produtos), e ${ctx.empresa.nome} não tem loja conectada. Sem ela não há número para analisar, e esta resposta não consome crédito.`
+          ? `Este agente lê o funil do site no GA4, e ${ctx.empresa.nome} ainda não tem o GA4 conectado. Sem ele não há número para analisar.`
+          : `Este agente lê a loja (pedidos, receita e produtos), e ${ctx.empresa.nome} não tem loja conectada. Sem ela não há número para analisar.`
       return semModelo(frase, { texto: falta === "ga4" ? "Precisa do GA4 conectado." : "Precisa de loja conectada.", to: ONDE_CONECTAR[falta].to, rotulo: "Abrir Integrações", icone: "fonte" })
     }
 
     const entregas = entregasDe(anteriores)
     const ultimaEntrega = entregas[entregas.length - 1]
-    // Sem saldo para a entrega (PD-057): não executa. A nota de saldo da tela leva a Comprar créditos.
-    if (gerar && ctx.saldo < a.custo) return semModelo(`Esta entrega custa ${creditosEm(a.custo)} e restam ${ctx.saldo}. Não executei nada.`, AVISO_DE_SALDO)
+    // Os créditos saíram do produto (PD-131): nada bloqueia por saldo. Sem IA (sem chave, ou a reserva acabou), não roda.
+    const [{ ia, motivo: semIa }, dossie] = await Promise.all([estadoDaIaDaEmpresa(ambiente, db, empresa.data), lerDossie(db, empresa.data)])
+    if (!ia) return c.json({ erro: semIa ?? "ia_sem_configuracao" }, semIa === "ia_limite_da_reserva" ? 429 : 503)
 
-    const ia = await iaDaEmpresa(ambiente, db, empresa.data)
-    if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
-
-    const momento: Momento = gerar ? { tipo: "entrega", ...(ajuste ? { ajuste } : {}), novaVersao: !!ultimaEntrega } : ultimaEntrega ? { tipo: "depois", entrega: ultimaEntrega.titulo, comSaldo: ctx.saldo >= 1 } : { tipo: "antes" }
+    const momento: Momento = gerar ? { tipo: "entrega", ...(ajuste ? { ajuste } : {}), novaVersao: !!ultimaEntrega } : ultimaEntrega ? { tipo: "depois", entrega: ultimaEntrega.titulo, comSaldo: true } : { tipo: "antes" }
     const { agente, lidos } = criarAgente(ia, db, {
       agente: a,
       empresa: { id: empresa.data, nome: ctx.empresa.nome, segmento: ctx.empresa.segmento, vocabulario: v },
       conta: ctx.conta,
       temMidia,
       momento,
+      dossie: dossieEmTexto(dossie) || undefined,
     })
 
     // As imagens vão ao modelo em toda mensagem: as da mensagem nova e, depois delas, as mais recentes da conversa (até 4).
@@ -583,7 +581,7 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
               if (e) console.error("agentes: título", e.message)
             }
           }
-          await registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "marketing-os", modelo: ia.modelo, uso, creditos })
+          await registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "marketing-os", modelo: ia.modelo, uso, origem: ia.origem, creditos })
         })(),
       )
 
@@ -591,20 +589,19 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
       execute: async ({ writer }) => {
         const es = espelhar(writer)
         es.write({ type: "start", messageId: crypto.randomUUID(), messageMetadata: { at } })
-        let creditos = 0
+        // Os créditos saíram do produto (PD-131): a mensagem segue dizendo 0 para a tela de antes.
+        const creditos = 0
         let tituloDaConversa = ctx.conversa.titulo ?? provisorio
         const controle = new Set<string>()
         const usadas = new Set<string>()
-        // Algo da vez do agente chegou à tela (texto, botão, opções, resposta, proposta, entrega)? E texto do agente?
+        // Algo da vez do agente chegou à tela (texto, botão, opções, resposta, proposta, entrega)?
         let naTela = false
-        let textoNaTela = false
         // Cada ferramenta de controle vale uma vez por mensagem: o modelo pode chamar duas no mesmo passo (em paralelo), e
         // a segunda entrega ou resposta não cobra nem aparece.
         let entregou = false
         let respondeu = false
         let botao = false
         let opcoes = false
-        let recusa: "sem_saldo" | "falha" | null = null
         let falhou = false
         let motivo: MotivoDoOpenRouter | null = null
         let proposta: PropostaNaTela | null = null
@@ -619,18 +616,6 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
           return alvo ? { tipo: "achado", id: alvo.id, titulo: alvo.titulo } : { tipo: "conversa" }
         }
 
-        /** A cobrança que a resposta não pagou não sai: o aviso diz por quê, e nada foi cobrado. */
-        const semCobranca = (e: { message: string }, oque: string) => {
-          naTela = true
-          if (e.message === "sem_saldo") {
-            escreverTexto(es, `${oque} e o saldo do espaço acabou. Nada foi cobrado.`)
-            es.write({ type: "data-notice", data: AVISO_DE_SALDO })
-          } else {
-            console.error("agentes: cobrar", e.message)
-            escreverTexto(es, "Não consegui registrar a cobrança, então a resposta não saiu. Nada foi cobrado: tente de novo em instantes.")
-          }
-        }
-
         try {
           for await (const parte of toAISdkStream(stream, { from: "agent", version: "v7", sendStart: false, sendFinish: false, sendReasoning: false })) {
             const p = parte as { type: string; toolCallId?: string; toolName?: string; input?: unknown; output?: unknown; delta?: string; title?: string }
@@ -638,7 +623,7 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
             if (p.type.startsWith("text-")) {
               // Na entrega, o texto é da API ("Pronto: …"); na conversa, o texto do agente é a resposta.
               if (momento.tipo === "entrega") continue
-              if (p.type === "text-delta" && p.delta?.trim()) naTela = textoNaTela = true
+              if (p.type === "text-delta" && p.delta?.trim()) naTela = true
               es.write(parte as Pedaco)
               continue
             }
@@ -651,18 +636,10 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
               controle.add(p.toolCallId)
               if (p.type === "tool-input-available") {
                 if (p.toolName === "entregar") {
-                  if (entregou || recusa) continue
+                  if (entregou) continue
                   const entrega = normalizarEntrega(p.input, fontes(), ajuste)
                   if (!entrega) continue
-                  // A entrega leva o próprio preço, cobrado quando ela chega; sem cobrança, ela não sai (PD-057): o saldo
-                  // pode ter acabado durante a geração (outra aba gerou junto) ou o banco falhou.
-                  const { error: e } = await db.rpc("cobrar_entrega", { p_empresa: empresa.data, p_creditos: a.custo, p_titulo: `${a.nome}: ${entrega.titulo}` })
-                  if (e) {
-                    recusa = e.message === "sem_saldo" ? "sem_saldo" : "falha"
-                    if (recusa === "falha") console.error("agentes: cobrar entrega", e.message)
-                    continue
-                  }
-                  creditos += a.custo
+                  // Os créditos saíram do produto (PD-131): a entrega sai sem débito.
                   escreverTexto(es, `${ultimaEntrega ? (ajuste ? "Refeito com o ajuste" : "Nova versão") : "Pronto"}: **${entrega.titulo}**.`)
                   es.write({ type: "data-deliverable", data: { agente: a.id, custo: a.custo, entrega } })
                   naTela = entregou = true
@@ -701,15 +678,6 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
                   const r = lerResposta(p.input)
                   if (!r) continue
                   respondeu = true
-                  // Só a resposta com dado gasta (PD-063): 1 crédito, quando chega; sem cobrança, ela não sai.
-                  if (!r.semDado) {
-                    const { error: e } = await db.rpc("cobrar", { p_empresa: empresa.data, p_funcionalidade: "marketing-os", p_quantidade: 1, p_titulo: `${a.nome}: “${curto(texto || "pergunta", 160)}”` })
-                    if (e) {
-                      semCobranca(e, "A resposta com dado custa 1 crédito")
-                      continue
-                    }
-                    creditos += 1
-                  }
                   es.write({ type: "data-answer", data: paraResposta(r, fontes()) })
                   naTela = true
                   const sugestoes = r.sugestoes.filter((q) => q.trim().toLowerCase() !== texto.toLowerCase()).slice(0, 3)
@@ -756,25 +724,11 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
         }
 
         if (momento.tipo === "entrega" && !entregou) {
-          if (recusa === "sem_saldo") {
-            escreverTexto(es, `Esta entrega custa ${creditosEm(a.custo)} e o saldo do espaço acabou antes de ela ficar pronta. Nada foi cobrado.`)
-            es.write({ type: "data-notice", data: AVISO_DE_SALDO })
-          } else if (recusa === "falha") {
-            escreverTexto(es, "Não consegui registrar a cobrança, então a entrega não saiu. Nada foi cobrado: tente de novo em instantes.")
-          } else if (motivo) es.write({ type: "data-notice", data: avisoDaIa(motivo, true) })
-          else escreverTexto(es, "Não consegui montar a entrega agora. Nada foi cobrado: tente de novo em instantes.")
+          if (motivo) es.write({ type: "data-notice", data: avisoDaIa(motivo) })
+          else escreverTexto(es, "Não consegui montar a entrega agora. Tente de novo em instantes.")
         } else if (!naTela) {
-          if (motivo) es.write({ type: "data-notice", data: avisoDaIa(motivo, false) })
+          if (motivo) es.write({ type: "data-notice", data: avisoDaIa(motivo) })
           else escreverTexto(es, falhou ? "Não consegui responder agora. Tente de novo em instantes." : "Não entendi o pedido. Pode dizer de outro jeito?")
-        }
-
-        // Resposta com número em texto solto, depois da entrega, sem `responder` (o modelo não seguiu a instrução): leu dado
-        // da empresa para responder, então é resposta com dado e custa 1 (PD-063). O pedido de ajuste (o botão), a pergunta
-        // do agente (as opções) e a proposta de verba não gastam.
-        if (momento.tipo === "depois" && momento.comSaldo && textoNaTela && !respondeu && !botao && !opcoes && !proposta && !falhou && [...usadas].some((t) => LEITURAS_COM_DADO.has(t))) {
-          const { error: e } = await db.rpc("cobrar", { p_empresa: empresa.data, p_funcionalidade: "marketing-os", p_quantidade: 1, p_titulo: `${a.nome}: “${curto(texto || "pergunta", 160)}”` })
-          if (e) console.error("agentes: cobrar resposta em texto", e.message)
-          else creditos += 1
         }
 
         if (titulo) {

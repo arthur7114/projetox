@@ -36,12 +36,11 @@ type Env = { ctx: AskScreenContext; periodo: { rotulo: string; de: string; ate: 
 
 /** O que a API respondeu quando a pergunta não saiu (a tela escolhe o texto). `ia_sem_configuracao` tem estado próprio. */
 const ERROS: Record<string, string> = {
-  sem_saldo: "Créditos de IA esgotados.",
+  ia_limite_da_reserva: "A reserva de IA da The Growth acabou este mês. Quem gerencia o espaço conecta a chave em Integrações › Inteligência artificial.",
   sem_dado: "A Meta Ads ainda não tem dado para ler.",
   dados_invalidos: "A pergunta não pôde ser lida. Encurte o texto e tente de novo.",
 }
 
-const creditos = (n: number) => (n === 1 ? "1 crédito" : `${n} créditos`)
 const respondendo = (c: Chat<MensagemDaIa>) => c.status === "submitted" || c.status === "streaming"
 
 function Carregando() {
@@ -182,7 +181,8 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, chat])
 
-  const semSaldo = ia.saldo < ia.custo
+  // Os créditos saíram do produto (PD-131): só a IA desligada bloqueia.
+  const semSaldo = false
   // A IA desligada no espaço bloqueia a pergunta; o 503 no meio da conversa dá o mesmo aviso até a próxima pergunta.
   const desligada = !ia.ligada
   const bloqueado = semSaldo || desligada
@@ -311,7 +311,7 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
     </>
   )
   // O modelo que responde e o custo (PD-088 · PD-064), discreto abaixo do campo.
-  const rodape = ia.modelo && !desligada && !iaCaiu ? `${ia.modelo.nome} responde · ${creditos(ia.custo)} por resposta com dado` : null
+  const rodape = ia.modelo && !desligada && !iaCaiu ? `${ia.modelo.nome} responde` : null
   const sugestoes = sugestoesIniciais(ctx, vocabDe(empresa.vocabulario))
 
   // A conversa é desenhada uma vez só, num nó próprio que muda de lugar entre o painel e a gaveta expandida (e sai da

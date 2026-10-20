@@ -15,28 +15,27 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useConexoes } from "@/features/integrations/conexoes-dados"
 import { ContextoDaEmpresa } from "@/features/settings/contexto-da-empresa"
-import { CreditosDaEmpresaReal } from "@/features/settings/creditos-empresa-real"
 import { EquipeReal } from "@/features/settings/equipe-real"
 import { useEquipeReal } from "@/features/settings/equipe-real-dados"
 import { DL } from "@/features/settings/layout"
 import { PreferenciasDeNotificacao } from "@/features/settings/preferencias-de-notificacao"
+import { SistemasIntegrados } from "@/features/settings/sistemas-integrados"
 import { chamarApi } from "@/lib/conta/api"
 import { CONFIGURAR_A_IA, nomeDoModelo, useIaDoEspaco } from "@/lib/conta/empresa"
 import { empresaAberta, switchCompany, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { PERFIL_LABEL, VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
 
-// 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-041 · PD-087): baixa profundidade, seções como abas, tudo do
-// banco. Espaço de trabalho (empresas, vagas, modelo de IA), Contexto da empresa (o que os agentes leem sobre o negócio),
-// Usuários e perfis, Notificações (por pessoa · PD-093), Plano e Créditos de IA. Conexões ficam em Integrações.
+// 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-041 · PD-087 · PD-128): baixa profundidade, seções como abas,
+// tudo do banco. Espaço de trabalho (empresas, vagas, IA e os sistemas integrados, com o atalho "Trocar conta da Meta"),
+// Contexto da empresa (o dossiê que a IA e os agentes leem · PD-129), Usuários e perfis e Notificações (por pessoa ·
+// PD-093). Plano e Créditos de IA saíram (PD-128 · PD-131): a pessoa usa a própria IA. Conectar fica em Integrações.
 
 const TABS = [
   ["workspace", "Espaço de trabalho"],
   ["context", "Contexto da empresa"],
   ["users", "Usuários e perfis"],
   ["notifications", "Notificações"],
-  ["billing", "Plano"],
-  ["creditos", "Créditos de IA"],
 ] as const
 
 const LINK = "font-medium text-link underline-offset-4 hover:underline"
@@ -152,6 +151,9 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
               </dl>
             </CardContent>
           </Card>
+          <div className="mt-4">
+            <SistemasIntegrados empresa={empresa} />
+          </div>
         </TabsContent>
 
         <TabsContent value="context" className="pt-4">
@@ -166,34 +168,6 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
           <PreferenciasDeNotificacao avisar={avisar} />
         </TabsContent>
 
-        <TabsContent value="billing" className="pt-4 text-sm">
-          <Card>
-            <CardContent className="flex flex-col gap-3">
-              <dl className={DL}>
-                <dt className="text-muted-foreground">Plano</dt>
-                <dd className="font-medium">{espaco.plano.nome}</dd>
-                <dt className="text-muted-foreground">Limites</dt>
-                <dd>
-                  <ul className="flex flex-col gap-0.5">
-                    <li>Empresas: {vagas ? `${vagas.empresas} de ${vagas.limiteEmpresas}` : espaco.plano.empresas}</li>
-                    <li>Pessoas: {vagas ? `${vagas.pessoas} de ${vagas.limitePessoas}` : espaco.plano.pessoas}</li>
-                    <li>
-                      Créditos de IA: {espaco.plano.creditosMes} por mês.{" "}
-                      <Link to="/settings?secao=creditos" className={LINK}>
-                        Ver saldo
-                      </Link>
-                    </li>
-                  </ul>
-                </dd>
-              </dl>
-              <p className="text-xs text-muted-foreground">O plano é do espaço de trabalho e vale para todas as empresas dele.</p>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="creditos" className="pt-4">
-          <CreditosDaEmpresaReal empresa={empresa} avisar={avisar} />
-        </TabsContent>
       </Tabs>
 
       {criando > 0 && (
@@ -226,10 +200,10 @@ function ModeloDeIa({ espaco }: { espaco: string }) {
         <span className="font-medium">IA desligada.</span>{" "}
         {dados.gerencia ? (
           <Link to={CONFIGURAR_A_IA} className={LINK}>
-            Conectar o OpenRouter em Integrações
+            Conectar a sua IA em Integrações
           </Link>
         ) : (
-          <span className="text-muted-foreground">Peça a quem gerencia o espaço para conectar o OpenRouter.</span>
+          <span className="text-muted-foreground">Peça a quem gerencia o espaço para conectar a IA.</span>
         )}
       </span>
     )
@@ -239,6 +213,10 @@ function ModeloDeIa({ espaco }: { espaco: string }) {
       {nomeDoModelo(dados, dados.modelo)}.{" "}
       <Link to={CONFIGURAR_A_IA} className={LINK}>
         {dados.gerencia ? "Ajustar em Integrações" : "Ver em Integrações"}
+      </Link>
+      {" · "}
+      <Link to="/conectar-ia" className={LINK}>
+        Usar no Claude ou no ChatGPT
       </Link>
     </span>
   )

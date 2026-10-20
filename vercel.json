@@ -9,6 +9,10 @@
       "destination": "/api"
     },
     {
+      "source": "/.well-known/(oauth-protected-resource|oauth-authorization-server)(.*)",
+      "destination": "/api"
+    },
+    {
       "source": "/((?!api(?:/|$)).*)",
       "destination": "/index.html"
     }

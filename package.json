@@ -12,9 +12,12 @@
     "typecheck": "tsc -b",
     "preview": "vite preview",
     "db:test": "scripts/db-test/run.sh",
-    "e2e": "scripts/e2e/rodar.sh"
+    "e2e": "scripts/e2e/rodar.sh",
+    "mcp:test": "node --import tsx scripts/mcp-teste.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.84",
+    "@ai-sdk/openai": "^4.0.98",
     "@ai-sdk/react": "^4.0.115",
     "@base-ui/react": "^1.8.0",
     "@fontsource-variable/geist": "^5.3.0",
@@ -23,6 +26,7 @@
     "@mastra/auth-supabase": "^1.1.4",
     "@mastra/core": "^1.71.0",
     "@mastra/hono": "^1.7.13",
+    "@modelcontextprotocol/sdk": "^1.32.1",
     "@openrouter/ai-sdk-provider": "^3.1.0",
     "@radix-ui/react-use-controllable-state": "^1.2.6",
     "@supabase/supabase-js": "^2.117.2",

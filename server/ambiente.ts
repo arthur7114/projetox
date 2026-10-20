@@ -19,7 +19,8 @@ export type ConfigDaMeta = {
 export type ConfigDoApp = { id: string; segredo: string }
 
 /**
- * IA pelo OpenRouter (PD-088 · ADR-003). A chave é a do espaço (conectada em Integrações) ou, sem ela, a da plataforma
+ * IA (PD-088 · PD-130 · PD-131 · ADR-003). A chave é a do espaço (Anthropic, OpenAI ou OpenRouter, cifradas no banco, sem
+ * variável) ou, sem ela, a reserva da plataforma, com limite por espaço no mês
  * (`chavePadrao`, OPENROUTER_API_KEY). `url` e `urlDeLogin` só mudam no teste de ponta a ponta (o OpenRouter de mentira).
  */
 export type ConfigDaIA = { chavePadrao?: string; url: string; urlDeLogin: string; modeloPadrao: string }

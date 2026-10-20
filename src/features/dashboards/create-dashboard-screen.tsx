@@ -286,7 +286,8 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
   })
 
   const busy = status === "submitted" || status === "streaming"
-  const semSaldo = ia.saldo < CUSTO_DO_DASHBOARD
+  // Os créditos saíram do produto (PD-131): só a IA desligada bloqueia.
+  const semSaldo = false
   const bloqueado = semSaldo || iaCaiu
   const leImagem = ia.modelo?.imagem !== false
   const vazia = messages.length === 0
@@ -377,9 +378,6 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
       <PromptInputFooter className="px-3 pb-2.5">
         <PromptInputTools>
           <BotaoDeAnexar leImagem={leImagem} desligado={enviando || bloqueado} />
-          <span className="px-1 text-xs text-muted-foreground tabular-nums">
-            Cada dashboard gerado custa {creditos(CUSTO_DO_DASHBOARD)}. Saldo: {ia.saldo}.
-          </span>
         </PromptInputTools>
         <PromptInputSubmit
           status={enviando ? "submitted" : status}

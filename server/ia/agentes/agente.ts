@@ -17,7 +17,7 @@ import { instrucoesDoAgente, instrucoesDoMomento, type ContaDaMeta, type Empresa
 //   entrega   leitura · entregar · proposta                                             (gasta o custo do agente)
 //
 // Sem a Meta Ads com dado, as ferramentas de mídia saem e o agente trabalha com o print e o que a pessoa contar. Depois da
-// entrega, sem saldo, saem as que leem número: a resposta com dado custa 1 e não há como cobrar.
+// entrega, sem saldo, saíam as que leem número; os créditos saíram do produto (PD-131) e a rota sempre manda `comSaldo`.
 
 const MIDIA: FerramentaDeLeitura[] = ["consultar_midia", "detalhar_midia", "anuncios"]
 
@@ -34,6 +34,8 @@ export type ConfigDoAgente = {
   /** A Meta Ads tem dado sincronizado: sem ele, as ferramentas de mídia saem. */
   temMidia: boolean
   momento: Momento
+  /** O dossiê da empresa em texto (`dossieEmTexto` · PD-129): o contexto do negócio que todo agente lê. */
+  dossie?: string
 }
 
 export function criarAgente(ia: IaPronta, banco: SupabaseClient, cfg: ConfigDoAgente) {
@@ -69,7 +71,7 @@ export function criarAgente(ia: IaPronta, banco: SupabaseClient, cfg: ConfigDoAg
     id: `marketing-os-${a.id}`,
     name: a.nome,
     // A parte estável primeiro (o cache dos modelos da Anthropic aproveita); o momento depois.
-    instructions: [comCache(instrucoesDoAgente(a, empresa, cfg.conta, cfg.temMidia)), { role: "system" as const, content: instrucoesDoMomento(a, empresa.vocabulario, momento) }],
+    instructions: [comCache([instrucoesDoAgente(a, empresa, cfg.conta, cfg.temMidia), cfg.dossie].filter(Boolean).join("\n\n")), { role: "system" as const, content: instrucoesDoMomento(a, empresa.vocabulario, momento) }],
     model: criarModelo(ia),
     tools: tools as never,
   })

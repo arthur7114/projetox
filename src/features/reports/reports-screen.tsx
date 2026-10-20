@@ -271,14 +271,12 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   }
 
   // ─── Ações ─────────────────────────────────────────────────────────────────────────────────────────────────
-  const semSaldo = (r: Relatorio) => r.tipo === "resumo_ia" && saldo !== null && saldo < custo
 
   // "Gerar agora" entrega no aplicativo e abre o resultado (gerar para ver não manda nada ao cliente); o e-mail para a
   // lista é o "Enviar agora" do ⋯, que confirma os destinatários antes (Reportei · DashThis separam os dois).
   const gerar = async (r: Relatorio) => {
     if (gerando) return
     setAviso(null)
-    if (semSaldo(r)) return setFalta({ custo, oque: `“${r.nome}”` })
     setFalta(null)
     setGerando(r.id)
     setNota(`Gerando ${r.nome}…`)
@@ -302,7 +300,6 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   const [enviando, setEnviando] = useState<{ relatorio: Relatorio; de: HTMLElement | null } | null>(null)
   const pedirEnvio = (r: Relatorio, de: HTMLElement | null) => {
     setAviso(null)
-    if (semSaldo(r)) return setFalta({ custo, oque: `O envio de “${r.nome}”` })
     setEnviando({ relatorio: r, de })
   }
   const cancelarEnvio = () => {
@@ -341,7 +338,6 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   const teste = async (r: Relatorio) => {
     if (gerando) return
     setAviso(null)
-    if (semSaldo(r)) return setFalta({ custo, oque: `O teste de “${r.nome}”` })
     setGerando(r.id)
     setNota(`Enviando o teste de ${r.nome}…`)
     const x = await enviarTeste(r.id)
