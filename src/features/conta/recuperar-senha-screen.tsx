@@ -12,11 +12,12 @@ import { abrirDepoisDeEntrar } from "@/lib/conta/destino"
 import { emailValido, REGRA_DA_SENHA, senhaValida } from "@/lib/conta/links"
 import type { Eu } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
+import { enderecoDoApp } from "@/lib/endereco-do-app"
 
 // 20.2 Recuperar senha (PD-079): o pedido do link e, aberta pelo link do e-mail, a senha nova. A resposta ao pedido é
 // a mesma com ou sem conta.
 
-const linkDaSenhaNova = () => `${window.location.origin}/nova-senha?de=email`
+const linkDaSenhaNova = () => `${enderecoDoApp()}/nova-senha?de=email`
 
 export function RecuperarSenhaScreen() {
   const [params] = useSearchParams()

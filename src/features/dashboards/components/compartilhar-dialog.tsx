@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { diaDoInstante, textoDoErro } from "@/features/dashboards/textos"
 import { criarLink, PERIODOS_DO_LINK, revogarLink, ROTULO_DO_PERIODO_DO_LINK, type LinkAtivo, type LinkCriado, type PeriodoDoLink } from "@/lib/conta/dashboards"
+import { enderecoDoApp } from "@/lib/endereco-do-app"
 
 // Compartilhar (contrato 16.1 › 16.3 · PD-091 · PD-096): um link público, só leitura, que mostra o dashboard vivo no
 // período móvel escolhido. O banco guarda só o hash do token, então o endereço aparece uma vez, aqui; para ter outro, a
@@ -56,8 +57,8 @@ export function CompartilharDialog({
     const r = await criarLink(empresa, dashboard, periodo)
     setEnviando(null)
     if (!r.ok) return setErro(textoDoErro(r.erro))
-    // A API manda o endereço com a origem do deploy; sem ela, o caminho com a origem desta página.
-    setCriado({ ...r.dados, url: r.dados.url.startsWith("http") ? r.dados.url : `${window.location.origin}${r.dados.caminho}` })
+    // A API manda o endereço oficial (PD-103); sem ele (local), o caminho com o endereço do app, nunca o domínio velho.
+    setCriado({ ...r.dados, url: r.dados.url.startsWith("http") ? r.dados.url : `${enderecoDoApp()}${r.dados.caminho}` })
     onMudou()
   }
 
