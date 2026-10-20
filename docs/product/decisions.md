@@ -3662,6 +3662,86 @@ Impacts:
 
 ---
 
+## PD-117 — Monitor de GEO/AEO de verdade, fora do Beta
+
+Status: Accepted
+Date: 2026-10-20
+
+Decision:
+O Monitor de GEO vira "Monitor de GEO/AEO" (menu e h1), sem o rótulo beta e sem dado de exemplo (`src/mocks/beta/geo.ts` saiu). Duas telas: `/geo` (painel) e `/geo/perguntas` (perguntas, marcas, IAs e agenda). Sem a DataForSEO configurada, "Configuração pendente"; a pessoa já monta as perguntas.
+
+Why:
+Decidida por Claude, a partir da reunião de 19/10 (README e plano da frente GEO) e da pesquisa `pesquisas/geo.md`. "É o que vira o jogo" (William); "tem que ser monitor de GEO barra AEO" (Arthur). Supera a PD-087 só para esta área.
+
+Impacts:
+`shell/nav.ts` · `features/geo/*` · `server/rotas/geo.ts` · screen-contracts.md (17G · 17G.1) · information-architecture.md
+
+---
+
+## PD-118 — Perguntas por tema, sugeridas pela IA, com limite por espaço
+
+Status: Accepted
+Date: 2026-10-20
+
+Decision:
+Como a etapa "Prompts IA para rastrear" do Ubersuggest: temas com 5 perguntas sugeridas pela IA do espaço a partir do dossiê da empresa e do site, pergunta própria e importação de CSV. Limite de 25 perguntas ligadas por espaço de trabalho (`planos.geo_perguntas`), somando as empresas. Brasil e português. Marcas acompanhadas: a da empresa e até 10 concorrentes, com apelidos e domínios.
+
+Why:
+Decidida por Claude, a partir da reunião de 19/10 (README e plano da frente GEO) e da pesquisa `pesquisas/geo.md`. 25 perguntas × 4 IAs × 1 coleta semanal ≈ US$ 1 por espaço por mês.
+
+Impacts:
+`geo_adicionar_perguntas` · `server/geo/sugestoes.ts` · `features/geo/perguntas-screen.tsx`
+
+---
+
+## PD-119 — Coleta pela DataForSEO, semanal e "Rodar agora"
+
+Status: Accepted
+Date: 2026-10-20
+
+Decision:
+Respostas reais dos apps pela DataForSEO, fila padrão: ChatGPT, Gemini, visão geral de IA do Google e Modo IA do Google. Pingback assinado em `/api/geo/retorno`, varredura de hora em hora em `/api/tarefas/geo` (Supabase Cron), coleta toda segunda às 8h e "Rodar agora" uma vez a cada 24 h por empresa. JSON bruto no Storage (`geo-respostas`). O custo fica na rodada; a tela não mostra custo.
+
+Why:
+Decidida por Claude, a partir da reunião de 19/10 (README e plano da frente GEO) e da pesquisa `pesquisas/geo.md`. A resposta da API oficial quase não coincide com a do app; a fila padrão custa US$ 0,0012 por pergunta.
+
+Impacts:
+`server/geo/coleta.ts` · `server/geo/motores.ts` · migration `20261020150300_geo_monitor.sql`
+
+---
+
+## PD-120 — Extração por apelido e IA, com versão
+
+Status: Accepted
+Date: 2026-10-20
+
+Decision:
+As marcas acompanhadas são achadas no código (nome, apelidos, domínio); depois uma chamada estruturada à IA do espaço (ou da plataforma) traz as outras marcas, se é recomendada e o tom. O extrator tem versão (`EXTRATOR`); sem IA grava a versão "-apelidos", e `geo_reprocessar` lê de novo do texto guardado sem pagar a coleta.
+
+Why:
+Decidida por Claude, a partir da reunião de 19/10 (README e plano da frente GEO) e da pesquisa `pesquisas/geo.md`. O que é certo não depende da IA; mudar a regra não exige coletar de novo.
+
+Impacts:
+`server/geo/extrator.ts` · `geo_gravar_extracao` · `geo_reprocessar`
+
+---
+
+## PD-121 — Métricas do GEO sem posição média
+
+Status: Accepted
+Date: 2026-10-20
+
+Decision:
+Presença (respostas que citam a marca ÷ respostas com texto), participação (aparições da marca ÷ aparições das marcas acompanhadas), fontes citadas (domínios e páginas, e quando o site da marca é a fonte), evolução por IA e recomendações (da IA na rodada; sem IA, por regra). Sem posição média: a menção não guarda ordem. Por pergunta, em cada IA: aparece ou não aparece, e quem aparece.
+
+Why:
+Decidida por Claude, a partir da reunião de 19/10 (README e plano da frente GEO) e da pesquisa `pesquisas/geo.md`. "Não existe posição média" (William, 19/10).
+
+Impacts:
+`server/geo/metricas.ts` · `features/geo/geo-screen.tsx`
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

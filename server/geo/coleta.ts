@@ -1,0 +1,298 @@
+import { createHmac, timingSafeEqual } from "node:crypto"
+
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { z } from "zod"
+
+import type { Ambiente } from "../ambiente.js"
+import { bancoDoJob } from "../banco.js"
+import { criarDataForSeo, ErroDaDataForSeo, type DataForSeo } from "../dataforseo/cliente.js"
+import { cacheDaIa } from "../ia/configuracao.js"
+import { escrever } from "../ia/leituras.js"
+import { custoEmUsd, registrarUso, type Funcionalidade, type IaPronta } from "../ia/modelo.js"
+import { VOZ } from "../ia/textos.js"
+import { extrair, type MarcaAcompanhada } from "./extrator.js"
+import { montarPainel, type MarcaDoMonitor, type PerguntaDoMonitor, type RodadaGuardada } from "./metricas.js"
+import { DEFINICAO, tarefaDe, type Motor } from "./motores.js"
+
+// A coleta do Monitor de GEO/AEO (PD-119), no servidor e com a chave secreta (`geo_*` de service_role):
+//
+//   enviar      as respostas preparadas vão à fila padrão da DataForSEO, uma tarefa por pergunta × IA, com o pingback
+//               `/api/geo/retorno?r=<resposta>&s=<assinatura>`; a tarefa e o custo voltam ao banco
+//   buscar      o retorno (ou a varredura das que passaram de 50 minutos) lê o resultado (task_get/advanced), guarda o
+//               JSON inteiro no Storage (`geo-respostas/<empresa>/<rodada>/<resposta>.json`) e o texto e as fontes no banco
+//   extrair     as recebidas passam pelo extrator (apelidos + IA do espaço · PD-120)
+//   recomendar  a rodada que fechou ganha as recomendações da IA; sem IA, a API deriva das métricas na leitura
+//
+// O job de hora em hora (`/api/tarefas/geo`) roda as quatro etapas até o prazo da função. O custo da DataForSEO e o da
+// IA ficam na rodada (`custo_coleta_usd`, `custo_ia_usd`); a tela não mostra custo.
+
+export const BUCKET = "geo-respostas"
+
+/**
+ * Os nomes da medição da IA (interno.uso_da_ia, com a origem da chave · PD-131): o check da coluna aceita qualquer nome no
+ * formato ^[a-z][a-z-]{2,30}$ (migration da frente IA, Configurações e MCP).
+ */
+export const GEO = { extracao: "geo-extracao", recomendacoes: "geo-recomendacoes", sugestoes: "geo-sugestoes" } as unknown as Record<"extracao" | "recomendacoes" | "sugestoes", Funcionalidade>
+
+type Pronto = { job: SupabaseClient; dfs: DataForSeo; segredo: string }
+
+/** O que a coleta precisa: DataForSEO, a chave secreta do banco e o segredo que assina o retorno. */
+export function coletaPronta(ambiente: Ambiente): Pronto | null {
+  if (!ambiente.dataforseo || !ambiente.fontes) return null
+  return { job: bancoDoJob(ambiente, ambiente.fontes.chaveSecreta), dfs: criarDataForSeo(ambiente.dataforseo), segredo: ambiente.fontes.chaveDosTokens }
+}
+
+/** A assinatura do retorno de uma resposta: só quem tem o segredo monta o endereço. */
+export const assinar = (segredo: string, resposta: string) => createHmac("sha256", segredo).update(`geo:${resposta.toLowerCase()}`).digest("base64url").slice(0, 32)
+
+export function conferir(segredo: string, resposta: string, assinatura: string | undefined): boolean {
+  const a = Buffer.from(assinar(segredo, resposta))
+  const b = Buffer.from(assinatura ?? "")
+  return a.length === b.length && timingSafeEqual(a, b)
+}
+
+/** A tarefa ainda está na fila da DataForSEO (40601 entregue ao robô · 40602 na fila). */
+const naFila = (e: unknown) => e instanceof ErroDaDataForSeo && (e.codigo === 40601 || e.codigo === 40602)
+
+type ParaEnviar = { resposta: string; empresa: string; rodada: string; motor: Motor; pergunta: string }
+
+/** Manda à fila as respostas preparadas. Devolve quantas foram. */
+export async function enviar(ambiente: Ambiente, p: Pronto, prazo: number): Promise<number> {
+  const { data, error } = await p.job.rpc("geo_rodadas_para_enviar", { p_limite: 300 })
+  if (error) {
+    console.error("geo: fila", error.message)
+    return 0
+  }
+  const itens = (data ?? []) as ParaEnviar[]
+  const base = ambiente.appUrl
+  let enviadas = 0
+  let parar: string | null = null
+  const resultados: { resposta: string; tarefa?: string; custo?: number; erro?: string }[] = []
+
+  // Uma tarefa por chamada: o cliente recusa o lote inteiro quando uma falha, e a tarefa criada já é cobrada.
+  const fila = [...itens]
+  const trabalhador = async () => {
+    for (let x = fila.shift(); x; x = fila.shift()) {
+      if (parar) {
+        resultados.push({ resposta: x.resposta, erro: parar })
+        continue
+      }
+      if (Date.now() > prazo) {
+        // Fica preparada: volta à fila em 15 minutos.
+        continue
+      }
+      const aviso = base ? `${base}/api/geo/retorno?r=${x.resposta}&s=${assinar(p.segredo, x.resposta)}` : null
+      try {
+        const [t] = await p.dfs.postar(DEFINICAO[x.motor].envio, [tarefaDe(x.motor, x.pergunta, x.resposta, aviso)])
+        if (t?.id) {
+          resultados.push({ resposta: x.resposta, tarefa: t.id, custo: t.custo })
+          enviadas++
+        } else resultados.push({ resposta: x.resposta, erro: "sem_tarefa" })
+      } catch (e) {
+        const ex = e instanceof ErroDaDataForSeo ? e : null
+        if (ex?.semSaldo) parar = "dataforseo_sem_saldo"
+        else if (ex?.recusado) parar = "dataforseo_recusada"
+        console.error("geo: envio", x.motor, ex ? `${ex.codigo} ${ex.message}` : e)
+        resultados.push({ resposta: x.resposta, erro: parar ?? `envio_${ex?.codigo ?? "falhou"}` })
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: 8 }, trabalhador))
+  for (let i = 0; i < resultados.length; i += 100) {
+    const { error: e2 } = await p.job.rpc("geo_registrar_envio", { p_itens: resultados.slice(i, i + 100) })
+    if (e2) console.error("geo: registrar envio", e2.message)
+  }
+  return enviadas
+}
+
+type NaFila = { resposta: string; empresa: string; rodada: string; motor: Motor; tarefa: string | null; estado?: string }
+
+/** Guarda o JSON da DataForSEO no Storage (cria o bucket privado na primeira vez). Falha aqui não perde a resposta. */
+async function guardarBruto(job: SupabaseClient, caminho: string, resultado: unknown): Promise<string | null> {
+  const corpo = JSON.stringify(resultado)
+  const subir = () => job.storage.from(BUCKET).upload(caminho, corpo, { contentType: "application/json", upsert: true })
+  let { error } = await subir()
+  if (error && /not found|bucket/i.test(error.message)) {
+    await job.storage.createBucket(BUCKET, { public: false }).catch(() => null)
+    ;({ error } = await subir())
+  }
+  if (error) {
+    console.error("geo: bruto", error.message)
+    return null
+  }
+  return caminho
+}
+
+/** Lê o resultado de uma tarefa e grava. "na_fila" quando a DataForSEO ainda não terminou. */
+export async function buscar(p: Pronto, x: NaFila): Promise<"gravada" | "na_fila" | "falhou" | "ignorada"> {
+  if (!x.tarefa || (x.estado && x.estado !== "aguardando")) return "ignorada"
+  const def = DEFINICAO[x.motor]
+  let resultado: unknown[]
+  let custo: number
+  try {
+    const [t] = await p.dfs.ler(def.leitura(x.tarefa))
+    resultado = t?.resultado ?? []
+    custo = t?.custo ?? 0
+  } catch (e) {
+    if (naFila(e)) return "na_fila"
+    const codigo = e instanceof ErroDaDataForSeo ? e.codigo : null
+    console.error("geo: leitura", x.motor, codigo, e instanceof Error ? e.message : e)
+    // Erro passageiro (rede, 5xx): a varredura tenta de novo em meia hora; erro da tarefa, falha.
+    if (codigo && codigo >= 40000 && codigo < 50000) {
+      await p.job.rpc("geo_falhar_resposta", { p_resposta: x.resposta, p_erro: `tarefa_${codigo}` })
+      return "falhou"
+    }
+    return "na_fila"
+  }
+  const lida = def.ler(resultado)
+  const bruto = await guardarBruto(p.job, `${x.empresa}/${x.rodada}/${x.resposta}.json`, resultado)
+  const { error } = await p.job.rpc("geo_gravar_resposta", {
+    p_resposta: x.resposta,
+    p_texto: lida.texto,
+    p_bruto: bruto,
+    p_modelo: lida.modelo,
+    p_custo: custo,
+    p_citacoes: lida.fontes.map((f) => ({ url: f.url, titulo: f.titulo })),
+  })
+  if (error) {
+    console.error("geo: gravar", error.message)
+    return "falhou"
+  }
+  return "gravada"
+}
+
+/** O retorno de uma resposta (pingback): busca, grava e já extrai, se der. */
+export async function aoRetornar(ambiente: Ambiente, p: Pronto, resposta: string, prazo: number): Promise<void> {
+  const { data } = await p.job.rpc("geo_resposta_na_fila", { p_resposta: resposta })
+  if (!data) return
+  const r = await buscar(p, data as NaFila)
+  if (r === "gravada") await extrairRecebidas(ambiente, p.job, prazo, 3)
+}
+
+type ParaExtrair = { resposta: string; empresa: string; rodada: string; motor: Motor; pergunta: string; texto: string; marcas: MarcaAcompanhada[] }
+
+/** Extrai as recebidas até o prazo. Devolve quantas. */
+export async function extrairRecebidas(ambiente: Ambiente, job: SupabaseClient, prazo: number, limite = 40): Promise<number> {
+  const { data, error } = await job.rpc("geo_respostas_para_extrair", { p_limite: limite })
+  if (error) {
+    console.error("geo: extrair", error.message)
+    return 0
+  }
+  const iaDe = cacheDaIa(ambiente, job)
+  const fila = [...((data ?? []) as ParaExtrair[])]
+  let feitas = 0
+  const trabalhador = async () => {
+    for (let x = fila.shift(); x; x = fila.shift()) {
+      // Uma extração leva até uns 20 segundos.
+      if (Date.now() > prazo - 30_000) return
+      try {
+        const ia = await iaDe(x.empresa).catch(() => null)
+        const e = await extrair(ia, { pergunta: x.pergunta, texto: x.texto, marcas: x.marcas }).catch((erro) => {
+          console.error("geo: ia da extração", erro)
+          return extrair(null, { pergunta: x.pergunta, texto: x.texto, marcas: x.marcas })
+        })
+        const { error: e2 } = await job.rpc("geo_gravar_extracao", { p_resposta: x.resposta, p_extrator: e.extrator, p_mencoes: e.mencoes, p_custo_ia: Number(e.custoUsd.toFixed(6)) })
+        if (e2) console.error("geo: gravar extração", e2.message)
+        else feitas++
+        if (ia) await registrarUso(job, { empresa: x.empresa, pessoa: null, funcionalidade: GEO.extracao, modelo: ia.modelo, uso: e.uso, origem: ia.origem })
+      } catch (erro) {
+        console.error("geo: extração", x.resposta, erro)
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: 4 }, trabalhador))
+  return feitas
+}
+
+const Recomendacoes = z.object({
+  itens: z
+    .array(
+      z.object({
+        titulo: z.string().describe("A ação em poucas palavras, até 80 caracteres."),
+        porque: z.string().describe("O dado que sustenta: a pergunta, a IA, o concorrente ou a fonte. Até 200 caracteres."),
+        acao: z.string().describe("O que fazer, concreto. Até 200 caracteres."),
+      }),
+    )
+    .describe("De 3 a 5 recomendações, da mais forte para a mais fraca."),
+})
+
+const cortar = (s: string, n: number) => {
+  const t = s.replace(/\s+/g, " ").trim()
+  return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t
+}
+
+function sistemaDasRecomendacoes(): string {
+  return [
+    "Você escreve as recomendações do Monitor de GEO/AEO da The Growth: o que a empresa pode fazer para aparecer mais nas respostas do ChatGPT, do Gemini e do Google com IA.",
+    "Você recebe o resultado da última coleta: a presença da marca em cada IA, quem aparece, as perguntas em que a marca não aparece e quem aparece nelas, e as fontes que as IAs citam.",
+    "Cada recomendação parte de um dado do resultado (uma pergunta, uma IA, um concorrente, uma fonte) e diz uma ação concreta: conteúdo para o site, presença numa fonte citada, comparativo, perguntas frequentes, avaliações.",
+    "Não fale em posição nem em ranking. Não invente dado que não está no resultado.",
+    "Entregue chamando a ferramenta escrever_recomendacoes uma vez.",
+    VOZ,
+  ].join("\n")
+}
+
+/** As recomendações das rodadas que fecharam a coleta. Sem IA, conclui sem elas (a leitura usa as da regra). */
+export async function recomendar(ambiente: Ambiente, job: SupabaseClient, prazo: number): Promise<number> {
+  const { data } = await job.rpc("geo_rodadas_para_recomendar", { p_limite: 5 })
+  const iaDe = cacheDaIa(ambiente, job)
+  let feitas = 0
+  for (const { rodada, empresa } of (data ?? []) as { rodada: string; empresa: string }[]) {
+    if (Date.now() > prazo - 60_000) break
+    let itens: { titulo: string; porque: string; acao: string }[] | null = null
+    let custo = 0
+    try {
+      const ia: IaPronta | null = await iaDe(empresa).catch(() => null)
+      const { data: ctx } = await job.rpc("geo_resultados_do_job", { p_empresa: empresa })
+      const c = ctx as { empresa: { nome: string; segmento: string | null }; rodadas: RodadaGuardada[]; marcas: MarcaDoMonitor[]; perguntas: PerguntaDoMonitor[] } | null
+      const painel = c ? montarPainel(c.rodadas, c.marcas, c.perguntas) : null
+      if (ia && c && painel && painel.respostas.validas > 0) {
+        const resumo = {
+          presenca: painel.presenca,
+          participacao: painel.participacao,
+          porMotor: painel.porMotor,
+          marcas: painel.marcas,
+          perguntasSemAMarca: painel.perguntas
+            .filter((q) => Object.values(q.motores).some((m) => m.estado === "nao_aparece"))
+            .slice(0, 15)
+            .map((q) => ({ pergunta: q.texto, quemAparece: [...new Set(Object.values(q.motores).flatMap((m) => m.quem))].slice(0, 6) })),
+          fontes: painel.dominios.slice(0, 12).map((d) => ({ dominio: d.dominio, respostas: d.respostas, de: d.marca?.nome ?? null })),
+        }
+        const r = await escrever(ia, "escrever_recomendacoes", "Entrega as recomendações do Monitor de GEO/AEO.", Recomendacoes, sistemaDasRecomendacoes(),
+          `Empresa: ${c.empresa.nome}${c.empresa.segmento ? ` (${c.empresa.segmento})` : ""}. A marca dela no monitor: ${c.marcas.find((m) => m.tipo === "propria")?.nome ?? c.empresa.nome}.\n\n${JSON.stringify(resumo)}`)
+        custo = custoEmUsd(r.uso, ia.modelo)
+        await registrarUso(job, { empresa, pessoa: null, funcionalidade: GEO.recomendacoes, modelo: ia.modelo, uso: r.uso, origem: ia.origem })
+        itens = r.saida?.itens.map((i) => ({ titulo: cortar(i.titulo, 80), porque: cortar(i.porque, 200), acao: cortar(i.acao, 200) })).filter((i) => i.titulo && i.acao).slice(0, 5) ?? null
+        if (itens && !itens.length) itens = null
+      }
+    } catch (e) {
+      console.error("geo: recomendações", rodada, e)
+    }
+    const { error } = await job.rpc("geo_concluir_rodada", { p_rodada: rodada, p_recomendacoes: itens, p_custo_ia: Number(custo.toFixed(6)) })
+    if (error) console.error("geo: concluir", error.message)
+    else feitas++
+  }
+  return feitas
+}
+
+export type ResumoDoGeo = { enviadas: number; buscadas: number; extraidas: number; concluidas: number }
+
+/** A rodada do job: manda o que está preparado, busca o que atrasou, extrai e fecha as rodadas, até o prazo. */
+export async function rodarGeo(ambiente: Ambiente, prazo: number): Promise<ResumoDoGeo | null> {
+  const p = coletaPronta(ambiente)
+  if (!p) return null
+  const resumo: ResumoDoGeo = { enviadas: 0, buscadas: 0, extraidas: 0, concluidas: 0 }
+  resumo.enviadas = await enviar(ambiente, p, prazo - 120_000)
+  const { data } = await p.job.rpc("geo_respostas_atrasadas", { p_limite: 100 })
+  const atrasadas = [...((data ?? []) as NaFila[])]
+  await Promise.all(
+    Array.from({ length: 6 }, async () => {
+      for (let x = atrasadas.shift(); x && Date.now() < prazo - 90_000; x = atrasadas.shift()) {
+        if ((await buscar(p, x)) === "gravada") resumo.buscadas++
+      }
+    }),
+  )
+  resumo.extraidas = await extrairRecebidas(ambiente, p.job, prazo)
+  resumo.concluidas = await recomendar(ambiente, p.job, prazo)
+  return resumo
+}

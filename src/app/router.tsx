@@ -9,6 +9,7 @@ import { CompetitorsScreen } from "@/features/competitors/competitors-screen"
 import { DashboardScreen } from "@/features/dashboards/dashboard-screen"
 import { DashboardsScreen } from "@/features/dashboards/dashboards-screen"
 import { GeoScreen } from "@/features/geo/geo-screen"
+import { PerguntasDoGeoScreen } from "@/features/geo/perguntas-screen"
 import { ProductDetailScreen } from "@/features/commerce/product-detail-screen"
 import { ProductsTabScreen } from "@/features/commerce/products-tab-screen"
 import { GoalsScreen } from "@/features/goals/goals-screen"
@@ -70,7 +71,7 @@ export const router = createBrowserRouter([
       { path: "playbooks", Component: PlaybookRedirect },
       { path: "playbooks/:playbookId", Component: PlaybookRedirect },
       { path: "tools", Component: ToolsRedirect },
-      // CRM virou conector (PD-069 · PD-074). Mercado ▸ Concorrentes e Tendências, e o Monitor de GEO (PD-103).
+      // CRM virou conector (PD-069 · PD-074). Mercado ▸ Concorrentes e Tendências (PD-103 · PD-110), e o Monitor de GEO/AEO, real (PD-117).
       { path: "crm", Component: CrmRedirect },
       // Mercado › Concorrentes (PD-110 a PD-116): o projeto e os concorrentes, a biblioteca de anúncios e as telas do
       // Ubersuggest, cada uma carregada sob demanda; Tendências em /trends.
@@ -85,6 +86,7 @@ export const router = createBrowserRouter([
       { path: "competitors/auditoria", lazy: () => import("@/features/competitors/auditoria-screen").then((m) => ({ Component: m.AuditoriaScreen })), HydrateFallback: () => null },
       { path: "trends", lazy: () => import("@/features/trends/trends-screen").then((m) => ({ Component: m.TrendsScreen })), HydrateFallback: () => null },
       { path: "geo", Component: GeoScreen },
+      { path: "geo/perguntas", Component: PerguntasDoGeoScreen },
       { path: "services", Component: OcultoRedirect },
       { path: "integrations", Component: IntegrationsScreen },
       { path: "settings", Component: SettingsScreen },

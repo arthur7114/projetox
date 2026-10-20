@@ -13,6 +13,7 @@ import { rotasDoMcp, tokenDeConector } from "./rotas/mcp.js"
 import { rotasDoConteudo } from "./rotas/conteudo.js"
 import { rotasDosDashboards } from "./rotas/dashboards.js"
 import { rotasDaEquipe } from "./rotas/equipe.js"
+import { rotasDoGeo } from "./rotas/geo.js"
 import { rotasDaIa } from "./rotas/ia.js"
 import { rotasDasFontes } from "./rotas/fontes.js"
 import { rotasDasFontesNovas } from "./rotas/fontes-novas.js"
@@ -75,5 +76,6 @@ export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<Ap
   rotasDosRelatorios(app, mastra, ambiente)
   rotasDosAgentes(app, mastra, ambiente)
   rotasDoMercado(app, mastra, ambiente)
+  rotasDoGeo(app, mastra, ambiente)
   return app
 }

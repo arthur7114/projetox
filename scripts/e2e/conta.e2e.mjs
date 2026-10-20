@@ -850,6 +850,35 @@ try {
   }
   await a.setViewportSize({ width: 1280, height: 860 })
 
+  // ── 4j. Monitor de GEO/AEO (17G · 17G.1 · PD-117 · PD-118): sem a DataForSEO, Configuração pendente e nenhum número de
+  // exemplo; a pergunta própria entra, conta no limite do espaço e o Rodar agora fica bloqueado com o motivo.
+  await a.goto(`${APP}/geo`)
+  ok(await visivel(a.getByRole("heading", { name: "Monitor de GEO/AEO", level: 1 })) && await visivel(a.getByText("Configuração pendente")), "GEO: Configuração pendente sem a DataForSEO")
+  ok(!(await a.getByText("Beta · dados de exemplo").count()) && await visivel(a.getByRole("link", { name: "Escolher as perguntas" })), "GEO: sem dado de exemplo, começa pelas perguntas")
+  await a.getByRole("link", { name: "Escolher as perguntas" }).click()
+  ok(await visivel(a.getByRole("heading", { name: "Perguntas e marcas", level: 1 })) && await visivel(a.getByText("0 de 25 ligadas no espaço de trabalho")), "GEO: perguntas com o limite do espaço")
+  const pergunta = "Qual a melhor ferramenta de marketing para pequenas empresas?"
+  await a.getByLabel("Escreva uma pergunta").fill(pergunta)
+  await a.getByLabel("Escreva uma pergunta").press("Enter")
+  ok(await visivel(a.getByText("1 pergunta adicionada.")) && await visivel(a.getByText("1 de 25 ligadas no espaço de trabalho")), "GEO: a pergunta própria entra e conta no limite")
+  ok(await visivel(a.getByRole("switch", { name: `Desligar: ${pergunta}` })), "GEO: a pergunta aparece ligada")
+  ok(await visivel(a.getByText("sua marca", { exact: true })), "GEO: a marca da empresa nasce acompanhada")
+  await a.screenshot({ path: `${FOTOS}/17-geo-perguntas.png` })
+  await a.goto(`${APP}/geo`)
+  ok(await visivel(a.getByText(/^1 pergunta em 4 IAs/)) && await a.getByRole("button", { name: "Rodar agora" }).isDisabled() && await visivel(a.getByText("A coleta ainda não está configurada.")), "GEO: Rodar agora bloqueado com o motivo")
+  await a.screenshot({ path: `${FOTOS}/17-geo.png` })
+  {
+    const tamanho = a.viewportSize()
+    await a.setViewportSize({ width: 390, height: 844 })
+    for (const rota of ["/geo", "/geo/perguntas"]) {
+      await a.goto(`${APP}${rota}`)
+      await visivel(a.getByRole("heading", { level: 1 }))
+      ok(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `GEO ${rota} no celular (390) sem rolagem lateral`)
+      await a.screenshot({ path: `${FOTOS}/17-geo-390${rota.replace(/\//g, "-")}.png`, fullPage: true })
+    }
+    if (tamanho) await a.setViewportSize(tamanho)
+  }
+
   // Job de hora em hora (PD-082): só com o CRON_SECRET; responde na hora e roda depois. A rodada de hora reimporta
   // os últimos 3 dias, até hoje; uma vez por dia ela vira revisão dos últimos 28.
   ok((await job("")).status === 401 && (await job("errado")).status === 401, "job sem o CRON_SECRET: 401")

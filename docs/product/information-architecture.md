@@ -67,7 +67,8 @@ APP                                                    [ Perguntar à IA ] · [�
 │   │   ├── Tráfego · Palavras-chave · Backlinks · Posições · Auditoria do site      (abas de /competitors)
 │   │   └── Concorrente       /competitors/c/:id · Novo projeto /competitors/novo
 │   ○ Tendências              /trends: termos no Google Trends, relacionados, sites, perfis e notícias monitorados   PD-103 · PD-114
-● Monitor de GEO        beta  dados de exemplo rotulados: onde a marca aparece nas respostas de IA        PD-065 · PD-087
+● Monitor de GEO/AEO          onde a marca aparece nas respostas de IA, com dado real (DataForSEO)    PD-117
+│   └ /geo/perguntas            perguntas por tema, marcas, IAs e agenda (fora do menu)                  PD-118
 ● Conhecimento                era Processos · galeria de documentos para baixar (Playbooks · Modelos · Planilhas · Ferramentas · Cargos)   PD-072 · PD-103
 ● Administração               abre e fecha
     ○ Integrações             Mídia · Análise do site · E-commerce (adicional) · CRM (adicional) · Inteligência artificial
@@ -109,7 +110,7 @@ DIRIGIR    Inteligência › Metas
 APRENDER   Conhecimento (galeria)
 OPERAR     Administração › Integrações · Configurações · Comece por aqui
 MERCADO    Concorrentes (anúncios, SEO, posições, auditoria) · Tendências
-BETA       Monitor de GEO (dados de exemplo)
+BETA       nenhuma área: Mercado › Concorrentes (PD-110) e o Monitor de GEO/AEO (PD-117) saíram do Beta em 20/10
 ```
 
 ## Módulos e responsabilidades
@@ -129,7 +130,7 @@ BETA       Monitor de GEO (dados de exemplo)
 | Conhecimento (era Processos) | baixar documentos prontos: playbooks, modelos, planilhas, ferramentas, cargos (PD-072) | virar gestão de projeto; gerar arquivo na hora |
 | Mercado › Concorrentes | "quem disputa o meu público, o que anuncia, como está no Google contra mim": projeto pelo site, concorrentes, anúncios das três bibliotecas, as telas do Ubersuggest (PD-110 a PD-113) | gasto ou alcance de anúncio (as bibliotecas não mostram no Brasil); dado de exemplo; custo na tela |
 | Mercado › Tendências | "o que o mercado está buscando agora": Google Trends dos termos, relacionados, sites, perfis e notícias monitorados (PD-114) | raspar rede social com login |
-| Monitor de GEO | Beta: mostrar como a área vai ser, com exemplos rotulados (PD-087) | passar dado de exemplo para a IA; gastar crédito |
+| Monitor de GEO/AEO (17G · 17G.1) | medir a presença da marca nas respostas do ChatGPT, do Gemini e do Google com IA; perguntas, marcas, IAs e agenda (PD-117 a PD-121) | posição média (PD-121); mostrar custo |
 | Administração › Integrações | conectar e acompanhar as fontes em cartões (Meta Ads, GA4, Search Console, Nuvemshop, RD Station CRM, HubSpot · PD-122 a PD-127) e a IA do espaço (chave da Anthropic, da OpenAI ou do OpenRouter, modelo, conector para o Claude e o ChatGPT · PD-130 · PD-132); dizer o que vem em breve (Google Ads, Shopify, Pipedrive · PD-095) | configurar a plataforma (Configurações) |
 | Administração › Configurações | espaço e empresas, sistemas integrados (lista e Trocar conta da Meta), o dossiê da empresa, pessoas e perfis (Administrador · Membro) com convites, notificações (PD-128 · PD-129) | escolher o modelo de IA (Integrações); plano e créditos (saíram · PD-131) |
 
@@ -182,7 +183,7 @@ Formações ──Formação──→ Aula ──documentos──→ Processos  
 Formações ──Editar catálogo (equipe)──→ /learn/editar ──→ /learn/editar/:id (aulas, publicar, ver como aluno)
 Serviços ──Solicitar──→ pedido da empresa no banco + e-mail ao time ──andamento──→ 🔔 · Seus pedidos
 Relatórios ──Novo relatório | Novo resumo da IA──→ agenda e entrega ──execução──→ histórico · 🔔 · e-mail
-Monitor de GEO (Beta) ──Abrir no Marketing OS──→ Planejador de conteúdo (com os dados da empresa, não os de exemplo)
+Monitor de GEO/AEO ──Abrir o Planejador de conteúdo──→ Planejador de conteúdo · Monitor de GEO/AEO ⇄ Perguntas e marcas
 Configurações ──Comece por aqui──→ /onboarding?passos=1   Configurações › Espaço de trabalho ──Modelo de IA──→ Integrações ?categoria=ia
 Qualquer tela ──[Perguntar à IA]──→ painel contextual ──→ conversa completa
 ```
@@ -292,7 +293,8 @@ Dados        src/lib/conta/*                          hooks e chamadas da API (c
 /competitors/trafego · /palavras · /backlinks · /posicoes · /auditoria
                                     17.4 Telas do Ubersuggest   features/competitors/*-screen.tsx   (`?dominio=` · `?termo=` · `?aba=`)
 /trends                             18  Tendências          features/trends/trends-screen.tsx   (`?termos=` · `?periodo=` · `?termo=`)
-/geo                                17B Monitor de GEO (Beta)   features/geo   (faixa Beta em components/domain/soon-area.tsx; exemplos em src/mocks/beta/geo.ts)
+/geo                                17G Monitor de GEO/AEO   features/geo/geo-screen.tsx
+/geo/perguntas                      17G.1 Perguntas e marcas   features/geo/perguntas-screen.tsx
 /integrations                       14  Integrações         features/integrations/integrations-screen.tsx › integracoes-empresa-real.tsx   (`?categoria=` midia · site · ecommerce · crm · ia;
                                                             conectar-meta-dialog.tsx · ia-do-espaco.tsx; `?conectar=meta_ads` e `?ia=` na volta do login)
 /integrations?categoria=ia          14.1 Inteligência artificial   features/integrations/ia-do-espaco.tsx   (grupo de 14 com contrato próprio: OpenRouter do espaço e o modelo · PD-088)

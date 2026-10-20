@@ -73,6 +73,11 @@ const STATUS_DO_ERRO: Record<string, ContentfulStatusCode> = {
   limite_palavras: 409,
   limite_termos: 409,
   limite_acompanhamentos: 409,
+  // Monitor de GEO/AEO (PD-118 · PD-119)
+  limite_perguntas: 409,
+  limite_temas: 409,
+  sem_perguntas: 409,
+  rodada_recente: 429,
 }
 
 export type ErroDaApi = { status: ContentfulStatusCode; erro: string }

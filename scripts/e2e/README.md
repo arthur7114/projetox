@@ -45,6 +45,8 @@ produção no `vite preview`. Fotos das telas em `$E2E_CACHE/fotos`.
 13. **Mercado** (PD-110 a PD-116): Concorrentes sem projeto; o projeto pelo site até a etapa 4 sem a DataForSEO
     ("Configuração pendente"), com um concorrente digitado e uma palavra; o painel e o detalhe do concorrente; as abas
     abrem; Tendências com um termo. Em 390 px, sem rolagem lateral.
+    **Monitor de GEO/AEO** (17G · PD-117 · PD-118): sem a DataForSEO, Configuração pendente e nenhum exemplo; a pergunta
+    própria entra e conta no limite; Rodar agora bloqueado com o motivo.
 14. **Agenda e falhas** (PD-082): o job só com o `CRON_SECRET`; a rodada de hora (3 dias) e a revisão (28 dias); token
     revogado (Autorização expirada, Reconectar sem escolher conta); erro temporário e Tentar agora.
 15. **Membro** (20.3): aceitar o convite criando a conta; o que o Membro vê e não pode mudar (pessoas, empresa, Meta Ads,

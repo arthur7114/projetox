@@ -40,7 +40,7 @@ export const nav: NavEntry[] = [
       { title: "Tendências", to: "/trends" },
     ],
   },
-  { title: "Monitor de GEO", to: "/geo", icon: Radar, beta: true },
+  { title: "Monitor de GEO/AEO", to: "/geo", icon: Radar },
   { title: "Conhecimento", to: "/processes", icon: BookOpen },
   {
     id: "administracao",
