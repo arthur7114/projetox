@@ -86,8 +86,10 @@ ambiente sem rodar o roteiro, para testar à mão.
 
 Portas: Postgres 54329, Supabase Auth 9999, gateway 54321 e SMTP 2525 fixas; o app e a API em `E2E_PORTA_WEB` e
 `E2E_PORTA_API` (padrão 5173 e 4111, as do `npm run dev`). Um e2e por máquina de cada vez: o `rodar.sh` pega a trava
-`$E2E_CACHE/trava` e, se outro e2e estiver rodando (ou as portas fixas ocupadas), espera até 30 min em vez de falhar. O
-`parar.sh` da rodada só derruba o ambiente que o `subir.sh` dela levantou, nunca o de outra worktree.
+`/tmp/thegrowth-e2e.trava` (no Windows, `%TEMP%\thegrowth-e2e.trava`; o mesmo caminho para todas as worktrees, seja qual
+for o `E2E_CACHE`) e, se outro e2e estiver rodando (ou as portas fixas ocupadas), espera até 30 min em vez de falhar. O
+`parar.sh` da rodada só derruba o ambiente que o `subir.sh` dela levantou, nunca o de outra worktree. Trava de processo
+que já morreu (sessão encerrada à força, sem o trap) é retomada, e o ambiente que ele deixou de pé é derrubado antes.
 
 **Node 24**, o da produção (Vercel), também no Mac e no Linux: o `rodar.sh` recusa outro. No Node 22 (undici 6),
 quando o coletor de lixo recolhe o clone do Request que o Mastra lê antes das rotas (`c.req.raw.clone().json()`), o
