@@ -3890,9 +3890,9 @@ parar        os abaixo da média e os saturando, com o porquê (regra, sem IA)
 testar       "Sugerir testes com IA": a IA da pessoa lê os criativos, os conjuntos e o dossiê e sugere tipos novos de
              criativo e cruzamentos de público × criativo (e o que mais pararia); guardada por campanha em
              public.leituras_de_criativos (salvar_leitura_dos_criativos), medida como "criativos"
-chat         Perguntar à IA: grade_criativos com a avaliação, a minilinha dos 7 dias e o link ao detalhe; a
-             ferramenta `anuncios` dos agentes diz a avaliação, a saturação e desde quando está no ar. Desenhar widgets
-             na conversa dos agentes é da frente Agentes (plano › 8, item 3)
+chat         Perguntar à IA e agentes (que desenham widgets desde a PD-141): grade_criativos com o mesmo cartão
+             (CartaoDoCriativo da biblioteca), a avaliação, a minilinha dos 7 dias e o link ao detalhe; a ferramenta
+             `anuncios` dos agentes diz a avaliação, a saturação e desde quando está no ar
 fora         Dashboards de Públicos, variação por dia e funil ficam com a frente Inteligência; o recorte por MQL
              espera o conceito de lead qualificado
 ```

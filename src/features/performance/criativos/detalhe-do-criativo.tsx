@@ -52,11 +52,15 @@ export function DetalheDoCriativo({
   fechar: () => void
 }) {
   const lido = useCriativo(empresa, anuncio, periodo.de, periodo.ate, campanha)
+  // Ao fechar, a folha sai com o último detalhe na tela (sem piscar o esqueleto durante a animação).
+  const [ultimo, setUltimo] = useState<DetalheDoCriativo | null>(null)
+  if (anuncio && lido.dados && lido.dados !== ultimo) setUltimo(lido.dados)
+  const dados = anuncio ? lido.dados : ultimo
   return (
     <Sheet open={!!anuncio} onOpenChange={(v) => !v && fechar()}>
-      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 data-[side=right]:sm:max-w-2xl">
-        {lido.dados ? (
-          <Corpo d={lido.dados} empresa={empresa} campanha={campanha} nomeDaCampanha={nomeDaCampanha} periodo={periodo} moeda={moeda} fechar={fechar} />
+      <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-2xl">
+        {dados ? (
+          <Corpo d={dados} empresa={empresa} campanha={campanha} nomeDaCampanha={nomeDaCampanha} periodo={periodo} moeda={moeda} fechar={fechar} />
         ) : (
           <>
             <SheetHeader className="pr-12">
@@ -104,7 +108,8 @@ function Corpo({
   const a = d.anuncio
   const cx = { ...CONTEXTO_PADRAO, moeda, compacto: true }
   const temDado = d.dias.some((x) => x.investimento > 0 || x.impressoes > 0)
-  const pausado = d.ultimo && d.ultimo < periodo.ate
+  // Parou: o último dia com investimento ficou 2 dias ou mais antes do fim do período (o de hoje ainda não fechou).
+  const pausado = !!d.ultimo && Date.parse(`${periodo.ate}T00:00:00Z`) - Date.parse(`${d.ultimo}T00:00:00Z`) >= 2 * 86_400_000
   const resultado = d.resultado.rotulo
 
   const porDia: Widget = {

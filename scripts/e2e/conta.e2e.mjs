@@ -502,7 +502,7 @@ try {
   await criativos.getByRole("button", { name: "Cartões" }).click()
   const graficos = a.getByRole("region", { name: "Gráficos dos criativos" })
   ok(await visivel(graficos.getByText("Compras por criativo")) && await visivel(graficos.getByText("Investimento por criativo")), "os gráficos de resultado e de investimento por criativo")
-  ok(await visivel(graficos.getByText("Idade e gênero: investimento"), 15000) && (await graficos.getByText(/ainda não mandou idade/).count()) === 0, "idade e gênero do investimento, da sincronização da Meta")
+  ok(await visivel(graficos.locator('[data-slot="widget"][data-tipo="barras_empilhadas"]').first(), 15000) && (await graficos.locator('[data-slot="widget"][data-tipo="barras_empilhadas"]').count()) === 2, "idade e gênero do investimento e das compras, da sincronização da Meta")
   const leitura = a.getByRole("region", { name: "O que os criativos dizem" })
   ok(await visivel(leitura.getByText("Nenhum criativo abaixo da média nem saturando neste período.")), "quais criativos parar")
   await leitura.getByRole("button", { name: "Sugerir testes com IA" }).click()
