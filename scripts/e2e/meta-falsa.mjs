@@ -9,7 +9,7 @@ const CURTO = "token-curto-de-teste"
 const LONGO = "token-longo-de-teste"
 
 const controle = { revogado: false, falhar: false }
-const registro = { login: [], trocas: [], insights: [] }
+const registro = { login: [], trocas: [], insights: [], publico: [] }
 
 const CONTAS = [
   { id: "act_111", name: "Loja Teste Principal", currency: "BRL", timezone_name: "America/Sao_Paulo", account_status: 1 },
@@ -108,6 +108,20 @@ function graph(res, url) {
 
   // Insights por anúncio e dia: gasto só nos dias em que o anúncio rodou.
   const { since, until } = JSON.parse(q.get("time_range") ?? "{}")
+  // Idade e gênero (PD-154): duas faixas por anúncio e dia, metade do gasto em cada.
+  if (q.get("breakdowns") === "age,gender") {
+    registro.publico.push({ conta, since, until })
+    const linhas = []
+    for (const dia of diasEntre(since, until)) {
+      const atras = diasAtras(dia)
+      for (const a of anuncios) {
+        if (atras > a.desde || atras < (a.ate ?? 1)) continue
+        for (const [age, gender] of [["25-34", "female"], ["35-44", "male"]])
+          linhas.push({ campaign_id: a.campanha, adset_id: a.conjunto, ad_id: a.anuncio, date_start: dia, date_stop: dia, age, gender, spend: "40.00", impressions: "1500", clicks: "30", actions: [{ action_type: "omni_purchase", value: gender === "female" ? "1" : "0" }] })
+      }
+    }
+    return json(res, 200, { data: linhas, paging: {} })
+  }
   registro.insights.push({ conta, since, until, level: q.get("level"), time_increment: q.get("time_increment") })
   if (q.get("level") !== "ad" || q.get("time_increment") !== "1") return erro(res, 100, "parâmetros inesperados")
   const linhas = []
@@ -121,6 +135,8 @@ function graph(res, url) {
         // A Prospecção gasta 60% mais nos últimos 7 dias com as mesmas compras: o CPA sobe 60% (D2 · fase 3).
         date_start: dia, date_stop: dia, spend: ((80 + n * 5) * (a.campanha === "111-c1" && atras <= 7 ? 1.6 : 1)).toFixed(2), impressions: String(3000 + n * 120), clicks: String(60 + n), inline_link_clicks: String(50 + n),
         actions: [{ action_type: "link_click", value: String(50 + n) }, { action_type: "omni_purchase", value: String(n % 3) }],
+        // Alcance e retenção do vídeo (PD-154), para a frequência e os números de vídeo dos criativos.
+        reach: String(2000 + n * 50), video_p25_watched_actions: [{ action_type: "video_view", value: String(900 + n) }], video_p100_watched_actions: [{ action_type: "video_view", value: String(200 + n) }],
         action_values: [{ action_type: "omni_purchase", value: ((n % 3) * 189.9).toFixed(2) }],
       })
     }

@@ -235,12 +235,12 @@ export function criarMeta(cfg: ConfigDaMeta) {
         inline_link_clicks?: string
         actions?: { action_type: string; value: string }[]
         action_values?: { action_type: string; value: string }[]
-      }>(
+      } & DoVideo>(
         comToken(`/${conta}/insights`, token, {
           level: "ad",
           time_increment: "1",
           time_range: JSON.stringify({ since: de, until: ate }),
-          fields: "campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,impressions,clicks,inline_link_clicks,actions,action_values",
+          fields: `campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,impressions,clicks,inline_link_clicks,actions,action_values,${CAMPOS_DO_ALCANCE_E_VIDEO}`,
           limit: "500",
         })
       )
@@ -254,11 +254,77 @@ export function criarMeta(cfg: ConfigDaMeta) {
         impressoes: l.impressions ?? "0",
         cliques: l.clicks ?? "0",
         cliquesNoLink: l.inline_link_clicks ?? "0",
-        acoes: porTipo(l.actions),
+        acoes: { ...porTipo(l.actions), ...alcanceEVideo(l) },
         valores: porTipo(l.action_values),
       }))
     },
+
+    /**
+     * Idade e gênero por anúncio e dia (PD-154), de `de` a `ate`: investimento, impressões, cliques e as ações. A
+     * sincronização pede só os últimos 30 dias de cada rodada (o recorte multiplica as linhas).
+     */
+    async publico(token: string, conta: string, de: string, ate: string): Promise<LinhaDoPublico[]> {
+      const linhas = await todas<{
+        campaign_id: string
+        adset_id: string
+        ad_id: string
+        date_start: string
+        age?: string
+        gender?: string
+        spend?: string
+        impressions?: string
+        clicks?: string
+        actions?: { action_type: string; value: string }[]
+      }>(
+        comToken(`/${conta}/insights`, token, {
+          level: "ad",
+          time_increment: "1",
+          breakdowns: "age,gender",
+          time_range: JSON.stringify({ since: de, until: ate }),
+          fields: "campaign_id,adset_id,ad_id,spend,impressions,clicks,actions",
+          limit: "500",
+        })
+      )
+      return linhas
+        .filter((l) => l.age)
+        .map((l) => ({
+          campanha: l.campaign_id,
+          conjunto: l.adset_id,
+          anuncio: l.ad_id,
+          dia: l.date_start,
+          idade: l.age ?? "",
+          genero: l.gender ?? "unknown",
+          investimento: l.spend ?? "0",
+          impressoes: l.impressions ?? "0",
+          cliques: l.clicks ?? "0",
+          acoes: porTipo(l.actions),
+        }))
+    },
   }
+}
+
+export type LinhaDoPublico = { campanha: string; conjunto: string; anuncio: string; dia: string; idade: string; genero: string; investimento: string; impressoes: string; cliques: string; acoes: Record<string, number> }
+
+// O alcance e as retenções do vídeo (PD-154) vão nas ações cruas, com chaves próprias: `reach` (alcance do dia),
+// `video_p25` a `video_p100` (quem assistiu até 25, 50, 75 e 100%) e `video_thruplay`. O alcance de dias diferentes não
+// soma de verdade (a mesma pessoa conta em cada dia): a frequência que sai dele é a média por dia.
+const CAMPOS_DO_ALCANCE_E_VIDEO = "reach,video_p25_watched_actions,video_p50_watched_actions,video_p75_watched_actions,video_p100_watched_actions,video_thruplay_watched_actions"
+type ListaDaMeta = { action_type: string; value: string }[]
+type DoVideo = { reach?: string; video_p25_watched_actions?: ListaDaMeta; video_p50_watched_actions?: ListaDaMeta; video_p75_watched_actions?: ListaDaMeta; video_p100_watched_actions?: ListaDaMeta; video_thruplay_watched_actions?: ListaDaMeta }
+
+function alcanceEVideo(l: DoVideo): Record<string, number> {
+  const out: Record<string, number> = {}
+  const total = (x?: ListaDaMeta) => (x ?? []).reduce((t, a) => t + (Number(a.value) || 0), 0)
+  if (l.reach && Number(l.reach) > 0) out.reach = Number(l.reach)
+  const video: [string, ListaDaMeta | undefined][] = [
+    ["video_p25", l.video_p25_watched_actions],
+    ["video_p50", l.video_p50_watched_actions],
+    ["video_p75", l.video_p75_watched_actions],
+    ["video_p100", l.video_p100_watched_actions],
+    ["video_thruplay", l.video_thruplay_watched_actions],
+  ]
+  for (const [k, x] of video) if (x?.length) out[k] = total(x)
+  return out
 }
 
 export type ClienteDaMeta = ReturnType<typeof criarMeta>

@@ -195,9 +195,10 @@ export function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: C
     <>
       <div className="relative">
         <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} className="aspect-square w-full" />
-        {c.selo && (
-          <span className="absolute top-1.5 left-1.5">
-            <Selo tom={c.selo.tom} texto={c.selo.texto} />
+        {(c.selo || c.alerta) && (
+          <span className="absolute top-1.5 left-1.5 flex flex-col items-start gap-1">
+            {c.selo && <Selo tom={c.selo.tom} texto={c.selo.texto} />}
+            {c.alerta && <Selo tom={c.alerta.tom} texto={c.alerta.texto} />}
           </span>
         )}
       </div>

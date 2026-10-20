@@ -7,7 +7,7 @@ import { resumoDoWidget } from "../../shared/widgets/resumo.js"
 import { METRICAS, metricas as definicoes, metricasDaEmpresa, valorDe, type Metrica } from "../dashboards/pecas.js"
 import { somarDias } from "../fontes/meta.js"
 import { miniaturasDe } from "../fontes/miniaturas.js"
-import { selos, ultimosDias, vigenciaDe } from "../criativos/leitura.js"
+import { lerCriativos, montarConta } from "../criativos/leitura.js"
 import { diasEntre, periodoDeComparacao, somas, type LinhaDoBanco } from "../rotas/midia.js"
 import { faixa, hojeEmBrasilia, somar, type Somas, type Vocabulario } from "./textos.js"
 
@@ -231,9 +231,8 @@ export async function montarWidget(banco: SupabaseClient, p: EmpresaDoWidget, pe
     const ordem = pedido.ordem ?? (defs[m].maiorMelhor || NEUTRAS.has(m) ? "desc" : "asc")
     // O selo e a minilinha dos últimos 7 dias, das mesmas regras dos cartões da campanha (shared/criativos/selo.ts ·
     // PD-153): cada anúncio se compara com os da campanha dele. O cartão leva ao detalhe do criativo na campanha.
-    const vigencia = await vigenciaDe(banco, p.empresa, anuncios.map((a) => a.id), ate)
-    const avaliacoes = selos(anuncios.map((a) => ({ id: a.id, investimento: a.s.investimento, resultado: a.s.resultado })), vigencia, ate, v, !pedido.campanha)
-    const campanhaDe = (id: string) => vigencia[id]?.campanha ?? pedido.campanha ?? null
+    const montados = new Map(montarConta(await lerCriativos(banco, p.empresa, de, ate, pedido.campanha ?? null, 50).catch(() => []), de, ate, v).map((x) => [x.id, x]))
+    const campanhaDe = (id: string) => montados.get(id)?.campanha ?? pedido.campanha ?? null
     const ordenados = [...anuncios].sort((a, b) => {
       const va = valor(m, a.s)
       const vb = valor(m, b.s)
@@ -252,9 +251,9 @@ export async function montarWidget(banco: SupabaseClient, p: EmpresaDoWidget, pe
             nome: (a.nome || a.id).slice(0, 200),
             miniatura: a.miniatura && /^https:\/\//.test(a.miniatura) ? a.miniatura : null,
             ...(a.formato ? { formato: a.formato } : {}),
-            ...(avaliacoes.get(a.id) ? { selo: { tom: avaliacoes.get(a.id)!.tom, texto: avaliacoes.get(a.id)!.texto } } : {}),
+            ...(montados.get(a.id)?.avaliacao ? { selo: { tom: montados.get(a.id)!.avaliacao!.tom, texto: montados.get(a.id)!.avaliacao!.texto } } : {}),
             metricas: mostrar.map((x) => ({ rotulo: defs[x].rotulo, valor: valor(x, a.s), unidade: unidadeDoWidget(defs[x].unidade) })),
-            ...(vigencia[a.id] ? { sparkline: ultimosDias(vigencia[a.id].dias, ate).map((d) => d.resultado) } : {}),
+            ...(montados.get(a.id) ? { sparkline: montados.get(a.id)!.ultimos7.map((d) => d.resultado) } : {}),
             ...(campanhaDe(a.id) ? { link: `/performance/campaigns/${encodeURIComponent(campanhaDe(a.id)!)}?criativo=${encodeURIComponent(a.id)}` } : {}),
           })),
         },

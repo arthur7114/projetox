@@ -4,7 +4,7 @@ import { cascataDaMeta, formatar, formatarEixo, passosDaCascata, ritmoDaMeta, ro
 import type { Serie, TipoDeWidget, Unidade, WidgetDo } from "@shared/widgets/esquema"
 import { resumoDoWidget } from "@shared/widgets/resumo"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
-import { COR_DA_META, COR_DESCE, COR_DO_ANTERIOR, COR_SOBE, CORES_DAS_FATIAS, CORES_DAS_SERIES, FOCO_DO_GRAFICO, TOM_TEXTO, type ContextoDoWidget } from "@/components/widgets/estilo"
+import { COR_DA_META, COR_DESCE, COR_DO_ANTERIOR, COR_DO_TOM, COR_SOBE, CORES_DAS_FATIAS, CORES_DAS_SERIES, FOCO_DO_GRAFICO, TOM_TEXTO, type ContextoDoWidget } from "@/components/widgets/estilo"
 import { cn } from "@/lib/utils"
 
 // Os widgets que são gráfico (PD-104), todos sobre o chart do shadcn (Recharts), na gramática das telas: atual sólida
@@ -347,6 +347,7 @@ export function Dispersao({ w, cx }: Props<"dispersao">) {
   const config: ChartConfig = { pontos: { label: w.titulo, color: "var(--chart-5)" } }
   const desc = resumoDoWidget(w)
   const comTamanho = pontos.some((p) => p.tamanho !== undefined)
+  const comTom = pontos.some((p) => p.tom)
   return (
     <div className="flex flex-col gap-2">
       <p className="sr-only">{desc}</p>
@@ -369,10 +370,28 @@ export function Dispersao({ w, cx }: Props<"dispersao">) {
               />
             }
           />
-          <Scatter data={pontos} fill="var(--color-pontos)" fillOpacity={0.75} isAnimationActive={false} />
+          <Scatter data={pontos} fill="var(--color-pontos)" fillOpacity={0.75} isAnimationActive={false}>
+            {comTom && pontos.map((p, i) => <Cell key={i} fill={p.tom ? COR_DO_TOM[p.tom] : "var(--color-pontos)"} />)}
+          </Scatter>
         </ScatterChart>
       </ChartContainer>
-      <p className="text-right text-[11px] text-muted-foreground">Vertical: {eixoY.rotulo}</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+        {comTom && w.dados.legenda ? (
+          <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Cores">
+            {(["bom", "atencao", "ruim", "neutro"] as const)
+              .filter((t) => w.dados.legenda?.[t] && pontos.some((p) => p.tom === t))
+              .map((t) => (
+                <li key={t} className="flex items-center gap-1">
+                  <span aria-hidden className="size-2 rounded-full" style={{ background: COR_DO_TOM[t] }} />
+                  {w.dados.legenda?.[t]}
+                </li>
+              ))}
+          </ul>
+        ) : (
+          <span />
+        )}
+        <span>Vertical: {eixoY.rotulo}</span>
+      </div>
     </div>
   )
 }

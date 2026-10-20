@@ -3742,6 +3742,142 @@ Impacts:
 
 ---
 
+## PD-152 — Criativos da campanha: prévia, cartões e lista
+
+Status: Accepted
+Date: 2026-10-20
+Amplia a PD-107 (a miniatura) no bloco Anúncios e criativos do detalhe da campanha (contrato 02.3). Reunião de 19/10, `notas/b-v3.md` (Desempenho).
+
+Decision:
+```
+prévia       cada criativo com a miniatura (imagem, quadro do vídeo ou primeira do carrossel; sem cópia, o quadro neutro)
+duas visões  trocadas por ícone no canto do bloco: Cartões (a visão sintética: miniatura, selo, nome, "No ar desde
+             12 out · R$ 32 por dia", 4 números e a minilinha de 7 dias) e Lista (a analítica, para comparar: miniatura
+             e nome, avaliação, investimento, resultado, custo, CTR ou ROAS, investimento por dia e resultado por dia,
+             ordenável); Cartões é o padrão e a escolhida fica guardada por pessoa neste navegador (preferência, PD-087)
+peças        CartaoDoCriativo e Tabela com miniatura da biblioteca de widgets (PD-104), sem componente paralelo
+clique       cartão e nome na lista abrem o detalhe do criativo (PD-154)
+```
+
+Why:
+Decidida por Claude a partir do combinado do William e do Arthur na reunião ("um iconezinho de cards e lista"; a lista é "o negócio tradicional", para comparar). Cartões por padrão porque é o que o William pediu ver primeiro (prévia e selo).
+
+Impacts:
+screen-contracts.md (02.3) · `src/features/performance/criativos/criativos-da-campanha.tsx` · `src/features/performance/campanha-empresa-real.tsx` · `src/components/widgets/cartoes.tsx` (exporta o cartão e o selo)
+
+---
+
+## PD-153 — O selo do criativo, com regras provisórias num lugar só
+
+Status: Accepted
+Date: 2026-10-20
+Provisória até o documento de regras do William (reunião de 19/10). Substitui a regra que a grade de criativos do chat tinha dentro de `server/ia/widgets.ts`.
+
+Decision:
+```
+tons         verde "Melhor que a média" · amarelo "Na média" · vermelho "Pior que a média" · cinza "Ainda sem
+             conclusão", com o porquê ("Ainda não tenho conclusões sobre isso: investiu pouco no período")
+cinza        menos de 3 dias no ar (desde o primeiro dia com investimento) · menos de R$ 20 ou de 5% do investimento
+             da campanha no período · sem resultado e menos que um custo por resultado médio da campanha · menos de 2
+             criativos avaliáveis na campanha · campanha sem resultado no período
+comparação   dentro da campanha, no custo por resultado do vocabulário da conta (CPA, CPL ou custo por conversa):
+             até 85% da média da campanha é verde, a partir de 120% é vermelho, entre os dois amarelo; investimento
+             suficiente sem resultado é vermelho
+onde mora    shared/criativos/selo.ts (REGRAS e avaliarCriativos): a tela da campanha, o detalhe, a grade de criativos
+             do chat e a ferramenta `anuncios` dos agentes usam a mesma função; trocar as regras é trocar esse arquivo
+```
+
+Why:
+Decidida por Claude. O William pediu dizer de cara o melhor e o pior e deu a primeira regra (pouco investimento não permite conclusão); o plano manda a comparação dentro da campanha na métrica de resultado. Os limites (3 dias, R$ 20, 5%, 85% e 120%) são um ponto de partida comum em gestão de tráfego, sem pretensão de ser a régua dele.
+
+Impacts:
+`shared/criativos/selo.ts` · `server/criativos/leitura.ts` · `server/rotas/midia.ts` · `server/rotas/criativos.ts` · `server/ia/widgets.ts` · `server/ia/ferramentas.ts`
+
+---
+
+## PD-154 — Filtro pelo conjunto e detalhe do criativo
+
+Status: Accepted
+Date: 2026-10-20
+Corrige o defeito 4 da reunião de 19/10 (abrir o conjunto não filtrava os criativos). Contratos 02 e 02.3.
+
+Decision:
+```
+filtro       abrir um conjunto na tabela de conjuntos do detalhe da campanha filtra os criativos embaixo ("Só os
+             criativos de <conjunto>: 2 de 7." + Mostrar todos, que fecha os conjuntos); vários abertos, a união
+detalhe      folha à direita, aberta por ?criativo=<id> na página da campanha (o voltar do navegador e o Esc fecham):
+             prévia, status, conjunto, selo com o porquê, no ar desde (e o último dia, se parou), texto do anúncio,
+             os números do período com investimento e resultado por dia, o gráfico de investimento e resultado por dia
+             (combinado), os últimos 7 dias com minilinha (números grandes), a análise da IA (PD-155) e "Perguntar à
+             IA sobre este criativo" (o painel abre com o criativo no contexto)
+entradas     cartão e lista dos criativos · nome do anúncio na tabela do Desempenho (02) e na de conjuntos (02.3) ·
+             cartão da grade de criativos no chat
+API          GET /api/empresas/:empresa/midia/anuncios ganha campanha, inicio, ultimos7 e selo;
+             GET /api/empresas/:empresa/midia/anuncios/:anuncio?de&ate (o detalhe); funções criativos_vigencia e
+             criativo_da_empresa (migration aditiva 20261020160000_criativos_vigencia_e_analise)
+```
+
+Why:
+Decidida por Claude, dos pedidos do William: "clicar no conjunto e já filtrar só os criativos", "tu clicaria aqui e iria pro detalhe do criativo", "data de vigência, investimento por dia, métrica por dia" e o sparkline de 7 dias do Arthur. Folha em vez de rota nova porque a PD-015 não cria rota abaixo da campanha e o contexto da campanha fica atrás.
+
+Impacts:
+screen-contracts.md (02 · 02.3) · `src/features/performance/criativos/*` · `src/features/performance/components/midia-real.tsx` · `src/lib/conta/dados.ts` · `server/rotas/criativos.ts` · `server/rotas/midia.ts`
+
+---
+
+## PD-155 — Análise do criativo pela IA da pessoa, sob demanda e guardada
+
+Status: Accepted
+Date: 2026-10-20
+Como a "Análise com Odin" do VK Metrics (`notas/b-v3.md` › Referências de fora 1c). Segue a PD-130 (a IA da pessoa) e a PD-131 (sem crédito).
+
+Decision:
+```
+o quê        ângulos de copy, formato visual, tipo de gancho, elementos, chamada para ação, gatilhos e um resumo em
+             linguagem simples; a transcrição quando a IA assiste ao vídeo. Descreve o criativo, não julga (quem julga é
+             o selo, PD-153)
+entrada      o texto do anúncio (título, texto, chamada), o formato e a miniatura do Storage (a imagem vai ao modelo);
+             o vídeo só quando a IA do espaço assiste vídeo (Gemini pelo OpenRouter, do espaço ou a reserva) e a Meta
+             entrega o arquivo (até 3 min); se o vídeo falhar, refaz só com imagem e texto
+quando       sob demanda: "Analisar com IA" no detalhe; "Refazer" substitui; criativo trocado depois da análise mostra o
+             aviso para refazer
+onde fica    public.analises_de_criativos (uma por anúncio da empresa), gravada por salvar_analise_do_criativo (quem é
+             da empresa), com o modelo e a origem da chave; evento criativo.analisado
+custo        registrarUso como "criativos", com a origem da chave; nada de custo ou crédito na tela. Sem IA, a tela leva
+             a Integrações › Inteligência artificial
+```
+
+Why:
+Decidida por Claude. Pedido do William ("eu não quero ver esse vídeo"). Sob demanda e guardada para não gastar a IA da pessoa em todo anúncio a cada sincronização. A transcrição depende de um modelo que assiste vídeo: os da OpenAI e da Anthropic pelas chaves diretas não recebem vídeo, e a tela diz isso em vez de inventar.
+
+Impacts:
+screen-contracts.md (02.3) · `supabase/migrations/20261020160000_criativos_vigencia_e_analise.sql` · `scripts/db-test/fundacao_9j_criativos.test.sql` · `server/criativos/analise.ts` · `server/criativos/video.ts` · `server/rotas/criativos.ts` · `src/features/performance/criativos/detalhe-do-criativo.tsx`
+
+---
+
+## PD-156 — O chat traz criativos em cartões com o selo e o caminho ao detalhe
+
+Status: Accepted
+Date: 2026-10-20
+Completa a ferramenta `mostrar_widget` da PD-105 no tipo grade_criativos.
+
+Decision:
+```
+Perguntar à IA   grade_criativos com a miniatura, o selo da PD-153 (cada anúncio comparado com os da campanha dele),
+                 a minilinha do resultado nos últimos 7 dias e o link ao detalhe do criativo na campanha
+agentes          a ferramenta `anuncios` passa a dizer o selo (com o porquê), desde quando o anúncio está no ar e a
+                 campanha; desenhar widgets na conversa dos agentes é da frente Agentes (plano › 8, item 3)
+```
+
+Why:
+Decidida por Claude. O chat precisa dizer o mesmo que a tela da campanha (um selo, uma regra) e levar ao detalhe.
+
+Impacts:
+`server/ia/widgets.ts` · `server/ia/ferramentas.ts`
+
+---
+
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

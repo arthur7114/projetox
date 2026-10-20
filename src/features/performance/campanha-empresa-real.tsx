@@ -18,7 +18,7 @@ import { emOrdem } from "@/features/intelligence/achado-texto"
 import { AchadoLinha } from "@/features/intelligence/components/achado-linha"
 import { FaixaDeMetricas, TabelaDeMidia } from "@/features/performance/components/midia-real"
 import { AGENTES_DA_MIDIA, objetivoDaMeta, statusDaMeta } from "@/features/performance/midia-real-textos"
-import { useAchadosReais, useAnuncios, useEntidades, useFilhosDaMidia, useMidia } from "@/lib/conta/dados"
+import { useAchadosReais, useEntidades, useFilhosDaMidia, useMidia } from "@/lib/conta/dados"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { formatar, metricas, metricasDaFaixa, valorDe } from "@/lib/conta/metricas"
 import { noPeriodo } from "@/lib/conta/periodo"
@@ -63,7 +63,6 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
   const serie = useMidia(empresa.id, periodo.de, periodo.ate, comparar, campaignId)
   const conjuntos = useEntidades(empresa.id, "conjunto", periodo.de, periodo.ate, comparar, { pai: campaignId })
   const { filhos, pedir } = useFilhosDaMidia(empresa.id, periodo.de, periodo.ate, comparar)
-  const anuncios = useAnuncios(empresa.id, periodo.de, periodo.ate, campaignId)
   const lidos = useAchadosReais(empresa.id)
   const achados = lidos.dados
   const defs = metricas(empresa.vocabulario)
@@ -216,16 +215,13 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
       )}
 
       <CriativosDaCampanha
+        empresa={empresa.id}
         campanha={campaignId}
-        anuncios={anuncios.dados?.anuncios ?? null}
-        erro={anuncios.erro}
-        tentar={anuncios.recarregar}
+        nomeDaCampanha={c.nome}
         filtro={filtro}
         limparFiltro={() => setAbertos({})}
-        vocabulario={empresa.vocabulario}
         moeda={moeda}
         periodo={periodo}
-        vazio={`Nenhum anúncio com investimento ${noPeriodo(periodo)}.`}
       />
       <DetalheDoCriativo
         empresa={empresa.id}
@@ -233,7 +229,6 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
         campanha={campaignId}
         nomeDaCampanha={c.nome}
         periodo={periodo}
-        vocabulario={empresa.vocabulario}
         moeda={moeda}
         fechar={fecharCriativo}
       />

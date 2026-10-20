@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router"
 
-import { rotuloDaCategoria } from "@shared/widgets/calculos"
+import { formatar, rotuloDaCategoria } from "@shared/widgets/calculos"
 import type { Widget } from "@shared/widgets/esquema"
 import { FalhaDeLeitura } from "@/components/domain/falha-de-leitura"
 import { StatusBadge } from "@/components/domain/status-badge"
@@ -15,28 +15,22 @@ import { CONTEXTO_PADRAO } from "@/components/widgets/estilo"
 import { Miniatura } from "@/components/widgets/miniatura"
 import { WidgetCartao } from "@/components/widgets/widget"
 import { statusDaMeta } from "@/features/performance/midia-real-textos"
-import { diasNoAr } from "@/features/performance/criativos/textos"
-import { analisarCriativo, useCriativo, type AnaliseGuardada, type DetalheDoCriativo } from "@/lib/conta/dados"
-import { formatar, metricas, somar, valorDe, type IdDaMetrica } from "@/lib/conta/metricas"
-import type { Vocabulario } from "@/lib/conta/tipos"
+import {
+  analisarCriativo,
+  ERRO_DA_IA,
+  NA_INTEGRACAO,
+  ONDE_LIGAR_A_IA,
+  useCriativo,
+  usePublicoDosCriativos,
+  type AnaliseGuardada,
+  type DetalheDoCriativo,
+} from "@/lib/conta/criativos"
 import { cn } from "@/lib/utils"
 
 // O detalhe do criativo (contrato 02.3 · PD-154 · PD-155), numa folha ao lado, aberto por `?criativo=<id>` na página da
-// campanha: a prévia, o selo com o porquê, desde quando está no ar, o texto do anúncio, os números do período, o
-// investimento e o resultado por dia, os últimos 7 dias e a análise do criativo pela IA da pessoa (sob demanda, guardada).
-
-const ONDE_LIGAR_A_IA = "/integrations?categoria=ia"
-
-const ERRO_DA_IA: Record<string, string> = {
-  ia_sem_configuracao: "A IA não está ligada neste espaço.",
-  ia_limite_da_reserva: "A IA da plataforma chegou ao limite do mês neste espaço.",
-  ia_chave_recusada: "O fornecedor da IA recusou a chave do espaço.",
-  ia_sem_saldo_openrouter: "A conta da IA do espaço está sem crédito.",
-  ia_modelo_indisponivel: "O modelo de IA escolhido não está disponível agora.",
-  nao_encontrado: "Este anúncio não está mais na conta da Meta Ads.",
-  sem_conexao: "Sem conexão. Confira a internet e tente de novo.",
-}
-const NA_INTEGRACAO = new Set(["ia_sem_configuracao", "ia_limite_da_reserva", "ia_chave_recusada", "ia_sem_saldo_openrouter", "ia_modelo_indisponivel"])
+// campanha: a prévia, a avaliação e a saturação com o porquê, desde quando está no ar, o texto do anúncio, os números do
+// tipo da campanha, investimento e resultado por dia, os últimos 7 dias, idade e gênero, e a análise do criativo pela IA
+// da pessoa (gatilhos, CTA, dor ou oferta, comunicação frente ao ICP, transcrição), sob demanda e guardada.
 
 const horaEDia = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(".", "")
 
@@ -46,7 +40,6 @@ export function DetalheDoCriativo({
   campanha,
   nomeDaCampanha,
   periodo,
-  vocabulario,
   moeda,
   fechar,
 }: {
@@ -55,7 +48,6 @@ export function DetalheDoCriativo({
   campanha: string
   nomeDaCampanha: string
   periodo: { de: string; ate: string; rotulo: string }
-  vocabulario: Vocabulario
   moeda: string
   fechar: () => void
 }) {
@@ -64,7 +56,7 @@ export function DetalheDoCriativo({
     <Sheet open={!!anuncio} onOpenChange={(v) => !v && fechar()}>
       <SheetContent side="right" className="w-full gap-0 overflow-y-auto p-0 data-[side=right]:sm:max-w-2xl">
         {lido.dados ? (
-          <Corpo d={lido.dados} empresa={empresa} campanha={campanha} nomeDaCampanha={nomeDaCampanha} periodo={periodo} vocabulario={vocabulario} moeda={moeda} fechar={fechar} />
+          <Corpo d={lido.dados} empresa={empresa} campanha={campanha} nomeDaCampanha={nomeDaCampanha} periodo={periodo} moeda={moeda} fechar={fechar} />
         ) : (
           <>
             <SheetHeader className="pr-12">
@@ -96,7 +88,6 @@ function Corpo({
   campanha,
   nomeDaCampanha,
   periodo,
-  vocabulario,
   moeda,
   fechar,
 }: {
@@ -105,55 +96,73 @@ function Corpo({
   campanha: string
   nomeDaCampanha: string
   periodo: { de: string; ate: string; rotulo: string }
-  vocabulario: Vocabulario
   moeda: string
   fechar: () => void
 }) {
   const { pinContext, setOpen } = useAskContext()
-  const defs = metricas(vocabulario)
+  const publico = usePublicoDosCriativos(empresa, periodo.de, periodo.ate, campanha, d.anuncio.id)
   const a = d.anuncio
-  const total = somar(d.dias)
-  const dias = diasNoAr({ inicio: d.inicio }, periodo)
-  const numeros: IdDaMetrica[] = vocabulario === "venda" ? ["spend", "leads", "cpl", "roas", "ctr"] : ["spend", "leads", "cpl", "ctr"]
-  const resultadoPorDia = total.resultado / dias
+  const cx = { ...CONTEXTO_PADRAO, moeda, compacto: true }
+  const temDado = d.dias.some((x) => x.investimento > 0 || x.impressoes > 0)
   const pausado = d.ultimo && d.ultimo < periodo.ate
-  const cx = { ...CONTEXTO_PADRAO, moeda }
-  const temDado = total.investimento > 0 || total.impressoes > 0
+  const resultado = d.resultado.rotulo
 
   const porDia: Widget = {
     tipo: "combinado",
-    titulo: `Investimento e ${defs.leads.rotulo.toLowerCase()} por dia`,
+    titulo: `Investimento e ${resultado.toLowerCase()} por dia`,
     fonte: "Meta Ads",
     periodo: { rotulo: periodo.rotulo, de: periodo.de, ate: periodo.ate },
     dados: {
       categorias: d.dias.map((x) => x.dia),
       barras: [{ rotulo: "Investimento", unidade: "brl", valores: d.dias.map((x) => x.investimento) }],
-      linhas: [{ rotulo: defs.leads.rotulo, unidade: "int", valores: d.dias.map((x) => x.resultado) }],
+      linhas: [{ rotulo: resultado, unidade: "int", valores: d.dias.map((x) => x.resultado) }],
     },
   }
   const semana = d.ultimos7
   const naSemana = semana.reduce((t, x) => ({ investimento: t.investimento + x.investimento, resultado: t.resultado + x.resultado }), { investimento: 0, resultado: 0 })
   const ultimos7: Widget = {
     tipo: "numeros",
-    titulo: "Últimos 7 dias",
+    titulo: "Os últimos 7 dias",
     fonte: "Meta Ads",
     periodo: semana.length ? { rotulo: `${rotuloDaCategoria(semana[0].dia)} a ${rotuloDaCategoria(semana[semana.length - 1].dia)}` } : undefined,
     dados: {
       itens: [
         { rotulo: "Investimento", valor: naSemana.investimento, unidade: "brl", melhor: "neutro", sparkline: semana.map((x) => x.investimento) },
-        { rotulo: defs.leads.rotulo, valor: naSemana.resultado, unidade: "int", melhor: "maior", sparkline: semana.map((x) => x.resultado) },
+        { rotulo: resultado, valor: naSemana.resultado, unidade: "int", melhor: "maior", sparkline: semana.map((x) => x.resultado) },
       ],
     },
   }
+  const faixas = publico.dados?.faixas ?? []
+  const idades = [...new Set(faixas.map((f) => f.idade))].sort()
+  const idade: Widget | null = idades.length
+    ? {
+        tipo: "barras_agrupadas",
+        titulo: "Idade: investimento e resultado",
+        fonte: "Meta Ads",
+        periodo: { rotulo: periodo.rotulo },
+        dados: {
+          categorias: idades,
+          series: [
+            { rotulo: "Investimento", unidade: "brl", valores: idades.map((i) => faixas.filter((f) => f.idade === i).reduce((t, f) => t + f.investimento, 0)) },
+            { rotulo: resultado, unidade: "int", valores: idades.map((i) => faixas.filter((f) => f.idade === i).reduce((t, f) => t + f.resultado, 0)) },
+          ],
+        },
+      }
+    : null
+  const genero = ["female", "male", "unknown"]
+    .map((g) => ({ g, inv: faixas.filter((f) => f.genero === g).reduce((t, f) => t + f.investimento, 0), res: faixas.filter((f) => f.genero === g).reduce((t, f) => t + f.resultado, 0) }))
+    .filter((x) => x.inv > 0 || x.res > 0)
+  const nomeDoGenero: Record<string, string> = { female: "Mulheres", male: "Homens", unknown: "Não informado" }
 
   const perguntar = () => {
     pinContext({
       scope: "Criativo",
       details: [
         `${a.nome} · campanha ${nomeDaCampanha} · Meta Ads · ${periodo.rotulo}`,
-        ...(d.selo ? [`Avaliação: ${d.selo.texto}. ${d.selo.motivo}`] : []),
+        ...(d.avaliacao ? [`Avaliação: ${d.avaliacao.texto}. ${d.avaliacao.motivo}`] : []),
+        ...(d.saturacao ? [`Saturando: ${d.saturacao.motivo}`] : []),
         ...(d.inicio ? [`No ar desde ${rotuloDaCategoria(d.inicio)}`] : []),
-        ...numeros.map((id) => `${defs[id].rotulo} ${formatar(defs[id].unidade, valorDe(id, total), moeda)}`),
+        ...d.numeros.slice(0, 6).map((x) => `${x.rotulo} ${formatar(x.unidade, x.valor, moeda)}`),
         ...(a.criativo?.titulo ? [`Título: ${a.criativo.titulo}`] : []),
         ...(a.criativo?.texto ? [`Texto: ${a.criativo.texto}`] : []),
         ...(d.analise ? [`Análise da IA: ${d.analise.analise.resumo}`] : []),
@@ -178,10 +187,20 @@ function Corpo({
         <div className="grid gap-4 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
           <Miniatura src={a.miniatura} alt={a.nome} formato={a.formato ?? undefined} className="aspect-square w-full max-w-64" />
           <div className="flex min-w-0 flex-col gap-3 text-sm">
-            {d.selo && (
-              <div className="flex flex-col items-start gap-1">
-                <Selo tom={d.selo.tom} texto={d.selo.texto} />
-                <p className="text-muted-foreground">{d.selo.motivo}</p>
+            {(d.avaliacao || d.saturacao) && (
+              <div className="flex flex-col items-start gap-1.5">
+                {d.avaliacao && (
+                  <>
+                    <Selo tom={d.avaliacao.tom} texto={d.avaliacao.texto} />
+                    <p className="text-muted-foreground">{d.avaliacao.motivo}</p>
+                  </>
+                )}
+                {d.saturacao && (
+                  <>
+                    <Selo tom="ruim" texto={d.saturacao.texto} />
+                    <p className="text-muted-foreground">{d.saturacao.motivo}</p>
+                  </>
+                )}
               </div>
             )}
             {d.inicio && (
@@ -204,24 +223,16 @@ function Corpo({
 
         <section aria-labelledby="criativo-numeros" className="flex flex-col gap-2">
           <h3 id="criativo-numeros" className="text-sm font-semibold">
-            {periodo.rotulo}
+            Números de {periodo.rotulo.toLowerCase()}
           </h3>
-          {temDado ? (
+          {temDado && d.numeros.length ? (
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-lg border p-3 sm:grid-cols-3">
-              {numeros.map((id) => (
-                <div key={id} className="flex min-w-0 flex-col">
-                  <dt className="truncate text-xs text-muted-foreground">{defs[id].rotulo}</dt>
-                  <dd className="font-semibold tabular-nums">{formatar(defs[id].unidade, valorDe(id, total), moeda)}</dd>
+              {d.numeros.map((x) => (
+                <div key={x.id} className="flex min-w-0 flex-col">
+                  <dt className="text-xs text-muted-foreground">{x.rotulo}</dt>
+                  <dd className="font-semibold tabular-nums">{formatar(x.unidade, x.valor, moeda)}</dd>
                 </div>
               ))}
-              <div className="flex min-w-0 flex-col">
-                <dt className="truncate text-xs text-muted-foreground">Investimento por dia</dt>
-                <dd className="font-semibold tabular-nums">{formatar("brl", total.investimento / dias, moeda)}</dd>
-              </div>
-              <div className="flex min-w-0 flex-col">
-                <dt className="truncate text-xs text-muted-foreground">{defs.leads.rotulo} por dia</dt>
-                <dd className="font-semibold tabular-nums">{resultadoPorDia.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</dd>
-              </div>
             </dl>
           ) : (
             <p className="text-sm text-muted-foreground">Sem investimento neste período.</p>
@@ -230,6 +241,25 @@ function Corpo({
 
         {temDado && <WidgetCartao w={porDia} cx={cx} />}
         {semana.some((x) => x.investimento > 0) && <WidgetCartao w={ultimos7} cx={cx} />}
+        {idade && <WidgetCartao w={idade} cx={cx} />}
+        {genero.length > 0 && (
+          <section aria-labelledby="criativo-genero" className="flex flex-col gap-2">
+            <h3 id="criativo-genero" className="text-sm font-semibold">
+              Gênero
+            </h3>
+            <dl className="grid grid-cols-3 gap-3 rounded-lg border p-3 text-sm">
+              {genero.map((x) => (
+                <div key={x.g} className="flex min-w-0 flex-col">
+                  <dt className="text-xs text-muted-foreground">{nomeDoGenero[x.g]}</dt>
+                  <dd className="font-semibold tabular-nums">{formatar("brl", x.inv, moeda)}</dd>
+                  <dd className="text-xs text-muted-foreground tabular-nums">
+                    {formatar("int", x.res)} {resultado.toLowerCase()}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
 
         <AnaliseDaIa key={a.id} empresa={empresa} anuncio={a.id} formato={a.formato ?? null} inicial={d.analise} />
 
@@ -244,6 +274,7 @@ function Corpo({
 }
 
 const GRUPOS: { rotulo: string; de: (a: AnaliseGuardada["analise"]) => string }[] = [
+  { rotulo: "Dor ou oferta", de: (a) => a.dorOuOferta ?? "" },
   { rotulo: "Ângulo de copy", de: (a) => a.angulos.join(" · ") },
   { rotulo: "Formato", de: (a) => a.formato },
   { rotulo: "Gancho", de: (a) => a.gancho },
@@ -293,6 +324,12 @@ function AnaliseDaIa({ empresa, anuncio, formato, inicial }: { empresa: string; 
               </div>
             ))}
           </dl>
+          {a.frenteAoIcp && (
+            <div className="flex flex-col gap-1">
+              <p className="text-sm font-medium">Frente ao cliente ideal</p>
+              <p className="text-sm leading-relaxed">{a.frenteAoIcp}</p>
+            </div>
+          )}
           {a.transcricao ? (
             <Tabs defaultValue="resumo" className="gap-2">
               <TabsList>
@@ -332,7 +369,9 @@ function AnaliseDaIa({ empresa, anuncio, formato, inicial }: { empresa: string; 
         </>
       ) : (
         <div className="flex flex-col items-start gap-3">
-          <p className="text-sm text-muted-foreground">A IA lê a imagem e o texto do anúncio e diz o ângulo de copy, o formato, o gancho, os elementos, a chamada e os gatilhos, com um resumo para entender o criativo sem assistir.</p>
+          <p className="text-sm text-muted-foreground">
+            A IA lê a imagem e o texto do anúncio e diz a dor ou a oferta, o ângulo de copy, o formato, o gancho, os elementos, a chamada e os gatilhos, como a comunicação conversa com o cliente ideal do dossiê e um resumo para entender o criativo sem assistir.
+          </p>
           <Button size="sm" onClick={pedir}>
             Analisar com IA
           </Button>

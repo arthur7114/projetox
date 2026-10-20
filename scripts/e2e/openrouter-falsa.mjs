@@ -16,6 +16,8 @@
 //   `dar_titulo`                  o título da conversa com o agente
 //   `escrever_leitura`            a leitura do achado, citando o maior conjunto do detalhe
 //   `escrever_insights`           um Pode melhorar e um Indo bem
+//   `analisar_criativo`           a análise do criativo, com o título do anúncio no resumo
+//   `ler_criativos`               a leitura dos criativos da campanha, com um tipo novo para testar
 //   outras (ou nenhuma)           uma resposta de texto curta
 // Pergunta sobre a loja ("vendas da loja") responde sem dado, sem consultar nada. Só chama o modelo quem tem uma chave
 // que esta falsa emitiu (login) ou conferiu (colada); chave com "invalida" no texto é recusada, como uma revogada.
@@ -196,6 +198,26 @@ function decidir(c) {
       interpretacao: `${ctx.achado?.titulo}: o investimento subiu e as compras ficaram parecidas.`,
       hipotese: `O conjunto ${maior} pode estar pagando mais caro no leilão.`,
       recomendacao: `Revisar o orçamento de ${maior} e acompanhar o CPA dos próximos 7 dias.`,
+    }]] }
+  }
+
+  // A análise do criativo (PD-155): lê o título do anúncio do pedido; sem vídeo, transcrição null.
+  if (ferramentas.has("analisar_criativo")) {
+    const pedido = textoDo([...mensagens].reverse().find((m) => m.role === "user"))
+    const titulo = /Título: (.*)/.exec(pedido)?.[1] ?? "o anúncio"
+    return { chamadas: [["analisar_criativo", {
+      angulos: ["Frete grátis", "Coleção nova"], formato: "Foto de produto com oferta", gancho: "Oferta logo na primeira linha",
+      elementos: ["Produto", "Texto na tela"], cta: "Comprar agora", gatilhos: ["Oferta", "Novidade"],
+      dorOuOferta: "Frete grátis acima de R$ 199", frenteAoIcp: "Fala de preço e frete, o que conversa com quem compra pela internet.",
+      resumo: `O anúncio abre com ${titulo} e usa o frete grátis como promessa. Termina pedindo a compra.`, transcricao: null,
+    }]] }
+  }
+
+  // A leitura dos criativos da campanha (PD-156): um tipo novo para testar, sem cruzamento (a falsa tem um conjunto só).
+  if (ferramentas.has("ler_criativos")) {
+    return { chamadas: [["ler_criativos", {
+      interesse: "Vídeo 1 chama a atenção com o CTR da campanha.", intencao: "Quem clica no Vídeo 1 compra na média da campanha.",
+      parar: [], testar: [{ tipo: "Vídeo com depoimento de cliente", porque: "A campanha só testa um formato." }], cruzamentos: [],
     }]] }
   }
 
