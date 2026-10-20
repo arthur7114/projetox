@@ -15,7 +15,7 @@ import { CartaoDeFonte } from "@/features/integrations/cartao-de-fonte"
 import { rotuloDoEstado } from "@/features/integrations/estado-da-fonte"
 import { ConectarFonteDialog, type AvisoDaFonte } from "@/features/integrations/conectar-fonte-dialog"
 import { ConectarMetaDialog, type AvisoDoRetorno, type PassoInicial } from "@/features/integrations/conectar-meta-dialog"
-import { useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
+import { useConexoes, useResumosDasFontes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { CATALOGO, com, ehFonteNova, flexao, fonteDoCatalogo, GRUPOS, NOME_DA_FONTE, type Categoria as Grupo, type FonteDoCatalogo, type IdDaFonte } from "@/features/integrations/fontes"
 import { GrupoDaIa } from "@/features/integrations/ia-do-espaco"
 import { GRADE, MEDIDA } from "@/features/integrations/lista"
@@ -60,6 +60,8 @@ type Dialogo =
 
 export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
   const { dados, erro, recarregar } = useConexoes(empresa.id)
+  // Lê o resumo de novo só quando muda o que ele mostra (estado ou dia sincronizado), não a cada leitura da importação.
+  const resumos = useResumosDasFontes(empresa.id, dados?.conexoes.map((c) => `${c.fonte}:${c.estado}:${c.sincronizadaAte}`).join("|") ?? "")
   const ia = useIaDoEspaco(empresa.espaco.id)
   const [params, setParams] = useSearchParams()
   // A volta do login no OpenRouter (`?ia=`) abre o grupo da IA, que é de quem o aviso fala; em "Todas" ele ficava no fim.
@@ -269,7 +271,7 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
               if (!real) return <CartaoDeFonte key={f.nome} fonte={f} emBreve />
               const ff = f as FonteDoCatalogo & { id: IdDaFonte }
               const c = conexaoDe(ff.id)
-              return <CartaoDeFonte key={f.nome} fonte={ff} conexao={c} carregando={!dados} acoes={acoesDe(ff, c)} />
+              return <CartaoDeFonte key={f.nome} fonte={ff} conexao={c} resumo={resumos[ff.id]} carregando={!dados} acoes={acoesDe(ff, c)} />
             })}
           </GrupoEmCartoes>
         ))}

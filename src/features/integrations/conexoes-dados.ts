@@ -145,3 +145,26 @@ export function fraseDaFonte(empresa: EmpresaReal, c: Conexao | undefined): { fa
   }
   return { fato: `A ${empresa.nome} ainda não tem fonte conectada.`, resto: "Os números aparecem aqui depois da primeira sincronização.", acao: "Abrir Integrações" }
 }
+
+/** O número principal de uma fonte nos últimos 30 dias, com a série por dia (o cartão de Integrações · PD-122). */
+export type ResumoDaFonte = { rotulo: string; unidade: "brl" | "int" | "pct" | "x" | "dec"; valor: number; serie: number[] }
+export type FonteIntegrada = { fonte: IdDaFonte; nome: string; categoria: string; estado: EstadoDaConexao; conta: string | null; ultimos30Dias: ResumoDaFonte | null }
+
+/**
+ * As fontes conectadas com o resumo de 30 dias (`GET /api/empresas/:id/fontes`, a mesma lista de Configurações ›
+ * Sistemas integrados). Lê de novo quando `versao` muda (as conexões recarregaram). Falhou: sem resumo, o cartão segue.
+ */
+export function useResumosDasFontes(empresaId: string, versao: unknown) {
+  const [porFonte, setPorFonte] = useState<Partial<Record<IdDaFonte, ResumoDaFonte>>>({})
+  useEffect(() => {
+    let vivo = true
+    chamarApi<{ fontes: FonteIntegrada[] }>(`/api/empresas/${empresaId}/fontes`).then((r) => {
+      if (!vivo || !r.ok) return
+      setPorFonte(Object.fromEntries(r.dados.fontes.filter((f) => f.ultimos30Dias).map((f) => [f.fonte, f.ultimos30Dias])))
+    })
+    return () => {
+      vivo = false
+    }
+  }, [empresaId, versao])
+  return porFonte
+}

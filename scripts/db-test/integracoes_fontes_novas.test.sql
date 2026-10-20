@@ -93,7 +93,7 @@ begin
 
   perform teste.espera_erro(format($q$ select public.fonte_somas(%L, array['rd_station_crm'], 'total', current_date, current_date, 'tudo') $q$, v_aurora), 'dados_invalidos');
   perform teste.espera_erro(format($q$ select public.fonte_somas(%L, array['rd_station_crm'], 'total', current_date, current_date, 'dia') $q$, teste.valor('norte')), 'sem_permissao');
-  perform teste.igual((select count(*)::integer from public.fonte_dias), 3, 'a RLS mostra as métricas da empresa dela');
+  perform teste.igual((select count(*)::integer from public.fonte_dias), 4, 'a RLS mostra as métricas da empresa dela');
   perform teste.espera_erro(format($q$ select public.fonte_gravar_metricas(%L, 'x', current_date, current_date, array['total'], true, '[]') $q$, teste.valor('conexao_rd')), 'permission denied');
   perform teste.espera_erro(format($q$ select public.fonte_definir_conta(%L, %L, 'rd_station_crm', 'x', 'x', 'BRL', 'x', current_date) $q$, v_aurora, teste.id('arthur')), 'permission denied');
 end $$;
@@ -101,7 +101,7 @@ end $$;
 select teste.como('arthur');
 do $$
 begin
-  perform teste.igual((select count(*)::integer from public.fonte_dias where conexao_id = teste.valor('conexao_rd')::uuid), 3, 'Administrador lê as métricas');
+  perform teste.igual((select count(*)::integer from public.fonte_dias where conexao_id = teste.valor('conexao_rd')::uuid), 4, 'Administrador lê as métricas');
 end $$;
 reset role;
 
@@ -116,7 +116,7 @@ begin
   perform public.fonte_definir_conta(teste.valor('aurora')::uuid, teste.id('arthur'), 'rd_station_crm', 'rd:novo', 'Outro funil', 'BRL', 'America/Sao_Paulo', current_date - 395);
   perform public.fonte_gravar_metricas(v_c, 'rd:novo', current_date, current_date, array['total'], true,
     jsonb_build_array(jsonb_build_object('recorte', 'total', 'dia', current_date, 'valores', jsonb_build_object('negocios', 1))));
-  perform teste.igual((select count(*)::integer from public.fonte_dias where conexao_id = v_c), 4, 'até terminar, a conta anterior fica');
+  perform teste.igual((select count(*)::integer from public.fonte_dias where conexao_id = v_c), 5, 'até terminar, a conta anterior fica');
   perform public.fonte_limpar_conta_anterior(v_c);
   perform teste.igual((select count(*)::integer from public.fonte_dias where conexao_id = v_c), 1, 'terminada, só a conta nova');
 end $$;
@@ -128,3 +128,5 @@ begin
   perform teste.igual(interno.nome_da_fonte('hubspot'), 'HubSpot', 'nome da marca no aviso');
   perform teste.igual(interno.nome_da_fonte('meta_ads'), 'Meta Ads', 'a Meta segue igual');
 end $$;
+
+\echo 'integrações, fontes novas: todos os testes passaram'

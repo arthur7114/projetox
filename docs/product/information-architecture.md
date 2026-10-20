@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..096) · 2026-10-16 (reforma: fim dos dados de exemplo e login obrigatório · PD-087; rotas novas: link público do dashboard, validação do certificado, edição das Formações, Comece por aqui, barra de conversas do Marketing OS, categorias de Integrações · PD-088 a PD-096) · 2026-09-28 (abas do E-commerce · PD-075) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-065; Relatórios com resumo da IA · PD-066; Processos galeria · PD-072; Serviços catálogo · PD-073)
+Status: **navegação decidida** (PD-001..096 · PD-122 a PD-127) · 2026-10-20 (Integrações em cartões e as fontes novas · PD-122 a PD-127) · 2026-10-16 (reforma: fim dos dados de exemplo e login obrigatório · PD-087; rotas novas: link público do dashboard, validação do certificado, edição das Formações, Comece por aqui, barra de conversas do Marketing OS, categorias de Integrações · PD-088 a PD-096) · 2026-09-28 (abas do E-commerce · PD-075) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-065; Relatórios com resumo da IA · PD-066; Processos galeria · PD-072; Serviços catálogo · PD-073)
 
 As mudanças de 16/10 foram decididas pelo Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite), seguindo padrões de mercado: ChatGPT e Claude.ai (histórico de conversa em barra lateral), HubSpot e Databox (dashboard por prompt), Looker Studio e Databox (link público vivo), Reportei e DashThis (relatório agendado), Supermetrics e Windsor (catálogo de conectores por categoria), Notion e Linear (poucos papéis, quem só olha entra por link).
 
@@ -122,7 +122,7 @@ BETA       Análise competitiva · Monitor de GEO (dados de exemplo)
 | Processos | baixar documentos prontos: playbooks, modelos, planilhas, ferramentas, cargos (PD-072) | virar gestão de projeto; gerar arquivo na hora |
 | Serviços | ver e pedir serviços de agência e consultoria; acompanhar o pedido (PD-073 · PD-094) | preço e contratação online |
 | Análise competitiva · Monitor de GEO | Beta: mostrar como a área vai ser, com exemplos rotulados (PD-087) | passar dado de exemplo para a IA; gastar crédito |
-| Administração › Integrações | conectar e acompanhar as fontes (Meta Ads) e a IA do espaço (OpenRouter, modelo); dizer o que vem em breve (PD-088 · PD-095) | configurar a plataforma (Configurações) |
+| Administração › Integrações | conectar e acompanhar as fontes em cartões (Meta Ads, GA4, Search Console, Nuvemshop, RD Station CRM, HubSpot · PD-122 a PD-127) e a IA do espaço (OpenRouter, modelo); dizer o que vem em breve (Google Ads, Shopify, Pipedrive · PD-095) | configurar a plataforma (Configurações) |
 | Administração › Configurações | espaço e empresas, contexto da empresa, pessoas e perfis (Administrador · Membro) com convites, notificações, plano Performance, créditos de IA do espaço (saldo, consumo, histórico, recarga) | escolher o modelo de IA (Integrações) |
 
 ## Hierarquia de entidades (experiência)
@@ -131,7 +131,8 @@ BETA       Análise competitiva · Monitor de GEO (dados de exemplo)
 Espaço de trabalho  (de quem criou · PD-078; empresas do plano, até 3)
  │  IA do espaço: chave do OpenRouter (cifrada) e modelo escolhido (PD-088) · créditos de IA do espaço (PD-057 · PD-084)
  ├─ Empresa  (contexto · vocabulário: conversões e CPA ou leads e CPL · PD-048)   tudo abaixo é da empresa aberta (PD-042)
- │   ├─ Integrações  Meta Ads (uma conta, escolhida ao conectar · PD-043) · Google Ads · GA4 · loja · CRM ("Em breve" · PD-095)
+ │   ├─ Integrações  cartões por fonte (PD-122): Meta Ads · GA4 e Search Console (Google · PD-123) · Nuvemshop (PD-124) ·
+ │   │               RD Station CRM e HubSpot (PD-125), uma conta cada; Google Ads · Shopify · Pipedrive "Em breve" (PD-095)
  │   ├─ Campanhas › Conjuntos › Anúncios (Meta Ads)
  │   ├─ Metas e regras de detecção · Achados (alerta · insight · oportunidade) com decisões
  │   ├─ Dashboards personalizados e links compartilhados (PD-091) · Relatórios, agendas e execuções · Resumos da IA (PD-092)
@@ -153,7 +154,9 @@ Achado ──Pedir ao <agente>──→ /agents/:id?achado=<id>       Campanha �
 Achado · Campanha ──Criar relatório──→ Relatórios (com a entidade de origem)
 Achado ──Registrar decisão──→ Acompanhamento (critério · data) ──na data──→ Resolvido | volta a Precisa de ação
 Dashboards ──Marketing──→ Desempenho · Visão geral   ──Geração de demanda──→ Desempenho · Aquisição   ──Mídia paga──→ Desempenho · Mídia
-Dashboards ──E-commerce──→ E-commerce (Nenhuma loja conectada) ──Abrir Integrações──→ Integrações ?categoria=ecommerce
+Dashboards ──E-commerce──→ E-commerce (Nenhuma loja conectada) ──Conectar a Nuvemshop──→ Integrações ?categoria=ecommerce
+E-commerce (Nuvemshop conectada) ──Abrir o dashboard E-commerce──→ /dashboards/ecommerce (PD-124)
+Login da fonte ──volta──→ Integrações ?conectar=<fonte> (escolher propriedade ou site) · ?conectada=<fonte> (loja, portal)
 Dashboards ──predefinido · personalizado──→ /dashboards/:id ──Compartilhar──→ link /compartilhado/:token (período móvel, revogável)
 Dashboards ──Criar dashboard──→ /dashboards/novo (conversa → prévia → Salvar, 5 créditos) ──→ /dashboards/:id
 Dashboard ──Pedir mudança──→ /dashboards/novo com o de origem (personalizado: nova versão; predefinido: personalizado novo)

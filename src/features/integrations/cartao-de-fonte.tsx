@@ -3,9 +3,11 @@ import type { ReactNode } from "react"
 import { StatusBadge } from "@/components/domain/status-badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
-import type { Conexao } from "@/features/integrations/conexoes-dados"
+import { MiniLinha } from "@/components/widgets/mini-linha"
+import type { Conexao, ResumoDaFonte } from "@/features/integrations/conexoes-dados"
 import { frescorDa, rotuloDoEstado } from "@/features/integrations/estado-da-fonte"
 import type { FonteDoCatalogo } from "@/features/integrations/fontes"
+import { formatar } from "@/lib/conta/metricas"
 import { hojeEmBrasilia } from "@/lib/conta/periodo"
 import { cn } from "@/lib/utils"
 
@@ -23,7 +25,7 @@ function progresso(c: Conexao): number | null {
   return Math.max(2, Math.min(100, Math.round(((ate - inicio) / (fim - inicio)) * 100)))
 }
 
-export function CartaoDeFonte({ fonte, conexao, emBreve, carregando, acoes }: { fonte: FonteDoCatalogo; conexao?: Conexao; emBreve?: boolean; carregando?: boolean; acoes?: ReactNode }) {
+export function CartaoDeFonte({ fonte, conexao, resumo, emBreve, carregando, acoes }: { fonte: FonteDoCatalogo; conexao?: Conexao; resumo?: ResumoDaFonte; emBreve?: boolean; carregando?: boolean; acoes?: ReactNode }) {
   const titulo = `fonte-${fonte.nome.toLowerCase().replace(/\W+/g, "-")}`
   if (emBreve)
     return (
@@ -61,6 +63,17 @@ export function CartaoDeFonte({ fonte, conexao, emBreve, carregando, acoes }: { 
             {f.conta && <span className="font-medium break-words text-foreground">{f.conta}</span>}
             <span className={cn(f.atencao ? "text-foreground" : "text-muted-foreground")}>{f.linha}</span>
             {pct !== null && <Progress value={pct} aria-label={`Histórico importado: ${pct}%`} className="mt-1" />}
+          </div>
+        )}
+
+        {resumo && ligada && (
+          // O número principal dos últimos 30 dias, com a minilinha da biblioteca de widgets (PD-104): a fonte entregando.
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-4 rounded-lg bg-muted/40 px-3 py-2.5">
+            <div className="flex flex-col">
+              <span className="font-display text-lg leading-tight font-semibold tabular-nums">{formatar(resumo.unidade, resumo.valor, conexao?.moeda ?? "BRL")}</span>
+              <span className="text-xs text-muted-foreground">{resumo.rotulo} nos últimos 30 dias</span>
+            </div>
+            <MiniLinha valores={resumo.serie} />
           </div>
         )}
 

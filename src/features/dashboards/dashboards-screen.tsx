@@ -175,7 +175,7 @@ function LinhaDoPredefinido({ d, moeda }: { d: PredefinidoNaLista; moeda: string
         {d.estado === "precisa" ? (
           <span className="text-xs text-muted-foreground">{precisaDe(d.falta)}</span>
         ) : d.estado === "sincronizando" ? (
-          <span className="text-xs text-muted-foreground">Importando a Meta Ads</span>
+          <span className="text-xs text-muted-foreground">Importando o histórico</span>
         ) : (
           <span className="flex gap-6">
             {d.numeros.map((n, i) => (

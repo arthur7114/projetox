@@ -585,6 +585,13 @@ Enquanto isso
  [Ver Desempenho] (Abrir Integrações)
 ```
 
+- 2026-10-20 — **Com a Nuvemshop conectada (PD-124)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: a tela de E-commerce lê as conexões. Com a Nuvemshop conectada: "Nuvemshop conectada." no cabeçalho, "Os números da loja" com Abrir o dashboard E-commerce e Produtos que mais vendem, e a lista de lojas com o estado e a conta. Sem loja, segue o estado vazio, com "Conectar a Nuvemshop" quando o app está configurado (senão, "Abrir Integrações"). As abas próprias (Produtos, Clientes, Auditoria, detalhe do produto) seguem sem número até ter contrato novo.
+  Why: a loja conectada não pode continuar dizendo "nenhuma loja"; os números já existem nos dashboards prontos (PD-127).
+  Impacts: `src/features/commerce/sem-loja.tsx`
+
 ---
 
 ## SCREEN 03.2 Product Detail · PD-006 · PD-009 · PD-016
@@ -1481,6 +1488,13 @@ proposta  pendente     [Registrar decisão] [Recusar]
   - Why: PD-090; U6 (a entrega volta ao achado de onde veio); revisão da frente (item 5): regravar a conversa para guardar um Útil podia apagar um turno.
   - Impacts: 04.1 (a nota no histórico); `journeys.md` › J5.
 - 2026-10-16 — **Revisão: a resposta depois da entrega e o motivo do OpenRouter** (`server/rotas/agentes.ts`): a resposta com dado passa por `lerResposta`, como no 05 (antes, com o GPT-6.1 Sol, sumia e aparecia "Não entendi o pedido."). Quando o OpenRouter recusa a chamada pela conta (chave, saldo, modelo), a conversa mostra o aviso com o motivo do 05 e "Abrir Integrações" (→ Integrações › Inteligência artificial) no lugar de "Não consegui responder agora." ou "Não consegui montar a entrega agora."; na entrega, com "Nada foi cobrado.".
+
+- 2026-10-20 — **Agentes que dependem de GA4, loja e CRM (PD-127)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: o Analista de funil e o Especialista em rastreamento rodam com o GA4 conectado; o Analista de e-commerce, com a Nuvemshop; o Gestor de CRM lê o HubSpot ou o RD Station CRM quando há (sem CRM, segue entregando o modelo sem número). Os quatro (e o Perguntar à IA) ganham a leitura `consultar_fontes` (site, busca, loja, CRM). O aviso de falta diz "Conecte o GA4 em Integrações para ele rodar" (ou a Nuvemshop), sem "chega em breve".
+  Why: o conector existe; o agente bloqueado pela fonte agora tem como ser destravado pela pessoa.
+  Impacts: `server/ia/agentes/catalogo.ts` · `server/ia/agentes/instrucoes.ts` · `server/ia/ferramentas.ts` · `src/features/agents/conversa.tsx`
 
 ---
 
@@ -2536,13 +2550,13 @@ Decision log
 
 ## SCREEN 14 Integrações · PRD v2 · PD-006 · PD-019 · PD-043 · PD-044 (menu: Administração › Integrações)
 
-> Revisto em 2026-10-16 (PD-087 · PD-088 · PD-095): só a empresa real, em grupos, com a IA do espaço (14.1). O texto abaixo vale; o Decision log guarda a história.
+> Revisto em 2026-10-20 (PD-122 a PD-127): cartões por fonte e as fontes novas (GA4, Search Console, Nuvemshop, RD Station CRM, HubSpot). O texto abaixo vale; o Decision log guarda a história.
 
-Purpose: conectar, acompanhar e desconectar as fontes de dado da empresa e a IA do espaço, em grupos: **Mídia** (Meta Ads · Google Ads) · **Análise do site** (GA4) · **E-commerce**, adicional (Shopify · Nuvemshop) · **CRM**, adicional (RD Station CRM · HubSpot · Pipedrive) · **Inteligência artificial** (OpenRouter, contrato 14.1). Hoje conectam a Meta Ads e o OpenRouter; o resto aparece "Em breve" (PD-095). Uma conta por fonte na empresa.
+Purpose: conectar, acompanhar e desconectar as fontes de dado da empresa e a IA do espaço, em grupos de cartões: **Mídia** (Meta Ads · Google Ads) · **Análise do site** (GA4 · Search Console) · **E-commerce**, adicional (Nuvemshop · Shopify) · **CRM**, adicional (RD Station CRM · HubSpot · Pipedrive) · **Inteligência artificial** (OpenRouter, contrato 14.1). Conectam a Meta Ads, o GA4 e o Search Console, a Nuvemshop, o RD Station CRM e o HubSpot (cada uma com o app configurado no deploy) e o OpenRouter; Google Ads, Shopify e Pipedrive aparecem "Em breve" (PD-095). Uma conta por fonte na empresa.
 Entry: menu (Administração › Integrações) · "Abrir Integrações" e "Ver em Integrações" das telas com lacuna · `?categoria=` das chamadas de outras telas (midia · site · ecommerce · crm · ia: "Conectar a Meta Ads" do Perguntar à IA, "Conectar o OpenRouter", Comece por aqui, Configurações › Espaço de trabalho › Modelo) · volta do login da Meta (`?conectar=meta_ads`, reabre o diálogo) e do OpenRouter (`?ia=`) · sino (falha de conexão).
 Context: empresa (fontes) e espaço de trabalho (IA). Perguntar à IA abre com "Integrações", as fontes conectadas pelo nome, o estado e a conta da Meta Ads e o modelo da IA (ou "IA desligada").
 User sees: 1 cabeçalho: h1 e o resumo com as fontes conectadas pelo nome ("Meta Ads conectada na {empresa}." · "Nenhuma fonte conectada na {empresa}."), sem "N de M" · 2 filtro Todas · Mídia · Análise do site · E-commerce · CRM · Inteligência artificial · 3 um cartão com os grupos: título, "adicional" quando é, o que traz; linha da fonte = nome · frescor e conta · `StatusBadge` · ações; "Em breve" sem botão e sem número · 4 aviso da volta do login no OpenRouter, até fechar.
-Primary actions: conectar a Meta Ads (diálogo em 3 passos, PD-043) · escolher conta · trocar conta · reconectar · tentar agora · desconectar (com confirmação) · a IA do espaço (14.1).
+Primary actions: conectar (Meta Ads e Google: autorizar, escolher a conta, sincronizar · Nuvemshop e HubSpot: autorizar e sincronizar, a conta vem da autorização · RD Station CRM: colar o token e sincronizar) · escolher conta · trocar conta (ou token) · reconectar · tentar agora · desconectar (com confirmação) · a IA do espaço (14.1).
 Secondary actions: filtrar por categoria (`?categoria=`, na URL).
 Output: conexão da Meta Ads no banco (`conexoes`) · chave e modelo da IA do espaço (14.1).
 Next: tela de origem do CTA · Início (primeira sincronização).
@@ -2629,6 +2643,39 @@ Todas · Mídia · Análise do site · E-commerce · CRM · Inteligência artifi
 └──────────────────────────────────────────────────────────────────────────┘
 Cartão estreito (Perguntar à IA aberto): cada fonte vira bloco
   Meta Ads / nenhuma conta selecionada / ● Desconectada / [Conectar]
+```
+
+- 2026-10-20 — **Cartões por fonte e as fontes novas (PD-122 a PD-127)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision:
+  - Cada grupo vira uma grade de cartões (1, 2 ou 3 colunas pela largura do conteúdo): nome e selo, o que a fonte traz, a conta, o frescor ou a falha (PD-055), a barra da importação na primeira sincronização, o número principal dos últimos 30 dias com a minilinha da biblioteca de widgets, "Liga: …" e as ações. "Em breve" é o mesmo cartão, quieto, sem botão (`cartao-de-fonte.tsx` · `estado-da-fonte.ts` · `fontes.ts`).
+  - Conectar as fontes novas (`conectar-fonte-dialog.tsx`): Google em 3 passos (Autorizar · Escolher propriedade ou site · Sincronizar), Nuvemshop e HubSpot em 2 (a conta vem da autorização; a volta é `?conectada=<fonte>`, com a nota "Nuvemshop conectada. A importação do histórico começa em instantes."), RD Station CRM em 2 (Colar o token · Sincronizar, com onde achar o Token da instância). Volta com falha: `?conectar=<fonte>&erro=negado|falhou|permissao|conta_em_uso`, o diálogo reabre no primeiro passo com o motivo.
+  - Tentar agora e Desconectar servem a todas (`/fontes/:fonte/sincronizar` · `DELETE /fontes/:fonte`); a confirmação de desconectar diz o nome da fonte.
+  - A IA do espaço (14.1) fica numa lista própria abaixo dos cartões, sem mudança.
+  - O resumo do cabeçalho segue citando as conectadas pelo nome ("Meta Ads, GA4 e Nuvemshop conectadas na Loja Teste.").
+  Why: reunião de 19/10 ("deixa mais bonitinho"; GA4, um e-commerce e um CRM funcionando). Referência: Supermetrics, Windsor.ai e o painel de apps do Ubersuggest.
+  Impacts: `integracoes-empresa-real.tsx` · `cartao-de-fonte.tsx` · `estado-da-fonte.ts` · `fontes.ts` · `conectar-fonte-dialog.tsx` · `conexoes-dados.ts` · `server/rotas/fontes-novas.ts`
+
+```
+Integrações
+Meta Ads, GA4 e Nuvemshop conectadas na Loja Teste.
+Todas · Mídia · Análise do site · E-commerce · CRM · Inteligência artificial
+Análise do site  Tráfego, conversões do site e a busca orgânica no Google.
+┌ GA4                       Ativa ┐ ┌ Search Console      Desconectada ┐
+│ Sessões, engajamento…           │ │ Cliques, impressões, CTR…        │
+│ Loja Teste (propriedade)        │ │ Nenhum site conectado.           │
+│ Sincronizado há 12 min.         │ │ Com ela: o dashboard Busca…      │
+│ ┌ 12.340        ╱╲╱‾╲╱ ┐        │ │ [Conectar]                       │
+│ └ Sessões nos últimos 30 dias ┘ │ └──────────────────────────────────┘
+│ Liga: o dashboard Pago vs …     │
+│ [Trocar propriedade][Desconectar]│
+└─────────────────────────────────┘
+CRM · adicional
+┌ RD Station CRM   ● Sincronizando ┐ ┌ HubSpot …  ┐ ┌ Pipedrive  Em breve ┐
+│ Funil padrão                     │
+│ Importando o histórico, já até 12 mar.
+│ ▓▓▓▓▓▓░░░░                       │
 ```
 
 ---
@@ -2868,6 +2915,13 @@ Seus dashboards · 2
   - Sem dado da Meta Ads, a lacuna fica acima da lista, sem esconder os predefinidos e os salvos.
   Why: PD-087 (nada de exemplo), PD-091 (dashboards de verdade), PD-095 (dizer o que falta) e PD-096 (o link atende quem só olha). A revisão mostrou que a lista sugeria Google Ads nos números de um dashboard que só lê a Meta Ads e que quem criou sumia da linha.
   Impacts: `dashboards-screen.tsx` · `textos.ts` · `components/dialogos.tsx` · `lib/conta/dashboards.ts` · `server/rotas/dashboards.ts` · `server/dashboards/predefinidos.ts` · `supabase/migrations/20261016140000_dashboards.sql`.
+
+- 2026-10-20 — **Predefinidos das fontes novas (PD-127)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: Pago vs orgânico (GA4), Busca orgânica (novo, Search Console), E-commerce e Produtos (loja) e Vendas (CRM) abrem com número quando a fonte está conectada, com os dois números da linha (sessões e taxa de conversão do site · cliques e posição média · receita e ticket · unidades e receita · vendas e valor vendido); "Importando o histórico" enquanto a fonte faz a primeira sincronização; "Precisa de …" com "Conecte em Integrações" quando falta (Google Ads segue "O conector chega em breve"). As peças usam o mesmo spec, com métricas e dimensões da fonte (canal, campanha UTM, consulta, página, produto, etapa); o rodapé da peça diz a fonte. O criar por prompt segue só com a Meta Ads e leva ao pronto quando o pedido é de outra fonte; o link público de dashboard com peça de fonte nova responde `link_sem_fonte` ("O link público mostra só a Meta Ads…").
+  Why: os prontos já diziam o que iam mostrar; com o conector, a lacuna vira número.
+  Impacts: `server/dashboards/fontes.ts` · `server/dashboards/predefinidos.ts` · `server/rotas/dashboards.ts` · `src/lib/conta/dashboards.ts` · `src/features/dashboards/*`
 
 ---
 

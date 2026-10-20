@@ -22,7 +22,7 @@ const SPAN: Record<Peca["largura"], string> = { 4: "lg:col-span-4", 6: "lg:col-s
 const TOM = { good: "text-emerald-700", bad: "text-destructive", neutral: "text-muted-foreground" } as const
 const FOCO = "[&_.recharts-surface:focus-visible]:rounded-md [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-offset-2 [&_.recharts-surface:focus-visible]:outline-ring"
 
-const PLURAL: Record<string, string> = { campanha: "campanhas", conjunto: "conjuntos", anuncio: "anúncios", dia: "dias" }
+const PLURAL: Record<string, string> = { campanha: "campanhas", conjunto: "conjuntos", anuncio: "anúncios", dia: "dias", canal: "canais", campanha_site: "campanhas", consulta: "consultas", pagina: "páginas", produto: "produtos", etapa: "etapas" }
 
 type Contexto = {
   moeda: string

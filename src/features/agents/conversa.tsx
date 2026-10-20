@@ -482,12 +482,12 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   )
 }
 
-/** Sem a fonte de que o agente depende (PD-090 · PD-095): o fato e o caminho, sem preço; o agente não roda nem cobra. */
+/** Sem a fonte de que o agente depende (PD-090 · PD-095 · PD-127): o fato e o caminho; o agente não roda até conectar. */
 function AvisoDeFalta({ falta }: { falta: FaltaDoAgente }) {
   const t =
     falta === "ga4"
-      ? { texto: "Este agente lê o funil do site no GA4, que ainda não está conectado (o conector chega em breve). Até lá, ele não roda nem cobra.", to: "/integrations?categoria=site" }
-      : { texto: "Este agente lê a loja (pedidos, receita e produtos), e nenhuma loja está conectada. Até lá, ele não roda nem cobra.", to: "/integrations?categoria=ecommerce" }
+      ? { texto: "Este agente lê o funil do site no GA4, que ainda não está conectado nesta empresa. Conecte o GA4 em Integrações para ele rodar.", to: "/integrations?categoria=site" }
+      : { texto: "Este agente lê a loja (pedidos, receita e produtos), e nenhuma loja está conectada. Conecte a Nuvemshop em Integrações para ele rodar.", to: "/integrations?categoria=ecommerce" }
   return (
     <p className="rounded-xl bg-muted/60 px-3 py-2.5 text-sm">
       {t.texto}{" "}

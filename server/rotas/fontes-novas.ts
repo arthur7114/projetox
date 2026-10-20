@@ -1,4 +1,5 @@
 import type { Mastra } from "@mastra/core"
+import type { SupabaseClient } from "@supabase/supabase-js"
 import { createAuthMiddleware } from "@mastra/hono"
 import { waitUntil } from "@vercel/functions"
 import type { Context } from "hono"
@@ -11,10 +12,12 @@ import { criarCofre, criarEstado, lerEstado } from "../fontes/cofre.js"
 import type { ContaDaFonte } from "../fontes/conector.js"
 import { criarGoogle, type FonteDoGoogle } from "../fontes/google.js"
 import { criarHubspot } from "../fontes/hubspot.js"
-import { ErroDaFonte } from "../fontes/meta.js"
+import { ErroDaFonte, somarDias } from "../fontes/meta.js"
 import { criarNuvemshop } from "../fontes/nuvemshop.js"
 import { contaDoRd } from "../fontes/rdstation.js"
 import { inicioDoHistorico, sincronizarFila } from "../fontes/sincronizar.js"
+import { DEF_DE_FONTE, type Familia, type MetricaDeFonte } from "../dashboards/fontes.js"
+import { hojeEmBrasilia } from "../ia/textos.js"
 import type { AppDaApi } from "../tipos.js"
 
 // As fontes novas (PD-122 a PD-127): GA4 e Search Console (um OAuth do Google), Nuvemshop (app de parceiro), HubSpot
@@ -29,7 +32,8 @@ import type { AppDaApi } from "../tipos.js"
 //   GET  /api/empresas/:id/fontes/:fonte/contas         propriedades do GA4 ou sites do Search Console
 //   POST /api/empresas/:id/fontes/:fonte/conta          { id } escolhe a propriedade ou o site
 //   POST /api/empresas/:id/fontes/rd_station_crm/token  { token } confere e conecta o RD Station CRM
-//   GET  /api/empresas/:id/fontes                       as fontes conectadas (Configurações › Sistemas integrados)
+//   GET  /api/empresas/:id/fontes                       as fontes conectadas (Configurações › Sistemas integrados), com o
+//                                                       número principal dos últimos 30 dias e a série dele (os cartões)
 
 const Id = z.uuid()
 const DO_GOOGLE = new Set<string>(["ga4", "search_console"])
@@ -323,6 +327,58 @@ export function rotasDasFontesNovas(app: AppDaApi, mastra: Mastra, ambiente: Amb
           caminho: `/integrations?categoria=${f.categoria}`,
         }
       })
-    return c.json({ fontes: lista })
+    // O número principal de cada fonte com dado nos últimos 30 dias (até ontem), com a série por dia para a minilinha.
+    const ate = somarDias(hojeEmBrasilia(), -1)
+    const de = somarDias(ate, -29)
+    const db = banco(c)
+    const resumos = await Promise.all(
+      ((data ?? []) as Linha[]).map(async (x) => {
+        if (!x.sincronizadaAte || x.estado === "primeira_sincronizacao" || !ehFonte(x.fonte)) return [x.fonte, null] as const
+        try {
+          return [x.fonte, await resumoDe(db, empresa.data, x.fonte, de, ate)] as const
+        } catch (e) {
+          console.error("fontes: resumo", x.fonte, e)
+          return [x.fonte, null] as const
+        }
+      }),
+    )
+    const porFonte = new Map(resumos)
+    return c.json({ fontes: lista.map((f) => ({ ...f, ultimos30Dias: porFonte.get(f.fonte) ?? null })), periodo: { de, ate } })
   })
+}
+
+/** A métrica principal de cada fonte no cartão de Integrações (PD-122). */
+const PRINCIPAL: Record<string, { familia: Familia; metrica: MetricaDeFonte }> = {
+  ga4: { familia: "site", metrica: "site_sessoes" },
+  search_console: { familia: "busca", metrica: "busca_cliques" },
+  nuvemshop: { familia: "loja", metrica: "loja_receita" },
+  rd_station_crm: { familia: "crm", metrica: "crm_negocios" },
+  hubspot: { familia: "crm", metrica: "crm_negocios" },
+}
+
+type Resumo = { rotulo: string; unidade: string; valor: number; serie: number[] }
+
+/** Total e série por dia da métrica principal de uma fonte (a Meta Ads, o investimento). Lido com a sessão da pessoa. */
+async function resumoDe(db: SupabaseClient, empresa: string, fonte: string, de: string, ate: string): Promise<Resumo | null> {
+  const dias = Array.from({ length: 30 }, (_, i) => somarDias(de, i))
+  if (fonte === "meta_ads") {
+    const { data, error } = await db.rpc("midia_dias_da_empresa", { p_empresa: empresa, p_de: de, p_ate: ate, p_campanha: null })
+    if (error) throw error
+    const porDia = new Map(((data ?? []) as { dia: string; investimento: number | string }[]).map((l) => [l.dia, Number(l.investimento) || 0]))
+    const serie = dias.map((d) => porDia.get(d) ?? 0)
+    return { rotulo: "Investimento", unidade: "brl", valor: serie.reduce((a, b) => a + b, 0), serie }
+  }
+  const p = PRINCIPAL[fonte]
+  if (!p) return null
+  const { data, error } = await db.rpc("fonte_somas", { p_empresa: empresa, p_fontes: [fonte], p_recorte: "total", p_de: de, p_ate: ate, p_por: "dia", p_ordem: null, p_limite: 50 })
+  if (error) throw error
+  const linhas = ((data as { linhas?: { dia: string; valores: Record<string, number | string> }[] } | null)?.linhas ?? []).map((l) => ({
+    dia: l.dia,
+    valores: Object.fromEntries(Object.entries(l.valores).map(([k, v]) => [k, Number(v) || 0])),
+  }))
+  const def = DEF_DE_FONTE[p.metrica]
+  const porDia = new Map(linhas.map((l) => [l.dia, def.valor(l.valores) ?? 0]))
+  const serie = dias.map((d) => porDia.get(d) ?? 0)
+  // As métricas principais são somáveis: o total é a soma dos dias.
+  return { rotulo: def.rotulo, unidade: def.unidade, valor: serie.reduce((a, b) => a + b, 0), serie }
 }
