@@ -51,18 +51,18 @@ sem variáveis do banco        sem sessão                 sessão, sem empresa 
 > do contrato e seguem estáveis; o que o usuário lê na tela usa o glossário de PD-023 e o menu da PD-065 (Início ·
 > Inteligência (Dashboards · Relatórios · Metas) · Análise competitiva · Monitor de GEO · Marketing OS · Formações · Processos · Serviços · Administração (Integrações · Configurações); fora do menu: Desempenho · E-commerce · Achados).
 
-## SCREEN 01 Home · PD-001 · PD-011 · PD-014
+## SCREEN 01 Home · PD-001 · PD-011 · PD-014 · PD-135 a PD-138
 
-Purpose: em < 30 s: como a mídia está contra o plano do mês, para onde vai no ritmo atual e o que precisa de ação; sem dado da Meta Ads, o que falta para começar.
+Purpose: em < 30 s: perguntar sobre a conta, ver como a mídia está contra o plano do mês, para onde vai no ritmo atual e o que precisa de ação; sem dado da Meta Ads, o que falta para começar.
 Entry: login (abre a empresa aberta) · logo · menu Início · trilha dos Achados.
-Context: empresa aberta · período · comparação. Perguntar à IA abre com a frase do ritmo, os quatro cartões e até 3 achados de Precisa de ação; sem dado, com os passos de Comece por aqui e o estado de cada um.
-User sees: 1 cabeçalho: título, **frase do ritmo** do resultado com a contagem de ação, "Meta Ads · {conta} · {frescor}" · 2 **destaque** (oceano) do resultado: número e Δ, o custo por resultado ao lado e, para quem vende, a receita atribuída; meta e dia do mês, série acumulada com a projeção pontilhada · 3 **quatro cartões** (quem vende: CPA · ROAS · Investimento · CTR; quem capta: CPL · CTR · Investimento · CPM), cada um leva ao Desempenho na visão e no gráfico da métrica · 4 **Insights** (Precisa de ação · Pode melhorar · Indo bem) · 5 Em acompanhamento. Sem dado da Meta Ads: **Comece por aqui** no lugar de tudo isso.
-Primary actions: cartão → 02 Desempenho na métrica · achado → 04.1 · Ver todos os achados → 04 · passo de Comece por aqui → o lugar que o resolve.
-Secondary actions: Definir meta (→ 07 com a métrica) · período · comparação · Perguntar à IA · item da IA sobre uma campanha → 02.3.
-Output: direção (onde olhar agora) ou o próximo passo para ter dado.
-Next: 02 · 02.3 · 04 · 04.1 · 07 · 14 Integrações · 12 › Contexto da empresa.
-States: sem dado da Meta Ads (Comece por aqui; importando, com o progresso) · fonte em falha com dado (faixa da fonte acima do conteúdo) · carregando (a frase e Precisa de ação não afirmam nada antes de os achados chegarem) · falha de leitura ("Não foi possível carregar os números da Meta Ads." + Tentar de novo) · fora do mês corrente (sem meta nem projeção; rodapé com os dias) · sem meta (Definir meta, só depois de as metas chegarem) · nada precisa de ação ("Nada fora do esperado na Meta Ads.") · sem Em acompanhamento (Insights na largura toda).
-Vigente desde 2026-10-16 (PD-087): só a empresa da pessoa e só a Meta Ads. As visões, o Personalizar e os painéis por visão da revisão de 26/09 voltam quando houver GA4, loja ou CRM (Q79 A · PD-095).
+Context: empresa aberta · período · comparação. A pergunta da caixa do Início (e o Perguntar à IA) leva a frase do ritmo, os números grandes e até 3 achados de Precisa de ação; sem dado, os passos de Comece por aqui e o estado de cada um.
+User sees: 1 cabeçalho: título, **frase do ritmo** do resultado com a contagem de ação, "Meta Ads · {conta} · {frescor}" · 2 **conversa** (PD-135): a caixa única com sugestões e microfone; a resposta abre embaixo dela, com os widgets, e "Ver a conversa inteira" · 3 **cinco números grandes** (PD-136; quem vende: Conversões · CPA · ROAS · Investimento · CTR; quem capta ou conversa: resultado · custo · CTR · Investimento · CPM), cada um com a variação, a meta numa linha própria e a minilinha, levando ao Desempenho na métrica · 4 **cascata da meta** do resultado (PD-137) e, ao lado, Em acompanhamento · 5 **Insights** em três colunas por cor (Precisa de ação vermelho · Pode melhorar amarelo · Indo bem verde), cada item um cartão clicável. Sem dado da Meta Ads: **Comece por aqui** no lugar de tudo isso.
+Primary actions: perguntar na caixa · Ver a conversa inteira → 05 expandido · número grande → 02 Desempenho na métrica · insight → achado 04.1, campanha 02.3 ou Desempenho na métrica (o da conta inteira) · Ver todos os achados → 04 · passo de Comece por aqui → o lugar que o resolve.
+Secondary actions: Definir meta (→ 07 com a métrica) · Ver este mês (cascata fora do mês) · período · comparação. Sem o botão Perguntar à IA no topo enquanto o Início com dado está aberto ("/" leva à caixa da página).
+Output: direção (onde olhar agora), uma resposta sobre a conta ou o próximo passo para ter dado.
+Next: 02 · 02.3 · 04 · 04.1 · 05 · 07 · 14 Integrações · 12 › Contexto da empresa.
+States: sem dado da Meta Ads (Comece por aqui; importando, com o progresso; o botão Perguntar à IA do topo fica) · fonte em falha com dado (faixa da fonte acima da conversa) · carregando (a frase e Precisa de ação não afirmam nada antes de os achados chegarem) · falha de leitura ("Não foi possível carregar os números da Meta Ads." + Tentar de novo; a conversa segue) · IA desligada (no lugar da caixa, Conectar o OpenRouter ou a quem pedir) · resposta em andamento (a linha do que a IA consulta; Parar) · fora do mês corrente (números sem meta; cascata "acompanha o mês corrente" + Ver este mês) · sem meta (Definir meta no número e na cascata, só depois de as metas chegarem) · nada precisa de ação ("Nada fora do esperado na Meta Ads.") · sem Em acompanhamento (cascata na largura toda) · aba aberta por muito tempo (relê ao voltar e a cada 5 min · PD-138).
+Vigente desde 2026-10-20 (PD-135 a PD-138), sobre a base de 2026-10-16 (PD-087): só a empresa da pessoa e só a Meta Ads. As visões, o Personalizar e os painéis por visão da revisão de 26/09 voltam quando houver GA4, loja ou CRM (Q79 A · PD-095).
 
 Decision log
 - 2026-09-19 — Implementada (alta fidelidade, seed Acme). Trend à esquerda (7/12) e What changed à direita (5/12). Trend = Revenue × Spend **acumulados** no mês, um eixo (R$), linha de meta de revenue; toggle Growth / Commerce adiado. Needs attention é o único bloco com container (borda); demais seções usam tipografia + separadores. Header ganha Período ▾ e comparação ▾ (visuais, sem persistência).
@@ -248,6 +248,45 @@ importando:  ◌ Importando o histórico da Meta Ads
                ▓▓▓▓▓▓░░░░
 Membro:      ○ Conectar a Meta Ads                     Peça ao Administrador
              ○ Ligar a IA                         Peça a quem criou o espaço
+```
+
+- 2026-10-20 — **Início com a conversa no topo (PD-135 a PD-138, reunião de 19/10)** (`inicio-empresa-real.tsx` · `conversa-do-inicio.tsx`)
+  - Status: Accepted
+  - Date: 2026-10-20
+  - Decision: o cartão escuro do resultado sai e o topo vira a conversa: a caixa única (PD-105), com a resposta ali mesmo (a pergunta, a linha do que a IA consulta, a resposta no padrão de evidência e os widgets) e "Ver a conversa inteira", que abre o Perguntar à IA expandido com a mesma conversa e recomeça a caixa. O botão Perguntar à IA do topo sai enquanto o Início com dado está aberto. Os quatro cartões viram cinco números grandes pelo widget `numero` (o resultado entra), com a meta numa linha própria e com o alvo escrito ("55% da meta de 242", "dentro do teto de R$ 8,00", "54% do orçamento de R$ 2.000") e a minilinha dos dias. A cascata da meta do resultado entra embaixo, com a tendência igual à projeção da frase. Os Insights viram três colunas com a cor do grupo e cartões inteiros clicáveis (widget `insights`, sem repetir o nome do grupo em cada cartão); o item da IA da conta inteira leva ao Desempenho na métrica de que fala. A tela relê os números ao voltar à aba e a cada 5 minutos. Nenhum crédito, saldo ou custo.
+  - Why: pedidos do William e do Arthur na reunião de 19/10 (chat no topo; insights com cor e cara de clicável; o "CPA do mês" não abria nada) e os defeitos 12 (R$ 1.006 contra R$ 1.007: o Início aberto antes da sincronização) e 13 (o CTR com "−20% vs período anterior · abaixo da meta").
+  - Impacts: 05 (abre expandido com a conversa do Início; o botão some só no Início) · 02 (chega com `?metrica=` também pelos Insights) · 07 (Definir meta na cascata) · biblioteca de widgets (`insights.rotulos`, a linha da meta do `numero`).
+
+```
+Início
+Conversas: 133 de 242 até o dia 19. No ritmo atual, 218 no fim do mês. 2 achados precisam de ação.
+Meta Ads · GD · atualizada até 14:05 de hoje
+[Como está o mês até agora?] [Qual campanha tem o melhor custo por conversa?] [O que mudou…]
+┌──────────────────────────────────────────────────────────────────────┐
+│ Pergunte sobre a sua conta…                                   🎙  ↑ │
+└──────────────────────────────────────────────────────────────────────┘
+┌ Você perguntou: como está o mês? ────────────────────────────────────┐
+│ Custo por conversa R$ 7,57 em 1–19 out vs R$ 6,90 …   [widgets]     │
+│ [Ver a conversa inteira]                                              │
+└──────────────────────────────────────────────────────────────────────┘
+┌Conversas────┐┌Custo/conversa┐┌CTR──────────┐┌Investimento─┐┌CPM───────┐
+│133          ││R$ 7,57       ││2,9%         ││R$ 1.007     ││R$ 5,80   │
+│−12% vs ant. ││+4% vs ant.   ││−20% vs ant. ││+8% vs ant.  ││          │
+│55% da meta  ││dentro do teto││97% da meta  ││Definir meta ││          │
+│de 242  ~~~~ ││de R$ 8 ~~~~  ││de 3,0% ~~~~ ││        ~~~~ ││     ~~~~ │
+└─────────────┘└──────────────┘└─────────────┘└─────────────┘└──────────┘
+┌ Meta de conversas de outubro ──────────────┐ ┌ Em acompanhamento · 1 ┐
+│ Atual 133 │ Meta 242 │ MTD −15 │ Tend. 218 │ │ CPA +40% na Prospecção │
+│ │ Previsão −24   (cascata)                 │ │ Verificar em 23 out    │
+└────────────────────────────────────────────┘ └────────────────────────┘
+┌ Insights · 4 ─────────────────────────────────────────── leitura por IA ┐
+│ ● Precisa de ação · 1  Ver todos │ ● Pode melhorar · 2 │ ● Indo bem · 1  │
+│ ┃ CPA +60% na Prospecção          │ ┃ Remarketing com o  │ ┃ CTR estável   │
+│ ┃ Prospecção · dado …             │ ┃ menor CPA …        │ ┃ CTR parecido… │
+│ ┃ Abrir o achado →                │ ┃ Abrir a campanha → │ ┃ Ver no Desemp.│
+└──────────────────────────────────────────────────────────────────────────┘
+borda à esquerda: vermelho · amarelo · verde · cada cartão é um link inteiro
+celular: conversa → números (2 colunas) → cascata → Em acompanhamento → Insights (um grupo embaixo do outro)
 ```
 
 ---
@@ -1170,6 +1209,8 @@ IA desligada (quem gerencia)    Leitura falhou                Sem empresa
   Why: pedidos da reunião (microfone, mais visual, miniatura no chat) e os defeitos 1 e 11. A resposta que falhava tinha um campo torto em `responder` e a conversa parava ali; agora só para com resposta válida.
   Impacts: `ask-conversation.tsx` · `ask-answer.tsx` · `ask-panel-empresa-real.tsx` · `server/rotas/ia.ts` · `server/ia/copiloto.ts` · `server/ia/widgets.ts`.
 
+
+- 2026-10-20 — **Conversa vinda do Início (PD-135).** A caixa do Início pergunta pela mesma rota e grava a mesma conversa; "Ver a conversa inteira" abre este painel expandido com o id e as mensagens dela (sem esperar a gravação no banco) e o contexto do Início, para continuar. No Início com dado o botão Perguntar à IA do topo sai e o "/" leva à caixa da página; nas outras telas nada muda.
 
 ---
 

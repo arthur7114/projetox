@@ -36,21 +36,27 @@ function Variacao({ atual, anterior, melhor, comparacao }: { atual: number | nul
   )
 }
 
+/**
+ * A meta em linha própria e com o alvo escrito, para não se misturar com a variação do período (defeito 13 da reunião de
+ * 19/10: "−20% vs período anterior · abaixo da meta" parecia 20% abaixo da meta). Resultado: "55% da meta de 242";
+ * custo: "dentro do teto de R$ 8,00"; investimento (neutro): "54% do orçamento de R$ 2.000".
+ */
+function textoDaMeta(valor: number | null, meta: number, melhor: ItemDeNumero["melhor"], unidade: Unidade | undefined, moeda: string): string {
+  const alvo = formatar(unidade, meta, moeda)
+  if (melhor === "menor") return valor === null ? `teto de ${alvo}` : `${valor <= meta ? "dentro" : "acima"} do teto de ${alvo}`
+  const pct = valor !== null && meta ? `${Math.round((100 * valor) / meta)}% ` : ""
+  return melhor === "neutro" ? `${pct}do orçamento de ${alvo}` : `${pct}da meta de ${alvo}`
+}
+
 function UmNumero({ rotulo, item, unidade, cx, comparacao, grande = true }: { rotulo?: string; item: Omit<ItemDeNumero, "rotulo" | "unidade">; unidade?: Unidade; cx: ContextoDoWidget; comparacao?: string; grande?: boolean }) {
   const meta = item.meta ?? null
-  const pctDaMeta = meta && item.valor !== null ? Math.round((100 * item.valor) / meta) : null
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       {rotulo && <dt className="truncate text-sm text-muted-foreground">{rotulo}</dt>}
       <dd className={cn("font-display leading-none font-semibold whitespace-nowrap tabular-nums", grande ? "text-2xl" : "text-xl")}>{formatar(unidade, item.valor, cx.moeda)}</dd>
       <dd className="flex flex-col gap-0.5">
         <Variacao atual={item.valor} anterior={item.anterior} melhor={item.melhor} comparacao={comparacao} />
-        {meta !== null && (
-          <span className="text-xs text-muted-foreground tabular-nums">
-            meta {formatar(unidade, meta, cx.moeda)}
-            {pctDaMeta !== null && ` · ${pctDaMeta}%`}
-          </span>
-        )}
+        {meta !== null && <span className="text-xs text-muted-foreground tabular-nums">{textoDaMeta(item.valor, meta, item.melhor, unidade, cx.moeda)}</span>}
       </dd>
       {item.sparkline && item.sparkline.length > 1 && (
         <dd>
@@ -426,10 +432,14 @@ export function Insights({ w, cx }: Props<"insights">) {
       {w.dados.itens.map((i, n) => {
         const corpo = (
           <>
-            <span className="flex items-center gap-1.5 text-[11px] font-medium">
-              <span aria-hidden className={cn("size-1.5 rounded-full", TOM_FUNDO[i.tom])} />
-              <span className={TOM_TEXTO[i.tom]}>{TOM_NOME[i.tom]}</span>
-            </span>
+            {w.dados.rotulos === false ? (
+              <span className="sr-only">{TOM_NOME[i.tom]}: </span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-[11px] font-medium">
+                <span aria-hidden className={cn("size-1.5 rounded-full", TOM_FUNDO[i.tom])} />
+                <span className={TOM_TEXTO[i.tom]}>{TOM_NOME[i.tom]}</span>
+              </span>
+            )}
             <span className="text-sm font-medium">{i.titulo}</span>
             {i.texto && <span className="text-xs text-muted-foreground">{i.texto}</span>}
             {i.link && !cx.somenteLeitura && (

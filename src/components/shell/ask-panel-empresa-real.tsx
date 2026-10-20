@@ -102,7 +102,7 @@ function PainelAberto({ empresa }: { empresa: EmpresaReal }) {
 }
 
 function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaReal; ia: EstadoDaIa; lerSaldo: () => Promise<void>; semMeta: boolean; conexao: Conexao | undefined }) {
-  const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin } = useAskContext()
+  const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin, conversaPedida, atenderConversa } = useAskContext()
   const { periodo, comparar } = usePeriodoReal()
   const ctx = pinned ?? screen
   const [conversas, setConversas] = useState<ConversaSalva[]>([])
@@ -199,6 +199,18 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
   // As imagens que já subiram numa tentativa que falhou no meio (uma de três deu erro): tentar de novo reaproveita, sem
   // gravar a mesma imagem duas vezes. A chave é o conteúdo (o data URL que o campo entrega).
   const subidas = useRef(new Map<string, FileUIPart>())
+
+  // A conversa começada na caixa do Início (PD-135): o painel continua a mesma, com as mensagens que a tela já tem (a
+  // gravação no banco pode ainda não ter terminado) e o contexto dela.
+  useEffect(() => {
+    if (!libs || !conversaPedida || enviandoRef.current) return
+    subidas.current.clear()
+    setAviso(null)
+    setIaCaiu(false)
+    pinContext(conversaPedida.contexto)
+    setChat(novoChat(libs, conversaPedida.id, conversaPedida.mensagens))
+    atenderConversa()
+  }, [libs, conversaPedida, novoChat, pinContext, atenderConversa])
 
   const subirImagens = async (arquivos: FileUIPart[]): Promise<FileUIPart[]> => {
     const imagens = arquivos.filter((f) => f.mediaType?.startsWith("image/")).slice(0, MAXIMO_DE_ANEXOS)
