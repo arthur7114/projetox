@@ -250,7 +250,13 @@ try {
   // Station CRM conecta pelo token, sem app (PD-095 · PD-122 · PD-125).
   ok((await a.locator('[data-slot="connections"] [role="group"]').filter({ hasText: "Em breve" }).count()) === 7, "fontes sem conector ou sem app: 7 cartões Em breve (PD-095 · PD-122)")
   ok(await visivel(a.locator('[data-slot="connections"] [data-fonte="rd_station_crm"]').getByRole("button", { name: "Conectar RD Station CRM" })), "RD Station CRM conecta pelo token (PD-125)")
-  await a.screenshot({ path: `${FOTOS}/14-integracoes-real.png` })
+  await a.screenshot({ path: `${FOTOS}/14-integracoes-real.png`, fullPage: true })
+  // Os cartões no celular (PD-122): uma coluna, sem rolagem lateral.
+  const larguraAntes = a.viewportSize()
+  await a.setViewportSize({ width: 390, height: 844 })
+  ok(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "Integrações em 390 px: sem rolagem lateral")
+  await a.screenshot({ path: `${FOTOS}/14-integracoes-390.png`, fullPage: true })
+  if (larguraAntes) await a.setViewportSize(larguraAntes)
 
   // Perguntar à IA sem dado e sem a IA ligada (PD-088): quem gerencia o espaço vai conectar o OpenRouter.
   await a.getByRole("button", { name: "Perguntar à IA" }).click()
