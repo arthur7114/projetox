@@ -104,4 +104,6 @@ export const router = createBrowserRouter([
   { path: "/certificados/:codigo", Component: CertificateValidationScreen },
   // Dashboard compartilhado (16.3 · PD-091): fora da shell, sem login e só leitura; carrega sob demanda.
   { path: "/compartilhado/:token", lazy: () => import("@/features/dashboards/shared-dashboard-screen").then((m) => ({ Component: m.SharedDashboardScreen })), HydrateFallback: () => null },
+  // Galeria da biblioteca de widgets (PD-104): só em desenvolvimento, fora do login; o build de produção não tem a rota.
+  ...(import.meta.env.DEV ? [{ path: "/dev/widgets", lazy: () => import("@/features/dev/galeria-de-widgets").then((m) => ({ Component: m.GaleriaDeWidgets })), HydrateFallback: () => null }] : []),
 ])

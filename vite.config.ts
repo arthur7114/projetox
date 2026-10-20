@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),
+        // Código compartilhado com a API (a biblioteca de widgets · PD-104).
+        "@shared": path.resolve(__dirname, "./shared"),
       },
     },
     define: {
