@@ -22,7 +22,7 @@ import { instrucoesDoAgente, instrucoesDoMomento, type ContaDaMeta, type Empresa
 const MIDIA: FerramentaDeLeitura[] = ["consultar_midia", "detalhar_midia", "anuncios"]
 
 /** As leituras que trazem número (a resposta que usa uma delas é resposta com dado · PD-063). */
-export const LEITURAS_COM_DADO = new Set<string>(["consultar_midia", "detalhar_midia", "anuncios", "buscar_metas", "buscar_achados"])
+export const LEITURAS_COM_DADO = new Set<string>(["consultar_midia", "detalhar_midia", "anuncios", "buscar_metas", "buscar_achados", "consultar_fontes"])
 
 /** As ferramentas que encerram a vez do agente: a API lê a chamada e escreve a parte da tela. */
 export const FERRAMENTAS_DE_CONTROLE = new Set(["oferecer_opcoes", "pronto_para_entregar", "entregar", "responder", "propor_redistribuicao"])

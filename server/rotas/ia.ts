@@ -87,7 +87,7 @@ type ContextoDaPergunta = {
   custo: number
 }
 
-const TITULOS: Record<string, string> = { consultar_midia: "Meta Ads", detalhar_midia: "Detalhe das campanhas", buscar_metas: "Metas", buscar_achados: "Achados" }
+const TITULOS: Record<string, string> = { consultar_midia: "Meta Ads", detalhar_midia: "Detalhe das campanhas", buscar_metas: "Metas", buscar_achados: "Achados", consultar_fontes: "Site, busca, loja e CRM" }
 
 /** Onde a pessoa confere a resposta: a entidade do contexto, ou a tela dele. */
 function ondeConferir(ctx: z.infer<typeof ContextoDaTela>): { url: string; title: string } {

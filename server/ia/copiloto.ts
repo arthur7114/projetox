@@ -156,7 +156,7 @@ function instrucoes(p: Pergunta): string {
     "- dado: os números que respondem, com o período e a comparação.",
     "- interpretacao, hipotese e recomendacao: só as camadas que a pergunta pede.",
     "- nota: quando o dado contradiz a premissa da pergunta, diga isso primeiro.",
-    "- Fora do que a Meta Ads tem (vendas da loja, GA4, CRM, orgânico, concorrentes), diga o que falta e onde conectar, em dado, e marque semDado.",
+    "- Site (GA4), busca orgânica (Search Console), loja (Nuvemshop) e CRM (HubSpot ou RD Station CRM): leia com consultar_fontes. A fonte que não estiver conectada volta dizendo isso: diga o que falta e onde conectar (Integrações), em dado, e marque semDado. Concorrentes e Google Ads não estão nas ferramentas.",
     VOZ,
   ].join("\n")
 }
@@ -164,9 +164,9 @@ function instrucoes(p: Pergunta): string {
 /** Cria o agente desta pergunta e devolve, junto, os períodos que as ferramentas leram (para as fontes da resposta). */
 export function criarCopiloto(ia: IaPronta, banco: SupabaseClient, p: Pergunta) {
   const lidos = new Set<string>()
-  // As mesmas ferramentas de leitura dos agentes do Marketing OS (server/ia/ferramentas.ts); o Copiloto usa quatro, com o
-  // resumo de sempre na tela.
-  const { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados } = ferramentasDeLeitura(
+  // As mesmas ferramentas de leitura dos agentes do Marketing OS (server/ia/ferramentas.ts); o Copiloto usa cinco, com o
+  // resumo de sempre na tela (a das fontes novas, GA4, Search Console, loja e CRM, entrou com a PD-127).
+  const { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados, consultar_fontes: consultarFontes } = ferramentasDeLeitura(
     banco,
     { empresa: p.empresa, vocabulario: p.vocabulario },
     lidos,
@@ -185,7 +185,7 @@ export function criarCopiloto(ia: IaPronta, banco: SupabaseClient, p: Pergunta) 
     name: "Copiloto de Growth",
     instructions: comCache(instrucoes(p)),
     model: criarModelo(ia),
-    tools: { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados, responder },
+    tools: { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados, consultar_fontes: consultarFontes, responder },
   })
   return { agente, lidos }
 }

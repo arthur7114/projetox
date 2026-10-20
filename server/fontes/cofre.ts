@@ -49,8 +49,11 @@ export function criarCofre(chaveBase64: string): Cofre {
   }
 }
 
-/** Estado do login na fonte: quem pediu, para qual empresa, de onde, até quando. Assinado; vale 10 minutos. */
-export type EstadoDoLogin = { empresa: string; pessoa: string; origem: string; expira: number }
+/**
+ * Estado do login na fonte: quem pediu, para qual empresa, de onde, até quando. Assinado; vale 10 minutos. `fonte`: o
+ * GA4 e o Search Console voltam pelo mesmo retorno do Google, e o estado diz qual das duas pediu.
+ */
+export type EstadoDoLogin = { empresa: string; pessoa: string; origem: string; expira: number; fonte?: string }
 
 export function criarEstado(cofre: Cofre, e: Omit<EstadoDoLogin, "expira">): string {
   const dados = Buffer.from(JSON.stringify({ ...e, expira: Date.now() + 10 * 60_000, n: randomBytes(8).toString("hex") })).toString("base64url")

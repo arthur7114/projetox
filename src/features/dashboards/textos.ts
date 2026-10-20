@@ -60,7 +60,8 @@ export function rodapeDaPeca(p: Peca): string {
 /** Os códigos de erro da API, no texto da tela. */
 export const TEXTO_DO_ERRO: Record<string, string> = {
   sem_saldo: "Saldo insuficiente para montar um dashboard.",
-  sem_dado: "A Meta Ads ainda não tem dado para mostrar.",
+  sem_dado: "As fontes deste dashboard ainda não têm dado para mostrar.",
+  link_sem_fonte: "O link público mostra só a Meta Ads: dashboard com GA4, loja ou CRM ainda não abre por link.",
   ia_sem_configuracao: "A IA não está ligada neste espaço.",
   dados_invalidos: "Não deu para enviar esse pedido. Encurte o texto e tente de novo.",
   conversa_longa: "A conversa ficou longa. Salve o dashboard que gostou e comece outra.",

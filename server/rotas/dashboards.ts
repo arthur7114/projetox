@@ -10,8 +10,9 @@ import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { calcularPecas, leitorDaPessoa, leitorDoLink, totais, type DadosDaPeca } from "../dashboards/dados.js"
 import { FORMATO_DO_TOKEN, hashDoToken, limitador, novoToken, PERIODOS_DO_LINK, ROTULO_DO_PERIODO, type PeriodoDoLink } from "../dashboards/links.js"
-import { higienizar, leiturasDe, lerSpec, metricas, Peca, pecasDoLink, valorDe } from "../dashboards/pecas.js"
-import { CAMINHO_DA_FONTE, ID_DE_PREDEFINIDO, NOME_DA_FONTE, predefinidoPorId, predefinidos, type Fonte, type Predefinido } from "../dashboards/predefinidos.js"
+import { ehPecaDeFonte, higienizar, leiturasDe, lerSpec, metricas, Peca, pecasDoLink, valorDe, type Metrica } from "../dashboards/pecas.js"
+import { ehMetricaDeFonte, familiaDa, leitorDeFontes, numerosDeFonte, type Familia, type MetricaDeFonte } from "../dashboards/fontes.js"
+import { CAMINHO_DA_FONTE, CONEXOES_DA_FONTE, ID_DE_PREDEFINIDO, NOME_DA_FONTE, predefinidoPorId, predefinidos, type Fonte, type Predefinido } from "../dashboards/predefinidos.js"
 import { comAnexos, temAnexo } from "../ia/anexos.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
 import { comporDashboard, CUSTO_DO_DASHBOARD, historicoDaConversa, mensagemDoPedido, TAMANHO_DO_PEDIDO, textoDaMensagem, ultimaPrevia, type DashboardGerado } from "../ia/dashboards.js"
@@ -81,20 +82,49 @@ function estadoDaMeta(meta: Meta | null): "pronto" | "sincronizando" | "ausente"
 
 const fonte = (f: Fonte) => ({ id: f, nome: NOME_DA_FONTE[f], caminho: CAMINHO_DA_FONTE[f] })
 
-/** Abre com número, está importando a Meta ou precisa de um conector (e de qual). */
-function disponibilidade(exige: Fonte[], meta: Meta | null) {
-  const m = estadoDaMeta(meta)
-  // Só a Meta Ads tem conector (PD-095): as outras fontes sempre faltam.
-  const falta = exige.filter((f) => f !== "meta_ads" || m === "ausente")
-  const estado: "pronto" | "sincronizando" | "precisa" = falta.length ? "precisa" : exige.includes("meta_ads") && m === "sincronizando" ? "sincronizando" : "pronto"
+/** As conexões da empresa como os dashboards precisam: o estado e até onde vai o dado (PD-127). */
+type ConexaoDaEmpresa = { fonte: string; estado: string; sincronizadaAte: string | null }
+
+/** Cada fonte de dashboard: tem número, está importando ou falta (a loja e o CRM valem por qualquer conexão deles). */
+function estadoDaFonte(f: Fonte, meta: Meta | null, conexoes: ConexaoDaEmpresa[]): "pronto" | "sincronizando" | "ausente" {
+  if (f === "meta_ads") return estadoDaMeta(meta)
+  const delas = conexoes.filter((c) => CONEXOES_DA_FONTE[f].includes(c.fonte))
+  if (delas.some((c) => c.sincronizadaAte && ["ativa", "erro", "autorizacao_expirada", "desconectada"].includes(c.estado))) return "pronto"
+  if (delas.some((c) => c.estado === "primeira_sincronizacao")) return "sincronizando"
+  return "ausente"
+}
+
+/** Abre com número, está importando ou precisa de um conector (e de qual). Google Ads não tem conector (PD-095). */
+function disponibilidade(exige: Fonte[], meta: Meta | null, conexoes: ConexaoDaEmpresa[]) {
+  const estados = exige.map((f) => estadoDaFonte(f, meta, conexoes))
+  const falta = exige.filter((_, i) => estados[i] === "ausente")
+  const estado: "pronto" | "sincronizando" | "precisa" = falta.length ? "precisa" : estados.includes("sincronizando") ? "sincronizando" : "pronto"
   return { estado, falta: falta.map(fonte) }
+}
+
+/** A família de cada peça de fonte → a fonte de dashboard que ela exige. */
+const FONTE_DA_FAMILIA: Record<Familia, Fonte> = { site: "ga4", busca: "search_console", loja: "loja", crm: "crm" }
+
+/** O dashboard pronto de cada fonte que o criar por prompt ainda não lê (o pedido que depende dela vai para ele). */
+const PRONTO_DA_FONTE: Partial<Record<Fonte, { id: string; titulo: string }>> = {
+  ga4: { id: "pago-organico", titulo: "Pago vs orgânico" },
+  search_console: { id: "busca-organica", titulo: "Busca orgânica" },
+  loja: { id: "ecommerce", titulo: "E-commerce" },
+  crm: { id: "vendas", titulo: "Vendas" },
+}
+
+/** As fontes que as peças leem (personalizado ou pedido de dados): a Meta Ads e as das peças de fonte. */
+function fontesDasPecas(pecas: Peca[]): Fonte[] {
+  const out = new Set<Fonte>()
+  for (const p of pecas) out.add(ehPecaDeFonte(p) ? FONTE_DA_FAMILIA[familiaDa(p.metricas[0] as MetricaDeFonte)] : "meta_ads")
+  return out.size ? [...out] : ["meta_ads"]
 }
 
 const dadoAte = (meta: Meta | null) => (meta?.sincronizadaAte ? { dia: meta.sincronizadaAte, em: meta.atualizadaEm } : null)
 const fonteDaEmpresa = (meta: Meta | null) => ({ estado: estadoDaMeta(meta), meta })
 
-function cabecalho(p: Predefinido, meta: Meta | null) {
-  return { id: p.id, titulo: p.titulo, descricao: p.descricao, paraQuem: p.paraQuem, fontes: p.fontes.map(fonte), ...disponibilidade(p.exige, meta), ...(p.mostra ? { mostra: p.mostra } : {}) }
+function cabecalho(p: Predefinido, meta: Meta | null, conexoes: ConexaoDaEmpresa[]) {
+  return { id: p.id, titulo: p.titulo, descricao: p.descricao, paraQuem: p.paraQuem, fontes: p.fontes.map(fonte), ...disponibilidade(p.exige, meta, conexoes), ...(p.mostra ? { mostra: p.mostra } : {}) }
 }
 
 /** As peças recebidas da tela: todas válidas, higienizadas para a empresa; `null` se alguma não vale. */
@@ -137,6 +167,13 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     return { central: data as Central | null, error }
   }
 
+  /** As conexões da empresa (a RLS decide: quem não é da empresa recebe a lista vazia). Falhou a leitura: nenhuma. */
+  const conexoesDe = async (db: SupabaseClient, empresa: string): Promise<ConexaoDaEmpresa[]> => {
+    const { data, error } = await db.rpc("conexoes_da_empresa", { p_empresa: empresa })
+    if (error) console.error("dashboards: conexões", error.message)
+    return ((data ?? []) as ConexaoDaEmpresa[]).filter((c) => c.fonte !== "meta_ads")
+  }
+
   /** O dashboard pelo id da URL: o predefinido do catálogo ou o personalizado do banco (com as peças). */
   const dashboardDe = async (db: SupabaseClient, empresa: string, dash: string): Promise<Encontrado> => {
     const salvo = Id.safeParse(dash).success
@@ -158,11 +195,12 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const q = ConsultaDaCentral.safeParse(c.req.query())
     if (!empresa.success || !q.success) return c.json({ erro: "dados_invalidos" }, 400)
     const db = banco(c)
-    const { central: cx, error } = await central(db, empresa.data)
+    const [{ central: cx, error }, conexoes] = await Promise.all([central(db, empresa.data), conexoesDe(db, empresa.data)])
     if (error) return erro(c, error)
     if (!cx) return c.json({ erro: "nao_encontrado" }, 404)
     const v = cx.empresa.vocabulario
     const lista = predefinidos(v)
+    const fontes = leitorDeFontes(db, empresa.data)
 
     // Os dois números de cada predefinido (contrato 16), quando a tela manda o período e a Meta tem dado.
     const { de, ate, comparar } = q.data
@@ -174,21 +212,27 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
           })
         : null
     const defs = metricas(v)
+    const periodoValido = !!de && !!ate && de <= ate && diasEntre(de, ate) <= 400
+    const predefinidosComNumeros = await Promise.all(
+      lista.map(async (p) => {
+        const cab = cabecalho(p, cx.meta, conexoes)
+        const daMidia = !p.numeros.length || !ehMetricaDeFonte(p.numeros[0])
+        let numeros: unknown[] = []
+        if (cab.estado === "pronto" && daMidia && soma)
+          numeros = (p.numeros as Metrica[]).map((m) => ({ metrica: m, rotulo: defs[m].rotulo, unidade: defs[m].unidade, maiorMelhor: defs[m].maiorMelhor, atual: valorDe(m, soma.atual), anterior: soma.anterior ? valorDe(m, soma.anterior) : null }))
+        else if (cab.estado === "pronto" && !daMidia && periodoValido)
+          numeros = await numerosDeFonte(p.numeros as MetricaDeFonte[], fontes, { de: de!, ate: ate! }, periodoDeComparacao(de!, ate!, comparar)).catch((e: unknown) => {
+            console.error("dashboards: números de fonte", p.id, e)
+            return []
+          })
+        return { ...cab, links: cx.linksDosPredefinidos[p.id] ?? 0, numeros }
+      }),
+    )
     return c.json({
       empresa: cx.empresa,
       fonte: fonteDaEmpresa(cx.meta),
       dadoAte: dadoAte(cx.meta),
-      predefinidos: lista.map((p) => {
-        const cab = cabecalho(p, cx.meta)
-        return {
-          ...cab,
-          links: cx.linksDosPredefinidos[p.id] ?? 0,
-          numeros:
-            soma && cab.estado === "pronto"
-              ? p.numeros.map((m) => ({ metrica: m, rotulo: defs[m].rotulo, unidade: defs[m].unidade, maiorMelhor: defs[m].maiorMelhor, atual: valorDe(m, soma.atual), anterior: soma.anterior ? valorDe(m, soma.anterior) : null }))
-              : [],
-        }
-      }),
+      predefinidos: predefinidosComNumeros,
       salvos: cx.dashboards,
     })
   })
@@ -198,7 +242,7 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const dash = c.req.param("dash")
     if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
     const db = banco(c)
-    const d = await dashboardDe(db, empresa.data, dash)
+    const [d, conexoes] = await Promise.all([dashboardDe(db, empresa.data, dash), conexoesDe(db, empresa.data)])
     if (!d.ok) return naoAchou(c, d)
     const { data: links, error } = await db.rpc("links_do_dashboard", { p_empresa: empresa.data, p_dashboard: d.salvo ? dash : null, p_predefinido: d.salvo ? null : dash })
     if (error) return erro(c, error)
@@ -212,11 +256,11 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
           autor: d.salvo.autor,
           criadoEm: d.salvo.criadoEm,
           atualizadoEm: d.salvo.atualizadoEm,
-          fontes: [fonte("meta_ads")],
-          ...disponibilidade(["meta_ads"], d.cx.meta),
+          fontes: fontesDasPecas(d.pecas).map(fonte),
+          ...disponibilidade(fontesDasPecas(d.pecas), d.cx.meta, conexoes),
           pecas: d.pecas,
         }
-      : { ...cabecalho(d.predefinido, d.cx.meta), tipo: "predefinido" as const, pecas: d.pecas }
+      : { ...cabecalho(d.predefinido, d.cx.meta, conexoes), tipo: "predefinido" as const, pecas: d.pecas }
     return c.json({ dashboard, empresa: d.cx.empresa, fonte: fonteDaEmpresa(d.cx.meta), dadoAte: dadoAte(d.cx.meta), links: links ?? [] })
   })
 
@@ -290,14 +334,15 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const { de, ate, comparar } = p.data
     if (de > ate || diasEntre(de, ate) > 400 || ate > hojeEmBrasilia()) return c.json({ erro: "dados_invalidos" }, 400)
     const db = banco(c)
-    const { central: cx, error } = await central(db, empresa.data)
+    const [{ central: cx, error }, conexoes] = await Promise.all([central(db, empresa.data), conexoesDe(db, empresa.data)])
     if (error) return erro(c, error)
     if (!cx) return c.json({ erro: "nao_encontrado" }, 404)
     const pecas = pecasDoPedido(p.data.pecas, cx.empresa.vocabulario)
     if (!pecas) return c.json({ erro: "dados_invalidos" }, 400)
-    if (estadoDaMeta(cx.meta) !== "pronto") return c.json({ erro: "sem_dado" }, 409)
+    // Cada fonte que as peças leem precisa ter número (a Meta Ads, o GA4, a loja…).
+    if (disponibilidade(fontesDasPecas(pecas), cx.meta, conexoes).estado !== "pronto") return c.json({ erro: "sem_dado" }, 409)
     const comp = periodoDeComparacao(de, ate, comparar)
-    const dados = await calcularPecas(pecas, leitorDaPessoa(db, empresa.data), cx.empresa.vocabulario, { de, ate }, comp)
+    const dados = await calcularPecas(pecas, leitorDaPessoa(db, empresa.data), cx.empresa.vocabulario, { de, ate }, comp, leitorDeFontes(db, empresa.data))
     return c.json({ periodo: { de, ate }, comparacao: comp, dadoAte: dadoAte(cx.meta), moeda: cx.meta?.moeda ?? "BRL", pecas: dados })
   })
 
@@ -314,6 +359,9 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     if (!d.ok) return naoAchou(c, d)
     // Predefinido sem peça (precisa de conector) não tem o que mostrar no link.
     if (!d.pecas.length) return c.json({ erro: "sem_dado" }, 409)
+    // O link público lê só a mídia (o banco limita as leituras dele à Meta Ads): dashboard com GA4, loja ou CRM ainda não
+    // abre por link (PD-127).
+    if (d.pecas.some(ehPecaDeFonte)) return c.json({ erro: "link_sem_fonte" }, 409)
     const token = novoToken()
     const { data: id, error } = await db.rpc("criar_link", {
       p_empresa: empresa.data,
@@ -506,8 +554,14 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
             escrever(e.texto)
             if (e.sugestoes.length) writer.write({ type: "data-suggestions", data: { items: e.sugestoes } })
           } else if (e?.tipo === "falta_fonte") {
-            // A fonte ainda não tem conector (PD-095): a lacuna diz isso e leva a Integrações, onde ela aparece como Em breve.
-            writer.write({ type: "data-notice", data: { texto: `${e.texto} O conector de ${NOME_DA_FONTE[e.fonte]} chega em breve; nada foi cobrado.`, to: CAMINHO_DA_FONTE[e.fonte], rotulo: "Ver em Integrações" } })
+            // GA4, loja e CRM têm dashboard pronto (PD-127): a lacuna leva a ele; o Google Ads segue sem conector (PD-095).
+            const pronto = PRONTO_DA_FONTE[e.fonte]
+            writer.write({
+              type: "data-notice",
+              data: pronto
+                ? { texto: `${e.texto} Por pedido, o dashboard ainda lê só a Meta Ads; o pronto "${pronto.titulo}" mostra ${NOME_DA_FONTE[e.fonte]}. Nada foi cobrado.`, to: `/dashboards/${pronto.id}`, rotulo: `Abrir ${pronto.titulo}` }
+                : { texto: `${e.texto} O conector de ${NOME_DA_FONTE[e.fonte]} chega em breve; nada foi cobrado.`, to: CAMINHO_DA_FONTE[e.fonte], rotulo: "Ver em Integrações" },
+            })
           } else if (r?.texto) {
             // O modelo respondeu em texto, sem chamar ferramenta: vai como pergunta (não gasta).
             escrever(r.texto.length > 1500 ? `${r.texto.slice(0, 1500)}…` : r.texto)

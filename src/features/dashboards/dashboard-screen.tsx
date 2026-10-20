@@ -241,7 +241,7 @@ function Corpo({ empresa, d, conexao, fontes, lerFontes }: { empresa: EmpresaRea
       <span className="flex min-w-0 items-start gap-2">
         <Plug aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <span className="flex flex-col gap-0.5">
-          <span className="font-medium">{precisaDe(falta)}. O conector chega em breve.</span>
+          <span className="font-medium">{precisaDe(falta)}.{falta.some((f) => f.id === "google_ads") ? " O conector chega em breve." : " Conecte em Integrações."}</span>
           {d.tipo === "predefinido" && d.mostra && <span className="text-muted-foreground">Quando conectar: {d.mostra}</span>}
         </span>
       </span>

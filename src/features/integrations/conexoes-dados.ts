@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import type { IdDaFonte } from "@/features/integrations/fontes"
 import { chamarApi } from "@/lib/conta/api"
 import { hojeEmBrasilia } from "@/lib/conta/periodo"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
@@ -12,7 +13,7 @@ export type EstadoDaConexao = "autorizada" | "primeira_sincronizacao" | "ativa" 
 
 export type Conexao = {
   id: string
-  fonte: "meta_ads"
+  fonte: IdDaFonte
   estado: EstadoDaConexao
   contaId: string | null
   contaNome: string | null
@@ -26,7 +27,7 @@ export type Conexao = {
 
 export type ConexoesDaEmpresa = { disponiveis: string[]; conexoes: Conexao[] }
 
-export type ContaDaFonte = { id: string; nome: string; moeda: string; fuso: string; disponivel: boolean; motivo: string | null }
+export type ContaDaFonte = { id: string; nome: string; detalhe?: string | null; moeda: string; fuso: string; disponivel: boolean; motivo: string | null }
 
 /** Rótulo do estado no `StatusBadge` (os mesmos das conexões de exemplo · PD-055). */
 export const ROTULO_DO_ESTADO: Record<EstadoDaConexao, string> = {
