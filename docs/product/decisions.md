@@ -2019,6 +2019,8 @@ PD-050 (Superseded) · PD-056 · PD-035 (notas) · screen-contracts.md (10 · 10
 
 > 2026-10-16 — PD-094: os documentos de `public/materiais` são conteúdo do produto, com o catálogo em `src/content/materiais.ts`; o "baixado" é da pessoa, no banco, e conta as vezes. Busca, categoria e `?item=` seguem na URL.
 
+> 2026-10-20 — PD-157: cada documento vira um POP de 5 a 8 páginas; saem o calendário comercial e o modelo de relatório mensal; a descrição de cargos vira um documento por cargo.
+
 ---
 
 ## PD-073 — Serviços é um catálogo com Solicitar
@@ -3006,7 +3008,7 @@ PD-053 · PD-078 · screen-contracts.md (12) · L-016
 
 ## PD-157 — Documentos de Conhecimento são POPs, um por cargo
 
-Status: Accepted (em implementação)
+Status: Accepted
 Date: 2026-10-20
 Revê PD-072 (a lista de documentos da galeria). Decidida por Claude, a partir da reunião de 19/10 (Arthur e William).
 
@@ -3032,7 +3034,7 @@ sei o que é isso"; o calendário "não faz sentido"; o relatório "já tem na p
 avisar fonte não instalada.
 
 Impacts:
-PD-072 · `src/content/materiais.ts` · `public/materiais/*` · `scripts/materiais/*` (README com o padrão)
+PD-072 · screen-contracts.md (10, Decision log) · `src/content/materiais.ts` · `public/materiais/*` · `scripts/materiais/*` (README com o padrão)
 
 ---
 
