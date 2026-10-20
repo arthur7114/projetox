@@ -27,6 +27,8 @@ for p in $porta 9999 54321 2525 $web $api; do
   node -e 'const p=+process.argv[1],n=require("net");let f=2;for(const h of["127.0.0.1","::1"])n.connect(p,h).once("connect",()=>process.exit(1)).once("error",()=>--f||process.exit(0))' "$p" ||
     { echo "porta $p ocupada: pare o que está nela (outro e2e, npm run dev) ou use E2E_PORTA_WEB e E2E_PORTA_API" >&2; exit 1; }
 done
+# De quem é o ambiente: o parar.sh do rodar.sh só derruba o que o próprio subir.sh dele levantou.
+echo "${E2E_DONO:-manual}" > "$aqui/ambiente.dono"
 export JWT_SECRET="segredo-de-teste-com-mais-de-32-caracteres-0123456789"
 
 rm -rf "$logs" "$aqui/correio.jsonl"
@@ -101,7 +103,10 @@ CHAVE_DOS_TOKENS=$(node -e 'console.log(require("crypto").randomBytes(32).toStri
 echo "segredo-do-job-de-teste" > "$aqui/cron.secret"
 
 # Gateway (Kong local) e SMTP.
-PGHOST=127.0.0.1 PGPORT=$porta GOTRUE=http://127.0.0.1:9999 TEMPLATES="$raiz/supabase/templates" CORREIO="$aqui/correio.jsonl" \
+# Requisição lenta ou presa no gateway, na API e no vite preview vai para o log de cada um (lento.mjs).
+export E2E_LOGS="$logs"
+lento="--import=$(node -e 'console.log(require("url").pathToFileURL(process.argv[1]).href)' "$e2e/lento.mjs")"
+E2E_NOME=gateway NODE_OPTIONS="$lento" PGHOST=127.0.0.1 PGPORT=$porta GOTRUE=http://127.0.0.1:9999 TEMPLATES="$raiz/supabase/templates" CORREIO="$aqui/correio.jsonl" \
   nohup node "$e2e/gateway.mjs" > "$logs/gateway.log" 2>&1 &
 guardar $! gateway 54321
 
@@ -120,13 +125,13 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" RESEND_
   META_APP_ID=app-de-teste META_APP_SECRET=segredo-da-meta META_GRAPH_URL=http://127.0.0.1:54321/meta/graph META_DIALOG_URL=http://127.0.0.1:54321/meta/dialog \
   OPENROUTER_BASE_URL=http://127.0.0.1:54321/openrouter/api/v1 OPENROUTER_AUTH_URL=http://127.0.0.1:54321/openrouter/auth OPENROUTER_API_KEY= IA_MODELO_PADRAO= \
   EMAIL_DOS_PEDIDOS=time@thegrowth.teste \
-  nohup node --import tsx server/dev.ts > "$logs/api.log" 2>&1 &
+  E2E_NOME=api NODE_OPTIONS="$lento" nohup node --import tsx server/dev.ts > "$logs/api.log" 2>&1 &
 guardar $! api $api
 # O app é o build de produção (o que vai para a Vercel), servido pelo `vite preview` com o mesmo repasse de /api.
 # O servidor de desenvolvimento reempacota dependências no meio do roteiro e recarrega a página.
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" URL_TERMOS=https://thegrowth.teste/termos URL_PRIVACIDADE=https://thegrowth.teste/privacidade \
   npx vite build --sourcemap --outDir "$aqui/dist" --emptyOutDir > "$logs/build.log" 2>&1
-nohup npx vite preview --outDir "$aqui/dist" --port $web --strictPort --host localhost > "$logs/vite.log" 2>&1 &
+E2E_NOME=vite NODE_OPTIONS="$lento" nohup npx vite preview --outDir "$aqui/dist" --port $web --strictPort --host localhost > "$logs/vite.log" 2>&1 &
 guardar $! vite $web
 
 for i in $(seq 1 60); do
