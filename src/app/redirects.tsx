@@ -24,3 +24,6 @@ export const ToolsRedirect = () => <Navigate to="/processes?categoria=ferramenta
 
 /** CRM virou conector (PD-069 · PD-074). */
 export const CrmRedirect = () => <Navigate to="/integrations?categoria=crm" replace />
+
+/** Formações e Serviços ficam ocultos no The Growth OS (PD-103): o endereço antigo abre o Início. */
+export const OcultoRedirect = () => <Navigate to="/" replace />

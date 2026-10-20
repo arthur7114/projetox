@@ -17,7 +17,7 @@ const TITULOS: [RegExp, string][] = [
   [/^\/intelligence/, "Achados"],
   [/^\/goals/, "Metas"],
   [/^\/reports/, "Relatórios"],
-  [/^\/agents/, "Marketing OS"],
+  [/^\/agents/, "Agentes"],
 ]
 
 export function EmpresaSemFonte({ empresa }: { empresa: EmpresaReal }) {

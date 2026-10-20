@@ -40,7 +40,7 @@ export function ProcessesScreen() {
   const baixados = new Set((dados?.baixados ?? []).map((b) => b.material))
   const quantosBaixados = materiais.filter((m) => baixados.has(m.id)).length
   const resumo = `${materiais.length} documentos${quantosBaixados > 0 ? ` · ${quantosBaixados} ${quantosBaixados === 1 ? "baixado" : "baixados"} por você` : ""}`
-  useAskScreenContext("Processos", [resumo, ...CATEGORIAS_DE_MATERIAL.map((c) => `${c.rotulo}: ${materiais.filter((m) => m.categoria === c.rotulo).length}`)])
+  useAskScreenContext("Conhecimento", [resumo, ...CATEGORIAS_DE_MATERIAL.map((c) => `${c.rotulo}: ${materiais.filter((m) => m.categoria === c.rotulo).length}`)])
 
   const lista = materiais.filter((m) => (!categoria || m.categoria === categoria.rotulo) && contem(`${m.titulo} ${m.descricao} ${m.categoria}`, q))
 
@@ -61,7 +61,7 @@ export function ProcessesScreen() {
       <header className="relative flex flex-col gap-4">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="flex flex-col gap-1">
-            <h1 className="font-display text-2xl font-semibold">Processos</h1>
+            <h1 className="font-display text-2xl font-semibold">Conhecimento</h1>
             <p className="text-sm text-muted-foreground">{resumo}</p>
           </div>
           <InputGroup className="h-8 w-full bg-card sm:max-w-xs">
@@ -112,12 +112,6 @@ export function ProcessesScreen() {
         </ul>
       )}
 
-      <p className="text-xs text-muted-foreground">
-        Precisa de ajuda para aplicar?{" "}
-        <Link to="/services" className="font-medium text-foreground underline-offset-2 hover:underline">
-          Ver Serviços
-        </Link>
-      </p>
     </div>
   )
 }

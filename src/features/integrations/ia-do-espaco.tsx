@@ -88,7 +88,7 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
     avisar(r.ok ? `A IA do espaço passa a responder com ${nomeDoModelo(dados, modelo ?? dados.padrao)}.` : "Não foi possível trocar o modelo agora. Tente de novo.")
   }
 
-  const descricao = `Responde no Perguntar à IA, no Marketing OS e nos Dashboards, em todas as empresas do espaço ${espaco.nome}.`
+  const descricao = `Responde no Perguntar à IA, nos Agentes e nos Dashboards, em todas as empresas do espaço ${espaco.nome}.`
 
   if (!dados)
     return (

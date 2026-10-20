@@ -24,7 +24,7 @@ function useSemIndice(titulo: string | null) {
   useEffect(() => {
     if (!titulo) return
     const antes = document.title
-    document.title = `${titulo} · The Growth`
+    document.title = `${titulo} · The Growth OS`
     return () => {
       document.title = antes
     }

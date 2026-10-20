@@ -1,6 +1,6 @@
 import { createBrowserRouter } from "react-router"
 
-import { CrmRedirect, PlaybookRedirect, RoutinesRedirect, ToolsRedirect } from "@/app/redirects"
+import { CrmRedirect, OcultoRedirect, PlaybookRedirect, RoutinesRedirect, ToolsRedirect } from "@/app/redirects"
 import { AppShell } from "@/components/shell/app-shell"
 import { AuditTabScreen } from "@/features/commerce/audit-tab-screen"
 import { CommerceScreen } from "@/features/commerce/commerce-screen"
@@ -17,18 +17,15 @@ import { InsightDetailScreen } from "@/features/intelligence/insight-detail-scre
 import { IntegrationsScreen } from "@/features/integrations/integrations-screen"
 import { IntelligenceScreen } from "@/features/intelligence/intelligence-screen"
 import { CertificateValidationScreen } from "@/features/learn/certificate-validation-screen"
-import { CourseDetailScreen } from "@/features/learn/course-detail-screen"
-import { LearnScreen } from "@/features/learn/learn-screen"
-import { LessonScreen } from "@/features/learn/lesson-screen"
 import { OnboardingScreen } from "@/features/onboarding/onboarding-screen"
 import { CampaignDetailScreen } from "@/features/performance/campaign-detail-screen"
 import { PerformanceScreen } from "@/features/performance/performance-screen"
 import { ProcessesScreen } from "@/features/processes/processes-screen"
 import { ReportsScreen } from "@/features/reports/reports-screen"
-import { ServicesScreen } from "@/features/services/services-screen"
 import { SettingsScreen } from "@/features/settings/settings-screen"
+import { TrendsScreen } from "@/features/trends/trends-screen"
 
-// Navegação decidida em docs/product/information-architecture.md (PD-001..070); o menu é o da PD-065.
+// Navegação decidida em docs/product/information-architecture.md; o menu é o da PD-103 (The Growth OS).
 // Ask AI não é rota: vive na shell (src/components/shell/ask-panel.tsx).
 export const router = createBrowserRouter([
   {
@@ -66,22 +63,20 @@ export const router = createBrowserRouter([
       { path: "reports", Component: ReportsScreen },
       // Programação virou o resumo da IA de Relatórios (PD-066).
       { path: "routines", Component: RoutinesRedirect },
-      { path: "learn", Component: LearnScreen },
-      // Edição do catálogo (PD-094): só a equipe da The Growth; carrega sob demanda, fora do bundle de quem estuda.
-      { path: "learn/editar", lazy: () => import("@/features/learn/editor-screen").then((m) => ({ Component: m.EditorDoCatalogo })), HydrateFallback: () => null },
-      { path: "learn/editar/:formacaoId", lazy: () => import("@/features/learn/editor-screen").then((m) => ({ Component: m.EditorDaFormacao })), HydrateFallback: () => null },
-      { path: "learn/:courseId", Component: CourseDetailScreen },
-      { path: "learn/:courseId/:lessonId", Component: LessonScreen },
-      // Processos é a galeria de documentos (PD-072); Playbooks e Ferramentas viraram categorias dela.
+      // Formações e Serviços ficam ocultos (PD-103): os endereços, os links guardados e as notificações levam ao Início.
+      { path: "learn/*", Component: OcultoRedirect },
+      { path: "learn", Component: OcultoRedirect },
+      // Conhecimento (era Processos · PD-103) é a galeria de documentos (PD-072); Playbooks e Ferramentas viraram categorias dela.
       { path: "processes", Component: ProcessesScreen },
       { path: "playbooks", Component: PlaybookRedirect },
       { path: "playbooks/:playbookId", Component: PlaybookRedirect },
       { path: "tools", Component: ToolsRedirect },
-      // CRM virou conector (PD-069 · PD-074); Análise competitiva e Monitor de GEO são as áreas em breve (PD-065).
+      // CRM virou conector (PD-069 · PD-074). Mercado ▸ Concorrentes e Tendências, e o Monitor de GEO (PD-103).
       { path: "crm", Component: CrmRedirect },
       { path: "competitors", Component: CompetitorsScreen },
       { path: "geo", Component: GeoScreen },
-      { path: "services", Component: ServicesScreen },
+      { path: "services", Component: OcultoRedirect },
+      { path: "trends", Component: TrendsScreen },
       { path: "integrations", Component: IntegrationsScreen },
       { path: "settings", Component: SettingsScreen },
       { path: "onboarding", Component: OnboardingScreen },

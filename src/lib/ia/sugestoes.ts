@@ -16,6 +16,6 @@ export function sugestoesIniciais(ctx: AskScreenContext, v: ResultVocab): string
   if (tela.startsWith("Dashboard") || tela === "Criar dashboard")
     return [`Como o ${custo} andou dia a dia no período?`, `Quais campanhas trazem mais ${resultados}?`, "Que números vale acompanhar toda semana?"]
   if (tela === "Relatórios") return ["Resuma o período em três pontos", "O que mudou em relação ao período anterior?", "O que merece atenção na próxima semana?"]
-  if (tela === "Marketing OS") return ["Onde estou desperdiçando orçamento?", `Qual anúncio tem o menor ${custo}?`, "Que campanha merece mais verba?"]
+  if (tela === "Agentes") return ["Onde estou desperdiçando orçamento?", `Qual anúncio tem o menor ${custo}?`, "Que campanha merece mais verba?"]
   return ["Como está o mês até agora?", `Qual campanha tem o melhor ${custo}?`, "O que mudou nos últimos 7 dias?"]
 }

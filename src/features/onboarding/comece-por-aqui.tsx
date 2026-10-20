@@ -100,7 +100,7 @@ function passoDaIa(ia: IaDoEspaco | null, erro: string | null): Passo {
   return {
     ...base,
     estado: "falta",
-    texto: "Conecte o OpenRouter para o Perguntar à IA e os agentes do Marketing OS responderem.",
+    texto: "Conecte o OpenRouter para o Perguntar à IA e os Agentes responderem.",
     acao: ia.gerencia ? { rotulo: "Conectar o OpenRouter", para: CONFIGURAR_A_IA } : null,
     pedir: "Peça a quem gerencia o espaço de trabalho.",
   }
@@ -110,13 +110,13 @@ function passoDaIa(ia: IaDoEspaco | null, erro: string | null): Passo {
 function passoDoContexto(contexto: ContextoDaEmpresa | null, erro: string | null, admin: boolean): Passo {
   const base = { id: "contexto", titulo: "Contar sobre a empresa" }
   if (!contexto) return lendo(base.id, base.titulo, erro)
-  if (contextoPreenchido(contexto)) return { ...base, estado: "feito", texto: "Público, ofertas e objetivos preenchidos. Os agentes do Marketing OS usam isso nas entregas." }
+  if (contextoPreenchido(contexto)) return { ...base, estado: "feito", texto: "Público, ofertas e objetivos preenchidos. Os Agentes usam isso nas entregas." }
   const faltam = ESSENCIAIS.filter((f) => !contexto[f]?.trim())
   const nomes = faltam.map((f) => CAMPOS.find((c) => c.id === f)?.rotulo.toLowerCase() ?? f)
   return {
     ...base,
     estado: faltam.length < ESSENCIAIS.length ? "andamento" : "falta",
-    texto: `Falta${faltam.length > 1 ? "m" : ""} ${lista.format(nomes)}. Os agentes do Marketing OS usam o contexto nas entregas.`,
+    texto: `Falta${faltam.length > 1 ? "m" : ""} ${lista.format(nomes)}. Os Agentes usam o contexto nas entregas.`,
     acao: admin ? { rotulo: "Preencher", para: "/settings?secao=context" } : null,
     pedir: PEDIR_ADMIN,
   }

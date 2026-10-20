@@ -29,7 +29,7 @@ const ERRO: Record<string, string> = {
 }
 
 /** Quem lê o quê: os agentes, o contexto inteiro; o Perguntar à IA, só o nome, o segmento e o resultado da mídia. */
-const QUEM_LE = "Os agentes do Marketing OS leem este contexto antes da entrega. O Perguntar à IA usa o nome, o segmento e o resultado da mídia."
+const QUEM_LE = "Os Agentes leem este contexto antes da entrega. O Perguntar à IA usa o nome, o segmento e o resultado da mídia."
 
 const escolhaDe = (c: ContextoDaEmpresa): Escolha => (c.vocabularioAutomatico ? "automatico" : c.vocabulario)
 const tituloDe = (v: Vocabulario) => VOCABULARIOS.find((x) => x.id === v)?.titulo ?? v
