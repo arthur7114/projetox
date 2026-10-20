@@ -132,7 +132,8 @@ export const ROTULO: Record<Motor, string> = { chatgpt: "ChatGPT", gemini: "Gemi
 
 /** O painel da rodada mais recente com resultado, comparada com a anterior. Nulo sem rodada com resultado. */
 export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[], perguntas: PerguntaDoMonitor[]): Painel | null {
-  const comResultado = rodadas.filter((r) => r.estado !== "coletando" || r.respostas.some(comTexto))
+  // A rodada que ainda coleta não entra: a presença de meia coleta engana (a tela mostra o andamento à parte).
+  const comResultado = rodadas.filter((r) => r.estado !== "coletando")
   const atual = comResultado.at(-1)
   if (!atual) return null
   const anterior = comResultado.length > 1 ? comResultado.at(-2)! : null

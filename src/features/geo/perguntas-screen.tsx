@@ -100,7 +100,9 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
   const temas: TemaNaLista[] = useMemo(() => {
     const salvos = dados.temas.map((t) => ({ chave: t.id, id: t.id, nome: t.nome, sugeridas: sugeridos.find((s) => s.nome.toLowerCase() === t.nome.toLowerCase())?.sugeridas ?? [] }))
     const novos = sugeridos.filter((s) => !dados.temas.some((t) => t.nome.toLowerCase() === s.nome.toLowerCase()))
-    const semTema = dados.perguntas.some((q) => !q.tema) ? [{ chave: SEM_TEMA, id: null, nome: "Sem tema", sugeridas: [] }] : []
+    // Sem tema nenhum, "Sem tema" abre: a pergunta própria entra mesmo antes de existir um tema.
+    const vazio = !dados.temas.length && !novos.length
+    const semTema = vazio || dados.perguntas.some((q) => !q.tema) ? [{ chave: SEM_TEMA, id: null, nome: "Sem tema", sugeridas: [] }] : []
     return [...salvos, ...novos, ...semTema]
   }, [dados.temas, dados.perguntas, sugeridos])
   const atual = temas.find((t) => t.chave === aberto) ?? temas[0] ?? null
@@ -221,9 +223,8 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <div className="flex flex-col gap-2 lg:col-span-4">
             <h3 className="text-sm font-semibold">Temas</h3>
-            {temas.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhum tema ainda. Peça à IA ou crie o primeiro.</p>
-            ) : (
+            {temas.every((t) => t.chave === SEM_TEMA) && <p className="text-sm text-muted-foreground">Nenhum tema ainda. Peça à IA ou crie o primeiro.</p>}
+            {temas.length > 0 && (
               <ul className="flex flex-col gap-1" role="list">
                 {temas.map((t) => {
                   const ligadas = doTema(t).filter((q) => q.ativa).length

@@ -42,7 +42,7 @@ produção no `vite preview`. Fotos das telas em `$E2E_CACHE/fotos`.
     Resend (um e-mail por pessoa, com o link de sair da lista); Novo resumo da IA e Gerar agora (a resposta da IA, 1
     crédito); o Histórico com as três execuções; o saldo depois de tudo.
 12. **Sino** (PD-093): o achado novo de Precisa de ação chega como não lido, leva ao achado e fica lido; marcar todas.
-13. **Beta** (PD-065 · PD-087): Análise competitiva com a faixa "Beta · dados de exemplo".
+13. **Beta** (PD-065 · PD-087): Análise competitiva com a faixa "Beta · dados de exemplo". **Monitor de GEO/AEO** (PD-117 · PD-118): sem a DataForSEO, Configuração pendente e nenhum exemplo; a pergunta própria entra e conta no limite; Rodar agora bloqueado com o motivo.
 14. **Agenda e falhas** (PD-082): o job só com o `CRON_SECRET`; a rodada de hora (3 dias) e a revisão (28 dias); token
     revogado (Autorização expirada, Reconectar sem escolher conta); erro temporário e Tentar agora.
 15. **Membro** (20.3): aceitar o convite criando a conta; o que o Membro vê e não pode mudar (pessoas, empresa, Meta Ads,
