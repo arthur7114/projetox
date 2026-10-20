@@ -9,6 +9,7 @@ import { CompetitorsScreen } from "@/features/competitors/competitors-screen"
 import { DashboardScreen } from "@/features/dashboards/dashboard-screen"
 import { DashboardsScreen } from "@/features/dashboards/dashboards-screen"
 import { GeoScreen } from "@/features/geo/geo-screen"
+import { PerguntasDoGeoScreen } from "@/features/geo/perguntas-screen"
 import { ProductDetailScreen } from "@/features/commerce/product-detail-screen"
 import { ProductsTabScreen } from "@/features/commerce/products-tab-screen"
 import { GoalsScreen } from "@/features/goals/goals-screen"
@@ -77,10 +78,11 @@ export const router = createBrowserRouter([
       { path: "playbooks", Component: PlaybookRedirect },
       { path: "playbooks/:playbookId", Component: PlaybookRedirect },
       { path: "tools", Component: ToolsRedirect },
-      // CRM virou conector (PD-069 · PD-074); Análise competitiva e Monitor de GEO são as áreas em breve (PD-065).
+      // CRM virou conector (PD-069 · PD-074); Análise competitiva segue em Beta (PD-087); o Monitor de GEO/AEO é real (PD-117).
       { path: "crm", Component: CrmRedirect },
       { path: "competitors", Component: CompetitorsScreen },
       { path: "geo", Component: GeoScreen },
+      { path: "geo/perguntas", Component: PerguntasDoGeoScreen },
       { path: "services", Component: ServicesScreen },
       { path: "integrations", Component: IntegrationsScreen },
       { path: "settings", Component: SettingsScreen },

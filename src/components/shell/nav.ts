@@ -41,7 +41,7 @@ export const nav: NavEntry[] = [
     ],
   },
   { title: "Análise competitiva", to: "/competitors", icon: ScanSearch, beta: true },
-  { title: "Monitor de GEO", to: "/geo", icon: Radar, beta: true },
+  { title: "Monitor de GEO/AEO", to: "/geo", icon: Radar },
   { title: "Marketing OS", to: "/agents", icon: Waypoints },
   { title: "Formações", to: "/learn", icon: GraduationCap },
   { title: "Processos", to: "/processes", icon: FolderOpen },

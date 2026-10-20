@@ -1,4 +1,6 @@
 /// <reference types="node" />
+import type { ConfigDaDataForSeo } from "./dataforseo/cliente.js"
+
 // (A referência acima vale para o type-check da Vercel, que lê o tsconfig.json da raiz e não o tsconfig.api.json.)
 
 // Variáveis da API (ADR-002). Sem as do banco a API não sobe aberta: toda rota responde 503 e /api/saude diz o nome
@@ -41,7 +43,16 @@ export type Ambiente = {
   chaveDosTokens?: string
   /** Para onde vai o aviso de pedido de créditos (Q87 A); sem ele, o pedido fica só no banco. */
   emailDosPedidos?: string
+  /**
+   * DataForSEO (Mercado e Monitor de GEO · PD-111): SEO, Google Trends e as respostas das IAs. Sem login e senha, as
+   * áreas dizem "Configuração pendente".
+   */
+  dataforseo?: ConfigDaDataForSeo
+  /** SearchAPI (PD-111): as bibliotecas de anúncios da Meta, do Google e do LinkedIn. Sem a chave, "Configuração pendente". */
+  searchapi?: ConfigDaSearchApi
 }
+
+export type ConfigDaSearchApi = { chave: string; url: string }
 
 /** `ambiente` só vem quando nada falta. */
 export type LeituraDoAmbiente = { ambiente?: Ambiente; faltam: string[] }
@@ -76,7 +87,18 @@ export function lerAmbiente(env: NodeJS.ProcessEnv = process.env): LeituraDoAmbi
     modeloPadrao: env.IA_MODELO_PADRAO?.trim() || "openai/gpt-6.1-sol",
   }
   return {
-    ambiente: { supabaseUrl, supabaseChave, appUrl: enderecoDoApp(env), email, fontes, ia, chaveDosTokens: env.CHAVE_DOS_TOKENS?.trim() || undefined, emailDosPedidos: env.EMAIL_DOS_PEDIDOS?.trim() || undefined },
+    ambiente: {
+      supabaseUrl,
+      supabaseChave,
+      appUrl: enderecoDoApp(env),
+      email,
+      fontes,
+      ia,
+      chaveDosTokens: env.CHAVE_DOS_TOKENS?.trim() || undefined,
+      emailDosPedidos: env.EMAIL_DOS_PEDIDOS?.trim() || undefined,
+      dataforseo: lerDataForSeo(env),
+      searchapi: env.SEARCHAPI_API_KEY?.trim() ? { chave: env.SEARCHAPI_API_KEY.trim(), url: "https://www.searchapi.io/api/v1/search" } : undefined,
+    },
     faltam: [],
   }
 }
@@ -98,4 +120,11 @@ function lerFontes(env: NodeJS.ProcessEnv): Ambiente["fontes"] {
       }
     : undefined
   return { chaveSecreta, chaveDosTokens, segredoDoJob: env.CRON_SECRET?.trim() || undefined, meta }
+}
+
+function lerDataForSeo(env: NodeJS.ProcessEnv): ConfigDaDataForSeo | undefined {
+  const login = env.DATAFORSEO_LOGIN?.trim()
+  const senha = env.DATAFORSEO_PASSWORD?.trim()
+  if (!login || !senha) return undefined
+  return { login, senha, url: (env.DATAFORSEO_URL?.trim() || "https://api.dataforseo.com").replace(/\/+$/, "") }
 }
