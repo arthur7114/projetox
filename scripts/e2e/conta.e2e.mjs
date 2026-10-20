@@ -70,7 +70,7 @@ const inicioEsperado = (() => {
   return d.toISOString().slice(0, 10)
 })()
 const dias = (de, a) => Math.round((Date.parse(a) - Date.parse(de)) / 86_400_000) + 1
-const linhaMeta = (p) => p.locator('[data-slot="connections"] li').filter({ hasText: "Meta Ads" })
+const linhaMeta = (p) => p.locator('[data-slot="connections"] [data-fonte="meta_ads"]')
 const linhaIa = (p) => p.locator('li[data-fonte="openrouter"]')
 /** O que a API pediu ao OpenRouter de mentira (logins, trocas do código e chamadas ao modelo). */
 const openrouter = () => gw("/openrouter/registro")
@@ -246,7 +246,10 @@ try {
   const semFonte = await visivel(a.getByText("Nenhuma fonte conectada na Loja Teste."))
   ok(semFonte, "Integrações da empresa real: nenhuma fonte conectada")
   if (!semFonte) passos.push(`  · empresa ${await a.evaluate(() => localStorage.getItem("growthco:v4:empresa"))} · trocas: ${await a.evaluate(() => localStorage.getItem("e2e:trocas"))} · /api/eu: ${await a.evaluate(() => localStorage.getItem("e2e:eu"))}`)
-  ok((await a.locator('[data-slot="connections"] li').filter({ hasText: /Em breve$/ }).count()) === 7, "fontes sem conector: Google Ads, GA4, lojas e CRMs em breve (PD-095)")
+  // Sem o app do Google, da Nuvemshop e do HubSpot no e2e, eles ficam Em breve com Google Ads, Shopify e Pipedrive; o RD
+  // Station CRM conecta pelo token, sem app (PD-095 · PD-122 · PD-125).
+  ok((await a.locator('[data-slot="connections"] [role="group"]').filter({ hasText: "Em breve" }).count()) === 7, "fontes sem conector ou sem app: 7 cartões Em breve (PD-095 · PD-122)")
+  ok(await visivel(a.locator('[data-slot="connections"] [data-fonte="rd_station_crm"]').getByRole("button", { name: "Conectar RD Station CRM" })), "RD Station CRM conecta pelo token (PD-125)")
   await a.screenshot({ path: `${FOTOS}/14-integracoes-real.png` })
 
   // Perguntar à IA sem dado e sem a IA ligada (PD-088): quem gerencia o espaço vai conectar o OpenRouter.
@@ -687,7 +690,7 @@ try {
   await a.goto(`${APP}/dashboards/novo`)
   await pedidoDoDashboard.fill("vendas da loja por produto")
   await pedidoDoDashboard.press("Enter")
-  ok(await visivel(a.getByText("O conector de loja chega em breve; nada foi cobrado.", { exact: false }), 20000) && await visivel(a.getByRole("link", { name: "Ver em Integrações" })), "pedido que depende da loja: diz o conector que falta e leva a Integrações")
+  ok(await visivel(a.getByText('o pronto "E-commerce" mostra loja. Nada foi cobrado.', { exact: false }), 20000) && await visivel(a.getByRole("link", { name: "Abrir E-commerce" })), "pedido que depende da loja: leva ao dashboard pronto da loja, sem cobrar (PD-127)")
   ok(await ate(async () => (await gw("/teste/uso")).dashboards?.n === 2) && (await gw("/teste/uso")).dashboards?.creditos === 5, "e não gasta crédito (medido, sem crédito)")
 
   // ── 4g. Relatórios e Resumos da IA (08 · PD-066 · PD-092) ──────────────────────────────────────────────────────
