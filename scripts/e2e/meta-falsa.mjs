@@ -120,7 +120,8 @@ function graph(res, url) {
         campaign_id: a.campanha, campaign_name: a.nomes[0], adset_id: a.conjunto, adset_name: a.nomes[1], ad_id: a.anuncio, ad_name: a.nomes[2],
         // A Prospecção gasta 60% mais nos últimos 7 dias com as mesmas compras: o CPA sobe 60% (D2 · fase 3).
         date_start: dia, date_stop: dia, spend: ((80 + n * 5) * (a.campanha === "111-c1" && atras <= 7 ? 1.6 : 1)).toFixed(2), impressions: String(3000 + n * 120), clicks: String(60 + n), inline_link_clicks: String(50 + n),
-        actions: [{ action_type: "link_click", value: String(50 + n) }, { action_type: "omni_purchase", value: String(n % 3) }],
+        // Page view e carrinho: as etapas do funil do e-commerce (PD-151); não mexem no resultado (omni_purchase).
+        actions: [{ action_type: "link_click", value: String(50 + n) }, { action_type: "landing_page_view", value: String(40 + n) }, { action_type: "omni_add_to_cart", value: String(4 + (n % 4)) }, { action_type: "omni_purchase", value: String(n % 3) }],
         action_values: [{ action_type: "omni_purchase", value: ((n % 3) * 189.9).toFixed(2) }],
       })
     }
