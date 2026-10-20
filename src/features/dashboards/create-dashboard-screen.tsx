@@ -378,9 +378,6 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
       <PromptInputFooter className="px-3 pb-2.5">
         <PromptInputTools>
           <BotaoDeAnexar leImagem={leImagem} desligado={enviando || bloqueado} />
-          <span className="px-1 text-xs text-muted-foreground tabular-nums">
-            Cada dashboard gerado custa {creditos(CUSTO_DO_DASHBOARD)}. Saldo: {ia.saldo}.
-          </span>
         </PromptInputTools>
         <PromptInputSubmit
           status={enviando ? "submitted" : status}
