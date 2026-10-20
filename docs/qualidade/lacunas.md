@@ -198,7 +198,7 @@ Onde       scripts/e2e/rodar.sh
 Regra      CLAUDE.md › Validar antes de concluir
 Visto      `npm run e2e` para com "precisa do Go (go.dev/dl)". A PD-097 subiu validada por typecheck, lint, build, db:test e auditoria em produção, sem o e2e.
 Esperado   Instalar o Go (brew install go) ou rodar o e2e no CI a cada push.
-Evidência  Saída do comando em 19/10. Resolvida em 20/10 (frente Ferramentas): Go e Postgres 17 portáteis em C:Userskbrit	ools e os scripts de `scripts/db-test` e `scripts/e2e` rodando no Windows (README de cada pasta); `npm run e2e` com "tudo passou".
+Evidência  Saída do comando em 19/10. Resolvida em 20/10 (frente Ferramentas): Node 24, Go e Postgres 17 portáteis em `C:\Users\kbrit\tools` e os scripts de `scripts/db-test` e `scripts/e2e` rodando no Windows (README de cada pasta). As quedas ao acaso do e2e vinham do Node 22 desta máquina (o coletor de lixo estraga o corpo do POST depois do `clone()` do Mastra; a produção roda Node 24) e de frentes rodando o e2e ao mesmo tempo (agora há trava por máquina).
 
 ## L-001 · Lista de contas da Meta empurra o botão para fora do diálogo
 Status resolvida · P0 · Arthur · 2026-10-19
