@@ -176,7 +176,11 @@ const DADOS = {
   /** A leitura da IA em texto, com até quatro destaques. */
   leitura_ia: z.object({ texto: Texto(1500), destaques: z.array(Texto(160)).max(4).optional() }),
   /** Insights em cartões por cor (vermelho, amarelo, verde), cada um levando a algum lugar. */
-  insights: z.object({ itens: z.array(z.object({ titulo: Texto(160), texto: z.string().max(400).optional(), tom: Tom, link: Link.optional(), acao: z.string().max(40).optional() })).min(1).max(12) }),
+  insights: z.object({
+    itens: z.array(z.object({ titulo: Texto(160), texto: z.string().max(400).optional(), tom: Tom, link: Link.optional(), acao: z.string().max(40).optional() })).min(1).max(12),
+    /** `false`: o cartão não repete o nome do grupo (a tela já mostra os grupos em colunas, como o Início · PD-135). */
+    rotulos: z.boolean().optional(),
+  }),
   /** Lista de rótulo e valor (um resumo curto). */
   lista: z.object({ itens: z.array(z.object({ rotulo: Texto(60), valor: z.union([z.string().max(200), Num]), unidade: Unidade.optional() })).min(1).max(12) }),
   /** Linha mínima com o último valor (a tendência de uma métrica num cartão pequeno). */

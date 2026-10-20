@@ -17,8 +17,17 @@ export const GO_KEYS: Record<string, string> = {
   "/intelligence": "n",
 }
 
-/** Abre o painel do Ask e leva o foco ao campo de pergunta. */
+/**
+ * Abre o painel do Ask e leva o foco ao campo de pergunta. Na tela com a própria caixa de conversa (o Início · PD-135),
+ * o foco vai para ela, sem abrir o painel.
+ */
 export function focusAsk(setOpen: (v: boolean) => void) {
+  const daTela = document.querySelector<HTMLElement>("[data-conversa-da-tela] textarea")
+  if (daTela) {
+    daTela.focus()
+    daTela.scrollIntoView({ block: "nearest" })
+    return
+  }
   setOpen(true)
   requestAnimationFrame(() => document.getElementById("ask-composer")?.focus())
 }
