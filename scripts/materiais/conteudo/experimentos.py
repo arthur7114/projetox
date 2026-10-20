@@ -32,26 +32,8 @@ DOC = {
             "Um teste foi declarado vencedor depois de três dias e meia dúzia de vendas.",
         ],
     },
-    "secoes_antes_passos": [
-        {
-            "eyebrow": "Antes de começar",
-            "titulo": "O que é, e o que não é, um teste",
-            "intro": "Teste é comparar versões **ao mesmo tempo**, para o **mesmo público**, com uma única diferença entre elas. Só assim a diferença no resultado pode ser atribuída à mudança, e não ao calendário.",
-            "min_mm": 70,
-            "blocos": [
-                {
-                    "tipo": "estagios",
-                    "estagios": [
-                        {"tag": "Comece por aqui", "nome": "Teste A/B", "sinal": "Duas versões no ar ao mesmo tempo, metade do público para cada. A atual (A) contra a nova (B).", "uso": "É o formato padrão: o mais rápido de ler e o mais difícil de ler errado.", "destaque": True},
-                        {"etapa": "Com volume", "nome": "Teste A/B/C", "sinal": "Três versões, um terço do público cada. Compara duas ideias contra a atual de uma vez.", "uso": "Cada versão recebe menos gente, então o teste leva cerca de 50% mais tempo para o mesmo volume."},
-                        {"etapa": "Não é teste", "nome": "Antes e depois", "sinal": "Comparar o mês passado com este, depois de mudar alguma coisa.", "uso": "Mistura a mudança com tudo o que mudou junto: data, verba, concorrente. Serve para levantar hipótese, não para decidir."},
-                    ],
-                },
-            ],
-        }
-    ],
     "passos_titulo": "Seis etapas, do palpite à decisão",
-    "passos_intro": "Faça na ordem. As três primeiras acontecem antes de qualquer peça ir ao ar, e é nelas que a maior parte dos testes se perde.",
+    "passos_intro": "Teste é comparar versões **ao mesmo tempo**, para o **mesmo público**, com **uma única diferença** entre elas. Comparar o mês passado com este não é teste: mistura a mudança com a data, a verba e o concorrente. Faça as etapas na ordem. As três primeiras acontecem antes de qualquer peça ir ao ar, e é nelas que a maior parte dos testes se perde.",
     "passos": [
         {
             "titulo": "Priorizar a fila pelo ICE",
@@ -70,11 +52,10 @@ DOC = {
             "oque": "A hipótese é uma frase com três partes: **se mudarmos X, Y acontece, porque Z**. O X é a mudança, o Y é a métrica com o tamanho esperado e o Z é o motivo. Sem o porquê, o resultado não ensina nada, ganhando ou perdendo.",
             "como": [
                 "Escreva um X concreto: \"trocar o carrossel de estúdio por vídeo de provador\", e não \"melhorar o criativo\".",
-                "Diga quanto espera no Y: \"o custo por compra cai de R$ 56 para perto de R$ 45\". Ter um número obriga a pensar se o esforço vale.",
+                "Diga quanto espera no Y: \"o custo por compra cai de R$ 56 para perto de R$ 45\". Sem o número, qualquer resultado parece bom e o teste nunca termina.",
                 "No Z, ponha o que você sabe do cliente: uma reclamação frequente, um dado do funil, uma pergunta que chega todo dia no WhatsApp.",
             ],
-            "pronto": "a hipótese cabe em uma frase e qualquer pessoa do time entende o que vai mudar e por quê.",
-            "atencao": "\"Testar se o vídeo funciona\" não é hipótese. Sem o número esperado, qualquer resultado parece bom e o teste nunca termina.",
+            "pronto": "a hipótese cabe em uma frase, tem um número e qualquer pessoa do time entende o que vai mudar e por quê.",
         },
         {
             "titulo": "Escolher as métricas",
@@ -91,8 +72,8 @@ DOC = {
             "como": [
                 "Mantenha oferta, público, verba e página iguais nas versões. Só muda o que a hipótese pede.",
                 "Na Meta Ads, use o Teste A/B do Gerenciador; no Google Ads, os Experimentos; na página, uma ferramenta de teste ou duas páginas com a verba dividida igual.",
-                "Fique no A/B. Use A/B/C só quando a conta tiver volume para três versões.",
-                "Calcule a duração com a regra de volume da seção 4 e marque na agenda a data da leitura.",
+                "Fique no A/B. Com três versões (A/B/C), cada uma recebe um terço do público e o teste leva cerca de 50% mais tempo.",
+                "Calcule a duração com a regra de volume da seção 3 e marque na agenda a data da leitura.",
             ],
             "pronto": "o teste tem uma variável, as versões sobem juntas, a verba está dividida e a data de leitura está marcada.",
             "plataforma": "o dashboard Desempenho, em Inteligência › Dashboards, mostra quantas conversões por semana a campanha faz, o número que define a duração.",
@@ -111,7 +92,7 @@ DOC = {
             "titulo": "Decidir e registrar",
             "oque": "Na data marcada, compare as versões na métrica de sucesso, confira a de proteção e escreva a decisão. Teste sem decisão escrita é teste perdido: daqui a três meses alguém vai propor a mesma ideia.",
             "como": [
-                "Leia a diferença com a régua da seção 4: abaixo de 10% é empate, acima de 20% é decisão.",
+                "Leia a diferença com a régua da seção 3: abaixo de 10% é empate, acima de 20% é decisão.",
                 "Com a proteção dentro do limite, a vencedora vira o padrão. No empate, fique com a versão mais barata de manter.",
                 "Registre o resultado, a decisão e o que o teste ensinou sobre o cliente, mesmo quando a hipótese perdeu.",
             ],
@@ -123,16 +104,12 @@ DOC = {
         {
             "eyebrow": "Volume mínimo",
             "titulo": "Quanto tempo o teste precisa rodar",
-            "intro": "A regra prática: **pelo menos 100 conversões por versão e pelo menos duas semanas inteiras**. O que vier por último encerra o teste. Não é estatística avançada, é o mínimo para a sorte não decidir por você.",
+            "intro": [
+                "A regra prática: **pelo menos 100 conversões por versão e pelo menos duas semanas inteiras**. O que vier por último encerra o teste. Não é estatística avançada, é o mínimo para a sorte não decidir por você.",
+                "Por que 100: com 20 vendas de cada lado, cinco a mais parecem 25% de melhora e podem ser só um dia bom; com 100 de cada lado, a sorte ainda mexe, mas pouco. Por que semanas inteiras: segunda não compra como sábado, e o dia do salário não se parece com o dia 20. Semanas inteiras põem as versões nos mesmos dias, e duas delas diluem uma semana atípica.",
+            ],
             "min_mm": 60,
             "blocos": [
-                {
-                    "tipo": "colunas",
-                    "colunas": [
-                        {"titulo": "Por que 100 conversões", "texto": "Com 20 vendas de cada lado, cinco a mais parecem 25% de melhora e podem ser só um dia bom. Com 100 de cada lado, a sorte ainda mexe, mas pouco: acima de 20% a diferença já diz alguma coisa."},
-                        {"titulo": "Por que semanas inteiras", "texto": "Segunda não compra como sábado, e o dia do salário não se parece com o dia 20. Semanas inteiras põem as versões nos mesmos dias, e duas delas diluem uma semana atípica."},
-                    ],
-                },
                 {
                     "tipo": "tabela",
                     "titulo": "Quanto tempo o seu teste leva",
@@ -169,7 +146,7 @@ DOC = {
         "historia": [
             "Em setembro, a Brisa tinha cinco ideias na mesa e uma discussão de um mês: a sócia queria baixar o frete grátis de R$ 299 para R$ 199, a analista de mídia queria trocar as fotos de estúdio por vídeos de clientes provando as peças. A meta: vender mais no público frio da Meta sem subir o custo por compra, de R$ 56.",
             "Com as notas ICE na mesa, o vídeo de provador ficou em primeiro: impacto alto, confiança apoiada nos comentários (\"como fica em quem não é modelo?\") e facilidade alta, porque três clientes já tinham mandado vídeos. A hipótese: **se trocarmos o carrossel de estúdio por um vídeo de provador, o custo por compra no público frio cai de R$ 56 para perto de R$ 45, porque a cliente vê o caimento num corpo parecido com o dela.** Proteção: ticket médio acima de R$ 170.",
-            "O público frio faz cerca de 55 compras por semana. Divididas em duas versões, são menos de 30 por semana para cada uma: o teste precisava de quatro semanas, com R$ 200 por dia para cada versão. No terceiro dia, o carrossel estava na frente (15 compras a R$ 40 contra 9 a R$ 67) e a sócia quis encerrar. O teste seguiu até o dia 28, como combinado.",
+            "Com R$ 400 por dia, o público frio faz cerca de 50 compras por semana. Divididas em duas versões, são 25 por semana para cada uma: o teste precisava de quatro semanas, com R$ 200 por dia em cada versão. No terceiro dia, o carrossel estava na frente (13 compras a R$ 46 contra 8 a R$ 75) e a sócia quis encerrar. O teste seguiu até o dia 28, como combinado.",
         ],
         "tabelas": [
             {
@@ -221,7 +198,7 @@ DOC = {
         {
             "eyebrow": "Modelo para copiar",
             "titulo": "Registro de experimento",
-            "intro": "Uma ficha por teste, guardada num lugar só (uma pasta, uma planilha, um documento compartilhado). Preencha a parte de cima antes de subir as versões e a de baixo na data da leitura.",
+            "intro": "Uma ficha por teste, todas no mesmo lugar. Preencha a parte de cima antes de subir as versões e a de baixo na data da leitura.",
             "min_mm": 100,
             "blocos": [
                 {
@@ -229,31 +206,28 @@ DOC = {
                     "titulo": "Copie para o seu documento",
                     "linhas": [
                         "**Experimento nº:** ____    **Dono:** ____________    **Início:** __/__    **Leitura:** __/__",
-                        "**Ideia e nota ICE:** ______________________ (impacto __, confiança __, facilidade __)",
                         "**Hipótese:** se mudarmos ______________, ______________ acontece, porque ______________.",
-                        "",
-                        "**Versão A (atual):** ______________________    **Versão B (nova):** ______________________",
-                        "**Onde roda:** campanha, conjunto ou página, e o público ____________________",
-                        "**Métrica de sucesso e resultado esperado:** ____________________",
-                        "**Métrica de proteção e limite:** ____________________",
+                        "**Versão A (atual):** ____________________    **Versão B (nova):** ____________________",
+                        "**Onde roda e para quem:** ____________________    **Nota ICE:** ____",
+                        "**Sucesso:** ____________ (espero ________)    **Proteção:** ____________ (limite ________)",
                         "**Volume mínimo:** ____ conversões por versão e ____ semanas inteiras",
                         "",
-                        "**O que aconteceu de fora durante o teste:** ____________________",
+                        "**O que aconteceu de fora:** ____________________________________",
                         "**Resultado:** A ________    B ________    Diferença ______%    **Proteção no limite?** ______",
                         "**Decisão** (aplicar B, manter A ou estender): ____________________",
-                        "**O que aprendemos sobre o cliente, em uma frase:** ____________________",
-                        "**Próximo teste que esta lição sugere:** ____________________",
+                        "**O que aprendemos sobre o cliente:** ____________________________________",
+                        "**Próximo teste que a lição sugere:** ____________________________________",
                     ],
                 },
             ],
         }
     ],
     "plataforma": [
-        {"onde": "Agentes", "oque": "O Planejador de Growth monta a fila com a nota ICE e detalha o primeiro teste. O Gerador de variações criativas varia o anúncio vencedor uma variável por vez. O Analista de funil sugere o que testar na página e roda com o GA4 conectado."},
-        {"onde": "Inteligência › Dashboards", "oque": "O dashboard Desempenho compara as versões por campanha ou anúncio, com investimento, conversões, custo e ROAS, e mostra quantas conversões por semana a conta faz."},
-        {"onde": "Inteligência › Metas", "oque": "A meta fora do ritmo diz onde o teste pesa mais: ideia que mexe nela ganha nota alta de impacto. Crie as metas conversando com a IA ou aceitando as recomendações."},
+        {"onde": "Agentes", "oque": "O Planejador de Growth monta a fila pela nota ICE e detalha o primeiro teste. O Gerador de variações criativas muda uma variável por vez no anúncio vencedor. Com o GA4 conectado, o Analista de funil sugere o que testar na página."},
+        {"onde": "Inteligência › Dashboards", "oque": "O dashboard Desempenho compara as versões por campanha ou anúncio e mostra quantas conversões por semana a conta faz."},
+        {"onde": "Inteligência › Metas", "oque": "A meta fora do ritmo mostra onde um teste pesa mais. Crie as metas conversando com a IA ou aceitando as recomendações."},
         {"onde": "Inteligência › Relatórios", "oque": "Peça à IA o relatório semanal com as versões em teste lado a lado e receba por e-mail na véspera da reunião de resultados."},
     ],
-    "plataforma_fecho": "Com a Meta Ads conectada em Administração › Integrações, o resultado de cada versão aparece no Desempenho todo dia, sem exportar planilha.",
-    "relacionados": ["a3", "a4", "revisao-funil", "analise-performance", "reuniao-resultados"],
+    "plataforma_fecho": "Com a Meta Ads conectada em Administração › Integrações, cada versão aparece sozinha no Desempenho.",
+    "relacionados": ["a3", "a4", "revisao-funil", "reuniao-resultados"],
 }
