@@ -23,7 +23,6 @@ import { PerformanceScreen } from "@/features/performance/performance-screen"
 import { ProcessesScreen } from "@/features/processes/processes-screen"
 import { ReportsScreen } from "@/features/reports/reports-screen"
 import { SettingsScreen } from "@/features/settings/settings-screen"
-import { TrendsScreen } from "@/features/trends/trends-screen"
 
 // Navegação decidida em docs/product/information-architecture.md; o menu é o da PD-103 (The Growth OS).
 // Ask AI não é rota: vive na shell (src/components/shell/ask-panel.tsx).
@@ -73,10 +72,20 @@ export const router = createBrowserRouter([
       { path: "tools", Component: ToolsRedirect },
       // CRM virou conector (PD-069 · PD-074). Mercado ▸ Concorrentes e Tendências, e o Monitor de GEO (PD-103).
       { path: "crm", Component: CrmRedirect },
+      // Mercado › Concorrentes (PD-110 a PD-116): o projeto e os concorrentes, a biblioteca de anúncios e as telas do
+      // Ubersuggest, cada uma carregada sob demanda; Tendências em /trends.
       { path: "competitors", Component: CompetitorsScreen },
+      { path: "competitors/novo", lazy: () => import("@/features/competitors/novo-projeto-screen").then((m) => ({ Component: m.NovoProjetoScreen })), HydrateFallback: () => null },
+      { path: "competitors/c/:concorrenteId", lazy: () => import("@/features/competitors/concorrente-screen").then((m) => ({ Component: m.ConcorrenteScreen })), HydrateFallback: () => null },
+      { path: "competitors/anuncios", lazy: () => import("@/features/competitors/anuncios-screen").then((m) => ({ Component: m.AnunciosScreen })), HydrateFallback: () => null },
+      { path: "competitors/trafego", lazy: () => import("@/features/competitors/trafego-screen").then((m) => ({ Component: m.TrafegoScreen })), HydrateFallback: () => null },
+      { path: "competitors/palavras", lazy: () => import("@/features/competitors/palavras-screen").then((m) => ({ Component: m.PalavrasScreen })), HydrateFallback: () => null },
+      { path: "competitors/backlinks", lazy: () => import("@/features/competitors/backlinks-screen").then((m) => ({ Component: m.BacklinksScreen })), HydrateFallback: () => null },
+      { path: "competitors/posicoes", lazy: () => import("@/features/competitors/posicoes-screen").then((m) => ({ Component: m.PosicoesScreen })), HydrateFallback: () => null },
+      { path: "competitors/auditoria", lazy: () => import("@/features/competitors/auditoria-screen").then((m) => ({ Component: m.AuditoriaScreen })), HydrateFallback: () => null },
+      { path: "trends", lazy: () => import("@/features/trends/trends-screen").then((m) => ({ Component: m.TrendsScreen })), HydrateFallback: () => null },
       { path: "geo", Component: GeoScreen },
       { path: "services", Component: OcultoRedirect },
-      { path: "trends", Component: TrendsScreen },
       { path: "integrations", Component: IntegrationsScreen },
       { path: "settings", Component: SettingsScreen },
       // 21 Conecte a The Growth à sua IA (PD-132): sob demanda.

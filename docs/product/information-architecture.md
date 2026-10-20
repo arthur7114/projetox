@@ -61,8 +61,12 @@ APP                                                    [ Perguntar à IA ] · [�
 │   ○ Metas                   metas do mês · sugestão pelo mês passado · regras de detecção               PD-054 · PD-083
 │
 ● Mercado                     abre e fecha · era Análise competitiva                                      PD-103
-│   ○ Concorrentes      beta  dados de exemplo rotulados até a frente Mercado                             PD-087 · PD-103
-│   ○ Tendências   em breve   a página diz o que vem (Google Trends, termos e relacionados, sites e notícias)   PD-103
+│   ○ Concorrentes            dado real (DataForSEO · SearchAPI): projeto pelo site em 4 etapas, concorrentes com dossiê,
+│   │                         páginas que anunciam e anúncios, e as telas do Ubersuggest (abas)               PD-110 a PD-116
+│   │   ├── Anúncios          biblioteca dos anúncios dos concorrentes (Meta · Google · LinkedIn), coleta diária
+│   │   ├── Tráfego · Palavras-chave · Backlinks · Posições · Auditoria do site      (abas de /competitors)
+│   │   └── Concorrente       /competitors/c/:id · Novo projeto /competitors/novo
+│   ○ Tendências              /trends: termos no Google Trends, relacionados, sites, perfis e notícias monitorados   PD-103 · PD-114
 ● Monitor de GEO        beta  dados de exemplo rotulados: onde a marca aparece nas respostas de IA        PD-065 · PD-087
 ● Conhecimento                era Processos · galeria de documentos para baixar (Playbooks · Modelos · Planilhas · Ferramentas · Cargos)   PD-072 · PD-103
 ● Administração               abre e fecha
@@ -104,7 +108,8 @@ AGIR       Agentes · Inteligência › Relatórios (relatórios e resumos da IA
 DIRIGIR    Inteligência › Metas
 APRENDER   Conhecimento (galeria)
 OPERAR     Administração › Integrações · Configurações · Comece por aqui
-BETA       Mercado › Concorrentes · Monitor de GEO (dados de exemplo) · Tendências em breve
+MERCADO    Concorrentes (anúncios, SEO, posições, auditoria) · Tendências
+BETA       Monitor de GEO (dados de exemplo)
 ```
 
 ## Módulos e responsabilidades
@@ -122,7 +127,9 @@ BETA       Mercado › Concorrentes · Monitor de GEO (dados de exemplo) · Tend
 | Metas | definir o alvo do mês, com sugestão pelo mês passado, e ver a projeção das cumulativas (PD-054) | mostrar performance; período livre; benchmark de segmento inventado |
 | Relatórios | empacotar e distribuir: relatório (números, guardado como retrato) ou resumo da IA, agendado ou na hora, no aplicativo e por e-mail (PD-092) | executar ações nas plataformas; WhatsApp (em breve) |
 | Conhecimento (era Processos) | baixar documentos prontos: playbooks, modelos, planilhas, ferramentas, cargos (PD-072) | virar gestão de projeto; gerar arquivo na hora |
-| Mercado › Concorrentes · Monitor de GEO | Beta: mostrar como a área vai ser, com exemplos rotulados (PD-087) | passar dado de exemplo para a IA; gastar crédito |
+| Mercado › Concorrentes | "quem disputa o meu público, o que anuncia, como está no Google contra mim": projeto pelo site, concorrentes, anúncios das três bibliotecas, as telas do Ubersuggest (PD-110 a PD-113) | gasto ou alcance de anúncio (as bibliotecas não mostram no Brasil); dado de exemplo; custo na tela |
+| Mercado › Tendências | "o que o mercado está buscando agora": Google Trends dos termos, relacionados, sites, perfis e notícias monitorados (PD-114) | raspar rede social com login |
+| Monitor de GEO | Beta: mostrar como a área vai ser, com exemplos rotulados (PD-087) | passar dado de exemplo para a IA; gastar crédito |
 | Administração › Integrações | conectar e acompanhar as fontes em cartões (Meta Ads, GA4, Search Console, Nuvemshop, RD Station CRM, HubSpot · PD-122 a PD-127) e a IA do espaço (chave da Anthropic, da OpenAI ou do OpenRouter, modelo, conector para o Claude e o ChatGPT · PD-130 · PD-132); dizer o que vem em breve (Google Ads, Shopify, Pipedrive · PD-095) | configurar a plataforma (Configurações) |
 | Administração › Configurações | espaço e empresas, sistemas integrados (lista e Trocar conta da Meta), o dossiê da empresa, pessoas e perfis (Administrador · Membro) com convites, notificações (PD-128 · PD-129) | escolher o modelo de IA (Integrações); plano e créditos (saíram · PD-131) |
 
@@ -278,8 +285,14 @@ Dados        src/lib/conta/*                          hooks e chamadas da API (c
 /learn · /learn/* · /services        ocultos (PD-103)        app/redirects.tsx › OcultoRedirect: levam ao Início (as telas de features/learn e features/services ficam no código)
 /certificados/:codigo               09.3 Validação          features/learn/certificate-validation-screen.tsx   (fora da shell, sem login)
 /processes                          10  Conhecimento           features/processes/processes-screen.tsx   (`?categoria=` · `?q=` · `?item=`; catálogo em src/content/materiais.ts)
-/trends                             17.1 Tendências         features/trends/trends-screen.tsx   (em breve até a frente Mercado · PD-103)
-/competitors · /geo                 17  Concorrentes · GEO          features/competitors · features/geo   (faixa Beta em components/domain/soon-area.tsx; exemplos em src/mocks/beta/*)
+/competitors                        17  Concorrentes        features/competitors/competitors-screen.tsx   (abas em features/competitors/abas.ts)
+/competitors/novo                   17.1 Novo projeto       features/competitors/novo-projeto-screen.tsx   (4 etapas; `?site=`)
+/competitors/c/:id                  17.2 Concorrente        features/competitors/concorrente-screen.tsx
+/competitors/anuncios               17.3 Anúncios           features/competitors/anuncios-screen.tsx   (`?concorrente=` · `?plataforma=` · `?formato=` · `?todos=1`)
+/competitors/trafego · /palavras · /backlinks · /posicoes · /auditoria
+                                    17.4 Telas do Ubersuggest   features/competitors/*-screen.tsx   (`?dominio=` · `?termo=` · `?aba=`)
+/trends                             18  Tendências          features/trends/trends-screen.tsx   (`?termos=` · `?periodo=` · `?termo=`)
+/geo                                17B Monitor de GEO (Beta)   features/geo   (faixa Beta em components/domain/soon-area.tsx; exemplos em src/mocks/beta/geo.ts)
 /integrations                       14  Integrações         features/integrations/integrations-screen.tsx › integracoes-empresa-real.tsx   (`?categoria=` midia · site · ecommerce · crm · ia;
                                                             conectar-meta-dialog.tsx · ia-do-espaco.tsx; `?conectar=meta_ads` e `?ia=` na volta do login)
 /integrations?categoria=ia          14.1 Inteligência artificial   features/integrations/ia-do-espaco.tsx   (grupo de 14 com contrato próprio: OpenRouter do espaço e o modelo · PD-088)

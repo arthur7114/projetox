@@ -17,6 +17,8 @@ import { estadoDaIaDaEmpresa } from "../ia/configuracao.js"
 import { dossieEmTexto, lerDossie } from "../ia/dossie.js"
 import { lerResposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
 import { TITULOS, type PropostaDeVerba } from "../ia/ferramentas.js"
+import { criarMercado } from "../mercado/consulta.js"
+import { TITULOS_DO_MERCADO } from "../mercado/ferramentas.js"
 import { escrever } from "../ia/leituras.js"
 import {
   motivoDoOpenRouter,
@@ -417,6 +419,8 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
   const autenticado = createAuthMiddleware({ mastra })
   const banco = (c: Context) => bancoDaPessoa(ambiente, tokenDaRequisicao(c.req.header("Authorization")))
   const job = ambiente.fontes ? bancoDoJob(ambiente, ambiente.fontes.chaveSecreta) : null
+  // Concorrentes, anúncios e SEO para os agentes que planejam e escrevem (PD-116).
+  const mercado = criarMercado(ambiente)
 
   const erro = (c: Context, e: Parameters<typeof erroDoBanco>[0]) => {
     const x = erroDoBanco(e)
@@ -528,6 +532,7 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
       temMidia,
       momento,
       dossie: dossieEmTexto(dossie) || undefined,
+      mercado,
     })
 
     // As imagens vão ao modelo em toda mensagem: as da mensagem nova e, depois delas, as mais recentes da conversa (até 4).
@@ -703,7 +708,7 @@ export function rotasDosAgentes(app: AppDaApi, mastra: Mastra, ambiente: Ambient
               continue
             }
             if ((p.type === "tool-input-start" || p.type === "tool-input-available") && p.toolName && !p.title) {
-              es.write({ ...(parte as object), title: TITULOS[p.toolName] ?? p.toolName } as Pedaco)
+              es.write({ ...(parte as object), title: TITULOS[p.toolName] ?? TITULOS_DO_MERCADO[p.toolName] ?? p.toolName } as Pedaco)
               continue
             }
             es.write(parte as Pedaco)

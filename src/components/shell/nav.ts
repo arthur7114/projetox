@@ -36,8 +36,8 @@ export const nav: NavEntry[] = [
     title: "Mercado",
     icon: ScanSearch,
     children: [
-      { title: "Concorrentes", to: "/competitors", beta: true },
-      { title: "Tendências", to: "/trends", soon: true },
+      { title: "Concorrentes", to: "/competitors" },
+      { title: "Tendências", to: "/trends" },
     ],
   },
   { title: "Monitor de GEO", to: "/geo", icon: Radar, beta: true },

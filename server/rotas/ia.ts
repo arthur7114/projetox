@@ -28,6 +28,8 @@ import {
 } from "../ia/modelo.js"
 import { dossieEmTexto, lerDossie } from "../ia/dossie.js"
 import { faixa, type Vocabulario } from "../ia/textos.js"
+import { criarMercado } from "../mercado/consulta.js"
+import { TITULOS_DO_MERCADO } from "../mercado/ferramentas.js"
 import type { AppDaApi } from "../tipos.js"
 
 // A IA de verdade na empresa real (fase 4 · PD-084), com a sessão da pessoa:
@@ -94,7 +96,7 @@ type ContextoDaPergunta = {
   custo: number
 }
 
-const TITULOS: Record<string, string> = { consultar_midia: "Meta Ads", detalhar_midia: "Detalhe das campanhas", buscar_metas: "Metas", buscar_achados: "Achados", consultar_fontes: "Site, busca, loja e CRM", mostrar_widget: "Gráfico" }
+const TITULOS: Record<string, string> = { consultar_midia: "Meta Ads", detalhar_midia: "Detalhe das campanhas", buscar_metas: "Metas", buscar_achados: "Achados", consultar_fontes: "Site, busca, loja e CRM", mostrar_widget: "Gráfico", ...TITULOS_DO_MERCADO }
 
 /** Onde a pessoa confere a resposta: a entidade do contexto, ou a tela dele. */
 function ondeConferir(ctx: z.infer<typeof ContextoDaTela>): { url: string; title: string } {
@@ -148,6 +150,8 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
   const autenticado = createAuthMiddleware({ mastra })
   const banco = (c: Context) => bancoDaPessoa(ambiente, tokenDaRequisicao(c.req.header("Authorization")))
   const job = ambiente.fontes ? bancoDoJob(ambiente, ambiente.fontes.chaveSecreta) : null
+  // Concorrentes, anúncios e SEO para o Copiloto (PD-116).
+  const mercado = criarMercado(ambiente)
 
   const erro = (c: Context, e: Parameters<typeof erroDoBanco>[0]) => {
     const x = erroDoBanco(e)
@@ -204,7 +208,7 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
       importando: ctx.conta?.estado === "primeira_sincronizacao",
       contexto: (daEmpresa as Record<string, string | null> | null) ?? null,
       dossie: dossieEmTexto(dossie) || undefined,
-    })
+    }, mercado)
 
     // Histórico em texto, das últimas 12 trocas; a pergunta nova leva o contexto fixado da conversa.
     type Turno = { role: "user"; content: string } | { role: "assistant"; content: string }

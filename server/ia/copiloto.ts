@@ -3,6 +3,8 @@ import { createTool } from "@mastra/core/tools"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
+import type { Mercado } from "../mercado/consulta.js"
+import { ferramentasDoMercado } from "../mercado/ferramentas.js"
 import { ferramentasDeLeitura } from "./ferramentas.js"
 import { ferramentaDeWidgets } from "./widgets.js"
 import { comCache, criarModelo, type IaPronta } from "./modelo.js"
@@ -178,7 +180,8 @@ function instrucoes(p: Pergunta): string {
     "- dado: os números que respondem, com o período e a comparação.",
     "- interpretacao, hipotese e recomendacao: só as camadas que a pergunta pede.",
     "- nota: quando o dado contradiz a premissa da pergunta, diga isso primeiro.",
-    "- Site (GA4), busca orgânica (Search Console), loja (Nuvemshop) e CRM (HubSpot ou RD Station CRM): leia com consultar_fontes. A fonte que não estiver conectada volta dizendo isso: diga o que falta e onde conectar (Integrações), em dado, e marque semDado. Concorrentes e Google Ads não estão nas ferramentas.",
+    "- Site (GA4), busca orgânica (Search Console), loja (Nuvemshop) e CRM (HubSpot ou RD Station CRM): leia com consultar_fontes. A fonte que não estiver conectada volta dizendo isso: diga o que falta e onde conectar (Integrações), em dado, e marque semDado. O Google Ads não está nas ferramentas.",
+    "- Concorrentes, os anúncios deles e o SEO (orgânico, do site da empresa ou de um concorrente) vêm das ferramentas concorrentes, anuncios_dos_concorrentes e seo_de_dominio (Mercado). Sem concorrente cadastrado, diga que dá para cadastrar em Mercado › Concorrentes.",
     VOZ,
   ].join("\n")
 }
@@ -188,7 +191,7 @@ function instrucoes(p: Pergunta): string {
  * `responder` recebeu uma resposta válida (a conversa só para aí: um `responder` recusado volta ao modelo para ele
  * corrigir, em vez de encerrar sem resposta).
  */
-export function criarCopiloto(ia: IaPronta, banco: SupabaseClient, p: Pergunta) {
+export function criarCopiloto(ia: IaPronta, banco: SupabaseClient, p: Pergunta, mercado: Mercado | null = null) {
   const lidos = new Set<string>()
   const entrega: { resposta: RespostaDoCopiloto | null } = { resposta: null }
   // As mesmas ferramentas de leitura dos agentes do Marketing OS (server/ia/ferramentas.ts); o Copiloto usa cinco, com o
@@ -220,7 +223,7 @@ export function criarCopiloto(ia: IaPronta, banco: SupabaseClient, p: Pergunta) 
     name: "Copiloto de Growth",
     instructions: comCache(instrucoes(p)),
     model: criarModelo(ia),
-    tools: { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados, consultar_fontes: consultarFontes, mostrar_widget, responder },
+    tools: { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados, consultar_fontes: consultarFontes, mostrar_widget, ...ferramentasDoMercado(banco, mercado, { empresa: p.empresa }), responder },
   })
   return { agente, lidos, entrega }
 }

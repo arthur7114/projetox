@@ -2988,6 +2988,8 @@ Seus dashboards · 2
 
 ## SCREEN 17 Áreas em Beta · Análise competitiva · Monitor de GEO · PD-065 · PD-087 (até 16/10: Áreas em breve · PD-044)
 
+> 2026-10-20: a Análise competitiva saiu deste contrato e virou Mercado › Concorrentes (17M · PD-110), com dado real. Aqui fica só o Monitor de GEO.
+
 > Responsabilidade mudou em 2026-10-16 (PD-087, exceção): as duas áreas deixam de ser "em breve" e abrem em **Beta**, com dados de exemplo rotulados, para a pessoa conhecer o que vem. São as únicas telas do produto com dado de exemplo. O desenho "em breve" (Planejado · Enquanto isso) ficou na história do Decision log.
 
 Purpose: mostrar como a área vai ser, com dados de exemplo rotulados, sem misturar exemplo com o dado da empresa nem gastar crédito.
@@ -3046,36 +3048,73 @@ Decision log
 
 ---
 
-## SCREEN 17.1 Mercado › Tendências · PD-103
+## SCREEN 17M Mercado › Concorrentes · PD-110 a PD-116 (sai do Beta da PD-087)
 
-Purpose: dizer o que a área de Tendências vai mostrar, até a frente Mercado entregar; nenhum número de exemplo.
-Entry: menu (Mercado › Tendências, com "em breve") · `/trends`.
-Context: nenhum dado. Perguntar à IA abre com "Área em breve; ainda sem dado".
-User sees: h1 "Tendências" · "Mercado · em breve" · cartão com o que vem (os termos que a pessoa acompanha no Google com o interesse no tempo; o que quem busca também procura; sites, perfis e notícias do setor) e "Enquanto isso, os anúncios dos concorrentes ficam em Concorrentes" com **Abrir Concorrentes**.
-Primary actions: Abrir Concorrentes.
-Output: navegação.
-Next: 17 Concorrentes.
-States: um só (em breve).
+> Responsabilidade mudou em 2026-10-20 (PD-110): a Análise competitiva em Beta vira Mercado › Concorrentes, com dado real
+> e as telas do Ubersuggest. O Monitor de GEO segue no contrato 17 (Beta) até a frente GEO entregar.
+
+Purpose: saber quem disputa o público da empresa, o que anuncia e como está no Google contra ela, e acompanhar.
+Entry: menu Mercado › Concorrentes (`/competitors`) · paleta · ferramentas da IA (Perguntar à IA e agentes · PD-116).
+Context: empresa aberta; o projeto (o site) e os concorrentes do banco. Perguntar à IA recebe o site, os concorrentes e os números de anúncios.
+User sees (abas no topo: Concorrentes · Anúncios · Tráfego · Palavras-chave · Backlinks · Posições · Auditoria do site):
+- **Sem projeto:** "Comece pelo site da empresa" com o campo e os três passos (site · concorrentes · acompanhar).
+- **Concorrentes (17M):** o projeto parado numa etapa (Continuar) · o limite do mês, se acabou · o site no Google (tráfego, palavras, autoridade, backlinks, valor do tráfego, tráfego por mês) · os concorrentes em cartões (dossiê curto, os quatro números de anúncios, plataformas) · os anúncios mais novos.
+- **17.1 Novo projeto** (`/competitors/novo`): o site, depois 1 Resumo do negócio (dossiê da empresa: a IA lê o site, a pessoa revisa; só o Administrador salva), 2 Concorrentes (sugeridos pelas palavras em comum, marcar, digitar, CSV; até 10), 3 Prompts de IA (levam ao Monitor de GEO), 4 Palavras-chave (as do site e as dos concorrentes; até 50). Rodapé Voltar · Pular · "Etapa N de 4" · Continuar; a etapa fica no banco.
+- **17.2 Concorrente** (`/competitors/c/:id`): dossiê pela IA (resumo, público, oferta, diferenciais, temas, tom, brechas) · no Google · blog (5 temas mais novos) · páginas que anunciam (buscar pelo nome ou por outro nome, "É desta marca", tirar) · anúncios no ar.
+- **17.3 Anúncios** (`/competitors/anuncios`): por concorrente (ativos, novos em 7 dias, mediana no ar, formato que mais usa) · biblioteca com filtros Marca, Plataforma, Formato e Incluir encerrados; cada anúncio com criativo, página, texto, desde quando, onde roda e "Ver na biblioteca de anúncios".
+- **17.4 Telas do Ubersuggest:** Tráfego (visão geral, palavras-chave, páginas mais visitadas, sites semelhantes) · Palavras-chave (visão geral, ideias em 5 abas, ideias de conteúdo) · Backlinks (visão geral, oportunidades) · Posições (palavras do projeto, posição, variação, histórico, Conferir agora) · Auditoria do site (nota, páginas por status, velocidade no computador e no celular, problemas por gravidade com como resolver, verificações aprovadas, páginas com problema).
+Primary actions: começar pelo site · confirmar concorrentes e páginas · buscar um domínio ou palavra · acompanhar uma palavra · auditar o site.
+Secondary actions: escrever o dossiê de novo · acompanhar o blog · exportar CSV · adicionar como concorrente.
+Output: concorrentes, páginas, palavras e acompanhamentos no banco; a consulta paga medida e no cache.
+Next: Monitor de GEO (etapa 3) · Tendências · Perguntar à IA.
+States: sem projeto · projeto pela metade · sem fornecedor ("Configuração pendente", por fonte: SEO ou anúncios) · limite do mês ("Limite do mês atingido") · fonte fora do ar (Tentar de novo) · sem páginas confirmadas · primeira coleta na fila · auditoria rodando (relê a cada 30 s).
 
 ```
-Tendências
-Mercado · em breve
-┌──────────────────────────────────────────────────────────────┐
-│ O que as pessoas estão buscando no seu mercado, semana a      │
-│ semana.                                                       │
-│ • termos no Google, com o interesse no tempo                  │
-│ • o que quem busca também procura                             │
-│ • sites, perfis e notícias do setor                           │
-│ Enquanto isso, os anúncios dos concorrentes ficam em          │
-│ Concorrentes.   [Abrir Concorrentes]                          │
-└──────────────────────────────────────────────────────────────┘
+Concorrentes                                [Adicionar concorrente] [Revisar o projeto]
+Concorrentes  Anúncios  Tráfego  Palavras-chave  Backlinks  Posições  Auditoria do site
+──────────────────────────────────────────────────────────────────────────────────────
+norte.com.br no Google                    Tráfego · Posições (12) · Auditoria do site
+┌ números ────────────────┐ ┌ Tráfego orgânico por mês (widget de área) ────────┐
+│ tráfego · palavras · ... │ │                                                   │
+└──────────────────────────┘ └───────────────────────────────────────────────────┘
+Concorrentes  ┌ Marca A ──────────┐ ┌ Marca B ─────────┐ ┌ … ┐
+              │ dossiê curto      │ │ …                │
+              │ ativos · novos ·  │ │                  │
+              │ mediana · formato │ │                  │
+Anúncios mais novos                                              Ver a biblioteca
+┌criativo┐ ┌criativo┐ ┌criativo┐ ┌criativo┐
 ```
 
 Decision log
-- 2026-10-20 — Criada com o menu do The Growth OS (PD-103), em breve, sem dado de exemplo. A frente Mercado troca o conteúdo pelo Google Trends (DataForSEO) e tira o "em breve".
-
+- 2026-10-20 — **Concorrentes de verdade, como o Ubersuggest (PD-110 a PD-116)**
+  Status: Implementado (sem conferir no navegador com dado; aguarda as chaves da DataForSEO e da SearchAPI)
+  Date: 2026-10-20
+  Decision: as abas do Mercado ficam dentro de Concorrentes (o menu só tem Concorrentes e Tendências). A comparação lado a lado dos concorrentes no Google não entra no painel, para não pagar a visão de 10 domínios a cada abertura: o SEO de cada um fica no detalhe e nas telas de Tráfego e Backlinks com `?dominio=`. O cartão de anúncio é de domínio (o widget de criativo da biblioteca é de métrica da conta e não leva texto nem link externo). Sites semelhantes vira aba de Tráfego (no Ubersuggest só existe na etapa 2).
+  Why: pedido do Arthur ("copiar o Ubersuggest 100%"), a reunião de 19/10 e o custo (PD-115).
+  Impacts: `features/competitors/*` · `lib/conta/mercado.ts` · `server/rotas/mercado.ts`.
 
 ---
+
+## SCREEN 18 Mercado › Tendências · PD-114
+
+Purpose: ver o que o mercado busca agora e o que muda nos sites, perfis e notícias que importam.
+Entry: menu Mercado › Tendências (`/trends`) · paleta.
+Context: empresa aberta; termos e monitorados do banco.
+User sees: h1 "Tendências" e "Google Brasil · {período}" · termos monitorados (até 20; até 4 no gráfico) · Interesse ao longo do tempo (widget de linha, 30 dias · 90 dias · 12 meses · 5 anos) com a média de cada termo · "Quem pesquisa isso também pesquisa" (buscas e assuntos relacionados, principais e em alta, com Monitorar) · Monitorados: Sites · Perfis · Notícias (estado, o que foi lido, Verificar agora, Remover com Desfazer).
+Primary actions: cadastrar termo · monitorar site, perfil ou notícia.
+Secondary actions: trocar o período e o termo em foco · Verificar agora (a cada 10 min).
+Output: termos e acompanhamentos no banco.
+Next: Concorrentes · Palavras-chave (17.4).
+States: sem termos (lacuna com o campo) · sem DataForSEO (gráfico e relacionados em "Configuração pendente"; o cadastro funciona) · monitorado lendo pela primeira vez · perfil que bloqueia a leitura (o texto da falha).
+
+Decision log
+- 2026-10-20 — Criada com o menu do The Growth OS (PD-103) como "em breve", sem dado de exemplo (era o contrato 17.1 da frente Fundação); a frente Mercado trocou o conteúdo pelo Google Trends e tirou o "em breve" (PD-114, abaixo).
+- 2026-10-20 — **Tendências na própria tela (PD-114)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: a lista de termos, sites, perfis e notícias fica em /trends, não em Configurações.
+  Why: quem monitora vê e muda no mesmo lugar.
+  Impacts: `features/trends/trends-screen.tsx`.
 
 ---
 
@@ -3517,7 +3556,13 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 16.1 Dashboard — peças calculadas no servidor · Pedir mudança · Compartilhar por link com período móvel · Renomear · Excluir (PD-091). ✓ implementada (dado real · /dashboards/:dashboardId · 2026-10-16)
 16.2 Criar dashboard — conversa com a IA do servidor (texto e imagem) → prévia com dado real → salvar; 5 créditos, cobrados antes da prévia (PD-091). ✓ implementada (/dashboards/novo · 2026-10-16)
 16.3 Dashboard compartilhado — fora da shell, sem login, só leitura; dashboard vivo no período móvel do link, token revogável (PD-091 · PD-096). ✓ implementada (/compartilhado/:token · 2026-10-16)
-17   Áreas em Beta (menu: Análise competitiva · Monitor de GEO, com "beta" · PD-065 · PD-087) — dados de exemplo rotulados, faixa Beta, nada vai para a IA. ✓ implementada (Beta · /competitors · /geo · 2026-10-16)
+17   Áreas em Beta — só o Monitor de GEO (/geo) segue com dados de exemplo rotulados (PD-087); a Análise competitiva virou Mercado › Concorrentes (17M · PD-110). ✓ implementada (Beta · /geo · 2026-10-16)
+17M  Mercado › Concorrentes — projeto pelo site, concorrentes, anúncios das três bibliotecas e as telas do Ubersuggest em abas (PD-110 a PD-116). ✓ implementada (/competitors · 2026-10-20)
+17.1 Novo projeto — site e 4 etapas (resumo do negócio · concorrentes · prompts de IA · palavras-chave). ✓ implementada (/competitors/novo · 2026-10-20)
+17.2 Concorrente — dossiê pela IA, páginas que anunciam, anúncios, SEO e blog. ✓ implementada (/competitors/c/:id · 2026-10-20)
+17.3 Anúncios — biblioteca dos concorrentes com filtros. ✓ implementada (/competitors/anuncios · 2026-10-20)
+17.4 Tráfego · Palavras-chave · Backlinks · Posições · Auditoria do site — as telas do Ubersuggest pela DataForSEO. ✓ implementada (2026-10-20)
+18   Mercado › Tendências — Google Trends, relacionados, sites, perfis e notícias monitorados (PD-114). ✓ implementada (/trends · 2026-10-20)
 19   Serviços (PD-073) — catálogo de agência e consultoria em `src/content/` com Solicitar; pedidos da empresa no banco, e-mail ao time e andamento no sino (PD-094). ✓ implementada (dado real · /services · 2026-10-16)
 20   Entrar — e-mail e senha; fora da shell (ADR-002). ✓ validado ✓ implementada 2026-09-29 (/entrar)
 20.1 Criar conta — nome, e-mail, senha e aceite dos termos → confirmar o e-mail. ✓ validado ✓ implementada 2026-09-29 (/criar-conta)

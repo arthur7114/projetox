@@ -42,7 +42,9 @@ produção no `vite preview`. Fotos das telas em `$E2E_CACHE/fotos`.
     Resend (um e-mail por pessoa, com o link de sair da lista); Novo resumo da IA e Gerar agora (a resposta da IA, 1
     crédito); o Histórico com as três execuções; o saldo depois de tudo.
 12. **Sino** (PD-093): o achado novo de Precisa de ação chega como não lido, leva ao achado e fica lido; marcar todas.
-13. **Beta** (PD-065 · PD-087): Análise competitiva com a faixa "Beta · dados de exemplo".
+13. **Mercado** (PD-110 a PD-116): Concorrentes sem projeto; o projeto pelo site até a etapa 4 sem a DataForSEO
+    ("Configuração pendente"), com um concorrente digitado e uma palavra; o painel e o detalhe do concorrente; as abas
+    abrem; Tendências com um termo. Em 390 px, sem rolagem lateral.
 14. **Agenda e falhas** (PD-082): o job só com o `CRON_SECRET`; a rodada de hora (3 dias) e a revisão (28 dias); token
     revogado (Autorização expirada, Reconectar sem escolher conta); erro temporário e Tentar agora.
 15. **Membro** (20.3): aceitar o convite criando a conta; o que o Membro vê e não pode mudar (pessoas, empresa, Meta Ads,

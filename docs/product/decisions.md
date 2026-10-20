@@ -3369,7 +3369,7 @@ Why:
 Pedido explícito do Arthur e do William em 19/10 ("é o que a galera mais vai usar"; "a gente botou o nome errado aqui no Marketing OS"). O produto passa a se chamar The Growth OS no domínio os.thegrowthco.com.br.
 
 Impacts:
-information-architecture.md (Navegação) · screen-contracts.md (06 Agentes, 08 Conhecimento, 17 Concorrentes, 17.1 Tendências) · src/components/shell/nav.ts · router · CLAUDE.md (o menu)
+information-architecture.md (Navegação) · screen-contracts.md (06 Agentes, 08 Conhecimento, 17 e 17M Concorrentes, 18 Tendências) · src/components/shell/nav.ts · router · CLAUDE.md (o menu)
 
 ---
 
@@ -3508,6 +3508,157 @@ O link público saiu com o domínio velho porque a tela e o servidor usavam a or
 
 Impacts:
 ADR-002 · .env.example (APP_URL) · server/ambiente.ts · src/lib/endereco-do-app.ts
+
+---
+
+## PD-110 — Mercado › Concorrentes de verdade: projeto pelo site, como o Ubersuggest
+
+Status: Accepted
+Date: 2026-10-20
+Supersedes a exceção Beta da PD-087 para a Análise competitiva (o Monitor de GEO é da frente GEO).
+
+Decision:
+```
+projeto        um por empresa: o site e 4 etapas (resumo do negócio pelo dossiê da empresa · concorrentes sugeridos
+               pela DataForSEO, marcados, por endereço ou CSV · prompts de IA, que levam ao Monitor de GEO ·
+               palavras-chave)
+concorrentes   até 10 por empresa, com dossiê escrito pela IA do espaço (site + SEO) e acompanhamento do blog
+               (os 5 temas mais novos, por feed ou sitemap)
+quem mexe      Administrador e Membro (uso do produto, como as metas); o banco confere a empresa
+```
+
+Why:
+Decidida por Claude, pelo pedido do Arthur ("copiar o Ubersuggest 100%") e pela reunião de 19/10. Sem exemplo: sem fornecedor, "Configuração pendente".
+
+Impacts:
+`supabase/migrations/20261020141000_mercado_concorrentes_e_tendencias.sql` · `server/rotas/mercado.ts` · `server/mercado/*` · `features/competitors/*` · contratos 17M e 17.1 a 17.4
+
+---
+
+## PD-111 — Fornecedores do Mercado: DataForSEO e SearchAPI, sem robô próprio
+
+Status: Accepted
+Date: 2026-10-20
+
+Decision:
+```
+SEO e Trends   DataForSEO (Brasil, location 2076, português), cliente compartilhado com o Monitor de GEO
+anúncios       SearchAPI para as bibliotecas da Meta, do Google e do LinkedIn (país BR)
+variáveis      DATAFORSEO_LOGIN · DATAFORSEO_PASSWORD · SEARCHAPI_API_KEY (DATAFORSEO_URL só no e2e)
+sem variável   a parte dela diz "Configuração pendente", nunca exemplo
+```
+
+Why:
+Pesquisas de 20/10: o Ubersuggest não tem API; robô próprio é frágil na Meta e proibido pelos termos do LinkedIn.
+
+Impacts:
+`server/dataforseo/cliente.ts` · `server/mercado/searchapi.ts` · `server/ambiente.ts` · `.env.example`
+
+---
+
+## PD-112 — Anúncios dos concorrentes: páginas confirmadas, coleta diária, criativo no Storage
+
+Status: Accepted
+Date: 2026-10-20
+
+Decision:
+```
+páginas        a pessoa confirma as páginas que anunciam pelo concorrente (até 3 por plataforma): a marca pode
+               anunciar pela página do fundador (VK Metrics)
+anunciante     global: dois espaços com o mesmo concorrente leem a mesma coleta
+coleta         diária (02:30 de Brasília) e na hora da confirmação; primeira e última vez vistos; o ativo que some
+               numa coleta completa sai; criativo copiado para o Storage (o endereço da fonte expira)
+indicadores    ativos, novos em 7 dias, mediana no ar, formato que mais usa
+```
+
+Why:
+Pedido da reunião ("um robozinho") e da nota b-v3; a Meta não guarda o inativo do Brasil, então é preciso ver enquanto está no ar.
+
+Impacts:
+`server/mercado/anuncios.ts` · `public.anunciantes` · `public.anuncios_do_mercado` · bucket `mercado-criativos`
+
+---
+
+## PD-113 — Orgânico: as telas do Ubersuggest pela DataForSEO
+
+Status: Accepted
+Date: 2026-10-20
+
+Decision:
+```
+telas          Tráfego (visão geral, palavras-chave, páginas mais visitadas, sites semelhantes) · Palavras-chave
+               (visão geral, ideias: sugestões, relacionadas, perguntas, preposições, comparações; ideias de conteúdo)
+               · Backlinks (visão geral, oportunidades) · Posições (até 50 palavras, Google Brasil no computador,
+               conferidas a cada 7 dias) · Auditoria do site (até 100 páginas, uma por dia)
+CPC            em real pela PTAX de venda do Banco Central; sem cotação, em dólar
+```
+
+Why:
+Decisão do Arthur na revisão do plano ("o Ubersuggest inteiro, com acompanhamento de posição e auditoria").
+
+Impacts:
+`server/mercado/seo.ts` · `server/mercado/auditoria.ts` · `src/lib/conta/mercado.ts`
+
+---
+
+## PD-114 — Tendências na própria tela (/trends)
+
+Status: Accepted
+Date: 2026-10-20
+
+Decision:
+```
+termos         até 20 por empresa; Google Trends de até 5 juntos; buscas e assuntos relacionados de um termo
+monitorados    sites, perfis e notícias, lidos todo dia; a configuração fica na tela, não em Configurações
+```
+
+Why:
+Decidida por Claude: o William sugeriu guardar a lista em Configurações; na tela, quem monitora vê e muda no mesmo lugar.
+
+Impacts:
+`public.tendencias_termos` · `public.mercado_acompanhamentos` · rotas `/api/empresas/:id/tendencias*`
+
+---
+
+## PD-115 — Custo do Mercado: cache entre espaços, medição e limite por espaço
+
+Status: Accepted
+Date: 2026-10-20
+
+Decision:
+```
+cache          compartilhado entre espaços: 7 dias para posições e domínio, 30 para métricas de palavra, 1 para
+               Trends e notícias, 30 para a busca de páginas
+medição        cada chamada (e o que veio do cache) em interno.uso_do_mercado; visão interno.custo_do_mercado
+limite         US$ por mês por espaço (espacos.limite_mercado_usd, padrão 20, a equipe ajusta pelo SQL); no limite,
+               "Limite do mês atingido"; a tela nunca mostra custo
+```
+
+Why:
+Plano de 20/10 (item 7) e créditos fora do produto (regra 7): o custo é medido por dentro.
+
+Impacts:
+`server/mercado/consulta.ts` · `interno.mercado_cache` · `interno.uso_do_mercado`
+
+---
+
+## PD-116 — A IA consulta o Mercado
+
+Status: Accepted
+Date: 2026-10-20
+
+Decision:
+```
+ferramentas    concorrentes · anuncios_dos_concorrentes · seo_de_dominio (só o site da empresa e os concorrentes
+               cadastrados, dentro do limite do espaço)
+quem usa       o Copiloto do Perguntar à IA e os agentes que planejam, escrevem e analisam criativo e oferta
+```
+
+Why:
+Reunião de 19/10 ("posso botar ele pra consultar a biblioteca de anúncios?").
+
+Impacts:
+`server/mercado/ferramentas.ts` · `server/ia/copiloto.ts` · `server/ia/agentes/agente.ts`
 
 ---
 
