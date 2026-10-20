@@ -1,0 +1,26 @@
+# Incluído por preparar-auth.sh, subir.sh e parar.sh: a pasta de cache e o que muda no Windows (Git Bash).
+aqui="${E2E_CACHE:-/tmp/thegrowth-e2e}"
+windows=
+exe=
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*)
+    windows=1
+    exe=.exe
+    # Caminho C:/… nos dois lados: o Postgres, o Go, o gotrue e o Node são nativos e não entendem /tmp do Git Bash.
+    aqui="$(cygpath -m "$aqui")"
+    # Sem o Chromium do Playwright: o Chrome ou o Edge da máquina.
+    if [ -z "${E2E_CHROMIUM:-}" ]; then
+      for c in "C:/Program Files/Google/Chrome/Application/chrome.exe" \
+        "${LOCALAPPDATA:-}/Google/Chrome/Application/chrome.exe" \
+        "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"; do
+        if [ -f "$c" ]; then export E2E_CHROMIUM="$c"; break; fi
+      done
+    fi
+    ;;
+esac
+export E2E_CACHE="$aqui"
+# O app e a API do roteiro: por padrão as portas de desenvolvimento; outras se o `npm run dev` estiver de pé nelas.
+export E2E_PORTA_WEB="${E2E_PORTA_WEB:-5173}" E2E_PORTA_API="${E2E_PORTA_API:-4111}"
+# initdb não roda como root: no container, o cluster fica com o usuário postgres.
+como=()
+if [ "$(id -u)" = "0" ]; then como=(runuser -u postgres --); fi
