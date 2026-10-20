@@ -8,7 +8,7 @@ import { readFileSync, mkdirSync, writeFileSync } from "node:fs"
 import { deflateSync, crc32 } from "node:zlib"
 import { chromium } from "playwright-core"
 
-const APP = "http://localhost:5173"
+const APP = `http://localhost:${process.env.E2E_PORTA_WEB ?? 5173}`
 const AQUI = `${process.env.E2E_CACHE ?? "/tmp/thegrowth-e2e"}/`
 const FOTOS = `${AQUI}fotos`
 mkdirSync(FOTOS, { recursive: true })
@@ -41,7 +41,7 @@ function linkDo(email) {
 
 // Meta de mentira, banco e job (scripts/e2e/meta-falsa.mjs · gateway.mjs).
 const GW = "http://127.0.0.1:54321"
-const API = "http://localhost:4111"
+const API = `http://localhost:${process.env.E2E_PORTA_API ?? 4111}`
 const gw = (caminho, corpo) => fetch(`${GW}${caminho}`, corpo === undefined ? {} : { method: "POST", body: JSON.stringify(corpo) }).then((r) => r.json())
 /** O job de hora em hora; `esperar` devolve o resumo da rodada (sem ele, o job responde 202 e roda depois). */
 async function job(segredo = readFileSync(`${AQUI}cron.secret`, "utf8").trim(), esperar = true) {
@@ -115,6 +115,7 @@ async function esperarMeta(p, texto, ms = 30000) {
 
 const browser = await chromium.launch({ executablePath: process.env.E2E_CHROMIUM ?? "/opt/pw-browsers/chromium" })
 const errosDeConsole = []
+const pendentes = new Map()
 async function novaAba(viewport = { width: 1280, height: 860 }) {
   const ctx = await browser.newContext({ viewport, locale: "pt-BR" })
   // Diagnóstico: toda troca da empresa aberta fica registrada com o endereço e a pilha de quem trocou.
@@ -149,6 +150,10 @@ async function novaAba(viewport = { width: 1280, height: 860 }) {
     if (m.type() === "error") errosDeConsole.push(m.location()?.url ? `${m.text()} (${m.location().url})` : m.text())
   })
   page.on("pageerror", (e) => errosDeConsole.push(String(e)))
+  // Diagnóstico: as chamadas à API que ainda não responderam, para o fim do roteiro quando ele para.
+  page.on("request", (r) => r.url().includes("/api/") && pendentes.set(r, Date.now()))
+  page.on("requestfinished", (r) => pendentes.delete(r))
+  page.on("requestfailed", (r) => pendentes.delete(r))
   return { ctx, page }
 }
 
@@ -968,6 +973,11 @@ try {
 } catch (e) {
   falhas.push(`erro: ${e.message}`)
   passos.push(`✗ parou: ${e.message.split("\n")[0]}`)
+  for (const [nome, url] of [["app", APP], ["api", `${API}/api/saude`]]) {
+    const vivo = await fetch(url, { signal: AbortSignal.timeout(3000) }).then((r) => `responde ${r.status}`, (e) => `não responde (${e.cause?.code ?? e.name})`)
+    passos.push(`  · ${nome} ${vivo}`)
+  }
+  for (const [r, desde] of pendentes) passos.push(`  · sem resposta há ${Math.round((Date.now() - desde) / 1000)}s: ${r.method()} ${r.url()}`)
 } finally {
   await browser.close()
 }
