@@ -78,6 +78,8 @@ const STATUS_DO_ERRO: Record<string, ContentfulStatusCode> = {
   limite_temas: 409,
   sem_perguntas: 409,
   rodada_recente: 429,
+  // Inteligência: o link do dashboard com IA chegou ao limite de perguntas (PD-146)
+  limite_do_link: 429,
 }
 
 export type ErroDaApi = { status: ContentfulStatusCode; erro: string }

@@ -38,7 +38,7 @@ export function SavedRow({
   description: string
   /** "gerado em 2 set" · "ainda não gerado". */
   generated: string
-  action: { label: string; onClick: () => void }
+  action: { label: string; onClick: () => void; /** "Abrir" a última versão: sem o ícone de executar. */ semIcone?: boolean }
   /** O "⋯" da linha (`RowActions`). */
   menu: ReactNode
 }) {
@@ -53,7 +53,7 @@ export function SavedRow({
       <p className="text-xs text-muted-foreground tabular-nums @3xl:text-sm @3xl:text-foreground">{generated}</p>
       <span className="flex items-center justify-end gap-1">
         <Button variant="ghost" size="xs" onClick={action.onClick} aria-label={`${action.label}: ${subject}`}>
-          <Play data-icon="inline-start" />
+          {action.semIcone ? null : <Play data-icon="inline-start" />}
           {action.label}
         </Button>
         {menu}

@@ -1,4 +1,4 @@
-import { Copy, Mail, MoreHorizontal, Pencil, Send, Trash2 } from "lucide-react"
+import { Copy, Mail, MoreHorizontal, Pencil, RefreshCw, Send, Trash2 } from "lucide-react"
 import { useRef } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -13,6 +13,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 export function AcoesDaLinha({
   nome,
   podeMudar,
+  onGerar,
+  textoDoGerar = "Gerar agora",
   onEditar,
   onDuplicar,
   onEnviar,
@@ -23,6 +25,9 @@ export function AcoesDaLinha({
 }: {
   nome: string
   podeMudar: boolean
+  /** "Gerar agora", quando a linha abre a última versão (PD-148): gerar de novo vai para o menu. */
+  onGerar?: () => void
+  textoDoGerar?: string
   onEditar: (de: HTMLElement | null) => void
   onDuplicar: (de: HTMLElement | null) => void
   /** "Enviar agora para N e-mails": ausente sem destinatários, sem o e-mail ligado no ambiente ou sem `podeMudar`. */
@@ -41,6 +46,12 @@ export function AcoesDaLinha({
         <MoreHorizontal />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-48">
+        {onGerar && (
+          <DropdownMenuItem onClick={onGerar}>
+            <RefreshCw />
+            {textoDoGerar}
+          </DropdownMenuItem>
+        )}
         {podeMudar && (
           <DropdownMenuItem onClick={() => onEditar(gatilho.current)}>
             <Pencil />

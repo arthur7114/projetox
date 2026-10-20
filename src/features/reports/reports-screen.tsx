@@ -1,7 +1,7 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { Star } from "lucide-react"
+import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Link, useSearchParams } from "react-router"
 
-import { CreditsNote } from "@/components/domain/credits-note"
 import { ScheduledList, ScheduledRow } from "@/components/domain/scheduled-row"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -13,15 +13,17 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { recomendar } from "@/features/dashboards/recomendar"
 import { frescorDaFonte, temDado, useConexoes } from "@/features/integrations/conexoes-dados"
 import { AcoesDaLinha } from "@/features/reports/components/acoes-da-linha"
 import { ExecucaoDialog } from "@/features/reports/components/execucao-dialog"
 import { Historico } from "@/features/reports/components/historico"
 import { RelatorioDialog, type ModoDoRelatorio } from "@/features/reports/components/relatorio-dialog"
 import { SavedList, SavedRow } from "@/features/reports/components/saved-row"
+import { MODELOS_DE_RELATORIO } from "@/features/reports/modelos"
 import { ResumoDialog, type ModoDoResumo } from "@/features/routines/resumo-dialog"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
-import { renovaEm, useIa } from "@/lib/conta/ia"
+import { useIa } from "@/lib/conta/ia"
 import {
   enviarTeste,
   excluirRelatorio,
@@ -36,8 +38,12 @@ import {
   type Execucao,
   type Relatorio,
 } from "@/lib/conta/relatorios"
+import { useFavoritos } from "@/lib/favoritos"
 import { lerOrigem } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
+
+/** Criar conversando carrega sob demanda: AI Elements fora do bundle da lista (CLAUDE.md › IA e conversa). */
+const CriarConversando = lazy(() => import("@/features/reports/criar-conversando"))
 
 type Aba = "agendados" | "salvos" | "resumos" | "historico"
 const ABAS: Aba[] = ["agendados", "salvos", "resumos", "historico"]
@@ -68,11 +74,24 @@ function NomeQueAbre({ nome, onAbrir }: { nome: string; onAbrir: () => void }) {
   )
 }
 
-/** O que o relatório cobre: "Empresa, últimos 7 dias · 5 seções" ou "Implantes (campanha), mês atual · 1 seção". */
-function cobre(r: Relatorio): string {
+/** A estrela de favorito do relatório (PD-145), ao lado do nome. */
+function Estrela({ nome, favorito, onFavorito }: { nome: string; favorito: boolean; onFavorito: () => void }) {
+  return (
+    <Button variant="ghost" size="icon-xs" onClick={onFavorito} aria-pressed={favorito} aria-label={favorito ? `Tirar ${nome} dos favoritos` : `Favoritar ${nome}`} className="text-muted-foreground">
+      <Star className={cn(favorito && "fill-current text-foreground")} />
+    </Button>
+  )
+}
+
+/**
+ * O que o relatório cobre e para quem: "Para Diretoria · Empresa, últimos 7 dias" ou "Implantes (campanha), mês atual ·
+ * 1 seção"; com mais de uma execução, quantas versões há (PD-148). Dois segmentos de "·" no máximo (PD-046).
+ */
+function cobre(r: Relatorio, publico: string | undefined, versoes: number): string {
   const sobre = r.entidade ? `${r.entidade.nome ?? "Campanha"} (campanha)` : r.escopo === "midia" ? "Mídia paga" : "Empresa"
   const periodo = r.periodo.tipo === "personalizado" ? rotuloDoPeriodo(r.periodo) : rotuloDoPeriodo(r.periodo).toLowerCase()
-  return `${sobre}, ${periodo} · ${r.secoes.length} ${r.secoes.length === 1 ? "seção" : "seções"}`
+  const fim = versoes > 1 ? `${versoes} versões` : `${r.secoes.length} ${r.secoes.length === 1 ? "seção" : "seções"}`
+  return publico ? `Para ${publico} · ${sobre}, ${periodo}, ${fim}` : `${sobre}, ${periodo} · ${fim}`
 }
 
 /** O período do resumo da IA na frase: "dados de ontem" · "dados dos últimos 7 dias" · "dados do mês atual". */
@@ -109,9 +128,12 @@ function Carregando() {
   )
 }
 
-// 08 Relatórios (screen-contracts.md › 08 · PD-066 · PD-092 · Q39 A). Relatórios gerados no servidor do dado da Meta
-// Ads e guardados como retrato; Resumos da IA que rodam o Perguntar à IA com uma instrução. Agenda no banco, entrega no
-// aplicativo sempre e por e-mail quando configurado. Quatro abas: Agendados, Salvos, Resumos da IA e Histórico.
+// 08 Relatórios (screen-contracts.md › 08 · PD-066 · PD-092 · PD-147 a PD-149 · Q39 A). Relatórios gerados no servidor
+// do dado da Meta Ads e guardados como retrato; Resumos da IA que rodam o Perguntar à IA com uma instrução. No topo, criar
+// conversando: a IA pergunta para quem é, a frequência, o que não pode faltar e o que transmitir, e monta o rascunho;
+// enquanto a pessoa escreve, os modelos prontos que respondem. Agenda no banco, entrega no aplicativo sempre e por
+// e-mail (o relatório não se compartilha por link · PD-149). A linha abre a última versão; gerar de novo fica no ⋯.
+// Quatro abas: Agendados, Salvos, Resumos da IA e Histórico (as versões de cada relatório).
 export function ReportsScreen() {
   const empresa = empresaAberta
   if (!empresa) {
@@ -134,20 +156,34 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   const meta = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
 
   const relatorios = lista.dados?.relatorios ?? []
-  const agendados = relatorios.filter((r) => r.tipo === "relatorio" && r.agenda)
-  const salvos = relatorios.filter((r) => r.tipo === "relatorio" && !r.agenda)
-  const resumos = relatorios.filter((r) => r.tipo === "resumo_ia")
-  const execucoes = historico.dados?.execucoes ?? []
   const emailLigado = lista.dados?.email ?? false
-  const custo = lista.dados?.custoDoResumo ?? 1
-  const saldo = ia.dados?.saldo ?? null
+  const leitores = lista.dados?.leitores ?? {}
+  const favoritos = useFavoritos("relatorios")
+  // Favoritos primeiro, na ordem da lista (PD-145).
+  const primeiroFavoritos = (rs: Relatorio[]) => [...rs.filter((r) => favoritos.eFavorito(r.id)), ...rs.filter((r) => !favoritos.eFavorito(r.id))]
+  // As versões de cada relatório: as execuções dele, da mais nova à mais antiga (PD-148).
+  const versoesPorRelatorio = useMemo(() => {
+    const m = new Map<string, Execucao[]>()
+    for (const x of historico.dados?.execucoes ?? []) if (x.relatorio) m.set(x.relatorio, [...(m.get(x.relatorio) ?? []), x])
+    return m
+  }, [historico.dados])
+  const versoesDe = (id: string | null) => (id ? (versoesPorRelatorio.get(id) ?? []) : [])
+  const nVersoes = (id: string) => versoesDe(id).filter((x) => x.estado === "ok").length
+  const [nota, setNota] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const agendados = primeiroFavoritos(relatorios.filter((r) => r.tipo === "relatorio" && r.agenda))
+  const salvos = primeiroFavoritos(relatorios.filter((r) => r.tipo === "relatorio" && !r.agenda))
+  const resumos = primeiroFavoritos(relatorios.filter((r) => r.tipo === "resumo_ia"))
+  const execucoes = historico.dados?.execucoes ?? []
 
   // ─── Aba (na URL, para o voltar do navegador) ──────────────────────────────────────────────────────────────
   const abaDaUrl = params.get("aba") as Aba | null
   const abaPadrao: Aba = agendados.length ? "agendados" : salvos.length ? "salvos" : resumos.length ? "resumos" : execucoes.length ? "historico" : "agendados"
   const aba: Aba = abaDaUrl && ABAS.includes(abaDaUrl) ? abaDaUrl : abaPadrao
   const trocarAba = useCallback(
-    (a: Aba) =>
+    (a: Aba) => {
+      // Trocar de aba limpa o aviso (o de limite ficava preso na tela · defeito 7).
+      setAviso(null)
       setParams(
         (prev) => {
           const p = new URLSearchParams(prev)
@@ -155,7 +191,8 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
           return p
         },
         { replace: true }
-      ),
+      )
+    },
     [setParams]
   )
 
@@ -225,6 +262,10 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
       { replace: true }
     )
   }
+  /** A última versão de um relatório (PD-148): abrir não gera de novo. */
+  const abrirUltima = (r: Relatorio, de?: HTMLElement | null) => {
+    if (r.ultima) abrirExecucao({ id: r.ultima.id, tipo: r.tipo }, de)
+  }
   const fecharExecucao = () => {
     setParams(
       (prev) => {
@@ -239,16 +280,19 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   }
 
   // ─── Avisos ────────────────────────────────────────────────────────────────────────────────────────────────
-  const [nota, setNota] = useState<string | null>(null)
-  const [aviso, setAviso] = useState<string | null>(null)
-  const [falta, setFalta] = useState<{ custo: number; oque: string } | null>(null)
   const [gerando, setGerando] = useState<string | null>(null)
-  // A nota some sozinha; "Gerando…" fica enquanto gera.
+  // A nota some sozinha; "Gerando…" fica enquanto gera. O aviso também some, depois de 10 s (defeito 7: o de limite
+  // ficava preso na tela mesmo trocando de aba e criando outro relatório).
   useEffect(() => {
     if (!nota || gerando) return
     const t = setTimeout(() => setNota(null), 5000)
     return () => clearTimeout(t)
   }, [nota, gerando])
+  useEffect(() => {
+    if (!aviso) return
+    const t = setTimeout(() => setAviso(null), 10_000)
+    return () => clearTimeout(t)
+  }, [aviso])
   useEffect(() => {
     if (!destaque) return
     const t = setTimeout(() => setDestaque(null), 6000)
@@ -277,7 +321,6 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   const gerar = async (r: Relatorio) => {
     if (gerando) return
     setAviso(null)
-    setFalta(null)
     setGerando(r.id)
     setNota(`Gerando ${r.nome}…`)
     const x = await gerarRelatorio(r.id)
@@ -285,8 +328,12 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
     recarregarTudo(r.tipo === "resumo_ia")
     if (!x.ok) {
       setNota(null)
-      if (x.erro === "sem_saldo") setFalta({ custo, oque: `“${r.nome}”` })
-      else setAviso(textoDoErro(x.erro))
+      // Gerado há menos de um minuto: abre a versão que acabou de sair, em vez do aviso de espera.
+      if (x.erro === "reenvio_recente" && r.ultima) {
+        setNota(`${r.nome} foi gerado há menos de um minuto: abrindo a última versão.`)
+        return abrirUltima(r)
+      }
+      setAviso(textoDoErro(x.erro))
       return
     }
     setNota(`${r.tipo === "resumo_ia" ? "Resumo gerado" : "Relatório gerado"}: ${r.nome}`)
@@ -317,8 +364,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
     requestAnimationFrame(() => (de && document.contains(de) ? de : novoRef.current)?.focus())
     recarregarTudo(r.tipo === "resumo_ia")
     if (!x.ok) {
-      if (x.erro === "sem_saldo") setFalta({ custo, oque: `O envio de “${r.nome}”` })
-      else setAviso(textoDoErro(x.erro))
+      setAviso(textoDoErro(x.erro))
       return
     }
     const e = x.dados.execucao
@@ -404,7 +450,6 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
     void lista.recarregar()
   }
 
-  const creditos = (n: number) => (n === 1 ? "1 crédito" : `${n} créditos`)
   const menu = (r: Relatorio) => {
     const resumo = r.tipo === "resumo_ia"
     const n = r.emails.length
@@ -412,19 +457,30 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
       <AcoesDaLinha
         nome={r.nome}
         podeMudar={r.podeMudar}
+        // Com uma versão pronta, a linha abre a última e gerar de novo fica aqui (PD-148).
+        onGerar={r.ultima ? () => void gerar(r) : undefined}
+        textoDoGerar={gerando === r.id ? "Gerando…" : "Gerar agora"}
         onEditar={(de) => (resumo ? abrirResumo({ tipo: "editar", relatorio: r }, de) : abrirRelatorio({ tipo: "editar", relatorio: r }, de))}
         onDuplicar={(de) => (resumo ? abrirResumo({ tipo: "duplicar", relatorio: r }, de) : abrirRelatorio({ tipo: "duplicar", relatorio: r }, de))}
         // Enviar para a lista e o teste só com o e-mail ligado no ambiente; o teste vai só para quem pede (Reportei · DashThis).
         // Mandar para a lista do cliente é de quem muda o relatório (quem criou ou um Administrador), como no banco.
         onEnviar={emailLigado && n > 0 && r.podeMudar ? (de) => pedirEnvio(r, de) : undefined}
-        textoDoEnviar={`Enviar agora para ${n === 1 ? "1 e-mail" : `${n} e-mails`}${resumo ? ` (${creditos(custo)})` : ""}`}
+        textoDoEnviar={`Enviar agora para ${n === 1 ? "1 e-mail" : `${n} e-mails`}`}
         onTeste={emailLigado ? () => void teste(r) : undefined}
-        textoDoTeste={`Enviar teste para mim${resumo ? ` (${creditos(custo)})` : ""}`}
+        textoDoTeste="Enviar teste para mim"
         onExcluir={(de) => setExcluindo({ relatorio: r, de })}
       />
     )
   }
-  const acao = (r: Relatorio) => ({ label: gerando === r.id ? "Gerando…" : "Gerar agora", onClick: () => void gerar(r) })
+  // A ação da linha: abrir a última versão, sem gerar de novo (defeito 7); sem nenhuma ainda, gerar.
+  const acao = (r: Relatorio) =>
+    r.ultima && r.ultima.estado !== "rodando" ? { label: "Abrir", onClick: () => abrirUltima(r), semIcone: true } : { label: gerando === r.id ? "Gerando…" : "Gerar agora", onClick: () => void gerar(r) }
+  const titulo = (r: Relatorio) => (
+    <span className="flex min-w-0 items-center gap-0.5">
+      {r.ultima ? <NomeQueAbre nome={r.nome} onAbrir={() => abrirUltima(r)} /> : r.nome}
+      <Estrela nome={r.nome} favorito={favoritos.eFavorito(r.id)} onFavorito={() => favoritos.alternar(r.id)} />
+    </span>
+  )
   // Sem o e-mail ligado no ambiente, a lista fica guardada e a entrega é só no aplicativo: a linha diz isso.
   const destinos = (r: Relatorio) => (!r.emails.length ? "no aplicativo" : emailLigado ? <Destinatarios emails={r.emails} /> : "no aplicativo (e-mail não ligado)")
   // A agenda de quem saiu da empresa pausa sozinha; o Administrador que retoma passa a ser o dono.
@@ -469,6 +525,34 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
 
       {/* Sem dado da Meta Ads, os relatórios podem ser criados, mas a execução diz "sem dado" (PD-030 · PD-080). */}
       {fontes && (temDado(meta) ? <FaixaDaFonte empresa={empresa} conexao={meta} /> : <LacunaDaFonte empresa={empresa} conexao={meta} />)}
+
+      <section aria-labelledby="criar-conversando" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="criar-conversando" className="font-heading text-base font-semibold tracking-tight">
+            Criar conversando
+          </h2>
+          <span className="text-xs text-muted-foreground">Para quem é, a frequência, o que não pode faltar e o que transmitir</span>
+        </div>
+        {ia.dados && !ia.dados.ligada ? (
+          <p className="text-sm">
+            <span className="font-medium">A IA ainda não está ligada no espaço.</span>{" "}
+            <Link to="/integrations?categoria=ia" className="font-medium text-link underline-offset-4 hover:underline">
+              Abrir Integrações
+            </Link>
+          </p>
+        ) : (
+          <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+            <CriarConversando
+              empresa={empresa.id}
+              bloqueado={false}
+              onErro={(codigo) => setAviso(codigo ? textoDoErro(codigo) : null)}
+              onCriado={(r) => salvo(r, true)}
+              onAjustar={(rascunho) => abrirRelatorio({ tipo: "novo", origem: null, rascunho }, novoRef.current)}
+            />
+          </Suspense>
+        )}
+        <ModelosQueRespondem onAbrir={(id, de) => abrirRelatorio({ tipo: "novo", origem: null, modelo: id }, de)} />
+      </section>
 
       {aviso && (
         <Alert variant="destructive">
@@ -518,9 +602,9 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
                     key={r.id}
                     id={`agenda-${r.id}`}
                     subject={r.nome}
-                    title={r.ultima ? <NomeQueAbre nome={r.nome} onAbrir={() => abrirExecucao({ id: r.ultima!.id, tipo: r.tipo })} /> : r.nome}
+                    title={titulo(r)}
                     badge={saiu(r)}
-                    description={cobre(r)}
+                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id))}
                     schedule={
                       <>
                         {/* Dois segmentos no máximo (PD-046): a agenda, depois para quem vai. */}
@@ -549,8 +633,8 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
                   <SavedRow
                     key={r.id}
                     subject={r.nome}
-                    title={r.ultima ? <NomeQueAbre nome={r.nome} onAbrir={() => abrirExecucao({ id: r.ultima!.id, tipo: r.tipo })} /> : r.nome}
-                    description={cobre(r)}
+                    title={titulo(r)}
+                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id))}
                     generated={r.ultima ? `gerado ${quando(r.ultima.iniciadaEm, false).replace(/^(\d)/, "em $1")}` : "ainda não gerado"}
                     action={acao(r)}
                     menu={menu(r)}
@@ -561,7 +645,6 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
           </TabsContent>
 
           <TabsContent value="resumos" className="flex flex-col gap-3">
-            {saldo !== null && <CreditsNote falta={falta} real={{ saldo, renova: renovaEm() }} />}
             {ia.dados && !ia.dados.ligada && (
               <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/60 px-4 py-2.5 text-sm">
                 <span>
@@ -576,7 +659,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
               resumos.length,
               <Vazio
                 titulo="Nenhum resumo da IA."
-                texto={`A IA segue uma instrução sua na frequência escolhida, com o dado da Meta Ads, e entrega a resposta aqui. ${custo === 1 ? "1 crédito" : `${custo} créditos`} por execução.`}
+                texto="A IA segue uma instrução sua na frequência escolhida, com o dado da Meta Ads, e entrega a resposta aqui e por e-mail."
                 acao={
                   <Button variant="outline" size="sm" onClick={(e) => abrirResumo({ tipo: "novo" }, e.currentTarget)}>
                     Criar resumo da IA
@@ -589,13 +672,12 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
                     key={r.id}
                     id={`resumo-${r.id}`}
                     subject={r.nome}
-                    title={r.ultima ? <NomeQueAbre nome={r.nome} onAbrir={() => abrirExecucao({ id: r.ultima!.id, tipo: r.tipo })} /> : r.nome}
+                    title={titulo(r)}
                     badge={saiu(r)}
                     description={r.instrucao ?? undefined}
                     schedule={
                       <>
-                        {/* O custo de cada execução na linha, antes de gerar ou agendar (PD-057 · contrato 08). */}
-                        {rotuloDaAgenda(r.agenda)}, {dadosDe(r.periodo)} · {destinos(r)}, {creditos(custo)} por execução
+                        {rotuloDaAgenda(r.agenda)}, {dadosDe(r.periodo)} · {destinos(r)}
                       </>
                     }
                     last={ultimaDe(r)}
@@ -641,6 +723,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
           empresa={empresa.id}
           modo={relatorioAberto.modo}
           emailLigado={emailLigado}
+          leitor={relatorioAberto.modo.tipo === "novo" ? null : (leitores[relatorioAberto.modo.relatorio.id] ?? null)}
           onFechar={() => {
             setRelatorioAberto(null)
             devolverFoco(novoRef)
@@ -654,8 +737,6 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
           empresa={empresa.id}
           modo={resumoAberto.modo}
           emailLigado={emailLigado}
-          custo={custo}
-          saldo={saldo}
           onFechar={() => {
             setResumoAberto(null)
             devolverFoco(novoResumoRef)
@@ -663,15 +744,26 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
           onSalvo={salvo}
         />
       )}
-      {execucaoAberta && <ExecucaoDialog key={execucaoAberta} id={execucaoAberta} inicial={inicial} onFechar={fecharExecucao} />}
+      {execucaoAberta && (
+        <ExecucaoDialogDaTela
+          id={execucaoAberta}
+          empresa={empresa.id}
+          inicial={inicial}
+          execucoes={execucoes}
+          relatorios={relatorios}
+          versoesDe={versoesDe}
+          onVersao={(id) => abrirExecucao({ id, tipo: execucoes.find((e) => e.id === id)?.tipo ?? "relatorio" })}
+          onGerar={(r) => void gerar(r)}
+          onFechar={fecharExecucao}
+        />
+      )}
 
       <Dialog open={!!enviando} onOpenChange={(v) => !v && !gerando && cancelarEnvio()}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Enviar “{enviando?.relatorio.nome}” agora?</DialogTitle>
             <DialogDescription>
-              Gera agora, com o dado do período, e envia por e-mail. Cada pessoa recebe a sua cópia
-              {enviando?.relatorio.tipo === "resumo_ia" ? `; gasta ${creditos(custo)} se a resposta trouxer dado.` : "."}
+              Gera agora, com o dado do período, e envia por e-mail. Cada pessoa recebe a sua cópia.
             </DialogDescription>
           </DialogHeader>
           <ul aria-label="Destinatários" className="flex flex-col gap-1 rounded-md bg-muted/60 px-3 py-2 text-sm">
@@ -712,5 +804,82 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
         </DialogContent>
       </Dialog>
     </div>
+  )
+}
+
+/**
+ * Os modelos prontos (PD-147), na conversa de criar: os que respondem a uma pergunta comum aparecem como atalhos, e
+ * cada um abre o Novo relatório já preenchido (com para quem é).
+ */
+function ModelosQueRespondem({ onAbrir }: { onAbrir: (id: string, de: HTMLElement | null) => void }) {
+  const [busca, setBusca] = useState("")
+  const achados = busca.trim() ? recomendar(busca, MODELOS_DE_RELATORIO.map((m) => ({ ...m, paraQuem: m.publico })), 3) : MODELOS_DE_RELATORIO.slice(0, 4)
+  return (
+    <div className="flex flex-col gap-2 border-t border-border/70 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-muted-foreground">{busca.trim() ? (achados.length ? "Modelos que respondem" : "Nenhum modelo responde a isso: converse com a IA acima.") : "Ou comece de um modelo pronto"}</span>
+        <input
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+          placeholder="Procurar modelo (ex.: diretoria)"
+          aria-label="Procurar modelo de relatório"
+          className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-64"
+        />
+      </div>
+      {achados.length > 0 && (
+        <ul aria-label="Modelos de relatório" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {achados.map((m) => (
+            <li key={m.id}>
+              <button
+                type="button"
+                onClick={(e) => onAbrir(m.id, e.currentTarget)}
+                className="flex h-full w-full flex-col gap-0.5 rounded-lg border px-3 py-2 text-left text-sm outline-none hover:border-foreground/20 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="font-medium">{m.titulo}</span>
+                <span className="line-clamp-2 text-xs text-muted-foreground">{m.descricao}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** A execução aberta com as versões do mesmo relatório e o "Gerar de novo" quando o retrato ficou sem as metas. */
+function ExecucaoDialogDaTela({
+  id,
+  empresa,
+  inicial,
+  execucoes,
+  relatorios,
+  versoesDe,
+  onVersao,
+  onGerar,
+  onFechar,
+}: {
+  id: string
+  empresa: string
+  inicial: Execucao | null
+  execucoes: Execucao[]
+  relatorios: Relatorio[]
+  versoesDe: (relatorio: string | null) => Execucao[]
+  onVersao: (id: string) => void
+  onGerar: (r: Relatorio) => void
+  onFechar: () => void
+}) {
+  const daLista = execucoes.find((e) => e.id === id)
+  const relatorio = relatorios.find((r) => r.id === daLista?.relatorio)
+  return (
+    <ExecucaoDialog
+      key={id}
+      id={id}
+      empresa={empresa}
+      inicial={inicial}
+      versoes={versoesDe(daLista?.relatorio ?? null)}
+      onVersao={onVersao}
+      onGerar={relatorio ? () => onGerar(relatorio) : undefined}
+      onFechar={onFechar}
+    />
   )
 }

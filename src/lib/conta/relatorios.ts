@@ -1,3 +1,4 @@
+import type { Widget } from "@shared/widgets/esquema"
 import { chamarApi } from "@/lib/conta/api"
 import { useApi } from "@/lib/conta/dados"
 import { diaCurto, faixa, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
@@ -69,8 +70,6 @@ export function rotuloDaAgenda(a: Agenda | null): string {
   return `Todo dia ${a.dia}, ${a.hora}`
 }
 
-/** Execuções num mês, para a estimativa de créditos do resumo da IA. */
-export const execucoesNoMes = (a: Agenda | null) => (!a ? 0 : a.freq === "diaria" ? 30 : a.freq === "semanal" ? 4 : 1)
 
 export type Entidade = { nivel: "campanha"; id: string; nome?: string | null }
 
@@ -107,11 +106,28 @@ export type Entrega = { canal: "app" | "email"; para?: string; estado: "ok" | "e
 // O retrato gravado (server/relatorios/tipos.ts): a tela e o e-mail desenham o mesmo corpo.
 export type Kpi = { rotulo: string; valor: string; nota?: string; variacao?: string; tom?: "bom" | "ruim" | "neutro" }
 export type Grafico = { nome: string; unidade: "brl" | "int"; pontos: { dia: string; valor: number }[]; meta: number | null; diasNoMes: number }
-export type Bloco =
-  | { tipo: "evidencia"; secao: Secao; titulo: string; dado: string; interpretacao?: string; recomendacao?: string }
-  | { tipo: "kpis"; secao: Secao; titulo: string; subtitulo?: string; kpis: Kpi[]; grafico?: Grafico }
-  | { tipo: "lista"; secao: Secao; titulo: string; itens: string[]; vazio?: boolean }
-  | { tipo: "tabela"; secao: Secao; titulo: string; colunas: string[]; linhas: string[][] }
+/** Onde o bloco entra: as seções, a leitura para quem lê (no topo) e os criativos (foco do leitor) · PD-147. */
+export type LugarDoBloco = Secao | "leitura" | "criativos"
+/** Os gráficos do bloco, na biblioteca de widgets (PD-148); retrato antigo sem eles. */
+type ComWidgets = { widgets?: Widget[] }
+export type Bloco = ComWidgets &
+  (
+    | { tipo: "evidencia"; secao: LugarDoBloco; titulo: string; dado: string; interpretacao?: string; recomendacao?: string }
+    | { tipo: "kpis"; secao: LugarDoBloco; titulo: string; subtitulo?: string; kpis: Kpi[]; grafico?: Grafico }
+    | { tipo: "lista"; secao: LugarDoBloco; titulo: string; itens: string[]; vazio?: boolean }
+    | { tipo: "tabela"; secao: LugarDoBloco; titulo: string; colunas: string[]; linhas: string[][] }
+    | { tipo: "leitura"; secao: LugarDoBloco; titulo: string; texto: string; destaques: string[] }
+  )
+
+/** Para quem é o relatório (PD-147): quem lê, o que transmitir e para onde a leitura olha. */
+export type Foco = "geral" | "diretoria" | "midia" | "criativos"
+export type Leitor = { publico: string; objetivo: string | null; foco: Foco }
+export const FOCOS: { id: Foco; rotulo: string }[] = [
+  { id: "geral", rotulo: "O panorama" },
+  { id: "diretoria", rotulo: "O resultado do negócio" },
+  { id: "midia", rotulo: "A operação da mídia" },
+  { id: "criativos", rotulo: "Os criativos" },
+]
 export type PeriodoDoCorpo = { de: string; ate: string; rotulo: string }
 export type CorpoDoRelatorio = {
   versao: 1
@@ -127,6 +143,9 @@ export type CorpoDoRelatorio = {
   aviso?: string
   fontes: string
   blocos: Bloco[]
+  leitor?: Leitor
+  /** As metas que o retrato usou (o mês e quantas): a tela avisa quando foram criadas depois. */
+  metas?: { mes: string; quantas: number }
 }
 export type CorpoDoResumo = { versao: 1; tipo: "resumo_ia"; titulo: string; instrucao: string; periodo: PeriodoDoCorpo; resposta: Answer; sugestoes?: string[] }
 export type Corpo = CorpoDoRelatorio | CorpoDoResumo
@@ -158,8 +177,8 @@ export type Execucao = {
 
 // ─── Leitura e escrita ───────────────────────────────────────────────────────────────────────────────────────
 
-/** `email`: o deploy envia e-mail (Resend). `custoDoResumo`: créditos por execução de um resumo da IA (PD-057). */
-export type ListaDeRelatorios = { relatorios: Relatorio[]; email: boolean; custoDoResumo: number }
+/** `email`: o deploy envia e-mail (Resend). `leitores`: para quem é cada relatório, pelo id (PD-147). */
+export type ListaDeRelatorios = { relatorios: Relatorio[]; email: boolean; leitores?: Record<string, Leitor> }
 
 export const useRelatorios = (empresa: string | null) => useApi<ListaDeRelatorios>(empresa ? `/api/empresas/${empresa}/relatorios` : null)
 export const useExecucoes = (empresa: string | null) => useApi<{ execucoes: Execucao[] }>(empresa ? `/api/empresas/${empresa}/relatorios/execucoes?limite=100` : null)
@@ -188,6 +207,10 @@ export const excluirRelatorio = (empresa: string, id: string) => chamarApi<{ ok:
  */
 export const gerarRelatorio = (id: string, enviar = false) =>
   chamarApi<{ execucao: Execucao | null }>(`/api/relatorios/${id}/gerar`, { method: "POST", corpo: { enviar } })
+/** Para quem é o relatório (PD-147); público vazio tira o leitor. */
+export const salvarLeitor = (empresa: string, id: string, l: { publico: string; objetivo?: string | null; foco: Foco }) =>
+  chamarApi<{ ok: true }>(`/api/empresas/${empresa}/relatorios/${id}/leitor`, { method: "PUT", corpo: l })
+
 /** O mesmo, por e-mail só para quem pediu. */
 export const enviarTeste = (id: string) => chamarApi<{ execucao: Execucao | null }>(`/api/relatorios/${id}/teste`, { method: "POST" })
 

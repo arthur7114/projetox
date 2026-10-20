@@ -1,6 +1,5 @@
 import { useState } from "react"
 
-import { CreditsNote } from "@/components/domain/credits-note"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -10,8 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { CamposDaAgenda, CamposDaEntrega } from "@/features/reports/components/agenda-e-entrega"
 import { agendaDoRascunho, lerEntrega, rascunhoDaAgenda, rascunhoDaEntrega, type RascunhoDaAgenda, type RascunhoDaEntrega } from "@/features/reports/rascunho"
 import { vocab } from "@/lib/conta/empresa-aberta"
-import { renovaEm } from "@/lib/conta/ia"
-import { criarRelatorio, execucoesNoMes, mudarRelatorio, PERIODOS, proximaPorExtenso, textoDoErro, type Relatorio, type TipoDoPeriodo } from "@/lib/conta/relatorios"
+import { criarRelatorio, mudarRelatorio, PERIODOS, proximaPorExtenso, textoDoErro, type Relatorio, type TipoDoPeriodo } from "@/lib/conta/relatorios"
 
 export type ModoDoResumo = { tipo: "novo" } | { tipo: "editar"; relatorio: Relatorio } | { tipo: "duplicar"; relatorio: Relatorio }
 
@@ -20,7 +18,6 @@ type Erros = Partial<Record<"nome" | "instrucao" | "emails", string>>
 
 /** O resumo lê o dado de um período relativo ao dia em que roda; personalizado não faz sentido numa agenda. */
 const PERIODOS_DO_RESUMO = PERIODOS.filter((p) => p.id !== "personalizado")
-const creditos = (n: number) => `${n} ${n === 1 ? "crédito" : "créditos"}`
 
 function rascunhoDe(modo: ModoDoResumo): Rascunho {
   if (modo.tipo === "novo") return { nome: "", instrucao: "", periodo: "7d", agenda: { freq: "diaria", dia: 1, hora: "07:30" }, entrega: rascunhoDaEntrega([]) }
@@ -37,24 +34,18 @@ function rascunhoDe(modo: ModoDoResumo): Rascunho {
 /**
  * Novo resumo da IA, editar e duplicar (PD-066 · PD-092; antes a Programação): a instrução vai ao Perguntar à IA do
  * servidor na frequência escolhida, com o dado do período, e a resposta fica no Histórico (e por e-mail, se pedido).
- * Cada execução com resposta gasta o custo do resumo (PD-057), cobrado de quem criou; o custo aparece antes de salvar.
+ * Os créditos saíram do produto (PD-131): o diálogo não fala de custo nem de saldo; a IA roda pela chave do espaço.
  */
 export function ResumoDialog({
   empresa,
   modo,
   emailLigado,
-  custo,
-  saldo,
   onFechar,
   onSalvo,
 }: {
   empresa: string
   modo: ModoDoResumo
   emailLigado: boolean
-  /** Créditos por execução (da API). */
-  custo: number
-  /** Saldo do espaço; nulo enquanto carrega. */
-  saldo: number | null
   onFechar: () => void
   onSalvo: (r: Relatorio, criado: boolean) => void
 }) {
@@ -66,7 +57,6 @@ export function ResumoDialog({
 
   const agenda = agendaDoRascunho(rascunho.agenda)
   const entrega = lerEntrega(rascunho.entrega)
-  const noMes = execucoesNoMes(agenda) * custo
 
   const validar = (): Erros => {
     const e: Erros = {}
@@ -166,12 +156,11 @@ export function ResumoDialog({
             <CamposDaAgenda id="res-agenda" valor={rascunho.agenda} onChange={(a) => mudar({ agenda: a })} />
           </div>
           <CamposDaEntrega id="res-entrega" valor={rascunho.entrega} onChange={(en) => mudar({ entrega: en })} emailLigado={emailLigado} erro={erros.emails ?? null} />
-          {/* Custo antes de agendar (PRD § 22 · PD-057): o de cada execução e a conta do mês. */}
-          <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
-            {primeira && `${modo.tipo === "editar" ? "Próxima" : "Primeira"} execução ${primeira}. `}
-            Cada execução gasta {creditos(custo)} do espaço{noMes > custo ? `, cerca de ${noMes} no mês` : ""}. Sem resposta com dado, não gasta.
-          </p>
-          {saldo !== null && <CreditsNote compact falta={{ custo, oque: "Cada execução" }} real={{ saldo, renova: renovaEm() }} />}
+          {primeira && (
+            <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+              {modo.tipo === "editar" ? "Próxima" : "Primeira"} execução {primeira}. A resposta fica no Histórico.
+            </p>
+          )}
           {erro && (
             <p role="alert" className="text-xs text-destructive">
               {erro}

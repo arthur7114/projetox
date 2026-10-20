@@ -1581,6 +1581,27 @@ proposta  pendente     [Registrar decisão] [Recusar]
 
 ## SCREEN 07 Goals · PRD · PD-020
 
+**Vigente desde 2026-10-20 (PD-150)** · prevalece sobre o que vem abaixo onde divergir.
+Purpose: definir as metas do mês conversando ou aceitando as recomendações, e ver onde o mês vai fechar.
+User sees: 1 h1, resumo e Nova meta · 2 faixa ou lacuna da fonte · 3 **Definir conversando**: a caixa única com três pedidos prontos ("sugira as metas pelo meu histórico", "quero gastar até R$ 3.000 este mês"…); a IA propõe as metas com o porquê de cada uma, e cada uma se aceita (Aceitar · "Aceitar as N metas"); IA desligada: o que falta, com o caminho · 4 o visual: a **cascata da meta** principal (Atual → Meta → MTD → Tendência → Previsão), o **progresso de cada meta** com o ritmo, e a variação por dia contra a meta (o acumulado contra a linha reta nas de volume; o valor do dia contra o alvo nas de custo e taxa) · 5 a tabela das metas · 6 **Sem meta · N**, com "Aceitar as N sugestões", Usar e Definir · 7 só quando alguém desligou uma regra antes: "A regra de detecção “…” foi desligada antes nesta empresa. Voltar ao padrão". O cartão Regras de detecção sai: a detecção segue rodando no banco com o padrão.
+
+```
+Metas                                                         [Nova meta]
+2 de 3 no alvo · Meta Ads atualizada até 14:05 de hoje
+┌ Definir conversando ───────────────────────────────────────────────────┐
+│ [quero 300 conversas gastando até R$ 3.000                     🎙 ↑]   │
+│ IA: Para 300 conversas com R$ 3.000, o custo fica em R$ 10.            │
+│ Conversas 300   o mês passado teve 242           [Aceitar]             │
+│ Orçamento R$ 3.000                               [Aceitar]             │
+│ [Aceitar as 2 metas]                                                   │
+└────────────────────────────────────────────────────────────────────────┘
+┌ Conversas: cascata da meta ┐ ┌ Progresso de cada meta ────────────────┐
+│ Atual · Meta · MTD · Tend. │ │ Orçamento ███████░░ · Conversas ████░░  │
+└────────────────────────────┘ └────────────────────────────────────────┘
+┌ Orçamento por dia, contra a meta ┐ ┌ Custo por conversa por dia, contra… ┐
+(tabela das metas · Sem meta · N [Aceitar as 3 sugestões])
+```
+
 Purpose: definir e acompanhar as metas do mês da empresa sobre a Meta Ads, e ligar ou desligar as regras de detecção.
 Entry: menu (Inteligência › Metas) · Início (Definir meta, `?nova=1&metrica=`) · Comece por aqui (Definir metas) · 04.1 (Ajustar a meta · Ver as regras de detecção).
 Context: empresa · mês corrente (o período do topo não muda esta tela). Perguntar à IA abre com "N metas em {mês}" e o status de cada uma.
@@ -1668,7 +1689,35 @@ sem fonte: lacuna da Meta Ads no topo · Atual vazio · "sem dado ainda" ·
 
 ---
 
+- 2026-10-20 — **Metas por conversa, visual e regras fora da tela (PD-150)**
+  - Status: Accepted
+  - Date: 2026-10-20
+  - Decision: a conversa no topo propõe as metas (a IA nunca grava; a pessoa aceita); "Aceitar as N sugestões" no Sem meta; a cascata, o progresso e a variação por dia contra a meta pela biblioteca de widgets; o cartão Regras de detecção sai, a detecção segue no banco com o padrão e a regra desligada antes volta por "Voltar ao padrão".
+  - Why: reunião de 19/10 (README › Metas; defeito 14; requisitos do William, página 6).
+  - Impacts: PD-020 · `metas-empresa-real.tsx` · `metas-por-conversa.tsx` · `visual-das-metas.ts` · `server/ia/metas.ts` · `server/rotas/metas.ts`.
+
 ## SCREEN 08 Reports · PRD · PD-007
+
+**Vigente desde 2026-10-20 (PD-147 · PD-148 · PD-149 · PD-131)** · prevalece sobre o que vem abaixo onde divergir.
+User sees: 1 cabeçalho (h1, frescor da Meta Ads, Novo resumo da IA e Novo relatório) · 2 faixa ou lacuna da fonte · 3 **Criar conversando**: a caixa única com três pedidos prontos; a IA pergunta para quem é, a frequência, o que não pode faltar e o que transmitir, uma coisa por vez, com respostas prontas, e entrega o **rascunho** (para quem, o que transmite, olha para, período, agenda, seções, os e-mails de quem recebe, Criar relatório e Ajustar antes de criar); embaixo, "Ou comece de um modelo pronto" com a busca (os modelos que respondem) · 4 abas Agendados, Salvos, Resumos da IA e Histórico: a linha diz "Para {quem} · {o que cobre}" e quantas versões há; o nome e a ação **Abrir** abrem a última versão (sem versão ainda, Gerar agora); Gerar agora fica no ⋯; a estrela de favorito ao lado do nome (os favoritos vêm primeiro) · sem nota de créditos nem custo por execução.
+Execução aberta (08.2): o seletor "Versões · N" (a mais nova marcada) · "Gerado {quando} por {pessoa}" (sem nome no cadastro: "por alguém da equipe") · com leitor, "Para {quem}: {objetivo}" e o bloco **Para {quem}** (a leitura da IA) no topo · os blocos com os widgets (números com variação e minilinha, cascata e progresso da meta, antes e depois e o resultado por dia contra o anterior, ranking das campanhas; com foco em criativos, a grade dos anúncios) · o retrato de antes das metas do mês avisa "Este retrato é de antes das metas do mês: por isso diz “sem meta”." com Gerar de novo · sem "Gastou N créditos".
+Novo relatório (08.1): os modelos (Resumo do dia, Executivo semanal, Para a diretoria, Resultados do mês para o cliente, Mídia paga do mês, Criativos da semana, Metas do mês, Reunião de resultados, Do zero); no passo 1, **Para quem**, **O que transmitir** e **Olhar para** (o panorama, o resultado do negócio, a operação da mídia, os criativos); entrega no aplicativo e por e-mail, sem WhatsApp. Do zero começa sem seção e sai só com as escolhidas.
+States (acréscimos): IA desligada (Criar conversando diz e leva a Integrações; o diálogo segue) · o aviso de erro some em 10 s e ao trocar de aba · gerar de novo no mesmo minuto abre a última versão com a nota "foi gerado há menos de um minuto: abrindo a última versão.".
+
+```
+Relatórios                                      [Novo resumo da IA] [Novo relatório]
+┌ Criar conversando ──────── Para quem é, a frequência, o que não pode faltar … ┐
+│ IA: Para quem é o relatório?  [Diretoria] [Cliente] [Analista de criativos]  │
+│ ┌ Rascunho: Resultados do mês para a diretoria ─────────────────────────────┐ │
+│ │ Para quem Diretoria · Olha para O resultado do negócio · Semanal, seg 08h │ │
+│ │ Quem recebe por e-mail [ana@empresa.com]   [Criar relatório] [Ajustar]    │ │
+│ └───────────────────────────────────────────────────────────────────────────┘ │
+│ [Descreva o relatório…                                                🎙 ↑] │
+│ Ou comece de um modelo pronto   [Procurar modelo]                            │
+└──────────────────────────────────────────────────────────────────────────────┘
+Agendados 2 · Salvos · Resumos da IA · Histórico 5
+☆ Executivo semanal   Para Diretoria · Empresa, últimos 7 dias, 3 versões   [Abrir] ⋯
+```
 
 Purpose: empacotar e entregar o dado da empresa. Relatórios montados no servidor com a Meta Ads, as metas e os achados, guardados como retrato de cada execução, e resumos da IA que seguem uma instrução; os dois com agenda no banco e entrega no aplicativo e por e-mail (PD-092).
 Entry: menu (Inteligência › Relatórios); atalho `g r`; paleta (Novo relatório e Novo resumo da IA); Campanha e Achado › Criar relatório (`?novo=1` com nome, escopo, seções e a campanha); sino (`?execucao=` para relatório e resumo; `?aba=` em "Agenda pausada" e na saída da lista); `?resumo=` também abre a execução (a tela usa no resumo, e o antigo `/routines?leitura=` chega assim); `/routines`, que redireciona.
@@ -1910,6 +1959,13 @@ da Clínica X. Sair da lista
 - 2026-10-16 — **Revisão: o Resumo da IA e o OpenRouter** (`server/relatorios/resumo.ts` · `executar.ts`): a resposta passa por `lerResposta`, como no 05 (antes, com o GPT-6.1 Sol, virava `ia_sem_resposta`). Quando o OpenRouter recusa a chamada pela conta, a execução termina com `ia_chave_recusada`, `ia_sem_saldo_openrouter` ou `ia_modelo_indisponivel` (502), e o aviso e a nota da execução dizem o motivo do 05 no lugar de "Não deu para gerar agora."; o crédito reservado volta.
 
 ---
+
+- 2026-10-20 — **Criar conversando, para quem lê, visual, versões e só por e-mail (PD-147 · PD-148 · PD-149)**
+  - Status: Accepted
+  - Date: 2026-10-20
+  - Decision: a conversa no topo monta o rascunho (a IA nunca grava); o relatório tem leitor e foco, e a execução abre com a leitura para quem lê; o retrato ganha widgets e a comparação com o período anterior em gráfico; a linha abre a última versão e as versões ficam à vista; "Em branco" vira "Do zero"; o aviso de limite some; "por" sem nome vira "por alguém da equipe"; sem créditos (PD-131); a entrega é no aplicativo e por e-mail (o WhatsApp sai).
+  - Why: reunião de 19/10 (README › Relatórios; defeitos 6, 7 e 8).
+  - Impacts: `reports-screen.tsx` · `criar-conversando.tsx` · `modelos.ts` · `relatorio-dialog.tsx` · `execucao-dialog.tsx` · `corpo-do-relatorio.tsx` · `agenda-e-entrega.tsx` · `resumo-dialog.tsx` · `server/relatorios/*` · `server/ia/relatorios.ts`.
 
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-035 · PD-044 (menu: Formações · Processos › Playbooks)
 
@@ -2910,6 +2966,29 @@ vazio: "Nenhuma notificação por enquanto. Achados que precisam de ação, falh
 
 ## SCREEN 16 Dashboards · PRD Demand Intelligence › 2.1 · PD-003 · PD-044
 
+**Vigente desde 2026-10-20 (PD-145 · PD-146 · PD-151)** · prevalece sobre o que vem abaixo onde divergir.
+Purpose: a porta de entrada dos dashboards: perguntar o que quer saber, achar o modelo pronto que responde, voltar aos favoritos e criar com a IA.
+User sees: 1 h1 "Dashboards", "{período} · dados até {hora}", Taxonomia das campanhas (com dado da Meta Ads) e Criar dashboard (contorno) · 2 lacuna da fonte, quando a Meta Ads não tem dado · 3 **O que você quer saber?**: a caixa única (PD-105) com três perguntas prontas; enquanto a pessoa escreve, "Prontos que respondem" com até três modelos (ou "Nenhum pronto responde a isso: envie e a IA monta um."); enviar abre 16.2 com o pedido · 4 **Favoritos** ao lado (no celular, embaixo): os marcados com a estrela, ou "Marque a estrela de um dashboard para ele ficar aqui." · 5 **Modelos prontos · N** em cartões, com abas por tema (Todos · Visão geral · Resultado · Funil · Mídia paga · Públicos · Criativos · Site e busca · Loja · Vendas): nome, o que mostra, para quem e as fontes, os dois números do período ou o conector que falta, e a estrela · 6 **Seus dashboards**: os personalizados, com a estrela, Abrir e ⋯.
+Primary actions: perguntar (→ 16.2) · abrir um modelo ou um favorito · favoritar.
+Secondary actions: Taxonomia das campanhas (diálogo: o nome normalizado e o tipo de cada campanha, "Sugerir com a IA", Salvar) · ⋯ do personalizado (Pedir mudança, Compartilhar, Enviar como relatório, Renomear, Excluir).
+States: carregando (esqueletos) · leitura falhou (Tentar de novo) · sem dado da Meta Ads (lacuna; a galeria abre com o que falta) · nenhum favorito · nenhum personalizado.
+
+```
+Dashboards                                    [Taxonomia das campanhas] [Criar dashboard]
+Este mês · Dados até 14:05 de hoje
+┌ O que você quer saber? ─────────────────────────────┐ ┌ Favoritos ─────────────┐
+│ [quanto custa cada resultado por campanha?   🎙  ↑] │ │ Visão geral          → │
+│ Prontos que respondem                               │ │ Funil do e-commerce  → │
+│ [Custo e eficiência] [Marketing] [Demanda]          │ └────────────────────────┘
+└─────────────────────────────────────────────────────┘
+Modelos prontos · 28     Todos · Visão geral · Resultado · Funil · Mídia paga · Públicos · …
+┌ Visão geral       ☆ ┐ ┌ Marketing       ☆ ┐ ┌ Funil de leads      ☆ ┐
+│ O período em 1 min  │ │ Investimento, …   │ │ Das impressões ao … │
+│ R$ 1.007   133      │ │ R$ 1.007 R$ 7,57  │ │ 2,9%      R$ 0,48   │
+└─────────────────────┘ └───────────────────┘ └─────────────────────┘
+Seus dashboards · 2
+```
+
 Purpose: central dos dashboards da empresa (menu: Inteligência › Dashboards) — os predefinidos por área, com os números de hoje e o estado das fontes, cada um abrindo o explorador certo; personalizados em breve.
 Entry: menu · `g d` · breadcrumb "Dashboards › Desempenho".
 Context: empresa · fontes. Ask AI abre com "Predefinidos: N" e o que cada um abre.
@@ -3045,6 +3124,13 @@ Seus dashboards · 2
   Impacts: `server/dashboards/fontes.ts` · `server/dashboards/predefinidos.ts` · `server/rotas/dashboards.ts` · `src/lib/conta/dashboards.ts` · `src/features/dashboards/*`
 
 ---
+
+- 2026-10-20 — **Conversa na lista, favoritos e galeria (PD-145)**
+  - Status: Accepted
+  - Date: 2026-10-20
+  - Decision: a lista abre com "O que você quer saber?" (caixa única), a recomendação de prontos enquanto a pessoa escreve (sem IA, no navegador) e os favoritos ao lado (navegador, por empresa); os predefinidos viram "Modelos prontos" em cartões por tema, de 11 para 28 (29 para quem vende), com os visuais novos das peças; a lista em linhas sai. Taxonomia das campanhas no topo (PD-151).
+  - Why: pedido da reunião de 19/10 ("o chat aqui e os dashboards do lado", "favoritar", "o que você quer saber? Temos esses três modelos").
+  - Impacts: 16.1 · 16.2 · `dashboards-screen.tsx` · `recomendar.ts` · `lib/favoritos.ts` · `taxonomia-dialog.tsx`.
 
 ## SCREEN 17 Áreas em Beta · Análise competitiva · Monitor de GEO · PD-065 · PD-087 (até 16/10: Áreas em breve · PD-044)
 
@@ -3278,6 +3364,9 @@ Decision log
 
 ## SCREEN 16.1 Dashboard · PD-070
 
+**Vigente desde 2026-10-20 (PD-145 · PD-146 · PD-151)** · acrescenta ao que vem abaixo.
+User sees (acréscimos): a estrela de favorito antes de Pedir mudança · acima das peças da Meta Ads, a visão desta tela: **Tipo de campanha** (Todos, Captação de leads, Vendas, Mensagens, Tráfego, Engajamento, Reconhecimento, App, Outro: a tag da taxonomia ou o objetivo) e **Janela** ({período do topo}, Últimos 3 dias, Últimos 7 dias), com a frase do recorte ("Só vendas, 17–19 out"); não muda o período do topo nem o dashboard salvo · as peças com os visuais novos (rosca, ranking, combinado, área, funil por etapa, antes e depois, dispersão, cartões com avaliação, tabela de avaliação com a % da verba, média por dia da semana) · no Compartilhar, "Compartilhar com acesso à IA" com o limite de perguntas (10, 20, 50 ou 100) e, nos links ativos, "com IA (N de M perguntas)".
+
 Purpose: um dashboard montado com as peças da biblioteca (predefinido ou personalizado), com o dado da empresa e a fonte de cada peça.
 Entry: Dashboards (linha · ⋯ Compartilhar abre com `?compartilhar=1`) · 16.2 (Salvar).
 Context: empresa · período e comparação do topo (o dashboard não guarda período). Perguntar à IA abre com "Dashboard {nome}", o período e o resumo de cada peça (ou "Precisa de {fonte}").
@@ -3335,7 +3424,19 @@ Decision log
 
 ---
 
+- 2026-10-20 — **Favorito, visão por tipo e janela, link com IA (PD-145 · PD-146 · PD-151)**
+  - Status: Accepted
+  - Date: 2026-10-20
+  - Decision: estrela no topo; filtro "Tipo de campanha" e janela de 3 ou 7 dias só desta tela (as peças da Meta Ads vão ao servidor com o tipo); o Compartilhar ganha "Compartilhar com acesso à IA" com o limite do link; o link já abre com a leitura do período.
+  - Why: requisitos do William (página 6: tipo de campanha, últimos 3 e 7 dias) e reunião de 19/10 (link com análise e chat).
+  - Impacts: 16.3 · `dashboard-screen.tsx` · `compartilhar-dialog.tsx` · migrations `…160000_inteligencia_link_com_ia_e_leitor` e `…170000_inteligencia_funil_tipo_e_taxonomia`.
+
 ## SCREEN 16.2 Criar dashboard · PD-070 · PD-057 · ADR-001
+
+**Vigente desde 2026-10-20 (PD-105 · PD-131 · PD-145 · PD-151)** · prevalece sobre o que vem abaixo onde divergir.
+- Sem créditos nem saldo (PD-131): a prévia não custa, nada é cobrado nem bloqueado por saldo.
+- O campo é a caixa única (microfone, imagens por clipe, colar ou arrastar). Vindo de 16 (O que você quer saber?), o pedido sai sozinho, uma vez.
+- A IA escolhe também o visual de cada peça, as etapas do funil (page view, carrinho, compra, lead, conversa e o custo de cada uma) e o filtro por tipo de campanha.
 
 Purpose: pedir um dashboard em texto (ou com o print de um) e sair com ele pronto, com o dado real da Meta Ads.
 Entry: Dashboards › Criar dashboard · Seus dashboards › Pedir mudança · 16.1 › Pedir mudança (`?de=<id>`).
@@ -3393,7 +3494,35 @@ Decision log
 
 ---
 
+- 2026-10-20 — **Caixa única, pedido vindo da lista e visuais (PD-105 · PD-145 · PD-151)**
+  - Status: Accepted
+  - Date: 2026-10-20
+  - Decision: o PromptInput próprio vira a caixa única; o pedido escrito na lista abre a conversa e sai sozinho; o catálogo da IA ganha os visuais, as etapas do funil e o filtro por tipo.
+  - Why: conversa só pela caixa única (regra 8 do plano de 20/10); a lista é a porta de entrada (PD-145).
+  - Impacts: `create-dashboard-screen.tsx` · `server/ia/dashboards.ts`.
+
 ## SCREEN 16.3 Dashboard compartilhado · PD-070
+
+**Vigente desde 2026-10-20 (PD-146)** · acrescenta ao que vem abaixo.
+User sees (acréscimos): entre o cabeçalho e as peças, **Leitura do período**: até três frases (os totais, o que mais mudou contra o período anterior, quem puxou o resultado, o melhor dia) e até três destaques, montados no servidor do mesmo dado das peças, sem IA · no link com acesso à IA, **Pergunte sobre este dashboard**: a caixa única com duas perguntas prontas, as trocas (pergunta e resposta) e "N perguntas restantes neste link. A IA responde só com o que o dashboard mostra."
+States (acréscimos): perguntas acabaram ("As perguntas deste link acabaram. Peça um link novo a quem compartilhou."; a caixa trava) · muitas perguntas seguidas ("Espere um minuto.") · a IA de quem compartilhou desligada ou sem reserva (o texto dizendo isso) · link revogado no meio da conversa ("Este link não está mais disponível.").
+
+```
+[The Growth]
+Marketing
+Loja Teste · Últimos 30 dias (19 set a 18 out)
+┌ Leitura do período ─────────────────────────────────────────────────┐
+│ Investimento R$ 1.007, conversões 133 e CPA R$ 7,57 no período.     │
+│ CPA −4% contra o período anterior. Prospecção puxou 62% das …       │
+│ [CPA −4% vs período anterior] [Prospecção: 62% das conversões]      │
+└─────────────────────────────────────────────────────────────────────┘
+┌ Pergunte sobre este dashboard ──────────────────────────────────────┐
+│ [o que mais mudou no período?]  [qual campanha puxou o resultado?]  │
+│ [Ex.: o que mais mudou em marketing?                         🎙 ↑]  │
+│              18 perguntas restantes neste link. A IA responde …     │
+└─────────────────────────────────────────────────────────────────────┘
+(as peças, só leitura)
+```
 
 Purpose: quem recebe o link vê o dashboard vivo, só para ler, sem conta (PD-096: é assim que atende quem só olha).
 Entry: link `/compartilhado/:token`, criado em 16.1 › Compartilhar.
@@ -3440,6 +3569,13 @@ Decision log
 
 
 ---
+
+- 2026-10-20 — **Leitura do período e chat com a IA do dono (PD-146)**
+  - Status: Accepted
+  - Date: 2026-10-20
+  - Decision: o link abre com a leitura curta (sem IA) e, com acesso à IA, o chat de quem recebe, com a IA do espaço do dono e o limite de perguntas do link, contado no banco antes de a IA responder.
+  - Why: "o ideal seria que viesse já uma análisezinha", "um chatzinho para o cara conversar com a IA e entender".
+  - Impacts: `shared-dashboard-screen.tsx` · `server/dashboards/leitura.ts` · `server/ia/link-publico.ts` · `dashboard_publico_ia` · `dashboard_publico_perguntar`.
 
 ## SCREEN 19 Serviços · PD-073
 

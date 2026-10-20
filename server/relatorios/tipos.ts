@@ -1,6 +1,7 @@
 // Relatórios e Resumos da IA (PD-092 · contrato 08): o que o banco entrega para rodar e o retrato que fica gravado na
 // execução (`relatorio_execucoes.corpo`). A tela e o e-mail desenham o retrato; ninguém recalcula depois.
 
+import type { Widget } from "../../shared/widgets/esquema.js"
 import type { Vocabulario } from "../ia/textos.js"
 
 export const SECOES = [
@@ -63,11 +64,26 @@ export type Kpi = { rotulo: string; valor: string; nota?: string; variacao?: str
 /** Acumulado do mês da métrica principal com a linha da meta (Q39 A): a tela desenha, o e-mail não. */
 export type Grafico = { nome: string; unidade: "brl" | "int"; pontos: { dia: string; valor: number }[]; meta: number | null; diasNoMes: number }
 
-export type Bloco =
-  | { tipo: "evidencia"; secao: Secao; titulo: string; dado: string; interpretacao?: string; recomendacao?: string }
-  | { tipo: "kpis"; secao: Secao; titulo: string; subtitulo?: string; kpis: Kpi[]; grafico?: Grafico }
-  | { tipo: "lista"; secao: Secao; titulo: string; itens: string[]; vazio?: boolean }
-  | { tipo: "tabela"; secao: Secao; titulo: string; colunas: string[]; linhas: string[][] }
+/**
+ * Onde o bloco entra no corpo: as seções escolhidas, a leitura para quem lê (a IA, no topo, quando o relatório tem
+ * leitor · PD-147) e os criativos (quando o foco do leitor é criativos). As duas últimas não são seções do banco.
+ */
+export type LugarDoBloco = Secao | "leitura" | "criativos"
+
+/** Os gráficos do bloco, na biblioteca de widgets (PD-104 · PD-148): a tela desenha, o e-mail fica com o texto. */
+type ComWidgets = { widgets?: Widget[] }
+
+export type Bloco = ComWidgets &
+  (
+    | { tipo: "evidencia"; secao: LugarDoBloco; titulo: string; dado: string; interpretacao?: string; recomendacao?: string }
+    | { tipo: "kpis"; secao: LugarDoBloco; titulo: string; subtitulo?: string; kpis: Kpi[]; grafico?: Grafico }
+    | { tipo: "lista"; secao: LugarDoBloco; titulo: string; itens: string[]; vazio?: boolean }
+    | { tipo: "tabela"; secao: LugarDoBloco; titulo: string; colunas: string[]; linhas: string[][] }
+    | { tipo: "leitura"; secao: LugarDoBloco; titulo: string; texto: string; destaques: string[] }
+  )
+
+/** Para quem é o relatório (PD-147): quem lê, o que transmitir e para onde a leitura olha. */
+export type Leitor = { publico: string; objetivo: string | null; foco: "geral" | "diretoria" | "midia" | "criativos" }
 
 export type PeriodoDoCorpo = { de: string; ate: string; rotulo: string }
 
@@ -86,6 +102,10 @@ export type CorpoDoRelatorio = {
   aviso?: string
   fontes: string
   blocos: Bloco[]
+  /** Para quem foi escrito (o retrato guarda o leitor daquele dia). */
+  leitor?: Leitor
+  /** As metas que o retrato usou: o mês e quantas havia (a tela avisa quando foram criadas depois do retrato). */
+  metas?: { mes: string; quantas: number }
 }
 
 /** A resposta no padrão de evidência, no mesmo formato da parte `data-answer` do Perguntar à IA (src/lib/ia/resposta.ts). */

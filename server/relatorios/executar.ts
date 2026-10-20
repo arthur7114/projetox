@@ -3,12 +3,13 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Ambiente } from "../ambiente.js"
 import { enviarRelatorios, type DadosDoRelatorio, type SecaoDoEmail } from "../email.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
-import { motivoDoOpenRouter, registrarUso, TEXTO_DO_OPENROUTER, type IaPronta, type MotivoDoOpenRouter, type OrigemDaIa, type Uso } from "../ia/modelo.js"
+import { motivoDoOpenRouter, registrarUso, TEXTO_DO_OPENROUTER, usoVazio, type IaPronta, type MotivoDoOpenRouter, type OrigemDaIa, type Uso } from "../ia/modelo.js"
 import { diaCurto, faixa } from "../ia/textos.js"
 import { montarCorpo } from "./corpo.js"
+import { escreverLeitura } from "./leitura.js"
 import { escreverResumo } from "./resumo.js"
 import { linkDeSaida } from "./sair.js"
-import type { ContextoDaExecucao, Corpo, Entrega } from "./tipos.js"
+import type { Bloco, ContextoDaExecucao, Corpo, Entrega, Leitor } from "./tipos.js"
 
 // Uma execução de relatório ou de resumo da IA, do contexto aberto (`relatorio_iniciar`) ao fim (`relatorio_concluir`):
 // monta o corpo, entrega no aplicativo (sempre: a execução gravada é a entrega) e por e-mail (Resend, quando
@@ -86,6 +87,7 @@ function secoesDoEmail(corpo: Corpo): SecaoDoEmail[] {
       return { titulo: b.titulo, linhas: [b.dado, b.interpretacao, b.recomendacao && `Recomendação: ${b.recomendacao}`].filter((l): l is string => !!l) }
     if (b.tipo === "kpis") return { titulo: b.titulo, ...(b.subtitulo ? { subtitulo: b.subtitulo } : {}), kpis: b.kpis }
     if (b.tipo === "lista") return { titulo: b.titulo, linhas: b.itens }
+    if (b.tipo === "leitura") return { titulo: b.titulo, linhas: [b.texto, ...b.destaques] }
     return { titulo: b.titulo, tabela: { colunas: b.colunas, linhas: b.linhas } }
   })
 }
@@ -120,6 +122,19 @@ async function entregarPorEmail(ambiente: Ambiente, ctx: ContextoDaExecucao, cor
   }))
   const ok = await enviarRelatorios(ambiente, lote, `relatorio:${ctx.execucao}`)
   return para.map((p) => (ok ? { canal: "email", para: p, estado: "ok" } : { canal: "email", para: p, estado: "erro", erro: "o envio falhou" }))
+}
+
+/** Para quem é o relatório (o job lê também na agenda); sem leitor, ou num banco sem a tabela, nulo. */
+async function leitorDe(job: SupabaseClient, relatorio: string): Promise<Leitor | null> {
+  const { data, error } = await job.rpc("leitor_do_relatorio", { p_relatorio: relatorio })
+  if (error) {
+    if (error.code !== "PGRST202") console.error("relatorios: leitor", error.message)
+    return null
+  }
+  const l = data as { publico?: string; objetivo?: string | null; foco?: string } | null
+  if (!l?.publico) return null
+  const foco = l.foco === "diretoria" || l.foco === "midia" || l.foco === "criativos" ? l.foco : "geral"
+  return { publico: l.publico, objetivo: l.objetivo ?? null, foco }
 }
 
 export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: ContextoDaExecucao, op: OpcoesDaExecucao): Promise<Resultado> {
@@ -161,10 +176,31 @@ export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: Con
       nota = escrito.answer.evidence.dado ?? ctx.relatorio.nome
       dadoAte = sincronizada < ctx.periodo.ate ? sincronizada : ctx.periodo.ate
     } else {
-      const montado = await montarCorpo(op.leitor, ctx)
+      // Para quem é (PD-147): o leitor muda os blocos e, com a IA do espaço, abre o retrato com a leitura para ele.
+      const paraQuem = await leitorDe(job, ctx.relatorio.id)
+      const montado = await montarCorpo(op.leitor, ctx, paraQuem)
       corpo = montado.corpo
       nota = montado.nota
       dadoAte = montado.dadoAte
+      if (paraQuem && corpo.tipo === "relatorio") {
+        const ia = op.ia === undefined ? await iaDaEmpresa(ambiente, job, ctx.empresa.id).catch(() => null) : op.ia
+        if (ia) {
+          const uso = usoVazio()
+          try {
+            const limite = Math.max(10_000, op.prazo - Date.now() - 20_000)
+            const l = await escreverLeitura(ia, corpo, paraQuem, ctx.empresa, uso, AbortSignal.timeout(limite))
+            if (l) {
+              const bloco: Bloco = { tipo: "leitura", secao: "leitura", titulo: `Para ${paraQuem.publico}`, texto: l.texto, destaques: l.destaques }
+              corpo = { ...corpo, blocos: [bloco, ...corpo.blocos] }
+            }
+          } catch (e) {
+            // A leitura é um acréscimo: sem ela, o relatório sai com os números.
+            console.error("relatorios: leitura para quem lê", ctx.execucao, e instanceof Error ? e.message : e)
+          } finally {
+            usoDaIa = { modelo: ia.modelo, uso, origem: ia.origem }
+          }
+        }
+      }
     }
 
     const entregas: Entrega[] = [{ canal: "app", estado: "ok" }, ...(await entregarPorEmail(ambiente, ctx, corpo))]
@@ -184,7 +220,7 @@ export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: Con
   } finally {
     if (usoDaIa) {
       const { modelo, uso, origem } = usoDaIa
-      await registrarUso(job, { empresa: ctx.empresa.id, pessoa: ctx.pessoa.id, funcionalidade: "resumos", modelo, uso, origem }).catch((e: unknown) =>
+      await registrarUso(job, { empresa: ctx.empresa.id, pessoa: ctx.pessoa.id, funcionalidade: ctx.relatorio.tipo === "resumo_ia" ? "resumos" : "relatorios", modelo, uso, origem }).catch((e: unknown) =>
         console.error("relatorios: uso da IA", e),
       )
     }

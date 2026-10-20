@@ -1,7 +1,7 @@
 # Arquitetura de informação
 
 Só experiência: navegação, módulos, agrupamentos, relações. Sem backend.
-Status: **navegação decidida** (PD-001..096 · PD-103 a PD-108 · PD-122 a PD-132 · PD-140 a PD-144) · 2026-10-20 (Agentes começa pela conversa · PD-140 a PD-144; menu do The Growth OS, widgets e caixa de conversa única · PD-103 a PD-108; Integrações em cartões e as fontes novas · PD-122 a PD-127; IA da pessoa, dossiê e conector MCP · PD-128 a PD-132) · 2026-10-16 (reforma: fim dos dados de exemplo e login obrigatório · PD-087; rotas novas: link público do dashboard, validação do certificado, edição das Formações, Comece por aqui, barra de conversas do Marketing OS, categorias de Integrações · PD-088 a PD-096) · 2026-09-28 (abas do E-commerce · PD-075) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-065; Relatórios com resumo da IA · PD-066; Processos galeria · PD-072; Serviços catálogo · PD-073)
+Status: **navegação decidida** (PD-001..096 · PD-103 a PD-108 · PD-122 a PD-132 · PD-140 a PD-144 · PD-145 a PD-151) · 2026-10-20 (Inteligência por conversa: Dashboards, Relatórios e Metas · PD-145 a PD-151; Agentes começa pela conversa · PD-140 a PD-144; menu do The Growth OS, widgets e caixa de conversa única · PD-103 a PD-108; Integrações em cartões e as fontes novas · PD-122 a PD-127; IA da pessoa, dossiê e conector MCP · PD-128 a PD-132) · 2026-10-16 (reforma: fim dos dados de exemplo e login obrigatório · PD-087; rotas novas: link público do dashboard, validação do certificado, edição das Formações, Comece por aqui, barra de conversas do Marketing OS, categorias de Integrações · PD-088 a PD-096) · 2026-09-28 (abas do E-commerce · PD-075) · 2026-09-26 (revisão de 24/09: menu sem E-commerce, CRM e Programação · PD-065; Relatórios com resumo da IA · PD-066; Processos galeria · PD-072; Serviços catálogo · PD-073)
 
 As mudanças de 16/10 foram decididas pelo Claude com a autorização do usuário ("tome todas as decisões, eu só reviso", 2026-10-15 à noite), seguindo padrões de mercado: ChatGPT e Claude.ai (histórico de conversa em barra lateral), HubSpot e Databox (dashboard por prompt), Looker Studio e Databox (link público vivo), Reportei e DashThis (relatório agendado), Supermetrics e Windsor (catálogo de conectores por categoria), Notion e Linear (poucos papéis, quem só olha entra por link).
 
@@ -43,7 +43,7 @@ APP                                                    [ Perguntar à IA ] · [�
 ● Agentes                     era Marketing OS · barra de conversas · o pedido no centro e os cartões (= Nova conversa) · conversa com o agente   PD-058 · PD-090 · PD-103 · PD-141
 │
 ● Inteligência                abre e fecha · "constrói, explora e analisa" (o Início resume e acompanha)
-│   ○ Dashboards              predefinidos da Meta Ads · personalizados por prompt · link público          PD-070 · PD-091
+│   ○ Dashboards              "o que você quer saber?" · favoritos · 28 modelos por tema · por prompt · link com leitura e IA · taxonomia   PD-091 · PD-145 · PD-146 · PD-151
 │   │   ├── Marketing          → Desempenho · Visão geral (Meta Ads)                                     PD-013 · PD-083
 │   │   │   └── Detalhe da campanha   conjunto → anúncios inline · anúncios e criativos                  PD-015
 │   │   ├── Geração de demanda → Desempenho · Aquisição
@@ -56,9 +56,9 @@ APP                                                    [ Perguntar à IA ] · [�
 │   │   │                      → Dashboard, com o conector que falta e sem número                         PD-095
 │   │   ├── Personalizados     Criar dashboard (/dashboards/novo: conversa → prévia → Salvar) → /dashboards/:id
 │   │   └── Compartilhado      /compartilhado/:token, fora da shell, sem login, só leitura, vivo         PD-091 · PD-096
-│   ○ Relatórios              relatórios (retrato) e resumos da IA · agenda · no aplicativo e e-mail · WhatsApp em breve   PD-066 · PD-092
+│   ○ Relatórios              criar conversando · para quem lê · retrato visual · versões · só por e-mail   PD-092 · PD-147 · PD-148 · PD-149
 │   │   └── diálogos sobre a lista: Novo relatório (08.1), Execução (08.2), Novo resumo da IA (08.3) e Enviar agora (08.4)
-│   ○ Metas                   metas do mês · sugestão pelo mês passado · regras de detecção               PD-054 · PD-083
+│   ○ Metas                   metas por conversa · aceitar sugestões · cascata e progresso · regras fora da tela   PD-083 · PD-150
 │
 ● Mercado                     abre e fecha · era Análise competitiva                                      PD-103
 │   ○ Concorrentes            dado real (DataForSEO · SearchAPI): projeto pelo site em 4 etapas, concorrentes com dossiê,
@@ -125,8 +125,8 @@ BETA       nenhuma área: Mercado › Concorrentes (PD-110) e o Monitor de GEO/A
 | E-commerce (dashboard, fora do menu) | hoje: dizer que nenhuma loja está conectada e o que a área vai mostrar (PD-095) | virar ERP; mostrar número sem loja |
 | Perguntar à IA (transversal) | "explique · aprofunde · compare" no contexto da tela, também sobre um print | ser destino de navegação |
 | Agentes (era Marketing OS) | "produza / analise X para mim", com o dado da empresa; retomar conversas pela barra (PD-090) | agir sozinho nas plataformas |
-| Metas | definir o alvo do mês, com sugestão pelo mês passado, e ver a projeção das cumulativas (PD-054) | mostrar performance; período livre; benchmark de segmento inventado |
-| Relatórios | empacotar e distribuir: relatório (números, guardado como retrato) ou resumo da IA, agendado ou na hora, no aplicativo e por e-mail (PD-092) | executar ações nas plataformas; WhatsApp (em breve) |
+| Metas | definir o alvo do mês conversando ou aceitando a sugestão pelo mês passado, e ver a cascata, o progresso e a projeção (PD-054 · PD-150) | mostrar performance; período livre; benchmark de segmento inventado |
+| Relatórios | empacotar e distribuir: relatório (números, guardado como retrato) ou resumo da IA, agendado ou na hora, no aplicativo e por e-mail (PD-092 · PD-149), criado conversando para quem lê (PD-147) | executar ações nas plataformas; link público (relatório é foto: vai por e-mail) |
 | Conhecimento (era Processos) | baixar documentos prontos: playbooks, modelos, planilhas, ferramentas, cargos (PD-072) | virar gestão de projeto; gerar arquivo na hora |
 | Mercado › Concorrentes | "quem disputa o meu público, o que anuncia, como está no Google contra mim": projeto pelo site, concorrentes, anúncios das três bibliotecas, as telas do Ubersuggest (PD-110 a PD-113) | gasto ou alcance de anúncio (as bibliotecas não mostram no Brasil); dado de exemplo; custo na tela |
 | Mercado › Tendências | "o que o mercado está buscando agora": Google Trends dos termos, relacionados, sites, perfis e notícias monitorados (PD-114) | raspar rede social com login |
@@ -170,6 +170,8 @@ E-commerce (Nuvemshop conectada) ──Abrir o dashboard E-commerce──→ /da
 Login da fonte ──volta──→ Integrações ?conectar=<fonte> (escolher propriedade ou site) · ?conectada=<fonte> (loja, portal)
 Dashboards ──predefinido · personalizado──→ /dashboards/:id ──Compartilhar──→ link /compartilhado/:token (período móvel, revogável)
 Dashboards ──Criar dashboard──→ /dashboards/novo (conversa → prévia → Salvar) ──→ /dashboards/:id
+Dashboards ──O que você quer saber? (enviar)──→ /dashboards/novo com o pedido · ──Prontos que respondem──→ /dashboards/:id (PD-145)
+link /compartilhado/:token ──Pergunte sobre este dashboard──→ a IA do dono do link, até o limite (PD-146)
 Dashboard ──Pedir mudança──→ /dashboards/novo com o de origem (personalizado: nova versão; predefinido: personalizado novo)
 Dashboard sem conector ──Ver em Integrações──→ Integrações ?categoria=… ("Em breve")
 Desempenho · E-commerce ──caminho "Dashboards › …"──→ Dashboards        Achados ──caminho "Início › Achados"──→ Início

@@ -21,7 +21,7 @@ produção no `vite preview`. Fotos das telas em `$E2E_CACHE/fotos`.
 6. **Meta Ads de verdade** (14 · PD-043 · PD-060): autorizar (cancelar e permitir), escolher a conta, importar 13 meses
    em janelas de 30 dias, token cifrado; o job escreve a leitura dos achados e os Insights com a chave do espaço.
 7. **Telas com o dado** (PD-083): Início (fonte, Precisa de ação, ritmo, Insights da IA), Desempenho (campanha →
-   conjunto → anúncio, detalhe da campanha), Metas (criar meta), Comece por aqui com 3 de 5 feitos, Achados (a meta vira
+   conjunto → anúncio, detalhe da campanha), Metas (criar meta), Comece por aqui com 3 de 5 feitos, metas por conversa (a IA propõe, aceitar uma), o progresso das metas e sem as regras de detecção na tela, Achados (a meta vira
    G2, adiar, a leitura da IA, registrar decisão, Em acompanhamento).
 8. **Perguntar à IA com o dado** (PD-084 · PD-089): trocar o modelo do espaço; pergunta com dado (1 crédito) e fora das
    fontes (sem crédito); o modelo, a chave, o stream, o cache e o raciocínio; pergunta com o print comparado à Meta Ads;
@@ -33,14 +33,20 @@ produção no `vite preview`. Fotos das telas em `$E2E_CACHE/fotos`.
    de verba (a estimativa com o rótulo uma vez só) registrada; recarregar a página traz a conversa do banco; anexar o
    print depois da entrega (o agente lê a imagem, 1 crédito); renomear e fixar (gravados), Nova conversa pela barra e
    excluir com confirmação.
-10. **Dashboards** (16 · PD-091 · PD-096): os predefinidos com os números da Meta Ads e o conector que falta; abrir o
-    Marketing; Criar dashboard por prompt (a prévia com o dado real, 5 créditos quando chega, uma chamada ao modelo);
-    salvar; compartilhar: o link abre sem login, só leitura, e revogar encerra o link; o pedido que depende da loja diz
-    o conector que falta e não cobra.
-11. **Relatórios** (08 · PD-092): Novo relatório em 3 passos pelo modelo Executivo semanal, com e-mail; Gerar agora (só
-    no aplicativo); Enviar agora logo depois avisa o minuto de espera e não manda nada; passado o minuto, o lote do
-    Resend (um e-mail por pessoa, com o link de sair da lista); Novo resumo da IA e Gerar agora (a resposta da IA, 1
-    crédito); o Histórico com as três execuções; o saldo depois de tudo.
+10. **Dashboards** (16 · PD-091 · PD-096 · PD-145 · PD-146 · PD-151): os modelos prontos em cartões (mais de 25), com os
+    números da Meta Ads e o conector que falta; enquanto escreve em "O que você quer saber?", os prontos que respondem;
+    favoritar (fica depois de recarregar); abrir o Marketing; o filtro por tipo de campanha; os modelos Funil do
+    e-commerce (as etapas das ações), Públicos (cartões com a avaliação e a dispersão) e Variação por dia (dias da
+    semana); Criar dashboard por prompt (a prévia com o dado real, medida e sem crédito); salvar; compartilhar com acesso
+    à IA: o link abre sem login, com a leitura do período, e quem recebe pergunta à IA do dono (o limite conta); revogar
+    encerra o link; o pedido que depende da loja diz o conector que falta; a taxonomia das campanhas sugerida pela IA e
+    salva aparece no dashboard.
+11. **Relatórios** (08 · PD-092 · PD-147 · PD-148): Novo relatório em 3 passos pelo modelo Executivo semanal, com e-mail;
+    Gerar agora (só no aplicativo); Enviar agora logo depois e de novo no mesmo minuto (o aviso, sem e-mail); passado o
+    minuto, o lote do Resend; Novo resumo da IA sem custo na tela e Gerar agora; o Histórico; a linha abre a última versão
+    ("Versões · 2", os gráficos do retrato e o antes e depois); criar conversando (a IA pergunta para quem é e monta o
+    rascunho; a execução abre com a leitura para quem lê); gerar de novo no mesmo minuto abre a última versão; "Do zero"
+    sai só com a seção escolhida.
 12. **Sino** (PD-093): o achado novo de Precisa de ação chega como não lido, leva ao achado e fica lido; marcar todas.
 13. **Mercado** (PD-110 a PD-116): Concorrentes sem projeto; o projeto pelo site até a etapa 4 sem a DataForSEO
     ("Configuração pendente"), com um concorrente digitado e uma palavra; o painel e o detalhe do concorrente; as abas
