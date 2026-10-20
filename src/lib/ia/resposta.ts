@@ -17,8 +17,10 @@ export type Answer = {
   sources: string
   /** "Para aprofundar" (Q44 A): o playbook ou a formação do assunto da resposta, um só. */
   related?: { label: string; to: string }
-  /** A resposta não achou o dado nas fontes: não gasta crédito (PD-063 · PD-064). */
+  /** A resposta não achou o dado nas fontes (PD-063). */
   semDado?: true
+  /** "conversa": saudação ou pergunta sem número, sem o rótulo "dado" · "falha": a IA não entregou, com "Tentar de novo". */
+  tipo?: "conversa" | "falha"
 }
 
 /** Avaliação de uma resposta ou de um resultado de agente (Q44 A). */

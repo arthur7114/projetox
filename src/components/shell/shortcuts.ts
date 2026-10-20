@@ -1,6 +1,6 @@
 /**
  * Tecla do acorde `g` + letra por rota (PD-025). Documentado em DESIGN.md › Navigation. Segue o menu da
- * PD-065: Formações = f, Processos = b, Serviços = s. Desempenho, E-commerce e Achados ficam fora do menu:
+ * PD-103: Agentes = a, Conhecimento = b, Concorrentes = o; Formações e Serviços saíram (as rotas levam ao Início). Desempenho, E-commerce e Achados ficam fora do menu:
  * E-commerce e Achados mantêm `g e` e `g n`; Desempenho se abre por Dashboards. Área "em breve" não tem atalho.
  */
 export const GO_KEYS: Record<string, string> = {
@@ -10,9 +10,8 @@ export const GO_KEYS: Record<string, string> = {
   "/goals": "m",
   "/commerce": "e",
   "/agents": "a",
-  "/learn": "f",
   "/processes": "b",
-  "/services": "s",
+  "/competitors": "o",
   "/integrations": "t",
   "/settings": "c",
   "/intelligence": "n",

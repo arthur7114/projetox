@@ -5,7 +5,7 @@ import { bancoDoJob } from "../banco.js"
 import { criarCofre } from "./cofre.js"
 import type { Conector, LinhaDeFonte } from "./conector.js"
 import { conectorPara } from "./conectores.js"
-import { criarMeta, ErroDaFonte, somarDias, type Entidade, type LinhaDoDia } from "./meta.js"
+import { criarMeta, ErroDaFonte, somarDias, type ClienteDaMeta, type Entidade, type LinhaDoDia } from "./meta.js"
 
 // Sincronização das fontes (fase 2 do ADR-002 · PD-082). O Supabase Cron chama o job a cada hora
 // (supabase/migrations/*_agenda.sql); cada chamada pega da fila as conexões na hora (`fontes_a_sincronizar`, com prazo
@@ -80,6 +80,47 @@ export function tipoDaRodada(c: Pick<NaFila, "estado" | "revisada_em">, agora = 
 
 const min = (a: string, b: string) => (a < b ? a : b)
 const max = (a: string, b: string) => (a > b ? a : b)
+
+/** Até quantas miniaturas uma rodada copia e quanto tempo dela isso pode levar (o resto fica para a próxima revisão). */
+const MINIATURAS_POR_RODADA = 80
+const TEMPO_DAS_MINIATURAS_MS = 25_000
+const BUCKET = "criativos"
+const EXTENSAO: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" }
+
+/**
+ * Copia para o Storage as miniaturas dos anúncios que precisam (PD-107): sem cópia, criativo trocado ou cópia velha
+ * (`fonte_miniaturas_a_copiar`). O endereço da Meta expira; a cópia fica no bucket público `criativos`, em
+ * `<conexão>/<anúncio>-<criativo>.<ext>`, e o banco guarda o endereço público. Falha numa imagem não para a
+ * sincronização: ela tenta de novo na próxima revisão.
+ */
+export async function copiarMiniaturas(banco: SupabaseClient, meta: Pick<ClienteDaMeta, "baixarImagem">, conexao: string, entidades: Entidade[], ate: number): Promise<number> {
+  const comImagem = entidades.filter((e) => e.nivel === "anuncio" && e.imagem)
+  if (!comImagem.length) return 0
+  const pedir = (await chamar(banco, "fonte_miniaturas_a_copiar", {
+    p_conexao: conexao,
+    p_linhas: comImagem.map((e) => ({ id: e.id, criativo: e.imagem?.criativo })),
+    p_limite: MINIATURAS_POR_RODADA,
+  })) as string[]
+  const porId = new Map(comImagem.map((e) => [e.id, e]))
+  const feitas: { id: string; criativo: string; url: string; formato: string }[] = []
+  for (const id of pedir ?? []) {
+    if (Date.now() > ate) break
+    const img = porId.get(id)?.imagem
+    if (!img) continue
+    const baixada = await meta.baixarImagem(img.origem)
+    if (!baixada) continue
+    const caminho = `${conexao}/${id.replace(/\W/g, "")}-${img.criativo.replace(/\W/g, "")}.${EXTENSAO[baixada.tipo] ?? "jpg"}`
+    const { error } = await banco.storage.from(BUCKET).upload(caminho, baixada.bytes, { contentType: baixada.tipo, upsert: true, cacheControl: "604800" })
+    if (error) {
+      console.error("sincronizar: miniatura", id, error.message)
+      continue
+    }
+    const url = banco.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl
+    feitas.push({ id, criativo: img.criativo, url, formato: img.formato })
+  }
+  if (feitas.length) await chamar(banco, "fonte_gravar_miniaturas", { p_conexao: conexao, p_linhas: feitas })
+  return feitas.length
+}
 
 /** Nomes que só as métricas trazem (campanha arquivada não vem na lista de campanhas): gravados sem status. */
 function nomesDasMetricas(linhas: LinhaDoDia[]): Entidade[] {
@@ -167,6 +208,10 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
   if (tipo === "revisao" || (primeira && !c.sincronizada_ate)) {
     const entidades = await meta.entidades(token, c.conta_id, c.moeda)
     await gravarEmLotes(banco, "fonte_gravar_entidades", c.id, c.conta_id, entidades)
+    // As miniaturas, com uma fatia do tempo da rodada: a importação dos dias vem antes de tudo.
+    await copiarMiniaturas(banco, meta, c.id, entidades, Math.min(fim - 5_000, Date.now() + TEMPO_DAS_MINIATURAS_MS)).catch((e) =>
+      console.error("sincronizar: miniaturas", c.id, e instanceof Error ? e.message : e),
+    )
   }
 
   let janelas = 0

@@ -264,6 +264,6 @@ export function chipsDoContexto(c: ContextoFixado): { chave: keyof ContextoFixad
   return [
     c.campanha && { chave: "campanha" as const, texto: c.campanha.nome ? `Campanha: ${c.campanha.nome}` : "Campanha da Meta Ads" },
     c.achado && { chave: "achado" as const, texto: c.achado.titulo ? `Achado: ${c.achado.titulo}` : "Achado de origem" },
-    c.material && { chave: "material" as const, texto: c.material.titulo ? `Material: ${c.material.titulo}` : "Material de Processos" },
+    c.material && { chave: "material" as const, texto: c.material.titulo ? `Material: ${c.material.titulo}` : "Material de Conhecimento" },
   ].filter((x): x is { chave: keyof ContextoFixado; texto: string } => !!x)
 }

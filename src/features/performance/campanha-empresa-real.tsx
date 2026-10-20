@@ -23,6 +23,7 @@ import { noPeriodo } from "@/lib/conta/periodo"
 import type { Vocabulario } from "@/lib/conta/tipos"
 import { reportLink } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
+import { Miniatura } from "@/components/widgets/miniatura"
 
 // 02.3 Detalhe da campanha (contrato 02.3 · PD-083 · PD-087): cabeçalho (status · objetivo · orçamento por dia) com as
 // ações (Perguntar à IA sobre ela · Pedir ao agente · Criar relatório), métricas, gráfico por dia, os achados dela, os
@@ -206,16 +207,19 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
   )
 }
 
-/** Um anúncio: nome e status, o texto do criativo (título · texto · chamada) e os números do período. */
+/** Um anúncio: a prévia do criativo (PD-107), nome e status, o texto do criativo (título · texto · chamada) e os números. */
 function CartaoDoAnuncio({ a, defs, vocabulario, moeda }: { a: AnuncioComCriativo; defs: Record<IdDaMetrica, DefinicaoDaMetrica>; vocabulario: Vocabulario; moeda: string }) {
   const numeros: IdDaMetrica[] = vocabulario === "venda" ? ["spend", "leads", "cpl", "ctr", "roas"] : ["spend", "leads", "cpl", "ctr"]
   return (
     <li className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
-      <div className="flex items-start justify-between gap-2">
-        <span title={a.nome} className="min-w-0 truncate text-sm font-medium">
-          {a.nome}
-        </span>
-        <StatusBadge status={statusDaMeta(a.status).rotulo} />
+      <div className="flex items-start gap-3">
+        <Miniatura src={a.miniatura} alt={a.nome} formato={a.formato ?? undefined} className="size-16" />
+        <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
+          <span title={a.nome} className="min-w-0 truncate text-sm font-medium">
+            {a.nome}
+          </span>
+          <StatusBadge status={statusDaMeta(a.status).rotulo} />
+        </div>
       </div>
       {a.criativo ? (
         <div className="flex flex-col gap-1 text-sm">

@@ -22,7 +22,7 @@ export function MarketingOs() {
   if (!empresaAberta)
     return (
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-2">
-        <h1 className="font-display text-2xl font-semibold">Marketing OS</h1>
+        <h1 className="font-display text-2xl font-semibold">Agentes</h1>
         <p className="text-sm text-muted-foreground">
           Abra uma empresa para conversar com os agentes.{" "}
           <Link to="/" className="font-medium text-link underline-offset-2 hover:underline">
@@ -167,7 +167,7 @@ function Moldura({ empresa }: { empresa: EmpresaReal }) {
     // visível logo acima (uma linha e a margem), a moldura começa abaixo dele e encolhe o mesmo tanto: sem cobrir o aviso e
     // sem segunda rolagem.
     <div className="-m-6 -mb-8 flex h-[calc(100svh-3.5rem)] min-h-[32rem] bg-background [p:not(.sr-only)+&]:mt-0 [p:not(.sr-only)+&]:h-[calc(100svh-7.25rem)]">
-      <aside aria-label="Conversas do Marketing OS" className="hidden w-[260px] shrink-0 flex-col border-r bg-canvas md:flex">
+      <aside aria-label="Conversas com os agentes" className="hidden w-[260px] shrink-0 flex-col border-r bg-canvas md:flex">
         {barra()}
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -176,7 +176,7 @@ function Moldura({ empresa }: { empresa: EmpresaReal }) {
       <Sheet open={abertas} onOpenChange={setAbertas}>
         <SheetContent side="left" className="w-[85vw] max-w-[300px] gap-0 bg-canvas p-0 pt-12">
           <SheetTitle className="sr-only">Conversas</SheetTitle>
-          <SheetDescription className="sr-only">As suas conversas com os agentes do Marketing OS.</SheetDescription>
+          <SheetDescription className="sr-only">As suas conversas com os agentes.</SheetDescription>
           {barra(() => setAbertas(false))}
         </SheetContent>
       </Sheet>

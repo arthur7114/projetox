@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { chamarApi } from "@/lib/conta/api"
 import { abrirDepoisDeEntrar, voltarSeguro } from "@/lib/conta/destino"
 import type { Eu } from "@/lib/conta/tipos"
+import { enderecoDoApp } from "@/lib/endereco-do-app"
 
 // Ajudas das telas de conta (20 a 20.3): erro do login, espera do reenviar, links do e-mail e o destino depois
 // da sessão aberta.
@@ -37,9 +38,9 @@ export function casoDoErro(error: AuthError): ErroDeLogin {
   return "outro"
 }
 
-/** Endereço de volta dos links do e-mail: a origem de quem pediu (produção ou preview · ADR-002 › Q74 A). */
+/** Endereço de volta dos links do e-mail: o endereço oficial do app (PD-103 · ADR-002 › Q74 A). */
 export function linkDeConfirmacao(convite?: string | null) {
-  return `${window.location.origin}/confirmar?de=cadastro${convite ? `&convite=${encodeURIComponent(convite)}` : ""}`
+  return `${enderecoDoApp()}/confirmar?de=cadastro${convite ? `&convite=${encodeURIComponent(convite)}` : ""}`
 }
 
 /**

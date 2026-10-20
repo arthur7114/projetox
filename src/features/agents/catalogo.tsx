@@ -45,12 +45,12 @@ export function NovaConversa() {
     )
   }, [catalogo, busca, filtro, soFavoritos, favoritos])
 
-  useAskScreenContext("Marketing OS", catalogo ? [`${catalogo.agentes.length} agentes`, ...(ia ? [`Saldo de créditos de IA: ${ia.saldo}`] : [])] : undefined)
+  useAskScreenContext("Agentes", catalogo ? [`${catalogo.agentes.length} agentes`, ...(ia ? [`Saldo de créditos de IA: ${ia.saldo}`] : [])] : undefined)
 
   return (
     <>
       <Topo>
-        <span className="truncate text-sm font-medium">Marketing OS</span>
+        <span className="truncate text-sm font-medium">Agentes</span>
       </Topo>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">

@@ -14,6 +14,8 @@ import { z } from "zod"
 export const UNIDADES = ["brl", "int", "num", "pct", "x"] as const
 export const Unidade = z.enum(UNIDADES)
 export type Unidade = z.infer<typeof Unidade>
+/** A unidade das métricas dos dashboards ("dec": a posição média do Search Console, PD-123) no formato do widget. */
+export const unidadeDoWidget = (u: Unidade | "dec"): Unidade => (u === "dec" ? "num" : u)
 
 /** Para que lado a métrica é boa: decide a cor da variação. Investimento e volume de entrega são neutros. */
 export const Melhor = z.enum(["maior", "menor", "neutro"])

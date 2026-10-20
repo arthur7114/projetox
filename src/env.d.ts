@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_PUBLISHABLE_KEY: string
   readonly VITE_URL_TERMOS: string
   readonly VITE_URL_PRIVACIDADE: string
+  /** O endereço oficial do app (PD-103); vazio no local e no e2e. */
+  readonly VITE_APP_URL: string
 }
 
 interface ImportMeta {

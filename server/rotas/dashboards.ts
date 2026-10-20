@@ -502,7 +502,7 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const historico = historicoDaConversa(messages.slice(0, -1), ctx.empresa.vocabulario)
 
     const at = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
-    // O uso soma a cada chamada ao modelo e é registrado sempre, também quando a geração falha no meio ou a pessoa para
+    // Os créditos saíram do produto (PD-131): a prévia não cobra nem é bloqueada por saldo. O uso soma a cada chamada ao modelo e é registrado sempre, também quando a geração falha no meio ou a pessoa para
     // (PD-084 · como em server/rotas/ia.ts).
     const uso = usoVazio()
     const ui = createUIMessageStream<MensagemDoCompositor>({
@@ -552,7 +552,7 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
           } else {
             writer.write({ type: "data-notice", data: { texto: "Não consegui montar agora. Tente de novo em instantes." } })
           }
-          writer.write({ type: "finish", finishReason: "stop", messageMetadata: { at, creditos: 0 } })
+          writer.write({ type: "finish", finishReason: "stop", messageMetadata: { at } })
         } finally {
           waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "dashboards", modelo: ia.modelo, uso, origem: ia.origem }))
         }

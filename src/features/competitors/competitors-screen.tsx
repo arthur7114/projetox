@@ -19,12 +19,12 @@ const dias = (n: number) => `${n} ${n === 1 ? "dia" : "dias"}`
 // os alertas. Dado de exemplo não vai para a IA de verdade: os alertas não têm "Perguntar à IA" (a resposta gastaria
 // crédito sobre marca fictícia) e o contexto da tela para o Perguntar à IA diz só que a área é de exemplo.
 export function CompetitorsScreen() {
-  useAskScreenContext("Análise competitiva", ["Área em Beta com dados de exemplo; nada nela é da empresa aberta"])
+  useAskScreenContext("Concorrentes", ["Área em Beta com dados de exemplo; nada nela é da empresa aberta"])
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold">Análise competitiva</h1>
+        <h1 className="font-display text-2xl font-semibold">Concorrentes</h1>
         <p className="text-sm text-muted-foreground">
           {VOCE} e {CONCORRENTES.length} concorrentes · Meta Ads e Google Ads
         </p>

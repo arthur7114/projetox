@@ -1,15 +1,18 @@
 import type { FileUIPart, UIMessage } from "ai"
 
+import type { Widget } from "@shared/widgets/esquema"
+
 import type { Answer, Feedback } from "@/lib/ia/resposta"
 
 // A mensagem do Perguntar à IA (contrato 05): o formato que o servidor emite (server/rotas/ia.ts), que a conversa no
 // banco guarda e que a tela desenha. A pergunta leva texto e, com a PD-089, imagens (`file` com `anexo:<id>`); a
 // resposta leva as consultas (`tool-*`), a resposta no padrão de evidência, onde conferir e as próximas perguntas.
 
-/** Partes de dado da resposta: a evidência (PD-016) e as próximas perguntas. */
+/** Partes de dado da resposta: a evidência (PD-016), as próximas perguntas e os widgets da biblioteca (PD-104). */
 export type PartesDeDadoDaIa = {
   answer: Answer
   suggestions: { items: string[] }
+  widget: Widget
 }
 
 /** `at`: a hora da mensagem · `feedback`: Útil / Não útil da resposta (Q44 A · PD-056), guardado na própria mensagem. */

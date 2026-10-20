@@ -141,7 +141,7 @@ export function ConversaComAgente() {
     return (
       <>
         <Topo>
-          <span className="truncate text-sm font-medium">Marketing OS</span>
+          <span className="truncate text-sm font-medium">Agentes</span>
         </Topo>
         {mos.erroDoCatalogo ? (
           <p className="p-6 text-sm text-muted-foreground">Não foi possível carregar o agente. Recarregue a página.</p>
@@ -157,7 +157,7 @@ export function ConversaComAgente() {
     return (
       <>
         <Topo>
-          <span className="truncate text-sm font-medium">Marketing OS</span>
+          <span className="truncate text-sm font-medium">Agentes</span>
         </Topo>
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 p-6">
           <h1 className="font-display text-2xl font-semibold">Agente não encontrado</h1>
@@ -284,7 +284,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
     }
   }, [s.carregando, s.id, agente.id, criarChat, navigate])
 
-  useAskScreenContext("Marketing OS", [`Agente: ${agente.nome}`, ...chipsDoContexto(contexto).map((c) => c.texto)])
+  useAskScreenContext("Agentes", [`Agente: ${agente.nome}`, ...chipsDoContexto(contexto).map((c) => c.texto)])
 
   /** A conversa nova ganha id e chat no primeiro envio, e o id vai para a URL (voltar da compra de créditos reabre ela). */
   const iniciar = (): Chat<MensagemDoAgente> => {

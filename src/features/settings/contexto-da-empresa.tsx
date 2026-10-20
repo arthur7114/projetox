@@ -47,7 +47,7 @@ const ERRO: Record<string, string> = {
   nome_obrigatorio: "Digite o nome da empresa.",
 }
 
-const QUEM_LE = "O Perguntar à IA, os agentes, o Mercado e o Monitor de GEO leem este dossiê."
+const QUEM_LE = "O Perguntar à IA, os Agentes, o Mercado e o Monitor de GEO leem este dossiê."
 const ORIGEM: Record<Origem, string> = { site: "pelo site", conversa: "pela conversa", manual: "à mão" }
 
 const escolhaDe = (c: ContextoDaEmpresa): Escolha => (c.vocabularioAutomatico ? "automatico" : c.vocabulario)

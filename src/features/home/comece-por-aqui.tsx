@@ -118,7 +118,7 @@ export function ComecePorAqui({ empresa, conexao }: { empresa: EmpresaReal; cone
   const lista: Passo[] = [
     passoDaMeta(conexao, empresa),
     ia.dados?.ligada
-      ? { id: "ia", estado: "feito", titulo: "IA ligada", texto: "Perguntar à IA, a leitura dos achados e os agentes do Marketing OS já respondem.", acao: null, ajustar: gerencia ? IA : undefined }
+      ? { id: "ia", estado: "feito", titulo: "IA ligada", texto: "Perguntar à IA, a leitura dos achados e os Agentes já respondem.", acao: null, ajustar: gerencia ? IA : undefined }
       : {
           id: "ia",
           estado: "falta",

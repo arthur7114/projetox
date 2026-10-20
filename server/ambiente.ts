@@ -61,13 +61,18 @@ export type Ambiente = {
 /** `ambiente` só vem quando nada falta. */
 export type LeituraDoAmbiente = { ambiente?: Ambiente; faltam: string[] }
 
+/** O endereço oficial do The Growth OS (PD-103): o link público, os e-mails e os retornos saem com ele em produção. */
+export const ENDERECO_OFICIAL = "https://os.thegrowthco.com.br"
+
 /**
- * APP_URL ou, na Vercel, o endereço do deploy (o de produção em produção; o da branch no preview). Nunca o `Host` da
- * requisição fora de localhost: um cabeçalho forjado mandaria o link do convite para outro domínio.
+ * APP_URL ou, na Vercel, o endereço oficial em produção e o da branch no preview. Nunca o `Host` da requisição fora de
+ * localhost (um cabeçalho forjado mandaria o link do convite para outro domínio), nem o domínio velho
+ * (projetox-phi.vercel.app): o link público saía com ele quando o pedido vinha de lá (reunião de 19/10).
  */
-function enderecoDoApp(env: NodeJS.ProcessEnv): string | undefined {
-  if (env.APP_URL) return env.APP_URL.replace(/\/+$/, "")
-  const host = env.VERCEL_ENV === "production" ? (env.VERCEL_PROJECT_PRODUCTION_URL ?? env.VERCEL_URL) : (env.VERCEL_BRANCH_URL ?? env.VERCEL_URL)
+export function enderecoDoApp(env: NodeJS.ProcessEnv): string | undefined {
+  if (env.APP_URL?.trim()) return env.APP_URL.trim().replace(/\/+$/, "")
+  if (env.VERCEL_ENV === "production") return ENDERECO_OFICIAL
+  const host = env.VERCEL_BRANCH_URL ?? env.VERCEL_URL
   return host ? `https://${host}` : undefined
 }
 

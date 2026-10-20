@@ -52,7 +52,7 @@ function RootItem({ item, icon: Icon }: { item: NavItem; icon: LucideIcon }) {
 }
 
 /**
- * Item com submenu (Inteligência · Processos · Administração), como no print: o pai no mesmo nível de
+ * Item com submenu (Inteligência · Mercado · Administração), como no print: o pai no mesmo nível de
  * Início e os filhos recuados logo abaixo. O pai abre e fecha a lista; fechado, ele acende quando a pessoa
  * está num dos filhos. No rail de ícones a lista recuada não cabe: o pai abre um menu ao lado.
  */
@@ -76,6 +76,7 @@ function GroupItem({ title, icon: Icon, items, open, onOpenChange }: { title: st
                 <DropdownMenuItem key={c.to} render={<NavLink to={c.to} />}>
                   {c.title}
                   {c.soon && <span className="ml-auto text-xs text-muted-foreground">em breve</span>}
+                  {c.beta && <span className="ml-auto text-xs text-muted-foreground">beta</span>}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>
@@ -99,6 +100,7 @@ function GroupItem({ title, icon: Icon, items, open, onOpenChange }: { title: st
               <SidebarMenuSubButton isActive={isNavActive(pathname, c)} render={<NavLink to={c.to} />}>
                 <span>{c.title}</span>
                 {c.soon && <Soon />}
+                {c.beta && <Beta />}
               </SidebarMenuSubButton>
             </SidebarMenuSubItem>
           ))}

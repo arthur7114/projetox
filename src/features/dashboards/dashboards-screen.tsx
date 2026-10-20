@@ -11,9 +11,9 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/components/dialogos"
-import { creditos, diaDoInstante, fontesDaLinha, nomesDasFontes, precisaDe, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
+import { diaDoInstante, fontesDaLinha, nomesDasFontes, precisaDe, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
-import { CUSTO_DO_DASHBOARD, relatorioDoDashboard, useCentralDeDashboards, type DashboardSalvo, type PredefinidoNaLista } from "@/lib/conta/dashboards"
+import { relatorioDoDashboard, useCentralDeDashboards, type DashboardSalvo, type PredefinidoNaLista } from "@/lib/conta/dashboards"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { formatar } from "@/lib/conta/metricas"
 import { cn } from "@/lib/utils"
@@ -53,7 +53,6 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
       .map((d) => `${d.titulo}: ${d.numeros.map((n) => `${n.rotulo} ${formatar(n.unidade, n.atual, moeda)}`).join(", ") || d.descricao}`),
     ...(precisam.length ? [`Precisam de conector: ${precisam.map((d) => d.titulo).join(", ")}`] : []),
     `Seus dashboards: ${dados?.salvos.length ?? 0}`,
-    `Criar dashboard: ${creditos(CUSTO_DO_DASHBOARD)} por dashboard gerado`,
   ])
 
   useEffect(() => {
@@ -108,7 +107,7 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
               <Skeleton className="h-12 w-full" />
             ) : dados.salvos.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Descreva o que quer ver e a IA monta com o dado da Meta Ads. {creditos(CUSTO_DO_DASHBOARD)} por dashboard gerado.{" "}
+                Descreva o que quer ver e a IA monta com o dado da Meta Ads.{" "}
                 <Link to="/dashboards/novo" className={LINK}>
                   Criar dashboard
                 </Link>

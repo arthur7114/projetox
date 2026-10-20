@@ -106,7 +106,7 @@ export function GeoScreen() {
             <p className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground">
               Para uma pauta com os dados da sua empresa, use o Planejador de conteúdo.
               <Link to="/agents/content-plan" className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
-                Abrir no Marketing OS
+                Abrir nos Agentes
               </Link>
             </p>
           </div>

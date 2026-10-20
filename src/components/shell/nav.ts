@@ -1,15 +1,4 @@
-import {
-  BarChart3,
-  FolderOpen,
-  GraduationCap,
-  Handshake,
-  Home,
-  Radar,
-  ScanSearch,
-  Settings,
-  Waypoints,
-  type LucideIcon,
-} from "lucide-react"
+import { BarChart3, BookOpen, Bot, Home, Radar, ScanSearch, Settings, type LucideIcon } from "lucide-react"
 
 export type NavItem = {
   title: string
@@ -24,12 +13,14 @@ export type NavItem = {
 /** Item raiz com ícone; `children` = submenu do print (abre e fecha). */
 export type NavEntry = NavItem & { icon: LucideIcon; children?: undefined } | { id: string; title: string; icon: LucideIcon; children: NavItem[] }
 
-// Menu da revisão de 24/09 (PD-065 · information-architecture.md › Navegação), que substitui o print da PD-044:
-// item, submenu, ordem e nome só mudam com decisão. Rótulos em pt-BR (PD-023) — "Dashboards" e "Marketing OS"
-// ficam como no print; as rotas seguem em inglês por serem identificador técnico.
+// Menu do The Growth OS (PD-103 · information-architecture.md › Navegação), que substitui o da PD-065: Agentes (era
+// Marketing OS) logo abaixo do Início, o grupo Mercado (Concorrentes e Tendências, era Análise competitiva) e
+// Conhecimento (era Processos). Formações e Serviços saem do menu, da paleta e dos links, e as rotas levam ao Início.
+// Item, submenu, ordem e nome só mudam com decisão; as rotas seguem em inglês por serem identificador técnico.
 // Fora do menu: Desempenho e E-commerce (dashboards), o Dashboard montado (/dashboards/:id) e Achados (Início).
 export const nav: NavEntry[] = [
   { title: "Início", to: "/", icon: Home, also: ["/intelligence"] },
+  { title: "Agentes", to: "/agents", icon: Bot },
   {
     id: "inteligencia",
     title: "Inteligência",
@@ -40,12 +31,17 @@ export const nav: NavEntry[] = [
       { title: "Metas", to: "/goals" },
     ],
   },
-  { title: "Análise competitiva", to: "/competitors", icon: ScanSearch, beta: true },
+  {
+    id: "mercado",
+    title: "Mercado",
+    icon: ScanSearch,
+    children: [
+      { title: "Concorrentes", to: "/competitors", beta: true },
+      { title: "Tendências", to: "/trends", soon: true },
+    ],
+  },
   { title: "Monitor de GEO", to: "/geo", icon: Radar, beta: true },
-  { title: "Marketing OS", to: "/agents", icon: Waypoints },
-  { title: "Formações", to: "/learn", icon: GraduationCap },
-  { title: "Processos", to: "/processes", icon: FolderOpen },
-  { title: "Serviços", to: "/services", icon: Handshake },
+  { title: "Conhecimento", to: "/processes", icon: BookOpen },
   {
     id: "administracao",
     title: "Administração",

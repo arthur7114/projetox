@@ -8,6 +8,7 @@ import { bancoDaPessoa, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { somarDias } from "../fontes/meta.js"
 import { chamadaLegivel } from "../fontes/chamadas.js"
 import type { AppDaApi } from "../tipos.js"
+import { miniaturasDe } from "../fontes/miniaturas.js"
 
 // Métricas da Meta Ads para as telas da empresa real (fase 3 do ADR-002 · PD-081), lidas com a sessão da pessoa (o
 // banco confere se ela é da empresa). A API devolve somas; taxas (CPA, ROAS, CTR, CPM) a tela calcula das somas, com
@@ -15,7 +16,7 @@ import type { AppDaApi } from "../tipos.js"
 //
 //   GET /api/empresas/:id/midia?de&ate&comparar[&campanha][&status]   dias do período e do de comparação + campanhas
 //   GET /api/empresas/:id/midia/entidades?nivel&de&ate&comparar[&pai][&id]   conjuntos e anúncios (ou uma entidade)
-//   GET /api/empresas/:id/midia/anuncios?de&ate[&campanha]      os anúncios com o texto do criativo (até 20)
+//   GET /api/empresas/:id/midia/anuncios?de&ate[&campanha]      os anúncios com o texto e a miniatura do criativo (até 20)
 //
 // `status` (ativas · outras) troca os dias pelos das campanhas daquele status: o gráfico do Desempenho segue o filtro.
 // Os dois filtros não andam juntos: `status` é da conta inteira e `campanha` é uma só (a combinação é recusada).
@@ -171,12 +172,17 @@ export function rotasDaMidia(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) 
     }
     const { data, error } = await banco(c).rpc("anuncios_da_empresa", { p_empresa: empresa, p_de: q.de, p_ate: q.ate, p_campanha: q.campanha ?? null })
     if (error) return responderErro(c, error)
-    const anuncios = ((data ?? []) as Anuncio[]).map((a) => ({
+    const linhas = (data ?? []) as Anuncio[]
+    // A miniatura copiada para o Storage (PD-107); sem ela, o cartão mostra o quadro neutro.
+    const miniaturas = await miniaturasDe(banco(c), empresa, linhas.map((a) => a.id))
+    const anuncios = linhas.map((a) => ({
       id: a.id,
       nome: a.nome,
       status: a.status,
       conjunto: a.conjunto,
       criativo: criativo(a.criativo),
+      miniatura: miniaturas[a.id]?.url ?? null,
+      formato: miniaturas[a.id]?.formato ?? null,
       atual: somas({ ...a, cliques_no_link: a.cliquesNoLink }),
     }))
     return c.json({ anuncios })

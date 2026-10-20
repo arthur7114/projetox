@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
 import { ferramentasDeLeitura } from "./ferramentas.js"
+import { ferramentaDeWidgets } from "./widgets.js"
 import { comCache, criarModelo, type IaPronta } from "./modelo.js"
 import { hojeEmBrasilia, horaEDia, nomes, VOZ, type Vocabulario } from "./textos.js"
 
@@ -18,32 +19,36 @@ import { hojeEmBrasilia, horaEDia, nomes, VOZ, type Vocabulario } from "./textos
 // resposta inteira (um nome de campanha com mais de 40 caracteres na tabela). `lerResposta` corta e limpa, e a tela
 // recebe sempre o formato de `RespostaDoCopiloto`.
 
+/** Célula, valor ou rótulo: o modelo às vezes manda número onde o schema pedia texto ("7.57"); `lerResposta` formata. */
+const Texto = z.union([z.string(), z.number(), z.null()])
+
 export const EsquemaDaResposta = z.object({
   nota: z.string().nullish().describe("Aviso acima da evidência: premissa da pergunta que o dado contradiz, período sem dado. Até 300 caracteres."),
-  dado: z.string().describe("Os números que respondem, com o período e a comparação. Até 700 caracteres."),
+  dado: z.string().describe("Os números que respondem, com o período e a comparação. Até 700 caracteres. Numa saudação ou pergunta sem número, a resposta curta."),
   interpretacao: z.string().nullish().describe("O que o dado quer dizer. Só se a pergunta pedir. Até 500 caracteres."),
   hipotese: z.string().nullish().describe("Uma explicação possível, nunca afirmada como causa. Só se a pergunta pedir. Até 500 caracteres."),
   recomendacao: z.string().nullish().describe("O que fazer, com o dado que apoia. Só se a pergunta pedir. Até 500 caracteres."),
   kpis: z
     .array(
       z.object({
-        rotulo: z.string().describe("Até 30 caracteres."),
-        valor: z.string().describe("O número formatado, até 30 caracteres."),
-        variacao: z.string().nullish().describe('Como "+12%", até 20 caracteres.'),
+        rotulo: Texto.describe("Até 30 caracteres."),
+        valor: Texto.describe("O número formatado, até 30 caracteres."),
+        variacao: Texto.optional().describe('Como "+12%", até 20 caracteres.'),
       }),
     )
     .nullish()
     .describe("Até 4 números com rótulo."),
   tabela: z
     .object({
-      colunas: z.array(z.string()).describe("De 2 a 6 colunas, até 30 caracteres cada."),
-      linhas: z.array(z.array(z.string())).describe("Até 8 linhas, uma célula por coluna, até 40 caracteres cada."),
+      colunas: z.array(Texto).describe("De 2 a 6 colunas, até 30 caracteres cada."),
+      linhas: z.array(z.array(Texto)).describe("Até 8 linhas, uma célula por coluna, até 40 caracteres cada."),
     })
     .nullish()
     .describe("Uma tabela curta quando a resposta compara entidades (campanhas, conjuntos)."),
-  periodo: z.string().describe('O período lido, como "24–30 set vs 17–23 set". Até 60 caracteres.'),
-  semDado: z.boolean().describe("true quando as fontes conectadas não têm o dado que a pergunta pede."),
-  sugestoes: z.array(z.string()).describe("Até 3 próximas perguntas curtas (até 80 caracteres), em minúsculas, sem repetir a feita."),
+  periodo: z.string().nullish().describe('O período lido, como "24–30 set vs 17–23 set". Até 60 caracteres.'),
+  semDado: z.boolean().nullish().describe("true quando as fontes conectadas não têm o dado que a pergunta pede."),
+  conversa: z.boolean().nullish().describe("true quando a mensagem não pede número (saudação, agradecimento, pergunta sobre como usar): a tela mostra o texto sem o rótulo de dado."),
+  sugestoes: z.array(z.string()).nullish().describe("Até 3 próximas perguntas curtas (até 80 caracteres), em minúsculas, sem repetir a feita."),
 })
 
 /** A resposta como a API usa e a tela desenha: cortada nos limites, sem null. */
@@ -57,38 +62,47 @@ export type RespostaDoCopiloto = {
   tabela?: { colunas: string[]; linhas: string[][] }
   periodo: string
   semDado: boolean
+  /** Saudação ou pergunta sem número: a tela não põe o rótulo "dado". */
+  conversa?: boolean
   sugestoes: string[]
 }
 
-const cortar = (s: string | null | undefined, n: number): string => {
-  const t = (s ?? "").trim()
+/** Número que veio no lugar de texto vira texto no formato brasileiro ("7.57" → "7,57"). */
+const comoTexto = (x: unknown): string => (typeof x === "number" && Number.isFinite(x) ? x.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : typeof x === "string" ? x : "")
+
+const cortar = (s: unknown, n: number): string => {
+  const t = comoTexto(s).trim()
   return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t
 }
 
+const lista = (x: unknown): unknown[] => (Array.isArray(x) ? x : [])
+
 /**
- * O que o modelo mandou em `responder` (a entrada crua, como vem no stream ou no passo), cortado e limpo: null vira
- * ausente; texto acima do limite termina em "…"; KPIs, sugestões, colunas e linhas além do limite saem; a tabela com
- * menos de 2 colunas sai. Nula quando não há `dado`.
+ * O que o modelo mandou em `responder` (a entrada crua, como vem no stream ou no passo), cortado e limpo, campo a campo:
+ * null vira ausente; número vira texto; texto acima do limite termina em "…"; KPIs, sugestões, colunas e linhas além do
+ * limite saem; a tabela com menos de 2 colunas sai. Um campo torto não derruba a resposta inteira (era a causa do "Não
+ * consegui responder agora" intermitente: uma célula numérica na tabela invalidava tudo). Nula só sem `dado`.
  */
 export function lerResposta(entrada: unknown): RespostaDoCopiloto | null {
-  const lido = EsquemaDaResposta.safeParse(entrada)
-  if (!lido.success) return null
-  const r = lido.data
+  if (!entrada || typeof entrada !== "object") return null
+  const r = entrada as Record<string, unknown>
   const dado = cortar(r.dado, 700)
   if (!dado) return null
   const opcional = <K extends "nota" | "interpretacao" | "hipotese" | "recomendacao">(k: K, n: number) => {
     const t = cortar(r[k], n)
     return t ? ({ [k]: t } as { [P in K]: string }) : {}
   }
-  const kpis = (r.kpis ?? [])
-    .map((k) => {
+  const kpis = lista(r.kpis)
+    .map((x) => {
+      const k = (x ?? {}) as Record<string, unknown>
       const variacao = cortar(k.variacao, 20)
       return { rotulo: cortar(k.rotulo, 30), valor: cortar(k.valor, 30), ...(variacao ? { variacao } : {}) }
     })
     .filter((k) => k.rotulo && k.valor)
     .slice(0, 4)
-  const colunas = (r.tabela?.colunas ?? []).slice(0, 6).map((c) => cortar(c, 30))
-  const linhas = colunas.length >= 2 ? (r.tabela?.linhas ?? []).slice(0, 8).map((l) => colunas.map((_, i) => cortar(l[i], 40))) : []
+  const t = (r.tabela ?? {}) as Record<string, unknown>
+  const colunas = lista(t.colunas).slice(0, 6).map((c) => cortar(c, 30))
+  const linhas = colunas.length >= 2 ? lista(t.linhas).filter(Array.isArray).slice(0, 8).map((l) => colunas.map((_, i) => cortar((l as unknown[])[i], 40))) : []
   return {
     ...opcional("nota", 300),
     dado,
@@ -98,8 +112,9 @@ export function lerResposta(entrada: unknown): RespostaDoCopiloto | null {
     ...(kpis.length ? { kpis } : {}),
     ...(linhas.length ? { tabela: { colunas, linhas } } : {}),
     periodo: cortar(r.periodo, 60),
-    semDado: r.semDado,
-    sugestoes: r.sugestoes.map((s) => cortar(s, 80)).filter(Boolean).slice(0, 3),
+    semDado: r.semDado === true,
+    ...(r.conversa === true ? { conversa: true } : {}),
+    sugestoes: lista(r.sugestoes).map((s) => cortar(s, 80)).filter(Boolean).slice(0, 3),
   }
 }
 
@@ -108,6 +123,8 @@ export type Pergunta = {
   nome: string
   segmento: string | null
   vocabulario: Vocabulario
+  /** Moeda da conta (dos widgets). */
+  moeda?: string | null
   /** Nula quando a Meta Ads ainda não está conectada (ou na primeira sincronização). */
   conta: { nome: string | null; moeda: string | null; atualizadaEm: string | null; sincronizadaAte: string | null } | null
   /** A Meta Ads está conectada e importando o histórico (primeira sincronização): ainda sem dado, mas não falta conectar. */
@@ -153,6 +170,8 @@ function instrucoes(p: Pergunta): string {
     "- Busque os números com as ferramentas antes de responder; para comparar, use a comparação da própria ferramenta.",
     "- A mensagem da pessoa traz o contexto da tela (tela, entidade, período). Sem período na pergunta, use o do contexto.",
     "- Termine sempre chamando a ferramenta responder, uma vez, com a resposta inteira. Não escreva a resposta fora dela.",
+    "- Quando ver ajuda (evolução por dia, ranking, comparação, os criativos com a imagem, as metas do mês), chame mostrar_widget antes de responder: a tela desenha o gráfico ou os cartões junto da resposta, com o dado do banco. Até 2 por resposta; não repita em kpis ou tabela o que o widget mostra, e cite no dado os números do resumo que ele devolve.",
+    "- Saudação, agradecimento ou pergunta sobre como usar: responda curto em dado, marque conversa e não chame ferramenta de leitura.",
     "- A pessoa pode anexar imagens (print do Gerenciador de Anúncios, de um relatório, de um criativo). Leia o que a imagem mostra e diga, em dado, que o número veio do print; quando der, compare com a Meta Ads do mesmo período e aponte a diferença.",
     "",
     "A resposta:",
@@ -164,31 +183,44 @@ function instrucoes(p: Pergunta): string {
   ].join("\n")
 }
 
-/** Cria o agente desta pergunta e devolve, junto, os períodos que as ferramentas leram (para as fontes da resposta). */
+/**
+ * Cria o agente desta pergunta e devolve, junto, os períodos que as ferramentas leram (para as fontes da resposta) e se
+ * `responder` recebeu uma resposta válida (a conversa só para aí: um `responder` recusado volta ao modelo para ele
+ * corrigir, em vez de encerrar sem resposta).
+ */
 export function criarCopiloto(ia: IaPronta, banco: SupabaseClient, p: Pergunta) {
   const lidos = new Set<string>()
+  const entrega: { resposta: RespostaDoCopiloto | null } = { resposta: null }
   // As mesmas ferramentas de leitura dos agentes do Marketing OS (server/ia/ferramentas.ts); o Copiloto usa cinco, com o
   // resumo de sempre na tela (a das fontes novas, GA4, Search Console, loja e CRM, entrou com a PD-127).
   const { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados, consultar_fontes: consultarFontes } = ferramentasDeLeitura(
     banco,
     { empresa: p.empresa, vocabulario: p.vocabulario },
     lidos,
-    "copiloto",
+    // O resumo que a tela mostra de cada consulta sai com acento e dinheiro em reais ("Custo por conversa R$ 7,57"), não
+    // com a chave crua ("Custo_por_conversa 7.57"), como nos Agentes.
+    "agentes",
   )
 
   const responder = createTool({
     id: "responder",
     description: "Entrega a resposta à pessoa, no padrão de evidência. Chame uma vez, no fim, depois de ler os números.",
     inputSchema: EsquemaDaResposta,
-    execute: async () => ({ ok: true }),
+    execute: async (entrada) => {
+      const lida = lerResposta(entrada)
+      if (!lida) return { erro: "A resposta precisa de dado (texto). Chame responder de novo com o dado preenchido." }
+      entrega.resposta = lida
+      return { ok: true }
+    },
   })
+  const mostrar_widget = ferramentaDeWidgets(banco, { empresa: p.empresa, vocabulario: p.vocabulario, moeda: p.moeda ?? p.conta?.moeda ?? null }, lidos)
 
   const agente = new Agent({
     id: "copiloto-growth",
     name: "Copiloto de Growth",
     instructions: comCache(instrucoes(p)),
     model: criarModelo(ia),
-    tools: { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados, consultar_fontes: consultarFontes, responder },
+    tools: { consultar_midia: consultarMidia, detalhar_midia: detalharMidia, buscar_metas: buscarMetas, buscar_achados: buscarAchados, consultar_fontes: consultarFontes, mostrar_widget, responder },
   })
-  return { agente, lidos }
+  return { agente, lidos, entrega }
 }
