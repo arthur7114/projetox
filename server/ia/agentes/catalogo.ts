@@ -153,7 +153,7 @@ const CATALOGO: AgenteDoCatalogo[] = [
     requer: "ga4",
     precisaDeMidia: true,
     rotuloGerar: "Gerar análise",
-    ferramentas: ["contexto_da_empresa", ...MIDIA],
+    ferramentas: ["contexto_da_empresa", ...MIDIA, "consultar_fontes"],
     papel:
       "Você é o analista de funil. Leia o funil da página etapa a etapa (sessão, interação, envio ou compra), encontre a maior queda e proponha hipóteses de melhoria para a página, sem afirmar causa.",
   },
@@ -294,7 +294,7 @@ const CATALOGO: AgenteDoCatalogo[] = [
     requer: "ga4",
     precisaDeMidia: true,
     rotuloGerar: "Gerar diagnóstico",
-    ferramentas: MIDIA,
+    ferramentas: [...MIDIA, "consultar_fontes"],
     papel:
       "Você é o especialista em rastreamento. Cruze as campanhas da Meta Ads com as sessões e os eventos do GA4, encontre campanhas sem UTM e páginas sem evento de conversão, e proponha a convenção de nomes com as UTMs prontas.",
   },
@@ -348,7 +348,7 @@ const CATALOGO: AgenteDoCatalogo[] = [
     requer: "loja",
     precisaDeMidia: true,
     rotuloGerar: "Gerar análise",
-    ferramentas: ["contexto_da_empresa", ...MIDIA],
+    ferramentas: ["contexto_da_empresa", ...MIDIA, "consultar_fontes"],
     papel:
       "Você é o analista de e-commerce. Leia receita, pedidos, ticket médio e taxa de conversão por produto e etapa do funil da loja, cruze com a mídia e mostre onde a loja ganha e perde receita.",
   },
@@ -365,7 +365,7 @@ const CATALOGO: AgenteDoCatalogo[] = [
     descricao: "Propõe etapas, cadência e mensagens de acompanhamento. Sem CRM conectado, entrega um modelo sem número.",
     paraQuem: "Quem atende os leads e acompanha a venda até o fechamento.",
     oQuePedir: ["Etapas do funil de vendas", "Canal de contato"],
-    leSozinho: "Contexto da empresa (o CRM é um conector adicional)",
+    leSozinho: "O CRM conectado (negócios, etapas e vendas) e o contexto da empresa",
     processo: "Propor a cadência de acompanhamento de leads e clientes",
     saida: ["Etapas do funil", "Cadência", "Mensagens", "O que medir"],
     starters: ["Cadência para {lead} que não respondeu", "Etapas do meu funil de vendas"],
@@ -373,10 +373,10 @@ const CATALOGO: AgenteDoCatalogo[] = [
     requer: "crm",
     precisaDeMidia: false,
     rotuloGerar: "Gerar cadência",
-    ferramentas: ["contexto_da_empresa"],
+    ferramentas: ["contexto_da_empresa", "consultar_fontes"],
     papel: [
       "Você organiza o acompanhamento comercial: etapas do funil de vendas, cadência de contato (dia e canal de cada toque) e as mensagens de cada etapa.",
-      "Nenhum CRM está conectado: diga isso na entrega e entregue um modelo, sem número da operação (taxa de resposta, conversão, tempo de resposta). Os números que o modelo sugere medir ficam como o que medir, sem valor.",
+      "Com CRM conectado (HubSpot ou RD Station CRM), leia com consultar_fontes o funil aberto por etapa, os negócios criados, as vendas e a taxa de ganho, e ancore a cadência onde o funil trava. Sem CRM, diga isso na entrega e entregue um modelo, sem número da operação (taxa de resposta, conversão, tempo de resposta): os números que o modelo sugere medir ficam como o que medir, sem valor.",
       "Use o contexto da empresa (oferta, público, canais) para as mensagens.",
     ].join(" "),
   },
@@ -628,9 +628,9 @@ export const ONDE_CONECTAR: Record<Exclude<Requer, null>, { nome: string; to: st
   crm: { nome: "CRM", to: "/integrations?categoria=crm" },
 }
 
-/** Fontes de cada dependência, como `conexoes.fonte` as chamará quando existirem (PD-095: hoje, "Em breve"). */
+/** As conexões que atendem cada dependência (`conexoes.fonte` · PD-127). As lojas e os CRMs sem conector entram quando tiverem. */
 export const FONTES_DE: Record<Exclude<Requer, null>, string[]> = {
-  ga4: ["ga4", "google_analytics"],
-  loja: ["shopify", "nuvemshop", "woocommerce", "vtex", "tray"],
-  crm: ["hubspot", "rd_station", "pipedrive", "kommo", "salesforce"],
+  ga4: ["ga4"],
+  loja: ["nuvemshop"],
+  crm: ["hubspot", "rd_station_crm"],
 }

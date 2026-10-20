@@ -2,6 +2,7 @@ import { createTool } from "@mastra/core/tools"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { z } from "zod"
 
+import { DEF_DE_FONTE, FAMILIAS, type Familia, type MetricaDeFonte } from "../dashboards/fontes.js"
 import { diasEntre, periodoDeComparacao, somas, type LinhaDoBanco } from "../rotas/midia.js"
 import { comMetricas, faixa, hojeEmBrasilia, nomes, somar, variacoes, type Vocabulario } from "./textos.js"
 
@@ -20,6 +21,19 @@ export const TITULOS: Record<string, string> = {
   buscar_achados: "Achados",
   contexto_da_empresa: "Contexto da empresa",
   anuncios: "Anúncios",
+  consultar_fontes: "Site, busca, loja e CRM",
+}
+
+/** O que `consultar_fontes` lê de cada família (PD-127): as métricas e os detalhes que ela tem. */
+const DA_FAMILIA: Record<Familia, { nome: string; metricas: MetricaDeFonte[]; detalhes: Record<string, string> }> = {
+  site: {
+    nome: "GA4",
+    metricas: ["site_sessoes", "site_sessoes_engajadas", "site_taxa_engajamento", "site_novos_usuarios", "site_conversoes", "site_taxa_conversao", "site_receita", "site_transacoes"],
+    detalhes: { canal: "canal", campanha: "campanha" },
+  },
+  busca: { nome: "Search Console", metricas: ["busca_cliques", "busca_impressoes", "busca_ctr", "busca_posicao"], detalhes: { consulta: "consulta", pagina: "pagina" } },
+  loja: { nome: "loja", metricas: ["loja_pedidos", "loja_pedidos_pagos", "loja_receita", "loja_ticket", "loja_unidades", "loja_clientes_novos"], detalhes: { produto: "produto" } },
+  crm: { nome: "CRM", metricas: ["crm_negocios", "crm_valor_criado", "crm_ganhos", "crm_perdidos", "crm_valor_ganho", "crm_taxa_ganho", "crm_contatos_novos"], detalhes: { etapa: "etapa" } },
 }
 
 /** O resumo que a tela mostra da consulta (chave → valor, `ToolResult`): dinheiro já em reais. */
@@ -203,7 +217,68 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
     },
   })
 
-  return { consultar_midia, detalhar_midia, buscar_metas, buscar_achados, contexto_da_empresa, anuncios }
+  /** As somas de uma família num período (o banco confere se a pessoa é da empresa). */
+  const somasDa = async (f: Familia, recorte: string, de: string, ate: string, por: "dia" | "chave" | "retrato", ordem: string | null, limite = 15) => {
+    const { data, error } = await banco.rpc("fonte_somas", { p_empresa: p.empresa, p_fontes: FAMILIAS[f].fontes, p_recorte: recorte, p_de: de, p_ate: ate, p_por: por, p_ordem: ordem, p_limite: limite })
+    if (error) throw new Error(error.message)
+    return data as { fonte: string | null; contaNome: string | null; dia: string | null; linhas: { chave?: string; dia?: string; valores: Record<string, number> }[] }
+  }
+  const metricasDe = (ms: MetricaDeFonte[], s: Record<string, number>) =>
+    Object.fromEntries(
+      ms.map((m) => {
+        const x = DEF_DE_FONTE[m].valor(s)
+        return [DEF_DE_FONTE[m].rotulo, x === null ? null : Math.round(x * 100) / 100]
+      }),
+    )
+  const somarValores = (ls: { valores: Record<string, number> }[]) => {
+    const out: Record<string, number> = {}
+    for (const l of ls) for (const [k, x] of Object.entries(l.valores)) out[k] = (out[k] ?? 0) + Number(x)
+    return out
+  }
+
+  const consultar_fontes = createTool({
+    id: "consultar_fontes",
+    title: TITULOS.consultar_fontes,
+    description:
+      'Totais de uma fonte além da mídia num período, com a comparação: site (GA4: sessões, engajamento, novos usuários, conversões, receita), busca (Search Console: cliques, impressões, CTR, posição), loja (Nuvemshop: pedidos, receita, ticket, unidades, clientes novos) ou crm (HubSpot ou RD Station CRM: negócios, vendas, valor, taxa de ganho, contatos). Com "detalhe", as 15 maiores linhas: canal ou campanha (site), consulta ou pagina (busca), produto (loja), etapa (crm: o funil aberto hoje). Sem a fonte conectada, volta dizendo isso.',
+    inputSchema: z.object({
+      fonte: z.enum(["site", "busca", "loja", "crm"]),
+      de: Dia,
+      ate: Dia,
+      comparar: Comparar,
+      detalhe: z.enum(["canal", "campanha", "consulta", "pagina", "produto", "etapa"]).optional(),
+    }),
+    execute: async ({ fonte, de, ate, comparar, detalhe }) => {
+      if (!periodoValido(de, ate)) return PERIODO_INVALIDO
+      const f = DA_FAMILIA[fonte]
+      const comp = periodoDeComparacao(de, ate, comparar)
+      const [atual, antes] = await Promise.all([somasDa(fonte, "total", de, ate, "dia", null, 500), comp ? somasDa(fonte, "total", comp.de, comp.ate, "dia", null, 500) : null])
+      if (!atual.fonte) return { resumo: { fonte: f.nome, dado: "não conectada" }, erro: `Sem ${f.nome} conectado nesta empresa (ou a primeira sincronização ainda não terminou). Conecte em Integrações.` }
+      const rotulo = comp ? `${faixa(de, ate)} vs ${faixa(comp.de, comp.ate)}` : faixa(de, ate)
+      lidos.add(rotulo)
+      const recorte = detalhe ? f.detalhes[detalhe] : undefined
+      let linhas: Record<string, unknown>[] | undefined
+      if (recorte) {
+        const retrato = recorte === "etapa"
+        const r = await somasDa(fonte, recorte, de, ate, retrato ? "retrato" : "chave", retrato ? "ordem" : fonte === "busca" ? "cliques" : fonte === "loja" ? "receita" : "sessoes")
+        const ms: MetricaDeFonte[] = retrato ? ["crm_abertos", "crm_valor_aberto"] : f.metricas
+        linhas = r.linhas.map((l) => ({ nome: l.chave, ...metricasDe(ms, l.valores) }))
+      }
+      return {
+        resumo: { fonte: f.nome, "período": rotulo, ...(linhas ? { linhas: linhas.length } : {}) },
+        fonte: atual.fonte,
+        conta: atual.contaNome,
+        periodo: { de, ate },
+        comparacao: comp,
+        total: metricasDe(f.metricas, somarValores(atual.linhas)),
+        anterior: antes ? metricasDe(f.metricas, somarValores(antes.linhas)) : null,
+        dias: atual.linhas.length <= 62 ? atual.linhas.map((l) => ({ dia: l.dia, ...metricasDe(f.metricas.slice(0, 3), l.valores) })) : undefined,
+        ...(linhas ? { detalhe, linhas } : {}),
+      }
+    },
+  })
+
+  return { consultar_midia, detalhar_midia, buscar_metas, buscar_achados, contexto_da_empresa, anuncios, consultar_fontes }
 }
 
 export type FerramentaDeLeitura = keyof ReturnType<typeof ferramentasDeLeitura>

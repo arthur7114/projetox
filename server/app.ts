@@ -13,6 +13,7 @@ import { rotasDosDashboards } from "./rotas/dashboards.js"
 import { rotasDaEquipe } from "./rotas/equipe.js"
 import { rotasDaIa } from "./rotas/ia.js"
 import { rotasDasFontes } from "./rotas/fontes.js"
+import { rotasDasFontesNovas } from "./rotas/fontes-novas.js"
 import { rotasDaMidia } from "./rotas/midia.js"
 import { rotasDasMetas } from "./rotas/metas.js"
 import { rotasDasNotificacoes } from "./rotas/notificacoes.js"
@@ -47,6 +48,8 @@ export async function criarApp(env: NodeJS.ProcessEnv = process.env): Promise<Ap
   rotasDaConta(app, mastra, ambiente)
   rotasDaEquipe(app, mastra, ambiente)
   rotasDasFontes(app, mastra, ambiente)
+  // Depois das da Meta Ads: as rotas com `:fonte` não passam na frente das dela.
+  rotasDasFontesNovas(app, mastra, ambiente)
   rotasDaMidia(app, mastra, ambiente)
   rotasDasMetas(app, mastra, ambiente)
   rotasDaIa(app, mastra, ambiente)

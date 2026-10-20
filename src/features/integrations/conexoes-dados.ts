@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import type { IdDaFonte } from "@/features/integrations/fontes"
 import { chamarApi } from "@/lib/conta/api"
 import { hojeEmBrasilia } from "@/lib/conta/periodo"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
@@ -12,7 +13,7 @@ export type EstadoDaConexao = "autorizada" | "primeira_sincronizacao" | "ativa" 
 
 export type Conexao = {
   id: string
-  fonte: "meta_ads"
+  fonte: IdDaFonte
   estado: EstadoDaConexao
   contaId: string | null
   contaNome: string | null
@@ -26,7 +27,7 @@ export type Conexao = {
 
 export type ConexoesDaEmpresa = { disponiveis: string[]; conexoes: Conexao[] }
 
-export type ContaDaFonte = { id: string; nome: string; moeda: string; fuso: string; disponivel: boolean; motivo: string | null }
+export type ContaDaFonte = { id: string; nome: string; detalhe?: string | null; moeda: string; fuso: string; disponivel: boolean; motivo: string | null }
 
 /** Rótulo do estado no `StatusBadge` (os mesmos das conexões de exemplo · PD-055). */
 export const ROTULO_DO_ESTADO: Record<EstadoDaConexao, string> = {
@@ -143,4 +144,27 @@ export function fraseDaFonte(empresa: EmpresaReal, c: Conexao | undefined): { fa
       if (ate) return { fato: "A Meta Ads está desconectada.", resto: `Os dados param em ${ate}.`, acao: "Abrir Integrações" }
   }
   return { fato: `A ${empresa.nome} ainda não tem fonte conectada.`, resto: "Os números aparecem aqui depois da primeira sincronização.", acao: "Abrir Integrações" }
+}
+
+/** O número principal de uma fonte nos últimos 30 dias, com a série por dia (o cartão de Integrações · PD-122). */
+export type ResumoDaFonte = { rotulo: string; unidade: "brl" | "int" | "pct" | "x" | "dec"; valor: number; serie: number[] }
+export type FonteIntegrada = { fonte: IdDaFonte; nome: string; categoria: string; estado: EstadoDaConexao; conta: string | null; ultimos30Dias: ResumoDaFonte | null }
+
+/**
+ * As fontes conectadas com o resumo de 30 dias (`GET /api/empresas/:id/fontes`, a mesma lista de Configurações ›
+ * Sistemas integrados). Lê de novo quando `versao` muda (as conexões recarregaram). Falhou: sem resumo, o cartão segue.
+ */
+export function useResumosDasFontes(empresaId: string, versao: unknown) {
+  const [porFonte, setPorFonte] = useState<Partial<Record<IdDaFonte, ResumoDaFonte>>>({})
+  useEffect(() => {
+    let vivo = true
+    chamarApi<{ fontes: FonteIntegrada[] }>(`/api/empresas/${empresaId}/fontes`).then((r) => {
+      if (!vivo || !r.ok) return
+      setPorFonte(Object.fromEntries(r.dados.fontes.filter((f) => f.ultimos30Dias).map((f) => [f.fonte, f.ultimos30Dias])))
+    })
+    return () => {
+      vivo = false
+    }
+  }, [empresaId, versao])
+  return porFonte
 }

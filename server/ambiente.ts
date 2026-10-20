@@ -15,6 +15,9 @@ export type ConfigDaMeta = {
   dialogUrl: string
 }
 
+/** OAuth de um app de terceiro (Google, Nuvemshop, HubSpot · PD-123 a PD-125): o id do cliente e o segredo. */
+export type ConfigDoApp = { id: string; segredo: string }
+
 /**
  * IA pelo OpenRouter (PD-088 · ADR-003). A chave é a do espaço (conectada em Integrações) ou, sem ela, a da plataforma
  * (`chavePadrao`, OPENROUTER_API_KEY). `url` e `urlDeLogin` só mudam no teste de ponta a ponta (o OpenRouter de mentira).
@@ -31,7 +34,18 @@ export type Ambiente = {
    * Fontes de dado (fase 2). A chave secreta do Supabase só entra no token da fonte e no job, depois de conferir a
    * pessoa pela sessão dela; `chaveDosTokens` cifra o token; `segredoDoJob` é o CRON_SECRET, que o Supabase Cron manda ao chamar o job (PD-082).
    */
-  fontes?: { chaveSecreta: string; chaveDosTokens: string; segredoDoJob?: string; meta?: ConfigDaMeta }
+  fontes?: {
+    chaveSecreta: string
+    chaveDosTokens: string
+    segredoDoJob?: string
+    meta?: ConfigDaMeta
+    /** GA4 e Search Console, um cliente OAuth para os dois (GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET). */
+    google?: ConfigDoApp
+    /** App de parceiro da Nuvemshop (NUVEMSHOP_APP_ID · NUVEMSHOP_CLIENT_SECRET). */
+    nuvemshop?: ConfigDoApp
+    /** App público do HubSpot (HUBSPOT_CLIENT_ID · HUBSPOT_CLIENT_SECRET). O RD Station CRM entra pelo token da conta, sem variável. */
+    hubspot?: ConfigDoApp
+  }
   /** Sempre presente: a IA liga quando o espaço tem chave ou quando a plataforma tem (`chavePadrao`). */
   ia: ConfigDaIA
   /**
@@ -97,5 +111,20 @@ function lerFontes(env: NodeJS.ProcessEnv): Ambiente["fontes"] {
         dialogUrl: (env.META_DIALOG_URL?.trim() || "https://www.facebook.com").replace(/\/+$/, ""),
       }
     : undefined
-  return { chaveSecreta, chaveDosTokens, segredoDoJob: env.CRON_SECRET?.trim() || undefined, meta }
+  return {
+    chaveSecreta,
+    chaveDosTokens,
+    segredoDoJob: env.CRON_SECRET?.trim() || undefined,
+    meta,
+    google: app(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
+    nuvemshop: app(env.NUVEMSHOP_APP_ID, env.NUVEMSHOP_CLIENT_SECRET),
+    hubspot: app(env.HUBSPOT_CLIENT_ID, env.HUBSPOT_CLIENT_SECRET),
+  }
+}
+
+/** O app só liga com as duas variáveis; com uma só, a fonte fica "Em breve" como sem nenhuma. */
+function app(id: string | undefined, segredo: string | undefined): ConfigDoApp | undefined {
+  const i = id?.trim()
+  const s = segredo?.trim()
+  return i && s ? { id: i, segredo: s } : undefined
 }

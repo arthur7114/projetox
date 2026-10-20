@@ -43,7 +43,9 @@ export function instrucoesDoAgente(a: AgenteDoCatalogo, e: EmpresaDoAgente, cont
     temMidia && conta
       ? `- Mídia: Meta Ads, conta ${conta.nome ?? "sem nome"}, em ${conta.moeda ?? "BRL"}, com dado até ${horaEDia(conta.atualizadaEm) ?? "a última sincronização"} (o dia de hoje é parcial).`
       : `- Mídia: a Meta Ads não está conectada ou ainda não terminou a primeira sincronização, e as ferramentas de mídia não estão disponíveis. Trabalhe com o print anexado, com o contexto da empresa e com o que a pessoa disser; diga que os números da conta entram quando a Meta Ads estiver conectada em Integrações.${a.precisaDeMidia ? " Este trabalho depende das campanhas: sem print nem números na conversa, peça o print do Gerenciador de Anúncios (a lista de campanhas com investimento, resultados e custo por resultado) antes de oferecer a entrega." : ""}`,
-    "- Não conectadas: Google Ads, GA4, loja e CRM (chegam em breve). Não há dado delas: não estime.",
+    a.ferramentas.includes("consultar_fontes")
+      ? "- Site (GA4), busca (Search Console), loja (Nuvemshop) e CRM (HubSpot ou RD Station CRM): leia com consultar_fontes. A que não estiver conectada volta dizendo isso: não estime, diga que falta e que conecta em Integrações. Google Ads não tem conector."
+      : "- Este agente lê só a Meta Ads. Google Ads não tem conector; GA4, loja e CRM, quando conectados, ficam com os agentes de funil, rastreamento, e-commerce e CRM. Não estime o que não leu.",
     comContexto && "- O contexto da empresa (site, descrição, público, ofertas, canais, objetivos) vem da ferramenta contexto_da_empresa; o que estiver vazio, pergunte na conversa se for essencial.",
     "",
     REGRAS_DE_EVIDENCIA,
@@ -96,7 +98,7 @@ export function instrucoesDoMomento(a: AgenteDoCatalogo, v: Vocabulario, m: Mome
       "- Leia o que precisa com as ferramentas e termine chamando entregar uma vez, com a entrega inteira. Não escreva texto fora das ferramentas e não faça perguntas: se faltar algo, assuma o mais provável (a campanha de maior investimento, os últimos 30 dias até ontem) e diga a premissa em nota.",
       `- A entrega abre pela evidência e segue nas seções: ${a.saida.join(", ")}.`,
       FORMATO[a.formato],
-      a.requer === "crm" ? "- Nenhum CRM conectado: diga isso em nota e entregue o modelo, sem número da operação." : "",
+      a.requer === "crm" ? "- Leia o CRM com consultar_fontes (fonte crm, e detalhe etapa para o funil aberto). Sem CRM conectado, diga isso em nota e entregue o modelo, sem número da operação." : "",
       a.propoeVerba ? "- Se o dado sustentar mover verba entre duas campanhas, chame propor_redistribuicao antes de entregar (uma proposta, a de menor risco) e cite a proposta nas recomendações." : "",
       "- Em sugestoes, um ajuste provável e até 2 perguntas que a pessoa faria sobre a entrega.",
     )

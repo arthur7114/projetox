@@ -1,5 +1,5 @@
 import { hora } from "@/features/integrations/conexoes-dados"
-import type { Coluna, DadoAte, DadosDaPeca, EstadoDoDashboard, Fonte, Peca } from "@/lib/conta/dashboards"
+import { fonteDaPeca, type Coluna, type DadoAte, type DadosDaPeca, type EstadoDoDashboard, type Fonte, type Peca } from "@/lib/conta/dashboards"
 import { deltaDe, formatar, type Delta } from "@/lib/conta/metricas"
 import { diaCurto, hojeEmBrasilia, type Comparar } from "@/lib/conta/periodo"
 
@@ -38,16 +38,18 @@ export function variacao(c: Coluna, atual: number | null, anterior: number | nul
 export const nomesDasFontes = (fs: Fonte[]) => (fs.length < 2 ? (fs[0]?.nome ?? "") : `${fs.slice(0, -1).map((f) => f.nome).join(", ")} e ${fs[fs.length - 1].nome}`)
 
 /**
- * As fontes que a linha do dashboard cita: com número, só a Meta Ads (a única com conector · PD-095); sem número
- * (precisa de conector), as que ele vai mostrar.
+ * As fontes que a linha do dashboard cita: com número, as que têm conector (PD-095 · PD-127: sai o Google Ads); sem
+ * número (precisa de conector), as que ele vai mostrar.
  */
-export const fontesDaLinha = (d: { fontes: Fonte[]; estado: EstadoDoDashboard }) => d.fontes.filter((f) => f.id === "meta_ads" || d.estado === "precisa")
+export const fontesDaLinha = (d: { fontes: Fonte[]; estado: EstadoDoDashboard }) => d.fontes.filter((f) => f.id !== "google_ads" || d.estado === "precisa")
 
 /** "Precisa de GA4" · "Precisa de loja". */
 export const precisaDe = (fs: Fonte[]) => `Precisa de ${nomesDasFontes(fs)}`
 
 /** O rodapé da peça: a fonte e o filtro ("Meta Ads · campanhas com “implante” no nome"). */
 export function rodapeDaPeca(p: Peca): string {
+  const fonte = fonteDaPeca(p)
+  if (fonte !== "Meta Ads") return p.dimensao === "etapa" ? `${fonte} · funil de hoje` : fonte
   const partes = ["Meta Ads"]
   const nome = p.filtro?.nomeContem
   const ativas = p.filtro?.status === "ativas"
@@ -60,7 +62,8 @@ export function rodapeDaPeca(p: Peca): string {
 /** Os códigos de erro da API, no texto da tela. */
 export const TEXTO_DO_ERRO: Record<string, string> = {
   sem_saldo: "Saldo insuficiente para montar um dashboard.",
-  sem_dado: "A Meta Ads ainda não tem dado para mostrar.",
+  sem_dado: "As fontes deste dashboard ainda não têm dado para mostrar.",
+  link_sem_fonte: "O link público mostra só a Meta Ads: dashboard com GA4, loja ou CRM ainda não abre por link.",
   ia_sem_configuracao: "A IA não está ligada neste espaço.",
   dados_invalidos: "Não deu para enviar esse pedido. Encurte o texto e tente de novo.",
   conversa_longa: "A conversa ficou longa. Salve o dashboard que gostou e comece outra.",

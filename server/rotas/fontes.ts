@@ -8,7 +8,9 @@ import { z } from "zod"
 
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
+import { ehFonte } from "../fontes/catalogo.js"
 import { criarCofre, criarEstado, lerEstado } from "../fontes/cofre.js"
+import { fontesDisponiveis } from "../fontes/conectores.js"
 import { criarMeta, ErroDaFonte } from "../fontes/meta.js"
 import { inicioDoHistorico, sincronizarFila } from "../fontes/sincronizar.js"
 import { escreverComIA } from "../ia/leituras.js"
@@ -23,9 +25,12 @@ import type { AppDaApi } from "../tipos.js"
 //   GET    /api/fontes/meta_ads/retorno                 volta do login → /integrations
 //   GET    /api/empresas/:id/fontes/meta_ads/contas     contas de anúncios que o login alcança
 //   POST   /api/empresas/:id/fontes/meta_ads/conta      { id } escolhe a conta e começa a primeira sincronização
-//   POST   /api/empresas/:id/fontes/meta_ads/sincronizar  Tentar agora
-//   DELETE /api/empresas/:id/fontes/meta_ads            desconectar (os dados ficam)
+//   POST   /api/empresas/:id/fontes/:fonte/sincronizar  Tentar agora (qualquer fonte)
+//   DELETE /api/empresas/:id/fontes/:fonte              desconectar (qualquer fonte; os dados ficam)
 //   GET    /api/tarefas/sincronizar                     job de hora em hora (Supabase Cron, com o CRON_SECRET): rodadas e IA
+//
+// As fontes novas (GA4, Search Console, Nuvemshop, RD Station CRM e HubSpot) conectam em server/rotas/fontes-novas.ts e
+// andam na mesma fila; o Tentar agora, o desconectar e o job daqui servem a todas.
 
 const FONTE = "meta_ads"
 const Id = z.uuid()
@@ -65,7 +70,7 @@ export function rotasDasFontes(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
 
   /** Rodada da fila desta empresa depois de responder: a primeira sincronização anda enquanto a pessoa acompanha. */
   const carona = (empresa: string) => {
-    if (!meta) return
+    if (!fontes) return
     waitUntil(sincronizarFila(ambiente, { empresa, limite: 1, orcamentoMs: 45_000 }).catch((e) => console.error("carona:", e)))
   }
 
@@ -112,7 +117,7 @@ export function rotasDasFontes(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
     // A leitura vem da RLS: quem não é da empresa recebe a lista vazia e não puxa nada.
     const naHora = conexoes.some((x) => ["primeira_sincronizacao", "ativa", "erro"].includes(x.estado) && x.proximaSincronizacaoEm && new Date(x.proximaSincronizacaoEm).getTime() <= Date.now())
     if (naHora) carona(empresa.data)
-    return c.json({ disponiveis: meta && job ? [FONTE] : [], conexoes })
+    return c.json({ disponiveis: job ? fontesDisponiveis(fontes) : [], conexoes })
   })
 
   app.post("/api/empresas/:empresa/fontes/meta_ads/autorizar", autenticado, async (c) => {
@@ -213,10 +218,11 @@ export function rotasDasFontes(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
     return c.json({ ok: true })
   })
 
-  app.post("/api/empresas/:empresa/fontes/meta_ads/sincronizar", autenticado, async (c) => {
+  app.post("/api/empresas/:empresa/fontes/:fonte/sincronizar", autenticado, async (c) => {
     const empresa = Id.safeParse(c.req.param("empresa"))
-    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
-    const { error } = await banco(c).rpc("pedir_sincronizacao", { p_empresa: empresa.data, p_fonte: FONTE })
+    const fonte = c.req.param("fonte")
+    if (!empresa.success || !ehFonte(fonte)) return c.json({ erro: "nao_encontrado" }, 404)
+    const { error } = await banco(c).rpc("pedir_sincronizacao", { p_empresa: empresa.data, p_fonte: fonte })
     if (error) {
       const e = erroDoBanco(error)
       return c.json({ erro: e.erro }, e.status)
@@ -225,10 +231,11 @@ export function rotasDasFontes(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
     return c.json({ ok: true })
   })
 
-  app.delete("/api/empresas/:empresa/fontes/meta_ads", autenticado, async (c) => {
+  app.delete("/api/empresas/:empresa/fontes/:fonte", autenticado, async (c) => {
     const empresa = Id.safeParse(c.req.param("empresa"))
-    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
-    const { error } = await banco(c).rpc("desconectar_fonte", { p_empresa: empresa.data, p_fonte: FONTE })
+    const fonte = c.req.param("fonte")
+    if (!empresa.success || !ehFonte(fonte)) return c.json({ erro: "nao_encontrado" }, 404)
+    const { error } = await banco(c).rpc("desconectar_fonte", { p_empresa: empresa.data, p_fonte: fonte })
     if (error) {
       const e = erroDoBanco(error)
       return c.json({ erro: e.erro }, e.status)
@@ -241,11 +248,11 @@ export function rotasDasFontes(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
   // devolve o resumo da rodada (teste e chamada manual). Sem o segredo, não roda.
   app.get("/api/tarefas/sincronizar", async (c) => {
     const segredo = fontes?.segredoDoJob
-    if (!segredo || !meta) return c.json({ erro: "fonte_sem_configuracao" }, 503)
+    if (!segredo || !fontes) return c.json({ erro: "fonte_sem_configuracao" }, 503)
     const recebido = Buffer.from(tokenDaRequisicao(c.req.header("Authorization")) ?? "")
     const esperado = Buffer.from(segredo)
     if (recebido.length !== esperado.length || !timingSafeEqual(recebido, esperado)) return c.json({ erro: "sem_sessao" }, 401)
-    // Primeiro as rodadas da Meta Ads (até 200 s); no que sobra dos 300 s da função, a leitura dos achados que abriram e
+    // Primeiro as rodadas das fontes (até 200 s); no que sobra dos 300 s da função, a leitura dos achados que abriram e
     // os Insights do dia (PD-084).
     const rodada = async () => {
       const inicio = Date.now()

@@ -13,8 +13,9 @@ import type { Vocabulario } from "@/lib/conta/tipos"
 
 export const CUSTO_DO_DASHBOARD = 5
 
-export type Metrica = "investimento" | "resultados" | "custo" | "receita" | "roas" | "ctr" | "cpm" | "cpc" | "impressoes" | "cliques" | "cliques_no_link"
-export type Dimensao = "campanha" | "conjunto" | "anuncio" | "dia"
+/** As da mídia e as das fontes novas (GA4 `site_*`, Search Console `busca_*`, loja `loja_*`, CRM `crm_*` · PD-127). */
+export type Metrica = "investimento" | "resultados" | "custo" | "receita" | "roas" | "ctr" | "cpm" | "cpc" | "impressoes" | "cliques" | "cliques_no_link" | `${"site" | "busca" | "loja" | "crm"}_${string}`
+export type Dimensao = "campanha" | "conjunto" | "anuncio" | "dia" | "canal" | "campanha_site" | "consulta" | "pagina" | "produto" | "etapa"
 export type TipoDePeca = "numeros" | "barras" | "tabela" | "serie"
 
 export type Peca = {
@@ -29,9 +30,30 @@ export type Peca = {
   filtro?: { nomeContem?: string; status?: "ativas" | "todas" }
 }
 
-export const ROTULO_DA_DIMENSAO: Record<Dimensao, string> = { campanha: "Campanha", conjunto: "Conjunto", anuncio: "Anúncio", dia: "Dia" }
+export const ROTULO_DA_DIMENSAO: Record<Dimensao, string> = {
+  campanha: "Campanha",
+  conjunto: "Conjunto",
+  anuncio: "Anúncio",
+  dia: "Dia",
+  canal: "Canal",
+  campanha_site: "Campanha (UTM)",
+  consulta: "Consulta",
+  pagina: "Página",
+  produto: "Produto",
+  etapa: "Etapa",
+}
 
-export type IdDaFonte = "meta_ads" | "google_ads" | "ga4" | "loja" | "crm"
+/** A fonte de uma peça, pelo prefixo da primeira métrica (o rodapé diz de onde vem o número). */
+export function fonteDaPeca(p: Pick<Peca, "metricas">): string {
+  const m = p.metricas[0] ?? ""
+  if (m.startsWith("site_")) return "GA4"
+  if (m.startsWith("busca_")) return "Search Console"
+  if (m.startsWith("loja_")) return "Nuvemshop"
+  if (m.startsWith("crm_")) return "CRM"
+  return "Meta Ads"
+}
+
+export type IdDaFonte = "meta_ads" | "google_ads" | "ga4" | "search_console" | "loja" | "crm"
 export type Fonte = { id: IdDaFonte; nome: string; caminho: string }
 
 /** Abre com número, está importando a Meta Ads ou precisa de um conector que a empresa não tem (PD-095). */

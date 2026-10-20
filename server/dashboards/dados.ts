@@ -3,7 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import { somarDias } from "../fontes/meta.js"
 import { somar, type Somas, type Vocabulario } from "../ia/textos.js"
 import { diasEntre, somas, type LinhaDoBanco } from "../rotas/midia.js"
-import { chaveDaLeitura, leituraDa, metricas as definicoes, valorDe, type Leitura, type Metrica, type Peca, type Unidade } from "./pecas.js"
+import { calcularPecaDeFonte, type DadosDeFonte, type LeitorDeFontes } from "./fontes.js"
+import { chaveDaLeitura, ehPecaDeFonte, leituraDa, metricas as definicoes, valorDe, type Leitura, type Metrica, type Peca, type Unidade } from "./pecas.js"
 
 // O dado de cada peça (PD-091), calculado no servidor das mesmas somas das telas. Cada peça faz uma leitura (o nível e
 // o filtro · `leituraDa`), e o banco aplica o filtro: a pessoa logada lê por `midia_do_dashboard` (o banco confere se
@@ -70,6 +71,7 @@ export type DadosDaPeca =
   | { id: string; tipo: "numeros"; colunas: Coluna[]; atual: Valores; anterior: Valores | null }
   | { id: string; tipo: "barras" | "tabela"; colunas: Coluna[]; linhas: { id: string; nome: string; status: string | null; atual: Valores; anterior: Valores | null }[]; total: number }
   | { id: string; tipo: "serie"; colunas: Coluna[]; pontos: { dia: string; atual: Valores; anterior: Valores | null }[] }
+  | DadosDeFonte
   | { id: string; tipo: Peca["tipo"]; erro: "sem_dado" }
 
 const VAZIO: Somas = { investimento: 0, impressoes: 0, cliques: 0, cliquesNoLink: 0, resultado: 0, valor: 0 }
@@ -96,7 +98,8 @@ async function totalDa(leitor: Leitor, j: Janela, l: Leitura): Promise<Somas> {
 }
 
 async function calcular(p: Peca, leitor: Leitor, colunas: Coluna[], atual: Janela, anterior: Janela | null): Promise<DadosDaPeca> {
-  const ms = p.metricas
+  // Só as peças da mídia chegam aqui (as de fonte vão para `calcularPecaDeFonte`).
+  const ms = p.metricas as Metrica[]
   const l = leituraDa(p)
   if (p.tipo === "numeros") {
     const [a, b] = await Promise.all([totalDa(leitor, atual, l), anterior ? totalDa(leitor, anterior, l) : Promise.resolve(null)])
@@ -129,13 +132,20 @@ async function calcular(p: Peca, leitor: Leitor, colunas: Coluna[], atual: Janel
   return { id: p.id, tipo: p.tipo, colunas, linhas: linhas.slice(0, p.limite ?? 10), total: linhas.length }
 }
 
-/** O dado de cada peça, na ordem; a que falha na leitura vem como `sem_dado` e as outras seguem. */
-export async function calcularPecas(pecas: Peca[], leitor: Leitor, v: Vocabulario, atual: Janela, anterior: Janela | null): Promise<DadosDaPeca[]> {
+/**
+ * O dado de cada peça, na ordem; a que falha na leitura vem como `sem_dado` e as outras seguem. As peças das fontes
+ * novas leem pelo `fontes` (sem ele, como no link público, vêm como `sem_dado`).
+ */
+export async function calcularPecas(pecas: Peca[], leitor: Leitor, v: Vocabulario, atual: Janela, anterior: Janela | null, fontes?: LeitorDeFontes): Promise<DadosDaPeca[]> {
   const defs = definicoes(v)
   return Promise.all(
     pecas.map(async (p) => {
-      const colunas = p.metricas.map((m) => ({ metrica: m, rotulo: defs[m].rotulo, unidade: defs[m].unidade, maiorMelhor: defs[m].maiorMelhor }))
       try {
+        if (ehPecaDeFonte(p)) {
+          if (!fontes) return { id: p.id, tipo: p.tipo, erro: "sem_dado" as const }
+          return await calcularPecaDeFonte(p, fontes, atual, anterior)
+        }
+        const colunas = (p.metricas as Metrica[]).map((m) => ({ metrica: m, rotulo: defs[m].rotulo, unidade: defs[m].unidade, maiorMelhor: defs[m].maiorMelhor }))
         return await calcular(p, leitor, colunas, atual, anterior)
       } catch (e) {
         console.error("dashboards: peça", p.id, e)

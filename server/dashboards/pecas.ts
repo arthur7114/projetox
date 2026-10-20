@@ -1,11 +1,14 @@
 import { z } from "zod"
 
 import { nomes, type Somas, type Vocabulario } from "../ia/textos.js"
+import { DIMENSOES_DE_FONTE, ehDimensaoDeFonte, ehMetricaDeFonte, FAMILIAS, familiaDa, METRICAS_DE_FONTE, type DimensaoDeFonte, type MetricaDeFonte } from "./fontes.js"
 
 // As peças dos dashboards (PD-070 · PD-091): números, barras, tabela e série, sobre o que a Meta Ads tem. O spec é
 // o mesmo para os predefinidos (server/dashboards/predefinidos.ts), os que a IA monta (server/ia/dashboards.ts) e os
 // salvos no banco (`dashboards.spec`): a API valida e higieniza aqui antes de gravar ou calcular. Frequência e alcance
-// ficam de fora (a Meta Ads não manda alcance na sincronização); GA4, loja, CRM e Google Ads não têm conector (PD-095).
+// ficam de fora (a Meta Ads não manda alcance na sincronização). As peças das fontes novas (GA4, Search Console, loja e
+// CRM · PD-127) usam o mesmo spec, com as métricas e as dimensões de server/dashboards/fontes.ts; a IA que monta
+// dashboards segue só com as da mídia, e Google Ads não tem conector (PD-095).
 
 export const METRICAS = ["investimento", "resultados", "custo", "receita", "roas", "ctr", "cpm", "cpc", "impressoes", "cliques", "cliques_no_link"] as const
 export type Metrica = (typeof METRICAS)[number]
@@ -16,7 +19,7 @@ export type Dimensao = (typeof DIMENSOES)[number]
 export const TIPOS = ["numeros", "barras", "tabela", "serie"] as const
 export type TipoDePeca = (typeof TIPOS)[number]
 
-export type Unidade = "brl" | "int" | "x" | "pct"
+export type Unidade = "brl" | "int" | "x" | "pct" | "dec"
 export type DefinicaoDaMetrica = { id: Metrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean; descricao: string }
 
 /** As métricas no vocabulário da empresa (PD-048): Conversões e CPA para quem vende; Leads e CPL para quem capta. */
@@ -42,6 +45,9 @@ export function metricas(v: Vocabulario): Record<Metrica, DefinicaoDaMetrica> {
 export const metricasDaEmpresa = (v: Vocabulario): Metrica[] => METRICAS.filter((m) => v === "venda" || (m !== "receita" && m !== "roas"))
 
 export const ROTULO_DA_DIMENSAO: Record<Dimensao, string> = { campanha: "Campanha", conjunto: "Conjunto", anuncio: "Anúncio", dia: "Dia" }
+
+/** Peça de fonte nova: todas as métricas são de GA4, Search Console, loja ou CRM (a primeira decide a família). */
+export const ehPecaDeFonte = (p: Pick<Peca, "metricas">) => p.metricas.length > 0 && ehMetricaDeFonte(p.metricas[0])
 
 /** Custo ordena do menor ao maior; volume e taxa boa, do maior ao menor (contrato 16.2). */
 export const ordemPadrao = (m: Metrica): "asc" | "desc" => (m === "custo" || m === "cpm" || m === "cpc" ? "asc" : "desc")
@@ -89,8 +95,8 @@ export const Peca = z.object({
   tipo: z.enum(TIPOS),
   titulo: z.string().trim().min(1).max(80),
   largura: z.union([z.literal(4), z.literal(6), z.literal(12)]),
-  metricas: z.array(z.enum(METRICAS)).min(1).max(4),
-  dimensao: z.enum(DIMENSOES).nullable(),
+  metricas: z.array(z.enum([...METRICAS, ...METRICAS_DE_FONTE])).min(1).max(4),
+  dimensao: z.enum([...DIMENSOES, ...DIMENSOES_DE_FONTE]).nullable(),
   ordem: z.enum(["asc", "desc"]).nullable(),
   limite: z.number().int().min(1).max(20).nullable(),
   filtro: Filtro.optional(),
@@ -107,10 +113,15 @@ export type Spec = { versao: 1; pecas: Peca[] }
  * até duas na série (por dia), a dimensão e a ordem padrão onde faltam, ids únicos. Peça sem métrica sai.
  */
 export function higienizar(pecas: Peca[], v: Vocabulario): Peca[] {
-  const permitidas = new Set(metricasDaEmpresa(v))
+  const permitidas = new Set<string>(metricasDaEmpresa(v))
   const ids = new Set<string>()
   const out: Peca[] = []
   for (const p of pecas) {
+    if (ehPecaDeFonte(p)) {
+      const h = higienizarDeFonte(p, ids)
+      if (h) out.push(h)
+      continue
+    }
     const ms = [...new Set(p.metricas)].filter((m) => permitidas.has(m))
     if (!ms.length) continue
     let id = p.id
@@ -126,10 +137,10 @@ export function higienizar(pecas: Peca[], v: Vocabulario): Peca[] {
       out.push({ ...base, tipo: "serie", metricas: ms.slice(0, 2), dimensao: "dia", ordem: null, limite: null })
     } else {
       const metricas = p.tipo === "barras" ? ms.slice(0, 1) : ms
-      const dimensao = p.dimensao ?? "campanha"
+      const dimensao = p.dimensao && !ehDimensaoDeFonte(p.dimensao) ? p.dimensao : "campanha"
       // Por dia, na ordem do calendário e o período inteiro.
       if (dimensao === "dia") out.push({ ...base, tipo: p.tipo, metricas, dimensao, ordem: null, limite: null })
-      else out.push({ ...base, tipo: p.tipo, metricas, dimensao, ordem: p.ordem ?? ordemPadrao(metricas[0]), limite: p.limite ?? (p.tipo === "barras" ? 8 : 10) })
+      else out.push({ ...base, tipo: p.tipo, metricas, dimensao, ordem: p.ordem ?? ordemPadrao(metricas[0] as Metrica), limite: p.limite ?? (p.tipo === "barras" ? 8 : 10) })
     }
   }
   return out.slice(0, 8)
@@ -142,8 +153,27 @@ export function higienizar(pecas: Peca[], v: Vocabulario): Peca[] {
  */
 export type Leitura = { nivel: Dimensao; nome: string | null; ativas: boolean }
 
+/** Peça de fonte: as métricas da mesma família, a dimensão da família (ou por dia), sem filtro de nome nem de status. */
+function higienizarDeFonte(p: Peca, ids: Set<string>): Peca | null {
+  const ms = [...new Set(p.metricas)].filter(ehMetricaDeFonte) as MetricaDeFonte[]
+  if (!ms.length) return null
+  const familia = familiaDa(ms[0])
+  const mesmas = ms.filter((m) => familiaDa(m) === familia)
+  let id = p.id
+  for (let n = 2; ids.has(id); n++) id = `${p.id.slice(0, 36)}-${n}`
+  ids.add(id)
+  const base = { id, titulo: p.titulo, largura: p.largura }
+  if (p.tipo === "numeros") return { ...base, tipo: "numeros", metricas: mesmas, dimensao: null, ordem: null, limite: null }
+  if (p.tipo === "serie") return { ...base, tipo: "serie", metricas: mesmas.slice(0, 2), dimensao: "dia", ordem: null, limite: null }
+  const daFamilia = Object.keys(FAMILIAS[familia].dimensoes) as DimensaoDeFonte[]
+  const dimensao = p.dimensao === "dia" ? "dia" : ehDimensaoDeFonte(p.dimensao) && daFamilia.includes(p.dimensao) ? p.dimensao : daFamilia[0]
+  const metricas = p.tipo === "barras" ? mesmas.slice(0, 1) : mesmas
+  if (dimensao === "dia") return { ...base, tipo: p.tipo, metricas, dimensao, ordem: null, limite: null }
+  return { ...base, tipo: p.tipo, metricas, dimensao, ordem: p.ordem, limite: p.limite ?? (p.tipo === "barras" ? 8 : 10) }
+}
+
 export function leituraDa(p: Peca): Leitura {
-  const nivel: Dimensao = p.tipo === "numeros" || p.tipo === "serie" ? "dia" : (p.dimensao ?? "campanha")
+  const nivel: Dimensao = p.tipo === "numeros" || p.tipo === "serie" || ehDimensaoDeFonte(p.dimensao) ? "dia" : (p.dimensao ?? "campanha")
   return { nivel, nome: p.filtro?.nomeContem ?? null, ativas: p.filtro?.status === "ativas" }
 }
 

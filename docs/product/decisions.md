@@ -2819,7 +2819,7 @@ PD-035 · PD-072 · PD-073 (notas) · C39 · screen-contracts.md (09/10 · 09.1 
 
 ## PD-095 — Fontes sem conector: "Em breve" em Integrações e o conector que falta nas telas
 
-Status: Accepted
+Status: Accepted (a regra segue; GA4, Search Console, Nuvemshop, RD Station CRM e HubSpot passam a conectar: PD-122 a PD-127)
 Date: 2026-10-16
 Mantém a ordem da PD-060 e os adicionais da PD-074. Revê PD-069 (MQL e CRM sem exemplo).
 
@@ -3035,6 +3035,174 @@ avisar fonte não instalada.
 
 Impacts:
 PD-072 · screen-contracts.md (10, Decision log) · `src/content/materiais.ts` · `public/materiais/*` · `scripts/materiais/*` (README com o padrão)
+
+---
+
+## PD-122 — Integrações em cartões: estado, frescor, o número de 30 dias e o que cada fonte liga
+
+Status: Accepted
+Date: 2026-10-20
+Revê a lista da PD-095 (o layout, não a regra do "Em breve"). Reunião de 19/10 ("deixa mais bonitinho", William).
+
+Decision:
+```
+tela           cada grupo (Mídia · Análise do site · E-commerce e CRM, adicionais) vira uma grade de cartões, um por fonte:
+               nome e selo de estado (PD-055) · o que a fonte traz · a conta · o frescor ou a falha · a barra da
+               importação do histórico (primeira sincronização) · o número principal dos últimos 30 dias com a
+               minilinha da biblioteca de widgets (PD-104) · "Liga: …" (as áreas que ela alimenta) · as ações
+grade          1, 2 ou 3 colunas pela largura do conteúdo (container query), não da janela: com o Perguntar à IA
+               aberto, cai uma coluna
+em breve       o mesmo cartão, quieto, com "Em breve" e sem botão nem número (PD-095); fonte com conector mas sem o
+               app configurado no deploy também fica "Em breve"
+número         Meta Ads: investimento · GA4: sessões · Search Console: cliques · Nuvemshop: receita · CRM: negócios
+               criados; só com a fonte ativa e com dado
+IA do espaço   segue em lista própria, abaixo (contrato 14.1), sem mudança
+```
+
+Why:
+Decidida por Claude. Supermetrics, Windsor.ai e o painel de apps do Ubersuggest mostram o catálogo em cartões com o estado de cada conector; o cartão cabe o que a lista não cabia (o que a fonte liga, o número que prova que ela está entregando). O número de 30 dias responde a pergunta de quem abre a tela ("está funcionando?") sem abrir outra tela.
+
+Impacts:
+PD-095 (layout) · screen-contracts.md (14) · `src/features/integrations/*` (`cartao-de-fonte.tsx` · `estado-da-fonte.ts` · `fontes.ts` · `integracoes-empresa-real.tsx`) · `GET /api/empresas/:id/fontes`
+
+---
+
+## PD-123 — GA4 e Search Console por um OAuth do Google
+
+Status: Accepted
+Date: 2026-10-20
+Antecipa a parte de GA4 da fase 5 (PD-060); Google Ads segue "Em breve". Arthur, 2026-10-20: "Integrações: todas".
+
+Decision:
+```
+conectar       um cliente OAuth do Google (GOOGLE_CLIENT_ID · GOOGLE_CLIENT_SECRET) serve às duas fontes; cada uma pede
+               só o escopo dela (analytics.readonly · webmasters.readonly), com acesso offline: guarda o token de
+               renovação, cifrado (server/fontes/cofre.ts); retorno em <APP_URL>/api/fontes/google/retorno
+conta          GA4: a propriedade (Admin API, com fuso e moeda dela) · Search Console: o site (domínio ou prefixo; o não
+               verificado aparece sem poder escolher); uma por empresa, como na PD-043
+GA4            por dia: sessões, sessões engajadas, novos usuários, eventos-chave (conversões), receita e transações,
+               no total, por canal (o agrupamento padrão, em português) e por campanha (UTM); usuários ativos ficam de
+               fora porque não somam entre dias
+Search Console por dia: cliques, impressões e posição (ponderada pelas impressões, para somar), no total e, nos últimos
+               90 dias, por consulta e por página; o dia é o do Pacífico, como o Search Console conta
+falha          renovação vencida ou revogada (invalid_grant) pede Reconectar; em modo de teste do Google, isso acontece
+               em 7 dias
+```
+
+Why:
+Decidida por Claude. Um cliente OAuth para os dois é o que o Google recomenda e o que o Arthur cadastra uma vez. Pedir o escopo de cada fonte separado mostra à pessoa só a permissão daquilo que ela está ligando.
+
+Impacts:
+PD-060 · `server/fontes/google.ts` · `server/rotas/fontes-novas.ts` · `.env.example` · `server/ambiente.ts`
+
+---
+
+## PD-124 — Nuvemshop pelo app de parceiro: a loja é a conta
+
+Status: Accepted
+Date: 2026-10-20
+Revê PD-074 e PD-095 para a Nuvemshop (Shopify segue "Em breve").
+
+Decision:
+```
+conectar       app de parceiro (NUVEMSHOP_APP_ID · NUVEMSHOP_CLIENT_SECRET); a loja autoriza e volta em
+               <APP_URL>/api/fontes/nuvemshop/retorno; o token não vence e fica cifrado; a loja que autorizou é a
+               conta, sem passo de escolha (conectada → primeira sincronização direto)
+dado           por dia de criação, no horário de Brasília: pedidos (sem os cancelados), pedidos pagos, receita dos pagos
+               e clientes novos; por produto: unidades, receita e pedidos (dos pagos)
+E-commerce     com a Nuvemshop conectada, a tela de E-commerce diz isso e leva aos dashboards E-commerce e Produtos;
+               as abas próprias (Produtos, Clientes, Auditoria) seguem sem número até ter contrato novo
+```
+
+Why:
+Decidida por Claude. A conta vir da autorização tira um passo que não tem escolha a fazer (o login da Nuvemshop já é de uma loja). Mostrar a loja nos dashboards prontos entrega o número sem tela nova; as abas do E-commerce pedem contrato e ficam para quando o Arthur pedir.
+
+Impacts:
+PD-074 · PD-075 · PD-095 · `server/fontes/nuvemshop.ts` · `src/features/commerce/sem-loja.tsx` · screen-contracts.md (03)
+
+---
+
+## PD-125 — CRM: RD Station CRM pelo token, HubSpot por OAuth
+
+Status: Accepted
+Date: 2026-10-20
+Revê PD-069 e PD-095 para os dois CRMs (Pipedrive segue "Em breve").
+
+Decision:
+```
+RD Station CRM o Administrador cola o Token da instância (sem app nem variável); a API confere no RD e a conta é o
+               token (o id é um resumo dele, que não o revela; o nome são os funis); token trocado no RD pede
+               Reconectar ("Trocar token")
+HubSpot        app público (HUBSPOT_CLIENT_ID · HUBSPOT_CLIENT_SECRET), escopos crm.objects.deals.read e
+               crm.objects.contacts.read; retorno em <APP_URL>/api/fontes/hubspot/retorno; o portal é a conta; guarda o
+               token de renovação, cifrado
+dado           por dia: negócios criados (e valor), ganhos (e valor vendido) e perdidos, pela data de fechamento;
+               contatos novos (só HubSpot); retrato diário do funil aberto por etapa (quantidade e valor), na ordem
+               dos funis
+um CRM         a empresa pode ligar os dois; as telas leem o HubSpot primeiro e, sem ele, o RD Station CRM
+```
+
+Why:
+Decidida por Claude. O token da conta é o caminho que o RD oferece para integração própria e o único que não depende de cadastro de app; o HubSpot só dá token de leitura de portal alheio por app OAuth. O retrato do funil é o que a pessoa de vendas olha primeiro e não sai da soma por dia.
+
+Impacts:
+PD-069 · PD-095 · `server/fontes/rdstation.ts` · `server/fontes/hubspot.ts` · `src/features/integrations/conectar-fonte-dialog.tsx`
+
+---
+
+## PD-126 — Fontes novas no mesmo trilho da Meta Ads: `fonte_dias` e a mesma agenda
+
+Status: Accepted
+Date: 2026-10-20
+Amplia PD-081 e PD-082 para as fontes novas.
+
+Decision:
+```
+conexão        a mesma tabela `conexoes` (a lista de fontes só cresce), o mesmo token cifrado, os mesmos estados e
+               falhas (PD-055), o mesmo "Tentar agora" e o mesmo desconectar (os dados ficam)
+agenda         a mesma fila de hora em hora do Supabase Cron (/api/tarefas/sincronizar): 13 meses na primeira
+               sincronização, em janelas de 30 dias; de hora, os últimos 3 dias; 1x por dia, os últimos 28
+dado           `fonte_dias`: fonte, recorte (total · canal · campanha · consulta · página · produto · etapa), chave e
+               dia, com valores somáveis; cada janela troca o que tinha (o que a fonte deixou de mandar sai)
+leitura        `fonte_somas` (sessão da pessoa, membro da empresa): soma por dia, por chave, por dia e chave, ou o
+               retrato do último dia; as fórmulas (taxas, ticket, posição média) saem no servidor
+trocar conta   a anterior sai quando a primeira sincronização da nova termina (Q33 A)
+```
+
+Why:
+Decidida por Claude. Uma tabela genérica de métricas somáveis serve às cinco fontes sem uma tabela por fonte, e a fila da Meta já resolve concorrência, prazo, falha e aviso. Valor somável é o que deixa qualquer período sair do banco sem reimportar.
+
+Impacts:
+PD-081 · PD-082 · `supabase/migrations/20261020140000_integracoes_fontes_novas.sql` · `scripts/db-test/integracoes_fontes_novas.test.sql` · `server/fontes/sincronizar.ts` · `server/fontes/conector.ts` · `server/fontes/conectores.ts`
+
+---
+
+## PD-127 — O que as fontes novas destravam: dashboards prontos, agentes, Perguntar à IA e "Sistemas integrados"
+
+Status: Accepted
+Date: 2026-10-20
+Revê PD-091 e PD-095 nos predefinidos e PD-090 nos agentes.
+
+Decision:
+```
+dashboards     com número quando a fonte está conectada: Pago vs orgânico (GA4: canais, campanhas UTM, conversões),
+               Busca orgânica (novo; Search Console: consultas e páginas), E-commerce e Produtos (loja), Vendas (CRM:
+               negócios, vendas, taxa de ganho e o funil aberto por etapa); peças do mesmo spec, com métricas e
+               dimensões da fonte; Meta Ads vs Google Ads segue "Precisa de Google Ads"
+por prompt     o criar por prompt segue só com a Meta Ads; pedido de GA4, Search Console, loja ou CRM leva ao pronto
+link público   dashboard com peça de GA4, loja ou CRM ainda não abre por link (`link_sem_fonte`): o link lê só a mídia
+agentes        Analista de funil, Especialista em rastreamento e Analista de e-commerce rodam com GA4 ou loja
+               conectados; o Gestor de CRM lê o CRM quando há; todos com a ferramenta consultar_fontes
+Perguntar à IA a mesma ferramenta: responde com GA4, Search Console, loja e CRM quando conectados
+API            GET /api/empresas/:id/fontes: as fontes conectadas (nome, categoria, estado, conta, frescor, caminho) e
+               o número de 30 dias, para Configurações › Sistemas integrados e para os cartões de Integrações
+```
+
+Why:
+Decidida por Claude. Os prontos já diziam o que iam mostrar; com o conector, mostrar é cumprir a promessa sem tela nova. O link público fica para depois porque o banco limita o que o anônimo lê à mídia, e abrir as fontes novas pede outra função com grant a `anon`.
+
+Impacts:
+PD-090 · PD-091 · PD-095 · screen-contracts.md (16 · 08) · `server/dashboards/fontes.ts` · `server/dashboards/predefinidos.ts` · `server/rotas/dashboards.ts` · `server/ia/ferramentas.ts` · `server/ia/agentes/*` · `server/ia/copiloto.ts`
 
 ---
 

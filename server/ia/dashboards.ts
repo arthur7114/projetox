@@ -21,7 +21,7 @@ export type DashboardGerado = { titulo: string; descricao: string; pecas: Peca[]
 export type Entrega =
   | { tipo: "montou"; dashboard: DashboardGerado; resumo: string; sugestoes: string[] }
   | { tipo: "pergunta"; texto: string; sugestoes: string[] }
-  | { tipo: "falta_fonte"; fonte: "google_ads" | "ga4" | "loja" | "crm"; texto: string }
+  | { tipo: "falta_fonte"; fonte: "google_ads" | "ga4" | "search_console" | "loja" | "crm"; texto: string }
 
 export type ContextoDoCompositor = {
   nome: string
@@ -41,7 +41,7 @@ function instrucoes(c: ContextoDoCompositor): string {
   return [
     `Você monta dashboards da The Growth para a empresa ${c.nome}${c.segmento ? ` (${c.segmento})` : ""}. A pessoa descreve o que quer ver e você escolhe as peças da biblioteca.`,
     `A fonte conectada é a Meta Ads, conta ${c.conta.nome ?? "sem nome"}, em ${c.conta.moeda ?? "BRL"}, com dado até ${horaEDia(c.conta.atualizadaEm) ?? "a última sincronização"}. Hoje é ${hojeEmBrasilia()} em Brasília.`,
-    "Não há conector de Google Ads, GA4 (site), loja (Shopify, Nuvemshop) nem CRM: o dashboard só usa a Meta Ads.",
+    "Por pedido, o dashboard usa só a Meta Ads. GA4 (site), Search Console, loja (Nuvemshop) e CRM (HubSpot, RD Station CRM) têm dashboards prontos na central (Pago vs orgânico, Busca orgânica, E-commerce, Produtos, Vendas); Google Ads não tem conector.",
     `O resultado desta empresa se chama ${n.Resultado} e o custo dele, ${n.Custo}.${venda ? " Receita atribuída e ROAS são das compras atribuídas à Meta." : " Esta empresa capta leads: não há receita nem ROAS."}`,
     "",
     "Métricas (use o id):",
@@ -65,7 +65,7 @@ function instrucoes(c: ContextoDoCompositor): string {
     "",
     "Como entregar (chame uma das ferramentas, uma vez):",
     "- montar_dashboard: quando dá para montar com a Meta Ads, mesmo que parte do pedido fique de fora (diga o que ficou de fora no resumo).",
-    "- falta_fonte: quando o pedido inteiro depende de Google Ads, GA4, loja ou CRM. Não gasta crédito.",
+    "- falta_fonte: quando o pedido inteiro depende de Google Ads, GA4, Search Console, loja ou CRM (a tela leva ao dashboard pronto da fonte). Não gasta crédito.",
     "- perguntar: quando o pedido é vago demais para escolher métricas; traga 2 ou 3 pedidos prontos como sugestão. Não gasta crédito.",
     "- Se a mensagem traz um dashboard atual, a pessoa pede mudança: parta dele e mude só o que ela pediu; mantenha o título, salvo se o assunto mudar.",
     "- Se a pessoa anexar uma imagem (print de um dashboard ou relatório), use-a como referência do que montar, com as peças da biblioteca e o dado da Meta Ads.",
@@ -167,8 +167,8 @@ export async function comporDashboard(
     id: "falta_fonte",
     description: "Diz que o pedido depende de uma fonte que a empresa não tem conectada. Não gasta crédito.",
     inputSchema: z.object({
-      fonte: z.enum(["google_ads", "ga4", "loja", "crm"]),
-      texto: z.string().min(1).max(400).describe("O que o pedido precisa e por que a Meta Ads não tem. Não peça para conectar: o conector dessa fonte ainda não existe."),
+      fonte: z.enum(["google_ads", "ga4", "search_console", "loja", "crm"]),
+      texto: z.string().min(1).max(400).describe("O que o pedido precisa e por que a Meta Ads não tem. Não prometa conector nem dashboard: a tela completa com o caminho."),
     }),
     execute: async (d) => {
       entrega = { tipo: "falta_fonte", fonte: d.fonte, texto: d.texto.trim() }

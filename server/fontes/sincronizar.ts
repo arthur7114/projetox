@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js"
 import type { Ambiente, ConfigDaMeta } from "../ambiente.js"
 import { bancoDoJob } from "../banco.js"
 import { criarCofre } from "./cofre.js"
+import type { Conector, LinhaDeFonte } from "./conector.js"
+import { conectorPara } from "./conectores.js"
 import { criarMeta, ErroDaFonte, somarDias, type Entidade, type LinhaDoDia } from "./meta.js"
 
 // Sincronização das fontes (fase 2 do ADR-002 · PD-082). O Supabase Cron chama o job a cada hora
@@ -16,7 +18,9 @@ import { criarMeta, ErroDaFonte, somarDias, type Entidade, type LinhaDoDia } fro
 //   de hora                  os últimos 3 dias de novo: hoje, que ainda muda, e a atribuição tardia de ontem
 //   revisão, 1x por dia      os últimos 28 dias de novo: a Meta ainda corrige o dado até 28 dias depois
 //
-// Datas no fuso da conta.
+// Datas no fuso da conta. As fontes novas (GA4, Search Console, Nuvemshop, RD Station CRM e HubSpot · PD-126) andam na
+// mesma fila, com as mesmas rodadas: cada janela troca as métricas dela em `fonte_dias`, e o retrato do CRM (as etapas)
+// é tirado na primeira sincronização e na revisão diária.
 
 /** PD-081: 13 meses cobrem "vs mesmo período do ano anterior" num período de 30 dias. */
 export const HISTORICO_EM_MESES = 13
@@ -105,7 +109,7 @@ async function gravarEmLotes(banco: SupabaseClient, funcao: string, conexao: str
 export async function sincronizarFila(ambiente: Ambiente, opcoes: { empresa?: string; limite: number; orcamentoMs: number }): Promise<Resumo> {
   const fontes = ambiente.fontes
   const resumo: Resumo = { conexoes: 0, janelas: 0, linhas: 0, falhas: 0 }
-  if (!fontes?.meta) return resumo
+  if (!fontes) return resumo
   const banco = bancoDoJob(ambiente, fontes.chaveSecreta)
   const cofre = criarCofre(fontes.chaveDosTokens)
   const fim = Date.now() + opcoes.orcamentoMs
@@ -114,17 +118,19 @@ export async function sincronizarFila(ambiente: Ambiente, opcoes: { empresa?: st
   const fila = (await chamar(banco, "fontes_a_sincronizar", { p_limite: opcoes.limite, p_prazo: prazo, p_empresa: opcoes.empresa ?? null })) as NaFila[]
   for (const c of fila) {
     resumo.conexoes++
-    if (c.fonte !== "meta_ads") continue
+    const conector = c.fonte === "meta_ads" ? null : conectorPara(fontes, c.fonte)
+    // Fonte sem o app neste deploy: fica na fila e volta quando o app for configurado.
+    if (c.fonte === "meta_ads" ? !fontes.meta : !conector) continue
     const tipo = tipoDaRodada(c)
     try {
-      const r = await sincronizarMeta(banco, fontes.meta, cofre, c, fim)
+      const r = conector ? await sincronizarFonte(banco, conector, cofre, c, fim) : await sincronizarMeta(banco, fontes.meta!, cofre, c, fim)
       resumo.janelas += r.janelas
       resumo.linhas += r.linhas
     } catch (e) {
       resumo.falhas++
       const erro = e instanceof ErroDaFonte ? e : null
       const expirada = erro?.tipo === "expirada" || erro?.tipo === "permissao"
-      // Limite de uso da Meta: volta em 15 min (a tela aberta puxa); outro erro: na rodada da hora seguinte.
+      // Limite de uso da fonte: volta em 15 min (a tela aberta puxa); outro erro: na rodada da hora seguinte.
       const espera = erro?.tipo === "limite" ? 15 : 60
       console.error("sincronizar:", c.id, erro?.codigo ?? "", e instanceof Error ? e.message : e)
       await chamar(banco, "fonte_falhou", {
@@ -204,6 +210,59 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
     })
     janelas++
     linhas += dias.length
+    de = somarDias(ate, 1)
+  }
+  return { janelas, linhas }
+}
+
+/** Linhas em lotes de 1000; o primeiro lote limpa a janela nos recortes dados. */
+async function gravarMetricas(banco: SupabaseClient, c: NaFila, de: string, ate: string, recortes: string[], linhas: LinhaDeFonte[]) {
+  const corpo = linhas.map((l) => ({ recorte: l.recorte, chave: l.chave ?? "", dia: l.dia, valores: l.valores }))
+  for (let i = 0; i === 0 || i < corpo.length; i += 1000)
+    await chamar(banco, "fonte_gravar_metricas", { p_conexao: c.id, p_conta: c.conta_id, p_de: de, p_ate: ate, p_recortes: recortes, p_limpar: i === 0, p_linhas: corpo.slice(i, i + 1000) })
+}
+
+/** Uma rodada de uma fonte nova: as mesmas janelas da Meta, com as linhas do conector em `fonte_dias`. */
+async function sincronizarFonte(banco: SupabaseClient, conector: Conector, cofre: ReturnType<typeof criarCofre>, c: NaFila, fim: number) {
+  if (!c.cifrado) throw new ErroDaFonte("sem token", "expirada")
+  const token = await conector.acesso(cofre.decifrar(c.cifrado))
+  const tipo = tipoDaRodada(c)
+  const primeira = tipo === "primeira"
+  const hoje = hojeNoFuso(c.fuso)
+  const desde = c.historico_desde ?? inicioDoHistorico(c.fuso)
+  const reimportar = somarDias(hoje, -((tipo === "revisao" ? DIAS_QUE_AINDA_MUDAM : DIAS_DA_RODADA_DE_HORA) - 1))
+  let de = primeira
+    ? (c.sincronizada_ate ? somarDias(c.sincronizada_ate, 1) : desde)
+    : max(desde, c.sincronizada_ate ? min(somarDias(c.sincronizada_ate, 1), reimportar) : desde)
+
+  // O retrato (as etapas abertas do CRM): no começo da primeira sincronização e na revisão diária.
+  if (conector.retrato && (tipo === "revisao" || (primeira && !c.sincronizada_ate))) {
+    await gravarMetricas(banco, c, hoje, hoje, [conector.retrato.recorte], await conector.retrato.ler(token, c, hoje))
+  }
+
+  let janelas = 0
+  let linhas = 0
+  const concluir = async (p: { de: string | null; ate: string; linhas: number; acabou: boolean; proxima: Date }) => {
+    await chamar(banco, "fonte_concluir_rodada", { p_conexao: c.id, p_tipo: tipo, p_de: p.de, p_ate: p.ate, p_linhas: p.linhas, p_concluiu: p.acabou, p_proxima: p.proxima.toISOString() })
+    // Primeira sincronização de uma conta trocada: as métricas da anterior saem agora.
+    if (p.acabou && primeira) await chamar(banco, "fonte_limpar_conta_anterior", { p_conexao: c.id })
+  }
+  if (de > hoje) {
+    await concluir({ de: null, ate: c.sincronizada_ate ?? somarDias(desde, -1), linhas: 0, acabou: true, proxima: proximaRodada() })
+    return { janelas, linhas }
+  }
+  while (de <= hoje) {
+    if (Date.now() > fim) {
+      await concluir({ de: null, ate: somarDias(de, -1), linhas: 0, acabou: false, proxima: new Date() })
+      return { janelas, linhas }
+    }
+    const ate = min(somarDias(de, JANELA_EM_DIAS - 1), hoje)
+    const lidas = await conector.dias(token, c, de, ate, hoje)
+    await gravarMetricas(banco, c, de, ate, conector.recortes, lidas)
+    const acabou = ate >= hoje
+    await concluir({ de, ate, linhas: lidas.length, acabou, proxima: acabou ? proximaRodada() : new Date(fim + 60_000) })
+    janelas++
+    linhas += lidas.length
     de = somarDias(ate, 1)
   }
   return { janelas, linhas }

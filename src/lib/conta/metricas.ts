@@ -10,7 +10,7 @@ import type { Vocabulario } from "@/lib/conta/tipos"
 // cliques no link. A receita atribuída é o valor das compras que a Meta Ads atribui aos anúncios (não é a da loja).
 
 export type IdDaMetrica = IdDaMeta | "impressions" | "clicks" | "linkClicks" | "cpc" | "taxa" | "receita"
-export type Unidade = "brl" | "int" | "x" | "pct"
+export type Unidade = "brl" | "int" | "x" | "pct" | "dec"
 
 export type DefinicaoDaMetrica = { id: IdDaMetrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean; cumulativa: boolean; meta?: string }
 
@@ -108,6 +108,7 @@ export function formatar(unidade: Unidade, v: number | null, codigoDaMoeda = "BR
   }
   if (unidade === "int") return inteiro.format(Math.round(v))
   if (unidade === "x") return `${v.toFixed(1).replace(".", ",")}x`
+  if (unidade === "dec") return v.toFixed(1).replace(".", ",")
   return `${v.toFixed(1).replace(".", ",")}%`
 }
 
@@ -167,7 +168,7 @@ function distancia(def: DefinicaoDaMetrica, atual: number, alvo: number, codigoD
   const d = atual - alvo
   if (d === 0) return "na meta"
   if (def.unidade === "brl") return `${d > 0 ? "+" : "−"}${formatar("brl", Math.abs(d), codigoDaMoeda)}`
-  return formatGoalDistance(atual, alvo, def.unidade)
+  return formatGoalDistance(atual, alvo, def.unidade === "dec" ? "x" : def.unidade)
 }
 
 /** Regras de detecção que a Meta Ads sustenta (Q82 A), com os nomes da tela de Metas dos exemplos. */
