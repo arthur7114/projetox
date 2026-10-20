@@ -7,6 +7,7 @@ import { ferramentasDeLeitura, proporRedistribuicao, type FerramentaDeLeitura } 
 import type { Mercado } from "../../mercado/consulta.js"
 import { AGENTES_COM_MERCADO, ferramentasDoMercado } from "../../mercado/ferramentas.js"
 import { comCache, criarModelo, type IaPronta } from "../modelo.js"
+import { ferramentaDeWidgets } from "../widgets.js"
 import type { AgenteDoCatalogo } from "./catalogo.js"
 import { ferramentasDaConversa } from "./entrega.js"
 import { instrucoesDoAgente, instrucoesDoMomento, type ContaDaMeta, type EmpresaDoAgente, type Momento } from "./instrucoes.js"
@@ -14,9 +15,12 @@ import { instrucoesDoAgente, instrucoesDoMomento, type ContaDaMeta, type Empresa
 // Um agente do Marketing OS no Mastra (ADR-001 · PD-085): um por mensagem, fora do registro do servidor, com as
 // ferramentas que leem o banco com a sessão de quem conversa. O que ele tem depende do momento:
 //
-//   antes     leitura · oferecer_opcoes · pronto_para_entregar                          (não gasta)
-//   depois    leitura · oferecer_opcoes · pronto_para_entregar · responder · proposta   (só a resposta com dado gasta 1)
-//   entrega   leitura · entregar · proposta                                             (gasta o custo do agente)
+//   antes     leitura · widget · oferecer_opcoes · pronto_para_entregar
+//   depois    leitura · widget · oferecer_opcoes · pronto_para_entregar · responder · proposta
+//   entrega   leitura · widget · entregar · proposta
+//
+// O widget (mostrar_widget · PD-141) só com a Meta Ads com dado: o gráfico ou os criativos com miniatura vão para a tela
+// como a parte `data-widget`. Nada é cobrado (PD-131).
 //
 // Sem a Meta Ads com dado, as ferramentas de mídia saem e o agente trabalha com o print e o que a pessoa contar. Depois da
 // entrega, sem saldo, saíam as que leem número; os créditos saíram do produto (PD-131) e a rota sempre manda `comSaldo`.
@@ -59,6 +63,8 @@ export function criarAgente(ia: IaPronta, banco: SupabaseClient, cfg: ConfigDoAg
     const mercado = ferramentasDoMercado(banco, cfg.mercado ?? null, { empresa: empresa.id })
     for (const [nome, f] of Object.entries(mercado)) if (!(semSaldoDepois && LEITURAS_COM_DADO.has(nome))) tools[nome] = f
   }
+  // Os widgets da biblioteca (PD-104 · PD-141): o gráfico ou os criativos com miniatura, montados com o dado do banco.
+  if (cfg.temMidia && !semSaldoDepois) tools.mostrar_widget = ferramentaDeWidgets(banco, { empresa: empresa.id, vocabulario: empresa.vocabulario, moeda: cfg.conta?.moeda ?? null }, lidos)
   if (momento.tipo === "entrega") {
     tools.entregar = controle.entregar
   } else {
@@ -68,7 +74,7 @@ export function criarAgente(ia: IaPronta, banco: SupabaseClient, cfg: ConfigDoAg
   if (momento.tipo === "depois" && momento.comSaldo) {
     tools.responder = createTool({
       id: "responder",
-      description: "Responde a uma pergunta com dado (das ferramentas ou do print), no padrão de evidência. Custa 1 crédito (com semDado, não gasta). Chame uma vez, no fim, depois de ler os números.",
+      description: "Responde a uma pergunta com dado (das ferramentas ou do print), no padrão de evidência. Chame uma vez, no fim, depois de ler os números.",
       inputSchema: EsquemaDaResposta,
       execute: async () => ({ ok: true }),
     })
