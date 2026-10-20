@@ -12,8 +12,9 @@ import { calcularPecas, leitorDaPessoa, leitorDoLink, totais, type DadosDaPeca }
 import { dashboardEmTexto, leituraDoDashboard } from "../dashboards/leitura.js"
 import { FORMATO_DO_TOKEN, hashDoToken, limitador, novoToken, PERIODOS_DO_LINK, ROTULO_DO_PERIODO, type PeriodoDoLink } from "../dashboards/links.js"
 import { responderNoLink, TAMANHO_DA_PERGUNTA } from "../ia/link-publico.js"
+import { proporTaxonomia, type CampanhaParaTaxonomia } from "../ia/taxonomia.js"
 import { faixa } from "../ia/textos.js"
-import { ehPecaDeFonte, higienizar, leiturasDe, lerSpec, metricas, Peca, pecasDoLink, valorDe, type Metrica } from "../dashboards/pecas.js"
+import { ehPecaDeFonte, higienizar, leiturasDe, lerSpec, metricas, Peca, pecasDoLink, TIPOS_DE_CAMPANHA, valorDe, type Metrica } from "../dashboards/pecas.js"
 import { ehMetricaDeFonte, familiaDa, leitorDeFontes, numerosDeFonte, type Familia, type MetricaDeFonte } from "../dashboards/fontes.js"
 import { CAMINHO_DA_FONTE, CONEXOES_DA_FONTE, ID_DE_PREDEFINIDO, NOME_DA_FONTE, predefinidoPorId, predefinidos, type Fonte, type Predefinido } from "../dashboards/predefinidos.js"
 import { comAnexos, temAnexo } from "../ia/anexos.js"
@@ -39,6 +40,10 @@ import { diasEntre, periodoDeComparacao } from "./midia.js"
 //   DELETE /api/empresas/:id/dashboards/:dash/link[?link]    parar de compartilhar (um link ou todos do dashboard)
 //
 // E sem login, para quem tem o link (16.3):
+//
+//   GET    /api/empresas/:id/campanhas/taxonomia             as campanhas com o objetivo, o tipo e o nome normalizado
+//   POST   /api/empresas/:id/campanhas/taxonomia/sugerir     a IA propõe o nome e o tipo de cada uma (não grava · PD-151)
+//   PUT    /api/empresas/:id/campanhas/taxonomia             { itens: [{ id, nome, tipo }] }: grava o que a pessoa aceitou
 //
 //   GET    /api/compartilhado/:token                         o dashboard vivo, no período móvel do link, com a leitura
 //                                                            curta do período e se o link tem IA (PD-146)
@@ -66,6 +71,9 @@ const NovoLink = z.object({
   /** "Compartilhar com acesso à IA" (PD-146): o chat de quem recebe usa a IA do espaço, até `limite` perguntas no link. */
   comIa: z.boolean().default(false),
   limite: z.number().int().min(1).max(200).default(20),
+})
+const Taxonomia = z.object({
+  itens: z.array(z.object({ id: z.string().min(1).max(40), nome: z.string().trim().max(120).nullable(), tipo: z.enum(TIPOS_DE_CAMPANHA).nullable() })).min(1).max(200),
 })
 const Pergunta = z.object({
   pergunta: z.string().trim().min(2).max(TAMANHO_DA_PERGUNTA),
@@ -565,6 +573,50 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
       return c.json({ erro: m ?? "ia_sem_resposta", restantes }, 502)
     } finally {
       waitUntil(registrarUso(job, { empresa, pessoa: null, funcionalidade: "link-publico", modelo: ia.modelo, uso, origem: ia.origem }))
+    }
+  })
+
+  // ─── Taxonomia das campanhas (PD-151) ───────────────────────────────────────────────────────────────────────
+
+  app.get("/api/empresas/:empresa/campanhas/taxonomia", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("taxonomia_das_campanhas", { p_empresa: empresa.data })
+    if (error) return erro(c, error)
+    return c.json({ campanhas: data ?? [] })
+  })
+
+  app.put("/api/empresas/:empresa/campanhas/taxonomia", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const t = Taxonomia.safeParse(await c.req.json().catch(() => null))
+    if (!t.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { data, error } = await banco(c).rpc("salvar_taxonomia", { p_empresa: empresa.data, p_itens: t.data.itens })
+    if (error) return erro(c, error)
+    return c.json({ gravados: Number(data ?? 0) })
+  })
+
+  app.post("/api/empresas/:empresa/campanhas/taxonomia/sugerir", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const db = banco(c)
+    const [{ data: lista, error }, { data: cx, error: e2 }] = await Promise.all([db.rpc("taxonomia_das_campanhas", { p_empresa: empresa.data }), db.rpc("contexto_da_pergunta", { p_empresa: empresa.data })])
+    if (error || e2) return erro(c, (error ?? e2)!)
+    const campanhas = (lista ?? []) as CampanhaParaTaxonomia[]
+    if (!campanhas.length) return c.json({ erro: "sem_dado" }, 409)
+    const { ia, motivo } = await estadoDaIaDaEmpresa(ambiente, db, empresa.data)
+    if (!ia) return c.json({ erro: motivo ?? "ia_sem_configuracao" }, motivo === "ia_limite_da_reserva" ? 429 : 503)
+    const ctx = cx as { pessoa: { id: string } | null; empresa: { nome: string } }
+    const uso = usoVazio()
+    try {
+      const itens = await proporTaxonomia(ia, ctx.empresa.nome, campanhas, uso, c.req.raw.signal)
+      if (!itens) return c.json({ erro: "ia_sem_resposta" }, 502)
+      return c.json({ itens })
+    } catch (e) {
+      if (!c.req.raw.signal.aborted) console.error("dashboards: taxonomia", e)
+      return c.json({ erro: motivoDoOpenRouter(e) ?? "ia_sem_resposta" }, 502)
+    } finally {
+      waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "taxonomia", modelo: ia.modelo, uso, origem: ia.origem }))
     }
   })
 

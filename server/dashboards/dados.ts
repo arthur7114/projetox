@@ -4,7 +4,7 @@ import { somarDias } from "../fontes/meta.js"
 import { somar, type Somas, type Vocabulario } from "../ia/textos.js"
 import { diasEntre, somas, type LinhaDoBanco } from "../rotas/midia.js"
 import { calcularPecaDeFonte, type DadosDeFonte, type LeitorDeFontes } from "./fontes.js"
-import { chaveDaLeitura, ehPecaDeFonte, leituraDa, metricas as definicoes, valorDe, type Leitura, type Metrica, type Peca, type Unidade } from "./pecas.js"
+import { chaveDaLeitura, definicaoDaMidia, ehPecaDeFonte, leituraDa, leituraNova, valorDaMidia, type Acoes, type Leitura, type MetricaDaMidia, type Peca, type Unidade } from "./pecas.js"
 
 // O dado de cada peça (PD-091), calculado no servidor das mesmas somas das telas. Cada peça faz uma leitura (o nível e
 // o filtro · `leituraDa`), e o banco aplica o filtro: a pessoa logada lê por `midia_do_dashboard` (o banco confere se
@@ -12,38 +12,46 @@ import { chaveDaLeitura, ehPecaDeFonte, leituraDa, metricas as definicoes, valor
 // nas leituras das peças). Números e série saem da mesma leitura por dia, então somam sempre as mesmas campanhas. As
 // fórmulas são as de `valorDe` (as do Gerenciador de Anúncios), e cada número vem com o do período de comparação para o Δ.
 
-export type LinhaDeMidia = { id: string; nome: string; status: string | null; somas: Somas }
+export type LinhaDeMidia = { id: string; nome: string; status: string | null; somas: Somas; acoes?: Acoes; tipo?: string | null }
 
 /** De onde vêm as somas: uma leitura numa janela. No nível "dia", `id` é o dia. */
 export type Leitor = { ler(l: Leitura, de: string, ate: string): Promise<LinhaDeMidia[]> }
 
 export type Janela = { de: string; ate: string }
 
-type LinhaLida = LinhaDoBanco & { id: string; nome: string | null; status: string | null }
-const linha = (l: LinhaLida): LinhaDeMidia => ({ id: l.id, nome: l.nome ?? l.id, status: l.status, somas: somas(l) })
+type LinhaLida = LinhaDoBanco & { id: string; nome: string | null; status: string | null; tipo?: string | null; acoes?: Record<string, number | string> | null }
+const linha = (l: LinhaLida): LinhaDeMidia => ({
+  id: l.id,
+  nome: l.nome ?? l.id,
+  status: l.status,
+  somas: somas(l),
+  ...(l.acoes ? { acoes: Object.fromEntries(Object.entries(l.acoes).map(([k, v]) => [k, Number(v) || 0])) } : {}),
+  ...(l.tipo !== undefined ? { tipo: l.tipo } : {}),
+})
 
 const parametros = (l: Leitura, de: string, ate: string) => ({ p_nivel: l.nivel, p_de: de, p_ate: ate, p_nome: l.nome, p_ativas: l.ativas })
 
+/**
+ * A leitura nova (`_v2`: as ações do funil, o tipo da campanha e o nome normalizado · PD-151), com a de antes como
+ * reserva num banco sem a função nova (só quando a leitura não filtra pelo tipo, que a de antes não sabe fazer).
+ */
+async function lerComReserva(db: SupabaseClient, nova: string, antiga: string, args: Record<string, unknown>, l: Leitura): Promise<LinhaDeMidia[]> {
+  const r = await db.rpc(nova, { ...args, p_tipo: l.tipo ?? null })
+  if (!r.error) return ((r.data ?? []) as LinhaLida[]).map(linha)
+  if (r.error.code !== "PGRST202" || leituraNova(l)) throw r.error
+  const { data, error } = await db.rpc(antiga, args)
+  if (error) throw error
+  return ((data ?? []) as LinhaLida[]).map(linha)
+}
+
 /** A leitura das telas, com a sessão da pessoa. */
 export function leitorDaPessoa(db: SupabaseClient, empresa: string): Leitor {
-  return comMemoria({
-    ler: async (l, de, ate) => {
-      const { data, error } = await db.rpc("midia_do_dashboard", { p_empresa: empresa, ...parametros(l, de, ate) })
-      if (error) throw error
-      return ((data ?? []) as LinhaLida[]).map(linha)
-    },
-  })
+  return comMemoria({ ler: (l, de, ate) => lerComReserva(db, "midia_do_dashboard_v2", "midia_do_dashboard", { p_empresa: empresa, ...parametros(l, de, ate) }, l) })
 }
 
 /** A leitura de quem tem o link (anônimo): o hash do token vai em cada chamada, e o banco limita empresa, janela e leitura. */
 export function leitorDoLink(db: SupabaseClient, tokenHash: string): Leitor {
-  return comMemoria({
-    ler: async (l, de, ate) => {
-      const { data, error } = await db.rpc("dashboard_publico_midia", { p_token_hash: tokenHash, ...parametros(l, de, ate) })
-      if (error) throw error
-      return ((data ?? []) as LinhaLida[]).map(linha)
-    },
-  })
+  return comMemoria({ ler: (l, de, ate) => lerComReserva(db, "dashboard_publico_midia_v2", "dashboard_publico_midia", { p_token_hash: tokenHash, ...parametros(l, de, ate) }, l) })
 }
 
 /** Várias peças fazem a mesma leitura: cada uma sai uma vez por requisição. */
@@ -64,12 +72,12 @@ function comMemoria(l: Leitor): Leitor {
 
 // ─── Cálculo ───────────────────────────────────────────────────────────────────────────────────────────────────
 
-export type Coluna = { metrica: Metrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean }
-export type Valores = Partial<Record<Metrica, number | null>>
+export type Coluna = { metrica: MetricaDaMidia; rotulo: string; unidade: Unidade; maiorMelhor: boolean }
+export type Valores = Partial<Record<MetricaDaMidia, number | null>>
 
 export type DadosDaPeca =
   | { id: string; tipo: "numeros"; colunas: Coluna[]; atual: Valores; anterior: Valores | null }
-  | { id: string; tipo: "barras" | "tabela"; colunas: Coluna[]; linhas: { id: string; nome: string; status: string | null; atual: Valores; anterior: Valores | null }[]; total: number }
+  | { id: string; tipo: "barras" | "tabela"; colunas: Coluna[]; linhas: { id: string; nome: string; status: string | null; tipo?: string | null; atual: Valores; anterior: Valores | null }[]; total: number }
   | { id: string; tipo: "serie"; colunas: Coluna[]; pontos: { dia: string; atual: Valores; anterior: Valores | null }[] }
   | DadosDeFonte
   | { id: string; tipo: Peca["tipo"]; erro: "sem_dado" }
@@ -77,50 +85,63 @@ export type DadosDaPeca =
 const VAZIO: Somas = { investimento: 0, impressoes: 0, cliques: 0, cliquesNoLink: 0, resultado: 0, valor: 0 }
 
 const r4 = (n: number | null) => (n === null || !Number.isFinite(n) ? null : Math.round(n * 10_000) / 10_000)
-const valores = (ms: Metrica[], s: Somas): Valores => Object.fromEntries(ms.map((m) => [m, r4(valorDe(m, s))]))
+type Lido = { somas: Somas; acoes?: Acoes }
+const valores = (ms: MetricaDaMidia[], x: Lido): Valores => Object.fromEntries(ms.map((m) => [m, r4(valorDaMidia(m, x.somas, x.acoes))]))
+
+/** Soma as ações de várias linhas (chave a chave). */
+function somarAcoes(ls: (Acoes | undefined)[]): Acoes {
+  const out: Acoes = {}
+  for (const a of ls) for (const [k, v] of Object.entries(a ?? {})) out[k] = (out[k] ?? 0) + v
+  return out
+}
 
 /** Linha sem nada no período (nem investimento, nem impressão, nem resultado) não entra nas peças. */
 const temAlgo = (s: Somas) => s.investimento > 0 || s.impressoes > 0 || s.resultado > 0 || s.valor > 0
 
 /** Os dias da janela (a leitura por dia, já filtrada no banco), com zero onde a conta não teve dado. */
-async function diasDa(leitor: Leitor, j: Janela, l: Leitura): Promise<{ dia: string; somas: Somas }[]> {
-  const porDia = new Map((await leitor.ler(l, j.de, j.ate)).map((d) => [d.id, d.somas]))
+async function diasDa(leitor: Leitor, j: Janela, l: Leitura): Promise<({ dia: string } & Lido)[]> {
+  const porDia = new Map((await leitor.ler(l, j.de, j.ate)).map((d) => [d.id, d]))
   const n = Math.min(diasEntre(j.de, j.ate), 400)
   return Array.from({ length: n }, (_, i) => {
     const dia = somarDias(j.de, i)
-    return { dia, somas: porDia.get(dia) ?? VAZIO }
+    const d = porDia.get(dia)
+    return { dia, somas: d?.somas ?? VAZIO, acoes: d?.acoes }
   })
 }
 
-/** O total da janela: a soma dos dias da leitura (as mesmas campanhas da série). */
+/** O total da janela: a soma dos dias da leitura (as mesmas campanhas da série), com as ações. */
+async function totalComAcoes(leitor: Leitor, j: Janela, l: Leitura): Promise<Lido> {
+  const ls = await leitor.ler(l, j.de, j.ate)
+  return { somas: somar(ls.map((d) => d.somas)), acoes: somarAcoes(ls.map((d) => d.acoes)) }
+}
 async function totalDa(leitor: Leitor, j: Janela, l: Leitura): Promise<Somas> {
-  return somar((await leitor.ler(l, j.de, j.ate)).map((d) => d.somas))
+  return (await totalComAcoes(leitor, j, l)).somas
 }
 
 async function calcular(p: Peca, leitor: Leitor, colunas: Coluna[], atual: Janela, anterior: Janela | null): Promise<DadosDaPeca> {
   // Só as peças da mídia chegam aqui (as de fonte vão para `calcularPecaDeFonte`).
-  const ms = p.metricas as Metrica[]
+  const ms = p.metricas as MetricaDaMidia[]
   const l = leituraDa(p)
   if (p.tipo === "numeros") {
-    const [a, b] = await Promise.all([totalDa(leitor, atual, l), anterior ? totalDa(leitor, anterior, l) : Promise.resolve(null)])
+    const [a, b] = await Promise.all([totalComAcoes(leitor, atual, l), anterior ? totalComAcoes(leitor, anterior, l) : Promise.resolve(null)])
     return { id: p.id, tipo: "numeros", colunas, atual: valores(ms, a), anterior: b ? valores(ms, b) : null }
   }
 
   if (p.tipo === "serie" || l.nivel === "dia") {
     const [a, b] = await Promise.all([diasDa(leitor, atual, l), anterior ? diasDa(leitor, anterior, l) : Promise.resolve(null)])
     // O anterior alinhado pela posição do dia na janela (1º dia com 1º dia).
-    const pontos = a.map((d, i) => ({ dia: d.dia, atual: valores(ms, d.somas), anterior: b?.[i] ? valores(ms, b[i].somas) : null }))
+    const pontos = a.map((d, i) => ({ dia: d.dia, atual: valores(ms, d), anterior: b?.[i] ? valores(ms, b[i]) : null }))
     if (p.tipo === "serie") return { id: p.id, tipo: "serie", colunas, pontos }
     return { id: p.id, tipo: p.tipo, colunas, linhas: pontos.map((x) => ({ id: x.dia, nome: x.dia, status: null, atual: x.atual, anterior: x.anterior })), total: pontos.length }
   }
 
   const [a, b] = await Promise.all([leitor.ler(l, atual.de, atual.ate), anterior ? leitor.ler(l, anterior.de, anterior.ate) : Promise.resolve(null)])
-  const antes = new Map((b ?? []).map((x) => [x.id, x.somas]))
+  const antes = new Map((b ?? []).map((x) => [x.id, x]))
   const ordem = p.ordem ?? "desc"
   const chave = ms[0]
   const linhas = a
     .filter((x) => temAlgo(x.somas))
-    .map((x) => ({ id: x.id, nome: x.nome, status: x.status, atual: valores(ms, x.somas), anterior: b ? valores(ms, antes.get(x.id) ?? VAZIO) : null }))
+    .map((x) => ({ id: x.id, nome: x.nome, status: x.status, ...(x.tipo !== undefined ? { tipo: x.tipo } : {}), atual: valores(ms, x), anterior: b ? valores(ms, antes.get(x.id) ?? { somas: VAZIO }) : null }))
     // Barras sem o valor da métrica (CPA sem resultado) não têm o que desenhar; na tabela, vão para o fim.
     .filter((x) => p.tipo === "tabela" || x.atual[chave] !== null)
   linhas.sort((x, y) => {
@@ -137,7 +158,6 @@ async function calcular(p: Peca, leitor: Leitor, colunas: Coluna[], atual: Janel
  * novas leem pelo `fontes` (sem ele, como no link público, vêm como `sem_dado`).
  */
 export async function calcularPecas(pecas: Peca[], leitor: Leitor, v: Vocabulario, atual: Janela, anterior: Janela | null, fontes?: LeitorDeFontes): Promise<DadosDaPeca[]> {
-  const defs = definicoes(v)
   return Promise.all(
     pecas.map(async (p) => {
       try {
@@ -145,7 +165,10 @@ export async function calcularPecas(pecas: Peca[], leitor: Leitor, v: Vocabulari
           if (!fontes) return { id: p.id, tipo: p.tipo, erro: "sem_dado" as const }
           return await calcularPecaDeFonte(p, fontes, atual, anterior)
         }
-        const colunas = (p.metricas as Metrica[]).map((m) => ({ metrica: m, rotulo: defs[m].rotulo, unidade: defs[m].unidade, maiorMelhor: defs[m].maiorMelhor }))
+        const colunas = (p.metricas as MetricaDaMidia[]).map((m) => {
+          const d = definicaoDaMidia(m, v)
+          return { metrica: m, rotulo: d.rotulo, unidade: d.unidade, maiorMelhor: d.maiorMelhor }
+        })
         return await calcular(p, leitor, colunas, atual, anterior)
       } catch (e) {
         console.error("dashboards: peça", p.id, e)

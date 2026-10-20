@@ -1,6 +1,6 @@
 import { nomes, type Vocabulario } from "../ia/textos.js"
 import type { MetricaDeFonte } from "./fontes.js"
-import type { Metrica, Peca, Visual } from "./pecas.js"
+import type { Metrica, MetricaDeAcao, Peca, TipoDeCampanha, Visual } from "./pecas.js"
 
 // Os dashboards predefinidos (PD-070 · PD-091 · PD-127 · PD-145), montados com as peças da biblioteca sobre a Meta Ads
 // e as fontes novas (GA4, Search Console, loja e CRM). Cada um diz o que mostra, para quem serve, as perguntas que
@@ -46,8 +46,8 @@ export const CAMINHO_DA_FONTE: Record<Fonte, string> = {
 }
 
 /** O grupo do modelo na galeria (PD-145). */
-export type Tema = "Visão geral" | "Mídia paga" | "Resultado" | "Criativos" | "Site e busca" | "Loja" | "Vendas"
-export const TEMAS: Tema[] = ["Visão geral", "Resultado", "Mídia paga", "Criativos", "Site e busca", "Loja", "Vendas"]
+export type Tema = "Visão geral" | "Mídia paga" | "Resultado" | "Funil" | "Públicos" | "Criativos" | "Site e busca" | "Loja" | "Vendas"
+export const TEMAS: Tema[] = ["Visão geral", "Resultado", "Funil", "Mídia paga", "Públicos", "Criativos", "Site e busca", "Loja", "Vendas"]
 
 export type Predefinido = {
   id: string
@@ -71,7 +71,7 @@ export type Predefinido = {
 type SemId = Omit<Peca, "id">
 const pecas = (prefixo: string, lista: SemId[]): Peca[] => lista.map((p, i) => ({ ...p, id: `${prefixo}-${i + 1}` }))
 
-type Qualquer = Metrica | MetricaDeFonte
+type Qualquer = Metrica | MetricaDeAcao | MetricaDeFonte
 const numeros = (titulo: string, metricas: Qualquer[]): SemId => ({ tipo: "numeros", titulo, largura: 12, metricas, dimensao: null, ordem: null, limite: null })
 const serie = (titulo: string, metrica: Qualquer, largura: 6 | 12 = 6): SemId => ({ tipo: "serie", titulo, largura, metricas: [metrica], dimensao: "dia", ordem: null, limite: null })
 const serie2 = (titulo: string, metricas: [Qualquer, Qualquer], largura: 6 | 12 = 12): SemId => ({ tipo: "serie", titulo, largura, metricas, dimensao: "dia", ordem: null, limite: null })
@@ -96,6 +96,8 @@ const tabela = (titulo: string, dimensao: Peca["dimensao"], metricas: Qualquer[]
 /** O mesmo cálculo com outro desenho (PD-145): a rosca e o ranking das barras, o combinado e a área da série, o funil e o antes e depois dos números. */
 const com = (visual: Visual, p: SemId): SemId => ({ ...p, visual })
 const ativas = (p: SemId): SemId => ({ ...p, filtro: { status: "ativas" } })
+/** Só as campanhas de um tipo (a tag da taxonomia ou o objetivo da Meta · PD-151). */
+const doTipo = (tipo: TipoDeCampanha, p: SemId): SemId => ({ ...p, filtro: { ...p.filtro, tipo } })
 
 /**
  * Os predefinidos da empresa, no vocabulário dela (PD-048). E-commerce e Produtos aparecem para todas, com a loja que
@@ -376,6 +378,93 @@ export function predefinidos(v: Vocabulario): Predefinido[] {
         ativas(numeros("Campanhas ativas no período", ["investimento", "resultados", "custo", "ctr"])),
         ativas(serie(`${R} por dia, só as ativas`, "resultados", 12)),
         ativas(tabela("Campanhas ativas", "campanha", ["investimento", "resultados", "custo", "ctr"], 12)),
+      ]),
+    },
+    {
+      id: "funil-leads",
+      titulo: "Funil de captação de leads",
+      descricao: "Das impressões ao lead: cliques, page views e leads, com o custo de cada etapa e a passagem entre elas.",
+      paraQuem: "Para quem capta cadastros pela mídia",
+      tema: "Funil",
+      perguntas: ["funil de leads", "quanto custa cada etapa até o lead?", "onde perco gente antes do cadastro?"],
+      fontes: midia,
+      exige: soMeta,
+      numeros: ["ctr", "cpc"],
+      pecas: pecas("funil-leads", [
+        doTipo("leads", com("funil", numeros("Funil das campanhas de leads", ["impressoes", "cliques_no_link", "pageviews", "leads_meta"]))),
+        doTipo("leads", numeros("Custo de cada etapa", ["cpm", "cpc", "cpv", "custo_lead"])),
+        doTipo("leads", com("ranking", barras("CPL por campanha, do menor ao maior", "custo_lead", "campanha", "asc", 8))),
+        doTipo("leads", tabela("Conjuntos", "conjunto", ["leads_meta", "custo_lead", "pageviews", "cpv"], 12, "desc")),
+      ]),
+    },
+    {
+      id: "funil-conversas",
+      titulo: "Funil de conversas",
+      descricao: "Das impressões à conversa no WhatsApp ou no Direct: cliques, page views e conversas, com o custo de cada etapa.",
+      paraQuem: "Para quem atende por mensagem e tráfego local",
+      tema: "Funil",
+      perguntas: ["funil de conversas", "quanto custa cada conversa no whatsapp?", "tráfego local até a conversa"],
+      fontes: midia,
+      exige: soMeta,
+      numeros: ["ctr", "cpc"],
+      pecas: pecas("funil-conversas", [
+        com("funil", numeros("Funil até a conversa", ["impressoes", "cliques_no_link", "pageviews", "conversas"])),
+        numeros("Custo de cada etapa", ["cpm", "cpc", "cpv", "custo_conversa"]),
+        com("ranking", barras("Conversas por campanha", "conversas", "campanha", "desc", 8)),
+        tabela("Conjuntos", "conjunto", ["conversas", "custo_conversa", "cliques_no_link", "cpc"], 12, "desc"),
+      ]),
+    },
+    {
+      id: "funil-ecommerce",
+      titulo: "Funil do e-commerce",
+      descricao: "Das impressões à compra: page view, produto visto, carrinho, pagamento e compra, com o custo de cada etapa.",
+      paraQuem: "Para quem vende na loja on-line pela mídia",
+      tema: "Funil",
+      perguntas: ["funil de vendas da loja", "quanto custa cada carrinho?", "onde o funil do e-commerce perde gente?"],
+      fontes: midia,
+      exige: soMeta,
+      numeros: ["ctr", "cpc"],
+      pecas: pecas("funil-loja", [
+        com("funil", numeros("Funil do e-commerce", ["impressoes", "cliques_no_link", "pageviews", "view_content", "carrinhos", "pagamentos", "compras"])),
+        numeros("Custo de cada etapa", ["cpm", "cpc", "cpv", "custo_carrinho", "custo_pagamento", "custo_compra"]),
+        com("ranking", barras("Custo por compra por campanha", "custo_compra", "campanha", "asc", 8)),
+        tabela("Campanhas", "campanha", ["carrinhos", "custo_carrinho", "compras", "custo_compra"], 12, "desc"),
+      ]),
+    },
+    {
+      id: "variacao-diaria",
+      titulo: "Variação por dia",
+      descricao: `Investimento, ${r} e ${C} de cada dia, e o padrão dos melhores e dos piores dias da semana.`,
+      paraQuem: "Para quem acompanha a conta todo dia e ajusta a verba",
+      tema: "Resultado",
+      perguntas: ["variação por dia", "qual o melhor dia da semana?", "padrão dos piores dias"],
+      fontes: midia,
+      exige: soMeta,
+      numeros: ["investimento", "custo"],
+      pecas: pecas("variacao", [
+        com("combinado", serie2(`Investimento e ${r} por dia`, ["investimento", "resultados"])),
+        com("area", serie(`${C} por dia`, "custo", 12)),
+        com("dias_da_semana", barras(`${R} por dia da semana`, "resultados", "dia", "desc", 20)),
+        com("dias_da_semana", barras(`${C} por dia da semana`, "custo", "dia", "asc", 20)),
+        tabela("Por dia", "dia", ["investimento", "resultados", "custo", "ctr"], 20),
+      ]),
+    },
+    {
+      id: "publicos",
+      titulo: "Públicos",
+      descricao: `Cada conjunto (o público) com a % da verba, ${r}, ${C} e a avaliação: acima, na média ou abaixo.`,
+      paraQuem: "Para quem decide quais públicos manter, parar ou testar",
+      tema: "Públicos",
+      perguntas: ["quais públicos funcionam?", "quais públicos parar?", "investimento por público"],
+      fontes: midia,
+      exige: soMeta,
+      numeros: ["resultados", "custo"],
+      pecas: pecas("publicos", [
+        com("cartoes", tabela("Públicos", "conjunto", ["investimento", "resultados", "custo", "ctr"], 12)),
+        com("dispersao", tabela("Investimento × resultado por público", "conjunto", ["investimento", "resultados"], 20)),
+        com("rosca", barras("Investimento por público", "investimento", "conjunto", "desc", 8)),
+        com("ranking", barras(`${R} por público`, "resultados", "conjunto", "desc", 8)),
+        com("avaliacao", tabela("Avaliação dos públicos", "conjunto", ["investimento", "resultados", "custo", "cpm", "ctr", "cpc"], 20)),
       ]),
     },
     {

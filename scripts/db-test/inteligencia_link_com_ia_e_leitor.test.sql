@@ -198,4 +198,4 @@ begin
   perform teste.igual((select count(*) from public.relatorios_leitor where relatorio_id = teste.valor('int_rel')::uuid)::integer, 0, 'o leitor sai com o relatório');
 end $$;
 
-\echo 'inteligência, link com IA e leitor do relatório: todos os testes passaram'
+\echo 'inteligência, link com IA e leitor do relatório: todos os testes passaram'

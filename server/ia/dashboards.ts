@@ -2,7 +2,7 @@ import { Agent } from "@mastra/core/agent"
 import { createTool } from "@mastra/core/tools"
 import { z } from "zod"
 
-import { DIMENSOES, higienizar, metricas, metricasDaEmpresa, Peca, ROTULO_DA_DIMENSAO, TIPOS, VISUAIS, type Metrica } from "../dashboards/pecas.js"
+import { DEF_DE_ACAO, DIMENSOES, higienizar, metricas, metricasDaEmpresa, METRICAS_DE_ACAO, Peca, ROTULO_DA_DIMENSAO, ROTULO_DO_TIPO, TIPOS, TIPOS_DE_CAMPANHA, VISUAIS, type MetricaDaMidia } from "../dashboards/pecas.js"
 import type { ConteudoDoUsuario } from "./anexos.js"
 import { comCache, criarModelo, OPCOES, somarUso, type IaPronta, type PassoDoModelo, type Uso } from "./modelo.js"
 import { hojeEmBrasilia, horaEDia, nomes, VOZ, type Vocabulario } from "./textos.js"
@@ -46,6 +46,8 @@ function instrucoes(c: ContextoDoCompositor): string {
     "",
     "Métricas (use o id):",
     ...metricasDaEmpresa(c.vocabulario).map((m) => `- ${m}: ${defs[m].rotulo}, ${defs[m].descricao}`),
+    "Etapas do funil (das ações da Meta; a etapa que a conta não usa fica vazia):",
+    ...METRICAS_DE_ACAO.map((m) => `- ${m}: ${DEF_DE_ACAO[m].rotulo}, ${DEF_DE_ACAO[m].descricao}`),
     "",
     "Peças:",
     "- numeros: até 4 métricas; os totais do período com a variação. Sem dimensão.",
@@ -59,6 +61,11 @@ function instrucoes(c: ContextoDoCompositor): string {
     "- area: serie com 1 métrica, em área, com o período anterior tracejado.",
     "- funil: numeros com o funil impressões → cliques → cliques no link → resultados (as métricas ficam essas).",
     "- antes_depois: numeros com cada métrica no período anterior e no atual, lado a lado.",
+    "- funil com etapas próprias: numeros com até 7 métricas de volume na ordem (ex.: impressoes, cliques_no_link, pageviews, leads_meta; no e-commerce, view_content, carrinhos, pagamentos, compras).",
+    "- dispersao: tabela por campanha, conjunto ou anúncio com 2 métricas: a primeira no eixo X, a segunda no Y (investimento × resultados).",
+    "- cartoes: tabela por campanha, conjunto ou anúncio em cartões, com a avaliação (acima, na média, abaixo) pelo custo do resultado.",
+    "- avaliacao: tabela com a % da verba e a avaliação de cada linha (os públicos: conjuntos).",
+    "- dias_da_semana: barras por dia de uma métrica, como a média de cada dia da semana (o padrão dos melhores e piores dias).",
     `Dimensões: ${DIMENSOES.map((d) => `${d} (${ROTULO_DA_DIMENSAO[d].toLowerCase()})`).join(", ")}.`,
     "",
     "Regras:",
@@ -66,6 +73,7 @@ function instrucoes(c: ContextoDoCompositor): string {
     "- Ordem: custo (custo, cpm, cpc) do menor ao maior (asc); volume e taxas, do maior ao menor (desc). Limite: 8 nas barras, 10 nas tabelas, até 20.",
     "- filtro_nome: só as linhas cujo nome contém o texto; em números e séries, o nome da campanha. Use quando a pessoa fala de um grupo de campanhas, com o trecho comum aos nomes da lista de campanhas.",
     "- filtro_status: ativas quando a pessoa pede só o que está rodando agora.",
+    `- filtro_tipo: só as campanhas de um tipo (${TIPOS_DE_CAMPANHA.map((t) => `${t} = ${ROTULO_DO_TIPO[t].toLowerCase()}`).join(", ")}), quando a pessoa fala de um tipo de campanha.`,
     "- O dashboard não guarda período: quem abre escolhe (este mês, últimos 7 ou 30 dias, mês passado). Não crie peça para período.",
     "- Frequência e alcance não existem nesta fonte: monte sem eles e diga isso no resumo.",
     '- Títulos curtos que dizem o que a peça mostra, como "CPL por campanha, do menor ao maior".',
@@ -107,19 +115,20 @@ export async function comporDashboard(
   uso: Uso,
   abortSignal?: AbortSignal,
 ): Promise<{ entrega: Entrega | null; texto: string }> {
-  const permitidas = metricasDaEmpresa(c.vocabulario) as [Metrica, ...Metrica[]]
+  const permitidas = [...metricasDaEmpresa(c.vocabulario), ...METRICAS_DE_ACAO] as unknown as [MetricaDaMidia, ...MetricaDaMidia[]]
   let entrega: Entrega | null = null
 
   const PecaDaIa = z.object({
     tipo: z.enum(TIPOS),
     titulo: z.string().min(1).max(80),
     largura: z.number().int().describe("4, 6 ou 12 (de 12 colunas)"),
-    metricas: z.array(z.enum(permitidas)).min(1).max(4),
+    metricas: z.array(z.enum(permitidas)).min(1).max(7).describe("até 4; no funil, até 7 etapas"),
     dimensao: z.enum(DIMENSOES).nullable().describe("null em numeros; dia em serie"),
     ordem: z.enum(["asc", "desc"]).nullable(),
     limite: z.number().int().nullable(),
     filtro_nome: z.string().max(60).nullable(),
     filtro_status: z.enum(["ativas", "todas"]).nullable(),
+    filtro_tipo: z.enum(TIPOS_DE_CAMPANHA).nullable().describe("null em todas as campanhas"),
     visual: z.enum(VISUAIS).nullable().describe("null no desenho padrão do tipo"),
   })
 
@@ -143,7 +152,11 @@ export async function comporDashboard(
         dimensao: p.dimensao,
         ordem: p.ordem,
         limite: p.limite === null ? null : Math.min(20, Math.max(1, p.limite)),
-        filtro: { ...(p.filtro_nome?.trim() ? { nomeContem: p.filtro_nome.trim() } : {}), ...(p.filtro_status === "ativas" ? { status: "ativas" as const } : {}) },
+        filtro: {
+          ...(p.filtro_nome?.trim() ? { nomeContem: p.filtro_nome.trim() } : {}),
+          ...(p.filtro_status === "ativas" ? { status: "ativas" as const } : {}),
+          ...(p.filtro_tipo ? { tipo: p.filtro_tipo } : {}),
+        },
         ...(p.visual ? { visual: p.visual } : {}),
       }))
       const validas = brutas.map((p) => Peca.safeParse(p)).filter((r) => r.success).map((r) => r.data)

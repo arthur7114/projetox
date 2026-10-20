@@ -12,11 +12,48 @@ import type { Vocabulario } from "@/lib/conta/tipos"
 // por prompt (a conversa fala com `/dashboards/compor`). Os tipos espelham os do servidor (server/dashboards/*).
 
 /** As da mídia e as das fontes novas (GA4 `site_*`, Search Console `busca_*`, loja `loja_*`, CRM `crm_*` · PD-127). */
-export type Metrica = "investimento" | "resultados" | "custo" | "receita" | "roas" | "ctr" | "cpm" | "cpc" | "impressoes" | "cliques" | "cliques_no_link" | `${"site" | "busca" | "loja" | "crm"}_${string}`
+export type Metrica =
+  | "investimento"
+  | "resultados"
+  | "custo"
+  | "receita"
+  | "roas"
+  | "ctr"
+  | "cpm"
+  | "cpc"
+  | "impressoes"
+  | "cliques"
+  | "cliques_no_link"
+  // As etapas do funil, das ações da Meta (PD-151)
+  | "pageviews"
+  | "view_content"
+  | "carrinhos"
+  | "checkouts"
+  | "pagamentos"
+  | "compras"
+  | "leads_meta"
+  | "conversas"
+  | "cpv"
+  | `custo_${string}`
+  | `${"site" | "busca" | "loja" | "crm"}_${string}`
 export type Dimensao = "campanha" | "conjunto" | "anuncio" | "dia" | "canal" | "campanha_site" | "consulta" | "pagina" | "produto" | "etapa"
 export type TipoDePeca = "numeros" | "barras" | "tabela" | "serie"
 /** O desenho além do padrão do tipo (PD-145 · server/dashboards/pecas.ts › VISUAIS). */
-export type Visual = "rosca" | "ranking" | "combinado" | "area" | "funil" | "antes_depois"
+export type Visual = "rosca" | "ranking" | "combinado" | "area" | "funil" | "antes_depois" | "dispersao" | "cartoes" | "avaliacao" | "dias_da_semana"
+
+/** O tipo da campanha (a tag da taxonomia ou o objetivo da Meta · PD-151). */
+export type TipoDeCampanha = "leads" | "vendas" | "mensagens" | "trafego" | "engajamento" | "reconhecimento" | "app" | "outro"
+export const TIPOS_DE_CAMPANHA: { id: TipoDeCampanha; rotulo: string }[] = [
+  { id: "leads", rotulo: "Captação de leads" },
+  { id: "vendas", rotulo: "Vendas" },
+  { id: "mensagens", rotulo: "Mensagens" },
+  { id: "trafego", rotulo: "Tráfego" },
+  { id: "engajamento", rotulo: "Engajamento" },
+  { id: "reconhecimento", rotulo: "Reconhecimento" },
+  { id: "app", rotulo: "App" },
+  { id: "outro", rotulo: "Outro" },
+]
+export const rotuloDoTipo = (t: string | null | undefined) => TIPOS_DE_CAMPANHA.find((x) => x.id === t)?.rotulo ?? null
 
 export type Peca = {
   id: string
@@ -27,7 +64,7 @@ export type Peca = {
   dimensao: Dimensao | null
   ordem: "asc" | "desc" | null
   limite: number | null
-  filtro?: { nomeContem?: string; status?: "ativas" | "todas" }
+  filtro?: { nomeContem?: string; status?: "ativas" | "todas"; tipo?: TipoDeCampanha }
   visual?: Visual
 }
 
@@ -68,8 +105,8 @@ export type FonteDaEmpresa = { estado: "pronto" | "sincronizando" | "ausente"; m
 
 export type NumeroDaLinha = { metrica: Metrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean; atual: number | null; anterior: number | null }
 
-export type TemaDoModelo = "Visão geral" | "Mídia paga" | "Resultado" | "Criativos" | "Site e busca" | "Loja" | "Vendas"
-export const TEMAS_DOS_MODELOS: TemaDoModelo[] = ["Visão geral", "Resultado", "Mídia paga", "Criativos", "Site e busca", "Loja", "Vendas"]
+export type TemaDoModelo = "Visão geral" | "Mídia paga" | "Resultado" | "Funil" | "Públicos" | "Criativos" | "Site e busca" | "Loja" | "Vendas"
+export const TEMAS_DOS_MODELOS: TemaDoModelo[] = ["Visão geral", "Resultado", "Funil", "Mídia paga", "Públicos", "Criativos", "Site e busca", "Loja", "Vendas"]
 
 export type PredefinidoNaLista = {
   id: string
@@ -141,7 +178,7 @@ export type DashboardAberto = {
 
 export type Coluna = { metrica: Metrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean }
 export type Valores = Partial<Record<Metrica, number | null>>
-export type LinhaDaPeca = { id: string; nome: string; status: string | null; atual: Valores; anterior: Valores | null }
+export type LinhaDaPeca = { id: string; nome: string; status: string | null; tipo?: string | null; atual: Valores; anterior: Valores | null }
 
 export type DadosDaPeca =
   | { id: string; tipo: "numeros"; colunas: Coluna[]; atual: Valores; anterior: Valores | null }
@@ -265,3 +302,14 @@ export const criarLink = (empresa: string, dashboard: string, periodo: PeriodoDo
 /** Para de compartilhar: um link (`link`) ou todos os do dashboard. Vale para todos na hora. */
 export const revogarLink = (empresa: string, dashboard: string, link?: string) =>
   chamarApi<{ revogados: number }>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(dashboard)}/link${link ? `?link=${encodeURIComponent(link)}` : ""}`, { method: "DELETE" })
+
+// ─── Taxonomia das campanhas (PD-151) ──────────────────────────────────────────────────────────────────────────
+
+export type CampanhaDaTaxonomia = { id: string; nomeDaMeta: string; status: string | null; objetivo: string | null; tipoDoObjetivo: TipoDeCampanha | null; tipo: TipoDeCampanha | null; nome: string | null; tag: boolean }
+export type ItemDaTaxonomia = { id: string; nome: string | null; tipo: TipoDeCampanha | null }
+
+export const useTaxonomia = (empresa: string, ligado: boolean) => useApi<{ campanhas: CampanhaDaTaxonomia[] }>(ligado ? `/api/empresas/${empresa}/campanhas/taxonomia` : null)
+/** A IA propõe o nome normalizado e o tipo de cada campanha; nada é gravado. */
+export const sugerirTaxonomia = (empresa: string) => chamarApi<{ itens: { id: string; nome: string; tipo: TipoDeCampanha }[] }>(`/api/empresas/${empresa}/campanhas/taxonomia/sugerir`, { method: "POST" })
+/** Grava o que a pessoa aceitou (nome nulo volta ao da Meta; tipo nulo, ao do objetivo). */
+export const salvarTaxonomia = (empresa: string, itens: ItemDaTaxonomia[]) => chamarApi<{ gravados: number }>(`/api/empresas/${empresa}/campanhas/taxonomia`, { method: "PUT", corpo: { itens } })
