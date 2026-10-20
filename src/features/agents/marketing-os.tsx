@@ -5,14 +5,15 @@ import { useAgents } from "@/app/use-agents"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { BarraDeConversas, type AcoesDaBarra } from "@/features/agents/barra-de-conversas"
 import type { ValorDoMarketingOs } from "@/features/agents/use-marketing-os"
+import { useDossie } from "@/lib/conta/dossie"
 import { excluirConversa, fixarConversa, listarConversasDosAgentes, renomearConversa, useCatalogoDeAgentes, type ConversaNaLista, type EstadoDaIaDoAgente } from "@/lib/conta/agentes"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useIa } from "@/lib/conta/ia"
 
 // 06 Marketing OS (PD-090 · contratos 06 e 06.1): a moldura das duas telas, no padrão do ChatGPT e do Claude. À esquerda,
 // a barra de conversas (no celular, um Sheet aberto pelo botão "Conversas" do topo); à direita, a área da conversa, que é
-// o catálogo de agentes (/agents, a "Nova conversa") ou a conversa com um agente (/agents/:agentId). O catálogo, o saldo e
-// a lista vêm da API e passam para dentro pelo contexto do Outlet.
+// a primeira tela de Agentes (/agents: o pedido no centro e os cartões · PD-141) ou a conversa com um agente
+// (/agents/:agentId). O catálogo, o estado da IA, o dossiê e a lista vêm da API e passam para dentro pelo Outlet.
 
 type Pendente = Pick<ConversaNaLista, "id"> & Partial<ConversaNaLista> & { em: number }
 
@@ -36,8 +37,9 @@ export function MarketingOs() {
 
 function Moldura({ empresa }: { empresa: EmpresaReal }) {
   const { dados: catalogo, erro: erroDoCatalogo } = useCatalogoDeAgentes(empresa.id)
-  // O saldo do espaço e se a IA está ligada (PD-084 · PD-088); a API manda junto o modelo, que diz se ele lê imagem.
+  // Se a IA está ligada (PD-088 · PD-131); a API manda junto o modelo, que diz se ele lê imagem.
   const { dados, recarregar: lerIa } = useIa(empresa.id)
+  const { dados: dossie } = useDossie(empresa.id)
   const ia = dados as EstadoDaIaDoAgente | null
   const { favorites, toggleFavorite } = useAgents()
   const [params] = useSearchParams()
@@ -140,6 +142,7 @@ function Moldura({ empresa }: { empresa: EmpresaReal }) {
     erroDoCatalogo,
     ia,
     lerIa,
+    dossie,
     agenteDe,
     anotarConversa,
     lerConversas,

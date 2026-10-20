@@ -62,6 +62,13 @@ export type AgenteDoCatalogo = {
   formato: Formato
   /** O papel do agente: a parte própria das instruções (as regras e a voz são comuns, em instrucoes.ts). */
   papel: string
+  /** A entrega concreta, na língua de quem usa (o cartão do catálogo diz isso · PD-140). */
+  entrega: string
+  /**
+   * O agente que faz o trabalho parecido sem a fonte que este exige (GA4, loja): "Aplicar com agente" e o roteador levam a
+   * ele quando a empresa não tem a fonte (PD-142). Sem alternativa, a tela diz o que falta.
+   */
+  alternativa: AgenteId | null
 }
 
 const MIDIA: FerramentaDeLeitura[] = ["consultar_midia", "detalhar_midia"]
@@ -71,7 +78,7 @@ const APRESENTACAO = { tipo: "apresentacao", categoria: "Apresentações", forma
 const DESIGN = { tipo: "design", categoria: "Imagens e design", area: "Marketing", formato: "pecas", rotulo: "Imagens e design", icone: "image", rotuloGerar: "Gerar peças", propoeVerba: false, requer: null } as const
 
 /** A ordem do catálogo (a do site): planejar, analisar, produzir; apresentações e peças depois. */
-const CATALOGO: AgenteDoCatalogo[] = [
+const CATALOGO: Omit<AgenteDoCatalogo, "entrega" | "alternativa">[] = [
   {
     ...COPILOTO,
     id: "campaign-plan",
@@ -97,8 +104,8 @@ const CATALOGO: AgenteDoCatalogo[] = [
     papel: [
       "Você planeja campanhas de mídia paga na Meta Ads.",
       "Parta da meta do mês e use o histórico da conta como referência de custo: o {custo} e o CTR das campanhas parecidas dos últimos 90 dias dizem quanto a campanha nova deve custar e quanto entrega com o orçamento pedido.",
-      "Proponha objetivo da campanha, públicos (com o racional de cada um), estrutura de conjuntos e anúncios, orçamento diário e o critério de sucesso com prazo para revisar (ex.: {custo} até R$ X em 7 dias).",
-      "Projeção de {resultados} é estimativa, com faixa, calculada a partir do custo histórico.",
+      "Proponha objetivo da campanha (nesta conta, {objetivo}), públicos (com o racional de cada um), estrutura de conjuntos e anúncios, orçamento diário e o critério de sucesso com prazo para revisar (ex.: {custo} até R$ X em 7 dias).",
+      "Projeção de {resultados} é estimativa, com faixa, calculada a partir do custo histórico de {resultados}. O plano inteiro fala de {resultados} e {custo}: é o que a conta otimiza.",
     ].join(" "),
   },
   {
@@ -604,6 +611,14 @@ const CATALOGO: AgenteDoCatalogo[] = [
   },
 ]
 
+/** O objetivo de campanha da Meta Ads que casa com o que a conta otimiza (PD-097 · PD-143). */
+const OBJETIVO: Record<Vocabulario | "nenhum", string> = {
+  venda: "Vendas, otimizando para compra",
+  lead: "Cadastros, otimizando para lead (formulário instantâneo ou no site)",
+  conversa: "Engajamento, otimizando para conversas por mensagem (WhatsApp, Messenger ou Direct)",
+  nenhum: "o que a conta já otimiza",
+}
+
 /** Os textos com o vocabulário da empresa (PD-048). Sem empresa, o neutro ("custo por resultado"). */
 export function comVocabulario(texto: string, v: Vocabulario | null): string {
   const n = v ? nomes(v) : null
@@ -615,11 +630,40 @@ export function comVocabulario(texto: string, v: Vocabulario | null): string {
     .replaceAll("{lead}", v === "venda" ? "cliente" : v === "conversa" ? "contato" : "lead")
     .replaceAll("{meta}", v === "lead" ? "leads" : v === "venda" ? "receita" : v === "conversa" ? "conversas" : "resultado")
     .replaceAll("{roas}", v === "venda" ? " e ROAS" : "")
+    .replaceAll("{objetivo}", OBJETIVO[v ?? "nenhum"])
 }
 
-export const AGENTES: readonly AgenteDoCatalogo[] = CATALOGO
+/** A entrega concreta de cada agente (PD-140): o que chega no fim da conversa, sem preço. */
+const ENTREGAS: Record<AgenteId, string> = {
+  "campaign-plan": "O plano da campanha: objetivo, públicos, estrutura de conjuntos e orçamento diário, com a meta de {custo} para revisar em 7 dias",
+  "media-plan": "Onde a verba rende menos e a redistribuição do mês campanha por campanha, com a proposta para você confirmar",
+  landing: "As fricções do clique ao {resultado}, com as hipóteses de melhoria em ordem de impacto",
+  "content-plan": "Um calendário de 4 semanas com temas, formatos e ganchos",
+  "offer-review": "Os pontos fortes e fracos da oferta e os ajustes de texto, preço e prova",
+  creative: "Quais criativos saturaram, por quê, e as variações para testar",
+  content: "Seis textos de anúncio ou de mensagem prontos, em três direções",
+  tracking: "As campanhas sem UTM, a convenção e os links prontos para colar",
+  "growth-plan": "Cinco hipóteses em ordem de impacto e o primeiro experimento desenhado",
+  commerce: "O resumo da loja, os produtos que puxam a receita e onde o funil perde",
+  crm: "As etapas do funil, a cadência e a mensagem de cada etapa",
+  "report-builder": "O relatório do período contra a meta, pronto para mandar",
+  "exec-diagnosis": "De 5 a 10 slides: onde estamos, o que preocupa e o que decidir",
+  "results-deck": "Os slides da reunião de resultados, com a fala de cada um",
+  "marketing-plan": "O plano do trimestre: metas, canais, orçamento e calendário",
+  "campaign-deck": "A campanha em slides: estratégia, peças, orçamento e cronograma",
+  "sales-proposal": "A proposta comercial em slides: problema, escopo, prazo e investimento",
+  "ad-images": "De 3 a 6 composições de anúncio nos formatos da Meta, a partir do que já funciona",
+  "social-pieces": "As publicações e os Stories da semana, com as legendas",
+  "creative-variations": "De 3 a 5 variações do anúncio vencedor, uma variável por vez",
+  "design-brief": "O briefing completo para o designer, em uma página",
+}
 
-export const agenteDoCatalogo = (id: string): AgenteDoCatalogo | undefined => CATALOGO.find((a) => a.id === id)
+/** Quem faz o trabalho parecido sem a fonte (PD-142). O funil sem GA4 vira experimento de growth sobre a Meta Ads. */
+const ALTERNATIVAS: Partial<Record<AgenteId, AgenteId>> = { landing: "growth-plan" }
+
+export const AGENTES: readonly AgenteDoCatalogo[] = CATALOGO.map((a) => ({ ...a, entrega: ENTREGAS[a.id], alternativa: ALTERNATIVAS[a.id] ?? null }))
+
+export const agenteDoCatalogo = (id: string): AgenteDoCatalogo | undefined => AGENTES.find((a) => a.id === id)
 
 /** Onde conectar a fonte que falta (Integrações, na categoria dela). */
 export const ONDE_CONECTAR: Record<Exclude<Requer, null>, { nome: string; to: string }> = {

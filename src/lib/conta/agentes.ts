@@ -1,6 +1,9 @@
 import type { UIMessage } from "ai"
 import { useEffect, useState } from "react"
 
+import type { Widget } from "@shared/widgets/esquema"
+import { materiais } from "@/content/materiais"
+
 import { chamarApi } from "@/lib/conta/api"
 import { useApi, type Achado, type LinhaDeMidia } from "@/lib/conta/dados"
 import type { EstadoDaIa } from "@/lib/conta/ia"
@@ -32,6 +35,8 @@ export type AgenteNaTela = {
   resolve: string
   /** O que faz, em uma linha. */
   resumo: string
+  /** A entrega concreta, sem preço (PD-140). */
+  entrega: string
   descricao: string
   paraQuem: string
   oQuePedir: string[]
@@ -50,6 +55,8 @@ export type AgenteNaTela = {
   semMidia?: boolean
   /** Sem CRM conectado, o Gestor de CRM entrega o modelo sem número (PD-090). */
   semNumero?: boolean
+  /** Sem a fonte, quem faz o trabalho parecido e roda nesta empresa (PD-142). */
+  alternativa?: string | null
 }
 
 export type CatalogoDeAgentes = {
@@ -125,6 +132,8 @@ export type PartesDoAgente = {
   suggestions: { items: SugestaoDoAgente[] }
   proposta: PropostaNaTela
   titulo: { titulo: string }
+  /** Gráfico ou cartões de criativo com miniatura, da biblioteca de widgets (PD-104 · PD-141). */
+  widget: Widget
 }
 
 export type MetadadosDoAgente = {
@@ -252,10 +261,12 @@ export function useNomesDoContexto(empresa: string, c: ContextoFixado): Contexto
     }
   }, [empresa, achado])
 
+  // O título do material vem do catálogo de Conhecimento: o chip diz qual documento, desde o primeiro instante.
+  const material = c.material ? { id: c.material.id, titulo: c.material.titulo ?? materiais.find((m) => m.id === c.material?.id)?.titulo } : undefined
   return {
     ...(c.campanha ? { campanha: nomes.campanha?.id === c.campanha.id ? nomes.campanha : c.campanha } : {}),
     ...(c.achado ? { achado: nomes.achado?.id === c.achado.id ? nomes.achado : c.achado } : {}),
-    ...(c.material ? { material: c.material } : {}),
+    ...(material ? { material } : {}),
   }
 }
 
@@ -266,4 +277,31 @@ export function chipsDoContexto(c: ContextoFixado): { chave: keyof ContextoFixad
     c.achado && { chave: "achado" as const, texto: c.achado.titulo ? `Achado: ${c.achado.titulo}` : "Achado de origem" },
     c.material && { chave: "material" as const, texto: c.material.titulo ? `Material: ${c.material.titulo}` : "Material de Conhecimento" },
   ].filter((x): x is { chave: keyof ContextoFixado; texto: string } => !!x)
+}
+
+// ─── Encaminhar e aplicar ────────────────────────────────────────────────────────────────────────────────────────
+
+/** O pedido da primeira tela (PD-141): o agente que roda nesta empresa, ou o copiloto para pergunta de número. */
+export type Encaminhamento = { destino: "agente"; agente: string } | { destino: "copiloto" }
+export const encaminharPedido = (empresa: string, texto: string) => chamarApi<Encaminhamento>(`/api/empresas/${empresa}/agentes/encaminhar`, { method: "POST", corpo: { texto } })
+
+/** O pedido que a primeira tela passa à conversa pelo estado da navegação (não vai na URL). */
+export type EstadoDaAbertura = { pedido?: string; encaminhado?: boolean }
+
+/**
+ * Para onde "Aplicar com agente" leva (PD-142): o próprio agente quando ele roda; sem a fonte (GA4, loja), o que faz o
+ * trabalho parecido; sem nenhum, o que falta. Sem o catálogo ainda, o próprio agente (a conversa diz se falta algo).
+ */
+export type DestinoDoAgente = { tipo: "agente"; agente: { id: string; nome: string } } | { tipo: "falta"; falta: FaltaDoAgente; nome: string }
+export function destinoDoAgente(catalogo: CatalogoDeAgentes | null, agente: { id: string; nome: string }): DestinoDoAgente {
+  const a = catalogo?.agentes.find((x) => x.id === agente.id)
+  if (!a || !a.precisa) return { tipo: "agente", agente: a ? { id: a.id, nome: a.nome } : agente }
+  const alt = a.alternativa ? catalogo?.agentes.find((x) => x.id === a.alternativa && !x.precisa) : undefined
+  return alt ? { tipo: "agente", agente: { id: alt.id, nome: alt.nome } } : { tipo: "falta", falta: a.precisa, nome: a.nome }
+}
+
+/** Onde conectar a fonte que falta, e como chamar ela. */
+export const FONTE_QUE_FALTA: Record<FaltaDoAgente, { nome: string; to: string }> = {
+  ga4: { nome: "GA4", to: "/integrations?categoria=site" },
+  loja: { nome: "loja", to: "/integrations?categoria=ecommerce" },
 }

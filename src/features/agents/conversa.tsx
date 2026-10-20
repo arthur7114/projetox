@@ -11,7 +11,6 @@ import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { Task, TaskContent, TaskItem, TaskTrigger } from "@/components/ai-elements/task"
-import { CreditsNote } from "@/components/domain/credits-note"
 import { ToolResult } from "@/components/domain/tool-result"
 import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -19,8 +18,10 @@ import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
+import { WidgetCartao } from "@/components/widgets/widget"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { AgentAbout } from "@/features/agents/components/agent-about"
+import { ArteDoAgente } from "@/features/agents/components/arte"
 import { AvisoDaIa } from "@/features/agents/components/aviso-da-ia"
 import { Campo, type ChipDoCampo } from "@/features/agents/components/campo"
 import { Deliverable } from "@/features/agents/components/deliverable"
@@ -34,7 +35,7 @@ import {
   avaliarMensagem,
   chipsDoContexto,
   contextoDaUrl,
-  creditosEm,
+  FONTE_QUE_FALTA,
   paramsDoContexto,
   responderProposta,
   temContexto,
@@ -42,6 +43,7 @@ import {
   useNomesDoContexto,
   type AgenteNaTela,
   type ContextoFixado,
+  type EstadoDaAbertura,
   type EstadoDaMeta,
   type FaltaDoAgente,
   type MensagemDoAgente,
@@ -50,15 +52,16 @@ import {
 } from "@/lib/conta/agentes"
 import { enviarAnexos, TEXTO_DO_ERRO_DE_ANEXO, useUrlDoAnexo } from "@/lib/conta/anexos"
 import { supabase } from "@/lib/conta/cliente"
-import { renovaEm } from "@/lib/conta/ia"
+import { diaEMes } from "@/lib/conta/mercado"
 import type { Feedback } from "@/lib/ia/resposta"
 import { cn } from "@/lib/utils"
 
 // 06.1 Conversa com o agente (PD-085 · PD-090 · contrato 06.1): o agente roda no servidor (server/rotas/agentes.ts) e fala
 // com a tela pelo transporte padrão do AI SDK, com o token da sessão. A tela manda só a mensagem nova: o histórico é o que o
-// servidor gravou, e o turno está gravado quando a resposta termina. Pedir e responder às perguntas dele não gastam; o
-// botão "Gerar … · N créditos" gera a entrega (cobrada no servidor quando chega); depois dela, só a resposta com dado custa
-// 1 crédito. `?conversa=` abre uma conversa da barra; `?campanha=` · `?achado=` · `?material=` fixam o contexto da nova.
+// servidor gravou, e o turno está gravado quando a resposta termina. O botão "Gerar …" gera a entrega; nada mostra custo
+// nem saldo (PD-131). A resposta pode trazer widgets da biblioteca (gráfico, criativos com miniatura · PD-141).
+// `?conversa=` abre uma conversa da barra; `?campanha=` · `?achado=` · `?material=` fixam o contexto da nova; o pedido que
+// a primeira tela encaminhou chega no estado da navegação e sai sozinho ao abrir.
 
 type Parte = MensagemDoAgente["parts"][number]
 type ParteDeFerramenta = Extract<Parte, { toolCallId: string }>
@@ -73,6 +76,7 @@ const NOMES: Record<string, string> = {
   buscar_achados: "Achados",
   contexto_da_empresa: "Contexto da empresa",
   anuncios: "Anúncios",
+  mostrar_widget: "Gráfico",
 }
 
 const ehFerramenta = (p: Parte): p is ParteDeFerramenta => "toolCallId" in p
@@ -124,6 +128,7 @@ function textoDaMensagem(m: MensagemDoAgente, agente: string): string {
       if (p.type === "text") return p.text
       if (p.type === "data-deliverable") return entregaEmMarkdown(p.data.entrega, agente)
       if (p.type === "data-answer") return [p.data.note, p.data.evidence.dado, p.data.evidence.interpretacao, p.data.evidence.hipotese, p.data.evidence.recomendacao].filter(Boolean).join("\n")
+      if (p.type === "data-widget") return p.data.titulo
       return ""
     })
     .filter(Boolean)
@@ -253,7 +258,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
         onError: (e) => {
           const codigo = codigoDoErro(e)
           setAviso({
-            texto: ERROS[codigo] ?? "Não foi possível responder agora. Nada foi cobrado.",
+            texto: ERROS[codigo] ?? "Não foi possível responder agora. Tente de novo.",
             repetir: !SEM_REPETIR.has(codigo),
             ...(codigo === "conversa_longa" ? { acao: { to: `/agents/${agenteId}`, rotulo: "Nova conversa" } } : {}),
           })

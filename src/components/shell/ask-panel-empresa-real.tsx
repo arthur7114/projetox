@@ -102,7 +102,7 @@ function PainelAberto({ empresa }: { empresa: EmpresaReal }) {
 }
 
 function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaReal; ia: EstadoDaIa; lerSaldo: () => Promise<void>; semMeta: boolean; conexao: Conexao | undefined }) {
-  const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin } = useAskContext()
+  const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin, pergunta, perguntar } = useAskContext()
   const { periodo, comparar } = usePeriodoReal()
   const ctx = pinned ?? screen
   const [conversas, setConversas] = useState<ConversaSalva[]>([])
@@ -245,6 +245,24 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
     void atual.sendMessage({ parts: [...imagens, ...(q ? [{ type: "text" as const, text: q }] : [])], metadata: { at } })
     return true
   }
+  // A pergunta que outra tela mandou (a primeira tela de Agentes · PD-141): sai numa conversa nova assim que o painel fica
+  // pronto. A conversa em andamento fica na lista.
+  useEffect(() => {
+    if (!pergunta || !libs || !chat || bloqueado || enviandoRef.current || respondendo(chat)) return
+    const q = pergunta.trim().slice(0, 4000)
+    perguntar(null)
+    if (!q) return
+    const alvo = chat.messages.length ? novoChat(libs, crypto.randomUUID(), []) : chat
+    if (alvo !== chat) setChat(alvo)
+    repin()
+    setAviso(null)
+    setIaCaiu(false)
+    const at = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    void alvo.sendMessage({ parts: [{ type: "text", text: q }], metadata: { at } })
+    // `repin` muda a cada tela; só a pergunta nova conta.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pergunta, libs, chat, bloqueado, novoChat, perguntar])
+
   // Troca de contexto e Útil / Não útil: a tela muda as mensagens sem o modelo e grava a conversa inteira.
   const persist = (mensagens: MensagemDaIa[]) => {
     if (!chat) return
