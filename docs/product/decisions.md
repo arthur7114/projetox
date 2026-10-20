@@ -1762,7 +1762,7 @@ ADR-002 · open-questions.md (Q48) · v1-scope.md (Connections) · CLAUDE.md · 
 
 ## PD-065 — Menu da revisão de 24/09: sem E-commerce, CRM e Programação; Análise competitiva e Monitor de GEO em breve
 
-Status: Accepted
+Status: Superseded by PD-103 (2026-10-20: Agentes abaixo do Início, grupo Mercado, Conhecimento; Formações e Serviços ocultos)
 Date: 2026-09-26
 Substitui PD-044 (o menu) e PD-009 (Commerce como módulo do menu). Revê PD-007 (Competitors entra no menu, em breve).
 
@@ -3001,6 +3001,180 @@ Decidida por Claude. Agência (persona A) perde cliente e precisa liberar a vaga
 
 Impacts:
 PD-053 · PD-078 · screen-contracts.md (12) · L-016
+
+---
+
+## PD-103 — The Growth OS: menu com Agentes, Mercado e Conhecimento; Formações e Serviços ocultos
+
+Status: Accepted
+Date: 2026-10-20
+Substitui PD-065 (o menu). Revê PD-044 e PD-023 (os nomes de menu do print: "Marketing OS" sai) e PD-094 (Formações e Serviços seguem no código, fora do produto). Pedido da reunião de 19/10 (README da reunião › O que muda no geral).
+
+Decision:
+```
+● Início                 /                visões e Insights
+● Agentes                /agents          era Marketing OS; sobe para logo abaixo do Início
+● Inteligência           abre e fecha
+  ○ Dashboards           /dashboards
+  ○ Relatórios           /reports
+  ○ Metas                /goals
+● Mercado                abre e fecha     era Análise competitiva
+  ○ Concorrentes         /competitors     beta até a frente Mercado tirar
+  ○ Tendências           /trends          página nova, "em breve" até a frente Mercado entregar
+● Monitor de GEO         /geo             beta até a frente GEO tirar
+● Conhecimento           /processes       era Processos (a galeria de documentos, PD-072)
+● Administração          abre e fecha
+  ○ Integrações          /integrations
+  ○ Configurações        /settings
+ocultos                  /learn, /learn/*, /services levam ao Início
+```
+- O produto aparece como **The Growth OS** no título da página, no Entrar e no título do link público; o logotipo vetorial segue igual (PD-045).
+- Formações e Serviços saem do menu, da paleta, dos atalhos (`g f` e `g s` saem; `g o` abre Concorrentes) e de todo link que leva a eles (o "Ver Serviços" do rodapé de Conhecimento). A validação do certificado (`/certificados/:codigo`) continua aberta: é página pública de quem já recebeu um.
+- Rótulos novos nas telas: "Agentes" (cabeçalho, contexto do Perguntar à IA, textos que citavam o Marketing OS), "Concorrentes", "Conhecimento" ("Material de Conhecimento" no chip do agente).
+
+Why:
+Pedido explícito do Arthur e do William em 19/10 ("é o que a galera mais vai usar"; "a gente botou o nome errado aqui no Marketing OS"). O produto passa a se chamar The Growth OS no domínio os.thegrowthco.com.br.
+
+Impacts:
+information-architecture.md (Navegação) · screen-contracts.md (06 Agentes, 08 Conhecimento, 17 Concorrentes, 17.1 Tendências) · src/components/shell/nav.ts · router · CLAUDE.md (o menu)
+
+---
+
+## PD-104 — Biblioteca única de widgets: um formato, um renderizador, no chat, nos dashboards, nos relatórios e no link
+
+Status: Accepted
+Date: 2026-10-20
+Amplia PD-070 e PD-091 (as peças dos dashboards viram widgets da biblioteca). Pedido da reunião de 19/10 (Padrão) e do Arthur em 20/10.
+
+Decision:
+```
+formato        shared/widgets/esquema.ts (zod, importado pela API e pela tela pelo alias @shared):
+               { tipo, titulo, subtitulo, unidade, moeda, periodo, comparacao, fonte, largura, dados }
+tipos (30)     numero · numeros · linha · area · area_empilhada · barras · barras_agrupadas · barras_empilhadas ·
+               barras_horizontais · combinado · rosca · pizza · funil · cascata_meta · cascata · progresso_meta ·
+               medidor · ritmo_meta · mapa_de_calor · dispersao · ranking · tabela · grade_criativos · criativo ·
+               comparacao · antes_depois · leitura_ia · insights · lista · sparkline
+contas         shared/widgets/calculos.ts (formatar, variação com o sentido da métrica, cascata da meta, ritmo)
+texto          shared/widgets/resumo.ts (o widget em uma frase: leitor de tela, IA, copiar)
+renderizador   src/components/widgets (WidgetCartao · CorpoDoWidget · GradeDeWidgets), sobre o chart do shadcn
+               (Recharts); o que não é eixo (números, criativos, insights, funil, mapa de calor) em HTML com os tokens
+galeria        /dev/widgets, só em desenvolvimento
+```
+- **Cascata da meta** (notas/c-v4-00-11.md): Atual → Meta (subtotal) → MTD (de onde o mês deveria estar hoje até onde está) → Tendência (onde o mês fecha no ritmo atual) → Previsão (a diferença da tendência para a meta). Só para metas de volume (resultado, orçamento).
+- Número que falta é `null` (nunca zero inventado); miniatura só `https` ou nula; link só caminho interno (no link público a tela não leva para dentro).
+- Os dashboards (lista, prévia da conversa e link público) desenham as peças pela biblioteca (`widgetDaPeca`): números → números grandes, série → linha, barras por dia → barras, por entidade → barras horizontais, tabela → tabela.
+- Gráfico e cartão visual novo só pela biblioteca (regra 8 do plano de 20/10).
+
+Why:
+Decidida por Claude a partir do pedido ("vários componentes de gráfico que sirvam como widget no chat e nos dashboards"; "vou mandar ele botar uns 30"). Um formato só deixa a IA, as telas e o link falarem a mesma língua e o número sair igual em todo lugar.
+
+Impacts:
+PD-070 · PD-091 · screen-contracts.md (05, 16.1, 16.2, 16.3) · server/dashboards · src/features/dashboards
+
+---
+
+## PD-105 — Caixa de conversa única, com microfone, e a IA respondendo com widgets
+
+Status: Accepted
+Date: 2026-10-20
+Amplia ADR-001 e PD-058 (conversa sobre AI Elements) e o contrato 05.
+
+Decision:
+```
+caixa          src/components/conversa/caixa-de-conversa.tsx, sobre o PromptInput do AI Elements: campo, microfone,
+               imagens (clipe, colar, arrastar) e sugestões; quem usa decide o que acontece ao enviar
+microfone      ditado em português (Web Speech API, pt-BR); o texto entra no campo enquanto a pessoa fala e não envia
+               sozinho; some quando o navegador não tem reconhecimento de fala; erro de permissão dito na caixa
+widgets na IA  a ferramenta mostrar_widget (server/ia/widgets.ts): a IA escolhe a forma (tipo, métricas, nível,
+               período) e o servidor monta o widget com o dado do banco, inclusive a grade de criativos com miniatura;
+               a resposta leva a parte data-widget e a conversa desenha entre a evidência e os números
+selo           na grade de criativos da IA, até as regras do William: pouco investimento (< 5% do total) fica cinza;
+               entre os outros, o melhor e o pior na métrica pedida ficam verde e vermelho, o resto amarelo
+```
+- O Perguntar à IA passa a usar a caixa e a ferramenta. As outras telas com conversa (Início, Agentes, Dashboards, Relatórios, Metas, Contexto da empresa, link público) usam a mesma caixa quando forem refeitas.
+- A IA nunca escreve número nem endereço de miniatura no widget: o banco dá o dado; o modelo recebe o resumo em texto para citar o mesmo número.
+
+Why:
+Pedido da reunião ("um chatzinho aqui", "tem que botar o microfonezinho"; o chat do VK Metrics responde "os 3 criativos com maior ROAS" com cartões de miniatura). Decidida por Claude a forma: a IA pede o widget e o servidor monta, para o número do gráfico ser sempre o do banco.
+
+Impacts:
+contrato 05 · ADR-001 · server/rotas/ia.ts · server/ia/copiloto.ts
+
+---
+
+## PD-106 — Perguntar à IA: a resposta só fecha quando chega inteira; saudação e falha sem o rótulo "dado"
+
+Status: Accepted
+Date: 2026-10-20
+Ajusta PD-016 (padrão de evidência) e PD-064 no Perguntar à IA. Corrige os defeitos 1 e 11 da reunião de 19/10.
+
+Decision:
+```
+responder      lido campo a campo: número onde o schema pedia texto vira texto, campo torto sai sozinho, a resposta
+               só falta sem "dado"; a conversa só para com uma resposta válida (um responder recusado volta ao modelo)
+sem resposta   "Não consegui responder agora. Tente de novo." sem o rótulo "dado:" e com o botão Tentar de novo;
+               o motivo (passos, ferramentas, se o modelo chamou responder) vai para o log da Vercel
+saudação       resposta sem número ("Oi", "obrigado") sai sem o rótulo "dado:"
+consulta       o resumo de cada consulta com acento e dinheiro em reais ("Custo por conversa R$ 7,57"), nunca a chave
+               crua ("Custo_por_conversa 7.57")
+créditos       o Perguntar à IA e os dashboards não bloqueiam por saldo, não cobram e não mostram custo (decisão do
+               Arthur de 20/10: créditos saem do produto); o uso e o custo seguem medidos no servidor
+```
+
+Why:
+Os logs da Vercel da reunião (00:48–00:57 UTC de 20/10) já não existiam (o plano Hobby guarda 1 hora). Pelo código, a causa mais provável das quatro falhas é a validação estrita de `responder`: uma célula numérica na tabela ou um KPI torto invalidava a resposta inteira, e a conversa parava no primeiro `responder`, mesmo recusado. Foi assim nas perguntas com tabela e números ("quais criativos foram melhores?", "Como foi o mês"). O log novo confirma ou derruba a hipótese na próxima falha.
+
+Impacts:
+contrato 05 · PD-016 · PD-064 · PD-057 (no Perguntar à IA e nos dashboards)
+
+---
+
+## PD-107 — Miniaturas dos criativos: copiadas para o Storage na sincronização
+
+Status: Accepted
+Date: 2026-10-20
+Amplia PD-081 e PD-085 (a sincronização da Meta Ads e o texto do anúncio). Corrige o defeito 2 da reunião de 19/10.
+
+Decision:
+```
+busca          na sincronização com campanhas e anúncios (a primeira e a revisão diária): a imagem cheia do anúncio de
+               imagem, o quadro do vídeo, a primeira do carrossel, a do link ou, por último, a miniatura da Meta
+cópia          bucket público "criativos" do Supabase Storage, em <conexão>/<anúncio>-<criativo>.<ext>, até 2 MB;
+               só a chave secreta escreve; até 80 por rodada e 25 s; criativo trocado ou cópia de mais de 25 dias
+               copia de novo (o endereço da Meta expira)
+banco          midia_entidades.criativo_meta_id · miniatura_url · miniatura_formato · miniatura_em (migration aditiva
+               20261020120000_fundacao_miniaturas); leitura por miniaturas_da_empresa (Membro da empresa)
+onde aparece   cartão do anúncio em Desempenho (a prévia), a grade de criativos dos widgets e a ferramenta de anúncios
+               da IA; sem cópia, o quadro neutro com o ícone
+```
+
+Why:
+Decidida por Claude. Bucket público porque o link do dashboard abre sem login e a imagem é a do anúncio já veiculado; o caminho leva o id da conexão e do anúncio, e a escrita é só do servidor. O resto da experiência de criativos (selo, cartões e lista, detalhe) é da frente Criativos.
+
+Impacts:
+PD-081 · PD-085 · screen-contracts.md (02.3) · server/fontes/sincronizar.ts · server/fontes/meta.ts
+
+---
+
+## PD-108 — Links sempre com o endereço oficial do app
+
+Status: Accepted
+Date: 2026-10-20
+Ajusta ADR-002 › Q74 A (endereço dos links). Corrige o defeito 3 da reunião de 19/10.
+
+Decision:
+```
+API            APP_URL; sem ele, em produção, https://os.thegrowthco.com.br (nunca o endereço do deploy, que era o
+               projetox-phi.vercel.app); no preview, o da branch; localmente, a origem de quem chama
+tela           o link público, o de confirmação do cadastro e o da senha nova saem com o endereço oficial (APP_URL no
+               build, ou o domínio oficial no build de produção); só em desenvolvimento e no e2e, a origem da página
+```
+
+Why:
+O link público saiu com o domínio velho porque a tela e o servidor usavam a origem de onde a pessoa estava. Decidida por Claude, sem variável nova: o APP_URL que já existia vai também para o build.
+
+Impacts:
+ADR-002 · .env.example (APP_URL) · server/ambiente.ts · src/lib/endereco-do-app.ts
 
 ---
 

@@ -467,6 +467,13 @@ vazio: "Nenhum conjunto com investimento nos últimos 7 dias."
 └──────────────────────────────────────────────────────────────────────────────────┘
 Pedir ao agente ▾ → Analista de mídia paga · Analista de criativos
 ```
+- 2026-10-20 — **Prévia do criativo no cartão do anúncio (PD-107)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: o cartão de Anúncios e criativos ganha a miniatura do criativo (a imagem, o quadro do vídeo com a marca de vídeo, ou a primeira do carrossel), copiada para o Storage na sincronização; sem cópia, o quadro neutro com o ícone. O selo, a lista, o filtro por conjunto e o detalhe do criativo são da frente Criativos.
+  Why: defeito 2 da reunião de 19/10 ("o cartão é só texto").
+  Impacts: `campanha-empresa-real.tsx` · `server/rotas/midia.ts` · `server/fontes/sincronizar.ts`.
+
 
 ---
 
@@ -1105,6 +1112,13 @@ IA desligada (quem gerencia)    Leitura falhou                Sem empresa
   Decision: a nota acima do campo sem dado da Meta Ads tem três casos. **Importando o histórico** (primeira sincronização): "A Meta Ads está importando o histórico da {conta}. Até terminar, a IA responde com o que você mandar, como o print do Gerenciador de Anúncios.", sem link. **Não conectada, Administrador**: o texto de sempre com "Conectar a Meta Ads". **Não conectada, Membro**: "A Meta Ads ainda não está conectada nesta empresa. A IA responde com o que você mandar, como o print do Gerenciador de Anúncios; peça ao Administrador da empresa para conectá-la em Integrações.", sem link. A resposta da IA segue o mesmo caso: importando, diz que os números entram quando a importação terminar. O contexto da tela vai cortado nos limites da API (escopo de 60 caracteres, 12 detalhes de 200), e a API corta em vez de recusar; a central de Dashboards junta numa linha os predefinidos que precisam de conector.
   Why: revisão de 2026-10-16. Durante a importação a nota dizia "ainda não está conectada" e oferecia conectar (a J12 pede "importando o histórico", como o Marketing OS já fazia); o Membro era levado a Integrações, onde não há botão para ele. Na central de Dashboards, 13 detalhes faziam toda pergunta voltar "Encurte o texto", e encurtar não resolvia.
   Impacts: `useAskScreenContext` (`ask-context.tsx`) · `ContextoDaTela` (`server/rotas/ia.ts`) · 16 (contexto da central).
+- 2026-10-20 — **Caixa de conversa única, widgets na resposta e os defeitos da reunião de 19/10 (PD-104 · PD-105 · PD-106)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: o campo vira a caixa única (`components/conversa/caixa-de-conversa.tsx`): texto, microfone com ditado em português (some sem a Web Speech API; "Ouvindo…" enquanto dita; o texto entra no campo e não envia sozinho), imagens e as próximas perguntas. A IA pode chamar `mostrar_widget`: o servidor monta o widget da biblioteca com o dado do banco (números com minilinha, linha com o anterior, ranking, tabela, rosca, funil, dispersão, grade de criativos com a miniatura, cascata e progresso da meta) e a conversa o desenha entre a evidência e os números; o Copiar leva o widget em texto. Saudação e falha saem sem o rótulo "dado:"; a falha tem **Tentar de novo** (a mesma pergunta). O detalhe da consulta sai com acento e reais ("Custo por conversa R$ 7,57"), nunca a chave crua. Sai a nota de créditos e o custo do rodapé (fica "<modelo> responde"); a pergunta não é bloqueada por saldo.
+  Why: pedidos da reunião (microfone, mais visual, miniatura no chat) e os defeitos 1 e 11. A resposta que falhava tinha um campo torto em `responder` e a conversa parava ali; agora só para com resposta válida.
+  Impacts: `ask-conversation.tsx` · `ask-answer.tsx` · `ask-panel-empresa-real.tsx` · `server/rotas/ia.ts` · `server/ia/copiloto.ts` · `server/ia/widgets.ts`.
+
 
 ---
 
@@ -1217,6 +1231,13 @@ celular: a barra vira painel lateral, aberto pelo botão "Abrir as conversas" do
   - Decision: o catálogo é a tela de começar. Busca pelo nome ou pelo problema, sem acento; abas Todos, Copilotos, Apresentações e Imagens e design; o botão Favoritos mostra só os agentes com estrela, guardados por pessoa neste navegador. O cartão inteiro é o link, e a estrela fica por cima, como botão próprio. A linha de baixo diz o custo da entrega e o que falta na empresa: "Precisa de GA4" e "Precisa de loja" bloqueiam (em destaque); "Sem Meta Ads: lê o print" e "Sem CRM: modelo sem número" só avisam. O contexto que veio na URL aparece em "A conversa leva" e segue para a conversa do agente escolhido. Saem o painel do agente ao lado (Entrada, Processo e Saída foram para "Sobre o agente", na 06.1), o filtro de área, o cadeado de plano e o botão "Conversar com o agente".
   - Why: PD-090 (escolher o assistente abre uma conversa nova) e PD-095 (dizer o que falta, sem prometer número). Pela PD-087, favorito é preferência de interface.
   - Impacts: 06.1 (o mesmo aviso de fonte na conversa); `lib/conta/agentes.ts` (`precisa`, `semMidia`, `semNumero`); `src/app/agents.tsx` (só os favoritos).
+- 2026-10-20 — **Marketing OS vira Agentes (PD-103)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: o item do menu, o cabeçalho, a barra ("Conversas com os agentes"), o contexto do Perguntar à IA e os textos que citavam "Marketing OS" passam a dizer "Agentes"; o item sobe para logo abaixo do Início. A rota segue `/agents`. A primeira tela de conversa e os cartões novos são da frente Agentes.
+  Why: pedido da reunião de 19/10 ("a gente botou o nome errado aqui no Marketing OS").
+  Impacts: `features/agents/*` · `shell/nav.ts` · `lib/ia/sugestoes.ts`.
+
 
 ---
 
@@ -1944,6 +1965,13 @@ Decision log
   Decision: os documentos de `public/materiais/` são conteúdo do produto, com o catálogo em `src/content/materiais.ts` (sai `mocks/misc`). O "baixado" é da pessoa, no banco (`registrar_download`, `materiais_baixados`), e conta as vezes; o subtítulo diz quantos ela baixou. Busca, categoria e `?item=` seguem na URL.
   Why: PD-072 e PD-094: o material já era da The Growth; muda de pasta, não de conteúdo. O "baixado" no navegador não acompanhava a pessoa em outro aparelho (PD-087).
   Impacts: `processes-screen.tsx` · `src/content/materiais.ts` · `/api/materiais/*` · `components/material-list.tsx` (09.1 e 09.2).
+- 2026-10-20 — **Formações fica oculta; Processos vira Conhecimento (PD-103)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: Formações sai do menu, da paleta e do atalho `g f`; `/learn` e `/learn/*` (inclusive a edição do catálogo) levam ao Início. As telas seguem no código. A galeria de Processos passa a se chamar **Conhecimento** (h1, menu, contexto do Perguntar à IA; `g b` continua) e perde o rodapé "Precisa de ajuda para aplicar? Ver Serviços". A validação do certificado (09.3) continua aberta.
+  Why: pedido da reunião de 19/10 (Formações e Serviços ocultos; "Conhecimento" no lugar de Processos).
+  Impacts: `app/router.tsx` · `app/redirects.tsx` · `features/processes/processes-screen.tsx` · `shell/shortcuts.ts`.
+
 
 ---
 
@@ -2868,6 +2896,13 @@ Seus dashboards · 2
   - Sem dado da Meta Ads, a lacuna fica acima da lista, sem esconder os predefinidos e os salvos.
   Why: PD-087 (nada de exemplo), PD-091 (dashboards de verdade), PD-095 (dizer o que falta) e PD-096 (o link atende quem só olha). A revisão mostrou que a lista sugeria Google Ads nos números de um dashboard que só lê a Meta Ads e que quem criou sumia da linha.
   Impacts: `dashboards-screen.tsx` · `textos.ts` · `components/dialogos.tsx` · `lib/conta/dashboards.ts` · `server/rotas/dashboards.ts` · `server/dashboards/predefinidos.ts` · `supabase/migrations/20261016140000_dashboards.sql`.
+- 2026-10-20 — **Peças pela biblioteca de widgets; sem custo na tela (PD-104 · PD-106)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: as peças dos dashboards (16.1, a prévia de 16.2 e o link de 16.3) são desenhadas pelo renderizador único da biblioteca (`widgetDaPeca` → `WidgetCartao`), com o mesmo desenho de antes: números grandes com a variação, linha com o período anterior tracejado, barras por dia, barras horizontais por entidade e tabela ordenável com o link da campanha (fora do link público). A lista e o Criar dashboard deixam de dizer "5 créditos" e o saldo; a geração não é bloqueada por saldo nem cobrada.
+  Why: um formato só para chat, dashboards, relatórios e link (pedido da reunião); créditos saem do produto (decisão do Arthur de 20/10).
+  Impacts: `features/dashboards/components/pecas.tsx` · `widgets-das-pecas.ts` · `create-dashboard-screen.tsx` · `dashboards-screen.tsx` · `server/rotas/dashboards.ts`.
+
 
 ---
 
@@ -2922,6 +2957,43 @@ Decision log
   Decision: as duas áreas saem de "em breve" e mostram como vão ser, com "Sua marca" e concorrentes fictícios "Marca A", "Marca B" e "Marca C" (`src/mocks/beta/concorrentes.ts` e `geo.ts`, os únicos mocks que ficam). A faixa "Beta · dados de exemplo para você conhecer a área." fica no topo (`FaixaBeta`), antes de qualquer número; o menu e a paleta dizem "beta". Nenhuma ação manda dado de exemplo para a IA de verdade: os alertas não têm Perguntar à IA, a recomendação de GEO não vai a um agente (o painel aponta o Planejador de conteúdo, com "Abrir no Marketing OS") e o contexto do Perguntar à IA diz só que a área é de exemplo. O `SoonArea` sai; `soon-area.tsx` guarda só a `FaixaBeta`.
   Why: PD-087 (a única exceção ao fim dos dados de exemplo). Mandar o exemplo à IA gastaria crédito e misturaria marca fictícia com o dado da empresa.
   Impacts: `competitors-screen.tsx` · `geo-screen.tsx` · `components/domain/soon-area.tsx` · `src/mocks/beta/*` · `shell/nav.ts` · `shell/app-sidebar.tsx` · `shell/command-menu.tsx`.
+- 2026-10-20 — **Análise competitiva vira Mercado › Concorrentes (PD-103)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: o item vira o subitem Concorrentes do grupo Mercado (h1 "Concorrentes", contexto do Perguntar à IA "Concorrentes"); a área segue em Beta até a frente Mercado entregar o dado real. "Abrir no Marketing OS" do Monitor de GEO vira "Abrir nos Agentes".
+  Why: pedido da reunião de 19/10 ("inteligência e mercado").
+  Impacts: `competitors-screen.tsx` · `geo-screen.tsx` · `shell/nav.ts`.
+
+---
+
+## SCREEN 17.1 Mercado › Tendências · PD-103
+
+Purpose: dizer o que a área de Tendências vai mostrar, até a frente Mercado entregar; nenhum número de exemplo.
+Entry: menu (Mercado › Tendências, com "em breve") · `/trends`.
+Context: nenhum dado. Perguntar à IA abre com "Área em breve; ainda sem dado".
+User sees: h1 "Tendências" · "Mercado · em breve" · cartão com o que vem (os termos que a pessoa acompanha no Google com o interesse no tempo; o que quem busca também procura; sites, perfis e notícias do setor) e "Enquanto isso, os anúncios dos concorrentes ficam em Concorrentes" com **Abrir Concorrentes**.
+Primary actions: Abrir Concorrentes.
+Output: navegação.
+Next: 17 Concorrentes.
+States: um só (em breve).
+
+```
+Tendências
+Mercado · em breve
+┌──────────────────────────────────────────────────────────────┐
+│ O que as pessoas estão buscando no seu mercado, semana a      │
+│ semana.                                                       │
+│ • termos no Google, com o interesse no tempo                  │
+│ • o que quem busca também procura                             │
+│ • sites, perfis e notícias do setor                           │
+│ Enquanto isso, os anúncios dos concorrentes ficam em          │
+│ Concorrentes.   [Abrir Concorrentes]                          │
+└──────────────────────────────────────────────────────────────┘
+```
+
+Decision log
+- 2026-10-20 — Criada com o menu do The Growth OS (PD-103), em breve, sem dado de exemplo. A frente Mercado troca o conteúdo pelo Google Trends (DataForSEO) e tira o "em breve".
+
 
 ---
 
@@ -3082,6 +3154,13 @@ Decision log
   - Sem o nome da conta de anúncios. Revogado, inválido ou de empresa arquivada: a mesma mensagem. Sem cache (`no-store`, revogar vale na hora também para quem já abriu), fora dos buscadores (`noindex`) e com limite de 60 aberturas por minuto por IP.
   Why: PD-091 (o link vivo é o que o cliente da agência abre toda semana sem pedir outro; o retrato do período fica com o Relatório, PD-092) e PD-096 (quem só olha não precisa de conta nem ocupa vaga). A revisão mostrou que o link lia mais do que o dashboard mostrava e expunha o nome da conta.
   Impacts: `shared-dashboard-screen.tsx` · `server/rotas/dashboards.ts` · `server/dashboards/links.ts` · `dashboard_publico` · `dashboard_publico_midia` · `interno.link_valido` · `interno.janela_do_link` · `links_de_dashboard`.
+- 2026-10-20 — **Link com o endereço oficial (PD-108)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: o link criado sai sempre com o endereço oficial do app (https://os.thegrowthco.com.br em produção, ou o APP_URL), nunca com a origem de onde a pessoa estava; o título da aba diz "· The Growth OS".
+  Why: defeito 3 da reunião de 19/10 (o link saiu com projetox-phi.vercel.app).
+  Impacts: `compartilhar-dialog.tsx` · `server/ambiente.ts` · `shared-dashboard-screen.tsx`.
+
 
 ---
 
@@ -3116,6 +3195,13 @@ Decision log
   Decision: o catálogo passa a `src/content/servicos.ts` (conteúdo do produto, "Sob proposta"; sai `mocks/services.ts`). "Solicitar" grava o pedido da empresa aberta no banco, um em análise por serviço (`pedir_servico`), e avisa o time da The Growth por e-mail (Resend, quando configurado; sem ele o pedido fica só no banco). O servidor confere o id do serviço no catálogo e tira dele o nome que vai no e-mail; o diálogo mostra o nome como está no catálogo. "Seus pedidos" mostra quem pediu, o que precisa, a data e o andamento; o time muda o andamento no banco (`interno.andar_pedido_de_servico`), e cada mudança avisa quem pediu no sino. A nota do envio passa a "Pedido registrado: {serviço}. O andamento aparece em Seus pedidos.".
   Why: PD-094 (o catálogo já era da The Growth; o pedido precisa chegar a alguém) e PD-087 (pedido no navegador não chegava a ninguém). A revisão mostrou que o nome do serviço no e-mail vinha da tela, sem conferência.
   Impacts: `services-screen.tsx` · `src/content/servicos.ts` · `server/rotas/servicos.ts` · `server/email.ts` (`enviarPedidoDeServico`) · `pedir_servico` · `pedidos_de_servico_da_empresa` · `interno.andar_pedido_de_servico` · `.env.example` (`EMAIL_DOS_PEDIDOS`).
+- 2026-10-20 — **Serviços fica oculto (PD-103)**
+  Status: Implementado
+  Date: 2026-10-20
+  Decision: sai do menu, da paleta, do atalho `g s` e do rodapé de Conhecimento; `/services` leva ao Início. A tela e os pedidos seguem no código e no banco.
+  Why: pedido da reunião de 19/10.
+  Impacts: `app/router.tsx` · `shell/nav.ts` · `shell/shortcuts.ts`.
+
 
 ---
 
@@ -3168,6 +3254,8 @@ Decision log
   Decision: o protótipo sem login acaba. As rotas de conta abrem sempre (sai `app/so-com-login.tsx`, que as levava ao Início sem banco); qualquer rota da shell sem sessão vai a `/entrar?voltar=`, e um deploy sem as variáveis do banco mostra **Configuração pendente** no lugar do app (Convenções, "Shell com login obrigatório"). Depois de entrar, sem empresa, só `/onboarding` abre. O cartão da pessoa mostra o perfil da empresa aberta, que é sempre real.
   Why: PD-087 (sem empresas de exemplo, não há o que mostrar sem conta).
   Impacts: `app/router.tsx` · `app/conta.tsx` · `app/conta-context.ts` · `components/shell/app-shell.tsx`; sai `app/so-com-login.tsx`.
+- 2026-10-20 — **"Entrar no The Growth OS" (PD-103)**: o título da tela diz o nome do produto; o logotipo segue igual.
+
 
 ---
 
