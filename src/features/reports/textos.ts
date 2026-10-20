@@ -2,9 +2,9 @@ import type { Execucao } from "@/lib/conta/relatorios"
 
 // Frases das execuções no Histórico e na execução aberta (PD-046: sem cadeia longa de "·").
 
-/** "pela agenda" · "por Ana" · "teste para Ana". */
+/** "pela agenda" · "por Ana" · "teste para Ana". Pessoa sem nome no cadastro: "alguém da equipe" (nunca "por" solto). */
 export function porQuem(x: Pick<Execucao, "por" | "pessoa" | "teste">): string {
-  const nome = x.pessoa?.nome?.split(" ")[0] ?? "alguém da equipe"
+  const nome = x.pessoa?.nome?.trim().split(/\s+/)[0] || "alguém da equipe"
   if (x.teste) return `teste para ${nome}`
   return x.por === "agenda" ? "pela agenda" : `por ${nome}`
 }

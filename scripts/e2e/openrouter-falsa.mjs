@@ -13,6 +13,12 @@
 //                                 sem a Meta Ads conectada e com imagem, responde só pelo print, sem consultar nada
 //   `montar_dashboard`            Criar dashboard por prompt: os números do período e o custo por campanha (pedido de
 //                                 GA4 ou loja: falta_fonte · pedido vago: perguntar)
+//   `montar_relatorio`            Criar relatório conversando (PD-147): pedido "diretoria" monta o rascunho; outro pergunta
+//                                 para quem é (`perguntar_sobre_o_relatorio`)
+//   `escrever_leitura_do_relatorio` a leitura do relatório para quem lê
+//   `propor_metas`                metas por conversa (PD-150): CPM de R$ 1.000 e CTR de 0,1%, pelo histórico
+//   `propor_taxonomia`            a taxonomia das campanhas (PD-151): "Vendas · {nome}", tipo vendas
+//   sem ferramenta, do link       o chat do link público (PD-146): uma resposta que cita o dashboard
 //   `dar_titulo`                  o título da conversa com o agente
 //   `encaminhar_pedido`           a porta de entrada dos agentes: verba e campanhas → media-plan; "quanto…" → copiloto
 //   `escrever_leitura`            a leitura do achado, citando o maior conjunto do detalhe
@@ -160,7 +166,7 @@ function decidirDashboard(mensagens) {
   if (/\b(GA4|loja|shopify)\b/i.test(pedido)) return { chamadas: [["falta_fonte", { fonte: /GA4/i.test(pedido) ? "ga4" : "loja", texto: "Esse pedido depende de dado que a Meta Ads não tem." }]] }
   if (pedido.length < 12) return { chamadas: [["perguntar", { texto: "O que você quer acompanhar?", sugestoes: ["cpa por campanha", "investimento por dia"] }]] }
   const mudar = /Dashboard atual \(para mudar\)/.test(texto)
-  const peca = (p) => ({ largura: 12, dimensao: null, ordem: null, limite: null, filtro_nome: null, filtro_status: null, ...p })
+  const peca = (p) => ({ largura: 12, dimensao: null, ordem: null, limite: null, filtro_nome: null, filtro_status: null, filtro_tipo: null, visual: null, ...p })
   return { chamadas: [["montar_dashboard", {
     titulo: "CPA por campanha",
     descricao: "Investimento, conversões e CPA do período, com o CPA de cada campanha.",
@@ -191,6 +197,29 @@ function decidir(c) {
     return { chamadas: [["dar_titulo", { titulo: /print/i.test(primeira) ? "Plano a partir do print das campanhas" : "Análise das campanhas da Meta" }]] }
   }
   if (ferramentas.has("montar_dashboard")) return decidirDashboard(mensagens)
+  if (ferramentas.has("montar_relatorio")) {
+    const pedido = textoDo([...mensagens].reverse().find((m) => m.role === "user"))
+    if (!/diretoria/i.test(pedido)) return { chamadas: [["perguntar_sobre_o_relatorio", { texto: "Para quem é o relatório?", sugestoes: ["para a diretoria", "para o analista de criativos"] }]] }
+    return { chamadas: [["montar_relatorio", {
+      nome: "Resultados para a diretoria", publico: "Diretoria", foco: "diretoria", objetivo: "Mostrar se o mês fecha na meta.", escopo: "empresa",
+      secoes: ["resumo_executivo", "indicadores_vs_meta", "o_que_mudou"], periodo: "7d", frequencia: "semanal", dia: 1, hora: "08:00",
+      resumo: "Montei um relatório semanal para a diretoria, com o resumo, as metas e o que mudou.",
+    }]] }
+  }
+  if (ferramentas.has("escrever_leitura_do_relatorio")) {
+    return { chamadas: [["escrever_leitura_do_relatorio", { texto: "Para a diretoria: o período fechou com os números do relatório; acompanhe o CPA contra a meta do mês.", destaques: ["Leitura de teste para quem lê"] }]] }
+  }
+  if (ferramentas.has("propor_metas")) {
+    return { chamadas: [["propor_metas", { texto: "Proponho duas metas pelo seu histórico.", metas: [
+      { metrica: "cpm", alvo: 1000, porque: "O CPM do mês passado ficou bem abaixo disso." },
+      { metrica: "ctr", alvo: 0.1, porque: "O CTR do mês passado ficou acima disso." },
+    ] }]] }
+  }
+  if (ferramentas.has("propor_taxonomia")) {
+    const linhas = textoDo([...mensagens].reverse().find((m) => m.role === "user")).split("\n").map((l) => /^- ([^:]+): "([^"]*)"/.exec(l)).filter(Boolean)
+    return { chamadas: [["propor_taxonomia", { itens: linhas.map(([, id, nome]) => ({ id, nome: `Vendas · ${nome}`, tipo: "vendas" })) }]] }
+  }
+  if (!ferramentas.size && /compartilhou por link/.test(sistema)) return { texto: "Pelo dashboard, a Prospecção puxou o resultado no período (resposta do link)." }
   if (ferramentas.has("encaminhar_pedido")) {
     // A porta de entrada dos agentes (PD-141): verba e campanhas ao analista de mídia; pergunta de número ao copiloto.
     const pedido = /Pedido: ([\s\S]*)$/.exec(textoDo([...mensagens].reverse().find((m) => m.role === "user")))?.[1] ?? ""

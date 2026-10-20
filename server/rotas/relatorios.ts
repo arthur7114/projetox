@@ -11,12 +11,15 @@ import { z } from "zod"
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { estadoDaIaDaEmpresa } from "../ia/configuracao.js"
-import type { IaPronta } from "../ia/modelo.js"
+import { registrarUso, usoVazio, type IaPronta } from "../ia/modelo.js"
+import { conversarSobreRelatorio } from "../ia/relatorios.js"
+import type { Vocabulario } from "../ia/textos.js"
 import { rodarAgenda } from "../relatorios/agenda.js"
 import { executar, type Motivo } from "../relatorios/executar.js"
 import { caminhoDeSaida, conferirTokenDeSaida, paginaDeSaida } from "../relatorios/sair.js"
 import { SECOES, type ContextoDaExecucao } from "../relatorios/tipos.js"
 import type { AppDaApi } from "../tipos.js"
+import { historicoEmTexto, PedidoDeConversa, respostaEmStream, TAMANHO_DO_PEDIDO, textoDe } from "./conversa.js"
 
 // Relatórios e Resumos da IA da empresa real (PD-092 · PD-066 · contrato 08), com a sessão da pessoa:
 //
@@ -24,6 +27,9 @@ import type { AppDaApi } from "../tipos.js"
 //   POST   /api/empresas/:id/relatorios                    cria (relatório ou resumo da IA)
 //   PATCH  /api/empresas/:id/relatorios/:relatorio         edita os campos enviados; { ativo } pausa ou religa a agenda
 //   DELETE /api/empresas/:id/relatorios/:relatorio         exclui (o histórico fica)
+//   PUT    /api/empresas/:id/relatorios/:relatorio/leitor  para quem é: { publico, objetivo?, foco? } (PD-147)
+//   POST   /api/empresas/:id/relatorios/conversar          criar conversando: stream de UIMessage com a pergunta da IA
+//                                                          ou o rascunho (data-rascunho), que a pessoa cria (PD-147)
 //   GET    /api/empresas/:id/relatorios/execucoes          o histórico, sem o corpo
 //   GET    /api/relatorios/execucoes/:execucao             uma execução, com o retrato do corpo
 //   POST   /api/relatorios/:relatorio/gerar                "Gerar agora": roda na hora e entrega no aplicativo;
@@ -71,6 +77,11 @@ const Novo = Campos.partial({ escopo: true, secoes: true, entidade: true, instru
   tipo: z.enum(["relatorio", "resumo_ia"]),
 })
 const Mudanca = Campos.partial().extend({ ativo: z.boolean().optional() })
+const Leitor = z.object({
+  publico: z.string().trim().max(80),
+  objetivo: z.string().trim().max(400).nullable().optional(),
+  foco: z.enum(["geral", "diretoria", "midia", "criativos"]).default("geral"),
+})
 
 type Relatorio = z.infer<typeof Campos> & { id: string; empresa: string; tipo: "relatorio" | "resumo_ia"; ativo: boolean; podeMudar: boolean }
 type ContextoDaPergunta = { saldo: number; conta: { estado: string; sincronizadaAte: string | null } | null }
@@ -123,10 +134,12 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
   app.get("/api/empresas/:empresa/relatorios", autenticado, async (c) => {
     const empresa = Id.safeParse(c.req.param("empresa"))
     if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
-    const { data, error } = await banco(c).rpc("relatorios_da_empresa", { p_empresa: empresa.data })
+    const db = banco(c)
+    const [{ data, error }, leitores] = await Promise.all([db.rpc("relatorios_da_empresa", { p_empresa: empresa.data }), db.rpc("leitores_dos_relatorios", { p_empresa: empresa.data })])
     if (error) return erro(c, error)
-    // A tela diz antes se o e-mail sai e quanto custa o resumo (PD-057).
-    return c.json({ relatorios: data ?? [], email: !!ambiente.email, custoDoResumo: 1 })
+    if (leitores.error && leitores.error.code !== "PGRST202") console.error("relatorios: leitores", leitores.error.message)
+    // A tela diz antes se o e-mail sai; para quem é cada relatório vem pelo id (PD-147).
+    return c.json({ relatorios: data ?? [], email: !!ambiente.email, leitores: (leitores.data as Record<string, unknown> | null) ?? {} })
   })
 
   app.post("/api/empresas/:empresa/relatorios", autenticado, async (c) => {
@@ -177,6 +190,65 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const { error } = await banco(c).rpc("excluir_relatorio", { p_empresa: empresa.data, p_relatorio: relatorio.data })
     if (error) return erro(c, error)
     return c.json({ ok: true })
+  })
+
+  app.put("/api/empresas/:empresa/relatorios/:relatorio/leitor", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!empresa.success || !relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const l = Leitor.safeParse(await c.req.json().catch(() => null))
+    if (!l.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const { data: atual, error } = await db.rpc("relatorio", { p_relatorio: relatorio.data })
+    if (error) return erro(c, error)
+    if (!atual || (atual as Relatorio).empresa !== empresa.data) return c.json({ erro: "nao_encontrado" }, 404)
+    const { error: e2 } = await db.rpc("salvar_leitor_do_relatorio", { p_relatorio: relatorio.data, p_publico: l.data.publico, p_objetivo: l.data.objetivo ?? null, p_foco: l.data.foco })
+    if (e2) return erro(c, e2)
+    return c.json({ ok: true })
+  })
+
+  // Criar relatório conversando (PD-147): a IA do espaço pergunta para quem é, a frequência, as informações-chave e o
+  // que transmitir, e entrega o rascunho; a pessoa cria pelo botão do rascunho (a IA nunca grava).
+  app.post("/api/empresas/:empresa/relatorios/conversar", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const corpo = await c.req.text()
+    if (corpo.length > 60_000) return c.json({ erro: "conversa_longa" }, 413)
+    let json: unknown
+    try {
+      json = JSON.parse(corpo || "null")
+    } catch {
+      return c.json({ erro: "dados_invalidos" }, 400)
+    }
+    const pedido = PedidoDeConversa.safeParse(json)
+    if (!pedido.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { messages } = pedido.data
+    const ultima = messages[messages.length - 1]
+    const texto = textoDe(ultima)
+    if (ultima.role !== "user" || !texto || texto.length > TAMANHO_DO_PEDIDO) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const { data, error } = await db.rpc("contexto_da_pergunta", { p_empresa: empresa.data })
+    if (error) return erro(c, error)
+    const ctx = data as { pessoa: { id: string } | null; empresa: { nome: string; segmento: string | null; vocabulario: Vocabulario } }
+    const { ia, motivo } = await estadoDaIaDaEmpresa(ambiente, db, empresa.data)
+    if (!ia) return c.json({ erro: motivo ?? "ia_sem_configuracao" }, motivo === "ia_limite_da_reserva" ? 429 : 503)
+    const historico = historicoEmTexto(messages.slice(0, -1), (p) => {
+      const r = (p.data as { rascunho?: { nome?: string; publico?: string; secoes?: string[] } } | undefined)?.rascunho
+      return p.type === "data-rascunho" && r ? `Rascunho entregue: "${r.nome}" para ${r.publico}, seções ${(r.secoes ?? []).join(", ")}.` : null
+    })
+    const uso = usoVazio()
+    return respostaEmStream(
+      messages,
+      c.req.raw.signal,
+      async () => {
+        const r = await conversarSobreRelatorio(ia, ctx.empresa, historico, texto, uso, c.req.raw.signal)
+        const e = r.entrega
+        if (e?.tipo === "rascunho") return { texto: e.resumo, partes: [{ tipo: "rascunho", dado: { rascunho: e.rascunho } }] }
+        if (e?.tipo === "pergunta") return { texto: e.texto, partes: e.sugestoes.length ? [{ tipo: "suggestions", dado: { items: e.sugestoes } }] : [] }
+        return r.texto ? { texto: r.texto } : null
+      },
+      () => waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "relatorios", modelo: ia.modelo, uso, origem: ia.origem })),
+    )
   })
 
   app.get("/api/empresas/:empresa/relatorios/execucoes", autenticado, async (c) => {

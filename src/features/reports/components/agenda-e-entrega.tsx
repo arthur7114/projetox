@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -9,8 +8,8 @@ import { cn } from "@/lib/utils"
 
 // Agenda e entrega, os mesmos campos no Novo relatório (passo 3) e no Novo resumo da IA (PD-092 · contrato 08).
 // Agenda: sem agenda (só no relatório), diária, semanal com o dia ou mensal com o dia, e a hora (Brasília). Entrega: no
-// aplicativo sempre (a execução fica no histórico), por e-mail para quem estiver na lista e WhatsApp em breve (sem
-// provedor ainda).
+// aplicativo sempre (a execução fica no histórico) e por e-mail para quem estiver na lista. O relatório vai só por
+// e-mail (PD-149): é uma foto de um período, não se compartilha por link, e o WhatsApp saiu da tela.
 
 /** De meia em meia hora: a agenda roda a cada 15 minutos no banco. */
 const HORAS = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, "0")}:${i % 2 ? "30" : "00"}`)
@@ -166,15 +165,6 @@ export function CamposDaEntrega({
           </div>
         )}
       </div>
-      <Label className="items-start gap-2.5 font-normal text-muted-foreground">
-        <Checkbox disabled className="mt-0.5" />
-        <span className="flex flex-wrap items-center gap-2">
-          WhatsApp
-          <Badge variant="outline" className="font-normal">
-            Em breve
-          </Badge>
-        </span>
-      </Label>
     </fieldset>
   )
 }

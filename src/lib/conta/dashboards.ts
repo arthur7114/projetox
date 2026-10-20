@@ -11,12 +11,49 @@ import type { Vocabulario } from "@/lib/conta/tipos"
 // com o que falta e dois números, os personalizados da empresa, o dado das peças num período, o link público e o criar
 // por prompt (a conversa fala com `/dashboards/compor`). Os tipos espelham os do servidor (server/dashboards/*).
 
-export const CUSTO_DO_DASHBOARD = 5
-
 /** As da mídia e as das fontes novas (GA4 `site_*`, Search Console `busca_*`, loja `loja_*`, CRM `crm_*` · PD-127). */
-export type Metrica = "investimento" | "resultados" | "custo" | "receita" | "roas" | "ctr" | "cpm" | "cpc" | "impressoes" | "cliques" | "cliques_no_link" | `${"site" | "busca" | "loja" | "crm"}_${string}`
+export type Metrica =
+  | "investimento"
+  | "resultados"
+  | "custo"
+  | "receita"
+  | "roas"
+  | "ctr"
+  | "cpm"
+  | "cpc"
+  | "impressoes"
+  | "cliques"
+  | "cliques_no_link"
+  // As etapas do funil, das ações da Meta (PD-151)
+  | "pageviews"
+  | "view_content"
+  | "carrinhos"
+  | "checkouts"
+  | "pagamentos"
+  | "compras"
+  | "leads_meta"
+  | "conversas"
+  | "cpv"
+  | `custo_${string}`
+  | `${"site" | "busca" | "loja" | "crm"}_${string}`
 export type Dimensao = "campanha" | "conjunto" | "anuncio" | "dia" | "canal" | "campanha_site" | "consulta" | "pagina" | "produto" | "etapa"
 export type TipoDePeca = "numeros" | "barras" | "tabela" | "serie"
+/** O desenho além do padrão do tipo (PD-145 · server/dashboards/pecas.ts › VISUAIS). */
+export type Visual = "rosca" | "ranking" | "combinado" | "area" | "funil" | "antes_depois" | "dispersao" | "cartoes" | "avaliacao" | "dias_da_semana"
+
+/** O tipo da campanha (a tag da taxonomia ou o objetivo da Meta · PD-151). */
+export type TipoDeCampanha = "leads" | "vendas" | "mensagens" | "trafego" | "engajamento" | "reconhecimento" | "app" | "outro"
+export const TIPOS_DE_CAMPANHA: { id: TipoDeCampanha; rotulo: string }[] = [
+  { id: "leads", rotulo: "Captação de leads" },
+  { id: "vendas", rotulo: "Vendas" },
+  { id: "mensagens", rotulo: "Mensagens" },
+  { id: "trafego", rotulo: "Tráfego" },
+  { id: "engajamento", rotulo: "Engajamento" },
+  { id: "reconhecimento", rotulo: "Reconhecimento" },
+  { id: "app", rotulo: "App" },
+  { id: "outro", rotulo: "Outro" },
+]
+export const rotuloDoTipo = (t: string | null | undefined) => TIPOS_DE_CAMPANHA.find((x) => x.id === t)?.rotulo ?? null
 
 export type Peca = {
   id: string
@@ -27,7 +64,8 @@ export type Peca = {
   dimensao: Dimensao | null
   ordem: "asc" | "desc" | null
   limite: number | null
-  filtro?: { nomeContem?: string; status?: "ativas" | "todas" }
+  filtro?: { nomeContem?: string; status?: "ativas" | "todas"; tipo?: TipoDeCampanha }
+  visual?: Visual
 }
 
 export const ROTULO_DA_DIMENSAO: Record<Dimensao, string> = {
@@ -67,11 +105,17 @@ export type FonteDaEmpresa = { estado: "pronto" | "sincronizando" | "ausente"; m
 
 export type NumeroDaLinha = { metrica: Metrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean; atual: number | null; anterior: number | null }
 
+export type TemaDoModelo = "Visão geral" | "Mídia paga" | "Resultado" | "Funil" | "Públicos" | "Criativos" | "Site e busca" | "Loja" | "Vendas"
+export const TEMAS_DOS_MODELOS: TemaDoModelo[] = ["Visão geral", "Resultado", "Funil", "Mídia paga", "Públicos", "Criativos", "Site e busca", "Loja", "Vendas"]
+
 export type PredefinidoNaLista = {
   id: string
   titulo: string
   descricao: string
   paraQuem: string
+  tema: TemaDoModelo
+  /** As perguntas que o modelo responde ("o que você quer saber?"), para a recomendação enquanto a pessoa escreve. */
+  perguntas: string[]
   fontes: Fonte[]
   estado: EstadoDoDashboard
   falta: Fonte[]
@@ -108,7 +152,8 @@ export const ROTULO_DO_PERIODO_DO_LINK: Record<PeriodoDoLink, string> = { "7d": 
 /** O período do link que corresponde ao do topo (o link abre no mesmo recorte que a pessoa olha). */
 export const periodoDoLinkDe = (p: IdDoPeriodo): PeriodoDoLink => (p === "mes_passado" ? "mes_anterior" : p)
 
-export type LinkAtivo = { id: string; periodo: PeriodoDoLink; por: string | null; em: string }
+/** Um link ativo; `comIa` (PD-146): quem recebe conversa com a IA do espaço, até `limite` perguntas (já `feitas`). */
+export type LinkAtivo = { id: string; periodo: PeriodoDoLink; por: string | null; em: string; comIa?: boolean; limite?: number; feitas?: number }
 
 /**
  * "Enviar como relatório" (contratos 16 e 16.1 · PD-092): o Novo relatório abre com o dashboard de origem, no escopo de
@@ -133,7 +178,7 @@ export type DashboardAberto = {
 
 export type Coluna = { metrica: Metrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean }
 export type Valores = Partial<Record<Metrica, number | null>>
-export type LinhaDaPeca = { id: string; nome: string; status: string | null; atual: Valores; anterior: Valores | null }
+export type LinhaDaPeca = { id: string; nome: string; status: string | null; tipo?: string | null; atual: Valores; anterior: Valores | null }
 
 export type DadosDaPeca =
   | { id: string; tipo: "numeros"; colunas: Coluna[]; atual: Valores; anterior: Valores | null }
@@ -165,7 +210,15 @@ export type DashboardCompartilhado = {
   em: string
   pecas: Peca[]
   dados: DadosDaPeca[]
+  /** A leitura curta do período, montada do dado das peças (PD-146). */
+  leitura?: { texto: string; destaques: string[] } | null
+  /** O chat de quem recebe, com a IA do dono do link (PD-146). */
+  ia?: { ligada: boolean; restantes: number }
 }
+
+/** Uma pergunta de quem tem o link (PD-146): a resposta da IA e quantas perguntas restam no link. */
+export const perguntarNoLink = (token: string, pergunta: string, historico: { role: "user" | "assistant"; texto: string }[]) =>
+  chamarApi<{ resposta: string; restantes: number }>(`/api/compartilhado/${encodeURIComponent(token)}/perguntar`, { method: "POST", corpo: { pergunta, historico } })
 
 // ─── Criar por prompt (16.2) ───────────────────────────────────────────────────────────────────────────────────
 
@@ -234,12 +287,29 @@ export const renomearDashboard = (empresa: string, id: string, titulo: string) =
 
 export const excluirDashboard = (empresa: string, id: string) => chamarApi<{ ok: true }>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(id)}`, { method: "DELETE" })
 
-export type LinkCriado = { id: string; url: string; caminho: string; periodo: PeriodoDoLink; rotulo: string }
+export type LinkCriado = { id: string; url: string; caminho: string; periodo: PeriodoDoLink; rotulo: string; comIa?: boolean; limite?: number }
 
-/** Cria um link público; o endereço só aparece nesta resposta (o banco guarda o hash do token). */
-export const criarLink = (empresa: string, dashboard: string, periodo: PeriodoDoLink) =>
-  chamarApi<LinkCriado>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(dashboard)}/link`, { method: "POST", corpo: { periodo } })
+/** Limite padrão de perguntas de um link com IA (PD-146). */
+export const LIMITE_DE_PERGUNTAS = 20
+
+/**
+ * Cria um link público; o endereço só aparece nesta resposta (o banco guarda o hash do token). `comIa`: "Compartilhar
+ * com acesso à IA", com o limite de perguntas do link.
+ */
+export const criarLink = (empresa: string, dashboard: string, periodo: PeriodoDoLink, ia?: { limite: number }) =>
+  chamarApi<LinkCriado>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(dashboard)}/link`, { method: "POST", corpo: { periodo, ...(ia ? { comIa: true, limite: ia.limite } : {}) } })
 
 /** Para de compartilhar: um link (`link`) ou todos os do dashboard. Vale para todos na hora. */
 export const revogarLink = (empresa: string, dashboard: string, link?: string) =>
   chamarApi<{ revogados: number }>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(dashboard)}/link${link ? `?link=${encodeURIComponent(link)}` : ""}`, { method: "DELETE" })
+
+// ─── Taxonomia das campanhas (PD-151) ──────────────────────────────────────────────────────────────────────────
+
+export type CampanhaDaTaxonomia = { id: string; nomeDaMeta: string; status: string | null; objetivo: string | null; tipoDoObjetivo: TipoDeCampanha | null; tipo: TipoDeCampanha | null; nome: string | null; tag: boolean }
+export type ItemDaTaxonomia = { id: string; nome: string | null; tipo: TipoDeCampanha | null }
+
+export const useTaxonomia = (empresa: string, ligado: boolean) => useApi<{ campanhas: CampanhaDaTaxonomia[] }>(ligado ? `/api/empresas/${empresa}/campanhas/taxonomia` : null)
+/** A IA propõe o nome normalizado e o tipo de cada campanha; nada é gravado. */
+export const sugerirTaxonomia = (empresa: string) => chamarApi<{ itens: { id: string; nome: string; tipo: TipoDeCampanha }[] }>(`/api/empresas/${empresa}/campanhas/taxonomia/sugerir`, { method: "POST" })
+/** Grava o que a pessoa aceitou (nome nulo volta ao da Meta; tipo nulo, ao do objetivo). */
+export const salvarTaxonomia = (empresa: string, itens: ItemDaTaxonomia[]) => chamarApi<{ gravados: number }>(`/api/empresas/${empresa}/campanhas/taxonomia`, { method: "PUT", corpo: { itens } })
