@@ -35,16 +35,18 @@ const PADRAO = "padrao"
 
 type Provedor = "openrouter" | ProvedorDireto
 
-const SOBRE: Record<Provedor, { nome: string; onde: string; url: string; modelos: string }> = {
-  anthropic: { nome: "Anthropic", onde: "console.anthropic.com", url: "https://console.anthropic.com/settings/keys", modelos: "Modelos Claude" },
-  openai: { nome: "OpenAI", onde: "platform.openai.com", url: "https://platform.openai.com/api-keys", modelos: "Modelos GPT" },
-  openrouter: { nome: "OpenRouter", onde: "openrouter.ai/keys", url: "https://openrouter.ai/keys", modelos: "Todos os modelos da lista" },
+/** `a`: o artigo do nome ("a Anthropic", "o OpenRouter"); `da`: com a preposição ("da Anthropic", "do OpenRouter"). */
+const SOBRE: Record<Provedor, { nome: string; a: string; da: string; onde: string; url: string; modelos: string }> = {
+  anthropic: { nome: "Anthropic", a: "a", da: "da", onde: "console.anthropic.com", url: "https://console.anthropic.com/settings/keys", modelos: "Modelos Claude" },
+  openai: { nome: "OpenAI", a: "a", da: "da", onde: "platform.openai.com", url: "https://platform.openai.com/api-keys", modelos: "Modelos GPT" },
+  openrouter: { nome: "OpenRouter", a: "o", da: "do", onde: "openrouter.ai/keys", url: "https://openrouter.ai/keys", modelos: "Todos os modelos da lista" },
 }
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
 const erroDaChave = (p: Provedor, erro: string) =>
   ({
-    chave_invalida: `A ${SOBRE[p].nome} não aceitou esta chave. Confira e cole de novo.`,
-    ia_indisponivel: `A ${SOBRE[p].nome} não respondeu agora. Tente de novo em instantes.`,
+    chave_invalida: `${maiuscula(SOBRE[p].a)} ${SOBRE[p].nome} não aceitou esta chave. Confira e cole de novo.`,
+    ia_indisponivel: `${maiuscula(SOBRE[p].a)} ${SOBRE[p].nome} não respondeu agora. Tente de novo em instantes.`,
     dados_invalidos: `A chave parece incompleta. Copie de novo em ${SOBRE[p].onde}.`,
     sem_permissao: "Só quem gerencia o espaço conecta a IA.",
     ia_sem_configuracao: "O servidor ainda não está configurado para guardar a chave do espaço.",
@@ -77,6 +79,14 @@ function quemPaga(d: IaDoEspaco): string {
     return `Responde agora: ${modelo}, pela reserva da The Growth (${dolares(d.reserva.usadoUsd)} de ${dolares(d.reserva.limiteUsd)} usados este mês). Conecte a sua chave para não depender dela.`
   if (d.motivo === "ia_limite_da_reserva") return `A reserva da The Growth acabou este mês (${dolares(d.reserva.limiteUsd)}). Conecte a sua chave para a IA voltar a responder.`
   return "A IA não responde até uma chave ser conectada."
+}
+
+/** O que acontece ao tirar uma chave: outra chave do espaço assume, ou a reserva da plataforma, ou a IA para. */
+function depoisDeDesconectar(d: IaDoEspaco, p: Provedor): string {
+  const outras = [...d.diretas.map((k) => k.provedor), ...(d.chave ? (["openrouter"] as const) : [])].filter((x) => x !== p)
+  if (outras.length) return `A IA passa a usar a chave ${SOBRE[outras[0]].da} ${SOBRE[outras[0]].nome}, em todas as empresas do espaço.`
+  if (d.plataforma) return `A IA passa a usar a reserva da The Growth, até ${dolares(d.reserva.limiteUsd)} por mês, em todas as empresas do espaço.`
+  return "A IA para de responder em todas as empresas do espaço até uma nova conexão."
 }
 
 export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco: EspacoDaPessoa; dados: IaDoEspaco | null; erro: string | null; recarregar: () => Promise<void>; avisar: (texto: string) => void }) {
@@ -170,7 +180,7 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
                 </Button>
               )}
               {dados.gerencia && guardada && (
-                <Button size="xs" variant="outline" onClick={() => setDesconectando(p)} disabled={ocupado} aria-label={`Desconectar a ${SOBRE[p].nome}`}>
+                <Button size="xs" variant="outline" onClick={() => setDesconectando(p)} disabled={ocupado} aria-label={`Desconectar ${SOBRE[p].a} ${SOBRE[p].nome}`}>
                   Desconectar
                 </Button>
               )}
@@ -276,7 +286,7 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
             const p = colando
             setColando(null)
             void recarregar()
-            avisar(`Chave da ${SOBRE[p].nome} salva.`)
+            avisar(`Chave ${SOBRE[p].da} ${SOBRE[p].nome} salva.`)
           }}
         />
       )}
@@ -284,8 +294,8 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
       <Dialog open={desconectando !== null} onOpenChange={(v) => !v && setDesconectando(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Desconectar a {desconectando ? SOBRE[desconectando].nome : ""}?</DialogTitle>
-            <DialogDescription>A IA passa a usar outra chave do espaço, se houver; sem nenhuma, a reserva da The Growth, até o limite do mês.</DialogDescription>
+            <DialogTitle>{desconectando ? `Desconectar ${SOBRE[desconectando].a} ${SOBRE[desconectando].nome}?` : "Desconectar?"}</DialogTitle>
+            <DialogDescription>{desconectando ? depoisDeDesconectar(dados, desconectando) : ""}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setDesconectando(null)}>
@@ -329,13 +339,13 @@ function ColarChaveDialog({ espaco, provedor, trocar, onClose, onSalva }: { espa
       <DialogContent className="sm:max-w-md">
         <form onSubmit={(ev) => void salvar(ev)} className="contents">
           <DialogHeader>
-            <DialogTitle>{trocar ? `Trocar a chave da ${sobre.nome}` : `Colar chave da ${sobre.nome}`}</DialogTitle>
+            <DialogTitle>{trocar ? `Trocar a chave ${sobre.da} ${sobre.nome}` : `Colar chave ${sobre.da} ${sobre.nome}`}</DialogTitle>
             <DialogDescription>
               Crie uma chave em{" "}
               <a href={sobre.url} target="_blank" rel="noreferrer" className="text-link">
                 {sobre.onde}
               </a>{" "}
-              e cole aqui. Ela fica guardada cifrada, vale para todas as empresas do espaço e o uso é cobrado na sua conta da {sobre.nome}.
+              e cole aqui. Ela fica guardada cifrada, vale para todas as empresas do espaço e o uso é cobrado na sua conta {sobre.da} {sobre.nome}.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2">

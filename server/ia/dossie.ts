@@ -63,8 +63,12 @@ export type DossieSalvo = Dossie & {
   administrador: boolean
 }
 
-/** A edição: qualquer subconjunto dos campos; ausente mantém, nulo ou vazio apaga. */
-export const EdicaoDoDossie = Dossie.partial().extend({ origem: z.enum(["site", "conversa", "manual"]).optional() }).strict()
+/**
+ * A edição: qualquer subconjunto dos campos; ausente mantém, nulo ou vazio apaga. Os campos só de leitura do
+ * `DossieSalvo` (empresa, atualizadoEm, administrador) e qualquer outro desconhecido são ignorados: quem leu o dossiê
+ * pode devolvê-lo inteiro.
+ */
+export const EdicaoDoDossie = Dossie.partial().extend({ origem: z.enum(["site", "conversa", "manual"]).optional() })
 export type EdicaoDoDossie = z.infer<typeof EdicaoDoDossie>
 
 export const dossieVazio = (): Dossie => ({
