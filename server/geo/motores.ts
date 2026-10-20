@@ -110,7 +110,8 @@ export const DEFINICAO: Record<Motor, Definicao> = {
 export function tarefaDe(motor: Motor, pergunta: string, tag: string, aviso: string | null): Record<string, unknown> {
   const d = DEFINICAO[motor]
   return {
-    keyword: pergunta.slice(0, d.maximo),
+    // A DataForSEO lê "%" e "+" como codificação: vão como %25 e %2B.
+    keyword: pergunta.slice(0, d.maximo).replace(/%/g, "%25").replace(/\+/g, "%2B"),
     location_code: BRASIL,
     language_code: d.idioma,
     tag,
