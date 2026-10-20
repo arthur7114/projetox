@@ -29,7 +29,8 @@ import { cn } from "@/lib/utils"
 
 // Mercado › Concorrentes › Posições (PD-113), o "Rastreio de ranking" do Ubersuggest: as palavras-chave que a empresa
 // acompanha (até 50), onde o site aparece no Google Brasil no computador, a variação desde a conferência anterior e o
-// histórico. A conferência roda sozinha todo dia; "Conferir agora" pede uma fora de hora, que chega em alguns minutos.
+// histórico. A conferência roda sozinha toda semana (o job diário pega as vencidas há 7 dias); "Conferir agora" pede uma
+// fora de hora, que chega em alguns minutos.
 
 const LIMITE = 50
 const LINK = "text-link underline-offset-2 hover:underline"
@@ -188,7 +189,7 @@ function Posicoes({ empresa }: { empresa: string }) {
       ) : !palavras.dados ? (
         <Skeleton className="h-96 w-full rounded-xl" />
       ) : lista.length === 0 ? (
-        <Lacuna titulo="Nenhuma palavra-chave acompanhada">Adicione acima as buscas em que o site precisa aparecer. A primeira conferência sai em alguns minutos e, depois, todo dia.</Lacuna>
+        <Lacuna titulo="Nenhuma palavra-chave acompanhada">Adicione acima as buscas em que o site precisa aparecer. A primeira conferência sai em alguns minutos e, depois, toda semana.</Lacuna>
       ) : (
         <TabelaDePosicoes lista={lista} aoRemover={palavras.recarregar} />
       )}
