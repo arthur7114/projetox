@@ -167,7 +167,7 @@ export function Ranking({ w, cx }: Props<"ranking">) {
   )
 }
 
-function Selo({ tom, texto }: { tom: Tom; texto: string }) {
+export function Selo({ tom, texto }: { tom: Tom; texto: string }) {
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-full bg-background/95 px-1.5 py-0.5 text-[11px] font-medium shadow-xs", TOM_TEXTO[tom])}>
       <span aria-hidden className={cn("size-1.5 rounded-full", TOM_FUNDO[tom])} />
@@ -190,7 +190,7 @@ function Metricas({ metricas, cx, colunas = 2 }: { metricas: MetricaDoCartao[]; 
 }
 
 /** O cartão de um criativo: miniatura com o selo, nome, detalhe, métricas e a minilinha dos últimos dias. */
-function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: ContextoDoWidget; grande?: boolean }) {
+export function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: ContextoDoWidget; grande?: boolean }) {
   const corpo = (
     <>
       <div className="relative">

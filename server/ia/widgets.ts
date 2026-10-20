@@ -7,6 +7,7 @@ import { resumoDoWidget } from "../../shared/widgets/resumo.js"
 import { METRICAS, metricas as definicoes, metricasDaEmpresa, valorDe, type Metrica } from "../dashboards/pecas.js"
 import { somarDias } from "../fontes/meta.js"
 import { miniaturasDe } from "../fontes/miniaturas.js"
+import { selos, ultimosDias, vigenciaDe } from "../criativos/leitura.js"
 import { diasEntre, periodoDeComparacao, somas, type LinhaDoBanco } from "../rotas/midia.js"
 import { faixa, hojeEmBrasilia, somar, type Somas, type Vocabulario } from "./textos.js"
 
@@ -228,13 +229,11 @@ export async function montarWidget(banco: SupabaseClient, p: EmpresaDoWidget, pe
     if (!anuncios.length) return { erro: "Nenhum anúncio com dado no período." }
     const m = metricas[0] === "investimento" && !pedido.metricas?.length ? "custo" : metricas[0]
     const ordem = pedido.ordem ?? (defs[m].maiorMelhor || NEUTRAS.has(m) ? "desc" : "asc")
-    const totalInvestido = anuncios.reduce((t, a) => t + a.s.investimento, 0)
-    // O selo, até as regras do William chegarem (plano › Criativos): pouco investimento fica cinza; entre os outros, o
-    // melhor e o pior na métrica pedida ficam verde e vermelho, e o resto amarelo.
-    const pouco = (a: (typeof anuncios)[number]) => totalInvestido > 0 && a.s.investimento < totalInvestido * 0.05
-    const avaliados = anuncios.filter((a) => !pouco(a) && valor(m, a.s) !== null).sort((a, b) => ((valor(m, a.s) ?? 0) - (valor(m, b.s) ?? 0)) * (defs[m].maiorMelhor ? -1 : 1))
-    const melhorId = avaliados[0]?.id
-    const piorId = avaliados.length > 2 ? avaliados[avaliados.length - 1]?.id : undefined
+    // O selo e a minilinha dos últimos 7 dias, das mesmas regras dos cartões da campanha (shared/criativos/selo.ts ·
+    // PD-153): cada anúncio se compara com os da campanha dele. O cartão leva ao detalhe do criativo na campanha.
+    const vigencia = await vigenciaDe(banco, p.empresa, anuncios.map((a) => a.id), ate)
+    const avaliacoes = selos(anuncios.map((a) => ({ id: a.id, investimento: a.s.investimento, resultado: a.s.resultado })), vigencia, ate, v, !pedido.campanha)
+    const campanhaDe = (id: string) => vigencia[id]?.campanha ?? pedido.campanha ?? null
     const ordenados = [...anuncios].sort((a, b) => {
       const va = valor(m, a.s)
       const vb = valor(m, b.s)
@@ -253,8 +252,10 @@ export async function montarWidget(banco: SupabaseClient, p: EmpresaDoWidget, pe
             nome: (a.nome || a.id).slice(0, 200),
             miniatura: a.miniatura && /^https:\/\//.test(a.miniatura) ? a.miniatura : null,
             ...(a.formato ? { formato: a.formato } : {}),
-            selo: pouco(a) ? { tom: "neutro" as const, texto: "Pouco investimento" } : a.id === melhorId ? { tom: "bom" as const, texto: "Melhor" } : a.id === piorId ? { tom: "ruim" as const, texto: "Pior" } : { tom: "atencao" as const, texto: "Na média" },
+            ...(avaliacoes.get(a.id) ? { selo: { tom: avaliacoes.get(a.id)!.tom, texto: avaliacoes.get(a.id)!.texto } } : {}),
             metricas: mostrar.map((x) => ({ rotulo: defs[x].rotulo, valor: valor(x, a.s), unidade: unidadeDoWidget(defs[x].unidade) })),
+            ...(vigencia[a.id] ? { sparkline: ultimosDias(vigencia[a.id].dias, ate).map((d) => d.resultado) } : {}),
+            ...(campanhaDe(a.id) ? { link: `/performance/campaigns/${encodeURIComponent(campanhaDe(a.id)!)}?criativo=${encodeURIComponent(a.id)}` } : {}),
           })),
         },
       },

@@ -1,5 +1,7 @@
 import { ChevronDown, ChevronRight } from "lucide-react"
-import { Link, useNavigate, useParams } from "react-router"
+import type { ExpandedState } from "@tanstack/react-table"
+import { useMemo, useState } from "react"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
@@ -16,19 +18,20 @@ import { emOrdem } from "@/features/intelligence/achado-texto"
 import { AchadoLinha } from "@/features/intelligence/components/achado-linha"
 import { FaixaDeMetricas, TabelaDeMidia } from "@/features/performance/components/midia-real"
 import { AGENTES_DA_MIDIA, objetivoDaMeta, statusDaMeta } from "@/features/performance/midia-real-textos"
-import { useAchadosReais, useAnuncios, useEntidades, useFilhosDaMidia, useMidia, type AnuncioComCriativo } from "@/lib/conta/dados"
+import { useAchadosReais, useAnuncios, useEntidades, useFilhosDaMidia, useMidia } from "@/lib/conta/dados"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
-import { formatar, metricas, metricasDaFaixa, valorDe, type DefinicaoDaMetrica, type IdDaMetrica } from "@/lib/conta/metricas"
+import { formatar, metricas, metricasDaFaixa, valorDe } from "@/lib/conta/metricas"
 import { noPeriodo } from "@/lib/conta/periodo"
-import type { Vocabulario } from "@/lib/conta/tipos"
 import { reportLink } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
-import { Miniatura } from "@/components/widgets/miniatura"
+import { CriativosDaCampanha } from "@/features/performance/criativos/criativos-da-campanha"
+import { DetalheDoCriativo } from "@/features/performance/criativos/detalhe-do-criativo"
 
 // 02.3 Detalhe da campanha (contrato 02.3 · PD-083 · PD-087): cabeçalho (status · objetivo · orçamento por dia) com as
 // ações (Perguntar à IA sobre ela · Pedir ao agente · Criar relatório), métricas, gráfico por dia, os achados dela, os
-// conjuntos → anúncios (os anúncios só quando o conjunto abre) e os anúncios com o texto do criativo. Cada leitura tem
-// carregando, vazio e falha (com "Tentar de novo"); id que a API recusa ou não acha é "Campanha não encontrada".
+// conjuntos → anúncios (os anúncios só quando o conjunto abre) e os criativos (PD-152 a PD-155): prévia, selo, cartões
+// ou lista, o conjunto aberto filtrando, e o detalhe do criativo por `?criativo=<id>`. Cada leitura tem carregando,
+// vazio e falha (com "Tentar de novo"); id que a API recusa ou não acha é "Campanha não encontrada".
 
 export function CampanhaDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
   const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
@@ -41,6 +44,19 @@ export function CampanhaDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
 function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao }) {
   const { campaignId = "" } = useParams()
   const navigate = useNavigate()
+  const [busca, setBusca] = useSearchParams()
+  const criativoAberto = busca.get("criativo")
+  const fecharCriativo = () =>
+    setBusca(
+      (b) => {
+        const n = new URLSearchParams(b)
+        n.delete("criativo")
+        return n
+      },
+      { replace: true },
+    )
+  // Conjuntos abertos na tabela: filtram os criativos embaixo (PD-154).
+  const [abertos, setAbertos] = useState<ExpandedState>({})
   const { setOpen } = useAskContext()
   const { periodo, comparar, rotuloComparacao } = usePeriodoReal()
   const info = useEntidades(empresa.id, "campanha", periodo.de, periodo.ate, comparar, { id: campaignId })
@@ -55,6 +71,13 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
   const moeda = conexao.moeda ?? "BRL"
   const comparando = comparar !== "nenhum"
   const c = info.dados?.linhas[0]
+  const filtro = useMemo(() => {
+    if (abertos === true) return []
+    const nomes = new Map((conjuntos.dados?.linhas ?? []).map((l) => [l.id, l.nome]))
+    return Object.entries(abertos)
+      .filter(([id, aberto]) => aberto && id.startsWith("s:"))
+      .map(([id]) => ({ id: id.slice(2), nome: nomes.get(id.slice(2)) ?? id.slice(2) }))
+  }, [abertos, conjuntos.dados])
   const daCampanha = emOrdem((achados?.achados ?? []).filter((a) => a.nivel === "campanha" && a.entidadeId === campaignId && a.estado !== "resolvido"))
 
   useAskScreenContext(
@@ -187,57 +210,33 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
           rotulo={`Conjuntos de anúncios de ${c.nome}`}
           primeiraColuna="Conjunto"
           topo="conjunto"
+          expanded={abertos}
+          onExpandedChange={setAbertos}
         />
       )}
 
-      <Panel title="Anúncios e criativos" titleId="anuncios" meta={anuncios.dados?.anuncios.length ? (anuncios.dados.anuncios.length < 20 ? `${anuncios.dados.anuncios.length} com investimento, do maior ao menor` : "os 20 de maior investimento") : undefined}>
-        {!anuncios.dados ? (
-          anuncios.erro ? <FalhaDeLeitura oque="os anúncios" erro={anuncios.erro} tentar={anuncios.recarregar} /> : <Skeleton className="h-32 w-full" />
-        ) : anuncios.dados.anuncios.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum anúncio com investimento {noPeriodo(periodo)}.</p>
-        ) : (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {anuncios.dados.anuncios.map((a) => (
-              <CartaoDoAnuncio key={a.id} a={a} defs={defs} vocabulario={empresa.vocabulario} moeda={moeda} />
-            ))}
-          </ul>
-        )}
-      </Panel>
+      <CriativosDaCampanha
+        campanha={campaignId}
+        anuncios={anuncios.dados?.anuncios ?? null}
+        erro={anuncios.erro}
+        tentar={anuncios.recarregar}
+        filtro={filtro}
+        limparFiltro={() => setAbertos({})}
+        vocabulario={empresa.vocabulario}
+        moeda={moeda}
+        periodo={periodo}
+        vazio={`Nenhum anúncio com investimento ${noPeriodo(periodo)}.`}
+      />
+      <DetalheDoCriativo
+        empresa={empresa.id}
+        anuncio={criativoAberto}
+        campanha={campaignId}
+        nomeDaCampanha={c.nome}
+        periodo={periodo}
+        vocabulario={empresa.vocabulario}
+        moeda={moeda}
+        fechar={fecharCriativo}
+      />
     </div>
-  )
-}
-
-/** Um anúncio: a prévia do criativo (PD-107), nome e status, o texto do criativo (título · texto · chamada) e os números. */
-function CartaoDoAnuncio({ a, defs, vocabulario, moeda }: { a: AnuncioComCriativo; defs: Record<IdDaMetrica, DefinicaoDaMetrica>; vocabulario: Vocabulario; moeda: string }) {
-  const numeros: IdDaMetrica[] = vocabulario === "venda" ? ["spend", "leads", "cpl", "ctr", "roas"] : ["spend", "leads", "cpl", "ctr"]
-  return (
-    <li className="flex min-w-0 flex-col gap-3 rounded-lg border p-3">
-      <div className="flex items-start gap-3">
-        <Miniatura src={a.miniatura} alt={a.nome} formato={a.formato ?? undefined} className="size-16" />
-        <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
-          <span title={a.nome} className="min-w-0 truncate text-sm font-medium">
-            {a.nome}
-          </span>
-          <StatusBadge status={statusDaMeta(a.status).rotulo} />
-        </div>
-      </div>
-      {a.criativo ? (
-        <div className="flex flex-col gap-1 text-sm">
-          {a.criativo.titulo && <p className="font-medium">{a.criativo.titulo}</p>}
-          {a.criativo.texto && <p className="line-clamp-4 whitespace-pre-line text-foreground/80">{a.criativo.texto}</p>}
-          {a.criativo.chamada && <p className="text-xs text-muted-foreground">Chamada: {a.criativo.chamada}</p>}
-        </div>
-      ) : (
-        <p className="text-xs text-muted-foreground">A Meta Ads não mandou o texto deste anúncio.</p>
-      )}
-      <dl className="mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t pt-2 text-xs">
-        {numeros.map((id) => (
-          <div key={id} className="flex items-baseline gap-1">
-            <dt className="text-muted-foreground">{defs[id].rotulo}</dt>
-            <dd className="font-medium tabular-nums">{formatar(defs[id].unidade, valorDe(id, a.atual), moeda)}</dd>
-          </div>
-        ))}
-      </dl>
-    </li>
   )
 }

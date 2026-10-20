@@ -146,17 +146,60 @@ export function useFilhosDaMidia(empresa: string, de: string, ate: string, compa
 }
 
 export type Criativo = { titulo: string | null; texto: string | null; chamada: string | null }
+/** O selo do criativo (PD-153 · shared/criativos/selo.ts): o tom, o texto curto e o porquê. */
+export type SeloDoCriativo = { tom: "bom" | "atencao" | "ruim" | "neutro"; texto: string; motivo: string }
+export type DiaDoCriativo = { dia: string; investimento: number; resultado: number }
 export type AnuncioComCriativo = {
   id: string
   nome: string
   status: string | null
   conjunto: string | null
+  campanha?: string | null
   criativo: Criativo | null
   /** A prévia do criativo copiada para o Storage (PD-107); nula sem imagem ou antes da primeira cópia. */
   miniatura?: string | null
   formato?: "imagem" | "video" | "carrossel" | null
+  /** No ar desde (o primeiro dia com investimento · PD-154); nulo antes da migration dos criativos. */
+  inicio?: string | null
+  /** Os 7 dias até o fim do período, um por dia (a minilinha do cartão). */
+  ultimos7?: DiaDoCriativo[]
+  selo?: SeloDoCriativo | null
   atual: Somas
 }
+
+/** A análise do criativo pela IA da pessoa (PD-155), como a API guarda. */
+export type AnaliseDoCriativo = {
+  angulos: string[]
+  formato: string
+  gancho: string
+  elementos: string[]
+  cta: string
+  gatilhos: string[]
+  resumo: string
+  transcricao: string | null
+  semTranscricao?: "modelo" | "video"
+  leuImagem: boolean
+}
+export type AnaliseGuardada = { analise: AnaliseDoCriativo; modelo: string; criadaEm: string; desatualizada: boolean }
+
+/** O detalhe do criativo (PD-154): o anúncio, a vigência, os dias do período, o selo e a análise guardada. */
+export type DetalheDoCriativo = {
+  anuncio: Omit<AnuncioComCriativo, "atual" | "inicio" | "ultimos7" | "selo"> & { conjuntoNome: string | null }
+  inicio: string | null
+  ultimo: string | null
+  dias: DiaDeMidia[]
+  ultimos7: DiaDoCriativo[]
+  selo: SeloDoCriativo | null
+  analise: AnaliseGuardada | null
+}
+
+export function useCriativo(empresa: string, anuncio: string | null, de: string, ate: string, campanha?: string) {
+  return useApi<DetalheDoCriativo>(anuncio ? `/api/empresas/${empresa}/midia/anuncios/${encodeURIComponent(anuncio)}?${consulta({ de, ate, campanha })}` : null)
+}
+
+/** Pede a análise do criativo à IA da pessoa; a API guarda e devolve. */
+export const analisarCriativo = (empresa: string, anuncio: string) =>
+  chamarApi<{ analise: AnaliseGuardada }>(`/api/empresas/${empresa}/midia/anuncios/${encodeURIComponent(anuncio)}/analise`, { method: "POST", corpo: {} })
 
 /** Os anúncios do período com o texto do criativo, do maior investimento ao menor (até 20 · contrato 02.3). */
 export function useAnuncios(empresa: string, de: string, ate: string, campanha?: string) {

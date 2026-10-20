@@ -5,6 +5,7 @@ import { z } from "zod"
 import { DEF_DE_FONTE, FAMILIAS, type Familia, type MetricaDeFonte } from "../dashboards/fontes.js"
 import { diasEntre, periodoDeComparacao, somas, type LinhaDoBanco } from "../rotas/midia.js"
 import { miniaturasDe } from "../fontes/miniaturas.js"
+import { selos, vigenciaDe } from "../criativos/leitura.js"
 import { comMetricas, faixa, hojeEmBrasilia, nomes, somar, variacoes, type Vocabulario } from "./textos.js"
 
 // Ferramentas de leitura da IA (ADR-001 · PD-084 · PD-085), as mesmas para o Copiloto (Perguntar à IA) e para os agentes
@@ -197,7 +198,7 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
   const anuncios = createTool({
     id: "anuncios",
     title: TITULOS.anuncios,
-    description: `Os anúncios da Meta Ads de um período (até 20, do maior investimento para o menor), com o texto do criativo (título, texto e chamada) e as métricas (investimento, ${n.resultado}, ${n.custo}, CTR). Uma campanha só com "campanha" (o id). A imagem do criativo não vem para você; "temMiniatura" diz se a tela tem a prévia para mostrar (mostrar_widget com grade_criativos).`,
+    description: `Os anúncios da Meta Ads de um período (até 20, do maior investimento para o menor), com o texto do criativo (título, texto e chamada), as métricas (investimento, ${n.resultado}, ${n.custo}, CTR), desde quando está no ar e o selo da The Growth (melhor que a média, na média, pior que a média ou ainda sem conclusão, comparado dentro da campanha, com o motivo). Uma campanha só com "campanha" (o id). A imagem do criativo não vem para você; "temMiniatura" diz se a tela tem a prévia para mostrar (mostrar_widget com grade_criativos).`,
     inputSchema: z.object({ de: Dia, ate: Dia, campanha: z.string().max(40).optional() }),
     execute: async ({ de, ate, campanha }) => {
       if (!periodoValido(de, ate)) return PERIODO_INVALIDO
@@ -205,13 +206,18 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
       if (error) throw new Error(error.message)
       type Anuncio = { id: string; nome: string; status: string | null; conjunto: string | null; criativo: { titulo?: string; texto?: string; chamada?: string } | null; investimento: number; impressoes: number; cliques: number; cliquesNoLink: number; resultado: number; valor: number }
       const lidas = (data ?? []) as Anuncio[]
-      const miniaturas = await miniaturasDe(banco, p.empresa, lidas.map((a) => a.id))
+      const [miniaturas, vigencia] = await Promise.all([miniaturasDe(banco, p.empresa, lidas.map((a) => a.id)), vigenciaDe(banco, p.empresa, lidas.map((a) => a.id), ate)])
+      // O selo das mesmas regras dos cartões da campanha (PD-153), comparado dentro de cada campanha.
+      const avaliacoes = selos(lidas.map((a) => ({ id: a.id, investimento: Number(a.investimento), resultado: Number(a.resultado) })), vigencia, ate, v, !campanha)
       const linhas = lidas.map((a) => ({
         id: a.id,
         temMiniatura: !!miniaturas[a.id],
         nome: a.nome,
         status: a.status,
         conjunto: a.conjunto,
+        campanha: vigencia[a.id]?.campanha ?? campanha ?? null,
+        noArDesde: vigencia[a.id]?.inicio ?? null,
+        selo: avaliacoes.get(a.id) ? { avaliacao: avaliacoes.get(a.id)!.texto, motivo: avaliacoes.get(a.id)!.motivo } : null,
         criativo: a.criativo ?? null,
         metricas: comMetricas({ investimento: Number(a.investimento), impressoes: Number(a.impressoes), cliques: Number(a.cliques), cliquesNoLink: Number(a.cliquesNoLink), resultado: Number(a.resultado), valor: Number(a.valor) }, v),
       }))
