@@ -5,10 +5,10 @@
 --   interno.tipo_do_objetivo(objetivo)  OUTCOME_LEADS → leads, OUTCOME_SALES → vendas, mensagens, tráfego…
 --   taxonomia_das_campanhas(empresa)    as campanhas da conta atual com o objetivo, o tipo e o nome normalizado
 --   salvar_taxonomia(empresa, itens)    grava o nome e o tipo aceitos (nome nulo volta ao da Meta; tipo nulo, ao do objetivo)
---   midia_do_dashboard_v2(…)            a leitura dos dashboards com o filtro por tipo de campanha, a soma de cada ação
+--   midia_do_dashboard_com_acoes(…)            a leitura dos dashboards com o filtro por tipo de campanha, a soma de cada ação
 --                                       da Meta (page view, carrinho, pagamento, compra, lead, conversa: o funil por
 --                                       etapa) e o nome normalizado; a `midia_do_dashboard` segue igual
---   dashboard_publico_midia_v2(…)       a mesma para quem tem o link (anon): só a empresa do link, só na janela, e só
+--   dashboard_publico_midia_com_acoes(…)       a mesma para quem tem o link (anon): só a empresa do link, só na janela, e só
 --                                       nas leituras das peças, agora também pelo tipo
 --
 -- Erros: códigos que a API traduz (sem_permissao · dados_invalidos · nao_encontrado · link_encerrado).
@@ -121,7 +121,7 @@ $$;
  * (`p_tipo`), a soma de cada ação da Meta Ads no grupo (`acoes`, para o funil por etapa) e o nome normalizado da campanha
  * (a taxonomia aceita). O tipo de cada linha é o da campanha dela. Sem conferir a sessão: só para as funções abaixo.
  */
-create function interno.midia_do_dashboard_v2(p_empresa uuid, p_de date, p_ate date, p_nivel text, p_nome text, p_ativas boolean, p_tipo text)
+create function interno.midia_do_dashboard_com_acoes(p_empresa uuid, p_de date, p_ate date, p_nivel text, p_nome text, p_ativas boolean, p_tipo text)
 returns table (
   id text, nome text, status text, tipo text, investimento numeric, impressoes bigint, cliques bigint, cliques_no_link bigint,
   resultado numeric, valor numeric, acoes jsonb
@@ -187,7 +187,7 @@ end;
 $$;
 
 /** A leitura nova para a pessoa logada (a tela do dashboard e a prévia): quem é da empresa lê qualquer uma. */
-create function public.midia_do_dashboard_v2(p_empresa uuid, p_nivel text, p_de date, p_ate date, p_nome text default null, p_ativas boolean default false, p_tipo text default null)
+create function public.midia_do_dashboard_com_acoes(p_empresa uuid, p_nivel text, p_de date, p_ate date, p_nome text default null, p_ativas boolean default false, p_tipo text default null)
 returns table (
   id text, nome text, status text, tipo text, investimento numeric, impressoes bigint, cliques bigint, cliques_no_link bigint,
   resultado numeric, valor numeric, acoes jsonb
@@ -202,7 +202,7 @@ begin
      or p_ate - p_de > 800 or coalesce(length(p_nome), 0) > 60 or coalesce(length(p_tipo), 0) > 20 then
     raise exception 'dados_invalidos';
   end if;
-  return query select * from interno.midia_do_dashboard_v2(p_empresa, p_de, p_ate, p_nivel, p_nome, p_ativas, p_tipo);
+  return query select * from interno.midia_do_dashboard_com_acoes(p_empresa, p_de, p_ate, p_nivel, p_nome, p_ativas, p_tipo);
 end;
 $$;
 
@@ -210,7 +210,7 @@ $$;
  * A leitura nova para quem tem o link (anon), com as regras da `dashboard_publico_midia`: só a empresa do link, só na
  * janela do período e da comparação, e só numa leitura das peças (o mesmo nível, filtro, ativas e tipo).
  */
-create function public.dashboard_publico_midia_v2(p_token_hash bytea, p_nivel text, p_de date, p_ate date, p_nome text default null, p_ativas boolean default false, p_tipo text default null)
+create function public.dashboard_publico_midia_com_acoes(p_token_hash bytea, p_nivel text, p_de date, p_ate date, p_nome text default null, p_ativas boolean default false, p_tipo text default null)
 returns table (
   id text, nome text, status text, tipo text, investimento numeric, impressoes bigint, cliques bigint, cliques_no_link bigint,
   resultado numeric, valor numeric, acoes jsonb
@@ -237,21 +237,21 @@ begin
   ) then
     raise exception 'sem_permissao' using errcode = '42501';
   end if;
-  return query select * from interno.midia_do_dashboard_v2(v.empresa_id, p_de, p_ate, p_nivel, p_nome, p_ativas, p_tipo);
+  return query select * from interno.midia_do_dashboard_com_acoes(v.empresa_id, p_de, p_ate, p_nivel, p_nome, p_ativas, p_tipo);
 end;
 $$;
 
 -- ─── Quem chama o quê ─────────────────────────────────────────────────────────────────────────────────────────
 
-revoke all on function interno.tipo_do_objetivo(text), interno.midia_do_dashboard_v2(uuid, date, date, text, text, boolean, text)
+revoke all on function interno.tipo_do_objetivo(text), interno.midia_do_dashboard_com_acoes(uuid, date, date, text, text, boolean, text)
 from public, anon, authenticated;
 revoke all on function
   public.taxonomia_das_campanhas(uuid), public.salvar_taxonomia(uuid, jsonb),
-  public.midia_do_dashboard_v2(uuid, text, date, date, text, boolean, text),
-  public.dashboard_publico_midia_v2(bytea, text, date, date, text, boolean, text)
+  public.midia_do_dashboard_com_acoes(uuid, text, date, date, text, boolean, text),
+  public.dashboard_publico_midia_com_acoes(bytea, text, date, date, text, boolean, text)
 from public, anon, authenticated;
 
 grant execute on function
-  public.taxonomia_das_campanhas(uuid), public.salvar_taxonomia(uuid, jsonb), public.midia_do_dashboard_v2(uuid, text, date, date, text, boolean, text)
+  public.taxonomia_das_campanhas(uuid), public.salvar_taxonomia(uuid, jsonb), public.midia_do_dashboard_com_acoes(uuid, text, date, date, text, boolean, text)
 to authenticated;
-grant execute on function public.dashboard_publico_midia_v2(bytea, text, date, date, text, boolean, text) to anon, authenticated;
+grant execute on function public.dashboard_publico_midia_com_acoes(bytea, text, date, date, text, boolean, text) to anon, authenticated;

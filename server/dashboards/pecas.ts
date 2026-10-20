@@ -16,7 +16,7 @@ export type Metrica = (typeof METRICAS)[number]
 /**
  * As etapas do funil que a Meta Ads manda nas ações de cada dia (requisitos do William, página 7 · PD-151): page view,
  * ver o conteúdo, carrinho, início do checkout, inclusão de pagamento, compra, lead e conversa, e o custo de cada uma.
- * Leem a soma das ações (`midia_do_dashboard_v2`). Alcance não vem na sincronização: o funil começa nas impressões.
+ * Leem a soma das ações (`midia_do_dashboard_com_acoes`). Alcance não vem na sincronização: o funil começa nas impressões.
  */
 export const METRICAS_DE_ACAO = [
   "pageviews",
@@ -352,7 +352,7 @@ export function leituraDa(p: Peca): Leitura {
   return { nivel, nome: p.filtro?.nomeContem ?? null, ativas: p.filtro?.status === "ativas", ...(p.filtro?.tipo ? { tipo: p.filtro.tipo } : {}) }
 }
 
-/** A leitura lê as ações (o funil por etapa) ou filtra pelo tipo: precisa da leitura nova (`midia_do_dashboard_v2`). */
+/** A leitura lê as ações (o funil por etapa) ou filtra pelo tipo: precisa da leitura nova (`midia_do_dashboard_com_acoes`). */
 export const leituraNova = (l: Leitura) => !!l.tipo
 
 export const chaveDaLeitura = (l: Leitura) => `${l.nivel}|${l.ativas ? 1 : 0}|${l.nome ?? ""}${l.tipo ? `|${l.tipo}` : ""}`

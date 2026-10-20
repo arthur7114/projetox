@@ -48,19 +48,19 @@ begin
 
   -- A soma de cada ação, por campanha, com o tipo.
   perform teste.igual((select (acoes ->> 'landing_page_view')::numeric || '/' || (acoes ->> 'omni_add_to_cart') || '/' || tipo
-                       from public.midia_do_dashboard_v2(v_empresa, 'campanha', v_ontem - 6, v_ontem) where id = 'cf1'), '50/16/vendas',
+                       from public.midia_do_dashboard_com_acoes(v_empresa, 'campanha', v_ontem - 6, v_ontem) where id = 'cf1'), '50/16/vendas',
     'as ações somadas no período e o tipo da campanha');
-  perform teste.igual((select sum(investimento) from public.midia_do_dashboard_v2(v_empresa, 'dia', v_ontem - 6, v_ontem)), 230::numeric, 'por dia, sem filtro, as duas');
-  perform teste.igual((select sum(investimento) from public.midia_do_dashboard_v2(v_empresa, 'dia', v_ontem - 6, v_ontem, null, false, 'vendas')), 180::numeric,
+  perform teste.igual((select sum(investimento) from public.midia_do_dashboard_com_acoes(v_empresa, 'dia', v_ontem - 6, v_ontem)), 230::numeric, 'por dia, sem filtro, as duas');
+  perform teste.igual((select sum(investimento) from public.midia_do_dashboard_com_acoes(v_empresa, 'dia', v_ontem - 6, v_ontem, null, false, 'vendas')), 180::numeric,
     'o filtro pelo tipo de campanha');
-  perform teste.igual((select (acoes ->> 'lead')::numeric from public.midia_do_dashboard_v2(v_empresa, 'dia', v_ontem, v_ontem, null, false, 'leads')), 5::numeric,
+  perform teste.igual((select (acoes ->> 'lead')::numeric from public.midia_do_dashboard_com_acoes(v_empresa, 'dia', v_ontem, v_ontem, null, false, 'leads')), 5::numeric,
     'por dia, as ações da campanha do tipo');
-  perform teste.igual((select count(*) from public.midia_do_dashboard_v2(v_empresa, 'campanha', v_ontem - 6, v_ontem, null, false, 'mensagens'))::integer, 0,
+  perform teste.igual((select count(*) from public.midia_do_dashboard_com_acoes(v_empresa, 'campanha', v_ontem - 6, v_ontem, null, false, 'mensagens'))::integer, 0,
     'tipo sem campanha: nada');
-  perform teste.igual((select resultado from public.midia_do_dashboard_v2(v_empresa, 'campanha', v_ontem - 6, v_ontem) where id = 'cf1'),
+  perform teste.igual((select resultado from public.midia_do_dashboard_com_acoes(v_empresa, 'campanha', v_ontem - 6, v_ontem) where id = 'cf1'),
                       (select resultado from public.midia_do_dashboard(v_empresa, 'campanha', v_ontem - 6, v_ontem) where id = 'cf1'),
     'o resultado é o mesmo da leitura de antes');
-  perform teste.espera_erro(format($q$ select * from public.midia_do_dashboard_v2(%L, 'conta', current_date - 7, current_date) $q$, v_empresa), 'dados_invalidos');
+  perform teste.espera_erro(format($q$ select * from public.midia_do_dashboard_com_acoes(%L, 'conta', current_date - 7, current_date) $q$, v_empresa), 'dados_invalidos');
 
   -- Taxonomia: a lista com o objetivo e o tipo; o nome normalizado e a tag aceitos passam a valer na leitura.
   v := public.taxonomia_das_campanhas(v_empresa);
@@ -68,11 +68,11 @@ begin
   perform teste.igual((select x ->> 'tipo' from jsonb_array_elements(v) x where x ->> 'id' = 'cf2'), 'leads', 'o tipo vem do objetivo');
   perform teste.igual(public.salvar_taxonomia(v_empresa, '[{"id": "cf1", "nome": "Vendas · Catálogo · Black Friday", "tipo": null}, {"id": "cf2", "nome": null, "tipo": "mensagens"}]'), 2,
     'grava dois itens');
-  perform teste.igual((select nome from public.midia_do_dashboard_v2(v_empresa, 'campanha', v_ontem - 6, v_ontem) where id = 'cf1'), 'Vendas · Catálogo · Black Friday',
+  perform teste.igual((select nome from public.midia_do_dashboard_com_acoes(v_empresa, 'campanha', v_ontem - 6, v_ontem) where id = 'cf1'), 'Vendas · Catálogo · Black Friday',
     'o nome normalizado na leitura por campanha');
-  perform teste.igual((select tipo from public.midia_do_dashboard_v2(v_empresa, 'campanha', v_ontem - 6, v_ontem) where id = 'cf2'), 'mensagens', 'a tag troca o tipo');
-  perform teste.igual((select tipo from public.midia_do_dashboard_v2(v_empresa, 'conjunto', v_ontem - 6, v_ontem) where id = 'sf1'), 'vendas', 'o conjunto leva o tipo da campanha');
-  perform teste.igual((select sum(investimento) from public.midia_do_dashboard_v2(v_empresa, 'dia', v_ontem - 6, v_ontem, null, false, 'mensagens')), 50::numeric,
+  perform teste.igual((select tipo from public.midia_do_dashboard_com_acoes(v_empresa, 'campanha', v_ontem - 6, v_ontem) where id = 'cf2'), 'mensagens', 'a tag troca o tipo');
+  perform teste.igual((select tipo from public.midia_do_dashboard_com_acoes(v_empresa, 'conjunto', v_ontem - 6, v_ontem) where id = 'sf1'), 'vendas', 'o conjunto leva o tipo da campanha');
+  perform teste.igual((select sum(investimento) from public.midia_do_dashboard_com_acoes(v_empresa, 'dia', v_ontem - 6, v_ontem, null, false, 'mensagens')), 50::numeric,
     'o filtro usa a tag');
   perform teste.igual(public.salvar_taxonomia(v_empresa, '[{"id": "cf2", "nome": "", "tipo": null}]'), 1, 'os dois vazios');
   perform teste.igual((select count(*) from public.campanhas_taxonomia where empresa_id = v_empresa and campanha_id = 'cf2')::integer, 0, 'tiram a linha');
@@ -86,7 +86,7 @@ do $$
 begin
   perform teste.espera_erro(format($q$ select public.taxonomia_das_campanhas(%L) $q$, teste.valor('fun_empresa')), 'sem_permissao');
   perform teste.espera_erro(format($q$ select public.salvar_taxonomia(%L, '[{"id": "cf1", "tipo": "leads"}]') $q$, teste.valor('fun_empresa')), 'sem_permissao');
-  perform teste.espera_erro(format($q$ select * from public.midia_do_dashboard_v2(%L, 'dia', current_date - 7, current_date) $q$, teste.valor('fun_empresa')), 'sem_permissao');
+  perform teste.espera_erro(format($q$ select * from public.midia_do_dashboard_com_acoes(%L, 'dia', current_date - 7, current_date) $q$, teste.valor('fun_empresa')), 'sem_permissao');
   perform teste.igual((select count(*) from public.campanhas_taxonomia where empresa_id = teste.valor('fun_empresa')::uuid)::integer, 0, 'a RLS esconde a taxonomia');
 end $$;
 
@@ -103,10 +103,10 @@ do $$
 declare j record;
 begin
   select teste.valor('fun_de')::date as de, teste.valor('fun_ate')::date as ate into j;
-  perform teste.igual((select sum(investimento) from public.dashboard_publico_midia_v2(sha256('fun-link'::bytea), 'dia', j.de, j.ate, null, false, 'vendas')), 180::numeric,
+  perform teste.igual((select sum(investimento) from public.dashboard_publico_midia_com_acoes(sha256('fun-link'::bytea), 'dia', j.de, j.ate, null, false, 'vendas')), 180::numeric,
     'o link lê a leitura do tipo que a peça faz');
-  perform teste.espera_erro(format($q$ select * from public.dashboard_publico_midia_v2(sha256('fun-link'::bytea), 'dia', %L, %L) $q$, j.de, j.ate), 'sem_permissao');
-  perform teste.espera_erro(format($q$ select * from public.dashboard_publico_midia_v2(sha256('fun-link'::bytea), 'dia', %L, %L, null, false, 'leads') $q$, j.de, j.ate), 'sem_permissao');
+  perform teste.espera_erro(format($q$ select * from public.dashboard_publico_midia_com_acoes(sha256('fun-link'::bytea), 'dia', %L, %L) $q$, j.de, j.ate), 'sem_permissao');
+  perform teste.espera_erro(format($q$ select * from public.dashboard_publico_midia_com_acoes(sha256('fun-link'::bytea), 'dia', %L, %L, null, false, 'leads') $q$, j.de, j.ate), 'sem_permissao');
   perform teste.espera_erro($q$ select public.taxonomia_das_campanhas(gen_random_uuid()) $q$, 'permission denied');
 end $$;
 reset role;

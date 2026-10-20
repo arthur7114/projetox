@@ -4185,7 +4185,7 @@ públicos      o público é o conjunto de anúncios: modelo "Públicos" com car
               fica "sem avaliação")
 variação      modelo "Variação por dia": investimento, resultado e custo por dia e a média de cada dia da semana (o
               padrão dos melhores e dos piores dias); contra a meta, no visual de Metas (PD-150)
-leitura       `midia_do_dashboard_v2` (sessão) e `dashboard_publico_midia_v2` (link): o filtro por tipo, a soma de cada
+leitura       `midia_do_dashboard_com_acoes` (sessão) e `dashboard_publico_midia_com_acoes` (link): o filtro por tipo, a soma de cada
               ação e o nome normalizado; as de antes seguem iguais
 ```
 - Fica de fora até a sincronização da Meta trazer (combinar com a coordenação e a frente Criativos): alcance e frequência; o público de cada conjunto ("em quantos conjuntos o público está XX/total") e a correlação com o tamanho do público; gênero e idade; retenção de vídeo (25 a 100%); visitas ao perfil e seguidores. MQL (CMQL) espera o CRM com o lead qualificado.

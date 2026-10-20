@@ -115,6 +115,17 @@ async function esperarMeta(p, texto, ms = 30000) {
   return deu
 }
 
+/** Em 390 px (o celular), sem rolagem lateral: a foto e a conferência; volta ao tamanho de antes. */
+async function noCelular(p, foto) {
+  const antes = p.viewportSize()
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.waitForTimeout(400)
+  const sobra = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  await p.screenshot({ path: `${FOTOS}/${foto}-390.png`, fullPage: true })
+  if (antes) await p.setViewportSize(antes)
+  return sobra <= 1
+}
+
 const browser = await chromium.launch({ executablePath: process.env.E2E_CHROMIUM ?? "/opt/pw-browsers/chromium" })
 const errosDeConsole = []
 const pendentes = new Map()
@@ -499,8 +510,9 @@ try {
   const propostas = a.getByRole("region", { name: "Metas propostas" })
   ok(await visivel(propostas.getByText("O CPM do mês passado ficou bem abaixo disso."), 20000) && await visivel(propostas.getByRole("button", { name: "Aceitar as 2 metas" })), "Metas por conversa: a IA propõe as metas com o porquê")
   await propostas.getByRole("button", { name: "Aceitar a meta de CPM" }).click()
-  ok(await visivel(a.getByRole("table", { name: /Metas de/ }).getByText("CPM", { exact: true })) && await visivel(propostas.getByText("Aceita")), "aceitar uma meta proposta grava a meta")
+  ok(await visivel(a.getByRole("table", { name: /Metas de/ }).getByText("CPM", { exact: true })) && await visivel(propostas.getByText("Aceita", { exact: true })), "aceitar uma meta proposta grava a meta")
   await a.screenshot({ path: `${FOTOS}/07-metas-real.png`, fullPage: true })
+  ok(await noCelular(a, "07-metas-real"), "Metas em 390 px, sem rolagem lateral")
   // Comece por aqui lê o estado de verdade de cada passo: Meta Ads, IA e metas feitas; o convite aguarda o aceite.
   await a.goto(`${APP}/onboarding?passos=1`)
   ok(await visivel(a.getByText("3 de 5 feitos.")), "Comece por aqui depois de conectar: 3 de 5 feitos")
@@ -737,6 +749,7 @@ try {
   await a.reload()
   ok(await visivel(a.getByRole("list", { name: "Dashboards favoritos" }).getByRole("link", { name: "Marketing" })), "o favorito fica depois de recarregar")
   await a.screenshot({ path: `${FOTOS}/16-dashboards.png`, fullPage: true })
+  ok(await noCelular(a, "16-dashboards"), "Dashboards em 390 px, sem rolagem lateral")
   await cartaoMarketing.getByRole("link", { name: "Marketing" }).click()
   await a.waitForURL(/\/dashboards\/marketing$/)
   ok(await visivel(a.getByRole("heading", { name: "Marketing", level: 1 })), "abrir o predefinido")
@@ -755,6 +768,7 @@ try {
   await a.goto(`${APP}/dashboards/publicos`)
   ok(await visivel(a.locator('[data-slot="widget"][data-tipo="grade_criativos"]').getByText(/Acima da média|Na média|Abaixo da média|Sem avaliação/).first(), 15000) && await visivel(a.locator('[data-slot="widget"][data-tipo="dispersao"]')), "Públicos: cartões com a avaliação e a dispersão investimento × resultado")
   await a.screenshot({ path: `${FOTOS}/16.1-publicos.png`, fullPage: true })
+  ok(await noCelular(a, "16.1-publicos"), "Públicos em 390 px, sem rolagem lateral")
   await a.goto(`${APP}/dashboards/variacao-diaria`)
   ok(await visivel(a.getByText(/^Média por dia da semana · melhor: /).first(), 15000), "Variação por dia: o padrão dos melhores e piores dias da semana")
   // Criar por prompt: a prévia custa 5 créditos quando chega (PD-091); salvar não gasta.
@@ -784,6 +798,7 @@ try {
   await campoDoLink.waitFor()
   const linkPublico = await campoDoLink.inputValue()
   ok(linkPublico.startsWith(`${APP}/compartilhado/`), `criar o link público (${linkPublico.replace(/[\w-]{20,}$/, "…")})`)
+  await a.screenshot({ path: `${FOTOS}/16.1-compartilhar-com-ia.png` })
   ok(await visivel(dLink.getByText("Links ativos · 1")) && await visivel(dLink.getByText(/com IA \(0 de 20 perguntas\)/)), "o link entra nos ativos, com a IA e o limite")
   await a.screenshot({ path: `${FOTOS}/16.1-compartilhar.png` })
   const { ctx: ctxLink, page: quemRecebe } = await novaAba()
@@ -799,6 +814,7 @@ try {
   ok(await visivel(quemRecebe.getByText("Pelo dashboard, a Prospecção puxou o resultado no período (resposta do link).", { exact: false }), 20000) && await visivel(quemRecebe.getByText(/^19 perguntas restantes neste link\./)), "quem recebe pergunta e a IA do dono responde, contando o limite")
   ok(await ate(async () => (await gw("/teste/uso"))["link-publico"]?.n >= 1), "a pergunta do link é medida no espaço do dono")
   await quemRecebe.screenshot({ path: `${FOTOS}/16.3-compartilhado.png`, fullPage: true })
+  ok(await noCelular(quemRecebe, "16.3-compartilhado"), "o link em 390 px, sem rolagem lateral")
   await dLink.getByRole("button", { name: /^Revogar o link de/ }).click()
   ok(await visivel(dLink.getByText("Nenhum link ativo. Quem tinha um link antigo não vê mais o dashboard.")), "revogar o link")
   await quemRecebe.reload()
@@ -819,7 +835,9 @@ try {
   await dTax.getByRole("button", { name: "Sugerir com a IA" }).click()
   ok(await ate(async () => (await dTax.getByRole("textbox", { name: "Nome normalizado de Prospecção" }).inputValue()) === "Vendas · Prospecção", 20000), "Taxonomia: a IA sugere o nome normalizado")
   await dTax.getByRole("button", { name: "Salvar a taxonomia" }).click()
-  ok(await visivel(a.getByText(/^Taxonomia salva: 2 campanhas\.$/)), "salvar a taxonomia")
+  const taxonomiaSalva = await visivel(a.getByText(/^Taxonomia salva: 2 campanhas\.$/))
+  ok(taxonomiaSalva, "salvar a taxonomia")
+  if (!taxonomiaSalva) passos.push(`  · o diálogo dizia: ${(await dTax.textContent().catch(() => ""))?.slice(0, 300)}`)
   await a.goto(`${APP}/dashboards/marketing`)
   ok(await visivel(a.getByRole("table", { name: "Campanhas" }).getByText("Vendas · Prospecção").first(), 15000), "o dashboard mostra o nome normalizado")
 
@@ -904,7 +922,7 @@ try {
   await conversaDoRelatorio.fill("quero um relatório semanal")
   await conversaDoRelatorio.press("Enter")
   ok(await visivel(a.getByText("Para quem é o relatório?"), 20000), "criar conversando: a IA pergunta para quem é")
-  await a.getByRole("button", { name: "para a diretoria" }).click()
+  await a.getByRole("button", { name: "para a diretoria" }).first().click()
   const rascunho = a.getByRole("region", { name: "Rascunho: Resultados para a diretoria" })
   ok(await visivel(rascunho, 20000) && await visivel(rascunho.getByText("Diretoria", { exact: true })), "e monta o rascunho com para quem é")
   await rascunho.getByRole("button", { name: "Criar relatório" }).click()
@@ -913,6 +931,7 @@ try {
   const dLeitor = a.getByRole("dialog")
   ok(await visivel(dLeitor.getByRole("heading", { name: "Para Diretoria" }), 30000) && await visivel(dLeitor.getByText("Leitura de teste para quem lê")), "a execução abre com a leitura da IA para quem lê")
   await a.screenshot({ path: `${FOTOS}/08-relatorio-para-quem-le.png`, fullPage: true })
+  ok(await noCelular(a, "08-relatorio-para-quem-le"), "o relatório aberto em 390 px, sem rolagem lateral")
   await dLeitor.getByRole("button", { name: "Fechar" }).last().click()
   // Gerar de novo no mesmo minuto abre a última versão, sem o aviso de espera preso na tela.
   await agendados.getByRole("button", { name: "Mais ações: Resultados para a diretoria" }).click()
@@ -935,6 +954,8 @@ try {
   await dSo.getByRole("heading", { name: "Só o que mudou" }).waitFor({ timeout: 30000 })
   ok(await ate(async () => (await dSo.locator('[data-slot="report-view"] > section').count()) === 1) && await visivel(dSo.getByRole("heading", { name: "O que mudou", level: 3 })), "e o relatório sai só com a seção escolhida")
   await dSo.getByRole("button", { name: "Fechar" }).last().click()
+  await a.screenshot({ path: `${FOTOS}/08-relatorios.png`, fullPage: true })
+  ok(await noCelular(a, "08-relatorios"), "Relatórios em 390 px, sem rolagem lateral")
 
   // ── 4h. Sino (PD-093): os achados novos de Precisa de ação avisam quem é da empresa ────────────────────────────
   await a.goto(`${APP}/`)

@@ -32,7 +32,7 @@ const linha = (l: LinhaLida): LinhaDeMidia => ({
 const parametros = (l: Leitura, de: string, ate: string) => ({ p_nivel: l.nivel, p_de: de, p_ate: ate, p_nome: l.nome, p_ativas: l.ativas })
 
 /**
- * A leitura nova (`_v2`: as ações do funil, o tipo da campanha e o nome normalizado · PD-151), com a de antes como
+ * A leitura nova (`_com_acoes`: as ações do funil, o tipo da campanha e o nome normalizado · PD-151), com a de antes como
  * reserva num banco sem a função nova (só quando a leitura não filtra pelo tipo, que a de antes não sabe fazer).
  */
 async function lerComReserva(db: SupabaseClient, nova: string, antiga: string, args: Record<string, unknown>, l: Leitura): Promise<LinhaDeMidia[]> {
@@ -46,12 +46,12 @@ async function lerComReserva(db: SupabaseClient, nova: string, antiga: string, a
 
 /** A leitura das telas, com a sessão da pessoa. */
 export function leitorDaPessoa(db: SupabaseClient, empresa: string): Leitor {
-  return comMemoria({ ler: (l, de, ate) => lerComReserva(db, "midia_do_dashboard_v2", "midia_do_dashboard", { p_empresa: empresa, ...parametros(l, de, ate) }, l) })
+  return comMemoria({ ler: (l, de, ate) => lerComReserva(db, "midia_do_dashboard_com_acoes", "midia_do_dashboard", { p_empresa: empresa, ...parametros(l, de, ate) }, l) })
 }
 
 /** A leitura de quem tem o link (anônimo): o hash do token vai em cada chamada, e o banco limita empresa, janela e leitura. */
 export function leitorDoLink(db: SupabaseClient, tokenHash: string): Leitor {
-  return comMemoria({ ler: (l, de, ate) => lerComReserva(db, "dashboard_publico_midia_v2", "dashboard_publico_midia", { p_token_hash: tokenHash, ...parametros(l, de, ate) }, l) })
+  return comMemoria({ ler: (l, de, ate) => lerComReserva(db, "dashboard_publico_midia_com_acoes", "dashboard_publico_midia", { p_token_hash: tokenHash, ...parametros(l, de, ate) }, l) })
 }
 
 /** Várias peças fazem a mesma leitura: cada uma sai uma vez por requisição. */
