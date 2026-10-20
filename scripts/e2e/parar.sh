@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 . "$(dirname "$0")/comum.sh"
 # O ambiente de outro e2e em andamento (a trava do rodar.sh) não é derrubado.
-dono="$(cat "$aqui/trava/dono" 2>/dev/null || true)"
+dono="$(cat "$trava/dono" 2>/dev/null || true)"
 if [ -n "$dono" ] && [ "$dono" != "${E2E_DONO:-}" ] && kill -0 "$dono" 2>/dev/null; then
   echo "o ambiente é do e2e em andamento (processo $dono): nada derrubado" >&2
   exit 1

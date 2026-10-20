@@ -13,19 +13,28 @@ if [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 24 ]; then
 fi
 mkdir -p "$aqui"
 # Um e2e por máquina: as portas fixas e a pasta de cache são as mesmas para todas as worktrees. Quem chega depois
-# espera, em vez de falhar e derrubar o ambiente de quem está rodando. A trava de um processo que já morreu é retomada.
+# espera, em vez de falhar e derrubar o ambiente de quem está rodando. A trava de um processo que já morreu (sessão
+# encerrada à força, sem o trap) é retomada, e o ambiente que ele deixou de pé, só ele, é derrubado antes.
 espera=0
-until mkdir "$aqui/trava" 2>/dev/null; do
-  dono="$(cat "$aqui/trava/dono" 2>/dev/null || true)"
-  if [ -n "$dono" ] && ! kill -0 "$dono" 2>/dev/null; then rm -rf "$aqui/trava"; continue; fi
+until mkdir "$trava" 2>/dev/null; do
+  dono="$(cat "$trava/dono" 2>/dev/null || true)"
+  # Sem dono há mais de 1 min: o processo morreu entre criar a trava e gravar o dono.
+  [ -z "$dono" ] && [ -n "$(find "$trava" -maxdepth 0 -mmin +1 2>/dev/null)" ] && dono=0
+  if [ -n "$dono" ] && ! kill -0 "$dono" 2>/dev/null; then
+    echo "a trava era do processo $dono, que já morreu: derrubo o que ele deixou e sigo" >&2
+    E2E_DONO="$dono" E2E_CACHE="$(cat "$trava/cache" 2>/dev/null || echo "$aqui")" "$e2e/parar.sh" >/dev/null 2>&1 || true
+    rm -rf "$trava"
+    continue
+  fi
   [ $espera = 0 ] && echo "outro e2e está rodando nesta máquina (processo ${dono:-?}); esperando…" >&2
   espera=$((espera + 5))
   [ $espera -gt 1800 ] && { echo "desisti depois de 30 min esperando o outro e2e" >&2; exit 1; }
   sleep 5
 done
-echo $$ > "$aqui/trava/dono"
+echo "$aqui" > "$trava/cache"
+echo $$ > "$trava/dono"
 export E2E_DONO=$$
-trap 'rm -rf "$aqui/trava"' EXIT
+trap 'rm -rf "$trava"' EXIT
 # Quem roda o e2e sem a trava (versão antiga do script) também ocupa as portas fixas: espera elas vagarem.
 espera=0
 while p="$(for p in 54329 9999 54321 2525; do if ocupada $p; then echo $p; break; fi; done)"; [ -n "$p" ]; do
@@ -35,6 +44,6 @@ while p="$(for p in 54329 9999 54321 2525; do if ocupada $p; then echo $p; break
   sleep 5
 done
 "$e2e/preparar-auth.sh"
-trap '"$e2e/parar.sh" >/dev/null; rm -rf "$aqui/trava"' EXIT
+trap '"$e2e/parar.sh" >/dev/null; rm -rf "$trava"' EXIT
 "$e2e/subir.sh"
 node "$e2e/conta.e2e.mjs"
