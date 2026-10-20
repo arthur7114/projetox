@@ -142,7 +142,7 @@ export function WidgetCartao({
 }
 
 /** O cartão de um widget que ainda carrega ou que não leu: o título e o esqueleto, ou o texto da falha. */
-export function WidgetPendente({ titulo, largura, estado, rodape, altura = "h-48" }: { titulo: string; largura?: Widget["largura"]; estado: "carregando" | "erro" | "vazio"; rodape?: string; altura?: string }) {
+export function WidgetPendente({ titulo, largura, estado, rodape, altura = "h-48", vazio = "Nenhum dado no período." }: { titulo: string; largura?: Widget["largura"]; estado: "carregando" | "erro" | "vazio"; rodape?: string; altura?: string; vazio?: string }) {
   return (
     <Card className={cn("min-w-0 gap-4", largura && SPAN[largura])} data-slot="widget">
       <CardHeader>
@@ -152,7 +152,7 @@ export function WidgetPendente({ titulo, largura, estado, rodape, altura = "h-48
         {estado === "carregando" ? (
           <Skeleton className={cn("w-full", altura)} />
         ) : (
-          <p className="py-6 text-center text-sm text-muted-foreground">{estado === "erro" ? "Não foi possível ler esta peça agora." : "Nenhum dado no período."}</p>
+          <p className="py-6 text-center text-sm text-muted-foreground">{estado === "erro" ? "Não foi possível ler esta peça agora." : vazio}</p>
         )}
         {rodape && <p className="text-xs text-muted-foreground">{rodape}</p>}
       </CardContent>

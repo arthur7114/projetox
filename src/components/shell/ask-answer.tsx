@@ -1,9 +1,9 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import { EvidenceLine } from "@/components/domain/evidence-line"
 import type { AskScreenContext } from "@/components/shell/ask-context"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { cn } from "@/lib/utils"
@@ -56,6 +56,8 @@ export function AnswerBlocks({
   feedback,
   onFeedback,
   showSources = true,
+  widgets,
+  onRetry,
 }: {
   a: Answer
   onNavigate?: () => void
@@ -66,17 +68,28 @@ export function AnswerBlocks({
   onFeedback?: (f: Feedback | undefined) => void
   /** Na conversa as fontes vão para o `Sources` do AI Elements, com o link de onde conferir. */
   showSources?: boolean
+  /** Entre a evidência e os números: os widgets da resposta (PD-104). */
+  widgets?: ReactNode
+  /** A IA não entregou: "Tentar de novo" manda a mesma pergunta. */
+  onRetry?: () => void
 }) {
   const fontes = (className?: string) => <p className={cn("min-w-0 text-[11px] text-muted-foreground", className)}>fontes: {a.sources}</p>
   return (
     <div className="flex flex-col gap-3" data-slot="answer">
       {a.note && <p className="rounded-md bg-muted/60 px-2.5 py-1.5 text-xs text-foreground/80">{a.note}</p>}
       <div className="flex flex-col gap-1.5">
-        {a.evidence.dado && <EvidenceLine layer="dado" compact strong>{a.evidence.dado}</EvidenceLine>}
+        {/* Saudação e falha não são dado (defeito da reunião de 19/10): o texto vai sem o rótulo "dado:". */}
+        {a.evidence.dado && (a.tipo ? <p className={cn("text-[13px] leading-snug", a.tipo === "falha" ? "text-muted-foreground" : "font-medium")}>{a.evidence.dado}</p> : <EvidenceLine layer="dado" compact strong>{a.evidence.dado}</EvidenceLine>)}
         {a.evidence.interpretacao && <EvidenceLine layer="interpretacao" compact>{a.evidence.interpretacao}</EvidenceLine>}
         {a.evidence.hipotese && <EvidenceLine layer="hipotese" compact>{a.evidence.hipotese}</EvidenceLine>}
         {a.evidence.recomendacao && <EvidenceLine layer="recomendacao" compact>{a.evidence.recomendacao}</EvidenceLine>}
       </div>
+      {a.tipo === "falha" && onRetry && (
+        <Button type="button" variant="outline" size="xs" className="self-start" onClick={onRetry}>
+          Tentar de novo
+        </Button>
+      )}
+      {widgets}
       {a.kpis && (
         <div className="grid grid-cols-3 gap-3">
           {a.kpis.map((k) => (

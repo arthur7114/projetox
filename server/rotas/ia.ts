@@ -9,9 +9,11 @@ import { z } from "zod"
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { enviarPedidoDeCreditos } from "../email.js"
+import { lerWidget, type Widget } from "../../shared/widgets/esquema.js"
+import { resumoDoWidget } from "../../shared/widgets/resumo.js"
 import { comAnexos, temAnexo } from "../ia/anexos.js"
 import { iaDaEmpresa } from "../ia/configuracao.js"
-import { criarCopiloto, lerResposta, type RespostaDoCopiloto } from "../ia/copiloto.js"
+import { criarCopiloto, type RespostaDoCopiloto } from "../ia/copiloto.js"
 import {
   modeloDoCatalogo,
   motivoDoOpenRouter,
@@ -38,8 +40,9 @@ import type { AppDaApi } from "../tipos.js"
 //   GET  /api/espacos/:id/creditos            Créditos de IA do espaço (Q87 A)
 //   POST /api/espacos/:id/creditos/pedido     Comprar créditos: o pedido ao time da The Growth
 //
-// A resposta com dado gasta 1 crédito no servidor quando chega (PD-064); a interrompida antes dela, não. Cada pergunta
-// grava o uso do modelo na medição (Q49 A), com a chave secreta.
+// Os créditos saíram do produto (decisão do Arthur, 20/10): a pergunta não é bloqueada por saldo nem cobra; cada
+// pergunta segue gravando o uso e o custo do modelo na medição (Q49 A), com a chave secreta. A resposta pode trazer
+// widgets da biblioteca (PD-104 · parte `data-widget`), montados no servidor pela ferramenta `mostrar_widget`.
 
 const Id = z.uuid()
 const IdDaConversa = z.string().min(8).max(64).regex(/^[\w-]+$/)
@@ -75,8 +78,10 @@ type Answer = {
   table?: { columns: string[]; rows: string[][] }
   sources: string
   semDado?: true
+  /** "conversa": saudação ou pergunta sem número (sem o rótulo "dado") · "falha": a IA não entregou (com "Tentar de novo"). */
+  tipo?: "conversa" | "falha"
 }
-type MensagemDoCopiloto = UIMessage<{ at?: string; feedback?: string }, { answer: Answer; suggestions: { items: string[] } }>
+type MensagemDoCopiloto = UIMessage<{ at?: string; feedback?: string }, { answer: Answer; suggestions: { items: string[] }; widget: Widget }>
 
 type ContextoDaPergunta = {
   pessoa: { id: string; nome: string } | null
@@ -87,7 +92,7 @@ type ContextoDaPergunta = {
   custo: number
 }
 
-const TITULOS: Record<string, string> = { consultar_midia: "Meta Ads", detalhar_midia: "Detalhe das campanhas", buscar_metas: "Metas", buscar_achados: "Achados" }
+const TITULOS: Record<string, string> = { consultar_midia: "Meta Ads", detalhar_midia: "Detalhe das campanhas", buscar_metas: "Metas", buscar_achados: "Achados", mostrar_widget: "Gráfico" }
 
 /** Onde a pessoa confere a resposta: a entidade do contexto, ou a tela dele. */
 function ondeConferir(ctx: z.infer<typeof ContextoDaTela>): { url: string; title: string } {
@@ -103,9 +108,14 @@ const textoDe = (m: z.infer<typeof Mensagem>) =>
 
 /** A resposta anterior em texto (o histórico vai ao modelo só em texto: nada de raciocínio de outra chamada). */
 function respostaEmTexto(m: z.infer<typeof Mensagem>): string {
-  const a = (m.parts as { type?: string; data?: Answer }[]).find((p) => p.type === "data-answer")?.data
-  if (!a) return ""
-  return [a.note, a.evidence?.dado && `Dado: ${a.evidence.dado}`, a.evidence?.interpretacao && `Interpretação: ${a.evidence.interpretacao}`, a.evidence?.hipotese && `Hipótese: ${a.evidence.hipotese}`, a.evidence?.recomendacao && `Recomendação: ${a.evidence.recomendacao}`, a.sources && `Fontes: ${a.sources}`]
+  const partes = m.parts as { type?: string; data?: unknown }[]
+  const a = partes.find((p) => p.type === "data-answer")?.data as Answer | undefined
+  if (!a || a.tipo === "falha") return ""
+  const widgets = partes.flatMap((p) => {
+    const w = p.type === "data-widget" ? lerWidget(p.data) : null
+    return w ? [`Mostrou: ${resumoDoWidget(w)}`] : []
+  })
+  return [...widgets, a.note, a.evidence?.dado && `Dado: ${a.evidence.dado}`, a.evidence?.interpretacao && `Interpretação: ${a.evidence.interpretacao}`, a.evidence?.hipotese && `Hipótese: ${a.evidence.hipotese}`, a.evidence?.recomendacao && `Recomendação: ${a.evidence.recomendacao}`, a.sources && `Fontes: ${a.sources}`]
     .filter(Boolean)
     .join("\n")
 }
@@ -128,6 +138,7 @@ function paraResposta(r: RespostaDoCopiloto, fontes: string): Answer {
     ...(r.tabela?.linhas.length ? { table: { columns: r.tabela.colunas, rows: r.tabela.linhas } } : {}),
     sources: fontes,
     ...(r.semDado ? { semDado: true as const } : {}),
+    ...(r.conversa && !r.kpis?.length && !r.tabela ? { tipo: "conversa" as const } : {}),
   }
 }
 
@@ -176,17 +187,17 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     // Sem a Meta Ads com dado, a pergunta segue (PD-089): a IA responde com o que a pessoa mandou (print, pergunta) e diz
     // que a conta não está conectada, ou que ainda importa o histórico; as ferramentas de mídia voltam vazias.
     const comDado = !!ctx.conta && ctx.conta.estado !== "primeira_sincronizacao" && !!ctx.conta.sincronizadaAte
-    if (ctx.saldo < ctx.custo) return c.json({ erro: "sem_saldo" }, 402)
     const ia = await iaDaEmpresa(ambiente, banco(c), empresa.data)
     if (!ia) return c.json({ erro: "ia_sem_configuracao" }, 503)
 
     // O contexto que a equipe preencheu (Configurações › Contexto da empresa); sem ele, a pergunta segue.
     const { data: daEmpresa } = await db.rpc("contexto_da_empresa", { p_empresa: empresa.data })
-    const { agente, lidos } = criarCopiloto(ia, db, {
+    const { agente, lidos, entrega } = criarCopiloto(ia, db, {
       empresa: empresa.data,
       nome: ctx.empresa.nome,
       segmento: ctx.empresa.segmento,
       vocabulario: ctx.empresa.vocabulario,
+      moeda: ctx.conta?.moeda ?? null,
       conta: comDado ? ctx.conta : null,
       importando: ctx.conta?.estado === "primeira_sincronizacao",
       contexto: (daEmpresa as Record<string, string | null> | null) ?? null,
@@ -216,19 +227,19 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
       modelSettings: { maxOutputTokens: 16000 },
       abortSignal: c.req.raw.signal,
       onStepFinish: (passo: PassoDoModelo) => somarUso(uso, passo),
-      // Entregue a resposta, a conversa para (sem uma chamada a mais ao modelo).
-      stopWhen: (({ steps }: { steps: { toolCalls?: { toolName?: string; payload?: { toolName?: string } }[] }[] }) =>
-        steps.some((s) => (s.toolCalls ?? []).some((t) => (t.toolName ?? t.payload?.toolName) === "responder"))) as never,
+      // Entregue uma resposta válida, a conversa para (sem uma chamada a mais ao modelo). Antes parava no primeiro
+      // `responder`, mesmo recusado: a resposta com um campo torto encerrava sem nada ("Não consegui responder agora").
+      stopWhen: (() => entrega.resposta !== null) as never,
     })
 
     const at = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
-    let creditos = 0
     const ui = createUIMessageStream<MensagemDoCopiloto>({
       originalMessages: messages as unknown as MensagemDoCopiloto[],
       execute: async ({ writer }) => {
         writer.write({ type: "start", messageMetadata: { at } })
-        let resposta: RespostaDoCopiloto | null = null
         let texto = ""
+        let passos = 0
+        let chamouResponder = false
         let falhou = false
         // A conta do OpenRouter recusou (chave, saldo, modelo): a resposta diz o que fazer em vez de "tente de novo".
         let motivo: MotivoDoOpenRouter | null = null
@@ -247,15 +258,23 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
               motivo ??= motivoDoOpenRouter(p)
               continue
             }
+            if (p.type === "start-step") passos++
             if (p.toolCallId && (p.toolName === "responder" || daResposta.has(p.toolCallId))) {
               daResposta.add(p.toolCallId)
-              if (p.type === "tool-input-available") {
-                const r = lerResposta(p.input)
-                if (r) resposta = r
-              }
+              chamouResponder = true
               continue
             }
-            if (p.toolName) usadas.add(p.toolName)
+            if (p.toolName && p.toolName !== "mostrar_widget") usadas.add(p.toolName)
+            // O widget montado no servidor vai para a tela como parte própria, logo depois da consulta.
+            if (p.type === "tool-output-available" && p.output && typeof p.output === "object" && "widget" in p.output) {
+              const w = lerWidget((p.output as { widget: unknown }).widget)
+              if (w) {
+                usadas.add("mostrar_widget")
+                writer.write({ ...(parte as object), output: { mostrado: w.titulo } } as never)
+                writer.write({ type: "data-widget", id: `w-${p.toolCallId}`, data: w })
+                continue
+              }
+            }
             // A tela mostra o resumo do que a ferramenta leu; o modelo recebeu o dado inteiro.
             if (p.type === "tool-output-available" && p.output && typeof p.output === "object" && "resumo" in p.output) {
               writer.write({ ...(parte as object), output: (p.output as { resumo: unknown }).resumo } as never)
@@ -274,19 +293,17 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
         }
         if (c.req.raw.signal.aborted) return
 
+        const resposta: RespostaDoCopiloto | null = entrega.resposta
+        // Sem resposta: o motivo vai para o log da Vercel (diagnóstico do erro intermitente, plano › Fundação › Defeitos).
+        if (!resposta)
+          console.error("ia: sem resposta", JSON.stringify({ empresa: empresa.data, modelo: ia.modelo, passos, chamouResponder, ferramentas: [...usadas], comTexto: !!texto.trim(), falhou, motivo }))
         const leuAConta = comDado && usadas.size > 0
         const conta = ctx.conta?.nome ?? null
         const answer: Answer = resposta
           ? paraResposta(resposta, fontesDaResposta(leuAConta, conta, lidos, comImagem, resposta.periodo))
           : texto.trim() && !falhou
             ? { evidence: { dado: texto.trim().slice(0, 700) }, sources: fontesDaResposta(leuAConta, conta, lidos, comImagem) }
-            : { evidence: { dado: motivo ? TEXTO_DO_OPENROUTER[motivo] : "Não consegui responder agora. Tente de novo em instantes." }, sources: "Contexto da conversa", semDado: true }
-        // Só a resposta com dado entregue pela IA gasta (PD-064); sem saldo na hora (outra pergunta levou), a resposta vai assim mesmo.
-        if (resposta && !resposta.semDado) {
-          const { error: e } = await db.rpc("cobrar_resposta", { p_empresa: empresa.data, p_titulo: pergunta })
-          if (e) console.error("ia: cobrar", e.message)
-          else creditos = 1
-        }
+            : { evidence: { dado: motivo ? TEXTO_DO_OPENROUTER[motivo] : "Não consegui responder agora. Tente de novo." }, sources: "Contexto da conversa", semDado: true, tipo: "falha" }
         writer.write({ type: "data-answer", data: answer })
         // Sem resposta por causa da conta do OpenRouter, o link leva aonde se resolve.
         const onde = !resposta && motivo ? { url: ONDE_RESOLVER_A_IA, title: "Abrir Integrações" } : ondeConferir(contexto)
@@ -310,7 +327,7 @@ export function rotasDaIa(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
                 p_mensagens: todas,
               })
               .then(({ error: e }) => e && console.error("ia: conversa", e.message)),
-            registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "perguntar", modelo: ia.modelo, uso, creditos }),
+            registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "perguntar", modelo: ia.modelo, uso, creditos: 0 }),
           ]),
         )
       },

@@ -21,31 +21,29 @@ import {
 } from "@/components/ai-elements/prompt-input"
 import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
-import { CreditsNote } from "@/components/domain/credits-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Previa } from "@/features/dashboards/components/previa"
-import { creditos, textoDoErro } from "@/features/dashboards/textos"
+import { textoDoErro } from "@/features/dashboards/textos"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
 import { enviarAnexos, MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM, useUrlDoAnexo } from "@/lib/conta/anexos"
 import { supabase } from "@/lib/conta/cliente"
-import { CUSTO_DO_DASHBOARD, useDashboard, type DashboardAberto, type MensagemDoCompositor } from "@/lib/conta/dashboards"
+import { useDashboard, type DashboardAberto, type MensagemDoCompositor } from "@/lib/conta/dashboards"
 import { empresaAberta, vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
-import { renovaEm, useIa, type EstadoDaIa } from "@/lib/conta/ia"
+import { useIa, type EstadoDaIa } from "@/lib/conta/ia"
 import { cn } from "@/lib/utils"
 
 // 16.2 Criar dashboard (PD-070 · PD-091 · PD-089 · contrato 16.2): a pessoa descreve o dashboard (ou anexa o print de
 // um) e a IA do servidor escolhe as peças da biblioteca sobre a Meta Ads (`POST /dashboards/compor`, um stream de
-// UIMessage com a prévia, o aviso de fonte que falta e as sugestões). A prévia custa 5 créditos, cobrados no servidor
-// quando chega; pergunta e falta de fonte não gastam; salvar não gasta. Sem saldo para uma geração a IA não roda, nem
-// para perguntar. `?de=<id>` é o "Pedir mudança" de um dashboard: a conversa parte dele.
+// UIMessage com a prévia, o aviso de fonte que falta e as sugestões). Os créditos saíram do produto (20/10): nada de
+// custo nem saldo na tela. `?de=<id>` é o "Pedir mudança" de um dashboard: a conversa parte dele.
 
 /** Onde quem gerencia o espaço conecta o OpenRouter (PD-088). */
 const CONECTAR_A_IA = "/integrations?categoria=ia"
-/** O envio não sai (resposta em andamento, sem saldo): o campo guarda o texto e as imagens, sem aviso. */
+/** O envio não sai (resposta em andamento, IA desligada): o campo guarda o texto e as imagens, sem aviso. */
 const NAO_SAIU = new Error("nao_saiu")
 /** A IA lê as últimas 12 mensagens e a prévia atual: a conversa vai ao servidor só com elas (lá, até 100 KB). */
 const MENSAGENS_ENVIADAS = 14
@@ -108,7 +106,6 @@ function Criar({ empresa }: { empresa: EmpresaReal }) {
   const titulo = de ? (origem.dados ? `Mudar ${origem.dados.dashboard.titulo}` : "Pedir mudança") : "Criar dashboard"
   useAskScreenContext("Criar dashboard", [
     "Pedido em texto ou print; a IA monta com as peças da biblioteca sobre a Meta Ads",
-    `Cada dashboard gerado custa ${creditos(CUSTO_DO_DASHBOARD)}`,
     ...(origem.dados ? [`Mudança em: ${origem.dados.dashboard.titulo}`] : []),
   ])
 
@@ -275,19 +272,18 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
   )
   const { messages, sendMessage, status, stop } = useChat<MensagemDoCompositor>({
     transport,
-    // O débito é no servidor: aqui só o saldo volta a ser lido.
     onFinish: () => void lerIa(),
     onError: (e) => {
       const codigo = /"erro":"(\w+)"/.exec(e.message)?.[1]
       if (codigo === "ia_sem_configuracao") setIaCaiu(true)
-      else setAviso(textoDoErro(codigo, "Não consegui montar agora. Tente de novo; nada foi cobrado."))
+      else setAviso(textoDoErro(codigo, "Não consegui montar agora. Tente de novo."))
       void lerIa()
     },
   })
 
   const busy = status === "submitted" || status === "streaming"
-  const semSaldo = ia.saldo < CUSTO_DO_DASHBOARD
-  const bloqueado = semSaldo || iaCaiu
+  // Os créditos saíram do produto (20/10): só a IA desligada bloqueia.
+  const bloqueado = iaCaiu
   const leImagem = ia.modelo?.imagem !== false
   const vazia = messages.length === 0
   // O pedido que criou o dashboard: o da pessoa logo antes da primeira prévia (um pedido que falhou antes, como fonte
@@ -343,9 +339,7 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
         <div className="rounded-xl bg-muted/60 px-3 py-2">
           <IaDesligada empresa={empresa} />
         </div>
-      ) : (
-        <CreditsNote compact falta={{ custo: CUSTO_DO_DASHBOARD, oque: "Cada dashboard gerado" }} real={{ saldo: ia.saldo, renova: renovaEm() }} />
-      )}
+      ) : null}
       {erroDoAnexo && (
         <p role="alert" className="text-xs text-destructive">
           {erroDoAnexo}
@@ -377,9 +371,6 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
       <PromptInputFooter className="px-3 pb-2.5">
         <PromptInputTools>
           <BotaoDeAnexar leImagem={leImagem} desligado={enviando || bloqueado} />
-          <span className="px-1 text-xs text-muted-foreground tabular-nums">
-            Cada dashboard gerado custa {creditos(CUSTO_DO_DASHBOARD)}. Saldo: {ia.saldo}.
-          </span>
         </PromptInputTools>
         <PromptInputSubmit
           status={enviando ? "submitted" : status}
@@ -413,18 +404,15 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
           {campo}
           <div role="group" aria-label="Sugestões" className="flex flex-col">
             {sugestoes(empresa).map((s) => (
-              // Gesto com preço (PD-061): a sugestão gera e custa o mesmo que o envio; sem saldo, fica desligada.
               <Suggestion
                 key={s}
                 suggestion={s}
                 onClick={sugerir}
                 disabled={bloqueado || busy || enviando}
-                aria-label={`${s}, ${creditos(CUSTO_DO_DASHBOARD)}`}
                 variant="ghost"
-                className="h-auto min-h-10 w-full justify-between gap-4 rounded-md px-3 py-2 text-left font-normal whitespace-normal"
+                className="h-auto min-h-10 w-full justify-start gap-4 rounded-md px-3 py-2 text-left font-normal whitespace-normal"
               >
                 <span>{s}</span>
-                <span className="shrink-0 text-muted-foreground tabular-nums">{creditos(CUSTO_DO_DASHBOARD)}</span>
               </Suggestion>
             ))}
           </div>
@@ -480,18 +468,15 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
                               suggestion={s}
                               onClick={sugerir}
                               disabled={bloqueado || busy || enviando}
-                              aria-label={`${s}, ${creditos(CUSTO_DO_DASHBOARD)}`}
                               className="h-auto min-h-8 max-w-full shrink rounded-md px-3 py-1 text-left font-normal whitespace-normal"
                             >
                               {s}
-                              <span className="whitespace-nowrap text-muted-foreground tabular-nums">· {creditos(CUSTO_DO_DASHBOARD)}</span>
                             </Suggestion>
                           ))}
                         </Suggestions>
                       )
                     return null
                   })}
-                  {m.role === "assistant" && !!m.metadata?.creditos && <span className="text-xs text-muted-foreground">{creditos(m.metadata.creditos)} usados</span>}
                 </MessageContent>
               </Message>
             )

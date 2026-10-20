@@ -5,7 +5,10 @@ const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" 
 export function ToolResult({ output }: { output: unknown }) {
   if (!output || typeof output !== "object") return null
   // Sigla fica como é (CPA · CPL · ROAS); o resto vira palavra: "maiorQueda" → "maior queda".
-  const label = (k: string) => (/^[A-Z0-9]+$/.test(k) ? k : k.replace(/([A-Z])/g, " $1").toLowerCase())
+  // "custo_por_conversa" (conversa salva antes da correção) → "custo por conversa".
+  const label = (k: string) => (/^[A-Z0-9]+$/.test(k) ? k : k.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase())
+  /** Número cru vira o número brasileiro ("1007.37" → "1.007,37"). */
+  const valor = (v: unknown) => (typeof v === "number" ? v.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : String(v))
   return (
     <dl className="grid grid-cols-[minmax(7rem,auto)_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
       {Object.entries(output as Record<string, unknown>).map(([k, v]) => (
@@ -24,7 +27,7 @@ export function ToolResult({ output }: { output: unknown }) {
                 lista.format(v.map(String))
               )
             ) : (
-              String(v)
+              valor(v)
             )}
           </dd>
         </div>

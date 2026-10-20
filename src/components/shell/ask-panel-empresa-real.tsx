@@ -5,7 +5,6 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Link } from "react-router"
 
-import { CreditsNote } from "@/components/domain/credits-note"
 import { useAskContext, type AskScreenContext } from "@/components/shell/ask-context"
 import { AskPanelSemDado, IaDesligada } from "@/components/shell/ask-panel-sem-dado"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
@@ -16,15 +15,15 @@ import { temDado, useConexoes, type Conexao } from "@/features/integrations/cone
 import { enviarAnexo, MAXIMO_DE_ANEXOS, TEXTO_DO_ERRO_DE_ANEXO } from "@/lib/conta/anexos"
 import { supabase } from "@/lib/conta/cliente"
 import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
-import { abrirConversa, gravarConversa, listarConversas, renovaEm, useIa, type ConversaSalva, type EstadoDaIa } from "@/lib/conta/ia"
+import { abrirConversa, gravarConversa, listarConversas, useIa, type ConversaSalva, type EstadoDaIa } from "@/lib/conta/ia"
 import { diaCurto, hojeEmBrasilia } from "@/lib/conta/periodo"
 import { textoDaMensagem, type MensagemDaIa } from "@/lib/ia/mensagem"
 import { sugestoesIniciais } from "@/lib/ia/sugestoes"
 import { cn } from "@/lib/utils"
 
 // 05 Perguntar à IA (PD-084 · PD-088 · PD-089): a conversa (AI Elements) com o Copiloto no servidor (server/rotas/ia.ts),
-// pelo OpenRouter, com o modelo do espaço. As conversas ficam no banco, de quem pergunta (Q88 A); a resposta com dado
-// gasta 1 crédito do espaço, cobrado no servidor quando chega (PD-064). A pergunta pode levar imagens (até 4): a tela
+// pelo OpenRouter, com o modelo do espaço. As conversas ficam no banco, de quem pergunta (Q88 A); os créditos saíram do
+// produto (20/10): nada de saldo nem custo na tela. A resposta pode trazer widgets (PD-104). A pergunta pode levar imagens (até 4): a tela
 // envia antes (`enviarAnexo`) e a mensagem leva só a referência. Sem dado da Meta Ads ou sem a IA ligada, o painel diz
 // o que falta.
 
@@ -36,12 +35,10 @@ type Env = { ctx: AskScreenContext; periodo: { rotulo: string; de: string; ate: 
 
 /** O que a API respondeu quando a pergunta não saiu (a tela escolhe o texto). `ia_sem_configuracao` tem estado próprio. */
 const ERROS: Record<string, string> = {
-  sem_saldo: "Créditos de IA esgotados.",
   sem_dado: "A Meta Ads ainda não tem dado para ler.",
   dados_invalidos: "A pergunta não pôde ser lida. Encurte o texto e tente de novo.",
 }
 
-const creditos = (n: number) => (n === 1 ? "1 crédito" : `${n} créditos`)
 const respondendo = (c: Chat<MensagemDaIa>) => c.status === "submitted" || c.status === "streaming"
 
 function Carregando() {
@@ -182,10 +179,9 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, chat])
 
-  const semSaldo = ia.saldo < ia.custo
   // A IA desligada no espaço bloqueia a pergunta; o 503 no meio da conversa dá o mesmo aviso até a próxima pergunta.
   const desligada = !ia.ligada
-  const bloqueado = semSaldo || desligada
+  const bloqueado = desligada
   const leImagem = ia.modelo?.imagem !== false
 
   // Um envio por vez: enquanto as imagens sobem (1 a 3 s), nenhuma sugestão sai e a conversa não troca. Sem isso, a
@@ -307,11 +303,10 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
           </p>
         )
       )}
-      <CreditsNote compact real={{ saldo: ia.saldo, renova: renovaEm() }} />
     </>
   )
-  // O modelo que responde e o custo (PD-088 · PD-064), discreto abaixo do campo.
-  const rodape = ia.modelo && !desligada && !iaCaiu ? `${ia.modelo.nome} responde · ${creditos(ia.custo)} por resposta com dado` : null
+  // O modelo que responde (PD-088), discreto abaixo do campo.
+  const rodape = ia.modelo && !desligada && !iaCaiu ? `${ia.modelo.nome} responde` : null
   const sugestoes = sugestoesIniciais(ctx, vocabDe(empresa.vocabulario))
 
   // A conversa é desenhada uma vez só, num nó próprio que muda de lugar entre o painel e a gaveta expandida (e sai da
