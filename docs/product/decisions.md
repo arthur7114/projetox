@@ -3843,12 +3843,19 @@ gráficos     abaixo do bloco: resultado por criativo, investimento por criativo
 histórico    "Melhores criativos da conta" no Desempenho (02): os acima da média da própria campanha nos 13 meses
              importados, do menor custo relativo ao maior, até 8
 entradas     cartão, lista e matriz · nome do anúncio na tabela do Desempenho e na de conjuntos · a grade do chat
-sincronização  os dias passam a trazer o alcance e as retenções de vídeo (nas ações cruas: reach, video_p25 a
-             video_p100, video_thruplay, sem coluna nova) e, dos últimos 30 dias de cada rodada, idade × gênero por
-             anúncio e dia (public.midia_publico_dias, fonte_gravar_publico). O que veio antes chega na revisão diária
-             (28 dias); falha no recorte de idade não derruba a rodada
+sincronização  1 alcance por anúncio e dia nas ações cruas (`acoes.reach`, sem coluna nova): a frequência é a média
+             por dia (impressões ÷ alcance somado) · 2 o público de cada conjunto, do `targeting` da Meta (idade,
+             gênero, locais, públicos personalizados incluídos e excluídos, interesses e comportamentos, Advantage+) em
+             midia_entidades.publico, e publicos_da_empresa conta em quantos conjuntos cada público está, do total, e
+             quanto do investimento leva · 3 idade × gênero por anúncio e dia, dos últimos 30 dias de cada rodada
+             (public.midia_publico_dias) · 4 retenção de vídeo (`acoes.video_p25` a `video_p100` e `video_thruplay`)
+             · 5 visitas ao perfil e seguidores já vêm nas ações cruas que a Meta manda (as chaves em
+             shared/criativos/resultado.ts). O histórico de antes chega na revisão diária (28 dias); falha no recorte
+             de idade ou no público não derruba a rodada. Fica de fora o tamanho estimado do público (a estimativa da
+             Meta é uma chamada por conjunto)
 API e banco  GET /api/empresas/:empresa/criativos (· /melhores · /publico · /:anuncio); criativos_da_empresa,
-             criativo_da_empresa e publico_dos_criativos (migration aditiva 20261020160000_criativos)
+             criativo_da_empresa, publico_dos_criativos e publicos_da_empresa (migration aditiva
+             20261020180000_criativos)
 ```
 
 Why:
@@ -3881,7 +3888,7 @@ Why:
 Decidida por Claude. Sob demanda e guardada para não gastar a IA da pessoa em todo anúncio a cada sincronização. Os modelos da OpenAI e da Anthropic pelas chaves diretas não recebem vídeo: a transcrição depende do Gemini.
 
 Impacts:
-screen-contracts.md (02.3) · `supabase/migrations/20261020160000_criativos.sql` · `scripts/db-test/fundacao_9j_criativos.test.sql` · `server/criativos/analise.ts` · `server/criativos/video.ts` · `src/features/performance/criativos/detalhe-do-criativo.tsx`
+screen-contracts.md (02.3) · `supabase/migrations/20261020180000_criativos.sql` · `scripts/db-test/fundacao_9j_criativos.test.sql` · `server/criativos/analise.ts` · `server/criativos/video.ts` · `src/features/performance/criativos/detalhe-do-criativo.tsx`
 
 ---
 

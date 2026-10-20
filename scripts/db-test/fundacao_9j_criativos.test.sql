@@ -25,6 +25,11 @@ begin
       jsonb_build_object('campanha', 'c1', 'conjunto', 's1', 'anuncio', 'a1', 'dia', v_dia, 'idade', '25-34', 'genero', 'female',
                          'investimento', '31', 'acoes', '{"omni_purchase": 3}'::jsonb)));
   perform teste.igual((select count(*) from public.midia_publico_dias where conexao_id = v_cx)::int, 3, 'o mesmo recorte atualiza');
+  perform teste.igual(public.fonte_gravar_publicos_dos_conjuntos(v_cx, 'act_1', jsonb_build_array(
+      jsonb_build_object('id', 's1', 'publico', '{"idadeMin": 25, "audiencias": [{"id": "a9", "nome": "Visitantes 30d"}], "interesses": [{"id": "i1", "nome": "Moda"}], "advantage": false}'::jsonb),
+      jsonb_build_object('id', 'nao-existe', 'publico', '{}'::jsonb),
+      jsonb_build_object('id', 's1', 'publico', '"texto"'::jsonb)
+    )), 1, 'grava o público do conjunto que existe');
 end $$;
 reset role;
 update public.midia_dias set acoes = acoes || '{"reach": 900, "video_p25": 400}'::jsonb
@@ -77,6 +82,12 @@ begin
   perform teste.igual((select (x -> 'acoes' ->> 'omni_purchase')::numeric from jsonb_array_elements(p) x where x ->> 'idade' = '25-34' and x ->> 'genero' = 'female'),
     3::numeric, 'e as ações');
   perform teste.igual(jsonb_array_length(public.publico_dos_criativos(v_norte, v_ate - 6, v_ate, null, 'a1')), 3, 'de um anúncio');
+  p := public.publicos_da_empresa(v_norte, v_ate - 6, v_ate);
+  perform teste.igual((p ->> 'totalDeConjuntos')::int, 1, 'públicos: o total de conjuntos com investimento');
+  perform teste.igual(jsonb_array_length(p -> 'publicos'), 2, 'o público personalizado e o interesse');
+  perform teste.igual((select (x ->> 'conjuntos')::int from jsonb_array_elements(p -> 'publicos') x where x ->> 'id' = 'a9'), 1, 'em quantos conjuntos está');
+  perform teste.igual((select (x ->> 'participacao')::numeric from jsonb_array_elements(p -> 'publicos') x where x ->> 'id' = 'i1'), 100.0::numeric, 'e a participação no investimento');
+  perform teste.igual(p -> 'conjuntos' -> 0 -> 'publico' ->> 'idadeMin', '25', 'o público de cada conjunto');
   perform teste.espera_erro(format($q$ select public.publico_dos_criativos(%L, %L, %L) $q$, v_norte, v_ate - 6, v_ate), 'dados_invalidos');
 
   perform public.salvar_analise_do_criativo(v_norte, 'a1', '{"formato": "Talking head", "angulos": ["Frete grátis"]}', 'openai/gpt-6.1-sol', 'espaco');
@@ -103,6 +114,7 @@ begin
   perform teste.espera_erro('select * from public.analises_de_criativos', 'permission denied');
   perform teste.espera_erro('select * from public.midia_publico_dias', 'permission denied');
   perform teste.espera_erro(format($q$ select public.fonte_gravar_publico(%L, 'act_1', '[]') $q$, v_cx), 'permission denied');
+  perform teste.espera_erro(format($q$ select public.fonte_gravar_publicos_dos_conjuntos(%L, 'act_1', '[]') $q$, v_cx), 'permission denied');
 end $$;
 reset role;
 
@@ -132,6 +144,7 @@ begin
   perform teste.espera_erro(format($q$ select public.publico_dos_criativos(%L, current_date - 7, current_date, 'c1') $q$, teste.valor('norte')), 'sem_permissao');
   perform teste.espera_erro(format($q$ select public.salvar_analise_do_criativo(%L, 'a1', '{}', 'x', null) $q$, teste.valor('norte')), 'sem_permissao');
   perform teste.espera_erro(format($q$ select public.leitura_dos_criativos(%L, 'c1') $q$, teste.valor('norte')), 'sem_permissao');
+  perform teste.espera_erro(format($q$ select public.publicos_da_empresa(%L, current_date - 7, current_date) $q$, teste.valor('norte')), 'sem_permissao');
 end $$;
 reset role;
 
@@ -145,6 +158,7 @@ reset role;
 update public.midia_entidades set criativo_meta_id = null where conexao_id = teste.valor('conexao_norte')::uuid and nivel = 'anuncio' and id_externo = 'a1';
 update public.midia_dias set acoes = acoes - 'reach' - 'video_p25' where conexao_id = teste.valor('conexao_norte')::uuid and anuncio_id = 'a1';
 delete from public.midia_publico_dias;
+update public.midia_entidades set publico = null where conexao_id = teste.valor('conexao_norte')::uuid;
 delete from public.analises_de_criativos;
 delete from public.leituras_de_criativos;
 delete from public.eventos where tipo in ('criativo.analisado', 'criativos.lidos');

@@ -210,6 +210,12 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
   if (tipo === "revisao" || (primeira && !c.sincronizada_ate)) {
     const entidades = await meta.entidades(token, c.conta_id, c.moeda)
     await gravarEmLotes(banco, "fonte_gravar_entidades", c.id, c.conta_id, entidades)
+    // O público de cada conjunto (PD-154): sem a função no banco ainda, a rodada segue.
+    const publicos = entidades.filter((e) => e.nivel === "conjunto" && e.publico).map((e) => ({ id: e.id, publico: e.publico }))
+    if (publicos.length)
+      await gravarEmLotes(banco, "fonte_gravar_publicos_dos_conjuntos", c.id, c.conta_id, publicos).catch((e) =>
+        console.error("sincronizar: públicos dos conjuntos", c.id, e instanceof Error ? e.message : e),
+      )
     // As miniaturas, com uma fatia do tempo da rodada: a importação dos dias vem antes de tudo.
     await copiarMiniaturas(banco, meta, c.id, entidades, Math.min(fim - 5_000, Date.now() + TEMPO_DAS_MINIATURAS_MS)).catch((e) =>
       console.error("sincronizar: miniaturas", c.id, e instanceof Error ? e.message : e),

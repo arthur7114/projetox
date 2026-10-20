@@ -7,6 +7,9 @@
 --             · publico_dos_criativos (idade e gênero do investimento e das ações, da campanha ou de um anúncio)
 --   idade     public.midia_publico_dias: idade × gênero por anúncio e dia, dos últimos 30 dias de cada rodada da Meta
 --             (fonte_gravar_publico, com a chave secreta)
+--   públicos  midia_entidades.publico (nível conjunto): o público de cada conjunto, do `targeting` da Meta
+--             (fonte_gravar_publicos_dos_conjuntos) · publicos_da_empresa (em quantos conjuntos cada público está, do
+--             total com investimento, e quanto do investimento ele leva: os Dashboards de Públicos da Inteligência)
 --   análise   public.analises_de_criativos (uma por anúncio, pela IA da pessoa, sob demanda) · public.leituras_de_criativos
 --             (as sugestões da IA para os criativos de uma campanha: o que parar, o que testar, os cruzamentos)
 --
@@ -55,6 +58,91 @@ as $$
     returning 1
   )
   select count(*)::integer from linhas;
+$$;
+
+-- ─── O público de cada conjunto (PD-154) ──────────────────────────────────────────────────────────────────────
+
+alter table public.midia_entidades
+  add column publico jsonb check (publico is null or (jsonb_typeof(publico) = 'object' and length(publico::text) <= 20000));
+
+/** Grava o público dos conjuntos ([{ id, publico }]); conjunto que ainda não existe na tabela é ignorado. */
+create function public.fonte_gravar_publicos_dos_conjuntos(p_conexao uuid, p_conta text, p_linhas jsonb)
+returns integer
+language sql volatile security definer set search_path = ''
+as $$
+  with feitas as (
+    update public.midia_entidades e set publico = l -> 'publico'
+    from jsonb_array_elements(p_linhas) l
+    where e.conexao_id = p_conexao and e.conta_id = p_conta and e.nivel = 'conjunto' and e.id_externo = l ->> 'id'
+      and jsonb_typeof(l -> 'publico') = 'object' and length((l -> 'publico')::text) <= 20000
+    returning 1
+  )
+  select count(*)::integer from feitas;
+$$;
+
+/**
+ * Os públicos dos conjuntos com investimento no período: cada público personalizado e cada interesse (e "Advantage+" e
+ * "Amplo" quando o conjunto não tem nenhum), em quantos conjuntos está, do total, o investimento e o resultado (pelo
+ * vocabulário da empresa) dos conjuntos em que está e a participação no investimento; e os conjuntos com o público.
+ */
+create function public.publicos_da_empresa(p_empresa uuid, p_de date, p_ate date)
+returns jsonb
+language plpgsql stable security definer set search_path = ''
+as $$
+declare
+  v_conexao uuid;
+  v_conta text;
+  v_acao text;
+begin
+  select conexao, conta into v_conexao, v_conta from interno.conexao_da_meta(p_empresa);
+  if p_de is null or p_ate is null or p_ate < p_de or p_ate - p_de > 400 then
+    raise exception 'dados_invalidos';
+  end if;
+  select interno.acao_do_resultado(e.vocabulario) into v_acao from public.empresas e where e.id = p_empresa;
+  return (
+    with somas as (
+      select d.conjunto_id as id, sum(d.investimento) as investimento, sum(d.impressoes) as impressoes, sum(d.cliques) as cliques,
+             coalesce(sum((d.acoes ->> v_acao)::numeric), 0) as resultado
+      from public.midia_dias d
+      where d.conexao_id = v_conexao and d.conta_id = v_conta and d.dia between p_de and p_ate
+      group by d.conjunto_id
+      having sum(d.investimento) > 0
+    ), conjuntos as (
+      select s.*, e.nome, e.publico
+      from somas s left join public.midia_entidades e on e.conexao_id = v_conexao and e.nivel = 'conjunto' and e.id_externo = s.id
+    ), itens as (
+      select c.id as conjunto, a ->> 'id' as id, a ->> 'nome' as nome, 'audiencia' as tipo
+      from conjuntos c, jsonb_array_elements(coalesce(c.publico -> 'audiencias', '[]'::jsonb)) a
+      union all
+      select c.id, i ->> 'id', i ->> 'nome', 'interesse'
+      from conjuntos c, jsonb_array_elements(coalesce(c.publico -> 'interesses', '[]'::jsonb)) i
+      union all
+      select c.id, case when (c.publico ->> 'advantage')::boolean then 'advantage' else 'amplo' end,
+             case when (c.publico ->> 'advantage')::boolean then 'Advantage+' else 'Amplo' end, 'automatico'
+      from conjuntos c
+      where c.publico is not null and jsonb_array_length(coalesce(c.publico -> 'audiencias', '[]'::jsonb)) = 0
+        and jsonb_array_length(coalesce(c.publico -> 'interesses', '[]'::jsonb)) = 0
+    ), total as (
+      select count(*) as n, coalesce(sum(investimento), 0) as investimento from conjuntos
+    ), publicos as (
+      select i.id, max(i.nome) as nome, max(i.tipo) as tipo, count(distinct i.conjunto) as conjuntos,
+             sum(c.investimento) as investimento, sum(c.resultado) as resultado, sum(c.impressoes) as impressoes, sum(c.cliques) as cliques
+      from itens i join conjuntos c on c.id = i.conjunto
+      group by i.id
+    )
+    select jsonb_build_object(
+      'totalDeConjuntos', (select n from total),
+      'comPublico', (select count(*) from conjuntos where publico is not null),
+      'publicos', coalesce((select jsonb_agg(jsonb_build_object(
+          'id', p.id, 'nome', p.nome, 'tipo', p.tipo, 'conjuntos', p.conjuntos, 'investimento', round(p.investimento, 2),
+          'resultado', p.resultado, 'impressoes', p.impressoes, 'cliques', p.cliques,
+          'participacao', case when (select investimento from total) > 0 then round(100 * p.investimento / (select investimento from total), 1) end
+        ) order by p.investimento desc, p.id) from publicos p), '[]'::jsonb),
+      'conjuntos', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'nome', coalesce(c.nome, c.id), 'investimento', round(c.investimento, 2),
+          'resultado', c.resultado, 'publico', c.publico) order by c.investimento desc) from conjuntos c), '[]'::jsonb)
+    )
+  );
+end;
 $$;
 
 -- ─── Análises e leituras da IA (PD-155 · PD-156) ──────────────────────────────────────────────────────────────
@@ -394,13 +482,15 @@ $$;
 
 revoke all on function
   interno.conexao_da_meta(uuid), interno.somar_acoes(jsonb[]), public.fonte_gravar_publico(uuid, text, jsonb),
+  public.fonte_gravar_publicos_dos_conjuntos(uuid, text, jsonb), public.publicos_da_empresa(uuid, date, date),
   public.criativos_da_empresa(uuid, date, date, text, integer), public.criativo_da_empresa(uuid, text, date, date),
   public.publico_dos_criativos(uuid, date, date, text, text), public.salvar_analise_do_criativo(uuid, text, jsonb, text, text),
   public.leitura_dos_criativos(uuid, text), public.salvar_leitura_dos_criativos(uuid, text, date, date, jsonb, text, text)
 from public, anon, authenticated;
 grant execute on function
+  public.publicos_da_empresa(uuid, date, date),
   public.criativos_da_empresa(uuid, date, date, text, integer), public.criativo_da_empresa(uuid, text, date, date),
   public.publico_dos_criativos(uuid, date, date, text, text), public.salvar_analise_do_criativo(uuid, text, jsonb, text, text),
   public.leitura_dos_criativos(uuid, text), public.salvar_leitura_dos_criativos(uuid, text, date, date, jsonb, text, text)
 to authenticated;
-grant execute on function public.fonte_gravar_publico(uuid, text, jsonb) to service_role;
+grant execute on function public.fonte_gravar_publico(uuid, text, jsonb), public.fonte_gravar_publicos_dos_conjuntos(uuid, text, jsonb) to service_role;
