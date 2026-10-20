@@ -78,6 +78,8 @@ S = {
     "h1": ParagraphStyle("h1", fontName="Poppins-Medium", fontSize=19, leading=24, textColor=C(OCEANO), spaceAfter=6),
     "h2": ParagraphStyle("h2", fontName="Geist-SemiBold", fontSize=12, leading=16, textColor=C(OCEANO), spaceAfter=3),
     "h3": ParagraphStyle("h3", fontName="Geist-SemiBold", fontSize=10.5, leading=14, textColor=C(OCEANO), spaceAfter=2),
+    # título de tabela ou lista: nunca fica sozinho no pé da página
+    "h3_junto": ParagraphStyle("h3_junto", fontName="Geist-SemiBold", fontSize=10.5, leading=14, textColor=C(OCEANO), spaceAfter=4, keepWithNext=1),
     "celula": ParagraphStyle("celula", fontName="Geist", fontSize=8.5, leading=11.5, textColor=C(OCEANO_700)),
     "celula_num": ParagraphStyle("celula_num", fontName="Geist", fontSize=8.5, leading=11.5, textColor=C(OCEANO_700), alignment=TA_RIGHT),
     "celula_cab": ParagraphStyle("celula_cab", fontName="Geist-SemiBold", fontSize=8, leading=10.5, textColor=C(BRANCO)),
@@ -260,7 +262,7 @@ def _quebrar(texto, fonte, tamanho, largura):
 
 
 def secao(numero: int, eyebrow: str, titulo: str, intro=None):
-    bloco = [Spacer(1, 4), rotulo(f"{numero:02d} · {eyebrow}"), Spacer(1, 3), P(titulo, "h1")]
+    bloco = [Spacer(1, 12), rotulo(f"{numero:02d} · {eyebrow}"), Spacer(1, 3), P(titulo, "h1")]
     if intro:
         bloco += paragrafos(intro)
     return bloco
@@ -388,7 +390,7 @@ def exemplo(e: dict):
     for t in e.get("tabelas", []):
         bloco += [Spacer(1, 7)]
         if t.get("titulo"):
-            bloco += [P(t["titulo"], "h3"), Spacer(1, 2)]
+            bloco += [P(t["titulo"], "h3_junto")]
         bloco.append(tabela(t["cabecalho"], t["linhas"], t.get("larguras"), tuple(t.get("numericas", ())), t.get("total", False)))
         if t.get("nota"):
             bloco += [Spacer(1, 3), P(t["nota"], "pequeno")]
@@ -527,10 +529,10 @@ def bloco(b: dict):
     if tipo == "subtitulo":
         return [Spacer(1, 4), P(b["texto"], "h2")]
     if tipo == "lista":
-        out = [P(b["titulo"], "h3"), Spacer(1, 2)] if b.get("titulo") else []
+        out = [P(b["titulo"], "h3_junto")] if b.get("titulo") else []
         return out + [lista(b["itens"], marca=b.get("marca", "ponto"))]
     if tipo == "tabela":
-        out = [P(b["titulo"], "h3"), Spacer(1, 2)] if b.get("titulo") else []
+        out = [P(b["titulo"], "h3_junto")] if b.get("titulo") else []
         out.append(tabela(b["cabecalho"], b["linhas"], b.get("larguras"), tuple(b.get("numericas", ())), b.get("total", False)))
         if b.get("nota"):
             out += [Spacer(1, 3), P(b["nota"], "pequeno")]
@@ -756,7 +758,8 @@ def corpo_padrao(p: dict, titulos=None):
         h += [CondPageBreak(95 * mm), Spacer(1, 10), KeepTogether([na_plataforma(p["plataforma"], p.get("plataforma_fecho"))])]
     if p.get("relacionados"):
         nomes = [titulo_de(r) for r in p["relacionados"]]
-        h += [Spacer(1, 10), KeepTogether([rotulo("Leia junto, em Conhecimento"), Spacer(1, 3), lista(nomes, marca="seta")])]
+        texto = ", ".join(nomes[:-1]) + " e " + nomes[-1] if len(nomes) > 1 else nomes[0]
+        h += [Spacer(1, 8), KeepTogether([rotulo("Leia junto, em Conhecimento"), Spacer(1, 2), P(texto + ".", "item")])]
     return h
 
 

@@ -39,6 +39,19 @@ def _ttf(nome: str, origem: str, peso: int) -> Path:
         from fontTools.varLib.instancer import instantiateVariableFont
 
         f = instantiateVariableFont(TTFont(GEIST / "geist-latin-wght-normal.woff2"), {"wght": peso})
+    # Cada peso com nome próprio: com o nome da fonte variável ("Geist-Regular") em todos, o PDF embute um só e o
+    # negrito some.
+    estilo = nome.split("-")[1] if "-" in nome else "Regular"
+    familia = nome.split("-")[0]
+    for rec in f["name"].names:
+        if rec.nameID in (1, 16):
+            rec.string = familia if estilo == "Regular" else f"{familia} {estilo}"
+        elif rec.nameID in (2, 17):
+            rec.string = "Regular"
+        elif rec.nameID == 4:
+            rec.string = f"{familia} {estilo}"
+        elif rec.nameID == 6:
+            rec.string = nome if "-" in nome else f"{nome}-Regular"
     f.flavor = None
     f.save(destino)
     return destino
