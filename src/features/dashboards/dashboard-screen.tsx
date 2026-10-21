@@ -178,7 +178,7 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
   const visao = (
     <div role="group" aria-label="Visão do dashboard" className="flex min-h-11 flex-wrap items-center gap-2 border-b border-border/70 pb-2 text-sm">
       <Select value={tipo} onValueChange={(v) => setTipo((v ?? "todos") as TipoDeCampanha | "todos")}>
-        <SelectTrigger size="sm" aria-label="Tipo de campanha" className="min-w-48 bg-card">
+        <SelectTrigger size="sm" aria-label="Tipo de campanha" className="min-w-48 bg-card max-sm:min-w-0 max-sm:flex-1">
           <SelectValue>{(v: string) => (v === "todos" ? "Todos os tipos de campanha" : (TIPOS_DE_CAMPANHA.find((t) => t.id === v)?.rotulo ?? v))}</SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -191,7 +191,7 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
         </SelectContent>
       </Select>
       <Select value={janela} onValueChange={(v) => setJanela((v ?? "topo") as "topo" | "3d" | "7d")}>
-        <SelectTrigger size="sm" aria-label="Janela" className="min-w-44 bg-card">
+        <SelectTrigger size="sm" aria-label="Janela" className="min-w-44 bg-card max-sm:min-w-0 max-sm:flex-1">
           <SelectValue>{(v: string) => (v === "3d" ? "Últimos 3 dias" : v === "7d" ? "Últimos 7 dias" : periodo.rotulo)}</SelectValue>
         </SelectTrigger>
         <SelectContent>

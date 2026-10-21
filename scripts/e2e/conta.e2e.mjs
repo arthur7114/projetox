@@ -180,6 +180,22 @@ async function fotosEm(p, foto, preparar) {
 /** As barras do painel do Entrar que já subiram até o lugar (PD-182). */
 const barrasNoLugar = (p) => p.locator('[data-slot="painel-da-marca"] rect').evaluateAll((rs) => rs.filter((r) => /translateY\(0(\.0+)?px\)/.test(r.style.transform)).length)
 
+/**
+ * As fotos do ciclo de referência de uma tela (`ciclo-<tela>-<nome>`): a primeira dobra em 1440 × 900, a página inteira
+ * em 1440 e a página inteira em 390 × 844. Volta ao tamanho de antes.
+ */
+async function fotosDoCiclo(p, foto) {
+  const antes = p.viewportSize()
+  await p.setViewportSize({ width: 1440, height: 900 })
+  await p.waitForTimeout(400)
+  await p.screenshot({ path: `${FOTOS}/ciclo-${foto}-1440-dobra.png` })
+  await p.screenshot({ path: `${FOTOS}/ciclo-${foto}-1440.png`, fullPage: true })
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.waitForTimeout(400)
+  await p.screenshot({ path: `${FOTOS}/ciclo-${foto}-390.png`, fullPage: true })
+  if (antes) await p.setViewportSize(antes)
+}
+
 /** Em 390 px (o celular), sem rolagem lateral: a foto e a conferência; volta ao tamanho de antes. */
 async function noCelular(p, foto) {
   const antes = p.viewportSize()
@@ -1272,6 +1288,7 @@ try {
   await a.reload()
   ok(await visivel(a.getByRole("list", { name: "Dashboards favoritos" }).getByRole("link", { name: "Marketing" })), "o favorito fica depois de recarregar")
   await a.screenshot({ path: `${FOTOS}/16-dashboards.png`, fullPage: true })
+  await fotosDoCiclo(a, "dashboards-lista")
   ok(await noCelular(a, "16-dashboards"), "Dashboards em 390 px, sem rolagem lateral")
   await cartaoMarketing.getByRole("link", { name: "Marketing" }).click()
   await a.waitForURL(/\/dashboards\/marketing$/)
@@ -1283,6 +1300,7 @@ try {
   ok(await graficosInteiros(a), "Investimento e resultado por dia terminam desenhados")
   await a.screenshot({ path: `${FOTOS}/16.1-predefinido.png`, fullPage: true })
   ok(await fotosEm(a, "16.1-marketing"), "o Marketing em 1440 e 390 px, sem rolagem lateral (o cabeçalho, os gráficos e a caixa no pé)")
+  await fotosDoCiclo(a, "dashboards-marketing")
   // A visão da tela: só um tipo de campanha (PD-151). A Prospecção é de vendas (objetivo OUTCOME_SALES).
   await a.getByRole("combobox", { name: "Tipo de campanha" }).click()
   await a.getByRole("option", { name: "Captação de leads" }).click()
@@ -1297,6 +1315,7 @@ try {
   await a.goto(`${APP}/dashboards/publicos`)
   ok(await visivel(a.locator('[data-slot="widget"][data-tipo="grade_criativos"]').getByText(/Acima da média|Na média|Abaixo da média|Sem avaliação/).first(), 15000) && await visivel(a.locator('[data-slot="widget"][data-tipo="dispersao"]')), "Públicos: cartões com a avaliação e a dispersão investimento × resultado")
   await a.screenshot({ path: `${FOTOS}/16.1-publicos.png`, fullPage: true })
+  await fotosDoCiclo(a, "dashboards-publicos")
   ok(await noCelular(a, "16.1-publicos"), "Públicos em 390 px, sem rolagem lateral")
   await a.goto(`${APP}/dashboards/variacao-diaria`)
   ok(await visivel(a.getByText(/^Média por dia da semana · melhor: /).first(), 15000), "Variação por dia: o padrão dos melhores e piores dias da semana")
@@ -1307,6 +1326,7 @@ try {
   ok(await miniaturaCarregada(a.locator('[data-slot="widget"][data-tipo="tabela"]')) && await miniaturaCarregada(a.locator('[data-slot="widget"][data-tipo="ranking"]')), "e a tabela e o ranking dos anúncios também")
   ok(await visivel(gradeDoPronto.getByRole("img", { name: /Carrossel: carrossel, sem prévia/ })), "o anúncio sem imagem, no quadro neutro com o formato")
   ok(await fotosEm(a, "16.1-criativos"), "o pronto Criativos em 1440 e 390 px, sem rolagem lateral")
+  await fotosDoCiclo(a, "dashboards-criativos")
   // Criar por prompt: a prévia custa 5 créditos quando chega (PD-091); salvar não gasta.
   const chamadasDoDashboard = (await openrouter()).chamadas.length
   await a.goto(`${APP}/dashboards/novo`)
@@ -1322,10 +1342,12 @@ try {
   const doCompositor = (await openrouter()).chamadas.slice(chamadasDoDashboard).filter((r) => r.ferramentas.includes("montar_dashboard"))
   ok(doCompositor.length === 1 && doCompositor[0].modelo === "anthropic/claude-opus-5.5" && doCompositor[0].chave === chaveDoEspaco, `uma chamada ao modelo do espaço (${JSON.stringify(doCompositor.map((r) => [r.modelo, r.ferramentas]))})`)
   await a.screenshot({ path: `${FOTOS}/16.2-previa.png`, fullPage: true })
+  await fotosDoCiclo(a, "dashboards-previa")
   await a.getByRole("button", { name: "Salvar dashboard" }).click()
   await a.waitForURL(/\/dashboards\/[0-9a-f-]{36}$/)
   ok(await visivel(a.getByRole("heading", { name: "CPA por campanha", level: 1 })) && await visivel(a.getByText("Pedido: “CPA por campanha, o investimento do período e os criativos”")), "salvar abre o dashboard novo, com o pedido")
   ok((await gw("/teste/uso")).dashboards?.creditos === 0, "salvar não gasta crédito")
+  await fotosDoCiclo(a, "dashboards-salvo")
   // Compartilhar: o link público abre sem login e para de abrir ao revogar (16.3).
   await a.getByRole("button", { name: "Compartilhar" }).click()
   const dLink = a.getByRole("dialog")
@@ -1360,6 +1382,7 @@ try {
   ok(await visivel(quemRecebe.getByText("Pelo dashboard, a Prospecção puxou o resultado no período (resposta do link).", { exact: false }), 20000) && await visivel(quemRecebe.getByText(/^19 perguntas restantes neste link\./)), "quem recebe pergunta e a IA do dono responde, contando o limite")
   ok(await ate(async () => (await gw("/teste/uso"))["link-publico"]?.n >= 1), "a pergunta do link é medida no espaço do dono")
   await quemRecebe.screenshot({ path: `${FOTOS}/16.3-compartilhado.png`, fullPage: true })
+  await fotosDoCiclo(quemRecebe, "dashboards-link")
   ok(await noCelular(quemRecebe, "16.3-compartilhado"), "o link em 390 px, sem rolagem lateral")
   await dLink.getByRole("button", { name: /^Revogar o link de/ }).click()
   ok(await visivel(dLink.getByText("Nenhum link ativo. Quem tinha um link antigo não vê mais o dashboard.")), "revogar o link")
@@ -1386,6 +1409,7 @@ try {
   if (!taxonomiaSalva) passos.push(`  · o diálogo dizia: ${(await dTax.textContent().catch(() => ""))?.slice(0, 300)}`)
   await a.goto(`${APP}/dashboards/marketing`)
   ok(await visivel(a.getByRole("table", { name: "Campanhas" }).getByText("Vendas · Prospecção").first(), 15000), "o dashboard mostra o nome normalizado")
+  if (process.env.E2E_ATE === "dashboards") throw new Error("E2E_ATE=dashboards: o roteiro parou depois dos Dashboards")
 
   // ── 4g. Relatórios e Resumos da IA (08 · PD-066 · PD-092) ──────────────────────────────────────────────────────
   await a.goto(`${APP}/reports`)

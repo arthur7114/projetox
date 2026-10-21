@@ -34,9 +34,9 @@ function TalvezLink({ to, cx, className, children }: { to?: string; cx: Contexto
 }
 
 /** A variação do período em tag de tom (direção visual › 3.3): a cor vem do "melhor" da métrica, nunca do sinal. */
-function Variacao({ atual, anterior, melhor, comparacao }: { atual: number | null; anterior?: number | null; melhor?: ItemDeNumero["melhor"]; comparacao?: string }) {
+function Variacao({ atual, anterior, melhor, comparacao, semZero = false }: { atual: number | null; anterior?: number | null; melhor?: ItemDeNumero["melhor"]; comparacao?: string; semZero?: boolean }) {
   const v = comparacao ? variacao(atual, anterior, melhor) : null
-  if (!v) return null
+  if (!v || (semZero && v.texto === "0%")) return null
   return <TagDeVariacao texto={v.texto} tom={v.tom} comparacao={comparacao} />
 }
 
@@ -78,7 +78,9 @@ function UmNumero({ rotulo, item, unidade, cx, comparacao, tamanho = "cartao" }:
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       {rotulo && <dt className="truncate text-[13px]/[18px] font-medium text-muted-foreground">{rotulo}</dt>}
-      <dd className={cn("font-display font-semibold", corpo)}>
+      {/* Os centavos menores (0,6em) não podem esticar a linha: senão a tag de quem tem centavos desce 3 px em relação à
+          dos vizinhos da faixa. */}
+      <dd className={cn("font-display font-semibold [&_[data-slot=numero-que-rola]_span]:leading-none", corpo)}>
         <NumeroQueRola valor={formatar(unidade, item.valor, cx.moeda)} decimaisMenores={unidade === "brl"} />
       </dd>
       <dd className="flex flex-col gap-1">
@@ -203,13 +205,33 @@ export function Ranking({ w, cx }: Props<"ranking">) {
             <span className="flex items-center gap-2">
               <Barra valor={i.valor ?? 0} max={max} i={n} />
               <span className="flex w-24 shrink-0 justify-end">
-                <Variacao atual={i.valor} anterior={i.anterior} melhor={w.dados.melhor} comparacao={w.comparacao ? " " : undefined} />
+                <Variacao atual={i.valor} anterior={i.anterior} melhor={w.dados.melhor} comparacao={w.comparacao ? " " : undefined} semZero />
               </span>
             </span>
           </span>
         </li>
       ))}
     </ol>
+  )
+}
+
+/**
+ * As métricas do cartão de criativo em linhas (direção visual › 3.5 · Motion): o rótulo em meta à esquerda e o valor
+ * tabular à direita, uma por linha. Em duas colunas o rótulo cortava no celular e no chat ("Investi…", "Custo/con…").
+ */
+function MetricasEmLinhas({ metricas, cx }: { metricas: MetricaDoCartao[]; cx: ContextoDoWidget }) {
+  return (
+    <dl className="flex flex-col gap-1">
+      {metricas.map((m) => (
+        <div key={m.rotulo} className="flex min-w-0 items-baseline justify-between gap-3">
+          {/* Rótulo longo quebra na barra ("Custo/" e "conversa"), nunca no meio da palavra. */}
+          <dt className="min-w-0 text-xs text-muted-foreground">
+            {m.rotulo.replace(/\//g, "/\u200b")}
+          </dt>
+          <dd className="shrink-0 text-[13px]/[18px] font-semibold tabular-nums">{formatar(m.unidade, m.valor, cx.moeda)}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -231,7 +253,7 @@ function Metricas({ metricas, cx, colunas = 2 }: { metricas: MetricaDoCartao[]; 
  * minilinha dos últimos dias. Sem o campo `miniatura` (um público, uma campanha · PD-151), o cartão não tem imagem e os
  * selos abrem o corpo.
  */
-export function CartaoDoCriativo({ c, cx }: { c: Criativo; cx: ContextoDoWidget }) {
+export function CartaoDoCriativo({ c, cx, dentro = false }: { c: Criativo; cx: ContextoDoWidget; /** Dentro do cartão de um widget: superfície muted, sem borda (cartão dentro de cartão, não). */ dentro?: boolean }) {
   const semImagem = c.miniatura === undefined
   // O vídeo toca mudo ao passar o mouse, no app logado (direção visual de 20/10 › 3.5); no link público, a miniatura.
   const buscarVideo = useVideoDoCriativo()
@@ -247,7 +269,8 @@ export function CartaoDoCriativo({ c, cx }: { c: Criativo; cx: ContextoDoWidget 
       {!semImagem && (
         <div className="relative">
           {/* A miniatura grande, sangrada no topo do cartão (4:5), com o selo por cima. */}
-          <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} video={video} className="aspect-[4/5] w-full rounded-none" />
+          {/* No chat (compacto), quadrada: a 4:5 passava de 260 px de altura na coluna da conversa. */}
+          <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} video={video} className={cn("w-full rounded-none", cx.compacto ? "aspect-square" : "aspect-[4/5]")} />
           {selos && <span className="pointer-events-none absolute top-1.5 left-1.5 flex flex-col items-start gap-1">{selos}</span>}
         </div>
       )}
@@ -263,12 +286,13 @@ export function CartaoDoCriativo({ c, cx }: { c: Criativo; cx: ContextoDoWidget 
           </span>
           {c.detalhe && <span className="truncate text-xs text-muted-foreground">{c.detalhe}</span>}
         </div>
-        {c.metricas.length > 0 && <Metricas metricas={c.metricas} cx={cx} />}
+        {c.metricas.length > 0 && <MetricasEmLinhas metricas={c.metricas} cx={cx} />}
         {c.sparkline && c.sparkline.length > 1 && <MiniLinha valores={c.sparkline} className="h-6" />}
       </div>
     </>
   )
-  const classe = "group/criativo flex w-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-left"
+  // Raio concêntrico (typeui): dentro do cartão do widget (11,2 px), o cartão do criativo fica em 7,2 px.
+  const classe = cn("group/criativo flex w-full min-w-0 flex-col overflow-hidden rounded-lg text-left", dentro ? "bg-muted/55" : "border bg-card")
   if (c.link && !cx.somenteLeitura)
     return (
       // Cartão-link (direção visual › 4, receita 9): sobe 2 px com a sombra de nível 2 em 160 ms; pressionar encolhe.
@@ -276,7 +300,8 @@ export function CartaoDoCriativo({ c, cx }: { c: Criativo; cx: ContextoDoWidget 
         to={c.link}
         className={cn(
           classe,
-          "transition-[translate,scale,box-shadow,border-color] duration-(--dur-2) ease-out outline-none hover:border-foreground/15 hover:shadow-e2 focus-visible:ring-2 focus-visible:ring-ring motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.99]",
+          "transition-[translate,scale,box-shadow,border-color,background-color] duration-(--dur-2) ease-out outline-none hover:shadow-e2 focus-visible:ring-2 focus-visible:ring-ring motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.99]",
+          dentro ? "hover:bg-card" : "hover:border-foreground/15",
         )}
         data-slot="cartao-do-criativo"
       >
@@ -292,10 +317,10 @@ export function CartaoDoCriativo({ c, cx }: { c: Criativo; cx: ContextoDoWidget 
 
 export function GradeCriativos({ w, cx }: Props<"grade_criativos">) {
   return (
-    <ul className={cn("grid gap-3", cx.compacto ? "grid-cols-2 @md:grid-cols-3" : "grid-cols-2 @md:grid-cols-3 @3xl:grid-cols-4")} aria-label={w.titulo}>
+    <ul className={cn("grid gap-3", cx.compacto ? "grid-cols-2 @md:grid-cols-3 @xl:grid-cols-4" : "grid-cols-2 @md:grid-cols-3 @3xl:grid-cols-4")} aria-label={w.titulo}>
       {w.dados.criativos.map((c) => (
         <li key={c.id} className="flex">
-          <CartaoDoCriativo c={c} cx={cx} />
+          <CartaoDoCriativo c={c} cx={cx} dentro />
         </li>
       ))}
     </ul>
@@ -309,7 +334,7 @@ export function CriativoUnico({ w, cx }: Props<"criativo">) {
   return (
     <div className="group/criativo grid gap-4 @md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
       <div className="relative">
-        <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} video={video} className="aspect-[4/5] w-full rounded-xl" />
+        <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} video={video} className="aspect-[4/5] w-full rounded-lg" />
         {c.selo && (
           <span className="absolute top-2 left-2">
             <Selo tom={c.selo.tom} texto={c.selo.texto} />
@@ -385,7 +410,7 @@ export function AntesDepois({ w, cx }: Props<"antes_depois">) {
           <li key={i.rotulo} className="flex flex-col gap-1.5">
             <span className="flex items-baseline justify-between gap-3">
               <span className="min-w-0 truncate font-medium">{i.rotulo}</span>
-              {v && <span className={cn("shrink-0 text-xs font-medium tabular-nums", TOM_TEXTO[v.tom])}>{v.texto}</span>}
+              {v && <TagDeVariacao texto={v.texto} tom={v.tom} className="shrink-0" />}
             </span>
             <span className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 text-xs">
               <span className="text-muted-foreground">{w.comparacao ? "Antes" : "Anterior"}</span>

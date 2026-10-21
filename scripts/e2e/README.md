@@ -59,7 +59,8 @@ desenhar (nenhuma superfície com `data-desenhando`).
     semana); Criar dashboard por prompt (a prévia com o dado real, medida e sem crédito); salvar; compartilhar com acesso
     à IA: o link abre sem login, com a leitura do período, e quem recebe pergunta à IA do dono (o limite conta); revogar
     encerra o link; o pedido que depende da loja diz o conector que falta; a taxonomia das campanhas sugerida pela IA e
-    salva aparece no dashboard.
+    salva aparece no dashboard. As fotos do ciclo de referência (`ciclo-dashboards-*`: a primeira dobra em 1440 × 900,
+    a página inteira em 1440 e em 390) e `E2E_ATE=dashboards` para o roteiro logo depois desse passo.
 11. **Relatórios** (08 · PD-092 · PD-147 · PD-148): Novo relatório em 3 passos pelo modelo Executivo semanal, com e-mail;
     Gerar agora (só no aplicativo); Enviar agora logo depois e de novo no mesmo minuto (o aviso, sem e-mail); passado o
     minuto, o lote do Resend; Novo resumo da IA sem custo na tela e Gerar agora; o Histórico; a linha abre a última versão

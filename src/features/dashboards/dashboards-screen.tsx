@@ -2,6 +2,8 @@ import { ArrowRight, ArrowUpRight, MoreHorizontal, Plug, Star } from "lucide-rea
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router"
 
+import { variacao } from "@shared/widgets/calculos"
+import type { Melhor } from "@shared/widgets/esquema"
 import { EsqueletoDaCaixa } from "@/components/conversa/esqueleto-da-caixa"
 import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { StatusNote } from "@/components/domain/status-note"
@@ -15,12 +17,13 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { TagDeVariacao } from "@/components/widgets/tom"
 import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/components/dialogos"
 import { TaxonomiaDialog } from "@/features/dashboards/components/taxonomia-dialog"
 import { recomendar } from "@/features/dashboards/recomendar"
 import { diaDoInstante, fontesDaLinha, nomesDasFontes, precisaDe, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
-import { relatorioDoDashboard, TEMAS_DOS_MODELOS, useCentralDeDashboards, type DashboardSalvo, type PredefinidoNaLista, type TemaDoModelo } from "@/lib/conta/dashboards"
+import { relatorioDoDashboard, TEMAS_DOS_MODELOS, useCentralDeDashboards, type DashboardSalvo, type NumeroDaLinha, type PredefinidoNaLista, type TemaDoModelo } from "@/lib/conta/dashboards"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { formatar } from "@/lib/conta/metricas"
 import { useFavoritos } from "@/lib/favoritos"
@@ -49,7 +52,7 @@ export function DashboardsScreen() {
 const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 function Central({ empresa }: { empresa: EmpresaReal }) {
-  const { periodo, comparar } = usePeriodoReal()
+  const { periodo, comparar, rotuloComparacao } = usePeriodoReal()
   const { dados: fontes } = useConexoes(empresa.id)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
   const { dados, erro, recarregar } = useCentralDeDashboards(empresa.id, periodo.de, periodo.ate, comparar)
@@ -109,7 +112,8 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
       <CabecalhoDaPagina
         className="relative"
         titulo="Dashboards"
-        resumo={dadoAte ? `${periodo.rotulo} · ${maiuscula(dadoAte)}` : periodo.rotulo}
+        // A comparação vai uma vez aqui: os cartões dos modelos levam só a tag da variação.
+        resumo={[comparar === "nenhum" ? periodo.rotulo : `${periodo.rotulo} ${rotuloComparacao}`, dadoAte ? maiuscula(dadoAte) : null].filter(Boolean).join(" · ")}
         acoes={
           <>
             {temDado(conexao) && (
@@ -332,6 +336,10 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
   )
 }
 
+/** Investimento e volume de entrega não são bons nem ruins por subir: a variação fica sem cor (como nas peças). */
+const NEUTRAS = new Set(["investimento", "impressoes", "alcance", "cliques", "cliques_no_link"])
+const melhorDoNumero = (n: NumeroDaLinha): Melhor => (NEUTRAS.has(n.metrica) ? "neutro" : n.maiorMelhor ? "maior" : "menor")
+
 /** A estrela de favorito: botão próprio, por cima do link do cartão (como nos agentes). */
 function Estrela({ titulo, favorito, onFavorito, className }: { titulo: string; favorito: boolean; onFavorito: () => void; className?: string }) {
   return (
@@ -365,19 +373,27 @@ function CartaoDoModelo({ i, d, moeda, favorito, onFavorito }: { i: number; d: P
         ) : d.estado === "sincronizando" ? (
           <span className="text-[13px]/[18px] text-muted-foreground">Importando o histórico</span>
         ) : (
-          <span className="flex gap-6">
-            {d.numeros.map((n) => (
-              <span key={n.metrica} className="flex min-w-0 flex-col gap-0.5">
-                <NumeroQueRola valor={formatar(n.unidade, n.atual, moeda)} className={TIPO.kpiCompacto} />
-                <span className="truncate text-xs text-muted-foreground">{n.rotulo}</span>
-              </span>
-            ))}
+          <span className="grid grid-cols-2 gap-x-4">
+            {d.numeros.map((n) => {
+              const v = variacao(n.atual, n.anterior, melhorDoNumero(n))
+              return (
+                <span key={n.metrica} className="flex min-w-0 flex-col gap-1">
+                  <NumeroQueRola valor={formatar(n.unidade, n.atual, moeda)} className={TIPO.kpiCompacto} />
+                  {/* O rótulo e a variação do período numa linha (affectUI, faixa de KPIs): a cor pelo "melhor" da métrica. */}
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                    <span className="truncate">{n.rotulo}</span>
+                    {v && <TagDeVariacao texto={v.texto} tom={v.tom} />}
+                  </span>
+                </span>
+              )
+            })}
           </span>
         )}
       </div>
-      <p className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-xs text-muted-foreground">
-        <span className="min-w-0 truncate">
-          {d.paraQuem} · {nomesDasFontes(fontesDaLinha(d))}
+      {/* Sem a hairline (typeui, menos bordas): o espaço separa; para quem e as fontes cabem em duas linhas, sem cortar. */}
+      <p className="mt-4 flex items-end justify-between gap-2 text-xs text-muted-foreground">
+        <span className="line-clamp-2 min-w-0">
+          {d.paraQuem} · <span className="whitespace-nowrap">{nomesDasFontes(fontesDaLinha(d))}</span>
         </span>
         <ArrowUpRight aria-hidden className="size-3.5 shrink-0 opacity-0 transition-[opacity,translate] duration-(--dur-2) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground group-hover:opacity-100" />
       </p>

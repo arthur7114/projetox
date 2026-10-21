@@ -3388,6 +3388,13 @@ Seus dashboards · 2
   - Why: direção visual de 20/10 (› Dashboards) e vídeo dos investidores.
   - Impacts: `dashboards-screen.tsx`.
 
+- 2026-10-21 — **Ciclo de referência (duas rodadas, sem mudar estrutura)**
+  - Status: Accepted
+  - Date: 2026-10-21
+  - Decision: lista: o cartão do modelo pronto leva a variação do período em tag ao lado do rótulo de cada número (a comparação vai uma vez no resumo do cabeçalho, "1–21 out vs período anterior") e a linha "para quem · fontes" perde a hairline e cabe em duas linhas, sem corte. Dashboard (16.1 e o link 16.3): o rótulo, a tag e a comparação da frase do topo quebram juntos; no celular, os dois seletores da visão dividem a linha. Biblioteca de widgets (vale para o chat, o Início, os relatórios e o link): o cabeçalho das colunas de número termina na mesma borda dos números (a seta da ordenação antes do rótulo); os centavos menores não descem a tag da faixa de números; o gráfico por dia mostra a variação do total contra o período anterior ao lado do número do topo (só no repouso, quando a série soma); a dispersão com até 8 pontos escreve o nome de cada ponto; a rosca fica ao lado das partes desde 24rem; "Antes e depois" usa a tag de variação; o ranking não mostra tag de 0%; o cartão de criativo dentro de um widget é superfície muted sem borda (sem cartão dentro de cartão), com raio de 7,2 px (concêntrico ao widget), as métricas em linhas (rótulo à esquerda, valor à direita, sem cortar o rótulo) e, no chat, a miniatura quadrada e até 4 por linha; a prévia do Criar dashboard com o raio concêntrico às peças.
+  - Why: ciclo de referência de 21/10 para o vídeo (affectUI: faixa de KPIs com tendência, KPI com gráfico, total e partes; Motion: cartões de criativo; Linear: dispersão; typeUI: números tabulares, menos bordas, raio concêntrico). No chat, o cartão de criativo tinha 260 px de altura, borda dentro do widget e rótulos cortados no celular.
+  - Impacts: `dashboards-screen.tsx` · `dashboard-screen.tsx` · `components/topo.tsx` · `components/previa.tsx` · `components/widgets/cartoes.tsx` · `graficos.tsx` · `tabela.tsx` · `scripts/e2e/conta.e2e.mjs` (fotos do ciclo e `E2E_ATE=dashboards`).
+
 ## SCREEN 17 Áreas em Beta · Análise competitiva · Monitor de GEO · PD-065 · PD-087 (até 16/10: Áreas em breve · PD-044)
 
 > 2026-10-20: a Análise competitiva saiu deste contrato e virou Mercado › Concorrentes (17M · PD-110), com dado real. No mesmo dia o Monitor de GEO também saiu do Beta (17G · PD-117): nenhuma área fica em Beta e este contrato fica como histórico.
