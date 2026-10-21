@@ -1,17 +1,36 @@
 import { ImageIcon, Layers, Play } from "lucide-react"
-import { useId } from "react"
+import { useEffect, useId, useState } from "react"
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, Pie, PieChart, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis, ZAxis } from "recharts"
 
 import { cascataDaMeta, formatar, formatarEixo, passosDaCascata, ritmoDaMeta, rotuloDaCategoria, type PassoDaCascata } from "@shared/widgets/calculos"
 import type { Serie, TipoDeWidget, Unidade, WidgetDo } from "@shared/widgets/esquema"
 import { resumoDoWidget } from "@shared/widgets/resumo"
+import { useDesenhoDoGrafico } from "@/components/movimento/desenho-do-grafico"
+import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart"
-import { COR_DA_META, COR_DESCE, COR_DO_ANTERIOR, COR_DO_TOM, COR_SOBE, CORES_DAS_FATIAS, CORES_DAS_SERIES, FOCO_DO_GRAFICO, TOM_TEXTO, type ContextoDoWidget } from "@/components/widgets/estilo"
+import {
+  COR_DA_META,
+  COR_DESCE,
+  COR_DO_ANTERIOR,
+  COR_DO_TOM,
+  COR_SOBE,
+  CORES_DAS_FATIAS,
+  CORES_DAS_SERIES,
+  CURSOR_DE_BARRA,
+  CURSOR_DE_LINHA,
+  FOCO_DO_GRAFICO,
+  pontoAtivo,
+  TOM_TEXTO,
+  type ContextoDoWidget,
+} from "@/components/widgets/estilo"
 import { cn } from "@/lib/utils"
 
-// Os widgets que são gráfico (PD-104), todos sobre o chart do shadcn (Recharts), na gramática das telas: atual sólida
-// em azul, período anterior tracejado em cinza, meta pontilhada no oceano; razões (CTR, ROAS, custo) não partem do zero.
-// Cada gráfico leva a descrição em texto (`resumoDoWidget`) para o leitor de tela.
+// Os widgets que são gráfico (PD-104), todos sobre o chart do shadcn (Recharts), na gramática da direção visual
+// (› 3.4 · PD-162 · PD-163): série atual azul de 2px com área de 16% a 0, anterior tracejada em 1,5px, meta oceano
+// pontilhada com o rótulo na ponta, grade só horizontal em `--chart-grid`, eixo de 12px sem linha, cursor de 1px no
+// oceano a 30% e ponto ativo de 4px com anel branco. O gráfico se desenha na entrada (600 ms, 60 ms entre séries); nada
+// anima no hover além do cursor. Razões (CTR, ROAS, custo) não partem do zero. Cada gráfico leva a descrição em texto
+// (`resumoDoWidget`) para o leitor de tela.
 
 type Props<T extends TipoDeWidget> = { w: WidgetDo<T>; cx: ContextoDoWidget }
 
@@ -20,16 +39,22 @@ const dominio = (u: Unidade | undefined): [number | ((n: number) => number), num
 
 type Ponto = Record<string, number | string | null>
 
+/** A superfície do gráfico: o foco do teclado, o cursor no oceano a 30% e a coluna do cursor em muted. */
+const SUPERFICIE = cn(FOCO_DO_GRAFICO, "[&_.recharts-curve.recharts-tooltip-cursor]:stroke-foreground/30 [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted/70")
+const altura = (cx: ContextoDoWidget) => (cx.compacto ? "h-40" : "h-60")
+const GRADE = <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
+
+/** A dica do gráfico no oceano (direção visual › 2.1): rótulo em névoa, valores em branco, tabulares. */
 function Dica({ active, payload, linhas, cx, titulo, imagem }: { active?: boolean; payload?: { payload: Ponto }[]; linhas: { chave: string; rotulo: string; unidade?: Unidade; tracejada?: boolean }[]; cx: ContextoDoWidget; titulo?: (p: Ponto) => string; imagem?: (p: Ponto) => string | null | undefined }) {
   if (!active || !payload?.length) return null
   const p = payload[0].payload
   const src = imagem?.(p)
   return (
-    <div className="grid min-w-44 gap-1 rounded-lg border bg-popover px-3 py-2 text-xs shadow-sm">
-      {src && <img src={src} alt="" className="mb-1 aspect-square w-24 rounded-md border object-cover" />}
-      <span className="text-muted-foreground">{titulo ? titulo(p) : rotuloDaCategoria(String(p.categoria ?? ""))}</span>
+    <div className="grid min-w-44 gap-1 rounded-lg bg-brand-ocean px-3 py-2 text-xs text-white shadow-e3">
+      {src && <img src={src} alt="" className="mb-1 aspect-square w-24 rounded-md object-cover ring-1 ring-white/15" />}
+      <span className="text-white/70">{titulo ? titulo(p) : rotuloDaCategoria(String(p.categoria ?? ""))}</span>
       {linhas.map((l) => (
-        <span key={l.chave} className={cn("flex justify-between gap-4", l.tracejada && "text-muted-foreground")}>
+        <span key={l.chave} className={cn("flex justify-between gap-4", l.tracejada && "text-white/70")}>
           <span>{l.rotulo}</span>
           <span className={cn("tabular-nums", !l.tracejada && "font-medium")}>{formatar(l.unidade, (p[l.chave] as number | null) ?? null, cx.moeda)}</span>
         </span>
@@ -38,31 +63,110 @@ function Dica({ active, payload, linhas, cx, titulo, imagem }: { active?: boolea
   )
 }
 
-function Legenda({ itens }: { itens: { rotulo: string; cor: string; estilo?: "linha" | "tracejada" | "pontilhada" | "bloco" }[] }) {
+/**
+ * Sem dica flutuante: avisa o gráfico do dia sob o cursor (do mouse ou do teclado), para o número do cabeçalho trocar
+ * (direção visual › 3.4). Reporta o rótulo da categoria, que é texto: o React não renderiza de novo à toa.
+ */
+function Relator({ active, payload, aoMudar }: { active?: boolean; payload?: { payload: Ponto }[]; aoMudar: (categoria: string | null) => void }) {
+  const categoria = active && payload?.length ? String(payload[0].payload.categoria ?? "") : null
+  useEffect(() => {
+    aoMudar(categoria)
+  }, [categoria, aoMudar])
+  return null
+}
+
+type ItemDaLegenda = { chave: string; rotulo: string; cor: string; estilo?: "linha" | "tracejada" | "pontilhada" | "bloco" }
+
+/**
+ * A legenda na linha de controle, acima do gráfico (direção visual › 3.4). Com `alternar`, cada série é um botão que
+ * mostra ou esconde a linha (`aria-pressed`); a referência (anterior, meta) fica só como legenda.
+ */
+function Legenda({ itens, ocultas, alternar }: { itens: ItemDaLegenda[]; ocultas?: ReadonlySet<string>; alternar?: (chave: string) => void }) {
   if (itens.length < 2) return null
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      {itens.map((i) => (
-        <span key={i.rotulo} className="flex items-center gap-1.5">
-          {i.estilo === "bloco" ? (
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-xs text-muted-foreground">
+      {itens.map((i) => {
+        const amostra =
+          i.estilo === "bloco" ? (
             <span aria-hidden className="size-2.5 rounded-[2px]" style={{ background: i.cor }} />
           ) : i.estilo === "tracejada" || i.estilo === "pontilhada" ? (
-            <span aria-hidden className={cn("w-4 border-t", i.estilo === "tracejada" ? "border-dashed" : "border-dotted")} style={{ borderColor: i.cor }} />
+            <span aria-hidden className={cn("w-4 border-t-[1.5px]", i.estilo === "tracejada" ? "border-dashed" : "border-dotted")} style={{ borderColor: i.cor }} />
           ) : (
             <span aria-hidden className="h-0.5 w-4 rounded-full" style={{ background: i.cor }} />
-          )}
-          {i.rotulo}
-        </span>
-      ))}
+          )
+        const serie = alternar && !i.chave.startsWith("ref:")
+        if (!serie) {
+          return (
+            <span key={i.chave} className="flex items-center gap-1.5 px-1.5 py-1">
+              {amostra}
+              {i.rotulo}
+            </span>
+          )
+        }
+        const oculta = ocultas?.has(i.chave) ?? false
+        return (
+          <button
+            key={i.chave}
+            type="button"
+            aria-pressed={!oculta}
+            onClick={() => alternar(i.chave)}
+            className={cn(
+              "flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors duration-(--dur-2) outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+              oculta && "text-muted-foreground line-through decoration-foreground/30 [&>span]:opacity-30",
+            )}
+          >
+            {amostra}
+            {i.rotulo}
+          </button>
+        )
+      })}
     </div>
   )
 }
 
-const altura = (cx: ContextoDoWidget) => (cx.compacto ? "h-40" : "h-56")
+/** O degradê da área: a cor da série a 16% em cima, nada embaixo. */
+function Degrade({ id, cor }: { id: string; cor: string }) {
+  return (
+    <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor={cor} stopOpacity={0.16} />
+      <stop offset="100%" stopColor={cor} stopOpacity={0} />
+    </linearGradient>
+  )
+}
+
+/** O rótulo da meta na ponta da linha pontilhada. */
+const rotuloDaMeta = (texto: string) => ({ value: texto, position: "insideTopRight" as const, fontSize: 11, fill: "var(--foreground)", offset: 6 })
+
+/**
+ * O número do topo do gráfico por dia (direção visual › 3.4): no repouso, o último dia com dado; com o cursor (mouse ou
+ * teclado) num dia, o valor daquele dia e a data, no lugar da dica flutuante. A troca é instantânea; só a entrada rola.
+ */
+function NumeroDoTopo({ repouso, ativo, unidade, cx, anterior }: { repouso: { valor: number | null; dia: string } | null; ativo: { valor: number | null; dia: string; anterior?: number | null } | null; unidade?: Unidade; cx: ContextoDoWidget; anterior: boolean }) {
+  if (!repouso) return null
+  const mostrado = ativo ?? repouso
+  return (
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5" aria-live="off">
+      <span className={cn("font-display font-semibold", cx.compacto ? "text-xl/6" : "text-2xl/7")}>
+        <span className={cn(ativo && "hidden")}>
+          <NumeroQueRola valor={formatar(unidade, repouso.valor, cx.moeda)} decimaisMenores={unidade === "brl"} />
+        </span>
+        {ativo && <span className="tabular-nums whitespace-nowrap">{formatar(unidade, ativo.valor, cx.moeda)}</span>}
+      </span>
+      <span className="text-xs text-muted-foreground tabular-nums">
+        {ativo ? rotuloDaCategoria(mostrado.dia) : `em ${rotuloDaCategoria(mostrado.dia)}`}
+        {ativo && anterior && ativo.anterior !== undefined && <span className="ml-2">anterior {formatar(unidade, ativo.anterior ?? null, cx.moeda)}</span>}
+      </span>
+    </div>
+  )
+}
 
 /** Linha, área e barras por categoria (dia, campanha): uma a quatro séries, com o anterior e a meta quando há. */
 export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empilhada" | "barras" | "barras_agrupadas" | "barras_empilhadas">) {
   const { categorias, series, anterior, meta } = w.dados
+  const desenho = useDesenhoDoGrafico()
+  const id = useId().replace(/:/g, "")
+  const [ocultas, setOcultas] = useState<ReadonlySet<string>>(new Set())
+  const [diaAtivo, setDiaAtivo] = useState<string | null>(null)
   const empilhado = w.tipo === "area_empilhada" || w.tipo === "barras_empilhadas"
   const barras = w.tipo.startsWith("barras")
   const comAnterior = !!anterior && !!w.comparacao && series.length === 1 && !empilhado
@@ -80,55 +184,88 @@ export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empi
     ...(comAnterior ? [{ chave: "anterior", rotulo: "Anterior", unidade: unidades[0], tracejada: true }] : []),
   ]
   const datas = categorias.every((c) => /^\d{4}-\d{2}-\d{2}$/.test(c))
+  // Uma série por dia: o número do topo troca com o cursor, no lugar da dica (60fps · affectUI).
+  const comTopo = datas && series.length === 1 && !empilhado && w.tipo !== "barras_agrupadas"
+  const ultimo = comTopo ? [...dados].reverse().find((p) => p.s0 !== null) : undefined
+  const pontoAtivoDoDia = comTopo && diaAtivo ? dados.find((p) => p.categoria === diaAtivo) : undefined
   const desc = resumoDoWidget(w)
+  const alternar = (chave: string) =>
+    setOcultas((o) => {
+      const n = new Set(o)
+      if (n.has(chave)) n.delete(chave)
+      else if (n.size < series.length - 1) n.add(chave)
+      return n
+    })
   return (
     <div className="flex flex-col gap-2">
+      {comTopo && (
+        <NumeroDoTopo
+          repouso={ultimo ? { valor: ultimo.s0 as number | null, dia: String(ultimo.categoria) } : null}
+          ativo={pontoAtivoDoDia ? { valor: pontoAtivoDoDia.s0 as number | null, dia: String(pontoAtivoDoDia.categoria), anterior: comAnterior ? (pontoAtivoDoDia.anterior as number | null) : undefined } : null}
+          unidade={unidades[0]}
+          cx={cx}
+          anterior={comAnterior}
+        />
+      )}
       <Legenda
         itens={[
-          ...series.map((s, j) => ({ rotulo: s.rotulo, cor: CORES_DAS_SERIES[j], estilo: barras || empilhado ? ("bloco" as const) : ("linha" as const) })),
-          ...(comAnterior ? [{ rotulo: w.comparacao?.rotulo.replace(/^vs /, "") ?? "período anterior", cor: COR_DO_ANTERIOR, estilo: "tracejada" as const }] : []),
-          ...(meta !== undefined && meta !== null ? [{ rotulo: `meta ${formatar(unidades[0], meta, cx.moeda)}`, cor: COR_DA_META, estilo: "pontilhada" as const }] : []),
+          ...series.map((s, j) => ({ chave: `s${j}`, rotulo: s.rotulo, cor: CORES_DAS_SERIES[j], estilo: barras || empilhado ? ("bloco" as const) : ("linha" as const) })),
+          ...(comAnterior ? [{ chave: "ref:anterior", rotulo: w.comparacao?.rotulo.replace(/^vs /, "") ?? "período anterior", cor: COR_DO_ANTERIOR, estilo: "tracejada" as const }] : []),
+          // A meta só entra na legenda no compacto; fora dele o rótulo fica na ponta da linha pontilhada.
+          ...(meta !== undefined && meta !== null && cx.compacto ? [{ chave: "ref:meta", rotulo: `meta ${formatar(unidades[0], meta, cx.moeda)}`, cor: COR_DA_META, estilo: "pontilhada" as const }] : []),
         ]}
+        ocultas={ocultas}
+        alternar={series.length > 1 ? alternar : undefined}
       />
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), FOCO_DO_GRAFICO)}>
+      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
         <ComposedChart data={dados} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title={w.titulo} desc={desc} barGap={2}>
-          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+          <defs>
+            {series.map((s, j) => (
+              <Degrade key={s.rotulo} id={`${id}-s${j}`} cor={CORES_DAS_SERIES[j]} />
+            ))}
+          </defs>
+          {GRADE}
           <XAxis dataKey="categoria" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16} tickFormatter={(v: string) => (datas ? rotuloDaCategoria(v) : v.length > 14 ? `${v.slice(0, 13)}…` : v)} />
           <YAxis yAxisId={0} tickLine={false} axisLine={false} width={44} tickCount={4} allowDecimals={unidades[0] !== "int"} domain={barras || empilhado ? [0, "auto"] : dominio(unidades[0])} tickFormatter={(v: number) => formatarEixo(unidades[0], v)} />
           {doisEixos && <YAxis yAxisId={1} orientation="right" hide domain={barras ? [0, "auto"] : dominio(unidades[1])} />}
-          <ChartTooltip cursor={barras ? { fill: "var(--muted)" } : { strokeDasharray: "3 3" }} content={<Dica linhas={linhas} cx={cx} />} />
-          {meta !== undefined && meta !== null && <ReferenceLine yAxisId={0} y={meta} stroke={COR_DA_META} strokeDasharray="2 4" />}
+          <ChartTooltip
+            cursor={barras ? CURSOR_DE_BARRA : CURSOR_DE_LINHA}
+            content={comTopo ? <Relator aoMudar={setDiaAtivo} /> : <Dica linhas={linhas} cx={cx} />}
+          />
+          {meta !== undefined && meta !== null && <ReferenceLine yAxisId={0} y={meta} stroke={COR_DA_META} strokeWidth={1} strokeDasharray="2 4" label={cx.compacto ? undefined : rotuloDaMeta(`meta ${formatar(unidades[0], meta, cx.moeda)}`)} />}
+          {comAnterior &&
+            (barras ? (
+              <Bar yAxisId={0} dataKey="anterior" fill="var(--color-anterior)" fillOpacity={0.45} radius={[3, 3, 0, 0]} maxBarSize={36} {...desenho(1)} />
+            ) : (
+              <Line yAxisId={0} type="monotone" dataKey="anterior" stroke="var(--color-anterior)" strokeWidth={1.5} strokeDasharray="4 3" dot={false} activeDot={pontoAtivo(COR_DO_ANTERIOR)} connectNulls={false} {...desenho(1)} />
+            ))}
           {series.map((s, j) => {
             const eixo = doisEixos ? j : 0
+            const oculta = ocultas.has(`s${j}`)
             if (barras)
-              return <Bar key={s.rotulo} yAxisId={eixo} dataKey={`s${j}`} stackId={empilhado ? "a" : undefined} fill={`var(--color-s${j})`} radius={empilhado ? 0 : [3, 3, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+              return <Bar key={s.rotulo} yAxisId={eixo} dataKey={`s${j}`} hide={oculta} stackId={empilhado ? "a" : undefined} fill={`var(--color-s${j})`} radius={empilhado ? 0 : [3, 3, 0, 0]} maxBarSize={36} {...desenho(j)} />
             if (w.tipo === "linha")
-              return <Line key={s.rotulo} yAxisId={eixo} type="monotone" dataKey={`s${j}`} stroke={`var(--color-s${j})`} strokeWidth={2} dot={false} activeDot={{ r: 4 }} connectNulls={false} isAnimationActive={false} />
+              return <Line key={s.rotulo} yAxisId={eixo} type="monotone" dataKey={`s${j}`} hide={oculta} stroke={`var(--color-s${j})`} strokeWidth={2} dot={false} activeDot={pontoAtivo(CORES_DAS_SERIES[j])} connectNulls={false} {...desenho(j)} />
             return (
               <Area
                 key={s.rotulo}
                 yAxisId={eixo}
                 type="monotone"
                 dataKey={`s${j}`}
+                hide={oculta}
                 stackId={empilhado ? "a" : undefined}
                 stroke={`var(--color-s${j})`}
                 strokeWidth={2}
-                fill={`var(--color-s${j})`}
-                fillOpacity={empilhado ? 0.35 : 0.12}
+                fill={empilhado ? `var(--color-s${j})` : `url(#${id}-s${j})`}
+                fillOpacity={empilhado ? 0.35 : 1}
                 dot={false}
-                activeDot={{ r: 4 }}
+                activeDot={pontoAtivo(CORES_DAS_SERIES[j])}
                 connectNulls={false}
-                isAnimationActive={false}
+                {...desenho(j)}
               />
             )
           })}
-          {comAnterior &&
-            (barras ? (
-              <Bar yAxisId={0} dataKey="anterior" fill="var(--color-anterior)" fillOpacity={0.45} radius={[3, 3, 0, 0]} maxBarSize={36} isAnimationActive={false} />
-            ) : (
-              <Line yAxisId={0} type="monotone" dataKey="anterior" stroke="var(--color-anterior)" strokeWidth={2} strokeDasharray="4 3" dot={false} activeDot={{ r: 3 }} connectNulls={false} isAnimationActive={false} />
-            ))}
         </ComposedChart>
       </ChartContainer>
     </div>
@@ -138,6 +275,8 @@ export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empi
 /** Barras numa escala e linha na outra (investimento por dia em barras, resultado em linha). */
 export function Combinado({ w, cx }: Props<"combinado">) {
   const { categorias, barras, linhas } = w.dados
+  const desenho = useDesenhoDoGrafico()
+  const [ocultas, setOcultas] = useState<ReadonlySet<string>>(new Set())
   const todas: (Serie & { chave: string; cor: string; tipo: "barra" | "linha" })[] = [
     ...barras.map((s, j) => ({ ...s, chave: `b${j}`, cor: CORES_DAS_SERIES[j], tipo: "barra" as const })),
     ...linhas.map((s, j) => ({ ...s, chave: `l${j}`, cor: CORES_DAS_SERIES[(j + 1) % CORES_DAS_SERIES.length], tipo: "linha" as const })),
@@ -148,22 +287,29 @@ export function Combinado({ w, cx }: Props<"combinado">) {
   const uBarra = barras[0]?.unidade ?? w.unidade
   const uLinha = linhas[0]?.unidade ?? w.unidade
   const desc = resumoDoWidget(w)
+  const alternar = (chave: string) =>
+    setOcultas((o) => {
+      const n = new Set(o)
+      if (n.has(chave)) n.delete(chave)
+      else if (n.size < todas.length - 1) n.add(chave)
+      return n
+    })
   return (
     <div className="flex flex-col gap-2">
-      <Legenda itens={todas.map((s) => ({ rotulo: s.rotulo, cor: s.cor, estilo: s.tipo === "barra" ? "bloco" : "linha" }))} />
+      <Legenda itens={todas.map((s) => ({ chave: s.chave, rotulo: s.rotulo, cor: s.cor, estilo: s.tipo === "barra" ? "bloco" : "linha" }))} ocultas={ocultas} alternar={alternar} />
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), FOCO_DO_GRAFICO)}>
+      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
         <ComposedChart data={dados} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title={w.titulo} desc={desc}>
-          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+          {GRADE}
           <XAxis dataKey="categoria" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16} tickFormatter={(v: string) => (datas ? rotuloDaCategoria(v) : v)} />
           <YAxis yAxisId="b" tickLine={false} axisLine={false} width={44} tickCount={4} domain={[0, "auto"]} tickFormatter={(v: number) => formatarEixo(uBarra, v)} />
           <YAxis yAxisId="l" orientation="right" tickLine={false} axisLine={false} width={44} tickCount={4} domain={dominio(uLinha)} tickFormatter={(v: number) => formatarEixo(uLinha, v)} />
-          <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<Dica linhas={todas.map((s) => ({ chave: s.chave, rotulo: s.rotulo, unidade: s.unidade ?? w.unidade }))} cx={cx} />} />
-          {todas.map((s) =>
+          <ChartTooltip cursor={CURSOR_DE_BARRA} content={<Dica linhas={todas.map((s) => ({ chave: s.chave, rotulo: s.rotulo, unidade: s.unidade ?? w.unidade }))} cx={cx} />} />
+          {todas.map((s, k) =>
             s.tipo === "barra" ? (
-              <Bar key={s.chave} yAxisId="b" dataKey={s.chave} fill={`var(--color-${s.chave})`} radius={[3, 3, 0, 0]} maxBarSize={32} isAnimationActive={false} />
+              <Bar key={s.chave} yAxisId="b" dataKey={s.chave} hide={ocultas.has(s.chave)} fill={`var(--color-${s.chave})`} radius={[3, 3, 0, 0]} maxBarSize={32} {...desenho(k)} />
             ) : (
-              <Line key={s.chave} yAxisId="l" type="monotone" dataKey={s.chave} stroke={`var(--color-${s.chave})`} strokeWidth={2} dot={false} activeDot={{ r: 4 }} connectNulls={false} isAnimationActive={false} />
+              <Line key={s.chave} yAxisId="l" type="monotone" dataKey={s.chave} hide={ocultas.has(s.chave)} stroke={`var(--color-${s.chave})`} strokeWidth={2} dot={false} activeDot={pontoAtivo(s.cor)} connectNulls={false} {...desenho(k)} />
             ),
           )}
         </ComposedChart>
@@ -174,6 +320,7 @@ export function Combinado({ w, cx }: Props<"combinado">) {
 
 /** Rosca e pizza: até seis fatias com cor; o resto vira "Outros". A legenda traz a porcentagem e o valor. */
 export function Fatias({ w, cx }: Props<"rosca" | "pizza">) {
+  const desenho = useDesenhoDoGrafico()
   const ordenadas = [...w.dados.fatias].sort((a, b) => b.valor - a.valor)
   const fatias = ordenadas.length > 6 ? [...ordenadas.slice(0, 5), { rotulo: "Outros", valor: ordenadas.slice(5).reduce((a, f) => a + f.valor, 0) }] : ordenadas
   const total = fatias.reduce((a, f) => a + f.valor, 0)
@@ -187,7 +334,7 @@ export function Fatias({ w, cx }: Props<"rosca" | "pizza">) {
       <ChartContainer config={config} className={cn("relative aspect-square w-40 shrink-0", FOCO_DO_GRAFICO)}>
         <PieChart title={w.titulo} desc={desc}>
           <ChartTooltip content={<Dica linhas={[{ chave: "valor", rotulo: "Valor", unidade: w.unidade }]} cx={cx} titulo={(p) => String(p.rotulo)} />} />
-          <Pie data={dados} dataKey="valor" nameKey="rotulo" innerRadius={rosca ? "62%" : 0} outerRadius="100%" strokeWidth={2} stroke="var(--card)" isAnimationActive={false}>
+          <Pie data={dados} dataKey="valor" nameKey="rotulo" innerRadius={rosca ? "62%" : 0} outerRadius="100%" strokeWidth={2} stroke="var(--card)" {...desenho(0)}>
             {dados.map((d) => (
               <Cell key={d.chave} fill={d.fill} />
             ))}
@@ -198,7 +345,9 @@ export function Fatias({ w, cx }: Props<"rosca" | "pizza">) {
         {rosca && w.dados.centro && (
           <li className="mb-1 flex items-baseline justify-between gap-3 border-b pb-1.5">
             <span className="text-muted-foreground">{w.dados.centro.rotulo}</span>
-            <span className="font-display text-lg font-semibold tabular-nums">{formatar(w.unidade, total, cx.moeda)}</span>
+            <span className="font-display text-lg font-semibold">
+              <NumeroQueRola valor={formatar(w.unidade, total, cx.moeda)} />
+            </span>
           </li>
         )}
         {dados.map((d) => (
@@ -214,37 +363,32 @@ export function Fatias({ w, cx }: Props<"rosca" | "pizza">) {
   )
 }
 
-/** As barras de uma cascata: a base invisível e o degrau colorido (total em azul, sobe em verde, desce em vermelho). */
+/** As barras de uma cascata: a base invisível e o degrau colorido (total no oceano, ganho em verde, perda em vermelho). */
 function Cascata({ titulo, passos, unidade, cx, desc, corDoTotal }: { titulo: string; passos: PassoDaCascata[]; unidade?: Unidade; cx: ContextoDoWidget; desc: string; corDoTotal?: (p: PassoDaCascata, i: number) => string }) {
+  const desenho = useDesenhoDoGrafico()
   const dados = passos.map((p, i) => ({
     categoria: p.rotulo,
     base: Math.min(p.inicio, p.fim),
     degrau: Math.abs(p.fim - p.inicio),
     valor: p.valor,
-    cor: p.tipo === "total" ? (corDoTotal?.(p, i) ?? "var(--chart-5)") : p.tipo === "sobe" ? COR_SOBE : COR_DESCE,
+    cor: p.tipo === "total" ? (corDoTotal?.(p, i) ?? COR_DA_META) : p.tipo === "sobe" ? COR_SOBE : COR_DESCE,
   }))
   const config: ChartConfig = { degrau: { label: titulo, color: "var(--chart-5)" } }
   return (
     <>
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), FOCO_DO_GRAFICO)}>
+      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
         <ComposedChart data={dados} margin={{ top: 20, right: 8, left: 0, bottom: 0 }} title={titulo} desc={desc}>
-          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+          {GRADE}
           <XAxis dataKey="categoria" tickLine={false} axisLine={false} tickMargin={8} interval={0} />
           <YAxis tickLine={false} axisLine={false} width={44} tickCount={4} domain={[0, "auto"]} tickFormatter={(v: number) => formatarEixo(unidade, v)} />
-          <ChartTooltip cursor={{ fill: "var(--muted)" }} content={<Dica linhas={[{ chave: "valor", rotulo: "Valor", unidade }]} cx={cx} titulo={(p) => String(p.categoria)} />} />
+          <ChartTooltip cursor={CURSOR_DE_BARRA} content={<Dica linhas={[{ chave: "valor", rotulo: "Valor", unidade }]} cx={cx} titulo={(p) => String(p.categoria)} />} />
           <Bar dataKey="base" stackId="c" fill="transparent" isAnimationActive={false} />
-          <Bar
-            dataKey="degrau"
-            stackId="c"
-            radius={[3, 3, 3, 3]}
-            maxBarSize={56}
-            isAnimationActive={false}
-          >
+          <Bar dataKey="degrau" stackId="c" radius={[3, 3, 3, 3]} maxBarSize={56} {...desenho(0)}>
             {dados.map((d) => (
               <Cell key={d.categoria} fill={d.cor} />
             ))}
-            <LabelList dataKey="valor" position="top" fontSize={11} fill="var(--foreground)" formatter={(v: unknown) => formatar(unidade, typeof v === "number" ? v : null, cx.moeda)} />
+            <LabelList dataKey="valor" position="top" fontSize={11} fill="var(--foreground)" className="tabular-nums" formatter={(v: unknown) => formatar(unidade, typeof v === "number" ? v : null, cx.moeda)} />
           </Bar>
         </ComposedChart>
       </ChartContainer>
@@ -258,7 +402,7 @@ export function CascataMeta({ w, cx }: Props<"cascata_meta">) {
   return (
     <div className="flex flex-col gap-3">
       <Cascata titulo={w.titulo} passos={c.passos} unidade={u} cx={cx} desc={resumoDoWidget(w)} corDoTotal={(p) => (p.rotulo === "Meta" ? COR_DA_META : p.rotulo === "Tendência" ? "var(--chart-3)" : "var(--chart-5)")} />
-      <p className="text-xs text-muted-foreground">
+      <p className="text-xs text-ink-2">
         {c.mtd >= 0 ? `À frente do ritmo da meta em ${formatar(u, c.mtd, cx.moeda)}. ` : `Faltam ${formatar(u, Math.abs(c.mtd), cx.moeda)} hoje para estar no ritmo. `}
         No ritmo atual, o mês fecha em {formatar(u, c.tendencia, cx.moeda)}:{" "}
         <span className={cn("font-medium", TOM_TEXTO[c.tom])}>
@@ -276,6 +420,7 @@ export function CascataGenerica({ w, cx }: Props<"cascata">) {
 
 /** Medidor em meia-lua: o valor sobre o trilho e a meta escrita embaixo. */
 export function Medidor({ w, cx }: Props<"medidor">) {
+  const desenho = useDesenhoDoGrafico()
   const min = w.dados.minimo ?? 0
   const max = w.dados.maximo
   const v = Math.max(min, Math.min(max, w.dados.valor ?? min))
@@ -287,13 +432,15 @@ export function Medidor({ w, cx }: Props<"medidor">) {
       <p className="sr-only">{desc}</p>
       <ChartContainer config={config} className="relative aspect-[2/1] w-full max-w-64">
         <PieChart title={w.titulo} desc={desc}>
-          <Pie data={[{ v: pct }, { v: 1 - pct }]} dataKey="v" startAngle={180} endAngle={0} cy="100%" innerRadius="140%" outerRadius="195%" stroke="none" isAnimationActive={false}>
+          <Pie data={[{ v: pct }, { v: 1 - pct }]} dataKey="v" startAngle={180} endAngle={0} cy="100%" innerRadius="140%" outerRadius="195%" stroke="none" {...desenho(0)}>
             <Cell fill="var(--chart-5)" />
             <Cell fill="var(--muted)" />
           </Pie>
         </PieChart>
       </ChartContainer>
-      <span className="-mt-8 font-display text-2xl font-semibold tabular-nums">{formatar(w.unidade, w.dados.valor, cx.moeda)}</span>
+      <span className="-mt-8 font-display text-2xl/7 font-semibold">
+        <NumeroQueRola valor={formatar(w.unidade, w.dados.valor, cx.moeda)} decimaisMenores={w.unidade === "brl"} />
+      </span>
       <span className="text-xs text-muted-foreground tabular-nums">
         de {formatar(w.unidade, max, cx.moeda)}
         {w.dados.meta !== undefined && w.dados.meta !== null && ` · meta ${formatar(w.unidade, w.dados.meta, cx.moeda)}`}
@@ -304,6 +451,8 @@ export function Medidor({ w, cx }: Props<"medidor">) {
 
 /** O acumulado do mês contra a linha reta até a meta, com a projeção tracejada até o fim do mês. */
 export function RitmoMeta({ w, cx }: Props<"ritmo_meta">) {
+  const desenho = useDesenhoDoGrafico()
+  const id = useId().replace(/:/g, "")
   const dados = ritmoDaMeta(w.dados).map((p) => ({ ...p, categoria: String(p.dia) }))
   const config: ChartConfig = { acumulado: { label: "Acumulado", color: "var(--chart-5)" }, ideal: { label: "Ritmo da meta", color: COR_DA_META }, projecao: { label: "Projeção", color: "var(--chart-5)" } }
   const desc = resumoDoWidget(w)
@@ -311,19 +460,22 @@ export function RitmoMeta({ w, cx }: Props<"ritmo_meta">) {
     <div className="flex flex-col gap-2">
       <Legenda
         itens={[
-          { rotulo: "acumulado", cor: "var(--chart-5)" },
-          { rotulo: "projeção", cor: "var(--chart-5)", estilo: "tracejada" },
-          { rotulo: `ritmo da meta (${formatar(w.unidade, w.dados.meta, cx.moeda)})`, cor: COR_DA_META, estilo: "pontilhada" },
+          { chave: "acumulado", rotulo: "acumulado", cor: "var(--chart-5)" },
+          { chave: "projecao", rotulo: "projeção", cor: "var(--chart-5)", estilo: "tracejada" },
+          { chave: "ideal", rotulo: `ritmo da meta (${formatar(w.unidade, w.dados.meta, cx.moeda)})`, cor: COR_DA_META, estilo: "pontilhada" },
         ]}
       />
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), FOCO_DO_GRAFICO)}>
+      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
         <ComposedChart data={dados} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title={w.titulo} desc={desc}>
-          <CartesianGrid vertical={false} strokeDasharray="3 3" />
+          <defs>
+            <Degrade id={`${id}-acumulado`} cor="var(--chart-5)" />
+          </defs>
+          {GRADE}
           <XAxis dataKey="categoria" tickLine={false} axisLine={false} tickMargin={8} minTickGap={12} />
           <YAxis tickLine={false} axisLine={false} width={44} tickCount={4} domain={[0, "auto"]} tickFormatter={(v: number) => formatarEixo(w.unidade, v)} />
           <ChartTooltip
-            cursor={{ strokeDasharray: "3 3" }}
+            cursor={CURSOR_DE_LINHA}
             content={
               <Dica
                 linhas={[
@@ -336,9 +488,9 @@ export function RitmoMeta({ w, cx }: Props<"ritmo_meta">) {
               />
             }
           />
-          <Line type="linear" dataKey="ideal" stroke="var(--color-ideal)" strokeWidth={1.5} strokeDasharray="2 4" dot={false} activeDot={false} isAnimationActive={false} />
-          <Area type="monotone" dataKey="acumulado" stroke="var(--color-acumulado)" strokeWidth={2} fill="var(--color-acumulado)" fillOpacity={0.12} dot={false} connectNulls={false} isAnimationActive={false} />
-          <Line type="linear" dataKey="projecao" stroke="var(--color-projecao)" strokeWidth={2} strokeDasharray="4 3" dot={false} activeDot={false} connectNulls={false} isAnimationActive={false} />
+          <Line type="linear" dataKey="ideal" stroke="var(--color-ideal)" strokeWidth={1} strokeDasharray="2 4" dot={false} activeDot={false} isAnimationActive={false} />
+          <Area type="monotone" dataKey="acumulado" stroke="var(--color-acumulado)" strokeWidth={2} fill={`url(#${id}-acumulado)`} dot={false} activeDot={pontoAtivo("var(--chart-5)")} connectNulls={false} {...desenho(0)} />
+          <Line type="linear" dataKey="projecao" stroke="var(--color-projecao)" strokeWidth={1.5} strokeDasharray="4 3" dot={false} activeDot={false} connectNulls={false} {...desenho(1)} />
         </ComposedChart>
       </ChartContainer>
     </div>
@@ -378,6 +530,7 @@ function PontoComMiniatura({ cx = 0, cy = 0, payload, cor }: { cx?: number; cy?:
 
 /** Dispersão: cada ponto uma entidade; o tamanho, quando há, é a terceira medida. Ponto de criativo leva a miniatura. */
 export function Dispersao({ w, cx }: Props<"dispersao">) {
+  const desenho = useDesenhoDoGrafico()
   const { eixoX, eixoY, pontos } = w.dados
   const config: ChartConfig = { pontos: { label: w.titulo, color: "var(--chart-5)" } }
   const desc = resumoDoWidget(w)
@@ -387,14 +540,14 @@ export function Dispersao({ w, cx }: Props<"dispersao">) {
   return (
     <div className="flex flex-col gap-2">
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), FOCO_DO_GRAFICO)}>
+      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
         <ScatterChart margin={{ top: 8, right: 12, left: 0, bottom: 16 }} title={w.titulo} desc={desc}>
-          <CartesianGrid strokeDasharray="3 3" />
+          {GRADE}
           <XAxis type="number" dataKey="x" name={eixoX.rotulo} tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(v: number) => formatarEixo(eixoX.unidade, v)} label={{ value: eixoX.rotulo, position: "insideBottom", offset: -12, fontSize: 11, fill: "var(--muted-foreground)" }} />
           <YAxis type="number" dataKey="y" name={eixoY.rotulo} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => formatarEixo(eixoY.unidade, v)} />
           {comTamanho && <ZAxis type="number" dataKey="tamanho" range={[40, 400]} />}
           <ChartTooltip
-            cursor={{ strokeDasharray: "3 3" }}
+            cursor={CURSOR_DE_LINHA}
             content={
               <Dica
                 linhas={[
@@ -410,11 +563,11 @@ export function Dispersao({ w, cx }: Props<"dispersao">) {
           {comMiniatura ? (
             <Scatter
               data={pontos}
-              isAnimationActive={false}
+              {...desenho(0)}
               shape={(props: { cx?: number; cy?: number; payload?: PontoDaDispersao }) => <PontoComMiniatura {...props} cor={props.payload?.tom ? COR_DO_TOM[props.payload.tom] : "var(--color-pontos)"} />}
             />
           ) : (
-            <Scatter data={pontos} fill="var(--color-pontos)" fillOpacity={0.75} isAnimationActive={false}>
+            <Scatter data={pontos} fill="var(--color-pontos)" fillOpacity={0.75} {...desenho(0)}>
               {comTom && pontos.map((p, i) => <Cell key={i} fill={p.tom ? COR_DO_TOM[p.tom] : "var(--color-pontos)"} />)}
             </Scatter>
           )}

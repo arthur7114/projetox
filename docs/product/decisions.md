@@ -3822,7 +3822,8 @@ primário     hover e pressionado em --primary-hover #1D4ED8 (6,7:1 com o branco
 semântica    bom --good #047857 · atenção --warn #B45309 (--warn-strong #92400E em fundo âmbar) · ruim --bad #B91C1C,
              cada um com a marca (--*-mark: ícone, ponto, barra, ≥ 3:1) e o fundo (--*-subtle); "sem conclusão" em
              muted com a marca #7F8FAA. Tom = cor + forma (✓ ● ✕ −) + palavra; azul nunca é tom. A marca de atenção
-             sai do amber-500 (2,2:1). Utilitários: text-good, bg-warn-subtle, fill-bad-mark…
+             sai do amber-500 (2,2:1): no tema, o amber-500 e o amber-600 do Tailwind apontam para --warn-mark e
+             --warn, para tela antiga não voltar a reprovar. Utilitários: text-good, bg-warn-subtle, fill-bad-mark…
 elevação     sombras tingidas de oceano, nunca preto: --shadow-1 (cartão, campo, outline) · --shadow-2 (hover de
              cartão-link, caixa de conversa) · --shadow-3 (popover, menu, gaveta, caixa sobre o oceano) · --shadow-focus
              (halo do foco junto da borda azul); utilitários shadow-e1 a shadow-e3 e shadow-foco; o shadow-xs a
@@ -3835,7 +3836,12 @@ espaço       grade de 4px (4, 8, 12, 16, 20, 24, 32, 48); margem da página --m
 tipo         src/styles/tipo.ts: número do destaque 40/44, h1 24/32, KPI 28/32 (24 na faixa, 20 compacto), seção
              16/24, título de cartão 14/20, conversa 15/24, corpo 14/20, secundário 13/18, meta 12/16, rótulo 11/14;
              pesos 400, 500 e 600; centavos do valor-chave em 60% e em meta
-gráfico      --chart-grid #E6EDF6 (grade só horizontal); dica do gráfico no oceano
+gráfico      --chart-grid #E6EDF6 (grade só horizontal); dica do gráfico no oceano; o número do topo troca pelo dia
+             sob o cursor no lugar da dica
+base         cartão com 20px e título em 600; popover e menu em 11,2px com item de 7,2px; tabela densa com
+             cabeçalho de 32px fixo ao rolar e linhas de 36px; KPI com Δ em tag de tom; insights em linha-link com
+             cabeçalho tingido (sai o border-left de 4px); estado vazio com as barras em névoa e o contorno da tela;
+             esqueleto com a forma do widget; cabeçalho de página (CabecalhoDaPagina); barra lateral de 248px
 ```
 
 Why:
@@ -3845,8 +3851,10 @@ contrastes reprovavam (hover do primário e marca de atenção) e o texto tinha 
 dado. Tokens no `globals.css` valem para o app inteiro sem editar tela por tela.
 
 Impacts:
-`src/styles/globals.css` · `src/styles/tipo.ts` · `src/components/widgets/estilo.ts` · `src/components/ui/card.tsx`
-(sombra e padding) · DESIGN.md (Colors, Elevation, Shapes, Typography, Layout) · `.impeccable/design.json`
+`src/styles/globals.css` · `src/styles/tipo.ts` · `src/components/widgets/*` (estilo, tom, cartões, gráficos, widget) ·
+`src/components/domain/*` (data-table, metrica-card, kpi-cell, grafico-por-dia, estado-vazio, goal-mark) ·
+`src/components/shell/*` (barra lateral, cabeçalho, seletor de empresa, cabecalho-da-pagina) · `src/components/ui/card.tsx`
+(anel e padding) · DESIGN.md (Colors, Elevation, Shapes, Typography, Layout, Components) · `.impeccable/design.json`
 
 ---
 
@@ -3882,8 +3890,9 @@ desenha da esquerda para a direita) e é o que faz o vídeo parecer outro produt
 
 Impacts:
 CLAUDE.md (linha "Não decidido": sai a animação) · PRODUCT.md · DESIGN.md (Motion) · `src/components/movimento/*` ·
-`src/app/providers.tsx` · `src/components/shell/app-shell.tsx` · `src/styles/globals.css` (`--dur-*`, `--ease-*`,
-esqueleto, fase com brilho, movimento reduzido do tw-animate)
+`src/app/providers.tsx` · `src/components/shell/app-shell.tsx` · `src/components/shell/app-sidebar.tsx` (o fundo do ativo
+que desliza) · `src/components/ui/tabs.tsx` (o `Indicator` do Base UI: o sublinhado que desliza) · `src/styles/globals.css`
+(`--dur-*`, `--ease-*`, esqueleto, fase com brilho, cresce-x/y, revela-x, movimento reduzido do tw-animate)
 
 ---
 

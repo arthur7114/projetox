@@ -105,6 +105,10 @@
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
     --default-transition-duration: 160ms;
     --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    /* Âmbar de atenção legível (PD-162): o amber-500 do Tailwind dava 2,2:1 no papel como marca; os degraus usados como
+       marca e texto de atenção apontam para os tokens (`--warn-mark` 3,2:1 e `--warn` 5,0:1), em toda tela de uma vez. */
+    --color-amber-500: #D97706;
+    --color-amber-600: #B45309;
 }
 
 :root {
@@ -369,6 +373,46 @@ a[class*="bg-primary "][class*="hover:bg-primary/80"]:is(:hover, :active) {
   }
 }
 
+/* O dado sobe (PD-163): a barra cresce da esquerda (`cresce-x`), a coluna da base (`cresce-y`) e a linha pequena se
+   revela da esquerda para a direita (`revela-x`), uma vez, em 600 ms. O atraso da cascata vai no `animation-delay`.
+   Sem movimento pedido, tudo já pronto. */
+@keyframes cresce-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes cresce-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes revela-x {
+  from {
+    clip-path: inset(-4px 100% -4px -4px);
+  }
+  to {
+    clip-path: inset(-4px -4px -4px -4px);
+  }
+}
+.cresce-x {
+  transform-origin: left;
+  animation: cresce-x var(--dur-5) var(--ease-out) both;
+}
+.cresce-y {
+  transform-origin: bottom;
+  animation: cresce-y var(--dur-5) var(--ease-out) both;
+}
+.revela-x {
+  animation: revela-x var(--dur-5) var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cresce-x,
+  .cresce-y,
+  .revela-x {
+    animation: none;
+  }
+}
+
 /* Movimento reduzido nas animações por classe do tw-animate (popover, menu, gaveta, diálogo): fica a opacidade, saem a
    escala, o deslocamento e o desfoque. As animações da biblioteca motion seguem o `MotionConfig reducedMotion="user"`. */
 @media (prefers-reduced-motion: reduce) {
@@ -481,11 +525,71 @@ a[class*="bg-primary "][class*="hover:bg-primary/80"]:is(:hover, :active) {
 [data-slot="tabs-trigger"][data-active]::after {
   opacity: 1;
 }
+/* O sublinhado desliza de uma aba para a outra (PD-163 · mola curta de 240 ms na curva de chegada). Enquanto o
+   indicador mede a aba (`hidden`), vale o sublinhado parado do gatilho. Sem movimento pedido, troca no lugar. */
+[data-slot="tabs-list"] {
+  position: relative;
+}
+[data-slot="tabs-indicator"] {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: var(--active-tab-width);
+  transform: translateX(var(--active-tab-left));
+  border-radius: 1px;
+  background-color: var(--foreground);
+  transition:
+    transform var(--dur-3) var(--ease-out),
+    width var(--dur-3) var(--ease-out);
+}
+[data-slot="tabs"][data-orientation="vertical"] [data-slot="tabs-indicator"] {
+  display: none;
+}
+[data-slot="tabs"][data-orientation="horizontal"] [data-slot="tabs-list"]:has(> [data-slot="tabs-indicator"]:not([hidden])) > [data-slot="tabs-trigger"]::after {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="tabs-indicator"] {
+    transition: none;
+  }
+}
+
+/* Superfícies que flutuam (PD-162): popover, menu, select e cartão de hover em 11,2px, com o item de dentro em 7,2px
+   (raio concêntrico: 11,2 menos a folga de 4px); a dica escura em 7,2px. A sombra é o nível 3 (`shadow-md` no tema). */
+:is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"], [data-slot="popover-content"], [data-slot="hover-card-content"]) {
+  border-radius: var(--radius-xl);
+}
+:is([data-slot="dropdown-menu-item"], [data-slot="dropdown-menu-radio-item"], [data-slot="dropdown-menu-checkbox-item"], [data-slot="dropdown-menu-sub-trigger"], [data-slot="select-item"], [data-slot="command-item"]) {
+  border-radius: var(--radius-lg);
+}
+[data-slot="tooltip-content"] {
+  border-radius: var(--radius-lg);
+}
 
 /* Cabeçalho de tabela (Geist): 12px, peso médio, em texto secundário; o número da linha é o que se lê. */
 [data-slot="table-head"] {
   font-size: 0.75rem;
+  font-weight: 500;
   color: var(--muted-foreground);
+}
+
+/* Tabela densa (PD-162 · direção visual › 3.6): a primeira coluna fixa ganha uma sombra tingida quando a tabela rola para
+   o lado, pela própria rolagem (sem script); onde o navegador não tem linha do tempo de rolagem, fica sem sombra. */
+@keyframes sombra-da-coluna-fixa {
+  from {
+    box-shadow: none;
+  }
+  to {
+    box-shadow: 8px 0 10px -8px rgb(6 11 24 / 0.18);
+  }
+}
+@supports (animation-timeline: scroll()) {
+  .coluna-fixa {
+    animation: sombra-da-coluna-fixa linear both;
+    animation-timeline: scroll(nearest inline);
+    animation-range: 0 24px;
+  }
 }
 
 /* Estados que precisam ser lidos (critique 2026-09-22). Desabilitado deixa de ser opacidade 50%
