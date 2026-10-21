@@ -2,28 +2,35 @@ import { Chat, useChat } from "@ai-sdk/react"
 import { DefaultChatTransport, type FileUIPart } from "ai"
 import { useCallback, useEffect, useState } from "react"
 
-import { Shimmer } from "@/components/ai-elements/shimmer"
+import { Message, MessageContent } from "@/components/ai-elements/message"
 import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
 import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
-import { AnswerBlocks } from "@/components/shell/ask-answer"
+import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { useAskContext } from "@/components/shell/ask-context"
 import { IaDesligada } from "@/components/shell/ask-panel-sem-dado"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button } from "@/components/ui/button"
-import { WidgetCartao } from "@/components/widgets/widget"
+import { RespostaDaIa } from "@/features/ask-ai/resposta-da-ia"
+import { LuzNaBorda } from "@/features/home/luz-na-borda"
 import { enviarAnexos, MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM } from "@/lib/conta/anexos"
 import { supabase } from "@/lib/conta/cliente"
 import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useIa } from "@/lib/conta/ia"
 import { imagensDaMensagem, textoDaMensagem, type MensagemDaIa } from "@/lib/ia/mensagem"
 import { sugestoesIniciais } from "@/lib/ia/sugestoes"
+import { cn } from "@/lib/utils"
 
 // A conversa no topo do Início (PD-135): a caixa única (PD-105) com o Copiloto do Perguntar à IA (a mesma rota, a mesma
-// gravação da conversa no banco). A caixa e a resposta ficam na coluna de leitura (PD-161), não na largura da página; a
-// resposta abre ali mesmo, embaixo da caixa, com os widgets (PD-104) um embaixo do outro. A pergunta pode levar o print
-// (PD-089), como no painel. "Ver a conversa inteira" leva ao painel expandido, com as mesmas mensagens, para continuar.
-// Carrega sob demanda (o AI SDK e os AI Elements não entram no bundle do Início). Sem custo nem saldo à vista (PD-131).
+// gravação da conversa no banco). A caixa e a resposta ficam na coluna de leitura de 720 px (PD-161), alinhada ao
+// título da tela (PD-164); a resposta abre ali mesmo, embaixo da caixa, sem cartão em volta: a pergunta na bolha e a
+// resposta na ordem da direção visual (PD-165), com as barras trabalhando, o que a IA consultou, a frase, os widgets
+// (PD-104), a evidência e a ação. A pergunta pode levar o print (PD-089), como no painel. "Ver a conversa inteira" leva
+// ao painel expandido, com as mesmas mensagens, para continuar. Ao abrir a tela, uma volta de luz passa na borda da
+// caixa, uma vez. Carrega sob demanda (o AI SDK e os AI Elements não entram no bundle do Início). Sem custo nem saldo à
+// vista (PD-131).
 
+/** O instante do envio da pergunta, para o "pronto em" da resposta. */
+const agora = () => performance.now()
 const SEM_LEITURA_DE_IMAGEM = "O modelo que responde neste espaço não lê imagem."
 
 const ERROS: Record<string, string> = {
@@ -33,19 +40,6 @@ const ERROS: Record<string, string> = {
 
 /** O envio não sai (resposta em andamento, IA desligada): o campo guarda o texto. */
 const NAO_SAIU = new Error("nao_saiu")
-
-type Parte = MensagemDaIa["parts"][number]
-type ParteDeFerramenta = Extract<Parte, { toolCallId: string }>
-const ehFerramenta = (p: Parte): p is ParteDeFerramenta => p.type.startsWith("tool-")
-const emFrase = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) && !/Ads|GA4|Shopify/.test(s) ? s[0].toLowerCase() + s.slice(1) : s)
-
-/** O que a IA está fazendo agora, lido das consultas que chegam (como no Perguntar à IA, contrato 05). */
-function statusDe(resposta: MensagemDaIa | undefined): string {
-  const consultas = resposta?.parts.filter(ehFerramenta) ?? []
-  const aberta = consultas.find((p) => p.state === "input-streaming" || p.state === "input-available")
-  if (aberta) return `Consultando ${emFrase((aberta as { title?: string }).title ?? aberta.type.replace(/^tool-/, ""))}…`
-  return consultas.length ? "Preparando a resposta…" : "Lendo a pergunta…"
-}
 
 export function ConversaDoInicio({ empresa }: { empresa: EmpresaReal }) {
   const { screen, continuarConversa } = useAskContext()
@@ -91,26 +85,33 @@ export function ConversaDoInicio({ empresa }: { empresa: EmpresaReal }) {
   }
 
   return (
-    <div className={`${COLUNA_DA_CONVERSA} flex flex-col gap-3`} data-conversa-da-tela>
+    // A coluna de 720 px alinhada à esquerda, na mesma borda do título e dos números (PD-164).
+    <div className={cn(COLUNA_DA_CONVERSA, "mx-0 flex flex-col gap-4")} data-conversa-da-tela>
       {desligada ? (
-        <div role="status" className="rounded-xl border bg-card px-4 py-3">
+        // A caixa desligada (direção visual › 3.1): no lugar dela, o que falta para a IA responder.
+        <div role="status" className="flex items-start gap-3 rounded-[11.2px] border bg-card px-4 py-3.5 shadow-e1">
+          <BarrasDaMarca modo="parado" className="mt-0.5 size-5" />
           <IaDesligada empresa={empresa} gerente={ia?.gerente} />
         </div>
       ) : (
-        <Conversa
-          key={chat.id}
-          chat={chat}
-          empresa={empresa.id}
-          leImagem={ia?.modelo?.imagem !== false}
-          bloqueado={!ia}
-          aviso={aviso}
-          limparAviso={() => setAviso(null)}
-          onAviso={setAviso}
-          corpo={{ contexto: screen, periodo, comparar }}
-          sugestoes={sugestoesIniciais(screen, vocabDe(empresa.vocabulario))}
-          rodape={ia?.modelo ? `${ia.modelo.nome} responde` : null}
-          onVerInteira={verInteira}
-        />
+        // A luz passa uma vez quando a tela abre, não a cada conversa nova da caixa.
+        <LuzNaBorda className="flex flex-col gap-4">
+          <Conversa
+            key={chat.id}
+            chat={chat}
+            empresa={empresa.id}
+            nome={empresa.nome}
+            leImagem={ia?.modelo?.imagem !== false}
+            bloqueado={!ia}
+            aviso={aviso}
+            limparAviso={() => setAviso(null)}
+            onAviso={setAviso}
+            corpo={{ contexto: screen, periodo, comparar }}
+            sugestoes={sugestoesIniciais(screen, vocabDe(empresa.vocabulario))}
+            rodape={ia?.modelo ? `${ia.modelo.nome} responde` : null}
+            onVerInteira={verInteira}
+          />
+        </LuzNaBorda>
       )}
     </div>
   )
@@ -119,6 +120,7 @@ export function ConversaDoInicio({ empresa }: { empresa: EmpresaReal }) {
 function Conversa({
   chat,
   empresa,
+  nome,
   leImagem,
   corpo,
   bloqueado,
@@ -131,6 +133,8 @@ function Conversa({
 }: {
   chat: Chat<MensagemDaIa>
   empresa: string
+  /** O nome da empresa, no placeholder (o que dá para pedir e sobre quem). */
+  nome: string
   /** O modelo do espaço lê imagem (PD-089). */
   leImagem: boolean
   /** O que cada pergunta leva além das mensagens: o contexto da tela e o período do topo. */
@@ -152,11 +156,14 @@ function Conversa({
   const ocupada = status === "submitted" || status === "streaming"
   // As imagens da pergunta subindo (PD-089): nada mais sai até terminar.
   const [enviando, setEnviando] = useState(false)
+  // O envio da pergunta, para o "pronto em" da resposta.
+  const [enviadaEm, setEnviadaEm] = useState<number | null>(null)
 
   const perguntar = (texto: string): boolean => {
     const q = texto.trim()
     if (!q || ocupada || naFila) return false
     limparAviso()
+    setEnviadaEm(agora())
     if (bloqueado) {
       setNaFila(q)
       return true
@@ -192,6 +199,7 @@ function Conversa({
       throw NAO_SAIU
     }
     limparAviso()
+    setEnviadaEm(agora())
     setEnviando(true)
     const r = await enviarAnexos(empresa, files)
     setEnviando(false)
@@ -210,88 +218,86 @@ function Conversa({
   const iPergunta = messages.findLastIndex((m) => m.role === "user")
   const pergunta = iPergunta >= 0 ? messages[iPergunta] : undefined
   const resposta = iPergunta >= 0 ? messages.slice(iPergunta + 1).findLast((m) => m.role === "assistant") : undefined
-  const answer = resposta?.parts.find((p) => p.type === "data-answer")?.data
-  const widgets = resposta?.parts.flatMap((p) => (p.type === "data-widget" ? [p.data] : [])) ?? []
   const proximas = !ocupada ? (resposta?.parts.findLast((p) => p.type === "data-suggestions")?.data.items ?? []) : []
-  const status_ = ocupada && !answer ? statusDe(resposta) : null
+  const textoDaPergunta = naFila ?? (pergunta ? textoDaMensagem(pergunta) : "")
+  const imagens = pergunta && !naFila ? imagensDaMensagem(pergunta).length : 0
+  // A pergunta saiu e nada voltou (a rede caiu, a API recusou): o erro fica dentro da resposta, com "Tentar de novo".
+  const falhou = !!pergunta && !naFila && !ocupada && !resposta?.parts.some((p) => p.type === "data-answer")
 
   return (
     <>
-      <CaixaDeConversa
-        id="inicio-composer"
-        valor={rascunho}
-        onValor={setRascunho}
-        onEnviar={enviar}
-        status={naFila ? "submitted" : status}
-        onParar={naFila ? () => setNaFila(null) : stop}
-        enviando={enviando}
-        rotulo="Pergunte sobre a sua conta"
-        placeholder="Pergunte sobre a sua conta…"
-        sugestoes={pergunta ? proximas : sugestoes}
-        onSugestao={(s) => void perguntar(s)}
-        sugestoesAbaixo={!pergunta && !naFila}
-        acima={
-          aviso && (
-            <p role="status" className="rounded-xl bg-muted/60 px-3 py-2 text-xs">
-              {aviso}
+        <CaixaDeConversa
+          id="inicio-composer"
+          valor={rascunho}
+          onValor={(v) => setRascunho(v)}
+          onEnviar={enviar}
+          status={naFila ? "submitted" : status}
+          onParar={naFila ? () => setNaFila(null) : stop}
+          enviando={enviando}
+          rotulo="Pergunte sobre a sua conta"
+          placeholder={`Pergunte sobre ${nome}: campanhas, criativos, metas…`}
+          sugestoes={pergunta ? proximas : sugestoes}
+          onSugestao={(s) => void perguntar(s)}
+          sugestoesAbaixo={!pergunta && !naFila}
+          acima={
+            aviso &&
+            !falhou && (
+              <p role="status" className="rounded-lg bg-muted/70 px-3 py-2 text-xs text-ink-2">
+                {aviso}
+              </p>
+            )
+          }
+          rodape={rodape}
+          anexos={{
+            aceita: TIPOS_DE_IMAGEM,
+            maximo: MAXIMO_DE_ANEXOS,
+            tamanho: TAMANHO_MAXIMO,
+            leImagem,
+            semLeitura: SEM_LEITURA_DE_IMAGEM,
+            onErro: (codigo, mensagem) => onAviso(leImagem ? (TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem) : SEM_LEITURA_DE_IMAGEM),
+          }}
+          grande
+        />
+      {(naFila || pergunta) && (
+        // A resposta ali mesmo, sem cartão em volta (a conversa não mora em cartão · DESIGN.md): a pergunta na bolha à
+        // direita e a resposta na largura da coluna.
+        <section aria-label="Resposta da IA" aria-live="polite" className="flex flex-col gap-4 pt-2" data-slot="resposta-do-inicio">
+          <Message key={pergunta?.id ?? "na-fila"} from="user" className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-200">
+            <MessageContent className="rounded-[11.2px] bg-muted text-sm/5">
+              <p>
+                <span className="sr-only">Você perguntou: </span>
+                {textoDaPergunta || "O que a imagem mostra?"}
+                {imagens > 0 && <span className="text-muted-foreground"> (com {imagens === 1 ? "1 imagem" : `${imagens} imagens`})</span>}
+              </p>
+            </MessageContent>
+          </Message>
+          {falhou ? (
+            <p role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px]/[18px] text-bad">
+              {aviso ?? "Não foi possível responder agora."}
+              <Button type="button" variant="outline" size="xs" onClick={() => void perguntar(textoDaPergunta)}>
+                Tentar de novo
+              </Button>
             </p>
-          )
-        }
-        rodape={rodape}
-        anexos={{
-          aceita: TIPOS_DE_IMAGEM,
-          maximo: MAXIMO_DE_ANEXOS,
-          tamanho: TAMANHO_MAXIMO,
-          leImagem,
-          semLeitura: SEM_LEITURA_DE_IMAGEM,
-          onErro: (codigo, mensagem) => onAviso(leImagem ? (TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem) : SEM_LEITURA_DE_IMAGEM),
-        }}
-        grande
-      />
-      {naFila && (
-        <section aria-label="Resposta da IA" aria-live="polite" className="flex flex-col gap-3 rounded-xl border bg-card p-4" data-slot="resposta-do-inicio">
-          <p className="text-sm text-muted-foreground">
-            Você perguntou: <span className="text-foreground">{naFila}</span>
-          </p>
-          <p role="status" className="text-xs">
-            <Shimmer as="span" duration={1.5}>
-              Lendo a pergunta…
-            </Shimmer>
-          </p>
-        </section>
-      )}
-      {!naFila && pergunta && (
-        <section aria-label="Resposta da IA" aria-live="polite" className="flex flex-col gap-3 rounded-xl border bg-card p-4" data-slot="resposta-do-inicio">
-          <p className="text-sm text-muted-foreground">
-            Você perguntou:{" "}
-            <span className="text-foreground">
-              {textoDaMensagem(pergunta) || "o que a imagem mostra"}
-              {imagensDaMensagem(pergunta).length > 0 && <span className="text-muted-foreground"> (com {imagensDaMensagem(pergunta).length === 1 ? "1 imagem" : `${imagensDaMensagem(pergunta).length} imagens`})</span>}
-            </span>
-          </p>
-          {status_ && (
-            <p role="status" className="text-xs">
-              <Shimmer as="span" duration={1.5}>
-                {status_}
-              </Shimmer>
-            </p>
-          )}
-          {(() => {
-            const desenhos =
-              widgets.length > 0 ? (
-                // Um embaixo do outro, na largura da coluna (PD-161): cada widget com espaço para ler.
-                <div className="flex flex-col gap-3">
-                  {widgets.map((w, i) => (
-                    <WidgetCartao key={`${w.tipo}-${i}`} w={w} cx={{ moeda: w.moeda ?? "BRL", somenteLeitura: false, compacto: true }} className="gap-3 py-3 [--card-spacing:--spacing(3)]" />
-                  ))}
-                </div>
-              ) : null
-            return answer ? <AnswerBlocks a={answer} widgets={desenhos} onRetry={!ocupada ? () => void perguntar(textoDaMensagem(pergunta)) : undefined} /> : desenhos
-          })()}
-          {!ocupada && resposta && (
-            <Button type="button" variant="outline" size="sm" onClick={onVerInteira} className="self-start">
-              Ver a conversa inteira
-            </Button>
+          ) : (
+            <RespostaDaIa
+              key={resposta?.id ?? `pendente-${pergunta?.id ?? "fila"}`}
+              mensagem={naFila ? undefined : resposta}
+              respondendo={!!naFila || ocupada}
+              aoVivo
+              comImagem={imagens > 0}
+              desde={enviadaEm}
+              ultima
+              onRefazer={!ocupada && !naFila && pergunta ? () => void perguntar(textoDaMensagem(pergunta)) : undefined}
+              depois={
+                !ocupada &&
+                !naFila &&
+                resposta && (
+                  <Button type="button" variant="outline" size="sm" onClick={onVerInteira} className="mt-1 self-start">
+                    Ver a conversa inteira
+                  </Button>
+                )
+              }
+            />
           )}
         </section>
       )}

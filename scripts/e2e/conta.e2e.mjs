@@ -535,6 +535,18 @@ try {
   ok(await visivel(a.getByRole("link", { name: /^CPA: R\$.+Abrir no Desempenho$/ })), "o número grande leva ao Desempenho na métrica")
   ok(await visivel(a.locator('[data-tipo="cascata_meta"]')) && (await visivel(a.getByText("Sem meta de conversões neste mês.")) || await visivel(a.getByText("A cascata acompanha o mês corrente."))), "a cascata da meta, sem meta de conversões: diz o que mostra e leva a Metas")
   ok(!(await a.locator("main").getByText(/crédito|saldo/i).count()), "Início sem crédito nem saldo à vista (PD-131)")
+  // A abertura do Início (PD-164): o resultado no oceano com o número que rola e a área que desenha, os quatro números
+  // com a tag da variação e os Insights em colunas com o cabeçalho tingido. A foto da primeira tela em 1440 × 900 (a do
+  // vídeo), depois de a entrada terminar.
+  const tamanhoAntesDaAbertura = a.viewportSize()
+  await a.setViewportSize({ width: 1440, height: 900 })
+  await a.goto(`${APP}/`)
+  const destaque = a.locator("[data-destaque]")
+  ok(await visivel(destaque) && (await destaque.getByRole("link", { name: /^Conversões: .+Abrir no Desempenho$/ }).count()) === 1, "Início: o resultado em destaque no oceano, levando ao Desempenho")
+  ok((await a.locator('[data-slot="coluna-de-insights"]').count()) >= 1 && (await a.locator('[data-slot="coluna-de-insights"][data-tom="ruim"]').count()) === 1, "Insights: as colunas com o cabeçalho do tom, Precisa de ação em vermelho")
+  await a.waitForTimeout(1800)
+  await a.screenshot({ path: `${FOTOS}/01-inicio-abertura-1440.png` })
+  if (tamanhoAntesDaAbertura) await a.setViewportSize(tamanhoAntesDaAbertura)
   // A conversa no topo (PD-135): o botão Perguntar à IA do topo sai, a resposta abre ali e leva à conversa inteira.
   ok(!(await a.getByRole("button", { name: "Perguntar à IA" }).count()), "Início: sem o botão Perguntar à IA no topo, redundante com a caixa da página")
   const campoDoInicio = a.getByRole("textbox", { name: "Pergunte sobre a sua conta" })
