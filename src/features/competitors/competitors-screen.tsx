@@ -266,7 +266,7 @@ function SeuSite({ empresa, mercado }: { empresa: EmpresaReal; mercado: MercadoD
           acao={
             mercado.palavras > 0 ? (
               <Link to="/competitors/posicoes" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-                Ver as {mercado.palavras} palavras acompanhadas
+                {mercado.palavras === 1 ? "Ver a palavra acompanhada" : `Ver as ${mercado.palavras} palavras acompanhadas`}
               </Link>
             ) : undefined
           }

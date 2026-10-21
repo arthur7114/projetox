@@ -1252,6 +1252,8 @@ try {
   ok(await visivel(a.getByRole("link", { name: "Concorrente E2e" })) && await visivel(a.getByRole("link", { name: "Posições (1)" })), "Concorrentes: o concorrente e a palavra do projeto")
   ok(await visivel(a.getByText("norte-e2e.com.br no Google")), "Concorrentes: o site do projeto, com o domínio limpo")
   ok(await visivel(a.getByText(/Etapa pulada: prompts de IA/)) && await visivel(a.getByRole("link", { name: "Encontrar a página" })), "Concorrentes: a etapa pulada e o passo que traz os anúncios")
+  // Sem DataForSEO e SearchAPI (PD-176): a Configuração pendente de cada fonte mostra o que vai aparecer e a ação do agora.
+  ok((await a.getByRole("heading", { name: "Configuração pendente" }).count()) === 2 && await visivel(a.getByRole("link", { name: "Ver a palavra acompanhada" })), "Concorrentes: Configuração pendente do SEO e dos anúncios, com a palavra acompanhada")
   await a.screenshot({ path: `${FOTOS}/17-concorrentes-1440.png`, fullPage: true })
   await a.goto(`${APP}/competitors/novo`)
   ok(await visivel(a.getByRole("heading", { name: "Projeto quase pronto" })), "quem já tem projeto não vê o começo de novo: abre o resumo do projeto")
@@ -1297,6 +1299,7 @@ try {
   await a.screenshot({ path: `${FOTOS}/17-geo-perguntas.png` })
   await a.goto(`${APP}/geo`)
   ok(await visivel(a.getByText(/^1 pergunta em 4 IAs/)) && await a.getByRole("button", { name: "Rodar agora" }).isDisabled() && await visivel(a.getByText("A coleta ainda não está configurada.")), "GEO: Rodar agora bloqueado com o motivo")
+  ok(await visivel(a.getByRole("heading", { name: "Perguntas da primeira coleta" })) && await visivel(a.getByRole("cell", { name: pergunta })), "GEO: sem coleta, a pergunta aparece entre as da primeira coleta (PD-176)")
   await a.screenshot({ path: `${FOTOS}/17-geo.png` })
   {
     const tamanho = a.viewportSize()
