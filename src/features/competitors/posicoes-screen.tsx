@@ -112,7 +112,7 @@ function Posicoes({ empresa }: { empresa: string }) {
         dominio && lista.length > 0 ? (
           <>
             {falhaDoConferir && (
-              <span role="alert" className="text-xs text-destructive">
+              <span role="alert" className="text-xs text-bad">
                 {falhaDoConferir}
               </span>
             )}
@@ -138,7 +138,7 @@ function Posicoes({ empresa }: { empresa: string }) {
 
   if (mercado.erro && !mercado.dados) {
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
         {cabecalho}
         <EstadoDaConsulta erro={mercado.erro} tentar={mercado.recarregar} />
       </div>
@@ -146,7 +146,7 @@ function Posicoes({ empresa }: { empresa: string }) {
   }
   if (!mercado.dados) {
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6" aria-busy>
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8" aria-busy>
         {cabecalho}
         <Skeleton className="h-32 w-full rounded-xl" />
         <Skeleton className="h-96 w-full rounded-xl" />
@@ -155,7 +155,7 @@ function Posicoes({ empresa }: { empresa: string }) {
   }
   if (!dominio) {
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
         {cabecalho}
         <Lacuna titulo="Falta o site da empresa" acao={<Link to="/competitors/novo" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>Cadastrar o site</Link>}>
           As posições são as do site da empresa no Google. Cadastre o site e escolha as palavras-chave para acompanhar.
@@ -165,7 +165,7 @@ function Posicoes({ empresa }: { empresa: string }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       {cabecalho}
 
       {palavras.dados && lista.length > 0 && (
@@ -175,8 +175,8 @@ function Posicoes({ empresa }: { empresa: string }) {
               <NumeroDoTopo rotulo="Palavras acompanhadas" valor={`${lista.length}`} dica={`Até ${LIMITE} por empresa`} />
               <NumeroDoTopo rotulo="No top 3" valor={top3} />
               <NumeroDoTopo rotulo="No top 10" valor={top10} />
-              <NumeroDoTopo rotulo="Subiram" valor={<span className={cn(subiram > 0 && "text-emerald-700")}>{subiram}</span>} dica="Desde a conferência anterior" />
-              <NumeroDoTopo rotulo="Caíram" valor={<span className={cn(cairam > 0 && "text-destructive")}>{cairam}</span>} dica="Desde a conferência anterior" />
+              <NumeroDoTopo rotulo="Subiram" valor={<span className={cn(subiram > 0 && "text-good")}>{subiram}</span>} dica="Desde a conferência anterior" />
+              <NumeroDoTopo rotulo="Caíram" valor={<span className={cn(cairam > 0 && "text-bad")}>{cairam}</span>} dica="Desde a conferência anterior" />
             </dl>
           </CardContent>
         </Card>
@@ -185,7 +185,7 @@ function Posicoes({ empresa }: { empresa: string }) {
       <Adicionar empresa={empresa} existentes={lista.map((p) => p.palavra)} carregando={!palavras.dados} aoSalvar={palavras.recarregar} />
 
       {palavras.erro && !palavras.dados ? (
-        <EstadoDaConsulta erro={palavras.erro} tentar={palavras.recarregar} />
+        <EstadoDaConsulta erro={palavras.erro} tentar={palavras.recarregar} previa={{ tipo: "numeros", itens: ["Acompanhadas", "Na primeira página", "Subiram", "Caíram"], grafico: "Posição ao longo do tempo" }} />
       ) : !palavras.dados ? (
         <Skeleton className="h-96 w-full rounded-xl" />
       ) : lista.length === 0 ? (
@@ -247,7 +247,7 @@ function Adicionar({ empresa, existentes, carregando, aoSalvar }: { empresa: str
               {salvando ? "Adicionando…" : novas.length > 1 ? `Adicionar ${novas.length}` : "Adicionar"}
             </Button>
             {erro && (
-              <p id="erro-das-palavras" role="alert" className="text-xs text-destructive">
+              <p id="erro-das-palavras" role="alert" className="text-xs text-bad">
                 {erro}
               </p>
             )}
@@ -269,7 +269,7 @@ function Posicao({ p }: { p: PalavraAcompanhada }) {
     <span className="inline-flex items-baseline justify-end gap-2">
       <span className="font-medium">{p.posicao}</span>
       {v !== null && v !== 0 && (
-        <span className={cn("inline-flex items-center gap-0.5 text-xs", v > 0 ? "text-emerald-700" : "text-destructive")}>
+        <span className={cn("inline-flex items-center gap-0.5 text-xs", v > 0 ? "text-good" : "text-bad")}>
           {v > 0 ? <ArrowUp aria-hidden className="size-3" /> : <ArrowDown aria-hidden className="size-3" />}
           {Math.abs(v)}
           <span className="sr-only">{v > 0 ? " posições acima" : " posições abaixo"}</span>
@@ -372,7 +372,7 @@ function TabelaDePosicoes({ lista, aoRemover }: { lista: PalavraAcompanhada[]; a
               <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-1">
                   {falha?.id === p.id && (
-                    <span role="alert" className="text-xs text-destructive">
+                    <span role="alert" className="text-xs text-bad">
                       {falha.texto}
                     </span>
                   )}

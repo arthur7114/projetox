@@ -8,14 +8,14 @@ import { StatusNote } from "@/components/domain/status-note"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CorpoDoWidget, WidgetCartao } from "@/components/widgets/widget"
-import { CabecalhoDoMercado, Dificuldade, EstadoDaConsulta, FaixaDeBusca, Intencoes, Lacuna, NumeroDoTopo } from "@/features/competitors/componentes"
+import { CabecalhoDoMercado, Dificuldade, EstadoDaConsulta, FaixaDeBusca, FaixaDeNumeros, Intencoes, Lacuna, NumeroDaFaixa } from "@/features/competitors/componentes"
 import { widgetDeFaixas, widgetMensal } from "@/features/competitors/widgets"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import {
@@ -80,7 +80,7 @@ function Trafego({ empresa }: { empresa: EmpresaReal }) {
   const esperandoProjeto = !dominioDaUrl && mercado.carregando
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <div className="relative">
         <CabecalhoDoMercado titulo="Tráfego" detalhe={dominio ? `para ${dominio}` : undefined} />
         <StatusNote message={aviso} />
@@ -97,7 +97,7 @@ function Trafego({ empresa }: { empresa: EmpresaReal }) {
       />
 
       {falha && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-bad">
           {falha}
         </p>
       )}
@@ -188,18 +188,14 @@ function VisaoCarregada({ v, mudar }: { v: VisaoDoDominio; mudar: Mudar }) {
         ]}
       />
 
-      <Card>
-        <CardContent>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 lg:grid-cols-6">
-            <NumeroDoTopo rotulo="Tráfego orgânico/mês" valor={compacto(v.trafegoOrganico)} dica="Visitas estimadas do Google por mês" />
-            <NumeroDoTopo rotulo="Tráfego pago" valor={compacto(v.trafegoPago)} dica="Visitas estimadas de anúncios no Google por mês" />
-            <NumeroDoTopo rotulo="Palavras-chave orgânicas" valor={compacto(v.palavrasOrganicas)} variacao={v.palavrasNovas > 0 ? `+${numero(v.palavrasNovas)}` : undefined} />
-            <NumeroDoTopo rotulo="Autoridade do domínio" valor={v.autoridade ?? "—"} dica="De 0 a 100, pela força dos backlinks" />
-            <NumeroDoTopo rotulo="Backlinks" valor={compacto(v.backlinks)} variacao={v.backlinksNovos && v.backlinksNovos > 0 ? `+${numero(v.backlinksNovos)}` : undefined} />
-            <NumeroDoTopo rotulo="Valor do tráfego" valor={reaisCurto(v.valorDoTrafego)} dica="Quanto o tráfego orgânico custaria em anúncios por mês" />
-          </dl>
-        </CardContent>
-      </Card>
+      <FaixaDeNumeros rotulo={`Tráfego de ${v.dominio}`}>
+        <NumeroDaFaixa rotulo="Tráfego orgânico" valor={compacto(v.trafegoOrganico)} detalhe="visitas por mês" dica="Visitas estimadas do Google por mês" />
+        <NumeroDaFaixa rotulo="Tráfego pago" valor={compacto(v.trafegoPago)} detalhe="visitas por mês" dica="Visitas estimadas de anúncios no Google por mês" />
+        <NumeroDaFaixa rotulo="Palavras-chave" valor={compacto(v.palavrasOrganicas)} variacao={v.palavrasNovas > 0 ? numero(v.palavrasNovas) : undefined} detalhe="orgânicas" />
+        <NumeroDaFaixa rotulo="Autoridade" valor={v.autoridade === null ? "—" : String(v.autoridade)} detalhe="de 0 a 100" dica="Autoridade do domínio, de 0 a 100, pela força dos backlinks" />
+        <NumeroDaFaixa rotulo="Backlinks" valor={compacto(v.backlinks)} variacao={v.backlinksNovos && v.backlinksNovos > 0 ? numero(v.backlinksNovos) : undefined} detalhe={v.dominiosReferentes !== null ? `de ${compacto(v.dominiosReferentes)} domínios` : undefined} />
+        <NumeroDaFaixa rotulo="Valor do tráfego" valor={reaisCurto(v.valorDoTrafego)} detalhe="por mês, em anúncio" dica="Quanto o tráfego orgânico custaria em anúncios por mês" />
+      </FaixaDeNumeros>
 
       <Card className="min-w-0 gap-4" data-slot="widget">
         <Tabs value={serie} onValueChange={(s) => setSerie(s as Serie)} className="gap-4">
@@ -523,14 +519,14 @@ function Posicao({ p }: { p: Pick<PalavraDoDominio, "posicao" | "posicaoAnterior
     <span className="inline-flex items-baseline justify-end gap-1.5">
       {p.posicao}
       {p.nova ? (
-        <span className="text-xs text-emerald-700">nova</span>
+        <span className="text-xs text-good">nova</span>
       ) : dif > 0 ? (
-        <span className="text-xs text-emerald-700">
+        <span className="text-xs text-good">
           <span aria-hidden>↑{dif}</span>
           <span className="sr-only">subiu {dif}</span>
         </span>
       ) : dif < 0 ? (
-        <span className="text-xs text-destructive">
+        <span className="text-xs text-bad">
           <span aria-hidden>↓{-dif}</span>
           <span className="sr-only">caiu {-dif}</span>
         </span>
@@ -649,7 +645,7 @@ function PaginasMaisVisitadas({ empresa, dominio }: { empresa: EmpresaReal; domi
 /** As palavras de uma página, lidas só quando a linha abre. */
 function PalavrasDaPagina({ empresa, dominio, url }: { empresa: EmpresaReal; dominio: string; url: string }) {
   const { dados, erro, recarregar } = usePalavrasDoDominio(empresa.id, dominio, url)
-  if (erro) return <EstadoDaConsulta erro={erro} tentar={recarregar} className="m-4 w-auto" />
+  if (erro) return <EstadoDaConsulta erro={erro} tentar={recarregar} className="m-4 w-auto" compacto />
   if (!dados)
     return (
       <div className="flex flex-col gap-2 p-4" aria-busy>
@@ -796,7 +792,7 @@ function SitesSemelhantes({
                           <span className="px-2 text-xs text-muted-foreground">Seu site</span>
                         ) : jaE ? (
                           <span className="inline-flex items-center gap-1 px-2 text-xs text-muted-foreground">
-                            <Check aria-hidden className="size-3 text-emerald-700" />
+                            <Check aria-hidden className="size-3 text-good" />
                             Concorrente
                           </span>
                         ) : (
@@ -944,7 +940,7 @@ function BotaoAcompanhar({ palavra, acompanhar: a }: { palavra: string; acompanh
   if (a.feitas.has(palavra))
     return (
       <span className="inline-flex items-center gap-1 px-2 text-xs whitespace-nowrap text-muted-foreground">
-        <Check aria-hidden className="size-3 text-emerald-700" />
+        <Check aria-hidden className="size-3 text-good" />
         Em Posições
       </span>
     )

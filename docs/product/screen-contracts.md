@@ -51,12 +51,12 @@ sem variáveis do banco        sem sessão                 sessão, sem empresa 
 > do contrato e seguem estáveis; o que o usuário lê na tela usa o glossário de PD-023 e o menu da PD-065 (Início ·
 > Inteligência (Dashboards · Relatórios · Metas) · Análise competitiva · Monitor de GEO · Marketing OS · Formações · Processos · Serviços · Administração (Integrações · Configurações); fora do menu: Desempenho · E-commerce · Achados).
 
-## SCREEN 01 Home · PD-001 · PD-011 · PD-014 · PD-135 a PD-138
+## SCREEN 01 Home · PD-001 · PD-011 · PD-014 · PD-135 a PD-138 · PD-164 · PD-165
 
 Purpose: em < 30 s: perguntar sobre a conta, ver como a mídia está contra o plano do mês, para onde vai no ritmo atual e o que precisa de ação; sem dado da Meta Ads, o que falta para começar.
 Entry: login (abre a empresa aberta) · logo · menu Início · trilha dos Achados.
 Context: empresa aberta · período · comparação. A pergunta da caixa do Início (e o Perguntar à IA) leva a frase do ritmo, os números grandes e até 3 achados de Precisa de ação; sem dado, os passos de Comece por aqui e o estado de cada um.
-User sees: 1 cabeçalho: título, **frase do ritmo** do resultado com a contagem de ação, "Meta Ads · {conta} · {frescor}" · 2 **conversa** (PD-135): a caixa única com sugestões e microfone; a resposta abre embaixo dela, com os widgets, e "Ver a conversa inteira" · 3 **cinco números grandes** (PD-136; quem vende: Conversões · CPA · ROAS · Investimento · CTR; quem capta ou conversa: resultado · custo · CTR · Investimento · CPM), cada um com a variação, a meta numa linha própria e a minilinha, levando ao Desempenho na métrica · 4 **cascata da meta** do resultado (PD-137) e, ao lado, Em acompanhamento · 5 **Insights** em três colunas por cor (Precisa de ação vermelho · Pode melhorar amarelo · Indo bem verde), cada item um cartão clicável. Sem dado da Meta Ads: **Comece por aqui** no lugar de tudo isso.
+User sees: 1 cabeçalho: título, **frase do ritmo** do resultado com a contagem de ação, "Meta Ads · {conta} · {frescor}" · 2 **conversa** (PD-135 · PD-164): a caixa única com sugestões e microfone, na coluna de 720 px na borda do título; a resposta abre embaixo dela, na ordem da PD-165 (trabalho, consultas, a frase, os widgets, a evidência, o próximo passo), e "Ver a conversa inteira" · 3 **cinco números grandes** (PD-136 · PD-164; quem vende: Conversões · CPA · ROAS · Investimento · CTR; quem capta ou conversa: resultado · custo · CTR · Investimento · CPM): o resultado em destaque no oceano (número que rola, a meta com o dia, a área do acumulado e a projeção) e os outros quatro em 2 × 2, cada um com a variação numa tag do tom, a minilinha e a meta numa linha própria, levando ao Desempenho na métrica · 4 **cascata da meta** do resultado (PD-137) e, ao lado, Em acompanhamento · 5 **Insights** em três colunas com o cabeçalho tingido do tom (Precisa de ação vermelho · Pode melhorar amarelo · Indo bem verde), cada item uma linha-link. Sem dado da Meta Ads: **Comece por aqui** no lugar de tudo isso.
 Primary actions: perguntar na caixa · Ver a conversa inteira → 05 expandido · número grande → 02 Desempenho na métrica · insight → achado 04.1, campanha 02.3 ou Desempenho na métrica (o da conta inteira) · Ver todos os achados → 04 · passo de Comece por aqui → o lugar que o resolve.
 Secondary actions: Definir meta (→ 07 com a métrica) · Ver este mês (cascata fora do mês) · período · comparação. Sem o botão Perguntar à IA no topo enquanto o Início com dado está aberto ("/" leva à caixa da página).
 Output: direção (onde olhar agora), uma resposta sobre a conta ou o próximo passo para ter dado.
@@ -288,6 +288,38 @@ Meta Ads · GD · atualizada até 14:05 de hoje
 └──────────────────────────────────────────────────────────────────────────┘
 borda à esquerda: vermelho · amarelo · verde · cada cartão é um link inteiro
 celular: conversa → números (2 colunas) → cascata → Em acompanhamento → Insights (um grupo embaixo do outro)
+```
+
+- 2026-10-21 — **Passada visual para o vídeo (PD-164 · PD-165 · direção visual de 20/10 › 5 Início)** (`inicio-empresa-real.tsx` · `destaque.tsx` · `numero-grande.tsx` · `insights.tsx` · `luz-na-borda.tsx` · `conversa-do-inicio.tsx` · `features/ask-ai/resposta-da-ia.tsx`)
+  - Status: Implementado
+  - Date: 2026-10-21
+  - Decision: uma borda só na tela (o título, a frase do ritmo em `ink-2`, a caixa de 720 px e os números começam na mesma linha); o resultado vira o destaque no oceano (5/12) ao lado dos outros quatro em 2 × 2 (7/12), com o número em Poppins 40 que rola enquanto a área ciano desenha, e os quatro entram em cascata, cada um rolando do zero; os quatro números seguem no widget numero da biblioteca (que ganhou o número que rola, a tag da variação e a minilinha) dentro do cartão-link; o cabeçalho é o CabecalhoDaPagina da base; a cascata sem meta é o EstadoVazio da base (as barras em névoa sobre o contorno do gráfico) com Definir meta; os Insights viram três cartões com o cabeçalho tingido (fundo, marca, nome, contagem e Ver todos) e as linhas-link do widget insights, sem a borda esquerda colorida; a resposta da caixa sai do cartão e segue a ordem da PD-165 (a pergunta na bolha à direita); a falha da pergunta fica dentro da resposta, em vermelho, com "Tentar de novo"; a caixa desligada mostra as barras em névoa e o que falta; uma volta de luz do azul ao ciano passa na borda da caixa ao abrir, uma vez; o esqueleto tem a geometria da tela.
+  - Why: o Início é a primeira tela do vídeo dos investidores (21/10): a primeira impressão em 1440 px precisa de peso, hierarquia e movimento com propósito, sem sair da marca.
+  - Impacts: 05 (a mesma resposta) · e2e (a foto `01-inicio-abertura-1440.png`, o destaque e as colunas dos Insights) · biblioteca de widgets (no change: o Início usa os dados e as contas dela; o widget numero e o insights seguem para chat e dashboards).
+
+```
+Início
+Conversões: 132 até o dia 21. No ritmo atual, 195 no fim do mês. 2 achados precisam de ação.       ink-2
+Meta Ads · Loja X · atualizada até 14:05 de hoje
+┌ Pergunte sobre Loja X: campanhas, criativos, metas… ─────────┐   720 px, na borda do título
+│ 📎 🎙                                                     (↑) │   a luz passa na borda uma vez
+└───────────────────────────────────────────────────────────────┘
+[Como está o mês até agora?] [Qual campanha tem o melhor CPA?] [O que mudou…]
+┏ Conversões (oceano) ──── ↑12% vs ant. ┓ ┌ CPA ────────── ↗ ┐ ┌ ROAS ──────────┐
+┃ 132                                    ┃ │ R$ 7,57          │ │ 3,2x           │
+┃ 55% da meta de 242, dia 21 de 31       ┃ │ [↑ 4%] vs ant.   │ │ [↓ 8%] vs ant. │
+┃ ░░▒▒▓▓ área ciano · · · projeção       ┃ │ ▁▂▃▅▆ minilinha  │ │ ▁▂▂▃▄          │
+┃ No ritmo atual, 195 no fim do mês      ┃ │ ✓ dentro do teto │ │ ✕ abaixo da meta│
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ ├ Investimento ───┤ ├ CTR ───────────┤
+                                            └──────────────────┘ └────────────────┘
+┌ Meta de conversões de outubro ─────────────┐ ┌ Em acompanhamento  1 ┐
+Insights 7                                                     leitura por IA
+┌▓ ✕ Precisa de ação [3]  Ver todos ┐ ┌▓ ● Pode melhorar [2] ┐ ┌▓ ✓ Indo bem [2] ┐
+│ CPA +60% na Prospecção          → │ │ Remarketing com o    │ │ CTR estável      │
+│ Prospecção · CPA R$ 31 vs R$ 19   │ │ menor CPA            │ │ CTR parecido…    │
+└───────────────────────────────────┘ └──────────────────────┘ └──────────────────┘
+▓ cabeçalho no fundo do tom · cada linha é um link, a seta aparece no hover
+celular: conversa → destaque → números (2 colunas) → cascata → Em acompanhamento → Insights
 ```
 
 ---
@@ -587,7 +619,7 @@ folha ?criativo=<id>
 - 2026-10-21 — **Passada visual: grade que sobe, ordem, chips de conjunto e a gaveta com o player (PD-162 · PD-163 · PD-173)**
   Status: Implementado
   Date: 2026-10-21
-  Decision: cabeçalho com a frase de dado da campanha (investimento, resultado e custo de cada um, o custo contra a comparação e quantos achados abertos) em `--ink-2`; status, objetivo, orçamento e frescor em 12 muted; 32 px entre blocos. **Anúncios e criativos**: Cartões | Lista | Matriz no controle segmentado com o indicador que desliza; segunda linha com os chips de conjunto (Todos · cada conjunto com a contagem, escolha múltipla, a partir de dois conjuntos) e **Ordenar** (Maior investimento · Mais <resultado> · Menor <custo> · Maior CTR · Melhor avaliação, guardada por pessoa); abrir um conjunto na tabela segue filtrando e fechar tira; "Mostrar todos" limpa o filtro sem fechar as linhas. Grade de colunas de 220 px no mínimo (4 a 1280, 2 no celular), cartões em cascata e a miniatura que sobe de baixo para cima com o selo chegando no fim; reordenar até 20 desliza. Trocar a visão cruza por opacidade. Os gráficos por criativo viram rankings com a miniatura e a parte no total; idade e gênero seguem. **O que os criativos dizem**: o quadro 2 × 2 com o tom de cada quadrante e a miniatura de cada criativo; Para parar com a miniatura; O que testar com as barras e a fase enquanto a IA lê. **Gaveta** de 560 px: player em oceano (vídeo mudo em laço ao abrir, Pausar, barra do andamento em ciano; imagem e carrossel na prévia grande), avaliação e saturação com o porquê, investimento, resultado e custo que rolam, **Análise do criativo** (resumo em 15/24, Dor ou oferta, Gancho, Chamada para ação e Formato em linhas, Ângulos, Gatilhos e Elementos em tags, Frente ao cliente ideal no poço, transcrição recolhida, a leitura da IA com a data), texto do anúncio, os outros números, por dia, os últimos 7 dias e idade e gênero (investimento e resultado); "Perguntar à IA sobre este criativo" fixo no pé.
+  Decision: cabeçalho com a frase de dado da campanha (investimento, resultado e custo de cada um, o custo contra a comparação e quantos achados abertos) em `--ink-2`; status, objetivo, orçamento e frescor em 12 muted; 32 px entre blocos. **Anúncios e criativos**: Cartões | Lista | Matriz no controle segmentado com o indicador que desliza; segunda linha com os chips de conjunto (Todos · cada conjunto com a contagem, escolha múltipla, a partir de dois conjuntos) e **Ordenar** (Maior investimento · Mais <resultado> · Menor <custo> · Maior CTR · Melhor avaliação, guardada por pessoa); abrir um conjunto na tabela segue filtrando e fechar tira; "Mostrar todos" limpa o filtro sem fechar as linhas. Grade de colunas de 220 px no mínimo (4 a 1280), a mesma dos anúncios do Mercado (PD-178), cartões em cascata e a miniatura que sobe de baixo para cima com o selo chegando no fim; reordenar até 20 desliza. Trocar a visão cruza por opacidade. Os gráficos por criativo viram rankings com a miniatura e a parte no total; idade e gênero seguem. **O que os criativos dizem**: o quadro 2 × 2 com o tom de cada quadrante e a miniatura de cada criativo; Para parar com a miniatura; O que testar com as barras e a fase enquanto a IA lê. **Gaveta** de 560 px: player em oceano (vídeo mudo em laço ao abrir, Pausar, barra do andamento em ciano; imagem e carrossel na prévia grande), avaliação e saturação com o porquê, investimento, resultado e custo que rolam, **Análise do criativo** (resumo em 15/24, Dor ou oferta, Gancho, Chamada para ação e Formato em linhas, Ângulos, Gatilhos e Elementos em tags, Frente ao cliente ideal no poço, transcrição recolhida, a leitura da IA com a data), texto do anúncio, os outros números, por dia, os últimos 7 dias e idade e gênero (investimento e resultado); "Perguntar à IA sobre este criativo" fixo no pé.
   Why: pedido do William (ver a prévia, o melhor e o pior de cara, filtrar pelo conjunto) e direção visual de 20/10 › 3.5 e 5; o momento autoral da tela é a grade que sobe (PD-163).
   Impacts: `campanha-empresa-real.tsx` · `criativos/*` · `components/controle-segmentado.tsx` · `CabecalhoDaPagina`, `EstadoVazio` (forma grade e gráfico) e o `Selo` de `widgets/tom.tsx` da base · `scripts/e2e/conta.e2e.mjs` (a ordem, o controle, o player e as fotos depois da subida).
   States novos: carregando com a geometria da grade (miniatura 4:5, nome e números) · vazio do bloco ("Nenhum anúncio com investimento") · filtro sem criativo ("Nenhum criativo neste conjunto" + Mostrar todos) · matriz sem pontos ("Nenhum ponto para a matriz") · vídeo que a Meta não entrega (fica a prévia) · movimento reduzido (vídeo parado com Tocar; nada sobe) · IA lendo o criativo ("Lendo o criativo, o texto do anúncio e o dossiê da empresa…").
@@ -1269,6 +1301,7 @@ IA desligada (quem gerencia)    Leitura falhou                Sem empresa
 
 - 2026-10-20 — **Conversa vinda do Início (PD-135).** A caixa do Início pergunta pela mesma rota e grava a mesma conversa; "Ver a conversa inteira" abre este painel expandido com o id e as mensagens dela (sem esperar a gravação no banco) e o contexto do Início, para continuar. No Início com dado o botão Perguntar à IA do topo sai e o "/" leva à caixa da página; nas outras telas nada muda.
 - 2026-10-21 — **Coluna de leitura no expandido e criativos com miniatura (PD-160 · PD-161).** O expandido passa de 768 para 720 px, a coluna de todas as conversas; o painel segue na largura dele. A caixa ganha o acabamento da direção visual e o microfone com as barras da marca (nunca vermelho; Esc para). Resposta sobre criativos traz a grade com a miniatura; tabela, ranking e dispersão por anúncio também levam a miniatura.
+- 2026-10-21 — **A resposta na ordem da direção visual, com as barras trabalhando (PD-165).** Status: Implementado. A resposta (`features/ask-ai/resposta-da-ia.tsx`, a mesma do Início) segue: trabalho (as barras que sobem e a fase com brilho; pronta, a linha vira "Copiloto de Growth" e "pronto em 6s"), "✓ Consultou …" que abre o detalhe, a frase do dado sem o rótulo (14 px no painel, 15 no expandido), os widgets depois dela (entram com opacidade e escala), interpretação e hipótese com o prefixo, a recomendação como próximo passo numerado com os botões, e as ações da mensagem (fontes à esquerda; copiar que vira ✓, perguntar de novo, Útil e Não útil à direita, no hover e sempre na última). A pergunta saindo já mostra o trabalho no lugar da resposta (sai a linha de status solta no fim da conversa). A conversa reaberta aparece pronta. Why: direção visual de 20/10 › 3.2 e 3.10; o chat "zoadinho" do William. Impacts: `ask-conversation.tsx` (só o bloco da resposta e o status) · 01.
 
 ---
 
@@ -3313,10 +3346,10 @@ Entry: menu Mercado › Concorrentes (`/competitors`) · paleta · ferramentas d
 Context: empresa aberta; o projeto (o site) e os concorrentes do banco. Perguntar à IA recebe o site, os concorrentes e os números de anúncios.
 User sees (abas no topo: Concorrentes · Anúncios · Tráfego · Palavras-chave · Backlinks · Posições · Auditoria do site):
 - **Sem projeto:** o painel vazio do Ubersuggest, "Adicione o site e veja quem disputa o seu público", com o campo e os três passos numerados (site · concorrentes · anúncios). "Adicionar site" cria o projeto e abre o fluxo (PD-159).
-- **Concorrentes (17M):** o projeto parado numa etapa (as 4 com o estado de cada uma e Continuar) ou, pronto, a etapa pulada com "Fazer agora" · o limite do mês, se acabou · o site no Google (tráfego, palavras, autoridade, backlinks, valor do tráfego, tráfego por mês) · os concorrentes em cartões (dossiê curto, os quatro números de anúncios, plataformas; sem página, "Encontrar a página") · os anúncios mais novos (sem página confirmada, o vazio leva a confirmar a de cada concorrente).
+- **Concorrentes (17M):** o projeto parado numa etapa (as 4 com o estado de cada uma e Continuar) ou, pronto, a etapa pulada com "Fazer agora" · o limite do mês, se acabou · o site no Google numa faixa de 4 números que rolam (tráfego orgânico com o valor, palavras-chave com as novas e as da primeira página, autoridade, backlinks com os domínios), o tráfego por mês e as palavras que mais trazem visita com a barra de proporção · os concorrentes numa tabela densa (ícone do site, nome, domínio e o resumo do dossiê; anúncios ativos com barra, novos em 7 dias, mediana no ar, formato, onde anuncia; sem página, "Encontrar a página" na linha; no celular, lista) · os anúncios mais novos no cartão de criativo (sem página confirmada, o vazio leva a confirmar a de cada concorrente) · sem fonte, a Configuração pendente com a prévia em tracejado (PD-176).
 - **17.1 Novo projeto** (`/competitors/novo` · PD-159): o site · configuração rápida (para quem é, o que ver primeiro; pulável) · "Gerando o resumo do negócio" com 3 passos de verdade (ler o site, escrever o resumo, encontrar os concorrentes) · 1 Resumo do negócio (cartões com lápis e polegar; a IA lê o site, a pessoa revisa; só o Administrador salva), 2 Sites concorrentes (sugeridos pelas buscas em comum, os 3 primeiros marcados, digitar, CSV; até 10), 3 Prompts de IA (temas e perguntas da IA, pergunta própria, CSV, o limite do espaço; vão para o Monitor de GEO), 4 Palavras-chave (as do site e as dos concorrentes; até 50) · projeto pronto (as 4 etapas com o que entrou, Revisar ou Fazer agora, e o passo que traz os anúncios). Topo: as 4 etapas com o estado, clicáveis. Rodapé ‹ · Pular · "Etapa N de 4" · Continuar. A etapa e o andamento (feita ou pulada) ficam no banco; quem já tem projeto abre onde parou ou no projeto pronto; `?etapa=N` abre uma etapa.
 - **17.2 Concorrente** (`/competitors/c/:id`): dossiê pela IA (resumo, público, oferta, diferenciais, temas, tom, brechas) · no Google · blog (5 temas mais novos) · páginas que anunciam (buscar pelo nome ou por outro nome, "É desta marca", tirar) · anúncios no ar.
-- **17.3 Anúncios** (`/competitors/anuncios`): por concorrente (ativos, novos em 7 dias, mediana no ar, formato que mais usa) · biblioteca com filtros Marca, Plataforma, Formato e Incluir encerrados; cada anúncio com criativo, página, texto, desde quando, onde roda e "Ver na biblioteca de anúncios".
+- **17.3 Anúncios** (`/competitors/anuncios`): por concorrente numa tabela (ativos com barra, novos em 7 dias, mediana no ar, formato que mais usa, onde anuncia; "Ver os anúncios" filtra a biblioteca) · biblioteca com filtros Marca, Plataforma, Formato e Incluir encerrados, em grade de cartões de criativo (miniatura 4:5, plataforma e formato sobre ela, marca com ícone, texto, "No ar há N dias" com a barra de duração, onde roda e "Ver na biblioteca de anúncios"); filtro sem resultado com "Limpar os filtros" (PD-178).
 - **17.4 Telas do Ubersuggest:** Tráfego (visão geral, palavras-chave, páginas mais visitadas, sites semelhantes) · Palavras-chave (visão geral, ideias em 5 abas, ideias de conteúdo) · Backlinks (visão geral, oportunidades) · Posições (palavras do projeto, posição, variação, histórico, Conferir agora) · Auditoria do site (nota, páginas por status, velocidade no computador e no celular, problemas por gravidade com como resolver, verificações aprovadas, páginas com problema).
 Primary actions: começar pelo site · confirmar concorrentes e páginas · buscar um domínio ou palavra · acompanhar uma palavra · auditar o site.
 Secondary actions: escrever o dossiê de novo · acompanhar o blog · exportar CSV · adicionar como concorrente.
@@ -3344,12 +3377,16 @@ norte.com.br no Google                    Tráfego · Posições (12) · Auditor
 ┌ números ────────────────┐ ┌ Tráfego orgânico por mês (widget de área) ────────┐
 │ tráfego · palavras · ... │ │                                                   │
 └──────────────────────────┘ └───────────────────────────────────────────────────┘
-Concorrentes  ┌ Marca A ──────────┐ ┌ Marca B ─────────┐ ┌ … ┐
-              │ dossiê curto      │ │ …                │
-              │ ativos · novos ·  │ │                  │
-              │ mediana · formato │ │                  │
+┌ Tráfego orgânico │ Palavras-chave ▲38 │ Autoridade │ Backlinks ▲64 ┐  faixa de 4 números que rolam (PD-178)
+┌ Tráfego orgânico por mês (área) ──────┐ ┌ Palavras que mais trazem visita ─┐
+Concorrentes 4                                                   Ver os anúncios
+┌ Concorrente            Anúncios ativos  Novos 7d  No ar  Formato  Onde anuncia ┐
+│ ◧ Mare Aria  dominio     ▒▒▒▒ 14            5     23 dias Vídeo   Meta          │
+│   resumo do dossiê                                                              │
+│ ◧ Onda Curta  Sem página que anuncia confirmada. Encontrar a página            │
 Anúncios mais novos                                              Ver a biblioteca
-┌criativo┐ ┌criativo┐ ┌criativo┐ ┌criativo┐
+┌[Meta] 4:5 ▶┐ ┌criativo┐ ┌criativo┐ ┌criativo┐   No ar há 11 dias ▬▬▬───
+Sem fonte: ┌ ▮▮▮ Configuração pendente │ prévia em tracejado (PD-176) ┐
 ```
 
 Decision log
@@ -3365,6 +3402,12 @@ Decision log
   Decision: o painel vazio vira o "Adicione seu domínio" do Ubersuggest e cria o projeto direto (sem pedir o site duas vezes). Entram a configuração rápida (2 perguntas puláveis), os 3 passos de verdade do "Gerando o resumo do negócio" (a leitura e os concorrentes começam quando o site entra), o resumo em cartões com lápis e polegar, os 3 concorrentes mais parecidos já marcados, a etapa 3 dentro do fluxo (temas e perguntas, 2 marcadas por tema) e o projeto pronto com o estado de cada etapa. Tese do delight: a pessoa vê o próprio mercado sendo montado à frente dela, passo a passo e de verdade; os momentos são as barras que sobem da marca enquanto um passo anda (azul, o "agora"), os concorrentes e as perguntas entrando em sequência curta (40 ms por linha, até 10) e as barras subindo uma vez no projeto pronto, tudo parado com movimento reduzido. Título da etapa no centro, como o Ubersuggest, sem o selo com a marca acima (seria rótulo acima de título, PD-046): o domínio fica no caminho.
   Why: pedido do Arthur ("Usa onboard e delight nos competidores. Era pra fazer igual Ubersuggest"); o "aha" é ver os concorrentes e os anúncios deles, então o fluxo adianta a busca, não trava em etapa e termina no passo que traz os anúncios.
   Impacts: `features/competitors/novo-projeto-screen.tsx` · `features/competitors/etapas-do-projeto.tsx` · `features/competitors/competitors-screen.tsx` · `features/competitors/componentes.tsx` (`BarrasQueSobem`) · `features/competitors/concorrente-screen.tsx` (`#paginas`) · `lib/conta/mercado.ts` · `lib/conta/dossie.ts` · `server/rotas/mercado.ts` · `server/rotas/dossie.ts` · `styles/globals.css` · migration `20261020190000_mercado_andamento_do_projeto.sql`.
+- 2026-10-21 — **Passada visual para o vídeo: faixa de números, tabela de concorrentes, anúncios como criativo e Configuração pendente com prévia (PD-176 · PD-177 · PD-178)**
+  Status: Implementado (conferido no navegador com a API de mentira, com dado e sem fonte, em 1440 e 390 px, e no e2e)
+  Date: 2026-10-21
+  Decision: o painel abre com a faixa de 4 números que rolam e o tráfego por mês ao lado das palavras que mais trazem visita; os concorrentes viram tabela densa com o ícone do site; o anúncio usa a miniatura 4:5 da biblioteca e a barra de há quanto tempo está no ar; sem a DataForSEO ou a SearchAPI, a Configuração pendente mostra o que vai aparecer em tracejado e a ação do agora. Tabelas no modo análise (cabeçalho de 32 em muted, linhas de 36, número à direita com a barra azul a 10% atrás). Tons pelos tokens da PD-162 (`good`, `warn`, `bad`), sem emerald e amber soltos.
+  Why: briefing da passada visual de 21/10 e direção visual › 5 (Mercado).
+  Impacts: `features/competitors/*` (novos: `configuracao-pendente.tsx`, `favicon.tsx`, `dias-no-ar.ts`, `estilo.ts`).
 
 ---
 
@@ -3388,6 +3431,12 @@ Decision log
   Decision: a lista de termos, sites, perfis e notícias fica em /trends, não em Configurações.
   Why: quem monitora vê e muda no mesmo lugar.
   Impacts: `features/trends/trends-screen.tsx`.
+- 2026-10-21 — **Passada visual: período segmentado, a cor do termo e a prévia sem fonte (PD-176 · PD-178)**
+  Status: Implementado (conferido no navegador com a API de mentira, com dado e sem fonte, e no e2e)
+  Date: 2026-10-21
+  Decision: o período vira controle segmentado com o fundo que desliza (mola de 0,25 s); o termo marcado leva o ponto na cor da linha dele, que se repete na média do período (o número rola); principais com a barra de proporção e "Em alta" como tag de tom bom (nas buscas e nos assuntos que também sobem); sem a DataForSEO, a Configuração pendente desenha as linhas em tracejado com os termos marcados da empresa.
+  Why: briefing da passada visual de 21/10 e direção visual › 5 (Tendências: "consultas em alta com tag").
+  Impacts: `features/trends/trends-screen.tsx`.
 
 ---
 
@@ -3399,11 +3448,11 @@ Purpose: mostrar onde a marca da empresa aparece quando alguém pergunta ao Chat
 Entry: menu (Monitor de GEO/AEO, sem "beta") · paleta · etapa 3 do projeto do Mercado.
 Context: a empresa aberta; Perguntar à IA recebe a presença, a participação e a presença por IA da última coleta.
 User sees: h1 "Monitor de GEO/AEO" e a linha "{N} perguntas em {M} IAs · coleta de {data} · próxima {dia}"; Perguntas e marcas (outline) e Rodar agora (primário, com o motivo quando está bloqueado); o aviso da coleta (Configuração pendente · Coletando, com progresso · a última falhou); o painel da última coleta, com os gráficos pela biblioteca de widgets (PD-104):
-- **Como sua marca aparece** (`numeros`): Presença, Participação, Fontes citadas, Seu site como fonte; a variação da presença em pontos percentuais no subtítulo.
-- **Presença por IA** e **Quem aparece** (`barras_horizontais`, %): a sua marca "(você)", os concorrentes e as outras marcas que aparecem em duas respostas ou mais, com "Acompanhar outra marca".
+- **Presença da marca** (topo, PD-178): a presença em Poppins 40 com a variação em pontos percentuais, "A marca aparece em N de M respostas" e a participação de voz em barra empilhada (você e os concorrentes, o resto em "Outras"); ao lado, **um cartão por IA** com o logotipo (PD-177), a presença, a variação e a barra.
+- **Quem aparece** (`barras_horizontais`, %): a sua marca "(você)", os concorrentes e as outras marcas que aparecem em duas respostas ou mais, com "Acompanhar outra marca".
 - **Evolução da presença** (`linha`): uma linha por IA, por coleta; com uma coleta só, "A linha aparece a partir da segunda coleta."
 - **Por pergunta**: em cada IA, Aparece ✓ · Não aparece – · Sem IA · Falhou, e quem aparece; a célula abre a resposta numa gaveta (marcas citadas, recomendada, tom negativo, o texto com a marca destacada e as fontes). Agrupada por tema; no celular, lista.
-- **Fontes que as IAs citam** (`tabela`): site, de quem é (seu site, concorrente), respostas e a página mais citada.
+- **Fontes que as IAs citam**: site com o ícone, de quem é (seu site, concorrente), respostas com a barra de contagem e a página mais citada.
 - **Recomendações**: da IA na coleta (ou pelas regras do monitor, quando a IA não escreveu), com "Abrir o Planejador de conteúdo".
 Sem posição média em lugar nenhum (PD-121).
 Primary actions: Rodar agora (uma vez a cada 24 h; nunca com coleta aberta).
@@ -3440,6 +3489,12 @@ Decision log
   Decision: dados reais da DataForSEO, uma coleta semanal e o Rodar agora; métricas sem posição média; gráficos pela biblioteca de widgets; a variação da presença em pontos percentuais (a da biblioteca é relativa). Sem custo na tela (créditos saíram do produto).
   Why: reunião de 19/10 e plano da frente GEO.
   Impacts: `features/geo/geo-screen.tsx` · `features/geo/widgets.ts` · `lib/conta/geo.ts` · `server/rotas/geo.ts` · `server/geo/*`.
+- 2026-10-21 — **Passada visual: presença no topo, IAs com logotipo, ✓ por pergunta e Configuração pendente com as perguntas da primeira coleta (PD-176 · PD-177 · PD-178)**
+  Status: Implementado (conferido no navegador com a API de mentira, com dado e sem fonte, em 1440 e 390 px, e no e2e)
+  Date: 2026-10-21
+  Decision: o widget "Como sua marca aparece" sai do topo; no lugar, a presença da marca em Poppins 40 (o número rola) com a variação em p.p. e a participação de voz em barra empilhada que cresce uma vez, e um cartão por IA com o logotipo, a presença, a variação e a barra. Por pergunta: cabeçalho com o logotipo de cada IA, ✓ verde "Aparece" e − "Não aparece", a célula inteira abre a gaveta (a marca destacada em azul claro, fontes com ícone). Quem aparece e Evolução lado a lado; Fontes com ícone, de quem é e a barra de contagem; Recomendações numeradas. Coletando: as barras da marca trabalhando e o progresso. Sem a DataForSEO: a Configuração pendente com cada IA em tracejado e "Perguntas da primeira coleta" (as perguntas ligadas, por tema, com a célula de cada IA tracejada); sem perguntas, "Escolher as perguntas" dentro dela.
+  Why: briefing da passada visual de 21/10 e direção visual › 5 (Monitor de GEO), com a tela "Visibilidade em IA" do Ubersuggest.
+  Impacts: `features/geo/geo-screen.tsx` · `features/competitors/configuracao-pendente.tsx` · `features/competitors/favicon.tsx`.
 
 ---
 

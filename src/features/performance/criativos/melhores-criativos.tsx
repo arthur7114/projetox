@@ -46,7 +46,7 @@ export function MelhoresCriativos({ empresa, ate, moeda }: { empresa: string; at
         lido.erro ? (
           <FalhaDeLeitura oque="o histórico dos criativos" erro={lido.erro} tentar={lido.recarregar} />
         ) : (
-          <div aria-busy className="grid grid-cols-2 gap-3 @2xl:gap-4 @3xl:grid-cols-[repeat(auto-fill,minmax(13.75rem,1fr))]">
+          <div aria-busy className="grid grid-cols-[repeat(auto-fill,minmax(13.75rem,1fr))] gap-4">
             {Array.from({ length: 4 }, (_, i) => (
               <Skeleton key={i} className={cn("aspect-[4/6] w-full rounded-xl", i > 1 && "@max-2xl:hidden")} />
             ))}

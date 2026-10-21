@@ -9,7 +9,7 @@ import type { ContextoDoWidget } from "@/components/widgets/estilo"
 import { cn } from "@/lib/utils"
 
 // A grade de criativos do Desempenho (direção visual de 20/10 › 3.5 · PD-173): o cartão da biblioteca de widgets
-// (PD-104 · PD-160) numa grade de colunas de 220 px no mínimo (4 a 1280 px; 2 no celular), com o momento autoral da
+// (PD-104 · PD-160) na grade dos anúncios do Mercado (PD-178: colunas de 220 px no mínimo, 4 a 1280 px), com o momento autoral da
 // tela: os cartões entram em cascata (Cascata da base, 40 ms, até 8) e cada miniatura sobe de baixo para cima, como as
 // barras do símbolo, com o selo chegando depois da imagem. Abaixo da dobra, a miniatura sobe quando a grade entra na
 // tela (até lá ela fica à vista: a foto da página inteira e a busca não perdem nada). Reordenar e filtrar até 20
@@ -29,7 +29,7 @@ export function GradeDeCriativos({ cartoes, cx, rotulo, className }: { cartoes: 
       <ul
         ref={raiz}
         aria-label={rotulo}
-        className={cn("grid grid-cols-2 gap-3 @2xl:gap-4 @3xl:grid-cols-[repeat(auto-fill,minmax(13.75rem,1fr))]", className)}
+        className={cn("grid grid-cols-[repeat(auto-fill,minmax(13.75rem,1fr))] gap-4", className)}
         data-slot="grade-de-criativos"
       >
         {cartoes.map((c, i) => (
