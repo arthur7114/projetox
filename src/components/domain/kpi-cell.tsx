@@ -1,18 +1,16 @@
+import { ArrowUpRight } from "lucide-react"
 import { Link } from "react-router"
 
 import { GoalStatusPill } from "@/components/domain/goal-status-pill"
+import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
 import { Card, CardContent } from "@/components/ui/card"
+import { TOM_DO_DELTA } from "@/components/widgets/estilo"
+import { TagDeVariacao } from "@/components/widgets/tom"
 import type { GoalStatus } from "@/lib/goal-status"
-import { cn } from "@/lib/utils"
 
 export type KpiTone = "good" | "bad" | "neutral"
 export type { GoalStatus } from "@/lib/goal-status"
 
-const toneClass: Record<KpiTone, string> = {
-  good: "text-emerald-700",
-  bad: "text-destructive",
-  neutral: "text-muted-foreground",
-}
 const fallbackLabel: Record<GoalStatus, string> = { "on-track": "no alvo", "at-risk": "quase no alvo", below: "abaixo da meta" }
 
 export type KpiCellProps = {
@@ -31,22 +29,28 @@ export type KpiCellProps = {
 }
 
 /**
- * Célula de KPI compartilhada (Desempenho · E-commerce · detalhes), agora como cartão do painel:
- * rótulo quieto, valor Poppins 24px, Δ, e a meta como marca + rótulo de status com o alvo ao lado. Em container estreito o valor cai para 20px para não invadir o cartão vizinho.
+ * Célula de KPI compartilhada (Desempenho · E-commerce · detalhes), na faixa da direção visual (› 3.3 · PD-162): rótulo
+ * 13/500 em meta, valor Poppins 24 que rola (20 em container estreito), Δ em tag de tom e a meta como marca + rótulo de
+ * status com o alvo ao lado. Com `to`, o cartão inteiro é link: sobe 2px com a sombra de nível 2 e mostra a seta.
  */
 export function KpiCell({ label, value, delta, deltaTone, goal, to, goalsTo = "/goals", hideEmptyGoal = false }: KpiCellProps) {
   const statusLabel = goal ? goal.statusLabel ?? fallbackLabel[goal.status] : "sem meta"
   const a11y = `${label} ${value}${delta ? `, ${delta}` : ""}, ${goal ? `${goal.label}, ${statusLabel}` : statusLabel}`
   const body = (
     <CardContent className="@container flex h-full flex-col gap-2">
-      <span className="text-sm leading-tight text-muted-foreground">{label}</span>
-      <span className="font-display text-2xl leading-none font-semibold tabular-nums whitespace-nowrap @max-[11rem]:text-xl">{value}</span>
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-[13px]/[18px] font-medium text-muted-foreground">{label}</span>
+        {to && <ArrowUpRight aria-hidden className="size-4 shrink-0 text-muted-foreground opacity-0 transition-opacity duration-(--dur-2) group-hover:opacity-100" />}
+      </span>
+      <span className="font-display text-2xl/7 font-semibold @max-[11rem]:text-xl/6">
+        <NumeroQueRola valor={value} decimaisMenores={value.startsWith("R$")} />
+      </span>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-        {delta && <span className={cn("font-medium tabular-nums", toneClass[deltaTone])}>{delta}</span>}
+        {delta && <TagDeVariacao texto={delta} tom={TOM_DO_DELTA[deltaTone]} />}
         {goal ? (
           <>
             <GoalStatusPill status={goal.status} label={statusLabel} />
-            <span className="text-muted-foreground tabular-nums">{goal.label}</span>
+            <span className="text-ink-2 tabular-nums">{goal.label}</span>
           </>
         ) : hideEmptyGoal ? null : goalsTo ? (
           // `hideEmptyGoal` vem primeiro: a faixa com nota ("Sem metas próprias desta campanha") repetia
@@ -62,8 +66,8 @@ export function KpiCell({ label, value, delta, deltaTone, goal, to, goalsTo = "/
   )
   if (to) {
     return (
-      <Link to={to} aria-label={a11y} className="group block h-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-muted">
-        <Card size="sm" className="h-full transition-shadow group-hover:shadow-md">
+      <Link to={to} aria-label={a11y} className="group block h-full rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-canvas">
+        <Card size="sm" className="h-full transition-[box-shadow,transform] duration-(--dur-2) ease-out group-hover:shadow-e2 motion-safe:group-hover:-translate-y-0.5 motion-safe:group-active:scale-[0.99]">
           {body}
         </Card>
       </Link>
