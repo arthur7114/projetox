@@ -1829,7 +1829,7 @@ Primary actions: Nova meta (diálogo: Métrica e Alvo) · Editar · Excluir (com
 Secondary actions: Definir (o diálogo com a métrica e a sugestão preenchidas) · Perguntar à IA.
 Output: meta e regra no banco; salvar ou excluir meta roda as regras na hora.
 Next: 01 · 04.
-States: sem dado da fonte (a tela abre: lacuna, atual vazio e "sem dado ainda", sem sugestão) · carregando · falha das metas ou dos números da Meta Ads (Tentar de novo) · toda métrica com meta (Nova meta desabilitado) · dia 1 sem dado.
+States: sem dado da fonte (a tela abre: lacuna, atual vazio e "sem dado ainda", sem sugestão) · carregando · falha das metas ou dos números da Meta Ads (Tentar de novo) · toda métrica com meta (Nova meta segue ativo e abre na edição · PD-206) · dia 1 sem dado.
 Vigente desde 2026-10-16 (PD-087): sem benchmark de segmento (era inventado; da PD-071 fica só a sugestão pelo histórico) e sem as métricas de site, loja e CRM até haver conector (PD-095).
 
 Decision log
@@ -1922,6 +1922,26 @@ sem fonte: lacuna da Meta Ads no topo · Atual vazio · "sem dado ainda" ·
   - Decision: cada meta do mês vira um cartão (o nome, o valor em Poppins 28 que rola na entrada, o alvo, a régua com o traço do alvo a 2/3 e, nas cumulativas, a projeção pontilhada, e o status em cor, forma e palavra com a distância ou a projeção; ⋯ Editar e Excluir), numa grade de 4 colunas a partir de 1280 px; a barra cresce da esquerda em cascata. Saem a tabela e o widget "Progresso de cada meta"; ficam a cascata da meta e a variação por dia (o último, em número ímpar, na linha inteira). "Definir conversando" fica no topo, fora de cartão; "Sem meta · N" vira lista no cartão, com a sugestão em tinta. Esqueleto na geometria dos cartões.
   - Why: direção visual de 20/10 (› Metas) e vídeo dos investidores; a tabela e o widget repetiam o mesmo dado.
   - Impacts: `cartao-da-meta.tsx` · `metas-empresa-real.tsx` · `visual-das-metas.ts` · `metas-por-conversa.tsx` · `scripts/e2e/conta.e2e.mjs`.
+
+- 2026-10-21 — **"Não consigo criar uma meta": Nova meta sempre age, a meta do próximo mês e os erros com texto (PD-205 · PD-206)**
+  - Status: Accepted
+  - Date: 2026-10-21
+  - Decision: "Nova meta" fica sempre ativo; o diálogo tem o **Mês** (o corrente ou o próximo, "Outubro | Novembro"), lista **todas** as métricas que aceitam meta, com o alvo de quem já tem ("CPA · meta R$ 10,00"), e diz quais aceitam meta no vocabulário da conta. Escolher uma com meta vira edição: o campo com o alvo atual, "Editar meta", "Salvar" e "Substitui a meta de outubro (R$ 10,00)." O ⌘K e `?nova=1&metrica=` nunca abrem vazio; com meta, abrem na edição. As metas do próximo mês aparecem em **Planejadas para novembro** (lista compacta com Editar e Excluir), fora da régua e da detecção até o dia 1º. Erros pelo código da API (`sem_sessao`, `sem_permissao`, `dados_invalidos`, `sem_conexao`, `erro_interno`) em Criar, Salvar, Usar, Aceitar as N sugestões, Aceitar da conversa, Excluir e Desfazer, no lugar do clique. Salvando: o botão desabilitado, `aria-busy` e "Salvando…", sem clique duplo. Bom senso: na cumulativa do mês corrente a sugestão nunca fica abaixo da projeção do ritmo ("pelo ritmo de outubro"); a IA só propõe dentro da faixa do histórico (0,5× a 2× do mês passado e do mês corrente) e cada proposta mostra "atual X". A nota diz "atualizada" quando substitui, também pela conversa; o erro velho some a cada abertura e no Cancelar; o CTR pede "Em %, ex.: 1,5 para 1,5%"; no celular a nota entra no fluxo, abaixo do botão, sem cobrir o título "Definir conversando".
+  - Why: crítica de 21/10 (21/40): a Fronte tinha meta de outubro nas 5 métricas, "Nova meta" ficava cinza sem explicação, o ⌘K abria lista vazia e só a conversa funcionava, sobrescrevendo e dizendo "criada"; a IA propunha CPM de R$ 1.000 numa conta de R$ 30; o "Usar" sugeria orçamento abaixo do já gasto.
+  - Impacts: PD-054 (o período vira corrente ou próximo) · `metas-empresa-real.tsx` · `metas-por-conversa.tsx` · `src/lib/conta/dados.ts` (`useMetasReais` com mês) · `server/rotas/metas.ts` (`mes`) · `server/ia/metas.ts` (faixa e atual) · `scripts/e2e/conta.e2e.mjs` · `scripts/e2e/openrouter-falsa.mjs`. Sem migration: `salvar_meta`, `excluir_meta` e `metas_da_empresa` já recebem o mês.
+
+```
+Nova meta
+Meta de outubro, sobre a Meta Ads. Aceitam meta: orçamento, conversas, custo por conversa, CTR e CPM.
+Mês      [Outubro | Novembro]
+Métrica  [Custo por conversa · meta R$ 8,54 ▾]
+Alvo     [8,54]   Substitui a meta de outubro (R$ 8,54).
+                                   Cancelar  [Salvar]
+
+Planejadas para novembro
+Custo por conversa   meta R$ 8,00                      Editar  Excluir
+Entram na régua e na detecção no dia 1º de novembro.
+```
 
 ## SCREEN 08 Reports · PRD · PD-007
 

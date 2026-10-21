@@ -21,9 +21,10 @@ import { somas, type LinhaDoBanco } from "./midia.js"
 // Metas, regras e achados da empresa real (fase 3 · PD-083). Administrador e Membro criam metas, ligam regras e
 // fazem a triagem (Q81 A); o banco confere que a pessoa é da empresa e roda a detecção a cada mudança.
 //
-//   GET    /api/empresas/:id/metas                metas do mês e regras desligadas
-//   POST   /api/empresas/:id/metas                { metrica, alvo } (mês corrente, horário de Brasília)
-//   DELETE /api/empresas/:id/metas/:metrica
+//   GET    /api/empresas/:id/metas?mes=           metas do mês e regras desligadas
+//   POST   /api/empresas/:id/metas                { metrica, alvo, mes? } (sem mês, o corrente, horário de Brasília)
+//   DELETE /api/empresas/:id/metas/:metrica?mes=
+// O mês é o corrente ou o próximo (PD-205): a meta de novembro se planeja em outubro; o passado nunca muda.
 //   POST   /api/empresas/:id/metas/conversar      metas por conversa: stream com a pergunta da IA ou as metas propostas
 //                                                 (data-propostas), que a pessoa aceita uma a uma ou todas (PD-150)
 //   PUT    /api/empresas/:id/regras/:regra        { ligada } (as regras saíram da tela · PD-150: só o "Voltar ao padrão")
@@ -33,7 +34,8 @@ import { somas, type LinhaDoBanco } from "./midia.js"
 const Id = z.uuid()
 const Metrica = z.enum(["spend", "leads", "cpl", "roas", "ctr", "cpm"])
 const Regra = z.enum(["G1", "G2", "G3", "D1", "D2", "D3", "B1", "B2", "Q1", "Q2", "Q3"])
-const NovaMeta = z.object({ metrica: Metrica, alvo: z.number().positive().max(1e10) })
+const Mes = z.string().regex(/^\d{4}-\d{2}-01$/)
+const NovaMeta = z.object({ metrica: Metrica, alvo: z.number().positive().max(1e10), mes: Mes.optional() })
 const Ligar = z.object({ ligada: z.boolean() })
 const Triagem = z.object({
   acao: z.enum(["visto", "adiar", "resolver", "reabrir", "decidir"]),
@@ -43,6 +45,13 @@ const Triagem = z.object({
 
 /** Primeiro dia do mês corrente em Brasília (PD-054: toda meta é do mês corrente). */
 const mesCorrente = () => `${hojeNoFuso("America/Sao_Paulo").slice(0, 8)}01`
+/** O primeiro dia do próximo mês: do dia 1, 31 dias à frente cai sempre no mês seguinte. */
+const proximoMes = () => `${somarDias(mesCorrente(), 31).slice(0, 8)}01`
+/** O mês pedido (PD-205): sem mês, o corrente; com mês, só o corrente ou o próximo. Outro (o passado) é inválido. */
+function mesPedido(mes: string | undefined | null): string | null {
+  if (!mes) return mesCorrente()
+  return Mes.safeParse(mes).success && (mes === mesCorrente() || mes === proximoMes()) ? mes : null
+}
 
 export function rotasDasMetas(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
   const autenticado = createAuthMiddleware({ mastra })
@@ -60,21 +69,25 @@ export function rotasDasMetas(app: AppDaApi, mastra: Mastra, ambiente: Ambiente)
   app.get("/api/empresas/:empresa/metas", autenticado, async (c) => {
     const empresa = Id.safeParse(c.req.param("empresa"))
     if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
-    return chamar(c, "metas_da_empresa", { p_empresa: empresa.data, p_mes: mesCorrente() })
+    const mes = mesPedido(c.req.query("mes"))
+    if (!mes) return c.json({ erro: "dados_invalidos" }, 400)
+    return chamar(c, "metas_da_empresa", { p_empresa: empresa.data, p_mes: mes })
   })
 
   app.post("/api/empresas/:empresa/metas", autenticado, async (c) => {
     const empresa = Id.safeParse(c.req.param("empresa"))
     const meta = NovaMeta.safeParse(await corpo(c))
-    if (!empresa.success || !meta.success) return c.json({ erro: "dados_invalidos" }, 400)
-    return chamar(c, "salvar_meta", { p_empresa: empresa.data, p_metrica: meta.data.metrica, p_mes: mesCorrente(), p_alvo: meta.data.alvo }, 201)
+    const mes = meta.success ? mesPedido(meta.data.mes) : null
+    if (!empresa.success || !meta.success || !mes) return c.json({ erro: "dados_invalidos" }, 400)
+    return chamar(c, "salvar_meta", { p_empresa: empresa.data, p_metrica: meta.data.metrica, p_mes: mes, p_alvo: meta.data.alvo }, 201)
   })
 
   app.delete("/api/empresas/:empresa/metas/:metrica", autenticado, async (c) => {
     const empresa = Id.safeParse(c.req.param("empresa"))
     const metrica = Metrica.safeParse(c.req.param("metrica"))
-    if (!empresa.success || !metrica.success) return c.json({ erro: "dados_invalidos" }, 400)
-    return chamar(c, "excluir_meta", { p_empresa: empresa.data, p_metrica: metrica.data, p_mes: mesCorrente() })
+    const mes = mesPedido(c.req.query("mes"))
+    if (!empresa.success || !metrica.success || !mes) return c.json({ erro: "dados_invalidos" }, 400)
+    return chamar(c, "excluir_meta", { p_empresa: empresa.data, p_metrica: metrica.data, p_mes: mes })
   })
 
   const job = ambiente.fontes ? bancoDoJob(ambiente, ambiente.fontes.chaveSecreta) : null
@@ -112,6 +125,8 @@ export function rotasDasMetas(app: AppDaApi, mastra: Mastra, ambiente: Ambiente)
     const doPassado = somar(linhas.filter((l) => l.dia < mes).map((l) => l.s))
     const metas = new Map(((dm.data as { metas?: { metrica: string; alvo: number }[] } | null)?.metas ?? []).map((m) => [m.metrica, Number(m.alvo)]))
     const temPassado = doPassado.investimento > 0 || doPassado.impressoes > 0
+    // Quanto do mês já passou até ontem (o dado da Meta Ads chega até ontem).
+    const fracao = Math.max(0, Number(hoje.slice(8, 10)) - 1) / diasNoMes(mes)
     const contexto: ContextoDasMetas = {
       empresa: ctx.empresa.nome,
       vocabulario: v,
@@ -121,9 +136,17 @@ export function rotasDasMetas(app: AppDaApi, mastra: Mastra, ambiente: Ambiente)
       linhas: metricasComMeta(v).map((id): LinhaDoContexto => {
         const d = defs[id]
         const p = valorDe(id, doPassado)
-        // A sugestão pelo histórico (PD-071), a mesma da tela: o mês passado com 5% de melhora; o orçamento igual.
-        const sugestao = !temPassado || p === null || p <= 0 ? null : id === "spend" ? Math.round(p) : Math.round((d.maiorMelhor ? p * 1.05 : p * 0.95) * 100) / 100
-        return { metrica: id as MetricaDeMeta, rotulo: d.rotulo, unidade: d.unidade, maiorMelhor: d.maiorMelhor, doMes: formatar(d.unidade, valorDe(id, doMes), moeda), mesPassado: temPassado ? formatar(d.unidade, p, moeda) : "sem dado", meta: metas.has(id) ? formatar(d.unidade, metas.get(id)!, moeda) : null, sugestao }
+        const agora = valorDe(id, doMes)
+        // Cumulativa (orçamento, resultado): o que já foi feito esticado para o mês, no ritmo de até ontem.
+        const ritmo = d.cumulativa && agora !== null && agora > 0 && fracao > 0 ? agora / fracao : null
+        // A sugestão pelo histórico (PD-071), a mesma da tela: o mês passado com 5% de melhora; o orçamento igual. Na
+        // cumulativa, nunca abaixo do ritmo do mês (PD-206): a meta não pede menos do que já está vindo.
+        const base = !temPassado || p === null || p <= 0 ? null : id === "spend" ? Math.round(p) : Math.round((d.maiorMelhor ? p * 1.05 : p * 0.95) * 100) / 100
+        const sugestao = base === null ? null : ritmo !== null ? Math.max(base, d.unidade === "int" ? Math.ceil(ritmo) : Math.round(ritmo * 100) / 100) : base
+        // A faixa do histórico (PD-206): de 0,5× o menor a 2× o maior entre o mês passado e o mês corrente (no ritmo).
+        const pontos = [temPassado ? p : null, ritmo ?? (d.cumulativa ? null : agora)].filter((x): x is number => x !== null && x > 0)
+        const faixa = pontos.length ? { de: Math.min(...pontos) * 0.5, ate: Math.max(...pontos) * 2 } : null
+        return { metrica: id as MetricaDeMeta, rotulo: d.rotulo, unidade: d.unidade, maiorMelhor: d.maiorMelhor, doMes: formatar(d.unidade, agora, moeda), mesPassado: temPassado ? formatar(d.unidade, p, moeda) : "sem dado", meta: metas.has(id) ? formatar(d.unidade, metas.get(id)!, moeda) : null, sugestao, faixa, faixaEmTexto: faixa ? `de ${formatar(d.unidade, faixa.de, moeda)} a ${formatar(d.unidade, faixa.ate, moeda)}` : null }
       }),
     }
     const historico = historicoEmTexto(messages.slice(0, -1), (p) => {

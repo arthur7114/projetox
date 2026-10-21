@@ -165,7 +165,8 @@ export function useAnuncios(empresa: string, de: string, ate: string, campanha?:
 
 /** O contexto da empresa (Configurações › Contexto da empresa): o Início sem dado lê se público, ofertas e objetivos já foram contados. */
 
-export const useMetasReais = (empresa: string) => useApi<MetasDaEmpresa>(`/api/empresas/${empresa}/metas`)
+/** As metas do mês corrente; com `mes` ("2026-11-01"), as do próximo, planejadas (PD-205). */
+export const useMetasReais = (empresa: string, mes?: string) => useApi<MetasDaEmpresa>(`/api/empresas/${empresa}/metas${mes ? `?mes=${mes}` : ""}`)
 export const useAchadosReais = (empresa: string) => useApi<{ achados: Achado[] }>(`/api/empresas/${empresa}/achados`)
 
 export async function triarAchado(id: string, acao: "visto" | "adiar" | "resolver" | "reabrir" | "decidir", texto?: string, criterio?: string) {

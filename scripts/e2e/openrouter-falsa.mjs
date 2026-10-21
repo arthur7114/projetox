@@ -220,9 +220,18 @@ function decidir(c) {
   // A conversa do dossiê (Configurações › Contexto da empresa · PD-129): a primeira pergunta.
   if (ferramentas.has("conduzir_conversa")) return { chamadas: [["conduzir_conversa", { resposta: "O que a Loja Teste vende, e para quem?", dossie: {}, pronto: false }]] }
   if (ferramentas.has("propor_metas")) {
+    // A primeira proposta sai da faixa do histórico (CPM de R$ 1.000 numa conta de dezenas · PD-206): a API recusa e a
+    // IA propõe de novo, pela sugestão do histórico que vem nas instruções.
+    const recusada = lidosDesdeAPergunta(mensagens).some((r) => JSON.stringify(r ?? "").includes("Fora da faixa"))
+    if (!recusada)
+      return { chamadas: [["propor_metas", { texto: "Proponho duas metas pelo seu histórico.", metas: [
+        { metrica: "cpm", alvo: 1000, porque: "O CPM do mês passado ficou bem abaixo disso." },
+        { metrica: "ctr", alvo: 0.1, porque: "O CTR do mês passado ficou acima disso." },
+      ] }]] }
+    const sugestao = (id) => Number(new RegExp(`- ${id}: .*? sugestão ([0-9.]+)`).exec(sistema)?.[1] ?? 0)
     return { chamadas: [["propor_metas", { texto: "Proponho duas metas pelo seu histórico.", metas: [
-      { metrica: "cpm", alvo: 1000, porque: "O CPM do mês passado ficou bem abaixo disso." },
-      { metrica: "ctr", alvo: 0.1, porque: "O CTR do mês passado ficou acima disso." },
+      { metrica: "cpm", alvo: Math.round(sugestao("cpm") * 150) / 100, porque: "Um teto folgado sobre o CPM do mês passado." },
+      { metrica: "ctr", alvo: sugestao("ctr"), porque: "O CTR do mês passado com 5% de melhora." },
     ] }]] }
   }
   if (ferramentas.has("propor_taxonomia")) {

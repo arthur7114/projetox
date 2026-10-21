@@ -10,7 +10,8 @@ import { formatar, type DefinicaoDaMetrica } from "@/lib/conta/metricas"
 // metas com o porquê; cada uma se aceita com um clique (ou todas). A IA nunca grava. Carrega sob demanda (AI Elements
 // fora do bundle da tela).
 
-type Proposta = { metrica: IdDaMeta; alvo: number; porque: string }
+/** `atual`: o valor do mês até agora, já formatado pela API (PD-206); a conversa antiga pode vir sem ele. */
+type Proposta = { metrica: IdDaMeta; alvo: number; porque: string; atual?: string }
 
 export default function MetasPorConversa({
   empresa,
@@ -24,8 +25,8 @@ export default function MetasPorConversa({
   defs: Record<IdDaMeta, DefinicaoDaMetrica>
   moeda: string
   disponiveis: IdDaMeta[]
-  /** Grava as metas aceitas (a API de Metas) e devolve se deu certo. */
-  onAceitar: (metas: { metrica: IdDaMeta; alvo: number }[]) => Promise<boolean>
+  /** Grava as metas aceitas (a API de Metas) e devolve `true` ou o texto do erro. */
+  onAceitar: (metas: { metrica: IdDaMeta; alvo: number }[]) => Promise<true | string>
   onErro: (codigo: string | null) => void
 }) {
   return (
@@ -47,17 +48,19 @@ export default function MetasPorConversa({
   )
 }
 
-function Propostas({ metas, defs, moeda, ativo, onAceitar }: { metas: Proposta[]; defs: Record<IdDaMeta, DefinicaoDaMetrica>; moeda: string; ativo: boolean; onAceitar: (m: { metrica: IdDaMeta; alvo: number }[]) => Promise<boolean> }) {
+function Propostas({ metas, defs, moeda, ativo, onAceitar }: { metas: Proposta[]; defs: Record<IdDaMeta, DefinicaoDaMetrica>; moeda: string; ativo: boolean; onAceitar: (m: { metrica: IdDaMeta; alvo: number }[]) => Promise<true | string> }) {
   const [aceitas, setAceitas] = useState<Set<IdDaMeta>>(new Set())
-  const [salvando, setSalvando] = useState(false)
-  const [erro, setErro] = useState(false)
-  const aceitar = async (ms: Proposta[]) => {
-    setSalvando(true)
-    setErro(false)
-    const ok = await onAceitar(ms.map((m) => ({ metrica: m.metrica, alvo: m.alvo })))
-    setSalvando(false)
-    if (ok) setAceitas((a) => new Set([...a, ...ms.map((m) => m.metrica)]))
-    else setErro(true)
+  // O que está gravando: uma métrica ou "todas". O botão fica ocupado, sem clique duplo.
+  const [salvando, setSalvando] = useState<IdDaMeta | "todas" | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const aceitar = async (ms: Proposta[], chave: IdDaMeta | "todas") => {
+    if (salvando) return
+    setSalvando(chave)
+    setErro(null)
+    const r = await onAceitar(ms.map((m) => ({ metrica: m.metrica, alvo: m.alvo })))
+    setSalvando(null)
+    if (r === true) setAceitas((a) => new Set([...a, ...ms.map((m) => m.metrica)]))
+    else setErro(r)
   }
   const faltam = metas.filter((m) => !aceitas.has(m.metrica))
   if (!metas.length) return null
@@ -73,6 +76,7 @@ function Propostas({ metas, defs, moeda, ativo, onAceitar }: { metas: Proposta[]
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span className="font-medium">{nome}</span>
                   <span className="font-semibold tabular-nums">{formatar(d.unidade, m.alvo, moeda)}</span>
+                  {m.atual && <span className="text-xs text-muted-foreground tabular-nums">atual {m.atual}</span>}
                 </span>
                 <span className="text-[13px]/[18px] text-ink-2">{m.porque}</span>
               </span>
@@ -83,8 +87,8 @@ function Propostas({ metas, defs, moeda, ativo, onAceitar }: { metas: Proposta[]
                 </span>
               ) : (
                 ativo && (
-                  <Button size="xs" variant="outline" disabled={salvando} onClick={() => void aceitar([m])} aria-label={`Aceitar a meta de ${nome}`}>
-                    Aceitar
+                  <Button size="xs" variant="outline" disabled={salvando !== null} aria-busy={salvando === m.metrica || undefined} onClick={() => void aceitar([m], m.metrica)} aria-label={`Aceitar a meta de ${nome}`}>
+                    {salvando === m.metrica ? "Salvando…" : "Aceitar"}
                   </Button>
                 )
               )}
@@ -94,12 +98,12 @@ function Propostas({ metas, defs, moeda, ativo, onAceitar }: { metas: Proposta[]
       </ul>
       {erro && (
         <p role="alert" className="text-xs text-destructive">
-          Não foi possível salvar agora. Tente de novo.
+          {erro}
         </p>
       )}
       {ativo && faltam.length > 1 && (
-        <Button size="sm" className="self-start" disabled={salvando} onClick={() => void aceitar(faltam)}>
-          {salvando ? "Salvando…" : `Aceitar as ${faltam.length} metas`}
+        <Button size="sm" className="self-start" disabled={salvando !== null} aria-busy={salvando === "todas" || undefined} onClick={() => void aceitar(faltam, "todas")}>
+          {salvando === "todas" ? "Salvando…" : `Aceitar as ${faltam.length} metas`}
         </Button>
       )}
     </section>

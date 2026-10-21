@@ -5394,6 +5394,60 @@ Impacts:
 
 ---
 
+## PD-205 — Meta do mês corrente ou do próximo
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+mês          a meta é do mês corrente ou do próximo (Brasília); o passado nunca muda
+API          GET e DELETE com `?mes=AAAA-MM-01`, POST com `mes` opcional; sem mês, o corrente; outro mês, dados_invalidos
+tela         o diálogo escolhe o mês ("Outubro | Novembro"); as do próximo ficam em "Planejadas para novembro", com
+             Editar e Excluir
+régua        a régua, a projeção, os visuais, a conversa e a detecção seguem só no mês corrente; a planejada entra no dia 1º
+banco        sem migration: `salvar_meta`, `excluir_meta` e `metas_da_empresa` já recebem o mês
+```
+
+Why:
+Decidida por Claude a pedido do Arthur (21/10, "a meta do próximo mês"): no fim do mês a pessoa quer deixar novembro
+pronto, e a PD-054 só deixava o mês corrente. Planejar não pode mexer na leitura do mês que está correndo.
+
+Impacts:
+Revê o "período" da PD-054 · contrato 07 (Decision log de 21/10) · `server/rotas/metas.ts` · `src/lib/conta/dados.ts` ·
+`src/features/goals/metas-empresa-real.tsx`
+
+---
+
+## PD-206 — Sempre dá para criar ou ajustar uma meta, com bom senso
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+Nova meta    sempre ativo; o diálogo lista todas as métricas que aceitam meta, com o alvo de quem já tem, e diz quais
+             aceitam meta no vocabulário da conta; escolher uma com meta vira edição ("Editar meta", o alvo atual,
+             "Salvar", "Substitui a meta de outubro"); ⌘K e `?nova=1&metrica=` nunca abrem vazio
+nota         "criada" quando é nova, "atualizada" quando substitui, também pela conversa
+erros        o código da API vira texto (sessão, permissão, dado inválido, sem conexão, falha), no lugar do clique
+salvando     botão desabilitado com aria-busy e "Salvando…"; um clique grava uma vez
+sugestão     na cumulativa do mês corrente, nunca abaixo da projeção do ritmo
+IA           as propostas ficam na faixa do histórico (0,5× a 2× do mês passado e do mês corrente); fora dela a API
+             recusa e a IA propõe de novo; cada proposta mostra "atual X"
+```
+
+Why:
+Decidida por Claude depois da crítica de 21/10: "Não consigo criar uma meta" (Arthur). A Fronte tinha meta nas 5
+métricas e o botão ficava cinza sem explicação; a conversa sobrescrevia dizendo "criada"; a IA propunha CPM de R$ 1.000
+numa conta de R$ 30; o "Usar" sugeria orçamento abaixo do já gasto.
+
+Impacts:
+contrato 07 · `src/features/goals/metas-empresa-real.tsx` · `metas-por-conversa.tsx` · `server/ia/metas.ts` ·
+`server/rotas/metas.ts` · `scripts/e2e/conta.e2e.mjs` · `scripts/e2e/openrouter-falsa.mjs`
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
