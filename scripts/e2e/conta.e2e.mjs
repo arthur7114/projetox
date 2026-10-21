@@ -690,7 +690,11 @@ try {
     await a.mouse.move(0, 0)
     ok(parado === "0" && noHover === "1", `"Definir meta" só no hover do cartão (parado ${parado}, no hover ${noHover})`)
   }
-  ok(await visivel(a.locator('[data-tipo="cascata_meta"]')) && (await visivel(a.getByText("Sem meta de conversões neste mês.")) || await visivel(a.getByText("A cascata acompanha o mês corrente."))), "a cascata da meta, sem meta de conversões: diz o que mostra e leva a Metas")
+  // As minilinhas dos quatro em média de 7 dias (PD-193), rotuladas na legenda e para o leitor de tela, com o ponto no
+  // valor real do último dia e o dado do dia leve por baixo.
+  const medias = await a.locator('[data-slot="numero-grande"]:not([data-destaque]) [data-slot="mini-linha"]').evaluateAll((ss) => ss.map((s) => ({ media: s.getAttribute("data-media"), rotulo: s.getAttribute("aria-label") ?? "", doDia: s.querySelectorAll('[data-slot="dado-do-dia"]').length })))
+  ok(medias.length === 4 && medias.every((m) => m.media === "7" && /^Média de 7 dias/.test(m.rotulo) && m.doDia >= 1) && (await a.getByText("média de 7 dias", { exact: true }).count()) === 4, `as minilinhas dos números são a média de 7 dias, rotulada, com o dado do dia por baixo (${JSON.stringify(medias.map((m) => [m.media, m.doDia]))})`)
+  ok(await visivel(a.locator('[data-tipo="cascata_meta"]')) && (await visivel(a.getByText(/^Sem meta de conversões em [a-zç]+$/)) || await visivel(a.getByText("A meta acompanha o mês corrente"))), "a cascata da meta, sem meta de conversões: diz o que mostra e leva a Metas")
   const alturaDaFaixa = await a.locator('[data-tipo="cascata_meta"]').evaluate((e) => e.getBoundingClientRect().height)
   ok(alturaDaFaixa < 140, `sem a meta, a cascata é uma faixa compacta, não o cartão vazio de 300 px (${Math.round(alturaDaFaixa)} px)`)
   ok(!(await a.locator("main").getByText(/crédito|saldo/i).count()), "Início sem crédito nem saldo à vista (PD-131)")
@@ -773,6 +777,16 @@ try {
   })
   ok(cinema.fundo !== null && cinema.fundo >= 0 && cinema.fundo <= 48 && cinema.recolhidos.every((h) => h === 0), `na conversa, a caixa assenta no fim da tela e a frase e os números saem (${JSON.stringify(cinema)})`)
   ok(await visivel(a.getByRole("button", { name: "Voltar ao painel" })), "a conversa tem Voltar ao painel no topo")
+  // A cabine recolhida no topo da conversa e a conversa assentada junto da caixa, sem o vão no meio (PD-194).
+  const cabine = a.locator('[data-slot="cabine-recolhida"]')
+  ok(await visivel(cabine) && (await cabine.locator("dt").count()) === 5 && (await cabine.locator("dt").first().textContent()) === "Conversões", "na conversa, os cinco números do período ficam no topo, recolhidos numa faixa")
+  const vao = await a.evaluate(() => {
+    const respostas = [...document.querySelectorAll('[data-slot="resposta-do-inicio"] > *')]
+    const fim = respostas.at(-1)?.getBoundingClientRect().bottom ?? 0
+    const caixa = document.querySelector('[data-slot="caixa-do-inicio"]')?.getBoundingClientRect().top ?? 0
+    return Math.round(caixa - fim)
+  })
+  ok(vao >= 0 && vao <= 120, `a resposta curta fica junto da caixa, sem o vão no meio da tela (${vao} px entre a resposta e a caixa)`)
   await a.screenshot({ path: `${FOTOS}/01-empresa-real-meta.png`, fullPage: true })
   // Mais um turno ali mesmo, pela próxima pergunta sugerida.
   const proxima = caixaDe(a, "Pergunte sobre a sua conta").getByRole("button", { name: "Qual campanha puxou o custo?" })

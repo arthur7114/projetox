@@ -2,6 +2,7 @@ import { m } from "motion/react"
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
+import { variacao } from "@shared/widgets/calculos"
 import { unidadeDoWidget, type Melhor, type WidgetDo } from "@shared/widgets/esquema"
 import { useConta } from "@/app/use-conta"
 import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
@@ -15,7 +16,8 @@ import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { MarcaDoTom } from "@/components/widgets/tom"
+import { ComMediaMovel, MiniLinha } from "@/components/widgets/mini-linha"
+import { MarcaDoTom, TagDeVariacao } from "@/components/widgets/tom"
 import { WidgetCartao, WidgetPendente } from "@/components/widgets/widget"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { ComecePorAqui } from "@/features/home/comece-por-aqui"
@@ -390,7 +392,22 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
 
       <Entra atraso={atraso(0.22)} como="aparece">
         <Suspense fallback={<EsqueletoDaCaixa />}>
-          <ConversaDoInicio empresa={empresa} modo={modo} onModo={setModo} />
+          <ConversaDoInicio
+            empresa={empresa}
+            modo={modo}
+            onModo={setModo}
+            contexto={
+              dados ? (
+                <CabineRecolhida
+                  itens={numeros.map((id) => {
+                    const v = variacao(valorDe(id, atual), anterior ? valorDe(id, anterior) : null, melhorDe(defs[id]))
+                    return { id, rotulo: defs[id].rotulo, valor: formatar(defs[id].unidade, valorDe(id, atual), moeda), variacao: v, serie: (dados.dias ?? []).map((d) => valorDe(id, d)) }
+                  })}
+                  comparacao={comparando ? rotuloComparacao : null}
+                />
+              ) : null
+            }
+          />
         </Suspense>
       </Entra>
 
@@ -418,12 +435,15 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
                     faixaDoPeriodo={periodo.rotulo}
                   />
                 </Entra>
+                {/* As minilinhas dos quatro em média de 7 dias (PD-193): custo e taxa por dia oscilam e viravam serrote. */}
                 <div className="grid min-w-0 grid-cols-2 gap-4 lg:col-span-7">
-                  {numeros.slice(1).map((id, i) => (
-                    <Entra key={id} atraso={atraso(0.38 + i * 0.05)} className="min-w-0">
-                      <NumeroGrande w={numeroDe(id)} para={desempenhoDaMetrica(id)} definirMeta={semMeta(id) ? definirMeta(defs[id].rotulo) : null} />
-                    </Entra>
-                  ))}
+                  <ComMediaMovel dias={7}>
+                    {numeros.slice(1).map((id, i) => (
+                      <Entra key={id} atraso={atraso(0.38 + i * 0.05)} className="min-w-0">
+                        <NumeroGrande w={numeroDe(id)} para={desempenhoDaMetrica(id)} definirMeta={semMeta(id) ? definirMeta(defs[id].rotulo) : null} />
+                      </Entra>
+                    ))}
+                  </ComMediaMovel>
                 </div>
               </section>
 
@@ -472,6 +492,64 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
 }
 
 /**
+ * A cabine recolhida (PD-194): na conversa cinema, os cinco números do período numa faixa só, logo embaixo da volta ao
+ * painel, para a pessoa ver o número de que pergunta sem voltar ao painel (como os ativos com a linha do dia em cima do
+ * chat da Perplexity Finance). Cada um com a variação no tom e a linha da média de 7 dias (PD-193), dita uma vez na
+ * legenda da faixa. Só leitura: os destinos ficam no painel. No celular sai (a conversa precisa da altura).
+ */
+function CabineRecolhida({
+  itens,
+  comparacao,
+}: {
+  itens: { id: string; rotulo: string; valor: string; variacao: ReturnType<typeof variacao>; serie: (number | null)[] }[]
+  comparacao: string | null
+}) {
+  const comLinha = itens.filter((i) => i.serie.filter((v) => v !== null).length >= 14).length > 0
+  return (
+    <section aria-label={`Os números do período${comparacao ? `, ${comparacao}` : ""}`} className="hidden flex-col gap-1.5 pt-1 sm:flex" data-slot="cabine-recolhida">
+      {/* Em 24 px, o dado do dia por baixo virava serrote de novo: aqui só a média, que a legenda diz. */}
+      <dl className="grid grid-cols-5 divide-x divide-border/70 rounded-[11.2px] border bg-card shadow-e1 [&_[data-slot=dado-do-dia]]:hidden">
+        {itens.map((i) => (
+          <div key={i.id} className="flex min-w-0 flex-col gap-1 px-3 pt-2 pb-2.5">
+            <dt className="truncate text-xs/4 text-muted-foreground">{i.rotulo}</dt>
+            <dd className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <span className="text-sm/5 font-semibold whitespace-nowrap tabular-nums">{i.valor}</span>
+              {i.variacao && <TagDeVariacao texto={i.variacao.texto} tom={i.variacao.tom} className="text-[11px]/4" />}
+            </dd>
+            <dd className="mt-0.5">
+              <MiniLinha valores={i.serie} media={7} legenda={false} className="h-6" />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {comLinha && (
+        <p aria-hidden className="px-1 text-right text-[11px]/[14px] text-muted-foreground">
+          Linhas: média de 7 dias
+        </p>
+      )}
+    </section>
+  )
+}
+
+/** O contorno da cascata da meta (Atual, Meta, o que falta, Tendência, Previsão), parado e apagado: não é dado. */
+function ContornoDaCascata() {
+  const barras = [
+    { base: 0, altura: 58 },
+    { base: 0, altura: 100 },
+    { base: 58, altura: 42 },
+    { base: 0, altura: 86 },
+    { base: 86, altura: 14 },
+  ]
+  return (
+    <div aria-hidden className="relative hidden h-9 w-[4.5rem] shrink-0 items-end gap-1 border-b border-border sm:flex" data-slot="contorno-da-cascata">
+      {barras.map((b, i) => (
+        <span key={i} className={cn("relative flex-1 rounded-t-[2px]", i === 2 || i === 4 ? "bg-brand-slate/25" : "bg-brand-slate/40")} style={{ height: `${b.altura}%`, bottom: `${b.base}%` }} />
+      ))}
+    </div>
+  )
+}
+
+/**
  * A cascata da meta do resultado (PD-137, o "widgetzinho" da reunião): Atual → Meta → o que falta hoje → Tendência →
  * Previsão. A tendência é a mesma projeção da frase do topo, para os dois números baterem. Só no mês corrente e com a
  * meta do resultado; sem ela, uma faixa compacta (PD-185) diz o que a cascata mostra e leva a Metas, no lugar do cartão
@@ -506,13 +584,19 @@ function CascataDaMeta({
     )
   if (!doMes || !alvo) {
     const esteMes = periodosReais().find((p) => p.id === "mes")
-    // A faixa da meta que falta: o que a cascata mostra e a ação, numa linha (quebra no celular).
+    // A faixa da meta que falta (PD-194): o contorno apagado da cascata que vai aparecer (como no estado vazio), o que
+    // falta e o que aparece com a meta, numa linha, e a ação. Plana (sem sombra): é um convite, não um número.
     return (
-      <Card className={cn("min-w-0 flex-row flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4", className)} data-slot="widget" data-tipo="cascata_meta">
-        <div className="flex min-w-0 flex-1 basis-80 flex-col gap-0.5">
-          <h2 className="text-sm/5 font-semibold">{doMes ? `Sem meta de ${rotulo.toLowerCase()} neste mês.` : "A cascata acompanha o mês corrente."}</h2>
+      <Card
+        className={cn("min-w-0 flex-row flex-wrap items-center gap-x-5 gap-y-3 px-5 py-3.5 shadow-none", className)}
+        data-slot="widget"
+        data-tipo="cascata_meta"
+      >
+        <ContornoDaCascata />
+        <div className="flex min-w-0 flex-1 basis-72 flex-col gap-0.5">
+          <h2 className="text-sm/5 font-semibold">{doMes ? `Sem meta de ${rotulo.toLowerCase()} em ${nomeDoMes(mes.mes)}` : "A meta acompanha o mês corrente"}</h2>
           <p className="text-[13px]/[18px] text-ink-2">
-            {doMes ? "Com a meta, a cascata mostra o que falta hoje para estar no ritmo e onde o mês fecha." : "No mês corrente, ela mostra o que falta hoje para a meta e onde o mês fecha."}
+            {doMes ? "Com ela, aparece aqui quanto falta por dia para chegar lá e onde o mês fecha." : "No mês corrente, aparece aqui quanto falta por dia para a meta e onde o mês fecha."}
           </p>
         </div>
         {doMes ? (

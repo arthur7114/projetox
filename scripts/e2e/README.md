@@ -28,8 +28,8 @@ desenhar (nenhuma superfície com `data-desenhando`).
    formato do carrossel sem imagem; depois o roteiro zera as miniaturas (o estado de 20/10) e a rodada de hora, sem
    esperar a revisão do dia, busca os criativos e copia de novo.
 7. **Telas com o dado** (PD-083): Início (a cabine da PD-185: saudação, frase do mês como título, achados que pedem
-   ação, fonte, minilinhas suaves, a faixa da meta, Insights até três por coluna; os quadros da abertura em 1440 × 900,
-   o gráfico que atualiza o número pelo mouse e pelas setas; a conversa cinema da PD-186 em quadros, vários turnos,
+   ação, fonte, minilinhas na média de 7 dias com a legenda (PD-193), a faixa da meta, Insights até três por coluna; os quadros da abertura em 1440 × 900,
+   o gráfico que atualiza o número pelo mouse e pelas setas; a conversa cinema da PD-186 em quadros, com a cabine recolhida e a resposta junto da caixa (PD-194), vários turnos,
    Voltar ao painel sem os números rolarem de novo, Esc, Abrir no Perguntar à IA, o celular e o movimento reduzido;
    `E2E_ATE=inicio` para o roteiro logo depois desse passo), Desempenho (campanha →
    conjunto → anúncio, detalhe da campanha), Metas (criar meta), Comece por aqui com 3 de 5 feitos, metas por conversa (a IA propõe, aceitar uma), o progresso das metas e sem as regras de detecção na tela, Achados (a meta vira

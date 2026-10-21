@@ -5084,6 +5084,10 @@ PD-164 (nota) · PD-161 (nota) · screen-contracts.md (01) · `features/home/*` 
 (curva, área e ponto) · `components/widgets/tom.tsx` (`data-slot="comparacao"`) · `components/movimento/numero-que-rola.tsx`
 (`duracao`) · `scripts/e2e/conta.e2e.mjs`
 
+> 2026-10-21 — PD-193: nos quatro números do Início, a minilinha cheia é a média de 7 dias, com o dado do dia leve por
+> baixo e o ponto real do último dia. PD-194: Insights com Precisa de ação na coluna larga quando tem duas linhas ou mais,
+> e a faixa sem meta com o contorno da cascata e sem a palavra "cascata".
+
 ## PD-186 — Conversa cinema no Início: perguntar transforma a página
 
 Status: Accepted
@@ -5113,6 +5117,89 @@ ser a própria página; o diálogo fica como "Abrir no Perguntar à IA" porque s
 Impacts:
 PD-135 (nota) · screen-contracts.md (01 · 05) · information-architecture.md (Início) · `features/home/conversa-do-inicio.tsx`
 · `features/home/modo.ts` · `features/home/inicio-empresa-real.tsx` · `scripts/e2e/conta.e2e.mjs` (o passo do Início)
+
+> 2026-10-21 — PD-194: a conversa assenta embaixo, junto da caixa, e a cabine recolhida (os cinco números) fica no topo
+> da conversa.
+
+## PD-193 — Minilinha com a média de 7 dias nos números do Início
+
+Status: Accepted
+Date: 2026-10-21
+Revê o item "Números" da PD-185 (a curva monotônica continua; muda o que ela desenha nos quatro números do Início).
+
+Decision:
+```
+┌ CPA ─────────────────────┐
+│ R$ 64,65  [↓ 35%]         │
+│ ╭──────╮___╭───────●      │  linha cheia: a média de 7 dias (com a área leve)
+│ ∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿∿         │  por baixo: o dado do dia, 1 px a 22% (50% no hover do cartão)
+│ média de 7 dias  ● último dia │  a legenda, 11 px muted
+└──────────────────────────┘
+```
+- Nos quatro números do Início (custo, ROAS ou CTR, investimento, CTR ou CPM), a minilinha cheia é a média móvel de 7
+  dias; ela começa no 4º dia (com menos de metade da janela, a "média" seria o próprio serrote: ali só o dado do dia
+  aparece). O dia sem valor quebra as duas linhas. A linha ganha 40 px de altura.
+- O ponto continua no valor real do último dia. A escala junta o dado e a média, então nada sai do desenho.
+- Rotulada: legenda "média de 7 dias" e "último dia" embaixo; para o leitor de tela e na dica do desenho, "Média de 7 dias
+  de cada dia do período; o ponto marca o valor real do último dia.".
+- Só com pelo menos 14 dias no período; com menos, a linha é o dado do dia, como antes. O destaque (o acumulado) e as
+  outras telas não mudam: a média é pedida pela tela (`ComMediaMovel`), não é o padrão da biblioteca.
+
+Why:
+Decidida por Claude, pelo pedido do Arthur no ciclo de referências de 21/10: CPA e ROAS por dia oscilam e a curva suave
+ainda serrilhava ("serrote"), o que lia como instabilidade que o número ao lado não confirma. A média mostra a tendência,
+como a faixa de KPIs com tendência do affectUI, e o dado do dia por baixo e o ponto real mantêm a honestidade.
+
+Impacts:
+PD-185 (nota) · screen-contracts.md (01) · `components/widgets/mini-linha.tsx` (`media`, `ComMediaMovel`) ·
+`features/home/inicio-empresa-real.tsx` · `scripts/e2e/conta.e2e.mjs`
+
+## PD-194 — Início: a conversa assentada na caixa, a cabine recolhida e Precisa de ação na coluna larga
+
+Status: Accepted
+Date: 2026-10-21
+Refina a PD-186 (a conversa cinema) e a apresentação dos Insights e da faixa sem meta da PD-185.
+
+Decision:
+```
+← Voltar ao painel                         Abrir no Perguntar à IA     topo da conversa, grudado
+┌ Conversões ┬ CPA ┬ ROAS ┬ Investimento ┬ CTR ┐                      a cabine recolhida (sm+), com a
+│ 100 ▲223%  │ …   │ …    │ …            │ …   │                      variação e a linha da média
+│ ╭──╮__╭─   │ …   │ …    │ …            │ …   │
+└────────────┴─────┴──────┴──────────────┴─────┘  Linhas: média de 7 dias
+                    (o vão fica aqui, no alto)
+                                      [como está o mês?]
+▮▮▮ Copiloto de Growth  pronto em 1s                                   a conversa assentada embaixo,
+CPA R$ 64,65 em 1–21 out …                                             junto da caixa
+┌ caixa, presa no fim ┐
+
+Insights
+┌ Precisa de ação (7/12) ────────┐ ┌ Pode melhorar (5/12) ┐
+│ …                              │ └──────────────────────┘
+│ …                              │ ┌ Indo bem ────────────┐
+└────────────────────────────────┘ └──────────────────────┘
+```
+- **Conversa:** a conversa assenta embaixo, junto da caixa, e cresce para cima; a página rola quando passa da tela. A
+  caixa continua presa no fim (PD-186).
+- **Cabine recolhida:** no topo da conversa, logo embaixo de "Voltar ao painel" (que gruda sozinho; a cabine rola com a
+  conversa longa), os cinco números do período numa faixa só: rótulo, valor, a variação no tom e a linha da média de 7
+  dias (PD-193, só a média: em 24 px o dado do dia por baixo voltava a serrilhar), com a legenda uma vez para a faixa.
+  Só leitura; no celular sai.
+- **Insights:** com duas linhas ou mais em Precisa de ação e outro grupo, ela fica na coluna larga (7/12) e Pode melhorar
+  e Indo bem empilham ao lado (5/12); senão, as colunas iguais de antes.
+- **Faixa sem meta:** o contorno apagado da cascata que vai aparecer (como no estado vazio), "Sem meta de conversões em
+  outubro", o que aparece com a meta (sem a palavra "cascata", que a pessoa não vê em lugar nenhum) e "Definir meta";
+  plana, sem sombra.
+
+Why:
+Decidida por Claude, no ciclo de referências de 21/10: a resposta curta ficava no alto e a caixa no fim, com meia tela
+vazia entre elas; a conversa que cresce a partir da caixa é a de um mensageiro, e os números no topo seguem a Perplexity
+Finance (os ativos em cima, o chat no pé). As três colunas iguais deixavam a de ação com três linhas e as outras com uma,
+com um buraco embaixo; a coluna larga dá peso ao que pede ação. A faixa explicava a tela com uma palavra interna.
+
+Impacts:
+PD-186 (nota) · PD-185 (nota) · screen-contracts.md (01) · `features/home/conversa-do-inicio.tsx` ·
+`features/home/inicio-empresa-real.tsx` · `features/home/insights.tsx` · `scripts/e2e/conta.e2e.mjs`
 
 ---
 
