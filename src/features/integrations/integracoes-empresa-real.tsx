@@ -266,10 +266,10 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
   const mostraIa = mostra("ia") && iaAcha
   const nada = !!dados && noTopo.length === 0 && grupos.length === 0 && !mostraIa
 
+  // Sem conector, ou com o conector sem o app neste deploy: "Em breve" (PD-095).
+  const real = (f: FonteDoCatalogo) => !!f.id && (disponivel(f.id) || !!conexaoDe(f.id))
   const cartao = (f: FonteDoCatalogo) => {
-    // Sem conector, ou com o conector sem o app neste deploy: "Em breve" (PD-095).
-    const real = f.id && (disponivel(f.id) || !!conexaoDe(f.id))
-    if (!real) return <CartaoDeFonte fonte={f} emBreve />
+    if (!real(f)) return <CartaoDeFonte fonte={f} emBreve />
     const ff = f as FonteDoCatalogo & { id: IdDaFonte }
     const c = conexaoDe(ff.id)
     return (
@@ -364,7 +364,7 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
               <GrupoDeFontes id="conectadas" titulo="Conectadas" descricao="Sincronizam sozinhas, de hora em hora.">
                 <div className={GRADE_DE_CARTOES}>
                   {noTopo.map((f) => (
-                    <ItemEmCascata key={f.nome} i={ordem.indexOf(f)} className="h-full">
+                    <ItemEmCascata key={f.nome} i={ordem.indexOf(f)} className={real(f) ? "h-full" : "self-start"}>
                       {cartao(f)}
                     </ItemEmCascata>
                   ))}
@@ -375,7 +375,7 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
               <GrupoDeFontes key={g.id} id={g.id} titulo={g.titulo} descricao={g.descricao} adicional={g.adicional}>
                 <div className={GRADE_DE_CARTOES}>
                   {g.fontes.map((f) => (
-                    <ItemEmCascata key={f.nome} i={ordem.indexOf(f)} className="h-full">
+                    <ItemEmCascata key={f.nome} i={ordem.indexOf(f)} className={real(f) ? "h-full" : "self-start"}>
                       {cartao(f)}
                     </ItemEmCascata>
                   ))}
