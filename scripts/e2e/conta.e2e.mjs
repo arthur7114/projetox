@@ -1162,7 +1162,12 @@ try {
   ok(!(await destinoDoPedido.count()), "tirar o destino: a The Growth volta a escolher o agente")
   await temMicrofone(a, "Pedido para os agentes", "Agentes (primeira tela)")
   await pedidoAosAgentes.fill("analise as minhas campanhas e diga onde pôr a verba")
+  // O momento da tela (PD-167), em 1440 × 900: as barras sobem e o nome do agente escolhido entra antes de a conversa abrir.
+  const larguraDoPedido = a.viewportSize()
+  await a.setViewportSize({ width: 1440, height: 900 })
   await pedidoAosAgentes.press("Enter")
+  const chamando = a.locator('[role="status"]').filter({ hasText: /^Chamando o / })
+  if (await visivel(chamando, 5000)) await a.screenshot({ path: `${FOTOS}/06-agentes-encaminhando-1440.png` })
   await a.waitForURL(/\/agents\/media-plan\?conversa=[\w-]+$/, { timeout: 20000 })
   ok((await openrouter()).chamadas.slice(chamadasDoAgente).some((r) => r.ferramentas.includes("encaminhar_pedido")), "o pedido do centro vai à IA, que escolhe o agente (PD-141)")
   ok(await visivel(a.getByText("A The Growth chamou o analista de mídia paga para este pedido.")), "a conversa abre no agente certo, com o pedido já enviado")
@@ -1174,6 +1179,16 @@ try {
   ok(await visivel(a.getByRole("button", { name: "Consultou campanhas, conjuntos e anúncios" })), "e o que consultou")
   const autorDaResposta = a.locator('[data-slot="autor-da-resposta"]').filter({ hasText: /^Analista de mídia paga/ }).last()
   ok(await visivel(autorDaResposta) && await visivel(autorDaResposta.getByText(/^pronto em \d+s$/), 10000), "quem responde aparece uma vez por resposta, com o tempo da resposta (PD-168)")
+  // O símbolo de quem responde termina com as três barras em pé (a chegada única, sem ficar preso no começo).
+  await a.waitForTimeout(800)
+  const barrasDoAutor = await autorDaResposta.locator('[data-slot="barras-da-marca"] rect').evaluateAll((rs) => rs.map((r) => Math.round(r.getBoundingClientRect().height)))
+  ok(barrasDoAutor.length === 3 && barrasDoAutor.every((h) => h >= 3) && barrasDoAutor[2] >= 12, `o símbolo de quem responde fica com as três barras em pé (${barrasDoAutor.join(", ")} px)`)
+  // A conversa com resposta, ferramenta e widget, em 1440 × 900 e no celular.
+  await a.screenshot({ path: `${FOTOS}/06.1-agente-pedido-1440.png` })
+  await a.setViewportSize({ width: 390, height: 844 })
+  await a.waitForTimeout(400)
+  await a.screenshot({ path: `${FOTOS}/06.1-agente-pedido-390.png` })
+  await a.setViewportSize({ width: 1440, height: 900 })
   const gerarPlano = a.getByRole("button", { name: "Gerar plano", exact: true })
   ok(await visivel(gerarPlano), "o botão de gerar aparece só quando o agente tem o que precisa (PD-061), sem preço (PD-131)")
   ok(await ate(async () => (await usoDoAgente()).n >= 1) && (await usoDoAgente()).creditos === 0, "pedir e conversar não gastam crédito (medido, sem crédito)")
@@ -1195,6 +1210,7 @@ try {
   await proposta.getByRole("button", { name: "Registrar decisão" }).click()
   ok(await visivel(proposta.getByText(/Decisão registrada|Proposta anotada/)), "registrar a decisão da proposta (nada muda na Meta Ads)")
   await a.screenshot({ path: `${FOTOS}/06.1-agente-entrega.png`, fullPage: true })
+  if (larguraDoPedido) await a.setViewportSize(larguraDoPedido)
   const conversaDoAgente = new URL(a.url()).searchParams.get("conversa")
   await a.reload()
   ok(await visivel(entregaDoAgente, 15000) && new URL(a.url()).searchParams.get("conversa") === conversaDoAgente, "a conversa fica gravada no banco e volta ao recarregar a página")
@@ -1251,6 +1267,8 @@ try {
   ok(await ate(async () => !(await barra.getByRole("link", { name: /^Plano de mídia de teste/ }).count())) && await visivel(barra.getByRole("link", { name: /^Plano a partir do print das campanhas/ })), "excluir tira só aquela conversa da barra")
   await a.reload()
   ok(await visivel(barra.getByRole("link", { name: /^Plano a partir do print das campanhas/ })) && !(await barra.getByRole("link", { name: /^Plano de mídia de teste/ }).count()), "e do banco")
+
+  if (process.env.E2E_ATE === "agentes") throw new Error("E2E_ATE=agentes: o roteiro parou depois dos Agentes")
 
   // ── 4f. Dashboards (16 · 16.1 · 16.2 · 16.3 · PD-091 · PD-096) ─────────────────────────────────────────────────
   await a.goto(`${APP}/dashboards`)

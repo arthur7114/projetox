@@ -220,6 +220,28 @@ function IconeDoEnvio({ trabalhando, podeParar }: { trabalhando: boolean; podePa
   )
 }
 
+/**
+ * Enviar (direção visual de 20/10 › 3.1): em névoa com a caixa vazia, azul quando há o que mandar (texto ou imagem), e
+ * Parar no mesmo lugar durante a resposta. Vazio é só a aparência: o clique continua com a caixa, que não envia nada.
+ */
+function BotaoDeEnviar({ valor, status, busy, enviando, desligado, onParar }: { valor: string; status: ChatStatus; busy: boolean; enviando: boolean; desligado: boolean; onParar?: () => void }) {
+  const { files } = usePromptInputAttachments()
+  const vazio = !busy && !enviando && !valor.trim() && files.length === 0
+  return (
+    <PromptInputSubmit
+      status={enviando ? "submitted" : status}
+      disabled={desligado}
+      onClick={busy && onParar ? (e) => (e.preventDefault(), onParar()) : undefined}
+      aria-label={enviando ? "Enviando as imagens" : busy ? "Parar" : "Enviar"}
+      aria-busy={busy || enviando || undefined}
+      data-vazio={vazio || undefined}
+      className="group/enviar rounded-full transition-[background-color,color] duration-(--dur-2) ease-(--ease-out) data-vazio:bg-muted data-vazio:text-muted-foreground data-vazio:hover:bg-muted"
+    >
+      <IconeDoEnvio trabalhando={busy || enviando} podeParar={busy && !!onParar && !enviando} />
+    </PromptInputSubmit>
+  )
+}
+
 /** O microfone: ditado em português. Some quando o navegador não tem reconhecimento de fala. Esc para. */
 function BotaoDoMicrofone({ valor, onValor, desligado, onErro }: { valor: string; onValor: (v: string) => void; desligado: boolean; onErro: (e: string | null) => void }) {
   const { suportado, ouvindo, alternar, parar, erro, nivel } = useDitado(valor, onValor)
@@ -353,16 +375,7 @@ export function CaixaDeConversa({
           {/* Enviar vira Parar no mesmo lugar enquanto a IA trabalha (direção visual › 3.1 e 3.10): as barras da marca
               sobem no lugar da seta, sem nada girando, e o quadrado do Parar aparece ao passar o mouse ou com o foco. Subindo
               as imagens, as barras sem o Parar. A troca é por escala e opacidade. */}
-          <PromptInputSubmit
-            status={enviando ? "submitted" : status}
-            disabled={enviando || ((bloqueado || desligado) && !busy)}
-            onClick={busy && onParar ? (e) => (e.preventDefault(), onParar()) : undefined}
-            aria-label={enviando ? "Enviando as imagens" : busy ? "Parar" : "Enviar"}
-            aria-busy={busy || enviando || undefined}
-            className="group/enviar rounded-full"
-          >
-            <IconeDoEnvio trabalhando={busy || enviando} podeParar={busy && !!onParar && !enviando} />
-          </PromptInputSubmit>
+          <BotaoDeEnviar valor={valor} status={status} busy={busy} enviando={enviando} desligado={enviando || ((bloqueado || desligado) && !busy)} onParar={onParar} />
         </PromptInputFooter>
       </PromptInput>
       {chipsAbaixo}

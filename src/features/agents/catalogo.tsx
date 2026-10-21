@@ -73,7 +73,7 @@ const ID_DO_PEDIDO = "pedido-dos-agentes"
 
 /** O brilho do oceano atrás do pedido: azul no canto de cima, ciano e violeta embaixo, baixo para o texto mandar. */
 const BRILHO_DO_OCEANO =
-  "radial-gradient(55% 90% at 88% -10%, color-mix(in oklab, var(--brand-cobalt) 42%, transparent), transparent 70%), radial-gradient(45% 80% at 0% 110%, color-mix(in oklab, var(--brand-aqua) 16%, transparent), transparent 70%), radial-gradient(30% 50% at 60% 120%, color-mix(in oklab, var(--chart-4) 14%, transparent), transparent 70%)"
+  "radial-gradient(55% 90% at 88% -10%, color-mix(in oklab, var(--brand-cobalt) 34%, transparent), transparent 70%), radial-gradient(45% 80% at 0% 110%, color-mix(in oklab, var(--brand-aqua) 16%, transparent), transparent 70%), radial-gradient(30% 50% at 60% 120%, color-mix(in oklab, var(--chart-4) 14%, transparent), transparent 70%)"
 
 /** Entrada do oceano: o texto sai do desfoque e sobe 8 px, um bloco depois do outro. */
 const entrada = (atraso: number) =>
@@ -221,14 +221,14 @@ export function NovaConversa() {
       <div ref={rolagem} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-4 pb-12 sm:px-6 sm:pt-6">
           {/* O pedido, sobre o oceano: a porta de entrada dos agentes. */}
-          <section aria-labelledby="pedido-titulo" className="relative isolate overflow-hidden rounded-2xl bg-brand-ocean px-4 py-10 text-brand-cloud sm:px-10 sm:py-14" style={{ backgroundImage: BRILHO_DO_OCEANO }}>
+          <section aria-labelledby="pedido-titulo" className="relative isolate overflow-hidden rounded-2xl bg-brand-ocean px-4 py-10 text-brand-cloud sm:px-10 sm:py-12" style={{ backgroundImage: BRILHO_DO_OCEANO }}>
             <Constelacao />
             <div className={cn(COLUNA_DA_CONVERSA, "relative flex flex-col gap-5")}>
               <div className="flex flex-col items-center gap-2 text-center">
                 <m.h2 id="pedido-titulo" {...entrada(0)} className={cn(TIPO.pedido, "text-balance text-white")}>
                   O que vamos resolver hoje?
                 </m.h2>
-                <m.p {...entrada(0.08)} className="max-w-md text-sm text-pretty text-brand-cloud/80 sm:text-base">
+                <m.p {...entrada(0.08)} className="max-w-2xl text-sm text-pretty text-brand-cloud/80 sm:text-base">
                   Conte o problema do jeito que falaria com o time. A The Growth chama o agente certo.
                 </m.p>
               </div>
@@ -272,7 +272,17 @@ export function NovaConversa() {
               <StatusDoPedido chamada={chamada} aviso={aviso} />
 
               {sugestoes.length > 0 && !iaDesligada && (
-                <ul aria-label="Pedidos para começar" className="-mt-2 flex flex-wrap justify-center gap-2">
+                // Enquanto a IA escolhe e chama o agente, as sugestões saem de cena e a linha de status fica sozinha (o
+                // lugar delas continua reservado: nada pula). No celular, as duas primeiras: o oceano não empurra os
+                // cartões para longe.
+                <ul
+                  aria-label="Pedidos para começar"
+                  aria-hidden={chamada ? true : undefined}
+                  className={cn(
+                    "-mt-2 flex flex-wrap justify-center gap-2 transition-[opacity,filter] duration-(--dur-3) ease-(--ease-out) max-sm:[&>li:nth-child(n+3)]:hidden",
+                    chamada && "pointer-events-none opacity-0 blur-[2px]",
+                  )}
+                >
                   {sugestoes.map((s, i) => (
                     <m.li key={s.agente.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DURACAO.base, ease: CURVA.chegada, delay: 0.32 + i * 0.03 }}>
                       <button
@@ -421,13 +431,13 @@ function StatusDoPedido({ chamada, aviso }: { chamada: Chamada | null; aviso: st
       <AnimatePresence mode="wait" initial={false}>
         {chamada?.fase === "procurando" ? (
           <m.span key="procurando" {...troca} className="flex items-center gap-2">
-            <BarrasDaMarca className="fill-brand-aqua" />
-            <span className="fase-com-brilho-no-oceano">Escolhendo o agente certo…</span>
+            <BarrasDaMarca className="size-5 fill-brand-aqua" />
+            <span className="fase-com-brilho-no-oceano text-[15px]">Escolhendo o agente certo…</span>
           </m.span>
         ) : chamada?.fase === "chamando" ? (
           <m.span key={`chamando-${chamada.agente.id}`} {...troca} className="flex items-center gap-2 text-white">
-            <ArteDoAgente agente={chamada.agente.id} acende className="h-5 w-9 shrink-0 rounded-[3px] ring-1 ring-white/25" />
-            <span>
+            <ArteDoAgente agente={chamada.agente.id} acende className="h-6 w-11 shrink-0 rounded-[4px] ring-1 ring-white/25" />
+            <span className="text-[15px]">
               Chamando o <span className="font-medium text-brand-aqua">{noMeio(chamada.agente.nome)}</span>
             </span>
           </m.span>
@@ -499,13 +509,15 @@ function Constelacao() {
         animate={{ opacity: 1 }}
         transition={{ duration: 1.2, delay: 0.4 }}
       />
+      {/* Os pontos ficam nas margens da coluna do pedido (de 292 a 908 na largura da tela grande) e nas faixas de cima e
+          de baixo: nenhum cai atrás do título, da caixa ou das sugestões. */}
       {[
-        [140, 318, 3],
-        [560, 300, 4],
-        [904, 196, 3],
+        [252, 330, 3],
+        [948, 196, 3],
         [1080, 214, 2.5],
-        [320, 92, 2],
-        [780, 92, 2.5],
+        [120, 300, 2.5],
+        [700, 22, 2],
+        [264, 48, 2],
       ].map(([x, y, r], i) => (
         <m.circle key={x} cx={x} cy={y} r={r} className="fill-brand-aqua/70" initial={reduzido ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DURACAO.base, delay: 0.5 + i * 0.12 }} />
       ))}

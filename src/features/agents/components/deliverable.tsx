@@ -33,8 +33,28 @@ function ComposicaoDePeca({ p, i, marca }: { p: Peca; i: number; marca: string }
   )
 }
 
+/**
+ * Os passos em ordem (`triplewhale-moby-resposta-em-passos`): cada um numa linha própria, com o número num disco de
+ * oceano. O número fica porque é ordem (direção visual › 3.2).
+ */
+function Passos({ itens }: { itens: string[] }) {
+  return (
+    <ol className="flex flex-col gap-1.5">
+      {itens.map((it, i) => (
+        <li key={`${i}-${it}`} className="flex items-start gap-3 rounded-lg bg-muted/60 px-3 py-2 text-sm leading-snug">
+          <span aria-hidden className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-brand-ocean text-[11px] font-semibold text-white tabular-nums">
+            {i + 1}
+          </span>
+          <span className="max-w-prose min-w-0 pt-px text-pretty">{it}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 function Bloco({ b }: { b: BlocoDaEntrega }) {
   if (b.tipo === "texto") return <p className="max-w-prose text-sm leading-relaxed">{b.texto}</p>
+  if (b.tipo === "lista" && b.numerada) return <Passos itens={b.itens} />
   if (b.tipo === "lista") {
     const Lista = b.numerada ? "ol" : "ul"
     return (
@@ -194,11 +214,7 @@ export function Deliverable({ entrega, marca, acoes, fontes = true }: { entrega:
         {entrega.proximosPassos.length > 0 && !secaoDePassos && (
           <section className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold text-foreground">Próximos passos</h3>
-            <ol className="flex max-w-prose list-decimal flex-col gap-1 pl-5 text-sm leading-snug marker:text-muted-foreground">
-              {entrega.proximosPassos.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ol>
+            <Passos itens={entrega.proximosPassos} />
           </section>
         )}
         {fontes && <p className="text-xs text-muted-foreground">Fontes: {entrega.fontes}</p>}

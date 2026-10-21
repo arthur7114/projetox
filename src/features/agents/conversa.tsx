@@ -547,9 +547,12 @@ const emSegundos = (ms: number) => `${Math.max(1, Math.round(ms / 1000))}s`
  * as barras param (as da resposta que chegou agora sobem uma vez) e, quando a tela viu a resposta chegar, "pronto em 6s".
  */
 function Autor({ nome, trabalhando, fase, tempo, chegouAgora = false }: { nome: string; trabalhando: boolean; fase?: string | null; tempo?: number; chegouAgora?: boolean }) {
+  const modo = trabalhando ? "trabalhando" : chegouAgora ? "pronto" : "parado"
   return (
     <div className="flex min-h-5 min-w-0 items-center gap-2 text-[13px]/[18px]" data-slot="autor-da-resposta">
-      <BarrasDaMarca modo={trabalhando ? "trabalhando" : chegouAgora ? "pronto" : "parado"} className={cn(!trabalhando && !chegouAgora && "fill-foreground")} />
+      {/* Um símbolo novo a cada modo: a chegada única começa do zero, em vez de herdar o ciclo do "trabalhando" (que
+          deixava as duas barras maiores presas no começo, e o símbolo virava um ponto). */}
+      <BarrasDaMarca key={modo} modo={modo} className={cn(modo === "parado" && "fill-foreground")} />
       <span className="shrink-0 font-medium text-foreground">{nome}</span>
       {trabalhando && fase ? (
         <span className="fase-com-brilho min-w-0 truncate">{fase}</span>
@@ -1127,7 +1130,13 @@ function ConversaAtiva({
         <ConversationScrollButton aria-label="Ir para o fim da conversa" />
       </Conversation>
 
-      <div className={cn(COLUNA_DA_CONVERSA, "flex shrink-0 flex-col gap-2.5 px-4 pb-4")}>
+      {/* A conversa se dissolve no papel logo acima da caixa, em vez de ser cortada na borda dela. */}
+      <div
+        className={cn(
+          COLUNA_DA_CONVERSA,
+          "relative flex shrink-0 flex-col gap-2.5 px-4 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:-top-8 before:h-8 before:bg-linear-to-t before:from-background before:to-transparent",
+        )}
+      >
         {sugestoes.length > 0 && !iaDesligada && (
           <Suggestions role="group" aria-label="Sugestões" className="w-full flex-wrap">
             {sugestoes.map((it) => (
@@ -1138,7 +1147,7 @@ function ConversaAtiva({
                 disabled={it.acao === "gerar" && iaDesligada}
                 className="h-auto min-h-8 max-w-full shrink rounded-md px-3 py-1 text-left font-normal whitespace-normal"
               >
-                {it.text}
+                {it.text.charAt(0).toUpperCase() + it.text.slice(1)}
               </Suggestion>
             ))}
           </Suggestions>

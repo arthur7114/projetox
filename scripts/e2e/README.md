@@ -50,7 +50,8 @@ desenhar (nenhuma superfície com `data-desenhando`).
    gasta); o título da IA na barra; Gerar: a entrega com as campanhas lidas, 8 créditos cobrados no servidor, a proposta
    de verba (a estimativa com o rótulo uma vez só) registrada; recarregar a página traz a conversa do banco; anexar o
    print depois da entrega (o agente lê a imagem, 1 crédito); renomear e fixar (gravados), Nova conversa pela barra e
-   excluir com confirmação.
+   excluir com confirmação. Fotos do encaminhamento e da conversa em 1440 e 390 px; `E2E_ATE=agentes` para o roteiro
+   logo depois desse passo.
 10. **Dashboards** (16 · PD-091 · PD-096 · PD-145 · PD-146 · PD-151): os modelos prontos em cartões (mais de 25), com os
     números da Meta Ads e o conector que falta; enquanto escreve em "O que você quer saber?", os prontos que respondem;
     favoritar (fica depois de recarregar); abrir o Marketing (a caixa "Pergunte sobre este dashboard" no pé e os gráficos

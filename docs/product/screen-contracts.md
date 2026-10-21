@@ -1485,6 +1485,17 @@ celular: a barra vira painel lateral, aberto pelo botão "Abrir as conversas" do
   - Why: pedido do Arthur para o vídeo de 21/10 ("entrar em Nárnia") e a direção visual de 20/10 › Agentes.
   - Impacts: 06.1 (o banner do encaminhamento); `scripts/e2e/conta.e2e.mjs` (o exemplo na caixa, fotos em 1440 e 390 px).
 - 2026-10-21 — **Polimento final: a fase com brilho no oceano.** Status: Implementado. "Escolhendo o agente certo…" usa a variante `.fase-com-brilho-no-oceano` (branco, a 62% no repouso da máscara; parada e em `sidebar-foreground` com movimento reduzido), no lugar de forçar o branco por cima da classe. Why: o texto da fase sobre o oceano não pode depender de `!important`. Impacts: `catalogo.tsx` · `globals.css`.
+- 2026-10-21 — **Ciclo de referências: a primeira dobra mostra os agentes e o encaminhamento tem o palco** (`catalogo.tsx`, `components/conversa/caixa-de-conversa.tsx`)
+  - Status: Implementado
+  - Date: 2026-10-21
+  - Decision: o oceano fica mais baixo (subtítulo numa linha, menos respiro em cima e embaixo) e, em 1440 × 900, o nome dos
+    três primeiros agentes entra na dobra; o brilho do oceano baixa mais um pouco e os pontos da constelação saem de trás
+    do título, da caixa e das sugestões. Ao pedir, as sugestões saem de cena (o lugar fica reservado) e a linha "Chamando
+    o …" cresce, com a arte maior. No celular, duas sugestões em vez de quatro. Na caixa única, Enviar fica em névoa com a
+    caixa vazia e azul quando há texto ou imagem (vale para toda caixa: Início, Perguntar à IA, Dashboards, Relatórios).
+  - Why: ciclo de referências para o vídeo de 21/10 (`affectui-galeria-de-agentes`, `affectui-troca-com-desfoque`,
+    `affectui-caixa-de-conversa-com-ferramentas`, `perplexity-caixa-com-modos`; direção visual › 3.1 e › Agentes).
+  - Impacts: `scripts/e2e/conta.e2e.mjs` (`E2E_ATE=agentes`, a foto do encaminhamento e da conversa em 1440 e 390 px).
 
 
 ---
@@ -1552,6 +1563,18 @@ Next: prévia do achado · Relatórios · entidade · Hub.
 States: vazio (o agente se apresenta + sugestões) · pergunta de esclarecimento (sem crédito) · pensando · consultando · entregue · proposta aguardando resposta · levada para a prévia / registrada no achado / recusada, com a alternativa · substituída por uma entrega mais nova · bloqueado pelo plano (campo desabilitado) · sem fonte (não entrega, não cobra) · saldo insuficiente (não executa) · a conta do OpenRouter recusou (chave, saldo, modelo: aviso com o motivo e Abrir Integrações, não cobra).
 
 Decision log
+- 2026-10-21 — **Ciclo de referências: a conversa com o agente** (`conversa.tsx`, `components/proposta.tsx`, `components/deliverable.tsx`)
+  - Status: Implementado
+  - Date: 2026-10-21
+  - Decision: o símbolo de quem responde nasce de novo a cada modo (trabalhando, pronto, parado) e termina com as três
+    barras em pé (antes, a chegada herdava o ciclo do trabalho e o símbolo virava um ponto; o e2e mede as barras); a
+    conversa se dissolve no papel acima da caixa do pé; as sugestões com inicial maiúscula; a proposta de verba vira o
+    cartão da recomendação (proposta em cima, rodapé com filete: o que acontece ao confirmar à esquerda, Recusar e
+    Registrar decisão à direita; respondida, a linha com o ✓ e o registro); os passos numerados da entrega ("O que fazer",
+    "Próximos passos") em linhas com o número num disco de oceano.
+  - Why: ciclo de referências para o vídeo de 21/10 (`affectui-conversa-com-agente-e-painel`,
+    `affectui-recomendacao-com-alternativas`, `affectui-pedido-de-aprovacao`, `triplewhale-moby-resposta-em-passos`).
+  - Impacts: nenhum contrato muda; a proposta segue registrando só na conversa ou no achado.
 - 2026-10-20 — **Agentes (PD-140 a PD-144)**: saem a nota de créditos, "Entrega: N créditos" e o saldo do topo, o preço das sugestões, os créditos da resposta e o preço de "Gerar de novo" (PD-131); a abertura ganha a arte do agente, a entrega e a linha do dossiê; a resposta pode trazer widgets (`mostrar_widget`, só com a Meta Ads com dado); o pedido encaminhado pela primeira tela sai sozinho, com a linha "A The Growth chamou…"; o agente sem a fonte oferece o que faz o trabalho parecido; o chip do material diz o nome do documento (o "Material de Processos" que sumia, defeito 10); as instruções seguem o vocabulário da conta (PD-143).
 - 2026-09-19 — Implementada (média fidelidade, mockup): outputs roteirizados por capacidade em `src/mocks/agents.ts`; output sempre abre com o padrão de evidência antes das seções; hipótese nunca como causa. Rota `/agents/:agentId` (nível abaixo do Hub); query `campaign` / `product` pré-preenche a entidade.
 - 2026-09-21 — Corrigido junto com a critique do Hub: a tela estourava a 390px (grid de 12 colunas e grade de saída em 2 colunas, sem variantes responsivas) → empilha abaixo de `lg` e a saída vira uma coluna abaixo de `sm`; breadcrumb com `aria-current` e anel de foco.
