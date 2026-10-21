@@ -3461,16 +3461,16 @@ Entry: menu Mercado › Concorrentes (`/competitors`) · paleta · ferramentas d
 Context: empresa aberta; o projeto (o site) e os concorrentes do banco. Perguntar à IA recebe o site, os concorrentes e os números de anúncios.
 User sees (abas no topo: Concorrentes · Anúncios · Tráfego · Palavras-chave · Backlinks · Posições · Auditoria do site):
 - **Sem projeto:** o painel vazio do Ubersuggest, "Adicione o site e veja quem disputa o seu público", com o campo e os três passos numerados (site · concorrentes · anúncios). "Adicionar site" cria o projeto e abre o fluxo (PD-159).
-- **Concorrentes (17M):** o projeto parado numa etapa (as 4 com o estado de cada uma e Continuar) ou, pronto, a etapa pulada com "Fazer agora" · o limite do mês, se acabou · o site no Google numa faixa de 4 números que rolam (tráfego orgânico com o valor, palavras-chave com as novas e as da primeira página, autoridade, backlinks com os domínios), o tráfego por mês e as palavras que mais trazem visita com a barra de proporção · os concorrentes numa tabela densa (ícone do site, nome, domínio e o resumo do dossiê; anúncios ativos com barra, novos em 7 dias, mediana no ar, formato, onde anuncia; sem página, "Encontrar a página" na linha; no celular, lista) · os anúncios mais novos no cartão de criativo (sem página confirmada, o vazio leva a confirmar a de cada concorrente) · sem fonte, a Configuração pendente com a prévia em tracejado (PD-176).
+- **Concorrentes (17M):** o projeto parado numa etapa (as 4 com o estado de cada uma e Continuar) ou, pronto, a etapa pulada com "Fazer agora" · o limite do mês, se acabou · o site no Google numa faixa de 4 números que rolam (tráfego orgânico com o valor, palavras-chave com as novas e as da primeira página, autoridade, backlinks com os domínios), o tráfego por mês e as palavras que mais trazem visita com a barra de proporção · os concorrentes numa tabela densa (ícone do site, nome, domínio e o resumo do dossiê; anúncios ativos com barra, novos em 7 dias, mediana no ar, formato, onde anuncia; sem conta, "Encontrar a conta" na linha; no celular, lista) · os anúncios mais novos no cartão de criativo (sem página confirmada, o vazio leva a confirmar a de cada concorrente) · sem fonte, a Configuração pendente com a prévia em tracejado (PD-176).
 - **17.1 Novo projeto** (`/competitors/novo` · PD-159): o site · configuração rápida (para quem é, o que ver primeiro; pulável) · "Gerando o resumo do negócio" com 3 passos de verdade (ler o site, escrever o resumo, encontrar os concorrentes) · 1 Resumo do negócio (cartões com lápis e polegar; a IA lê o site, a pessoa revisa; só o Administrador salva), 2 Sites concorrentes (sugeridos pelas buscas em comum, os 3 primeiros marcados, digitar, CSV; até 10), 3 Prompts de IA (temas e perguntas da IA, pergunta própria, CSV, o limite do espaço; vão para o Monitor de GEO), 4 Palavras-chave (as do site e as dos concorrentes; até 50) · projeto pronto (as 4 etapas com o que entrou, Revisar ou Fazer agora, e o passo que traz os anúncios). Topo: as 4 etapas com o estado, clicáveis. Rodapé ‹ · Pular · "Etapa N de 4" · Continuar. A etapa e o andamento (feita ou pulada) ficam no banco; quem já tem projeto abre onde parou ou no projeto pronto; `?etapa=N` abre uma etapa.
-- **17.2 Concorrente** (`/competitors/c/:id`): dossiê pela IA (resumo, público, oferta, diferenciais, temas, tom, brechas) · no Google · blog (5 temas mais novos) · páginas que anunciam (buscar pelo nome ou por outro nome, "É desta marca", tirar) · anúncios no ar.
+- **17.2 Concorrente** (`/competitors/c/:id`), de cima para baixo: contas que anunciam (PD-190 a PD-192: a Meta primeiro, "Meta (Facebook e Instagram)" com "N de 3 confirmadas"; as confirmadas, de onde vêm os anúncios; sem conta da Meta, a busca já pergunta "Encontrei estas contas que parecem anunciar X. Confere?", com a provável marcada no topo, "pode ser" abaixo, cada uma com a evidência que decide e "Ver na Biblioteca de Anúncios", as fracas recolhidas; "Nenhuma destas?" com colar o link e prévia, ou buscar por outro nome; Google e LinkedIn numa linha cada, com estado e Tentar de novo próprios; Confirmar e Tirar) · anúncios no ar · dossiê pela IA (resumo, público, oferta, diferenciais, temas, tom, brechas) · no Google · blog (5 temas mais novos).
 - **17.3 Anúncios** (`/competitors/anuncios`): por concorrente numa tabela (ativos com barra, novos em 7 dias, mediana no ar, formato que mais usa, onde anuncia; "Ver os anúncios" filtra a biblioteca) · biblioteca com filtros Marca, Plataforma, Formato e Incluir encerrados, em grade de cartões de criativo (miniatura 4:5, plataforma e formato sobre ela, marca com ícone, texto, "No ar há N dias" com a barra de duração, onde roda e "Ver na biblioteca de anúncios"); filtro sem resultado com "Limpar os filtros" (PD-178).
 - **17.4 Telas do Ubersuggest:** Tráfego (visão geral, palavras-chave, páginas mais visitadas, sites semelhantes) · Palavras-chave (visão geral, ideias em 5 abas, ideias de conteúdo) · Backlinks (visão geral, oportunidades) · Posições (palavras do projeto, posição, variação, histórico, Conferir agora) · Auditoria do site (nota, páginas por status, velocidade no computador e no celular, problemas por gravidade com como resolver, verificações aprovadas, páginas com problema).
-Primary actions: começar pelo site · confirmar concorrentes e páginas · buscar um domínio ou palavra · acompanhar uma palavra · auditar o site.
+Primary actions: começar pelo site · confirmar concorrentes e as contas que anunciam · buscar um domínio ou palavra · acompanhar uma palavra · auditar o site.
 Secondary actions: escrever o dossiê de novo · acompanhar o blog · exportar CSV · adicionar como concorrente.
 Output: concorrentes, páginas, palavras e acompanhamentos no banco; a consulta paga medida e no cache.
 Next: Monitor de GEO (etapa 3) · Tendências · Perguntar à IA.
-States: sem projeto · projeto pela metade · etapa pulada · sem fornecedor ("Configuração pendente", por fonte: SEO ou anúncios, com o que fazer enquanto isso) · sem IA (o resumo e os prompts levam a Integrações › Inteligência artificial e seguem à mão) · site que não abre · limite do mês ("Limite do mês atingido") · fonte fora do ar (Tentar de novo) · sem concorrente (Ver os sugeridos) · sem páginas confirmadas (Encontrar a página) · primeira coleta na fila · auditoria rodando (relê a cada 30 s).
+States: sem projeto · projeto pela metade · etapa pulada · sem fornecedor ("Configuração pendente", por fonte: SEO ou anúncios, com o que fazer enquanto isso) · sem IA (o resumo e os prompts levam a Integrações › Inteligência artificial e seguem à mão) · site que não abre · limite do mês ("Limite do mês atingido") · fonte fora do ar (Tentar de novo) · sem concorrente (Ver os sugeridos) · sem contas confirmadas (Encontrar a conta; no detalhe, a busca já pergunta) · busca da Meta ou do Google fora do ar (Tentar de novo na linha) · link colado que não é de conta (o que colar) · primeira coleta na fila · auditoria rodando (relê a cada 30 s).
 
 ```
 17.1 Novo projeto (PD-159)
@@ -3498,7 +3498,7 @@ Concorrentes 4                                                   Ver os anúncio
 ┌ Concorrente            Anúncios ativos  Novos 7d  No ar  Formato  Onde anuncia ┐
 │ ◧ Mare Aria  dominio     ▒▒▒▒ 14            5     23 dias Vídeo   Meta          │
 │   resumo do dossiê                                                              │
-│ ◧ Onda Curta  Sem página que anuncia confirmada. Encontrar a página            │
+│ ◧ Onda Curta  Sem conta que anuncia confirmada. Encontrar a conta              │
 Anúncios mais novos                                              Ver a biblioteca
 ┌[Meta] 4:5 ▶┐ ┌criativo┐ ┌criativo┐ ┌criativo┐   No ar há 11 dias ▬▬▬───
 Sem fonte: ┌ ▮▮▮ Configuração pendente │ prévia em tracejado (PD-176) ┐
@@ -3523,6 +3523,37 @@ Decision log
   Decision: o painel abre com a faixa de 4 números que rolam e o tráfego por mês ao lado das palavras que mais trazem visita; os concorrentes viram tabela densa com o ícone do site; o anúncio usa a miniatura 4:5 da biblioteca e a barra de há quanto tempo está no ar; sem a DataForSEO ou a SearchAPI, a Configuração pendente mostra o que vai aparecer em tracejado e a ação do agora. Tabelas no modo análise (cabeçalho de 32 em muted, linhas de 36, número à direita com a barra azul a 10% atrás). Tons pelos tokens da PD-162 (`good`, `warn`, `bad`), sem emerald e amber soltos.
   Why: briefing da passada visual de 21/10 e direção visual › 5 (Mercado).
   Impacts: `features/competitors/*` (novos: `configuracao-pendente.tsx`, `favicon.tsx`, `dias-no-ar.ts`, `estilo.ts`).
+- 2026-10-21 — **Contas que anunciam: a Meta primeiro, ranqueada, sempre pergunta, colar o link (PD-190 · PD-191 · PD-192)**
+  Status: Implementado (conferido no e2e com a SearchAPI de mentira, em 1440 e 390 px; sem conferir com a SearchAPI de verdade)
+  Date: 2026-10-21
+  Decision: "Páginas que anunciam" vira "Contas que anunciam" no detalhe do concorrente (17.2), no painel e na biblioteca, e sobe para o topo do detalhe, seguida dos anúncios no ar (o dossiê, o Google e o blog vêm depois): é o que a pessoa vem buscar. A Meta é o primeiro bloco, com o nome explícito e a contagem; Google e LinkedIn uma linha cada. Sem conta da Meta confirmada, a busca abre sozinha e pergunta; nada confirma sozinho. A provável fica numa faixa azul clara no topo com o rótulo "Provável" e o Confirmar primário; "pode ser" logo abaixo com o Confirmar em contorno; as fracas recolhidas em "Ver N com nome parecido, sem anúncio no Brasil" (abertas quando não há outra). Cada linha mostra a evidência que decide em tinta, as outras e o detalhe em cinza e "Ver na Biblioteca de Anúncios" à vista. "Nenhuma destas?" num poço: colar o link ("Ver a conta" → prévia com nome, foto, ID e anúncios ativos no Brasil, "Confirmar esta conta" ou "Cancelar") e buscar por outro nome, com a dica do fundador como texto fixo. Confirmar e Tirar levam o nome da conta no `aria-label`. "Tirar" segue sem confirmação (a conta volta pela busca em um clique).
+  Why: pedido do Arthur de 21/10 e a crítica de 21/10 (14/40).
+  Impacts: `features/competitors/contas-que-anunciam.tsx` (novo) · `features/competitors/concorrente-screen.tsx` · `features/competitors/competitors-screen.tsx` · `features/competitors/anuncios-screen.tsx` · `features/competitors/novo-projeto-screen.tsx` · `lib/conta/mercado.ts` · `server/mercado/paginas.ts` (novo) · `server/mercado/anuncios.ts` · `server/rotas/mercado.ts` · `server/ambiente.ts` (`SEARCHAPI_URL`) · `scripts/e2e/searchapi-falsa.mjs`.
+
+```
+Contas que anunciam                                                   [Fechar a busca]
+Os anúncios de Wonderful vêm das contas confirmadas aqui, coletados todo dia.
+Meta (Facebook e Instagram)                                         1 de 3 confirmadas
+  Loja W Oficial      Coletada em 21 out · Ver na Biblioteca de Anúncios        Tirar
+  ────────────────────────────────────────────────────────────────────────────────
+  Encontrei estas contas que parecem anunciar Wonderful. Confere?
+  ┌ (o) Loja W Oficial  Provável                                     [Confirmar] ┐
+  │     14 anúncios ativos no Brasil, o link vai para wonderful.com.br            │
+  │     Compras e varejo · 12.840 curtidas · @lojaw                               │
+  │     Ver na Biblioteca de Anúncios                                             │
+  └───────────────────────────────────────────────────────────────────────────────┘
+    (o) Wonderful Brasil  Pode ser                                   [Confirmar]
+        3 anúncios ativos no Brasil. Nome parecido
+  ▾ Ver 6 com nome parecido, sem anúncio no Brasil
+  ┌ Nenhuma destas? ──────────────────────────────────────────────────────────────┐
+  │ Cole o link da Biblioteca de Anúncios ou da página  [______________][Ver a conta]│
+  │ Ou busque por outro nome                            [______________][Buscar]   │
+  └───────────────────────────────────────────────────────────────────────────────┘
+Google (Central de Transparência)                                   0 de 3 confirmadas
+  A Central de Transparência não respondeu agora.  [Tentar de novo]
+LinkedIn (Biblioteca de anúncios)                                   0 de 3 confirmadas
+  Nenhuma conta com anúncios no último ano para Wonderful.
+```
 
 ---
 
@@ -4189,7 +4220,7 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 17   Áreas em Beta — nenhuma área segue em Beta: a Análise competitiva virou Mercado › Concorrentes (17M · PD-110) e o Monitor de GEO/AEO ficou real (17G · PD-117). ✓ implementada (Beta · 2026-10-16; encerrada em 2026-10-20)
 17M  Mercado › Concorrentes — projeto pelo site, concorrentes, anúncios das três bibliotecas e as telas do Ubersuggest em abas (PD-110 a PD-116). ✓ implementada (/competitors · 2026-10-20)
 17.1 Novo projeto — site e 4 etapas (resumo do negócio · concorrentes · prompts de IA · palavras-chave). ✓ implementada (/competitors/novo · 2026-10-20)
-17.2 Concorrente — dossiê pela IA, páginas que anunciam, anúncios, SEO e blog. ✓ implementada (/competitors/c/:id · 2026-10-20)
+17.2 Concorrente — dossiê pela IA, contas que anunciam (PD-190 a PD-192), anúncios, SEO e blog. ✓ implementada (/competitors/c/:id · 2026-10-20)
 17.3 Anúncios — biblioteca dos concorrentes com filtros. ✓ implementada (/competitors/anuncios · 2026-10-20)
 17.4 Tráfego · Palavras-chave · Backlinks · Posições · Auditoria do site — as telas do Ubersuggest pela DataForSEO. ✓ implementada (2026-10-20)
 18   Mercado › Tendências — Google Trends, relacionados, sites, perfis e notícias monitorados (PD-114). ✓ implementada (/trends · 2026-10-20)

@@ -7,6 +7,8 @@
 //   /meta/graph/*     → Graph API da Meta de mentira: token, contas, campanhas, conjuntos, anúncios e métricas
 //   /openrouter/*     → OpenRouter de mentira (PD-088): login com PKCE, troca do código, conferência da chave colada e
 //                       Chat Completions (Copiloto, leitura do achado e Insights)
+//   /searchapi/*      → SearchAPI de mentira (PD-190 a PD-192): as bibliotecas de anúncios da Meta, do Google e do LinkedIn
+//                       com o cenário do concorrente do roteiro; /searchapi/registro devolve as chamadas
 //   /storage/v1/*     → o Storage do Supabase, só o que a API usa: a sincronização sobe a miniatura do criativo
 //                       (POST/PUT com a chave secreta, em memória) e a tela abre pelo endereço público (PD-107 · PD-160)
 //   HTTPS :54322      → o mesmo gateway em TLS, com o certificado de teste do subir.sh: a API fala com ele, para o
@@ -25,6 +27,7 @@ import { SMTPServer } from "smtp-server"
 
 import { meta } from "./meta-falsa.mjs"
 import { openrouter } from "./openrouter-falsa.mjs"
+import { searchapi } from "./searchapi-falsa.mjs"
 
 const { JWT_SECRET, PGHOST, PGPORT, GOTRUE, TEMPLATES, CORREIO, TLS_CERT, TLS_CHAVE } = process.env
 // `date` como o PostgREST devolve ("2026-09-29"), não como Date do JavaScript.
@@ -178,6 +181,7 @@ async function atender(req, res) {
     }
     if (url.pathname.startsWith("/meta/")) return meta(req, res, url, await corpo(req))
     if (url.pathname.startsWith("/openrouter/")) return openrouter(req, res, url, await corpo(req))
+    if (url.pathname.startsWith("/searchapi/")) return searchapi(req, res, url)
     if (url.pathname === "/teste/vencer" && req.method === "POST") {
       const corpoDoTeste = await corpo(req)
       // Fila vencida: o job da próxima chamada pega a conexão (no lugar de esperar o dia seguinte). Antes, espera a
