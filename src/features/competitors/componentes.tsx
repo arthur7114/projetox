@@ -1,10 +1,12 @@
-import { ArrowDown, ArrowUp, CircleAlert } from "lucide-react"
+import { CircleAlert } from "lucide-react"
 import { useState, type FormEvent, type ReactNode } from "react"
 import { NavLink } from "react-router"
 
 import { ExplorerSubNav } from "@/components/domain/explorer-controls"
 import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
+import { TagDeVariacao } from "@/components/widgets/tom"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -22,25 +24,26 @@ import { TIPO } from "@/styles/tipo"
 // pendente com a prévia do que vai aparecer, PD-176), a faixa de números do topo e os sinais das tabelas (intenção,
 // dificuldade, tendência, a barra de proporção).
 
-/** h1 da tela, a linha de dado e as abas do Mercado. */
+/** O cabeçalho de página da base (h1, a linha de dado, as ações) com as abas do Mercado, que grudam ao rolar. */
 export function CabecalhoDoMercado({ titulo, detalhe, acoes }: { titulo: ReactNode; detalhe?: ReactNode; acoes?: ReactNode }) {
+  // Fragmento da base: as abas ficam irmãs do conteúdo para grudar ao rolar; o -mb aproxima as abas do título dentro do
+  // espaço de 32px entre os blocos da tela.
   return (
-    <header className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className={TIPO.titulo}>{titulo}</h1>
-          {detalhe && <p className="text-sm text-pretty text-ink-2">{detalhe}</p>}
-        </div>
-        {acoes && <div className="flex flex-wrap items-center gap-2">{acoes}</div>}
-      </div>
-      <ExplorerSubNav label="Mercado">
-        {ABAS_DO_MERCADO.map((a) => (
-          <NavLink key={a.to} to={a.to} end={a.to === "/competitors"} className={({ isActive }) => (isActive ? SUBNAV_ACTIVE : SUBNAV_ITEM)}>
-            {a.rotulo}
-          </NavLink>
-        ))}
-      </ExplorerSubNav>
-    </header>
+    <CabecalhoDaPagina
+      titulo={titulo}
+      resumo={detalhe}
+      acoes={acoes}
+      className="-mb-4"
+      abas={
+        <ExplorerSubNav label="Mercado">
+          {ABAS_DO_MERCADO.map((a) => (
+            <NavLink key={a.to} to={a.to} end={a.to === "/competitors"} className={({ isActive }) => (isActive ? SUBNAV_ACTIVE : SUBNAV_ITEM)}>
+              {a.rotulo}
+            </NavLink>
+          ))}
+        </ExplorerSubNav>
+      }
+    />
   )
 }
 
@@ -223,21 +226,13 @@ export function MiniTendencia({ serie }: { serie: { mes: string; volume: number 
   )
 }
 
-/** A variação ao lado do número: tag de 5,2px com seta, na cor do "melhor" da métrica (nunca azul). */
-export function Variacao({ texto, tom = "bom", className }: { texto: ReactNode; tom?: "bom" | "ruim" | "neutro"; className?: string }) {
-  const Seta = tom === "ruim" ? ArrowDown : tom === "bom" ? ArrowUp : null
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-0.5 rounded-[5.2px] px-1.5 py-0.5 font-sans text-[11px]/[14px] font-medium tracking-[0.02em] whitespace-nowrap tabular-nums",
-        tom === "bom" ? "bg-good-subtle text-good" : tom === "ruim" ? "bg-bad-subtle text-bad" : "bg-muted text-muted-foreground",
-        className,
-      )}
-    >
-      {Seta && <Seta aria-hidden className="size-3" strokeWidth={2.25} />}
-      {texto}
-    </span>
-  )
+/**
+ * A variação ao lado do número, pela `TagDeVariacao` da base: fundo suave do tom, a seta pelo sentido e o texto no tom
+ * do "melhor" da métrica (nunca azul). Número sem sinal ganha o do tom ("38" bom vira "+38"); texto ("Em alta") vai sem seta.
+ */
+export function Variacao({ texto, tom = "bom", className }: { texto: string; tom?: "bom" | "ruim" | "neutro"; className?: string }) {
+  const sinal = /^\d/.test(texto) ? (tom === "bom" ? "+" : tom === "ruim" ? "−" : "") : ""
+  return <TagDeVariacao texto={`${sinal}${texto}`} tom={tom} className={cn("font-sans", className)} />
 }
 
 /** O número que rola quando é texto de número; o resto como veio. */
@@ -247,7 +242,7 @@ function Valor({ valor, className }: { valor: ReactNode; className?: string }) {
 }
 
 /** Um número do topo (num cartão ou na média do período), com a variação opcional. */
-export function NumeroDoTopo({ rotulo, valor, variacao, dica }: { rotulo: string; valor: ReactNode; variacao?: ReactNode; dica?: string }) {
+export function NumeroDoTopo({ rotulo, valor, variacao, dica }: { rotulo: string; valor: ReactNode; variacao?: string; dica?: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <dt className="truncate text-[13px]/[18px] font-medium text-muted-foreground" title={dica ?? rotulo}>
@@ -286,7 +281,7 @@ export function NumeroDaFaixa({
 }: {
   rotulo: string
   valor: ReactNode
-  variacao?: ReactNode
+  variacao?: string
   tom?: "bom" | "ruim" | "neutro"
   detalhe?: ReactNode
   dica?: string

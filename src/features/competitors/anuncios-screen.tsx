@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from "react-router"
 
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { Cascata, LinhaEmCascata } from "@/components/movimento/cascata"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -151,20 +152,24 @@ function Anuncios({ empresa }: { empresa: EmpresaReal }) {
                 ))}
               </div>
             ) : lista.length === 0 ? (
-              <Lacuna
-                titulo={plataforma || formato || concorrente ? "Nenhum anúncio com esses filtros" : "Nenhum anúncio coletado ainda"}
-                acao={
-                  plataforma || formato || concorrente ? (
-                    <Button variant="outline" size="sm" onClick={() => setParams(todos ? new URLSearchParams({ todos: "1" }) : new URLSearchParams(), { replace: true })}>
-                      Limpar os filtros
-                    </Button>
-                  ) : undefined
-                }
-              >
-                {plataforma || formato || concorrente
-                  ? "Tire um filtro ou inclua os encerrados."
-                  : "A primeira coleta começa quando a página é confirmada e repete todo dia de madrugada. Página que não anuncia agora não traz nada."}
-              </Lacuna>
+              <Card className="py-0">
+                <EstadoVazio
+                  titulo={plataforma || formato || concorrente ? "Nenhum anúncio com esses filtros" : "Nenhum anúncio coletado ainda"}
+                  nivel={3}
+                  forma="grade"
+                  acao={
+                    plataforma || formato || concorrente ? (
+                      <Button variant="outline" size="sm" onClick={() => setParams(todos ? new URLSearchParams({ todos: "1" }) : new URLSearchParams(), { replace: true })}>
+                        Limpar os filtros
+                      </Button>
+                    ) : undefined
+                  }
+                >
+                  {plataforma || formato || concorrente
+                    ? "Tire um filtro ou inclua os encerrados."
+                    : "A primeira coleta começa quando a página é confirmada e repete todo dia de madrugada. Página que não anuncia agora não traz nada."}
+                </EstadoVazio>
+              </Card>
             ) : (
               <>
                 <Cascata>

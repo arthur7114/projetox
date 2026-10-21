@@ -3,11 +3,13 @@ import { ArrowUpRight, Check, Minus } from "lucide-react"
 import { Fragment, useMemo, useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
-import { BarrasDaMarca, SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
+import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { CURVA, DURACAO, atrasoDaCascata } from "@/components/movimento/tokens"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Progress } from "@/components/ui/progress"
@@ -155,29 +157,29 @@ function Cabecalho({ empresa, dados, recarregar }: { empresa: string; dados: Mon
   }
 
   return (
-    <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1 className={TIPO.titulo}>{TITULO}</h1>
-        <p className="text-sm text-ink-2">{partes.join(" · ")}</p>
-      </div>
-      <div className="flex flex-col items-end gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to="/geo/perguntas" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-            Perguntas e marcas
-          </Link>
-          {dados.perguntas.length > 0 && (
-            <Button size="sm" onClick={() => void rodar()} disabled={rodando || !!bloqueio} aria-busy={rodando} aria-describedby={bloqueio ? "geo-bloqueio" : undefined}>
-              {rodando ? "Pedindo…" : "Rodar agora"}
-            </Button>
+    <CabecalhoDaPagina
+      titulo={TITULO}
+      resumo={partes.join(" · ")}
+      acoes={
+        <div className="flex flex-col items-end gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link to="/geo/perguntas" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+              Perguntas e marcas
+            </Link>
+            {dados.perguntas.length > 0 && (
+              <Button size="sm" onClick={() => void rodar()} disabled={rodando || !!bloqueio} aria-busy={rodando} aria-describedby={bloqueio ? "geo-bloqueio" : undefined}>
+                {rodando ? "Pedindo…" : "Rodar agora"}
+              </Button>
+            )}
+          </div>
+          {dados.perguntas.length > 0 && (bloqueio || falha) && (
+            <p id="geo-bloqueio" className={cn("text-xs", falha ? "text-bad" : "text-muted-foreground")} role={falha ? "alert" : undefined}>
+              {falha ?? bloqueio}
+            </p>
           )}
         </div>
-        {dados.perguntas.length > 0 && (bloqueio || falha) && (
-          <p id="geo-bloqueio" className={cn("text-xs", falha ? "text-bad" : "text-muted-foreground")} role={falha ? "alert" : undefined}>
-            {falha ?? bloqueio}
-          </p>
-        )}
-      </div>
-    </header>
+      }
+    />
   )
 }
 
@@ -305,14 +307,14 @@ function AvisoDaColeta({ dados }: { dados: MonitorDeGeo }) {
   return null
 }
 
+/** O vazio da base (EstadoVazio) num cartão, com o contorno da tabela por pergunta atrás da mensagem. */
 function Vazio({ titulo, children, acao }: { titulo: string; children: ReactNode; acao?: ReactNode }) {
   return (
-    <section aria-label={titulo} className="flex flex-col items-start gap-3 rounded-xl bg-card px-6 py-8 shadow-xs ring-1 ring-foreground/10">
-      <BarrasDaMarca modo="parado" className="size-10" />
-      <h2 className={TIPO.secao}>{titulo}</h2>
-      <div className="max-w-[56ch] text-sm text-pretty text-muted-foreground">{children}</div>
-      {acao && <div className="pt-1">{acao}</div>}
-    </section>
+    <Card className="py-0">
+      <EstadoVazio titulo={titulo} acao={acao} forma="tabela">
+        {children}
+      </EstadoVazio>
+    </Card>
   )
 }
 
@@ -326,15 +328,7 @@ function Comecar() {
         </Link>
       }
     >
-      <p>Escolha o que os clientes perguntam ao ChatGPT, ao Gemini e ao Google antes de comprar. A IA sugere perguntas pelo seu site, e toda semana o monitor mostra se a sua marca aparece, quem aparece no lugar e que sites as IAs citam.</p>
-      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-ink-2">
-        {(["chatgpt", "gemini", "google_resumo"] as const).map((m) => (
-          <li key={m} className="flex items-center gap-2">
-            <Favicon dominio={SITE_DO_MOTOR[m]} nome={NOME_DO_MOTOR[m]} />
-            {m === "google_resumo" ? "Google com IA" : NOME_DO_MOTOR[m]}
-          </li>
-        ))}
-      </ul>
+      Escolha o que os clientes perguntam ao ChatGPT, ao Gemini e ao Google antes de comprar. Toda semana o monitor mostra se a sua marca aparece, quem aparece no lugar e que sites as IAs citam.
     </Vazio>
   )
 }

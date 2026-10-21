@@ -2,6 +2,7 @@ import { Check } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { Link, useNavigate } from "react-router"
 
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { Cascata, LinhaEmCascata } from "@/components/movimento/cascata"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -374,21 +375,25 @@ function ListaDeConcorrentes({ concorrentes, adicionar }: { concorrentes: Concor
         )}
       </div>
       {concorrentes.length === 0 ? (
-        <Lacuna
-          titulo="Nenhum concorrente ainda"
-          acao={
-            <div className="flex flex-wrap gap-2">
-              <Link to="/competitors/novo?etapa=2" className={cn(buttonVariants({ size: "sm" }))}>
-                Ver os sugeridos
-              </Link>
-              <Button size="sm" variant="outline" onClick={adicionar}>
-                Adicionar concorrente
-              </Button>
-            </div>
-          }
-        >
-          A The Growth sugere os sites que disputam as mesmas buscas que o seu. Ou digite o endereço de um concorrente que você já conhece.
-        </Lacuna>
+        <Card className="py-0">
+          <EstadoVazio
+            titulo="Nenhum concorrente ainda"
+            nivel={3}
+            forma="tabela"
+            acao={
+              <>
+                <Link to="/competitors/novo?etapa=2" className={cn(buttonVariants({ size: "sm" }))}>
+                  Ver os sugeridos
+                </Link>
+                <Button size="sm" variant="outline" onClick={adicionar}>
+                  Adicionar concorrente
+                </Button>
+              </>
+            }
+          >
+            A The Growth sugere os sites que disputam as mesmas buscas que o seu. Ou digite o endereço de um concorrente que você já conhece.
+          </EstadoVazio>
+        </Card>
       ) : (
         <Card className="gap-0 py-0">
           <Table className="hidden md:table">

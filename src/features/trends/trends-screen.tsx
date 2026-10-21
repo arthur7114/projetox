@@ -6,6 +6,7 @@ import { X } from "lucide-react"
 import { Panel } from "@/components/domain/panel"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Button } from "@/components/ui/button"
 import { ButtonGroup } from "@/components/ui/button-group"
 import { Card, CardContent } from "@/components/ui/card"
@@ -166,16 +167,14 @@ function Tendencias({ empresa }: { empresa: EmpresaReal }) {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <header className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className={TIPO.titulo}>Tendências</h1>
-          <p className="text-sm text-ink-2">
-            {nomes.length ? `${nomes.length} ${nomes.length === 1 ? "termo" : "termos"} no Google Brasil, ${rotuloDoPeriodo(periodo).toLowerCase()}` : `Google Brasil, ${rotuloDoPeriodo(periodo).toLowerCase()}`}
-          </p>
-        </div>
-        <ControleSegmentado rotulo="Período" opcoes={PERIODOS_DA_TENDENCIA} valor={periodo} onChange={(id) => mudar((x) => x.set("periodo", id))} />
+      <div className="relative">
+        <CabecalhoDaPagina
+          titulo="Tendências"
+          resumo={nomes.length ? `${nomes.length} ${nomes.length === 1 ? "termo" : "termos"} no Google Brasil, ${rotuloDoPeriodo(periodo).toLowerCase()}` : `Google Brasil, ${rotuloDoPeriodo(periodo).toLowerCase()}`}
+          acoes={<ControleSegmentado rotulo="Período" opcoes={PERIODOS_DA_TENDENCIA} valor={periodo} onChange={(id) => mudar((x) => x.set("periodo", id))} />}
+        />
         <StatusNote message={nota?.texto} action={nota?.desfazer ? { label: "Desfazer", onClick: () => (nota.desfazer?.(), setNota(null)) } : null} />
-      </header>
+      </div>
 
       {carregando ? (
         <div className="flex flex-col gap-4" aria-busy="true" aria-label="Carregando as tendências">
