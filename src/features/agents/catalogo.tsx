@@ -1,10 +1,11 @@
 import { AnimatePresence, m, useReducedMotion } from "motion/react"
 import { ArrowUp, Search, Star, X } from "lucide-react"
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 
 import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
 import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { Cascata, LinhaEmCascata } from "@/components/movimento/cascata"
 import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { CURVA, DURACAO, saidaDe } from "@/components/movimento/tokens"
@@ -334,11 +335,18 @@ export function NovaConversa() {
 
             {!catalogo ? (
               erroDoCatalogo ? (
-                <Vazio titulo="Não foi possível carregar os agentes" texto="A lista dos agentes não chegou. Confira a conexão e tente de novo.">
-                  <Button variant="outline" size="sm" onClick={() => void lerCatalogo()}>
-                    Tentar de novo
-                  </Button>
-                </Vazio>
+                <EstadoVazio
+                  titulo="Não foi possível carregar os agentes"
+                  nivel={3}
+                  forma="grade"
+                  acao={
+                    <Button variant="outline" size="sm" onClick={() => void lerCatalogo()}>
+                      Tentar de novo
+                    </Button>
+                  }
+                >
+                  A lista dos agentes não chegou. Confira a conexão e tente de novo.
+                </EstadoVazio>
               ) : (
                 <div className={GRADE} aria-busy="true" aria-label="Carregando os agentes">
                   {Array.from({ length: 6 }, (_, i) => (
@@ -348,17 +356,31 @@ export function NovaConversa() {
               )
             ) : agentes.length === 0 ? (
               soFavoritos && favoritos.length === 0 ? (
-                <Vazio titulo="Nenhum agente favorito ainda" texto="Toque na estrela de um agente para guardar aqui.">
-                  <Button variant="outline" size="sm" onClick={() => setSoFavoritos(false)}>
-                    Ver todos
-                  </Button>
-                </Vazio>
+                <EstadoVazio
+                  titulo="Nenhum agente favorito ainda"
+                  nivel={3}
+                  forma="grade"
+                  acao={
+                    <Button variant="outline" size="sm" onClick={() => setSoFavoritos(false)}>
+                      Ver todos
+                    </Button>
+                  }
+                >
+                  Toque na estrela de um agente para guardar aqui.
+                </EstadoVazio>
               ) : (
-                <Vazio titulo="Nenhum agente para esta busca" texto="Tente o problema com outras palavras, ou veja todos os agentes.">
-                  <Button variant="outline" size="sm" onClick={() => (setBusca(""), setFiltro("todos"), setSoFavoritos(false))}>
-                    Limpar filtros
-                  </Button>
-                </Vazio>
+                <EstadoVazio
+                  titulo="Nenhum agente para esta busca"
+                  nivel={3}
+                  forma="grade"
+                  acao={
+                    <Button variant="outline" size="sm" onClick={() => (setBusca(""), setFiltro("todos"), setSoFavoritos(false))}>
+                      Limpar filtros
+                    </Button>
+                  }
+                >
+                  Tente o problema com outras palavras, ou veja todos os agentes.
+                </EstadoVazio>
               )
             ) : (
               // A cascata só na primeira vez: o cartão que volta depois de um filtro entra parado.
@@ -488,20 +510,6 @@ function Constelacao() {
         <m.circle key={x} cx={x} cy={y} r={r} className="fill-brand-aqua/70" initial={reduzido ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DURACAO.base, delay: 0.5 + i * 0.12 }} />
       ))}
     </svg>
-  )
-}
-
-/** O vazio (direção visual › 3.9): as barras paradas em névoa, o título, uma frase e a ação. */
-function Vazio({ titulo, texto, children }: { titulo: string; texto: string; children?: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-xl bg-card px-6 py-12 text-center shadow-e1">
-      <BarrasDaMarca modo="parado" className="size-10" />
-      <div className="flex max-w-[48ch] flex-col gap-1">
-        <p className={TIPO.secao}>{titulo}</p>
-        <p className="text-sm text-pretty text-muted-foreground">{texto}</p>
-      </div>
-      {children}
-    </div>
   )
 }
 

@@ -1011,19 +1011,11 @@ function ConversaAtiva({
                         ) : null
                       if (p.type === "data-answer") return <AnswerBlocks key={key} a={p.data} showSources={fontes.length === 0} />
                       // O gráfico ou os criativos com miniatura (PD-104 · PD-141): o mesmo renderizador do Perguntar à IA.
-                      // O widget novo entra com opacidade e cresce de 0,98 (360 ms); só então o gráfico se desenha.
+                      // No modo do chat (compacto), a biblioteca faz a entrada: opacidade e escala de 0,98 em 360 ms, e só
+                      // então o gráfico se desenha (PD-163).
                       if (p.type === "data-widget")
-                        return (
-                          <mo.div
-                            key={key}
-                            className="origin-top"
-                            initial={nova ? { opacity: 0, scale: 0.98 } : false}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: DURACAO.enfase, ease: CURVA.chegada }}
-                          >
-                            <WidgetCartao w={p.data} cx={{ moeda: p.data.moeda ?? "BRL", somenteLeitura: false, compacto: false }} className="gap-3 [--card-spacing:--spacing(4)]" />
-                          </mo.div>
-                        )
+                        return <WidgetCartao key={key} w={p.data} cx={{ moeda: p.data.moeda ?? "BRL", somenteLeitura: false, compacto: true }} />
+
                       if (p.type === "data-notice")
                         return (
                           <p key={key} className="rounded-xl bg-muted/60 px-3 py-2 text-sm">
