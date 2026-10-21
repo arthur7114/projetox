@@ -4561,6 +4561,87 @@ contratos 16 e 16.1 · migration `20261020170000_inteligencia_funil_tipo_e_taxon
 
 ---
 
+## PD-179 — Logotipo real das fontes em Integrações: exceção à regra do ladrilho
+
+Status: Accepted
+Date: 2026-10-21
+Revê a PD-046 (linha "ícone") e a PD-076 só para os logotipos de terceiro, como a PD-140 fez com a arte dos agentes.
+
+Decision:
+```
+onde          Integrações (cartões das fontes e da IA do espaço, o par do diálogo de conectar) e Configurações ›
+              Sistemas integrados; em nenhum outro lugar vira ladrilho decorativo
+o quê         o logotipo da própria marca (Meta Ads, Google Ads, GA4, Search Console, Nuvemshop, Shopify, RD Station
+              CRM, HubSpot, Pipedrive, Anthropic, OpenAI, OpenRouter) em src/features/integrations/logos/*.svg, com as
+              cores da marca de cada um dentro do arquivo (fora dos componentes); a The Growth entra com o símbolo
+moldura      papel, 7,2px, anel da elevação 1; 40px com o logotipo de 28 no cartão, 28 com 18 na linha de lista
+estado       "Em breve" com o logotipo em cinza; o nome sempre em texto ao lado (o logotipo é decorativo)
+fora          o Claude e o ChatGPT na tela do conector MCP seguem sem logotipo (termos, PD-132)
+```
+
+Why:
+Decidida por Claude, pelo briefing da passada visual de 21/10 ("os logos de terceiros nos cartões de Integrações são
+uma exceção aceitável à regra de ladrilho") e pela direção visual › Integrações. O logotipo de terceiro é conteúdo: diz
+qual sistema é antes do nome, como em todo diretório de integrações (affectUI, Linear, Vercel). A regra do ladrilho
+segue para ícone genérico repetido.
+
+Impacts:
+PD-046 (nota) · PD-076 (nota) · DESIGN.md (Diálogo de conectar, Integrações) · screen-contracts.md (12 · 14 · 14.1) ·
+`src/features/integrations/logo-da-fonte.tsx` · `src/features/integrations/logos/*`
+
+---
+
+## PD-180 — Telas de conta em duas metades: o painel da marca e o formulário
+
+Status: Accepted
+Date: 2026-10-21
+Revê o desenho das telas de conta da PD-079 (o cartão centrado no canvas); o comportamento, os textos e os erros ficam.
+
+Decision:
+```
+tela larga    à esquerda (5/11) o oceano com o logotipo em branco e as três barras do símbolo, grandes, sobre as
+              linhas de grade de um gráfico; à direita o formulário no papel, coluna de 24rem centrada, h1 Poppins 24
+movimento     as barras crescem da base uma vez, 600 ms cada, 90 ms entre elas, a maior em ciano (o sinal sobre o
+              oceano); com movimento reduzido já aparecem inteiras
+celular       só o formulário, com o logotipo em cima; sem o painel
+vale para     Entrar, Criar conta, Confirme seu e-mail, Recuperar e Nova senha, Aceitar convite e Autorizar a IA
+```
+
+Why:
+Decidida por Claude: o Entrar é a primeira coisa do vídeo dos investidores de 21/10. O cartão no canvas era correto e
+anônimo; o painel põe a marca e o momento autoral do produto (o dado sobe, PD-163) no primeiro segundo, sem frase de
+venda e sem número inventado.
+
+Impacts:
+PD-079 (nota) · DESIGN.md (Telas de conta) · screen-contracts.md (20) · `src/features/conta/conta-layout.tsx`
+
+---
+
+## PD-181 — Galerias com busca e abas que deslizam: Integrações com as conectadas no topo, Conhecimento em seções
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+abas          AbasQueDeslizam (src/features/integrations/abas-que-deslizam.tsx): o desenho das abas sublinhadas,
+              peso único, com o sublinhado num layoutId que corre na mola de 0,25 s (PD-163) e contagem opcional
+Integrações   em Todas, as fontes conectadas sobem para o grupo "Conectadas"; numa categoria, vêm primeiro; busca pelo
+              nome, pelo que traz e pela categoria; a IA aparece na busca por "IA", "OpenRouter", "Claude"…
+Conhecimento  em Todos e sem busca, seções por categoria com a contagem e "Ver só …"; com categoria ou busca, uma grade
+cascata       a entrada anima uma vez por tela; filtrar e buscar não repetem
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 (Integrações: "Conectadas no topo", "abas por categoria com sublinhado
+que desliza e busca"). O que está ligado é o que a pessoa vem conferir; a galeria de 23 documentos lia como cartões
+iguais e ganha hierarquia por seção.
+
+Impacts:
+screen-contracts.md (09/10 · 14) · `src/features/integrations/*` · `src/features/processes/processes-screen.tsx`
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".
