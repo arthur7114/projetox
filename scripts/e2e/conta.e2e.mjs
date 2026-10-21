@@ -615,6 +615,7 @@ try {
   ok(await visivel(cartoesDeCriativo.getByText(/^(Sem avaliação|Acima da média|Na média|Abaixo da média)$/)), "a avaliação do criativo, em tag")
   ok(await visivel(cartoesDeCriativo.getByText(/^No ar desde \d+ \w+ · R\$\s[\d.,]+ por dia$/)), "desde quando está no ar e o investimento por dia")
   ok(await visivel(cartoesDeCriativo.getByText("Custo por compra")), "os números de destaque de performance")
+  ok(await visivel(criativos.getByRole("combobox", { name: "Ordenar os criativos" })) && (await criativos.getByRole("button", { name: "Cartões" }).getAttribute("aria-pressed")) === "true", "a ordem dos criativos e o controle Cartões, Lista e Matriz (PD-173)")
   ok(await miniaturaCarregada(cartoesDeCriativo), "os cartões com a miniatura do criativo, copiada para o Storage (PD-160)")
   ok(await visivel(cartoesDeCriativo.getByLabel("Vídeo", { exact: true })), "o vídeo leva a marca do formato sobre a miniatura")
   // Passar o mouse no vídeo toca o vídeo mudo, pelo endereço que a API pede à Meta (direção visual de 20/10 › 3.5).
@@ -648,7 +649,7 @@ try {
   await a.waitForURL(/\?criativo=111-a1$/)
   const detalhe = a.getByRole("dialog")
   ok(await visivel(detalhe.getByRole("heading", { name: "Vídeo 1" })), "clicar no criativo abre o detalhe")
-  ok(await miniaturaCarregada(detalhe), "o detalhe com a miniatura grande")
+  ok(await miniaturaCarregada(detalhe) && await visivel(detalhe.locator('[data-slot="player-do-criativo"]')), "o detalhe com a prévia grande no player (PD-173)")
   ok(await visivel(detalhe.getByText(/^No ar desde/)) && await visivel(detalhe.getByText("Investimento por dia", { exact: true })), "detalhe: vigência e investimento por dia")
   ok(await visivel(detalhe.getByText("Os últimos 7 dias", { exact: true })), "detalhe: a minilinha dos últimos 7 dias")
   await detalhe.getByRole("button", { name: "Analisar com IA" }).click()
@@ -673,6 +674,8 @@ try {
   for (const [largura, altura] of [[390, 844], [1440, 900]]) {
     await a.setViewportSize({ width: largura, height: altura })
     await criativos.scrollIntoViewIfNeeded()
+    // A grade entra em cascata e cada miniatura sobe ao chegar na tela (PD-173): a foto espera o fim (600 ms + 8 × 40 ms).
+    await a.waitForTimeout(1000)
     await a.screenshot({ path: `${FOTOS}/02.3-criativos-${largura}.png`, fullPage: true })
     ok(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `campanha com os criativos sem rolagem lateral em ${largura} px`)
   }
@@ -685,7 +688,7 @@ try {
   await a.goto(`${APP}/performance/campaigns/111-c2`)
   const doRemarketing = a.getByRole("region", { name: "Anúncios e criativos" })
   ok(await visivel(doRemarketing.getByRole("img", { name: /Carrossel: carrossel, sem prévia/ }), 15000) && await miniaturaCarregada(doRemarketing), "o criativo sem miniatura mostra o quadro neutro com o formato; o outro, a miniatura")
-  ok(await fotosEm(a, "02.3-criativos-remarketing", () => doRemarketing.scrollIntoViewIfNeeded()), "a campanha com o quadro neutro em 1440 e 390 px, sem rolagem lateral")
+  ok(await fotosEm(a, "02.3-criativos-remarketing", async () => (await doRemarketing.scrollIntoViewIfNeeded(), await a.waitForTimeout(1000))), "a campanha com o quadro neutro em 1440 e 390 px, sem rolagem lateral")
 
   await a.goto(`${APP}/goals`)
   ok(await visivel(a.getByText(/Nenhuma meta em \w+/)), "Metas real: sem meta no mês")

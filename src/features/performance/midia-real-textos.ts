@@ -48,3 +48,31 @@ export const AGENTES_DA_MIDIA = [
 ] as const
 
 export type AgenteDaMidia = (typeof AGENTES_DA_MIDIA)[number]
+
+/** "Conversões" → "conversão", "Leads" → "lead", "Conversas" → "conversa" (a contagem de 1). */
+const singular = (s: string) => (s.endsWith("ões") ? `${s.slice(0, -3)}ão` : s.endsWith("s") ? s.slice(0, -1) : s)
+/** "Compras" vira "compras"; sigla e nome com maiúscula no meio ("ThruPlays") ficam como estão. */
+export const minuscula = (s: string) => (/[A-Z]/.test(s.slice(1)) ? s : s.charAt(0).toLowerCase() + s.slice(1))
+
+/**
+ * A frase de dado embaixo do título (direção visual de 20/10 › 3.8): o investimento, o resultado e o custo de cada um,
+ * e o custo contra a comparação do topo quando há. Número antes do adjetivo; nunca explica a tela.
+ * "Investimento de R$ 2.435 e 20 conversões a R$ 122 cada (CPA +22% vs período anterior)."
+ */
+export function resumoDoPeriodo(p: {
+  investimento: string
+  resultado: number
+  rotuloDoResultado: string
+  custo: string
+  rotuloDoCusto: string
+  deltaDoCusto: string | null
+  comparacao: string | null
+}): string {
+  if (p.resultado <= 0) return `Investimento de ${p.investimento}, sem ${minuscula(p.rotuloDoResultado)} no período.`
+  const nome = minuscula(p.resultado === 1 ? singular(p.rotuloDoResultado) : p.rotuloDoResultado)
+  const delta = p.deltaDoCusto && p.comparacao ? ` (${p.rotuloDoCusto} ${p.deltaDoCusto} ${p.comparacao})` : ""
+  return `Investimento de ${p.investimento} e ${p.resultado.toLocaleString("pt-BR")} ${nome} a ${p.custo} cada${delta}.`
+}
+
+/** "1 campanha pede ação." · "3 campanhas pedem ação." */
+export const pedemAcao = (n: number, nome = "campanha") => (n <= 0 ? "" : n === 1 ? `1 ${nome} pede ação.` : `${n} ${nome}s pedem ação.`)

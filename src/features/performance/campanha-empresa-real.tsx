@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import type { ExpandedState } from "@tanstack/react-table"
 import { useMemo, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
@@ -8,6 +8,7 @@ import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
 import { Panel } from "@/components/domain/panel"
 import { StatusBadge } from "@/components/domain/status-badge"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { EmpresaSemFonte, FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -17,13 +18,14 @@ import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/i
 import { emOrdem } from "@/features/intelligence/achado-texto"
 import { AchadoLinha } from "@/features/intelligence/components/achado-linha"
 import { FaixaDeMetricas, TabelaDeMidia } from "@/features/performance/components/midia-real"
-import { AGENTES_DA_MIDIA, objetivoDaMeta, statusDaMeta } from "@/features/performance/midia-real-textos"
+import { AGENTES_DA_MIDIA, objetivoDaMeta, resumoDoPeriodo, statusDaMeta } from "@/features/performance/midia-real-textos"
 import { useAchadosReais, useEntidades, useFilhosDaMidia, useMidia } from "@/lib/conta/dados"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
-import { formatar, metricas, metricasDaFaixa, valorDe } from "@/lib/conta/metricas"
+import { deltaDe, formatar, metricas, metricasDaFaixa, valorDe } from "@/lib/conta/metricas"
 import { noPeriodo } from "@/lib/conta/periodo"
 import { reportLink } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 import { CriativosDaCampanha } from "@/features/performance/criativos/criativos-da-campanha"
 import { DetalheDoCriativo } from "@/features/performance/criativos/detalhe-do-criativo"
 
@@ -55,8 +57,16 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
       },
       { replace: true },
     )
-  // Conjuntos abertos na tabela: filtram os criativos embaixo (PD-154).
+  // Conjuntos abertos na tabela e o filtro dos criativos (PD-154 · PD-173): abrir um conjunto na tabela o põe no filtro,
+  // fechar o tira; os chips do bloco de criativos mudam só o filtro (a tabela fica como está).
   const [abertos, setAbertos] = useState<ExpandedState>({})
+  const [filtro, setFiltro] = useState<string[]>([])
+  const abrirConjuntos = (novo: ExpandedState) => {
+    const antes = conjuntosAbertos(abertos)
+    const depois = conjuntosAbertos(novo)
+    setFiltro((f) => [...f.filter((id) => !antes.has(id) || depois.has(id)), ...[...depois].filter((id) => !antes.has(id) && !f.includes(id))])
+    setAbertos(novo)
+  }
   const { setOpen } = useAskContext()
   const { periodo, comparar, rotuloComparacao } = usePeriodoReal()
   const info = useEntidades(empresa.id, "campanha", periodo.de, periodo.ate, comparar, { id: campaignId })
@@ -70,13 +80,7 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
   const moeda = conexao.moeda ?? "BRL"
   const comparando = comparar !== "nenhum"
   const c = info.dados?.linhas[0]
-  const filtro = useMemo(() => {
-    if (abertos === true) return []
-    const nomes = new Map((conjuntos.dados?.linhas ?? []).map((l) => [l.id, l.nome]))
-    return Object.entries(abertos)
-      .filter(([id, aberto]) => aberto && id.startsWith("s:"))
-      .map(([id]) => ({ id: id.slice(2), nome: nomes.get(id.slice(2)) ?? id.slice(2) }))
-  }, [abertos, conjuntos.dados])
+  const nomesDosConjuntos = useMemo(() => (conjuntos.dados?.linhas ?? []).map((l) => ({ id: l.id, nome: l.nome })), [conjuntos.dados])
   const daCampanha = emOrdem((achados?.achados ?? []).filter((a) => a.nivel === "campanha" && a.entidadeId === campaignId && a.estado !== "resolvido"))
 
   useAskScreenContext(
@@ -107,29 +111,40 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
     sections: ["Resumo executivo", "Indicadores vs meta", "Campanhas", "Precisa de ação", "Próximas ações"],
     entity: { kind: "campaign", id: campaignId },
   })
+  const custo = defs.cpl
+  const resumo = [
+    resumoDoPeriodo({
+      investimento: formatar("brl", c.atual.investimento, moeda),
+      resultado: c.atual.resultado,
+      rotuloDoResultado: defs.leads.rotulo,
+      custo: formatar(custo.unidade, valorDe("cpl", c.atual), moeda),
+      rotuloDoCusto: custo.rotulo,
+      deltaDoCusto: comparando && c.anterior ? (deltaDe(custo, valorDe("cpl", c.atual), valorDe("cpl", c.anterior))?.texto ?? null) : null,
+      comparacao: comparando ? rotuloComparacao : null,
+    }),
+    daCampanha.length === 1 ? "1 achado aberto." : daCampanha.length > 1 ? `${daCampanha.length} achados abertos.` : "",
+  ]
+    .filter(Boolean)
+    .join(" ")
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <nav aria-label="Trilha" className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-          <Link to="/performance" className="shrink-0 rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            Desempenho
-          </Link>
-          <ChevronRight aria-hidden className="size-3 shrink-0" />
-          <span aria-current="page" className="truncate text-foreground">
-            {c.nome}
-          </span>
-        </nav>
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="font-display text-2xl font-semibold break-words">{c.nome}</h1>
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-              <StatusBadge status={status.rotulo} />
+      <CabecalhoDaPagina
+        caminho={[{ rotulo: "Desempenho", para: "/performance" }]}
+        titulo={c.nome}
+        resumo={
+          <>
+            {resumo}
+            <br />
+            <span className={cn(TIPO.meta, "inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground")}>
+              <StatusBadge status={status.rotulo} className="text-xs" />
               {objetivo && <span>Objetivo: {objetivo}</span>}
               {c.orcamentoDiario !== null && <span>Orçamento: {formatar("brl", c.orcamentoDiario, moeda)} por dia</span>}
               <span>Meta Ads · {frescorDaFonte(conexao)}</span>
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Ações da campanha">
+            </span>
+          </>
+        }
+        acoes={
+          <div className="flex max-w-[calc(100vw-2*var(--margem-pagina))] flex-wrap items-center gap-2" role="toolbar" aria-label="Ações da campanha">
             <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
               Perguntar à IA
             </Button>
@@ -150,8 +165,8 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
               Criar relatório
             </Link>
           </div>
-        </div>
-      </header>
+        }
+      />
 
       <FaixaDaFonte empresa={empresa} conexao={conexao} />
       <FaixaDeMetricas ids={ids} defs={defs} atual={c.atual} anterior={comparando ? c.anterior : null} moeda={moeda} comparacao={comparando ? rotuloComparacao : null} />
@@ -210,7 +225,7 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
           primeiraColuna="Conjunto"
           topo="conjunto"
           expanded={abertos}
-          onExpandedChange={setAbertos}
+          onExpandedChange={abrirConjuntos}
         />
       )}
 
@@ -218,8 +233,9 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
         empresa={empresa.id}
         campanha={campaignId}
         nomeDaCampanha={c.nome}
+        conjuntos={nomesDosConjuntos}
         filtro={filtro}
-        limparFiltro={() => setAbertos({})}
+        mudarFiltro={setFiltro}
         moeda={moeda}
         periodo={periodo}
       />
@@ -233,5 +249,15 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
         fechar={fecharCriativo}
       />
     </div>
+  )
+}
+
+/** Os conjuntos abertos na tabela (as linhas "s:<id>"). */
+function conjuntosAbertos(e: ExpandedState): Set<string> {
+  if (e === true) return new Set()
+  return new Set(
+    Object.entries(e)
+      .filter(([id, aberto]) => aberto && id.startsWith("s:"))
+      .map(([id]) => id.slice(2)),
   )
 }

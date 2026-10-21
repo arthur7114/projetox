@@ -1,14 +1,15 @@
-import { ChevronDown, ChevronRight } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import { useState } from "react"
-import { Link, useSearchParams } from "react-router"
+import { useSearchParams } from "react-router"
 
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { EmpresaSemFonte, FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button } from "@/components/ui/button"
-import { ButtonGroup } from "@/components/ui/button-group"
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -21,14 +22,17 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
+import { ControleSegmentado } from "@/features/performance/components/controle-segmentado"
 import { FaixaDeMetricas, TabelaDeMidia } from "@/features/performance/components/midia-real"
 import { MelhoresCriativos } from "@/features/performance/criativos/melhores-criativos"
-import { statusDaMeta } from "@/features/performance/midia-real-textos"
+import { pedemAcao, resumoDoPeriodo, statusDaMeta } from "@/features/performance/midia-real-textos"
 import { colunasDisponiveis, metricasDaVisao, VISOES, visaoDoEndereco, type IdDaVisao } from "@/features/performance/visoes"
 import { useAchadosReais, useFilhosDaMidia, useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
-import { decorridoDoMes, formatar, metricas, somar, valorDe, type IdDaMetrica } from "@/lib/conta/metricas"
+import { decorridoDoMes, deltaDe, formatar, metricas, somar, valorDe, type IdDaMetrica } from "@/lib/conta/metricas"
 import { noPeriodo } from "@/lib/conta/periodo"
+import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // 02 Desempenho (contrato 02 · PD-083 · PD-087): a Meta Ads de verdade, no período e na comparação do topo. Três
 // visões (Visão geral · Mídia · Aquisição, por `?visao=`), métricas, gráfico por dia (segue o filtro de status), e a
@@ -50,26 +54,30 @@ export function DesempenhoDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
 
 function Carregando() {
   return (
-    <div className="flex flex-col gap-6" aria-busy>
-      <h1 className="font-display text-2xl font-semibold">Desempenho</h1>
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-64 w-full" />
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy>
+      <CabecalhoDaPagina caminho={CAMINHO} titulo="Desempenho" />
+      <EsqueletoDosNumeros />
     </div>
   )
 }
 
-/** O caminho de volta: Desempenho é um dos Dashboards (PD-044). */
-function Trilha() {
+/** Desempenho é um dos Dashboards (PD-044): o caminho de volta. */
+const CAMINHO = [{ rotulo: "Dashboards", para: "/dashboards" }]
+
+/** O esqueleto com a geometria da tela: a faixa de seis cartões, o gráfico e a tabela. */
+function EsqueletoDosNumeros() {
   return (
-    <nav aria-label="Trilha" className="flex items-center gap-1 text-xs text-muted-foreground">
-      <Link to="/dashboards" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-        Dashboards
-      </Link>
-      <ChevronRight aria-hidden className="size-3" />
-      <span aria-current="page" className="text-foreground">
-        Desempenho
-      </span>
-    </nav>
+    <>
+      <div className="@container">
+        <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @5xl:grid-cols-6">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-[6.5rem] rounded-xl" />
+          ))}
+        </div>
+      </div>
+      <Skeleton className="h-80 w-full rounded-xl" />
+      <Skeleton className="h-56 w-full rounded-xl" />
+    </>
   )
 }
 
@@ -116,6 +124,25 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
     if (proximas.length > 0) setEscolha({ visao, ids: proximas })
   }
 
+  const custo = defs.cpl
+  const marcadas = new Set((achados?.achados ?? []).filter((a) => a.nivel === "campanha" && a.grupo === "action" && a.estado !== "resolvido" && a.estado !== "adiado").map((a) => a.entidadeId))
+  const resumo = dados && campanhas.length
+    ? [
+        resumoDoPeriodo({
+          investimento: formatar("brl", atual.investimento, moeda),
+          resultado: atual.resultado,
+          rotuloDoResultado: defs.leads.rotulo,
+          custo: formatar(custo.unidade, valorDe("cpl", atual), moeda),
+          rotuloDoCusto: custo.rotulo,
+          deltaDoCusto: anterior ? (deltaDe(custo, valorDe("cpl", atual), valorDe("cpl", anterior))?.texto ?? null) : null,
+          comparacao: comparando ? rotuloComparacao : null,
+        }),
+        pedemAcao(campanhas.filter((c) => marcadas.has(c.id)).length),
+      ]
+        .filter(Boolean)
+        .join(" ")
+    : null
+
   useAskScreenContext("Desempenho", [
     `Meta Ads · ${conexao.contaNome ?? ""} · ${periodo.rotulo}`,
     `Visão: ${VISOES.find((v) => v.id === visao)?.rotulo}`,
@@ -125,23 +152,26 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <header className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <Trilha />
-          <h1 className="font-display text-2xl font-semibold">Desempenho</h1>
-          <p className="text-sm text-muted-foreground">
-            Meta Ads · {conexao.contaNome} · {frescorDaFonte(conexao)}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <ButtonGroup aria-label="Visão">
-            {VISOES.map((v) => (
-              <Button key={v.id} variant={v.id === visao ? "secondary" : "outline"} size="sm" aria-pressed={v.id === visao} onClick={() => trocarVisao(v.id)}>
-                {v.rotulo}
-              </Button>
-            ))}
-          </ButtonGroup>
-          <div className="flex flex-wrap items-center gap-2">
+      <CabecalhoDaPagina
+        caminho={CAMINHO}
+        titulo="Desempenho"
+        resumo={
+          <>
+            {resumo && (
+              <>
+                {resumo}
+                <br />
+              </>
+            )}
+            <span className={cn(TIPO.meta, "text-muted-foreground")}>
+              Meta Ads · {conexao.contaNome} · {frescorDaFonte(conexao)}
+            </span>
+          </>
+        }
+        abas={
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b">
+          <ControleSegmentado forma="sublinhado" opcoes={VISOES} valor={visao} aoMudar={trocarVisao} rotulo="Visão" className="-mb-px" />
+          <div className="flex flex-wrap items-center gap-2 pb-2">
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="outline" size="sm" aria-label={`Status: ${FILTROS[filtro]}`} />}>
                 Status: {FILTROS[filtro]}
@@ -175,26 +205,35 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
             </DropdownMenu>
           </div>
         </div>
-      </header>
+        }
+      />
 
       <FaixaDaFonte empresa={empresa} conexao={conexao} />
 
       {!dados && erro ? (
         <FalhaDeLeitura oque="os números da Meta Ads" erro={erro} tentar={recarregar} />
       ) : !dados ? (
-        <>
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-64 w-full" />
-        </>
+        <EsqueletoDosNumeros />
       ) : dados.campanhas.length === 0 ? (
-        <p className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">Nenhuma campanha com investimento {noPeriodo(periodo)}.</p>
+        <EstadoVazio forma="tabela" className="bg-card shadow-e1" titulo="Nenhuma campanha com investimento">
+          A Meta Ads não registrou gasto {noPeriodo(periodo)}. Troque o período no topo para ver as campanhas de antes.
+        </EstadoVazio>
       ) : (
         <>
           <FaixaDeMetricas ids={daVisao.faixa} defs={defs} atual={atual} anterior={anterior} moeda={moeda} comparacao={comparando ? rotuloComparacao : null} metas={alvos} fracaoDoMes={comMeta ? decorridoDoMes().fracao : undefined} />
           {campanhas.length === 0 ? (
-            <p className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
+            <EstadoVazio
+              forma="tabela"
+              className="bg-card shadow-e1"
+              titulo={filtro === "ativas" ? "Nenhuma campanha ativa" : "Todas estão ativas"}
+              acao={
+                <Button variant="outline" size="sm" onClick={() => setFiltro("todas")}>
+                  Ver todas
+                </Button>
+              }
+            >
               {filtro === "ativas" ? `Nenhuma campanha ativa ${noPeriodo(periodo)}.` : `Todas as campanhas com investimento ${noPeriodo(periodo)} estão ativas.`}
-            </p>
+            </EstadoVazio>
           ) : (
             <>
               <GraficoPorDia
