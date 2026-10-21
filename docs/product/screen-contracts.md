@@ -665,7 +665,7 @@ folha ?criativo=<id>
 gaveta 560
 ┌ Vídeo V2                                             ✕ ┐
 │ Ativa  Conjunto: Fortaleza 40 km  No ar desde 12 out   │
-│ ┌──────────── player em oceano ────────────┐          │
+│ ┌──────────── player na névoa ─────────────┐          │
 │ │  vídeo mudo em laço     [Pausar]  Sem som │          │
 │ └───────────────────────────────────────────┘          │
 │ [● Acima da média] Custo por conversa 25% abaixo…     │
@@ -678,6 +678,7 @@ gaveta 560
 └────────────────────────────────────────────────────────┘
 ```
 - 2026-10-21 — **Polimento final: ações pelo cabeçalho da base e o cartão do criativo.** Status: Implementado. As três ações (Perguntar à IA, Pedir ao agente, Criar relatório) saem do limite de largura próprio: o `CabecalhoDaPagina` põe as ações embaixo do resumo quando não cabem ao lado e quebra a linha dentro da tela. Cartão do criativo (o do widget, em Cartões): nome 14/500, detalhe e rótulos em 12, no hover sobe 2 px com a sombra de nível 2; na Lista, a miniatura tem 40 px. Why: em 390 px a busca e as ações ficavam entre o h1 e o resumo, e com três ações o grupo estourava a largura; direção visual › 3.5. Impacts: `campanha-empresa-real.tsx` · `components/shell/cabecalho-da-pagina.tsx` · `components/widgets/cartoes.tsx` · `components/widgets/tabela.tsx`.
+- 2026-10-21 — **Ciclo de referência (duas rodadas, Motion · Foreplay · typeUI · affectUI).** Status: Implementado. Rodada 1: o cartão do criativo na grade do Desempenho ganha respiro (corpo de 10 para 14 px, 12 px entre nome, números e minilinha, como `motion-grade-de-criativos-com-metricas`), só na grade da tela, sem mexer no widget (PD-104); os melhores criativos da conta mostram os mesmos quatro números da campanha e a minilinha, com o detalhe curto ("Custo 40% abaixo da campanha") que não corta em 220 px; o player da gaveta sai do palco em oceano com faixas pretas e vira o criativo recortado no raio, com sombra de nível 1 e o contorno de 1 px a 6%, sobre a névoa (`typeui-contorno-de-imagem`); a campanha carregando mostra a geometria final (cabeçalho, seis números, gráfico e achados, conjuntos e grade) no lugar de um bloco único. Rodada 2: os esqueletos da grade e dos melhores seguem o cartão novo (4:5, quatro números em 2 × 2 e a minilinha), a gaveta chega em 360 ms na curva de chegada e sai em 240 ms (direção visual › 4, ênfase), e ao abrir pelo mouse ou pelo endereço o foco vai ao título (o Fechar com anel de foco só pelo teclado). Why: comparação lado a lado com as referências da direção visual de 20/10 para o vídeo de 21/10. Impacts: `criativos/grade-de-criativos.tsx` · `criativos/melhores-criativos.tsx` · `criativos/detalhe-do-criativo.tsx` · `criativos/criativos-da-campanha.tsx` · `campanha-empresa-real.tsx` · `scripts/e2e/conta.e2e.mjs` (`E2E_ATE=desempenho` e as fotos do ciclo). Fica para a biblioteca de widgets: rótulo "7 dias" na minilinha do cartão e a faixa de KPI que escolhe a métrica do gráfico (pede `aoMudar` no `GraficoPorDia`).
 
 
 ---

@@ -177,6 +177,68 @@ async function fotosEm(p, foto, preparar) {
   return semRolagem
 }
 
+/**
+ * As fotos do ciclo de referência do Desempenho (21/10): a visão geral, a campanha com os criativos em Cartões e em
+ * Lista, o cartão com o mouse em cima (o vídeo tocando), o detalhe do criativo e os melhores criativos, em 1440 × 900
+ * (a primeira dobra e a página inteira) e em 390 × 844. Prefixo `dd-` (ou `$E2E_FOTOS_DESEMPENHO`), para não misturar
+ * com as fotos das outras telas.
+ */
+async function fotosDoDesempenho(a) {
+  const antes = a.viewportSize()
+  const prefixo = process.env.E2E_FOTOS_DESEMPENHO ?? "dd"
+  const foto = (nome, opcoes = {}) => a.screenshot({ path: `${FOTOS}/${prefixo}-${nome}.png`, ...opcoes })
+  const assentar = () => a.waitForTimeout(1200)
+  for (const [largura, altura] of [[1440, 900], [390, 844]]) {
+    await a.setViewportSize({ width: largura, height: altura })
+    await a.goto(`${APP}/performance`)
+    // Abaixo de `sm` a tabela vira blocos, numa lista com o mesmo nome (contrato 02.3).
+    await a.getByRole(largura < 640 ? "list" : "table", { name: /Campanhas da Meta Ads/ }).waitFor()
+    await assentar()
+    if (largura === 1440) await foto("visao-1440")
+    // A grade abaixo da dobra só sobe quando entra na tela (PD-173): rola até ela antes da foto da página inteira.
+    const melhores = a.getByRole("region", { name: "Melhores criativos da conta" })
+    const temMelhores = await visivel(melhores, 10000)
+    if (temMelhores) {
+      await melhores.scrollIntoViewIfNeeded()
+      await assentar()
+      if (largura === 1440) await melhores.screenshot({ path: `${FOTOS}/${prefixo}-melhores-1440.png` })
+    }
+    // De volta ao topo: a foto da página inteira sai sem a faixa das abas e o menu grudados no meio.
+    await a.evaluate(() => window.scrollTo(0, 0))
+    await a.waitForTimeout(300)
+    await foto(`visao-${largura}-inteira`, { fullPage: true })
+    await a.goto(`${APP}/performance/campaigns/111-c1`)
+    const criativos = a.getByRole("region", { name: "Anúncios e criativos" })
+    await criativos.waitFor()
+    await assentar()
+    if (largura === 1440) await foto("campanha-1440")
+    await criativos.scrollIntoViewIfNeeded()
+    await assentar()
+    await foto(`criativos-${largura}`)
+    await a.evaluate(() => window.scrollTo(0, 0))
+    await a.waitForTimeout(300)
+    await foto(`campanha-${largura}-inteira`, { fullPage: true })
+    if (largura === 1440) {
+      await criativos.screenshot({ path: `${FOTOS}/${prefixo}-cartoes-1440.png` })
+      const cartao = criativos.getByRole("list", { name: "Criativos em cartões" }).getByRole("listitem").first()
+      await cartao.locator('[data-slot="miniatura"]').hover()
+      await a.waitForTimeout(900)
+      await cartao.screenshot({ path: `${FOTOS}/${prefixo}-cartao-hover-1440.png` })
+      await a.mouse.move(0, 0)
+      await criativos.getByRole("button", { name: "Lista" }).click()
+      await assentar()
+      await criativos.screenshot({ path: `${FOTOS}/${prefixo}-lista-1440.png` })
+      await criativos.getByRole("button", { name: "Cartões" }).click()
+    }
+    await criativos.getByRole("list", { name: "Criativos em cartões" }).getByRole("link", { name: /Vídeo 1/ }).click()
+    await a.getByRole("dialog").getByRole("heading", { name: "Vídeo 1" }).waitFor()
+    await assentar()
+    await foto(`detalhe-${largura}`)
+    await a.keyboard.press("Escape")
+  }
+  if (antes) await a.setViewportSize(antes)
+}
+
 /** As barras do painel do Entrar que já subiram até o lugar (PD-182). */
 const barrasNoLugar = (p) => p.locator('[data-slot="painel-da-marca"] rect').evaluateAll((rs) => rs.filter((r) => /translateY\(0(\.0+)?px\)/.test(r.style.transform)).length)
 
@@ -899,6 +961,11 @@ try {
   ok(await miniaturaCarregada(cartoesDeCriativo), "os cartões com a miniatura do criativo, copiada para o Storage (PD-160)")
   ok(await visivel(cartoesDeCriativo.getByLabel("Vídeo", { exact: true })), "o vídeo leva a marca do formato sobre a miniatura")
   // Passar o mouse no vídeo toca o vídeo mudo, pelo endereço que a API pede à Meta (direção visual de 20/10 › 3.5).
+  // A miniatura sobe por clip-path quando a grade entra na tela (PD-173), e o recorte não recebe o mouse enquanto sobe:
+  // rola a grade para a tela, deixa a subida terminar (600 ms + a cascata) e só então passa o mouse.
+  await cartoesDeCriativo.scrollIntoViewIfNeeded()
+  await a.waitForTimeout(1200)
+  await a.waitForFunction(() => ![...document.querySelectorAll('[data-slot="miniatura"]')].some((m) => m.style.clipPath), null, { timeout: 5000 }).catch(() => {})
   const pedidoDoVideo = a.waitForRequest((r) => /\/meta\/videos\/111-a1\.mp4$/.test(r.url()), { timeout: 15000 }).then(() => true, () => false)
   await cartoesDeCriativo.locator('[data-slot="miniatura"]').first().hover()
   ok(await pedidoDoVideo, "passar o mouse no cartão do vídeo toca o vídeo, mudo")
@@ -969,6 +1036,8 @@ try {
   const doRemarketing = a.getByRole("region", { name: "Anúncios e criativos" })
   ok(await visivel(doRemarketing.getByRole("img", { name: /Carrossel: carrossel, sem prévia/ }), 15000) && await miniaturaCarregada(doRemarketing), "o criativo sem miniatura mostra o quadro neutro com o formato; o outro, a miniatura")
   ok(await fotosEm(a, "02.3-criativos-remarketing", async () => (await doRemarketing.scrollIntoViewIfNeeded(), await a.waitForTimeout(1000))), "a campanha com o quadro neutro em 1440 e 390 px, sem rolagem lateral")
+  await fotosDoDesempenho(a)
+  if (process.env.E2E_ATE === "desempenho") throw new Error("E2E_ATE=desempenho: o roteiro parou depois do Desempenho")
 
   await a.goto(`${APP}/goals`)
   ok(await visivel(a.getByText(/Nenhuma meta em \w+/)), "Metas real: sem meta no mês")

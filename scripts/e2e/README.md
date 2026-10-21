@@ -32,7 +32,8 @@ desenhar (nenhuma superfície com `data-desenhando`).
    o gráfico que atualiza o número pelo mouse e pelas setas; a conversa cinema da PD-186 em quadros, vários turnos,
    Voltar ao painel sem os números rolarem de novo, Esc, Abrir no Perguntar à IA, o celular e o movimento reduzido;
    `E2E_ATE=inicio` para o roteiro logo depois desse passo), Desempenho (campanha →
-   conjunto → anúncio, detalhe da campanha), Metas (criar meta), Comece por aqui com 3 de 5 feitos, metas por conversa (a IA propõe, aceitar uma), o progresso das metas e sem as regras de detecção na tela, Achados (a meta vira
+   conjunto → anúncio, detalhe da campanha, os criativos e as fotos do ciclo de referência com o prefixo
+   `E2E_FOTOS_DESEMPENHO`, `dd` por padrão; `E2E_ATE=desempenho` para logo depois), Metas (criar meta), Comece por aqui com 3 de 5 feitos, metas por conversa (a IA propõe, aceitar uma), o progresso das metas e sem as regras de detecção na tela, Achados (a meta vira
    G2, adiar, a leitura da IA, registrar decisão, Em acompanhamento).
    **Microfone e miniaturas em toda parte** (PD-160 · PD-161): o Início na coluna de leitura de 720 px, o ditado (um
    reconhecimento de fala de mentira põe a fala no campo, Esc para) e a resposta com os cartões dos criativos; as

@@ -71,15 +71,25 @@ export function DetalheDoCriativo({
   const [ultimo, setUltimo] = useState<DetalheDoCriativo | null>(null)
   if (anuncio && lido.dados && lido.dados !== ultimo) setUltimo(lido.dados)
   const dados = anuncio ? lido.dados : ultimo
+  const painel = useRef<HTMLDivElement>(null)
   return (
     <Sheet open={!!anuncio} onOpenChange={(v) => !v && fechar()}>
-      <SheetContent side="right" className="w-full gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[35rem]">
+      <SheetContent
+        ref={painel}
+        side="right"
+        // Pelo teclado, o foco vai ao Fechar, como na base; pelo mouse ou pelo endereço, ao título (sem o anel de foco
+        // no X na abertura). A gaveta chega em 360 ms na curva de chegada e sai em 240 ms (direção visual › 4, ênfase).
+        initialFocus={(tipo) => (tipo === "keyboard" ? true : (painel.current?.querySelector<HTMLElement>('[data-slot="sheet-title"]') ?? true))}
+        className="w-full gap-0 p-0 duration-(--dur-4) ease-out data-ending-style:duration-(--dur-3) data-ending-style:ease-in data-[side=right]:w-full data-[side=right]:sm:max-w-[35rem]"
+      >
         {dados ? (
           <Corpo d={dados} empresa={empresa} campanha={campanha} nomeDaCampanha={nomeDaCampanha} periodo={periodo} moeda={moeda} fechar={fechar} />
         ) : (
           <>
             <SheetHeader className="gap-1 border-b px-5 pt-5 pb-4 pr-14">
-              <SheetTitle className={TIPO.secao}>Criativo</SheetTitle>
+              <SheetTitle tabIndex={-1} className={cn(TIPO.secao, "outline-none")}>
+                Criativo
+              </SheetTitle>
               <SheetDescription className="sr-only">O detalhe do criativo.</SheetDescription>
             </SheetHeader>
             <div className="flex flex-col gap-6 px-5 py-5">
@@ -89,7 +99,7 @@ export function DetalheDoCriativo({
                 <FalhaDeLeitura oque="o criativo" erro={lido.erro} tentar={lido.recarregar} />
               ) : (
                 <>
-                  <Skeleton className="h-[min(24rem,52vh)] w-full rounded-xl" />
+                  <Skeleton className="h-[min(26rem,54vh)] w-full rounded-xl" />
                   <Skeleton className="h-[4.5rem] w-full rounded-xl" />
                   <Skeleton className="h-32 w-full rounded-xl" />
                 </>
@@ -182,7 +192,9 @@ function Corpo({
   return (
     <>
       <SheetHeader className="gap-1.5 border-b px-5 pt-5 pb-4 pr-14">
-        <SheetTitle className={cn(TIPO.secao, "break-words")}>{a.nome}</SheetTitle>
+        <SheetTitle tabIndex={-1} className={cn(TIPO.secao, "break-words outline-none")}>
+          {a.nome}
+        </SheetTitle>
         <SheetDescription className={cn(TIPO.meta, "flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground")}>
           <StatusBadge status={statusDaMeta(a.status).rotulo} className="text-xs" />
           {a.conjuntoNome && <span>Conjunto: {a.conjuntoNome}</span>}
@@ -283,8 +295,10 @@ function Veredito({ tom, texto, motivo }: { tom: "bom" | "atencao" | "ruim" | "n
 }
 
 /**
- * A prévia grande no palco em oceano: a miniatura e, no vídeo, o vídeo da Meta tocando mudo e em laço assim que chega
- * (com Pausar e a barra do andamento em ciano); com movimento reduzido, parado até a pessoa tocar. Nunca com som.
+ * A prévia grande no palco: o criativo no formato dele (4:5 ou o do vídeo), recortado no raio do cartão, com a sombra de
+ * nível 1 e o contorno de 1 px a 6% (`typeui-contorno-de-imagem`), sobre o papel em névoa, sem as faixas pretas do lado.
+ * No vídeo, o vídeo da Meta toca mudo e em laço por cima da miniatura assim que chega (com Pausar e a barra do andamento);
+ * com movimento reduzido, parado até a pessoa tocar. Nunca com som.
  */
 function Player({ empresa, anuncio }: { empresa: string; anuncio: DetalheDoCriativo["anuncio"] }) {
   const reduzido = useReducedMotion()
@@ -312,44 +326,48 @@ function Player({ empresa, anuncio }: { empresa: string; anuncio: DetalheDoCriat
   }, [pausado, url])
 
   return (
-    <figure className="relative flex h-[min(24rem,52vh)] items-center justify-center overflow-hidden rounded-xl bg-brand-ocean" data-slot="player-do-criativo">
-      <Miniatura src={anuncio.miniatura} alt={anuncio.nome} formato={anuncio.formato ?? undefined} className="aspect-[4/5] h-full w-auto rounded-none" />
-      {url && (
-        <>
-          <video
-            ref={video}
-            src={url}
-            muted
-            playsInline
-            loop
-            preload="auto"
-            aria-label={`Vídeo do anúncio ${anuncio.nome}, sem som`}
-            onPlaying={() => setComecou(true)}
-            onTimeUpdate={(e) => setAndamento(e.currentTarget.duration ? e.currentTarget.currentTime / e.currentTarget.duration : 0)}
-            onError={() => setUrl(null)}
-            className={cn("absolute inset-0 size-full bg-brand-ocean object-contain transition-opacity duration-(--dur-3) ease-out", comecou ? "opacity-100" : "opacity-0")}
-            data-slot="video-do-criativo"
-          />
-          <figcaption className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
-            <Button
-              variant="ghost"
-              size="xs"
-              onClick={() => setPausado((p) => !p)}
-              className="bg-brand-ocean/80 text-white hover:bg-brand-ocean hover:text-white focus-visible:ring-brand-aqua"
-            >
-              {pausado ? <Play data-icon="inline-start" className="fill-current" /> : <Pause data-icon="inline-start" className="fill-current" />}
-              {pausado ? "Tocar" : "Pausar"}
-            </Button>
-            <span className="flex items-center gap-1 rounded-md bg-brand-ocean/80 px-1.5 py-0.5 text-[11px]/[14px] font-medium text-white/80">
-              <VolumeX aria-hidden className="size-3" />
-              Sem som
+    <figure className="flex h-[min(26rem,54vh)] items-center justify-center rounded-xl bg-muted/70 p-4" data-slot="player-do-criativo">
+      <div className="relative h-full overflow-hidden rounded-lg bg-brand-ocean shadow-e1">
+        <Miniatura src={anuncio.miniatura} alt={anuncio.nome} formato={anuncio.formato ?? undefined} className="aspect-[4/5] h-full w-auto rounded-none" />
+        {url && (
+          <>
+            <video
+              ref={video}
+              src={url}
+              muted
+              playsInline
+              loop
+              preload="auto"
+              aria-label={`Vídeo do anúncio ${anuncio.nome}, sem som`}
+              onPlaying={() => setComecou(true)}
+              onTimeUpdate={(e) => setAndamento(e.currentTarget.duration ? e.currentTarget.currentTime / e.currentTarget.duration : 0)}
+              onError={() => setUrl(null)}
+              className={cn("absolute inset-0 size-full bg-brand-ocean object-contain transition-opacity duration-(--dur-3) ease-out", comecou ? "opacity-100" : "opacity-0")}
+              data-slot="video-do-criativo"
+            />
+            <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => setPausado((p) => !p)}
+                className="bg-brand-ocean/80 text-white hover:bg-brand-ocean hover:text-white focus-visible:ring-brand-aqua"
+              >
+                {pausado ? <Play data-icon="inline-start" className="fill-current" /> : <Pause data-icon="inline-start" className="fill-current" />}
+                {pausado ? "Tocar" : "Pausar"}
+              </Button>
+              <span className="flex items-center gap-1 rounded-md bg-brand-ocean/80 px-1.5 py-0.5 text-[11px]/[14px] font-medium text-white/80">
+                <VolumeX aria-hidden className="size-3" />
+                Sem som
+              </span>
+            </div>
+            <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-white/15">
+              <span className="block h-full bg-brand-aqua" style={{ width: `${Math.round(andamento * 1000) / 10}%` }} />
             </span>
-          </figcaption>
-          <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 bg-white/15">
-            <span className="block h-full bg-brand-aqua" style={{ width: `${Math.round(andamento * 1000) / 10}%` }} />
-          </span>
-        </>
-      )}
+          </>
+        )}
+        {/* O contorno de 1 px a 6% também sobre o vídeo (a miniatura já traz o dela). */}
+        {url && <span aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-foreground/[0.06] ring-inset" />}
+      </div>
     </figure>
   )
 }
