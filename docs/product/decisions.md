@@ -5280,6 +5280,33 @@ Impacts:
 
 ---
 
+## PD-203 — "Configuração pendente" em duas formas: painel e faixa
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+painel   a seção principal da tela (o site no Google no painel de Concorrentes, Tráfego, Monitor de GEO):
+         a mensagem à esquerda e a prévia grande à direita (os números e o gráfico em tracejado), como na PD-176
+faixa    a seção secundária (o Google no detalhe do concorrente): a geometria exata do dado que vai entrar ali,
+         numa linha (as barras paradas, "Configuração pendente", a frase e os rótulos com o tracejado no lugar do
+         número); com o dado, a faixa de números entra no mesmo lugar, sem a tela pular
+nunca    a prévia de painel dentro de um cartão estreito (o gráfico espremido corta o rótulo) nem cartão dentro de cartão
+```
+
+Why:
+Decidida por Claude no ciclo de referência de 21/10: no print de 1440 do Arthur, o "No Google" do concorrente dividia
+uma coluna de 2/5 com a prévia de painel e cortava "Tráfego orgânico por mês". Em produção a DataForSEO ainda não está
+verificada, então o estado sem fonte é o que aparece no vídeo: compacto e claro (Ubersuggest, visão geral; Vercel Geist
+e TypeUI, estado vazio).
+
+Impacts:
+`src/features/competitors/configuracao-pendente.tsx` (`forma`) · `src/features/competitors/componentes.tsx`
+(`EstadoDaConsulta`, `FaixaDoSite`) · `src/features/competitors/concorrente-screen.tsx`
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

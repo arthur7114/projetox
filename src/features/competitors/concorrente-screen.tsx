@@ -9,12 +9,18 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Cascata, LinhaEmCascata } from "@/components/movimento/cascata"
+import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { CartaoDeAnuncio, IndicadoresDosAnuncios } from "@/features/competitors/cartao-de-anuncio"
 import { ContasQueAnunciam } from "@/features/competitors/contas-que-anunciam"
-import { EstadoDaConsulta, Lacuna, NumeroDoTopo } from "@/features/competitors/componentes"
+import { EstadoDaConsulta, FaixaDoSite, Lacuna } from "@/features/competitors/componentes"
+import { escalaDosDias } from "@/features/competitors/dias-no-ar"
+import { GRADE_DE_ANUNCIOS, ITEM_DA_GRADE } from "@/features/competitors/estilo"
+import { Favicon } from "@/features/competitors/favicon"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
+import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 import {
-  compacto,
   diaEMes,
   gerarDossie,
   removerAcompanhamento,
@@ -35,6 +41,12 @@ import {
 // coletados, o SEO no Google Brasil e o acompanhamento do blog (os 5 temas mais novos).
 
 const LINK = "font-medium text-link underline-offset-4 hover:underline"
+const CAMPOS_DO_DOSSIE = ["Resumo", "Público", "Oferta", "Diferenciais", "Temas", "Tom de voz", "Brechas"]
+/** As fontes do dossiê em frase ("site (x.com.br)" e "SEO no Google Brasil (DataForSEO)" viram "do site e dos números no Google"). */
+function deOndeVeio(fontes: string[]): string {
+  const partes = [fontes.some((f) => /site/i.test(f)) && "do site", fontes.some((f) => /google|seo/i.test(f)) && "dos números no Google"].filter(Boolean)
+  return partes.length ? `, a partir ${partes.join(" e ")}` : ""
+}
 
 export function ConcorrenteScreen() {
   const { concorrenteId } = useParams()
@@ -60,7 +72,20 @@ function Detalhe({ empresa, id }: { empresa: EmpresaReal; id: string }) {
   )
 
   if (erro && !c) return <TelaQueNaoCarregou titulo="Concorrente" oque="o concorrente" erro={erro} tentar={recarregar} />
-  if (!c) return <Skeleton className="mx-auto h-96 w-full max-w-7xl rounded-xl" />
+  if (!c) {
+    // A geometria da tela (direção visual › 3.10): o caminho, o título e o domínio; as contas; a faixa do Google.
+    return (
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8" aria-busy="true" aria-label="Carregando o concorrente">
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-4 w-48" />
+        </div>
+        <Skeleton className="h-72 w-full rounded-xl" />
+        <Skeleton className="h-[6.75rem] w-full rounded-xl" />
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
@@ -73,10 +98,23 @@ function Detalhe({ empresa, id }: { empresa: EmpresaReal; id: string }) {
       </nav>
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="font-display text-2xl font-semibold">{c.nome}</h1>
-          <a href={`https://${c.dominio}`} target="_blank" rel="noreferrer" className={`w-fit text-sm ${LINK}`}>
-            {c.dominio}
-          </a>
+          <h1 className={cn(TIPO.titulo, "break-words")}>{c.nome}</h1>
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-2">
+            <Favicon dominio={c.dominio} nome={c.nome} />
+            <a href={`https://${c.dominio}`} target="_blank" rel="noreferrer" className={LINK}>
+              {c.dominio}
+            </a>
+            {c.paginas.length > 0 && (
+              <>
+                <span aria-hidden className="text-muted-foreground">
+                  ·
+                </span>
+                <span className="tabular-nums">
+                  {c.anuncios.ativos} {c.anuncios.ativos === 1 ? "anúncio no ar" : "anúncios no ar"}
+                </span>
+              </>
+            )}
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={() => setRenomear(true)}>
@@ -92,12 +130,13 @@ function Detalhe({ empresa, id }: { empresa: EmpresaReal; id: string }) {
       <ContasQueAnunciam c={c} recarregar={recarregar} />
       <AnunciosDoConcorrente empresa={empresa} c={c} />
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {/* O Google na largura toda, na geometria da faixa de números (com dado ou na Configuração pendente em faixa); embaixo,
+          o dossiê e o blog lado a lado, cada um na altura do que tem (sem esticar o vazio ao lado do outro). */}
+      <SeoDoConcorrente empresa={empresa} dominio={c.dominio} />
+      {/* Escrito, o dossiê é o texto mais longo da tela: ocupa a largura toda em duas colunas e o blog vem embaixo. */}
+      <div className={cn("grid grid-cols-1 items-start gap-6", !c.dossie && "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]")}>
         <DossieDoConcorrente c={c} recarregar={recarregar} />
-        <div className="flex flex-col gap-6">
-          <SeoDoConcorrente empresa={empresa} dominio={c.dominio} />
-          <Blog empresa={empresa} c={c} recarregar={recarregar} />
-        </div>
+        <Blog empresa={empresa} c={c} recarregar={recarregar} />
       </div>
 
       <Renomear aberto={renomear} c={c} fechar={() => setRenomear(false)} feito={recarregar} />
@@ -139,16 +178,19 @@ function DossieDoConcorrente({ c, recarregar }: { c: Concorrente; recarregar: ()
     await recarregar()
   }
   const d = c.dossie
+  const botao = (
+    <Button variant={d ? "outline" : "default"} size="sm" onClick={gerar} disabled={gerando} aria-busy={gerando}>
+      {gerando ? "Lendo o site…" : d ? "Escrever de novo" : "Escrever o dossiê"}
+    </Button>
+  )
   return (
     <Card>
       <CardHeader className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <CardTitle className="font-semibold">Dossiê</CardTitle>
-          <CardDescription>{d && c.dossieEm ? `Escrito pela IA em ${diaEMes(c.dossieEm.slice(0, 10))}, a partir de ${d.fontes.join(" e ")}` : "O que o site e o SEO dizem do concorrente, escrito pela IA"}</CardDescription>
+          <CardDescription>{d && c.dossieEm ? `Escrito pela IA em ${diaEMes(c.dossieEm.slice(0, 10))}${deOndeVeio(d.fontes)}` : "O que o site e o Google dizem do concorrente, escrito pela IA"}</CardDescription>
         </div>
-        <Button variant={d ? "outline" : "default"} size="sm" onClick={gerar} disabled={gerando} aria-busy={gerando}>
-          {gerando ? "Lendo o site…" : d ? "Escrever de novo" : "Escrever o dossiê"}
-        </Button>
+        {d && botao}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {falha && (
@@ -162,38 +204,51 @@ function DossieDoConcorrente({ c, recarregar }: { c: Concorrente; recarregar: ()
             )}
           </p>
         )}
-        {gerando && !d && <Skeleton className="h-40 w-full" />}
-        {!d && !gerando && (
-          <p className="max-w-prose text-sm text-muted-foreground">
-            A IA lê a página inicial do concorrente e os números dele no Google (tráfego, palavras que mais trazem visita) e escreve o resumo, o público, a oferta, os diferenciais, os temas, o tom e as brechas que a sua empresa pode explorar.
-          </p>
+        {!d && (
+          // Primeira vez (direção visual › 3.9): o que vai aparecer, nos nomes dos campos, e a ação. Escrevendo, as barras
+          // que sobem com a fase no lugar do botão.
+          <div className="flex flex-col items-start gap-4">
+            <p className="max-w-[56ch] text-sm text-pretty text-muted-foreground">A IA lê a página inicial e os números no Google e escreve:</p>
+            <ul aria-label="O que o dossiê traz" className="flex flex-wrap gap-1.5">
+              {CAMPOS_DO_DOSSIE.map((t) => (
+                <li key={t} className="rounded-[5.2px] bg-muted px-2 py-0.5 text-xs font-medium text-ink-2">
+                  {t}
+                </li>
+              ))}
+            </ul>
+            {gerando ? <SinalDeTrabalho fase="Lendo o site e os números no Google" className="h-8" /> : botao}
+          </div>
         )}
         {d && (
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-[8.5rem_minmax(0,1fr)]">
-            <Campo rotulo="Resumo">{d.resumo}</Campo>
-            <Campo rotulo="Público">{d.publico}</Campo>
-            <Campo rotulo="Oferta">{d.oferta}</Campo>
-            <Campo rotulo="Diferenciais">
-              <Lista itens={d.diferenciais} />
-            </Campo>
-            <Campo rotulo="Temas">
-              {d.temas.length ? (
-                <span className="flex flex-wrap gap-1.5">
-                  {d.temas.map((t) => (
-                    <span key={t} className="rounded-sm bg-muted px-2 py-0.5 text-xs">
-                      {t}
-                    </span>
-                  ))}
-                </span>
-              ) : (
-                "—"
-              )}
-            </Campo>
-            <Campo rotulo="Tom de voz">{d.tom}</Campo>
-            <Campo rotulo="Brechas">
-              <Lista itens={d.pontosFracos} />
-            </Campo>
-          </dl>
+          <div className="grid grid-cols-1 gap-x-10 gap-y-4 lg:grid-cols-2">
+            <dl className="grid h-fit grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-[7.5rem_minmax(0,1fr)]">
+              <Campo rotulo="Resumo">{d.resumo}</Campo>
+              <Campo rotulo="Público">{d.publico}</Campo>
+              <Campo rotulo="Oferta">{d.oferta}</Campo>
+              <Campo rotulo="Tom de voz">{d.tom}</Campo>
+            </dl>
+            <dl className="grid h-fit grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-[7.5rem_minmax(0,1fr)]">
+              <Campo rotulo="Diferenciais">
+                <Lista itens={d.diferenciais} />
+              </Campo>
+              <Campo rotulo="Temas">
+                {d.temas.length ? (
+                  <span className="flex flex-wrap gap-1.5">
+                    {d.temas.map((t) => (
+                      <span key={t} className="rounded-[5.2px] bg-muted px-2 py-0.5 text-xs">
+                        {t}
+                      </span>
+                    ))}
+                  </span>
+                ) : (
+                  "—"
+                )}
+              </Campo>
+              <Campo rotulo="Brechas">
+                <Lista itens={d.pontosFracos} />
+              </Campo>
+            </dl>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -224,25 +279,12 @@ function SeoDoConcorrente({ empresa, dominio }: { empresa: EmpresaReal; dominio:
   const { dados: v, erro, recarregar } = useVisaoDoDominio(empresa.id, dominio)
   const q = `?dominio=${encodeURIComponent(dominio)}`
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="font-semibold">No Google</CardTitle>
-        <CardDescription>Estimativa do mês, Google Brasil</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {erro && !v ? (
-          <EstadoDaConsulta erro={erro} tentar={recarregar} />
-        ) : !v ? (
-          <Skeleton className="h-24 w-full" />
-        ) : (
-          <dl className="grid grid-cols-2 gap-4">
-            <NumeroDoTopo rotulo="Tráfego orgânico" valor={compacto(v.trafegoOrganico)} />
-            <NumeroDoTopo rotulo="Palavras-chave" valor={compacto(v.palavrasOrganicas)} />
-            <NumeroDoTopo rotulo="Autoridade" valor={v.autoridade ?? "—"} dica="Autoridade do domínio, de 0 a 100" />
-            <NumeroDoTopo rotulo="Backlinks" valor={compacto(v.backlinks)} />
-          </dl>
-        )}
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    <section aria-labelledby="no-google" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="no-google" className={TIPO.secao}>
+          No Google <span className="font-normal text-muted-foreground">(estimativa do mês, Google Brasil)</span>
+        </h2>
+        <nav aria-label={`Mais de ${dominio} no Google`} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <Link to={`/competitors/trafego${q}`} className={LINK}>
             Tráfego
           </Link>
@@ -252,9 +294,16 @@ function SeoDoConcorrente({ empresa, dominio }: { empresa: EmpresaReal; dominio:
           <Link to={`/competitors/backlinks${q}`} className={LINK}>
             Backlinks
           </Link>
-        </div>
-      </CardContent>
-    </Card>
+        </nav>
+      </div>
+      {erro && !v ? (
+        <EstadoDaConsulta erro={erro} tentar={recarregar} forma="faixa" nivel="h3" />
+      ) : !v ? (
+        <Skeleton className="h-[6.75rem] w-full rounded-xl" />
+      ) : (
+        <FaixaDoSite v={v} />
+      )}
+    </section>
   )
 }
 
@@ -308,7 +357,7 @@ function Blog({ empresa, c, recarregar }: { empresa: EmpresaReal; c: Concorrente
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {!blog ? (
-          <form onSubmit={acompanhar} className="flex flex-col gap-2">
+          <form onSubmit={acompanhar} className="flex max-w-xl flex-col gap-2">
             <Label htmlFor="endereco-do-blog">Endereço do blog</Label>
             <div className="flex flex-wrap gap-2">
               <Input id="endereco-do-blog" value={alvo} onChange={(e) => setAlvo(e.target.value)} className="min-w-48 flex-1" />
@@ -366,7 +415,7 @@ function AnunciosDoConcorrente({ empresa, c }: { empresa: EmpresaReal; c: Concor
   return (
     <section aria-labelledby="anuncios-do-concorrente" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id="anuncios-do-concorrente" className="font-heading text-base font-semibold tracking-tight">
+        <h2 id="anuncios-do-concorrente" className={TIPO.secao}>
           Anúncios no ar
         </h2>
         {lista.length > 0 && (
@@ -375,29 +424,29 @@ function AnunciosDoConcorrente({ empresa, c }: { empresa: EmpresaReal; c: Concor
           </Link>
         )}
       </div>
-      {c.paginas.length > 0 && (
-        <Card size="sm">
-          <CardContent>
-            <IndicadoresDosAnuncios i={c.anuncios} className="sm:grid-cols-4" />
-          </CardContent>
-        </Card>
-      )}
+      {c.paginas.length > 0 && <IndicadoresDosAnuncios i={c.anuncios} />}
       {c.paginas.length === 0 ? (
         <Lacuna titulo="Sem contas confirmadas">Confirme acima a conta que anuncia por este concorrente para começar a coleta.</Lacuna>
       ) : erro && !dados ? (
         <EstadoDaConsulta erro={erro} fonte="anuncios" tentar={recarregar} />
       ) : !dados ? (
-        <Skeleton className="h-64 w-full rounded-xl" />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-hidden>
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="aspect-[3/5] w-full rounded-xl" />
+          ))}
+        </div>
       ) : lista.length === 0 ? (
         <Lacuna titulo="Nenhum anúncio no ar agora">A coleta roda todo dia de madrugada; a primeira começa logo depois de confirmar a conta.</Lacuna>
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {lista.slice(0, 8).map((a) => (
-            <li key={a.id}>
-              <CartaoDeAnuncio a={a} mostrarConcorrente={false} />
-            </li>
-          ))}
-        </ul>
+        <Cascata>
+          <ul className={GRADE_DE_ANUNCIOS}>
+            {lista.slice(0, 8).map((a, i) => (
+              <LinhaEmCascata key={a.id} i={i} className={ITEM_DA_GRADE}>
+                <CartaoDeAnuncio a={a} mostrarConcorrente={false} escalaDias={escalaDosDias(lista)} />
+              </LinhaEmCascata>
+            ))}
+          </ul>
+        </Cascata>
       )}
     </section>
   )

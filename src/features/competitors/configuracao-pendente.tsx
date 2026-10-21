@@ -27,6 +27,7 @@ export function ConfiguracaoPendente({
   previa,
   acao,
   nivel = "h2",
+  forma = "painel",
   className,
 }: {
   texto: ReactNode
@@ -34,10 +35,50 @@ export function ConfiguracaoPendente({
   /** O que a pessoa faz agora mesmo (um link, um botão). */
   acao?: ReactNode
   nivel?: "h2" | "h3"
+  /**
+   * `painel`: a mensagem à esquerda e a prévia grande (números e gráfico) à direita. `faixa`: a mesma geometria da faixa
+   * de números que vai aparecer ali (uma linha, os rótulos com o tracejado no lugar do número), para quando a seção é
+   * secundária na tela; com o dado, a faixa entra no mesmo lugar sem a tela pular.
+   */
+  forma?: "painel" | "faixa"
   className?: string
 }) {
   const id = useId()
   const Titulo = nivel
+  if (forma === "faixa" && previa.tipo === "numeros") {
+    return (
+      <section
+        aria-labelledby={id}
+        data-slot="configuracao-pendente"
+        className={cn("grid min-w-0 overflow-hidden rounded-xl bg-card shadow-xs ring-1 ring-foreground/10 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]", className)}
+      >
+        <div className="flex min-w-0 items-start gap-3 px-5 py-4">
+          <BarrasDaMarca modo="parado" className="mt-px size-5" />
+          <div className="flex min-w-0 flex-col gap-1">
+            <Titulo id={id} className={TIPO.tituloDoCartao}>
+              Configuração pendente
+            </Titulo>
+            <p className={cn(TIPO.secundario, "max-w-[52ch] text-pretty text-muted-foreground")}>{texto}</p>
+            {acao && <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1.5">{acao}</div>}
+          </div>
+        </div>
+        <div className="min-w-0 border-t border-border bg-muted/40 lg:border-t-0 lg:border-l">
+          <p className="sr-only">{textoDaPrevia(previa)}</p>
+          <dl
+            aria-hidden
+            className="grid h-full grid-cols-2 sm:grid-cols-4 [&>*]:border-border max-sm:[&>*:nth-child(2n)]:border-l max-sm:[&>*:nth-child(n+3)]:border-t sm:[&>*+*]:border-l"
+          >
+            {previa.itens.map((rotulo) => (
+              <div key={rotulo} className="flex min-w-0 flex-col justify-center gap-2.5 px-5 py-4">
+                <dt className={cn(TIPO.secundario, "truncate font-medium text-muted-foreground")}>{rotulo}</dt>
+                <dd className="h-6 w-full max-w-20 border-b-2 border-dashed border-brand-slate" />
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+    )
+  }
   return (
     <section
       aria-labelledby={id}

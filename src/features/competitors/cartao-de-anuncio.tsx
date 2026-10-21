@@ -1,6 +1,7 @@
 import { ArrowUpRight } from "lucide-react"
 
 import { Miniatura } from "@/components/widgets/miniatura"
+import { FaixaDeNumeros, NumeroDaFaixa } from "@/features/competitors/componentes"
 import { diasNoAr } from "@/features/competitors/dias-no-ar"
 import { Favicon } from "@/features/competitors/favicon"
 import { diaEMes, linkDaBiblioteca, ONDE_RODA, rotuloDaPlataforma, rotuloDoFormato, type Anuncio, type IndicadoresDeAnuncios } from "@/lib/conta/mercado"
@@ -79,22 +80,18 @@ export function CartaoDeAnuncio({ a, mostrarConcorrente = true, escalaDias = 60 
   )
 }
 
-/** Os quatro números de anúncios de um concorrente (ou de todos). */
+/** Os quatro números de anúncios de um concorrente (ou de todos), na faixa de números do Mercado (a mesma do Google). */
 export function IndicadoresDosAnuncios({ i, className }: { i: IndicadoresDeAnuncios; className?: string }) {
-  const itens = [
-    { rotulo: "Anúncios ativos", valor: String(i.ativos) },
-    { rotulo: "Novos em 7 dias", valor: String(i.novos7d) },
-    { rotulo: "No ar há (mediana)", valor: i.medianaNoAr === null ? "—" : dias(Math.round(i.medianaNoAr)) },
-    { rotulo: "Formato que mais usa", valor: i.formatoMaisUsado ? rotuloDoFormato(i.formatoMaisUsado) : "—", pequeno: true },
-  ]
   return (
-    <dl className={cn("grid grid-cols-2 gap-x-4 gap-y-3", className)}>
-      {itens.map((x) => (
-        <div key={x.rotulo} className="flex flex-col gap-1">
-          <dt className="text-xs text-muted-foreground">{x.rotulo}</dt>
-          <dd className={cn("font-display leading-none font-semibold tabular-nums", x.pequeno ? "text-base" : "text-xl")}>{x.valor}</dd>
-        </div>
-      ))}
-    </dl>
+    <FaixaDeNumeros rotulo="Números dos anúncios" className={className}>
+      <NumeroDaFaixa rotulo="Anúncios ativos" valor={String(i.ativos)} />
+      <NumeroDaFaixa rotulo="Novos em 7 dias" valor={String(i.novos7d)} />
+      <NumeroDaFaixa rotulo="No ar há (mediana)" valor={i.medianaNoAr === null ? "—" : dias(Math.round(i.medianaNoAr))} />
+      {/* O formato é palavra, não número: Geist 20 em vez do Poppins 28 do KPI (Poppins só no número · PD-086). */}
+      <NumeroDaFaixa
+        rotulo="Formato que mais usa"
+        valor={i.formatoMaisUsado ? <span className="font-sans text-xl/8 font-semibold tracking-[-0.01em]">{rotuloDoFormato(i.formatoMaisUsado)}</span> : "—"}
+      />
+    </FaixaDeNumeros>
   )
 }

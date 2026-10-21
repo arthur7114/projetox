@@ -15,7 +15,7 @@ import { Label } from "@/components/ui/label"
 import { MiniLinha } from "@/components/widgets/mini-linha"
 import { ABAS_DO_MERCADO } from "@/features/competitors/abas"
 import { ConfiguracaoPendente, type PreviaDoPendente } from "@/features/competitors/configuracao-pendente"
-import { mesCurto, numero, textoDoErroDoMercado, type Intencao } from "@/lib/conta/mercado"
+import { compacto, mesCurto, numero, reais, textoDoErroDoMercado, type Intencao, type VisaoDoDominio } from "@/lib/conta/mercado"
 import { cn } from "@/lib/utils"
 import { TIPO } from "@/styles/tipo"
 
@@ -67,6 +67,7 @@ export function EstadoDaConsulta({
   acao,
   nivel,
   compacto = false,
+  forma,
   className,
 }: {
   erro: string | null | undefined
@@ -80,12 +81,14 @@ export function EstadoDaConsulta({
   acao?: ReactNode
   nivel?: "h2" | "h3"
   compacto?: boolean
+  /** A forma da Configuração pendente (`faixa` numa seção secundária: a geometria da faixa de números). */
+  forma?: "painel" | "faixa"
   className?: string
 }) {
   const t = textoDoErroDoMercado(erro, fonte)
   const [tentando, setTentando] = useState(false)
   if (erro === "mercado_sem_configuracao" && !enquantoIsso && !compacto) {
-    return <ConfiguracaoPendente texto={t.texto} previa={previa ?? PREVIA_PADRAO[fonte]} acao={acao} nivel={nivel} className={className} />
+    return <ConfiguracaoPendente texto={t.texto} previa={previa ?? PREVIA_PADRAO[fonte]} acao={acao} nivel={nivel} forma={forma} className={className} />
   }
   const pendente = erro === "mercado_sem_configuracao"
   const aviso = pendente || erro === "limite_do_mes" || erro === "fornecedor_sem_saldo"
@@ -299,6 +302,38 @@ export function NumeroDaFaixa({
         {detalhe && <span className="truncate text-[13px]/[18px] text-ink-2">{detalhe}</span>}
       </dd>
     </div>
+  )
+}
+
+/**
+ * Um site no Google na faixa de 4 números (PD-178): tráfego orgânico com o valor em anúncio, palavras-chave com as novas e
+ * as da primeira página, autoridade e backlinks com os domínios. A mesma no painel (o site da empresa) e no detalhe do
+ * concorrente, no lugar exato da Configuração pendente em `faixa`.
+ */
+export function FaixaDoSite({ v, className }: { v: VisaoDoDominio; className?: string }) {
+  const primeiraPagina = v.posicoes.p1_3 + v.posicoes.p4_10
+  return (
+    <FaixaDeNumeros rotulo={`${v.dominio} no Google`} className={className}>
+      <NumeroDaFaixa
+        rotulo="Tráfego orgânico"
+        valor={compacto(v.trafegoOrganico)}
+        detalhe={v.valorDoTrafego ? `por mês, vale ${reais(v.valorDoTrafego).replace(/,\d\d$/, "")} em anúncio` : "visitas por mês"}
+        dica="Visitas estimadas do Google por mês"
+      />
+      <NumeroDaFaixa
+        rotulo="Palavras-chave"
+        valor={compacto(v.palavrasOrganicas)}
+        variacao={v.palavrasNovas > 0 ? compacto(v.palavrasNovas) : undefined}
+        detalhe={`${numero(primeiraPagina)} na primeira página`}
+      />
+      <NumeroDaFaixa rotulo="Autoridade" valor={v.autoridade === null ? "—" : String(v.autoridade)} detalhe="de 0 a 100" dica="Autoridade do domínio, de 0 a 100, pela força dos backlinks" />
+      <NumeroDaFaixa
+        rotulo="Backlinks"
+        valor={compacto(v.backlinks)}
+        variacao={v.backlinksNovos ? compacto(v.backlinksNovos) : undefined}
+        detalhe={v.dominiosReferentes !== null ? `de ${compacto(v.dominiosReferentes)} domínios` : undefined}
+      />
+    </FaixaDeNumeros>
   )
 }
 
