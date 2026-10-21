@@ -36,7 +36,7 @@ export function MarketingOs() {
 }
 
 function Moldura({ empresa }: { empresa: EmpresaReal }) {
-  const { dados: catalogo, erro: erroDoCatalogo } = useCatalogoDeAgentes(empresa.id)
+  const { dados: catalogo, erro: erroDoCatalogo, recarregar: lerCatalogo } = useCatalogoDeAgentes(empresa.id)
   // Se a IA está ligada (PD-088 · PD-131); a API manda junto o modelo, que diz se ele lê imagem.
   const { dados, recarregar: lerIa } = useIa(empresa.id)
   const { dados: dossie } = useDossie(empresa.id)
@@ -140,6 +140,7 @@ function Moldura({ empresa }: { empresa: EmpresaReal }) {
     empresa,
     catalogo,
     erroDoCatalogo,
+    lerCatalogo,
     ia,
     lerIa,
     dossie,

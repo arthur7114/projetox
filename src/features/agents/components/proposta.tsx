@@ -16,13 +16,13 @@ export function Proposta({ p, substituida, ocupado, onResponder }: { p: Proposta
   const approval = p.estado === "pendente" ? { id: p.id } : { id: p.id, approved: p.estado === "registrada" }
   const noAchado = p.destino.tipo === "achado"
   return (
-    <Confirmation approval={approval} state={estado} role="group" aria-labelledby={`proposta-${p.id}`} className="rounded-xl border-primary/30 bg-primary/5">
+    <Confirmation approval={approval} state={estado} role="group" aria-labelledby={`proposta-${p.id}`} className="rounded-xl border-primary/25 bg-primary-subtle">
       <ConfirmationTitle className="flex flex-col gap-1">
-        <span id={`proposta-${p.id}`} className="text-base font-semibold text-foreground">
+        <span id={`proposta-${p.id}`} className="text-[15px]/6 font-semibold text-foreground">
           Mover {reais(p.valorPorDia)} por dia de {p.de.nome} para {p.para.nome}
         </span>
-        {p.motivo && <span className="text-sm">{p.motivo}</span>}
-        {p.estimativa && <span className="text-sm text-muted-foreground">Estimativa: {p.estimativa}</span>}
+        {p.motivo && <span className="text-sm text-ink-2">{p.motivo}</span>}
+        {p.estimativa && <span className="text-sm text-ink-2">Estimativa: {p.estimativa}</span>}
         {p.estado === "pendente" && (
           <span className="text-xs text-muted-foreground">
             {substituida

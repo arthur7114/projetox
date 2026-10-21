@@ -3887,6 +3887,78 @@ esqueleto, fase com brilho, movimento reduzido do tw-animate)
 
 ---
 
+## PD-167 — Agentes: a arte acende, o pedido vira o momento da tela e o exemplo vai para a caixa
+
+Status: Accepted
+Date: 2026-10-21
+Completa a PD-140 e a PD-141 com a direção visual de 20/10 (› 5, Agentes) e o movimento da PD-163. Muda uma linha da
+PD-140 ("cartão": o exemplo abria o agente com o pedido já enviado).
+
+Decision:
+```
+abertura      o oceano do pedido acende uma vez: o título sai do desfoque, a constelação se desenha e uma luz azul para
+              ciano percorre a borda da caixa (1,4 s, nunca em loop; sem ela com movimento reduzido); brilho do oceano mais
+              baixo, caixa com a sombra de nível 3 e foco ciano
+encaminhar    ao pedir, a caixa bloqueia e a linha de baixo mostra as barras da marca com "Escolhendo o agente certo…"; com
+              a escolha, a arte pequena e "Chamando o {agente}" entram com desfoque e a conversa abre 0,76 s depois, com
+              o banner no oceano "A The Growth chamou o {agente} para este pedido."; os pedidos para começar fazem o
+              mesmo caminho, sem a escolha da IA
+exemplo       o exemplo do cartão leva o pedido para a caixa, com o agente fixado como destino ("Para {agente} ×"), e a
+              luz percorre a borda de novo; a pessoa ajusta e envia; tirar o destino devolve a escolha à IA
+arte          cada motivo tem o próprio gesto quando acende (a rota chega ao alvo, a verba muda de barra, o funil se
+              abre, o calendário se preenche, o leque dos criativos se abre…), no passar do mouse do cartão e na abertura
+              da conversa, uma vez; com movimento reduzido, só a luz ciano
+cartão        sombra de nível 1, sobe 2 px com a de nível 2 no hover; nome 15/600, rótulo 12, "Entrega:" em tinta com o
+              texto em ink-2, o exemplo inteiro (até duas linhas) num chip que acende azul; a estrela aparece no hover
+              ou quando favorito; cascata de 40 ms só na primeira montagem; grade de colunas de 15rem
+pedidos       os pedidos para começar viram chips de 5,2 px (sai a pílula sobre o oceano)
+```
+
+Why:
+Decidida por Claude, a pedido do Arthur ("entrar em Nárnia") e pela direção visual de 20/10. O encaminhamento era
+invisível: a pessoa via um brilho de texto e caía na conversa. Mostrar a IA escolhendo e o nome do agente chegando explica
+o que a primeira tela faz sem uma frase a mais, e é o momento autoral da tela (PD-163). O exemplo que enviava sozinho tirava
+da pessoa a chance de ajustar o pedido, e escondia a caixa, que é a porta de entrada.
+
+Impacts:
+PD-140 (linha "cartão") · PD-141 · DESIGN.md (Agentes) · screen-contracts.md (06 · 06.1) · `src/features/agents/catalogo.tsx`
+· `src/features/agents/components/arte.tsx` · `src/features/agents/conversa.tsx` · `scripts/e2e/conta.e2e.mjs`
+
+---
+
+## PD-168 — A resposta do agente em ordem fixa, com quem responde e o tempo
+
+Status: Accepted
+Date: 2026-10-21
+Aplica a direção visual de 20/10 (› 3.2) à conversa com o agente (06.1).
+
+Decision:
+```
+autor         uma linha por resposta: o símbolo da marca e o nome do agente; trabalhando, as barras sobem e a fase
+              passa com brilho ("Lendo o contexto da {empresa}…", "Consultando campanhas, conjuntos e anúncios…",
+              "Montando a entrega. Pode levar até um minuto."); pronta, as barras param e, se a tela viu a resposta
+              chegar, "✓ Pronto em 6 s"; a mesma linha aparece assim que o pedido sai, antes do primeiro dado
+ordem         a tela desenha a resposta sempre na mesma ordem, seja qual for a ordem em que o servidor mandou as partes:
+              o que consultou (✓ Consultou …), o texto (15/24), os widgets, a entrega e os avisos, a proposta e o botão
+              de gerar
+movimento     a fala nova da pessoa sobe 8 px; o widget novo entra com opacidade e cresce de 0,98 em 360 ms; os números
+              da entrega rolam; o que já estava na conversa ao abrir entra parado
+ações         copiar vira ✓ por 1,4 s; as ações ficam sempre na última resposta e, nas outras, aparecem no hover ou no
+              foco (no toque, sempre)
+abertura      a conversa encaminhada já mostra a fala e o agente lendo enquanto o pedido sai, sem piscar a abertura vazia
+```
+
+Why:
+Decidida por Claude pela direção visual (o "chat zoadinho" do William) e pela régua: a resposta chega como peças na ordem
+em que se lê (o número antes do widget que o mostra), e o trabalho da IA aparece num lugar só, em vez de três linhas de
+brilho soltas. O modelo pode chamar o widget antes de escrever; a ordem de leitura não deve depender disso.
+
+Impacts:
+screen-contracts.md (06.1) · DESIGN.md (Marketing OS › conversa) · `src/features/agents/conversa.tsx` ·
+`src/features/agents/components/deliverable.tsx` · `src/features/agents/components/proposta.tsx`
+
+---
+
 ## PD-117 — Monitor de GEO/AEO de verdade, fora do Beta
 
 Status: Accepted
@@ -4128,6 +4200,8 @@ Impacts:
 
 Status: Accepted
 Date: 2026-10-20
+Nota (2026-10-21, PD-167): o exemplo do cartão leva o pedido para a caixa, com o agente como destino, em vez de enviar;
+a arte acende com um gesto por agente.
 Revê a PD-046 (linha "ícone") e a PD-076 (linhas "ícone" e "catálogo") só na área Agentes. Pedido explícito da reunião de 19/10 ("mais bonitos, interessantes, atrativos"; "pro cara entrar e falar, meu Deus, eu estou entrando em Nárnia").
 
 Decision:
