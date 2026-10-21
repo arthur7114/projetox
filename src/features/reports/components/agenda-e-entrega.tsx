@@ -126,7 +126,7 @@ export function CamposDaEntrega({
 }) {
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="pb-1.5 text-xs text-muted-foreground">Entrega</legend>
+      <legend className="pb-2 text-sm text-muted-foreground">Entrega</legend>
       <Label className="items-start gap-2.5 font-normal">
         <Checkbox checked disabled className="mt-0.5" aria-describedby={`${id}-app-nota`} />
         <span className="flex flex-col">

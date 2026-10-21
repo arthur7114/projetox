@@ -67,7 +67,8 @@ desenhar (nenhuma superfície com `data-desenhando`).
     minuto, o lote do Resend; Novo resumo da IA sem custo na tela e Gerar agora; o Histórico; a linha abre a última versão
     ("Versões · 2", os gráficos do retrato e o antes e depois); criar conversando (a IA pergunta para quem é e monta o
     rascunho; a execução abre com a leitura para quem lê); gerar de novo no mesmo minuto abre a última versão; "Do zero"
-    sai só com a seção escolhida.
+    sai só com a seção escolhida. Fotos do relatório aberto em 1440 × 900 (a dobra e o diálogo inteiro) e 390 (`08c-*`).
+    `E2E_SO=relatorios` roda só este passo, logo depois da Meta Ads e do job; `E2E_ATE=relatorios` para depois dele.
 12. **Sino** (PD-093): o achado novo de Precisa de ação chega como não lido, leva ao achado e fica lido; marcar todas.
 13. **Mercado** (PD-110 a PD-116): Concorrentes sem projeto; o projeto pelo site até a etapa 4 sem a DataForSEO
     ("Configuração pendente"), com um concorrente digitado e uma palavra; o painel e o detalhe do concorrente; as abas

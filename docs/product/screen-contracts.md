@@ -2202,6 +2202,13 @@ da Clínica X. Sair da lista
   - Why: direção visual de 20/10 (› Relatórios) e vídeo dos investidores.
   - Impacts: `execucao-dialog.tsx` · `corpo-do-relatorio.tsx` · `report-chart.tsx` · `reports-screen.tsx` · `criar-conversando.tsx`.
 
+- 2026-10-21 — **Ciclo de referências: o relatório aberto como documento executivo**
+  - Status: Accepted
+  - Date: 2026-10-21
+  - Decision: o cabeçalho do documento com o nome em 22 px e as versões à direita, na linha do nome; a leitura da IA em destaque, num cartão em `primary-subtle` com o autor no topo ("Leitura da IA", uma atribuição) e o "O que transmitir" no pé (sai a linha "Para …" que repetia o título); o resumo executivo como texto corrido, o dado em 15/600 sem rótulo e a interpretação e a recomendação com o prefixo em minúscula (sai a coluna de rótulos em caixa alta); a faixa de indicadores com tantas colunas quantos indicadores (até 4; com 5, cinco colunas na largura do documento; sem indicador órfão), hairline entre eles quando cabem numa linha e a nota com a tag do tom e a seta (variação) ou a marca ✓ ✕ − (meta); o que mudou com as frases primeiro, em linhas, e depois os gráficos na largura toda, o antes e agora em três colunas; as listas em linhas com hairline, o que pede ação com a marca da severidade e as próximas ações numeradas; o resumo da IA com a instrução em cima e a resposta num cartão; o Histórico com o cabeçalho das colunas e o destaque com respiro; "Entrega" no passo 3 no tamanho dos outros rótulos. Estrutura, contratos e comportamento iguais.
+  - Why: ciclo de referências de 21/10 (affectUI › resposta com fontes, o que mudou, total e partes; TypeUI › rótulo e dado, sinal de status; Mercury › tabela de transações).
+  - Impacts: `execucao-dialog.tsx` · `corpo-do-relatorio.tsx` · `historico.tsx` · `agenda-e-entrega.tsx` · `scripts/e2e/conta.e2e.mjs` (o passo dos Relatórios virou `relatorios(a)`, com `E2E_SO=relatorios` e `E2E_ATE=relatorios`, e as fotos `08c-*`).
+
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-035 · PD-044 (menu: Formações · Processos › Playbooks)
 
 Duas páginas desde PD-044 (menu do print): **09 Formações** (`/learn`) e **10 Playbooks** (`/playbooks`). O progresso das formações e os downloads são da pessoa; o progresso de um playbook é da empresa (PD-050).
