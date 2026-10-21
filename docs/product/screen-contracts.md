@@ -51,12 +51,12 @@ sem variáveis do banco        sem sessão                 sessão, sem empresa 
 > do contrato e seguem estáveis; o que o usuário lê na tela usa o glossário de PD-023 e o menu da PD-065 (Início ·
 > Inteligência (Dashboards · Relatórios · Metas) · Análise competitiva · Monitor de GEO · Marketing OS · Formações · Processos · Serviços · Administração (Integrações · Configurações); fora do menu: Desempenho · E-commerce · Achados).
 
-## SCREEN 01 Home · PD-001 · PD-011 · PD-014 · PD-135 a PD-138
+## SCREEN 01 Home · PD-001 · PD-011 · PD-014 · PD-135 a PD-138 · PD-164 · PD-165
 
 Purpose: em < 30 s: perguntar sobre a conta, ver como a mídia está contra o plano do mês, para onde vai no ritmo atual e o que precisa de ação; sem dado da Meta Ads, o que falta para começar.
 Entry: login (abre a empresa aberta) · logo · menu Início · trilha dos Achados.
 Context: empresa aberta · período · comparação. A pergunta da caixa do Início (e o Perguntar à IA) leva a frase do ritmo, os números grandes e até 3 achados de Precisa de ação; sem dado, os passos de Comece por aqui e o estado de cada um.
-User sees: 1 cabeçalho: título, **frase do ritmo** do resultado com a contagem de ação, "Meta Ads · {conta} · {frescor}" · 2 **conversa** (PD-135): a caixa única com sugestões e microfone; a resposta abre embaixo dela, com os widgets, e "Ver a conversa inteira" · 3 **cinco números grandes** (PD-136; quem vende: Conversões · CPA · ROAS · Investimento · CTR; quem capta ou conversa: resultado · custo · CTR · Investimento · CPM), cada um com a variação, a meta numa linha própria e a minilinha, levando ao Desempenho na métrica · 4 **cascata da meta** do resultado (PD-137) e, ao lado, Em acompanhamento · 5 **Insights** em três colunas por cor (Precisa de ação vermelho · Pode melhorar amarelo · Indo bem verde), cada item um cartão clicável. Sem dado da Meta Ads: **Comece por aqui** no lugar de tudo isso.
+User sees: 1 cabeçalho: título, **frase do ritmo** do resultado com a contagem de ação, "Meta Ads · {conta} · {frescor}" · 2 **conversa** (PD-135 · PD-164): a caixa única com sugestões e microfone, na coluna de 720 px na borda do título; a resposta abre embaixo dela, na ordem da PD-165 (trabalho, consultas, a frase, os widgets, a evidência, o próximo passo), e "Ver a conversa inteira" · 3 **cinco números grandes** (PD-136 · PD-164; quem vende: Conversões · CPA · ROAS · Investimento · CTR; quem capta ou conversa: resultado · custo · CTR · Investimento · CPM): o resultado em destaque no oceano (número que rola, a meta com o dia, a área do acumulado e a projeção) e os outros quatro em 2 × 2, cada um com a variação numa tag do tom, a minilinha e a meta numa linha própria, levando ao Desempenho na métrica · 4 **cascata da meta** do resultado (PD-137) e, ao lado, Em acompanhamento · 5 **Insights** em três colunas com o cabeçalho tingido do tom (Precisa de ação vermelho · Pode melhorar amarelo · Indo bem verde), cada item uma linha-link. Sem dado da Meta Ads: **Comece por aqui** no lugar de tudo isso.
 Primary actions: perguntar na caixa · Ver a conversa inteira → 05 expandido · número grande → 02 Desempenho na métrica · insight → achado 04.1, campanha 02.3 ou Desempenho na métrica (o da conta inteira) · Ver todos os achados → 04 · passo de Comece por aqui → o lugar que o resolve.
 Secondary actions: Definir meta (→ 07 com a métrica) · Ver este mês (cascata fora do mês) · período · comparação. Sem o botão Perguntar à IA no topo enquanto o Início com dado está aberto ("/" leva à caixa da página).
 Output: direção (onde olhar agora), uma resposta sobre a conta ou o próximo passo para ter dado.
@@ -288,6 +288,38 @@ Meta Ads · GD · atualizada até 14:05 de hoje
 └──────────────────────────────────────────────────────────────────────────┘
 borda à esquerda: vermelho · amarelo · verde · cada cartão é um link inteiro
 celular: conversa → números (2 colunas) → cascata → Em acompanhamento → Insights (um grupo embaixo do outro)
+```
+
+- 2026-10-21 — **Passada visual para o vídeo (PD-164 · PD-165 · direção visual de 20/10 › 5 Início)** (`inicio-empresa-real.tsx` · `destaque.tsx` · `numero-grande.tsx` · `insights.tsx` · `luz-na-borda.tsx` · `conversa-do-inicio.tsx` · `features/ask-ai/resposta-da-ia.tsx`)
+  - Status: Implementado
+  - Date: 2026-10-21
+  - Decision: uma borda só na tela (o título, a frase do ritmo em `ink-2`, a caixa de 720 px e os números começam na mesma linha); o resultado vira o destaque no oceano (5/12) ao lado dos outros quatro em 2 × 2 (7/12), com o número em Poppins 40 que rola enquanto a área ciano desenha, e os quatro entram em cascata, cada um rolando do zero; os quatro números seguem no widget numero da biblioteca (que ganhou o número que rola, a tag da variação e a minilinha) dentro do cartão-link; o cabeçalho é o CabecalhoDaPagina da base; a cascata sem meta é o EstadoVazio da base (as barras em névoa sobre o contorno do gráfico) com Definir meta; os Insights viram três cartões com o cabeçalho tingido (fundo, marca, nome, contagem e Ver todos) e as linhas-link do widget insights, sem a borda esquerda colorida; a resposta da caixa sai do cartão e segue a ordem da PD-165 (a pergunta na bolha à direita); a falha da pergunta fica dentro da resposta, em vermelho, com "Tentar de novo"; a caixa desligada mostra as barras em névoa e o que falta; uma volta de luz do azul ao ciano passa na borda da caixa ao abrir, uma vez; o esqueleto tem a geometria da tela.
+  - Why: o Início é a primeira tela do vídeo dos investidores (21/10): a primeira impressão em 1440 px precisa de peso, hierarquia e movimento com propósito, sem sair da marca.
+  - Impacts: 05 (a mesma resposta) · e2e (a foto `01-inicio-abertura-1440.png`, o destaque e as colunas dos Insights) · biblioteca de widgets (no change: o Início usa os dados e as contas dela; o widget numero e o insights seguem para chat e dashboards).
+
+```
+Início
+Conversões: 132 até o dia 21. No ritmo atual, 195 no fim do mês. 2 achados precisam de ação.       ink-2
+Meta Ads · Loja X · atualizada até 14:05 de hoje
+┌ Pergunte sobre Loja X: campanhas, criativos, metas… ─────────┐   720 px, na borda do título
+│ 📎 🎙                                                     (↑) │   a luz passa na borda uma vez
+└───────────────────────────────────────────────────────────────┘
+[Como está o mês até agora?] [Qual campanha tem o melhor CPA?] [O que mudou…]
+┏ Conversões (oceano) ──── ↑12% vs ant. ┓ ┌ CPA ────────── ↗ ┐ ┌ ROAS ──────────┐
+┃ 132                                    ┃ │ R$ 7,57          │ │ 3,2x           │
+┃ 55% da meta de 242, dia 21 de 31       ┃ │ [↑ 4%] vs ant.   │ │ [↓ 8%] vs ant. │
+┃ ░░▒▒▓▓ área ciano · · · projeção       ┃ │ ▁▂▃▅▆ minilinha  │ │ ▁▂▂▃▄          │
+┃ No ritmo atual, 195 no fim do mês      ┃ │ ✓ dentro do teto │ │ ✕ abaixo da meta│
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ ├ Investimento ───┤ ├ CTR ───────────┤
+                                            └──────────────────┘ └────────────────┘
+┌ Meta de conversões de outubro ─────────────┐ ┌ Em acompanhamento  1 ┐
+Insights 7                                                     leitura por IA
+┌▓ ✕ Precisa de ação [3]  Ver todos ┐ ┌▓ ● Pode melhorar [2] ┐ ┌▓ ✓ Indo bem [2] ┐
+│ CPA +60% na Prospecção          → │ │ Remarketing com o    │ │ CTR estável      │
+│ Prospecção · CPA R$ 31 vs R$ 19   │ │ menor CPA            │ │ CTR parecido…    │
+└───────────────────────────────────┘ └──────────────────────┘ └──────────────────┘
+▓ cabeçalho no fundo do tom · cada linha é um link, a seta aparece no hover
+celular: conversa → destaque → números (2 colunas) → cascata → Em acompanhamento → Insights
 ```
 
 ---
@@ -1224,6 +1256,7 @@ IA desligada (quem gerencia)    Leitura falhou                Sem empresa
 
 - 2026-10-20 — **Conversa vinda do Início (PD-135).** A caixa do Início pergunta pela mesma rota e grava a mesma conversa; "Ver a conversa inteira" abre este painel expandido com o id e as mensagens dela (sem esperar a gravação no banco) e o contexto do Início, para continuar. No Início com dado o botão Perguntar à IA do topo sai e o "/" leva à caixa da página; nas outras telas nada muda.
 - 2026-10-21 — **Coluna de leitura no expandido e criativos com miniatura (PD-160 · PD-161).** O expandido passa de 768 para 720 px, a coluna de todas as conversas; o painel segue na largura dele. A caixa ganha o acabamento da direção visual e o microfone com as barras da marca (nunca vermelho; Esc para). Resposta sobre criativos traz a grade com a miniatura; tabela, ranking e dispersão por anúncio também levam a miniatura.
+- 2026-10-21 — **A resposta na ordem da direção visual, com as barras trabalhando (PD-165).** Status: Implementado. A resposta (`features/ask-ai/resposta-da-ia.tsx`, a mesma do Início) segue: trabalho (as barras que sobem e a fase com brilho; pronta, a linha vira "Copiloto de Growth" e "pronto em 6s"), "✓ Consultou …" que abre o detalhe, a frase do dado sem o rótulo (14 px no painel, 15 no expandido), os widgets depois dela (entram com opacidade e escala), interpretação e hipótese com o prefixo, a recomendação como próximo passo numerado com os botões, e as ações da mensagem (fontes à esquerda; copiar que vira ✓, perguntar de novo, Útil e Não útil à direita, no hover e sempre na última). A pergunta saindo já mostra o trabalho no lugar da resposta (sai a linha de status solta no fim da conversa). A conversa reaberta aparece pronta. Why: direção visual de 20/10 › 3.2 e 3.10; o chat "zoadinho" do William. Impacts: `ask-conversation.tsx` (só o bloco da resposta e o status) · 01.
 
 ---
 

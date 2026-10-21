@@ -372,6 +372,7 @@ RECOMENDAÇÃO    …                                          ação apoiada em
 ```
 Proibido padrão "causa provável: X". Em espaços compactos (rails, Home) usar prefixos `dado:` · `hipótese:`.
 > 2026-09-23 (PD-046) — o prefixo compacto passa a valer de fato: `EvidenceLine compact` vira "dado: …" em linha no Início, nos painéis laterais e no Perguntar à IA. A grade com rótulos em caixa alta fica só no bloco de largura cheia (detalhe do achado, resultado do agente); o DESIGN.md dizia "em toda a aplicação" e contrariava esta decisão.
+> 2026-10-21 (PD-165) — na resposta do Perguntar à IA e do Início, o dado é a frase que responde, sem o prefixo "dado:", logo depois do que a IA consultou; interpretação e hipótese seguem com o prefixo, depois dos widgets, e a recomendação vira o próximo passo numerado.
 
 Why:
 Tese, princípio 3 e PD-008: hipótese apresentada como fato destrói confiança e induz ação errada.
@@ -3803,6 +3804,8 @@ PD-105 · contratos 01, 05, 06, 06.1, 07, 08, 12, 16, 16.2 e 16.3 · `src/compon
 `src/features/agents/conversa.tsx` (sai `components/campo.tsx`) · `src/features/settings/conversa-do-dossie.tsx` ·
 `src/styles/globals.css` (só `--shadow-2` e `--shadow-focus`)
 
+> 2026-10-21 — PD-164: no Início a coluna de 720 px alinha à esquerda, na borda do título e dos números; nas outras telas segue centralizada.
+
 ---
 
 ## PD-162 — Tokens da passada visual: texto em três níveis, semântica de dado, elevação tingida, raio, espaço e tipo
@@ -3983,6 +3986,89 @@ Impacts:
 screen-contracts.md (17M, 18 e 17G: User sees e Decision log) · `features/competitors/competitors-screen.tsx` ·
 `features/competitors/anuncios-screen.tsx` · `features/competitors/cartao-de-anuncio.tsx` ·
 `features/competitors/trafego-screen.tsx` · `features/geo/geo-screen.tsx` · `features/trends/trends-screen.tsx`
+
+---
+
+## PD-164 — Início: o resultado no oceano entre os números grandes, a conversa na borda do título e os Insights com cabeçalho tingido
+
+Status: Accepted
+Date: 2026-10-21
+Revê a apresentação da PD-136 (os cinco números e os Insights) e, só no Início, o alinhamento da PD-161. Os cinco
+números, os destinos e a cascata da meta (PD-137) seguem iguais.
+
+Decision:
+```
+coluna        a caixa de conversa na coluna de 720 px alinhada à esquerda, na borda do título, da frase e dos números
+              (uma borda só na tela); nas outras telas a coluna segue centralizada (PD-161)
+destaque      o resultado (Conversões · Leads · Conversas) sai da faixa e vira o destaque no oceano, 5/12 ao lado dos
+              outros quatro em 2 × 2 (7/12): número em Poppins 40 que rola, variação em ciano claro, "55% da meta de
+              242, dia 21 de 31", a área ciano do acumulado que desenha da esquerda, a projeção tracejada até o fim do
+              mês e "No ritmo atual, 195 no fim do mês"; o cartão leva ao Desempenho na métrica
+números       os outros quatro pelo widget numero da biblioteca (PD-104, com o valor que rola, a variação na tag do
+              tom, a meta com o alvo escrito e a minilinha), num cartão-link do Início: rótulo 13/500, hover sobe 2 px
+              com a sombra de nível 2 e mostra a seta
+Insights      três colunas, cada uma num cartão com o cabeçalho tingido do tom (fundo, marca ✕ ● ✓ da biblioteca, nome,
+              contagem e, em Precisa de ação, Ver todos) e as linhas-link do widget insights (título 14/600, o dado em
+              ink-2 e a ação), não mais um cartão com borda esquerda colorida; "leitura por IA" uma vez, ao lado do
+              título da seção; o cabeçalho da tela é o CabecalhoDaPagina e o vazio da cascata, o EstadoVazio da base
+entrada       o momento autoral (PD-163): o número do destaque rola enquanto a área desenha e os quatro números entram em
+              cascata, cada um rolando do zero; as linhas dos Insights entram em cascata; uma volta de luz do azul ao
+              ciano passa uma vez na borda da caixa ao abrir (sem movimento pedido, nada disso)
+carregando    o esqueleto com a geometria da tela (destaque, 2 × 2, cascata, três colunas), no lugar do bloco único
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 (› 5 Início, itens 1 a 5) para o vídeo dos investidores: "a primeira
+impressão em 1440 px tem que ser forte". A PD-135 tirou o cartão escuro do topo para a conversa entrar; a direção põe o
+destaque de volta na faixa dos números, onde ele não disputa com a caixa e dá o peso que faltava à primeira tela. O
+cartão com borda esquerda colorida está na lista do que não fazer (direção › 6, item 4). O número que rola e a tag do
+tom vêm do widget numero da biblioteca, o mesmo do chat e dos dashboards; a área no oceano é o único gráfico do Início
+fora dela (a biblioteca desenha no papel).
+
+Impacts:
+PD-136 (nota) · PD-161 (nota) · screen-contracts.md (01) · `features/home/inicio-empresa-real.tsx` · `destaque.tsx` ·
+`numero-grande.tsx` · `insights.tsx` · `luz-na-borda.tsx` · `conversa-do-inicio.tsx` · `scripts/e2e/conta.e2e.mjs`
+(foto da abertura em 1440 × 900) · DESIGN.md (no change: Hero Card e Metric Card do Início já descritos)
+
+---
+
+## PD-165 — A resposta da IA na ordem da direção visual, com as barras como sinal de trabalho
+
+Status: Accepted
+Date: 2026-10-21
+Completa a PD-016 (padrão de evidência) e a PD-104 (widgets) na conversa do Início e do Perguntar à IA (painel e
+expandido).
+
+Decision:
+```
+ordem         trabalho → ferramentas → resposta curta → widgets → evidência compacta → ação proposta → ações da mensagem
+trabalho      enquanto anda: as barras da marca que sobem e a fase com brilho ("Lendo a pergunta…", "Consultando Meta
+              Ads…", "Montando o gráfico…", "Preparando a resposta…"); pronta, a mesma linha vira o autor (as barras
+              que crescem uma vez e "Copiloto de Growth") com "pronto em 6s" na resposta que acabou de chegar
+ferramentas   "✓ Consultou Meta Ads e achados", uma linha de 13 px que abre o que cada consulta leu
+resposta      o dado é a frase que responde, sem o rótulo "dado:", em 15/24 (14 no painel) e até 65 caracteres por
+              linha; chega por palavra, de 2 px de desfoque a nítido; a falha é a mesma linha em vermelho com "Tentar
+              de novo"
+widgets       esperam a resposta curta e entram depois dela (opacidade e escala de 0,98 a 1 em 360 ms), um embaixo do
+              outro; o gráfico desenha em seguida
+evidência     interpretação e hipótese com a camada no começo da linha (PD-016, forma compacta)
+ação          a recomendação como próximo passo numerado, com os botões de destino
+mensagem      onde conferir (fontes) à esquerda; copiar (vira ✓ por 1,4 s), perguntar de novo e Útil / Não útil à
+              direita, no hover e sempre na última resposta; a bolha da pessoa sobe 8 px ao entrar
+reaberta      a conversa que volta do banco aparece pronta, sem animação; movimento reduzido também
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 (› 3.2 e › 3.10) e pelo pedido do Arthur para o vídeo ("a resposta
+chega como peças visuais, não como texto corrido"). O número primeiro e os widgets logo abaixo respondem antes de a
+pessoa ler as camadas; as barras são o único desenho de IA do produto (PD-163) e substituem o brilho no texto de status.
+Um componente só (`features/ask-ai/resposta-da-ia.tsx`) desenha a resposta nos dois lugares, para a próxima melhoria
+valer nos dois.
+
+Impacts:
+PD-016 (nota) · screen-contracts.md (01 · 05) · `features/ask-ai/resposta-da-ia.tsx` · `features/home/conversa-do-inicio.tsx`
+· `components/shell/ask-conversation.tsx` (o bloco da resposta e o status) · `AnswerBlocks` segue nos Relatórios e nos
+Agentes (no change)
 
 ---
 
@@ -4410,6 +4496,8 @@ William, 19/10: os Insights "não parece algo que eu vou clicar", grupos mal sep
 
 Impacts:
 PD-068 (nota) · PD-083 (nota) · screen-contracts.md (01) · `shared/widgets/esquema.ts` (insights › `rotulos`) · `components/widgets/cartoes.tsx` (a linha da meta) · `server/ia/leituras.ts` (Insights › `metrica`, sem migration: o item é jsonb) · `lib/conta/ia.ts` · `scripts/e2e/openrouter-falsa.mjs`
+
+> 2026-10-21 — PD-164: o resultado vira o destaque no oceano ao lado dos outros quatro números (o widget numero num cartão-link, com o número que rola e a tag do tom); os Insights viram colunas com o cabeçalho tingido e as linhas-link do widget insights, sem a borda esquerda colorida.
 
 ## PD-137 — Cascata da meta no Início
 
