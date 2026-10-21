@@ -876,7 +876,7 @@ try {
   await temMicrofone(a, "Mensagem para Analista de mídia paga", "Agentes (conversa)")
   ok(await visivel(a.getByRole("button", { name: "Consultou campanhas, conjuntos e anúncios" })), "e o que consultou")
   const autorDaResposta = a.locator('[data-slot="autor-da-resposta"]').filter({ hasText: /^Analista de mídia paga/ }).last()
-  ok(await visivel(autorDaResposta) && await visivel(autorDaResposta.getByText(/^Pronto em \d+ s$/), 10000), "quem responde aparece uma vez por resposta, com o tempo da resposta (PD-168)")
+  ok(await visivel(autorDaResposta) && await visivel(autorDaResposta.getByText(/^pronto em \d+s$/), 10000), "quem responde aparece uma vez por resposta, com o tempo da resposta (PD-168)")
   const gerarPlano = a.getByRole("button", { name: "Gerar plano", exact: true })
   ok(await visivel(gerarPlano), "o botão de gerar aparece só quando o agente tem o que precisa (PD-061), sem preço (PD-131)")
   ok(await ate(async () => (await usoDoAgente()).n >= 1) && (await usoDoAgente()).creditos === 0, "pedir e conversar não gastam crédito (medido, sem crédito)")

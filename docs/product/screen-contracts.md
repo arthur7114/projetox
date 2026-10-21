@@ -1679,7 +1679,7 @@ proposta  pendente     [Registrar decisão] [Recusar]
   - Date: 2026-10-21
   - Decision: cada resposta abre com o símbolo e o nome do agente; trabalhando, as barras sobem com a fase ("Lendo o contexto
     da {empresa}…", "Consultando …", "Montando a entrega. Pode levar até um minuto."), no lugar das três linhas de brilho;
-    pronta, "Pronto em N s". A tela desenha sempre consultas, texto (15/24), widgets, entrega, proposta e o botão de gerar,
+    pronta, "pronto em Ns". A resposta com dado (depois da entrega) vai inteira pela `RespostaDaIa` do Perguntar à IA e do Início (PD-165), com o nome do agente como autor, no lugar do AnswerBlocks. A tela desenha sempre consultas, texto (15/24), widgets, entrega, proposta e o botão de gerar,
     nessa ordem. A conversa encaminhada abre com o banner no oceano e a arte acesa, e mostra a fala e o agente lendo enquanto
     o pedido sai. A abertura vazia ganha a arte que acende e o nome em Poppins 24. Widget novo cresce de 0,98; a fala nova
     sobe 8 px; os números da entrega rolam; copiar vira ✓; as ações só no hover, menos na última resposta.

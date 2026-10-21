@@ -15,7 +15,6 @@ import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
 import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { CURVA, DURACAO } from "@/components/movimento/tokens"
 import { ToolResult } from "@/components/domain/tool-result"
-import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -23,6 +22,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Skeleton } from "@/components/ui/skeleton"
 import { WidgetCartao } from "@/components/widgets/widget"
 import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
+import { RespostaDaIa, type RespostaDaIaProps } from "@/features/ask-ai/resposta-da-ia"
 import { AgentAbout } from "@/features/agents/components/agent-about"
 import { ArteDoAgente } from "@/features/agents/components/arte"
 import { AvisoDaIa } from "@/features/agents/components/aviso-da-ia"
@@ -55,6 +55,7 @@ import {
 import { enviarAnexos, MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM, useUrlDoAnexo } from "@/lib/conta/anexos"
 import { supabase } from "@/lib/conta/cliente"
 import { diaEMes } from "@/lib/conta/mercado"
+import type { MensagemDaIa } from "@/lib/ia/mensagem"
 import type { Feedback } from "@/lib/ia/resposta"
 import { cn } from "@/lib/utils"
 import { TIPO } from "@/styles/tipo"
@@ -538,28 +539,35 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
 }
 
 const noMeio = (nome: string) => nome.charAt(0).toLowerCase() + nome.slice(1)
-const emSegundos = (ms: number) => `${Math.max(1, Math.round(ms / 1000))} s`
+const emSegundos = (ms: number) => `${Math.max(1, Math.round(ms / 1000))}s`
 
 /**
- * Quem responde, uma vez por resposta (direção visual › 3.2): o símbolo da marca e o nome do agente. Trabalhando, as
- * barras sobem e a fase passa com brilho ("Consultando a Meta Ads…"); pronta, as barras param e, quando a resposta foi
- * medida nesta sessão, "Pronto em 6 s".
+ * Quem responde, uma vez por resposta (direção visual › 3.2), no mesmo desenho da `RespostaDaIa` (PD-165): o símbolo da
+ * marca e o nome do agente. Trabalhando, as barras sobem e a fase passa com brilho ("Consultando a Meta Ads…"); pronta,
+ * as barras param (as da resposta que chegou agora sobem uma vez) e, quando a tela viu a resposta chegar, "pronto em 6s".
  */
-function Autor({ nome, trabalhando, fase, tempo }: { nome: string; trabalhando: boolean; fase?: string | null; tempo?: number }) {
+function Autor({ nome, trabalhando, fase, tempo, chegouAgora = false }: { nome: string; trabalhando: boolean; fase?: string | null; tempo?: number; chegouAgora?: boolean }) {
   return (
     <div className="flex min-h-5 min-w-0 items-center gap-2 text-[13px]/[18px]" data-slot="autor-da-resposta">
-      <BarrasDaMarca modo={trabalhando ? "trabalhando" : "parado"} className={cn(!trabalhando && "fill-foreground")} />
+      <BarrasDaMarca modo={trabalhando ? "trabalhando" : chegouAgora ? "pronto" : "parado"} className={cn(!trabalhando && !chegouAgora && "fill-foreground")} />
       <span className="shrink-0 font-medium text-foreground">{nome}</span>
       {trabalhando && fase ? (
         <span className="fase-com-brilho min-w-0 truncate">{fase}</span>
-      ) : tempo ? (
-        <span className="flex items-center gap-1 text-muted-foreground">
-          <Check aria-hidden className="size-3.5 text-good" />
-          Pronto em {emSegundos(tempo)}
-        </span>
+      ) : !trabalhando && tempo ? (
+        <span className="text-muted-foreground tabular-nums">pronto em {emSegundos(tempo)}</span>
       ) : null}
     </div>
   )
+}
+
+/**
+ * A resposta com dado do agente (a pergunta depois da entrega · PD-063) no mesmo acabamento do Perguntar à IA e do Início
+ * (`RespostaDaIa` · PD-165): o trabalho, o que consultou, a resposta curta que chega por palavra, os widgets, a evidência
+ * compacta, o próximo passo e as ações, com o nome do agente como autor. O "pronto em" conta do envio da pergunta.
+ */
+function RespostaDoAgente({ mensagem, enviadaEm, ...props }: Omit<RespostaDaIaProps, "mensagem" | "desde"> & { mensagem: MensagemDoAgente; enviadaEm?: string }) {
+  const [desde] = useState(() => (enviadaEm && Number.isFinite(Date.parse(enviadaEm)) ? performance.now() - Math.max(0, Date.now() - Date.parse(enviadaEm)) : null))
+  return <RespostaDaIa mensagem={mensagem as unknown as MensagemDaIa} desde={desde} {...props} />
 }
 
 /**
@@ -956,6 +964,9 @@ function ConversaAtiva({
             // proposta e o botão de gerar. O índice original segue junto (a entrega anexada ao achado aponta para ele).
             const partes = m.parts.map((p, i) => [p, i] as const)
             if (m.role === "assistant") partes.sort(([a], [b]) => ordemDaParte(a) - ordemDaParte(b))
+            // A resposta com dado (data-answer) vai inteira pela RespostaDaIa; o que ela não desenha (texto do agente,
+            // aviso, proposta, botão de gerar) vem logo abaixo.
+            const comResposta = m.role === "assistant" && m.parts.some((p) => p.type === "data-answer")
             return (
               <mo.div
                 key={m.id}
@@ -965,7 +976,20 @@ function ConversaAtiva({
                 transition={{ duration: 0.2, ease: CURVA.chegada }}
               >
                 <Message from={m.role} className={cn(m.role === "assistant" && "max-w-full gap-3")}>
-                  {m.role === "assistant" && <Autor nome={agente.nome} trabalhando={aoVivo} fase={fase} tempo={tempos[m.id]} />}
+                  {comResposta ? (
+                    <RespostaDoAgente
+                      mensagem={m}
+                      enviadaEm={messages[mi - 1]?.role === "user" ? messages[mi - 1].metadata?.at : undefined}
+                      autor={agente.nome}
+                      respondendo={aoVivo}
+                      aoVivo={nova}
+                      ultima={ultima}
+                      avaliacao={m.metadata?.feedback}
+                      onAvaliar={(f) => void avaliar(m.id, f)}
+                    />
+                  ) : (
+                    m.role === "assistant" && <Autor nome={agente.nome} trabalhando={aoVivo} fase={fase} tempo={tempos[m.id]} chegouAgora={nova} />
+                  )}
                   <MessageContent className={cn(m.role === "assistant" && "w-full max-w-full gap-3")}>
                     {m.role === "user" && m.parts.some((p) => p.type === "file") && (
                       <div className="flex flex-wrap justify-end gap-2">
@@ -974,6 +998,7 @@ function ConversaAtiva({
                     )}
                     {partes.map(([p, i]) => {
                       const key = `${m.id}-${i}`
+                      if (comResposta && (p.type === "data-answer" || p.type === "data-widget" || p.type === "source-url" || ehFerramenta(p))) return null
                       if (p.type === "text")
                         return m.role === "user" ? (
                           <p key={key} className="whitespace-pre-wrap">
@@ -1009,7 +1034,6 @@ function ConversaAtiva({
                             </Button>
                           </div>
                         ) : null
-                      if (p.type === "data-answer") return <AnswerBlocks key={key} a={p.data} showSources={fontes.length === 0} />
                       // O gráfico ou os criativos com miniatura (PD-104 · PD-141): o mesmo renderizador do Perguntar à IA.
                       // No modo do chat (compacto), a biblioteca faz a entrada: opacidade e escala de 0,98 em 360 ms, e só
                       // então o gráfico se desenha (PD-163).
@@ -1039,7 +1063,7 @@ function ConversaAtiva({
                           <Task key={key} defaultOpen={false}>
                             <TaskTrigger title={consultou} className="w-full text-left">
                               <span className="flex w-full cursor-pointer items-center gap-2 text-[13px]/[18px] text-muted-foreground transition-colors duration-160 hover:text-foreground">
-                                <Check aria-hidden className="size-3.5 shrink-0 text-good" />
+                                <Check aria-hidden className="size-4 shrink-0 text-good-mark" />
                                 <span className="min-w-0 truncate">{consultou}</span>
                                 <ChevronDown aria-hidden className="size-3.5 shrink-0 transition-transform duration-240 in-data-panel-open:rotate-180" />
                               </span>
@@ -1058,7 +1082,7 @@ function ConversaAtiva({
                       return null
                     })}
 
-                    {m.role === "assistant" && fontes.length > 0 && (
+                    {m.role === "assistant" && !comResposta && fontes.length > 0 && (
                       <Sources>
                         <SourcesTrigger count={fontes.length} className="text-xs text-muted-foreground" />
                         <SourcesContent>
@@ -1075,7 +1099,7 @@ function ConversaAtiva({
                   </MessageContent>
 
                   {/* As ações da mensagem: sempre na última resposta; nas outras, ao passar o mouse ou com o foco. */}
-                  {m.role === "assistant" && !aoVivo && (
+                  {m.role === "assistant" && !aoVivo && !comResposta && (
                     <MessageActions
                       className={cn(!ultima && "opacity-0 transition-opacity duration-160 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100")}
                     >

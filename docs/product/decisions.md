@@ -3949,7 +3949,11 @@ Decision:
 autor         uma linha por resposta: o símbolo da marca e o nome do agente; trabalhando, as barras sobem e a fase
               passa com brilho ("Lendo o contexto da {empresa}…", "Consultando campanhas, conjuntos e anúncios…",
               "Montando a entrega. Pode levar até um minuto."); pronta, as barras param e, se a tela viu a resposta
-              chegar, "✓ Pronto em 6 s"; a mesma linha aparece assim que o pedido sai, antes do primeiro dado
+              chegar, "pronto em 6s" (o desenho da RespostaDaIa · PD-165); a mesma linha aparece assim que o pedido
+              sai, antes do primeiro dado
+resposta      a resposta com dado (depois da entrega · PD-063) vai inteira pela RespostaDaIa do Perguntar à IA e do
+com dado      Início (PD-165), com o nome do agente como autor: o texto que chega por palavra, os widgets, a evidência
+              compacta, o próximo passo numerado, onde conferir e as ações; sai o AnswerBlocks da conversa do agente
 ordem         a tela desenha a resposta sempre na mesma ordem, seja qual for a ordem em que o servidor mandou as partes:
               o que consultou (✓ Consultou …), o texto (15/24), os widgets, a entrega e os avisos, a proposta e o botão
               de gerar
@@ -3967,7 +3971,8 @@ brilho soltas. O modelo pode chamar o widget antes de escrever; a ordem de leitu
 
 Impacts:
 screen-contracts.md (06.1) · DESIGN.md (Marketing OS › conversa) · `src/features/agents/conversa.tsx` ·
-`src/features/agents/components/deliverable.tsx` · `src/features/agents/components/proposta.tsx`
+`src/features/agents/components/deliverable.tsx` · `src/features/agents/components/proposta.tsx` ·
+`src/features/ask-ai/resposta-da-ia.tsx` (a prop `autor`)
 
 ---
 
