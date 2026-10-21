@@ -940,6 +940,9 @@ try {
   ok(await visivel(campanhas.getByText("Vídeo 1")), "campanha → conjunto → anúncio")
   await a.screenshot({ path: `${FOTOS}/02-desempenho-real.png`, fullPage: true })
   await campanhas.getByRole("link", { name: "Prospecção", exact: true }).click()
+  // O ponteiro sai de onde clicou: parado ali, ele cairia sobre a miniatura do vídeo quando a grade desenhasse embaixo
+  // dele, e a entrada do mouse "gastaria" o vídeo de mentira (que não toca) antes do passo do hover, lá embaixo.
+  await a.mouse.move(0, 0)
   await a.waitForURL(/\/performance\/campaigns\/111-c1$/)
   ok(await visivel(a.getByRole("heading", { name: "Prospecção", level: 1 })), "detalhe da campanha")
   ok(await visivel(a.getByRole("region", { name: "Achados da campanha" }).getByRole("link", { name: "CPA +60% na Prospecção" })), "os achados da campanha")
@@ -961,11 +964,12 @@ try {
   ok(await miniaturaCarregada(cartoesDeCriativo), "os cartões com a miniatura do criativo, copiada para o Storage (PD-160)")
   ok(await visivel(cartoesDeCriativo.getByLabel("Vídeo", { exact: true })), "o vídeo leva a marca do formato sobre a miniatura")
   // Passar o mouse no vídeo toca o vídeo mudo, pelo endereço que a API pede à Meta (direção visual de 20/10 › 3.5).
-  // A miniatura sobe por clip-path quando a grade entra na tela (PD-173), e o recorte não recebe o mouse enquanto sobe:
-  // rola a grade para a tela, deixa a subida terminar (600 ms + a cascata) e só então passa o mouse.
+  // A miniatura sobe por clip-path quando a grade entra na tela (PD-173): rola a grade para a tela com o mouse fora dela
+  // e deixa a subida terminar (600 ms + a cascata) antes de passar o mouse.
+  await a.mouse.move(0, 0)
   await cartoesDeCriativo.scrollIntoViewIfNeeded()
   await a.waitForTimeout(1200)
-  await a.waitForFunction(() => ![...document.querySelectorAll('[data-slot="miniatura"]')].some((m) => m.style.clipPath), null, { timeout: 5000 }).catch(() => {})
+  await a.waitForFunction(() => ![...document.querySelectorAll('[data-slot="miniatura"]')].some((m) => /100%/.test(m.style.clipPath)), null, { timeout: 5000 }).catch(() => {})
   const pedidoDoVideo = a.waitForRequest((r) => /\/meta\/videos\/111-a1\.mp4$/.test(r.url()), { timeout: 15000 }).then(() => true, () => false)
   await cartoesDeCriativo.locator('[data-slot="miniatura"]').first().hover()
   ok(await pedidoDoVideo, "passar o mouse no cartão do vídeo toca o vídeo, mudo")
