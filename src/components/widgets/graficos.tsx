@@ -138,12 +138,12 @@ function Degrade({ id, cor }: { id: string; cor: string }) {
 const rotuloDaMeta = (texto: string) => ({ value: texto, position: "insideTopRight" as const, fontSize: 11, fill: "var(--foreground)", offset: 6 })
 
 /**
- * O número do topo do gráfico por dia (direção visual › 3.4): no repouso, o último dia com dado; com o cursor (mouse ou
- * teclado) num dia, o valor daquele dia e a data, no lugar da dica flutuante. A troca é instantânea; só a entrada rola.
+ * O número do topo do gráfico por dia (direção visual › 3.4): no repouso, o total do período (ou, numa taxa, o último
+ * dia com dado); com o cursor (mouse ou teclado) num dia, o valor daquele dia e a data, no lugar da dica flutuante. A
+ * troca é instantânea; só a entrada rola.
  */
-function NumeroDoTopo({ repouso, ativo, unidade, cx, anterior }: { repouso: { valor: number | null; dia: string } | null; ativo: { valor: number | null; dia: string; anterior?: number | null } | null; unidade?: Unidade; cx: ContextoDoWidget; anterior: boolean }) {
+function NumeroDoTopo({ repouso, ativo, unidade, cx, anterior }: { repouso: { valor: number | null; rotulo: string } | null; ativo: { valor: number | null; dia: string; anterior?: number | null } | null; unidade?: Unidade; cx: ContextoDoWidget; anterior: boolean }) {
   if (!repouso) return null
-  const mostrado = ativo ?? repouso
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5" aria-live="off">
       <span className={cn("font-display font-semibold", cx.compacto ? "text-xl/6" : "text-2xl/7")}>
@@ -153,7 +153,7 @@ function NumeroDoTopo({ repouso, ativo, unidade, cx, anterior }: { repouso: { va
         {ativo && <span className="tabular-nums whitespace-nowrap">{formatar(unidade, ativo.valor, cx.moeda)}</span>}
       </span>
       <span className="text-xs text-muted-foreground tabular-nums">
-        {ativo ? rotuloDaCategoria(mostrado.dia) : `em ${rotuloDaCategoria(mostrado.dia)}`}
+        {ativo ? rotuloDaCategoria(ativo.dia) : repouso.rotulo}
         {ativo && anterior && ativo.anterior !== undefined && <span className="ml-2">anterior {formatar(unidade, ativo.anterior ?? null, cx.moeda)}</span>}
       </span>
     </div>
@@ -185,8 +185,15 @@ export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empi
   ]
   const datas = categorias.every((c) => /^\d{4}-\d{2}-\d{2}$/.test(c))
   // Uma série por dia: o número do topo troca com o cursor, no lugar da dica (60fps · affectUI).
-  const comTopo = datas && series.length === 1 && !empilhado && w.tipo !== "barras_agrupadas"
+  // Uma série em linha ou área (por dia, por mês) e as barras por dia: o número do topo troca com o cursor, no lugar da
+  // dica. Barras por nome (campanha) e várias séries seguem com a dica no oceano.
+  const comTopo = series.length === 1 && !empilhado && (w.tipo === "linha" || w.tipo === "area" || (w.tipo === "barras" && datas))
+  // No repouso, o total do período quando a série é por dia e soma (contagem; dinheiro que não é custo por unidade, como
+  // o investimento); numa taxa (CPA, CTR, ROAS) ou numa história por mês, o último ponto com dado, com o rótulo dele.
+  const somavel = datas && (unidades[0] === "int" || (unidades[0] === "brl" && !/custo|cpa|cpl|cpc|cpm|ticket|médi|taxa|valor por/i.test(series[0]?.rotulo ?? "")))
+  const valores = series[0]?.valores.filter((v): v is number => v !== null) ?? []
   const ultimo = comTopo ? [...dados].reverse().find((p) => p.s0 !== null) : undefined
+  const repouso = !comTopo || !ultimo ? null : somavel ? { valor: valores.reduce((a, v) => a + v, 0), rotulo: w.periodo?.rotulo ?? "no período" } : { valor: ultimo.s0 as number | null, rotulo: `em ${rotuloDaCategoria(String(ultimo.categoria))}` }
   const pontoAtivoDoDia = comTopo && diaAtivo ? dados.find((p) => p.categoria === diaAtivo) : undefined
   const desc = resumoDoWidget(w)
   const alternar = (chave: string) =>
@@ -200,7 +207,7 @@ export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empi
     <div className="flex flex-col gap-2">
       {comTopo && (
         <NumeroDoTopo
-          repouso={ultimo ? { valor: ultimo.s0 as number | null, dia: String(ultimo.categoria) } : null}
+          repouso={repouso}
           ativo={pontoAtivoDoDia ? { valor: pontoAtivoDoDia.s0 as number | null, dia: String(pontoAtivoDoDia.categoria), anterior: comAnterior ? (pontoAtivoDoDia.anterior as number | null) : undefined } : null}
           unidade={unidades[0]}
           cx={cx}
