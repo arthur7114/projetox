@@ -30,11 +30,11 @@ export function CompanyMenu({ className }: { className?: string }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" aria-label={`Empresa: ${nomeAberto}. Trocar de empresa`} className={cn("max-w-[14rem]", className)} />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" aria-label={`Empresa: ${nomeAberto}. Trocar de empresa`} className={cn("max-w-[14rem] gap-1.5 px-2 font-medium text-foreground [&_svg]:text-muted-foreground", className)} />}>
         <span className="truncate">{nomeAberto}</span>
         <ChevronDown data-icon="inline-end" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[min(20rem,calc(100vw-1.5rem))]">
+      <DropdownMenuContent align="start" className="w-[min(20rem,calc(100vw-1.5rem))] p-1.5">
         <DropdownMenuRadioGroup
           value={empresaAberta?.id ?? ""}
           onValueChange={(v) => {
@@ -54,7 +54,7 @@ export function CompanyMenu({ className }: { className?: string }) {
               <DropdownMenuGroup key={espaco.id}>
                 <DropdownMenuLabel>{espacos.length > 1 ? espaco.nome : "Empresas do espaço de trabalho"}</DropdownMenuLabel>
                 {espaco.empresas.map((e) => (
-                  <DropdownMenuRadioItem key={e.id} value={e.id} closeOnClick className="items-start py-2">
+                  <DropdownMenuRadioItem key={e.id} value={e.id} closeOnClick className="items-start py-2 data-checked:bg-muted/60">
                     <span className="flex min-w-0 flex-col gap-0.5">
                       <span className="truncate font-medium">{e.nome}</span>
                       <span className="truncate text-xs text-muted-foreground">{[e.segmento, PERFIL_LABEL[e.perfil]].filter(Boolean).join(" · ")}</span>

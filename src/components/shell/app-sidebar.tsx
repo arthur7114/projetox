@@ -1,4 +1,5 @@
 import { ChevronRight, LogOut, type LucideIcon } from "lucide-react"
+import { m } from "motion/react"
 import { useEffect } from "react"
 import { NavLink, useLocation } from "react-router"
 
@@ -26,6 +27,26 @@ import { useConta } from "@/app/use-conta"
 import { PERFIL_LABEL } from "@/lib/conta/tipos"
 import { usePersistentState } from "@/lib/persist"
 import { empresaAberta } from "@/lib/conta/empresa-aberta"
+import { MOLA } from "@/components/movimento/tokens"
+import { cn } from "@/lib/utils"
+
+/**
+ * Item da barra lateral (direção visual › 3.7 · PD-162): 32px, 14/400 em névoa, ícone a 70%; o hover clareia o oceano
+ * sem competir com o ativo. O ativo (branco 500 sobre ocean-800) é desenhado pelo `IndicadorAtivo`, que desliza de um
+ * item para o outro, e não pelo fundo do próprio botão.
+ */
+const ITEM = cn(
+  "relative isolate hover:bg-white/[0.06] active:bg-white/[0.06] data-open:hover:bg-white/[0.06] data-active:bg-transparent data-active:hover:bg-transparent",
+  "[&>svg]:opacity-70 hover:[&>svg]:opacity-100 data-active:[&>svg]:opacity-100",
+)
+
+/**
+ * O fundo do item ativo (PD-163): um só para o menu inteiro (`layoutId`), que desliza do item de onde a pessoa saiu para
+ * o de destino na mola de 0,25 s sem quique. Com movimento reduzido, troca no lugar.
+ */
+function IndicadorAtivo() {
+  return <m.span aria-hidden layoutId="nav-ativo" transition={MOLA} className="absolute inset-0 -z-10 rounded-md bg-sidebar-accent" />
+}
 
 /** Área que ainda não existe (PD-044): o nome acessível do item também diz "em breve". */
 function Soon() {
@@ -39,9 +60,11 @@ function Beta() {
 
 function RootItem({ item, icon: Icon }: { item: NavItem; icon: LucideIcon }) {
   const { pathname } = useLocation()
+  const ativo = isNavActive(pathname, item)
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton isActive={isNavActive(pathname, item)} tooltip={item.soon ? `${item.title} · em breve` : item.beta ? `${item.title} · beta` : item.title} render={<NavLink to={item.to} end={item.to === "/"} />}>
+      <SidebarMenuButton isActive={ativo} className={ITEM} tooltip={item.soon ? `${item.title} · em breve` : item.beta ? `${item.title} · beta` : item.title} render={<NavLink to={item.to} end={item.to === "/"} />}>
+        {ativo && <IndicadorAtivo />}
         <Icon />
         <span>{item.title}</span>
         {item.soon && <Soon />}
@@ -65,7 +88,8 @@ function GroupItem({ title, icon: Icon, items, open, onOpenChange }: { title: st
     return (
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton isActive={ativo} aria-label={title} />}>
+          <DropdownMenuTrigger render={<SidebarMenuButton isActive={ativo} className={ITEM} aria-label={title} />}>
+            {ativo && <IndicadorAtivo />}
             <Icon />
             <span>{title}</span>
           </DropdownMenuTrigger>
@@ -88,22 +112,28 @@ function GroupItem({ title, icon: Icon, items, open, onOpenChange }: { title: st
 
   return (
     <Collapsible open={open} onOpenChange={onOpenChange} render={<SidebarMenuItem />}>
-      <CollapsibleTrigger render={<SidebarMenuButton isActive={!open && ativo} className="[&[data-panel-open]>svg:last-child]:rotate-90" />}>
+      <CollapsibleTrigger render={<SidebarMenuButton isActive={!open && ativo} className={cn(ITEM, "[&[data-panel-open]>svg:last-child]:rotate-90")} />}>
+        {!open && ativo && <IndicadorAtivo />}
         <Icon />
         <span>{title}</span>
-        <ChevronRight aria-hidden className="ml-auto transition-transform duration-200" />
+        <ChevronRight aria-hidden className="ml-auto transition-transform duration-(--dur-3)" />
       </CollapsibleTrigger>
-      <CollapsibleContent>
-        <SidebarMenuSub>
-          {items.map((c) => (
-            <SidebarMenuSubItem key={c.to}>
-              <SidebarMenuSubButton isActive={isNavActive(pathname, c)} render={<NavLink to={c.to} />}>
-                <span>{c.title}</span>
-                {c.soon && <Soon />}
-                {c.beta && <Beta />}
-              </SidebarMenuSubButton>
-            </SidebarMenuSubItem>
-          ))}
+      {/* Abrir e recolher (PD-163): a altura acompanha o conteúdo em 240 ms; sem movimento pedido, troca no lugar. */}
+      <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height,opacity] duration-(--dur-3) ease-out data-ending-style:h-0 data-ending-style:opacity-0 data-starting-style:h-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+        <SidebarMenuSub className="mr-0 gap-0.5 pr-0">
+          {items.map((c) => {
+            const sub = isNavActive(pathname, c)
+            return (
+              <SidebarMenuSubItem key={c.to}>
+                <SidebarMenuSubButton isActive={sub} className={cn(ITEM, "h-8 data-active:font-medium")} render={<NavLink to={c.to} />}>
+                  {sub && <IndicadorAtivo />}
+                  <span>{c.title}</span>
+                  {c.soon && <Soon />}
+                  {c.beta && <Beta />}
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            )
+          })}
         </SidebarMenuSub>
       </CollapsibleContent>
     </Collapsible>
