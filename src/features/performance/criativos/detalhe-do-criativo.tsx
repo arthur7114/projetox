@@ -209,8 +209,8 @@ function Corpo({
           {temDado && destaques.length > 0 ? (
             <dl aria-label={`Números de ${periodo.rotulo.toLowerCase()}`} className="grid grid-cols-3 divide-x divide-border rounded-xl bg-card shadow-e1">
               {destaques.map((x) => (
-                <div key={x.id} className="flex min-w-0 flex-col gap-1 px-3 py-3 sm:px-4">
-                  <dt className={cn(TIPO.meta, "truncate font-medium text-muted-foreground")}>{x.rotulo}</dt>
+                <div key={x.id} className="flex min-w-0 flex-col justify-between gap-1 px-3 py-3 sm:px-4">
+                  <dt className={cn(TIPO.meta, "font-medium text-muted-foreground")}>{x.rotulo}</dt>
                   <dd>
                     <NumeroQueRola valor={formatar(x.unidade, x.valor, moeda)} className={cn(TIPO.kpiCompacto, "max-[25rem]:text-lg/6")} />
                   </dd>

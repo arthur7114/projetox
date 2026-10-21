@@ -132,39 +132,37 @@ export function CriativosDaCampanha({
               </CardTitle>
               {meta && <span className={cn(TIPO.meta, "text-muted-foreground")}>{meta}</span>}
             </div>
-            {!!total && <ControleSegmentado opcoes={VISOES} valor={visao} aoMudar={setVisao} rotulo="Visão dos criativos" />}
+            {!!total && dados && (
+              <div className="flex flex-wrap items-center gap-2">
+                {visao !== "matriz" && (
+                  <Select value={ordem} onValueChange={(v) => v && setOrdem(v as Ordem)}>
+                    <SelectTrigger size="sm" aria-label="Ordenar os criativos" className="w-auto min-w-44">
+                      <SelectValue>{(ORDENS[ordem] ?? ORDENS.investimento)(dados.resultado)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.keys(ORDENS) as Ordem[]).map((o) => (
+                        <SelectItem key={o} value={o}>
+                          {ORDENS[o](dados.resultado)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                <ControleSegmentado opcoes={VISOES} valor={visao} aoMudar={setVisao} rotulo="Visão dos criativos" />
+              </div>
+            )}
           </div>
-          {!!total && (chips.length > 1 || visao !== "matriz") && (
-            <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              {chips.length > 1 ? (
-                <div role="group" aria-label="Filtrar por conjunto" className="flex min-w-0 flex-wrap items-center gap-1.5">
-                  <span className={cn(TIPO.secundario, "mr-0.5 text-muted-foreground")}>Conjunto</span>
-                  <Chip ativo={!escolhidos.size} onClick={() => mudarFiltro([])} n={total}>
-                    Todos
-                  </Chip>
-                  {chips.map((c) => (
-                    <Chip key={c.id} ativo={escolhidos.has(c.id)} onClick={() => alternar(c.id)} n={c.n}>
-                      {c.nome}
-                    </Chip>
-                  ))}
-                </div>
-              ) : (
-                <span aria-hidden />
-              )}
-              {visao !== "matriz" && dados && (
-                <Select value={ordem} onValueChange={(v) => v && setOrdem(v as Ordem)}>
-                  <SelectTrigger size="sm" aria-label="Ordenar os criativos" className="w-auto min-w-48">
-                    <SelectValue>{(ORDENS[ordem] ?? ORDENS.investimento)(dados.resultado)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Object.keys(ORDENS) as Ordem[]).map((o) => (
-                      <SelectItem key={o} value={o}>
-                        {ORDENS[o](dados.resultado)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+          {!!total && chips.length > 1 && (
+            <div role="group" aria-label="Filtrar por conjunto" className="flex w-full min-w-0 flex-wrap items-center gap-1.5">
+              <span className={cn(TIPO.secundario, "mr-0.5 text-muted-foreground")}>Conjunto</span>
+              <Chip ativo={!escolhidos.size} onClick={() => mudarFiltro([])} n={total}>
+                Todos
+              </Chip>
+              {chips.map((c) => (
+                <Chip key={c.id} ativo={escolhidos.has(c.id)} onClick={() => alternar(c.id)} n={c.n}>
+                  {c.nome}
+                </Chip>
+              ))}
             </div>
           )}
         </CardHeader>
