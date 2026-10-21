@@ -38,7 +38,7 @@ import { DetalheDoCriativo } from "@/features/performance/criativos/detalhe-do-c
 export function CampanhaDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
   const { dados: fontes, erro, recarregar } = useConexoes(empresa.id)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
-  if (!fontes) return erro ? <TelaQueNaoCarregou titulo="Campanha" oque="as fontes da empresa" tentar={recarregar} /> : <Skeleton className="h-64 w-full" />
+  if (!fontes) return erro ? <TelaQueNaoCarregou titulo="Campanha" oque="as fontes da empresa" tentar={recarregar} /> : <EsqueletoDaCampanha />
   if (!temDado(conexao)) return <EmpresaSemFonte empresa={empresa} />
   return <Campanha empresa={empresa} conexao={conexao} />
 }
@@ -101,7 +101,7 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
         </Link>
       </div>
     )
-  if (!c) return info.erro ? <TelaQueNaoCarregou titulo="Campanha" oque="a campanha" erro={info.erro} tentar={info.recarregar} /> : <Skeleton className="h-64 w-full" />
+  if (!c) return info.erro ? <TelaQueNaoCarregou titulo="Campanha" oque="a campanha" erro={info.erro} tentar={info.recarregar} /> : <EsqueletoDaCampanha />
 
   const status = statusDaMeta(c.status)
   const objetivo = objetivoDaMeta(c.objetivo)
@@ -185,7 +185,7 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
         ) : serie.erro ? (
           <FalhaDeLeitura className="self-start lg:col-span-8" oque="a série por dia" erro={serie.erro} tentar={serie.recarregar} />
         ) : (
-          <Skeleton className="h-72 lg:col-span-8" />
+          <Skeleton className="h-[19.5rem] rounded-xl lg:col-span-8" />
         )}
         <Panel title="Achados da campanha" titleId="achados-da-campanha" className="lg:col-span-4" meta={daCampanha.length ? String(daCampanha.length) : undefined}>
           {!achados ? (
@@ -206,7 +206,7 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
         conjuntos.erro ? (
           <FalhaDeLeitura oque="os conjuntos de anúncios" erro={conjuntos.erro} tentar={conjuntos.recarregar} />
         ) : (
-          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-[8.5rem] w-full rounded-xl" />
         )
       ) : conjuntos.dados.linhas.length === 0 ? (
         <Panel title="Conjuntos de anúncios" titleId="conjuntos">
@@ -259,5 +259,45 @@ function conjuntosAbertos(e: ExpandedState): Set<string> {
     Object.entries(e)
       .filter(([id, aberto]) => aberto && id.startsWith("s:"))
       .map(([id]) => id.slice(2)),
+  )
+}
+
+/**
+ * A campanha carregando com a geometria final (direção visual › 3.10): o caminho, o h1 e o resumo, a faixa de seis
+ * números, o gráfico ao lado dos achados, a tabela dos conjuntos e a grade dos criativos. Nada pula quando o dado chega.
+ */
+function EsqueletoDaCampanha() {
+  return (
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy aria-label="Carregando a campanha">
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-3 w-28" />
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-full max-w-xl" />
+        <Skeleton className="h-3 w-80 max-w-full" />
+      </div>
+      <div className="@container">
+        <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @5xl:grid-cols-6">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Skeleton key={i} className="h-[6.5rem] rounded-xl" />
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-12">
+        <Skeleton className="h-[19.5rem] rounded-xl lg:col-span-8" />
+        <Skeleton className="h-[19.5rem] rounded-xl lg:col-span-4" />
+      </div>
+      <Skeleton className="h-[8.5rem] w-full rounded-xl" />
+      <div className="flex flex-col gap-4 rounded-xl bg-card p-6 shadow-e1">
+        <div className="flex items-center justify-between gap-4">
+          <Skeleton className="h-5 w-44" />
+          <Skeleton className="h-7 w-72 max-w-[50%]" />
+        </div>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(13.75rem,1fr))] gap-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className={cn("aspect-[1/2] w-full rounded-xl", i > 1 && "max-md:hidden")} />
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }

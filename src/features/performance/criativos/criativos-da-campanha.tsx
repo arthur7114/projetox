@@ -236,20 +236,24 @@ function Chip({ ativo, onClick, n, children }: { ativo: boolean; onClick: () => 
   )
 }
 
-/** O esqueleto com a geometria da grade: miniatura 4:5, nome e quatro números. */
+/** O esqueleto com a geometria do cartão na grade: miniatura 4:5, nome e detalhe, os quatro números em 2 × 2 e a minilinha. */
 function GradeCarregando() {
   return (
     <ul aria-busy aria-label="Carregando os criativos" className="grid grid-cols-[repeat(auto-fill,minmax(13.75rem,1fr))] gap-4">
       {Array.from({ length: 4 }, (_, i) => (
         <li key={i} className={cn("flex flex-col overflow-hidden rounded-xl ring-1 ring-border", i > 1 && "@max-2xl:hidden")}>
           <Skeleton className="aspect-[4/5] w-full rounded-none" />
-          <div className="flex flex-col gap-2 p-2.5">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-3 w-1/2" />
-            <div className="grid grid-cols-2 gap-2 pt-1">
-              <Skeleton className="h-8" />
-              <Skeleton className="h-8" />
+          <div className="flex flex-col gap-3 p-3.5">
+            <div className="flex flex-col gap-1.5">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
             </div>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+              {Array.from({ length: 4 }, (_, k) => (
+                <Skeleton key={k} className="h-9" />
+              ))}
+            </div>
+            <Skeleton className="h-6" />
           </div>
         </li>
       ))}

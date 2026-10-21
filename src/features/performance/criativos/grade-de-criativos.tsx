@@ -17,6 +17,13 @@ import { cn } from "@/lib/utils"
 
 const ESCONDIDA = "inset(100% 0% 0% 0%)"
 const INTEIRA = "inset(0% 0% 0% 0%)"
+/**
+ * O respiro do cartão na grade do Desempenho (ciclo de referência de 21/10 · `motion-grade-de-criativos-com-metricas`):
+ * o corpo do cartão da biblioteca sai de 10 para 14 px de margem e de 8 para 12 px entre nome, números e minilinha, como
+ * o Motion; a miniatura, o selo e o resto ficam como na biblioteca (PD-104). No chat, o cartão segue compacto.
+ */
+const RESPIRO = "[&_[data-slot=cartao-do-criativo]>div:last-child]:gap-3 [&_[data-slot=cartao-do-criativo]>div:last-child]:p-3.5"
+
 /** Até quantos cartões a reordenação desliza (direção visual › 4: acima de 20, não anima). */
 const DESLIZA_ATE = 20
 
@@ -29,7 +36,7 @@ export function GradeDeCriativos({ cartoes, cx, rotulo, className }: { cartoes: 
       <ul
         ref={raiz}
         aria-label={rotulo}
-        className={cn("grid grid-cols-[repeat(auto-fill,minmax(13.75rem,1fr))] gap-4", className)}
+        className={cn("grid grid-cols-[repeat(auto-fill,minmax(13.75rem,1fr))] gap-4", RESPIRO, className)}
         data-slot="grade-de-criativos"
       >
         {cartoes.map((c, i) => (

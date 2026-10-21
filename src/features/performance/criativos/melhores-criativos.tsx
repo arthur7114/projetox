@@ -16,17 +16,18 @@ import { cn } from "@/lib/utils"
 type Melhor = NonNullable<ReturnType<typeof useMelhoresCriativos>["dados"]>["criativos"][number]
 
 function cartaoDe(a: Melhor): CartaoDeCriativo {
-  const custo = a.numeros.find((x) => x.id === "custo")
-  const res = a.numeros.find((x) => x.id === "resultado")
-  const inv = a.numeros.find((x) => x.id === "investimento")
+  // As quatro da grade da campanha, na mesma ordem: o 2 × 2 do cartão fica cheio, sem buraco embaixo.
+  const numeros = ["investimento", "resultado", "custo", "ctr"].map((id) => a.numeros.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => !!x)
   return {
     id: a.id,
     nome: a.nome,
     miniatura: a.miniatura,
     ...(a.formato ? { formato: a.formato } : {}),
-    detalhe: a.custoRelativo !== null ? `${a.resultado.custo} ${Math.round((1 - a.custoRelativo) * 100)}% abaixo da campanha` : undefined,
+    // Curto, para caber numa linha do cartão de 220 px: o custo já tem o nome na métrica logo abaixo.
+    detalhe: a.custoRelativo !== null ? `Custo ${Math.round((1 - a.custoRelativo) * 100)}% abaixo da campanha` : undefined,
     ...(a.avaliacao ? { selo: { tom: a.avaliacao.tom, texto: a.avaliacao.texto } } : {}),
-    metricas: [inv, res, custo].filter((x): x is NonNullable<typeof x> => !!x).map((x) => ({ rotulo: x.rotulo, valor: x.valor, unidade: x.unidade })),
+    metricas: numeros.map((x) => ({ rotulo: x.rotulo, valor: x.valor, unidade: x.unidade })),
+    ...((a.ultimos7 ?? []).length > 1 ? { sparkline: a.ultimos7.map((d) => d.resultado) } : {}),
     ...(a.campanha ? { link: linkDoCriativo(a.campanha, a.id) } : {}),
   }
 }
@@ -48,7 +49,7 @@ export function MelhoresCriativos({ empresa, ate, moeda }: { empresa: string; at
         ) : (
           <div aria-busy className="grid grid-cols-[repeat(auto-fill,minmax(13.75rem,1fr))] gap-4">
             {Array.from({ length: 4 }, (_, i) => (
-              <Skeleton key={i} className={cn("aspect-[4/6] w-full rounded-xl", i > 1 && "@max-2xl:hidden")} />
+              <Skeleton key={i} className={cn("aspect-[1/2] w-full rounded-xl", i > 1 && "@max-2xl:hidden")} />
             ))}
           </div>
         )
