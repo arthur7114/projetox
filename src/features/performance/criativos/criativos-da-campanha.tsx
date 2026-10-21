@@ -171,6 +171,7 @@ function tabelaDe(lista: Criativo[], campanha: string): WidgetDo<"tabela"> {
       linhas: lista.map((a) => ({
         id: a.id,
         miniatura: a.miniatura,
+        ...(a.formato ? { formato: a.formato } : {}),
         link: linkDoCriativo(campanha, a.id),
         celulas: {
           nome: a.nome.slice(0, 300),
@@ -196,8 +197,9 @@ function Matriz({ lista, dados, moeda }: { lista: Criativo[]; dados: CriativosDa
   const rotulo = (k: "investimento" | "resultado" | "ctr") => (k === "investimento" ? "Investimento" : k === "ctr" ? "CTR" : dados.resultado.rotulo)
   const un = (k: "investimento" | "resultado" | "ctr") => (k === "investimento" ? "brl" : k === "ctr" ? "pct" : "int") as "brl" | "pct" | "int"
   const pontos = lista
-    .map((a) => ({ rotulo: a.nome.slice(0, 200), x: a.eixos[e.x], y: a.eixos[e.y], tom: a.avaliacao?.tom ?? ("neutro" as const) }))
-    .filter((p): p is { rotulo: string; x: number; y: number; tom: "bom" | "atencao" | "ruim" | "neutro" } => typeof p.x === "number" && typeof p.y === "number")
+    // Cada ponto com a miniatura do criativo (PD-160): sem ela, o círculo neutro com o formato.
+    .map((a) => ({ rotulo: a.nome.slice(0, 200), x: a.eixos[e.x], y: a.eixos[e.y], tom: a.avaliacao?.tom ?? ("neutro" as const), miniatura: a.miniatura, ...(a.formato ? { formato: a.formato } : {}) }))
+    .filter((p): p is typeof p & { x: number; y: number } => typeof p.x === "number" && typeof p.y === "number")
     .slice(0, 60)
   const w: WidgetDo<"dispersao"> = {
     tipo: "dispersao",

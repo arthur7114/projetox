@@ -25,7 +25,20 @@ export type ContaDeAnuncios = { id: string; nome: string; moeda: string; fuso: s
 export type Criativo = { titulo?: string; texto?: string; chamada?: string }
 /** A imagem do criativo na Meta (PD-107): o endereço expira, por isso a sincronização copia para o Storage. */
 export type ImagemDoCriativo = { criativo: string; origem: string; formato: "imagem" | "video" | "carrossel" }
-export type Entidade = { nivel: "campanha" | "conjunto" | "anuncio"; id: string; pai?: string; nome: string; status?: string; objetivo?: string; orcamentoDiario?: string; criativo?: Criativo; imagem?: ImagemDoCriativo; publico?: PublicoDoConjunto }
+export type Entidade = {
+  nivel: "campanha" | "conjunto" | "anuncio"
+  id: string
+  pai?: string
+  nome: string
+  status?: string
+  objetivo?: string
+  orcamentoDiario?: string
+  criativo?: Criativo
+  imagem?: ImagemDoCriativo
+  /** O formato do criativo, mesmo sem imagem (o quadro neutro diz qual é · PD-160). */
+  formato?: ImagemDoCriativo["formato"]
+  publico?: PublicoDoConjunto
+}
 
 /**
  * O público de um conjunto (PD-154), do `targeting` da Meta: idade, gênero, locais, os públicos personalizados (incluídos
@@ -103,6 +116,15 @@ export function criativoDe(c: CriativoDaMeta | undefined): Criativo | undefined 
   }
   return out.titulo || out.texto || out.chamada ? out : undefined
 }
+/** O formato do criativo (vídeo, carrossel ou imagem), mesmo quando a Meta não dá a imagem. */
+export function formatoDe(c: CriativoDaMeta | undefined): ImagemDoCriativo["formato"] | undefined {
+  if (!c) return undefined
+  const spec = c.object_story_spec
+  if (c.video_id || spec?.video_data) return "video"
+  if ((spec?.link_data?.child_attachments ?? []).length > 1) return "carrossel"
+  return c.id || c.image_url || spec?.link_data || spec?.photo_data ? "imagem" : undefined
+}
+
 /**
  * A melhor imagem do criativo e o formato: a imagem cheia do anúncio de imagem, o quadro do vídeo, a primeira do
  * carrossel, a do link; por último a miniatura que a Meta gera. Sem nenhuma, nada (o cartão mostra o quadro neutro).
@@ -111,7 +133,7 @@ export function imagemDe(c: CriativoDaMeta | undefined): ImagemDoCriativo | unde
   if (!c?.id) return undefined
   const spec = c.object_story_spec
   const filhos = spec?.link_data?.child_attachments ?? []
-  const formato: ImagemDoCriativo["formato"] = c.video_id || spec?.video_data ? "video" : filhos.length > 1 ? "carrossel" : "imagem"
+  const formato = formatoDe(c) ?? "imagem"
   const origem = c.image_url ?? spec?.video_data?.image_url ?? filhos[0]?.picture ?? filhos[0]?.image_url ?? spec?.link_data?.picture ?? spec?.photo_data?.url ?? c.thumbnail_url
   if (!origem || !/^https:\/\//.test(origem)) return undefined
   return { criativo: c.id, origem, formato }
@@ -249,7 +271,7 @@ export function criarMeta(cfg: ConfigDaMeta) {
         // No conjunto, o objetivo é a meta de otimização, com o evento do pixel quando há ("OFFSITE_CONVERSIONS:PURCHASE"):
         // é o que decide o resultado da conta (PD-097 · `interno.vocabulario_da_conta`).
         ...conjuntos.map((c): Entidade => ({ nivel: "conjunto", id: c.id, pai: c.campaign_id, nome: c.name, status: c.effective_status, objetivo: objetivoDoConjunto(c), orcamentoDiario: reais(c.daily_budget), publico: publicoDe(c.targeting) })),
-        ...anuncios.map((a): Entidade => ({ nivel: "anuncio", id: a.id, pai: a.adset_id, nome: a.name, status: a.effective_status, criativo: criativoDe(a.creative), imagem: imagemDe(a.creative) })),
+        ...anuncios.map((a): Entidade => ({ nivel: "anuncio", id: a.id, pai: a.adset_id, nome: a.name, status: a.effective_status, criativo: criativoDe(a.creative), imagem: imagemDe(a.creative), formato: formatoDe(a.creative) })),
       ]
     },
 

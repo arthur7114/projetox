@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Sobe o ambiente de ponta a ponta: Postgres + Supabase Auth (gotrue) + gateway (no lugar do Kong e do PostgREST, com
 # uma Meta e um OpenRouter de mentira) + API (server/) + Vite. App e API em $E2E_PORTA_WEB e $E2E_PORTA_API (padrão 5173 e
-# 4111, as de desenvolvimento); Postgres 54329, gotrue 9999, gateway 54321 e SMTP 2525 fixos: um e2e por máquina de cada
-# vez. Logs em $E2E_CACHE/logs.
+# 4111, as de desenvolvimento); Postgres 54329, gotrue 9999, gateway 54321 (e 54322 em TLS) e SMTP 2525 fixos: um e2e por
+# máquina de cada vez. Logs em $E2E_CACHE/logs.
 set -euo pipefail
 
 e2e="$(cd "$(dirname "$0")" && pwd)"
@@ -13,7 +13,7 @@ mkdir -p "$aqui"
 porta=54329
 web=$E2E_PORTA_WEB api=$E2E_PORTA_API
 # Porta ocupada (o `npm run dev` ou outro e2e) derrubaria o roteiro no meio: para antes, dizendo qual.
-for p in $porta 9999 54321 2525 $web $api; do
+for p in $porta 9999 54321 54322 2525 $web $api; do
   ! ocupada "$p" ||
     { echo "porta $p ocupada: pare o que está nela (outro e2e, npm run dev) ou use E2E_PORTA_WEB e E2E_PORTA_API" >&2; exit 1; }
 done
@@ -107,11 +107,23 @@ console.log(`${h}.${p}.${createHmac("sha256", process.env.JWT_SECRET).update(`${
 CHAVE_DOS_TOKENS=$(node -e 'console.log(require("crypto").randomBytes(32).toString("base64url"))')
 echo "segredo-do-job-de-teste" > "$aqui/cron.secret"
 
+# O gateway também em TLS (PD-160): o endereço da miniatura do criativo e a imagem da Meta só valem em https (o banco e a
+# API recusam outro). Certificado de teste para 127.0.0.1, gerado uma vez por cache; a API confia nele
+# (NODE_EXTRA_CA_CERTS) e o Chromium do roteiro ignora o aviso de certificado.
+tls="$aqui/tls"
+if [ ! -s "$tls/cert.pem" ] || [ ! -s "$tls/chave.pem" ]; then
+  mkdir -p "$tls"
+  MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=127.0.0.1" \
+    -addext "subjectAltName=IP:127.0.0.1,DNS:localhost" -keyout "$tls/chave.pem" -out "$tls/cert.pem" > "$logs/tls.log" 2>&1 ||
+    { echo "não deu para gerar o certificado de teste (openssl); veja $logs/tls.log" >&2; exit 1; }
+fi
+
 # Gateway (Kong local) e SMTP.
 # Requisição lenta ou presa no gateway, na API e no vite preview vai para o log de cada um (lento.mjs).
 export E2E_LOGS="$logs"
 lento="--import=$(node -e 'console.log(require("url").pathToFileURL(process.argv[1]).href)' "$e2e/lento.mjs")"
 E2E_NOME=gateway NODE_OPTIONS="$lento" PGHOST=127.0.0.1 PGPORT=$porta GOTRUE=http://127.0.0.1:9999 TEMPLATES="$raiz/supabase/templates" CORREIO="$aqui/correio.jsonl" \
+  TLS_CERT="$tls/cert.pem" TLS_CHAVE="$tls/chave.pem" \
   nohup node "$e2e/gateway.mjs" > "$logs/gateway.log" 2>&1 &
 guardar $! gateway 54321
 
@@ -124,7 +136,8 @@ guardar $! gotrue 9999
 cd "$raiz"
 # A API e o repasse de /api do Vite na porta do roteiro, mesmo que o .env.local da worktree tenha outra PORTA_API.
 export PORTA_API=$api
-SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" RESEND_API_KEY=resend-de-teste RESEND_API_URL=http://127.0.0.1:54321/resend/emails \
+# A API fala com o gateway em TLS (as miniaturas saem com o endereço https do Storage, como em produção).
+SUPABASE_URL=https://127.0.0.1:54322 NODE_EXTRA_CA_CERTS="$tls/cert.pem" SUPABASE_PUBLISHABLE_KEY="$ANON_KEY" RESEND_API_KEY=resend-de-teste RESEND_API_URL=http://127.0.0.1:54321/resend/emails \
   EMAIL_REMETENTE="The Growth <convites@thegrowth.teste>" APP_URL=http://$E2E_HOST:$web \
   SUPABASE_SECRET_KEY="$SERVICE_KEY" CHAVE_DOS_TOKENS="$CHAVE_DOS_TOKENS" CRON_SECRET="$(cat "$aqui/cron.secret")" \
   META_APP_ID=app-de-teste META_APP_SECRET=segredo-da-meta META_GRAPH_URL=http://127.0.0.1:54321/meta/graph META_DIALOG_URL=http://127.0.0.1:54321/meta/dialog \
@@ -140,8 +153,8 @@ E2E_NOME=vite NODE_OPTIONS="$lento" nohup npx vite preview --outDir "$aqui/dist"
 guardar $! vite $web
 
 for i in $(seq 1 60); do
-  if curl -sf http://127.0.0.1:54321/auth/v1/health >/dev/null && curl -sf http://$E2E_HOST:$api/api/saude >/dev/null && curl -sf http://$E2E_HOST:$web/ >/dev/null; then
-    echo "pronto: app http://$E2E_HOST:$web · api :$api · gateway :54321"
+  if curl -sf http://127.0.0.1:54321/auth/v1/health >/dev/null && curl -sfk https://127.0.0.1:54322/auth/v1/health >/dev/null && curl -sf http://$E2E_HOST:$api/api/saude >/dev/null && curl -sf http://$E2E_HOST:$web/ >/dev/null; then
+    echo "pronto: app http://$E2E_HOST:$web · api :$api · gateway :54321 (TLS :54322)"
     exit 0
   fi
   sleep 1

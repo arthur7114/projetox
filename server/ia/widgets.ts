@@ -182,6 +182,9 @@ export async function montarWidget(banco: SupabaseClient, p: EmpresaDoWidget, pe
       .filter((e) => e.v !== null || tipo === "tabela")
       .sort((a, b) => (a.v === null ? 1 : b.v === null ? -1 : ordem === "asc" ? a.v - b.v : b.v - a.v))
     if (!ordenadas.length) return { erro: "Nenhuma entidade com dado no período." }
+    // Por anúncio, a miniatura do criativo vai junto (PD-107 · PD-160): sem ela, o quadro neutro com o formato.
+    const fotos = nivel === "anuncio" && tipo !== "rosca" && tipo !== "barras" ? await miniaturasDe(banco, p.empresa, ordenadas.slice(0, 60).map((e) => e.id)) : null
+    const foto = (id: string) => (fotos ? { miniatura: fotos[id]?.url ?? null, ...(fotos[id]?.formato ? { formato: fotos[id]!.formato! } : {}) } : {})
     if (tipo === "rosca") {
       const mv = VOLUME.has(m) ? m : "investimento"
       return { widget: { ...casca, comparacao: undefined, tipo: "rosca", unidade: unidadeDoWidget(defs[mv].unidade), dados: { fatias: comAlgo.map((e) => ({ rotulo: e.nome.slice(0, 80), valor: Math.max(0, valor(mv, e.s) ?? 0) })).filter((f) => f.valor > 0).slice(0, 12), centro: { rotulo: "Total" } } } }
@@ -189,8 +192,8 @@ export async function montarWidget(banco: SupabaseClient, p: EmpresaDoWidget, pe
     if (tipo === "dispersao") {
       const [mx, my] = [metricas[0] && metricas[1] ? metricas[0] : "investimento", metricas[1] ?? (metricas[0] && metricas[0] !== "investimento" ? metricas[0] : "custo")] as Metrica[]
       const pontos = comAlgo
-        .map((e) => ({ rotulo: e.nome.slice(0, 200), x: valor(mx, e.s), y: valor(my, e.s), tamanho: e.s.resultado }))
-        .filter((pt): pt is { rotulo: string; x: number; y: number; tamanho: number } => pt.x !== null && pt.y !== null)
+        .map((e) => ({ rotulo: e.nome.slice(0, 200), x: valor(mx, e.s), y: valor(my, e.s), tamanho: e.s.resultado, ...foto(e.id) }))
+        .filter((pt): pt is typeof pt & { x: number; y: number } => pt.x !== null && pt.y !== null)
         .slice(0, 60)
       if (!pontos.length) return { erro: "Nenhuma entidade com as duas métricas no período." }
       return { widget: { ...casca, comparacao: undefined, tipo: "dispersao", dados: { eixoX: { rotulo: defs[mx].rotulo, unidade: unidadeDoWidget(defs[mx].unidade) }, eixoY: { rotulo: defs[my].rotulo, unidade: unidadeDoWidget(defs[my].unidade) }, pontos } } }
@@ -204,7 +207,7 @@ export async function montarWidget(banco: SupabaseClient, p: EmpresaDoWidget, pe
           ...casca,
           tipo: "ranking",
           unidade: unidadeDoWidget(defs[m].unidade),
-          dados: { melhor: melhor(m), itens: top.map((e) => ({ rotulo: e.nome.slice(0, 200), valor: e.v, ...(antes ? { anterior: valor(m, antesPorId.get(e.id) ?? somar([])) } : {}), ...(link(e.id) ? { link: link(e.id) } : {}) })) },
+          dados: { melhor: melhor(m), itens: top.map((e) => ({ rotulo: e.nome.slice(0, 200), valor: e.v, ...(antes ? { anterior: valor(m, antesPorId.get(e.id) ?? somar([])) } : {}), ...foto(e.id), ...(link(e.id) ? { link: link(e.id) } : {}) })) },
         },
       }
     return {
@@ -214,7 +217,7 @@ export async function montarWidget(banco: SupabaseClient, p: EmpresaDoWidget, pe
         tipo: "tabela",
         dados: {
           colunas: [{ id: "nome", rotulo: nivel === "campanha" ? "Campanha" : nivel === "conjunto" ? "Conjunto" : "Anúncio", unidade: "texto" as const }, ...metricas.map((x) => ({ id: x, rotulo: defs[x].rotulo, unidade: unidadeDoWidget(defs[x].unidade) }))],
-          linhas: top.map((e) => ({ id: e.id, ...(link(e.id) ? { link: link(e.id) } : {}), celulas: { nome: e.nome.slice(0, 300), ...Object.fromEntries(metricas.map((x) => [x, valor(x, e.s)])) } })),
+          linhas: top.map((e) => ({ id: e.id, ...foto(e.id), ...(link(e.id) ? { link: link(e.id) } : {}), celulas: { nome: e.nome.slice(0, 300), ...Object.fromEntries(metricas.map((x) => [x, valor(x, e.s)])) } })),
         },
       },
     }

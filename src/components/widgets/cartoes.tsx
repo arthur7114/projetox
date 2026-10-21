@@ -6,6 +6,7 @@ import { formatar, passagem, tomDaMeta, variacao } from "@shared/widgets/calculo
 import type { Criativo, ItemDeNumero, MetricaDoCartao, TipoDeWidget, Tom, Unidade, WidgetDo } from "@shared/widgets/esquema"
 import { MiniLinha } from "@/components/widgets/mini-linha"
 import { Miniatura } from "@/components/widgets/miniatura"
+import { useVideoDoCriativo } from "@/components/widgets/video-do-criativo"
 import { TOM_BORDA, TOM_FUNDO, TOM_NOME, TOM_TEXTO, type ContextoDoWidget } from "@/components/widgets/estilo"
 import { cn } from "@/lib/utils"
 
@@ -151,7 +152,7 @@ export function Ranking({ w, cx }: Props<"ranking">) {
       {w.dados.itens.map((i, n) => (
         <li key={`${i.rotulo}-${n}`} className="flex items-center gap-3 py-2 first:pt-0 last:pb-0">
           <span className="w-5 shrink-0 text-right text-xs font-medium text-muted-foreground tabular-nums">{n + 1}</span>
-          {comMiniatura && <Miniatura src={i.miniatura} alt={i.rotulo} className="size-10" />}
+          {comMiniatura && <Miniatura src={i.miniatura} alt={i.rotulo} formato={i.formato} className="size-10" />}
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="flex items-baseline justify-between gap-3">
               <TalvezLink to={i.link} cx={cx} className="min-w-0 truncate font-medium">
@@ -202,6 +203,9 @@ function Metricas({ metricas, cx, colunas = 2 }: { metricas: MetricaDoCartao[]; 
  */
 export function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: ContextoDoWidget; grande?: boolean }) {
   const semImagem = c.miniatura === undefined
+  // O vídeo toca mudo ao passar o mouse, no app logado (direção visual de 20/10 › 3.5); no link público, a miniatura.
+  const buscarVideo = useVideoDoCriativo()
+  const video = c.formato === "video" && buscarVideo && !cx.somenteLeitura ? () => buscarVideo(c.id) : null
   const selos = (c.selo || c.alerta) && (
     <>
       {c.selo && <Selo tom={c.selo.tom} texto={c.selo.texto} />}
@@ -212,8 +216,9 @@ export function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: C
     <>
       {!semImagem && (
         <div className="relative">
-          <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} className="aspect-square w-full" />
-          {selos && <span className="absolute top-1.5 left-1.5 flex flex-col items-start gap-1">{selos}</span>}
+          {/* A miniatura grande, sangrada no topo do cartão (4:5), com o selo por cima. */}
+          <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} video={video} className="aspect-[4/5] w-full rounded-none" />
+          {selos && <span className="pointer-events-none absolute top-1.5 left-1.5 flex flex-col items-start gap-1">{selos}</span>}
         </div>
       )}
       <div className="flex min-w-0 flex-col gap-2 p-2.5">
@@ -233,14 +238,18 @@ export function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: C
       </div>
     </>
   )
-  const classe = "flex min-w-0 flex-col overflow-hidden rounded-lg border bg-card text-left"
+  const classe = "group/criativo flex w-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-left"
   if (c.link && !cx.somenteLeitura)
     return (
-      <Link to={c.link} className={cn(classe, "transition-colors outline-none hover:border-foreground/30 focus-visible:ring-2 focus-visible:ring-ring")}>
+      <Link to={c.link} className={cn(classe, "transition-[box-shadow,border-color] duration-300 outline-none hover:border-foreground/20 hover:shadow-[var(--shadow-2)] focus-visible:ring-2 focus-visible:ring-ring")} data-slot="cartao-do-criativo">
         {corpo}
       </Link>
     )
-  return <div className={classe}>{corpo}</div>
+  return (
+    <div className={classe} data-slot="cartao-do-criativo">
+      {corpo}
+    </div>
+  )
 }
 
 export function GradeCriativos({ w, cx }: Props<"grade_criativos">) {
@@ -257,10 +266,12 @@ export function GradeCriativos({ w, cx }: Props<"grade_criativos">) {
 
 export function CriativoUnico({ w, cx }: Props<"criativo">) {
   const c = w.dados
+  const buscarVideo = useVideoDoCriativo()
+  const video = c.formato === "video" && buscarVideo && !cx.somenteLeitura ? () => buscarVideo(c.id) : null
   return (
-    <div className="grid gap-4 @md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+    <div className="group/criativo grid gap-4 @md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
       <div className="relative">
-        <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} className="aspect-square w-full" />
+        <Miniatura src={c.miniatura} alt={c.nome} formato={c.formato} video={video} className="aspect-[4/5] w-full rounded-xl" />
         {c.selo && (
           <span className="absolute top-2 left-2">
             <Selo tom={c.selo.tom} texto={c.selo.texto} />
@@ -299,7 +310,7 @@ export function Comparacao({ w, cx }: Props<"comparacao">) {
     <div className={cn("grid gap-3", itens.length === 2 ? "grid-cols-2" : itens.length === 3 ? "grid-cols-2 @2xl:grid-cols-3" : "grid-cols-2 @2xl:grid-cols-4")}>
       {itens.map((i, n) => (
         <div key={`${i.titulo}-${n}`} className="flex min-w-0 flex-col gap-2 rounded-lg border p-2.5">
-          {i.miniatura !== undefined && <Miniatura src={i.miniatura} alt={i.titulo} className="aspect-square w-full" />}
+          {i.miniatura !== undefined && <Miniatura src={i.miniatura} alt={i.titulo} formato={i.formato} className="aspect-square w-full" />}
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-medium" title={i.titulo}>
               {i.titulo}

@@ -32,6 +32,8 @@ const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const Link = z.string().max(300).regex(/^\/[^/]/)
 /** Endereço de uma miniatura: só https (o Storage do Supabase) ou `null` quando o criativo não tem imagem. */
 const Miniatura = z.string().max(1000).regex(/^https:\/\//).nullable()
+/** O formato do criativo: o selo da miniatura e o quadro neutro quando ela falta (PD-160). */
+const Formato = z.enum(["imagem", "video", "carrossel"])
 
 export const Periodo = z.object({ rotulo: Texto(60), de: Dia.optional(), ate: Dia.optional() })
 export type Periodo = z.infer<typeof Periodo>
@@ -61,7 +63,7 @@ export const Criativo = z.object({
   id: Texto(80),
   nome: Texto(200),
   miniatura: Miniatura.optional(),
-  formato: z.enum(["imagem", "video", "carrossel"]).optional(),
+  formato: Formato.optional(),
   /** Campanha ou conjunto, numa linha. */
   detalhe: z.string().max(200).optional(),
   selo: Selo.optional(),
@@ -164,6 +166,9 @@ const DADOS = {
           tamanho: z.number().finite().min(0).optional(),
           /** A cor do ponto pela avaliação (a matriz de criativos · PD-152); sem ela, a cor da série. */
           tom: Tom.optional(),
+          /** O ponto de um criativo: a miniatura no lugar da bolinha, com o anel na cor do tom (PD-160). */
+          miniatura: Miniatura.optional(),
+          formato: Formato.optional(),
         }),
       )
       .min(1)
@@ -174,7 +179,7 @@ const DADOS = {
   /** Ranking: posição, nome (com a miniatura, quando há), valor e variação. */
   ranking: z.object({
     melhor: Melhor.optional(),
-    itens: z.array(z.object({ rotulo: Texto(200), valor: Num, anterior: Num.optional(), detalhe: z.string().max(200).optional(), miniatura: Miniatura.optional(), link: Link.optional() })).min(1).max(20),
+    itens: z.array(z.object({ rotulo: Texto(200), valor: Num, anterior: Num.optional(), detalhe: z.string().max(200).optional(), miniatura: Miniatura.optional(), formato: Formato.optional(), link: Link.optional() })).min(1).max(20),
   }),
   /**
    * Tabela ordenável; com `miniatura` na linha, a primeira coluna mostra a imagem do criativo. Coluna "selo": a célula é
@@ -182,14 +187,14 @@ const DADOS = {
    */
   tabela: z.object({
     colunas: z.array(z.object({ id: z.string().regex(/^[\w-]{1,40}$/), rotulo: Texto(40), unidade: z.union([Unidade, z.literal("texto"), z.literal("selo")]).optional() })).min(1).max(14),
-    linhas: z.array(z.object({ id: z.string().max(80).optional(), miniatura: Miniatura.optional(), link: Link.optional(), celulas: z.record(z.string(), z.union([z.string().max(300), z.number().finite(), z.null()])) })).max(100),
+    linhas: z.array(z.object({ id: z.string().max(80).optional(), miniatura: Miniatura.optional(), formato: Formato.optional(), link: Link.optional(), celulas: z.record(z.string(), z.union([z.string().max(300), z.number().finite(), z.null()])) })).max(100),
   }),
   /** Grade de criativos: miniatura, selo, métricas e sparkline de 7 dias. */
   grade_criativos: z.object({ criativos: z.array(Criativo).min(1).max(12) }),
   /** Um criativo em destaque. */
   criativo: Criativo,
   /** Comparação lado a lado (dois a quatro itens), com o melhor de cada métrica marcado. */
-  comparacao: z.object({ itens: z.array(z.object({ titulo: Texto(200), subtitulo: z.string().max(200).optional(), miniatura: Miniatura.optional(), metricas: z.array(MetricaDoCartao).min(1).max(8) })).min(2).max(4) }),
+  comparacao: z.object({ itens: z.array(z.object({ titulo: Texto(200), subtitulo: z.string().max(200).optional(), miniatura: Miniatura.optional(), formato: Formato.optional(), metricas: z.array(MetricaDoCartao).min(1).max(8) })).min(2).max(4) }),
   /** Antes e depois: cada métrica no período de comparação e no atual. */
   antes_depois: z.object({ itens: z.array(z.object({ rotulo: Texto(40), antes: Num, depois: Num, unidade: Unidade.optional(), melhor: Melhor.optional() })).min(1).max(8) }),
   /** A leitura da IA em texto, com até quatro destaques. */

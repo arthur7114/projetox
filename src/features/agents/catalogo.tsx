@@ -132,7 +132,7 @@ export function NovaConversa() {
             }}
           >
             <Constelacao />
-            <div className="relative mx-auto flex max-w-2xl flex-col gap-5">
+            <div className="relative mx-auto flex max-w-[45rem] flex-col gap-5">
               <div className="flex flex-col items-center gap-2 text-center">
                 <h2 id="pedido-titulo" className="font-display text-[1.75rem] leading-tight font-medium text-balance text-white sm:text-4xl">
                   O que vamos resolver hoje?

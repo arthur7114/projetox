@@ -3,6 +3,7 @@ import { Link } from "react-router"
 
 import { resumoDoWidget } from "@shared/widgets/resumo"
 import { unidadeDoWidget, type Melhor, type Tom, type WidgetDo } from "@shared/widgets/esquema"
+import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
 import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { Panel } from "@/components/domain/panel"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
@@ -156,7 +157,7 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
           </p>
         </header>
         <FaixaDaFonte empresa={empresa} conexao={conexao} />
-        <Suspense fallback={<Skeleton className="h-28 w-full rounded-xl" />}>
+        <Suspense fallback={<Skeleton className={cn(COLUNA_DA_CONVERSA, "h-28 rounded-xl")} />}>
           <ConversaDoInicio empresa={empresa} />
         </Suspense>
       </section>

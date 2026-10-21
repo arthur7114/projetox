@@ -11,9 +11,10 @@ import { Button } from "@/components/ui/button"
 import { supabase } from "@/lib/conta/cliente"
 
 // A conversa curta dentro de uma tela (PD-105 · PD-147 · PD-150): a caixa única no topo e as trocas logo abaixo, sem
-// sair da página. Serve a Relatórios (criar conversando) e a Metas (metas por conversa). Fala com a API pelo
-// `DefaultChatTransport` (useChat), com a sessão; a resposta traz o texto da IA e as partes de dado da tela (o rascunho,
-// as metas propostas), que quem usa desenha em `parte`. As sugestões e o aviso de IA desligada são comuns.
+// sair da página, na coluna de leitura (PD-161). Serve a Relatórios (criar conversando) e a Metas (metas por conversa).
+// Fala com a API pelo `DefaultChatTransport` (useChat), com a sessão; a resposta traz o texto da IA e as partes de dado
+// da tela (o rascunho, as metas propostas), que quem usa desenha em `parte`. As sugestões e o aviso de IA desligada são
+// comuns.
 
 type Dados = { suggestions: { items: string[] }; notice: { texto: string; to?: string; rotulo?: string } } & Record<string, unknown>
 export type MensagemDaTela = UIMessage<{ at?: string }, Dados>
@@ -78,7 +79,8 @@ export function ConversaNaTela({
   }
 
   return (
-    <div className="flex flex-col gap-3" data-slot="conversa-na-tela">
+    // Na coluna de leitura (PD-161), alinhada ao título do cartão que a abriga.
+    <div className="flex w-full max-w-[45rem] flex-col gap-3" data-slot="conversa-na-tela">
       {messages.length > 0 && (
         <div ref={area} className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto" aria-live="polite">
           {messages.map((m) => (
@@ -131,6 +133,7 @@ export function ConversaNaTela({
         rotulo={rotulo}
         sugestoes={messages.length ? [] : sugestoes}
         onSugestao={enviar}
+        sugestoesAbaixo
         rodape={rodape}
       />
       {messages.length > 0 && !busy && (

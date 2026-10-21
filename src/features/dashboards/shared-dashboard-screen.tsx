@@ -154,7 +154,8 @@ function PerguntarNoLink({ token, restantes: inicial }: { token: string; restant
       <CardHeader>
         <CardTitle className="font-semibold">Pergunte sobre este dashboard</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      {/* A conversa na coluna de leitura (PD-161), alinhada ao título do cartão: na largura do dashboard, a linha ficava longa demais. */}
+      <CardContent className="flex w-full max-w-[45rem] flex-col gap-3">
         {trocas.length > 0 && (
           <div className="flex flex-col gap-3" aria-live="polite">
             {trocas.map((t, i) => (
@@ -181,6 +182,7 @@ function PerguntarNoLink({ token, restantes: inicial }: { token: string; restant
           rotulo="Pergunte sobre este dashboard"
           sugestoes={trocas.length || acabou ? [] : ["o que mais mudou no período?", "qual campanha puxou o resultado?"]}
           onSugestao={(s) => void perguntar(s)}
+          sugestoesAbaixo
           rodape={acabou ? "Sem perguntas restantes neste link." : `${restantes} ${restantes === 1 ? "pergunta restante" : "perguntas restantes"} neste link. A IA responde só com o que o dashboard mostra.`}
         />
       </CardContent>

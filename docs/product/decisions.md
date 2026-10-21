@@ -3723,6 +3723,88 @@ Impacts:
 
 ---
 
+## PD-160 — Miniaturas na rodada de hora e em todo lugar que mostra criativo
+
+Status: Accepted
+Date: 2026-10-21
+Amplia PD-107 (miniaturas copiadas na sincronização) e PD-152 a PD-156 (criativos). Corrige a reclamação de 20/10: "as
+miniaturas dos criativos não aparecem em lugar nenhum" (221 anúncios e nenhuma miniatura no banco de produção).
+
+Decision:
+```
+causa          a cópia só rodava na primeira sincronização e na revisão diária; a conta revisada antes de a cópia
+               existir ficava até um dia sem nenhuma miniatura
+rodada de hora com anúncio da conta atual sem miniatura (fonte_anuncios_sem_miniatura), busca os criativos na Meta e
+               copia um lote (até 80, os anúncios no ar primeiro, até 25 s), depois dos dias de todas as conexões da
+               fila e só com o tempo que sobrar; sem pendente, nem chama a Meta
+tentativa      o anúncio sem imagem na Meta, o que a Meta não lista (arquivado) e o que falhou ao baixar ficam anotados
+               (midia_entidades.miniatura_tentada_em) e só voltam depois de 20 h; o formato fica gravado mesmo sem a
+               imagem (fonte_marcar_miniaturas_tentadas)
+leitura        miniaturas_dos_anuncios (Membro, com o formato do anúncio sem miniatura) e dashboard_publico_miniaturas
+               (quem tem o link de um dashboard que lê anúncios, sem login); migration aditiva
+               20261020200000_miniaturas_na_rodada_de_hora, com teste
+onde aparece   cartões, lista, matriz (a miniatura no lugar do ponto) e detalhe do Desempenho · melhores criativos da
+               conta · grade de criativos e criativo dos widgets, nos dashboards (o pronto Criativos ganha os criativos
+               em cartões e o ranking do CTR com miniatura), na prévia do Criar dashboard e no link público · tabela,
+               ranking e dispersão por anúncio nas respostas do Perguntar à IA, do Início e dos agentes
+sem miniatura  o quadro neutro com o ícone e o nome do formato (Imagem, Vídeo, Carrossel) e "sem prévia"; sem o
+               formato, "Sem prévia"; nunca um buraco
+cartão         a miniatura grande (4:5) sangrada no topo, o selo por cima e a marca do formato no outro canto; o vídeo
+               toca mudo ao passar o mouse no app logado (o endereço vem da Meta pela API, GET …/criativos/:id/video),
+               com a barra fina do andamento; no link público, a miniatura (direção visual de 20/10 › 3.5)
+```
+
+Why:
+Decidida por Claude, pelo pedido do Arthur e do sócio para o vídeo de 21/10. A rodada de hora é o único caminho que
+conserta a conta já sincronizada sem esperar a revisão do dia, e a anotação da tentativa evita buscar os criativos na
+Meta toda hora por um anúncio que não tem imagem. O formato gravado sem a imagem deixa o quadro neutro dizer o que o
+criativo é. O vídeo no hover só no app logado porque o endereço vem do token da conexão.
+
+Impacts:
+PD-107 · contratos 02.3, 05, 06.1, 16, 16.2 e 16.3 · `server/fontes/sincronizar.ts` · `server/fontes/miniaturas.ts` ·
+`server/dashboards/dados.ts` · `server/dashboards/predefinidos.ts` · `server/rotas/criativos.ts` ·
+`src/components/widgets/miniatura.tsx` · `scripts/e2e` (a Meta de mentira com imagens de verdade, o Storage e o TLS
+no gateway)
+
+---
+
+## PD-161 — Toda conversa pela caixa única, com microfone, na coluna de leitura de 720 px
+
+Status: Accepted
+Date: 2026-10-21
+Completa PD-105 (caixa de conversa única). Corrige a reclamação de 20/10: o chat do Início ocupava a largura toda.
+
+Decision:
+```
+caixa única    src/components/conversa/caixa-de-conversa.tsx em todas as conversas, sem caixa própria sobrando:
+               Início, Perguntar à IA (painel e expandido), Agentes (a primeira tela e a conversa; o campo próprio
+               saiu, com os chips do contexto dentro da caixa), Dashboards (a lista e Criar dashboard), link público
+               com IA, Relatórios (criar conversando), Metas (por conversa) e Contexto da empresa (conversa do
+               dossiê, que tinha um campo de texto simples). Mercado e Monitor de GEO não têm conversa
+microfone      em todas: ditado em português pela Web Speech API, escondido no navegador sem reconhecimento de fala;
+               gravando, as três barras da marca reagem ao volume (azul, nunca vermelho) com "Ouvindo…"; Esc para
+imagens        onde a IA lê imagem: Início (agora também), Perguntar à IA, Agentes e Criar dashboard
+coluna         720 px centralizados (src/components/conversa/coluna.ts) para a caixa e as respostas: Início, Perguntar
+               à IA expandido, Agentes, Criar dashboard (a prévia do dashboard fica na largura dele); nos cartões de
+               Relatórios, Metas, link público e Contexto da empresa, 720 px alinhados ao título; os widgets de uma
+               resposta vão um embaixo do outro, na largura da coluna
+acabamento     a caixa é o objeto mais elevado da tela (raio 11,2 px, a sombra de nível 2 tingida de oceano) e, no
+               foco, a borda azul com o halo; texto de 15 px na caixa grande e 14 no painel; na conversa vazia, até 4
+               sugestões em chips abaixo da caixa; depois de uma resposta, as próximas acima; o envio vira Parar
+```
+
+Why:
+Decidida por Claude, pelo pedido do Arthur e do sócio e pela direção visual de 20/10 (ponto 3.1: até 720 px, a medida
+das conversas do ChatGPT, do Claude e do Gemini). Uma caixa só faz o microfone, as imagens e o acabamento valerem em
+toda parte, e a próxima melhoria vale para todas.
+
+Impacts:
+PD-105 · contratos 01, 05, 06, 06.1, 07, 08, 12, 16, 16.2 e 16.3 · `src/components/conversa/*` ·
+`src/features/agents/conversa.tsx` (sai `components/campo.tsx`) · `src/features/settings/conversa-do-dossie.tsx` ·
+`src/styles/globals.css` (só `--shadow-2` e `--shadow-focus`)
+
+---
+
 ## PD-117 — Monitor de GEO/AEO de verdade, fora do Beta
 
 Status: Accepted

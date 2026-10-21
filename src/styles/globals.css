@@ -116,6 +116,10 @@
     --sidebar-border: rgb(255 255 255 / 0.1);
     /* Foco sobre o oceano: ciano da marca, 10,9:1 contra #060B18. */
     --sidebar-ring: var(--brand-aqua);
+    /* Elevação da caixa de conversa (direção visual de 20/10 › 2.3): sombra tingida de oceano, a mais alta da tela, e o
+       halo do foco junto da borda azul. Os outros níveis entram na passada visual. */
+    --shadow-2: 0 1px 2px rgb(6 11 24 / 0.04), 0 8px 20px -6px rgb(6 11 24 / 0.12), 0 0 0 1px rgb(6 11 24 / 0.07);
+    --shadow-focus: 0 0 0 3px rgb(37 99 235 / 0.18);
 }
 
 .dark {

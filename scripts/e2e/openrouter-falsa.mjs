@@ -167,6 +167,8 @@ function decidirDashboard(mensagens) {
   if (pedido.length < 12) return { chamadas: [["perguntar", { texto: "O que você quer acompanhar?", sugestoes: ["cpa por campanha", "investimento por dia"] }]] }
   const mudar = /Dashboard atual \(para mudar\)/.test(texto)
   const peca = (p) => ({ largura: 12, dimensao: null, ordem: null, limite: null, filtro_nome: null, filtro_status: null, filtro_tipo: null, visual: null, ...p })
+  // Pediu os criativos: os anúncios em cartões, com a miniatura (PD-160), além das peças de sempre.
+  const comCriativos = /criativ/i.test(pedido)
   return { chamadas: [["montar_dashboard", {
     titulo: "CPA por campanha",
     descricao: "Investimento, conversões e CPA do período, com o CPA de cada campanha.",
@@ -175,6 +177,7 @@ function decidirDashboard(mensagens) {
       peca({ tipo: "numeros", titulo: "Resumo do período", metricas: ["investimento", "resultados", "custo"] }),
       peca({ tipo: "barras", titulo: "CPA por campanha, do menor ao maior", metricas: ["custo"], dimensao: "campanha", ordem: "asc", limite: 8 }),
       ...(mudar ? [peca({ tipo: "barras", titulo: "CTR por campanha", metricas: ["ctr"], dimensao: "campanha", ordem: "desc", limite: 8 })] : []),
+      ...(comCriativos ? [peca({ tipo: "tabela", titulo: "Os criativos do período", metricas: ["investimento", "custo", "ctr"], dimensao: "anuncio", ordem: "desc", limite: 8, visual: "cartoes" })] : []),
     ],
     sugestoes: ["só as campanhas ativas", "incluir o ctr por campanha"],
   }]] }
@@ -214,6 +217,8 @@ function decidir(c) {
     const perguntas = (tema) => [1, 2, 3, 4, 5].map((n) => `Qual a melhor opção de ${tema} número ${n} para comprar no Brasil?`)
     return { chamadas: [["sugerir_perguntas", { temas: [{ nome: "Moda praia", perguntas: perguntas("moda praia") }, { nome: "Camisetas básicas", perguntas: perguntas("camiseta básica") }] }]] }
   }
+  // A conversa do dossiê (Configurações › Contexto da empresa · PD-129): a primeira pergunta.
+  if (ferramentas.has("conduzir_conversa")) return { chamadas: [["conduzir_conversa", { resposta: "O que a Loja Teste vende, e para quem?", dossie: {}, pronto: false }]] }
   if (ferramentas.has("propor_metas")) {
     return { chamadas: [["propor_metas", { texto: "Proponho duas metas pelo seu histórico.", metas: [
       { metrica: "cpm", alvo: 1000, porque: "O CPM do mês passado ficou bem abaixo disso." },
@@ -280,6 +285,19 @@ function decidir(c) {
     const pergunta = [...mensagens].reverse().find((m) => m.role === "user")
     const imagens = imagensDo(pergunta).length
     const lidas = imagens === 1 ? "1 imagem lida" : `${imagens} imagens lidas`
+    // A pergunta sobre os criativos (PD-160): os cartões com a miniatura (mostrar_widget), depois a resposta curta.
+    if (/criativ/i.test(textoDo(pergunta)) && ferramentas.has("mostrar_widget")) {
+      if (!mensagens.some((m) => (m.tool_calls ?? []).some((t) => t.function?.name === "mostrar_widget"))) {
+        const { de, ate } = ultimos30()
+        return { chamadas: [["mostrar_widget", { tipo: "grade_criativos", titulo: "Os criativos do período", de, ate, metricas: ["investimento", "resultados", "custo"], limite: 6 }]] }
+      }
+      return { chamadas: [["responder", comNulos(c, {
+        dado: "Os criativos do período estão nos cartões, com a miniatura de cada anúncio e o custo de cada um.",
+        periodo: "últimos 30 dias",
+        semDado: false,
+        sugestoes: ["qual criativo pausar?"],
+      }, OPCIONAIS_DA_RESPOSTA)]] }
+    }
     if (ultima?.role !== "tool") {
       const texto = textoDo(pergunta)
       if (/vendas da loja/i.test(texto)) {

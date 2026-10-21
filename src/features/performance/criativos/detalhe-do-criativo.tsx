@@ -22,6 +22,7 @@ import {
   ONDE_LIGAR_A_IA,
   useCriativo,
   usePublicoDosCriativos,
+  videoDoCriativo,
   type AnaliseGuardada,
   type DetalheDoCriativo,
 } from "@/lib/conta/criativos"
@@ -190,7 +191,7 @@ function Corpo({
 
       <div className="flex flex-col gap-5 p-4 pt-1">
         <div className="grid gap-4 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
-          <Miniatura src={a.miniatura} alt={a.nome} formato={a.formato ?? undefined} className="aspect-square w-full max-w-64" />
+          <Miniatura src={a.miniatura} alt={a.nome} formato={a.formato ?? undefined} video={a.formato === "video" ? () => videoDoCriativo(empresa, a.id) : null} className="aspect-[4/5] w-full max-w-64 rounded-xl" />
           <div className="flex min-w-0 flex-col gap-3 text-sm">
             {(d.avaliacao || d.saturacao) && (
               <div className="flex flex-col items-start gap-1.5">

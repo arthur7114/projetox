@@ -31,6 +31,7 @@ import { diasEntre } from "./midia.js"
 //   POST /api/empresas/:empresa/criativos/leitura { campanha, de, ate }       a IA da pessoa lê os criativos da campanha
 //   GET  /api/empresas/:empresa/criativos/:anuncio?de&ate[&campanha]          o detalhe do criativo
 //   POST /api/empresas/:empresa/criativos/:anuncio/analise                    a IA da pessoa analisa o criativo
+//   GET  /api/empresas/:empresa/criativos/:anuncio/video                      o vídeo do criativo, para tocar no cartão
 //
 // A IA roda na chave do espaço (PD-130), sem crédito (PD-131), medida como "criativos".
 
@@ -276,6 +277,22 @@ export function rotasDosCriativos(app: AppDaApi, mastra: Mastra, ambiente: Ambie
     } catch (e) {
       return falha(c, e)
     }
+  })
+
+  // O vídeo do anúncio para o cartão tocar mudo ao passar o mouse (PD-160 · direção visual de 20/10 › 3.5): o endereço
+  // da Meta, que expira; o navegador guarda por 10 minutos. Imagem, carrossel ou a Meta sem o vídeo: `url` nulo.
+  app.get("/api/empresas/:empresa/criativos/:anuncio/video", autenticado, async (c) => {
+    const empresa = empresaDe(c)
+    const anuncio = Anuncio.safeParse(c.req.param("anuncio"))
+    if (!empresa.success || !anuncio.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const hoje = new Date().toISOString().slice(0, 10)
+    const { data, error } = await banco(c).rpc("criativo_da_empresa", { p_empresa: empresa.data, p_anuncio: anuncio.data, p_de: somarDias(hoje, -1), p_ate: hoje })
+    if (error) return falha(c, error)
+    const d = data as Detalhe | null
+    if (!d) return c.json({ erro: "nao_encontrado" }, 404)
+    const url = d.formato === "video" ? await videoDoAnuncio(ambiente, empresa.data, d.criativoMeta, null) : null
+    c.header("Cache-Control", "private, max-age=600")
+    return c.json({ url })
   })
 
   app.post("/api/empresas/:empresa/criativos/:anuncio/analise", autenticado, async (c) => {

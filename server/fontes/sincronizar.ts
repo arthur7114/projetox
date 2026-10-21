@@ -15,7 +15,8 @@ import { criarMeta, ErroDaFonte, somarDias, type ClienteDaMeta, type Entidade, t
 //   primeira sincronização   do início do histórico até hoje, janela a janela; cada janela já fica gravada, e a
 //                            próxima rodada continua de onde parou (o job, a tela de Integrações ou a lacuna aberta
 //                            puxam a rodada seguinte)
-//   de hora                  os últimos 3 dias de novo: hoje, que ainda muda, e a atribuição tardia de ontem
+//   de hora                  os últimos 3 dias de novo: hoje, que ainda muda, e a atribuição tardia de ontem; depois
+//                            dos dias de todas as conexões, as miniaturas que faltam (PD-160), com o tempo que sobrar
 //   revisão, 1x por dia      os últimos 28 dias de novo: a Meta ainda corrige o dado até 28 dias depois
 //
 // Datas no fuso da conta. As fontes novas (GA4, Search Console, Nuvemshop, RD Station CRM e HubSpot · PD-126) andam na
@@ -83,45 +84,105 @@ export function tipoDaRodada(c: Pick<NaFila, "estado" | "revisada_em">, agora = 
 const min = (a: string, b: string) => (a < b ? a : b)
 const max = (a: string, b: string) => (a > b ? a : b)
 
-/** Até quantas miniaturas uma rodada copia e quanto tempo dela isso pode levar (o resto fica para a próxima revisão). */
+/** Até quantas miniaturas uma rodada copia e quanto tempo dela isso pode levar (o resto fica para a próxima rodada). */
 const MINIATURAS_POR_RODADA = 80
 const TEMPO_DAS_MINIATURAS_MS = 25_000
+/** Na rodada de hora, as miniaturas só começam se sobrar isto do tempo da rodada (a importação dos dias vem antes). */
+const SOBRA_PARA_AS_MINIATURAS_MS = 8_000
 const BUCKET = "criativos"
 const EXTENSAO: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" }
+
+export type MiniaturasDaRodada = { copiadas: number; tentadas: number }
 
 /**
  * Copia para o Storage as miniaturas dos anúncios que precisam (PD-107): sem cópia, criativo trocado ou cópia velha
  * (`fonte_miniaturas_a_copiar`). O endereço da Meta expira; a cópia fica no bucket público `criativos`, em
  * `<conexão>/<anúncio>-<criativo>.<ext>`, e o banco guarda o endereço público. Falha numa imagem não para a
- * sincronização: ela tenta de novo na próxima revisão.
+ * sincronização. O que não deu cópia fica anotado como tentado, com o formato (PD-160): o anúncio sem imagem na Meta,
+ * o que falhou ao baixar e, quando a rodada sabe quais estavam sem miniatura (`pendentes`), o que a Meta não listou
+ * (o arquivado). Esses só voltam a ser buscados depois de 20 h; o que ficou de fora pelo limite ou pelo tempo, não.
  */
-export async function copiarMiniaturas(banco: SupabaseClient, meta: Pick<ClienteDaMeta, "baixarImagem">, conexao: string, entidades: Entidade[], ate: number): Promise<number> {
-  const comImagem = entidades.filter((e) => e.nivel === "anuncio" && e.imagem)
-  if (!comImagem.length) return 0
-  const pedir = (await chamar(banco, "fonte_miniaturas_a_copiar", {
-    p_conexao: conexao,
-    p_linhas: comImagem.map((e) => ({ id: e.id, criativo: e.imagem?.criativo })),
-    p_limite: MINIATURAS_POR_RODADA,
-  })) as string[]
-  const porId = new Map(comImagem.map((e) => [e.id, e]))
+export async function copiarMiniaturas(
+  banco: SupabaseClient,
+  meta: Pick<ClienteDaMeta, "baixarImagem">,
+  conexao: string,
+  entidades: Entidade[],
+  ate: number,
+  pendentes: string[] = [],
+): Promise<MiniaturasDaRodada> {
+  const anuncios = entidades.filter((e) => e.nivel === "anuncio")
+  // Os anúncios no ar primeiro: com o lote limitado, a miniatura que a tela mostra hoje chega antes.
+  const comImagem = anuncios.filter((e) => e.imagem).sort((a, b) => Number(b.status === "ACTIVE") - Number(a.status === "ACTIVE"))
+  const tentadas = new Map<string, Entidade["formato"]>()
+  // Sem imagem na Meta: nada a copiar; o formato, quando veio, fica gravado.
+  for (const e of anuncios) if (!e.imagem) tentadas.set(e.id, e.formato)
+  // Sem miniatura no banco e fora da lista da Meta (arquivado, excluído): a Meta não dá a imagem.
+  const listados = new Set(anuncios.map((e) => e.id))
+  for (const id of pendentes) if (!listados.has(id)) tentadas.set(id, undefined)
+
   const feitas: { id: string; criativo: string; url: string; formato: string }[] = []
-  for (const id of pedir ?? []) {
-    if (Date.now() > ate) break
-    const img = porId.get(id)?.imagem
-    if (!img) continue
-    const baixada = await meta.baixarImagem(img.origem)
-    if (!baixada) continue
-    const caminho = `${conexao}/${id.replace(/\W/g, "")}-${img.criativo.replace(/\W/g, "")}.${EXTENSAO[baixada.tipo] ?? "jpg"}`
-    const { error } = await banco.storage.from(BUCKET).upload(caminho, baixada.bytes, { contentType: baixada.tipo, upsert: true, cacheControl: "604800" })
-    if (error) {
-      console.error("sincronizar: miniatura", id, error.message)
-      continue
+  if (comImagem.length) {
+    // Todos os que precisam, na ordem acima (o banco não garante a ordem); a rodada copia até o limite ou o tempo.
+    const ordem = new Map(comImagem.map((e, i) => [e.id, i]))
+    const pedir = (((await chamar(banco, "fonte_miniaturas_a_copiar", {
+      p_conexao: conexao,
+      p_linhas: comImagem.map((e) => ({ id: e.id, criativo: e.imagem?.criativo })),
+      p_limite: 500,
+    })) ?? []) as string[]).sort((a, b) => (ordem.get(a) ?? 0) - (ordem.get(b) ?? 0))
+    const porId = new Map(comImagem.map((e) => [e.id, e]))
+    for (const id of pedir.slice(0, MINIATURAS_POR_RODADA)) {
+      if (Date.now() > ate) break
+      const img = porId.get(id)?.imagem
+      if (!img) continue
+      const baixada = await meta.baixarImagem(img.origem)
+      if (!baixada) {
+        tentadas.set(id, img.formato)
+        continue
+      }
+      const caminho = `${conexao}/${id.replace(/\W/g, "")}-${img.criativo.replace(/\W/g, "")}.${EXTENSAO[baixada.tipo] ?? "jpg"}`
+      const { error } = await banco.storage.from(BUCKET).upload(caminho, baixada.bytes, { contentType: baixada.tipo, upsert: true, cacheControl: "604800" })
+      if (error) {
+        console.error("sincronizar: miniatura", id, error.message)
+        tentadas.set(id, img.formato)
+        continue
+      }
+      const url = banco.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl
+      feitas.push({ id, criativo: img.criativo, url, formato: img.formato })
     }
-    const url = banco.storage.from(BUCKET).getPublicUrl(caminho).data.publicUrl
-    feitas.push({ id, criativo: img.criativo, url, formato: img.formato })
+    if (feitas.length) await chamar(banco, "fonte_gravar_miniaturas", { p_conexao: conexao, p_linhas: feitas })
   }
-  if (feitas.length) await chamar(banco, "fonte_gravar_miniaturas", { p_conexao: conexao, p_linhas: feitas })
-  return feitas.length
+  // A anotação é da migration de 20/10 (PD-160): sem ela no banco, a cópia segue e a anotação fica para depois.
+  if (tentadas.size)
+    await chamar(banco, "fonte_marcar_miniaturas_tentadas", { p_conexao: conexao, p_linhas: [...tentadas].map(([id, formato]) => ({ id, ...(formato ? { formato } : {}) })) }).catch((e) =>
+      console.error("sincronizar: miniaturas tentadas", conexao, e instanceof Error ? e.message : e),
+    )
+  return { copiadas: feitas.length, tentadas: tentadas.size }
+}
+
+/**
+ * Os anúncios da conexão ainda sem miniatura e sem tentativa recente (PD-160). Sem a função no banco, nenhum: a rodada
+ * de hora segue como antes.
+ */
+async function anunciosSemMiniatura(banco: SupabaseClient, conexao: string): Promise<string[]> {
+  const { data, error } = await banco.rpc("fonte_anuncios_sem_miniatura", { p_conexao: conexao, p_limite: 500 })
+  if (error) {
+    if (error.code !== "PGRST202") console.error("sincronizar: anúncios sem miniatura", conexao, error.message)
+    return []
+  }
+  return (data ?? []) as string[]
+}
+
+/**
+ * As miniaturas da rodada de hora (PD-160): com anúncio sem miniatura, busca os criativos na Meta e copia um lote, com o
+ * que sobrou do tempo da rodada (até 25 s), depois da importação dos dias. Sem anúncio pendente, nem chama a Meta.
+ */
+async function miniaturasDaRodadaDeHora(banco: SupabaseClient, meta: ClienteDaMeta, token: string, c: NaFila, fim: number): Promise<void> {
+  if (fim - Date.now() < SOBRA_PARA_AS_MINIATURAS_MS) return
+  const pendentes = await anunciosSemMiniatura(banco, c.id)
+  if (!pendentes.length) return
+  const entidades = await meta.entidades(token, c.conta_id, c.moeda)
+  const r = await copiarMiniaturas(banco, meta, c.id, entidades, Math.min(fim - 5_000, Date.now() + TEMPO_DAS_MINIATURAS_MS), pendentes)
+  console.log(`sincronizar: miniaturas da rodada de hora ${c.id}: ${r.copiadas} copiadas, ${r.tentadas} sem imagem (${pendentes.length} pendentes)`)
 }
 
 /** Nomes que só as métricas trazem (campanha arquivada não vem na lista de campanhas): gravados sem status. */
@@ -159,6 +220,8 @@ export async function sincronizarFila(ambiente: Ambiente, opcoes: { empresa?: st
   const prazo = `${Math.ceil(opcoes.orcamentoMs / 1000) + 60} seconds`
 
   const fila = (await chamar(banco, "fontes_a_sincronizar", { p_limite: opcoes.limite, p_prazo: prazo, p_empresa: opcoes.empresa ?? null })) as NaFila[]
+  // As miniaturas que faltam nas rodadas de hora (PD-160): depois dos dias de todas as conexões, com o tempo que sobrar.
+  const depois: { conexao: string; fazer: () => Promise<void> }[] = []
   for (const c of fila) {
     resumo.conexoes++
     const conector = c.fonte === "meta_ads" ? null : conectorPara(fontes, c.fonte)
@@ -166,9 +229,10 @@ export async function sincronizarFila(ambiente: Ambiente, opcoes: { empresa?: st
     if (c.fonte === "meta_ads" ? !fontes.meta : !conector) continue
     const tipo = tipoDaRodada(c)
     try {
-      const r = conector ? await sincronizarFonte(banco, conector, cofre, c, fim) : await sincronizarMeta(banco, fontes.meta!, cofre, c, fim)
+      const r: { janelas: number; linhas: number; depois?: () => Promise<void> } = conector ? await sincronizarFonte(banco, conector, cofre, c, fim) : await sincronizarMeta(banco, fontes.meta!, cofre, c, fim)
       resumo.janelas += r.janelas
       resumo.linhas += r.linhas
+      if (r.depois) depois.push({ conexao: c.id, fazer: r.depois })
     } catch (e) {
       resumo.falhas++
       const erro = e instanceof ErroDaFonte ? e : null
@@ -184,6 +248,10 @@ export async function sincronizarFila(ambiente: Ambiente, opcoes: { empresa?: st
         p_proxima: new Date(Date.now() + espera * 60_000).toISOString(),
       }).catch((x) => console.error("sincronizar: fonte_falhou:", x))
     }
+  }
+  for (const d of depois) {
+    if (fim - Date.now() < SOBRA_PARA_AS_MINIATURAS_MS) break
+    await d.fazer().catch((e) => console.error("sincronizar: miniaturas da rodada de hora", d.conexao, e instanceof Error ? e.message : e))
   }
   return resumo
 }
@@ -217,10 +285,13 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
         console.error("sincronizar: públicos dos conjuntos", c.id, e instanceof Error ? e.message : e),
       )
     // As miniaturas, com uma fatia do tempo da rodada: a importação dos dias vem antes de tudo.
-    await copiarMiniaturas(banco, meta, c.id, entidades, Math.min(fim - 5_000, Date.now() + TEMPO_DAS_MINIATURAS_MS)).catch((e) =>
+    const pendentes = await anunciosSemMiniatura(banco, c.id)
+    await copiarMiniaturas(banco, meta, c.id, entidades, Math.min(fim - 5_000, Date.now() + TEMPO_DAS_MINIATURAS_MS), pendentes).catch((e) =>
       console.error("sincronizar: miniaturas", c.id, e instanceof Error ? e.message : e),
     )
   }
+  // Na de hora, as miniaturas que faltam ficam para depois dos dias de todas as conexões da fila (PD-160).
+  const depois = tipo === "hora" ? () => miniaturasDaRodadaDeHora(banco, meta, token, c, fim) : undefined
 
   let janelas = 0
   let linhas = 0
@@ -228,7 +299,7 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
   // Nada entre o último dia importado e hoje: a rodada só fecha.
   if (de > hoje) {
     await chamar(banco, "fonte_concluir_rodada", { p_conexao: c.id, p_tipo: tipo, p_de: null, p_ate: c.sincronizada_ate ?? somarDias(desde, -1), p_linhas: 0, p_concluiu: true, p_proxima: proximaRodada().toISOString() })
-    return { janelas, linhas }
+    return { janelas, linhas, depois }
   }
   while (de <= hoje) {
     if (Date.now() > fim) {
@@ -273,7 +344,7 @@ async function sincronizarMeta(banco: SupabaseClient, cfg: ConfigDaMeta, cofre: 
     linhas += dias.length
     de = somarDias(ate, 1)
   }
-  return { janelas, linhas }
+  return { janelas, linhas, depois }
 }
 
 /** Linhas em lotes de 1000; o primeiro lote limpa a janela nos recortes dados. */

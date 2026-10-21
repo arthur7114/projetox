@@ -1,3 +1,5 @@
+import { ImageIcon, Layers, Play } from "lucide-react"
+import { useId } from "react"
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, Pie, PieChart, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis, ZAxis } from "recharts"
 
 import { cascataDaMeta, formatar, formatarEixo, passosDaCascata, ritmoDaMeta, rotuloDaCategoria, type PassoDaCascata } from "@shared/widgets/calculos"
@@ -18,11 +20,13 @@ const dominio = (u: Unidade | undefined): [number | ((n: number) => number), num
 
 type Ponto = Record<string, number | string | null>
 
-function Dica({ active, payload, linhas, cx, titulo }: { active?: boolean; payload?: { payload: Ponto }[]; linhas: { chave: string; rotulo: string; unidade?: Unidade; tracejada?: boolean }[]; cx: ContextoDoWidget; titulo?: (p: Ponto) => string }) {
+function Dica({ active, payload, linhas, cx, titulo, imagem }: { active?: boolean; payload?: { payload: Ponto }[]; linhas: { chave: string; rotulo: string; unidade?: Unidade; tracejada?: boolean }[]; cx: ContextoDoWidget; titulo?: (p: Ponto) => string; imagem?: (p: Ponto) => string | null | undefined }) {
   if (!active || !payload?.length) return null
   const p = payload[0].payload
+  const src = imagem?.(p)
   return (
     <div className="grid min-w-44 gap-1 rounded-lg border bg-popover px-3 py-2 text-xs shadow-sm">
+      {src && <img src={src} alt="" className="mb-1 aspect-square w-24 rounded-md border object-cover" />}
       <span className="text-muted-foreground">{titulo ? titulo(p) : rotuloDaCategoria(String(p.categoria ?? ""))}</span>
       {linhas.map((l) => (
         <span key={l.chave} className={cn("flex justify-between gap-4", l.tracejada && "text-muted-foreground")}>
@@ -341,13 +345,45 @@ export function RitmoMeta({ w, cx }: Props<"ritmo_meta">) {
   )
 }
 
-/** Dispersão: cada ponto uma entidade; o tamanho, quando há, é a terceira medida. */
+type PontoDaDispersao = WidgetDo<"dispersao">["dados"]["pontos"][number]
+const ICONE_DO_FORMATO = { imagem: ImageIcon, video: Play, carrossel: Layers } as const
+
+/**
+ * O ponto de um criativo na dispersão (PD-160): a miniatura num círculo, com o anel na cor da avaliação; sem a
+ * miniatura, o círculo neutro com o ícone do formato.
+ */
+function PontoComMiniatura({ cx = 0, cy = 0, payload, cor }: { cx?: number; cy?: number; payload?: PontoDaDispersao; cor: string }) {
+  const id = useId().replace(/:/g, "")
+  const r = 13
+  const Icone = ICONE_DO_FORMATO[payload?.formato ?? "imagem"]
+  return (
+    <g data-slot="ponto-com-miniatura">
+      <circle cx={cx} cy={cy} r={r + 2.5} fill={cor} />
+      {payload?.miniatura ? (
+        <>
+          <clipPath id={`m${id}`}>
+            <circle cx={cx} cy={cy} r={r} />
+          </clipPath>
+          <image href={payload.miniatura} x={cx - r} y={cy - r} width={r * 2} height={r * 2} clipPath={`url(#m${id})`} preserveAspectRatio="xMidYMid slice" />
+        </>
+      ) : (
+        <>
+          <circle cx={cx} cy={cy} r={r} fill="var(--muted)" />
+          <Icone x={cx - 6} y={cy - 6} width={12} height={12} className="text-muted-foreground" strokeWidth={1.75} />
+        </>
+      )}
+    </g>
+  )
+}
+
+/** Dispersão: cada ponto uma entidade; o tamanho, quando há, é a terceira medida. Ponto de criativo leva a miniatura. */
 export function Dispersao({ w, cx }: Props<"dispersao">) {
   const { eixoX, eixoY, pontos } = w.dados
   const config: ChartConfig = { pontos: { label: w.titulo, color: "var(--chart-5)" } }
   const desc = resumoDoWidget(w)
   const comTamanho = pontos.some((p) => p.tamanho !== undefined)
   const comTom = pontos.some((p) => p.tom)
+  const comMiniatura = pontos.some((p) => p.miniatura !== undefined)
   return (
     <div className="flex flex-col gap-2">
       <p className="sr-only">{desc}</p>
@@ -367,12 +403,21 @@ export function Dispersao({ w, cx }: Props<"dispersao">) {
                 ]}
                 cx={cx}
                 titulo={(p) => String(p.rotulo)}
+                imagem={comMiniatura ? (p) => (p as unknown as PontoDaDispersao).miniatura : undefined}
               />
             }
           />
-          <Scatter data={pontos} fill="var(--color-pontos)" fillOpacity={0.75} isAnimationActive={false}>
-            {comTom && pontos.map((p, i) => <Cell key={i} fill={p.tom ? COR_DO_TOM[p.tom] : "var(--color-pontos)"} />)}
-          </Scatter>
+          {comMiniatura ? (
+            <Scatter
+              data={pontos}
+              isAnimationActive={false}
+              shape={(props: { cx?: number; cy?: number; payload?: PontoDaDispersao }) => <PontoComMiniatura {...props} cor={props.payload?.tom ? COR_DO_TOM[props.payload.tom] : "var(--color-pontos)"} />}
+            />
+          ) : (
+            <Scatter data={pontos} fill="var(--color-pontos)" fillOpacity={0.75} isAnimationActive={false}>
+              {comTom && pontos.map((p, i) => <Cell key={i} fill={p.tom ? COR_DO_TOM[p.tom] : "var(--color-pontos)"} />)}
+            </Scatter>
+          )}
         </ScatterChart>
       </ChartContainer>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-muted-foreground">

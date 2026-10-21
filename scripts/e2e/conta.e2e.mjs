@@ -2,8 +2,9 @@
 // aqui (11 · PD-087), pessoas e convites (12 · PD-053 · PD-078), a IA do espaço pelo OpenRouter contra um OpenRouter de
 // mentira (14 · PD-088), a Meta Ads de verdade contra uma Meta de mentira (14 · PD-043 · PD-055 · PD-060), o Perguntar à
 // IA com imagem, com e sem a Meta Ads (05 · PD-089), o Marketing OS (06 · 06.1 · PD-090), os Dashboards por prompt e por
-// link (16 · PD-091 · PD-096), Relatórios e Resumos da IA (08 · PD-092), o sino (PD-093) e o Mercado (PD-110). O que cada parte
-// confere está em README.md. Fotos em $E2E_CACHE/fotos.
+// link (16 · PD-091 · PD-096), Relatórios e Resumos da IA (08 · PD-092), o sino (PD-093) e o Mercado (PD-110), com o
+// microfone em toda caixa de conversa e as miniaturas dos criativos em toda tela que mostra criativo (PD-160 · PD-161). O
+// que cada parte confere está em README.md. Fotos em $E2E_CACHE/fotos.
 import { readFileSync, mkdirSync, writeFileSync } from "node:fs"
 import { deflateSync, crc32 } from "node:zlib"
 import { chromium } from "playwright-core"
@@ -115,6 +116,41 @@ async function esperarMeta(p, texto, ms = 30000) {
   return deu
 }
 
+/** A caixa de conversa única (PD-105) pelo nome do campo, e o microfone dela (o ditado de mentira do roteiro). */
+// O `has` do filtro procura dentro da caixa: o campo vem da página, não do escopo (senão procuraria o escopo na caixa).
+const caixaDe = (escopo, rotulo) => escopo.locator('[data-slot="caixa-de-conversa"]').filter({ has: (typeof escopo.page === "function" ? escopo.page() : escopo).getByRole("textbox", { name: rotulo }) })
+const microfoneDe = (escopo, rotulo) => caixaDe(escopo, rotulo).getByRole("button", { name: "Ditar por voz" })
+/** As caixas que mostraram o microfone, para o resumo no fim. */
+const comMicrofone = []
+async function temMicrofone(escopo, rotulo, onde) {
+  const tem = await visivel(microfoneDe(escopo, rotulo), 10000)
+  ok(tem, `${onde}: a caixa de conversa tem o microfone`)
+  if (tem) comMicrofone.push(onde)
+  return tem
+}
+/** Miniatura copiada para o Storage (o endereço https do bucket criativos), já carregada na tela. */
+const MINIATURA = 'img[src*="/storage/v1/object/public/criativos/"]'
+async function miniaturaCarregada(escopo, ms = 10000) {
+  // A visível: a tabela tem também o desenho do celular, escondido na tela larga.
+  const img = escopo.locator(`${MINIATURA}:visible`).first()
+  if (!(await visivel(img, ms))) return false
+  return ate(() => img.evaluate((i) => i.complete && i.naturalWidth > 0), 8000)
+}
+/** As fotos da tela em 1440 e 390 px (auditar-tela), com a conferência de rolagem lateral; volta ao tamanho de antes. */
+async function fotosEm(p, foto, preparar) {
+  const antes = p.viewportSize()
+  let semRolagem = true
+  for (const [largura, altura] of [[1440, 900], [390, 844]]) {
+    await p.setViewportSize({ width: largura, height: altura })
+    await p.waitForTimeout(400)
+    if (preparar) await preparar()
+    await p.screenshot({ path: `${FOTOS}/${foto}-${largura}.png`, fullPage: true })
+    semRolagem = semRolagem && (await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+  }
+  if (antes) await p.setViewportSize(antes)
+  return semRolagem
+}
+
 /** Em 390 px (o celular), sem rolagem lateral: a foto e a conferência; volta ao tamanho de antes. */
 async function noCelular(p, foto) {
   const antes = p.viewportSize()
@@ -129,8 +165,41 @@ async function noCelular(p, foto) {
 const browser = await chromium.launch({ executablePath: process.env.E2E_CHROMIUM ?? "/opt/pw-browsers/chromium" })
 const errosDeConsole = []
 const pendentes = new Map()
-async function novaAba(viewport = { width: 1280, height: 860 }) {
-  const ctx = await browser.newContext({ viewport, locale: "pt-BR" })
+async function novaAba(viewport = { width: 1280, height: 860 }, { ditado = true } = {}) {
+  // O gateway em TLS tem certificado de teste: a miniatura e a imagem da Meta de mentira abrem mesmo assim.
+  const ctx = await browser.newContext({ viewport, locale: "pt-BR", ignoreHTTPSErrors: true })
+  // O ditado (PD-105): um reconhecimento de fala de mentira, que "ouve" o que o roteiro pôs em window.__fala; sem ele
+  // (`ditado: false`), o navegador sem reconhecimento de fala, onde o microfone some.
+  await ctx.addInitScript((comDitado) => {
+    if (!comDitado) {
+      delete window.SpeechRecognition
+      delete window.webkitSpeechRecognition
+      return
+    }
+    class Reconhecimento extends EventTarget {
+      lang = ""
+      continuous = false
+      interimResults = false
+      onresult = null
+      onerror = null
+      onend = null
+      start() {
+        window.__ditados = (window.__ditados ?? 0) + 1
+        this.vivo = true
+        setTimeout(() => this.vivo && this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: window.__fala ?? "quais criativos foram melhor?" } }] }), 200)
+      }
+      stop() {
+        this.vivo = false
+        setTimeout(() => this.onend?.(), 0)
+      }
+      abort() {
+        this.vivo = false
+        this.onend?.()
+      }
+    }
+    window.SpeechRecognition = Reconhecimento
+    window.webkitSpeechRecognition = Reconhecimento
+  }, ditado)
   // Diagnóstico: toda troca da empresa aberta fica registrada com o endereço e a pilha de quem trocou.
   await ctx.addInitScript(() => {
     const gravar = Storage.prototype.setItem
@@ -426,10 +495,24 @@ try {
   const c1 = await gw("/teste/contagem")
   ok(c1.dias.act_111 > 0 && c1.so_nome === 3, `métricas por dia e o nome da campanha arquivada (${JSON.stringify(c1)})`)
   ok(c1.tokens_cifrados === 1, "o token da Meta fica cifrado no banco")
+  // As miniaturas dos criativos (PD-107 · PD-160): a primeira sincronização copia a imagem e o quadro do vídeo para o
+  // Storage, e o carrossel sem imagem na Meta fica com o formato, para o quadro neutro.
+  ok(c1.miniaturas === 2 && c1.arquivos === 2 && c1.formatos["111-a1"] === "video" && c1.formatos["111-a4"] === "imagem" && c1.formatos["111-a2"] === "carrossel", `a primeira sincronização copia as miniaturas e anota o formato do carrossel sem imagem (${JSON.stringify({ miniaturas: c1.miniaturas, arquivos: c1.arquivos, formatos: c1.formatos })})`)
+  // O estado de produção em 20/10: anúncios importados antes de a cópia existir e a revisão do dia já feita.
+  const zeradas = await gw("/teste/sem-miniaturas", {})
+  ok(zeradas.anuncios >= 4 && (await gw("/teste/contagem")).miniaturas === 0, `sem nenhuma miniatura, como os 221 anúncios de 20/10 (${zeradas.anuncios} anúncios)`)
+  await gw("/teste/vencer", {})
+  const antesDaHora = await gw("/meta/registro")
   // ── 4c. As telas da empresa real lendo a Meta Ads (fase 3 · PD-083) ───────────────────────────────────────────
   // A Meta de mentira faz a Prospecção gastar 60% mais nos últimos 7 dias com as mesmas compras.
   // A IA que roda sozinha (fase 4 · PD-084): o job, depois das rodadas, lê os achados que abriram e escreve os Insights.
   const comIa = await job()
+  // A rodada de hora (3 dias) achou anúncios sem miniatura: buscou os criativos na Meta e copiou, depois dos dias.
+  const depoisDaHora = await gw("/meta/registro")
+  const comAsMiniaturas = await gw("/teste/contagem")
+  const diasDaHora = depoisDaHora.insights.slice(antesDaHora.insights.length)
+  ok(diasDaHora.length === 1 && diasDaHora[0].since === somar(hojeSP, -2) && depoisDaHora.anuncios === antesDaHora.anuncios + 1 && comAsMiniaturas.miniaturas === 2 && comAsMiniaturas.formatos["111-a2"] === "carrossel", `a rodada de hora copia as miniaturas que faltavam, sem esperar a revisão do dia (${JSON.stringify({ dias: diasDaHora, anuncios: depoisDaHora.anuncios - antesDaHora.anuncios, miniaturas: comAsMiniaturas.miniaturas })})`)
+  ok(depoisDaHora.imagens.length > antesDaHora.imagens.length, "as imagens vêm do CDN da Meta (de mentira), em https")
   ok(comIa.corpo.leituras >= 3 && comIa.corpo.insights === 1, `job: a leitura dos achados de Precisa de ação e os Insights do dia (${JSON.stringify(comIa.corpo)})`)
   const doJob = (await openrouter()).chamadas.filter((r) => r.ferramentas.includes("escrever_leitura") || r.ferramentas.includes("escrever_insights"))
   const chaveDoEspaco = doJob[0]?.chave
@@ -471,6 +554,21 @@ try {
   ok(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "Início em 390 px: sem rolagem lateral")
   await a.screenshot({ path: `${FOTOS}/01-empresa-real-390.png`, fullPage: true })
   if (larguraDoInicio) await a.setViewportSize(larguraDoInicio)
+  // A caixa do Início na coluna de leitura (PD-161), com o microfone: o ditado em português põe a fala no campo, Esc
+  // para, e a pergunta sobre os criativos volta com os cartões e a miniatura de cada um (PD-160).
+  const larguraDaCaixa = await a.locator("[data-conversa-da-tela]").evaluate((e) => e.getBoundingClientRect().width)
+  ok(larguraDaCaixa <= 721 && larguraDaCaixa >= 600, `Início: a conversa na coluna de leitura de 720 px, não na largura da página (${Math.round(larguraDaCaixa)} px)`)
+  await temMicrofone(a, "Pergunte sobre a sua conta", "Início")
+  await microfoneDe(a, "Pergunte sobre a sua conta").click()
+  ok(await visivel(caixaDe(a, "Pergunte sobre a sua conta").getByRole("button", { name: "Parar o ditado" })) && await visivel(caixaDe(a, "Pergunte sobre a sua conta").getByText("Ouvindo…")), "ditar: o microfone ouve, com as barras da marca no lugar do ícone")
+  ok(await ate(async () => (await campoDoInicio.inputValue()) === "quais criativos foram melhor?", 5000), "a fala entra no campo, sem enviar sozinha")
+  await campoDoInicio.press("Escape")
+  ok(await visivel(microfoneDe(a, "Pergunte sobre a sua conta")), "Esc para o ditado e o texto fica")
+  await campoDoInicio.press("Enter")
+  const gradeDoInicio = respostaDoInicio.locator('[data-tipo="grade_criativos"]')
+  ok(await visivel(gradeDoInicio, 20000) && await miniaturaCarregada(gradeDoInicio), "Início: a resposta sobre os criativos traz os cartões com a miniatura de cada um")
+  ok(await visivel(gradeDoInicio.getByRole("img", { name: /Carrossel: carrossel, sem prévia/ })), "e o criativo sem imagem na Meta, o quadro neutro com o formato")
+  ok(await fotosEm(a, "01-inicio-criativos"), "Início com a resposta dos criativos em 1440 e 390 px, sem rolagem lateral")
 
   await a.goto(`${APP}/performance`)
   // Os últimos 7 dias sempre têm dado na Meta de mentira (o mês de hoje pode estar no dia 1).
@@ -500,12 +598,22 @@ try {
   ok(await visivel(cartoesDeCriativo.getByText(/^(Sem avaliação|Acima da média|Na média|Abaixo da média)$/)), "a avaliação do criativo, em tag")
   ok(await visivel(cartoesDeCriativo.getByText(/^No ar desde \d+ \w+ · R\$\s[\d.,]+ por dia$/)), "desde quando está no ar e o investimento por dia")
   ok(await visivel(cartoesDeCriativo.getByText("Custo por compra")), "os números de destaque de performance")
+  ok(await miniaturaCarregada(cartoesDeCriativo), "os cartões com a miniatura do criativo, copiada para o Storage (PD-160)")
+  ok(await visivel(cartoesDeCriativo.getByLabel("Vídeo", { exact: true })), "o vídeo leva a marca do formato sobre a miniatura")
+  // Passar o mouse no vídeo toca o vídeo mudo, pelo endereço que a API pede à Meta (direção visual de 20/10 › 3.5).
+  const pedidoDoVideo = a.waitForRequest((r) => /\/meta\/videos\/111-a1\.mp4$/.test(r.url()), { timeout: 15000 }).then(() => true, () => false)
+  await cartoesDeCriativo.locator('[data-slot="miniatura"]').first().hover()
+  ok(await pedidoDoVideo, "passar o mouse no cartão do vídeo toca o vídeo, mudo")
+  ok((await gw("/meta/registro")).videos.includes("111-a1"), "o endereço do vídeo vem da Meta, com o token da conexão")
+  await a.mouse.move(0, 0)
   await criativos.getByRole("button", { name: "Lista" }).click()
   const listaDeCriativos = criativos.getByRole("table", { name: "Anúncios e criativos, para comparar" })
   ok(await visivel(listaDeCriativos.getByRole("link", { name: "Vídeo 1" })), "a lista, para comparar")
+  ok(await miniaturaCarregada(listaDeCriativos), "a lista com a miniatura na primeira coluna")
   ok(await visivel(listaDeCriativos.getByText("Frequência por dia")) && await visivel(listaDeCriativos.getByText("% do investimento do conjunto")), "a lista com frequência e % do investimento do conjunto")
   await criativos.getByRole("button", { name: "Matriz" }).click()
   ok(await visivel(criativos.getByRole("combobox", { name: "Eixos" })) && (await criativos.getByText(/^Os criativos na matriz: Vídeo 1, (Sem avaliação|Acima da média|Na média|Abaixo da média)\.$/).count()) === 1, "a matriz de dispersão, com os eixos à escolha")
+  ok(await ate(async () => (await criativos.locator('[data-slot="ponto-com-miniatura"] image').count()) >= 1), "a matriz com a miniatura de cada criativo no lugar do ponto")
   await a.getByRole("table", { name: /Conjuntos de anúncios de Prospecção/ }).getByRole("button", { name: /Expandir Interesses/ }).click()
   ok(await visivel(criativos.getByText("Só os criativos de Interesses: 1 de 1.")), "abrir o conjunto filtra os criativos embaixo")
   await criativos.getByRole("button", { name: "Mostrar todos" }).click()
@@ -523,6 +631,7 @@ try {
   await a.waitForURL(/\?criativo=111-a1$/)
   const detalhe = a.getByRole("dialog")
   ok(await visivel(detalhe.getByRole("heading", { name: "Vídeo 1" })), "clicar no criativo abre o detalhe")
+  ok(await miniaturaCarregada(detalhe), "o detalhe com a miniatura grande")
   ok(await visivel(detalhe.getByText(/^No ar desde/)) && await visivel(detalhe.getByText("Investimento por dia", { exact: true })), "detalhe: vigência e investimento por dia")
   ok(await visivel(detalhe.getByText("Os últimos 7 dias", { exact: true })), "detalhe: a minilinha dos últimos 7 dias")
   await detalhe.getByRole("button", { name: "Analisar com IA" }).click()
@@ -553,6 +662,13 @@ try {
   await a.setViewportSize({ width: 1280, height: 860 })
   await a.goto(`${APP}/performance`)
   ok(await visivel(a.getByRole("region", { name: "Melhores criativos da conta" }), 15000), "Desempenho: o histórico dos melhores criativos da conta")
+  const melhores = a.getByRole("region", { name: "Melhores criativos da conta" })
+  ok(await visivel(melhores.getByText("Oferta da semana")) && await miniaturaCarregada(melhores), "os melhores criativos da conta com a miniatura")
+  // O Remarketing: a oferta com a imagem e o carrossel sem imagem na Meta, no quadro neutro com o formato, nunca um buraco.
+  await a.goto(`${APP}/performance/campaigns/111-c2`)
+  const doRemarketing = a.getByRole("region", { name: "Anúncios e criativos" })
+  ok(await visivel(doRemarketing.getByRole("img", { name: /Carrossel: carrossel, sem prévia/ }), 15000) && await miniaturaCarregada(doRemarketing), "o criativo sem miniatura mostra o quadro neutro com o formato; o outro, a miniatura")
+  ok(await fotosEm(a, "02.3-criativos-remarketing", () => doRemarketing.scrollIntoViewIfNeeded()), "a campanha com o quadro neutro em 1440 e 390 px, sem rolagem lateral")
 
   await a.goto(`${APP}/goals`)
   ok(await visivel(a.getByText(/Nenhuma meta em \w+/)), "Metas real: sem meta no mês")
@@ -568,6 +684,7 @@ try {
   ok(await visivel(a.locator('[data-slot="widget"][data-tipo="progresso_meta"]')), "Metas: o progresso de cada meta, pela biblioteca de widgets")
   ok(!(await a.getByText("Regras de detecção", { exact: true }).count()), "as regras de detecção saem da tela (a detecção segue no banco)")
   const pedidoDeMetas = a.getByRole("textbox", { name: "Diga o que quer alcançar este mês" })
+  await temMicrofone(a, "Diga o que quer alcançar este mês", "Metas")
   await pedidoDeMetas.fill("sugira as metas pelo meu histórico")
   await pedidoDeMetas.press("Enter")
   const propostas = a.getByRole("region", { name: "Metas propostas" })
@@ -576,6 +693,12 @@ try {
   ok(await visivel(a.getByRole("table", { name: /Metas de/ }).getByText("CPM", { exact: true })) && await visivel(propostas.getByText("Aceita", { exact: true })), "aceitar uma meta proposta grava a meta")
   await a.screenshot({ path: `${FOTOS}/07-metas-real.png`, fullPage: true })
   ok(await noCelular(a, "07-metas-real"), "Metas em 390 px, sem rolagem lateral")
+  // Contexto da empresa › Conversar com a IA (PD-129): a resposta sai pela caixa única, com o microfone.
+  await a.goto(`${APP}/settings?secao=context`)
+  await a.getByRole("button", { name: "Conversar com a IA" }).click()
+  await temMicrofone(a, "Sua resposta", "Contexto da empresa")
+  await a.getByRole("region", { name: "Conversa sobre a empresa" }).screenshot({ path: `${FOTOS}/12-contexto-conversa.png` })
+  await a.getByRole("button", { name: "Fechar a conversa" }).first().click()
   // Comece por aqui lê o estado de verdade de cada passo: Meta Ads, IA e metas feitas; o convite aguarda o aceite.
   await a.goto(`${APP}/onboarding?passos=1`)
   ok(await visivel(a.getByText("3 de 5 feitos.")), "Comece por aqui depois de conectar: 3 de 5 feitos")
@@ -667,6 +790,20 @@ try {
   await painel.getByRole("button", { name: "Tirar campanhas.png" }).click()
   await campo.fill("")
   await painel.getByRole("button", { name: "Fechar" }).click()
+  // Os criativos no Perguntar à IA (PD-160): a resposta traz os cartões com a miniatura; o microfone no painel e no
+  // expandido, e o expandido na coluna de leitura (PD-161).
+  await a.getByRole("button", { name: "Perguntar à IA" }).click()
+  await temMicrofone(painel, "Pergunte sobre os dados desta tela", "Perguntar à IA (painel)")
+  await campo.fill("quais criativos foram melhor?")
+  await campo.press("Enter")
+  ok(await visivel(painel.locator('[data-tipo="grade_criativos"]'), 20000) && await miniaturaCarregada(painel.locator('[data-tipo="grade_criativos"]')), "Perguntar à IA: a resposta sobre os criativos com a miniatura de cada um")
+  await painel.getByRole("button", { name: "Expandir conversa" }).click()
+  const expandidoComCriativos = a.getByRole("dialog")
+  await temMicrofone(expandidoComCriativos, "Pergunte sobre os dados desta tela", "Perguntar à IA (expandido)")
+  const larguraDoExpandido = await caixaDe(expandidoComCriativos, "Pergunte sobre os dados desta tela").evaluate((e) => e.getBoundingClientRect().width)
+  ok(larguraDoExpandido <= 721, `o expandido com a caixa na coluna de leitura (${Math.round(larguraDoExpandido)} px)`)
+  ok(await fotosEm(a, "05-perguntar-criativos"), "o expandido com os criativos em 1440 e 390 px, sem rolagem lateral")
+  await expandidoComCriativos.getByRole("button", { name: "Fechar" }).click()
 
   // Créditos saíram do produto (PD-131): o endereço antigo de Créditos de IA abre o Espaço de trabalho, sem comprar.
   await a.goto(`${APP}/settings?secao=creditos`)
@@ -708,6 +845,7 @@ try {
   ok(await ate(async () => (await quantosAgentes()) < todosOsAgentes, 5000) && await visivel(cartaoDoAgente.getByText(/^Entrega:/)), `a busca sem acento filtra o catálogo e acha o agente, com a entrega no cartão (${todosOsAgentes} → ${await quantosAgentes()})`)
   await a.getByRole("searchbox", { name: "Buscar agente" }).fill("")
   const pedidoAosAgentes = a.getByRole("textbox", { name: "Pedido para os agentes" })
+  await temMicrofone(a, "Pedido para os agentes", "Agentes (primeira tela)")
   await pedidoAosAgentes.fill("analise as minhas campanhas e diga onde pôr a verba")
   await pedidoAosAgentes.press("Enter")
   await a.waitForURL(/\/agents\/media-plan\?conversa=[\w-]+$/, { timeout: 20000 })
@@ -716,6 +854,8 @@ try {
   const campoDoAgente = a.getByRole("textbox", { name: "Mensagem para Analista de mídia paga" })
   ok(await visivel(a.getByText(/^Li as campanhas dos últimos 30 dias: (Prospecção e Remarketing|Remarketing e Prospecção)\./), 20000), "o agente lê as campanhas da Meta Ads e diz o que vai entregar")
   ok(await visivel(a.getByText("Os criativos do período", { exact: true })), "a resposta traz os criativos em cartões com miniatura, pela biblioteca de widgets (PD-141)")
+  ok(await miniaturaCarregada(a.locator('[data-tipo="grade_criativos"]').last()), "os cartões do agente com a miniatura do criativo (PD-160)")
+  await temMicrofone(a, "Mensagem para Analista de mídia paga", "Agentes (conversa)")
   ok(await visivel(a.getByRole("button", { name: "Consultou campanhas, conjuntos e anúncios" })), "e o que consultou")
   const gerarPlano = a.getByRole("button", { name: "Gerar plano", exact: true })
   ok(await visivel(gerarPlano), "o botão de gerar aparece só quando o agente tem o que precisa (PD-061), sem preço (PD-131)")
@@ -803,6 +943,7 @@ try {
   ok(await visivel(a.getByRole("region", { name: "Seus dashboards" }).getByText("Diga o que quer saber na conversa acima", { exact: false })), "Seus dashboards vazio: criar pela conversa")
   // A conversa na lista: enquanto escreve, os prontos que respondem (PD-145).
   const oQueSaber = a.getByRole("textbox", { name: "O que você quer saber?" })
+  await temMicrofone(a, "O que você quer saber?", "Dashboards (lista)")
   await oQueSaber.fill("onde o funil do e-commerce perde gente?")
   ok(await visivel(a.getByRole("list", { name: "Prontos que respondem" }).getByRole("link", { name: /Funil do e-commerce/ })), "enquanto escreve, recomenda os prontos que respondem")
   await oQueSaber.fill("")
@@ -834,22 +975,31 @@ try {
   ok(await noCelular(a, "16.1-publicos"), "Públicos em 390 px, sem rolagem lateral")
   await a.goto(`${APP}/dashboards/variacao-diaria`)
   ok(await visivel(a.getByText(/^Média por dia da semana · melhor: /).first(), 15000), "Variação por dia: o padrão dos melhores e piores dias da semana")
+  // O pronto Criativos (PD-160): os criativos em cartões e o ranking com a miniatura de cada anúncio.
+  await a.goto(`${APP}/dashboards/criativos`)
+  const gradeDoPronto = a.locator('[data-slot="widget"][data-tipo="grade_criativos"]')
+  ok(await visivel(gradeDoPronto, 15000) && await miniaturaCarregada(gradeDoPronto), "o pronto Criativos mostra os criativos com a miniatura")
+  ok(await miniaturaCarregada(a.locator('[data-slot="widget"][data-tipo="tabela"]')) && await miniaturaCarregada(a.locator('[data-slot="widget"][data-tipo="ranking"]')), "e a tabela e o ranking dos anúncios também")
+  ok(await visivel(gradeDoPronto.getByRole("img", { name: /Carrossel: carrossel, sem prévia/ })), "o anúncio sem imagem, no quadro neutro com o formato")
+  ok(await fotosEm(a, "16.1-criativos"), "o pronto Criativos em 1440 e 390 px, sem rolagem lateral")
   // Criar por prompt: a prévia custa 5 créditos quando chega (PD-091); salvar não gasta.
   const chamadasDoDashboard = (await openrouter()).chamadas.length
   await a.goto(`${APP}/dashboards/novo`)
   const pedidoDoDashboard = a.getByRole("textbox", { name: "Descreva o dashboard" })
-  await pedidoDoDashboard.fill("CPA por campanha e o investimento do período")
+  await temMicrofone(a, "Descreva o dashboard", "Criar dashboard")
+  await pedidoDoDashboard.fill("CPA por campanha, o investimento do período e os criativos")
   await pedidoDoDashboard.press("Enter")
   ok(await visivel(a.getByText("Montei os totais do período e o CPA por campanha, do menor ao maior."), 20000), "Criar dashboard: a IA monta pelo pedido")
   const previa = a.getByRole("list", { name: "CPA por campanha, do menor ao maior" })
   ok(await visivel(previa.getByText("Prospecção"), 15000) && await visivel(previa.getByText("Remarketing")), "a prévia desenhada com o dado real")
+  ok(await miniaturaCarregada(a.locator('[data-tipo="grade_criativos"]')), "a peça dos criativos na prévia, com a miniatura")
   ok(await ate(async () => (await gw("/teste/uso")).dashboards?.n >= 1) && (await gw("/teste/uso")).dashboards?.creditos === 0, "a prévia é medida e não cobra (PD-131)")
   const doCompositor = (await openrouter()).chamadas.slice(chamadasDoDashboard).filter((r) => r.ferramentas.includes("montar_dashboard"))
   ok(doCompositor.length === 1 && doCompositor[0].modelo === "anthropic/claude-opus-5.5" && doCompositor[0].chave === chaveDoEspaco, `uma chamada ao modelo do espaço (${JSON.stringify(doCompositor.map((r) => [r.modelo, r.ferramentas]))})`)
   await a.screenshot({ path: `${FOTOS}/16.2-previa.png`, fullPage: true })
   await a.getByRole("button", { name: "Salvar dashboard" }).click()
   await a.waitForURL(/\/dashboards\/[0-9a-f-]{36}$/)
-  ok(await visivel(a.getByRole("heading", { name: "CPA por campanha", level: 1 })) && await visivel(a.getByText("Pedido: “CPA por campanha e o investimento do período”")), "salvar abre o dashboard novo, com o pedido")
+  ok(await visivel(a.getByRole("heading", { name: "CPA por campanha", level: 1 })) && await visivel(a.getByText("Pedido: “CPA por campanha, o investimento do período e os criativos”")), "salvar abre o dashboard novo, com o pedido")
   ok((await gw("/teste/uso")).dashboards?.creditos === 0, "salvar não gasta crédito")
   // Compartilhar: o link público abre sem login e para de abrir ao revogar (16.3).
   await a.getByRole("button", { name: "Compartilhar" }).click()
@@ -864,10 +1014,18 @@ try {
   await a.screenshot({ path: `${FOTOS}/16.1-compartilhar-com-ia.png` })
   ok(await visivel(dLink.getByText("Links ativos · 1")) && await visivel(dLink.getByText(/com IA \(0 de 20 perguntas\)/)), "o link entra nos ativos, com a IA e o limite")
   await a.screenshot({ path: `${FOTOS}/16.1-compartilhar.png` })
-  const { ctx: ctxLink, page: quemRecebe } = await novaAba()
+  // Quem recebe o link usa um navegador sem reconhecimento de fala: o microfone some.
+  const { ctx: ctxLink, page: quemRecebe } = await novaAba(undefined, { ditado: false })
   await quemRecebe.goto(linkPublico)
   ok(await visivel(quemRecebe.getByRole("heading", { name: "CPA por campanha", level: 1 }), 15000) && await visivel(quemRecebe.getByText(/^Loja Teste · /)), "o link abre sem login: o dashboard e a empresa")
   ok(await visivel(quemRecebe.getByRole("list", { name: "CPA por campanha, do menor ao maior" }).getByText("Prospecção")), "com os números vivos da Meta Ads")
+  ok(await miniaturaCarregada(quemRecebe.locator('[data-tipo="grade_criativos"]')), "o link público mostra os criativos com a miniatura, sem login (PD-160)")
+  ok(!(await quemRecebe.locator('[data-tipo="grade_criativos"] video').count()), "sem tocar o vídeo de quem não está logado")
+  ok(await visivel(quemRecebe.getByRole("textbox", { name: "Pergunte sobre este dashboard" })) && !(await quemRecebe.getByRole("button", { name: "Ditar por voz" }).count()), "no navegador sem reconhecimento de fala, o microfone some e a caixa segue")
+  const linkComDitado = await ctxA.newPage()
+  await linkComDitado.goto(linkPublico)
+  await temMicrofone(linkComDitado, "Pergunte sobre este dashboard", "Link público com IA")
+  await linkComDitado.close()
   ok(await visivel(quemRecebe.getByText(/^Compartilhado por Arthur Brito em .+\. Só leitura\.$/)) && !(await quemRecebe.getByRole("button", { name: "Perguntar à IA" }).count()), "só leitura, fora da shell")
   ok(!/\/entrar/.test(quemRecebe.url()), "sem pedir login")
   ok(await visivel(quemRecebe.locator('[data-slot="leitura-do-link"]').getByText(/no período\./).first()), "o link abre com a leitura curta do período (PD-146)")
@@ -982,6 +1140,7 @@ try {
   await dVersao.getByRole("button", { name: "Fechar" }).last().click()
   // Criar conversando (PD-147): a IA pergunta para quem é e monta o rascunho; a leitura vai para quem lê.
   const conversaDoRelatorio = a.getByRole("textbox", { name: "Descreva o relatório" })
+  await temMicrofone(a, "Descreva o relatório", "Relatórios (criar conversando)")
   await conversaDoRelatorio.fill("quero um relatório semanal")
   await conversaDoRelatorio.press("Enter")
   ok(await visivel(a.getByText("Para quem é o relatório?"), 20000), "criar conversando: a IA pergunta para quem é")
@@ -1341,6 +1500,7 @@ try {
   await browser.close()
 }
 
+passos.push(`  · caixas de conversa com o microfone (${comMicrofone.length}): ${comMicrofone.join(", ")}`)
 console.log(passos.join("\n"))
 // 410: o link revogado do dashboard; 429: o segundo "Enviar agora" no mesmo minuto. Os dois de propósito, e
 // conferidos; em outro endereço, contam como erro.

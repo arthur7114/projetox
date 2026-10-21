@@ -1,5 +1,5 @@
 import type { ChatStatus } from "ai"
-import { ArrowUp, Mic, Paperclip, Square, X } from "lucide-react"
+import { ArrowUp, Mic, Paperclip, X } from "lucide-react"
 import { useEffect, useState, type ReactNode, type RefObject } from "react"
 
 import {
@@ -17,14 +17,17 @@ import {
 } from "@/components/ai-elements/prompt-input"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { useDitado } from "@/components/conversa/use-ditado"
+import { SYMBOL_BARS } from "@/components/shell/brand-paths"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-// A caixa de conversa única do The Growth OS (PD-105), sobre o PromptInput do AI Elements: o campo, o microfone
-// (ditado em português, some onde o navegador não tem), os anexos de imagem (clipe, colar ou arrastar) e as sugestões.
-// A mesma caixa serve ao Perguntar à IA e às telas que abrem com conversa (Início, Agentes, Dashboards, Relatórios,
-// Metas, Contexto da empresa e o link público). Quem usa decide o que acontece ao enviar; a caixa só cuida da entrada.
+// A caixa de conversa única do The Growth OS (PD-105 · PD-161), sobre o PromptInput do AI Elements: o campo, o
+// microfone (ditado em português, some onde o navegador não tem), os anexos de imagem (clipe, colar ou arrastar), o
+// contexto fixado (os chips do agente) e as sugestões. É a única caixa de conversa do produto: o Perguntar à IA (painel e
+// expandido), o Início, Agentes (a primeira tela e a conversa), Dashboards (a lista e Criar dashboard), o link público,
+// Relatórios (criar conversando), Metas e o Contexto da empresa. Quem usa decide o que acontece ao enviar; a caixa só
+// cuida da entrada. A largura é da tela: a coluna de leitura em `coluna.ts`.
 
 export type Anexos = {
   /** Tipos aceitos ("image/png,image/jpeg"). */
@@ -40,6 +43,8 @@ export type Anexos = {
   onErro: (codigo: string, mensagem: string) => void
   /** Onde soltar a imagem além do campo (a área da conversa inteira). */
   alvo?: RefObject<HTMLElement | null>
+  /** Soltar a imagem em qualquer ponto da página (a conversa que ocupa a tela, como a do agente). */
+  naPagina?: boolean
 }
 
 export type MensagemDaCaixa = PromptInputMessage
@@ -56,16 +61,22 @@ export type CaixaDeConversaProps = {
   onParar?: () => void
   /** Subindo as imagens: nada mais sai, o botão mostra o andamento. */
   enviando?: boolean
-  /** A pergunta não pode sair (a IA desligada). */
+  /** A pergunta não pode sair (a IA desligada); o campo continua aceitando texto. */
   bloqueado?: boolean
+  /** A conversa não roda (falta a fonte do agente, a IA desligada): o campo e os botões ficam desligados. */
+  desligado?: boolean
+  /** Acima do texto, dentro da caixa: o contexto fixado (os chips da campanha, do achado, do material). */
+  contexto?: ReactNode
   placeholder: string
   /** Nome acessível do campo. */
   rotulo: string
   anexos?: Anexos | false
   sugestoes?: string[]
   onSugestao?: (s: string) => void
-  /** Sugestões em linhas (conversa vazia num painel estreito) ou em pílulas (acima do campo). */
+  /** Sugestões em linhas (conversa vazia num painel estreito) ou em chips (acima do campo, as próximas perguntas). */
   sugestoesEmLinhas?: boolean
+  /** As sugestões da conversa vazia: até 4 chips abaixo da caixa (direção visual de 20/10 › 3.1). */
+  sugestoesAbaixo?: boolean
   /** Acima do campo: avisos. */
   acima?: ReactNode
   /** Abaixo do campo, discreto. */
@@ -81,12 +92,24 @@ export type CaixaDeConversaProps = {
 /** A sugestão aparece com inicial maiúscula (PD-046: ação em caixa inicial); o texto enviado é o mesmo. */
 const inicial = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
+/** O cabeçalho da caixa: o contexto fixado e as imagens escolhidas. Sem nenhum dos dois, não ocupa espaço. */
+function Cabecalho({ contexto, comAnexos, desligadas }: { contexto?: ReactNode; comAnexos: boolean; desligadas: boolean }) {
+  const { files } = usePromptInputAttachments()
+  if (!contexto && !(comAnexos && files.length)) return null
+  return (
+    <PromptInputHeader className="flex-col items-stretch gap-2 px-3 pt-3">
+      {contexto}
+      {comAnexos && <Miniaturas desligadas={desligadas} />}
+    </PromptInputHeader>
+  )
+}
+
 /** As imagens escolhidas, antes de enviar: miniaturas com o botão de tirar sempre visível (toque e teclado). */
 function Miniaturas({ desligadas }: { desligadas: boolean }) {
   const { files, remove } = usePromptInputAttachments()
   if (!files.length) return null
   return (
-    <PromptInputHeader className="px-3 pt-3">
+    <>
       <PromptInputAttachments className="gap-2 p-0" aria-label="Imagens anexadas">
         {(f) => (
           <div className="relative size-14 overflow-hidden rounded-md border bg-muted">
@@ -105,7 +128,7 @@ function Miniaturas({ desligadas }: { desligadas: boolean }) {
           </div>
         )}
       </PromptInputAttachments>
-    </PromptInputHeader>
+    </>
   )
 }
 
@@ -159,9 +182,26 @@ function SoltarNaConversa({ alvo, desligado }: { alvo: RefObject<HTMLElement | n
   return null
 }
 
-/** O microfone: ditado em português. Some quando o navegador não tem reconhecimento de fala. */
+/**
+ * As três barras da marca como nível da voz (direção visual de 20/10 › 3.1): cada uma cresce com o volume (a menor
+ * enche primeiro; a maior só com a voz alta). Sem o volume (o navegador não deu o áudio), sobem sozinhas, como o sinal
+ * de trabalho.
+ */
+function NivelDaVoz({ nivel }: { nivel: number | null }) {
+  return (
+    <svg viewBox="12 14 76 72" aria-hidden className={cn("size-4 shrink-0 fill-primary", nivel === null && "barras-que-sobem")} data-slot="nivel-da-voz">
+      {SYMBOL_BARS.map((b, i) => {
+        const escala = nivel === null ? 1 : Math.max(0.3, Math.min(1, nivel * (1.6 - i * 0.25)))
+        const altura = b.h * escala
+        return <rect key={b.x} x={b.x} y={b.y + b.h - altura} width={b.w} height={altura} rx={b.w / 2} />
+      })}
+    </svg>
+  )
+}
+
+/** O microfone: ditado em português. Some quando o navegador não tem reconhecimento de fala. Esc para. */
 function BotaoDoMicrofone({ valor, onValor, desligado, onErro }: { valor: string; onValor: (v: string) => void; desligado: boolean; onErro: (e: string | null) => void }) {
-  const { suportado, ouvindo, alternar, parar, erro } = useDitado(valor, onValor)
+  const { suportado, ouvindo, alternar, parar, erro, nivel } = useDitado(valor, onValor)
   useEffect(() => onErro(erro), [erro, onErro])
   useEffect(() => {
     if (desligado) parar()
@@ -169,13 +209,14 @@ function BotaoDoMicrofone({ valor, onValor, desligado, onErro }: { valor: string
   if (!suportado) return null
   return (
     <PromptInputButton
-      aria-label={ouvindo ? "Parar o ditado" : "Ditar a pergunta"}
+      aria-label={ouvindo ? "Parar o ditado" : "Ditar por voz"}
       aria-pressed={ouvindo}
       disabled={desligado}
       onClick={alternar}
-      className={cn(ouvindo && "bg-destructive/10 text-destructive hover:bg-destructive/15 hover:text-destructive")}
+      // Gravando, nunca vermelho (vermelho é "ruim"): o azul da ação e as barras da marca reagindo à voz.
+      className={cn(ouvindo && "bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary")}
     >
-      {ouvindo ? <Square className="size-3.5 fill-current" /> : <Mic className="size-4" />}
+      {ouvindo ? <NivelDaVoz nivel={nivel} /> : <Mic className="size-4" />}
       {ouvindo && <span className="text-xs">Ouvindo…</span>}
     </PromptInputButton>
   )
@@ -190,12 +231,15 @@ export function CaixaDeConversa({
   onParar,
   enviando = false,
   bloqueado = false,
+  desligado = false,
+  contexto,
   placeholder,
   rotulo,
   anexos = false,
   sugestoes = [],
   onSugestao,
   sugestoesEmLinhas = false,
+  sugestoesAbaixo = false,
   acima,
   rodape,
   dica = false,
@@ -210,14 +254,27 @@ export function CaixaDeConversa({
     if (autoFoco) document.getElementById(id)?.focus()
   }, [autoFoco, id])
 
+  const desligadas = bloqueado || desligado || enviando || busy
+  // A conversa vazia: até 4 chips abaixo da caixa (32 px, hairline, 13 px · direção visual de 20/10 › 3.1).
+  const chipsAbaixo = sugestoesAbaixo && !sugestoesEmLinhas && sugestoes.length > 0 && onSugestao && (
+    <Suggestions aria-label="Sugestões">
+      {sugestoes.slice(0, 4).map((s) => (
+        <Suggestion key={s} suggestion={s} onClick={onSugestao} disabled={desligadas} size="sm" className="h-8 rounded-md px-3 text-[13px] font-normal">
+          {inicial(s)}
+        </Suggestion>
+      ))}
+    </Suggestions>
+  )
+
   return (
     <div className={cn("flex flex-col gap-2", className)} data-slot="caixa-de-conversa">
       {sugestoes.length > 0 &&
         onSugestao &&
+        !chipsAbaixo &&
         (sugestoesEmLinhas ? (
           <div role="group" aria-label="Sugestões" className="-mx-2 flex flex-col">
             {sugestoes.map((s) => (
-              <Suggestion key={s} suggestion={s} onClick={onSugestao} disabled={bloqueado || enviando || busy} variant="ghost" className="h-auto min-h-9 w-full justify-start rounded-md px-2 py-1.5 text-left font-normal whitespace-normal">
+              <Suggestion key={s} suggestion={s} onClick={onSugestao} disabled={bloqueado || desligado || enviando || busy} variant="ghost" className="h-auto min-h-9 w-full justify-start rounded-md px-2 py-1.5 text-left font-normal whitespace-normal">
                 {inicial(s)}
               </Suggestion>
             ))}
@@ -225,7 +282,7 @@ export function CaixaDeConversa({
         ) : (
           <Suggestions aria-label="Sugestões">
             {sugestoes.map((s) => (
-              <Suggestion key={s} suggestion={s} onClick={onSugestao} disabled={bloqueado || enviando || busy} size="xs" className="rounded-md px-2.5 font-normal">
+              <Suggestion key={s} suggestion={s} onClick={onSugestao} disabled={bloqueado || desligado || enviando || busy} size="xs" className="rounded-md px-2.5 font-normal">
                 {inicial(s)}
               </Suggestion>
             ))}
@@ -244,23 +301,37 @@ export function CaixaDeConversa({
         maxFiles={anexos && anexos.leImagem ? anexos.maximo : 0}
         maxFileSize={anexos ? anexos.tamanho : undefined}
         onError={(e) => anexos && anexos.onErro(e.code, e.message)}
-        className={cn("rounded-xl bg-background shadow-xs", grande && "shadow-sm")}
+        globalDrop={!!anexos && !!anexos.naPagina && anexos.leImagem && !desligado}
+        // A caixa é o objeto mais elevado da tela (direção visual de 20/10 › 3.1): raio de cartão, a sombra de nível 2 e,
+        // no foco, a borda azul com o halo.
+        className={cn(
+          "[&_[data-slot=input-group]]:rounded-[11.2px] [&_[data-slot=input-group]]:border-border [&_[data-slot=input-group]]:bg-background [&_[data-slot=input-group]]:shadow-[var(--shadow-2)]",
+          "[&_[data-slot=input-group]:has(textarea:focus-visible)]:border-primary [&_[data-slot=input-group]:has(textarea:focus-visible)]:shadow-[var(--shadow-2),var(--shadow-focus)] [&_[data-slot=input-group]:has(textarea:focus-visible)]:ring-0",
+        )}
       >
-        {anexos && anexos.alvo && <SoltarNaConversa alvo={anexos.alvo} desligado={enviando} />}
-        {anexos && <Miniaturas desligadas={enviando} />}
+        {anexos && anexos.alvo && <SoltarNaConversa alvo={anexos.alvo} desligado={enviando || desligado} />}
+        <Cabecalho contexto={contexto} comAnexos={!!anexos} desligadas={enviando} />
         <PromptInputBody>
-          <PromptInputTextarea id={id} value={valor} onChange={(e) => onValor(e.currentTarget.value)} aria-label={rotulo} placeholder={placeholder} className={cn("text-sm", grande ? "min-h-16 text-base" : "min-h-10")} />
+          <PromptInputTextarea
+            id={id}
+            value={valor}
+            onChange={(e) => onValor(e.currentTarget.value)}
+            aria-label={rotulo}
+            placeholder={placeholder}
+            disabled={desligado}
+            className={cn(grande ? "min-h-16 text-[15px]" : "min-h-10 text-sm")}
+          />
         </PromptInputBody>
         <PromptInputFooter className="py-1">
           <PromptInputTools>
-            {anexos && <BotaoDeAnexar anexos={anexos} desligado={enviando} />}
-            <BotaoDoMicrofone valor={valor} onValor={onValor} desligado={enviando || bloqueado} onErro={setErroDoDitado} />
+            {anexos && <BotaoDeAnexar anexos={anexos} desligado={enviando || desligado} />}
+            <BotaoDoMicrofone valor={valor} onValor={onValor} desligado={enviando || bloqueado || desligado} onErro={setErroDoDitado} />
             {dica && <span className="hidden px-1 text-[11px] text-muted-foreground sm:inline">Enter envia; Shift+Enter quebra a linha</span>}
           </PromptInputTools>
           {/* Subindo as imagens, o botão mostra o andamento; com a resposta em andamento, vira Parar. */}
           <PromptInputSubmit
             status={enviando ? "submitted" : status}
-            disabled={enviando || (bloqueado && !busy)}
+            disabled={enviando || ((bloqueado || desligado) && !busy)}
             onClick={busy && onParar ? (e) => (e.preventDefault(), onParar()) : undefined}
             aria-label={enviando ? "Enviando as imagens" : busy ? "Parar" : "Enviar"}
             className="rounded-full"
@@ -269,6 +340,7 @@ export function CaixaDeConversa({
           </PromptInputSubmit>
         </PromptInputFooter>
       </PromptInput>
+      {chipsAbaixo}
       {rodape && <div className="text-center text-[11px] text-muted-foreground">{rodape}</div>}
     </div>
   )

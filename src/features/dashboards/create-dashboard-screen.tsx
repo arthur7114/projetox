@@ -9,6 +9,7 @@ import { Message, MessageAttachment, MessageAttachments, MessageContent, Message
 import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
+import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { buttonVariants } from "@/components/ui/button"
@@ -334,7 +335,7 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
   if (vazia)
     return (
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-6 px-4 py-10">
+        <div className={cn(COLUNA_DA_CONVERSA, "flex min-h-full flex-col justify-center gap-6 px-4 py-10")}>
           <div className="flex flex-col items-center gap-2 text-center">
             <p className="font-display text-2xl font-semibold text-balance">{titulo}</p>
             <p className="max-w-lg text-sm text-pretty text-muted-foreground">
@@ -431,7 +432,8 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
         </ConversationContent>
         <ConversationScrollButton aria-label="Ir para o fim da conversa" />
       </Conversation>
-      <div className="mx-auto flex w-full max-w-4xl shrink-0 flex-col gap-2.5 px-4 pb-4">
+      {/* A caixa na coluna de leitura (PD-161); a prévia do dashboard, acima, fica na largura dele. */}
+      <div className={cn(COLUNA_DA_CONVERSA, "flex shrink-0 flex-col gap-2.5 px-4 pb-4")}>
         {nota}
         {campo}
       </div>

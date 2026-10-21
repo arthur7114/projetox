@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 // Ditado em português pela Web Speech API (PD-105): o microfone da caixa de conversa. Só existe onde o navegador tem
 // reconhecimento de fala (Chrome, Edge, Safari); nos outros, `suportado` é falso e o botão nem aparece. O texto ditado
-// entra no campo enquanto a pessoa fala (o parcial aparece e é trocado pelo final), sem enviar sozinho.
+// entra no campo enquanto a pessoa fala (o parcial aparece e é trocado pelo final), sem enviar sozinho. Esc para.
+// Enquanto ouve, `nivel` (0 a 1) é o volume da voz, para as três barras da marca reagirem ao som (direção visual de
+// 20/10); sem acesso ao áudio, fica nulo e as barras sobem sozinhas.
 
 type Resultado = { isFinal: boolean; 0: { transcript: string } }
 type EventoDeFala = Event & { resultIndex: number; results: ArrayLike<Resultado> }
@@ -38,10 +40,52 @@ const TEXTO_DO_ERRO: Record<string, string> = {
  * `texto` é o valor atual do campo e `aoMudar` o troca: o ditado acrescenta ao que já estava escrito. Devolve se o
  * navegador suporta, se está ouvindo, alternar e o último erro (para a tela mostrar).
  */
+/** O volume do microfone enquanto `ativo`: a média da onda num analisador, por quadro. Sem permissão, nulo. */
+function useNivel(ativo: boolean) {
+  const [nivel, setNivel] = useState<number | null>(null)
+  useEffect(() => {
+    if (!ativo || typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia || typeof AudioContext === "undefined") return
+    let vivo = true
+    let quadro = 0
+    let fluxo: MediaStream | null = null
+    let ctx: AudioContext | null = null
+    void navigator.mediaDevices
+      .getUserMedia({ audio: true })
+      .then((m) => {
+        if (!vivo) return m.getTracks().forEach((t) => t.stop())
+        fluxo = m
+        ctx = new AudioContext()
+        const analisador = ctx.createAnalyser()
+        analisador.fftSize = 512
+        ctx.createMediaStreamSource(m).connect(analisador)
+        const onda = new Uint8Array(analisador.fftSize)
+        const ler = () => {
+          analisador.getByteTimeDomainData(onda)
+          let soma = 0
+          for (const v of onda) soma += ((v - 128) / 128) ** 2
+          // A voz fica entre 0,02 e 0,2 de média: escala para 0 a 1.
+          if (vivo) setNivel(Math.min(1, Math.sqrt(soma / onda.length) * 6))
+          quadro = requestAnimationFrame(ler)
+        }
+        ler()
+      })
+      .catch(() => undefined)
+    return () => {
+      vivo = false
+      cancelAnimationFrame(quadro)
+      fluxo?.getTracks().forEach((t) => t.stop())
+      void ctx?.close().catch(() => undefined)
+      setNivel(null)
+    }
+  }, [ativo])
+  return nivel
+}
+
 export function useDitado(texto: string, aoMudar: (t: string) => void) {
   const [suportado] = useState(() => construtor() !== null)
   const [ouvindo, setOuvindo] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const nivel = useNivel(ouvindo)
   const rec = useRef<Reconhecedor | null>(null)
   // O que estava no campo quando o ditado começou; o ditado vai depois disso.
   const base = useRef("")
@@ -95,5 +139,17 @@ export function useDitado(texto: string, aoMudar: (t: string) => void) {
 
   const alternar = useCallback(() => (rec.current ? parar() : comecar()), [comecar, parar])
 
-  return { suportado, ouvindo, alternar, parar, erro }
+  // Esc para o ditado (o texto já ditado fica no campo).
+  useEffect(() => {
+    if (!ouvindo) return
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      e.preventDefault()
+      parar()
+    }
+    window.addEventListener("keydown", tecla, true)
+    return () => window.removeEventListener("keydown", tecla, true)
+  }, [ouvindo, parar])
+
+  return { suportado, ouvindo, alternar, parar, erro, nivel }
 }
