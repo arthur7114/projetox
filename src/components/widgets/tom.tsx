@@ -43,7 +43,12 @@ export function TagDeVariacao({ texto, tom, comparacao, className }: { texto: st
         {texto.replace(/^[+−-]/, "")}
         <span className="sr-only">{desce ? " para baixo" : sobe ? " para cima" : ""}</span>
       </span>
-      {comparacao?.trim() && <span className="text-muted-foreground">{comparacao}</span>}
+      {/* `data-slot`: numa grade de números que dizem a mesma comparação, a tela a esconde da vista e a diz uma vez. */}
+      {comparacao?.trim() && (
+        <span className="text-muted-foreground" data-slot="comparacao">
+          {comparacao}
+        </span>
+      )}
     </span>
   )
 }

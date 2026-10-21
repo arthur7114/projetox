@@ -24,7 +24,11 @@ desenhar (nenhuma superfície com `data-desenhando`).
    **Miniaturas** (PD-107 · PD-160): a primeira sincronização copia a imagem e o quadro do vídeo para o Storage e anota o
    formato do carrossel sem imagem; depois o roteiro zera as miniaturas (o estado de 20/10) e a rodada de hora, sem
    esperar a revisão do dia, busca os criativos e copia de novo.
-7. **Telas com o dado** (PD-083): Início (fonte, Precisa de ação, ritmo, Insights da IA), Desempenho (campanha →
+7. **Telas com o dado** (PD-083): Início (a cabine da PD-185: saudação, frase do mês como título, achados que pedem
+   ação, fonte, minilinhas suaves, a faixa da meta, Insights até três por coluna; os quadros da abertura em 1440 × 900,
+   o gráfico que atualiza o número pelo mouse e pelas setas; a conversa cinema da PD-186 em quadros, vários turnos,
+   Voltar ao painel sem os números rolarem de novo, Esc, Abrir no Perguntar à IA, o celular e o movimento reduzido;
+   `E2E_ATE=inicio` para o roteiro logo depois desse passo), Desempenho (campanha →
    conjunto → anúncio, detalhe da campanha), Metas (criar meta), Comece por aqui com 3 de 5 feitos, metas por conversa (a IA propõe, aceitar uma), o progresso das metas e sem as regras de detecção na tela, Achados (a meta vira
    G2, adiar, a leitura da IA, registrar decisão, Em acompanhamento).
    **Microfone e miniaturas em toda parte** (PD-160 · PD-161): o Início na coluna de leitura de 720 px, o ditado (um

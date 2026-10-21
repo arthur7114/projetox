@@ -16,6 +16,9 @@ const naTela = (el: Element) => {
  * período). Fora da tela, o texto fica no valor final (foto da página inteira, busca pelo texto), e com movimento
  * reduzido vai direto ao final. O leitor de tela lê só o valor final (`aria-label`).
  *
+ * `duracao`: a rolagem em segundos (600 ms por padrão); o gráfico que atualiza o número (o scrub do destaque) usa uma
+ * mais curta, para o número acompanhar o dedo.
+ *
  * `decimaisMenores`: centavos e casas decimais do valor-chave em 60% do tamanho e no texto de meta (como a Mercury faz
  * no saldo); `classeDosDecimais` troca a cor deles (no oceano, por exemplo).
  */
@@ -24,11 +27,13 @@ export function NumeroQueRola({
   className,
   decimaisMenores = false,
   classeDosDecimais,
+  duracao = DURACAO.dado,
 }: {
   valor: string
   className?: string
   decimaisMenores?: boolean
   classeDosDecimais?: string
+  duracao?: number
 }) {
   const numero = useMemo(() => lerNumero(valor), [valor])
   const reduzido = useReducedMotion()
@@ -58,7 +63,7 @@ export function NumeroQueRola({
     let observador: IntersectionObserver | undefined
     const rolar = (de: number) => {
       escrever(de)
-      controles = animate(de, numero.valor, { duration: DURACAO.dado, ease: CURVA.chegada, onUpdate: escrever })
+      controles = animate(de, numero.valor, { duration: duracao, ease: CURVA.chegada, onUpdate: escrever })
     }
     if (mostrado.current === null) {
       if (naTela(el)) rolar(0)
@@ -75,7 +80,7 @@ export function NumeroQueRola({
       controles?.stop()
       observador?.disconnect()
     }
-  }, [numero, reduzido, decimaisMenores])
+  }, [numero, reduzido, decimaisMenores, duracao])
 
   if (!numero) return <span className={cn("tabular-nums whitespace-nowrap", className)}>{valor}</span>
   const final = algarismos(numero, numero.valor)

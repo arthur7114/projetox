@@ -93,7 +93,7 @@ function UmNumero({ rotulo, item, unidade, cx, comparacao, tamanho = "cartao" }:
       </dd>
       {item.sparkline && item.sparkline.length > 1 && (
         <dd className="mt-1">
-          <MiniLinha valores={item.sparkline} />
+          <MiniLinha valores={item.sparkline} area ponto />
         </dd>
       )}
     </div>

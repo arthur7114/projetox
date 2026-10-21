@@ -3805,6 +3805,7 @@ PD-105 · contratos 01, 05, 06, 06.1, 07, 08, 12, 16, 16.2 e 16.3 · `src/compon
 `src/styles/globals.css` (só `--shadow-2` e `--shadow-focus`)
 
 > 2026-10-21 — PD-164: no Início a coluna de 720 px alinha à esquerda, na borda do título e dos números; nas outras telas segue centralizada.
+> 2026-10-21 — PD-185: no Início a coluna volta a ser centrada, como nas outras telas, com a frase do mês no mesmo eixo.
 
 ---
 
@@ -4149,6 +4150,10 @@ Impacts:
 PD-136 (nota) · PD-161 (nota) · screen-contracts.md (01) · `features/home/inicio-empresa-real.tsx` · `destaque.tsx` ·
 `numero-grande.tsx` · `insights.tsx` · `luz-na-borda.tsx` · `conversa-do-inicio.tsx` · `scripts/e2e/conta.e2e.mjs`
 (foto da abertura em 1440 × 900) · DESIGN.md (no change: Hero Card e Metric Card do Início já descritos)
+
+> 2026-10-21 — PD-185: o topo vira a frase do mês como h1 (sai o CabecalhoDaPagina com "Início"), a caixa volta ao centro
+> da coluna, o destaque ganha o gráfico que atualiza o número, a cascata sem meta vira faixa e os Insights param em três
+> linhas por coluna.
 
 ---
 
@@ -4591,6 +4596,8 @@ William, 19/10: "deveria ter um chat aqui no início logo", do título até onde
 Impacts:
 screen-contracts.md (01 · 05) · information-architecture.md (Início) · `features/home/conversa-do-inicio.tsx` · `components/shell/ask-context.tsx` (`conversaNaTela`, `continuarConversa`) · `app-header.tsx` · `ask-panel-empresa-real.tsx` · `shortcuts.ts` (`focusAsk`) · `scripts/e2e/conta.e2e.mjs`
 
+> 2026-10-21 — PD-186 substitui a linha "resposta" e a linha "conversa": perguntar leva a página à conversa (vários turnos, "Voltar ao painel" e Esc), e "Ver a conversa inteira" vira "Abrir no Perguntar à IA", no topo da conversa.
+
 ## PD-136 — Início: números grandes com meta e minilinha; Insights em cartões por cor, todos com destino
 
 Status: Accepted
@@ -5026,6 +5033,83 @@ iguais e ganha hierarquia por seção.
 Impacts:
 screen-contracts.md (09/10 · 12 · 14 · 21) · `src/features/integrations/*` · `src/features/processes/processes-screen.tsx` ·
 `src/features/settings/settings-screen.tsx` (o mesmo cabeçalho, com as abas da página)
+
+## PD-185 — Início em cabine: a frase do mês é o título, a conversa no eixo e o gráfico que atualiza o número
+
+Status: Accepted
+Date: 2026-10-21
+Revê a PD-164 (o topo e o alinhamento da caixa no Início) e a apresentação da PD-136 e da PD-137. Os cinco números, os
+destinos, a cascata com meta e os Insights por tom seguem.
+
+Decision:
+```
+                         Bom dia, Arthur                                   saudação pela hora e o primeiro nome, ink-2
+         100 conversões até hoje. No ritmo, 152 no fim de outubro.          h1 Poppins 26/30, 600; números em tinta
+     ✕ 4 achados pedem ação     Meta Ads · Loja, atualizada até 14:05       link para Achados · a fonte
+                 ┌ caixa 720, centrada ┐  [sugestões]  GPT-6.1 Sol responde
+┌ destaque no oceano ─────┐ ┌ número ┐ ┌ número ┐
+│ o cursor segue o dia    │ ├ número ┤ ├ número ┤
+└─────────────────────────┘ └────────┘ └────────┘
+┌ Sem meta de conversões neste mês. …                     [Definir meta] ┐    faixa, sem meta
+```
+- **Topo:** a frase do mês vira o h1 (no lugar de "Início"), no vocabulário da conta e no período do topo: "N de M
+  conversões até hoje. No ritmo, P no fim de outubro." no mês corrente; fora dele, "N conversões nos últimos 7 dias.". Os
+  números rolam dentro da frase; o leitor de tela lê a frase com os valores finais. "N achados pedem ação" leva a Achados.
+  A fonte numa linha só, com no máximo dois segmentos "·". Tudo centrado, no eixo da caixa.
+- **Caixa:** centrada na coluna de leitura (volta à PD-161 também no Início), com as sugestões e o modelo que responde (o
+  do espaço, da configuração) no mesmo eixo.
+- **Destaque:** o gráfico atualiza o número (assinatura 3 da direção visual): mouse, dedo ou setas levam um cursor ao
+  dia e o número rola até o acumulado dele, com "até 14 out"; ao sair, volta ao de hoje. O ponto de hoje pulsa uma vez;
+  a projeção leva o número previsto na ponta. Sem "Definir meta" no cartão escuro (a faixa da cascata diz).
+- **Números:** a minilinha da biblioteca vira curva monotônica, com área leve e o ponto do último dia (vale para todo
+  widget `numero`); a comparação ("vs período anterior") não se repete nos quatro (o destaque a diz; o leitor de tela
+  ouve em cada um); "Definir meta" só no hover ou no foco do cartão (sempre no toque).
+- **Cascata sem meta:** uma faixa de uma linha com o que ela mostra e "Definir meta", no lugar do cartão vazio de 300 px.
+- **Insights:** até três linhas por coluna (o resto em "Ver mais N" ou, nos achados, "Ver todos"), o dado em até duas
+  linhas, colunas sem esticar até a mais alta.
+- **Abertura:** uma frase só: a saudação aparece, a frase sobe com os números rolando, a caixa acende a borda, o destaque
+  desenha a área e os quatro entram em cascata; o que chega tarde não espera a fila.
+
+Why:
+Decidida por Claude, pela direção escolhida pelo Arthur para o vídeo de 21/10 ("Cabine + conversa cinema"): o título
+"Início" não dizia nada e a frase do mês, o dado que importa, estava em texto pequeno; a caixa de 720 px alinhada à
+esquerda numa página de 7xl deixava o rótulo do modelo desalinhado; as minilinhas em serrote, o "Definir meta" e a
+comparação repetidos e o vazio da cascata eram ruído. O scrub é a assinatura 3 da direção visual.
+
+Impacts:
+PD-164 (nota) · PD-161 (nota) · screen-contracts.md (01) · `features/home/*` · `components/widgets/mini-linha.tsx`
+(curva, área e ponto) · `components/widgets/tom.tsx` (`data-slot="comparacao"`) · `components/movimento/numero-que-rola.tsx`
+(`duracao`) · `scripts/e2e/conta.e2e.mjs`
+
+## PD-186 — Conversa cinema no Início: perguntar transforma a página
+
+Status: Accepted
+Date: 2026-10-21
+Substitui em parte a PD-135: a resposta deixa de abrir embaixo da caixa com "Ver a conversa inteira"; a página vira a
+conversa. O resto da PD-135 (a caixa no Início, o Copiloto e a conversa gravada, o botão do topo que sai) segue.
+
+Decision:
+```
+painel ──pergunta──▶ a frase e os números sobem e saem (2/3 da entrada) ──▶ a caixa desliza (FLIP, layoutId) e
+                     assenta no fim da coluna, presa embaixo; a conversa ocupa a página, turno a turno
+conversa ──Voltar ao painel (topo) ou Esc──▶ a conversa sai; os números voltam como estavam (montados, sem rolar do zero)
+```
+- A conversa na página tem vários turnos: a bolha da pessoa, as barras trabalhando, o texto e os widgets (PD-165), as
+  próximas perguntas acima da caixa.
+- "Voltar ao painel" guarda a conversa: no painel, "Voltar à conversa" a reabre, e a próxima pergunta a continua.
+- "Abrir no Perguntar à IA" (no topo da conversa) leva a mesma conversa ao painel expandido, para seguir em outra tela;
+  a caixa do Início recomeça. Sai o "Ver a conversa inteira".
+- Movimento reduzido: troca direta, só com opacidade. No celular, a conversa ocupa a tela com a caixa presa embaixo.
+- O botão Perguntar à IA do topo continua fora no Início (`conversaNaTela`) e o contexto da tela segue o da cabine.
+
+Why:
+Decidida por Claude, pela direção escolhida pelo Arthur ("conversa cinema", o momento overdrive do vídeo): a resposta
+espremida embaixo da caixa empurrava os números para baixo e levava a outro lugar para continuar. O painel cheio passa a
+ser a própria página; o diálogo fica como "Abrir no Perguntar à IA" porque só ele segue a pessoa de tela em tela.
+
+Impacts:
+PD-135 (nota) · screen-contracts.md (01 · 05) · information-architecture.md (Início) · `features/home/conversa-do-inicio.tsx`
+· `features/home/modo.ts` · `features/home/inicio-empresa-real.tsx` · `scripts/e2e/conta.e2e.mjs` (o passo do Início)
 
 ---
 

@@ -176,7 +176,7 @@ export type RespostaDaIaProps = {
   /** Útil / Não útil (PD-056), guardado na mensagem; sem `onAvaliar`, os botões não aparecem. */
   avaliacao?: Feedback
   onAvaliar?: (f: Feedback | undefined) => void
-  /** Abaixo das ações (o "Ver a conversa inteira" do Início). */
+  /** Abaixo das ações (o que a tela quiser pôr depois da resposta). */
   depois?: ReactNode
   /** Quem responde, na linha do autor: o Copiloto de Growth, ou o agente que respondeu com dado (Agentes · PD-168). */
   autor?: string
