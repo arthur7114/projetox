@@ -1,7 +1,9 @@
-import { CircleCheck, Circle, LoaderCircle } from "lucide-react"
+import { CircleCheck, Circle } from "lucide-react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 
+import { Cascata, LinhaEmCascata } from "@/components/movimento/cascata"
+import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -13,6 +15,7 @@ import { contextoPreenchido, useContextoDaEmpresa } from "@/lib/conta/empresa"
 import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useIa } from "@/lib/conta/ia"
 import { diasEntre, hojeEmBrasilia } from "@/lib/conta/periodo"
+import { TIPO } from "@/styles/tipo"
 import { cn } from "@/lib/utils"
 
 // 01 Início sem dado da Meta Ads (PD-087): no lugar da lacuna seca, "Comece por aqui" com o estado real de cada passo
@@ -153,20 +156,24 @@ export function ComecePorAqui({ empresa, conexao }: { empresa: EmpresaReal; cone
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold">Início</h1>
-        <p className="text-sm text-muted-foreground">
+      <header className="flex flex-col gap-1.5">
+        <h1 className={TIPO.titulo}>Início</h1>
+        <p className="text-sm/5 text-ink-2">
           {conexao?.estado === "primeira_sincronizacao" ? `A ${empresa.nome} está quase pronta: a Meta Ads está importando o histórico.` : `A ${empresa.nome} ainda não tem dado de mídia. Quatro passos para começar.`}
         </p>
       </header>
       <Card>
-        <CardHeader className="flex flex-row flex-wrap items-baseline justify-between gap-2">
-          <CardTitle className="text-base font-semibold">Comece por aqui</CardTitle>
-          {pronto && (
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {feitos} de {lista.length} feitos
-            </span>
-          )}
+        <CardHeader className="flex flex-col gap-3">
+          <div className="flex w-full flex-wrap items-baseline justify-between gap-2">
+            <CardTitle className={TIPO.secao}>Comece por aqui</CardTitle>
+            {pronto && (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {feitos} de {lista.length} feitos
+              </span>
+            )}
+          </div>
+          {/* O quanto falta, numa barra só (affectui-guia-de-primeiros-passos): decorativa, o texto ao lado diz o número. */}
+          {pronto && <Progress value={(100 * feitos) / lista.length} aria-hidden className="h-1.5" />}
         </CardHeader>
         <CardContent>
           {pronto ? (
@@ -188,13 +195,14 @@ export function ComecePorAqui({ empresa, conexao }: { empresa: EmpresaReal; cone
 function ListaDePassos({ lista }: { lista: Passo[] }) {
   const primeiro = lista.find((p) => p.acao)?.id
   return (
+    <Cascata>
     <ol className="flex flex-col divide-y divide-border/70">
-      {lista.map((p) => (
-        <li key={p.id} className="flex items-start gap-3 py-4 first:pt-0 last:pb-0">
+      {lista.map((p, i) => (
+        <LinhaEmCascata key={p.id} i={i} className="flex items-start gap-3 py-4 first:pt-0 last:pb-0">
           <MarcaDoPasso estado={p.estado} />
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <span className={cn("text-sm font-medium", p.estado === "feito" && "text-muted-foreground")}>{p.titulo}</span>
+              <span className={cn("text-sm/5 font-semibold", p.estado === "feito" && "font-medium text-muted-foreground line-through decoration-border")}>{p.titulo}</span>
               {p.acao ? (
                 <Link to={p.acao.para} className={cn(buttonVariants({ variant: p.id === primeiro ? "default" : "outline", size: "sm" }))}>
                   {p.acao.rotulo}
@@ -207,20 +215,27 @@ function ListaDePassos({ lista }: { lista: Passo[] }) {
                 </Link>
               ) : null}
             </div>
-            <p className="text-sm text-muted-foreground">{p.texto}</p>
+            <p className="text-[13px]/[18px] text-ink-2">{p.texto}</p>
             {p.extra}
           </div>
-        </li>
+        </LinhaEmCascata>
       ))}
     </ol>
+    </Cascata>
   )
 }
 
+/** Feito ✓, andando com as barras da marca trabalhando (nunca spinner · PD-163) e o que falta em círculo vazio. */
 function MarcaDoPasso({ estado }: { estado: Estado }) {
-  const Icone = estado === "feito" ? CircleCheck : estado === "andando" ? LoaderCircle : Circle
   return (
-    <span role="img" aria-label={ROTULO_DO_ESTADO[estado]} className="mt-0.5 inline-flex shrink-0">
-      <Icone aria-hidden className={cn("size-4", estado === "feito" ? "text-emerald-600" : estado === "andando" ? "animate-spin text-primary motion-reduce:animate-none" : "text-muted-foreground")} />
+    <span role="img" aria-label={ROTULO_DO_ESTADO[estado]} className="mt-0.5 inline-flex size-4 shrink-0 items-center justify-center">
+      {estado === "andando" ? (
+        <BarrasDaMarca />
+      ) : estado === "feito" ? (
+        <CircleCheck aria-hidden className="size-4 text-good-mark" />
+      ) : (
+        <Circle aria-hidden className="size-4 text-input" />
+      )}
     </span>
   )
 }

@@ -281,7 +281,7 @@ function Progresso({ vista, etapas, ir }: { vista: 1 | 2 | 3 | 4; etapas: Partia
         const pode = !atual && (estado || n < vista)
         const conteudo = (
           <>
-            <span className={cn("flex size-4 items-center justify-center tabular-nums", estado === "feita" && !atual && "text-emerald-700")}>
+            <span className={cn("flex size-4 items-center justify-center tabular-nums", estado === "feita" && !atual && "text-good")}>
               {estado === "feita" && !atual ? <Check className="size-3.5" aria-hidden /> : n}
             </span>
             {/* No celular, só a etapa atual leva o nome; as outras ficam no número ou no ✓ (o nome segue para o leitor de tela). */}
@@ -337,7 +337,7 @@ function EtapaDoSite({ inicial, falhaInicial, criar }: { inicial: string; falhaI
               </Button>
             </div>
             {erro && (
-              <p id="erro-do-site" role="alert" className="text-xs text-destructive">
+              <p id="erro-do-site" role="alert" className="text-xs text-bad">
                 {erro}
               </p>
             )}
@@ -413,7 +413,7 @@ function ConfiguracaoRapida({ inicial, passoAtual, dominio, responder, seguir }:
           </>
         ) : passoAtual.estado === "feito" ? (
           <>
-            <Check className="size-3.5 text-emerald-700" aria-hidden />O resumo de {dominio} está pronto.
+            <Check className="size-3.5 text-good" aria-hidden />O resumo de {dominio} está pronto.
           </>
         ) : (
           <>A leitura de {dominio} não terminou. Você vê o porquê a seguir.</>
@@ -453,9 +453,9 @@ function Gerando({ dominio, passos, seguir }: { dominio: string; passos: { site:
                 {x.estado === "andando" ? (
                   <BarrasQueSobem />
                 ) : x.estado === "feito" ? (
-                  <Check className="size-4 text-emerald-700 motion-safe:animate-in motion-safe:zoom-in-50 duration-200" aria-hidden />
+                  <Check className="size-4 text-good motion-safe:animate-in motion-safe:zoom-in-50 duration-200" aria-hidden />
                 ) : x.estado === "falhou" ? (
-                  <CircleAlert className="size-4 text-amber-600" aria-hidden />
+                  <CircleAlert className="size-4 text-warn" aria-hidden />
                 ) : x.estado === "sem_fonte" ? (
                   <Minus className="size-4 text-muted-foreground" aria-hidden />
                 ) : (
@@ -525,7 +525,7 @@ function Pronto({ empresa, mercado, promptsAdicionados, ir }: { empresa: Empresa
           return (
             <li key={nome} className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-0">
               <span className="flex size-4 shrink-0 items-center justify-center">
-                {estado === "feita" ? <Check className="size-4 text-emerald-700" aria-hidden /> : <Minus className="size-4 text-muted-foreground" aria-hidden />}
+                {estado === "feita" ? <Check className="size-4 text-good" aria-hidden /> : <Minus className="size-4 text-muted-foreground" aria-hidden />}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-sm font-medium">
