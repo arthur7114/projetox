@@ -1,9 +1,14 @@
-import { ArrowRight, Search, Star } from "lucide-react"
-import { useMemo, useState } from "react"
+import { AnimatePresence, m, useReducedMotion } from "motion/react"
+import { ArrowUp, Search, Star, X } from "lucide-react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router"
 
-import { Shimmer } from "@/components/ai-elements/shimmer"
 import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
+import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
+import { EstadoVazio } from "@/components/domain/estado-vazio"
+import { Cascata, LinhaEmCascata } from "@/components/movimento/cascata"
+import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
+import { CURVA, DURACAO, saidaDe } from "@/components/movimento/tokens"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,20 +33,34 @@ import {
 } from "@/lib/conta/agentes"
 import { diaEMes } from "@/lib/conta/mercado"
 import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
-// 06 Agentes, a primeira tela (PD-141 · contrato 06): a conversa vem primeiro. No centro, sobre o oceano, "O que vamos
-// resolver hoje?" com a caixa única (PD-105): o pedido vai à API, que escolhe o agente que roda nesta empresa (ou o
+// 06 Agentes, a primeira tela (PD-141 · PD-167 · contrato 06): a conversa vem primeiro. No centro, sobre o oceano, "O que
+// vamos resolver hoje?" com a caixa única (PD-105): o pedido vai à API, que escolhe o agente que roda nesta empresa (ou o
 // copiloto, para pergunta de número), e a conversa abre com o pedido já enviado. Embaixo, os cartões dos agentes, cada um
 // com a arte dele (PD-140), a entrega concreta, um exemplo de pedido e o que falta na empresa (GA4, loja), sem preço
 // (PD-131). O contexto que veio na URL (campanha, achado, material) segue junto, e o dossiê da empresa fica a um clique.
+//
+// O momento da tela (PD-167): ao abrir, o oceano acende (o título sai do desfoque, a constelação se desenha e uma luz
+// percorre a borda da caixa uma vez); ao pedir, as barras da marca sobem com "Escolhendo o agente certo…" e o nome do
+// agente escolhido entra com desfoque antes de a conversa abrir. O exemplo do cartão leva o pedido para a caixa, com o
+// agente fixado como destino, em vez de enviar sozinho: a pessoa ajusta antes de mandar.
 
 type Filtro = "todos" | CategoriaDeAgente
 
+/** O agente sendo escolhido (a IA lendo o pedido) ou chamado (o nome que entra antes de a conversa abrir). */
+type Chamada = { fase: "procurando" } | { fase: "chamando"; agente: AgenteNaTela }
+
 /** Busca sem acento: "orcamento" acha "orçamento". */
 const sem = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+/** "Analista de mídia paga" → "analista de mídia paga", no meio da frase. */
+const noMeio = (nome: string) => nome.charAt(0).toLowerCase() + nome.slice(1)
 
 /** Os agentes cujos exemplos viram as sugestões da caixa: os quatro trabalhos mais pedidos. */
 const SUGERIDOS = ["campaign-plan", "media-plan", "creative", "content"]
+
+/** O tempo em que o nome do agente escolhido fica à vista antes de a conversa abrir. */
+const TEMPO_DO_NOME = 760
 
 const ERRO_DO_PEDIDO: Record<string, string> = {
   ia_sem_configuracao: "A IA do espaço não está conectada. Quem gerencia o espaço conecta em Integrações.",
@@ -50,18 +69,50 @@ const ERRO_DO_PEDIDO: Record<string, string> = {
 }
 
 const LINK_CLARO = "font-medium text-brand-aqua underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:ring-2 focus-visible:ring-brand-aqua focus-visible:outline-none"
+const ID_DO_PEDIDO = "pedido-dos-agentes"
+
+/** O brilho do oceano atrás do pedido: azul no canto de cima, ciano e violeta embaixo, baixo para o texto mandar. */
+const BRILHO_DO_OCEANO =
+  "radial-gradient(55% 90% at 88% -10%, color-mix(in oklab, var(--brand-cobalt) 42%, transparent), transparent 70%), radial-gradient(45% 80% at 0% 110%, color-mix(in oklab, var(--brand-aqua) 16%, transparent), transparent 70%), radial-gradient(30% 50% at 60% 120%, color-mix(in oklab, var(--chart-4) 14%, transparent), transparent 70%)"
+
+/** Entrada do oceano: o texto sai do desfoque e sobe 8 px, um bloco depois do outro. */
+const entrada = (atraso: number) =>
+  ({
+    initial: { opacity: 0, y: 8, filter: "blur(6px)" },
+    animate: { opacity: 1, y: 0, filter: "blur(0px)" },
+    transition: { duration: DURACAO.dado, ease: CURVA.chegada, delay: atraso },
+  }) as const
+
+/** A troca na linha de status, com desfoque (`affectui-troca-com-desfoque`). */
+const troca = {
+  initial: { opacity: 0, y: 4, filter: "blur(6px)" },
+  animate: { opacity: 1, y: 0, filter: "blur(0px)", transition: { duration: DURACAO.base, ease: CURVA.chegada } },
+  exit: { opacity: 0, filter: "blur(6px)", transition: { duration: saidaDe(DURACAO.base), ease: CURVA.saida } },
+} as const
 
 export function NovaConversa() {
-  const { empresa, catalogo, erroDoCatalogo, ia, dossie, favoritos, alternarFavorito } = useMarketingOs()
+  const { empresa, catalogo, erroDoCatalogo, lerCatalogo, ia, dossie, favoritos, alternarFavorito, agenteDe } = useMarketingOs()
   const [params] = useSearchParams()
   const navigate = useNavigate()
   const { perguntar } = useAskContext()
+  const reduzido = useReducedMotion()
   const [busca, setBusca] = useState("")
   const [filtro, setFiltro] = useState<Filtro>("todos")
   const [soFavoritos, setSoFavoritos] = useState(false)
   const [pedido, setPedido] = useState("")
-  const [procurando, setProcurando] = useState(false)
+  /** O agente fixado pelo exemplo de um cartão: o pedido vai direto a ele, sem a escolha da IA. */
+  const [destino, setDestino] = useState<AgenteNaTela | null>(null)
+  const [chamada, setChamada] = useState<Chamada | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  /** Cada vez que o exemplo de um cartão enche a caixa, a luz percorre a borda de novo. */
+  const [luz, setLuz] = useState(0)
+  const rolagem = useRef<HTMLDivElement>(null)
+  // Saindo da tela antes de a conversa abrir (a pessoa clicou em outro lugar), a abertura pendente não acontece.
+  const abertura = useRef<number | undefined>(undefined)
+  useEffect(() => {
+    const pendente = abertura
+    return () => window.clearTimeout(pendente.current)
+  }, [])
 
   const contexto = useNomesDoContexto(empresa.id, contextoDaUrl(params))
   const sufixo = paramsDoContexto(contexto)
@@ -78,12 +129,18 @@ export function NovaConversa() {
     )
   }, [catalogo, busca, filtro, soFavoritos, favoritos])
 
+  // Quantos agentes cada aba tem (o catálogo inteiro, sem a busca).
+  const contagem = useMemo(() => {
+    const todos = catalogo?.agentes ?? []
+    return { todos: todos.length, ...Object.fromEntries(CATEGORIAS.map((c) => [c, todos.filter((a) => a.categoria === c).length])) } as Record<Filtro, number>
+  }, [catalogo])
+
   // As sugestões da caixa: o primeiro exemplo de cada agente sugerido que roda nesta empresa.
   const sugestoes = useMemo(
     () =>
       SUGERIDOS.flatMap((id) => {
         const a = catalogo?.agentes.find((x) => x.id === id && !x.precisa)
-        return a?.starters[0] ? [{ texto: a.starters[0], agente: a.id }] : []
+        return a?.starters[0] ? [{ texto: a.starters[0], agente: a }] : []
       }),
     [catalogo],
   )
@@ -91,53 +148,89 @@ export function NovaConversa() {
   useAskScreenContext("Agentes", catalogo ? [`${catalogo.agentes.length} agentes`] : undefined)
 
   /** Abre a conversa com o agente e o pedido já enviado (o pedido vai no estado da navegação, não na URL). */
-  const abrir = (agente: string, texto?: string) => navigate(paraOAgente(agente), { state: { pedido: texto, encaminhado: !!texto } satisfies EstadoDaAbertura })
+  const abrir = (agente: string, texto: string, encaminhado: boolean) => navigate(paraOAgente(agente), { state: { pedido: texto, encaminhado } satisfies EstadoDaAbertura })
+
+  /** O nome do agente entra na linha de status e, um instante depois, a conversa abre com ele. */
+  const chamar = (agente: AgenteNaTela, texto: string, encaminhado: boolean) => {
+    setAviso(null)
+    setChamada({ fase: "chamando", agente })
+    abertura.current = window.setTimeout(() => abrir(agente.id, texto, encaminhado), reduzido ? 0 : TEMPO_DO_NOME)
+  }
 
   const enviar = async ({ text }: MensagemDaCaixa) => {
-    const texto = text.trim()
-    if (!texto || procurando || iaDesligada) throw new Error("ocupado")
+    const texto = text.trim().slice(0, 4000)
+    if (!texto || chamada || iaDesligada) throw new Error("ocupado")
     setAviso(null)
-    setProcurando(true)
-    const r = await encaminharPedido(empresa.id, texto.slice(0, 4000))
-    setProcurando(false)
+    if (destino) return chamar(destino, texto, false)
+    setChamada({ fase: "procurando" })
+    const r = await encaminharPedido(empresa.id, texto)
     if (!r.ok) {
+      setChamada(null)
       setAviso(ERRO_DO_PEDIDO[r.erro] ?? "Não foi possível encaminhar o pedido agora. Tente de novo.")
       throw new Error(r.erro)
     }
     if (r.dados.destino === "copiloto") {
+      setChamada(null)
       setPedido("")
       perguntar(texto)
       setAviso("Pergunta de número vai ao Perguntar à IA, que responde ao lado com o dado da conta.")
       return
     }
-    abrir(r.dados.agente, texto)
+    const escolhido = agenteDe(r.dados.agente)
+    if (escolhido) chamar(escolhido, texto, true)
+    else abrir(r.dados.agente, texto, true)
+  }
+
+  /** O exemplo do cartão vai para a caixa, com o agente como destino: a pessoa ajusta e envia. */
+  const usarExemplo = (a: AgenteNaTela, texto: string) => {
+    setPedido(texto)
+    setDestino(a)
+    setAviso(null)
+    setLuz((n) => n + 1)
+    rolagem.current?.scrollTo({ top: 0, behavior: reduzido ? "auto" : "smooth" })
+    const campo = document.getElementById(ID_DO_PEDIDO) as HTMLTextAreaElement | null
+    campo?.focus({ preventScroll: true })
+    campo?.setSelectionRange(texto.length, texto.length)
   }
 
   const dossieTexto = dossie?.atualizadoEm ? `Os agentes leem o dossiê da ${empresa.nome}, atualizado em ${diaEMes(dossie.atualizadoEm.slice(0, 10))}.` : `A ${empresa.nome} ainda não tem dossiê, e os agentes respondem melhor com ele.`
+
+  const destinoNaCaixa = destino && (
+    <div className="flex flex-wrap items-center gap-1.5" data-slot="destino-do-pedido">
+      <span className="text-xs text-muted-foreground">Para</span>
+      <span className="inline-flex max-w-full items-center gap-1 rounded-md bg-primary-subtle py-0.5 pr-1 pl-1.5 text-xs font-medium text-primary-hover">
+        <span className="truncate">{destino.nome}</span>
+        <button
+          type="button"
+          onClick={() => setDestino(null)}
+          disabled={!!chamada}
+          aria-label={`Tirar o destino ${destino.nome}: a The Growth escolhe o agente`}
+          className="rounded-sm text-primary-hover/70 hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <X className="size-3" />
+        </button>
+      </span>
+    </div>
+  )
 
   return (
     <>
       <Topo>
         <h1 className="truncate text-sm font-medium">Agentes</h1>
       </Topo>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-4 pb-10 sm:px-6 sm:pt-6">
+      <div ref={rolagem} className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-4 pt-4 pb-12 sm:px-6 sm:pt-6">
           {/* O pedido, sobre o oceano: a porta de entrada dos agentes. */}
-          <section
-            aria-labelledby="pedido-titulo"
-            className="relative isolate overflow-hidden rounded-2xl bg-brand-ocean px-4 py-10 text-brand-cloud sm:px-10 sm:py-14"
-            style={{
-              backgroundImage:
-                "radial-gradient(55% 90% at 88% -10%, color-mix(in oklab, var(--brand-cobalt) 60%, transparent), transparent 70%), radial-gradient(45% 80% at 0% 110%, color-mix(in oklab, var(--brand-aqua) 26%, transparent), transparent 70%), radial-gradient(30% 50% at 60% 120%, color-mix(in oklab, var(--chart-4) 22%, transparent), transparent 70%)",
-            }}
-          >
+          <section aria-labelledby="pedido-titulo" className="relative isolate overflow-hidden rounded-2xl bg-brand-ocean px-4 py-10 text-brand-cloud sm:px-10 sm:py-14" style={{ backgroundImage: BRILHO_DO_OCEANO }}>
             <Constelacao />
-            <div className="relative mx-auto flex max-w-[45rem] flex-col gap-5">
+            <div className={cn(COLUNA_DA_CONVERSA, "relative flex flex-col gap-5")}>
               <div className="flex flex-col items-center gap-2 text-center">
-                <h2 id="pedido-titulo" className="font-display text-[1.75rem] leading-tight font-medium text-balance text-white sm:text-4xl">
+                <m.h2 id="pedido-titulo" {...entrada(0)} className={cn(TIPO.pedido, "text-balance text-white")}>
                   O que vamos resolver hoje?
-                </h2>
-                <p className="max-w-md text-sm text-pretty text-brand-cloud/80 sm:text-base">Conte o problema do jeito que falaria com o time. A The Growth chama o agente certo.</p>
+                </m.h2>
+                <m.p {...entrada(0.08)} className="max-w-md text-sm text-pretty text-brand-cloud/80 sm:text-base">
+                  Conte o problema do jeito que falaria com o time. A The Growth chama o agente certo.
+                </m.p>
               </div>
 
               {temContexto(contexto) && (
@@ -151,53 +244,56 @@ export function NovaConversa() {
                 </div>
               )}
 
-              <CaixaDeConversa
-                id="pedido-dos-agentes"
-                valor={pedido}
-                onValor={setPedido}
-                onEnviar={enviar}
-                status={procurando ? "submitted" : "ready"}
-                bloqueado={iaDesligada}
-                placeholder="Peça algo ou descreva o problema…"
-                rotulo="Pedido para os agentes"
-                grande
-                autoFoco={typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches}
-                className="text-foreground [&_[data-slot=input-group]]:shadow-lg [&_[data-slot=input-group]]:shadow-black/20"
-              />
+              <m.div {...entrada(0.16)} className="relative">
+                <CaixaDeConversa
+                  id={ID_DO_PEDIDO}
+                  valor={pedido}
+                  onValor={setPedido}
+                  onEnviar={enviar}
+                  // Enquanto a IA escolhe o agente, a caixa fica bloqueada e quem diz o andamento é a linha de baixo (as
+                  // barras da marca), sem o giro no botão.
+                  bloqueado={iaDesligada || !!chamada}
+                  contexto={destinoNaCaixa || undefined}
+                  placeholder={`Peça algo ou descreva o problema da ${empresa.nome}…`}
+                  rotulo="Pedido para os agentes"
+                  grande
+                  autoFoco={typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches}
+                  // Sobre o oceano a caixa é o objeto mais elevado (sombra de nível 3) e o foco é ciano, a cor que
+                  // sinaliza no escuro (direção visual de 20/10 › Agentes).
+                  className={cn(
+                    "text-foreground",
+                    "[&_[data-slot=input-group]]:border-transparent! [&_[data-slot=input-group]]:shadow-(--shadow-3)!",
+                    "[&_[data-slot=input-group]:has(textarea:focus-visible)]:border-brand-aqua! [&_[data-slot=input-group]:has(textarea:focus-visible)]:shadow-[var(--shadow-3),0_0_0_3px_color-mix(in_oklab,var(--brand-aqua)_40%,transparent)]!",
+                  )}
+                />
+                <LuzNaBorda key={luz} atraso={luz ? 0.05 : 0.6} />
+              </m.div>
 
-              <div role="status" className="-my-2 min-h-5 text-center text-sm">
-                {procurando ? (
-                  <Shimmer as="span" duration={1.6} className="[--color-muted-foreground:var(--brand-cloud)]">
-                    Procurando o agente certo…
-                  </Shimmer>
-                ) : aviso ? (
-                  <span className="text-brand-cloud/90">{aviso}</span>
-                ) : null}
-              </div>
+              <StatusDoPedido chamada={chamada} aviso={aviso} />
 
               {sugestoes.length > 0 && !iaDesligada && (
-                <ul aria-label="Pedidos para começar" className="-mt-3 flex flex-wrap justify-center gap-2">
-                  {sugestoes.map((s) => (
-                    <li key={s.agente}>
+                <ul aria-label="Pedidos para começar" className="-mt-2 flex flex-wrap justify-center gap-2">
+                  {sugestoes.map((s, i) => (
+                    <m.li key={s.agente.id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DURACAO.base, ease: CURVA.chegada, delay: 0.32 + i * 0.03 }}>
                       <button
                         type="button"
-                        onClick={() => abrir(s.agente, s.texto)}
-                        disabled={procurando}
-                        className="rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs text-brand-cloud transition-colors hover:border-brand-aqua/60 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-brand-aqua focus-visible:outline-none disabled:opacity-50"
+                        onClick={() => chamar(s.agente, s.texto, true)}
+                        disabled={!!chamada}
+                        className="h-8 rounded-md border border-white/15 bg-white/5 px-3 text-[13px] text-brand-cloud transition-colors duration-160 hover:border-brand-aqua/60 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-brand-aqua focus-visible:outline-none disabled:opacity-60"
                       >
                         {s.texto}
                       </button>
-                    </li>
+                    </m.li>
                   ))}
                 </ul>
               )}
 
-              <p className="text-center text-xs text-pretty text-brand-cloud/70">
+              <m.p {...entrada(0.4)} className="text-center text-xs text-pretty text-brand-cloud/70">
                 {dossieTexto}{" "}
                 <Link to="/settings?secao=context" className={LINK_CLARO}>
                   {dossie?.atualizadoEm ? "Ver o dossiê" : "Montar o dossiê"}
                 </Link>
-              </p>
+              </m.p>
             </div>
           </section>
 
@@ -207,7 +303,7 @@ export function NovaConversa() {
           <section aria-labelledby="agentes-titulo" className="flex flex-col gap-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="flex flex-col gap-0.5">
-                <h2 id="agentes-titulo" className="text-base font-semibold">
+                <h2 id="agentes-titulo" className={TIPO.secao}>
                   Ou escolha o agente
                 </h2>
                 <p className="text-sm text-muted-foreground">Cada um entrega um trabalho pronto, com os números da {empresa.nome}.</p>
@@ -223,14 +319,14 @@ export function NovaConversa() {
                 </Button>
               </div>
             </div>
-            {/* Os quatro filtros somam ~420px: abaixo disso a fileira rola na horizontal, em vez de estourar a página. */}
+            {/* Os quatro filtros somam ~480px: abaixo disso a fileira rola na horizontal, em vez de estourar a página. */}
             <div className="max-w-full overflow-x-auto">
               <Tabs value={filtro} onValueChange={(v) => setFiltro(v as Filtro)}>
                 <TabsList aria-label="Categoria">
-                  <TabsTrigger value="todos">Todos</TabsTrigger>
-                  {CATEGORIAS.map((c) => (
-                    <TabsTrigger key={c} value={c}>
-                      {c}
+                  {(["todos", ...CATEGORIAS] as Filtro[]).map((c) => (
+                    <TabsTrigger key={c} value={c} className="gap-1.5">
+                      {c === "todos" ? "Todos" : c}
+                      {catalogo && <span className="text-[11px] font-normal text-muted-foreground tabular-nums">{contagem[c]}</span>}
                     </TabsTrigger>
                   ))}
                 </TabsList>
@@ -239,36 +335,71 @@ export function NovaConversa() {
 
             {!catalogo ? (
               erroDoCatalogo ? (
-                <p className="text-sm text-muted-foreground">Não foi possível carregar os agentes. Recarregue a página.</p>
+                <EstadoVazio
+                  titulo="Não foi possível carregar os agentes"
+                  nivel={3}
+                  forma="grade"
+                  acao={
+                    <Button variant="outline" size="sm" onClick={() => void lerCatalogo()}>
+                      Tentar de novo
+                    </Button>
+                  }
+                >
+                  A lista dos agentes não chegou. Confira a conexão e tente de novo.
+                </EstadoVazio>
               ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Carregando os agentes">
+                <div className={GRADE} aria-busy="true" aria-label="Carregando os agentes">
                   {Array.from({ length: 6 }, (_, i) => (
-                    <Skeleton key={i} className="h-72 rounded-xl" />
+                    <CartaoEsqueleto key={i} />
                   ))}
                 </div>
               )
             ) : agentes.length === 0 ? (
-              <div className="flex flex-col items-start gap-2 py-6 text-sm text-muted-foreground">
-                {soFavoritos && favoritos.length === 0 ? "Nenhum agente favorito ainda. Toque na estrela de um agente para guardar aqui." : "Nenhum agente para esta busca."}
-                <Button variant="outline" size="sm" onClick={() => (setBusca(""), setFiltro("todos"), setSoFavoritos(false))}>
-                  Limpar filtros
-                </Button>
-              </div>
+              soFavoritos && favoritos.length === 0 ? (
+                <EstadoVazio
+                  titulo="Nenhum agente favorito ainda"
+                  nivel={3}
+                  forma="grade"
+                  acao={
+                    <Button variant="outline" size="sm" onClick={() => setSoFavoritos(false)}>
+                      Ver todos
+                    </Button>
+                  }
+                >
+                  Toque na estrela de um agente para guardar aqui.
+                </EstadoVazio>
+              ) : (
+                <EstadoVazio
+                  titulo="Nenhum agente para esta busca"
+                  nivel={3}
+                  forma="grade"
+                  acao={
+                    <Button variant="outline" size="sm" onClick={() => (setBusca(""), setFiltro("todos"), setSoFavoritos(false))}>
+                      Limpar filtros
+                    </Button>
+                  }
+                >
+                  Tente o problema com outras palavras, ou veja todos os agentes.
+                </EstadoVazio>
+              )
             ) : (
-              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-label={`${agentes.length} agentes`}>
-                {agentes.map((a, i) => (
-                  <Cartao
-                    key={a.id}
-                    a={a}
-                    indice={i}
-                    para={paraOAgente(a.id)}
-                    alternativa={a.alternativa ? catalogo.agentes.find((x) => x.id === a.alternativa) : undefined}
-                    favorito={favoritos.includes(a.id)}
-                    onFavorito={() => alternarFavorito(a.id)}
-                    onExemplo={iaDesligada || a.precisa ? undefined : () => abrir(a.id, a.starters[0])}
-                  />
-                ))}
-              </ul>
+              // A cascata só na primeira vez: o cartão que volta depois de um filtro entra parado.
+              <Cascata>
+                <ul className={GRADE} aria-label={`${agentes.length} agentes`}>
+                  {agentes.map((a, i) => (
+                    <Cartao
+                      key={a.id}
+                      a={a}
+                      indice={i}
+                      para={paraOAgente(a.id)}
+                      alternativa={a.alternativa ? catalogo.agentes.find((x) => x.id === a.alternativa) : undefined}
+                      favorito={favoritos.includes(a.id)}
+                      onFavorito={() => alternarFavorito(a.id)}
+                      onExemplo={iaDesligada || a.precisa || !a.starters[0] ? undefined : () => usarExemplo(a, a.starters[0])}
+                    />
+                  ))}
+                </ul>
+              </Cascata>
             )}
           </section>
         </div>
@@ -277,8 +408,78 @@ export function NovaConversa() {
   )
 }
 
-/** A trama de pontos e linhas do oceano, atrás do pedido: decorativa, quieta. */
+/** A grade dos cartões: tantas colunas de 15rem quantas couberem (3 a 1440 px com as duas barras, 1 no celular). */
+const GRADE = "grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4"
+
+/**
+ * A linha abaixo da caixa: a IA escolhendo (as barras que sobem e a fase com brilho), o agente escolhido (a arte e o nome
+ * entrando com desfoque) ou o aviso do pedido que não saiu.
+ */
+function StatusDoPedido({ chamada, aviso }: { chamada: Chamada | null; aviso: string | null }) {
+  return (
+    <div role="status" aria-live="polite" className="-my-2 flex min-h-6 items-center justify-center text-center text-sm">
+      <AnimatePresence mode="wait" initial={false}>
+        {chamada?.fase === "procurando" ? (
+          <m.span key="procurando" {...troca} className="flex items-center gap-2">
+            <BarrasDaMarca className="fill-brand-aqua" />
+            <span className="fase-com-brilho text-white!">Escolhendo o agente certo…</span>
+          </m.span>
+        ) : chamada?.fase === "chamando" ? (
+          <m.span key={`chamando-${chamada.agente.id}`} {...troca} className="flex items-center gap-2 text-white">
+            <ArteDoAgente agente={chamada.agente.id} acende className="h-5 w-9 shrink-0 rounded-[3px] ring-1 ring-white/25" />
+            <span>
+              Chamando o <span className="font-medium text-brand-aqua">{noMeio(chamada.agente.nome)}</span>
+            </span>
+          </m.span>
+        ) : aviso ? (
+          <m.span key={aviso} {...troca} className="text-brand-cloud/90">
+            {aviso}
+          </m.span>
+        ) : null}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+/**
+ * Uma luz azul para ciano que percorre a borda da caixa uma vez, quando a tela abre e quando o exemplo de um cartão
+ * enche a caixa (`60fps-borda-de-luz-na-busca`). Nunca em loop; com movimento reduzido, não aparece.
+ */
+function LuzNaBorda({ atraso }: { atraso: number }) {
+  const reduzido = useReducedMotion()
+  const id = useId().replace(/:/g, "")
+  if (reduzido) return null
+  return (
+    <svg aria-hidden focusable="false" className="pointer-events-none absolute inset-0 z-10 size-full overflow-visible [filter:drop-shadow(0_0_6px_var(--brand-aqua))]">
+      <defs>
+        <linearGradient id={`${id}-luz`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" style={{ stopColor: "var(--brand-cobalt)" }} />
+          <stop offset="0.55" style={{ stopColor: "var(--brand-aqua)" }} />
+          <stop offset="1" style={{ stopColor: "white" }} />
+        </linearGradient>
+      </defs>
+      <m.rect
+        x="0"
+        y="0"
+        width="100%"
+        height="100%"
+        rx="11.2"
+        fill="none"
+        stroke={`url(#${id}-luz)`}
+        strokeWidth={2.5}
+        strokeLinecap="round"
+        initial={{ pathLength: 0.24, pathOffset: 0, opacity: 0 }}
+        animate={{ pathOffset: 1, opacity: [0, 1, 1, 0] }}
+        transition={{ duration: 1.4, delay: atraso, ease: CURVA.troca, opacity: { duration: 1.4, delay: atraso, times: [0, 0.12, 0.78, 1] } }}
+      />
+    </svg>
+  )
+}
+
+/** A trama de pontos e linhas do oceano, atrás do pedido: decorativa; a linha se desenha e os pontos acendem ao abrir. */
 function Constelacao() {
+  const reduzido = useReducedMotion()
+  const desenha = (atraso: number) => (reduzido ? {} : { initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: { duration: 1.6, delay: atraso, ease: CURVA.chegada } })
   return (
     <svg aria-hidden focusable="false" className="pointer-events-none absolute inset-0 -z-10 size-full opacity-60" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1200 420">
       <defs>
@@ -287,8 +488,17 @@ function Constelacao() {
         </pattern>
       </defs>
       <rect width="1200" height="420" fill="url(#pedido-trama)" />
-      <path d="M-20 360 C 220 300, 360 380, 560 300 S 900 180, 1220 220" className="stroke-brand-aqua/30" fill="none" strokeWidth="1.2" />
-      <path d="M-20 80 C 200 140, 420 40, 640 110 S 1000 60, 1220 30" className="stroke-brand-cloud/15" fill="none" strokeWidth="1" strokeDasharray="2 8" />
+      <m.path d="M-20 360 C 220 300, 360 380, 560 300 S 900 180, 1220 220" className="stroke-brand-aqua/30" fill="none" strokeWidth="1.2" {...desenha(0.25)} />
+      <m.path
+        d="M-20 80 C 200 140, 420 40, 640 110 S 1000 60, 1220 30"
+        className="stroke-brand-cloud/15"
+        fill="none"
+        strokeWidth="1"
+        strokeDasharray="2 8"
+        initial={reduzido ? false : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1.2, delay: 0.4 }}
+      />
       {[
         [140, 318, 3],
         [560, 300, 4],
@@ -296,10 +506,30 @@ function Constelacao() {
         [1080, 214, 2.5],
         [320, 92, 2],
         [780, 92, 2.5],
-      ].map(([x, y, r]) => (
-        <circle key={x} cx={x} cy={y} r={r} className="fill-brand-aqua/70" />
+      ].map(([x, y, r], i) => (
+        <m.circle key={x} cx={x} cy={y} r={r} className="fill-brand-aqua/70" initial={reduzido ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DURACAO.base, delay: 0.5 + i * 0.12 }} />
       ))}
     </svg>
+  )
+}
+
+/** O esqueleto do cartão, com a geometria dele: a arte, o nome, o rótulo, a entrega e o exemplo. */
+function CartaoEsqueleto() {
+  return (
+    <div className="flex flex-col overflow-hidden rounded-xl bg-card shadow-e1">
+      <Skeleton className="aspect-[320/148] w-full rounded-none" />
+      <div className="flex flex-col gap-3 p-4">
+        <div className="flex flex-col gap-1.5">
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-3 w-20" />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Skeleton className="h-3.5 w-full" />
+          <Skeleton className="h-3.5 w-4/5" />
+        </div>
+        <Skeleton className="mt-1 h-9 w-full" />
+      </div>
+    </div>
   )
 }
 
@@ -313,7 +543,7 @@ function FaltaDoCartao({ a, alternativa }: { a: AgenteNaTela; alternativa?: Agen
         <Link to={f.to} className="font-medium text-link underline-offset-2 hover:underline">
           Conectar
         </Link>
-        {alternativa && <span className="text-muted-foreground"> Até lá, o {alternativa.nome.charAt(0).toLowerCase() + alternativa.nome.slice(1)} faz o trabalho parecido.</span>}
+        {alternativa && <span className="text-muted-foreground"> Até lá, o {noMeio(alternativa.nome)} faz o trabalho parecido.</span>}
       </p>
     )
   }
@@ -321,7 +551,10 @@ function FaltaDoCartao({ a, alternativa }: { a: AgenteNaTela; alternativa?: Agen
   return modo ? <p className="text-xs text-muted-foreground">{modo}</p> : null
 }
 
-/** O cartão do agente: a arte, o nome, a entrega e um exemplo. O link cobre o cartão; a estrela e o exemplo ficam por cima. */
+/**
+ * O cartão do agente (PD-140 · PD-167): a arte, o nome, a entrega e um exemplo. O link cobre o cartão; a estrela e o
+ * exemplo ficam por cima. No passar do mouse o cartão sobe 2 px com a sombra de nível 2 e a arte acende.
+ */
 function Cartao({
   a,
   indice,
@@ -341,23 +574,20 @@ function Cartao({
 }) {
   const exemplo = a.starters[0]
   return (
-    <li
-      className="group relative flex flex-col overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow,translate] duration-300 ease-out fill-mode-both hover:border-brand-cobalt/40 hover:shadow-lg hover:shadow-brand-ocean/10 has-focus-visible:ring-2 has-focus-visible:ring-ring motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:hover:-translate-y-0.5"
-      style={{ animationDelay: `${Math.min(indice, 11) * 40}ms` }}
+    <LinhaEmCascata
+      i={indice}
+      className="group relative flex flex-col overflow-hidden rounded-xl bg-card shadow-e1 transition-[box-shadow,translate] duration-160 ease-out hover:shadow-e2 has-focus-visible:ring-2 has-focus-visible:ring-ring motion-safe:hover:-translate-y-0.5"
     >
       <ArteDoAgente agente={a.id} indice={indice} apagada={!!a.precisa} className="aspect-[320/148] w-full" />
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <div className="flex items-start justify-between gap-2 pr-6">
-          <div className="flex min-w-0 flex-col">
-            <Link to={para} className="text-base font-semibold tracking-tight outline-none after:absolute after:inset-0 after:rounded-xl">
-              {a.nome}
-            </Link>
-            <span className="text-xs text-muted-foreground">{a.categoria === "Copilotos" ? a.rotulo : a.categoria}</span>
-          </div>
+      <div className="flex flex-1 flex-col gap-3 p-4">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <Link to={para} className="text-[15px]/5 font-semibold tracking-[-0.01em] text-pretty outline-none after:absolute after:inset-0 after:rounded-xl">
+            {a.nome}
+          </Link>
+          <span className="text-xs text-muted-foreground">{a.categoria === "Copilotos" ? a.rotulo : a.categoria}</span>
         </div>
-        <p className="text-sm text-pretty">
-          <span className="text-muted-foreground">Entrega: </span>
-          {a.entrega}.
+        <p className="text-sm/5 text-pretty text-ink-2">
+          <span className="font-medium text-foreground">Entrega:</span> {a.entrega}.
         </p>
         <div className="mt-auto flex flex-col gap-2 pt-1">
           {exemplo &&
@@ -365,14 +595,14 @@ function Cartao({
               <button
                 type="button"
                 onClick={onExemplo}
-                className="relative z-10 inline-flex w-fit max-w-full items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-left text-xs text-foreground/80 transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                aria-label={`Pedir ao ${a.nome}: ${exemplo}`}
+                aria-label={`Levar ao pedido, para o ${noMeio(a.nome)}: ${exemplo}`}
+                className="relative z-10 flex w-full items-start gap-2 rounded-md bg-muted px-2.5 py-2 text-left text-[13px]/[18px] text-ink-2 transition-colors duration-160 hover:bg-primary-subtle hover:text-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
-                <span className="truncate">“{exemplo}”</span>
-                <ArrowRight aria-hidden className="size-3 shrink-0" />
+                <span className="line-clamp-2 min-w-0 flex-1">“{exemplo}”</span>
+                <ArrowUp aria-hidden className="mt-px size-3.5 shrink-0 opacity-60 transition-[opacity,translate] duration-160 group-hover:opacity-100 motion-safe:group-hover:-translate-y-0.5" />
               </button>
             ) : (
-              <span className="w-fit max-w-full truncate rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground">“{exemplo}”</span>
+              <span className="line-clamp-2 rounded-md bg-muted px-2.5 py-2 text-[13px]/[18px] text-muted-foreground">“{exemplo}”</span>
             ))}
           <FaltaDoCartao a={a} alternativa={alternativa} />
         </div>
@@ -383,10 +613,13 @@ function Cartao({
         onClick={onFavorito}
         aria-pressed={favorito}
         aria-label={favorito ? `Tirar ${a.nome} dos favoritos` : `Favoritar ${a.nome}`}
-        className="absolute top-2 right-2 z-10 bg-brand-ocean/40 text-brand-cloud backdrop-blur-none hover:bg-brand-ocean/70 hover:text-white"
+        className={cn(
+          "absolute top-2 right-2 z-10 bg-brand-ocean/50 text-brand-cloud hover:bg-brand-ocean/80 hover:text-white",
+          !favorito && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
+        )}
       >
         <Star className={cn(favorito && "fill-current text-brand-aqua")} />
       </Button>
-    </li>
+    </LinhaEmCascata>
   )
 }

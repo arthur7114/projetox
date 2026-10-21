@@ -29,6 +29,6 @@ export function frescorDa(f: FonteDoCatalogo, c: Conexao | undefined): { linha: 
     const falhou = c.falha ? `A última sincronização falhou ${quando(c.falha.em)}.` : "A última sincronização falhou."
     return { linha: c.falha?.novaTentativa ? `${falhou} Nova tentativa ${quando(c.falha.novaTentativa)}.` : falhou, conta, atencao: true }
   }
-  return { linha: `Sincronizado ${haQuanto(c.ultimaSincronizacaoEm)}.`, conta, atencao: false }
+  return { linha: `Sincronizou ${haQuanto(c.ultimaSincronizacaoEm)}.`, conta, atencao: false }
 }
 

@@ -1,6 +1,6 @@
 import { differenceInCalendarDays, formatDistanceStrict } from "date-fns"
 import { ptBR } from "date-fns/locale"
-import { MoreHorizontal, Pencil, Pin, PinOff, Search, Trash2 } from "lucide-react"
+import { MoreHorizontal, Pencil, Pin, PinOff, Search, SquarePen, Trash2 } from "lucide-react"
 import { useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { Link } from "react-router"
 
@@ -95,6 +95,7 @@ export function BarraDeConversas({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex flex-col gap-2 p-3 pb-2">
         <Link to="/agents" onClick={onNavegar} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "justify-start bg-background")}>
+          <SquarePen data-icon="inline-start" aria-hidden />
           Nova conversa
         </Link>
         <div className="relative">
@@ -252,7 +253,10 @@ function Item({
         to={`/agents/${c.agente}?conversa=${encodeURIComponent(c.id)}`}
         onClick={onNavegar}
         aria-current={ativa ? "page" : undefined}
-        className={cn("flex min-w-0 flex-col rounded-md px-2 py-1.5 pr-8 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", ativa && "bg-muted")}
+        className={cn(
+          "flex min-w-0 flex-col rounded-md px-2 py-1.5 pr-8 outline-none transition-colors duration-160 hover:bg-accent/70 focus-visible:ring-2 focus-visible:ring-ring",
+          ativa && "bg-accent hover:bg-accent",
+        )}
       >
         <span className={cn("truncate text-sm", ativa && "font-medium")}>{c.titulo}</span>
         <span className="truncate text-xs text-muted-foreground">

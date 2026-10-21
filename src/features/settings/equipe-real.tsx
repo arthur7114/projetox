@@ -14,6 +14,7 @@ import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { emailValido } from "@/lib/conta/links"
 import { PERFIL_LABEL, type Perfil } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // Usuários e perfis (12 · PD-053 · PD-080): as pessoas e os convites do banco (`GET /api/empresas/:id/equipe`). O banco
 // confere perfil e limite; a tela escolhe o texto de cada código de erro.
@@ -52,7 +53,7 @@ export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: E
 
   if (!equipe) {
     return (
-      <Card>
+      <Card className="shadow-e1 ring-0">
         <CardContent className="flex flex-col gap-3" aria-busy>
           <Skeleton className="h-4 w-64" />
           <Skeleton className="h-10 w-full" />
@@ -101,12 +102,15 @@ export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: E
   }
 
   return (
-    <Card>
+    <Card className="shadow-e1 ring-0">
       <CardContent className="flex flex-col gap-4 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <p className="max-w-prose text-muted-foreground">
-            {vagas.pessoas} de {vagas.limitePessoas} pessoas do plano, somando as empresas do espaço{convites.length > 0 ? " e os convites pendentes" : ""}.
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <div className="flex min-w-0 flex-col gap-2">
+            <p className="max-w-prose text-ink-2">
+              {vagas.pessoas} de {vagas.limitePessoas} pessoas do plano, somando as empresas do espaço{convites.length > 0 ? " e os convites pendentes" : ""}.
+            </p>
+            <Vagas usadas={vagas.pessoas} limite={vagas.limitePessoas} />
+          </div>
           {admin && !noLimite && (
             <Button ref={convidarRef} size="sm" onClick={() => setConvidando((n) => n + 1)}>
               Convidar pessoa
@@ -121,6 +125,13 @@ export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: E
         )}
 
         <ul className={LIST} aria-label={`Pessoas e convites da ${empresa.nome}`}>
+          {/* O cabeçalho das colunas, na mesma grade (subgrid) das linhas; o leitor de tela lê o rótulo de cada controle. */}
+          <li aria-hidden className={cn(ROW, "py-2 max-sm:hidden")}>
+            <span className={cn(TIPO.meta, "font-medium text-muted-foreground")}>Pessoa</span>
+            <span className={cn(TIPO.meta, "font-medium text-muted-foreground")}>E-mail</span>
+            <span className={cn(TIPO.meta, "font-medium text-muted-foreground")}>Perfil</span>
+            <span />
+          </li>
           {membros.map((m) => (
             <li key={m.pessoa} className={ROW}>
               <span className={cn(WIDE, "font-medium")}>
@@ -224,6 +235,27 @@ export function EquipeReal({ empresa, equipe, recarregar, avisar }: { empresa: E
         </DialogContent>
       </Dialog>
     </Card>
+  )
+}
+
+/**
+ * As vagas do plano em segmentos, um por pessoa (até 12; acima disso, uma barra só): as ocupadas em azul. Decorativo, a
+ * frase ao lado diz o número.
+ */
+function Vagas({ usadas, limite }: { usadas: number; limite: number }) {
+  if (limite <= 0) return null
+  if (limite > 12)
+    return (
+      <span aria-hidden className="block h-1.5 w-48 overflow-hidden rounded-full bg-muted">
+        <span className="block h-full origin-left rounded-full bg-primary" style={{ transform: `scaleX(${Math.min(1, usadas / limite)})` }} />
+      </span>
+    )
+  return (
+    <span aria-hidden className="flex w-48 gap-1">
+      {Array.from({ length: limite }, (_, i) => (
+        <span key={i} className={cn("h-1.5 flex-1 rounded-full", i < usadas ? "bg-primary" : "bg-muted")} />
+      ))}
+    </span>
   )
 }
 

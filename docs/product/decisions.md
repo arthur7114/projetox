@@ -3899,6 +3899,83 @@ que desliza) · `src/components/ui/tabs.tsx` (o `Indicator` do Base UI: o sublin
 
 ---
 
+## PD-167 — Agentes: a arte acende, o pedido vira o momento da tela e o exemplo vai para a caixa
+
+Status: Accepted
+Date: 2026-10-21
+Completa a PD-140 e a PD-141 com a direção visual de 20/10 (› 5, Agentes) e o movimento da PD-163. Muda uma linha da
+PD-140 ("cartão": o exemplo abria o agente com o pedido já enviado).
+
+Decision:
+```
+abertura      o oceano do pedido acende uma vez: o título sai do desfoque, a constelação se desenha e uma luz azul para
+              ciano percorre a borda da caixa (1,4 s, nunca em loop; sem ela com movimento reduzido); brilho do oceano mais
+              baixo, caixa com a sombra de nível 3 e foco ciano
+encaminhar    ao pedir, a caixa bloqueia e a linha de baixo mostra as barras da marca com "Escolhendo o agente certo…"; com
+              a escolha, a arte pequena e "Chamando o {agente}" entram com desfoque e a conversa abre 0,76 s depois, com
+              o banner no oceano "A The Growth chamou o {agente} para este pedido."; os pedidos para começar fazem o
+              mesmo caminho, sem a escolha da IA
+exemplo       o exemplo do cartão leva o pedido para a caixa, com o agente fixado como destino ("Para {agente} ×"), e a
+              luz percorre a borda de novo; a pessoa ajusta e envia; tirar o destino devolve a escolha à IA
+arte          cada motivo tem o próprio gesto quando acende (a rota chega ao alvo, a verba muda de barra, o funil se
+              abre, o calendário se preenche, o leque dos criativos se abre…), no passar do mouse do cartão e na abertura
+              da conversa, uma vez; com movimento reduzido, só a luz ciano
+cartão        sombra de nível 1, sobe 2 px com a de nível 2 no hover; nome 15/600, rótulo 12, "Entrega:" em tinta com o
+              texto em ink-2, o exemplo inteiro (até duas linhas) num chip que acende azul; a estrela aparece no hover
+              ou quando favorito; cascata de 40 ms só na primeira montagem; grade de colunas de 15rem
+pedidos       os pedidos para começar viram chips de 5,2 px (sai a pílula sobre o oceano)
+```
+
+Why:
+Decidida por Claude, a pedido do Arthur ("entrar em Nárnia") e pela direção visual de 20/10. O encaminhamento era
+invisível: a pessoa via um brilho de texto e caía na conversa. Mostrar a IA escolhendo e o nome do agente chegando explica
+o que a primeira tela faz sem uma frase a mais, e é o momento autoral da tela (PD-163). O exemplo que enviava sozinho tirava
+da pessoa a chance de ajustar o pedido, e escondia a caixa, que é a porta de entrada.
+
+Impacts:
+PD-140 (linha "cartão") · PD-141 · DESIGN.md (Agentes) · screen-contracts.md (06 · 06.1) · `src/features/agents/catalogo.tsx`
+· `src/features/agents/components/arte.tsx` · `src/features/agents/conversa.tsx` · `scripts/e2e/conta.e2e.mjs`
+
+---
+
+## PD-168 — A resposta do agente em ordem fixa, com quem responde e o tempo
+
+Status: Accepted
+Date: 2026-10-21
+Aplica a direção visual de 20/10 (› 3.2) à conversa com o agente (06.1).
+
+Decision:
+```
+autor         uma linha por resposta: o símbolo da marca e o nome do agente; trabalhando, as barras sobem e a fase
+              passa com brilho ("Lendo o contexto da {empresa}…", "Consultando campanhas, conjuntos e anúncios…",
+              "Montando a entrega. Pode levar até um minuto."); pronta, as barras param e, se a tela viu a resposta
+              chegar, "pronto em 6s" (o desenho da RespostaDaIa · PD-165); a mesma linha aparece assim que o pedido
+              sai, antes do primeiro dado
+resposta      a resposta com dado (depois da entrega · PD-063) vai inteira pela RespostaDaIa do Perguntar à IA e do
+com dado      Início (PD-165), com o nome do agente como autor: o texto que chega por palavra, os widgets, a evidência
+              compacta, o próximo passo numerado, onde conferir e as ações; sai o AnswerBlocks da conversa do agente
+ordem         a tela desenha a resposta sempre na mesma ordem, seja qual for a ordem em que o servidor mandou as partes:
+              o que consultou (✓ Consultou …), o texto (15/24), os widgets, a entrega e os avisos, a proposta e o botão
+              de gerar
+movimento     a fala nova da pessoa sobe 8 px; o widget novo entra com opacidade e cresce de 0,98 em 360 ms; os números
+              da entrega rolam; o que já estava na conversa ao abrir entra parado
+ações         copiar vira ✓ por 1,4 s; as ações ficam sempre na última resposta e, nas outras, aparecem no hover ou no
+              foco (no toque, sempre)
+abertura      a conversa encaminhada já mostra a fala e o agente lendo enquanto o pedido sai, sem piscar a abertura vazia
+```
+
+Why:
+Decidida por Claude pela direção visual (o "chat zoadinho" do William) e pela régua: a resposta chega como peças na ordem
+em que se lê (o número antes do widget que o mostra), e o trabalho da IA aparece num lugar só, em vez de três linhas de
+brilho soltas. O modelo pode chamar o widget antes de escrever; a ordem de leitura não deve depender disso.
+
+Impacts:
+screen-contracts.md (06.1) · DESIGN.md (Marketing OS › conversa) · `src/features/agents/conversa.tsx` ·
+`src/features/agents/components/deliverable.tsx` · `src/features/agents/components/proposta.tsx` ·
+`src/features/ask-ai/resposta-da-ia.tsx` (a prop `autor`)
+
+---
+
 ## PD-176 — "Configuração pendente" mostra o que vai aparecer, em tracejado, e o que fazer agora
 
 Status: Accepted
@@ -4313,6 +4390,8 @@ Impacts:
 
 Status: Accepted
 Date: 2026-10-20
+Nota (2026-10-21, PD-167): o exemplo do cartão leva o pedido para a caixa, com o agente como destino, em vez de enviar;
+a arte acende com um gesto por agente.
 Revê a PD-046 (linha "ícone") e a PD-076 (linhas "ícone" e "catálogo") só na área Agentes. Pedido explícito da reunião de 19/10 ("mais bonitos, interessantes, atrativos"; "pro cara entrar e falar, meu Deus, eu estou entrando em Nárnia").
 
 Decision:
@@ -4821,6 +4900,89 @@ gráficos seguem na biblioteca (PD-104).
 Impacts:
 contrato 07 · PD-150 · `features/goals/cartao-da-meta.tsx` · `metas-empresa-real.tsx` · `visual-das-metas.ts` ·
 `metas-por-conversa.tsx` · `scripts/e2e/conta.e2e.mjs` (o passo de Metas procura a lista de cartões)
+
+---
+
+## PD-179 — Logotipo real das fontes em Integrações: exceção à regra do ladrilho
+
+Status: Accepted
+Date: 2026-10-21
+Revê a PD-046 (linha "ícone") e a PD-076 só para os logotipos de terceiro, como a PD-140 fez com a arte dos agentes.
+
+Decision:
+```
+onde          Integrações (cartões das fontes e da IA do espaço, o par do diálogo de conectar) e Configurações ›
+              Sistemas integrados; em nenhum outro lugar vira ladrilho decorativo
+o quê         o logotipo da própria marca (Meta Ads, Google Ads, GA4, Search Console, Nuvemshop, Shopify, RD Station
+              CRM, HubSpot, Pipedrive, Anthropic, OpenAI, OpenRouter) em src/features/integrations/logos/*.svg, com as
+              cores da marca de cada um dentro do arquivo (fora dos componentes); a The Growth entra com o símbolo
+moldura      papel, 7,2px, anel da elevação 1; 40px com o logotipo de 28 no cartão, 28 com 18 na linha de lista
+estado       "Em breve" com o logotipo em cinza; o nome sempre em texto ao lado (o logotipo é decorativo)
+fora          o Claude e o ChatGPT na tela do conector MCP seguem sem logotipo (termos, PD-132)
+```
+
+Why:
+Decidida por Claude, pelo briefing da passada visual de 21/10 ("os logos de terceiros nos cartões de Integrações são
+uma exceção aceitável à regra de ladrilho") e pela direção visual › Integrações. O logotipo de terceiro é conteúdo: diz
+qual sistema é antes do nome, como em todo diretório de integrações (affectUI, Linear, Vercel). A regra do ladrilho
+segue para ícone genérico repetido.
+
+Impacts:
+PD-046 (nota) · PD-076 (nota) · DESIGN.md (Diálogo de conectar, Integrações) · screen-contracts.md (12 · 14 · 14.1) ·
+`src/features/integrations/logo-da-fonte.tsx` · `src/features/integrations/logos/*`
+
+---
+
+## PD-180 — Telas de conta em duas metades: o painel da marca e o formulário
+
+Status: Accepted
+Date: 2026-10-21
+Revê o desenho das telas de conta da PD-079 (o cartão centrado no canvas); o comportamento, os textos e os erros ficam.
+
+Decision:
+```
+tela larga    à esquerda (5/11) o oceano com o logotipo em branco e as três barras do símbolo, grandes, sobre as
+              linhas de grade de um gráfico; à direita o formulário no papel, coluna de 24rem centrada, h1 Poppins 24
+movimento     as barras crescem da base uma vez, 600 ms cada, 90 ms entre elas, a maior em ciano (o sinal sobre o
+              oceano); com movimento reduzido já aparecem inteiras
+celular       só o formulário, com o logotipo em cima; sem o painel
+vale para     Entrar, Criar conta, Confirme seu e-mail, Recuperar e Nova senha, Aceitar convite e Autorizar a IA
+```
+
+Why:
+Decidida por Claude: o Entrar é a primeira coisa do vídeo dos investidores de 21/10. O cartão no canvas era correto e
+anônimo; o painel põe a marca e o momento autoral do produto (o dado sobe, PD-163) no primeiro segundo, sem frase de
+venda e sem número inventado.
+
+Impacts:
+PD-079 (nota) · DESIGN.md (Telas de conta) · screen-contracts.md (20) · `src/features/conta/conta-layout.tsx`
+
+---
+
+## PD-181 — Galerias com busca e abas que deslizam: Integrações com as conectadas no topo, Conhecimento em seções
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+cabeçalho     CabecalhoDaPagina da base (h1, o resumo em dado, a busca nas ações) com as categorias nas Tabs da base
+              (o sublinhado que desliza, PD-163), que grudam ao rolar; em Conhecimento, a contagem em cada aba;
+              vazio de busca no EstadoVazio com a forma de grade e "Limpar busca"
+Integrações   em Todas, as fontes conectadas sobem para o grupo "Conectadas"; numa categoria, vêm primeiro; busca pelo
+              nome, pelo que traz e pela categoria; a IA aparece na busca por "IA", "OpenRouter", "Claude"…
+Conhecimento  em Todos e sem busca, seções por categoria com a contagem e "Ver só …"; com categoria ou busca, uma grade
+cascata       a entrada anima uma vez por tela; filtrar e buscar não repetem
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 (Integrações: "Conectadas no topo", "abas por categoria com sublinhado
+que desliza e busca"). O que está ligado é o que a pessoa vem conferir; a galeria de 23 documentos lia como cartões
+iguais e ganha hierarquia por seção.
+
+Impacts:
+screen-contracts.md (09/10 · 12 · 14 · 21) · `src/features/integrations/*` · `src/features/processes/processes-screen.tsx` ·
+`src/features/settings/settings-screen.tsx` (o mesmo cabeçalho, com as abas da página)
 
 ---
 

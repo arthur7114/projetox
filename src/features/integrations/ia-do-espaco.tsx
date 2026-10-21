@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from "react"
+import { useState, type FormEvent, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import { StatusBadge } from "@/components/domain/status-badge"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -10,7 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton"
 import { diaDoInstante } from "@/features/integrations/conexoes-dados"
 import { GrupoDeFontes } from "@/features/integrations/grupo-de-fontes"
-import { ACOES, LINHA } from "@/features/integrations/lista"
+import { GRADE_DE_CARTOES } from "@/features/integrations/lista"
+import { LogoDaFonte, LogoDaTheGrowth } from "@/features/integrations/logo-da-fonte"
 import {
   colarChaveDaIa,
   colarChaveDireta,
@@ -23,6 +25,8 @@ import {
   type ProvedorDireto,
 } from "@/lib/conta/ia"
 import type { EspacoDaPessoa } from "@/lib/conta/tipos"
+import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // Integrações › Inteligência artificial (PD-088 · PD-130 · PD-131): a IA do espaço roda pela chave da própria pessoa. Três
 // jeitos, como fontes (PD-043): a chave da Anthropic (modelos Claude), a da OpenAI (modelos GPT) e o OpenRouter (todos os
@@ -89,6 +93,39 @@ function depoisDeDesconectar(d: IaDoEspaco, p: Provedor): string {
   return "A IA para de responder em todas as empresas do espaço até uma nova conexão."
 }
 
+/** Quem responde agora, para o logotipo do cartão do modelo. */
+function quemResponde(d: IaDoEspaco): string | null {
+  if (d.origem === "espaco") return "OpenRouter"
+  if (d.origem === "anthropic") return "Anthropic"
+  if (d.origem === "openai") return "OpenAI"
+  return null
+}
+
+/** Um cartão de fornecedor: logotipo, nome, estado, o detalhe e as ações no rodapé. */
+function CartaoDoFornecedor({ id, nome, linha, detalhe, status, acoes }: { id: Provedor; nome: string; linha: string; detalhe: string; status: Estado["status"]; acoes: ReactNode }) {
+  const desligado = status === "Desconectada"
+  return (
+    <li data-fonte={id} className="h-full">
+      <Card size="sm" className="h-full gap-0 py-0 shadow-e1 ring-0">
+        <div className="flex flex-1 flex-col gap-3 p-4">
+          <div className="flex items-start gap-3">
+            <LogoDaFonte nome={nome} />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 className={cn(TIPO.tituloDoCartao, "truncate")}>{nome}</h3>
+                <StatusBadge status={status} className="shrink-0" />
+              </div>
+              <span className={cn(TIPO.secundario, desligado ? "text-muted-foreground" : "font-medium")}>{linha}</span>
+            </div>
+          </div>
+          <span className={cn(TIPO.meta, "break-words text-muted-foreground")}>{detalhe}</span>
+        </div>
+        {acoes && <div className="mt-auto flex flex-wrap items-center gap-1.5 border-t border-border/70 px-4 py-3">{acoes}</div>}
+      </Card>
+    </li>
+  )
+}
+
 export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco: EspacoDaPessoa; dados: IaDoEspaco | null; erro: string | null; recarregar: () => Promise<void>; avisar: (texto: string) => void }) {
   const [colando, setColando] = useState<Provedor | null>(null)
   const [desconectando, setDesconectando] = useState<Provedor | null>(null)
@@ -133,19 +170,30 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
   if (!dados)
     return (
       <GrupoDeFontes id="ia" titulo="Inteligência artificial" descricao={descricao}>
-        <li className={LINHA}>
-          <span className="font-medium">Sua IA</span>
-          {erro ? (
-            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground @3xl:col-span-3">
-              Não foi possível ler a IA do espaço agora.
-              <Button variant="ghost" size="xs" onClick={() => void recarregar()}>
-                Tentar de novo
-              </Button>
-            </span>
-          ) : (
-            <Skeleton className="h-4 w-48" />
-          )}
-        </li>
+        <ul className={GRADE_DE_CARTOES}>
+          <li data-fonte="modelo" className="col-span-full">
+            <Card size="sm" className="shadow-e1 ring-0">
+              <div className="flex flex-col gap-3 px-4" aria-busy={!erro}>
+                {erro ? (
+                  <span className={cn(TIPO.corpo, "flex flex-wrap items-center gap-2 text-muted-foreground")}>
+                    Não foi possível ler a IA do espaço agora.
+                    <Button variant="outline" size="xs" onClick={() => void recarregar()}>
+                      Tentar de novo
+                    </Button>
+                  </span>
+                ) : (
+                  <>
+                    <Skeleton className="h-3.5 w-28" />
+                    <div className="flex items-center gap-3">
+                      <Skeleton className="size-10 rounded-lg" />
+                      <Skeleton className="h-5 w-48" />
+                    </div>
+                  </>
+                )}
+              </div>
+            </Card>
+          </li>
+        </ul>
       </GrupoDeFontes>
     )
 
@@ -154,127 +202,143 @@ export function GrupoDaIa({ espaco, dados, erro, recarregar, avisar }: { espaco:
   const idDoValor = valor === PADRAO ? dados.padrao : valor
   const semImagem = dados.modelos.find((m) => m.id === idDoValor)?.imagem === false
   const podeMexer = dados.gerencia && dados.podeConectar
+  const responde = quemResponde(dados)
 
   return (
     <GrupoDeFontes id="ia" titulo="Inteligência artificial" descricao={descricao}>
-      {(["anthropic", "openai"] as const).map((p) => {
-        const guardada = dados.diretas.find((k) => k.provedor === p)
-        const respondendo = dados.origem === p
-        return (
-          <li key={p} className={LINHA} data-fonte={p}>
-            <span className="font-medium">{SOBRE[p].nome}</span>
-            <span className="flex min-w-0 flex-col text-xs">
-              <span className={guardada ? undefined : "text-muted-foreground"}>{guardada ? (respondendo ? "Respondendo agora" : "Chave guardada") : "Não conectado"}</span>
-              <span className="break-words text-muted-foreground">
-                {guardada ? `Chave terminada em ${guardada.final ?? "…"}, colada em ${diaDoInstante(guardada.em)}${guardada.por ? `, por ${guardada.por}` : ""}` : SOBRE[p].modelos}
+      <ul className={GRADE_DE_CARTOES}>
+        {/* O modelo vale para o espaço todo; quem não gerencia só vê qual é. */}
+        <li data-fonte="modelo" className="col-span-full">
+          <Card size="sm" className="gap-0 py-0 shadow-e1 ring-0">
+            <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3">
+                {responde ? <LogoDaFonte nome={responde} /> : dados.ligada ? <LogoDaTheGrowth /> : null}
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className={cn(TIPO.meta, "text-muted-foreground")}>{dados.ligada ? "Modelo que responde agora" : "IA desligada"}</span>
+                  <span className={cn(TIPO.secao, !dados.ligada && "text-muted-foreground")}>{nomeDoModelo(dados, dados.modelo)}</span>
+                </div>
+              </div>
+              {dados.gerencia ? (
+                <Select value={valor} onValueChange={(v) => void escolher(String(v ?? PADRAO))} disabled={modeloPendente !== null}>
+                  <SelectTrigger id="modelo-da-ia" className="w-full sm:w-80" aria-label="Modelo da IA">
+                    <SelectValue>{valor === PADRAO ? `Padrão da plataforma (${nomeDoModelo(dados, dados.padrao)})` : nomeDoModelo(dados, valor)}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={PADRAO}>
+                      <span className="flex flex-col whitespace-normal">
+                        <span>Padrão da plataforma</span>
+                        <span className="text-xs text-muted-foreground">{nomeDoModelo(dados, dados.padrao)}</span>
+                      </span>
+                    </SelectItem>
+                    {dados.modelos.map((m) => (
+                      <SelectItem key={m.id} value={m.id}>
+                        <span className="flex flex-col whitespace-normal">
+                          <span>{m.nome}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {m.provedor ? `Chave da ${SOBRE[m.provedor].nome} ou OpenRouter` : "Só pelo OpenRouter"} · {m.imagem ? "lê imagem" : "não lê imagem"}
+                          </span>
+                          <span className="text-xs text-muted-foreground">{m.nota}</span>
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <span className={cn(TIPO.secundario, "text-muted-foreground sm:text-right")}>
+                  {dados.escolhido ? "Escolhido por quem gerencia o espaço." : "Padrão da plataforma. Quem gerencia o espaço escolhe o modelo."}
+                </span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1 border-t border-border/70 bg-muted/40 px-4 py-3">
+              <span className={cn(TIPO.secundario, dados.ligada ? "text-ink-2" : "text-foreground")}>
+                {quemPaga(dados)}
+                {semImagem && " Este modelo não lê imagem: o Perguntar à IA não aceita print."}
               </span>
-            </span>
-            <span>
-              <StatusBadge status={guardada ? "Ativa" : "Desconectada"} />
-            </span>
-            <span className={ACOES}>
-              {!dados.gerencia && !guardada && <span className="text-xs text-muted-foreground">Quem gerencia o espaço conecta</span>}
-              {podeMexer && (
-                <Button size="xs" variant={guardada || dados.ligada ? "ghost" : "default"} onClick={() => setColando(p)}>
-                  {guardada ? "Trocar chave" : "Colar chave"}
+              {dados.gerencia && !dados.podeConectar && <span className={cn(TIPO.meta, "text-muted-foreground")}>Para guardar a chave do espaço, falta a chave de cifrar no servidor (CHAVE_DOS_TOKENS).</span>}
+            </div>
+          </Card>
+        </li>
+
+        {(["anthropic", "openai"] as const).map((p) => {
+          const guardada = dados.diretas.find((k) => k.provedor === p)
+          const respondendo = dados.origem === p
+          return (
+            <CartaoDoFornecedor
+              key={p}
+              id={p}
+              nome={SOBRE[p].nome}
+              linha={guardada ? (respondendo ? "Respondendo agora" : "Chave guardada") : "Não conectado"}
+              detalhe={guardada ? `Chave terminada em ${guardada.final ?? "…"}, colada em ${diaDoInstante(guardada.em)}${guardada.por ? `, por ${guardada.por}` : ""}` : SOBRE[p].modelos}
+              status={guardada ? "Ativa" : "Desconectada"}
+              acoes={
+                <>
+                  {!dados.gerencia && !guardada && <span className={cn(TIPO.meta, "text-muted-foreground")}>Quem gerencia o espaço conecta</span>}
+                  {podeMexer && (
+                    <Button size="xs" variant={guardada || dados.ligada ? "outline" : "default"} onClick={() => setColando(p)}>
+                      {guardada ? "Trocar chave" : "Colar chave"}
+                    </Button>
+                  )}
+                  {dados.gerencia && guardada && (
+                    <Button size="xs" variant="ghost" onClick={() => setDesconectando(p)} disabled={ocupado} aria-label={`Desconectar ${SOBRE[p].a} ${SOBRE[p].nome}`}>
+                      Desconectar
+                    </Button>
+                  )}
+                </>
+              }
+            />
+          )
+        })}
+
+        <CartaoDoFornecedor
+          id="openrouter"
+          nome="OpenRouter"
+          linha={or.linha}
+          detalhe={or.detalhe}
+          status={or.status}
+          acoes={
+            <>
+              {!dados.gerencia && !dados.chave && <span className={cn(TIPO.meta, "text-muted-foreground")}>Quem gerencia o espaço conecta</span>}
+              {podeMexer && !dados.chave && (
+                <>
+                  <Button size="xs" variant={dados.ligada ? "outline" : "default"} onClick={() => void conectar()} disabled={abrindo}>
+                    {abrindo ? "Abrindo o OpenRouter…" : "Conectar com o OpenRouter"}
+                  </Button>
+                  <Button size="xs" variant="ghost" onClick={() => setColando("openrouter")}>
+                    Colar chave
+                  </Button>
+                </>
+              )}
+              {podeMexer && dados.chave && (
+                <Button size="xs" variant="outline" onClick={() => setColando("openrouter")}>
+                  Trocar chave
                 </Button>
               )}
-              {dados.gerencia && guardada && (
-                <Button size="xs" variant="outline" onClick={() => setDesconectando(p)} disabled={ocupado} aria-label={`Desconectar ${SOBRE[p].a} ${SOBRE[p].nome}`}>
+              {dados.gerencia && dados.chave && (
+                <Button size="xs" variant="ghost" onClick={() => setDesconectando("openrouter")} disabled={ocupado} aria-label="Desconectar o OpenRouter">
                   Desconectar
                 </Button>
               )}
-            </span>
-          </li>
-        )
-      })}
-
-      <li className={LINHA} data-fonte="openrouter">
-        <span className="font-medium">OpenRouter</span>
-        <span className="flex min-w-0 flex-col text-xs">
-          <span className={or.status === "Desconectada" ? "text-muted-foreground" : undefined}>{or.linha}</span>
-          <span className="break-words text-muted-foreground">{or.detalhe}</span>
-        </span>
-        <span>
-          <StatusBadge status={or.status} />
-        </span>
-        <span className={ACOES}>
-          {!dados.gerencia && !dados.chave && <span className="text-xs text-muted-foreground">Quem gerencia o espaço conecta</span>}
-          {podeMexer && !dados.chave && (
-            <>
-              <Button size="xs" variant="outline" onClick={() => void conectar()} disabled={abrindo}>
-                {abrindo ? "Abrindo o OpenRouter…" : "Conectar com o OpenRouter"}
-              </Button>
-              <Button size="xs" variant="ghost" onClick={() => setColando("openrouter")}>
-                Colar chave
-              </Button>
             </>
-          )}
-          {podeMexer && dados.chave && (
-            <Button size="xs" variant="ghost" onClick={() => setColando("openrouter")}>
-              Trocar chave
-            </Button>
-          )}
-          {dados.gerencia && dados.chave && (
-            <Button size="xs" variant="outline" onClick={() => setDesconectando("openrouter")} disabled={ocupado} aria-label="Desconectar o OpenRouter">
-              Desconectar
-            </Button>
-          )}
-        </span>
-      </li>
+          }
+        />
 
-      {/* O modelo vale para o espaço todo; quem não gerencia só vê qual é. */}
-      <li className={LINHA} data-fonte="modelo">
-        <span className="font-medium">Modelo</span>
-        <div className="flex min-w-0 flex-col gap-1.5 @3xl:col-span-3">
-          {dados.gerencia ? (
-            <Select value={valor} onValueChange={(v) => void escolher(String(v ?? PADRAO))} disabled={modeloPendente !== null}>
-              <SelectTrigger id="modelo-da-ia" size="sm" className="w-full @sm:w-72" aria-label="Modelo da IA">
-                <SelectValue>{valor === PADRAO ? `Padrão da plataforma (${nomeDoModelo(dados, dados.padrao)})` : nomeDoModelo(dados, valor)}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={PADRAO}>
-                  <span className="flex flex-col whitespace-normal">
-                    <span>Padrão da plataforma</span>
-                    <span className="text-xs text-muted-foreground">{nomeDoModelo(dados, dados.padrao)}</span>
-                  </span>
-                </SelectItem>
-                {dados.modelos.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    <span className="flex flex-col whitespace-normal">
-                      <span>{m.nome}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {m.provedor ? `Chave da ${SOBRE[m.provedor].nome} ou OpenRouter` : "Só pelo OpenRouter"} · {m.imagem ? "lê imagem" : "não lê imagem"}
-                      </span>
-                      <span className="text-xs text-muted-foreground">{m.nota}</span>
-                    </span>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              Modelo: <span className="text-foreground">{nomeDoModelo(dados, dados.modelo)}</span>
-              {!dados.escolhido && " (padrão da plataforma)"}
-            </span>
-          )}
-          <span className="text-xs text-muted-foreground">
-            {quemPaga(dados)}
-            {semImagem && " Este modelo não lê imagem: o Perguntar à IA não aceita print."}
-          </span>
-          {dados.gerencia && !dados.podeConectar && <span className="text-xs text-muted-foreground">Para guardar a chave do espaço, falta a chave de cifrar no servidor (CHAVE_DOS_TOKENS).</span>}
-        </div>
-      </li>
-
-      <li className={LINHA} data-fonte="conector">
-        <span className="font-medium">Claude e ChatGPT</span>
-        <span className="text-xs text-muted-foreground @3xl:col-span-2">Use a sua assinatura do Claude ou do ChatGPT para perguntar sobre os dados da The Growth, pelo conector.</span>
-        <span className={ACOES}>
-          <Link to="/conectar-ia" className="text-xs font-medium text-link underline-offset-4 hover:underline">
-            Ver como conectar
-          </Link>
-        </span>
-      </li>
+        <li data-fonte="conector" className="col-span-full">
+          <Card size="sm" className="shadow-e1 ring-0">
+            <div className="flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-3">
+                <LogoDaTheGrowth />
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <h3 className={TIPO.tituloDoCartao}>Claude e ChatGPT</h3>
+                  <span className={cn(TIPO.secundario, "text-muted-foreground")}>Use a sua assinatura do Claude ou do ChatGPT para perguntar sobre os dados da The Growth, pelo conector.</span>
+                </div>
+              </div>
+              <Link to="/conectar-ia" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0 self-start sm:self-auto")}>
+                Ver como conectar
+              </Link>
+            </div>
+          </Card>
+        </li>
+      </ul>
 
       {colando && (
         <ColarChaveDialog
