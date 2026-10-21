@@ -92,18 +92,18 @@ export function ProcessesScreen() {
           resumo={resumo}
           acoes={
             <InputGroup className="h-8 w-56 bg-card sm:w-72">
-                <InputGroupAddon>
-                  <Search aria-hidden />
+              <InputGroupAddon>
+                <Search aria-hidden />
+              </InputGroupAddon>
+              <InputGroupInput type="search" value={q} onChange={(e) => setParam("q", e.target.value || null)} placeholder="Buscar documento" aria-label="Buscar documento" />
+              {q && (
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton size="icon-xs" onClick={() => setParam("q", null)} aria-label="Limpar busca">
+                    <X />
+                  </InputGroupButton>
                 </InputGroupAddon>
-                <InputGroupInput type="search" value={q} onChange={(e) => setParam("q", e.target.value || null)} placeholder="Buscar documento" aria-label="Buscar documento" />
-                {q && (
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupButton size="icon-xs" onClick={() => setParam("q", null)} aria-label="Limpar busca">
-                      <X />
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                )}
-              </InputGroup>
+              )}
+            </InputGroup>
           }
           abas={
             <Tabs value={categoria?.id ?? "todos"} onValueChange={(v) => setParam("categoria", v === "todos" ? null : String(v))}>

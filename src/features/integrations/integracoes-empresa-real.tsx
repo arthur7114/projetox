@@ -296,18 +296,18 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
           resumo={dados ? resumo : erro ? "Não foi possível ler as fontes agora." : <span data-slot="skeleton" className="inline-block h-4 w-56 rounded-md align-middle" />}
           acoes={
             <InputGroup className="h-8 w-56 bg-card sm:w-64">
-                <InputGroupAddon>
-                  <Search aria-hidden />
+              <InputGroupAddon>
+                <Search aria-hidden />
+              </InputGroupAddon>
+              <InputGroupInput type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar fonte" aria-label="Buscar fonte" />
+              {busca && (
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton size="icon-xs" onClick={() => setBusca("")} aria-label="Limpar busca">
+                    <X />
+                  </InputGroupButton>
                 </InputGroupAddon>
-                <InputGroupInput type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar fonte" aria-label="Buscar fonte" />
-                {busca && (
-                  <InputGroupAddon align="inline-end">
-                    <InputGroupButton size="icon-xs" onClick={() => setBusca("")} aria-label="Limpar busca">
-                      <X />
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                )}
-              </InputGroup>
+              )}
+            </InputGroup>
           }
           abas={
             <Tabs value={categoria} onValueChange={(v) => escolherCategoria(v as Categoria)}>
