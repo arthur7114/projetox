@@ -11,7 +11,9 @@ import { TIPO } from "@/styles/tipo"
 const TOM: Record<NonNullable<Kpi["tom"]>, string> = { bom: "text-good", ruim: "text-bad", neutro: "text-muted-foreground" }
 
 /** As colunas da faixa de indicadores pelo número de indicadores: quatro numa linha, nunca um sozinho embaixo. */
-const COLUNAS: Record<number, string> = { 1: "sm:grid-cols-1", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-4" }
+const COLUNAS: Record<number, string> = { 1: "sm:grid-cols-1", 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-4", 5: "sm:grid-cols-3 lg:grid-cols-5" }
+/** A hairline entre os indicadores só quando eles cabem numa linha (com cinco, a partir de `lg`, na coluna de 880 px). */
+const ENTRE = (n: number) => (n <= 4 ? "sm:border-l sm:first:border-l-0" : n === 5 ? "lg:border-l lg:first:border-l-0" : "")
 
 /**
  * A nota do indicador (direção visual › 3.3): com a variação, a tag do tom com a seta e a comparação ao lado; com a meta,
@@ -148,7 +150,7 @@ export function CorpoDoRelatorioView({ corpo }: { corpo: CorpoDoRelatorio }) {
                 {/* A faixa de indicadores: um poço muted (nada de cartão dentro do cartão), os números rolando na abertura. */}
                 <dl className={cn("grid grid-cols-2 overflow-hidden rounded-lg bg-muted/50", COLUNAS[b.kpis.length] ?? "sm:grid-cols-3")}>
                   {b.kpis.map((k) => (
-                    <div key={k.rotulo} className="flex min-w-0 flex-col gap-1.5 px-4 py-3.5 sm:border-l sm:border-border/70 sm:first:border-l-0">
+                    <div key={k.rotulo} className={cn("flex min-w-0 flex-col gap-1.5 border-border/70 px-4 py-3.5", ENTRE(b.kpis.length))}>
                       <dt className="truncate text-[13px]/[18px] font-medium text-muted-foreground">{k.rotulo}</dt>
                       <dd>
                         {/* Centavos menores só no dinheiro (como a Mercury); em taxa a casa decimal é o dado. */}

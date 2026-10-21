@@ -604,7 +604,7 @@ try {
   // Outras telas de dado também dão lacuna; Formações ficou oculta e leva ao Início (PD-103)
   await a.goto(`${APP}/goals`)
   await a.getByText("A Loja Teste ainda não tem fonte conectada.").waitFor()
-  ok(await a.getByRole("heading", { name: "Metas" }).isVisible(), "Metas da empresa real: título + lacuna")
+  ok(await a.getByRole("heading", { name: "Metas", level: 1 }).isVisible(), "Metas da empresa real: título + lacuna")
   await a.goto(`${APP}/learn`)
   await a.waitForURL(`${APP}/`)
   ok(!(await a.getByRole("link", { name: "Formações" }).count()), "Formações oculta: /learn leva ao Início e o menu não tem o item (PD-103)")
