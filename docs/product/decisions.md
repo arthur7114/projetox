@@ -3933,8 +3933,8 @@ deixa filtrar sem rolar até a tabela, que segue filtrando como a PD-154 combino
 (barras que sobem) e é o momento autoral da tela (PD-163).
 
 Impacts:
-screen-contracts.md (02 · 02.3) · `src/features/performance/criativos/*` · `src/features/performance/components/
-{controle-segmentado,vazio-do-bloco}.tsx` · `src/features/performance/campanha-empresa-real.tsx` ·
+screen-contracts.md (02 · 02.3) · `src/features/performance/criativos/*` ·
+`src/features/performance/components/controle-segmentado.tsx` · `src/features/performance/campanha-empresa-real.tsx` ·
 `src/components/ui/toggle{,-group}.tsx` (shadcn) · `scripts/e2e/conta.e2e.mjs`
 
 ---

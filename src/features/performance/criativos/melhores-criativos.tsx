@@ -1,10 +1,10 @@
 import { rotuloDaCategoria } from "@shared/widgets/calculos"
 import type { Criativo as CartaoDeCriativo } from "@shared/widgets/esquema"
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { FalhaDeLeitura } from "@/components/domain/falha-de-leitura"
 import { Panel } from "@/components/domain/panel"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CONTEXTO_PADRAO } from "@/components/widgets/estilo"
-import { VazioDoBloco } from "@/features/performance/components/vazio-do-bloco"
 import { GradeDeCriativos } from "@/features/performance/criativos/grade-de-criativos"
 import { linkDoCriativo, useMelhoresCriativos } from "@/lib/conta/criativos"
 import { cn } from "@/lib/utils"
@@ -53,10 +53,9 @@ export function MelhoresCriativos({ empresa, ate, moeda }: { empresa: string; at
           </div>
         )
       ) : !lista.length ? (
-        <VazioDoBloco
-          titulo="Nenhum criativo acima da média ainda"
-          texto="Ainda não há criativo acima da média da campanha no histórico da conta. Os que gastarem menos por resultado que a média da própria campanha aparecem aqui."
-        />
+        <EstadoVazio forma="grade" nivel={3} titulo="Nenhum criativo acima da média ainda">
+          Ainda não há criativo acima da média da campanha no histórico da conta. Os que gastarem menos por resultado que a média da própria campanha aparecem aqui.
+        </EstadoVazio>
       ) : (
         <GradeDeCriativos cartoes={lista.map(cartaoDe)} cx={cx} rotulo="Melhores criativos da conta" />
       )}

@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import type { ExpandedState } from "@tanstack/react-table"
 import { useMemo, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
@@ -8,6 +8,7 @@ import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
 import { Panel } from "@/components/domain/panel"
 import { StatusBadge } from "@/components/domain/status-badge"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { EmpresaSemFonte, FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -126,28 +127,23 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
     .filter(Boolean)
     .join(" ")
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <header className="flex flex-col gap-2">
-        <nav aria-label="Trilha" className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-          <Link to="/performance" className="shrink-0 rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            Desempenho
-          </Link>
-          <ChevronRight aria-hidden className="size-3 shrink-0" />
-          <span aria-current="page" className="truncate text-foreground">
-            {c.nome}
-          </span>
-        </nav>
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <h1 className={cn(TIPO.titulo, "break-words")}>{c.nome}</h1>
-            <p className={cn(TIPO.corpo, "max-w-[80ch] text-ink-2")}>{resumo}</p>
-            <p className={cn(TIPO.meta, "flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground")}>
-              <StatusBadge status={status.rotulo} />
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <CabecalhoDaPagina
+        caminho={[{ rotulo: "Desempenho", para: "/performance" }]}
+        titulo={c.nome}
+        resumo={
+          <>
+            {resumo}
+            <br />
+            <span className={cn(TIPO.meta, "inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground")}>
+              <StatusBadge status={status.rotulo} className="text-xs" />
               {objetivo && <span>Objetivo: {objetivo}</span>}
               {c.orcamentoDiario !== null && <span>Orçamento: {formatar("brl", c.orcamentoDiario, moeda)} por dia</span>}
               <span>Meta Ads · {frescorDaFonte(conexao)}</span>
-            </p>
-          </div>
+            </span>
+          </>
+        }
+        acoes={
           <div className="flex flex-wrap items-center gap-2" role="toolbar" aria-label="Ações da campanha">
             <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
               Perguntar à IA
@@ -169,8 +165,8 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
               Criar relatório
             </Link>
           </div>
-        </div>
-      </header>
+        }
+      />
 
       <FaixaDaFonte empresa={empresa} conexao={conexao} />
       <FaixaDeMetricas ids={ids} defs={defs} atual={c.atual} anterior={comparando ? c.anterior : null} moeda={moeda} comparacao={comparando ? rotuloComparacao : null} />

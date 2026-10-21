@@ -73,8 +73,8 @@ export function GraficosDosCriativos({
         </>
       ) : (
         <>
-          <WidgetPendente titulo={tituloIdade} estado={publico.erro ? "erro" : "carregando"} />
-          <WidgetPendente titulo={tituloIdadeRes} estado={publico.erro ? "erro" : "carregando"} />
+          <WidgetPendente titulo={tituloIdade} estado={publico.erro ? "erro" : "carregando"} forma="barras" />
+          <WidgetPendente titulo={tituloIdadeRes} estado={publico.erro ? "erro" : "carregando"} forma="barras" />
         </>
       )}
     </section>

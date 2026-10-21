@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react"
 
 import { formatar, rotuloDaCategoria } from "@shared/widgets/calculos"
 import type { Criativo as CartaoDeCriativo, WidgetDo } from "@shared/widgets/esquema"
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { FalhaDeLeitura } from "@/components/domain/falha-de-leitura"
 import { DURACAO } from "@/components/movimento/tokens"
 import { Button } from "@/components/ui/button"
@@ -14,7 +15,6 @@ import { CONTEXTO_PADRAO } from "@/components/widgets/estilo"
 import { Dispersao } from "@/components/widgets/graficos"
 import { Tabela } from "@/components/widgets/tabela"
 import { ControleSegmentado } from "@/features/performance/components/controle-segmentado"
-import { VazioDoBloco } from "@/features/performance/components/vazio-do-bloco"
 import { GradeDeCriativos } from "@/features/performance/criativos/grade-de-criativos"
 import { GraficosDosCriativos } from "@/features/performance/criativos/graficos-dos-criativos"
 import { LeituraDosCriativos } from "@/features/performance/criativos/leitura-dos-criativos"
@@ -181,9 +181,22 @@ export function CriativosDaCampanha({
           {!dados ? (
             lido.erro ? <FalhaDeLeitura oque="os criativos" erro={lido.erro} tentar={lido.recarregar} /> : <GradeCarregando />
           ) : !total ? (
-            <VazioDoBloco titulo="Nenhum anúncio com investimento" texto={`Os criativos de ${nomeDaCampanha} aparecem aqui quando um anúncio dela gasta no período. Troque o período no topo para ver os de antes.`} />
+            <EstadoVazio forma="grade" nivel={3} titulo="Nenhum anúncio com investimento">
+              Os criativos de {nomeDaCampanha} aparecem aqui quando um anúncio dela gasta no período. Troque o período no topo para ver os de antes.
+            </EstadoVazio>
           ) : !lista.length ? (
-            <VazioDoBloco titulo="Nenhum criativo neste conjunto" texto="Nenhum anúncio do conjunto escolhido teve investimento no período." acao={{ rotulo: "Mostrar todos", aoClicar: () => mudarFiltro([]) }} />
+            <EstadoVazio
+              forma="grade"
+              nivel={3}
+              titulo="Nenhum criativo neste conjunto"
+              acao={
+                <Button variant="outline" size="sm" onClick={() => mudarFiltro([])}>
+                  Mostrar todos
+                </Button>
+              }
+            >
+              Nenhum anúncio do conjunto escolhido teve investimento no período.
+            </EstadoVazio>
           ) : (
             <m.div key={visao} initial={trocouDeVisao ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: DURACAO.rapido }} className="min-w-0">
               {visao === "lista" ? (
@@ -339,7 +352,9 @@ function Matriz({ lista, dados, moeda }: { lista: Criativo[]; dados: CriativosDa
       {pontos.length ? (
         <Dispersao w={w} cx={{ ...CONTEXTO_PADRAO, moeda }} />
       ) : (
-        <VazioDoBloco titulo="Nenhum ponto para a matriz" texto={`Nenhum criativo com ${rotulo(e.y)} e ${rotulo(e.x)} no período. Troque os eixos.`} />
+        <EstadoVazio forma="grafico" nivel={3} titulo="Nenhum ponto para a matriz">
+          Nenhum criativo com {rotulo(e.y)} e {rotulo(e.x)} no período. Troque os eixos.
+        </EstadoVazio>
       )}
       <p className="sr-only">Os criativos na matriz: {pontos.map((p) => `${p.rotulo}, ${TEXTO_DO_TOM[p.tom]}`).join("; ")}.</p>
     </div>

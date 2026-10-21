@@ -1,10 +1,12 @@
-import { ChevronDown, ChevronRight } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import { useState } from "react"
-import { Link, useSearchParams } from "react-router"
+import { useSearchParams } from "react-router"
 
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { GraficoPorDia } from "@/components/domain/grafico-por-dia"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { EmpresaSemFonte, FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button } from "@/components/ui/button"
@@ -22,7 +24,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { ControleSegmentado } from "@/features/performance/components/controle-segmentado"
 import { FaixaDeMetricas, TabelaDeMidia } from "@/features/performance/components/midia-real"
-import { VazioDoBloco } from "@/features/performance/components/vazio-do-bloco"
 import { MelhoresCriativos } from "@/features/performance/criativos/melhores-criativos"
 import { pedemAcao, resumoDoPeriodo, statusDaMeta } from "@/features/performance/midia-real-textos"
 import { colunasDisponiveis, metricasDaVisao, VISOES, visaoDoEndereco, type IdDaVisao } from "@/features/performance/visoes"
@@ -53,15 +54,15 @@ export function DesempenhoDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
 
 function Carregando() {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8" aria-busy>
-      <div className="flex flex-col gap-2">
-        <h1 className={TIPO.titulo}>Desempenho</h1>
-        <Skeleton className="h-5 w-full max-w-xl" />
-      </div>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6" aria-busy>
+      <CabecalhoDaPagina caminho={CAMINHO} titulo="Desempenho" />
       <EsqueletoDosNumeros />
     </div>
   )
 }
+
+/** Desempenho é um dos Dashboards (PD-044): o caminho de volta. */
+const CAMINHO = [{ rotulo: "Dashboards", para: "/dashboards" }]
 
 /** O esqueleto com a geometria da tela: a faixa de seis cartões, o gráfico e a tabela. */
 function EsqueletoDosNumeros() {
@@ -77,21 +78,6 @@ function EsqueletoDosNumeros() {
       <Skeleton className="h-80 w-full rounded-xl" />
       <Skeleton className="h-56 w-full rounded-xl" />
     </>
-  )
-}
-
-/** O caminho de volta: Desempenho é um dos Dashboards (PD-044). */
-function Trilha() {
-  return (
-    <nav aria-label="Trilha" className="flex items-center gap-1 text-xs text-muted-foreground">
-      <Link to="/dashboards" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-        Dashboards
-      </Link>
-      <ChevronRight aria-hidden className="size-3" />
-      <span aria-current="page" className="text-foreground">
-        Desempenho
-      </span>
-    </nav>
   )
 }
 
@@ -165,16 +151,24 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
   ])
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <header className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1.5">
-          <Trilha />
-          <h1 className={TIPO.titulo}>Desempenho</h1>
-          {resumo ? <p className={cn(TIPO.corpo, "max-w-[80ch] text-ink-2")}>{resumo}</p> : !dados && !erro ? <Skeleton className="h-5 w-full max-w-xl" /> : null}
-          <p className={cn(TIPO.meta, "text-muted-foreground")}>
-            Meta Ads · {conexao.contaNome} · {frescorDaFonte(conexao)}
-          </p>
-        </div>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
+      <CabecalhoDaPagina
+        caminho={CAMINHO}
+        titulo="Desempenho"
+        resumo={
+          <>
+            {resumo && (
+              <>
+                {resumo}
+                <br />
+              </>
+            )}
+            <span className={cn(TIPO.meta, "text-muted-foreground")}>
+              Meta Ads · {conexao.contaNome} · {frescorDaFonte(conexao)}
+            </span>
+          </>
+        }
+        abas={
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b">
           <ControleSegmentado forma="sublinhado" opcoes={VISOES} valor={visao} aoMudar={trocarVisao} rotulo="Visão" className="-mb-px" />
           <div className="flex flex-wrap items-center gap-2 pb-2">
@@ -211,7 +205,8 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
             </DropdownMenu>
           </div>
         </div>
-      </header>
+        }
+      />
 
       <FaixaDaFonte empresa={empresa} conexao={conexao} />
 
@@ -220,17 +215,25 @@ function Desempenho({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conex
       ) : !dados ? (
         <EsqueletoDosNumeros />
       ) : dados.campanhas.length === 0 ? (
-        <VazioDoBloco className="bg-card shadow-e1" titulo="Nenhuma campanha com investimento" texto={`A Meta Ads não registrou gasto ${noPeriodo(periodo)}. Troque o período no topo para ver as campanhas de antes.`} />
+        <EstadoVazio forma="tabela" className="bg-card shadow-e1" titulo="Nenhuma campanha com investimento">
+          A Meta Ads não registrou gasto {noPeriodo(periodo)}. Troque o período no topo para ver as campanhas de antes.
+        </EstadoVazio>
       ) : (
         <>
           <FaixaDeMetricas ids={daVisao.faixa} defs={defs} atual={atual} anterior={anterior} moeda={moeda} comparacao={comparando ? rotuloComparacao : null} metas={alvos} fracaoDoMes={comMeta ? decorridoDoMes().fracao : undefined} />
           {campanhas.length === 0 ? (
-            <VazioDoBloco
+            <EstadoVazio
+              forma="tabela"
               className="bg-card shadow-e1"
               titulo={filtro === "ativas" ? "Nenhuma campanha ativa" : "Todas estão ativas"}
-              texto={filtro === "ativas" ? `Nenhuma campanha ativa ${noPeriodo(periodo)}.` : `Todas as campanhas com investimento ${noPeriodo(periodo)} estão ativas.`}
-              acao={{ rotulo: "Ver todas", aoClicar: () => setFiltro("todas") }}
-            />
+              acao={
+                <Button variant="outline" size="sm" onClick={() => setFiltro("todas")}>
+                  Ver todas
+                </Button>
+              }
+            >
+              {filtro === "ativas" ? `Nenhuma campanha ativa ${noPeriodo(periodo)}.` : `Todas as campanhas com investimento ${noPeriodo(periodo)} estão ativas.`}
+            </EstadoVazio>
           ) : (
             <>
               <GraficoPorDia
