@@ -1,11 +1,16 @@
+import { Check } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { Link } from "react-router"
 
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { LogoDaTheGrowth } from "@/features/integrations/logo-da-fonte"
 import { supabase } from "@/lib/conta/cliente"
+import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // 21 Conecte a The Growth à sua IA (PD-132): o passo a passo para ligar o conector MCP da The Growth OS no Claude, no
 // ChatGPT, no Codex e no Claude Code da pessoa, com a assinatura dela. O conector só lê (server/rotas/mcp.ts) e entra pelo
@@ -23,20 +28,23 @@ const FERRAMENTAS = [
 
 type Conexao = { id: string; nome: string; desde: string }
 
-function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
+/** Copiar: vira ✓ "Copiado" por 1,4 s (direção visual › 3.2, ações da mensagem). */
+function Copiar({ texto, rotulo, tamanho = "xs" }: { texto: string; rotulo: string; tamanho?: "xs" | "sm" }) {
   const [copiado, setCopiado] = useState(false)
   return (
     <Button
       variant="outline"
-      size="xs"
+      size={tamanho}
+      className="shrink-0"
       onClick={() => {
         void navigator.clipboard?.writeText(texto).then(() => {
           setCopiado(true)
-          setTimeout(() => setCopiado(false), 2000)
+          setTimeout(() => setCopiado(false), 1400)
         })
       }}
-      aria-label={rotulo}
+      aria-label={copiado ? "Copiado" : rotulo}
     >
+      {copiado && <Check aria-hidden className="text-good" />}
       {copiado ? "Copiado" : "Copiar"}
     </Button>
   )
@@ -45,17 +53,23 @@ function Copiar({ texto, rotulo }: { texto: string; rotulo: string }) {
 function Comando({ texto }: { texto: string }) {
   return (
     <div className="flex items-start gap-2">
-      <pre className="min-w-0 flex-1 overflow-x-auto rounded-lg bg-muted px-3 py-2 font-mono text-xs">{texto}</pre>
+      <pre className="min-w-0 flex-1 overflow-x-auto rounded-lg bg-muted px-3 py-2 font-mono text-xs/5">{texto}</pre>
       <Copiar texto={texto} rotulo="Copiar o comando" />
     </div>
   )
 }
 
+/** Os passos em ordem: o número numa etiqueta de 24px (a ordem importa), o texto ao lado. */
 function Passos({ itens }: { itens: React.ReactNode[] }) {
   return (
-    <ol className="flex list-decimal flex-col gap-2 pl-5 text-sm marker:text-muted-foreground">
+    <ol className="flex flex-col gap-3 text-sm">
       {itens.map((p, i) => (
-        <li key={i}>{p}</li>
+        <li key={i} className="grid grid-cols-[1.5rem_minmax(0,1fr)] items-baseline gap-3">
+          <span aria-hidden className={cn(TIPO.rotulo, "grid size-6 place-items-center self-start rounded-md bg-muted text-ink-2 tabular-nums")}>
+            {i + 1}
+          </span>
+          <span className="pt-0.5">{p}</span>
+        </li>
       ))}
     </ol>
   )
@@ -97,22 +111,27 @@ export function ConectarIaScreen() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold">Conecte a The Growth à sua IA</h1>
-        <p className="text-sm text-muted-foreground">
-          Pergunte sobre a mídia, as metas e os achados das suas empresas direto no Claude ou no ChatGPT, com a sua assinatura. A IA lê pela The Growth OS, com o seu login, e só lê.
-        </p>
-      </header>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
+      <CabecalhoDaPagina
+        caminho={[{ rotulo: "Integrações", para: "/integrations?categoria=ia" }]}
+        titulo="Conecte a The Growth à sua IA"
+        resumo="Pergunte sobre a mídia, as metas e os achados das suas empresas direto no Claude ou no ChatGPT, com a sua assinatura. A IA lê pela The Growth OS, com o seu login, e só lê."
+      />
 
-      <Card>
-        <CardContent className="flex flex-col gap-2 text-sm">
-          <span className="font-medium">Endereço do conector</span>
-          <div className="flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-lg bg-muted px-3 py-2 font-mono text-xs">{url}</code>
-            <Copiar texto={url} rotulo="Copiar o endereço do conector" />
+      <Card className="shadow-e2 ring-0">
+        <CardContent className="flex flex-col gap-3 text-sm">
+          <div className="flex items-center gap-3">
+            <LogoDaTheGrowth />
+            <div className="flex min-w-0 flex-col">
+              <span className={TIPO.tituloDoCartao}>Endereço do conector</span>
+              <span className={cn(TIPO.meta, "text-muted-foreground")}>Só leitura, com o seu login da The Growth OS.</span>
+            </div>
           </div>
-          <span className="text-xs text-muted-foreground">Ao conectar, o app da IA abre o login da The Growth OS e pede a sua permissão.</span>
+          <div className="flex items-center gap-2">
+            <code className="min-w-0 flex-1 truncate rounded-lg bg-muted px-3 py-2 font-mono text-sm">{url}</code>
+            <Copiar texto={url} rotulo="Copiar o endereço do conector" tamanho="sm" />
+          </div>
+          <span className={cn(TIPO.meta, "text-muted-foreground")}>Ao conectar, o app da IA abre o login da The Growth OS e pede a sua permissão.</span>
         </CardContent>
       </Card>
 
@@ -124,7 +143,7 @@ export function ConectarIaScreen() {
           <TabsTrigger value="claude-code">Claude Code</TabsTrigger>
         </TabsList>
         <TabsContent value="claude" className="pt-4">
-          <Card>
+          <Card className="shadow-e1 ring-0">
             <CardContent className="flex flex-col gap-3">
               <Passos
                 itens={[
@@ -145,7 +164,7 @@ export function ConectarIaScreen() {
           </Card>
         </TabsContent>
         <TabsContent value="chatgpt" className="pt-4">
-          <Card>
+          <Card className="shadow-e1 ring-0">
             <CardContent className="flex flex-col gap-3">
               <Passos
                 itens={[
@@ -166,7 +185,7 @@ export function ConectarIaScreen() {
           </Card>
         </TabsContent>
         <TabsContent value="codex" className="pt-4">
-          <Card>
+          <Card className="shadow-e1 ring-0">
             <CardContent className="flex flex-col gap-3 text-sm">
               <p>No terminal, com o Codex instalado e logado na sua conta do ChatGPT:</p>
               <Comando texto={`codex mcp add the-growth --url ${url}`} />
@@ -176,7 +195,7 @@ export function ConectarIaScreen() {
           </Card>
         </TabsContent>
         <TabsContent value="claude-code" className="pt-4">
-          <Card>
+          <Card className="shadow-e1 ring-0">
             <CardContent className="flex flex-col gap-3 text-sm">
               <p>No terminal, com o Claude Code instalado:</p>
               <Comando texto={`claude mcp add --transport http the-growth ${url}`} />
@@ -188,9 +207,9 @@ export function ConectarIaScreen() {
         </TabsContent>
       </Tabs>
 
-      <Card>
+      <Card className="shadow-e1 ring-0">
         <CardHeader>
-          <CardTitle className="text-base">O que a IA consegue ler</CardTitle>
+          <CardTitle className={TIPO.secao}>O que a IA consegue ler</CardTitle>
         </CardHeader>
         <CardContent>
           <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[minmax(0,12rem)_1fr]">
@@ -212,16 +231,19 @@ export function ConectarIaScreen() {
       </Card>
 
       {!!lista?.length && (
-        <Card>
+        <Card className="shadow-e1 ring-0">
           <CardHeader>
-            <CardTitle className="text-base">Apps de IA conectados</CardTitle>
+            <CardTitle className={TIPO.secao}>Apps de IA conectados</CardTitle>
           </CardHeader>
           <CardContent>
             <ul className="flex flex-col divide-y divide-border/70 text-sm">
               {lista.map((c) => (
                 <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
                   <span className="flex flex-col">
-                    <span className="font-medium">{c.nome}</span>
+                    <span className="inline-flex items-center gap-1.5 font-medium">
+                      <span aria-hidden className="size-1.5 rounded-full bg-good-mark" />
+                      {c.nome}
+                    </span>
                     <span className="text-xs text-muted-foreground">Desde {new Date(c.desde).toLocaleDateString("pt-BR")}</span>
                   </span>
                   <Button variant="outline" size="xs" onClick={() => void desconectar(c.id)} disabled={tirando === c.id}>

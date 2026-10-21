@@ -178,9 +178,11 @@ export type RespostaDaIaProps = {
   onAvaliar?: (f: Feedback | undefined) => void
   /** Abaixo das ações (o "Ver a conversa inteira" do Início). */
   depois?: ReactNode
+  /** Quem responde, na linha do autor: o Copiloto de Growth, ou o agente que respondeu com dado (Agentes · PD-168). */
+  autor?: string
 }
 
-export function RespostaDaIa({ mensagem, respondendo, aoVivo, comImagem = false, desde, compacto = false, ultima = false, onNavegar, onRefazer, avaliacao, onAvaliar, depois }: RespostaDaIaProps) {
+export function RespostaDaIa({ mensagem, respondendo, aoVivo, comImagem = false, desde, compacto = false, ultima = false, onNavegar, onRefazer, avaliacao, onAvaliar, depois, autor = AUTOR_DA_RESPOSTA }: RespostaDaIaProps) {
   const navigate = useNavigate()
   const ms = useTempoDaResposta(aoVivo, respondendo, desde)
   const partes = mensagem?.parts ?? []
@@ -199,14 +201,14 @@ export function RespostaDaIa({ mensagem, respondendo, aoVivo, comImagem = false,
   const fala = compacto ? "text-sm/6" : "text-[15px]/6"
 
   return (
-    <article className="group/resposta flex min-w-0 flex-col gap-3" data-slot="resposta-da-ia" aria-label={`Resposta de ${AUTOR_DA_RESPOSTA}`}>
+    <article className="group/resposta flex min-w-0 flex-col gap-3" data-slot="resposta-da-ia" aria-label={`Resposta de ${autor}`}>
       {/* 1 · o trabalho: enquanto anda, as barras e a fase; pronto, o autor (uma vez por resposta). */}
       {trabalhando ? (
         <SinalDeTrabalho fase={faseDaResposta(mensagem, comImagem)} />
       ) : (
         <p className="flex min-w-0 items-center gap-2 text-[13px]/[18px]">
           <BarrasDaMarca modo={aoVivo ? "pronto" : "parado"} className={cn(!aoVivo && "fill-foreground")} />
-          <span className="font-medium">{AUTOR_DA_RESPOSTA}</span>
+          <span className="font-medium">{autor}</span>
           {segundos !== null && <span className="text-muted-foreground tabular-nums">pronto em {segundos}s</span>}
         </p>
       )}

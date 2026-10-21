@@ -9,6 +9,8 @@ export type ValorDoMarketingOs = {
   empresa: EmpresaReal
   catalogo: CatalogoDeAgentes | null
   erroDoCatalogo: string | null
+  /** Lê o catálogo de novo (o "Tentar de novo" do erro). */
+  lerCatalogo: () => Promise<void>
   ia: EstadoDaIaDoAgente | null
   /** Relê o estado da IA (depois de cada resposta: a reserva da plataforma pode ter acabado · PD-131). */
   lerIa: () => Promise<void>

@@ -247,6 +247,7 @@ try {
   ok(true, "sem sessão, /goals leva a /entrar?voltar=/goals")
   await a.getByRole("heading", { name: "Entrar" }).waitFor()
   await a.screenshot({ path: `${FOTOS}/20-entrar.png` })
+  ok(await fotosEm(a, "20-entrar"), "Entrar em 1440 e 390 px, sem rolagem lateral (PD-180)")
 
   // Erro de campos e credenciais
   await a.getByRole("button", { name: "Entrar", exact: true }).click()
@@ -312,6 +313,7 @@ try {
   ok(passosIniciais.every((t, i) => linhasDosPassos[i]?.includes(`${t}, A fazer`)), `os 5 passos em ordem, todos A fazer (${linhasDosPassos.map((l) => l.slice(0, 40)).join(" | ")})`)
   ok(await visivel(a.getByRole("link", { name: "Conectar", exact: true })) && await visivel(a.getByRole("link", { name: "Conectar o OpenRouter" })) && await visivel(a.getByRole("link", { name: "Definir metas" })), "cada passo leva ao lugar onde se resolve")
   await a.screenshot({ path: `${FOTOS}/11-comece-por-aqui.png`, fullPage: true })
+  ok(await fotosEm(a, "11-comece-por-aqui"), "Comece por aqui em 1440 e 390 px, sem rolagem lateral")
   await a.getByRole("link", { name: "Ir para o Início" }).click()
   await a.waitForURL(`${APP}/`)
   // Início sem dado da Meta Ads: no lugar da lacuna seca, os passos (PD-087).
@@ -457,6 +459,7 @@ try {
   await a.goto(`${APP}/settings?secao=workspace`)
   ok(await visivel(a.getByRole("button", { name: "Adicionar empresa" })), "quem criou o espaço vê Adicionar empresa (PD-078)")
   await a.screenshot({ path: `${FOTOS}/12-espaco-real.png` })
+  ok(await fotosEm(a, "12-espaco"), "Configurações › Espaço de trabalho em 1440 e 390 px, sem rolagem lateral")
 
   // ── 4b. Meta Ads de verdade (14 · PD-043 · PD-060) ─────────────────────────────────────────────────────────────
   await a.goto(`${APP}/integrations`)
@@ -489,6 +492,8 @@ try {
   await dConta.getByRole("button", { name: "Concluir" }).click()
   ok(await ate(async () => (await meta.textContent())?.includes("Ativa"), 60000), "a primeira sincronização termina sozinha: Ativa")
   await a.screenshot({ path: `${FOTOS}/14-meta-ativa.png` })
+  ok(await fotosEm(a, "14-integracoes-ativa"), "Integrações com a Meta Ads ativa em 1440 e 390 px, sem rolagem lateral (PD-179)")
+  ok(await visivel(meta.getByRole("button", { name: "Sincronizar agora Meta Ads" })), "Meta Ads ativa: Sincronizar agora ao lado do frescor")
   const janelas = (await gw("/meta/registro")).insights
   ok(janelas[0]?.since === inicioEsperado && janelas.at(-1)?.until === hojeSP, `histórico de 13 meses até hoje (${janelas[0]?.since} a ${janelas.at(-1)?.until})`)
   ok(janelas.length > 1 && janelas.every((j) => dias(j.since, j.until) <= 30 && j.level === "ad" && j.time_increment === "1"), `em janelas de até 30 dias, por anúncio e dia (${janelas.length})`)
@@ -710,6 +715,8 @@ try {
   ok(await noCelular(a, "07-metas-real"), "Metas em 390 px, sem rolagem lateral")
   // Contexto da empresa › Conversar com a IA (PD-129): a resposta sai pela caixa única, com o microfone.
   await a.goto(`${APP}/settings?secao=context`)
+  await a.getByRole("button", { name: "Conversar com a IA" }).waitFor()
+  ok(await fotosEm(a, "12-contexto"), "Contexto da empresa em 1440 e 390 px, sem rolagem lateral")
   await a.getByRole("button", { name: "Conversar com a IA" }).click()
   await temMicrofone(a, "Sua resposta", "Contexto da empresa")
   await a.getByRole("region", { name: "Conversa sobre a empresa" }).screenshot({ path: `${FOTOS}/12-contexto-conversa.png` })
@@ -719,6 +726,7 @@ try {
   ok(await visivel(a.getByText("3 de 5 feitos.")), "Comece por aqui depois de conectar: 3 de 5 feitos")
   ok(await visivel(a.getByText("Conectar a Meta Ads, Feito")) && await visivel(a.getByText("Ligar a IA, Feito")) && await visivel(a.getByText("Definir as metas do mês, Feito")), "Meta Ads, IA e metas marcadas como feitas, sem nada à mão")
   ok(await visivel(a.getByText("Convite enviado para helena@teste.com. Aguardando o aceite.")), "o convite pendente fica Em andamento")
+  ok(await fotosEm(a, "11-comece-3-de-5"), "Comece por aqui com 3 de 5 em 1440 e 390 px, sem rolagem lateral")
 
   await a.goto(`${APP}/intelligence`)
   ok(await visivel(a.getByRole("link", { name: /^CPA \+\d+% acima da meta$/ })), "a meta nova vira achado G2 na hora")
@@ -751,6 +759,10 @@ try {
   await a.reload()
   ok(await visivel(linhaModelo(a).getByRole("combobox", { name: "Modelo da IA" }).getByText("Claude Opus 5.5", { exact: true })), "o modelo escolhido fica salvo")
   await a.screenshot({ path: `${FOTOS}/14-ia-modelo.png` })
+  ok(await fotosEm(a, "14-ia"), "Integrações › Inteligência artificial em 1440 e 390 px, sem rolagem lateral")
+  await a.goto(`${APP}/conectar-ia`)
+  await a.getByRole("heading", { name: "Conecte a The Growth à sua IA", level: 1 }).waitFor()
+  ok(await fotosEm(a, "21-conectar-ia"), "Conecte a sua IA em 1440 e 390 px, sem rolagem lateral")
   await a.goto(`${APP}/performance`)
   await a.getByRole("button", { name: "Perguntar à IA" }).click()
   const painel = a.getByRole("complementary", { name: "Perguntar à IA" })
@@ -846,7 +858,7 @@ try {
   const cartaoDoFunil = listaDeAgentes.getByRole("listitem").filter({ hasText: "Analista de funil" })
   ok(await visivel(cartaoDoFunil.getByText("Falta conectar o GA4.", { exact: false })) && await visivel(cartaoDoFunil.getByText(/o planejador de Growth faz o trabalho parecido/)), "o agente que não roda diz o que falta e quem faz o trabalho parecido (PD-142)")
   ok(await visivel(a.getByRole("link", { name: /^(Ver|Montar) o dossiê$/ }).first()) && await visivel(a.getByRole("link", { name: /^Contexto da .+: o dossiê que os agentes leem$/ })), "o dossiê da empresa fica a um clique (PD-144)")
-  await a.screenshot({ path: `${FOTOS}/06-agentes.png`, fullPage: true })
+  ok(await fotosEm(a, "06-agentes"), "Agentes em 1440 e 390 px, sem rolagem lateral")
   await listaDeAgentes.screenshot({ path: `${FOTOS}/06-agentes-cartoes.png` })
   // No celular (390 px): o pedido e os cartões numa coluna, sem rolagem lateral.
   const larguraDosAgentes = a.viewportSize()
@@ -860,6 +872,12 @@ try {
   ok(await ate(async () => (await quantosAgentes()) < todosOsAgentes, 5000) && await visivel(cartaoDoAgente.getByText(/^Entrega:/)), `a busca sem acento filtra o catálogo e acha o agente, com a entrega no cartão (${todosOsAgentes} → ${await quantosAgentes()})`)
   await a.getByRole("searchbox", { name: "Buscar agente" }).fill("")
   const pedidoAosAgentes = a.getByRole("textbox", { name: "Pedido para os agentes" })
+  // O exemplo do cartão leva o pedido à caixa, com o agente como destino (PD-167); tirar o destino devolve a escolha à IA.
+  await cartaoDoAgente.getByRole("button", { name: /^Levar ao pedido, para o analista de mídia paga: / }).click()
+  const destinoDoPedido = a.locator('[data-slot="destino-do-pedido"]')
+  ok((await pedidoAosAgentes.inputValue()).length > 0 && await visivel(destinoDoPedido.getByText("Analista de mídia paga", { exact: true })), "o exemplo do cartão vai para a caixa, com o agente como destino (PD-167)")
+  await destinoDoPedido.getByRole("button", { name: /^Tirar o destino Analista de mídia paga/ }).click()
+  ok(!(await destinoDoPedido.count()), "tirar o destino: a The Growth volta a escolher o agente")
   await temMicrofone(a, "Pedido para os agentes", "Agentes (primeira tela)")
   await pedidoAosAgentes.fill("analise as minhas campanhas e diga onde pôr a verba")
   await pedidoAosAgentes.press("Enter")
@@ -872,6 +890,8 @@ try {
   ok(await miniaturaCarregada(a.locator('[data-tipo="grade_criativos"]').last()), "os cartões do agente com a miniatura do criativo (PD-160)")
   await temMicrofone(a, "Mensagem para Analista de mídia paga", "Agentes (conversa)")
   ok(await visivel(a.getByRole("button", { name: "Consultou campanhas, conjuntos e anúncios" })), "e o que consultou")
+  const autorDaResposta = a.locator('[data-slot="autor-da-resposta"]').filter({ hasText: /^Analista de mídia paga/ }).last()
+  ok(await visivel(autorDaResposta) && await visivel(autorDaResposta.getByText(/^pronto em \d+s$/), 10000), "quem responde aparece uma vez por resposta, com o tempo da resposta (PD-168)")
   const gerarPlano = a.getByRole("button", { name: "Gerar plano", exact: true })
   ok(await visivel(gerarPlano), "o botão de gerar aparece só quando o agente tem o que precisa (PD-061), sem preço (PD-131)")
   ok(await ate(async () => (await usoDoAgente()).n >= 1) && (await usoDoAgente()).creditos === 0, "pedir e conversar não gastam crédito (medido, sem crédito)")
@@ -933,6 +953,8 @@ try {
   // "Aplicar com agente" nunca leva a agente que não roda (PD-142): o funil sem GA4 vai ao Planejador de Growth, e o
   // rastreamento, sem alternativa, diz o que falta.
   await a.goto(`${APP}/processes`)
+  await a.getByRole("heading", { name: "Conhecimento", level: 1 }).waitFor()
+  ok(await fotosEm(a, "10-conhecimento"), "Conhecimento em 1440 e 390 px, sem rolagem lateral (PD-181)")
   ok(await visivel(a.getByRole("link", { name: "Aplicar Revisão do funil com o Planejador de Growth" })), "Conhecimento: a revisão do funil, sem GA4, aplica com o Planejador de Growth")
   ok(await visivel(a.getByRole("link", { name: /^Aplicar Convenção de UTM: o Especialista em rastreamento precisa do GA4/ })), "e a convenção de UTM diz que precisa do GA4")
   await a.getByRole("link", { name: "Aplicar Revisão do funil com o Planejador de Growth" }).click()
