@@ -3,15 +3,16 @@ import { Link } from "react-router"
 
 import { unidadeDoWidget, type Melhor, type WidgetDo } from "@shared/widgets/esquema"
 import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { Panel } from "@/components/domain/panel"
 import { Cascata, ItemEmCascata } from "@/components/movimento/cascata"
-import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { WidgetCartao, WidgetPendente } from "@/components/widgets/widget"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
@@ -127,16 +128,17 @@ function EsqueletoDosNumeros() {
   )
 }
 
+/** A linha do resumo enquanto o dado chega: um bloco do esqueleto na altura do texto (dentro do parágrafo). */
+function ResumoCarregando() {
+  return <span data-slot="skeleton" className="inline-block h-4 w-[28rem] max-w-full rounded-md align-middle" />
+}
+
 /** A tela inteira enquanto as fontes da empresa chegam. */
 function EsqueletoDoInicio() {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <div className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1.5">
-          <h1 className={TIPO.titulo}>Início</h1>
-          <Skeleton className="h-5 w-[28rem] max-w-full" />
-          <Skeleton className="h-4 w-64 max-w-full" />
-        </div>
+        <CabecalhoDaPagina titulo="Início" resumo={<ResumoCarregando />} />
         <EsqueletoDaCaixa />
       </div>
       <EsqueletoDosNumeros />
@@ -222,16 +224,14 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <section aria-labelledby="inicio-titulo" className="flex flex-col gap-5">
-        <header className="flex flex-col gap-1.5">
-          <h1 id="inicio-titulo" className={TIPO.titulo}>
-            Início
-          </h1>
-          {dados ? <p className="text-sm/5 text-pretty text-ink-2">{contagem ? `${ritmo} ${contagem}` : ritmo}</p> : !erro && <Skeleton className="h-5 w-[28rem] max-w-full" />}
+      <section aria-label="Início" className="flex flex-col gap-5">
+        {/* O cabeçalho de página da base (direção visual › 3.8): o h1, o resumo que é dado e, embaixo, a fonte. */}
+        <div className="flex flex-col gap-1.5">
+          <CabecalhoDaPagina titulo="Início" resumo={dados ? (contagem ? `${ritmo} ${contagem}` : ritmo) : !erro && <ResumoCarregando />} />
           <p className="text-xs/4 text-muted-foreground">
             Meta Ads · {conexao.contaNome} · {frescorDaFonte(conexao)}
           </p>
-        </header>
+        </div>
         <FaixaDaFonte empresa={empresa} conexao={conexao} />
         <Suspense fallback={<EsqueletoDaCaixa />}>
           <ConversaDoInicio empresa={empresa} />
@@ -260,13 +260,7 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
               <div className="grid min-w-0 grid-cols-2 gap-4 lg:col-span-7">
                 {numeros.slice(1).map((id, i) => (
                   <ItemEmCascata key={id} i={i + 1} className="min-w-0">
-                    <NumeroGrande
-                      w={numeroDe(id)}
-                      para={desempenhoDaMetrica(id)}
-                      definirMeta={semMeta(id) ? definirMeta(defs[id].rotulo) : null}
-                      cumulativa={defs[id].cumulativa}
-                      fracao={mes.fracao}
-                    />
+                    <NumeroGrande w={numeroDe(id)} para={desempenhoDaMetrica(id)} definirMeta={semMeta(id) ? definirMeta(defs[id].rotulo) : null} />
                   </ItemEmCascata>
                 ))}
               </div>
@@ -346,33 +340,40 @@ function CascataDaMeta({
   if (doMes && !metasLidas)
     return (
       <div className={cn("grid min-w-0", className)}>
-        <WidgetPendente titulo={titulo} estado="carregando" altura="h-56" />
+        <WidgetPendente titulo={titulo} estado="carregando" forma="barras" altura="h-56" />
       </div>
     )
   if (!doMes || !alvo) {
     const esteMes = periodosReais().find((p) => p.id === "mes")
-    // O vazio da cascata (direção visual › 3.9): as barras da marca em névoa, o que falta numa frase e uma ação.
+    // O vazio da cascata é o estado vazio da base (direção visual › 3.9): as barras em névoa, o que vai aparecer e uma
+    // ação, sobre o contorno apagado do gráfico que vai chegar.
     return (
-      // Uma faixa só, sem ocupar a altura do gráfico que ainda não existe: o título, o que falta e a ação.
-      <Card className={cn("min-w-0 gap-0 [--card-spacing:--spacing(5)]", className)} data-slot="widget" data-tipo="cascata_meta">
-        <CardContent className="flex-row flex-wrap items-center gap-x-5 gap-y-3">
-          <BarrasDaMarca modo="parado" className="size-10" />
-          <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-            <CardTitle className={TIPO.tituloDoCartao}>{doMes ? titulo : "Meta do mês"}</CardTitle>
-            <p className="text-sm/5 text-ink-2">{doMes ? `Sem meta de ${rotulo.toLowerCase()} neste mês.` : "A cascata acompanha o mês corrente."}</p>
-            <p className="max-w-[60ch] text-[13px]/[18px] text-muted-foreground">Com a meta, a cascata mostra o que falta hoje para estar no ritmo, onde o mês fecha e quanto sobra ou falta no fim.</p>
-          </div>
-          {doMes ? (
-            <Link to={definirMeta(rotulo)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-              Definir meta
-            </Link>
-          ) : (
-            esteMes && (
-              <Button variant="outline" size="sm" onClick={() => setHeader({ period: esteMes.rotulo })}>
-                Ver este mês
-              </Button>
-            )
-          )}
+      <Card className={cn("min-w-0 gap-0", className)} data-slot="widget" data-tipo="cascata_meta">
+        <CardHeader>
+          <CardTitle className={TIPO.tituloDoCartao}>{doMes ? titulo : "Meta do mês"}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <EstadoVazio
+            nivel={3}
+            forma="grafico"
+            className="min-h-60"
+            titulo={doMes ? `Sem meta de ${rotulo.toLowerCase()} neste mês.` : "A cascata acompanha o mês corrente."}
+            acao={
+              doMes ? (
+                <Link to={definirMeta(rotulo)} className={cn(buttonVariants({ variant: "default", size: "sm" }))}>
+                  Definir meta
+                </Link>
+              ) : (
+                esteMes && (
+                  <Button variant="outline" size="sm" onClick={() => setHeader({ period: esteMes.rotulo })}>
+                    Ver este mês
+                  </Button>
+                )
+              )
+            }
+          >
+            Com a meta, a cascata mostra o que falta hoje para estar no ritmo, onde o mês fecha e quanto sobra ou falta no fim.
+          </EstadoVazio>
         </CardContent>
       </Card>
     )

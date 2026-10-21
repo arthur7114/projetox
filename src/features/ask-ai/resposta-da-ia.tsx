@@ -117,9 +117,10 @@ function TextoQueChega({ texto, aoVivo }: { texto: string; aoVivo: boolean }) {
 
 /** Um widget que entra com opacidade e escala de 0,98 a 1 em 360 ms, depois do texto; o gráfico desenha em seguida. */
 function WidgetQueEntra({ w, i, compacto, aoVivo, atraso }: { w: Widget; i: number; compacto: boolean; aoVivo: boolean; atraso: number }) {
+  // No compacto o próprio cartão da biblioteca já entra com opacidade e escala (PD-163): aqui só o atraso da fila.
   return (
     <m.div
-      initial={aoVivo ? { opacity: 0, scale: 0.98 } : false}
+      initial={aoVivo ? (compacto ? { opacity: 0 } : { opacity: 0, scale: 0.98 }) : false}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: DURACAO.enfase, ease: CURVA.chegada, delay: atraso + i * 0.08 }}
       className="min-w-0 origin-top"

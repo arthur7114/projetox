@@ -3914,14 +3914,13 @@ destaque      o resultado (Conversões · Leads · Conversas) sai da faixa e vir
               outros quatro em 2 × 2 (7/12): número em Poppins 40 que rola, variação em ciano claro, "55% da meta de
               242, dia 21 de 31", a área ciano do acumulado que desenha da esquerda, a projeção tracejada até o fim do
               mês e "No ritmo atual, 195 no fim do mês"; o cartão leva ao Desempenho na métrica
-números       os outros quatro como cartão de domínio do Início (direção visual › 3.3), sobre os mesmos dados e contas
-              da biblioteca (widget numero · calculos.ts): rótulo 13/500, valor Poppins 28 que rola (centavos menores),
-              a variação numa tag do tom com seta (cor pelo "melhor" da métrica), a minilinha e a meta numa linha
-              própria com a marca, a palavra de Metas e o alvo ("no ritmo · 55% da meta de 242", "acima do teto de
-              R$ 8,00"); hover sobe 2 px com a sombra de nível 2 e mostra a seta
-Insights      três colunas, cada uma num cartão com o cabeçalho tingido do tom (fundo, marca ✕ ● ✓, nome e contagem);
-              cada insight é uma linha-link (título 14/600, uma linha de dado em ink-2, a seta no hover), não mais um
-              cartão com borda esquerda colorida; "leitura por IA" uma vez, ao lado do título da seção
+números       os outros quatro pelo widget numero da biblioteca (PD-104, com o valor que rola, a variação na tag do
+              tom, a meta com o alvo escrito e a minilinha), num cartão-link do Início: rótulo 13/500, hover sobe 2 px
+              com a sombra de nível 2 e mostra a seta
+Insights      três colunas, cada uma num cartão com o cabeçalho tingido do tom (fundo, marca ✕ ● ✓ da biblioteca, nome,
+              contagem e, em Precisa de ação, Ver todos) e as linhas-link do widget insights (título 14/600, o dado em
+              ink-2 e a ação), não mais um cartão com borda esquerda colorida; "leitura por IA" uma vez, ao lado do
+              título da seção; o cabeçalho da tela é o CabecalhoDaPagina e o vazio da cascata, o EstadoVazio da base
 entrada       o momento autoral (PD-163): o número do destaque rola enquanto a área desenha e os quatro números entram em
               cascata, cada um rolando do zero; as linhas dos Insights entram em cascata; uma volta de luz do azul ao
               ciano passa uma vez na borda da caixa ao abrir (sem movimento pedido, nada disso)
@@ -3933,9 +3932,8 @@ Decidida por Claude, pela direção visual de 20/10 (› 5 Início, itens 1 a 5)
 impressão em 1440 px tem que ser forte". A PD-135 tirou o cartão escuro do topo para a conversa entrar; a direção põe o
 destaque de volta na faixa dos números, onde ele não disputa com a caixa e dá o peso que faltava à primeira tela. O
 cartão com borda esquerda colorida está na lista do que não fazer (direção › 6, item 4). O número que rola e a tag do
-tom pedem o cartão do Início fora do widget numero, que é da frente base (chat, dashboards, relatórios); os dados e as
-contas continuam os da biblioteca, e a área no oceano é o único gráfico do Início fora dela (a biblioteca desenha no
-papel).
+tom vêm do widget numero da biblioteca, o mesmo do chat e dos dashboards; a área no oceano é o único gráfico do Início
+fora dela (a biblioteca desenha no papel).
 
 Impacts:
 PD-136 (nota) · PD-161 (nota) · screen-contracts.md (01) · `features/home/inicio-empresa-real.tsx` · `destaque.tsx` ·
@@ -4409,7 +4407,7 @@ William, 19/10: os Insights "não parece algo que eu vou clicar", grupos mal sep
 Impacts:
 PD-068 (nota) · PD-083 (nota) · screen-contracts.md (01) · `shared/widgets/esquema.ts` (insights › `rotulos`) · `components/widgets/cartoes.tsx` (a linha da meta) · `server/ia/leituras.ts` (Insights › `metrica`, sem migration: o item é jsonb) · `lib/conta/ia.ts` · `scripts/e2e/openrouter-falsa.mjs`
 
-> 2026-10-21 — PD-164: o resultado vira o destaque no oceano ao lado dos outros quatro números (cartões do Início sobre os dados da biblioteca, com o número que rola e a tag do tom); os Insights viram colunas com o cabeçalho tingido e linhas-link, sem a borda esquerda colorida.
+> 2026-10-21 — PD-164: o resultado vira o destaque no oceano ao lado dos outros quatro números (o widget numero num cartão-link, com o número que rola e a tag do tom); os Insights viram colunas com o cabeçalho tingido e as linhas-link do widget insights, sem a borda esquerda colorida.
 
 ## PD-137 — Cascata da meta no Início
 
