@@ -2,7 +2,8 @@ import { cn } from "@/lib/utils"
 
 /**
  * A minilinha (sparkline) em SVG puro: leve o bastante para ir em cada cartão de criativo e em cada número grande sem
- * montar um gráfico do Recharts. Sem valor no meio, a linha quebra. Decorativa: o número ao lado diz o que importa.
+ * montar um gráfico do Recharts. Sem valor no meio, a linha quebra. Decorativa: o número ao lado diz o que importa. Na
+ * entrada ela se revela da esquerda para a direita (`revela-x`, 600 ms · PD-163).
  */
 export function MiniLinha({ valores, className, cor = "var(--chart-5)" }: { valores: (number | null)[]; className?: string; cor?: string }) {
   const nums = valores.filter((v): v is number => v !== null && Number.isFinite(v))
@@ -27,7 +28,7 @@ export function MiniLinha({ valores, className, cor = "var(--chart-5)" }: { valo
   })
   if (atual) trechos.push(atual)
   return (
-    <svg aria-hidden viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" className={cn("h-7 w-full overflow-visible", className)}>
+    <svg aria-hidden viewBox={`0 0 ${L} ${A}`} preserveAspectRatio="none" className={cn("revela-x h-7 w-full overflow-visible", className)}>
       {trechos.map((d) => (
         <path key={d} d={d} fill="none" stroke={cor} strokeWidth={1.75} vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
       ))}

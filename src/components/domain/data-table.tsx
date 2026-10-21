@@ -7,9 +7,10 @@ import { Card } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
-// Chrome comum das tabelas de exploração (Desempenho · detalhe da campanha · E-commerce), PD-017.
-// A tabela vive num cartão do painel: header em Cloud/40, linhas divididas por hairline, rodapé
-// de totais. Dentro do cartão a superfície continua contínua — sem moldura por célula.
+// Chrome comum das tabelas de exploração (Desempenho · detalhe da campanha · E-commerce), PD-017, na tabela densa da
+// direção visual (› 3.6 · PD-162): dentro do cartão, sem padding vertical; cabeçalho de 32px em 12/500 sobre muted a 60%,
+// fixo ao rolar quando a tabela é longa; linhas de 36px por hairline, sem zebra, hover em muted a 60%; número à direita
+// e tabular; a primeira coluna fixa ganha sombra quando a tabela rola para o lado; total no rodapé em 600.
 // Acessibilidade em um lugar só: scope, aria-sort, aria-level e a primeira coluna fixa na rolagem.
 
 export type SortState = false | "asc" | "desc"
@@ -33,11 +34,15 @@ export function SortHeader({ label, sorted, onClick }: { label: string; sorted: 
 
 const ariaSort = (s: SortState) => (s === "asc" ? "ascending" : s === "desc" ? "descending" : "none")
 
-/** Primeira coluna fixa: a tabela rola na horizontal sem perder o nome da linha. */
-const STICKY = "sticky left-0 z-10 bg-card"
+/** Primeira coluna fixa: a tabela rola na horizontal sem perder o nome da linha (e ganha sombra quando rola). */
+const STICKY = "coluna-fixa sticky left-0 z-10 bg-card"
+/** O fundo do cabeçalho (muted a 60% sobre o papel): opaco, porque ele gruda por cima das linhas. */
+const FUNDO_DO_CABECALHO = "bg-[color-mix(in_oklab,var(--muted)_60%,var(--card))]"
+/** Acima disto, a tabela rola dentro do cartão e o cabeçalho fica fixo. */
+const LINHAS_SEM_ROLAGEM = 14
 /** Rótulo da métrica na linha do celular: o cabeçalho ordenável perde a cara de botão. */
 const MOBILE_LABEL = "text-xs text-muted-foreground [&_button]:m-0 [&_button]:h-auto [&_button]:min-h-0 [&_button]:p-0 [&_button]:text-xs [&_button]:font-normal [&_button]:text-muted-foreground [&_svg]:hidden [&>div]:justify-start"
-const STICKY_FOOT = "sticky left-0 z-10 bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]"
+const STICKY_FOOT = "coluna-fixa sticky left-0 z-10 bg-[color-mix(in_oklab,var(--muted)_50%,var(--background))]"
 
 export function DataTable<T>({
   table,
@@ -59,7 +64,8 @@ export function DataTable<T>({
   const numeric = new Set(numericColumnIds)
   const sortable = new Set(sortableColumnIds)
   const nameCell = (row: Row<T>) =>
-    cn(STICKY, "group-hover/row:bg-muted", row.depth > 0 && "bg-[color-mix(in_oklab,var(--muted)_30%,var(--background))]")
+    cn(STICKY, "group-hover/row:bg-[color-mix(in_oklab,var(--muted)_60%,var(--card))]", row.depth > 0 && "bg-[color-mix(in_oklab,var(--muted)_30%,var(--background))]")
+  const longa = table.getRowModel().rows.length > LINHAS_SEM_ROLAGEM
   const headers = table.getFlatHeaders()
   const headerOf = (id: string) => {
     const h = headers.find((x) => x.column.id === id)
@@ -122,16 +128,22 @@ export function DataTable<T>({
           </li>
         )}
       </ul>
-      <Table className="hidden text-sm sm:table" aria-label={label}>
-        <TableHeader className="bg-muted/40">
+      <div className={cn("hidden sm:block", longa && "[&>[data-slot=table-container]]:max-h-[min(70vh,40rem)] [&>[data-slot=table-container]]:overscroll-x-contain")}>
+      <Table className="text-sm" aria-label={label}>
+        <TableHeader>
           {table.getHeaderGroups().map((hg) => (
-            <TableRow key={hg.id} className="hover:bg-transparent">
+            <TableRow key={hg.id} className="border-b hover:bg-transparent">
               {hg.headers.map((h) => (
                 <TableHead
                   key={h.id}
                   scope="col"
                   aria-sort={sortable.has(h.column.id) ? ariaSort(h.column.getIsSorted()) : undefined}
-                  className={cn("h-9 text-xs", numeric.has(h.column.id) && "text-right", h.column.id === firstColumnId && "sticky left-0 z-10 bg-[color-mix(in_oklab,var(--muted)_40%,var(--card))]")}
+                  className={cn(
+                    "sticky top-0 z-20 h-8 text-xs font-medium",
+                    FUNDO_DO_CABECALHO,
+                    numeric.has(h.column.id) && "text-right",
+                    h.column.id === firstColumnId && "coluna-fixa left-0 z-30",
+                  )}
                 >
                   {h.isPlaceholder ? null : flexRender(h.column.columnDef.header, h.getContext())}
                 </TableHead>
@@ -141,9 +153,9 @@ export function DataTable<T>({
         </TableHeader>
         <TableBody>
           {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id} data-depth={row.depth} aria-level={row.depth + 1} className={cn("group/row", row.depth > 0 && "bg-muted/30")}>
+            <TableRow key={row.id} data-depth={row.depth} aria-level={row.depth + 1} className={cn("group/row h-9 border-border/70 hover:bg-muted/60", row.depth > 0 && "bg-muted/30")}>
               {row.getVisibleCells().map((cell) => (
-                <TableCell key={cell.id} className={cn("py-1.5", cell.column.id === firstColumnId && nameCell(row))}>
+                <TableCell key={cell.id} className={cn("py-1.5", numeric.has(cell.column.id) && "text-right tabular-nums", cell.column.id === firstColumnId && nameCell(row))}>
                   {flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </TableCell>
               ))}
@@ -158,7 +170,7 @@ export function DataTable<T>({
                   key={i}
                   className={cn(
                     "px-3 py-2.5 text-xs tabular-nums",
-                    i === 0 ? cn("text-muted-foreground", STICKY_FOOT) : "text-right font-medium"
+                    i === 0 ? cn("text-muted-foreground", STICKY_FOOT) : "text-right font-semibold"
                   )}
                 >
                   {cell}
@@ -168,6 +180,7 @@ export function DataTable<T>({
           </TableFooter>
         )}
       </Table>
+      </div>
     </Card>
   )
 }
