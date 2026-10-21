@@ -135,7 +135,7 @@ function LinhaDeAdicionar({ rotulo, placeholder, onAdicionar, colunas }: { rotul
             />
           </div>
           {erro && (
-            <p role="alert" className="pl-6 text-xs text-destructive">
+            <p role="alert" className="pl-6 text-xs text-bad">
               {erro}
             </p>
           )}
@@ -147,7 +147,7 @@ function LinhaDeAdicionar({ rotulo, placeholder, onAdicionar, colunas }: { rotul
 
 function Contador({ n, max, rotulo, passou }: { n: number; max: number; rotulo: string; passou?: boolean }) {
   return (
-    <span className={cn("text-sm tabular-nums", passou ? "font-medium text-destructive" : "text-muted-foreground")} aria-live="polite">
+    <span className={cn("text-sm tabular-nums", passou ? "font-medium text-bad" : "text-muted-foreground")} aria-live="polite">
       {n}/{max} {rotulo}
     </span>
   )
@@ -406,7 +406,7 @@ function FormularioDoResumo({
         ocupado={ocupado}
         aviso={
           falha ? (
-            <span role="alert" className="text-destructive">
+            <span role="alert" className="text-bad">
               {falha}
             </span>
           ) : (
@@ -664,7 +664,7 @@ export function EtapaDosConcorrentes({
           </Table>
         </Card>
         {falha && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-bad">
             {falha}
           </p>
         )}
@@ -676,7 +676,7 @@ export function EtapaDosConcorrentes({
         continuar={() => void continuar()}
         ocupado={ocupado}
         desabilitado={passou}
-        aviso={passou ? <span className="text-destructive">Cabem {MAX_CONCORRENTES} concorrentes por empresa. Desmarque {total - MAX_CONCORRENTES}.</span> : undefined}
+        aviso={passou ? <span className="text-bad">Cabem {MAX_CONCORRENTES} concorrentes por empresa. Desmarque {total - MAX_CONCORRENTES}.</span> : undefined}
       />
     </div>
   )
@@ -926,7 +926,7 @@ export function EtapaDosPrompts({
         </section>
       </div>
       {falha && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-bad">
           {falha}
         </p>
       )}
@@ -939,7 +939,7 @@ export function EtapaDosPrompts({
         desabilitado={passou}
         aviso={
           restam !== null ? (
-            <span className={passou ? "text-destructive" : "text-muted-foreground"}>
+            <span className={passou ? "text-bad" : "text-muted-foreground"}>
               {marcadas.length} {marcadas.length === 1 ? "pergunta selecionada" : "perguntas selecionadas"}. {passou ? `Passa do limite: cabem mais ${restam} no espaço de trabalho.` : `Cabem mais ${restam} no espaço de trabalho.`}
             </span>
           ) : undefined
@@ -1082,7 +1082,7 @@ export function EtapaDasPalavras({ empresa, seoLigado, voltar, seguir }: { empre
           </Table>
         </Card>
         {falha && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-bad">
             {falha}
           </p>
         )}
@@ -1095,7 +1095,7 @@ export function EtapaDasPalavras({ empresa, seoLigado, voltar, seguir }: { empre
         rotulo="Concluir"
         ocupado={ocupado}
         desabilitado={passou}
-        aviso={passou ? <span className="text-destructive">Cabem {MAX_PALAVRAS} palavras por empresa.</span> : undefined}
+        aviso={passou ? <span className="text-bad">Cabem {MAX_PALAVRAS} palavras por empresa.</span> : undefined}
       />
     </div>
   )

@@ -156,7 +156,7 @@ export function GraficoPorDia({
             </defs>
             <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
             <XAxis dataKey="dia" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16} tickFormatter={(v: string) => diaCurto(v)} />
-            <YAxis tickLine={false} axisLine={false} width={48} domain={dominio} tickCount={4} allowDecimals={def.unidade !== "int"} tickFormatter={eixo(def)} />
+            <YAxis tickLine={false} axisLine={false} width={48} domain={dominio} tickCount={5} allowDecimals={def.unidade !== "int"} tickFormatter={eixo(def)} />
             <ChartTooltip cursor={CURSOR_DE_LINHA} content={<Relator aoMudar={setDiaAtivo} />} />
             {meta !== undefined && <ReferenceLine y={meta} stroke="var(--chart-1)" strokeWidth={1} strokeDasharray="2 4" />}
             {comparando && <Line type="monotone" dataKey="anterior" stroke="var(--color-anterior)" strokeWidth={1.5} strokeDasharray="4 3" dot={false} activeDot={pontoAtivo("var(--chart-2)")} connectNulls={false} {...desenho(1)} />}
