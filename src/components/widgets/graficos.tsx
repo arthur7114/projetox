@@ -185,10 +185,12 @@ export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empi
   ]
   const datas = categorias.every((c) => /^\d{4}-\d{2}-\d{2}$/.test(c))
   // Uma série por dia: o número do topo troca com o cursor, no lugar da dica (60fps · affectUI).
-  const comTopo = datas && series.length === 1 && !empilhado && w.tipo !== "barras_agrupadas"
-  // No repouso, o total do período quando a série soma (contagem; dinheiro que não é custo por unidade, como o
-  // investimento); numa taxa (CPA, CTR, ROAS), o último dia com dado, com a data, porque somar não faria sentido.
-  const somavel = unidades[0] === "int" || (unidades[0] === "brl" && !/custo|cpa|cpl|cpc|cpm|ticket|médi|taxa|valor por/i.test(series[0]?.rotulo ?? ""))
+  // Uma série em linha ou área (por dia, por mês) e as barras por dia: o número do topo troca com o cursor, no lugar da
+  // dica. Barras por nome (campanha) e várias séries seguem com a dica no oceano.
+  const comTopo = series.length === 1 && !empilhado && (w.tipo === "linha" || w.tipo === "area" || (w.tipo === "barras" && datas))
+  // No repouso, o total do período quando a série é por dia e soma (contagem; dinheiro que não é custo por unidade, como
+  // o investimento); numa taxa (CPA, CTR, ROAS) ou numa história por mês, o último ponto com dado, com o rótulo dele.
+  const somavel = datas && (unidades[0] === "int" || (unidades[0] === "brl" && !/custo|cpa|cpl|cpc|cpm|ticket|médi|taxa|valor por/i.test(series[0]?.rotulo ?? "")))
   const valores = series[0]?.valores.filter((v): v is number => v !== null) ?? []
   const ultimo = comTopo ? [...dados].reverse().find((p) => p.s0 !== null) : undefined
   const repouso = !comTopo || !ultimo ? null : somavel ? { valor: valores.reduce((a, v) => a + v, 0), rotulo: w.periodo?.rotulo ?? "no período" } : { valor: ultimo.s0 as number | null, rotulo: `em ${rotuloDaCategoria(String(ultimo.categoria))}` }
