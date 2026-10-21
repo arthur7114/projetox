@@ -116,18 +116,74 @@ export function AppShell() {
   const conta = useConta()
   const { pathname, search } = useLocation()
   if (conta.modo === "sem_configuracao") return <ConfiguracaoPendente />
-  if (conta.modo === "carregando") return null
+  if (conta.modo === "carregando") return <AppCarregando />
   if (conta.modo === "fora") return <Navigate to={`/entrar?voltar=${encodeURIComponent(pathname + search)}`} replace />
   // Sem a conta lida nem guardada não há empresa para abrir: espera a primeira /api/eu, e se ela falhar, diz.
   if (!conta.eu && !empresaAberta) {
     if (conta.falhou) return <ContaQueNaoCarregou erro={conta.falhou} tentar={conta.recarregar} sair={conta.sair} />
-    return null
+    return <AppCarregando />
   }
   const semEmpresa = conta.eu !== null && conta.eu.espacos.every((e) => e.empresas.length === 0)
   if (semEmpresa && !pathname.startsWith("/onboarding")) return <Navigate to="/onboarding" replace />
   return (
     <AskContextProvider>
+      <PrecarregarTelas />
       <Frame />
     </AskContextProvider>
   )
+}
+
+/**
+ * Enquanto a sessão e a conta chegam: a moldura da shell (a barra no oceano e a área de conteúdo), em vez da tela em
+ * branco. Na largura do celular, só a área de conteúdo.
+ */
+function AppCarregando() {
+  return (
+    <div className="flex min-h-svh bg-background" aria-busy="true" aria-label="Abrindo a The Growth">
+      <div className="hidden w-(--sidebar-width,16rem) shrink-0 bg-brand-ocean md:block" />
+      <div className="flex flex-1 flex-col">
+        <div className="h-14 border-b border-border/70 bg-card" />
+      </div>
+    </div>
+  )
+}
+
+/**
+ * As telas do menu carregam sob demanda (router.tsx). Com o app aberto e o navegador ocioso, os pedaços delas já vêm
+ * para o cache, uma vez: trocar de tela não espera a rede. Conexão econômica ("economizar dados") fica de fora.
+ */
+function PrecarregarTelas() {
+  useEffect(() => {
+    const conexao = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+    if (conexao?.saveData) return
+    const telas = [
+      () => import("@/features/home/home-screen"),
+      () => import("@/features/dashboards/dashboards-screen"),
+      () => import("@/features/performance/performance-screen"),
+      () => import("@/features/performance/campaign-detail-screen"),
+      () => import("@/features/goals/goals-screen"),
+      () => import("@/features/reports/reports-screen"),
+      () => import("@/features/agents/marketing-os"),
+      () => import("@/features/competitors/competitors-screen"),
+      () => import("@/features/geo/geo-screen"),
+      () => import("@/features/integrations/integrations-screen"),
+      () => import("@/features/settings/settings-screen"),
+    ]
+    const ocioso = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1200))
+    const cancelar = window.cancelIdleCallback ?? window.clearTimeout
+    let vez = 0
+    let id = 0
+    const proxima = () => {
+      const carregar = telas[vez++]
+      if (!carregar) return
+      void carregar()
+        .catch(() => {})
+        .finally(() => {
+          id = ocioso(proxima)
+        })
+    }
+    id = ocioso(proxima)
+    return () => cancelar(id)
+  }, [])
+  return null
 }
