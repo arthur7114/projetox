@@ -255,6 +255,9 @@ async function contasQueAnunciam(a) {
   ok(await ate(async () => pedidos.length >= 3, 10000), `contas: Buscar de novo com o mesmo nome refaz a busca nas 3 plataformas (${pedidos.length})`)
   a.off("request", anotar)
   ok(await visivel(meta.getByText("Encontrei estas contas que parecem anunciar Concorrente E2e. Confere?"), 20000), "contas: a busca refeita volta com as contas")
+  // A primeira coleta chega: os números e a lista de Anúncios no ar contam a mesma coisa (sem "nenhum anúncio" ao lado de "4 ativos").
+  const noAr = a.getByRole("region", { name: "Anúncios no ar" })
+  ok(await ate(async () => (await noAr.getByRole("link", { name: "Ver na biblioteca", exact: true }).count()) > 0 && !(await noAr.getByText("Nenhum anúncio no ar agora").count()), 20000), "Anúncios no ar: a lista relê depois da primeira coleta")
 }
 
 const browser = await chromium.launch({ executablePath: process.env.E2E_CHROMIUM ?? "/opt/pw-browsers/chromium" })

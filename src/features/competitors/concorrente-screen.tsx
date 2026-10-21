@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
 import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
@@ -354,6 +354,15 @@ function Blog({ empresa, c, recarregar }: { empresa: EmpresaReal; c: Concorrente
 function AnunciosDoConcorrente({ empresa, c }: { empresa: EmpresaReal; c: Concorrente }) {
   const { dados, erro, recarregar } = useAnuncios(empresa.id, { concorrente: c.id })
   const lista = dados?.anuncios ?? []
+  // A primeira coleta corre logo depois de confirmar a conta: quando os números do concorrente mudam, a lista relê, para
+  // não dizer "nenhum anúncio" ao lado de "4 ativos".
+  const versao = `${c.paginas.length}:${c.anuncios.ativos}:${c.anuncios.total}`
+  const lida = useRef(versao)
+  useEffect(() => {
+    if (lida.current === versao) return
+    lida.current = versao
+    if (c.paginas.length > 0) void recarregar()
+  }, [versao, c.paginas.length, recarregar])
   return (
     <section aria-labelledby="anuncios-do-concorrente" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
