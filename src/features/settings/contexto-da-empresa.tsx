@@ -1,6 +1,8 @@
-import { lazy, Suspense, useState, type FormEvent } from "react"
+import { Check } from "lucide-react"
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react"
 
 import { useConta } from "@/app/use-conta"
+import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -16,6 +18,7 @@ import { salvarContexto, useContextoDaEmpresa, type ContextoDaEmpresa, type Edic
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // 12 Configurações › Contexto da empresa (PD-129): o dossiê da empresa, que o Perguntar à IA, todos os agentes, o Mercado e
 // o Monitor de GEO leem. A IA preenche a partir do site ou conversando (uma pergunta por vez); a pessoa revisa no
@@ -104,6 +107,17 @@ function mudancasDoDossie(d: DossieSalvo | null, r: Rascunho): Partial<Dossie> {
   return e
 }
 
+/** Os campos do rascunho que mudaram (para o realce do que a IA preencheu). */
+function camposMudados(antes: Rascunho, depois: Rascunho): string[] {
+  return (Object.keys(depois) as (keyof Rascunho)[]).filter((k) => antes[k] !== depois[k])
+}
+
+/** Quantos campos do dossiê têm resposta, e de quantos (os de texto, o tipo de negócio e os tópicos). */
+function preenchimento(r: Rascunho): { feitos: number; total: number } {
+  const feitos = CAMPOS.filter((f) => r[f.id].trim()).length + (r.tipoDeNegocio ? 1 : 0) + (r.topicos.trim() ? 1 : 0)
+  return { feitos, total: CAMPOS.length + 2 }
+}
+
 function edicaoDaEmpresa(c: ContextoDaEmpresa, r: Rascunho): EdicaoDaEmpresa {
   const e: EdicaoDaEmpresa = {}
   if (r.nome.trim() !== c.nome) e.nome = r.nome.trim()
@@ -171,7 +185,7 @@ function Atualizado({ dossie }: { dossie: DossieSalvo | null }) {
 
 function LerDossie({ contexto, dossie }: { contexto: ContextoDaEmpresa; dossie: DossieSalvo | null }) {
   return (
-    <Card>
+    <Card className="shadow-e1 ring-0">
       <CardContent className="flex flex-col gap-4 text-sm">
         <p className="text-xs text-muted-foreground">
           <Atualizado dossie={dossie} /> {QUEM_LE} Só o Administrador da empresa edita.
@@ -222,6 +236,22 @@ function EditarDossie({
   const [nota, setNota] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  // O que a IA acabou de preencher fica em azul suave por um instante, para a pessoa ver onde revisar.
+  const [realce, setRealce] = useState<string[]>([])
+  useEffect(() => {
+    if (!realce.length) return
+    const t = window.setTimeout(() => setRealce([]), 2400)
+    return () => window.clearTimeout(t)
+  }, [realce])
+  // Sobre o rascunho mais novo (a pessoa pode ter escrito enquanto a IA lia); o realce é o mesmo nas duas chamadas do modo estrito.
+  const daIa = (d: Partial<Dossie>, antes?: (x: Rascunho) => Rascunho) =>
+    setR((x) => {
+      const n = comDaIa(antes ? antes(x) : x, d)
+      setRealce(camposMudados(x, n))
+      return n
+    })
+  const realcar = (campo: string) => cn("transition-colors duration-(--dur-5)", realce.includes(campo) && "bg-primary-subtle")
+  const { feitos, total } = preenchimento(r)
 
   const empresaMudou = edicaoDaEmpresa(contexto, r)
   const dossieMudou = mudancasDoDossie(dossie, r)
@@ -243,7 +273,7 @@ function EditarDossie({
       setErro(ERRO[res.erro] ?? "Não consegui ler o site agora. Tente de novo.")
       return
     }
-    setR((x) => comDaIa({ ...x, site: res.dados.dossie.site ?? x.site }, res.dados.dossie))
+    daIa(res.dados.dossie, (x) => ({ ...x, site: res.dados.dossie.site ?? x.site }))
     setOrigem("site")
     const paginas = res.dados.paginas.length
     setNota(`A IA leu ${paginas === 1 ? "a página inicial" : `${paginas} páginas`} do site e preencheu o formulário. Revise e salve.`)
@@ -287,13 +317,29 @@ function EditarDossie({
 
   return (
     <div className="flex flex-col gap-4">
-      <Card>
-        <CardContent className="flex flex-col gap-3 text-sm">
-          <div className="flex flex-col gap-1">
-            <h2 className="font-medium">Preencher com a IA</h2>
-            <p className="text-muted-foreground">
-              A IA lê o site e preenche o dossiê, ou pergunta sobre a empresa uma coisa por vez. Você revisa e salva. <Atualizado dossie={dossie} />
-            </p>
+      <Card className="shadow-e1 ring-0">
+        <CardContent className="flex flex-col gap-4 text-sm">
+          <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
+            <div className="flex max-w-xl flex-col gap-1">
+              <h2 className={TIPO.secao}>Preencher com a IA</h2>
+              <p className="text-muted-foreground">
+                A IA lê o site e preenche o dossiê, ou pergunta sobre a empresa uma coisa por vez. Você revisa e salva. <Atualizado dossie={dossie} />
+              </p>
+            </div>
+            {dossie && (
+              // Quanto do dossiê tem resposta: o que a IA e os agentes têm para ler.
+              <div className="flex w-44 flex-col gap-1.5">
+                <span className={cn(TIPO.meta, "text-muted-foreground")}>
+                  <span className="font-medium text-foreground tabular-nums">
+                    {feitos} de {total}
+                  </span>{" "}
+                  campos com resposta
+                </span>
+                <span className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+                  <span className="block h-full origin-left rounded-full bg-primary transition-transform duration-(--dur-5) ease-out" style={{ transform: `scaleX(${feitos / total})` }} />
+                </span>
+              </div>
+            )}
           </div>
           {!dossie && <p className="text-muted-foreground">O dossiê ainda não está disponível neste servidor. Nome e resultado da mídia seguem editáveis abaixo.</p>}
           {dossie && (
@@ -321,8 +367,10 @@ function EditarDossie({
               </div>
             </form>
           )}
+          {lendo && <SinalDeTrabalho fase={`Lendo ${site.trim()} e anotando no dossiê…`} />}
           {nota && (
-            <p role="status" className="text-sm">
+            <p role="status" className="flex items-start gap-2 text-sm">
+              <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-good" />
               {nota}
             </p>
           )}
@@ -332,7 +380,7 @@ function EditarDossie({
                 empresa={empresa.id}
                 rascunho={dossieDe(r)}
                 aoAtualizar={(d) => {
-                  setR((x) => comDaIa(x, d))
+                  daIa(d)
                   setOrigem("conversa")
                 }}
                 aoFechar={() => setConversando(false)}
@@ -342,7 +390,7 @@ function EditarDossie({
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="shadow-e1 ring-0">
         <CardContent>
           <form onSubmit={(e) => void salvar(e)} noValidate className="flex flex-col gap-5 text-sm">
             <div className={cn(DL, "gap-y-4 sm:items-start")}>
@@ -377,7 +425,7 @@ function EditarDossie({
                     Tipo de negócio
                   </Label>
                   <Select value={r.tipoDeNegocio || null} onValueChange={(v) => setR((x) => ({ ...x, tipoDeNegocio: (v ?? "") as TipoDeNegocio | "" }))}>
-                    <SelectTrigger id="ctx-tipo" className="w-full max-w-md">
+                    <SelectTrigger id="ctx-tipo" className={cn("w-full max-w-md", realcar("tipoDeNegocio"))}>
                       <SelectValue placeholder="Escolha">{nomeDoTipo(r.tipoDeNegocio || null) ?? "Escolha"}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
@@ -395,9 +443,9 @@ function EditarDossie({
                         {f.rotulo}
                       </Label>
                       {f.longo ? (
-                        <Textarea id={`ctx-${f.id}`} value={r[f.id]} onChange={muda(f.id)} maxLength={f.max} placeholder={f.exemplo} className="min-h-20 max-w-2xl" />
+                        <Textarea id={`ctx-${f.id}`} value={r[f.id]} onChange={muda(f.id)} maxLength={f.max} placeholder={f.exemplo} className={cn("min-h-20 max-w-2xl", realcar(f.id))} />
                       ) : (
-                        <Input id={`ctx-${f.id}`} value={r[f.id]} onChange={muda(f.id)} maxLength={f.max} placeholder={f.exemplo} className="max-w-md" />
+                        <Input id={`ctx-${f.id}`} value={r[f.id]} onChange={muda(f.id)} maxLength={f.max} placeholder={f.exemplo} className={cn("max-w-md", realcar(f.id))} />
                       )}
                     </div>
                   ))}
@@ -406,7 +454,7 @@ function EditarDossie({
                     Tópicos
                   </Label>
                   <div className="flex max-w-2xl flex-col gap-1">
-                    <Input id="ctx-topicos" value={r.topicos} onChange={muda("topicos")} maxLength={900} placeholder="Ex.: moda praia, biquíni, proteção UV" aria-describedby="ctx-topicos-nota" />
+                    <Input id="ctx-topicos" value={r.topicos} onChange={muda("topicos")} maxLength={900} placeholder="Ex.: moda praia, biquíni, proteção UV" aria-describedby="ctx-topicos-nota" className={realcar("topicos")} />
                     <span id="ctx-topicos-nota" className="text-xs text-muted-foreground">
                       Assuntos que o público pesquisa, separados por vírgula (até 15). O Monitor de GEO e o Mercado partem deles.
                     </span>

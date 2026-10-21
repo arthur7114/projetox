@@ -10,6 +10,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { chamarApi } from "@/lib/conta/api"
 import { abrirDepoisDeEntrar } from "@/lib/conta/destino"
 import { VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
+import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // Configuração inicial de quem acabou de criar a conta (11 · PD-080 · PD-087): o passo Empresa. Cria o espaço de trabalho
 // e a primeira empresa, com a pessoa como Administrador (`POST /api/espacos` · `criar_espaco`), e abre a empresa em
@@ -50,14 +52,14 @@ export function PrimeiroAcesso() {
 
   const semNome = tentou && !nome.trim()
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-2xl font-semibold">Configuração inicial</h1>
-        <p className="text-sm text-muted-foreground">Comece pela empresa. Em seguida, uma lista curta mostra o que falta para usar de verdade.</p>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 py-6">
+      <header className="flex flex-col gap-1">
+        <h1 className={TIPO.titulo}>Configuração inicial</h1>
+        <p className={cn(TIPO.corpo, "text-muted-foreground")}>Comece pela empresa. Em seguida, uma lista curta mostra o que falta para usar de verdade.</p>
       </header>
-      <Card className="[--card-spacing:--spacing(6)]">
+      <Card className="shadow-e1 ring-0">
         <CardContent>
-          <form onSubmit={criar} noValidate className="flex flex-col gap-5">
+          <form onSubmit={criar} noValidate className="flex flex-col gap-6">
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="pa-nome">Nome da empresa</Label>
@@ -75,17 +77,22 @@ export function PrimeiroAcesso() {
             </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-sm font-medium">Como a empresa chama o resultado da mídia</legend>
-              <RadioGroup value={vocabulario} onValueChange={(v) => setVocabulario(v as Vocabulario)} className="gap-0 divide-y divide-border/70 rounded-xl border">
+              {/* Opções em cartões-botão de 11,2px (como a configuração rápida do Mercado · PD-159): o cartão inteiro escolhe. */}
+              <RadioGroup value={vocabulario} onValueChange={(v) => setVocabulario(v as Vocabulario)} className="grid gap-3 sm:grid-cols-3">
                 {VOCABULARIOS.map((v) => (
-                  <div key={v.id} className="flex items-start gap-3 px-4 py-3">
-                    <RadioGroupItem value={v.id} id={`pa-${v.id}`} aria-describedby={`pa-${v.id}-nota`} className="mt-0.5" />
-                    <span className="flex flex-col gap-0.5">
-                      <Label htmlFor={`pa-${v.id}`}>{v.titulo}</Label>
-                      <span id={`pa-${v.id}-nota`} className="text-xs text-muted-foreground">
-                        {v.nota}
-                      </span>
+                  <Label
+                    key={v.id}
+                    htmlFor={`pa-${v.id}`}
+                    className="flex cursor-pointer flex-col items-stretch gap-1.5 rounded-xl border border-border bg-card p-4 font-normal transition-[border-color,background-color,box-shadow] duration-(--dur-2) hover:border-input has-data-checked:border-primary has-data-checked:bg-primary-subtle has-data-checked:shadow-foco"
+                  >
+                    <span className="flex items-center justify-between gap-3">
+                      <span className={TIPO.tituloDoCartao}>{v.titulo}</span>
+                      <RadioGroupItem value={v.id} id={`pa-${v.id}`} aria-describedby={`pa-${v.id}-nota`} />
                     </span>
-                  </div>
+                    <span id={`pa-${v.id}-nota`} className={cn(TIPO.secundario, "text-muted-foreground")}>
+                      {v.nota}
+                    </span>
+                  </Label>
                 ))}
               </RadioGroup>
             </fieldset>
@@ -94,9 +101,12 @@ export function PrimeiroAcesso() {
                 {erro}
               </p>
             )}
-            <Button type="submit" disabled={criando} className="self-end">
-              {criando ? "Criando…" : "Criar empresa"}
-            </Button>
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border/70 pt-5">
+              <p className={cn(TIPO.meta, "max-w-md text-muted-foreground")}>Depois: conectar a Meta Ads, ligar a IA, contar sobre a empresa, definir as metas do mês e convidar alguém.</p>
+              <Button type="submit" disabled={criando}>
+                {criando ? "Criando…" : "Criar empresa"}
+              </Button>
+            </div>
           </form>
         </CardContent>
       </Card>

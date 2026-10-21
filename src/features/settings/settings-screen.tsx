@@ -4,7 +4,6 @@ import { Link, Navigate, useSearchParams } from "react-router"
 import { useConta } from "@/app/use-conta"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
-import { Badge } from "@/components/ui/badge"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -25,6 +24,7 @@ import { CONFIGURAR_A_IA, nomeDoModelo, useIaDoEspaco } from "@/lib/conta/empres
 import { empresaAberta, switchCompany, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { PERFIL_LABEL, VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-041 · PD-087 · PD-128): baixa profundidade, seções como abas,
 // tudo do banco. Espaço de trabalho (empresas, vagas, IA e os sistemas integrados, com o atalho "Trocar conta da Meta"),
@@ -74,16 +74,16 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+      <header className="relative flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl font-semibold">Configurações</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className={TIPO.titulo}>Configurações</h1>
+          <p className={TIPO.corpo}>
             <Link to="/integrations" className={LINK}>
               {fontes ? fontesConectadas(conectadas) : "Fontes em Integrações"}
             </Link>
           </p>
         </div>
-        <Link to="/onboarding?passos=1" className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+        <Link to="/onboarding?passos=1" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
           Comece por aqui
         </Link>
         <StatusNote message={note?.texto} />
@@ -98,12 +98,12 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
           ))}
         </TabsList>
 
-        <TabsContent value="workspace" className="pt-4 text-sm">
-          <Card>
+        <TabsContent value="workspace" className="flex flex-col gap-4 pt-4 text-sm">
+          <Card className="shadow-e1 ring-0">
             <CardContent>
-              <dl className={DL}>
+              <dl className={cn(DL, "gap-y-4")}>
                 <dt className="text-muted-foreground">Espaço de trabalho</dt>
-                <dd className="font-medium">{espaco.nome}</dd>
+                <dd className={TIPO.tituloDoCartao}>{espaco.nome}</dd>
                 <dt className="text-muted-foreground">Empresas</dt>
                 <dd>
                   <ul className="grid grid-cols-1 divide-y divide-border/70 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-x-6">
@@ -118,9 +118,10 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
                           {PERFIL_LABEL[e.perfil]}
                         </span>
                         {e.id === empresa.id ? (
-                          <Badge variant="secondary" className="justify-self-end font-normal max-sm:row-span-2">
-                            Ativa
-                          </Badge>
+                          <span className="inline-flex items-center gap-1.5 justify-self-end text-xs text-muted-foreground max-sm:row-span-2">
+                            <span aria-hidden className="size-1.5 rounded-full bg-good-mark" />
+                            Aberta agora
+                          </span>
                         ) : (
                           <Button variant="outline" size="xs" className="justify-self-end max-sm:row-span-2" onClick={() => switchCompany(e.id, "/settings?secao=workspace")}>
                             Trocar para {e.nome}
@@ -151,9 +152,7 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
               </dl>
             </CardContent>
           </Card>
-          <div className="mt-4">
-            <SistemasIntegrados empresa={empresa} />
-          </div>
+          <SistemasIntegrados empresa={empresa} />
         </TabsContent>
 
         <TabsContent value="context" className="pt-4">

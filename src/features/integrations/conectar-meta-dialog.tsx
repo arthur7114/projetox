@@ -1,12 +1,14 @@
 import { Check } from "lucide-react"
 import { useEffect, useState } from "react"
 
+import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { ContaDaFonte } from "@/features/integrations/conexoes-dados"
+import { ParDeConexao } from "@/features/integrations/par-de-conexao"
 import { chamarApi } from "@/lib/conta/api"
 import { cn } from "@/lib/utils"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
@@ -91,7 +93,8 @@ export function ConectarMetaDialog({ empresa, passo, trocar, contaAtual, aviso, 
     <Dialog open onOpenChange={(v) => { if (!v) onClose() }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{titulo}</DialogTitle>
+          <ParDeConexao nome="Meta Ads" conectado={step === 2} />
+          <DialogTitle className="mt-2">{titulo}</DialogTitle>
           <DialogDescription render={<div />}>
             <ol className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-label="Passos">
               {PASSOS.map((s, i) => (
@@ -155,8 +158,11 @@ export function ConectarMetaDialog({ empresa, passo, trocar, contaAtual, aviso, 
         )}
 
         {step === 2 && (
-          <p role="status" className="text-sm">
-            Importando o histórico de <span className="font-medium">{conectada}</span>. Os números aparecem quando terminar.
+          <p role="status" className="flex items-start gap-2.5 text-sm">
+            <BarrasDaMarca className="mt-0.5" />
+            <span>
+              Importando o histórico de <span className="font-medium">{conectada}</span>. Os números aparecem quando terminar.
+            </span>
           </p>
         )}
 

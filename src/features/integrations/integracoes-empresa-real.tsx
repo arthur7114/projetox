@@ -1,27 +1,30 @@
-import { X } from "lucide-react"
-import { useEffect, useState, type ReactNode } from "react"
+import { Check, RefreshCw, Search, X } from "lucide-react"
+import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 
-import { ExplorerSubNav } from "@/components/domain/explorer-controls"
 import { StatusNote } from "@/components/domain/status-note"
-import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
+import { Cascata, ItemEmCascata } from "@/components/movimento/cascata"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import { Skeleton } from "@/components/ui/skeleton"
-import { CartaoDeFonte } from "@/features/integrations/cartao-de-fonte"
+import { AbasQueDeslizam } from "@/features/integrations/abas-que-deslizam"
+import { CartaoCarregando, CartaoDeFonte } from "@/features/integrations/cartao-de-fonte"
 import { rotuloDoEstado } from "@/features/integrations/estado-da-fonte"
 import { ConectarFonteDialog, type AvisoDaFonte } from "@/features/integrations/conectar-fonte-dialog"
 import { ConectarMetaDialog, type AvisoDoRetorno, type PassoInicial } from "@/features/integrations/conectar-meta-dialog"
 import { useConexoes, useResumosDasFontes, type Conexao } from "@/features/integrations/conexoes-dados"
-import { CATALOGO, com, ehFonteNova, flexao, fonteDoCatalogo, GRUPOS, NOME_DA_FONTE, type Categoria as Grupo, type FonteDoCatalogo, type IdDaFonte } from "@/features/integrations/fontes"
+import { CATALOGO, com, ehFonteNova, flexao, fonteDoCatalogo, GRUPOS, NOME_DA_FONTE, type FonteDoCatalogo, type IdDaFonte } from "@/features/integrations/fontes"
+import { GrupoDeFontes } from "@/features/integrations/grupo-de-fontes"
 import { GrupoDaIa } from "@/features/integrations/ia-do-espaco"
-import { GRADE, MEDIDA } from "@/features/integrations/lista"
+import { GRADE_DE_CARTOES, MEDIDA } from "@/features/integrations/lista"
 import { chamarApi } from "@/lib/conta/api"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { nomeDoModelo, trocarCodigoDaIa, useIaDoEspaco } from "@/lib/conta/ia"
+import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // 14 Integrações (PD-028 · PD-095 · PD-122): as fontes da empresa em cartões, por grupo, e a IA do espaço. Cada cartão
 // diz o estado, a conta, o frescor (ou a falha da PD-055), o que a fonte traz e o que ela liga nas outras áreas. Conectam
@@ -50,6 +53,9 @@ const RETORNO_DA_IA: Record<RetornoDaIa, { titulo: string; texto: string; erro?:
 }
 const retornoDaUrl = (v: string | null): RetornoDaIa | null => (v === "conectada" || v === "negado" || v === "falhou" ? v : null)
 const avisoDaUrl = (v: string | null): AvisoDaFonte => (v === "negado" || v === "falhou" || v === "permissao" || v === "conta_em_uso" ? v : v ? "falhou" : null)
+
+/** Para a busca: sem acento e sem caixa. */
+const normalizar = (t: string) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
 
 /** Conectada para o resumo: na primeira sincronização já conta (Q33 A); autorizada sem conta, ainda não. */
 const conectada = (c: Conexao) => c.estado !== "desconectada" && c.estado !== "autorizada"
@@ -169,6 +175,18 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
     )
   }, [voltou, setParams])
 
+  const [busca, setBusca] = useState("")
+  const sincronizarAgora = async (id: IdDaFonte) => {
+    const r = await chamarApi(`/api/empresas/${empresa.id}/fontes/${id}/sincronizar`, { method: "POST" })
+    if (!r.ok) {
+      avisar("Não foi possível pedir a sincronização agora.")
+      return false
+    }
+    // A sincronização roda no servidor: o frescor do cartão chega na próxima leitura.
+    window.setTimeout(() => void recarregar(), 4000)
+    return true
+  }
+
   const tentarAgora = async (id: IdDaFonte) => {
     setOcupado(true)
     const r = await chamarApi(`/api/empresas/${empresa.id}/fontes/${id}/sincronizar`, { method: "POST" })
@@ -196,7 +214,7 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
     return (
       <>
         {(!c || c.estado === "desconectada") && (
-          <Button size="xs" onClick={conectar} aria-label={`Conectar ${nome}`}>
+          <Button size="xs" variant={f.id === "meta_ads" ? "default" : "outline"} onClick={conectar} aria-label={`Conectar ${nome}`}>
             Conectar
           </Button>
         )}
@@ -216,12 +234,12 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
           </Button>
         )}
         {c?.estado === "ativa" && trocavel && (
-          <Button variant="ghost" size="xs" onClick={trocar} aria-label={`${rotuloTrocar} de ${nome}`}>
+          <Button variant="outline" size="xs" onClick={trocar} aria-label={`${rotuloTrocar} de ${nome}`}>
             {rotuloTrocar}
           </Button>
         )}
         {c && !["desconectada", "autorizada"].includes(c.estado) && (
-          <Button variant="outline" size="xs" onClick={() => setDesconectando(f.id)} disabled={ocupado} aria-label={`Desconectar ${nome}`}>
+          <Button variant="ghost" size="xs" onClick={() => setDesconectando(f.id)} disabled={ocupado} aria-label={`Desconectar ${nome}`}>
             Desconectar
           </Button>
         )}
@@ -229,16 +247,68 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
     )
   }
 
+  // A busca filtra pelo nome, pelo que a fonte traz e pela categoria (sem acento, sem caixa).
+  const termo = normalizar(busca.trim())
+  const acha = (f: FonteDoCatalogo) => !termo || normalizar(`${f.nome} ${f.traz} ${GRUPOS.find((g) => g.id === f.categoria)?.titulo ?? ""}`).includes(termo)
+  const iaAcha = !termo || ["inteligencia artificial", "openrouter", "anthropic", "openai", "claude", "chatgpt", "modelo"].some((p) => p.includes(termo) || termo.includes(p))
+
+  const ehConectada = (f: FonteDoCatalogo) => !!f.id && !!conexaoDe(f.id) && conectada(conexaoDe(f.id)!)
+  // Em "Todas", as conectadas sobem para o topo (direção visual › Integrações); numa categoria, vêm primeiro nela.
+  const noTopo = categoria === "todas" ? CATALOGO.filter((f) => ehConectada(f) && acha(f)) : []
   const grupos = GRUPOS.filter((g) => mostra(g.id))
+    .map((g) => ({
+      ...g,
+      fontes: CATALOGO.filter((f) => f.categoria === g.id && acha(f) && !noTopo.includes(f)).sort((x, y) => Number(ehConectada(y)) - Number(ehConectada(x))),
+    }))
+    .filter((g) => g.fontes.length > 0)
+  const mostraIa = mostra("ia") && iaAcha
+  const nada = !!dados && noTopo.length === 0 && grupos.length === 0 && !mostraIa
+
+  const cartao = (f: FonteDoCatalogo) => {
+    // Sem conector, ou com o conector sem o app neste deploy: "Em breve" (PD-095).
+    const real = f.id && (disponivel(f.id) || !!conexaoDe(f.id))
+    if (!real) return <CartaoDeFonte fonte={f} emBreve />
+    const ff = f as FonteDoCatalogo & { id: IdDaFonte }
+    const c = conexaoDe(ff.id)
+    return (
+      <CartaoDeFonte
+        fonte={ff}
+        conexao={c}
+        resumo={resumos[ff.id]}
+        acoes={acoesDe(ff, c)}
+        sincronizar={admin && c?.estado === "ativa" ? <SincronizarAgora nome={ff.nome} aoPedir={() => sincronizarAgora(ff.id)} /> : null}
+      />
+    )
+  }
   const fonteDoDialogo = dialogo?.tipo === "fonte" ? fonteDoCatalogo(dialogo.fonte) : undefined
   const fonteDesconectando = desconectando ? fonteDoCatalogo(desconectando) : undefined
   const nomeDesconectando = fonteDesconectando?.nome ?? ""
+  // A ordem na tela, para a cascata de entrada (até o oitavo cartão).
+  const ordem = [...noTopo, ...grupos.flatMap((g) => g.fontes)]
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="relative flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold">Integrações</h1>
-        {dados ? <p className="text-sm text-muted-foreground">{resumo}</p> : erro ? <p className="text-sm text-muted-foreground">Não foi possível ler as fontes agora.</p> : <Skeleton className="h-5 w-56" />}
+      <header className="relative flex flex-col gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className={TIPO.titulo}>Integrações</h1>
+            {dados ? <p className={cn(TIPO.corpo, "text-ink-2")}>{resumo}</p> : erro ? <p className={cn(TIPO.corpo, "text-muted-foreground")}>Não foi possível ler as fontes agora.</p> : <Skeleton className="h-5 w-56" />}
+          </div>
+          <InputGroup className="h-8 w-full bg-card sm:max-w-64">
+            <InputGroupAddon>
+              <Search aria-hidden />
+            </InputGroupAddon>
+            <InputGroupInput type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar fonte" aria-label="Buscar fonte" />
+            {busca && (
+              <InputGroupAddon align="inline-end">
+                <InputGroupButton size="icon-xs" onClick={() => setBusca("")} aria-label="Limpar busca">
+                  <X />
+                </InputGroupButton>
+              </InputGroupAddon>
+            )}
+          </InputGroup>
+        </div>
+        <AbasQueDeslizam rotulo="Categoria" grupo="integracoes" abas={CATEGORIAS.map((c) => ({ id: c.id, nome: c.nome }))} valor={categoria} aoEscolher={escolherCategoria} />
         <StatusNote message={nota} />
       </header>
 
@@ -254,38 +324,68 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
         </Alert>
       )}
 
-      <ExplorerSubNav label="Categoria">
-        {CATEGORIAS.map((c) => (
-          <button key={c.id} type="button" onClick={() => escolherCategoria(c.id)} aria-pressed={categoria === c.id} className={categoria === c.id ? SUBNAV_ACTIVE : SUBNAV_ITEM}>
-            {c.nome}
-          </button>
-        ))}
-      </ExplorerSubNav>
-
-      <div className="@container flex flex-col gap-8" data-slot="connections">
-        {grupos.map((g) => (
-          <GrupoEmCartoes key={g.id} grupo={g}>
-            {CATALOGO.filter((f) => f.categoria === g.id).map((f) => {
-              // Sem conector, ou com o conector sem o app neste deploy: "Em breve" (PD-095).
-              const real = f.id && (!dados || disponivel(f.id) || !!conexaoDe(f.id))
-              if (!real) return <CartaoDeFonte key={f.nome} fonte={f} emBreve />
-              const ff = f as FonteDoCatalogo & { id: IdDaFonte }
-              const c = conexaoDe(ff.id)
-              return <CartaoDeFonte key={f.nome} fonte={ff} conexao={c} resumo={resumos[ff.id]} carregando={!dados} acoes={acoesDe(ff, c)} />
-            })}
-          </GrupoEmCartoes>
-        ))}
-        {erro && !dados && <p className="text-sm text-muted-foreground">Não foi possível ler as conexões agora. Recarregue a página para tentar de novo.</p>}
+      <div className={cn(MEDIDA, "flex flex-col gap-8")} data-slot="connections">
+        {!dados ? (
+          erro ? (
+            <div className="flex flex-col items-start gap-2">
+              <p className={cn(TIPO.corpo, "text-muted-foreground")}>Não foi possível ler as conexões agora.</p>
+              <Button variant="outline" size="xs" onClick={() => void recarregar()}>
+                Tentar de novo
+              </Button>
+            </div>
+          ) : (
+            // Esqueleto com a geometria da tela: o título do grupo e os cartões.
+            GRUPOS.filter((g) => mostra(g.id)).map((g) => (
+              <div key={g.id} className="flex flex-col gap-3" aria-hidden>
+                <Skeleton className="h-5 w-32" />
+                <div className={GRADE_DE_CARTOES}>
+                  {CATALOGO.filter((f) => f.categoria === g.id).map((f) => (
+                    <CartaoCarregando key={f.nome} />
+                  ))}
+                </div>
+              </div>
+            ))
+          )
+        ) : (
+          <Cascata>
+            {noTopo.length > 0 && (
+              <GrupoDeFontes id="conectadas" titulo="Conectadas" descricao="Sincronizam sozinhas, de hora em hora.">
+                <div className={GRADE_DE_CARTOES}>
+                  {noTopo.map((f) => (
+                    <ItemEmCascata key={f.nome} i={ordem.indexOf(f)} className="h-full">
+                      {cartao(f)}
+                    </ItemEmCascata>
+                  ))}
+                </div>
+              </GrupoDeFontes>
+            )}
+            {grupos.map((g) => (
+              <GrupoDeFontes key={g.id} id={g.id} titulo={g.titulo} descricao={g.descricao} adicional={g.adicional}>
+                <div className={GRADE_DE_CARTOES}>
+                  {g.fontes.map((f) => (
+                    <ItemEmCascata key={f.nome} i={ordem.indexOf(f)} className="h-full">
+                      {cartao(f)}
+                    </ItemEmCascata>
+                  ))}
+                </div>
+              </GrupoDeFontes>
+            ))}
+          </Cascata>
+        )}
+        {nada && (
+          <div className="flex flex-col items-start gap-2">
+            <p className={TIPO.corpo}>Nenhuma fonte com “{busca.trim()}”.</p>
+            <Button variant="outline" size="xs" onClick={() => setBusca("")}>
+              Limpar busca
+            </Button>
+          </div>
+        )}
       </div>
 
-      {mostra("ia") && (
-        <Card>
-          <CardContent className={MEDIDA}>
-            <div className={GRADE}>
-              <GrupoDaIa espaco={empresa.espaco} dados={ia.dados} erro={ia.erro} recarregar={ia.recarregar} avisar={avisar} />
-            </div>
-          </CardContent>
-        </Card>
+      {mostraIa && (
+        <div className={MEDIDA}>
+          <GrupoDaIa espaco={empresa.espaco} dados={ia.dados} erro={ia.erro} recarregar={ia.recarregar} avisar={avisar} />
+        </div>
       )}
 
       {dialogo?.tipo === "meta" && (
@@ -334,18 +434,31 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
   )
 }
 
-/** Um grupo de Integrações em cartões: o título, "adicional" quando é (PD-074), o que a categoria traz e a grade. */
-function GrupoEmCartoes({ grupo, children }: { grupo: { id: Grupo; titulo: string; descricao: string; adicional?: boolean }; children: ReactNode }) {
+/**
+ * Sincronizar agora (direção visual › Integrações): o botão gira enquanto o pedido vai e vira ✓ quando a fila aceita. A
+ * sincronização roda no servidor; o frescor do cartão se atualiza quando ela termina.
+ */
+function SincronizarAgora({ nome, aoPedir }: { nome: string; aoPedir: () => Promise<boolean> }) {
+  const [fase, setFase] = useState<"parado" | "girando" | "feito">("parado")
+  const vivo = useRef(true)
+  useEffect(() => {
+    vivo.current = true
+    return () => {
+      vivo.current = false
+    }
+  }, [])
+  const pedir = async () => {
+    if (fase !== "parado") return
+    setFase("girando")
+    // Gira pelo menos uma volta, mesmo quando a API responde na hora.
+    const [ok] = await Promise.all([aoPedir(), new Promise((r) => window.setTimeout(r, 700))])
+    if (!vivo.current) return
+    setFase(ok ? "feito" : "parado")
+    if (ok) window.setTimeout(() => vivo.current && setFase("parado"), 1400)
+  }
   return (
-    <section aria-labelledby={`grupo-${grupo.id}`} className="flex flex-col gap-3" data-grupo={grupo.id}>
-      <div className="flex flex-col gap-0.5">
-        <h2 id={`grupo-${grupo.id}`} className="text-sm font-semibold">
-          {grupo.titulo}
-          {grupo.adicional && <span className="font-normal text-muted-foreground"> · adicional</span>}
-        </h2>
-        <p className="text-xs text-muted-foreground">{grupo.descricao}</p>
-      </div>
-      <div className="grid grid-cols-1 gap-3 @xl:grid-cols-2 @4xl:grid-cols-3">{children}</div>
-    </section>
+    <Button variant="ghost" size="icon-xs" onClick={() => void pedir()} aria-busy={fase === "girando"} aria-label={fase === "feito" ? "Sincronização pedida" : `Sincronizar agora ${nome}`} className="-my-1 ml-auto text-muted-foreground hover:text-foreground">
+      {fase === "feito" ? <Check className="text-good" /> : <RefreshCw className={cn(fase === "girando" && "motion-safe:animate-spin")} />}
+    </Button>
   )
 }

@@ -1,11 +1,14 @@
 import { Circle, CircleAlert, CircleCheck, CircleDashed } from "lucide-react"
+import { m } from "motion/react"
 import type { ReactNode } from "react"
 import { Link } from "react-router"
 
+import { Cascata, LinhaEmCascata } from "@/components/movimento/cascata"
+import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
+import { CURVA, DURACAO } from "@/components/movimento/tokens"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Progress } from "@/components/ui/progress"
+import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useConexoes, type ConexoesDaEmpresa } from "@/features/integrations/conexoes-dados"
 import { useEquipeReal, type EquipeReal } from "@/features/settings/equipe-real-dados"
@@ -13,6 +16,7 @@ import { useMetasReais, type MetasDaEmpresa } from "@/lib/conta/dados"
 import { CAMPOS, CONFIGURAR_A_IA, ESSENCIAIS, contextoPreenchido, nomeDoModelo, useContextoDaEmpresa, useIaDoEspaco, type ContextoDaEmpresa, type IaDoEspaco } from "@/lib/conta/empresa"
 import { vocabDe, type EmpresaReal, type ResultVocab } from "@/lib/conta/empresa-aberta"
 import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // 11 Configuração inicial › Comece por aqui (PD-087): depois de criar a empresa, o que falta para usar de verdade, cada
 // passo com o estado lido do banco (nada marcado à mão). A lista não bloqueia nada: cada linha leva ao lugar onde o passo
@@ -26,36 +30,66 @@ const ROTULO: Record<Estado, string> = { feito: "Feito", andamento: "Em andament
 const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
 
 function Marca({ estado }: { estado: Estado }) {
-  const classe = "mt-0.5 size-5 shrink-0"
-  if (estado === "feito") return <CircleCheck aria-hidden className={cn(classe, "text-emerald-700")} />
-  if (estado === "atencao") return <CircleAlert aria-hidden className={cn(classe, "text-destructive")} />
+  const classe = "size-5 shrink-0"
+  if (estado === "feito") return <CircleCheck aria-hidden className={cn(classe, "text-good-mark")} />
+  if (estado === "atencao") return <CircleAlert aria-hidden className={cn(classe, "text-bad-mark")} />
   if (estado === "andamento") return <CircleDashed aria-hidden className={cn(classe, "text-primary")} />
-  return <Circle aria-hidden className={cn(classe, "text-muted-foreground/70")} />
+  return <Circle aria-hidden className={cn(classe, "text-neutral-mark")} />
 }
 
-function Linha({ p }: { p: Passo }) {
+/** Um passo. O próximo a fazer ganha o fundo azul suave e a ação primária: é por onde o olho começa. */
+function Linha({ p, i, proximo }: { p: Passo; i: number; proximo: boolean }) {
   let fim: ReactNode = null
   if (p.estado && p.estado !== "feito") {
     if (p.acao)
       fim = (
-        <Link to={p.acao.para} className={cn(buttonVariants({ variant: p.estado === "atencao" ? "default" : "outline", size: "sm" }), "justify-self-start sm:justify-self-end")}>
+        <Link to={p.acao.para} className={cn(buttonVariants({ variant: proximo || p.estado === "atencao" ? "default" : "outline", size: "sm" }), "justify-self-start sm:justify-self-end")}>
           {p.acao.rotulo}
         </Link>
       )
-    else if (p.pedir) fim = <span className="text-xs text-muted-foreground sm:text-right">{p.pedir}</span>
+    else if (p.pedir) fim = <span className={cn(TIPO.meta, "text-muted-foreground sm:text-right")}>{p.pedir}</span>
   }
   return (
-    <li className="grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[1.25rem_minmax(0,1fr)_auto] sm:items-center">
-      {p.estado ? <Marca estado={p.estado} /> : <Skeleton className="mt-0.5 size-5 rounded-full" />}
+    <LinhaEmCascata
+      i={i}
+      className={cn(
+        "grid grid-cols-[1.25rem_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-lg px-4 py-4 transition-colors duration-(--dur-3) sm:grid-cols-[1.25rem_minmax(0,1fr)_auto] sm:items-center",
+        proximo && "bg-primary-subtle"
+      )}
+    >
+      <span className="self-start pt-px sm:self-center">{p.estado ? <Marca estado={p.estado} /> : <Skeleton className="size-5 rounded-full" />}</span>
       <span className="flex min-w-0 flex-col gap-0.5">
-        <span className={cn("text-sm font-semibold tracking-tight", p.estado === "feito" && "text-muted-foreground")}>
+        <span className={cn(TIPO.tituloDoCartao, p.estado === "feito" && "text-muted-foreground")}>
           {p.titulo}
           {p.estado && <span className="sr-only">, {ROTULO[p.estado]}</span>}
         </span>
-        {p.estado ? <span className="text-sm text-muted-foreground">{p.texto}</span> : <Skeleton className="mt-1 h-3.5 w-56" />}
+        {p.estado ? <span className={cn(TIPO.secundario, p.estado === "feito" ? "text-muted-foreground" : "text-ink-2")}>{p.texto}</span> : <Skeleton className="mt-1 h-3.5 w-56" />}
       </span>
       {fim && <span className="col-start-2 sm:col-start-3">{fim}</span>}
-    </li>
+    </LinhaEmCascata>
+  )
+}
+
+/**
+ * O progresso em segmentos, um por passo: os feitos em azul, crescendo da esquerda, um depois do outro (60 ms), na
+ * primeira leitura. Com movimento reduzido, já aparecem cheios.
+ */
+function Segmentos({ feitos, total, carregando }: { feitos: number; total: number; carregando: boolean }) {
+  return (
+    <div role="progressbar" aria-label="Passos feitos" aria-valuemin={0} aria-valuemax={total} aria-valuenow={carregando ? 0 : feitos} aria-valuetext={`${feitos} de ${total}`} className="flex w-full max-w-sm gap-1.5">
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+          {!carregando && i < feitos && (
+            <m.span
+              className="block h-full origin-left rounded-full bg-primary"
+              initial={{ scaleX: 0 }}
+              animate={{ scaleX: 1 }}
+              transition={{ duration: DURACAO.dado, ease: CURVA.chegada, delay: 0.1 + i * 0.06 }}
+            />
+          )}
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -168,38 +202,41 @@ export function ComecePorAqui({ empresa }: { empresa: EmpresaReal }) {
   const tudo = feitos === passos.length
   useAskScreenContext("Comece por aqui", passos.map((p) => `${p.titulo}: ${p.estado ? ROTULO[p.estado] : "carregando"}`))
 
+  const proximo = passos.find((p) => p.estado && p.estado !== "feito")?.id
+
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
-      <header className="flex flex-col gap-3">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 py-6">
+      <header className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl font-semibold">Comece por aqui</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className={TIPO.titulo}>Comece por aqui</h1>
+          <p className={cn(TIPO.corpo, "text-muted-foreground")}>
             {tudo ? `Tudo pronto na ${empresa.nome}.` : `O que falta para usar a ${empresa.nome} de verdade.`}{" "}
             {!carregando && (
-              <span className="text-foreground">
+              <span className="font-medium text-foreground">
                 {feitos} de {passos.length} feitos.
               </span>
             )}
           </p>
         </div>
-        <Progress value={carregando ? 0 : feitos} max={passos.length} aria-label="Passos feitos" aria-valuetext={`${feitos} de ${passos.length}`} className="max-w-xs gap-0 [&_[data-slot=progress-track]]:h-1.5" />
+        <Segmentos feitos={feitos} total={passos.length} carregando={carregando} />
       </header>
 
-      <Card className="[--card-spacing:--spacing(6)]">
-        <CardContent>
-          <ul className="divide-y divide-border/70" aria-busy={carregando}>
-            {passos.map((p) => (
-              <Linha key={p.id} p={p} />
+      <Card className="gap-0 py-2 shadow-e1 ring-0">
+        <ul className="flex flex-col gap-1 px-2" aria-busy={carregando}>
+          <Cascata>
+            {passos.map((p, i) => (
+              <Linha key={p.id} p={p} i={i} proximo={p.id === proximo} />
             ))}
-          </ul>
-        </CardContent>
+          </Cascata>
+        </ul>
       </Card>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <Link to="/" className={cn(buttonVariants({ variant: tudo ? "default" : "ghost", size: "sm" }))}>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        {tudo && <BarrasDaMarca modo="pronto" className="size-6" />}
+        <Link to="/" className={cn(buttonVariants({ variant: tudo ? "default" : "outline", size: "sm" }))}>
           Ir para o Início
         </Link>
-        <p className="text-xs text-muted-foreground">A lista volta pelo botão Comece por aqui, em Configurações.</p>
+        <p className={cn(TIPO.meta, "text-muted-foreground")}>A lista volta pelo botão Comece por aqui, em Configurações.</p>
       </div>
     </div>
   )
