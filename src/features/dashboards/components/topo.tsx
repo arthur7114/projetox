@@ -1,23 +1,22 @@
 import { Fragment } from "react"
 
 import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
+import { TOM_DO_DELTA } from "@/components/widgets/estilo"
+import { TagDeVariacao } from "@/components/widgets/tom"
 import type { ResumoDoTopo } from "@/features/dashboards/textos"
-import { cn } from "@/lib/utils"
 
-// O topo do dashboard (16.1 e o link 16.3 · direção visual › 3.8): a frase de dado embaixo do h1, com os números que
-// rolam (PD-163). A faixa da visão que gruda ao rolar está em `use-faixa-presa.ts`.
-
-const TOM = { good: "text-good", bad: "text-bad", neutral: "text-muted-foreground" } as const
+// O topo do dashboard (16.1 e o link 16.3 · direção visual › 3.8): a frase de dado no resumo do `CabecalhoDaPagina`,
+// com os números que rolam (PD-163) e a variação em tag de tom (`TagDeVariacao`, da biblioteca).
 
 /**
- * "Investimento R$ 12.400, conversões 310 e CPA R$ 40,00. CPA −11% vs período anterior." Os números em tinta e rolando
- * na entrada (e do valor anterior ao trocar o período ou a visão); a variação na cor do sentido da métrica, sempre com o
- * sinal e a palavra da comparação (cor nunca sozinha).
+ * "Investimento R$ 12.400, conversões 310 e CPA R$ 40,00. CPA [↓11%] vs período anterior." Os números em tinta e rolando
+ * na entrada (e do valor anterior ao trocar o período ou a visão); a variação na tag do tom pelo sentido da métrica,
+ * com a seta e a comparação (cor nunca sozinha). Conteúdo de frase: vai dentro do `<p>` do resumo.
  */
-export function FraseDoTopo({ resumo, comparacao, className }: { resumo: ResumoDoTopo; comparacao: string | null; className?: string }) {
+export function FraseDoTopo({ resumo, comparacao }: { resumo: ResumoDoTopo; comparacao: string | null }) {
   const n = resumo.itens.length
   return (
-    <p className={cn("text-sm/6 text-pretty text-ink-2", className)} data-slot="frase-do-topo">
+    <span data-slot="frase-do-topo">
       {resumo.itens.map((it, i) => (
         <Fragment key={it.rotulo}>
           {i > 0 && (i === n - 1 ? " e " : ", ")}
@@ -29,12 +28,9 @@ export function FraseDoTopo({ resumo, comparacao, className }: { resumo: ResumoD
       {resumo.destaque && comparacao && (
         <>
           {" "}
-          <span className={cn("font-medium whitespace-nowrap", TOM[resumo.destaque.tom])}>
-            {resumo.destaque.rotulo} {resumo.destaque.texto}
-          </span>{" "}
-          {comparacao}.
+          {resumo.destaque.rotulo} <TagDeVariacao texto={resumo.destaque.texto} tom={TOM_DO_DELTA[resumo.destaque.tom]} comparacao={comparacao} className="align-baseline" />
         </>
       )}
-    </p>
+    </span>
   )
 }

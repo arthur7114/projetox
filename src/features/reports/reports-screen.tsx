@@ -3,9 +3,10 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { Link, useSearchParams } from "react-router"
 
 import { ScheduledList, ScheduledRow } from "@/components/domain/scheduled-row"
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { StatusNote } from "@/components/domain/status-note"
-import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { FaixaDaFonte, LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -107,15 +108,12 @@ function ultimaDe(r: Relatorio): string {
   return `${quando(r.ultima.iniciadaEm, false)}${sufixo}`
 }
 
-/** O vazio (direção visual › 3.9): as barras em névoa, o título, uma frase em 48ch e a próxima ação. */
+/** O vazio de cada aba (direção visual › 3.9): o `EstadoVazio` da base, com o contorno da lista que vai aparecer. */
 function Vazio({ titulo, texto, acao }: { titulo: string; texto: string; acao?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-2 py-2 text-sm">
-      <BarrasDaMarca modo="parado" className="mb-1 size-10" />
-      <span className="text-base/6 font-semibold">{titulo}</span>
-      <span className="max-w-[48ch] text-muted-foreground">{texto}</span>
-      {acao && <span className="pt-1">{acao}</span>}
-    </div>
+    <EstadoVazio nivel={3} forma="lista" titulo={titulo.replace(/\.$/, "")} acao={acao}>
+      {texto}
+    </EstadoVazio>
   )
 }
 
@@ -511,21 +509,22 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="relative flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div className="flex flex-col gap-1">
-          <h1 className={TIPO.titulo}>Relatórios</h1>
-          {meta && temDado(meta) && <p className="text-[13px]/[18px] text-ink-2">Meta Ads {frescorDaFonte(meta)}</p>}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button ref={novoResumoRef} size="sm" variant="outline" onClick={(e) => abrirResumo({ tipo: "novo" }, e.currentTarget)}>
-            Novo resumo da IA
-          </Button>
-          <Button ref={novoRef} size="sm" onClick={(e) => abrirRelatorio({ tipo: "novo", origem: null }, e.currentTarget)}>
-            Novo relatório
-          </Button>
-        </div>
-        <StatusNote message={nota} />
-      </header>
+      <CabecalhoDaPagina
+        className="relative"
+        titulo="Relatórios"
+        resumo={meta && temDado(meta) ? `Meta Ads ${frescorDaFonte(meta)}` : undefined}
+        acoes={
+          <>
+            <Button ref={novoResumoRef} size="sm" variant="outline" onClick={(e) => abrirResumo({ tipo: "novo" }, e.currentTarget)}>
+              Novo resumo da IA
+            </Button>
+            <Button ref={novoRef} size="sm" onClick={(e) => abrirRelatorio({ tipo: "novo", origem: null }, e.currentTarget)}>
+              Novo relatório
+            </Button>
+            <StatusNote message={nota} />
+          </>
+        }
+      />
 
       {/* Sem dado da Meta Ads, os relatórios podem ser criados, mas a execução diz "sem dado" (PD-030 · PD-080). */}
       {fontes && (temDado(meta) ? <FaixaDaFonte empresa={empresa} conexao={meta} /> : <LacunaDaFonte empresa={empresa} conexao={meta} />)}

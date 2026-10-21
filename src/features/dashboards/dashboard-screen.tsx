@@ -1,4 +1,4 @@
-import { ChevronRight, MoreHorizontal, Plug, Star } from "lucide-react"
+import { MoreHorizontal, Plug, Star } from "lucide-react"
 import { lazy, Suspense, useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
@@ -6,6 +6,7 @@ import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
 import { StatusNote } from "@/components/domain/status-note"
 import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { FaixaDaFonte, LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -16,7 +17,6 @@ import { CompartilharDialog } from "@/features/dashboards/components/compartilha
 import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/components/dialogos"
 import { EsqueletoDeDashboard, GradeDePecas } from "@/features/dashboards/components/pecas"
 import { FraseDoTopo } from "@/features/dashboards/components/topo"
-import { useFaixaPresa } from "@/features/dashboards/components/use-faixa-presa"
 import { fontesDaLinha, nomesDasFontes, precisaDe, resumoDasPecas, resumoDoTopo, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { fonteDaPeca, periodoDoLinkDe, relatorioDoDashboard, TIPOS_DE_CAMPANHA, useDadosDoDashboard, useDashboard, type DadosDoDashboard, type DashboardDaEmpresa, type Peca, type TipoDeCampanha } from "@/lib/conta/dashboards"
@@ -40,22 +40,16 @@ import { TIPO } from "@/styles/tipo"
 /** A caixa de conversa (AI Elements) carrega sob demanda: o dashboard abre sem ela (CLAUDE.md › IA e conversa). */
 const CaixaDeConversa = lazy(() => import("@/components/conversa/caixa-de-conversa").then((m) => ({ default: m.CaixaDeConversa })))
 
+/** Fora do menu (PD-044): o caminho leva de volta a Dashboards. */
+const CAMINHO = [{ rotulo: "Dashboards", para: "/dashboards" }]
+
 export function DashboardScreen() {
   return empresaAberta ? <Dashboard empresa={empresaAberta} /> : null
 }
 
-function Caminho({ titulo }: { titulo: string }) {
-  return (
-    <nav aria-label="Caminho" className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-      <Link to="/dashboards" className="rounded-sm hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
-        Dashboards
-      </Link>
-      <ChevronRight aria-hidden className="size-3 shrink-0" />
-      <span aria-current="page" className="truncate text-foreground">
-        {titulo}
-      </span>
-    </nav>
-  )
+/** O esqueleto dentro de uma linha de texto (o h1, a frase): o mesmo do `Skeleton`, num `span` (div não cabe ali). */
+function TextoCarregando({ className }: { className?: string }) {
+  return <span data-slot="skeleton" aria-hidden className={cn("inline-block animate-pulse rounded-md bg-muted align-middle", className)} />
 }
 
 /** Falha de leitura no lugar do conteúdo: o que não abriu e "Tentar de novo", sem toast. */
@@ -70,12 +64,11 @@ function Falha({ texto, tentar }: { texto: string; tentar: () => void }) {
   )
 }
 
-/** O dashboard que ainda não abriu: a geometria do cabeçalho, da faixa e de um dashboard típico. */
+/** O dashboard que ainda não abriu: a frase, a faixa da visão e a geometria de um dashboard típico. */
 function Abrindo() {
   return (
     <div className="flex flex-col gap-6" aria-busy aria-label="Abrindo o dashboard">
       <div className="flex flex-col gap-2.5">
-        <Skeleton className="h-8 w-64" />
         <Skeleton className="h-4 w-full max-w-md" />
         <Skeleton className="h-3 w-72" />
       </div>
@@ -121,7 +114,6 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
   const [excluir, setExcluir] = useState<Alvo | null>(null)
   const [nota, setNota] = useState<string | null>(null)
   const favoritos = useFavoritos("dashboards")
-  const { marcador, presa } = useFaixaPresa()
   const compartilhar = params.get("compartilhar") === "1" && pronto
   const abrirCompartilhar = (o: boolean) =>
     setParams(
@@ -146,10 +138,8 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
 
   if (erro === "nao_encontrado" || erro === "sem_permissao")
     return (
-      <div className="mx-auto flex w-full max-w-7xl flex-col items-start gap-3">
-        <Caminho titulo="Dashboard" />
-        <h1 className={TIPO.titulo}>Dashboard não encontrado</h1>
-        <p className="text-sm text-muted-foreground">Ele não existe na {empresa.nome} ou foi excluído.</p>
+      <div className="mx-auto flex w-full max-w-7xl flex-col items-start gap-4">
+        <CabecalhoDaPagina caminho={CAMINHO} titulo="Dashboard não encontrado" resumo={`Ele não existe na ${empresa.nome} ou foi excluído.`} />
         <Link to="/dashboards" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
           Ver Dashboards
         </Link>
@@ -158,8 +148,8 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
 
   if (!d)
     return (
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3" aria-busy={carregando || undefined}>
-        <Caminho titulo="Dashboard" />
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-4" aria-busy={carregando || undefined}>
+        <CabecalhoDaPagina caminho={CAMINHO} titulo={erro ? "Dashboard" : <TextoCarregando className="h-7 w-64" />} />
         {erro ? <Falha texto={textoDoErro(erro, "Não foi possível abrir o dashboard agora.")} tentar={() => void recarregar()} /> : <Abrindo />}
       </div>
     )
@@ -173,31 +163,63 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
   const resumo = pronto ? resumoDoTopo(pecasDaVisao, naTela?.pecas ?? null, moeda) : null
   const comparacao = comparar === "nenhum" ? null : rotuloComparacao
   const recorte = [tipo !== "todos" ? `Só ${TIPOS_DE_CAMPANHA.find((t) => t.id === tipo)?.rotulo.toLowerCase()}` : null, janela !== "topo" ? faixa(janelaDe, janelaAte) : null].filter(Boolean).join(", ")
+  // A visão da tela (PD-151) na faixa que gruda ao rolar, com a hairline embaixo.
+  const visao = (
+    <div role="group" aria-label="Visão do dashboard" className="flex min-h-11 flex-wrap items-center gap-2 border-b border-border/70 pb-2 text-sm">
+      <Select value={tipo} onValueChange={(v) => setTipo((v ?? "todos") as TipoDeCampanha | "todos")}>
+        <SelectTrigger size="sm" aria-label="Tipo de campanha" className="min-w-48 bg-card">
+          <SelectValue>{(v: string) => (v === "todos" ? "Todos os tipos de campanha" : (TIPOS_DE_CAMPANHA.find((t) => t.id === v)?.rotulo ?? v))}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="todos">Todos os tipos de campanha</SelectItem>
+          {TIPOS_DE_CAMPANHA.map((t) => (
+            <SelectItem key={t.id} value={t.id}>
+              {t.rotulo}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <Select value={janela} onValueChange={(v) => setJanela((v ?? "topo") as "topo" | "3d" | "7d")}>
+        <SelectTrigger size="sm" aria-label="Janela" className="min-w-44 bg-card">
+          <SelectValue>{(v: string) => (v === "3d" ? "Últimos 3 dias" : v === "7d" ? "Últimos 7 dias" : periodo.rotulo)}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="topo">{periodo.rotulo}</SelectItem>
+          <SelectItem value="3d">Últimos 3 dias</SelectItem>
+          <SelectItem value="7d">Últimos 7 dias</SelectItem>
+        </SelectContent>
+      </Select>
+      {recorte && <span className="text-xs text-ink-2">{recorte}</span>}
+      {atualizando && <SinalDeTrabalho fase="Atualizando os números…" className="ml-auto" />}
+    </div>
+  )
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
-      <header className="relative flex flex-col gap-3">
-        <Caminho titulo={d.titulo} />
-        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
-          <div className="flex min-w-0 max-w-3xl flex-col gap-1.5">
-            <div className="flex min-w-0 items-center gap-1">
-              <h1 className={cn(TIPO.titulo, "min-w-0 text-balance")}>{d.titulo}</h1>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => favoritos.alternar(d.id)}
-                aria-pressed={favorito}
-                aria-label={favorito ? `Tirar ${d.titulo} dos favoritos` : `Favoritar ${d.titulo}`}
-                className="shrink-0 text-muted-foreground"
-              >
-                <Star className={cn("transition-[color,fill] duration-(--dur-2)", favorito && "fill-current text-foreground")} />
-              </Button>
-            </div>
-            {/* A frase de dado (direção visual › 3.8); sem peça de números, o "para quem" ocupa o lugar dela. */}
-            {resumo ? <FraseDoTopo resumo={resumo} comparacao={comparacao} /> : pronto && !naTela ? <Skeleton className="h-4 w-full max-w-md" /> : paraQuem ? <p className="text-sm/6 text-ink-2">{paraQuem}</p> : null}
-            <p className="text-xs text-muted-foreground">{resumo && paraQuem ? `${paraQuem} · ${fontesDoDashboard}` : fontesDoDashboard}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+      {/* O cabeçalho de página da base (direção visual › 3.8): caminho, h1, a frase de dado e as ações; a visão da tela
+          vai na faixa que gruda ao rolar (o lugar das abas). */}
+      <CabecalhoDaPagina
+        className="relative"
+        caminho={CAMINHO}
+        titulo={d.titulo}
+        resumo={
+          <>
+            {resumo ? <FraseDoTopo resumo={resumo} comparacao={comparacao} /> : pronto && !naTela ? <TextoCarregando className="h-4 w-full max-w-md" /> : paraQuem}
+            {fontesDoDashboard && <span className="mt-1 block text-xs text-muted-foreground">{resumo && paraQuem ? `${paraQuem} · ${fontesDoDashboard}` : fontesDoDashboard}</span>}
+          </>
+        }
+        acoes={
+          <>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => favoritos.alternar(d.id)}
+              aria-pressed={favorito}
+              aria-label={favorito ? `Tirar ${d.titulo} dos favoritos` : `Favoritar ${d.titulo}`}
+              className="text-muted-foreground"
+            >
+              <Star className={cn("transition-[color,fill] duration-(--dur-2)", favorito && "fill-current text-foreground")} />
+            </Button>
             {pronto && (
               <Link to={`/dashboards/novo?de=${encodeURIComponent(d.id)}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
                 Pedir mudança
@@ -227,60 +249,15 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
-          </div>
-        </div>
-        <StatusNote message={nota} />
-      </header>
+            <StatusNote message={nota} />
+          </>
+        }
+        abas={pronto && temMidia ? visao : undefined}
+      />
 
       <Corpo empresa={empresa} d={d} conexao={conexao} fontes={fontes ? "lidas" : erroDasFontes ? "erro" : "lendo"} lerFontes={() => void lerFontes()} />
 
       {pronto && conexao && <FaixaDaFonte empresa={empresa} conexao={conexao} />}
-
-      {pronto && temMidia && (
-        <>
-          <div ref={marcador} aria-hidden className="-mb-6 h-px" />
-          {/* A visão da tela: gruda no topo ao rolar, com o nome do dashboard e a hairline (direção visual › 3.8). */}
-          <div
-            role="group"
-            aria-label="Visão do dashboard"
-            className={cn(
-              "sticky top-0 z-20 -mx-(--margem-pagina) -my-2 flex min-h-12 flex-wrap items-center gap-2 bg-canvas px-(--margem-pagina) py-2 text-sm transition-shadow duration-(--dur-2)",
-              presa && "shadow-[0_1px_0_var(--border)]",
-            )}
-          >
-            {presa && (
-              <span aria-hidden className="mr-1 max-w-56 truncate font-semibold motion-safe:animate-in motion-safe:fade-in motion-safe:duration-150">
-                {d.titulo}
-              </span>
-            )}
-            <Select value={tipo} onValueChange={(v) => setTipo((v ?? "todos") as TipoDeCampanha | "todos")}>
-              <SelectTrigger size="sm" aria-label="Tipo de campanha" className="min-w-48 bg-card">
-                <SelectValue>{(v: string) => (v === "todos" ? "Todos os tipos de campanha" : (TIPOS_DE_CAMPANHA.find((t) => t.id === v)?.rotulo ?? v))}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">Todos os tipos de campanha</SelectItem>
-                {TIPOS_DE_CAMPANHA.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>
-                    {t.rotulo}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={janela} onValueChange={(v) => setJanela((v ?? "topo") as "topo" | "3d" | "7d")}>
-              <SelectTrigger size="sm" aria-label="Janela" className="min-w-44 bg-card">
-                <SelectValue>{(v: string) => (v === "3d" ? "Últimos 3 dias" : v === "7d" ? "Últimos 7 dias" : periodo.rotulo)}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="topo">{periodo.rotulo}</SelectItem>
-                <SelectItem value="3d">Últimos 3 dias</SelectItem>
-                <SelectItem value="7d">Últimos 7 dias</SelectItem>
-              </SelectContent>
-            </Select>
-            {recorte && <span className="text-xs text-ink-2">{recorte}</span>}
-            {atualizando && <SinalDeTrabalho fase="Atualizando os números…" className="ml-auto" />}
-          </div>
-        </>
-      )}
 
       {pronto &&
         (dados.erro ? (

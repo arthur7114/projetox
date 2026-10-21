@@ -3,7 +3,8 @@ import type { ReactNode } from "react"
 
 import { CURVA, DURACAO } from "@/components/movimento/tokens"
 import { Skeleton } from "@/components/ui/skeleton"
-import { WidgetCartao, WidgetPendente } from "@/components/widgets/widget"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
+import { EsqueletoDoWidget, WidgetCartao, WidgetPendente, type FormaDoEsqueleto } from "@/components/widgets/widget"
 import { rodapeDaPeca } from "@/features/dashboards/textos"
 import { totalDaPeca, widgetDaPeca } from "@/features/dashboards/widgets-das-pecas"
 import type { DadosDaPeca, Peca } from "@/lib/conta/dashboards"
@@ -67,7 +68,7 @@ export function GradeDePecas({
   const cx = { moeda, somenteLeitura, compacto: false }
   const pecaDe = (p: Peca) => {
     const d = porId.get(p.id)
-    if (!d) return <WidgetPendente titulo={p.titulo} estado={carregando ? "carregando" : "erro"} rodape={rodapeDaPeca(p)} altura={ALTURA[p.tipo]} />
+    if (!d) return <WidgetPendente titulo={p.titulo} estado={carregando ? "carregando" : "erro"} rodape={rodapeDaPeca(p)} forma={formaDa(p)} altura={ALTURA[p.tipo]} />
     if ("erro" in d) return <WidgetPendente titulo={p.titulo} estado="erro" rodape={rodapeDaPeca(p)} />
     const w = widgetDaPeca(p, d, { comparacao, somenteLeitura, ate, moeda })
     if (!w) return <WidgetPendente titulo={p.titulo} estado="vazio" rodape={rodapeDaPeca(p)} vazio={`Nenhum dado de ${PLURAL[p.dimensao ?? "campanha"] ?? "linhas"} no período${p.filtro ? " com esse filtro" : ""}.`} />
@@ -98,42 +99,52 @@ export function GradeDePecas({
   )
 }
 
-/** O esqueleto das peças: o cartão de cada uma na largura e na altura dela, com o título e o corpo no lugar. */
-export function EsqueletoDasPecas({ pecas, className }: { pecas: Pick<Peca, "id" | "tipo" | "largura">[]; className?: string }) {
+/** A forma do esqueleto de cada peça (a geometria do widget que vai chegar · `EsqueletoDoWidget` da biblioteca). */
+function formaDa(p: Pick<Peca, "tipo" | "dimensao" | "visual">): FormaDoEsqueleto {
+  if (p.tipo === "numeros") return p.visual === "funil" ? "grafico" : "numeros"
+  if (p.tipo === "serie") return "grafico"
+  if (p.tipo === "barras") return p.dimensao === "dia" ? "barras" : "tabela"
+  return "tabela"
+}
+
+/**
+ * O esqueleto das peças: o widget pendente da biblioteca, com o título de verdade e a forma do corpo, na largura de
+ * cada peça. Sem o spec (o dashboard ainda não abriu), a geometria de um dashboard típico, sem título.
+ */
+export function EsqueletoDasPecas({ pecas }: { pecas: Peca[] }) {
   return (
-    <div className={cn("grid grid-cols-1 gap-4 lg:grid-cols-12", className)} aria-busy aria-label="Carregando as peças">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 *:min-w-0" aria-busy aria-label="Carregando as peças">
       {pecas.map((p) => (
-        <div key={p.id} className={cn("flex min-w-0 flex-col gap-4 rounded-xl bg-card p-5 shadow-e1", spanDe(p))}>
-          <Skeleton className="h-4 w-40" />
-          {p.tipo === "numeros" ? (
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="flex flex-col gap-2">
-                  <Skeleton className="h-3 w-20" />
-                  <Skeleton className="h-7 w-24" />
-                  <Skeleton className="h-3 w-16" />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <Skeleton className={cn("w-full", ALTURA[p.tipo])} />
-          )}
-          <Skeleton className="h-3 w-28" />
+        <div key={p.id} className={spanDe(p)}>
+          <WidgetPendente titulo={p.titulo} estado="carregando" rodape={rodapeDaPeca(p)} forma={formaDa(p)} altura={ALTURA[p.tipo]} />
         </div>
       ))}
     </div>
   )
 }
 
-/** As peças de um dashboard que ainda não abriu (sem o spec): a geometria de um dashboard típico. */
-const PECAS_TIPICAS: Pick<Peca, "id" | "tipo" | "largura">[] = [
-  { id: "a", tipo: "numeros", largura: 12 },
-  { id: "b", tipo: "serie", largura: 6 },
-  { id: "c", tipo: "serie", largura: 6 },
-  { id: "d", tipo: "tabela", largura: 12 },
+/** Um dashboard típico (sem o spec): números na largura toda, duas séries e a tabela. */
+const TIPICO: { id: string; forma: FormaDoEsqueleto; largura: Peca["largura"] }[] = [
+  { id: "a", forma: "numeros", largura: 12 },
+  { id: "b", forma: "grafico", largura: 6 },
+  { id: "c", forma: "grafico", largura: 6 },
+  { id: "d", forma: "tabela", largura: 12 },
 ]
 
-/** O esqueleto de um dashboard que ainda não abriu: números na largura toda, duas séries e a tabela. */
+/** O esqueleto de um dashboard que ainda não abriu: o cartão do widget com o título em esqueleto e a forma do corpo. */
 export function EsqueletoDeDashboard() {
-  return <EsqueletoDasPecas pecas={PECAS_TIPICAS} />
+  return (
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 *:min-w-0" aria-hidden>
+      {TIPICO.map((p) => (
+        <Card key={p.id} className={cn("gap-4 [--card-spacing:--spacing(5)]", SPAN[p.largura])}>
+          <CardHeader>
+            <Skeleton className="h-4 w-40" />
+          </CardHeader>
+          <CardContent className="@container">
+            <EsqueletoDoWidget forma={p.forma} altura="h-56" />
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  )
 }

@@ -2,8 +2,10 @@ import { lazy, Suspense, useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
 import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { FaixaDaFonte, LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -175,19 +177,19 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <header className="relative flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div className="flex flex-col gap-1">
-          <h1 className={TIPO.titulo}>Metas</h1>
-          <p className="text-[13px]/[18px] text-ink-2">
-            {resumo ?? (erroDasMetas ? "Metas do mês" : "Carregando")}
-            {comDado && ` · Meta Ads ${frescorDaFonte(conexao)}`}
-          </p>
-        </div>
-        <Button size="sm" onClick={() => setDialogo({ metrica: semMeta[0] ?? "", alvo: "", editando: false })} disabled={!metas || semMeta.length === 0}>
-          Nova meta
-        </Button>
-        <StatusNote message={nota?.texto} action={nota?.desfazer ? { label: "Desfazer", onClick: nota.desfazer } : null} />
-      </header>
+      <CabecalhoDaPagina
+        className="relative"
+        titulo="Metas"
+        resumo={`${resumo ?? (erroDasMetas ? "Metas do mês" : "Carregando")}${comDado ? ` · Meta Ads ${frescorDaFonte(conexao)}` : ""}`}
+        acoes={
+          <>
+            <Button size="sm" onClick={() => setDialogo({ metrica: semMeta[0] ?? "", alvo: "", editando: false })} disabled={!metas || semMeta.length === 0}>
+              Nova meta
+            </Button>
+            <StatusNote message={nota?.texto} action={nota?.desfazer ? { label: "Desfazer", onClick: nota.desfazer } : null} />
+          </>
+        }
+      />
       {comDado ? <FaixaDaFonte empresa={empresa} conexao={conexao} /> : <LacunaDaFonte empresa={empresa} conexao={conexao} />}
 
       {/* Criar e ajustar conversando, no topo (PD-150). A conversa não mora em cartão: a caixa é o objeto mais alto. */}
@@ -240,6 +242,12 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
         <EsqueletoDasMetas />
       ) : (
         <>
+          {/* Sem meta no mês: o vazio com o contorno dos cartões que vão aparecer; a ação é a conversa acima ou Nova meta. */}
+          {lista.length === 0 && (
+            <EstadoVazio forma="grade" titulo="Os cartões das metas aparecem aqui" className="min-h-60">
+              Diga acima o que quer alcançar este mês, use as sugestões pelo histórico logo abaixo ou crie em Nova meta.
+            </EstadoVazio>
+          )}
           {/* Cada meta como cartão (PD-171): o valor em Poppins, a régua com o ritmo e o status em cor, forma e palavra. */}
           {lista.length > 0 && (
             <section aria-labelledby="metas-do-mes" className="flex flex-col gap-3">

@@ -5,6 +5,7 @@ import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
 import { atrasoDaCascata, CURVA, DURACAO } from "@/components/movimento/tokens"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatar, type DefinicaoDaMetrica, type LeituraDaMeta } from "@/lib/conta/metricas"
@@ -75,39 +76,38 @@ export function CartaoDaMeta({
   const valor = formatar(def.unidade, atual, moeda)
   const alvoTexto = formatar(def.unidade, alvo, moeda)
   return (
-    <m.li
-      className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 shadow-e1"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: DURACAO.enfase, ease: CURVA.chegada, delay: atrasoDaCascata(i) }}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <span className="truncate text-[13px]/[18px] font-medium text-muted-foreground">{nome}</span>
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" className="-mt-1 -mr-1.5 text-muted-foreground" aria-label={`Ações da meta de ${nome}`} />}>
-            <MoreHorizontal />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={onEditar}>Editar</DropdownMenuItem>
-            <DropdownMenuItem onClick={onExcluir}>Excluir</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-      <div className="flex flex-col gap-1">
-        <NumeroQueRola valor={valor} className={TIPO.kpi} decimaisMenores={def.unidade === "brl"} />
-        <span className="text-xs text-muted-foreground tabular-nums">{leitura?.alvo ?? `${def.id === "spend" ? "orçamento" : "meta"} ${alvoTexto}`}</span>
-      </div>
-      <Regua i={i} atual={atual} projecao={leitura?.projecao ?? null} alvo={alvo} status={leitura?.status ?? null} rotulo={`${valor} de ${alvoTexto}`} />
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-        {leitura ? (
-          <>
-            <GoalStatusPill status={leitura.status} label={leitura.rotulo} />
-            <span className="text-ink-2 tabular-nums">{leitura.leitura}</span>
-          </>
-        ) : (
-          <span className="text-muted-foreground">Sem dado ainda</span>
-        )}
-      </div>
+    <m.li className="min-w-0" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DURACAO.enfase, ease: CURVA.chegada, delay: atrasoDaCascata(i) }}>
+      <Card size="sm" className="h-full">
+        <CardContent className="flex h-full flex-col gap-3">
+          <div className="flex items-start justify-between gap-2">
+            <span className="truncate text-[13px]/[18px] font-medium text-muted-foreground">{nome}</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" className="-mt-1 -mr-1.5 text-muted-foreground" aria-label={`Ações da meta de ${nome}`} />}>
+                <MoreHorizontal />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={onEditar}>Editar</DropdownMenuItem>
+                <DropdownMenuItem onClick={onExcluir}>Excluir</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          <div className="flex flex-col gap-1">
+            <NumeroQueRola valor={valor} className={TIPO.kpi} decimaisMenores={def.unidade === "brl"} />
+            <span className="text-xs text-muted-foreground tabular-nums">{leitura?.alvo ?? `${def.id === "spend" ? "orçamento" : "meta"} ${alvoTexto}`}</span>
+          </div>
+          <Regua i={i} atual={atual} projecao={leitura?.projecao ?? null} alvo={alvo} status={leitura?.status ?? null} rotulo={`${valor} de ${alvoTexto}`} />
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+            {leitura ? (
+              <>
+                <GoalStatusPill status={leitura.status} label={leitura.rotulo} />
+                <span className="text-ink-2 tabular-nums">{leitura.leitura}</span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">Sem dado ainda</span>
+            )}
+          </div>
+        </CardContent>
+      </Card>
     </m.li>
   )
 }
@@ -120,12 +120,12 @@ export function EsqueletoDasMetas() {
   return (
     <div className={GRADE_DAS_METAS} aria-busy aria-label="Carregando as metas">
       {[0, 1, 2, 3].map((n) => (
-        <div key={n} className="flex h-44 flex-col gap-3 rounded-xl bg-card p-4 shadow-e1">
+        <Card key={n} size="sm" className="h-44 px-4">
           <Skeleton className="h-3 w-20" />
           <Skeleton className="h-8 w-28" />
           <Skeleton className="h-1.5 w-full rounded-full" />
           <Skeleton className="h-3 w-32" />
-        </div>
+        </Card>
       ))}
     </div>
   )

@@ -2,10 +2,12 @@ import { ArrowRight, ArrowUpRight, MoreHorizontal, Plug, Star } from "lucide-rea
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router"
 
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { StatusNote } from "@/components/domain/status-note"
 import { Cascata, LinhaEmCascata } from "@/components/movimento/cascata"
 import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -102,23 +104,24 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <header className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="flex flex-col gap-1">
-          <h1 className={TIPO.titulo}>Dashboards</h1>
-          <p className="text-[13px]/[18px] text-ink-2">{dadoAte ? `${periodo.rotulo} · ${maiuscula(dadoAte)}` : periodo.rotulo}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {temDado(conexao) && (
-            <Button size="sm" variant="ghost" onClick={() => setTaxonomia(true)}>
-              Taxonomia das campanhas
-            </Button>
-          )}
-          <Link to="/dashboards/novo" ref={criarRef} className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
-            Criar dashboard
-          </Link>
-        </div>
-        <StatusNote message={nota} />
-      </header>
+      <CabecalhoDaPagina
+        className="relative"
+        titulo="Dashboards"
+        resumo={dadoAte ? `${periodo.rotulo} · ${maiuscula(dadoAte)}` : periodo.rotulo}
+        acoes={
+          <>
+            {temDado(conexao) && (
+              <Button size="sm" variant="ghost" onClick={() => setTaxonomia(true)}>
+                Taxonomia das campanhas
+              </Button>
+            )}
+            <Link to="/dashboards/novo" ref={criarRef} className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
+              Criar dashboard
+            </Link>
+            <StatusNote message={nota} />
+          </>
+        }
+      />
 
       {/* Sem dado da Meta Ads, ou com a fonte em falha: a lacuna de sempre (PD-030), e a lista continua abaixo. */}
       {fontes && (!temDado(conexao) || conexao.estado !== "ativa") && <LacunaDaFonte empresa={empresa} conexao={conexao} />}
@@ -259,12 +262,18 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
             {!dados ? (
               <Skeleton className="h-16 w-full rounded-xl" />
             ) : dados.salvos.length === 0 ? (
-              <p className="rounded-xl bg-card px-5 py-4 text-sm text-ink-2 shadow-e1">
-                Diga o que quer saber na conversa acima e a IA monta com o dado da Meta Ads.{" "}
-                <Link to="/dashboards/novo" className={LINK}>
-                  Criar dashboard
-                </Link>
-              </p>
+              <EstadoVazio
+                nivel={3}
+                titulo="Nenhum pedido à IA ainda"
+                className="bg-card shadow-e1"
+                acao={
+                  <Link to="/dashboards/novo" className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
+                    Criar dashboard
+                  </Link>
+                }
+              >
+                Diga o que quer saber na conversa acima e a IA monta com o dado da Meta Ads.
+              </EstadoVazio>
             ) : (
               <ul aria-label="Seus dashboards" className="flex flex-col overflow-hidden rounded-xl bg-card shadow-e1">
                 {dados.salvos.map((d) => (

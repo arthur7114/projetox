@@ -8,6 +8,7 @@ import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
 import { BarrasDaMarca, SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { CURVA, DURACAO } from "@/components/movimento/tokens"
 import { BrandWordmark } from "@/components/shell/brand-mark"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EsqueletoDeDashboard, GradeDePecas } from "@/features/dashboards/components/pecas"
 import { FraseDoTopo } from "@/features/dashboards/components/topo"
@@ -68,14 +69,18 @@ export function SharedDashboardScreen() {
 
       <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
         {dados ? (
-          <div className="flex max-w-3xl flex-col gap-1.5">
-            <h1 className={cn(TIPO.titulo, "text-balance")}>{dados.titulo}</h1>
-            {resumo && <FraseDoTopo resumo={resumo} comparacao={ROTULO_DA_COMPARACAO.anterior} />}
-            <p className="text-[13px]/[18px] text-ink-2">
-              {dados.empresa} · {dados.periodo.rotulo} ({faixa(dados.periodo.de, dados.periodo.ate)})
-            </p>
-            {dadoAte && <p className="text-xs text-muted-foreground">Meta Ads, {dadoAte}</p>}
-          </div>
+          <CabecalhoDaPagina
+            titulo={dados.titulo}
+            resumo={
+              <>
+                {resumo && <FraseDoTopo resumo={resumo} comparacao={ROTULO_DA_COMPARACAO.anterior} />}
+                <span className={cn("block text-[13px]/[18px]", resumo && "mt-1")}>
+                  {dados.empresa} · {dados.periodo.rotulo} ({faixa(dados.periodo.de, dados.periodo.ate)})
+                </span>
+                {dadoAte && <span className="block text-xs text-muted-foreground">Meta Ads, {dadoAte}</span>}
+              </>
+            }
+          />
         ) : abrindo ? (
           <div className="flex flex-col gap-6" aria-busy aria-label="Abrindo o dashboard">
             <div className="flex flex-col gap-2.5">

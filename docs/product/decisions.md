@@ -4583,7 +4583,8 @@ topo          embaixo do h1, a frase de dado da primeira peça de números ("Inv
               CPA R$ 40,00. CPA −11% vs período anterior."), com os números que rolam e a variação que mais pesou na
               cor do sentido da métrica; sem peça de números, o "para quem" no lugar; depois "para quem · fontes,
               dados até"; Compartilhar é a ação primária
-visão         Tipo de campanha e Janela numa faixa que gruda no topo ao rolar, com o nome do dashboard e a hairline
+visão         Tipo de campanha e Janela na faixa de abas do `CabecalhoDaPagina` (base), que gruda ao rolar, com a
+              hairline; caminho, h1, a frase e as ações também pelo `CabecalhoDaPagina`, em toda a frente
 peças         o esqueleto tem a geometria das peças e a grade entra por opacidade quando o dado chega: quem se
               move é o dado (o gráfico desenha, o número rola), não o cartão; trocar o período ou a visão deixa o dado que estava na
               tela até o novo chegar ("Atualizando os números…" com as barras), e o número rola de um para o outro;
@@ -4608,7 +4609,8 @@ A conversa no link desce para o pé para quem recebe ver primeiro o dashboard e 
 Impacts:
 contratos 16, 16.1, 16.2 e 16.3 · `features/dashboards/dashboard-screen.tsx` · `dashboards-screen.tsx` ·
 `shared-dashboard-screen.tsx` · `components/pecas.tsx` · `components/previa.tsx` · `components/topo.tsx` ·
-`components/use-faixa-presa.ts` · `textos.ts` (`resumoDoTopo`). Os gráficos e números de dentro dos widgets desenham e
+`textos.ts` (`resumoDoTopo`); a variação da frase na `TagDeVariacao`, os esqueletos no `WidgetPendente` com `forma`
+e os vazios no `EstadoVazio` (base). Os gráficos e números de dentro dos widgets desenham e
 rolam pelo renderizador da biblioteca (frente base, `src/components/widgets`).
 
 ---
