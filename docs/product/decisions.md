@@ -5088,8 +5088,9 @@ evidência     texto curto, a que decide primeiro ("14 anúncios ativos no Brasi
               "@wonderfulbr é o Instagram do site", "Nenhum anúncio ativo no Brasil")
 categorias    em português ou somem (PD-023)
 cache         a evidência de anúncio vale 1 dia; a busca por nome, 30; tudo pelo limite e pela medição do Mercado
-custo         busca completa: Meta 2 a 8 chamadas (domínio, nome, a raiz do domínio se for outro nome, a página do
-              site se faltar, até 5 contagens) + Google 1 ou 2 + LinkedIn 1; antes eram 4 (2 da Meta, 1 e 1)
+custo         busca completa: Meta 2 a 9 chamadas (domínio, nome, a raiz do domínio se for outro nome, a página do
+              site se faltar, até 5 contagens) + Google 1 ou 2 + LinkedIn 1, de 4 a 12 (o caso comum, 8); antes eram
+              4 (2 da Meta, 1 e 1). Repetida no mesmo dia, sai do cache (0)
 ```
 
 Why:
