@@ -24,7 +24,7 @@ import { TIPO } from "@/styles/tipo"
 // quem recebe pergunta sobre o dashboard e a IA do dono do link responde, até o limite de perguntas do link.
 //
 // Passada visual (PD-162 · PD-163 · PD-170): a mesma pele do dashboard da plataforma. Barra de cima com o logotipo, o
-// h1 com a frase de dado (os números rolam), a leitura do período, as peças em cascata, a conversa no pé, na coluna de
+// h1 com a frase de dado (os números rolam), a leitura do período, as peças (o dado se move: o gráfico desenha, o número rola), a conversa no pé, na coluna de
 // leitura, e o rodapé "Feito com The Growth".
 
 /** Página de link: fora dos buscadores enquanto aberta (a API também manda `noindex`). */

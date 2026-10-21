@@ -33,7 +33,7 @@ import { TIPO } from "@/styles/tipo"
 // conector que a empresa não tem diz qual e o que vai mostrar (PD-095).
 //
 // Passada visual (PD-162 · PD-163 · direção visual › 3.8): embaixo do h1, a frase de dado com os números que rolam; a
-// visão (tipo de campanha e janela) numa faixa que gruda ao rolar; as peças sobem em cascata quando o dado chega e,
+// visão (tipo de campanha e janela) numa faixa que gruda ao rolar; a grade entra por opacidade quando o dado chega e,
 // ao trocar o período ou a visão, ficam na tela até o dado novo chegar (o número rola do valor que estava). No pé,
 // "Pergunte sobre este dashboard": a pergunta vai ao Perguntar à IA com o contexto das peças (PD-170).
 

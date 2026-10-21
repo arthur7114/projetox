@@ -4561,7 +4561,7 @@ contratos 16 e 16.1 · migration `20261020170000_inteligencia_funil_tipo_e_taxon
 
 ---
 
-## PD-170 — Dashboard aberto: frase de dado no topo, visão que gruda, peças em cascata e a pergunta no pé
+## PD-170 — Dashboard aberto: frase de dado no topo, visão que gruda, o dado que se move e a pergunta no pé
 
 Status: Accepted
 Date: 2026-10-21
@@ -4575,15 +4575,16 @@ topo          embaixo do h1, a frase de dado da primeira peça de números ("Inv
               cor do sentido da métrica; sem peça de números, o "para quem" no lugar; depois "para quem · fontes,
               dados até"; Compartilhar é a ação primária
 visão         Tipo de campanha e Janela numa faixa que gruda no topo ao rolar, com o nome do dashboard e a hairline
-peças         sobem em cascata de 40 ms quando o dado chega; trocar o período ou a visão deixa o dado que estava na
+peças         o esqueleto tem a geometria das peças e a grade entra por opacidade quando o dado chega: quem se
+              move é o dado (o gráfico desenha, o número rola), não o cartão; trocar o período ou a visão deixa o dado que estava na
               tela até o novo chegar ("Atualizando os números…" com as barras), e o número rola de um para o outro;
-              o esqueleto tem a geometria das peças; na prévia do Criar dashboard, a IA monta peça a peça (360 ms,
-              80 ms entre elas, de 0,98 a 1)
+              na prévia do Criar dashboard, sem esqueleto: a IA trabalhando e depois as peças montando uma a uma
+              (360 ms, 80 ms entre elas, de 0,98 a 1)
 pé            "Pergunte sobre este dashboard" no pé do 16.1, na coluna de 720 px: a pergunta vai ao Perguntar à IA
               numa conversa nova, com o contexto das peças, e a resposta chega com os widgets no painel; no link, o
               chat de quem recebe desce para o pé, fora de cartão (a conversa não mora em cartão)
 link          a mesma pele: barra com o logotipo e "Só leitura", h1 com a frase de dado, a leitura do período, as
-              peças em cascata e o rodapé "Feito com" e o logotipo; link encerrado com as barras em névoa
+              peças e o rodapé "Feito com" e o logotipo; link encerrado com as barras em névoa
 lista         a caixa "O que você quer saber?" fora de cartão; modelos em cartões-link (sobem 2 px, sombra 2 e a
               seta), com os dois números em Poppins que rolam ao entrar na tela; favoritos e "Seus dashboards" em
               listas no cartão
