@@ -26,7 +26,7 @@ export function StatusNote({ message, action, focusAfterAction, className }: { m
         )}
       >
         <p role="status" aria-live="polite" className="flex min-w-0 items-center gap-2 py-0.5">
-          {message && <Check aria-hidden className="size-4 shrink-0 text-emerald-700" />}
+          {message && <Check aria-hidden className="size-4 shrink-0 text-good" />}
           {message ?? ""}
         </p>
         {message && action && (
