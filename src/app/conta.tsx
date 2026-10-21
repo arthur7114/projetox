@@ -6,7 +6,7 @@ import { chamarApi } from "@/lib/conta/api"
 import { supabase } from "@/lib/conta/cliente"
 import { esquecerConta, guardarConta, ROTAS_DE_CONTA } from "@/lib/conta/destino"
 import { empresasDe, type Eu } from "@/lib/conta/tipos"
-import { COMPANY_KEY, contaGuardada, empresaAberta, ROTA_PUBLICA, switchCompany } from "@/lib/conta/empresa-aberta"
+import { COMPANY_KEY, contaGuardada, empresaAberta, quandoAEmpresaAbrir, ROTA_PUBLICA, switchCompany } from "@/lib/conta/empresa-aberta"
 
 /**
  * Sessão do Supabase Auth e a conta da pessoa (PD-079 · PD-087). A última `/api/eu` fica guardada neste navegador para
@@ -21,6 +21,9 @@ export function ContaProvider({ children }: { children: ReactNode }) {
   const [eu, setEu] = useState<Eu | null>(() => (supabase ? contaGuardada() : null))
   // A última leitura de /api/eu que falhou: sem conta guardada, a shell mostra a falha em vez de abrir vazia.
   const [falhou, setFalhou] = useState<string | null>(null)
+
+  // O Entrar abriu a empresa sem recarregar (PD-183): a conta guardada é a nova, e quem lê a sessão lê de novo.
+  useEffect(() => quandoAEmpresaAbrir(() => setEu(contaGuardada())), [])
 
   useEffect(() => {
     if (!supabase) return

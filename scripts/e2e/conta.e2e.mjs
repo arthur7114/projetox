@@ -145,6 +145,8 @@ async function esperarOsGraficos(p, ms = 5000) {
 }
 function fotoQueEspera(p) {
   const tirar = p.screenshot.bind(p)
+  // Os quadros de uma animação (o Entrar · PD-182 · PD-183) saem na hora, sem esperar.
+  p.quadro = tirar
   p.screenshot = async (opcoes) => {
     await esperarOsGraficos(p)
     return tirar(opcoes)
@@ -175,6 +177,9 @@ async function fotosEm(p, foto, preparar) {
   return semRolagem
 }
 
+/** As barras do painel do Entrar que já subiram até o lugar (PD-182). */
+const barrasNoLugar = (p) => p.locator('[data-slot="painel-da-marca"] rect').evaluateAll((rs) => rs.filter((r) => /translateY\(0(\.0+)?px\)/.test(r.style.transform)).length)
+
 /** Em 390 px (o celular), sem rolagem lateral: a foto e a conferência; volta ao tamanho de antes. */
 async function noCelular(p, foto) {
   const antes = p.viewportSize()
@@ -189,9 +194,20 @@ async function noCelular(p, foto) {
 const browser = await chromium.launch({ executablePath: process.env.E2E_CHROMIUM ?? "/opt/pw-browsers/chromium" })
 const errosDeConsole = []
 const pendentes = new Map()
-async function novaAba(viewport = { width: 1280, height: 860 }, { ditado = true } = {}) {
+async function novaAba(viewport = { width: 1280, height: 860 }, { ditado = true, reducedMotion = "no-preference" } = {}) {
   // O gateway em TLS tem certificado de teste: a miniatura e a imagem da Meta de mentira abrem mesmo assim.
-  const ctx = await browser.newContext({ viewport, locale: "pt-BR", ignoreHTTPSErrors: true })
+  const ctx = await browser.newContext({ viewport, locale: "pt-BR", ignoreHTTPSErrors: true, reducedMotion })
+  // A entrada no app (PD-183): conta as View Transitions e marca o começo da última, para os quadros.
+  await ctx.addInitScript(() => {
+    window.__transicoes = 0
+    const comecar = document.startViewTransition?.bind(document)
+    if (comecar)
+      document.startViewTransition = (...args) => {
+        window.__transicoes++
+        window.__inicioDaTransicao = performance.now()
+        return comecar(...args)
+      }
+  })
   // O ditado (PD-105): um reconhecimento de fala de mentira, que "ouve" o que o roteiro pôs em window.__fala; sem ele
   // (`ditado: false`), o navegador sem reconhecimento de fala, onde o microfone some.
   await ctx.addInitScript((comDitado) => {
@@ -274,6 +290,24 @@ try {
   await a.getByRole("heading", { name: "Entrar" }).waitFor()
   await a.screenshot({ path: `${FOTOS}/20-entrar.png` })
   ok(await fotosEm(a, "20-entrar"), "Entrar em 1440 e 390 px, sem rolagem lateral (PD-180)")
+  // O gráfico que vira a marca (PD-182): na carga, a linha se desenha e os três últimos pontos sobem e viram as barras,
+  // uma vez, e para. Os quadros contam de quando a arte começa (`data-desenhando`).
+  {
+    const antes = a.viewportSize()
+    await a.setViewportSize({ width: 1440, height: 900 })
+    await a.reload()
+    await a.locator('[data-slot="painel-da-marca"] [data-desenhando]').waitFor({ state: "attached" })
+    const inicio = Date.now()
+    for (const t of [0, 400, 900, 1600, 3000]) {
+      const falta = t - (Date.now() - inicio)
+      if (falta > 0) await a.waitForTimeout(falta)
+      await a.quadro({ path: `${FOTOS}/20-entrar-arte-${String(t).padStart(4, "0")}.png` })
+    }
+    const parou = await ate(() => a.evaluate(() => !document.querySelector("[data-desenhando]")), 3000)
+    const barras = await barrasNoLugar(a)
+    ok(parou && barras === 3, `Entrar: a linha vira as três barras e para (PD-182 · ${barras} barras no lugar)`)
+    if (antes) await a.setViewportSize(antes)
+  }
 
   // Erro de campos e credenciais
   await a.getByRole("button", { name: "Entrar", exact: true }).click()
@@ -287,6 +321,7 @@ try {
   // ── 2. Criar conta (20.1) ───────────────────────────────────────────────────────────────────────────────────────
   await a.getByRole("link", { name: "Criar conta" }).click()
   await a.getByRole("heading", { name: "Criar conta" }).waitFor()
+  ok(!(await a.locator("[data-desenhando]").count()), "trocar de tela de conta não repete o desenho do painel (PD-182)")
   await a.waitForTimeout(300)
   ok(!(await a.getByText("Digite seu nome.").isVisible()), "criar conta abre sem erro (o foco fica no primeiro campo)")
   ok(await a.evaluate(() => document.activeElement?.id === "conta-nome"), "o foco abre no Nome")
@@ -1444,6 +1479,61 @@ try {
   await a.getByRole("menuitem", { name: "Sair" }).click()
   await a.waitForURL(/\/entrar/)
   ok(true, "Sair leva a /entrar")
+
+  // ── 4b. Entrar de verdade: o painel vira a barra lateral (PD-183) ───────────────────────────────────────────────
+  {
+    const antes = a.viewportSize()
+    await a.setViewportSize({ width: 1440, height: 900 })
+    await a.getByRole("heading", { name: "Entrar no The Growth OS" }).waitFor()
+    await a.evaluate(() => (window.__semRecarga = true))
+    // A conta demora um pouco a responder, para o botão "entrando" aparecer na foto.
+    const devagar = async (rota) => {
+      await new Promise((s) => setTimeout(s, 500))
+      await rota.continue()
+    }
+    await a.route("**/api/eu", devagar)
+    await a.getByLabel("E-mail").fill("arthur@teste.com")
+    await a.locator("#entrar-senha").fill("senhaboa123")
+    await a.getByRole("button", { name: "Entrar", exact: true }).click()
+    const entrando = a.getByRole("button", { name: "Entrando…" })
+    ok((await visivel(entrando, 3000)) && (await entrando.locator('[data-slot="barras-da-marca"]').count()) === 1, "entrando: as barras da marca no botão e o texto para o leitor de tela")
+    await a.quadro({ path: `${FOTOS}/20-entrar-entrando.png` })
+    await a.waitForFunction(() => window.__inicioDaTransicao !== undefined, null, { timeout: 10000 }).catch(() => {})
+    const t0 = await a.evaluate(() => window.__inicioDaTransicao ?? performance.now())
+    for (const t of [0, 150, 300, 600]) {
+      await a.waitForFunction((alvo) => performance.now() >= alvo, t0 + t, { polling: 5 })
+      await a.quadro({ path: `${FOTOS}/20-entrar-transicao-${String(t).padStart(3, "0")}.png` })
+    }
+    await a.unroute("**/api/eu", devagar)
+    await a.waitForURL(`${APP}/`)
+    ok(await a.evaluate(() => window.__semRecarga === true && window.__transicoes === 1), "entrar abre o Início sem recarregar, com a View Transition do painel para a barra lateral (PD-183)")
+    ok(await visivel(a.getByText("Administrador · Loja Teste")), "e a empresa aberta na barra lateral, sem recarga")
+    ok(await ate(() => a.evaluate(() => !document.documentElement.dataset.transicao), 3000), "a transição termina e solta os nomes")
+    await a.screenshot({ path: `${FOTOS}/20-entrar-inicio-1440.png` })
+    await a.getByRole("button", { name: /Menu da conta/ }).click()
+    await a.getByRole("menuitem", { name: "Sair" }).click()
+    await a.waitForURL(/\/entrar/)
+    if (antes) await a.setViewportSize(antes)
+  }
+
+  // Com movimento reduzido: o painel abre no quadro final e a entrada é a troca normal, sem transição.
+  {
+    const { ctx: ctxR, page: r } = await novaAba({ width: 1440, height: 900 }, { reducedMotion: "reduce" })
+    await r.goto(`${APP}/entrar`)
+    await r.getByRole("heading", { name: "Entrar no The Growth OS" }).waitFor()
+    await r.locator('[data-slot="painel-da-marca"] rect').first().waitFor({ state: "attached" })
+    await r.quadro({ path: `${FOTOS}/20-entrar-reduzido-0000.png` })
+    ok(!(await r.locator("[data-desenhando]").count()) && (await barrasNoLugar(r)) === 3, "movimento reduzido: o painel abre direto no quadro final")
+    await r.evaluate(() => (window.__semRecarga = true))
+    await r.getByLabel("E-mail").fill("arthur@teste.com")
+    await r.locator("#entrar-senha").fill("senhaboa123")
+    await r.getByRole("button", { name: "Entrar", exact: true }).click()
+    await r.waitForURL(`${APP}/`)
+    await r.getByText("Administrador · Loja Teste").waitFor()
+    ok(await r.evaluate(() => window.__transicoes === 0 && window.__semRecarga === true), "movimento reduzido: entra sem transição (e sem recarregar)")
+    await r.screenshot({ path: `${FOTOS}/20-entrar-reduzido-inicio.png` })
+    await ctxR.close()
+  }
 
   // ── 5. Aceitar convite com outra pessoa (20.3) ──────────────────────────────────────────────────────────────────
   const { ctx: ctxH, page: h } = await novaAba()

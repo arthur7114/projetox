@@ -45,18 +45,15 @@ function empresaGuardada(): unknown {
 }
 
 /**
- * Grava a conta e a empresa e recarrega no destino. `empresa` força uma (o convite aceito); sem ela fica a que estava
- * aberta, se ainda é da pessoa, e senão a primeira empresa dela.
+ * Grava a conta e a empresa e devolve o destino: sem empresa, a Configuração inicial; com empresa, o `voltar` ou o
+ * Início. `empresa` força uma (o convite aceito); sem ela fica a que estava aberta, se ainda é da pessoa, e senão a
+ * primeira empresa dela.
  */
-export function abrirDepoisDeEntrar(eu: Eu, voltar?: string | null, empresa?: string) {
+export function prepararEntrada(eu: Eu, voltar?: string | null, empresa?: string): { destino: string; comEmpresa: boolean } {
   guardarConta(eu)
   const minhas = empresasDe(eu)
-  if (minhas.length === 0) {
-    window.location.assign("/onboarding")
-    return
-  }
+  if (minhas.length === 0) return { destino: "/onboarding", comEmpresa: false }
   const atual = empresaGuardada()
-  const destino = voltarSeguro(voltar)
   const minha = minhas.some((e) => e.id === atual)
   const alvo = empresa ?? (minha ? (atual as string) : minhas[0].id)
   try {
@@ -64,5 +61,10 @@ export function abrirDepoisDeEntrar(eu: Eu, voltar?: string | null, empresa?: st
   } catch {
     /* segue na empresa guardada */
   }
-  window.location.assign(destino ?? "/")
+  return { destino: voltarSeguro(voltar) ?? "/", comEmpresa: true }
+}
+
+/** Grava a conta e a empresa e recarrega no destino (`prepararEntrada`). */
+export function abrirDepoisDeEntrar(eu: Eu, voltar?: string | null, empresa?: string) {
+  window.location.assign(prepararEntrada(eu, voltar, empresa).destino)
 }

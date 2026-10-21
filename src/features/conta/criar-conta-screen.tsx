@@ -146,7 +146,7 @@ export function CriarContaScreen() {
             {erro === "email" ? "Digite um e-mail válido." : erro === "tentativas" ? "Muitas tentativas. Tente de novo em alguns minutos." : "Não foi possível criar a conta agora. Tente de novo."}
           </MensagemDeErro>
         )}
-        <Button type="submit" disabled={enviando}>
+        <Button type="submit" size="lg" disabled={enviando}>
           {enviando ? "Criando…" : "Criar conta"}
         </Button>
       </form>

@@ -1,12 +1,14 @@
-import { useEffect, useState, type FormEvent } from "react"
-import { Link, useSearchParams } from "react-router"
+import { useEffect, useRef, useState, type FormEvent } from "react"
+import { Link, useNavigate, useSearchParams } from "react-router"
 
 import { useConta } from "@/app/use-conta"
+import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { CampoSenha, ContaLayout, MensagemDeErro } from "@/features/conta/conta-layout"
 import { casoDoErro, linkDeConfirmacao, seguirComSessao, useEspera, type ErroDeLogin } from "@/features/conta/conta-util"
+import { entrarNoApp } from "@/features/conta/entrada-no-app"
 import { useConviteDaUrl } from "@/features/conta/use-convite"
 import { supabase } from "@/lib/conta/cliente"
 import { emailValido } from "@/lib/conta/links"
@@ -34,29 +36,37 @@ export function EntrarScreen() {
   const [enviando, setEnviando] = useState(false)
   const [reenviado, setReenviado] = useState(false)
   const espera = useEspera()
+  const navigate = useNavigate()
+  // O login desta tela segue sozinho (com a transição): a sessão que abre no meio dele não dispara o "já com sessão".
+  const entrando = useRef(false)
 
   // Já com sessão (voltou a /entrar pelo histórico): segue direto.
   const dentro = conta.modo === "dentro"
   useEffect(() => {
-    if (dentro) void seguirComSessao(voltar, convite)
+    if (dentro && !entrando.current) void seguirComSessao(voltar, convite)
   }, [dentro, voltar, convite])
 
   async function entrar(e: FormEvent) {
     e.preventDefault()
-    if (!supabase) return
+    if (!supabase || enviando) return
     if (!emailValido(email) || !senha) {
       setErro("campos")
       return
     }
     setEnviando(true)
     setErro(null)
+    entrando.current = true
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha })
     if (error) {
+      entrando.current = false
       setEnviando(false)
       setErro(casoDoErro(error))
       return
     }
-    if (!(await seguirComSessao(voltar, convite))) {
+    // Com empresa, o app abre sem recarregar e o painel vira a barra lateral (PD-183).
+    const seguiu = await seguirComSessao(voltar, convite, (destino) => entrarNoApp(() => navigate(destino, { replace: true })))
+    if (!seguiu) {
+      entrando.current = false
       setEnviando(false)
       setErro("conexao")
     }
@@ -93,7 +103,7 @@ export function EntrarScreen() {
         <div className="flex flex-col gap-1.5">
           <div className="flex items-baseline justify-between gap-3">
             <Label htmlFor="entrar-senha">Senha</Label>
-            <Link to={comParams("/recuperar-senha")} className="text-xs text-muted-foreground hover:text-foreground hover:underline">
+            <Link to={comParams("/recuperar-senha")} className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline">
               Esqueci a senha
             </Link>
           </div>
@@ -113,8 +123,17 @@ export function EntrarScreen() {
             )}
           </div>
         )}
-        <Button type="submit" disabled={enviando}>
-          {enviando ? "Entrando…" : "Entrar"}
+        {/* Entrando: as barras da marca trabalham no lugar do texto, que fica para o leitor de tela. O botão segue azul
+            (desabilitado ele viraria névoa); o segundo envio é ignorado em `entrar`. */}
+        <Button type="submit" size="lg" aria-busy={enviando || undefined} className="mt-2">
+          {enviando ? (
+            <>
+              <BarrasDaMarca className="size-5 fill-primary-foreground" />
+              <span className="sr-only">Entrando…</span>
+            </>
+          ) : (
+            "Entrar"
+          )}
         </Button>
       </form>
       <p className="text-sm text-muted-foreground">

@@ -63,11 +63,33 @@ function lerEmpresaAberta(): EmpresaReal | null {
   return minhas[0] ?? null
 }
 
-/** A empresa aberta nesta carga (nula só sem login ou antes da primeira empresa). */
-export const empresaAberta: EmpresaReal | null = lerEmpresaAberta()
+/**
+ * A empresa aberta nesta carga (nula só sem login ou antes da primeira empresa). `let` de propósito: quem importa lê o
+ * valor vivo do módulo, e o Entrar abre a empresa sem recarregar (`abrirNaEntrada`, PD-183).
+ */
+export let empresaAberta: EmpresaReal | null = lerEmpresaAberta()
 
 /** Vocabulário de resultado da empresa aberta ("Conversões" e CPA para quem vende · "Leads" e CPL para quem capta). */
-export const vocab: ResultVocab = vocabDe(empresaAberta?.vocabulario ?? "venda")
+export let vocab: ResultVocab = vocabDe(empresaAberta?.vocabulario ?? "venda")
+
+const aoAbrir = new Set<() => void>()
+
+/** Avisa quando a empresa abre sem recarga (a sessão e o sino leem de novo). Devolve o cancelamento. */
+export function quandoAEmpresaAbrir(fn: () => void) {
+  aoAbrir.add(fn)
+  return () => void aoAbrir.delete(fn)
+}
+
+/**
+ * A entrada no app sem recarregar (Entrar → Início com a transição · PD-183): lê de novo a conta e a empresa que o
+ * Entrar acabou de gravar. Só vale antes de a shell montar, na tela de conta; trocar de empresa dentro do app continua
+ * recarregando (`switchCompany` · PD-042).
+ */
+export function abrirNaEntrada() {
+  empresaAberta = lerEmpresaAberta()
+  vocab = vocabDe(empresaAberta?.vocabulario ?? "venda")
+  aoAbrir.forEach((fn) => fn())
+}
 
 /**
  * Para onde a troca leva (PD-042): o mesmo módulo; um detalhe (campanha · achado · dashboard · conversa) volta à lista,

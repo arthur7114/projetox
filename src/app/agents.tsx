@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 
 import { AgentsContext, type AgentsValue } from "@/app/agents-context"
-import { contaGuardada } from "@/lib/conta/empresa-aberta"
+import { contaGuardada, quandoAEmpresaAbrir } from "@/lib/conta/empresa-aberta"
 import { loadState, saveState } from "@/lib/persist"
 
 // Favoritos do Marketing OS (PD-090): preferência de cada pessoa neste navegador, pelo `persist` (PD-087), com o id da
@@ -16,6 +16,8 @@ function ler(): string[] {
 
 export function AgentsProvider({ children }: { children: ReactNode }) {
   const [favorites, setFavorites] = useState<string[]>(ler)
+  // Quem entrou sem recarregar (PD-183) traz os favoritos dele, não os de quem estava antes neste navegador.
+  useEffect(() => quandoAEmpresaAbrir(() => setFavorites(ler())), [])
 
   const toggleFavorite = useCallback((id: string) => {
     setFavorites((f) => {

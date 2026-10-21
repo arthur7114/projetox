@@ -69,7 +69,7 @@ export function RecuperarSenhaScreen() {
             {mostraErroDoCampo && <MensagemDeErro id="recuperar-email-erro">Digite um e-mail válido.</MensagemDeErro>}
           </div>
           {textoDoErro && <MensagemDeErro>{textoDoErro}</MensagemDeErro>}
-          <Button type="submit" disabled={enviando}>
+          <Button type="submit" size="lg" disabled={enviando}>
             {enviando ? "Enviando…" : "Enviar link"}
           </Button>
         </form>
@@ -150,7 +150,7 @@ export function NovaSenhaScreen() {
             </p>
           </div>
           {erro && erro !== "senha-fraca" && <MensagemDeErro>{erro === "mesma-senha" ? "A senha nova precisa ser diferente da atual." : "Não foi possível salvar agora. Tente de novo."}</MensagemDeErro>}
-          <Button type="submit" disabled={salvando}>
+          <Button type="submit" size="lg" disabled={salvando}>
             {salvando ? "Salvando…" : "Salvar senha"}
           </Button>
         </form>

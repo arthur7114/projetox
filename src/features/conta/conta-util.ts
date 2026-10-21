@@ -2,7 +2,8 @@ import type { AuthError } from "@supabase/supabase-js"
 import { useEffect, useState } from "react"
 
 import { chamarApi } from "@/lib/conta/api"
-import { abrirDepoisDeEntrar, voltarSeguro } from "@/lib/conta/destino"
+import { prepararEntrada, voltarSeguro } from "@/lib/conta/destino"
+import { abrirNaEntrada } from "@/lib/conta/empresa-aberta"
 import type { Eu } from "@/lib/conta/tipos"
 import { enderecoDoApp } from "@/lib/endereco-do-app"
 
@@ -47,8 +48,12 @@ export function linkDeConfirmacao(convite?: string | null) {
  * Depois da sessão aberta: o convite, se veio de um, ou o destino de sempre (contrato 20 › Next). Se a conta não
  * carregar (`/api/eu` falhou), segue assim mesmo: a sessão já vale, e a shell diz que a conta não abriu, com "Tentar
  * de novo", sem pedir a senha outra vez.
+ *
+ * `semRecarregar` (o Entrar, PD-183): com empresa, a conta e a empresa abrem no mesmo documento e quem chamou navega
+ * até o destino (a transição do painel para a barra lateral). O convite, a falha da conta e a pessoa sem empresa
+ * recarregam como antes.
  */
-export async function seguirComSessao(voltar: string | null, convite: string | null): Promise<boolean> {
+export async function seguirComSessao(voltar: string | null, convite: string | null, semRecarregar?: (destino: string) => void): Promise<boolean> {
   if (convite) {
     window.location.assign(`/convite/${encodeURIComponent(convite)}`)
     return true
@@ -58,7 +63,11 @@ export async function seguirComSessao(voltar: string | null, convite: string | n
     window.location.assign(voltarSeguro(voltar) ?? "/")
     return true
   }
-  abrirDepoisDeEntrar(r.dados, voltar)
+  const { destino, comEmpresa } = prepararEntrada(r.dados, voltar)
+  if (semRecarregar && comEmpresa) {
+    abrirNaEntrada()
+    semRecarregar(destino)
+  } else window.location.assign(destino)
   return true
 }
 

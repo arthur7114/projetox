@@ -693,3 +693,80 @@ a[class*="bg-primary "][class*="hover:bg-primary/80"]:is(:hover, :active) {
     animation: none;
   }
 }
+
+/* Telas de conta (contrato 20 · PD-182): campos de 40px e o foco com um anel só. O contorno sólido de 2px (o reforço
+   de contraste do foco, acima) deita sobre a borda, sem o vão de 2px que o separava dela, com o halo de 3px a 18%
+   (`--shadow-focus`) no lugar do anel de 50% do Vega. O erro fica calmo: a borda vermelha, sem halo. */
+[data-slot="conta-formulario"] [data-slot="input"],
+[data-slot="conta-formulario"] [data-slot="input-group"] {
+  height: 2.5rem;
+}
+[data-slot="conta-formulario"] [data-slot="input"][aria-invalid="true"],
+[data-slot="conta-formulario"] [data-slot="input-group"]:has([aria-invalid="true"]) {
+  box-shadow: var(--shadow-1);
+}
+[data-slot="conta-formulario"] [data-slot="input"]:focus-visible,
+[data-slot="conta-formulario"] [data-slot="input-group"]:has([data-slot="input-group-control"]:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -1px;
+  box-shadow: var(--shadow-focus);
+}
+
+/* Entrar → Início (PD-183 · `features/conta/entrada-no-app.ts`): o painel oceano encolhe e vira a barra lateral, o
+   logotipo do painel vai para o da barra, o formulário sai em opacidade (mais curto) e o Início entra. Na curva de
+   chegada, 560 ms. O grupo do painel é um retângulo de oceano que encolhe; a arte some no começo e o menu aparece no
+   fim, sem a tela passar por branco. Só enquanto o `<html>` leva `data-transicao="entrar"`. */
+html[data-transicao="entrar"] [data-slot="painel-da-marca"],
+html[data-transicao="entrar"] [data-slot="sidebar-container"] {
+  view-transition-name: painel-oceano;
+}
+html[data-transicao="entrar"] [data-slot="painel-da-marca"] svg[role="img"],
+html[data-transicao="entrar"] [data-slot="sidebar-header"] svg[role="img"] {
+  view-transition-name: logotipo;
+}
+@keyframes vt-sai {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-entra {
+  from {
+    opacity: 0;
+  }
+}
+html[data-transicao="entrar"]::view-transition-group(*) {
+  animation-duration: 560ms;
+  animation-timing-function: var(--ease-out);
+}
+html[data-transicao="entrar"]::view-transition-group(painel-oceano) {
+  background-color: var(--sidebar);
+  overflow: clip;
+}
+html[data-transicao="entrar"]::view-transition-old(painel-oceano),
+html[data-transicao="entrar"]::view-transition-new(painel-oceano) {
+  inset: 0 auto auto 0;
+  width: auto;
+  height: auto;
+  mix-blend-mode: normal;
+}
+html[data-transicao="entrar"]::view-transition-old(painel-oceano) {
+  animation: vt-sai 180ms var(--ease-in) both;
+}
+html[data-transicao="entrar"]::view-transition-new(painel-oceano) {
+  animation: vt-entra 260ms var(--ease-out) 240ms both;
+}
+html[data-transicao="entrar"]::view-transition-old(root) {
+  animation: vt-sai 160ms var(--ease-in) both;
+  mix-blend-mode: normal;
+}
+html[data-transicao="entrar"]::view-transition-new(root) {
+  animation: vt-entra 320ms var(--ease-out) 100ms both;
+  mix-blend-mode: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-transicao="entrar"]::view-transition-group(*),
+  html[data-transicao="entrar"]::view-transition-old(*),
+  html[data-transicao="entrar"]::view-transition-new(*) {
+    animation: none;
+  }
+}

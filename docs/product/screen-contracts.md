@@ -3910,7 +3910,7 @@ Decision log
 > **Contas (20 · 20.1 · 20.2 · 20.3)**, validadas em 2026-09-29 (PD-079). Banco e API: `supabase/migrations` e `server/`.
 
 Convenções das telas de conta:
-- Fora da shell, como 09.3 e 16.3: sem menu, sem seletor de empresa, sem Perguntar à IA. Logotipo The Growth (`brand-mark.tsx`) no topo; um cartão centrado com o formulário; rodapé com os links **Termos de uso** e **Política de privacidade**, as páginas publicadas no domínio do produto.
+- Fora da shell, como 09.3 e 16.3: sem menu, sem seletor de empresa, sem Perguntar à IA. Na tela larga, duas metades (PD-180): o painel da marca no oceano, com o logotipo e o gráfico que vira a marca (PD-182), e o formulário no papel, numa coluna de 400px com o rodapé dos links **Termos de uso** e **Política de privacidade** (as páginas publicadas no domínio do produto). No celular, só o formulário com o logotipo em cima.
 - Rotas em português, como `/compartilhado` e `/certificados`: `/entrar` · `/criar-conta` · `/recuperar-senha` · `/nova-senha` · `/convite/:token`.
 - Login do Supabase Auth (ADR-002 · Q47 A). Senha com pelo menos 8 caracteres, com letra e número (`supabase/config.toml`). E-mail confirmado antes do primeiro acesso (PRD § 8).
 - Sem sessão, qualquer rota do app leva a `/entrar?voltar=<caminho>`; depois de entrar, volta para lá. Sessão vencida faz o mesmo.
@@ -3925,24 +3925,24 @@ User sees: título "Entrar" · E-mail · Senha (com mostrar) e o link **Esqueci 
 Primary actions: entrar.
 Secondary actions: esqueci a senha → 20.2 · criar conta → 20.1.
 Output: sessão.
-Next: `voltar` · 20.3 (convite) · 11 Configuração inicial (sem empresa) · 01 Início.
-States: enviando (botão "Entrando…") · e-mail ou senha errados → "E-mail ou senha incorretos." (um texto só para os dois) · e-mail não confirmado → "Confirme o e-mail antes de entrar." + **Reenviar e-mail** · muitas tentativas → "Muitas tentativas. Tente de novo em alguns minutos." · sem conexão → "Não foi possível entrar agora. Tente de novo."
+Next: `voltar` · 20.3 (convite) · 11 Configuração inicial (sem empresa) · 01 Início. Com empresa, o app abre sem recarregar e o painel vira a barra lateral (PD-183).
+States: enviando (o botão mostra as barras da marca trabalhando; "Entrando…" para o leitor de tela) · e-mail ou senha errados → "E-mail ou senha incorretos." (um texto só para os dois) · e-mail não confirmado → "Confirme o e-mail antes de entrar." + **Reenviar e-mail** · muitas tentativas → "Muitas tentativas. Tente de novo em alguns minutos." · sem conexão → "Não foi possível entrar agora. Tente de novo."
 
 ```
-                    ▮▮▮ The Growth
-┌──────────────────────────────────────────────┐
-│ Entrar                                        │
-│                                               │
-│ E-mail                                        │
-│ [arthur@norte.com                          ]  │
-│ Senha                          Esqueci a senha│
-│ [••••••••                              👁 ]  │
-│                                               │
-│ [                 Entrar                   ]  │
-│                                               │
-│ Não tem conta? Criar conta                    │
-└──────────────────────────────────────────────┘
-          Termos de uso    Política de privacidade
+┌──────────────────────────┬─────────────────────────────────────────┐
+│ The Growth ▮▮▮           │                                         │
+│ ───────────────────────  │     Entrar no The Growth OS             │
+│ ───────────────────────  │                                         │
+│ ───────────────────────  │     E-mail                              │
+│ ──────────────────── ▮▮  │     [arthur@norte.com                ]  │
+│ ─────────────────▮▮─▮▮─  │     Senha                Esqueci a senha│
+│ ──────────────╱▮▮─▮▮─▮▮  │     [••••••••                    👁 ]  │
+│ ─╲_╱‾╲_╱‾‾╲_╱─▮▮─▮▮─▮▮─  │     [             Entrar             ]  │
+│ ═══════════════════════  │     Não tem conta? Criar conta          │
+│                          │                                         │
+│                          │     Termos de uso  Política de priv.    │
+└──────────────────────────┴─────────────────────────────────────────┘
+  oceano: a linha se desenha e os três últimos pontos viram as barras (PD-182)
 ```
 
 Decision log
@@ -3961,6 +3961,12 @@ Decision log
   Decision: na tela larga (lg), o painel no oceano à esquerda com o logotipo em branco e as três barras do símbolo, grandes, sobre as linhas de grade de um gráfico, crescendo da base uma vez (a maior em ciano); o formulário no papel à direita, em coluna de 24rem, com o rodapé dos termos. No celular, só o formulário com o logotipo em cima. Vale para todas as telas de conta (20 a 20.3) e para Autorizar a IA (21.1).
   Why: é a primeira coisa do vídeo de 21/10; o momento autoral da entrada é a marca (o dado sobe, PD-163).
   Impacts: `features/conta/conta-layout.tsx`.
+- 2026-10-21 — **O gráfico vira a marca; entrar sem recarregar; formulário no centro óptico (PD-182 · PD-183)**
+  Status: Implementado
+  Date: 2026-10-21
+  Decision: o painel ganha o momento autoral da PD-182 (a grade atravessa o painel; a linha se desenha da esquerda e os três últimos pontos sobem e viram as barras do símbolo, uma vez por carregamento, e para; reduzido, o quadro final). O formulário fica numa coluna de 400px um pouco acima do centro, com os termos no pé da mesma coluna e alinhados a ela; h1 com mais ar embaixo; campos de 40px e botão primário de 40px; o foco é um anel só (o contorno de 2px deitado sobre a borda e o `shadow-foco`, sem o vão que fazia o anel duplo); o erro fica com a borda vermelha, sem halo, e com o mesmo texto. Entrando, o botão segue azul com as barras da marca trabalhando no lugar de "Entrando…" (que fica para o leitor de tela). Com o login certo e empresa, o app abre sem recarregar: o painel encolhe e vira a barra lateral numa View Transition (PD-183); convite, falha da conta e pessoa sem empresa recarregam como antes. Vale para Criar conta, Recuperar e Nova senha (campos e botão de 40px).
+  Why: direção escolhida pelo Arthur para o vídeo de 21/10 ("o gráfico vira a marca", overdrive e delight); o painel tinha um vazio grande, o formulário ficava perdido e os termos não alinhavam com ele.
+  Impacts: `features/conta/grafico-da-marca.tsx` · `conta-layout.tsx` · `entrar-screen.tsx` · `entrada-no-app.ts` · `conta-util.ts` · `lib/conta/destino.ts` · `lib/conta/empresa-aberta.ts` · `app/conta.tsx` · `app/agents.tsx` · `styles/globals.css` · e2e (quadros da arte e da transição, movimento reduzido).
 
 
 ---

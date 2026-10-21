@@ -7,8 +7,11 @@ desenhar (nenhuma superfície com `data-desenhando`).
 
 ## O que o roteiro cobre (`conta.e2e.mjs`, nesta ordem)
 
-1. **Contas** (20 a 20.3 · PD-079): sem sessão leva a Entrar; erros de campo e de credencial; criar conta com a regra
-   da senha e o aceite; Confirme seu e-mail; o e-mail em português; entrar antes de confirmar.
+1. **Contas** (20 a 20.3 · PD-079): sem sessão leva a Entrar; o gráfico do painel que vira a marca, com os quadros
+   (`20-entrar-arte-*`) e sem repetir ao trocar de tela de conta (PD-182); erros de campo e de credencial; criar conta
+   com a regra da senha e o aceite; Confirme seu e-mail; o e-mail em português; entrar antes de confirmar. Antes do
+   convite da Helena, depois do Sair, entrar de novo: as barras no botão, a View Transition do painel para a barra lateral sem recarregar
+   (`20-entrar-transicao-*`) e, com movimento reduzido, o quadro final direto e a entrada sem transição (PD-183).
 2. **Primeiro acesso** (11 · PD-087): o link confirma e abre a Configuração inicial; criar a empresa leva a Comece por
    aqui (`/onboarding?passos=1`: 5 passos, todos A fazer, cada um com o botão do lugar onde se resolve); Ir para o
    Início mostra o Início sem dado com os 4 passos; Metas com a lacuna da fonte; Formações; Integrações sem fonte e as

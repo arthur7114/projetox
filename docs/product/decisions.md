@@ -4978,7 +4978,7 @@ PD-046 (nota) · PD-076 (nota) · DESIGN.md (Diálogo de conectar, Integrações
 
 ## PD-180 — Telas de conta em duas metades: o painel da marca e o formulário
 
-Status: Accepted
+Status: Accepted · linhas "tela larga" (a arte do painel) e "movimento" Superseded by PD-182
 Date: 2026-10-21
 Revê o desenho das telas de conta da PD-079 (o cartão centrado no canvas); o comportamento, os textos e os erros ficam.
 
@@ -5026,6 +5026,73 @@ iguais e ganha hierarquia por seção.
 Impacts:
 screen-contracts.md (09/10 · 12 · 14 · 21) · `src/features/integrations/*` · `src/features/processes/processes-screen.tsx` ·
 `src/features/settings/settings-screen.tsx` (o mesmo cabeçalho, com as abas da página)
+
+---
+
+## PD-182 — O gráfico vira a marca: o momento autoral das telas de conta
+
+Status: Accepted
+Date: 2026-10-21
+Revê a arte e o movimento do painel da PD-180 (as três barras soltas no canto, com as linhas de grade cortadas).
+
+Decision:
+```
+composição   o logotipo no alto, à esquerda; uma grade de gráfico que atravessa o painel inteiro (linhas finas em
+             branco a 7%, a base a 25%) e a arte na metade de baixo: as barras com ~40% da largura, no lado direito,
+             a linha de base a 16% do pé; medida em pixels, a mesma proporção em 1280, 1440 e 1920
+o momento    uma linha branca de forma fixa (oscila e sobe; sem número, eixo nem rótulo: não é dado) se desenha da
+             esquerda para a direita; ao chegar, os três últimos pontos sobem e viram as três barras do símbolo, que
+             sobem de trás da linha de base em sequência, a última em ciano; a linha termina nelas. Curva de chegada,
+             cerca de 2,4 s, e tudo para no quadro final
+uma vez      por carregamento: trocar entre Entrar, Criar conta e Recuperar senha não repete
+reduzido     o quadro final direto
+fora         neon, brilho, halo, gradiente, frase de marketing; o ciano só na barra da marca
+```
+
+Why:
+Decidida por Claude, na direção escolhida pelo Arthur em 21/10 ("o gráfico vira a marca") para o vídeo dos investidores.
+O painel tinha um vazio grande e as barras pequenas num canto; agora a primeira coisa que se vê é a tese do produto, o
+dado que sobe virando a marca, uma vez e sem fingir dado.
+
+Impacts:
+PD-180 (linhas superadas) · DESIGN.md (Telas de conta) · screen-contracts.md (20) ·
+`src/features/conta/grafico-da-marca.tsx` · `src/features/conta/conta-layout.tsx`
+
+---
+
+## PD-183 — Entrar abre o app sem recarregar: o painel vira a barra lateral
+
+Status: Accepted
+Date: 2026-10-21
+Muda o "grava e recarrega" do contrato 20 › Next só no login com senha e com empresa; a troca de empresa continua
+recarregando (PD-042).
+
+Decision:
+```
+quando        o login do Entrar dá certo e a pessoa tem empresa: a conta e a empresa são gravadas como antes e lidas de
+              novo no mesmo documento (`abrirNaEntrada` em lib/conta/empresa-aberta.ts: `empresaAberta` e `vocab` são
+              valores vivos do módulo), e o Início (ou o `voltar`) abre pela navegação do roteador, com `replace`
+transição    View Transition no mesmo documento: o painel oceano encolhe e vira a barra lateral, o logotipo do painel
+              vai para o da barra, o formulário sai em opacidade (160 ms) e o Início entra (320 ms); o grupo do painel
+              anima em 560 ms na curva de chegada; o quadro novo só é tirado com a barra lateral montada
+recarrega     convite, conta que não carregou (`/api/eu`), pessoa sem empresa, já com sessão ao abrir /entrar, e as
+              outras telas de conta (Confirmar, Criar conta, Nova senha, Convite): como antes
+sem efeito    navegador sem View Transition, movimento reduzido ou tela estreita (sem o painel): a troca normal, também
+              sem recarregar
+entrando      o botão mostra as barras da marca trabalhando, com "Entrando…" para o leitor de tela
+```
+
+Why:
+Decidida por Claude, na direção escolhida pelo Arthur em 21/10 (o overdrive funcional da entrada). A recarga deixava a
+tela em branco entre o login e o Início; a continuidade do oceano mostra que a pessoa entrou no mesmo produto. Ler a
+empresa de novo só na tela de conta é seguro: nada da shell montou ainda, e quem guarda estado da pessoa acima do
+roteador (a sessão, os favoritos dos agentes, o sino) lê de novo pelo aviso `quandoAEmpresaAbrir`.
+
+Impacts:
+screen-contracts.md (20) · `src/lib/conta/empresa-aberta.ts` · `src/lib/conta/destino.ts` (`prepararEntrada`) ·
+`src/features/conta/conta-util.ts` · `src/features/conta/entrada-no-app.ts` · `src/features/conta/entrar-screen.tsx` ·
+`src/app/conta.tsx` · `src/app/agents.tsx` · `src/styles/globals.css` (Entrar → Início) ·
+`scripts/e2e/conta.e2e.mjs`
 
 ---
 
