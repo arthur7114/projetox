@@ -57,14 +57,14 @@ function PerguntasDaEmpresa({ empresa }: { empresa: EmpresaReal }) {
   useAskScreenContext("Monitor de GEO/AEO › Perguntas e marcas", dados ? [`${dados.perguntas.filter((q) => q.ativa).length} perguntas ligadas`] : [])
   if (carregando && !dados)
     return (
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6" aria-busy="true">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8" aria-busy="true">
         <h1 className="font-display text-2xl font-semibold">{TITULO}</h1>
         <Skeleton className="h-96" />
       </div>
     )
   if (!dados) return <TelaQueNaoCarregou titulo={TITULO} oque="as perguntas" erro={erro} tentar={recarregar} />
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <header className="flex flex-col gap-1">
         <nav aria-label="Trilha" className="flex items-center gap-1 text-xs text-muted-foreground">
           <Link to="/geo" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
@@ -192,7 +192,7 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
       title="Perguntas"
       titleId="perguntas"
       meta={
-        <span className={cn("tabular-nums", (passou || dados.limite.usadas > dados.limite.limite) && "font-medium text-destructive")}>
+        <span className={cn("tabular-nums", (passou || dados.limite.usadas > dados.limite.limite) && "font-medium text-bad")}>
           {dados.limite.usadas + marcadas.size} de {dados.limite.limite} ligadas no espaço de trabalho
         </span>
       }
@@ -209,7 +209,7 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
           {!dados.ia && <span className="text-xs text-muted-foreground">Sugestões pedem a IA do espaço (Integrações › Inteligência artificial).</span>}
         </div>
         {aviso && (
-          <p role={aviso.tom === "erro" ? "alert" : "status"} className={cn("text-sm", aviso.tom === "erro" ? "text-destructive" : "text-emerald-700")}>
+          <p role={aviso.tom === "erro" ? "alert" : "status"} className={cn("text-sm", aviso.tom === "erro" ? "text-bad" : "text-good")}>
             {aviso.texto}
           </p>
         )}
@@ -534,7 +534,7 @@ function Marcas({ empresa, dados, recarregar }: Props) {
           </Button>
         </div>
         {erro && !edicao && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-bad">
             {erro}
           </p>
         )}
@@ -560,7 +560,7 @@ function Marcas({ empresa, dados, recarregar }: Props) {
                 <Input id="marca-dominios" value={edicao.dominios} placeholder="marca.com.br" onChange={(e) => setEdicao({ ...edicao, dominios: e.target.value })} />
               </div>
               {erro && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-bad">
                   {erro}
                 </p>
               )}
@@ -615,7 +615,7 @@ function IasEAgenda({ empresa, dados, recarregar }: Props) {
           </Label>
         </div>
         {erro && (
-          <p role="alert" className="text-destructive">
+          <p role="alert" className="text-bad">
             {erro}
           </p>
         )}

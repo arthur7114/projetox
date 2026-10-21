@@ -43,9 +43,9 @@ const NBSP = String.fromCharCode(160)
 
 type Faixa = "otimo" | "melhorar" | "ruim"
 const FAIXA: Record<Faixa, { rotulo: string; cor: string }> = {
-  otimo: { rotulo: "Ótimo", cor: "bg-emerald-700" },
-  melhorar: { rotulo: "Precisa melhorar", cor: "bg-amber-600" },
-  ruim: { rotulo: "Ruim", cor: "bg-destructive" },
+  otimo: { rotulo: "Ótimo", cor: "bg-good-mark" },
+  melhorar: { rotulo: "Precisa melhorar", cor: "bg-warn-mark" },
+  ruim: { rotulo: "Ruim", cor: "bg-bad-mark" },
 }
 
 /** O selo de faixa: ponto colorido e o texto (a cor nunca fala sozinha). */
@@ -133,7 +133,7 @@ function AuditoriaDoSite({ empresa }: { empresa: string }) {
         podeAuditarDeNovo ? (
           <>
             {falha && (
-              <span role="alert" className="text-xs text-destructive">
+              <span role="alert" className="text-xs text-bad">
                 {falha}
               </span>
             )}
@@ -146,14 +146,14 @@ function AuditoriaDoSite({ empresa }: { empresa: string }) {
     />
   )
   const pagina = (conteudo: ReactNode) => (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       {cabecalho}
       {conteudo}
     </div>
   )
 
   const erroDaLeitura = (mercado.erro && !mercado.dados ? mercado : null) ?? (consulta.erro && !consulta.dados ? consulta : null)
-  if (erroDaLeitura) return pagina(<EstadoDaConsulta erro={erroDaLeitura.erro} tentar={erroDaLeitura.recarregar} />)
+  if (erroDaLeitura) return pagina(<EstadoDaConsulta erro={erroDaLeitura.erro} tentar={erroDaLeitura.recarregar} previa={{ tipo: "numeros", itens: ["Nota de SEO", "Páginas lidas", "Problemas", "Velocidade"] }} />)
   if (!mercado.dados || !consulta.dados) return pagina(<EsqueletoDaAuditoria />)
 
   if (!projeto) {
@@ -174,7 +174,7 @@ function AuditoriaDoSite({ empresa }: { empresa: string }) {
               {enviando ? "Começando…" : "Auditar o site"}
             </Button>
             {falha && (
-              <span role="alert" className="text-xs text-destructive">
+              <span role="alert" className="text-xs text-bad">
                 {falha}
               </span>
             )}
@@ -340,7 +340,7 @@ function Checagem({ rotulo, ok }: { rotulo: string; ok: boolean | null }) {
   return (
     <div className="flex items-baseline justify-between gap-2 sm:flex-col sm:gap-0.5">
       <dt className="text-muted-foreground">{rotulo}</dt>
-      <dd className={cn("font-medium", ok === false && "text-destructive", ok === null && "font-normal text-muted-foreground")}>
+      <dd className={cn("font-medium", ok === false && "text-bad", ok === null && "font-normal text-muted-foreground")}>
         {ok === null ? "sem leitura" : ok ? "Encontrado" : "Não encontrado"}
       </dd>
     </div>
@@ -488,7 +488,7 @@ function Problemas({ problemas }: { problemas: Resumo["problemas"] }) {
                       · {p.rotulo}
                     </p>
                     <div className="flex items-center gap-3">
-                      <span className={cn("text-xs", p.gravidade === "critico" ? "font-medium text-destructive" : "text-muted-foreground")}>{NOME_DA_GRAVIDADE[p.gravidade]}</span>
+                      <span className={cn("text-xs", p.gravidade === "critico" ? "font-medium text-bad" : "text-muted-foreground")}>{NOME_DA_GRAVIDADE[p.gravidade]}</span>
                       <CollapsibleTrigger render={<Button variant="ghost" size="xs" className="group/como" />}>
                         Como resolver
                         <ChevronDown aria-hidden data-icon="inline-end" className="transition-transform group-data-[panel-open]/como:rotate-180" />
@@ -515,7 +515,7 @@ function Problemas({ problemas }: { problemas: Resumo["problemas"] }) {
             <ul className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
               {aprovados.map((p) => (
                 <li key={p.id} className="flex items-start gap-2">
-                  <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-emerald-700" />
+                  <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-good" />
                   <span>
                     {p.rotulo}
                     <span className="sr-only">: aprovado</span>
@@ -593,7 +593,7 @@ function PaginasComProblema({ auditoria, resumo }: { auditoria: Auditoria; resum
                       {caminhoDaUrl(p.url)}
                     </a>
                   </TableCell>
-                  <TableCell className={cn("text-right tabular-nums", p.status !== null && p.status >= 400 && "font-medium text-destructive")}>{p.status ?? "—"}</TableCell>
+                  <TableCell className={cn("text-right tabular-nums", p.status !== null && p.status >= 400 && "font-medium text-bad")}>{p.status ?? "—"}</TableCell>
                   <TableCell className="text-right tabular-nums">{p.nota ?? "—"}</TableCell>
                   <TableCell className="min-w-64 whitespace-normal">
                     <ul className="flex flex-wrap gap-1">

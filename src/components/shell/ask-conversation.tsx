@@ -1,61 +1,29 @@
 import { useChat, type Chat } from "@ai-sdk/react"
 import type { FileUIPart } from "ai"
-import { ChevronDownIcon, Copy, ImageIcon } from "lucide-react"
+import { ImageIcon } from "lucide-react"
 import { nanoid } from "nanoid"
 import { useEffect, useRef, useState, type ReactNode } from "react"
-import { useNavigate } from "react-router"
 
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
-import { Message, MessageAction, MessageAttachment, MessageAttachments, MessageContent } from "@/components/ai-elements/message"
-import { resumoDoWidget } from "@shared/widgets/resumo"
-import { Shimmer } from "@/components/ai-elements/shimmer"
-import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
-import { Task, TaskContent, TaskItem, TaskTrigger } from "@/components/ai-elements/task"
+import { Message, MessageAttachment, MessageAttachments, MessageContent } from "@/components/ai-elements/message"
 import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
 import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
-import { ToolResult } from "@/components/domain/tool-result"
-import { AnswerBlocks, ContextChips } from "@/components/shell/ask-answer"
+import { ContextChips } from "@/components/shell/ask-answer"
 import { sameContext, useAskContext, type AskScreenContext } from "@/components/shell/ask-context"
 import { Button } from "@/components/ui/button"
-import { WidgetCartao } from "@/components/widgets/widget"
-import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
+import { RespostaDaIa } from "@/features/ask-ai/resposta-da-ia"
 import { MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM, useAnexo } from "@/lib/conta/anexos"
 import { imagensDaMensagem, textoDaMensagem, type MensagemDaIa } from "@/lib/ia/mensagem"
-import type { Answer, Feedback } from "@/lib/ia/resposta"
+import type { Feedback } from "@/lib/ia/resposta"
 import { cn } from "@/lib/utils"
 
-type Part = MensagemDaIa["parts"][number]
-type ToolPart = Extract<Part, { toolCallId: string }>
-const isTool = (p: Part): p is ToolPart => p.type.startsWith("tool-")
-const titleOf = (p: ToolPart) => (p as { title?: string }).title ?? p.type.replace(/^tool-/, "")
 const stamp = () => new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
 const describe = (c: AskScreenContext) => [c.scope, ...(c.details ?? []).slice(0, 1)].join(" · ")
-/** Lista em prosa (PD-046): "Meta Ads, comparação de períodos e metas". */
-const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
-const emFrase = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) && !/Ads|GA4|Shopify/.test(s) ? s[0].toLowerCase() + s.slice(1) : s)
-
 /** De quem a tela fala, para o placeholder: a entidade ou a visão; senão, o nome da tela (revisão · 2026-09-23). */
 const assunto = (ctx: AskScreenContext) => ctx.details?.[0]?.match(/^(?:Visão|Campanha|Produto|Achado|Formação|Playbook): (.+)$/u)?.[1] ?? ctx.scope
 
-/** A resposta em texto corrido, para copiar: as camadas de evidência e as fontes. */
-const answerText = (a: Answer, widgets: string[] = []) =>
-  [a.note, a.evidence.dado && `Dado: ${a.evidence.dado}`, a.evidence.interpretacao && `Interpretação: ${a.evidence.interpretacao}`, a.evidence.hipotese && `Hipótese: ${a.evidence.hipotese}`, a.evidence.recomendacao && `Recomendação: ${a.evidence.recomendacao}`, `Fontes: ${a.sources}`]
-    .concat(widgets)
-    .filter(Boolean)
-    .join("\n")
-
-/**
- * O status operacional (contrato 05): o que a IA está fazendo agora, lido das consultas que chegam no stream. Antes da
- * primeira consulta, a leitura da pergunta (ou da imagem); depois da última, a resposta sendo montada.
- */
-function statusDaResposta(resposta: MensagemDaIa | undefined, comImagem: boolean): string {
-  const consultas = resposta?.parts.filter(isTool) ?? []
-  const aberta = consultas.find((p) => p.state === "input-streaming" || p.state === "input-available")
-  if (aberta) return `Consultando ${emFrase(titleOf(aberta))}…`
-  if (consultas.length) return "Preparando a resposta…"
-  return comImagem ? "Lendo a imagem…" : "Lendo a pergunta…"
-}
-
+/** O instante do envio da pergunta, para o "pronto em" da resposta. */
+const agora = () => performance.now()
 const SEM_LEITURA_DE_IMAGEM = "O modelo que responde neste espaço não lê imagem."
 const ERRO_NO_ENVIO = "Não foi possível enviar a imagem. Tente de novo."
 /** O envio não sai (resposta em andamento, sem saldo): o campo guarda o texto e as imagens, sem aviso. */
@@ -116,7 +84,6 @@ export type AskConversationProps = {
 export function AskConversation({ chat, company, period, onSend, enviando, onPersist, onNewConversation, onNavigate, wide = false, autoFocus = false, bloqueado, nota, sugestoes, leImagem, rodape }: AskConversationProps) {
   const { messages, status, stop, setMessages } = useChat<MensagemDaIa>({ chat })
   const { screen, pinned, repin } = useAskContext()
-  const navigate = useNavigate()
   const ctx = pinned ?? screen
   const stale = !sameContext(pinned, screen)
   const busy = status === "submitted" || status === "streaming"
@@ -124,6 +91,10 @@ export function AskConversation({ chat, company, period, onSend, enviando, onPer
   const [rascunho, setRascunho] = useState("")
   const [erroDoAnexo, setErroDoAnexo] = useState<string | null>(null)
   const raiz = useRef<HTMLDivElement>(null)
+  // As mensagens que já estavam na conversa ao abrir aparecem prontas; só o que chega agora anima (PD-163).
+  const [iniciais] = useState(() => new Set(messages.map((m) => m.id)))
+  // O envio da pergunta, para o "pronto em" da resposta.
+  const [enviadaEm, setEnviadaEm] = useState<number | null>(null)
 
   // Abrir o painel leva o foco ao campo (PD-025); ele volta ao campo quando a resposta chega, senão quem
   // clicou numa sugestão fica no body (a sugestão some).
@@ -138,6 +109,7 @@ export function AskConversation({ chat, company, period, onSend, enviando, onPer
     if (busy || enviando || bloqueado) throw NAO_SAIU
     if (!text.trim() && files.length === 0) return
     setErroDoAnexo(null)
+    setEnviadaEm(agora())
     try {
       if (!(await onSend(text, files))) throw NAO_SAIU
       setRascunho("")
@@ -162,12 +134,13 @@ export function AskConversation({ chat, company, period, onSend, enviando, onPer
   const avaliar = (id: string, feedback: Feedback | undefined) => trocarMensagens(messages.map((m) => (m.id === id ? { ...m, metadata: { ...m.metadata, feedback } } : m)))
 
   const tail = messages[messages.length - 1]
-  const streamingAnswer = busy && tail?.role === "assistant" ? tail : undefined
   const ultimaPergunta = [...messages].reverse().find((m) => m.role === "user")
-  const statusLabel = busy && !streamingAnswer?.parts.some((p) => p.type === "data-answer") ? statusDaResposta(streamingAnswer, !!ultimaPergunta && imagensDaMensagem(ultimaPergunta).length > 0) : null
   const lastAssistant = [...messages].reverse().find((m) => m.role === "assistant")
   const followUps = !busy ? (lastAssistant?.parts.findLast((p) => p.type === "data-suggestions")?.data.items ?? []) : []
-  const perguntar = (s: string) => void onSend(s).catch(() => undefined)
+  const perguntar = (s: string) => {
+    setEnviadaEm(agora())
+    void onSend(s).catch(() => undefined)
+  }
   /** "Tentar de novo" numa resposta que falhou: a mesma pergunta, de novo (sem as imagens, que já foram lidas antes). */
   const tentarDeNovo = (id: string) => {
     const i = messages.findIndex((m) => m.id === id)
@@ -237,7 +210,7 @@ export function AskConversation({ chat, company, period, onSend, enviando, onPer
               const texto = textoDaMensagem(m)
               const imagens = imagensDaMensagem(m)
               return (
-                <Message key={m.id} from="user">
+                <Message key={m.id} from="user" className={cn(!iniciais.has(m.id) && "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-200")}>
                   {imagens.length > 0 && (
                     <MessageAttachments>
                       {imagens.map((p, i) => (
@@ -253,90 +226,29 @@ export function AskConversation({ chat, company, period, onSend, enviando, onPer
                 </Message>
               )
             }
-            // Parada no meio ("Parar"), a consulta que não voltou não entra no "Consultou".
-            const tools = m.parts.filter(isTool).filter((p) => p.state === "output-available")
-            const answer = m.parts.find((p) => p.type === "data-answer")?.data
-            const widgets = m.parts.flatMap((p) => (p.type === "data-widget" ? [p.data] : []))
-            const sources = m.parts.filter((p) => p.type === "source-url")
-            const desenhos =
-              widgets.length > 0 ? (
-                <div className="flex flex-col gap-3">
-                  {widgets.map((w, i) => (
-                    <WidgetCartao key={`${w.tipo}-${i}`} w={w} cx={{ moeda: w.moeda ?? "BRL", somenteLeitura: false, compacto: !wide }} className="gap-3 py-3 [--card-spacing:--spacing(3)]" />
-                  ))}
-                </div>
-              ) : null
-            const done = !(busy && m.id === tail?.id)
+            // A resposta na ordem da direção visual (PD-165): trabalho, ferramentas, resposta curta, widgets, evidência,
+            // ação proposta e as ações da mensagem.
+            const respondendo = busy && m.id === tail?.id
             return (
-              <Message key={m.id} from="assistant" className="max-w-full">
-                <MessageContent className="w-full gap-3">
-                  {/* Durante a resposta o status é a linha "Consultando…"; terminada, fica o registro do que foi lido. */}
-                  {done && tools.length > 0 && (
-                    <Task defaultOpen={false}>
-                      <TaskTrigger title={`Consultou ${lista.format(tools.map((p) => emFrase(titleOf(p))))}`} className="w-full text-left" />
-                      <TaskContent>
-                        {tools.map((p) => (
-                          <TaskItem key={p.toolCallId} className="flex flex-col gap-1">
-                            <span className="text-xs font-medium text-foreground">{titleOf(p)}</span>
-                            <ToolResult output={p.output} />
-                          </TaskItem>
-                        ))}
-                      </TaskContent>
-                    </Task>
-                  )}
-                  {answer ? <AnswerBlocks a={answer} onNavigate={onNavigate} showRelated showSources={false} widgets={desenhos} onRetry={!busy ? () => tentarDeNovo(m.id) : undefined} /> : desenhos}
-                  {done && answer && (
-                    // A avaliação fecha a resposta na linha das fontes: quieta, à direita, sem frase própria (PD-056).
-                    <div className="flex items-start justify-between gap-2">
-                      <Sources className="mb-0 min-w-0 text-xs">
-                        {/* Sem dado, nada foi consultado com sucesso: o link é só onde conferir. */}
-                        <SourcesTrigger count={Math.max(1, sources.length)} className="pt-1 text-xs text-muted-foreground">
-                          {answer.semDado ? (
-                            <>
-                              <span className="font-medium">Onde conferir</span>
-                              <ChevronDownIcon aria-hidden className="size-4" />
-                            </>
-                          ) : undefined}
-                        </SourcesTrigger>
-                        <SourcesContent className="mt-2 gap-1">
-                          <span className="text-[11px] text-muted-foreground">fontes: {answer.sources}</span>
-                          {sources.map((s) => (
-                            <Source
-                              key={s.sourceId}
-                              href={s.url}
-                              target="_self"
-                              className="text-xs font-medium underline-offset-2 hover:underline"
-                              onClick={(e) => {
-                                e.preventDefault()
-                                navigate(s.url)
-                                onNavigate?.()
-                              }}
-                            >
-                              {s.title}
-                            </Source>
-                          ))}
-                        </SourcesContent>
-                      </Sources>
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <MessageAction tooltip="Copiar" label="Copiar resposta" onClick={() => navigator.clipboard?.writeText(answerText(answer, widgets.map(resumoDoWidget)))}>
-                          <Copy className="size-3.5" />
-                        </MessageAction>
-                        <AnswerFeedback value={m.metadata?.feedback} onChange={(f) => avaliar(m.id, f)} label="Avaliar esta resposta" />
-                      </div>
-                    </div>
-                  )}
-                </MessageContent>
-              </Message>
+              <RespostaDaIa
+                key={m.id}
+                mensagem={m}
+                respondendo={respondendo}
+                aoVivo={!iniciais.has(m.id)}
+                comImagem={!!ultimaPergunta && imagensDaMensagem(ultimaPergunta).length > 0}
+                desde={respondendo ? enviadaEm : null}
+                compacto={!wide}
+                ultima={m.id === lastAssistant?.id}
+                onNavegar={onNavigate}
+                onRefazer={!busy ? () => tentarDeNovo(m.id) : undefined}
+                avaliacao={m.metadata?.feedback}
+                onAvaliar={(f) => avaliar(m.id, f)}
+              />
             )
           })}
 
-          {statusLabel && (
-            <p role="status" data-slot="status" className="text-xs">
-              <Shimmer as="span" duration={1.5}>
-                {statusLabel}
-              </Shimmer>
-            </p>
-          )}
+          {/* A pergunta saiu e a resposta ainda não começou: o trabalho já aparece no lugar dela. */}
+          {busy && tail?.role === "user" && <RespostaDaIa respondendo aoVivo comImagem={imagensDaMensagem(tail).length > 0} desde={enviadaEm} compacto={!wide} />}
         </ConversationContent>
         <ConversationScrollButton aria-label="Ir para o fim da conversa" />
       </Conversation>

@@ -79,7 +79,7 @@ function Palavras({ empresa }: { empresa: EmpresaReal }) {
     })
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <div className="relative">
         <CabecalhoDoMercado titulo="Palavras-chave" detalhe={termo ? `para "${termo}"` : undefined} />
         <StatusNote message={aviso} />
@@ -96,7 +96,7 @@ function Palavras({ empresa }: { empresa: EmpresaReal }) {
       />
 
       {falha && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-bad">
           {falha}
         </p>
       )}
@@ -138,7 +138,7 @@ const SOBRE_A_INTENCAO: Record<Intencao, string> = {
 
 function VisaoGeral({ empresa, termo, mudar }: { empresa: EmpresaReal; termo: string; mudar: Mudar }) {
   const { dados, erro, recarregar } = useVisaoDaPalavra(empresa.id, termo)
-  if (erro) return <EstadoDaConsulta erro={erro} tentar={recarregar} />
+  if (erro) return <EstadoDaConsulta erro={erro} tentar={recarregar} previa={{ tipo: "numeros", itens: ["Volume de busca", "Dificuldade", "CPC", "Intenção"], grafico: "Buscas nos últimos 12 meses" }} />
   if (!dados)
     return (
       <div className="flex flex-col gap-6" aria-busy>
@@ -655,7 +655,7 @@ function BotaoAcompanhar({ palavra, acompanhar: a }: { palavra: string; acompanh
   if (a.feitas.has(palavra))
     return (
       <span className="inline-flex items-center gap-1 px-2 text-xs whitespace-nowrap text-muted-foreground">
-        <Check aria-hidden className="size-3 text-emerald-700" />
+        <Check aria-hidden className="size-3 text-good" />
         Em Posições
       </span>
     )
