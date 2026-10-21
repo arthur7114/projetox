@@ -4,6 +4,7 @@ import { Link, Navigate, useSearchParams } from "react-router"
 import { useConta } from "@/app/use-conta"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -73,32 +74,35 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
   const conectadas = fontes?.conexoes.filter((c) => c.estado !== "desconectada" && c.estado !== "autorizada").length ?? 0
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="relative flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-        <div className="flex flex-col gap-1">
-          <h1 className={TIPO.titulo}>Configurações</h1>
-          <p className={TIPO.corpo}>
+    // As abas são da página inteira: o cabeçalho (com a faixa das abas, que gruda ao rolar) e o conteúdo de cada uma.
+    <Tabs value={tab} onValueChange={(v) => setParams({ secao: String(v) }, { replace: true })} className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <div className="relative flex flex-col gap-4">
+        <CabecalhoDaPagina
+          titulo="Configurações"
+          resumo={
             <Link to="/integrations" className={LINK}>
               {fontes ? fontesConectadas(conectadas) : "Fontes em Integrações"}
             </Link>
-          </p>
-        </div>
-        <Link to="/onboarding?passos=1" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-          Comece por aqui
-        </Link>
+          }
+          acoes={
+            <Link to="/onboarding?passos=1" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+              Comece por aqui
+            </Link>
+          }
+          abas={
+            <TabsList>
+              {TABS.map(([v, l]) => (
+                <TabsTrigger key={v} value={v}>
+                  {l}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          }
+        />
         <StatusNote message={note?.texto} />
-      </header>
+      </div>
 
-      <Tabs value={tab} onValueChange={(v) => setParams({ secao: String(v) }, { replace: true })}>
-        <TabsList className="flex-wrap">
-          {TABS.map(([v, l]) => (
-            <TabsTrigger key={v} value={v}>
-              {l}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        <TabsContent value="workspace" className="flex flex-col gap-4 pt-4 text-sm">
+        <TabsContent value="workspace" className="flex flex-col gap-4 text-sm">
           <Card className="shadow-e1 ring-0">
             <CardContent>
               <dl className={cn(DL, "gap-y-4")}>
@@ -155,19 +159,17 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
           <SistemasIntegrados empresa={empresa} />
         </TabsContent>
 
-        <TabsContent value="context" className="pt-4">
+        <TabsContent value="context">
           <ContextoDaEmpresa empresa={empresa} avisar={avisar} />
         </TabsContent>
 
-        <TabsContent value="users" className="pt-4">
+        <TabsContent value="users">
           <EquipeReal empresa={empresa} equipe={equipe} recarregar={recarregar} avisar={avisar} />
         </TabsContent>
 
-        <TabsContent value="notifications" className="pt-4">
+        <TabsContent value="notifications">
           <PreferenciasDeNotificacao avisar={avisar} />
         </TabsContent>
-
-      </Tabs>
 
       {criando > 0 && (
         <NovaEmpresaDialog
@@ -185,7 +187,7 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
           }}
         />
       )}
-    </div>
+    </Tabs>
   )
 }
 

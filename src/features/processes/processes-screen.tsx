@@ -4,15 +4,16 @@ import { useSearchParams } from "react-router"
 
 import { useLearn } from "@/app/use-learn"
 import { AplicarComAgente } from "@/components/domain/aplicar-com-agente"
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { StatusNote } from "@/components/domain/status-note"
 import { Cascata, ItemEmCascata } from "@/components/movimento/cascata"
-import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CATEGORIAS_DE_MATERIAL, enderecoDoArquivo, materiais, tamanho, type Material } from "@/content/materiais"
-import { AbasQueDeslizam } from "@/features/integrations/abas-que-deslizam"
 import { useCatalogoDeAgentes, type CatalogoDeAgentes } from "@/lib/conta/agentes"
 import { contem, registrarDownload, useMateriaisBaixados } from "@/lib/conta/conteudo"
 import { empresaAberta } from "@/lib/conta/empresa-aberta"
@@ -85,50 +86,56 @@ export function ProcessesScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
-      <header className="relative flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div className="flex flex-col gap-1">
-            <h1 className={TIPO.titulo}>Conhecimento</h1>
-            <p className={cn(TIPO.corpo, "text-ink-2")}>{resumo}</p>
-          </div>
-          <InputGroup className="h-8 w-full bg-card sm:max-w-xs">
-            <InputGroupAddon>
-              <Search aria-hidden />
-            </InputGroupAddon>
-            <InputGroupInput type="search" value={q} onChange={(e) => setParam("q", e.target.value || null)} placeholder="Buscar documento" aria-label="Buscar documento" />
-            {q && (
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton size="icon-xs" onClick={() => setParam("q", null)} aria-label="Limpar busca">
-                  <X />
-                </InputGroupButton>
-              </InputGroupAddon>
-            )}
-          </InputGroup>
-        </div>
-        <AbasQueDeslizam
-          rotulo="Categoria"
-          grupo="conhecimento"
-          abas={[{ id: "todos", nome: "Todos", contagem: materiais.length }, ...CATEGORIAS_DE_MATERIAL.map((c) => ({ id: c.id, nome: c.rotulo, contagem: materiais.filter((m) => m.categoria === c.rotulo).length }))]}
-          valor={categoria?.id ?? "todos"}
-          aoEscolher={(id) => setParam("categoria", id === "todos" ? null : id)}
+      <div className="relative flex flex-col gap-4">
+        <CabecalhoDaPagina
+          titulo="Conhecimento"
+          resumo={resumo}
+          acoes={
+            <InputGroup className="h-8 w-56 bg-card sm:w-72">
+                <InputGroupAddon>
+                  <Search aria-hidden />
+                </InputGroupAddon>
+                <InputGroupInput type="search" value={q} onChange={(e) => setParam("q", e.target.value || null)} placeholder="Buscar documento" aria-label="Buscar documento" />
+                {q && (
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton size="icon-xs" onClick={() => setParam("q", null)} aria-label="Limpar busca">
+                      <X />
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                )}
+              </InputGroup>
+          }
+          abas={
+            <Tabs value={categoria?.id ?? "todos"} onValueChange={(v) => setParam("categoria", v === "todos" ? null : String(v))}>
+              <TabsList aria-label="Categoria">
+                {[{ id: "todos", rotulo: "Todos" }, ...CATEGORIAS_DE_MATERIAL].map((c) => (
+                  <TabsTrigger key={c.id} value={c.id}>
+                    {c.rotulo}
+                    <span className={cn(TIPO.rotulo, "text-muted-foreground tabular-nums")}>{c.id === "todos" ? materiais.length : materiais.filter((m) => m.categoria === c.rotulo).length}</span>
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          }
         />
         <StatusNote message={lastChange} />
-      </header>
+      </div>
 
       {/* Uma cascata só para a tela: a entrada anima uma vez, e trocar de categoria ou buscar não repete (PD-163). */}
       <Cascata>
         {lista.length === 0 ? (
           // Vazio de busca (direção visual › 3.9): as barras em névoa, o que não achou e limpar. Sem tracejado (PD-046).
-          <div className="flex max-w-[48ch] flex-col items-start gap-3">
-            <BarrasDaMarca modo="parado" className="size-10" />
-            <p className={TIPO.corpo}>
-              Nenhum documento{q && ` com “${q}”`}
-              {categoria && ` em ${categoria.rotulo}`}.
-            </p>
-            <Button variant="outline" size="xs" onClick={() => setParams({}, { replace: true })}>
-              Limpar filtros
-            </Button>
-          </div>
+          <EstadoVazio
+            titulo={`Nenhum documento${q ? ` com “${q}”` : ""}${categoria ? ` em ${categoria.rotulo}` : ""}`}
+            forma="grade"
+            acao={
+              <Button variant="outline" size="sm" onClick={() => setParams({}, { replace: true })}>
+                Limpar filtros
+              </Button>
+            }
+          >
+            Busque pelo assunto, como campanha, funil, UTM ou o nome de um cargo.
+          </EstadoVazio>
         ) : emSecoes ? (
           <div className="flex flex-col gap-8">
             {CATEGORIAS_DE_MATERIAL.map((c) => {

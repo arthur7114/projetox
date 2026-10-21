@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 
 import { useConta } from "@/app/use-conta"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -53,10 +54,7 @@ export function PrimeiroAcesso() {
   const semNome = tentou && !nome.trim()
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 py-6">
-      <header className="flex flex-col gap-1">
-        <h1 className={TIPO.titulo}>Configuração inicial</h1>
-        <p className={cn(TIPO.corpo, "text-muted-foreground")}>Comece pela empresa. Em seguida, uma lista curta mostra o que falta para usar de verdade.</p>
-      </header>
+      <CabecalhoDaPagina titulo="Configuração inicial" resumo="Comece pela empresa. Em seguida, uma lista curta mostra o que falta para usar de verdade." />
       <Card className="shadow-e1 ring-0">
         <CardContent>
           <form onSubmit={criar} noValidate className="flex flex-col gap-6">

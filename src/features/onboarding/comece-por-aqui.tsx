@@ -7,6 +7,7 @@ import { Cascata, LinhaEmCascata } from "@/components/movimento/cascata"
 import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { CURVA, DURACAO } from "@/components/movimento/tokens"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { buttonVariants } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -206,20 +207,22 @@ export function ComecePorAqui({ empresa }: { empresa: EmpresaReal }) {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8 py-6">
-      <header className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className={TIPO.titulo}>Comece por aqui</h1>
-          <p className={cn(TIPO.corpo, "text-muted-foreground")}>
-            {tudo ? `Tudo pronto na ${empresa.nome}.` : `O que falta para usar a ${empresa.nome} de verdade.`}{" "}
-            {!carregando && (
-              <span className="font-medium text-foreground">
-                {feitos} de {passos.length} feitos.
-              </span>
-            )}
-          </p>
-        </div>
+      <div className="flex flex-col gap-4">
+        <CabecalhoDaPagina
+          titulo="Comece por aqui"
+          resumo={
+            <>
+              {tudo ? `Tudo pronto na ${empresa.nome}.` : `O que falta para usar a ${empresa.nome} de verdade.`}{" "}
+              {!carregando && (
+                <span className="font-medium text-foreground">
+                  {feitos} de {passos.length} feitos.
+                </span>
+              )}
+            </>
+          }
+        />
         <Segmentos feitos={feitos} total={passos.length} carregando={carregando} />
-      </header>
+      </div>
 
       <Card className="gap-0 py-2 shadow-e1 ring-0">
         <ul className="flex flex-col gap-1 px-2" aria-busy={carregando}>

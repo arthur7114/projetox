@@ -4633,8 +4633,9 @@ Date: 2026-10-21
 
 Decision:
 ```
-abas          AbasQueDeslizam (src/features/integrations/abas-que-deslizam.tsx): o desenho das abas sublinhadas,
-              peso único, com o sublinhado num layoutId que corre na mola de 0,25 s (PD-163) e contagem opcional
+cabeçalho     CabecalhoDaPagina da base (h1, o resumo em dado, a busca nas ações) com as categorias nas Tabs da base
+              (o sublinhado que desliza, PD-163), que grudam ao rolar; em Conhecimento, a contagem em cada aba;
+              vazio de busca no EstadoVazio com a forma de grade e "Limpar busca"
 Integrações   em Todas, as fontes conectadas sobem para o grupo "Conectadas"; numa categoria, vêm primeiro; busca pelo
               nome, pelo que traz e pela categoria; a IA aparece na busca por "IA", "OpenRouter", "Claude"…
 Conhecimento  em Todos e sem busca, seções por categoria com a contagem e "Ver só …"; com categoria ou busca, uma grade
@@ -4647,7 +4648,8 @@ que desliza e busca"). O que está ligado é o que a pessoa vem conferir; a gale
 iguais e ganha hierarquia por seção.
 
 Impacts:
-screen-contracts.md (09/10 · 14) · `src/features/integrations/*` · `src/features/processes/processes-screen.tsx`
+screen-contracts.md (09/10 · 12 · 14 · 21) · `src/features/integrations/*` · `src/features/processes/processes-screen.tsx` ·
+`src/features/settings/settings-screen.tsx` (o mesmo cabeçalho, com as abas da página)
 
 ---
 

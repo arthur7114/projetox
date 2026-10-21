@@ -2171,9 +2171,9 @@ Decision log
 - 2026-10-21 — **Conhecimento: seções por categoria, abas que deslizam e cartão com formato (PD-181)**
   Status: Implementado
   Date: 2026-10-21
-  Decision: em Todos e sem busca, os documentos vêm em seções por categoria (título Geist 16/600 com a contagem, uma linha do que a categoria reúne e "Ver só …" quando passa de três); com categoria ou busca, uma grade só. As categorias viram abas com o sublinhado que desliza e a contagem de cada uma. O cartão: o formato numa etiqueta de 5,2px (PDF, XLSX, DOCX), o título, para que serve em 13px, "✓ Baixado" em verde no canto, e no rodapé Baixar, Aplicar com agente e o tamanho à direita; elevação 1 e 2 no passar do mouse. Vazio de busca com as barras em névoa. Entrada em cascata uma vez (trocar de categoria não repete).
+  Decision: em Todos e sem busca, os documentos vêm em seções por categoria (título Geist 16/600 com a contagem, uma linha do que a categoria reúne e "Ver só …" quando passa de três); com categoria ou busca, uma grade só. O cabeçalho é o `CabecalhoDaPagina` da base, com a busca nas ações e as categorias nas Tabs (sublinhado que desliza, contagem em cada aba), que grudam ao rolar. Vazio de busca no `EstadoVazio` com a forma de grade. O cartão: o formato numa etiqueta de 5,2px (PDF, XLSX, DOCX), o título, para que serve em 13px, "✓ Baixado" em verde no canto, e no rodapé Baixar, Aplicar com agente e o tamanho à direita; elevação 1 e 2 no passar do mouse. Vazio de busca com as barras em névoa. Entrada em cascata uma vez (trocar de categoria não repete).
   Why: passada visual do vídeo de 21/10 (direção visual › 3.9 e 4): hierarquia por seção em vez de 23 cartões iguais, densidade e o formato à vista.
-  Impacts: `features/processes/processes-screen.tsx` · `features/integrations/abas-que-deslizam.tsx`.
+  Impacts: `features/processes/processes-screen.tsx` · `components/shell/cabecalho-da-pagina.tsx` e `components/domain/estado-vazio.tsx` (da base).
 
 
 ---
@@ -2735,7 +2735,7 @@ Crédito comprado R$ 0,50 no pacote de 100, R$ 0,45 no de 300, R$ 0,40 no de 500
 - 2026-10-21 — **Sistemas integrados com logotipo, dossiê com o quanto está preenchido, vagas em segmentos**
   Status: Implementado
   Date: 2026-10-21
-  Decision: Espaço de trabalho: a empresa aberta diz "Aberta agora" com o ponto verde (era o selo "Ativa", que confundia com o estado de fonte); Sistemas integrados com o logotipo de 28px de cada fonte (PD-179) e "sincronizou há …" com o ponto verde. Contexto da empresa: o cartão Preencher com a IA mostra "N de 11 campos com resposta" com uma barra, lendo o site mostra as barras que sobem e a fase, e o que a IA preencheu fica em azul suave por 2,4 s. Usuários e perfis: cabeçalho das colunas (Pessoa, E-mail, Perfil) e as vagas do plano em segmentos. Comece por aqui vira outline no cabeçalho. Cartões na elevação 1.
+  Decision: Espaço de trabalho: a empresa aberta diz "Aberta agora" com o ponto verde (era o selo "Ativa", que confundia com o estado de fonte); Sistemas integrados com o logotipo de 28px de cada fonte (PD-179) e "sincronizou há …" com o ponto verde. Contexto da empresa: o cartão Preencher com a IA mostra "N de 11 campos com resposta" com uma barra, lendo o site mostra as barras que sobem e a fase, e o que a IA preencheu fica em azul suave por 2,4 s. Usuários e perfis: cabeçalho das colunas (Pessoa, E-mail, Perfil) e as vagas do plano em segmentos. Cabeçalho no `CabecalhoDaPagina` da base, com Comece por aqui (outline) nas ações e as abas da página, que grudam ao rolar. Cartões na elevação 1.
   Why: passada visual de 21/10: o dossiê é o contexto de toda a IA (PD-129) e precisava mostrar o que falta; a pessoa vê onde revisar o que a IA escreveu.
   Impacts: `features/settings/*`.
 
@@ -2920,9 +2920,9 @@ CRM · adicional
 - 2026-10-21 — **Logotipos, conectadas no topo, busca, abas que deslizam e sincronizar agora (PD-179 · PD-181)**
   Status: Implementado
   Date: 2026-10-21
-  Decision: cada cartão tem o logotipo real da fonte numa moldura de papel de 40px ("Em breve" em cinza); em Todas, as conectadas sobem para o grupo "Conectadas" ("Sincronizam sozinhas, de hora em hora."), e numa categoria vêm primeiro; busca "Buscar fonte" no cabeçalho (nome, o que traz, categoria; vazio com Limpar busca); categorias em abas com o sublinhado que desliza. Ligada: a conta, o ponto verde e "Sincronizou há 12 min" com o botão Sincronizar agora (só Administrador) que gira enquanto pede e vira ✓; o número de 30 dias rola na entrada; a falha (erro, autorização expirada) fica num poço vermelho suave com o ícone; importando, as barras que sobem. Ações no rodapé do cartão (Conectar primário só na Meta Ads; Trocar outline; Desconectar ghost). Carregando: cartões-esqueleto com a geometria; erro de leitura com Tentar de novo. No diálogo de conectar, o par The Growth ⇄ fonte em cima do título; quando a conta conecta, as setas giram e viram ✓, e "Importando o histórico…" vem com as barras.
+  Decision: cada cartão tem o logotipo real da fonte numa moldura de papel de 40px ("Em breve" em cinza); em Todas, as conectadas sobem para o grupo "Conectadas" ("Sincronizam sozinhas, de hora em hora."), e numa categoria vêm primeiro; busca "Buscar fonte" nas ações do `CabecalhoDaPagina` (nome, o que traz, categoria; vazio no `EstadoVazio` com Limpar busca); categorias nas Tabs da base, que grudam ao rolar. Ligada: a conta, o ponto verde e "Sincronizou há 12 min" com o botão Sincronizar agora (só Administrador) que gira enquanto pede e vira ✓; o número de 30 dias rola na entrada; a falha (erro, autorização expirada) fica num poço vermelho suave com o ícone; importando, as barras que sobem. Ações no rodapé do cartão (Conectar primário só na Meta Ads; Trocar outline; Desconectar ghost). Carregando: cartões-esqueleto com a geometria; erro de leitura com Tentar de novo. No diálogo de conectar, o par The Growth ⇄ fonte em cima do título; quando a conta conecta, as setas giram e viram ✓, e "Importando o histórico…" vem com as barras.
   Why: direção visual › Integrações (affectui-integracoes) e o pedido do Arthur para o vídeo de 21/10.
-  Impacts: `features/integrations/*` (`logo-da-fonte.tsx`, `logos/*.svg`, `abas-que-deslizam.tsx`, `par-de-conexao.tsx`, `cartao-de-fonte.tsx`, `integracoes-empresa-real.tsx`) · `estado-da-fonte.ts` ("Sincronizou há").
+  Impacts: `features/integrations/*` (`logo-da-fonte.tsx`, `logos/*.svg`, `par-de-conexao.tsx`, `cartao-de-fonte.tsx`, `integracoes-empresa-real.tsx`) · o `CabecalhoDaPagina`, as Tabs e o `EstadoVazio` da base · `estado-da-fonte.ts` ("Sincronizou há").
 
 ---
 

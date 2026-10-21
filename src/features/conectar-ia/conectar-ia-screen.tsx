@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react"
 import { Link } from "react-router"
 
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -111,12 +112,11 @@ export function ConectarIaScreen() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-      <header className="flex flex-col gap-1">
-        <h1 className={TIPO.titulo}>Conecte a The Growth à sua IA</h1>
-        <p className={cn(TIPO.corpo, "max-w-[65ch] text-ink-2")}>
-          Pergunte sobre a mídia, as metas e os achados das suas empresas direto no Claude ou no ChatGPT, com a sua assinatura. A IA lê pela The Growth OS, com o seu login, e só lê.
-        </p>
-      </header>
+      <CabecalhoDaPagina
+        caminho={[{ rotulo: "Integrações", para: "/integrations?categoria=ia" }]}
+        titulo="Conecte a The Growth à sua IA"
+        resumo="Pergunte sobre a mídia, as metas e os achados das suas empresas direto no Claude ou no ChatGPT, com a sua assinatura. A IA lê pela The Growth OS, com o seu login, e só lê."
+      />
 
       <Card className="shadow-e2 ring-0">
         <CardContent className="flex flex-col gap-3 text-sm">

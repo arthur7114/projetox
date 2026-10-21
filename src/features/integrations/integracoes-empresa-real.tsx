@@ -2,15 +2,17 @@ import { Check, RefreshCw, Search, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router"
 
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { StatusNote } from "@/components/domain/status-note"
 import { Cascata, ItemEmCascata } from "@/components/movimento/cascata"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import { Skeleton } from "@/components/ui/skeleton"
-import { AbasQueDeslizam } from "@/features/integrations/abas-que-deslizam"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CartaoCarregando, CartaoDeFonte } from "@/features/integrations/cartao-de-fonte"
 import { rotuloDoEstado } from "@/features/integrations/estado-da-fonte"
 import { ConectarFonteDialog, type AvisoDaFonte } from "@/features/integrations/conectar-fonte-dialog"
@@ -288,29 +290,39 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="relative flex flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div className="flex min-w-0 flex-col gap-1">
-            <h1 className={TIPO.titulo}>Integrações</h1>
-            {dados ? <p className={cn(TIPO.corpo, "text-ink-2")}>{resumo}</p> : erro ? <p className={cn(TIPO.corpo, "text-muted-foreground")}>Não foi possível ler as fontes agora.</p> : <Skeleton className="h-5 w-56" />}
-          </div>
-          <InputGroup className="h-8 w-full bg-card sm:max-w-64">
-            <InputGroupAddon>
-              <Search aria-hidden />
-            </InputGroupAddon>
-            <InputGroupInput type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar fonte" aria-label="Buscar fonte" />
-            {busca && (
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton size="icon-xs" onClick={() => setBusca("")} aria-label="Limpar busca">
-                  <X />
-                </InputGroupButton>
-              </InputGroupAddon>
-            )}
-          </InputGroup>
-        </div>
-        <AbasQueDeslizam rotulo="Categoria" grupo="integracoes" abas={CATEGORIAS.map((c) => ({ id: c.id, nome: c.nome }))} valor={categoria} aoEscolher={escolherCategoria} />
+      <div className="relative flex flex-col gap-4">
+        <CabecalhoDaPagina
+          titulo="Integrações"
+          resumo={dados ? resumo : erro ? "Não foi possível ler as fontes agora." : <span data-slot="skeleton" className="inline-block h-4 w-56 rounded-md align-middle" />}
+          acoes={
+            <InputGroup className="h-8 w-56 bg-card sm:w-64">
+                <InputGroupAddon>
+                  <Search aria-hidden />
+                </InputGroupAddon>
+                <InputGroupInput type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar fonte" aria-label="Buscar fonte" />
+                {busca && (
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupButton size="icon-xs" onClick={() => setBusca("")} aria-label="Limpar busca">
+                      <X />
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                )}
+              </InputGroup>
+          }
+          abas={
+            <Tabs value={categoria} onValueChange={(v) => escolherCategoria(v as Categoria)}>
+              <TabsList aria-label="Categoria">
+                {CATEGORIAS.map((c) => (
+                  <TabsTrigger key={c.id} value={c.id}>
+                    {c.nome}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          }
+        />
         <StatusNote message={nota} />
-      </header>
+      </div>
 
       {aviso && (
         <Alert variant={aviso.erro ? "destructive" : "default"}>
@@ -373,12 +385,17 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
           </Cascata>
         )}
         {nada && (
-          <div className="flex flex-col items-start gap-2">
-            <p className={TIPO.corpo}>Nenhuma fonte com “{busca.trim()}”.</p>
-            <Button variant="outline" size="xs" onClick={() => setBusca("")}>
-              Limpar busca
-            </Button>
-          </div>
+          <EstadoVazio
+            titulo={`Nenhuma fonte com “${busca.trim()}”`}
+            forma="grade"
+            acao={
+              <Button variant="outline" size="sm" onClick={() => setBusca("")}>
+                Limpar busca
+              </Button>
+            }
+          >
+            Busque pelo nome do sistema ou pelo que ele traz, como campanhas, pedidos ou negócios.
+          </EstadoVazio>
         )}
       </div>
 
