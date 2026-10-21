@@ -1,20 +1,24 @@
 import { Eye, EyeOff } from "lucide-react"
+import { m } from "motion/react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 
+import { CURVA, DURACAO } from "@/components/movimento/tokens"
+import { SYMBOL_BARS } from "@/components/shell/brand-paths"
 import { BrandWordmark } from "@/components/shell/brand-mark"
-import { Card, CardContent } from "@/components/ui/card"
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group"
 import { URL_PRIVACIDADE, URL_TERMOS } from "@/lib/conta/links"
 import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
-// Telas de conta (20 · 20.1 · 20.2 · 20.3 · PD-079): fora da shell, como a validação do certificado (09.3) e o
-// dashboard compartilhado (16.3). Logotipo no topo, um cartão centrado com o formulário e, no rodapé, os links dos
-// termos e da política.
+// Telas de conta (20 · 20.1 · 20.2 · 20.3 · PD-079 · PD-180): fora da shell, como a validação do certificado (09.3) e o
+// dashboard compartilhado (16.3). Na tela larga, duas metades: o painel da marca no oceano, com o logotipo e as três
+// barras que sobem uma vez sobre a grade de um gráfico (o momento autoral da entrada, PD-163), e o formulário no papel.
+// No celular, só o formulário, com o logotipo em cima. Rodapé com os links dos termos e da política.
 
 export function ContaLayout({ titulo, antes, children }: { titulo: string; antes?: ReactNode; children: ReactNode }) {
   const tituloRef = useRef<HTMLHeadingElement>(null)
-  // O mesmo cartão troca de estado ("Criar conta" → "Confirme seu e-mail"): o foco vai para o título novo. Na abertura,
-  // não: o foco é do primeiro campo, e tirá-lo dali contaria como sair do campo (o erro apareceria sem a pessoa agir).
+  // O mesmo formulário troca de estado ("Criar conta" → "Confirme seu e-mail"): o foco vai para o título novo. Na
+  // abertura, não: o foco é do primeiro campo, e tirá-lo dali contaria como sair do campo (o erro apareceria sem a pessoa agir).
   const tituloAnterior = useRef(titulo)
   useEffect(() => {
     if (tituloAnterior.current === titulo) return
@@ -23,28 +27,64 @@ export function ContaLayout({ titulo, antes, children }: { titulo: string; antes
   }, [titulo])
 
   return (
-    <main id="conteudo" className="flex min-h-svh flex-col items-center bg-canvas px-4 py-12">
-      <div className="flex w-full max-w-md flex-col gap-6">
-        <BrandWordmark className="h-5 self-center" />
-        <Card>
-          <CardContent className="flex flex-col gap-5">
+    <main id="conteudo" className="grid min-h-svh bg-card lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      <PainelDaMarca />
+      <div className="flex min-w-0 flex-col px-4 py-10 sm:px-10 lg:py-12">
+        <BrandWordmark className="h-5 self-center lg:hidden" />
+        <div className="flex flex-1 flex-col items-center justify-center py-10">
+          <div className="flex w-full max-w-sm flex-col gap-6">
             {antes}
-            <h1 ref={tituloRef} tabIndex={-1} className="font-display text-2xl font-semibold outline-none">
+            <h1 ref={tituloRef} tabIndex={-1} className={cn(TIPO.titulo, "outline-none")}>
               {titulo}
             </h1>
             {children}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
         <LinksLegais />
       </div>
     </main>
   )
 }
 
+/**
+ * O painel da marca (tela larga): o logotipo em branco no oceano e as três barras do símbolo, grandes, sobre as linhas de
+ * grade de um gráfico. As barras crescem da base uma vez, em sequência (600 ms cada, 90 ms entre elas), e param. Com
+ * movimento reduzido, já aparecem inteiras. Decorativo.
+ */
+function PainelDaMarca() {
+  const base = 83.2 // o pé das barras no espaço do símbolo (y + altura)
+  return (
+    <aside aria-hidden className="relative hidden min-h-svh flex-col justify-between overflow-hidden bg-brand-ocean p-12 lg:flex">
+      <BrandWordmark negative className="h-5 self-start" />
+      <svg viewBox="0 0 100 100" className="w-[min(24rem,64%)] self-start overflow-visible">
+        {[16.9, 36.65, 54.35].map((y) => (
+          <line key={y} x1="-8" x2="108" y1={y} y2={y} className="stroke-white/10" strokeWidth="0.35" vectorEffect="non-scaling-stroke" />
+        ))}
+        <line x1="-8" x2="108" y1={base} y2={base} className="stroke-white/25" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        {SYMBOL_BARS.map((b, i) => (
+          <m.rect
+            key={b.x}
+            x={b.x}
+            y={b.y}
+            width={b.w}
+            height={b.h}
+            rx={b.w / 2}
+            className={i === SYMBOL_BARS.length - 1 ? "fill-brand-aqua" : "fill-white"}
+            style={{ transformBox: "fill-box", transformOrigin: "50% 100%" }}
+            initial={{ scaleY: 0 }}
+            animate={{ scaleY: 1 }}
+            transition={{ duration: DURACAO.dado, ease: CURVA.chegada, delay: 0.15 + i * 0.09 }}
+          />
+        ))}
+      </svg>
+    </aside>
+  )
+}
+
 function LinksLegais() {
   if (!URL_TERMOS && !URL_PRIVACIDADE) return null
   return (
-    <nav aria-label="Termos" className="flex justify-center gap-6 text-xs text-muted-foreground">
+    <nav aria-label="Termos" className="flex justify-center gap-6 text-xs text-muted-foreground lg:justify-start">
       {URL_TERMOS && (
         <a href={URL_TERMOS} target="_blank" rel="noreferrer" className="hover:text-foreground hover:underline">
           Termos de uso

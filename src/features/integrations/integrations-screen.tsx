@@ -1,7 +1,8 @@
 import { Link } from "react-router"
 
+import { EstadoVazio } from "@/components/domain/estado-vazio"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { buttonVariants } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { IntegracoesDaEmpresaReal } from "@/features/integrations/integracoes-empresa-real"
 import { empresaAberta } from "@/lib/conta/empresa-aberta"
 import { cn } from "@/lib/utils"
@@ -15,18 +16,18 @@ export function IntegrationsScreen() {
 function IntegracoesSemEmpresa() {
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="font-display text-2xl font-semibold">Integrações</h1>
-        <p className="text-sm text-muted-foreground">As fontes de dado se conectam por empresa.</p>
-      </header>
-      <Card>
-        <CardContent className="flex flex-col items-start gap-3">
-          <p className="text-sm">Crie a primeira empresa para conectar a Meta Ads e ligar a IA.</p>
+      <CabecalhoDaPagina titulo="Integrações" resumo="As fontes de dado se conectam por empresa." />
+      <EstadoVazio
+        titulo="Nenhuma empresa ainda"
+        forma="grade"
+        acao={
           <Link to="/onboarding" className={cn(buttonVariants({ size: "sm" }))}>
             Criar empresa
           </Link>
-        </CardContent>
-      </Card>
+        }
+      >
+        Crie a primeira empresa para conectar a Meta Ads e ligar a IA.
+      </EstadoVazio>
     </div>
   )
 }
