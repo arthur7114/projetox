@@ -2,7 +2,7 @@ import { Chat, useChat } from "@ai-sdk/react"
 import { DefaultChatTransport, type FileUIPart } from "ai"
 import { ArrowLeft } from "lucide-react"
 import { m, useReducedMotion } from "motion/react"
-import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react"
+import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react"
 
 import { Message, MessageContent } from "@/components/ai-elements/message"
 import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
@@ -52,7 +52,18 @@ const NAO_SAIU = new Error("nao_saiu")
 /** O deslizar da caixa entre o topo e o fim da coluna: o tempo de layout da direção visual, sem quique. */
 const DESLIZE = { duration: 0.52, ease: CURVA.chegada } as const
 
-export function ConversaDoInicio({ empresa, modo, onModo }: { empresa: EmpresaReal; modo: ModoDoInicio; onModo: Dispatch<SetStateAction<ModoDoInicio>> }) {
+export function ConversaDoInicio({
+  empresa,
+  modo,
+  onModo,
+  contexto,
+}: {
+  empresa: EmpresaReal
+  modo: ModoDoInicio
+  onModo: Dispatch<SetStateAction<ModoDoInicio>>
+  /** A cabine recolhida no topo da conversa (os números de que se fala · PD-194). */
+  contexto?: ReactNode
+}) {
   const { screen, continuarConversa } = useAskContext()
   const { periodo, comparar } = usePeriodoReal()
   const { dados: ia } = useIa(empresa.id)
@@ -124,6 +135,7 @@ export function ConversaDoInicio({ empresa, modo, onModo }: { empresa: EmpresaRe
       modo={modo}
       onModo={onModo}
       onAbrirNoPainel={abrirNoPainel}
+      contexto={contexto}
     />
   )
 }
@@ -146,6 +158,7 @@ function Conversa({
   modo,
   onModo,
   onAbrirNoPainel,
+  contexto,
 }: {
   chat: Chat<MensagemDaIa>
   empresa: string
@@ -165,6 +178,7 @@ function Conversa({
   modo: ModoDoInicio
   onModo: Dispatch<SetStateAction<ModoDoInicio>>
   onAbrirNoPainel: () => void
+  contexto?: ReactNode
 }) {
   const { messages, status, stop } = useChat<MensagemDaIa>({ chat })
   const reduzido = useReducedMotion()
@@ -311,20 +325,27 @@ function Conversa({
           onAnimationComplete={() => onModo((m) => (m === "voltando" ? "painel" : m))}
         >
           {/* O topo da conversa: a volta ao painel sempre à vista (gruda ao rolar, com o fundo do canvas). */}
-          <div className="sticky top-0 z-10 -mx-2 flex items-center justify-between gap-2 bg-canvas px-0 py-2" data-slot="topo-da-conversa">
-            <Button type="button" variant="ghost" size="sm" onClick={voltarAoPainel} aria-keyshortcuts="Escape">
-              <ArrowLeft data-icon="inline-start" />
-              Voltar ao painel
-            </Button>
-            {!ocupada && !naFila && messages.length > 0 && (
-              <Button type="button" variant="ghost" size="sm" onClick={onAbrirNoPainel} className="text-muted-foreground">
-                Abrir no Perguntar à IA
+          {/* O topo grudado tem só a volta; a cabine recolhida (os números de que se fala · PD-194) vem logo embaixo e
+              rola com a conversa longa, para o topo grudado não comer a altura da leitura. */}
+          <div className="sticky top-0 z-10 bg-canvas py-2" data-slot="topo-da-conversa">
+            <div className="-mx-2 flex items-center justify-between gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={voltarAoPainel} aria-keyshortcuts="Escape">
+                <ArrowLeft data-icon="inline-start" />
+                Voltar ao painel
               </Button>
-            )}
+              {!ocupada && !naFila && messages.length > 0 && (
+                <Button type="button" variant="ghost" size="sm" onClick={onAbrirNoPainel} className="text-muted-foreground">
+                  Abrir no Perguntar à IA
+                </Button>
+              )}
+            </div>
           </div>
+          {contexto}
 
-          {/* A conversa ocupa a página: a bolha da pessoa à direita e a resposta na largura da coluna, turno a turno. */}
-          <section aria-label="Conversa com a IA" aria-live="polite" className="flex flex-1 flex-col gap-6 pt-4 pb-8" data-slot="resposta-do-inicio">
+          {/* A conversa ocupa a página: a bolha da pessoa à direita e a resposta na largura da coluna, turno a turno.
+              Assentada embaixo, junto da caixa (PD-194): a resposta curta não fica no alto com um vão até a caixa; a
+              conversa cresce para cima, como a de um mensageiro, e a página rola quando passa da tela. */}
+          <section aria-label="Conversa com a IA" aria-live="polite" className="flex flex-1 flex-col justify-end gap-6 pt-6 pb-6" data-slot="resposta-do-inicio">
             {messages.map((m) => {
               if (m.role === "user") {
                 const imagens = imagensDaMensagem(m).length

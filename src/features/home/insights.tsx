@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils"
 //
 // Equilibradas (PD-185): até três linhas por coluna, cada dado em até duas linhas; o resto abre ali mesmo ("Ver mais 2")
 // ou, nos achados, em Achados ("Ver todos"). As colunas não esticam até a mais alta: a vazia fica compacta, sem buraco.
+// Com duas ou mais linhas em Precisa de ação, ela fica larga (7/12) e Pode melhorar e Indo bem empilham ao lado (PD-194).
 //
 //   ┌▓ ✕ Precisa de ação  3   Ver todos ┐ ┌▓ ● Pode melhorar  2 ┐ ┌▓ ✓ Indo bem  2 ┐
 //   │ CPA +60% na Prospecção          → │ │ …                    │ │ …               │
@@ -156,6 +157,10 @@ export function Insights({
     ] satisfies Grupo[]
   ).filter((g) => g.id === "acao" || g.itens.length > 0)
   const total = grupos.reduce((n, g) => n + g.total, 0)
+  // Com Precisa de ação cheio (duas linhas ou mais) e outro grupo, ele leva a coluna larga e os outros empilham ao lado
+  // (PD-194): três colunas iguais deixavam a de ação com 3 linhas e as outras com 1, e um buraco embaixo delas.
+  const [primeiro, ...resto] = grupos
+  const lado = primeiro.id === "acao" && primeiro.itens.length >= 2 && resto.length > 0
   return (
     <section aria-labelledby="insights-titulo" className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
@@ -165,14 +170,29 @@ export function Insights({
         {/* Uma atribuição só (PD-046), e só quando a IA escreveu algo da seção. */}
         {ia && melhorar.length + bem.length > 0 && <span className="text-xs text-muted-foreground">leitura por IA</span>}
       </div>
-      <div className={cn("grid items-start gap-4", grupos.length === 2 && "lg:grid-cols-2", grupos.length === 3 && "lg:grid-cols-3")}>
+      <div className={cn("grid items-start gap-4", lado ? "lg:grid-cols-12" : grupos.length === 2 ? "lg:grid-cols-2" : grupos.length === 3 && "lg:grid-cols-3")}>
         {/* As colunas entram em cascata, na ordem de leitura, uma vez. */}
         <Cascata>
-          {grupos.map((g, i) => (
-            <ItemEmCascata key={g.id} i={i} className="flex min-w-0">
-              <Coluna g={g} moeda={moeda} achados={achados} />
-            </ItemEmCascata>
-          ))}
+          {lado ? (
+            <>
+              <ItemEmCascata i={0} className="flex min-w-0 lg:col-span-7">
+                <Coluna g={primeiro} moeda={moeda} achados={achados} />
+              </ItemEmCascata>
+              <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
+                {resto.map((g, i) => (
+                  <ItemEmCascata key={g.id} i={i + 1} className="flex min-w-0">
+                    <Coluna g={g} moeda={moeda} achados={achados} />
+                  </ItemEmCascata>
+                ))}
+              </div>
+            </>
+          ) : (
+            grupos.map((g, i) => (
+              <ItemEmCascata key={g.id} i={i} className="flex min-w-0">
+                <Coluna g={g} moeda={moeda} achados={achados} />
+              </ItemEmCascata>
+            ))
+          )}
         </Cascata>
       </div>
     </section>
