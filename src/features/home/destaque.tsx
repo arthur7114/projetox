@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp } from "lucide-react"
+import { useMemo } from "react"
 import { Area, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts"
 import { Link } from "react-router"
 
@@ -45,7 +46,7 @@ export function Destaque({
   faixaDoPeriodo: string
   className?: string
 }) {
-  const desenho = useDesenhoDoGrafico()
+  const desenho = useDesenhoDoGrafico(useMemo(() => JSON.stringify([dias, mes?.projecao ?? null, mes?.alvo ?? null]), [dias, mes?.projecao, mes?.alvo]))
   const moeda = w.moeda ?? "BRL"
   const valor = w.dados.valor
   const v = w.comparacao ? variacao(valor, w.dados.anterior, w.dados.melhor) : null
@@ -125,7 +126,7 @@ export function Destaque({
         {/* A área ocupa o que sobra da altura do cartão (a mesma dos quatro números ao lado): o acumulado é o desenho. */}
         <div className="flex min-h-0 flex-1 flex-col justify-end gap-2">
           <p className="sr-only">{descricao}</p>
-          <ChartContainer config={grafico} className="aspect-auto min-h-28 w-full flex-1 [&_.recharts-surface]:overflow-visible">
+          <ChartContainer data-desenhando={desenho.desenhando || undefined} config={grafico} className="aspect-auto min-h-28 w-full flex-1 [&_.recharts-surface]:overflow-visible">
             <ComposedChart data={pontos} margin={{ top: 6, right: 2, left: 2, bottom: 2 }} accessibilityLayer={false}>
               <defs>
                 <linearGradient id="destaque-area" x1="0" y1="0" x2="0" y2="1">

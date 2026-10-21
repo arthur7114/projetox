@@ -144,7 +144,7 @@ function Campanha({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao
           </>
         }
         acoes={
-          <div className="flex max-w-[calc(100vw-2*var(--margem-pagina))] flex-wrap items-center gap-2" role="toolbar" aria-label="Ações da campanha">
+          <div className="flex min-w-0 flex-wrap items-center gap-2" role="toolbar" aria-label="Ações da campanha">
             <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
               Perguntar à IA
             </Button>

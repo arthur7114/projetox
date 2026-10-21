@@ -213,7 +213,8 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
       dados: {
         valor: valorDe(id, atual),
         ...(anterior ? { anterior: valorDe(id, anterior) } : {}),
-        ...(meta !== undefined ? { meta } : {}),
+        // A meta do mês; na métrica que acumula, lida pelo ritmo (o mesmo de Metas): "✓ no ritmo" e "55% da meta de 242".
+        ...(meta !== undefined ? { meta, ...(def.cumulativa ? { ritmo: mes.fracao } : {}) } : {}),
         melhor: melhorDe(def),
         sparkline: (dados?.dias ?? []).map((d) => valorDe(id, d)),
       },

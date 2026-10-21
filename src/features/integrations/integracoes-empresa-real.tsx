@@ -268,7 +268,7 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
 
   // Sem conector, ou com o conector sem o app neste deploy: "Em breve" (PD-095).
   const real = (f: FonteDoCatalogo) => !!f.id && (disponivel(f.id) || !!conexaoDe(f.id))
-  const cartao = (f: FonteDoCatalogo) => {
+  const cartao = (f: FonteDoCatalogo, largo = false) => {
     if (!real(f)) return <CartaoDeFonte fonte={f} emBreve />
     const ff = f as FonteDoCatalogo & { id: IdDaFonte }
     const c = conexaoDe(ff.id)
@@ -279,6 +279,7 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
         resumo={resumos[ff.id]}
         acoes={acoesDe(ff, c)}
         sincronizar={admin && c?.estado === "ativa" ? <SincronizarAgora nome={ff.nome} aoPedir={() => sincronizarAgora(ff.id)} /> : null}
+        largo={largo}
       />
     )
   }
@@ -363,9 +364,10 @@ export function IntegracoesDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) 
             {noTopo.length > 0 && (
               <GrupoDeFontes id="conectadas" titulo="Conectadas" descricao="Sincronizam sozinhas, de hora em hora.">
                 <div className={GRADE_DE_CARTOES}>
+                  {/* Uma conectada só ocupa a linha inteira, com o número ao lado (sem o vazio à direita). */}
                   {noTopo.map((f) => (
-                    <ItemEmCascata key={f.nome} i={ordem.indexOf(f)} className={real(f) ? "h-full" : "self-start"}>
-                      {cartao(f)}
+                    <ItemEmCascata key={f.nome} i={ordem.indexOf(f)} className={cn(real(f) ? "h-full" : "self-start", noTopo.length === 1 && "col-span-full")}>
+                      {cartao(f, noTopo.length === 1)}
                     </ItemEmCascata>
                   ))}
                 </div>

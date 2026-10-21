@@ -136,6 +136,30 @@ async function miniaturaCarregada(escopo, ms = 10000) {
   if (!(await visivel(img, ms))) return false
   return ate(() => img.evaluate((i) => i.complete && i.naturalWidth > 0), 8000)
 }
+/**
+ * A foto espera o desenho (PD-163): enquanto um gráfico se desenha, a superfície leva `data-desenhando` (a janela de
+ * 600 ms e as séries), e a foto sairia com a linha pela metade. Toda foto de página do roteiro passa por aqui.
+ */
+async function esperarOsGraficos(p, ms = 5000) {
+  await p.waitForFunction(() => !document.querySelector("[data-desenhando]"), null, { timeout: ms, polling: 100 }).catch(() => {})
+}
+function fotoQueEspera(p) {
+  const tirar = p.screenshot.bind(p)
+  p.screenshot = async (opcoes) => {
+    await esperarOsGraficos(p)
+    return tirar(opcoes)
+  }
+}
+/** Os gráficos da tela terminaram desenhados: nenhum desenhando e nenhuma linha com o tracejado da animação (cortada). */
+async function graficosInteiros(p) {
+  await esperarOsGraficos(p)
+  return p.evaluate(() => {
+    const desenhando = document.querySelector("[data-desenhando]")
+    const cortada = [...document.querySelectorAll(".recharts-surface path")].some((c) => /px/.test(c.getAttribute("stroke-dasharray") ?? ""))
+    return !desenhando && !cortada && document.querySelectorAll(".recharts-surface").length > 0
+  })
+}
+
 /** As fotos da tela em 1440 e 390 px (auditar-tela), com a conferência de rolagem lateral; volta ao tamanho de antes. */
 async function fotosEm(p, foto, preparar) {
   const antes = p.viewportSize()
@@ -226,6 +250,8 @@ async function novaAba(viewport = { width: 1280, height: 860 }, { ditado = true 
       return r
     }
   })
+  // Toda aba do contexto (a do link, a com ditado) tira a foto depois de os gráficos terminarem de desenhar.
+  ctx.on("page", fotoQueEspera)
   const page = await ctx.newPage()
   page.on("console", (m) => {
     // Com o endereço do recurso que falhou: o 410 e o 429 esperados só valem nos seus endereços (fim do roteiro).
@@ -605,6 +631,8 @@ try {
   ok(await visivel(a.getByRole("region", { name: "Achados da campanha" }).getByRole("link", { name: "CPA +60% na Prospecção" })), "os achados da campanha")
   ok(await visivel(a.getByRole("table", { name: /Conjuntos de anúncios de Prospecção/ }).getByText("Interesses")), "os conjuntos da campanha")
   await a.screenshot({ path: `${FOTOS}/02.3-campanha-real.png`, fullPage: true })
+  // O cabeçalho da base (CabecalhoDaPagina): no celular, as três ações descem para baixo do resumo e quebram a linha.
+  ok(await noCelular(a, "02.3-campanha"), "a campanha em 390 px, sem rolagem lateral")
   // ── 4d. Criativos da campanha (PD-152 a PD-156 · requisitos do William): cartões, lista e matriz, avaliação, filtro
   // pelo conjunto, gráficos por criativo e por idade e gênero, a leitura por interesse e intenção, o detalhe e a análise
   // do criativo pela IA do espaço, guardada. A Prospecção otimiza compra: o resultado é "Compras".
@@ -997,7 +1025,12 @@ try {
   await a.waitForURL(/\/dashboards\/marketing$/)
   ok(await visivel(a.getByRole("heading", { name: "Marketing", level: 1 })), "abrir o predefinido")
   ok(await visivel(a.getByRole("table", { name: "Campanhas" }).getByText("Prospecção").first(), 15000), "as peças calculadas no servidor com o dado da Meta Ads")
+  // O pé do dashboard (PD-170): a caixa de conversa de verdade, nunca o retângulo do carregamento.
+  ok(await visivel(a.getByRole("textbox", { name: "Pergunte sobre este dashboard" })), "o pé do dashboard com a caixa de conversa")
+  // O gráfico que se desenha termina desenhado (PD-163): a linha inteira, sem o tracejado da animação.
+  ok(await graficosInteiros(a), "Investimento e resultado por dia terminam desenhados")
   await a.screenshot({ path: `${FOTOS}/16.1-predefinido.png`, fullPage: true })
+  ok(await fotosEm(a, "16.1-marketing"), "o Marketing em 1440 e 390 px, sem rolagem lateral (o cabeçalho, os gráficos e a caixa no pé)")
   // A visão da tela: só um tipo de campanha (PD-151). A Prospecção é de vendas (objetivo OUTCOME_SALES).
   await a.getByRole("combobox", { name: "Tipo de campanha" }).click()
   await a.getByRole("option", { name: "Captação de leads" }).click()
@@ -1005,6 +1038,7 @@ try {
   await a.getByRole("combobox", { name: "Tipo de campanha" }).click()
   await a.getByRole("option", { name: "Vendas" }).click()
   ok(await visivel(a.getByRole("table", { name: "Campanhas" }).getByText("Prospecção").first(), 15000), "e com o tipo da campanha, ela volta")
+  ok(await graficosInteiros(a), "e, trocada a visão, os gráficos terminam desenhados de novo")
   // Os modelos novos: o funil do e-commerce, os públicos e a variação por dia.
   await a.goto(`${APP}/dashboards/funil-ecommerce`)
   ok(await visivel(a.locator('[data-slot="widget"][data-tipo="funil"]').getByText("Carrinhos"), 15000), "Funil do e-commerce: as etapas das ações da Meta (page view, carrinho)")

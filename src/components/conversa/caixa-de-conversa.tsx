@@ -1,5 +1,5 @@
 import type { ChatStatus } from "ai"
-import { ArrowUp, Mic, Paperclip, X } from "lucide-react"
+import { ArrowUp, Mic, Paperclip, Square, X } from "lucide-react"
 import { useEffect, useState, type ReactNode, type RefObject } from "react"
 
 import {
@@ -17,6 +17,7 @@ import {
 } from "@/components/ai-elements/prompt-input"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { useDitado } from "@/components/conversa/use-ditado"
+import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { SYMBOL_BARS } from "@/components/shell/brand-paths"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -199,6 +200,26 @@ function NivelDaVoz({ nivel }: { nivel: number | null }) {
   )
 }
 
+/** A troca dos ícones do envio: escala e opacidade em 160 ms; sem movimento pedido, só a opacidade. */
+const TROCA = "col-start-1 row-start-1 transition-[opacity,scale] duration-(--dur-2) ease-(--ease-out) motion-reduce:transition-opacity"
+
+/**
+ * O ícone do envio: a seta; com a IA trabalhando, as barras da marca subindo em branco (o sinal de trabalho, PD-163),
+ * e com a resposta que dá para parar, o quadrado do Parar no hover e no foco.
+ */
+function IconeDoEnvio({ trabalhando, podeParar }: { trabalhando: boolean; podeParar: boolean }) {
+  return (
+    <span aria-hidden className="grid size-4 place-items-center">
+      <ArrowUp className={cn(TROCA, "size-4", trabalhando && "scale-50 opacity-0")} />
+      <BarrasDaMarca
+        modo={trabalhando ? "trabalhando" : "parado"}
+        className={cn(TROCA, "size-4 fill-current", !trabalhando && "scale-50 opacity-0", podeParar && "group-hover/enviar:scale-50 group-hover/enviar:opacity-0 group-focus-visible/enviar:scale-50 group-focus-visible/enviar:opacity-0")}
+      />
+      {podeParar && <Square className={cn(TROCA, "size-3 scale-50 fill-current opacity-0 group-hover/enviar:scale-100 group-hover/enviar:opacity-100 group-focus-visible/enviar:scale-100 group-focus-visible/enviar:opacity-100")} />}
+    </span>
+  )
+}
+
 /** O microfone: ditado em português. Some quando o navegador não tem reconhecimento de fala. Esc para. */
 function BotaoDoMicrofone({ valor, onValor, desligado, onErro }: { valor: string; onValor: (v: string) => void; desligado: boolean; onErro: (e: string | null) => void }) {
   const { suportado, ouvindo, alternar, parar, erro, nivel } = useDitado(valor, onValor)
@@ -255,15 +276,16 @@ export function CaixaDeConversa({
   }, [autoFoco, id])
 
   const desligadas = bloqueado || desligado || enviando || busy
-  // A conversa vazia: até 4 chips abaixo da caixa (32 px, hairline, 13 px · direção visual de 20/10 › 3.1).
+  // A conversa vazia: até 4 chips abaixo da caixa (32 px, hairline, 13 px · direção visual de 20/10 › 3.1). Quebram a
+  // linha na largura da caixa (no celular, duas linhas), em vez de sair cortados pela borda da tela.
   const chipsAbaixo = sugestoesAbaixo && !sugestoesEmLinhas && sugestoes.length > 0 && onSugestao && (
-    <Suggestions aria-label="Sugestões">
+    <div role="group" aria-label="Sugestões" className="flex flex-wrap gap-2">
       {sugestoes.slice(0, 4).map((s) => (
         <Suggestion key={s} suggestion={s} onClick={onSugestao} disabled={desligadas} size="sm" className="h-8 rounded-md px-3 text-[13px] font-normal">
           {inicial(s)}
         </Suggestion>
       ))}
-    </Suggestions>
+    </div>
   )
 
   return (
@@ -328,15 +350,18 @@ export function CaixaDeConversa({
             <BotaoDoMicrofone valor={valor} onValor={onValor} desligado={enviando || bloqueado || desligado} onErro={setErroDoDitado} />
             {dica && <span className="hidden px-1 text-[11px] text-muted-foreground sm:inline">Enter envia; Shift+Enter quebra a linha</span>}
           </PromptInputTools>
-          {/* Subindo as imagens, o botão mostra o andamento; com a resposta em andamento, vira Parar. */}
+          {/* Enviar vira Parar no mesmo lugar enquanto a IA trabalha (direção visual › 3.1 e 3.10): as barras da marca
+              sobem no lugar da seta, sem nada girando, e o quadrado do Parar aparece ao passar o mouse ou com o foco. Subindo
+              as imagens, as barras sem o Parar. A troca é por escala e opacidade. */}
           <PromptInputSubmit
             status={enviando ? "submitted" : status}
             disabled={enviando || ((bloqueado || desligado) && !busy)}
             onClick={busy && onParar ? (e) => (e.preventDefault(), onParar()) : undefined}
             aria-label={enviando ? "Enviando as imagens" : busy ? "Parar" : "Enviar"}
-            className="rounded-full"
+            aria-busy={busy || enviando || undefined}
+            className="group/enviar rounded-full"
           >
-            {busy || enviando ? undefined : <ArrowUp className="size-4" />}
+            <IconeDoEnvio trabalhando={busy || enviando} podeParar={busy && !!onParar && !enviando} />
           </PromptInputSubmit>
         </PromptInputFooter>
       </PromptInput>

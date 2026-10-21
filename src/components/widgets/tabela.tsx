@@ -37,7 +37,7 @@ export function Tabela({ w, cx }: { w: WidgetDo<"tabela">; cx: ContextoDoWidget 
         const rotulo = texto(l.celulas[primeira.id])
         return (
           <span className="flex max-w-80 items-center gap-2">
-            {comMiniatura && <Miniatura src={l.miniatura} alt={rotulo} formato={l.formato} className="size-9" />}
+            {comMiniatura && <Miniatura src={l.miniatura} alt={rotulo} formato={l.formato} className="size-10" />}
             {l.link && !cx.somenteLeitura ? (
               <Link to={l.link} className="truncate font-medium underline-offset-2 hover:underline focus-visible:underline focus-visible:outline-none">
                 {rotulo}

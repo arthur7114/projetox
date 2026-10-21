@@ -31,7 +31,8 @@ function Chave({ meta, children }: { meta?: boolean; children: ReactNode }) {
  */
 export function ReportChart({ grafico, moeda }: { grafico: Grafico; moeda?: string | null }) {
   // O acumulado sobe da base em 600 ms (PD-163); o ponto do último dia entra quando a área termina de desenhar.
-  const desenho = useDesenhoDoGrafico()(0)
+  const desenhoDoGrafico = useDesenhoDoGrafico(grafico.pontos)
+  const desenho = desenhoDoGrafico(0)
   const [desenhado, setDesenhado] = useState(false)
   const ultimo = grafico.pontos[grafico.pontos.length - 1]
   if (!ultimo) return null
@@ -54,7 +55,7 @@ export function ReportChart({ grafico, moeda }: { grafico: Grafico; moeda?: stri
   return (
     <div className="flex flex-col gap-1.5 pt-1">
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className="aspect-auto h-36 w-full">
+      <ChartContainer data-desenhando={desenhoDoGrafico.desenhando || undefined} config={config} className="aspect-auto h-36 w-full">
         <AreaChart data={data} margin={{ top: 8, right: 16, left: 16, bottom: 0 }} title={grafico.nome} desc={desc} accessibilityLayer={false}>
           {/* Só o eixo dos dias, em hairline: o valor do último dia está nos indicadores acima. */}
           <XAxis dataKey="day" ticks={ticks} interval={0} tickLine={false} axisLine={{ stroke: "var(--border)" }} tickMargin={6} fontSize={11} />

@@ -59,6 +59,7 @@ export function CartaoDeFonte({
   emBreve,
   acoes,
   sincronizar,
+  largo = false,
 }: {
   fonte: FonteDoCatalogo
   conexao?: Conexao
@@ -67,6 +68,11 @@ export function CartaoDeFonte({
   acoes?: ReactNode
   /** O botão de sincronizar agora, ao lado do frescor (só com a fonte ativa e para quem administra). */
   sincronizar?: ReactNode
+  /**
+   * Sozinho na linha (a única fonte conectada): na área larga, a fonte à esquerda e o número dos últimos 30 dias à
+   * direita, com a minilinha maior, em vez de um cartão estreito com a linha vazia ao lado.
+   */
+  largo?: boolean
 }) {
   if (emBreve)
     return (
@@ -83,9 +89,10 @@ export function CartaoDeFonte({
   const ativa = conexao?.estado === "ativa"
   const importando = conexao?.estado === "primeira_sincronizacao"
   const falha = conexao?.estado === "erro" || conexao?.estado === "autorizacao_expirada"
+  const emDuas = largo && !!resumo && ligada
   return (
     <Card size="sm" role="group" aria-labelledby={idDoTitulo(fonte)} data-fonte={fonte.id} className="h-full gap-0 py-0 shadow-e1 ring-0">
-      <div className="flex flex-1 flex-col gap-4 p-4">
+      <div className={cn("flex flex-1 flex-col gap-4 p-4", emDuas && "@3xl:grid @3xl:grid-cols-2 @3xl:content-start @3xl:gap-x-8 @3xl:p-5")}>
         <Topo fonte={fonte} estado={<StatusBadge status={rotuloDoEstado(conexao)} className="shrink-0" />} />
 
         {ligada || falha ? (
@@ -114,12 +121,12 @@ export function CartaoDeFonte({
 
         {resumo && ligada && (
           // O número principal dos últimos 30 dias, com a minilinha da biblioteca de widgets (PD-104): a fonte entregando.
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-4 rounded-lg bg-muted/60 px-3 py-2.5">
+          <div className={cn("grid grid-cols-[auto_minmax(0,1fr)] items-end gap-4 rounded-lg bg-muted/60 px-3 py-2.5", emDuas && "@3xl:col-start-2 @3xl:row-span-3 @3xl:row-start-1 @3xl:items-center @3xl:gap-6 @3xl:px-5 @3xl:py-4")}>
             <div className="flex flex-col gap-0.5">
-              <NumeroQueRola valor={formatar(resumo.unidade, resumo.valor, conexao?.moeda ?? "BRL")} decimaisMenores className={TIPO.kpiCompacto} />
+              <NumeroQueRola valor={formatar(resumo.unidade, resumo.valor, conexao?.moeda ?? "BRL")} decimaisMenores className={cn(TIPO.kpiCompacto, emDuas && "@3xl:text-2xl/7")} />
               <span className={cn(TIPO.meta, "text-muted-foreground")}>{resumo.rotulo} nos últimos 30 dias</span>
             </div>
-            <MiniLinha valores={resumo.serie} cor="var(--primary)" />
+            <MiniLinha valores={resumo.serie} cor="var(--primary)" className={emDuas ? "@3xl:h-16" : undefined} />
           </div>
         )}
 

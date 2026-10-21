@@ -357,8 +357,14 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
     (el: HTMLDivElement | null) => {
       if (!el || no.parentElement === el) return
       el.appendChild(no)
-      // Abrir, expandir ou recolher leva o foco ao campo (PD-025), como na primeira abertura.
-      requestAnimationFrame(() => composer()?.focus())
+      requestAnimationFrame(() => {
+        // Mudar o nó de lugar zera a rolagem: a conversa reaberta (abrir, expandir, recolher) volta ao fim, onde estava a
+        // última resposta, sem rolar até lá.
+        const rolagem = no.querySelector<HTMLElement>('[role="log"]')?.firstElementChild
+        if (rolagem instanceof HTMLElement) rolagem.scrollTop = rolagem.scrollHeight
+        // Abrir, expandir ou recolher leva o foco ao campo (PD-025), como na primeira abertura.
+        composer()?.focus({ preventScroll: true })
+      })
     },
     [no, composer],
   )

@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
+import { EsqueletoDaCaixa } from "@/components/conversa/esqueleto-da-caixa"
 import { StatusNote } from "@/components/domain/status-note"
 import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
@@ -37,8 +38,13 @@ import { TIPO } from "@/styles/tipo"
 // ao trocar o período ou a visão, ficam na tela até o dado novo chegar (o número rola do valor que estava). No pé,
 // "Pergunte sobre este dashboard": a pergunta vai ao Perguntar à IA com o contexto das peças (PD-170).
 
-/** A caixa de conversa (AI Elements) carrega sob demanda: o dashboard abre sem ela (CLAUDE.md › IA e conversa). */
-const CaixaDeConversa = lazy(() => import("@/components/conversa/caixa-de-conversa").then((m) => ({ default: m.CaixaDeConversa })))
+/**
+ * A caixa de conversa (AI Elements) carrega sob demanda: o dashboard abre sem ela (CLAUDE.md › IA e conversa). O código
+ * começa a vir quando o dashboard abre, junto com os números, para a caixa já estar pronta quando o pé aparece.
+ */
+const carregarCaixa = () => import("@/components/conversa/caixa-de-conversa")
+const CaixaDeConversa = lazy(() => carregarCaixa().then((m) => ({ default: m.CaixaDeConversa })))
+const SUGESTOES_DO_DASHBOARD = ["O que mais mudou no período?", "Qual campanha puxou o resultado?", "Onde dá para gastar menos?"]
 
 /** Fora do menu (PD-044): o caminho leva de volta a Dashboards. */
 const CAMINHO = [{ rotulo: "Dashboards", para: "/dashboards" }]
@@ -135,6 +141,10 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
     const t = setTimeout(() => setNota(null), 4000)
     return () => clearTimeout(t)
   }, [nota])
+  // A caixa do pé vem junto com o dashboard, não só quando os números chegam (sem o retângulo vazio no pé).
+  useEffect(() => {
+    void carregarCaixa().catch(() => undefined)
+  }, [])
 
   if (erro === "nao_encontrado" || erro === "sem_permissao")
     return (
@@ -158,6 +168,7 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
   const favorito = favoritos.eFavorito(d.id)
   const dadoAte = textoDoDadoAte(naTela?.dadoAte ?? aberto?.dadoAte ?? null)
   const alvo: Alvo = { id: d.id, titulo: d.titulo, links: links.length }
+  const pedirMudanca = `/dashboards/novo?de=${encodeURIComponent(d.id)}`
   const paraQuem = personalizado ? (d.pedido ? `Pedido: “${d.pedido}”` : d.descricao) : d.paraQuem
   const fontesDoDashboard = [nomesDasFontes(fontesDaLinha(d)), pronto ? dadoAte : null].filter(Boolean).join(", ")
   const resumo = pronto ? resumoDoTopo(pecasDaVisao, naTela?.pecas ?? null, moeda) : null
@@ -209,8 +220,7 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
           </>
         }
         acoes={
-          // No celular as ações quebram linha dentro da largura da tela (o grupo da base não encolhe).
-          <div className="flex max-w-[calc(100vw-2*var(--margem-pagina))] flex-wrap items-center gap-2">
+          <>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -221,13 +231,14 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
             >
               <Star className={cn("transition-[color,fill] duration-(--dur-2)", favorito && "fill-current text-foreground")} />
             </Button>
+            {/* No celular ficam a estrela, Compartilhar e o ⋯; Pedir mudança e Enviar como relatório vão para o ⋯. */}
             {pronto && (
-              <Link to={`/dashboards/novo?de=${encodeURIComponent(d.id)}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
+              <Link to={pedirMudanca} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "max-sm:hidden")}>
                 Pedir mudança
               </Link>
             )}
             {pronto && (
-              <Link to={relatorioDoDashboard(d.id)} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+              <Link to={relatorioDoDashboard(d.id)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "max-sm:hidden")}>
                 Enviar como relatório
               </Link>
             )}
@@ -236,22 +247,37 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
                 {links.length ? `Compartilhado · ${links.length}` : "Compartilhar"}
               </Button>
             )}
-            {personalizado && (
+            {(personalizado || pronto) && (
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Mais ações para ${d.titulo}`} />}>
+                <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Mais ações para ${d.titulo}`} className={cn(!personalizado && "sm:hidden")} />}>
                   <MoreHorizontal />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => setRenomear(alvo)}>Renomear</DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem variant="destructive" onClick={() => setExcluir(alvo)}>
-                    Excluir
-                  </DropdownMenuItem>
+                  {pronto && (
+                    <>
+                      <DropdownMenuItem className="sm:hidden" onClick={() => navigate(pedirMudanca)}>
+                        Pedir mudança
+                      </DropdownMenuItem>
+                      <DropdownMenuItem className="sm:hidden" onClick={() => navigate(relatorioDoDashboard(d.id))}>
+                        Enviar como relatório
+                      </DropdownMenuItem>
+                      {personalizado && <DropdownMenuSeparator className="sm:hidden" />}
+                    </>
+                  )}
+                  {personalizado && (
+                    <>
+                      <DropdownMenuItem onClick={() => setRenomear(alvo)}>Renomear</DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem variant="destructive" onClick={() => setExcluir(alvo)}>
+                        Excluir
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
             <StatusNote message={nota} />
-          </div>
+          </>
         }
         abas={pronto && temMidia ? visao : undefined}
       />
@@ -311,21 +337,23 @@ function PergunteSobreODashboard({ titulo }: { titulo: string }) {
     perguntar(q.trim())
     setTexto("")
   }
+  const placeholder = `Pergunte sobre os números de ${titulo}`
   return (
     <section aria-labelledby="pergunte-sobre-o-dashboard" className={cn(COLUNA_DA_CONVERSA, "flex flex-col gap-3 pt-6")}>
       <h2 id="pergunte-sobre-o-dashboard" className={TIPO.secao}>
         Pergunte sobre este dashboard
       </h2>
-      <Suspense fallback={<Skeleton className="h-14 w-full rounded-xl" />}>
+      {/* Enquanto o código da caixa chega, a forma dela (papel, texto de ajuda, envio e sugestões), nunca um bloco cinza. */}
+      <Suspense fallback={<EsqueletoDaCaixa placeholder={placeholder} sugestoes={SUGESTOES_DO_DASHBOARD} />}>
         <CaixaDeConversa
           id="pergunta-do-dashboard"
           valor={texto}
           onValor={setTexto}
           onEnviar={(m) => enviar(m.text)}
-          placeholder={`Pergunte sobre os números de ${titulo}`}
+          placeholder={placeholder}
           rotulo="Pergunte sobre este dashboard"
           anexos={false}
-          sugestoes={texto ? [] : ["O que mais mudou no período?", "Qual campanha puxou o resultado?", "Onde dá para gastar menos?"]}
+          sugestoes={texto ? [] : SUGESTOES_DO_DASHBOARD}
           onSugestao={enviar}
           sugestoesAbaixo
         />

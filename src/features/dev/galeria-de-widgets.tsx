@@ -1,5 +1,7 @@
 import { EXEMPLOS } from "@shared/widgets/exemplos"
 import { NOME_DO_TIPO } from "@shared/widgets/esquema"
+import { CaixaDeConversa } from "@/components/conversa/caixa-de-conversa"
+import { EsqueletoDaCaixa } from "@/components/conversa/esqueleto-da-caixa"
 import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { Cascata, ItemEmCascata } from "@/components/movimento/cascata"
 import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
@@ -10,8 +12,8 @@ import { GradeDeWidgets, WidgetPendente } from "@/components/widgets/widget"
 
 // Galeria da biblioteca de widgets (PD-104), só em desenvolvimento (`npm run dev`, rota /dev/widgets, fora do login):
 // um exemplo de cada tipo, para conferir o desenho em 1440 e 390 px, e as peças da base da passada visual (PD-162 ·
-// PD-163): o esqueleto com a forma de cada widget, o estado vazio, a IA trabalhando e o número que rola. Não entra no
-// build de produção.
+// PD-163): o esqueleto com a forma de cada widget, o estado vazio, a IA trabalhando, o número que rola e a caixa de
+// conversa (o esqueleto, respondendo com o Parar e subindo imagens). Não entra no build de produção.
 
 export function GaleriaDeWidgets() {
   return (
@@ -63,6 +65,14 @@ export function GaleriaDeWidgets() {
             </Cascata>
           </CardContent>
         </Card>
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-base/6 font-semibold">A caixa de conversa</h2>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <EsqueletoDaCaixa placeholder="Pergunte sobre os números de Marketing" sugestoes={["O que mais mudou no período?", "Qual campanha puxou o resultado?"]} />
+          <CaixaDeConversa id="galeria-respondendo" valor="" onValor={() => {}} onEnviar={() => {}} status="streaming" onParar={() => {}} placeholder="A IA respondendo: Parar" rotulo="Respondendo" />
+          <CaixaDeConversa id="galeria-enviando" valor="" onValor={() => {}} onEnviar={() => {}} enviando placeholder="Subindo as imagens" rotulo="Enviando" />
+        </div>
       </section>
     </main>
   )

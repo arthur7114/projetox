@@ -10,7 +10,7 @@ const periodo = { rotulo: "1–14 out" }
 const comparacao = { rotulo: "vs período anterior" }
 
 export const EXEMPLOS: Widget[] = [
-  { tipo: "numero", titulo: "Conversas", unidade: "int", fonte, periodo, comparacao, largura: 3, dados: { valor: 133, anterior: 151, meta: 242, melhor: "maior", sparkline: serie(6, 0.6) } },
+  { tipo: "numero", titulo: "Conversas", unidade: "int", fonte, periodo, comparacao, largura: 3, dados: { valor: 133, anterior: 151, meta: 242, melhor: "maior", ritmo: 0.65, sparkline: serie(6, 0.6) } },
   {
     tipo: "numeros",
     titulo: "Resumo do período",

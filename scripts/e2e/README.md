@@ -2,7 +2,8 @@
 
 `npm run e2e` sobe o que a Vercel e o Supabase fariam e percorre no Chromium os fluxos de quem usa a plataforma, com o
 Supabase Auth de verdade, a API (`server/`) com as variáveis de produção, uma Meta e um OpenRouter de mentira e o build de
-produção no `vite preview`. Fotos das telas em `$E2E_CACHE/fotos`.
+produção no `vite preview`. Fotos das telas em `$E2E_CACHE/fotos`; toda foto de página espera os gráficos terminarem de
+desenhar (nenhuma superfície com `data-desenhando`).
 
 ## O que o roteiro cobre (`conta.e2e.mjs`, nesta ordem)
 
@@ -45,7 +46,8 @@ produção no `vite preview`. Fotos das telas em `$E2E_CACHE/fotos`.
    excluir com confirmação.
 10. **Dashboards** (16 · PD-091 · PD-096 · PD-145 · PD-146 · PD-151): os modelos prontos em cartões (mais de 25), com os
     números da Meta Ads e o conector que falta; enquanto escreve em "O que você quer saber?", os prontos que respondem;
-    favoritar (fica depois de recarregar); abrir o Marketing; o filtro por tipo de campanha; os modelos Funil do
+    favoritar (fica depois de recarregar); abrir o Marketing (a caixa "Pergunte sobre este dashboard" no pé e os gráficos
+    por dia que terminam desenhados, também depois de trocar a visão; fotos em 1440 e 390 px); o filtro por tipo de campanha; os modelos Funil do
     e-commerce (as etapas das ações), Públicos (cartões com a avaliação e a dispersão) e Variação por dia (dias da
     semana); Criar dashboard por prompt (a prévia com o dado real, medida e sem crédito); salvar; compartilhar com acesso
     à IA: o link abre sem login, com a leitura do período, e quem recebe pergunta à IA do dono (o limite conta); revogar

@@ -422,7 +422,7 @@ function StatusDoPedido({ chamada, aviso }: { chamada: Chamada | null; aviso: st
         {chamada?.fase === "procurando" ? (
           <m.span key="procurando" {...troca} className="flex items-center gap-2">
             <BarrasDaMarca className="fill-brand-aqua" />
-            <span className="fase-com-brilho text-white!">Escolhendo o agente certo…</span>
+            <span className="fase-com-brilho-no-oceano">Escolhendo o agente certo…</span>
           </m.span>
         ) : chamada?.fase === "chamando" ? (
           <m.span key={`chamando-${chamada.agente.id}`} {...troca} className="flex items-center gap-2 text-white">

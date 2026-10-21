@@ -19,6 +19,10 @@ export type NivelDoCaminho = { rotulo: string; para?: string }
  *
  * O h1 em Poppins 24/32; o resumo é dado numa linha, nunca explicação da tela; à direita as ações, uma primária. As abas,
  * quando há, grudam no topo ao rolar, com o fundo do canvas e a hairline (sem vidro). 24px até o conteúdo fica com a tela.
+ *
+ * O título e o resumo andam juntos (o bloco da esquerda, com ao menos 20rem); as ações ficam à direita enquanto cabem e,
+ * quando não cabem (o celular, a tela estreita, três ações ou mais), descem para baixo do resumo e quebram linha dentro
+ * da largura da tela. Nunca entre o h1 e o resumo, nunca estourando a largura.
  */
 export function CabecalhoDaPagina({
   caminho,
@@ -67,11 +71,13 @@ export function CabecalhoDaPagina({
             </ol>
           </nav>
         )}
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <h1 className="min-w-0 font-display text-2xl/8 font-semibold">{titulo}</h1>
-          {acoes && <div className="flex shrink-0 flex-wrap items-center gap-2">{acoes}</div>}
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+          <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-1">
+            <h1 className="min-w-0 font-display text-2xl/8 font-semibold text-pretty">{titulo}</h1>
+            {resumo && <p className="max-w-[80ch] text-sm text-ink-2">{resumo}</p>}
+          </div>
+          {acoes && <div className="flex max-w-full min-w-0 flex-[0_1_auto] flex-wrap items-center gap-2">{acoes}</div>}
         </div>
-        {resumo && <p className="max-w-[80ch] text-sm text-ink-2">{resumo}</p>}
       </header>
       {abas && <div className="sticky top-0 z-20 -mx-(--margem-pagina) bg-canvas px-(--margem-pagina) pt-2">{abas}</div>}
     </>

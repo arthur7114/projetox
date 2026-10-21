@@ -2,6 +2,7 @@ import { ArrowRight, ArrowUpRight, MoreHorizontal, Plug, Star } from "lucide-rea
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router"
 
+import { EsqueletoDaCaixa } from "@/components/conversa/esqueleto-da-caixa"
 import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { StatusNote } from "@/components/domain/status-note"
 import { Cascata, LinhaEmCascata } from "@/components/movimento/cascata"
@@ -39,6 +40,7 @@ const LINK = "rounded-sm font-medium text-link underline-offset-4 outline-none h
 
 /** A caixa de conversa (AI Elements) carrega sob demanda: o resto da lista abre sem ela (CLAUDE.md › IA e conversa). */
 const CaixaDeConversa = lazy(() => import("@/components/conversa/caixa-de-conversa").then((m) => ({ default: m.CaixaDeConversa })))
+const RODAPE_DO_PEDIDO = "Enviar abre a conversa com a IA, que monta o dashboard com o dado da Meta Ads."
 
 export function DashboardsScreen() {
   return empresaAberta ? <Central empresa={empresaAberta} /> : null
@@ -133,7 +135,7 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
             O que você quer saber?
           </h2>
           <div className="max-w-[45rem]">
-            <Suspense fallback={<Skeleton className="h-28 w-full rounded-xl" />}>
+            <Suspense fallback={<EsqueletoDaCaixa placeholder="Ex.: quanto custa cada resultado por campanha?" sugestoes={pedido ? [] : sugestoes} rodape={RODAPE_DO_PEDIDO} />}>
               <CaixaDeConversa
                 id="pedido-de-dashboard"
                 valor={pedido}
@@ -144,7 +146,7 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
                 sugestoes={pedido ? [] : sugestoes}
                 onSugestao={(s) => setPedido(s)}
                 sugestoesAbaixo
-                rodape="Enviar abre a conversa com a IA, que monta o dashboard com o dado da Meta Ads."
+                rodape={RODAPE_DO_PEDIDO}
               />
             </Suspense>
           </div>

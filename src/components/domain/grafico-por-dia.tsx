@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useMemo, useState } from "react"
 import { Area, ComposedChart, CartesianGrid, Line, ReferenceLine, XAxis, YAxis } from "recharts"
 
 import { useDesenhoDoGrafico } from "@/components/movimento/desenho-do-grafico"
@@ -66,7 +66,8 @@ export function GraficoPorDia({
 }) {
   const [id, setId] = useState(inicial ?? metricas[0]?.id)
   const [diaAtivo, setDiaAtivo] = useState<string | null>(null)
-  const desenho = useDesenhoDoGrafico()
+  // Desenha de novo ao trocar a métrica ou quando o dia a dia muda (outro período, outra comparação).
+  const desenho = useDesenhoDoGrafico(useMemo(() => JSON.stringify([id, dias, diasComparacao, comparando]), [id, dias, diasComparacao, comparando]))
   const gradiente = `grafico-por-dia-${useId().replace(/:/g, "")}`
   const def = metricas.find((m) => m.id === id) ?? metricas[0]
   if (!def) return null
@@ -146,7 +147,7 @@ export function GraficoPorDia({
           )}
         </div>
         <p className="sr-only">{descricao}</p>
-        <ChartContainer config={config} className={cn("aspect-auto min-h-60 w-full flex-1", SUPERFICIE)}>
+        <ChartContainer data-desenhando={desenho.desenhando || undefined} config={config} className={cn("aspect-auto min-h-60 w-full flex-1", SUPERFICIE)}>
           <ComposedChart key={def.id} data={linhas} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title={titulo} desc={descricao}>
             <defs>
               <linearGradient id={gradiente} x1="0" y1="0" x2="0" y2="1">

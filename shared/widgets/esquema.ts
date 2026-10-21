@@ -83,6 +83,8 @@ const ItemDeNumero = z.object({
   anterior: Num.optional(),
   meta: Num.optional(),
   melhor: Melhor.optional(),
+  /** Numa métrica que acumula no mês (investimento, resultado), quanto do mês já passou (0 a 1): a meta é lida pelo ritmo. */
+  ritmo: z.number().min(0).max(1).optional(),
   sparkline: z.array(Num).max(400).optional(),
 })
 export type ItemDeNumero = z.infer<typeof ItemDeNumero>

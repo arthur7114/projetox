@@ -181,7 +181,9 @@ export function AskConversation({ chat, company, period, onSend, enviando, onPer
       {/* A conversa é uma região viva: sem isso a resposta nunca é anunciada a quem usa leitor de tela. */}
       {/* O StickToBottom reserva a calha da barra de rolagem nas duas bordas; no painel ela fica só à direita, para
           "Sugestões" e as respostas alinharem com "Contexto" na borda esquerda. */}
-      <Conversation className="min-h-0 [&>div]:[scrollbar-gutter:stable]!" aria-live="polite" aria-label="Conversa">
+      {/* A conversa reaberta (outra da lista, a que veio do Início) abre no fim, sem rolar até lá; depois, a resposta nova
+          é acompanhada com a rolagem suave. */}
+      <Conversation initial="instant" className="min-h-0 [&>div]:[scrollbar-gutter:stable]!" aria-live="polite" aria-label="Conversa">
         <ConversationContent className={cn("gap-5 px-4 py-4", wide && COLUNA_DA_CONVERSA)}>
           {messages.length === 0 && (
             // Sugestões iniciais em linhas, como na conversa do agente (PD-076): a pílula larga saía cortada no painel de 360px.

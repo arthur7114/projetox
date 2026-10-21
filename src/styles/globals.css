@@ -74,6 +74,7 @@
     --color-bad-subtle: var(--bad-subtle);
     --color-neutral-mark: var(--neutral-mark);
     --color-chart-grid: var(--chart-grid);
+    --color-veu: var(--veu);
     /* Elevação (PD-162): três níveis com o anel incluído (`shadow-e1` a `shadow-e3`) e o halo do foco (`shadow-foco`). */
     --shadow-e1: var(--shadow-1);
     --shadow-e2: var(--shadow-2);
@@ -191,6 +192,8 @@
     --shadow-2: 0 1px 2px rgb(6 11 24 / 0.04), 0 8px 20px -6px rgb(6 11 24 / 0.12), 0 0 0 1px rgb(6 11 24 / 0.07);
     --shadow-3: 0 16px 40px -12px rgb(6 11 24 / 0.22), 0 4px 10px -4px rgb(6 11 24 / 0.08), 0 0 0 1px rgb(6 11 24 / 0.07);
     --shadow-focus: 0 0 0 3px rgb(37 99 235 / 0.18);
+    /* O véu atrás de diálogo e gaveta (`bg-veu`): oceano sólido a 36%, sem desfoque (DESIGN.md › Elevation). */
+    --veu: rgb(6 11 24 / 0.36);
 
     /* Movimento (PD-163): o dado sobe, uma vez, rápido, e para. Sem quique nem elástico. A saída leva 2/3 da entrada,
        com `--ease-in`. Os mesmos valores em `src/components/movimento/tokens.ts` para a biblioteca motion. */
@@ -359,17 +362,31 @@ a[class*="bg-primary "][class*="hover:bg-primary/80"]:is(:hover, :active) {
     mask-position: -100% 0;
   }
 }
-.fase-com-brilho {
-  color: var(--foreground);
+.fase-com-brilho,
+.fase-com-brilho-no-oceano {
   mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.62) 35%, #000 50%, rgb(0 0 0 / 0.62) 65%);
   mask-size: 200% 100%;
   animation: fase-brilho 1.6s linear infinite;
 }
+.fase-com-brilho {
+  color: var(--foreground);
+}
+/* A variante sobre o oceano (o pedido dos Agentes, o cartão de destaque): o texto em branco, que no repouso da
+   máscara fica a 62% (7,7:1 no oceano), sem forçar a cor por cima da classe. */
+.fase-com-brilho-no-oceano {
+  color: #ffffff;
+}
 @media (prefers-reduced-motion: reduce) {
-  .fase-com-brilho {
+  .fase-com-brilho,
+  .fase-com-brilho-no-oceano {
     mask-image: none;
-    color: var(--muted-foreground);
     animation: none;
+  }
+  .fase-com-brilho {
+    color: var(--muted-foreground);
+  }
+  .fase-com-brilho-no-oceano {
+    color: var(--sidebar-foreground);
   }
 }
 
@@ -625,14 +642,6 @@ a[class*="bg-primary "][class*="hover:bg-primary/80"]:is(:hover, :active) {
 [data-slot="command-input-wrapper"] [data-slot="input-group"]:has([data-slot="command-input"]:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
-}
-
-/* Diálogo e gaveta escurecem o fundo, sem desfoque: o vidro era decoração, não um efeito com função
-   (craft floor · revisão de slop · 2026-09-23). Regra global, sem editar `components/ui/*`. */
-[data-slot="dialog-overlay"],
-[data-slot="sheet-overlay"] {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 
 /* As barras que sobem, o símbolo da marca, como sinal de trabalho de verdade em andamento (Novo projeto do Mercado ·

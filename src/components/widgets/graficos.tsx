@@ -1,5 +1,5 @@
 import { ImageIcon, Layers, Play } from "lucide-react"
-import { useEffect, useId, useState } from "react"
+import { useEffect, useId, useMemo, useState } from "react"
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, Pie, PieChart, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis, ZAxis } from "recharts"
 
 import { cascataDaMeta, formatar, formatarEixo, passosDaCascata, ritmoDaMeta, rotuloDaCategoria, type PassoDaCascata } from "@shared/widgets/calculos"
@@ -38,6 +38,12 @@ const razao = (u: Unidade | undefined) => u === "x" || u === "pct"
 const dominio = (u: Unidade | undefined): [number | ((n: number) => number), number | ((n: number) => number)] => (razao(u) ? [(min) => Math.max(0, min * 0.9), (max) => max * 1.08] : [0, "auto" as unknown as number])
 
 type Ponto = Record<string, number | string | null>
+
+/**
+ * A assinatura do dado do gráfico: quem monta o widget refaz o objeto a cada pintura (a grade do dashboard, a resposta
+ * da IA), então o desenho só recomeça quando o conteúdo muda (outro período, outra visão), não a cada pintura.
+ */
+const useAssinatura = (dados: unknown) => useMemo(() => JSON.stringify(dados), [dados])
 
 /** A superfície do gráfico: o foco do teclado, o cursor no oceano a 30% e a coluna do cursor em muted. */
 const SUPERFICIE = cn(FOCO_DO_GRAFICO, "[&_.recharts-curve.recharts-tooltip-cursor]:stroke-foreground/30 [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted/70")
@@ -163,7 +169,7 @@ function NumeroDoTopo({ repouso, ativo, unidade, cx, anterior }: { repouso: { va
 /** Linha, área e barras por categoria (dia, campanha): uma a quatro séries, com o anterior e a meta quando há. */
 export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empilhada" | "barras" | "barras_agrupadas" | "barras_empilhadas">) {
   const { categorias, series, anterior, meta } = w.dados
-  const desenho = useDesenhoDoGrafico()
+  const desenho = useDesenhoDoGrafico(useAssinatura(w.dados))
   const id = useId().replace(/:/g, "")
   const [ocultas, setOcultas] = useState<ReadonlySet<string>>(new Set())
   const [diaAtivo, setDiaAtivo] = useState<string | null>(null)
@@ -225,7 +231,7 @@ export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empi
         alternar={series.length > 1 ? alternar : undefined}
       />
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
+      <ChartContainer data-desenhando={desenho.desenhando || undefined} config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
         <ComposedChart data={dados} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title={w.titulo} desc={desc} barGap={2}>
           <defs>
             {series.map((s, j) => (
@@ -282,7 +288,7 @@ export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empi
 /** Barras numa escala e linha na outra (investimento por dia em barras, resultado em linha). */
 export function Combinado({ w, cx }: Props<"combinado">) {
   const { categorias, barras, linhas } = w.dados
-  const desenho = useDesenhoDoGrafico()
+  const desenho = useDesenhoDoGrafico(useAssinatura(w.dados))
   const [ocultas, setOcultas] = useState<ReadonlySet<string>>(new Set())
   const todas: (Serie & { chave: string; cor: string; tipo: "barra" | "linha" })[] = [
     ...barras.map((s, j) => ({ ...s, chave: `b${j}`, cor: CORES_DAS_SERIES[j], tipo: "barra" as const })),
@@ -305,7 +311,7 @@ export function Combinado({ w, cx }: Props<"combinado">) {
     <div className="flex flex-col gap-2">
       <Legenda itens={todas.map((s) => ({ chave: s.chave, rotulo: s.rotulo, cor: s.cor, estilo: s.tipo === "barra" ? "bloco" : "linha" }))} ocultas={ocultas} alternar={alternar} />
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
+      <ChartContainer data-desenhando={desenho.desenhando || undefined} config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
         <ComposedChart data={dados} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title={w.titulo} desc={desc}>
           {GRADE}
           <XAxis dataKey="categoria" tickLine={false} axisLine={false} tickMargin={8} minTickGap={16} tickFormatter={(v: string) => (datas ? rotuloDaCategoria(v) : v)} />
@@ -327,7 +333,7 @@ export function Combinado({ w, cx }: Props<"combinado">) {
 
 /** Rosca e pizza: até seis fatias com cor; o resto vira "Outros". A legenda traz a porcentagem e o valor. */
 export function Fatias({ w, cx }: Props<"rosca" | "pizza">) {
-  const desenho = useDesenhoDoGrafico()
+  const desenho = useDesenhoDoGrafico(useAssinatura(w.dados))
   const ordenadas = [...w.dados.fatias].sort((a, b) => b.valor - a.valor)
   const fatias = ordenadas.length > 6 ? [...ordenadas.slice(0, 5), { rotulo: "Outros", valor: ordenadas.slice(5).reduce((a, f) => a + f.valor, 0) }] : ordenadas
   const total = fatias.reduce((a, f) => a + f.valor, 0)
@@ -338,7 +344,7 @@ export function Fatias({ w, cx }: Props<"rosca" | "pizza">) {
   return (
     <div className="flex flex-col items-center gap-4 @md:flex-row @md:items-center">
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("relative aspect-square w-40 shrink-0", FOCO_DO_GRAFICO)}>
+      <ChartContainer data-desenhando={desenho.desenhando || undefined} config={config} className={cn("relative aspect-square w-40 shrink-0", FOCO_DO_GRAFICO)}>
         <PieChart title={w.titulo} desc={desc}>
           <ChartTooltip content={<Dica linhas={[{ chave: "valor", rotulo: "Valor", unidade: w.unidade }]} cx={cx} titulo={(p) => String(p.rotulo)} />} />
           <Pie data={dados} dataKey="valor" nameKey="rotulo" innerRadius={rosca ? "62%" : 0} outerRadius="100%" strokeWidth={2} stroke="var(--card)" {...desenho(0)}>
@@ -372,7 +378,7 @@ export function Fatias({ w, cx }: Props<"rosca" | "pizza">) {
 
 /** As barras de uma cascata: a base invisível e o degrau colorido (total no oceano, ganho em verde, perda em vermelho). */
 function Cascata({ titulo, passos, unidade, cx, desc, corDoTotal }: { titulo: string; passos: PassoDaCascata[]; unidade?: Unidade; cx: ContextoDoWidget; desc: string; corDoTotal?: (p: PassoDaCascata, i: number) => string }) {
-  const desenho = useDesenhoDoGrafico()
+  const desenho = useDesenhoDoGrafico(useAssinatura(passos))
   const dados = passos.map((p, i) => ({
     categoria: p.rotulo,
     base: Math.min(p.inicio, p.fim),
@@ -384,7 +390,7 @@ function Cascata({ titulo, passos, unidade, cx, desc, corDoTotal }: { titulo: st
   return (
     <>
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
+      <ChartContainer data-desenhando={desenho.desenhando || undefined} config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
         <ComposedChart data={dados} margin={{ top: 20, right: 8, left: 0, bottom: 0 }} title={titulo} desc={desc}>
           {GRADE}
           <XAxis dataKey="categoria" tickLine={false} axisLine={false} tickMargin={8} interval={0} />
@@ -427,7 +433,7 @@ export function CascataGenerica({ w, cx }: Props<"cascata">) {
 
 /** Medidor em meia-lua: o valor sobre o trilho e a meta escrita embaixo. */
 export function Medidor({ w, cx }: Props<"medidor">) {
-  const desenho = useDesenhoDoGrafico()
+  const desenho = useDesenhoDoGrafico(useAssinatura(w.dados))
   const min = w.dados.minimo ?? 0
   const max = w.dados.maximo
   const v = Math.max(min, Math.min(max, w.dados.valor ?? min))
@@ -437,7 +443,7 @@ export function Medidor({ w, cx }: Props<"medidor">) {
   return (
     <div className="flex flex-col items-center gap-1">
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className="relative aspect-[2/1] w-full max-w-64">
+      <ChartContainer data-desenhando={desenho.desenhando || undefined} config={config} className="relative aspect-[2/1] w-full max-w-64">
         <PieChart title={w.titulo} desc={desc}>
           <Pie data={[{ v: pct }, { v: 1 - pct }]} dataKey="v" startAngle={180} endAngle={0} cy="100%" innerRadius="140%" outerRadius="195%" stroke="none" {...desenho(0)}>
             <Cell fill="var(--chart-5)" />
@@ -458,7 +464,7 @@ export function Medidor({ w, cx }: Props<"medidor">) {
 
 /** O acumulado do mês contra a linha reta até a meta, com a projeção tracejada até o fim do mês. */
 export function RitmoMeta({ w, cx }: Props<"ritmo_meta">) {
-  const desenho = useDesenhoDoGrafico()
+  const desenho = useDesenhoDoGrafico(useAssinatura(w.dados))
   const id = useId().replace(/:/g, "")
   const dados = ritmoDaMeta(w.dados).map((p) => ({ ...p, categoria: String(p.dia) }))
   const config: ChartConfig = { acumulado: { label: "Acumulado", color: "var(--chart-5)" }, ideal: { label: "Ritmo da meta", color: COR_DA_META }, projecao: { label: "Projeção", color: "var(--chart-5)" } }
@@ -473,7 +479,7 @@ export function RitmoMeta({ w, cx }: Props<"ritmo_meta">) {
         ]}
       />
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
+      <ChartContainer data-desenhando={desenho.desenhando || undefined} config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
         <ComposedChart data={dados} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} title={w.titulo} desc={desc}>
           <defs>
             <Degrade id={`${id}-acumulado`} cor="var(--chart-5)" />
@@ -537,7 +543,7 @@ function PontoComMiniatura({ cx = 0, cy = 0, payload, cor }: { cx?: number; cy?:
 
 /** Dispersão: cada ponto uma entidade; o tamanho, quando há, é a terceira medida. Ponto de criativo leva a miniatura. */
 export function Dispersao({ w, cx }: Props<"dispersao">) {
-  const desenho = useDesenhoDoGrafico()
+  const desenho = useDesenhoDoGrafico(useAssinatura(w.dados))
   const { eixoX, eixoY, pontos } = w.dados
   const config: ChartConfig = { pontos: { label: w.titulo, color: "var(--chart-5)" } }
   const desc = resumoDoWidget(w)
@@ -547,7 +553,7 @@ export function Dispersao({ w, cx }: Props<"dispersao">) {
   return (
     <div className="flex flex-col gap-2">
       <p className="sr-only">{desc}</p>
-      <ChartContainer config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
+      <ChartContainer data-desenhando={desenho.desenhando || undefined} config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
         <ScatterChart margin={{ top: 8, right: 12, left: 0, bottom: 16 }} title={w.titulo} desc={desc}>
           {GRADE}
           <XAxis type="number" dataKey="x" name={eixoX.rotulo} tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(v: number) => formatarEixo(eixoX.unidade, v)} label={{ value: eixoX.rotulo, position: "insideBottom", offset: -12, fontSize: 11, fill: "var(--muted-foreground)" }} />

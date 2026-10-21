@@ -4,6 +4,7 @@ import { Link } from "react-router"
 
 import { formatar, passagem, tomDaMeta, variacao } from "@shared/widgets/calculos"
 import type { Criativo, ItemDeNumero, MetricaDoCartao, TipoDeWidget, Unidade, WidgetDo } from "@shared/widgets/esquema"
+import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
 import { atrasoDaCascata } from "@/components/movimento/tokens"
 import { MiniLinha } from "@/components/widgets/mini-linha"
@@ -11,6 +12,7 @@ import { Miniatura } from "@/components/widgets/miniatura"
 import { MarcaDoTom, Selo, TagDeVariacao } from "@/components/widgets/tom"
 import { useVideoDoCriativo } from "@/components/widgets/video-do-criativo"
 import { ORDEM_DOS_TONS, TOM_FUNDO, TOM_NOME, TOM_SUAVE, TOM_TEXTO, TOM_TEXTO_NO_FUNDO, type ContextoDoWidget } from "@/components/widgets/estilo"
+import { effectiveTarget, goalStatus, goalStatusLabel, type GoalStatus } from "@/lib/goal-status"
 import { cn } from "@/lib/utils"
 
 export { Selo }
@@ -43,19 +45,35 @@ function Variacao({ atual, anterior, melhor, comparacao }: { atual: number | nul
  * 19/10: "−20% vs período anterior · abaixo da meta" parecia 20% abaixo da meta). Resultado: "55% da meta de 242";
  * custo: "dentro do teto de R$ 8,00"; investimento (neutro): "54% do orçamento de R$ 2.000".
  */
-function textoDaMeta(valor: number | null, meta: number, melhor: ItemDeNumero["melhor"], unidade: Unidade | undefined, moeda: string): string {
+function textoDaMeta(valor: number | null, meta: number, melhor: ItemDeNumero["melhor"], unidade: Unidade | undefined, moeda: string, comStatus = false): string {
   const alvo = formatar(unidade, meta, moeda)
-  if (melhor === "menor") return valor === null ? `teto de ${alvo}` : `${valor <= meta ? "dentro" : "acima"} do teto de ${alvo}`
+  // Com o status ao lado ("dentro do teto"), o texto só diz o teto.
+  if (melhor === "menor") return valor === null || comStatus ? `teto de ${alvo}` : `${valor <= meta ? "dentro" : "acima"} do teto de ${alvo}`
   const pct = valor !== null && meta ? `${Math.round((100 * valor) / meta)}% ` : ""
   return melhor === "neutro" ? `${pct}do orçamento de ${alvo}` : `${pct}da meta de ${alvo}`
 }
 
 /**
+ * O status da meta, como em Metas e no Início (uma regra só · `lib/goal-status`): a métrica que acumula no mês é lida
+ * pelo ritmo (o alvo proporcional ao mês que passou), a taxa direto contra o alvo; o orçamento é teto. A palavra segue a
+ * direção da métrica ("no ritmo", "abaixo do ritmo", "dentro do teto").
+ */
+function statusDaMeta(valor: number | null, meta: number, melhor: ItemDeNumero["melhor"], ritmo: number | undefined): { status: GoalStatus; rotulo: string } | null {
+  if (valor === null || !(meta > 0)) return null
+  const maior = melhor !== "menor" && melhor !== "neutro"
+  const acumula = ritmo !== undefined
+  const status = goalStatus(valor, effectiveTarget(meta, acumula, ritmo ?? 1), maior)
+  return { status, rotulo: goalStatusLabel(status, maior, acumula) }
+}
+
+/**
  * O número grande (direção visual › 3.3): rótulo 13/500 em meta, o valor em Poppins que rola na entrada e ao trocar o
- * período (28 no cartão, 24 na faixa, 20 no compacto), centavos menores, a variação em tag e a linha dos últimos dias.
+ * período (28 no cartão, 24 na faixa, 20 no compacto), centavos menores, a variação em tag, a linha da meta com a marca e
+ * a palavra do status ("✓ no ritmo" e, ao lado, "55% da meta de 242") e a linha dos últimos dias.
  */
 function UmNumero({ rotulo, item, unidade, cx, comparacao, tamanho = "cartao" }: { rotulo?: string; item: Omit<ItemDeNumero, "rotulo" | "unidade">; unidade?: Unidade; cx: ContextoDoWidget; comparacao?: string; tamanho?: "cartao" | "faixa" }) {
   const meta = item.meta ?? null
+  const status = meta !== null ? statusDaMeta(item.valor, meta, item.melhor, item.ritmo) : null
   const corpo = cx.compacto ? "text-xl/6" : tamanho === "cartao" ? "text-[28px]/8 @max-[13rem]:text-2xl/7" : "text-2xl/7 @max-[11rem]:text-xl/6"
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
@@ -65,7 +83,13 @@ function UmNumero({ rotulo, item, unidade, cx, comparacao, tamanho = "cartao" }:
       </dd>
       <dd className="flex flex-col gap-1">
         <Variacao atual={item.valor} anterior={item.anterior} melhor={item.melhor} comparacao={comparacao} />
-        {meta !== null && <span className="text-xs text-ink-2 tabular-nums">{textoDaMeta(item.valor, meta, item.melhor, unidade, cx.moeda)}</span>}
+        {meta !== null && (
+          // Como no cartão de Metas: a marca e a palavra na cor do status, e ao lado a leitura em ink-2.
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+            {status && <GoalStatusPill status={status.status} label={status.rotulo} />}
+            <span className="text-ink-2 tabular-nums">{textoDaMeta(item.valor, meta, item.melhor, unidade, cx.moeda, !!status)}</span>
+          </span>
+        )}
       </dd>
       {item.sparkline && item.sparkline.length > 1 && (
         <dd className="mt-1">
@@ -194,7 +218,7 @@ function Metricas({ metricas, cx, colunas = 2 }: { metricas: MetricaDoCartao[]; 
     <dl className={cn("grid gap-x-3 gap-y-1.5", colunas === 3 ? "grid-cols-3" : "grid-cols-2")}>
       {metricas.map((m) => (
         <div key={m.rotulo} className="flex min-w-0 flex-col">
-          <dt className="truncate text-[11px] text-muted-foreground">{m.rotulo}</dt>
+          <dt className="truncate text-xs text-muted-foreground">{m.rotulo}</dt>
           <dd className="text-sm font-semibold tabular-nums">{formatar(m.unidade, m.valor, cx.moeda)}</dd>
         </div>
       ))}
@@ -207,7 +231,7 @@ function Metricas({ metricas, cx, colunas = 2 }: { metricas: MetricaDoCartao[]; 
  * minilinha dos últimos dias. Sem o campo `miniatura` (um público, uma campanha · PD-151), o cartão não tem imagem e os
  * selos abrem o corpo.
  */
-export function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: ContextoDoWidget; grande?: boolean }) {
+export function CartaoDoCriativo({ c, cx }: { c: Criativo; cx: ContextoDoWidget }) {
   const semImagem = c.miniatura === undefined
   // O vídeo toca mudo ao passar o mouse, no app logado (direção visual de 20/10 › 3.5); no link público, a miniatura.
   const buscarVideo = useVideoDoCriativo()
@@ -234,10 +258,10 @@ export function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: C
           </span>
         )}
         <div className="flex min-w-0 flex-col">
-          <span className={cn("truncate font-medium", grande ? "text-sm" : "text-[13px]")} title={c.nome}>
+          <span className="truncate text-sm/5 font-medium" title={c.nome}>
             {c.nome}
           </span>
-          {c.detalhe && <span className="truncate text-[11px] text-muted-foreground">{c.detalhe}</span>}
+          {c.detalhe && <span className="truncate text-xs text-muted-foreground">{c.detalhe}</span>}
         </div>
         {c.metricas.length > 0 && <Metricas metricas={c.metricas} cx={cx} />}
         {c.sparkline && c.sparkline.length > 1 && <MiniLinha valores={c.sparkline} className="h-6" />}
@@ -247,7 +271,15 @@ export function CartaoDoCriativo({ c, cx, grande = false }: { c: Criativo; cx: C
   const classe = "group/criativo flex w-full min-w-0 flex-col overflow-hidden rounded-xl border bg-card text-left"
   if (c.link && !cx.somenteLeitura)
     return (
-      <Link to={c.link} className={cn(classe, "transition-[box-shadow,border-color] duration-300 outline-none hover:border-foreground/20 hover:shadow-[var(--shadow-2)] focus-visible:ring-2 focus-visible:ring-ring")} data-slot="cartao-do-criativo">
+      // Cartão-link (direção visual › 4, receita 9): sobe 2 px com a sombra de nível 2 em 160 ms; pressionar encolhe.
+      <Link
+        to={c.link}
+        className={cn(
+          classe,
+          "transition-[translate,scale,box-shadow,border-color] duration-(--dur-2) ease-out outline-none hover:border-foreground/15 hover:shadow-e2 focus-visible:ring-2 focus-visible:ring-ring motion-safe:hover:-translate-y-0.5 motion-safe:active:scale-[0.99]",
+        )}
+        data-slot="cartao-do-criativo"
+      >
         {corpo}
       </Link>
     )
