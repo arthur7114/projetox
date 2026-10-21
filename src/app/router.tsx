@@ -1,13 +1,14 @@
-import { createBrowserRouter } from "react-router"
+import { createBrowserRouter, type RouteObject } from "react-router"
 
 import { CrmRedirect, OcultoRedirect, PlaybookRedirect, RoutinesRedirect, ToolsRedirect } from "@/app/redirects"
+import { ErroDaTela } from "@/app/erro-da-tela"
 import { AppShell } from "@/components/shell/app-shell"
 
 // Navegação decidida em docs/product/information-architecture.md; o menu é o da PD-103 (The Growth OS).
 // Ask AI não é rota: vive na shell (src/components/shell/ask-panel.tsx).
 // Toda tela carrega sob demanda: o pacote de entrada leva só a shell, e cada tela (com o Recharts, a tabela e o resto)
 // vem no próprio pedaço quando é aberta. Sem isso, o Entrar baixava o app inteiro antes de aparecer.
-export const router = createBrowserRouter([
+export const router = createBrowserRouter(comErroDaTela([
   {
     path: "/",
     Component: AppShell,
@@ -92,4 +93,9 @@ export const router = createBrowserRouter([
   { path: "/compartilhado/:token", lazy: () => import("@/features/dashboards/shared-dashboard-screen").then((m) => ({ Component: m.SharedDashboardScreen })), HydrateFallback: () => null },
   // Galeria da biblioteca de widgets (PD-104): só em desenvolvimento, fora do login; o build de produção não tem a rota.
   ...(import.meta.env.DEV ? [{ path: "/dev/widgets", lazy: () => import("@/features/dev/galeria-de-widgets").then((m) => ({ Component: m.GaleriaDeWidgets })), HydrateFallback: () => null }] : []),
-])
+]))
+
+/** Toda rota de cima ganha a tela de erro: arquivo de versão antiga recarrega sozinho (versao-nova.tsx); o resto diz o que houve. */
+function comErroDaTela(rotas: RouteObject[]): RouteObject[] {
+  return rotas.map((r) => ({ ErrorBoundary: ErroDaTela, ...r }))
+}
