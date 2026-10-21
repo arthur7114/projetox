@@ -223,12 +223,14 @@ function MetricasEmLinhas({ metricas, cx }: { metricas: MetricaDoCartao[]; cx: C
   return (
     <dl className="flex flex-col gap-1">
       {metricas.map((m) => (
-        <div key={m.rotulo} className="flex min-w-0 items-baseline justify-between gap-3">
+        // Sem espaço para os dois (o celular), o valor desce para a linha de baixo, à direita: rótulo e valor nunca se
+        // encostam ("InvestimentoR$ 2.435").
+        <div key={m.rotulo} className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3">
           {/* Rótulo longo quebra na barra ("Custo/" e "conversa"), nunca no meio da palavra. */}
-          <dt className="min-w-0 text-xs text-muted-foreground">
+          <dt className="text-xs text-muted-foreground">
             {m.rotulo.replace(/\//g, "/\u200b")}
           </dt>
-          <dd className="shrink-0 text-[13px]/[18px] font-semibold tabular-nums">{formatar(m.unidade, m.valor, cx.moeda)}</dd>
+          <dd className="ml-auto shrink-0 text-[13px]/[18px] font-semibold tabular-nums">{formatar(m.unidade, m.valor, cx.moeda)}</dd>
         </div>
       ))}
     </dl>
