@@ -186,6 +186,72 @@ async function noCelular(p, foto) {
   return sobra <= 1
 }
 
+/**
+ * Contas que anunciam (contrato 17 · PD-190 a PD-192), com a SearchAPI de mentira: sem conta da Meta, a busca abre
+ * perguntando; a provável no topo, com a evidência do domínio (a página certa tem outro nome e só aparece por ele); as
+ * fracas recolhidas; o Google que falha e volta no Tentar de novo; confirmar com um clique; colar o link com a prévia.
+ */
+async function contasQueAnunciam(a) {
+  const meta = a.getByRole("region", { name: "Meta (Facebook e Instagram)" })
+  ok(await visivel(meta) && await visivel(meta.getByText("0 de 3 confirmadas")), "contas: a Meta primeiro, com o nome explícito e 0 de 3 confirmadas")
+  ok(await visivel(meta.getByText("Encontrei estas contas que parecem anunciar Concorrente E2e. Confere?"), 30000), "contas: sem conta da Meta, a busca já pergunta")
+  const chamadas = (await gw("/searchapi/registro")).length
+  const topo = meta.locator("li[data-nivel]").first()
+  ok((await topo.getAttribute("data-nivel")) === "provavel" && await visivel(topo.getByText("Verão Store")) && await visivel(topo.getByText("Provável", { exact: true })), "contas: a provável no topo, marcada, mesmo com outro nome")
+  ok(await visivel(topo.getByText("4 anúncios ativos no Brasil, o link vai para concorrente-e2e.com.br")) && await visivel(topo.getByRole("link", { name: "Ver na Biblioteca de Anúncios" })), "contas: a evidência que decide e o link da Biblioteca à vista")
+  ok((await topo.getByRole("link", { name: "Ver na Biblioteca de Anúncios" }).getAttribute("href"))?.includes("view_all_page_id=1110001"), "contas: o link abre a página na Biblioteca")
+  const segunda = meta.locator("li[data-nivel]").nth(1)
+  ok((await segunda.getAttribute("data-nivel")) === "pode_ser" && await visivel(segunda.getByText("3 anúncios ativos no Brasil")), "contas: a de nome parecido com anúncio no Brasil logo abaixo, pode ser")
+  const fracas = meta.getByRole("button", { name: "Ver 3 com nome parecido, sem anúncio no Brasil" })
+  ok(await visivel(fracas) && !(await meta.getByText("Concorrente E2E", { exact: true }).isVisible()), "contas: as fracas (a estrangeira de mesmo nome) recolhidas")
+  await fracas.click()
+  const estrangeira = meta.locator("li[data-nivel=fraca]").filter({ has: a.getByText("Concorrente E2E", { exact: true }) })
+  ok(await visivel(estrangeira.getByText("Nenhum anúncio ativo no Brasil")) && await visivel(estrangeira.getByText(/Criador digital/)), "contas: a estrangeira diz que não anuncia no Brasil, com a categoria em português")
+  ok(!(await meta.getByText(/Radio Station|Digital creator|Visual Arts/).count()), "contas: nenhuma categoria em inglês")
+  // Google falhou na primeira busca: estado e Tentar de novo próprios; o LinkedIn segue com o dele.
+  const google = a.getByRole("region", { name: "Google (Central de Transparência)" })
+  ok(await visivel(google.getByText("A Central de Transparência não respondeu agora."), 20000), "contas: a falha do Google na linha dele")
+  ok(await visivel(a.getByRole("region", { name: "LinkedIn (Biblioteca de anúncios)" }).getByText("Nenhuma conta com anúncios no último ano para Concorrente E2e.")), "contas: o LinkedIn com o estado dele")
+  ok(await fotosEm(a, "17-concorrente-contas"), "contas: em 1440 e 390, sem rolagem lateral")
+  await a.getByRole("button", { name: "Tentar de novo no Google" }).click()
+  ok(await visivel(google.getByText("Concorrente E2e Comércio LTDA"), 15000) && await visivel(google.getByText(/Até 12 anúncios na Central de Transparência/)), "contas: Tentar de novo do Google traz o anunciante")
+  const registro = await gw("/searchapi/registro")
+  const daBusca = registro.slice(0, chamadas)
+  console.log(`  busca completa na SearchAPI: ${registro.length} chamadas (${[...new Set(registro.map((r) => r.engine))].map((e) => `${e} ${registro.filter((r) => r.engine === e).length}`).join(", ")})`)
+  ok(daBusca.some((r) => r.engine === "meta_ad_library" && r.parametros.q === "concorrente-e2e.com.br" && r.parametros.country === "BR" && r.parametros.active_status === "active"), "contas: a busca pelo domínio, no Brasil e com anúncios ativos")
+  // Confirmar a provável com um clique.
+  await meta.getByRole("button", { name: "Confirmar Verão Store" }).click()
+  ok(await visivel(meta.getByText("1 de 3 confirmadas"), 15000) && await visivel(meta.getByRole("list", { name: "Confirmadas" }).getByText("Verão Store")), "contas: confirmar a provável, 1 de 3 confirmadas")
+  ok(await visivel(topo.getByText("Confirmada", { exact: true })), "contas: a sugestão confirmada diz Confirmada")
+  ok(await ate(async () => (await gw("/searchapi/registro")).some((r) => r.engine === "meta_ad_library" && r.parametros.page_id === "1110001" && r.parametros.sort_by === "most_recent"), 15000), "contas: a primeira coleta da conta confirmada começa")
+  // Colar o link: o de um anúncio só diz o que fazer; o da página na Biblioteca mostra a prévia antes de confirmar.
+  const campo = a.getByLabel("Cole o link da Biblioteca de Anúncios ou da página")
+  await campo.fill("https://www.facebook.com/ads/library/?id=1234567890123")
+  await a.getByRole("button", { name: "Ver a conta" }).click()
+  ok(await visivel(a.getByText(/Esse link é de um anúncio só/)), "colar: link de um anúncio diz como achar o da página")
+  await campo.fill("https://www.instagram.com/veraostore/")
+  await a.getByRole("button", { name: "Ver a conta" }).click()
+  const jaConfirmada = a.getByRole("group", { name: "Prévia de Verão Store" })
+  ok(await visivel(jaConfirmada.getByText("Esta conta já está confirmada."), 15000), "colar: o Instagram da conta já confirmada diz que já está")
+  await jaConfirmada.getByRole("button", { name: "Cancelar" }).click()
+  ok(!(await a.getByRole("group", { name: /^Prévia de/ }).count()), "colar: Cancelar fecha a prévia")
+  await campo.fill("https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR&view_all_page_id=2220099&search_type=page")
+  await a.getByRole("button", { name: "Ver a conta" }).click()
+  const previa = a.getByRole("group", { name: "Prévia de Marcelo, fundador do Concorrente" })
+  ok(await visivel(previa, 15000) && await visivel(previa.getByText("ID 2220099")) && await visivel(previa.getByText("5 anúncios ativos no Brasil")), "colar: a prévia com nome, ID e anúncios ativos no Brasil")
+  await fotosEm(a, "17-concorrente-colar-link")
+  await previa.getByRole("button", { name: "Confirmar esta conta" }).click()
+  ok(await visivel(meta.getByText("2 de 3 confirmadas"), 15000) && await visivel(meta.getByRole("list", { name: "Confirmadas" }).getByText("Marcelo, fundador do Concorrente")), "colar: confirmar pela prévia, 2 de 3 confirmadas")
+  // Buscar de novo com o mesmo nome refaz a busca.
+  const pedidos = []
+  const anotar = (r) => r.url().includes("/paginas/sugestoes") && pedidos.push(r.url())
+  a.on("request", anotar)
+  await a.getByRole("button", { name: "Buscar", exact: true }).click()
+  ok(await ate(async () => pedidos.length >= 3, 10000), `contas: Buscar de novo com o mesmo nome refaz a busca nas 3 plataformas (${pedidos.length})`)
+  a.off("request", anotar)
+  ok(await visivel(meta.getByText("Encontrei estas contas que parecem anunciar Concorrente E2e. Confere?"), 20000), "contas: a busca refeita volta com as contas")
+}
+
 const browser = await chromium.launch({ executablePath: process.env.E2E_CHROMIUM ?? "/opt/pw-browsers/chromium" })
 const errosDeConsole = []
 const pendentes = new Map()
@@ -1322,18 +1388,21 @@ try {
   ok(await visivel(a.getByText("1 concorrente acompanhado")) && await visivel(a.getByText("1 palavra, posição conferida toda semana")), "projeto: a conclusão conta o que entrou")
   await a.screenshot({ path: `${FOTOS}/17-projeto-pronto-1440.png`, fullPage: true })
   await a.getByRole("link", { name: "Ver os concorrentes" }).click()
-  ok(await visivel(a.getByRole("link", { name: "Concorrente E2e" })) && await visivel(a.getByRole("link", { name: "Posições (1)" })), "Concorrentes: o concorrente e a palavra do projeto")
+  ok(await visivel(a.getByRole("link", { name: "Concorrente E2e", exact: true })) && await visivel(a.getByRole("link", { name: "Posições (1)" })), "Concorrentes: o concorrente e a palavra do projeto")
   ok(await visivel(a.getByText("norte-e2e.com.br no Google")), "Concorrentes: o site do projeto, com o domínio limpo")
-  ok(await visivel(a.getByText(/Etapa pulada: prompts de IA/)) && await visivel(a.getByRole("link", { name: "Encontrar a página" })), "Concorrentes: a etapa pulada e o passo que traz os anúncios")
-  // Sem DataForSEO e SearchAPI (PD-176): a Configuração pendente de cada fonte mostra o que vai aparecer e a ação do agora.
-  ok((await a.getByRole("heading", { name: "Configuração pendente" }).count()) === 2 && await visivel(a.getByRole("link", { name: "Ver a palavra acompanhada" })), "Concorrentes: Configuração pendente do SEO e dos anúncios, com a palavra acompanhada")
+  ok(await visivel(a.getByText(/Etapa pulada: prompts de IA/)) && await visivel(a.getByRole("link", { name: "Encontrar a conta" })), "Concorrentes: a etapa pulada e o passo que traz os anúncios")
+  // Sem a DataForSEO (PD-176): a Configuração pendente do SEO mostra o que vai aparecer e a ação do agora. Com a SearchAPI
+  // (a de mentira), os anúncios pedem a conta que anuncia de cada concorrente.
+  ok((await a.getByRole("heading", { name: "Configuração pendente" }).count()) === 1 && await visivel(a.getByRole("link", { name: "Ver a palavra acompanhada" })), "Concorrentes: Configuração pendente do SEO, com a palavra acompanhada")
+  ok(await visivel(a.getByRole("link", { name: "Confirmar a conta de Concorrente E2e" })), "Concorrentes: os anúncios pedem a conta que anuncia, com o link para o concorrente")
   await a.screenshot({ path: `${FOTOS}/17-concorrentes-1440.png`, fullPage: true })
   await a.goto(`${APP}/competitors/novo`)
   ok(await visivel(a.getByRole("heading", { name: "Projeto quase pronto" })), "quem já tem projeto não vê o começo de novo: abre o resumo do projeto")
   await a.goto(`${APP}/competitors`)
-  await a.getByRole("link", { name: "Concorrente E2e" }).click()
-  ok(await visivel(a.getByRole("heading", { name: "Concorrente E2e", level: 1 })) && await visivel(a.getByText("Sem páginas confirmadas")), "Concorrente: o detalhe, sem páginas que anunciam")
-  await a.screenshot({ path: `${FOTOS}/17-concorrente-1440.png`, fullPage: true })
+  await a.getByRole("link", { name: "Concorrente E2e", exact: true }).click()
+  ok(await visivel(a.getByRole("heading", { name: "Concorrente E2e", level: 1 })) && await visivel(a.getByText("Sem contas confirmadas")), "Concorrente: o detalhe, sem contas que anunciam")
+  const concorrenteE2e = new URL(a.url()).pathname.slice(1)
+  await contasQueAnunciam(a)
   for (const [rota, titulo] of [["anuncios", "Anúncios dos concorrentes"], ["trafego", "Tráfego"], ["palavras", "Palavras-chave"], ["backlinks", "Backlinks"], ["posicoes", "Posições"], ["auditoria", "Auditoria do site"]]) {
     await a.goto(`${APP}/competitors/${rota}`)
     ok(await visivel(a.getByRole("heading", { name: titulo, level: 1 })), `Mercado: ${titulo} abre`)
@@ -1347,12 +1416,12 @@ try {
   ok(await visivel(a.getByText("moda praia").first()) && await visivel(a.getByText("Configuração pendente").first(), 15000), "Tendências: o termo entra e o gráfico diz Configuração pendente")
   await a.screenshot({ path: `${FOTOS}/18-tendencias-1440.png`, fullPage: true })
   await a.setViewportSize({ width: 390, height: 844 })
-  for (const rota of ["competitors", "competitors/novo", "competitors/novo?etapa=1", "competitors/novo?etapa=2", "competitors/anuncios", "competitors/trafego", "competitors/posicoes", "trends"]) {
+  for (const rota of ["competitors", "competitors/novo", "competitors/novo?etapa=1", "competitors/novo?etapa=2", "competitors/anuncios", "competitors/trafego", "competitors/posicoes", "trends", `${concorrenteE2e}#paginas`]) {
     await a.goto(`${APP}/${rota}`)
     await a.waitForTimeout(1500)
     const larg = await a.evaluate(() => document.documentElement.scrollWidth)
     ok(larg <= 390, `/${rota} no celular sem rolagem lateral (${larg}px)`)
-    await a.screenshot({ path: `${FOTOS}/17-${rota.replace(/[/?=]/g, "-")}-390.png`, fullPage: true })
+    await a.screenshot({ path: `${FOTOS}/17-${rota.startsWith("competitors/c/") ? "concorrente-confirmadas" : rota.replace(/[/?=]/g, "-")}-390.png`, fullPage: true })
   }
   await a.setViewportSize({ width: 1280, height: 860 })
 

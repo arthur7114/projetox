@@ -9,7 +9,8 @@ import { z } from "zod"
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { estadoDaIaDaEmpresa } from "../ia/configuracao.js"
-import { coletarEGravar, resolverPaginas, urlDoCriativo, type Plataforma } from "../mercado/anuncios.js"
+import { coletarEGravar, urlDoCriativo, type Plataforma } from "../mercado/anuncios.js"
+import { buscarNaMeta, buscarNoGoogle, buscarNoLinkedin, ErroDoLink, lerLinkDaPagina, resolverLink } from "../mercado/paginas.js"
 import { comecarAuditoria } from "../mercado/auditoria.js"
 import { criarMercado, ErroDoMercado, type Quem } from "../mercado/consulta.js"
 import { escreverDossie } from "../mercado/dossie.js"
@@ -45,7 +46,9 @@ import type { AppDaApi } from "../tipos.js"
 //   PATCH  /api/mercado/concorrentes/:id                        { nome }
 //   DELETE /api/mercado/concorrentes/:id
 //   POST   /api/mercado/concorrentes/:id/dossie                 a IA escreve o dossiê
-//   GET    /api/mercado/concorrentes/:id/paginas/sugestoes      páginas que podem anunciar por ele (Meta, Google, LinkedIn)
+//   GET    /api/mercado/concorrentes/:id/paginas/sugestoes      ?plataforma=meta|google|linkedin&q: contas que podem anunciar
+//                                                               por ele, ranqueadas com a evidência (PD-190 · PD-191)
+//   POST   /api/mercado/concorrentes/:id/paginas/resolver       { link } a prévia da página colada (PD-192)
 //   POST   /api/mercado/concorrentes/:id/paginas                { plataforma, idExterno, nome, extra? } confirma e coleta
 //   DELETE /api/mercado/paginas/:id
 //   GET    /api/empresas/:id/mercado/anuncios                   biblioteca (?concorrente&plataforma&formato&todos&antes)
@@ -247,11 +250,37 @@ export function rotasDoMercado(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
     const k = await doConcorrente(c)
     if (k instanceof Response) return k
     if (!m.configurado.anuncios) return c.json({ erro: "mercado_sem_configuracao" }, 503)
+    const plataforma = Plataformas.safeParse(c.req.query("plataforma") ?? "meta")
+    if (!plataforma.success) return c.json({ erro: "dados_invalidos" }, 400)
     // Busca com outro nome (o do fundador, a marca do produto): `?q=`.
     const q = z.string().trim().min(2).max(80).optional().safeParse(c.req.query("q") || undefined)
+    const termo = q.success ? (q.data ?? null) : null
+    if (plataforma.data === "google") return c.json(await buscarNoGoogle(m, k.quem, { nome: k.nome, dominio: k.dominio, termo }))
+    if (plataforma.data === "linkedin") return c.json(await buscarNoLinkedin(m, k.quem, { nome: k.nome, termo }))
+    // O @ dos perfis acompanhados deste concorrente também é sinal (o do site é lido na busca).
+    const completo = await rpc(c, "concorrente", { p_concorrente: k.id })
+    const perfis =
+      completo instanceof Response
+        ? []
+        : ((completo.dados as { acompanhamentos?: { tipo: string; alvo: string }[] } | null)?.acompanhamentos ?? [])
+            .filter((a) => a.tipo === "perfil")
+            .map((a) => lerLinkDaPagina(a.alvo))
+            .flatMap((l) => (l.tipo === "instagram" ? [l.usuario] : []))
+    return c.json(await buscarNaMeta(m, k.quem, { nome: k.nome, dominio: k.dominio, termo, perfis }))
+  })
+
+  // Colar o link (PD-192): a página da Biblioteca de Anúncios, do Facebook ou do Instagram, ou o ID, com a prévia (nome,
+  // foto, ID e anúncios ativos no Brasil). Confirmar usa o POST /paginas de sempre.
+  app.post("/api/mercado/concorrentes/:concorrente/paginas/resolver", autenticado, async (c) => {
+    const k = await doConcorrente(c)
+    if (k instanceof Response) return k
+    const b = z.object({ link: z.string().trim().min(1).max(500) }).safeParse(await corpo(c))
+    if (!b.success) return c.json({ erro: "dados_invalidos" }, 400)
+    if (!m.configurado.anuncios) return c.json({ erro: "mercado_sem_configuracao" }, 503)
     try {
-      return c.json(await resolverPaginas(m, k.quem, q.success && q.data ? q.data : k.nome, k.dominio))
+      return c.json({ candidata: await resolverLink(m, k.quem, b.data.link, { nome: k.nome, dominio: k.dominio }) })
     } catch (e) {
+      if (e instanceof ErroDoLink) return c.json({ erro: e.codigo }, e.codigo === "pagina_nao_encontrada" ? 404 : 400)
       return falha(c, e)
     }
   })

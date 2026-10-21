@@ -543,9 +543,9 @@ function Pronto({ empresa, mercado, promptsAdicionados, ir }: { empresa: Empresa
       </ol>
       {nc > 0 && semPagina.length > 0 && mercado.configurado.anuncios && (
         <p className="text-center text-sm text-muted-foreground">
-          Para ver os anúncios, confirme a página que anuncia por {semPagina.length === 1 ? semPagina[0].nome : `cada concorrente (faltam ${semPagina.length})`}.{" "}
+          Para ver os anúncios, confirme a conta que anuncia por {semPagina.length === 1 ? semPagina[0].nome : `cada concorrente (faltam ${semPagina.length})`}.{" "}
           <Link to={`/competitors/c/${semPagina[0].id}#paginas`} className="font-medium text-link underline-offset-4 hover:underline">
-            Confirmar {semPagina.length === 1 ? "a página" : `a de ${semPagina[0].nome}`}
+            Confirmar {semPagina.length === 1 ? "a conta" : `a de ${semPagina[0].nome}`}
           </Link>
         </p>
       )}

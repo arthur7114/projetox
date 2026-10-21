@@ -3594,6 +3594,9 @@ indicadores    ativos, novos em 7 dias, mediana no ar, formato que mais usa
 Why:
 Pedido da reunião ("um robozinho") e da nota b-v3; a Meta não guarda o inativo do Brasil, então é preciso ver enquanto está no ar.
 
+Nota (2026-10-21): a busca das contas mudou na PD-190 (a Meta primeiro, um bloco por plataforma, sempre pergunta), na
+PD-191 (ranqueada no servidor, com nível e evidência) e na PD-192 (colar o link com prévia). O resto desta PD fica.
+
 Impacts:
 `server/mercado/anuncios.ts` · `public.anunciantes` · `public.anuncios_do_mercado` · bucket `mercado-criativos`
 
@@ -5026,6 +5029,102 @@ iguais e ganha hierarquia por seção.
 Impacts:
 screen-contracts.md (09/10 · 12 · 14 · 21) · `src/features/integrations/*` · `src/features/processes/processes-screen.tsx` ·
 `src/features/settings/settings-screen.tsx` (o mesmo cabeçalho, com as abas da página)
+
+---
+
+## PD-190 — Contas que anunciam: a Meta primeiro, um bloco por plataforma, sempre pergunta
+
+Status: Accepted
+Date: 2026-10-21
+Revê a parte de busca da PD-112 (as 8 primeiras da Meta por nome, sem ranquear, num bloco só); a coleta, o anunciante
+global e o limite de 3 por plataforma ficam.
+
+Decision:
+```
+nome          "Contas que anunciam" (era "Páginas que anunciam"): conta é o que a pessoa procura na Meta, no Google
+              e no LinkedIn; "página" fica só para a página do Facebook
+Meta          primeiro, com o nome explícito "Meta (Facebook e Instagram)", "N de 3 confirmadas" e estado próprio;
+              sem conta da Meta confirmada, a busca já abre perguntando ("Encontrei estas contas que parecem anunciar
+              X. Confere?"); com conta, "Procurar contas"
+confirmar     sempre pela pessoa, um clique; nada confirma sozinho; a provável vem marcada no topo com a evidência
+Nenhuma destas? colar o link (PD-192) ou buscar por outro nome (a dica do fundador é texto fixo, não placeholder)
+Google e      uma linha cada, com estado, "Tentar de novo" e "N de 3" próprios; o Google busca pelo nome quando o
+LinkedIn      domínio volta vazio
+textos        "coletados todo dia" só sobre as confirmadas; as sugestões ficam separadas delas
+carregando    as barras da marca (SinalDeTrabalho) dizendo o que procura, sem esqueleto mudo
+API           GET .../paginas/sugestoes?plataforma=meta|google|linkedin&q (uma plataforma por pedido); buscar de novo
+              com o mesmo nome refaz o pedido
+```
+
+Why:
+Decidida por Claude, a pedido do Arthur (21/10): "Não consigo achar a marca da Wonderful e não fica claro que ali é só
+Meta Ads", com a direção dele ("encontre as contas do Meta para esse concorrente; identifiquei estas, valida ou quer
+procurar? Você também pode colar o link") e as decisões "tudo antes do vídeo" e "sempre pergunta". Crítica de 21/10
+(14/40, dois P0).
+
+Impacts:
+PD-112 (nota) · screen-contracts.md (17M · 17.2) · `src/features/competitors/contas-que-anunciam.tsx` ·
+`src/lib/conta/mercado.ts` · `server/mercado/paginas.ts` · `server/rotas/mercado.ts`
+
+---
+
+## PD-191 — A busca das contas ranqueia no servidor, com nível e evidência
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+fontes (Meta, meta_ad_library pelo domínio (frase exata), Brasil, ativos: agrupados por page_id, contando os
+em paralelo)  anúncios cujo link (link_url, legenda, cartões) vai ao domínio · meta_ad_library_page_search pelo nome
+              (ou pelo termo) no Brasil · os links de Facebook e Instagram do site (web.ts) e o @ dos perfis
+              acompanhados · para até 5 candidatas vindas só pelo nome, os anúncios ativos no Brasil por page_id
+pesos         anúncio ativo no Brasil com link para o domínio +60 · página linkada no site +40 · Instagram igual ao
+              do site +35 · nome igual +15 (contém +5) · algum anúncio no Brasil +10 · criador, mídia ou
+              entretenimento −15
+nível         sem anúncio no Brasil (ou sem conferir) → fraca; ≥ 50 → provável; o resto → pode ser; as curtidas só
+              desempatam
+evidência     texto curto, a que decide primeiro ("14 anúncios ativos no Brasil, o link vai para wonderful.com.br",
+              "@wonderfulbr é o Instagram do site", "Nenhum anúncio ativo no Brasil")
+categorias    em português ou somem (PD-023)
+cache         a evidência de anúncio vale 1 dia; a busca por nome, 30; tudo pelo limite e pela medição do Mercado
+custo         busca completa: Meta 2 a 8 chamadas (domínio, nome, a raiz do domínio se for outro nome, a página do
+              site se faltar, até 5 contagens) + Google 1 ou 2 + LinkedIn 1; antes eram 4 (2 da Meta, 1 e 1)
+```
+
+Why:
+Decidida por Claude: a busca por nome devolve páginas do mundo todo (criadores de IA, rádio coreana) e a certa costuma ter
+outro nome. O anúncio ativo no Brasil que leva ao domínio é a prova mais forte e barata; o cache de 1 dia segura o
+custo de quem abre a tela todo dia.
+
+Impacts:
+`server/mercado/paginas.ts` · `scripts/mercado-paginas-teste.ts` (`npm run mercado:test`)
+
+---
+
+## PD-192 — Colar o link da conta, com prévia antes de confirmar
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+aceita        o link da página na Biblioteca de Anúncios (view_all_page_id) · facebook.com/<endereço> ·
+              profile.php?id= · /pages/<nome>/<id> · instagram.com/<usuário> · @usuário · o ID puro
+não aceita    o link de um anúncio só (?id= da Biblioteca: diz para abrir a página do anunciante) e qualquer outro
+              link ("não é de uma página do Facebook, de um perfil do Instagram nem da Biblioteca")
+prévia        nome, foto, ID e os anúncios ativos no Brasil, "Ver na Biblioteca de Anúncios", "Confirmar esta conta"
+              ou "Cancelar"; a conta já confirmada diz que já está
+API           POST .../paginas/resolver { link } → { candidata }; a confirmação usa o POST .../paginas de sempre
+```
+
+Why:
+Decidida por Claude, a pedido do Arthur ("você também pode colar o link deles aqui, da biblioteca de anúncios"): quem
+já sabe qual é a conta não depende da busca, e a prévia evita confirmar a errada.
+
+Impacts:
+`server/mercado/paginas.ts` (`lerLinkDaPagina`, `resolverLink`) · `server/rotas/mercado.ts` ·
+`src/features/competitors/contas-que-anunciam.tsx`
 
 ---
 

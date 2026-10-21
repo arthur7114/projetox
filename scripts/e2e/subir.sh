@@ -132,7 +132,8 @@ guardar $! gotrue 9999
 
 # API e Vite com as variáveis que a Vercel teria. OPENROUTER_API_KEY (a chave da plataforma) e IA_MODELO_PADRAO vazias,
 # mesmo que o terminal tenha: a IA liga quando quem gerencia o espaço conecta o OpenRouter em Integrações (PD-088), como
-# o roteiro faz, e o modelo é o padrão do código.
+# o roteiro faz, e o modelo é o padrão do código. A SearchAPI é a de mentira do gateway (PD-190 a PD-192); a DataForSEO
+# fica desligada (o roteiro confere a Configuração pendente do SEO).
 cd "$raiz"
 # A API e o repasse de /api do Vite na porta do roteiro, mesmo que o .env.local da worktree tenha outra PORTA_API.
 export PORTA_API=$api
@@ -143,6 +144,7 @@ SUPABASE_URL=https://127.0.0.1:54322 NODE_EXTRA_CA_CERTS="$tls/cert.pem" SUPABAS
   META_APP_ID=app-de-teste META_APP_SECRET=segredo-da-meta META_GRAPH_URL=http://127.0.0.1:54321/meta/graph META_DIALOG_URL=http://127.0.0.1:54321/meta/dialog \
   OPENROUTER_BASE_URL=http://127.0.0.1:54321/openrouter/api/v1 OPENROUTER_AUTH_URL=http://127.0.0.1:54321/openrouter/auth OPENROUTER_API_KEY= IA_MODELO_PADRAO= \
   EMAIL_DOS_PEDIDOS=time@thegrowth.teste \
+  SEARCHAPI_API_KEY=searchapi-de-teste SEARCHAPI_URL=http://127.0.0.1:54321/searchapi/api/v1/search DATAFORSEO_LOGIN= DATAFORSEO_PASSWORD= \
   E2E_NOME=api NODE_OPTIONS="$lento" nohup node --import tsx server/dev.ts > "$logs/api.log" 2>&1 &
 guardar $! api $api
 # O app é o build de produção (o que vai para a Vercel), servido pelo `vite preview` com o mesmo repasse de /api.

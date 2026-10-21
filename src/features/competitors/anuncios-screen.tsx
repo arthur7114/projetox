@@ -111,11 +111,11 @@ function Anuncios({ empresa }: { empresa: EmpresaReal }) {
           Comece pelo site da empresa: sugerimos os concorrentes e você confirma.
         </Lacuna>
       ) : comPaginas.length === 0 ? (
-        <Lacuna titulo="Falta confirmar as páginas que anunciam">
-          Em cada concorrente, busque as páginas dele na Meta, no Google e no LinkedIn e confirme as certas (a marca pode anunciar pela página do fundador).{" "}
+        <Lacuna titulo="Falta confirmar as contas que anunciam">
+          Em cada concorrente, confirme a conta que anuncia por ele na Meta (Facebook e Instagram), no Google e no LinkedIn. A busca mostra as prováveis com a evidência; a marca pode anunciar pela página do fundador.{" "}
           <span className="flex flex-wrap gap-x-3 pt-2">
             {concorrentes.map((c) => (
-              <Link key={c.id} to={`/competitors/c/${c.id}`} className={LINK}>
+              <Link key={c.id} to={`/competitors/c/${c.id}#paginas`} className={LINK}>
                 {c.nome}
               </Link>
             ))}

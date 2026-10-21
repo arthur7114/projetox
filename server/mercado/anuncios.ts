@@ -2,11 +2,9 @@ import { createHash } from "node:crypto"
 
 import type { SupabaseClient } from "@supabase/supabase-js"
 
-import { VALIDADE, type Mercado, type Quem } from "./consulta.js"
+import type { Mercado, Quem } from "./consulta.js"
 
 // Anúncios dos concorrentes (PD-112), pelas três bibliotecas na SearchAPI, com o Brasil como região:
-//   resolver   a busca das páginas que podem anunciar por um concorrente (a pessoa confirma: a marca pode anunciar pela
-//              página do fundador, como o VK Metrics pela do Marcelo Távora)
 //   coletar    a coleta de um anunciante confirmado: os ativos mais novos primeiro, até 3 páginas da biblioteca
 //   criativos  a imagem (ou o quadro do vídeo) copiada para o Storage, porque o endereço da fonte expira
 // O que cada biblioteca mostra para o Brasil: Meta, criativo, texto e início (sem gasto nem alcance); Google, formato e
@@ -20,86 +18,6 @@ const obj = (x: unknown): Obj => (x && typeof x === "object" ? (x as Obj) : {})
 const lista = (x: unknown): Obj[] => (Array.isArray(x) ? (x as Obj[]) : [])
 const texto = (x: unknown): string | null => (typeof x === "string" && x.trim() ? x.trim() : null)
 const num = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null)
-
-// ─── Resolver as páginas de um concorrente ──────────────────────────────────────────────────────────────────
-
-export type PaginaCandidata = { plataforma: Plataforma; idExterno: string; nome: string; detalhe: string | null; imagem: string | null; extra: Obj }
-
-/** As páginas que podem ser do concorrente nas três bibliotecas, pelo nome e pelo domínio. */
-export async function resolverPaginas(m: Mercado, quem: Quem, nome: string, dominio: string): Promise<{ candidatas: PaginaCandidata[]; falhas: Plataforma[] }> {
-  const raiz = dominio.split(".")[0]
-  const falhas: Plataforma[] = []
-  const tentar = async <T>(p: Plataforma, f: () => Promise<T[]>): Promise<T[]> => {
-    try {
-      return await f()
-    } catch (e) {
-      falhas.push(p)
-      console.error(`mercado: resolver ${p}`, e instanceof Error ? e.message : e)
-      return []
-    }
-  }
-
-  const meta = tentar("meta", async () => {
-    // Nome e raiz do domínio ("vkmetrics" e "VK Metrics"): a busca da Meta acha por nome da página.
-    const buscas = [...new Set([nome, raiz].map((x) => x.trim()).filter(Boolean))]
-    const respostas = await Promise.all(buscas.map((q) => m.anuncios("meta_ad_library_page_search", { q, country: "BR" }, VALIDADE.paginas, quem)))
-    const vistas = new Set<string>()
-    return respostas
-      .flatMap((r) => lista(obj(r).page_results))
-      .filter((p) => texto(p.page_id) && !vistas.has(String(p.page_id)) && vistas.add(String(p.page_id)))
-      .slice(0, 8)
-      .map((p): PaginaCandidata => {
-        const ig = texto(p.ig_username)
-        const curtidas = num(p.likes)
-        return {
-          plataforma: "meta",
-          idExterno: String(p.page_id),
-          nome: texto(p.name) ?? String(p.page_id),
-          detalhe: [texto(p.category), curtidas !== null ? `${curtidas.toLocaleString("pt-BR")} curtidas` : null, ig ? `@${ig}` : null].filter(Boolean).join(" · ") || null,
-          imagem: texto(p.image_uri),
-          extra: { categoria: texto(p.category), curtidas, instagram: ig, seguidoresInstagram: num(p.ig_followers), verificada: p.verification === "BLUE_VERIFIED" || p.verification === "VERIFIED" },
-        }
-      })
-  })
-
-  const google = tentar("google", async () => {
-    const r = await m.anuncios("google_ads_transparency_center_advertiser_search", { q: dominio, region: "BR", num_advertisers: 10, num_domains: 0 }, VALIDADE.paginas, quem)
-    return lista(obj(r).advertisers)
-      .filter((a) => texto(a.id))
-      .slice(0, 6)
-      .map((a): PaginaCandidata => {
-        const n = obj(a.ads_count)
-        const qtd = num(n.upper) ?? num(n.lower)
-        return {
-          plataforma: "google",
-          idExterno: String(a.id),
-          nome: texto(a.name) ?? String(a.id),
-          detalhe: [texto(a.region), qtd !== null ? `até ${qtd.toLocaleString("pt-BR")} anúncios` : null, a.is_verified ? "verificado" : null].filter(Boolean).join(" · ") || null,
-          imagem: null,
-          extra: { regiao: texto(a.region), anuncios: qtd, verificado: a.is_verified === true },
-        }
-      })
-  })
-
-  const linkedin = tentar("linkedin", async () => {
-    // A biblioteca do LinkedIn não tem busca de empresa: o anunciante é o nome que aparece nos anúncios.
-    const r = await m.anuncios("linkedin_ad_library", { advertiser: nome, country: "BR", time_period: "last_year" }, VALIDADE.paginas, quem)
-    const porNome = new Map<string, { n: number; foto: string | null }>()
-    for (const a of lista(obj(r).ads)) {
-      const anunciante = texto(obj(a.advertiser).name)
-      if (!anunciante) continue
-      const atual = porNome.get(anunciante) ?? { n: 0, foto: texto(obj(a.advertiser).thumbnail) }
-      porNome.set(anunciante, { ...atual, n: atual.n + 1 })
-    }
-    return [...porNome.entries()]
-      .sort((a, b) => b[1].n - a[1].n)
-      .slice(0, 5)
-      .map(([n, v]): PaginaCandidata => ({ plataforma: "linkedin", idExterno: n, nome: n, detalhe: `${v.n} anúncio${v.n === 1 ? "" : "s"} no último ano`, imagem: v.foto, extra: {} }))
-  })
-
-  const candidatas = (await Promise.all([meta, google, linkedin])).flat()
-  return { candidatas, falhas }
-}
 
 // ─── Coleta de um anunciante ────────────────────────────────────────────────────────────────────────────────
 

@@ -415,9 +415,9 @@ function ListaDeConcorrentes({ concorrentes, adicionar }: { concorrentes: Concor
                   </TableCell>
                   {c.paginas.length === 0 ? (
                     <TableCell colSpan={5} className={cn(ULTIMA, "text-sm text-muted-foreground")}>
-                      Sem página que anuncia confirmada.{" "}
+                      Sem conta que anuncia confirmada.{" "}
                       <Link to={`/competitors/c/${c.id}#paginas`} className={LINK}>
-                        Encontrar a página
+                        Encontrar a conta
                       </Link>
                     </TableCell>
                   ) : (
@@ -443,9 +443,9 @@ function ListaDeConcorrentes({ concorrentes, adicionar }: { concorrentes: Concor
                 <NomeDoConcorrente c={c} />
                 {c.paginas.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    Sem página que anuncia confirmada.{" "}
+                    Sem conta que anuncia confirmada.{" "}
                     <Link to={`/competitors/c/${c.id}#paginas`} className={LINK}>
-                      Encontrar a página
+                      Encontrar a conta
                     </Link>
                   </p>
                 ) : (
@@ -506,12 +506,12 @@ function AnunciosRecentes({ empresa, mercado }: { empresa: EmpresaReal; mercado:
       <section aria-labelledby="anuncios-recentes" className="flex flex-col gap-4">
         {titulo}
         <Lacuna titulo="Os anúncios dos concorrentes aparecem aqui">
-          <p>Confirme a página que anuncia por cada concorrente. A primeira coleta começa logo depois; as próximas, todo dia de madrugada.</p>
+          <p>Confirme a conta que anuncia por cada concorrente. A primeira coleta começa logo depois; as próximas, todo dia de madrugada.</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
             {primeiros.map((c) => (
               <li key={c.id}>
                 <Link to={`/competitors/c/${c.id}#paginas`} className={LINK}>
-                  Confirmar a página de {c.nome}
+                  Confirmar a conta de {c.nome}
                 </Link>
               </li>
             ))}
@@ -580,7 +580,7 @@ function AdicionarConcorrente({ aberto, empresa, fechar, feito }: { aberto: bool
         <form onSubmit={salvar} className="flex flex-col gap-4">
           <DialogHeader>
             <DialogTitle>Adicionar concorrente</DialogTitle>
-            <DialogDescription>Cabem 10 por empresa. Depois, confirme as páginas que anunciam por ele.</DialogDescription>
+            <DialogDescription>Cabem 10 por empresa. Depois, confirme as contas que anunciam por ele.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="site-do-concorrente">Site</Label>

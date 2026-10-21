@@ -62,7 +62,7 @@ APP                                                    [ Perguntar à IA ] · [�
 │
 ● Mercado                     abre e fecha · era Análise competitiva                                      PD-103
 │   ○ Concorrentes            dado real (DataForSEO · SearchAPI): projeto pelo site em 4 etapas, concorrentes com dossiê,
-│   │                         páginas que anunciam e anúncios, e as telas do Ubersuggest (abas)               PD-110 a PD-116
+│   │                         contas que anunciam e anúncios, e as telas do Ubersuggest (abas)                PD-110 a PD-116 · PD-190
 │   │   ├── Anúncios          biblioteca dos anúncios dos concorrentes (Meta · Google · LinkedIn), coleta diária
 │   │   ├── Tráfego · Palavras-chave · Backlinks · Posições · Auditoria do site      (abas de /competitors)
 │   │   └── Concorrente       /competitors/c/:id · Novo projeto /competitors/novo

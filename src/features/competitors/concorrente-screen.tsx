@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
 import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
@@ -10,34 +10,28 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CartaoDeAnuncio, IndicadoresDosAnuncios } from "@/features/competitors/cartao-de-anuncio"
+import { ContasQueAnunciam } from "@/features/competitors/contas-que-anunciam"
 import { EstadoDaConsulta, Lacuna, NumeroDoTopo } from "@/features/competitors/componentes"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import {
   compacto,
-  confirmarPagina,
   diaEMes,
   gerarDossie,
-  linkDaPagina,
-  PLATAFORMAS,
   removerAcompanhamento,
   removerConcorrente,
-  removerPagina,
   renomearConcorrente,
   rotuloDaPlataforma,
   salvarAcompanhamento,
   textoDaFalha,
-  textoDoErroDoMercado,
   useAnuncios,
   useConcorrente,
-  usePaginasCandidatas,
   useVisaoDoDominio,
   verificarAcompanhamento,
   type Concorrente,
-  type PaginaCandidata,
 } from "@/lib/conta/mercado"
 
 // Mercado › Concorrentes › um concorrente (PD-110 · PD-112 · contrato 17): o dossiê que a IA escreve (site + SEO), as
-// páginas que anunciam por ele (a pessoa confirma: a marca pode anunciar pela página do fundador), os anúncios
+// contas que anunciam por ele (PD-190 a PD-192, em contas-que-anunciam.tsx: a busca ranqueia e a pessoa confirma), os anúncios
 // coletados, o SEO no Google Brasil e o acompanhamento do blog (os 5 temas mais novos).
 
 const LINK = "font-medium text-link underline-offset-4 hover:underline"
@@ -60,7 +54,7 @@ function Detalhe({ empresa, id }: { empresa: EmpresaReal; id: string }) {
           `Domínio: ${c.dominio}`,
           c.dossie ? `Dossiê: ${c.dossie.resumo}` : "Sem dossiê",
           `Anúncios: ${c.anuncios.ativos} ativos, ${c.anuncios.novos7d} novos em 7 dias`,
-          `Páginas que anunciam: ${c.paginas.map((p) => `${p.nome} (${rotuloDaPlataforma(p.plataforma)})`).join(", ") || "nenhuma confirmada"}`,
+          `Contas que anunciam: ${c.paginas.map((p) => `${p.nome} (${rotuloDaPlataforma(p.plataforma)})`).join(", ") || "nenhuma confirmada"}`,
         ]
       : [],
   )
@@ -94,6 +88,10 @@ function Detalhe({ empresa, id }: { empresa: EmpresaReal; id: string }) {
         </div>
       </header>
 
+      {/* As contas que anunciam e os anúncios primeiro (PD-190): é o que a pessoa vem buscar e o passo que traz a coleta. */}
+      <ContasQueAnunciam c={c} recarregar={recarregar} />
+      <AnunciosDoConcorrente empresa={empresa} c={c} />
+
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <DossieDoConcorrente c={c} recarregar={recarregar} />
         <div className="flex flex-col gap-6">
@@ -102,15 +100,12 @@ function Detalhe({ empresa, id }: { empresa: EmpresaReal; id: string }) {
         </div>
       </div>
 
-      <Paginas c={c} recarregar={recarregar} />
-      <AnunciosDoConcorrente empresa={empresa} c={c} />
-
       <Renomear aberto={renomear} c={c} fechar={() => setRenomear(false)} feito={recarregar} />
       <Dialog open={remover} onOpenChange={setRemover}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Remover {c.nome}?</DialogTitle>
-            <DialogDescription>O dossiê, as páginas confirmadas e o acompanhamento do blog saem. Dá para cadastrar de novo depois.</DialogDescription>
+            <DialogDescription>O dossiê, as contas confirmadas e o acompanhamento do blog saem. Dá para cadastrar de novo depois.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setRemover(false)}>
@@ -356,150 +351,6 @@ function Blog({ empresa, c, recarregar }: { empresa: EmpresaReal; c: Concorrente
   )
 }
 
-function Paginas({ c, recarregar }: { c: Concorrente; recarregar: () => Promise<void> }) {
-  // Quem chega do painel ou do projeto pronto (`#paginas`) e ainda não tem página já vê a busca aberta.
-  const [buscando, setBuscando] = useState(() => window.location.hash === "#paginas" && c.paginas.length === 0)
-  const [busca, setBusca] = useState("")
-  const [termo, setTermo] = useState<string | undefined>(undefined)
-  const secao = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (window.location.hash === "#paginas") secao.current?.scrollIntoView({ block: "start" })
-  }, [])
-  return (
-    <Card ref={secao} id="paginas" className="scroll-mt-20">
-      <CardHeader className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <CardTitle className="font-semibold">Páginas que anunciam</CardTitle>
-          <CardDescription>Os anúncios são coletados destas páginas, todo dia. A marca pode anunciar por outra página, como a do fundador.</CardDescription>
-        </div>
-        {!buscando && (
-          <Button size="sm" variant={c.paginas.length ? "outline" : "default"} onClick={() => setBuscando(true)}>
-            Buscar páginas
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {c.paginas.length > 0 ? (
-          <ul className="flex flex-col divide-y divide-border/70">
-            {c.paginas.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
-                <div className="flex min-w-0 flex-col">
-                  <a href={linkDaPagina(p)} target="_blank" rel="noreferrer" className="truncate text-sm font-medium hover:underline">
-                    {p.nome}
-                  </a>
-                  <span className="text-xs text-muted-foreground">
-                    {rotuloDaPlataforma(p.plataforma)} · {p.falha ? "a última coleta falhou" : p.coletadoEm ? `coletada em ${diaEMes(p.coletadoEm.slice(0, 10))}` : "primeira coleta na fila"}
-                  </span>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="xs"
-                  onClick={async () => {
-                    await removerPagina(p.id)
-                    await recarregar()
-                  }}
-                >
-                  Tirar
-                </Button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          !buscando && <p className="text-sm text-muted-foreground">Nenhuma página confirmada. Busque as páginas do concorrente nas três bibliotecas e confirme as certas.</p>
-        )}
-        {buscando && (
-          <div className="flex flex-col gap-3 border-t border-border pt-4">
-            <form
-              className="flex flex-wrap items-end gap-2"
-              onSubmit={(e) => {
-                e.preventDefault()
-                setTermo(busca.trim() || undefined)
-              }}
-            >
-              <div className="flex min-w-48 flex-1 flex-col gap-1.5">
-                <Label htmlFor="busca-de-pagina">Buscar por outro nome (opcional)</Label>
-                <Input id="busca-de-pagina" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={`O fundador, a marca do produto… (padrão: ${c.nome})`} />
-              </div>
-              <Button type="submit" size="sm" variant="outline">
-                Buscar
-              </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={() => setBuscando(false)}>
-                Fechar
-              </Button>
-            </form>
-            <Candidatas c={c} termo={termo} recarregar={recarregar} />
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  )
-}
-
-function Candidatas({ c, termo, recarregar }: { c: Concorrente; termo?: string; recarregar: () => Promise<void> }) {
-  const { dados, erro, recarregar: buscarDeNovo } = usePaginasCandidatas(c.id, termo)
-  const [confirmando, setConfirmando] = useState<string | null>(null)
-  const [falha, setFalha] = useState<string | null>(null)
-  const ja = new Set(c.paginas.map((p) => `${p.plataforma}:${p.idExterno}`))
-  if (erro && !dados) return <EstadoDaConsulta erro={erro} fonte="anuncios" tentar={buscarDeNovo} />
-  if (!dados) return <Skeleton className="h-32 w-full" />
-  const confirmar = async (p: PaginaCandidata) => {
-    setConfirmando(`${p.plataforma}:${p.idExterno}`)
-    setFalha(null)
-    const r = await confirmarPagina(c.id, { plataforma: p.plataforma, idExterno: p.idExterno, nome: p.nome, extra: p.extra })
-    setConfirmando(null)
-    if (!r.ok) return setFalha(r.erro)
-    await recarregar()
-  }
-  return (
-    <div className="flex flex-col gap-4">
-      {falha && (
-        <p role="alert" className="text-sm text-bad">
-          {textoDaFalha(falha)}
-        </p>
-      )}
-      {PLATAFORMAS.map((pl) => {
-        const lista = dados.candidatas.filter((x) => x.plataforma === pl.id)
-        return (
-          <section key={pl.id} aria-label={pl.rotulo} className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold">{pl.rotulo}</h3>
-            {dados.falhas.includes(pl.id) ? (
-              <p className="text-sm text-muted-foreground">{textoDoErroDoMercado("fornecedor_indisponivel").texto}</p>
-            ) : lista.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Nenhuma página encontrada{pl.id === "linkedin" ? " com anúncios no último ano" : ""}.</p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-border/70">
-                {lista.map((p) => {
-                  const chave = `${p.plataforma}:${p.idExterno}`
-                  return (
-                    <li key={chave} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                      <div className="flex min-w-0 items-center gap-3">
-                        {p.imagem && <img src={p.imagem} alt="" className="size-8 shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" loading="lazy" />}
-                        <div className="flex min-w-0 flex-col">
-                          <a href={linkDaPagina({ plataforma: p.plataforma, idExterno: p.idExterno })} target="_blank" rel="noreferrer" className="truncate text-sm font-medium hover:underline">
-                            {p.nome}
-                          </a>
-                          {p.detalhe && <span className="truncate text-xs text-muted-foreground">{p.detalhe}</span>}
-                        </div>
-                      </div>
-                      {ja.has(chave) ? (
-                        <span className="text-xs text-muted-foreground">Confirmada</span>
-                      ) : (
-                        <Button size="xs" variant="outline" disabled={confirmando !== null} onClick={() => void confirmar(p)}>
-                          {confirmando === chave ? "Confirmando…" : "É desta marca"}
-                        </Button>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
-        )
-      })}
-    </div>
-  )
-}
-
 function AnunciosDoConcorrente({ empresa, c }: { empresa: EmpresaReal; c: Concorrente }) {
   const { dados, erro, recarregar } = useAnuncios(empresa.id, { concorrente: c.id })
   const lista = dados?.anuncios ?? []
@@ -523,13 +374,13 @@ function AnunciosDoConcorrente({ empresa, c }: { empresa: EmpresaReal; c: Concor
         </Card>
       )}
       {c.paginas.length === 0 ? (
-        <Lacuna titulo="Sem páginas confirmadas">Confirme as páginas que anunciam por este concorrente para começar a coleta.</Lacuna>
+        <Lacuna titulo="Sem contas confirmadas">Confirme acima a conta que anuncia por este concorrente para começar a coleta.</Lacuna>
       ) : erro && !dados ? (
         <EstadoDaConsulta erro={erro} fonte="anuncios" tentar={recarregar} />
       ) : !dados ? (
         <Skeleton className="h-64 w-full rounded-xl" />
       ) : lista.length === 0 ? (
-        <Lacuna titulo="Nenhum anúncio no ar agora">A coleta roda todo dia de madrugada; a primeira começa logo depois de confirmar a página.</Lacuna>
+        <Lacuna titulo="Nenhum anúncio no ar agora">A coleta roda todo dia de madrugada; a primeira começa logo depois de confirmar a conta.</Lacuna>
       ) : (
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {lista.slice(0, 8).map((a) => (

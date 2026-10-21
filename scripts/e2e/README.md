@@ -63,6 +63,11 @@ desenhar (nenhuma superfície com `data-desenhando`).
 13. **Mercado** (PD-110 a PD-116): Concorrentes sem projeto; o projeto pelo site até a etapa 4 sem a DataForSEO
     ("Configuração pendente"), com um concorrente digitado e uma palavra; o painel e o detalhe do concorrente; as abas
     abrem; Tendências com um termo. Em 390 px, sem rolagem lateral.
+    **Contas que anunciam** (17.2 · PD-190 a PD-192), com a SearchAPI de mentira: sem conta da Meta, a busca pergunta; a
+    provável no topo com a evidência do domínio (a página certa tem outro nome), a de nome parecido como "pode ser", as
+    fracas recolhidas (a estrangeira de mesmo nome, sem anúncio no Brasil), as categorias em português; o Google que
+    falha e volta no Tentar de novo; confirmar com um clique (a primeira coleta começa); colar o link de um anúncio (o que
+    fazer), do Instagram da conta já confirmada e o da Biblioteca com a prévia; buscar de novo refaz nas 3 plataformas.
     **Monitor de GEO/AEO** (17G · PD-117 · PD-118): sem a DataForSEO, Configuração pendente e nenhum exemplo; a pergunta
     própria entra e conta no limite; Rodar agora bloqueado com o motivo.
 14. **Agenda e falhas** (PD-082): o job só com o `CRON_SECRET`; a rodada de hora (3 dias) e a revisão (28 dias); token
@@ -86,6 +91,8 @@ gateway.mjs ───── /auth/v1 → Auth · /rest/v1/rpc → função no Po
                   em memória a miniatura que a sincronização sobe e a serve pelo endereço público · também em TLS na
                   54322, com o certificado de teste gerado pelo subir.sh (`$E2E_CACHE/tls`): a API fala com ele, para a
                   miniatura e a imagem da Meta serem https como em produção · /teste/sem-miniaturas zera as miniaturas
+searchapi-falsa.mjs  as bibliotecas de anúncios (Meta, Google, LinkedIn) com o cenário do concorrente do roteiro;
+                  GET /searchapi/registro devolve as chamadas. A DataForSEO segue desligada
 meta-falsa.mjs ── login da Meta (Permitir · Cancelar) e a Graph API que a API lê; POST /meta/controle liga token
                   revogado e erro temporário; /teste/vencer adianta a fila, como a hora seguinte
                   ({ revisao: true } também vence a revisão de 28 dias); os criativos com imagem de verdade (PNGs

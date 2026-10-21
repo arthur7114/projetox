@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "db:test": "scripts/db-test/run.sh",
     "e2e": "scripts/e2e/rodar.sh",
-    "mcp:test": "node --import tsx scripts/mcp-teste.ts"
+    "mcp:test": "node --import tsx scripts/mcp-teste.ts",
+    "mercado:test": "node --import tsx scripts/mercado-paginas-teste.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.84",

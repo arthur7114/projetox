@@ -106,7 +106,26 @@ export type Concorrente = {
   anuncios: IndicadoresDeAnuncios
 }
 
-export type PaginaCandidata = { plataforma: Plataforma; idExterno: string; nome: string; detalhe: string | null; imagem: string | null; extra: Record<string, unknown> }
+/** Quanto a busca acredita que a conta é do concorrente (PD-191): a pessoa sempre confirma. */
+export type NivelDaCandidata = "provavel" | "pode_ser" | "fraca"
+export type PaginaCandidata = {
+  plataforma: Plataforma
+  idExterno: string
+  nome: string
+  /** Categoria em português, curtidas e @ do Instagram. */
+  detalhe: string | null
+  imagem: string | null
+  nivel: NivelDaCandidata
+  pontos: number
+  /** A primeira é a que decide ("14 anúncios ativos no Brasil, o link vai para wonderful.com.br"). */
+  evidencias: string[]
+  /** Anúncios ativos no Brasil; nulo = não conferido. */
+  anunciosNoBrasil: number | null
+  extra: Record<string, unknown>
+}
+export type BuscaDeContas = { plataforma: Plataforma; estado: "ok" | "falha"; erro: string | null; termo: string; candidatas: PaginaCandidata[] }
+/** Até 3 contas confirmadas por plataforma em cada concorrente (o banco confere: `limite_paginas`). */
+export const LIMITE_DE_PAGINAS = 3
 
 export type Anuncio = {
   id: string
@@ -313,8 +332,9 @@ export const useMercado = (empresa: string) => useApi<MercadoDaEmpresa>(`/api/em
 export const useConcorrente = (id: string | null) => useApi<Concorrente>(id ? `/api/mercado/concorrentes/${id}` : null)
 export const useSugestoesDeConcorrentes = (empresa: string, ligado: boolean) =>
   useApi<{ sugestoes: (SiteSemelhante & { adicionado: boolean })[] }>(ligado ? `/api/empresas/${empresa}/mercado/sugestoes` : null)
-export const usePaginasCandidatas = (concorrente: string | null, busca?: string) =>
-  useApi<{ candidatas: PaginaCandidata[]; falhas: Plataforma[] }>(concorrente ? `/api/mercado/concorrentes/${concorrente}/paginas/sugestoes${busca ? `?${q({ q: busca })}` : ""}` : null)
+/** As contas que podem anunciar pelo concorrente numa plataforma, ranqueadas (PD-190 · PD-191). */
+export const useContasCandidatas = (concorrente: string | null, plataforma: Plataforma, busca?: string) =>
+  useApi<BuscaDeContas>(concorrente ? `/api/mercado/concorrentes/${concorrente}/paginas/sugestoes?${q({ plataforma, q: busca })}` : null)
 export const useAnuncios = (empresa: string, f: { concorrente?: string | null; plataforma?: Plataforma | null; formato?: Formato | null; todos?: boolean }) =>
   useApi<{ anuncios: Anuncio[] }>(`/api/empresas/${empresa}/mercado/anuncios?${q({ concorrente: f.concorrente, plataforma: f.plataforma, formato: f.formato, todos: f.todos ? "1" : null })}`)
 
@@ -367,6 +387,9 @@ export const removerConcorrente = (id: string) => chamarApi(`/api/mercado/concor
 export const gerarDossie = (id: string) => chamarApi<{ dossie: Dossie }>(`/api/mercado/concorrentes/${id}/dossie`, { method: "POST" })
 export const confirmarPagina = (concorrente: string, p: { plataforma: Plataforma; idExterno: string; nome: string; extra?: Record<string, unknown> }) =>
   chamarApi<{ id: string }>(`/api/mercado/concorrentes/${concorrente}/paginas`, { method: "POST", corpo: p })
+/** A prévia da conta de um link colado (PD-192): nome, foto, ID e anúncios ativos no Brasil. */
+export const resolverLinkDaPagina = (concorrente: string, link: string) =>
+  chamarApi<{ candidata: PaginaCandidata }>(`/api/mercado/concorrentes/${concorrente}/paginas/resolver`, { method: "POST", corpo: { link } })
 export const removerPagina = (id: string) => chamarApi(`/api/mercado/paginas/${id}`, { method: "DELETE" })
 export const salvarPalavras = (empresa: string, palavras: string[]) => chamarApi<{ adicionadas: number }>(`/api/empresas/${empresa}/mercado/palavras`, { method: "POST", corpo: { palavras } })
 export const removerPalavra = (id: string) => chamarApi(`/api/mercado/palavras/${id}`, { method: "DELETE" })
@@ -383,7 +406,10 @@ export const removerTermo = (id: string) => chamarApi(`/api/tendencias/termos/${
 export function textoDaFalha(erro: string): string {
   const t: Record<string, string> = {
     limite_concorrentes: "Cabem 10 concorrentes por empresa. Remova um para pôr outro.",
-    limite_paginas: "Cabem 3 páginas por plataforma em cada concorrente.",
+    limite_paginas: "Cabem 3 contas por plataforma em cada concorrente. Tire uma para confirmar outra.",
+    link_de_anuncio: "Esse link é de um anúncio só. Na Biblioteca de Anúncios, abra a página do anunciante e cole o link dela.",
+    link_nao_e_pagina: "Esse link não é de uma página do Facebook, de um perfil do Instagram nem da Biblioteca de Anúncios.",
+    pagina_nao_encontrada: "Não achei essa página na Biblioteca de Anúncios. Confira o link ou cole o da Biblioteca, que tem o ID da página.",
     limite_palavras: "Cabem 50 palavras-chave por empresa.",
     limite_termos: "Cabem 20 termos por empresa.",
     limite_acompanhamentos: "Cabem 30 acompanhamentos por empresa.",

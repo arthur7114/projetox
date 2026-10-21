@@ -117,7 +117,7 @@ export function lerAmbiente(env: NodeJS.ProcessEnv = process.env): LeituraDoAmbi
       chaveDosTokens: env.CHAVE_DOS_TOKENS?.trim() || undefined,
       emailDosPedidos: env.EMAIL_DOS_PEDIDOS?.trim() || undefined,
       dataforseo: lerDataForSeo(env),
-      searchapi: env.SEARCHAPI_API_KEY?.trim() ? { chave: env.SEARCHAPI_API_KEY.trim(), url: "https://www.searchapi.io/api/v1/search" } : undefined,
+      searchapi: env.SEARCHAPI_API_KEY?.trim() ? { chave: env.SEARCHAPI_API_KEY.trim(), url: env.SEARCHAPI_URL?.trim() || "https://www.searchapi.io/api/v1/search" } : undefined,
     },
     faltam: [],
   }
