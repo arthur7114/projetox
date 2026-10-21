@@ -812,6 +812,37 @@ try {
   ok(await visivel(a.getByText("Sistemas integrados")) && await visivel(a.getByText(/^Nenhum sistema conectado na /)), "o cartão Sistemas integrados, ainda sem fonte")
   await a.goto(`${APP}/settings?secao=workspace`)
   ok(await visivel(a.getByRole("button", { name: "Adicionar empresa" })), "quem criou o espaço vê Adicionar empresa (PD-078)")
+
+  // Renomear o espaço de trabalho (PD-207): quem criou o espaço troca o nome; o seletor e o menu da conta mudam na hora.
+  {
+    const nomeDoEspaco = a.getByRole("textbox", { name: "Espaço de trabalho" })
+    const salvarNome = a.getByRole("button", { name: "Salvar", exact: true })
+    ok(await visivel(nomeDoEspaco) && (await nomeDoEspaco.inputValue()) === "Loja Teste" && await salvarNome.isDisabled(), "Espaço de trabalho: o nome editável para quem criou o espaço, Salvar parado sem mudança")
+    await nomeDoEspaco.fill("   ")
+    await salvarNome.click()
+    ok(await visivel(a.getByText("Digite o nome do espaço de trabalho.")) && (await nomeDoEspaco.getAttribute("aria-invalid")) === "true", "nome vazio: o erro com texto no campo")
+    await nomeDoEspaco.fill("  Grupo Teste  ")
+    await salvarNome.click()
+    ok(await visivel(a.getByText("Espaço de trabalho renomeado para Grupo Teste.")), "renomear o espaço: a nota de confirmação")
+    ok((await nomeDoEspaco.inputValue()) === "Grupo Teste" && await salvarNome.isDisabled(), "o nome salvo sem espaço nas pontas")
+    await a.screenshot({ path: `${FOTOS}/12-espaco-renomeado.png` })
+    await a.getByRole("button", { name: /Trocar de empresa/ }).click()
+    ok(await visivel(a.getByRole("menu").getByText("Grupo Teste", { exact: true })), "o seletor de empresa mostra o nome novo do espaço, sem recarregar")
+    await a.keyboard.press("Escape")
+    await a.getByRole("button", { name: /Menu da conta/ }).click()
+    ok(await visivel(a.getByRole("menuitem", { name: /Grupo Teste/ })), "o menu da conta mostra o nome novo do espaço")
+    await a.keyboard.press("Escape")
+    await a.reload()
+    ok(await visivel(nomeDoEspaco) && (await nomeDoEspaco.inputValue()) === "Grupo Teste", "o nome novo fica no banco (recarregar mantém)")
+    // A API recusa nome longo com o código do padrão (a tela não deixa passar de 80: maxLength).
+    const longo = await a.evaluate(async () => {
+      const token = JSON.parse(localStorage.getItem("growthco:sessao") ?? "null")?.access_token
+      const id = JSON.parse(localStorage.getItem("growthco:v4:conta") ?? "null")?.espacos?.[0]?.id
+      const r = await fetch(`/api/espacos/${id}`, { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ nome: "x".repeat(81) }) })
+      return { status: r.status, corpo: await r.json().catch(() => ({})) }
+    })
+    ok(longo.status === 400 && longo.corpo.erro === "dados_invalidos", `API: nome com mais de 80 caracteres é dados_invalidos (${longo.status} ${longo.corpo.erro})`)
+  }
   await a.screenshot({ path: `${FOTOS}/12-espaco-real.png` })
   ok(await fotosEm(a, "12-espaco"), "Configurações › Espaço de trabalho em 1440 e 390 px, sem rolagem lateral")
 
@@ -2063,6 +2094,14 @@ try {
   await h.goto(`${APP}/settings?secao=workspace`)
   await h.getByText("de 3 empresas do plano.", { exact: false }).waitFor()
   ok(!(await h.getByRole("button", { name: "Adicionar empresa" }).isVisible()), "Membro não adiciona empresa")
+  ok(await visivel(h.getByText("Grupo Teste", { exact: true })) && !(await h.getByRole("textbox", { name: "Espaço de trabalho" }).count()) && await visivel(h.getByText("Só quem criou o espaço de trabalho muda o nome.")), "Membro lê o nome novo do espaço, sem campo para mudar (PD-207)")
+  const doMembro = await h.evaluate(async () => {
+    const token = JSON.parse(localStorage.getItem("growthco:sessao") ?? "null")?.access_token
+    const id = JSON.parse(localStorage.getItem("growthco:v4:conta") ?? "null")?.espacos?.[0]?.id
+    const r = await fetch(`/api/espacos/${id}`, { method: "PATCH", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: JSON.stringify({ nome: "Da Helena" }) })
+    return { status: r.status, corpo: await r.json().catch(() => ({})) }
+  })
+  ok(doMembro.status === 403 && doMembro.corpo.erro === "sem_permissao", `API: quem não gerencia o espaço não renomeia, sem_permissao (${doMembro.status} ${doMembro.corpo.erro})`)
   await h.goto(`${APP}/integrations`)
   ok(await visivel(linhaMeta(h).getByText("Ativa")), "Membro vê a Meta Ads Ativa")
   ok(!(await linhaMeta(h).getByRole("button").count()), "e não conecta, troca nem desconecta")

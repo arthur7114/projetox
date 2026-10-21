@@ -5448,6 +5448,41 @@ contrato 07 · `src/features/goals/metas-empresa-real.tsx` · `metas-por-convers
 
 ---
 
+## PD-207 — Renomear o espaço de trabalho
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+quem         quem gerencia o espaço (quem o criou · `interno.gere_espaco` · PD-078), a mesma regra de criar empresa;
+             quem não gerencia lê o nome e "Só quem criou o espaço de trabalho muda o nome."
+regra        nome obrigatório, até 80 caracteres, sem espaço nas pontas (a API e o banco aparam)
+banco        `public.renomear_espaco(p_espaco, p_nome)`: security definer, grant só a authenticated, grava
+             `espaco.renomeado` (nome e nome anterior) e devolve o espaço {id, nome}; migration só aditiva
+             (`20261021220000_renomear_espaco.sql`)
+API          `PATCH /api/espacos/:espaco` {nome}, com zod; erros `dados_invalidos` (400) e `sem_permissao` (403)
+tela         Configurações › Espaço de trabalho: a linha "Espaço de trabalho" vira o campo com Salvar
+             ("Salvando…"), Cancelar e Esc desfazem, erro com texto no campo, nota "Espaço de trabalho renomeado
+             para {nome}."; a conta é relida (`/api/eu`) e o nome novo aparece sem recarregar
+onde aparece o título do grupo no seletor de empresa (sempre, não só com mais de um espaço) e o item
+             "{nome} · Espaço de trabalho" no menu da conta, que leva a Configurações › Espaço de trabalho
+```
+
+Why:
+Decidida por Claude a pedido do Arthur (21/10, "permita mudar o nome da conta. Tá fixado em Fronte."). O espaço nasce
+com o nome da primeira empresa (`criar_espaco`) e nada o mudava; o nome da empresa já mudava em Contexto da empresa.
+O nome do espaço não aparecia em lugar nenhum com um espaço só, então renomear sem mostrar não resolveria: o seletor
+passa a ter o nome no título do grupo e o menu da conta, o atalho para o espaço.
+
+Impacts:
+contrato 12 (Decision log de 21/10) · convenção do `Empresa ▾` em `screen-contracts.md` ·
+`supabase/migrations/20261021220000_renomear_espaco.sql` · `scripts/db-test/renomear_espaco.test.sql` ·
+`server/rotas/equipe.ts` · `src/features/settings/nome-do-espaco.tsx` · `settings-screen.tsx` ·
+`src/components/shell/company-menu.tsx` · `app-sidebar.tsx` · `scripts/e2e/conta.e2e.mjs`
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

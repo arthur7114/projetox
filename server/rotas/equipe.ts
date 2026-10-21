@@ -8,7 +8,8 @@ import { bancoDaPessoa, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { enviarConvite } from "../email.js"
 import type { AppDaApi } from "../tipos.js"
 
-// Empresas, pessoas e convites (Configurações › Espaço de trabalho, Usuários e perfis e Plano · PD-053 · PD-078).
+// Espaço, empresas, pessoas e convites (Configurações › Espaço de trabalho, Usuários e perfis e Plano · PD-053 · PD-078 ·
+// PD-207).
 // Perfil, limite do plano e isolamento ficam nas funções do banco; aqui, validação de entrada e o e-mail do convite.
 
 const Id = z.uuid()
@@ -16,6 +17,8 @@ const Perfil = z.enum(["administrador", "membro"])
 const NovoConvite = z.object({ email: z.string().trim().max(254), perfil: Perfil.default("membro") })
 const NovaEmpresa = z.object({ nome: z.string().trim().min(1).max(80), segmento: z.string().trim().max(120).optional(), vocabulario: z.enum(["venda", "lead", "conversa"]).default("venda") })
 const TrocaDePerfil = z.object({ perfil: Perfil })
+// O nome do espaço de trabalho: obrigatório, até 80 caracteres, sem espaço nas pontas (PD-207).
+const NomeDoEspaco = z.object({ nome: z.string().trim().min(1).max(80) })
 
 type ConviteVisto = { empresa: string; convidado_por: string | null; perfil: "administrador" | "membro"; email: string }
 
@@ -127,5 +130,18 @@ export function rotasDaEquipe(app: AppDaApi, mastra: Mastra, ambiente: Ambiente)
       return c.json({ erro: e.erro }, e.status)
     }
     return c.json({ empresa: data as string }, 201)
+  })
+
+  // Renomear o espaço de trabalho: só quem gerencia o espaço, a mesma regra de quem cria empresa (PD-078 · PD-207).
+  app.patch("/api/espacos/:espaco", autenticado, async (c) => {
+    const espaco = Id.safeParse(c.req.param("espaco"))
+    const dados = NomeDoEspaco.safeParse(await corpo(c))
+    if (!espaco.success || !dados.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { data, error } = await banco(c).rpc("renomear_espaco", { p_espaco: espaco.data, p_nome: dados.data.nome })
+    if (error) {
+      const e = erroDoBanco(error)
+      return c.json({ erro: e.erro }, e.status)
+    }
+    return c.json(data as { id: string; nome: string })
   })
 }

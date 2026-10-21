@@ -19,8 +19,9 @@ import { PERFIL_LABEL } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
 
 /**
- * Seletor de empresa (PD-041 · PD-087): as empresas da pessoa, por espaço de trabalho. Trocar recarrega no mesmo
- * módulo; um detalhe volta à lista (PD-042).
+ * Seletor de empresa (PD-041 · PD-087): as empresas da pessoa, por espaço de trabalho, com o nome do espaço no título
+ * do grupo (o da conta lida por último: renomear em Configurações aparece aqui na hora · PD-207). Trocar recarrega no
+ * mesmo módulo; um detalhe volta à lista (PD-042).
  */
 export function CompanyMenu({ className }: { className?: string }) {
   const { pathname, search } = useLocation()
@@ -52,7 +53,7 @@ export function CompanyMenu({ className }: { className?: string }) {
           ) : (
             espacos.map((espaco) => (
               <DropdownMenuGroup key={espaco.id}>
-                <DropdownMenuLabel>{espacos.length > 1 ? espaco.nome : "Empresas do espaço de trabalho"}</DropdownMenuLabel>
+                <DropdownMenuLabel className="truncate">{espaco.nome}</DropdownMenuLabel>
                 {espaco.empresas.map((e) => (
                   <DropdownMenuRadioItem key={e.id} value={e.id} closeOnClick className="items-start py-2 data-checked:bg-muted/60">
                     <span className="flex min-w-0 flex-col gap-0.5">

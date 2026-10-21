@@ -18,6 +18,7 @@ import { ContextoDaEmpresa } from "@/features/settings/contexto-da-empresa"
 import { EquipeReal } from "@/features/settings/equipe-real"
 import { useEquipeReal } from "@/features/settings/equipe-real-dados"
 import { DL } from "@/features/settings/layout"
+import { ID_DO_NOME_DO_ESPACO, NomeDoEspaco } from "@/features/settings/nome-do-espaco"
 import { PreferenciasDeNotificacao } from "@/features/settings/preferencias-de-notificacao"
 import { SistemasIntegrados } from "@/features/settings/sistemas-integrados"
 import { chamarApi } from "@/lib/conta/api"
@@ -25,12 +26,12 @@ import { CONFIGURAR_A_IA, nomeDoModelo, useIaDoEspaco } from "@/lib/conta/empres
 import { empresaAberta, switchCompany, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { PERFIL_LABEL, VOCABULARIOS, type Vocabulario } from "@/lib/conta/tipos"
 import { cn } from "@/lib/utils"
-import { TIPO } from "@/styles/tipo"
 
 // 12 Configurações (screen-contracts.md › 12 · PD-023 · PD-041 · PD-087 · PD-128): baixa profundidade, seções como abas,
-// tudo do banco. Espaço de trabalho (empresas, vagas, IA e os sistemas integrados, com o atalho "Trocar conta da Meta"),
-// Contexto da empresa (o dossiê que a IA e os agentes leem · PD-129), Usuários e perfis e Notificações (por pessoa ·
-// PD-093). Plano e Créditos de IA saíram (PD-128 · PD-131): a pessoa usa a própria IA. Conectar fica em Integrações.
+// tudo do banco. Espaço de trabalho (o nome, que quem gerencia renomeia · PD-207; empresas, vagas, IA e os sistemas
+// integrados, com o atalho "Trocar conta da Meta"), Contexto da empresa (o dossiê que a IA e os agentes leem · PD-129),
+// Usuários e perfis e Notificações (por pessoa · PD-093). Plano e Créditos de IA saíram (PD-128 · PD-131): a pessoa usa
+// a própria IA. Conectar fica em Integrações.
 
 const TABS = [
   ["workspace", "Espaço de trabalho"],
@@ -106,8 +107,12 @@ function Configuracoes({ empresa }: { empresa: EmpresaReal }) {
           <Card className="shadow-e1 ring-0">
             <CardContent>
               <dl className={cn(DL, "gap-y-4")}>
-                <dt className="text-muted-foreground">Espaço de trabalho</dt>
-                <dd className={TIPO.tituloDoCartao}>{espaco.nome}</dd>
+                <dt className={cn("text-muted-foreground", espaco.gerencia && "sm:pt-1.5")}>
+                  {espaco.gerencia ? <Label htmlFor={ID_DO_NOME_DO_ESPACO} className="font-normal text-muted-foreground">Espaço de trabalho</Label> : "Espaço de trabalho"}
+                </dt>
+                <dd>
+                  <NomeDoEspaco espaco={espaco} avisar={avisar} />
+                </dd>
                 <dt className="text-muted-foreground">Empresas</dt>
                 <dd>
                   <ul className="grid grid-cols-1 divide-y divide-border/70 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:gap-x-6">

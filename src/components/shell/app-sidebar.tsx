@@ -1,7 +1,7 @@
-import { ChevronRight, LogOut, type LucideIcon } from "lucide-react"
+import { ChevronRight, LogOut, Settings2, type LucideIcon } from "lucide-react"
 import { m } from "motion/react"
 import { useEffect } from "react"
-import { NavLink, useLocation } from "react-router"
+import { Link, NavLink, useLocation } from "react-router"
 
 import { BrandSymbol, BrandWordmark } from "@/components/shell/brand-mark"
 import { isNavActive, nav, type NavItem } from "@/components/shell/nav"
@@ -141,11 +141,13 @@ function GroupItem({ title, icon: Icon, items, open, onOpenChange }: { title: st
 }
 
 /**
- * Cartão da pessoa no rodapé (PD-079 · PD-087): o nome e o perfil na empresa aberta, e o menu com Sair.
+ * Cartão da pessoa no rodapé (PD-079 · PD-087): o nome e o perfil na empresa aberta, e o menu com o espaço de trabalho
+ * (o nome da conta lida por último, que muda na hora quando quem gerencia renomeia · PD-207) e Sair.
  */
 function CartaoDaPessoa() {
   const conta = useConta()
   const dentro = conta.modo === "dentro" ? conta : null
+  const espaco = dentro?.eu?.espacos.find((e) => e.id === empresaAberta?.espaco.id)?.nome ?? empresaAberta?.espaco.nome
   const nome = dentro?.eu?.pessoa?.nome || dentro?.usuario.email || ""
   const perfil = empresaAberta ? PERFIL_LABEL[empresaAberta.perfil] : "Sem empresa"
   const empresa = empresaAberta?.nome ?? "Configuração inicial"
@@ -179,6 +181,18 @@ function CartaoDaPessoa() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        {espaco && (
+          <>
+            <DropdownMenuItem render={<Link to="/settings?secao=workspace" />}>
+              <Settings2 aria-hidden />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate">{espaco}</span>
+                <span className="text-xs text-muted-foreground">Espaço de trabalho</span>
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
         <DropdownMenuItem onClick={() => void dentro.sair()}>
           <LogOut aria-hidden />
           Sair
