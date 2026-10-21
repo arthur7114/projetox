@@ -26,7 +26,7 @@ export function PreferenciasDeNotificacao({ avisar }: { avisar: (texto: string) 
 
   if (!lista) {
     return (
-      <Card>
+      <Card className="shadow-e1 ring-0">
         <CardContent className="flex flex-col gap-3" aria-busy={!erro}>
           {erro ? (
             <div className="flex flex-col items-start gap-2 text-sm">
@@ -70,7 +70,7 @@ export function PreferenciasDeNotificacao({ avisar }: { avisar: (texto: string) 
   }
 
   return (
-    <Card>
+    <Card className="shadow-e1 ring-0">
       <CardContent className="flex flex-col gap-3">
         <div className={cn(GRADE, "max-sm:hidden sm:items-end")} aria-hidden>
           <span />

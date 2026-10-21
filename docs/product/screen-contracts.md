@@ -2223,6 +2223,12 @@ Decision log
   Decision: Formações sai do menu, da paleta e do atalho `g f`; `/learn` e `/learn/*` (inclusive a edição do catálogo) levam ao Início. As telas seguem no código. A galeria de Processos passa a se chamar **Conhecimento** (h1, menu, contexto do Perguntar à IA; `g b` continua) e perde o rodapé "Precisa de ajuda para aplicar? Ver Serviços". A validação do certificado (09.3) continua aberta.
   Why: pedido da reunião de 19/10 (Formações e Serviços ocultos; "Conhecimento" no lugar de Processos).
   Impacts: `app/router.tsx` · `app/redirects.tsx` · `features/processes/processes-screen.tsx` · `shell/shortcuts.ts`.
+- 2026-10-21 — **Conhecimento: seções por categoria, abas que deslizam e cartão com formato (PD-181)**
+  Status: Implementado
+  Date: 2026-10-21
+  Decision: em Todos e sem busca, os documentos vêm em seções por categoria (título Geist 16/600 com a contagem, uma linha do que a categoria reúne e "Ver só …" quando passa de três); com categoria ou busca, uma grade só. O cabeçalho é o `CabecalhoDaPagina` da base, com a busca nas ações e as categorias nas Tabs (sublinhado que desliza, contagem em cada aba), que grudam ao rolar. Vazio de busca no `EstadoVazio` com a forma de grade. O cartão: o formato numa etiqueta de 5,2px (PDF, XLSX, DOCX), o título, para que serve em 13px, "✓ Baixado" em verde no canto, e no rodapé Baixar, Aplicar com agente e o tamanho à direita; elevação 1 e 2 no passar do mouse. Vazio de busca com as barras em névoa. Entrada em cascata uma vez (trocar de categoria não repete).
+  Why: passada visual do vídeo de 21/10 (direção visual › 3.9 e 4): hierarquia por seção em vez de 23 cartões iguais, densidade e o formato à vista.
+  Impacts: `features/processes/processes-screen.tsx` · `components/shell/cabecalho-da-pagina.tsx` e `components/domain/estado-vazio.tsx` (da base).
 
 
 ---
@@ -2518,6 +2524,12 @@ Decision log
   - Decision: sem empresa, a Configuração inicial é só o passo Empresa; Criar empresa abre a empresa nova em `/onboarding?passos=1` (11.1). O onboarding de exemplo em 4 passos saiu do código. Com empresa, `/onboarding` sem `?passos=1` leva a Configurações › Espaço de trabalho.
   - Why: PD-087. O dono quer usar no dia seguinte, e a lacuna seca da shell não dizia o que falta.
   - Impacts: 11.1 (nova) · 12 (botão Comece por aqui) · e2e da conta (espera Comece por aqui depois de Criar empresa).
+- 2026-10-21 — **Configuração inicial com cartões-botão**
+  Status: Implementado
+  Date: 2026-10-21
+  Decision: o resultado da mídia (Vendas, Leads, Conversas) vira três cartões-botão de 11,2px lado a lado (o cartão inteiro escolhe; marcado com borda azul, fundo azul suave e o halo do foco), como a configuração rápida do Mercado (PD-159). No rodapé do cartão, a linha "Depois: …" com os cinco passos de Comece por aqui e Criar empresa à direita.
+  Why: onboard do Impeccable: dizer o que vem depois e deixar a escolha visível de uma vez.
+  Impacts: `features/onboarding/primeiro-acesso.tsx`.
 
 ---
 
@@ -2588,6 +2600,12 @@ Decision log
   - Decision: tela nova em `/onboarding?passos=1`, dentro da shell. Cinco passos na ordem Meta Ads, IA, contexto, metas e equipe, com o estado lido do banco (nada marcado à mão) em quatro estados: Feito, Em andamento, Precisa de atenção, A fazer. A lista não bloqueia: cada linha leva ao lugar que resolve o passo, ou diz a quem pedir quando o perfil não permite (Meta Ads, contexto e convite são do Administrador; a IA é de quem gerencia o espaço · PD-078). O botão principal fica só no passo que precisa de atenção, e o resto em contorno; com tudo feito, Ir para o Início vira o principal. O contexto conta como feito com público, ofertas e objetivos preenchidos (o mesmo critério do Comece por aqui do Início). A equipe conta como feita com outra pessoa na empresa; convite pendente é Em andamento. A lista volta pelo botão Comece por aqui, em Configurações.
   - Why: PD-087. O dono quer usar no dia seguinte, e a lacuna seca não dizia o que falta. Referência de mercado: a lista de primeiros passos da conta nova em Databox e HubSpot.
   - Impacts: 11 · 01 (a lista curta do Início, sem a equipe) · 12 · 14 · 07 · e2e da conta.
+- 2026-10-21 — **O próximo passo em destaque e o progresso em segmentos**
+  Status: Implementado
+  Date: 2026-10-21
+  Decision: o primeiro passo que falta ganha fundo azul suave e a ação primária (os outros, outline; o que pede atenção segue primário); feito = ✓ na marca verde, título em meta; o progresso vira cinco segmentos, os feitos em azul crescendo da esquerda na primeira leitura (60 ms entre eles); as linhas entram em cascata; tudo feito, as barras sobem uma vez ao lado de Ir para o Início (primário).
+  Why: o olho sabe onde começar (direção visual › O que fazer) e o progresso fala a língua das barras da marca.
+  Impacts: `features/onboarding/comece-por-aqui.tsx`.
 
 ---
 
@@ -2769,6 +2787,12 @@ Crédito comprado R$ 0,50 no pacote de 100, R$ 0,45 no de 300, R$ 0,40 no de 500
   - Decision: saem as abas Plano e Créditos de IA; ficam Espaço de trabalho, Contexto da empresa, Usuários e perfis e Notificações. Espaço de trabalho ganha o cartão Sistemas integrados (lista das fontes conectadas, Abrir Integrações e o atalho Trocar conta da Meta, que abre o diálogo de Integrações no passo da conta) e o link "Usar no Claude ou no ChatGPT" na linha Modelo de IA. Contexto da empresa vira o dossiê: a IA preenche pelo site ou conversando (a conversa carrega sob demanda), o formulário é o modo guiado, nada salva antes de "Salvar alterações"; sai Canais; a linha "Lead qualificado (MQL) · Em breve" sai da tela (fica para quando houver CRM).
   - Why: decisão da reunião ("tira esses dois", "não precisa perguntar os canais", "seria legal se ele pudesse conversar"); o Arthur procurou a troca de conta da Meta aqui.
   - Impacts: PD-128 · PD-129 · PD-131 · 11.1 (os nomes dos campos do passo Contexto) · 14.1 · 21.
+- 2026-10-21 — **Sistemas integrados com logotipo, dossiê com o quanto está preenchido, vagas em segmentos**
+  Status: Implementado
+  Date: 2026-10-21
+  Decision: Espaço de trabalho: a empresa aberta diz "Aberta agora" com o ponto verde (era o selo "Ativa", que confundia com o estado de fonte); Sistemas integrados com o logotipo de 28px de cada fonte (PD-179) e "sincronizou há …" com o ponto verde. Contexto da empresa: o cartão Preencher com a IA mostra "N de 11 campos com resposta" com uma barra, lendo o site mostra as barras que sobem e a fase, e o que a IA preencheu fica em azul suave por 2,4 s. Usuários e perfis: cabeçalho das colunas (Pessoa, E-mail, Perfil) e as vagas do plano em segmentos. Cabeçalho no `CabecalhoDaPagina` da base, com Comece por aqui (outline) nas ações e as abas da página, que grudam ao rolar. Cartões na elevação 1.
+  Why: passada visual de 21/10: o dossiê é o contexto de toda a IA (PD-129) e precisava mostrar o que falta; a pessoa vê onde revisar o que a IA escreveu.
+  Impacts: `features/settings/*`.
 
 ## SCREEN 13 Rotinas · PRD v2 · PD-027 · PD-044 (menu: Inteligência › Programação)
 
@@ -2948,6 +2972,12 @@ CRM · adicional
 │ Importando o histórico, já até 12 mar.
 │ ▓▓▓▓▓▓░░░░                       │
 ```
+- 2026-10-21 — **Logotipos, conectadas no topo, busca, abas que deslizam e sincronizar agora (PD-179 · PD-181)**
+  Status: Implementado
+  Date: 2026-10-21
+  Decision: cada cartão tem o logotipo real da fonte numa moldura de papel de 40px ("Em breve" em cinza); em Todas, as conectadas sobem para o grupo "Conectadas" ("Sincronizam sozinhas, de hora em hora."), e numa categoria vêm primeiro; busca "Buscar fonte" nas ações do `CabecalhoDaPagina` (nome, o que traz, categoria; vazio no `EstadoVazio` com Limpar busca); categorias nas Tabs da base, que grudam ao rolar. Ligada: a conta, o ponto verde e "Sincronizou há 12 min" com o botão Sincronizar agora (só Administrador) que gira enquanto pede e vira ✓; o número de 30 dias rola na entrada; a falha (erro, autorização expirada) fica num poço vermelho suave com o ícone; importando, as barras que sobem. Ações no rodapé do cartão (Conectar primário só na Meta Ads; Trocar outline; Desconectar ghost). Carregando: cartões-esqueleto com a geometria; erro de leitura com Tentar de novo. No diálogo de conectar, o par The Growth ⇄ fonte em cima do título; quando a conta conecta, as setas giram e viram ✓, e "Importando o histórico…" vem com as barras.
+  Why: direção visual › Integrações (affectui-integracoes) e o pedido do Arthur para o vídeo de 21/10.
+  Impacts: `features/integrations/*` (`logo-da-fonte.tsx`, `logos/*.svg`, `par-de-conexao.tsx`, `cartao-de-fonte.tsx`, `integracoes-empresa-real.tsx`) · o `CabecalhoDaPagina`, as Tabs e o `EstadoVazio` da base · `estado-da-fonte.ts` ("Sincronizou há").
 
 ---
 
@@ -3011,6 +3041,12 @@ Decision log
   Decision: a IA entra em Integrações como uma fonte do espaço, no mesmo desenho de linha (nome, estado, selo, ações), com o Modelo embaixo. Quem gerencia o espaço (PD-078) conecta pelo login no OpenRouter ou cola a chave, troca, desconecta com confirmação e escolhe o modelo; Administrador e Membro só veem. A chave é cifrada pela API e guardada e lida com a sessão de quem é do espaço; a volta do login passa pela tela, que troca o código pela chave com a sessão (`?ia=trocar`). "Padrão da plataforma (X)" acompanha o padrão quando ele mudar. O modelo escolhido aparece na hora, enquanto o servidor grava.
   Why: PD-088 (um fornecedor para todos os modelos; ligar a IA é um clique, sem app a cadastrar). A chave é do espaço, não da empresa, por isso a linha diz "em todas as empresas do espaço".
   Impacts: `ia-do-espaco.tsx` · `integracoes-empresa-real.tsx` · `lib/conta/ia.ts` (`useIaDoEspaco`, `conectarOpenRouter`, `colarChaveDaIa`, `trocarCodigoDaIa`, `desconectarIa`, `escolherModeloDaIa`, `nomeDoModelo`) · `server/rotas/ia-config.ts` · `server/ia/configuracao.ts` · 05 e 16.2 (chamadas com a IA desligada) · 11 Comece por aqui (passo IA) · 12 (Espaço de trabalho › Modelo).
+- 2026-10-21 — **A IA do espaço em cartões, com o modelo em destaque (PD-179)**
+  Status: Implementado
+  Date: 2026-10-21
+  Decision: o grupo vira grade de cartões: em cima, de ponta a ponta, o modelo que responde agora (logotipo de quem responde, ou o símbolo da The Growth na reserva; o nome do modelo em 16/600; o Select à direita para quem gerencia; embaixo, num rodapé muted, quem paga agora); depois Anthropic, OpenAI e OpenRouter, cada um com logotipo, estado, a linha e o detalhe, e as ações no rodapé; por fim "Claude e ChatGPT" com Ver como conectar (outline). Quem não gerencia lê "Quem gerencia o espaço escolhe o modelo." no lugar do Select.
+  Why: direção visual › Integrações: a IA da pessoa no mesmo desenho das fontes, com o que responde agora em primeiro plano.
+  Impacts: `features/integrations/ia-do-espaco.tsx` · `features/integrations/grupo-de-fontes.tsx` · `features/integrations/lista.ts`.
 
 ---
 
@@ -3828,6 +3864,12 @@ Decision log
   Why: PD-087 (sem empresas de exemplo, não há o que mostrar sem conta).
   Impacts: `app/router.tsx` · `app/conta.tsx` · `app/conta-context.ts` · `components/shell/app-shell.tsx`; sai `app/so-com-login.tsx`.
 - 2026-10-20 — **"Entrar no The Growth OS" (PD-103)**: o título da tela diz o nome do produto; o logotipo segue igual.
+- 2026-10-21 — **Duas metades: o painel da marca e o formulário (PD-180)**
+  Status: Implementado
+  Date: 2026-10-21
+  Decision: na tela larga (lg), o painel no oceano à esquerda com o logotipo em branco e as três barras do símbolo, grandes, sobre as linhas de grade de um gráfico, crescendo da base uma vez (a maior em ciano); o formulário no papel à direita, em coluna de 24rem, com o rodapé dos termos. No celular, só o formulário com o logotipo em cima. Vale para todas as telas de conta (20 a 20.3) e para Autorizar a IA (21.1).
+  Why: é a primeira coisa do vídeo de 21/10; o momento autoral da entrada é a marca (o dado sobe, PD-163).
+  Impacts: `features/conta/conta-layout.tsx`.
 
 
 ---
@@ -3951,6 +3993,12 @@ O que a IA consegue ler · Apps de IA conectados [Desconectar]
 
 Decision log
 - 2026-10-20 — Criada (PD-132). Marca dos fornecedores só em texto ("funciona com o Claude"), sem logotipo, pelos termos. O passo a passo do ChatGPT diz que os nomes dos menus mudam com as versões.
+- 2026-10-21 — **Endereço em destaque, passos numerados e copiar que confirma**
+  Status: Implementado
+  Date: 2026-10-21
+  Decision: o endereço do conector num cartão na elevação 2, com o símbolo da The Growth, "Só leitura, com o seu login da The Growth OS." e o endereço em 14px mono com Copiar (vira ✓ Copiado por 1,4 s); os passos com o número numa etiqueta de 24px; os apps conectados com o ponto verde. Sem logotipo do Claude nem do ChatGPT (termos da Anthropic e da OpenAI, PD-132).
+  Why: passada visual de 21/10: o que a pessoa copia é o objeto principal da tela.
+  Impacts: `features/conectar-ia/conectar-ia-screen.tsx`.
 
 ## SCREEN 21.1 Autorizar a IA · PD-132
 
