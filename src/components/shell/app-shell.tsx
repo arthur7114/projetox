@@ -12,6 +12,8 @@ import { CommandMenu } from "@/components/shell/command-menu"
 import { FalhaDeLeitura } from "@/components/domain/falha-de-leitura"
 import { Button } from "@/components/ui/button"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
+import { VideoDoCriativo } from "@/components/widgets/video-do-criativo"
+import { videoDoCriativo } from "@/lib/conta/criativos"
 import { empresaAberta } from "@/lib/conta/empresa-aberta"
 import { cn } from "@/lib/utils"
 
@@ -66,9 +68,13 @@ function AvisoDaConta() {
   )
 }
 
+/** O vídeo do criativo que toca no cartão (PD-160): pela API, com a sessão, da empresa aberta. */
+const buscarVideo = (anuncio: string) => (empresaAberta ? videoDoCriativo(empresaAberta.id, anuncio) : Promise.resolve(null))
+
 function Frame() {
   const { open, expanded } = useAskContext()
   return (
+    <VideoDoCriativo.Provider value={buscarVideo}>
     <SidebarProvider>
       {/* Primeiro focável da página (PD-025): antes dele o teclado passava por 15 paradas de
           sidebar e header até chegar ao conteúdo. */}
@@ -91,6 +97,7 @@ function Frame() {
       {empresaAberta ? <AskPanelDaEmpresaReal empresa={empresaAberta} /> : <AskPanelSemEmpresa />}
       <CommandMenu />
     </SidebarProvider>
+    </VideoDoCriativo.Provider>
   )
 }
 

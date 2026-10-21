@@ -1,16 +1,17 @@
 import { Chat, useChat } from "@ai-sdk/react"
-import { DefaultChatTransport, type FileUIPart } from "ai"
-import { ChevronDown, Copy } from "lucide-react"
-import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { DefaultChatTransport, type ChatStatus, type FileUIPart } from "ai"
+import { ChevronDown, Copy, X } from "lucide-react"
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
 import { Message, MessageAction, MessageActions, MessageContent, MessageResponse } from "@/components/ai-elements/message"
-import type { PromptInputMessage } from "@/components/ai-elements/prompt-input"
 import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { Task, TaskContent, TaskItem, TaskTrigger } from "@/components/ai-elements/task"
+import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
+import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
 import { ToolResult } from "@/components/domain/tool-result"
 import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { useAskScreenContext } from "@/components/shell/ask-context"
@@ -23,7 +24,6 @@ import { AnswerFeedback } from "@/features/ask-ai/answer-feedback"
 import { AgentAbout } from "@/features/agents/components/agent-about"
 import { ArteDoAgente } from "@/features/agents/components/arte"
 import { AvisoDaIa } from "@/features/agents/components/aviso-da-ia"
-import { Campo, type ChipDoCampo } from "@/features/agents/components/campo"
 import { Deliverable } from "@/features/agents/components/deliverable"
 import { Proposta } from "@/features/agents/components/proposta"
 import { Topo } from "@/features/agents/components/topo"
@@ -50,7 +50,7 @@ import {
   type MetadadosDoAgente,
   type SugestaoDoAgente,
 } from "@/lib/conta/agentes"
-import { enviarAnexos, TEXTO_DO_ERRO_DE_ANEXO, useUrlDoAnexo } from "@/lib/conta/anexos"
+import { enviarAnexos, MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM, useUrlDoAnexo } from "@/lib/conta/anexos"
 import { supabase } from "@/lib/conta/cliente"
 import { diaEMes } from "@/lib/conta/mercado"
 import type { Feedback } from "@/lib/ia/resposta"
@@ -65,6 +65,11 @@ import { cn } from "@/lib/utils"
 
 type Parte = MensagemDoAgente["parts"][number]
 type ParteDeFerramenta = Extract<Parte, { toolCallId: string }>
+
+/** O campo da conversa com o agente: a caixa única (PD-105 · PD-161), com o microfone, as imagens e o contexto fixado. */
+const ID_DO_CAMPO = "agente-composer"
+const SEM_LEITURA_DE_IMAGEM = "O modelo de IA escolhido pelo espaço não lê imagens."
+type ChipDoCampo = { chave: keyof ContextoFixado; texto: string }
 
 const LINK = "font-medium text-link underline-offset-2 hover:underline"
 const lista = new Intl.ListFormat("pt-BR", { style: "long", type: "conjunction" })
@@ -211,7 +216,8 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   const [aviso, setAviso] = useState<AvisoDaConversa | null>(null)
   const [sobre, setSobre] = useState(false)
   const [enviandoAnexos, setEnviandoAnexos] = useState(false)
-  const campoRef = useRef<HTMLTextAreaElement>(null)
+  // O texto do campo (a caixa é controlada): o envio que não sai guarda o texto; o que sai limpa.
+  const [rascunho, setRascunho] = useState("")
   // A barra relê a lista depois da resposta (e de novo um pouco depois, para o título da IA que chega atrasado). Saindo da
   // conversa, a releitura atrasada pendente para, e a resposta que terminar depois não agenda outra.
   const releituras = useRef<{ vivo: boolean; timers: number[] }>({ vivo: true, timers: [] })
@@ -323,9 +329,12 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
     const pedido = abertura?.pedido?.trim()
     if (!pedido || enviouAbertura.current === location.key || s.chat || s.carregando || !ia) return
     if (falta || iaDesligada) {
-      enviouAbertura.current = location.key
-      if (campoRef.current && !campoRef.current.value) campoRef.current.value = pedido
-      return
+      // Fora do corpo do efeito, como o envio abaixo: o pedido fica no campo.
+      const t = window.setTimeout(() => {
+        enviouAbertura.current = location.key
+        setRascunho((r) => r || pedido)
+      }, 0)
+      return () => window.clearTimeout(t)
     }
     // Fora do corpo do efeito (e cancelável): no modo estrito o efeito roda duas vezes, e o pedido sai uma só.
     const t = window.setTimeout(() => {
@@ -339,27 +348,21 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   }, [abertura, location.key, s.chat, s.carregando, ia, falta, iaDesligada])
 
   /** O envio do campo: sobe as imagens primeiro (a mensagem leva só a referência · PD-089). Falhou: texto e imagens ficam. */
-  const enviar = async ({ text, files }: PromptInputMessage) => {
-    const devolver = () => {
-      const campo = campoRef.current
-      if (campo && !campo.value) campo.value = text
-    }
+  const enviar = async ({ text, files }: MensagemDaCaixa) => {
+    // Na caixa controlada, o texto fica no campo quando o envio não sai (o erro mantém as imagens também).
     const texto = text.trim()
     if (ocupado(s.chat) || falta || iaDesligada) {
-      devolver()
       throw new Error("ocupado")
     }
     if (!texto && files.length === 0) return
     if (texto.length > 4000) {
       setAviso({ texto: "A mensagem passa de 4.000 caracteres. Divida em duas." })
-      devolver()
       throw new Error("longa")
     }
     let partes: FileUIPart[] = []
     if (files.length) {
       if (!aceitaImagem) {
         setAviso({ texto: "O modelo de IA escolhido pelo espaço não lê imagens. Envie o texto, ou troque o modelo em Integrações." })
-        devolver()
         throw new Error("sem_imagem")
       }
       setEnviandoAnexos(true)
@@ -367,12 +370,12 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
       setEnviandoAnexos(false)
       if (r.erro || r.partes.length === 0) {
         setAviso({ texto: TEXTO_DO_ERRO_DE_ANEXO[r.erro ?? ""] ?? "Não foi possível enviar a imagem. Tente de novo." })
-        devolver()
         throw new Error(r.erro ?? "anexo")
       }
       partes = r.partes
     }
     mandar(texto || undefined, partes)
+    setRascunho("")
   }
 
   const chips: ChipDoCampo[] = chipsDoContexto(contexto)
@@ -384,13 +387,13 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   const avisoDeFalta = falta && <AvisoDeFalta falta={falta} alternativa={alternativa} para={alternativa ? `/agents/${alternativa.id}${sufixoDoContexto}` : undefined} />
   const avisoSemMidia = !falta && agente.semMidia && <AvisoSemMidia meta={catalogo?.meta} />
   const fav = favoritos.includes(agente.id)
-  const campoComum = {
-    campoRef,
+  const campoComum: PropsDoCampo = {
+    valor: rascunho,
+    onValor: setRascunho,
     rotulo: `Mensagem para ${agente.nome}`,
     desligado: !!falta || iaDesligada,
     aceitaImagem,
-    chips,
-    onTirarChip: tirarChip,
+    contexto: chips.length ? <ChipsDoCampo chips={chips} onTirar={tirarChip} /> : null,
     onEnviar: enviar,
     onErroDeAnexo: (texto: string) => setAviso({ texto }),
   }
@@ -398,7 +401,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   let corpo: ReactNode
   if (s.carregando)
     corpo = (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-6" aria-busy="true" aria-label="Carregando a conversa">
+      <div className={cn(COLUNA_DA_CONVERSA, "flex flex-col gap-4 p-6")} aria-busy="true" aria-label="Carregando a conversa">
         <Skeleton className="ml-auto h-10 w-64" />
         <Skeleton className="h-24 w-full" />
       </div>
@@ -436,7 +439,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
   else
     corpo = (
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-5 px-4 py-8">
+        <div className={cn(COLUNA_DA_CONVERSA, "flex min-h-full flex-col justify-center gap-5 px-4 py-8")}>
           {/* A abertura do agente (PD-140): a arte dele, o nome, a entrega e o que ele lê, com o dossiê a um clique. */}
           <div className="overflow-hidden rounded-2xl border bg-card">
             <ArteDoAgente agente={agente.id} apagada={!!falta} className="aspect-[320/110] w-full" />
@@ -458,7 +461,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
           {avisoSemMidia}
           {iaDesligada && <AvisoDaIa empresa={empresa} />}
           {aviso && <Aviso aviso={aviso} />}
-          <Campo {...campoComum} placeholder={`Peça ao ${agente.nome.charAt(0).toLowerCase()}${agente.nome.slice(1)}…`} status={enviandoAnexos ? "submitted" : "ready"} ocupado={enviandoAnexos} onParar={() => undefined} autoFocus={window.matchMedia("(pointer: fine)").matches} alto />
+          <CampoDoAgente campo={campoComum} placeholder={`Peça ao ${agente.nome.charAt(0).toLowerCase()}${agente.nome.slice(1)}…`} status="ready" enviando={enviandoAnexos} autoFoco={window.matchMedia("(pointer: fine)").matches} grande />
           {!falta && !iaDesligada && agente.starters.length > 0 && (
             <div role="group" aria-label="Sugestões para começar" className="flex flex-col">
               {agente.starters.map((t) => (
@@ -594,6 +597,74 @@ function Aviso({ aviso, onRepetir }: { aviso: AvisoDaConversa; onRepetir?: () =>
   )
 }
 
+/** O contexto fixado (campanha, achado, material) como chips, dentro da caixa, acima do texto. */
+function ChipsDoCampo({ chips, onTirar }: { chips: ChipDoCampo[]; onTirar?: (c: ChipDoCampo["chave"]) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5" data-slot="contexto-do-campo">
+      <span className="text-xs text-muted-foreground">Contexto</span>
+      {chips.map((c) => (
+        <span key={c.chave} className="inline-flex max-w-full items-center gap-1 rounded-md bg-muted py-0.5 pr-1 pl-1.5 text-xs">
+          <span className="truncate">{c.texto}</span>
+          {onTirar && (
+            <button type="button" onClick={() => onTirar(c.chave)} aria-label={`Tirar do contexto: ${c.texto}`} className="rounded-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+              <X className="size-3" />
+            </button>
+          )}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * A caixa da conversa com o agente (a única do produto · PD-105): texto, microfone, até 4 imagens (colar, arrastar na
+ * página ou o clipe · PD-089) e o contexto fixado. Sem a fonte do agente ou com a IA desligada, fica desligada.
+ */
+function CampoDoAgente({
+  campo,
+  placeholder,
+  status,
+  enviando,
+  onParar,
+  autoFoco = false,
+  grande = false,
+}: {
+  campo: PropsDoCampo
+  placeholder: string
+  status: ChatStatus
+  enviando: boolean
+  onParar?: () => void
+  autoFoco?: boolean
+  grande?: boolean
+}) {
+  return (
+    <CaixaDeConversa
+      id={ID_DO_CAMPO}
+      valor={campo.valor}
+      onValor={campo.onValor}
+      onEnviar={campo.onEnviar}
+      status={status}
+      onParar={onParar}
+      enviando={enviando}
+      desligado={campo.desligado}
+      contexto={campo.contexto}
+      placeholder={placeholder}
+      rotulo={campo.rotulo}
+      anexos={{
+        aceita: TIPOS_DE_IMAGEM,
+        maximo: MAXIMO_DE_ANEXOS,
+        tamanho: TAMANHO_MAXIMO,
+        leImagem: campo.aceitaImagem,
+        semLeitura: SEM_LEITURA_DE_IMAGEM,
+        onErro: (codigo, mensagem) => campo.onErroDeAnexo(campo.aceitaImagem ? (TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem ?? "Não deu para anexar a imagem.") : SEM_LEITURA_DE_IMAGEM),
+        naPagina: true,
+      }}
+      autoFoco={autoFoco}
+      grande={grande}
+    />
+  )
+}
+
 /** A imagem anexada na mensagem: a referência `anexo:<id>` vira a imagem, buscada com a sessão. */
 function ImagemAnexada({ url, nome }: { url: string; nome?: string }) {
   const src = useUrlDoAnexo(url)
@@ -608,13 +679,14 @@ function ImagemAnexada({ url, nome }: { url: string; nome?: string }) {
 // ─── A conversa com mensagens ────────────────────────────────────────────────────────────────────────────────────
 
 type PropsDoCampo = {
-  campoRef: RefObject<HTMLTextAreaElement | null>
+  valor: string
+  onValor: (v: string) => void
   rotulo: string
   desligado: boolean
   aceitaImagem: boolean
-  chips: ChipDoCampo[]
-  onTirarChip?: (c: ChipDoCampo["chave"]) => void
-  onEnviar: (m: PromptInputMessage) => Promise<void>
+  /** Os chips do contexto fixado, dentro da caixa. */
+  contexto: ReactNode
+  onEnviar: (m: MensagemDaCaixa) => Promise<void>
   onErroDeAnexo: (texto: string) => void
 }
 
@@ -734,7 +806,7 @@ function ConversaAtiva({
   // A sugestão ou o botão que enviou some enquanto o agente responde: o foco vai para o campo (ou, no toque, para a frase
   // de status, sem abrir o teclado).
   function manterFoco() {
-    requestAnimationFrame(() => (window.matchMedia("(pointer: fine)").matches ? campo.campoRef.current : statusRef.current)?.focus({ preventScroll: true }))
+    requestAnimationFrame(() => (window.matchMedia("(pointer: fine)").matches ? document.getElementById(ID_DO_CAMPO) : statusRef.current)?.focus({ preventScroll: true }))
   }
 
   const sugestoes: SugestaoDoAgente[] = busy ? [] : (ultimaDoAgente?.parts.findLast((p) => p.type === "data-suggestions")?.data.items ?? [])
@@ -747,7 +819,7 @@ function ConversaAtiva({
   return (
     <>
       <Conversation className="min-h-0" aria-live="off">
-        <ConversationContent className="@container mx-auto w-full max-w-3xl gap-6 px-4 py-8">
+        <ConversationContent className={cn("@container gap-6 px-4 py-8", COLUNA_DA_CONVERSA)}>
           {encaminhado && (
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
               <ArteDoAgente agente={agente.id} className="h-6 w-10 rounded-sm" />A The Growth chamou o {agente.nome.charAt(0).toLowerCase() + agente.nome.slice(1)} para este pedido.
@@ -886,7 +958,7 @@ function ConversaAtiva({
         <ConversationScrollButton aria-label="Ir para o fim da conversa" />
       </Conversation>
 
-      <div className="mx-auto flex w-full max-w-3xl shrink-0 flex-col gap-2.5 px-4 pb-4">
+      <div className={cn(COLUNA_DA_CONVERSA, "flex shrink-0 flex-col gap-2.5 px-4 pb-4")}>
         {sugestoes.length > 0 && !iaDesligada && (
           <Suggestions role="group" aria-label="Sugestões" className="w-full flex-wrap">
             {sugestoes.map((it) => (
@@ -908,11 +980,11 @@ function ConversaAtiva({
         <p ref={statusRef} role="status" tabIndex={-1} className="sr-only">
           {frase}
         </p>
-        <Campo
-          {...campo}
+        <CampoDoAgente
+          campo={campo}
           placeholder={temEntrega ? "Pergunte sobre a entrega ou peça um ajuste…" : `Responda ou peça ao ${agente.nome.charAt(0).toLowerCase()}${agente.nome.slice(1)}…`}
-          status={enviandoAnexos ? "submitted" : status}
-          ocupado={busy}
+          status={status}
+          enviando={enviandoAnexos}
           onParar={() => void stop()}
         />
       </div>

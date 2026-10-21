@@ -178,7 +178,17 @@ export type DashboardAberto = {
 
 export type Coluna = { metrica: Metrica; rotulo: string; unidade: Unidade; maiorMelhor: boolean }
 export type Valores = Partial<Record<Metrica, number | null>>
-export type LinhaDaPeca = { id: string; nome: string; status: string | null; tipo?: string | null; atual: Valores; anterior: Valores | null }
+/** Por anúncio, com a miniatura do criativo (`null`: o quadro neutro com o formato · PD-160). */
+export type LinhaDaPeca = {
+  id: string
+  nome: string
+  status: string | null
+  tipo?: string | null
+  atual: Valores
+  anterior: Valores | null
+  miniatura?: string | null
+  formato?: "imagem" | "video" | "carrossel" | null
+}
 
 export type DadosDaPeca =
   | { id: string; tipo: "numeros"; colunas: Coluna[]; atual: Valores; anterior: Valores | null }

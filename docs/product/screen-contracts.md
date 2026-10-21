@@ -251,6 +251,7 @@ Membro:      ○ Conectar a Meta Ads                     Peça ao Administrador
 ```
 
 - 2026-10-20 — **Início com a conversa no topo (PD-135 a PD-138, reunião de 19/10)** (`inicio-empresa-real.tsx` · `conversa-do-inicio.tsx`)
+- 2026-10-21 — **A conversa na coluna de leitura (PD-161) e os criativos na resposta (PD-160).** A caixa e a resposta saem da largura da página para 720 px centralizados (a reclamação de 20/10: o chat "bizarro" de ponta a ponta); os widgets da resposta vão um embaixo do outro na coluna. A caixa ganha as imagens (o print, como no painel), o microfone com as barras da marca reagindo à voz e o acabamento da direção visual (sombra de nível 2, borda azul no foco, 15 px); na conversa vazia, até 4 sugestões em chips abaixo da caixa. Pergunta sobre criativos volta com os cartões e a miniatura de cada um.
   - Status: Accepted
   - Date: 2026-10-20
   - Decision: o cartão escuro do resultado sai e o topo vira a conversa: a caixa única (PD-105), com a resposta ali mesmo (a pergunta, a linha do que a IA consulta, a resposta no padrão de evidência e os widgets) e "Ver a conversa inteira", que abre o Perguntar à IA expandido com a mesma conversa e recomeça a caixa. O botão Perguntar à IA do topo sai enquanto o Início com dado está aberto. Os quatro cartões viram cinco números grandes pelo widget `numero` (o resultado entra), com a meta numa linha própria e com o alvo escrito ("55% da meta de 242", "dentro do teto de R$ 8,00", "54% do orçamento de R$ 2.000") e a minilinha dos dias. A cascata da meta do resultado entra embaixo, com a tendência igual à projeção da frase. Os Insights viram três colunas com a cor do grupo e cartões inteiros clicáveis (widget `insights`, sem repetir o nome do grupo em cada cartão); o item da IA da conta inteira leva ao Desempenho na métrica de que fala. A tela relê os números ao voltar à aba e a cada 5 minutos. Nenhum crédito, saldo ou custo.
@@ -523,6 +524,7 @@ Pedir ao agente ▾ → Analista de mídia paga · Analista de criativos
 
 ---
 - 2026-10-20 — **Criativos: cartões, lista e matriz, avaliação e saturação, filtro pelo conjunto, gráficos, o que os criativos dizem, detalhe e análise da IA (PD-152 a PD-156)**
+- 2026-10-21 — **Miniaturas em todo lugar (PD-160).** A rodada de hora passa a copiar as miniaturas que faltam (a conta de 20/10 tinha 221 anúncios e nenhuma). Cartões com a miniatura grande (4:5) sangrada no topo, o selo por cima e a marca do formato no outro canto; o vídeo toca mudo ao passar o mouse, com a barra do andamento; a lista com a miniatura na primeira coluna; a matriz com a miniatura no lugar do ponto (anel na cor da avaliação) e na dica; o detalhe com a miniatura grande e o vídeo. Sem miniatura, o quadro neutro com o formato (Imagem, Vídeo, Carrossel) e "sem prévia", nunca um buraco. Os melhores criativos da conta, no Desempenho, seguem o mesmo cartão.
   Status: Implementado
   Date: 2026-10-20
   Decision: o bloco Anúncios e criativos passa a ler `GET /api/empresas/:empresa/criativos` (números montados no servidor pelo tipo da campanha e o resultado pelo objetivo dela) e ganha três visões trocadas por ícone: **Cartões** (o padrão: prévia, avaliação em tag, "Saturando", "No ar desde · investimento por dia", 4 números e a minilinha de 7 dias), **Lista** (todos os números, ordenável, avaliação e saturação em tag) e **Matriz** (dispersão com a avaliação em cor e os eixos CTR × Investimento, CTR × Resultado ou Resultado × Investimento). O conjunto aberto na tabela de conjuntos filtra ("Só os criativos de …" + Mostrar todos). Abaixo: **gráficos** de resultado e de investimento por criativo e de idade × gênero, e **O que os criativos dizem** (interesse × intenção, Para parar e O que testar, este pela IA da pessoa, sob demanda e guardado). Cartão, linha e nome do anúncio na tabela de conjuntos abrem o **detalhe do criativo** numa folha à direita (`?criativo=<id>`): prévia, avaliação e saturação com o porquê, no ar desde, texto, números do tipo da campanha, investimento e resultado por dia, os últimos 7 dias, idade e gênero, **Análise do criativo** (dor ou oferta, ângulo, formato, gancho, elementos, CTA, gatilhos, frente ao cliente ideal, resumo e transcrição) e "Perguntar à IA sobre este criativo". Nenhum custo ou crédito à vista.
@@ -1221,6 +1223,7 @@ IA desligada (quem gerencia)    Leitura falhou                Sem empresa
 
 
 - 2026-10-20 — **Conversa vinda do Início (PD-135).** A caixa do Início pergunta pela mesma rota e grava a mesma conversa; "Ver a conversa inteira" abre este painel expandido com o id e as mensagens dela (sem esperar a gravação no banco) e o contexto do Início, para continuar. No Início com dado o botão Perguntar à IA do topo sai e o "/" leva à caixa da página; nas outras telas nada muda.
+- 2026-10-21 — **Coluna de leitura no expandido e criativos com miniatura (PD-160 · PD-161).** O expandido passa de 768 para 720 px, a coluna de todas as conversas; o painel segue na largura dele. A caixa ganha o acabamento da direção visual e o microfone com as barras da marca (nunca vermelho; Esc para). Resposta sobre criativos traz a grade com a miniatura; tabela, ranking e dispersão por anúncio também levam a miniatura.
 
 ---
 
@@ -1352,6 +1355,7 @@ celular: a barra vira painel lateral, aberto pelo botão "Abrir as conversas" do
   - Why: PD-090 (escolher o assistente abre uma conversa nova) e PD-095 (dizer o que falta, sem prometer número). Pela PD-087, favorito é preferência de interface.
   - Impacts: 06.1 (o mesmo aviso de fonte na conversa); `lib/conta/agentes.ts` (`precisa`, `semMidia`, `semNumero`); `src/app/agents.tsx` (só os favoritos).
 - 2026-10-20 — **Marketing OS vira Agentes (PD-103)**
+- 2026-10-21 — **A caixa do pedido na coluna de 720 px (PD-161)**, com o microfone e o acabamento da caixa única.
   Status: Implementado
   Date: 2026-10-20
   Decision: o item do menu, o cabeçalho, a barra ("Conversas com os agentes"), o contexto do Perguntar à IA e os textos que citavam "Marketing OS" passam a dizer "Agentes"; o item sobe para logo abaixo do Início. A rota segue `/agents`. A primeira tela de conversa e os cartões novos são da frente Agentes.
@@ -1625,6 +1629,7 @@ proposta  pendente     [Registrar decisão] [Recusar]
 - 2026-10-16 — **Revisão: a resposta depois da entrega e o motivo do OpenRouter** (`server/rotas/agentes.ts`): a resposta com dado passa por `lerResposta`, como no 05 (antes, com o GPT-6.1 Sol, sumia e aparecia "Não entendi o pedido."). Quando o OpenRouter recusa a chamada pela conta (chave, saldo, modelo), a conversa mostra o aviso com o motivo do 05 e "Abrir Integrações" (→ Integrações › Inteligência artificial) no lugar de "Não consegui responder agora." ou "Não consegui montar a entrega agora."; na entrega, com "Nada foi cobrado.".
 
 - 2026-10-20 — **Agentes que dependem de GA4, loja e CRM (PD-127)**
+- 2026-10-21 — **O campo próprio do agente sai (PD-161).** A conversa usa a caixa única, com o microfone que faltava, as imagens (soltar em qualquer ponto da página) e os chips do contexto fixado dentro da caixa; a primeira tela e a conversa na coluna de 720 px. Os cartões de criativo da resposta com a miniatura e o vídeo no hover (PD-160).
   Status: Implementado
   Date: 2026-10-20
   Decision: o Analista de funil e o Especialista em rastreamento rodam com o GA4 conectado; o Analista de e-commerce, com a Nuvemshop; o Gestor de CRM lê o HubSpot ou o RD Station CRM quando há (sem CRM, segue entregando o modelo sem número). Os quatro (e o Perguntar à IA) ganham a leitura `consultar_fontes` (site, busca, loja, CRM). O aviso de falta diz "Conecte o GA4 em Integrações para ele rodar" (ou a Nuvemshop), sem "chega em breve".
@@ -1744,6 +1749,7 @@ sem fonte: lacuna da Meta Ads no topo · Atual vazio · "sem dado ainda" ·
 ---
 
 - 2026-10-20 — **Metas por conversa, visual e regras fora da tela (PD-150)**
+- 2026-10-21 — **Metas por conversa na coluna de leitura (PD-161)**: 720 px alinhados ao título do cartão; as sugestões da conversa vazia em chips abaixo da caixa; o microfone com as barras da marca.
   - Status: Accepted
   - Date: 2026-10-20
   - Decision: a conversa no topo propõe as metas (a IA nunca grava; a pessoa aceita); "Aceitar as N sugestões" no Sem meta; a cascata, o progresso e a variação por dia contra a meta pela biblioteca de widgets; o cartão Regras de detecção sai, a detecção segue no banco com o padrão e a regra desligada antes volta por "Voltar ao padrão".
@@ -2015,6 +2021,7 @@ da Clínica X. Sair da lista
 ---
 
 - 2026-10-20 — **Criar conversando, para quem lê, visual, versões e só por e-mail (PD-147 · PD-148 · PD-149)**
+- 2026-10-21 — **Criar conversando na coluna de leitura (PD-161)**: 720 px alinhados ao título do cartão; as sugestões da conversa vazia em chips abaixo da caixa; o microfone com as barras da marca.
   - Status: Accepted
   - Date: 2026-10-20
   - Decision: a conversa no topo monta o rascunho (a IA nunca grava); o relatório tem leitor e foco, e a execução abre com a leitura para quem lê; o retrato ganha widgets e a comparação com o período anterior em gráfico; a linha abre a última versão e as versões ficam à vista; "Em branco" vira "Do zero"; o aviso de limite some; "por" sem nome vira "por alguém da equipe"; sem créditos (PD-131); a entrega é no aplicativo e por e-mail (o WhatsApp sai).
@@ -2703,6 +2710,7 @@ Crédito comprado R$ 0,50 no pacote de 100, R$ 0,45 no de 300, R$ 0,40 no de 500
 
 ---
 - 2026-10-20 — **PD-128 · PD-129 · PD-131** (frente IA, Configurações e MCP, reunião de 19/10).
+- 2026-10-21 — **Contexto da empresa › Conversar com a IA pela caixa única (PD-161).** O campo de texto com o botão Enviar sai: a resposta vai pela caixa da conversa, com o microfone (dá para contar o negócio falando), em 720 px. "Fechar a conversa" e "Revisar no formulário" seguem embaixo.
   - Decision: saem as abas Plano e Créditos de IA; ficam Espaço de trabalho, Contexto da empresa, Usuários e perfis e Notificações. Espaço de trabalho ganha o cartão Sistemas integrados (lista das fontes conectadas, Abrir Integrações e o atalho Trocar conta da Meta, que abre o diálogo de Integrações no passo da conta) e o link "Usar no Claude ou no ChatGPT" na linha Modelo de IA. Contexto da empresa vira o dossiê: a IA preenche pelo site ou conversando (a conversa carrega sob demanda), o formulário é o modo guiado, nada salva antes de "Salvar alterações"; sai Canais; a linha "Lead qualificado (MQL) · Em breve" sai da tela (fica para quando houver CRM).
   - Why: decisão da reunião ("tira esses dois", "não precisa perguntar os canais", "seria legal se ele pudesse conversar"); o Arthur procurou a troca de conta da Meta aqui.
   - Impacts: PD-128 · PD-129 · PD-131 · 11.1 (os nomes dos campos do passo Contexto) · 14.1 · 21.
@@ -3180,6 +3188,7 @@ Seus dashboards · 2
 ---
 
 - 2026-10-20 — **Conversa na lista, favoritos e galeria (PD-145)**
+- 2026-10-21 — **O pronto Criativos mostra os criativos (PD-160)**: a peça "Os criativos do período" em cartões com a miniatura, e "CTR mais baixo" vira ranking com a miniatura de cada anúncio; toda peça por anúncio (tabela, ranking, cartões, dispersão) leva a miniatura, ou o quadro neutro com o formato. A conversa da lista ganha as sugestões em chips abaixo da caixa (PD-161).
   - Status: Accepted
   - Date: 2026-10-20
   - Decision: a lista abre com "O que você quer saber?" (caixa única), a recomendação de prontos enquanto a pessoa escreve (sem IA, no navegador) e os favoritos ao lado (navegador, por empresa); os predefinidos viram "Modelos prontos" em cartões por tema, de 11 para 28 (29 para quem vende), com os visuais novos das peças; a lista em linhas sai. Taxonomia das campanhas no topo (PD-151).
@@ -3567,6 +3576,7 @@ Decision log
 ---
 
 - 2026-10-20 — **Caixa única, pedido vindo da lista e visuais (PD-105 · PD-145 · PD-151)**
+- 2026-10-21 — **A caixa na coluna de 720 px (PD-161)**, na primeira tela e embaixo da conversa; a prévia do dashboard, que não é leitura, fica na largura dele. Peça por anúncio na prévia com a miniatura (PD-160).
   - Status: Accepted
   - Date: 2026-10-20
   - Decision: o PromptInput próprio vira a caixa única; o pedido escrito na lista abre a conversa e sai sozinho; o catálogo da IA ganha os visuais, as etapas do funil e o filtro por tipo.
@@ -3643,6 +3653,7 @@ Decision log
 ---
 
 - 2026-10-20 — **Leitura do período e chat com a IA do dono (PD-146)**
+- 2026-10-21 — **Miniaturas no link público (PD-160)**: as peças por anúncio mostram a miniatura sem login (o banco confere o token e se o dashboard lê anúncios); o vídeo não toca para quem não está logado. A conversa de quem recebe em 720 px, com o microfone onde o navegador tem ditado (PD-161).
   - Status: Accepted
   - Date: 2026-10-20
   - Decision: o link abre com a leitura curta (sem IA) e, com acesso à IA, o chat de quem recebe, com a IA do espaço do dono e o limite de perguntas do link, contado no banco antes de a IA responder.

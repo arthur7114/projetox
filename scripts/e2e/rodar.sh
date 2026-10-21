@@ -37,7 +37,7 @@ export E2E_DONO=$$
 trap 'rm -rf "$trava"' EXIT
 # Quem roda o e2e sem a trava (versão antiga do script) também ocupa as portas fixas: espera elas vagarem.
 espera=0
-while p="$(for p in 54329 9999 54321 2525; do if ocupada $p; then echo $p; break; fi; done)"; [ -n "$p" ]; do
+while p="$(for p in 54329 9999 54321 54322 2525; do if ocupada $p; then echo $p; break; fi; done)"; [ -n "$p" ]; do
   [ $espera = 0 ] && echo "porta $p ocupada (outro e2e?); esperando…" >&2
   espera=$((espera + 5))
   [ $espera -gt 1800 ] && { echo "desisti depois de 30 min esperando a porta $p" >&2; exit 1; }

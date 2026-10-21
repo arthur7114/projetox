@@ -20,9 +20,19 @@ produção no `vite preview`. Fotos das telas em `$E2E_CACHE/fotos`.
 5. **Equipe** (12 · PD-078): convidar, o e-mail do convite pelo Resend, convite repetido, Plano e Espaço.
 6. **Meta Ads de verdade** (14 · PD-043 · PD-060): autorizar (cancelar e permitir), escolher a conta, importar 13 meses
    em janelas de 30 dias, token cifrado; o job escreve a leitura dos achados e os Insights com a chave do espaço.
+   **Miniaturas** (PD-107 · PD-160): a primeira sincronização copia a imagem e o quadro do vídeo para o Storage e anota o
+   formato do carrossel sem imagem; depois o roteiro zera as miniaturas (o estado de 20/10) e a rodada de hora, sem
+   esperar a revisão do dia, busca os criativos e copia de novo.
 7. **Telas com o dado** (PD-083): Início (fonte, Precisa de ação, ritmo, Insights da IA), Desempenho (campanha →
    conjunto → anúncio, detalhe da campanha), Metas (criar meta), Comece por aqui com 3 de 5 feitos, metas por conversa (a IA propõe, aceitar uma), o progresso das metas e sem as regras de detecção na tela, Achados (a meta vira
    G2, adiar, a leitura da IA, registrar decisão, Em acompanhamento).
+   **Microfone e miniaturas em toda parte** (PD-160 · PD-161): o Início na coluna de leitura de 720 px, o ditado (um
+   reconhecimento de fala de mentira põe a fala no campo, Esc para) e a resposta com os cartões dos criativos; as
+   miniaturas nos cartões, na lista, na matriz e no detalhe do Desempenho, nos melhores criativos da conta, o quadro
+   neutro com o formato no carrossel do Remarketing, o vídeo que toca ao passar o mouse, o pronto Criativos, a prévia do
+   Criar dashboard, as respostas do Perguntar à IA e do agente e o link público; o microfone em cada caixa de conversa
+   (Início, Perguntar à IA no painel e expandido, Agentes, Dashboards, Criar dashboard, link público, Relatórios, Metas e
+   Contexto da empresa) e sem ele no navegador sem reconhecimento de fala. Fotos em 1440 e 390 px.
 8. **Perguntar à IA com o dado** (PD-084 · PD-089): trocar o modelo do espaço; pergunta com dado (1 crédito) e fora das
    fontes (sem crédito); o modelo, a chave, o stream, o cache e o raciocínio; pergunta com o print comparado à Meta Ads;
    a conversa no banco com a imagem; rascunho e imagem guardados ao expandir e fechar. Créditos: saldo, consumo e
@@ -70,10 +80,14 @@ Supabase Auth ─── compilado do código (preparar-auth.sh, uma vez, ~5 min,
 gateway.mjs ───── /auth/v1 → Auth · /rest/v1/rpc → função no Postgres com o papel e as claims do JWT (o PostgREST,
                   só para rpc, que é o que a API usa) · SMTP e um Resend de mentira (/emails e o lote /emails/batch dos
                   relatórios) gravam os e-mails · /teste/uso lê a medição da IA por funcionalidade; /teste/passar-um-minuto
-                  envelhece as execuções de relatório (o "Gerar agora" vale uma vez por minuto)
+                  envelhece as execuções de relatório (o "Gerar agora" vale uma vez por minuto) · /storage/v1 guarda
+                  em memória a miniatura que a sincronização sobe e a serve pelo endereço público · também em TLS na
+                  54322, com o certificado de teste gerado pelo subir.sh (`$E2E_CACHE/tls`): a API fala com ele, para a
+                  miniatura e a imagem da Meta serem https como em produção · /teste/sem-miniaturas zera as miniaturas
 meta-falsa.mjs ── login da Meta (Permitir · Cancelar) e a Graph API que a API lê; POST /meta/controle liga token
                   revogado e erro temporário; /teste/vencer adianta a fila, como a hora seguinte
-                  ({ revisao: true } também vence a revisão de 28 dias)
+                  ({ revisao: true } também vence a revisão de 28 dias); os criativos com imagem de verdade (PNGs
+                  gerados, em https), o vídeo da Prospecção com o endereço do vídeo e o carrossel sem imagem
 openrouter-falsa.mjs  o login do OpenRouter (Permitir; Cancelar volta sem `state`, como o real; PKCE S256), a troca do
                   código pela chave, a conferência da chave colada ("invalida" é recusada) e as Chat Completions em SSE
                   e em JSON (raciocínio, ferramentas, uso com custo e cache). Responde pelas ferramentas do pedido: o
@@ -90,7 +104,7 @@ Cache, logs, e-mails (`correio.jsonl`) e fotos das telas ficam em `$E2E_CACHE` (
 Chromium em `$E2E_CHROMIUM` (padrão `/opt/pw-browsers/chromium`). `subir.sh` e `parar.sh` sobem e derrubam o
 ambiente sem rodar o roteiro, para testar à mão.
 
-Portas: Postgres 54329, Supabase Auth 9999, gateway 54321 e SMTP 2525 fixas; o app e a API em `E2E_PORTA_WEB` e
+Portas: Postgres 54329, Supabase Auth 9999, gateway 54321 (e 54322 em TLS) e SMTP 2525 fixas; o app e a API em `E2E_PORTA_WEB` e
 `E2E_PORTA_API` (padrão 5173 e 4111, as do `npm run dev`). Um e2e por máquina de cada vez: o `rodar.sh` pega a trava
 `/tmp/thegrowth-e2e.trava` (no Windows, `%TEMP%\thegrowth-e2e.trava`; o mesmo caminho para todas as worktrees, seja qual
 for o `E2E_CACHE`) e, se outro e2e estiver rodando (ou as portas fixas ocupadas), espera até 30 min em vez de falhar. O

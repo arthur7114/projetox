@@ -122,3 +122,18 @@ export const ERRO_DA_IA: Record<string, string> = {
   sem_conexao: "Sem conexão. Confira a internet e tente de novo.",
 }
 export const NA_INTEGRACAO = new Set(["ia_sem_configuracao", "ia_limite_da_reserva", "ia_chave_recusada", "ia_sem_saldo_openrouter", "ia_modelo_indisponivel"])
+
+/**
+ * O vídeo de um criativo para o cartão tocar mudo ao passar o mouse (PD-160): o endereço da Meta, pedido uma vez por
+ * anúncio e guardado na página (ele expira em algumas horas; a API manda o navegador guardar por 10 minutos).
+ */
+const videos = new Map<string, Promise<string | null>>()
+export function videoDoCriativo(empresa: string, anuncio: string): Promise<string | null> {
+  const chave = `${empresa}/${anuncio}`
+  let p = videos.get(chave)
+  if (!p) {
+    p = chamarApi<{ url: string | null }>(`/api/empresas/${empresa}/criativos/${encodeURIComponent(anuncio)}/video`).then((r) => (r.ok && r.dados.url && /^https:\/\//.test(r.dados.url) ? r.dados.url : null))
+    videos.set(chave, p)
+  }
+  return p
+}

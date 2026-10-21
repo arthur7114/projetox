@@ -1,26 +1,30 @@
 import { Chat, useChat } from "@ai-sdk/react"
-import { DefaultChatTransport } from "ai"
+import { DefaultChatTransport, type FileUIPart } from "ai"
 import { useCallback, useEffect, useState } from "react"
 
 import { Shimmer } from "@/components/ai-elements/shimmer"
 import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
+import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
 import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { useAskContext } from "@/components/shell/ask-context"
 import { IaDesligada } from "@/components/shell/ask-panel-sem-dado"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button } from "@/components/ui/button"
 import { WidgetCartao } from "@/components/widgets/widget"
+import { enviarAnexos, MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM } from "@/lib/conta/anexos"
 import { supabase } from "@/lib/conta/cliente"
 import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useIa } from "@/lib/conta/ia"
-import { textoDaMensagem, type MensagemDaIa } from "@/lib/ia/mensagem"
+import { imagensDaMensagem, textoDaMensagem, type MensagemDaIa } from "@/lib/ia/mensagem"
 import { sugestoesIniciais } from "@/lib/ia/sugestoes"
-import { cn } from "@/lib/utils"
 
 // A conversa no topo do Início (PD-135): a caixa única (PD-105) com o Copiloto do Perguntar à IA (a mesma rota, a mesma
-// gravação da conversa no banco). A resposta abre ali mesmo, embaixo da caixa, com os widgets (PD-104); "Ver a conversa
-// inteira" leva ao painel expandido, com as mesmas mensagens, para continuar. Carrega sob demanda (o AI SDK e os AI
-// Elements não entram no bundle do Início). Sem custo nem saldo à vista (PD-131).
+// gravação da conversa no banco). A caixa e a resposta ficam na coluna de leitura (PD-161), não na largura da página; a
+// resposta abre ali mesmo, embaixo da caixa, com os widgets (PD-104) um embaixo do outro. A pergunta pode levar o print
+// (PD-089), como no painel. "Ver a conversa inteira" leva ao painel expandido, com as mesmas mensagens, para continuar.
+// Carrega sob demanda (o AI SDK e os AI Elements não entram no bundle do Início). Sem custo nem saldo à vista (PD-131).
+
+const SEM_LEITURA_DE_IMAGEM = "O modelo que responde neste espaço não lê imagem."
 
 const ERROS: Record<string, string> = {
   ia_limite_da_reserva: "A reserva de IA da The Growth acabou este mês. Quem gerencia o espaço conecta a chave em Integrações › Inteligência artificial.",
@@ -87,7 +91,7 @@ export function ConversaDoInicio({ empresa }: { empresa: EmpresaReal }) {
   }
 
   return (
-    <div className="flex flex-col gap-3" data-conversa-da-tela>
+    <div className={`${COLUNA_DA_CONVERSA} flex flex-col gap-3`} data-conversa-da-tela>
       {desligada ? (
         <div role="status" className="rounded-xl border bg-card px-4 py-3">
           <IaDesligada empresa={empresa} gerente={ia?.gerente} />
@@ -96,9 +100,12 @@ export function ConversaDoInicio({ empresa }: { empresa: EmpresaReal }) {
         <Conversa
           key={chat.id}
           chat={chat}
+          empresa={empresa.id}
+          leImagem={ia?.modelo?.imagem !== false}
           bloqueado={!ia}
           aviso={aviso}
           limparAviso={() => setAviso(null)}
+          onAviso={setAviso}
           corpo={{ contexto: screen, periodo, comparar }}
           sugestoes={sugestoesIniciais(screen, vocabDe(empresa.vocabulario))}
           rodape={ia?.modelo ? `${ia.modelo.nome} responde` : null}
@@ -111,21 +118,28 @@ export function ConversaDoInicio({ empresa }: { empresa: EmpresaReal }) {
 
 function Conversa({
   chat,
+  empresa,
+  leImagem,
   corpo,
   bloqueado,
   aviso,
   limparAviso,
+  onAviso,
   sugestoes,
   rodape,
   onVerInteira,
 }: {
   chat: Chat<MensagemDaIa>
+  empresa: string
+  /** O modelo do espaço lê imagem (PD-089). */
+  leImagem: boolean
   /** O que cada pergunta leva além das mensagens: o contexto da tela e o período do topo. */
   corpo: Record<string, unknown>
   /** A IA ainda não foi lida: a pergunta fica na fila e sai quando ela chega. */
   bloqueado: boolean
   aviso: string | null
   limparAviso: () => void
+  onAviso: (texto: string) => void
   sugestoes: string[]
   rodape: string | null
   onVerInteira: () => void
@@ -136,6 +150,8 @@ function Conversa({
   // ele chega. Antes, o Enter com o botão Enviar desligado não fazia nada e a pergunta se perdia sem aviso.
   const [naFila, setNaFila] = useState<string | null>(null)
   const ocupada = status === "submitted" || status === "streaming"
+  // As imagens da pergunta subindo (PD-089): nada mais sai até terminar.
+  const [enviando, setEnviando] = useState(false)
 
   const perguntar = (texto: string): boolean => {
     const q = texto.trim()
@@ -162,9 +178,31 @@ function Conversa({
     // `corpo` é um objeto novo a cada render; só a chegada do estado da IA (ou a pergunta na fila) conta.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bloqueado, naFila, chat])
-  const enviar = ({ text }: MensagemDaCaixa) => {
-    if (!text.trim()) return
-    if (!perguntar(text)) throw NAO_SAIU
+  const enviar = async ({ text, files }: MensagemDaCaixa) => {
+    if (!files.length) {
+      if (!text.trim()) return
+      if (!perguntar(text)) throw NAO_SAIU
+      setRascunho("")
+      return
+    }
+    // Com o print: as imagens sobem antes (a mensagem leva só a referência `anexo:<id>`); falhou, o campo guarda tudo.
+    if (ocupada || naFila || bloqueado || enviando) throw NAO_SAIU
+    if (!leImagem) {
+      onAviso(SEM_LEITURA_DE_IMAGEM)
+      throw NAO_SAIU
+    }
+    limparAviso()
+    setEnviando(true)
+    const r = await enviarAnexos(empresa, files)
+    setEnviando(false)
+    if (r.erro || !r.partes.length) {
+      onAviso(TEXTO_DO_ERRO_DE_ANEXO[r.erro ?? ""] ?? "Não foi possível enviar a imagem. Tente de novo.")
+      throw NAO_SAIU
+    }
+    const q = text.trim()
+    const at = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+    const partes: FileUIPart[] = r.partes
+    void chat.sendMessage({ parts: [...partes, ...(q ? [{ type: "text" as const, text: q }] : [])], metadata: { at } }, { body: corpo })
     setRascunho("")
   }
 
@@ -186,10 +224,12 @@ function Conversa({
         onEnviar={enviar}
         status={naFila ? "submitted" : status}
         onParar={naFila ? () => setNaFila(null) : stop}
+        enviando={enviando}
         rotulo="Pergunte sobre a sua conta"
         placeholder="Pergunte sobre a sua conta…"
         sugestoes={pergunta ? proximas : sugestoes}
         onSugestao={(s) => void perguntar(s)}
+        sugestoesAbaixo={!pergunta && !naFila}
         acima={
           aviso && (
             <p role="status" className="rounded-xl bg-muted/60 px-3 py-2 text-xs">
@@ -198,6 +238,14 @@ function Conversa({
           )
         }
         rodape={rodape}
+        anexos={{
+          aceita: TIPOS_DE_IMAGEM,
+          maximo: MAXIMO_DE_ANEXOS,
+          tamanho: TAMANHO_MAXIMO,
+          leImagem,
+          semLeitura: SEM_LEITURA_DE_IMAGEM,
+          onErro: (codigo, mensagem) => onAviso(leImagem ? (TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem) : SEM_LEITURA_DE_IMAGEM),
+        }}
         grande
       />
       {naFila && (
@@ -215,7 +263,11 @@ function Conversa({
       {!naFila && pergunta && (
         <section aria-label="Resposta da IA" aria-live="polite" className="flex flex-col gap-3 rounded-xl border bg-card p-4" data-slot="resposta-do-inicio">
           <p className="text-sm text-muted-foreground">
-            Você perguntou: <span className="text-foreground">{textoDaMensagem(pergunta)}</span>
+            Você perguntou:{" "}
+            <span className="text-foreground">
+              {textoDaMensagem(pergunta) || "o que a imagem mostra"}
+              {imagensDaMensagem(pergunta).length > 0 && <span className="text-muted-foreground"> (com {imagensDaMensagem(pergunta).length === 1 ? "1 imagem" : `${imagensDaMensagem(pergunta).length} imagens`})</span>}
+            </span>
           </p>
           {status_ && (
             <p role="status" className="text-xs">
@@ -227,7 +279,8 @@ function Conversa({
           {(() => {
             const desenhos =
               widgets.length > 0 ? (
-                <div className={cn("grid gap-3", widgets.length > 1 && "lg:grid-cols-2")}>
+                // Um embaixo do outro, na largura da coluna (PD-161): cada widget com espaço para ler.
+                <div className="flex flex-col gap-3">
                   {widgets.map((w, i) => (
                     <WidgetCartao key={`${w.tipo}-${i}`} w={w} cx={{ moeda: w.moeda ?? "BRL", somenteLeitura: false, compacto: true }} className="gap-3 py-3 [--card-spacing:--spacing(3)]" />
                   ))}

@@ -211,7 +211,7 @@ export function ferramentasDeLeitura(banco: SupabaseClient, p: EmpresaDaLeitura,
       const montados = new Map(montarConta(lidos2, de, ate, v).map((x) => [x.id, x]))
       const linhas = lidas.map((a) => ({
         id: a.id,
-        temMiniatura: !!miniaturas[a.id],
+        temMiniatura: !!miniaturas[a.id]?.url,
         nome: a.nome,
         status: a.status,
         conjunto: a.conjunto,

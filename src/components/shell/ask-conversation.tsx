@@ -12,6 +12,7 @@ import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Source, Sources, SourcesContent, SourcesTrigger } from "@/components/ai-elements/sources"
 import { Task, TaskContent, TaskItem, TaskTrigger } from "@/components/ai-elements/task"
 import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
+import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
 import { ToolResult } from "@/components/domain/tool-result"
 import { AnswerBlocks, ContextChips } from "@/components/shell/ask-answer"
 import { sameContext, useAskContext, type AskScreenContext } from "@/components/shell/ask-context"
@@ -208,7 +209,7 @@ export function AskConversation({ chat, company, period, onSend, enviando, onPer
       {/* O StickToBottom reserva a calha da barra de rolagem nas duas bordas; no painel ela fica só à direita, para
           "Sugestões" e as respostas alinharem com "Contexto" na borda esquerda. */}
       <Conversation className="min-h-0 [&>div]:[scrollbar-gutter:stable]!" aria-live="polite" aria-label="Conversa">
-        <ConversationContent className={cn("gap-5 px-4 py-4", wide && "mx-auto w-full max-w-3xl")}>
+        <ConversationContent className={cn("gap-5 px-4 py-4", wide && COLUNA_DA_CONVERSA)}>
           {messages.length === 0 && (
             // Sugestões iniciais em linhas, como na conversa do agente (PD-076): a pílula larga saía cortada no painel de 360px.
             <div role="group" aria-labelledby="ask-sugestoes" className="flex flex-col gap-1">
@@ -340,7 +341,7 @@ export function AskConversation({ chat, company, period, onSend, enviando, onPer
         <ConversationScrollButton aria-label="Ir para o fim da conversa" />
       </Conversation>
 
-      <div className={cn("flex shrink-0 flex-col gap-2 border-t px-4 py-3", wide && "mx-auto w-full max-w-3xl border-t-0")}>
+      <div className={cn("flex shrink-0 flex-col gap-2 border-t px-4 py-3", wide && cn(COLUNA_DA_CONVERSA, "border-t-0"))}>
         {/* A caixa de conversa única (PD-105): campo, microfone, imagens e as próximas perguntas. */}
         <CaixaDeConversa
           id="ask-composer"

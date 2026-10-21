@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { somarDias } from "../fontes/meta.js"
+import { miniaturasDe, miniaturasDoLink, type Miniatura } from "../fontes/miniaturas.js"
 import { somar, type Somas, type Vocabulario } from "../ia/textos.js"
 import { diasEntre, somas, type LinhaDoBanco } from "../rotas/midia.js"
 import { calcularPecaDeFonte, type DadosDeFonte, type LeitorDeFontes } from "./fontes.js"
@@ -14,8 +15,11 @@ import { chaveDaLeitura, definicaoDaMidia, ehPecaDeFonte, leituraDa, leituraNova
 
 export type LinhaDeMidia = { id: string; nome: string; status: string | null; somas: Somas; acoes?: Acoes; tipo?: string | null }
 
-/** De onde vêm as somas: uma leitura numa janela. No nível "dia", `id` é o dia. */
-export type Leitor = { ler(l: Leitura, de: string, ate: string): Promise<LinhaDeMidia[]> }
+/**
+ * De onde vêm as somas: uma leitura numa janela. No nível "dia", `id` é o dia. `miniaturas`: as dos anúncios, para as
+ * peças por anúncio (PD-160); sem ela, as peças saem sem imagem.
+ */
+export type Leitor = { ler(l: Leitura, de: string, ate: string): Promise<LinhaDeMidia[]>; miniaturas?(anuncios: string[]): Promise<Record<string, Miniatura>> }
 
 export type Janela = { de: string; ate: string }
 
@@ -46,12 +50,18 @@ async function lerComReserva(db: SupabaseClient, nova: string, antiga: string, a
 
 /** A leitura das telas, com a sessão da pessoa. */
 export function leitorDaPessoa(db: SupabaseClient, empresa: string): Leitor {
-  return comMemoria({ ler: (l, de, ate) => lerComReserva(db, "midia_do_dashboard_com_acoes", "midia_do_dashboard", { p_empresa: empresa, ...parametros(l, de, ate) }, l) })
+  return comMemoria({
+    ler: (l, de, ate) => lerComReserva(db, "midia_do_dashboard_com_acoes", "midia_do_dashboard", { p_empresa: empresa, ...parametros(l, de, ate) }, l),
+    miniaturas: (anuncios) => miniaturasDe(db, empresa, anuncios),
+  })
 }
 
 /** A leitura de quem tem o link (anônimo): o hash do token vai em cada chamada, e o banco limita empresa, janela e leitura. */
 export function leitorDoLink(db: SupabaseClient, tokenHash: string): Leitor {
-  return comMemoria({ ler: (l, de, ate) => lerComReserva(db, "dashboard_publico_midia_com_acoes", "dashboard_publico_midia", { p_token_hash: tokenHash, ...parametros(l, de, ate) }, l) })
+  return comMemoria({
+    ler: (l, de, ate) => lerComReserva(db, "dashboard_publico_midia_com_acoes", "dashboard_publico_midia", { p_token_hash: tokenHash, ...parametros(l, de, ate) }, l),
+    miniaturas: (anuncios) => miniaturasDoLink(db, tokenHash, anuncios),
+  })
 }
 
 /** Várias peças fazem a mesma leitura: cada uma sai uma vez por requisição. */
@@ -67,6 +77,7 @@ function comMemoria(l: Leitor): Leitor {
       }
       return p
     },
+    ...(l.miniaturas ? { miniaturas: l.miniaturas } : {}),
   }
 }
 
@@ -77,10 +88,22 @@ export type Valores = Partial<Record<MetricaDaMidia, number | null>>
 
 export type DadosDaPeca =
   | { id: string; tipo: "numeros"; colunas: Coluna[]; atual: Valores; anterior: Valores | null }
-  | { id: string; tipo: "barras" | "tabela"; colunas: Coluna[]; linhas: { id: string; nome: string; status: string | null; tipo?: string | null; atual: Valores; anterior: Valores | null }[]; total: number }
+  | { id: string; tipo: "barras" | "tabela"; colunas: Coluna[]; linhas: LinhaDaPeca[]; total: number }
   | { id: string; tipo: "serie"; colunas: Coluna[]; pontos: { dia: string; atual: Valores; anterior: Valores | null }[] }
   | DadosDeFonte
   | { id: string; tipo: Peca["tipo"]; erro: "sem_dado" }
+
+/** Uma linha de barras ou tabela; por anúncio, com a miniatura do criativo (`null`: o quadro neutro · PD-160). */
+export type LinhaDaPeca = {
+  id: string
+  nome: string
+  status: string | null
+  tipo?: string | null
+  atual: Valores
+  anterior: Valores | null
+  miniatura?: string | null
+  formato?: Miniatura["formato"]
+}
 
 const VAZIO: Somas = { investimento: 0, impressoes: 0, cliques: 0, cliquesNoLink: 0, resultado: 0, valor: 0 }
 
@@ -150,7 +173,16 @@ async function calcular(p: Peca, leitor: Leitor, colunas: Coluna[], atual: Janel
     if (vx === null || vy === null) return vx === null ? (vy === null ? 0 : 1) : -1
     return ordem === "asc" ? vx - vy : vy - vx
   })
-  return { id: p.id, tipo: p.tipo, colunas, linhas: linhas.slice(0, p.limite ?? 10), total: linhas.length }
+  const mostradas: LinhaDaPeca[] = linhas.slice(0, p.limite ?? 10)
+  // Por anúncio, a miniatura de cada criativo; a leitura que falha deixa o quadro neutro.
+  if (l.nivel === "anuncio" && leitor.miniaturas && mostradas.length) {
+    const fotos = await leitor.miniaturas(mostradas.map((x) => x.id)).catch(() => ({}) as Record<string, Miniatura>)
+    for (const x of mostradas) {
+      x.miniatura = fotos[x.id]?.url ?? null
+      if (fotos[x.id]?.formato) x.formato = fotos[x.id].formato
+    }
+  }
+  return { id: p.id, tipo: p.tipo, colunas, linhas: mostradas, total: linhas.length }
 }
 
 /**

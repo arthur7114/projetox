@@ -131,6 +131,7 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
               rotulo="O que você quer saber?"
               sugestoes={pedido ? [] : sugestoes}
               onSugestao={(s) => setPedido(s)}
+              sugestoesAbaixo
               rodape="Enviar abre a conversa com a IA, que monta o dashboard com o dado da Meta Ads."
             />
           </Suspense>

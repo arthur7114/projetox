@@ -477,10 +477,12 @@ export function predefinidos(v: Vocabulario): Predefinido[] {
       fontes: midia,
       exige: soMeta,
       numeros: ["ctr", "cpm"],
+      // Os criativos em cartões, com a miniatura (PD-160): o pronto de criativos mostra o criativo, não só o nome.
       pecas: pecas("criativos", [
         numeros("Entrega", ["ctr", "cpm", "cpc", "impressoes"]),
+        com("cartoes", tabela("Os criativos do período", "anuncio", ["investimento", "ctr", "custo", "cpm"], 12)),
         tabela("Anúncios de maior CTR", "anuncio", ["ctr", "custo", "investimento", "impressoes"], 10),
-        barras("CTR mais baixo", "ctr", "anuncio", "asc", 6, 12),
+        com("ranking", barras("CTR mais baixo", "ctr", "anuncio", "asc", 6, 12)),
       ]),
     },
     {

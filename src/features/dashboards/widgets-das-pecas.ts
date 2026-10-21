@@ -66,6 +66,16 @@ const PLURAL: Record<string, string> = { campanha: "campanhas", conjunto: "conju
 
 export type ContextoDaPeca = { comparacao: string | null; somenteLeitura: boolean; ate: string | null; moeda: string }
 
+/**
+ * A miniatura do criativo na linha da peça por anúncio (PD-160): o endereço, ou `null` para o quadro neutro com o
+ * formato. Nas outras dimensões, nada (a peça não tem imagem).
+ */
+function fotoDa(peca: Peca, l: LinhaDaPeca): { miniatura?: string | null; formato?: "imagem" | "video" | "carrossel" } {
+  if (peca.dimensao !== "anuncio") return {}
+  const miniatura = l.miniatura && /^https:\/\//.test(l.miniatura) ? l.miniatura : null
+  return { miniatura, ...(l.formato ? { formato: l.formato } : {}) }
+}
+
 /** Quantas linhas de quantas, quando a peça corta ("8 de 20 campanhas"). */
 export function totalDaPeca(peca: Peca, dados: DadosDaPeca | undefined): string | null {
   if (!dados || !("linhas" in dados) || dados.total <= dados.linhas.length) return null
@@ -178,7 +188,7 @@ export function widgetDaPeca(peca: Peca, dados: DadosDaPeca, cx: ContextoDaPeca)
         unidade: unidadeDoWidget(c.unidade),
         dados: {
           melhor: melhorDa(c),
-          itens: dados.linhas.map((l) => ({ rotulo: l.nome, valor: l.atual[c.metrica] ?? null, ...(cx.comparacao && l.anterior ? { anterior: l.anterior[c.metrica] ?? null } : {}), ...(linkDa(l.id) ? { link: linkDa(l.id) } : {}) })),
+          itens: dados.linhas.map((l) => ({ rotulo: l.nome, valor: l.atual[c.metrica] ?? null, ...(cx.comparacao && l.anterior ? { anterior: l.anterior[c.metrica] ?? null } : {}), ...fotoDa(peca, l), ...(linkDa(l.id) ? { link: linkDa(l.id) } : {}) })),
         },
       }
     return { ...casca, tipo: "barras_horizontais", unidade: unidadeDoWidget(c.unidade), dados: { itens: dados.linhas.map((l) => ({ rotulo: l.nome, valor: l.atual[c.metrica] ?? null, ...(linkDa(l.id) ? { link: linkDa(l.id) } : {}) })) } }
@@ -189,8 +199,8 @@ export function widgetDaPeca(peca: Peca, dados: DadosDaPeca, cx: ContextoDaPeca)
   const [cx1, cy1] = dados.colunas
   if (peca.visual === "dispersao" && cx1 && cy1) {
     const pontos = linhas
-      .map((l) => ({ rotulo: l.nome.slice(0, 200), x: l.atual[cx1.metrica], y: l.atual[cy1.metrica] }))
-      .filter((pt): pt is { rotulo: string; x: number; y: number } => typeof pt.x === "number" && typeof pt.y === "number")
+      .map((l) => ({ rotulo: l.nome.slice(0, 200), x: l.atual[cx1.metrica], y: l.atual[cy1.metrica], ...fotoDa(peca, l) }))
+      .filter((pt): pt is typeof pt & { x: number; y: number } => typeof pt.x === "number" && typeof pt.y === "number")
       .slice(0, 60)
     if (pontos.length)
       return { ...casca, comparacao: undefined, tipo: "dispersao", dados: { eixoX: { rotulo: cx1.rotulo, unidade: unidadeDoWidget(cx1.unidade) }, eixoY: { rotulo: cy1.rotulo, unidade: unidadeDoWidget(cy1.unidade) }, pontos } }
@@ -210,6 +220,7 @@ export function widgetDaPeca(peca: Peca, dados: DadosDaPeca, cx: ContextoDaPeca)
             return {
               id: l.id.slice(0, 80),
               nome: l.nome.slice(0, 200),
+              ...fotoDa(peca, l),
               ...(a ? { selo: { tom: a.avaliacao.tom, texto: a.avaliacao.texto } } : {}),
               detalhe: [a?.parte !== null && a?.parte !== undefined ? `${String(pct(a.parte)).replace(".", ",")}% da verba` : null, tipo].filter(Boolean).join(" · ") || undefined,
               metricas: dados.colunas.slice(0, 6).map((x) => ({ rotulo: x.rotulo, valor: l.atual[x.metrica] ?? null, unidade: unidadeDoWidget(x.unidade) })),
@@ -232,6 +243,7 @@ export function widgetDaPeca(peca: Peca, dados: DadosDaPeca, cx: ContextoDaPeca)
           const a = av.get(l.id)
           return {
             id: l.id,
+            ...fotoDa(peca, l),
             ...(linkDa(l.id) ? { link: linkDa(l.id) } : {}),
             celulas: {
               nome: l.nome,
@@ -251,6 +263,7 @@ export function widgetDaPeca(peca: Peca, dados: DadosDaPeca, cx: ContextoDaPeca)
       colunas: [{ id: "nome", rotulo: ROTULO_DA_DIMENSAO[peca.dimensao ?? "campanha"], unidade: "texto" as const }, ...dados.colunas.map((x) => ({ id: x.metrica, rotulo: x.rotulo, unidade: unidadeDoWidget(x.unidade) }))],
       linhas: linhas.map((l) => ({
         id: l.id,
+        ...fotoDa(peca, l),
         ...(linkDa(l.id) ? { link: linkDa(l.id) } : {}),
         celulas: { nome: l.nome, ...Object.fromEntries(dados.colunas.map((x) => [x.metrica, l.atual[x.metrica] ?? null])) },
       })),

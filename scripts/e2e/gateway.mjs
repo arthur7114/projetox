@@ -7,13 +7,18 @@
 //   /meta/graph/*     → Graph API da Meta de mentira: token, contas, campanhas, conjuntos, anúncios e métricas
 //   /openrouter/*     → OpenRouter de mentira (PD-088): login com PKCE, troca do código, conferência da chave colada e
 //                       Chat Completions (Copiloto, leitura do achado e Insights)
+//   /storage/v1/*     → o Storage do Supabase, só o que a API usa: a sincronização sobe a miniatura do criativo
+//                       (POST/PUT com a chave secreta, em memória) e a tela abre pelo endereço público (PD-107 · PD-160)
+//   HTTPS :54322      → o mesmo gateway em TLS, com o certificado de teste do subir.sh: a API fala com ele, para o
+//                       endereço da miniatura e a imagem da Meta de mentira serem https como em produção
 //   /teste/*          → controle do roteiro: falhas da Meta, fila vencida, o minuto entre dois "Gerar agora", contagens
 //                       do banco e a medição da IA
 //   SMTP :2525        → recebe os e-mails do gotrue e grava
 // Todos os e-mails vão para correio.jsonl ({ para, assunto, html, texto }).
-import { createHmac, timingSafeEqual } from "node:crypto"
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto"
 import { appendFileSync, readFileSync } from "node:fs"
 import { createServer } from "node:http"
+import { createServer as createHttpsServer } from "node:https"
 import { simpleParser } from "mailparser"
 import pg from "pg"
 import { SMTPServer } from "smtp-server"
@@ -21,7 +26,7 @@ import { SMTPServer } from "smtp-server"
 import { meta } from "./meta-falsa.mjs"
 import { openrouter } from "./openrouter-falsa.mjs"
 
-const { JWT_SECRET, PGHOST, PGPORT, GOTRUE, TEMPLATES, CORREIO } = process.env
+const { JWT_SECRET, PGHOST, PGPORT, GOTRUE, TEMPLATES, CORREIO, TLS_CERT, TLS_CHAVE } = process.env
 // `date` como o PostgREST devolve ("2026-09-29"), não como Date do JavaScript.
 pg.types.setTypeParser(1082, (v) => v)
 const pool = new pg.Pool({ host: PGHOST, port: Number(PGPORT), user: "postgres", database: "postgres", max: 8 })
@@ -53,6 +58,39 @@ async function corpo(req) {
   let b = ""
   for await (const c of req) b += c
   return b
+}
+
+async function bytes(req) {
+  const partes = []
+  for await (const c of req) partes.push(c)
+  return Buffer.concat(partes)
+}
+
+// O Storage (só o bucket público dos criativos): "bucket/caminho" → { tipo, bytes }, em memória.
+const arquivos = new Map()
+async function storage(req, res, publico, bucket, caminho) {
+  const chave = `${bucket}/${caminho}`
+  if (!publico && (req.method === "POST" || req.method === "PUT")) {
+    const claims = verificar(req.headers.authorization?.replace(/^Bearer\s+/i, "") ?? "")
+    if (claims?.role !== "service_role") {
+      res.writeHead(403, { ...CORS, "content-type": "application/json" })
+      return res.end(JSON.stringify({ statusCode: "403", error: "Unauthorized", message: "só a chave secreta escreve" }))
+    }
+    if (req.method === "POST" && arquivos.has(chave) && req.headers["x-upsert"] !== "true") {
+      res.writeHead(400, { ...CORS, "content-type": "application/json" })
+      return res.end(JSON.stringify({ statusCode: "409", error: "Duplicate", message: "The resource already exists" }))
+    }
+    arquivos.set(chave, { tipo: req.headers["content-type"] ?? "application/octet-stream", bytes: await bytes(req) })
+    res.writeHead(200, { ...CORS, "content-type": "application/json" })
+    return res.end(JSON.stringify({ Id: randomUUID(), Key: chave }))
+  }
+  const a = publico && ["GET", "HEAD"].includes(req.method) ? arquivos.get(chave) : null
+  if (!a) {
+    res.writeHead(404, { ...CORS, "content-type": "application/json" })
+    return res.end(JSON.stringify({ statusCode: "404", error: "not_found", message: "Object not found" }))
+  }
+  res.writeHead(200, { ...CORS, "content-type": a.tipo, "content-length": a.bytes.length, "cache-control": "max-age=60" })
+  res.end(req.method === "HEAD" ? undefined : a.bytes)
 }
 
 async function rpc(req, res, fn) {
@@ -121,7 +159,7 @@ async function repassar(req, res) {
   res.end(Buffer.from(await r.arrayBuffer()))
 }
 
-createServer(async (req, res) => {
+async function atender(req, res) {
   try {
     if (req.method === "OPTIONS") {
       res.writeHead(204, CORS)
@@ -129,6 +167,8 @@ createServer(async (req, res) => {
     }
     const url = new URL(req.url, "http://x")
     if (url.pathname.startsWith("/auth/v1")) return await repassar(req, res)
+    const so = url.pathname.match(/^\/storage\/v1\/object\/(public\/)?([\w-]+)\/(.+)$/)
+    if (so) return await storage(req, res, !!so[1], so[2], decodeURIComponent(so[3]))
     const m = url.pathname.match(/^\/rest\/v1\/rpc\/([a-z_]+)$/)
     if (m) return await rpc(req, res, m[1])
     const t = url.pathname.match(/^\/templates\/([\w-]+\.html)$/)
@@ -163,9 +203,19 @@ createServer(async (req, res) => {
         (select count(*) from public.midia_entidades where status is null)::int as so_nome,
         (select min(dia)::text from public.midia_dias) as primeiro_dia,
         (select count(*) from interno.tokens_das_fontes where cifrado like 'v1.%' and cifrado not like '%token-%')::int as tokens_cifrados,
-        (select count(*) from interno.chaves_da_ia where cifrado like 'v2.%' and cifrado not like '%sk-or-%')::int as chaves_da_ia_cifradas`)
+        (select count(*) from interno.chaves_da_ia where cifrado like 'v2.%' and cifrado not like '%sk-or-%')::int as chaves_da_ia_cifradas,
+        (select count(*) from public.midia_entidades where nivel = 'anuncio' and miniatura_url like 'https://%/storage/v1/object/public/criativos/%')::int as miniaturas,
+        (select coalesce(jsonb_object_agg(id_externo, miniatura_formato), '{}') from public.midia_entidades where nivel = 'anuncio' and miniatura_formato is not null) as formatos`)
       res.writeHead(200, { "content-type": "application/json" })
-      return res.end(JSON.stringify(r.rows[0]))
+      return res.end(JSON.stringify({ ...r.rows[0], arquivos: [...arquivos.keys()].filter((k) => k.startsWith("criativos/")).length }))
+    }
+    // O estado de 20/10 em produção (PD-160): anúncios importados antes de a cópia das miniaturas existir, sem nenhuma.
+    if (url.pathname === "/teste/sem-miniaturas" && req.method === "POST") {
+      const r = await pool.query(
+        "update public.midia_entidades set criativo_meta_id = null, miniatura_url = null, miniatura_formato = null, miniatura_em = null, miniatura_tentada_em = null where nivel = 'anuncio'"
+      )
+      res.writeHead(200, { "content-type": "application/json" })
+      return res.end(JSON.stringify({ anuncios: r.rowCount }))
     }
     // "Gerar agora" de uma pessoa vale uma vez por minuto em cada relatório (`relatorio_iniciar` › reenvio_recente): as
     // execuções ficam um minuto mais velhas, como o tempo passando.
@@ -210,7 +260,11 @@ createServer(async (req, res) => {
     res.writeHead(502, CORS)
     res.end("{}")
   }
-}).listen(54321, "127.0.0.1", () => console.log("gateway em http://127.0.0.1:54321"))
+}
+
+createServer(atender).listen(54321, "127.0.0.1", () => console.log("gateway em http://127.0.0.1:54321"))
+if (TLS_CERT && TLS_CHAVE)
+  createHttpsServer({ cert: readFileSync(TLS_CERT), key: readFileSync(TLS_CHAVE) }, atender).listen(54322, "127.0.0.1", () => console.log("gateway em https://127.0.0.1:54322"))
 
 new SMTPServer({
   authOptional: true,
