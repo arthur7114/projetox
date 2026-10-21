@@ -964,141 +964,141 @@ function ConversaAtiva({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.2, ease: CURVA.chegada }}
               >
-              <Message from={m.role} className={cn(m.role === "assistant" && "max-w-full gap-3")}>
-                {m.role === "assistant" && <Autor nome={agente.nome} trabalhando={aoVivo} fase={fase} tempo={tempos[m.id]} />}
-                <MessageContent className={cn(m.role === "assistant" && "w-full max-w-full gap-3")}>
-                  {m.role === "user" && m.parts.some((p) => p.type === "file") && (
-                    <div className="flex flex-wrap justify-end gap-2">
-                      {m.parts.map((p, i) => (p.type === "file" ? <ImagemAnexada key={`${m.id}-f${i}`} url={p.url} nome={p.filename} /> : null))}
-                    </div>
-                  )}
-                  {partes.map(([p, i]) => {
-                    const key = `${m.id}-${i}`
-                    if (p.type === "text")
-                      return m.role === "user" ? (
-                        <p key={key} className="whitespace-pre-wrap">
-                          {p.text}
-                        </p>
-                      ) : (
-                        <MessageResponse key={key} className={cn(TIPO.conversa, "max-w-prose")}>
-                          {p.text}
-                        </MessageResponse>
-                      )
-                    if (p.type === "data-deliverable")
-                      return (
-                        <Deliverable
-                          key={key}
-                          entrega={p.data.entrega}
-                          marca={empresa.nome}
-                          fontes={fontes.length === 0}
-                          acoes={{
-                            onExportar: () => baixarEntrega(p.data.entrega, agente.nome),
-                            ...(contexto.achado
-                              ? { achado: { ...contexto.achado, anexada: !!p.data.anexada, anexando: anexando === `${m.id}-${i}`, onAnexar: () => void anexar(m.id, i) } }
-                              : {}),
-                          }}
-                        />
-                      )
-                    if (p.type === "data-gerar")
-                      // O botão só vale na última resposta: um pedido antigo não gera de novo por engano.
-                      return m.id === ultimaDoAgente?.id && !busy ? (
-                        <div key={key} className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                          {/* Os créditos saíram do produto (PD-131): o botão não mostra custo nem saldo. */}
-                          <Button onClick={() => gerar(p.data.rotulo, p.data.ajuste)} disabled={iaDesligada}>
-                            {p.data.rotulo}
-                          </Button>
-                        </div>
-                      ) : null
-                    if (p.type === "data-answer") return <AnswerBlocks key={key} a={p.data} showSources={fontes.length === 0} />
-                    // O gráfico ou os criativos com miniatura (PD-104 · PD-141): o mesmo renderizador do Perguntar à IA.
-                    // O widget novo entra com opacidade e cresce de 0,98 (360 ms); só então o gráfico se desenha.
-                    if (p.type === "data-widget")
-                      return (
-                        <mo.div
-                          key={key}
-                          className="origin-top"
-                          initial={nova ? { opacity: 0, scale: 0.98 } : false}
-                          animate={{ opacity: 1, scale: 1 }}
-                          transition={{ duration: DURACAO.enfase, ease: CURVA.chegada }}
-                        >
-                          <WidgetCartao w={p.data} cx={{ moeda: p.data.moeda ?? "BRL", somenteLeitura: false, compacto: false }} className="gap-3 [--card-spacing:--spacing(4)]" />
-                        </mo.div>
-                      )
-                    if (p.type === "data-notice")
-                      return (
-                        <p key={key} className="rounded-xl bg-muted/60 px-3 py-2 text-sm">
-                          {p.data.texto}{" "}
-                          {p.data.to && (
-                            <Link to={p.data.to} className={LINK}>
-                              {p.data.rotulo ?? "Abrir"}
-                            </Link>
-                          )}
-                        </p>
-                      )
-                    if (p.type === "data-proposta")
-                      return <Proposta key={key} p={p.data} substituida={p.data.estado === "pendente" && mi < indiceDaUltimaProposta} ocupado={busy || respondendo === p.data.id} onResponder={(aceita) => void responderAProposta(m.id, p.data.id, aceita)} />
-                    if (ehFerramenta(p)) {
-                      // As consultas viram uma linha só: "Consultou …", com o que cada uma trouxe ao abrir. Parada no meio, a
-                      // consulta que não voltou sai do registro em vez de seguir "Consultando…".
-                      // Em andamento, a fase fica na linha de quem responde.
-                      if (p !== consultas[0] || pendente) return null
-                      const consultou = `Consultou ${lista.format([...new Set(consultas.map(nomeDe))].map(emFrase))}`
-                      return (
-                        <Task key={key} defaultOpen={false}>
-                          <TaskTrigger title={consultou} className="w-full text-left">
-                            <span className="flex w-full cursor-pointer items-center gap-2 text-[13px]/[18px] text-muted-foreground transition-colors duration-160 hover:text-foreground">
-                              <Check aria-hidden className="size-3.5 shrink-0 text-good" />
-                              <span className="min-w-0 truncate">{consultou}</span>
-                              <ChevronDown aria-hidden className="size-3.5 shrink-0 transition-transform duration-240 in-data-panel-open:rotate-180" />
-                            </span>
-                          </TaskTrigger>
-                          <TaskContent>
-                            {consultas.map((t) => (
-                              <TaskItem key={t.toolCallId} className="flex flex-col gap-1">
-                                <span className="text-xs font-medium text-foreground">{nomeDe(t)}</span>
-                                {t.state === "output-error" ? <span className="text-xs text-muted-foreground">Não deu para ler agora.</span> : <ToolResult output={t.output} />}
-                              </TaskItem>
-                            ))}
-                          </TaskContent>
-                        </Task>
-                      )
-                    }
-                    return null
-                  })}
-
-                  {m.role === "assistant" && fontes.length > 0 && (
-                    <Sources>
-                      <SourcesTrigger count={fontes.length} className="text-xs text-muted-foreground" />
-                      <SourcesContent>
-                        {fontes.map((p) =>
-                          p.type === "source-url" ? (
-                            <Source key={p.sourceId} href={p.url} title={p.title} target="_self" onClick={(e) => (e.preventDefault(), navigate(p.url))} className="text-xs">
-                              {p.title}
-                            </Source>
-                          ) : null,
-                        )}
-                      </SourcesContent>
-                    </Sources>
-                  )}
-                </MessageContent>
-
-                {/* As ações da mensagem: sempre na última resposta; nas outras, ao passar o mouse ou com o foco. */}
-                {m.role === "assistant" && !aoVivo && (
-                  <MessageActions
-                    className={cn(!ultima && "opacity-0 transition-opacity duration-160 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100")}
-                  >
-                    <MessageAction tooltip={copiada === m.id ? "Copiado" : "Copiar"} label={copiada === m.id ? "Resposta copiada" : "Copiar resposta"} onClick={() => copiar(m)}>
-                      {copiada === m.id ? <Check className="size-3.5 text-good" /> : <Copy className="size-3.5" />}
-                    </MessageAction>
-                    {avaliavel && <AnswerFeedback value={m.metadata?.feedback} onChange={(f) => void avaliar(m.id, f)} label="Avaliar este resultado" />}
-                    {mi === indiceDaUltimaEntrega && !busy && (
-                      <Button variant="outline" size="xs" onClick={() => gerar("Gerar de novo")} disabled={iaDesligada} className="ml-1 tabular-nums">
-                        Gerar de novo
-                      </Button>
+                <Message from={m.role} className={cn(m.role === "assistant" && "max-w-full gap-3")}>
+                  {m.role === "assistant" && <Autor nome={agente.nome} trabalhando={aoVivo} fase={fase} tempo={tempos[m.id]} />}
+                  <MessageContent className={cn(m.role === "assistant" && "w-full max-w-full gap-3")}>
+                    {m.role === "user" && m.parts.some((p) => p.type === "file") && (
+                      <div className="flex flex-wrap justify-end gap-2">
+                        {m.parts.map((p, i) => (p.type === "file" ? <ImagemAnexada key={`${m.id}-f${i}`} url={p.url} nome={p.filename} /> : null))}
+                      </div>
                     )}
-                  </MessageActions>
-                )}
-              </Message>
+                    {partes.map(([p, i]) => {
+                      const key = `${m.id}-${i}`
+                      if (p.type === "text")
+                        return m.role === "user" ? (
+                          <p key={key} className="whitespace-pre-wrap">
+                            {p.text}
+                          </p>
+                        ) : (
+                          <MessageResponse key={key} className={cn(TIPO.conversa, "max-w-prose")}>
+                            {p.text}
+                          </MessageResponse>
+                        )
+                      if (p.type === "data-deliverable")
+                        return (
+                          <Deliverable
+                            key={key}
+                            entrega={p.data.entrega}
+                            marca={empresa.nome}
+                            fontes={fontes.length === 0}
+                            acoes={{
+                              onExportar: () => baixarEntrega(p.data.entrega, agente.nome),
+                              ...(contexto.achado
+                                ? { achado: { ...contexto.achado, anexada: !!p.data.anexada, anexando: anexando === `${m.id}-${i}`, onAnexar: () => void anexar(m.id, i) } }
+                                : {}),
+                            }}
+                          />
+                        )
+                      if (p.type === "data-gerar")
+                        // O botão só vale na última resposta: um pedido antigo não gera de novo por engano.
+                        return m.id === ultimaDoAgente?.id && !busy ? (
+                          <div key={key} className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                            {/* Os créditos saíram do produto (PD-131): o botão não mostra custo nem saldo. */}
+                            <Button onClick={() => gerar(p.data.rotulo, p.data.ajuste)} disabled={iaDesligada}>
+                              {p.data.rotulo}
+                            </Button>
+                          </div>
+                        ) : null
+                      if (p.type === "data-answer") return <AnswerBlocks key={key} a={p.data} showSources={fontes.length === 0} />
+                      // O gráfico ou os criativos com miniatura (PD-104 · PD-141): o mesmo renderizador do Perguntar à IA.
+                      // O widget novo entra com opacidade e cresce de 0,98 (360 ms); só então o gráfico se desenha.
+                      if (p.type === "data-widget")
+                        return (
+                          <mo.div
+                            key={key}
+                            className="origin-top"
+                            initial={nova ? { opacity: 0, scale: 0.98 } : false}
+                            animate={{ opacity: 1, scale: 1 }}
+                            transition={{ duration: DURACAO.enfase, ease: CURVA.chegada }}
+                          >
+                            <WidgetCartao w={p.data} cx={{ moeda: p.data.moeda ?? "BRL", somenteLeitura: false, compacto: false }} className="gap-3 [--card-spacing:--spacing(4)]" />
+                          </mo.div>
+                        )
+                      if (p.type === "data-notice")
+                        return (
+                          <p key={key} className="rounded-xl bg-muted/60 px-3 py-2 text-sm">
+                            {p.data.texto}{" "}
+                            {p.data.to && (
+                              <Link to={p.data.to} className={LINK}>
+                                {p.data.rotulo ?? "Abrir"}
+                              </Link>
+                            )}
+                          </p>
+                        )
+                      if (p.type === "data-proposta")
+                        return <Proposta key={key} p={p.data} substituida={p.data.estado === "pendente" && mi < indiceDaUltimaProposta} ocupado={busy || respondendo === p.data.id} onResponder={(aceita) => void responderAProposta(m.id, p.data.id, aceita)} />
+                      if (ehFerramenta(p)) {
+                        // As consultas viram uma linha só: "Consultou …", com o que cada uma trouxe ao abrir. Parada no meio, a
+                        // consulta que não voltou sai do registro em vez de seguir "Consultando…".
+                        // Em andamento, a fase fica na linha de quem responde.
+                        if (p !== consultas[0] || pendente) return null
+                        const consultou = `Consultou ${lista.format([...new Set(consultas.map(nomeDe))].map(emFrase))}`
+                        return (
+                          <Task key={key} defaultOpen={false}>
+                            <TaskTrigger title={consultou} className="w-full text-left">
+                              <span className="flex w-full cursor-pointer items-center gap-2 text-[13px]/[18px] text-muted-foreground transition-colors duration-160 hover:text-foreground">
+                                <Check aria-hidden className="size-3.5 shrink-0 text-good" />
+                                <span className="min-w-0 truncate">{consultou}</span>
+                                <ChevronDown aria-hidden className="size-3.5 shrink-0 transition-transform duration-240 in-data-panel-open:rotate-180" />
+                              </span>
+                            </TaskTrigger>
+                            <TaskContent>
+                              {consultas.map((t) => (
+                                <TaskItem key={t.toolCallId} className="flex flex-col gap-1">
+                                  <span className="text-xs font-medium text-foreground">{nomeDe(t)}</span>
+                                  {t.state === "output-error" ? <span className="text-xs text-muted-foreground">Não deu para ler agora.</span> : <ToolResult output={t.output} />}
+                                </TaskItem>
+                              ))}
+                            </TaskContent>
+                          </Task>
+                        )
+                      }
+                      return null
+                    })}
+
+                    {m.role === "assistant" && fontes.length > 0 && (
+                      <Sources>
+                        <SourcesTrigger count={fontes.length} className="text-xs text-muted-foreground" />
+                        <SourcesContent>
+                          {fontes.map((p) =>
+                            p.type === "source-url" ? (
+                              <Source key={p.sourceId} href={p.url} title={p.title} target="_self" onClick={(e) => (e.preventDefault(), navigate(p.url))} className="text-xs">
+                                {p.title}
+                              </Source>
+                            ) : null,
+                          )}
+                        </SourcesContent>
+                      </Sources>
+                    )}
+                  </MessageContent>
+
+                  {/* As ações da mensagem: sempre na última resposta; nas outras, ao passar o mouse ou com o foco. */}
+                  {m.role === "assistant" && !aoVivo && (
+                    <MessageActions
+                      className={cn(!ultima && "opacity-0 transition-opacity duration-160 group-hover:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100")}
+                    >
+                      <MessageAction tooltip={copiada === m.id ? "Copiado" : "Copiar"} label={copiada === m.id ? "Resposta copiada" : "Copiar resposta"} onClick={() => copiar(m)}>
+                        {copiada === m.id ? <Check className="size-3.5 text-good" /> : <Copy className="size-3.5" />}
+                      </MessageAction>
+                      {avaliavel && <AnswerFeedback value={m.metadata?.feedback} onChange={(f) => void avaliar(m.id, f)} label="Avaliar este resultado" />}
+                      {mi === indiceDaUltimaEntrega && !busy && (
+                        <Button variant="outline" size="xs" onClick={() => gerar("Gerar de novo")} disabled={iaDesligada} className="ml-1 tabular-nums">
+                          Gerar de novo
+                        </Button>
+                      )}
+                    </MessageActions>
+                  )}
+                </Message>
               </mo.div>
             )
           })}
