@@ -57,14 +57,54 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    /* Raios do design system da marca (PD-086): controle 5,2px (md), cartão 11,2px (xl), cartão de marca 18px (2xl). */
+    /* Passada visual (PD-162): o segundo nível de texto, o hover e o fundo do primário, a semântica de dado em três
+       partes (texto, marca e fundo) e a grade dos gráficos viram utilitário (`text-ink-2`, `bg-good-subtle`…). */
+    --color-ink-2: var(--ink-2);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-subtle: var(--primary-subtle);
+    --color-good: var(--good);
+    --color-good-mark: var(--good-mark);
+    --color-good-subtle: var(--good-subtle);
+    --color-warn: var(--warn);
+    --color-warn-strong: var(--warn-strong);
+    --color-warn-mark: var(--warn-mark);
+    --color-warn-subtle: var(--warn-subtle);
+    --color-bad: var(--bad);
+    --color-bad-mark: var(--bad-mark);
+    --color-bad-subtle: var(--bad-subtle);
+    --color-neutral-mark: var(--neutral-mark);
+    --color-chart-grid: var(--chart-grid);
+    /* Elevação (PD-162): três níveis com o anel incluído (`shadow-e1` a `shadow-e3`) e o halo do foco (`shadow-foco`). */
+    --shadow-e1: var(--shadow-1);
+    --shadow-e2: var(--shadow-2);
+    --shadow-e3: var(--shadow-3);
+    --shadow-foco: var(--shadow-focus);
+    /* Raios do design system da marca (PD-086): controle 5,2px (md), chip e poço 7,2px (lg), cartão 11,2px (xl) e
+       16px (2xl) só no pedido em oceano dos Agentes e na prévia do Criar dashboard (PD-162). */
     --radius-sm: calc(var(--radius) - 4px);
     --radius-md: calc(var(--radius) - 2px);
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) + 4px);
-    --radius-2xl: 1.125rem;
+    --radius-2xl: 1rem;
     --radius-3xl: calc(var(--radius) * 2.2);
     --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Sombras e curvas do Tailwind no regime da marca (PD-162): toda sombra é tingida de oceano, nunca preto puro, e o
+   `ease-out` do Tailwind é a chegada da direção visual (desacelera, sem quique). `shadow-xs` é o repouso de cartão,
+   botão outline e campo; `shadow-sm` é a dica pequena; `shadow-md` a `shadow-xl` são o nível 3 (popover, menu,
+   gaveta, painel), cada componente com o próprio anel. O hover de cartão-link é `shadow-e2`. */
+@theme {
+    --shadow-xs: 0 1px 2px 0 rgb(6 11 24 / 0.05);
+    --shadow-sm: 0 1px 2px 0 rgb(6 11 24 / 0.04), 0 4px 12px -4px rgb(6 11 24 / 0.1);
+    --shadow-md: 0 16px 40px -12px rgb(6 11 24 / 0.22), 0 4px 10px -4px rgb(6 11 24 / 0.08);
+    --shadow-lg: 0 16px 40px -12px rgb(6 11 24 / 0.22), 0 4px 10px -4px rgb(6 11 24 / 0.08);
+    --shadow-xl: 0 16px 40px -12px rgb(6 11 24 / 0.22), 0 4px 10px -4px rgb(6 11 24 / 0.08);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    --default-transition-duration: 160ms;
+    --default-transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 :root {
@@ -116,10 +156,59 @@
     --sidebar-border: rgb(255 255 255 / 0.1);
     /* Foco sobre o oceano: ciano da marca, 10,9:1 contra #060B18. */
     --sidebar-ring: var(--brand-aqua);
-    /* Elevação da caixa de conversa (direção visual de 20/10 › 2.3): sombra tingida de oceano, a mais alta da tela, e o
-       halo do foco junto da borda azul. Os outros níveis entram na passada visual. */
+
+    /* ── Passada visual (PD-162 · docs/reunioes/2026-10-19/direcao-visual) ─────────────────────────────────────────
+       Texto em três níveis: tinta (`--foreground`), apoio com peso (`--ink-2`, 9,3:1 no papel, 8,4:1 no muted) e
+       meta (`--muted-foreground`, 6,0:1). Não há quarto nível: #6D7D99 e #98A9C4 nunca são texto no papel. */
+    --ink-2: #3A4760;
+    /* O hover do primário a 80% dava 3,6:1 com o branco; o azul mais fundo dá 6,7:1. */
+    --primary-hover: #1D4ED8;
+    /* Chip ativo, sugestão marcada e "solte para anexar": texto #1D4ED8 nele dá 6,1:1. */
+    --primary-subtle: #EFF4FF;
+    /* Semântica de dado (fora da marca, PD-086), sempre cor + forma + palavra; azul nunca é tom. Texto em AA no papel e
+       no fundo do tom; a marca (ícone, ponto, barra) passa 3:1 no papel. A marca de atenção saiu do amber-500 (2,2:1). */
+    --good: #047857;            /* 5,5:1 papel · 5,2:1 no fundo */
+    --good-mark: #059669;       /* 3,8:1 */
+    --good-subtle: #ECFDF5;
+    --warn: #B45309;            /* 5,0:1 papel · 4,8:1 no fundo */
+    --warn-strong: #92400E;     /* texto em fundo âmbar: 6,4:1 */
+    --warn-mark: #D97706;       /* 3,2:1 */
+    --warn-subtle: #FFFBEB;
+    --bad: #B91C1C;             /* 6,5:1 papel · 5,9:1 no fundo */
+    --bad-mark: #DC2626;        /* o `--destructive`: 4,8:1 */
+    --bad-subtle: #FEF2F2;
+    --neutral-mark: #7F8FAA;    /* "sem conclusão": 3,3:1 */
+    --chart-grid: #E6EDF6;      /* grade horizontal dos gráficos */
+
+    /* Elevação tingida de oceano: nunca preto puro, nunca halo colorido sem deslocamento. Nível 0 é tudo dentro do
+       cartão (One Card Deep). 1: cartão, campo, botão outline · 2: hover de cartão-link e caixa de conversa ·
+       3: popover, menu, gaveta e caixa sobre o oceano · foco: o halo junto da borda azul. */
+    --shadow-1: 0 1px 2px rgb(6 11 24 / 0.05), 0 0 0 1px rgb(6 11 24 / 0.07);
     --shadow-2: 0 1px 2px rgb(6 11 24 / 0.04), 0 8px 20px -6px rgb(6 11 24 / 0.12), 0 0 0 1px rgb(6 11 24 / 0.07);
+    --shadow-3: 0 16px 40px -12px rgb(6 11 24 / 0.22), 0 4px 10px -4px rgb(6 11 24 / 0.08), 0 0 0 1px rgb(6 11 24 / 0.07);
     --shadow-focus: 0 0 0 3px rgb(37 99 235 / 0.18);
+
+    /* Movimento (PD-163): o dado sobe, uma vez, rápido, e para. Sem quique nem elástico. A saída leva 2/3 da entrada,
+       com `--ease-in`. Os mesmos valores em `src/components/movimento/tokens.ts` para a biblioteca motion. */
+    --dur-1: 100ms;             /* instantâneo: pressionar, cor no hover */
+    --dur-2: 160ms;             /* rápido: hover de linha e cartão, dica, chip */
+    --dur-3: 240ms;             /* base: popover, menu, abrir seção, item que entra */
+    --dur-4: 360ms;             /* ênfase: gaveta, widget novo no chat */
+    --dur-5: 600ms;             /* dado: número que rola, gráfico que desenha, cascata */
+
+    /* Espaço (grade de 4px · escala 4, 8, 12, 16, 20, 24, 32, 48). A margem da página vive na shell (24px, 32 a partir
+       de `xl`); as telas que sangram até a borda (conversas) usam a mesma variável. */
+    --margem-pagina: 1.5rem;
+    --entre-blocos: 2rem;       /* entre blocos grandes da tela */
+    --grade-cartoes: 1rem;      /* gap da grade de cartões */
+    --faixa-kpi: 0.75rem;       /* gap da faixa de KPI */
+    --cartao: 1.25rem;          /* padding do cartão (KPI 16) */
+}
+
+@media (min-width: 80rem) {
+    :root {
+        --margem-pagina: 2rem;
+    }
 }
 
 .dark {
@@ -186,6 +275,113 @@
 .font-display {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
+}
+/* O h1 da tela (direção visual › 2.5): Poppins 24/32, peso 600 (nunca 700), um por tela. */
+h1.font-display {
+  font-weight: 600;
+}
+h1.font-display.text-2xl {
+  line-height: 2rem;
+}
+
+/* Primário (PD-162): o hover e o pressionado vão para o azul mais fundo (6,7:1 com o branco). O `bg-primary/80` do
+   Vega dava 3,6:1 e reprovava. Regra global, sem editar `components/ui/*`; vale também para o link com cara de botão
+   (`buttonVariants`). */
+[data-slot="button"][class*="bg-primary "]:not(:disabled):not([aria-disabled="true"]):is(:hover, :active, [aria-expanded="true"]),
+a[class*="bg-primary "][class*="hover:bg-primary/80"]:is(:hover, :active) {
+  background-color: var(--primary-hover);
+}
+
+/* Pressionar (PD-163 · instantâneo): o botão encolhe a 0,98 em 100ms, no lugar do 1px para baixo do Vega. A cor do hover
+   corre no tempo rápido. Sem movimento pedido, só a cor. */
+[data-slot="button"] {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: var(--dur-2);
+  transition-timing-function: var(--ease-out);
+}
+[data-slot="button"]:active:not(:disabled):not([aria-disabled="true"]):not([aria-haspopup]) {
+  transform: scale(0.98);
+  transition-duration: var(--dur-1);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="button"]:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Carregamento (PD-163 · direção visual › 3.10): o esqueleto tem a geometria do conteúdo e um brilho só para todos os
+   blocos da tela (`background-attachment: fixed`, 1,6s linear). Aparece depois de 150ms: leitura rápida não pisca.
+   Sem movimento pedido, o bloco fica parado em muted. */
+@keyframes esqueleto-brilho {
+  from {
+    background-position: 100vw 0;
+  }
+  to {
+    background-position: -100vw 0;
+  }
+}
+@keyframes esqueleto-aparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+[data-slot="skeleton"] {
+  background-color: var(--muted);
+  background-image: linear-gradient(90deg, transparent 30%, rgb(255 255 255 / 0.65) 50%, transparent 70%);
+  background-size: 200vw 100%;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  animation:
+    esqueleto-aparece var(--dur-2) var(--ease-out) 150ms both,
+    esqueleto-brilho 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="skeleton"] {
+    background-image: none;
+    animation: esqueleto-aparece var(--dur-2) linear 150ms both;
+  }
+}
+
+/* Texto da fase da IA trabalhando ("Lendo 38 anúncios…"): a tinta é sólida e uma máscara passa por ela, só enquanto o
+   passo anda; no repouso da máscara o texto fica a 62% (5,5:1 no papel). Sem movimento pedido, texto quieto. */
+@keyframes fase-brilho {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: -100% 0;
+  }
+}
+.fase-com-brilho {
+  color: var(--foreground);
+  mask-image: linear-gradient(90deg, rgb(0 0 0 / 0.62) 35%, #000 50%, rgb(0 0 0 / 0.62) 65%);
+  mask-size: 200% 100%;
+  animation: fase-brilho 1.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fase-com-brilho {
+    mask-image: none;
+    color: var(--muted-foreground);
+    animation: none;
+  }
+}
+
+/* Movimento reduzido nas animações por classe do tw-animate (popover, menu, gaveta, diálogo): fica a opacidade, saem a
+   escala, o deslocamento e o desfoque. As animações da biblioteca motion seguem o `MotionConfig reducedMotion="user"`. */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    --tw-enter-scale: 1 !important;
+    --tw-exit-scale: 1 !important;
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-enter-blur: 0 !important;
+    --tw-exit-blur: 0 !important;
+  }
 }
 
 /* Recharts: a superfície é focável (accessibility layer). Foco visível com o mesmo anel do app. */

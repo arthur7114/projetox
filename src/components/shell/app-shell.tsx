@@ -10,6 +10,7 @@ import { AskPanelDaEmpresaReal } from "@/components/shell/ask-panel-empresa-real
 import { AskPanelSemEmpresa } from "@/components/shell/ask-panel-sem-dado"
 import { CommandMenu } from "@/components/shell/command-menu"
 import { FalhaDeLeitura } from "@/components/domain/falha-de-leitura"
+import { TrocaDeRota } from "@/components/movimento/troca-de-rota"
 import { Button } from "@/components/ui/button"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { VideoDoCriativo } from "@/components/widgets/video-do-criativo"
@@ -88,10 +89,15 @@ function Frame() {
       <div className={cn("flex min-h-svh min-w-0 flex-1 flex-col transition-[padding] duration-200", open && !expanded && "lg:pr-[360px]")}>
         {/* O header fica fora do <main> para ser o landmark banner; SidebarInset é o único <main>. */}
         <AppHeader />
-        <SidebarInset id="conteudo" tabIndex={-1} className="min-w-0 bg-canvas p-6 pb-8 outline-none">
-          <AvisoDaConta />
-          {/* Cada tela cuida da própria lacuna de fonte (PD-087 · PD-095): a shell não troca tela por aviso. */}
-          <Outlet />
+        {/* Margem da página (PD-162): 24px, 32 a partir de `xl`, em `--margem-pagina`, que as telas de conversa usam para
+            sangrar até a borda. */}
+        <SidebarInset id="conteudo" tabIndex={-1} className="min-w-0 bg-canvas px-(--margem-pagina) pt-(--margem-pagina) pb-8 outline-none">
+          {/* A tela nova entra em 180 ms (PD-163); barra lateral e cabeçalho ficam parados. */}
+          <TrocaDeRota>
+            <AvisoDaConta />
+            {/* Cada tela cuida da própria lacuna de fonte (PD-087 · PD-095): a shell não troca tela por aviso. */}
+            <Outlet />
+          </TrocaDeRota>
         </SidebarInset>
       </div>
       {empresaAberta ? <AskPanelDaEmpresaReal empresa={empresaAberta} /> : <AskPanelSemEmpresa />}

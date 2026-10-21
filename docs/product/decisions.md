@@ -3805,6 +3805,88 @@ PD-105 · contratos 01, 05, 06, 06.1, 07, 08, 12, 16, 16.2 e 16.3 · `src/compon
 
 ---
 
+## PD-162 — Tokens da passada visual: texto em três níveis, semântica de dado, elevação tingida, raio, espaço e tipo
+
+Status: Accepted
+Date: 2026-10-21
+Completa PD-086 (design system da marca) e PD-076 (Vega). A marca não muda: oceano, azul, ciano, névoa, Geist e Poppins
+só no h1 e no número.
+
+Decision:
+```
+texto        três níveis: tinta --foreground (19,7:1) · apoio com peso --ink-2 #3A4760 (9,3:1, linha de dado, célula
+             não-chave, segunda linha) · meta --muted-foreground (6,0:1); sem quarto nível (#6D7D99 e #98A9C4 nunca
+             são texto no papel)
+primário     hover e pressionado em --primary-hover #1D4ED8 (6,7:1 com o branco; o primary/80 dava 3,6:1), por regra
+             global; --primary-subtle #EFF4FF para chip ativo, sugestão marcada e "solte para anexar"
+semântica    bom --good #047857 · atenção --warn #B45309 (--warn-strong #92400E em fundo âmbar) · ruim --bad #B91C1C,
+             cada um com a marca (--*-mark: ícone, ponto, barra, ≥ 3:1) e o fundo (--*-subtle); "sem conclusão" em
+             muted com a marca #7F8FAA. Tom = cor + forma (✓ ● ✕ −) + palavra; azul nunca é tom. A marca de atenção
+             sai do amber-500 (2,2:1). Utilitários: text-good, bg-warn-subtle, fill-bad-mark…
+elevação     sombras tingidas de oceano, nunca preto: --shadow-1 (cartão, campo, outline) · --shadow-2 (hover de
+             cartão-link, caixa de conversa) · --shadow-3 (popover, menu, gaveta, caixa sobre o oceano) · --shadow-focus
+             (halo do foco junto da borda azul); utilitários shadow-e1 a shadow-e3 e shadow-foco; o shadow-xs a
+             shadow-xl do Tailwind também tingidos (xs = repouso, md a xl = nível 3)
+raio         5,2 controle, tag e miniatura de linha · 7,2 chip, poço, anexo, dica · 11,2 cartão, caixa, popover,
+             gaveta · 16 (rounded-2xl, era 18) só no pedido em oceano dos Agentes e na prévia do Criar dashboard;
+             concêntrico: raio de dentro = raio de fora menos a folga
+espaço       grade de 4px (4, 8, 12, 16, 20, 24, 32, 48); margem da página --margem-pagina 24px, 32 a partir de xl;
+             32 entre blocos grandes, 16 na grade de cartões, 12 na faixa de KPI; cartão com 20px (KPI 16)
+tipo         src/styles/tipo.ts: número do destaque 40/44, h1 24/32, KPI 28/32 (24 na faixa, 20 compacto), seção
+             16/24, título de cartão 14/20, conversa 15/24, corpo 14/20, secundário 13/18, meta 12/16, rótulo 11/14;
+             pesos 400, 500 e 600; centavos do valor-chave em 60% e em meta
+gráfico      --chart-grid #E6EDF6 (grade só horizontal); dica do gráfico no oceano
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 (`docs/reunioes/2026-10-19/direcao-visual/direcao-visual.md` › 2) e
+pelo pedido do Arthur para o vídeo dos investidores ("UI bizarra de boa": densidade, peso, hierarquia, contraste). Dois
+contrastes reprovavam (hover do primário e marca de atenção) e o texto tinha só dois níveis, o que achatava a leitura do
+dado. Tokens no `globals.css` valem para o app inteiro sem editar tela por tela.
+
+Impacts:
+`src/styles/globals.css` · `src/styles/tipo.ts` · `src/components/widgets/estilo.ts` · `src/components/ui/card.tsx`
+(sombra e padding) · DESIGN.md (Colors, Elevation, Shapes, Typography, Layout) · `.impeccable/design.json`
+
+---
+
+## PD-163 — Movimento: o dado sobe, uma vez, rápido, e para
+
+Status: Accepted
+Date: 2026-10-21
+Tira a animação da lista de "não decidido" do CLAUDE.md. Biblioteca `motion` (já instalada, v13.4).
+
+Decision:
+```
+tokens       100 ms instantâneo (pressionar a 0,98, cor) · 160 rápido (hover, dica, chip) · 240 base (popover, menu,
+             item que entra) · 360 ênfase (gaveta, widget novo no chat) · 600 dado (número, gráfico, cascata);
+             curva de chegada cubic-bezier(0.16, 1, 0.3, 1), saída em 2/3 do tempo com cubic-bezier(0.4, 0, 1, 1);
+             mola de 0,25 s sem quique para indicador de aba e da barra lateral; sem quique nem elástico
+raiz         ProvedorDeMovimento (MotionConfig reducedMotion="user" + LazyMotion domMax) em src/app/providers.tsx
+primitivas   src/components/movimento: Cascata + ItemEmCascata/LinhaEmCascata (40 ms, até 8 itens, só na primeira
+             montagem) · TrocaDeRota (180 ms de opacidade e 4 px, sem saída; a chave é a tela) · NumeroQueRola (o
+             texto formatado, só os algarismos rolam, do zero ao entrar na tela e do anterior ao trocar o período) ·
+             useDesenhoDoGrafico (Recharts: 600 ms, 60 ms entre séries) · BarrasDaMarca e SinalDeTrabalho (as barras
+             que sobem e a fase com brilho como a IA trabalhando)
+anima        entrada da tela, números, gráficos, cascata, mensagens e widgets do chat, indicador de aba e da barra
+             lateral, expandir e recolher, hover e pressionar, IA trabalhando
+não anima    número dentro de tabela, rolagem, barra lateral e cabeçalho na troca de rota, foco, nada em loop além de
+             "trabalhando", nada no hover do gráfico além do cursor, largura e altura na mão
+reduzido     sem transform e layout, com opacidade; número e gráfico direto no final; esqueleto e barras parados
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 (› 4) e pelo craft floor do Impeccable: um momento autoral por tela, o
+resto retorno rápido. O símbolo da marca são barras que sobem; o movimento repete isso (o dado sobe, cresce ou se
+desenha da esquerda para a direita) e é o que faz o vídeo parecer outro produto sem sair da marca.
+
+Impacts:
+CLAUDE.md (linha "Não decidido": sai a animação) · PRODUCT.md · DESIGN.md (Motion) · `src/components/movimento/*` ·
+`src/app/providers.tsx` · `src/components/shell/app-shell.tsx` · `src/styles/globals.css` (`--dur-*`, `--ease-*`,
+esqueleto, fase com brilho, movimento reduzido do tw-animate)
+
+---
+
 ## PD-117 — Monitor de GEO/AEO de verdade, fora do Beta
 
 Status: Accepted

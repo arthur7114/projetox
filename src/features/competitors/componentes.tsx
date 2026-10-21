@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react"
 import { NavLink } from "react-router"
 
 import { ExplorerSubNav } from "@/components/domain/explorer-controls"
-import { SYMBOL_BARS } from "@/components/shell/brand-paths"
+import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -197,18 +197,9 @@ export function NumeroDoTopo({ rotulo, valor, variacao, dica }: { rotulo: string
   )
 }
 
-/**
- * As barras que sobem do símbolo da marca como sinal de trabalho (PD-159): "trabalhando" enquanto um passo de verdade
- * anda (azul, o "agora"); "pronto" sobe uma vez quando o projeto fica pronto. Decorativo: o texto ao lado diz o estado.
- */
+/** As barras que sobem do símbolo da marca como sinal de trabalho (PD-159): o desenho único de `BarrasDaMarca` (PD-163). */
 export function BarrasQueSobem({ modo = "trabalhando", className }: { modo?: "trabalhando" | "pronto"; className?: string }) {
-  return (
-    <svg viewBox="12 14 76 72" aria-hidden className={cn("size-4 shrink-0", modo === "trabalhando" ? "barras-que-sobem fill-primary" : "barras-subiram fill-foreground", className)}>
-      {SYMBOL_BARS.map((b) => (
-        <rect key={b.x} x={b.x} y={b.y} width={b.w} height={b.h} rx={b.w / 2} />
-      ))}
-    </svg>
-  )
+  return <BarrasDaMarca modo={modo} className={className} />
 }
 
 /** Tracejado de lacuna (PD-046): o lugar vazio diz o que falta e o que fazer. */

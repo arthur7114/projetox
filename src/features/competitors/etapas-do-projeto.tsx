@@ -75,7 +75,7 @@ export function Rodape({
   aviso?: ReactNode
 }) {
   return (
-    <div className="sticky bottom-0 z-10 -mx-6 mt-2 flex flex-col gap-2 border-t border-border bg-canvas px-6 py-3">
+    <div className="sticky bottom-0 z-10 -mx-(--margem-pagina) mt-2 flex flex-col gap-2 border-t border-border bg-canvas px-(--margem-pagina) py-3">
       {aviso && (
         <div className="text-sm" aria-live="polite">
           {aviso}
