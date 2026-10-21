@@ -3,12 +3,17 @@ import type { ReactNode } from "react"
 import { Link } from "react-router"
 
 import { formatar, passagem, tomDaMeta, variacao } from "@shared/widgets/calculos"
-import type { Criativo, ItemDeNumero, MetricaDoCartao, TipoDeWidget, Tom, Unidade, WidgetDo } from "@shared/widgets/esquema"
+import type { Criativo, ItemDeNumero, MetricaDoCartao, TipoDeWidget, Unidade, WidgetDo } from "@shared/widgets/esquema"
+import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
+import { atrasoDaCascata } from "@/components/movimento/tokens"
 import { MiniLinha } from "@/components/widgets/mini-linha"
 import { Miniatura } from "@/components/widgets/miniatura"
+import { MarcaDoTom, Selo, TagDeVariacao } from "@/components/widgets/tom"
 import { useVideoDoCriativo } from "@/components/widgets/video-do-criativo"
-import { TOM_BORDA, TOM_FUNDO, TOM_NOME, TOM_TEXTO, type ContextoDoWidget } from "@/components/widgets/estilo"
+import { ORDEM_DOS_TONS, TOM_FUNDO, TOM_NOME, TOM_SUAVE, TOM_TEXTO, TOM_TEXTO_NO_FUNDO, type ContextoDoWidget } from "@/components/widgets/estilo"
 import { cn } from "@/lib/utils"
+
+export { Selo }
 
 // Os widgets que não são gráfico de eixo (PD-104): números grandes, listas, progresso, criativos, comparação, funil,
 // mapa de calor, insights e a leitura da IA. HTML e Tailwind sobre os tokens; o que é gráfico de verdade fica em
@@ -26,15 +31,11 @@ function TalvezLink({ to, cx, className, children }: { to?: string; cx: Contexto
   )
 }
 
+/** A variação do período em tag de tom (direção visual › 3.3): a cor vem do "melhor" da métrica, nunca do sinal. */
 function Variacao({ atual, anterior, melhor, comparacao }: { atual: number | null; anterior?: number | null; melhor?: ItemDeNumero["melhor"]; comparacao?: string }) {
   const v = comparacao ? variacao(atual, anterior, melhor) : null
   if (!v) return null
-  return (
-    <span className="flex flex-wrap items-baseline gap-x-1.5 text-xs">
-      <span className={cn("font-medium tabular-nums", TOM_TEXTO[v.tom])}>{v.texto}</span>
-      {comparacao?.trim() && <span className="text-muted-foreground">{comparacao}</span>}
-    </span>
-  )
+  return <TagDeVariacao texto={v.texto} tom={v.tom} comparacao={comparacao} />
 }
 
 /**
@@ -49,18 +50,25 @@ function textoDaMeta(valor: number | null, meta: number, melhor: ItemDeNumero["m
   return melhor === "neutro" ? `${pct}do orçamento de ${alvo}` : `${pct}da meta de ${alvo}`
 }
 
-function UmNumero({ rotulo, item, unidade, cx, comparacao, grande = true }: { rotulo?: string; item: Omit<ItemDeNumero, "rotulo" | "unidade">; unidade?: Unidade; cx: ContextoDoWidget; comparacao?: string; grande?: boolean }) {
+/**
+ * O número grande (direção visual › 3.3): rótulo 13/500 em meta, o valor em Poppins que rola na entrada e ao trocar o
+ * período (28 no cartão, 24 na faixa, 20 no compacto), centavos menores, a variação em tag e a linha dos últimos dias.
+ */
+function UmNumero({ rotulo, item, unidade, cx, comparacao, tamanho = "cartao" }: { rotulo?: string; item: Omit<ItemDeNumero, "rotulo" | "unidade">; unidade?: Unidade; cx: ContextoDoWidget; comparacao?: string; tamanho?: "cartao" | "faixa" }) {
   const meta = item.meta ?? null
+  const corpo = cx.compacto ? "text-xl/6" : tamanho === "cartao" ? "text-[28px]/8 @max-[13rem]:text-2xl/7" : "text-2xl/7 @max-[11rem]:text-xl/6"
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      {rotulo && <dt className="truncate text-sm text-muted-foreground">{rotulo}</dt>}
-      <dd className={cn("font-display leading-none font-semibold whitespace-nowrap tabular-nums", grande ? "text-2xl" : "text-xl")}>{formatar(unidade, item.valor, cx.moeda)}</dd>
-      <dd className="flex flex-col gap-0.5">
+      {rotulo && <dt className="truncate text-[13px]/[18px] font-medium text-muted-foreground">{rotulo}</dt>}
+      <dd className={cn("font-display font-semibold", corpo)}>
+        <NumeroQueRola valor={formatar(unidade, item.valor, cx.moeda)} decimaisMenores={unidade === "brl"} />
+      </dd>
+      <dd className="flex flex-col gap-1">
         <Variacao atual={item.valor} anterior={item.anterior} melhor={item.melhor} comparacao={comparacao} />
-        {meta !== null && <span className="text-xs text-muted-foreground tabular-nums">{textoDaMeta(item.valor, meta, item.melhor, unidade, cx.moeda)}</span>}
+        {meta !== null && <span className="text-xs text-ink-2 tabular-nums">{textoDaMeta(item.valor, meta, item.melhor, unidade, cx.moeda)}</span>}
       </dd>
       {item.sparkline && item.sparkline.length > 1 && (
-        <dd>
+        <dd className="mt-1">
           <MiniLinha valores={item.sparkline} />
         </dd>
       )}
@@ -70,7 +78,7 @@ function UmNumero({ rotulo, item, unidade, cx, comparacao, grande = true }: { ro
 
 export function Numero({ w, cx }: Props<"numero">) {
   return (
-    <dl>
+    <dl className="@container">
       <UmNumero item={w.dados} unidade={w.unidade} cx={cx} comparacao={w.comparacao?.rotulo} />
     </dl>
   )
@@ -80,19 +88,25 @@ export function Numeros({ w, cx }: Props<"numeros">) {
   const n = w.dados.itens.length
   return (
     <dl className={cn("grid gap-x-4 gap-y-5", n === 1 ? "grid-cols-1" : "grid-cols-2", n === 3 && "@lg:grid-cols-3", n >= 4 && "@xl:grid-cols-4", n >= 5 && "@4xl:grid-cols-6")}>
-      {w.dados.itens.map((i) => (
-        <UmNumero key={i.rotulo} rotulo={i.rotulo} item={i} unidade={i.unidade ?? w.unidade} cx={cx} comparacao={w.comparacao?.rotulo} />
+      {w.dados.itens.map((i, k) => (
+        // Uma hairline separa os números da faixa no lugar de uma moldura por número (One Card Deep).
+        <div key={i.rotulo} className={cn("@container min-w-0", k > 0 && n > 1 && "@xl:border-l @xl:pl-4")}>
+          <UmNumero rotulo={i.rotulo} item={i} unidade={i.unidade ?? w.unidade} cx={cx} comparacao={w.comparacao?.rotulo} tamanho={n > 1 ? "faixa" : "cartao"} />
+        </div>
       ))}
     </dl>
   )
 }
 
-/** Barra proporcional: trilho muted, faixa primária (a mesma do painel do Início). */
-function Barra({ valor, max, cor = "bg-primary", marca }: { valor: number; max: number; cor?: string; marca?: number }) {
+/**
+ * Barra proporcional: trilho muted, faixa primária (a mesma do painel do Início). Cresce da esquerda na entrada (600 ms,
+ * `i` dá o atraso da cascata); com movimento reduzido, já cheia.
+ */
+function Barra({ valor, max, cor = "bg-primary", marca, i = 0 }: { valor: number; max: number; cor?: string; marca?: number; i?: number }) {
   const pct = (v: number) => Math.max(0, Math.min(100, (100 * v) / (max || 1)))
   return (
     <div aria-hidden className="relative h-1.5 w-full overflow-visible rounded-full bg-muted">
-      <div className={cn("h-full rounded-full", cor)} style={{ width: `${Math.max(2, pct(Math.max(0, valor)))}%` }} />
+      <div className={cn("cresce-x h-full rounded-full", cor)} style={{ width: `${Math.max(2, pct(Math.max(0, valor)))}%`, animationDelay: `${atrasoDaCascata(i)}s` }} />
       {marca !== undefined && <div className="absolute -top-1 h-3.5 w-0.5 rounded-full bg-foreground/60" style={{ left: `${pct(marca)}%` }} />}
     </div>
   )
@@ -110,7 +124,7 @@ export function BarrasHorizontais({ w, cx }: Props<"barras_horizontais">) {
             </TalvezLink>
             <span className="shrink-0 tabular-nums">{formatar(w.unidade, i.valor, cx.moeda)}</span>
           </span>
-          <Barra valor={i.valor ?? 0} max={max} />
+          <Barra valor={i.valor ?? 0} max={max} i={n} />
         </li>
       ))}
     </ol>
@@ -120,7 +134,7 @@ export function BarrasHorizontais({ w, cx }: Props<"barras_horizontais">) {
 export function ProgressoMeta({ w, cx }: Props<"progresso_meta">) {
   return (
     <ul className="flex flex-col gap-4 text-sm" aria-label={w.titulo}>
-      {w.dados.itens.map((i) => {
+      {w.dados.itens.map((i, n) => {
         const u = i.unidade ?? w.unidade
         const tom = tomDaMeta(i.atual, i.meta, i.melhor, i.ritmo)
         const pct = i.atual !== null ? Math.round((100 * i.atual) / i.meta) : null
@@ -132,8 +146,9 @@ export function ProgressoMeta({ w, cx }: Props<"progresso_meta">) {
                 <span className="text-sm font-medium text-foreground">{formatar(u, i.atual, cx.moeda)}</span> de {formatar(u, i.meta, cx.moeda)}
               </span>
             </span>
-            <Barra valor={i.atual ?? 0} max={Math.max(i.meta, i.atual ?? 0)} cor={TOM_FUNDO[tom]} marca={i.ritmo !== undefined ? i.meta * i.ritmo : undefined} />
-            <span className={cn("text-xs", TOM_TEXTO[tom])}>
+            <Barra valor={i.atual ?? 0} max={Math.max(i.meta, i.atual ?? 0)} cor={TOM_FUNDO[tom]} marca={i.ritmo !== undefined ? i.meta * i.ritmo : undefined} i={n} />
+            <span className={cn("flex items-center gap-1.5 text-xs", TOM_TEXTO[tom])}>
+              <MarcaDoTom tom={tom} />
               {pct !== null ? `${pct}% da meta` : "sem dado"}
               {i.ritmo !== undefined && <span className="text-muted-foreground"> · a marca é o ritmo de hoje</span>}
             </span>
@@ -162,8 +177,8 @@ export function Ranking({ w, cx }: Props<"ranking">) {
             </span>
             {i.detalhe && <span className="truncate text-xs text-muted-foreground">{i.detalhe}</span>}
             <span className="flex items-center gap-2">
-              <Barra valor={i.valor ?? 0} max={max} />
-              <span className="w-24 shrink-0 text-right">
+              <Barra valor={i.valor ?? 0} max={max} i={n} />
+              <span className="flex w-24 shrink-0 justify-end">
                 <Variacao atual={i.valor} anterior={i.anterior} melhor={w.dados.melhor} comparacao={w.comparacao ? " " : undefined} />
               </span>
             </span>
@@ -171,15 +186,6 @@ export function Ranking({ w, cx }: Props<"ranking">) {
         </li>
       ))}
     </ol>
-  )
-}
-
-export function Selo({ tom, texto }: { tom: Tom; texto: string }) {
-  return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full bg-background/95 px-1.5 py-0.5 text-[11px] font-medium shadow-xs", TOM_TEXTO[tom])}>
-      <span aria-hidden className={cn("size-1.5 rounded-full", TOM_FUNDO[tom])} />
-      {texto}
-    </span>
   )
 }
 
@@ -309,7 +315,7 @@ export function Comparacao({ w, cx }: Props<"comparacao">) {
   return (
     <div className={cn("grid gap-3", itens.length === 2 ? "grid-cols-2" : itens.length === 3 ? "grid-cols-2 @2xl:grid-cols-3" : "grid-cols-2 @2xl:grid-cols-4")}>
       {itens.map((i, n) => (
-        <div key={`${i.titulo}-${n}`} className="flex min-w-0 flex-col gap-2 rounded-lg border p-2.5">
+        <div key={`${i.titulo}-${n}`} className="flex min-w-0 flex-col gap-2 rounded-lg bg-muted/50 p-2.5">
           {i.miniatura !== undefined && <Miniatura src={i.miniatura} alt={i.titulo} formato={i.formato} className="aspect-square w-full" />}
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-sm font-medium" title={i.titulo}>
@@ -324,7 +330,7 @@ export function Comparacao({ w, cx }: Props<"comparacao">) {
               return (
                 <div key={r} className="flex items-baseline justify-between gap-2 text-xs">
                   <dt className="truncate text-muted-foreground">{r}</dt>
-                  <dd className={cn("shrink-0 font-semibold tabular-nums", venceu && "text-emerald-700")}>{formatar(m?.unidade, m?.valor ?? null, cx.moeda)}</dd>
+                  <dd className={cn("shrink-0 font-semibold tabular-nums", venceu && "text-good")}>{formatar(m?.unidade, m?.valor ?? null, cx.moeda)}</dd>
                 </div>
               )
             })}
@@ -377,7 +383,7 @@ export function Funil({ w, cx }: Props<"funil">) {
             <div className="flex items-center gap-3">
               <span className="w-28 shrink-0 truncate text-xs text-muted-foreground">{e.rotulo}</span>
               <div className="flex flex-1 justify-center">
-                <div className="flex h-7 items-center justify-center rounded-md bg-primary/85 px-2 text-xs font-medium text-primary-foreground tabular-nums" style={{ width: `${Math.max(12, (100 * e.valor) / max)}%` }}>
+                <div className="cresce-x flex h-7 items-center justify-center rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground tabular-nums [transform-origin:center]" style={{ width: `${Math.max(12, (100 * e.valor) / max)}%`, animationDelay: `${atrasoDaCascata(i)}s` }}>
                   {formatar(w.unidade ?? "int", e.valor, cx.moeda)}
                 </div>
               </div>
@@ -431,7 +437,10 @@ export function MapaDeCalor({ w, cx }: Props<"mapa_de_calor">) {
   )
 }
 
-/** A leitura da IA: o texto e os destaques. Uma atribuição de IA por bloco (PD-046): o rodapé diz "leitura da IA". */
+/**
+ * A leitura da IA: o texto e os destaques, estes num poço muted (sem `border-left` colorido · PD-046). Uma atribuição de
+ * IA por bloco: o cabeçalho diz "leitura da IA".
+ */
 export function LeituraIa({ w }: Props<"leitura_ia">) {
   return (
     <div className="flex flex-col gap-3 text-sm leading-relaxed">
@@ -439,9 +448,12 @@ export function LeituraIa({ w }: Props<"leitura_ia">) {
         <p key={p.slice(0, 40)}>{p}</p>
       ))}
       {w.dados.destaques && w.dados.destaques.length > 0 && (
-        <ul className="flex flex-col gap-1.5 border-l-2 border-primary/60 pl-3 text-[13px]">
+        <ul className="flex flex-col gap-1.5 rounded-lg bg-muted/60 px-3 py-2.5 text-[13px]/[18px] text-ink-2">
           {w.dados.destaques.map((d) => (
-            <li key={d}>{d}</li>
+            <li key={d} className="flex gap-2">
+              <span aria-hidden className="mt-[7px] size-1 shrink-0 rounded-full bg-foreground/40" />
+              {d}
+            </li>
           ))}
         </ul>
       )}
@@ -449,45 +461,82 @@ export function LeituraIa({ w }: Props<"leitura_ia">) {
   )
 }
 
-/** Insights em cartões por cor (vermelho, amarelo, verde), com cara de clicável: todo insight leva a algum lugar. */
+type ItemDeInsight = WidgetDo<"insights">["dados"]["itens"][number]
+
+/**
+ * Um insight como linha-link (direção visual › 5, Início): título 14/600, a linha de dado em apoio (`ink-2`), a ação do
+ * destino e a seta que anda no hover. Todo insight leva a algum lugar; no link público, só o texto. `marca` põe a forma
+ * do tom antes do título (na lista sem cabeçalho de grupo).
+ */
+function LinhaDoInsight({ i, cx, marca }: { i: ItemDeInsight; cx: ContextoDoWidget; marca: boolean }) {
+  const corpo = (
+    <>
+      {marca && <MarcaDoTom tom={i.tom} className="mt-1" />}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="sr-only">{TOM_NOME[i.tom]}: </span>
+        <span className="text-sm/5 font-semibold">{i.titulo}</span>
+        {i.texto && <span className="line-clamp-3 text-[13px]/[18px] text-ink-2">{i.texto}</span>}
+        {i.link && !cx.somenteLeitura && (
+          <span className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-link">
+            {i.acao ?? "Abrir"}
+            <ArrowRight aria-hidden className="size-3 transition-transform duration-(--dur-2) group-hover/insight:translate-x-0.5" />
+          </span>
+        )}
+      </span>
+    </>
+  )
+  const classe = "flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2.5 text-left"
+  if (i.link && !cx.somenteLeitura)
+    return (
+      <Link to={i.link} className={cn(classe, "group/insight transition-colors duration-(--dur-2) outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset")}>
+        {corpo}
+      </Link>
+    )
+  return <div className={classe}>{corpo}</div>
+}
+
+/**
+ * Insights (direção visual › 5, Início 3): com espaço e mais de um tom, colunas por tom na ordem do que pede ação, cada
+ * uma com o cabeçalho tingido (fundo do tom, marca, nome e contagem) e as linhas-link; no compacto (chat, painel) ou
+ * quando a tela já agrupa (`rotulos: false`), uma lista só, separada por hairline. Sem `border-left` colorido.
+ */
 export function Insights({ w, cx }: Props<"insights">) {
-  return (
-    <ul className={cn("grid gap-2", cx.compacto ? "grid-cols-1" : "grid-cols-1 @2xl:grid-cols-2 @4xl:grid-cols-3")} aria-label={w.titulo}>
-      {w.dados.itens.map((i, n) => {
-        const corpo = (
-          <>
-            {w.dados.rotulos === false ? (
-              <span className="sr-only">{TOM_NOME[i.tom]}: </span>
-            ) : (
-              <span className="flex items-center gap-1.5 text-[11px] font-medium">
-                <span aria-hidden className={cn("size-1.5 rounded-full", TOM_FUNDO[i.tom])} />
-                <span className={TOM_TEXTO[i.tom]}>{TOM_NOME[i.tom]}</span>
-              </span>
-            )}
-            <span className="text-sm font-medium">{i.titulo}</span>
-            {i.texto && <span className="text-xs text-muted-foreground">{i.texto}</span>}
-            {i.link && !cx.somenteLeitura && (
-              <span className="mt-auto flex items-center gap-1 pt-1 text-xs font-medium text-link">
-                {i.acao ?? "Abrir"}
-                <ArrowRight aria-hidden className="size-3" />
-              </span>
-            )}
-          </>
-        )
-        const classe = cn("flex h-full flex-col gap-1 rounded-lg border border-l-4 bg-card p-3 text-left", TOM_BORDA[i.tom])
-        return (
-          <li key={`${i.titulo}-${n}`} className="flex">
-            {i.link && !cx.somenteLeitura ? (
-              <Link to={i.link} className={cn(classe, "w-full transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring")}>
-                {corpo}
-              </Link>
-            ) : (
-              <div className={cn(classe, "w-full")}>{corpo}</div>
-            )}
+  const itens = w.dados.itens
+  const tons = ORDEM_DOS_TONS.filter((t) => itens.some((i) => i.tom === t))
+  const agrupar = !cx.compacto && w.dados.rotulos !== false && tons.length > 1
+  if (!agrupar) {
+    return (
+      <ul className="-mx-2.5 flex flex-col divide-y divide-border/70" aria-label={w.titulo}>
+        {itens.map((i, n) => (
+          <li key={`${i.titulo}-${n}`} className="flex py-0.5 first:pt-0 last:pb-0">
+            <LinhaDoInsight i={i} cx={cx} marca={w.dados.rotulos !== false} />
           </li>
+        ))}
+      </ul>
+    )
+  }
+  return (
+    <div className={cn("grid gap-4", tons.length === 2 ? "@2xl:grid-cols-2" : "@2xl:grid-cols-2 @4xl:grid-cols-3")}>
+      {tons.map((t) => {
+        const doTom = itens.filter((i) => i.tom === t)
+        return (
+          <section key={t} aria-label={TOM_NOME[t]} className="flex min-w-0 flex-col gap-1">
+            <p className={cn("flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px]/[18px] font-semibold", TOM_SUAVE[t], TOM_TEXTO_NO_FUNDO[t])}>
+              <MarcaDoTom tom={t} />
+              {TOM_NOME[t]}
+              <span className="ml-auto font-medium tabular-nums">{doTom.length}</span>
+            </p>
+            <ul className="flex flex-col divide-y divide-border/70">
+              {doTom.map((i, n) => (
+                <li key={`${i.titulo}-${n}`} className="flex">
+                  <LinhaDoInsight i={i} cx={cx} marca={false} />
+                </li>
+              ))}
+            </ul>
+          </section>
         )
       })}
-    </ul>
+    </div>
   )
 }
 
@@ -508,7 +557,9 @@ export function Sparkline({ w, cx }: Props<"sparkline">) {
   const ultimo = [...w.dados.valores].reverse().find((v) => v !== null) ?? null
   return (
     <div className="flex items-end justify-between gap-4">
-      <span className="font-display text-2xl leading-none font-semibold tabular-nums">{formatar(w.unidade, w.dados.valor ?? ultimo, cx.moeda)}</span>
+      <span className="font-display text-2xl/7 font-semibold">
+        <NumeroQueRola valor={formatar(w.unidade, w.dados.valor ?? ultimo, cx.moeda)} decimaisMenores={w.unidade === "brl"} />
+      </span>
       <MiniLinha valores={w.dados.valores} className="h-10 max-w-48" />
     </div>
   )

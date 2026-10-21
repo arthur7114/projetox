@@ -45,7 +45,7 @@ export function CreateDashboardScreen() {
 /** A barra de 48px com o caminho, como a conversa com o agente (PD-076): a conversa é a página. */
 function Pagina({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <div className="-m-6 -mb-8 flex h-[calc(100svh-3.5rem)] min-h-[32rem] flex-col bg-background">
+    <div className="-mx-(--margem-pagina) -mt-(--margem-pagina) -mb-8 flex h-[calc(100svh-3.5rem)] min-h-[32rem] flex-col bg-background">
       <header className="flex h-12 shrink-0 items-center gap-1.5 border-b px-4 text-sm sm:px-6">
         <nav aria-label="Caminho" className="shrink-0">
           <Link to="/dashboards" className="rounded-sm text-muted-foreground hover:text-foreground">

@@ -3,9 +3,9 @@ import type { GoalStatus } from "@/lib/goal-status"
 import { cn } from "@/lib/utils"
 
 const TONE: Record<GoalStatus, string> = {
-  "on-track": "text-emerald-700",
-  "at-risk": "text-amber-700",
-  below: "text-destructive",
+  "on-track": "text-good",
+  "at-risk": "text-warn",
+  below: "text-bad",
 }
 
 /** Status da meta: marca (forma) + rótulo de Metas na cor do status. Sem fundo pastel. */

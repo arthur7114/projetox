@@ -3805,6 +3805,187 @@ PD-105 · contratos 01, 05, 06, 06.1, 07, 08, 12, 16, 16.2 e 16.3 · `src/compon
 
 ---
 
+## PD-162 — Tokens da passada visual: texto em três níveis, semântica de dado, elevação tingida, raio, espaço e tipo
+
+Status: Accepted
+Date: 2026-10-21
+Completa PD-086 (design system da marca) e PD-076 (Vega). A marca não muda: oceano, azul, ciano, névoa, Geist e Poppins
+só no h1 e no número.
+
+Decision:
+```
+texto        três níveis: tinta --foreground (19,7:1) · apoio com peso --ink-2 #3A4760 (9,3:1, linha de dado, célula
+             não-chave, segunda linha) · meta --muted-foreground (6,0:1); sem quarto nível (#6D7D99 e #98A9C4 nunca
+             são texto no papel)
+primário     hover e pressionado em --primary-hover #1D4ED8 (6,7:1 com o branco; o primary/80 dava 3,6:1), por regra
+             global; --primary-subtle #EFF4FF para chip ativo, sugestão marcada e "solte para anexar"
+semântica    bom --good #047857 · atenção --warn #B45309 (--warn-strong #92400E em fundo âmbar) · ruim --bad #B91C1C,
+             cada um com a marca (--*-mark: ícone, ponto, barra, ≥ 3:1) e o fundo (--*-subtle); "sem conclusão" em
+             muted com a marca #7F8FAA. Tom = cor + forma (✓ ● ✕ −) + palavra; azul nunca é tom. A marca de atenção
+             sai do amber-500 (2,2:1): no tema, o amber-500 e o amber-600 do Tailwind apontam para --warn-mark e
+             --warn, para tela antiga não voltar a reprovar. Utilitários: text-good, bg-warn-subtle, fill-bad-mark…
+elevação     sombras tingidas de oceano, nunca preto: --shadow-1 (cartão, campo, outline) · --shadow-2 (hover de
+             cartão-link, caixa de conversa) · --shadow-3 (popover, menu, gaveta, caixa sobre o oceano) · --shadow-focus
+             (halo do foco junto da borda azul); utilitários shadow-e1 a shadow-e3 e shadow-foco; o shadow-xs a
+             shadow-xl do Tailwind também tingidos (xs = repouso, md a xl = nível 3)
+raio         5,2 controle, tag e miniatura de linha · 7,2 chip, poço, anexo, dica · 11,2 cartão, caixa, popover,
+             gaveta · 16 (rounded-2xl, era 18) só no pedido em oceano dos Agentes e na prévia do Criar dashboard;
+             concêntrico: raio de dentro = raio de fora menos a folga
+espaço       grade de 4px (4, 8, 12, 16, 20, 24, 32, 48); margem da página --margem-pagina 24px, 32 a partir de xl;
+             32 entre blocos grandes, 16 na grade de cartões, 12 na faixa de KPI; cartão com 20px (KPI 16)
+tipo         src/styles/tipo.ts: número do destaque 40/44, h1 24/32, KPI 28/32 (24 na faixa, 20 compacto), seção
+             16/24, título de cartão 14/20, conversa 15/24, corpo 14/20, secundário 13/18, meta 12/16, rótulo 11/14;
+             pesos 400, 500 e 600; centavos do valor-chave em 60% e em meta
+gráfico      --chart-grid #E6EDF6 (grade só horizontal); dica do gráfico no oceano; o número do topo troca pelo dia
+             sob o cursor no lugar da dica
+base         cartão com 20px e título em 600; popover e menu em 11,2px com item de 7,2px; tabela densa com
+             cabeçalho de 32px fixo ao rolar e linhas de 36px; KPI com Δ em tag de tom; insights em linha-link com
+             cabeçalho tingido (sai o border-left de 4px); estado vazio com as barras em névoa e o contorno da tela;
+             esqueleto com a forma do widget; cabeçalho de página (CabecalhoDaPagina); barra lateral de 248px
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 (`docs/reunioes/2026-10-19/direcao-visual/direcao-visual.md` › 2) e
+pelo pedido do Arthur para o vídeo dos investidores ("UI bizarra de boa": densidade, peso, hierarquia, contraste). Dois
+contrastes reprovavam (hover do primário e marca de atenção) e o texto tinha só dois níveis, o que achatava a leitura do
+dado. Tokens no `globals.css` valem para o app inteiro sem editar tela por tela.
+
+Impacts:
+`src/styles/globals.css` · `src/styles/tipo.ts` · `src/components/widgets/*` (estilo, tom, cartões, gráficos, widget) ·
+`src/components/domain/*` (data-table, metrica-card, kpi-cell, grafico-por-dia, estado-vazio, goal-mark) ·
+`src/components/shell/*` (barra lateral, cabeçalho, seletor de empresa, cabecalho-da-pagina) · `src/components/ui/card.tsx`
+(anel e padding) · DESIGN.md (Colors, Elevation, Shapes, Typography, Layout, Components) · `.impeccable/design.json`
+
+---
+
+## PD-163 — Movimento: o dado sobe, uma vez, rápido, e para
+
+Status: Accepted
+Date: 2026-10-21
+Tira a animação da lista de "não decidido" do CLAUDE.md. Biblioteca `motion` (já instalada, v13.4).
+
+Decision:
+```
+tokens       100 ms instantâneo (pressionar a 0,98, cor) · 160 rápido (hover, dica, chip) · 240 base (popover, menu,
+             item que entra) · 360 ênfase (gaveta, widget novo no chat) · 600 dado (número, gráfico, cascata);
+             curva de chegada cubic-bezier(0.16, 1, 0.3, 1), saída em 2/3 do tempo com cubic-bezier(0.4, 0, 1, 1);
+             mola de 0,25 s sem quique para indicador de aba e da barra lateral; sem quique nem elástico
+raiz         ProvedorDeMovimento (MotionConfig reducedMotion="user" + LazyMotion domMax) em src/app/providers.tsx
+primitivas   src/components/movimento: Cascata + ItemEmCascata/LinhaEmCascata (40 ms, até 8 itens, só na primeira
+             montagem) · TrocaDeRota (180 ms de opacidade e 4 px, sem saída; a chave é a tela) · NumeroQueRola (o
+             texto formatado, só os algarismos rolam, do zero ao entrar na tela e do anterior ao trocar o período) ·
+             useDesenhoDoGrafico (Recharts: 600 ms, 60 ms entre séries) · BarrasDaMarca e SinalDeTrabalho (as barras
+             que sobem e a fase com brilho como a IA trabalhando)
+anima        entrada da tela, números, gráficos, cascata, mensagens e widgets do chat, indicador de aba e da barra
+             lateral, expandir e recolher, hover e pressionar, IA trabalhando
+não anima    número dentro de tabela, rolagem, barra lateral e cabeçalho na troca de rota, foco, nada em loop além de
+             "trabalhando", nada no hover do gráfico além do cursor, largura e altura na mão
+reduzido     sem transform e layout, com opacidade; número e gráfico direto no final; esqueleto e barras parados
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 (› 4) e pelo craft floor do Impeccable: um momento autoral por tela, o
+resto retorno rápido. O símbolo da marca são barras que sobem; o movimento repete isso (o dado sobe, cresce ou se
+desenha da esquerda para a direita) e é o que faz o vídeo parecer outro produto sem sair da marca.
+
+Impacts:
+CLAUDE.md (linha "Não decidido": sai a animação) · PRODUCT.md · DESIGN.md (Motion) · `src/components/movimento/*` ·
+`src/app/providers.tsx` · `src/components/shell/app-shell.tsx` · `src/components/shell/app-sidebar.tsx` (o fundo do ativo
+que desliza) · `src/components/ui/tabs.tsx` (o `Indicator` do Base UI: o sublinhado que desliza) · `src/styles/globals.css`
+(`--dur-*`, `--ease-*`, esqueleto, fase com brilho, cresce-x/y, revela-x, movimento reduzido do tw-animate)
+
+---
+
+## PD-176 — "Configuração pendente" mostra o que vai aparecer, em tracejado, e o que fazer agora
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+onde        Mercado (Concorrentes, Anúncios, Tráfego, Palavras-chave, Backlinks, Posições, Auditoria, Concorrente) ·
+            Tendências · Monitor de GEO/AEO: sempre que a DataForSEO ou a SearchAPI não estão ligadas na plataforma
+esquerda    as barras da marca paradas em névoa (40 px), "Configuração pendente" (16/600), uma frase em 48ch com a fonte
+            que falta e uma ação do agora ("Escolher as perguntas", "Ver as 18 palavras acompanhadas")
+direita     a prévia em tracejado de névoa, sem número nenhum: os nomes dos números que chegam com o traço no lugar do
+            valor e o desenho do gráfico (SEO), as molduras 4:5 dos anúncios (anúncios), cada IA com o logotipo e a barra
+            tracejada (GEO), as linhas de interesse com os termos da empresa (Tendências)
+GEO         abaixo, "Perguntas da primeira coleta": as perguntas ligadas, por tema, com a célula de cada IA em tracejado
+no fluxo    no Novo projeto (etapas 2 e 4) e numa linha que abre, a faixa curta continua (barras + título + frase)
+```
+
+Why:
+Decidida por Claude, pelo briefing da passada visual de 21/10 ("esse estado também tem que ficar bonito e orientar,
+porque pode aparecer no vídeo") e pelo onboard do Impeccable (o vazio mostra o que vai aparecer e a próxima ação). O
+tracejado já é a lacuna de dado (PD-046), então a prévia não finge dado: diz o que falta. A faixa de aviso antiga deixava
+a tela vazia e não dizia o que a pessoa ganha nem o que faz enquanto isso.
+
+Impacts:
+screen-contracts.md (17M, 18 e 17G: Decision log) · `features/competitors/configuracao-pendente.tsx` ·
+`features/competitors/componentes.tsx` (`EstadoDaConsulta`) · `features/geo/geo-screen.tsx` ·
+`features/trends/trends-screen.tsx` · DESIGN.md (no change: o tracejado e o vazio já estão lá)
+
+---
+
+## PD-177 — O ícone do site ao lado de concorrente, IA e fonte citada
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+O favicon de 16 px do domínio (20 px no cartão da IA) acompanha o nome do concorrente (tabelas e cartão de anúncio), de
+cada IA no Monitor de GEO/AEO (ChatGPT, Gemini, Google) e de cada fonte citada. Vem do serviço de ícones do DuckDuckGo
+(`icons.duckduckgo.com/ip3/<domínio>.ico`, que não rastreia quem pede); sem ícone, a inicial do nome num quadrado de névoa.
+Logotipo de terceiro é conteúdo: é a mesma exceção da arte dos agentes (PD-140) à regra do ladrilho de ícone por item.
+
+Why:
+Decidida por Claude, pela direção visual (Mercado › "tabela com favicon de 16px"; GEO › "o logotipo de ChatGPT, Gemini e
+Google com IA") e pelo Ubersuggest, que reconhece o site pelo ícone. O nome sozinho de dez domínios parecidos não se lê de
+relance. O navegador pede só o domínio, que a tela já mostra; nada da empresa vai junto.
+
+Impacts:
+`features/competitors/favicon.tsx` · `features/competitors/*` · `features/geo/geo-screen.tsx` · screen-contracts.md (17M e
+17G: Decision log)
+
+---
+
+## PD-178 — Concorrentes em tabela e anúncios no molde do cartão de criativo
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+painel        o site no Google numa faixa de 4 números que rolam (tráfego orgânico com o valor, palavras-chave com as
+              novas e as da primeira página, autoridade, backlinks com os domínios), o tráfego por mês e "Palavras que
+              mais trazem visita" com a barra de proporção; a mesma faixa (6 números) no Tráfego
+concorrentes  tabela densa no lugar dos cartões: ícone, nome, domínio e o resumo do dossiê numa linha; anúncios ativos com
+              a barra de proporção, novos em 7 dias, mediana no ar, formato e onde anuncia; sem página, "Encontrar a
+              página" na linha. No celular, lista
+anúncios      cartão de criativo: miniatura 4:5 sangrada (a mesma `Miniatura` da biblioteca), plataforma sobre ela e o
+              formato no outro canto, marca com ícone, título, texto, chamada, "No ar há N dias" com a barra de duração
+              (régua = o mais antigo da lista, no mínimo 30 dias) e o link da biblioteca; grade auto-fill de 220 px,
+              entrada em cascata na primeira vez. Em Anúncios, "Por concorrente" vira tabela e a linha filtra a biblioteca
+GEO           no topo, a presença da marca em Poppins 40 com a variação em p.p. e a participação de voz em barra
+              empilhada (você no azul, concorrentes nas séries extras); ao lado, um cartão por IA com o logotipo, a
+              presença, a variação e a barra; fontes com ícone e barra de contagem
+Tendências    período em controle segmentado com o fundo que desliza; o termo marcado leva a cor da linha dele; "Em alta"
+              como tag nas buscas e nos assuntos que também sobem
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 (› 5, Mercado e Monitor de GEO, e › 3.5 e 3.6) e pelas telas do
+Ubersuggest e da Foreplay. A tabela compara os concorrentes numa coluna (os cartões obrigavam a ler um por um); o cartão
+de anúncio igual ao de criativo faz o vídeo mostrar uma linguagem só para os criativos da conta e os dos concorrentes.
+Revisa o cartão de concorrente do contrato 17M (PD-110), sem mudar o que a tela faz.
+
+Impacts:
+screen-contracts.md (17M, 18 e 17G: User sees e Decision log) · `features/competitors/competitors-screen.tsx` ·
+`features/competitors/anuncios-screen.tsx` · `features/competitors/cartao-de-anuncio.tsx` ·
+`features/competitors/trafego-screen.tsx` · `features/geo/geo-screen.tsx` · `features/trends/trends-screen.tsx`
+
+---
+
 ## PD-117 — Monitor de GEO/AEO de verdade, fora do Beta
 
 Status: Accepted
