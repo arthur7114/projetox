@@ -6,10 +6,10 @@ import type { GoalStatus } from "@/lib/goal-status"
 // Nome acessível de reserva; quem mostra o rótulo de Metas ao lado (`goalStatusLabel`) passa `label`
 // ou `decorative`, para o leitor de tela ouvir as mesmas palavras que aparecem na tela.
 const MARK: Record<GoalStatus, { Icon: typeof Check; label: string; className: string }> = {
-  "on-track": { Icon: Check, label: "no alvo", className: "size-3.5 text-emerald-600" },
-  // amber-600: amber-500 não passa 3:1 sobre papel (WCAG 1.4.11).
-  "at-risk": { Icon: Circle, label: "quase no alvo", className: "size-2.5 fill-amber-600 text-amber-600" },
-  below: { Icon: X, label: "abaixo da meta", className: "size-3.5 text-destructive" },
+  "on-track": { Icon: Check, label: "no alvo", className: "size-3.5 text-good-mark" },
+  // A marca de atenção (PD-162): o amber-500 não passava 3:1 sobre papel (WCAG 1.4.11).
+  "at-risk": { Icon: Circle, label: "quase no alvo", className: "size-2.5 fill-warn-mark text-warn-mark" },
+  below: { Icon: X, label: "abaixo da meta", className: "size-3.5 text-bad-mark" },
 }
 
 /**

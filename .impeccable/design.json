@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-30T18:08:59Z",
+  "generatedAt": "2026-10-21T12:00:00Z",
   "title": "Design System: The Growth",
   "extensions": {
     "colorMeta": {
@@ -288,6 +288,96 @@
           "oklch(80% 0.22 27)",
           "oklch(95% 0.22 27)"
         ]
+      },
+      "ink-support": {
+        "role": "neutral",
+        "displayName": "Ink Support (--ink-2)",
+        "canonical": "#3A4760",
+        "tonalRamp": [
+          "#060B18",
+          "#121C36",
+          "#2A3550",
+          "#3A4760",
+          "#55647F",
+          "#7F8FAA",
+          "#C9D5E6",
+          "#F5F8FD"
+        ]
+      },
+      "blue-deep": {
+        "role": "primary",
+        "displayName": "Blue Deep (--primary-hover)",
+        "canonical": "#1D4ED8",
+        "tonalRamp": [
+          "#172554",
+          "#1E3A8A",
+          "#1D4ED8",
+          "#2563EB",
+          "#3B82F6",
+          "#60A5FA",
+          "#BFDBFE",
+          "#EFF4FF"
+        ]
+      },
+      "blue-subtle": {
+        "role": "primary",
+        "displayName": "Blue Subtle (--primary-subtle)",
+        "canonical": "#EFF4FF",
+        "tonalRamp": [
+          "#1D4ED8",
+          "#2563EB",
+          "#3B82F6",
+          "#60A5FA",
+          "#93C5FD",
+          "#BFDBFE",
+          "#DBEAFE",
+          "#EFF4FF"
+        ]
+      },
+      "good": {
+        "role": "success",
+        "displayName": "Bom (--good · -mark · -subtle)",
+        "canonical": "#047857",
+        "tonalRamp": [
+          "#022C22",
+          "#064E3B",
+          "#047857",
+          "#059669",
+          "#10B981",
+          "#6EE7B7",
+          "#D1FAE5",
+          "#ECFDF5"
+        ]
+      },
+      "warn": {
+        "role": "warning",
+        "displayName": "Atenção (--warn · -strong · -mark · -subtle)",
+        "canonical": "#B45309",
+        "tonalRamp": [
+          "#451A03",
+          "#92400E",
+          "#B45309",
+          "#D97706",
+          "#F59E0B",
+          "#FCD34D",
+          "#FEF3C7",
+          "#FFFBEB"
+        ]
+      },
+      "bad": {
+        "role": "error",
+        "displayName": "Ruim (--bad · -mark · -subtle)",
+        "canonical": "#B91C1C",
+        "tonalRamp": [
+          "#450A0A",
+          "#7F1D1D",
+          "#B91C1C",
+          "#DC2626",
+          "#EF4444",
+          "#FCA5A5",
+          "#FEE2E2",
+          "#FEF2F2"
+        ]
       }
     },
     "typographyMeta": {
@@ -330,19 +420,24 @@
     },
     "shadows": [
       {
-        "name": "rest",
-        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
-        "purpose": "Cartão (com anel de 1px em tinta a 10%), botão outline, campo e composer."
+        "name": "nivel-1",
+        "value": "0 1px 2px rgb(6 11 24 / .05), 0 0 0 1px rgb(6 11 24 / .07)",
+        "purpose": "Cartão, campo, botão outline (shadow-e1; shadow-xs é a parte da sombra)."
       },
       {
-        "name": "card-hover",
-        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
-        "purpose": "Hover do Metric Card do Início, Status Note, popover e select."
+        "name": "nivel-2",
+        "value": "0 1px 2px rgb(6 11 24 / .04), 0 8px 20px -6px rgb(6 11 24 / .12), 0 0 0 1px rgb(6 11 24 / .07)",
+        "purpose": "Hover de cartão-link (sobe 2px) e caixa de conversa (shadow-e2)."
       },
       {
-        "name": "overlay",
-        "value": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
-        "purpose": "Painel Perguntar à IA."
+        "name": "nivel-3",
+        "value": "0 16px 40px -12px rgb(6 11 24 / .22), 0 4px 10px -4px rgb(6 11 24 / .08), 0 0 0 1px rgb(6 11 24 / .07)",
+        "purpose": "Popover, menu, select, gaveta, dica do gráfico, painel do Perguntar à IA (shadow-e3; shadow-md a xl do tema)."
+      },
+      {
+        "name": "foco",
+        "value": "0 0 0 3px rgb(37 99 235 / .18)",
+        "purpose": "Halo junto da borda azul da caixa de conversa e do campo (shadow-foco)."
       }
     ],
     "focus": [
@@ -359,14 +454,44 @@
     ],
     "motion": [
       {
-        "name": "transition-fast",
-        "value": "150ms ease",
-        "purpose": "Hover e foco em controles."
+        "name": "instantaneo",
+        "value": "100ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Pressionar (escala 0,98) e cor no hover (--dur-1)."
       },
       {
-        "name": "shell-padding",
-        "value": "200ms",
-        "purpose": "Padding do shell quando o Perguntar à IA abre."
+        "name": "rapido",
+        "value": "160ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Hover de linha e cartão, dica, chip; padrão das transições (--dur-2)."
+      },
+      {
+        "name": "base",
+        "value": "240ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Popover, menu, abrir seção, item que entra, sublinhado da aba (--dur-3)."
+      },
+      {
+        "name": "mola",
+        "value": "spring visualDuration 0.25s bounce 0",
+        "purpose": "Indicador da barra lateral, Cartões/Lista, reordenar."
+      },
+      {
+        "name": "enfase",
+        "value": "360ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Gaveta e widget novo no chat (--dur-4)."
+      },
+      {
+        "name": "dado",
+        "value": "600ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Número que rola, gráfico que desenha, barra que cresce, cascata de 40ms (--dur-5)."
+      },
+      {
+        "name": "rota",
+        "value": "180ms opacidade + 4px",
+        "purpose": "Troca de rota, sem saída (TrocaDeRota)."
+      },
+      {
+        "name": "saida",
+        "value": "2/3 da entrada, cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "Tudo que sai (--ease-in)."
       }
     ],
     "breakpoints": [
@@ -390,7 +515,7 @@
     "layout": [
       {
         "name": "content",
-        "value": "max-width 1152px, padding 24px"
+        "value": "telas de dado em max-w-7xl; margem --margem-pagina 24px (32px a partir de xl); sidebar 248px"
       },
       {
         "name": "chat-top-bar",
@@ -427,7 +552,7 @@
       {
         "name": "lg",
         "value": "var(--radius) = 7.2px",
-        "purpose": "Abas e avisos."
+        "purpose": "Chip, poço, anexo, dica, item de menu, abas e avisos."
       },
       {
         "name": "xl",
@@ -436,8 +561,8 @@
       },
       {
         "name": "2xl",
-        "value": "1.125rem = 18px",
-        "purpose": "Cartão de marca do pacote; no app, só a moldura da prévia do Criar dashboard."
+        "value": "1rem = 16px",
+        "purpose": "Só o pedido em oceano dos Agentes e a moldura da prévia do Criar dashboard (PD-162)."
       }
     ]
   },

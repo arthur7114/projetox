@@ -264,11 +264,14 @@ celular: a barra vira painel lateral, aberto pelo botão "Abrir as conversas" do
 
 ```
 Shell        src/components/shell/app-shell.tsx      só com sessão (sem ela, /entrar); sem empresa, /onboarding; sem banco, "Configuração pendente"
-                                                     SidebarProvider › AppSidebar + AppHeader + <Outlet/>; cada tela cuida da própria lacuna
+                                                     SidebarProvider › AppSidebar + AppHeader + TrocaDeRota(<Outlet/>) (a tela entra em 180 ms · PD-163); cada tela cuida da própria lacuna
 Sidebar      src/components/shell/app-sidebar.tsx     oceano (PD-086) · menu da PD-103 em nav.ts (`nav`, `beta` e `soon` nos itens e subitens); submenus fechados = preferência
-                                                     `menu:recolhidos`; rotas fora do menu acendem o dono (`also`); rodapé: a pessoa logada, o perfil na empresa e Sair
+                                                     `menu:recolhidos`; rotas fora do menu acendem o dono (`also`); rodapé: a pessoa logada, o perfil na empresa e Sair;
+                                                     248px, o fundo do item ativo desliza entre os itens (PD-162 · PD-163); itens e ordem iguais
 Empresa      src/components/shell/company-menu.tsx    empresas da pessoa (useConta); empresa aberta em lib/conta/empresa-aberta.ts; trocar = gravar e recarregar em `pathForSwitch`
 Header       src/components/shell/app-header.tsx      [SidebarTrigger] [Empresa ▾] [Período ▾] [Comparação ▾] … [🔔] [Perguntar à IA]; sino em notifications-menu.tsx (app/notifications.tsx, do banco)
+                                                     o menu do Período também tem a Comparação (no cabeçalho estreito, o único lugar dela · PD-162)
+Cabeçalho    src/components/shell/cabecalho-da-pagina.tsx   caminho (só fora do menu) · h1 · resumo do dado · ações · abas que grudam ao rolar (PD-162)
 Perguntar à IA  src/components/shell/ask-panel-empresa-real.tsx   painel não-modal + expandido; conversa em ask-conversation.tsx (carrega ao abrir); sem empresa: ask-panel-sem-dado.tsx
              src/components/shell/ask-context.tsx     contexto da tela (escopo + detalhes + entidade) via useAskScreenContext
 Router       src/app/router.tsx                       createBrowserRouter; layout route "/" = AppShell

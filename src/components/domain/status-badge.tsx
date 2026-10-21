@@ -4,8 +4,8 @@ import { cn } from "@/lib/utils"
 // Estado operacional de campanha e produto. Não é semântica de risco (DESIGN.md › Data Semantics):
 // o ponto diz "ligado / em andamento / parado / sem estoque" e o texto sempre acompanha.
 const DOT: Record<string, string> = {
-  Ativa: "bg-emerald-600",
-  Ativo: "bg-emerald-600",
+  Ativa: "bg-good-mark",
+  Ativo: "bg-good-mark",
   "Em aprendizado": "bg-primary",
   Pausada: "bg-brand-slate",
   Inativo: "bg-brand-slate",
