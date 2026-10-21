@@ -27,6 +27,35 @@ function semAsMetasDeAgora(corpo: CorpoDoRelatorio, metasAgora: number, mesAgora
   return corpo.periodo.ate.slice(0, 7) === mesAgora.slice(0, 7) && corpo.blocos.some((b) => b.tipo === "kpis" && b.kpis.some((k) => k.nota?.startsWith("sem meta")))
 }
 
+/** As versões do mesmo relatório (PD-148): cada execução pronta é uma versão; trocar abre o retrato daquele dia. */
+function Versoes({ id, prontas, onVersao }: { id: string; prontas: Execucao[]; onVersao: (id: string) => void }) {
+  return (
+    <div className="flex shrink-0 flex-col gap-1 text-sm">
+      <span id="versoes-do-relatorio" className="text-xs text-muted-foreground">
+        Versões · {prontas.length}
+      </span>
+      <Select value={id} onValueChange={(v) => v && v !== id && onVersao(String(v))}>
+        <SelectTrigger size="sm" aria-labelledby="versoes-do-relatorio" className="min-w-56">
+          <SelectValue>
+            {(v: string) => {
+              const e = prontas.find((p) => p.id === v)
+              return e ? `${quando(e.iniciadaEm)}${e.id === prontas[0]?.id ? " (a mais nova)" : ""}` : v
+            }}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {prontas.map((v, i) => (
+            <SelectItem key={v.id} value={v.id}>
+              {quando(v.iniciadaEm)}
+              {i === 0 ? " (a mais nova)" : ""}, {faixa(v.periodo.de, v.periodo.ate)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}
+
 /**
  * Uma execução aberta (`?execucao=` para relatório, `?resumo=` para resumo da IA · link do sino, PD-037): o retrato
  * gravado, com "dados até" e as entregas. As versões do mesmo relatório ficam à vista no topo (PD-148): cada execução é
@@ -80,39 +109,21 @@ export function ExecucaoDialog({
       {/* O relatório lido como documento (direção visual › Relatórios): coluna de 880 px, cabeçalho com a empresa, o
           período e a data; a leitura no topo, depois os indicadores e os gráficos. */}
       <DialogContent className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto sm:max-w-[55rem] sm:p-8">
-        <DialogHeader className="gap-1.5 border-b border-border/70 pb-4">
-          <DialogTitle className="text-lg/7 font-semibold text-balance">{x?.nome ?? (erro ? "Execução" : "Abrindo…")}</DialogTitle>
-          <DialogDescription className="text-[13px]/[18px] text-ink-2">{x ? (empresaAberta ? `${empresaAberta.nome} · ${sobre}` : sobre) : erro ? textoDoErro(erro) : " "}</DialogDescription>
-          {x && (
-            <p className="text-xs text-muted-foreground">
-              {x.estado === "ok" ? "Gerado" : "Execução de"} {quando(x.iniciadaEm)} {porQuem(x)}
-              {x.dadoAte && ` · dados até ${diaCurto(x.dadoAte)}`}
-            </p>
-          )}
-        </DialogHeader>
-        {prontas.length > 1 && onVersao && (
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span id="versoes-do-relatorio" className="text-muted-foreground">
-              Versões · {prontas.length}
-            </span>
-            <Select value={id} onValueChange={(v) => v && v !== id && onVersao(String(v))}>
-              <SelectTrigger size="sm" aria-labelledby="versoes-do-relatorio" className="min-w-56">
-                <SelectValue>{(v: string) => {
-                  const e = prontas.find((p) => p.id === v)
-                  return e ? `${quando(e.iniciadaEm)}${e.id === prontas[0]?.id ? " (a mais nova)" : ""}` : v
-                }}</SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {prontas.map((v, i) => (
-                  <SelectItem key={v.id} value={v.id}>
-                    {quando(v.iniciadaEm)}
-                    {i === 0 ? " (a mais nova)" : ""}, {faixa(v.periodo.de, v.periodo.ate)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        {/* O cabeçalho do documento: o nome em 22 px, a empresa e o que cobre, quando foi gerado; as versões à direita,
+            na mesma linha do nome (no celular, embaixo). */}
+        <DialogHeader className="flex-col gap-4 border-b border-border/70 pr-8 pb-5 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <DialogTitle className="text-[22px]/7 font-semibold tracking-[-0.01em] text-balance">{x?.nome ?? (erro ? "Execução" : "Abrindo…")}</DialogTitle>
+            <DialogDescription className="text-sm/5 text-ink-2">{x ? (empresaAberta ? `${empresaAberta.nome} · ${sobre}` : sobre) : erro ? textoDoErro(erro) : " "}</DialogDescription>
+            {x && (
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {x.estado === "ok" ? "Gerado" : "Execução de"} {quando(x.iniciadaEm)} {porQuem(x)}
+                {x.dadoAte && ` · dados até ${diaCurto(x.dadoAte)}`}
+              </p>
+            )}
           </div>
-        )}
+          {prontas.length > 1 && onVersao && <Versoes id={id} prontas={prontas} onVersao={onVersao} />}
+        </DialogHeader>
         {!x && carregando && (
           <div className="flex flex-col gap-4" aria-busy aria-label="Abrindo o relatório">
             <Skeleton className="h-4 w-40" />
@@ -151,11 +162,16 @@ export function ExecucaoDialog({
             )}
             {x.estado === "ok" && corpo?.tipo === "relatorio" && <CorpoDoRelatorioView corpo={corpo} />}
             {x.estado === "ok" && corpo?.tipo === "resumo_ia" && (
-              <div className="flex flex-col gap-3" data-slot="resumo-resultado">
-                <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">Instrução: {corpo.instrucao}</p>
+              // O resumo como a resposta com fontes da affectUI: a pergunta em cima, a resposta num cartão de papel.
+              <div className="flex flex-col gap-4" data-slot="resumo-resultado">
+                <p className="max-w-[68ch] text-[15px]/6 text-pretty">
+                  <span className="text-muted-foreground">Instrução:</span> <span className="font-medium">{corpo.instrucao}</span>
+                </p>
                 {/* A resposta da IA no mesmo desenho do Início e do Perguntar à IA (PD-165): o autor, a resposta curta, os
                     widgets, a evidência e as ações, pronta (é um retrato, não chega por palavra). */}
-                <RespostaDaIa mensagem={{ id: x.id, role: "assistant", parts: [{ type: "data-answer", data: corpo.resposta }] }} respondendo={false} aoVivo={false} ultima onNavegar={onFechar} />
+                <div className="rounded-xl bg-card px-5 py-4 shadow-e1 sm:px-6 sm:py-5">
+                  <RespostaDaIa mensagem={{ id: x.id, role: "assistant", parts: [{ type: "data-answer", data: corpo.resposta }] }} respondendo={false} aoVivo={false} ultima onNavegar={onFechar} />
+                </div>
               </div>
             )}
             {x.estado === "ok" && (

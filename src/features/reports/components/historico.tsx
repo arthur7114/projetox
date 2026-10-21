@@ -8,6 +8,9 @@ import { cn } from "@/lib/utils"
 /** Pílula só na exceção (PD-046): a execução pronta não leva marca. */
 const ESTADO: Record<Exclude<EstadoDaExecucao, "ok">, string> = { rodando: "Gerando", erro: "Erro", sem_saldo: "Sem créditos" }
 
+/** As colunas da linha e do cabeçalho: execução, quando, entrega e a ação. */
+const COLUNAS = "grid sm:grid-cols-[minmax(0,1.5fr)_7rem_minmax(0,1fr)_4.5rem] sm:gap-x-6"
+
 /** Rótulo visível também no modo bloco: em 390px as colunas viravam texto sobre texto. */
 function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
@@ -24,13 +27,22 @@ function Campo({ rotulo, children }: { rotulo: string; children: React.ReactNode
  */
 export function Historico({ execucoes, destaque, onAbrir }: { execucoes: Execucao[]; destaque: string | null; onAbrir: (x: Execucao) => void }) {
   return (
-    <ul aria-label="Execuções de relatórios e resumos da IA" className="divide-y divide-border/70">
+    <div className="flex flex-col">
+      {/* O cabeçalho da tabela (Mercury · affectUI › tabela densa): 12/500 muted, só onde as colunas existem. */}
+      <div aria-hidden className={cn(COLUNAS, "hidden border-b border-border/70 px-3 pb-2 text-xs font-medium text-muted-foreground sm:grid")}>
+        <span>Execução</span>
+        <span>Quando</span>
+        <span>Entrega</span>
+        <span />
+      </div>
+    <ul aria-label="Execuções de relatórios e resumos da IA" className="-mx-3 divide-y divide-border/70 sm:mx-0">
       {execucoes.map((x) => (
         <li
           key={x.id}
           className={cn(
-            "grid grid-cols-1 gap-1 rounded-lg py-2.5 text-sm transition-colors duration-1000 first:pt-0 last:pb-0 sm:grid-cols-[minmax(0,1.5fr)_7rem_minmax(0,1fr)_4.5rem] sm:items-center sm:gap-6",
-            x.id === destaque && "bg-accent"
+            COLUNAS,
+            "grid-cols-1 gap-1 rounded-md px-3 py-2.5 text-sm transition-colors duration-(--dur-2) hover:bg-muted/60 sm:items-center",
+            x.id === destaque && "bg-accent duration-1000 hover:bg-accent"
           )}
         >
           <span className="flex min-w-0 flex-col gap-0.5">
@@ -62,5 +74,6 @@ export function Historico({ execucoes, destaque, onAbrir }: { execucoes: Execuca
         </li>
       ))}
     </ul>
+    </div>
   )
 }
