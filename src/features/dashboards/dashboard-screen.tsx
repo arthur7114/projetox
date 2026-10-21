@@ -209,7 +209,8 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
           </>
         }
         acoes={
-          <>
+          // No celular as ações quebram linha dentro da largura da tela (o grupo da base não encolhe).
+          <div className="flex max-w-[calc(100vw-2*var(--margem-pagina))] flex-wrap items-center gap-2">
             <Button
               variant="ghost"
               size="icon-sm"
@@ -250,7 +251,7 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
               </DropdownMenu>
             )}
             <StatusNote message={nota} />
-          </>
+          </div>
         }
         abas={pronto && temMidia ? visao : undefined}
       />

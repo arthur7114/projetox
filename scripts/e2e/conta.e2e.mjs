@@ -695,7 +695,7 @@ try {
   const cartoesDasMetas = a.getByRole("list", { name: /Metas de/ })
   ok(await visivel(cartoesDasMetas.getByText("R$\u00a010,00")), "a meta no cartão, com o alvo")
   // Metas por conversa e visuais; as regras de detecção saem da tela (PD-150).
-  ok(await visivel(cartoesDasMetas.getByRole("img", { name: /de R\$\u00a010,00$/ })), "Metas: o progresso de cada meta, na régua do cartão")
+  ok(await visivel(cartoesDasMetas.getByRole("img", { name: /de R\$\s10,00$/ })), "Metas: o progresso de cada meta, na régua do cartão")
   ok(!(await a.getByText("Regras de detecção", { exact: true }).count()), "as regras de detecção saem da tela (a detecção segue no banco)")
   const pedidoDeMetas = a.getByRole("textbox", { name: "Diga o que quer alcançar este mês" })
   await temMicrofone(a, "Diga o que quer alcançar este mês", "Metas")
