@@ -38,6 +38,7 @@ import type { AppDaApi } from "../tipos.js"
 //
 //   GET    /api/empresas/:id/mercado                            projeto, concorrentes, o que está configurado
 //   PUT    /api/empresas/:id/mercado/projeto                    { dominio?, etapa? }
+//   PATCH  /api/empresas/:id/mercado/andamento                  { etapas?, segmentacao?, avaliacoes? } (PD-159)
 //   GET    /api/empresas/:id/mercado/sugestoes                  concorrentes sugeridos pelo site (etapa 2)
 //   POST   /api/empresas/:id/mercado/concorrentes               { dominios[], origem, nomes? }
 //   GET    /api/mercado/concorrentes/:id                        dossiê, páginas, acompanhamentos, indicadores
@@ -78,6 +79,13 @@ const NovosConcorrentes = z.object({
   nomes: z.array(z.string().trim().max(120).nullable()).max(200).optional(),
 })
 const Nome = z.object({ nome: z.string().trim().min(1).max(120) })
+// O andamento do projeto (PD-159): o que veio se junta ao que está; nulo tira a chave. O banco confere chaves e valores.
+const Andamento = z.object({
+  etapas: z.partialRecord(z.enum(["resumo", "concorrentes", "prompts", "palavras"]), z.enum(["feita", "pulada"]).nullable()).optional(),
+  segmentacao: z.object({ para: z.enum(["marca", "clientes"]).nullable().optional(), foco: z.enum(["anuncios", "google", "ias"]).nullable().optional() }).optional(),
+  avaliacoes: z.partialRecord(z.enum(["sobre", "produtos", "topicos", "vantagem", "clientesAlvo"]), z.enum(["util", "nao_util"]).nullable()).optional(),
+})
+const SEM_ANDAMENTO = { etapas: {}, segmentacao: {}, avaliacoes: {} }
 const NovaPagina = z.object({
   plataforma: Plataformas,
   idExterno: z.string().trim().min(1).max(100),
@@ -151,9 +159,19 @@ export function rotasDoMercado(app: AppDaApi, mastra: Mastra, ambiente: Ambiente
   app.get("/api/empresas/:empresa/mercado", autenticado, async (c) => {
     const empresa = Id.safeParse(c.req.param("empresa"))
     if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
-    const r = await rpc(c, "mercado_da_empresa", { p_empresa: empresa.data })
+    const [r, andamento] = await Promise.all([rpc(c, "mercado_da_empresa", { p_empresa: empresa.data }), banco(c).rpc("andamento_do_projeto", { p_empresa: empresa.data })])
     if (r instanceof Response) return r
-    return c.json({ configurado: m.configurado, ...(r.dados as object) })
+    const dados = r.dados as { projeto: Record<string, unknown> | null }
+    // Sem a migration do andamento (deploy antes do banco), o projeto segue com o andamento vazio.
+    const projeto = dados.projeto ? { ...dados.projeto, ...SEM_ANDAMENTO, ...((andamento.error ? null : andamento.data) ?? {}) } : null
+    return c.json({ configurado: m.configurado, ...dados, projeto })
+  })
+
+  app.patch("/api/empresas/:empresa/mercado/andamento", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const a = Andamento.safeParse(await corpo(c))
+    if (!empresa.success || !a.success) return c.json({ erro: "dados_invalidos" }, 400)
+    return responder(c, "salvar_andamento_do_projeto", { p_empresa: empresa.data, p_etapas: a.data.etapas ?? null, p_segmentacao: a.data.segmentacao ?? null, p_avaliacoes: a.data.avaliacoes ?? null })
   })
 
   app.put("/api/empresas/:empresa/mercado/projeto", autenticado, async (c) => {

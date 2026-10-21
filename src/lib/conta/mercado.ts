@@ -36,6 +36,20 @@ export const ONDE_RODA: Record<string, string> = {
 
 /** Etapas do começo, como as do Ubersuggest: resumo do negócio, concorrentes, prompts de IA e palavras-chave. */
 export const ETAPAS = ["Resumo do negócio", "Concorrentes", "Prompts de IA", "Palavras-chave"] as const
+/** As etapas no meio da frase ("parou na etapa 3: prompts de IA"). */
+export const ETAPAS_EM_FRASE = ["resumo do negócio", "concorrentes", "prompts de IA", "palavras-chave"] as const
+/** A chave de cada etapa no andamento do projeto (PD-159), na ordem de ETAPAS. */
+export const CHAVES_DAS_ETAPAS = ["resumo", "concorrentes", "prompts", "palavras"] as const
+export type ChaveDaEtapa = (typeof CHAVES_DAS_ETAPAS)[number]
+export type EstadoDaEtapa = "feita" | "pulada"
+/** A configuração rápida antes do resumo (como a do Ubersuggest): para quem é o projeto e o que ver primeiro. */
+export type Segmentacao = { para?: "marca" | "clientes"; foco?: "anuncios" | "google" | "ias" }
+export type CampoAvaliado = "sobre" | "produtos" | "topicos" | "vantagem" | "clientesAlvo"
+export type Andamento = {
+  etapas: Partial<Record<ChaveDaEtapa, EstadoDaEtapa>>
+  segmentacao: Segmentacao
+  avaliacoes: Partial<Record<CampoAvaliado, "util" | "nao_util">>
+}
 
 export type IndicadoresDeAnuncios = { ativos: number; novos7d: number; medianaNoAr: number | null; formatoMaisUsado: Formato | null; total: number }
 export type PaginaQueAnuncia = { id: string; plataforma: Plataforma; idExterno: string; nome: string; coletadoEm: string | null; falha: string | null; extra?: Record<string, unknown> }
@@ -51,7 +65,7 @@ export type ConcorrenteNaLista = {
 }
 export type MercadoDaEmpresa = {
   configurado: { seo: boolean; anuncios: boolean }
-  projeto: { dominio: string; etapa: number; criadoEm: string } | null
+  projeto: ({ dominio: string; etapa: number; criadoEm: string } & Andamento) | null
   concorrentes: ConcorrenteNaLista[]
   palavras: number
   termos: number
@@ -341,6 +355,11 @@ export const useRelacionados = (empresa: string, termo: string | null, periodo: 
 
 export const salvarProjeto = (empresa: string, p: { dominio?: string; etapa?: number }) =>
   chamarApi<{ dominio: string; etapa: number }>(`/api/empresas/${empresa}/mercado/projeto`, { method: "PUT", corpo: p })
+/** Junta ao andamento do projeto (PD-159): a etapa feita ou pulada, a resposta da configuração rápida, o polegar. */
+export const salvarAndamento = (
+  empresa: string,
+  a: { etapas?: Partial<Record<ChaveDaEtapa, EstadoDaEtapa | null>>; segmentacao?: { [K in keyof Segmentacao]?: Segmentacao[K] | null }; avaliacoes?: Partial<Record<CampoAvaliado, "util" | "nao_util" | null>> },
+) => chamarApi<Andamento>(`/api/empresas/${empresa}/mercado/andamento`, { method: "PATCH", corpo: a })
 export const adicionarConcorrentes = (empresa: string, dominios: string[], origem: "sugerido" | "manual" | "csv", nomes?: (string | null)[]) =>
   chamarApi<{ id: string; dominio: string }[]>(`/api/empresas/${empresa}/mercado/concorrentes`, { method: "POST", corpo: { dominios, origem, nomes } })
 export const renomearConcorrente = (id: string, nome: string) => chamarApi(`/api/mercado/concorrentes/${id}`, { method: "PATCH", corpo: { nome } })

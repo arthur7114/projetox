@@ -3681,6 +3681,48 @@ Impacts:
 
 ---
 
+## PD-159 — Novo projeto do Mercado como o do Ubersuggest: configuração rápida, passos de verdade e andamento salvo
+
+Status: Accepted
+Date: 2026-10-20
+Completa a PD-110 (projeto pelo site). Pedido do Arthur: "Usa onboard e delight nos competidores. Era pra fazer igual Ubersuggest".
+
+Decision:
+```
+painel vazio      "Adicione o site e veja quem disputa o seu público": o campo e os 3 passos numerados (site,
+                  concorrentes, anúncios); o site cria o projeto direto, sem repetir o campo
+configuração      2 perguntas antes do resumo, puláveis: para quem é o projeto (minha marca, um cliente) e o que ver
+rápida            primeiro (anúncios, Google, IAs); a resposta muda o título do resumo e o primeiro botão do projeto pronto
+gerando           "Gerando o resumo do negócio" com 3 passos que marcam quando terminam de verdade: ler o site e a IA
+                  escrever o resumo (a API responde uma linha por passo, application/x-ndjson) e encontrar os
+                  concorrentes (a busca da etapa 2, adiantada); a leitura começa quando o site entra, durante a
+                  configuração rápida; terminados os 3, segue sozinho; sem fonte ou com falha, o passo diz o porquê
+etapas            1 resumo em cartões (lápis para editar, polegar Útil e Não útil; "Não útil" abre o campo) · 2 sites
+                  concorrentes (os 3 mais parecidos já marcados, digitar com validação, CSV, N/10) · 3 prompts de IA
+                  dentro do fluxo (temas à esquerda, perguntas da IA com 2 marcadas por tema, pergunta própria, CSV,
+                  o limite do espaço; vão para o Monitor de GEO) · 4 palavras-chave; todas puláveis
+andamento         no banco (mercado_projetos.etapas, segmentacao e avaliacoes): cada etapa feita ou pulada; o painel
+                  mostra a pulada com "Fazer agora"; quem já tem projeto abre onde parou ou no projeto pronto
+projeto pronto    a conclusão com as 4 etapas e o que entrou em cada uma, "Revisar" ou "Fazer agora", e o passo que
+                  traz os anúncios (confirmar a página que anuncia de cada concorrente)
+sinal de trabalho as barras que sobem do símbolo da marca, em azul, enquanto um passo de verdade anda; sobem uma vez
+                  no projeto pronto; paradas com movimento reduzido
+```
+
+Why:
+Decidida por Claude, pelo pedido do Arthur e pelas telas reais do Ubersuggest (capturas de 20/10). A meta é chegar
+rápido aos concorrentes e aos anúncios deles: a leitura do site anda enquanto a pessoa responde, os concorrentes vêm
+encontrados antes da etapa 2 e nenhuma etapa trava o caminho. A etapa 3 deixa de só levar ao Monitor de GEO, porque
+no Ubersuggest os prompts se escolhem dentro do fluxo. O polegar fica no banco, como avaliação do resumo, para a
+equipe ver o que a IA erra.
+
+Impacts:
+`supabase/migrations/20261020190000_mercado_andamento_do_projeto.sql` · `server/rotas/mercado.ts` (PATCH andamento) ·
+`server/rotas/dossie.ts` (passos em NDJSON) · `src/features/competitors/novo-projeto-screen.tsx` ·
+`src/features/competitors/etapas-do-projeto.tsx` · `src/features/competitors/competitors-screen.tsx` · contratos 17M e 17.1
+
+---
+
 ## PD-117 — Monitor de GEO/AEO de verdade, fora do Beta
 
 Status: Accepted

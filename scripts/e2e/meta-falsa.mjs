@@ -39,7 +39,9 @@ const json = (res, status, corpo) => {
 }
 const erro = (res, code, message, subcode) => json(res, 400, { error: { message, type: "OAuthException", code, error_subcode: subcode, fbtrace_id: "teste" } })
 
-const hoje = () => new Date().toISOString().slice(0, 10)
+// O dia de hoje em Brasília, como o banco e a API: em UTC, depois das 21 h o "hoje" da Meta de mentira já era amanhã e os
+// últimos 7 dias da Prospecção saíam da janela da regra D2.
+const hoje = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" })
 const diasAtras = (dia) => Math.round((Date.parse(`${hoje()}T00:00:00Z`) - Date.parse(`${dia}T00:00:00Z`)) / 86_400_000)
 function* diasEntre(de, ate) {
   for (let d = new Date(`${de}T00:00:00Z`); d <= new Date(`${ate}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) yield d.toISOString().slice(0, 10)

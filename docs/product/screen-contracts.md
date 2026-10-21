@@ -3258,9 +3258,9 @@ Purpose: saber quem disputa o público da empresa, o que anuncia e como está no
 Entry: menu Mercado › Concorrentes (`/competitors`) · paleta · ferramentas da IA (Perguntar à IA e agentes · PD-116).
 Context: empresa aberta; o projeto (o site) e os concorrentes do banco. Perguntar à IA recebe o site, os concorrentes e os números de anúncios.
 User sees (abas no topo: Concorrentes · Anúncios · Tráfego · Palavras-chave · Backlinks · Posições · Auditoria do site):
-- **Sem projeto:** "Comece pelo site da empresa" com o campo e os três passos (site · concorrentes · acompanhar).
-- **Concorrentes (17M):** o projeto parado numa etapa (Continuar) · o limite do mês, se acabou · o site no Google (tráfego, palavras, autoridade, backlinks, valor do tráfego, tráfego por mês) · os concorrentes em cartões (dossiê curto, os quatro números de anúncios, plataformas) · os anúncios mais novos.
-- **17.1 Novo projeto** (`/competitors/novo`): o site, depois 1 Resumo do negócio (dossiê da empresa: a IA lê o site, a pessoa revisa; só o Administrador salva), 2 Concorrentes (sugeridos pelas palavras em comum, marcar, digitar, CSV; até 10), 3 Prompts de IA (levam ao Monitor de GEO), 4 Palavras-chave (as do site e as dos concorrentes; até 50). Rodapé Voltar · Pular · "Etapa N de 4" · Continuar; a etapa fica no banco.
+- **Sem projeto:** o painel vazio do Ubersuggest, "Adicione o site e veja quem disputa o seu público", com o campo e os três passos numerados (site · concorrentes · anúncios). "Adicionar site" cria o projeto e abre o fluxo (PD-159).
+- **Concorrentes (17M):** o projeto parado numa etapa (as 4 com o estado de cada uma e Continuar) ou, pronto, a etapa pulada com "Fazer agora" · o limite do mês, se acabou · o site no Google (tráfego, palavras, autoridade, backlinks, valor do tráfego, tráfego por mês) · os concorrentes em cartões (dossiê curto, os quatro números de anúncios, plataformas; sem página, "Encontrar a página") · os anúncios mais novos (sem página confirmada, o vazio leva a confirmar a de cada concorrente).
+- **17.1 Novo projeto** (`/competitors/novo` · PD-159): o site · configuração rápida (para quem é, o que ver primeiro; pulável) · "Gerando o resumo do negócio" com 3 passos de verdade (ler o site, escrever o resumo, encontrar os concorrentes) · 1 Resumo do negócio (cartões com lápis e polegar; a IA lê o site, a pessoa revisa; só o Administrador salva), 2 Sites concorrentes (sugeridos pelas buscas em comum, os 3 primeiros marcados, digitar, CSV; até 10), 3 Prompts de IA (temas e perguntas da IA, pergunta própria, CSV, o limite do espaço; vão para o Monitor de GEO), 4 Palavras-chave (as do site e as dos concorrentes; até 50) · projeto pronto (as 4 etapas com o que entrou, Revisar ou Fazer agora, e o passo que traz os anúncios). Topo: as 4 etapas com o estado, clicáveis. Rodapé ‹ · Pular · "Etapa N de 4" · Continuar. A etapa e o andamento (feita ou pulada) ficam no banco; quem já tem projeto abre onde parou ou no projeto pronto; `?etapa=N` abre uma etapa.
 - **17.2 Concorrente** (`/competitors/c/:id`): dossiê pela IA (resumo, público, oferta, diferenciais, temas, tom, brechas) · no Google · blog (5 temas mais novos) · páginas que anunciam (buscar pelo nome ou por outro nome, "É desta marca", tirar) · anúncios no ar.
 - **17.3 Anúncios** (`/competitors/anuncios`): por concorrente (ativos, novos em 7 dias, mediana no ar, formato que mais usa) · biblioteca com filtros Marca, Plataforma, Formato e Incluir encerrados; cada anúncio com criativo, página, texto, desde quando, onde roda e "Ver na biblioteca de anúncios".
 - **17.4 Telas do Ubersuggest:** Tráfego (visão geral, palavras-chave, páginas mais visitadas, sites semelhantes) · Palavras-chave (visão geral, ideias em 5 abas, ideias de conteúdo) · Backlinks (visão geral, oportunidades) · Posições (palavras do projeto, posição, variação, histórico, Conferir agora) · Auditoria do site (nota, páginas por status, velocidade no computador e no celular, problemas por gravidade com como resolver, verificações aprovadas, páginas com problema).
@@ -3268,7 +3268,19 @@ Primary actions: começar pelo site · confirmar concorrentes e páginas · busc
 Secondary actions: escrever o dossiê de novo · acompanhar o blog · exportar CSV · adicionar como concorrente.
 Output: concorrentes, páginas, palavras e acompanhamentos no banco; a consulta paga medida e no cache.
 Next: Monitor de GEO (etapa 3) · Tendências · Perguntar à IA.
-States: sem projeto · projeto pela metade · sem fornecedor ("Configuração pendente", por fonte: SEO ou anúncios) · limite do mês ("Limite do mês atingido") · fonte fora do ar (Tentar de novo) · sem páginas confirmadas · primeira coleta na fila · auditoria rodando (relê a cada 30 s).
+States: sem projeto · projeto pela metade · etapa pulada · sem fornecedor ("Configuração pendente", por fonte: SEO ou anúncios, com o que fazer enquanto isso) · sem IA (o resumo e os prompts levam a Integrações › Inteligência artificial e seguem à mão) · site que não abre · limite do mês ("Limite do mês atingido") · fonte fora do ar (Tentar de novo) · sem concorrente (Ver os sugeridos) · sem páginas confirmadas (Encontrar a página) · primeira coleta na fila · auditoria rodando (relê a cada 30 s).
+
+```
+17.1 Novo projeto (PD-159)
+painel vazio ─ Adicionar site ─► configuração rápida ─► gerando o resumo ─► 1 Resumo ─► 2 Sites concorrentes
+ [site____][Adicionar site]      Para quem é?          ▮▮▮ Lendo o site     cartões      ☑ 3 marcados, + URL, CSV
+ 1 site 2 concorrentes 3 anúncios O que ver primeiro?  ✓ 3 páginas lidas   ✎ 👍 👎       3/10 selecionados
+                                 (Pular)               ▮▮▮ Resumo          ─► 3 Prompts de IA ─► 4 Palavras-chave
+                                                       ▮▮▮ Concorrentes       temas | perguntas   ☑ N/50
+                                                       (lido enquanto        2 marcadas/tema
+                                                        a pessoa responde)  ─► Projeto pronto: ✓ ✓ – ✓ (Fazer agora)
+                                                                               [Ver os concorrentes]
+```
 
 ```
 Concorrentes                                [Adicionar concorrente] [Revisar o projeto]
@@ -3293,6 +3305,12 @@ Decision log
   Decision: as abas do Mercado ficam dentro de Concorrentes (o menu só tem Concorrentes e Tendências). A comparação lado a lado dos concorrentes no Google não entra no painel, para não pagar a visão de 10 domínios a cada abertura: o SEO de cada um fica no detalhe e nas telas de Tráfego e Backlinks com `?dominio=`. O cartão de anúncio é de domínio (o widget de criativo da biblioteca é de métrica da conta e não leva texto nem link externo). Sites semelhantes vira aba de Tráfego (no Ubersuggest só existe na etapa 2).
   Why: pedido do Arthur ("copiar o Ubersuggest 100%"), a reunião de 19/10 e o custo (PD-115).
   Impacts: `features/competitors/*` · `lib/conta/mercado.ts` · `server/rotas/mercado.ts`.
+- 2026-10-20 — **Onboard e delight: o Novo projeto como o do Ubersuggest (PD-159)**
+  Status: Implementado (conferido no e2e, sem DataForSEO e SearchAPI: os passos e as etapas aparecem com "Configuração pendente")
+  Date: 2026-10-20
+  Decision: o painel vazio vira o "Adicione seu domínio" do Ubersuggest e cria o projeto direto (sem pedir o site duas vezes). Entram a configuração rápida (2 perguntas puláveis), os 3 passos de verdade do "Gerando o resumo do negócio" (a leitura e os concorrentes começam quando o site entra), o resumo em cartões com lápis e polegar, os 3 concorrentes mais parecidos já marcados, a etapa 3 dentro do fluxo (temas e perguntas, 2 marcadas por tema) e o projeto pronto com o estado de cada etapa. Tese do delight: a pessoa vê o próprio mercado sendo montado à frente dela, passo a passo e de verdade; os momentos são as barras que sobem da marca enquanto um passo anda (azul, o "agora"), os concorrentes e as perguntas entrando em sequência curta (40 ms por linha, até 10) e as barras subindo uma vez no projeto pronto, tudo parado com movimento reduzido. Título da etapa no centro, como o Ubersuggest, sem o selo com a marca acima (seria rótulo acima de título, PD-046): o domínio fica no caminho.
+  Why: pedido do Arthur ("Usa onboard e delight nos competidores. Era pra fazer igual Ubersuggest"); o "aha" é ver os concorrentes e os anúncios deles, então o fluxo adianta a busca, não trava em etapa e termina no passo que traz os anúncios.
+  Impacts: `features/competitors/novo-projeto-screen.tsx` · `features/competitors/etapas-do-projeto.tsx` · `features/competitors/competitors-screen.tsx` · `features/competitors/componentes.tsx` (`BarrasQueSobem`) · `features/competitors/concorrente-screen.tsx` (`#paginas`) · `lib/conta/mercado.ts` · `lib/conta/dossie.ts` · `server/rotas/mercado.ts` · `server/rotas/dossie.ts` · `styles/globals.css` · migration `20261020190000_mercado_andamento_do_projeto.sql`.
 
 ---
 

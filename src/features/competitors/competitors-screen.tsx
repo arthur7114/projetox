@@ -1,3 +1,4 @@
+import { Check } from "lucide-react"
 import { useState, type FormEvent } from "react"
 import { Link, useNavigate } from "react-router"
 
@@ -16,9 +17,11 @@ import { widgetMensal } from "@/features/competitors/widgets"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import {
   adicionarConcorrentes,
+  CHAVES_DAS_ETAPAS,
   compacto,
   dominioDe,
   ETAPAS,
+  ETAPAS_EM_FRASE,
   reais,
   rotuloDaPlataforma,
   textoDaFalha,
@@ -68,6 +71,7 @@ function Concorrentes({ empresa }: { empresa: EmpresaReal }) {
   if (!dados.projeto) return <Comeco empresa={empresa} />
 
   const p = dados.projeto
+  const puladas = CHAVES_DAS_ETAPAS.map((k, i) => (p.etapas[k] === "pulada" ? i : -1)).filter((i) => i >= 0)
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <CabecalhoDoMercado
@@ -78,25 +82,50 @@ function Concorrentes({ empresa }: { empresa: EmpresaReal }) {
             <Button size="sm" onClick={() => setAdicionar(true)}>
               Adicionar concorrente
             </Button>
-            <Link to="/competitors/novo" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
-              {p.etapa < 5 ? "Continuar o projeto" : "Revisar o projeto"}
-            </Link>
+            {p.etapa >= 5 && (
+              <Link to="/competitors/novo" className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>
+                Revisar o projeto
+              </Link>
+            )}
           </>
         }
       />
 
-      {p.etapa < 5 && (
+      {p.etapa < 5 ? (
         <Card size="sm">
-          <CardContent className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm">
-              <span className="font-medium">O projeto parou na etapa {p.etapa} de 4</span>
-              <span className="text-muted-foreground"> · {ETAPAS[Math.max(0, p.etapa - 1)]}</span>
-            </p>
+          <CardContent className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <div className="flex min-w-0 flex-col gap-2">
+              <p className="text-sm font-medium">
+                O projeto parou na etapa {p.etapa} de 4: {ETAPAS_EM_FRASE[Math.max(0, p.etapa - 1)]}
+              </p>
+              <ol className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground" aria-label="Etapas do projeto">
+                {ETAPAS.map((nome, i) => {
+                  const estado = p.etapas[CHAVES_DAS_ETAPAS[i]]
+                  return (
+                    <li key={nome} className={cn("flex items-center gap-1", estado === "feita" && "text-foreground")}>
+                      {estado === "feita" ? <Check aria-hidden className="size-3.5 text-emerald-700" /> : <span className="tabular-nums">{i + 1}</span>}
+                      {nome}
+                      {estado === "pulada" && " (pulada)"}
+                      <span className="sr-only">{estado === "feita" ? ", feita" : estado === "pulada" ? "" : ", a fazer"}</span>
+                    </li>
+                  )
+                })}
+              </ol>
+            </div>
             <Link to="/competitors/novo" className={cn(buttonVariants({ size: "sm" }))}>
               Continuar
             </Link>
           </CardContent>
         </Card>
+      ) : (
+        puladas.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {puladas.length === 1 ? "Etapa pulada" : "Etapas puladas"}: {puladas.map((i) => ETAPAS_EM_FRASE[i]).join(" e ")}.{" "}
+            <Link to={`/competitors/novo?etapa=${puladas[0] + 1}`} className={LINK}>
+              Fazer agora
+            </Link>
+          </p>
+        )
       )}
       {dados.limiteAtingido && <EstadoDaConsulta erro="limite_do_mes" />}
 
@@ -109,7 +138,7 @@ function Concorrentes({ empresa }: { empresa: EmpresaReal }) {
   )
 }
 
-/** Sem projeto: o começo pelo site, como o painel vazio do Ubersuggest. */
+/** Sem projeto: o painel vazio do Ubersuggest ("Adicione seu domínio"), com o campo e os três passos numerados. */
 function Comeco({ empresa }: { empresa: EmpresaReal }) {
   const navigate = useNavigate()
   const [site, setSite] = useState("")
@@ -123,48 +152,51 @@ function Comeco({ empresa }: { empresa: EmpresaReal }) {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <CabecalhoDoMercado titulo="Concorrentes" detalhe={empresa.nome} />
       <Card>
-        <CardContent className="flex flex-col gap-6 py-2">
-          <div className="flex flex-col gap-2">
-            <h2 className="font-heading text-xl font-semibold tracking-tight">Comece pelo site da empresa</h2>
-            <p className="max-w-prose text-sm text-muted-foreground">
-              Com o site, a IA monta o resumo do negócio e sugerimos os concorrentes. Para cada um, você vê o que ele anuncia na Meta, no Google e no LinkedIn, o tráfego e as palavras dele no Google, e os temas novos do blog.
-            </p>
-          </div>
-          <form onSubmit={enviar} className="flex flex-col gap-2">
-            <Label htmlFor="site-da-empresa">Endereço do site</Label>
-            <div className="flex flex-wrap gap-2">
-              <Input id="site-da-empresa" value={site} onChange={(e) => setSite(e.target.value)} placeholder="suaempresa.com.br" className="min-w-60 flex-1" aria-invalid={!!falha} />
-              <Button type="submit" disabled={!site.trim()}>
-                Começar
-              </Button>
+        <CardContent className="flex flex-col gap-8 py-2 lg:py-4">
+          <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-5 text-center">
+            <div className="flex flex-col gap-2">
+              <h2 className="font-heading text-xl font-semibold text-balance">Adicione o site e veja quem disputa o seu público</h2>
+              <p className="text-sm text-pretty text-muted-foreground">A IA lê o site, monta o resumo do negócio e encontra os concorrentes. Depois, o que eles anunciam chega aqui todo dia.</p>
             </div>
-            {falha && (
-              <p role="alert" className="text-xs text-destructive">
-                {falha}
-              </p>
-            )}
-          </form>
-        </CardContent>
-      </Card>
-      <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {[
-          ["Adicione o site", "O resumo do negócio, o tráfego e as palavras do seu site no Google."],
-          ["Confirme os concorrentes", "Sugeridos pelas palavras em comum; marque, digite ou importe um CSV."],
-          ["Acompanhe", "Os anúncios deles todo dia, a sua posição no Google toda semana e os temas novos dos blogs."],
-        ].map(([t, d], i) => (
-          <li key={t}>
-            <Card size="sm" className="h-full">
-              <CardContent className="flex gap-3">
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs tabular-nums">{i + 1}</span>
+            <form onSubmit={enviar} className="flex w-full flex-col gap-2 text-left">
+              <Label htmlFor="site-da-empresa" className="sr-only">
+                Endereço do site
+              </Label>
+              <div className="flex flex-wrap gap-2">
+                <Input id="site-da-empresa" value={site} onChange={(e) => setSite(e.target.value)} placeholder="suaempresa.com.br" className="min-w-0 flex-1 basis-56" aria-invalid={!!falha} aria-describedby={falha ? "erro-do-site-da-empresa" : undefined} />
+                <Button type="submit" disabled={!site.trim()}>
+                  Adicionar site
+                </Button>
+              </div>
+              {falha && (
+                <p id="erro-do-site-da-empresa" role="alert" className="text-xs text-destructive">
+                  {falha}
+                </p>
+              )}
+            </form>
+          </div>
+          <ol className="grid grid-cols-1 border-t border-border pt-6 md:grid-cols-3 md:divide-x md:divide-border">
+            {[
+              ["Adicione o site", "A IA monta o resumo do negócio e você vê o site no Google."],
+              ["Confirme os concorrentes", "Sugeridos pelas buscas em comum. Marque, digite ou importe um CSV."],
+              ["Veja os anúncios", "O que cada um anuncia na Meta, no Google e no LinkedIn, todo dia."],
+            ].map(([t, d], i) => (
+              <li key={t} className="flex gap-3 py-3 md:px-6 md:py-0 md:first:pl-0 md:last:pr-0">
+                <span className="font-heading text-2xl leading-none font-semibold text-muted-foreground tabular-nums" aria-hidden>
+                  {i + 1}
+                </span>
                 <span className="flex flex-col gap-1">
-                  <span className="text-sm font-medium">{t}</span>
+                  <span className="text-sm font-medium">
+                    <span className="sr-only">Passo {i + 1}: </span>
+                    {t}
+                  </span>
                   <span className="text-sm text-muted-foreground">{d}</span>
                 </span>
-              </CardContent>
-            </Card>
-          </li>
-        ))}
-      </ol>
+              </li>
+            ))}
+          </ol>
+        </CardContent>
+      </Card>
     </div>
   )
 }
@@ -232,8 +264,20 @@ function ListaDeConcorrentes({ concorrentes, adicionar }: { concorrentes: Concor
         Concorrentes
       </h2>
       {concorrentes.length === 0 ? (
-        <Lacuna titulo="Nenhum concorrente ainda" acao={<Button size="sm" onClick={adicionar}>Adicionar concorrente</Button>}>
-          Continue o projeto para ver os sugeridos pelo seu site, ou digite o endereço de um concorrente.
+        <Lacuna
+          titulo="Nenhum concorrente ainda"
+          acao={
+            <div className="flex flex-wrap gap-2">
+              <Link to="/competitors/novo?etapa=2" className={cn(buttonVariants({ size: "sm" }))}>
+                Ver os sugeridos
+              </Link>
+              <Button size="sm" variant="outline" onClick={adicionar}>
+                Adicionar concorrente
+              </Button>
+            </div>
+          }
+        >
+          A The Growth sugere os sites que disputam as mesmas buscas que o seu. Ou digite o endereço de um concorrente que você já conhece.
         </Lacuna>
       ) : (
         <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -253,10 +297,15 @@ function ListaDeConcorrentes({ concorrentes, adicionar }: { concorrentes: Concor
                   {c.paginas.length > 0 ? (
                     <IndicadoresDosAnuncios i={c.anuncios} />
                   ) : (
-                    <p className="text-sm text-muted-foreground">Nenhuma página que anuncia confirmada.</p>
+                    <p className="text-sm text-muted-foreground">
+                      Sem página que anuncia confirmada.{" "}
+                      <Link to={`/competitors/c/${c.id}#paginas`} className={LINK}>
+                        Encontrar a página
+                      </Link>
+                    </p>
                   )}
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-muted-foreground">
-                    <span>{c.paginas.length ? c.paginas.map((p) => rotuloDaPlataforma(p.plataforma)).filter((x, i, a) => a.indexOf(x) === i).join(" · ") : "Sem páginas"}</span>
+                    <span>{c.paginas.map((p) => rotuloDaPlataforma(p.plataforma)).filter((x, i, a) => a.indexOf(x) === i).join(" · ")}</span>
                     <Link to={`/competitors/c/${c.id}`} className={`text-sm ${LINK}`}>
                       Abrir
                     </Link>
@@ -274,7 +323,34 @@ function ListaDeConcorrentes({ concorrentes, adicionar }: { concorrentes: Concor
 function AnunciosRecentes({ empresa, mercado }: { empresa: EmpresaReal; mercado: MercadoDaEmpresa }) {
   const temPaginas = mercado.concorrentes.some((c) => c.paginas.length > 0)
   const { dados, erro, recarregar } = useAnuncios(empresa.id, {})
-  if (!temPaginas) return null
+  // Com concorrentes e sem página confirmada: o vazio diz o passo que traz os anúncios.
+  if (!temPaginas) {
+    if (!mercado.concorrentes.length) return null
+    const primeiros = mercado.concorrentes.slice(0, 3)
+    return (
+      <section aria-labelledby="anuncios-recentes" className="flex flex-col gap-3">
+        <h2 id="anuncios-recentes" className="font-heading text-base font-semibold tracking-tight">
+          Anúncios mais novos
+        </h2>
+        {!mercado.configurado.anuncios ? (
+          <EstadoDaConsulta erro="mercado_sem_configuracao" fonte="anuncios" />
+        ) : (
+          <Lacuna titulo="Os anúncios dos concorrentes aparecem aqui">
+            <p>Confirme a página que anuncia por cada concorrente. A primeira coleta começa logo depois; as próximas, todo dia de madrugada.</p>
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              {primeiros.map((c) => (
+                <li key={c.id}>
+                  <Link to={`/competitors/c/${c.id}#paginas`} className={LINK}>
+                    Confirmar a página de {c.nome}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Lacuna>
+        )}
+      </section>
+    )
+  }
   const lista = dados?.anuncios ?? []
   return (
     <section aria-labelledby="anuncios-recentes" className="flex flex-col gap-3">
