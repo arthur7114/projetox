@@ -3,11 +3,11 @@ import { useEffect } from "react"
 
 import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { CURVA, DURACAO } from "@/components/movimento/tokens"
-import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { RespostaDaIa } from "@/features/ask-ai/resposta-da-ia"
 import { CorpoDoRelatorioView } from "@/features/reports/components/corpo-do-relatorio"
 import { porQuem } from "@/features/reports/textos"
 import { useMetasReais } from "@/lib/conta/dados"
@@ -153,7 +153,9 @@ export function ExecucaoDialog({
             {x.estado === "ok" && corpo?.tipo === "resumo_ia" && (
               <div className="flex flex-col gap-3" data-slot="resumo-resultado">
                 <p className="rounded-md bg-muted/60 px-3 py-2 text-xs text-muted-foreground">Instrução: {corpo.instrucao}</p>
-                <AnswerBlocks a={corpo.resposta} onNavigate={onFechar} />
+                {/* A resposta da IA no mesmo desenho do Início e do Perguntar à IA (PD-165): o autor, a resposta curta, os
+                    widgets, a evidência e as ações, pronta (é um retrato, não chega por palavra). */}
+                <RespostaDaIa mensagem={{ id: x.id, role: "assistant", parts: [{ type: "data-answer", data: corpo.resposta }] }} respondendo={false} aoVivo={false} ultima onNavegar={onFechar} />
               </div>
             )}
             {x.estado === "ok" && (
