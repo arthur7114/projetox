@@ -1,8 +1,10 @@
-import { ArrowRight, MoreHorizontal, Star } from "lucide-react"
+import { ArrowRight, ArrowUpRight, MoreHorizontal, Plug, Star } from "lucide-react"
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router"
 
 import { StatusNote } from "@/components/domain/status-note"
+import { Cascata, LinhaEmCascata } from "@/components/movimento/cascata"
+import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
@@ -20,11 +22,16 @@ import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { formatar } from "@/lib/conta/metricas"
 import { useFavoritos } from "@/lib/favoritos"
 import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // 16 Dashboards (PD-070 · PD-091 · PD-145 · contrato 16): a central da empresa aberta. No topo, a conversa ("o que você
 // quer saber?"): enquanto a pessoa escreve, os modelos prontos que respondem aparecem embaixo; enviar abre a conversa
 // com a IA que monta o dashboard (16.2). Ao lado, os favoritos. Embaixo, a galeria dos modelos prontos por tema (com
 // dois números do período, ou o conector que falta · PD-095) e os dashboards que alguém da empresa pediu à IA.
+//
+// Passada visual (PD-162 · PD-163): a caixa de conversa é o objeto mais alto da tela e fica fora de cartão (a conversa
+// não mora em cartão); os modelos são cartões-link que sobem 2 px no hover e mostram a seta, com os dois números em
+// Poppins rolando quando entram na tela; a galeria entra em cascata uma vez (trocar o tema não reanima).
 
 const LINK = "rounded-sm font-medium text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
 
@@ -94,11 +101,11 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <header className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl font-semibold">Dashboards</h1>
-          <p className="text-sm text-muted-foreground">{dadoAte ? `${periodo.rotulo} · ${maiuscula(dadoAte)}` : periodo.rotulo}</p>
+          <h1 className={TIPO.titulo}>Dashboards</h1>
+          <p className="text-[13px]/[18px] text-ink-2">{dadoAte ? `${periodo.rotulo} · ${maiuscula(dadoAte)}` : periodo.rotulo}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {temDado(conexao) && (
@@ -116,35 +123,41 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
       {/* Sem dado da Meta Ads, ou com a fonte em falha: a lacuna de sempre (PD-030), e a lista continua abaixo. */}
       {fontes && (!temDado(conexao) || conexao.estado !== "ativa") && <LacunaDaFonte empresa={empresa} conexao={conexao} />}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <section aria-labelledby="o-que-saber" className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4">
-          <h2 id="o-que-saber" className="font-heading text-base font-semibold tracking-tight">
+      <div className="-mt-2 grid grid-cols-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+        {/* A conversa não mora em cartão (DESIGN.md › The Chat Is The Page Rule): a caixa é o objeto mais alto da tela. */}
+        <section aria-labelledby="o-que-saber" className="flex min-w-0 flex-col gap-3">
+          <h2 id="o-que-saber" className={TIPO.secao}>
             O que você quer saber?
           </h2>
-          <Suspense fallback={<Skeleton className="h-24 w-full" />}>
-            <CaixaDeConversa
-              id="pedido-de-dashboard"
-              valor={pedido}
-              onValor={setPedido}
-              onEnviar={(m) => enviar(m.text)}
-              placeholder="Ex.: quanto custa cada resultado por campanha?"
-              rotulo="O que você quer saber?"
-              sugestoes={pedido ? [] : sugestoes}
-              onSugestao={(s) => setPedido(s)}
-              sugestoesAbaixo
-              rodape="Enviar abre a conversa com a IA, que monta o dashboard com o dado da Meta Ads."
-            />
-          </Suspense>
+          <div className="max-w-[45rem]">
+            <Suspense fallback={<Skeleton className="h-28 w-full rounded-xl" />}>
+              <CaixaDeConversa
+                id="pedido-de-dashboard"
+                valor={pedido}
+                onValor={setPedido}
+                onEnviar={(m) => enviar(m.text)}
+                placeholder="Ex.: quanto custa cada resultado por campanha?"
+                rotulo="O que você quer saber?"
+                sugestoes={pedido ? [] : sugestoes}
+                onSugestao={(s) => setPedido(s)}
+                sugestoesAbaixo
+                rodape="Enviar abre a conversa com a IA, que monta o dashboard com o dado da Meta Ads."
+              />
+            </Suspense>
+          </div>
           {pedido.trim() && (
-            <div className="flex flex-col gap-2" aria-live="polite">
+            <div className="flex max-w-[45rem] flex-col gap-2" aria-live="polite">
               <p className="text-xs text-muted-foreground">{recomendados.length ? "Prontos que respondem" : "Nenhum pronto responde a isso: envie e a IA monta um."}</p>
               {recomendados.length > 0 && (
                 <ul aria-label="Prontos que respondem" className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {recomendados.map((m) => (
-                    <li key={m.id}>
-                      <Link to={`/dashboards/${m.id}`} className="flex h-full flex-col gap-0.5 rounded-lg border px-3 py-2 text-sm outline-none hover:border-foreground/20 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring">
+                  {recomendados.map((m, i) => (
+                    <li key={m.id} className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-1 motion-safe:duration-200" style={{ animationDelay: `${i * 40}ms`, animationFillMode: "backwards" }}>
+                      <Link
+                        to={`/dashboards/${m.id}`}
+                        className="flex h-full flex-col gap-0.5 rounded-lg bg-card px-3 py-2 text-sm shadow-e1 outline-none transition-[box-shadow,translate] duration-(--dur-2) hover:-translate-y-0.5 hover:shadow-e2 focus-visible:ring-2 focus-visible:ring-ring"
+                      >
                         <span className="font-medium">{m.titulo}</span>
-                        <span className="line-clamp-2 text-xs text-muted-foreground">{m.estado === "precisa" ? precisaDe(m.falta) : m.descricao}</span>
+                        <span className="line-clamp-2 text-xs text-ink-2">{m.estado === "precisa" ? precisaDe(m.falta) : m.descricao}</span>
                       </Link>
                     </li>
                   ))}
@@ -154,19 +167,25 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
           )}
         </section>
 
-        <section aria-labelledby="favoritos" className="flex min-w-0 flex-col gap-2 rounded-xl border bg-card p-4">
-          <h2 id="favoritos" className="font-heading text-base font-semibold tracking-tight">
+        <section aria-labelledby="favoritos" className="flex min-w-0 flex-col gap-3">
+          <h2 id="favoritos" className={TIPO.secao}>
             Favoritos
           </h2>
           {favoritosNaTela.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Marque a estrela de um dashboard para ele ficar aqui.</p>
+            <p className="flex items-start gap-2 text-[13px]/[18px] text-muted-foreground">
+              <Star aria-hidden className="mt-px size-3.5 shrink-0" />
+              Marque a estrela de um dashboard para ele ficar aqui.
+            </p>
           ) : (
-            <ul aria-label="Dashboards favoritos" className="-mx-2 flex flex-col">
+            <ul aria-label="Dashboards favoritos" className="flex flex-col overflow-hidden rounded-xl bg-card shadow-e1">
               {favoritosNaTela.map((f) => (
-                <li key={f.id}>
-                  <Link to={`/dashboards/${f.id}`} className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring">
-                    <span className="truncate">{f.titulo}</span>
-                    <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                <li key={f.id} className="border-b border-border/70 last:border-b-0">
+                  <Link to={`/dashboards/${f.id}`} className="group flex h-10 items-center justify-between gap-2 px-3 text-sm outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Star aria-hidden className="size-3.5 shrink-0 fill-current text-foreground" />
+                      <span className="truncate">{f.titulo}</span>
+                    </span>
+                    <ArrowRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-(--dur-2) group-hover:translate-x-0.5 group-hover:text-foreground" />
                   </Link>
                 </li>
               ))}
@@ -176,18 +195,18 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
       </div>
 
       {erro && !dados ? (
-        <p role="alert" className="rounded-xl border bg-card px-4 py-6 text-sm text-muted-foreground">
+        <p role="alert" className="rounded-xl bg-card px-5 py-6 text-sm text-ink-2 shadow-e1">
           {textoDoErro(erro, "Não foi possível ler os dashboards agora.")}{" "}
           <button type="button" className={LINK} onClick={() => void recarregar()}>
             Tentar de novo
           </button>
         </p>
       ) : (
-        <div className="flex flex-col gap-6">
-          <section aria-labelledby="modelos-prontos" className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-col gap-8">
+          <section aria-labelledby="modelos-prontos" className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="modelos-prontos" className="font-heading text-base font-semibold tracking-tight">
-                Modelos prontos{modelos.length ? ` · ${modelos.length}` : ""}
+              <h2 id="modelos-prontos" className={TIPO.secao}>
+                Modelos prontos{modelos.length ? <span className="font-normal text-muted-foreground tabular-nums"> · {modelos.length}</span> : null}
               </h2>
               {temas.length > 1 && (
                 <Tabs value={tema} onValueChange={(v) => setTema(v as TemaDoModelo | "todos")} className="max-w-full min-w-0">
@@ -203,35 +222,51 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
               )}
             </div>
             {!dados ? (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy aria-label="Carregando os modelos">
                 {[0, 1, 2, 3, 4, 5].map((i) => (
-                  <Skeleton key={i} className="h-32 w-full" />
+                  <div key={i} className="flex h-44 flex-col gap-2.5 rounded-xl bg-card p-4 shadow-e1">
+                    <Skeleton className="h-4 w-36" />
+                    <Skeleton className="h-3 w-full" />
+                    <Skeleton className="h-3 w-2/3" />
+                    <div className="mt-auto flex gap-6">
+                      <Skeleton className="h-6 w-20" />
+                      <Skeleton className="h-6 w-16" />
+                    </div>
+                  </div>
                 ))}
               </div>
             ) : (
-              <ul aria-label="Modelos prontos" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {naGaleria.map((d) => (
-                  <CartaoDoModelo key={d.id} d={d} moeda={moeda} favorito={favoritos.eFavorito(d.id)} onFavorito={() => favoritos.alternar(d.id)} />
-                ))}
-              </ul>
+              <Cascata>
+                <ul aria-label="Modelos prontos" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {naGaleria.map((d, i) => (
+                    <CartaoDoModelo key={d.id} i={i} d={d} moeda={moeda} favorito={favoritos.eFavorito(d.id)} onFavorito={() => favoritos.alternar(d.id)} />
+                  ))}
+                </ul>
+              </Cascata>
             )}
           </section>
 
-          <section aria-labelledby="seus-dashboards" className="flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4">
-            <h2 id="seus-dashboards" className="font-heading text-base font-semibold tracking-tight">
-              {dados?.salvos.length ? `Seus dashboards · ${dados.salvos.length}` : "Seus dashboards"}
+          <section aria-labelledby="seus-dashboards" className="flex min-w-0 flex-col gap-4">
+            <h2 id="seus-dashboards" className={TIPO.secao}>
+              {dados?.salvos.length ? (
+                <>
+                  Seus dashboards<span className="font-normal text-muted-foreground tabular-nums"> · {dados.salvos.length}</span>
+                </>
+              ) : (
+                "Seus dashboards"
+              )}
             </h2>
             {!dados ? (
-              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-16 w-full rounded-xl" />
             ) : dados.salvos.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="rounded-xl bg-card px-5 py-4 text-sm text-ink-2 shadow-e1">
                 Diga o que quer saber na conversa acima e a IA monta com o dado da Meta Ads.{" "}
                 <Link to="/dashboards/novo" className={LINK}>
                   Criar dashboard
                 </Link>
               </p>
             ) : (
-              <ul aria-label="Seus dashboards" className="-mx-3 flex flex-col divide-y divide-border/70">
+              <ul aria-label="Seus dashboards" className="flex flex-col overflow-hidden rounded-xl bg-card shadow-e1">
                 {dados.salvos.map((d) => (
                   <LinhaDoSalvo
                     key={d.id}
@@ -290,40 +325,53 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
 function Estrela({ titulo, favorito, onFavorito, className }: { titulo: string; favorito: boolean; onFavorito: () => void; className?: string }) {
   return (
     <Button variant="ghost" size="icon-xs" onClick={onFavorito} aria-pressed={favorito} aria-label={favorito ? `Tirar ${titulo} dos favoritos` : `Favoritar ${titulo}`} className={cn("z-10 text-muted-foreground", className)}>
-      <Star className={cn(favorito && "fill-current text-foreground")} />
+      <Star className={cn("transition-[color,fill] duration-(--dur-2)", favorito && "fill-current text-foreground")} />
     </Button>
   )
 }
 
-/** O cartão do modelo pronto: o link cobre o cartão; nome, para quem, as fontes e os dois números (ou o que falta). */
-function CartaoDoModelo({ d, moeda, favorito, onFavorito }: { d: PredefinidoNaLista; moeda: string; favorito: boolean; onFavorito: () => void }) {
+/**
+ * O cartão do modelo pronto (cartão-link · direção visual › 3.3): o link cobre o cartão; nome, o que mostra, os dois
+ * números do período em Poppins (rolando quando entram na tela) ou o conector que falta, e embaixo para quem e as
+ * fontes. Hover: sobe 2 px com a sombra do nível 2 e mostra a seta.
+ */
+function CartaoDoModelo({ i, d, moeda, favorito, onFavorito }: { i: number; d: PredefinidoNaLista; moeda: string; favorito: boolean; onFavorito: () => void }) {
   return (
-    <li className="group relative flex min-h-32 flex-col gap-1 rounded-xl border bg-card p-4 pr-10 transition-colors hover:border-foreground/20 has-focus-visible:ring-2 has-focus-visible:ring-ring">
-      <Link to={`/dashboards/${d.id}`} className="font-heading text-sm font-semibold tracking-tight outline-none after:absolute after:inset-0 after:rounded-xl">
+    <LinhaEmCascata
+      i={i}
+      className="group relative flex min-h-44 flex-col gap-1 rounded-xl bg-card p-4 shadow-e1 transition-[box-shadow,translate] duration-(--dur-2) ease-out hover:-translate-y-0.5 hover:shadow-e2 has-focus-visible:ring-2 has-focus-visible:ring-ring motion-reduce:hover:translate-y-0"
+    >
+      <Link to={`/dashboards/${d.id}`} className="pr-8 text-sm/5 font-semibold outline-none after:absolute after:inset-0 after:rounded-xl">
         {d.titulo}
       </Link>
-      <p className="line-clamp-2 text-sm text-muted-foreground">{d.descricao}</p>
-      <p className="text-xs text-muted-foreground">
-        {d.paraQuem} · {nomesDasFontes(fontesDaLinha(d))}
-      </p>
-      <div className="mt-auto pt-2">
+      <p className="line-clamp-2 text-[13px]/[18px] text-ink-2">{d.descricao}</p>
+      <div className="mt-auto pt-3">
         {d.estado === "precisa" ? (
-          <span className="text-xs text-foreground">{precisaDe(d.falta)}</span>
+          <span className="flex items-center gap-1.5 text-[13px]/[18px] text-foreground">
+            <Plug aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+            <span>{precisaDe(d.falta)}</span>
+          </span>
         ) : d.estado === "sincronizando" ? (
-          <span className="text-xs text-muted-foreground">Importando o histórico</span>
+          <span className="text-[13px]/[18px] text-muted-foreground">Importando o histórico</span>
         ) : (
           <span className="flex gap-6">
             {d.numeros.map((n) => (
-              <span key={n.metrica} className="flex min-w-0 flex-col">
-                <span className="text-sm font-semibold tabular-nums">{formatar(n.unidade, n.atual, moeda)}</span>
+              <span key={n.metrica} className="flex min-w-0 flex-col gap-0.5">
+                <NumeroQueRola valor={formatar(n.unidade, n.atual, moeda)} className={TIPO.kpiCompacto} />
                 <span className="truncate text-xs text-muted-foreground">{n.rotulo}</span>
               </span>
             ))}
           </span>
         )}
       </div>
+      <p className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-xs text-muted-foreground">
+        <span className="min-w-0 truncate">
+          {d.paraQuem} · {nomesDasFontes(fontesDaLinha(d))}
+        </span>
+        <ArrowUpRight aria-hidden className="size-3.5 shrink-0 opacity-0 transition-[opacity,translate] duration-(--dur-2) group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground group-hover:opacity-100" />
+      </p>
       <Estrela titulo={d.titulo} favorito={favorito} onFavorito={onFavorito} className="absolute top-3 right-3" />
-    </li>
+    </LinhaEmCascata>
   )
 }
 
@@ -352,11 +400,11 @@ function LinhaDoSalvo({
   const quando = `criado ${d.autor ? `por ${d.autor} ` : ""}em ${criado}${atualizado !== criado ? `, atualizado em ${atualizado}` : ""}`
   const links = d.links > 0 ? `, ${d.links === 1 ? "compartilhado" : `${d.links} links ativos`}` : ""
   return (
-    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 rounded-xl px-3 py-3 hover:bg-muted/60">
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-border/70 px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/60">
       <Link to={`/dashboards/${d.id}`} className="flex min-w-0 flex-col gap-0.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="font-heading text-base font-semibold tracking-tight">{d.titulo}</span>
-        {(d.pedido || d.descricao) && <span className="truncate text-sm text-muted-foreground">{d.pedido ? `“${d.pedido}”` : d.descricao}</span>}
-        <span className="text-xs text-muted-foreground">
+        <span className="text-sm/5 font-semibold">{d.titulo}</span>
+        {(d.pedido || d.descricao) && <span className="truncate text-[13px]/[18px] text-ink-2">{d.pedido ? `“${d.pedido}”` : d.descricao}</span>}
+        <span className="text-xs text-muted-foreground tabular-nums">
           {d.pecas} {d.pecas === 1 ? "peça" : "peças"}
           {links} · {quando}
         </span>

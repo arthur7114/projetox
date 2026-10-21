@@ -1,22 +1,18 @@
-import { MoreHorizontal } from "lucide-react"
 import { lazy, Suspense, useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router"
 
 import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
-import { GoalStatusPill } from "@/components/domain/goal-status-pill"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { FaixaDaFonte, LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { GradeDeWidgets } from "@/components/widgets/widget"
+import { CartaoDaMeta, EsqueletoDasMetas, GRADE_DAS_METAS } from "@/features/goals/cartao-da-meta"
 import { widgetsDasMetas } from "@/features/goals/visual-das-metas"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { chamarApi } from "@/lib/conta/api"
@@ -25,6 +21,7 @@ import { useIa } from "@/lib/conta/ia"
 import { decorridoDoMes, formatar, lerMeta, metricas, metricasComMeta, REGRAS, somar, valorDe, type DefinicaoDaMetrica } from "@/lib/conta/metricas"
 import { hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
+import { TIPO } from "@/styles/tipo"
 
 // 07 Metas (Q81 A · PD-054 · PD-083 · PD-087 · PD-150 · PD-151): metas do mês corrente sobre a Meta Ads. No topo, a
 // conversa: a pessoa diz o que quer alcançar (ou pede sugestão) e aceita as metas que a IA propõe. Depois, o visual
@@ -177,11 +174,11 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
   const resumo = !metas ? null : lista.length === 0 ? `Nenhuma meta em ${nomeDoMes(mes.mes)}` : `${noAlvo} de ${lista.length} no alvo`
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <header className="relative flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl font-semibold">Metas</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className={TIPO.titulo}>Metas</h1>
+          <p className="text-[13px]/[18px] text-ink-2">
             {resumo ?? (erroDasMetas ? "Metas do mês" : "Carregando")}
             {comDado && ` · Meta Ads ${frescorDaFonte(conexao)}`}
           </p>
@@ -193,20 +190,21 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
       </header>
       {comDado ? <FaixaDaFonte empresa={empresa} conexao={conexao} /> : <LacunaDaFonte empresa={empresa} conexao={conexao} />}
 
-      <section aria-labelledby="metas-conversa" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-        <h2 id="metas-conversa" className="font-heading text-base font-semibold tracking-tight">
+      {/* Criar e ajustar conversando, no topo (PD-150). A conversa não mora em cartão: a caixa é o objeto mais alto. */}
+      <section aria-labelledby="metas-conversa" className="-mt-2 flex flex-col gap-3">
+        <h2 id="metas-conversa" className={TIPO.secao}>
           Definir conversando
         </h2>
         {ia.dados && !ia.dados.ligada ? (
-          <p className="text-sm">
+          <p className="max-w-[45rem] rounded-xl bg-card px-4 py-3 text-sm shadow-e1">
             <span className="font-medium">A IA ainda não está ligada no espaço.</span> Use as sugestões pelo histórico abaixo ou{" "}
-            <Link to="/integrations?categoria=ia" className="font-medium text-link underline-offset-4 hover:underline">
+            <Link to="/integrations?categoria=ia" className="rounded-sm font-medium text-link underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
               ligue a IA em Integrações
             </Link>
             .
           </p>
         ) : (
-          <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+          <Suspense fallback={<Skeleton className="h-24 w-full max-w-[45rem] rounded-xl" />}>
             <MetasPorConversa
               empresa={empresa.id}
               defs={defs}
@@ -228,7 +226,7 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
           </Suspense>
         )}
         {avisoDaIa && (
-          <p role="alert" className="text-xs text-destructive">
+          <p role="alert" className="text-xs text-bad">
             {avisoDaIa}
           </p>
         )}
@@ -239,102 +237,95 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
       ) : comDado && !midia && erroDaMidia ? (
         <FalhaDeLeitura oque="os números da Meta Ads do mês" erro={erroDaMidia} tentar={lerMidia} />
       ) : !metas || (comDado && !midia) ? (
-        <Skeleton className="h-48 w-full" />
+        <EsqueletoDasMetas />
       ) : (
         <>
-          {visuais.length > 0 && <GradeDeWidgets widgets={visuais} cx={{ moeda, somenteLeitura: false, compacto: false }} />}
+          {/* Cada meta como cartão (PD-171): o valor em Poppins, a régua com o ritmo e o status em cor, forma e palavra. */}
           {lista.length > 0 && (
-            <Card className="gap-0 py-0">
-              <Table aria-label={`Metas de ${nomeDoMes(mes.mes)}`}>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead scope="col">Métrica</TableHead>
-                    <TableHead scope="col" className="text-right">Alvo</TableHead>
-                    <TableHead scope="col" className="text-right">Atual</TableHead>
-                    <TableHead scope="col">Distância</TableHead>
-                    <TableHead scope="col">Status</TableHead>
-                    <TableHead scope="col"><span className="sr-only">Ações</span></TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {leituras.map(({ m, def, atual, leitura }) => (
-                    <TableRow key={m.metrica}>
-                      <TableCell className="font-medium">{def.meta ?? def.rotulo}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatar(def.unidade, m.alvo, moeda)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatar(def.unidade, atual, moeda)}</TableCell>
-                      <TableCell className="text-muted-foreground tabular-nums">{leitura?.leitura ?? "sem dado ainda"}</TableCell>
-                      <TableCell>{leitura ? <GoalStatusPill status={leitura.status} label={leitura.rotulo} /> : <span className="text-xs text-muted-foreground">sem dado</span>}</TableCell>
-                      <TableCell className="w-10 text-right">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger render={<Button variant="ghost" size="icon-xs" aria-label={`Ações da meta de ${def.meta ?? def.rotulo}`} />}>
-                            <MoreHorizontal />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => setDialogo({ metrica: m.metrica, alvo: String(m.alvo).replace(".", ","), editando: true })}>Editar</DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => void excluir(m.metrica, m.alvo)}>Excluir</DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Card>
-          )}
-          {lista.some((m) => defs[m.metrica].cumulativa) && (
-            <p className="-mt-3 text-xs text-muted-foreground">
-              Projeção: o que acumulou até agora, esticado para o mês ({mes.dia} de {mes.diasNoMes} dias). É estimativa, não garantia.
-            </p>
+            <section aria-labelledby="metas-do-mes" className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <h2 id="metas-do-mes" className={TIPO.secao}>
+                  {`Metas de ${nomeDoMes(mes.mes)}`}
+                </h2>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  dia {mes.dia} de {mes.diasNoMes}
+                </span>
+              </div>
+              <ul aria-label={`Metas de ${nomeDoMes(mes.mes)}`} className={GRADE_DAS_METAS}>
+                {leituras.map(({ m, def, atual, leitura }, i) => (
+                  <CartaoDaMeta
+                    key={m.metrica}
+                    i={i}
+                    def={def}
+                    alvo={m.alvo}
+                    atual={atual}
+                    leitura={leitura}
+                    moeda={moeda}
+                    onEditar={() => setDialogo({ metrica: m.metrica, alvo: String(m.alvo).replace(".", ","), editando: true })}
+                    onExcluir={() => void excluir(m.metrica, m.alvo)}
+                  />
+                ))}
+              </ul>
+              {lista.some((m) => defs[m.metrica].cumulativa) && (
+                <p className="text-xs text-muted-foreground">
+                  O traço é a meta; a barra pontilhada vai até a projeção, o que acumulou até agora esticado para o mês. É estimativa, não garantia.
+                </p>
+              )}
+            </section>
           )}
 
+          {visuais.length > 0 && <GradeDeWidgets widgets={visuais} cx={{ moeda, somenteLeitura: false, compacto: false }} />}
+
           {semMeta.length > 0 && (
-            <Card>
-              <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle>
-                  Sem meta · {semMeta.length}
-                </CardTitle>
+            <section aria-labelledby="sem-meta" className="flex flex-col gap-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="sem-meta" className={TIPO.secao}>
+                  Sem meta<span className="font-normal text-muted-foreground tabular-nums"> · {semMeta.length}</span>
+                </h2>
                 {sugestoes.length > 1 && (
-                  <Button size="xs" variant="outline" onClick={() => void aceitar(sugestoes)}>
+                  <Button size="sm" variant="outline" onClick={() => void aceitar(sugestoes)}>
                     Aceitar as {sugestoes.length} sugestões
                   </Button>
                 )}
-              </CardHeader>
-              <CardContent>
-                <ul className="flex flex-col divide-y divide-border/70 text-sm">
-                  {semMeta.map((id) => {
-                    const def = defs[id]
-                    const s = comDado ? sugestao(def, valorDe(id, doPassado)) : null
-                    return (
-                      <li key={id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 first:pt-0 last:pb-0">
-                        <span className="flex min-w-0 flex-col">
-                          <span className="font-medium">{def.meta ?? def.rotulo}</span>
-                          <span className="text-xs text-muted-foreground">
-                            {comDado ? (
-                              <>
-                                {formatar(def.unidade, valorDe(id, doMes), moeda)} em {nomeDoMes(mes.mes)}
-                                {s !== null && `, sugestão ${formatar(def.unidade, s, moeda)} pelo seu histórico (${nomeDoMes(inicioDoPassado)})`}
-                              </>
-                            ) : (
-                              "A sugestão pelo seu histórico aparece depois da primeira sincronização."
-                            )}
-                          </span>
-                        </span>
-                        <span className="flex gap-1.5">
-                          {s !== null && (
-                            <Button variant="outline" size="xs" onClick={() => void salvar(id, s).then((ok) => setNota({ texto: ok ? `Meta de ${nomeNaFrase(def)} criada: ${formatar(def.unidade, s, moeda)}.` : "Não foi possível criar a meta agora." }))}>
-                              Usar
-                            </Button>
+              </div>
+              <ul className="flex flex-col overflow-hidden rounded-xl bg-card text-sm shadow-e1">
+                {semMeta.map((id) => {
+                  const def = defs[id]
+                  const s = comDado ? sugestao(def, valorDe(id, doPassado)) : null
+                  return (
+                    <li key={id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border/70 px-4 py-3 transition-colors last:border-b-0 hover:bg-muted/40">
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        <span className="font-medium">{def.meta ?? def.rotulo}</span>
+                        <span className="text-[13px]/[18px] text-ink-2">
+                          {comDado ? (
+                            <>
+                              <span className="tabular-nums">{formatar(def.unidade, valorDe(id, doMes), moeda)}</span> em {nomeDoMes(mes.mes)}
+                              {s !== null && (
+                                <>
+                                  , sugestão <span className="font-medium text-foreground tabular-nums">{formatar(def.unidade, s, moeda)}</span> pelo seu histórico ({nomeDoMes(inicioDoPassado)})
+                                </>
+                              )}
+                            </>
+                          ) : (
+                            "A sugestão pelo seu histórico aparece depois da primeira sincronização."
                           )}
-                          <Button variant="ghost" size="xs" onClick={() => setDialogo({ metrica: id, alvo: s !== null ? String(s).replace(".", ",") : "", editando: false })}>
-                            Definir
-                          </Button>
                         </span>
-                      </li>
-                    )
-                  })}
-                </ul>
-              </CardContent>
-            </Card>
+                      </span>
+                      <span className="flex gap-1.5">
+                        {s !== null && (
+                          <Button variant="outline" size="xs" onClick={() => void salvar(id, s).then((ok) => setNota({ texto: ok ? `Meta de ${nomeNaFrase(def)} criada: ${formatar(def.unidade, s, moeda)}.` : "Não foi possível criar a meta agora." }))}>
+                            Usar
+                          </Button>
+                        )}
+                        <Button variant="ghost" size="xs" onClick={() => setDialogo({ metrica: id, alvo: s !== null ? String(s).replace(".", ",") : "", editando: false })}>
+                          Definir
+                        </Button>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
           )}
 
           {desligadas.size > 0 && (

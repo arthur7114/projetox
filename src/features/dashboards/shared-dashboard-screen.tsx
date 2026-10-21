@@ -1,22 +1,31 @@
+import { m } from "motion/react"
 import { useEffect, useState } from "react"
 import { useParams } from "react-router"
 
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message"
-import { Shimmer } from "@/components/ai-elements/shimmer"
 import { CaixaDeConversa } from "@/components/conversa/caixa-de-conversa"
+import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
+import { BarrasDaMarca, SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
+import { CURVA, DURACAO } from "@/components/movimento/tokens"
 import { BrandWordmark } from "@/components/shell/brand-mark"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { GradeDePecas } from "@/features/dashboards/components/pecas"
-import { diaDoInstante, ROTULO_DA_COMPARACAO, textoDoDadoAte } from "@/features/dashboards/textos"
+import { EsqueletoDeDashboard, GradeDePecas } from "@/features/dashboards/components/pecas"
+import { FraseDoTopo } from "@/features/dashboards/components/topo"
+import { diaDoInstante, resumoDoTopo, ROTULO_DA_COMPARACAO, textoDoDadoAte } from "@/features/dashboards/textos"
 import { perguntarNoLink, useDashboardCompartilhado } from "@/lib/conta/dashboards"
 import { faixa } from "@/lib/conta/periodo"
+import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // 16.3 Dashboard compartilhado (PD-070 · PD-091 · PD-096 · contrato 16.3): fora da shell e sem login. O link abre o
 // dashboard vivo (as peças de agora, o dado da última sincronização) no período móvel escolhido ao compartilhar. Link
 // revogado, de empresa arquivada ou inválido: a mesma mensagem, sem dizer qual (quem tem o link não precisa saber). O
 // link abre com a leitura curta do período (PD-146), montada do mesmo dado das peças; com "Compartilhar com acesso à IA",
 // quem recebe pergunta sobre o dashboard e a IA do dono do link responde, até o limite de perguntas do link.
+//
+// Passada visual (PD-162 · PD-163 · PD-170): a mesma pele do dashboard da plataforma. Barra de cima com o logotipo, o
+// h1 com a frase de dado (os números rolam), a leitura do período, as peças em cascata, a conversa no pé, na coluna de
+// leitura, e o rodapé "Feito com The Growth".
 
 /** Página de link: fora dos buscadores enquanto aberta (a API também manda `noindex`). */
 function useSemIndice(titulo: string | null) {
@@ -37,76 +46,112 @@ function useSemIndice(titulo: string | null) {
   }, [titulo])
 }
 
+const LACUNA = "rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-3 text-sm text-ink-2"
+
 export function SharedDashboardScreen() {
   const { token = "" } = useParams()
   const { dados, erro, carregando } = useDashboardCompartilhado(token || null)
   useSemIndice(dados?.titulo ?? null)
   const dadoAte = textoDoDadoAte(dados?.dadoAte ?? null)
   const semDado = dados && dados.fonte.estado !== "pronto"
+  const resumo = dados && !semDado ? resumoDoTopo(dados.pecas, dados.dados, dados.moeda) : null
+  const abrindo = !dados && (carregando || (!erro && !!token))
 
   return (
-    <div className="min-h-dvh bg-muted">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6">
-        <header className="flex flex-col gap-4">
-          <BrandWordmark className="h-5 w-auto self-start" />
-          {dados ? (
-            <div className="flex flex-col gap-1">
-              <h1 className="font-display text-2xl font-semibold">{dados.titulo}</h1>
-              <p className="text-sm text-muted-foreground">
-                {dados.empresa} · {dados.periodo.rotulo} ({faixa(dados.periodo.de, dados.periodo.ate)})
-              </p>
-              {dadoAte && <p className="text-xs text-muted-foreground">Meta Ads, {dadoAte}</p>}
-            </div>
-          ) : carregando || (!erro && token) ? (
-            <div className="flex flex-col gap-2" aria-busy>
+    <div className="flex min-h-dvh flex-col bg-canvas">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-8">
+          <BrandWordmark className="h-5 w-auto" />
+          {dados && <span className="text-xs text-muted-foreground">Só leitura</span>}
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-8 sm:px-8">
+        {dados ? (
+          <div className="flex max-w-3xl flex-col gap-1.5">
+            <h1 className={cn(TIPO.titulo, "text-balance")}>{dados.titulo}</h1>
+            {resumo && <FraseDoTopo resumo={resumo} comparacao={ROTULO_DA_COMPARACAO.anterior} />}
+            <p className="text-[13px]/[18px] text-ink-2">
+              {dados.empresa} · {dados.periodo.rotulo} ({faixa(dados.periodo.de, dados.periodo.ate)})
+            </p>
+            {dadoAte && <p className="text-xs text-muted-foreground">Meta Ads, {dadoAte}</p>}
+          </div>
+        ) : abrindo ? (
+          <div className="flex flex-col gap-6" aria-busy aria-label="Abrindo o dashboard">
+            <div className="flex flex-col gap-2.5">
               <Skeleton className="h-8 w-64" />
-              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-4 w-full max-w-md" />
+              <Skeleton className="h-3 w-72" />
             </div>
-          ) : (
-            <div className="flex flex-col gap-1">
-              <h1 className="font-display text-2xl font-semibold">{erro === "muitos_pedidos" ? "Muitas aberturas seguidas." : erro === "sem_conexao" || erro === "erro_interno" ? "Não foi possível abrir agora." : "Este link não está mais disponível."}</h1>
-              <p className="text-sm text-muted-foreground">
-                {erro === "muitos_pedidos" ? "Tente de novo em um minuto." : erro === "sem_conexao" || erro === "erro_interno" ? "Tente de novo em instantes." : "Peça um link novo a quem compartilhou o dashboard."}
-              </p>
-            </div>
-          )}
-        </header>
+            <EsqueletoDeDashboard />
+          </div>
+        ) : (
+          <LinkEncerrado erro={erro} />
+        )}
 
-        {dados && semDado && <p className="rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-3 text-sm text-muted-foreground">Os números da Meta Ads ainda não chegaram. Volte mais tarde.</p>}
+        {dados && semDado && <p className={LACUNA}>Os números da Meta Ads ainda não chegaram. Volte mais tarde.</p>}
         {/* O dashboard ficou sem peça que a empresa leia, ou mudou depois do link: diz isso em vez de abrir em branco. */}
-        {dados && !semDado && !dados.pecas.length && (
-          <p className="rounded-xl border border-dashed border-brand-slate/60 bg-card/60 px-4 py-3 text-sm text-muted-foreground">Este dashboard não tem peças para mostrar agora. Peça um link novo a quem compartilhou.</p>
-        )}
-        {dados && !semDado && dados.leitura && (
-          <Card className="gap-3" data-slot="leitura-do-link">
-            <CardHeader>
-              <CardTitle className="font-semibold">Leitura do período</CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-3">
-              <p className="text-sm text-pretty">{dados.leitura.texto}</p>
-              {dados.leitura.destaques.length > 0 && (
-                <ul aria-label="Destaques" className="flex flex-wrap gap-2">
-                  {dados.leitura.destaques.map((x) => (
-                    <li key={x} className="rounded-md bg-muted px-2.5 py-1 text-xs">
-                      {x}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
-          </Card>
-        )}
-        {dados && !semDado && dados.ia?.ligada && <PerguntarNoLink token={token} restantes={dados.ia.restantes} />}
+        {dados && !semDado && !dados.pecas.length && <p className={LACUNA}>Este dashboard não tem peças para mostrar agora. Peça um link novo a quem compartilhou.</p>}
+        {dados && !semDado && dados.leitura && <LeituraDoPeriodo texto={dados.leitura.texto} destaques={dados.leitura.destaques} />}
         {dados && !semDado && dados.pecas.length > 0 && <GradeDePecas pecas={dados.pecas} dados={dados.dados} moeda={dados.moeda} comparacao={ROTULO_DA_COMPARACAO.anterior} carregando={false} ate={dados.dadoAte?.dia ?? null} somenteLeitura />}
-        {!dados && carregando && <Skeleton className="h-64 w-full" />}
+        {dados && !semDado && dados.ia?.ligada && <PerguntarNoLink token={token} restantes={dados.ia.restantes} />}
+      </main>
 
-        {dados && (
-          <p className="text-xs text-muted-foreground">
-            Compartilhado {dados.compartilhadoPor ? `por ${dados.compartilhadoPor} ` : ""}em {diaDoInstante(dados.em)}. Só leitura.
-          </p>
-        )}
-      </div>
+      <footer className="border-t">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-5 sm:px-8">
+          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+            Feito com
+            <BrandWordmark className="h-4 w-auto" />
+          </span>
+          {dados && (
+            <p className="text-xs text-muted-foreground">
+              Compartilhado {dados.compartilhadoPor ? `por ${dados.compartilhadoPor} ` : ""}em {diaDoInstante(dados.em)}. Só leitura.
+            </p>
+          )}
+        </div>
+      </footer>
     </div>
+  )
+}
+
+/** Link revogado, inválido ou de empresa arquivada (a mesma mensagem), muitas aberturas ou falha: o vazio com as barras. */
+function LinkEncerrado({ erro }: { erro: string | null }) {
+  const muitos = erro === "muitos_pedidos"
+  const falha = erro === "sem_conexao" || erro === "erro_interno"
+  return (
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
+      <BarrasDaMarca modo="parado" className="size-10" />
+      <h1 className="text-base/6 font-semibold text-balance">{muitos ? "Muitas aberturas seguidas." : falha ? "Não foi possível abrir agora." : "Este link não está mais disponível."}</h1>
+      <p className="max-w-[48ch] text-sm text-muted-foreground">{muitos ? "Tente de novo em um minuto." : falha ? "Tente de novo em instantes." : "Peça um link novo a quem compartilhou o dashboard."}</p>
+    </div>
+  )
+}
+
+/** A leitura curta do período (PD-146): montada no servidor do mesmo dado das peças, sem IA. */
+function LeituraDoPeriodo({ texto, destaques }: { texto: string; destaques: string[] }) {
+  return (
+    <m.section
+      aria-labelledby="leitura-do-periodo"
+      data-slot="leitura-do-link"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: DURACAO.enfase, ease: CURVA.chegada }}
+      className="flex flex-col gap-3 rounded-xl bg-card p-5 shadow-e1"
+    >
+      <h2 id="leitura-do-periodo" className={TIPO.tituloDoCartao}>
+        Leitura do período
+      </h2>
+      <p className="max-w-[72ch] text-[15px]/6 text-pretty">{texto}</p>
+      {destaques.length > 0 && (
+        <ul aria-label="Destaques" className="flex flex-wrap gap-2">
+          {destaques.map((x) => (
+            <li key={x} className="rounded-md bg-muted px-2.5 py-1 text-[13px]/[18px] text-ink-2">
+              {x}
+            </li>
+          ))}
+        </ul>
+      )}
+    </m.section>
   )
 }
 
@@ -121,7 +166,10 @@ const ERRO_DA_PERGUNTA: Record<string, string> = {
   sem_permissao: "Este link não tem a conversa com a IA.",
 }
 
-/** O chat de quem recebe (PD-146): pergunta e resposta, com quantas perguntas restam no link. */
+/**
+ * O chat de quem recebe (PD-146), no pé do dashboard e na coluna de leitura (PD-161 · PD-170): pergunta e resposta, com
+ * quantas perguntas restam no link. Sem cartão em volta: a conversa não mora em cartão.
+ */
 function PerguntarNoLink({ token, restantes: inicial }: { token: string; restantes: number }) {
   const [trocas, setTrocas] = useState<Troca[]>([])
   const [texto, setTexto] = useState("")
@@ -150,42 +198,41 @@ function PerguntarNoLink({ token, restantes: inicial }: { token: string; restant
   }
 
   return (
-    <Card className="gap-3" data-slot="perguntar-no-link">
-      <CardHeader>
-        <CardTitle className="font-semibold">Pergunte sobre este dashboard</CardTitle>
-      </CardHeader>
-      {/* A conversa na coluna de leitura (PD-161), alinhada ao título do cartão: na largura do dashboard, a linha ficava longa demais. */}
-      <CardContent className="flex w-full max-w-[45rem] flex-col gap-3">
-        {trocas.length > 0 && (
-          <div className="flex flex-col gap-3" aria-live="polite">
-            {trocas.map((t, i) => (
-              <Message key={i} from={t.role}>
-                <MessageContent>{t.role === "assistant" ? <MessageResponse>{t.texto}</MessageResponse> : t.texto}</MessageContent>
+    <section aria-labelledby="pergunte-sobre-o-dashboard" data-slot="perguntar-no-link" className={cn(COLUNA_DA_CONVERSA, "flex flex-col gap-3 pt-6")}>
+      <h2 id="pergunte-sobre-o-dashboard" className={TIPO.secao}>
+        Pergunte sobre este dashboard
+      </h2>
+      {trocas.length > 0 && (
+        <div className="flex flex-col gap-4" aria-live="polite">
+          {trocas.map((t, i) => (
+            <m.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: CURVA.chegada }}>
+              <Message from={t.role}>
+                <MessageContent className={t.role === "assistant" ? TIPO.conversa : undefined}>{t.role === "assistant" ? <MessageResponse>{t.texto}</MessageResponse> : t.texto}</MessageContent>
               </Message>
-            ))}
-            {enviando && <Shimmer className="text-sm">Lendo o dashboard…</Shimmer>}
-          </div>
-        )}
-        {erro && (
-          <p role="alert" className="text-sm text-destructive">
-            {erro}
-          </p>
-        )}
-        <CaixaDeConversa
-          id="pergunta-do-link"
-          valor={texto}
-          onValor={setTexto}
-          onEnviar={(m) => perguntar(m.text)}
-          status={enviando ? "submitted" : "ready"}
-          bloqueado={acabou}
-          placeholder={acabou ? "As perguntas deste link acabaram." : "Ex.: o que mais pesou no resultado?"}
-          rotulo="Pergunte sobre este dashboard"
-          sugestoes={trocas.length || acabou ? [] : ["o que mais mudou no período?", "qual campanha puxou o resultado?"]}
-          onSugestao={(s) => void perguntar(s)}
-          sugestoesAbaixo
-          rodape={acabou ? "Sem perguntas restantes neste link." : `${restantes} ${restantes === 1 ? "pergunta restante" : "perguntas restantes"} neste link. A IA responde só com o que o dashboard mostra.`}
-        />
-      </CardContent>
-    </Card>
+            </m.div>
+          ))}
+          {enviando && <SinalDeTrabalho fase="Lendo o dashboard…" />}
+        </div>
+      )}
+      {erro && (
+        <p role="alert" className="text-xs text-bad">
+          {erro}
+        </p>
+      )}
+      <CaixaDeConversa
+        id="pergunta-do-link"
+        valor={texto}
+        onValor={setTexto}
+        onEnviar={(m) => perguntar(m.text)}
+        status={enviando ? "submitted" : "ready"}
+        bloqueado={acabou}
+        placeholder={acabou ? "As perguntas deste link acabaram." : "Ex.: o que mais pesou no resultado?"}
+        rotulo="Pergunte sobre este dashboard"
+        sugestoes={trocas.length || acabou ? [] : ["O que mais mudou no período?", "Qual campanha puxou o resultado?"]}
+        onSugestao={(s) => void perguntar(s)}
+        sugestoesAbaixo
+        rodape={acabou ? "Sem perguntas restantes neste link." : `${restantes} ${restantes === 1 ? "pergunta restante" : "perguntas restantes"} neste link. A IA responde só com o que o dashboard mostra.`}
+      />
+    </section>
   )
 }

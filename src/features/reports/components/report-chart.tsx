@@ -1,6 +1,7 @@
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { Area, AreaChart, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts"
 
+import { useDesenhoDoGrafico } from "@/components/movimento/desenho-do-grafico"
 import { ChartContainer, type ChartConfig } from "@/components/ui/chart"
 import { formatar } from "@/lib/conta/metricas"
 import { diaCurto } from "@/lib/conta/periodo"
@@ -29,6 +30,9 @@ function Chave({ meta, children }: { meta?: boolean; children: ReactNode }) {
  * nos indicadores logo acima.
  */
 export function ReportChart({ grafico, moeda }: { grafico: Grafico; moeda?: string | null }) {
+  // O acumulado sobe da base em 600 ms (PD-163); o ponto do último dia entra quando a área termina de desenhar.
+  const desenho = useDesenhoDoGrafico()(0)
+  const [desenhado, setDesenhado] = useState(false)
   const ultimo = grafico.pontos[grafico.pontos.length - 1]
   if (!ultimo) return null
   const mes = ultimo.dia.slice(0, 8)
@@ -56,9 +60,9 @@ export function ReportChart({ grafico, moeda }: { grafico: Grafico; moeda?: stri
           <XAxis dataKey="day" ticks={ticks} interval={0} tickLine={false} axisLine={{ stroke: "var(--border)" }} tickMargin={6} fontSize={11} />
           <YAxis hide domain={[0, Math.max(meta ?? 0, ultimo.valor) * 1.08 || 1]} />
           {meta !== null && <ReferenceLine y={meta} stroke={META.stroke} strokeDasharray={META.dash} />}
-          <Area type="monotone" dataKey="valor" stroke="var(--color-valor)" strokeWidth={2} fill="var(--color-valor)" fillOpacity={0.12} dot={false} activeDot={false} connectNulls={false} isAnimationActive={false} />
+          <Area type="monotone" dataKey="valor" stroke="var(--color-valor)" strokeWidth={2} fill="var(--color-valor)" fillOpacity={0.14} dot={false} activeDot={false} connectNulls={false} {...desenho} onAnimationEnd={() => setDesenhado(true)} />
           {/* O último dia com dado, com anel de papel: é onde a série para. */}
-          <ReferenceDot x={diaCurto(ultimo.dia)} y={ultimo.valor} r={4} fill="var(--color-valor)" stroke="var(--popover)" strokeWidth={2} />
+          {(desenhado || !desenho.isAnimationActive) && <ReferenceDot x={diaCurto(ultimo.dia)} y={ultimo.valor} r={4} fill="var(--color-valor)" stroke="var(--popover)" strokeWidth={2} />}
         </AreaChart>
       </ChartContainer>
       <p aria-hidden className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground tabular-nums">

@@ -1756,6 +1756,13 @@ sem fonte: lacuna da Meta Ads no topo · Atual vazio · "sem dado ainda" ·
   - Why: reunião de 19/10 (README › Metas; defeito 14; requisitos do William, página 6).
   - Impacts: PD-020 · `metas-empresa-real.tsx` · `metas-por-conversa.tsx` · `visual-das-metas.ts` · `server/ia/metas.ts` · `server/rotas/metas.ts`.
 
+- 2026-10-21 — **Metas em cartões com a régua (PD-171 · passada visual PD-162 · PD-163)**
+  - Status: Accepted
+  - Date: 2026-10-21
+  - Decision: cada meta do mês vira um cartão (o nome, o valor em Poppins 28 que rola na entrada, o alvo, a régua com o traço do alvo a 2/3 e, nas cumulativas, a projeção pontilhada, e o status em cor, forma e palavra com a distância ou a projeção; ⋯ Editar e Excluir), numa grade de 4 colunas a partir de 1280 px; a barra cresce da esquerda em cascata. Saem a tabela e o widget "Progresso de cada meta"; ficam a cascata da meta e a variação por dia (o último, em número ímpar, na linha inteira). "Definir conversando" fica no topo, fora de cartão; "Sem meta · N" vira lista no cartão, com a sugestão em tinta. Esqueleto na geometria dos cartões.
+  - Why: direção visual de 20/10 (› Metas) e vídeo dos investidores; a tabela e o widget repetiam o mesmo dado.
+  - Impacts: `cartao-da-meta.tsx` · `metas-empresa-real.tsx` · `visual-das-metas.ts` · `metas-por-conversa.tsx` · `scripts/e2e/conta.e2e.mjs`.
+
 ## SCREEN 08 Reports · PRD · PD-007
 
 **Vigente desde 2026-10-20 (PD-147 · PD-148 · PD-149 · PD-131)** · prevalece sobre o que vem abaixo onde divergir.
@@ -2027,6 +2034,13 @@ da Clínica X. Sair da lista
   - Decision: a conversa no topo monta o rascunho (a IA nunca grava); o relatório tem leitor e foco, e a execução abre com a leitura para quem lê; o retrato ganha widgets e a comparação com o período anterior em gráfico; a linha abre a última versão e as versões ficam à vista; "Em branco" vira "Do zero"; o aviso de limite some; "por" sem nome vira "por alguém da equipe"; sem créditos (PD-131); a entrega é no aplicativo e por e-mail (o WhatsApp sai).
   - Why: reunião de 19/10 (README › Relatórios; defeitos 6, 7 e 8).
   - Impacts: `reports-screen.tsx` · `criar-conversando.tsx` · `modelos.ts` · `relatorio-dialog.tsx` · `execucao-dialog.tsx` · `corpo-do-relatorio.tsx` · `agenda-e-entrega.tsx` · `resumo-dialog.tsx` · `server/relatorios/*` · `server/ia/relatorios.ts`.
+
+- 2026-10-21 — **Relatório aberto como documento (passada visual PD-162 · PD-163)**
+  - Status: Accepted
+  - Date: 2026-10-21
+  - Decision: a execução abre numa coluna de 880 px com o cabeçalho do documento (o nome, "{empresa} · {o que cobre}" e "Gerado … · dados até …"); a leitura para quem lê no topo em 15 px com a atribuição da IA e as barras da marca; os indicadores numa faixa em poço muted com os números em Poppins que rolam ao abrir (centavos menores no dinheiro); o gráfico do mês se desenha e o ponto do último dia entra depois; a tabela com o cabeçalho em muted e linhas de 36 px. Gerando: as barras que sobem e a fase ("Lendo a Meta Ads e montando o relatório…") no lugar do aviso parado; "Não gerado." em vermelho. Na lista, "Criar conversando" sai do cartão (a conversa não mora em cartão), com as sugestões "Relatório semanal para o cliente", "Fechamento do mês para os sócios" e "Criativos da semana para o analista"; os modelos prontos viram cartões-link com "Para …"; o vazio de cada aba com as barras em névoa, o título e a próxima ação.
+  - Why: direção visual de 20/10 (› Relatórios) e vídeo dos investidores.
+  - Impacts: `execucao-dialog.tsx` · `corpo-do-relatorio.tsx` · `report-chart.tsx` · `reports-screen.tsx` · `criar-conversando.tsx`.
 
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-035 · PD-044 (menu: Formações · Processos › Playbooks)
 
@@ -3195,6 +3209,13 @@ Seus dashboards · 2
   - Why: pedido da reunião de 19/10 ("o chat aqui e os dashboards do lado", "favoritar", "o que você quer saber? Temos esses três modelos").
   - Impacts: 16.1 · 16.2 · `dashboards-screen.tsx` · `recomendar.ts` · `lib/favoritos.ts` · `taxonomia-dialog.tsx`.
 
+- 2026-10-21 — **Passada visual da lista (PD-170)**
+  - Status: Accepted
+  - Date: 2026-10-21
+  - Decision: "O que você quer saber?" fora de cartão, a caixa na coluna de 720 px como o objeto mais alto; favoritos ao lado numa lista no cartão (a estrela e a seta que anda no hover); modelos prontos em cartões-link (sobem 2 px com a sombra 2 e mostram a seta), com os dois números em Poppins que rolam quando entram na tela, "Precisa de …" com o plugue e a linha "para quem · fontes" embaixo da hairline; a galeria entra em cascata uma vez (trocar o tema não reanima); "Seus dashboards" numa lista no cartão. Largura de tela de dado (`max-w-7xl`).
+  - Why: direção visual de 20/10 (› Dashboards) e vídeo dos investidores.
+  - Impacts: `dashboards-screen.tsx`.
+
 ## SCREEN 17 Áreas em Beta · Análise competitiva · Monitor de GEO · PD-065 · PD-087 (até 16/10: Áreas em breve · PD-044)
 
 > 2026-10-20: a Análise competitiva saiu deste contrato e virou Mercado › Concorrentes (17M · PD-110), com dado real. No mesmo dia o Monitor de GEO também saiu do Beta (17G · PD-117): nenhuma área fica em Beta e este contrato fica como histórico.
@@ -3512,6 +3533,13 @@ Decision log
   - Why: requisitos do William (página 6: tipo de campanha, últimos 3 e 7 dias) e reunião de 19/10 (link com análise e chat).
   - Impacts: 16.3 · `dashboard-screen.tsx` · `compartilhar-dialog.tsx` · migrations `…160000_inteligencia_link_com_ia_e_leitor` e `…170000_inteligencia_funil_tipo_e_taxonomia`.
 
+- 2026-10-21 — **Frase de dado, visão que gruda, cascata e a pergunta no pé (PD-170)**
+  - Status: Accepted
+  - Date: 2026-10-21
+  - Decision: embaixo do h1 (com a estrela ao lado), a frase de dado da primeira peça de números, com os números que rolam e a variação que mais pesou ("CPA −11% vs período anterior"); sem peça de números, o "para quem"; depois "para quem · fontes, dados até". Compartilhar é a ação primária; Pedir mudança (ghost) e Enviar como relatório (contorno). Tipo de campanha e Janela numa faixa que gruda no topo ao rolar, com o nome do dashboard e a hairline. As peças sobem em cascata quando o dado chega; trocar o período ou a visão deixa o dado na tela até o novo chegar ("Atualizando os números…"). Esqueleto na geometria das peças. No pé, "Pergunte sobre este dashboard": a caixa única (720 px, sem anexo) com três perguntas prontas; a pergunta abre o Perguntar à IA numa conversa nova com o contexto das peças.
+  - Why: direção visual de 20/10 (› 3.8 e Dashboards: o momento "uau" da frente) e Perplexity Finance (a conversa no pé).
+  - Impacts: `dashboard-screen.tsx` · `components/topo.tsx` · `components/use-faixa-presa.ts` · `components/pecas.tsx` · `textos.ts`.
+
 ## SCREEN 16.2 Criar dashboard · PD-070 · PD-057 · ADR-001
 
 **Vigente desde 2026-10-20 (PD-105 · PD-131 · PD-145 · PD-151)** · prevalece sobre o que vem abaixo onde divergir.
@@ -3582,6 +3610,11 @@ Decision log
   - Decision: o PromptInput próprio vira a caixa única; o pedido escrito na lista abre a conversa e sai sozinho; o catálogo da IA ganha os visuais, as etapas do funil e o filtro por tipo.
   - Why: conversa só pela caixa única (regra 8 do plano de 20/10); a lista é a porta de entrada (PD-145).
   - Impacts: `create-dashboard-screen.tsx` · `server/ia/dashboards.ts`.
+
+- 2026-10-21 — **A prévia monta peça a peça (PD-170)**: enquanto o dado chega, as barras que sobem e "Lendo a Meta Ads para as N peças…" no lugar do texto que pisca; depois as peças entram uma a uma (360 ms, 80 ms entre elas, de 0,98 a 1). "Escolhendo as peças…" com as barras da marca.
+  - Status: Accepted
+  - Date: 2026-10-21
+  - Impacts: `components/previa.tsx` · `create-dashboard-screen.tsx` · `components/pecas.tsx`.
 
 ## SCREEN 16.3 Dashboard compartilhado · PD-070
 
@@ -3659,6 +3692,13 @@ Decision log
   - Decision: o link abre com a leitura curta (sem IA) e, com acesso à IA, o chat de quem recebe, com a IA do espaço do dono e o limite de perguntas do link, contado no banco antes de a IA responder.
   - Why: "o ideal seria que viesse já uma análisezinha", "um chatzinho para o cara conversar com a IA e entender".
   - Impacts: `shared-dashboard-screen.tsx` · `server/dashboards/leitura.ts` · `server/ia/link-publico.ts` · `dashboard_publico_ia` · `dashboard_publico_perguntar`.
+
+- 2026-10-21 — **A mesma pele do dashboard, a conversa no pé (PD-170)**
+  - Status: Accepted
+  - Date: 2026-10-21
+  - Decision: barra de cima com o logotipo e "Só leitura"; o h1 com a frase de dado (os números rolam); "{empresa} · {período} ({de} a {até})" e "Meta Ads, dados até …"; a leitura do período num cartão com o texto em 15 px e os destaques em tags; as peças em cascata; "Pergunte sobre este dashboard" desce para o pé, na coluna de 720 px e fora de cartão, com "Lendo o dashboard…" e as barras enquanto a IA responde; rodapé "Feito com" e o logotipo, e "Compartilhado por … Só leitura.". Link encerrado: as barras em névoa, o título e a frase.
+  - Why: direção visual de 20/10 (› Dashboards: "link público com a mesma pele, empresa e período no topo e Feito com The Growth com o logotipo no rodapé"); quem recebe vê primeiro o dashboard e a leitura, e pergunta depois.
+  - Impacts: `shared-dashboard-screen.tsx`.
 
 ## SCREEN 19 Serviços · PD-073
 

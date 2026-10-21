@@ -679,9 +679,11 @@ try {
   await dMeta.getByLabel("Alvo").fill("10")
   await dMeta.getByRole("button", { name: "Criar meta" }).click()
   ok(await visivel(a.getByText("Meta de CPA criada: R$\u00a010,00.")), "Membro ou Administrador cria a meta (Q81 A)")
-  ok(await visivel(a.getByRole("table", { name: /Metas de/ }).getByText("R$\u00a010,00")), "a meta na tabela, com o alvo")
+  // Cada meta num cartão com o valor, o alvo e a régua (PD-171, no lugar da tabela e do widget de progresso).
+  const cartoesDasMetas = a.getByRole("list", { name: /Metas de/ })
+  ok(await visivel(cartoesDasMetas.getByText("R$\u00a010,00")), "a meta no cartão, com o alvo")
   // Metas por conversa e visuais; as regras de detecção saem da tela (PD-150).
-  ok(await visivel(a.locator('[data-slot="widget"][data-tipo="progresso_meta"]')), "Metas: o progresso de cada meta, pela biblioteca de widgets")
+  ok(await visivel(cartoesDasMetas.getByRole("img", { name: /de R\$\u00a010,00$/ })), "Metas: o progresso de cada meta, na régua do cartão")
   ok(!(await a.getByText("Regras de detecção", { exact: true }).count()), "as regras de detecção saem da tela (a detecção segue no banco)")
   const pedidoDeMetas = a.getByRole("textbox", { name: "Diga o que quer alcançar este mês" })
   await temMicrofone(a, "Diga o que quer alcançar este mês", "Metas")
@@ -690,7 +692,7 @@ try {
   const propostas = a.getByRole("region", { name: "Metas propostas" })
   ok(await visivel(propostas.getByText("O CPM do mês passado ficou bem abaixo disso."), 20000) && await visivel(propostas.getByRole("button", { name: "Aceitar as 2 metas" })), "Metas por conversa: a IA propõe as metas com o porquê")
   await propostas.getByRole("button", { name: "Aceitar a meta de CPM" }).click()
-  ok(await visivel(a.getByRole("table", { name: /Metas de/ }).getByText("CPM", { exact: true })) && await visivel(propostas.getByText("Aceita", { exact: true })), "aceitar uma meta proposta grava a meta")
+  ok(await visivel(cartoesDasMetas.getByText("CPM", { exact: true })) && await visivel(propostas.getByText("Aceita", { exact: true })), "aceitar uma meta proposta grava a meta")
   await a.screenshot({ path: `${FOTOS}/07-metas-real.png`, fullPage: true })
   ok(await noCelular(a, "07-metas-real"), "Metas em 390 px, sem rolagem lateral")
   // Contexto da empresa › Conversar com a IA (PD-129): a resposta sai pela caixa única, com o microfone.

@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { Check } from "lucide-react"
+import { useEffect, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -82,6 +83,12 @@ export function CompartilharDialog({
     onMudou()
   }
 
+  // Copiar vira ✓ por 1,4 s e volta (direção visual › 3.2): dá para copiar de novo sem fechar o diálogo.
+  useEffect(() => {
+    if (!copiado) return
+    const t = window.setTimeout(() => setCopiado(false), 1400)
+    return () => window.clearTimeout(t)
+  }, [copiado])
   const copiar = () => {
     if (!criado) return
     void navigator.clipboard
@@ -154,8 +161,15 @@ export function CompartilharDialog({
             <div className="flex flex-col gap-2 rounded-xl bg-muted/60 p-3">
               <div className="flex gap-2">
                 <Input readOnly value={criado.url} aria-label="Link do dashboard" onFocus={(e) => e.currentTarget.select()} className="bg-background" />
-                <Button variant="outline" onClick={copiar}>
-                  {copiado ? "Copiado" : "Copiar"}
+                <Button variant="outline" onClick={copiar} className="min-w-24">
+                  {copiado ? (
+                    <>
+                      <Check aria-hidden data-icon="inline-start" className="text-good motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-150" />
+                      Copiado
+                    </>
+                  ) : (
+                    "Copiar"
+                  )}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">Copie agora: por segurança, o endereço aparece só desta vez.</p>

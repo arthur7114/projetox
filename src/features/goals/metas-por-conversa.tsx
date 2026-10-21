@@ -1,3 +1,4 @@
+import { Check } from "lucide-react"
 import { useState } from "react"
 
 import { ConversaNaTela } from "@/components/conversa/conversa-na-tela"
@@ -61,21 +62,25 @@ function Propostas({ metas, defs, moeda, ativo, onAceitar }: { metas: Proposta[]
   const faltam = metas.filter((m) => !aceitas.has(m.metrica))
   if (!metas.length) return null
   return (
-    <section aria-label="Metas propostas" className="mt-1 flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 text-sm">
+    <section aria-label="Metas propostas" className="mt-1 flex flex-col gap-3 rounded-xl bg-card px-4 py-3.5 text-sm shadow-e1 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-[0.98] motion-safe:duration-300">
       <ul className="flex flex-col divide-y divide-border/70">
         {metas.map((m) => {
           const d = defs[m.metrica]
           const nome = d.meta ?? d.rotulo
           return (
-            <li key={m.metrica} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 first:pt-0 last:pb-0">
-              <span className="flex min-w-0 flex-col">
-                <span>
-                  <span className="font-medium">{nome}</span> {formatar(d.unidade, m.alvo, moeda)}
+            <li key={m.metrica} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 first:pt-0 last:pb-0">
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-medium">{nome}</span>
+                  <span className="font-semibold tabular-nums">{formatar(d.unidade, m.alvo, moeda)}</span>
                 </span>
-                <span className="text-xs text-muted-foreground">{m.porque}</span>
+                <span className="text-[13px]/[18px] text-ink-2">{m.porque}</span>
               </span>
               {aceitas.has(m.metrica) ? (
-                <span className="text-xs text-muted-foreground">Aceita</span>
+                <span className="flex items-center gap-1 text-xs font-medium text-good">
+                  <Check aria-hidden className="size-3.5" />
+                  Aceita
+                </span>
               ) : (
                 ativo && (
                   <Button size="xs" variant="outline" disabled={salvando} onClick={() => void aceitar([m])} aria-label={`Aceitar a meta de ${nome}`}>

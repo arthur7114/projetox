@@ -1,5 +1,8 @@
+import { m } from "motion/react"
 import { useEffect } from "react"
 
+import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
+import { CURVA, DURACAO } from "@/components/movimento/tokens"
 import { AnswerBlocks } from "@/components/shell/ask-answer"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -8,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { CorpoDoRelatorioView } from "@/features/reports/components/corpo-do-relatorio"
 import { porQuem } from "@/features/reports/textos"
 import { useMetasReais } from "@/lib/conta/dados"
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
 import { diaCurto, faixa, hojeEmBrasilia } from "@/lib/conta/periodo"
 import { quando, rotuloDoEscopo, textoDoErro, useExecucao, type CorpoDoRelatorio, type Entrega, type Execucao } from "@/lib/conta/relatorios"
 
@@ -73,10 +77,18 @@ export function ExecucaoDialog({
 
   return (
     <Dialog open onOpenChange={(v) => !v && onFechar()}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-3xl">
-        <DialogHeader>
-          <DialogTitle>{x?.nome ?? (erro ? "Execução" : "Abrindo…")}</DialogTitle>
-          <DialogDescription>{x ? sobre : erro ? textoDoErro(erro) : " "}</DialogDescription>
+      {/* O relatório lido como documento (direção visual › Relatórios): coluna de 880 px, cabeçalho com a empresa, o
+          período e a data; a leitura no topo, depois os indicadores e os gráficos. */}
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-5 overflow-y-auto sm:max-w-[55rem] sm:p-8">
+        <DialogHeader className="gap-1.5 border-b border-border/70 pb-4">
+          <DialogTitle className="text-lg/7 font-semibold text-balance">{x?.nome ?? (erro ? "Execução" : "Abrindo…")}</DialogTitle>
+          <DialogDescription className="text-[13px]/[18px] text-ink-2">{x ? (empresaAberta ? `${empresaAberta.nome} · ${sobre}` : sobre) : erro ? textoDoErro(erro) : " "}</DialogDescription>
+          {x && (
+            <p className="text-xs text-muted-foreground">
+              {x.estado === "ok" ? "Gerado" : "Execução de"} {quando(x.iniciadaEm)} {porQuem(x)}
+              {x.dadoAte && ` · dados até ${diaCurto(x.dadoAte)}`}
+            </p>
+          )}
         </DialogHeader>
         {prontas.length > 1 && onVersao && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -102,18 +114,19 @@ export function ExecucaoDialog({
           </div>
         )}
         {!x && carregando && (
-          <div className="flex flex-col gap-3" aria-busy>
-            <Skeleton className="h-4 w-2/3" />
+          <div className="flex flex-col gap-4" aria-busy aria-label="Abrindo o relatório">
+            <Skeleton className="h-4 w-40" />
             <Skeleton className="h-20 w-full" />
-            <Skeleton className="h-20 w-full" />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {[0, 1, 2].map((i) => (
+                <Skeleton key={i} className="h-16 w-full" />
+              ))}
+            </div>
+            <Skeleton className="h-36 w-full" />
           </div>
         )}
         {x && (
-          <div className="flex flex-col gap-4 text-sm">
-            <p className="text-xs text-muted-foreground">
-              {x.estado === "ok" ? "Gerado" : "Execução de"} {quando(x.iniciadaEm)} {porQuem(x)}
-              {x.dadoAte && ` · dados até ${diaCurto(x.dadoAte)}`}
-            </p>
+          <m.div className="flex flex-col gap-4 text-sm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: DURACAO.enfase, ease: CURVA.chegada }}>
             {desatualizado && (
               <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-muted/60 px-3 py-2 text-sm">
                 <span>Este retrato é de antes das metas do mês: por isso diz “sem meta”.</span>
@@ -124,14 +137,16 @@ export function ExecucaoDialog({
                 )}
               </div>
             )}
+            {/* Gerando (direção visual › 3.10): as barras que sobem e a fase, no lugar do aviso parado. */}
             {rodando && (
-              <p role="status" className="rounded-md bg-muted/60 px-3 py-2 text-sm">
-                Gerando agora. O resultado aparece aqui quando terminar.
-              </p>
+              <div className="flex flex-col gap-1 rounded-lg bg-muted/60 px-4 py-3">
+                <SinalDeTrabalho fase={x.tipo === "resumo_ia" ? "A IA está lendo a Meta Ads e escrevendo o resumo…" : "Lendo a Meta Ads e montando o relatório…"} />
+                <span className="pl-6 text-xs text-muted-foreground">O resultado aparece aqui quando terminar.</span>
+              </div>
             )}
             {(x.estado === "erro" || x.estado === "sem_saldo") && (
               <p role="status" className="rounded-md bg-muted/60 px-3 py-2 text-sm">
-                <span className="font-medium">Não gerado.</span> {x.nota && <span className="text-muted-foreground">{x.nota}</span>}
+                <span className="font-medium text-bad">Não gerado.</span> {x.nota && <span className="text-ink-2">{x.nota}</span>}
               </p>
             )}
             {x.estado === "ok" && corpo?.tipo === "relatorio" && <CorpoDoRelatorioView corpo={corpo} />}
@@ -159,7 +174,7 @@ export function ExecucaoDialog({
                 )}
               </div>
             )}
-          </div>
+          </m.div>
         )}
         <DialogFooter>
           <Button onClick={onFechar}>Fechar</Button>

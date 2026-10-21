@@ -91,3 +91,37 @@ export function resumoDasPecas(pecas: Peca[], dados: DadosDaPeca[] | null, moeda
       .join("; ")}`
   })
 }
+
+/** "CPA" fica como é (sigla); "Conversões" vira "conversões" no meio da frase. */
+const naFrase = (rotulo: string, primeiro: boolean) => (primeiro || rotulo === rotulo.toUpperCase() ? rotulo : rotulo.charAt(0).toLowerCase() + rotulo.slice(1))
+
+export type ResumoDoTopo = {
+  /** Os números da primeira peça de números, na ordem dela ("Investimento", "R$ 12.400"). */
+  itens: { rotulo: string; valor: string }[]
+  /** A métrica que mais mudou contra a comparação, com o tom pelo sentido dela (investimento e volume não contam). */
+  destaque: { rotulo: string; texto: string; tom: Delta["tom"] } | null
+}
+
+/**
+ * A frase de dado do cabeçalho do dashboard (direção visual › 3.8): os totais da primeira peça de números e a variação
+ * que mais pesou. Sem peça de números (um dashboard só de criativos, por exemplo), nada: o cabeçalho fica com o "para
+ * quem".
+ */
+export function resumoDoTopo(pecas: Peca[], dados: DadosDaPeca[] | null, moeda: string): ResumoDoTopo | null {
+  const peca = pecas.find((p) => p.tipo === "numeros" && p.visual !== "funil")
+  const d = peca && dados?.find((x) => x.id === peca.id)
+  if (!d || "erro" in d || d.tipo !== "numeros") return null
+  const colunas = d.colunas.filter((c) => d.atual[c.metrica] !== null && d.atual[c.metrica] !== undefined).slice(0, 4)
+  if (!colunas.length) return null
+  let destaque: ResumoDoTopo["destaque"] = null
+  let maior = 0
+  for (const c of colunas) {
+    const v = d.anterior ? variacao(c, d.atual[c.metrica] ?? null, d.anterior[c.metrica] ?? null) : null
+    const n = v ? Number(v.texto.replace(/\D/g, "")) : 0
+    if (v && v.tom !== "neutral" && n > maior) {
+      maior = n
+      destaque = { rotulo: c.rotulo, texto: v.texto, tom: v.tom }
+    }
+  }
+  return { itens: colunas.map((c, i) => ({ rotulo: naFrase(c.rotulo, i === 0), valor: formatar(c.unidade, d.atual[c.metrica] ?? null, moeda) })), destaque }
+}

@@ -6,10 +6,10 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router"
 
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
 import { Message, MessageAttachment, MessageAttachments, MessageContent, MessageResponse } from "@/components/ai-elements/message"
-import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
 import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
 import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
+import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { buttonVariants } from "@/components/ui/button"
@@ -428,7 +428,8 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
               </Message>
             )
           })}
-          {status === "submitted" && <Shimmer className="text-sm">{lendoImagem ? "Lendo a imagem…" : "Escolhendo as peças…"}</Shimmer>}
+          {/* A IA trabalhando (PD-163): as barras que sobem e a fase, no lugar do texto que pisca. */}
+          {status === "submitted" && <SinalDeTrabalho fase={lendoImagem ? "Lendo a imagem…" : "Escolhendo as peças…"} />}
         </ConversationContent>
         <ConversationScrollButton aria-label="Ir para o fim da conversa" />
       </Conversation>

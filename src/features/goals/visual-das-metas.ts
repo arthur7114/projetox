@@ -1,17 +1,16 @@
-import { unidadeDoWidget, type Melhor, type Widget } from "@shared/widgets/esquema"
+import { unidadeDoWidget, type Widget } from "@shared/widgets/esquema"
 import type { IdDaMeta, Somas } from "@/lib/conta/dados"
 import { valorDe, type DefinicaoDaMetrica } from "@/lib/conta/metricas"
 
 // O visual de Metas (PD-150 · contrato 07), na biblioteca de widgets: a cascata da meta principal (o desenho do William:
-// Atual → Meta → MTD → Tendência → Previsão), o progresso de cada meta com o ritmo do mês, e a variação por dia contra a
-// meta (requisitos do William, página 6): o acumulado contra a linha reta da meta nas de volume, e o valor de cada dia
-// contra o alvo nas de custo e taxa.
+// Atual → Meta → MTD → Tendência → Previsão) e a variação por dia contra a meta (requisitos do William, página 6): o
+// acumulado contra a linha reta da meta nas de volume, e o valor de cada dia contra o alvo nas de custo e taxa. O
+// progresso de cada meta com o ritmo do mês está no cartão da meta (PD-171 · `cartao-da-meta.tsx`).
 
 type Meta = { metrica: IdDaMeta; alvo: number }
 type Dia = Somas & { dia: string }
 export type Mes = { mes: string; dia: number; diasNoMes: number; fracao: number }
 
-const melhorDe = (d: DefinicaoDaMetrica): Melhor => (d.id === "spend" ? "neutro" : d.maiorMelhor ? "maior" : "menor")
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 
 /** Os widgets das metas do mês; sem meta, nenhum (a tela convida a definir). */
@@ -33,18 +32,7 @@ export function widgetsDasMetas(metas: Meta[], defs: Record<IdDaMeta, DefinicaoD
       dados: { atual: valorDe(principal.metrica, doMes) ?? 0, meta: principal.alvo, diaDoMes: Math.max(1, mes.dia), diasNoMes: mes.diasNoMes, melhor: principal.metrica === "spend" ? "neutro" : "maior" },
     })
   }
-  out.push({
-    ...casca,
-    tipo: "progresso_meta",
-    titulo: "Progresso de cada meta",
-    largura: principal ? 6 : 12,
-    dados: {
-      itens: metas.slice(0, 8).map((m) => {
-        const d = defs[m.metrica]
-        return { rotulo: d.meta ?? d.rotulo, atual: valorDe(m.metrica, doMes), meta: m.alvo, unidade: unidadeDoWidget(d.unidade), melhor: melhorDe(d), ...(d.cumulativa ? { ritmo: mes.fracao } : {}) }
-      }),
-    },
-  })
+  // O progresso de cada meta saiu daqui para o cartão da meta (PD-171): a régua com o ritmo, em cima dos visuais.
   const doMesDias = dias.filter((x) => x.dia >= mes.mes).sort((a, b) => a.dia.localeCompare(b.dia))
   if (doMesDias.length >= 2) {
     for (const m of metas) {
@@ -67,5 +55,8 @@ export function widgetsDasMetas(metas: Meta[], defs: Record<IdDaMeta, DefinicaoD
       }
     }
   }
+  // Em número ímpar, o último ocupa a linha inteira (a grade não fica com meia linha vazia).
+  const ultimo = out[out.length - 1]
+  if (ultimo && out.length % 2 === 1) out[out.length - 1] = { ...ultimo, largura: 12 }
   return out
 }
