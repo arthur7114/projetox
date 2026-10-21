@@ -1,49 +1,57 @@
-import { lazy, Suspense, useEffect, useRef } from "react"
+import { m } from "motion/react"
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router"
 
 import { unidadeDoWidget, type Melhor, type WidgetDo } from "@shared/widgets/esquema"
+import { useConta } from "@/app/use-conta"
 import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
-import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { FalhaDeLeitura, TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { Panel } from "@/components/domain/panel"
-import { Cascata, ItemEmCascata } from "@/components/movimento/cascata"
+import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
+import { CURVA, DURACAO, saidaDe } from "@/components/movimento/tokens"
 import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
-import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { FaixaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { MarcaDoTom } from "@/components/widgets/tom"
 import { WidgetCartao, WidgetPendente } from "@/components/widgets/widget"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { ComecePorAqui } from "@/features/home/comece-por-aqui"
 import { Destaque } from "@/features/home/destaque"
 import { Insights } from "@/features/home/insights"
+import type { ModoDoInicio } from "@/features/home/modo"
 import { NumeroGrande } from "@/features/home/numero-grande"
 import { emOrdem } from "@/features/intelligence/achado-texto"
 import { desempenhoDaMetrica } from "@/features/performance/visoes"
+import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useAchadosReais, useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
 import { useInsights } from "@/lib/conta/ia"
 import { decorridoDoMes, formatar, metricas, metricasComMeta, somar, valorDe, type DefinicaoDaMetrica, type IdDaMetrica } from "@/lib/conta/metricas"
 import { diaCurto, noPeriodo, periodosReais } from "@/lib/conta/periodo"
-import { TIPO } from "@/styles/tipo"
 import { cn } from "@/lib/utils"
-import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
 
-// 01 Início (PD-083 · PD-087 · PD-135 a PD-138 · PD-164): um painel só da mídia, sem as abas de visão até haver GA4, loja
-// ou CRM. De cima para baixo, numa borda só (a do título):
+// 01 Início (PD-083 · PD-087 · PD-135 a PD-138 · PD-164 · PD-185 · PD-186): a cabine da mídia, com a conversa no meio. Um
+// painel só da Meta Ads, sem as abas de visão até haver GA4, loja ou CRM. De cima para baixo:
 //
-//   Início
-//   Conversões: 132 até o dia 21. No ritmo atual, 195 no fim do mês. 2 achados precisam de ação.   (o dado, em ink-2)
-//   Meta Ads · Conta · atualizada até 14:05 de hoje
-//   ┌ a caixa de conversa, 720 px (a luz passa na borda uma vez) ┐
-//   [sugestão] [sugestão] [sugestão]
+//                         Bom dia, Arthur                                      (ink-2)
+//          100 conversões até hoje. No ritmo, 152 no fim de outubro.           (h1 Poppins; os números rolam)
+//      ✕ 4 achados pedem ação     Meta Ads · Loja, atualizada até 14:05 de hoje
+//                 ┌ a caixa de conversa, 720 px, centrada ┐
+//                    [sugestão] [sugestão] [sugestão]
+//                          GPT-6.1 Sol responde
 //   ┌ destaque no oceano (5/12) ──┐ ┌ número ┐ ┌ número ┐
-//   │ 132 que rola · área ciano   │ ├ número ┤ ├ número ┤   os quatro entram em cascata
+//   │ 100 que rola · área ciano   │ ├ número ┤ ├ número ┤   o gráfico atualiza o número (scrub)
 //   └─────────────────────────────┘ └────────┘ └────────┘
-//   ┌ cascata da meta (7/12) ─────┐ ┌ Em acompanhamento ┐
-//   Insights                                    leitura por IA
-//   ┌▓ Precisa de ação ┐ ┌▓ Pode melhorar ┐ ┌▓ Indo bem ┐      cabeçalho tingido do tom, linhas-link
+//   ┌ cascata da meta (ou a faixa compacta sem meta) ┐ ┌ Em acompanhamento ┐
+//   Insights                                                   leitura por IA
+//   ┌▓ Precisa de ação ┐ ┌▓ Pode melhorar ┐ ┌▓ Indo bem ┐   até 3 por coluna, sem esticar
+//
+// A abertura é uma frase só (o momento autoral): a saudação aparece, a frase sobe com os números rolando, a caixa
+// acende a borda, o destaque desenha a área ciano e os quatro números entram em cascata. Perguntar na caixa leva à
+// conversa cinema (`conversa-do-inicio.tsx`): a frase e os números sobem e saem, e ficam recolhidos (montados) até
+// "Voltar ao painel", para voltarem como estavam, sem rolar do zero.
 //
 // Sem dado da Meta Ads, "Comece por aqui" com o estado real de cada passo. Leitura que falha diz que falhou, com
 // "Tentar de novo"; enquanto carrega, o esqueleto tem a geometria da tela. A tela relê os números ao voltar à aba e a
@@ -61,6 +69,7 @@ export function InicioDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
 
 const definirMeta = (rotulo: string) => `/goals?nova=1&metrica=${encodeURIComponent(rotulo)}`
 const melhorDe = (def: DefinicaoDaMetrica): Melhor => (def.id === "spend" ? "neutro" : def.maiorMelhor ? "maior" : "menor")
+const nomeDoMes = (inicio: string) => new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" }).format(new Date(`${inicio}T00:00:00Z`))
 
 /** Relê ao voltar à aba (foco ou visibilidade) e a cada `ms` com a aba à vista; no máximo uma vez a cada 15 s. */
 function useRelerAoVoltar(reler: () => void, ms = 5 * 60_000) {
@@ -86,12 +95,60 @@ function useRelerAoVoltar(reler: () => void, ms = 5 * 60_000) {
   }, [ms])
 }
 
-/** O esqueleto da caixa de conversa enquanto ela carrega sob demanda: a mesma altura e a mesma borda. */
+/**
+ * O atraso de cada peça da abertura, contado da montagem da tela: o que chega tarde (os números depois da rede) entra
+ * logo, sem esperar a fila que já passou.
+ */
+function useAberturaDaTela() {
+  const [desde] = useState(() => performance.now())
+  return useCallback((planejado: number) => Math.max(0, planejado - (performance.now() - desde) / 1000), [desde])
+}
+
+/** Uma peça da abertura: `aparece` só com opacidade; `sobe` com 8 px de subida. Monta já no estado final para a foto. */
+function Entra({ atraso, como = "sobe", className, children }: { atraso: number; como?: "sobe" | "aparece"; className?: string; children: ReactNode }) {
+  const [inicio] = useState(atraso)
+  return (
+    <m.div
+      initial={como === "sobe" ? { opacity: 0, y: 8 } : { opacity: 0 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: DURACAO.enfase, ease: CURVA.chegada, delay: inicio }}
+      className={className}
+    >
+      {children}
+    </m.div>
+  )
+}
+
+/**
+ * O que sai quando a conversa ocupa a página (a frase do mês, os números, a cascata e os Insights): sobe e sai em 2/3 da
+ * entrada, e fica recolhido e inerte, mas montado, para voltar como estava (o número não rola do zero, o gráfico não
+ * redesenha). A largura não muda no recolhido, então nada mede de novo.
+ */
+function Recolhe({ modo, onSaiu, className, children }: { modo: ModoDoInicio; onSaiu?: () => void; className?: string; children: ReactNode }) {
+  const visivel = modo === "painel"
+  const recolhido = modo === "conversa" || modo === "voltando"
+  return (
+    <m.div
+      initial={false}
+      animate={visivel ? { opacity: 1, y: 0 } : { opacity: 0, y: -16 }}
+      transition={visivel ? { duration: DURACAO.enfase, ease: CURVA.chegada } : { duration: saidaDe(DURACAO.enfase), ease: CURVA.saida }}
+      onAnimationComplete={() => !visivel && onSaiu?.()}
+      inert={!visivel || undefined}
+      aria-hidden={recolhido || undefined}
+      className={cn(recolhido && "h-0 overflow-hidden", className)}
+      data-slot="recolhe"
+    >
+      {children}
+    </m.div>
+  )
+}
+
+/** O esqueleto da caixa de conversa enquanto ela carrega sob demanda: a mesma altura e a mesma borda, centrada. */
 function EsqueletoDaCaixa() {
   return (
-    <div className={cn(COLUNA_DA_CONVERSA, "mx-0 flex flex-col gap-2")}>
-      <Skeleton className="h-[106px] rounded-[11.2px]" />
-      <div className="flex gap-2">
+    <div className={cn(COLUNA_DA_CONVERSA, "flex flex-col items-center gap-2")}>
+      <Skeleton className="h-[106px] w-full rounded-[11.2px]" />
+      <div className="flex justify-center gap-2">
         {[148, 172, 196].map((w) => (
           <Skeleton key={w} className="h-8 rounded-md" style={{ width: w }} />
         ))}
@@ -112,15 +169,12 @@ function EsqueletoDosNumeros() {
           ))}
         </div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-12">
-        <Skeleton className="h-80 rounded-xl lg:col-span-7" />
-        <Skeleton className="h-40 rounded-xl lg:col-span-5" />
-      </div>
+      <Skeleton className="h-[76px] rounded-xl" />
       <div className="flex flex-col gap-3">
         <Skeleton className="h-6 w-28" />
-        <div className="grid gap-4 lg:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-52 rounded-xl" />
+        <div className="grid items-start gap-4 lg:grid-cols-3">
+          {[208, 176, 144].map((h) => (
+            <Skeleton key={h} className="rounded-xl" style={{ height: h }} />
           ))}
         </div>
       </div>
@@ -128,22 +182,44 @@ function EsqueletoDosNumeros() {
   )
 }
 
-/** A linha do resumo enquanto o dado chega: um bloco do esqueleto na altura do texto (dentro do parágrafo). */
-function ResumoCarregando() {
-  return <span data-slot="skeleton" className="inline-block h-4 w-[28rem] max-w-full rounded-md align-middle" />
+/** O topo enquanto o dado chega: a saudação, as duas linhas da frase e a linha da fonte, centrados. */
+function EsqueletoDoTopo() {
+  return (
+    <div className="flex flex-col items-center gap-3 pb-6" aria-hidden>
+      <Skeleton className="h-5 w-36" />
+      <Skeleton className="h-9 w-full max-w-[34rem]" />
+      <Skeleton className="h-9 w-full max-w-[22rem]" />
+      <Skeleton className="mt-1 h-4 w-full max-w-[26rem]" />
+    </div>
+  )
 }
 
 /** A tela inteira enquanto as fontes da empresa chegam. */
 function EsqueletoDoInicio() {
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <div className="flex flex-col gap-5">
-        <CabecalhoDaPagina titulo="Início" resumo={<ResumoCarregando />} />
-        <EsqueletoDaCaixa />
+    <div className="mx-auto flex w-full max-w-7xl flex-col">
+      <h1 className="sr-only">Início</h1>
+      <EsqueletoDoTopo />
+      <EsqueletoDaCaixa />
+      <div className="pt-8">
+        <EsqueletoDosNumeros />
       </div>
-      <EsqueletoDosNumeros />
     </div>
   )
+}
+
+/** "Bom dia, Arthur": pela hora daqui e o primeiro nome da pessoa (sem o nome, só a saudação). */
+function useSaudacao(): string {
+  const conta = useConta()
+  const nome = conta.modo === "dentro" ? (conta.eu?.pessoa?.nome ?? "").trim().split(/\s+/)[0] : ""
+  const hora = new Date().getHours()
+  const ola = hora >= 5 && hora < 12 ? "Bom dia" : hora >= 12 && hora < 18 ? "Boa tarde" : "Boa noite"
+  return nome ? `${ola}, ${nome}` : ola
+}
+
+/** Um número da frase do mês: rola na entrada e ao trocar o período, em tinta cheia (o resto da frase em ink-2). */
+function N({ v }: { v: string }) {
+  return <NumeroQueRola valor={v} className="text-foreground" />
 }
 
 function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conexao: Conexao; relerFontes: () => Promise<void> }) {
@@ -158,11 +234,17 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
   const lidosInsights = useInsights(empresa.id)
   const insights = lidosInsights.dados
   const defs = metricas(empresa.vocabulario)
+  const voc = vocabDe(empresa.vocabulario)
   const moeda = conexao.moeda ?? "BRL"
   const comparando = comparar !== "nenhum"
   const doMes = periodo.id === "mes"
   const mes = decorridoDoMes()
   const alvos = Object.fromEntries((metas?.metas ?? []).map((m) => [m.metrica, m.alvo])) as Partial<Record<IdDaMeta, number>>
+  const saudacao = useSaudacao()
+  const atraso = useAberturaDaTela()
+  // A cabine ou a conversa cinema (PD-186): quem pergunta na caixa leva a página à conversa.
+  const [modo, setModo] = useState<ModoDoInicio>("painel")
+  const saiu = useCallback(() => setModo((m) => (m === "saindo" ? "conversa" : m)), [])
 
   // A caixa de conversa está na página: o botão Perguntar à IA do topo sai enquanto o Início está aberto (PD-135).
   useEffect(() => {
@@ -192,11 +274,39 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
   const resultado = valorDe("leads", atual) ?? 0
   const projecao = doMes && mes.fracao > 0 ? resultado / mes.fracao : null
   const alvo = alvos.leads
-  // Até os achados chegarem, a frase não diz que nada precisa de ação.
-  const contagem = !achados ? "" : acao.length === 0 ? "Nada precisa de ação." : `${acao.length} ${acao.length === 1 ? "achado precisa" : "achados precisam"} de ação.`
+  const doResultado = (n: number) => (Math.round(n) === 1 ? voc.resultadoSingular : voc.resultados)
+
+  // A frase do mês (o h1): o resultado até hoje e onde o mês fecha no ritmo; fora do mês, o resultado do período.
+  const fimDoMes = `no fim de ${nomeDoMes(mes.mes)}`
   const ritmo = doMes
-    ? `${res.rotulo}: ${formatar("int", resultado)}${alvo ? ` de ${formatar("int", alvo)}` : ""} até o dia ${mes.dia}. No ritmo atual, ${formatar("int", projecao)} no fim do mês.`
-    : `${res.rotulo}: ${formatar("int", resultado)} ${noPeriodo(periodo)}.`
+    ? `${formatar("int", resultado)}${alvo ? ` de ${formatar("int", alvo)}` : ""} ${doResultado(alvo ?? resultado)} até hoje.${projecao !== null ? ` No ritmo, ${formatar("int", projecao)} ${fimDoMes}.` : ""}`
+    : `${formatar("int", resultado)} ${doResultado(resultado)} ${noPeriodo(periodo)}.`
+  const frase = doMes ? (
+    <>
+      <N v={formatar("int", resultado)} />
+      {alvo ? (
+        <>
+          {" de "}
+          <N v={formatar("int", alvo)} />
+        </>
+      ) : null}{" "}
+      {doResultado(alvo ?? resultado)} até hoje.
+      {projecao !== null && (
+        <>
+          {" "}
+          {/* A segunda frase quebra inteira, nunca "No / ritmo". */}
+          <span className="inline-block">
+            No ritmo, <N v={formatar("int", projecao)} /> {fimDoMes}.
+          </span>
+        </>
+      )}
+    </>
+  ) : (
+    <>
+      <N v={formatar("int", resultado)} /> {doResultado(resultado)} {noPeriodo(periodo)}.
+    </>
+  )
+  const pedem = acao.length === 1 ? "1 achado pede ação" : `${acao.length} achados pedem ação`
 
   useAskScreenContext("Visão geral", [ritmo, ...numeros.slice(1).map((id) => `${defs[id].rotulo} ${formatar(defs[id].unidade, valorDe(id, atual), moeda)}`), ...acao.slice(0, 3).map((a) => `Precisa de ação: ${a.titulo}`)])
 
@@ -224,98 +334,148 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
   const semMeta = (id: IdDaMetrica) => doMes && !!metas && comMeta.includes(id as IdDaMeta) && alvos[id as IdDaMeta] === undefined
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <section aria-label="Início" className="flex flex-col gap-5">
-        {/* O cabeçalho de página da base (direção visual › 3.8): o h1, o resumo que é dado e, embaixo, a fonte. */}
-        <div className="flex flex-col gap-1.5">
-          <CabecalhoDaPagina titulo="Início" resumo={dados ? (contagem ? `${ritmo} ${contagem}` : ritmo) : !erro && <ResumoCarregando />} />
-          <p className="text-xs/4 text-muted-foreground">
-            Meta Ads · {conexao.contaNome} · {frescorDaFonte(conexao)}
-          </p>
-        </div>
-        <FaixaDaFonte empresa={empresa} conexao={conexao} />
-        <Suspense fallback={<EsqueletoDaCaixa />}>
-          <ConversaDoInicio empresa={empresa} />
-        </Suspense>
-      </section>
-
-      {!dados ? (
-        erro ? <FalhaDeLeitura oque="os números da Meta Ads" erro={erro} tentar={recarregar} /> : <EsqueletoDosNumeros />
-      ) : (
-        <>
-          {/* O momento autoral do Início (PD-163): o número do destaque rola enquanto a área ciano desenha, e os quatro
-              números entram em cascata, cada um rolando do zero. */}
-          <section aria-label="Números do período" className="grid gap-4 lg:grid-cols-12">
-            <Cascata>
-              <ItemEmCascata i={0} className="flex min-w-0 lg:col-span-5">
-                <Destaque
-                  className="w-full"
-                  w={numeroDe("leads")}
-                  dias={(dados.dias ?? []).map((d) => valorDe("leads", d) ?? 0)}
-                  mes={doMes ? { dia: mes.dia, diasNoMes: mes.diasNoMes, alvo, projecao, metasLidas: !!metas } : null}
-                  para={desempenhoDaMetrica("leads")}
-                  definirMeta={definirMeta(res.rotulo)}
-                  faixaDoPeriodo={periodo.rotulo}
-                />
-              </ItemEmCascata>
-              <div className="grid min-w-0 grid-cols-2 gap-4 lg:col-span-7">
-                {numeros.slice(1).map((id, i) => (
-                  <ItemEmCascata key={id} i={i + 1} className="min-w-0">
-                    <NumeroGrande w={numeroDe(id)} para={desempenhoDaMetrica(id)} definirMeta={semMeta(id) ? definirMeta(defs[id].rotulo) : null} />
-                  </ItemEmCascata>
-                ))}
-              </div>
-            </Cascata>
-          </section>
-
-          <div className="grid items-start gap-4 lg:grid-cols-12">
-            <CascataDaMeta
-              className={acompanhando.length > 0 ? "lg:col-span-7" : "lg:col-span-12"}
-              rotulo={res.rotulo}
-              atual={resultado}
-              alvo={alvo}
-              projecao={projecao}
-              mes={mes}
-              doMes={doMes}
-              metasLidas={!!metas}
-            />
-            {acompanhando.length > 0 && (
-              <Panel title="Em acompanhamento" titleId="em-acompanhamento" meta={String(acompanhando.length)} className="lg:col-span-5">
-                <ul className="flex flex-col divide-y divide-border/70">
-                  {acompanhando.map((a) => (
-                    <li key={a.id} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
-                      <Link to={`/intelligence/${a.id}`} className="w-fit rounded-sm text-sm/5 font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-                        {a.titulo}
-                      </Link>
-                      {a.decisao && <span className="text-[13px]/[18px] text-ink-2">Verificar em {diaCurto(a.decisao.verificarEm)}</span>}
-                      {a.decisao?.criterio && <span className="text-xs/4 text-muted-foreground">{a.decisao.criterio}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </Panel>
-            )}
+    <div className="mx-auto flex w-full max-w-7xl flex-col" data-slot="inicio" data-modo={modo}>
+      {/* A cabine: a saudação, a frase do mês como h1, o que pede ação e a fonte, centrados no eixo da caixa. */}
+      <Recolhe modo={modo} onSaiu={saiu}>
+        <section aria-labelledby="frase-do-mes" className="flex flex-col items-center gap-3 pb-6 text-center">
+          <Entra atraso={atraso(0)} como="aparece">
+            <p className="text-[15px]/6 text-ink-2">{saudacao}</p>
+          </Entra>
+          {dados ? (
+            <Entra atraso={atraso(0.06)}>
+              <h1 id="frase-do-mes" className="max-w-[36ch] font-display text-[26px]/9 font-semibold tracking-[-0.015em] text-balance text-ink-2 sm:text-[30px]/10">
+                <span className="sr-only">{ritmo}</span>
+                <span aria-hidden>{frase}</span>
+              </h1>
+            </Entra>
+          ) : (
+            <>
+              <h1 id="frase-do-mes" className="sr-only">
+                Início
+              </h1>
+              {!erro && (
+                <div className="flex w-full flex-col items-center gap-2" aria-hidden>
+                  <Skeleton className="h-9 w-full max-w-[34rem]" />
+                  <Skeleton className="h-9 w-full max-w-[22rem]" />
+                </div>
+              )}
+            </>
+          )}
+          <Entra atraso={atraso(0.16)} como="aparece" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            {achados &&
+              (acao.length > 0 ? (
+                <Link
+                  to="/intelligence"
+                  className="inline-flex items-center gap-1.5 rounded-sm text-[13px]/[18px] font-medium text-foreground underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  data-slot="pedem-acao"
+                >
+                  <MarcaDoTom tom="ruim" />
+                  {pedem}
+                </Link>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 text-[13px]/[18px] text-ink-2" data-slot="pedem-acao">
+                  <MarcaDoTom tom="bom" />
+                  Nenhum achado pede ação
+                </span>
+              ))}
+            <span className="text-xs/4 text-muted-foreground">
+              Meta Ads · {conexao.contaNome}, {frescorDaFonte(conexao)}
+            </span>
+          </Entra>
+          <div className="w-full text-left empty:hidden">
+            <FaixaDaFonte empresa={empresa} conexao={conexao} />
           </div>
+        </section>
+      </Recolhe>
 
-          <Insights
-            acao={acao}
-            oportunidades={oportunidades}
-            ia={insights?.insights ?? null}
-            vocabulario={empresa.vocabulario}
-            moeda={moeda}
-            achados={achados ? "lidos" : lidos.erro ? { erro: lidos.erro, tentar: lidos.recarregar } : "carregando"}
-          />
-        </>
-      )}
+      <Entra atraso={atraso(0.22)} como="aparece">
+        <Suspense fallback={<EsqueletoDaCaixa />}>
+          <ConversaDoInicio empresa={empresa} modo={modo} onModo={setModo} />
+        </Suspense>
+      </Entra>
+
+      <Recolhe modo={modo}>
+        <div className="flex flex-col gap-8 pt-10">
+          {!dados ? (
+            erro ? (
+              <FalhaDeLeitura oque="os números da Meta Ads" erro={erro} tentar={recarregar} />
+            ) : (
+              <EsqueletoDosNumeros />
+            )
+          ) : (
+            <>
+              {/* O momento autoral do Início (PD-163): o número do destaque rola enquanto a área ciano desenha, e os
+                  quatro números entram em cascata, cada um rolando do zero. */}
+              <section aria-label="Números do período" className="grid gap-4 lg:grid-cols-12">
+                <Entra atraso={atraso(0.3)} como="aparece" className="flex min-w-0 lg:col-span-5">
+                  <Destaque
+                    className="w-full"
+                    w={numeroDe("leads")}
+                    dias={(dados.dias ?? []).map((d) => valorDe("leads", d) ?? 0)}
+                    datas={(dados.dias ?? []).map((d) => d.dia)}
+                    mes={doMes ? { dia: mes.dia, diasNoMes: mes.diasNoMes, alvo, projecao, metasLidas: !!metas, mes: mes.mes } : null}
+                    para={desempenhoDaMetrica("leads")}
+                    faixaDoPeriodo={periodo.rotulo}
+                  />
+                </Entra>
+                <div className="grid min-w-0 grid-cols-2 gap-4 lg:col-span-7">
+                  {numeros.slice(1).map((id, i) => (
+                    <Entra key={id} atraso={atraso(0.38 + i * 0.05)} className="min-w-0">
+                      <NumeroGrande w={numeroDe(id)} para={desempenhoDaMetrica(id)} definirMeta={semMeta(id) ? definirMeta(defs[id].rotulo) : null} />
+                    </Entra>
+                  ))}
+                </div>
+              </section>
+
+              <div className="grid items-start gap-4 lg:grid-cols-12">
+                <CascataDaMeta
+                  className={acompanhando.length > 0 ? "lg:col-span-7" : "lg:col-span-12"}
+                  rotulo={res.rotulo}
+                  atual={resultado}
+                  alvo={alvo}
+                  projecao={projecao}
+                  mes={mes}
+                  doMes={doMes}
+                  metasLidas={!!metas}
+                />
+                {acompanhando.length > 0 && (
+                  <Panel title="Em acompanhamento" titleId="em-acompanhamento" meta={String(acompanhando.length)} className="lg:col-span-5">
+                    <ul className="flex flex-col divide-y divide-border/70">
+                      {acompanhando.map((a) => (
+                        <li key={a.id} className="flex flex-col gap-0.5 py-3 first:pt-0 last:pb-0">
+                          <Link to={`/intelligence/${a.id}`} className="w-fit rounded-sm text-sm/5 font-semibold underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                            {a.titulo}
+                          </Link>
+                          {a.decisao && <span className="text-[13px]/[18px] text-ink-2">Verificar em {diaCurto(a.decisao.verificarEm)}</span>}
+                          {a.decisao?.criterio && <span className="text-xs/4 text-muted-foreground">{a.decisao.criterio}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </Panel>
+                )}
+              </div>
+
+              <Insights
+                acao={acao}
+                oportunidades={oportunidades}
+                ia={insights?.insights ?? null}
+                vocabulario={empresa.vocabulario}
+                moeda={moeda}
+                achados={achados ? "lidos" : lidos.erro ? { erro: lidos.erro, tentar: lidos.recarregar } : "carregando"}
+              />
+            </>
+          )}
+        </div>
+      </Recolhe>
     </div>
   )
 }
 
-const nomeDoMes = (inicio: string) => new Intl.DateTimeFormat("pt-BR", { month: "long", timeZone: "UTC" }).format(new Date(`${inicio}T00:00:00Z`))
-
 /**
  * A cascata da meta do resultado (PD-137, o "widgetzinho" da reunião): Atual → Meta → o que falta hoje → Tendência →
  * Previsão. A tendência é a mesma projeção da frase do topo, para os dois números baterem. Só no mês corrente e com a
- * meta do resultado; sem ela, o vazio diz o que vai aparecer e leva a Metas.
+ * meta do resultado; sem ela, uma faixa compacta (PD-185) diz o que a cascata mostra e leva a Metas, no lugar do cartão
+ * vazio de 300 px.
  */
 function CascataDaMeta({
   rotulo,
@@ -341,41 +501,31 @@ function CascataDaMeta({
   if (doMes && !metasLidas)
     return (
       <div className={cn("grid min-w-0", className)}>
-        <WidgetPendente titulo={titulo} estado="carregando" forma="barras" altura="h-56" />
+        <WidgetPendente titulo={titulo} estado="carregando" forma="barras" altura="h-14" />
       </div>
     )
   if (!doMes || !alvo) {
     const esteMes = periodosReais().find((p) => p.id === "mes")
-    // O vazio da cascata é o estado vazio da base (direção visual › 3.9): as barras em névoa, o que vai aparecer e uma
-    // ação, sobre o contorno apagado do gráfico que vai chegar.
+    // A faixa da meta que falta: o que a cascata mostra e a ação, numa linha (quebra no celular).
     return (
-      <Card className={cn("min-w-0 gap-0", className)} data-slot="widget" data-tipo="cascata_meta">
-        <CardHeader>
-          <CardTitle className={TIPO.tituloDoCartao}>{doMes ? titulo : "Meta do mês"}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <EstadoVazio
-            nivel={3}
-            forma="grafico"
-            className="min-h-60"
-            titulo={doMes ? `Sem meta de ${rotulo.toLowerCase()} neste mês.` : "A cascata acompanha o mês corrente."}
-            acao={
-              doMes ? (
-                <Link to={definirMeta(rotulo)} className={cn(buttonVariants({ variant: "default", size: "sm" }))}>
-                  Definir meta
-                </Link>
-              ) : (
-                esteMes && (
-                  <Button variant="outline" size="sm" onClick={() => setHeader({ period: esteMes.rotulo })}>
-                    Ver este mês
-                  </Button>
-                )
-              )
-            }
-          >
-            Com a meta, a cascata mostra o que falta hoje para estar no ritmo, onde o mês fecha e quanto sobra ou falta no fim.
-          </EstadoVazio>
-        </CardContent>
+      <Card className={cn("min-w-0 flex-row flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4", className)} data-slot="widget" data-tipo="cascata_meta">
+        <div className="flex min-w-0 flex-1 basis-80 flex-col gap-0.5">
+          <h2 className="text-sm/5 font-semibold">{doMes ? `Sem meta de ${rotulo.toLowerCase()} neste mês.` : "A cascata acompanha o mês corrente."}</h2>
+          <p className="text-[13px]/[18px] text-ink-2">
+            {doMes ? "Com a meta, a cascata mostra o que falta hoje para estar no ritmo e onde o mês fecha." : "No mês corrente, ela mostra o que falta hoje para a meta e onde o mês fecha."}
+          </p>
+        </div>
+        {doMes ? (
+          <Link to={definirMeta(rotulo)} className={cn(buttonVariants({ variant: "outline", size: "sm" }), "shrink-0")}>
+            Definir meta
+          </Link>
+        ) : (
+          esteMes && (
+            <Button variant="outline" size="sm" className="shrink-0" onClick={() => setHeader({ period: esteMes.rotulo })}>
+              Ver este mês
+            </Button>
+          )
+        )}
       </Card>
     )
   }

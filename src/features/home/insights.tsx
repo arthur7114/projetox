@@ -1,8 +1,10 @@
+import { useState } from "react"
 import { Link } from "react-router"
 
 import type { Tom, WidgetDo } from "@shared/widgets/esquema"
 import { FalhaDeLeitura } from "@/components/domain/falha-de-leitura"
 import { Cascata, ItemEmCascata } from "@/components/movimento/cascata"
+import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { TOM_SUAVE, TOM_TEXTO_NO_FUNDO } from "@/components/widgets/estilo"
@@ -22,6 +24,9 @@ import { cn } from "@/lib/utils"
 // título, a linha de dado e a ação, sempre com destino). Precisa de ação são os achados abertos (até 3, e Ver todos); Pode melhorar, as
 // oportunidades das regras e o que a IA leu no dia; Indo bem, só a IA. Precisa de ação sempre aparece; os outros, só
 // com item. Sai o cartão com borda esquerda colorida (direção visual de 20/10 › 6, item 4).
+//
+// Equilibradas (PD-185): até três linhas por coluna, cada dado em até duas linhas; o resto abre ali mesmo ("Ver mais 2")
+// ou, nos achados, em Achados ("Ver todos"). As colunas não esticam até a mais alta: a vazia fica compacta, sem buraco.
 //
 //   ┌▓ ✕ Precisa de ação  3   Ver todos ┐ ┌▓ ● Pode melhorar  2 ┐ ┌▓ ✓ Indo bem  2 ┐
 //   │ CPA +60% na Prospecção          → │ │ …                    │ │ …               │
@@ -67,7 +72,13 @@ const daLeitura = (i: ItemDeInsight, tom: Tom): Item => ({
   ...destinoDaLeitura(i),
 })
 
+/** Quantas linhas cada coluna mostra antes de "Ver mais". */
+const POR_COLUNA = 3
+
 function Coluna({ g, moeda, achados }: { g: Grupo; moeda: string; achados: "lidos" | "carregando" | { erro: string; tentar: () => unknown } }) {
+  const [todos, setTodos] = useState(false)
+  const itens = todos ? g.itens : g.itens.slice(0, POR_COLUNA)
+  const escondidos = g.itens.length - itens.length
   const carregando = g.id === "acao" && achados === "carregando"
   const falhou = g.id === "acao" && typeof achados === "object" ? achados : null
   return (
@@ -100,14 +111,19 @@ function Coluna({ g, moeda, achados }: { g: Grupo; moeda: string; achados: "lido
           <FalhaDeLeitura oque="os achados" erro={falhou.erro} tentar={falhou.tentar} />
         </div>
       ) : g.itens.length === 0 ? (
-        <p className="flex items-center gap-2 px-4 py-4 text-sm text-muted-foreground">
+        <p className="flex items-center gap-2 px-4 py-3 text-sm text-muted-foreground">
           <MarcaDoTom tom="bom" />
           Nada fora do esperado na Meta Ads.
         </p>
       ) : (
         // As linhas-link do widget `insights` (PD-104): a coluna já diz o tom, então sem a marca em cada linha.
-        <div className="@container p-1.5">
-          <CorpoDoWidget w={{ tipo: "insights", titulo: g.nome, dados: { itens: g.itens, rotulos: false } }} cx={{ moeda, somenteLeitura: false, compacto: true }} />
+        <div className="@container p-1.5 [&_.line-clamp-3]:line-clamp-2">
+          <CorpoDoWidget w={{ tipo: "insights", titulo: g.nome, dados: { itens, rotulos: false } }} cx={{ moeda, somenteLeitura: false, compacto: true }} />
+          {escondidos > 0 && (
+            <Button type="button" variant="ghost" size="xs" onClick={() => setTodos(true)} className="mt-0.5 ml-1 text-link hover:text-link">
+              Ver mais {escondidos}
+            </Button>
+          )}
         </div>
       )}
     </Card>
@@ -149,7 +165,7 @@ export function Insights({
         {/* Uma atribuição só (PD-046), e só quando a IA escreveu algo da seção. */}
         {ia && melhorar.length + bem.length > 0 && <span className="text-xs text-muted-foreground">leitura por IA</span>}
       </div>
-      <div className={cn("grid gap-4", grupos.length === 2 && "lg:grid-cols-2", grupos.length === 3 && "lg:grid-cols-3")}>
+      <div className={cn("grid items-start gap-4", grupos.length === 2 && "lg:grid-cols-2", grupos.length === 3 && "lg:grid-cols-3")}>
         {/* As colunas entram em cascata, na ordem de leitura, uma vez. */}
         <Cascata>
           {grupos.map((g, i) => (

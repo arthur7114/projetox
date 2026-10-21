@@ -36,7 +36,7 @@ Menu do The Growth OS (PD-103, substitui o da PD-065). ● item · ○ subitem; 
 ```
 APP                                                    [ Perguntar à IA ] · [🔔] em toda tela (PD-012 · PD-037 · PD-093)
 │
-● Início                      conversa no topo · 5 números grandes · cascata da meta · Insights por cor   PD-001 · PD-083 · PD-135 · PD-136 · PD-137
+● Início                      cabine (frase do mês) · conversa cinema · 5 números · cascata da meta · Insights   PD-001 · PD-083 · PD-135 · PD-136 · PD-137 · PD-185 · PD-186
 │   │                         sem dado: Comece por aqui (a mesma lista do /onboarding?passos=1)
 │   └── Achados  (fora do menu) "alertas e oportunidades": Feed → Achado → decisão registrada · Insights › Ver todos   PD-004 · PD-008
 │
@@ -117,7 +117,7 @@ BETA       nenhuma área: Mercado › Concorrentes (PD-110) e o Monitor de GEO/A
 
 | Módulo | Responde | Não faz |
 |---|---|---|
-| Início | "como estou contra o plano, para onde vou, onde olhar agora": a conversa no topo (PD-135), os números grandes, a cascata da meta e os Insights por cor, cada um com destino (PD-136 · PD-137); sem dado, o que falta para começar | análise profunda; montar blocos; visões que dependem de GA4, loja ou CRM (voltam com os conectores) |
+| Início | "como estou contra o plano, para onde vou, onde olhar agora": a frase do mês como título e a conversa que ocupa a página ao perguntar (PD-135 · PD-185 · PD-186), os números grandes, a cascata da meta e os Insights por cor, cada um com destino (PD-136 · PD-137); sem dado, o que falta para começar | análise profunda; montar blocos; visões que dependem de GA4, loja ou CRM (voltam com os conectores) |
 | Comece por aqui | "o que falta para usar esta empresa de verdade": Meta Ads, IA, contexto, metas e equipe, com o estado de cada passo | bloquear o uso; configurar no lugar da tela dona do passo |
 | Achados (do Início) | "o que precisa de atenção, por quê, o que fazer" | ser lista genérica de notificações; aplicar mudança na Meta Ads |
 | Inteligência › Dashboards | "que visão pronta existe, para quem serve, e qual eu preciso que não existe": predefinidos da Meta Ads, criados por prompt, compartilhados por link (PD-091) | construtor de arrastar e soltar (PD-003); número de fonte não conectada |
@@ -158,7 +158,8 @@ Criar conta → /onboarding (criar a primeira empresa) → /onboarding?passos=1 
 Comece por aqui ──Meta Ads──→ Integrações ?categoria=midia   ──IA──→ Integrações ?categoria=ia   ──contexto──→ Configurações ?secao=context
                 ──metas──→ Metas   ──equipe──→ Configurações ?secao=users   ──Ir para o Início──→ Início
 Início ──cartão──→ Desempenho ?visao=…&metrica=…        Início sem dado ──→ Comece por aqui (no próprio Início)
-Início ──caixa de conversa──→ resposta no Início ──Ver a conversa inteira──→ Perguntar à IA expandido (PD-135)
+Início ──caixa de conversa──→ conversa cinema no Início ──Abrir no Perguntar à IA──→ Perguntar à IA expandido (PD-135 · PD-186)
+                                └──Voltar ao painel / Esc──→ Início (os números como estavam)
 Início ──insight da IA──→ Detalhe da campanha | Desempenho ?metrica=… (conta inteira · PD-136)
 Início ──Insights › Ver todos──→ Achados ──→ Achado ──Investigar──→ Desempenho | Detalhe da campanha ──→ Perguntar à IA
 Achado ──Pedir ao <agente>──→ /agents/:id?achado=<id>       Campanha ──Pedir ao agente──→ /agents/:id?campanha=<id>

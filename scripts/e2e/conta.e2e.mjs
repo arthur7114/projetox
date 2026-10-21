@@ -145,7 +145,7 @@ async function esperarOsGraficos(p, ms = 5000) {
 }
 function fotoQueEspera(p) {
   const tirar = p.screenshot.bind(p)
-  // Os quadros de uma animação (o Entrar · PD-182 · PD-183) saem na hora, sem esperar.
+  // Os quadros de uma animação (o Entrar, a abertura do Início, a conversa cinema) não esperam: saem no instante pedido.
   p.quadro = tirar
   p.screenshot = async (opcoes) => {
     await esperarOsGraficos(p)
@@ -584,10 +584,16 @@ try {
   const chaveDoEspaco = doJob[0]?.chave
   ok(doJob.length >= 4 && doJob.every((r) => r.modelo === "openai/gpt-6.1-sol" && r.chave === chaveDoEspaco && r.usoIncluido && r.titulo === "The Growth") && chaveDoEspaco?.startsWith("sk-or-v1-espaco-"), `a IA do job usa a chave do espaço e o modelo padrão, pedindo o custo (${JSON.stringify(doJob.map((r) => [r.modelo, r.usoIncluido]))})`)
   await a.goto(`${APP}/`)
-  ok(await visivel(a.getByText(/Meta Ads · Loja Teste Principal · atualizada até \d\d:\d\d de hoje/)), "Início: a fonte atualizada até a hora de hoje (PD-082)")
+  // A cabine do Início (PD-185): a saudação, a frase do mês como título com os números, o que pede ação e a fonte numa
+  // linha só (a cadeia "·" com dois segmentos).
+  ok(await visivel(a.getByText(/Meta Ads · Loja Teste Principal, atualizada até \d\d:\d\d de hoje/)), "Início: a fonte atualizada até a hora de hoje (PD-082)")
   ok(await visivel(a.getByRole("heading", { name: "Precisa de ação" })), "Início real: Precisa de ação")
   ok(await visivel(a.getByRole("link", { name: "CPA +60% na Prospecção" })), "achado D2: CPA +60% na Prospecção")
-  ok(await visivel(a.getByText(/Conversões: [\d.]+ (até o dia \d+\. No ritmo atual, [\d.]+ no fim do mês|nos últimos 7 dias)\./)), "Início real: a frase do ritmo (do mês, ou dos 7 dias no dia 1)")
+  const fraseDoMes = a.getByRole("heading", { level: 1, name: /^[\d.]+ conversões (até hoje\.( No ritmo, [\d.]+ no fim de [a-zç]+\.)?|nos últimos 7 dias\.)$/ })
+  ok(await visivel(fraseDoMes), `Início real: a frase do mês é o título, com o ritmo (ou os 7 dias no dia 1): "${await fraseDoMes.textContent().catch(() => "")}"`)
+  ok(await visivel(a.getByText(/^(Bom dia|Boa tarde|Boa noite)(, \S+)?$/)), "Início: a saudação pela hora, com o primeiro nome")
+  const pedemAcao = a.locator('[data-slot="pedem-acao"]')
+  ok(await visivel(pedemAcao) && /^\d+ achados? pedem? ação$/.test((await pedemAcao.textContent())?.trim() ?? "") && (await pedemAcao.getAttribute("href")) === "/intelligence", `Início: "${(await pedemAcao.textContent())?.trim()}" leva aos achados`)
   ok(await visivel(a.getByText("leitura por IA")), "Início: Insights com a leitura da IA (PD-068 · PD-084)")
   // Insights em colunas por cor, cada item um cartão que leva a algum lugar (PD-136), inclusive o da conta inteira.
   ok(await visivel(a.getByRole("heading", { name: /^Pode melhorar/ })) && await visivel(a.getByRole("heading", { name: /^Indo bem/ })), "Insights: Precisa de ação, Pode melhorar e Indo bem, cada um no seu grupo")
@@ -596,44 +602,147 @@ try {
   const daConta = a.getByRole("link", { name: /CTR estável/ })
   ok(await visivel(daConta) && /^\/performance\?.*metrica=ctr/.test((await daConta.getAttribute("href")) ?? ""), "Indo bem: o insight da conta inteira leva ao Desempenho no CTR (PD-136)")
   ok(/^\/intelligence\//.test((await a.getByRole("link", { name: /CPA \+60% na Prospecção/ }).first().getAttribute("href")) ?? ""), "Precisa de ação: o cartão abre o achado")
-  // Números grandes com a meta e a minilinha (PD-136), a cascata da meta (PD-137) e nada de crédito ou custo (PD-131).
+  const alturasDosInsights = await a.locator('[data-slot="coluna-de-insights"]').evaluateAll((cs) => cs.map((c) => ({ h: Math.round(c.getBoundingClientRect().height), linhas: c.querySelectorAll("li").length })))
+  ok(alturasDosInsights.every((c) => c.linhas <= 3), `Insights: até três linhas por coluna, sem esticar a coluna vazia (${JSON.stringify(alturasDosInsights)})`)
+  // Números grandes com a meta e a minilinha suave (PD-136 · PD-185), a cascata da meta (PD-137) e nada de crédito (PD-131).
   ok((await a.locator('[data-slot="numero-grande"]').count()) === 5, "Início: cinco números grandes")
   ok(await visivel(a.getByRole("link", { name: /^CPA: R\$.+Abrir no Desempenho$/ })), "o número grande leva ao Desempenho na métrica")
+  const curvas = await a.locator('[data-slot="numero-grande"] [data-slot="mini-linha"] path').evaluateAll((ps) => ps.map((p) => p.getAttribute("d") ?? ""))
+  ok(curvas.length >= 4 && curvas.some((d) => d.includes("C")) && curvas.some((d) => d.endsWith("Z")), `as minilinhas são curvas suaves, com a área e o ponto de hoje (${curvas.length} traços)`)
+  const comparacoes = await a.locator('[data-slot="numero-grande"]:not([data-destaque]) [data-slot="comparacao"]').evaluateAll((cs) => cs.map((c) => c.getBoundingClientRect().width))
+  ok(comparacoes.every((w) => w <= 1), `"vs período anterior" não se repete nos quatro números: só o destaque diz (${comparacoes.length} escondidas da vista, lidas pelo leitor de tela)`)
+  const definirNoCartao = a.locator('[data-slot="numero-grande"]:not([data-destaque])').filter({ has: a.getByRole("link", { name: "Definir meta" }) }).first()
+  if (await definirNoCartao.count()) {
+    const opacidade = () => definirNoCartao.getByRole("link", { name: "Definir meta" }).evaluate((e) => getComputedStyle(e).opacity)
+    const parado = await opacidade()
+    await definirNoCartao.hover()
+    await a.waitForTimeout(300)
+    const noHover = await opacidade()
+    await a.mouse.move(0, 0)
+    ok(parado === "0" && noHover === "1", `"Definir meta" só no hover do cartão (parado ${parado}, no hover ${noHover})`)
+  }
   ok(await visivel(a.locator('[data-tipo="cascata_meta"]')) && (await visivel(a.getByText("Sem meta de conversões neste mês.")) || await visivel(a.getByText("A cascata acompanha o mês corrente."))), "a cascata da meta, sem meta de conversões: diz o que mostra e leva a Metas")
+  const alturaDaFaixa = await a.locator('[data-tipo="cascata_meta"]').evaluate((e) => e.getBoundingClientRect().height)
+  ok(alturaDaFaixa < 140, `sem a meta, a cascata é uma faixa compacta, não o cartão vazio de 300 px (${Math.round(alturaDaFaixa)} px)`)
   ok(!(await a.locator("main").getByText(/crédito|saldo/i).count()), "Início sem crédito nem saldo à vista (PD-131)")
-  // A abertura do Início (PD-164): o resultado no oceano com o número que rola e a área que desenha, os quatro números
-  // com a tag da variação e os Insights em colunas com o cabeçalho tingido. A foto da primeira tela em 1440 × 900 (a do
-  // vídeo), depois de a entrada terminar.
+
+  // A abertura do Início (PD-164 · PD-185): a saudação, a frase com os números rolando, a caixa, o destaque com a área
+  // ciano e os quatro números em cascata. Quadros em 1440 × 900 (a tela do vídeo), contados do fim da carga.
   const tamanhoAntesDaAbertura = a.viewportSize()
   await a.setViewportSize({ width: 1440, height: 900 })
   await a.goto(`${APP}/`)
+  const t0 = Date.now()
+  for (const ms of [0, 300, 700, 1200, 2000]) {
+    await a.waitForTimeout(Math.max(0, t0 + ms - Date.now()))
+    await a.quadro({ path: `${FOTOS}/01-inicio-abertura-${String(ms).padStart(4, "0")}ms.png` })
+  }
   const destaque = a.locator("[data-destaque]")
   ok(await visivel(destaque) && (await destaque.getByRole("link", { name: /^Conversões: .+Abrir no Desempenho$/ }).count()) === 1, "Início: o resultado em destaque no oceano, levando ao Desempenho")
   ok((await a.locator('[data-slot="coluna-de-insights"]').count()) >= 1 && (await a.locator('[data-slot="coluna-de-insights"][data-tom="ruim"]').count()) === 1, "Insights: as colunas com o cabeçalho do tom, Precisa de ação em vermelho")
-  await a.waitForTimeout(1800)
+  await a.waitForTimeout(800)
   await a.screenshot({ path: `${FOTOS}/01-inicio-abertura-1440.png` })
+  // A caixa centrada na coluna de leitura, com as sugestões e o modelo no mesmo eixo (PD-186).
+  const eixo = await a.evaluate(() => {
+    const centro = (s) => {
+      const r = document.querySelector(s)?.getBoundingClientRect()
+      return r ? Math.round(r.left + r.width / 2) : null
+    }
+    return { pagina: centro('[data-slot="inicio"]'), caixa: centro('[data-slot="caixa-do-inicio"] [data-slot="input-group"]'), sugestoes: centro('[data-slot="caixa-do-inicio"] [role="group"]'), titulo: centro("#frase-do-mes") }
+  })
+  ok(eixo.caixa !== null && [eixo.sugestoes, eixo.titulo].every((c) => c !== null && Math.abs(c - eixo.caixa) <= 2) && Math.abs(eixo.pagina - eixo.caixa) <= 2, `a caixa, as sugestões e a frase no eixo da página (${JSON.stringify(eixo)})`)
+
+  // O gráfico que atualiza o número (assinatura 3 · PD-185): o cursor no meio do gráfico leva o número ao acumulado do
+  // dia, com "até 14 out"; ao sair, volta ao de hoje. Pelo teclado, as setas andam de dia em dia.
+  const grafico = destaque.locator('[data-slot="grafico-do-destaque"]')
+  const numeroDoDestaque = destaque.locator('[data-slot="numero-que-rola"]').first()
+  const deHoje = await numeroDoDestaque.getAttribute("aria-label")
+  const caixaDoGrafico = await grafico.boundingBox()
+  if (caixaDoGrafico) {
+    await a.mouse.move(caixaDoGrafico.x + caixaDoGrafico.width * 0.3, caixaDoGrafico.y + caixaDoGrafico.height / 2)
+    await a.mouse.move(caixaDoGrafico.x + caixaDoGrafico.width * 0.5, caixaDoGrafico.y + caixaDoGrafico.height / 2, { steps: 6 })
+  }
+  await a.waitForTimeout(450)
+  const rotuloDoDia = destaque.locator('[data-slot="rotulo-do-dia"]')
+  const noMeio = await numeroDoDestaque.getAttribute("aria-label")
+  ok(/^até \d+ \w+$/.test((await rotuloDoDia.textContent())?.trim() ?? "") && await visivel(destaque.locator('[data-slot="cursor-do-dia"]')), `scrub: o cursor no meio do gráfico mostra "${(await rotuloDoDia.textContent())?.trim()}" e o acumulado do dia (${noMeio}, hoje ${deHoje})`)
+  await a.quadro({ path: `${FOTOS}/01-inicio-scrub-1440.png` })
+  await a.mouse.move(10, 10)
+  ok(await ate(async () => (await numeroDoDestaque.getAttribute("aria-label")) === deHoje, 3000) && !(await destaque.locator('[data-slot="cursor-do-dia"]').count()), "ao sair do gráfico, o número volta ao de hoje")
+  await grafico.focus()
+  const hojeNoControle = await grafico.getAttribute("aria-valuetext")
+  await a.keyboard.press("ArrowLeft")
+  await a.keyboard.press("ArrowLeft")
+  const doisDiasAntes = await grafico.getAttribute("aria-valuetext")
+  ok(/^até \d+ \w+: [\d.]+$/.test(hojeNoControle ?? "") && doisDiasAntes !== hojeNoControle && /^até /.test(doisDiasAntes ?? ""), `pelo teclado, as setas andam de dia em dia (${hojeNoControle} → ${doisDiasAntes})`)
+  await a.keyboard.press("End")
+  await grafico.blur()
   if (tamanhoAntesDaAbertura) await a.setViewportSize(tamanhoAntesDaAbertura)
-  // A conversa no topo (PD-135): o botão Perguntar à IA do topo sai, a resposta abre ali e leva à conversa inteira.
+
+  // A conversa cinema (PD-186): perguntar na caixa transforma a página. A frase e os números sobem e saem, a caixa
+  // desliza e assenta no fim da coluna, a conversa ocupa a página. Quadros logo após o Enter, a 200 e a 500 ms, com a
+  // resposta chegando e com ela completa, em 1440 × 900.
   ok(!(await a.getByRole("button", { name: "Perguntar à IA" }).count()), "Início: sem o botão Perguntar à IA no topo, redundante com a caixa da página")
+  await a.setViewportSize({ width: 1440, height: 900 })
   const campoDoInicio = a.getByRole("textbox", { name: "Pergunte sobre a sua conta" })
   await campoDoInicio.fill("como está o mês?")
   await campoDoInicio.press("Enter")
+  const tEnter = Date.now()
+  for (const ms of [0, 200, 500]) {
+    await a.waitForTimeout(Math.max(0, tEnter + ms - Date.now()))
+    await a.quadro({ path: `${FOTOS}/01-inicio-cinema-${String(ms).padStart(4, "0")}ms.png` })
+  }
   const respostaDoInicio = a.locator('[data-slot="resposta-do-inicio"]')
-  ok(await visivel(respostaDoInicio.getByText(/CPA R\$ [\d.,]+ em .+ vs .+/), 20000), "Início: a pergunta na caixa da página e a resposta ali mesmo, com o CPA lido da Meta Ads")
+  await visivel(respostaDoInicio.locator('[data-slot="resposta-da-ia"]'), 10000)
+  await a.quadro({ path: `${FOTOS}/01-inicio-cinema-chegando.png` })
+  ok(await visivel(respostaDoInicio.getByText(/CPA R\$ [\d.,]+ em .+ vs .+/), 20000), "Início: a pergunta leva à conversa na página, com a resposta e o CPA lido da Meta Ads")
+  await a.waitForTimeout(900)
+  await a.screenshot({ path: `${FOTOS}/01-inicio-cinema-completa.png` })
+  const cinema = await a.evaluate(() => {
+    const caixa = document.querySelector('[data-slot="caixa-do-inicio"]')?.getBoundingClientRect()
+    const recolhidos = [...document.querySelectorAll('[data-slot="recolhe"]')].map((e) => Math.round(e.getBoundingClientRect().height))
+    return { fundo: caixa ? Math.round(window.innerHeight - caixa.bottom) : null, recolhidos }
+  })
+  ok(cinema.fundo !== null && cinema.fundo >= 0 && cinema.fundo <= 48 && cinema.recolhidos.every((h) => h === 0), `na conversa, a caixa assenta no fim da tela e a frase e os números saem (${JSON.stringify(cinema)})`)
+  ok(await visivel(a.getByRole("button", { name: "Voltar ao painel" })), "a conversa tem Voltar ao painel no topo")
   await a.screenshot({ path: `${FOTOS}/01-empresa-real-meta.png`, fullPage: true })
-  await respostaDoInicio.getByRole("button", { name: "Ver a conversa inteira" }).click()
+  // Mais um turno ali mesmo, pela próxima pergunta sugerida.
+  const proxima = caixaDe(a, "Pergunte sobre a sua conta").getByRole("button", { name: "Qual campanha puxou o custo?" })
+  if (await visivel(proxima, 3000)) {
+    await proxima.click()
+    ok(await ate(async () => (await respostaDoInicio.locator('[data-slot="resposta-da-ia"]').count()) === 2 && (await respostaDoInicio.getByText("qual campanha puxou o custo?").count()) === 1, 20000), "a conversa continua ali mesmo, em vários turnos")
+    await ate(async () => (await a.getByRole("button", { name: "Abrir no Perguntar à IA" }).count()) === 1, 20000)
+  } else ok(false, "a resposta sugere a próxima pergunta acima da caixa")
+  // Voltar ao painel: a conversa sai e os números voltam como estavam, sem rolar do zero.
+  await a.getByRole("button", { name: "Voltar ao painel" }).click()
+  ok(await ate(async () => (await a.locator('[data-slot="inicio"]').getAttribute("data-modo")) === "painel", 3000), "Voltar ao painel desfaz a conversa")
+  const voltou = await numeroDoDestaque.evaluate((e) => ({ escrito: e.textContent, final: e.getAttribute("aria-label") }))
+  ok(voltou.escrito === voltou.final, `os números voltam como estavam, sem rolar do zero (${JSON.stringify(voltou)})`)
+  await a.quadro({ path: `${FOTOS}/01-inicio-voltar-ao-painel-0000ms.png` })
+  await a.waitForTimeout(500)
+  await a.screenshot({ path: `${FOTOS}/01-inicio-voltar-ao-painel.png` })
+  ok(await visivel(fraseDoMes) && await visivel(destaque), "de volta ao painel, a frase do mês e o destaque")
+  // Esc também volta, e "Voltar à conversa" reabre a mesma conversa.
+  await a.getByRole("button", { name: "Voltar à conversa" }).click()
+  ok(await visivel(respostaDoInicio.getByText("como está o mês?").first()), "Voltar à conversa reabre a mesma conversa")
+  await a.waitForTimeout(700)
+  await a.keyboard.press("Escape")
+  ok(await ate(async () => (await a.locator('[data-slot="inicio"]').getAttribute("data-modo")) === "painel", 3000), "Esc volta ao painel")
+  // Abrir no Perguntar à IA (PD-186, no lugar do "Ver a conversa inteira" da PD-135): o painel expandido continua a
+  // mesma conversa, e a caixa do Início recomeça.
+  await a.getByRole("button", { name: "Voltar à conversa" }).click()
+  await a.getByRole("button", { name: "Abrir no Perguntar à IA" }).click()
   const inteira = a.getByRole("dialog")
-  ok(await visivel(inteira.getByText("como está o mês?", { exact: true })) && await visivel(inteira.getByText(/CPA R\$ [\d.,]+ em .+ vs .+/).first()), "Ver a conversa inteira: o painel expandido continua a mesma conversa")
+  ok(await visivel(inteira.getByText("como está o mês?", { exact: true })) && await visivel(inteira.getByText(/CPA R\$ [\d.,]+ em .+ vs .+/).first()), "Abrir no Perguntar à IA: o painel expandido continua a mesma conversa")
   await a.screenshot({ path: `${FOTOS}/01-inicio-conversa-inteira.png` })
   await inteira.getByRole("button", { name: "Fechar" }).click()
-  ok(!(await respostaDoInicio.count()), "e a caixa do Início recomeça")
+  ok(!(await respostaDoInicio.count()) && !(await a.getByRole("button", { name: "Voltar à conversa" }).count()), "e a caixa do Início recomeça, de volta ao painel")
   const larguraDoInicio = a.viewportSize()
   await a.setViewportSize({ width: 390, height: 844 })
   ok(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), "Início em 390 px: sem rolagem lateral")
   await a.screenshot({ path: `${FOTOS}/01-empresa-real-390.png`, fullPage: true })
   if (larguraDoInicio) await a.setViewportSize(larguraDoInicio)
   // A caixa do Início na coluna de leitura (PD-161), com o microfone: o ditado em português põe a fala no campo, Esc
-  // para, e a pergunta sobre os criativos volta com os cartões e a miniatura de cada um (PD-160).
+  // para (sem sair da página), e a pergunta sobre os criativos volta com os cartões e a miniatura de cada um (PD-160).
   const larguraDaCaixa = await a.locator("[data-conversa-da-tela]").evaluate((e) => e.getBoundingClientRect().width)
   ok(larguraDaCaixa <= 721 && larguraDaCaixa >= 600, `Início: a conversa na coluna de leitura de 720 px, não na largura da página (${Math.round(larguraDaCaixa)} px)`)
   await temMicrofone(a, "Pergunte sobre a sua conta", "Início")
@@ -646,7 +755,46 @@ try {
   const gradeDoInicio = respostaDoInicio.locator('[data-tipo="grade_criativos"]')
   ok(await visivel(gradeDoInicio, 20000) && await miniaturaCarregada(gradeDoInicio), "Início: a resposta sobre os criativos traz os cartões com a miniatura de cada um")
   ok(await visivel(gradeDoInicio.getByRole("img", { name: /Carrossel: carrossel, sem prévia/ })), "e o criativo sem imagem na Meta, o quadro neutro com o formato")
-  ok(await fotosEm(a, "01-inicio-criativos"), "Início com a resposta dos criativos em 1440 e 390 px, sem rolagem lateral")
+  ok(await fotosEm(a, "01-inicio-criativos", () => a.evaluate(() => window.scrollTo(0, 0))), "Início com a resposta dos criativos em 1440 e 390 px, sem rolagem lateral")
+  // No celular, a conversa ocupa a tela com a caixa presa embaixo.
+  await a.setViewportSize({ width: 390, height: 844 })
+  await a.waitForTimeout(400)
+  const fundoNoCelular = await a.evaluate(() => Math.round(window.innerHeight - (document.querySelector('[data-slot="caixa-do-inicio"]')?.getBoundingClientRect().bottom ?? 0)))
+  ok(fundoNoCelular >= 0 && fundoNoCelular <= 48 && (await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)), `no celular, a caixa presa embaixo e sem rolagem lateral (${fundoNoCelular} px do fim)`)
+  await a.quadro({ path: `${FOTOS}/01-inicio-cinema-390.png` })
+  await a.setViewportSize({ width: 1440, height: 900 })
+  // Movimento reduzido (PD-163): a troca é direta, só com opacidade, e chega ao mesmo lugar. O motion lê a preferência ao
+  // montar, então a tela abre de novo já com ela.
+  await a.getByRole("button", { name: "Voltar ao painel" }).click()
+  await ate(async () => (await a.locator('[data-slot="inicio"]').getAttribute("data-modo")) === "painel", 3000)
+  await a.emulateMedia({ reducedMotion: "reduce" })
+  await a.goto(`${APP}/`)
+  await visivel(fraseDoMes, 10000)
+  await a.waitForTimeout(300)
+  await a.quadro({ path: `${FOTOS}/01-inicio-reduzido-abertura.png` })
+  await campoDoInicio.fill("como está o mês?")
+  await campoDoInicio.press("Enter")
+  const tReduzido = Date.now()
+  const deslizes = []
+  for (const ms of [0, 150, 400]) {
+    await a.waitForTimeout(Math.max(0, tReduzido + ms - Date.now()))
+    deslizes.push(await a.locator('[data-slot="caixa-do-inicio"]').evaluate((e) => getComputedStyle(e).transform))
+    await a.quadro({ path: `${FOTOS}/01-inicio-reduzido-cinema-${String(ms).padStart(4, "0")}ms.png` })
+  }
+  const parada = (t) => t === "none" || /^matrix\(1, 0, 0, 1, 0, 0\)$/.test(t)
+  ok(await ate(async () => (await a.locator('[data-slot="inicio"]').getAttribute("data-modo")) === "conversa", 3000) && deslizes.every(parada), `movimento reduzido: a caixa troca de lugar sem deslizar (${deslizes.join(" | ")})`)
+  await visivel(respostaDoInicio.getByText(/CPA R\$ [\d.,]+ em .+ vs .+/), 20000)
+  await a.keyboard.press("Escape")
+  ok(await ate(async () => (await a.locator('[data-slot="inicio"]').getAttribute("data-modo")) === "painel", 3000), "movimento reduzido: Esc volta ao painel")
+  await a.waitForTimeout(400)
+  await a.quadro({ path: `${FOTOS}/01-inicio-reduzido-painel.png` })
+  await a.emulateMedia({ reducedMotion: null })
+  // As fotos finais do Início em 1440 e 390.
+  await a.goto(`${APP}/`)
+  await a.waitForTimeout(1500)
+  ok(await fotosEm(a, "01-inicio-final"), "o Início em 1440 e 390 px, sem rolagem lateral")
+  if (tamanhoAntesDaAbertura) await a.setViewportSize(tamanhoAntesDaAbertura)
+  if (process.env.E2E_ATE === "inicio") throw new Error("E2E_ATE=inicio: o roteiro parou depois do Início")
 
   await a.goto(`${APP}/performance`)
   // Os últimos 7 dias sempre têm dado na Meta de mentira (o mês de hoje pode estar no dia 1).
@@ -1558,7 +1706,7 @@ try {
   await h.waitForURL(/\/convite\//)
   await h.getByRole("button", { name: "Aceitar convite" }).click()
   await h.waitForURL(`${APP}/`)
-  await h.getByText(/Meta Ads · Loja Teste Principal · atualizada até/).waitFor()
+  await h.getByText(/Meta Ads · Loja Teste Principal, atualizada até/).waitFor()
   ok(true, "aceitar entra na empresa do convite")
   ok(await visivel(h.getByText("Membro · Loja Teste")), "barra lateral: Membro · Loja Teste")
   await h.goto(`${APP}/settings?secao=users`)
