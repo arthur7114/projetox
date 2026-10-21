@@ -3887,6 +3887,49 @@ esqueleto, fase com brilho, movimento reduzido do tw-animate)
 
 ---
 
+## PD-173 — Criativos: ordem, filtro por conjunto em chips, grade que sobe e a gaveta com o player
+
+Status: Accepted
+Date: 2026-10-21
+Amplia a PD-152 (visões) e a PD-154 (filtro pelo conjunto e detalhe), na passada visual para o vídeo de 21/10
+(direção visual › 3.5 e 5 › Desempenho com criativos).
+
+Decision:
+```
+ordem        Maior investimento (o padrão) · Mais <resultado> · Menor <custo por resultado> · Maior CTR · Melhor
+             avaliação (acima da média primeiro, do menor custo ao maior; sem avaliação no fim); vale para Cartões e
+             Lista e fica guardada por pessoa neste navegador (PD-087)
+filtro       os conjuntos com criativo no período em chips (Todos · <conjunto> n), de escolha múltipla, quando a
+             campanha tem dois ou mais; abrir um conjunto na tabela de cima continua filtrando (e fechar tira); os chips
+             mudam só o filtro, a tabela fica como está; "Mostrar todos" limpa o filtro sem fechar as linhas
+visões       Cartões | Lista | Matriz num controle segmentado com o indicador que desliza (ToggleGroup do shadcn)
+grade        colunas de 220 px no mínimo (4 a 1280 px, 2 no celular); os cartões entram em cascata e cada miniatura
+             sobe de baixo para cima (600 ms), o selo chega no fim; abaixo da dobra, sobe quando a grade entra na tela;
+             reordenar e filtrar até 20 cartões desliza cada um ao lugar novo; com movimento reduzido, nada sobe.
+             Os melhores criativos da conta usam a mesma grade
+gaveta       560 px: o player em oceano (o vídeo da Meta toca mudo e em laço ao abrir, com Pausar e a barra do
+             andamento; com movimento reduzido, parado), a avaliação e a saturação com o porquê, investimento,
+             resultado e custo que rolam, a análise da IA (resumo em destaque, oferta, gancho, chamada e formato em
+             linhas, ângulos, gatilhos e elementos em tags, frente ao cliente ideal e a transcrição recolhida), o
+             texto do anúncio, os outros números e os gráficos; "Perguntar à IA sobre este criativo" no pé
+por criativo os rankings de resultado e de investimento com a miniatura e a parte de cada um no total (ranking da
+             biblioteca, no lugar das barras sem imagem); o quadro de interesse × intenção e "Para parar" com a
+             miniatura
+```
+
+Why:
+Decidida por Claude, pelo pedido do William (ver a prévia dos criativos, o melhor e o pior de cara, filtrar pelo
+conjunto) e pela direção visual de 20/10. A ordem por avaliação responde "o melhor e o pior" sem filtro novo; o chip
+deixa filtrar sem rolar até a tabela, que segue filtrando como a PD-154 combinou. A miniatura que sobe repete o símbolo
+(barras que sobem) e é o momento autoral da tela (PD-163).
+
+Impacts:
+screen-contracts.md (02 · 02.3) · `src/features/performance/criativos/*` · `src/features/performance/components/
+{controle-segmentado,vazio-do-bloco}.tsx` · `src/features/performance/campanha-empresa-real.tsx` ·
+`src/components/ui/toggle{,-group}.tsx` (shadcn) · `scripts/e2e/conta.e2e.mjs`
+
+---
+
 ## PD-117 — Monitor de GEO/AEO de verdade, fora do Beta
 
 Status: Accepted
