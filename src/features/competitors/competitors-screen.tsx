@@ -15,9 +15,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { WidgetCartao } from "@/components/widgets/widget"
 import { CartaoDeAnuncio } from "@/features/competitors/cartao-de-anuncio"
-import { BarraNaCelula, CabecalhoDoMercado, EstadoDaConsulta, FaixaDeNumeros, Lacuna, NumeroDaFaixa } from "@/features/competitors/componentes"
+import { BarraNaCelula, CabecalhoDoMercado, EstadoDaConsulta, FaixaDoSite, Lacuna } from "@/features/competitors/componentes"
 import { escalaDosDias } from "@/features/competitors/dias-no-ar"
-import { CABECA, LINK, NUMERO, PRIMEIRA, ULTIMA } from "@/features/competitors/estilo"
+import { CABECA, GRADE_DE_ANUNCIOS, ITEM_DA_GRADE, LINK, NUMERO, PRIMEIRA, ULTIMA } from "@/features/competitors/estilo"
 import { Favicon } from "@/features/competitors/favicon"
 import { widgetMensal } from "@/features/competitors/widgets"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
@@ -25,12 +25,10 @@ import {
   adicionarConcorrentes,
   caminhoDaUrl,
   CHAVES_DAS_ETAPAS,
-  compacto,
   dominioDe,
   ETAPAS,
   ETAPAS_EM_FRASE,
   numero,
-  reais,
   rotuloDaPlataforma,
   rotuloDoFormato,
   textoDaFalha,
@@ -284,32 +282,11 @@ function SeuSite({ empresa, mercado }: { empresa: EmpresaReal; mercado: MercadoD
 }
 
 function SiteCarregado({ v }: { v: VisaoDoDominio }) {
-  const primeiraPagina = v.posicoes.p1_3 + v.posicoes.p4_10
   const palavras = v.principaisPalavras.slice(0, 6)
   const maisVisitas = Math.max(0, ...palavras.map((p) => p.visitas))
   return (
     <div className="flex flex-col gap-4">
-      <FaixaDeNumeros rotulo={`${v.dominio} no Google`}>
-        <NumeroDaFaixa
-          rotulo="Tráfego orgânico"
-          valor={compacto(v.trafegoOrganico)}
-          detalhe={v.valorDoTrafego ? `por mês, vale ${reais(v.valorDoTrafego).replace(/,\d\d$/, "")} em anúncio` : "visitas por mês"}
-          dica="Visitas estimadas do Google por mês"
-        />
-        <NumeroDaFaixa
-          rotulo="Palavras-chave"
-          valor={compacto(v.palavrasOrganicas)}
-          variacao={v.palavrasNovas > 0 ? compacto(v.palavrasNovas) : undefined}
-          detalhe={`${numero(primeiraPagina)} na primeira página`}
-        />
-        <NumeroDaFaixa rotulo="Autoridade" valor={v.autoridade === null ? "—" : String(v.autoridade)} detalhe="de 0 a 100" dica="Autoridade do domínio, de 0 a 100, pela força dos backlinks" />
-        <NumeroDaFaixa
-          rotulo="Backlinks"
-          valor={compacto(v.backlinks)}
-          variacao={v.backlinksNovos ? compacto(v.backlinksNovos) : undefined}
-          detalhe={v.dominiosReferentes !== null ? `de ${compacto(v.dominiosReferentes)} domínios` : undefined}
-        />
-      </FaixaDeNumeros>
+      <FaixaDoSite v={v} />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <WidgetCartao
           w={widgetMensal("Tráfego orgânico por mês", "Visitas", v.historico.map((h) => ({ mes: h.mes, valor: h.organico })), "int", "Visitas estimadas do Google")}
@@ -399,7 +376,7 @@ function ListaDeConcorrentes({ concorrentes, adicionar }: { concorrentes: Concor
           <Table className="hidden md:table">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
-                <TableHead className={cn(CABECA, PRIMEIRA)}>Concorrente</TableHead>
+                <TableHead className={cn(CABECA, PRIMEIRA, "w-[34%]")}>Concorrente</TableHead>
                 <TableHead className={cn(CABECA, NUMERO)}>Anúncios ativos</TableHead>
                 <TableHead className={cn(CABECA, NUMERO)}>Novos em 7 dias</TableHead>
                 <TableHead className={cn(CABECA, NUMERO)}>No ar (mediana)</TableHead>
@@ -541,9 +518,9 @@ function AnunciosRecentes({ empresa, mercado }: { empresa: EmpresaReal; mercado:
         <Lacuna titulo="Nenhum anúncio no ar agora">A coleta roda todo dia de madrugada nas páginas confirmadas.</Lacuna>
       ) : (
         <Cascata>
-          <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <ul className={GRADE_DE_ANUNCIOS}>
             {lista.map((a, i) => (
-              <LinhaEmCascata key={a.id} i={i}>
+              <LinhaEmCascata key={a.id} i={i} className={ITEM_DA_GRADE}>
                 <CartaoDeAnuncio a={a} escalaDias={escalaDosDias(lista)} />
               </LinhaEmCascata>
             ))}

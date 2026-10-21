@@ -1,4 +1,4 @@
-import { ChevronDown } from "lucide-react"
+import { Check, ChevronDown, CircleAlert, Clock } from "lucide-react"
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 
 import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
@@ -92,7 +92,7 @@ export function ContasQueAnunciam({ c, recarregar }: { c: Concorrente; recarrega
           )
         )}
       </CardHeader>
-      <CardContent className="flex flex-col gap-8">
+      <CardContent className="flex flex-col gap-6">
         <BlocoDaMeta c={c} confirmadas={doMeta} busca={buscando ? meta : null} refazendo={refazendo} termo={termo} buscarPor={buscarPor} recarregar={recarregar} />
         <div className="flex flex-col divide-y divide-border/70 border-t border-border/70">
           {(["google", "linkedin"] as const).map((pl) => (
@@ -129,9 +129,24 @@ function Confirmadas({ lista, recarregar }: { lista: PaginaQueAnuncia[]; recarre
         <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 first:pt-0 last:pb-0">
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="text-sm font-medium break-words">{p.nome}</span>
-            <span className={cn(TIPO.secundario, "text-muted-foreground")}>
-              {p.falha ? "A última coleta falhou" : p.coletadoEm ? `Coletada em ${diaEMes(p.coletadoEm.slice(0, 10))}` : "Primeira coleta na fila"}
-              {" · "}
+            {/* O sinal de status (ícone e palavra, TypeUI): coletada em verde, falha em vermelho, na fila em cinza. */}
+            <span className={cn(TIPO.secundario, "flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-muted-foreground")}>
+              {p.falha ? (
+                <span className="inline-flex items-center gap-1 font-medium text-bad">
+                  <CircleAlert aria-hidden className="size-3.5 shrink-0" />A última coleta falhou
+                </span>
+              ) : p.coletadoEm ? (
+                <span className="inline-flex items-center gap-1 font-medium text-good">
+                  <Check aria-hidden className="size-3.5 shrink-0" />
+                  Coletada em {diaEMes(p.coletadoEm.slice(0, 10))}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 font-medium text-ink-2">
+                  <Clock aria-hidden className="size-3.5 shrink-0" />
+                  Primeira coleta na fila
+                </span>
+              )}
+              <span aria-hidden>·</span>
               <a href={linkDaPagina(p)} target="_blank" rel="noreferrer" className={LINK}>
                 {NA_BIBLIOTECA[p.plataforma]}
               </a>
@@ -329,7 +344,10 @@ function Candidata({
       </div>
       <div className="shrink-0 pl-12 sm:pl-0">
         {confirmada ? (
-          <span className="text-sm text-muted-foreground">Confirmada</span>
+          <span className="inline-flex h-8 items-center gap-1 text-sm font-medium text-good">
+            <Check aria-hidden className="size-4 shrink-0" />
+            Confirmada
+          </span>
         ) : (
           !cheio && (
             <Button size="sm" variant={provavel ? "default" : "outline"} aria-label={`Confirmar ${p.nome}`} disabled={confirmando !== null} onClick={() => void confirmar(p)}>
@@ -570,7 +588,10 @@ function LinhaDaPlataforma({
                 </span>
               </div>
               {ja.has(p.idExterno) ? (
-                <span className="text-sm text-muted-foreground">Confirmada</span>
+                <span className="inline-flex items-center gap-1 text-sm font-medium text-good">
+                  <Check aria-hidden className="size-4 shrink-0" />
+                  Confirmada
+                </span>
               ) : (
                 !cheio && (
                   <Button size="sm" variant="outline" className="self-start sm:self-auto" aria-label={`Confirmar ${p.nome}`} disabled={confirmando !== null} onClick={() => void confirmar(p)}>

@@ -76,6 +76,8 @@ desenhar (nenhuma superfície com `data-desenhando`).
     fracas recolhidas (a estrangeira de mesmo nome, sem anúncio no Brasil), as categorias em português; o Google que
     falha e volta no Tentar de novo; confirmar com um clique (a primeira coleta começa); colar o link de um anúncio (o que
     fazer), do Instagram da conta já confirmada e o da Biblioteca com a prévia; buscar de novo refaz nas 3 plataformas.
+    O detalhe aberto de novo, sem a DataForSEO: o Google na faixa da Configuração pendente e o dossiê com a ação
+    (PD-203), em 1440 e 390 px (`17-concorrente-detalhe-*`).
     **Monitor de GEO/AEO** (17G · PD-117 · PD-118): sem a DataForSEO, Configuração pendente e nenhum exemplo; a pergunta
     própria entra e conta no limite; Rodar agora bloqueado com o motivo.
 14. **Agenda e falhas** (PD-082): o job só com o `CRON_SECRET`; a rodada de hora (3 dias) e a revisão (28 dias); token

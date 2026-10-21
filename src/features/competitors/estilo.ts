@@ -11,3 +11,11 @@ export const ULTIMA = "pr-5"
 export const NUMERO = "text-right tabular-nums"
 /** Link de texto. */
 export const LINK = "font-medium text-link underline-offset-4 hover:underline"
+/**
+ * A grade dos anúncios (direção visual › 3.5): 4 colunas a partir de `lg`, 2 no tablet e, no celular, uma fileira que
+ * rola de lado com o próximo cartão aparecendo (Foreplay), em vez de quatro cartões 4:5 empilhados na largura toda.
+ */
+export const GRADE_DE_ANUNCIOS =
+  "flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-2 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:pb-0 lg:grid-cols-4"
+/** Um cartão da grade: 78% da largura no celular, para o seguinte aparecer na borda. */
+export const ITEM_DA_GRADE = "w-[78%] shrink-0 snap-start sm:w-auto"

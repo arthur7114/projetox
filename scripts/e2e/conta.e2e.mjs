@@ -1607,6 +1607,12 @@ try {
   ok(await visivel(a.getByRole("heading", { name: "Concorrente E2e", level: 1 })) && await visivel(a.getByText("Sem contas confirmadas")), "Concorrente: o detalhe, sem contas que anunciam")
   const concorrenteE2e = new URL(a.url()).pathname.slice(1)
   await contasQueAnunciam(a)
+  // O detalhe aberto de novo, com a conta confirmada e sem a DataForSEO (o estado de produção hoje): o Google na faixa
+  // compacta da Configuração pendente, o dossiê e o blog lado a lado (ciclo de 21/10).
+  await a.goto(`${APP}/${concorrenteE2e}`)
+  const noGoogle = a.getByRole("region", { name: /^No Google/ })
+  ok(await visivel(noGoogle.getByRole("heading", { name: "Configuração pendente", level: 3 }), 15000) && await visivel(a.getByRole("button", { name: "Escrever o dossiê" })), "Concorrente: o Google na faixa da Configuração pendente e o dossiê com a ação")
+  ok(await fotosEm(a, "17-concorrente-detalhe"), "Concorrente: o detalhe em 1440 e 390, sem rolagem lateral")
   for (const [rota, titulo] of [["anuncios", "Anúncios dos concorrentes"], ["trafego", "Tráfego"], ["palavras", "Palavras-chave"], ["backlinks", "Backlinks"], ["posicoes", "Posições"], ["auditoria", "Auditoria do site"]]) {
     await a.goto(`${APP}/competitors/${rota}`)
     ok(await visivel(a.getByRole("heading", { name: titulo, level: 1 })), `Mercado: ${titulo} abre`)
