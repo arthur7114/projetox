@@ -98,7 +98,7 @@ function Backlinks({ empresa }: { empresa: string }) {
     })
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <CabecalhoDoMercado titulo="Backlinks" detalhe={dominio ? `para ${dominio}` : undefined} />
       <FaixaDeBusca
         key={dominio ?? ""}
@@ -162,7 +162,7 @@ function EsqueletoDaVisao() {
 
 function VisaoGeral({ empresa, dominio }: { empresa: string; dominio: string }) {
   const { dados, erro, recarregar } = useBacklinks(empresa, dominio)
-  if (erro && !dados) return <EstadoDaConsulta erro={erro} tentar={recarregar} />
+  if (erro && !dados) return <EstadoDaConsulta erro={erro} tentar={recarregar} previa={{ tipo: "numeros", itens: ["Backlinks", "Domínios que linkam", "Autoridade", "Seguidos"], grafico: "Novos e perdidos por mês" }} />
   if (!dados) return <EsqueletoDaVisao />
 
   const h = dados.historico

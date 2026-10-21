@@ -3268,10 +3268,10 @@ Entry: menu Mercado › Concorrentes (`/competitors`) · paleta · ferramentas d
 Context: empresa aberta; o projeto (o site) e os concorrentes do banco. Perguntar à IA recebe o site, os concorrentes e os números de anúncios.
 User sees (abas no topo: Concorrentes · Anúncios · Tráfego · Palavras-chave · Backlinks · Posições · Auditoria do site):
 - **Sem projeto:** o painel vazio do Ubersuggest, "Adicione o site e veja quem disputa o seu público", com o campo e os três passos numerados (site · concorrentes · anúncios). "Adicionar site" cria o projeto e abre o fluxo (PD-159).
-- **Concorrentes (17M):** o projeto parado numa etapa (as 4 com o estado de cada uma e Continuar) ou, pronto, a etapa pulada com "Fazer agora" · o limite do mês, se acabou · o site no Google (tráfego, palavras, autoridade, backlinks, valor do tráfego, tráfego por mês) · os concorrentes em cartões (dossiê curto, os quatro números de anúncios, plataformas; sem página, "Encontrar a página") · os anúncios mais novos (sem página confirmada, o vazio leva a confirmar a de cada concorrente).
+- **Concorrentes (17M):** o projeto parado numa etapa (as 4 com o estado de cada uma e Continuar) ou, pronto, a etapa pulada com "Fazer agora" · o limite do mês, se acabou · o site no Google numa faixa de 4 números que rolam (tráfego orgânico com o valor, palavras-chave com as novas e as da primeira página, autoridade, backlinks com os domínios), o tráfego por mês e as palavras que mais trazem visita com a barra de proporção · os concorrentes numa tabela densa (ícone do site, nome, domínio e o resumo do dossiê; anúncios ativos com barra, novos em 7 dias, mediana no ar, formato, onde anuncia; sem página, "Encontrar a página" na linha; no celular, lista) · os anúncios mais novos no cartão de criativo (sem página confirmada, o vazio leva a confirmar a de cada concorrente) · sem fonte, a Configuração pendente com a prévia em tracejado (PD-176).
 - **17.1 Novo projeto** (`/competitors/novo` · PD-159): o site · configuração rápida (para quem é, o que ver primeiro; pulável) · "Gerando o resumo do negócio" com 3 passos de verdade (ler o site, escrever o resumo, encontrar os concorrentes) · 1 Resumo do negócio (cartões com lápis e polegar; a IA lê o site, a pessoa revisa; só o Administrador salva), 2 Sites concorrentes (sugeridos pelas buscas em comum, os 3 primeiros marcados, digitar, CSV; até 10), 3 Prompts de IA (temas e perguntas da IA, pergunta própria, CSV, o limite do espaço; vão para o Monitor de GEO), 4 Palavras-chave (as do site e as dos concorrentes; até 50) · projeto pronto (as 4 etapas com o que entrou, Revisar ou Fazer agora, e o passo que traz os anúncios). Topo: as 4 etapas com o estado, clicáveis. Rodapé ‹ · Pular · "Etapa N de 4" · Continuar. A etapa e o andamento (feita ou pulada) ficam no banco; quem já tem projeto abre onde parou ou no projeto pronto; `?etapa=N` abre uma etapa.
 - **17.2 Concorrente** (`/competitors/c/:id`): dossiê pela IA (resumo, público, oferta, diferenciais, temas, tom, brechas) · no Google · blog (5 temas mais novos) · páginas que anunciam (buscar pelo nome ou por outro nome, "É desta marca", tirar) · anúncios no ar.
-- **17.3 Anúncios** (`/competitors/anuncios`): por concorrente (ativos, novos em 7 dias, mediana no ar, formato que mais usa) · biblioteca com filtros Marca, Plataforma, Formato e Incluir encerrados; cada anúncio com criativo, página, texto, desde quando, onde roda e "Ver na biblioteca de anúncios".
+- **17.3 Anúncios** (`/competitors/anuncios`): por concorrente numa tabela (ativos com barra, novos em 7 dias, mediana no ar, formato que mais usa, onde anuncia; "Ver os anúncios" filtra a biblioteca) · biblioteca com filtros Marca, Plataforma, Formato e Incluir encerrados, em grade de cartões de criativo (miniatura 4:5, plataforma e formato sobre ela, marca com ícone, texto, "No ar há N dias" com a barra de duração, onde roda e "Ver na biblioteca de anúncios"); filtro sem resultado com "Limpar os filtros" (PD-178).
 - **17.4 Telas do Ubersuggest:** Tráfego (visão geral, palavras-chave, páginas mais visitadas, sites semelhantes) · Palavras-chave (visão geral, ideias em 5 abas, ideias de conteúdo) · Backlinks (visão geral, oportunidades) · Posições (palavras do projeto, posição, variação, histórico, Conferir agora) · Auditoria do site (nota, páginas por status, velocidade no computador e no celular, problemas por gravidade com como resolver, verificações aprovadas, páginas com problema).
 Primary actions: começar pelo site · confirmar concorrentes e páginas · buscar um domínio ou palavra · acompanhar uma palavra · auditar o site.
 Secondary actions: escrever o dossiê de novo · acompanhar o blog · exportar CSV · adicionar como concorrente.
@@ -3299,12 +3299,16 @@ norte.com.br no Google                    Tráfego · Posições (12) · Auditor
 ┌ números ────────────────┐ ┌ Tráfego orgânico por mês (widget de área) ────────┐
 │ tráfego · palavras · ... │ │                                                   │
 └──────────────────────────┘ └───────────────────────────────────────────────────┘
-Concorrentes  ┌ Marca A ──────────┐ ┌ Marca B ─────────┐ ┌ … ┐
-              │ dossiê curto      │ │ …                │
-              │ ativos · novos ·  │ │                  │
-              │ mediana · formato │ │                  │
+┌ Tráfego orgânico │ Palavras-chave ▲38 │ Autoridade │ Backlinks ▲64 ┐  faixa de 4 números que rolam (PD-178)
+┌ Tráfego orgânico por mês (área) ──────┐ ┌ Palavras que mais trazem visita ─┐
+Concorrentes 4                                                   Ver os anúncios
+┌ Concorrente            Anúncios ativos  Novos 7d  No ar  Formato  Onde anuncia ┐
+│ ◧ Mare Aria  dominio     ▒▒▒▒ 14            5     23 dias Vídeo   Meta          │
+│   resumo do dossiê                                                              │
+│ ◧ Onda Curta  Sem página que anuncia confirmada. Encontrar a página            │
 Anúncios mais novos                                              Ver a biblioteca
-┌criativo┐ ┌criativo┐ ┌criativo┐ ┌criativo┐
+┌[Meta] 4:5 ▶┐ ┌criativo┐ ┌criativo┐ ┌criativo┐   No ar há 11 dias ▬▬▬───
+Sem fonte: ┌ ▮▮▮ Configuração pendente │ prévia em tracejado (PD-176) ┐
 ```
 
 Decision log
@@ -3320,6 +3324,12 @@ Decision log
   Decision: o painel vazio vira o "Adicione seu domínio" do Ubersuggest e cria o projeto direto (sem pedir o site duas vezes). Entram a configuração rápida (2 perguntas puláveis), os 3 passos de verdade do "Gerando o resumo do negócio" (a leitura e os concorrentes começam quando o site entra), o resumo em cartões com lápis e polegar, os 3 concorrentes mais parecidos já marcados, a etapa 3 dentro do fluxo (temas e perguntas, 2 marcadas por tema) e o projeto pronto com o estado de cada etapa. Tese do delight: a pessoa vê o próprio mercado sendo montado à frente dela, passo a passo e de verdade; os momentos são as barras que sobem da marca enquanto um passo anda (azul, o "agora"), os concorrentes e as perguntas entrando em sequência curta (40 ms por linha, até 10) e as barras subindo uma vez no projeto pronto, tudo parado com movimento reduzido. Título da etapa no centro, como o Ubersuggest, sem o selo com a marca acima (seria rótulo acima de título, PD-046): o domínio fica no caminho.
   Why: pedido do Arthur ("Usa onboard e delight nos competidores. Era pra fazer igual Ubersuggest"); o "aha" é ver os concorrentes e os anúncios deles, então o fluxo adianta a busca, não trava em etapa e termina no passo que traz os anúncios.
   Impacts: `features/competitors/novo-projeto-screen.tsx` · `features/competitors/etapas-do-projeto.tsx` · `features/competitors/competitors-screen.tsx` · `features/competitors/componentes.tsx` (`BarrasQueSobem`) · `features/competitors/concorrente-screen.tsx` (`#paginas`) · `lib/conta/mercado.ts` · `lib/conta/dossie.ts` · `server/rotas/mercado.ts` · `server/rotas/dossie.ts` · `styles/globals.css` · migration `20261020190000_mercado_andamento_do_projeto.sql`.
+- 2026-10-21 — **Passada visual para o vídeo: faixa de números, tabela de concorrentes, anúncios como criativo e Configuração pendente com prévia (PD-176 · PD-177 · PD-178)**
+  Status: Implementado (conferido no navegador com a API de mentira, com dado e sem fonte, em 1440 e 390 px, e no e2e)
+  Date: 2026-10-21
+  Decision: o painel abre com a faixa de 4 números que rolam e o tráfego por mês ao lado das palavras que mais trazem visita; os concorrentes viram tabela densa com o ícone do site; o anúncio usa a miniatura 4:5 da biblioteca e a barra de há quanto tempo está no ar; sem a DataForSEO ou a SearchAPI, a Configuração pendente mostra o que vai aparecer em tracejado e a ação do agora. Tabelas no modo análise (cabeçalho de 32 em muted, linhas de 36, número à direita com a barra azul a 10% atrás). Tons pelos tokens da PD-162 (`good`, `warn`, `bad`), sem emerald e amber soltos.
+  Why: briefing da passada visual de 21/10 e direção visual › 5 (Mercado).
+  Impacts: `features/competitors/*` (novos: `configuracao-pendente.tsx`, `favicon.tsx`, `dias-no-ar.ts`, `estilo.ts`).
 
 ---
 
@@ -3343,6 +3353,12 @@ Decision log
   Decision: a lista de termos, sites, perfis e notícias fica em /trends, não em Configurações.
   Why: quem monitora vê e muda no mesmo lugar.
   Impacts: `features/trends/trends-screen.tsx`.
+- 2026-10-21 — **Passada visual: período segmentado, a cor do termo e a prévia sem fonte (PD-176 · PD-178)**
+  Status: Implementado (conferido no navegador com a API de mentira, com dado e sem fonte, e no e2e)
+  Date: 2026-10-21
+  Decision: o período vira controle segmentado com o fundo que desliza (mola de 0,25 s); o termo marcado leva o ponto na cor da linha dele, que se repete na média do período (o número rola); principais com a barra de proporção e "Em alta" como tag de tom bom (nas buscas e nos assuntos que também sobem); sem a DataForSEO, a Configuração pendente desenha as linhas em tracejado com os termos marcados da empresa.
+  Why: briefing da passada visual de 21/10 e direção visual › 5 (Tendências: "consultas em alta com tag").
+  Impacts: `features/trends/trends-screen.tsx`.
 
 ---
 
@@ -3354,11 +3370,11 @@ Purpose: mostrar onde a marca da empresa aparece quando alguém pergunta ao Chat
 Entry: menu (Monitor de GEO/AEO, sem "beta") · paleta · etapa 3 do projeto do Mercado.
 Context: a empresa aberta; Perguntar à IA recebe a presença, a participação e a presença por IA da última coleta.
 User sees: h1 "Monitor de GEO/AEO" e a linha "{N} perguntas em {M} IAs · coleta de {data} · próxima {dia}"; Perguntas e marcas (outline) e Rodar agora (primário, com o motivo quando está bloqueado); o aviso da coleta (Configuração pendente · Coletando, com progresso · a última falhou); o painel da última coleta, com os gráficos pela biblioteca de widgets (PD-104):
-- **Como sua marca aparece** (`numeros`): Presença, Participação, Fontes citadas, Seu site como fonte; a variação da presença em pontos percentuais no subtítulo.
-- **Presença por IA** e **Quem aparece** (`barras_horizontais`, %): a sua marca "(você)", os concorrentes e as outras marcas que aparecem em duas respostas ou mais, com "Acompanhar outra marca".
+- **Presença da marca** (topo, PD-178): a presença em Poppins 40 com a variação em pontos percentuais, "A marca aparece em N de M respostas" e a participação de voz em barra empilhada (você e os concorrentes, o resto em "Outras"); ao lado, **um cartão por IA** com o logotipo (PD-177), a presença, a variação e a barra.
+- **Quem aparece** (`barras_horizontais`, %): a sua marca "(você)", os concorrentes e as outras marcas que aparecem em duas respostas ou mais, com "Acompanhar outra marca".
 - **Evolução da presença** (`linha`): uma linha por IA, por coleta; com uma coleta só, "A linha aparece a partir da segunda coleta."
 - **Por pergunta**: em cada IA, Aparece ✓ · Não aparece – · Sem IA · Falhou, e quem aparece; a célula abre a resposta numa gaveta (marcas citadas, recomendada, tom negativo, o texto com a marca destacada e as fontes). Agrupada por tema; no celular, lista.
-- **Fontes que as IAs citam** (`tabela`): site, de quem é (seu site, concorrente), respostas e a página mais citada.
+- **Fontes que as IAs citam**: site com o ícone, de quem é (seu site, concorrente), respostas com a barra de contagem e a página mais citada.
 - **Recomendações**: da IA na coleta (ou pelas regras do monitor, quando a IA não escreveu), com "Abrir o Planejador de conteúdo".
 Sem posição média em lugar nenhum (PD-121).
 Primary actions: Rodar agora (uma vez a cada 24 h; nunca com coleta aberta).
@@ -3395,6 +3411,12 @@ Decision log
   Decision: dados reais da DataForSEO, uma coleta semanal e o Rodar agora; métricas sem posição média; gráficos pela biblioteca de widgets; a variação da presença em pontos percentuais (a da biblioteca é relativa). Sem custo na tela (créditos saíram do produto).
   Why: reunião de 19/10 e plano da frente GEO.
   Impacts: `features/geo/geo-screen.tsx` · `features/geo/widgets.ts` · `lib/conta/geo.ts` · `server/rotas/geo.ts` · `server/geo/*`.
+- 2026-10-21 — **Passada visual: presença no topo, IAs com logotipo, ✓ por pergunta e Configuração pendente com as perguntas da primeira coleta (PD-176 · PD-177 · PD-178)**
+  Status: Implementado (conferido no navegador com a API de mentira, com dado e sem fonte, em 1440 e 390 px, e no e2e)
+  Date: 2026-10-21
+  Decision: o widget "Como sua marca aparece" sai do topo; no lugar, a presença da marca em Poppins 40 (o número rola) com a variação em p.p. e a participação de voz em barra empilhada que cresce uma vez, e um cartão por IA com o logotipo, a presença, a variação e a barra. Por pergunta: cabeçalho com o logotipo de cada IA, ✓ verde "Aparece" e − "Não aparece", a célula inteira abre a gaveta (a marca destacada em azul claro, fontes com ícone). Quem aparece e Evolução lado a lado; Fontes com ícone, de quem é e a barra de contagem; Recomendações numeradas. Coletando: as barras da marca trabalhando e o progresso. Sem a DataForSEO: a Configuração pendente com cada IA em tracejado e "Perguntas da primeira coleta" (as perguntas ligadas, por tema, com a célula de cada IA tracejada); sem perguntas, "Escolher as perguntas" dentro dela.
+  Why: briefing da passada visual de 21/10 e direção visual › 5 (Monitor de GEO), com a tela "Visibilidade em IA" do Ubersuggest.
+  Impacts: `features/geo/geo-screen.tsx` · `features/competitors/configuracao-pendente.tsx` · `features/competitors/favicon.tsx`.
 
 ---
 

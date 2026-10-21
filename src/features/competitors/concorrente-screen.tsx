@@ -66,10 +66,10 @@ function Detalhe({ empresa, id }: { empresa: EmpresaReal; id: string }) {
   )
 
   if (erro && !c) return <TelaQueNaoCarregou titulo="Concorrente" oque="o concorrente" erro={erro} tentar={recarregar} />
-  if (!c) return <Skeleton className="mx-auto h-96 w-full max-w-6xl rounded-xl" />
+  if (!c) return <Skeleton className="mx-auto h-96 w-full max-w-7xl rounded-xl" />
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <nav aria-label="Caminho" className="text-sm text-muted-foreground">
         <Link to="/competitors" className="hover:text-foreground hover:underline">
           Concorrentes
@@ -157,7 +157,7 @@ function DossieDoConcorrente({ c, recarregar }: { c: Concorrente; recarregar: ()
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {falha && (
-          <p role="alert" className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-bad">
             {falha === "ia_sem_configuracao" ? (
               <>
                 A IA do espaço não está ligada. <Link to="/integrations?categoria=ia" className={LINK}>Conectar a IA</Link>
@@ -323,7 +323,7 @@ function Blog({ empresa, c, recarregar }: { empresa: EmpresaReal; c: Concorrente
             </div>
             <p className="text-xs text-muted-foreground">Achamos o feed ou o mapa do site sozinhos. Serve o endereço do site também.</p>
             {falha && (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="text-xs text-bad">
                 {textoDaFalha(falha)}
               </p>
             )}
@@ -453,7 +453,7 @@ function Candidatas({ c, termo, recarregar }: { c: Concorrente; termo?: string; 
   return (
     <div className="flex flex-col gap-4">
       {falha && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-bad">
           {textoDaFalha(falha)}
         </p>
       )}
@@ -564,7 +564,7 @@ function Renomear({ aberto, c, fechar, feito }: { aberto: boolean; c: Concorrent
             <Label htmlFor="nome-do-concorrente">Nome</Label>
             <Input id="nome-do-concorrente" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={120} />
             {falha && (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="text-xs text-bad">
                 {textoDaFalha(falha)}
               </p>
             )}

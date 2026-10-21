@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { m } from "motion/react"
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useSearchParams } from "react-router"
 import { X } from "lucide-react"
 
@@ -12,8 +13,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
+import { MOLA } from "@/components/movimento/tokens"
+import { CORES_DAS_SERIES } from "@/components/widgets/estilo"
 import { WidgetCartao, WidgetPendente } from "@/components/widgets/widget"
-import { EstadoDaConsulta, Lacuna, NumeroDoTopo } from "@/features/competitors/componentes"
+import { EstadoDaConsulta, Lacuna, Variacao } from "@/features/competitors/componentes"
 import { widgetDeTendencia } from "@/features/competitors/widgets"
 import type { RespostaDaApi } from "@/lib/conta/api"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
@@ -35,6 +39,7 @@ import {
   type PeriodoDaTendencia,
 } from "@/lib/conta/mercado"
 import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 // Tendências (/trends · reunião de 19/10 · PD-110 a PD-116): os termos que a empresa monitora no Google Trends
 // (DataForSEO, Google Brasil), o interesse ao longo do tempo de até 4 juntos, o que quem pesquisa um termo também
@@ -160,26 +165,15 @@ function Tendencias({ empresa }: { empresa: EmpresaReal }) {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <header className="relative flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="font-display text-2xl font-semibold">Tendências</h1>
-          <p className="text-sm text-muted-foreground">Google Brasil · {rotuloDoPeriodo(periodo)}</p>
+          <h1 className={TIPO.titulo}>Tendências</h1>
+          <p className="text-sm text-ink-2">
+            {nomes.length ? `${nomes.length} ${nomes.length === 1 ? "termo" : "termos"} no Google Brasil, ${rotuloDoPeriodo(periodo).toLowerCase()}` : `Google Brasil, ${rotuloDoPeriodo(periodo).toLowerCase()}`}
+          </p>
         </div>
-        <ButtonGroup aria-label="Período">
-          {PERIODOS_DA_TENDENCIA.map((p) => (
-            <Button
-              key={p.id}
-              variant="outline"
-              size="sm"
-              aria-pressed={p.id === periodo}
-              className="aria-pressed:bg-muted aria-pressed:font-semibold aria-pressed:text-foreground"
-              onClick={() => mudar((x) => x.set("periodo", p.id))}
-            >
-              {p.rotulo}
-            </Button>
-          ))}
-        </ButtonGroup>
+        <ControleSegmentado rotulo="Período" opcoes={PERIODOS_DA_TENDENCIA} valor={periodo} onChange={(id) => mudar((x) => x.set("periodo", id))} />
         <StatusNote message={nota?.texto} action={nota?.desfazer ? { label: "Desfazer", onClick: () => (nota.desfazer?.(), setNota(null)) } : null} />
       </header>
 
@@ -199,10 +193,11 @@ function Tendencias({ empresa }: { empresa: EmpresaReal }) {
             </Lacuna>
           ) : (
             <Panel title="Termos monitorados" titleId="termos-monitorados" meta={`${termos.length} de ${MAX_TERMOS}`} contentClassName="flex flex-col gap-4">
-              <p className="text-sm text-muted-foreground">Marque até {MAX_NO_GRAFICO} para comparar no gráfico.</p>
+              <p className="text-sm text-muted-foreground">Marque até {MAX_NO_GRAFICO} para comparar no gráfico. A cor do termo é a da linha.</p>
               <ul className="flex flex-wrap gap-2">
                 {termos.map((t) => {
                   const marcado = selecionados.includes(t.termo)
+                  const cor = marcado ? CORES_DAS_SERIES[selecionados.indexOf(t.termo)] : undefined
                   const chave = `termo:${t.id}`
                   return (
                     <li key={t.id}>
@@ -212,10 +207,11 @@ function Tendencias({ empresa }: { empresa: EmpresaReal }) {
                           size="sm"
                           aria-pressed={marcado}
                           disabled={!marcado && selecionados.length >= MAX_NO_GRAFICO}
-                          className="max-w-64 aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:text-foreground"
+                          className="max-w-64 gap-2 aria-pressed:border-primary/40 aria-pressed:bg-primary-subtle aria-pressed:text-primary-hover"
                           title={!marcado && selecionados.length >= MAX_NO_GRAFICO ? `Cabem ${MAX_NO_GRAFICO} termos juntos no gráfico` : undefined}
                           onClick={() => alternar(t.termo)}
                         >
+                          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", !cor && "ring-1 ring-input ring-inset")} style={cor ? { background: cor } : undefined} />
                           <span className="truncate">{t.termo}</span>
                         </Button>
                         <Button variant="outline" size="icon-sm" aria-label={`Remover o termo ${t.termo}`} disabled={mudancas.ocupado === chave} onClick={() => void remover(t)}>
@@ -223,7 +219,7 @@ function Tendencias({ empresa }: { empresa: EmpresaReal }) {
                         </Button>
                       </ButtonGroup>
                       {mudancas.falhaDe(chave) && (
-                        <p role="alert" className="mt-1 text-xs text-destructive">
+                        <p role="alert" className="mt-1 text-xs text-bad">
                           {mudancas.falhaDe(chave)}
                         </p>
                       )}
@@ -238,7 +234,7 @@ function Tendencias({ empresa }: { empresa: EmpresaReal }) {
           {termos.length > 0 && (
             <>
               {!configurado ? (
-                <EstadoDaConsulta erro="mercado_sem_configuracao" />
+                <EstadoDaConsulta erro="mercado_sem_configuracao" previa={{ tipo: "linhas", termos: selecionados }} />
               ) : (
                 <>
                   <Interesse empresa={empresa.id} termos={selecionados} periodo={periodo} />
@@ -316,7 +312,7 @@ function CampoDeTermo({ empresa, nomes, onAdicionado }: { empresa: string; nomes
         </Button>
       </div>
       {(erro || cheio) && (
-        <p id="erro-do-termo" role={erro ? "alert" : undefined} className={cn("text-xs", erro ? "text-destructive" : "text-muted-foreground")}>
+        <p id="erro-do-termo" role={erro ? "alert" : undefined} className={cn("text-xs", erro ? "text-bad" : "text-muted-foreground")}>
           {erro ?? `Cabem ${MAX_TERMOS} termos por empresa. Remova um para pôr outro.`}
         </p>
       )}
@@ -349,7 +345,15 @@ function Interesse({ empresa, termos, periodo }: { empresa: string; termos: stri
           <h2 className="text-sm font-semibold">Média no período</h2>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-1">
             {nomes.map((t, i) => (
-              <NumeroDoTopo key={t} rotulo={t} valor={numero(dados.medias[i])} dica="De 0 a 100, onde 100 é o pico de interesse no período" />
+              <div key={t} className="flex min-w-0 flex-col gap-1.5">
+                <dt className="flex min-w-0 items-center gap-2 text-[13px]/[18px] font-medium text-muted-foreground" title="De 0 a 100, onde 100 é o pico de interesse no período">
+                  <span aria-hidden className="size-2 shrink-0 rounded-full" style={{ background: CORES_DAS_SERIES[i] }} />
+                  <span className="truncate">{t}</span>
+                </dt>
+                <dd>
+                  <NumeroQueRola valor={numero(dados.medias[i])} className={TIPO.kpiFaixa} />
+                </dd>
+              </div>
             ))}
           </dl>
           <p className="text-xs text-muted-foreground">De 0 a 100, onde 100 é o pico no período.</p>
@@ -421,6 +425,7 @@ function Relacionados({
             lado={ladoBuscas}
             onLado={setLadoBuscas}
             itens={dados.buscas[ladoBuscas].map((b) => ({ termo: b.termo, tipo: null, valor: b.valor }))}
+            emAlta={new Set(dados.buscas.emAlta.map((b) => b.termo))}
             vazio="Sem buscas relacionadas registradas no período."
             acao={(termo) => {
               const ja = nomes.includes(termo.toLowerCase())
@@ -439,7 +444,7 @@ function Relacionados({
                     {ja ? "Monitorado" : mudancas.ocupado === chave ? "Adicionando…" : "Monitorar"}
                   </Button>
                   {mudancas.falhaDe(chave) && (
-                    <span role="alert" className="text-right text-xs text-destructive">
+                    <span role="alert" className="text-right text-xs text-bad">
                       {mudancas.falhaDe(chave)}
                     </span>
                   )}
@@ -453,6 +458,7 @@ function Relacionados({
             lado={ladoAssuntos}
             onLado={setLadoAssuntos}
             itens={dados.assuntos[ladoAssuntos]}
+            emAlta={new Set(dados.assuntos.emAlta.map((b) => b.termo))}
             vazio="Sem assuntos relacionados registrados no período."
           />
         </div>
@@ -472,6 +478,7 @@ function ListaRelacionada({
   itens,
   vazio,
   acao,
+  emAlta,
 }: {
   titulo: string
   id: string
@@ -480,32 +487,26 @@ function ListaRelacionada({
   itens: { termo: string; tipo: string | null; valor: number }[]
   vazio: string
   acao?: (termo: string) => ReactNode
+  /** Os termos que também estão em alta: levam a tag entre os principais. */
+  emAlta?: Set<string>
 }) {
+  const maior = Math.max(1, ...itens.map((i) => i.valor))
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id={id} className="text-sm font-semibold">
+        <h3 id={id} className={TIPO.tituloDoCartao}>
           {titulo}
         </h3>
-        <ButtonGroup aria-label={`${titulo}: o que mostrar`}>
-          {(
-            [
-              ["principais", "Principais"],
-              ["emAlta", "Em alta"],
-            ] as const
-          ).map(([l, rotulo]) => (
-            <Button
-              key={l}
-              variant="outline"
-              size="xs"
-              aria-pressed={lado === l}
-              className="aria-pressed:bg-muted aria-pressed:font-semibold aria-pressed:text-foreground"
-              onClick={() => onLado(l)}
-            >
-              {rotulo}
-            </Button>
-          ))}
-        </ButtonGroup>
+        <ControleSegmentado
+          rotulo={`${titulo}: o que mostrar`}
+          pequeno
+          opcoes={[
+            { id: "principais", rotulo: "Principais" },
+            { id: "emAlta", rotulo: "Em alta" },
+          ]}
+          valor={lado}
+          onChange={onLado}
+        />
       </div>
       {itens.length === 0 ? (
         <p className="py-4 text-sm text-muted-foreground">{vazio}</p>
@@ -515,16 +516,69 @@ function ListaRelacionada({
             <li key={`${it.termo}-${i}`} className="flex min-h-9 items-center gap-3 py-1.5 text-sm">
               <span className="w-5 shrink-0 text-xs text-muted-foreground tabular-nums">{i + 1}</span>
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate">{it.termo}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate">{it.termo}</span>
+                  {lado === "principais" && emAlta?.has(it.termo) && <Variacao texto="Em alta" className="shrink-0" />}
+                </span>
                 {it.tipo && <span className="truncate text-xs text-muted-foreground">{it.tipo}</span>}
               </span>
-              <span className={cn("shrink-0 text-right tabular-nums", lado === "emAlta" && it.valor >= DISPAROU && "font-medium text-emerald-700")}>{valorDaBusca(it.valor, lado === "emAlta")}</span>
+              {lado === "emAlta" ? (
+                <Variacao texto={valorDaBusca(it.valor, true)} className="shrink-0" />
+              ) : (
+                <span className="relative flex w-16 shrink-0 items-center justify-end">
+                  <span aria-hidden className="absolute inset-y-0 right-0 rounded-[3px] bg-primary/10" style={{ width: `${Math.max(4, (it.valor / maior) * 100)}%` }} />
+                  <span className="relative px-1.5 tabular-nums">{valorDaBusca(it.valor, false)}</span>
+                </span>
+              )}
               {acao && <span className="shrink-0">{acao(it.termo)}</span>}
             </li>
           ))}
         </ol>
       )}
     </section>
+  )
+}
+
+/**
+ * Controle segmentado (direção visual › affectui-controle-segmentado): as opções num poço de névoa e o fundo de papel do
+ * escolhido que desliza entre elas na mola de 0,25 s, sem quique. Com movimento reduzido, troca no lugar.
+ */
+function ControleSegmentado<T extends string>({
+  rotulo,
+  opcoes,
+  valor,
+  onChange,
+  pequeno = false,
+}: {
+  rotulo: string
+  opcoes: readonly { id: T; rotulo: string }[]
+  valor: T
+  onChange: (v: T) => void
+  pequeno?: boolean
+}) {
+  const grupo = useId()
+  return (
+    <div role="group" aria-label={rotulo} className={cn("inline-flex items-center gap-0.5 rounded-lg bg-muted p-0.5", pequeno ? "h-7" : "h-8")}>
+      {opcoes.map((o) => {
+        const ativo = o.id === valor
+        return (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={ativo}
+            onClick={() => onChange(o.id)}
+            className={cn(
+              "relative inline-flex h-full items-center rounded-md outline-none transition-colors duration-(--dur-2) focus-visible:ring-2 focus-visible:ring-ring",
+              pequeno ? "px-2 text-xs" : "px-3 text-sm",
+              ativo ? "font-medium text-foreground" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {ativo && <m.span layoutId={`segmento-${grupo}`} transition={MOLA} aria-hidden className="absolute inset-0 rounded-md bg-card shadow-e1" />}
+            <span className="relative whitespace-nowrap">{o.rotulo}</span>
+          </button>
+        )
+      })}
+    </div>
   )
 }
 
@@ -624,7 +678,7 @@ function Monitorados({
           </Button>
         </div>
         {erro && (
-          <p id="erro-do-monitorado" role="alert" className="text-xs text-destructive">
+          <p id="erro-do-monitorado" role="alert" className="text-xs text-bad">
             {erro}
           </p>
         )}
@@ -703,7 +757,7 @@ function ItemMonitorado({
           <span className="truncate font-medium">{nome}</span>
           <span className="text-xs text-muted-foreground">
             {a.rotulo && <span className="break-all">{a.tipo === "noticia" ? a.alvo : semProtocolo(a.alvo)} · </span>}
-            <span className={cn(a.estado === "erro" && "text-destructive")}>{estado}</span>
+            <span className={cn(a.estado === "erro" && "text-bad")}>{estado}</span>
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1">
@@ -716,11 +770,11 @@ function ItemMonitorado({
         </div>
       </div>
       {falha && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="text-xs text-bad">
           {falha}
         </p>
       )}
-      {a.estado === "erro" && a.falha && <p className="text-sm text-destructive">{a.falha}</p>}
+      {a.estado === "erro" && a.falha && <p className="text-sm text-bad">{a.falha}</p>}
       {a.estado !== "erro" && a.falha && <p className="text-sm text-muted-foreground">{a.falha}</p>}
 
       {visiveis.length > 0 &&

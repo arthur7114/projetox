@@ -3887,6 +3887,96 @@ esqueleto, fase com brilho, movimento reduzido do tw-animate)
 
 ---
 
+## PD-176 — "Configuração pendente" mostra o que vai aparecer, em tracejado, e o que fazer agora
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+onde        Mercado (Concorrentes, Anúncios, Tráfego, Palavras-chave, Backlinks, Posições, Auditoria, Concorrente) ·
+            Tendências · Monitor de GEO/AEO: sempre que a DataForSEO ou a SearchAPI não estão ligadas na plataforma
+esquerda    as barras da marca paradas em névoa (40 px), "Configuração pendente" (16/600), uma frase em 48ch com a fonte
+            que falta e uma ação do agora ("Escolher as perguntas", "Ver as 18 palavras acompanhadas")
+direita     a prévia em tracejado de névoa, sem número nenhum: os nomes dos números que chegam com o traço no lugar do
+            valor e o desenho do gráfico (SEO), as molduras 4:5 dos anúncios (anúncios), cada IA com o logotipo e a barra
+            tracejada (GEO), as linhas de interesse com os termos da empresa (Tendências)
+GEO         abaixo, "Perguntas da primeira coleta": as perguntas ligadas, por tema, com a célula de cada IA em tracejado
+no fluxo    no Novo projeto (etapas 2 e 4) e numa linha que abre, a faixa curta continua (barras + título + frase)
+```
+
+Why:
+Decidida por Claude, pelo briefing da passada visual de 21/10 ("esse estado também tem que ficar bonito e orientar,
+porque pode aparecer no vídeo") e pelo onboard do Impeccable (o vazio mostra o que vai aparecer e a próxima ação). O
+tracejado já é a lacuna de dado (PD-046), então a prévia não finge dado: diz o que falta. A faixa de aviso antiga deixava
+a tela vazia e não dizia o que a pessoa ganha nem o que faz enquanto isso.
+
+Impacts:
+screen-contracts.md (17M, 18 e 17G: Decision log) · `features/competitors/configuracao-pendente.tsx` ·
+`features/competitors/componentes.tsx` (`EstadoDaConsulta`) · `features/geo/geo-screen.tsx` ·
+`features/trends/trends-screen.tsx` · DESIGN.md (no change: o tracejado e o vazio já estão lá)
+
+---
+
+## PD-177 — O ícone do site ao lado de concorrente, IA e fonte citada
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+O favicon de 16 px do domínio (20 px no cartão da IA) acompanha o nome do concorrente (tabelas e cartão de anúncio), de
+cada IA no Monitor de GEO/AEO (ChatGPT, Gemini, Google) e de cada fonte citada. Vem do serviço de ícones do DuckDuckGo
+(`icons.duckduckgo.com/ip3/<domínio>.ico`, que não rastreia quem pede); sem ícone, a inicial do nome num quadrado de névoa.
+Logotipo de terceiro é conteúdo: é a mesma exceção da arte dos agentes (PD-140) à regra do ladrilho de ícone por item.
+
+Why:
+Decidida por Claude, pela direção visual (Mercado › "tabela com favicon de 16px"; GEO › "o logotipo de ChatGPT, Gemini e
+Google com IA") e pelo Ubersuggest, que reconhece o site pelo ícone. O nome sozinho de dez domínios parecidos não se lê de
+relance. O navegador pede só o domínio, que a tela já mostra; nada da empresa vai junto.
+
+Impacts:
+`features/competitors/favicon.tsx` · `features/competitors/*` · `features/geo/geo-screen.tsx` · screen-contracts.md (17M e
+17G: Decision log)
+
+---
+
+## PD-178 — Concorrentes em tabela e anúncios no molde do cartão de criativo
+
+Status: Accepted
+Date: 2026-10-21
+
+Decision:
+```
+painel        o site no Google numa faixa de 4 números que rolam (tráfego orgânico com o valor, palavras-chave com as
+              novas e as da primeira página, autoridade, backlinks com os domínios), o tráfego por mês e "Palavras que
+              mais trazem visita" com a barra de proporção; a mesma faixa (6 números) no Tráfego
+concorrentes  tabela densa no lugar dos cartões: ícone, nome, domínio e o resumo do dossiê numa linha; anúncios ativos com
+              a barra de proporção, novos em 7 dias, mediana no ar, formato e onde anuncia; sem página, "Encontrar a
+              página" na linha. No celular, lista
+anúncios      cartão de criativo: miniatura 4:5 sangrada (a mesma `Miniatura` da biblioteca), plataforma sobre ela e o
+              formato no outro canto, marca com ícone, título, texto, chamada, "No ar há N dias" com a barra de duração
+              (régua = o mais antigo da lista, no mínimo 30 dias) e o link da biblioteca; grade auto-fill de 220 px,
+              entrada em cascata na primeira vez. Em Anúncios, "Por concorrente" vira tabela e a linha filtra a biblioteca
+GEO           no topo, a presença da marca em Poppins 40 com a variação em p.p. e a participação de voz em barra
+              empilhada (você no azul, concorrentes nas séries extras); ao lado, um cartão por IA com o logotipo, a
+              presença, a variação e a barra; fontes com ícone e barra de contagem
+Tendências    período em controle segmentado com o fundo que desliza; o termo marcado leva a cor da linha dele; "Em alta"
+              como tag nas buscas e nos assuntos que também sobem
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 (› 5, Mercado e Monitor de GEO, e › 3.5 e 3.6) e pelas telas do
+Ubersuggest e da Foreplay. A tabela compara os concorrentes numa coluna (os cartões obrigavam a ler um por um); o cartão
+de anúncio igual ao de criativo faz o vídeo mostrar uma linguagem só para os criativos da conta e os dos concorrentes.
+Revisa o cartão de concorrente do contrato 17M (PD-110), sem mudar o que a tela faz.
+
+Impacts:
+screen-contracts.md (17M, 18 e 17G: User sees e Decision log) · `features/competitors/competitors-screen.tsx` ·
+`features/competitors/anuncios-screen.tsx` · `features/competitors/cartao-de-anuncio.tsx` ·
+`features/competitors/trafego-screen.tsx` · `features/geo/geo-screen.tsx` · `features/trends/trends-screen.tsx`
+
+---
+
 ## PD-117 — Monitor de GEO/AEO de verdade, fora do Beta
 
 Status: Accepted
