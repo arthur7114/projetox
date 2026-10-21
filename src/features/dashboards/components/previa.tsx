@@ -34,7 +34,8 @@ export function Previa({ empresa, spec, substitui, pedido, onSalvo }: { empresa:
   }
 
   return (
-    <div className="flex w-full flex-col gap-3 rounded-2xl border bg-muted/40 p-3" data-slot="previa-do-dashboard">
+    // Raio concêntrico (typeui): o das peças (11,2 px) mais a folga de 12 px.
+    <div className="flex w-full flex-col gap-3 rounded-[calc(var(--radius-xl)+--spacing(3))] border bg-muted/40 p-3" data-slot="previa-do-dashboard">
       {/* Enquanto o dado chega, a IA trabalhando; depois, a prévia monta peça a peça (PD-163). */}
       {dados.carregando ? (
         <SinalDeTrabalho fase={`Lendo a Meta Ads para ${spec.pecas.length === 1 ? "a peça" : `as ${spec.pecas.length} peças`}…`} className="px-1" />
@@ -66,7 +67,7 @@ export function Previa({ empresa, spec, substitui, pedido, onSalvo }: { empresa:
         </Button>
       </form>
       {erro && (
-        <p role="alert" className="px-1 text-xs text-destructive">
+        <p role="alert" className="px-1 text-xs text-bad">
           {erro}
         </p>
       )}

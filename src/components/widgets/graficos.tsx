@@ -2,8 +2,8 @@ import { ImageIcon, Layers, Play } from "lucide-react"
 import { useEffect, useId, useMemo, useState } from "react"
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, LabelList, Line, Pie, PieChart, ReferenceLine, Scatter, ScatterChart, XAxis, YAxis, ZAxis } from "recharts"
 
-import { cascataDaMeta, formatar, formatarEixo, passosDaCascata, ritmoDaMeta, rotuloDaCategoria, type PassoDaCascata } from "@shared/widgets/calculos"
-import type { Serie, TipoDeWidget, Unidade, WidgetDo } from "@shared/widgets/esquema"
+import { cascataDaMeta, formatar, formatarEixo, passosDaCascata, ritmoDaMeta, rotuloDaCategoria, variacao, type PassoDaCascata } from "@shared/widgets/calculos"
+import type { Melhor, Serie, TipoDeWidget, Tom, Unidade, WidgetDo } from "@shared/widgets/esquema"
 import { resumoDoWidget } from "@shared/widgets/resumo"
 import { useDesenhoDoGrafico } from "@/components/movimento/desenho-do-grafico"
 import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
@@ -23,6 +23,7 @@ import {
   TOM_TEXTO,
   type ContextoDoWidget,
 } from "@/components/widgets/estilo"
+import { TagDeVariacao } from "@/components/widgets/tom"
 import { cn } from "@/lib/utils"
 
 // Os widgets que são gráfico (PD-104), todos sobre o chart do shadcn (Recharts), na gramática da direção visual
@@ -148,7 +149,22 @@ const rotuloDaMeta = (texto: string) => ({ value: texto, position: "insideTopRig
  * dia com dado); com o cursor (mouse ou teclado) num dia, o valor daquele dia e a data, no lugar da dica flutuante. A
  * troca é instantânea; só a entrada rola.
  */
-function NumeroDoTopo({ repouso, ativo, unidade, cx, anterior }: { repouso: { valor: number | null; rotulo: string } | null; ativo: { valor: number | null; dia: string; anterior?: number | null } | null; unidade?: Unidade; cx: ContextoDoWidget; anterior: boolean }) {
+function NumeroDoTopo({
+  repouso,
+  ativo,
+  unidade,
+  cx,
+  anterior,
+  delta,
+}: {
+  repouso: { valor: number | null; rotulo: string } | null
+  ativo: { valor: number | null; dia: string; anterior?: number | null } | null
+  unidade?: Unidade
+  cx: ContextoDoWidget
+  anterior: boolean
+  /** A variação do total contra o período anterior, só no repouso. */
+  delta?: { texto: string; tom: Tom } | null
+}) {
   if (!repouso) return null
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5" aria-live="off">
@@ -158,6 +174,7 @@ function NumeroDoTopo({ repouso, ativo, unidade, cx, anterior }: { repouso: { va
         </span>
         {ativo && <span className="tabular-nums whitespace-nowrap">{formatar(unidade, ativo.valor, cx.moeda)}</span>}
       </span>
+      {!ativo && delta && <TagDeVariacao texto={delta.texto} tom={delta.tom} className="self-center" />}
       <span className="text-xs text-muted-foreground tabular-nums">
         {ativo ? rotuloDaCategoria(ativo.dia) : repouso.rotulo}
         {ativo && anterior && ativo.anterior !== undefined && <span className="ml-2">anterior {formatar(unidade, ativo.anterior ?? null, cx.moeda)}</span>}
@@ -201,6 +218,11 @@ export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empi
   const ultimo = comTopo ? [...dados].reverse().find((p) => p.s0 !== null) : undefined
   const repouso = !comTopo || !ultimo ? null : somavel ? { valor: valores.reduce((a, v) => a + v, 0), rotulo: w.periodo?.rotulo ?? "no período" } : { valor: ultimo.s0 as number | null, rotulo: `em ${rotuloDaCategoria(String(ultimo.categoria))}` }
   const pontoAtivoDoDia = comTopo && diaAtivo ? dados.find((p) => p.categoria === diaAtivo) : undefined
+  // O total contra o total do período anterior (os mesmos dias, na ordem): contagem que sobe é boa; dinheiro que soma
+  // (investimento) não é bom nem ruim por subir.
+  const totalAnterior = comTopo && somavel && comAnterior ? (anterior ?? []).reduce<number | null>((a, v) => (v === null ? a : (a ?? 0) + v), null) : null
+  const melhorDoTotal: Melhor = unidades[0] === "int" ? "maior" : "neutro"
+  const delta = repouso && totalAnterior !== null ? variacao(repouso.valor, totalAnterior, melhorDoTotal) : null
   const desc = resumoDoWidget(w)
   const alternar = (chave: string) =>
     setOcultas((o) => {
@@ -218,6 +240,7 @@ export function GraficoCategorico({ w, cx }: Props<"linha" | "area" | "area_empi
           unidade={unidades[0]}
           cx={cx}
           anterior={comAnterior}
+          delta={delta}
         />
       )}
       <Legenda
@@ -342,9 +365,11 @@ export function Fatias({ w, cx }: Props<"rosca" | "pizza">) {
   const desc = resumoDoWidget(w)
   const rosca = w.tipo === "rosca"
   return (
-    <div className="flex flex-col items-center gap-4 @md:flex-row @md:items-center">
+    // A rosca ao lado das partes desde 24rem (affectUI, total e partes): na meia largura do dashboard, a coluna deixava
+    // a rosca sozinha no meio e o total longe dela.
+    <div className="flex flex-col items-center gap-4 @sm:flex-row @sm:items-center @sm:gap-6">
       <p className="sr-only">{desc}</p>
-      <ChartContainer data-desenhando={desenho.desenhando || undefined} config={config} className={cn("relative aspect-square w-40 shrink-0", FOCO_DO_GRAFICO)}>
+      <ChartContainer data-desenhando={desenho.desenhando || undefined} config={config} className={cn("relative aspect-square w-36 shrink-0 @lg:w-40", FOCO_DO_GRAFICO)}>
         <PieChart title={w.titulo} desc={desc}>
           <ChartTooltip content={<Dica linhas={[{ chave: "valor", rotulo: "Valor", unidade: w.unidade }]} cx={cx} titulo={(p) => String(p.rotulo)} />} />
           <Pie data={dados} dataKey="valor" nameKey="rotulo" innerRadius={rosca ? "62%" : 0} outerRadius="100%" strokeWidth={2} stroke="var(--card)" {...desenho(0)}>
@@ -550,11 +575,12 @@ export function Dispersao({ w, cx }: Props<"dispersao">) {
   const comTamanho = pontos.some((p) => p.tamanho !== undefined)
   const comTom = pontos.some((p) => p.tom)
   const comMiniatura = pontos.some((p) => p.miniatura !== undefined)
+  const comRotulo = !cx.compacto && pontos.length <= 8 && pontos.every((p) => !!p.rotulo)
   return (
     <div className="flex flex-col gap-2">
       <p className="sr-only">{desc}</p>
       <ChartContainer data-desenhando={desenho.desenhando || undefined} config={config} className={cn("aspect-auto w-full", altura(cx), SUPERFICIE)}>
-        <ScatterChart margin={{ top: 8, right: 12, left: 0, bottom: 16 }} title={w.titulo} desc={desc}>
+        <ScatterChart margin={{ top: 8, right: comRotulo ? 64 : 12, left: 0, bottom: 16 }} title={w.titulo} desc={desc}>
           {GRADE}
           <XAxis type="number" dataKey="x" name={eixoX.rotulo} tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(v: number) => formatarEixo(eixoX.unidade, v)} label={{ value: eixoX.rotulo, position: "insideBottom", offset: -12, fontSize: 11, fill: "var(--muted-foreground)" }} />
           <YAxis type="number" dataKey="y" name={eixoY.rotulo} tickLine={false} axisLine={false} width={48} tickFormatter={(v: number) => formatarEixo(eixoY.unidade, v)} />
@@ -582,6 +608,8 @@ export function Dispersao({ w, cx }: Props<"dispersao">) {
           ) : (
             <Scatter data={pontos} fill="var(--color-pontos)" fillOpacity={0.75} {...desenho(0)}>
               {comTom && pontos.map((p, i) => <Cell key={i} fill={p.tom ? COR_DO_TOM[p.tom] : "var(--color-pontos)"} />)}
+              {/* Poucos pontos: o nome ao lado de cada um (Linear Insights), sem precisar passar o mouse para saber quem é quem. */}
+              {comRotulo && <LabelList dataKey="rotulo" position="right" offset={8} fontSize={11} fill="var(--ink-2)" />}
             </Scatter>
           )}
         </ScatterChart>

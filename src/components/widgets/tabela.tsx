@@ -59,7 +59,9 @@ export function Tabela({ w, cx }: { w: WidgetDo<"tabela">; cx: ContextoDoWidget 
         },
         sortDescFirst: numerica,
         header: ({ column }) => (
-          <div className={cn("flex", numerica && "justify-end")}>
+          // Coluna de número: a seta da ordenação vai antes do rótulo, para o rótulo terminar na mesma borda dos números
+          // (typeui, números tabulares); com a seta depois, o rótulo ficava 16 px antes da coluna.
+          <div className={cn("flex", numerica && "justify-end [&_button]:flex-row-reverse")}>
             <SortHeader label={c.rotulo} sorted={column.getIsSorted()} onClick={() => column.toggleSorting(column.getIsSorted() === "desc" ? false : column.getIsSorted() === "asc" ? true : numerica)} />
           </div>
         ),

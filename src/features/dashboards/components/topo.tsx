@@ -28,7 +28,10 @@ export function FraseDoTopo({ resumo, comparacao }: { resumo: ResumoDoTopo; comp
       {resumo.destaque && comparacao && (
         <>
           {" "}
-          {resumo.destaque.rotulo} <TagDeVariacao texto={resumo.destaque.texto} tom={TOM_DO_DELTA[resumo.destaque.tom]} comparacao={comparacao} className="align-baseline" />
+          {/* O rótulo, a tag e a comparação quebram juntos: a tag não fica sozinha no começo da linha de baixo. */}
+          <span className="whitespace-nowrap">
+            {resumo.destaque.rotulo} <TagDeVariacao texto={resumo.destaque.texto} tom={TOM_DO_DELTA[resumo.destaque.tom]} comparacao={comparacao} className="align-baseline" />
+          </span>
         </>
       )}
     </span>
