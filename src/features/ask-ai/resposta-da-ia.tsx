@@ -58,6 +58,9 @@ function faseDaResposta(resposta: MensagemDaIa | undefined, comImagem = false): 
   return comImagem ? "Lendo a imagem…" : "Lendo a pergunta…"
 }
 
+/** A variação que veio com ponto decimal ("-34.7%") no formato do Brasil ("-34,7%"); o resto fica como veio. */
+const decimalBr = (t: string) => (/^[-+−]?\d+\.\d+%$/.test(t.trim()) ? t.trim().replace(".", ",").replace(/^-/, "−") : t)
+
 /** A resposta em texto corrido, para copiar: as camadas de evidência, os widgets em frase e as fontes. */
 function textoParaCopiar(a: Answer, widgets: Widget[]): string {
   return [
@@ -257,12 +260,13 @@ export function RespostaDaIa({ mensagem, respondendo, aoVivo, comImagem = false,
         </div>
       )}
       {answer?.kpis && (
-        <dl className="grid grid-cols-3 gap-3">
+        // Os números da resposta numa faixa de cartão (a mesma leitura do número grande): rótulo, valor e variação.
+        <dl className="grid grid-cols-2 divide-border/70 overflow-hidden rounded-lg bg-card shadow-e1 sm:grid-cols-3 sm:divide-x" data-slot="numeros-da-resposta">
           {answer.kpis.map((k) => (
-            <div key={k.label} className="flex min-w-0 flex-col">
-              <dt className="truncate text-[11px]/[14px] text-muted-foreground">{k.label}</dt>
-              <dd className="text-base font-semibold tracking-tight whitespace-nowrap tabular-nums">{k.value}</dd>
-              {k.delta && <dd className="text-[11px]/[14px] text-muted-foreground tabular-nums">{k.delta}</dd>}
+            <div key={k.label} className="flex min-w-0 flex-col gap-0.5 px-3.5 py-3">
+              <dt className="truncate text-xs/4 text-muted-foreground">{k.label}</dt>
+              <dd className="text-xl/7 font-semibold tracking-tight whitespace-nowrap tabular-nums">{k.value}</dd>
+              {k.delta && <dd className="text-xs/4 text-ink-2 tabular-nums">{decimalBr(k.delta)}</dd>}
             </div>
           ))}
         </dl>
