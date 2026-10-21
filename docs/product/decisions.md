@@ -4827,6 +4827,82 @@ contratos 16 e 16.1 · migration `20261020170000_inteligencia_funil_tipo_e_taxon
 
 ---
 
+## PD-170 — Dashboard aberto: frase de dado no topo, visão que gruda, o dado que se move e a pergunta no pé
+
+Status: Accepted
+Date: 2026-10-21
+Aplica a PD-162 e a PD-163 a Inteligência › Dashboards (16, 16.1, 16.2 e o link 16.3), pela direção visual de 20/10 (›
+3.8, Dashboards). Amplia a PD-145 (a conversa da lista) e a PD-146 (o chat do link).
+
+Decision:
+```
+topo          embaixo do h1, a frase de dado da primeira peça de números ("Investimento R$ 12.400, conversões 310 e
+              CPA R$ 40,00. CPA −11% vs período anterior."), com os números que rolam e a variação que mais pesou na
+              cor do sentido da métrica; sem peça de números, o "para quem" no lugar; depois "para quem · fontes,
+              dados até"; Compartilhar é a ação primária
+visão         Tipo de campanha e Janela na faixa de abas do `CabecalhoDaPagina` (base), que gruda ao rolar, com a
+              hairline; caminho, h1, a frase e as ações também pelo `CabecalhoDaPagina`, em toda a frente
+peças         o esqueleto tem a geometria das peças e a grade entra por opacidade quando o dado chega: quem se
+              move é o dado (o gráfico desenha, o número rola), não o cartão; trocar o período ou a visão deixa o dado que estava na
+              tela até o novo chegar ("Atualizando os números…" com as barras), e o número rola de um para o outro;
+              na prévia do Criar dashboard, sem esqueleto: a IA trabalhando e depois as peças montando uma a uma
+              (360 ms, 80 ms entre elas, de 0,98 a 1)
+pé            "Pergunte sobre este dashboard" no pé do 16.1, na coluna de 720 px: a pergunta vai ao Perguntar à IA
+              numa conversa nova, com o contexto das peças, e a resposta chega com os widgets no painel; no link, o
+              chat de quem recebe desce para o pé, fora de cartão (a conversa não mora em cartão)
+link          a mesma pele: barra com o logotipo e "Só leitura", h1 com a frase de dado, a leitura do período, as
+              peças e o rodapé "Feito com" e o logotipo; link encerrado com as barras em névoa
+lista         a caixa "O que você quer saber?" fora de cartão; modelos em cartões-link (sobem 2 px, sombra 2 e a
+              seta), com os dois números em Poppins que rolam ao entrar na tela; favoritos e "Seus dashboards" em
+              listas no cartão
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 e pelo pedido do Arthur para o vídeo dos investidores ("UI bizarra
+de boa", animações, densidade): o dashboard aberto é o momento "uau" da frente. A pergunta no pé segue a Perplexity
+Finance (KPIs, resumo e a conversa no pé da página) e usa o Perguntar à IA que já existe, sem rota nova nem gasto novo.
+A conversa no link desce para o pé para quem recebe ver primeiro o dashboard e a leitura, e perguntar depois.
+
+Impacts:
+contratos 16, 16.1, 16.2 e 16.3 · `features/dashboards/dashboard-screen.tsx` · `dashboards-screen.tsx` ·
+`shared-dashboard-screen.tsx` · `components/pecas.tsx` · `components/previa.tsx` · `components/topo.tsx` ·
+`textos.ts` (`resumoDoTopo`); a variação da frase na `TagDeVariacao`, os esqueletos no `WidgetPendente` com `forma`
+e os vazios no `EstadoVazio` (base). Os gráficos e números de dentro dos widgets desenham e
+rolam pelo renderizador da biblioteca (frente base, `src/components/widgets`).
+
+---
+
+## PD-171 — Metas em cartões com a régua; a tabela e o widget de progresso saem
+
+Status: Accepted
+Date: 2026-10-21
+Revê a parte "visual" da PD-150 (o progresso de cada meta) e o item 5 do contrato 07 (a tabela das metas).
+
+Decision:
+```
+cartão        cada meta do mês num cartão: o nome, o valor em Poppins 28 (rola na entrada), o alvo ("meta R$ 10,00",
+              "orçamento R$ 3.000"), a régua (Goal Ruler: o traço do alvo a 2/3, a barra do valor na cor do status;
+              nas cumulativas, a barra cheia é o que acumulou e a pontilhada vai até a projeção do mês) e o status em
+              cor, forma e palavra com a distância ou a projeção; ⋯ com Editar e Excluir
+grade         4 colunas a partir de 1280 px, 2 no tablet, 1 no celular; a barra cresce da esquerda e o número rola
+              (600 ms, em cascata de 40 ms)
+sai           a tabela das metas e o widget "Progresso de cada meta" (o cartão diz as duas coisas); ficam a cascata
+              da meta e a variação por dia contra a meta (o último, em número ímpar, ocupa a linha inteira)
+ordem         Definir conversando no topo (fora de cartão), os cartões, os visuais e "Sem meta · N"
+```
+
+Why:
+Decidida por Claude, pela direção visual de 20/10 (› Metas: "cada meta como cartão: valor em Poppins 28, régua e ritmo
+do mês com projeção pontilhada; status em cor, forma e palavra") e pelo craft floor: a tabela e o widget de progresso
+repetiam o mesmo dado em dois lugares. O cartão é componente de domínio (como o MetricaCard), não gráfico novo: os
+gráficos seguem na biblioteca (PD-104).
+
+Impacts:
+contrato 07 · PD-150 · `features/goals/cartao-da-meta.tsx` · `metas-empresa-real.tsx` · `visual-das-metas.ts` ·
+`metas-por-conversa.tsx` · `scripts/e2e/conta.e2e.mjs` (o passo de Metas procura a lista de cartões)
+
+---
+
 ## PD-179 — Logotipo real das fontes em Integrações: exceção à regra do ladrilho
 
 Status: Accepted

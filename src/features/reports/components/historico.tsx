@@ -1,4 +1,5 @@
 import { StatusBadge } from "@/components/domain/status-badge"
+import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { Button } from "@/components/ui/button"
 import { porQuem, resumoDasEntregas } from "@/features/reports/textos"
 import { quando, type EstadoDaExecucao, type Execucao } from "@/lib/conta/relatorios"
@@ -36,7 +37,15 @@ export function Historico({ execucoes, destaque, onAbrir }: { execucoes: Execuca
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-medium">{x.nome}</span>
               {x.tipo === "resumo_ia" && <span className="text-xs text-muted-foreground">Resumo da IA</span>}
-              {x.estado !== "ok" && <StatusBadge status={ESTADO[x.estado]} />}
+              {/* Gerando: as barras que sobem (a IA e o servidor trabalhando · PD-163); erro e sem créditos, a pílula da exceção. */}
+              {x.estado === "rodando" ? (
+                <span role="status" className="flex items-center gap-1.5 text-xs">
+                  <BarrasDaMarca className="size-3.5" />
+                  <span className="fase-com-brilho">Gerando…</span>
+                </span>
+              ) : (
+                x.estado !== "ok" && <StatusBadge status={ESTADO[x.estado]} />
+              )}
             </span>
             {x.nota && <span className="line-clamp-2 text-xs text-muted-foreground">{x.nota}</span>}
           </span>

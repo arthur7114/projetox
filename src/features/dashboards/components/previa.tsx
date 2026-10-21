@@ -1,5 +1,6 @@
 import { useId, useState } from "react"
 
+import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -33,20 +34,25 @@ export function Previa({ empresa, spec, substitui, pedido, onSalvo }: { empresa:
   }
 
   return (
-    <div className="flex w-full flex-col gap-3 rounded-2xl border bg-muted/40 p-3">
-      <p className="px-1 text-xs text-muted-foreground">
-        Prévia com o dado de {periodo.rotulo}
-        {dadoAte ? `, ${dadoAte}` : ""}. Quem abrir escolhe o período.
-      </p>
+    <div className="flex w-full flex-col gap-3 rounded-2xl border bg-muted/40 p-3" data-slot="previa-do-dashboard">
+      {/* Enquanto o dado chega, a IA trabalhando; depois, a prévia monta peça a peça (PD-163). */}
+      {dados.carregando ? (
+        <SinalDeTrabalho fase={`Lendo a Meta Ads para ${spec.pecas.length === 1 ? "a peça" : `as ${spec.pecas.length} peças`}…`} className="px-1" />
+      ) : (
+        <p className="px-1 text-xs text-muted-foreground">
+          Prévia com o dado de {periodo.rotulo}
+          {dadoAte ? `, ${dadoAte}` : ""}. Quem abrir escolhe o período.
+        </p>
+      )}
       {dados.erro ? (
-        <p role="alert" className="rounded-xl bg-card px-4 py-6 text-sm text-muted-foreground">
+        <p role="alert" className="rounded-xl bg-card px-4 py-6 text-sm text-ink-2 shadow-e1">
           {textoDoErro(dados.erro, "Não foi possível ler os números da prévia agora.")}{" "}
-          <button type="button" className="font-medium text-link underline-offset-4 hover:underline" onClick={dados.recarregar}>
+          <button type="button" className="rounded-sm font-medium text-link underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none" onClick={dados.recarregar}>
             Tentar de novo
           </button>
         </p>
       ) : (
-        <GradeDePecas pecas={spec.pecas} dados={dados.dados?.pecas ?? null} moeda={dados.dados?.moeda ?? "BRL"} comparacao={comparar === "nenhum" ? null : rotuloComparacao} carregando={dados.carregando} ate={dados.dados?.dadoAte?.dia ?? null} somenteLeitura />
+        <GradeDePecas pecas={spec.pecas} dados={dados.dados?.pecas ?? null} moeda={dados.dados?.moeda ?? "BRL"} comparacao={comparar === "nenhum" ? null : rotuloComparacao} carregando={dados.carregando} ate={dados.dados?.dadoAte?.dia ?? null} somenteLeitura entrada="montagem" />
       )}
       <form onSubmit={salvar} className="flex flex-wrap items-end gap-2">
         <div className="flex min-w-60 flex-1 flex-col gap-1">

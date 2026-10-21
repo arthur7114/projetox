@@ -3,8 +3,10 @@ import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useS
 import { Link, useSearchParams } from "react-router"
 
 import { ScheduledList, ScheduledRow } from "@/components/domain/scheduled-row"
+import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { FaixaDaFonte, LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -41,6 +43,7 @@ import {
 import { useFavoritos } from "@/lib/favoritos"
 import { lerOrigem } from "@/lib/report-link"
 import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
 /** Criar conversando carrega sob demanda: AI Elements fora do bundle da lista (CLAUDE.md › IA e conversa). */
 const CriarConversando = lazy(() => import("@/features/reports/criar-conversando"))
@@ -105,13 +108,12 @@ function ultimaDe(r: Relatorio): string {
   return `${quando(r.ultima.iniciadaEm, false)}${sufixo}`
 }
 
+/** O vazio de cada aba (direção visual › 3.9): o `EstadoVazio` da base, com o contorno da lista que vai aparecer. */
 function Vazio({ titulo, texto, acao }: { titulo: string; texto: string; acao?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-2 text-sm">
-      <span className="font-medium">{titulo}</span>
-      <span className="text-muted-foreground">{texto}</span>
-      {acao}
-    </div>
+    <EstadoVazio nivel={3} forma="lista" titulo={titulo.replace(/\.$/, "")} acao={acao}>
+      {texto}
+    </EstadoVazio>
   )
 }
 
@@ -507,31 +509,33 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <header className="relative flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-        <div className="flex flex-col gap-1">
-          <h1 className="font-display text-2xl font-semibold">Relatórios</h1>
-          {meta && temDado(meta) && <p className="text-sm text-muted-foreground">Meta Ads {frescorDaFonte(meta)}</p>}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button ref={novoResumoRef} size="sm" variant="outline" onClick={(e) => abrirResumo({ tipo: "novo" }, e.currentTarget)}>
-            Novo resumo da IA
-          </Button>
-          <Button ref={novoRef} size="sm" onClick={(e) => abrirRelatorio({ tipo: "novo", origem: null }, e.currentTarget)}>
-            Novo relatório
-          </Button>
-        </div>
-        <StatusNote message={nota} />
-      </header>
+      <CabecalhoDaPagina
+        className="relative"
+        titulo="Relatórios"
+        resumo={meta && temDado(meta) ? `Meta Ads ${frescorDaFonte(meta)}` : undefined}
+        acoes={
+          <>
+            <Button ref={novoResumoRef} size="sm" variant="outline" onClick={(e) => abrirResumo({ tipo: "novo" }, e.currentTarget)}>
+              Novo resumo da IA
+            </Button>
+            <Button ref={novoRef} size="sm" onClick={(e) => abrirRelatorio({ tipo: "novo", origem: null }, e.currentTarget)}>
+              Novo relatório
+            </Button>
+            <StatusNote message={nota} />
+          </>
+        }
+      />
 
       {/* Sem dado da Meta Ads, os relatórios podem ser criados, mas a execução diz "sem dado" (PD-030 · PD-080). */}
       {fontes && (temDado(meta) ? <FaixaDaFonte empresa={empresa} conexao={meta} /> : <LacunaDaFonte empresa={empresa} conexao={meta} />)}
 
-      <section aria-labelledby="criar-conversando" className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="criar-conversando" className="font-heading text-base font-semibold tracking-tight">
+      {/* A conversa não mora em cartão (DESIGN.md › The Chat Is The Page Rule): a caixa é o objeto mais alto da tela. */}
+      <section aria-labelledby="criar-conversando" className="flex flex-col gap-3">
+        <div className="flex max-w-[45rem] flex-col gap-0.5">
+          <h2 id="criar-conversando" className={TIPO.secao}>
             Criar conversando
           </h2>
-          <span className="text-xs text-muted-foreground">Para quem é, a frequência, o que não pode faltar e o que transmitir</span>
+          <span className="text-[13px]/[18px] text-muted-foreground">Para quem é, a frequência, o que não pode faltar e o que transmitir</span>
         </div>
         {ia.dados && !ia.dados.ligada ? (
           <p className="text-sm">
@@ -815,28 +819,29 @@ function ModelosQueRespondem({ onAbrir }: { onAbrir: (id: string, de: HTMLElemen
   const [busca, setBusca] = useState("")
   const achados = busca.trim() ? recomendar(busca, MODELOS_DE_RELATORIO.map((m) => ({ ...m, paraQuem: m.publico })), 3) : MODELOS_DE_RELATORIO.slice(0, 4)
   return (
-    <div className="flex flex-col gap-2 border-t border-border/70 pt-3">
+    <div className="flex flex-col gap-3 pt-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">{busca.trim() ? (achados.length ? "Modelos que respondem" : "Nenhum modelo responde a isso: converse com a IA acima.") : "Ou comece de um modelo pronto"}</span>
+        <span className="text-[13px]/[18px] font-medium text-muted-foreground">{busca.trim() ? (achados.length ? "Modelos que respondem" : "Nenhum modelo responde a isso: converse com a IA acima.") : "Ou comece de um modelo pronto"}</span>
         <input
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           placeholder="Procurar modelo (ex.: diretoria)"
           aria-label="Procurar modelo de relatório"
-          className="h-8 w-full rounded-md border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring sm:w-64"
+          className="h-8 w-full rounded-md border border-input bg-card px-2.5 text-sm shadow-xs outline-none transition-[box-shadow,border-color] duration-(--dur-2) placeholder:text-muted-foreground focus-visible:border-primary focus-visible:shadow-foco sm:w-64"
         />
       </div>
       {achados.length > 0 && (
-        <ul aria-label="Modelos de relatório" className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <ul aria-label="Modelos de relatório" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {achados.map((m) => (
             <li key={m.id}>
               <button
                 type="button"
                 onClick={(e) => onAbrir(m.id, e.currentTarget)}
-                className="flex h-full w-full flex-col gap-0.5 rounded-lg border px-3 py-2 text-left text-sm outline-none hover:border-foreground/20 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+                className="group flex h-full w-full flex-col gap-1 rounded-xl bg-card px-4 py-3 text-left text-sm shadow-e1 outline-none transition-[box-shadow,translate] duration-(--dur-2) hover:-translate-y-0.5 hover:shadow-e2 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:hover:translate-y-0"
               >
-                <span className="font-medium">{m.titulo}</span>
-                <span className="line-clamp-2 text-xs text-muted-foreground">{m.descricao}</span>
+                <span className="font-semibold">{m.titulo}</span>
+                <span className="line-clamp-2 text-[13px]/[18px] text-ink-2">{m.descricao}</span>
+                {m.publico && <span className="mt-auto pt-1 text-xs text-muted-foreground">Para {m.publico.charAt(0).toLowerCase() + m.publico.slice(1)}</span>}
               </button>
             </li>
           ))}

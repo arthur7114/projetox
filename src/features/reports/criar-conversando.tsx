@@ -31,7 +31,7 @@ export default function CriarConversando({
       id="conversa-do-relatorio"
       rotulo="Descreva o relatório"
       placeholder="Ex.: um relatório semanal para a diretoria"
-      sugestoes={["um relatório para a diretoria", "um relatório de criativos para o analista", "o resumo do dia para mim"]}
+      sugestoes={["Relatório semanal para o cliente", "Fechamento do mês para os sócios", "Criativos da semana para o analista"]}
       bloqueado={bloqueado}
       onErro={onErro}
       rotuloDoAguardo="Pensando no relatório…"
@@ -66,9 +66,9 @@ function CartaoDoRascunho({ rascunho: r, empresa, ativo, onCriado, onAjustar }: 
     onCriado(x.dados.relatorio)
   }
   return (
-    <section aria-label={`Rascunho: ${r.nome}`} className="mt-1 flex flex-col gap-2 rounded-xl border bg-card px-4 py-3 text-sm">
-      <span className="font-medium">{r.nome}</span>
-      <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+    <section aria-label={`Rascunho: ${r.nome}`} className="mt-1 flex flex-col gap-3 rounded-xl bg-card px-4 py-3.5 text-sm shadow-e1 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-[0.98] motion-safe:duration-300">
+      <span className="text-sm/5 font-semibold">{r.nome}</span>
+      <dl className="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-[13px]/[18px] [&_dd]:text-ink-2">
         <dt className="text-muted-foreground">Para quem</dt>
         <dd>{r.publico}</dd>
         {r.objetivo && (
