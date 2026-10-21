@@ -16,7 +16,10 @@ import type { AppDaApi } from "../tipos.js"
 // O dossiê da empresa (PD-129 · contrato em server/ia/dossie.ts), com a sessão de quem é da empresa:
 //
 //   GET  /api/empresas/:empresa/dossie            o dossiê salvo
-//   POST /api/empresas/:empresa/dossie/gerar      { site } → { dossie, paginas }: a IA lê o site e preenche (não salva)
+//   POST /api/empresas/:empresa/dossie/gerar      { site } → { dossie, paginas }: a IA lê o site e preenche (não salva).
+//                                                 Com `Accept: application/x-ndjson`, uma linha por passo de verdade
+//                                                 ({ passo: "site", paginas } e { passo: "resumo", dossie, paginas }, ou
+//                                                 { erro }), para a tela mostrar o progresso (Novo projeto · PD-159)
 //   POST /api/empresas/:empresa/dossie/conversa   { mensagens, dossie } → { resposta, dossie, pronto }: a IA pergunta
 //   PUT  /api/empresas/:empresa/dossie            campos do dossiê → o dossiê salvo (só o Administrador)
 //
@@ -172,22 +175,53 @@ export function rotasDoDossie(app: AppDaApi, mastra: Mastra, ambiente: Ambiente)
     if (pronto instanceof Response) return pronto
     const { salvo, ia } = pronto
 
-    const paginas = await lerSite(url)
-    if (!paginas.length) return c.json({ erro: "site_inacessivel" }, 422)
-    const pedidoAoModelo = [
-      `Empresa no app: ${salvo.empresa}.`,
-      ...paginas.map((p, i) => [`--- Página ${i + 1}: ${p.url}`, p.titulo && `Título: ${p.titulo}`, p.descricao && `Descrição: ${p.descricao}`, p.texto].filter(Boolean).join("\n")),
-    ].join("\n\n")
-    try {
-      const r = await escrever(ia, "preencher_dossie", "Entrega o dossiê da empresa preenchido a partir do site.", SaidaDoDossie, sistemaDoSite(), pedidoAoModelo)
-      waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: pessoa(c), funcionalidade: "dossie", modelo: ia.modelo, uso: r.uso, origem: ia.origem }))
-      if (!r.saida) return c.json({ erro: "ia_sem_resposta" }, 502)
-      const site = `${url.origin}${url.pathname === "/" ? "" : url.pathname}`
-      const dossie = normalizar(r.saida, { ...salvo, site, dominio: dominioDe(paginas[0].url) ?? dominioDe(site) })
-      return c.json({ dossie, paginas: paginas.map((p) => p.url) })
-    } catch (e) {
-      return falhaDaIa(c, e)
+    // Os dois passos de verdade: ler o site e a IA escrever o resumo.
+    const ler = () => lerSite(url)
+    const resumir = async (paginas: Awaited<ReturnType<typeof lerSite>>): Promise<{ dossie: Dossie } | { erro: string; status: 502 }> => {
+      const pedidoAoModelo = [
+        `Empresa no app: ${salvo.empresa}.`,
+        ...paginas.map((p, i) => [`--- Página ${i + 1}: ${p.url}`, p.titulo && `Título: ${p.titulo}`, p.descricao && `Descrição: ${p.descricao}`, p.texto].filter(Boolean).join("\n")),
+      ].join("\n\n")
+      try {
+        const r = await escrever(ia, "preencher_dossie", "Entrega o dossiê da empresa preenchido a partir do site.", SaidaDoDossie, sistemaDoSite(), pedidoAoModelo)
+        waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: pessoa(c), funcionalidade: "dossie", modelo: ia.modelo, uso: r.uso, origem: ia.origem }))
+        if (!r.saida) return { erro: "ia_sem_resposta", status: 502 }
+        const site = `${url.origin}${url.pathname === "/" ? "" : url.pathname}`
+        return { dossie: normalizar(r.saida, { ...salvo, site, dominio: dominioDe(paginas[0].url) ?? dominioDe(site) }) }
+      } catch (e) {
+        const motivo = motivoDoOpenRouter(e)
+        if (!motivo) console.error("dossie: ia", e)
+        return { erro: motivo ?? "ia_sem_resposta", status: 502 }
+      }
     }
+
+    if (c.req.header("Accept")?.includes("application/x-ndjson")) {
+      const codificador = new TextEncoder()
+      const corpo = new ReadableStream<Uint8Array>({
+        async start(controle) {
+          const linha = (o: unknown) => controle.enqueue(codificador.encode(`${JSON.stringify(o)}\n`))
+          try {
+            const paginas = await ler()
+            if (!paginas.length) return linha({ erro: "site_inacessivel" })
+            linha({ passo: "site", paginas: paginas.map((p) => p.url) })
+            const r = await resumir(paginas)
+            linha("erro" in r ? { erro: r.erro } : { passo: "resumo", dossie: r.dossie, paginas: paginas.map((p) => p.url) })
+          } catch (e) {
+            console.error("dossie: gerar", e)
+            linha({ erro: "erro_interno" })
+          } finally {
+            controle.close()
+          }
+        },
+      })
+      return new Response(corpo, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" } })
+    }
+
+    const paginas = await ler()
+    if (!paginas.length) return c.json({ erro: "site_inacessivel" }, 422)
+    const r = await resumir(paginas)
+    if ("erro" in r) return c.json({ erro: r.erro }, r.status)
+    return c.json({ dossie: r.dossie, paginas: paginas.map((p) => p.url) })
   })
 
   app.post("/api/empresas/:empresa/dossie/conversa", autenticado, async (c) => {

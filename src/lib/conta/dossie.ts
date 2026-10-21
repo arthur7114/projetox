@@ -1,4 +1,5 @@
 import { chamarApi } from "@/lib/conta/api"
+import { supabase } from "@/lib/conta/cliente"
 import { useApi } from "@/lib/conta/dados"
 
 // O dossiê da empresa (PD-129 · contrato em server/ia/dossie.ts): o que a IA e os agentes sabem do negócio. A IA gera a
@@ -42,6 +43,54 @@ export const salvarDossie = (empresa: string, edicao: Partial<Dossie> & { origem
 
 /** A IA lê o site e devolve o dossiê preenchido para revisar (não salva). */
 export const gerarDossie = (empresa: string, site: string) => chamarApi<{ dossie: Dossie; paginas: string[] }>(`/api/empresas/${empresa}/dossie/gerar`, { method: "POST", corpo: { site } })
+
+/** Um passo de verdade da leitura do site: as páginas lidas e, depois, o resumo da IA (ou o erro). */
+export type PassoDaGeracao = { passo: "site"; paginas: string[] } | { passo: "resumo"; dossie: Dossie; paginas: string[] } | { erro: string }
+
+/**
+ * A IA lê o site e devolve o dossiê, avisando cada passo quando ele termina (a API responde uma linha por passo,
+ * `application/x-ndjson`). Não salva. O último aviso é o resumo ou o erro.
+ */
+export async function gerarDossiePorPassos(empresa: string, site: string, aoPasso: (p: PassoDaGeracao) => void, sinal?: AbortSignal): Promise<void> {
+  const sessao = supabase ? (await supabase.auth.getSession()).data.session : null
+  const headers: Record<string, string> = { "Content-Type": "application/json", Accept: "application/x-ndjson" }
+  if (sessao) headers.Authorization = `Bearer ${sessao.access_token}`
+  let r: Response
+  try {
+    r = await fetch(`/api/empresas/${empresa}/dossie/gerar`, { method: "POST", headers, body: JSON.stringify({ site }), signal: sinal })
+  } catch {
+    if (!sinal?.aborted) aoPasso({ erro: "sem_conexao" })
+    return
+  }
+  // Erro antes de começar (IA desligada, site inválido): JSON comum.
+  if (!r.ok || !r.body || !r.headers.get("Content-Type")?.includes("ndjson")) {
+    const json = (await r.json().catch(() => null)) as { erro?: unknown; dossie?: Dossie; paginas?: string[] } | null
+    if (r.ok && json?.dossie) return aoPasso({ passo: "resumo", dossie: json.dossie, paginas: json.paginas ?? [] })
+    return aoPasso({ erro: typeof json?.erro === "string" ? json.erro : r.status === 401 ? "sem_sessao" : "erro_interno" })
+  }
+  const leitor = r.body.getReader()
+  const decodificador = new TextDecoder()
+  let resto = ""
+  let terminou = false
+  try {
+    for (;;) {
+      const { value, done } = await leitor.read()
+      resto += decodificador.decode(value, { stream: !done })
+      const linhas = resto.split("\n")
+      resto = linhas.pop() ?? ""
+      for (const l of linhas) {
+        if (!l.trim()) continue
+        const p = JSON.parse(l) as PassoDaGeracao
+        if ("erro" in p || p.passo === "resumo") terminou = true
+        aoPasso(p)
+      }
+      if (done) break
+    }
+  } catch {
+    if (sinal?.aborted) return
+  }
+  if (!terminou && !sinal?.aborted) aoPasso({ erro: "ia_sem_resposta" })
+}
 
 /** Uma vez da conversa: a próxima pergunta da IA e o dossiê com o que a pessoa contou (não salva). */
 export const conversarDossie = (empresa: string, mensagens: FalaDaConversa[], dossie: Partial<Dossie>) =>

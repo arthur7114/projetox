@@ -209,6 +209,11 @@ function decidir(c) {
   if (ferramentas.has("escrever_leitura_do_relatorio")) {
     return { chamadas: [["escrever_leitura_do_relatorio", { texto: "Para a diretoria: o período fechou com os números do relatório; acompanhe o CPA contra a meta do mês.", destaques: ["Leitura de teste para quem lê"] }]] }
   }
+  // A etapa 3 do projeto do Mercado e as perguntas do Monitor de GEO (PD-118 · PD-159): dois temas com 5 perguntas.
+  if (ferramentas.has("sugerir_perguntas")) {
+    const perguntas = (tema) => [1, 2, 3, 4, 5].map((n) => `Qual a melhor opção de ${tema} número ${n} para comprar no Brasil?`)
+    return { chamadas: [["sugerir_perguntas", { temas: [{ nome: "Moda praia", perguntas: perguntas("moda praia") }, { nome: "Camisetas básicas", perguntas: perguntas("camiseta básica") }] }]] }
+  }
   if (ferramentas.has("propor_metas")) {
     return { chamadas: [["propor_metas", { texto: "Proponho duas metas pelo seu histórico.", metas: [
       { metrica: "cpm", alvo: 1000, porque: "O CPM do mês passado ficou bem abaixo disso." },

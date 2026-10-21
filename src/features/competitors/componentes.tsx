@@ -2,6 +2,7 @@ import { useState, type FormEvent, type ReactNode } from "react"
 import { NavLink } from "react-router"
 
 import { ExplorerSubNav } from "@/components/domain/explorer-controls"
+import { SYMBOL_BARS } from "@/components/shell/brand-paths"
 import { SUBNAV_ACTIVE, SUBNAV_ITEM } from "@/components/domain/subnav"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -39,14 +40,30 @@ export function CabecalhoDoMercado({ titulo, detalhe, acoes }: { titulo: ReactNo
 }
 
 /** A consulta não aconteceu: Configuração pendente, limite do mês, fonte fora do ar (com Tentar de novo). */
-export function EstadoDaConsulta({ erro, fonte = "seo", tentar, className }: { erro: string | null | undefined; fonte?: "seo" | "anuncios"; tentar?: () => unknown; className?: string }) {
+export function EstadoDaConsulta({
+  erro,
+  fonte = "seo",
+  tentar,
+  enquantoIsso,
+  className,
+}: {
+  erro: string | null | undefined
+  fonte?: "seo" | "anuncios"
+  tentar?: () => unknown
+  /** O que a pessoa faz agora mesmo, sem a fonte (digitar, importar). */
+  enquantoIsso?: ReactNode
+  className?: string
+}) {
   const t = textoDoErroDoMercado(erro, fonte)
   const [tentando, setTentando] = useState(false)
   return (
     <Alert className={className}>
       <AlertTitle>{t.titulo}</AlertTitle>
       <AlertDescription className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span>{t.texto}</span>
+        <span>
+          {t.texto}
+          {enquantoIsso && <> {enquantoIsso}</>}
+        </span>
         {t.tentar && tentar && (
           <Button
             variant="outline"
@@ -177,6 +194,20 @@ export function NumeroDoTopo({ rotulo, valor, variacao, dica }: { rotulo: string
         {variacao && <span className="font-sans text-xs font-medium text-emerald-700">{variacao}</span>}
       </dd>
     </div>
+  )
+}
+
+/**
+ * As barras que sobem do símbolo da marca como sinal de trabalho (PD-159): "trabalhando" enquanto um passo de verdade
+ * anda (azul, o "agora"); "pronto" sobe uma vez quando o projeto fica pronto. Decorativo: o texto ao lado diz o estado.
+ */
+export function BarrasQueSobem({ modo = "trabalhando", className }: { modo?: "trabalhando" | "pronto"; className?: string }) {
+  return (
+    <svg viewBox="12 14 76 72" aria-hidden className={cn("size-4 shrink-0", modo === "trabalhando" ? "barras-que-sobem fill-primary" : "barras-subiram fill-foreground", className)}>
+      {SYMBOL_BARS.map((b) => (
+        <rect key={b.x} x={b.x} y={b.y} width={b.w} height={b.h} rx={b.w / 2} />
+      ))}
+    </svg>
   )
 }
 

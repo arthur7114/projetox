@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate, useParams } from "react-router"
 
 import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
@@ -357,11 +357,16 @@ function Blog({ empresa, c, recarregar }: { empresa: EmpresaReal; c: Concorrente
 }
 
 function Paginas({ c, recarregar }: { c: Concorrente; recarregar: () => Promise<void> }) {
-  const [buscando, setBuscando] = useState(false)
+  // Quem chega do painel ou do projeto pronto (`#paginas`) e ainda não tem página já vê a busca aberta.
+  const [buscando, setBuscando] = useState(() => window.location.hash === "#paginas" && c.paginas.length === 0)
   const [busca, setBusca] = useState("")
   const [termo, setTermo] = useState<string | undefined>(undefined)
+  const secao = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (window.location.hash === "#paginas") secao.current?.scrollIntoView({ block: "start" })
+  }, [])
   return (
-    <Card>
+    <Card ref={secao} id="paginas" className="scroll-mt-20">
       <CardHeader className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <CardTitle className="font-semibold">Páginas que anunciam</CardTitle>
