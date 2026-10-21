@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type CSSProperties } from "react"
 import { Navigate, Outlet, useLocation, useSearchParams } from "react-router"
 
 import { useConta } from "@/app/use-conta"
@@ -76,7 +76,8 @@ function Frame() {
   const { open, expanded } = useAskContext()
   return (
     <VideoDoCriativo.Provider value={buscarVideo}>
-    <SidebarProvider>
+    {/* Barra lateral de 248px (direção visual › 3.7); recolhida, 48px. */}
+    <SidebarProvider style={{ "--sidebar-width": "15.5rem" } as CSSProperties}>
       {/* Primeiro focável da página (PD-025): antes dele o teclado passava por 15 paradas de
           sidebar e header até chegar ao conteúdo. */}
       <a
