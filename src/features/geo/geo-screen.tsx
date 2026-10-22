@@ -298,13 +298,29 @@ function AvisoDaColeta({ dados }: { dados: MonitorDeGeo }) {
   }
   const ultima = dados.rodadas[0]
   if (ultima?.estado === "erro") {
+    const motivo = ultima.erro ? MOTIVO_DA_FALHA[ultima.erro] : undefined
     return (
       <p role="status" className="flex items-start gap-2 rounded-xl bg-warn-subtle px-4 py-3 text-sm text-warn-strong">
-        <span className="font-semibold">A coleta de {dataCurta(ultima.criadaEm)} não trouxe respostas.</span> A próxima sai na agenda, ou use Rodar agora.
+        {motivo ? (
+          <span>
+            <span className="font-semibold">A coleta de {dataCurta(ultima.criadaEm)} não rodou:</span> {motivo}
+          </span>
+        ) : (
+          <span>
+            <span className="font-semibold">A coleta de {dataCurta(ultima.criadaEm)} não trouxe respostas.</span> A próxima sai na agenda, ou use Rodar agora.
+          </span>
+        )}
       </p>
     )
   }
   return null
+}
+
+/** Quando a DataForSEO recusou pela conta da plataforma: tentar de novo não resolve, e a pessoa sabe a quem avisar. */
+const MOTIVO_DA_FALHA: Record<string, string> = {
+  dataforseo_nao_verificada: "a DataForSEO, a fonte das respostas, só libera a coleta depois que a conta da plataforma é verificada. Avise a equipe da The Growth.",
+  dataforseo_sem_saldo: "a conta da plataforma na DataForSEO, a fonte das respostas, ficou sem saldo. Avise a equipe da The Growth.",
+  dataforseo_recusada: "a DataForSEO, a fonte das respostas, recusou o acesso da plataforma. Avise a equipe da The Growth.",
 }
 
 /** O vazio da base (EstadoVazio) num cartão, com o contorno da tabela por pergunta atrás da mensagem. */
@@ -334,7 +350,13 @@ function Comecar() {
 }
 
 function SemColeta({ dados }: { dados: MonitorDeGeo }) {
-  if (dados.rodadas.some((r) => r.estado !== "erro")) return null
+  // A coleta em andamento já aparece no aviso acima, com o progresso.
+  if (dados.rodadas.some((r) => r.estado === "pedida" || r.estado === "coletando" || r.estado === "analisando")) return null
+  // Fechou sem painel: nenhuma IA respondeu às perguntas ligadas. Antes, a área ficava em branco.
+  const pronta = dados.rodadas.find((r) => r.estado === "pronta")
+  if (pronta) {
+    return <Vazio titulo="A coleta não trouxe respostas">Na coleta de {dataCurta(pronta.criadaEm)}, nenhuma IA respondeu às perguntas ligadas. A próxima sai na agenda, ou use Rodar agora.</Vazio>
+  }
   return (
     <Vazio titulo="Nenhuma coleta ainda">
       {dados.monitor.ativo && dados.monitor.proximaEm ? `A primeira sai ${diaDaSemana(dados.monitor.proximaEm)}, ou agora, em Rodar agora.` : "A agenda está desligada: use Rodar agora ou ligue a agenda em Perguntas e marcas."}

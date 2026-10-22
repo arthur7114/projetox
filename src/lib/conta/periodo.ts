@@ -67,3 +67,25 @@ export function compararDaApi(rotulo: string): Comparar {
   if (rotulo === "vs mesmo período do ano anterior") return "ano"
   return "anterior"
 }
+
+// O período e a comparação na URL (L-009): `?periodo=30d&comparar=anterior`. O endereço guarda o id, não o rótulo,
+// porque "1–19 out" muda com o dia.
+const COMPARACOES = [
+  { id: "anterior" as const, rotulo: "vs período anterior" },
+  { id: "ano" as const, rotulo: "vs mesmo período do ano anterior" },
+  { id: "nenhum" as const, rotulo: "sem comparação" },
+]
+export const ROTULOS_DE_COMPARACAO = COMPARACOES.map((c) => c.rotulo)
+
+/** O rótulo do período que o endereço pede; id desconhecido ou ausente → null (vale o padrão). */
+export function rotuloDoPeriodoNaUrl(id: string | null, hoje = hojeEmBrasilia()): string | null {
+  return periodosReais(hoje).find((p) => p.id === id)?.rotulo ?? null
+}
+export function rotuloDaComparacaoNaUrl(id: string | null): string | null {
+  return COMPARACOES.find((c) => c.id === id)?.rotulo ?? null
+}
+/** O id que vai no endereço, a partir do rótulo escolhido no topo. */
+export function idDoPeriodoNaUrl(rotulo: string, hoje = hojeEmBrasilia()): IdDoPeriodo {
+  return periodoReal(rotulo, hoje).id
+}
+export const idDaComparacaoNaUrl = (rotulo: string): Comparar => compararDaApi(rotulo)

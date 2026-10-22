@@ -237,6 +237,25 @@ begin
 end $$;
 reset role;
 
+-- A rodada que fecha sem nenhuma resposta diz por quê: a DataForSEO recusou pela conta da plataforma (40104 em 21/10).
+do $$
+declare
+  v_norte uuid := teste.valor('norte')::uuid;
+  v_rodada uuid;
+begin
+  insert into public.geo_rodadas (empresa_id, por, estado) values (v_norte, 'agenda', 'analisando') returning id into v_rodada;
+  insert into public.geo_respostas (rodada_id, empresa_id, pergunta, motor, estado, erro) values
+    (v_rodada, v_norte, 'Qual a melhor loja?', 'chatgpt', 'erro', 'dataforseo_nao_verificada'),
+    (v_rodada, v_norte, 'Qual a melhor loja?', 'gemini', 'erro', 'dataforseo_nao_verificada');
+  perform public.geo_concluir_rodada(v_rodada, null, 0);
+  perform teste.igual((select estado || ' ' || erro from public.geo_rodadas where id = v_rodada), 'erro dataforseo_nao_verificada', 'a rodada sem resposta diz o motivo da DataForSEO');
+  update public.geo_rodadas set estado = 'analisando', erro = null where id = v_rodada;
+  update public.geo_respostas set erro = 'sem_retorno' where rodada_id = v_rodada;
+  perform public.geo_concluir_rodada(v_rodada, null, 0);
+  perform teste.igual((select erro from public.geo_rodadas where id = v_rodada), 'sem_respostas', 'sem motivo da conta: o de sempre');
+  delete from public.geo_rodadas where id = v_rodada;
+end $$;
+
 -- ─── Leitura do resultado ────────────────────────────────────────────────────────────────────────────────────
 
 set role authenticated;

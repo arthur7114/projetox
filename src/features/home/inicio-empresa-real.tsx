@@ -30,7 +30,7 @@ import { desempenhoDaMetrica } from "@/features/performance/visoes"
 import { vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useAchadosReais, useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
 import { useInsights } from "@/lib/conta/ia"
-import { decorridoDoMes, formatar, metricas, metricasComMeta, somar, valorDe, type DefinicaoDaMetrica, type IdDaMetrica } from "@/lib/conta/metricas"
+import { decorridoDoMes, fechadosDoMes, formatar, metricas, metricasComMeta, somar, valorDe, type DefinicaoDaMetrica, type IdDaMetrica } from "@/lib/conta/metricas"
 import { diaCurto, noPeriodo, periodosReais } from "@/lib/conta/periodo"
 import { cn } from "@/lib/utils"
 
@@ -274,7 +274,11 @@ function Inicio({ empresa, conexao, relerFontes }: { empresa: EmpresaReal; conex
 
   const res = defs.leads
   const resultado = valorDe("leads", atual) ?? 0
-  const projecao = doMes && mes.fracao > 0 ? resultado / mes.fracao : null
+  // A projeção do mês pelos dias fechados, até ontem (L-008): a Meta Ads atribui com atraso e o dia de hoje entra
+  // parcial, então ele não puxa a projeção para baixo (a detecção no banco faz o mesmo). No dia 1, sem projeção.
+  const fechados = fechadosDoMes()
+  const resultadoFechado = valorDe("leads", somar((dados?.dias ?? []).filter((d) => d.dia < fechados.hoje))) ?? 0
+  const projecao = doMes && fechados.fracao > 0 ? resultadoFechado / fechados.fracao : null
   const alvo = alvos.leads
   const doResultado = (n: number) => (Math.round(n) === 1 ? voc.resultadoSingular : voc.resultados)
 

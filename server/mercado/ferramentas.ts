@@ -22,6 +22,8 @@ const TEXTO_DO_ERRO: Record<string, string> = {
   limite_do_mes: "O limite de consultas de mercado do mês acabou neste espaço.",
   fornecedor_indisponivel: "A fonte de SEO não respondeu agora.",
   fornecedor_sem_saldo: "A fonte de SEO está sem saldo.",
+  fornecedor_nao_verificado: "A conta da plataforma na fonte de SEO ainda não foi verificada.",
+  fornecedor_recusou: "A fonte de SEO recusou o acesso da plataforma.",
 }
 
 type Concorrente = { id: string; nome: string; dominio: string; resumo: string | null; anuncios: { ativos: number; novos7d: number; formatoMaisUsado: string | null } }

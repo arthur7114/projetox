@@ -16,12 +16,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { SidebarTrigger } from "@/components/ui/sidebar"
-import { periodosReais } from "@/lib/conta/periodo"
+import { periodosReais, ROTULOS_DE_COMPARACAO } from "@/lib/conta/periodo"
 import { cn } from "@/lib/utils"
 
 // O Período ▾ é de verdade (fase 3 · lib/conta/periodo.ts): este mês, últimos 7 e 30 dias e o mês passado.
 const OPCOES_DE_PERIODO = periodosReais().map((p) => p.rotulo)
-const COMPARISONS = ["vs período anterior", "vs mesmo período do ano anterior", "sem comparação"]
+const COMPARISONS = ROTULOS_DE_COMPARACAO
 
 /** Gatilho de contexto do cabeçalho (direção visual › 3.7): ghost de 32px, o chevron em meta. */
 const GATILHO = "gap-1.5 px-2 [&_svg]:text-muted-foreground"

@@ -70,5 +70,5 @@ export function visaoDaMetrica(id: IdDaMetrica): IdDaVisao {
 /** O endereço do Desempenho aberto numa métrica: a visão dela e o gráfico nela. */
 export const desempenhoDaMetrica = (id: IdDaMetrica) => {
   const visao = visaoDaMetrica(id)
-  return `/performance?${new URLSearchParams({ ...(visao !== "geral" ? { visao } : {}), metrica: id }).toString()}`
+  return `/performance?${new URLSearchParams({ visao, metrica: id }).toString()}`
 }

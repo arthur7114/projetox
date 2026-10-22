@@ -91,6 +91,7 @@ export async function enviar(ambiente: Ambiente, p: Pronto, prazo: number): Prom
       } catch (e) {
         const ex = e instanceof ErroDaDataForSeo ? e : null
         if (ex?.semSaldo) parar = "dataforseo_sem_saldo"
+        else if (ex?.naoVerificada) parar = "dataforseo_nao_verificada"
         else if (ex?.recusado) parar = "dataforseo_recusada"
         console.error("geo: envio", x.motor, ex ? `${ex.codigo} ${ex.message}` : e)
         resultados.push({ resposta: x.resposta, erro: parar ?? `envio_${ex?.codigo ?? "falhou"}` })

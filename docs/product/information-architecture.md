@@ -75,7 +75,7 @@ APP                                                    [ Perguntar à IA ] · [�
     │                         ?categoria=midia | site | ecommerce | crm | ia · sem conector: "Em breve"    PD-074 · PD-088 · PD-095
     │   └── Inteligência artificial (14.1, ?categoria=ia)  chave da Anthropic, da OpenAI ou do OpenRouter, e o modelo   PD-088 · PD-130
     │       └── Conecte a sua IA (21, /conectar-ia, fora do menu): o conector MCP para o Claude e o ChatGPT   PD-132
-    ○ Configurações           Espaço de trabalho (com Sistemas integrados) · Contexto da empresa (o dossiê) · Usuários e perfis · Notificações   PD-128 · PD-129
+    ○ Configurações           Espaço de trabalho (com Sistemas integrados e as Empresas) · Contexto da empresa (o dossiê) · Usuários e perfis · Notificações · Sua conta   PD-128 · PD-129 · PD-214
                               ├── Configuração inicial (/onboarding, fora do menu: criar a primeira empresa)
                               └── Comece por aqui (/onboarding?passos=1, fora do menu; botão em Configurações)
 
@@ -311,7 +311,7 @@ Dados        src/lib/conta/*                          hooks e chamadas da API (c
 /integrations?categoria=ia          14.1 Inteligência artificial   features/integrations/ia-do-espaco.tsx   (grupo de 14 com contrato próprio: OpenRouter do espaço e o modelo · PD-088)
 /onboarding                         11  Configuração inicial   features/onboarding/onboarding-screen.tsx › primeiro-acesso.tsx (sem empresa)
 /onboarding?passos=1                11  Comece por aqui     features/onboarding/comece-por-aqui.tsx   (5 passos com o estado do banco)
-/settings                           12  Configurações       features/settings/settings-screen.tsx   (`?secao=` workspace · context · users · notifications; contexto-da-empresa.tsx · conversa-do-dossie.tsx (lazy) · sistemas-integrados.tsx)
+/settings                           12  Configurações       features/settings/settings-screen.tsx   (`?secao=` workspace · context · users · notifications · account; contexto-da-empresa.tsx · conversa-do-dossie.tsx (lazy) · sistemas-integrados.tsx)
 /conectar-ia                        21  Conecte a sua IA    features/conectar-ia/conectar-ia-screen.tsx   (lazy, fora do menu · PD-132)
 /autorizar-ia                       21.1 Autorizar a IA     features/conectar-ia/autorizar-screen.tsx   (fora da shell, lazy; consentimento do OAuth do Supabase Auth)
 /entrar · /criar-conta              20 · 20.1 Contas        features/conta/entrar-screen.tsx · criar-conta-screen.tsx   (fora da shell, lazy; sem sessão, toda rota vai a /entrar?voltar=)

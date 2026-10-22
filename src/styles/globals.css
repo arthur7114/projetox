@@ -293,8 +293,9 @@ h1.font-display.text-2xl {
 
 /* Primário (PD-162): o hover e o pressionado vão para o azul mais fundo (6,7:1 com o branco). O `bg-primary/80` do
    Vega dava 3,6:1 e reprovava. Regra global, sem editar `components/ui/*`; vale também para o link com cara de botão
-   (`buttonVariants`). */
-[data-slot="button"][class*="bg-primary "]:not(:disabled):not([aria-disabled="true"]):is(:hover, :active, [aria-expanded="true"]),
+   (`buttonVariants`). Fora o Enviar da caixa vazia (`data-vazio`), que fica cinza também no hover: a regra vinha por
+   cima do `data-vazio:hover:bg-muted` e deixava a seta cinza-escura sobre o azul. */
+[data-slot="button"][class*="bg-primary "]:not(:disabled):not([aria-disabled="true"]):not([data-vazio]):is(:hover, :active, [aria-expanded="true"]),
 a[class*="bg-primary "][class*="hover:bg-primary/80"]:is(:hover, :active) {
   background-color: var(--primary-hover);
 }

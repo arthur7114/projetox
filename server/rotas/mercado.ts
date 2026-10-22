@@ -106,7 +106,7 @@ const Acompanhamento = z.object({
 const PeriodoDaTendencia = z.enum(["30d", "90d", "12m", "5a"]).default("12m")
 const TermoDeBusca = z.string().trim().toLowerCase().min(1).max(80)
 
-const STATUS_DO_MERCADO = { mercado_sem_configuracao: 503, limite_do_mes: 429, fornecedor_indisponivel: 502, fornecedor_sem_saldo: 503 } as const
+const STATUS_DO_MERCADO = { mercado_sem_configuracao: 503, limite_do_mes: 429, fornecedor_indisponivel: 502, fornecedor_sem_saldo: 503, fornecedor_nao_verificado: 503, fornecedor_recusou: 503 } as const
 
 type Contexto = { espaco: string; dominio: string | null; concorrentes: { id: string; dominio: string; nome: string }[] }
 

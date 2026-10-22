@@ -18,9 +18,41 @@ Esperado   o que deveria acontecer
 Evidência  URL, passos para repetir, print (docs/qualidade/evidencias/L-NNN.jpg, se houver)
 ```
 
-Próximo id: L-024.
+Próximo id: L-028.
 
 ## Abertas
+
+## L-024 · Chat do link público do dashboard responde com erro
+Status resolvida (22/10 · PD-214) · P0 · Arthur · 2026-10-22
+Onde       16.3 Dashboard compartilhado · /compartilhado/:token · Grand Design
+Regra      PD-146
+Visto      As duas perguntas do link de 22/10 voltaram "Não deu para responder agora". O Claude Haiku 5.5 gastou os 1.200 tokens de saída permitidos pensando (`interno.uso_da_ia`: saída 1.200 nas duas), a resposta veio vazia e a API devolveu `ia_sem_resposta`. As perguntas que falharam foram descontadas do limite do link (2 de 20, nenhuma respondida). O e2e passava porque o OpenRouter de mentira não pensava.
+Esperado   A resposta chega; pergunta sem resposta não gasta o limite.
+Evidência  `links_de_dashboard` e8443c0e (perguntas_feitas 2) · `interno.uso_da_ia` 22/10 01:38. Correção: teto de 4.000 (e 6.000 na leitura do relatório e nas metas, que corriam o mesmo risco), `ia_devolver_pergunta_do_link` e o OpenRouter de mentira que pensa 1.500 tokens antes de responder.
+
+## L-025 · Seta do Enviar fica cinza-escura sobre o azul no hover
+Status resolvida (22/10) · P2 · Arthur · 2026-10-22
+Onde       toda caixa de conversa (PD-105) · botão Enviar com a caixa vazia
+Regra      PD-162 (tokens do hover)
+Visto      Com a caixa vazia, o hover pintava o fundo de azul fundo (#1D4ED8) e a seta continuava `muted-foreground`: a regra global do primário em `globals.css`, fora de camada, vencia o `data-vazio:hover:bg-muted`.
+Esperado   Vazio, o Enviar fica cinza também no hover; com texto, azul e seta branca.
+Evidência  `src/styles/globals.css` (regra do primário, agora com `:not([data-vazio])`).
+
+## L-026 · Monitor de GEO, Tendências e o Google de Concorrentes param sem dizer por quê
+Status em correção (22/10: o motivo certo na tela e na rodada · PD-214; falta o Arthur verificar a conta da DataForSEO) · P0 · Arthur · 2026-10-22
+Onde       17G Monitor de GEO/AEO · 18 Tendências · 17M Concorrentes › {site} no Google
+Regra      PD-111 · PD-119 · PD-203
+Visto      A DataForSEO recusa toda tarefa com o 40104 ("verifique a conta antes de usar a API"): as 40 tarefas da coleta de 21/10 da Grand Design caíram com `envio_40104` e a tela dizia só "não trouxe respostas"; no Mercado, o erro aparecia como "A fonte de dados não respondeu agora". `interno.uso_do_mercado` não tem nenhuma chamada da DataForSEO aceita, só da SearchAPI.
+Esperado   A conta verificada (passo do Arthur em app.dataforseo.com) e, enquanto não, a tela diz o motivo e a quem avisar.
+Evidência  `geo_respostas` da rodada 0ed32b46 · docs.dataforseo.com/v3/appendix/errors (40104).
+
+## L-027 · Lista de empresas com botões que crescem com o nome
+Status resolvida (22/10 · PD-214) · P2 · Arthur · 2026-10-22
+Onde       12 Configurações › Espaço de trabalho · 7 empresas
+Regra      R de alinhamento · PD-128
+Visto      Cada linha tinha "Trocar para {nome da empresa}"; com nomes de tamanhos diferentes, a coluna virava uma fila de botões desalinhados.
+Esperado   Uma linha por empresa, ação de largura fixa, busca quando a lista cresce.
+Evidência  `settings-screen.tsx` antes de 22/10; agora `empresas-do-espaco.tsx`.
 
 ## L-002 · Conta de mensagens aparece com 1 conversão: o resultado só conta compra ou lead
 Status resolvida (PD-097, conferida em produção 19/10: 129 conversas e custo por conversa R$ 7,71 no Início, Desempenho, campanha e Metas) · P0 · auditar-tela · 2026-10-19
@@ -71,7 +103,7 @@ Esperado   O endereço diz a métrica que a tela mostra e a visão, como o contr
 Evidência  Clique no cartão CPA do Início em 19/10.
 
 ## L-008 · Projeção do mês ignora o atraso da Meta Ads e a hora da última sincronização
-Status aberta (decidido no contrato 01, 2026-10-19: só dias fechados, hoje e ontem "ainda chegando", meta por dia no gráfico) · P1 · pesquisar-mercado · 2026-10-19
+Status em correção (22/10: a projeção do Início usa só os dias fechados · `fechadosDoMes` em `metricas.ts`; falta "ainda chegando" e a meta por dia no gráfico do Início refeito pela PD-193; Metas e Desempenho ainda usam `decorridoDoMes`) · P1 · pesquisar-mercado · 2026-10-19
 Onde       01 Início (ritmo e projeção do mês) · /
 Regra      R-08 · R-01 · referencias/inicio-de-midia-paga.md
 Visto      A projeção usa `decorridoDoMes` (`src/lib/conta/metricas.ts`, usado em `inicio-empresa-real.tsx`), que conta o tempo até agora; a Meta Ads atribui conversões com atraso e a última sincronização pode ser de horas atrás. Os dias recentes entram como se estivessem fechados.
@@ -87,7 +119,7 @@ Esperado   O período (e a comparação) vai na URL, ou ao menos sobrevive ao re
 Evidência  Jornada J1 em produção, 19/10 às 18h30.
 
 ## L-010 · Decisão em acompanhamento nunca é verificada na data
-Status aberta · P1 · mapear-casos-de-uso · 2026-10-19
+Status resolvida (PD-098: `interno.verificar_decisoes`, chamada em `fonte_concluir_rodada` depois da detecção · migration `20261022122000_verificar_decisoes.sql`, publicada em 22/10 · teste `fundacao_9i_verificacao.test.sql`) · P1 · mapear-casos-de-uso · 2026-10-19
 Onde       04.1 Achado · 04 Achados · 01 Início › Em acompanhamento
 Regra      T5 (jobs-to-be-done) · J2 · PD-031
 Visto      `triar_achado` grava `decisao.verificarEm` = hoje+7, mas nenhuma função lê esse campo. `interno.detectar` só resolve quando a regra para de disparar; enquanto ela dispara, o achado fica `decidido` sem prazo, e o critério escrito nunca é comparado.
@@ -103,7 +135,7 @@ Esperado   Ou a prévia volta, calculada do dado real, ou uma PD tira a prévia 
 Evidência  `docs/product/screen-contracts.md:756`. UC-20.
 
 ## L-012 · Conta sem trocar senha, trocar e-mail, sair de todos os aparelhos e excluir
-Status aberta (PD-099 decidiu; falta implementar) · P1 · mapear-casos-de-uso · 2026-10-19
+Status resolvida (22/10: Configurações › Sua conta, com trocar senha e e-mail, sair de todos os aparelhos e excluir a conta · PD-099 · PD-214; o código de 19/10 trazido para o código atual, com `fundacao_9i_conta_e_empresa.test.sql`) · P1 · mapear-casos-de-uso · 2026-10-19
 Onde       12 Configurações
 Regra      PRD § 8 · § 32 (LGPD) · PD-079
 Visto      O único `auth.updateUser` do código é o da Nova senha pelo link. Trocar e-mail, sair de todos os aparelhos e excluir a conta não existem.
@@ -135,7 +167,7 @@ Esperado   Decidir se a V1 tem um painel mínimo para a equipe: recarga, pedidos
 Evidência  `supabase/migrations/20261001160000_ia.sql:100-115`; `20261016170000_conteudo.sql:531`. UC-86, UC-129 e UC-130.
 
 ## L-016 · Sem arquivar empresa nem sair de uma empresa
-Status aberta (PD-102 decidiu; falta implementar) · P2 · mapear-casos-de-uso · 2026-10-19
+Status resolvida (22/10: arquivar e desarquivar no ⋯ da lista de empresas, com 30 dias; sair da empresa em Usuários e perfis · PD-102 · PD-214; falta a coleta do GEO e do Mercado ignorar a empresa arquivada, hoje só a sincronização da mídia para) · P2 · mapear-casos-de-uso · 2026-10-19
 Onde       12 › Espaço de trabalho · Usuários e perfis
 Regra      PRD § 9 · PD-053
 Visto      Não há função nem botão para arquivar ou excluir uma empresa, nem para a pessoa sair de uma empresa. Só um Administrador consegue remover alguém.

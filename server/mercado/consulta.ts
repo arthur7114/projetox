@@ -19,7 +19,7 @@ export const VALIDADE = { posicoes: 7, palavra: 30, tendencias: 1, paginas: 30 }
 
 /** Por que a consulta não aconteceu; a rota devolve o código e a tela escolhe o texto. */
 export class ErroDoMercado extends Error {
-  readonly codigo: "mercado_sem_configuracao" | "limite_do_mes" | "fornecedor_indisponivel" | "fornecedor_sem_saldo"
+  readonly codigo: "mercado_sem_configuracao" | "limite_do_mes" | "fornecedor_indisponivel" | "fornecedor_sem_saldo" | "fornecedor_nao_verificado" | "fornecedor_recusou"
   constructor(codigo: ErroDoMercado["codigo"]) {
     super(codigo)
     this.name = "ErroDoMercado"
@@ -95,9 +95,13 @@ export function criarMercado(ambiente: Ambiente) {
     try {
       r = await chamar()
     } catch (e) {
-      if ((e instanceof ErroDaDataForSeo || e instanceof ErroDaSearchApi) && (e.semSaldo || e.recusado)) {
-        console.error(`mercado: ${fornecedor} recusou`, e.message)
-        throw new ErroDoMercado("fornecedor_sem_saldo")
+      // O que é da conta da plataforma no fornecedor (saldo, verificação, senha): não adianta tentar de novo, e a tela diz qual.
+      if (e instanceof ErroDaDataForSeo || e instanceof ErroDaSearchApi) {
+        const codigo = e.semSaldo ? "fornecedor_sem_saldo" : e instanceof ErroDaDataForSeo && e.naoVerificada ? "fornecedor_nao_verificado" : e.recusado ? "fornecedor_recusou" : null
+        if (codigo) {
+          console.error(`mercado: ${fornecedor} recusou (${e instanceof ErroDaDataForSeo ? e.codigo : e.status})`, e.message)
+          throw new ErroDoMercado(codigo)
+        }
       }
       console.error(`mercado: ${fornecedor} ${endpoint}`, e instanceof Error ? e.message : e)
       throw new ErroDoMercado("fornecedor_indisponivel")

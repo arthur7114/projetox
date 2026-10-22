@@ -20,6 +20,7 @@ export function MetricaCard({
   valor,
   delta,
   comparacao,
+  semBase,
   meta,
   definirMeta,
   para,
@@ -30,6 +31,8 @@ export function MetricaCard({
   delta?: Delta | null
   /** O rótulo da comparação ("vs período anterior"); sem ele, nenhum Δ. */
   comparacao?: string | null
+  /** Por que não há Δ ("sem resultado no período anterior"): a comparação não some em silêncio. */
+  semBase?: string | null
   meta?: LeituraDaMeta | null
   /** Endereço de Metas para definir a meta desta métrica. */
   definirMeta?: string | null
@@ -66,6 +69,7 @@ export function MetricaCard({
             <NumeroQueRola valor={valor} decimaisMenores={valor.startsWith("R$")} />
           </span>
           {comparacao && delta && <TagDeVariacao texto={delta.texto} tom={TOM_DO_DELTA[delta.tom]} comparacao={comparacao} />}
+          {comparacao && !delta && semBase && <span className="text-xs text-muted-foreground">{semBase}</span>}
           {meta ? (
             <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
               <GoalStatusPill status={meta.status} label={meta.rotulo} />

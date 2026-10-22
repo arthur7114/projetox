@@ -5483,6 +5483,193 @@ contrato 12 (Decision log de 21/10) · convenção do `Empresa ▾` em `screen-c
 
 ---
 
+## PD-208 — Perguntar à IA pelo botão flutuante
+
+Status: Accepted (a implementar na F1 do plano de 22/10)
+Date: 2026-10-22
+Revê a PD-012 (a ação no cabeçalho) e o contrato 05.
+
+Decision:
+```
+entrada      sai o botão "Perguntar à IA" do cabeçalho; entra a bolinha de 56 px no canto inferior direito, com as
+             barras da marca (trabalhando, elas se mexem · PD-163); o atalho `/` continua; no Início, onde a conversa
+             já está na tela (PD-135), a bolinha some
+painel       flutuante, ~400 × 640 px, por cima da tela e sem empurrar o conteúdo, com os chips de contexto da tela de
+             trás; ⤢ expande para a conversa grande (o expandido de hoje); no celular, tela cheia
+na edição    em dashboard e relatório em edição (PD-210 · PD-211), a mesma conversa encaixa à direita como bandeja
+caixas soltas sai a caixa "Pergunte sobre este dashboard" do pé do dashboard: a bolinha abre com o dashboard como
+             contexto; no link público, a mesma bolinha com a IA limitada ao dashboard (PD-146)
+```
+
+Why:
+Decidida pelo Arthur em 22/10 (Q1 A do plano `docs/planos/2026-10-22-plano-da-rodada.md`), que já tinha pedido "uma bolinha que fica flutuando, no canto direito da tela, embaixo". O botão no cabeçalho competia com o sino e as caixas no pé de cada tela repetiam a mesma conversa com outro desenho.
+
+Impacts:
+PD-012 · PD-135 · PD-146 · contratos 05, 16.1 e 16.3 · `app-header.tsx` · `ask-context.tsx` · `ask-panel-empresa-real.tsx` · e2e
+
+---
+
+## PD-209 — Uma caixa de conversa, com anexo em toda conversa e arrastar para a janela
+
+Status: Accepted (a implementar na F1)
+Date: 2026-10-22
+Completa a PD-105 (a caixa única).
+
+Decision:
+```
+anexo        imagem ligada em toda conversa com IA: Agentes (primeira tela), Dashboards (lista), Relatórios, Metas,
+             Contexto da empresa e a bolinha (hoje só Início, conversa do agente, Criar dashboard e o painel)
+arrastar     arrastar um arquivo para a janela mostra "Solte o arquivo para anexar na conversa" sobre a tela; com a
+             bolinha aberta, o arquivo vai para ela
+tipos        só imagem (PNG, JPG, WebP, GIF; até 4 de 15 MB · PD-089); outro tipo: "Por enquanto, só imagens".
+             PDF e planilha ficam para quando o servidor ler esses arquivos
+```
+
+Why:
+Pedido do Arthur em 22/10 ("na página inicial tem anexar, nos agentes não tem"). O tipo só imagem é decisão do Claude, revisada pelo Arthur no plano: o servidor só lê imagem hoje.
+
+Impacts:
+PD-089 · PD-105 · `components/conversa/caixa-de-conversa.tsx` · `ai-elements/prompt-input.tsx` · `/agentes/encaminhar` (repassar a imagem)
+
+---
+
+## PD-210 — Editar dashboard: a IA muda o conteúdo, a mão ajusta
+
+Status: Accepted (a implementar na F2)
+Date: 2026-10-22
+Revê a PD-070 ("sem construtor livre; a mudança é pedida à IA") e a PD-091 (Pedir mudança).
+
+Decision:
+```
+nome         "Pedir mudança" vira "Editar", na própria tela (16.1 e 16.2 viram o mesmo editor)
+editor       o dashboard no meio e a conversa na bandeja à direita (PD-208); clicar numa peça, ou num número dentro
+             dela, põe um chip de contexto na conversa (Shift soma); o pedido vale só para o que está no chip
+à mão        subir e descer a peça, largura (⅓ · ½ · inteira), remover, renomear o título; arrastar e soltar livre segue fora
+rascunho     nada grava até Salvar; Desfazer volta o último passo; Cancelar descarta
+predefinido  Editar cria a cópia em Seus dashboards ("{nome} (cópia)") e edita a cópia; o pronto fica intacto
+duplicar     ⋯ Duplicar em qualquer dashboard
+versões      as 10 últimas guardadas, com Restaurar versão no ⋯ (hoje salvar sobrescreve)
+servidor     a peça ganha id fixo (hoje é renumerada e não vai à IA); ferramenta `alterar_pecas` muda só as pedidas
+taxonomia    o botão sai da lista de Dashboards e vai para Dados da empresa (PD-212); o filtro "Tipo de campanha"
+             ganha "Ajustar a taxonomia"
+```
+
+Why:
+Decidida pelo Arthur em 22/10 (Q2 A). Hoje a pessoa só pode pedir de novo e sai uma versão inteira nova; quem cuida de vários clientes quer pegar um pronto, duplicar e mexer só no que importa.
+
+Impacts:
+PD-070 · PD-091 · PD-145 · contratos 16, 16.1 e 16.2 · `server/ia/dashboards.ts` · `server/dashboards/pecas.ts` · `components/pecas.tsx` · migration de id fixo e versões
+
+---
+
+## PD-211 — Relatório é um documento de blocos, montado conversando e publicado
+
+Status: Accepted (a implementar na F4)
+Date: 2026-10-22
+Revê a PD-092, a PD-147, a PD-148 e a PD-149.
+
+Decision:
+```
+documento    blocos: título, texto, peças de dado da biblioteca de widgets (PD-104), destaque, recomendações
+editor       o mesmo do dashboard (PD-210): o documento numa coluna de leitura e a conversa na bandeja; clicar no
+             bloco põe o chip na conversa
+texto        cada bloco de texto é fixo (o que a pessoa escreveu) ou escrito pela IA a cada envio, com a instrução à vista
+publicar     agenda e e-mail (como hoje), link público vivo (como o do dashboard · PD-096) e PDF
+dashboard    "Enviar como relatório" cria o relatório com as peças do dashboard e um bloco de leitura
+resumo da IA deixa de ser outro tipo: vira o modelo de relatório com um bloco só de texto da IA
+os de hoje   cada seção vira um bloco; a agenda continua rodando
+```
+
+Why:
+Decidida pelo Arthur em 22/10 (Q3 A e Q4 A): "o ideal seria que eu conversasse com o chat, criasse uma espécie de artefato e conseguisse publicar ele". O formulário de 3 passos com 8 seções fixas é genérico e a IA só escreve a leitura do topo.
+
+Impacts:
+PD-092 · PD-147 · PD-148 · PD-149 · contrato 08 · `server/relatorios/corpo.ts` · migration do corpo com compatibilidade
+
+---
+
+## PD-212 — Dados da empresa: a camada de configuração e parâmetros
+
+Status: Accepted (a implementar na F3)
+Date: 2026-10-22
+Muda o menu (PD-103): Administração ganha "Dados da empresa".
+
+Decision:
+```
+onde         Administração › Dados da empresa, uma página com abas, por empresa; Administrador edita, Membro vê
+abas         Resultado e conversões (o evento que conta como resultado, automático ou escolhido, e por tipo de
+             campanha; o valor da compra) · Métricas (o catálogo da empresa: as padrão com nome editável e as
+             personalizadas, com onde cada uma é usada) · Taxonomia das campanhas (a tabela inteira: nome normalizado,
+             tipo, produto ou linha, etapa do funil, sugerir com a IA) · Padrão de nomes (o padrão da agência lê o nome
+             e classifica a campanha nova; copiar de outra empresa do espaço)
+vale em      Desempenho, Metas, Relatórios, Insights, Agentes e Dashboards (hoje a taxonomia só vale nos dashboards)
+atalhos      Metas › Gerenciar métricas · Dashboards › Ajustar a taxonomia · Início › "N campanhas sem tipo. Classificar"
+casos        trocar o evento de resultado muda o histórico (aviso antes e Insights refeitos, como na PD-097) · campanha
+             que não casa com o padrão fica "Sem tipo" · métrica em uso não se exclui, arquiva · fórmula que divide por
+             zero mostra "—" · métrica que depende de CRM aparece "Precisa do CRM" (PD-095)
+```
+
+Why:
+Decidida pelo Arthur em 22/10 (Q5 A): "tinha que ser algo como uma camada de configuração e parametrização... acessível de outras páginas". O "Resultado da mídia" estava perdido em Contexto da empresa e a taxonomia num modal que só os dashboards leem.
+
+Impacts:
+PD-048 · PD-097 · PD-103 (menu) · PD-151 · contrato novo · `nav.ts` · `information-architecture.md` · migrations da taxonomia e do catálogo
+
+---
+
+## PD-213 — Métrica personalizada por fórmula, resultado por tipo de campanha e meta por recorte
+
+Status: Accepted (a implementar na F3)
+Date: 2026-10-22
+Revê a PD-054 (o indicador personalizado recusado volta, limitado) e as PD-205 e PD-206.
+
+Decision:
+```
+métrica      fórmula simples (a ÷ b · a − b) sobre as métricas da Meta Ads, com filtro pela taxonomia
+             ("Leads de implante" = leads das campanhas tipo Captação com "implante")
+resultado    por tipo de campanha (vendas conta compra; captação conta lead), o que resolve a L-022
+metas        Nova meta escolhe a métrica no catálogo (agrupado em Resultado, Custo e Mídia, com "Gerenciar
+             métricas") e o recorte: a conta toda ou um tipo de campanha; uma meta é a Principal e só ela puxa a
+             cascata; cada meta tem o cartão com o ritmo; sem meta, nenhum gráfico solto
+banco        a tabela `metas` sai do CHECK das 6 métricas e ganha o recorte; `interno.detectar` lê o recorte
+fora         métrica digitada à mão ou de planilha e meta por campanha individual
+```
+
+Why:
+Decidida pelo Arthur em 22/10 (Q6 A): "eu sinto que eu não tenho controle daquela página... onde é que eu gerencio essas métricas". Hoje a lista é fixa no código e a cascata escolhe a métrica sozinha.
+
+Impacts:
+PD-054 · PD-205 · PD-206 · contrato 07 · `server/rotas/metas.ts` · `src/lib/conta/metricas.ts` · migration de metas e detecção
+
+---
+
+## PD-214 — Empresas em tabela, Sua conta em Configurações e o motivo das falhas da fonte
+
+Status: Implementado
+Date: 2026-10-22
+Revê a PD-128 (as quatro abas de Configurações) e implementa a PD-099 e a PD-102.
+
+Decision:
+```
+empresas     Configurações › Espaço de trabalho: um cartão "Empresas" com uma linha por empresa (nome cortado e
+             inteiro na dica, resultado da mídia, perfil), "Abrir" de largura fixa no lugar de "Trocar para {nome}",
+             ⋯ Arquivar empresa para quem gerencia e busca a partir de 6 empresas
+sua conta    quinta aba: trocar a senha, trocar o e-mail, sair de todos os aparelhos e excluir a conta (PD-099)
+empresa      arquivar e desarquivar (30 dias) para quem gerencia; sair da empresa em Usuários e perfis (PD-102)
+link público a pergunta que a IA não respondeu volta ao saldo do link; teto de saída de 4.000 tokens
+fonte        DataForSEO sem saldo, conta não verificada e acesso recusado viram códigos separados
+             (`fornecedor_sem_saldo` · `fornecedor_nao_verificado` · `fornecedor_recusou`), cada um com o texto certo,
+             e a coleta do Monitor de GEO que falha por isso diz o motivo
+```
+
+Why:
+Pedidos do Arthur em 22/10: os botões "Trocar para {nome}" cresciam com o nome e, com 7 empresas, viravam uma fila de botões de tamanhos diferentes; o chat do link público dava erro (o modelo gastava os 1.200 tokens pensando e a resposta voltava vazia); o Monitor de GEO "não funcionava" sem dizer por quê (a DataForSEO recusa toda tarefa com o 40104, conta não verificada). Sua conta e arquivar vinham prontos do trabalho de 19/10, que ficou parado.
+
+Impacts:
+PD-099 · PD-102 · PD-128 · PD-146 · contratos 12, 16.3, 17G, 17M e 18 · `empresas-do-espaco.tsx` · `sua-conta.tsx` · `empresas-arquivadas.tsx` · migrations `20261022120000_link_devolve_pergunta`, `…121000_geo_motivo_da_falha`, `…122000_verificar_decisoes`, `…123000_conta_e_empresa`
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

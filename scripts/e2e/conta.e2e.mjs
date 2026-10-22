@@ -22,6 +22,17 @@ function ok(cond, regra) {
 }
 
 const visivel = (l, ms = 8000) => l.waitFor({ state: "visible", timeout: ms }).then(() => true, () => false)
+/**
+ * O endereço sem o período e a comparação do topo (L-009: a escolha diferente do padrão vai na URL de toda tela):
+ * as esperas por endereço comparam só o resto.
+ */
+const semPeriodo = (alvo) => (url) => {
+  const u = new URL(url)
+  u.searchParams.delete("periodo")
+  u.searchParams.delete("comparar")
+  const s = u.toString().replace(/\?$/, "")
+  return typeof alvo === "string" ? s === alvo : alvo.test(s)
+}
 
 function emails() {
   return readFileSync(`${AQUI}correio.jsonl`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
@@ -650,7 +661,7 @@ try {
 
   // ── 3. Confirmar → Configuração inicial (primeiro acesso) → empresa real ──────────────────────────────────────────
   await a.goto(linkConfirma)
-  await a.waitForURL(/\/onboarding$/)
+  await a.waitForURL(semPeriodo(/\/onboarding$/))
   await a.getByRole("heading", { name: "Configuração inicial" }).waitFor()
   ok(true, "confirmar o e-mail abre a sessão e leva à Configuração inicial")
   await a.screenshot({ path: `${FOTOS}/11-primeiro-acesso.png` })
@@ -658,7 +669,7 @@ try {
   await a.getByLabel("Segmento").fill("Vestuário")
   await a.getByRole("button", { name: "Criar empresa" }).click()
   // Criar a empresa abre Comece por aqui (11 · PD-087): cada passo com o estado lido do banco, nada feito ainda.
-  await a.waitForURL(/\/onboarding\?passos=1$/)
+  await a.waitForURL(semPeriodo(/\/onboarding\?passos=1$/))
   await a.getByRole("heading", { name: "Comece por aqui", level: 1 }).waitFor()
   ok(true, "criar a empresa leva a Comece por aqui (/onboarding?passos=1)")
   ok(await visivel(a.getByText("O que falta para usar a Loja Teste de verdade.", { exact: false })) && await visivel(a.getByText("0 de 5 feitos.")), "Comece por aqui: 0 de 5 feitos")
@@ -669,7 +680,7 @@ try {
   await a.screenshot({ path: `${FOTOS}/11-comece-por-aqui.png`, fullPage: true })
   ok(await fotosEm(a, "11-comece-por-aqui"), "Comece por aqui em 1440 e 390 px, sem rolagem lateral")
   await a.getByRole("link", { name: "Ir para o Início" }).click()
-  await a.waitForURL(`${APP}/`)
+  await a.waitForURL(semPeriodo(`${APP}/`))
   // Início sem dado da Meta Ads: no lugar da lacuna seca, os passos (PD-087).
   await a.getByText("A Loja Teste ainda não tem dado de mídia. Quatro passos para começar.").waitFor()
   ok(true, "Início sem dado: a frase e os passos para começar")
@@ -684,7 +695,7 @@ try {
   await a.getByText("A Loja Teste ainda não tem fonte conectada.").waitFor()
   ok(await a.getByRole("heading", { name: "Metas", level: 1 }).isVisible(), "Metas da empresa real: título + lacuna")
   await a.goto(`${APP}/learn`)
-  await a.waitForURL(`${APP}/`)
+  await a.waitForURL(semPeriodo(`${APP}/`))
   ok(!(await a.getByRole("link", { name: "Formações" }).count()), "Formações oculta: /learn leva ao Início e o menu não tem o item (PD-103)")
   await a.goto(`${APP}/integrations`)
   const semFonte = await visivel(a.getByText("Nenhuma fonte conectada na Loja Teste."))
@@ -709,7 +720,7 @@ try {
   ok(await visivel(painelSemDado.getByText("Conecte o OpenRouter para a IA responder.")), "e sem a IA ligada: quem gerencia conecta o OpenRouter")
   await a.screenshot({ path: `${FOTOS}/05-ia-desligada.png` })
   await painelSemDado.getByRole("link", { name: "Conectar o OpenRouter" }).click()
-  await a.waitForURL(/\/integrations\?categoria=ia$/)
+  await a.waitForURL(semPeriodo(/\/integrations\?categoria=ia$/))
   ok(!(await painelSemDado.isVisible()), "o botão leva a Integrações › Inteligência artificial e fecha o painel")
 
   // ── 3b. A IA do espaço pelo OpenRouter (14 · PD-088) ────────────────────────────────────────────────────────────
@@ -812,6 +823,8 @@ try {
   ok(await visivel(a.getByText("Sistemas integrados")) && await visivel(a.getByText(/^Nenhum sistema conectado na /)), "o cartão Sistemas integrados, ainda sem fonte")
   await a.goto(`${APP}/settings?secao=workspace`)
   ok(await visivel(a.getByRole("button", { name: "Adicionar empresa" })), "quem criou o espaço vê Adicionar empresa (PD-078)")
+  ok(await visivel(a.getByRole("table", { name: "Empresas" })) && (await a.getByText("Aberta agora").count()) === 1 && (await a.getByRole("tab", { name: "Sua conta" }).count()) === 1,
+    "as empresas numa tabela, a aberta marcada, e a aba Sua conta (PD-099 · PD-102)")
 
   // Renomear o espaço de trabalho (PD-207): quem criou o espaço troca o nome; o seletor e o menu da conta mudam na hora.
   {
@@ -1144,6 +1157,10 @@ try {
   // Os últimos 7 dias sempre têm dado na Meta de mentira (o mês de hoje pode estar no dia 1).
   await a.getByRole("button", { name: "Período" }).click()
   await a.getByRole("menuitemradio", { name: "Últimos 7 dias" }).click()
+  // O período escolhido vai na URL e sobrevive à recarga (L-009); no padrão, o endereço fica limpo.
+  await a.waitForURL(/[?&]periodo=7d\b/)
+  await a.reload()
+  ok((await a.getByRole("button", { name: "Período" }).innerText()).includes("Últimos 7 dias"), "o período escolhido vai na URL e sobrevive à recarga (L-009)")
   const campanhas = a.getByRole("table", { name: /Campanhas da Meta Ads/ })
   await campanhas.waitFor()
   ok(await visivel(campanhas.getByRole("link", { name: "Prospecção", exact: true })) && await visivel(campanhas.getByRole("link", { name: "Remarketing", exact: true })), "Desempenho real: as campanhas da conta")
@@ -1156,7 +1173,7 @@ try {
   // O ponteiro sai de onde clicou: parado ali, ele cairia sobre a miniatura do vídeo quando a grade desenhasse embaixo
   // dele, e a entrada do mouse "gastaria" o vídeo de mentira (que não toca) antes do passo do hover, lá embaixo.
   await a.mouse.move(0, 0)
-  await a.waitForURL(/\/performance\/campaigns\/111-c1$/)
+  await a.waitForURL(semPeriodo(/\/performance\/campaigns\/111-c1$/))
   ok(await visivel(a.getByRole("heading", { name: "Prospecção", level: 1 })), "detalhe da campanha")
   ok(await visivel(a.getByRole("region", { name: "Achados da campanha" }).getByRole("link", { name: "CPA +60% na Prospecção" })), "os achados da campanha")
   ok(await visivel(a.getByRole("table", { name: /Conjuntos de anúncios de Prospecção/ }).getByText("Interesses")), "os conjuntos da campanha")
@@ -1210,7 +1227,7 @@ try {
   ok(await visivel(leitura.getByText("Vídeo com depoimento de cliente."), 20000), "a IA sugere que tipos novos de criativo testar")
   await a.screenshot({ path: `${FOTOS}/02.3-criativos.png`, fullPage: true })
   await cartoesDeCriativo.getByRole("link", { name: /Vídeo 1/ }).click()
-  await a.waitForURL(/\?criativo=111-a1$/)
+  await a.waitForURL(semPeriodo(/\?criativo=111-a1$/))
   const detalhe = a.getByRole("dialog")
   ok(await visivel(detalhe.getByRole("heading", { name: "Vídeo 1" })), "clicar no criativo abre o detalhe")
   ok(await miniaturaCarregada(detalhe) && await visivel(detalhe.locator('[data-slot="player-do-criativo"]')), "o detalhe com a prévia grande no player (PD-173)")
@@ -1233,7 +1250,7 @@ try {
     ok(await a.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), `detalhe do criativo sem rolagem lateral em ${largura} px`)
   }
   await a.keyboard.press("Escape")
-  await a.waitForURL(/\/performance\/campaigns\/111-c1$/)
+  await a.waitForURL(semPeriodo(/\/performance\/campaigns\/111-c1$/))
   ok(true, "fechar o detalhe volta à campanha")
   for (const [largura, altura] of [[390, 844], [1440, 900]]) {
     await a.setViewportSize({ width: largura, height: altura })
@@ -1556,7 +1573,7 @@ try {
   await pedidoAosAgentes.press("Enter")
   const chamando = a.locator('[role="status"]').filter({ hasText: /^Chamando o / })
   if (await visivel(chamando, 5000)) await a.screenshot({ path: `${FOTOS}/06-agentes-encaminhando-1440.png` })
-  await a.waitForURL(/\/agents\/media-plan\?conversa=[\w-]+$/, { timeout: 20000 })
+  await a.waitForURL(semPeriodo(/\/agents\/media-plan\?conversa=[\w-]+$/), { timeout: 20000 })
   ok((await openrouter()).chamadas.slice(chamadasDoAgente).some((r) => r.ferramentas.includes("encaminhar_pedido")), "o pedido do centro vai à IA, que escolhe o agente (PD-141)")
   ok(await visivel(a.getByText("A The Growth chamou o analista de mídia paga para este pedido.")), "a conversa abre no agente certo, com o pedido já enviado")
   const campoDoAgente = a.getByRole("textbox", { name: "Mensagem para Analista de mídia paga" })
@@ -1628,7 +1645,7 @@ try {
   await a.reload()
   ok(await visivel(barra.getByRole("region", { name: "Fixadas" }).getByRole("link", { name: /^Plano de mídia de teste/ })), "o nome e a fixação ficam gravados")
   await barra.getByRole("link", { name: "Nova conversa" }).click()
-  await a.waitForURL(/\/agents$/)
+  await a.waitForURL(semPeriodo(/\/agents$/))
   ok(await visivel(a.getByRole("heading", { name: "O que vamos resolver hoje?" })) && await visivel(barra.getByRole("link", { name: /^Plano de mídia de teste/ })), "Nova conversa pela barra volta à primeira tela, e a conversa segue na barra")
   // Pergunta de número vai ao copiloto: o Perguntar à IA abre com a pergunta (PD-141).
   await a.getByRole("textbox", { name: "Pedido para os agentes" }).fill("quanto gastei nos últimos 30 dias?")
@@ -1644,7 +1661,7 @@ try {
   ok(await visivel(a.getByRole("link", { name: "Aplicar Revisão do funil com o Planejador de Growth" })), "Conhecimento: a revisão do funil, sem GA4, aplica com o Planejador de Growth")
   ok(await visivel(a.getByRole("link", { name: /^Aplicar Convenção de UTM: o Especialista em rastreamento precisa do GA4/ })), "e a convenção de UTM diz que precisa do GA4")
   await a.getByRole("link", { name: "Aplicar Revisão do funil com o Planejador de Growth" }).click()
-  await a.waitForURL(/\/agents\/growth-plan\?material=revisao-funil$/)
+  await a.waitForURL(semPeriodo(/\/agents\/growth-plan\?material=revisao-funil$/))
   ok(await visivel(a.getByText("Material: Revisão do funil")), "o agente abre com o documento no contexto, pelo nome")
   await a.goto(`${APP}/agents`)
   await a.getByRole("heading", { name: "O que vamos resolver hoje?" }).waitFor()
@@ -1681,7 +1698,7 @@ try {
   await fotosDoCiclo(a, "dashboards-lista")
   ok(await noCelular(a, "16-dashboards"), "Dashboards em 390 px, sem rolagem lateral")
   await cartaoMarketing.getByRole("link", { name: "Marketing" }).click()
-  await a.waitForURL(/\/dashboards\/marketing$/)
+  await a.waitForURL(semPeriodo(/\/dashboards\/marketing$/))
   ok(await visivel(a.getByRole("heading", { name: "Marketing", level: 1 })), "abrir o predefinido")
   ok(await visivel(a.getByRole("table", { name: "Campanhas" }).getByText("Prospecção").first(), 15000), "as peças calculadas no servidor com o dado da Meta Ads")
   // O pé do dashboard (PD-170): a caixa de conversa de verdade, nunca o retângulo do carregamento.
@@ -1734,7 +1751,7 @@ try {
   await a.screenshot({ path: `${FOTOS}/16.2-previa.png`, fullPage: true })
   await fotosDoCiclo(a, "dashboards-previa")
   await a.getByRole("button", { name: "Salvar dashboard" }).click()
-  await a.waitForURL(/\/dashboards\/[0-9a-f-]{36}$/)
+  await a.waitForURL(semPeriodo(/\/dashboards\/[0-9a-f-]{36}$/))
   ok(await visivel(a.getByRole("heading", { name: "CPA por campanha", level: 1 })) && await visivel(a.getByText("Pedido: “CPA por campanha, o investimento do período e os criativos”")), "salvar abre o dashboard novo, com o pedido")
   ok((await gw("/teste/uso")).dashboards?.creditos === 0, "salvar não gasta crédito")
   await fotosDoCiclo(a, "dashboards-salvo")
@@ -1815,7 +1832,7 @@ try {
   ok(await visivel(avisoDoAchado), "o achado novo de Precisa de ação chega no sino")
   await a.screenshot({ path: `${FOTOS}/sino.png` })
   await avisoDoAchado.click()
-  await a.waitForURL(/\/intelligence\/[0-9a-f-]{36}$/)
+  await a.waitForURL(semPeriodo(/\/intelligence\/[0-9a-f-]{36}$/))
   ok(await visivel(a.getByRole("heading", { name: "CPA +60% na Prospecção", level: 1 })), "o aviso leva ao achado")
   ok(await ate(async () => (await a.getByRole("button", { name: /^Notificações/ }).getAttribute("aria-label")) === (naoLidasAntes - 1 ? `Notificações, ${naoLidasAntes - 1} ${naoLidasAntes - 1 === 1 ? "não lida" : "não lidas"}` : "Notificações"), 10000), "e fica lido")
   if (naoLidasAntes > 1) {
@@ -1974,7 +1991,7 @@ try {
   await a.goto(`${APP}/`)
   ok(await visivel(a.getByText("A Meta Ads pediu nova autorização.")), "Início: a Meta Ads pediu nova autorização")
   await a.getByRole("link", { name: "Reconectar Meta Ads" }).click()
-  await a.waitForURL(/\/integrations$/)
+  await a.waitForURL(semPeriodo(/\/integrations$/))
   ok(await visivel(meta.getByText("Autorização expirada")), "Integrações: Autorização expirada")
   ok(await visivel(meta.getByText(`A Meta Ads pediu nova autorização. Os dados param em ${curto(hojeSP)}.`)), "e até quando há dado")
   await a.screenshot({ path: `${FOTOS}/14-meta-expirada.png` })
@@ -2031,7 +2048,7 @@ try {
       await a.quadro({ path: `${FOTOS}/20-entrar-transicao-${String(t).padStart(3, "0")}.png` })
     }
     await a.unroute("**/api/eu", devagar)
-    await a.waitForURL(`${APP}/`)
+    await a.waitForURL(semPeriodo(`${APP}/`))
     ok(await a.evaluate(() => window.__semRecarga === true && window.__transicoes === 1), "entrar abre o Início sem recarregar, com a View Transition do painel para a barra lateral (PD-183)")
     ok(await visivel(a.getByText("Administrador · Loja Teste")), "e a empresa aberta na barra lateral, sem recarga")
     ok(await ate(() => a.evaluate(() => !document.documentElement.dataset.transicao), 3000), "a transição termina e solta os nomes")
@@ -2054,7 +2071,7 @@ try {
     await r.getByLabel("E-mail").fill("arthur@teste.com")
     await r.locator("#entrar-senha").fill("senhaboa123")
     await r.getByRole("button", { name: "Entrar", exact: true }).click()
-    await r.waitForURL(`${APP}/`)
+    await r.waitForURL(semPeriodo(`${APP}/`))
     await r.getByText("Administrador · Loja Teste").waitFor()
     ok(await r.evaluate(() => window.__transicoes === 0 && window.__semRecarga === true), "movimento reduzido: entra sem transição (e sem recarregar)")
     await r.screenshot({ path: `${FOTOS}/20-entrar-reduzido-inicio.png` })
@@ -2083,7 +2100,7 @@ try {
   await h.goto(linkH)
   await h.waitForURL(/\/convite\//)
   await h.getByRole("button", { name: "Aceitar convite" }).click()
-  await h.waitForURL(`${APP}/`)
+  await h.waitForURL(semPeriodo(`${APP}/`))
   await h.getByText(/Meta Ads · Loja Teste Principal, atualizada até/).waitFor()
   ok(true, "aceitar entra na empresa do convite")
   ok(await visivel(h.getByText("Membro · Loja Teste")), "barra lateral: Membro · Loja Teste")
@@ -2092,7 +2109,7 @@ try {
   ok(!(await h.getByRole("button", { name: "Convidar pessoa" }).isVisible()), "Membro não convida")
   ok(await visivel(h.getByRole("list", { name: /Pessoas e convites/ }).getByText("Helena Prado")), "Helena na lista")
   await h.goto(`${APP}/settings?secao=workspace`)
-  await h.getByText("de 3 empresas do plano.", { exact: false }).waitFor()
+  await h.getByText("de 3 empresas do plano", { exact: false }).waitFor()
   ok(!(await h.getByRole("button", { name: "Adicionar empresa" }).isVisible()), "Membro não adiciona empresa")
   ok(await visivel(h.getByText("Grupo Teste", { exact: true })) && !(await h.getByRole("textbox", { name: "Espaço de trabalho" }).count()) && await visivel(h.getByText("Só quem criou o espaço de trabalho muda o nome.")), "Membro lê o nome novo do espaço, sem campo para mudar (PD-207)")
   const doMembro = await h.evaluate(async () => {
@@ -2126,7 +2143,7 @@ try {
   await a.screenshot({ path: `${FOTOS}/20.2-nova-senha.png` })
   await a.getByLabel("Nova senha").fill("senhanova456")
   await a.getByRole("button", { name: "Salvar senha" }).click()
-  await a.waitForURL(`${APP}/`)
+  await a.waitForURL(semPeriodo(`${APP}/`))
   await a.getByText("Senha alterada.").waitFor()
   ok(true, "nova senha → Início com \"Senha alterada.\"")
   // O mesmo link não vale de novo

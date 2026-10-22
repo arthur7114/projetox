@@ -103,7 +103,8 @@ export async function conversarSobreMetas(ia: IaPronta, c: ContextoDasMetas, his
   const r = await agente.generate([...historico.slice(-10), { role: "user" as const, content: pedido }] as never, {
     maxSteps: 3,
     providerOptions: OPCOES,
-    modelSettings: { maxOutputTokens: 3000 },
+    // O teto conta também o que o modelo pensa antes de escrever (o link público ficava sem resposta com 1.200).
+    modelSettings: { maxOutputTokens: 6000 },
     abortSignal,
     onStepFinish: (passo: PassoDoModelo) => somarUso(uso, passo),
     stopWhen: (() => entrega !== null) as never,

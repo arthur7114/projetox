@@ -272,7 +272,11 @@ export function textoDoErroDoMercado(erro: string | null | undefined, fonte: "se
     case "limite_do_mes":
       return { titulo: "Limite do mês atingido", texto: "As consultas de mercado deste espaço acabaram por este mês. O que já foi consultado continua aqui; consultas novas voltam no dia 1.", tentar: false }
     case "fornecedor_sem_saldo":
-      return { titulo: "Fonte sem saldo", texto: "A fonte de dados recusou a consulta. Avise a equipe da The Growth.", tentar: false }
+      return { titulo: "Fonte sem saldo", texto: `A conta da plataforma na ${fonte === "seo" ? "DataForSEO, a fonte de SEO e tendências," : "SearchAPI, a fonte dos anúncios,"} ficou sem saldo. Avise a equipe da The Growth.`, tentar: false }
+    case "fornecedor_nao_verificado":
+      return { titulo: "Fonte aguardando verificação", texto: "A DataForSEO, a fonte de SEO e tendências, só libera as consultas depois que a conta da plataforma é verificada. Avise a equipe da The Growth.", tentar: false }
+    case "fornecedor_recusou":
+      return { titulo: "Fonte recusou o acesso", texto: `A ${fonte === "seo" ? "DataForSEO, a fonte de SEO e tendências," : "SearchAPI, a fonte dos anúncios,"} recusou o acesso da plataforma. Avise a equipe da The Growth.`, tentar: false }
     case "dominio_invalido":
       return { titulo: "Endereço inválido", texto: "Use um domínio, como exemplo.com.br.", tentar: false }
     case "sem_projeto":

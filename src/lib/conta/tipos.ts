@@ -18,6 +18,8 @@ export type EspacoDaPessoa = {
   gerencia: boolean
   plano: { id: string; nome: string; empresas: number; pessoas: number; creditosMes: number }
   empresas: EmpresaDaPessoa[]
+  /** Só para quem gerencia o espaço (PD-102): voltam com Desarquivar até `apagaEm`. */
+  arquivadas?: { id: string; nome: string; arquivadaEm: string; apagaEm: string }[]
 }
 
 export type Eu = {

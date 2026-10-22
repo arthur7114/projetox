@@ -352,11 +352,24 @@ const raciocinioDe = (modelo, id) =>
     ? [{ type: "reasoning.text", text: "Lendo os números antes de responder.", signature: `assinatura-${id}`, format: "anthropic-claude-v1", index: 0 }]
     : [{ type: "reasoning.encrypted", data: `cifrado-${id}`, format: "openai-responses-v1", index: 0 }]
 
-function usoDe(c) {
+/**
+ * O que o modelo pensa antes de escrever, e que conta no teto de saída (`max_tokens`), como no Haiku 5.5 de verdade: com
+ * um teto abaixo disso mais a resposta, a resposta volta vazia, cortada (`length`). O link público caiu nisso com 1.200.
+ */
+const PENSAMENTO = 1500
+const cortadoPeloTeto = (c) => {
+  const limite = c.max_tokens ?? c.max_completion_tokens
+  return Number.isFinite(limite) && limite < PENSAMENTO + 300 ? limite : null
+}
+
+function usoDe(c, d) {
   // A partir da segunda chamada da mesma conversa, o começo do prompt vem do cache.
   const cache = (c.messages ?? []).length > 2 ? 900 : 0
+  if (d?.cortado) return { prompt_tokens: 1200, completion_tokens: d.cortado, total_tokens: 1200 + d.cortado, prompt_tokens_details: { cached_tokens: cache }, completion_tokens_details: { reasoning_tokens: d.cortado }, cost: 0.0042 }
   return { prompt_tokens: 1200, completion_tokens: 180, total_tokens: 1380, prompt_tokens_details: { cached_tokens: cache }, completion_tokens_details: { reasoning_tokens: 40 }, cost: 0.0042 }
 }
+
+const fimDa = (d, chamadas) => (d.cortado ? "length" : chamadas ? "tool_calls" : "stop")
 
 function responderEmJson(res, c, id, d) {
   const chamadas = (d.chamadas ?? []).map(([name, input], i) => ({ id: `call_${seq}_${i}`, type: "function", function: { name, arguments: JSON.stringify(input) } }))
@@ -366,8 +379,8 @@ function responderEmJson(res, c, id, d) {
     model: c.model,
     object: "chat.completion",
     created: Math.floor(Date.now() / 1000),
-    choices: [{ index: 0, message: { role: "assistant", content: d.texto ?? null, ...(chamadas.length ? { tool_calls: chamadas } : {}), reasoning_details: raciocinioDe(c.model, id) }, finish_reason: chamadas.length ? "tool_calls" : "stop" }],
-    usage: usoDe(c),
+    choices: [{ index: 0, message: { role: "assistant", content: d.texto ?? null, ...(chamadas.length ? { tool_calls: chamadas } : {}), reasoning_details: raciocinioDe(c.model, id) }, finish_reason: fimDa(d, chamadas.length > 0) }],
+    usage: usoDe(c, d),
   })
 }
 
@@ -385,8 +398,8 @@ function responderEmStream(res, c, id, d) {
     const s = JSON.stringify(input)
     for (let i = 0; i < s.length; i += 40) delta({ tool_calls: [{ index, function: { arguments: s.slice(i, i + 40) } }] })
   })
-  delta({}, d.chamadas?.length ? "tool_calls" : "stop")
-  pedaco([], { usage: usoDe(c) })
+  delta({}, fimDa(d, !!d.chamadas?.length))
+  pedaco([], { usage: usoDe(c, d) })
   res.write("data: [DONE]\n\n")
   res.end()
 }
@@ -450,11 +463,13 @@ export function openrouter(req, res, url, corpo) {
       papeis: mensagens.map((m) => m.role),
       // O raciocínio que volta numa mensagem do assistente (da volta anterior da mesma resposta).
       raciocinios: mensagens.filter((m) => m.role === "assistant").flatMap((m) => m.reasoning_details ?? []).map((r) => r.signature ?? r.data ?? null),
+      limite: c.max_tokens ?? c.max_completion_tokens ?? null,
       imagens: imagens.length,
       imagensComDado: imagens.filter((p) => /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/]{40,}/.test(p.image_url?.url ?? "")).length,
     })
     const id = `gen-${++seq}`
-    const d = decidir(c)
+    const cortado = cortadoPeloTeto(c)
+    const d = cortado ? { cortado } : decidir(c)
     return c.stream ? responderEmStream(res, c, id, d) : responderEmJson(res, c, id, d)
   }
   return json(res, 404, { error: { message: "Not Found", code: 404 } })

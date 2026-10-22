@@ -21,6 +21,10 @@ export class ErroDaDataForSeo extends Error {
   get recusado() {
     return this.codigo === 40100 || this.codigo === 401
   }
+  /** A conta da DataForSEO ainda não foi verificada (e-mail e telefone no painel dela): toda tarefa volta recusada. */
+  get naoVerificada() {
+    return this.codigo === 40104
+  }
   /** A busca não achou nada (domínio sem dado, palavra sem volume): resultado vazio, não falha. */
   get semResultado() {
     return this.codigo === 40102

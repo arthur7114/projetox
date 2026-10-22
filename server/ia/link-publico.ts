@@ -57,7 +57,9 @@ export async function responderNoLink(ia: IaPronta, c: ContextoDoLink, historico
   const r = await agente.generate(mensagens as never, {
     maxSteps: 1,
     providerOptions: OPCOES,
-    modelSettings: { maxOutputTokens: 1200 },
+    // O teto conta também o que o modelo pensa antes de escrever: com 1.200, o Haiku 5.5 gastava tudo pensando e a
+    // resposta voltava vazia. A resposta em si é curta (até 5 frases, e a rota corta em 2.500 caracteres).
+    modelSettings: { maxOutputTokens: 4000 },
     abortSignal,
     onStepFinish: (passo: PassoDoModelo) => somarUso(uso, passo),
   })

@@ -82,6 +82,24 @@ begin
   perform teste.espera_erro($q$ select public.dashboard_publico_perguntar(sha256('nao-existe'::bytea)) $q$, 'nao_encontrado');
   perform teste.espera_erro($q$ select public.link_com_ia(gen_random_uuid(), gen_random_uuid(), 3) $q$, 'permission denied');
   perform teste.espera_erro($q$ select public.links_ativos_do_dashboard(gen_random_uuid(), null, 'marketing') $q$, 'permission denied');
+  perform teste.espera_erro($q$ select public.ia_devolver_pergunta_do_link(sha256('int-link-com-ia'::bytea)) $q$, 'permission denied');
+end $$;
+reset role;
+select set_config('request.jwt.claims', '', false);
+
+-- A pergunta que a IA não respondeu volta ao saldo do link; só a API (a chave secreta) devolve.
+set role service_role;
+do $$
+begin
+  perform teste.igual(public.ia_devolver_pergunta_do_link(sha256('int-link-com-ia'::bytea)), 1, 'a pergunta sem resposta volta ao saldo');
+  perform teste.igual(public.ia_devolver_pergunta_do_link(sha256('nao-existe'::bytea)), null::integer, 'link que não existe: nada a devolver');
+end $$;
+reset role;
+select set_config('request.jwt.claims', '{"role": "anon"}', false);
+set role anon;
+do $$
+begin
+  perform teste.igual((public.dashboard_publico_perguntar(sha256('int-link-com-ia'::bytea)) ->> 'restantes')::integer, 0, 'e quem tem o link pode perguntar de novo');
 end $$;
 reset role;
 select set_config('request.jwt.claims', '', false);

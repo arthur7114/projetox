@@ -16,6 +16,8 @@ const PrimeiroAcesso = z.object({
   vocabulario: z.enum(["venda", "lead", "conversa"]).default("venda"),
 })
 
+const Exclusao = z.object({ email: z.string().trim().max(254), comEspacos: z.boolean().default(false) })
+
 const Convite = z.object({ token: z.string().min(16).max(128) })
 
 export function rotasDaConta(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
@@ -74,5 +76,29 @@ export function rotasDaConta(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) 
       return c.json({ erro: e.erro }, e.status)
     }
     return c.json({ empresa: data as string })
+  })
+
+  // Excluir a conta (PD-099): a prévia diz que espaços caem junto; a exclusão confere o e-mail digitado, apaga a pessoa
+  // e os dados pessoais no banco (`excluir_conta`, com a conta do Auth) e o navegador encerra a sessão.
+  app.get("/api/conta/exclusao", autenticado, async (c) => {
+    const banco = bancoDaPessoa(ambiente, tokenDaRequisicao(c.req.header("Authorization")))
+    const { data, error } = await banco.rpc("conta_previa_exclusao")
+    if (error) {
+      const e = erroDoBanco(error)
+      return c.json({ erro: e.erro }, e.status)
+    }
+    return c.json({ espacos: data })
+  })
+
+  app.post("/api/conta/excluir", autenticado, async (c) => {
+    const corpo = Exclusao.safeParse(await c.req.json().catch(() => null))
+    if (!corpo.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const banco = bancoDaPessoa(ambiente, tokenDaRequisicao(c.req.header("Authorization")))
+    const { error } = await banco.rpc("excluir_conta", { p_email: corpo.data.email, p_com_espacos: corpo.data.comEspacos })
+    if (error) {
+      const e = erroDoBanco(error)
+      return c.json({ erro: e.erro }, e.status)
+    }
+    return c.json({ ok: true })
   })
 }

@@ -542,9 +542,16 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const { data: conta, error } = await db.rpc("dashboard_publico_perguntar", { p_token_hash: hash })
     if (error) return erro(c, error)
     const { empresa, restantes } = conta as { empresa: string; restantes: number }
+    // A pergunta foi contada antes de a IA responder; quando a IA não responde, ela volta ao saldo do link. Quem cancelou
+    // a pergunta no meio não recebe de volta (senão perguntar e cancelar seria de graça).
+    const devolver = async (): Promise<number> => {
+      const { data: d, error: e } = await job.rpc("ia_devolver_pergunta_do_link", { p_token_hash: hash })
+      if (e) console.error("dashboards: devolver a pergunta do link", e.message)
+      return typeof d === "number" ? d : restantes
+    }
     // A IA do espaço da empresa do link, lida com a chave secreta (quem pergunta não tem sessão).
     const { ia, motivo } = await estadoDaIaDaEmpresa(ambiente, job, empresa)
-    if (!ia) return c.json({ erro: motivo ?? "ia_sem_configuracao", restantes }, motivo === "ia_limite_da_reserva" ? 429 : 503)
+    if (!ia) return c.json({ erro: motivo ?? "ia_sem_configuracao", restantes: await devolver() }, motivo === "ia_limite_da_reserva" ? 429 : 503)
     const moeda = l.meta?.moeda ?? "BRL"
     const leitura = leituraDoDashboard(pecas, dados, moeda)
     const uso = usoVazio()
@@ -565,12 +572,16 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
         uso,
         c.req.raw.signal,
       )
-      if (!resposta) return c.json({ erro: "ia_sem_resposta", restantes }, 502)
+      if (!resposta) {
+        console.error("dashboards: pergunta do link sem resposta", ia.modelo, uso.saida)
+        return c.json({ erro: "ia_sem_resposta", restantes: await devolver() }, 502)
+      }
       return c.json({ resposta: resposta.length > 2500 ? `${resposta.slice(0, 2500)}…` : resposta, restantes })
     } catch (e) {
-      if (!c.req.raw.signal.aborted) console.error("dashboards: pergunta do link", e)
+      if (c.req.raw.signal.aborted) return c.json({ erro: "ia_sem_resposta", restantes }, 502)
+      console.error("dashboards: pergunta do link", e)
       const m = motivoDoOpenRouter(e)
-      return c.json({ erro: m ?? "ia_sem_resposta", restantes }, 502)
+      return c.json({ erro: m ?? "ia_sem_resposta", restantes: await devolver() }, 502)
     } finally {
       waitUntil(registrarUso(job, { empresa, pessoa: null, funcionalidade: "link-publico", modelo: ia.modelo, uso, origem: ia.origem }))
     }

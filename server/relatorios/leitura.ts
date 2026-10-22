@@ -73,7 +73,8 @@ export async function escreverLeitura(
   await agente.generate([{ role: "user" as const, content: corpoEmTexto(corpo) }] as never, {
     maxSteps: 2,
     providerOptions: OPCOES,
-    modelSettings: { maxOutputTokens: 2000 },
+    // O teto conta também o que o modelo pensa antes de escrever (o link público ficava sem resposta com 1.200).
+    modelSettings: { maxOutputTokens: 6000 },
     abortSignal,
     onStepFinish: (passo: PassoDoModelo) => somarUso(uso, passo),
     stopWhen: (() => entregue !== null) as never,

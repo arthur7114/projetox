@@ -91,7 +91,7 @@ export function EstadoDaConsulta({
     return <ConfiguracaoPendente texto={t.texto} previa={previa ?? PREVIA_PADRAO[fonte]} acao={acao} nivel={nivel} forma={forma} className={className} />
   }
   const pendente = erro === "mercado_sem_configuracao"
-  const aviso = pendente || erro === "limite_do_mes" || erro === "fornecedor_sem_saldo"
+  const aviso = pendente || erro === "limite_do_mes" || erro === "fornecedor_sem_saldo" || erro === "fornecedor_nao_verificado" || erro === "fornecedor_recusou"
   return (
     <div role={pendente ? undefined : "alert"} data-slot="estado-da-consulta" className={cn("flex items-start gap-3 rounded-xl bg-card px-4 py-3.5 shadow-xs ring-1 ring-foreground/10", className)}>
       {pendente ? (
