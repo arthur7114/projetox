@@ -25,7 +25,7 @@ import { recomendar } from "@/features/dashboards/recomendar"
 import { diaDoInstante, fontesDaLinha, nomesDasFontes, precisaDe, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
 import { MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM } from "@/lib/conta/anexos"
-import { relatorioDoDashboard, TEMAS_DOS_MODELOS, useCentralDeDashboards, type DashboardSalvo, type NumeroDaLinha, type PredefinidoNaLista, type TemaDoModelo } from "@/lib/conta/dashboards"
+import { editarDashboard, relatorioDoDashboard, TEMAS_DOS_MODELOS, useCentralDeDashboards, type DashboardSalvo, type NumeroDaLinha, type PredefinidoNaLista, type TemaDoModelo } from "@/lib/conta/dashboards"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { formatar } from "@/lib/conta/metricas"
 import { useFavoritos } from "@/lib/favoritos"
@@ -299,7 +299,7 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
                     d={d}
                     favorito={favoritos.eFavorito(d.id)}
                     onFavorito={() => favoritos.alternar(d.id)}
-                    onMudar={() => navigate(`/dashboards/novo?de=${d.id}`)}
+                    onMudar={() => navigate(editarDashboard(d.id))}
                     onCompartilhar={() => navigate(`/dashboards/${d.id}?compartilhar=1`)}
                     onRelatorio={() => navigate(relatorioDoDashboard(d.id))}
                     onRenomear={() => setRenomear({ id: d.id, titulo: d.titulo, links: d.links })}
@@ -457,7 +457,7 @@ function LinhaDoSalvo({
             <MoreHorizontal />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={onMudar}>Pedir mudança</DropdownMenuItem>
+            <DropdownMenuItem onClick={onMudar}>Editar</DropdownMenuItem>
             <DropdownMenuItem onClick={onCompartilhar}>Compartilhar</DropdownMenuItem>
             <DropdownMenuItem onClick={onRelatorio}>Enviar como relatório</DropdownMenuItem>
             <DropdownMenuItem onClick={onRenomear}>Renomear</DropdownMenuItem>

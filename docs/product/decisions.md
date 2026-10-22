@@ -5538,7 +5538,8 @@ PD-089 · PD-105 · `components/conversa/caixa-de-conversa.tsx` · `ai-elements/
 
 ## PD-210 — Editar dashboard: a IA muda o conteúdo, a mão ajusta
 
-Status: Accepted (a implementar na F2)
+Status: Implementado (22/10, F2). O número dentro da peça vale só nos números (os chips aparecem na peça
+selecionada); a taxonomia segue na lista de Dashboards até a F3 (PD-212).
 Date: 2026-10-22
 Revê a PD-070 ("sem construtor livre; a mudança é pedida à IA") e a PD-091 (Pedir mudança).
 

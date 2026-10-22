@@ -1,40 +1,25 @@
-import { useChat } from "@ai-sdk/react"
-import { DefaultChatTransport, type FileUIPart } from "ai"
-import { ChevronRight, ImageIcon } from "lucide-react"
-import { useEffect, useRef, useState, type ReactNode } from "react"
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router"
+import { ChevronRight } from "lucide-react"
+import type { ReactNode } from "react"
+import { Link, useParams, useSearchParams } from "react-router"
 
-import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation"
-import { Message, MessageAttachment, MessageAttachments, MessageContent, MessageResponse } from "@/components/ai-elements/message"
-import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
-import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
-import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
-import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Previa } from "@/features/dashboards/components/previa"
+import { EditorDeDashboard } from "@/features/dashboards/editor"
 import { textoDoErro } from "@/features/dashboards/textos"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
-import { enviarAnexos, MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM, useUrlDoAnexo } from "@/lib/conta/anexos"
-import { supabase } from "@/lib/conta/cliente"
-import { useDashboard, type DashboardAberto, type MensagemDoCompositor } from "@/lib/conta/dashboards"
-import { empresaAberta, vocabDe, type EmpresaReal } from "@/lib/conta/empresa-aberta"
+import { useDashboard } from "@/lib/conta/dashboards"
+import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useIa, type EstadoDaIa } from "@/lib/conta/ia"
 import { cn } from "@/lib/utils"
 
-// 16.2 Criar dashboard (PD-070 · PD-091 · PD-089 · contrato 16.2): a pessoa descreve o dashboard (ou anexa o print de
-// um) e a IA do servidor escolhe as peças da biblioteca sobre a Meta Ads (`POST /dashboards/compor`, um stream de
-// UIMessage com a prévia, o aviso de fonte que falta e as sugestões). Os créditos saíram do produto (20/10): nada de
-// custo nem saldo na tela. `?de=<id>` é o "Pedir mudança" de um dashboard: a conversa parte dele.
+// 16.2 Criar e editar dashboard (PD-070 · PD-091 · PD-089 · PD-210 · contrato 16.2): confere a Meta Ads e a IA e abre o
+// editor (editor.tsx): o dashboard no meio e a conversa na bandeja. `/dashboards/:id/editar` (ou o antigo `?de=<id>`)
+// parte do dashboard aberto. Os créditos saíram do produto (20/10): nada de custo nem saldo na tela.
 
 /** Onde quem gerencia o espaço conecta o OpenRouter (PD-088). */
 const CONECTAR_A_IA = "/integrations?categoria=ia"
-/** O envio não sai (resposta em andamento, IA desligada): o campo guarda o texto e as imagens, sem aviso. */
-const NAO_SAIU = new Error("nao_saiu")
-/** A IA lê as últimas 12 mensagens e a prévia atual: a conversa vai ao servidor só com elas (lá, até 100 KB). */
-const MENSAGENS_ENVIADAS = 14
 
 type EstadoComModelo = EstadoDaIa & { modelo?: { id: string; nome: string; imagem: boolean } | null }
 
@@ -86,12 +71,14 @@ function IaDesligada({ empresa }: { empresa: EmpresaReal }) {
 
 function Criar({ empresa }: { empresa: EmpresaReal }) {
   const [params] = useSearchParams()
-  const de = params.get("de")
+  // Editar (`/dashboards/:id/editar` · PD-210) ou o endereço antigo do Pedir mudança (`?de=`).
+  const { dashboardId } = useParams()
+  const de = dashboardId ?? params.get("de")
   const { dados: ia, erro: erroDaIa, recarregar: lerIa } = useIa(empresa.id)
   const { dados: fontes, erro: erroDasFontes, recarregar: lerFontes } = useConexoes(empresa.id)
   const origem = useDashboard(empresa.id, de)
   const conexao = fontes?.conexoes.find((c) => c.fonte === "meta_ads")
-  const titulo = de ? (origem.dados ? `Mudar ${origem.dados.dashboard.titulo}` : "Pedir mudança") : "Criar dashboard"
+  const titulo = de ? (origem.dados ? `Editar ${origem.dados.dashboard.titulo}` : "Editar dashboard") : "Criar dashboard"
   useAskScreenContext("Criar dashboard", [
     "Pedido em texto ou print; a IA monta com as peças da biblioteca sobre a Meta Ads",
     ...(origem.dados ? [`Mudança em: ${origem.dados.dashboard.titulo}`] : []),
@@ -150,296 +137,6 @@ function Criar({ empresa }: { empresa: EmpresaReal }) {
         </Aviso>
       </Pagina>
     )
-  return (
-    <Pagina titulo={titulo}>
-      <Conversa key={de ?? "novo"} empresa={empresa} ia={ia as EstadoComModelo} de={de} origem={origem.dados} titulo={titulo} lerIa={lerIa} />
-    </Pagina>
-  )
+  return <EditorDeDashboard key={de ?? "novo"} empresa={empresa} leImagem={(ia as EstadoComModelo).modelo?.imagem !== false} origem={origem.dados} onIaCaiu={() => void lerIa()} lerIa={lerIa} />
 }
 
-/** Imagem anexada a um pedido (PD-089): a referência `anexo:<id>` vira a imagem buscada com a sessão. */
-function ImagemAnexada({ parte }: { parte: FileUIPart }) {
-  const url = useUrlDoAnexo(parte.url)
-  const nome = parte.filename || "Imagem anexada"
-  if (!url)
-    return (
-      <div role="img" aria-label={nome} className="flex size-20 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-        <ImageIcon aria-hidden className="size-4" />
-      </div>
-    )
-  return (
-    <a href={url} target="_blank" rel="noreferrer" aria-label={`Abrir ${nome}`} className="rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      <MessageAttachment data={{ ...parte, url }} className="size-20 border" />
-    </a>
-  )
-}
-
-const SEM_LEITURA_DE_IMAGEM = "O modelo da IA neste espaço não lê imagem."
-
-/** Pedidos prontos, no vocabulário da empresa (PD-048). */
-function sugestoes(empresa: EmpresaReal): string[] {
-  const v = vocabDe(empresa.vocabulario)
-  return [
-    `${v.resultado} e ${v.custo} por campanha, com a evolução por dia`,
-    "Anúncios com o CTR mais baixo e quanto investem",
-    empresa.vocabulario === "venda" ? "Receita atribuída e ROAS por campanha" : `Só as campanhas ativas: ${v.resultados}, ${v.custo} e CTR`,
-    "Investimento e CPM por conjunto, do menor ao maior CPM",
-  ]
-}
-
-function textoDe(m: MensagemDoCompositor): string {
-  return m.parts
-    .map((p) => (p.type === "text" ? p.text : ""))
-    .join(" ")
-    .trim()
-}
-
-function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: EmpresaReal; ia: EstadoComModelo; de: string | null; origem: DashboardAberto | null; titulo: string; lerIa: () => Promise<void> }) {
-  const navigate = useNavigate()
-  const [aviso, setAviso] = useState<string | null>(null)
-  const [iaCaiu, setIaCaiu] = useState(false)
-  const [rascunho, setRascunho] = useState("")
-  const [enviando, setEnviando] = useState(false)
-  const [erroDoAnexo, setErroDoAnexo] = useState<string | null>(null)
-  // O transporte é um só por conversa: o pedido leva a sessão e, em "Pedir mudança", o dashboard de origem.
-  const [transport] = useState(
-    () =>
-      new DefaultChatTransport<MensagemDoCompositor>({
-        api: `/api/empresas/${empresa.id}/dashboards/compor`,
-        prepareSendMessagesRequest: async ({ id, messages }) => {
-          const token = supabase ? (await supabase.auth.getSession()).data.session?.access_token : undefined
-          const headers: Record<string, string> = {}
-          if (token) headers.Authorization = `Bearer ${token}`
-          // As últimas trocas e, se ficou para trás, a mensagem com a prévia atual (a IA parte dela para mudar).
-          const ultimas = messages.slice(-MENSAGENS_ENVIADAS)
-          const comPrevia = messages.findLast((m) => m.parts.some((p) => p.type === "data-preview"))
-          const enviadas = comPrevia && !ultimas.includes(comPrevia) ? [comPrevia, ...ultimas] : ultimas
-          return { headers, body: { id, messages: enviadas, ...(de ? { de } : {}) } }
-        },
-      }),
-  )
-  const { messages, sendMessage, status, stop } = useChat<MensagemDoCompositor>({
-    transport,
-    onFinish: () => void lerIa(),
-    onError: (e) => {
-      const codigo = /"erro":"(\w+)"/.exec(e.message)?.[1]
-      if (codigo === "ia_sem_configuracao") setIaCaiu(true)
-      else setAviso(textoDoErro(codigo, "Não consegui montar agora. Tente de novo."))
-      void lerIa()
-    },
-  })
-
-  const busy = status === "submitted" || status === "streaming"
-  // Os créditos saíram do produto (PD-131): só a IA desligada bloqueia.
-  const bloqueado = iaCaiu
-  const leImagem = ia.modelo?.imagem !== false
-  const vazia = messages.length === 0
-  // O pedido que criou o dashboard: o da pessoa logo antes da primeira prévia (um pedido que falhou antes, como fonte
-  // que falta, não conta); sem prévia ainda, o primeiro da conversa. Só imagem: a frase que diz isso.
-  const primeiraPrevia = messages.findIndex((m) => m.role === "assistant" && m.parts.some((p) => p.type === "data-preview"))
-  const criador = primeiraPrevia < 0 ? messages.find((m) => m.role === "user") : messages.slice(0, primeiraPrevia).findLast((m) => m.role === "user")
-  const pedido = criador ? textoDe(criador) || "Montado a partir de uma imagem" : ""
-  // Só a última prévia fica inteira (com o dado e Salvar); as anteriores viram uma linha.
-  const ultimaPrevia = messages.flatMap((m) => m.parts.map((p, i) => ({ m: m.id, i, p }))).findLast((x) => x.p.type === "data-preview")
-  const ultima = messages[messages.length - 1]
-  const lendoImagem = ultima?.role === "user" && ultima.parts.some((p) => p.type === "file")
-
-  /** O pedido, com as imagens enviadas antes. Falhou o envio: rejeita com o texto, e o campo guarda tudo. */
-  const enviar = async (texto: string, arquivos: FileUIPart[] = []) => {
-    const q = texto.trim()
-    if (busy || enviando || bloqueado) throw NAO_SAIU
-    if (!q && !arquivos.length) return
-    setAviso(null)
-    let imagens: FileUIPart[] = []
-    if (arquivos.length) {
-      setEnviando(true)
-      try {
-        const r = await enviarAnexos(empresa.id, arquivos)
-        if (r.erro || !r.partes.length) throw new Error(TEXTO_DO_ERRO_DE_ANEXO[r.erro ?? ""] ?? "Não foi possível enviar a imagem. Tente de novo.")
-        imagens = r.partes
-      } finally {
-        setEnviando(false)
-      }
-    }
-    const at = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-    void sendMessage({ parts: [...imagens, ...(q ? [{ type: "text" as const, text: q }] : [])], metadata: { at } })
-  }
-  const aoEnviar = async ({ text, files }: MensagemDaCaixa) => {
-    setErroDoAnexo(null)
-    try {
-      await enviar(text, files)
-      setRascunho("")
-    } catch (e) {
-      if (e !== NAO_SAIU) setErroDoAnexo(e instanceof Error && e.message ? e.message : "Não foi possível enviar a imagem. Tente de novo.")
-      throw e
-    }
-  }
-  const sugerir = (s: string) => void enviar(s).catch(() => undefined)
-
-  const nota = (
-    <>
-      {aviso && (
-        <p role="status" className="rounded-xl bg-muted/60 px-3 py-2 text-xs">
-          {aviso}
-        </p>
-      )}
-      {iaCaiu ? (
-        <div className="rounded-xl bg-muted/60 px-3 py-2">
-          <IaDesligada empresa={empresa} />
-        </div>
-      ) : null}
-      {erroDoAnexo && (
-        <p role="alert" className="text-xs text-destructive">
-          {erroDoAnexo}
-        </p>
-      )}
-    </>
-  )
-
-  // A caixa única (PD-105): o campo, o microfone, as imagens (clipe, colar, arrastar).
-  const campo = (
-    <CaixaDeConversa
-      id="pedido-do-dashboard"
-      valor={rascunho}
-      onValor={setRascunho}
-      onEnviar={aoEnviar}
-      status={status}
-      onParar={stop}
-      enviando={enviando}
-      bloqueado={bloqueado}
-      placeholder={`Ex.: ${sugestoes(empresa)[0].charAt(0).toLowerCase()}${sugestoes(empresa)[0].slice(1)}`}
-      rotulo="Descreva o dashboard"
-      grande={vazia}
-      anexos={{
-        aceita: TIPOS_DE_IMAGEM,
-        maximo: MAXIMO_DE_ANEXOS,
-        tamanho: TAMANHO_MAXIMO,
-        leImagem,
-        semLeitura: SEM_LEITURA_DE_IMAGEM,
-        onErro: (codigo, mensagem) => setErroDoAnexo(leImagem ? (TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem) : SEM_LEITURA_DE_IMAGEM),
-        naPagina: true,
-      }}
-    />
-  )
-
-  // Vindo da lista (16 · PD-145): o pedido escrito lá sai sozinho, uma vez.
-  const location = useLocation()
-  const daLista = location.state as { pedido?: unknown; arquivos?: FileUIPart[] } | null
-  const pedidoDaLista = daLista?.pedido
-  const pedidoEnviado = useRef(false)
-  useEffect(() => {
-    if (pedidoEnviado.current || typeof pedidoDaLista !== "string" || !pedidoDaLista.trim() || de) return
-    pedidoEnviado.current = true
-    void enviar(pedidoDaLista, Array.isArray(daLista?.arquivos) ? daLista.arquivos : []).catch(() => undefined)
-    navigate(".", { replace: true, state: null })
-  })
-
-  if (vazia)
-    return (
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className={cn(COLUNA_DA_CONVERSA, "flex min-h-full flex-col justify-center gap-6 px-4 py-10")}>
-          <div className="flex flex-col items-center gap-2 text-center">
-            <p className="font-display text-2xl font-semibold text-balance">{titulo}</p>
-            <p className="max-w-lg text-sm text-pretty text-muted-foreground">
-              {origem
-                ? origem.dashboard.tipo === "personalizado" && origem.dashboard.pedido
-                  ? `O pedido atual: “${origem.dashboard.pedido}”. O que muda?`
-                  : `Diga o que muda em ${origem.dashboard.titulo}. ${origem.dashboard.tipo === "predefinido" ? "O resultado vira um dashboard seu; o predefinido continua." : ""}`.trim()
-                : "Descreva o que quer ver. A IA monta com o dado da Meta Ads e você salva em Seus dashboards."}
-            </p>
-            <p className="text-xs text-muted-foreground">Diga as métricas e como separar (por campanha, conjunto, anúncio ou dia). Também dá para anexar o print de um dashboard.</p>
-          </div>
-          {nota}
-          {campo}
-          <div role="group" aria-label="Sugestões" className="flex flex-col">
-            {sugestoes(empresa).map((s) => (
-              <Suggestion
-                key={s}
-                suggestion={s}
-                onClick={sugerir}
-                disabled={bloqueado || busy || enviando}
-                variant="ghost"
-                className="h-auto min-h-10 w-full justify-start gap-4 rounded-md px-3 py-2 text-left font-normal whitespace-normal"
-              >
-                <span>{s}</span>
-              </Suggestion>
-            ))}
-          </div>
-        </div>
-      </div>
-    )
-
-  return (
-    <>
-      <Conversation className="min-h-0">
-        <ConversationContent className="mx-auto w-full max-w-4xl gap-6 px-4 py-8">
-          {messages.map((m) => {
-            const imagens = m.parts.filter((p): p is FileUIPart => p.type === "file")
-            const ehUltima = m.id === ultima?.id
-            return (
-              <Message key={m.id} from={m.role}>
-                {imagens.length > 0 && (
-                  <MessageAttachments>
-                    {imagens.map((p, i) => (
-                      <ImagemAnexada key={i} parte={p} />
-                    ))}
-                  </MessageAttachments>
-                )}
-                <MessageContent className={m.role === "assistant" ? "w-full max-w-none" : undefined}>
-                  {m.parts.map((p, i) => {
-                    if (p.type === "text") return <MessageResponse key={i}>{p.text}</MessageResponse>
-                    if (p.type === "data-preview") {
-                      if (ultimaPrevia?.m !== m.id || ultimaPrevia.i !== i)
-                        return (
-                          <p key={i} className="text-xs text-muted-foreground">
-                            Versão anterior: {p.data.spec.titulo}, {p.data.spec.pecas.length} {p.data.spec.pecas.length === 1 ? "peça" : "peças"}.
-                          </p>
-                        )
-                      return <Previa key={i} empresa={empresa} spec={p.data.spec} substitui={p.data.de} pedido={pedido} onSalvo={(id) => navigate(`/dashboards/${id}`)} />
-                    }
-                    if (p.type === "data-notice")
-                      return (
-                        <p key={i} className="text-sm">
-                          {p.data.texto}{" "}
-                          {p.data.to && (
-                            <Link to={p.data.to} className="font-medium text-link underline-offset-4 hover:underline">
-                              {p.data.rotulo ?? "Ver em Integrações"}
-                            </Link>
-                          )}
-                        </p>
-                      )
-                    if (p.type === "data-suggestions" && ehUltima)
-                      return (
-                        <Suggestions key={i} aria-label="Sugestões">
-                          {p.data.items.map((s) => (
-                            <Suggestion
-                              key={s}
-                              suggestion={s}
-                              onClick={sugerir}
-                              disabled={bloqueado || busy || enviando}
-                              className="h-auto min-h-8 max-w-full shrink rounded-md px-3 py-1 text-left font-normal whitespace-normal"
-                            >
-                              {s}
-                            </Suggestion>
-                          ))}
-                        </Suggestions>
-                      )
-                    return null
-                  })}
-                </MessageContent>
-              </Message>
-            )
-          })}
-          {/* A IA trabalhando (PD-163): as barras que sobem e a fase, no lugar do texto que pisca. */}
-          {status === "submitted" && <SinalDeTrabalho fase={lendoImagem ? "Lendo a imagem…" : "Escolhendo as peças…"} />}
-        </ConversationContent>
-        <ConversationScrollButton aria-label="Ir para o fim da conversa" />
-      </Conversation>
-      {/* A caixa na coluna de leitura (PD-161); a prévia do dashboard, acima, fica na largura dele. */}
-      <div className={cn(COLUNA_DA_CONVERSA, "flex shrink-0 flex-col gap-2.5 px-4 pb-4")}>
-        {nota}
-        {campo}
-      </div>
-    </>
-  )
-}

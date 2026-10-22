@@ -12,7 +12,8 @@
 //                                 comparar o print com a Meta Ads) · 2ª: responder, com o CPA lido (e o que o print mostra);
 //                                 sem a Meta Ads conectada e com imagem, responde só pelo print, sem consultar nada
 //   `montar_dashboard`            Criar dashboard por prompt: os números do período e o custo por campanha (pedido de
-//                                 GA4 ou loja: falta_fonte · pedido vago: perguntar)
+//                                 GA4 ou loja: falta_fonte · pedido vago: perguntar); no editor, com uma peça
+//                                 selecionada, o dashboard com os ids e só ela com o título mudado (PD-210)
 //   `montar_relatorio`            Criar relatório conversando (PD-147): pedido "diretoria" monta o rascunho; outro pergunta
 //                                 para quem é (`perguntar_sobre_o_relatorio`)
 //   `escrever_leitura_do_relatorio` a leitura do relatório para quem lê
@@ -166,7 +167,34 @@ function decidirDashboard(mensagens) {
   if (/\b(GA4|loja|shopify)\b/i.test(pedido)) return { chamadas: [["falta_fonte", { fonte: /GA4/i.test(pedido) ? "ga4" : "loja", texto: "Esse pedido depende de dado que a Meta Ads não tem." }]] }
   if (pedido.length < 12) return { chamadas: [["perguntar", { texto: "O que você quer acompanhar?", sugestoes: ["cpa por campanha", "investimento por dia"] }]] }
   const mudar = /Dashboard atual \(para mudar\)/.test(texto)
-  const peca = (p) => ({ largura: 12, dimensao: null, ordem: null, limite: null, filtro_nome: null, filtro_status: null, filtro_tipo: null, visual: null, ...p })
+  const peca = (p) => ({ id: null, largura: 12, dimensao: null, ordem: null, limite: null, filtro_nome: null, filtro_status: null, filtro_tipo: null, visual: null, ...p })
+  // O editor (PD-210): com uma peça selecionada, devolve o dashboard inteiro com o id de cada peça e muda só o título da
+  // selecionada ("… (só esta)"), como a instrução pede.
+  const selecionada = /A pessoa selecionou a peça ([a-z0-9-]+)/.exec(texto)?.[1]
+  const atualDoPedido = /Dashboard atual \(para mudar\): (.*)$/m.exec(texto)?.[1]
+  if (selecionada && atualDoPedido) {
+    const atual = JSON.parse(atualDoPedido)
+    return { chamadas: [["montar_dashboard", {
+      titulo: atual.titulo,
+      descricao: atual.descricao || "O dashboard com a peça mudada.",
+      resumo: "Mudei só a peça selecionada.",
+      pecas: atual.pecas.map((x) => peca({
+        id: x.id,
+        tipo: x.tipo,
+        titulo: x.id === selecionada ? `${x.titulo} (só esta)` : x.titulo,
+        largura: x.largura,
+        metricas: x.metricas,
+        dimensao: x.dimensao ?? null,
+        ordem: x.ordem ?? null,
+        limite: x.limite ?? null,
+        filtro_nome: x.filtro?.nomeContem ?? null,
+        filtro_status: x.filtro?.status ?? null,
+        filtro_tipo: x.filtro?.tipo ?? null,
+        visual: x.visual ?? null,
+      })),
+      sugestoes: [],
+    }]] }
+  }
   // Pediu os criativos: os anúncios em cartões, com a miniatura (PD-160), além das peças de sempre.
   const comCriativos = /criativ/i.test(pedido)
   return { chamadas: [["montar_dashboard", {

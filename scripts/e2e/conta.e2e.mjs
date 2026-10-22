@@ -1755,6 +1755,39 @@ try {
   ok(await visivel(a.getByRole("heading", { name: "CPA por campanha", level: 1 })) && await visivel(a.getByText("Pedido: “CPA por campanha, o investimento do período e os criativos”")), "salvar abre o dashboard novo, com o pedido")
   ok((await gw("/teste/uso")).dashboards?.creditos === 0, "salvar não gasta crédito")
   await fotosDoCiclo(a, "dashboards-salvo")
+  // Editar (PD-210): o editor abre com o dashboard no meio e a conversa na bandeja; a peça selecionada vai como contexto
+  // e só ela muda; Desfazer volta; à mão, remover; Salvar grava a versão nova e a anterior fica em Versões.
+  await a.getByRole("link", { name: "Editar", exact: true }).click()
+  await a.waitForURL(semPeriodo(/\/dashboards\/[0-9a-f-]{36}\/editar$/))
+  const editor = a.locator('[data-slot="editor-de-dashboard"]')
+  const pecaDoCpa = editor.getByRole("group", { name: "Peça: CPA por campanha, do menor ao maior", exact: true })
+  await pecaDoCpa.waitFor({ timeout: 15000 })
+  await pecaDoCpa.hover()
+  await pecaDoCpa.getByRole("button", { name: "Selecionar CPA por campanha, do menor ao maior para a conversa" }).click()
+  ok(await visivel(editor.locator('[data-slot="selecao-do-editor"]').getByText("CPA por campanha, do menor ao maior")), "Editar: a peça selecionada vai como contexto da conversa")
+  const pedidoNoEditor = editor.getByRole("textbox", { name: "O que muda no dashboard" })
+  await pedidoNoEditor.fill("mude o título desta peça")
+  await pedidoNoEditor.press("Enter")
+  ok(
+    await visivel(editor.getByRole("group", { name: "Peça: CPA por campanha, do menor ao maior (só esta)" }), 20000) && await visivel(editor.getByRole("group", { name: "Peça: Resumo do período" })),
+    "só a peça selecionada mudou; as outras ficaram, com o id de cada uma",
+  )
+  await a.screenshot({ path: `${FOTOS}/16.2-editor.png` })
+  await editor.getByRole("button", { name: "Desfazer" }).click()
+  ok(await visivel(pecaDoCpa) && !(await editor.getByRole("group", { name: /\(só esta\)/ }).count()), "Desfazer volta o passo da IA")
+  const pecaDosCriativos = editor.getByRole("group", { name: "Peça: Os criativos do período" })
+  await pecaDosCriativos.hover()
+  await pecaDosCriativos.getByRole("button", { name: "Remover Os criativos do período" }).click()
+  ok(!(await pecaDosCriativos.count()), "remover uma peça à mão, sem a IA")
+  await editor.getByRole("button", { name: "Salvar", exact: true }).click()
+  await a.waitForURL(semPeriodo(/\/dashboards\/[0-9a-f-]{36}$/))
+  ok(await visivel(a.getByText("Alterações salvas. A versão anterior fica em Versões.")) && !(await a.locator('[data-tipo="grade_criativos"]').count()), "salvar grava a versão nova")
+  await a.getByRole("button", { name: "Mais ações para CPA por campanha" }).click()
+  await a.getByRole("menuitem", { name: "Versões" }).click()
+  const dVersoes = a.getByRole("dialog")
+  ok(await visivel(dVersoes.getByRole("list", { name: "Versões guardadas" }).getByText("3 peças", { exact: false })), "Versões: a anterior, com as 3 peças")
+  await dVersoes.getByRole("button", { name: "Restaurar" }).click()
+  ok(await visivel(a.getByText("Versão restaurada. A de antes ficou em Versões.")) && await visivel(a.locator('[data-tipo="grade_criativos"]'), 15000), "restaurar volta a versão anterior, com os criativos")
   // Compartilhar: o link público abre sem login e para de abrir ao revogar (16.3).
   await a.getByRole("button", { name: "Compartilhar" }).click()
   const dLink = a.getByRole("dialog")
@@ -1806,7 +1839,7 @@ try {
   await pedidoDoDashboard.fill("vendas da loja por produto")
   await pedidoDoDashboard.press("Enter")
   ok(await visivel(a.getByText('o pronto "E-commerce" mostra loja.', { exact: false }), 20000) && await visivel(a.getByRole("link", { name: "Abrir E-commerce" })), "pedido que depende da loja: leva ao dashboard pronto da loja, sem cobrar (PD-127)")
-  ok(await ate(async () => (await gw("/teste/uso")).dashboards?.n === 2) && (await gw("/teste/uso")).dashboards?.creditos === 0, "e não gasta crédito (medido, sem crédito)")
+  ok(await ate(async () => (await gw("/teste/uso")).dashboards?.n === 3) && (await gw("/teste/uso")).dashboards?.creditos === 0, "e não gasta crédito (medido, sem crédito)")
   // Taxonomia das campanhas (PD-151): a IA propõe o nome e o tipo; a pessoa salva; os dashboards mostram o nome novo.
   await a.goto(`${APP}/dashboards`)
   await a.getByRole("button", { name: "Taxonomia das campanhas" }).click()

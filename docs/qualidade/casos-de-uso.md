@@ -140,9 +140,9 @@ Personas: **G** gestor(a) de growth · **D** dono(a) ou diretoria · **A** agên
 |---|---|---|---|---|---|
 | UC-63 | Abrir os predefinidos com os números da Meta Ads e os que dependem de outra fonte com o conector que falta | 16 `/dashboards` · 16.1 | ✓ | e2e | |
 | UC-64 | Criar dashboard por prompt (5 créditos quando a prévia chega) e salvar | 16.2 `/dashboards/novo` | ✓ | e2e | |
-| UC-65 | Pedir mudança (nova versão), renomear e excluir um dashboard | 16.1 (`salvar_dashboard` · `renomear_dashboard` · `excluir_dashboard`) | ✓ | nunca | |
+| UC-65 | Editar (a peça selecionada como contexto, ajustes à mão, Desfazer), duplicar, restaurar uma versão, renomear e excluir um dashboard | 16.1 · 16.2 (`salvar_dashboard` com versões · `restaurar_versao_do_dashboard` · `renomear_dashboard` · `excluir_dashboard`) | ✓ | e2e (editar, desfazer, remover, versões) | |
 | UC-66 | Pedir um dashboard que depende da loja e ouvir o conector que falta, sem cobrar | 16.2 | ✓ | e2e | |
-| UC-67 | Arrastar e soltar peças, ou pôr o dashboard no Início | 16.1 · 01 | ⊘ PD-070 · PD-091 · PD-051 | nunca | |
+| UC-67 | Mover peças e mudar a largura à mão; pôr o dashboard no Início | 16.2 · 01 | ◐ mover e largura com botões (PD-210); arrastar livre e o Início seguem fora (PD-051) | nunca | |
 
 ### T11 Aprender aplicando
 

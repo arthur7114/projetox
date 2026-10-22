@@ -49,6 +49,7 @@ export function GradeDePecas({
   somenteLeitura = false,
   ate = null,
   entrada = "troca",
+  moldura,
 }: {
   pecas: Peca[]
   /** O dado de cada peça (pelo id); `null` enquanto carrega ou se a leitura falhou. */
@@ -60,6 +61,8 @@ export function GradeDePecas({
   /** O último dia com dado ("dados até"). */
   ate?: string | null
   entrada?: Entrada
+  /** No editor (PD-210): o que envolve cada peça (a seleção e os ajustes à mão). */
+  moldura?: (p: Peca, i: number, conteudo: ReactNode) => ReactNode
 }) {
   // Sem dado ainda: o esqueleto com a geometria das peças (a grade entra quando o dado chega, sem pular). Na montagem,
   // nada: quem chama mostra a IA trabalhando, e as peças chegam uma a uma.
@@ -90,9 +93,9 @@ export function GradeDePecas({
   // desenha, o número que rola), não o cartão.
   return (
     <m.div className={grade} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: DURACAO.rapido, ease: CURVA.chegada }}>
-      {pecas.map((p) => (
+      {pecas.map((p, i) => (
         <div key={p.id} className={spanDe(p)}>
-          {pecaDe(p)}
+          {moldura ? moldura(p, i, pecaDe(p)) : pecaDe(p)}
         </div>
       ))}
     </m.div>

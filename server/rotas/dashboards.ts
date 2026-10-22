@@ -82,7 +82,17 @@ const Pergunta = z.object({
 const Mensagem = z.object({ id: z.string().max(80), role: z.enum(["user", "assistant", "system"]), parts: z.array(z.any()).max(60), metadata: z.any().optional() }).passthrough()
 /** A tela manda só as últimas trocas (e a última prévia); acima disso, a conversa ficou longa demais. */
 const MAXIMO_DE_MENSAGENS = 60
-const Compor = z.object({ id: z.string().max(80).optional(), messages: z.array(Mensagem).min(1), de: z.string().max(40).optional() })
+/**
+ * `atual`: o dashboard que a pessoa edita, com o que ela já mudou à mão (PD-210); `selecionadas`: as peças (e o número
+ * dentro delas) que ela apontou para a conversa.
+ */
+const Compor = z.object({
+  id: z.string().max(80).optional(),
+  messages: z.array(Mensagem).min(1),
+  de: z.string().max(40).optional(),
+  atual: z.object({ titulo: z.string().max(80), descricao: z.string().max(300).optional(), pecas: z.array(z.unknown()).max(12) }).optional(),
+  selecionadas: z.array(z.object({ id: z.string().max(40), metrica: z.string().max(40).optional() })).max(8).default([]),
+})
 
 type Meta = { estado: string; contaNome?: string | null; moeda: string | null; sincronizadaAte: string | null; atualizadaEm: string | null }
 type Salvo = { id: string; titulo: string; descricao: string | null; pedido: string | null; pecas: number; criadoEm: string; atualizadoEm: string; autor: string | null; links: number; spec?: unknown }
@@ -326,6 +336,27 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     })
     if (e2) return erro(c, e2)
     return c.json({ id: data as string }, s.data.substitui ? 200 : 201)
+  })
+
+  // As versões guardadas de um personalizado (PD-210): as 10 últimas, e restaurar uma.
+  app.get("/api/empresas/:empresa/dashboards/:dash/versoes", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const dash = Id.safeParse(c.req.param("dash"))
+    if (!empresa.success || !dash.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("versoes_do_dashboard", { p_empresa: empresa.data, p_dashboard: dash.data })
+    if (error) return erro(c, error)
+    return c.json({ versoes: data ?? [] })
+  })
+
+  app.post("/api/empresas/:empresa/dashboards/:dash/versoes/:versao/restaurar", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const dash = Id.safeParse(c.req.param("dash"))
+    const versao = Id.safeParse(c.req.param("versao"))
+    if (!empresa.success || !dash.success || !versao.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("restaurar_versao_do_dashboard", { p_empresa: empresa.data, p_versao: versao.data })
+    if (error) return erro(c, error)
+    if (data !== dash.data) return c.json({ erro: "nao_encontrado" }, 404)
+    return c.json({ id: data as string })
   })
 
   app.patch("/api/empresas/:empresa/dashboards/:dash", autenticado, async (c) => {
@@ -643,7 +674,7 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     if (json === undefined) return c.json({ erro: "dados_invalidos" }, 400)
     const pedido = Compor.safeParse(json)
     if (!pedido.success) return c.json({ erro: "dados_invalidos" }, 400)
-    const { messages, de } = pedido.data
+    const { messages, de, selecionadas } = pedido.data
     if (messages.length > MAXIMO_DE_MENSAGENS) return c.json({ erro: "conversa_longa" }, 413)
     const ultima = messages[messages.length - 1]
     const comImagem = temAnexo(ultima.parts)
@@ -664,8 +695,14 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const { ia, motivo: semIa } = await estadoDaIaDaEmpresa(ambiente, banco(c), empresa.data)
     if (!ia) return c.json({ erro: semIa ?? "ia_sem_configuracao" }, semIa === "ia_limite_da_reserva" ? 429 : 503)
 
-    // O dashboard de partida: a última prévia da conversa ou, em "Pedir mudança", o de origem.
-    let atual: DashboardGerado | null = ultimaPrevia(messages, ctx.empresa.vocabulario)
+    // O dashboard de partida: o que a pessoa edita (com o que ela mudou à mão · PD-210), a última prévia da conversa ou,
+    // vindo de "Pedir mudança", o de origem.
+    let atual: DashboardGerado | null = null
+    if (pedido.data.atual) {
+      const pecas = pecasDoPedido(pedido.data.atual.pecas, ctx.empresa.vocabulario)
+      if (pecas) atual = { titulo: pedido.data.atual.titulo, descricao: pedido.data.atual.descricao ?? "", pecas }
+    }
+    atual ??= ultimaPrevia(messages, ctx.empresa.vocabulario)
     let origem: string | null = null
     if (de) {
       const d = await dashboardDe(db, empresa.data, de)
@@ -681,7 +718,7 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const campanhas = ((camps ?? []) as { nome: string | null; id: string; status: string | null }[]).map((x) => ({ nome: x.nome ?? x.id, status: x.status }))
 
     const contexto = { nome: ctx.empresa.nome, segmento: ctx.empresa.segmento, vocabulario: ctx.empresa.vocabulario, conta: ctx.conta, campanhas }
-    const conteudo = await comAnexos(db, mensagemDoPedido(contexto, atual, texto), ultima.parts)
+    const conteudo = await comAnexos(db, mensagemDoPedido(contexto, atual, texto, selecionadas), ultima.parts)
     const historico = historicoDaConversa(messages.slice(0, -1), ctx.empresa.vocabulario)
 
     const at = new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" })
@@ -703,7 +740,7 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
           // A conta do OpenRouter recusou (chave, saldo, modelo): o aviso diz o que fazer em vez de "tente de novo".
           let motivo: MotivoDoOpenRouter | null = null
           try {
-            r = await comporDashboard(ia, contexto, historico, conteudo, uso, c.req.raw.signal)
+            r = await comporDashboard(ia, contexto, historico, conteudo, uso, c.req.raw.signal, { atual, selecionadas: selecionadas.map((s) => s.id) })
           } catch (e) {
             if (!c.req.raw.signal.aborted) console.error("dashboards: compor", e)
             motivo = motivoDoOpenRouter(e)

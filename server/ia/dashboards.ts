@@ -34,6 +34,42 @@ export type ContextoDoCompositor = {
 
 export type Turno = { role: "user" | "assistant"; content: string }
 
+/** Até quantas peças um dashboard guarda (o banco aceita 8 · `interno.spec_valido`). */
+export const MAXIMO_DE_PECAS = 8
+
+/**
+ * O resultado da IA com o dashboard que a pessoa edita (PD-210): o id fixo de cada peça e, com peças selecionadas, só
+ * elas mudam. Peça do atual que voltou mantém o id; as outras ganham um id livre (`p<n>`). Sem seleção (ou sem atual),
+ * o que a IA mandou vale inteiro. Com seleção, as não selecionadas ficam como estão; a selecionada que não voltou sai
+ * (a pessoa pediu para tirar) e as novas entram logo depois da última selecionada.
+ */
+export function mesclarPecas(atual: Peca[] | null, selecionadas: string[], vindas: Peca[]): Peca[] {
+  const doAtual = new Set((atual ?? []).map((p) => p.id))
+  const usados = new Set<string>()
+  const livre = () => {
+    let n = 1
+    while (usados.has(`p${n}`) || doAtual.has(`p${n}`)) n += 1
+    return `p${n}`
+  }
+  const comId = vindas.map((p) => {
+    const id = doAtual.has(p.id) && !usados.has(p.id) ? p.id : livre()
+    usados.add(id)
+    return { ...p, id }
+  })
+  const escolhidas = new Set(selecionadas.filter((id) => doAtual.has(id)))
+  if (!atual?.length || !escolhidas.size) return comId.slice(0, MAXIMO_DE_PECAS)
+  const trocadas = new Map(comId.filter((p) => escolhidas.has(p.id)).map((p) => [p.id, p]))
+  const novas = comId.filter((p) => !doAtual.has(p.id))
+  const ultima = atual.reduce((i, p, j) => (escolhidas.has(p.id) ? j : i), -1)
+  const saida: Peca[] = []
+  atual.forEach((p, j) => {
+    if (!escolhidas.has(p.id)) saida.push(p)
+    else if (trocadas.has(p.id)) saida.push(trocadas.get(p.id)!)
+    if (j === ultima) saida.push(...novas)
+  })
+  return saida.slice(0, MAXIMO_DE_PECAS)
+}
+
 function instrucoes(c: ContextoDoCompositor): string {
   const n = nomes(c.vocabulario)
   const defs = metricas(c.vocabulario)
@@ -69,7 +105,7 @@ function instrucoes(c: ContextoDoCompositor): string {
     `Dimensões: ${DIMENSOES.map((d) => `${d} (${ROTULO_DA_DIMENSAO[d].toLowerCase()})`).join(", ")}.`,
     "",
     "Regras:",
-    "- De 1 a 6 peças. Números primeiro quando o pedido fala de totais. Largura 12 para números e tabelas; 6 para duas barras ou duas séries lado a lado; 12 para uma barra ou série sozinha.",
+    "- De 1 a 8 peças. Números primeiro quando o pedido fala de totais. Largura 12 para números e tabelas; 6 para duas barras ou duas séries lado a lado; 12 para uma barra ou série sozinha.",
     "- Ordem: custo (custo, cpm, cpc) do menor ao maior (asc); volume e taxas, do maior ao menor (desc). Limite: 8 nas barras, 10 nas tabelas, até 20.",
     "- filtro_nome: só as linhas cujo nome contém o texto; em números e séries, o nome da campanha. Use quando a pessoa fala de um grupo de campanhas, com o trecho comum aos nomes da lista de campanhas.",
     "- filtro_status: ativas quando a pessoa pede só o que está rodando agora.",
@@ -82,23 +118,30 @@ function instrucoes(c: ContextoDoCompositor): string {
     "- montar_dashboard: quando dá para montar com a Meta Ads, mesmo que parte do pedido fique de fora (diga o que ficou de fora no resumo).",
     "- falta_fonte: quando o pedido inteiro depende de Google Ads, GA4, Search Console, loja ou CRM (a tela leva ao dashboard pronto da fonte). Não gasta crédito.",
     "- perguntar: quando o pedido é vago demais para escolher métricas; traga 2 ou 3 pedidos prontos como sugestão. Não gasta crédito.",
-    "- Se a mensagem traz um dashboard atual, a pessoa pede mudança: parta dele e mude só o que ela pediu; mantenha o título, salvo se o assunto mudar.",
+    "- Se a mensagem traz um dashboard atual, a pessoa pede mudança: parta dele e mude só o que ela pediu; mantenha o título, salvo se o assunto mudar. Cada peça que continua (mudada ou igual) volta com o id dela; peça nova vai com id null.",
     "- Se a pessoa anexar uma imagem (print de um dashboard ou relatório), use-a como referência do que montar, com as peças da biblioteca e o dado da Meta Ads.",
     VOZ,
   ].join("\n")
 }
 
-/** A mensagem do pedido: as campanhas (para o filtro), o dashboard atual (pedir mudança) e o texto da pessoa. */
-export function mensagemDoPedido(c: ContextoDoCompositor, atual: DashboardGerado | null, pedido: string): string {
+/**
+ * A mensagem do pedido: as campanhas (para o filtro), o dashboard atual (o que a pessoa edita, com o id de cada peça ·
+ * PD-210), as peças que ela selecionou e o texto dela.
+ */
+export function mensagemDoPedido(c: ContextoDoCompositor, atual: DashboardGerado | null, pedido: string, selecionadas: { id: string; metrica?: string }[] = []): string {
   const campanhas = c.campanhas.slice(0, 40).map((x) => `${x.nome}${x.status === "ACTIVE" ? " (ativa)" : ""}`)
+  const titulo = (id: string) => atual?.pecas.find((p) => p.id === id)?.titulo ?? id
+  const escolhidas = selecionadas.filter((s) => atual?.pecas.some((p) => p.id === s.id))
   return [
     campanhas.length ? `Campanhas da Meta Ads com dado nos últimos 30 dias: ${campanhas.join("; ")}.` : "A Meta Ads não teve campanha com dado nos últimos 30 dias.",
-    // Sem o id das peças: é da API, não do modelo.
-    atual ? `Dashboard atual (para mudar): ${JSON.stringify(atual, (k, v: unknown) => (k === "id" ? undefined : v))}` : "",
+    atual ? `Dashboard atual (para mudar): ${JSON.stringify(atual)}` : "",
+    escolhidas.length
+      ? `A pessoa selecionou ${escolhidas.map((s) => `a peça ${s.id} ("${titulo(s.id)}")${s.metrica ? `, no número ${s.metrica}` : ""}`).join(" e ")}: mude só ${escolhidas.length === 1 ? "essa peça" : "essas peças"}. Devolva o dashboard inteiro; as outras peças voltam iguais, com o mesmo id. Para tirar uma peça selecionada, deixe-a de fora.`
+      : "",
     "",
     `Pedido: ${pedido}`,
   ]
-    .filter((l, i) => l || i === 2)
+    .filter((l, i, todas) => l || i === todas.length - 2)
     .join("\n")
 }
 
@@ -114,11 +157,14 @@ export async function comporDashboard(
   conteudo: ConteudoDoUsuario,
   uso: Uso,
   abortSignal?: AbortSignal,
+  /** O dashboard que a pessoa edita e as peças que ela selecionou (PD-210): o id fixo e a mudança só no selecionado. */
+  edicao: { atual: DashboardGerado | null; selecionadas: string[] } = { atual: null, selecionadas: [] },
 ): Promise<{ entrega: Entrega | null; texto: string }> {
   const permitidas = [...metricasDaEmpresa(c.vocabulario), ...METRICAS_DE_ACAO] as unknown as [MetricaDaMidia, ...MetricaDaMidia[]]
   let entrega: Entrega | null = null
 
   const PecaDaIa = z.object({
+    id: z.string().max(40).nullable().describe("o id da peça do dashboard atual que esta é (mudada ou igual); null em peça nova"),
     tipo: z.enum(TIPOS),
     titulo: z.string().min(1).max(80),
     largura: z.number().int().describe("4, 6 ou 12 (de 12 colunas)"),
@@ -139,12 +185,13 @@ export async function comporDashboard(
       titulo: z.string().min(1).max(60).describe("Nome do dashboard."),
       descricao: z.string().min(1).max(160).describe("O que ele mostra, numa frase, para a lista de dashboards."),
       resumo: z.string().min(1).max(500).describe("Para a pessoa: o que você entendeu, as peças que escolheu e o que ficou de fora."),
-      pecas: z.array(PecaDaIa).min(1).max(6),
+      pecas: z.array(PecaDaIa).min(1).max(MAXIMO_DE_PECAS),
       sugestoes: z.array(z.string().max(80)).max(3).describe("Até 3 pedidos de mudança curtos, em minúsculas."),
     }),
     execute: async (d) => {
       const brutas = d.pecas.map((p, i) => ({
-        id: `p${i + 1}`,
+        // O id que o modelo devolveu, quando é de uma peça do atual; o resto ganha um id livre em `mesclarPecas`.
+        id: p.id && /^[a-z0-9-]{1,40}$/.test(p.id) ? p.id : `n${i + 1}`,
         tipo: p.tipo,
         titulo: p.titulo.trim(),
         largura: p.largura <= 4 ? 4 : p.largura <= 6 ? 6 : 12,
@@ -160,8 +207,10 @@ export async function comporDashboard(
         ...(p.visual ? { visual: p.visual } : {}),
       }))
       const validas = brutas.map((p) => Peca.safeParse(p)).filter((r) => r.success).map((r) => r.data)
-      const pecas = higienizar(validas, c.vocabulario)
-      if (!pecas.length) return { erro: "Nenhuma peça válida: use as métricas e dimensões do catálogo." }
+      const higienizadas = higienizar(validas, c.vocabulario)
+      if (!higienizadas.length) return { erro: "Nenhuma peça válida: use as métricas e dimensões do catálogo." }
+      const pecas = mesclarPecas(edicao.atual?.pecas ?? null, edicao.selecionadas, higienizadas)
+      if (!pecas.length) return { erro: "O dashboard ficaria sem peça: mantenha ao menos uma." }
       entrega = {
         tipo: "montou",
         dashboard: { titulo: d.titulo.trim(), descricao: d.descricao.trim(), pecas },

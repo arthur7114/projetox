@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { textoDoErro } from "@/features/dashboards/textos"
-import { excluirDashboard, renomearDashboard } from "@/lib/conta/dashboards"
+import { excluirDashboard, renomearDashboard, restaurarVersao, useVersoesDoDashboard } from "@/lib/conta/dashboards"
 
 // Renomear e Excluir um personalizado (contratos 16 e 16.1): os dois são da empresa (PD-091), então a mudança vale
 // para todos que abrem. Excluir pede confirmação: os links do dashboard param de abrir e não há volta.
@@ -107,5 +107,82 @@ export function ExcluirDialog({ empresa, alvo, onClose, onDone }: { empresa: str
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/**
+ * As versões de um personalizado (PD-210): cada salvar guarda a anterior, e as 10 últimas voltam com Restaurar. A de
+ * agora vira versão, então dá para voltar atrás da restauração também.
+ */
+export function VersoesDialog({ empresa, alvo, onClose, onDone }: { empresa: string; alvo: Alvo | null; onClose: () => void; onDone: () => void }) {
+  return (
+    <Dialog open={!!alvo} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-lg">{alvo && <ListaDeVersoes key={alvo.id} empresa={empresa} alvo={alvo} onClose={onClose} onDone={onDone} />}</DialogContent>
+    </Dialog>
+  )
+}
+
+const QUANDO = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })
+
+function ListaDeVersoes({ empresa, alvo, onClose, onDone }: { empresa: string; alvo: Alvo; onClose: () => void; onDone: () => void }) {
+  const { dados, erro, recarregar } = useVersoesDoDashboard(empresa, alvo.id)
+  const [restaurando, setRestaurando] = useState<string | null>(null)
+  const [falha, setFalha] = useState<string | null>(null)
+  const restaurar = async (versao: string) => {
+    setRestaurando(versao)
+    setFalha(null)
+    const r = await restaurarVersao(empresa, alvo.id, versao)
+    setRestaurando(null)
+    if (!r.ok) return setFalha(textoDoErro(r.erro, "Não foi possível restaurar agora. Tente de novo."))
+    onDone()
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <DialogHeader>
+        <DialogTitle>Versões de {alvo.titulo}</DialogTitle>
+        <DialogDescription>Cada vez que alguém salva, a versão anterior fica aqui (as 10 últimas). Restaurar troca o dashboard para todos e guarda a de agora.</DialogDescription>
+      </DialogHeader>
+      {erro ? (
+        <p role="alert" className="text-sm">
+          {textoDoErro(erro, "Não foi possível ler as versões agora.")}{" "}
+          <button type="button" className="font-medium text-link underline-offset-4 hover:underline" onClick={() => void recarregar()}>
+            Tentar de novo
+          </button>
+        </p>
+      ) : !dados ? (
+        <p className="text-sm text-muted-foreground" aria-busy>
+          Lendo as versões…
+        </p>
+      ) : dados.versoes.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Ainda não há versão anterior: ela aparece depois da primeira vez que alguém salvar uma mudança.</p>
+      ) : (
+        <ul className="flex max-h-80 flex-col divide-y overflow-y-auto rounded-lg border" aria-label="Versões guardadas">
+          {dados.versoes.map((v) => (
+            <li key={v.id} className="flex items-center justify-between gap-3 px-3 py-2.5 text-sm">
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate font-medium">{v.titulo}</span>
+                <span className="text-xs text-muted-foreground">
+                  {QUANDO.format(new Date(v.salvaEm)).replace(".", "")} · {v.pecas} {v.pecas === 1 ? "peça" : "peças"}
+                  {v.por ? ` · trocada por ${v.por}` : ""}
+                </span>
+              </span>
+              <Button variant="outline" size="xs" disabled={!!restaurando} aria-busy={restaurando === v.id || undefined} onClick={() => void restaurar(v.id)}>
+                {restaurando === v.id ? "Restaurando…" : "Restaurar"}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {falha && (
+        <p role="alert" className="text-xs text-destructive">
+          {falha}
+        </p>
+      )}
+      <DialogFooter>
+        <Button type="button" variant="ghost" onClick={onClose}>
+          Fechar
+        </Button>
+      </DialogFooter>
+    </div>
   )
 }

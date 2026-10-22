@@ -1,6 +1,6 @@
 import { MoreHorizontal, Plug, Star } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
-import { Link, useNavigate, useParams, useSearchParams } from "react-router"
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router"
 
 import { StatusNote } from "@/components/domain/status-note"
 import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
@@ -13,12 +13,12 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { CompartilharDialog } from "@/features/dashboards/components/compartilhar-dialog"
-import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/components/dialogos"
+import { ExcluirDialog, RenomearDialog, VersoesDialog, type Alvo } from "@/features/dashboards/components/dialogos"
 import { EsqueletoDeDashboard, GradeDePecas } from "@/features/dashboards/components/pecas"
 import { FraseDoTopo } from "@/features/dashboards/components/topo"
 import { fontesDaLinha, nomesDasFontes, precisaDe, resumoDasPecas, resumoDoTopo, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
-import { fonteDaPeca, periodoDoLinkDe, relatorioDoDashboard, TIPOS_DE_CAMPANHA, useDadosDoDashboard, useDashboard, type DadosDoDashboard, type DashboardDaEmpresa, type Peca, type TipoDeCampanha } from "@/lib/conta/dashboards"
+import { editarDashboard, fonteDaPeca, periodoDoLinkDe, relatorioDoDashboard, salvarDashboard, TIPOS_DE_CAMPANHA, useDadosDoDashboard, useDashboard, type DadosDoDashboard, type DashboardDaEmpresa, type Peca, type TipoDeCampanha } from "@/lib/conta/dashboards"
 import { faixa, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useFavoritos } from "@/lib/favoritos"
@@ -26,8 +26,8 @@ import { cn } from "@/lib/utils"
 
 // 16.1 Dashboard (PD-070 · PD-091 · contrato 16.1): um predefinido ou um personalizado da empresa, com as peças
 // calculadas no servidor para o período e a comparação do topo. Compartilhar cria o link público (16.3); Enviar como
-// relatório abre o Novo relatório com o dashboard de origem (PD-092); Pedir mudança volta à conversa com a IA (16.2), e
-// num predefinido sai um personalizado novo. Renomear e Excluir, só no personalizado. O predefinido que depende de um
+// relatório abre o Novo relatório com o dashboard de origem (PD-092); Editar abre o editor (PD-210 · 16.2), e num
+// predefinido salvar cria a cópia; Duplicar faz a cópia direto. Versões, Renomear e Excluir, só no personalizado. O predefinido que depende de um
 // conector que a empresa não tem diz qual e o que vai mostrar (PD-095).
 //
 // Passada visual (PD-162 · PD-163 · direção visual › 3.8): embaixo do h1, a frase de dado com os números que rolam; a
@@ -107,7 +107,14 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
   const moeda = naTela?.moeda ?? aberto?.fonte.meta?.moeda ?? "BRL"
   const [renomear, setRenomear] = useState<Alvo | null>(null)
   const [excluir, setExcluir] = useState<Alvo | null>(null)
-  const [nota, setNota] = useState<string | null>(null)
+  const [versoes, setVersoes] = useState<Alvo | null>(null)
+  const [duplicando, setDuplicando] = useState(false)
+  const location = useLocation()
+  // Vindo do editor (PD-210): a nota do que aconteceu ao salvar.
+  const [nota, setNota] = useState<string | null>(() => {
+    const salvo = (location.state as { salvo?: string } | null)?.salvo
+    return salvo === "alterado" ? "Alterações salvas. A versão anterior fica em Versões." : salvo === "criado" ? "Dashboard salvo em Seus dashboards." : null
+  })
   const favoritos = useFavoritos("dashboards")
   const compartilhar = params.get("compartilhar") === "1" && pronto
   const abrirCompartilhar = (o: boolean) =>
@@ -153,7 +160,17 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
   const favorito = favoritos.eFavorito(d.id)
   const dadoAte = textoDoDadoAte(naTela?.dadoAte ?? aberto?.dadoAte ?? null)
   const alvo: Alvo = { id: d.id, titulo: d.titulo, links: links.length }
-  const pedirMudanca = `/dashboards/novo?de=${encodeURIComponent(d.id)}`
+  const editar = editarDashboard(d.id)
+  /** Duplicar (PD-210): uma cópia em Seus dashboards, com as mesmas peças, que abre para mexer. */
+  const duplicar = async () => {
+    if (duplicando) return
+    setDuplicando(true)
+    const r = await salvarDashboard(empresa.id, { titulo: `${d.titulo} (cópia)`.slice(0, 80), descricao: d.descricao ?? undefined, pecas: d.pecas })
+    setDuplicando(false)
+    if (!r.ok) return setNota(textoDoErro(r.erro, "Não foi possível duplicar agora. Tente de novo."))
+    navigate(`/dashboards/${r.dados.id}`, { state: { salvo: "duplicado" } })
+    setNota(`Cópia de ${d.titulo} criada em Seus dashboards.`)
+  }
   const paraQuem = personalizado ? (d.pedido ? `Pedido: “${d.pedido}”` : d.descricao) : d.paraQuem
   const fontesDoDashboard = [nomesDasFontes(fontesDaLinha(d)), pronto ? dadoAte : null].filter(Boolean).join(", ")
   const resumo = pronto ? resumoDoTopo(pecasDaVisao, naTela?.pecas ?? null, moeda) : null
@@ -216,10 +233,10 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
             >
               <Star className={cn("transition-[color,fill] duration-(--dur-2)", favorito && "fill-current text-foreground")} />
             </Button>
-            {/* No celular ficam a estrela, Compartilhar e o ⋯; Pedir mudança e Enviar como relatório vão para o ⋯. */}
+            {/* No celular ficam a estrela, Compartilhar e o ⋯; Editar e Enviar como relatório vão para o ⋯. */}
             {pronto && (
-              <Link to={pedirMudanca} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "max-sm:hidden")}>
-                Pedir mudança
+              <Link to={editar} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "max-sm:hidden")}>
+                Editar
               </Link>
             )}
             {pronto && (
@@ -234,23 +251,27 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
             )}
             {(personalizado || pronto) && (
               <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Mais ações para ${d.titulo}`} className={cn(!personalizado && "sm:hidden")} />}>
+                <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={`Mais ações para ${d.titulo}`} />}>
                   <MoreHorizontal />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   {pronto && (
                     <>
-                      <DropdownMenuItem className="sm:hidden" onClick={() => navigate(pedirMudanca)}>
-                        Pedir mudança
+                      <DropdownMenuItem className="sm:hidden" onClick={() => navigate(editar)}>
+                        Editar
                       </DropdownMenuItem>
                       <DropdownMenuItem className="sm:hidden" onClick={() => navigate(relatorioDoDashboard(d.id))}>
                         Enviar como relatório
                       </DropdownMenuItem>
-                      {personalizado && <DropdownMenuSeparator className="sm:hidden" />}
+                      <DropdownMenuItem disabled={duplicando} onClick={() => void duplicar()}>
+                        {duplicando ? "Duplicando…" : "Duplicar"}
+                      </DropdownMenuItem>
+                      {personalizado && <DropdownMenuSeparator />}
                     </>
                   )}
                   {personalizado && (
                     <>
+                      <DropdownMenuItem onClick={() => setVersoes(alvo)}>Versões</DropdownMenuItem>
                       <DropdownMenuItem onClick={() => setRenomear(alvo)}>Renomear</DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem variant="destructive" onClick={() => setExcluir(alvo)}>
@@ -304,6 +325,16 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
           void recarregar()
         }}
       />
+      <VersoesDialog
+        empresa={empresa.id}
+        alvo={versoes}
+        onClose={() => setVersoes(null)}
+        onDone={() => {
+          setVersoes(null)
+          setNota("Versão restaurada. A de antes ficou em Versões.")
+          void recarregar()
+        }}
+      />
       <ExcluirDialog empresa={empresa.id} alvo={excluir} onClose={() => setExcluir(null)} onDone={() => navigate("/dashboards", { replace: true })} />
     </div>
   )
@@ -327,8 +358,8 @@ function Corpo({ empresa, d, conexao, fontes, lerFontes }: { empresa: EmpresaRea
     return (
       <div role="status" className={AVISO}>
         <span className="text-ink-2">Nenhuma peça deste dashboard vale para a {empresa.nome} agora. Peça à IA para montar de novo.</span>
-        <Link to={`/dashboards/novo?de=${encodeURIComponent(d.id)}`} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
-          Pedir mudança
+        <Link to={editarDashboard(d.id)} className={cn(buttonVariants({ variant: "outline", size: "xs" }))}>
+          Editar
         </Link>
       </div>
     )

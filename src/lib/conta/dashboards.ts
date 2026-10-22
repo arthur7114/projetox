@@ -295,6 +295,17 @@ export const salvarDashboard = (empresa: string, d: NovoDashboard) => chamarApi<
 export const renomearDashboard = (empresa: string, id: string, titulo: string) =>
   chamarApi<{ ok: true }>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(id)}`, { method: "PATCH", corpo: { titulo } })
 
+/** Uma versão guardada de um personalizado (PD-210): as 10 últimas, sem as peças. */
+export type VersaoDoDashboard = { id: string; titulo: string; pecas: number; salvaEm: string; substituidaEm: string; por: string | null }
+export const useVersoesDoDashboard = (empresa: string, id: string | null) =>
+  useApi<{ versoes: VersaoDoDashboard[] }>(id ? `/api/empresas/${empresa}/dashboards/${encodeURIComponent(id)}/versoes` : null)
+/** Volta o dashboard àquela versão; a de agora vira versão. */
+export const restaurarVersao = (empresa: string, id: string, versao: string) =>
+  chamarApi<{ id: string }>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(id)}/versoes/${encodeURIComponent(versao)}/restaurar`, { method: "POST" })
+
+/** Editar (PD-210): o editor parte do dashboard; num predefinido, salvar cria a cópia. */
+export const editarDashboard = (id: string) => `/dashboards/${encodeURIComponent(id)}/editar`
+
 export const excluirDashboard = (empresa: string, id: string) => chamarApi<{ ok: true }>(`/api/empresas/${empresa}/dashboards/${encodeURIComponent(id)}`, { method: "DELETE" })
 
 export type LinkCriado = { id: string; url: string; caminho: string; periodo: PeriodoDoLink; rotulo: string; comIa?: boolean; limite?: number }
