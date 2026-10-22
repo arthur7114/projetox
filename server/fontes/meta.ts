@@ -192,6 +192,15 @@ export function somarDias(dia: string, n: number): string {
   return d.toISOString().slice(0, 10)
 }
 
+/** O endereço com a metade do `limit`; sem `limit` ou já em 25, nada (não há o que reduzir). */
+export function paginaMenor(url: string): string | null {
+  const u = new URL(url)
+  const limite = Number(u.searchParams.get("limit"))
+  if (!limite || limite <= 25) return null
+  u.searchParams.set("limit", String(Math.max(25, Math.floor(limite / 2))))
+  return u.toString()
+}
+
 export function criarMeta(cfg: ConfigDaMeta) {
   const graph = `${cfg.graphUrl}/${cfg.versao}`
 
@@ -210,12 +219,26 @@ export function criarMeta(cfg: ConfigDaMeta) {
     return json
   }
 
-  /** Todas as páginas de uma listagem (a Meta devolve `paging.next` com o cursor). */
+  /**
+   * Todas as páginas de uma listagem (a Meta devolve `paging.next` com o cursor). "Please reduce the amount of data"
+   * (código 1, ou 100 com o subcódigo 1487534) é a página pesada demais, comum nos anúncios com o criativo: a mesma
+   * página de novo com a metade do `limit`, até 25; as seguintes já vêm com o limite menor no `next`.
+   */
   async function todas<T>(url: string): Promise<T[]> {
     const out: T[] = []
     let proxima: string | undefined = url
     while (proxima) {
-      const pagina: RespostaDaGraph<T> = await pedir<RespostaDaGraph<T>>(proxima)
+      let pagina: RespostaDaGraph<T>
+      try {
+        pagina = await pedir<RespostaDaGraph<T>>(proxima)
+      } catch (e) {
+        const menor = paginaMenor(proxima)
+        if (menor && e instanceof ErroDaFonte && (e.codigo === 1 || e.subcodigo === 1487534)) {
+          proxima = menor
+          continue
+        }
+        throw e
+      }
       out.push(...(pagina.data ?? []))
       proxima = pagina.paging?.next
     }
