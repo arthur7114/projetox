@@ -5623,7 +5623,14 @@ PD-048 · PD-097 · PD-103 (menu) · PD-151 · contrato novo · `nav.ts` · `inf
 
 ## PD-213 — Métrica personalizada por fórmula, resultado por tipo de campanha e meta por recorte
 
-Status: Accepted (a implementar na F3)
+Status: Implementado em parte (22/10, F3 segunda fatia): a métrica por fórmula (A, A ÷ B ou A − B sobre investimento,
+resultado, impressões, cliques, cliques no link e receita, com o filtro por tipo e por nome), criada em Dados da empresa
+pelo Administrador e arquivável; a meta por recorte (a métrica padrão num tipo de campanha, ou uma métrica sua), em
+`public.metas_por_recorte`, com o valor calculado no servidor pelo cálculo dos dashboards. Decidido por Claude na
+implementação: a meta por recorte fica fora de `interno.detectar` (não vira achado) para não mexer na detecção que já
+funciona; ela aparece nos cartões de Metas com a régua e o ritmo. Faltam: a meta Principal (a cascata ainda escolhe
+sozinha), o resultado por tipo de campanha, a meta por recorte virar achado e a métrica sua no Desempenho e nos
+Dashboards.
 Date: 2026-10-22
 Revê a PD-054 (o indicador personalizado recusado volta, limitado) e as PD-205 e PD-206.
 

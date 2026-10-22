@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { GradeDeWidgets } from "@/components/widgets/widget"
 import { CartaoDaMeta, EsqueletoDasMetas, GRADE_DAS_METAS } from "@/features/goals/cartao-da-meta"
@@ -19,7 +19,17 @@ import { widgetsDasMetas } from "@/features/goals/visual-das-metas"
 import { frescorDaFonte, temDado, useConexoes, type Conexao } from "@/features/integrations/conexoes-dados"
 import { ControleSegmentado } from "@/features/performance/components/controle-segmentado"
 import { chamarApi, type RespostaDaApi } from "@/lib/conta/api"
+import { rotuloDoTipo, TIPOS_DE_CAMPANHA, type TipoDeCampanha } from "@/lib/conta/dashboards"
 import { useMetasReais, useMidia, type IdDaMeta } from "@/lib/conta/dados"
+import {
+  excluirMetaPorRecorte,
+  formulaEmTexto,
+  salvarMetaPorRecorte,
+  useMetasPorRecorte,
+  useMetricasDaEmpresa,
+  type MetaDaConta,
+  type MetaPorRecorte,
+} from "@/lib/conta/metricas-da-empresa"
 import { useIa } from "@/lib/conta/ia"
 import { decorridoDoMes, formatar, lerMeta, metricas, metricasComMeta, REGRAS, somar, valorDe, type DefinicaoDaMetrica } from "@/lib/conta/metricas"
 import { hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
@@ -104,7 +114,11 @@ function exemploDoAlvo(def: DefinicaoDaMetrica | undefined) {
 }
 
 type QualMes = "corrente" | "proximo"
-type Dialogo = { metrica: IdDaMeta | ""; alvo: string; mes: QualMes; preencher?: boolean }
+/**
+ * O diálogo de Nova meta. `personalizada`: a métrica sua (PD-213), com o recorte dela; `recorte`: o tipo de campanha da
+ * métrica padrão ("conta" é a conta toda, a meta de sempre, que entra na detecção).
+ */
+type Dialogo = { metrica: IdDaMeta | ""; alvo: string; mes: QualMes; preencher?: boolean; recorte: TipoDeCampanha | "conta"; personalizada: string | null }
 type Falha = { onde: "topo" | "sugestoes" | "planejadas"; texto: string }
 
 export function MetasDaEmpresaReal({ empresa }: { empresa: EmpresaReal }) {
@@ -124,6 +138,10 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
   const { dados: metas, erro: erroDasMetas, recarregar } = useMetasReais(empresa.id)
   const { dados: planejadas, recarregar: recarregarPlanejadas } = useMetasReais(empresa.id, proximo)
   const ia = useIa(empresa.id)
+  // As métricas suas e as metas por recorte (PD-213): à parte das da conta toda, sem achado nesta fase.
+  const { dados: suasMetricas } = useMetricasDaEmpresa(empresa.id)
+  const { dados: porRecorte, recarregar: lerPorRecorte } = useMetasPorRecorte(empresa.id, mes.mes)
+  const { dados: porRecorteProximo, recarregar: lerPorRecorteProximo } = useMetasPorRecorte(empresa.id, proximo)
   const [avisoDaIa, setAvisoDaIa] = useState<string | null>(null)
   const [params, setParams] = useSearchParams()
   const defs = metricas(empresa.vocabulario)
@@ -140,6 +158,28 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
   const semMeta = disponiveis.filter((id) => !lista.some((m) => m.metrica === id))
   const mesDe = (q: QualMes) => (q === "corrente" ? mes.mes : proximo)
   const alvoDe = (q: QualMes, id: IdDaMeta | "") => (q === "corrente" ? lista : listaProxima).find((m) => m.metrica === id)?.alvo
+  /** O alvo de uma meta por recorte que já existe (a mesma métrica, recorte e mês é a mesma meta). */
+  const alvoDoRecorte = (q: QualMes, d: Pick<Dialogo, "metrica" | "recorte" | "personalizada">) =>
+    ((q === "corrente" ? porRecorte : porRecorteProximo)?.metas ?? []).find((m) =>
+      d.personalizada ? m.personalizada?.id === d.personalizada : m.metrica === d.metrica && m.recorteTipo === (d.recorte === "conta" ? null : d.recorte),
+    )?.alvo
+  const comRecorte = (d: Pick<Dialogo, "recorte" | "personalizada">) => !!d.personalizada || d.recorte !== "conta"
+  const doTipo = (t: TipoDeCampanha) => `só ${(rotuloDoTipo(t) ?? t).toLowerCase()}`
+  /** A definição de uma meta por recorte, para a régua e o cartão: a da métrica padrão no recorte, ou a da sua. */
+  const defDoRecorte = (d: Pick<Dialogo, "metrica" | "recorte" | "personalizada">): DefinicaoDaMetrica | undefined => {
+    if (d.personalizada) {
+      const x = suasMetricas?.metricas.find((y) => y.id === d.personalizada)
+      return x ? { id: "leads", rotulo: x.nome, unidade: x.unidade, maiorMelhor: x.maiorMelhor, cumulativa: x.operacao !== "dividir" && (x.unidade === "int" || x.unidade === "brl") } : undefined
+    }
+    if (!d.metrica) return undefined
+    const base = defs[d.metrica]
+    return d.recorte === "conta" ? base : { ...base, rotulo: `${base.meta ?? base.rotulo} · ${doTipo(d.recorte)}`, meta: undefined }
+  }
+  const nomeDoRecorte = (m: MetaPorRecorte) => m.personalizada?.nome ?? (m.metrica ? `${defs[m.metrica].meta ?? defs[m.metrica].rotulo} · ${m.recorteTipo ? doTipo(m.recorteTipo) : "a conta toda"}` : "a métrica")
+  const defDeMeta = (m: MetaPorRecorte): DefinicaoDaMetrica => ({ id: m.metrica ?? "leads", rotulo: nomeDoRecorte(m), unidade: m.unidade, maiorMelhor: m.maiorMelhor, cumulativa: m.cumulativa })
+  const recortesDoMes = porRecorte?.metas ?? []
+  const recortesDoProximo = porRecorteProximo?.metas ?? []
+  const alvoDoDialogo = (q: QualMes, d: Pick<Dialogo, "metrica" | "recorte" | "personalizada">) => (comRecorte(d) ? alvoDoRecorte(q, d) : alvoDe(q, d.metrica))
 
   /** Toda abertura do diálogo começa sem o erro da vez anterior. */
   const abrir = (d: Partial<Dialogo> = {}) => {
@@ -147,7 +187,10 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
     const metrica = d.metrica ?? ""
     const q = d.mes ?? "corrente"
     const atual = metrica ? alvoDe(q, metrica) : undefined
-    setDialogo({ metrica, mes: q, alvo: d.alvo ?? (atual !== undefined ? noCampo(atual) : ""), preencher: d.preencher })
+    const recorte = d.recorte ?? "conta"
+    const personalizada = d.personalizada ?? null
+    const doRecorte = comRecorte({ recorte, personalizada }) ? alvoDoRecorte(q, { metrica, recorte, personalizada }) : atual
+    setDialogo({ metrica, mes: q, alvo: d.alvo ?? (doRecorte !== undefined ? noCampo(doRecorte) : ""), preencher: d.preencher, recorte, personalizada })
   }
 
   // "Definir meta" do Início chega com `?nova=1&metrica=CPA`, e "Nova meta" da paleta com `?nova=1`: o diálogo abre com
@@ -220,9 +263,11 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
 
   const enviar = async () => {
     if (!dialogo) return
-    if (!dialogo.metrica) return setErro("Escolha a métrica.")
+    if (!dialogo.metrica && !dialogo.personalizada) return setErro("Escolha a métrica.")
     const alvo = numero(dialogo.alvo)
     if (alvo === null) return setErro("Digite um alvo maior que zero.")
+    if (comRecorte(dialogo)) return enviarPorRecorte(dialogo, alvo)
+    if (!dialogo.metrica) return setErro("Escolha a métrica.")
     const { metrica, mes: q } = dialogo
     const substituiu = alvoDe(q, metrica) !== undefined
     const r = await ocupado("dialogo", async () => {
@@ -236,6 +281,34 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
     setNota({ texto: `Meta de ${nomeNaFrase(def)}${q === "proximo" ? ` de ${nomeDoMes(proximo)}` : ""} ${substituiu ? "atualizada" : "criada"}: ${formatar(def.unidade, alvo, moeda)}.` })
     setDialogo(null)
     setErro(null)
+  }
+
+  /** A meta por recorte (PD-213): a métrica padrão num tipo de campanha, ou uma métrica sua. */
+  const enviarPorRecorte = async (d: Dialogo, alvo: number) => {
+    const q = d.mes
+    const substituiu = alvoDoRecorte(q, d) !== undefined
+    const r = await ocupado("dialogo", async () => {
+      const r = await salvarMetaPorRecorte(empresa.id, { mes: mesDe(q), metrica: d.personalizada ? null : (d.metrica as MetaDaConta), personalizada: d.personalizada, recorte: d.personalizada || d.recorte === "conta" ? null : d.recorte, alvo })
+      await (q === "corrente" ? lerPorRecorte() : lerPorRecorteProximo())
+      return r
+    })
+    if (!r) return
+    if (!r.ok) return setErro(textoDoErro(r.erro))
+    const def = defDoRecorte(d)
+    setNota({ texto: `Meta de ${def ? def.rotulo : "a métrica"}${q === "proximo" ? ` de ${nomeDoMes(proximo)}` : ""} ${substituiu ? "atualizada" : "criada"}: ${def ? formatar(def.unidade, alvo, moeda) : alvo}.` })
+    setDialogo(null)
+    setErro(null)
+  }
+
+  const excluirPorRecorte = async (m: MetaPorRecorte, q: QualMes) => {
+    const r = await ocupado(`excluir:recorte:${m.id}`, async () => {
+      const r = await excluirMetaPorRecorte(empresa.id, m.id)
+      await (q === "corrente" ? lerPorRecorte() : lerPorRecorteProximo())
+      return r
+    })
+    if (!r) return
+    if (!r.ok) return setFalha({ onde: "topo", texto: textoDoErro(r.erro, "excluir a meta") })
+    setNota({ texto: `Meta de ${nomeDoRecorte(m)} excluída.` })
   }
 
   const excluir = async (metrica: IdDaMeta, alvo: number, q: QualMes = "corrente") => {
@@ -313,8 +386,9 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
         {falha.texto}
       </p>
     )
-  const editando = dialogo ? alvoDe(dialogo.mes, dialogo.metrica) : undefined
-  const defDoDialogo = dialogo?.metrica ? defs[dialogo.metrica] : undefined
+  const editando = dialogo ? alvoDoDialogo(dialogo.mes, dialogo) : undefined
+  const defDoDialogo = dialogo ? (dialogo.personalizada ? defDoRecorte(dialogo) : dialogo.metrica ? defs[dialogo.metrica] : undefined) : undefined
+  const personalizadaDoDialogo = dialogo?.personalizada ? suasMetricas?.metricas.find((x) => x.id === dialogo.personalizada) : undefined
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
@@ -427,6 +501,60 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
                   O traço é a meta; a barra pontilhada vai até a projeção, o que acumulou até agora esticado para o mês. É estimativa, não garantia.
                 </p>
               )}
+            </section>
+          )}
+
+          {/* As metas por recorte (PD-213): um tipo de campanha ou uma métrica sua, com o valor do servidor até ontem. */}
+          {(recortesDoMes.length > 0 || recortesDoProximo.length > 0) && (
+            <section aria-labelledby="metas-por-recorte" className="flex flex-col gap-3">
+              <h2 id="metas-por-recorte" className={TIPO.secao}>
+                Por tipo de campanha e suas métricas
+              </h2>
+              {recortesDoMes.length > 0 && (
+                <ul aria-label={`Metas por recorte de ${nomeDoMes(mes.mes)}`} className={GRADE_DAS_METAS}>
+                  {recortesDoMes.map((m, i) => {
+                    const def = defDeMeta(m)
+                    return (
+                      <CartaoDaMeta
+                        key={m.id}
+                        i={i}
+                        def={def}
+                        alvo={m.alvo}
+                        atual={m.atual}
+                        leitura={lerMeta(def, m.alvo, m.atual, m.fracao, moeda)}
+                        moeda={moeda}
+                        onEditar={() => abrir({ metrica: m.metrica ?? "", personalizada: m.personalizada?.id ?? null, recorte: m.recorteTipo ?? "conta" })}
+                        onExcluir={() => void excluirPorRecorte(m, "corrente")}
+                      />
+                    )
+                  })}
+                </ul>
+              )}
+              {recortesDoProximo.length > 0 && (
+                <ul aria-label={`Metas por recorte planejadas para ${nomeDoMes(proximo)}`} className="flex flex-col overflow-hidden rounded-xl bg-card text-sm shadow-e1">
+                  {recortesDoProximo.map((m) => (
+                    <li key={m.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border/70 px-4 py-2.5 last:border-b-0">
+                      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                        <span className="font-medium">{nomeDoRecorte(m)}</span>
+                        <span className="text-[13px]/[18px] text-ink-2">
+                          {nomeDoMes(proximo)}, meta <span className="font-medium text-foreground tabular-nums">{formatar(m.unidade, m.alvo, moeda)}</span>
+                        </span>
+                      </span>
+                      <span className="flex gap-1.5">
+                        <Button variant="ghost" size="xs" onClick={() => abrir({ metrica: m.metrica ?? "", personalizada: m.personalizada?.id ?? null, recorte: m.recorteTipo ?? "conta", mes: "proximo" })}>
+                          Editar
+                        </Button>
+                        <Button variant="ghost" size="xs" disabled={salvando !== null} onClick={() => void excluirPorRecorte(m, "proximo")}>
+                          Excluir
+                        </Button>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Contam só as campanhas do recorte, até ontem.{porRecorte?.erroDoValor ? " O número não chegou desta vez." : ""} Os achados seguem as metas da conta toda.
+              </p>
             </section>
           )}
 
@@ -597,16 +725,17 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
                   </Link>
                 </span>
                 <Select
-                  value={dialogo.metrica}
+                  value={dialogo.personalizada ? `p:${dialogo.personalizada}` : dialogo.metrica}
                   onValueChange={(v) => {
-                    const id = String(v ?? "") as IdDaMeta
-                    const atual = alvoDe(dialogo.mes, id)
+                    const valor = String(v ?? "")
+                    const d = valor.startsWith("p:") ? { ...dialogo, metrica: "" as const, personalizada: valor.slice(2), recorte: "conta" as const } : { ...dialogo, metrica: valor as IdDaMeta, personalizada: null }
+                    const atual = alvoDoDialogo(dialogo.mes, d)
                     setErro(null)
-                    setDialogo({ ...dialogo, metrica: id, alvo: atual !== undefined ? noCampo(atual) : "" })
+                    setDialogo({ ...d, alvo: atual !== undefined ? noCampo(atual) : "" })
                   }}
                 >
                   <SelectTrigger id="meta-metrica" className="w-full">
-                    <SelectValue placeholder="Escolher métrica">{defDoDialogo ? (defDoDialogo.meta ?? defDoDialogo.rotulo) : undefined}</SelectValue>
+                    <SelectValue placeholder="Escolher métrica">{personalizadaDoDialogo ? personalizadaDoDialogo.nome : defDoDialogo ? (defDoDialogo.meta ?? defDoDialogo.rotulo) : undefined}</SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     {disponiveis.map((id) => {
@@ -614,19 +743,67 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
                       return (
                         <SelectItem key={id} value={id}>
                           {defs[id].meta ?? defs[id].rotulo}
-                          {atual !== undefined && <span className="text-muted-foreground tabular-nums">· meta {formatar(defs[id].unidade, atual, moeda)}</span>}
+                          {atual !== undefined && dialogo.recorte === "conta" && <span className="text-muted-foreground tabular-nums">· meta {formatar(defs[id].unidade, atual, moeda)}</span>}
                         </SelectItem>
                       )
                     })}
+                    {!!suasMetricas?.metricas.length && (
+                      <SelectGroup>
+                        <SelectLabel>Suas métricas</SelectLabel>
+                        {suasMetricas.metricas.map((x) => (
+                          <SelectItem key={x.id} value={`p:${x.id}`}>
+                            {x.nome}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    )}
                   </SelectContent>
                 </Select>
                 {defDoDialogo && (
                   <span className="text-xs text-muted-foreground">
+                    {personalizadaDoDialogo ? `${formulaEmTexto(personalizadaDoDialogo, empresa.vocabulario)} ` : ""}
                     {defDoDialogo.maiorMelhor ? "Maior é melhor." : "Menor é melhor."}
                     {defDoDialogo.cumulativa ? " Lida pelo ritmo do mês." : ""}
                   </span>
                 )}
               </div>
+              {/* O recorte (PD-213): a conta toda (a meta de sempre, que vira achado) ou um tipo de campanha. A métrica sua
+                  já traz o recorte dela. */}
+              {!dialogo.personalizada && (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="meta-recorte">Campanhas</Label>
+                  <Select
+                    value={dialogo.recorte}
+                    onValueChange={(v) => {
+                      const d = { ...dialogo, recorte: (v ?? "conta") as Dialogo["recorte"] }
+                      const atual = alvoDoDialogo(dialogo.mes, d)
+                      setErro(null)
+                      setDialogo({ ...d, alvo: atual !== undefined ? noCampo(atual) : "" })
+                    }}
+                  >
+                    <SelectTrigger id="meta-recorte" className="w-full">
+                      <SelectValue>{(v: string) => (v === "conta" ? "A conta toda" : `Só ${(rotuloDoTipo(v) ?? v).toLowerCase()}`)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="conta">A conta toda</SelectItem>
+                      {TIPOS_DE_CAMPANHA.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>
+                          Só {t.rotulo.toLowerCase()}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {dialogo.recorte !== "conta" && (
+                    <span className="text-xs text-muted-foreground">
+                      Pelo tipo da campanha na{" "}
+                      <Link to="/data?aba=taxonomia" className="font-medium text-link underline-offset-4 hover:underline">
+                        taxonomia
+                      </Link>
+                      . Fica nos cartões desta tela; os achados seguem as metas da conta toda.
+                    </span>
+                  )}
+                </div>
+              )}
               <div className="flex flex-col gap-2">
                 <Label htmlFor="meta-alvo">Alvo{defDoDialogo?.unidade === "pct" ? " (%)" : ""}</Label>
                 <Input

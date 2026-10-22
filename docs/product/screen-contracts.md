@@ -1804,6 +1804,12 @@ proposta  pendente     [Registrar decisão] [Recusar]
 
 ## SCREEN 07 Goals · PRD · PD-020
 
+**Vigente desde 2026-10-22 (PD-213)** · acrescenta: Nova meta tem "Gerenciar métricas" (leva a Dados da empresa ›
+Métricas), as métricas suas no grupo "Suas métricas" e, para a métrica padrão, **Campanhas**: "A conta toda" (a meta de
+sempre, que vira achado) ou "Só {tipo}" (pela taxonomia; fica nos cartões e não vira achado). A seção **Por tipo de
+campanha e suas métricas** mostra essas metas no mesmo cartão das outras (valor até ontem, régua, ritmo, Editar e
+Excluir), e as do próximo mês numa lista; o rodapé diz que contam só as campanhas do recorte.
+
 **Vigente desde 2026-10-20 (PD-150)** · prevalece sobre o que vem abaixo onde divergir.
 Purpose: definir as metas do mês conversando ou aceitando as recomendações, e ver onde o mês vai fechar.
 User sees: 1 h1, resumo e Nova meta · 2 faixa ou lacuna da fonte · 3 **Definir conversando**: a caixa única com três pedidos prontos ("sugira as metas pelo meu histórico", "quero gastar até R$ 3.000 este mês"…); a IA propõe as metas com o porquê de cada uma, e cada uma se aceita (Aceitar · "Aceitar as N metas"); IA desligada: o que falta, com o caminho · 4 o visual: a **cascata da meta** principal (Atual → Meta → MTD → Tendência → Previsão), o **progresso de cada meta** com o ritmo, e a variação por dia contra a meta (o acumulado contra a linha reta nas de volume; o valor do dia contra o alvo nas de custo e taxa) · 5 a tabela das metas · 6 **Sem meta · N**, com "Aceitar as N sugestões", Usar e Definir · 7 só quando alguém desligou uma regra antes: "A regra de detecção “…” foi desligada antes nesta empresa. Voltar ao padrão". O cartão Regras de detecção sai: a detecção segue rodando no banco com o padrão.
@@ -4346,6 +4352,12 @@ Decision log
   linha e "Mudar em Dados da empresa"), Métricas (o catálogo de hoje, só leitura) e Taxonomia (saiu do diálogo de
   Dashboards para a página). Ficam para as próximas fatias: o resultado por tipo de campanha, a métrica por fórmula e o
   padrão de nomes (PD-213).
+- 2026-10-22 — **Suas métricas (PD-213).** Status: Implementado. Na aba Métricas, embaixo do catálogo: a tabela das
+  métricas da empresa (nome, a fórmula por escrito, melhor maior ou menor e em quantas metas é usada) e, para o
+  Administrador, Nova métrica, Editar e Arquivar. O diálogo: nome, a conta (uma métrica, ÷ ou − outra), "Só as
+  campanhas do tipo", "Com no nome", a unidade (sugerida pela fórmula até a pessoa escolher) e melhor maior ou menor,
+  com a fórmula por escrito enquanto monta ("Conversões, das campanhas de Vendas."). Arquivada, sai de Nova meta e as
+  metas que a usam continuam.
 
 ## Inventário de telas
 

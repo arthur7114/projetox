@@ -11,6 +11,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { SuasMetricas } from "@/features/dados/suas-metricas"
 import { TaxonomiaDaEmpresa } from "@/features/dados/taxonomia"
 import { useMetasReais, type IdDaMeta } from "@/lib/conta/dados"
 import { salvarContexto, useContextoDaEmpresa } from "@/lib/conta/empresa"
@@ -97,7 +98,7 @@ function DadosDaEmpresa({ empresa }: { empresa: EmpresaReal }) {
         <AbaDoResultado empresa={empresa} avisar={avisar} />
       </TabsContent>
       <TabsContent value="metricas">
-        <AbaDasMetricas empresa={empresa} />
+        <AbaDasMetricas empresa={empresa} avisar={avisar} />
       </TabsContent>
       <TabsContent value="taxonomia">
         <TaxonomiaDaEmpresa empresa={empresa.id} avisar={avisar} />
@@ -181,7 +182,7 @@ function AbaDoResultado({ empresa, avisar }: { empresa: EmpresaReal; avisar: (te
 }
 
 /** As métricas da empresa (PD-212): o nome no vocabulário dela, como se calcula e onde é usada. */
-function AbaDasMetricas({ empresa }: { empresa: EmpresaReal }) {
+function AbaDasMetricas({ empresa, avisar }: { empresa: EmpresaReal; avisar: (texto: string) => void }) {
   const defs = metricas(empresa.vocabulario)
   const { dados: metas } = useMetasReais(empresa.id)
   const comMeta = new Set<IdDaMetrica>(metricasComMeta(empresa.vocabulario))
@@ -230,6 +231,7 @@ function AbaDasMetricas({ empresa }: { empresa: EmpresaReal }) {
             })}
           </TableBody>
         </Table>
+        <SuasMetricas empresa={empresa} avisar={avisar} />
       </CardContent>
     </Card>
   )

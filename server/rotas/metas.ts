@@ -49,7 +49,7 @@ const mesCorrente = () => `${hojeNoFuso("America/Sao_Paulo").slice(0, 8)}01`
 /** O primeiro dia do próximo mês: do dia 1, 31 dias à frente cai sempre no mês seguinte. */
 const proximoMes = () => `${somarDias(mesCorrente(), 31).slice(0, 8)}01`
 /** O mês pedido (PD-205): sem mês, o corrente; com mês, só o corrente ou o próximo. Outro (o passado) é inválido. */
-function mesPedido(mes: string | undefined | null): string | null {
+export function mesPedido(mes: string | undefined | null): string | null {
   if (!mes) return mesCorrente()
   return Mes.safeParse(mes).success && (mes === mesCorrente() || mes === proximoMes()) ? mes : null
 }
