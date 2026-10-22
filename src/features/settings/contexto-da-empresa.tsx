@@ -1,5 +1,6 @@
 import { Check } from "lucide-react"
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react"
+import { Link } from "react-router"
 
 import { useConta } from "@/app/use-conta"
 import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
@@ -7,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
@@ -402,22 +402,13 @@ function EditarDossie({
               <span id="ctx-vocab" className="text-muted-foreground sm:pt-2">
                 Resultado da mídia
               </span>
-              <div className="flex flex-col gap-1.5">
-                <RadioGroup value={r.vocabulario} onValueChange={(v) => setR((x) => ({ ...x, vocabulario: v as Escolha }))} aria-labelledby="ctx-vocab" className="flex flex-wrap gap-x-6 gap-y-2 pt-2">
-                  {[{ id: "automatico" as const, titulo: "Automático", nota: notaDoResultado("automatico", contexto.vocabulario) }, ...VOCABULARIOS].map((v) => (
-                    <span key={v.id} className="flex items-center gap-2">
-                      <RadioGroupItem value={v.id} id={`ctx-${v.id}`} aria-describedby={`ctx-${v.id}-nota`} />
-                      <Label htmlFor={`ctx-${v.id}`} className="font-normal">
-                        {v.titulo}
-                      </Label>
-                      <span id={`ctx-${v.id}-nota`} className="sr-only">
-                        {v.nota}
-                      </span>
-                    </span>
-                  ))}
-                </RadioGroup>
-                <span className="text-xs text-muted-foreground">{notaDoResultado(r.vocabulario, contexto.vocabulario)} Trocar refaz os achados com o novo nome.</span>
-              </div>
+              {/* O resultado mudou para Dados da empresa (PD-212): um lugar só para o que as outras telas contam. */}
+              <p aria-labelledby="ctx-vocab" className="flex flex-col gap-1 sm:pt-2">
+                <span>{contexto.vocabularioAutomatico ? notaDoResultado("automatico", contexto.vocabulario) : `${tituloDe(contexto.vocabulario)}, escolhido à mão.`}</span>
+                <Link to="/data?aba=resultado" className="w-fit text-xs font-medium text-link underline-offset-4 hover:underline">
+                  Mudar em Dados da empresa
+                </Link>
+              </p>
 
               {dossie && (
                 <>

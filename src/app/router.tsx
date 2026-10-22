@@ -19,6 +19,7 @@ export const router = createBrowserRouter(comErroDaTela([
       { path: "dashboards/novo", lazy: () => import("@/features/dashboards/create-dashboard-screen").then((m) => ({ Component: m.CreateDashboardScreen })), HydrateFallback: () => null },
       // Editar um dashboard (PD-210): o mesmo editor do Criar, partindo dele.
       { path: "dashboards/:dashboardId/editar", lazy: () => import("@/features/dashboards/create-dashboard-screen").then((m) => ({ Component: m.CreateDashboardScreen })), HydrateFallback: () => null },
+      { path: "data", lazy: () => import("@/features/dados/dados-screen").then((m) => ({ Component: m.DadosScreen })), HydrateFallback: () => null },
       { path: "dashboards/:dashboardId", lazy: () => import("@/features/dashboards/dashboard-screen").then((m) => ({ Component: m.DashboardScreen })), HydrateFallback: () => null },
       { path: "performance", lazy: () => import("@/features/performance/performance-screen").then((m) => ({ Component: m.PerformanceScreen })), HydrateFallback: () => null },
       { path: "performance/campaigns/:campaignId", lazy: () => import("@/features/performance/campaign-detail-screen").then((m) => ({ Component: m.CampaignDetailScreen })), HydrateFallback: () => null },

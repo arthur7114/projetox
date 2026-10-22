@@ -48,6 +48,8 @@ export const nav: NavEntry[] = [
     icon: Settings,
     children: [
       { title: "Integrações", to: "/integrations" },
+      // O que conta como resultado, as métricas e a taxonomia (PD-212).
+      { title: "Dados da empresa", to: "/data" },
       { title: "Configurações", to: "/settings", also: ["/onboarding"] },
     ],
   },

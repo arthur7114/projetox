@@ -589,7 +589,13 @@ function Metas({ empresa, conexao }: { empresa: EmpresaReal; conexao: Conexao | 
                 />
               </div>
               <div className="flex flex-col gap-2">
-                <Label htmlFor="meta-metrica">Métrica</Label>
+                <span className="flex items-baseline justify-between gap-2">
+                  <Label htmlFor="meta-metrica">Métrica</Label>
+                  {/* De onde vêm as métricas e como cada uma se calcula (PD-212). */}
+                  <Link to="/data?aba=metricas" className="text-xs font-medium text-link underline-offset-4 hover:underline">
+                    Gerenciar métricas
+                  </Link>
+                </span>
                 <Select
                   value={dialogo.metrica}
                   onValueChange={(v) => {

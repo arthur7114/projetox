@@ -20,7 +20,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { TagDeVariacao } from "@/components/widgets/tom"
 import { ExcluirDialog, RenomearDialog, type Alvo } from "@/features/dashboards/components/dialogos"
-import { TaxonomiaDialog } from "@/features/dashboards/components/taxonomia-dialog"
 import { recomendar } from "@/features/dashboards/recomendar"
 import { diaDoInstante, fontesDaLinha, nomesDasFontes, precisaDe, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
@@ -65,7 +64,6 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
   const [excluir, setExcluir] = useState<Alvo | null>(null)
   const [pedido, setPedido] = useState("")
   const [tema, setTema] = useState<TemaDoModelo | "todos">("todos")
-  const [taxonomia, setTaxonomia] = useState(false)
   const favoritos = useFavoritos("dashboards")
   const moeda = dados?.fonte.meta?.moeda ?? "BRL"
   const dadoAte = textoDoDadoAte(dados?.dadoAte ?? null)
@@ -119,9 +117,10 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
         acoes={
           <>
             {temDado(conexao) && (
-              <Button size="sm" variant="ghost" onClick={() => setTaxonomia(true)}>
+              // A taxonomia mora em Dados da empresa (PD-212): vale em todas as telas, não só aqui.
+              <Link to="/data?aba=taxonomia" className={cn(buttonVariants({ size: "sm", variant: "ghost" }))}>
                 Taxonomia das campanhas
-              </Button>
+              </Link>
             )}
             <Link to="/dashboards/novo" ref={criarRef} className={cn(buttonVariants({ size: "sm", variant: "outline" }))}>
               Criar dashboard
@@ -312,16 +311,6 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
         </div>
       )}
 
-      <TaxonomiaDialog
-        empresa={empresa.id}
-        open={taxonomia}
-        onOpenChange={setTaxonomia}
-        onSalvo={(n) => {
-          setTaxonomia(false)
-          setNota(`Taxonomia salva: ${n} ${n === 1 ? "campanha" : "campanhas"}.`)
-          void recarregar()
-        }}
-      />
       <RenomearDialog
         empresa={empresa.id}
         alvo={renomear}
