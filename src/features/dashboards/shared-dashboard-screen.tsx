@@ -1,14 +1,16 @@
+import { X } from "lucide-react"
 import { m } from "motion/react"
 import { useEffect, useState } from "react"
 import { useParams } from "react-router"
 
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message"
 import { CaixaDeConversa } from "@/components/conversa/caixa-de-conversa"
-import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
 import { BarrasDaMarca, SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { CURVA, DURACAO } from "@/components/movimento/tokens"
+import { BolinhaDaIa, PAINEL_FLUTUANTE } from "@/components/shell/bolinha-da-ia"
 import { BrandWordmark } from "@/components/shell/brand-mark"
 import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { EsqueletoDeDashboard, GradeDePecas } from "@/features/dashboards/components/pecas"
 import { FraseDoTopo } from "@/features/dashboards/components/topo"
@@ -25,8 +27,8 @@ import { TIPO } from "@/styles/tipo"
 // quem recebe pergunta sobre o dashboard e a IA do dono do link responde, até o limite de perguntas do link.
 //
 // Passada visual (PD-162 · PD-163 · PD-170): a mesma pele do dashboard da plataforma. Barra de cima com o logotipo, o
-// h1 com a frase de dado (os números rolam), a leitura do período, as peças (o dado se move: o gráfico desenha, o número rola), a conversa no pé, na coluna de
-// leitura, e o rodapé "Feito com The Growth".
+// h1 com a frase de dado (os números rolam), a leitura do período, as peças (o dado se move: o gráfico desenha, o número
+// rola), a conversa pela bolinha do canto (PD-208) e o rodapé "Feito com The Growth".
 
 /** Página de link: fora dos buscadores enquanto aberta (a API também manda `noindex`). */
 function useSemIndice(titulo: string | null) {
@@ -172,8 +174,8 @@ const ERRO_DA_PERGUNTA: Record<string, string> = {
 }
 
 /**
- * O chat de quem recebe (PD-146), no pé do dashboard e na coluna de leitura (PD-161 · PD-170): pergunta e resposta, com
- * quantas perguntas restam no link. Sem cartão em volta: a conversa não mora em cartão.
+ * O chat de quem recebe (PD-146), pela bolinha do canto (PD-208), como na plataforma: o painel flutua por cima do
+ * dashboard (no celular, a tela inteira), com quantas perguntas restam no link. Fechar não perde a conversa.
  */
 function PerguntarNoLink({ token, restantes: inicial }: { token: string; restantes: number }) {
   const [trocas, setTrocas] = useState<Troca[]>([])
@@ -181,6 +183,7 @@ function PerguntarNoLink({ token, restantes: inicial }: { token: string; restant
   const [restantes, setRestantes] = useState(inicial)
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const [aberto, setAberto] = useState(false)
   const acabou = restantes <= 0
 
   const perguntar = async (pergunta: string) => {
@@ -202,23 +205,30 @@ function PerguntarNoLink({ token, restantes: inicial }: { token: string; restant
     setErro(ERRO_DA_PERGUNTA[r.erro] ?? "Não deu para responder agora. Tente de novo.")
   }
 
+  if (!aberto) return <BolinhaDaIa rotulo="Perguntar à IA sobre este dashboard" trabalhando={enviando} onClick={() => setAberto(true)} />
+
   return (
-    <section aria-labelledby="pergunte-sobre-o-dashboard" data-slot="perguntar-no-link" className={cn(COLUNA_DA_CONVERSA, "flex flex-col gap-3 pt-6")}>
-      <h2 id="pergunte-sobre-o-dashboard" className={TIPO.secao}>
-        Pergunte sobre este dashboard
-      </h2>
-      {trocas.length > 0 && (
-        <div className="flex flex-col gap-4" aria-live="polite">
-          {trocas.map((t, i) => (
-            <m.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: CURVA.chegada }}>
-              <Message from={t.role}>
-                <MessageContent className={t.role === "assistant" ? TIPO.conversa : undefined}>{t.role === "assistant" ? <MessageResponse>{t.texto}</MessageResponse> : t.texto}</MessageContent>
-              </Message>
-            </m.div>
-          ))}
-          {enviando && <SinalDeTrabalho fase="Lendo o dashboard…" />}
-        </div>
-      )}
+    <aside aria-labelledby="pergunte-sobre-o-dashboard" data-slot="perguntar-no-link" className={PAINEL_FLUTUANTE}>
+      <div className="flex h-12 shrink-0 items-center justify-between border-b px-4">
+        <h2 id="pergunte-sobre-o-dashboard" className="text-sm font-semibold">
+          Pergunte sobre este dashboard
+        </h2>
+        <Button variant="ghost" size="icon-sm" onClick={() => setAberto(false)} aria-label="Fechar">
+          <X />
+        </Button>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4" aria-live="polite">
+        {trocas.length === 0 && <p className="text-sm text-muted-foreground">A IA responde só com o que este dashboard mostra, no período do link.</p>}
+        {trocas.map((t, i) => (
+          <m.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: CURVA.chegada }}>
+            <Message from={t.role}>
+              <MessageContent className={t.role === "assistant" ? TIPO.conversa : undefined}>{t.role === "assistant" ? <MessageResponse>{t.texto}</MessageResponse> : t.texto}</MessageContent>
+            </Message>
+          </m.div>
+        ))}
+        {enviando && <SinalDeTrabalho fase="Lendo o dashboard…" />}
+      </div>
+      <div className="flex shrink-0 flex-col gap-2 border-t px-4 py-3">
       {erro && (
         <p role="alert" className="text-xs text-bad">
           {erro}
@@ -236,8 +246,10 @@ function PerguntarNoLink({ token, restantes: inicial }: { token: string; restant
         sugestoes={trocas.length || acabou ? [] : ["O que mais mudou no período?", "Qual campanha puxou o resultado?"]}
         onSugestao={(s) => void perguntar(s)}
         sugestoesAbaixo
-        rodape={acabou ? "Sem perguntas restantes neste link." : `${restantes} ${restantes === 1 ? "pergunta restante" : "perguntas restantes"} neste link. A IA responde só com o que o dashboard mostra.`}
+        rodape={acabou ? "Sem perguntas restantes neste link." : `${restantes} ${restantes === 1 ? "pergunta restante" : "perguntas restantes"} neste link.`}
+        autoFoco
       />
-    </section>
+      </div>
+    </aside>
   )
 }

@@ -1,3 +1,4 @@
+import type { FileUIPart } from "ai"
 import { AnimatePresence, m, useReducedMotion } from "motion/react"
 import { ArrowUp, Search, Star, X } from "lucide-react"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
@@ -31,6 +32,7 @@ import {
   type CategoriaDeAgente,
   type EstadoDaAbertura,
 } from "@/lib/conta/agentes"
+import { enviarAnexos, MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM } from "@/lib/conta/anexos"
 import { diaEMes } from "@/lib/conta/mercado"
 import { cn } from "@/lib/utils"
 import { TIPO } from "@/styles/tipo"
@@ -58,6 +60,7 @@ const noMeio = (nome: string) => nome.charAt(0).toLowerCase() + nome.slice(1)
 
 /** Os agentes cujos exemplos viram as sugestões da caixa: os quatro trabalhos mais pedidos. */
 const SUGERIDOS = ["campaign-plan", "media-plan", "creative", "content"]
+const SEM_LEITURA_DE_IMAGEM = "O modelo de IA escolhido pelo espaço não lê imagens."
 
 /** O tempo em que o nome do agente escolhido fica à vista antes de a conversa abrir. */
 const TEMPO_DO_NOME = 760
@@ -117,6 +120,7 @@ export function NovaConversa() {
   const contexto = useNomesDoContexto(empresa.id, contextoDaUrl(params))
   const sufixo = paramsDoContexto(contexto)
   const iaDesligada = !!ia && !ia.ligada
+  const aceitaImagem = ia?.modelo?.imagem !== false
   const paraOAgente = (id: string) => `/agents/${id}${sufixo ? `?${sufixo}` : ""}`
 
   const agentes = useMemo(() => {
@@ -147,21 +151,41 @@ export function NovaConversa() {
 
   useAskScreenContext("Agentes", catalogo ? [`${catalogo.agentes.length} agentes`] : undefined)
 
-  /** Abre a conversa com o agente e o pedido já enviado (o pedido vai no estado da navegação, não na URL). */
-  const abrir = (agente: string, texto: string, encaminhado: boolean) => navigate(paraOAgente(agente), { state: { pedido: texto, encaminhado } satisfies EstadoDaAbertura })
+  /**
+   * Abre a conversa com o agente e o pedido já enviado (o pedido vai no estado da navegação, não na URL), com as imagens
+   * já enviadas (PD-209).
+   */
+  const abrir = (agente: string, texto: string, encaminhado: boolean, arquivos: FileUIPart[] = []) =>
+    navigate(paraOAgente(agente), { state: { pedido: texto, encaminhado, ...(arquivos.length ? { arquivos } : {}) } satisfies EstadoDaAbertura })
 
   /** O nome do agente entra na linha de status e, um instante depois, a conversa abre com ele. */
-  const chamar = (agente: AgenteNaTela, texto: string, encaminhado: boolean) => {
+  const chamar = (agente: AgenteNaTela, texto: string, encaminhado: boolean, arquivos: FileUIPart[] = []) => {
     setAviso(null)
     setChamada({ fase: "chamando", agente })
-    abertura.current = window.setTimeout(() => abrir(agente.id, texto, encaminhado), reduzido ? 0 : TEMPO_DO_NOME)
+    abertura.current = window.setTimeout(() => abrir(agente.id, texto, encaminhado, arquivos), reduzido ? 0 : TEMPO_DO_NOME)
   }
 
-  const enviar = async ({ text }: MensagemDaCaixa) => {
+  const enviar = async ({ text, files }: MensagemDaCaixa) => {
     const texto = text.trim().slice(0, 4000)
     if (!texto || chamada || iaDesligada) throw new Error("ocupado")
     setAviso(null)
-    if (destino) return chamar(destino, texto, false)
+    // As imagens sobem antes da escolha do agente: a conversa (ou o Perguntar à IA) recebe só a referência (PD-089).
+    let arquivos: FileUIPart[] = []
+    if (files.length) {
+      if (!aceitaImagem) {
+        setAviso(SEM_LEITURA_DE_IMAGEM)
+        throw new Error("sem_imagem")
+      }
+      setChamada({ fase: "procurando" })
+      const r = await enviarAnexos(empresa.id, files)
+      if (r.erro || r.partes.length === 0) {
+        setChamada(null)
+        setAviso(TEXTO_DO_ERRO_DE_ANEXO[r.erro ?? ""] ?? "Não foi possível enviar a imagem. Tente de novo.")
+        throw new Error(r.erro ?? "anexo")
+      }
+      arquivos = r.partes
+    }
+    if (destino) return chamar(destino, texto, false, arquivos)
     setChamada({ fase: "procurando" })
     const r = await encaminharPedido(empresa.id, texto)
     if (!r.ok) {
@@ -172,13 +196,13 @@ export function NovaConversa() {
     if (r.dados.destino === "copiloto") {
       setChamada(null)
       setPedido("")
-      perguntar(texto)
+      perguntar(texto, arquivos)
       setAviso("Pergunta de número vai ao Perguntar à IA, que responde ao lado com o dado da conta.")
       return
     }
     const escolhido = agenteDe(r.dados.agente)
-    if (escolhido) chamar(escolhido, texto, true)
-    else abrir(r.dados.agente, texto, true)
+    if (escolhido) chamar(escolhido, texto, true, arquivos)
+    else abrir(r.dados.agente, texto, true, arquivos)
   }
 
   /** O exemplo do cartão vai para a caixa, com o agente como destino: a pessoa ajusta e envia. */
@@ -257,6 +281,15 @@ export function NovaConversa() {
                   placeholder={`Peça algo ou descreva o problema da ${empresa.nome}…`}
                   rotulo="Pedido para os agentes"
                   grande
+                  anexos={{
+                    aceita: TIPOS_DE_IMAGEM,
+                    maximo: MAXIMO_DE_ANEXOS,
+                    tamanho: TAMANHO_MAXIMO,
+                    leImagem: aceitaImagem,
+                    semLeitura: SEM_LEITURA_DE_IMAGEM,
+                    onErro: (codigo, mensagem) => setAviso(aceitaImagem ? (TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem) : SEM_LEITURA_DE_IMAGEM),
+                    naPagina: true,
+                  }}
                   autoFoco={typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches}
                   // Sobre o oceano a caixa é o objeto mais elevado (sombra de nível 3) e o foco é ciano, a cor que
                   // sinaliza no escuro (direção visual de 20/10 › Agentes).

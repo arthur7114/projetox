@@ -317,18 +317,20 @@ function Conversa({ empresa, ia, de, origem, titulo, lerIa }: { empresa: Empresa
         leImagem,
         semLeitura: SEM_LEITURA_DE_IMAGEM,
         onErro: (codigo, mensagem) => setErroDoAnexo(leImagem ? (TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem) : SEM_LEITURA_DE_IMAGEM),
+        naPagina: true,
       }}
     />
   )
 
   // Vindo da lista (16 · PD-145): o pedido escrito lá sai sozinho, uma vez.
   const location = useLocation()
-  const pedidoDaLista = (location.state as { pedido?: unknown } | null)?.pedido
+  const daLista = location.state as { pedido?: unknown; arquivos?: FileUIPart[] } | null
+  const pedidoDaLista = daLista?.pedido
   const pedidoEnviado = useRef(false)
   useEffect(() => {
     if (pedidoEnviado.current || typeof pedidoDaLista !== "string" || !pedidoDaLista.trim() || de) return
     pedidoEnviado.current = true
-    void enviar(pedidoDaLista).catch(() => undefined)
+    void enviar(pedidoDaLista, Array.isArray(daLista?.arquivos) ? daLista.arquivos : []).catch(() => undefined)
     navigate(".", { replace: true, state: null })
   })
 

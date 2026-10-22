@@ -28,6 +28,7 @@ export default function CriarConversando({
   return (
     <ConversaNaTela
       api={`/api/empresas/${empresa}/relatorios/conversar`}
+      empresa={empresa}
       id="conversa-do-relatorio"
       rotulo="Descreva o relatório"
       placeholder="Ex.: um relatório semanal para a diretoria"

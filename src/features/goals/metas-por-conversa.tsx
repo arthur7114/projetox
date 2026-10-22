@@ -32,6 +32,7 @@ export default function MetasPorConversa({
   return (
     <ConversaNaTela
       api={`/api/empresas/${empresa}/metas/conversar`}
+      empresa={empresa}
       id="conversa-das-metas"
       rotulo="Diga o que quer alcançar este mês"
       placeholder={"Ex.: quero 300 resultados gastando até R$ 3.000"}

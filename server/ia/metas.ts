@@ -2,6 +2,7 @@ import { Agent } from "@mastra/core/agent"
 import { createTool } from "@mastra/core/tools"
 import { z } from "zod"
 
+import type { ConteudoDoUsuario } from "./anexos.js"
 import { comCache, criarModelo, OPCOES, somarUso, type IaPronta, type PassoDoModelo, type Uso } from "./modelo.js"
 import { hojeEmBrasilia, VOZ, type Vocabulario } from "./textos.js"
 
@@ -54,7 +55,7 @@ function instrucoes(c: ContextoDasMetas): string {
   ].join("\n")
 }
 
-export async function conversarSobreMetas(ia: IaPronta, c: ContextoDasMetas, historico: TurnoDasMetas[], pedido: string, uso: Uso, abortSignal?: AbortSignal): Promise<{ entrega: EntregaDasMetas | null; texto: string }> {
+export async function conversarSobreMetas(ia: IaPronta, c: ContextoDasMetas, historico: TurnoDasMetas[], pedido: ConteudoDoUsuario, uso: Uso, abortSignal?: AbortSignal): Promise<{ entrega: EntregaDasMetas | null; texto: string }> {
   let entrega: EntregaDasMetas | null = null
   const permitidas = new Set(c.linhas.map((l) => l.metrica))
   const linhas = new Map(c.linhas.map((l) => [l.metrica, l]))

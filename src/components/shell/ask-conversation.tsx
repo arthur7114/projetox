@@ -64,6 +64,8 @@ export type AskConversationProps = {
   /** No expandido, abrir uma entidade citada fecha a conversa (a tela atrás não aparece). */
   onNavigate?: () => void
   wide?: boolean
+  /** O painel está aberto: o arquivo solto na janela vem para esta conversa (PD-209). */
+  soltarNaJanela?: boolean
   autoFocus?: boolean
   /** Sem a IA ligada: a pergunta não sai (PD-088). */
   bloqueado: boolean
@@ -81,7 +83,7 @@ export type AskConversationProps = {
 // contexto fixado na abertura, [Atualizar contexto] deixa rastro, status operacional (as consultas) em vez
 // de raciocínio, resposta no padrão de evidência com "Para aprofundar" e avaliação (PD-056), "não sei" honesto.
 // A pergunta pode levar imagens (PD-089): colar, arrastar ou o clipe, até 4.
-export function AskConversation({ chat, company, period, onSend, enviando, onPersist, onNewConversation, onNavigate, wide = false, autoFocus = false, bloqueado, nota, sugestoes, leImagem, rodape }: AskConversationProps) {
+export function AskConversation({ chat, company, period, onSend, enviando, onPersist, onNewConversation, onNavigate, wide = false, autoFocus = false, bloqueado, nota, sugestoes, leImagem, rodape, soltarNaJanela = false }: AskConversationProps) {
   const { messages, status, stop, setMessages } = useChat<MensagemDaIa>({ chat })
   const { screen, pinned, repin } = useAskContext()
   const ctx = pinned ?? screen
@@ -288,6 +290,7 @@ export function AskConversation({ chat, company, period, onSend, enviando, onPer
             semLeitura: SEM_LEITURA_DE_IMAGEM,
             onErro: (codigo, mensagem) => setErroDoAnexo(leImagem ? (TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem) : SEM_LEITURA_DE_IMAGEM),
             alvo: raiz,
+            naPagina: soltarNaJanela,
           }}
           rodape={rodape}
           dica

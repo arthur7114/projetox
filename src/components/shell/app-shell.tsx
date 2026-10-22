@@ -8,6 +8,7 @@ import { AppSidebar } from "@/components/shell/app-sidebar"
 import { AskContextProvider, useAskContext } from "@/components/shell/ask-context"
 import { AskPanelDaEmpresaReal } from "@/components/shell/ask-panel-empresa-real"
 import { AskPanelSemEmpresa } from "@/components/shell/ask-panel-sem-dado"
+import { BolinhaDaIa } from "@/components/shell/bolinha-da-ia"
 import { CommandMenu } from "@/components/shell/command-menu"
 import { FalhaDeLeitura } from "@/components/domain/falha-de-leitura"
 import { TrocaDeRota } from "@/components/movimento/troca-de-rota"
@@ -72,8 +73,14 @@ function AvisoDaConta() {
 /** O vídeo do criativo que toca no cartão (PD-160): pela API, com a sessão, da empresa aberta. */
 const buscarVideo = (anuncio: string) => (empresaAberta ? videoDoCriativo(empresaAberta.id, anuncio) : Promise.resolve(null))
 
+/** A bolinha do Perguntar à IA (PD-208): some com o painel aberto e na tela que tem a própria conversa (o Início · PD-135). */
+function BolinhaDaShell() {
+  const { open, setOpen, conversaNaTela } = useAskContext()
+  if (open || conversaNaTela) return null
+  return <BolinhaDaIa atalho="/" onClick={() => setOpen(true)} />
+}
+
 function Frame() {
-  const { open, expanded } = useAskContext()
   return (
     <VideoDoCriativo.Provider value={buscarVideo}>
     {/* Barra lateral de 248px (direção visual › 3.7); recolhida, 48px. */}
@@ -87,7 +94,8 @@ function Frame() {
         Pular para o conteúdo
       </a>
       <AppSidebar />
-      <div className={cn("flex min-h-svh min-w-0 flex-1 flex-col transition-[padding] duration-200", open && !expanded && "lg:pr-[360px]")}>
+      {/* O painel da IA flutua por cima da tela (PD-208): o conteúdo não encolhe quando ele abre. */}
+      <div className="flex min-h-svh min-w-0 flex-1 flex-col">
         {/* O header fica fora do <main> para ser o landmark banner; SidebarInset é o único <main>. */}
         <AppHeader />
         {/* Margem da página (PD-162): 24px, 32 a partir de `xl`, em `--margem-pagina`, que as telas de conversa usam para
@@ -102,6 +110,7 @@ function Frame() {
         </SidebarInset>
       </div>
       {empresaAberta ? <AskPanelDaEmpresaReal empresa={empresaAberta} /> : <AskPanelSemEmpresa />}
+      <BolinhaDaShell />
       <CommandMenu />
     </SidebarProvider>
     </VideoDoCriativo.Provider>

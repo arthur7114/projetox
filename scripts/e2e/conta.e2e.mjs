@@ -1701,8 +1701,8 @@ try {
   await a.waitForURL(semPeriodo(/\/dashboards\/marketing$/))
   ok(await visivel(a.getByRole("heading", { name: "Marketing", level: 1 })), "abrir o predefinido")
   ok(await visivel(a.getByRole("table", { name: "Campanhas" }).getByText("Prospecção").first(), 15000), "as peças calculadas no servidor com o dado da Meta Ads")
-  // O pé do dashboard (PD-170): a caixa de conversa de verdade, nunca o retângulo do carregamento.
-  ok(await visivel(a.getByRole("textbox", { name: "Pergunte sobre este dashboard" })), "o pé do dashboard com a caixa de conversa")
+  // Perguntar sobre o dashboard é pela bolinha do canto (PD-208): a caixa do pé saiu, e o cabeçalho não tem mais o botão.
+  ok(await visivel(a.locator('[data-slot="bolinha-da-ia"]')) && !(await a.getByRole("textbox", { name: "Pergunte sobre este dashboard" }).count()) && !(await a.getByRole("banner").getByRole("button", { name: "Perguntar à IA" }).count()), "o dashboard com a bolinha da IA no canto, sem a caixa do pé (PD-208)")
   // O gráfico que se desenha termina desenhado (PD-163): a linha inteira, sem o tracejado da animação.
   ok(await graficosInteiros(a), "Investimento e resultado por dia terminam desenhados")
   await a.screenshot({ path: `${FOTOS}/16.1-predefinido.png`, fullPage: true })
@@ -1775,12 +1775,15 @@ try {
   ok(await visivel(quemRecebe.getByRole("list", { name: "CPA por campanha, do menor ao maior" }).getByText("Prospecção")), "com os números vivos da Meta Ads")
   ok(await miniaturaCarregada(quemRecebe.locator('[data-tipo="grade_criativos"]')), "o link público mostra os criativos com a miniatura, sem login (PD-160)")
   ok(!(await quemRecebe.locator('[data-tipo="grade_criativos"] video').count()), "sem tocar o vídeo de quem não está logado")
+  // A conversa do link é pela bolinha do canto (PD-208): o painel flutua por cima do dashboard.
+  await quemRecebe.getByRole("button", { name: "Perguntar à IA sobre este dashboard" }).click()
   ok(await visivel(quemRecebe.getByRole("textbox", { name: "Pergunte sobre este dashboard" })) && !(await quemRecebe.getByRole("button", { name: "Ditar por voz" }).count()), "no navegador sem reconhecimento de fala, o microfone some e a caixa segue")
   const linkComDitado = await ctxA.newPage()
   await linkComDitado.goto(linkPublico)
+  await linkComDitado.getByRole("button", { name: "Perguntar à IA sobre este dashboard" }).click()
   await temMicrofone(linkComDitado, "Pergunte sobre este dashboard", "Link público com IA")
   await linkComDitado.close()
-  ok(await visivel(quemRecebe.getByText(/^Compartilhado por Arthur Brito em .+\. Só leitura\.$/)) && !(await quemRecebe.getByRole("button", { name: "Perguntar à IA" }).count()), "só leitura, fora da shell")
+  ok(await visivel(quemRecebe.getByText(/^Compartilhado por Arthur Brito em .+\. Só leitura\.$/)) && !(await quemRecebe.getByRole("button", { name: "Perguntar à IA", exact: true }).count()), "só leitura, fora da shell")
   ok(!/\/entrar/.test(quemRecebe.url()), "sem pedir login")
   ok(await visivel(quemRecebe.locator('[data-slot="leitura-do-link"]').getByText(/no período\./).first()), "o link abre com a leitura curta do período (PD-146)")
   const perguntaDoLink = quemRecebe.getByRole("textbox", { name: "Pergunte sobre este dashboard" })

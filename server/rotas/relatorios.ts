@@ -11,6 +11,7 @@ import { z } from "zod"
 import type { Ambiente } from "../ambiente.js"
 import { bancoDaPessoa, bancoDoJob, erroDoBanco, tokenDaRequisicao } from "../banco.js"
 import { estadoDaIaDaEmpresa } from "../ia/configuracao.js"
+import { comAnexos } from "../ia/anexos.js"
 import { registrarUso, usoVazio, type IaPronta } from "../ia/modelo.js"
 import { conversarSobreRelatorio } from "../ia/relatorios.js"
 import type { Vocabulario } from "../ia/textos.js"
@@ -241,7 +242,8 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
       messages,
       c.req.raw.signal,
       async () => {
-        const r = await conversarSobreRelatorio(ia, ctx.empresa, historico, texto, uso, c.req.raw.signal)
+        // Com print anexado (o relatório de hoje, um modelo), a imagem vai junto (PD-209).
+        const r = await conversarSobreRelatorio(ia, ctx.empresa, historico, await comAnexos(db, texto, ultima.parts ?? []), uso, c.req.raw.signal)
         const e = r.entrega
         if (e?.tipo === "rascunho") return { texto: e.resumo, partes: [{ tipo: "rascunho", dado: { rascunho: e.rascunho } }] }
         if (e?.tipo === "pergunta") return { texto: e.texto, partes: e.sugestoes.length ? [{ tipo: "suggestions", dado: { items: e.sugestoes } }] : [] }

@@ -3,6 +3,7 @@ import { createTool } from "@mastra/core/tools"
 import { z } from "zod"
 
 import { SECOES } from "../relatorios/tipos.js"
+import type { ConteudoDoUsuario } from "./anexos.js"
 import { comCache, criarModelo, OPCOES, somarUso, type IaPronta, type PassoDoModelo, type Uso } from "./modelo.js"
 import { hojeEmBrasilia, nomes, VOZ, type Vocabulario } from "./textos.js"
 
@@ -74,7 +75,8 @@ export async function conversarSobreRelatorio(
   ia: IaPronta,
   empresa: { nome: string; segmento: string | null; vocabulario: Vocabulario },
   historico: TurnoDoRedator[],
-  pedido: string,
+  /** O pedido, com os prints que a pessoa anexou (PD-209). */
+  pedido: ConteudoDoUsuario,
   uso: Uso,
   abortSignal?: AbortSignal,
 ): Promise<{ entrega: EntregaDoRedator | null; texto: string }> {

@@ -6,8 +6,9 @@ import { Link } from "react-router"
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message"
 import { Shimmer } from "@/components/ai-elements/shimmer"
 import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion"
-import { CaixaDeConversa } from "@/components/conversa/caixa-de-conversa"
+import { CaixaDeConversa, type MensagemDaCaixa } from "@/components/conversa/caixa-de-conversa"
 import { Button } from "@/components/ui/button"
+import { enviarAnexos, MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM } from "@/lib/conta/anexos"
 import { supabase } from "@/lib/conta/cliente"
 
 // A conversa curta dentro de uma tela (PD-105 · PD-147 · PD-150): a caixa única no topo e as trocas logo abaixo, sem
@@ -34,6 +35,7 @@ export function ConversaNaTela({
   rodape,
   rotuloDoAguardo = "Pensando…",
   onErro,
+  empresa,
 }: {
   api: string
   id: string
@@ -49,8 +51,12 @@ export function ConversaNaTela({
   rotuloDoAguardo?: string
   /** O código de erro da API (ia_sem_configuracao, ia_limite_da_reserva…), para a tela dizer o que fazer. */
   onErro?: (codigo: string | null) => void
+  /** A empresa das imagens: com ela, a caixa aceita prints (clipe, colar, arrastar na janela · PD-089 · PD-209). */
+  empresa?: string
 }) {
   const [texto, setTexto] = useState("")
+  const [enviando, setEnviando] = useState(false)
+  const [erroDoAnexo, setErroDoAnexo] = useState<string | null>(null)
   const [transport] = useState(
     () =>
       new DefaultChatTransport<MensagemDaTela>({
@@ -76,6 +82,24 @@ export function ConversaNaTela({
     onErro?.(null)
     setTexto("")
     void sendMessage({ text: q })
+  }
+
+  /** O envio da caixa: as imagens sobem antes e a mensagem leva só a referência. Falhou: texto e imagens ficam. */
+  const enviarDaCaixa = async ({ text, files }: MensagemDaCaixa) => {
+    const q = text.trim()
+    if (!q || busy || bloqueado || enviando) throw new Error("ocupado")
+    setErroDoAnexo(null)
+    if (!files.length || !empresa) return enviar(q)
+    setEnviando(true)
+    const r = await enviarAnexos(empresa, files)
+    setEnviando(false)
+    if (r.erro || !r.partes.length) {
+      setErroDoAnexo(TEXTO_DO_ERRO_DE_ANEXO[r.erro ?? ""] ?? "Não foi possível enviar a imagem. Tente de novo.")
+      throw new Error(r.erro ?? "anexo")
+    }
+    onErro?.(null)
+    setTexto("")
+    void sendMessage({ text: q, files: r.partes })
   }
 
   return (
@@ -121,12 +145,18 @@ export function ConversaNaTela({
         </div>
       )}
       {acima}
+      {erroDoAnexo && (
+        <p role="alert" className="text-xs text-destructive">
+          {erroDoAnexo}
+        </p>
+      )}
       <CaixaDeConversa
         id={id}
         valor={texto}
         onValor={setTexto}
-        onEnviar={(m) => enviar(m.text)}
+        onEnviar={enviarDaCaixa}
         status={status}
+        enviando={enviando}
         onParar={stop}
         bloqueado={bloqueado}
         placeholder={placeholder}
@@ -135,6 +165,18 @@ export function ConversaNaTela({
         onSugestao={enviar}
         sugestoesAbaixo
         rodape={rodape}
+        anexos={
+          empresa
+            ? {
+                aceita: TIPOS_DE_IMAGEM,
+                maximo: MAXIMO_DE_ANEXOS,
+                tamanho: TAMANHO_MAXIMO,
+                leImagem: true,
+                onErro: (codigo, mensagem) => setErroDoAnexo(TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem),
+                naPagina: true,
+              }
+            : false
+        }
       />
       {messages.length > 0 && !busy && (
         <Button variant="ghost" size="xs" className="self-start" onClick={() => setMessages([])}>

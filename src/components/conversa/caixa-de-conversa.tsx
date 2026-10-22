@@ -1,6 +1,7 @@
 import type { ChatStatus } from "ai"
 import { ArrowUp, Mic, Paperclip, Square, X } from "lucide-react"
-import { useEffect, useState, type ReactNode, type RefObject } from "react"
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react"
+import { createPortal } from "react-dom"
 
 import {
   PromptInput,
@@ -44,7 +45,10 @@ export type Anexos = {
   onErro: (codigo: string, mensagem: string) => void
   /** Onde soltar a imagem além do campo (a área da conversa inteira). */
   alvo?: RefObject<HTMLElement | null>
-  /** Soltar a imagem em qualquer ponto da página (a conversa que ocupa a tela, como a do agente). */
+  /**
+   * Soltar a imagem em qualquer ponto da janela, com o aviso "Solte o arquivo para anexar na conversa" (PD-209). Só uma
+   * caixa recebe por vez: a última que ligou isto (o painel da IA aberto vence a caixa da tela).
+   */
   naPagina?: boolean
 }
 
@@ -181,6 +185,73 @@ function SoltarNaConversa({ alvo, desligado }: { alvo: RefObject<HTMLElement | n
     }
   }, [alvo, add, desligado])
   return null
+}
+
+/** As caixas que recebem o arquivo solto na janela, na ordem em que ligaram: só a última recebe (PD-209). */
+const donosDaJanela: symbol[] = []
+const comArquivo = (e: DragEvent) => e.dataTransfer?.types?.includes("Files") ?? false
+
+/**
+ * Arrastar um arquivo para a janela (PD-209): a tela escurece de leve com "Solte o arquivo para anexar na conversa" e o
+ * arquivo vai para esta caixa. O que cai no campo ou na área da conversa já foi tratado lá (`defaultPrevented`).
+ */
+function SoltarNaJanela({ desligado, maximo }: { desligado: boolean; maximo: number }) {
+  const { add } = usePromptInputAttachments()
+  const [arrastando, setArrastando] = useState(false)
+  const atual = useRef({ add, desligado })
+  useEffect(() => {
+    atual.current = { add, desligado }
+  })
+  useEffect(() => {
+    const eu = Symbol("caixa")
+    donosDaJanela.push(eu)
+    const dono = () => donosDaJanela[donosDaJanela.length - 1] === eu
+    let dentro = 0
+    const entrar = (e: DragEvent) => {
+      if (!comArquivo(e) || !dono()) return
+      dentro += 1
+      setArrastando(true)
+    }
+    const sair = (e: DragEvent) => {
+      if (!comArquivo(e) || !dono()) return
+      dentro = Math.max(0, dentro - 1)
+      if (dentro === 0) setArrastando(false)
+    }
+    const sobre = (e: DragEvent) => {
+      if (comArquivo(e) && dono()) e.preventDefault()
+    }
+    const soltar = (e: DragEvent) => {
+      if (!comArquivo(e) || !dono()) return
+      dentro = 0
+      setArrastando(false)
+      if (e.defaultPrevented) return
+      e.preventDefault()
+      if (!atual.current.desligado && e.dataTransfer?.files.length) atual.current.add(e.dataTransfer.files)
+    }
+    window.addEventListener("dragenter", entrar)
+    window.addEventListener("dragleave", sair)
+    window.addEventListener("dragover", sobre)
+    window.addEventListener("drop", soltar)
+    return () => {
+      window.removeEventListener("dragenter", entrar)
+      window.removeEventListener("dragleave", sair)
+      window.removeEventListener("dragover", sobre)
+      window.removeEventListener("drop", soltar)
+      const i = donosDaJanela.indexOf(eu)
+      if (i >= 0) donosDaJanela.splice(i, 1)
+    }
+  }, [])
+  if (!arrastando) return null
+  return createPortal(
+    <div data-slot="soltar-na-janela" className="pointer-events-none fixed inset-0 z-[60] grid place-items-center bg-brand-ocean/30 p-6 backdrop-blur-[2px] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-150">
+      <div className="flex flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-white/70 bg-brand-ocean px-8 py-7 text-center text-white shadow-e3">
+        <Paperclip aria-hidden className="size-6 text-brand-aqua" />
+        <p className="text-base font-semibold">Solte o arquivo para anexar na conversa</p>
+        <p className="text-sm text-brand-cloud/80">Por enquanto, só imagens: PNG, JPG, WebP ou GIF, até {maximo}.</p>
+      </div>
+    </div>,
+    document.body,
+  )
 }
 
 /**
@@ -345,7 +416,6 @@ export function CaixaDeConversa({
         maxFiles={anexos && anexos.leImagem ? anexos.maximo : 0}
         maxFileSize={anexos ? anexos.tamanho : undefined}
         onError={(e) => anexos && anexos.onErro(e.code, e.message)}
-        globalDrop={!!anexos && !!anexos.naPagina && anexos.leImagem && !desligado}
         // A caixa é o objeto mais elevado da tela (direção visual de 20/10 › 3.1): raio de cartão, a sombra de nível 2 e,
         // no foco, a borda azul com o halo.
         className={cn(
@@ -354,6 +424,7 @@ export function CaixaDeConversa({
         )}
       >
         {anexos && anexos.alvo && <SoltarNaConversa alvo={anexos.alvo} desligado={enviando || desligado} />}
+        {anexos && anexos.naPagina && anexos.leImagem && !desligado && <SoltarNaJanela desligado={enviando} maximo={anexos.maximo} />}
         <Cabecalho contexto={contexto} comAnexos={!!anexos} desligadas={enviando} />
         <PromptInputBody>
           <PromptInputTextarea

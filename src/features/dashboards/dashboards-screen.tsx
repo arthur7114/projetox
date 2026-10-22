@@ -1,3 +1,4 @@
+import type { FileUIPart } from "ai"
 import { ArrowRight, ArrowUpRight, MoreHorizontal, Plug, Star } from "lucide-react"
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router"
@@ -23,6 +24,7 @@ import { TaxonomiaDialog } from "@/features/dashboards/components/taxonomia-dial
 import { recomendar } from "@/features/dashboards/recomendar"
 import { diaDoInstante, fontesDaLinha, nomesDasFontes, precisaDe, textoDoDadoAte, textoDoErro } from "@/features/dashboards/textos"
 import { temDado, useConexoes } from "@/features/integrations/conexoes-dados"
+import { MAXIMO_DE_ANEXOS, TAMANHO_MAXIMO, TEXTO_DO_ERRO_DE_ANEXO, TIPOS_DE_IMAGEM } from "@/lib/conta/anexos"
 import { relatorioDoDashboard, TEMAS_DOS_MODELOS, useCentralDeDashboards, type DashboardSalvo, type NumeroDaLinha, type PredefinidoNaLista, type TemaDoModelo } from "@/lib/conta/dashboards"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { formatar } from "@/lib/conta/metricas"
@@ -100,11 +102,11 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
     return () => clearTimeout(t)
   }, [nota])
 
-  /** Enviar abre a conversa que monta o dashboard (16.2), já com o pedido. */
-  const enviar = (texto: string) => {
+  /** Enviar abre a conversa que monta o dashboard (16.2), já com o pedido e as imagens (o print de um dashboard · PD-209). */
+  const enviar = (texto: string, arquivos: FileUIPart[] = []) => {
     const q = texto.trim()
     if (!q) return
-    navigate("/dashboards/novo", { state: { pedido: q } })
+    navigate("/dashboards/novo", { state: { pedido: q, ...(arquivos.length ? { arquivos } : {}) } })
   }
 
   return (
@@ -144,13 +146,22 @@ function Central({ empresa }: { empresa: EmpresaReal }) {
                 id="pedido-de-dashboard"
                 valor={pedido}
                 onValor={setPedido}
-                onEnviar={(m) => enviar(m.text)}
+                onEnviar={(m) => enviar(m.text, m.files)}
                 placeholder="Ex.: quanto custa cada resultado por campanha?"
                 rotulo="O que você quer saber?"
                 sugestoes={pedido ? [] : sugestoes}
                 onSugestao={(s) => setPedido(s)}
                 sugestoesAbaixo
                 rodape={RODAPE_DO_PEDIDO}
+                anexos={{
+                  aceita: TIPOS_DE_IMAGEM,
+                  maximo: MAXIMO_DE_ANEXOS,
+                  tamanho: TAMANHO_MAXIMO,
+                  // Quem lê a imagem é o Criar dashboard (16.2), que diz se o modelo do espaço não lê.
+                  leImagem: true,
+                  onErro: (codigo, mensagem) => setNota(TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem),
+                  naPagina: true,
+                }}
               />
             </Suspense>
           </div>

@@ -24,7 +24,7 @@ links públicos ───────────→ /compartilhado/:token · /c
 ```
 
 - `[Empresa ▾]` (PD-041) lista só as empresas da pessoa, do banco, com o resumo de cada uma (quanto precisa de ação, quantas metas estão fora). "Gerenciar empresas" leva a Configurações › Espaço de trabalho, onde se cria outra (até 3 do plano). Trocar recarrega no mesmo módulo; um detalhe (campanha · produto · achado) volta à lista (PD-042).
-- `Perguntar à IA` é ação global persistente no header de toda tela; abre painel contextual que pode expandir para conversa completa (PD-012). Não é item de navegação. Responde pelo OpenRouter com o modelo do espaço (PD-088) e aceita imagens (PD-089).
+- `Perguntar à IA` é a bolinha do canto inferior direito em toda tela (PD-208; até 22/10, o botão do header · PD-012); abre o painel contextual flutuante, que pode expandir para conversa completa. Não é item de navegação. Responde pelo OpenRouter com o modelo do espaço (PD-088) e aceita imagens (PD-089).
 - `🔔 Notificações` (PD-037 · PD-093) fica ao lado, em toda tela: avisos do banco, por pessoa, da empresa aberta e do espaço (achado novo em Precisa de ação, falha de conexão, saldo baixo ou esgotado, convite aceito, relatório pronto, resumo da IA, certificado, andamento de pedido de serviço). Leva ao item e marca como lida. Não é item de navegação nem destino.
 - Cada tela cuida da própria lacuna de fonte e da própria falha de leitura ("Não foi possível carregar X." com "Tentar de novo"). A lacuna genérica que a shell punha no lugar das telas de dado saiu (PD-087).
 - O navegador guarda só preferência de interface (submenu fechado, visão escolhida, favoritos de agentes, rascunho · PD-087). Saíram o estado das empresas de exemplo, "Restaurar dados de exemplo" e as simulações de falha e de saldo.
@@ -34,7 +34,7 @@ links públicos ───────────→ /compartilhado/:token · /c
 Menu do The Growth OS (PD-103, substitui o da PD-065). ● item · ○ subitem; o pai de um submenu abre e fecha a lista (aberta por padrão).
 
 ```
-APP                                                    [ Perguntar à IA ] · [🔔] em toda tela (PD-012 · PD-037 · PD-093)
+APP                                                    [🔔] no topo · bolinha da IA no canto, em toda tela (PD-037 · PD-093 · PD-208)
 │
 ● Início                      cabine (frase do mês) · conversa cinema · 5 números · cascata da meta · Insights   PD-001 · PD-083 · PD-135 · PD-136 · PD-137 · PD-185 · PD-186
 │   │                         sem dado: Comece por aqui (a mesma lista do /onboarding?passos=1)
@@ -90,7 +90,7 @@ redirecionam: /routines → /reports (`?leitura=` vira `?resumo=`, `?nova=1` abr
 Lacuna de fonte   a tela diz o conector que falta e o que vai mostrar; "Em breve" quando ele não existe   toda tela de dado    PD-095
 Falha de leitura  "Não foi possível carregar X." · [Tentar de novo]                                       toda tela que lê     (FalhaDeLeitura)
 Explorer          visão → métricas + filtros → gráfico → tabela → drill-down                              Desempenho          PD-017
-Perguntar à IA    [Perguntar à IA] → painel (contexto fixado) → expandir · conversas da pessoa · imagens  toda tela           PD-012 · PD-089
+Perguntar à IA    bolinha → painel flutuante (contexto fixado) → expandir · conversas da pessoa · imagens  toda tela      PD-089 · PD-208
 Caixa de conversa uma só: campo · microfone (ditado pt-BR) · imagens · sugestões (components/conversa)   toda conversa       PD-105
 Widgets           um formato e um renderizador (shared/widgets · components/widgets): chat, dashboards, relatórios, link   PD-104
 Conversa          barra de conversas · Nova conversa · busca · grupos por data · renomear · fixar · excluir   Agentes          PD-090
@@ -192,7 +192,7 @@ Serviços ──Solicitar──→ pedido da empresa no banco + e-mail ao time �
 Relatórios ──Novo relatório | Novo resumo da IA──→ agenda e entrega ──execução──→ histórico · 🔔 · e-mail
 Monitor de GEO/AEO ──Abrir o Planejador de conteúdo──→ Planejador de conteúdo · Monitor de GEO/AEO ⇄ Perguntas e marcas
 Configurações ──Comece por aqui──→ /onboarding?passos=1   Configurações › Espaço de trabalho ──Modelo de IA──→ Integrações ?categoria=ia
-Qualquer tela ──[Perguntar à IA]──→ painel contextual ──→ conversa completa
+Qualquer tela ──bolinha da IA──→ painel contextual flutuante ──→ conversa completa
 ```
 
 ## Inteligência — camadas (PD-008) e padrão de evidência (PD-016)

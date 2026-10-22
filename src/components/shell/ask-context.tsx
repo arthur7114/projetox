@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
+import type { FileUIPart } from "ai"
 import { useLocation, useNavigate } from "react-router"
 
 import { empresaAberta } from "@/lib/conta/empresa-aberta"
@@ -33,10 +34,12 @@ type Ctx = {
   setHeader: (patch: Partial<HeaderSelection>) => void
   /**
    * Abre o painel e faz a pergunta numa conversa nova (a primeira tela de Agentes manda ao copiloto a pergunta de número ·
-   * PD-141). O painel lê `pergunta` quando fica pronto e chama `perguntar` com nulo depois de enviar.
+   * PD-141). O painel lê `pergunta` quando fica pronto e chama `perguntar` com nulo depois de enviar. `arquivos`: as
+   * imagens já enviadas (`anexo:<id>` · PD-089 · PD-209), que vão junto com a pergunta.
    */
   pergunta: string | null
-  perguntar: (texto: string | null) => void
+  arquivosDaPergunta: FileUIPart[]
+  perguntar: (texto: string | null, arquivos?: FileUIPart[]) => void
   /** A tela tem a própria caixa de conversa (o Início · PD-135): o botão Perguntar à IA do topo sai, por redundante. */
   conversaNaTela: boolean
   setConversaNaTela: (v: boolean) => void
@@ -55,6 +58,7 @@ export function AskContextProvider({ children }: { children: ReactNode }) {
   const [open, setOpenState] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [pergunta, setPergunta] = useState<string | null>(null)
+  const [arquivosDaPergunta, setArquivosDaPergunta] = useState<FileUIPart[]>([])
   // O período começa no de verdade ("Este mês", até hoje; no dia 1, os últimos 7 dias).
   // Se o endereço já traz `?periodo=` e `?comparar=` (link mandado, recarga), valem eles.
   const [header, setHeaderState] = useState<HeaderSelection>(() => {
@@ -106,17 +110,23 @@ export function AskContextProvider({ children }: { children: ReactNode }) {
     setPinned(c)
   }, [])
   const perguntar = useCallback(
-    (texto: string | null) => {
+    (texto: string | null, arquivos: FileUIPart[] = []) => {
       setPergunta(texto)
+      setArquivosDaPergunta(texto ? arquivos : [])
       if (texto) setOpen(true)
     },
     [setOpen],
   )
   const value = useMemo(
-    () => ({ screen, setScreen, pinned, repin, pinContext, open, setOpen, expanded, setExpanded, header, setHeader, conversaNaTela, setConversaNaTela, conversaPedida, continuarConversa, atenderConversa, pergunta, perguntar }),
-    [screen, pinned, repin, pinContext, open, setOpen, expanded, header, setHeader, conversaNaTela, conversaPedida, continuarConversa, atenderConversa, pergunta, perguntar],
+    () => ({ screen, setScreen, pinned, repin, pinContext, open, setOpen, expanded, setExpanded, header, setHeader, conversaNaTela, setConversaNaTela, conversaPedida, continuarConversa, atenderConversa, pergunta, arquivosDaPergunta, perguntar }),
+    [screen, pinned, repin, pinContext, open, setOpen, expanded, header, setHeader, conversaNaTela, conversaPedida, continuarConversa, atenderConversa, pergunta, arquivosDaPergunta, perguntar],
   )
   return <AskContext.Provider value={value}>{children}</AskContext.Provider>
+}
+
+/** O contexto da shell, ou nulo fora dela (o link público usa a caixa sem a shell). */
+export function useAskContextOpcional() {
+  return useContext(AskContext) ?? null
 }
 
 export function useAskContext() {

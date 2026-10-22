@@ -348,7 +348,7 @@ function Sessao({ mos, agente }: { mos: ValorDoMarketingOs; agente: AgenteNaTela
     const t = window.setTimeout(() => {
       enviouAbertura.current = location.key
       setEncaminhado(!!abertura?.encaminhado)
-      mandar(pedido.slice(0, 4000), [])
+      mandar(pedido.slice(0, 4000), abertura?.arquivos ?? [])
     }, 0)
     return () => window.clearTimeout(t)
     // `mandar` muda a cada render; só a abertura conta.

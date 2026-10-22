@@ -7,6 +7,7 @@ import { Link } from "react-router"
 
 import { useAskContext, type AskScreenContext } from "@/components/shell/ask-context"
 import { AskPanelSemDado, IaDesligada } from "@/components/shell/ask-panel-sem-dado"
+import { PAINEL_FLUTUANTE } from "@/components/shell/bolinha-da-ia"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
@@ -102,7 +103,7 @@ function PainelAberto({ empresa }: { empresa: EmpresaReal }) {
 }
 
 function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaReal; ia: EstadoDaIa; lerSaldo: () => Promise<void>; semMeta: boolean; conexao: Conexao | undefined }) {
-  const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin, conversaPedida, atenderConversa, pergunta, perguntar } = useAskContext()
+  const { open, setOpen, expanded, setExpanded, pinContext, pinned, screen, repin, conversaPedida, atenderConversa, pergunta, arquivosDaPergunta, perguntar } = useAskContext()
   const { periodo, comparar } = usePeriodoReal()
   const ctx = pinned ?? screen
   const [conversas, setConversas] = useState<ConversaSalva[]>([])
@@ -262,6 +263,7 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
   useEffect(() => {
     if (!pergunta || !libs || !chat || bloqueado || enviandoRef.current || respondendo(chat)) return
     const q = pergunta.trim().slice(0, 4000)
+    const imagens = arquivosDaPergunta
     // Fora do corpo do efeito (e cancelável): no modo estrito o efeito roda duas vezes, e a pergunta sai uma só.
     const t = window.setTimeout(() => {
       perguntar(null)
@@ -272,7 +274,7 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
       setAviso(null)
       setIaCaiu(false)
       const at = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
-      void alvo.sendMessage({ parts: [{ type: "text", text: q }], metadata: { at } })
+      void alvo.sendMessage({ parts: [...imagens, { type: "text", text: q }], metadata: { at } })
     }, 0)
     return () => window.clearTimeout(t)
     // `repin` muda a cada tela; só a pergunta nova conta.
@@ -389,6 +391,7 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
           sugestoes={sugestoes}
           leImagem={leImagem}
           rodape={rodape}
+          soltarNaJanela={open}
         />
       </Suspense>
     ) : (
@@ -442,7 +445,7 @@ function Painel({ empresa, ia, lerSaldo, semMeta, conexao }: { empresa: EmpresaR
             </SheetContent>
           </Sheet>
         ) : (
-          <aside className="fixed inset-y-0 right-0 z-30 flex w-full flex-col border-l bg-popover text-popover-foreground shadow-xl sm:max-w-[360px]" role="complementary" aria-label="Perguntar à IA" data-slot="ask-panel">
+          <aside className={PAINEL_FLUTUANTE} role="complementary" aria-label="Perguntar à IA" data-slot="ask-panel">
             <div className="flex h-12 shrink-0 items-center justify-between border-b px-4">
               <span className="text-sm font-semibold">Perguntar à IA</span>
               <div className="flex items-center gap-1">

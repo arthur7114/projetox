@@ -5485,7 +5485,9 @@ contrato 12 (Decision log de 21/10) · convenção do `Empresa ▾` em `screen-c
 
 ## PD-208 — Perguntar à IA pelo botão flutuante
 
-Status: Accepted (a implementar na F1 do plano de 22/10)
+Status: Implementado em parte (22/10, F1): a bolinha, o painel flutuante, o cabeçalho sem o botão, o dashboard sem a
+caixa do pé e o link público com a bolinha. A bandeja na edição vem com o editor (PD-210, F2); as barras trabalhando
+na bolinha fechada, também.
 Date: 2026-10-22
 Revê a PD-012 (a ação no cabeçalho) e o contrato 05.
 
@@ -5511,7 +5513,8 @@ PD-012 · PD-135 · PD-146 · contratos 05, 16.1 e 16.3 · `app-header.tsx` · `
 
 ## PD-209 — Uma caixa de conversa, com anexo em toda conversa e arrastar para a janela
 
-Status: Accepted (a implementar na F1)
+Status: Implementado (22/10, F1), menos o Contexto da empresa: a conversa do dossiê lê o site e não tem rota que leia
+imagem; fica para quando o dossiê ganhar o print.
 Date: 2026-10-22
 Completa a PD-105 (a caixa única).
 

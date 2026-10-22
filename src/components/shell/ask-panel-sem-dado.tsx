@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { Link, useLocation } from "react-router"
 
 import { useAskContext } from "@/components/shell/ask-context"
+import { PAINEL_FLUTUANTE } from "@/components/shell/bolinha-da-ia"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import type { EmpresaReal } from "@/lib/conta/empresa-aberta"
@@ -37,7 +38,7 @@ function PainelSemConversa({ children }: { children: ReactNode }) {
   const { open, setOpen } = useAskContext()
   if (!open) return null
   return (
-    <aside className="fixed inset-y-0 right-0 z-30 flex w-full flex-col border-l bg-popover text-popover-foreground shadow-xl sm:max-w-[360px]" role="complementary" aria-label="Perguntar à IA" data-slot="ask-panel">
+    <aside className={PAINEL_FLUTUANTE} role="complementary" aria-label="Perguntar à IA" data-slot="ask-panel">
       <div className="flex h-12 shrink-0 items-center justify-between border-b px-4">
         <span className="text-sm font-semibold">Perguntar à IA</span>
         <Button variant="ghost" size="icon-sm" onClick={() => setOpen(false)} aria-label="Fechar">

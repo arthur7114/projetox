@@ -11,6 +11,7 @@ import { somarDias } from "../fontes/meta.js"
 import { hojeNoFuso } from "../fontes/sincronizar.js"
 import { estadoDaIaDaEmpresa } from "../ia/configuracao.js"
 import { conversarSobreMetas, type ContextoDasMetas, type LinhaDoContexto, type MetricaDeMeta } from "../ia/metas.js"
+import { comAnexos } from "../ia/anexos.js"
 import { registrarUso, usoVazio } from "../ia/modelo.js"
 import { somar, type Vocabulario } from "../ia/textos.js"
 import { diasNoMes, formatar, metricas, metricasComMeta, nomeDoMes, valorDe } from "../relatorios/formato.js"
@@ -158,7 +159,8 @@ export function rotasDasMetas(app: AppDaApi, mastra: Mastra, ambiente: Ambiente)
       messages,
       c.req.raw.signal,
       async () => {
-        const r = await conversarSobreMetas(ia, contexto, historico, texto, uso, c.req.raw.signal)
+        // Com print anexado, a imagem vai junto (PD-209): a tela de outra ferramenta com as metas, por exemplo.
+        const r = await conversarSobreMetas(ia, contexto, historico, await comAnexos(db, texto, ultima.parts ?? []), uso, c.req.raw.signal)
         const e = r.entrega
         if (e?.tipo === "propostas") return { texto: e.texto, partes: [{ tipo: "propostas", dado: { metas: e.metas } }] }
         if (e?.tipo === "pergunta") return { texto: e.texto, partes: e.sugestoes.length ? [{ tipo: "suggestions", dado: { items: e.sugestoes } }] : [] }

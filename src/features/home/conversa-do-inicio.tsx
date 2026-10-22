@@ -453,6 +453,7 @@ function Conversa({
               leImagem,
               semLeitura: SEM_LEITURA_DE_IMAGEM,
               onErro: (codigo, mensagem) => onAviso(leImagem ? (TEXTO_DO_ERRO_DE_ANEXO[codigo] ?? mensagem) : SEM_LEITURA_DE_IMAGEM),
+              naPagina: true,
             }}
             grande
             // As sugestões da conversa vazia e o modelo, no eixo da caixa (centrados na coluna).

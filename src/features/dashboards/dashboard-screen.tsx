@@ -1,12 +1,10 @@
 import { MoreHorizontal, Plug, Star } from "lucide-react"
-import { lazy, Suspense, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router"
 
-import { COLUNA_DA_CONVERSA } from "@/components/conversa/coluna"
-import { EsqueletoDaCaixa } from "@/components/conversa/esqueleto-da-caixa"
 import { StatusNote } from "@/components/domain/status-note"
 import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
-import { useAskContext, useAskScreenContext } from "@/components/shell/ask-context"
+import { useAskScreenContext } from "@/components/shell/ask-context"
 import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { FaixaDaFonte, LacunaDaFonte } from "@/components/shell/empresa-sem-fonte"
 import { usePeriodoReal } from "@/components/shell/use-periodo-real"
@@ -25,7 +23,6 @@ import { faixa, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import { useFavoritos } from "@/lib/favoritos"
 import { cn } from "@/lib/utils"
-import { TIPO } from "@/styles/tipo"
 
 // 16.1 Dashboard (PD-070 · PD-091 · contrato 16.1): um predefinido ou um personalizado da empresa, com as peças
 // calculadas no servidor para o período e a comparação do topo. Compartilhar cria o link público (16.3); Enviar como
@@ -35,16 +32,8 @@ import { TIPO } from "@/styles/tipo"
 //
 // Passada visual (PD-162 · PD-163 · direção visual › 3.8): embaixo do h1, a frase de dado com os números que rolam; a
 // visão (tipo de campanha e janela) numa faixa que gruda ao rolar; a grade entra por opacidade quando o dado chega e,
-// ao trocar o período ou a visão, ficam na tela até o dado novo chegar (o número rola do valor que estava). No pé,
-// "Pergunte sobre este dashboard": a pergunta vai ao Perguntar à IA com o contexto das peças (PD-170).
-
-/**
- * A caixa de conversa (AI Elements) carrega sob demanda: o dashboard abre sem ela (CLAUDE.md › IA e conversa). O código
- * começa a vir quando o dashboard abre, junto com os números, para a caixa já estar pronta quando o pé aparece.
- */
-const carregarCaixa = () => import("@/components/conversa/caixa-de-conversa")
-const CaixaDeConversa = lazy(() => carregarCaixa().then((m) => ({ default: m.CaixaDeConversa })))
-const SUGESTOES_DO_DASHBOARD = ["O que mais mudou no período?", "Qual campanha puxou o resultado?", "Onde dá para gastar menos?"]
+// ao trocar o período ou a visão, ficam na tela até o dado novo chegar (o número rola do valor que estava). Perguntar sobre o
+// dashboard é pela bolinha do canto, que abre com o contexto das peças (PD-208; a caixa do pé da PD-170 saiu).
 
 /** Fora do menu (PD-044): o caminho leva de volta a Dashboards. */
 const CAMINHO = [{ rotulo: "Dashboards", para: "/dashboards" }]
@@ -141,10 +130,6 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
     const t = setTimeout(() => setNota(null), 4000)
     return () => clearTimeout(t)
   }, [nota])
-  // A caixa do pé vem junto com o dashboard, não só quando os números chegam (sem o retângulo vazio no pé).
-  useEffect(() => {
-    void carregarCaixa().catch(() => undefined)
-  }, [])
 
   if (erro === "nao_encontrado" || erro === "sem_permissao")
     return (
@@ -295,7 +280,6 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
           </div>
         ))}
 
-      {pronto && naTela && <PergunteSobreODashboard titulo={d.titulo} />}
 
       {pronto && (
         <CompartilharDialog
@@ -322,43 +306,6 @@ function Dashboard({ empresa }: { empresa: EmpresaReal }) {
       />
       <ExcluirDialog empresa={empresa.id} alvo={excluir} onClose={() => setExcluir(null)} onDone={() => navigate("/dashboards", { replace: true })} />
     </div>
-  )
-}
-
-/**
- * A conversa no pé do dashboard (PD-170 · Perplexity Finance): a pergunta vai ao Perguntar à IA numa conversa nova, com
- * o contexto da tela (o período e o resumo de cada peça), e a resposta chega com os widgets no painel.
- */
-function PergunteSobreODashboard({ titulo }: { titulo: string }) {
-  const { perguntar } = useAskContext()
-  const [texto, setTexto] = useState("")
-  const enviar = (q: string) => {
-    if (!q.trim()) return
-    perguntar(q.trim())
-    setTexto("")
-  }
-  const placeholder = `Pergunte sobre os números de ${titulo}`
-  return (
-    <section aria-labelledby="pergunte-sobre-o-dashboard" className={cn(COLUNA_DA_CONVERSA, "flex flex-col gap-3 pt-6")}>
-      <h2 id="pergunte-sobre-o-dashboard" className={TIPO.secao}>
-        Pergunte sobre este dashboard
-      </h2>
-      {/* Enquanto o código da caixa chega, a forma dela (papel, texto de ajuda, envio e sugestões), nunca um bloco cinza. */}
-      <Suspense fallback={<EsqueletoDaCaixa placeholder={placeholder} sugestoes={SUGESTOES_DO_DASHBOARD} />}>
-        <CaixaDeConversa
-          id="pergunta-do-dashboard"
-          valor={texto}
-          onValor={setTexto}
-          onEnviar={(m) => enviar(m.text)}
-          placeholder={placeholder}
-          rotulo="Pergunte sobre este dashboard"
-          anexos={false}
-          sugestoes={texto ? [] : SUGESTOES_DO_DASHBOARD}
-          onSugestao={enviar}
-          sugestoesAbaixo
-        />
-      </Suspense>
-    </section>
   )
 }
 

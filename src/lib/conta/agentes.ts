@@ -1,4 +1,4 @@
-import type { UIMessage } from "ai"
+import type { FileUIPart, UIMessage } from "ai"
 import { useEffect, useState } from "react"
 
 import type { Widget } from "@shared/widgets/esquema"
@@ -285,7 +285,8 @@ export type Encaminhamento = { destino: "agente"; agente: string } | { destino: 
 export const encaminharPedido = (empresa: string, texto: string) => chamarApi<Encaminhamento>(`/api/empresas/${empresa}/agentes/encaminhar`, { method: "POST", corpo: { texto } })
 
 /** O pedido que a primeira tela passa à conversa pelo estado da navegação (não vai na URL). */
-export type EstadoDaAbertura = { pedido?: string; encaminhado?: boolean }
+/** O pedido da primeira tela (PD-141), com as imagens já enviadas (`anexo:<id>` · PD-209). */
+export type EstadoDaAbertura = { pedido?: string; encaminhado?: boolean; arquivos?: FileUIPart[] }
 
 /**
  * Para onde "Aplicar com agente" leva (PD-142): o próprio agente quando ele roda; sem a fonte (GA4, loja), o que faz o
