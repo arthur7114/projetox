@@ -8,7 +8,7 @@
 //   google_modo_ia  SERP › Google › Modo IA
 //
 // Cada uma diz o caminho do envio, o da leitura (task_get/advanced) e como tirar do resultado o texto em markdown, as
-// fontes e o modelo. O idioma muda de código entre as APIs (o Modo IA só aceita "pt-BR").
+// fontes e o modelo. O idioma muda de código entre as APIs (o Modo IA e o Gemini só aceitam "pt-BR").
 
 export const MOTORES = ["chatgpt", "gemini", "google_resumo", "google_modo_ia"] as const
 export type Motor = (typeof MOTORES)[number]
@@ -85,7 +85,8 @@ export const DEFINICAO: Record<Motor, Definicao> = {
   gemini: {
     envio: "ai_optimization/gemini/llm_scraper/task_post",
     leitura: (t) => `ai_optimization/gemini/llm_scraper/task_get/advanced/${t}`,
-    idioma: "pt",
+    // A lista do Gemini só tem "Portuguese (Brazil)" (`pt-BR`); "pt" volta 40501 (conferido em 23/10).
+    idioma: "pt-BR",
     maximo: 2000,
     ler: lerLlm,
   },
