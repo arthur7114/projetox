@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "server/email.ts"
+        ],
+        "createdAt": "2026-10-22T19:25:46.072Z",
+        "reason": "Agent: e-mail HTML não lê os tokens do app (comentário em server/email.ts); todos os e-mails já usam Inter com fallback Arial"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "server/email.ts"
+        ],
+        "createdAt": "2026-10-22T19:34:38.268Z",
+        "reason": "Agent: e-mails transacionais em HTML usam Inter com fallback Arial desde antes desta sessão; o app usa Geist/Poppins pelos tokens"
+      }
+    ]
+  }
+}

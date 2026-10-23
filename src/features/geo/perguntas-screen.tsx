@@ -1,15 +1,26 @@
 import { ChevronRight, MoreHorizontal } from "lucide-react"
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react"
 import { Link } from "react-router"
 
 import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { Panel } from "@/components/domain/panel"
+import { StatusNote } from "@/components/domain/status-note"
 import { useAskScreenContext } from "@/components/shell/ask-context"
+import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -18,6 +29,7 @@ import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
 import {
   adicionarPerguntas,
   configurarMonitor,
+  diaDaSemana,
   excluirMarca,
   excluirPergunta,
   excluirTema,
@@ -30,6 +42,7 @@ import {
   sugerirPerguntas,
   textoDoErro,
   useMonitorDeGeo,
+  voltarPerguntas,
   type Marca,
   type MonitorDeGeo,
   type Motor,
@@ -37,57 +50,99 @@ import {
 } from "@/lib/conta/geo"
 import { cn } from "@/lib/utils"
 
-// 17G.1 Perguntas e marcas do Monitor de GEO/AEO (PD-118), como a etapa "Prompts IA para rastrear" do Ubersuggest:
-// temas à esquerda e as perguntas do tema à direita, com as sugestões da IA (5 por tema, do dossiê e do site) para
-// marcar, a pergunta própria e a importação de CSV; o limite é do espaço de trabalho. Abaixo, as marcas acompanhadas
-// (a da empresa e os concorrentes, com apelidos e domínios) e as IAs com a agenda semanal. Brasil e português.
+// 17G.1 Perguntas e marcas do Monitor de GEO/AEO (PD-118 · PD-222), como a etapa "Prompts IA para rastrear" do
+// Ubersuggest: temas à esquerda e as perguntas do tema à direita, com as sugestões da IA (5 por tema, do dossiê e do site)
+// para marcar, a pergunta própria e a importação de CSV. Abaixo, as marcas acompanhadas (a da empresa, com o domínio do
+// site, e os concorrentes, que vêm do Mercado sozinhos) e as IAs com a agenda semanal. Toda escrita confirma na
+// StatusNote do cabeçalho; excluir não pergunta e oferece Desfazer por 8 s (DESIGN.md › Row actions). O contador fala da
+// empresa; o limite do espaço de trabalho só aparece perto de acabar.
 
 export function PerguntasDoGeoScreen() {
   return empresaAberta ? <PerguntasDaEmpresa empresa={empresaAberta} /> : null
 }
 
 const TITULO = "Perguntas e marcas"
+const CAMINHO = [{ rotulo: "Monitor de GEO/AEO", para: "/geo" }]
 const SEM_TEMA = "__sem_tema__"
 
 /** Tema na lista: salvo (com id) ou sugerido pela IA (só o nome, até a pessoa adicionar uma pergunta dele). */
 type TemaNaLista = { chave: string; id: string | null; nome: string; sugeridas: string[] }
 
+/** A confirmação da escrita, com o Desfazer quando há o que desfazer. */
+type Nota = { texto: string; desfazer?: () => Promise<void> }
+type Avisar = (texto: string, desfazer?: () => Promise<void>) => void
+
+function useNota() {
+  const [nota, setNota] = useState<Nota | null>(null)
+  const relogio = useRef<number | undefined>(undefined)
+  const avisar = useCallback<Avisar>((texto, desfazer) => {
+    window.clearTimeout(relogio.current)
+    setNota({ texto, desfazer })
+    relogio.current = window.setTimeout(() => setNota(null), desfazer ? 8000 : 4000)
+  }, [])
+  useEffect(() => () => window.clearTimeout(relogio.current), [])
+  const limpar = useCallback(() => {
+    window.clearTimeout(relogio.current)
+    setNota(null)
+  }, [])
+  return { nota, avisar, limpar }
+}
+
 function PerguntasDaEmpresa({ empresa }: { empresa: EmpresaReal }) {
   const { dados, erro, carregando, recarregar } = useMonitorDeGeo(empresa.id)
-  useAskScreenContext("Monitor de GEO/AEO › Perguntas e marcas", dados ? [`${dados.perguntas.filter((q) => q.ativa).length} perguntas ligadas`] : [])
+  const { nota, avisar, limpar } = useNota()
+  const ligadas = dados ? dados.perguntas.filter((q) => q.ativa).length : 0
+  useAskScreenContext("Monitor de GEO/AEO › Perguntas e marcas", dados ? [`${ligadas} perguntas ligadas`] : [])
   if (carregando && !dados)
     return (
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-8" aria-busy="true">
-        <h1 className="font-display text-2xl font-semibold">{TITULO}</h1>
+        <CabecalhoDaPagina caminho={CAMINHO} titulo={TITULO} resumo={<Skeleton className="h-4 w-72" />} />
         <Skeleton className="h-96" />
       </div>
     )
   if (!dados) return <TelaQueNaoCarregou titulo={TITULO} oque="as perguntas" erro={erro} tentar={recarregar} />
+  const concorrentes = dados.marcas.filter((m) => m.tipo === "concorrente").length
+  const resumo = [
+    `${ligadas} ${ligadas === 1 ? "pergunta ligada" : "perguntas ligadas"} nesta empresa`,
+    `${concorrentes} ${concorrentes === 1 ? "concorrente" : "concorrentes"}`,
+    dados.monitor.ativo && dados.monitor.proximaEm ? `próxima coleta ${diaDaSemana(dados.monitor.proximaEm)}` : "agenda desligada",
+  ].join(" · ")
+  const desfazer = nota?.desfazer
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <header className="flex flex-col gap-1">
-        <nav aria-label="Trilha" className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Link to="/geo" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            Monitor de GEO/AEO
-          </Link>
-          <ChevronRight aria-hidden className="size-3" />
-          <span aria-current="page" className="text-foreground">
-            {TITULO}
-          </span>
-        </nav>
-        <h1 className="font-display text-2xl font-semibold">{TITULO}</h1>
-        <p className="text-sm text-muted-foreground">O que o monitor pergunta às IAs toda semana, no Brasil e em português.</p>
-      </header>
-      <Perguntas empresa={empresa.id} dados={dados} recarregar={recarregar} />
-      <Marcas empresa={empresa.id} dados={dados} recarregar={recarregar} />
-      <IasEAgenda empresa={empresa.id} dados={dados} recarregar={recarregar} />
+      <CabecalhoDaPagina
+        className="relative"
+        caminho={CAMINHO}
+        titulo={TITULO}
+        resumo={resumo}
+        acoes={
+          <StatusNote
+            className={cn("max-sm:static max-sm:mt-0 max-sm:w-full max-sm:justify-start", !nota && "max-sm:hidden")}
+            message={nota?.texto}
+            action={
+              desfazer
+                ? {
+                    label: "Desfazer",
+                    onClick: () => {
+                      limpar()
+                      void desfazer()
+                    },
+                  }
+                : null
+            }
+          />
+        }
+      />
+      <Perguntas empresa={empresa.id} dados={dados} recarregar={recarregar} avisar={avisar} />
+      <Marcas empresa={empresa} dados={dados} recarregar={recarregar} avisar={avisar} />
+      <IasEAgenda empresa={empresa.id} dados={dados} recarregar={recarregar} avisar={avisar} />
     </div>
   )
 }
 
-type Props = { empresa: string; dados: MonitorDeGeo; recarregar: () => Promise<void> }
+type Props = { empresa: string; dados: MonitorDeGeo; recarregar: () => Promise<void>; avisar: Avisar }
 
-function Perguntas({ empresa, dados, recarregar }: Props) {
+function Perguntas({ empresa, dados, recarregar, avisar }: Props) {
   const [sugeridos, setSugeridos] = useState<TemaNaLista[]>([])
   const [aberto, setAberto] = useState<string | null>(null)
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set())
@@ -109,9 +164,24 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
   const existentes = new Set(dados.perguntas.map((q) => q.texto.toLowerCase().trim()))
   const restam = dados.limite.limite - dados.limite.usadas
   const passou = marcadas.size > restam
+  const ligadasAqui = dados.perguntas.filter((q) => q.ativa).length
+  // O limite é do espaço de trabalho (as empresas somam): só aparece perto de acabar, ou quando a marcação passa.
+  const pertoDoLimite = dados.limite.limite > 0 && (dados.limite.usadas + marcadas.size) / dados.limite.limite >= 0.8
 
   const doTema = (t: TemaNaLista | null): Pergunta[] => (t ? dados.perguntas.filter((q) => (t.id ? q.tema === t.id : t.chave === SEM_TEMA && !q.tema)) : [])
   const chaveDe = (tema: string, texto: string) => `${tema}\u0000${texto}`
+
+  const abrirTema = (chave: string) => {
+    setAberto(chave)
+    // No celular as perguntas ficam abaixo da lista: sem rolar até elas, o toque no tema parece não fazer nada.
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => {
+        const alvo = document.getElementById("tema-aberto")
+        alvo?.scrollIntoView({ block: "start", behavior: "smooth" })
+        alvo?.focus({ preventScroll: true })
+      })
+    }
+  }
 
   const sugerir = async (tema?: string) => {
     setSugerindo(tema ?? "todos")
@@ -171,7 +241,7 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
     if (!nome) return
     const chave = dados.temas.find((t) => t.nome.toLowerCase() === nome.toLowerCase())?.id ?? `novo:${nome.toLowerCase()}`
     if (!temas.some((t) => t.chave === chave)) setSugeridos((s) => [...s, { chave, id: null, nome, sugeridas: [] }])
-    setAberto(chave)
+    abrirTema(chave)
     campo.value = ""
     void sugerir(nome)
   }
@@ -193,7 +263,8 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
       titleId="perguntas"
       meta={
         <span className={cn("tabular-nums", (passou || dados.limite.usadas > dados.limite.limite) && "font-medium text-bad")}>
-          {dados.limite.usadas + marcadas.size} de {dados.limite.limite} ligadas no espaço de trabalho
+          {ligadasAqui + marcadas.size} {ligadasAqui + marcadas.size === 1 ? "ligada" : "ligadas"} nesta empresa
+          {pertoDoLimite && `, cabem mais ${Math.max(0, restam - marcadas.size)} no plano`}
         </span>
       }
     >
@@ -233,8 +304,9 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
                     <li key={t.chave}>
                       <button
                         type="button"
-                        onClick={() => setAberto(t.chave)}
+                        onClick={() => abrirTema(t.chave)}
                         aria-current={atual?.chave === t.chave ? "true" : undefined}
+                        title={t.nome}
                         className={cn("flex w-full items-center justify-between gap-2 rounded-[5.2px] px-2.5 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring", atual?.chave === t.chave ? "bg-muted font-medium" : "hover:bg-muted/60")}
                       >
                         <span className="flex min-w-0 flex-col">
@@ -264,6 +336,7 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
           <div className="flex min-w-0 flex-col gap-3 lg:col-span-8">
             {atual ? (
               <TemaAberto
+                empresa={empresa}
                 tema={atual}
                 perguntas={doTema(atual)}
                 marcadas={marcadas}
@@ -277,6 +350,7 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
                 recarregar={recarregar}
                 salvando={salvando}
                 falhar={(t) => setAviso({ tom: "erro", texto: t })}
+                avisar={avisar}
                 aoExcluirTema={() => setAberto(null)}
               />
             ) : (
@@ -303,6 +377,7 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
 }
 
 function TemaAberto(p: {
+  empresa: string
   tema: TemaNaLista
   perguntas: Pergunta[]
   marcadas: Set<string>
@@ -316,23 +391,33 @@ function TemaAberto(p: {
   recarregar: () => Promise<void>
   salvando: boolean
   falhar: (t: string) => void
+  avisar: Avisar
   aoExcluirTema: () => void
 }) {
   const [renomeando, setRenomeando] = useState(false)
   const t = p.tema
+  const nomeDoTema = (id: string | null) => p.temas.find((x) => x.id === id)?.nome ?? null
+  const voltar = async (itens: Pergunta[]) => {
+    const r = await voltarPerguntas(p.empresa, itens.map((q) => ({ texto: q.texto, tema: nomeDoTema(q.tema), origem: q.origem, ativa: q.ativa })))
+    if (!r.ok) p.falhar(textoDoErro(r.erro))
+    await p.recarregar()
+  }
   const ligar = async (q: Pergunta, ativa: boolean) => {
     const r = await mudarPergunta(q.id, ativa, q.tema)
     if (!r.ok) p.falhar(textoDoErro(r.erro))
+    else p.avisar(ativa ? "Pergunta ligada." : "Pergunta desligada.")
     await p.recarregar()
   }
   const mover = async (q: Pergunta, tema: string | null) => {
     const r = await mudarPergunta(q.id, q.ativa, tema)
     if (!r.ok) p.falhar(textoDoErro(r.erro))
+    else p.avisar(tema ? `Pergunta movida para “${nomeDoTema(tema)}”.` : "Pergunta tirada do tema.")
     await p.recarregar()
   }
   const excluir = async (q: Pergunta) => {
     const r = await excluirPergunta(q.id)
     if (!r.ok) p.falhar(textoDoErro(r.erro))
+    else p.avisar("Pergunta excluída.", () => voltar([q]))
     await p.recarregar()
   }
   const renomear = async (e: FormEvent<HTMLFormElement>) => {
@@ -341,13 +426,21 @@ function TemaAberto(p: {
     if (!t.id || !nome) return
     const r = await renomearTema(t.id, nome)
     if (!r.ok) p.falhar(textoDoErro(r.erro))
+    else p.avisar(`Tema renomeado para “${nome}”.`)
     setRenomeando(false)
     await p.recarregar()
   }
   const apagarTema = async () => {
     if (!t.id) return
+    const levadas = p.perguntas
     const r = await excluirTema(t.id)
     if (!r.ok) p.falhar(textoDoErro(r.erro))
+    else
+      p.avisar(
+        levadas.length ? `Tema “${t.nome}” excluído com ${levadas.length} ${levadas.length === 1 ? "pergunta" : "perguntas"}.` : `Tema “${t.nome}” excluído.`,
+        // O tema volta pelo nome, junto com as perguntas; sem pergunta, não há o que trazer.
+        levadas.length ? () => voltar(levadas) : undefined,
+      )
     p.aoExcluirTema()
     await p.recarregar()
   }
@@ -371,7 +464,9 @@ function TemaAberto(p: {
             </Button>
           </form>
         ) : (
-          <h3 className="text-sm font-semibold">{t.chave === SEM_TEMA ? "Perguntas sem tema" : `Perguntas de “${t.nome}”`}</h3>
+          <h3 id="tema-aberto" tabIndex={-1} className="scroll-mt-20 text-sm font-semibold outline-none">
+            {t.chave === SEM_TEMA ? "Perguntas sem tema" : `Perguntas de “${t.nome}”`}
+          </h3>
         )}
         <div className="flex items-center gap-1">
           {t.chave !== SEM_TEMA && (
@@ -384,8 +479,9 @@ function TemaAberto(p: {
               <DropdownMenuTrigger render={<Button size="icon-sm" variant="ghost" aria-label={`Mais ações do tema ${t.nome}`} />}>
                 <MoreHorizontal aria-hidden />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="min-w-56">
                 <DropdownMenuItem onClick={() => setRenomeando(true)}>Renomear</DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onClick={() => void apagarTema()}>
                   Excluir o tema e as perguntas dele
                 </DropdownMenuItem>
@@ -398,38 +494,47 @@ function TemaAberto(p: {
         <Label htmlFor="pergunta-propria" className="sr-only">
           Escreva uma pergunta
         </Label>
-        <Input id="pergunta-propria" name="pergunta" placeholder="Escreva uma pergunta como o cliente faria e aperte Enter" minLength={5} maxLength={300} />
+        <Input id="pergunta-propria" name="pergunta" placeholder="Pergunta como o cliente faria" minLength={5} maxLength={300} />
         <Button type="submit" size="default" variant="outline" disabled={p.salvando}>
           Adicionar
         </Button>
       </form>
       {p.perguntas.length > 0 && (
         <ul className="flex flex-col divide-y" aria-label="Perguntas acompanhadas">
-          {p.perguntas.map((q) => (
-            <li key={q.id} className="flex items-center gap-3 py-2 text-sm">
-              <Switch size="sm" checked={q.ativa} onCheckedChange={(v) => void ligar(q, Boolean(v))} aria-label={`${q.ativa ? "Desligar" : "Ligar"}: ${q.texto}`} />
-              <span className={cn("min-w-0 flex-1", !q.ativa && "text-muted-foreground")}>{q.texto}</span>
-              <DropdownMenu>
-                <DropdownMenuTrigger render={<Button size="icon-xs" variant="ghost" aria-label={`Mais ações: ${q.texto}`} />}>
-                  <MoreHorizontal aria-hidden />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {p.temas
-                    .filter((x) => x.id !== q.tema)
-                    .slice(0, 8)
-                    .map((x) => (
-                      <DropdownMenuItem key={x.id} onClick={() => void mover(q, x.id)}>
-                        Mover para {x.nome}
-                      </DropdownMenuItem>
-                    ))}
-                  {q.tema && <DropdownMenuItem onClick={() => void mover(q, null)}>Tirar do tema</DropdownMenuItem>}
-                  <DropdownMenuItem variant="destructive" onClick={() => void excluir(q)}>
-                    Excluir
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </li>
-          ))}
+          {p.perguntas.map((q) => {
+            const outros = p.temas.filter((x) => x.id !== q.tema)
+            return (
+              <li key={q.id} className="flex items-center gap-3 py-2 text-sm">
+                {/* O nome é a pergunta; ligada ou desligada vem do estado do interruptor. */}
+                <Switch size="sm" checked={q.ativa} onCheckedChange={(v) => void ligar(q, Boolean(v))} aria-label={q.texto} />
+                <span className={cn("min-w-0 flex-1", !q.ativa && "text-muted-foreground")}>{q.texto}</span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger render={<Button size="icon-xs" variant="ghost" aria-label={`Mais ações: ${q.texto}`} />}>
+                    <MoreHorizontal aria-hidden />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-48">
+                    {outros.length > 0 && (
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>Mover para…</DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="max-h-80 max-w-72 overflow-y-auto">
+                          {outros.map((x) => (
+                            <DropdownMenuItem key={x.id} onClick={() => void mover(q, x.id)}>
+                              <span className="truncate">{x.nome}</span>
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+                    )}
+                    {q.tema && <DropdownMenuItem onClick={() => void mover(q, null)}>Tirar do tema</DropdownMenuItem>}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onClick={() => void excluir(q)}>
+                      Excluir
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </li>
+            )
+          })}
         </ul>
       )}
       {sugeridas.length > 0 && (
@@ -467,7 +572,7 @@ function TemaAberto(p: {
 
 type Edicao = { marca: Marca | null; nome: string; apelidos: string; dominios: string }
 
-function Marcas({ empresa, dados, recarregar }: Props) {
+function Marcas({ empresa, dados, recarregar, avisar }: Omit<Props, "empresa"> & { empresa: EmpresaReal }) {
   const [edicao, setEdicao] = useState<Edicao | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -486,18 +591,39 @@ function Marcas({ empresa, dados, recarregar }: Props) {
     e.preventDefault()
     if (!edicao) return
     setSalvando(true)
-    const r = await salvarMarca(empresa, edicao.marca?.id ?? null, { nome: edicao.nome, apelidos: lista(edicao.apelidos), dominios: lista(edicao.dominios) })
+    const r = await salvarMarca(empresa.id, edicao.marca?.id ?? null, { nome: edicao.nome, apelidos: lista(edicao.apelidos), dominios: lista(edicao.dominios) })
     setSalvando(false)
     if (!r.ok) {
       setErro(r.erro === "dados_invalidos" ? "Confira o nome e os domínios (como marca.com.br)." : textoDoErro(r.erro))
       return
     }
+    avisar(edicao.marca ? `${edicao.nome.trim()} salva.` : `${edicao.nome.trim()} entrou no monitor.`)
     setEdicao(null)
     await recarregar()
   }
   const tirar = async (m: Marca) => {
     const r = await excluirMarca(m.id)
     if (!r.ok) setErro(textoDoErro(r.erro))
+    else
+      avisar(`${m.nome} saiu do monitor.`, async () => {
+        // Volta como concorrente do monitor; o do Mercado continua lá e não entra de novo sozinho.
+        const de = await salvarMarca(empresa.id, null, { nome: m.nome, apelidos: m.apelidos, dominios: m.dominios })
+        if (!de.ok) setErro(textoDoErro(de.erro))
+        await recarregar()
+      })
+    await recarregar()
+  }
+  const usarNomeDaEmpresa = async () => {
+    if (!propria) return
+    const antigo = propria.nome
+    const r = await salvarMarca(empresa.id, propria.id, { nome: empresa.nome, apelidos: [...propria.apelidos, antigo], dominios: propria.dominios })
+    if (!r.ok) setErro(textoDoErro(r.erro))
+    else
+      avisar(`Sua marca agora é ${empresa.nome}.`, async () => {
+        const de = await salvarMarca(empresa.id, propria.id, { nome: antigo, apelidos: propria.apelidos, dominios: propria.dominios })
+        if (!de.ok) setErro(textoDoErro(de.erro))
+        await recarregar()
+      })
     await recarregar()
   }
   const linha = (m: Marca) => (
@@ -506,6 +632,7 @@ function Marcas({ empresa, dados, recarregar }: Props) {
         <span className="font-medium">
           {m.nome}
           {m.tipo === "propria" && <span className="ml-2 text-xs font-normal text-muted-foreground">sua marca</span>}
+          {m.doMercado && <span className="ml-2 text-xs font-normal text-muted-foreground">do Mercado</span>}
         </span>
         <span className="truncate text-xs text-muted-foreground">{[m.dominios.join(", "), m.apelidos.length ? `também: ${m.apelidos.join(", ")}` : ""].filter(Boolean).join(" · ") || "sem domínio"}</span>
       </span>
@@ -514,16 +641,60 @@ function Marcas({ empresa, dados, recarregar }: Props) {
       </Button>
       {m.tipo === "concorrente" && (
         <Button size="xs" variant="ghost" onClick={() => void tirar(m)}>
-          Tirar
+          {m.doMercado ? "Tirar do monitor" : "Tirar"}
         </Button>
       )}
     </li>
   )
 
+  // Prontidão (PD-222): o que falta para a participação e o "seu site como fonte" fazerem sentido.
+  const semDominio = propria && propria.dominios.length === 0
+  const outroNome = propria && propria.nome.trim().toLowerCase() !== empresa.nome.trim().toLowerCase()
+
   return (
     <Panel title="Marcas acompanhadas" titleId="marcas" meta={`${concorrentes.length} de 10 concorrentes`}>
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">O monitor acha cada marca na resposta pelo nome, pelos outros jeitos de escrever e pelo domínio. Quando a IA cita uma página do domínio, a marca é a fonte.</p>
+        {(semDominio || outroNome || concorrentes.length === 0) && (
+          <div className="flex flex-col gap-2">
+            {outroNome && (
+              <Alert>
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <span>
+                    A empresa se chama {empresa.nome}; o monitor procura por {propria.nome}.
+                  </span>
+                  <Button size="xs" variant="outline" onClick={() => void usarNomeDaEmpresa()}>
+                    Usar {empresa.nome}
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+            {semDominio && (
+              <Alert>
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <span>Sem o domínio, o monitor não sabe quando o seu site é a fonte.</span>
+                  <Button size="xs" variant="outline" onClick={() => abrir(propria)}>
+                    Adicionar domínio
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
+            {concorrentes.length === 0 && (
+              <Alert>
+                <AlertDescription className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                  <span>Sem concorrente, não há participação nem quem aparece no seu lugar.</span>
+                  <span className="flex items-center gap-3">
+                    <Link to="/competitors" className="text-sm text-link underline-offset-2 hover:underline">
+                      Ver no Mercado
+                    </Link>
+                    <Button size="xs" variant="outline" onClick={() => abrir(null)}>
+                      Adicionar concorrente
+                    </Button>
+                  </span>
+                </AlertDescription>
+              </Alert>
+            )}
+          </div>
+        )}
         <ul className="flex flex-col divide-y">
           {propria && linha(propria)}
           {concorrentes.map(linha)}
@@ -553,7 +724,7 @@ function Marcas({ empresa, dados, recarregar }: Props) {
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="marca-apelidos">Outros jeitos de escrever</Label>
-                <Input id="marca-apelidos" value={edicao.apelidos} placeholder="Escale, Escale Biz" onChange={(e) => setEdicao({ ...edicao, apelidos: e.target.value })} />
+                <Input id="marca-apelidos" value={edicao.apelidos} placeholder="Ex.: sigla, nome curto" onChange={(e) => setEdicao({ ...edicao, apelidos: e.target.value })} />
               </div>
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="marca-dominios">Domínios</Label>
@@ -580,19 +751,22 @@ function Marcas({ empresa, dados, recarregar }: Props) {
   )
 }
 
-function IasEAgenda({ empresa, dados, recarregar }: Props) {
+function IasEAgenda({ empresa, dados, recarregar, avisar }: Props) {
   const [erro, setErro] = useState<string | null>(null)
-  const salvar = async (ativo: boolean, motores: Motor[]) => {
+  const salvar = async (ativo: boolean, motores: Motor[], texto: string) => {
     setErro(null)
     const r = await configurarMonitor(empresa, ativo, motores)
     if (!r.ok) setErro(textoDoErro(r.erro))
+    else avisar(texto)
     await recarregar()
   }
   const m = dados.monitor
   const alternar = (x: Motor) => {
-    const novos = m.motores.includes(x) ? m.motores.filter((y) => y !== x) : [...m.motores, x]
-    if (novos.length) void salvar(m.ativo, novos)
+    const tirando = m.motores.includes(x)
+    const novos = tirando ? m.motores.filter((y) => y !== x) : [...m.motores, x]
+    if (novos.length) void salvar(m.ativo, novos, `${NOME_DO_MOTOR[x]} ${tirando ? "saiu da" : "entrou na"} coleta.`)
   }
+  const umaSo = m.motores.length === 1
   return (
     <Panel title="IAs e agenda" titleId="ias">
       <div className="flex flex-col gap-4 text-sm">
@@ -600,16 +774,18 @@ function IasEAgenda({ empresa, dados, recarregar }: Props) {
           <legend className="mb-1 text-sm font-medium">Onde perguntar</legend>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             {MOTORES.map((x) => (
-              <label key={x} className="flex items-center gap-2">
-                <Checkbox checked={m.motores.includes(x)} disabled={m.motores.length === 1 && m.motores.includes(x)} onCheckedChange={() => alternar(x)} />
+              <label key={x} className="flex min-h-6 items-center gap-2">
+                <Checkbox checked={m.motores.includes(x)} disabled={umaSo && m.motores.includes(x)} onCheckedChange={() => alternar(x)} />
                 {NOME_DO_MOTOR[x]}
               </label>
             ))}
           </div>
-          <p className="text-xs text-muted-foreground">As respostas vêm dos apps, como a pessoa vê, sem login e sem histórico.</p>
+          <p className="text-xs text-muted-foreground">
+            As respostas vêm dos apps, como a pessoa vê, sem login e sem histórico.{umaSo && " Pelo menos uma IA fica marcada."}
+          </p>
         </fieldset>
         <div className="flex items-center gap-3">
-          <Switch id="agenda" checked={m.ativo} onCheckedChange={(v) => void salvar(Boolean(v), m.motores)} />
+          <Switch id="agenda" checked={m.ativo} onCheckedChange={(v) => void salvar(Boolean(v), m.motores, v ? "Agenda ligada." : "Agenda desligada.")} />
           <Label htmlFor="agenda" className="font-normal">
             Coletar toda segunda-feira às 8h
           </Label>

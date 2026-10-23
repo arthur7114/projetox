@@ -6,7 +6,7 @@ import { Link } from "react-router"
 import { EstadoVazio } from "@/components/domain/estado-vazio"
 import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { NumeroQueRola } from "@/components/movimento/numero-que-rola"
-import { SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
+import { BarrasDaMarca, SinalDeTrabalho } from "@/components/movimento/sinal-de-trabalho"
 import { CURVA, DURACAO, atrasoDaCascata } from "@/components/movimento/tokens"
 import { useAskScreenContext } from "@/components/shell/ask-context"
 import { CabecalhoDaPagina } from "@/components/shell/cabecalho-da-pagina"
@@ -94,11 +94,11 @@ function MonitorDaEmpresa({ empresa }: { empresa: EmpresaReal }) {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
       <Cabecalho empresa={empresa.id} dados={dados} recarregar={recarregar} />
-      {dados.coleta === "pendente" ? (
+      {dados.coleta === "pendente" || (dados.coleta === "parada" && !p) ? (
         <Pendente dados={dados} />
       ) : (
         <>
-          <AvisoDaColeta dados={dados} />
+          {dados.coleta === "parada" ? <AvisoDaParada dados={dados} /> : <AvisoDaColeta dados={dados} />}
           {dados.perguntas.length === 0 ? <Comecar /> : !p ? <SemColeta dados={dados} /> : <PainelDoGeo painel={p} abrir={setAberta} />}
         </>
       )}
@@ -137,11 +137,14 @@ function Cabecalho({ empresa, dados, recarregar }: { empresa: string; dados: Mon
   const partes = [
     `${ativas} ${ativas === 1 ? "pergunta" : "perguntas"} em ${ias} ${ias === 1 ? "IA" : "IAs"}`,
     ultima ? `coleta de ${dataCurta(ultima.criadaEm)}` : null,
+    // A coleta mostrada com respostas que falharam (PD-221): o número fica honesto sobre a base.
+    ultima && ultima.falhas > 0 ? `${ultima.falhas} de ${ultima.respostas} respostas falharam` : null,
     dados.monitor.ativo && dados.monitor.proximaEm ? `próxima ${diaDaSemana(dados.monitor.proximaEm)}` : "agenda desligada",
   ].filter(Boolean)
   const podeEm = dados.podeRodarEm ? new Date(dados.podeRodarEm) : null
   const bloqueio =
     dados.coleta === "pendente" ? "A coleta ainda não está configurada."
+    : dados.coleta === "parada" ? "A coleta está parada do nosso lado."
     : ativas === 0 ? "Ligue uma pergunta antes."
     : !podeEm ? "Há uma coleta em andamento."
     : podeEm.getTime() > agora ? `De novo a partir de ${podeEm.toLocaleString("pt-BR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).replace(".", "")}.`
@@ -183,15 +186,22 @@ function Cabecalho({ empresa, dados, recarregar }: { empresa: string; dados: Mon
   )
 }
 
-/** Sem a DataForSEO: a prévia das IAs que o monitor vai ler e o que a pessoa faz agora (PD-176). */
+/**
+ * Sem a DataForSEO, ou com ela parada do nosso lado e sem coleta para mostrar (PD-176 · PD-221): a prévia das IAs que o
+ * monitor vai ler e o que a pessoa faz agora. A parada é da plataforma: a pessoa não tem o que consertar.
+ */
 function Pendente({ dados }: { dados: MonitorDeGeo }) {
   const n = dados.perguntas.filter((q) => q.ativa).length
   const motores = (dados.monitor.motores.length ? dados.monitor.motores : [...MOTORES]).map((m) => ({ nome: NOME_DO_MOTOR[m], dominio: SITE_DO_MOTOR[m] }))
+  const parada = dados.coleta === "parada" ? dados.fonteParada : null
   return (
     <>
     <ConfiguracaoPendente
+      titulo={parada ? "Coleta parada do nosso lado" : undefined}
       texto={
-        n > 0
+        parada
+          ? `A coleta está parada do nosso lado desde ${dataCurta(parada.desde)}. ${n === 0 ? "Monte as perguntas: a primeira coleta sai assim que ela voltar." : n === 1 ? "A pergunta entra assim que ela voltar." : `As ${n} perguntas entram assim que ela voltar.`}`
+          : n > 0
           ? `A coleta das respostas das IAs liga quando a plataforma terminar de configurar a fonte. ${n === 1 ? "A pergunta já está pronta" : `As ${n} perguntas já estão prontas`} para a primeira coleta.`
           : "A coleta das respostas das IAs liga quando a plataforma terminar de configurar a fonte. Você já pode montar as perguntas e as marcas: a primeira coleta sai assim que ela estiver pronta."
       }
@@ -208,13 +218,13 @@ function Pendente({ dados }: { dados: MonitorDeGeo }) {
         )
       }
     />
-    <PerguntasProntas dados={dados} />
+    <PerguntasProntas dados={dados} titulo={dados.rodadas.length ? "Perguntas da próxima coleta" : "Perguntas da primeira coleta"} />
     </>
   )
 }
 
 /** Sem coleta ainda: as perguntas ligadas, por tema, com o lugar de cada IA em tracejado (a resposta chega ali). */
-function PerguntasProntas({ dados }: { dados: MonitorDeGeo }) {
+function PerguntasProntas({ dados, titulo }: { dados: MonitorDeGeo; titulo: string }) {
   const ativas = dados.perguntas.filter((q) => q.ativa)
   if (!ativas.length) return null
   const motores = dados.monitor.motores.length ? dados.monitor.motores : [...MOTORES]
@@ -226,7 +236,7 @@ function PerguntasProntas({ dados }: { dados: MonitorDeGeo }) {
     <section aria-labelledby="perguntas-prontas" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="perguntas-prontas" className={TIPO.secao}>
-          Perguntas da primeira coleta
+          {titulo}
         </h2>
         <Link to="/geo/perguntas" className={cn("text-sm", LINK)}>
           {ativas.length > visiveis.length ? `Ver as ${ativas.length}` : "Perguntas e marcas"}
@@ -299,15 +309,16 @@ function AvisoDaColeta({ dados }: { dados: MonitorDeGeo }) {
   const ultima = dados.rodadas[0]
   if (ultima?.estado === "erro") {
     const motivo = ultima.erro ? MOTIVO_DA_FALHA[ultima.erro] : undefined
+    const proxima = dados.monitor.ativo && dados.monitor.proximaEm ? `A próxima sai ${diaDaSemana(dados.monitor.proximaEm)}.` : "A agenda está desligada: use Rodar agora."
     return (
-      <p role="status" className="flex items-start gap-2 rounded-xl bg-warn-subtle px-4 py-3 text-sm text-warn-strong">
+      <p role="status" className="rounded-xl bg-warn-subtle px-4 py-3 text-sm text-warn-strong">
         {motivo ? (
           <span>
             <span className="font-semibold">A coleta de {dataCurta(ultima.criadaEm)} não rodou:</span> {motivo}
           </span>
         ) : (
           <span>
-            <span className="font-semibold">A coleta de {dataCurta(ultima.criadaEm)} não trouxe respostas.</span> A próxima sai na agenda, ou use Rodar agora.
+            <span className="font-semibold">A coleta de {dataCurta(ultima.criadaEm)} não trouxe respostas.</span> {proxima}
           </span>
         )}
       </p>
@@ -321,6 +332,23 @@ const MOTIVO_DA_FALHA: Record<string, string> = {
   dataforseo_nao_verificada: "a DataForSEO, a fonte das respostas, só libera a coleta depois que a conta da plataforma é verificada. Avise a equipe da The Growth.",
   dataforseo_sem_saldo: "a conta da plataforma na DataForSEO, a fonte das respostas, ficou sem saldo. Avise a equipe da The Growth.",
   dataforseo_recusada: "a DataForSEO, a fonte das respostas, recusou o acesso da plataforma. Avise a equipe da The Growth.",
+}
+
+/** A coleta parada do nosso lado com um painel antigo na tela (PD-221): uma linha acima dele, sem alarme. */
+function AvisoDaParada({ dados }: { dados: MonitorDeGeo }) {
+  if (!dados.fonteParada) return null
+  const n = dados.perguntas.filter((q) => q.ativa).length
+  return (
+    <Card size="sm" role="status" className="flex-row items-center gap-3 px-5">
+      <BarrasDaMarca modo="parado" className="size-5 shrink-0" />
+      <p className="text-sm">
+        <span className="font-medium">A coleta está parada do nosso lado desde {dataCurta(dados.fonteParada.desde)}.</span>{" "}
+        <span className="text-muted-foreground">
+          {n === 1 ? "A pergunta entra" : `As ${n} perguntas entram`} assim que ela voltar. Abaixo, a última coleta pronta.
+        </span>
+      </p>
+    </Card>
+  )
 }
 
 /** O vazio da base (EstadoVazio) num cartão, com o contorno da tabela por pergunta atrás da mensagem. */
@@ -350,12 +378,15 @@ function Comecar() {
 }
 
 function SemColeta({ dados }: { dados: MonitorDeGeo }) {
-  // A coleta em andamento já aparece no aviso acima, com o progresso.
-  if (dados.rodadas.some((r) => r.estado === "pedida" || r.estado === "coletando" || r.estado === "analisando")) return null
-  // Fechou sem painel: nenhuma IA respondeu às perguntas ligadas. Antes, a área ficava em branco.
+  const aberta = dados.rodadas.some((r) => r.estado === "pedida" || r.estado === "coletando" || r.estado === "analisando")
+  // Fechou pronta sem painel: nenhuma IA respondeu às perguntas ligadas.
   const pronta = dados.rodadas.find((r) => r.estado === "pronta")
-  if (pronta) {
+  if (pronta && !aberta) {
     return <Vazio titulo="A coleta não trouxe respostas">Na coleta de {dataCurta(pronta.criadaEm)}, nenhuma IA respondeu às perguntas ligadas. A próxima sai na agenda, ou use Rodar agora.</Vazio>
+  }
+  // Já houve coleta (aberta ou que falhou): as perguntas que entram, nunca "Nenhuma coleta ainda" (PD-221).
+  if (dados.rodadas.length) {
+    return <PerguntasProntas dados={dados} titulo={aberta ? "Perguntas desta coleta" : "Perguntas da próxima coleta"} />
   }
   return (
     <Vazio titulo="Nenhuma coleta ainda">

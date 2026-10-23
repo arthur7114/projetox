@@ -5674,6 +5674,231 @@ PD-099 · PD-102 · PD-128 · PD-146 · contratos 12, 16.3, 17G, 17M e 18 · `em
 
 ---
 
+## PD-220 — Monitor de GEO/AEO vira um ciclo: quatro abas, configuração em gaveta e linguagem de negócio
+
+Status: Accepted (onda 1)
+Date: 2026-10-22
+
+Decision:
+```
+área         /geo com as abas Visão geral · Perguntas · Fontes · Ações, todas sobre a mesma coleta; a aba é rota
+             (/geo · /geo/perguntas · /geo/fontes · /geo/acoes), então /geo/perguntas continua valendo
+cabeçalho    h1 "Sua marca nas respostas das IAs"; "Monitor de GEO/AEO" fica só no menu, na paleta e na trilha;
+             à direita o seletor "Coleta de {data} ▾" (as últimas 12, a comparação é sempre com a coleta anterior),
+             Configurar e Rodar agora; o Período e a Comparação do cabeçalho global somem nesta área
+Configurar   gaveta com Sua marca, Concorrentes, IAs e Agenda (o que hoje são os painéis de baixo de /geo/perguntas)
+Visão geral  três números com o n (Presença, Participação com a posição entre as marcas, Seu site como fonte),
+             "O que mudou desde {coleta anterior}" (entrou, saiu, concorrente entrou, fato errado), "Faça esta
+             semana" (as 3 ações de maior oportunidade) e a presença por IA com a evolução e as ações feitas anotadas
+Perguntas    resultado e gestão na mesma lista: interruptor, pergunta, intenção, uma célula por IA (✓ · − · sem IA),
+             "No seu lugar"; filtros "Onde você não aparece" e "Concorrente aparece, você não"; ordem padrão pelo que
+             dá para ganhar; seleção em lote (ligar, desligar, mover, excluir com Desfazer); a linha abre o detalhe
+Detalhe      a pergunta com a resposta de cada IA lado a lado (marca destacada, recomendada, fontes), o histórico das
+             últimas coletas e as ações que levam a aparecer onde falta
+primeira vez sem pergunta, a área abre "Preparar a primeira coleta": Sua marca (do dossiê), Concorrentes (do
+             Mercado), Perguntas (sugeridas por intenção, 10 marcadas, compra primeiro) e "Começar a primeira coleta",
+             que pede a rodada na hora; as respostas aparecem conforme chegam
+```
+
+Why:
+Decidida por Claude a partir do critique de 22/10 (18/40: GEO é ilha, cadastro em três painéis iguais, o "o que fazer" no
+fim) e da pesquisa `docs/qualidade/referencias/geo-aeo.md` (Peec e Profound: o valor está em sair do monitor para a
+ação). Linguagem: decisão do Arthur em 22/10 ("GEO/AEO só no menu"). Supera a PD-117 no desenho das duas telas; o
+dado, a coleta e as métricas da PD-117 a PD-121 seguem.
+
+Impacts:
+contratos 17G a 17G.5 · information-architecture.md · `features/geo/*` · `components/shell/app-header.tsx` ·
+`server/rotas/geo.ts` · `server/geo/metricas.ts`
+
+---
+
+## PD-221 — Coleta do GEO com dono: a falha da plataforma é "parada do nosso lado"
+
+Status: Accepted (onda 0)
+Date: 2026-10-22
+
+Decision:
+```
+quando       a DataForSEO recusa a conta, o login ou o saldo (códigos 401xx e 402xx): é falha da plataforma, não da
+             empresa
+banco        `interno.fontes_da_plataforma` (fonte, parada_desde, motivo, avisada_em, voltou_em); a migration já
+             marca a DataForSEO parada se a última tentativa falhou assim (a coleta de 21/10, erro 40104)
+coleta       com a fonte parada, as respostas ficam na fila (não viram erro) e o job tenta uma só por hora; a
+             primeira que passa tira a parada e a fila anda sozinha; o time recebe um e-mail quando a fonte para,
+             com o comando que libera depois de resolver (`select public.geo_fonte_voltou('dataforseo')`): sem coleta
+             aberta não há o que sondar, e o Rodar agora bloqueado não abriria uma
+tela         a faixa (PD-203) "A coleta está parada do nosso lado desde {data}. As {N} perguntas entram assim que
+             ela voltar." no lugar do aviso âmbar; Rodar agora desabilitado com esse motivo (e `coleta_parada` no
+             banco); nunca "Nenhuma coleta ainda" quando já houve coleta: a lista "Perguntas da próxima coleta" fica
+             no lugar; coleta pronta com respostas que falharam diz "{N} de {M} respostas falharam"
+falha nossa  sem retorno da fila ou tarefa recusada seguem como hoje: "A coleta de {data} não trouxe respostas. A
+             próxima sai {dia}."
+```
+
+Why:
+Decidida por Claude. A única coleta da produção (21/10) falhou nas 40 respostas com o erro 40104 (conta da DataForSEO
+não verificada) e a tela culpava ninguém, se contradizia ("não trouxe respostas" e "Nenhuma coleta ainda") e oferecia
+um Rodar agora que falharia de novo (critique de 22/10, P0). A pessoa não pode resolver; o time pode.
+
+Impacts:
+contrato 17G · `server/geo/coleta.ts` · `server/dataforseo/cliente.ts` · `server/rotas/geo.ts` · `server/email.ts` ·
+`supabase/migrations/20261022210000_geo_onda_0.sql` · `scripts/db-test/geo_onda_0.test.sql` ·
+`features/geo/geo-screen.tsx`
+
+---
+
+## PD-222 — Marcas do GEO a partir do dossiê e do Mercado
+
+Status: Accepted (onda 0)
+Date: 2026-10-22
+
+Decision:
+```
+sua marca    renomear a empresa renomeia a marca do monitor quando ela tinha o nome antigo; sem domínio, ganha o do
+             site da empresa ou o do projeto do Mercado; com o nome diferente do da empresa, a tela oferece "Usar
+             {nome da empresa}"
+concorrentes os do Mercado entram no monitor sozinhos, até o limite de 10, com "do Mercado" na linha
+             (`geo_marcas.concorrente_id`); excluir no Mercado tira do monitor; "Tirar" no monitor não tira do Mercado
+             e não volta a entrar (`geo_marcas_dispensadas`)
+prontidão    acima das marcas, um aviso por falta: sem domínio ("Sem o domínio, o monitor não sabe quando o seu site é
+             a fonte.") e sem concorrente ("Sem concorrente, não há participação nem quem aparece no seu lugar.")
+```
+
+Why:
+Decidida por Claude. Na produção, a Grand Design tinha 2 concorrentes no Mercado e "0 de 10" no GEO, e a marca do monitor
+era "Fronte, sem domínio" (o nome antigo): participação e "seu site como fonte" ficavam vazios por padrão (critique de
+22/10, P1). Uma lista só de concorrentes é a direção (PD-220); a sincronização é o passo que não muda as telas do Mercado.
+
+Impacts:
+contrato 17G.1 · `supabase/migrations/20261022210000_geo_onda_0.sql` · `scripts/db-test/geo_onda_0.test.sql` ·
+`server/rotas/geo.ts` · `features/geo/perguntas-screen.tsx` · `lib/conta/geo.ts`
+
+---
+
+## PD-223 — GEO no sino e no Início
+
+Status: Accepted (sino na onda 0; Início na onda 1)
+Date: 2026-10-22
+
+Decision:
+```
+sino         tipo novo "geo" (Configurações › Notificações: "Monitor de GEO/AEO", "Quando uma coleta termina."):
+             "Coleta do Monitor de GEO/AEO pronta", "{N} respostas de {M} IAs.", leva a /geo; uma vez por coleta
+Início       achados do GEO em Precisa de ação, pela regra, depois de cada coleta pronta: concorrente acompanhado que
+             passou a aparecer em 2 perguntas ou mais onde a marca não aparece; presença que caiu 10 p.p. ou mais com
+             20 respostas ou mais; fato errado (onda 2). O achado leva à pergunta ou à ação
+```
+
+Why:
+Decidida por Claude. O gestor da PME vive no Início (PRODUCT.md); uma coleta semanal que muda a presença não aparecia em
+lugar nenhum (critique de 22/10, P1).
+
+Impacts:
+contrato 17G · contrato 01 (Precisa de ação, onda 1) · Configurações › Notificações · `lib/conta/notificacoes.ts` ·
+`supabase/migrations/20261022210000_geo_onda_0.sql`
+
+---
+
+## PD-224 — Ações do GEO com estado, no lugar das Recomendações
+
+Status: Accepted (onda 1)
+Date: 2026-10-22
+
+Decision:
+```
+grupos       Conteúdo do site · Fontes de terceiros · Fato errado (onda 2) · Técnico
+cada ação    título, o porquê com o dado (pergunta, IA, concorrente, fonte), oportunidade alta · média · baixa
+             (intenção da pergunta × quantas perguntas × distância para o concorrente) e estado: A fazer · Em
+             andamento · Feita · Descartada (`geo_acoes`, por empresa, com quem mudou e quando)
+de onde vem  a IA escreve as ações da coleta (como as recomendações de hoje), sem repetir uma ação aberta ou feita;
+             sem IA, pela regra
+agir         "Fazer com agente" abre o agente certo com a pergunta, as respostas, as páginas citadas e o dossiê no
+             contexto (encaminhar da PD-141); a ação passa a Em andamento
+medir        ação feita vira marca na evolução da presença
+fora         "Pedir à The Growth" ainda não (decisão do Arthur, 22/10): volta quando Serviços voltar ao menu
+```
+
+Why:
+Decidida por Claude, com a pesquisa de 22/10 (Ações do Peec com nota de oportunidade e estado; Action Center do
+AthenaHQ, que mede de novo depois). As recomendações de hoje terminam num link genérico para um agente sem contexto.
+Supera a parte de recomendações da PD-121.
+
+Impacts:
+contratos 17G e 17G.4 · `server/geo/coleta.ts` · `server/rotas/geo.ts` · `server/rotas/agentes*` · migration da onda 1
+
+---
+
+## PD-225 — GEO em Relatórios, Dashboards, Metas e Perguntar à IA
+
+Status: Accepted (onda 1)
+Date: 2026-10-22
+
+Decision:
+```
+peças        Presença da marca, Presença por IA, Fontes citadas e O que mudou entram na biblioteca de widgets
+             (PD-104) e ficam disponíveis em Relatórios e Dashboards (`features/geo/widgets.ts` já monta as três)
+Metas        metas de presença (geral ou por IA) e de participação contra um concorrente, medidas a cada coleta
+IA           Perguntar à IA e o conector MCP leem o painel da última coleta e as ações abertas
+```
+
+Why:
+Decidida por Claude. O módulo vale sozinho, mas a PME decide no Início e reporta ao dono pelo relatório (critique de
+22/10, P1).
+
+Impacts:
+contratos 07 (Relatórios), 03 (Dashboards), Metas · `shared/widgets` · `server/ia/*` · `/api/mcp`
+
+---
+
+## PD-226 — Fontes por tipo e percepção da marca
+
+Status: Accepted (onda 2)
+Date: 2026-10-22
+
+Decision:
+```
+Fontes       aba com os sites citados por tipo (Seu site · Concorrente · Imprensa · Avaliações · Marketplace ·
+             Fórum e comunidade · Vídeo · Referência · Outro), pela lista de domínios conhecidos e, no resto, pela IA
+             da extração; filtro "Citam concorrentes e não você"; a página citada mostra as perguntas que a usam
+percepção    a extração passa a ler o que a resposta afirma sobre a marca (preço, plano, produto, cidade, fundação) e
+             compara com o dossiê: o que diverge vira "fato errado" (ação e achado), com a fonte provável; objeções
+             recorrentes (o que a IA diz contra a marca) na Visão geral
+```
+
+Why:
+Decidida por Claude, com a pesquisa de 22/10 (Peec Fontes, Objeções e Checagem de fatos; Profound Oportunidades de
+citação). O dossiê da The Growth já é a verdade da empresa: a checagem sai barata. Hipótese a confirmar no dado: no
+Brasil pesam Reclame Aqui, Mercado Livre, YouTube e imprensa.
+
+Impacts:
+contratos 17G.3 e 17G · `server/geo/extrator.ts` (nova versão do extrator) · migration da onda 2
+
+---
+
+## PD-227 — Intenção, demanda e amostras nas perguntas
+
+Status: Accepted, exceto a segunda amostra (Proposed, aguarda o Arthur por custo)
+Date: 2026-10-22
+
+Decision:
+```
+intenção     toda pergunta tem intenção: pesquisa · comparação · compra (a IA sugere, a pessoa muda); filtro e ordem
+             usam a intenção
+demanda      demanda estimada da pergunta pela DataForSEO (AI Keyword Data) quando cobrir o Brasil em português;
+             senão "sem estimativa", nunca número inventado
+amostras     (proposta) perguntas de compra rodam duas vezes por coleta e ganham "estável" ou "oscila"; ≈ US$ 1 a
+             mais por espaço por mês
+```
+
+Why:
+Decidida por Claude, com a pesquisa de 22/10: listas de IA quase nunca se repetem (SparkToro); o mercado pesa a pergunta
+pela demanda e repete as importantes. A amostra a mais tem custo e fica com o Arthur.
+
+Impacts:
+contrato 17G.1 · `server/geo/sugestoes.ts` · `server/geo/coleta.ts` · migration da onda 2
+
+---
+
 ## Conflitos PRD × decisões
 
 Registro obrigatório. Em conflito, seguir a coluna "Seguir".

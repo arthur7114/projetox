@@ -226,7 +226,7 @@ declare
   v_prefs jsonb := public.preferencias_de_notificacao();
   v_antes integer := public.contar_nao_lidas(v_a);
 begin
-  perform teste.igual(jsonb_array_length(v_prefs), 6, 'uma preferência por tipo que se pode desligar');
+  perform teste.igual(jsonb_array_length(v_prefs), 7, 'uma preferência por tipo que se pode desligar (com o geo da PD-223)');
   perform teste.igual((select bool_and((x ->> 'noApp')::boolean) and not bool_or((x ->> 'porEmail')::boolean) from jsonb_array_elements(v_prefs) x), true,
     'padrão: ligado no aplicativo, desligado por e-mail');
   perform teste.igual(v_antes >= 2, true, 'o Membro tem os avisos de achado');

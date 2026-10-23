@@ -4,9 +4,9 @@ import { diaCurto, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 
 // Notificações da pessoa (PD-093), lidas da API (server/rotas/notificacoes.ts). O banco gera cada aviso quando o fato
 // acontece (achado novo de Precisa de ação, falha de conexão, saldo baixo ou esgotado, convite aceito, relatório pronto,
-// resumo da IA) e filtra os tipos que a pessoa desligou no aplicativo; a tela só lê, marca como lida e ajusta.
+// resumo da IA, coleta do GEO pronta · PD-223) e filtra os tipos que a pessoa desligou no aplicativo; a tela só lê, marca como lida e ajusta.
 
-export type TipoDeNotificacao = "achado" | "conexao" | "creditos" | "convite" | "relatorio" | "resumo" | "sistema"
+export type TipoDeNotificacao = "achado" | "conexao" | "creditos" | "convite" | "relatorio" | "resumo" | "geo" | "sistema"
 /** Os tipos que a pessoa pode desligar: o aviso do sistema chega sempre. */
 export type TipoAjustavel = Exclude<TipoDeNotificacao, "sistema">
 
@@ -56,6 +56,7 @@ export const TIPOS: Record<TipoAjustavel, { nome: string; quando: string }> = {
   convite: { nome: "Convite aceito", quando: "Quando alguém entra na empresa por um convite seu ou da equipe." },
   relatorio: { nome: "Relatório pronto", quando: "Quando um relatório agendado é gerado." },
   resumo: { nome: "Resumo da IA", quando: "Quando um resumo da IA agendado é entregue." },
+  geo: { nome: "Monitor de GEO/AEO", quando: "Quando uma coleta termina." },
 }
 
 const hora = (d: Date) => d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })

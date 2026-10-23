@@ -23,6 +23,7 @@ export type PreviaDoPendente =
 const TRACO = "border border-dashed border-brand-slate"
 
 export function ConfiguracaoPendente({
+  titulo = "Configuração pendente",
   texto,
   previa,
   acao,
@@ -30,6 +31,8 @@ export function ConfiguracaoPendente({
   forma = "painel",
   className,
 }: {
+  /** O título do estado; o GEO usa "Coleta parada do nosso lado" quando a fonte recusou a conta (PD-221). */
+  titulo?: string
   texto: ReactNode
   previa: PreviaDoPendente
   /** O que a pessoa faz agora mesmo (um link, um botão). */
@@ -56,7 +59,7 @@ export function ConfiguracaoPendente({
           <BarrasDaMarca modo="parado" className="mt-px size-5" />
           <div className="flex min-w-0 flex-col gap-1">
             <Titulo id={id} className={TIPO.tituloDoCartao}>
-              Configuração pendente
+              {titulo}
             </Titulo>
             <p className={cn(TIPO.secundario, "max-w-[52ch] text-pretty text-muted-foreground")}>{texto}</p>
             {acao && <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1.5">{acao}</div>}
@@ -88,7 +91,7 @@ export function ConfiguracaoPendente({
       <div className="flex flex-col items-start gap-3 p-6">
         <BarrasDaMarca modo="parado" className="size-10" />
         <Titulo id={id} className={TIPO.secao}>
-          Configuração pendente
+          {titulo}
         </Titulo>
         <p className="max-w-[48ch] text-sm text-pretty text-muted-foreground">{texto}</p>
         {acao && <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">{acao}</div>}

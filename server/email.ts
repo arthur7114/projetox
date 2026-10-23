@@ -97,6 +97,24 @@ export function enviarPedidoDeServico(ambiente: Ambiente, d: DadosDoPedidoDeServ
   return enviar(ambiente, { para: d.para, assunto: `Pedido de serviço: ${d.servico} (${d.empresa})`, html, texto })
 }
 
+export type DadosDaFonteParada = { para: string; fonte: string; motivo: string }
+
+/** Aviso ao time da The Growth de que a coleta do Monitor de GEO/AEO parou na fonte (PD-221). Uma vez por parada. */
+export function enviarAvisoDeFonteParada(ambiente: Ambiente, d: DadosDaFonteParada): Promise<boolean> {
+  const frase = `A coleta do Monitor de GEO/AEO parou: a ${d.fonte} recusou a conta (código ${d.motivo}).`
+  const resto =
+    "As respostas ficam na fila e o job tenta uma por hora quando há coleta aberta. Os clientes veem \"parada do nosso lado\" e o Rodar agora fica bloqueado. Depois de resolver na DataForSEO, libere no SQL Editor do Supabase: select public.geo_fonte_voltou('dataforseo');"
+  const html = `<!doctype html>
+<html lang="pt-BR"><body style="margin:0;padding:32px 16px;background:#f4f6f8;font-family:Inter,Arial,sans-serif;color:#0f1f2e">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
+    <p style="margin:0 0 24px;font-weight:600;color:#023759">The Growth</p>
+    <p style="margin:0 0 16px;font-size:16px;line-height:1.5">${escapar(frase)}</p>
+    <p style="margin:0;font-size:15px;line-height:1.5">${escapar(resto)}</p>
+  </div>
+</body></html>`
+  return enviar(ambiente, { para: d.para, assunto: `Coleta do GEO parada: ${d.fonte} (${d.motivo})`, html, texto: `${frase}\n\n${resto}` })
+}
+
 // ─── Relatórios e Resumos da IA (PD-092) ─────────────────────────────────────────────────────────────────────
 
 /** Uma seção do relatório no e-mail: indicadores, linhas de texto ou uma tabela curta. */

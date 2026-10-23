@@ -5,6 +5,7 @@ import { z } from "zod"
 
 import type { Ambiente } from "../ambiente.js"
 import { bancoDoJob } from "../banco.js"
+import { enviarAvisoDeFonteParada } from "../email.js"
 import { criarDataForSeo, ErroDaDataForSeo, type DataForSeo } from "../dataforseo/cliente.js"
 import { cacheDaIa } from "../ia/configuracao.js"
 import { escrever } from "../ia/leituras.js"
@@ -34,7 +35,7 @@ export const BUCKET = "geo-respostas"
  */
 export const GEO = { extracao: "geo-extracao", recomendacoes: "geo-recomendacoes", sugestoes: "geo-sugestoes" } as unknown as Record<"extracao" | "recomendacoes" | "sugestoes", Funcionalidade>
 
-type Pronto = { job: SupabaseClient; dfs: DataForSeo; segredo: string }
+export type Pronto = { job: SupabaseClient; dfs: DataForSeo; segredo: string }
 
 /** O que a coleta precisa: DataForSEO, a chave secreta do banco e o segredo que assina o retorno. */
 export function coletaPronta(ambiente: Ambiente): Pronto | null {
@@ -56,31 +57,32 @@ const naFila = (e: unknown) => e instanceof ErroDaDataForSeo && (e.codigo === 40
 
 type ParaEnviar = { resposta: string; empresa: string; rodada: string; motor: Motor; pergunta: string }
 
-/** Manda à fila as respostas preparadas. Devolve quantas foram. */
+/**
+ * Manda à fila as respostas preparadas. Devolve quantas foram.
+ *
+ * Fonte parada (PD-221): a DataForSEO recusou a conta, o login ou o saldo. A resposta que bateu nisso e as seguintes não
+ * viram erro: ficam preparadas e voltam à fila (`consultada_em`, 15 minutos). Com a fonte já parada, só uma vai, como
+ * sonda; a primeira aceita tira a parada e a fila anda na próxima volta. O time recebe um e-mail quando a fonte para.
+ */
 export async function enviar(ambiente: Ambiente, p: Pronto, prazo: number): Promise<number> {
   const { data, error } = await p.job.rpc("geo_rodadas_para_enviar", { p_limite: 300 })
   if (error) {
     console.error("geo: fila", error.message)
     return 0
   }
+  const { data: parada } = await p.job.rpc("geo_fonte_parada", { p_fonte: "dataforseo" })
   const itens = (data ?? []) as ParaEnviar[]
   const base = ambiente.appUrl
   let enviadas = 0
-  let parar: string | null = null
+  let parou: string | null = null
   const resultados: { resposta: string; tarefa?: string; custo?: number; erro?: string }[] = []
 
   // Uma tarefa por chamada: o cliente recusa o lote inteiro quando uma falha, e a tarefa criada já é cobrada.
-  const fila = [...itens]
+  const fila = parada ? itens.slice(0, 1) : [...itens]
   const trabalhador = async () => {
     for (let x = fila.shift(); x; x = fila.shift()) {
-      if (parar) {
-        resultados.push({ resposta: x.resposta, erro: parar })
-        continue
-      }
-      if (Date.now() > prazo) {
-        // Fica preparada: volta à fila em 15 minutos.
-        continue
-      }
+      // Fica preparada: volta à fila em 15 minutos.
+      if (parou || Date.now() > prazo) continue
       const aviso = base ? `${base}/api/geo/retorno?r=${x.resposta}&s=${assinar(p.segredo, x.resposta)}` : null
       try {
         const [t] = await p.dfs.postar(DEFINICAO[x.motor].envio, [tarefaDe(x.motor, x.pergunta, x.resposta, aviso)])
@@ -90,20 +92,35 @@ export async function enviar(ambiente: Ambiente, p: Pronto, prazo: number): Prom
         } else resultados.push({ resposta: x.resposta, erro: "sem_tarefa" })
       } catch (e) {
         const ex = e instanceof ErroDaDataForSeo ? e : null
-        if (ex?.semSaldo) parar = "dataforseo_sem_saldo"
-        else if (ex?.naoVerificada) parar = "dataforseo_nao_verificada"
-        else if (ex?.recusado) parar = "dataforseo_recusada"
         console.error("geo: envio", x.motor, ex ? `${ex.codigo} ${ex.message}` : e)
-        resultados.push({ resposta: x.resposta, erro: parar ?? `envio_${ex?.codigo ?? "falhou"}` })
+        if (ex?.contaParada) parou = String(ex.codigo)
+        else resultados.push({ resposta: x.resposta, erro: `envio_${ex?.codigo ?? "falhou"}` })
       }
     }
   }
-  await Promise.all(Array.from({ length: 8 }, trabalhador))
+  await Promise.all(Array.from({ length: parada ? 1 : 8 }, trabalhador))
+  if (parou) await avisarParada(ambiente, p, parou)
+  else if (parada && enviadas > 0) {
+    const { error: e3 } = await p.job.rpc("geo_fonte_voltou", { p_fonte: "dataforseo" })
+    if (e3) console.error("geo: fonte voltou", e3.message)
+  }
   for (let i = 0; i < resultados.length; i += 100) {
     const { error: e2 } = await p.job.rpc("geo_registrar_envio", { p_itens: resultados.slice(i, i + 100) })
     if (e2) console.error("geo: registrar envio", e2.message)
   }
   return enviadas
+}
+
+/** Grava a parada da DataForSEO e, quando ela acabou de parar, manda o e-mail ao time (`EMAIL_DOS_PEDIDOS`). */
+async function avisarParada(ambiente: Ambiente, p: Pronto, motivo: string) {
+  const { data: nova, error } = await p.job.rpc("geo_fonte_parou", { p_fonte: "dataforseo", p_motivo: motivo })
+  if (error) {
+    console.error("geo: fonte parou", error.message)
+    return
+  }
+  if (nova === true && ambiente.emailDosPedidos) {
+    await enviarAvisoDeFonteParada(ambiente, { para: ambiente.emailDosPedidos, fonte: "DataForSEO", motivo }).catch((e) => console.error("geo: e-mail da parada", e))
+  }
 }
 
 type NaFila = { resposta: string; empresa: string; rodada: string; motor: Motor; tarefa: string | null; estado?: string }

@@ -25,6 +25,13 @@ export class ErroDaDataForSeo extends Error {
   get naoVerificada() {
     return this.codigo === 40104
   }
+  /**
+   * A conta recusou (401xx: login, conta não verificada · 402xx: saldo, pagamento): é falha da plataforma, não da
+   * empresa, e nenhuma outra tarefa passa até o time resolver (PD-221).
+   */
+  get contaParada() {
+    return this.codigo !== null && this.codigo >= 40100 && this.codigo <= 40299
+  }
   /** A busca não achou nada (domínio sem dado, palavra sem volume): resultado vazio, não falha. */
   get semResultado() {
     return this.codigo === 40102

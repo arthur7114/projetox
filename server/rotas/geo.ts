@@ -59,6 +59,8 @@ type Config = {
   monitor: { ativo: boolean; motores: string[]; proximaEm: string | null }
   limite: { usadas: number; limite: number }
   podeRodarEm: string | null
+  /** A DataForSEO parada do nosso lado (PD-221). */
+  fonteParada: { desde: string; motivo: string } | null
   marcas: MarcaDoMonitor[]
   temas: { id: string; nome: string }[]
   perguntas: (PerguntaDoMonitor & { origem: string; criadaEm: string })[]
@@ -92,7 +94,7 @@ export function rotasDoGeo(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) {
     const ia = await iaDaEmpresa(ambiente, db, empresa.data)
     return c.json({
       ...cfg,
-      coleta: coleta ? "pronta" : "pendente",
+      coleta: !coleta ? "pendente" : cfg.fonteParada ? "parada" : "pronta",
       ia: !!ia,
       painel: montarPainel((rodadas ?? []) as RodadaGuardada[], cfg.marcas, perguntas),
     })

@@ -1,4 +1,4 @@
-import { Activity, Bell, CalendarClock, Coins, FileText, Info, Plug, UserPlus } from "lucide-react"
+import { Activity, Bell, CalendarClock, Coins, FileText, Info, Plug, Radar, UserPlus } from "lucide-react"
 import { useState } from "react"
 import { Link } from "react-router"
 
@@ -17,6 +17,7 @@ const TIPO: Record<string, { icone: typeof Bell; nome: string }> = {
   convite: { icone: UserPlus, nome: "Convite" },
   relatorio: { icone: FileText, nome: "Relatório pronto" },
   resumo: { icone: CalendarClock, nome: "Resumo da IA" },
+  geo: { icone: Radar, nome: "Monitor de GEO/AEO" },
   sistema: { icone: Info, nome: "Aviso" },
 }
 const tipoDe = (t: string) => TIPO[t] ?? TIPO.sistema
