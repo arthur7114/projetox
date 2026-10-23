@@ -88,3 +88,11 @@ export const useMetasPorRecorte = (empresa: string, mes: string) => useApi<{ mes
 export const salvarMetaPorRecorte = (empresa: string, m: { mes: string; metrica?: MetaDaConta | null; personalizada?: string | null; recorte?: TipoDeCampanha | null; alvo: number }) =>
   chamarApi<{ id: string }>(`/api/empresas/${empresa}/metas/recorte`, { method: "POST", corpo: m })
 export const excluirMetaPorRecorte = (empresa: string, id: string) => chamarApi<{ ok: true }>(`/api/empresas/${empresa}/metas/recorte/${id}`, { method: "DELETE" })
+
+// ─── Resultado por tipo de campanha (PD-213 · L-022) ────────────────────────────────────────────────────────────
+
+export type EventoDoTipo = "conta" | "compra" | "lead" | "conversa" | "nenhum"
+export type ResultadosPorTipo = { conta: "compra" | "lead" | "conversa"; tipos: Record<TipoDeCampanha, EventoDoTipo>; escolhidos: TipoDeCampanha[] }
+export const useResultadosPorTipo = (empresa: string) => useApi<ResultadosPorTipo>(`/api/empresas/${empresa}/resultado-por-tipo`)
+export const salvarResultadosPorTipo = (empresa: string, dados: Partial<Record<TipoDeCampanha, EventoDoTipo>>) =>
+  chamarApi<ResultadosPorTipo>(`/api/empresas/${empresa}/resultado-por-tipo`, { method: "PUT", corpo: dados })

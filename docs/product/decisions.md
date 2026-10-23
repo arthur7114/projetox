@@ -5594,7 +5594,7 @@ PD-092 · PD-147 · PD-148 · PD-149 · contrato 08 · `server/relatorios/corpo.
 
 ## PD-212 — Dados da empresa: a camada de configuração e parâmetros
 
-Status: Implementado em parte (22/10, F3): a página com as quatro abas (Resultado e conversões, Métricas com Suas
+Status: Implementado (22/10, F3, oito fatias; o que segue de fora está na PD-213 e abaixo): a página com as quatro abas (Resultado e conversões, Métricas com Suas
 métricas, Taxonomia das campanhas e Padrão de nomes) e os atalhos de Metas e de Dashboards. O **padrão de nomes**
 (`padroes_de_nomes`, `interno.tipo_pelo_nome`): o separador, o pedaço do nome que tem o tipo e o tipo de cada termo
 daquele pedaço, que a tela lista a partir das campanhas da conta; vale na leitura, então a campanha nova da
@@ -5655,7 +5655,14 @@ cartão. Sétima fatia (22/10): a métrica sua no Desempenho ("Suas métricas", 
 numa peça pelo id; a fórmula e o filtro dela vão copiados no spec). Decidido por Claude: copiar a fórmula no spec, no
 lugar de guardar só o id, para o link público abrir sem ler a tabela das métricas (o anônimo não lê) e para o dashboard
 salvo não mudar sozinho quando a métrica muda; a métrica sua no Desempenho não segue o filtro de status da tabela (é a
-conta toda, com o filtro da própria métrica). Falta: o resultado por tipo de campanha.
+conta toda, com o filtro da própria métrica). Oitava fatia (22/10): o **resultado por tipo de campanha**
+(`resultado_por_tipo`, em Dados da empresa › Resultado e conversões: o que cada tipo conta, compra, lead, conversa, o da
+conta ou nenhum; padrão vendas compra, captação lead, mensagens conversa, tráfego, engajamento, reconhecimento e app
+nenhum, outro o da conta). Decidido por Claude: o total da conta segue com o resultado da conta, porque somar compra
+com lead não fecha e o Gerenciador de Anúncios também não soma tipos diferentes; o que muda é a linha da campanha no
+Desempenho, que mostra "—" no resultado, no custo e na taxa e o resultado dela numa nota ("12 leads", "R$ 8,00 por
+lead", "otimiza tráfego"), o que resolve a L-022; os conjuntos e anúncios abaixo, o detalhe da campanha, os dashboards
+e as metas por recorte seguem com o resultado da conta nesta fatia.
 Date: 2026-10-22
 Revê a PD-054 (o indicador personalizado recusado volta, limitado) e as PD-205 e PD-206.
 

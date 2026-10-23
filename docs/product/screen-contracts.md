@@ -369,7 +369,10 @@ Purpose: responder "quanto, onde, comparado a quê" sobre a Meta Ads da empresa:
 
 **Vigente desde 2026-10-22 (PD-213)** · acrescenta: com métrica sua na empresa, embaixo da faixa, o cartão **Suas
 métricas** (cada uma com o valor no período do topo e a variação contra a comparação, e "Gerenciar métricas", que leva a
-Dados da empresa › Métricas). Lê a conta toda com o filtro de cada métrica, não o filtro de status da tabela.
+Dados da empresa › Métricas). Lê a conta toda com o filtro de cada métrica, não o filtro de status da tabela. Na
+tabela, a campanha de um tipo que conta outro resultado (Dados da empresa › Resultado › Por tipo de campanha) mostra "—"
+no resultado, no custo e na taxa, com o resultado dela numa nota ("12 leads", "R$ 8,00 por lead", "otimiza tráfego");
+o total da faixa segue com o resultado da conta (L-022).
 Entry: cartões do Início (`?visao=&metrica=`) · Investigar de achado da conta · trilha do detalhe da campanha · E-commerce sem loja (Ver Desempenho) · paleta (Dashboards › Desempenho) · Perguntar à IA. Fora do menu: acende Dashboards, e a trilha "Dashboards › Desempenho" leva de volta (PD-044).
 Context: empresa · período · comparação · visão · filtro de status. Perguntar à IA abre com a conta, o período, a visão, o filtro e os números da faixa.
 User sees: 1 trilha, título, a frase de dado do período ("Investimento de R$ 2.435 e 20 conversões a R$ 122 cada (CPA +22% vs período anterior). 1 campanha pede ação.") e "Meta Ads · {conta} · {frescor}" · 2 visões **Visão geral · Mídia · Aquisição** (abas com o traço que desliza) + Status ▾ + Colunas ▾ · 3 faixa com as métricas da visão (Δ pela comparação do topo; meta só no mês corrente e com Todas) · 4 gráfico por dia (alterna entre as métricas da faixa; segue o filtro de status) · 5 tabela de campanhas com status, ⚠ do achado aberto e as colunas escolhidas; abrir a linha lê os conjuntos e, deles, os anúncios (o anúncio abre o detalhe do criativo); rodapé com o total · 6 **Melhores criativos da conta** (o histórico dos acima da média da própria campanha · PD-154).
@@ -4341,7 +4344,9 @@ Context: a empresa aberta; o resultado só o Administrador muda; a taxonomia, qu
 User sees: h1 "Dados da empresa", o resumo do que vale onde e quatro abas (`?aba=`):
 - **Resultado e conversões**: "Hoje, o resultado da {empresa} é {conversões|leads|conversas}: {o evento}", se foi
   automático ou à mão; Automático, Vendas, Leads ou Conversas, cada um com o evento que conta; "Salvar o resultado", com
-  o aviso de que trocar muda os números de todos os meses e refaz os achados. Membro lê, sem salvar.
+  o aviso de que trocar muda os números de todos os meses e refaz os achados. Membro lê, sem salvar. Embaixo, **Por tipo
+  de campanha** (PD-213): a tabela dos oito tipos com o que cada um conta (O da conta, Compra, Lead, Conversa ou Nenhum)
+  e "Salvar o resultado por tipo", só para o Administrador.
 - **Métricas**: a tabela com o nome no vocabulário, como calcula, se maior ou menor é melhor e onde é usada (Início e
   Desempenho, aceita meta, "uma meta deste mês" com Ver).
 - **Taxonomia das campanhas**: a tabela de cada campanha (o nome na Meta, o nome normalizado e o tipo; a opção

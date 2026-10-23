@@ -9,6 +9,7 @@ import { StatusBadge } from "@/components/domain/status-badge"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { statusDaMeta } from "@/features/performance/midia-real-textos"
+import { rotuloDoTipo } from "@/lib/conta/dashboards"
 import type { Achado, FilhosDaMidia, IdDaMeta, LinhaDeMidia, Somas } from "@/lib/conta/dados"
 import { deltaDe, formatar, lerMeta, semBaseDaComparacao, somar, VAZIO, valorDe, type DefinicaoDaMetrica, type IdDaMetrica } from "@/lib/conta/metricas"
 import { cn } from "@/lib/utils"
@@ -77,6 +78,22 @@ type Linha = {
   /** A campanha da linha (no anúncio, leva ao detalhe do criativo na página da campanha · PD-154). */
   campanha?: string
   filhos?: Linha[]
+  /** O resultado da campanha pelo tipo dela, quando difere do da conta (PD-213 · L-022). */
+  proprio?: LinhaDeMidia["resultadoProprio"]
+}
+
+/** As métricas que leem o resultado da conta: na campanha de outro tipo, ficam "—" e a nota diz o dela. */
+const DO_RESULTADO = new Set<IdDaMetrica>(["leads", "cpl", "taxa"])
+const EVENTO: Record<"compra" | "lead" | "conversa", [string, string]> = { compra: ["compra", "compras"], lead: ["lead", "leads"], conversa: ["conversa", "conversas"] }
+
+/** A nota da célula: "12 leads", "R$ 8,00 por lead" ou "otimiza tráfego". */
+function notaDoProprio(id: IdDaMetrica, p: NonNullable<Linha["proprio"]>, atual: Somas, moeda: string): string | null {
+  if (p.evento === "nenhum") return id === "leads" ? `otimiza ${(rotuloDoTipo(p.tipo) ?? p.tipo).toLowerCase()}` : null
+  const [um, varios] = EVENTO[p.evento]
+  const n = p.n ?? 0
+  if (id === "leads") return `${formatar("int", n)} ${n === 1 ? um : varios}`
+  if (id === "cpl") return n > 0 ? `${formatar("brl", atual.investimento / n, moeda)} por ${um}` : null
+  return null
 }
 
 const PREFIXO: Record<Nivel, string> = { campanha: "c", conjunto: "s", anuncio: "a" }
@@ -118,7 +135,18 @@ function arvore(topo: LinhaDeMidia[], nivel: Nivel, filhos: FilhosDaMidia, marca
             : f.length === 0
               ? [aviso(id, NENHUM[nivelDoFilho])]
               : f.map((x) => montar(x, nivelDoFilho, campanha))
-    return { id, nome: l.nome, nivel: n, status: l.status, atual: l.atual, anterior: l.anterior, achado: n === "campanha" ? marcas.get(l.id) : undefined, campanha, filhos: sub }
+    return {
+      id,
+      nome: l.nome,
+      nivel: n,
+      status: l.status,
+      atual: l.atual,
+      anterior: l.anterior,
+      achado: n === "campanha" ? marcas.get(l.id) : undefined,
+      campanha,
+      filhos: sub,
+      ...(n === "campanha" && l.resultadoProprio ? { proprio: l.resultadoProprio } : {}),
+    }
   }
   return topo.map((l) => montar(l, nivel))
 }
@@ -260,7 +288,21 @@ export function TabelaDeMidia({
           <SortHeader label={defs[id].rotulo} sorted={column.getIsSorted()} onClick={() => column.toggleSorting(column.getIsSorted() === "desc" ? false : column.getIsSorted() === "asc" ? true : !(defs[id].maiorMelhor || id === "spend"))} />
         </div>
       ),
-      cell: ({ row }) => (row.original.nivel === "aviso" ? null : <span className="block text-right tabular-nums">{formatar(defs[id].unidade, valorDe(id, row.original.atual), moeda)}</span>),
+      cell: ({ row }) => {
+        const r = row.original
+        if (r.nivel === "aviso") return null
+        // A campanha de um tipo com outro resultado (PD-213 · L-022): "—" no que lê o resultado da conta, e o dela na nota.
+        if (r.proprio && DO_RESULTADO.has(id)) {
+          const nota = notaDoProprio(id, r.proprio, r.atual, moeda)
+          return (
+            <span className="flex flex-col items-end tabular-nums">
+              <span className="text-muted-foreground">—</span>
+              {nota && <span className="text-xs text-muted-foreground">{nota}</span>}
+            </span>
+          )
+        }
+        return <span className="block text-right tabular-nums">{formatar(defs[id].unidade, valorDe(id, r.atual), moeda)}</span>
+      },
     }))
     return [nome, status, ...nums]
   }, [ids, defs, moeda, primeiraColuna])

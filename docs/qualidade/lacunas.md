@@ -215,7 +215,7 @@ Esperado   Doc e código com o mesmo número.
 Evidência  `grep -c 'id: "' server/ia/agentes/catalogo.ts` = 21.
 
 ## L-022 · Campanha que otimiza outra coisa mostra custo por resultado da conta
-Status aberta · P2 · auditar-tela · 2026-10-19
+Status em correção (22/10 · PD-213: no código e no e2e, falta publicar) · P2 · auditar-tela · 2026-10-19
 Onde       02 Desempenho › tabela de campanhas · /performance · Fronte
 Regra      R-01 · PD-097
 Visto      "GD | Instagram | Visitas ao perfil" otimiza visitas ao perfil e aparece com 1 conversa e Custo por conversa R$ 230, como se fosse uma campanha ruim de conversa.

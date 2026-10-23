@@ -110,6 +110,31 @@ export function rotasDaMidia(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) 
     }))
   }
 
+  /**
+   * O resultado de cada campanha pelo tipo dela (PD-213 · L-022): quando o tipo conta outro evento que não o da conta
+   * (a captação numa conta que vende, ou o tráfego, que não busca resultado), a linha leva o dela; o total não muda.
+   * A leitura que falha (banco sem a função nova) deixa as linhas como antes.
+   */
+  const ACAO_DO_EVENTO = { compra: "omni_purchase", lead: "lead", conversa: "onsite_conversion.messaging_conversation_started_7d" } as const
+  type Proprio = { tipo: string; evento: "compra" | "lead" | "conversa" | "nenhum"; n: number | null }
+  const resultadosProprios = async (c: Context, empresa: string, de: string, ate: string): Promise<Map<string, Proprio>> => {
+    const db = banco(c)
+    const [linhas, regras] = await Promise.all([
+      db.rpc("midia_do_dashboard_com_acoes", { p_empresa: empresa, p_nivel: "campanha", p_de: de, p_ate: ate, p_nome: null, p_ativas: false, p_tipo: null }),
+      db.rpc("resultados_por_tipo", { p_empresa: empresa }),
+    ])
+    const out = new Map<string, Proprio>()
+    if (linhas.error || regras.error || !regras.data) return out
+    const { conta, tipos } = regras.data as { conta: string; tipos: Record<string, string> }
+    for (const l of (linhas.data ?? []) as { id: string; tipo: string | null; acoes: Record<string, number | string> | null }[]) {
+      const evento = l.tipo ? tipos[l.tipo] : undefined
+      if (!l.tipo || !evento || evento === "conta" || evento === conta) continue
+      const n = evento === "nenhum" ? null : Number(l.acoes?.[ACAO_DO_EVENTO[evento as keyof typeof ACAO_DO_EVENTO]] ?? 0) || 0
+      out.set(l.id, { tipo: l.tipo, evento: evento as Proprio["evento"], n })
+    }
+    return out
+  }
+
   const responderErro = (c: Context, e: unknown) => {
     if (e && typeof e === "object" && "message" in e && "code" in e) {
       const x = erroDoBanco(e as Parameters<typeof erroDoBanco>[0])
@@ -124,13 +149,15 @@ export function rotasDaMidia(app: AppDaApi, mastra: Mastra, ambiente: Ambiente) 
     const { empresa, q } = p
     const comp = periodoDeComparacao(q.de, q.ate, q.comparar)
     try {
-      const [atual, anterior, campanhas, campanhasAntes] = await Promise.all([
+      const [atual, anterior, campanhas, campanhasAntes, proprios] = await Promise.all([
         dias(c, empresa, q.de, q.ate, q.campanha, q.status),
         comp ? dias(c, empresa, comp.de, comp.ate, q.campanha, q.status) : Promise.resolve([]),
         entidades(c, empresa, q.de, q.ate, "campanha", undefined, q.campanha),
         comp ? entidades(c, empresa, comp.de, comp.ate, "campanha", undefined, q.campanha) : Promise.resolve(null),
+        resultadosProprios(c, empresa, q.de, q.ate).catch(() => new Map<string, Proprio>()),
       ])
-      return c.json({ periodo: { de: q.de, ate: q.ate }, comparacao: comp, dias: atual, diasComparacao: anterior, campanhas: comComparacao(campanhas, campanhasAntes) })
+      const linhas = comComparacao(campanhas, campanhasAntes).map((l) => (proprios.has(l.id) ? { ...l, resultadoProprio: proprios.get(l.id)! } : l))
+      return c.json({ periodo: { de: q.de, ate: q.ate }, comparacao: comp, dias: atual, diasComparacao: anterior, campanhas: linhas })
     } catch (e) {
       return responderErro(c, e)
     }

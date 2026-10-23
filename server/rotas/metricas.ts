@@ -20,6 +20,8 @@ import { mesPedido } from "./metas.js"
 //   PUT    /api/empresas/:id/metricas/:metrica        muda
 //   DELETE /api/empresas/:id/metricas/:metrica        arquiva (as metas que a usam continuam)
 //   GET    /api/empresas/:id/metricas/valores?de&ate&comparar   o valor de cada uma no período, com o da comparação
+//   GET    /api/empresas/:id/resultado-por-tipo       o que cada tipo de campanha conta como resultado (L-022)
+//   PUT    /api/empresas/:id/resultado-por-tipo       { tipo: evento } (só o Administrador)
 //   GET    /api/empresas/:id/metas/recorte?mes=       as metas por recorte do mês, com o valor até ontem
 //   POST   /api/empresas/:id/metas/recorte            { mes?, metrica | personalizada, recorte?, alvo }
 //   DELETE /api/empresas/:id/metas/recorte/:meta
@@ -94,6 +96,19 @@ export function rotasDasMetricas(app: AppDaApi, mastra: Mastra, ambiente: Ambien
     const id = Id.safeParse(c.req.param("metrica"))
     if (!empresa.success || !id.success) return c.json({ erro: "nao_encontrado" }, 404)
     return chamar(c, "arquivar_metrica_da_empresa", { p_empresa: empresa.data, p_metrica: id.data })
+  })
+
+  app.get("/api/empresas/:empresa/resultado-por-tipo", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    return chamar(c, "resultados_por_tipo", { p_empresa: empresa.data })
+  })
+
+  app.put("/api/empresas/:empresa/resultado-por-tipo", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const d = z.partialRecord(z.enum(TIPOS_DE_CAMPANHA), z.enum(["conta", "compra", "lead", "conversa", "nenhum"])).safeParse(await c.req.json().catch(() => null))
+    if (!empresa.success || !d.success) return c.json({ erro: "dados_invalidos" }, 400)
+    return chamar(c, "salvar_resultados_por_tipo", { p_empresa: empresa.data, p_dados: d.data })
   })
 
   app.get("/api/empresas/:empresa/metricas/valores", autenticado, async (c) => {

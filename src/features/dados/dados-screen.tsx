@@ -13,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SuasMetricas } from "@/features/dados/suas-metricas"
 import { PadraoDeNomesDaEmpresa } from "@/features/dados/padrao-de-nomes"
+import { ResultadoPorTipo } from "@/features/dados/resultado-por-tipo"
 import { TaxonomiaDaEmpresa } from "@/features/dados/taxonomia"
 import { useMetasReais, type IdDaMeta } from "@/lib/conta/dados"
 import { salvarContexto, useContextoDaEmpresa } from "@/lib/conta/empresa"
@@ -97,8 +98,9 @@ function DadosDaEmpresa({ empresa }: { empresa: EmpresaReal }) {
         />
         <StatusNote message={nota?.texto} />
       </div>
-      <TabsContent value="resultado">
+      <TabsContent value="resultado" className="flex flex-col gap-6">
         <AbaDoResultado empresa={empresa} avisar={avisar} />
+        <ResultadoPorTipo empresa={empresa.id} administrador={empresa.perfil === "administrador"} avisar={avisar} />
       </TabsContent>
       <TabsContent value="metricas">
         <AbaDasMetricas empresa={empresa} avisar={avisar} />

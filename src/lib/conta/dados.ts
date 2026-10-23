@@ -17,6 +17,11 @@ export type LinhaDeMidia = {
   orcamentoDiario: number | null
   atual: Somas
   anterior: Somas | null
+  /**
+   * O resultado da campanha pelo tipo dela (PD-213 · L-022), quando o tipo conta outro evento que não o da conta: o
+   * total segue com o da conta, e a linha mostra o dela numa nota. `nenhum`: o tipo não busca resultado (tráfego).
+   */
+  resultadoProprio?: { tipo: string; evento: "compra" | "lead" | "conversa" | "nenhum"; n: number | null }
 }
 export type Midia = {
   periodo: { de: string; ate: string }

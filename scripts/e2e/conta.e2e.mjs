@@ -1859,6 +1859,21 @@ try {
   await a.getByRole("tab", { name: "Métricas" }).click()
   const tabelaDeMetricas = a.getByRole("table", { name: "Métricas da empresa" })
   ok(await visivel(tabelaDeMetricas.getByText("Investimento ÷ conversões.")), "e as métricas dizem como se calculam")
+  // O resultado por tipo de campanha (PD-213 · L-022): o total segue com a compra; a linha da campanha de um tipo com
+  // outro resultado mostra o dela numa nota. Aqui, Vendas passa a contar o lead, e depois volta.
+  const trocarVendas = async (evento) => {
+    await a.goto(`${APP}/data?aba=resultado`)
+    await a.getByRole("combobox", { name: "Resultado de Vendas" }).click()
+    await a.getByRole("option", { name: evento, exact: true }).click()
+    await a.getByRole("button", { name: "Salvar o resultado por tipo" }).click()
+    return visivel(a.getByText("Resultado por tipo salvo.", { exact: false }))
+  }
+  ok(await trocarVendas("Lead"), "Dados da empresa: o resultado por tipo de campanha")
+  await a.goto(`${APP}/performance`)
+  const linhaDaProspeccao = a.getByRole("row").filter({ hasText: "Prospecção" }).first()
+  ok(await visivel(linhaDaProspeccao.getByText(/^\d+ leads?$/), 15000), "Desempenho: a campanha de outro resultado mostra o dela numa nota")
+  ok(await trocarVendas("Compra"), "e volta ao padrão")
+  await a.goto(`${APP}/data?aba=metricas`)
   ok(await noCelular(a, "22-dados-da-empresa"), "Dados da empresa em 390 px, sem rolagem lateral")
   // Métrica sua (PD-213): a fórmula sobre os números da Meta Ads, com o filtro por tipo de campanha.
   await a.getByRole("button", { name: "Nova métrica" }).click()
