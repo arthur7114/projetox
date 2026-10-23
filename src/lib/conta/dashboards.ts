@@ -326,7 +326,18 @@ export const revogarLink = (empresa: string, dashboard: string, link?: string) =
 
 // ─── Taxonomia das campanhas (PD-151) ──────────────────────────────────────────────────────────────────────────
 
-export type CampanhaDaTaxonomia = { id: string; nomeDaMeta: string; status: string | null; objetivo: string | null; tipoDoObjetivo: TipoDeCampanha | null; tipo: TipoDeCampanha | null; nome: string | null; tag: boolean }
+/** `tipo` é o que vale: a tag, depois o nome pelo padrão (`tipoDoNome` · PD-213), depois o objetivo. */
+export type CampanhaDaTaxonomia = {
+  id: string
+  nomeDaMeta: string
+  status: string | null
+  objetivo: string | null
+  tipoDoObjetivo: TipoDeCampanha | null
+  tipoDoNome?: TipoDeCampanha | null
+  tipo: TipoDeCampanha | null
+  nome: string | null
+  tag: boolean
+}
 export type ItemDaTaxonomia = { id: string; nome: string | null; tipo: TipoDeCampanha | null }
 
 export const useTaxonomia = (empresa: string, ligado: boolean) => useApi<{ campanhas: CampanhaDaTaxonomia[] }>(ligado ? `/api/empresas/${empresa}/campanhas/taxonomia` : null)
@@ -334,3 +345,16 @@ export const useTaxonomia = (empresa: string, ligado: boolean) => useApi<{ campa
 export const sugerirTaxonomia = (empresa: string) => chamarApi<{ itens: { id: string; nome: string; tipo: TipoDeCampanha }[] }>(`/api/empresas/${empresa}/campanhas/taxonomia/sugerir`, { method: "POST" })
 /** Grava o que a pessoa aceitou (nome nulo volta ao da Meta; tipo nulo, ao do objetivo). */
 export const salvarTaxonomia = (empresa: string, itens: ItemDaTaxonomia[]) => chamarApi<{ gravados: number }>(`/api/empresas/${empresa}/campanhas/taxonomia`, { method: "PUT", corpo: { itens } })
+
+// ─── Padrão de nomes (PD-213) ──────────────────────────────────────────────────────────────────────────────────
+
+/** O pedaço `posicao` (a partir de 1) do nome, cortado pelo `separador`, procurado nos `termos` (em minúscula). */
+export type PadraoDeNomes = { separador: string; posicao: number; termos: Record<string, TipoDeCampanha>; atualizadoEm?: string }
+
+export const usePadraoDeNomes = (empresa: string) => useApi<{ padrao: PadraoDeNomes | null }>(`/api/empresas/${empresa}/campanhas/padrao`)
+export const salvarPadraoDeNomes = (empresa: string, padrao: Omit<PadraoDeNomes, "atualizadoEm">) =>
+  chamarApi<{ padrao: PadraoDeNomes }>(`/api/empresas/${empresa}/campanhas/padrao`, { method: "PUT", corpo: padrao })
+export const tirarPadraoDeNomes = (empresa: string) => chamarApi<{ padrao: null }>(`/api/empresas/${empresa}/campanhas/padrao`, { method: "DELETE" })
+
+/** O pedaço do nome que o padrão lê, como o banco (`split_part`, sem espaço nas pontas, em minúscula); vazio se não há. */
+export const pedacoDoNome = (nome: string, separador: string, posicao: number) => (nome.split(separador)[posicao - 1] ?? "").trim().toLowerCase()

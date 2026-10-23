@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { SuasMetricas } from "@/features/dados/suas-metricas"
+import { PadraoDeNomesDaEmpresa } from "@/features/dados/padrao-de-nomes"
 import { TaxonomiaDaEmpresa } from "@/features/dados/taxonomia"
 import { useMetasReais, type IdDaMeta } from "@/lib/conta/dados"
 import { salvarContexto, useContextoDaEmpresa } from "@/lib/conta/empresa"
@@ -22,13 +23,15 @@ import { TIPO } from "@/styles/tipo"
 
 // Administração › Dados da empresa (PD-212 · contrato 22): a camada de configuração que as outras telas leem. Um lugar
 // só para dizer o que conta como resultado, que métricas existem e como cada uma se calcula, e como cada campanha se
-// classifica. Metas, Dashboards e o Início apontam para cá. Por empresa; o resultado só o Administrador muda (como em
-// Contexto da empresa), a taxonomia quem é da empresa (PD-151).
+// classifica (a tag de cada uma, ou o padrão de nomes da agência · PD-213). Metas, Dashboards e o Início apontam para
+// cá. Por empresa; o resultado e o padrão de nomes só o Administrador muda (como em Contexto da empresa), a taxonomia
+// quem é da empresa (PD-151).
 
 const ABAS = [
   ["resultado", "Resultado e conversões"],
   ["metricas", "Métricas"],
   ["taxonomia", "Taxonomia das campanhas"],
+  ["padrao", "Padrão de nomes"],
 ] as const
 type Aba = (typeof ABAS)[number][0]
 type Escolha = Vocabulario | "automatico"
@@ -45,7 +48,7 @@ function comoCalcula(id: IdDaMetrica, v: Vocabulario): string {
   const r = vocabDe(v)
   const formulas: Record<IdDaMetrica, string> = {
     spend: "O valor gasto nas campanhas no período.",
-    leads: `A soma de ${EVENTO[v].split(",")[0]}.`,
+    leads: `A soma ${EVENTO[v].split(",")[0].replace(/^a /, "da ").replace(/^o /, "do ")}.`,
     cpl: `Investimento ÷ ${r.resultados}.`,
     roas: "Receita atribuída ÷ investimento.",
     ctr: "Cliques ÷ impressões.",
@@ -102,6 +105,9 @@ function DadosDaEmpresa({ empresa }: { empresa: EmpresaReal }) {
       </TabsContent>
       <TabsContent value="taxonomia">
         <TaxonomiaDaEmpresa empresa={empresa.id} avisar={avisar} />
+      </TabsContent>
+      <TabsContent value="padrao">
+        <PadraoDeNomesDaEmpresa empresa={empresa} avisar={avisar} />
       </TabsContent>
     </Tabs>
   )

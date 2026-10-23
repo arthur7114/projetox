@@ -5594,7 +5594,15 @@ PD-092 · PD-147 · PD-148 · PD-149 · contrato 08 · `server/relatorios/corpo.
 
 ## PD-212 — Dados da empresa: a camada de configuração e parâmetros
 
-Status: Accepted (a implementar na F3)
+Status: Implementado em parte (22/10, F3): a página com as quatro abas (Resultado e conversões, Métricas com Suas
+métricas, Taxonomia das campanhas e Padrão de nomes) e os atalhos de Metas e de Dashboards. O **padrão de nomes**
+(`padroes_de_nomes`, `interno.tipo_pelo_nome`): o separador, o pedaço do nome que tem o tipo e o tipo de cada termo
+daquele pedaço, que a tela lista a partir das campanhas da conta; vale na leitura, então a campanha nova da
+sincronização já entra classificada. Decidido por Claude: a ordem do tipo é a tag da Taxonomia, depois o nome, depois o
+objetivo da Meta Ads; a campanha que não casa com o padrão fica com o tipo do objetivo (é o que a Meta diz, não um tipo
+inventado) e só fica "Sem tipo" quando nem o objetivo diz, no lugar de "fica Sem tipo" do texto abaixo; só o
+Administrador muda o padrão, como o resultado. Faltam: o resultado por tipo de campanha, copiar o padrão de outra
+empresa do espaço, o nome editável das métricas padrão, produto e etapa na taxonomia e o atalho do Início.
 Date: 2026-10-22
 Muda o menu (PD-103): Administração ganha "Dados da empresa".
 

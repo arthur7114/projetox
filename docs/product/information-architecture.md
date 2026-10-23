@@ -75,7 +75,7 @@ APP                                                    [🔔] no topo · bolinha
     │                         ?categoria=midia | site | ecommerce | crm | ia · sem conector: "Em breve"    PD-074 · PD-088 · PD-095
     │   └── Inteligência artificial (14.1, ?categoria=ia)  chave da Anthropic, da OpenAI ou do OpenRouter, e o modelo   PD-088 · PD-130
     │       └── Conecte a sua IA (21, /conectar-ia, fora do menu): o conector MCP para o Claude e o ChatGPT   PD-132
-    ○ Dados da empresa        /data · Resultado e conversões · Métricas · Taxonomia das campanhas (?aba=resultado | metricas | taxonomia)   PD-212
+    ○ Dados da empresa        /data · Resultado e conversões · Métricas · Taxonomia das campanhas · Padrão de nomes (?aba=resultado | metricas | taxonomia | padrao)   PD-212 · PD-213
     ○ Configurações           Espaço de trabalho (com Sistemas integrados e as Empresas) · Contexto da empresa (o dossiê) · Usuários e perfis · Notificações · Sua conta   PD-128 · PD-129 · PD-214
                               ├── Configuração inicial (/onboarding, fora do menu: criar a primeira empresa)
                               └── Comece por aqui (/onboarding?passos=1, fora do menu; botão em Configurações)
@@ -133,7 +133,7 @@ BETA       nenhuma área: Mercado › Concorrentes (PD-110) e o Monitor de GEO/A
 | Mercado › Tendências | "o que o mercado está buscando agora": Google Trends dos termos, relacionados, sites, perfis e notícias monitorados (PD-114) | raspar rede social com login |
 | Monitor de GEO/AEO (17G · 17G.1) | medir a presença da marca nas respostas do ChatGPT, do Gemini e do Google com IA; perguntas, marcas, IAs e agenda (PD-117 a PD-121) | posição média (PD-121); mostrar custo |
 | Administração › Integrações | conectar e acompanhar as fontes em cartões (Meta Ads, GA4, Search Console, Nuvemshop, RD Station CRM, HubSpot · PD-122 a PD-127) e a IA do espaço (chave da Anthropic, da OpenAI ou do OpenRouter, modelo, conector para o Claude e o ChatGPT · PD-130 · PD-132); dizer o que vem em breve (Google Ads, Shopify, Pipedrive · PD-095) | configurar a plataforma (Configurações) |
-| Administração › Dados da empresa | dizer o que conta como resultado (o evento da Meta Ads), as métricas e como cada uma se calcula, e a taxonomia das campanhas; o lugar que Metas, Dashboards e Contexto da empresa apontam (PD-212) | conectar fonte (Integrações); o dossiê do negócio (Configurações) |
+| Administração › Dados da empresa | dizer o que conta como resultado (o evento da Meta Ads), as métricas e como cada uma se calcula, a taxonomia das campanhas e o padrão de nomes da agência; o lugar que Metas, Dashboards e Contexto da empresa apontam (PD-212) | conectar fonte (Integrações); o dossiê do negócio (Configurações) |
 | Administração › Configurações | espaço e empresas, sistemas integrados (lista e Trocar conta da Meta), o dossiê da empresa, pessoas e perfis (Administrador · Membro) com convites, notificações (PD-128 · PD-129) | escolher o modelo de IA (Integrações); plano e créditos (saíram · PD-131) |
 
 ## Hierarquia de entidades (experiência)
@@ -313,7 +313,7 @@ Dados        src/lib/conta/*                          hooks e chamadas da API (c
 /integrations?categoria=ia          14.1 Inteligência artificial   features/integrations/ia-do-espaco.tsx   (grupo de 14 com contrato próprio: OpenRouter do espaço e o modelo · PD-088)
 /onboarding                         11  Configuração inicial   features/onboarding/onboarding-screen.tsx › primeiro-acesso.tsx (sem empresa)
 /onboarding?passos=1                11  Comece por aqui     features/onboarding/comece-por-aqui.tsx   (5 passos com o estado do banco)
-/data                               22  Dados da empresa    features/dados/dados-screen.tsx   (`?aba=` resultado · metricas · taxonomia; taxonomia.tsx)
+/data                               22  Dados da empresa    features/dados/dados-screen.tsx   (`?aba=` resultado · metricas · taxonomia · padrao; taxonomia.tsx · suas-metricas.tsx · padrao-de-nomes.tsx)
 /settings                           12  Configurações       features/settings/settings-screen.tsx   (`?secao=` workspace · context · users · notifications · account; contexto-da-empresa.tsx · conversa-do-dossie.tsx (lazy) · sistemas-integrados.tsx)
 /conectar-ia                        21  Conecte a sua IA    features/conectar-ia/conectar-ia-screen.tsx   (lazy, fora do menu · PD-132)
 /autorizar-ia                       21.1 Autorizar a IA     features/conectar-ia/autorizar-screen.tsx   (fora da shell, lazy; consentimento do OAuth do Supabase Auth)

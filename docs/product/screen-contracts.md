@@ -4325,21 +4325,25 @@ se calcula, e a taxonomia das campanhas. Metas (Gerenciar métricas), Dashboards
 empresa (Mudar em Dados da empresa) apontam para cá.
 Entry: Administração › Dados da empresa (`/data`) · os atalhos acima.
 Context: a empresa aberta; o resultado só o Administrador muda; a taxonomia, quem é da empresa (PD-151).
-User sees: h1 "Dados da empresa", o resumo do que vale onde e três abas (`?aba=`):
+User sees: h1 "Dados da empresa", o resumo do que vale onde e quatro abas (`?aba=`):
 - **Resultado e conversões**: "Hoje, o resultado da {empresa} é {conversões|leads|conversas}: {o evento}", se foi
   automático ou à mão; Automático, Vendas, Leads ou Conversas, cada um com o evento que conta; "Salvar o resultado", com
   o aviso de que trocar muda os números de todos os meses e refaz os achados. Membro lê, sem salvar.
 - **Métricas**: a tabela com o nome no vocabulário, como calcula, se maior ou menor é melhor e onde é usada (Início e
   Desempenho, aceita meta, "uma meta deste mês" com Ver).
-- **Taxonomia das campanhas**: a tabela de cada campanha (o nome na Meta, o nome normalizado e o tipo, "Pelo
-  objetivo" volta ao da Meta), "Sugerir com a IA" (não grava) e "Salvar a taxonomia".
+- **Taxonomia das campanhas**: a tabela de cada campanha (o nome na Meta, o nome normalizado e o tipo; a opção
+  automática, "Pelo nome (…)" ou "Pelo objetivo (…)", volta ao tipo do padrão de nomes ou ao da Meta), "Sugerir com a
+  IA" (não grava) e "Salvar a taxonomia".
+- **Padrão de nomes** (PD-213): o separador e "O tipo está no {1º…} pedaço", um exemplo com o pedaço em destaque, a
+  tabela dos pedaços que as campanhas têm ali (o pedaço, quantas campanhas, o tipo ou "Sem tipo pelo nome") e "{N} de
+  {M} campanhas ganham o tipo pelo nome"; "Salvar o padrão" e "Tirar o padrão" só para o Administrador.
 States: carregando · falha com Tentar de novo · sem campanha ("A Meta Ads ainda não trouxe campanhas.") · a IA desligada
 ou sem resposta na sugestão.
 
 ```
 Dados da empresa
 O que conta como resultado, as métricas e a taxonomia das campanhas da Loja. Valem no Início, nos Dashboards, nas Metas…
-[Resultado e conversões] [Métricas] [Taxonomia das campanhas]
+[Resultado e conversões] [Métricas] [Taxonomia das campanhas] [Padrão de nomes]
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ O que conta como resultado                                                   │
 │ Hoje, o resultado da Loja é conversões: a compra (omni_purchase)… Automático │
@@ -4361,6 +4365,9 @@ Decision log
   campanhas do tipo", "Com no nome", a unidade (sugerida pela fórmula até a pessoa escolher) e melhor maior ou menor,
   com a fórmula por escrito enquanto monta ("Conversões, das campanhas de Vendas."). Arquivada, sai de Nova meta e as
   metas que a usam continuam.
+- 2026-10-22 — **Padrão de nomes (PD-213).** Status: Implementado. A quarta aba (`?aba=padrao`). Trocar o separador
+  ou o pedaço limpa os termos; sem padrão, o separador começa no que mais corta os nomes da conta. Vale na leitura: a
+  taxonomia, o filtro "Tipo de campanha" dos dashboards e as metas por recorte. A tag da Taxonomia vale acima dele.
 
 ## Inventário de telas
 

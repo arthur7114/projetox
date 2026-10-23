@@ -13,9 +13,17 @@ import { TIPO } from "@/styles/tipo"
 // A taxonomia das campanhas (PD-151 · PD-212 · Dados da empresa › Taxonomia): o nome normalizado de cada campanha e a
 // tag com o tipo dela, na página inteira (até 22/10, um diálogo em Dashboards). "Sugerir com a IA" preenche (nada é
 // gravado); a pessoa confere, ajusta e salva. O nome normalizado aparece nos dashboards; o tipo vira o filtro "Tipo de
-// campanha". Nome vazio volta ao da Meta; "Pelo objetivo" volta ao tipo que a Meta diz.
+// campanha". Nome vazio volta ao da Meta; a opção automática volta ao tipo pelo nome (o padrão de nomes · PD-213) ou,
+// sem ele, ao que o objetivo da Meta diz.
 
 type Rascunho = Record<string, { nome: string; tipo: TipoDeCampanha | "objetivo" }>
+
+/** O tipo sem tag: pelo nome (o padrão de nomes), senão pelo objetivo da Meta Ads. */
+const tipoAutomatico = (c: CampanhaDaTaxonomia) => c.tipoDoNome ?? c.tipoDoObjetivo
+function rotuloAutomatico(c: CampanhaDaTaxonomia) {
+  const t = tipoAutomatico(c)
+  return `${c.tipoDoNome ? "Pelo nome" : "Pelo objetivo"}${t ? ` (${rotuloDoTipo(t)})` : ""}`
+}
 
 const ERROS: Record<string, string> = {
   ia_sem_configuracao: "A IA não está ligada neste espaço: ligue em Integrações › Inteligência artificial.",
@@ -33,7 +41,7 @@ export function TaxonomiaDaEmpresa({ empresa, avisar }: { empresa: string; avisa
   const valor = (c: CampanhaDaTaxonomia) => rascunho[c.id] ?? { nome: c.nome ?? "", tipo: c.tag && c.tipo ? c.tipo : "objetivo" }
   const mudar = (c: CampanhaDaTaxonomia, d: Partial<Rascunho[string]>) => setRascunho((r) => ({ ...r, [c.id]: { ...valor(c), ...d } }))
   const mudadas = Object.keys(rascunho).length
-  const semTag = campanhas.filter((c) => !c.tag && !c.tipoDoObjetivo).length
+  const semTag = campanhas.filter((c) => !c.tag && !tipoAutomatico(c)).length
 
   const sugerir = async () => {
     setOcupado("sugerir")
@@ -45,7 +53,7 @@ export function TaxonomiaDaEmpresa({ empresa, avisar }: { empresa: string; avisa
       const novo = { ...atual }
       for (const i of r.dados.itens) {
         const c = campanhas.find((x) => x.id === i.id)
-        novo[i.id] = { nome: i.nome, tipo: c && i.tipo === c.tipoDoObjetivo ? "objetivo" : i.tipo }
+        novo[i.id] = { nome: i.nome, tipo: c && i.tipo === tipoAutomatico(c) ? "objetivo" : i.tipo }
       }
       return novo
     })
@@ -129,10 +137,10 @@ export function TaxonomiaDaEmpresa({ empresa, avisar }: { empresa: string; avisa
                     <TableCell>
                       <Select value={v.tipo} onValueChange={(t) => mudar(c, { tipo: (t ?? "objetivo") as TipoDeCampanha | "objetivo" })}>
                         <SelectTrigger size="sm" aria-label={`Tipo de ${c.nomeDaMeta}`} className="w-full">
-                          <SelectValue>{(t: string) => (t === "objetivo" ? `Pelo objetivo${c.tipoDoObjetivo ? ` (${rotuloDoTipo(c.tipoDoObjetivo)})` : ""}` : (rotuloDoTipo(t) ?? t))}</SelectValue>
+                          <SelectValue>{(t: string) => (t === "objetivo" ? rotuloAutomatico(c) : (rotuloDoTipo(t) ?? t))}</SelectValue>
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="objetivo">Pelo objetivo{c.tipoDoObjetivo ? ` (${rotuloDoTipo(c.tipoDoObjetivo)})` : ""}</SelectItem>
+                          <SelectItem value="objetivo">{rotuloAutomatico(c)}</SelectItem>
                           {TIPOS_DE_CAMPANHA.map((t) => (
                             <SelectItem key={t.id} value={t.id}>
                               {t.rotulo}

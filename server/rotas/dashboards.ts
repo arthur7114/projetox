@@ -44,6 +44,9 @@ import { diasEntre, periodoDeComparacao } from "./midia.js"
 //   GET    /api/empresas/:id/campanhas/taxonomia             as campanhas com o objetivo, o tipo e o nome normalizado
 //   POST   /api/empresas/:id/campanhas/taxonomia/sugerir     a IA propõe o nome e o tipo de cada uma (não grava · PD-151)
 //   PUT    /api/empresas/:id/campanhas/taxonomia             { itens: [{ id, nome, tipo }] }: grava o que a pessoa aceitou
+//   GET    /api/empresas/:id/campanhas/padrao                o padrão de nomes (PD-213), ou nulo
+//   PUT    /api/empresas/:id/campanhas/padrao                { separador, posicao, termos } (só o Administrador)
+//   DELETE /api/empresas/:id/campanhas/padrao                tirar o padrão: o tipo volta à tag e ao objetivo
 //
 //   GET    /api/compartilhado/:token                         o dashboard vivo, no período móvel do link, com a leitura
 //                                                            curta do período e se o link tem IA (PD-146)
@@ -74,6 +77,12 @@ const NovoLink = z.object({
 })
 const Taxonomia = z.object({
   itens: z.array(z.object({ id: z.string().min(1).max(40), nome: z.string().trim().max(120).nullable(), tipo: z.enum(TIPOS_DE_CAMPANHA).nullable() })).min(1).max(200),
+})
+/** O padrão de nomes (PD-213): o pedaço `posicao` do nome, cortado pelo `separador`, procurado nos `termos`. */
+const PadraoDeNomes = z.object({
+  separador: z.string().min(1).max(3),
+  posicao: z.number().int().min(1).max(8),
+  termos: z.record(z.string().trim().min(1).max(40), z.enum(TIPOS_DE_CAMPANHA)).refine((t) => Object.keys(t).length <= 100),
 })
 const Pergunta = z.object({
   pergunta: z.string().trim().min(2).max(TAMANHO_DA_PERGUNTA),
@@ -636,6 +645,32 @@ export function rotasDosDashboards(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const { data, error } = await banco(c).rpc("salvar_taxonomia", { p_empresa: empresa.data, p_itens: t.data.itens })
     if (error) return erro(c, error)
     return c.json({ gravados: Number(data ?? 0) })
+  })
+
+  app.get("/api/empresas/:empresa/campanhas/padrao", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { data, error } = await banco(c).rpc("padrao_de_nomes", { p_empresa: empresa.data })
+    if (error) return erro(c, error)
+    return c.json({ padrao: data ?? null })
+  })
+
+  app.put("/api/empresas/:empresa/campanhas/padrao", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const p = PadraoDeNomes.safeParse(await c.req.json().catch(() => null))
+    if (!p.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { data, error } = await banco(c).rpc("salvar_padrao_de_nomes", { p_empresa: empresa.data, p_dados: p.data })
+    if (error) return erro(c, error)
+    return c.json({ padrao: data })
+  })
+
+  app.delete("/api/empresas/:empresa/campanhas/padrao", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const { error } = await banco(c).rpc("salvar_padrao_de_nomes", { p_empresa: empresa.data, p_dados: null })
+    if (error) return erro(c, error)
+    return c.json({ padrao: null })
   })
 
   app.post("/api/empresas/:empresa/campanhas/taxonomia/sugerir", autenticado, async (c) => {
