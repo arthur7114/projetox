@@ -179,7 +179,8 @@ const ERRO_DA_PERGUNTA: Record<string, string> = {
  * dashboard (no celular, a tela inteira), com quantas perguntas restam no link. Fechar não perde a conversa.
  * Quem recebe o link não sabe que a bolinha conversa: o balão da IA convida (contrato 16.3, 23/10) até a pessoa abrir a
  * conversa ou fechar o balão, e não volta neste navegador. Ele chega com a métrica que mais mudou (a mesma do h1) e
- * oferece explicar: tocar é o "sim", a conversa abre já com a pergunta. Sem mudança que conte, o convite geral.
+ * oferece explicar: tocar abre a conversa com a pergunta escrita na caixa, e só o Enter a envia (a pergunta conta no
+ * limite do link). Sem mudança que conte, o convite geral.
  */
 function PerguntarNoLink({ token, restantes: inicial, destaque }: { token: string; restantes: number; destaque: ResumoDoTopo["destaque"] }) {
   const [trocas, setTrocas] = useState<Troca[]>([])
@@ -214,7 +215,7 @@ function PerguntarNoLink({ token, restantes: inicial, destaque }: { token: strin
   const abrir = (pergunta?: string) => {
     setConvidar(false)
     setAberto(true)
-    if (pergunta) void perguntar(pergunta)
+    if (pergunta) setTexto(pergunta)
   }
 
   if (!aberto)
