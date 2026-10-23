@@ -22,7 +22,7 @@ import { Preparar } from "@/features/geo/preparar"
 import { useFazerComAgente } from "@/features/geo/use-fazer-com-agente"
 import { widgetsDoPainel } from "@/features/geo/widgets"
 import { empresaAberta } from "@/lib/conta/empresa-aberta"
-import { dataCurta, diaDaSemana, MOTORES, NOME_DA_OPORTUNIDADE, NOME_DO_GRUPO, NOME_DO_MOTOR, type Mudanca, type MonitorDeGeo, type Painel } from "@/lib/conta/geo"
+import { dataCurta, diaDaSemana, emOrdemDeAcao, MOTORES, NOME_DA_OPORTUNIDADE, NOME_DO_GRUPO, NOME_DO_MOTOR, type Mudanca, type MonitorDeGeo, type Painel } from "@/lib/conta/geo"
 import { cn } from "@/lib/utils"
 import { TIPO } from "@/styles/tipo"
 
@@ -295,6 +295,8 @@ const COR_DA_MARCA = ["bg-chart-1", "bg-chart-3", "bg-chart-4", "bg-chart-2"]
 function CartaoParticipacao({ painel: p }: { painel: Painel }) {
   const acompanhadas = p.marcas.filter((x) => x.tipo !== "outra").sort((a, b) => b.respostas - a.respostas)
   const posicao = acompanhadas.findIndex((x) => x.tipo === "propria") + 1
+  // As marcas que as IAs citam sem que a empresa acompanhe: muitas vezes é o concorrente de verdade.
+  const outras = p.marcas.filter((x) => x.tipo === "outra").slice(0, 4)
   const marcas = acompanhadas.filter((x) => (x.participacao ?? 0) > 0).sort((a, b) => (b.tipo === "propria" ? 1 : 0) - (a.tipo === "propria" ? 1 : 0) || (b.participacao ?? 0) - (a.participacao ?? 0))
   const fatias = marcas.slice(0, 5).map((x, i) => {
     const outros = marcas.slice(0, i).filter((y) => y.tipo !== "propria").length
@@ -308,7 +310,15 @@ function CartaoParticipacao({ painel: p }: { painel: Painel }) {
       titulo="Participação"
       valor={pct(p.participacao.valor)}
       variacao={pontos(p.participacao.valor, p.participacao.anterior)}
-      base={acompanhadas.length > 1 && posicao > 0 ? `${posicao}ª de ${acompanhadas.length} marcas acompanhadas.` : "Acompanhe um concorrente para comparar."}
+      base={
+        p.participacao.valor === null
+          ? acompanhadas.length > 1
+            ? "Nenhuma marca acompanhada apareceu nesta coleta."
+            : "Acompanhe um concorrente para comparar."
+          : acompanhadas.length > 1 && posicao > 0
+            ? `${posicao}ª de ${acompanhadas.length} marcas acompanhadas.`
+            : "Acompanhe um concorrente para comparar."
+      }
     >
       {fatias.length > 0 && (
         <div className="flex flex-col gap-2.5 border-t border-border pt-4">
@@ -332,6 +342,15 @@ function CartaoParticipacao({ painel: p }: { painel: Painel }) {
               </li>
             ))}
           </ul>
+        </div>
+      )}
+      {outras.length > 0 && (
+        <div className="flex flex-col gap-1.5 border-t border-border pt-4 text-[13px]/[18px]">
+          <span className="text-muted-foreground">As IAs também citam</span>
+          <span className="text-ink-2">{outras.map((x) => `${x.nome} (${x.respostas})`).join(", ")}</span>
+          <Link to="?configurar=1" className={cn("w-fit", LINK)}>
+            Acompanhar uma delas
+          </Link>
         </div>
       )}
     </Numero>
@@ -413,7 +432,7 @@ function OQueMudou({ painel: p, coleta, className }: { painel: Painel; coleta: s
 /** As 3 ações abertas de maior oportunidade (PD-224), com Fazer com agente. */
 function FacaEstaSemana({ dados, coleta, className }: { dados: MonitorDeGeo; coleta: string | null; className?: string }) {
   const fazer = useFazerComAgente(dados)
-  const abertas = dados.acoes.filter((a) => a.estado === "a_fazer" || a.estado === "andamento")
+  const abertas = emOrdemDeAcao(dados.acoes.filter((a) => a.estado === "a_fazer" || a.estado === "andamento"))
   return (
     <Card className={cn("gap-4 px-5", className)} role="region" aria-labelledby="faca-esta-semana">
       <div className="flex items-baseline justify-between gap-3">
@@ -471,7 +490,7 @@ function PresencaPorIa({ painel: p }: { painel: Painel }) {
                 <span className="truncate">{NOME_DO_MOTOR[x.motor]}</span>
               </span>
               {semBase ? (
-                <p className="text-sm text-muted-foreground">Sem resposta de IA nesta coleta.</p>
+                <p className="text-sm text-muted-foreground">{x.falhas > 0 ? `A coleta falhou nesta IA (${x.falhas} ${x.falhas === 1 ? "pergunta" : "perguntas"}).` : "Sem resposta de IA nesta coleta."}</p>
               ) : (
                 <>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

@@ -318,8 +318,11 @@ type ContextoDoJob = { empresa: { nome: string; segmento: string | null }; rodad
 /** As ações (as da IA primeiro, completadas pelas da regra sem repetir a chave) e os achados da coleta que fecha. */
 async function gravarAcoesEAchados(job: SupabaseClient, rodada: string, empresa: string, c: ContextoDoJob, painel: Painel, daIa: AcaoNova[]) {
   const propria = c.marcas.find((m) => m.tipo === "propria")
+  // A regra completa a IA sem repetir: nem a mesma chave, nem uma pergunta que uma ação da IA já resolve.
   const vistas = new Set(daIa.map((a) => a.chave))
-  const acoes = [...daIa, ...acoesDaRegra(painel, propria).filter((a) => !vistas.has(a.chave))].slice(0, 8)
+  const cobertas = new Set(daIa.flatMap((a) => a.perguntas))
+  const daRegra = acoesDaRegra(painel, propria).filter((a) => !vistas.has(a.chave) && !a.perguntas.some((q) => cobertas.has(q)))
+  const acoes = [...daIa, ...daRegra].slice(0, 8)
   const { error: e1 } = await job.rpc("geo_gravar_acoes", { p_rodada: rodada, p_acoes: acoes })
   if (e1) console.error("geo: ações", e1.message)
   const fechadas = c.rodadas.filter((r) => r.estado !== "coletando")

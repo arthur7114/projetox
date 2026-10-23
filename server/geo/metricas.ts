@@ -53,7 +53,8 @@ export type Painel = {
   participacao: Taxa & { anterior: number | null }
   fontes: { dominios: number; respostasComVoce: number; respostasComFonte: number }
   respostas: { validas: number; semIa: number; total: number }
-  porMotor: { motor: Motor; presenca: Taxa; anterior: number | null; semIa: number }[]
+  /** `falhas`: respostas que a fonte não trouxe (erro na coleta), diferente de `semIa` (o Google não mostrou IA). */
+  porMotor: { motor: Motor; presenca: Taxa; anterior: number | null; semIa: number; falhas: number }[]
   evolucao: { rodada: string; em: string; todas: number | null; porMotor: Partial<Record<Motor, number | null>> }[]
   marcas: { id: string | null; nome: string; tipo: "propria" | "concorrente" | "outra"; presenca: number; participacao: number | null; recomendada: number; respostas: number }[]
   perguntas: {
@@ -184,6 +185,7 @@ export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[]
       presenca: presencaDe(doMotor, idPropria),
       anterior: anterior ? presencaDe(anterior.respostas.filter((r) => r.motor === motor), idPropria).valor : null,
       semIa: doMotor.filter((r) => r.estado === "sem_resposta").length,
+      falhas: doMotor.filter((r) => r.estado === "erro").length,
     }
   })
 

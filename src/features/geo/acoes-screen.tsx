@@ -10,7 +10,7 @@ import { AreaDoGeo, type ContextoDoGeo } from "@/features/geo/area"
 import { useFazerComAgente } from "@/features/geo/use-fazer-com-agente"
 import { ControleSegmentado } from "@/features/performance/components/controle-segmentado"
 import { empresaAberta } from "@/lib/conta/empresa-aberta"
-import { dataCurta, mudarAcao, NOME_DA_OPORTUNIDADE, NOME_DO_GRUPO, textoDoErro, type Acao, type EstadoDaAcao } from "@/lib/conta/geo"
+import { dataCurta, emOrdemDeAcao, mudarAcao, NOME_DA_OPORTUNIDADE, NOME_DO_GRUPO, textoDoErro, type Acao, type EstadoDaAcao } from "@/lib/conta/geo"
 import { cn } from "@/lib/utils"
 
 // 17G.4 Ações do Monitor de GEO/AEO (PD-224): a fila do que fazer para aparecer mais, com estado. Cada coleta propõe
@@ -29,7 +29,7 @@ function AbaAcoes({ dados, recarregar, avisar, coleta }: ContextoDoGeo) {
   const [vista, setVista] = useState<Vista>(() => (dados.acoes.some((a) => a.estado === "a_fazer") || !dados.acoes.some((a) => a.estado === "andamento") ? "abertas" : "andamento"))
   const fazer = useFazerComAgente(dados)
   const conta = (v: Vista) => dados.acoes.filter((a) => NA_VISTA[v].includes(a.estado)).length
-  const lista = dados.acoes.filter((a) => NA_VISTA[vista].includes(a.estado))
+  const lista = emOrdemDeAcao(dados.acoes.filter((a) => NA_VISTA[vista].includes(a.estado)))
   const textoDaPergunta = new Map(dados.perguntas.map((q) => [q.id, q.texto]))
 
   const mudar = async (a: Acao, estado: EstadoDaAcao, texto: string) => {
