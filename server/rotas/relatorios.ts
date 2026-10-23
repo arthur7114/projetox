@@ -16,7 +16,11 @@ import { registrarUso, usoVazio, type IaPronta } from "../ia/modelo.js"
 import { conversarSobreRelatorio } from "../ia/relatorios.js"
 import type { Vocabulario } from "../ia/textos.js"
 import { rodarAgenda } from "../relatorios/agenda.js"
-import { lerBlocos, MAXIMO_DE_BLOCOS } from "../relatorios/blocos.js"
+import { lerBlocos, MAXIMO_DE_BLOCOS, type BlocoDoDocumento } from "../relatorios/blocos.js"
+import { montarPrevia } from "../relatorios/previa.js"
+import { comporDocumento, mensagemDoDocumento } from "../ia/documento.js"
+import { somarDias } from "../fontes/meta.js"
+import { faixa, hojeEmBrasilia } from "../ia/textos.js"
 import { executar, type Motivo } from "../relatorios/executar.js"
 import { caminhoDeSaida, conferirTokenDeSaida, paginaDeSaida } from "../relatorios/sair.js"
 import { SECOES, type ContextoDaExecucao } from "../relatorios/tipos.js"
@@ -32,6 +36,9 @@ import { historicoEmTexto, PedidoDeConversa, respostaEmStream, TAMANHO_DO_PEDIDO
 //   PUT    /api/empresas/:id/relatorios/:relatorio/leitor  para quem é: { publico, objetivo?, foco? } (PD-147)
 //   GET    /api/empresas/:id/relatorios/:relatorio/blocos  o documento em blocos (PD-211), ou nulo (segue pelas seções)
 //   PUT    /api/empresas/:id/relatorios/:relatorio/blocos  { blocos } (nulo volta às seções); quem pode mudar o relatório
+//   POST   /api/empresas/:id/relatorios/:relatorio/previa  { blocos }: o corpo com o dado do período, sem gravar (08.5)
+//   POST   /api/empresas/:id/relatorios/:relatorio/compor  o editor conversando: stream com o documento (data-documento)
+//                                                          ou a pergunta; { atual, selecionados } vão com as mensagens
 //   POST   /api/empresas/:id/relatorios/conversar          criar conversando: stream de UIMessage com a pergunta da IA
 //                                                          ou o rascunho (data-rascunho), que a pessoa cria (PD-147)
 //   GET    /api/empresas/:id/relatorios/execucoes          o histórico, sem o corpo
@@ -50,6 +57,8 @@ import { historicoEmTexto, PedidoDeConversa, respostaEmStream, TAMANHO_DO_PEDIDO
 // (`interno.limite_de_envios`, com uma parte reservada à agenda).
 
 const Id = z.uuid()
+/** O período do relatório na frase da IA do editor. */
+const ROTULO_DO_PERIODO_DO_RELATORIO: Record<string, string> = { ontem: "ontem", "7d": "os últimos 7 dias", mes_atual: "o mês atual", mes_anterior: "o mês passado" }
 const Dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const Hora = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 
@@ -250,6 +259,91 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const { data, error: e2 } = await db.rpc("salvar_blocos_do_relatorio", { p_relatorio: relatorio.data, p_blocos: blocos })
     if (e2) return erro(c, e2)
     return c.json({ blocos: data ?? null })
+  })
+
+  /** O relatório para o editor (08.5): da empresa e do tipo relatório. */
+  const relatorioDoEditor = async (db: SupabaseClient, empresa: string, relatorio: string) => {
+    const { data, error } = await db.rpc("relatorio", { p_relatorio: relatorio })
+    if (error) return { error, r: null }
+    const r = data as (Relatorio & { nome: string; periodo: { tipo: string; de?: string; ate?: string } }) | null
+    return { error: null, r: r && r.empresa === empresa && r.tipo === "relatorio" ? r : null }
+  }
+
+  app.post("/api/empresas/:empresa/relatorios/:relatorio/previa", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!empresa.success || !relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const corpo = z.object({ blocos: z.array(z.unknown()).min(1).max(MAXIMO_DE_BLOCOS) }).safeParse(await c.req.json().catch(() => null))
+    if (!corpo.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const [lido, cx] = await Promise.all([relatorioDoEditor(db, empresa.data, relatorio.data), db.rpc("contexto_da_pergunta", { p_empresa: empresa.data })])
+    if (lido.error) return erro(c, lido.error)
+    if (cx.error) return erro(c, cx.error)
+    if (!lido.r) return c.json({ erro: "nao_encontrado" }, 404)
+    const ctx = cx.data as Parameters<typeof montarPrevia>[3] & { conta: { sincronizadaAte: string | null; estado: string } | null }
+    if (!ctx.conta?.sincronizadaAte || ctx.conta.estado === "primeira_sincronizacao") return c.json({ erro: "sem_dado" }, 409)
+    const blocos = lerBlocos(corpo.data.blocos, ctx.empresa.vocabulario)
+    if (!blocos) return c.json({ erro: "dados_invalidos" }, 400)
+    try {
+      return c.json({ corpo: await montarPrevia(db, empresa.data, lido.r as unknown as Parameters<typeof montarPrevia>[2], ctx, blocos), blocos })
+    } catch (e) {
+      console.error("relatorios: prévia", e instanceof Error ? e.message : e)
+      return c.json({ erro: "sem_dado" }, 502)
+    }
+  })
+
+  app.post("/api/empresas/:empresa/relatorios/:relatorio/compor", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!empresa.success || !relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const bruto = await c.req.text()
+    if (bruto.length > 120_000) return c.json({ erro: "conversa_longa" }, 413)
+    let json: unknown
+    try {
+      json = JSON.parse(bruto || "null")
+    } catch {
+      return c.json({ erro: "dados_invalidos" }, 400)
+    }
+    const pedido = PedidoDeConversa.safeParse(json)
+    const extra = z.object({ atual: z.array(z.unknown()).max(MAXIMO_DE_BLOCOS).nullish(), selecionados: z.array(z.string().max(40)).max(MAXIMO_DE_BLOCOS).default([]) }).safeParse(json)
+    if (!pedido.success || !extra.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const { messages } = pedido.data
+    const ultima = messages[messages.length - 1]
+    const texto = textoDe(ultima)
+    if (ultima.role !== "user" || !texto || texto.length > TAMANHO_DO_PEDIDO) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const [lido, cx] = await Promise.all([relatorioDoEditor(db, empresa.data, relatorio.data), db.rpc("contexto_da_pergunta", { p_empresa: empresa.data })])
+    if (lido.error) return erro(c, lido.error)
+    if (cx.error) return erro(c, cx.error)
+    if (!lido.r) return c.json({ erro: "nao_encontrado" }, 404)
+    const ctx = cx.data as { pessoa: { id: string } | null; empresa: { nome: string; segmento: string | null; vocabulario: Vocabulario } }
+    const { ia, motivo } = await estadoDaIaDaEmpresa(ambiente, db, empresa.data)
+    if (!ia) return c.json({ erro: motivo ?? "ia_sem_configuracao" }, motivo === "ia_limite_da_reserva" ? 429 : 503)
+    const atual = extra.data.atual ? lerBlocos(extra.data.atual, ctx.empresa.vocabulario) : null
+    const ontem = somarDias(hojeEmBrasilia(), -1)
+    const { data: camps } = await db.rpc("midia_por_entidade", { p_empresa: empresa.data, p_de: somarDias(ontem, -29), p_ate: ontem, p_nivel: "campanha", p_pai: null, p_id: null })
+    const campanhas = ((camps ?? []) as { nome: string | null; id: string; status: string | null }[]).map((x) => ({ nome: x.nome ?? x.id, status: x.status }))
+    const p = lido.r.periodo
+    const periodo = p.tipo === "personalizado" && p.de && p.ate ? faixa(p.de, p.ate) : (ROTULO_DO_PERIODO_DO_RELATORIO[p.tipo] ?? "o período do relatório")
+    const contexto = { nome: ctx.empresa.nome, segmento: ctx.empresa.segmento, vocabulario: ctx.empresa.vocabulario, relatorio: { nome: lido.r.nome, periodo }, campanhas }
+    const historico = historicoEmTexto(messages.slice(0, -1), (x) => {
+      const b = (x.data as { blocos?: BlocoDoDocumento[] } | undefined)?.blocos
+      return x.type === "data-documento" && b ? `Documento entregue com ${b.length} blocos: ${b.map((y) => y.tipo).join(", ")}.` : null
+    })
+    const uso = usoVazio()
+    return respostaEmStream(
+      messages,
+      c.req.raw.signal,
+      async () => {
+        const conteudo = await comAnexos(db, mensagemDoDocumento(contexto, atual, texto, extra.data.selecionados), ultima.parts ?? [])
+        const r = await comporDocumento(ia, contexto, historico, conteudo, uso, c.req.raw.signal, { atual, selecionados: extra.data.selecionados })
+        const e = r.entrega
+        if (e?.tipo === "montou") return { texto: e.resumo, partes: [{ tipo: "documento", dado: { blocos: e.blocos } }, ...(e.sugestoes.length ? [{ tipo: "suggestions", dado: { items: e.sugestoes } }] : [])] }
+        if (e?.tipo === "pergunta") return { texto: e.texto, partes: e.sugestoes.length ? [{ tipo: "suggestions", dado: { items: e.sugestoes } }] : [] }
+        return r.texto ? { texto: r.texto } : null
+      },
+      () => waitUntil(registrarUso(job, { empresa: empresa.data, pessoa: ctx.pessoa?.id ?? null, funcionalidade: "relatorios", modelo: ia.modelo, uso, origem: ia.origem })),
+    )
   })
 
   // Criar relatório conversando (PD-147): a IA do espaço pergunta para quem é, a frequência, as informações-chave e o

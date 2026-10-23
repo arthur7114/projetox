@@ -38,13 +38,26 @@ const LARGURAS: Peca["largura"][] = [4, 6, 12]
 const ROTULO_DA_LARGURA: Record<Peca["largura"], string> = { 4: "Um terço", 6: "Metade", 12: "Inteira" }
 
 /** A página do editor: a barra de 48 px com o caminho, o nome e as ações; embaixo, o dashboard e a bandeja. */
-export function PaginaDoEditor({ titulo, acoes, children }: { titulo: ReactNode; acoes?: ReactNode; children: ReactNode }) {
+export function PaginaDoEditor({
+  titulo,
+  acoes,
+  children,
+  caminho = { rotulo: "Dashboards", para: "/dashboards" },
+  slot = "editor-de-dashboard",
+}: {
+  titulo: ReactNode
+  acoes?: ReactNode
+  children: ReactNode
+  /** O nível de cima (o editor do relatório volta a Relatórios · 08.5). */
+  caminho?: { rotulo: string; para: string }
+  slot?: string
+}) {
   return (
-    <div className="-mx-(--margem-pagina) -mt-(--margem-pagina) -mb-8 flex h-[calc(100svh-3.5rem)] min-h-[32rem] flex-col bg-background" data-slot="editor-de-dashboard">
+    <div className="-mx-(--margem-pagina) -mt-(--margem-pagina) -mb-8 flex h-[calc(100svh-3.5rem)] min-h-[32rem] flex-col bg-background" data-slot={slot}>
       <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-4 py-1.5 text-sm sm:px-6">
         <nav aria-label="Caminho" className="shrink-0">
-          <Link to="/dashboards" className="rounded-sm text-muted-foreground hover:text-foreground">
-            Dashboards
+          <Link to={caminho.para} className="rounded-sm text-muted-foreground hover:text-foreground">
+            {caminho.rotulo}
           </Link>
         </nav>
         <ChevronRight aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />

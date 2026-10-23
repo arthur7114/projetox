@@ -45,6 +45,7 @@ export const router = createBrowserRouter(comErroDaTela([
       },
       { path: "goals", lazy: () => import("@/features/goals/goals-screen").then((m) => ({ Component: m.GoalsScreen })), HydrateFallback: () => null },
       { path: "reports", lazy: () => import("@/features/reports/reports-screen").then((m) => ({ Component: m.ReportsScreen })), HydrateFallback: () => null },
+      { path: "reports/:relatorioId/editar", lazy: () => import("@/features/reports/editar-relatorio-screen").then((m) => ({ Component: m.EditarRelatorioScreen })), HydrateFallback: () => null },
       // Programação virou o resumo da IA de Relatórios (PD-066).
       { path: "routines", Component: RoutinesRedirect },
       // Formações e Serviços ficam ocultos (PD-103): os endereços, os links guardados e as notificações levam ao Início.

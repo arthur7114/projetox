@@ -5576,8 +5576,15 @@ o e-mail seguem a ordem dos blocos (no e-mail, a peça vai em linhas de texto). 
 com um texto da IA em destaque no topo e as peças do dashboard. Decidido por Claude: os blocos ficam numa tabela à parte
 do relatório, para não mexer na agenda que roda (relatório sem blocos segue pelas seções, sem migrar nada), e a peça
 do GA4, da loja ou do CRM fica de fora nesta fatia (o relatório lê só a Meta Ads); sem IA no envio, o bloco sai com o
-aviso e o pedido. Faltam: o editor (o documento no meio e a conversa na bandeja), o link público e o PDF, o Resumo da
-IA como modelo e os relatórios de hoje virando blocos.
+aviso e o pedido. Segunda fatia (23/10): o **editor** (`/reports/:id/editar`, contrato 08.5): o documento no meio,
+numa coluna de leitura, com a prévia do dado do período (`POST /relatorios/:id/previa`, sem gravar nem gastar IA), e a
+conversa na bandeja (`POST /relatorios/:id/compor`, a IA devolve o documento inteiro com o id de cada bloco; com blocos
+selecionados, só eles mudam, a mesma mescla do editor de dashboard); à mão, subir, descer, editar o texto, destacar,
+remover e acrescentar título, texto, texto da IA e seção; Desfazer e Salvar. Decidido por Claude: o relatório sem
+blocos abre no editor com as seções que já tinha (cada seção vira um bloco), e só ao salvar passa a ter documento, o que
+resolve "os de hoje viram blocos" sem migrar nada; o editor abre pelo ⋯ do relatório ("Editar documento"), e criar
+continua pelo diálogo ou pela conversa; a edição à mão não depende da IA. Faltam: o link público e o PDF, o Resumo
+da IA como modelo e a peça nova acrescentada à mão (hoje pela IA ou pelo dashboard).
 Date: 2026-10-22
 Revê a PD-092, a PD-147, a PD-148 e a PD-149.
 

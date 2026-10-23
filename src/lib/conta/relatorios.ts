@@ -1,4 +1,5 @@
 import type { Widget } from "@shared/widgets/esquema"
+import type { UIMessage } from "ai"
 import { chamarApi } from "@/lib/conta/api"
 import type { DadosDaPeca, Peca } from "@/lib/conta/dashboards"
 import { useApi } from "@/lib/conta/dados"
@@ -343,4 +344,23 @@ export function blocosDoDashboard(pecas: Peca[]): BlocoDoDocumento[] {
     { id: "leitura", tipo: "texto", modo: "ia", destaque: true, instrucao: "Leia o período destes números: o que puxou o resultado, o que mudou e o que fazer na próxima semana." },
     ...pecas.slice(0, 19).map((p): BlocoDoDocumento => ({ id: p.id, tipo: "peca", peca: p })),
   ]
+}
+
+/** A prévia do documento no editor (08.5): o corpo com o dado do período, sem gravar nem gastar IA. */
+export const previaDoDocumento = (empresa: string, relatorio: string, blocos: BlocoDoDocumento[]) =>
+  chamarApi<{ corpo: CorpoDoRelatorio; blocos: BlocoDoDocumento[] }>(`/api/empresas/${empresa}/relatorios/${relatorio}/previa`, { method: "POST", corpo: { blocos } })
+
+/** A conversa do editor do relatório: o documento que a IA devolve e os pedidos prontos. */
+export type MensagemDoEditorDeRelatorio = UIMessage<{ at?: string }, { documento: { blocos: BlocoDoDocumento[] }; suggestions: { items: string[] } }>
+
+/** Os títulos das seções de sempre (os mesmos do corpo · server/relatorios/blocos.ts). */
+export const TITULO_DA_SECAO: Record<Secao, string> = {
+  resumo_do_dia: "Resumo do dia",
+  resumo_executivo: "Resumo executivo",
+  indicadores_vs_meta: "Indicadores vs meta",
+  o_que_mudou: "O que mudou",
+  precisa_de_acao: "Precisa de ação",
+  campanhas: "Campanhas",
+  recomendacoes: "Recomendações",
+  proximas_acoes: "Próximas ações",
 }

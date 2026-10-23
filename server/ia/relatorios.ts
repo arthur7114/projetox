@@ -32,7 +32,7 @@ export type EntregaDoRedator = { tipo: "rascunho"; rascunho: RascunhoDoRelatorio
 
 export type TurnoDoRedator = { role: "user" | "assistant"; content: string }
 
-const ROTULO_DA_SECAO: Record<(typeof SECOES)[number], string> = {
+export const ROTULO_DA_SECAO: Record<(typeof SECOES)[number], string> = {
   resumo_do_dia: "o último dia, curto",
   resumo_executivo: "o período numa frase, a leitura pelas metas e a principal recomendação",
   indicadores_vs_meta: "cada indicador do mês contra a meta, com a cascata e o progresso",

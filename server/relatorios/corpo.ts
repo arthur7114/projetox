@@ -23,7 +23,7 @@ import {
   variacao,
   type IdDaMetrica,
 } from "./formato.js"
-import { secoesDosBlocos, type BlocoDoDocumento } from "./blocos.js"
+import { secoesDosBlocos, TITULO_DA_SECAO, type BlocoDoDocumento } from "./blocos.js"
 import { SECOES, type Bloco, type ContextoDaExecucao, type CorpoDoRelatorio, type Grafico, type Kpi, type Leitor, type Secao } from "./tipos.js"
 
 // O corpo do relatório, montado no servidor do dado da Meta Ads, das metas e dos achados (PD-092 · contrato 08). Cada
@@ -512,7 +512,8 @@ async function blocosDoDocumento(
     : []
   const porId = new Map(dados.map((d) => [d.id, d]))
   return documento.flatMap((b): Bloco[] => {
-    if (b.tipo === "secao") return secoes[b.secao] ? [secoes[b.secao]!] : []
+    // Um bloco do corpo por bloco do documento (o editor casa um com o outro pela posição): a seção sem dado sai vazia.
+    if (b.tipo === "secao") return [secoes[b.secao] ?? { tipo: "lista", secao: b.secao, titulo: TITULO_DA_SECAO[b.secao], itens: ["Sem dado no período."], vazio: true }]
     if (b.tipo === "titulo") return [{ tipo: "titulo", secao: "bloco", titulo: b.texto }]
     if (b.tipo === "texto")
       return b.modo === "fixo"

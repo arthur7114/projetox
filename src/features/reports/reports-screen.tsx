@@ -1,6 +1,6 @@
 import { Star } from "lucide-react"
 import { Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { Link, useSearchParams } from "react-router"
+import { Link, useNavigate, useSearchParams } from "react-router"
 
 import { ScheduledList, ScheduledRow } from "@/components/domain/scheduled-row"
 import { EstadoVazio } from "@/components/domain/estado-vazio"
@@ -152,6 +152,7 @@ export function ReportsScreen() {
 
 function Relatorios({ empresa }: { empresa: EmpresaReal }) {
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const lista = useRelatorios(empresa.id)
   const historico = useExecucoes(empresa.id)
   const ia = useIa(empresa.id)
@@ -464,6 +465,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
         onGerar={r.ultima ? () => void gerar(r) : undefined}
         textoDoGerar={gerando === r.id ? "Gerando…" : "Gerar agora"}
         onEditar={(de) => (resumo ? abrirResumo({ tipo: "editar", relatorio: r }, de) : abrirRelatorio({ tipo: "editar", relatorio: r }, de))}
+        onDocumento={resumo ? undefined : () => navigate(`/reports/${r.id}/editar`)}
         onDuplicar={(de) => (resumo ? abrirResumo({ tipo: "duplicar", relatorio: r }, de) : abrirRelatorio({ tipo: "duplicar", relatorio: r }, de))}
         // Enviar para a lista e o teste só com o e-mail ligado no ambiente; o teste vai só para quem pede (Reportei · DashThis).
         // Mandar para a lista do cliente é de quem muda o relatório (quem criou ou um Administrador), como no banco.

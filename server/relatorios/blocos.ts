@@ -10,6 +10,18 @@ import { SECOES } from "./tipos.js"
 // mudou…) ou uma peça de dado da biblioteca dos dashboards (PD-091). Relatório sem blocos segue pelas seções.
 
 export const MAXIMO_DE_BLOCOS = 20
+
+/** O título de cada seção de sempre, como o corpo escreve (server/relatorios/corpo.ts). */
+export const TITULO_DA_SECAO: Record<(typeof SECOES)[number], string> = {
+  resumo_do_dia: "Resumo do dia",
+  resumo_executivo: "Resumo executivo",
+  indicadores_vs_meta: "Indicadores vs meta",
+  o_que_mudou: "O que mudou",
+  precisa_de_acao: "Precisa de ação",
+  campanhas: "Campanhas",
+  recomendacoes: "Recomendações",
+  proximas_acoes: "Próximas ações",
+}
 const Id = z.string().regex(/^[a-z0-9-]{1,40}$/)
 
 export const BlocoDoDocumento = z.discriminatedUnion("tipo", [

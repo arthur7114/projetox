@@ -46,6 +46,11 @@ export const MAXIMO_DE_PECAS = 8
  * (a pessoa pediu para tirar) e as novas entram logo depois da última selecionada.
  */
 export function mesclarPecas(atual: Peca[] | null, selecionadas: string[], vindas: Peca[]): Peca[] {
+  return mesclar(atual, selecionadas, vindas, MAXIMO_DE_PECAS)
+}
+
+/** A mesma mescla para qualquer lista com id (as peças do dashboard, os blocos do relatório · PD-211). */
+export function mesclar<T extends { id: string }>(atual: T[] | null, selecionadas: string[], vindas: T[], maximo: number): T[] {
   const doAtual = new Set((atual ?? []).map((p) => p.id))
   const usados = new Set<string>()
   const livre = () => {
@@ -59,17 +64,17 @@ export function mesclarPecas(atual: Peca[] | null, selecionadas: string[], vinda
     return { ...p, id }
   })
   const escolhidas = new Set(selecionadas.filter((id) => doAtual.has(id)))
-  if (!atual?.length || !escolhidas.size) return comId.slice(0, MAXIMO_DE_PECAS)
+  if (!atual?.length || !escolhidas.size) return comId.slice(0, maximo)
   const trocadas = new Map(comId.filter((p) => escolhidas.has(p.id)).map((p) => [p.id, p]))
   const novas = comId.filter((p) => !doAtual.has(p.id))
   const ultima = atual.reduce((i, p, j) => (escolhidas.has(p.id) ? j : i), -1)
-  const saida: Peca[] = []
+  const saida: T[] = []
   atual.forEach((p, j) => {
     if (!escolhidas.has(p.id)) saida.push(p)
     else if (trocadas.has(p.id)) saida.push(trocadas.get(p.id)!)
     if (j === ultima) saida.push(...novas)
   })
-  return saida.slice(0, MAXIMO_DE_PECAS)
+  return saida.slice(0, maximo)
 }
 
 /** O que a peça da métrica sua leva: a fórmula e o filtro da métrica (o tipo e o "nome contém"). */

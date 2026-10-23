@@ -252,6 +252,27 @@ function decidir(c) {
       resumo: "Montei um relatório semanal para a diretoria, com o resumo, as metas e o que mudou.",
     }]] }
   }
+  // O editor do relatório (PD-211 · 08.5): devolve o documento inteiro, com o id de cada bloco; com um bloco selecionado,
+  // muda só ele (o texto da IA ganha "Em duas frases."); sem seleção, põe um título no topo.
+  if (ferramentas.has("montar_documento")) {
+    const pedido = textoDo([...mensagens].reverse().find((m) => m.role === "user"))
+    const atual = JSON.parse(/Documento atual \(para mudar\): (.*)$/m.exec(pedido)?.[1] ?? "[]")
+    const selecionados = (/A pessoa selecionou os blocos ([^:]+):/.exec(pedido)?.[1] ?? "").split(",").map((x) => x.trim()).filter(Boolean)
+    const vazio = { texto: null, instrucao: null, destaque: null, secao: null, peca: null }
+    const daIa = (b) => {
+      if (b.tipo === "titulo") return { ...vazio, id: b.id, tipo: "titulo", texto: b.texto }
+      if (b.tipo === "texto") return b.modo === "ia" ? { ...vazio, id: b.id, tipo: "texto_ia", instrucao: selecionados.includes(b.id) ? `${b.instrucao} Em duas frases.` : b.instrucao, destaque: b.destaque ?? null } : { ...vazio, id: b.id, tipo: "texto", texto: b.texto, destaque: b.destaque ?? null }
+      if (b.tipo === "secao") return { ...vazio, id: b.id, tipo: "secao", secao: b.secao }
+      const p = b.peca
+      return { ...vazio, id: b.id, tipo: "peca", peca: { tipo: p.tipo, titulo: p.titulo, metricas: p.metricas, dimensao: p.dimensao ?? null, ordem: p.ordem ?? null, limite: p.limite ?? null, filtro_tipo: p.filtro?.tipo ?? null, filtro_nome: p.filtro?.nomeContem ?? null, visual: p.visual ?? null } }
+    }
+    const blocos = atual.map(daIa)
+    return { chamadas: [["montar_documento", {
+      resumo: selecionados.length ? "Mudei só o bloco selecionado." : "Pus um título no topo do relatório.",
+      blocos: selecionados.length ? blocos : [{ ...vazio, id: null, tipo: "titulo", texto: "A semana em resumo" }, ...blocos],
+      sugestoes: [],
+    }]] }
+  }
   // Os textos da IA do relatório em blocos (PD-211): um por bloco pedido, pelo id.
   if (ferramentas.has("escrever_textos_do_relatorio")) {
     const pedido = textoDo([...mensagens].reverse().find((m) => m.role === "user"))

@@ -2261,6 +2261,41 @@ da Clínica X. Sair da lista
   - Why: ciclo de referências de 21/10 (affectUI › resposta com fontes, o que mudou, total e partes; TypeUI › rótulo e dado, sinal de status; Mercury › tabela de transações).
   - Impacts: `execucao-dialog.tsx` · `corpo-do-relatorio.tsx` · `historico.tsx` · `agenda-e-entrega.tsx` · `scripts/e2e/conta.e2e.mjs` (o passo dos Relatórios virou `relatorios(a)`, com `E2E_SO=relatorios` e `E2E_ATE=relatorios`, e as fotos `08c-*`).
 
+## SCREEN 08.5 Editor do relatório · PD-211 · PD-210
+
+Purpose: montar o relatório como um documento: ver cada bloco com o dado do período e mudar conversando ou à mão.
+Entry: Relatórios › ⋯ do relatório › Editar documento (`/reports/:id/editar`) · só quem pode mudar o relatório.
+Context: a empresa aberta e o período do relatório (não o do topo).
+User sees: a barra de 48 px (Relatórios › o nome do relatório, "Documento", "Editando" ou "Salvo"; Desfazer, Descartar
+ou Fechar, Salvar) · no meio, numa coluna de 880 px, a nota "Prévia com o dado de {período}. Clique num bloco para pedir
+a mudança só nele (Shift soma outro).", o documento num cartão (cada bloco com a moldura: selecionar para a conversa,
+subir, descer, editar o título ou o texto, destacar o texto, remover; o texto da IA mostra "Texto da IA, escrito a cada
+envio" e o pedido) e a barra "Acrescentar" (Título, Texto, Texto da IA, Seção ▾ com as que faltam) · à direita, a
+bandeja "Editar com a IA" (a conversa, o chip "Muda só …" dos selecionados, a caixa com anexo de imagem).
+States: carregando (esqueleto) · falha com Tentar de novo · relatório que não existe ou é resumo da IA · sem permissão
+("Só quem criou o relatório ou um Administrador muda o documento.") · sem dado na Meta Ads (a prévia avisa; salva do
+mesmo jeito) · IA desligada (a conversa avisa; a mão segue) · salvo ("Documento salvo: o próximo envio sai assim.").
+
+```
+Relatórios › Executivo semanal   Documento          Desfazer  Descartar  Salvar
+┌──────────────────────────────────────────────┬────────────────────────┐
+│ Prévia com o dado de 16–22 out. Clique num   │ Editar com a IA        │
+│ bloco para pedir a mudança só nele.          │                        │
+│  ┌ documento (880 px) ───────────────────┐   │  (conversa)            │
+│  │ # A semana                 [↑ ↓ ✎ 🗑] │   │                        │
+│  │ Texto da IA, escrito a cada envio     │   │                        │
+│  │ Pedido: “explique o que puxou…”       │   │                        │
+│  │ Resumo executivo (prévia)             │   │ Muda só: Texto da IA × │
+│  │ [peça: CPA por campanha]              │   │ [O que muda?]          │
+│  └───────────────────────────────────────┘   │                        │
+│  Acrescentar  + Título  + Texto  + Texto da IA  + Seção ▾              │
+└──────────────────────────────────────────────┴────────────────────────┘
+```
+
+Decision log
+- 2026-10-23 — Criada com a PD-211 (F4, segunda fatia). O relatório sem blocos abre com as seções dele como blocos; só
+  ao salvar ele passa a ter documento. A prévia não gasta IA (o texto da IA mostra o pedido; ela escreve no envio).
+
 ## SCREEN 09/10 Learn · PRD · PD-007 · PD-035 · PD-044 (menu: Formações · Processos › Playbooks)
 
 Duas páginas desde PD-044 (menu do print): **09 Formações** (`/learn`) e **10 Playbooks** (`/playbooks`). O progresso das formações e os downloads são da pessoa; o progresso de um playbook é da empresa (PD-050).
