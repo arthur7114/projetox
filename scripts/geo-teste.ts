@@ -125,7 +125,8 @@ function cenario(o: { parada: boolean; codigo: number | null; parouNova?: boolea
   confere(pm.marcas.some((x) => x.id === "rival") && pm.marcas.filter((x) => x.tipo === "outra").length === 8, "o concorrente com 0 continua; das outras, as 8 mais citadas")
 
   // Canais (PD-228): pelo tipo gravado ou pela lista de conhecidos (extração antiga), fora de "quem aparece" e das outras.
-  confere(eCanal("WhatsApp") && eCanal("Google Meu Negócio") && eCanal("chatgpt") && !eCanal("HubSpot") && !eCanal("Googlebot Store"), "canal: a lista acha WhatsApp, Google Meu Negócio e ChatGPT, não HubSpot")
+  confere(eCanal("WhatsApp") && eCanal("Instagram Direct") && eCanal("Google Meu Negócio") && eCanal("chatgpt") && !eCanal("HubSpot") && !eCanal("Microsoft Copilot Studio") && !eCanal("ChatGPT Enterprise"),
+    "canal: a lista acha WhatsApp, Instagram Direct, Google Meu Negócio e ChatGPT; não HubSpot nem a plataforma vendida")
   const comCanais = rodada("r4", "2026-10-27", Array.from({ length: 3 }, (_, i) => ({
     ...resp("r4", 1, "chatgpt", []),
     id: `r4-${i}`,

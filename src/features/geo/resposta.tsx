@@ -107,7 +107,7 @@ export function ColunaDaResposta({ motor, estado, resposta, propria }: { motor: 
               ))}
             </ul>
           )}
-          {canais.length > 0 && <p className="text-xs text-muted-foreground">Canais citados: {canais.map((m) => m.nome).join(", ")}</p>}
+          {canais.length > 0 && <p className="text-xs text-muted-foreground">Também citados, sem concorrer: {canais.map((m) => m.nome).join(", ")}</p>}
           {r.texto ? <TextoDaResposta texto={r.texto} destaques={daMarca} /> : <p className="text-sm text-muted-foreground">A IA não respondeu a esta pergunta.</p>}
           {r.citacoes.length > 0 && (
             <div className="flex flex-col gap-1.5 border-t border-border pt-3">

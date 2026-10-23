@@ -3863,7 +3863,7 @@ Primary actions: Fazer com agente.
 Secondary actions: ligar e desligar · mover · excluir (Desfazer) · abrir fonte.
 States: carregando · resposta que falhou ("Esta IA não respondeu nesta coleta.") · sem IA (o Google não mostrou IA) · sem coleta.
 Decision log:
-- 2026-10-23 — **Canais à parte (PD-228).** As marcas citadas mostram só quem disputa o cliente; WhatsApp, Instagram, YouTube, Google, ChatGPT e outros meios vão numa linha "Canais citados: …" em texto quieto, abaixo das marcas. "No seu lugar" (17G.1), "As IAs também citam" e a participação (17G) também deixam os canais de fora.
+- 2026-10-23 — **Canais à parte (PD-228).** As marcas citadas mostram só quem disputa o cliente; WhatsApp, Instagram, YouTube, Google, ChatGPT e outros meios vão numa linha "Também citados, sem concorrer: …" em texto quieto, abaixo das marcas. "No seu lugar" (17G.1), "As IAs também citam" e a participação (17G) também deixam os canais de fora.
 
 ---
 
