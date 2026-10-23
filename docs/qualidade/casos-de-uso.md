@@ -10,7 +10,7 @@ skill `mapear-casos-de-uso`; fontes e formato em `.claude/skills/mapear-casos-de
 
 ```
 132 casos      ✓ 93 · ◐ 9 · ✗ 9 · ⊘ 21
-cobertura      e2e 53 · prod 1 · banco 1 · nunca 77 (21 deles são ⊘, sem o que testar; 56 existem ou existem em parte e nunca foram testados)
+cobertura      e2e 54 · prod 1 · banco 1 · nunca 76 (21 deles são ⊘, sem o que testar; 55 existem ou existem em parte e nunca foram testados)
 ```
 
 Estado: ✓ funciona · ◐ parcial (diz o que falta) · ✗ não existe · ⊘ fora do escopo por decisão (cita a PD).
@@ -91,7 +91,7 @@ Personas: **G** gestor(a) de growth · **D** dono(a) ou diretoria · **A** agên
 | UC | Caso de uso | Telas | Estado | Cobertura | Lacunas |
 |---|---|---|---|---|---|
 | UC-35 | Criar relatório pelo modelo, em 3 passos, com agenda e e-mails | 08 `/reports` | ✓ | e2e | |
-| UC-36 | Criar relatório a partir da campanha, do achado ou do dashboard, com o escopo da entidade | 02.3 · 04.1 · 16.1 → 08 | ✓ | nunca | |
+| UC-36 | Criar relatório a partir da campanha, do achado ou do dashboard, com o escopo da entidade (do dashboard, com as peças dele e um texto da IA · PD-211) | 02.3 · 04.1 · 16.1 → 08 | ✓ | e2e (do dashboard) | |
 | UC-37 | Gerar agora e abrir a execução no Histórico | 08 | ✓ | e2e | |
 | UC-38 | Enviar agora por e-mail (lote do Resend, um por pessoa, com o link de sair) | 08 | ✓ | e2e | |
 | UC-39 | Receber o relatório agendado na data, no aplicativo e por e-mail (agenda a cada 15 min) | 08 · 15 (`/api/tarefas/relatorios` · `relatorios_a_rodar`) | ✓ | nunca | L-018 |

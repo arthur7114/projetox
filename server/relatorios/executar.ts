@@ -5,8 +5,10 @@ import { enviarRelatorios, type DadosDoRelatorio, type SecaoDoEmail } from "../e
 import { iaDaEmpresa } from "../ia/configuracao.js"
 import { motivoDoOpenRouter, registrarUso, TEXTO_DO_OPENROUTER, usoVazio, type IaPronta, type MotivoDoOpenRouter, type OrigemDaIa, type Uso } from "../ia/modelo.js"
 import { diaCurto, faixa } from "../ia/textos.js"
+import { pecaEmLinhas } from "./pecas-em-texto.js"
 import { montarCorpo } from "./corpo.js"
-import { escreverLeitura } from "./leitura.js"
+import { lerBlocos } from "./blocos.js"
+import { escreverLeitura, escreverTextos } from "./leitura.js"
 import { escreverResumo } from "./resumo.js"
 import { linkDeSaida } from "./sair.js"
 import type { Bloco, ContextoDaExecucao, Corpo, Entrega, Leitor } from "./tipos.js"
@@ -88,8 +90,12 @@ function secoesDoEmail(corpo: Corpo): SecaoDoEmail[] {
     if (b.tipo === "kpis") return { titulo: b.titulo, ...(b.subtitulo ? { subtitulo: b.subtitulo } : {}), kpis: b.kpis }
     if (b.tipo === "lista") return { titulo: b.titulo, linhas: b.itens }
     if (b.tipo === "leitura") return { titulo: b.titulo, linhas: [b.texto, ...b.destaques] }
+    // Os blocos do documento (PD-211): o título sozinho, o texto como linha e a peça em linhas de texto.
+    if (b.tipo === "titulo") return { titulo: b.titulo }
+    if (b.tipo === "texto") return { titulo: b.titulo, linhas: b.semTexto ? [] : [b.texto] }
+    if (b.tipo === "peca") return { titulo: b.titulo, linhas: pecaEmLinhas(b.dados, corpo.moeda) }
     return { titulo: b.titulo, tabela: { colunas: b.colunas, linhas: b.linhas } }
-  })
+  }).filter((x) => x.titulo || x.linhas?.length || x.kpis?.length || x.tabela)
 }
 
 /**
@@ -137,6 +143,21 @@ async function leitorDe(job: SupabaseClient, relatorio: string): Promise<Leitor 
   return { publico: l.publico, objetivo: l.objetivo ?? null, foco }
 }
 
+/** Os blocos do documento (PD-211), já validados; sem blocos (ou banco sem a função), o relatório segue pelas seções. */
+async function blocosDe(job: SupabaseClient, relatorio: string, v: ContextoDaExecucao["empresa"]["vocabulario"]) {
+  const { data, error } = await job.rpc("blocos_do_relatorio", { p_relatorio: relatorio })
+  if (error) {
+    if (error.code !== "PGRST202") console.error("relatorios: blocos", error.message)
+    return null
+  }
+  return lerBlocos(data, v)
+}
+
+/** Soma dois usos da IA (a leitura para quem lê e os textos do documento, na mesma execução). */
+function somarUsos(a: Uso, b: Uso): Uso {
+  return Object.fromEntries(Object.keys({ ...a, ...b }).map((k) => [k, (Number((a as Record<string, unknown>)[k]) || 0) + (Number((b as Record<string, unknown>)[k]) || 0)])) as Uso
+}
+
 export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: ContextoDaExecucao, op: OpcoesDaExecucao): Promise<Resultado> {
   const parar = async (estado: "erro" | "sem_saldo", motivo: Motivo, nota = NOTAS[motivo]): Promise<Resultado> => {
     await concluir(job, ctx, estado, { nota })
@@ -177,8 +198,8 @@ export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: Con
       dadoAte = sincronizada < ctx.periodo.ate ? sincronizada : ctx.periodo.ate
     } else {
       // Para quem é (PD-147): o leitor muda os blocos e, com a IA do espaço, abre o retrato com a leitura para ele.
-      const paraQuem = await leitorDe(job, ctx.relatorio.id)
-      const montado = await montarCorpo(op.leitor, ctx, paraQuem)
+      const [paraQuem, documento] = await Promise.all([leitorDe(job, ctx.relatorio.id), blocosDe(job, ctx.relatorio.id, ctx.empresa.vocabulario)])
+      const montado = await montarCorpo(op.leitor, ctx, paraQuem, documento)
       corpo = montado.corpo
       nota = montado.nota
       dadoAte = montado.dadoAte
@@ -198,6 +219,27 @@ export async function executar(ambiente: Ambiente, job: SupabaseClient, ctx: Con
             console.error("relatorios: leitura para quem lê", ctx.execucao, e instanceof Error ? e.message : e)
           } finally {
             usoDaIa = { modelo: ia.modelo, uso, origem: ia.origem }
+          }
+        }
+      }
+    }
+
+    // Os textos da IA do documento (PD-211): todos numa chamada, sobre o retrato montado. Sem IA, o bloco sai com o aviso.
+    if (corpo.tipo === "relatorio") {
+      const pedidos = corpo.blocos.flatMap((b) => (b.tipo === "texto" && b.semTexto && b.id && b.instrucao ? [{ id: b.id, instrucao: b.instrucao }] : []))
+      if (pedidos.length) {
+        const ia = op.ia === undefined ? await iaDaEmpresa(ambiente, job, ctx.empresa.id).catch(() => null) : op.ia
+        if (ia) {
+          const uso = usoVazio()
+          try {
+            const limite = Math.max(10_000, op.prazo - Date.now() - 20_000)
+            const leitorDoCorpo = corpo.leitor ?? null
+            const textos = await escreverTextos(ia, corpo, pedidos, leitorDoCorpo, ctx.empresa, uso, AbortSignal.timeout(limite))
+            corpo = { ...corpo, blocos: corpo.blocos.map((b) => (b.tipo === "texto" && b.id && textos.has(b.id) ? { ...b, texto: textos.get(b.id)!, semTexto: undefined } : b)) }
+          } catch (e) {
+            console.error("relatorios: textos da IA", ctx.execucao, e instanceof Error ? e.message : e)
+          } finally {
+            usoDaIa = usoDaIa ? { ...usoDaIa, uso: somarUsos(usoDaIa.uso, uso) } : { modelo: ia.modelo, uso, origem: ia.origem }
           }
         }
       }

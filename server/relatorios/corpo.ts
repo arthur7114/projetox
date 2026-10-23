@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import { lerWidget, type Melhor, type Widget } from "../../shared/widgets/esquema.js"
+import { calcularPecas, leitorDaPessoa } from "../dashboards/dados.js"
 import { miniaturasDe } from "../fontes/miniaturas.js"
 import { somarDias } from "../fontes/meta.js"
 import { diaCurto, faixa, somar, type Somas } from "../ia/textos.js"
@@ -22,6 +23,7 @@ import {
   variacao,
   type IdDaMetrica,
 } from "./formato.js"
+import { secoesDosBlocos, type BlocoDoDocumento } from "./blocos.js"
 import { SECOES, type Bloco, type ContextoDaExecucao, type CorpoDoRelatorio, type Grafico, type Kpi, type Leitor, type Secao } from "./tipos.js"
 
 // O corpo do relatório, montado no servidor do dado da Meta Ads, das metas e dos achados (PD-092 · contrato 08). Cada
@@ -81,7 +83,13 @@ const validos = (ws: unknown[]): Widget[] => ws.map(lerWidget).filter((w): w is 
  * o progresso e a cascata da meta, a comparação com o período anterior em antes e depois e na linha por dia, e o ranking
  * das campanhas. O e-mail fica com o texto dos blocos.
  */
-export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecucao, paraQuem: Leitor | null = null): Promise<{ corpo: CorpoDoRelatorio; nota: string; dadoAte: string | null }> {
+export async function montarCorpo(
+  leitor: SupabaseClient,
+  ctx: ContextoDaExecucao,
+  paraQuem: Leitor | null = null,
+  /** Os blocos do documento (PD-211): com eles, o corpo segue a ordem deles; sem, as seções de sempre. */
+  documento: BlocoDoDocumento[] | null = null,
+): Promise<{ corpo: CorpoDoRelatorio; nota: string; dadoAte: string | null }> {
   const r = ctx.relatorio
   const empresa = ctx.empresa.id
   const v = ctx.empresa.vocabulario
@@ -92,7 +100,8 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
   const { de, ate } = ctx.periodo
   const comp = comparacaoDoPeriodo(r.periodo.tipo, de, ate)
   const campanha = r.entidade?.nivel === "campanha" ? r.entidade.id : null
-  const tem = (s: Secao) => r.secoes.includes(s)
+  const pedidas = documento ? secoesDosBlocos(documento) : r.secoes
+  const tem = (s: Secao) => pedidas.includes(s)
   const escopo = r.escopo ?? "empresa"
   const sincronizada = ctx.conta?.sincronizadaAte ?? null
   const dadoAte = sincronizada ? (sincronizada < ate ? sincronizada : ate) : null
@@ -473,9 +482,43 @@ export async function montarCorpo(leitor: SupabaseClient, ctx: ContextoDaExecuca
     moeda,
     ...(dadoAte && dadoAte < ate ? { aviso: `A Meta Ads tem dado até ${diaCurto(dadoAte)}.` } : {}),
     fontes: ["Meta Ads", ctx.conta?.nome, faixa(de, ate)].filter(Boolean).join(" · "),
-    blocos: [...SECOES.map((s) => blocos[s]).filter((b): b is Bloco => !!b), ...(blocoDeCriativos ? [blocoDeCriativos] : [])],
+    blocos: documento
+      ? [...(await blocosDoDocumento(documento, blocos, leitor, ctx, temComparacao ? comp : null)), ...(blocoDeCriativos ? [blocoDeCriativos] : [])]
+      : [...SECOES.map((s) => blocos[s]).filter((b): b is Bloco => !!b), ...(blocoDeCriativos ? [blocoDeCriativos] : [])],
     ...(paraQuem ? { leitor: paraQuem } : {}),
     ...(precisaMetas && !campanha ? { metas: { mes: mesDe, quantas: metas.size } } : {}),
   }
   return { corpo, nota: nota.slice(0, 300), dadoAte }
+}
+
+/**
+ * Os blocos do documento, na ordem dele (PD-211): a seção vem do que o corpo montou; o título e o texto fixo vão como
+ * estão; o texto da IA sai vazio (`semTexto`), e quem executa pede à IA depois (`executar.ts`); a peça é calculada pela
+ * mesma conta dos dashboards no período do retrato, com a comparação.
+ */
+async function blocosDoDocumento(
+  documento: BlocoDoDocumento[],
+  secoes: Partial<Record<Secao, Bloco>>,
+  leitor: SupabaseClient,
+  ctx: ContextoDaExecucao,
+  comparacao: { de: string; ate: string } | null,
+): Promise<Bloco[]> {
+  const pecas = documento.flatMap((b) => (b.tipo === "peca" ? [b.peca] : []))
+  const dados = pecas.length
+    ? await calcularPecas(pecas, leitorDaPessoa(leitor, ctx.empresa.id), ctx.empresa.vocabulario, ctx.periodo, comparacao).catch((e) => {
+        console.error("relatorios: peças do documento", e instanceof Error ? e.message : e)
+        return []
+      })
+    : []
+  const porId = new Map(dados.map((d) => [d.id, d]))
+  return documento.flatMap((b): Bloco[] => {
+    if (b.tipo === "secao") return secoes[b.secao] ? [secoes[b.secao]!] : []
+    if (b.tipo === "titulo") return [{ tipo: "titulo", secao: "bloco", titulo: b.texto }]
+    if (b.tipo === "texto")
+      return b.modo === "fixo"
+        ? [{ tipo: "texto", secao: "bloco", titulo: "", texto: b.texto ?? "", id: b.id, ...(b.destaque ? { destaque: true } : {}) }]
+        : [{ tipo: "texto", secao: "bloco", titulo: "", texto: "", id: b.id, instrucao: b.instrucao, semTexto: true, ...(b.destaque ? { destaque: true } : {}) }]
+    const d = porId.get(b.peca.id)
+    return [{ tipo: "peca", secao: "bloco", titulo: b.peca.titulo, peca: b.peca, dados: d ?? { id: b.peca.id, tipo: b.peca.tipo, erro: "sem_dado" } }]
+  })
 }

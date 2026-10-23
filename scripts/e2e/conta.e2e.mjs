@@ -1757,6 +1757,28 @@ try {
   ok(await visivel(a.getByRole("heading", { name: "CPA por campanha", level: 1 })) && await visivel(a.getByText("Pedido: “CPA por campanha, o investimento do período e os criativos”")), "salvar abre o dashboard novo, com o pedido")
   ok((await gw("/teste/uso")).dashboards?.creditos === 0, "salvar não gasta crédito")
   await fotosDoCiclo(a, "dashboards-salvo")
+  // Enviar como relatório (PD-211): o relatório leva as peças do dashboard e um texto da IA no topo, escrito a cada envio.
+  const urlDoDashboard = a.url()
+  await a.getByRole("link", { name: "Enviar como relatório" }).click()
+  const dDoDash = a.getByRole("dialog")
+  await dDoDash.getByRole("heading", { name: "Novo relatório · passo 1 de 3" }).waitFor()
+  // O nome vem do dashboard quando a leitura dele chega (junto com as peças).
+  ok(await ate(async () => (await dDoDash.getByLabel("Nome").inputValue()) === "CPA por campanha", 15000), "o nome vem do dashboard")
+  await dDoDash.getByRole("button", { name: "Avançar" }).click()
+  const blocosDoDash = dDoDash.getByRole("list", { name: "Blocos do relatório" })
+  ok(await visivel(blocosDoDash.getByText("Texto da IA que lê o período")) && await visivel(blocosDoDash.getByText("CPA por campanha, do menor ao maior")), "Enviar como relatório: as peças do dashboard viram os blocos")
+  await dDoDash.getByRole("button", { name: "Avançar" }).click()
+  await dDoDash.getByRole("button", { name: "Criar relatório" }).click()
+  ok(await visivel(a.getByText("Relatório criado: CPA por campanha")), "o relatório do dashboard criado")
+  ok(await visivel(a.getByRole("list", { name: "Relatórios agendados" }).getByText(/· 4 blocos$/)), "a linha conta os blocos (o texto da IA e as 3 peças)")
+  await a.getByRole("list", { name: "Relatórios agendados" }).getByRole("button", { name: "Gerar agora: CPA por campanha" }).click()
+  const dDoDashGerado = a.getByRole("dialog")
+  ok(await visivel(dDoDashGerado.getByText("Texto de teste da IA para o bloco leitura."), 30000) && await visivel(dDoDashGerado.getByText("Escrito pela IA")), "o texto da IA escrito no envio")
+  ok(await visivel(dDoDashGerado.locator('[data-slot="widget"]').filter({ hasText: "CPA por campanha, do menor ao maior" }).first()), "e a peça do dashboard com o dado do período")
+  await a.screenshot({ path: `${FOTOS}/08-relatorio-em-blocos.png`, fullPage: true })
+  await dDoDashGerado.getByRole("button", { name: "Fechar" }).last().click()
+  await a.goto(urlDoDashboard)
+  await a.getByRole("heading", { name: "CPA por campanha", level: 1 }).waitFor()
   // Editar (PD-210): o editor abre com o dashboard no meio e a conversa na bandeja; a peça selecionada vai como contexto
   // e só ela muda; Desfazer volta; à mão, remover; Salvar grava a versão nova e a anterior fica em Versões.
   await a.getByRole("link", { name: "Editar", exact: true }).click()

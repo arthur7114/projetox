@@ -3,6 +3,7 @@ import { BarrasDaMarca } from "@/components/movimento/sinal-de-trabalho"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { MarcaDoTom, TagDeVariacao } from "@/components/widgets/tom"
 import { WidgetCartao } from "@/components/widgets/widget"
+import { widgetDaPeca } from "@/features/dashboards/widgets-das-pecas"
 import { ReportChart } from "@/features/reports/components/report-chart"
 import type { Bloco, CorpoDoRelatorio, Kpi } from "@/lib/conta/relatorios"
 import { cn } from "@/lib/utils"
@@ -62,6 +63,36 @@ function Linhas({ b }: { b: Extract<Bloco, { tipo: "lista" }> }) {
 }
 
 /**
+ * O texto do documento (PD-211): o fixo como a pessoa escreveu; o da IA com a autoria uma vez e a instrução em nota; em
+ * destaque, na caixa do topo (como a leitura para quem lê). Sem texto neste envio (a IA não estava ligada ou não
+ * respondeu), o aviso com a instrução: o bloco volta no próximo envio.
+ */
+function TextoDoBloco({ b }: { b: Extract<Bloco, { tipo: "texto" }> }) {
+  const daIa = !!b.instrucao
+  if (b.semTexto)
+    return (
+      <p className="rounded-lg border border-dashed border-brand-slate/60 px-4 py-3 text-sm text-ink-2">
+        A IA não escreveu este texto neste envio. Pedido: “{b.instrucao}”.
+      </p>
+    )
+  return (
+    <div className={cn("flex flex-col gap-2", b.destaque && "rounded-xl bg-primary-subtle px-5 py-4 ring-1 ring-primary/10 sm:px-6 sm:py-5")} data-slot="texto-do-relatorio">
+      {daIa && (
+        <span className="flex items-center gap-1.5 text-xs/4 font-medium text-ink-2">
+          <BarrasDaMarca modo="pronto" className="size-3.5" />
+          Escrito pela IA
+        </span>
+      )}
+      {b.texto.split(/\n{2,}/).map((p, i) => (
+        <p key={i} className="max-w-[68ch] text-[15px]/[25px] whitespace-pre-line text-pretty">
+          {p}
+        </p>
+      ))}
+    </div>
+  )
+}
+
+/**
  * O corpo do relatório como ficou gravado na execução (PD-092): cada seção escolhida é um bloco (evidência, indicadores
  * com o gráfico do mês, lista ou tabela), na ordem fixa das seções, com os gráficos de cada bloco na biblioteca de
  * widgets (PD-148: os números com a variação, a meta em cascata e progresso, a comparação com o período anterior). Com
@@ -78,7 +109,26 @@ export function CorpoDoRelatorioView({ corpo }: { corpo: CorpoDoRelatorio }) {
   return (
     <div className="flex flex-col gap-10" data-slot="report-view">
       {corpo.aviso && <p className="-mb-6 rounded-lg bg-muted/60 px-3 py-2 text-xs text-ink-2">{corpo.aviso}</p>}
-      {corpo.blocos.map((b) => {
+      {corpo.blocos.map((b, n) => {
+        // Os blocos do documento (PD-211): o título, o texto e a peça de dado, na ordem que a pessoa montou.
+        if (b.tipo === "titulo")
+          return (
+            <h2 key={`titulo-${n}`} className="-mb-4 font-display text-xl/7 font-semibold text-balance">
+              {b.titulo}
+            </h2>
+          )
+        if (b.tipo === "texto") return <TextoDoBloco key={`texto-${n}`} b={b} />
+        if (b.tipo === "peca") {
+          const w = widgetDaPeca(b.peca, b.dados, { comparacao: corpo.comparacao ? `vs ${corpo.comparacao.rotulo}` : null, somenteLeitura: true, ate: corpo.dadoAte, moeda: cx.moeda })
+          return w ? (
+            <WidgetCartao key={`peca-${n}`} w={{ ...w, largura: 12 }} cx={cx} />
+          ) : (
+            <section key={`peca-${n}`} className="flex flex-col gap-2">
+              <h3 className={TIPO.secao}>{b.titulo}</h3>
+              <p className="text-sm text-muted-foreground">Nenhum dado no período.</p>
+            </section>
+          )
+        }
         const widgets =
           b.widgets && b.widgets.length > 0 ? (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -98,9 +148,9 @@ export function CorpoDoRelatorioView({ corpo }: { corpo: CorpoDoRelatorio }) {
             </div>
           ) : null
         return (
-          <section key={b.secao} aria-labelledby={`bloco-${b.secao}`} className="flex flex-col gap-4">
+          <section key={`${b.secao}-${n}`} aria-labelledby={`bloco-${b.secao}-${n}`} className="flex flex-col gap-4">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 border-b border-border/70 pb-2">
-              <h3 id={`bloco-${b.secao}`} className={TIPO.secao}>
+              <h3 id={`bloco-${b.secao}-${n}`} className={TIPO.secao}>
                 {b.titulo}
               </h3>
               {b.tipo === "kpis" && b.subtitulo && <span className="text-xs text-muted-foreground">{b.subtitulo}</span>}

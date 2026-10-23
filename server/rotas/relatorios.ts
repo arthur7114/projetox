@@ -16,6 +16,7 @@ import { registrarUso, usoVazio, type IaPronta } from "../ia/modelo.js"
 import { conversarSobreRelatorio } from "../ia/relatorios.js"
 import type { Vocabulario } from "../ia/textos.js"
 import { rodarAgenda } from "../relatorios/agenda.js"
+import { lerBlocos, MAXIMO_DE_BLOCOS } from "../relatorios/blocos.js"
 import { executar, type Motivo } from "../relatorios/executar.js"
 import { caminhoDeSaida, conferirTokenDeSaida, paginaDeSaida } from "../relatorios/sair.js"
 import { SECOES, type ContextoDaExecucao } from "../relatorios/tipos.js"
@@ -29,6 +30,8 @@ import { historicoEmTexto, PedidoDeConversa, respostaEmStream, TAMANHO_DO_PEDIDO
 //   PATCH  /api/empresas/:id/relatorios/:relatorio         edita os campos enviados; { ativo } pausa ou religa a agenda
 //   DELETE /api/empresas/:id/relatorios/:relatorio         exclui (o histórico fica)
 //   PUT    /api/empresas/:id/relatorios/:relatorio/leitor  para quem é: { publico, objetivo?, foco? } (PD-147)
+//   GET    /api/empresas/:id/relatorios/:relatorio/blocos  o documento em blocos (PD-211), ou nulo (segue pelas seções)
+//   PUT    /api/empresas/:id/relatorios/:relatorio/blocos  { blocos } (nulo volta às seções); quem pode mudar o relatório
 //   POST   /api/empresas/:id/relatorios/conversar          criar conversando: stream de UIMessage com a pergunta da IA
 //                                                          ou o rascunho (data-rascunho), que a pessoa cria (PD-147)
 //   GET    /api/empresas/:id/relatorios/execucoes          o histórico, sem o corpo
@@ -136,11 +139,18 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const empresa = Id.safeParse(c.req.param("empresa"))
     if (!empresa.success) return c.json({ erro: "nao_encontrado" }, 404)
     const db = banco(c)
-    const [{ data, error }, leitores] = await Promise.all([db.rpc("relatorios_da_empresa", { p_empresa: empresa.data }), db.rpc("leitores_dos_relatorios", { p_empresa: empresa.data })])
+    const [{ data, error }, leitores, documentos] = await Promise.all([
+      db.rpc("relatorios_da_empresa", { p_empresa: empresa.data }),
+      db.rpc("leitores_dos_relatorios", { p_empresa: empresa.data }),
+      db.rpc("blocos_dos_relatorios", { p_empresa: empresa.data }),
+    ])
     if (error) return erro(c, error)
     if (leitores.error && leitores.error.code !== "PGRST202") console.error("relatorios: leitores", leitores.error.message)
+    // Quantos blocos tem cada relatório em blocos (PD-211): a linha diz "N blocos" no lugar das seções.
+    if (documentos.error && documentos.error.code !== "PGRST202") console.error("relatorios: blocos", documentos.error.message)
+    const blocos = (documentos.data as Record<string, number> | null) ?? {}
     // A tela diz antes se o e-mail sai; para quem é cada relatório vem pelo id (PD-147).
-    return c.json({ relatorios: data ?? [], email: !!ambiente.email, leitores: (leitores.data as Record<string, unknown> | null) ?? {} })
+    return c.json({ relatorios: data ?? [], email: !!ambiente.email, leitores: (leitores.data as Record<string, unknown> | null) ?? {}, blocos })
   })
 
   app.post("/api/empresas/:empresa/relatorios", autenticado, async (c) => {
@@ -206,6 +216,40 @@ export function rotasDosRelatorios(app: AppDaApi, mastra: Mastra, ambiente: Ambi
     const { error: e2 } = await db.rpc("salvar_leitor_do_relatorio", { p_relatorio: relatorio.data, p_publico: l.data.publico, p_objetivo: l.data.objetivo ?? null, p_foco: l.data.foco })
     if (e2) return erro(c, e2)
     return c.json({ ok: true })
+  })
+
+  // O documento em blocos (PD-211): a API valida e higieniza (a peça como nos dashboards) antes de o banco gravar.
+  const vocabularioDe = async (db: SupabaseClient, empresa: string): Promise<Vocabulario | null> => {
+    const { data } = await db.rpc("contexto_da_pergunta", { p_empresa: empresa })
+    return (data as { empresa?: { vocabulario?: Vocabulario } } | null)?.empresa?.vocabulario ?? null
+  }
+
+  app.get("/api/empresas/:empresa/relatorios/:relatorio/blocos", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!empresa.success || !relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const db = banco(c)
+    const [{ data, error }, v] = await Promise.all([db.rpc("blocos_do_relatorio", { p_relatorio: relatorio.data }), vocabularioDe(db, empresa.data)])
+    if (error) return erro(c, error)
+    return c.json({ blocos: v ? lerBlocos(data, v) : null })
+  })
+
+  app.put("/api/empresas/:empresa/relatorios/:relatorio/blocos", autenticado, async (c) => {
+    const empresa = Id.safeParse(c.req.param("empresa"))
+    const relatorio = Id.safeParse(c.req.param("relatorio"))
+    if (!empresa.success || !relatorio.success) return c.json({ erro: "nao_encontrado" }, 404)
+    const corpo = z.object({ blocos: z.array(z.unknown()).max(MAXIMO_DE_BLOCOS).nullable() }).safeParse(await c.req.json().catch(() => null))
+    if (!corpo.success) return c.json({ erro: "dados_invalidos" }, 400)
+    const db = banco(c)
+    const { data: atual, error } = await db.rpc("relatorio", { p_relatorio: relatorio.data })
+    if (error) return erro(c, error)
+    if (!atual || (atual as Relatorio).empresa !== empresa.data) return c.json({ erro: "nao_encontrado" }, 404)
+    const v = await vocabularioDe(db, empresa.data)
+    const blocos = corpo.data.blocos && v ? lerBlocos(corpo.data.blocos, v) : null
+    if (corpo.data.blocos && !blocos) return c.json({ erro: "dados_invalidos" }, 400)
+    const { data, error: e2 } = await db.rpc("salvar_blocos_do_relatorio", { p_relatorio: relatorio.data, p_blocos: blocos })
+    if (e2) return erro(c, e2)
+    return c.json({ blocos: data ?? null })
   })
 
   // Criar relatório conversando (PD-147): a IA do espaço pergunta para quem é, a frequência, as informações-chave e o

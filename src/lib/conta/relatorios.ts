@@ -1,5 +1,6 @@
 import type { Widget } from "@shared/widgets/esquema"
 import { chamarApi } from "@/lib/conta/api"
+import type { DadosDaPeca, Peca } from "@/lib/conta/dashboards"
 import { useApi } from "@/lib/conta/dados"
 import { diaCurto, faixa, hojeEmBrasilia, somarDias } from "@/lib/conta/periodo"
 import type { Answer } from "@/lib/ia/resposta"
@@ -107,7 +108,7 @@ export type Entrega = { canal: "app" | "email"; para?: string; estado: "ok" | "e
 export type Kpi = { rotulo: string; valor: string; nota?: string; variacao?: string; tom?: "bom" | "ruim" | "neutro" }
 export type Grafico = { nome: string; unidade: "brl" | "int"; pontos: { dia: string; valor: number }[]; meta: number | null; diasNoMes: number }
 /** Onde o bloco entra: as seções, a leitura para quem lê (no topo) e os criativos (foco do leitor) · PD-147. */
-export type LugarDoBloco = Secao | "leitura" | "criativos"
+export type LugarDoBloco = Secao | "leitura" | "criativos" | "bloco"
 /** Os gráficos do bloco, na biblioteca de widgets (PD-148); retrato antigo sem eles. */
 type ComWidgets = { widgets?: Widget[] }
 export type Bloco = ComWidgets &
@@ -117,7 +118,18 @@ export type Bloco = ComWidgets &
     | { tipo: "lista"; secao: LugarDoBloco; titulo: string; itens: string[]; vazio?: boolean }
     | { tipo: "tabela"; secao: LugarDoBloco; titulo: string; colunas: string[]; linhas: string[][] }
     | { tipo: "leitura"; secao: LugarDoBloco; titulo: string; texto: string; destaques: string[] }
+    // Os blocos do documento (PD-211 · server/relatorios/tipos.ts).
+    | { tipo: "titulo"; secao: "bloco"; titulo: string }
+    | { tipo: "texto"; secao: "bloco"; titulo: string; texto: string; id?: string; destaque?: boolean; instrucao?: string; semTexto?: boolean }
+    | { tipo: "peca"; secao: "bloco"; titulo: string; peca: Peca; dados: DadosDaPeca }
   )
+
+/** Um bloco do documento como a pessoa monta (server/relatorios/blocos.ts · PD-211). */
+export type BlocoDoDocumento =
+  | { id: string; tipo: "titulo"; texto: string }
+  | { id: string; tipo: "texto"; modo: "fixo" | "ia"; texto?: string; instrucao?: string; destaque?: boolean }
+  | { id: string; tipo: "secao"; secao: Secao }
+  | { id: string; tipo: "peca"; peca: Peca }
 
 /** Para quem é o relatório (PD-147): quem lê, o que transmitir e para onde a leitura olha. */
 export type Foco = "geral" | "diretoria" | "midia" | "criativos"
@@ -178,7 +190,7 @@ export type Execucao = {
 // ─── Leitura e escrita ───────────────────────────────────────────────────────────────────────────────────────
 
 /** `email`: o deploy envia e-mail (Resend). `leitores`: para quem é cada relatório, pelo id (PD-147). */
-export type ListaDeRelatorios = { relatorios: Relatorio[]; email: boolean; leitores?: Record<string, Leitor> }
+export type ListaDeRelatorios = { relatorios: Relatorio[]; email: boolean; leitores?: Record<string, Leitor>; blocos?: Record<string, number> }
 
 export const useRelatorios = (empresa: string | null) => useApi<ListaDeRelatorios>(empresa ? `/api/empresas/${empresa}/relatorios` : null)
 export const useExecucoes = (empresa: string | null) => useApi<{ execucoes: Execucao[] }>(empresa ? `/api/empresas/${empresa}/relatorios/execucoes?limite=100` : null)
@@ -313,3 +325,22 @@ export function lerEmails(texto: string): { validos: string[]; invalidos: string
   return { validos: partes.filter(ok), invalidos: partes.filter((e) => !ok(e)) }
 }
 export const MAXIMO_DE_EMAILS = 10
+
+// ─── O documento em blocos (PD-211) ────────────────────────────────────────────────────────────────────────────
+
+export const useBlocosDoRelatorio = (empresa: string, relatorio: string | null) =>
+  useApi<{ blocos: BlocoDoDocumento[] | null }>(relatorio ? `/api/empresas/${empresa}/relatorios/${relatorio}/blocos` : null)
+/** Grava o documento; nulo volta às seções. */
+export const salvarBlocosDoRelatorio = (empresa: string, relatorio: string, blocos: BlocoDoDocumento[] | null) =>
+  chamarApi<{ blocos: BlocoDoDocumento[] | null }>(`/api/empresas/${empresa}/relatorios/${relatorio}/blocos`, { method: "PUT", corpo: { blocos } })
+
+/**
+ * O documento de "Enviar como relatório" (PD-211): um texto da IA que lê o período no topo e as peças do dashboard, na
+ * ordem dele (até 19, com o texto são 20 blocos).
+ */
+export function blocosDoDashboard(pecas: Peca[]): BlocoDoDocumento[] {
+  return [
+    { id: "leitura", tipo: "texto", modo: "ia", destaque: true, instrucao: "Leia o período destes números: o que puxou o resultado, o que mudou e o que fazer na próxima semana." },
+    ...pecas.slice(0, 19).map((p): BlocoDoDocumento => ({ id: p.id, tipo: "peca", peca: p })),
+  ]
+}

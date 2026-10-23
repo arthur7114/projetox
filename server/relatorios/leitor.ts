@@ -10,6 +10,8 @@ const LEITURAS: Record<string, string> = {
   midia_por_entidade: "ia_midia_por_entidade",
   metas_da_empresa: "ia_metas_da_empresa",
   achados_da_empresa: "ia_achados_da_empresa",
+  // As peças do relatório em blocos (PD-211), pela leitura dos dashboards.
+  midia_do_dashboard_com_acoes: "ia_midia_do_dashboard_com_acoes",
 }
 
 /** Um cliente que só lê, como `pessoa`, com a chave secreta. Leitura fora da lista volta com erro (nada de escrita). */

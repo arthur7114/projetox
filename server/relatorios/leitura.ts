@@ -5,6 +5,7 @@ import { z } from "zod"
 import { resumoDoWidget } from "../../shared/widgets/resumo.js"
 import { comCache, criarModelo, OPCOES, somarUso, type IaPronta, type PassoDoModelo, type Uso } from "../ia/modelo.js"
 import { nomes, VOZ, type Vocabulario } from "../ia/textos.js"
+import { pecaEmLinhas } from "./pecas-em-texto.js"
 import type { Bloco, CorpoDoRelatorio, Leitor } from "./tipos.js"
 
 // A leitura do relatório para quem lê (PD-147): com o leitor gravado (diretoria, analista de criativos, cliente), a IA
@@ -27,9 +28,14 @@ export function corpoEmTexto(corpo: CorpoDoRelatorio): string {
     if (b.tipo === "kpis") return [b.subtitulo ?? "", ...b.kpis.map((k) => `${k.rotulo}: ${k.valor}${k.nota ? ` (${k.nota})` : ""}`), ...ws].filter(Boolean)
     if (b.tipo === "lista") return [...b.itens, ...ws]
     if (b.tipo === "tabela") return [b.colunas.join(" | "), ...b.linhas.slice(0, 10).map((l) => l.join(" | ")), ...ws]
-    return [b.texto]
+    if (b.tipo === "titulo") return []
+    if (b.tipo === "peca") return pecaEmLinhas(b.dados, corpo.moeda)
+    return b.tipo === "texto" && b.semTexto ? [] : [b.texto]
   }
-  return [`${corpo.titulo}, ${corpo.periodo.rotulo}${corpo.comparacao ? ` vs ${corpo.comparacao.rotulo}` : ""}.`, ...corpo.blocos.map((b) => `## ${b.titulo}\n${linhas(b).join("\n")}`)].join("\n\n")
+  return [
+    `${corpo.titulo}, ${corpo.periodo.rotulo}${corpo.comparacao ? ` vs ${corpo.comparacao.rotulo}` : ""}.`,
+    ...corpo.blocos.filter((b) => !(b.tipo === "texto" && b.semTexto)).map((b) => `## ${b.titulo || "Texto"}\n${linhas(b).join("\n")}`),
+  ].join("\n\n")
 }
 
 export async function escreverLeitura(
@@ -80,4 +86,61 @@ export async function escreverLeitura(
     stopWhen: (() => entregue !== null) as never,
   })
   return entregue
+}
+
+/**
+ * Os textos da IA do relatório em blocos (PD-211): cada bloco "texto da IA" tem a instrução da pessoa ("explique o que
+ * puxou o resultado da semana"), e a IA escreve todos de uma vez, a cada envio, sobre o retrato já montado. Devolve o
+ * texto de cada bloco pelo id; o que ela não escreveu fica de fora (o bloco sai com o aviso).
+ */
+export async function escreverTextos(
+  ia: IaPronta,
+  corpo: CorpoDoRelatorio,
+  pedidos: { id: string; instrucao: string }[],
+  leitor: Leitor | null,
+  empresa: { nome: string; vocabulario: Vocabulario },
+  uso: Uso,
+  abortSignal?: AbortSignal,
+): Promise<Map<string, string>> {
+  const textos = new Map<string, string>()
+  const ids = new Set(pedidos.map((p) => p.id))
+  let entregue = false
+  const n = nomes(empresa.vocabulario)
+  const escrever = createTool({
+    id: "escrever_textos_do_relatorio",
+    description: "Entrega o texto de cada bloco pedido, pelo id. Chame uma vez.",
+    inputSchema: z.object({
+      textos: z.array(z.object({ id: z.string().max(40), texto: z.string().min(1).max(1200).describe("De 2 a 5 frases, com os números do relatório.") })).max(20),
+    }),
+    execute: async (d) => {
+      for (const t of d.textos) if (ids.has(t.id)) textos.set(t.id, t.texto.trim())
+      entregue = true
+      return { ok: true }
+    },
+  })
+  const agente = new Agent({
+    id: "textos-do-relatorio",
+    name: "Textos do relatório",
+    instructions: comCache(
+      [
+        `Você escreve os textos de um relatório de marketing da empresa ${empresa.nome}${leitor ? ` para ${leitor.publico}` : ""}. Cada bloco de texto tem uma instrução da pessoa que montou o relatório; escreva um texto por bloco, seguindo a instrução dele.`,
+        `O resultado desta empresa se chama ${n.Resultado} e o custo dele, ${n.Custo}.`,
+        "Use só os números do relatório, como estão escritos. Não invente meta, campanha nem período. Não repita o que outro bloco já diz.",
+        "Entregue pela ferramenta escrever_textos_do_relatorio, com o id de cada bloco.",
+        VOZ,
+      ].join("\n"),
+    ),
+    model: criarModelo(ia),
+    tools: { escrever_textos_do_relatorio: escrever },
+  })
+  const pedido = ["Blocos para escrever:", ...pedidos.map((p) => `- ${p.id}: ${p.instrucao}`), "", "O relatório:", corpoEmTexto(corpo)].join("\n")
+  await agente.generate([{ role: "user" as const, content: pedido }] as never, {
+    maxSteps: 2,
+    providerOptions: OPCOES,
+    modelSettings: { maxOutputTokens: 8000 },
+    abortSignal,
+    onStepFinish: (passo: PassoDoModelo) => somarUso(uso, passo),
+    stopWhen: (() => entregue) as never,
+  })
+  return textos
 }

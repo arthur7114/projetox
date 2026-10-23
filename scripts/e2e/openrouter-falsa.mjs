@@ -252,6 +252,12 @@ function decidir(c) {
       resumo: "Montei um relatório semanal para a diretoria, com o resumo, as metas e o que mudou.",
     }]] }
   }
+  // Os textos da IA do relatório em blocos (PD-211): um por bloco pedido, pelo id.
+  if (ferramentas.has("escrever_textos_do_relatorio")) {
+    const pedido = textoDo([...mensagens].reverse().find((m) => m.role === "user"))
+    const ids = [...pedido.split("O relatório:")[0].matchAll(/^- ([a-z0-9-]+): /gm)].map((x) => x[1])
+    return { chamadas: [["escrever_textos_do_relatorio", { textos: ids.map((id) => ({ id, texto: `Texto de teste da IA para o bloco ${id}.` })) }]] }
+  }
   if (ferramentas.has("escrever_leitura_do_relatorio")) {
     return { chamadas: [["escrever_leitura_do_relatorio", { texto: "Para a diretoria: o período fechou com os números do relatório; acompanhe o CPA contra a meta do mês.", destaques: ["Leitura de teste para quem lê"] }]] }
   }

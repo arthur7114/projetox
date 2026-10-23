@@ -90,10 +90,11 @@ function Estrela({ nome, favorito, onFavorito }: { nome: string; favorito: boole
  * O que o relatório cobre e para quem: "Para Diretoria · Empresa, últimos 7 dias" ou "Implantes (campanha), mês atual ·
  * 1 seção"; com mais de uma execução, quantas versões há (PD-148). Dois segmentos de "·" no máximo (PD-046).
  */
-function cobre(r: Relatorio, publico: string | undefined, versoes: number): string {
+function cobre(r: Relatorio, publico: string | undefined, versoes: number, blocos?: number): string {
   const sobre = r.entidade ? `${r.entidade.nome ?? "Campanha"} (campanha)` : r.escopo === "midia" ? "Mídia paga" : "Empresa"
   const periodo = r.periodo.tipo === "personalizado" ? rotuloDoPeriodo(r.periodo) : rotuloDoPeriodo(r.periodo).toLowerCase()
-  const fim = versoes > 1 ? `${versoes} versões` : `${r.secoes.length} ${r.secoes.length === 1 ? "seção" : "seções"}`
+  // O relatório em blocos (PD-211) conta os blocos; o de seções, as seções.
+  const fim = versoes > 1 ? `${versoes} versões` : blocos ? `${blocos} ${blocos === 1 ? "bloco" : "blocos"}` : `${r.secoes.length} ${r.secoes.length === 1 ? "seção" : "seções"}`
   return publico ? `Para ${publico} · ${sobre}, ${periodo}, ${fim}` : `${sobre}, ${periodo} · ${fim}`
 }
 
@@ -608,7 +609,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
                     subject={r.nome}
                     title={titulo(r)}
                     badge={saiu(r)}
-                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id))}
+                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id), lista.dados?.blocos?.[r.id])}
                     schedule={
                       <>
                         {/* Dois segmentos no máximo (PD-046): a agenda, depois para quem vai. */}
@@ -638,7 +639,7 @@ function Relatorios({ empresa }: { empresa: EmpresaReal }) {
                     key={r.id}
                     subject={r.nome}
                     title={titulo(r)}
-                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id))}
+                    description={cobre(r, leitores[r.id]?.publico, nVersoes(r.id), lista.dados?.blocos?.[r.id])}
                     generated={r.ultima ? `gerado ${quando(r.ultima.iniciadaEm, false).replace(/^(\d)/, "em $1")}` : "ainda não gerado"}
                     action={acao(r)}
                     menu={menu(r)}

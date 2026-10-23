@@ -5568,7 +5568,16 @@ PD-070 · PD-091 · PD-145 · contratos 16, 16.1 e 16.2 · `server/ia/dashboards
 
 ## PD-211 — Relatório é um documento de blocos, montado conversando e publicado
 
-Status: Accepted (a implementar na F4)
+Status: Implementado em parte (23/10, F4 primeira fatia): o relatório tem blocos (`relatorio_blocos`, validados em
+`server/relatorios/blocos.ts`): título, texto fixo, texto da IA (a instrução à vista; a IA escreve todos numa chamada a
+cada envio, sobre o retrato montado), uma das seções de sempre e uma peça de dado dos dashboards (calculada pela mesma
+conta, no período do retrato, também na agenda, em nome de quem criou · `ia_midia_do_dashboard_com_acoes`). O retrato e
+o e-mail seguem a ordem dos blocos (no e-mail, a peça vai em linhas de texto). "Enviar como relatório" cria o relatório
+com um texto da IA em destaque no topo e as peças do dashboard. Decidido por Claude: os blocos ficam numa tabela à parte
+do relatório, para não mexer na agenda que roda (relatório sem blocos segue pelas seções, sem migrar nada), e a peça
+do GA4, da loja ou do CRM fica de fora nesta fatia (o relatório lê só a Meta Ads); sem IA no envio, o bloco sai com o
+aviso e o pedido. Faltam: o editor (o documento no meio e a conversa na bandeja), o link público e o PDF, o Resumo da
+IA como modelo e os relatórios de hoje virando blocos.
 Date: 2026-10-22
 Revê a PD-092, a PD-147, a PD-148 e a PD-149.
 
@@ -5604,7 +5613,8 @@ inventado) e só fica "Sem tipo" quando nem o objetivo diz, no lugar de "fica Se
 Administrador muda o padrão, como o resultado. Quinta fatia (22/10): "Copiar de outra empresa" (`padroes_do_espaco`:
 os padrões das outras empresas do espaço que a pessoa vê, copiados para o rascunho) e o atalho do Início ("N campanhas
 fora do padrão de nomes" com padrão, "N campanhas sem tipo" sem ele, só as ativas e sem tag, com Classificar).
-Faltam: o resultado por tipo de campanha, o nome editável das métricas padrão e produto e etapa na taxonomia.
+Oitava fatia: o resultado por tipo de campanha (PD-213). Ficam de fora: o nome editável das métricas padrão e produto
+e etapa na taxonomia.
 Date: 2026-10-22
 Muda o menu (PD-103): Administração ganha "Dados da empresa".
 

@@ -2,6 +2,8 @@
 // execução (`relatorio_execucoes.corpo`). A tela e o e-mail desenham o retrato; ninguém recalcula depois.
 
 import type { Widget } from "../../shared/widgets/esquema.js"
+import type { DadosDaPeca } from "../dashboards/dados.js"
+import type { Peca } from "../dashboards/pecas.js"
 import type { Vocabulario } from "../ia/textos.js"
 
 export const SECOES = [
@@ -68,7 +70,7 @@ export type Grafico = { nome: string; unidade: "brl" | "int"; pontos: { dia: str
  * Onde o bloco entra no corpo: as seções escolhidas, a leitura para quem lê (a IA, no topo, quando o relatório tem
  * leitor · PD-147) e os criativos (quando o foco do leitor é criativos). As duas últimas não são seções do banco.
  */
-export type LugarDoBloco = Secao | "leitura" | "criativos"
+export type LugarDoBloco = Secao | "leitura" | "criativos" | "bloco"
 
 /** Os gráficos do bloco, na biblioteca de widgets (PD-104 · PD-148): a tela desenha, o e-mail fica com o texto. */
 type ComWidgets = { widgets?: Widget[] }
@@ -80,6 +82,11 @@ export type Bloco = ComWidgets &
     | { tipo: "lista"; secao: LugarDoBloco; titulo: string; itens: string[]; vazio?: boolean }
     | { tipo: "tabela"; secao: LugarDoBloco; titulo: string; colunas: string[]; linhas: string[][] }
     | { tipo: "leitura"; secao: LugarDoBloco; titulo: string; texto: string; destaques: string[] }
+    // Os blocos do documento (PD-211): o título, o texto (fixo ou da IA, com a instrução; `semTexto` quando a IA não
+    // escreveu neste envio) e a peça de dado com o dado calculado no período do retrato.
+    | { tipo: "titulo"; secao: "bloco"; titulo: string }
+    | { tipo: "texto"; secao: "bloco"; titulo: string; texto: string; id?: string; destaque?: boolean; instrucao?: string; semTexto?: boolean }
+    | { tipo: "peca"; secao: "bloco"; titulo: string; peca: Peca; dados: DadosDaPeca }
   )
 
 /** Para quem é o relatório (PD-147): quem lê, o que transmitir e para onde a leitura olha. */
