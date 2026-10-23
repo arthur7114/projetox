@@ -1923,6 +1923,13 @@ try {
   ok(await visivel(a.getByRole("list", { name: "Conversões de vendas por campanha" }).getByText("Prospecção"), 20000), "Criar dashboard: a métrica sua numa peça por campanha")
   await a.screenshot({ path: `${FOTOS}/16.2-metrica-sua.png`, fullPage: true })
   await a.goto(`${APP}/goals`)
+  // A meta de teste do orçamento só de vendas sai: o achado dela (alta) vai para resolvido e não ocupa o Início.
+  await a.getByRole("list", { name: /^Metas por recorte de / }).getByRole("button", { name: "Ações da meta de Orçamento · só vendas" }).click()
+  await a.getByRole("menuitem", { name: "Excluir" }).click()
+  ok(await visivel(a.getByText("Meta de Orçamento · só vendas excluída.")), "excluir a meta por recorte")
+  await a.goto(`${APP}/intelligence`)
+  ok(await ate(async () => (await a.getByText(/^Orçamento · só vendas projetado/).count()) === 0, 15000), "e o achado dela sai de Precisa de ação")
+  await a.goto(`${APP}/goals`)
   // A meta Principal (PD-213): sem marca, a primeira; a pessoa troca no ⋯ e o gráfico dela abre os visuais.
   const metasDoMes = a.getByRole("list", { name: /^Metas de / })
   const cartaoCpm = metasDoMes.getByRole("listitem").filter({ hasText: "CPM" })
