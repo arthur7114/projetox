@@ -1,24 +1,38 @@
-import { ChevronRight, MoreHorizontal } from "lucide-react"
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react"
-import { Link } from "react-router"
+import { ChevronRight, MoreHorizontal, Search } from "lucide-react"
+import { Fragment, useMemo, useRef, useState, type FormEvent } from "react"
+import { useSearchParams } from "react-router"
 
-import { TelaQueNaoCarregou } from "@/components/domain/falha-de-leitura"
 import { Panel } from "@/components/domain/panel"
-import { useAskScreenContext } from "@/components/shell/ask-context"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
-import { empresaAberta, type EmpresaReal } from "@/lib/conta/empresa-aberta"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { CABECA, PRIMEIRA, ULTIMA } from "@/features/competitors/estilo"
+import { Favicon } from "@/features/competitors/favicon"
+import { SITE_DO_MOTOR } from "@/features/geo/abas"
+import { AreaDoGeo, type ContextoDoGeo } from "@/features/geo/area"
+import { DetalheDaPergunta } from "@/features/geo/detalhe-da-pergunta"
+import { Celula } from "@/features/geo/resposta"
+import type { Avisar } from "@/features/geo/use-nota"
+import { ControleSegmentado } from "@/features/performance/components/controle-segmentado"
+import { empresaAberta } from "@/lib/conta/empresa-aberta"
 import {
   adicionarPerguntas,
-  configurarMonitor,
-  excluirMarca,
   excluirPergunta,
   excluirTema,
   lerCsv,
@@ -26,68 +40,231 @@ import {
   mudarPergunta,
   NOME_DO_MOTOR,
   renomearTema,
-  salvarMarca,
   sugerirPerguntas,
   textoDoErro,
-  useMonitorDeGeo,
-  type Marca,
+  voltarPerguntas,
   type MonitorDeGeo,
-  type Motor,
+  type Painel,
   type Pergunta,
 } from "@/lib/conta/geo"
 import { cn } from "@/lib/utils"
+import { TIPO } from "@/styles/tipo"
 
-// 17G.1 Perguntas e marcas do Monitor de GEO/AEO (PD-118), como a etapa "Prompts IA para rastrear" do Ubersuggest:
-// temas à esquerda e as perguntas do tema à direita, com as sugestões da IA (5 por tema, do dossiê e do site) para
-// marcar, a pergunta própria e a importação de CSV; o limite é do espaço de trabalho. Abaixo, as marcas acompanhadas
-// (a da empresa e os concorrentes, com apelidos e domínios) e as IAs com a agenda semanal. Brasil e português.
+// 17G.1 Perguntas do Monitor de GEO/AEO (PD-220 · PD-118): o resultado e a gestão na mesma aba. Em cima, a lista de
+// todas as perguntas por tema, com o interruptor, uma célula por IA da coleta escolhida (✓ cita · − não cita · sem
+// IA · tracejado sem coleta) e quem aparece no seu lugar; os filtros "Onde você não aparece" e "Concorrente aparece,
+// você não"; a ordem pelo que dá para ganhar; a linha abre o detalhe (17G.2, `?pergunta=`). Embaixo, "Adicionar e
+// organizar": os temas, as sugestões da IA (5 por tema, do dossiê e do site), a pergunta própria e o CSV, como a etapa
+// "Prompts IA para rastrear" do Ubersuggest. Marcas, IAs e agenda ficam em Configurar. O contador fala da empresa; o
+// limite do espaço só aparece perto de acabar.
 
 export function PerguntasDoGeoScreen() {
-  return empresaAberta ? <PerguntasDaEmpresa empresa={empresaAberta} /> : null
+  return empresaAberta ? <AreaDoGeo empresa={empresaAberta}>{(c) => <AbaPerguntas {...c} />}</AreaDoGeo> : null
 }
 
-const TITULO = "Perguntas e marcas"
 const SEM_TEMA = "__sem_tema__"
 
 /** Tema na lista: salvo (com id) ou sugerido pela IA (só o nome, até a pessoa adicionar uma pergunta dele). */
 type TemaNaLista = { chave: string; id: string | null; nome: string; sugeridas: string[] }
 
-function PerguntasDaEmpresa({ empresa }: { empresa: EmpresaReal }) {
-  const { dados, erro, carregando, recarregar } = useMonitorDeGeo(empresa.id)
-  useAskScreenContext("Monitor de GEO/AEO › Perguntas e marcas", dados ? [`${dados.perguntas.filter((q) => q.ativa).length} perguntas ligadas`] : [])
-  if (carregando && !dados)
-    return (
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8" aria-busy="true">
-        <h1 className="font-display text-2xl font-semibold">{TITULO}</h1>
-        <Skeleton className="h-96" />
-      </div>
-    )
-  if (!dados) return <TelaQueNaoCarregou titulo={TITULO} oque="as perguntas" erro={erro} tentar={recarregar} />
+type Filtro = "todas" | "sem_voce" | "concorrente"
+type Linha = { q: Pergunta; resultado: Painel["perguntas"][number] | null; ordem: number }
+
+/** 0 concorrente aparece e você não · 1 você não aparece · 2 aparece · 3 sem coleta. */
+function ordemDe(r: Linha["resultado"]): number {
+  if (!r) return 3
+  const estados = Object.values(r.motores)
+  const aparece = estados.some((m) => m?.estado === "aparece")
+  if (aparece) return 2
+  if (estados.some((m) => m?.estado === "nao_aparece" && m.quem.length > 0)) return 0
+  if (estados.some((m) => m?.estado === "nao_aparece")) return 1
+  return 3
+}
+
+function AbaPerguntas({ empresa, dados, recarregar, avisar }: ContextoDoGeo) {
+  const [params, setParams] = useSearchParams()
+  const [gerenciar, setGerenciar] = useState(dados.perguntas.length === 0)
+  const aberta = params.get("pergunta")
+  const linhaAberta = dados.painel?.perguntas.find((r) => r.id === aberta) ?? null
+  const abrir = (id: string | null) =>
+    setParams((atual) => {
+      const n = new URLSearchParams(atual)
+      if (id) n.set("pergunta", id)
+      else n.delete("pergunta")
+      return n
+    })
+  const irParaGerenciar = () => {
+    setGerenciar(true)
+    requestAnimationFrame(() => document.getElementById("gerenciar")?.scrollIntoView({ behavior: "smooth", block: "start" }))
+  }
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-8">
-      <header className="flex flex-col gap-1">
-        <nav aria-label="Trilha" className="flex items-center gap-1 text-xs text-muted-foreground">
-          <Link to="/geo" className="rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring">
-            Monitor de GEO/AEO
-          </Link>
-          <ChevronRight aria-hidden className="size-3" />
-          <span aria-current="page" className="text-foreground">
-            {TITULO}
-          </span>
-        </nav>
-        <h1 className="font-display text-2xl font-semibold">{TITULO}</h1>
-        <p className="text-sm text-muted-foreground">O que o monitor pergunta às IAs toda semana, no Brasil e em português.</p>
-      </header>
-      <Perguntas empresa={empresa.id} dados={dados} recarregar={recarregar} />
-      <Marcas empresa={empresa.id} dados={dados} recarregar={recarregar} />
-      <IasEAgenda empresa={empresa.id} dados={dados} recarregar={recarregar} />
-    </div>
+    <>
+      {dados.perguntas.length > 0 && <Resultados dados={dados} recarregar={recarregar} avisar={avisar} abrir={abrir} adicionar={irParaGerenciar} />}
+      <section id="gerenciar" aria-labelledby="gerenciar-titulo" className="flex scroll-mt-24 flex-col gap-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 id="gerenciar-titulo" className={TIPO.secao}>
+            Adicionar e organizar
+          </h2>
+          {dados.perguntas.length > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => setGerenciar(!gerenciar)} aria-expanded={gerenciar} aria-controls="gerenciar-corpo">
+              {gerenciar ? "Fechar" : "Abrir"}
+            </Button>
+          )}
+        </div>
+        {gerenciar && (
+          <div id="gerenciar-corpo">
+            <Perguntas empresa={empresa.id} dados={dados} recarregar={recarregar} avisar={avisar} />
+          </div>
+        )}
+      </section>
+      <DetalheDaPergunta dados={dados} linha={linhaAberta} fechar={() => abrir(null)} />
+    </>
   )
 }
 
-type Props = { empresa: string; dados: MonitorDeGeo; recarregar: () => Promise<void> }
+/** A lista do resultado: todas as perguntas, por tema, com o interruptor, as IAs e quem aparece no seu lugar. */
+function Resultados({ dados, recarregar, avisar, abrir, adicionar }: { dados: MonitorDeGeo; recarregar: () => Promise<void>; avisar: Avisar; abrir: (id: string) => void; adicionar: () => void }) {
+  const [busca, setBusca] = useState("")
+  const [filtro, setFiltro] = useState<Filtro>("todas")
+  const p = dados.painel
+  const motores = p ? MOTORES.filter((m) => p.porMotor.some((x) => x.motor === m)) : dados.monitor.motores
+  const porId = new Map((p?.perguntas ?? []).filter((r) => r.id).map((r) => [r.id as string, r]))
+  const linhas: Linha[] = dados.perguntas.map((q) => {
+    const resultado = porId.get(q.id) ?? null
+    return { q, resultado, ordem: ordemDe(resultado) }
+  })
+  const contar = (f: Filtro) => linhas.filter((l) => l.q.ativa && (f === "sem_voce" ? l.ordem <= 1 : f === "concorrente" ? l.ordem === 0 : true)).length
+  const termo = busca.trim().toLowerCase()
+  const visiveis = linhas
+    .filter((l) => (filtro === "sem_voce" ? l.ordem <= 1 : filtro === "concorrente" ? l.ordem === 0 : true))
+    .filter((l) => !termo || l.q.texto.toLowerCase().includes(termo))
+    .sort((a, b) => Number(b.q.ativa) - Number(a.q.ativa) || a.ordem - b.ordem || a.q.texto.localeCompare(b.q.texto))
+  const nomeDoTema = (id: string | null) => dados.temas.find((t) => t.id === id)?.nome ?? ""
+  const temas = [...new Set(visiveis.map((l) => nomeDoTema(l.q.tema)))].sort((a, b) => (a || "~").localeCompare(b || "~"))
+  const ligadas = linhas.filter((l) => l.q.ativa).length
 
-function Perguntas({ empresa, dados, recarregar }: Props) {
+  const ligar = async (q: Pergunta, ativa: boolean) => {
+    const r = await mudarPergunta(q.id, ativa, q.tema)
+    if (!r.ok) avisar(textoDoErro(r.erro))
+    else avisar(ativa ? "Pergunta ligada." : "Pergunta desligada.", async () => {
+      await mudarPergunta(q.id, !ativa, q.tema)
+      await recarregar()
+    })
+    await recarregar()
+  }
+
+  return (
+    <section aria-labelledby="resultado-por-pergunta" className="flex flex-col gap-4">
+      <h2 id="resultado-por-pergunta" className="sr-only">
+        Perguntas
+      </h2>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        {/* No celular os filtros rolam na própria faixa: a página não rola para o lado. */}
+        <div className="max-w-full overflow-x-auto">
+        <ControleSegmentado
+          rotulo="Filtrar as perguntas"
+          valor={filtro}
+          aoMudar={setFiltro}
+          opcoes={[
+            { id: "todas", rotulo: `Todas ${ligadas}` },
+            { id: "sem_voce", rotulo: `Onde você não aparece ${contar("sem_voce")}` },
+            { id: "concorrente", rotulo: `Concorrente aparece, você não ${contar("concorrente")}` },
+          ]}
+        />
+        </div>
+        <span className="ml-auto flex items-center gap-2 max-sm:w-full">
+          <span className="relative max-sm:flex-1">
+            <Search aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Label htmlFor="buscar-pergunta" className="sr-only">
+              Buscar pergunta
+            </Label>
+            <Input id="buscar-pergunta" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar" className="h-8 w-44 pl-8 max-sm:w-full" />
+          </span>
+          <Button size="sm" onClick={adicionar}>
+            Adicionar perguntas
+          </Button>
+        </span>
+      </div>
+      <Card className="gap-0 py-0">
+        {visiveis.length === 0 ? (
+          <p className="px-5 py-6 text-sm text-muted-foreground">{termo ? "Nenhuma pergunta com esse texto." : filtro === "concorrente" ? "Nenhuma pergunta em que um concorrente aparece e você não." : "Você aparece em todas as perguntas com resposta."}</p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead className={cn(CABECA, PRIMEIRA, "w-12")}>
+                  <span className="sr-only">Ligada</span>
+                </TableHead>
+                <TableHead className={CABECA}>Pergunta</TableHead>
+                {motores.map((m) => (
+                  <TableHead key={m} className={cn(CABECA, "w-14 text-center max-md:hidden")}>
+                    <span className="inline-flex items-center justify-center" title={NOME_DO_MOTOR[m]}>
+                      <Favicon dominio={SITE_DO_MOTOR[m]} nome={NOME_DO_MOTOR[m]} className="size-4" />
+                      <span className="sr-only">{NOME_DO_MOTOR[m]}</span>
+                    </span>
+                  </TableHead>
+                ))}
+                <TableHead className={cn(CABECA, ULTIMA, "max-lg:hidden")}>No seu lugar</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {temas.map((t) => (
+                <Fragment key={t}>
+                  {temas.length > 1 && (
+                    <TableRow className="hover:bg-transparent">
+                      <TableCell colSpan={motores.length + 3} className={cn(PRIMEIRA, "h-8 bg-muted/30 py-1 text-xs font-semibold text-ink-2")}>
+                        {t || "Sem tema"}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {visiveis
+                    .filter((l) => nomeDoTema(l.q.tema) === t)
+                    .map(({ q, resultado }) => {
+                      const quem = resultado ? [...new Set(Object.values(resultado.motores).flatMap((m) => m?.quem ?? []))] : []
+                      const respondeu = resultado ? Object.values(resultado.motores).filter((m) => m?.estado === "aparece" || m?.estado === "nao_aparece") : []
+                      const aparece = respondeu.filter((m) => m?.estado === "aparece").length
+                      return (
+                        <TableRow key={q.id} className={cn("hover:bg-muted/60", !q.ativa && "text-muted-foreground")}>
+                          <TableCell className={cn(PRIMEIRA, "w-12")}>
+                            <Switch size="sm" checked={q.ativa} onCheckedChange={(v) => void ligar(q, Boolean(v))} aria-label={q.texto} />
+                          </TableCell>
+                          <TableCell className="py-2.5 whitespace-normal">
+                            {resultado ? (
+                              <button type="button" onClick={() => abrir(q.id)} className="flex w-full items-center gap-2 rounded-sm text-left outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+                                <span className="flex min-w-0 flex-col">
+                                  <span>{q.texto}</span>
+                                  <span className="text-xs text-muted-foreground md:hidden">{respondeu.length ? `Você em ${aparece} de ${respondeu.length} IAs` : "Sem resposta"}</span>
+                                </span>
+                                <ChevronRight aria-hidden className="ml-auto size-4 shrink-0 text-muted-foreground" />
+                              </button>
+                            ) : (
+                              <span>{q.texto}</span>
+                            )}
+                          </TableCell>
+                          {motores.map((m) => (
+                            <TableCell key={m} className="w-14 text-center max-md:hidden">
+                              <span className="inline-flex justify-center">
+                                <Celula estado={resultado?.motores[m]?.estado ?? null} quem={resultado?.motores[m]?.quem ?? []} />
+                              </span>
+                            </TableCell>
+                          ))}
+                          <TableCell className={cn(ULTIMA, "max-w-56 text-[13px]/[18px] whitespace-normal text-ink-2 max-lg:hidden")}>{quem.slice(0, 3).join(", ") || "—"}</TableCell>
+                        </TableRow>
+                      )
+                    })}
+                </Fragment>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
+    </section>
+  )
+}
+
+type Props = { empresa: string; dados: MonitorDeGeo; recarregar: () => Promise<void>; avisar: Avisar }
+
+function Perguntas({ empresa, dados, recarregar, avisar }: Props) {
   const [sugeridos, setSugeridos] = useState<TemaNaLista[]>([])
   const [aberto, setAberto] = useState<string | null>(null)
   const [marcadas, setMarcadas] = useState<Set<string>>(new Set())
@@ -109,9 +286,24 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
   const existentes = new Set(dados.perguntas.map((q) => q.texto.toLowerCase().trim()))
   const restam = dados.limite.limite - dados.limite.usadas
   const passou = marcadas.size > restam
+  const ligadasAqui = dados.perguntas.filter((q) => q.ativa).length
+  // O limite é do espaço de trabalho (as empresas somam): só aparece perto de acabar, ou quando a marcação passa.
+  const pertoDoLimite = dados.limite.limite > 0 && (dados.limite.usadas + marcadas.size) / dados.limite.limite >= 0.8
 
   const doTema = (t: TemaNaLista | null): Pergunta[] => (t ? dados.perguntas.filter((q) => (t.id ? q.tema === t.id : t.chave === SEM_TEMA && !q.tema)) : [])
   const chaveDe = (tema: string, texto: string) => `${tema}\u0000${texto}`
+
+  const abrirTema = (chave: string) => {
+    setAberto(chave)
+    // No celular as perguntas ficam abaixo da lista: sem rolar até elas, o toque no tema parece não fazer nada.
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      requestAnimationFrame(() => {
+        const alvo = document.getElementById("tema-aberto")
+        alvo?.scrollIntoView({ block: "start", behavior: "smooth" })
+        alvo?.focus({ preventScroll: true })
+      })
+    }
+  }
 
   const sugerir = async (tema?: string) => {
     setSugerindo(tema ?? "todos")
@@ -171,7 +363,7 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
     if (!nome) return
     const chave = dados.temas.find((t) => t.nome.toLowerCase() === nome.toLowerCase())?.id ?? `novo:${nome.toLowerCase()}`
     if (!temas.some((t) => t.chave === chave)) setSugeridos((s) => [...s, { chave, id: null, nome, sugeridas: [] }])
-    setAberto(chave)
+    abrirTema(chave)
     campo.value = ""
     void sugerir(nome)
   }
@@ -189,11 +381,12 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
 
   return (
     <Panel
-      title="Perguntas"
+      title="Temas e sugestões"
       titleId="perguntas"
       meta={
         <span className={cn("tabular-nums", (passou || dados.limite.usadas > dados.limite.limite) && "font-medium text-bad")}>
-          {dados.limite.usadas + marcadas.size} de {dados.limite.limite} ligadas no espaço de trabalho
+          {ligadasAqui + marcadas.size} {ligadasAqui + marcadas.size === 1 ? "ligada" : "ligadas"} nesta empresa
+          {pertoDoLimite && `, cabem mais ${Math.max(0, restam - marcadas.size)} no plano`}
         </span>
       }
     >
@@ -233,8 +426,9 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
                     <li key={t.chave}>
                       <button
                         type="button"
-                        onClick={() => setAberto(t.chave)}
+                        onClick={() => abrirTema(t.chave)}
                         aria-current={atual?.chave === t.chave ? "true" : undefined}
+                        title={t.nome}
                         className={cn("flex w-full items-center justify-between gap-2 rounded-[5.2px] px-2.5 py-2 text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring", atual?.chave === t.chave ? "bg-muted font-medium" : "hover:bg-muted/60")}
                       >
                         <span className="flex min-w-0 flex-col">
@@ -264,6 +458,7 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
           <div className="flex min-w-0 flex-col gap-3 lg:col-span-8">
             {atual ? (
               <TemaAberto
+                empresa={empresa}
                 tema={atual}
                 perguntas={doTema(atual)}
                 marcadas={marcadas}
@@ -277,6 +472,7 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
                 recarregar={recarregar}
                 salvando={salvando}
                 falhar={(t) => setAviso({ tom: "erro", texto: t })}
+                avisar={avisar}
                 aoExcluirTema={() => setAberto(null)}
               />
             ) : (
@@ -303,6 +499,7 @@ function Perguntas({ empresa, dados, recarregar }: Props) {
 }
 
 function TemaAberto(p: {
+  empresa: string
   tema: TemaNaLista
   perguntas: Pergunta[]
   marcadas: Set<string>
@@ -316,23 +513,33 @@ function TemaAberto(p: {
   recarregar: () => Promise<void>
   salvando: boolean
   falhar: (t: string) => void
+  avisar: Avisar
   aoExcluirTema: () => void
 }) {
   const [renomeando, setRenomeando] = useState(false)
   const t = p.tema
+  const nomeDoTema = (id: string | null) => p.temas.find((x) => x.id === id)?.nome ?? null
+  const voltar = async (itens: Pergunta[]) => {
+    const r = await voltarPerguntas(p.empresa, itens.map((q) => ({ texto: q.texto, tema: nomeDoTema(q.tema), origem: q.origem, ativa: q.ativa })))
+    if (!r.ok) p.falhar(textoDoErro(r.erro))
+    await p.recarregar()
+  }
   const ligar = async (q: Pergunta, ativa: boolean) => {
     const r = await mudarPergunta(q.id, ativa, q.tema)
     if (!r.ok) p.falhar(textoDoErro(r.erro))
+    else p.avisar(ativa ? "Pergunta ligada." : "Pergunta desligada.")
     await p.recarregar()
   }
   const mover = async (q: Pergunta, tema: string | null) => {
     const r = await mudarPergunta(q.id, q.ativa, tema)
     if (!r.ok) p.falhar(textoDoErro(r.erro))
+    else p.avisar(tema ? `Pergunta movida para “${nomeDoTema(tema)}”.` : "Pergunta tirada do tema.")
     await p.recarregar()
   }
   const excluir = async (q: Pergunta) => {
     const r = await excluirPergunta(q.id)
     if (!r.ok) p.falhar(textoDoErro(r.erro))
+    else p.avisar("Pergunta excluída.", () => voltar([q]))
     await p.recarregar()
   }
   const renomear = async (e: FormEvent<HTMLFormElement>) => {
@@ -341,13 +548,21 @@ function TemaAberto(p: {
     if (!t.id || !nome) return
     const r = await renomearTema(t.id, nome)
     if (!r.ok) p.falhar(textoDoErro(r.erro))
+    else p.avisar(`Tema renomeado para “${nome}”.`)
     setRenomeando(false)
     await p.recarregar()
   }
   const apagarTema = async () => {
     if (!t.id) return
+    const levadas = p.perguntas
     const r = await excluirTema(t.id)
     if (!r.ok) p.falhar(textoDoErro(r.erro))
+    else
+      p.avisar(
+        levadas.length ? `Tema “${t.nome}” excluído com ${levadas.length} ${levadas.length === 1 ? "pergunta" : "perguntas"}.` : `Tema “${t.nome}” excluído.`,
+        // O tema volta pelo nome, junto com as perguntas; sem pergunta, não há o que trazer.
+        levadas.length ? () => voltar(levadas) : undefined,
+      )
     p.aoExcluirTema()
     await p.recarregar()
   }
@@ -371,7 +586,9 @@ function TemaAberto(p: {
             </Button>
           </form>
         ) : (
-          <h3 className="text-sm font-semibold">{t.chave === SEM_TEMA ? "Perguntas sem tema" : `Perguntas de “${t.nome}”`}</h3>
+          <h3 id="tema-aberto" tabIndex={-1} className="scroll-mt-20 text-sm font-semibold outline-none">
+            {t.chave === SEM_TEMA ? "Perguntas sem tema" : `Perguntas de “${t.nome}”`}
+          </h3>
         )}
         <div className="flex items-center gap-1">
           {t.chave !== SEM_TEMA && (
@@ -384,8 +601,9 @@ function TemaAberto(p: {
               <DropdownMenuTrigger render={<Button size="icon-sm" variant="ghost" aria-label={`Mais ações do tema ${t.nome}`} />}>
                 <MoreHorizontal aria-hidden />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="min-w-56">
                 <DropdownMenuItem onClick={() => setRenomeando(true)}>Renomear</DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onClick={() => void apagarTema()}>
                   Excluir o tema e as perguntas dele
                 </DropdownMenuItem>
@@ -398,38 +616,47 @@ function TemaAberto(p: {
         <Label htmlFor="pergunta-propria" className="sr-only">
           Escreva uma pergunta
         </Label>
-        <Input id="pergunta-propria" name="pergunta" placeholder="Escreva uma pergunta como o cliente faria e aperte Enter" minLength={5} maxLength={300} />
+        <Input id="pergunta-propria" name="pergunta" placeholder="Pergunta como o cliente faria" minLength={5} maxLength={300} />
         <Button type="submit" size="default" variant="outline" disabled={p.salvando}>
           Adicionar
         </Button>
       </form>
       {p.perguntas.length > 0 && (
         <ul className="flex flex-col divide-y" aria-label="Perguntas acompanhadas">
-          {p.perguntas.map((q) => (
-            <li key={q.id} className="flex items-center gap-3 py-2 text-sm">
-              <Switch size="sm" checked={q.ativa} onCheckedChange={(v) => void ligar(q, Boolean(v))} aria-label={`${q.ativa ? "Desligar" : "Ligar"}: ${q.texto}`} />
-              <span className={cn("min-w-0 flex-1", !q.ativa && "text-muted-foreground")}>{q.texto}</span>
-              <DropdownMenu>
-                <DropdownMenuTrigger render={<Button size="icon-xs" variant="ghost" aria-label={`Mais ações: ${q.texto}`} />}>
-                  <MoreHorizontal aria-hidden />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {p.temas
-                    .filter((x) => x.id !== q.tema)
-                    .slice(0, 8)
-                    .map((x) => (
-                      <DropdownMenuItem key={x.id} onClick={() => void mover(q, x.id)}>
-                        Mover para {x.nome}
-                      </DropdownMenuItem>
-                    ))}
-                  {q.tema && <DropdownMenuItem onClick={() => void mover(q, null)}>Tirar do tema</DropdownMenuItem>}
-                  <DropdownMenuItem variant="destructive" onClick={() => void excluir(q)}>
-                    Excluir
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </li>
-          ))}
+          {p.perguntas.map((q) => {
+            const outros = p.temas.filter((x) => x.id !== q.tema)
+            return (
+              <li key={q.id} className="flex items-center gap-3 py-2 text-sm">
+                {/* O nome é a pergunta; ligada ou desligada vem do estado do interruptor. */}
+                <Switch size="sm" checked={q.ativa} onCheckedChange={(v) => void ligar(q, Boolean(v))} aria-label={q.texto} />
+                <span className={cn("min-w-0 flex-1", !q.ativa && "text-muted-foreground")}>{q.texto}</span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger render={<Button size="icon-xs" variant="ghost" aria-label={`Mais ações: ${q.texto}`} />}>
+                    <MoreHorizontal aria-hidden />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-48">
+                    {outros.length > 0 && (
+                      <DropdownMenuSub>
+                        <DropdownMenuSubTrigger>Mover para…</DropdownMenuSubTrigger>
+                        <DropdownMenuSubContent className="max-h-80 max-w-72 overflow-y-auto">
+                          {outros.map((x) => (
+                            <DropdownMenuItem key={x.id} onClick={() => void mover(q, x.id)}>
+                              <span className="truncate">{x.nome}</span>
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuSubContent>
+                      </DropdownMenuSub>
+                    )}
+                    {q.tema && <DropdownMenuItem onClick={() => void mover(q, null)}>Tirar do tema</DropdownMenuItem>}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onClick={() => void excluir(q)}>
+                      Excluir
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </li>
+            )
+          })}
         </ul>
       )}
       {sugeridas.length > 0 && (
@@ -465,161 +692,3 @@ function TemaAberto(p: {
   )
 }
 
-type Edicao = { marca: Marca | null; nome: string; apelidos: string; dominios: string }
-
-function Marcas({ empresa, dados, recarregar }: Props) {
-  const [edicao, setEdicao] = useState<Edicao | null>(null)
-  const [erro, setErro] = useState<string | null>(null)
-  const [salvando, setSalvando] = useState(false)
-  const propria = dados.marcas.find((m) => m.tipo === "propria")
-  const concorrentes = dados.marcas.filter((m) => m.tipo === "concorrente")
-  useEffect(() => {
-    if (window.location.hash === "#marcas") document.getElementById("marcas")?.scrollIntoView()
-  }, [])
-
-  const abrir = (m: Marca | null) => {
-    setErro(null)
-    setEdicao({ marca: m, nome: m?.nome ?? "", apelidos: m?.apelidos.join(", ") ?? "", dominios: m?.dominios.join(", ") ?? "" })
-  }
-  const lista = (s: string) => s.split(/[,\n]/).map((x) => x.trim()).filter(Boolean)
-  const salvar = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!edicao) return
-    setSalvando(true)
-    const r = await salvarMarca(empresa, edicao.marca?.id ?? null, { nome: edicao.nome, apelidos: lista(edicao.apelidos), dominios: lista(edicao.dominios) })
-    setSalvando(false)
-    if (!r.ok) {
-      setErro(r.erro === "dados_invalidos" ? "Confira o nome e os domínios (como marca.com.br)." : textoDoErro(r.erro))
-      return
-    }
-    setEdicao(null)
-    await recarregar()
-  }
-  const tirar = async (m: Marca) => {
-    const r = await excluirMarca(m.id)
-    if (!r.ok) setErro(textoDoErro(r.erro))
-    await recarregar()
-  }
-  const linha = (m: Marca) => (
-    <li key={m.id} className="flex items-center gap-3 py-2.5 text-sm">
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-medium">
-          {m.nome}
-          {m.tipo === "propria" && <span className="ml-2 text-xs font-normal text-muted-foreground">sua marca</span>}
-        </span>
-        <span className="truncate text-xs text-muted-foreground">{[m.dominios.join(", "), m.apelidos.length ? `também: ${m.apelidos.join(", ")}` : ""].filter(Boolean).join(" · ") || "sem domínio"}</span>
-      </span>
-      <Button size="xs" variant="ghost" onClick={() => abrir(m)}>
-        Editar
-      </Button>
-      {m.tipo === "concorrente" && (
-        <Button size="xs" variant="ghost" onClick={() => void tirar(m)}>
-          Tirar
-        </Button>
-      )}
-    </li>
-  )
-
-  return (
-    <Panel title="Marcas acompanhadas" titleId="marcas" meta={`${concorrentes.length} de 10 concorrentes`}>
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">O monitor acha cada marca na resposta pelo nome, pelos outros jeitos de escrever e pelo domínio. Quando a IA cita uma página do domínio, a marca é a fonte.</p>
-        <ul className="flex flex-col divide-y">
-          {propria && linha(propria)}
-          {concorrentes.map(linha)}
-        </ul>
-        <div>
-          <Button size="sm" variant="outline" onClick={() => abrir(null)} disabled={concorrentes.length >= 10}>
-            Adicionar concorrente
-          </Button>
-        </div>
-        {erro && !edicao && (
-          <p role="alert" className="text-sm text-bad">
-            {erro}
-          </p>
-        )}
-      </div>
-      <Dialog open={!!edicao} onOpenChange={(v) => !v && setEdicao(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{edicao?.marca?.tipo === "propria" ? "Sua marca" : edicao?.marca ? "Editar concorrente" : "Novo concorrente"}</DialogTitle>
-            <DialogDescription>Separe os apelidos e os domínios por vírgula.</DialogDescription>
-          </DialogHeader>
-          {edicao && (
-            <form onSubmit={salvar} className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="marca-nome">Nome</Label>
-                <Input id="marca-nome" value={edicao.nome} maxLength={80} required onChange={(e) => setEdicao({ ...edicao, nome: e.target.value })} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="marca-apelidos">Outros jeitos de escrever</Label>
-                <Input id="marca-apelidos" value={edicao.apelidos} placeholder="Escale, Escale Biz" onChange={(e) => setEdicao({ ...edicao, apelidos: e.target.value })} />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="marca-dominios">Domínios</Label>
-                <Input id="marca-dominios" value={edicao.dominios} placeholder="marca.com.br" onChange={(e) => setEdicao({ ...edicao, dominios: e.target.value })} />
-              </div>
-              {erro && (
-                <p role="alert" className="text-sm text-bad">
-                  {erro}
-                </p>
-              )}
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setEdicao(null)}>
-                  Cancelar
-                </Button>
-                <Button type="submit" disabled={salvando || !edicao.nome.trim()} aria-busy={salvando}>
-                  {salvando ? "Salvando…" : "Salvar"}
-                </Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
-    </Panel>
-  )
-}
-
-function IasEAgenda({ empresa, dados, recarregar }: Props) {
-  const [erro, setErro] = useState<string | null>(null)
-  const salvar = async (ativo: boolean, motores: Motor[]) => {
-    setErro(null)
-    const r = await configurarMonitor(empresa, ativo, motores)
-    if (!r.ok) setErro(textoDoErro(r.erro))
-    await recarregar()
-  }
-  const m = dados.monitor
-  const alternar = (x: Motor) => {
-    const novos = m.motores.includes(x) ? m.motores.filter((y) => y !== x) : [...m.motores, x]
-    if (novos.length) void salvar(m.ativo, novos)
-  }
-  return (
-    <Panel title="IAs e agenda" titleId="ias">
-      <div className="flex flex-col gap-4 text-sm">
-        <fieldset className="flex flex-col gap-2">
-          <legend className="mb-1 text-sm font-medium">Onde perguntar</legend>
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
-            {MOTORES.map((x) => (
-              <label key={x} className="flex items-center gap-2">
-                <Checkbox checked={m.motores.includes(x)} disabled={m.motores.length === 1 && m.motores.includes(x)} onCheckedChange={() => alternar(x)} />
-                {NOME_DO_MOTOR[x]}
-              </label>
-            ))}
-          </div>
-          <p className="text-xs text-muted-foreground">As respostas vêm dos apps, como a pessoa vê, sem login e sem histórico.</p>
-        </fieldset>
-        <div className="flex items-center gap-3">
-          <Switch id="agenda" checked={m.ativo} onCheckedChange={(v) => void salvar(Boolean(v), m.motores)} />
-          <Label htmlFor="agenda" className="font-normal">
-            Coletar toda segunda-feira às 8h
-          </Label>
-        </div>
-        {erro && (
-          <p role="alert" className="text-bad">
-            {erro}
-          </p>
-        )}
-      </div>
-    </Panel>
-  )
-}

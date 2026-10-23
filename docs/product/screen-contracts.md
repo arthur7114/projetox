@@ -3762,6 +3762,35 @@ Decision log
   Why: briefing da passada visual de 21/10 e direção visual › 5 (Monitor de GEO), com a tela "Visibilidade em IA" do Ubersuggest.
   Impacts: `features/geo/geo-screen.tsx` · `features/competitors/configuracao-pendente.tsx` · `features/competitors/favicon.tsx`.
 - 2026-10-22 — **O motivo da coleta que falhou (PD-214).** Status: Implementado. A rodada que fecha sem nenhuma resposta guarda o motivo quando a DataForSEO recusou pela conta da plataforma (`dataforseo_nao_verificada` · `dataforseo_sem_saldo` · `dataforseo_recusada`), e o aviso diz "A coleta de {dia} não rodou: a DataForSEO, a fonte das respostas, só libera a coleta depois que a conta da plataforma é verificada. Avise a equipe da The Growth." (ou sem saldo, ou acesso recusado), sem mandar tentar de novo. O primeiro recusado para o envio das outras tarefas. A rodada pronta sem painel mostra "A coleta não trouxe respostas" em vez da área em branco.
+- 2026-10-22 — **Coleta com dono, sem contradição, e o sino (PD-221 · PD-223) · onda 0**
+  Status: Implementado (onda 0)
+  Date: 2026-10-22
+  Decision: com a DataForSEO parada (401xx, 402xx), a faixa da Configuração pendente (PD-203) "A coleta está parada do nosso lado desde {data}. As {N} perguntas entram assim que ela voltar." no lugar do aviso âmbar; Rodar agora desabilitado com esse motivo. Já houve coleta e não há painel: "Perguntas da próxima coleta" (a tabela com cada IA em tracejado), nunca "Nenhuma coleta ainda". Coleta que falhou por nós: "A coleta de {data} não trouxe respostas. A próxima sai {dia}." Painel com respostas que falharam: "{N} de {M} respostas falharam" na linha do cabeçalho. O Período e a Comparação do cabeçalho global somem em /geo e /geo/perguntas. Coleta pronta avisa no sino (tipo "geo").
+  Why: critique de 22/10 (P0: a única coleta da produção falhou com 40104 e a tela culpava ninguém, se contradizia e oferecia Rodar agora).
+  Impacts: `features/geo/geo-screen.tsx` · `components/shell/app-header.tsx` · `server/geo/coleta.ts` · `server/rotas/geo.ts` · migration `20261022210000_geo_onda_0.sql`.
+- 2026-10-22 — **A área vira quatro abas (PD-220) · onda 1**
+  Status: Implementado (onda 1: Visão geral, Perguntas e Ações; a aba Fontes é da onda 2 e, até lá, as fontes citadas ficam no fim da Visão geral; conferido no e2e com a semente `scripts/e2e/geo-semente.sql`)
+  Date: 2026-10-22
+  Decision: este contrato passa a ser a aba Visão geral da área (17G.2 a 17G.5 são as outras partes). Cabeçalho comum às abas: trilha "Monitor de GEO/AEO", h1 "Sua marca nas respostas das IAs", a linha "{N} perguntas em {M} IAs · {K} concorrentes · próxima {dia}", abas Visão geral · Perguntas · Fontes · Ações {n abertas}, e à direita "Coleta de {data} ▾" (as últimas 12), Configurar (gaveta: Sua marca, Concorrentes, IAs, Agenda) e Rodar agora. Visão geral: Presença (com "em N de M respostas"), Participação (com "{posição}ª de {K} marcas" e a barra), Seu site como fonte (respostas e o concorrente mais citado); "O que mudou desde {coleta anterior}" (entrou, saiu, concorrente entrou, fato errado na onda 2, cada linha leva à pergunta); "Faça esta semana" (as 3 ações abertas de maior oportunidade, com Fazer com agente); presença por IA em linha com a evolução e as ações feitas marcadas no gráfico. Sem pergunta: 17G.5. "Por pergunta", "Quem aparece", "Fontes" e "Recomendações" saem daqui para as abas.
+  Why: critique de 22/10 e pesquisa `referencias/geo-aeo.md`.
+  Impacts: `features/geo/*` · `server/geo/metricas.ts` (o que mudou) · `server/rotas/geo.ts` (coleta escolhida).
+
+```
+Monitor de GEO/AEO
+Sua marca nas respostas das IAs                Coleta de 26 out ▾   [Configurar] [Rodar agora]
+10 perguntas em 4 IAs · 3 concorrentes · próxima segunda, 2 nov
+[ Visão geral ] [ Perguntas ] [ Fontes ] [ Ações 3 ]
+┌ Presença ──────────────┐┌ Participação ─────────────┐┌ Seu site como fonte ─────┐
+│ 38%  ▲ 9 p.p.          ││ 22%  2ª de 4 marcas       ││ 3 respostas              │
+│ em 15 de 40 respostas  ││ ███▓▓▓▓░░ Rival A 41%     ││ Rival A: 9               │
+└────────────────────────┘└───────────────────────────┘└──────────────────────────┘
+┌ O que mudou desde 19 out ──────────────┐┌ Faça esta semana ─────────────────────┐
+│ + Entrou no ChatGPT em "melhor…"       ││ 1 Página "Você vs Rival A" · alta     │
+│ − Saiu do Modo IA em "quanto custa…"   ││   [Fazer com agente]                  │
+│ ! Rival A entrou em 3 perguntas        ││ 2 …                  [Todas as ações] │
+└────────────────────────────────────────┘└───────────────────────────────────────┘
+┌ Presença por IA · evolução com as ações feitas ───────────────────────────────────┐
+```
 
 ---
 
@@ -3807,6 +3836,68 @@ Decision log
   Decision: limite de 25 perguntas ligadas por espaço (`planos.geo_perguntas`), lote recusado inteiro quando passa; até 20 temas e 10 concorrentes por empresa; perguntas sem citar a marca da empresa; a marca nasce com o nome e o site da empresa.
   Why: o desenho do Ubersuggest mostrado na reunião e o custo de ≈ US$ 1 por espaço por mês.
   Impacts: `features/geo/perguntas-screen.tsx` · `server/geo/sugestoes.ts` · `supabase/migrations/20261020150300_geo_monitor.sql`.
+- 2026-10-22 — **Marcas do dossiê e do Mercado, prontidão, Desfazer e acabamento (PD-222) · onda 0**
+  Status: Implementado (onda 0)
+  Date: 2026-10-22
+  Decision: cabeçalho pelo `CabecalhoDaPagina` com a linha "{N} perguntas ligadas nesta empresa · {K} concorrentes · próxima {dia}"; sem a frase que explica a tela. O contador do painel fala da empresa ("{N} ligadas nesta empresa"); o limite do espaço só aparece com 80% usado ou mais ("cabem mais {X} no plano"). Marcas: os concorrentes do Mercado entram sozinhos, com "do Mercado"; Tirar num concorrente do Mercado diz "Tirar do monitor" e não volta; avisos de prontidão (sem domínio, sem concorrente) e "Usar {nome da empresa}" quando a marca tem outro nome; sem o parágrafo explicativo; apelidos com o exemplo neutro "Ex.: sigla, nome curto". Excluir pergunta, Excluir o tema e Tirar concorrente sem confirmação, com a `StatusNote` e Desfazer por 8 s (DESIGN.md › Row actions); ligar, desligar, IAs e agenda confirmam na `StatusNote`. ⋯ da pergunta: "Mover para…" abre a lista de temas num submenu. O nome do interruptor é a pergunta (o estado vem do `checked`). No celular, escolher o tema rola até as perguntas dele.
+  Why: critique de 22/10 (P1: marca "Fronte, sem domínio", "0 de 10 concorrentes", contador do espaço, escrita sem retorno e sem desfazer).
+  Impacts: `features/geo/perguntas-screen.tsx` · `lib/conta/geo.ts` · `server/rotas/geo.ts` · migration `20261022210000_geo_onda_0.sql`.
+- 2026-10-22 — **Vira a aba Perguntas (PD-220 · PD-227) · ondas 1 e 2**
+  Status: Implementado em parte (onda 1: lista com resultado, interruptor, filtros, busca e o detalhe; a gestão de temas, sugestões e CSV fica em "Adicionar e organizar" abaixo da lista; falta a seleção em lote; intenção e demanda na onda 2)
+  Date: 2026-10-22
+  Decision: mesma rota, dentro da área de quatro abas (cabeçalho do 17G). Uma lista só, agrupada por tema: interruptor · pergunta · intenção (onda 2) · uma célula por IA da coleta escolhida (✓ cita · − não cita · · sem IA · tracejado sem coleta) · "No seu lugar" (até 3 marcas). Barra: Buscar, Tema ▾, filtros "Onde você não aparece {n}" e "Concorrente aparece, você não {n}", + Pergunta, Sugerir. Ordem padrão: concorrente aparece e você não, depois não aparece, depois aparece. Seleção em lote: Ligar, Desligar, Mover para…, Excluir (Desfazer). A linha abre 17G.2. Rodapé: "{N} ligadas nesta empresa" e o limite do plano perto de acabar. Marcas, IAs e agenda saem desta tela para a gaveta Configurar. Onda 2: a coluna Demanda (alta · média · baixa · sem estimativa).
+  Why: critique de 22/10 (três painéis iguais, resultado e gestão separados).
+  Impacts: `features/geo/perguntas-screen.tsx` · `features/geo/configurar.tsx`.
+
+---
+
+## SCREEN 17G.2 Detalhe da pergunta do GEO · PD-220 · onda 1
+
+> Implementado (onda 1, 2026-10-22), sem o "Ver os sites que citam {concorrente}", que entra com a aba Fontes (onda 2).
+
+Purpose: ler o que cada IA respondeu a uma pergunta, quem aparece no lugar da marca e o que fazer para aparecer.
+Entry: linha da aba Perguntas · "O que mudou" da Visão geral · achado do Início.
+Context: a empresa aberta e a coleta escolhida; Perguntar à IA recebe a pergunta, onde a marca aparece e quem aparece.
+User sees: gaveta larga (página no celular) com a pergunta, a intenção e o interruptor; "Últimas coletas" (uma marca por coleta: ✓ · − · sem coleta); "Você em {a} de {b} IAs · {concorrente} em {c} de {b}"; uma coluna por IA (lista no celular) com ✓/−, a resposta com a marca destacada, as marcas citadas (recomendada, tom negativo) e as fontes; "Para aparecer em {IA}": as ações abertas ligadas à pergunta (Fazer com agente) e "Ver os sites que citam {concorrente}" (→ 17G.3 filtrada).
+Primary actions: Fazer com agente.
+Secondary actions: ligar e desligar · mover · excluir (Desfazer) · abrir fonte.
+States: carregando · resposta que falhou ("Esta IA não respondeu nesta coleta.") · sem IA (o Google não mostrou IA) · sem coleta.
+
+---
+
+## SCREEN 17G.3 Fontes do GEO · PD-226 · onda 2
+
+> Planejado (onda 2).
+
+Purpose: ver em que sites as IAs se baseiam e onde a marca precisa estar.
+Entry: aba Fontes · "Ver os sites que citam" do detalhe.
+User sees: filtros Tipo ▾ e "Citam concorrentes e não você {n}"; tabela Site (ícone, domínio) · Tipo (Seu site, Concorrente, Imprensa, Avaliações, Marketplace, Fórum e comunidade, Vídeo, Referência, Outro) · Respostas (barra) · Quem aparece · Página mais citada; a linha abre as páginas do site com as perguntas que as citam.
+Primary actions: abrir a fonte · Fazer com agente (texto de contato para fonte de terceiros).
+States: sem coleta · coleta sem fonte citada.
+
+---
+
+## SCREEN 17G.4 Ações do GEO · PD-224 · onda 1
+
+> Implementado (onda 1, 2026-10-22). Substitui o cartão Recomendações. A ação feita ainda não vira marca no gráfico de evolução (a biblioteca de widgets não tem anotação).
+
+Purpose: a fila do que fazer para aparecer mais, com estado.
+Entry: aba Ações · "Faça esta semana" · detalhe da pergunta.
+User sees: abas de estado A fazer {n} · Em andamento {n} · Feitas {n} · Descartadas; cada ação com o grupo (Conteúdo do site · Fontes de terceiros · Fato errado · Técnico), a oportunidade (alta · média · baixa), o título, "Porque: {dado}" e as perguntas ligadas; ações Fazer com agente (abre o agente com o contexto e passa a Em andamento) · Marcar como feita · ⋯ Descartar, Voltar para A fazer. Feita mostra quando e por quem.
+Output: estado da ação no banco; agente aberto com contexto.
+States: sem coleta · sem ação ("Nada a fazer nesta coleta.") · sem IA (ações pela regra, com o caminho de Integrações › Inteligência artificial).
+
+---
+
+## SCREEN 17G.5 Preparar a primeira coleta · PD-220 · PD-222 · onda 1
+
+> Implementado (onda 1, 2026-10-22). No lugar de "Comece pelas perguntas". As perguntas são escolhidas na aba Perguntas; a primeira coleta sai pelo Rodar agora do cabeçalho.
+
+Purpose: deixar o monitor pronto em poucos minutos e começar a primeira coleta na hora.
+Entry: a área sem pergunta ligada · etapa 3 do projeto do Mercado.
+User sees: h1 da área e "Veja se o ChatGPT, o Gemini e o Google citam a {empresa} quando o cliente pergunta."; três passos com estado: 1 Sua marca (nome e domínio do dossiê, Editar) · 2 Concorrentes (os do Mercado, + outro) · 3 Perguntas (sugeridas por tema e intenção, 10 marcadas com compra primeiro, Revisar); o exemplo de uma resposta em tracejado; "Começar a primeira coleta" (primário) e "A primeira coleta leva até 1 hora. Avisamos no sino quando terminar."
+Output: marcas, perguntas e a primeira rodada.
+States: sem IA (sem sugestão: pergunta própria e CSV) · fonte parada (PD-221: monta tudo, a coleta espera) · sem dossiê (pede o site para sugerir).
 
 ---
 
@@ -4441,7 +4532,11 @@ Legenda: ✓ rN contrato validado · ⧉ placeholder implementado (rota + títul
 17.4 Tráfego · Palavras-chave · Backlinks · Posições · Auditoria do site — as telas do Ubersuggest pela DataForSEO. ✓ implementada (2026-10-20)
 18   Mercado › Tendências — Google Trends, relacionados, sites, perfis e notícias monitorados (PD-114). ✓ implementada (/trends · 2026-10-20)
 17G  Monitor de GEO/AEO (`/geo` · PD-117) — presença, participação, fontes, evolução por IA, por pergunta e recomendações, com dado real da DataForSEO. ✓ implementada (2026-10-20)
-17G.1 Perguntas e marcas do Monitor de GEO/AEO (`/geo/perguntas` · PD-118) — temas, sugestões da IA, CSV, limite, marcas, IAs e agenda. ✓ implementada (2026-10-20)
+17G.1 Perguntas e marcas do Monitor de GEO/AEO (`/geo/perguntas` · PD-118) — temas, sugestões da IA, CSV, limite, marcas, IAs e agenda. ✓ implementada (2026-10-20); onda 0 (PD-222) em 2026-10-22
+17G.2 Detalhe da pergunta do GEO (PD-220) — respostas lado a lado, histórico, o que fazer. ✓ implementada (2026-10-22)
+17G.3 Fontes do GEO (`/geo/fontes` · PD-226) — sites por tipo, citam concorrentes e não você. ○ planejada (onda 2)
+17G.4 Ações do GEO (`/geo/acoes` · PD-224) — fila com estado e Fazer com agente. ✓ implementada (2026-10-22)
+17G.5 Preparar a primeira coleta (PD-220 · PD-222) — marca, concorrentes, perguntas. ✓ implementada (2026-10-22)
 19   Serviços (PD-073) — catálogo de agência e consultoria em `src/content/` com Solicitar; pedidos da empresa no banco, e-mail ao time e andamento no sino (PD-094). ✓ implementada (dado real · /services · 2026-10-16)
 20   Entrar — e-mail e senha; fora da shell (ADR-002). ✓ validado ✓ implementada 2026-09-29 (/entrar)
 20.1 Criar conta — nome, e-mail, senha e aceite dos termos → confirmar o e-mail. ✓ validado ✓ implementada 2026-09-29 (/criar-conta)

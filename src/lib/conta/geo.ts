@@ -16,7 +16,8 @@ export const NOME_DO_MOTOR: Record<Motor, string> = {
   google_modo_ia: "Modo IA do Google",
 }
 
-export type Marca = { id: string; tipo: "propria" | "concorrente"; nome: string; apelidos: string[]; dominios: string[] }
+/** `doMercado`: o concorrente veio do Mercado e entrou sozinho (PD-222); tirar do monitor não tira de lá. */
+export type Marca = { id: string; tipo: "propria" | "concorrente"; nome: string; apelidos: string[]; dominios: string[]; doMercado: boolean }
 export type Tema = { id: string; nome: string }
 export type Pergunta = { id: string; tema: string | null; texto: string; origem: "sugerida" | "propria" | "csv"; ativa: boolean; criadaEm: string }
 export type Rodada = {
@@ -28,11 +29,34 @@ export type Rodada = {
   concluidaEm: string | null
   respostas: number
   prontas: number
+  /** Respostas que falharam nesta rodada. */
+  falhas: number
 }
 
 export type Taxa = { valor: number | null; base: number }
 export type EstadoNaPergunta = "aparece" | "nao_aparece" | "sem_resposta" | "erro" | "coletando"
 export type Recomendacao = { titulo: string; porque: string; acao: string }
+/** Uma mudança por pergunta e IA entre a coleta e a anterior (PD-220). */
+export type Mudanca = { tipo: "entrou" | "saiu" | "concorrente_entrou"; pergunta: string | null; texto: string; motor: Motor; marca?: { id: string; nome: string } }
+
+export type EstadoDaAcao = "a_fazer" | "andamento" | "feita" | "descartada"
+/** O que fazer para aparecer mais (PD-224), com estado; a coleta que fecha propõe, a pessoa decide. */
+export type Acao = {
+  id: string
+  rodada: string | null
+  grupo: "conteudo" | "fontes" | "tecnico" | "fato"
+  oportunidade: "alta" | "media" | "baixa"
+  titulo: string
+  porque: string
+  acao: string
+  perguntas: string[]
+  dominio: string | null
+  origem: "ia" | "regra"
+  estado: EstadoDaAcao
+  criadaEm: string
+  mudadaEm: string | null
+  mudadaPor: string | null
+}
 
 export type Painel = {
   rodada: { id: string; em: string; estado: "coletando" | "analisando" | "pronta" }
@@ -44,14 +68,26 @@ export type Painel = {
   porMotor: { motor: Motor; presenca: Taxa; anterior: number | null; semIa: number }[]
   evolucao: { rodada: string; em: string; todas: number | null; porMotor: Partial<Record<Motor, number | null>> }[]
   marcas: { id: string | null; nome: string; tipo: "propria" | "concorrente" | "outra"; presenca: number; participacao: number | null; recomendada: number; respostas: number }[]
-  perguntas: { id: string | null; texto: string; tema: string | null; motores: Partial<Record<Motor, { estado: EstadoNaPergunta; resposta: string; quem: string[] }>> }[]
+  perguntas: {
+    id: string | null
+    texto: string
+    tema: string | null
+    motores: Partial<Record<Motor, { estado: EstadoNaPergunta; resposta: string; quem: string[] }>>
+    historico: { rodada: string; em: string; aparece: number; de: number }[]
+  }[]
   dominios: { dominio: string; respostas: number; marca: { id: string; nome: string; tipo: "propria" | "concorrente" } | null; paginas: { url: string; titulo: string | null; respostas: number }[] }[]
   recomendacoes: { itens: Recomendacao[]; origem: "ia" | "regra" }
+  mudancas: Mudanca[]
 }
 
 export type MonitorDeGeo = {
-  /** "pendente": a plataforma ainda não configurou a DataForSEO (ou a chave secreta do banco). */
-  coleta: "pronta" | "pendente"
+  /**
+   * "pendente": a plataforma ainda não configurou a DataForSEO (ou a chave secreta do banco). "parada": a DataForSEO
+   * recusou a conta, o login ou o saldo; as perguntas esperam na fila e o Rodar agora fica bloqueado (PD-221).
+   */
+  coleta: "pronta" | "pendente" | "parada"
+  /** Desde quando a coleta está parada do nosso lado, e o código da fonte. */
+  fonteParada: { desde: string; motivo: string } | null
   /** A IA do espaço (ou a da plataforma) responde: sugestões e extração completa. */
   ia: boolean
   monitor: { ativo: boolean; motores: Motor[]; proximaEm: string | null }
@@ -63,6 +99,7 @@ export type MonitorDeGeo = {
   perguntas: Pergunta[]
   rodadas: Rodada[]
   painel: Painel | null
+  acoes: Acao[]
 }
 
 export type RespostaAberta = {
@@ -80,7 +117,9 @@ export type RespostaAberta = {
 
 export type TemaSugerido = { nome: string; perguntas: string[] }
 
-export const useMonitorDeGeo = (empresa: string) => useApi<MonitorDeGeo>(`/api/empresas/${empresa}/geo`)
+/** Com `rodada`, o painel é o da coleta escolhida no seletor, comparada com a anterior a ela. */
+export const useMonitorDeGeo = (empresa: string, rodada?: string | null) =>
+  useApi<MonitorDeGeo>(`/api/empresas/${empresa}/geo${rodada ? `?rodada=${encodeURIComponent(rodada)}` : ""}`)
 export const useRespostaDoGeo = (id: string | null) => useApi<RespostaAberta>(id ? `/api/geo/respostas/${id}` : null)
 
 export const sugerirPerguntas = (empresa: string, tema?: string) =>
@@ -94,8 +133,47 @@ export const excluirTema = (id: string) => chamarApi(`/api/geo/temas/${id}`, { m
 export const salvarMarca = (empresa: string, marca: string | null, dados: { nome: string; apelidos: string[]; dominios: string[] }) =>
   chamarApi<{ id: string }>(marca ? `/api/empresas/${empresa}/geo/marcas/${marca}` : `/api/empresas/${empresa}/geo/marcas`, { method: marca ? "PATCH" : "POST", corpo: dados })
 export const excluirMarca = (id: string) => chamarApi(`/api/geo/marcas/${id}`, { method: "DELETE" })
+/**
+ * O Desfazer da exclusão (DESIGN.md › Row actions): adiciona as perguntas de volta, no tema de antes (o tema volta pelo
+ * nome), e desliga as que estavam desligadas. A pergunta volta com outro id; o histórico das respostas segue pelo texto.
+ */
+export async function voltarPerguntas(empresa: string, itens: { texto: string; tema: string | null; origem: Pergunta["origem"]; ativa: boolean }[]) {
+  const r = await adicionarPerguntas(empresa, itens.map(({ texto, tema, origem }) => ({ texto, tema, origem })))
+  if (!r.ok) return r
+  const desligadas = new Set(itens.filter((i) => !i.ativa).map((i) => i.texto.toLowerCase().trim()))
+  if (desligadas.size) {
+    const atual = await chamarApi<MonitorDeGeo>(`/api/empresas/${empresa}/geo`)
+    if (atual.ok) await Promise.all(atual.dados.perguntas.filter((q) => desligadas.has(q.texto.toLowerCase().trim())).map((q) => mudarPergunta(q.id, false, q.tema)))
+  }
+  return r
+}
 export const configurarMonitor = (empresa: string, ativo: boolean, motores: Motor[]) =>
   chamarApi(`/api/empresas/${empresa}/geo/monitor`, { method: "PUT", corpo: { ativo, motores } })
+export const mudarAcao = (id: string, estado: EstadoDaAcao) => chamarApi(`/api/geo/acoes/${id}`, { method: "PATCH", corpo: { estado } })
+
+export const NOME_DO_GRUPO: Record<Acao["grupo"], string> = { conteudo: "Conteúdo do site", fontes: "Fontes de terceiros", tecnico: "Técnico", fato: "Fato errado" }
+export const NOME_DA_OPORTUNIDADE: Record<Acao["oportunidade"], string> = { alta: "alta", media: "média", baixa: "baixa" }
+
+/**
+ * O pedido que "Fazer com agente" leva ao agente (o Planejador de conteúdo): a ação, o porquê e, de cada pergunta ligada,
+ * quem as IAs citam no lugar da marca e as fontes que elas usam. O agente recebe isso como a primeira mensagem.
+ */
+export function pedidoDaAcao(a: Acao, painel: Painel | null, marca: string | null): string {
+  const linhas = [`Quero fazer esta ação do Monitor de GEO/AEO para aparecer mais nas respostas das IAs${marca ? ` (a marca é ${marca})` : ""}.`, "", `Ação: ${a.titulo}`, `Porque: ${a.porque}`, `O que fazer: ${a.acao}`]
+  const perguntas = painel?.perguntas.filter((q) => q.id && a.perguntas.includes(q.id)) ?? []
+  if (perguntas.length) {
+    linhas.push("", "Perguntas que os clientes fazem às IAs:")
+    for (const q of perguntas) {
+      const quem = [...new Set(Object.values(q.motores).flatMap((m) => m?.quem ?? []))].slice(0, 5)
+      linhas.push(`- "${q.texto}"${quem.length ? `: as IAs citam ${quem.join(", ")}` : ""}`)
+    }
+  }
+  const fontes = a.dominio ? [a.dominio] : (painel?.dominios.filter((d) => d.marca?.tipo !== "propria").slice(0, 5).map((d) => d.dominio) ?? [])
+  if (fontes.length) linhas.push("", `Sites que as IAs citam: ${fontes.join(", ")}.`)
+  linhas.push("", "Escreva o plano e o primeiro rascunho do conteúdo.")
+  return linhas.join("\n")
+}
+
 export const rodarAgora = (empresa: string) => chamarApi<{ rodada: string }>(`/api/empresas/${empresa}/geo/rodar`, { method: "POST" })
 
 /** O texto de cada erro da API nesta área (a API devolve o código). */
@@ -115,6 +193,8 @@ export function textoDoErro(erro: string): string {
       return "Já há uma coleta em andamento."
     case "sem_perguntas":
       return "Ligue pelo menos uma pergunta antes de coletar."
+    case "coleta_parada":
+      return "A coleta está parada do nosso lado. Avisamos quando voltar."
     case "geo_sem_configuracao":
       return "A coleta ainda não está configurada na plataforma."
     case "ia_sem_configuracao":

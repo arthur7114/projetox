@@ -71,6 +71,7 @@ export const router = createBrowserRouter(comErroDaTela([
       { path: "trends", lazy: () => import("@/features/trends/trends-screen").then((m) => ({ Component: m.TrendsScreen })), HydrateFallback: () => null },
       { path: "geo", lazy: () => import("@/features/geo/geo-screen").then((m) => ({ Component: m.GeoScreen })), HydrateFallback: () => null },
       { path: "geo/perguntas", lazy: () => import("@/features/geo/perguntas-screen").then((m) => ({ Component: m.PerguntasDoGeoScreen })), HydrateFallback: () => null },
+      { path: "geo/acoes", lazy: () => import("@/features/geo/acoes-screen").then((m) => ({ Component: m.AcoesDoGeoScreen })), HydrateFallback: () => null },
       { path: "services", Component: OcultoRedirect },
       { path: "integrations", lazy: () => import("@/features/integrations/integrations-screen").then((m) => ({ Component: m.IntegrationsScreen })), HydrateFallback: () => null },
       { path: "settings", lazy: () => import("@/features/settings/settings-screen").then((m) => ({ Component: m.SettingsScreen })), HydrateFallback: () => null },

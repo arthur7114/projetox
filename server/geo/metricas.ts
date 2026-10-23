@@ -8,6 +8,10 @@ import { MOTORES, type Motor } from "./motores.js"
 //   fontes         os domínios e páginas que as respostas citam, de quem são, e em quantas respostas a marca é a fonte
 //   evolução       a presença por rodada, em cada IA
 //   por pergunta   em cada IA, aparece ou não aparece, e quem aparece
+//   o que mudou    por pergunta e IA, entre a coleta e a anterior: a marca entrou, saiu, ou um concorrente entrou onde
+//                  a marca não aparece (PD-220)
+//   ações          o que fazer, com grupo, oportunidade e uma chave que não repete entre coletas (PD-224)
+//   achados        GEO1 presença caiu, GEO2 concorrente entrou, para Precisa de ação no Início (PD-223)
 //
 // A resposta "sem_resposta" (o Google não mostrou IA para a pergunta) não entra no denominador: a tela diz quantas foram.
 
@@ -39,6 +43,9 @@ export type PerguntaDoMonitor = { id: string; tema: string | null; texto: string
 export type Taxa = { valor: number | null; base: number }
 export type EstadoNaPergunta = "aparece" | "nao_aparece" | "sem_resposta" | "erro" | "coletando"
 
+/** Uma mudança por pergunta e IA entre a coleta e a anterior. */
+export type Mudanca = { tipo: "entrou" | "saiu" | "concorrente_entrou"; pergunta: string | null; texto: string; motor: Motor; marca?: { id: string; nome: string } }
+
 export type Painel = {
   rodada: { id: string; em: string; estado: RodadaGuardada["estado"] }
   anterior: { id: string; em: string } | null
@@ -54,6 +61,8 @@ export type Painel = {
     texto: string
     tema: string | null
     motores: Partial<Record<Motor, { estado: EstadoNaPergunta; resposta: string; quem: string[] }>>
+    /** Por coleta, da mais antiga à escolhida: em quantas IAs a marca aparece, de quantas que responderam. */
+    historico: { rodada: string; em: string; aparece: number; de: number }[]
   }[]
   dominios: {
     dominio: string
@@ -62,7 +71,25 @@ export type Painel = {
     paginas: { url: string; titulo: string | null; respostas: number }[]
   }[]
   recomendacoes: { itens: Recomendacao[]; origem: "ia" | "regra" }
+  /** O que mudou desde a coleta anterior: até 8, concorrente que entrou primeiro. Vazio sem anterior. */
+  mudancas: Mudanca[]
 }
+
+/** Uma ação para gravar (`geo_gravar_acoes`). */
+export type AcaoNova = {
+  chave: string
+  grupo: "conteudo" | "fontes" | "tecnico" | "fato"
+  oportunidade: "alta" | "media" | "baixa"
+  titulo: string
+  porque: string
+  acao: string
+  perguntas: string[]
+  dominio: string | null
+  origem: "ia" | "regra"
+}
+
+/** Um achado do GEO para Precisa de ação (`geo_registrar_achados`). */
+export type AchadoGeo = { regra: "GEO1" | "GEO2"; metrica: string; titulo: string; evidencia: Record<string, unknown> }
 
 const pct = (n: number, d: number) => (d > 0 ? (100 * n) / d : null)
 const comTexto = (r: RespostaGuardada) => r.estado === "extraida"
@@ -85,7 +112,7 @@ function participacaoDe(respostas: RespostaGuardada[], propria: string | null, a
 }
 
 /** As recomendações por regra, quando a IA não escreveu as da rodada. Até 4, das mais fortes para as mais fracas. */
-export function recomendacoesPorRegra(p: Omit<Painel, "recomendacoes">, propria: MarcaDoMonitor | undefined): Recomendacao[] {
+export function recomendacoesPorRegra(p: Omit<Painel, "recomendacoes" | "mudancas">, propria: MarcaDoMonitor | undefined): Recomendacao[] {
   const itens: Recomendacao[] = []
   const nome = propria?.nome ?? "sua marca"
   const ausentes = p.perguntas.filter((q) => {
@@ -131,9 +158,12 @@ export function recomendacoesPorRegra(p: Omit<Painel, "recomendacoes">, propria:
 export const ROTULO: Record<Motor, string> = { chatgpt: "ChatGPT", gemini: "Gemini", google_resumo: "visão geral do Google", google_modo_ia: "Modo IA do Google" }
 
 /** O painel da rodada mais recente com resultado, comparada com a anterior. Nulo sem rodada com resultado. */
-export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[], perguntas: PerguntaDoMonitor[]): Painel | null {
-  // A rodada que ainda coleta não entra: a presença de meia coleta engana (a tela mostra o andamento à parte).
-  const comResultado = rodadas.filter((r) => r.estado !== "coletando")
+export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[], perguntas: PerguntaDoMonitor[], ate?: string | null): Painel | null {
+  // A rodada que ainda coleta não entra: a presença de meia coleta engana (a tela mostra o andamento à parte). Com `ate`
+  // (a coleta escolhida no seletor), a conta para nela, como se ela fosse a última.
+  const todas = rodadas.filter((r) => r.estado !== "coletando")
+  const corte = ate ? todas.findIndex((r) => r.id === ate) : -1
+  const comResultado = corte >= 0 ? todas.slice(0, corte + 1) : todas
   const atual = comResultado.at(-1)
   if (!atual) return null
   const anterior = comResultado.length > 1 ? comResultado.at(-2)! : null
@@ -194,12 +224,19 @@ export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[]
     .sort((a, b) => (a.tipo === "propria" ? -1 : b.tipo === "propria" ? 1 : b.respostas - a.respostas))
     .slice(0, 10)
 
+  // O histórico de cada pergunta nas coletas até a escolhida (a chave é o id, ou o texto da pergunta excluída).
+  const historicoDe = (chave: string) =>
+    comResultado.map((rod) => {
+      const desta = rod.respostas.filter((x) => (x.pergunta ?? `texto:${x.texto}`) === chave && comTexto(x))
+      return { rodada: rod.id, em: rod.criadaEm, aparece: desta.filter((x) => !!idPropria && x.mencoes.some((m) => m.marca === idPropria)).length, de: desta.length }
+    })
+
   // A tabela segue as perguntas da rodada (o texto daquele dia); a pergunta excluída fica com o texto guardado.
   const porPergunta = new Map<string, Painel["perguntas"][number]>()
   const temaAtual = new Map(perguntas.map((q) => [q.id, q.tema]))
   for (const r of rs) {
     const chave = r.pergunta ?? `texto:${r.texto}`
-    const linha = porPergunta.get(chave) ?? { id: r.pergunta, texto: r.texto, tema: r.tema, motores: {} }
+    const linha = porPergunta.get(chave) ?? { id: r.pergunta, texto: r.texto, tema: r.tema, motores: {}, historico: historicoDe(chave) }
     const estado: EstadoNaPergunta =
       r.estado === "extraida" ? (idPropria && r.mencoes.some((m) => m.marca === idPropria) ? "aparece" : "nao_aparece")
       : r.estado === "sem_resposta" ? "sem_resposta"
@@ -240,7 +277,7 @@ export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[]
     .sort((a, b) => b.respostas - a.respostas)
     .slice(0, 20)
 
-  const semRecomendacao: Omit<Painel, "recomendacoes"> = {
+  const semRecomendacao: Omit<Painel, "recomendacoes" | "mudancas"> = {
     rodada: { id: atual.id, em: atual.criadaEm, estado: atual.estado },
     anterior: anterior ? { id: anterior.id, em: anterior.criadaEm } : null,
     presenca: { ...presenca, anterior: anterior ? presencaDe(anterior.respostas, idPropria).valor : null },
@@ -256,6 +293,145 @@ export function montarPainel(rodadas: RodadaGuardada[], marcas: MarcaDoMonitor[]
   const daIa = atual.recomendacoes?.filter((x) => x?.titulo) ?? []
   return {
     ...semRecomendacao,
+    mudancas: anterior ? mudancasEntre(atual, anterior, idPropria, marcaPorId).slice(0, 8) : [],
     recomendacoes: daIa.length ? { itens: daIa.slice(0, 5), origem: "ia" } : { itens: recomendacoesPorRegra(semRecomendacao, propria), origem: "regra" },
   }
+}
+
+type EstadoDaChave = { aparece: boolean; respondeu: boolean; concorrentes: Map<string, string> }
+
+/** Por pergunta e IA: a marca aparece, a IA respondeu e quais concorrentes acompanhados aparecem. */
+function estadosDe(r: RodadaGuardada, propria: string | null, marcaPorId: Map<string, MarcaDoMonitor>): Map<string, EstadoDaChave> {
+  const m = new Map<string, EstadoDaChave>()
+  for (const x of r.respostas) {
+    const concorrentes = new Map<string, string>()
+    for (const c of x.mencoes) {
+      const marca = c.marca ? marcaPorId.get(c.marca) : undefined
+      if (marca?.tipo === "concorrente") concorrentes.set(marca.id, marca.nome)
+    }
+    m.set(`${x.pergunta ?? x.texto}|${x.motor}`, { aparece: !!propria && x.mencoes.some((c) => c.marca === propria), respondeu: comTexto(x), concorrentes })
+  }
+  return m
+}
+
+/** O que mudou entre a coleta e a anterior, só onde as duas têm resposta da mesma pergunta na mesma IA. */
+export function mudancasEntre(atual: RodadaGuardada, anterior: RodadaGuardada, propria: string | null, marcaPorId: Map<string, MarcaDoMonitor>): Mudanca[] {
+  const antes = estadosDe(anterior, propria, marcaPorId)
+  const saida: Mudanca[] = []
+  for (const x of atual.respostas) {
+    if (!comTexto(x)) continue
+    const a = antes.get(`${x.pergunta ?? x.texto}|${x.motor}`)
+    if (!a?.respondeu) continue
+    const agora = estadosDe({ ...atual, respostas: [x] }, propria, marcaPorId).values().next().value as EstadoDaChave
+    const base = { pergunta: x.pergunta, texto: x.texto, motor: x.motor }
+    if (agora.aparece && !a.aparece) saida.push({ tipo: "entrou", ...base })
+    else if (!agora.aparece && a.aparece) saida.push({ tipo: "saiu", ...base })
+    if (!agora.aparece) {
+      for (const [id, nome] of agora.concorrentes) if (!a.concorrentes.has(id)) saida.push({ tipo: "concorrente_entrou", ...base, marca: { id, nome } })
+    }
+  }
+  const ordem = { concorrente_entrou: 0, saiu: 1, entrou: 2 } as const
+  return saida.sort((a, b) => ordem[a.tipo] - ordem[b.tipo])
+}
+
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+/** A chave de uma ação escrita pela IA sem pergunta ligada: o título sem acento, pontuação nem espaço repetido. */
+export const chaveDoTitulo = (titulo: string) => `ia:${semAcento(titulo).replace(/[^a-z0-9]+/g, " ").trim().slice(0, 120)}`
+
+/** As ações pela regra: responder às perguntas que dá para ganhar, estar nas fontes citadas, virar fonte. */
+export function acoesDaRegra(p: Painel, propria: MarcaDoMonitor | undefined): AcaoNova[] {
+  const nome = propria?.nome ?? "sua marca"
+  const acoes: AcaoNova[] = []
+  const ganhaveis = p.perguntas
+    .filter((q) => q.id)
+    .map((q) => {
+      const estados = Object.values(q.motores)
+      const comConcorrente = estados.filter((m) => m.estado === "nao_aparece" && m.quem.length > 0).length
+      return { q, comConcorrente, aparece: estados.some((m) => m.estado === "aparece") }
+    })
+    .filter((x) => x.comConcorrente > 0 && !x.aparece)
+    .sort((a, b) => b.comConcorrente - a.comConcorrente)
+  for (const { q, comConcorrente } of ganhaveis.slice(0, 3)) {
+    const quem = [...new Set(Object.values(q.motores).flatMap((m) => m.quem))].slice(0, 3).join(", ")
+    acoes.push({
+      chave: `pergunta:${q.id}`,
+      grupo: "conteudo",
+      oportunidade: comConcorrente >= 2 ? "alta" : "media",
+      titulo: cortar(`Responda a "${q.texto}"`, 120),
+      porque: cortar(`As IAs citam ${quem} e não citam ${nome} nesta pergunta.`, 300),
+      acao: "Publique no site uma página que responda a pergunta de forma direta, com dados e comparação honesta.",
+      perguntas: [q.id as string],
+      dominio: null,
+      origem: "regra",
+    })
+  }
+  for (const d of p.dominios.filter((x) => x.marca?.tipo !== "propria" && x.respostas >= 2).slice(0, 2)) {
+    acoes.push({
+      chave: `fonte:${d.dominio}`,
+      grupo: "fontes",
+      oportunidade: d.respostas >= 4 ? "alta" : "media",
+      titulo: cortar(`Esteja em ${d.dominio}`, 120),
+      porque: cortar(`As IAs citam esse site em ${d.respostas} respostas e ${nome} não aparece por lá.`, 300),
+      acao: d.marca ? `É o site de ${d.marca.nome}: veja o que ele publica que o seu site ainda não responde.` : "Busque uma menção, uma avaliação ou um artigo nesse site.",
+      perguntas: [],
+      dominio: d.dominio,
+      origem: "regra",
+    })
+  }
+  if (p.fontes.respostasComVoce === 0 && p.respostas.validas > 0) {
+    acoes.push({
+      chave: "site:virar-fonte",
+      grupo: "conteudo",
+      oportunidade: "media",
+      titulo: "Faça o seu site virar fonte",
+      porque: "Nenhuma resposta citou uma página sua como fonte.",
+      acao: "Crie páginas de perguntas frequentes e comparativos com respostas curtas e diretas, que a IA consiga citar.",
+      perguntas: [],
+      dominio: null,
+      origem: "regra",
+    })
+  }
+  return acoes
+}
+
+/** Os achados do GEO: a presença caiu 10 p.p. ou mais (com 20 respostas ou mais) e o concorrente que entrou em 2 perguntas ou mais. */
+export function achadosDoGeo(p: Painel, atual: RodadaGuardada, anterior: RodadaGuardada | null, marcas: MarcaDoMonitor[]): AchadoGeo[] {
+  const itens: AchadoGeo[] = []
+  const v = p.presenca.valor
+  const a = p.presenca.anterior
+  if (v !== null && a !== null && p.presenca.base >= 20 && a - v >= 10) {
+    const d = Math.round(a - v)
+    itens.push({
+      regra: "GEO1",
+      metrica: "geo_presenca",
+      titulo: `A presença da marca nas respostas das IAs caiu ${d} p.p.`,
+      // Sem as chaves `atual`, `referencia` e `anterior` da detecção da mídia: a tela do achado lê essas como período.
+      evidencia: { presenca: v, presencaAnterior: a, base: p.presenca.base, coleta: p.rodada.em, coletaAnterior: p.anterior?.em ?? null },
+    })
+  }
+  if (anterior) {
+    const propria = marcas.find((m) => m.tipo === "propria")?.id ?? null
+    const porMarca = new Map<string, { nome: string; perguntas: Set<string> }>()
+    for (const m of mudancasEntre(atual, anterior, propria, new Map(marcas.map((x) => [x.id, x])))) {
+      if (m.tipo !== "concorrente_entrou" || !m.marca) continue
+      const g = porMarca.get(m.marca.id) ?? { nome: m.marca.nome, perguntas: new Set() }
+      g.perguntas.add(m.pergunta ?? m.texto)
+      porMarca.set(m.marca.id, g)
+    }
+    for (const [id, g] of porMarca) {
+      if (g.perguntas.size < 2) continue
+      itens.push({
+        regra: "GEO2",
+        metrica: `geo_concorrente:${id}`,
+        titulo: `${g.nome} passou a aparecer em ${g.perguntas.size} perguntas em que você não aparece`,
+        evidencia: { marca: g.nome, perguntas: g.perguntas.size, coleta: p.rodada.em, coletaAnterior: p.anterior?.em ?? null },
+      })
+    }
+  }
+  return itens
+}
+
+function cortar(s: string, n: number): string {
+  const t = s.replace(/\s+/g, " ").trim()
+  return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t
 }

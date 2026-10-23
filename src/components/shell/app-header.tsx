@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react"
+import { useLocation } from "react-router"
 
 import { useAskContext } from "@/components/shell/ask-context"
 import { CompanyMenu } from "@/components/shell/company-menu"
@@ -21,6 +22,9 @@ import { cn } from "@/lib/utils"
 // O Período ▾ é de verdade (fase 3 · lib/conta/periodo.ts): este mês, últimos 7 e 30 dias e o mês passado.
 const OPCOES_DE_PERIODO = periodosReais().map((p) => p.rotulo)
 const COMPARISONS = ROTULOS_DE_COMPARACAO
+
+/** Telas que não leem o período do topo: o Monitor de GEO/AEO compara uma coleta com a anterior (PD-221 · PD-220). */
+const SEM_PERIODO = /^\/geo(\/|$)/
 
 /** Gatilho de contexto do cabeçalho (direção visual › 3.7): ghost de 32px, o chevron em meta. */
 const GATILHO = "gap-1.5 px-2 [&_svg]:text-muted-foreground"
@@ -90,6 +94,7 @@ function ContextSelect({
 // header passava 28px da tela a 390px.
 export function AppHeader() {
   const { header, setHeader } = useAskContext()
+  const comPeriodo = !SEM_PERIODO.test(useLocation().pathname)
 
   return (
     <header className="@container flex h-14 min-w-0 shrink-0 items-center gap-1.5 border-b bg-background px-3 sm:px-4">
@@ -97,6 +102,8 @@ export function AppHeader() {
       <span aria-hidden className="mx-1 h-4 w-px shrink-0 bg-border @max-md:hidden" />
       {/* Hierarquia (direção visual › 3.7): a empresa em tinta 500 manda; o período em apoio; a comparação em meta. */}
       <CompanyMenu />
+      {comPeriodo && (
+      <>
       <span aria-hidden className="mx-0.5 h-4 w-px shrink-0 bg-border @max-md:hidden" />
       {/* O menu do período também traz a comparação (o mesmo estado): no cabeçalho estreito é o único lugar dela. */}
       <ContextSelect
@@ -114,6 +121,8 @@ export function AppHeader() {
         onChange={(v) => setHeader({ comparison: v })}
         className="font-normal text-muted-foreground @max-xl:hidden"
       />
+      </>
+      )}
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {/* Notificações no aplicativo (PD-037): o sino nunca sai. O Perguntar à IA virou a bolinha do canto (PD-208). */}
         <NotificationsMenu />

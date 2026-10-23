@@ -31,3 +31,4 @@ O que faz, em 3 a 6 linhas. O que é bom nisso.
 | Tema | Arquivo | Data |
 |---|---|---|
 | Tela inicial de mídia paga: ritmo, o que mudou, dado atrasado e IA (Início) | [inicio-de-midia-paga.md](inicio-de-midia-paga.md) | 2026-10-19 |
+| Monitor de GEO/AEO: do monitor à ação (ações, fontes, percepção, Brasil) | [geo-aeo.md](geo-aeo.md) | 2026-10-22 |
